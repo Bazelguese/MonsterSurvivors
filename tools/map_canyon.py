@@ -1,9 +1,11 @@
 """La ricetta del canyon: ogni cosa al suo posto, con i suoi numeri.
 
-E' il fondo di un canyon (docs/PIANO_MAPPE.md, sezione 5): un campo quasi tutto
+E' il fondo di un canyon (docs/PIANO_CANYON.md, sezione 5): un campo quasi tutto
 aperto che sale e scende piano, tagliato in diagonale da un torrente con due
-guadi. A nord, est e ovest sale la roccia; a sud, verso la camera, il terreno
-scende, perche' una parete da quel lato coprirebbe il gioco.
+guadi. La camera gira tutto attorno al domatore, quindi la roccia chiude da ogni
+parte: dove ci si ferma pietre alte al petto, dietro gradoni che salgono quanto la
+camera permette, e piu' indietro le grandi pareti. A sud, oltre un orlo di roccia,
+la gola in cui cade il torrente, e la parete di fronte.
 
 Come si legge: x va da ovest (-) a est (+), z da nord (-, lontano dalla camera)
 a sud (+, verso la camera); il centro del campo e' (0, 0). Le misure sono in
@@ -23,13 +25,14 @@ from map_core import (
 )
 from map_props import PropLayout, draw_sheet, place_props
 from map_rocks import RockLayout, RockRow, place_rocks, rock_blocks, shade_rocks, shape_vertices
+from map_view import CameraChanged, View, eye_ceiling, game_views
 
 # ---------------------------------------------------------------------------
 # Misure e limiti
 
 FIELD = 140.0  # lato del campo dove si gioca, circa (il bordo e' irregolare)
 APRON_NORTH = APRON_SIDE = 80.0  # terreno disegnato oltre il campo, a nord e ai lati
-APRON_SOUTH = 40.0  # e a sud, dove la camera vede meno lontano
+APRON_SOUTH = 40.0  # e a sud: bastano per la gola, la parete di fronte e la sua cima
 CELL = 0.5  # ogni quanto si scrive un'altezza
 MAX_WALK_SLOPE = 10.0  # la salita piu' ripida su cui si cammina, in gradi
 MAX_SCREEN_DROP = 2.0  # il dislivello piu' grande dentro una schermata
@@ -45,18 +48,17 @@ SEED = 20261222  # il caso, sempre lo stesso: la mappa non cambia mai
 # Il bordo di roccia: chi cammina si ferma davanti a pietra vera, non al vuoto.
 MAX_BORDER_GAP = 0.5  # fra dove ci si ferma e la roccia, al massimo
 BORDER_CHECK_STEP = 0.5  # ogni quanto si guarda, lungo il bordo
-# Dove invece roccia non ce n'e', apposta: l'orlo in cui il terreno cade (a questa
-# distanza oltre il bordo e' piu' basso di almeno tanto) e la bocca del torrente
-# (l'acqua, e questo tanto di riva da ogni parte), larga al massimo cosi'.
+# Dove invece roccia non ce n'e', apposta: le due bocche del torrente (l'acqua, e questo
+# tanto di riva da ogni parte), larghe al massimo cosi'.
 MAX_MOUTH_WIDTH = 14.0
-BORDER_FALL_PROBE, BORDER_FALL = 3.0, 0.5
 BORDER_WATER_MARGIN = 1.6
 
 # La camera gira tutto attorno: da ogni punto in cui ci si ferma lungo il bordo, in ogni
 # direzione e in ogni vista (tools/map_view.py), l'occhio deve stare sopra terreno e
 # rocce (dove sta basso lo alza il gioco, purche' sotto non ci sia niente di piu' alto di
 # MAX_FIELD_OBSTACLE), e nessuno sguardo deve arrivare alla fine del terreno.
-FREE_CAMERA = Path(__file__).resolve().parent.parent / "data/config/free_camera.tres"
+ROOT = Path(__file__).resolve().parent.parent
+FREE_CAMERA = ROOT / "data/config/free_camera.tres"
 EYE_MARGIN = read_tres_numbers(FREE_CAMERA, "ground_margin")[0]  # quanto sopra: come nel gioco
 VIEW_STEP = 1.0  # ogni quanto si prova, lungo il bordo
 VIEW_DIRECTIONS = 36  # e in quante direzioni
@@ -347,23 +349,25 @@ CHIP_SHARE = 0.55  # quanti posti ne hanno una
 CHIP_AWAY = (0.05, 0.75)  # quanto stanno fuori dall'ostacolo
 CHIP_TALL = (0.12, 0.3)
 
-# Il piede delle pareti del bordo: due file, col davanti verso il campo. Dietro, costoni
-# mezzi dentro la parete, che ne spezzano la faccia fino al primo ripiano. Davanti, i
-# pezzi franati: camminando lungo il bordo, dove la roccia e' ancora troppo lontana se ne
-# mette uno, spinto finche' il suo davanti tocca la linea dove ci si ferma, e si va avanti
-# finche' il muro e' chiuso. Per ogni fila: di quanti gradi girano a caso; le forme:
+# La roccia dove ci si ferma, tutto attorno: due file, col davanti verso il campo. Dietro,
+# costoni mezzi dentro il primo banco, che ne spezzano la faccia. Davanti, i pezzi franati:
+# camminando lungo il bordo, dove la roccia e' ancora troppo lontana se ne mette uno, spinto
+# finche' il suo davanti tocca la linea dove ci si ferma, e si va avanti finche' il muro e'
+# chiuso. Nessuna supera il limite della camera (eye_ceiling: MAX_FIELD_OBSTACLE sopra il
+# terreno piu' basso li' attorno, non sopra i suoi piedi): chi non ci sta viene abbassata, e
+# sotto BORDER_LEAST non si mette. Per ogni fila: di quanti gradi girano a caso; le forme:
 # (forma, quante volte su uno, altezza).
-BORDER_BACK_EVERY, BORDER_BACK_TURN = (3.0, 6.5), 22.0
+BORDER_LEAST = 0.5
+BORDER_BACK_EVERY, BORDER_BACK_TURN = (3.5, 7.5), 22.0
 BORDER_BACK_AWAY = (0.7, 1.15)  # quanto oltre il bordo
-BORDER_BACK_RISE = 2.0  # solo dove la parete sale almeno di tanto
-BORDER_BACK = (  # l'altezza e' in parti di quella della parete che hanno alle spalle
-    (BUTTRESS_ROCK, 0.36, (0.75, 1.15)), (BUTTRESS_TWIN, 0.36, (0.75, 1.15)),
-    (STUB, 0.28, (0.6, 1.0)))
+BORDER_BACK_PROBE, BORDER_BACK_RISE = 2.4, 1.0  # solo dove a tanto dal bordo il banco sale almeno di tanto
+BORDER_BACK = (
+    (BUTTRESS_ROCK, 0.3, (1.7, 2.5)), (BUTTRESS_TWIN, 0.3, (1.7, 2.5)), (STUB, 0.4, (1.4, 2.3)))
 BORDER_FRONT_TURN = 20.0
 BORDER_FRONT_SLACK = (-0.12, 0.08)  # il davanti: oltre la linea dove ci si ferma (o appena prima)
 BORDER_FRONT = (
-    (BUTTRESS_ROCK, 0.2, (1.2, 2.9)), (BUTTRESS_TWIN, 0.2, (1.2, 2.9)), (STUB, 0.2, (1.1, 2.4)),
-    (WEDGE, 0.18, (0.8, 1.7)), (PLATE, 0.14, (1.0, 2.0)), (RUBBLE, 0.08, (0.7, 1.0)))
+    (BUTTRESS_ROCK, 0.11, (1.2, 2.5)), (BUTTRESS_TWIN, 0.11, (1.2, 2.5)), (STUB, 0.3, (1.1, 2.4)),
+    (WEDGE, 0.22, (0.8, 1.7)), (PLATE, 0.1, (1.0, 2.0)), (RUBBLE, 0.16, (0.7, 1.0)))
 BORDER_FRONT_GAP = 0.4  # si chiude un po' piu' stretto di MAX_BORDER_GAP...
 BORDER_FRONT_FAN = 9.0  # guardando dritto e di tanti gradi di qua e di la'...
 BORDER_FRONT_STEP = 0.25  # ...guardando il bordo ogni tanto cosi'
@@ -372,19 +376,24 @@ BORDER_FRONT_AHEAD = (0.0, 1.5)  # e quanto piu' avanti del varco si prova a met
 # I sassi che rotolano verso il campo: sempre meno e piu' piccoli allontanandosi.
 TALUS_EVERY = (0.8, 5.0)
 TALUS_AWAY, TALUS_AWAY_MAX = 0.6, 2.6  # quanto lontano, di solito e al massimo
+# E le schegge sul ripiano del primo banco: una ogni tanto lungo il bordo, a queste distanze
+# oltre il bordo, dove c'e' posto sotto il limite della camera.
+SCREE_EVERY = (1.2, 4.0)
+SCREE_AWAY = (2.4, 7.2)
 
 ROCK_LAYOUT = RockLayout(
     seed=ROCK_SEED, wall=WALL_ROCKS, wall_sidestep=WALL_SIDESTEP, groups=BOULDER_ROCKS,
     chip=CHIP, chip_every=CHIP_EVERY, chip_share=CHIP_SHARE, chip_away=CHIP_AWAY,
     chip_tall=CHIP_TALL,
     back=RockRow(BORDER_BACK_EVERY, BORDER_BACK_TURN, BORDER_BACK_AWAY, BORDER_BACK),
-    back_rise=BORDER_BACK_RISE,
+    back_probe=BORDER_BACK_PROBE, back_rise=BORDER_BACK_RISE,
     front=RockRow((BORDER_FRONT_STEP, BORDER_FRONT_STEP), BORDER_FRONT_TURN, BORDER_FRONT_SLACK,
                   BORDER_FRONT),
     front_gap=BORDER_FRONT_GAP, front_fan=BORDER_FRONT_FAN,
     front_tries=BORDER_FRONT_TRIES, front_ahead=BORDER_FRONT_AHEAD,
-    talus_every=TALUS_EVERY, talus_away=TALUS_AWAY, talus_away_max=TALUS_AWAY_MAX, low=MAX_DECOR,
-    fall_probe=BORDER_FALL_PROBE, fall=BORDER_FALL, water_margin=BORDER_WATER_MARGIN,
+    talus_every=TALUS_EVERY, talus_away=TALUS_AWAY, talus_away_max=TALUS_AWAY_MAX,
+    scree_every=SCREE_EVERY, scree_away=SCREE_AWAY, low=MAX_DECOR,
+    least=BORDER_LEAST, water_margin=BORDER_WATER_MARGIN,
 )
 ROCK_RASTER = 3  # assaggi per lato di ogni casella, per ombre e angoli delle rocce
 
@@ -546,30 +555,87 @@ SWELL = 0.22  # onde piu' corte: dentro una schermata si vede salire e scendere
 SWELL_WIDTH = 13.0
 
 # ---------------------------------------------------------------------------
-# Oltre il bordo: (distanza dal bordo, quota rispetto al fondo)
+# Oltre il bordo: la roccia che chiude il campo da ogni parte
 
-# La camera guarda in basso: di una parete si vedono i primi metri. Per questo
-# il primo gradone e' basso e ha un ripiano: e' lui il bordo di roccia che si
-# legge a schermo; la parete grande comincia dietro. Le alzate sono strette
-# (quasi a piombo) e i ripiani larghi: cosi' a schermo sono roccia, con le sue
-# facce in ombra e i ripiani che prendono luce, e non un pendio.
-WALL_STEPS = [(0.8, 0.0), (2.2, 3.4), (5.8, 3.9), (8.2, 11.0), (11.3, 11.6), (13.8, 19.5),
-              (21.0, 20.5), (25.0, 28.0), (38.0, 29.0), (60.0, 34.0)]
-SIDE_WALL = 0.8  # le pareti ai lati sono un po' piu' basse di quella a nord
-NORTH_WALL_FROM = (-25.0, -60.0)  # da questa z cominciano ad alzarsi, a questa sono piene
-# Rientranze e contrafforti: i gradoni non corrono paralleli al bordo. Per ognuno, di
-# quanto si spostano e ogni quanto; vicino al bordo niente, poi crescono fra le due distanze.
-BUTTRESS, BUTTRESS_WIDTH = 4.8, 21.0  # quelli grandi
-NOTCH, NOTCH_WIDTH = 1.5, 8.0  # le tacche piu' piccole
-UNEVEN_FROM = (2.0, 14.0)
-SOUTH_STEPS = [(0.8, 0.0), (2.6, -4.6), (6.5, -5.1), (8.5, -9.5), (13.0, -10.0), (16.0, -16.0),
-               (40.0, -19.0)]
-WALLS_END = 42.0  # a questa z le pareti laterali finiscono e comincia la discesa
-WALLS_END_FLARE = 0.3  # allontanandosi dal campo la fine piega verso sud: il canyon si apre
-WALLS_END_WIDTH = 7.0  # con uno stacco breve, da promontorio
-WALLS_END_WOBBLE, WALLS_END_WOBBLE_WIDTH = 9.0, 30.0  # e una linea che serpeggia
-GORGE = (5.0, 10.0)  # la gola del torrente: fondo piatto fin qui, parete piena da qui
+# La camera gira tutto attorno al domatore: fuori dal punto in cui ci si ferma la roccia sale
+# quanto la camera permette e non di piu' ("roccia vicina", scelta di Davide). Il limite lo
+# calcola eye_ceiling (tools/map_view.py), punto per punto, dalle viste vere del gioco: e' la
+# regola del controllo "occhio fuori" letta al contrario. Ne esce questo, andando verso fuori:
+# pietre alte al petto dove ci si ferma (vedi le rocce, piu' sotto), subito dietro un primo
+# banco alto quanto loro, poi gradoni che salgono fin dove arriva la camera piu' lontana, e
+# li' le grandi pareti. Le distanze sono dal punto in cui ci si ferma (il bordo sta
+# BORDER_RADIUS piu' in la'), le quote sono del mondo dove non e' detto altro.
+CEILING_STEPS = 23  # in quante tappe si guarda ogni passaggio fra due viste, per fare il limite
+# Uno scatto del mouse appena finita la raffica: per un attimo l'occhio sta a tanto da chi si
+# inquadra, alto solo tanto. Nessuna vista del gioco e' cosi' bassa, li': conta anche lui.
+FLICK = (20.5, 12.6)
+CEILING_SLACK = 0.1  # il terreno resta questo tanto sotto il limite...
+FAR_SLACK, FAR_SLACK_FROM = 1.5, (15.0, 16.0)  # ...e questo, da queste distanze in poi
+# Il primo banco: comincia e finisce di salire a queste distanze oltre il bordo, e' alto al
+# piu' cosi' sul fondo, e sotto il limite lascia questo spazio (ci stanno le schegge).
+BANK = (1.0, 2.0)
+BANK_HEIGHT = 2.3
+BANK_ROOM = 0.35
+# Dietro il banco, la parete a gradoni: cenge strette a quote fisse, come gli strati della
+# roccia, e fra una e l'altra un'alzata ripida. Da questa quota in su, una cengia ogni tanto
+# (le alzate si ripetono in giro); la cengia occupa questa parte del passo, il resto e'
+# alzata. Le quote ondeggiano di tanto, su questa larghezza.
+TERRACE_FROM = -8.0
+TERRACE_RISES = (2.2, 1.6, 3.0, 1.8, 2.6)
+TERRACE_LEDGE = 0.26
+TERRACE_WOBBLE, TERRACE_WOBBLE_WIDTH = 0.6, 38.0
+# Rientranze e speroni: la parete non corre parallela al bordo. Nelle rientranze (larghe
+# circa cosi') resta piu' bassa di tanto e il ripiano del banco si allunga; piu' in la' le
+# recupera, e li' e' piu' ripida. Crescono fra le prime due distanze, si spengono fra le altre.
+RECESS, RECESS_WIDTH = 3.4, 19.0
+RECESS_SHARE = (0.05, 0.4)  # da che punto a che punto del rumore c'e' la rientranza
+RECESS_FROM, RECESS_END = (6.5, 9.0), (12.5, 17.0)
+# I canaloni: tacche strette che scendono dritte verso il campo, una ogni tanto cosi' lungo
+# il bordo, profonde al piu' tanto, larghe questa parte del passo.
+GULLY, GULLY_EVERY = 1.6, 7.0
+GULLY_SHARE = (0.62, 0.9)
+# Le grandi pareti, oltre dove arriva la camera: (distanza, quota rispetto al fondo). Le
+# alzate sono strette e i ripiani larghi. Stanno piu' in alto di ogni occhio: nessuno sguardo
+# le scavalca. Avanzano e arretrano di tanto, ogni tanto cosi'.
+GREAT_WALL = [(21.0, 11.0), (23.6, 22.5), (27.5, 23.5), (30.5, 30.0), (44.0, 31.0)]
+BUTTRESS, BUTTRESS_WIDTH = 3.5, 17.0
+# Negli angoli restano almeno questo tanto fuori dal riquadro che contiene il campo: la
+# vetrina guarda ogni punto del riquadro da sud, e una parete a piombo li' accanto lo coprirebbe.
+WALL_BOX_CLEAR = 3.0
+GORGE = (4.0, 8.0)  # la gola del torrente a nord: fondo piatto fin qui, parete piena da qui
 MAX_GORGE_WIDTH = 24.0  # quanto puo' essere larga, al massimo, l'interruzione della parete nord
+# La parete nord dev'essere alta entro tanto dal bordo, andando dritti a nord (controllo
+# "nord"): le grandi pareti cominciano dove la camera non arriva piu', e dietro il
+# contrafforte, dove il bordo corre di sbieco, andando dritti a nord ci si arriva piu' tardi.
+NORTH_WALL_WITHIN = 32.0
+
+# A sud: la gola. Fra dove ci si ferma e il vuoto resta un orlo largo almeno LIP (piu' di
+# quanto il Focus sposta lo sguardo: se guardasse nel vuoto, la camera scenderebbe con lui).
+# La gola e' un canale lungo questa linea, da est a ovest: (x, z, mezza larghezza). Corre
+# dritta sotto il lato sud e si chiude dentro i gradoni dei due angoli; resta tutta piu' a
+# sud del riquadro del campo (i controlli della vetrina guardano ogni punto del riquadro).
+LIP = 4.6
+SOUTH_GORGE = [
+    (70.0, 73.6, 1.8), (64.0, 75.6, 3.2), (56.0, 77.5, 4.6), (45.0, 78.6, 5.4), (31.0, 77.6, 5.4),
+    (18.0, 81.2, 5.4), (4.0, 79.6, 5.4), (-7.0, 77.6, 5.2), (-20.0, 77.6, 5.2), (-33.0, 80.4, 5.4),
+    (-46.0, 78.0, 5.2), (-56.0, 76.5, 4.4), (-63.0, 75.2, 3.0), (-69.0, 73.6, 1.8),
+]
+# Da li' il torrente esce verso sud per una gola sua, stretta, che si chiude oltre la sua fine.
+SOUTH_EXIT = [(41.5, 74.0, 3.6), (43.0, 80.0, 3.6), (48.0, 92.0, 3.2), (50.0, 97.0, 2.0)]
+GORGE_WOBBLE, GORGE_WOBBLE_WIDTH = 0.6, 9.0  # gli orli serpeggiano di tanto
+SOUTH_DEPTH = 22.0  # quanto sta il fondo della gola sotto il fondo del canyon
+# Le sue pareti: (quanto dentro dall'orlo, quanta parte della discesa e' fatta).
+GORGE_CLIFF = [(0.0, 0.0), (0.8, 0.34), (1.3, 0.4), (2.1, 0.95), (3.0, 1.0)]
+# Dove cade il torrente il ciglio e' consumato: la discesa comincia tonda (scende di tanto
+# per il quadrato della distanza dall'orlo, fino a questa distanza) e poi va giu' dritta.
+# Cosi' fino a tanto dal filo del torrente; a quest'altra distanza la parete e' quella di sempre.
+CHUTE_ROUND, CHUTE_ROUND_END = 1.8, 2.2
+CHUTE_REACH = (3.6, 5.6)
+# L'orlo, fra il campo e la gola: niente banco e niente gradoni, la roccia resta piana (da
+# questa distanza dalla gola in giu': si deve vedere il vuoto), e le pietre dove ci si ferma
+# sono basse, al piu' cosi'.
+LIP_CLEAR = (4.0, 7.0)
+LIP_ROCK_HEIGHT = 1.5
 
 # Ogni quanto si spezzano le curve morbide (torrente e parete bassa, bordo).
 CURVE_STEP = 2.5
@@ -774,22 +840,91 @@ def torrent_bed(x, z, to_torrent, ford_width):
     return depth * smoothstep(TORRENT_RADIUS - BANK_START, TORRENT_RADIUS - BANK_END, to_torrent)
 
 
-def rim_relief(x, z, to_torrent, border):
-    """Pareti e discesa: zero dentro il bordo, crescono allontanandosi."""
-    outside = np.where(inside_polygon(x, z, border), 0.0,
-                       polyline_distance(x, z, border, closed=True))
-    uneven = (BUTTRESS * noise(x, z, BUTTRESS_WIDTH, SEED + 1)
-              + NOTCH * noise(x, z, NOTCH_WIDTH, SEED + 2))
-    reach = np.maximum(outside + uneven * smoothstep(*UNEVEN_FROM, outside), 0.0)
+def ceiling_views():
+    """Le viste con cui si calcola fin dove puo' salire la roccia: quelle del gioco su ogni
+    schermo, coi passaggi fitti, e lo scatto dopo la raffica (FLICK)."""
+    try:
+        views = [view for wide, tall in SCREENS for view in game_views(ROOT, wide / tall, CEILING_STEPS)]
+    except CameraChanged as problem:
+        raise SystemExit(f"Forno delle mappe, canyon: {problem}.") from problem
+    away, tall = FLICK
+    return views + [View("scatto dopo la raffica", math.degrees(math.atan2(tall, away)),
+                         math.hypot(away, tall), views[0].fov, shake=max(view.shake for view in views))]
 
-    north = smoothstep(*NORTH_WALL_FROM, z)
-    wall = soft_steps(WALL_STEPS, reach) * (SIDE_WALL + (1.0 - SIDE_WALL) * north)
-    wall = wall * smoothstep(*GORGE, to_torrent)
-    descent = soft_steps(SOUTH_STEPS, reach)
-    end = (WALLS_END + WALLS_END_FLARE * np.maximum(np.abs(x) - FIELD / 2, 0.0)
-           + WALLS_END_WOBBLE * noise(x, z, WALLS_END_WOBBLE_WIDTH, SEED + 3))
-    southern = smoothstep(end - WALLS_END_WIDTH / 2, end + WALLS_END_WIDTH / 2, z)
-    return wall * (1.0 - southern) + descent * southern
+
+def tube_depth(x, z, tube):
+    """Quanto ogni punto sta dentro un canale (x, z, mezza larghezza), contando dall'orlo
+    (negativo fuori), e da che parte della sua linea sta: piu' di zero a destra di chi la
+    percorre."""
+    depth, side = np.full(np.shape(x), -np.inf), np.zeros(np.shape(x))
+    for (ax, az, a_wide), (bx, bz, b_wide) in zip(tube, tube[1:]):
+        dx, dz = bx - ax, bz - az
+        t = np.clip(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0.0, 1.0)
+        here = a_wide + (b_wide - a_wide) * t - np.hypot(x - ax - t * dx, z - az - t * dz)
+        side = np.where(here > depth, dx * (z - az) - dz * (x - ax), side)
+        depth = np.maximum(depth, here)
+    return depth, side
+
+
+def terraces(value):
+    """Una quota portata sulla parete a gradoni: la cengia sotto di lei, o l'alzata verso
+    quella sopra. Mai piu' in alto della quota data (se non di un soffio, in cima alle alzate)."""
+    levels = [TERRACE_FROM]
+    while levels[-1] < GREAT_WALL[-1][1] + 20.0:
+        levels.append(levels[-1] + TERRACE_RISES[(len(levels) - 1) % len(TERRACE_RISES)])
+    levels = np.array(levels)
+    at = np.clip(np.searchsorted(levels, value, side="right") - 1, 0, len(levels) - 2)
+    low, high = levels[at], levels[at + 1]
+    return low + (high - low) * smoothstep(TERRACE_LEDGE, 1.0, (value - low) / (high - low))
+
+
+def south_gorge(x, z):
+    """La gola a sud. Quanto ogni punto sta dentro di lei o dentro quella da cui esce il
+    torrente, contando dai loro orli, che serpeggiano (negativo fuori); e quanto sta
+    sull'orlo fra il campo e la gola, da 0 a 1."""
+    wobble = GORGE_WOBBLE * noise(x, z, GORGE_WOBBLE_WIDTH, SEED + 10)
+    main, side = tube_depth(x, z, SOUTH_GORGE)
+    # La linea della gola va da est a ovest: il campo le sta a destra.
+    lip = (1.0 - smoothstep(*LIP_CLEAR, -(main + wobble))) * (side > 0.0)
+    return np.maximum(main, tube_depth(x, z, SOUTH_EXIT)[0]) + wobble, lip
+
+
+def rim_relief(x, z, plain, ceiling, to_torrent, outside, box, gorge, lip):
+    """Quanto la roccia attorno al campo sta sopra (o, nella gola a sud, sotto) il fondo
+    `plain`: zero dentro il bordo. `ceiling` e' il limite della camera (eye_ceiling),
+    `outside` la distanza oltre il bordo, `box` quella dal riquadro che contiene il campo,
+    `gorge` quanto si e' dentro la gola a sud e `lip` quanto si e' sul suo orlo."""
+    away = outside + BORDER_RADIUS
+    slack = CEILING_SLACK + (FAR_SLACK - CEILING_SLACK) * smoothstep(*FAR_SLACK_FROM, away)
+    buttress = BUTTRESS * noise(x, z, BUTTRESS_WIDTH, SEED + 1)
+    wall = plain + soft_steps(GREAT_WALL, np.minimum(
+        away + buttress, GREAT_WALL[0][0] + box - WALL_BOX_CLEAR + np.minimum(buttress, 0.0)))
+    # Dove la camera arriva comanda il suo limite; piu' in la', le grandi pareti.
+    reached = np.isfinite(ceiling)
+    limit = np.minimum(np.where(reached, ceiling - slack, np.inf), wall)
+    # La parete a gradoni: il limite, meno rientranze e canaloni, portato sulle cenge.
+    recess = (RECESS * smoothstep(*RECESS_SHARE, noise(x, z, RECESS_WIDTH, SEED + 2))
+              * smoothstep(*RECESS_FROM, away) * (1.0 - smoothstep(*RECESS_END, away)))
+    # Vanno verso il centro del campo: il rumore si legge su un cerchio largo quanto lui.
+    ring = FIELD / 2 / np.maximum(np.hypot(x, z), 1.0)
+    gully = (GULLY * smoothstep(*GULLY_SHARE, 0.5 + 0.5 * noise(x * ring, z * ring, GULLY_EVERY, SEED + 3))
+             * smoothstep(*RECESS_FROM, away))
+    wobble = TERRACE_WOBBLE * noise(x, z, TERRACE_WOBBLE_WIDTH, SEED + 11)
+    stepped = terraces(limit - recess - gully - wobble) + wobble
+    # Il primo banco, subito dietro le pietre.
+    bank = np.clip(limit - BANK_ROOM - plain, 0.0, BANK_HEIGHT)
+    rise = np.maximum(np.where(reached, stepped, wall) - plain, bank) * smoothstep(*BANK, outside)
+    # L'orlo della gola a sud resta piano.
+    rise = rise * (1.0 - lip)
+    # La gola del torrente a nord: dove esce dalla parete il fondo resta piatto.
+    rise = rise * np.where(z < 0.0, smoothstep(*GORGE, to_torrent), 1.0)
+    # La gola a sud, scavata dentro tutto il resto; mai prima dell'orlo.
+    inside = np.maximum(np.minimum(gorge, away - LIP), 0.0)
+    chute = np.minimum(inside, CHUTE_ROUND_END)
+    chute = np.minimum(CHUTE_ROUND * chute * (chute + 2.0 * (inside - chute)) / SOUTH_DEPTH, 1.0)
+    carved = soft_steps(GORGE_CLIFF, inside)
+    carved = chute + (carved - chute) * smoothstep(*CHUTE_REACH, to_torrent)
+    return rise * (1.0 - carved) - SOUTH_DEPTH * carved
 
 
 def materials(x, z, height, torrent, to_torrent, border, rocks):
@@ -830,9 +965,21 @@ def build():
 
     x, z = grid_points(rect, CELL)
     to_torrent = polyline_distance(x, z, torrent)
-    height = (floor_height(x, z, torrent)
-              - torrent_bed(x, z, to_torrent, ford_width)
-              + rim_relief(x, z, to_torrent, border))
+    # Il fondo senza niente attorno, e sopra la roccia che la camera permette.
+    plain = floor_height(x, z, torrent) - torrent_bed(x, z, to_torrent, ford_width)
+    to_border = polyline_distance(x, z, border, closed=True)
+    inside = inside_polygon(x, z, border)
+    # Chi viene inquadrato sta dentro la linea dove ci si ferma (e una cella piu' in la':
+    # la linea passa fra un punto e l'altro delle altezze).
+    standing = inside & (to_border >= BORDER_RADIUS - CELL * math.sqrt(0.5))
+    ceiling = eye_ceiling(plain, rect, CELL, standing, ceiling_views(), EYE_MARGIN, MAX_FIELD_OBSTACLE)
+    gorge, lip = south_gorge(x, z)
+    west, north = np.min(border, axis=0)
+    east, south = np.max(border, axis=0)
+    box = np.hypot(np.maximum(np.maximum(west - x, x - east), 0.0),
+                   np.maximum(np.maximum(north - z, z - south), 0.0))
+    height = plain + rim_relief(x, z, plain, ceiling, to_torrent, np.where(inside, 0.0, to_border),
+                                box, gorge, lip)
 
     obstacles = [
         Obstacle("border", border, BORDER_RADIUS, BORDER_HEIGHT, closed=True, stops_shots=True,
@@ -850,7 +997,10 @@ def build():
     rng = np.random.default_rng(ROCK_SEED)
     shapes = [rock_blocks(blocks, rng, ROCK_SINK, ROCK_LEAN, ROCK_JITTER)
               for _name, blocks in ROCK_SHAPES]
-    rocks = place_rocks(ROCK_LAYOUT, shapes, height, rect, CELL, obstacles)
+    # Le pietre del bordo stanno sotto il limite della camera, e sull'orlo della gola piu'
+    # in basso ancora: li' si deve vedere il vuoto.
+    rocks = place_rocks(ROCK_LAYOUT, shapes, height, rect, CELL, obstacles,
+                        np.minimum(ceiling, np.where(lip > 0.5, plain + LIP_ROCK_HEIGHT, np.inf)))
     light = bake_light(height, rect, CELL, read_tres_numbers(SPRITE_SHADE, "shadow_reach"),
                        SHADOW_SOFT, SHADOW_SPREAD, CORNER_SPANS, CORNER_GAIN)
     light = shade_rocks(light, height, rect, CELL, LIGHT_DETAIL, shapes, rocks, ROCK_RASTER,

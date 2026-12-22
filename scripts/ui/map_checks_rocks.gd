@@ -170,9 +170,9 @@ static func _check_covered(map: MapData, tops: PackedFloat32Array) -> Result:
 
 ## Niente muri invisibili nemmeno al bordo: davanti a chi si ferma c'è roccia, più
 ## alta di una decorazione. Da ogni punto della linea dove ci si ferma si guarda
-## dritto verso fuori, contro i triangoli veri delle rocce. Fuori dal conto solo
-## l'orlo dove il terreno cade e le due bocche del torrente: quanto sono lunghi e dove
-## cominciano e finiscono è scritto nel risultato.
+## dritto verso fuori, contro i triangoli veri delle rocce. Fuori dal conto solo le due
+## bocche del torrente: quanto sono larghe e dove cominciano e finiscono è scritto nel
+## risultato.
 static func _check_border(map: MapData) -> Result:
 	var shape: MapShape = map.shape
 	var limits: MapLimits = map.limits
@@ -192,25 +192,18 @@ static func _check_border(map: MapData) -> Result:
 	var worst: float = 0.0
 	var total: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
-	var edge := PackedVector2Array()  # i punti dell'orlo che cade
-	var mouths: Array[PackedVector2Array] = []  # e di ogni bocca del torrente
-	var last_kind: int = -1
+	var mouths: Array[PackedVector2Array] = []  # i punti di ogni bocca del torrente
+	var last_mouth: bool = false
 	for i: int in ceili(length / limits.border_check_step):
 		var stop: Vector2 = _point_at(stop_line, i * limits.border_check_step)
 		var on_border: Vector2 = _nearest(stop, border)
 		var out: Vector2 = (on_border - stop).normalized()
-		var kind: int = 0
-		if water != null and distance(stop, water) <= water.radius + limits.border_water_margin:
-			kind = 1
-			if last_kind != 1:
-				mouths.append(PackedVector2Array())
+		var wet: bool = water != null and distance(stop, water) <= water.radius + limits.border_water_margin
+		if wet and not last_mouth:
+			mouths.append(PackedVector2Array())
+		last_mouth = wet
+		if wet:
 			mouths[-1].append(stop)
-		elif (shape.height_at(on_border + out * limits.border_fall_probe) - shape.height_at(on_border)
-				<= -limits.border_fall):
-			kind = 2
-			edge.append(stop)
-		last_kind = kind
-		if kind != 0:
 			continue
 		walled += 1
 		var gap: float = _gap_to_rock(map, faces, stop, out)
@@ -219,11 +212,10 @@ static func _check_border(map: MapData) -> Result:
 		if gap > limits.max_border_gap:
 			wrong.append("%s %s" % [_place(stop), "%.1f" % gap if gap < LOOK_AHEAD else "niente"])
 	# La linea è chiusa: una bocca a cavallo del suo inizio è una sola.
-	if mouths.size() > 1 and last_kind == 1 and mouths[0][0].is_equal_approx(stop_line[0]):
+	if mouths.size() > 1 and last_mouth and mouths[0][0].is_equal_approx(stop_line[0]):
 		mouths[0].append_array(mouths.pop_back())
 	var mouths_ok: bool = mouths.size() == 2
-	var excluded := PackedStringArray(["l'orlo che cade, %.0f unità%s" % [
-			edge.size() * limits.border_check_step, _ends(edge)]])
+	var excluded := PackedStringArray()
 	for mouth: PackedVector2Array in mouths:
 		var width: float = mouth.size() * limits.border_check_step
 		mouths_ok = mouths_ok and width <= limits.max_mouth_width

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from map_core import (
-    blur, cast_shadow, grid_points, height_at, inside_polygon, of_kind, polyline_distance,
+    blur, cast_shadow, grid_points, height_at, of_kind, polyline_distance,
     polyline_length, rocks_by_role, spot_name, stop_line, the_only, walk_polyline,
 )
 
@@ -42,8 +42,9 @@ class RockLayout:
     chip_share: float
     chip_away: tuple[float, float]
     chip_tall: tuple[float, float]
-    back: RockRow  # i costoni contro le pareti del bordo
-    back_rise: float
+    back: RockRow  # i costoni contro il primo banco del bordo
+    back_probe: float  # il banco si misura a questa distanza oltre il bordo...
+    back_rise: float  # ...e ci vuole se sale almeno di tanto
     front: RockRow  # i pezzi franati davanti
     front_gap: float
     front_fan: float
@@ -52,9 +53,10 @@ class RockLayout:
     talus_every: tuple[float, float]
     talus_away: float
     talus_away_max: float
+    scree_every: tuple[float, float]  # le schegge sul ripiano oltre il bordo: ogni quanto...
+    scree_away: tuple[float, float]  # ...e a che distanza dal bordo
     low: float  # fino a questa altezza una roccia e' decorazione, e non chiude niente
-    fall_probe: float
-    fall: float
+    least: float  # una roccia del bordo piu' bassa di cosi' non si mette
     water_margin: float
 
 
@@ -171,9 +173,10 @@ def rock_blocks(blocks, rng, sink, lean, jitter):
 # I posti
 
 
-def place_rocks(layout, shapes, height, rect, cell, obstacles):
+def place_rocks(layout, shapes, height, rect, cell, obstacles, ceiling):
     """Dove sta ogni roccia, secondo il progetto della ricetta (RockLayout): (x, z,
-    girata, scala, forma)."""
+    girata, scala, forma). `ceiling` e' la quota che le rocce del bordo non superano, in
+    ogni punto delle altezze (infinito dove non c'e' limite)."""
     rng = np.random.default_rng(layout.seed)
     tops = [shape_vertices(blocks)[:, 1].max() for blocks in shapes]
     ground = lambda x, z: float(height_at(height, rect, cell, x, z))
@@ -216,7 +219,7 @@ def place_rocks(layout, shapes, height, rect, cell, obstacles):
             put(shape, first_x + dx, first_z + dz, yaw, tall)
         put_chips(group)
 
-    rocks += border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng)
+    rocks += border_rocks(layout, shapes, tops, height, rect, cell, border, water, ceiling, rng)
     return rocks
 
 
@@ -231,9 +234,10 @@ def smooth_normals(points):
     return np.column_stack((along[:, 1], -along[:, 0]))
 
 
-def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
-    """Il piede rotto delle pareti del bordo: costoni dietro, pezzi franati davanti, e
-    nessun varco fra loro (vedi la ricetta)."""
+def border_rocks(layout, shapes, tops, height, rect, cell, border, water, ceiling, rng):
+    """La roccia dove ci si ferma, lungo tutto il bordo: costoni dietro, contro il primo
+    banco, pezzi franati davanti, e nessun varco fra loro (vedi la ricetta). Nessuna supera
+    `ceiling`."""
     rocks = []
     ground = lambda x, z: height_at(height, rect, cell, x, z)
     line, normals = border.points + border.points[:1], smooth_normals(border.points)
@@ -252,14 +256,13 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
         return np.array(line[at]) * (1 - t) + np.array(line[at + 1]) * t, out / np.hypot(*out)
 
     def rise(spot, out):
-        beyond = spot + out * layout.fall_probe
+        beyond = spot + out * layout.back_probe
         return float(ground(*beyond) - ground(*spot))
 
     def walled(spot, out):
-        """Falso dove roccia non ne serve: l'orlo che cade e le bocche del torrente."""
+        """Falso dove roccia non ne serve: le bocche del torrente."""
         stop = spot - out * border.radius
-        return (rise(spot, out) > -layout.fall
-                and polyline_distance(*stop, water.points) > water.radius + layout.water_margin)
+        return polyline_distance(*stop, water.points) > water.radius + layout.water_margin
 
     def stands(row):
         mark = 0.0
@@ -291,16 +294,54 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
         dry = polyline_distance(base[:, 0], base[:, 2], water.points) > water.radius
         return bool(buried.min() > 0.05 and dry.all())
 
-    def fitted(shape, tall, yaw, spot, out, slack):
-        """La roccia, spinta finche' il suo davanti sta `slack` oltre la linea dove ci
-        si ferma."""
+    edge_x, edge_z = np.array(border.points).T
+    side_x, side_z = np.roll(edge_x, -1) - edge_x, np.roll(edge_z, -1) - edge_z
+    side_long = np.maximum(side_x**2 + side_z**2, 1e-12)
+    side_lean = side_x / np.where(side_z == 0.0, 1.0, side_z)
+
+    def depth(x, z):
+        """Quanto ogni punto sta dentro il bordo (negativo: fuori). Lo stesso conto di
+        polyline_distance e inside_polygon, su tutti i lati insieme."""
+        x, z = x[:, None], z[:, None]
+        along = np.clip(((x - edge_x) * side_x + (z - edge_z) * side_z) / side_long, 0.0, 1.0)
+        away = np.sqrt(((x - edge_x - along * side_x) ** 2 + (z - edge_z - along * side_z) ** 2).min(axis=1))
+        crossed = (((edge_z > z) != (edge_z + side_z > z)) & (side_z != 0.0)
+                   & (x < edge_x + (z - edge_z) * side_lean))
+        return np.where(crossed.sum(axis=1) % 2 == 1, away, -away)
+
+    def room(rock):
+        """Quanto puo' essere alta questa roccia, li' dov'e': fino al limite piu' basso che
+        trova sopra la sua impronta."""
+        x, z = place_points(rock, seen[rock[4]])[:, (0, 2)].T
+        columns, rows = ((np.array((math.floor(v.min()), math.ceil(v.max()))) + (-1, 1)).clip(0, most - 1)
+                         for v, most in (((x - rect[0]) / cell, ceiling.shape[1]),
+                                         ((z - rect[1]) / cell, ceiling.shape[0])))
+        return float(ceiling[rows[0]:rows[1] + 1, columns[0]:columns[1] + 1].min()
+                     - ground(rock[0], rock[1]))
+
+    def lowered(shape, tall, yaw, spot):
+        """La roccia, abbassata finche' sta sotto il limite; None se non ci sta."""
         for _ in range(4):
             rock = make(shape, tall, yaw, spot)
-            points = place_points(rock, seen[shape])[:, (0, 2)].T
-            depth = polyline_distance(*points, border.points, True)
-            depth = np.where(inside_polygon(*points, border.points), depth, -depth)
-            spot = spot + out * (depth.max() - border.radius + slack)
-        return make(shape, tall, yaw, spot)
+            most = room(rock)
+            if tall <= most:
+                return rock
+            tall = most - 0.02
+            if tall < layout.least:
+                return None
+        return None
+
+    def fitted(shape, tall, yaw, spot, out, slack):
+        """La roccia, spinta finche' il suo davanti sta `slack` oltre la linea dove ci
+        si ferma, e abbassata sotto il limite; None se non ci sta."""
+        for _ in range(4):
+            rock = lowered(shape, tall, yaw, spot)
+            if rock is None:
+                return None
+            tall = rock[3] * tops[shape]
+            deepest = depth(*place_points(rock, seen[shape])[:, (0, 2)].T).max()
+            spot = spot + out * (deepest - border.radius + slack)
+        return lowered(shape, tall, yaw, spot)
 
     fan = [np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
            for a in map(math.radians, (-layout.front_fan, 0.0, layout.front_fan))]
@@ -320,10 +361,9 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
                        for planes in shapes[rock[4]]], axis=0)
 
     for spot, out in stands(layout.back):
-        wall = rise(spot, out)
         shape, tall, yaw = pick(layout.back, out)
-        rock = make(shape, tall * wall, yaw, spot + out * rng.uniform(*layout.back.away))
-        if wall >= layout.back_rise and sound(rock):
+        rock = lowered(shape, tall, yaw, spot + out * rng.uniform(*layout.back.away))
+        if rise(spot, out) >= layout.back_rise and rock is not None and sound(rock):
             rocks.append(rock)
     # Il davanti: dove manca roccia si provano piu' pezzi e resta quello che chiude di piu'.
     step = layout.front.every[0]
@@ -340,6 +380,8 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
                 there = places[(here + int(rng.uniform(*layout.front_ahead) / step)) % len(places)]
                 _, tall, yaw = pick(layout.front, there[1], shape)
                 rock = fitted(shape, tall, yaw, *there, rng.uniform(*layout.front.away))
+                if rock is None:
+                    continue
                 shut = np.zeros_like(closed)
                 for at in range(here - 3, here + round(5.0 / step)):
                     shut[at % len(places)] = closes(rock, *places[at % len(places)])
@@ -364,6 +406,19 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
             rocks.append(make(layout.chip, low + (high - low) * small * rng.uniform(0.3, 1.0),
                               rng.uniform(-180, 180), spot - out * (border.radius + away)))
         mark += rng.uniform(*layout.talus_every)
+
+    mark = 0.0  # e quelli rimasti sul ripiano, oltre il bordo
+    while mark < marks[-1]:
+        spot, out = station(mark)
+        low, high = layout.chip_tall
+        rock = make(layout.chip, rng.uniform(low, high), rng.uniform(-180, 180),
+                    spot + out * rng.uniform(*layout.scree_away))
+        # Su un gradino sporgerebbe piu' di una decorazione: li' non si mette.
+        over = place_points(rock, seen[layout.chip])
+        tall = float((ground(rock[0], rock[1]) + over[:, 1] - ground(over[:, 0], over[:, 2])).max())
+        if walled(spot, out) and tall < layout.low and rock[3] * tops[layout.chip] <= room(rock) and sound(rock):
+            rocks.append(rock)
+        mark += rng.uniform(*layout.scree_every)
     return rocks
 
 
@@ -470,7 +525,7 @@ def stretches(flags):
 
 
 def check_rim(build, recipe):
-    """Lungo tutto il bordo, anche a sud dove il terreno scende, ci si ferma davanti a
+    """Lungo tutto il bordo, anche a sud sull'orlo della gola, ci si ferma davanti a
     roccia vera; escluse solo le due bocche del torrente."""
     border, water = of_kind(build, "border"), of_kind(build, "water")
     for found, what in ((border, "manca il bordo"), (water, "manca il torrente, con le sue due bocche"),

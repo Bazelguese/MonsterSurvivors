@@ -20,7 +20,5 @@ view_directions = 36
 view_step = 1.0
 max_border_gap = 0.5
 border_check_step = 0.5
-border_fall_probe = 3.0
-border_fall = 0.5
 border_water_margin = 1.6
 max_mouth_width = 14.0

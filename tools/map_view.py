@@ -94,9 +94,9 @@ def framing_back(tilt, distance, fov, bands):
     return -sum(seen) / 2
 
 
-def game_views(root: Path, aspect: float = 16 / 9) -> list[View]:
+def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -> list[View]:
     """Tutte le viste del gioco su uno schermo largo `aspect` volte la sua altezza, agli
-    estremi che possono raggiungere, e i passaggi."""
+    estremi che possono raggiungere, e i passaggi, ognuno in `steps` tappe."""
     rig_text = (root / RIG).read_text(encoding="utf-8")
     rig = " ".join(rig_text.split())
     lost = [formula for formula in RIG_FORMULAS if formula not in rig]
@@ -143,8 +143,8 @@ def game_views(root: Path, aspect: float = 16 / 9) -> list[View]:
     # oltre la vista normale: li' e' la strada piu' bassa che l'occhio fa. La scossa resta
     # intera: cosi' valgono anche per il viaggio dalla rincorsa alla raffica, piu' alto.
     for other in (far_windup, focus, far_burst):
-        for step in range(1, PASSAGE_STEPS + 1):
-            between = lambda one, two: one + (two - one) * step / (PASSAGE_STEPS + 1)
+        for step in range(1, steps + 1):
+            between = lambda one, two: one + (two - one) * step / (steps + 1)
             views.append(View(f"fra normale e {other.name}", between(low.tilt, other.tilt),
                               between(low.distance, other.distance), fov, between(0.0, other.aside),
                               between(0.0, other.back), other.shake))
@@ -187,6 +187,69 @@ def screen_rays(view: View, turn_deg: float, aspect: float, columns: int, rows: 
     rays = np.stack((x * math.cos(turn) + z * math.sin(turn), y,
                      z * math.cos(turn) - x * math.sin(turn)), axis=-1)
     return rays / np.linalg.norm(rays, axis=-1, keepdims=True)
+
+
+def eye_ceiling(ground, rect, cell, standing, views, margin, tallest):
+    """Fin dove possono arrivare in alto terreno e rocce, in ogni punto delle altezze, perche'
+    l'occhio della camera ne resti fuori: e' la regola del controllo "occhio fuori"
+    (tools/map_view_checks.py) letta al contrario. `ground` e' il terreno senza niente
+    attorno al campo, `standing` dice in quali punti puo' stare chi viene inquadrato, `views`
+    sono le viste. Una vista alta vuole l'occhio `margin` sopra il tetto; una piu' bassa di
+    `tallest` + `margin` la alza il gioco, e li' il tetto non supera `tallest` sul terreno
+    guardato. Restituisce quote del mondo; infinito dove nessun occhio arriva."""
+    rows, cols = ground.shape
+    diagonal = math.sqrt(2.0)
+    # Il terreno guardato: il piu' basso attorno a chi si inquadra, fin dove arriva lo sguardo.
+    look = max(math.hypot(view.aside, view.back) for view in views) + cell * diagonal
+    base = _least_around(ground, look / cell)
+    # Il limite di ogni vista, a che distanza da chi si inquadra sta il suo occhio, e di
+    # quanto un punto del terreno puo' starne lontano e contare lo stesso: la scossa, e le
+    # celle fra cui il controllo media.
+    limits = []
+    for view in views:
+        away = math.hypot(view.aside, view.back + view.distance * math.cos(math.radians(view.tilt)))
+        loose = (math.ceil(view.shake / cell) + 1) * cell * diagonal
+        limits.append((away + loose, view.height - margin if view.height >= tallest + margin else tallest))
+    limits.sort()
+    far = limits[-1][0]
+    # A ogni distanza vale il limite piu' basso fra le viste che arrivano almeno li'.
+    reaches = np.array([reach for reach, _ in limits])
+    lowest = np.minimum.accumulate(np.array([limit for _, limit in limits])[::-1])[::-1]
+    reach = math.ceil(far / cell)
+    held = np.full((rows + 2 * reach, cols + 2 * reach), np.inf, dtype=np.float32)
+    held[reach:-reach, reach:-reach] = np.where(standing, base, np.inf)
+    # Servono solo i punti a portata d'occhio.
+    near = standing
+    for axis in (0, 1):
+        pad = [(reach, reach) if a == axis else (0, 0) for a in (0, 1)]
+        near = np.lib.stride_tricks.sliding_window_view(
+            np.pad(near, pad), 2 * reach + 1, axis=axis).any(axis=-1)
+    row, column = np.nonzero(near)
+    spot = (row + reach) * held.shape[1] + column + reach
+    flat = held.ravel()
+    least = np.full(len(spot), np.inf, dtype=np.float32)
+    for down in range(-reach, reach + 1):
+        for across in range(-reach, reach + 1):
+            away = math.hypot(down, across) * cell
+            if away <= far:
+                limit = lowest[min(int(np.searchsorted(reaches, away)), len(lowest) - 1)]
+                np.minimum(least, flat[spot + down * held.shape[1] + across] + np.float32(limit), out=least)
+    ceiling = np.full(ground.shape, np.inf, dtype=np.float32)
+    ceiling[row, column] = least
+    return ceiling
+
+
+def _least_around(table, reach):
+    """Di ogni punto, il valore piu' basso entro `reach` celle."""
+    span = math.ceil(reach)
+    around = np.pad(table.astype(np.float32), span, mode="edge")
+    least = np.full(table.shape, np.inf, dtype=np.float32)
+    for down in range(-span, span + 1):
+        for across in range(-span, span + 1):
+            if math.hypot(down, across) <= reach:
+                np.minimum(least, around[span + down:span + down + table.shape[0],
+                                         span + across:span + across + table.shape[1]], out=least)
+    return least
 
 
 class World:

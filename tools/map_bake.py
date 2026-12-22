@@ -262,7 +262,7 @@ def check(build):
         else:
             opening = float(np.ptp(wall_x[gorge])) + build.cell
             note("nord", bool(rises[~gorge].all()) and opening <= recipe.MAX_GORGE_WIDTH,
-                 f"da x {wall_x[0]:.0f} a {wall_x[-1]:.0f}, entro 20 oltre il bordo, la parete arriva "
+                 f"da x {wall_x[0]:.0f} a {wall_x[-1]:.0f}, entro {recipe.NORTH_WALL_WITHIN:.0f} oltre il bordo, la parete arriva "
                  f"almeno a {wall_top[~gorge].min(initial=math.inf):.1f}, il campo al massimo a "
                  f"{high:.1f} (almeno 12 di piu'); esclusa la gola del torrente, da x "
                  f"{wall_x[gorge][0]:.1f} a {wall_x[gorge][-1]:.1f}: larga {opening:.1f} "
@@ -294,15 +294,15 @@ def check(build):
 def rim_heights(build, border, water, recipe):
     """Cosa c'e' oltre il bordo, colonna per colonna e senza gli angoli del campo.
     Restituisce la quota media nelle 10 unita' a sud; per ogni colonna, la cima che
-    la parete tocca nelle 20 unita' a nord e la sua x; e quali colonne sono la gola
-    da cui esce il torrente, dove la parete manca apposta: quelle che in quelle 20
-    unita' passano dove la gola e' scavata almeno a meta'."""
+    la parete tocca nelle NORTH_WALL_WITHIN unita' a nord e la sua x; e quali colonne
+    sono la gola da cui esce il torrente, dove la parete manca apposta: quelle che in
+    quelle unita' passano dove la gola e' scavata almeno a meta'."""
     x, z = grid_points(build.rect, build.cell)
     inside = inside_polygon(x, z, border.points)
     to_water = np.min([polyline_distance(x, z, o.points) for o in water]
                       or [np.full(x.shape, np.inf)], axis=0)
     half_gorge = sum(recipe.GORGE) / 2
-    south_rows, north_rows = round(10 / build.cell), round(20 / build.cell)
+    south_rows, north_rows = round(10 / build.cell), round(recipe.NORTH_WALL_WITHIN / build.cell)
     reach = max(abs(px) for px, _ in border.points) - 20
     south, north, gorge = [], [], []
     columns = np.nonzero(np.abs(x[0]) <= reach)[0]
@@ -547,8 +547,6 @@ def write_limits(build, path):
          ("view_step", tres_number(recipe.VIEW_STEP)),
          ("max_border_gap", tres_number(recipe.MAX_BORDER_GAP)),
          ("border_check_step", tres_number(recipe.BORDER_CHECK_STEP)),
-         ("border_fall_probe", tres_number(recipe.BORDER_FALL_PROBE)),
-         ("border_fall", tres_number(recipe.BORDER_FALL)),
          ("border_water_margin", tres_number(recipe.BORDER_WATER_MARGIN)),
          ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH))])
 
