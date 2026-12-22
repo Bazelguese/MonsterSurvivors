@@ -77,6 +77,12 @@ def ford_passage(build, water, ford):
     return float(np.hypot(gaps[..., 0], gaps[..., 1]).min())
 
 
+def ford_room(build, ford):
+    """Quanto dista dal centro di un guado la roccia (o il bordo) piu' vicina."""
+    return min((float(polyline_distance(*ford, o.points, o.closed)) - o.radius
+                for o in build.obstacles if o.kind != "water"), default=math.inf)
+
+
 def check(build):
     """Controlla la mappa. Restituisce una riga per controllo, [ok] o [NO]."""
     recipe = RECIPES[build.name]
@@ -135,10 +141,20 @@ def check(build):
         note("torrente", banks == 2 and min(sizes) >= 0.2,
              f"senza guadi taglia il campo in {banks} rive "
              f"({', '.join(f'{size:.0%}' for size in sizes)} del campo)")
+        # I varchi si contano sull'acqua, non sull'elenco dei guadi: due interruzioni
+        # vere lasciano tre pezzi di torrente dentro il campo.
+        field_points = (inside_polygon(point_x, point_z, border[0].points) if border
+                        else np.ones(point_x.shape, dtype=bool))
+        _, pieces = label_regions(field_points & blocked_at(build, {"water"}, point_x, point_z))
         gaps = [ford_passage(build, water[0], ford) for ford in build.fords]
-        note("guadi", len(gaps) == 2 and min(gaps) >= recipe.FORD_WIDTH,
-             f"{len(gaps)} varchi, larghi {', '.join(f'{gap:.1f}' for gap in gaps) or '-'} "
-             f"nel punto piu' stretto (2, almeno {recipe.FORD_WIDTH:.0f})")
+        # Sgombro il guado e, sulle due rive, lo spazio per entrarci.
+        room = min((ford_room(build, ford) for ford in build.fords), default=0.0)
+        note("guadi", len(gaps) == 2 and pieces == 3 and min(gaps) >= recipe.FORD_WIDTH
+             and room >= build.ford_width,
+             f"{pieces - 1} varchi nell'acqua per {len(gaps)} guadi (2 e 2), "
+             f"larghi {', '.join(f'{gap:.1f}' for gap in gaps) or '-'} nel punto piu' stretto "
+             f"(almeno {recipe.FORD_WIDTH:.0f}), roccia piu' vicina a {room:.1f} dal centro "
+             f"(almeno {build.ford_width:.1f})")
     else:
         note("torrente", False, f"{len(water)} ostacoli d'acqua (ne serve 1)")
         note("guadi", False, "nessun torrente, nessun guado")
@@ -162,13 +178,20 @@ def check(build):
          f"l'ostacolo piu' vicino e' a {clearance:.1f} (almeno {recipe.START_CLEARANCE:.0f})")
 
     if border:
-        south_mean, north_rise = rim_heights(build, border[0], water, point_x, point_z)
+        south_mean, wall_top, wall_x, gorge = rim_heights(build, border[0], water, recipe)
         note("sud", south_mean <= low - 3,
              f"oltre il bordo il terreno sta in media a {south_mean:.1f}, "
              f"il campo non scende sotto {low:.1f} (almeno 3 di meno)")
-        note("nord", north_rise >= high + 12,
-             f"entro 20 oltre il bordo la parete arriva almeno a {north_rise:.1f}, "
-             f"il campo al massimo a {high:.1f} (almeno 12 di piu')")
+        rises = wall_top >= high + 12
+        opening = float(np.ptp(wall_x[gorge])) + build.cell if gorge.any() else 0.0
+        where = (f"da x {wall_x[gorge][0]:.1f} a {wall_x[gorge][-1]:.1f}" if gorge.any()
+                 else "nessuna")
+        note("nord", bool(rises[~gorge].all()) and opening <= recipe.MAX_GORGE_WIDTH,
+             f"da x {wall_x[0]:.0f} a {wall_x[-1]:.0f}, entro 20 oltre il bordo, la parete arriva "
+             f"almeno a {wall_top[~gorge].min():.1f}, il campo al massimo a {high:.1f} (almeno 12 "
+             f"di piu'); esclusa la gola del torrente, {where}: larga {opening:.1f} "
+             f"(al massimo {recipe.MAX_GORGE_WIDTH:.0f}), li' si scende fino a "
+             f"{wall_top.min():.1f}")
     else:
         note("sud", False, "manca il bordo")
         note("nord", False, "manca il bordo")
@@ -187,24 +210,28 @@ def check(build):
     return lines
 
 
-def rim_heights(build, border, water, x, z):
-    """Cosa c'e' oltre il bordo: la quota media nelle 10 unita' a sud, e la cima
-    piu' bassa fra quelle che la parete tocca nelle 20 unita' a nord. Colonna per
-    colonna, senza gli angoli e, a nord, senza la gola da cui esce il torrente."""
+def rim_heights(build, border, water, recipe):
+    """Cosa c'e' oltre il bordo, colonna per colonna e senza gli angoli del campo.
+    Restituisce la quota media nelle 10 unita' a sud; per ogni colonna, la cima che
+    la parete tocca nelle 20 unita' a nord e la sua x; e quali colonne sono la gola
+    da cui esce il torrente, dove la parete manca apposta: quelle che in quelle 20
+    unita' passano dove la gola e' scavata almeno a meta'."""
+    x, z = grid_points(build.rect, build.cell)
     inside = inside_polygon(x, z, border.points)
-    dry = np.ones(x.shape[1], dtype=bool)
-    for stream in water:
-        near = polyline_distance(x, z, stream.points) < 15
-        dry &= ~(near & (z < build.start[1]) & ~inside).any(axis=0)
+    to_water = np.min([polyline_distance(x, z, o.points) for o in water]
+                      or [np.full(x.shape, np.inf)], axis=0)
+    half_gorge = sum(recipe.GORGE) / 2
+    south_rows, north_rows = round(10 / build.cell), round(20 / build.cell)
     reach = max(abs(px) for px, _ in border.points) - 20
-    south, north = [], []
-    for col in np.nonzero(np.abs(x[0]) <= reach)[0]:
+    south, north, gorge = [], [], []
+    columns = np.nonzero(np.abs(x[0]) <= reach)[0]
+    for col in columns:
         rows = np.nonzero(inside[:, col])[0]
-        steps = lambda units: round(units / build.cell)
-        south.append(build.height[rows[-1] + 1:rows[-1] + 1 + steps(10), col].mean())
-        if dry[col]:
-            north.append(build.height[rows[0] - steps(20):rows[0], col].max())
-    return float(np.mean(south)), float(np.min(north))
+        south.append(build.height[rows[-1] + 1:rows[-1] + 1 + south_rows, col].mean())
+        beyond = slice(rows[0] - north_rows, rows[0])
+        north.append(build.height[beyond, col].max())
+        gorge.append(to_water[beyond, col].min() <= half_gorge)
+    return float(np.mean(south)), np.array(north), x[0, columns], np.array(gorge)
 
 
 # ---------------------------------------------------------------------------

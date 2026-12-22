@@ -71,7 +71,12 @@ TORRENT = [
 TORRENT_RADIUS = 2.4  # meta' larghezza dell'acqua
 TORRENT_DEPTH = 0.9  # quanto e' scavato il letto
 FORD_DEPTH = 0.1  # e quanto ai guadi: un velo d'acqua
+FORD_MARGIN = 0.6  # il varco vero e' un po' piu' largo di FORD_WIDTH
 FORD_RAMP = 4.0  # in quanto spazio il letto risale verso il guado
+# La sponda: lo scavo comincia questo tanto dentro il filo dell'acqua, cosi' la riva
+# dove si cammina e' piana, e tocca il fondo a quest'altra distanza dal filo.
+BANK_START = 0.3
+BANK_END = 1.4
 VALLEY_DEPTH = 0.55  # il terreno cala piano verso il torrente...
 VALLEY_WIDTH = 13.0  # ...da questa distanza circa
 
@@ -140,12 +145,24 @@ SWELL_WIDTH = 13.0
 WALL_STEPS = [(0.8, 0.0), (3.2, 3.4), (5.5, 3.9), (9.0, 11.0), (11.5, 11.7), (16.0, 19.5),
               (21.0, 20.5), (30.0, 28.0), (38.0, 29.0), (60.0, 34.0)]
 SIDE_WALL = 0.8  # le pareti ai lati sono un po' piu' basse di quella a nord
+NORTH_WALL_FROM = (-25.0, -60.0)  # da questa z cominciano ad alzarsi, a questa sono piene
+# Rientranze e contrafforti: i gradoni non corrono paralleli al bordo. Per ognuno, di
+# quanto si spostano e ogni quanto; vicino al bordo niente, poi crescono fra le due distanze.
+BUTTRESS, BUTTRESS_WIDTH = 4.8, 21.0  # quelli grandi
+NOTCH, NOTCH_WIDTH = 1.5, 8.0  # le tacche piu' piccole
+UNEVEN_FROM = (2.0, 14.0)
 SOUTH_STEPS = [(0.8, 0.0), (4.0, -4.6), (6.5, -5.1), (10.0, -9.5), (13.0, -10.0), (20.0, -16.0),
                (40.0, -19.0)]
 WALLS_END = 42.0  # a questa z le pareti laterali finiscono e comincia la discesa
 WALLS_END_FLARE = 0.3  # allontanandosi dal campo la fine piega verso sud: il canyon si apre
 WALLS_END_WIDTH = 7.0  # con uno stacco breve, da promontorio
-GORGE = (4.5, 13.0)  # la gola del torrente: fondo piatto fin qui, parete piena da qui
+WALLS_END_WOBBLE, WALLS_END_WOBBLE_WIDTH = 9.0, 30.0  # e una linea che serpeggia
+GORGE = (5.0, 10.0)  # la gola del torrente: fondo piatto fin qui, parete piena da qui
+MAX_GORGE_WIDTH = 24.0  # quanto puo' essere larga, al massimo, l'interruzione della parete nord
+
+# Ogni quanto si spezzano le curve morbide (torrente e parete bassa, bordo).
+CURVE_STEP = 2.5
+BORDER_STEP = 3.0
 
 
 def floor_height(x, z, torrent):
@@ -165,24 +182,23 @@ def torrent_bed(x, z, to_torrent, ford_width):
     to_ford = np.minimum(*(np.hypot(x - fx, z - fz) for fx, fz in (GUADO_NORD, GUADO_SUD)))
     deep = smoothstep(ford_width / 2, ford_width / 2 + FORD_RAMP, to_ford)
     depth = FORD_DEPTH + (TORRENT_DEPTH - FORD_DEPTH) * deep
-    # Lo scavo comincia un po' dentro l'acqua: la riva dove si cammina e' piana.
-    return depth * smoothstep(TORRENT_RADIUS - 0.3, TORRENT_RADIUS - 1.4, to_torrent)
+    return depth * smoothstep(TORRENT_RADIUS - BANK_START, TORRENT_RADIUS - BANK_END, to_torrent)
 
 
 def rim_relief(x, z, to_torrent, border):
     """Pareti e discesa: zero dentro il bordo, crescono allontanandosi."""
     outside = np.where(inside_polygon(x, z, border), 0.0,
                        polyline_distance(x, z, border, closed=True))
-    # Rientranze e contrafforti: i gradoni non corrono paralleli al bordo.
-    uneven = 4.8 * noise(x, z, 21.0, SEED + 1) + 1.5 * noise(x, z, 8.0, SEED + 2)
-    reach = np.maximum(outside + uneven * smoothstep(2.0, 14.0, outside), 0.0)
+    uneven = (BUTTRESS * noise(x, z, BUTTRESS_WIDTH, SEED + 1)
+              + NOTCH * noise(x, z, NOTCH_WIDTH, SEED + 2))
+    reach = np.maximum(outside + uneven * smoothstep(*UNEVEN_FROM, outside), 0.0)
 
-    north = smoothstep(-25.0, -60.0, z)
+    north = smoothstep(*NORTH_WALL_FROM, z)
     wall = soft_steps(WALL_STEPS, reach) * (SIDE_WALL + (1.0 - SIDE_WALL) * north)
     wall = wall * smoothstep(*GORGE, to_torrent)
     descent = soft_steps(SOUTH_STEPS, reach)
     end = (WALLS_END + WALLS_END_FLARE * np.maximum(np.abs(x) - FIELD / 2, 0.0)
-           + 9.0 * noise(x, z, 30.0, SEED + 3))
+           + WALLS_END_WOBBLE * noise(x, z, WALLS_END_WOBBLE_WIDTH, SEED + 3))
     southern = smoothstep(end - WALLS_END_WIDTH / 2, end + WALLS_END_WIDTH / 2, z)
     return wall * (1.0 - southern) + descent * southern
 
@@ -192,11 +208,11 @@ def build():
     half = FIELD / 2
     rect = (-half - APRON_SIDE, -half - APRON_NORTH,
             FIELD + 2 * APRON_SIDE, FIELD + APRON_NORTH + APRON_SOUTH)
-    torrent = smooth_curve(TORRENT, 2.5)
-    border = smooth_curve(BORDER, 3.0, closed=True)
+    torrent = smooth_curve(TORRENT, CURVE_STEP)
+    border = smooth_curve(BORDER, BORDER_STEP, closed=True)
     # Il guado e' un cerchio che interrompe l'acqua: sulle rive il varco e' piu'
-    # stretto che in mezzo, e deve bastare anche li' (con un po' di margine).
-    ford_width = round(2 * math.hypot(FORD_WIDTH / 2 + 0.3, TORRENT_RADIUS), 2)
+    # stretto che in mezzo, e deve bastare anche li' (con FORD_MARGIN in piu').
+    ford_width = round(2 * math.hypot((FORD_WIDTH + FORD_MARGIN) / 2, TORRENT_RADIUS), 2)
 
     x, z = grid_points(rect, CELL)
     to_torrent = polyline_distance(x, z, torrent)
@@ -207,7 +223,7 @@ def build():
     obstacles = [
         Obstacle("border", border, BORDER_RADIUS, BORDER_HEIGHT, closed=True, stops_shots=True),
         Obstacle("water", torrent, TORRENT_RADIUS, 0.0, closed=False, stops_shots=False),
-        Obstacle("rock", smooth_curve(LOW_WALL, 2.5), LOW_WALL_RADIUS, LOW_WALL_HEIGHT,
+        Obstacle("rock", smooth_curve(LOW_WALL, CURVE_STEP), LOW_WALL_RADIUS, LOW_WALL_HEIGHT,
                  closed=False, stops_shots=True),
     ]
     for _name, points, radius, tall in BOULDERS:
