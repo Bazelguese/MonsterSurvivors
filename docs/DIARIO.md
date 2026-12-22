@@ -3569,3 +3569,8 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Unita al ramo principale** (riserva, telecamera libera, colline): la demo segue il numero di mostri della classe (il Coro chiede tutti quelli in campo, al massimo tre), i fili seguono il rilievo, G nel Focus resta il cambio con la riserva.
 - **Per toglierla:** svuotare `linked_demo_scene` in `scenes/squad_select.tscn` (il pulsante sparisce), poi cancellare `scripts/linked_spike/`, la scena di prova e `data/config/linked_shots.tres`.
 - Aperto: il giudizio di Davide giocando.
+
+## 2026-12-22 — Colline: fps misurati da Davide
+
+- Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
+- Aperto: quale maniera del mouse preferisce (tasto T).
