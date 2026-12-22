@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hills_effects_test.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/tests/test_hills_game.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="2"]
 
 [node name="TestTerrainEffects" type="Node"]
 script = ExtResource("1")

@@ -1,9 +1,9 @@
 extends Node
 ## Controlli delle colline (passo C4 di docs/PIANO_RILIEVO.md) sulla partita
-## intera: scenes/tests/test_terrain.tscn, che contiene la scena da giocare
-## (scenes/tests/test_hills_game.tscn). Domatore e mostri con i piedi sul
+## intera (scenes/main.tscn): scenes/tests/test_terrain.tscn. Domatore e mostri con i piedi sul
 ## terreno, ombre comprese; la telecamera sale con lui e non entra nel pendio;
-## i nemici raggiungono chi sta in cima; il gioco vero resta piatto.
+## i nemici raggiungono chi sta in cima; ogni sistema del gioco che sa del
+## rilievo lo riceve.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le schermate.
 
 const FEW: int = 40
@@ -138,11 +138,18 @@ func _map_checks() -> void:
 	_check("disegno e conti usano le stesse quote", off < 0.01, "%.3f" % off)
 
 
-# Senza file tutto è piatto: la scena del gioco non lo riceve ancora.
+# Senza file tutto è piatto; nel gioco vero non deve mancare a nessuno.
 func _flat_checks() -> void:
 	_check("senza file la quota è zero", TerrainData.height(null, Vector2(3.0, 4.0)) == 0.0)
-	var game: String = FileAccess.get_file_as_string("res://scenes/main.tscn")
-	_check("il gioco vero è ancora piatto", not game.contains("data/terrain/"))
+	var given: int = 0
+	var without: PackedStringArray = PackedStringArray()
+	for node: Node in $Main.get_children():
+		if &"terrain" in node:
+			if node.get(&"terrain") == _terrain:
+				given += 1
+			else:
+				without.append(node.name)
+	_check("nel gioco vero tutti i sistemi hanno le colline", given > 20 and without.is_empty(), "%d; senza: %s" % [given, ", ".join(without)])
 
 
 # --- Aiuti ----------------------------------------------------------------------

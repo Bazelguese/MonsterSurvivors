@@ -84,6 +84,7 @@
 
 [ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
 [ext_resource type="Resource" path="res://data/config/zones_round.tres" id="zones_round"]
+[ext_resource type="Resource" path="res://data/terrain/hills.tres" id="hills"]
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
 
@@ -98,8 +99,10 @@ ends_with_boss = true
 wait_for_start = true
 
 [node name="Arena" parent="." instance=ExtResource("1")]
+terrain = ExtResource("hills")
 
 [node name="CameraRig" parent="." instance=ExtResource("2")]
+terrain = ExtResource("hills")
 free_config = ExtResource("free_camera")
 
 [node name="CameraLook" type="Node" parent="."]
@@ -111,20 +114,24 @@ script = ExtResource("camera_hint")
 config = ExtResource("free_camera")
 
 [node name="Tamer" parent="." instance=ExtResource("3")]
+terrain = ExtResource("hills")
 
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 config = ExtResource("zones_round")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+terrain = ExtResource("hills")
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
+terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
@@ -139,21 +146,26 @@ horde = NodePath("../Horde")
 [node name="EvolutionSystem" parent="." instance=ExtResource("45")]
 
 [node name="Pickups" parent="." instance=ExtResource("46")]
+terrain = ExtResource("hills")
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
+terrain = ExtResource("hills")
 
 [node name="Minimap" parent="." instance=ExtResource("minimap")]
+terrain = ExtResource("hills")
 
 [node name="Hud" parent="." instance=ExtResource("13")]
 
 [node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
 
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
+terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 counts_for_gate = true
 
 [node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
+terrain = ExtResource("hills")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
@@ -164,33 +176,44 @@ counts_for_gate = true
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+terrain = ExtResource("hills")
 
 [node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+terrain = ExtResource("hills")
 
 [node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
+terrain = ExtResource("hills")
 ghost = true
 
 [node name="GhostVolumes" parent="." instance=ExtResource("vol_fx")]
+terrain = ExtResource("hills")
 
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+terrain = ExtResource("hills")
 
 [node name="Sparkles" parent="." instance=ExtResource("sparkles")]
+terrain = ExtResource("hills")
 
 [node name="EliteBars" parent="." instance=ExtResource("elite_bars")]
+terrain = ExtResource("hills")
 
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]
 
 [node name="MonsterHealth" parent="." instance=ExtResource("monster_health")]
 
 [node name="TargetMarks" parent="." instance=ExtResource("target_marks")]
+terrain = ExtResource("hills")
 
 [node name="MonsterBars" parent="." instance=ExtResource("monster_bars")]
+terrain = ExtResource("hills")
 
 [node name="EliteTelegraphs" parent="." instance=ExtResource("elite_telegraphs")]
+terrain = ExtResource("hills")
 
 [node name="FocusCinema" parent="." instance=ExtResource("cinema")]
+terrain = ExtResource("hills")
 
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
 
@@ -204,13 +227,17 @@ ghost = true
 
 
 [node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
+terrain = ExtResource("hills")
 
 [node name="BarrierView" parent="." instance=ExtResource("barrier_view")]
+terrain = ExtResource("hills")
 
 [node name="Summons" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("summons")]
+terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+terrain = ExtResource("hills")
 
 [node name="Reserve" parent="." instance=ExtResource("reserve")]
 

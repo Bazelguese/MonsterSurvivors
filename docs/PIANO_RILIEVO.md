@@ -1,6 +1,6 @@
 # Telecamera libera e colline nel gioco vero: progetto
 
-*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4, C5, C6, C7 e C8. Manca C9, che tocca a Davide.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4, C5, C6, C7, C8 e C9 ("Metti le colline", Davide 2026-12-22): il piano è finito.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. Cosa cambia per chi gioca
 
@@ -69,7 +69,7 @@
 | **C6** (fatto) | Colpi e mosse: proiettili, effetti piatti e a volume | I disegni a terra seguono il pendio; si riguardano le mosse una per una, su una collina |
 | **C7** (fatto) | Focus: mira col mouse, anteprima, costellazione, raffica, filtro e radar | Il punto mirato sta sotto il cursore anche sui pendii |
 | **C8** (fatto, fps esclusi) | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
-| **C9** | Davide gioca; se va bene le colline entrano in `scenes/main.tscn` | Suo giudizio. Poi si cancellano le scene di prova |
+| **C9** (fatto) | Davide gioca; se va bene le colline entrano in `scenes/main.tscn` | Suo giudizio. Poi si cancellano le scene di prova |
 
 A ogni passo si rilanciano le prove dei sistemi toccati.
 
@@ -97,11 +97,13 @@ A ogni passo si rilanciano le prove dei sistemi toccati.
 | Il colle lungo | sud | tre attaccate |
 | I guardiani | nord | due ai lati di un passaggio |
 
-Prova generale con `scenes/tests/test_hills_autoplay.tscn`: dieci minuti di gioco, duello vinto al secondo giro, nessun errore. I conti dell'orda in pianura e sulle colline costano uguale al processore; quanto pesa il disegno sulla scheda video lo dicono solo gli fps di Davide. Nessun nemico può restare bloccato, perché l'orda si muove ancora in piano.
+Prova generale con la partita automatica sulle colline: dieci minuti di gioco, duello vinto al secondo giro, nessun errore. I conti dell'orda in pianura e sulle colline costano uguale al processore; quanto pesa il disegno sulla scheda video lo dicono solo gli fps di Davide. Nessun nemico può restare bloccato, perché l'orda si muove ancora in piano.
+
+**Come è fatto C9.** Il rilievo è dato a tutti i sistemi in `scenes/main.tscn`; la scena di prova con le colline e la sua partita automatica sono state tolte, perché ora il gioco vero e `scenes/tests/test_autoplay.tscn` fanno le stesse cose. Per tornare al piatto basta togliere da `scenes/main.tscn` le righe `terrain = …`.
 
 ## 6. Cosa serve da Davide
 
-- **Gli fps** che legge in `scenes/tests/test_hills_game.tscn` con 300 nemici (F1 mostra il pannello, F2 aggiunge 100 nemici). Se sono sotto 60, ci si ferma e si alleggerisce il terreno. Li misura alla fine (detto da Davide il 2026-12-22), prima di C9.
+- **Gli fps** che legge nel gioco vero (F5) con 300 nemici (F1 mostra il pannello, F2 aggiunge 100 nemici). Non li ha ancora misurati: se sono sotto 60 si alleggerisce il terreno.
 - **A C3 e C9:** giocare e dire se va.
 
 ## 7. Cosa comporta l'ok
