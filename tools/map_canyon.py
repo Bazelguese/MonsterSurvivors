@@ -18,11 +18,10 @@ from pathlib import Path
 import numpy as np
 
 from map_core import (
-    MapBuild, Obstacle, bake_light, blur, cut_plane, grid_points, height_at,
-    inside_polygon, noise, polyline_closeness, polyline_distance, polyline_length,
-    read_tres_numbers,
-    shade_rocks, shape_vertices, smooth_curve, smoothstep, soft_steps, walk_polyline,
+    MapBuild, Obstacle, bake_light, blur, grid_points, inside_polygon, noise, polyline_closeness,
+    polyline_distance, read_tres_numbers, smooth_curve, smoothstep, soft_steps,
 )
+from map_rocks import RockLayout, place_rocks, rock_blocks, shade_rocks
 
 # ---------------------------------------------------------------------------
 # Misure e limiti
@@ -230,6 +229,12 @@ FOOT_ROWS = (
 FOOT_PROBE = 3.0  # qui fuori dal bordo si guarda se c'e' una parete...
 FOOT_RISE = 2.0  # ...cioe' se il terreno e' salito almeno di tanto
 FOOT_WATER = 1.6  # quanto stanno lontane dall'acqua
+ROCK_LAYOUT = RockLayout(
+    seed=ROCK_SEED, wall=WALL_ROCKS, wall_sidestep=WALL_SIDESTEP, groups=BOULDER_ROCKS,
+    chip=CHIP, chip_every=CHIP_EVERY, chip_share=CHIP_SHARE, chip_away=CHIP_AWAY,
+    chip_tall=CHIP_TALL, foot_rows=FOOT_ROWS, foot_probe=FOOT_PROBE, foot_rise=FOOT_RISE,
+    foot_water=FOOT_WATER, long_shapes=(WALL_BLOCK, BROKEN_WALL),
+)
 ROCK_RASTER = 3  # assaggi per lato di ogni casella, per ombre e angoli delle rocce
 
 # ---------------------------------------------------------------------------
@@ -477,84 +482,6 @@ def materials(x, z, height, torrent, to_torrent, border, rocks):
     return np.clip(np.dstack((rock, wet, 0.5 + 0.5 * patch)), 0.0, 1.0)
 
 
-def rock_blocks(blocks, rng):
-    """Una forma della ricetta diventa blocchi: per ognuno i suoi tagli (block_faces)."""
-    result = []
-    for block in blocks:
-        at_x, at_z = block["at"]
-        top = block["top"]
-
-        def spot(azimuth, distance, y):
-            around = math.radians(azimuth)
-            return at_x + distance * math.cos(around), y, at_z + distance * math.sin(around)
-
-        planes = [cut_plane(0, 180, (0, -ROCK_SINK, 0)),
-                  cut_plane(*block["tilt"], (at_x, top, at_z))]
-        for azimuth, distance in block["sides"]:
-            turned = azimuth + rng.uniform(-1, 1) * ROCK_JITTER
-            planes.append(cut_plane(turned, 90 - rng.uniform(*ROCK_LEAN), spot(turned, distance, 0)))
-        for azimuth, from_up, bite in block["cuts"]:
-            # Dal centro al filo della cima, in quel verso; il taglio ci passa piu' dentro.
-            around = math.radians(azimuth)
-            toward = np.array([math.cos(around), 0.0, math.sin(around)])
-            rim = min((plane[3] - plane[:3] @ (at_x, top, at_z)) / (plane[:3] @ toward)
-                      for plane in planes[2:] if plane[:3] @ toward > 1e-6)
-            planes.append(cut_plane(azimuth, from_up, spot(azimuth, rim - bite, top)))
-        result.append(np.array(planes))
-    return result
-
-
-def place_rocks(shapes, height, rect, obstacles, torrent):
-    """Dove sta ogni roccia: (x, z, girata, scala, forma)."""
-    rng = np.random.default_rng(ROCK_SEED)
-    tops = [shape_vertices(blocks)[:, 1].max() for blocks in shapes]
-    ground = lambda x, z: float(height_at(height, rect, CELL, x, z))
-    rocks = []
-
-    def put(shape, x, z, yaw, tall):
-        # Arrotondate come nel file: cosi' ombre e controlli vedono le stesse rocce.
-        rocks.append((round(float(x), 2), round(float(z), 2), round(math.radians(yaw), 3),
-                      round(float(tall / tops[shape]), 3), int(shape)))
-
-    def put_chips(obstacle):
-        line = obstacle.points + obstacle.points[-2:0:-1]  # andata e ritorno: tutt'attorno
-        for x, z, (along_x, along_z) in walk_polyline(line, CHIP_EVERY, closed=True):
-            if rng.random() < CHIP_SHARE:
-                away = obstacle.radius + rng.uniform(*CHIP_AWAY)
-                put(CHIP, x - along_z * away, z + along_x * away, rng.uniform(-90, 90),
-                    rng.uniform(*CHIP_TALL))
-
-    border, _water, wall, *groups = obstacles
-    every = polyline_length(wall.points) / (len(WALL_ROCKS) - 1)
-    for (x, z, (along_x, along_z)), (shape, yaw, tall) in zip(walk_polyline(wall.points, every),
-                                                              WALL_ROCKS, strict=True):
-        aside = rng.uniform(-WALL_SIDESTEP, WALL_SIDESTEP)
-        put(shape, x - along_z * aside, z + along_x * aside,
-            math.degrees(math.atan2(-along_z, along_x)) + yaw, tall)
-    put_chips(wall)
-    for group, stones in zip(groups, BOULDER_ROCKS):
-        first_x, first_z = group.points[0]
-        for shape, dx, dz, yaw, tall in stones:
-            put(shape, first_x + dx, first_z + dz, yaw, tall)
-        put_chips(group)
-
-    for every, away, loose, as_wall, kinds in FOOT_ROWS:
-        shares = np.array([share for _, share, _ in kinds])
-        for x, z, (along_x, along_z) in walk_polyline(border.points, every, closed=True, rng=rng):
-            # Il bordo gira in senso orario visto dall'alto: fuori e' a sinistra di chi va.
-            out_x, out_z = along_z, -along_x
-            shape, _, tall = kinds[rng.choice(len(kinds), p=shares / shares.sum())]
-            out, high, turn = rng.uniform(*away), rng.uniform(*tall), rng.uniform(-loose, loose)
-            rise = ground(x + out_x * FOOT_PROBE, z + out_z * FOOT_PROBE) - ground(x, z)
-            if (rise < FOOT_RISE
-                    or polyline_distance(x, z, torrent) < TORRENT_RADIUS + FOOT_WATER):
-                continue
-            if shape in (WALL_BLOCK, BROKEN_WALL):  # il davanti guarda il campo
-                turn += math.degrees(math.atan2(-out_x, -out_z))
-            put(shape, x + out_x * out, z + out_z * out, turn, high * rise if as_wall else high)
-    return rocks
-
-
 def build():
     """Il canyon, pronto da controllare e da scrivere."""
     half = FIELD / 2
@@ -583,8 +510,9 @@ def build():
 
     height = height.astype(np.float32)
     rng = np.random.default_rng(ROCK_SEED)
-    shapes = [rock_blocks(blocks, rng) for _name, blocks in ROCK_SHAPES]
-    rocks = place_rocks(shapes, height, rect, obstacles, torrent)
+    shapes = [rock_blocks(blocks, rng, ROCK_SINK, ROCK_LEAN, ROCK_JITTER)
+              for _name, blocks in ROCK_SHAPES]
+    rocks = place_rocks(ROCK_LAYOUT, shapes, height, rect, CELL, obstacles)
     light = bake_light(height, rect, CELL, read_tres_numbers(SPRITE_SHADE, "shadow_reach"),
                        SHADOW_SOFT, SHADOW_SPREAD, CORNER_SPANS, CORNER_GAIN)
     light = shade_rocks(light, height, rect, CELL, LIGHT_DETAIL, shapes, rocks, ROCK_RASTER,

@@ -47,9 +47,10 @@ import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
     inside_polygon, label_regions, polyline_distance, polyline_length, slope_degrees,
-    place_points, shape_vertices, tres_bool, tres_call, tres_color, tres_number, tres_points,
-    window_drop, write_height_png, write_material, write_rgb_png, write_rock_obj, write_tres,
+    tres_bool, tres_call, tres_color, tres_number, tres_points,
+    window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
+from map_rocks import place_points, shape_vertices, write_rock_obj
 
 ROOT = Path(__file__).resolve().parent.parent
 RECIPES = {"canyon": map_canyon}
