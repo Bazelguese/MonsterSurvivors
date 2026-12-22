@@ -1,0 +1,442 @@
+extends Node
+## Prova delle carte del level-up nuove (schermate di scelta, passo P1 del
+## piano in docs/DIARIO.md), col gioco vero: squadra Scintillo, Gocciolo,
+## Ciottolo, progressione, schermata delle carte. Controlla:
+## 1. i fatti di ogni carta di data/cards (genere, titolo, righe coi numeri);
+## 2. che il numero "dopo" scritto sulla carta sia quello che il gioco applica
+##    davvero (potenziamenti delle mosse, domatore, reazioni, statistica,
+##    livello, esperienza), e che la carta dopo riparta dal valore nuovo;
+## 3. la schermata: fascia, tre schede, scritte che stanno nel bordo anche con
+##    testi lunghissimi, scelta coi tasti e col clic, uscita delle schede,
+##    rimescolata, striscia dei mostri non coperta dal velo.
+## Scena: scenes/tests/test_card_facts.tscn. Opzioni dopo "--":
+## --quit-at-end (si chiude da sola, esce con 1 se qualcosa non torna);
+## --pose=1 (tre carte di generi diversi, ferme) e --pose=2 (testi lunghissimi).
+
+const SCINTILLO: int = 0
+const CIOTTOLO: int = 2
+## Secondi (veri) di attesa massima per un evento.
+const WAIT_LIMIT: float = 5.0
+
+@onready var _progression: ProgressionSystem = $"../ProgressionSystem"
+@onready var _squad: Squad = $"../Squad"
+@onready var _tamer: Node = $"../Tamer"
+@onready var _time: TimeSystem = $"../TimeSystem"
+@onready var _horde: Horde = $"../Horde"
+@onready var _levels: MonsterLevels = $"../MonsterLevels"
+@onready var _screen: LevelUpScreen = $"../LevelUpScreen"
+@onready var _hud: Hud = $"../Hud"
+
+var _techniques: Array[TechniqueData] = []
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _monster_level: Dictionary = {}  # slot -> [livello, esperienza, quanta ne serve]
+var _offered: Array[CardData] = []
+var _picked: Array[int] = []
+var _rerolls: int = 0
+var _checks: int = 0
+var _failed: int = 0
+
+
+func _ready() -> void:
+	var pose: int = 0
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pose="):
+			pose = int(arg.trim_prefix("--pose="))
+	_squad.techniques_ready.connect(_on_techniques)
+	_squad.techniques_changed.connect(_on_techniques)
+	_levels.level_changed.connect(func(monster: int, level: int, xp: float, needed: float) -> void: _monster_level[monster] = [level, xp, needed])
+	_progression.cards_offered.connect(func(_level: int, cards: Array[CardData], _targets: PackedStringArray, _rerolls_left: int) -> void: _offered = cards.duplicate())
+	_screen.card_picked.connect(func(index: int) -> void: _picked.append(index))
+	_screen.reroll_requested.connect(func() -> void: _rerolls += 1)
+	# Niente nemici e niente level-up che arrivano da soli: li decide la prova.
+	($"../RunSystem" as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	_progression.config = _progression.config.duplicate() as ProgressionConfig
+	_progression.config.xp_per_enemy = 0.0
+	await _frames(6)
+	print("Prova delle carte nuove")
+	if pose > 0:
+		await _pose(pose)
+		return
+	_check_all_files()
+	await _check_upgrades()
+	await _check_tamer_and_reactions()
+	await _check_monster_cards()
+	await _check_screen()
+	print("Carte nuove: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _on_techniques(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_techniques = techniques
+	_owner_slots = owner_slots
+
+
+func _check(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failed += 1
+	print("  %s %s" % ["ok" if ok else "NO", what])
+
+
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
+
+
+func _card(file: String) -> CardData:
+	return load("res://data/cards/%s.tres" % file) as CardData
+
+
+# Una carta come la proporrebbe la progressione a quel mostro (-1: a nessuno).
+func _offer(card: CardData, slot: int) -> CardData:
+	var offer: CardData = _progression._make_offer({card = card, monster = slot, weight = 1.0})
+	offer.facts = _progression.facts_of(offer)
+	return offer
+
+
+# Sceglie la carta come fa la progressione quando il giocatore la prende.
+func _apply(card: CardData) -> void:
+	_progression._remember_card(card)
+	_progression.card_applied.emit(card)
+	await _frames(2)
+
+
+# La mossa viva (in campo) di quel mostro che viene da quel file.
+func _live_move(slot: int, file: TechniqueData) -> TechniqueData:
+	var live: Array[TechniqueData] = _squad._techniques
+	for k: int in live.size():
+		if _squad._technique_owner[k] == slot and live[k] != null and live[k].source_file() == file:
+			return live[k]
+	return null
+
+
+func _check_all_files() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	for name: String in DirAccess.get_files_at("res://data/cards"):
+		if name.ends_with(".tres"):
+			files.append(name.trim_suffix(".tres"))
+	var complete: int = 0
+	var with_numbers: int = 0
+	var value_cards: int = 0
+	var value_ok: int = 0
+	for file: String in files:
+		var card: CardData = _card(file)
+		var offer: CardData = _offer(card, SCINTILLO if card.is_monster_card() else -1)
+		var facts: ChoiceFacts = offer.facts
+		print("    %s: %s" % [file, facts.summary()])
+		if facts.tag != "" and facts.title != "" and facts.who != "" and (not facts.rows.is_empty() or facts.sentence != ""):
+			complete += 1
+		if not facts.rows.is_empty():
+			with_numbers += 1
+		if card.kind == CardData.Kind.REACTION or card.kind == CardData.Kind.TAMER:
+			value_cards += 1
+			if facts.rows.size() == 1 and facts.rows[0][1] != "" and facts.rows[0][1] != facts.rows[0][2] and facts.rows[0][0] != "VALORE":
+				value_ok += 1
+			else:
+				print("      NO: %s non ha un numero prima e dopo col suo nome" % file)
+	_check(files.size() >= 37 and complete == files.size(), "le %d carte di data/cards hanno genere, titolo, a chi vanno e qualcosa da dire (%d)" % [files.size(), complete])
+	_check(value_ok == value_cards and value_cards >= 32, "le %d carte di reazioni e domatore dicono il numero prima e dopo, col suo nome (%d)" % [value_cards, value_ok])
+	_check(with_numbers >= files.size() - 2, "quasi tutte hanno almeno una riga di numeri (%d di %d)" % [with_numbers, files.size()])
+
+
+func _check_upgrades() -> void:
+	var rules: MoveUpgradesConfig = _progression.squad_config.move_upgrades
+	var tried: int = 0
+	var right: int = 0
+	var pips_right: int = 0
+	var done: PackedStringArray = PackedStringArray()
+	for slot: int in 3:
+		# Le possibilità si richiedono ogni volta: dopo tre tipi una mossa non ne prende altri.
+		for round_number: int in 4:
+			var option: Array = []
+			for candidate: Array in _progression.upgrade_options_of(slot):
+				var name: String = "%d/%s/%s" % [slot, (candidate[0] as TechniqueData).display_name, candidate[1].id]
+				if candidate[1] is MoveUpgradeData and not done.has(name):
+					option = candidate
+					done.append(name)
+					break
+			if option.is_empty():
+				break
+			var move: TechniqueData = option[0]
+			var kind: MoveUpgradeData = option[1]
+			var offer: CardData = CardData.upgrade_card(move, kind.id, slot)
+			offer.upgrade_times = int(option[2]) + 1
+			offer.monster_name = "prova"
+			var facts: ChoiceFacts = _progression.facts_of(offer)
+			var live: TechniqueData = _live_move(slot, move)
+			# I numeri che la carta dice, e quelli che la mossa ha dopo averla presa.
+			var shown: PackedStringArray = PackedStringArray()
+			for row: PackedStringArray in facts.rows:
+				shown.append(row[2])
+			var properties: PackedStringArray = PackedStringArray()
+			for property: String in kind.properties:
+				if properties.size() < ProgressionSystem.MAX_FACT_ROWS and property in live and absf(float(live.get(property))) > 0.0:
+					properties.append(property)
+			await _apply(offer)
+			live = _live_move(slot, move)
+			var real: PackedStringArray = PackedStringArray()
+			for property: String in properties:
+				real.append(_progression._move_number(property, float(live.get(property))))
+			tried += 1
+			if shown == real and not shown.is_empty():
+				right += 1
+			else:
+				print("      NO: %s %s: la carta dice %s, in campo %s" % [move.display_name, kind.id, shown, real])
+			if facts.pips_have == int(option[2]) and facts.pips_gain == 1 and facts.pips_max == kind.max_times and facts.tag == "POTENZIAMENTO" and facts.title == move.display_name:
+				pips_right += 1
+	_check(tried >= 8 and right == tried, "potenziamenti: il numero \"dopo\" della carta è quello che la mossa ha in campo dopo averla presa (%d di %d)" % [right, tried])
+	_check(pips_right == tried, "e titolo, genere e tacche tornano (%d di %d)" % [pips_right, tried])
+	# La seconda volta parte dal valore nuovo.
+	var again: Array = _progression.upgrade_options_of(SCINTILLO).filter(func(option: Array) -> bool: return option[1] is MoveUpgradeData and int(option[2]) == 1)
+	if not again.is_empty():
+		var offer: CardData = CardData.upgrade_card(again[0][0], (again[0][1] as MoveUpgradeData).id, SCINTILLO)
+		offer.upgrade_times = 2
+		var facts: ChoiceFacts = _progression.facts_of(offer)
+		var live: TechniqueData = _live_move(SCINTILLO, again[0][0])
+		var property: String = ""
+		for candidate: String in (again[0][1] as MoveUpgradeData).properties:
+			if candidate in live and absf(float(live.get(candidate))) > 0.0:
+				property = candidate
+				break
+		_check(facts.rows[0][1] == _progression._move_number(property, float(live.get(property))) and facts.pips_have == 1, "la seconda carta dello stesso tipo parte dal valore di adesso (%s → %s) e ha già una tacca" % [facts.rows[0][1], facts.rows[0][2]])
+	# Un'alterazione: la frase, la famiglia e i tipi della mossa.
+	for option: Array in _progression.upgrade_options_of(SCINTILLO):
+		if option[1] is MoveAlterationData:
+			var alteration: MoveAlterationData = option[1]
+			var offer: CardData = CardData.upgrade_card(option[0], alteration.id, SCINTILLO)
+			offer.alteration = alteration
+			offer.description = "una frase"
+			offer.upgrade_times = 1
+			var facts: ChoiceFacts = _progression.facts_of(offer)
+			_check(facts.tag.begins_with("ALTERAZIONE · ") and facts.rows.is_empty() and facts.sentence == "una frase" and facts.pips_max == rules.max_kinds_per_move and facts.pips_gain == 1,
+					"alterazione: genere con la famiglia (\"%s\"), la frase nel foglietto, i tipi della mossa a tacche (%d+1 di %d)" % [facts.tag, facts.pips_have, facts.pips_max])
+			break
+
+
+func _check_tamer_and_reactions() -> void:
+	# Domatore: vita massima, Focus massimo, ricarica del Focus, velocità.
+	var tempra: CardData = _offer(_card("tempra"), -1)
+	var before_hp: int = _tamer.data.max_hp
+	_check(tempra.facts.rows[0][1] == str(before_hp) and tempra.facts.rows[0][0] == "VITA MASSIMA", "Tempra: parte dalla vita massima vera (%s → %s)" % [tempra.facts.rows[0][1], tempra.facts.rows[0][2]])
+	await _apply(tempra)
+	_check(str(_tamer.data.max_hp) == tempra.facts.rows[0][2], "presa, il domatore ha %d di vita massima, come diceva" % _tamer.data.max_hp)
+	var tempra_again: CardData = _offer(_card("tempra"), -1)
+	_check(tempra_again.facts.rows[0][1] == str(_tamer.data.max_hp), "la Tempra dopo riparte da lì (%s → %s)" % [tempra_again.facts.rows[0][1], tempra_again.facts.rows[0][2]])
+	var wide: CardData = _offer(_card("focus_ampio"), -1)
+	await _apply(wide)
+	_check(ChoiceFacts.number(_time.config.focus_max) == wide.facts.rows[0][2], "Focus ampio: %s → %s, e il Focus massimo ora è %s" % [wide.facts.rows[0][1], wide.facts.rows[0][2], ChoiceFacts.number(_time.config.focus_max)])
+	var breath: CardData = _offer(_card("respiro"), -1)
+	await _apply(breath)
+	_check(ChoiceFacts.number(_time.config.focus_regen_per_second) == breath.facts.rows[0][2] and breath.facts.rows[0][3] == "+50%" and breath.facts.rows[0][0] == "FOCUS AL SECONDO", "Respiro: %s → %s (%s), come il Focus al secondo vero" % [breath.facts.rows[0][1], breath.facts.rows[0][2], breath.facts.rows[0][3]])
+	# (Le carte del domatore restano il file: i fatti di prima vanno letti prima di riproporla.)
+	var breath_said: String = breath.facts.rows[0][2]
+	var breath_again: CardData = _offer(_card("respiro"), -1)
+	_check(breath_again.facts.rows[0][1] == breath_said, "il Respiro dopo riparte dal valore nuovo (%s → %s)" % [breath_again.facts.rows[0][1], breath_again.facts.rows[0][2]])
+	var step: CardData = _offer(_card("passo_svelto"), -1)
+	await _apply(step)
+	_check(ChoiceFacts.number(_tamer.data.move_speed) == step.facts.rows[0][2], "Passo svelto: %s → %s, come la velocità vera" % [step.facts.rows[0][1], step.facts.rows[0][2]])
+	_check(tempra.facts.who == "Domatore" and tempra.facts.emblem.size() == 1 and tempra.facts.tag == "DOMATORE", "le carte del domatore dicono a chi vanno e hanno il loro emblema")
+	# Reazioni: il numero vero è nella copia dell'orda.
+	var right: int = 0
+	var tried: int = 0
+	for file: String in ["vapore_denso", "sabbie_larghe", "incendio_vasto", "ruggine_profonda", "oblio_profondo"]:
+		var card: CardData = _offer(_card(file), -1)
+		var index: int = _horde.type_chart.reactions.find(card.reaction)
+		var before: float = _horde._reactions[index].get(card.property)
+		var said_before: bool = card.facts.rows[0][1] == card.value_text(before)
+		await _apply(card)
+		var after: float = _horde._reactions[index].get(card.property)
+		tried += 1
+		if said_before and card.facts.rows[0][2] == card.value_text(after) and not is_equal_approx(before, after):
+			right += 1
+		else:
+			print("      NO: %s dice %s → %s, l'orda ha %s → %s" % [file, card.facts.rows[0][1], card.facts.rows[0][2], card.value_text(before), card.value_text(after)])
+	_check(right == tried, "reazioni: prima e dopo sono quelli della reazione vera nell'orda (%d di %d)" % [right, tried])
+	var fog: CardData = _offer(_card("vapore_denso"), -1)
+	_check(fog.facts.who.begins_with("Vapore · ") and fog.facts.emblem.size() == 2 and fog.facts.rows[0][0] == "DURATA" and fog.facts.rows[0][1].ends_with(" s"),
+			"Vapore denso: a chi va (\"%s\"), due colori nell'emblema, \"%s %s → %s\"" % [fog.facts.who, fog.facts.rows[0][0], fog.facts.rows[0][1], fog.facts.rows[0][2]])
+
+
+func _check_monster_cards() -> void:
+	# Statistica: quanto hanno dato finora le carte.
+	var stat: CardData = _offer(_card("esercizio"), CIOTTOLO)
+	_check(stat.facts.rows[0][1] == "+0%" and stat.facts.rows[0][2] == "+%d%%" % roundi(stat.stat_bonus * 100.0) and stat.facts.tag == "STATISTICA", "statistica: \"%s %s → %s\"" % [stat.facts.rows[0][0], stat.facts.rows[0][1], stat.facts.rows[0][2]])
+	await _apply(stat)
+	var stat_again: CardData = _offer(_card("esercizio"), CIOTTOLO)
+	stat_again.stat = stat.stat
+	stat_again.facts = _progression.facts_of(stat_again)
+	_check(stat_again.facts.rows[0][1] == stat.facts.rows[0][2], "la stessa statistica dopo riparte da %s" % stat_again.facts.rows[0][1])
+	# Esperienza: quella vera del mostro, e il livello se lo fa salire.
+	var info: Array = [_progression._monster_levels[CIOTTOLO], _progression._monster_xp[CIOTTOLO], _progression._monster_needed[CIOTTOLO]]
+	var lesson: CardData = _offer(_card("lezione"), CIOTTOLO)
+	_check(lesson.facts.rows[0][1] == "%d / %d" % [roundi(info[1]), roundi(info[2])], "esperienza: parte da quella vera di Ciottolo (%s → %s)" % [lesson.facts.rows[0][1], lesson.facts.rows[0][2]])
+	await _apply(lesson)
+	var after: Array = _monster_level[CIOTTOLO]
+	var said: String = lesson.facts.rows[0][2]
+	_check((said.begins_with("Liv. ") and int(after[0]) == int(info[0]) + 1) or said == "%d / %d" % [roundi(after[1]), roundi(after[2])], "presa, Ciottolo è dove diceva la carta (livello %d, %d / %d)" % [after[0], roundi(after[1]), roundi(after[2])])
+	# Livello.
+	var level_before: int = _progression._monster_levels[SCINTILLO]
+	var training: CardData = _offer(_card("allenamento"), SCINTILLO)
+	_check(training.facts.rows[0] == PackedStringArray(["LIVELLO", str(level_before), str(level_before + 1), ""]), "+1 livello: \"LIVELLO %s → %s\"" % [training.facts.rows[0][1], training.facts.rows[0][2]])
+	await _apply(training)
+	_check(int(_monster_level[SCINTILLO][0]) == level_before + 1, "preso, Scintillo è al livello %d" % _monster_level[SCINTILLO][0])
+	# Mossa nuova: numeri della mossa e posti.
+	var move: CardData = _offer(_card("mossa_nuova"), SCINTILLO)
+	var slots: int = _progression.squad_config.move_slots
+	_check(move.facts.tag == "MOSSA NUOVA" and move.facts.title == move.technique.display_name and move.facts.pips_label == "POSTI" and move.facts.pips_max == slots and not move.facts.rows.is_empty(),
+			"mossa nuova: %s" % move.facts.summary())
+
+
+# Apre il level-up col tasto di debug e aspetta le carte.
+func _open_level_up() -> bool:
+	_offered.clear()
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"debug_level_up"
+	press.pressed = true
+	Input.parse_input_event(press)
+	var waited: float = 0.0
+	while _offered.is_empty() and waited < WAIT_LIMIT:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	var release: InputEventAction = InputEventAction.new()
+	release.action = &"debug_level_up"
+	Input.parse_input_event(release)
+	await _frames(2)
+	return not _offered.is_empty()
+
+
+func _press_key(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _all_fit(card: ChoiceCard) -> bool:
+	for text: Array in card.measured_texts():
+		if float(text[2]) > float(text[3]) + 0.5:
+			print("      NO: \"%s\" a %d è largo %.0f, ha %.0f" % text)
+			return false
+	return true
+
+
+func _check_screen() -> void:
+	var opened: bool = await _open_level_up()
+	var cards: Array[ChoiceCard] = _screen.shown_cards()
+	var with_facts: int = 0
+	for card: CardData in _offered:
+		if card.facts != null and card.facts.title != "":
+			with_facts += 1
+	_check(opened and cards.size() == 3 and with_facts == 3, "level-up vero: tre schede, ogni carta coi suoi fatti (%d)" % with_facts)
+	_check(_screen.band_text().begins_with("LIVELLO ") and _screen._screen.visible, "la fascia dice \"%s\"" % _screen.band_text())
+	var fit: bool = true
+	for card: ChoiceCard in cards:
+		fit = fit and _all_fit(card) and card.size.is_equal_approx(ChoiceCard.CARD_SIZE)
+	_check(fit, "titoli e righe stanno nel bordo, le schede sono grandi uguali")
+	await get_tree().create_timer(ChoiceCard.ENTER_SECONDS + LevelUpScreen.CARD_STAGGER * 3.0 + 0.1).timeout
+	_check(cards[0].is_settled() and cards[2].is_settled() and is_equal_approx(cards[2].modulate.a, 1.0), "entrate una dopo l'altra, dopo un attimo sono tutte al loro posto")
+	# La striscia dei mostri resta fuori dal velo.
+	var strip: Control = _hud.get("_strip")
+	var view: float = get_viewport().get_visible_rect().size.y
+	_check(strip.get_global_rect().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and cards[0].get_global_rect().end.y < view - LevelUpScreen.VEIL_FULL_ABOVE + 1.0, "il velo finisce sopra la striscia dei mostri, le carte stanno sopra il velo pieno")
+	# Scelta col tasto 2: lo dice una volta, le schede escono su un piano a parte e poi spariscono.
+	_picked.clear()
+	await _press_key(KEY_2)
+	var ghosts: Control = _screen.get_node("%Ghosts")
+	_check(_picked == [1], "tasto 2: scelta la seconda carta (una volta sola)")
+	_check(not _screen._open and ghosts.get_child_count() == 3 and _screen.shown_cards().is_empty(), "la schermata si chiude subito, le tre schede escono di scena")
+	await get_tree().create_timer(ChoiceCard.PICKED_SECONDS + 0.2).timeout
+	_check(ghosts.get_child_count() == 0, "finita l'uscita non resta niente")
+	# Scelta col clic.
+	await _open_level_up()
+	await get_tree().create_timer(0.5).timeout
+	_picked.clear()
+	var at: Vector2 = _screen.shown_cards()[2].get_global_rect().get_center()
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	get_viewport().push_input(motion, true)
+	await _frames(1)
+	for pressed: bool in [true, false]:
+		var click: InputEventMouseButton = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		get_viewport().push_input(click, true)
+		await _frames(2)
+	_check(_picked == [2], "clic sulla terza scheda: scelta la terza carta (aperta %s, schede %d, clic in %s)" % [_screen._open, _screen.shown_cards().size(), at])
+	await get_tree().create_timer(0.6).timeout
+	# Rimescolata col tasto 4: le carte di prima cadono, ne arrivano altre.
+	await _open_level_up()
+	var old: Array[ChoiceCard] = _screen.shown_cards()
+	_rerolls = 0
+	await _press_key(KEY_4)
+	var fresh: Array[ChoiceCard] = _screen.shown_cards()
+	_check(_rerolls == 1 and fresh.size() == 3 and not fresh.has(old[0]) and _screen._open, "tasto 4: rimescolata, tre schede nuove")
+	await _press_key(KEY_1)
+	await get_tree().create_timer(0.6).timeout
+	# Testi lunghissimi: niente esce dal bordo.
+	var long_card: ChoiceCard = _long_card()
+	add_child(long_card)
+	await _frames(2)
+	var texts: Array = long_card.measured_texts()
+	_check(_all_fit(long_card) and int(texts[0][1]) == 22 and (texts[0][0] as String).ends_with("…"), "un titolo lunghissimo si rimpicciolisce e poi finisce coi puntini (\"%s\" a %d)" % [texts[0][0], texts[0][1]])
+	var room: Vector2 = Vector2(ChoiceCard.CARD_SIZE.x - 92.0, 60.0)
+	var block: int = ChoiceCard.block_size(ElectricUi.small_font(), long_card.facts.sentence, room, 21, 12)
+	_check(ElectricUi.small_font().get_multiline_string_size(long_card.facts.sentence, HORIZONTAL_ALIGNMENT_LEFT, room.x, block).y <= room.y or block == 12, "una frase lunghissima va a capo e si rimpicciolisce (a %d)" % block)
+	long_card.queue_free()
+	# Una carta arrivata senza fatti (dalle altre prove) si legge lo stesso.
+	var bare: CardData = CardData.new()
+	bare.display_name = "Carta di prova"
+	bare.description = "Una frase."
+	var bare_cards: Array[CardData] = [bare]
+	_screen.on_cards_offered(9, bare_cards, PackedStringArray(["Qualcuno"]), 0)
+	await _frames(2)
+	var shown: ChoiceFacts = _screen.shown_cards()[0].facts
+	_check(shown.title == "Carta di prova" and shown.who == "Qualcuno" and shown.sentence == "Una frase.", "una carta senza fatti mostra titolo, a chi va e frase")
+	_screen.on_level_up_changed(false)
+
+
+func _long_card() -> ChoiceCard:
+	var facts: ChoiceFacts = ChoiceFacts.new()
+	facts.tag = "ALTERAZIONE · UN GENERE DAL NOME LUNGO"
+	facts.who = "Un mostro dal nome lunghissimo davvero · Liv. 99"
+	facts.title = "Una mossa dal nome lungo quanto una frase intera"
+	facts.subtitle = "Una riga sotto il titolo che non finisce più e continua ancora"
+	facts.sentence = "Una frase molto lunga che spiega per filo e per segno che cosa cambia nella mossa, con tutti i casi particolari, le eccezioni e anche qualche numero: 12, 34 e 56."
+	facts.set_pips("TIPI DELLA MOSSA", 1, 1, 3)
+	var card: ChoiceCard = ChoiceCard.new()
+	card.setup("1", Color(1.0, 0.55, 0.25), null, facts)
+	return card
+
+
+# Per le fotografie: 1 = tre carte di generi diversi; 2 = testi lunghissimi.
+func _pose(pose: int) -> void:
+	var cards: Array[CardData] = []
+	if pose == 1:
+		cards.append(_offer(_card("vapore_denso"), -1))
+		for option: Array in _progression.upgrade_options_of(CIOTTOLO):
+			if option[1] is MoveUpgradeData and (option[1] as MoveUpgradeData).id == &"cooldown":
+				var upgrade: CardData = _card("potenziamento").make_offer(CIOTTOLO, "Ciottolo", (load("res://data/monsters/talpa_geode.tres") as MonsterData).sprite_at(0), 1)
+				upgrade.technique = option[0]
+				upgrade.upgrade = &"cooldown"
+				upgrade.upgrade_times = 1
+				upgrade.facts = _progression.facts_of(upgrade)
+				cards.append(upgrade)
+				break
+		cards.append(_offer(_card("lezione"), SCINTILLO))
+	else:
+		var bare: CardData = CardData.new()
+		bare.kind = CardData.Kind.UPGRADE
+		bare.facts = _long_card().facts
+		cards.append(bare)
+		cards.append(_offer(_card("mossa_nuova"), SCINTILLO))
+		cards.append(_offer(_card("tempra"), -1))
+	var targets: PackedStringArray = PackedStringArray()
+	targets.resize(cards.size())
+	_screen.on_cards_offered(3, cards, targets, 2)

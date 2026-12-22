@@ -217,6 +217,8 @@ script = ExtResource("duel_announce")
 [connection signal="position_changed" from="Tamer" to="Squad" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
 [connection signal="hp_changed" from="Tamer" to="Hud" method="on_tamer_hp_changed"]
+[connection signal="hp_changed" from="Tamer" to="ProgressionSystem" method="on_tamer_hp_changed"]
+[connection signal="focus_amount_changed" from="TimeSystem" to="ProgressionSystem" method="on_focus_amount_changed"]
 [connection signal="position_changed" from="Tamer" to="Minimap" method="on_tamer_position_changed"]
 [connection signal="radar_changed" from="Horde" to="Minimap" method="on_radar_changed"]
 [connection signal="elites_changed" from="Horde" to="Minimap" method="on_elites_changed"]

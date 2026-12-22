@@ -16,50 +16,73 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Backdrop" type="ColorRect" parent="Screen"]
+[node name="Veil" type="Control" parent="Screen"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.04, 0.08, 0.8)
+mouse_filter = 2
 
-[node name="Layout" type="VBoxContainer" parent="Screen"]
+[node name="Band" type="Control" parent="Screen"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 36
+mouse_filter = 2
+
+[node name="Cards" type="HBoxContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 290.0
+offset_bottom = 620.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
 alignment = 1
 
-[node name="Title" type="Label" parent="Screen/Layout"]
+[node name="Reroll" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 52
-text = "Livello: scegli una carta"
-horizontal_alignment = 1
-
-[node name="Cards" type="HBoxContainer" parent="Screen/Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="Reroll" type="Button" parent="Screen/Layout"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 60)
-layout_mode = 2
-size_flags_horizontal = 4
+custom_minimum_size = Vector2(420, 50)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 646.0
+offset_right = 210.0
+offset_bottom = 696.0
+grow_horizontal = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 26
-text = "[4]  Rimescola"
+theme_override_font_sizes/font_size = 30
+text = "[4]  RIMESCOLA"
 
-[node name="Help" type="Label" parent="Screen/Layout"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.6)
-theme_override_font_sizes/font_size = 22
-text = "Clic su una carta, o tasti 1, 2, 3. Il gioco è fermo finché non scegli."
+[node name="Help" type="Label" parent="Screen"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 728.0
+offset_bottom = 756.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/font_size = 18
+text = "Clic o tasti 1, 2, 3 · il gioco è fermo finché non scegli"
 horizontal_alignment = 1
+
+[node name="Ghosts" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

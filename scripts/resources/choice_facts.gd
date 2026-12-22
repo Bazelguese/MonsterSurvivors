@@ -1,0 +1,60 @@
+class_name ChoiceFacts
+extends RefCounted
+## Quello che una scheda di scelta (ChoiceCard) dice di una scelta: genere,
+## a chi va, titolo, le righe coi numeri "prima → dopo", una frase e le
+## tacche ("1 di 3"). Lo prepara il sistema che conosce la scelta (per le
+## carte del level-up, la progressione); la scheda lo disegna soltanto.
+## Regole comuni delle schermate di scelta, decise da Davide il 2026-12-22
+## (docs/DIARIO.md, "Piano: le schermate di scelta").
+
+## Il genere, in alto a destra ("POTENZIAMENTO", "REAZIONE"...).
+var tag: String = ""
+## A chi va, sopra il titolo ("CIOTTOLO · LIV. 3", "DOMATORE").
+var who: String = ""
+var title: String = ""
+## La riga sotto il titolo ("Ricarica più corta"); può mancare.
+var subtitle: String = ""
+## Le righe coi numeri: [etichetta, prima, dopo, nota]. "prima" vuoto = un
+## numero solo (dopo); "nota" è piccola, dopo il numero ("-12%").
+var rows: Array[PackedStringArray] = []
+## Una frase: dentro il foglietto se non ci sono righe, altrimenti sotto.
+var sentence: String = ""
+## Le tacche: etichetta, quante ce n'erano già, quante ne aggiunge questa
+## scelta, quante al massimo (0 = niente tacche).
+var pips_label: String = ""
+var pips_have: int = 0
+var pips_gain: int = 0
+var pips_max: int = 0
+## Senza la faccina di un mostro: i colori dell'emblema al suo posto (i due
+## elementi di una reazione, il bianco del domatore).
+var emblem: PackedColorArray = PackedColorArray()
+
+
+func add_row(label: String, before: String, after: String, note: String = "") -> void:
+	rows.append(PackedStringArray([label, before, after, note]))
+
+
+func set_pips(label: String, have: int, gain: int, maximum: int) -> void:
+	pips_label = label
+	pips_have = have
+	pips_gain = gain
+	pips_max = maximum
+
+
+## Tutto in una riga, per le prove e per il registro.
+func summary() -> String:
+	var parts: PackedStringArray = PackedStringArray([tag, who, title])
+	if subtitle != "":
+		parts.append(subtitle)
+	for row: PackedStringArray in rows:
+		parts.append("%s %s%s%s" % [row[0], row[1] + " → " if row[1] != "" else "", row[2], " (%s)" % row[3] if row[3] != "" else ""])
+	if pips_max > 0:
+		parts.append("%s %d+%d di %d" % [pips_label, pips_have, pips_gain, pips_max])
+	return " | ".join(parts)
+
+
+## Un numero come lo scrive il gioco: intero se lo è, altrimenti un decimale.
+static func number(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return "%.1f" % value
