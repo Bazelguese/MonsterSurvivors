@@ -40,6 +40,8 @@ var _notes: PackedStringArray = []
 var _closes: PackedByteArray = []
 ## Segnali: nome -> elenco di argomenti.
 var _events: Dictionary = {}
+## Il nome dell'ultimo segnale arrivato.
+var _last_signal: String = ""
 ## Come si difende nel turno del boss: "none", "parry", "dodge".
 var _defense: String = "dodge"
 var _rings: Array = []  # secondi che mancano ai colpi con l'anello a schermo
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_group("Metallo", _check_metal)
 	_group("Corruzione", _check_corruption)
 	_group("Corpo", _check_body)
+	_group("Revisione", _check_review)
 	var summary: String = "Mosse nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	var label := Label.new()
@@ -147,6 +150,7 @@ func _new_duel(fighters: Array, focus: float = 100.0, types: Array[TypeData] = [
 
 func _record(...args: Array) -> void:
 	var signal_name: String = args.pop_back()
+	_last_signal = signal_name
 	if not _events.has(signal_name):
 		_events[signal_name] = []
 	(_events[signal_name] as Array).append(args.duplicate())
@@ -384,6 +388,7 @@ func _check_growing_states() -> void:
 func _check_lost_attacks() -> void:
 	var stun: DuelMoveData = _data(0.0)
 	stun.effects = [_effect(Kind.STUN)]
+	stun.guard_note = "in guardia: lo rallenta e basta"
 	var move: TechniqueData = _made_up("water", stun)
 	_new_duel([_fighter(MEDUSA, 1, [move]), _fighter(MEDUSA, 1, [move]), _fighter(MEDUSA, 1, [move])])
 	var per_round: PackedInt32Array = []
@@ -402,6 +407,60 @@ func _check_lost_attacks() -> void:
 	_check(_notes[1].contains("in guardia"), "la riga dice che è in guardia (%s)" % _notes[1])
 	_use(0, 1)
 	_check(_states().is_waiting(S.SLOW) and not _states().is_waiting(DuelStates.STUNNED), "in guardia lo stordimento lo lascia solo rallentato")
+
+
+# Trovati dalla revisione finale: cosa dicono le righe quando il boss è in
+# guardia, le barriere quando salta il turno, e niente dopo la fine.
+func _check_review() -> void:
+	# Ogni mossa che fa perdere un attacco ha la sua frase per il boss in guardia.
+	for path: String in TABLE:
+		var data: DuelMoveData = load("res://data/duel_moves/%s.tres" % path)
+		var stops: bool = data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.kind == Kind.STUN or effect.stops)
+		if stops:
+			_check(data.guard_note.contains("in guardia"), "%s: ha la frase per il boss in guardia" % path)
+	var guard_rows: Array[Array] = [[MEDUSA, "signatures/transfix"], [TASSO, "signatures/third_eye"], [TASSO, "body/tangle"], [TARTARUGA, "signatures/bear_trap"], [LUMACA, "nature/flytrap"]]
+	for row: Array in guard_rows:
+		_with(row[0], [row[1]], 0.0, 3)
+		_row(0)
+		var free: String = _notes[1]
+		_duel._lost_last_turn = true
+		_duel._emit_states()
+		_duel._offer()
+		_check(not free.contains("guardia") and (free.contains("salta") or free.contains("ferma")), "%s: di solito promette l'attacco perso (%s)" % [row[1], free])
+		_check(_notes[1].contains("in guardia") and not _notes[1].contains("salta") and not _notes[1].contains("lo ferma"), "%s in guardia: non promette l'attacco perso (%s)" % [row[1], _notes[1]])
+		_check((_all("boss_states_changed")[-1][0] as PackedStringArray).has("in guardia"), "e fra gli stati del boss c'è scritto")
+	_with(TARTARUGA, ["metal/hedgehog"])
+	_use(0, 1)
+	_duel._moves.end_boss_turn(false)
+	_same(_duel._moves.barrier_life(), 25, "la barriera aspetta se il boss salta il turno")
+	_duel._moves.end_boss_turn(true)
+	_same(_duel._moves.barrier_life(), 0, "e finisce dopo un turno in cui ha attaccato")
+	# Il domatore va giù coi triboli in campo: dopo la fine non succede niente.
+	_with(TARTARUGA, ["metal/caltrops"])
+	_use(0, 1)
+	_defense = "none"
+	_duel._tamer_hp = 1
+	_next_round()
+	_check(_duel.is_over() and _last_event() == "duel_ended", "domatore a zero coi triboli: l'ultimo segnale è la fine (è: %s)" % _last_event())
+	# Il riccio finisce il boss.
+	_with(TARTARUGA, ["metal/hedgehog"])
+	_use(0, 1)
+	_defense = "none"
+	_duel._boss_hp = 1
+	_next_round()
+	_check(_duel.is_over() and _count("duel_ended") == 1 and _last_event() == "duel_ended", "boss a zero per il riccio: l'ultimo segnale è la fine (è: %s)" % _last_event())
+	# La scossa di una parata finisce il boss, coi triboli in campo.
+	_with(TARTARUGA, ["metal/caltrops"], 0.0, 1, ["lightning/static_pulse"])
+	_use(0, 1)
+	_use(1, 1)
+	_defense = "parry"
+	_duel._boss_hp = 1
+	_next_round()
+	_check(_duel.is_over() and _count("duel_ended") == 1 and _last_event() == "duel_ended", "boss a zero per una scossa: l'ultimo segnale è la fine (è: %s)" % _last_event())
+
+
+func _last_event() -> String:
+	return _last_signal
 
 
 func _check_open_bonuses() -> void:

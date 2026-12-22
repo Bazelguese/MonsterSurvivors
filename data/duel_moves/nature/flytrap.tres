@@ -16,4 +16,5 @@ weight = 1
 role = 0
 text = "Trappola: al prossimo attacco si chiude e quell'attacco è perso. Il turno dopo morde ancora."
 note = "al prossimo attacco: {a} e lo ferma"
+guard_note = "in guardia: {a} al prossimo attacco, senza fermarlo"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])

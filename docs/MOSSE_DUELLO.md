@@ -115,7 +115,7 @@ Sono i pezzi con cui sono fatte le 90 mosse. Ognuno traduce qualcosa che nell'or
 | **Resta** | Un'area a terra | Danno all'inizio dei prossimi turni del boss |
 | **Trappola** | Un oggetto che scatta se lo toccano | Scatta nel turno del boss, quando attacca. Resta armata finché non scatta; se il boss è a terra, aspetta. Ogni attacco ne fa scattare una sola, la prima messa; Caltrops e Puffball invece agiscono sempre |
 | **Creature** | Un'evocazione | Colpiscono da sole alla fine di ogni tuo turno |
-| **Barriera** | Un muro con la sua vita | Protegge domatore e mostri: assorbe i colpi andati a segno finché ha vita, o fino alla fine del prossimo turno del boss |
+| **Barriera** | Un muro con la sua vita | Protegge domatore e mostri: assorbe i colpi andati a segno finché ha vita, o fino alla fine del prossimo turno in cui il boss attacca (se è a terra o salta il turno, aspetta) |
 | **Scoperto** | Il risucchio che raggruppa per gli altri | La prossima mossa di **un altro** mostro fa il 50% di danno in più |
 | **Provoca** | L'esca | Il prossimo attacco del boss va su un mostro scelto dalla mossa |
 | **Salta da uno stato all'altro** | La catena | Un colpo per ogni stato diverso che il boss ha addosso, da 2 a 5 colpi |

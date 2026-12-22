@@ -1370,7 +1370,10 @@ func _after_move(move: TechniqueData, family: DuelConfig.Family) -> void:
 
 
 func _emit_states() -> void:
-	boss_states_changed.emit(_states.names())
+	var names: PackedStringArray = _states.names()
+	if on_guard():
+		names.append("in guardia")
+	boss_states_changed.emit(names)
 
 
 # Confuso: il colpo hit dell'attacco lo prende lui.

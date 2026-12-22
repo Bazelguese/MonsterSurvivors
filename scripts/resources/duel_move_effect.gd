@@ -72,8 +72,10 @@ enum Kind {
 @export var stops: bool = false
 ## Dopo lo scatto si riapre per il turno dopo con questo danno, senza fermare.
 @export var second_damage: float = 0.0
-## Aggancia il boss all'amo; se lo era già, danno doppio.
+## Aggancia il boss all'amo.
 @export var hooks: bool = false
+## Se il boss era già all'amo il danno si moltiplica per questo.
+@export var hooked_multiplier: float = 1.0
 @export var terror: bool = false
 
 

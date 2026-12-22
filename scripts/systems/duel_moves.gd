@@ -185,10 +185,9 @@ func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
-	if data.effect_of(Kind.STUN) != null and duel.on_guard():
-		parts.append("in guardia: lo rallenta e basta")
-	if not data.note.is_empty():
-		parts.append(_format_note(data, fighter, choice, element))
+	var own_note: String = _format_note(data, fighter, choice, element)
+	if not own_note.is_empty():
+		parts.append(own_note)
 	for effect: DuelMoveEffect in data.effects:
 		if not effect.note.is_empty() and _reaches_stage(effect, fighter):
 			parts.append(effect.note)
@@ -212,7 +211,8 @@ func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeDa
 		if effect.damage > 0.0 and not keys.is_empty() and _reaches_stage(effect, fighter):
 			values[keys[0]] = damage_now(effect.damage, power_of(fighter, choice), element)
 			keys.remove_at(0)
-	return data.note.format(values)
+	var text: String = data.guard_note if duel.on_guard() and not data.guard_note.is_empty() else data.note
+	return text.format(values)
 
 
 ## Il danno sul boss com'è adesso: debolezza (e resistenza, se non trapassa)
@@ -682,7 +682,7 @@ func spring_traps(attack_hits: int) -> bool:
 			sprung = true
 		var base: float = item.damage + item.effect.step * attack_hits
 		if item.effect.hooks and is_hooked():
-			base *= 2.0
+			base *= item.effect.hooked_multiplier
 		var damage: int = damage_now(base, item.power, item.element)
 		duel.hurt_boss(damage, item.owner)
 		duel.boss_state_damage.emit(item.move.display_name, damage)
@@ -713,6 +713,8 @@ func spring_traps(attack_hits: int) -> bool:
 
 ## Il boss ha tirato un colpo: i triboli lo pungono (il primo gli mette lo stato).
 func toll_hit() -> void:
+	if duel.is_over():
+		return
 	for item: Placed in _of_kind(Kind.HIT_TOLL):
 		if item.armed_from > states.round:
 			continue
@@ -795,7 +797,7 @@ func absorb(damage: int) -> int:
 		if item.effect.damage > 0.0:
 			_answer(item)
 		if duel.is_over():
-			break
+			return left
 	duel.barrier_changed.emit(barrier_life())
 	return left
 
@@ -812,13 +814,14 @@ func boss_fell() -> void:
 			return
 
 
-## Fine del turno del boss. attacked: ha tirato almeno un attacco (se era a
-## terra, quello che aspettava un suo turno aspetta ancora).
+## Fine del turno del boss. attacked: ha tirato almeno un attacco (se ha
+## saltato il turno, quello che aspettava un suo turno aspetta ancora).
 func end_boss_turn(attacked: bool) -> void:
 	for item: Placed in placed.duplicate():
 		match item.kind:
 			Kind.BARRIER:
-				placed.erase(item)
+				if attacked:
+					placed.erase(item)
 			Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE, Kind.GUARD:
 				if attacked:
 					_spend_turn(item)

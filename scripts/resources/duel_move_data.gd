@@ -19,6 +19,9 @@ enum Role { PREPARE, PUSH, CLOSE }
 ## di adesso del primo e del secondo effetto che fa danno; {burn} e {burn2}:
 ## gli strati di bruciatura di adesso e dopo la mossa.
 @export var note: String = ""
+## Al posto di note quando il boss è in guardia: per le mosse che fanno perdere
+## un attacco. Vuoto = resta note.
+@export var guard_note: String = ""
 
 @export_group("Colpo")
 ## Danno di partenza di ogni colpo (0 = la mossa non colpisce).
