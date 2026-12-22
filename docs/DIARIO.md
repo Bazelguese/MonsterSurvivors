@@ -3238,3 +3238,11 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **KO.** Un mostro a terra resta steso anche quando scoppia la sua Powder Keg.
 - **Trappole.** Al massimo 3 armate insieme (`traps_max` in `duel.tres`): con tre in campo le mosse trappola sono grigie e dicono perché.
 - **Errore mio nella misura dell'equilibrio, corretto.** Il bot di `test_duel_balance` non dava mai ai mostri le firme (16 mosse su 90), che nel gioco ci sono sempre: i numeri della voce "passo 11" erano senza di loro. Rimisurato con le firme e coi danni nuovi: parando metà dei colpi si vince sempre o quasi in 5-6 giri; schivandone metà 84%, 7-9 giri; senza difendersi 54%. Con Potenza 1,6: 94%, 84% e 22%. La vita del boss resta 1500.
+
+## 2026-12-22 — Prova dell'ardore del furetto: corretta la prova, non il gioco
+
+- **Il difetto.** `test_furetto_ardore` lanciata con `--fixed-fps 60` falliva sempre il controllo di Fan the Flames (conti [0, 2, 4] invece di [0, 3, 5]).
+- **La causa.** La prova dava per scontato che il furetto restasse fermo fra una Flame Lance e l'altra. Ma appena libero lui scatta verso il gruppo di nemici più fitto (`docs/MOSTRI.md`, scheda del furetto, "Movimento"), cioè in mezzo alla fila messa dalla prova: la seconda lancia partiva da x = 3,64 e il primo nemico (x = 3, largo 0,4) era ormai alle sue spalle. L'orda (`burns_grown`) conta giusto: una crescita per ogni nemico colpito, e i colpiti erano due.
+- **Perché prima passava.** A tempo vero la seconda lancia partiva da x = 3,38, e il primo nemico era preso per 2 centesimi; la terza lo mancava lo stesso, ma 3 + 2 fa 5 e il conto tornava per caso. Non è una regressione: anche al commit dell'HUD a striscia (2133974) passa a tempo vero e fallisce a passo fisso.
+- **La correzione**, solo in `scripts/ui/furetto_ardor_test.gd`: il furetto sta fermo per le tre lance (`_stand_still`). Il controllo che falliva è rimasto uguale; ce n'è uno in più, che ognuna delle tre lance prenda tutti e 3 i nemici (il conto dell'obiettivo si ferma a 5 e da solo non lo direbbe). Passa 3 volte su 3 a passo fisso e 3 su 3 a tempo vero, 90 controlli.
+- Aperto: niente.
