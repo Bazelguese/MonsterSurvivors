@@ -38,7 +38,7 @@ I 20 minuti sono **tempo di gioco**, come i 10 di oggi: il Focus rallenta l'orol
 1. Il numero si legge sotto il nome della roccaforte, sulla mappa e quando ci si entra. Nessun pannello fisso nuovo.
 2. Chi viene battuto abbassa il numero e non torna.
 3. Attorno al domatore ce ne sono sempre abbastanza: 120 vivi alla prima roccaforte, 260 all'ultima, mai più di 300. Finché l'esercito ne ha, quelli che cadono vengono rimpiazzati subito: **una squadra più forte finisce prima**.
-4. Quando ne resta il 20% esce il guardiano (gli élite di oggi). Battuto lui, la roccaforte è libera, e si sceglie: **il patto con lui, oppure un cimelio fra tre**.
+4. Quando ne resta il 20% esce il guardiano (gli élite di oggi). Battuto lui, la roccaforte è libera, e il guardiano dà **tutti e due**: il patto con lui, come oggi con gli élite, e un cimelio scelto fra tre **(deciso da Davide il 2026-12-22)**. Con la riserva piena il patto chiede chi lasciare, come oggi.
 5. I superstiti scappano nelle altre e danno l'allarme: ognuna arriva a 150 nemici in più.
 6. Ogni 4 minuti dalla tana parte una **colonna di 150 nemici** verso la roccaforte ancora in piedi più vicina. Si vede marciare: si intercetta, oppure quei 150 si sommano all'esercito.
 7. Se si esce, l'orda insegue solo fino a poco fuori dal bordo (già scelto da Davide in `IDEE_MONDO.md`). Chi resta indietro torna nel numero: scappare non consuma l'esercito, ma non lo riempie neanche.
@@ -113,7 +113,7 @@ Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica
 
 Le prime tre sono provate nella pagina con 20.000 sorteggi: mai violate.
 
-**I cimeli.** Un cimelio cambia una regola, non dà mai solo "+10%". Come le mosse, ognuno ha la versione da duello. Da 0 a 5 a partita, visto che ogni volta si può preferire il patto.
+**I cimeli.** Un cimelio cambia una regola, non dà mai solo "+10%". Come le mosse, ognuno ha la versione da duello. Uno per ogni guardiano battuto, quindi fino a 5 a partita, in più del patto. Con patto, cimelio e premio insieme la squadra cresce in fretta: se nelle prove diventa troppo forte si alzano eserciti e guardiani, non si tolgono i premi.
 
 | Famiglia | Cimelio | Nella partita | Nel duello |
 | --- | --- | --- | --- |
@@ -203,4 +203,4 @@ Scartati: gli altari maledetti (Davide), una mappa generata a caso (non si impar
 
 - È un lavoro **fuori dalla fase 3**: serve un'eccezione di Davide, come per la mappa e la telecamera. L'arte della fase 3 aspetta.
 - È più grande della prima versione. L'ok vale per la **prova 1** (B1-B5); le altre due si approvano dopo. Parte quando il canyon è finito.
-- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scelta della squadra, patto (diventa un'alternativa al cimelio), scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale.
+- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scelta della squadra, scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale.
