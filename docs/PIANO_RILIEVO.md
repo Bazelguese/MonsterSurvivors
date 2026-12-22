@@ -1,6 +1,6 @@
 # Telecamera libera e colline nel gioco vero: progetto
 
-*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatto: C1.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1 e C2. Tocca a Davide: C3, giocare qualche partita.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. Cosa cambia per chi gioca
 
@@ -57,7 +57,7 @@
 | Passo | Cosa | Come si capisce che funziona |
 |---|---|---|
 | **C1** (fatto) | Telecamera libera nel gioco vero: mouse, WASD, cursore, chi guarda dove, inquadratura vera per l'orda | Gli stessi controlli della prova, sulla scena di gioco; le prove di camera, Focus e orda passano |
-| **C2** | Zone rotonde | Prova nuova: talpa e colibrì in vista per almeno tre quarti del giro a ogni angolo; nessun mostro salta di posto girando la camera |
+| **C2** (fatto) | Zone rotonde | Prova nuova: talpa e colibrì in vista per almeno tre quarti del giro a ogni angolo; nessun mostro salta di posto girando la camera |
 | **C3** | Davide gioca qualche partita | Suo giudizio |
 
 **Seconda parte: colline.** Si costruiscono in una scena a parte con la partita intera, e arrivano nel gioco solo all'ultimo passo: a metà strada il gioco vero resta sempre giocabile.
@@ -75,7 +75,7 @@ A ogni passo si rilanciano le prove dei sistemi toccati.
 
 **Come è fatto C1.** Il sistema nuovo `CameraLook` (`scripts/systems/camera_look.gd`) legge il mouse e lo dice alla camera. Sa quando si sta scegliendo qualcosa dal segnale `choosing_changed` del Tempo. La camera del gioco gira se ha il file `data/config/free_camera.tres`, che oggi è dato solo in `scenes/main.tscn`: nelle altre scene resta quella di prima. I file della prova T1 sono stati tolti già qui, e non a C3, perché facevano le stesse cose del gioco vero **(scelta mia)**. La scena `scenes/tests/test_free_camera.tscn` ora è il controllo automatico sulla partita vera.
 
-**Resta aperto fino a C2:** le zone sono ancora girate a nord, quindi talpa e colibrì a telecamera girata escono spesso dallo schermo.
+**Come è fatto C2.** I raggi stanno in `data/config/zones_round.tres` (Attorno 3, Campo 7,5, giro del Perimetro 9), dato alle zone solo in `scenes/main.tscn`: le altre scene di prova tengono la forma dello schermo. I mostri sanno se le zone sono rotonde dai punti che ricevono, e l'orda conta i nemici sui lati delle zone e non più su quelli dello schermo. Misurato nella prova `scenes/tests/test_round_zones.tscn`: il giro si vede per l'83% a 35° e per il 77% a 50°, uguale da ogni parte; girando di continuo la telecamera nessun mostro salta. Il tasso affamato esce ancora dalla sua zona: è la sua regola.
 
 ## 6. Cosa serve da Davide
 

@@ -3307,3 +3307,9 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Tolti i file della prova T1; la scena delle colline usa ora camera, domatore e shader del gioco.
 - Aperti: zone ancora girate a nord (C2). Se si gira la camera mentre un élite carica o un nemico è bloccato, lui resta specchiato com'era finché non si muove.
 - Trovato, già presente prima: `test_furetto_ardore` fallisce un controllo (Fan the Flames, terza lancia) e `test_elite_attacks` ogni tanto sfora di poco il limite dopo la Flèche.
+
+## 2026-12-22 — Passo C2: zone rotonde
+
+- Le zone dei mostri nella partita vera sono cerchi attorno al domatore: talpa e colibrì girano a 9 unità, il Campo arriva a 7,5, Attorno resta 3. Il giro del Perimetro si vede per circa quattro quinti da qualunque parte si guardi. Prova `scenes/tests/test_round_zones.tscn`.
+- Lumaca e tasso restano nel Campo rotondo; il lato con più nemici si conta ora sulle zone e non sullo schermo.
+- Aperti: il giudizio di Davide giocando (C3), quale maniera del mouse preferisce, gli fps con 300 nemici in `test_hills.tscn`.

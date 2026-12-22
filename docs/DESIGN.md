@@ -300,13 +300,15 @@ Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zon
 
 **Le tre zone** — ogni mostro combatte nella sua zona, che segue il domatore. Dall'esterno verso l'interno:
 
-- **Perimetro** (Kitsune, Driade): la fascia esterna dello schermo, dove l'orda entra in campo.
+- **Perimetro** (Kitsune, Driade): la fascia più esterna, dal lato da cui arriva l'orda.
 - **Campo** (Salamandra, Kappa): tra il bordo e il domatore.
 - **Attorno** (Golem, Ondina): un cerchio a ridosso del domatore.
 
-- **Attorno:** un cerchio di circa 3 unità Godot attorno al domatore.
-- **Campo:** lo spazio tra Attorno e Perimetro.
-- **Perimetro:** la fascia esterna dello schermo, circa il 15% su ogni lato.
+- **Attorno:** un cerchio di 3 unità Godot attorno al domatore.
+- **Campo:** l'anello tra Attorno e Perimetro, fino a 7,5 unità.
+- **Perimetro:** un anello largo 3 unità; i mostri ne percorrono il centro, a 9 unità dal domatore.
+
+*Le zone sono rotonde dal 2026-12-22 (approvato da Davide con la telecamera libera, passo C2 di `PIANO_RILIEVO.md`); prima avevano la forma dello schermo che guarda a nord. Così sono uguali da qualunque parte si guardi: circa quattro quinti del giro del Perimetro restano a schermo, il resto è alle spalle della telecamera. Numeri in `data/config/zones_round.tres`.*
 
 | Mostro | Zona | Comportamento nella zona |
 | --- | --- | --- |

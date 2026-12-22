@@ -83,6 +83,7 @@
 [ext_resource type="Resource" path="res://data/config/minimap.tres" id="minimap_config"]
 
 [ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
+[ext_resource type="Resource" path="res://data/config/zones_round.tres" id="zones_round"]
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
 
@@ -112,6 +113,7 @@ config = ExtResource("free_camera")
 [node name="Tamer" parent="." instance=ExtResource("3")]
 
 [node name="CombatZones" parent="." instance=ExtResource("8")]
+config = ExtResource("zones_round")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
@@ -878,3 +880,4 @@ script = ExtResource("duel_announce")
 [connection signal="style_changed" from="CameraLook" to="CameraHint" method="on_style_changed"]
 [connection signal="looked" from="CameraLook" to="CameraRig" method="on_looked"]
 [connection signal="turn_changed" from="CameraRig" to="Tamer" method="on_camera_turn_changed"]
+[connection signal="layout_changed" from="CombatZones" to="Horde" method="on_zones_changed"]

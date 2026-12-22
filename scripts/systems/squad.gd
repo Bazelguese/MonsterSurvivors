@@ -205,6 +205,8 @@ const RETRY_INTERVAL: float = 0.1
 ## PLANT: quanto resta lontano dagli angoli quando sceglie dove piantarsi
 ## (quota della lunghezza del lato).
 const PLANT_SIDE_MARGIN: float = 0.15
+# ZIGZAG nel Campo rotondo: quanto è ampio l'arco di ogni lato in cui sceglie dove andare.
+const ROUND_EDGE_ANGLE: float = PI / 3.0
 ## All-Out: a che distanza dal domatore si raccolgono i mostri, e a che
 ## velocità ci corrono (unità al secondo).
 const GATHER_DISTANCE: float = 1.0
@@ -534,6 +536,8 @@ var _field: PackedVector2Array = PackedVector2Array()
 var _loop: PackedVector2Array = PackedVector2Array()  # linea al centro della fascia del Perimetro
 var _loop_starts: PackedFloat32Array = PackedFloat32Array()  # distanza a cui inizia ogni lato
 var _loop_length: float = 0.0
+var _side_steps: int = 1  # quanti pezzi dell'anello fanno un lato (1 = zone a forma di schermo)
+var _round_field: float = 0.0  # raggio del Campo rotondo (0 = a forma di schermo)
 
 # Dove sono i nemici, ricevuto dall'orda.
 var _has_enemies: bool = false
@@ -1601,8 +1605,20 @@ func on_layout_changed(around_radius: float, field: PackedVector2Array, screen: 
 	for k: int in _loop.size():
 		_loop_starts.append(_loop_length)
 		_loop_length += _loop[k].distance_to(_loop[(k + 1) % _loop.size()])
+	_side_steps = maxi(_loop.size() / 4, 1)
+	# Con più di quattro punti le zone sono rotonde.
+	_round_field = field[0].length() if _side_steps > 1 else 0.0
 	_layout_ready = true
 	_needs_placement = true
+
+
+# Quanto è lungo un lato dell'anello del Perimetro (0 = alto, poi in senso orario).
+func _side_length(side: int) -> float:
+	return (_loop_length if side == 3 else _loop_starts[(side + 1) * _side_steps]) - _loop_starts[side * _side_steps]
+
+
+func _side_start(side: int) -> float:
+	return _loop_starts[side * _side_steps]
 
 
 ## Da collegare al segnale threat_updated dell'orda.
@@ -2306,6 +2322,8 @@ func _update_lunge(i: int, data: MonsterData, sim_delta: float) -> void:
 
 # Il punto del Campo più vicino a quello dato, rientrato di inset dai bordi.
 func _clamp_to_field(point: Vector2, inset: float) -> Vector2:
+	if _round_field > 0.0:
+		return point.limit_length(_round_field - inset)
 	var top: float = _field[0].y + inset
 	var bottom: float = _field[3].y - inset
 	var z: float = clampf(point.y, top, bottom)
@@ -2323,8 +2341,7 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 		_check_timer[i] = data.side_check_interval
 		_target_side[i] = _busiest_side(_target_side[i])
 	var side: int = _target_side[i]
-	var side_length: float = _loop[side].distance_to(_loop[(side + 1) % _loop.size()])
-	var target_pos: float = _loop_starts[side] + side_length * 0.5
+	var target_pos: float = _side_start(side) + _side_length(side) * 0.5
 	var diff: float = fposmod(target_pos - _loop_pos[i] + _loop_length * 0.5, _loop_length) - _loop_length * 0.5
 	var step: float = _move_speed(i) * sim_delta
 	_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
@@ -2370,6 +2387,8 @@ func _update_spiral(i: int, data: MonsterData, sim_delta: float) -> void:
 # SPIRAL: quanto lontano dal domatore può allargarsi nella direzione data,
 # cioè fino al bordo del Campo, rientrata di inset (mai meno di inner).
 func _spiral_outer(direction: Vector2, inset: float, inner: float) -> float:
+	if _round_field > 0.0:
+		return maxf(_round_field - inset, inner)
 	var far: float = INF
 	for k: int in _field.size():
 		var hit: Variant = Geometry2D.segment_intersects_segment(Vector2.ZERO, direction * 1000.0, _field[k], _field[(k + 1) % _field.size()])
@@ -2513,8 +2532,7 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 		_check_timer[i] = data.replant_interval
 		var side: int = _busiest_side(_target_side[i])
 		_target_side[i] = side
-		var side_length: float = _loop[side].distance_to(_loop[(side + 1) % _loop.size()])
-		_loop_pos[i] = _loop_starts[side] + side_length * randf_range(PLANT_SIDE_MARGIN, 1.0 - PLANT_SIDE_MARGIN)
+		_loop_pos[i] = _side_start(side) + _side_length(side) * randf_range(PLANT_SIDE_MARGIN, 1.0 - PLANT_SIDE_MARGIN)
 	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), _move_speed(i) * sim_delta)
 
 
@@ -3948,7 +3966,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			_check_timer[i] = 0.0
 			if place:
 				_target_side[i] = 0
-				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
+				_loop_pos[i] = _side_start(0) + _side_length(0) * 0.5
 				_offsets[i] = _point_on_loop(_loop_pos[i])
 			else:
 				# Cambio di stadio: riparte dal punto dell'anello più vicino a dov'è.
@@ -3991,6 +4009,9 @@ func _start_behavior(i: int, place: bool) -> void:
 # Un punto a un'altezza a caso sul lato sinistro o destro del Campo,
 # rientrato quanto basta perché il mostro resti dentro.
 func _random_field_edge_point(right_side: bool, inset: float) -> Vector2:
+	if _round_field > 0.0:
+		var spot: Vector2 = Vector2.from_angle(randf_range(-ROUND_EDGE_ANGLE, ROUND_EDGE_ANGLE)) * (_round_field - inset)
+		return spot if right_side else -spot
 	var top: Vector2 = _field[1] if right_side else _field[0]
 	var bottom: Vector2 = _field[2] if right_side else _field[3]
 	var point: Vector2 = top.lerp(bottom, randf())

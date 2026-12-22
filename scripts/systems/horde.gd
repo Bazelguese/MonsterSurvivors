@@ -442,6 +442,8 @@ var _view_right: Vector2 = Vector2.RIGHT
 var _view_down: Vector2 = Vector2.DOWN
 # La destra dello schermo in questo momento (anche nel Focus): per specchiarsi.
 var _facing_side: Vector2 = Vector2.RIGHT
+# Metà larghezza e metà profondità delle zone dei mostri (0 = come lo schermo).
+var _zone_half: Vector2 = Vector2.ZERO
 var _view_half_width: float = 1.0
 var _view_half_depth: float = 1.0
 var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
@@ -2714,6 +2716,14 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 		_density_sum.resize(_density_cols * _density_rows)
 
 
+## Da collegare al segnale layout_changed delle zone: i lati su cui si contano i
+## nemici per i mostri di Perimetro sono quelli delle zone, non dello schermo.
+func on_zones_changed(_around_radius: float, _field: PackedVector2Array, outer: PackedVector2Array) -> void:
+	_zone_half = Vector2.ZERO
+	for p: Vector2 in outer:
+		_zone_half = _zone_half.max(p.abs())
+
+
 # Il ciclo dell'orda, in tre passate su tutti i nemici:
 # 1) ognuno avanza verso il domatore e viene messo nella griglia;
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
@@ -3070,8 +3080,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var damage: float = 0.0
 	var nearest_sq: float = INF
 	var nearest: Vector2 = target
-	var side_x: float = 1.0 / _view_half_width
-	var side_z: float = 1.0 / _view_half_depth
+	var side_x: float = 1.0 / (_zone_half.x if _zone_half.x > 0.0 else _view_half_width)
+	var side_z: float = 1.0 / (_zone_half.y if _zone_half.y > 0.0 else _view_half_depth)
 	var top: int = 0
 	var right: int = 0
 	var bottom: int = 0
@@ -3201,7 +3211,7 @@ func _update_enemies(sim_delta: float) -> void:
 					_density_count[box] += 1
 					_density_sum[box] += p
 			# Verso quale lato delle zone dei mostri sta, visto dal domatore (le
-			# zone non girano con la camera: passo C2 di docs/PIANO_RILIEVO.md).
+			# zone non girano con la camera).
 			if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
 				if from_tamer.x > 0.0:
 					right += 1
