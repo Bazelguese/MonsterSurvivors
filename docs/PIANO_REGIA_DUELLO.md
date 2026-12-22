@@ -164,7 +164,7 @@ Dopo ogni passo Claude manda un video e dice come provarlo; si va avanti con l'o
 | **G3** *(fatto il 2026-12-22)* | La schermata nuova | Ventaglio, barre e squadra; l'elenco delle informazioni è completo |
 | **G4** *(fatto il 2026-12-22)* | Le sei coreografie col peso normale e buono; gli effetti che partono da soli; numeri e suoni all'impatto | Tutte le 90 mosse girate senza errori e dentro la durata massima |
 | **G5** *(fatto il 2026-12-22)* | I momenti forti: entrata, CHIUDE!, All-Out, boss a terra, contrattacco, parata, metà vita, KO, finale | Il video di un duello intero |
-| **G6** | Prova generale: partita vera fino al boss, bot, 2-3-4 mostri; `DESIGN.md`, `CLAUDE.md` e diario aggiornati | Tutte le prove del duello passano; Davide gioca e giudica |
+| **G6** *(fatto il 2026-12-22; manca il giudizio di Davide)* | Prova generale: partita vera fino al boss, bot, 2-3-4 mostri; `DESIGN.md`, `CLAUDE.md` e diario aggiornati | Tutte le prove del duello passano; Davide gioca e giudica |
 
 ## 10. Cosa resta aperto
 

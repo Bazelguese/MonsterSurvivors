@@ -157,7 +157,9 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	_fighter = NOBODY
 	_strikes = strikes
 	stage.occupy(_numbers.after)
-	if not acting or not _numbers.drawn_at_launch:
+	# Una mossa che si posa adesso mostra le fiamme quando scoppia.
+	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
+	if not laid and (not acting or not _numbers.drawn_at_launch):
 		stage.show_move(fighter, choice)
 	var config: DuelStageConfig = stage.numbers()
 	if strikes:

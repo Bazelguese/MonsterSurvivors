@@ -3648,3 +3648,11 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Trovato dalla revisione e corretto.** Powder Keg faceva il taglio a tutto schermo quando si posa invece di aspettare lo scoppio; coi chiodi in campo diventava grande il loro danno e non "PARATA!"; il lampo dell'All-Out non si vedeva mai; nella sconfitta la polvere arrivava prima della caduta; il taglio aveva un lampo suo che non si poteva spegnere.
 - **Rimandato (piccole cose).** Una talpa sottoterra compare nel taglio dell'All-Out ma non si vede correre. Dal G4: se la medusa cambia forma a metà attacco il colpo dopo arriva un po' alto; Powder Keg mostra le fiamme anche quando si posa; Blaze Trail apre una pausa vuota; alcune misure dei bagliori nel codice.
 - **Aperto.** Gli fps sul PC di Davide e il suo giudizio sulla durata delle scene. Poi G6: prova generale e `docs/DESIGN.md`.
+
+## 2026-12-22 — Regia del duello, passo G6: prova generale
+
+- **Fatto.** Tre partite automatiche intere, dall'inizio a 10:00 e poi il duello, una per classe: Cacciatore con 2 mostri (vittoria al giro 5), Stratega con 3 (giro 6), Specialista con 4 (giro 5). Nessun errore. Il bot lasciava passare un colpo ogni 3 o 4; nessun mostro è andato KO.
+- **Corretto.** La talpa sottoterra esce per l'All-Out e per la vittoria (prima correva invisibile); Powder Keg mostra le fiamme quando scoppia e non quando si posa.
+- **Documenti.** In `docs/DESIGN.md`, sezione del boss, c'è "La regia"; la decisione è in fondo.
+- **Rimandato (piccole cose).** Se la medusa cambia forma a metà attacco il colpo dopo arriva un po' alto; Blaze Trail apre una pausa vuota; alcune misure dei bagliori nel codice.
+- **Aperto.** Gli fps sul PC di Davide, il suo giudizio su durata delle scene, suoni e momenti forti; il disegno vero del domatore.

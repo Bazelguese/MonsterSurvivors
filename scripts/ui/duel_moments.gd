@@ -110,6 +110,7 @@ func all_out() -> void:
 	var who: PackedInt32Array = stage.standing()
 	who.remove_at(who.find(DuelStage.TAMER))
 	stage.look(config.squad_shot, config.all_out_charge)
+	stage.surface(true)
 	for fighter: int in who:
 		var figure: DuelFigure = stage.figure_of(fighter)
 		figure.set_tint(Color.WHITE)
@@ -138,6 +139,7 @@ func all_out_landed() -> void:
 	for k: int in 3:
 		stage.sparks().flash(Kind.RING, stage.hit_point(), DuelStage.PARRY_COLOR, config.star_size * (1.6 + 0.6 * k), 0.5, 0.06 * k)
 	stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 2.2, 0.4)
+	stage.later(config.all_out_seconds, stage.surface.bind(false))
 	stage.occupy(config.all_out_seconds)
 
 
@@ -259,6 +261,7 @@ func won() -> void:
 			stage.sparks().flash(Kind.HALO, stage.around_boss(k + 2), Color.WHITE, config.star_size * 0.7, 0.35))
 	stage.later(times.x + times.y, func() -> void:
 		stage.look(config.victory_shot, times.z * 0.8)
+		stage.surface(true)
 		stage.order()
 		for who: int in stage.standing():
 			var figure: DuelFigure = stage.figure_of(who)

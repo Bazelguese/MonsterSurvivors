@@ -483,6 +483,15 @@ func on_all_out_resolved(_damage: int) -> void:
 	_moments.all_out_landed()
 
 
+## Chi è sottoterra esce (out) per un momento di tutta la squadra, o ci torna.
+func surface(out: bool) -> void:
+	for fighter: int in _mounds:
+		_fighters[fighter].dig(not out)
+		(_mounds[fighter] as DuelFigure).visible = not out
+		if out:
+			_burst(_places[fighter], EARTH_COLOR, 1.0, 0.0)
+
+
 ## Scatta sul boss senza carica (All-Out). Chi è KO resta steso.
 func dash_in(fighter: int) -> void:
 	if fighter < _fighters.size() and not _knocked_out.has(fighter):

@@ -543,6 +543,8 @@ func _check_burst() -> void:
 	for down: bool in [false, true]:
 		await _open(3, all_moves()["fire/powder_keg"])
 		_play(1)
+		await _wait_for("choices_offered", 1)
+		_check("Powder Keg si posa senza fiamme", _count("technique_shown") + _count("area_shown") == 0, "%d disegni" % (_count("technique_shown") + _count("area_shown")))
 		for k: int in 2:
 			await _wait_for("choices_offered", k + 1)
 			_duel.on_action_chosen(0)
@@ -566,6 +568,7 @@ func _check_burst() -> void:
 			most = maxf(most, figure.feet.distance_to(at))
 		_check("scoppio: il numero nasce quando è caduto", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
 		await _wait_for("choices_offered", 3)
+		_check("Powder Keg: le fiamme quando scoppia", _count("technique_shown") + _count("area_shown") > 0)
 		most = maxf(most, figure.feet.distance_to(at)) if down else most
 		_check("scoppio: nessuno corre%s" % (", neanche chi è KO" if down else ""), most < 0.4 if not down else most < 0.001, "%.2f" % most)
 		_check("scoppio: sta in %.1f s" % GOOD_MAX, _clock - began <= GOOD_MAX + FRAME, "%.2f" % (_clock - began))
@@ -707,6 +710,8 @@ func _open(count: int, move: TechniqueData) -> void:
 	_duel.boss.max_hp = 90000
 	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "duel_ended"]:
 		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
+	for signal_name: String in ["technique_shown", "area_shown"]:
+		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	_duel.start(_squad(count, move))
 	_camera = _stage.get("_camera")
 	_duel.set("_focus", 999.0)
