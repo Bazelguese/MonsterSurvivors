@@ -28,6 +28,8 @@ extends Resource
 @export var snowball_max: float = 1.0
 ## Mai più di tante volte la misura fuori dalla raffica.
 @export var growth_cap: float = 1.0
+## Linee e coni si allungano di questa quota di quanto si allargano.
+@export var length_share: float = 0.0
 
 @export_group("Caratteri")
 ## Perno: quanta strada fanno i legati verso il centro (quota, e massimo).

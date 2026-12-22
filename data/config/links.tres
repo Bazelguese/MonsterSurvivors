@@ -39,6 +39,7 @@ helper_scale = 1.6
 snowball_per_link = 0.07
 snowball_max = 2.4
 growth_cap = 2.2
+length_share = 0.5
 pull_share = 0.9
 pull_max = 6.0
 anchor_seconds = 3.0

@@ -36,9 +36,9 @@ static func active_at(moves: Array[TechniqueData], gems: Array[MoveGemData], pla
 	_add_if_holds(active, moves[place].character, place, total, _is(gem, MoveGemData.Id.STUBBORN))
 	if _is(gem, MoveGemData.Id.DOUBLE):
 		_add_if_holds(active, gem.second, place, total)
-	# Specchio: il carattere fisso della mossa prima, come se fosse in questo posto.
+	# Specchio: il carattere fisso della mossa prima, che qui vale comunque.
 	if _is(gem, MoveGemData.Id.MIRROR) and place > 0:
-		_add_if_holds(active, moves[place - 1].character, place, total)
+		_add_if_holds(active, moves[place - 1].character, place, total, true)
 	return active
 
 
@@ -54,7 +54,7 @@ static func scale_at(moves: Array[TechniqueData], gems: Array[MoveGemData], plac
 	return minf(scale, config.growth_cap)
 
 
-## Allarga la mossa (linee e coni si allungano della metà) senza superare
+## Allarga la mossa (linee e coni si allungano solo di length_share) senza superare
 ## growth_cap volte i valori di fuori dalla raffica (outside, per nome; se
 ## manca vale quello di adesso). Risponde i valori cambiati, da rimettere dopo.
 static func grow(move: TechniqueData, outside: Dictionary, scale: float, config: LinksConfig) -> Dictionary:
@@ -68,8 +68,8 @@ static func grow(move: TechniqueData, outside: Dictionary, scale: float, config:
 			# Per cerchi e punti è la gittata della mira: non cambia.
 			if not long_shape:
 				continue
-			factor = 1.0 + (scale - 1.0) * 0.5
-			cap = 1.0 + (config.growth_cap - 1.0) * 0.5
+			factor = 1.0 + (scale - 1.0) * config.length_share
+			cap = 1.0 + (config.growth_cap - 1.0) * config.length_share
 		if now <= 0.0:
 			continue
 		var limit: float = float(outside.get(property, now)) * cap

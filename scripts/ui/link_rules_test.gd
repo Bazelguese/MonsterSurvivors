@@ -132,10 +132,10 @@ func _check_active() -> void:
 	var mirror: MoveGemData = _gem(MoveGemData.Id.MIRROR)
 	_check(LinkRules.active_at(pair, _gems(2, {0: mirror}), 0) == [id.HOOK], "Specchio al primo posto non aggiunge niente")
 	_check(LinkRules.active_at(pair, _gems(2, {0: double, 1: mirror}), 1) == [id.DOMINO, id.HOOK], "Specchio copia solo il carattere fisso di una Doppia natura")
-	var last: Array[TechniqueData] = _queue([id.CLOSER, id.DOMINO])
-	_check(LinkRules.active_at(last, _gems(2, {1: mirror}), 1) == [id.DOMINO, id.CLOSER], "Specchio giudica il carattere copiato nel posto di chi copia")
+	var last: Array[TechniqueData] = _queue([id.CLOSER, id.DOMINO, id.HOOK])
+	_check(LinkRules.active_at(last, _gems(3, {1: mirror}), 1) == [id.DOMINO, id.CLOSER], "una Chiusura copiata vale anche se non è l'ultima")
 	var first: Array[TechniqueData] = _queue([id.OPENER, id.DOMINO])
-	_check(LinkRules.active_at(first, _gems(2, {1: mirror}), 1) == [id.DOMINO], "un Apripista copiato in seconda non vale")
+	_check(LinkRules.active_at(first, _gems(2, {1: mirror}), 1) == [id.DOMINO, id.OPENER], "un Apripista copiato in seconda vale")
 	var same: Array[TechniqueData] = _queue([id.HOOK, id.HOOK])
 	_check(LinkRules.active_at(same, _gems(2, {1: mirror}), 1) == [id.HOOK], "nessun carattere doppio")
 	var bare: Array[TechniqueData] = [TechniqueData.new(), _move(id.HOOK)]
@@ -157,6 +157,10 @@ func _check_scale() -> void:
 	var stubborn: Array[TechniqueData] = _queue([id.HELPER, id.OPENER])
 	var gems: Array[MoveGemData] = _gems(2, {1: _gem(MoveGemData.Id.STUBBORN)})
 	_check(_near(LinkRules.scale_at(stubborn, gems, 1, 20, CONFIG), 2.2), "Spalla e Apripista Testardo: 2,2, non 2,56")
+	var mirrored: Array[TechniqueData] = _queue([id.OPENER, id.SNOWBALL])
+	var mirror: Array[MoveGemData] = _gems(2, {1: _gem(MoveGemData.Id.MIRROR)})
+	_check(_near(LinkRules.scale_at(mirrored, mirror, 1, 20, CONFIG), 2.2), "Apripista, poi Valanga con Specchio e 20 legati: 2,2")
+	_check(_near(LinkRules.scale_at(mirrored, mirror, 1, 0, CONFIG), 1.6), "la stessa senza legati: 1,6 dell'Apripista copiato")
 
 
 func _check_grow() -> void:
