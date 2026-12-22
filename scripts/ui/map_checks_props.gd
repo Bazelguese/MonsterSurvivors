@@ -38,7 +38,7 @@ const MAX_LISTED: int = 6
 
 
 static func run(map: MapData, props: MapProps) -> Array[MapChecksRocks.Result]:
-	var results: Array[MapChecksRocks.Result] = [_check_list(map, props)]
+	var results: Array[MapChecksRocks.Result] = [_check_list(map.look, props)]
 	# Se l'elenco è rotto gli oggetti non si possono guardare: gli altri non passano.
 	if not results[0].ok:
 		for what: String in ["bassi nel campo", "liberi", "radi", "partenza pulita", "girati",
@@ -46,84 +46,85 @@ static func run(map: MapData, props: MapProps) -> Array[MapChecksRocks.Result]:
 			results.append(MapChecksRocks.Result.new(what, false,
 					"senza oggetti non c'è niente da guardare"))
 		return results
-	var drawn: Array[Vector2i] = _drawn_rows(map)
+	var drawn: Array[Vector2i] = _drawn_rows(map.look)
 	results.append_array([_check_low(map, props, drawn), _check_free(map), _check_sparse(map),
 			_check_start(map), _check_turned(props), _check_seated(map, props, drawn),
 			_check_dim(map)])
 	return results
 
 
-static func _check_list(map: MapData, props: MapProps) -> MapChecksRocks.Result:
-	var whole: bool = map.props.size() % MapData.PROP_STRIDE == 0
-	var cells: int = map.prop_cells.x * map.prop_cells.y
-	var sheet: Vector2i = Vector2i(map.prop_sheet.get_size()) if map.prop_sheet != null else Vector2i.ZERO
-	var sheet_ok: bool = (cells > 0 and sheet.x > 0 and sheet.x % map.prop_cells.x == 0
-			and sheet.y % map.prop_cells.y == 0 and map.prop_cell_fill.size() == cells
-			and map.prop_cell_sway.size() == cells)
+static func _check_list(look: MapLook, props: MapProps) -> MapChecksRocks.Result:
+	var whole: bool = look.props.size() % MapLook.PROP_STRIDE == 0
+	var cells: int = look.prop_cells.x * look.prop_cells.y
+	var sheet: Vector2i = Vector2i(look.prop_sheet.get_size()) if look.prop_sheet != null else Vector2i.ZERO
+	var sheet_ok: bool = (cells > 0 and sheet.x > 0 and sheet.x % look.prop_cells.x == 0
+			and sheet.y % look.prop_cells.y == 0 and look.prop_cell_fill.size() == cells
+			and look.prop_cell_sway.size() == cells)
 	var used: Dictionary[int, bool] = {}
 	var wrong: int = 0
 	if whole and sheet_ok:
-		for i: int in map.prop_count():
-			var cell: int = map.prop_cell(i)
-			if cell < 0 or cell >= cells or map.prop_height(i) <= 0.0 or map.prop_quad(i) == Vector2.ZERO:
+		for i: int in look.prop_count():
+			var cell: int = look.prop_cell(i)
+			if cell < 0 or cell >= cells or look.prop_height(i) <= 0.0 or look.prop_quad(i) == Vector2.ZERO:
 				wrong += 1
 			else:
 				used[cell] = true
 	var standing: int = props.prop_count() if props != null else -1
 	return MapChecksRocks.Result.new("oggetti", whole and sheet_ok and wrong == 0
-			and map.prop_count() >= MIN_PROPS and used.size() >= MIN_CELLS_USED
-			and standing == map.prop_count(),
+			and look.prop_count() >= MIN_PROPS and used.size() >= MIN_CELLS_USED
+			and standing == look.prop_count(),
 			"%d oggetti (almeno %d) di %d disegni diversi (almeno %d), %d numeri, foglio %s in %s caselle, %d senza disegno, %d messi in piedi" % [
-			map.prop_count() if whole else 0, MIN_PROPS, used.size(), MIN_CELLS_USED, map.props.size(),
-			sheet, map.prop_cells, wrong, standing])
+			look.prop_count() if whole else 0, MIN_PROPS, used.size(), MIN_CELLS_USED, look.props.size(),
+			sheet, look.prop_cells, wrong, standing])
 
 
 ## Dentro il campo la decorazione sta sotto il ginocchio di un mostro: si misura la
 ## cima vera di ogni disegno, dai pixel del foglio e dal riquadro messo in piedi.
 static func _check_low(map: MapData, props: MapProps, drawn: Array[Vector2i]) -> MapChecksRocks.Result:
-	var border: PackedVector2Array = _border_of(map)
-	var side: int = _cell_side(map).y
+	var border: PackedVector2Array = _border_of(map.shape)
+	var side: int = _cell_side(map.look).y
 	var inside: int = 0
 	var highest: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
 	var misfilled: PackedStringArray = PackedStringArray()
 	for cell: int in drawn.size():
 		# La cima scritta nei dati è quella disegnata.
-		var written: float = map.prop_cell_fill[cell] * side
+		var written: float = map.look.prop_cell_fill[cell] * side
 		if drawn[cell].x >= 0 and absf(written - (side - drawn[cell].x)) > DRAWING_SLACK:
 			misfilled.append("casella %d: scritto %.0f pixel, disegnati %d" % [cell, written,
 					side - drawn[cell].x])
-	for i: int in map.prop_count():
-		var spot: Vector2 = map.prop_spot(i)
-		if not _in_field(map, border, spot):
+	for i: int in map.look.prop_count():
+		var spot: Vector2 = map.look.prop_spot(i)
+		if not _in_field(map.shape, border, spot):
 			continue
 		inside += 1
-		var top: float = _drawn_top(map, props, drawn, i)
+		var top: float = _drawn_top(map.look, props, drawn, i)
 		highest = maxf(highest, top)
-		if top > map.max_decor_height or map.prop_height(i) > map.max_decor_height:
+		if top > map.limits.max_decor_height or map.look.prop_height(i) > map.limits.max_decor_height:
 			wrong.append("%s alto %.2f" % [_place(spot), top])
 	return MapChecksRocks.Result.new("bassi nel campo", inside > 0 and wrong.is_empty()
 			and misfilled.is_empty(),
 			"%d oggetti dentro il campo, il più alto %.2f (al massimo %.1f), %d fuori%s%s" % [inside,
-			highest, map.max_decor_height, map.prop_count() - inside, _list(wrong), _list(misfilled)])
+			highest, map.limits.max_decor_height, map.look.prop_count() - inside, _list(wrong),
+			_list(misfilled)])
 
 
 ## Niente nell'acqua (dentro la forma dell'acqua e fuori dai guadi) né dentro la
 ## roccia della parete e dei massi.
 static func _check_free(map: MapData) -> MapChecksRocks.Result:
-	var border: PackedVector2Array = _border_of(map)
+	var border: PackedVector2Array = _border_of(map.shape)
 	var inside: int = 0
 	var wet: PackedStringArray = PackedStringArray()
 	var buried: PackedStringArray = PackedStringArray()
-	for i: int in map.prop_count():
-		var spot: Vector2 = map.prop_spot(i)
-		if not _in_field(map, border, spot):
+	for i: int in map.look.prop_count():
+		var spot: Vector2 = map.look.prop_spot(i)
+		if not _in_field(map.shape, border, spot):
 			continue
 		inside += 1
-		for obstacle: MapObstacle in map.obstacles:
+		for obstacle: MapObstacle in map.shape.obstacles:
 			if MapChecksRocks.distance(spot, obstacle) > obstacle.radius:
 				continue
-			if obstacle.kind == MapObstacle.Kind.WATER and not _on_ford(map, spot):
+			if obstacle.kind == MapObstacle.Kind.WATER and not _on_ford(map.shape, spot):
 				wet.append(_place(spot))
 			elif obstacle.kind == MapObstacle.Kind.ROCK:
 				buried.append(_place(spot))
@@ -135,11 +136,11 @@ static func _check_free(map: MapData) -> MapChecksRocks.Result:
 ## Pochi accenti, non un tappeto: si guarda ogni riquadro che comincia alla x di
 ## un oggetto e alla z di un altro (il più pieno è sempre uno di questi).
 static func _check_sparse(map: MapData) -> MapChecksRocks.Result:
-	var border: PackedVector2Array = _border_of(map)
+	var border: PackedVector2Array = _border_of(map.shape)
 	var spots := PackedVector2Array()
-	for i: int in map.prop_count():
-		if _in_field(map, border, map.prop_spot(i)):
-			spots.append(map.prop_spot(i))
+	for i: int in map.look.prop_count():
+		if _in_field(map.shape, border, map.look.prop_spot(i)):
+			spots.append(map.look.prop_spot(i))
 	var most: int = 0
 	var where := Vector2.ZERO
 	for left: Vector2 in spots:
@@ -163,9 +164,9 @@ static func _check_sparse(map: MapData) -> MapChecksRocks.Result:
 
 static func _check_start(map: MapData) -> MapChecksRocks.Result:
 	var nearest: float = INF
-	for i: int in map.prop_count():
-		nearest = minf(nearest, map.prop_spot(i).distance_to(map.start))
-	return MapChecksRocks.Result.new("partenza pulita", map.prop_count() > 0 and nearest > START_CLEAR,
+	for i: int in map.look.prop_count():
+		nearest = minf(nearest, map.look.prop_spot(i).distance_to(map.shape.start))
+	return MapChecksRocks.Result.new("partenza pulita", map.look.prop_count() > 0 and nearest > START_CLEAR,
 			"l'oggetto più vicino alla partenza è a %.1f (più di %.0f)" % [nearest, START_CLEAR])
 
 
@@ -198,7 +199,7 @@ static func _check_turned(props: MapProps) -> MapChecksRocks.Result:
 ## shader, che legge la quota da un'immagine: qui si prende proprio quell'immagine,
 ## dal materiale con cui si disegna, la si legge col conto dello shader
 ## (map_ground_at in shaders/map_prop.gdshaderinc) sotto ogni colonna di ogni riquadro, e
-## la si confronta con map.height_at. In più: ogni riquadro sta sopra il posto scritto
+## la si confronta con map.shape.height_at. In più: ogni riquadro sta sopra il posto scritto
 ## nei dati, e il disegno comincia dal fondo della sua casella.
 static func _check_seated(map: MapData, props: MapProps, drawn: Array[Vector2i]) -> MapChecksRocks.Result:
 	var material: ShaderMaterial = props.drawn_material()
@@ -212,34 +213,34 @@ static func _check_seated(map: MapData, props: MapProps, drawn: Array[Vector2i])
 	# L'ombra si stende sullo stesso terreno: deve avere la stessa immagine.
 	var same: bool = (shadow.get_shader_parameter(&"ground_map") == ground
 			and shadow.get_shader_parameter(&"map_rect") == rect)
-	var side: int = _cell_side(map).y
+	var side: int = _cell_side(map.look).y
 	var worst: float = 0.0
 	var points: int = 0
 	var moved: int = 0
 	var lifted: int = 0
 	var wrong: PackedStringArray = PackedStringArray()
-	for i: int in map.prop_count():
+	for i: int in map.look.prop_count():
 		var place: Transform3D = props.prop_transform(i)
-		var spot: Vector2 = map.prop_spot(i)
+		var spot: Vector2 = map.look.prop_spot(i)
 		var right := Vector2(place.basis.x.x, place.basis.x.z)
 		var gap: float = 0.0
 		for column: int in MapProps.QUAD_COLUMNS + 1:
 			var under: Vector2 = (Vector2(place.origin.x, place.origin.z)
 					+ right * (float(column) / MapProps.QUAD_COLUMNS - 0.5) * props.prop_quad(i).x)
-			gap = maxf(gap, absf(_shader_ground(image, rect, under) - map.height_at(under)))
+			gap = maxf(gap, absf(_shader_ground(image, rect, under) - map.shape.height_at(under)))
 			points += 1
 		worst = maxf(worst, gap)
 		if not (Vector2(place.origin.x, place.origin.z).is_equal_approx(spot) and _drawn_alike(props, i)):
 			moved += 1
-		var rows: Vector2i = drawn[map.prop_cell(i)]
+		var rows: Vector2i = drawn[map.look.prop_cell(i)]
 		if rows.y < 0 or side - 1 - rows.y > DRAWING_SLACK:
 			lifted += 1
 		if not gap <= FEET_TOLERANCE:
 			wrong.append("%s a %.2f" % [_place(spot), gap])
-	return MapChecksRocks.Result.new("appoggiati", map.prop_count() > 0 and wrong.is_empty()
+	return MapChecksRocks.Result.new("appoggiati", map.look.prop_count() > 0 and wrong.is_empty()
 			and moved == 0 and lifted == 0 and same,
 			"%d oggetti, %d punti sotto le loro basi: il terreno che legge lo shader (immagine %s) dista da quello della mappa al massimo %.3f (limite %.2f); %d fuori posto, %d col disegno sollevato dal fondo della casella; l'ombra %s%s" % [
-			map.prop_count(), points, image.get_size(), worst, FEET_TOLERANCE, moved, lifted,
+			map.look.prop_count(), points, image.get_size(), worst, FEET_TOLERANCE, moved, lifted,
 			"legge la stessa immagine" if same else "legge un'ALTRA immagine", _list(wrong)])
 
 
@@ -264,31 +265,33 @@ static func _shader_ground(image: Image, rect: Vector4, spot: Vector2) -> float:
 ## ogni atmosfera, si misurano luminosità e saturazione medie dei pixel pieni (senza
 ## il contorno), tinti come li tinge lo shader in piena luce: sotto i limiti della mappa.
 static func _check_dim(map: MapData) -> MapChecksRocks.Result:
-	var image: Image = map.prop_sheet.get_image()
-	var material: ShaderMaterial = map.prop_material
-	if image == null or material == null or map.moods.is_empty():
+	var look: MapLook = map.look
+	var limits: MapLimits = map.limits
+	var image: Image = look.prop_sheet.get_image()
+	var material: ShaderMaterial = look.prop_material
+	if image == null or material == null or look.moods.is_empty():
 		return MapChecksRocks.Result.new("sfondo", false, "mancano il foglio, il materiale o le atmosfere")
 	if image.get_format() != Image.FORMAT_RGBA8:
 		image.convert(Image.FORMAT_RGBA8)
 	var light_gain: float = material.get_shader_parameter(&"light_gain")
 	var fill_gain: float = material.get_shader_parameter(&"fill_gain")
 	var used: Dictionary[int, bool] = {}
-	for i: int in map.prop_count():
-		used[map.prop_cell(i)] = true
-	var side: Vector2i = _cell_side(map)
+	for i: int in look.prop_count():
+		used[look.prop_cell(i)] = true
+	var side: Vector2i = _cell_side(look)
 	var bytes: PackedByteArray = image.get_data()
 	var width: int = image.get_width()
 	var top_luma: float = 0.0
 	var top_saturation: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
 	var summary: PackedStringArray = PackedStringArray()
-	for mood: MapMood in map.moods:
+	for mood: MapMood in look.moods:
 		# La luce dello shader (shaders/map_prop.gdshader), al sole.
 		var light: Color = mood.light_color * light_gain + mood.mid_color * fill_gain
 		var mood_luma: float = 0.0
 		var mood_saturation: float = 0.0
 		for cell: int in used:
-			var from := Vector2i(cell % map.prop_cells.x, cell / map.prop_cells.x) * side
+			var from := Vector2i(cell % look.prop_cells.x, cell / look.prop_cells.x) * side
 			var luma_sum: float = 0.0
 			var saturation_sum: float = 0.0
 			var pixels: int = 0
@@ -302,7 +305,7 @@ static func _check_dim(map: MapData) -> MapChecksRocks.Result:
 					var green: float = minf(bytes[pixel + 1] / 255.0 * light.g, 1.0)
 					var blue: float = minf(bytes[pixel + 2] / 255.0 * light.b, 1.0)
 					var luma: float = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-					if luma < map.prop_ink_luma:
+					if luma < limits.prop_ink_luma:
 						continue
 					var top: float = maxf(red, maxf(green, blue))
 					luma_sum += luma
@@ -312,15 +315,15 @@ static func _check_dim(map: MapData) -> MapChecksRocks.Result:
 			var cell_saturation: float = saturation_sum / maxi(pixels, 1)
 			mood_luma = maxf(mood_luma, cell_luma)
 			mood_saturation = maxf(mood_saturation, cell_saturation)
-			if pixels == 0 or cell_luma > map.max_prop_luma or cell_saturation > map.max_prop_saturation:
+			if pixels == 0 or cell_luma > limits.max_prop_luma or cell_saturation > limits.max_prop_saturation:
 				wrong.append("%s casella %d (%.3f, %.3f)" % [mood.label, cell, cell_luma, cell_saturation])
 		top_luma = maxf(top_luma, mood_luma)
 		top_saturation = maxf(top_saturation, mood_saturation)
 		summary.append("%s luminosità %.3f saturazione %.3f" % [mood.label, mood_luma, mood_saturation])
 	return MapChecksRocks.Result.new("sfondo", not used.is_empty() and wrong.is_empty()
-			and map.max_prop_luma > 0.0 and map.max_prop_saturation > 0.0,
+			and limits.max_prop_luma > 0.0 and limits.max_prop_saturation > 0.0,
 			"%d disegni per %d atmosfere, il più chiaro e il più colorato di ognuna: %s; al massimo %.2f e %.2f%s" % [
-			used.size(), map.moods.size(), ", ".join(summary), map.max_prop_luma, map.max_prop_saturation,
+			used.size(), look.moods.size(), ", ".join(summary), limits.max_prop_luma, limits.max_prop_saturation,
 			_list(wrong)])
 
 
@@ -331,10 +334,10 @@ static func _check_dim(map: MapData) -> MapChecksRocks.Result:
 static func check_shown(map: MapData, props: MapProps, camera: Camera3D, look: Callable,
 		grab: Callable) -> MapChecksRocks.Result:
 	var open: PackedInt32Array = PackedInt32Array()
-	for i: int in map.prop_count():
+	for i: int in map.look.prop_count():
 		var clear: bool = true
-		for obstacle: MapObstacle in map.obstacles:
-			if (obstacle.kind != MapObstacle.Kind.WATER and MapChecksRocks.distance(map.prop_spot(i),
+		for obstacle: MapObstacle in map.shape.obstacles:
+			if (obstacle.kind != MapObstacle.Kind.WATER and MapChecksRocks.distance(map.look.prop_spot(i),
 					obstacle) - obstacle.radius < OPEN_GROUND):
 				clear = false
 		if clear:
@@ -345,7 +348,7 @@ static func check_shown(map: MapData, props: MapProps, camera: Camera3D, look: C
 	var missing: PackedStringArray = PackedStringArray()
 	for sample: int in mini(SHOWN_SAMPLES, open.size()):
 		var index: int = open[sample * open.size() / mini(SHOWN_SAMPLES, open.size())]
-		look.call(map.prop_spot(index))
+		look.call(map.look.prop_spot(index))
 		var with: Image = await grab.call()
 		var again: Image = await grab.call()
 		props.visible = false
@@ -360,7 +363,7 @@ static func check_shown(map: MapData, props: MapProps, camera: Camera3D, look: C
 		if changed >= MIN_CHANGED:
 			seen += 1
 		else:
-			missing.append("%s (%d pixel)" % [_place(map.prop_spot(index)), changed])
+			missing.append("%s (%d pixel)" % [_place(map.look.prop_spot(index)), changed])
 	var wanted: int = mini(SHOWN_SAMPLES, open.size())
 	return MapChecksRocks.Result.new("si vedono", wanted == SHOWN_SAMPLES and seen == wanted
 			and restless == 0,
@@ -388,20 +391,20 @@ static func _changed_pixels(image: Image, other: Image, center: Vector2i) -> int
 
 ## Di ogni casella del foglio, la prima e l'ultima riga di pixel dove c'è il
 ## disegno, contate dall'alto della casella (-1: la casella è vuota).
-static func _drawn_rows(map: MapData) -> Array[Vector2i]:
+static func _drawn_rows(look: MapLook) -> Array[Vector2i]:
 	var rows: Array[Vector2i] = []
-	var image: Image = map.prop_sheet.get_image()
-	var side: Vector2i = _cell_side(map)
+	var image: Image = look.prop_sheet.get_image()
+	var side: Vector2i = _cell_side(look)
 	if image == null:
-		rows.resize(map.prop_cells.x * map.prop_cells.y)
+		rows.resize(look.prop_cells.x * look.prop_cells.y)
 		rows.fill(Vector2i(-1, -1))
 		return rows
 	if image.get_format() != Image.FORMAT_RGBA8:
 		image.convert(Image.FORMAT_RGBA8)
 	var bytes: PackedByteArray = image.get_data()
 	var width: int = image.get_width()
-	for cell: int in map.prop_cells.x * map.prop_cells.y:
-		var from := Vector2i(cell % map.prop_cells.x, cell / map.prop_cells.x) * side
+	for cell: int in look.prop_cells.x * look.prop_cells.y:
+		var from := Vector2i(cell % look.prop_cells.x, cell / look.prop_cells.x) * side
 		var first: int = -1
 		var last: int = -1
 		for y: int in side.y:
@@ -429,35 +432,35 @@ static func _drawn_alike(props: MapProps, index: int) -> bool:
 
 ## Quanto arriva in alto, lungo il suo riquadro, il disegno dell'oggetto `index`:
 ## dai pixel veri della sua casella e dal riquadro che MapProps ha messo in piedi.
-static func _drawn_top(map: MapData, props: MapProps, drawn: Array[Vector2i], index: int) -> float:
-	var rows: Vector2i = drawn[map.prop_cell(index)]
+static func _drawn_top(look: MapLook, props: MapProps, drawn: Array[Vector2i], index: int) -> float:
+	var rows: Vector2i = drawn[look.prop_cell(index)]
 	if rows.x < 0:
 		return INF
-	var side: int = _cell_side(map).y
+	var side: int = _cell_side(look).y
 	return props.prop_quad(index).y * float(side - rows.x) / side
 
 
-static func _cell_side(map: MapData) -> Vector2i:
-	return Vector2i(map.prop_sheet.get_size()) / map.prop_cells
+static func _cell_side(look: MapLook) -> Vector2i:
+	return Vector2i(look.prop_sheet.get_size()) / look.prop_cells
 
 
 ## Il contorno del campo: la linea del bordo, se c'è.
-static func _border_of(map: MapData) -> PackedVector2Array:
-	for obstacle: MapObstacle in map.obstacles:
+static func _border_of(shape: MapShape) -> PackedVector2Array:
+	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
 			return obstacle.points
 	return PackedVector2Array()
 
 
 ## Dentro il campo: nel suo riquadro, o dentro la linea del bordo.
-static func _in_field(map: MapData, border: PackedVector2Array, spot: Vector2) -> bool:
-	return map.field.has_point(spot) or (border.size() >= 3
+static func _in_field(shape: MapShape, border: PackedVector2Array, spot: Vector2) -> bool:
+	return shape.field.has_point(spot) or (border.size() >= 3
 			and Geometry2D.is_point_in_polygon(spot, border))
 
 
-static func _on_ford(map: MapData, spot: Vector2) -> bool:
-	for ford: Vector2 in map.fords:
-		if spot.distance_to(ford) <= map.ford_width * 0.5:
+static func _on_ford(shape: MapShape, spot: Vector2) -> bool:
+	for ford: Vector2 in shape.fords:
+		if spot.distance_to(ford) <= shape.ford_width * 0.5:
 			return true
 	return false
 

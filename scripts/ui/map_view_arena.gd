@@ -49,7 +49,7 @@ func grab() -> Image:
 
 
 static func _flat_map() -> MapData:
-	var flat := MapData.new()
+	var flat := MapShape.new()
 	flat.rect = Rect2(-HALF_SIZE, -HALF_SIZE, HALF_SIZE * 2.0, HALF_SIZE * 2.0)
 	flat.cell = HALF_SIZE
 	flat.height_image = ImageTexture.create_from_image(Image.create_empty(3, 3, false, Image.FORMAT_RGB8))
@@ -59,4 +59,6 @@ static func _flat_map() -> MapData:
 	border.points = PackedVector2Array([flat.rect.position, Vector2(HALF_SIZE, -HALF_SIZE),
 			flat.rect.end, Vector2(-HALF_SIZE, HALF_SIZE)])
 	flat.obstacles = [border]
-	return flat
+	var map := MapData.new()
+	map.shape = flat
+	return map

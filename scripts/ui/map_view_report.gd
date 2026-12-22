@@ -21,7 +21,7 @@ const CONTRAST_SPOTS: Dictionary[String, Vector2] = {"bordo_nord": Vector2(38.0,
 ## terreno e le rocce che ha sotto (0 o meno: ci è dentro), e di quanto si è alzato.
 static func orbit(view: MapViewTest, grab: Callable) -> void:
 	var map: MapData = view.map
-	var mood: MapMood = map.moods[view.first_mood()]
+	var mood: MapMood = map.look.moods[view.first_mood()]
 	var plain: MapMood = mood.duplicate()
 	plain.sky_color = MapViewTest.VOID_COLOR
 	plain.fog_density = 0.0
@@ -39,7 +39,7 @@ static func orbit(view: MapViewTest, grab: Callable) -> void:
 		view.look_orbit(shot)
 		var at: Vector2 = shot["at"]
 		var eye: Vector3 = view.eye()
-		var watched := Vector3(at.x, map.height_at(at), at.y)
+		var watched := Vector3(at.x, map.shape.height_at(at), at.y)
 		paint.set_shader_parameter(&"watched_depth", (watched - eye).dot(-view.camera().global_basis.z))
 		view.terrain().show_rocks_as(paint)
 		view.terrain().show_mood(plain)
@@ -49,7 +49,7 @@ static func orbit(view: MapViewTest, grab: Callable) -> void:
 		view.terrain().show_mood(mood)
 		view.filter().visible = true
 		var shares: Vector4 = _shares(parts, await grab.call())
-		var above: float = eye.y - map.height_at(Vector2(eye.x, eye.z))
+		var above: float = eye.y - map.shape.height_at(Vector2(eye.x, eye.z))
 		var above_rock: float = eye.y - tops.get(Vector2i(floori(eye.x), floori(eye.z)), -INF)
 		most_sky = maxf(most_sky, shares.x)
 		most_rocks = maxf(most_rocks, shares.y)
@@ -99,13 +99,13 @@ static func contrast(view: MapViewTest, grab: Callable) -> void:
 		view.look(point["at"], MapViewTest.View.CLASSIC, 0.0)
 		var masks: Array[Image] = await MapChecksView.creature_masks(view.figures(), view.filter(), grab)
 		var moods: PackedStringArray = PackedStringArray()
-		for mood: MapMood in map.moods:
+		for mood: MapMood in map.look.moods:
 			view.terrain().show_mood(mood)
 			moods.append("%s %s" % [mood.label, _told(await MapChecksView.contrast_of(view.figures(), masks, grab))])
 		var at: Vector2 = point["at"]
 		print("risalto | %s (%.0f, %.0f) | %s" % [point["name"], at.x, at.y, " | ".join(moods)])
 	view.figures().show_monsters_only(false)
-	view.terrain().apply_mood(map.default_mood)
+	view.terrain().apply_mood(map.look.default_mood)
 
 
 static func _told(contrast_here: MapChecksView.Contrast) -> String:

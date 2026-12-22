@@ -3684,3 +3684,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Fatte le cinque cose chieste dalla revisione di M0: il controllo del manifesto vuole tutti i file del forno; i guadi si misurano a passi di 0,05 (larghi 6,02 e 6,04); la cascata si cerca solo fuori dal campo; le misure sulle immagini stanno in `map_view_measure.gd`; `CLAUDE.md` dice perché `--check` fallisce su un'altra macchina. Non cambia niente di ciò che si vede.
 - Aperto: il contorno per la camera che gira (i passi successivi di K1b).
+
+## 2026-12-22 — Canyon, K1b: la mappa divisa in forma, aspetto e limiti
+
+- Il file della mappa ora è un pacco (`MapData`) con tre pezzi: `MapShape` (dove si sta e dove non si passa, l'unico che servirà al gioco), `MapLook` (ciò che serve solo a disegnare), `MapLimits` (i numeri dei controlli). Il forno scrive quattro file in `data/maps/`; nessun numero è cambiato e la vetrina si vede come prima.
+- Aperto: il contorno per la camera che gira (i passi successivi di K1b).

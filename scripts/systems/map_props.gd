@@ -4,7 +4,7 @@ extends Node3D
 ## (docs/PIANO_MAPPE.md, sezione 5). Solo decorazione: stanno bassi ai piedi delle
 ## creature e non fermano nessuno. I disegni li fa il forno delle mappe
 ## (tools/map_props.py) su un foglio a caselle; dove sta ognuno è scritto in
-## MapData. Qui si mettono in piedi: riquadri girati come la camera (mai
+## MapLook. Qui si mettono in piedi: riquadri girati come la camera (mai
 ## billboard: on_tilt_changed e on_turn_changed vanno collegati ai suoi segnali),
 ## tutti in un solo MultiMesh, coi piedi sul terreno. Lo stesso MultiMesh,
 ## disegnato una seconda volta, fa le loro ombre a terra. L'atmosfera e l'orologio
@@ -33,14 +33,15 @@ var _quads: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
-	if (map == null or camera_config == null or sprite_shade == null or map.prop_sheet == null
-			or map.prop_material == null or map.prop_shadow_material == null):
+	if (map == null or map.shape == null or map.look == null or camera_config == null
+			or sprite_shade == null or map.look.prop_sheet == null
+			or map.look.prop_material == null or map.look.prop_shadow_material == null):
 		push_error("MapProps: mancano la mappa, il foglio degli oggetti, i loro materiali, la camera o le ombre.")
 		return
 	_tilt = camera_config.tilt_degrees
 	# Copie dei materiali: i colori dell'atmosfera non toccano i file dei dati.
-	_material = map.prop_material.duplicate()
-	_shadow_material = map.prop_shadow_material.duplicate()
+	_material = map.look.prop_material.duplicate()
+	_shadow_material = map.look.prop_shadow_material.duplicate()
 	_apply_map()
 	_build()
 
@@ -122,13 +123,14 @@ func drawn_quad(index: int) -> Vector2:
 
 # Quello che gli shader devono sapere della mappa, e che non cambia con l'atmosfera.
 func _apply_map() -> void:
-	var rect := Vector4(map.rect.position.x, map.rect.position.y, map.rect.size.x, map.rect.size.y)
+	var area: Rect2 = map.shape.rect
+	var rect := Vector4(area.position.x, area.position.y, area.size.x, area.size.y)
 	var ground: Texture2D = _ground_texture()
 	for material: ShaderMaterial in [_material, _shadow_material]:
-		material.set_shader_parameter(&"sheet", map.prop_sheet)
-		material.set_shader_parameter(&"sheet_cells", Vector2(map.prop_cells))
+		material.set_shader_parameter(&"sheet", map.look.prop_sheet)
+		material.set_shader_parameter(&"sheet_cells", Vector2(map.look.prop_cells))
 		material.set_shader_parameter(&"ground_map", ground)
-		material.set_shader_parameter(&"light_map", map.light_image)
+		material.set_shader_parameter(&"light_map", map.look.light_image)
 		material.set_shader_parameter(&"map_rect", rect)
 	# Il vento muove anche l'ombra: gli stessi numeri dell'oggetto.
 	for wind: StringName in [&"sway_reach", &"sway_tall", &"sway_beats", &"sway_wind"]:
@@ -141,9 +143,9 @@ func _apply_map() -> void:
 # Le quote del terreno come immagine, un punto per altezza: lo shader ci legge
 # dove appoggiare la base di ogni riquadro e dove stendere la sua ombra.
 func _ground_texture() -> Texture2D:
-	var size: Vector2i = map.grid_size()
+	var size: Vector2i = map.shape.grid_size()
 	var image: Image = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RF,
-			map.heights().to_byte_array())
+			map.shape.heights().to_byte_array())
 	# A 16 bit: così la scheda video la sa leggere sfumata dappertutto.
 	image.convert(Image.FORMAT_RH)
 	return ImageTexture.create_from_image(image)
@@ -155,22 +157,23 @@ func _build() -> void:
 	_multimesh.use_custom_data = true
 	_multimesh.use_colors = true
 	_multimesh.mesh = _quad_mesh()
-	_multimesh.instance_count = map.prop_count()
-	_places.resize(map.prop_count())
-	for i: int in map.prop_count():
-		var cell: int = map.prop_cell(i)
-		var quad: Vector2 = map.prop_quad(i)
+	_multimesh.instance_count = map.look.prop_count()
+	_places.resize(map.look.prop_count())
+	for i: int in map.look.prop_count():
+		var cell: int = map.look.prop_cell(i)
+		var quad: Vector2 = map.look.prop_quad(i)
 		_quads.append(quad)
 		# La casella del foglio (colonna, riga) e il riquadro (largo, alto).
-		_multimesh.set_instance_custom_data(i, Color(cell % map.prop_cells.x, cell / map.prop_cells.x,
+		_multimesh.set_instance_custom_data(i, Color(cell % map.look.prop_cells.x, cell / map.look.prop_cells.x,
 				quad.x, quad.y))
 		# Specchiato, e quanto lo muove il vento.
-		_multimesh.set_instance_color(i, Color(1.0 if map.prop_mirrored(i) else 0.0,
-				map.prop_cell_sway[cell] if cell < map.prop_cell_sway.size() else 0.0, 0.0))
+		_multimesh.set_instance_color(i, Color(1.0 if map.look.prop_mirrored(i) else 0.0,
+				map.look.prop_cell_sway[cell] if cell < map.look.prop_cell_sway.size() else 0.0, 0.0))
 	_stand_up()
 	# Gli shader spostano i vertici: il riquadro per decidere se disegnarli è tutta la mappa.
-	var bounds := AABB(Vector3(map.rect.position.x, map.height_min, map.rect.position.y),
-			Vector3(map.rect.size.x, map.height_max - map.height_min + 1.0, map.rect.size.y))
+	var shape: MapShape = map.shape
+	var bounds := AABB(Vector3(shape.rect.position.x, shape.height_min, shape.rect.position.y),
+			Vector3(shape.rect.size.x, shape.height_max - shape.height_min + 1.0, shape.rect.size.y))
 	_add_instance("Props", _material, bounds)
 	_add_instance("PropShadows", _shadow_material, bounds)
 
@@ -191,9 +194,9 @@ func _stand_up() -> void:
 		return
 	var basis: Basis = CameraConfig.sprite_basis(_tilt, _turn)
 	var to_local: Transform3D = global_transform.affine_inverse()
-	for i: int in map.prop_count():
-		var spot: Vector2 = map.prop_spot(i)
-		_places[i] = Transform3D(basis, Vector3(spot.x, map.height_at(spot), spot.y))
+	for i: int in map.look.prop_count():
+		var spot: Vector2 = map.look.prop_spot(i)
+		_places[i] = Transform3D(basis, Vector3(spot.x, map.shape.height_at(spot), spot.y))
 		_multimesh.set_instance_transform(i, to_local * _places[i])
 
 

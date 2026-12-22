@@ -107,7 +107,7 @@ class MapBuild:
     prop_ink_luma: float = 0.0
     # La luce cotta e i materiali: tabelle [righe z, colonne x, 3] fra 0 e 1; i
     # materiali un punto per ogni altezza, la luce piu' fitta (cosa c'e' in ogni
-    # canale: MapData, in Godot).
+    # canale: MapLook, in Godot).
     light: np.ndarray | None = None
     mask: np.ndarray | None = None
     # Le atmosfere: un dizionario per ognuna, coi campi di MapMood (i colori
@@ -348,7 +348,7 @@ def window_drop(height, use, columns, rows):
 
 def height_at(height, rect, cell, x, z):
     """L'altezza nei punti (x, z), mediata fra le quattro vicine (come
-    MapData.height_at nel gioco). Fuori vale il bordo."""
+    MapShape.height_at nel gioco). Fuori vale il bordo."""
     rows, cols = height.shape
     column = np.clip((np.asarray(x) - rect[0]) / cell, 0, cols - 1)
     row = np.clip((np.asarray(z) - rect[1]) / cell, 0, rows - 1)

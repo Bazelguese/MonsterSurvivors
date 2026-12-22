@@ -17,7 +17,10 @@ Uso:
                                                       luce cotta, materiali, forme
                                                       delle rocce, foglio degli
                                                       oggetti disegnati),
-                                                      data/maps/canyon.tres, i
+                                                      data/maps/canyon.tres coi
+                                                      suoi tre pezzi (canyon_shape.tres,
+                                                      canyon_look.tres e
+                                                      canyon_limits.tres), i
                                                       materiali di terreno, acqua e
                                                       oggetti (canyon_terrain.tres,
                                                       canyon_water.tres,
@@ -364,6 +367,9 @@ class MapFiles:
     water: Path
     props: Path
     prop_shadow: Path
+    shape: Path
+    look: Path
+    limits: Path
     data: Path
 
     def all(self):
@@ -382,7 +388,13 @@ def map_files(build):
         moods=[data / f"{name}_moods" / f"{mood['label']}.tres" for mood in build.moods],
         terrain=data / f"{name}_terrain.tres", water=data / f"{name}_water.tres",
         props=data / f"{name}_props.tres", prop_shadow=data / f"{name}_prop_shadow.tres",
-        data=data / f"{name}.tres")
+        shape=data / f"{name}_shape.tres", look=data / f"{name}_look.tres",
+        limits=data / f"{name}_limits.tres", data=data / f"{name}.tres")
+
+
+def res(path):
+    """Il percorso di un file del progetto come lo scrive Godot."""
+    return "res://" + path.relative_to(ROOT).as_posix()
 
 
 def write_moods(build, paths):
@@ -395,35 +407,9 @@ def write_moods(build, paths):
                    [("script", "Script", "res://scripts/resources/map_mood.gd")], [], values)
 
 
-def write_map(build):
-    """Scrive le immagini (altezze, luce, materiali), le atmosfere, i
-    materiali di terreno e acqua, il file della mappa (MapData) e il manifesto."""
-    recipe = RECIPES[build.name]
-    files = map_files(build)
-    image, light, mask, prop_sheet, shapes = (files.height, files.light, files.mask,
-                                              files.prop_sheet, files.shapes)
-    data, moods = files.data, files.moods
-    material, water_material = files.terrain, files.water
-    prop_material, prop_shadow_material = files.props, files.prop_shadow
-    # Quello che Godot importa: se cambia, va rifatta l'importazione.
-    imported = (image, light, mask, prop_sheet, *shapes)
-    before = {path: fingerprint(path) for path in imported if path.exists()}
-    image.parent.mkdir(parents=True, exist_ok=True)
-    data.parent.mkdir(parents=True, exist_ok=True)
-    low, high = write_height_png(image, build.height)
-    write_rgb_png(light, build.light)
-    write_rgb_png(mask, build.mask)
-    Image.fromarray(build.prop_sheet.image, "RGBA").save(prop_sheet)
-    for path, blocks, (_, wanted) in zip(shapes, build.rock_shapes, recipe.ROCK_SHAPES):
-        write_rock_obj(path, path.stem, blocks, [(block["rim"], block.get("sunny", False)) for block in wanted],
-                       recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
-    write_moods(build, moods)
-    write_material(material, TERRAIN_SHADER, build.look)
-    write_material(water_material, WATER_SHADER, build.water.look)
-    write_material(prop_material, PROP_SHADER, build.prop_look)
-    write_material(prop_shadow_material, PROP_SHADOW_SHADER, build.prop_shadow_look)
-    res = lambda path: "res://" + path.relative_to(ROOT).as_posix()
-
+def write_shape(build, files, low, high):
+    """Scrive la forma (MapShape): dove si sta, a che quota, e dove non si passa.
+    `low` e `high` sono gli estremi delle altezze, come sono finiti nell'immagine."""
     subs = [(f"obstacle_{number}", "obstacle", [
         ("kind", str(KIND_NUMBERS[o.kind])),
         ("points", tres_points(o.points)),
@@ -432,43 +418,54 @@ def write_map(build):
         ("closed", tres_bool(o.closed)),
         ("stops_shots", tres_bool(o.stops_shots)),
     ]) for number, o in enumerate(build.obstacles, 1)]
+    obstacle_list = ", ".join(f'SubResource("{ident}")' for ident, _, _ in subs)
     field = walk_field(build)
     points = probes(build, field)
     heights = height_at(build.height, build.rect, build.cell, *np.array(points).T)
-    obstacle_list = ", ".join(f'SubResource("{ident}")' for ident, _, _ in subs)
-    mood_list = ", ".join(f'ExtResource("mood_{number}")' for number in range(1, len(moods) + 1))
-    shape_list = ", ".join(f'ExtResource("rock_{number}")' for number in range(len(shapes)))
     write_tres(
-        data, "MapData",
-        [("script", "Script", "res://scripts/resources/map_data.gd"),
+        files.shape, "MapShape",
+        [("script", "Script", "res://scripts/resources/map_shape.gd"),
          ("obstacle", "Script", "res://scripts/resources/map_obstacle.gd"),
-         ("mood", "Script", "res://scripts/resources/map_mood.gd"),
-         ("height", "Texture2D", res(image)),
-         ("light", "Texture2D", res(light)),
-         ("mask", "Texture2D", res(mask)),
-         ("terrain", "ShaderMaterial", res(material)),
-         ("water", "ShaderMaterial", res(water_material)),
-         ("props", "Texture2D", res(prop_sheet)),
-         ("prop_material", "ShaderMaterial", res(prop_material)),
-         ("prop_shadow", "ShaderMaterial", res(prop_shadow_material))]
-        + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)]
-        + [(f"rock_{number}", "ArrayMesh", res(path)) for number, path in enumerate(shapes)],
+         ("height", "Texture2D", res(files.height))],
         subs,
-        [("label", f'"{build.name}"'),
-         ("rect", tres_call("Rect2", build.rect)),
+        [("rect", tres_call("Rect2", build.rect)),
          ("cell", tres_number(build.cell)),
          ("field", tres_call("Rect2", field)),
          ("start", tres_call("Vector2", build.start)),
          ("height_image", 'ExtResource("height")'),
          ("height_min", tres_number(low)),
          ("height_max", tres_number(high)),
-         ("light_image", 'ExtResource("light")'),
+         ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
+         ("fords", tres_points(build.fords)),
+         ("ford_width", tres_number(build.ford_width)),
+         ("ford_ramp", tres_number(build.water.ford_ramp)),
+         ("probe_points", tres_points(points)),
+         ("probe_heights", tres_call("PackedFloat32Array", heights))])
+
+
+def write_look(build, files):
+    """Scrive l'aspetto (MapLook): tutto cio' che serve solo a disegnare."""
+    mood_list = ", ".join(f'ExtResource("mood_{number}")'
+                          for number in range(1, len(files.moods) + 1))
+    shape_list = ", ".join(f'ExtResource("rock_{number}")' for number in range(len(files.shapes)))
+    write_tres(
+        files.look, "MapLook",
+        [("script", "Script", "res://scripts/resources/map_look.gd"),
+         ("mood", "Script", "res://scripts/resources/map_mood.gd"),
+         ("light", "Texture2D", res(files.light)),
+         ("mask", "Texture2D", res(files.mask)),
+         ("terrain", "ShaderMaterial", res(files.terrain)),
+         ("water", "ShaderMaterial", res(files.water)),
+         ("props", "Texture2D", res(files.prop_sheet)),
+         ("prop_material", "ShaderMaterial", res(files.props)),
+         ("prop_shadow", "ShaderMaterial", res(files.prop_shadow))]
+        + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(files.moods, 1)]
+        + [(f"rock_{number}", "ArrayMesh", res(path)) for number, path in enumerate(files.shapes)],
+        [],
+        [("light_image", 'ExtResource("light")'),
          ("mask_image", 'ExtResource("mask")'),
          ("moods", f'Array[ExtResource("mood")]([{mood_list}])'),
          ("default_mood", str(build.default_mood)),
-         ("max_ground_luma", tres_number(build.max_ground_luma)),
-         ("max_ground_saturation", tres_number(build.max_ground_saturation)),
-         ("contrast_slack", tres_number(recipe.CONTRAST_SLACK)),
          ("terrain_material", 'ExtResource("terrain")'),
          ("terrain_chunk_cells", str(build.chunk_cells)),
          ("terrain_full_detail_margin", tres_number(build.full_detail_margin)),
@@ -482,7 +479,6 @@ def write_map(build):
          ("water_fall_slope", tres_call("Vector2", build.water.fall_slope)),
          ("water_froth", tres_number(build.water.froth)),
          ("water_fall_smooth", tres_number(build.water.fall_smooth)),
-         ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("rock_meshes", f"Array[Mesh]([{shape_list}])"),
          ("rocks", tres_call("PackedFloat32Array", [v for rock in build.rocks for v in rock])),
          ("prop_sheet", 'ExtResource("props")'),
@@ -492,13 +488,21 @@ def write_map(build):
              *build.prop_sway, *[0.0] * (len(build.prop_sheet.fill) - len(build.prop_sway))])),
          ("prop_material", 'ExtResource("prop_material")'),
          ("prop_shadow_material", 'ExtResource("prop_shadow")'),
+         ("props", tres_call("PackedFloat32Array", [v for prop in build.props for v in prop]))])
+
+
+def write_limits(build, path):
+    """Scrive i limiti (MapLimits): i numeri che usano solo i controlli della vetrina."""
+    recipe = RECIPES[build.name]
+    write_tres(
+        path, "MapLimits",
+        [("script", "Script", "res://scripts/resources/map_limits.gd")], [],
+        [("max_ground_luma", tres_number(build.max_ground_luma)),
+         ("max_ground_saturation", tres_number(build.max_ground_saturation)),
+         ("contrast_slack", tres_number(recipe.CONTRAST_SLACK)),
          ("max_prop_luma", tres_number(build.max_prop_luma)),
          ("max_prop_saturation", tres_number(build.max_prop_saturation)),
          ("prop_ink_luma", tres_number(build.prop_ink_luma)),
-         ("props", tres_call("PackedFloat32Array", [v for prop in build.props for v in prop])),
-         ("fords", tres_points(build.fords)),
-         ("ford_width", tres_number(build.ford_width)),
-         ("ford_ramp", tres_number(build.water.ford_ramp)),
          ("max_walk_slope_degrees", tres_number(recipe.MAX_WALK_SLOPE)),
          ("max_screen_drop", tres_number(recipe.MAX_SCREEN_DROP)),
          ("max_field_obstacle_height", tres_number(recipe.MAX_FIELD_OBSTACLE)),
@@ -509,9 +513,49 @@ def write_map(build):
          ("border_fall_probe", tres_number(recipe.BORDER_FALL_PROBE)),
          ("border_fall", tres_number(recipe.BORDER_FALL)),
          ("border_water_margin", tres_number(recipe.BORDER_WATER_MARGIN)),
-         ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH)),
-         ("probe_points", tres_points(points)),
-         ("probe_heights", tres_call("PackedFloat32Array", heights))])
+         ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH))])
+
+
+def write_bundle(build, files):
+    """Scrive il file della mappa (MapData), il pacco che tiene insieme i tre pezzi."""
+    pieces = ("shape", "look", "limits")
+    write_tres(
+        files.data, "MapData",
+        [("script", "Script", "res://scripts/resources/map_data.gd")]
+        + [(piece, "Resource", res(getattr(files, piece))) for piece in pieces],
+        [],
+        [("label", f'"{build.name}"')] + [(piece, f'ExtResource("{piece}")') for piece in pieces])
+
+
+def write_map(build):
+    """Scrive le immagini (altezze, luce, materiali), le atmosfere, i
+    materiali di terreno, acqua e oggetti, il file della mappa coi suoi tre pezzi
+    (MapData: MapShape, MapLook, MapLimits) e il manifesto."""
+    recipe = RECIPES[build.name]
+    files = map_files(build)
+    image, light, mask, prop_sheet, shapes = (files.height, files.light, files.mask,
+                                              files.prop_sheet, files.shapes)
+    # Quello che Godot importa: se cambia, va rifatta l'importazione.
+    imported = (image, light, mask, prop_sheet, *shapes)
+    before = {path: fingerprint(path) for path in imported if path.exists()}
+    image.parent.mkdir(parents=True, exist_ok=True)
+    files.data.parent.mkdir(parents=True, exist_ok=True)
+    low, high = write_height_png(image, build.height)
+    write_rgb_png(light, build.light)
+    write_rgb_png(mask, build.mask)
+    Image.fromarray(build.prop_sheet.image, "RGBA").save(prop_sheet)
+    for path, blocks, (_, wanted) in zip(shapes, build.rock_shapes, recipe.ROCK_SHAPES):
+        write_rock_obj(path, path.stem, blocks, [(block["rim"], block.get("sunny", False)) for block in wanted],
+                       recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
+    write_moods(build, files.moods)
+    write_material(files.terrain, TERRAIN_SHADER, build.look)
+    write_material(files.water, WATER_SHADER, build.water.look)
+    write_material(files.props, PROP_SHADER, build.prop_look)
+    write_material(files.prop_shadow, PROP_SHADOW_SHADER, build.prop_shadow_look)
+    write_shape(build, files, low, high)
+    write_look(build, files)
+    write_limits(build, files.limits)
+    write_bundle(build, files)
     for path in files.all():
         print(path.relative_to(ROOT))
     write_manifest(build.name, files.all())

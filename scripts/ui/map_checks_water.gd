@@ -30,13 +30,13 @@ const NEAREST_VERTEX: float = 0.6
 
 ## I controlli che non guardano l'immagine. `focus_speed` è la velocità del gioco nel
 ## Focus (data/config/time.tres).
-static func run(map: MapData, terrain: MapTerrain, focus_speed: float) -> Array[MapChecksRocks.Result]:
+static func run(shape: MapShape, terrain: MapTerrain, focus_speed: float) -> Array[MapChecksRocks.Result]:
 	var results: Array[MapChecksRocks.Result] = [_check_shaders()]
 	results.append(await _check_speed(terrain, "tempo normale", 1.0))
 	results.append(await _check_speed(terrain, "Focus", focus_speed))
 	results.append(await _check_speed(terrain, "fermo", 0.0))
 	terrain.on_sim_speed_changed(1.0)
-	results.append(_check_depths(map, terrain))
+	results.append(_check_depths(shape, terrain))
 	return results
 
 
@@ -116,38 +116,38 @@ static func check_wrap(terrain: MapTerrain, grab: Callable) -> MapChecksRocks.Re
 
 ## Il nastro sta nel letto: basso ai due guadi, alto altrove, e il suo orlo
 ## fin dove si cammina è sempre sotto la riva. Si guardano i vertici veri. Fra il
-## guado e l'acqua alta il letto scende in map.ford_ramp unità: lì l'acqua è una via
+## guado e l'acqua alta il letto scende in shape.ford_ramp unità: lì l'acqua è una via
 ## di mezzo (è già vietata), e deve solo non essere più bassa che al guado.
-static func _check_depths(map: MapData, terrain: MapTerrain) -> MapChecksRocks.Result:
+static func _check_depths(shape: MapShape, terrain: MapTerrain) -> MapChecksRocks.Result:
 	var ribbon: PackedVector3Array = terrain.water_vertices()
 	var water: MapObstacle = null
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.WATER:
 			water = obstacle
 	if ribbon.is_empty() or water == null:
 		return MapChecksRocks.Result.new("guadi", false, "non c'è acqua da misurare")
 	var wrong := PackedStringArray()
 	var fords := PackedStringArray()
-	for ford: Vector2 in map.fords:
-		var depth: float = _depth_at(map, ribbon, ford)
+	for ford: Vector2 in shape.fords:
+		var depth: float = _depth_at(shape, ribbon, ford)
 		fords.append("%.2f" % depth)
 		if not (depth > 0.0 and depth < MAX_FORD_DEPTH):
 			wrong.append("guado (%.0f, %.0f) %.2f" % [ford.x, ford.y, depth])
 	var deep: int = 0
 	var shallowest: float = INF
 	for point: Vector2 in water.points:
-		var from_ford: float = _from_ford(map, point)
+		var from_ford: float = _from_ford(shape, point)
 		if from_ford <= 0.0:
 			continue
-		var depth: float = _depth_at(map, ribbon, point)
-		if from_ford > map.ford_ramp:
+		var depth: float = _depth_at(shape, ribbon, point)
+		if from_ford > shape.ford_ramp:
 			deep += 1
 			shallowest = minf(shallowest, depth)
-		if not depth > (MIN_DEEP_DEPTH if from_ford > map.ford_ramp else 0.0):
+		if not depth > (MIN_DEEP_DEPTH if from_ford > shape.ford_ramp else 0.0):
 			wrong.append("(%.0f, %.0f) %.2f" % [point.x, point.y, depth])
 	# L'orlo: chi sta sul filo dell'ostacolo o oltre deve essere sotto terra. Solo fin
 	# dove si cammina: più a sud l'acqua lascia le rive apposta, e cade.
-	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(map)
+	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(shape)
 	var edge: int = 0
 	var highest: float = -INF
 	for vertex: Vector3 in ribbon:
@@ -155,16 +155,16 @@ static func _check_depths(map: MapData, terrain: MapTerrain) -> MapChecksRocks.R
 		if (MapChecksRocks.distance(spot, water) >= water.radius
 				and Geometry2D.is_point_in_polygon(spot, walkable)):
 			edge += 1
-			highest = maxf(highest, vertex.y - map.height_at(spot))
-	return MapChecksRocks.Result.new("guadi", wrong.is_empty() and map.fords.size() == 2 and deep > 0
+			highest = maxf(highest, vertex.y - shape.height_at(spot))
+	return MapChecksRocks.Result.new("guadi", wrong.is_empty() and shape.fords.size() == 2 and deep > 0
 			and edge > 0 and highest < 0.0,
 			"acqua ai guadi %s (meno di %.2f), altrove almeno %.2f in %d punti (più di %.1f, oltre la discesa di %.0f unità dal guado); %d punti dell'orlo, il più alto a %.2f dalla riva%s" % [
-			" e ".join(fords), MAX_FORD_DEPTH, shallowest, deep, MIN_DEEP_DEPTH, map.ford_ramp, edge, highest,
+			" e ".join(fords), MAX_FORD_DEPTH, shallowest, deep, MIN_DEEP_DEPTH, shape.ford_ramp, edge, highest,
 			"" if wrong.is_empty() else ": sbagliati " + ", ".join(wrong.slice(0, 6))])
 
 
 ## Quanto il nastro sta sopra il fondo vicino a un punto (NAN: lì non c'è).
-static func _depth_at(map: MapData, ribbon: PackedVector3Array, point: Vector2) -> float:
+static func _depth_at(shape: MapShape, ribbon: PackedVector3Array, point: Vector2) -> float:
 	var nearest: float = NEAREST_VERTEX
 	var depth: float = NAN
 	for vertex: Vector3 in ribbon:
@@ -172,13 +172,13 @@ static func _depth_at(map: MapData, ribbon: PackedVector3Array, point: Vector2) 
 		var away: float = spot.distance_to(point)
 		if away < nearest:
 			nearest = away
-			depth = vertex.y - map.height_at(spot)
+			depth = vertex.y - shape.height_at(spot)
 	return depth
 
 
 ## Quanto un punto è oltre il cerchio del guado più vicino (negativo: è dentro).
-static func _from_ford(map: MapData, point: Vector2) -> float:
+static func _from_ford(shape: MapShape, point: Vector2) -> float:
 	var nearest: float = INF
-	for ford: Vector2 in map.fords:
+	for ford: Vector2 in shape.fords:
 		nearest = minf(nearest, point.distance_to(ford))
-	return nearest - map.ford_width * 0.5
+	return nearest - shape.ford_width * 0.5

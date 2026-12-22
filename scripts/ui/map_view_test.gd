@@ -158,13 +158,13 @@ func _ready() -> void:
 			or not _tour_folder.is_empty() or not _frames_folder.is_empty())
 	# A mano si parte come nella partita; le prove hanno sempre l'inclinazione di camera.tres.
 	_look_tilt = free_camera.tilt_start if by_hand else camera_config.tilt_degrees
-	set_process(by_hand and map != null)
+	set_process(by_hand and _has_whole_map())
 	_hud.visible = by_hand
 	_figures.visible = by_hand
-	if map != null:
+	if _has_whole_map():
 		_lifter = MapViewCamera.new(map)
-		_mood_shown = map.default_mood
-		look(map.start, View.CLASSIC, 0.0)
+		_mood_shown = map.look.default_mood
+		look(map.shape.start, View.CLASSIC, 0.0)
 	if _mood >= 0 and not _check_mode:
 		_terrain.apply_mood(_mood)
 	var saved: bool = true
@@ -215,7 +215,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Le righe in alto a sinistra: cosa si sta guardando e quanto va veloce, e i tasti.
 func _status_line() -> String:
 	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   H filtro   T tempo" % [
-			map.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view], heading(_turn),
+			map.look.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view], heading(_turn),
 			_view_tilt(_view), "tempo lento" if _slow else "tempo normale",
 			roundi(Engine.get_frames_per_second())]
 
@@ -264,18 +264,18 @@ func _read_args() -> void:
 
 ## I punti del giro: nome (per i file) e posto (x, z).
 func tour_points() -> Array[Dictionary]:
-	var north: int = 0 if map.fords[0].y < map.fords[1].y else 1
-	var center: Vector2 = map.field.get_center()
+	var north: int = 0 if map.shape.fords[0].y < map.shape.fords[1].y else 1
+	var center: Vector2 = map.shape.field.get_center()
 	return [
-		{"name": "partenza", "at": map.start},
-		{"name": "guado_nord", "at": map.fords[north]},
-		{"name": "guado_sud", "at": map.fords[1 - north]},
+		{"name": "partenza", "at": map.shape.start},
+		{"name": "guado_nord", "at": map.shape.fords[north]},
+		{"name": "guado_sud", "at": map.shape.fords[1 - north]},
 		{"name": "parete_bassa", "at": _rock_spot(true)},
 		{"name": "massi", "at": _rock_spot(false)},
-		{"name": "estremo_nord", "at": Vector2(center.x, map.field.position.y)},
-		{"name": "estremo_sud", "at": Vector2(center.x, map.field.end.y)},
-		{"name": "estremo_est", "at": Vector2(map.field.end.x, center.y)},
-		{"name": "estremo_ovest", "at": Vector2(map.field.position.x, center.y)},
+		{"name": "estremo_nord", "at": Vector2(center.x, map.shape.field.position.y)},
+		{"name": "estremo_sud", "at": Vector2(center.x, map.shape.field.end.y)},
+		{"name": "estremo_est", "at": Vector2(map.shape.field.end.x, center.y)},
+		{"name": "estremo_ovest", "at": Vector2(map.shape.field.position.x, center.y)},
 	]
 
 
@@ -302,7 +302,7 @@ func look_orbit(shot: Dictionary) -> void:
 
 ## Il mezzo della parete bassa (wall) o del primo gruppo di massi.
 func _rock_spot(wall: bool) -> Vector2:
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind != MapObstacle.Kind.ROCK or obstacle.points.is_empty():
 			continue
 		var length: float = 0.0
@@ -310,19 +310,19 @@ func _rock_spot(wall: bool) -> Vector2:
 			length += obstacle.points[i].distance_to(obstacle.points[i + 1])
 		if (length >= WALL_MIN_LENGTH) == wall:
 			return obstacle.points[obstacle.points.size() / 2]
-	return map.start
+	return map.shape.start
 
 
 ## La bocca della gola da cui il torrente entra nel campo, a nord: il primo
 ## punto dell'acqua dentro il campo. Da lì si guarda su per la gola, dove la
 ## grande parete è interrotta.
 func _gorge_mouth() -> Vector2:
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.WATER:
 			for point: Vector2 in obstacle.points:
-				if map.field.has_point(point):
+				if map.shape.field.has_point(point):
 					return point
-	return map.start
+	return map.shape.start
 
 
 func _view_tilt(view: View) -> float:
@@ -369,12 +369,12 @@ func settle() -> void:
 ## schermo (x = destra, y = in giù). Camera e figure gli vanno dietro.
 func advance(direction: Vector2, delta: float) -> void:
 	var step: Vector2 = CameraConfig.turn_ground(direction, _turn) * WALK_SPEED * delta
-	_spot = (_spot + step).clamp(map.field.position, map.field.end)
+	_spot = (_spot + step).clamp(map.shape.field.position, map.shape.field.end)
 	var share: float = 1.0 - exp(-camera_config.transition_speed * delta)
 	_shown_tilt = lerpf(_shown_tilt, _view_tilt(_view), share)
 	_shown_distance = lerpf(_shown_distance, _view_distance(_view), share)
 	_shown_turn = lerpf(_shown_turn, _turn, share)
-	_shown_ground = lerpf(_shown_ground, map.height_at(_spot), share)
+	_shown_ground = lerpf(_shown_ground, map.shape.height_at(_spot), share)
 	_place_camera(share, LIFT_SPEED * delta)
 	_figures.follow(_spot, delta)
 	_tell_turned()
@@ -435,7 +435,7 @@ func _settle_camera() -> void:
 	_shown_tilt = _view_tilt(_view)
 	_shown_distance = _view_distance(_view)
 	_shown_turn = _turn
-	_shown_ground = map.height_at(_spot)
+	_shown_ground = map.shape.height_at(_spot)
 	_place_camera(1.0)
 
 
@@ -445,7 +445,7 @@ func _settle_camera() -> void:
 func _place_camera(share: float, most: float = INF) -> void:
 	var offset: Vector3 = CameraConfig.eye_offset_for(_shown_tilt, _shown_distance)
 	# L'altezza del punto guardato arriva in ritardo: la differenza conta come alzata.
-	var late: float = map.height_at(_spot) - _shown_ground
+	var late: float = map.shape.height_at(_spot) - _shown_ground
 	var needed: Vector2 = (_lifter.lift_for(_spot, _shown_tilt, _shown_distance, _shown_turn)
 			+ Vector2.ONE * late).max(Vector2.ZERO)
 	var step: float = clampf((needed.y - _shown_lift) * share, -most, most)
@@ -491,16 +491,16 @@ func _run_tour() -> bool:
 		# In più: su per la gola del torrente, dalla vista più bassa.
 		shots.append(["gola", _gorge_mouth(), View.WINDUP, 0.0])
 	var saved: int = 0
-	for mood: int in map.moods.size():
+	for mood: int in map.look.moods.size():
 		_terrain.apply_mood(mood)
 		for shot: Array in shots:
 			look(shot[1], shot[2], shot[3])
-			var file_name: String = "%s_%s_%s" % [map.moods[mood].label, shot[0], VIEW_NAMES[shot[2]]]
+			var file_name: String = "%s_%s_%s" % [map.look.moods[mood].label, shot[0], VIEW_NAMES[shot[2]]]
 			for with_figures: bool in [false, true]:
 				_figures.visible = with_figures
 				if await _save_shot(_tour_folder, file_name + ("_figure" if with_figures else "")):
 					saved += 1
-	var wanted: int = map.moods.size() * shots.size() * 2
+	var wanted: int = map.look.moods.size() * shots.size() * 2
 	if not _only_extra:
 		var first: int = first_mood()
 		_terrain.apply_mood(first)
@@ -508,13 +508,13 @@ func _run_tour() -> bool:
 		for shot: Dictionary in orbit_shots():
 			look_orbit(shot)
 			wanted += 1
-			if await _save_shot(_tour_folder, "%s_giro_%s_verso_%s_%.0f" % [map.moods[first].label,
+			if await _save_shot(_tour_folder, "%s_giro_%s_verso_%s_%.0f" % [map.look.moods[first].label,
 					shot["name"], heading(shot["turn"]), shot["tilt"]]):
 				saved += 1
 		_look_tilt = camera_config.tilt_degrees
 	_figures.visible = false
-	_terrain.apply_mood(map.default_mood)
-	look(map.start, View.CLASSIC, 0.0)
+	_terrain.apply_mood(map.look.default_mood)
+	look(map.shape.start, View.CLASSIC, 0.0)
 	_terrain.on_sim_speed_changed(1.0)
 	print("Giro della mappa: %d immagini su %d, %s, in %s" % [saved, wanted,
 			get_viewport().get_texture().get_size(), _tour_folder])
@@ -530,7 +530,7 @@ func _run_frames() -> bool:
 	DirAccess.make_dir_recursive_absolute(_frames_folder)
 	_filter.visible = true
 	_freeze_water()
-	var place: Vector2 = _extra_point if _extra_point.is_finite() else map.fords[0]
+	var place: Vector2 = _extra_point if _extra_point.is_finite() else map.shape.fords[0]
 	var all_saved: bool = true
 	for view: View in [View.CLASSIC, View.FOCUS]:
 		look(place, view, turn_degrees() if view == View.FOCUS else 0.0)
@@ -544,7 +544,7 @@ func _run_frames() -> bool:
 
 ## L'atmosfera con cui si parte: quella chiesta con --mood, o quella della mappa.
 func first_mood() -> int:
-	return _mood if _mood >= 0 and _mood < map.moods.size() else map.default_mood
+	return _mood if _mood >= 0 and _mood < map.look.moods.size() else map.look.default_mood
 
 
 ## Una misura di MapViewReport, ad acqua ferma. Falso senza schermo.
@@ -576,8 +576,8 @@ func _has_screen() -> bool:
 
 
 func _run_checks() -> void:
-	if map == null:
-		_check("dati", false, "la scena non ha la mappa (data/maps/canyon.tres)")
+	if not _has_whole_map():
+		_check("dati", false, "la scena non ha la mappa, o le manca un pezzo: forma, aspetto o limiti (data/maps/canyon.tres)")
 		return
 	_check_data()
 	_check_obstacles()
@@ -591,7 +591,7 @@ func _run_checks() -> void:
 	_check_terrain()
 	for result: MapChecksRocks.Result in MapChecksRocks.run(map):
 		_check(result.what, result.ok, result.detail)
-	for result: MapChecksRocks.Result in await MapChecksWater.run(map, _terrain, time_config.focus_speed):
+	for result: MapChecksRocks.Result in await MapChecksWater.run(map.shape, _terrain, time_config.focus_speed):
 		_check(result.what, result.ok, result.detail)
 	for result: MapChecksRocks.Result in MapChecksProps.run(map, _props):
 		_check(result.what, result.ok, result.detail)
@@ -606,7 +606,7 @@ func _run_checks() -> void:
 	_freeze_water()
 	# La partenza pulita: l'immagine prima che qualcuno tocchi l'atmosfera.
 	_filter.visible = true
-	look(map.start, View.CLASSIC, 0.0)
+	look(map.shape.start, View.CLASSIC, 0.0)
 	var clean_start: Image = await _grab()
 	await _check_void("vuoto")
 	await _check_void("schermo largo", WIDE_SCREEN)
@@ -618,7 +618,7 @@ func _run_checks() -> void:
 	_check(contrast.what, contrast.ok, contrast.detail)
 	# L'acqua al guado, da vicino e senza filtro: deve cambiare solo lei.
 	_filter.visible = false
-	look(map.fords[0], View.FOCUS, 0.0)
+	look(map.shape.fords[0], View.FOCUS, 0.0)
 	var wrap: MapChecksRocks.Result = await MapChecksWater.check_wrap(_terrain, _grab)
 	_check(wrap.what, wrap.ok, wrap.detail)
 	# Gli oggetti disegnati, uno per uno da vicino, sempre senza filtro e ad acqua ferma.
@@ -636,13 +636,19 @@ func _freeze_water() -> void:
 	_terrain.set_water_time(STILL_WATER_SECONDS)
 
 
+func _has_whole_map() -> bool:
+	return map != null and map.shape != null and map.look != null and map.limits != null
+
+
 func _check_data() -> void:
-	var field_ok: bool = (map.field.size.x >= 130.0 and map.field.size.x <= 150.0
-			and map.field.size.y >= 130.0 and map.field.size.y <= 150.0)
-	_check("dati", map.label == "canyon" and map.rect == Rect2(-150, -150, 300, 260)
-			and map.cell == 0.5 and field_ok and map.fords.size() == 2 and map.ford_width > 0.0,
+	var shape: MapShape = map.shape
+	var field_ok: bool = (shape.field.size.x >= 130.0 and shape.field.size.x <= 150.0
+			and shape.field.size.y >= 130.0 and shape.field.size.y <= 150.0)
+	_check("dati", map.label == "canyon" and shape.rect == Rect2(-150, -150, 300, 260)
+			and shape.cell == 0.5 and field_ok and shape.fords.size() == 2 and shape.ford_width > 0.0
+			and map.limits.max_ground_luma == 0.18,
 			"label %s, rect %s, cell %s, campo %s, %d guadi larghi %s" % [map.label,
-			map.rect, map.cell, map.field.size, map.fords.size(), map.ford_width])
+			shape.rect, shape.cell, shape.field.size, shape.fords.size(), shape.ford_width])
 
 
 func _check_obstacles() -> void:
@@ -650,7 +656,7 @@ func _check_obstacles() -> void:
 	var border: int = 0
 	var rocks: int = 0
 	var shots_ok: bool = true
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		match obstacle.kind:
 			MapObstacle.Kind.WATER:
 				water += 1
@@ -667,38 +673,40 @@ func _check_obstacles() -> void:
 
 
 func _check_heights() -> void:
-	var size: Vector2i = map.grid_size()
-	var count: int = map.heights().size()
+	var size: Vector2i = map.shape.grid_size()
+	var count: int = map.shape.heights().size()
 	_check("altezze", count > 0 and count == size.x * size.y,
 			"%d altezze per una griglia %d x %d" % [count, size.x, size.y])
 
 
 func _check_probes() -> void:
-	var count: int = map.probe_points.size()
+	var shape: MapShape = map.shape
+	var count: int = shape.probe_points.size()
 	var worst: float = 0.0
-	if count == map.probe_heights.size():
+	if count == shape.probe_heights.size():
 		for i: int in count:
-			var error: float = absf(map.height_at(map.probe_points[i]) - map.probe_heights[i])
+			var error: float = absf(shape.height_at(shape.probe_points[i]) - shape.probe_heights[i])
 			worst = maxf(worst, error)
-	_check("sonde", count == PROBE_COUNT and map.probe_heights.size() == count
+	_check("sonde", count == PROBE_COUNT and shape.probe_heights.size() == count
 			and worst <= PROBE_TOLERANCE, "%d punti, errore massimo %.4f" % [count, worst])
 
 
 ## Un punto oltre il bordo vale il punto del bordo più vicino: oltre un angolo
 ## l'angolo, oltre un lato solo il punto di quel lato che gli sta di fronte.
 func _check_outside() -> void:
-	var size: Vector2i = map.grid_size()
-	var heights: PackedFloat32Array = map.heights()
+	var shape: MapShape = map.shape
+	var size: Vector2i = shape.grid_size()
+	var heights: PackedFloat32Array = shape.heights()
 	if heights.size() != size.x * size.y:
 		_check("fuori mappa", false, "mancano le altezze")
 		return
 	var far: float = 1e6
-	var west: float = map.rect.position.x
-	var north: float = map.rect.position.y
-	var east: float = map.rect.end.x
-	var south: float = map.rect.end.y
+	var west: float = shape.rect.position.x
+	var north: float = shape.rect.position.y
+	var east: float = shape.rect.end.x
+	var south: float = shape.rect.end.y
 	# Un punto lungo ogni lato che non sia né un angolo né una cella intera.
-	var along: Vector2 = map.rect.position + map.rect.size * Vector2(0.37, 0.61)
+	var along: Vector2 = shape.rect.position + shape.rect.size * Vector2(0.37, 0.61)
 	# [punto lontano, punto del bordo che deve valere]
 	var cases: Array[Array] = [
 		[Vector2(-far, -far), Vector2(west, north)],
@@ -713,14 +721,14 @@ func _check_outside() -> void:
 	]
 	var wrong: int = 0
 	for case: Array in cases:
-		if not is_equal_approx(map.height_at(case[0]), map.height_at(case[1])):
+		if not is_equal_approx(shape.height_at(case[0]), shape.height_at(case[1])):
 			wrong += 1
 	# Gli angoli, letti direttamente dalla tabella.
-	var corners_ok: bool = (is_equal_approx(map.height_at(Vector2(-far, -far)), heights[0])
-			and is_equal_approx(map.height_at(Vector2(far, far)), heights[size.x * size.y - 1]))
+	var corners_ok: bool = (is_equal_approx(shape.height_at(Vector2(-far, -far)), heights[0])
+			and is_equal_approx(shape.height_at(Vector2(far, far)), heights[size.x * size.y - 1]))
 	# Lungo un lato l'altezza cambia: se no il confronto qui sopra non direbbe niente.
-	var varies: bool = not is_equal_approx(map.height_at(Vector2(along.x, south)),
-			map.height_at(Vector2(0.0, south)))
+	var varies: bool = not is_equal_approx(shape.height_at(Vector2(along.x, south)),
+			shape.height_at(Vector2(0.0, south)))
 	_check("fuori mappa", wrong == 0 and corners_ok and varies,
 			"%d punti lontani (4 oltre un angolo, 5 oltre un lato solo), %d sbagliati" % [
 			cases.size(), wrong])
@@ -729,10 +737,11 @@ func _check_outside() -> void:
 ## Con un numero che non è un numero l'altezza è quella del bordo che gli
 ## corrisponde: INF il bordo da quella parte, NAN il bordo nord-ovest.
 func _check_not_finite() -> void:
-	var west: float = map.rect.position.x
-	var north: float = map.rect.position.y
-	var east: float = map.rect.end.x
-	var south: float = map.rect.end.y
+	var shape: MapShape = map.shape
+	var west: float = shape.rect.position.x
+	var north: float = shape.rect.position.y
+	var east: float = shape.rect.end.x
+	var south: float = shape.rect.end.y
 	# [punto, punto del bordo che deve valere]
 	var cases: Array[Array] = [
 		[Vector2(INF, -INF), Vector2(east, north)],
@@ -746,28 +755,29 @@ func _check_not_finite() -> void:
 	]
 	var wrong: int = 0
 	for case: Array in cases:
-		var height: float = map.height_at(case[0])
-		if not is_finite(height) or not is_equal_approx(height, map.height_at(case[1])):
+		var height: float = shape.height_at(case[0])
+		if not is_finite(height) or not is_equal_approx(height, shape.height_at(case[1])):
 			wrong += 1
 	_check("non finito", wrong == 0,
 			"%d punti con NAN o INF, %d non valgono il bordo giusto" % [cases.size(), wrong])
 
 
 func _check_start() -> void:
-	var height: float = map.height_at(map.start)
-	_check("partenza", is_finite(height) and map.field.has_point(map.start),
-			"in %s, alta %.2f" % [map.start, height])
+	var shape: MapShape = map.shape
+	var height: float = shape.height_at(shape.start)
+	_check("partenza", is_finite(height) and shape.field.has_point(shape.start),
+			"in %s, alta %.2f" % [shape.start, height])
 
 
 func _check_moods() -> void:
 	var labels: Dictionary[String, bool] = {}
-	for mood: MapMood in map.moods:
+	for mood: MapMood in map.look.moods:
 		if mood != null and not mood.label.is_empty():
 			labels[mood.label] = true
-	_check("atmosfere", map.moods.size() == MOOD_COUNT and labels.size() == MOOD_COUNT
-			and map.default_mood >= 0 and map.default_mood < map.moods.size(),
-			"%d atmosfere (%s), si parte dalla %d" % [map.moods.size(),
-			", ".join(labels.keys()), map.default_mood])
+	_check("atmosfere", map.look.moods.size() == MOOD_COUNT and labels.size() == MOOD_COUNT
+			and map.look.default_mood >= 0 and map.look.default_mood < map.look.moods.size(),
+			"%d atmosfere (%s), si parte dalla %d" % [map.look.moods.size(),
+			", ".join(labels.keys()), map.look.default_mood])
 
 
 func _check_triangles() -> void:
@@ -782,8 +792,8 @@ func _check_terrain() -> void:
 	var outside: int = 0
 	for vertex: Vector3 in vertices:
 		var spot := Vector2(vertex.x, vertex.z)
-		worst = maxf(worst, absf(vertex.y - map.height_at(spot)))
-		if not map.rect.grow(0.001).has_point(spot):
+		worst = maxf(worst, absf(vertex.y - map.shape.height_at(spot)))
+		if not map.shape.rect.grow(0.001).has_point(spot):
 			outside += 1
 	_check("terreno", vertices.size() == VERTEX_SAMPLES and worst <= VERTEX_TOLERANCE
 			and outside == 0, "%d vertici, scarto massimo dalla mappa %.4f, %d fuori mappa" % [
@@ -793,10 +803,10 @@ func _check_terrain() -> void:
 ## Da nessuna vista si deve vedere dove finisce il terreno: fondo magenta,
 ## niente foschia, niente filtro, e nessun pixel deve restare magenta.
 func _check_void(what: String, size: Vector2i = Vector2i.ZERO) -> void:
-	if map.moods.is_empty():
+	if map.look.moods.is_empty():
 		_check(what, false, "senza atmosfere non c'è niente da disegnare")
 		return
-	var plain: MapMood = map.moods[0].duplicate()
+	var plain: MapMood = map.look.moods[0].duplicate()
 	plain.sky_color = VOID_COLOR
 	plain.fog_density = 0.0
 	_terrain.show_mood(plain)
@@ -807,12 +817,12 @@ func _check_void(what: String, size: Vector2i = Vector2i.ZERO) -> void:
 	# La controprova: guardando in su, lontano dal terreno, tutto deve essere
 	# vuoto. Se no il fondo magenta non c'è e contare i pixel non direbbe niente.
 	_camera.global_transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0),
-			Vector3(0.0, map.height_max + 1.0, 0.0))
+			Vector3(0.0, map.shape.height_max + 1.0, 0.0))
 	var sky: Image = await _grab_from(other)
 	var sky_pixels: int = MapViewMeasure.count_void(sky)
 	if sky_pixels != sky.get_width() * sky.get_height():
 		_filter.visible = true
-		_terrain.apply_mood(map.default_mood)
+		_terrain.apply_mood(map.look.default_mood)
 		_close_screen(other)
 		_check(what, false, "guardando il cielo solo %d pixel su %d sono del colore del vuoto: la prova non vale" % [
 				sky_pixels, sky.get_width() * sky.get_height()])
@@ -832,7 +842,7 @@ func _check_void(what: String, size: Vector2i = Vector2i.ZERO) -> void:
 					holes.append("%s %s %+d° (%d pixel)" % [point["name"], VIEW_NAMES[view],
 							roundi(side * turn), pixels])
 	_filter.visible = true
-	_terrain.apply_mood(map.default_mood)
+	_terrain.apply_mood(map.look.default_mood)
 	_close_screen(other)
 	_check(what, holes.is_empty(), "%d×%d, %d viste (%d punti, 3 viste, girata -%d, 0, +%d): %s" % [
 			sky.get_width(), sky.get_height(), shots, points.size(), roundi(turn), roundi(turn),
@@ -876,19 +886,19 @@ func _check_flat_tones() -> void:
 	_filter.visible = false
 	var summary: PackedStringArray = PackedStringArray()
 	var worst: int = 0
-	for mood: MapMood in map.moods:
+	for mood: MapMood in map.look.moods:
 		var plain: MapMood = mood.duplicate()
 		plain.fog_density = 0.0
 		_terrain.show_mood(plain)
 		var counts: PackedStringArray = PackedStringArray()
 		for view: View in [View.CLASSIC, View.FOCUS]:
-			look(map.start, view, turn_degrees() if view == View.FOCUS else 0.0)
+			look(map.shape.start, view, turn_degrees() if view == View.FOCUS else 0.0)
 			var soft: int = MapViewMeasure.count_soft(await _grab())
 			worst = maxi(worst, soft)
 			counts.append("%s %d" % [VIEW_NAMES[view], soft])
 		summary.append("%s %s" % [mood.label, ", ".join(counts)])
 	_filter.visible = true
-	_terrain.apply_mood(map.default_mood)
+	_terrain.apply_mood(map.look.default_mood)
 	_check("tinte piatte", not summary.is_empty() and worst <= MAX_SOFT_PIXELS,
 			"pixel dentro una sfumatura, alla partenza: %s (al massimo %d)" % [
 			"; ".join(summary) if not summary.is_empty() else "niente da misurare", MAX_SOFT_PIXELS])
@@ -904,9 +914,9 @@ func _check_dark() -> void:
 	var too_black: PackedStringArray = PackedStringArray()
 	var summary: PackedStringArray = PackedStringArray()
 	var worst_black: float = 0.0
-	for mood: int in map.moods.size():
+	for mood: int in map.look.moods.size():
 		_terrain.apply_mood(mood)
-		var label: String = map.moods[mood].label
+		var label: String = map.look.moods[mood].label
 		var luma: float = 0.0
 		var saturation: float = 0.0
 		var top_luma: float = 0.0
@@ -919,18 +929,18 @@ func _check_dark() -> void:
 			top_luma = maxf(top_luma, stats.x)
 			top_saturation = maxf(top_saturation, stats.y)
 			worst_black = maxf(worst_black, stats.z)
-			if stats.x > map.max_ground_luma or stats.y > map.max_ground_saturation:
+			if stats.x > map.limits.max_ground_luma or stats.y > map.limits.max_ground_saturation:
 				too_much.append("%s %s (%.3f, %.3f)" % [label, point["name"], stats.x, stats.y])
 			if stats.z >= MAX_BLACK_SHARE:
 				too_black.append("%s %s (%.1f%%)" % [label, point["name"], stats.z * 100.0])
 		summary.append("%s luminosità %.3f (la più alta %.3f) saturazione %.3f (la più alta %.3f)" % [
 				label, luma, top_luma, saturation, top_saturation])
-	_terrain.apply_mood(map.default_mood)
+	_terrain.apply_mood(map.look.default_mood)
 	var measured: bool = not summary.is_empty()
 	_check("scuro", measured and too_much.is_empty(),
 			"%s; al massimo %.2f e %.2f in ogni immagine%s" % [
 			", ".join(summary) if measured else "niente da misurare",
-			map.max_ground_luma, map.max_ground_saturation,
+			map.limits.max_ground_luma, map.limits.max_ground_saturation,
 			"" if too_much.is_empty() else ": troppo in " + ", ".join(too_much)])
 	_check("non nero", measured and too_black.is_empty(),
 			"al massimo il %.2f%% dei pixel sotto %.2f (limite %.0f%%)%s" % [worst_black * 100.0,
@@ -942,14 +952,14 @@ func _check_dark() -> void:
 ## cambi dei controlli di prima, e un altro giro qui, l'immagine è quella
 ## della partenza pulita.
 func _check_back_and_forth(clean_start: Image) -> void:
-	if map.moods.size() < 2:
+	if map.look.moods.size() < 2:
 		_check("avanti e indietro", false, "servono almeno due atmosfere")
 		return
 	_filter.visible = true
-	look(map.start, View.CLASSIC, 0.0)
-	_terrain.apply_mood((map.default_mood + 1) % map.moods.size())
+	look(map.shape.start, View.CLASSIC, 0.0)
+	_terrain.apply_mood((map.look.default_mood + 1) % map.look.moods.size())
 	var other: Image = await _grab()
-	_terrain.apply_mood(map.default_mood)
+	_terrain.apply_mood(map.look.default_mood)
 	var back: Image = await _grab()
 	var drift: float = MapViewMeasure.mean_difference(back, clean_start)
 	var change: float = MapViewMeasure.mean_difference(other, clean_start)

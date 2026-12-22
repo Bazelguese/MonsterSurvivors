@@ -11,10 +11,10 @@ extends Node3D
 ## shader suo (shaders/map_water.gdshader) che va col tempo del gioco: a MapTerrain lo
 ## dice on_sim_speed_changed, da collegare al sistema Tempo. Solo disegno.
 
-## Cambia quando cambia l'atmosfera (indice in map.moods).
+## Cambia quando cambia l'atmosfera (indice in map.look.moods).
 signal mood_changed(index: int)
 ## Ogni volta che la mappa prende i colori di un'atmosfera, anche una fuori da
-## map.moods: chi disegna altro sulla mappa (gli oggetti di MapProps) li prende da qui.
+## map.look.moods: chi disegna altro sulla mappa (gli oggetti di MapProps) li prende da qui.
 signal mood_shown(mood: MapMood)
 ## A ogni passo dell'orologio dell'acqua: i secondi di gioco, dentro [0, period).
 ## È il tempo del gioco per tutto ciò che si muove sulla mappa.
@@ -55,10 +55,11 @@ var _border: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
-	if map == null or map.terrain_material == null or sprite_shade == null:
+	if (map == null or map.shape == null or map.look == null or map.look.terrain_material == null
+			or sprite_shade == null):
 		push_error("MapTerrain: mancano la mappa, il suo materiale o la direzione del sole.")
 		return
-	_material = map.terrain_material.duplicate()
+	_material = map.look.terrain_material.duplicate()
 	_apply_map()
 	_build()
 	# Dopo il terreno: la copia si porta dietro tutto quello che lo shader sa già.
@@ -66,8 +67,8 @@ func _ready() -> void:
 	_rock_material.set_shader_parameter(&"mesh_normals", true)
 	_add_rocks()
 	_add_water()
-	if not map.moods.is_empty():
-		apply_mood(clampi(map.default_mood, 0, map.moods.size() - 1))
+	if not map.look.moods.is_empty():
+		apply_mood(clampi(map.look.default_mood, 0, map.look.moods.size() - 1))
 
 
 func _process(delta: float) -> void:
@@ -108,16 +109,16 @@ func water_vertices() -> PackedVector3Array:
 			as PackedVector3Array)
 
 
-## Passa all'atmosfera numero `index` di map.moods.
+## Passa all'atmosfera numero `index` di map.look.moods.
 func apply_mood(index: int) -> void:
-	if map == null or index < 0 or index >= map.moods.size():
+	if map == null or map.look == null or index < 0 or index >= map.look.moods.size():
 		push_error("MapTerrain: l'atmosfera %d non c'è." % index)
 		return
-	show_mood(map.moods[index])
+	show_mood(map.look.moods[index])
 	mood_changed.emit(index)
 
 
-## Colora terreno e rocce con un'atmosfera qualsiasi, anche fuori da map.moods (le
+## Colora terreno e rocce con un'atmosfera qualsiasi, anche fuori da map.look.moods (le
 ## prove ne usano una col fondo di un colore impossibile). Non manda mood_changed.
 func show_mood(mood: MapMood) -> void:
 	if _rock_material == null or mood == null:
@@ -179,10 +180,10 @@ func _chunk_vertices(chunk: int) -> PackedVector3Array:
 
 # Quello che lo shader deve sapere della mappa, e che non cambia con l'atmosfera.
 func _apply_map() -> void:
-	_material.set_shader_parameter(&"light_map", _smooth_texture(map.light_image))
-	_material.set_shader_parameter(&"mask_map", _smooth_texture(map.mask_image))
-	_material.set_shader_parameter(&"map_rect", Vector4(map.rect.position.x, map.rect.position.y,
-			map.rect.size.x, map.rect.size.y))
+	_material.set_shader_parameter(&"light_map", _smooth_texture(map.look.light_image))
+	_material.set_shader_parameter(&"mask_map", _smooth_texture(map.look.mask_image))
+	_material.set_shader_parameter(&"map_rect", Vector4(map.shape.rect.position.x, map.shape.rect.position.y,
+			map.shape.rect.size.x, map.shape.rect.size.y))
 	# L'ombra cade verso shadow_reach: il sole sta dalla parte opposta, e tanto
 	# più alto quanto più l'ombra è corta.
 	var reach: Vector2 = sprite_shade.shadow_reach
@@ -201,16 +202,16 @@ func _smooth_texture(texture: Texture2D) -> Texture2D:
 
 
 func _build() -> void:
-	_grid = map.grid_size()
-	_heights = map.heights()
+	_grid = map.shape.grid_size()
+	_heights = map.shape.heights()
 	var cells: Vector2i = _grid - Vector2i.ONE
-	var side: int = map.terrain_chunk_cells
+	var side: int = map.look.terrain_chunk_cells
 	if (_heights.size() != _grid.x * _grid.y or side <= 0 or side % COARSEST_STEP != 0
 			or cells.x % COARSEST_STEP != 0 or cells.y % COARSEST_STEP != 0):
 		push_error("MapTerrain: altezze mancanti, o lati della mappa e dei pezzi non multipli di %d celle." % COARSEST_STEP)
 		return
 	_make_relief_map()
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
 			_border = obstacle.points
 	_chunk_grid = Vector2i(ceili(float(cells.x) / side), ceili(float(cells.y) / side))
@@ -239,13 +240,13 @@ func _make_relief_map() -> void:
 		var below: int = mini(z + 1, _grid.y - 1)
 		var north: int = above * _grid.x
 		var south: int = below * _grid.x
-		var rise_z: float = 1.0 / ((below - above) * map.cell)
+		var rise_z: float = 1.0 / ((below - above) * map.shape.cell)
 		var row: int = z * _grid.x
 		for x: int in _grid.x:
 			var west: int = maxi(x - 1, 0)
 			var east: int = mini(x + 1, _grid.x - 1)
 			var at: int = row + x
-			var slope_x: float = (_heights[row + east] - _heights[row + west]) / ((east - west) * map.cell)
+			var slope_x: float = (_heights[row + east] - _heights[row + west]) / ((east - west) * map.shape.cell)
 			var slope_z: float = (_heights[south + x] - _heights[north + x]) * rise_z
 			relief[at * 4] = slope_x
 			relief[at * 4 + 1] = slope_z
@@ -259,7 +260,7 @@ func _make_relief_map() -> void:
 
 # Le celle di un pezzo: la prima (x, z) e quante sono per lato.
 func _chunk_cells(column: int, row: int) -> Rect2i:
-	var side: int = map.terrain_chunk_cells
+	var side: int = map.look.terrain_chunk_cells
 	var from := Vector2i(column, row) * side
 	var to: Vector2i = (from + Vector2i(side, side)).min(_grid - Vector2i.ONE)
 	return Rect2i(from, to - from)
@@ -267,19 +268,19 @@ func _chunk_cells(column: int, row: int) -> Rect2i:
 
 # Ogni quante altezze un pezzo prende un vertice: più è lontano dal campo, più è rado.
 func _chunk_step(cells: Rect2i) -> int:
-	var area := Rect2(map.rect.position + Vector2(cells.position) * map.cell,
-			Vector2(cells.size) * map.cell)
+	var area := Rect2(map.shape.rect.position + Vector2(cells.position) * map.shape.cell,
+			Vector2(cells.size) * map.shape.cell)
 	var distance: float = _field_distance(area)
-	if distance <= map.terrain_full_detail_margin:
+	if distance <= map.look.terrain_full_detail_margin:
 		return 1
-	return 2 if distance <= map.terrain_half_detail_margin else COARSEST_STEP
+	return 2 if distance <= map.look.terrain_half_detail_margin else COARSEST_STEP
 
 
 # Quanto dista un pezzo dal campo (0 se lo tocca). Il campo è quello chiuso dal
-# bordo; per una mappa senza bordo, il riquadro map.field.
+# bordo; per una mappa senza bordo, il riquadro map.shape.field.
 func _field_distance(area: Rect2) -> float:
 	if _border.size() < 3:
-		var gap: Vector2 = (area.position - map.field.end).max(map.field.position - area.end)
+		var gap: Vector2 = (area.position - map.shape.field.end).max(map.shape.field.position - area.end)
 		return gap.max(Vector2.ZERO).length()
 	var center: Vector2 = area.get_center()
 	if Geometry2D.is_point_in_polygon(center, _border):
@@ -391,23 +392,23 @@ func _extra_vertex(spot: Vector2i, vertices: PackedVector3Array,
 
 
 func _vertex(x: int, z: int) -> Vector3:
-	return Vector3(map.rect.position.x + x * map.cell, _heights[z * _grid.x + x],
-			map.rect.position.y + z * map.cell)
+	return Vector3(map.shape.rect.position.x + x * map.shape.cell, _heights[z * _grid.x + x],
+			map.shape.rect.position.y + z * map.shape.cell)
 
 
 # Le rocce della mappa, un MultiMesh per forma. Stanno ferme: si mettono a posto
 # una volta sola.
 func _add_rocks() -> void:
 	var places: Array[Array] = []
-	places.resize(map.rock_meshes.size())
-	for i: int in map.rock_count():
-		places[map.rock_shape(i)].append(map.rock_transform(i))
+	places.resize(map.look.rock_meshes.size())
+	for i: int in map.look.rock_count():
+		places[map.look.rock_shape(i)].append(map.look.rock_transform(i, map.shape))
 	for shape: int in places.size():
 		if places[shape].is_empty():
 			continue
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = map.rock_meshes[shape]
+		multimesh.mesh = map.look.rock_meshes[shape]
 		multimesh.instance_count = places[shape].size()
 		for i: int in places[shape].size():
 			multimesh.set_instance_transform(i, places[shape][i])
@@ -430,28 +431,28 @@ func _has_period(material: ShaderMaterial) -> bool:
 # da tutte e due le parti: dove finisce l'acqua lo decide lo shader.
 func _add_water() -> void:
 	var water: MapObstacle = null
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.WATER:
 			water = obstacle
 	if water == null or water.points.size() < 2:
 		return
-	if (map.water_material == null or map.water_step <= 0.0 or map.fords.size() > MAX_FORDS
-			or not _has_period(map.water_material)):
+	if (map.look.water_material == null or map.look.water_step <= 0.0 or map.shape.fords.size() > MAX_FORDS
+			or not _has_period(map.look.water_material)):
 		push_error("MapTerrain: mancano i numeri dell'acqua, o i guadi sono più di %d." % MAX_FORDS)
 		return
-	_water_material = map.water_material.duplicate()
+	_water_material = map.look.water_material.duplicate()
 	# È trasparente: si disegna prima di ogni altra cosa trasparente (sprite, effetti).
 	_water_material.render_priority = -1
 	for shared: StringName in [&"relief_map", &"map_rect"]:
 		_water_material.set_shader_parameter(shared, _material.get_shader_parameter(shared))
-	var fords: PackedVector2Array = map.fords.duplicate()
+	var fords: PackedVector2Array = map.shape.fords.duplicate()
 	fords.resize(MAX_FORDS)
 	_water_material.set_shader_parameter(&"fords", fords)
-	_water_material.set_shader_parameter(&"ford_count", map.fords.size())
-	_water_material.set_shader_parameter(&"ford_radius", map.ford_width * 0.5)
-	_water_material.set_shader_parameter(&"ford_ramp", map.ford_ramp)
-	_water_material.set_shader_parameter(&"water_depth", map.water_bed.x - map.water_drop.x)
-	_water_material.set_shader_parameter(&"ford_water_depth", map.water_bed.y - map.water_drop.y)
+	_water_material.set_shader_parameter(&"ford_count", map.shape.fords.size())
+	_water_material.set_shader_parameter(&"ford_radius", map.shape.ford_width * 0.5)
+	_water_material.set_shader_parameter(&"ford_ramp", map.shape.ford_ramp)
+	_water_material.set_shader_parameter(&"water_depth", map.look.water_bed.x - map.look.water_drop.x)
+	_water_material.set_shader_parameter(&"ford_water_depth", map.look.water_bed.y - map.look.water_drop.y)
 	set_water_time(0.0)
 	_water = MeshInstance3D.new()
 	_water.name = "Water"
@@ -468,10 +469,10 @@ func _water_ribbon(water: MapObstacle) -> ArrayMesh:
 		# Il pezzo che entra nella roccia resta alla quota della sorgente.
 		levels.append(_water_level(path[maxi(i, 1)], true))
 	var edge: int = _water_edge(path, levels)
-	var loosen: float = map.water_material.get_shader_parameter(&"fall_loosen")
+	var loosen: float = map.look.water_material.get_shader_parameter(&"fall_loosen")
 	levels = _smoothed_after(levels, edge)
 	# Le colonne del nastro, di traverso: gli orli, dentro le rive, e il mezzo.
-	var columns: PackedFloat32Array = [-map.water_half_width, 0.0, map.water_half_width]
+	var columns: PackedFloat32Array = [-map.look.water_half_width, 0.0, map.look.water_half_width]
 	var across: int = columns.size()
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()  # qui la "normale" dice da che parte va la corrente
@@ -485,8 +486,8 @@ func _water_ribbon(water: MapObstacle) -> ArrayMesh:
 		var after: int = mini(i + 1, path.size() - 1)
 		var ahead: Vector2 = (path[after] - path[before]).normalized()
 		var slope: float = (levels[before] - levels[after]) / path[after].distance_to(path[before])
-		var steep: float = smoothstep(map.water_fall_slope.x, map.water_fall_slope.y, slope)
-		froth = 1.0 if steep > 0.5 else maxf(froth - map.water_step / map.water_froth, 0.0)
+		var steep: float = smoothstep(map.look.water_fall_slope.x, map.look.water_fall_slope.y, slope)
+		froth = 1.0 if steep > 0.5 else maxf(froth - map.look.water_step / map.look.water_froth, 0.0)
 		if i > 0:
 			run += Vector2(path[i].distance_to(path[i - 1]), levels[i] - levels[i - 1]).length()
 		for column: float in columns:
@@ -496,11 +497,11 @@ func _water_ribbon(water: MapObstacle) -> ArrayMesh:
 			var level: float = levels[i]
 			if column != 0.0 and i > 0 and i < edge:
 				level = lerpf(_water_level(spot, false), level,
-						smoothstep(-loosen, 0.0, (i - edge) * map.water_step))
+						smoothstep(-loosen, 0.0, (i - edge) * map.look.water_step))
 			vertices.append(Vector3(spot.x, level, spot.y))
 			normals.append(Vector3(ahead.x, 0.0, ahead.y))
 			uvs.append(Vector2(run, column))
-			edges.append(Vector2((i - edge) * map.water_step, 0.0))
+			edges.append(Vector2((i - edge) * map.look.water_step, 0.0))
 			colors.append(Color(steep, froth if steep <= 0.5 else 0.0, 0.0))
 	var indices := PackedInt32Array()
 	for i: int in path.size() - 1:
@@ -525,11 +526,11 @@ func _water_ribbon(water: MapObstacle) -> ArrayMesh:
 # cade (se non cade mai, l'ultima). Uno scalino dentro il campo non è la cascata.
 func _water_edge(path: PackedVector2Array, levels: PackedFloat32Array) -> int:
 	var border := PackedVector2Array()  # vuoto = non c'è campo, vale ogni fila
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
 			border = obstacle.points
 	for i: int in path.size() - 1:
-		if ((levels[i] - levels[i + 1]) / path[i].distance_to(path[i + 1]) > map.water_fall_slope.x
+		if ((levels[i] - levels[i + 1]) / path[i].distance_to(path[i + 1]) > map.look.water_fall_slope.x
 				and not Geometry2D.is_point_in_polygon(path[i], border)):
 			return i
 	return path.size() - 1
@@ -538,7 +539,7 @@ func _water_edge(path: PackedVector2Array, levels: PackedFloat32Array) -> int:
 # Le quote mediate coi vicini dalla fila `from` in poi: l'acqua che cade fa una
 # curva, non gli spigoli del fondo.
 func _smoothed_after(levels: PackedFloat32Array, from: int) -> PackedFloat32Array:
-	var reach: int = roundi(map.water_fall_smooth * 0.5 / map.water_step)
+	var reach: int = roundi(map.look.water_fall_smooth * 0.5 / map.look.water_step)
 	var smoothed: PackedFloat32Array = levels.duplicate()
 	for i: int in range(from + 1, levels.size()):
 		# Vicino al ciglio e alla fine la finestra si stringe, uguale dalle due parti.
@@ -550,16 +551,16 @@ func _smoothed_after(levels: PackedFloat32Array, from: int) -> PackedFloat32Arra
 	return smoothed
 
 
-# I punti del filo di mezzo, uno ogni map.water_step, su una curva che passa per
+# I punti del filo di mezzo, uno ogni map.look.water_step, su una curva che passa per
 # quelli dell'ostacolo; il primo è più a monte, dentro la roccia.
 func _water_path(water: MapObstacle) -> PackedVector2Array:
 	var points: PackedVector2Array = water.points
 	var path := PackedVector2Array([points[0]
-			+ (points[0] - points[1]).normalized() * map.water_source])
+			+ (points[0] - points[1]).normalized() * map.look.water_source])
 	for i: int in points.size() - 1:
 		var before: Vector2 = points[maxi(i - 1, 0)]
 		var after: Vector2 = points[mini(i + 2, points.size() - 1)]
-		var pieces: int = maxi(1, roundi(points[i].distance_to(points[i + 1]) / map.water_step))
+		var pieces: int = maxi(1, roundi(points[i].distance_to(points[i + 1]) / map.look.water_step))
 		for piece: int in pieces:
 			path.append(points[i].cubic_interpolate(points[i + 1], before, after, float(piece) / pieces))
 	path.append(points[points.size() - 1])
@@ -571,8 +572,8 @@ func _water_path(water: MapObstacle) -> PackedVector2Array:
 # il terreno è già quello della riva.
 func _water_level(spot: Vector2, in_bed: bool) -> float:
 	var from_ford: float = INF
-	for ford: Vector2 in map.fords:
-		from_ford = minf(from_ford, spot.distance_to(ford) - map.ford_width * 0.5)
-	var deep: float = smoothstep(0.0, map.ford_ramp, from_ford)
-	return (map.height_at(spot) - lerpf(map.water_drop.y, map.water_drop.x, deep)
-			+ (lerpf(map.water_bed.y, map.water_bed.x, deep) if in_bed else 0.0))
+	for ford: Vector2 in map.shape.fords:
+		from_ford = minf(from_ford, spot.distance_to(ford) - map.shape.ford_width * 0.5)
+	var deep: float = smoothstep(0.0, map.shape.ford_ramp, from_ford)
+	return (map.shape.height_at(spot) - lerpf(map.look.water_drop.y, map.look.water_drop.x, deep)
+			+ (lerpf(map.look.water_bed.y, map.look.water_bed.x, deep) if in_bed else 0.0))

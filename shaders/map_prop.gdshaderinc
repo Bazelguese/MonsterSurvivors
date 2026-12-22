@@ -30,7 +30,7 @@ uniform float sway_turn = 0.0;
 
 const float FULL_TURN = 6.2831853;
 
-// La quota del terreno in un punto (x, z): la stessa di MapData.height_at.
+// La quota del terreno in un punto (x, z): la stessa di MapShape.height_at.
 float map_ground_at(vec2 spot) {
 	vec2 size = vec2(textureSize(ground_map, 0));
 	return textureLod(ground_map, ((spot - map_rect.xy) / map_rect.zw * (size - 1.0) + 0.5) / size, 0.0).r;

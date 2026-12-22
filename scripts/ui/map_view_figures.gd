@@ -64,7 +64,8 @@ var _waters: Array[PackedVector2Array] = []
 
 
 func _ready() -> void:
-	if map == null or corruption == null or flat_shader == null or sprite_shade == null:
+	if (map == null or map.shape == null or corruption == null or flat_shader == null
+			or sprite_shade == null):
 		push_error("MapViewFigures: mancano la mappa, i toni dell'orda, lo shader o le ombre.")
 		return
 	_read_room()
@@ -210,12 +211,12 @@ func _stand(spot: Vector2) -> void:
 	var near: Vector2 = CameraConfig.turn_ground(Vector2.DOWN, _turn)
 	for i: int in _figures.size():
 		var feet: Vector2 = spot + _shown[i]
-		_figures[i].global_position = Vector3(feet.x, map.height_at(feet), feet.y)
+		_figures[i].global_position = Vector3(feet.x, map.shape.height_at(feet), feet.y)
 		var depth: float = (_blots[i].mesh as CylinderMesh).top_radius * blot_depth
 		var middle: Vector2 = feet - near * depth * blot_back
 		_blots[i].global_transform = Transform3D(_along_ground(middle, right), Vector3.UP,
 				_along_ground(middle, near) * blot_depth,
-				Vector3(middle.x, map.height_at(middle) + sprite_shade.ground_height, middle.y))
+				Vector3(middle.x, map.shape.height_at(middle) + sprite_shade.ground_height, middle.y))
 	_mirror(right)
 
 
@@ -233,8 +234,9 @@ func _mirror(right: Vector2) -> void:
 
 # Un passo lungo 1 sulla pianta in una direzione, con quanto sale lì il terreno.
 func _along_ground(spot: Vector2, direction: Vector2) -> Vector3:
-	var reach: float = map.cell
-	var rise: float = (map.height_at(spot + direction * reach) - map.height_at(spot - direction * reach)) / (reach * 2.0)
+	var reach: float = map.shape.cell
+	var rise: float = (map.shape.height_at(spot + direction * reach)
+			- map.shape.height_at(spot - direction * reach)) / (reach * 2.0)
 	return Vector3(direction.x, rise, direction.y)
 
 
@@ -282,8 +284,8 @@ func _is_free(spot: Vector2, taken: PackedVector2Array) -> bool:
 	for rock: PackedVector2Array in _rocks:
 		if Geometry2D.is_point_in_polygon(spot, rock):
 			return false
-	for ford: Vector2 in map.fords:
-		if spot.distance_to(ford) <= map.ford_width * 0.5 - water_room:
+	for ford: Vector2 in map.shape.fords:
+		if spot.distance_to(ford) <= map.shape.ford_width * 0.5 - water_room:
 			return true
 	for water: PackedVector2Array in _waters:
 		if Geometry2D.is_point_in_polygon(spot, water):
@@ -293,7 +295,7 @@ func _is_free(spot: Vector2, taken: PackedVector2Array) -> bool:
 
 # Le forme degli ostacoli, già allargate dello spazio che ogni figura si tiene.
 func _read_room() -> void:
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER:
 			_inside = Geometry2D.offset_polygon(obstacle.points, -obstacle.radius - rock_room)[0]
 		elif obstacle.kind == MapObstacle.Kind.ROCK:

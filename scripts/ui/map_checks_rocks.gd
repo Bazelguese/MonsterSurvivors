@@ -34,7 +34,7 @@ class Result extends RefCounted:
 
 
 static func run(map: MapData) -> Array[Result]:
-	var results: Array[Result] = [_check_list(map)]
+	var results: Array[Result] = [_check_list(map.look)]
 	# Se l'elenco è rotto le forme non si possono guardare: gli altri non passano.
 	if results[0].ok:
 		var tops: PackedFloat32Array = _tops(map)
@@ -47,21 +47,21 @@ static func run(map: MapData) -> Array[Result]:
 	return results
 
 
-static func _check_list(map: MapData) -> Result:
-	var whole: bool = map.rocks.size() % MapData.ROCK_STRIDE == 0
+static func _check_list(look: MapLook) -> Result:
+	var whole: bool = look.rocks.size() % MapLook.ROCK_STRIDE == 0
 	var triangles: int = 0
 	var wrong: int = 0
 	if whole:
-		for i: int in map.rock_count():
-			var shape: int = map.rock_shape(i)
-			if shape < 0 or shape >= map.rock_meshes.size() or map.rock_meshes[shape] == null:
+		for i: int in look.rock_count():
+			var shape: int = look.rock_shape(i)
+			if shape < 0 or shape >= look.rock_meshes.size() or look.rock_meshes[shape] == null:
 				wrong += 1
 			else:
-				triangles += map.rock_meshes[shape].get_faces().size() / 3
-	return Result.new("rocce", whole and map.rock_count() >= MIN_ROCKS and wrong == 0
+				triangles += look.rock_meshes[shape].get_faces().size() / 3
+	return Result.new("rocce", whole and look.rock_count() >= MIN_ROCKS and wrong == 0
 			and triangles <= MAX_TRIANGLES,
 			"%d rocce (almeno %d) di %d forme, %d numeri, %d senza forma, %d triangoli in tutto (al massimo %d)" % [
-			map.rock_count(), MIN_ROCKS, map.rock_meshes.size(), map.rocks.size(), wrong, triangles,
+			look.rock_count(), MIN_ROCKS, look.rock_meshes.size(), look.rocks.size(), wrong, triangles,
 			MAX_TRIANGLES])
 
 
@@ -69,47 +69,47 @@ static func _check_list(map: MapData) -> Result:
 static func _check_inside(map: MapData, tops: PackedFloat32Array) -> Result:
 	var tall: int = 0
 	var wrong: PackedStringArray = PackedStringArray()
-	for i: int in map.rock_count():
-		if tops[i] <= map.max_decor_height:
+	for i: int in map.look.rock_count():
+		if tops[i] <= map.limits.max_decor_height:
 			continue
 		tall += 1
 		var spot: Vector2 = _spot(map, i)
 		var inside: bool = false
-		for obstacle: MapObstacle in map.obstacles:
+		for obstacle: MapObstacle in map.shape.obstacles:
 			if obstacle.kind != MapObstacle.Kind.WATER:
 				inside = inside or distance(spot, obstacle) <= obstacle.radius
 		if not inside:
 			wrong.append(_place(spot))
 	return Result.new("dentro le forme", tall > 0 and wrong.is_empty(),
 			"%d rocce più alte di %.1f, %d col centro fuori da roccia e bordo%s" % [tall,
-			map.max_decor_height, wrong.size(), _list(wrong)])
+			map.limits.max_decor_height, wrong.size(), _list(wrong)])
 
 
 ## Dentro il campo niente copre troppo: si guarda ogni vertice che sta dalla parte
 ## dove si cammina, anche quelli di una roccia del bordo che sporge.
 static func _check_low(map: MapData) -> Result:
-	var stop_line: PackedVector2Array = stop_line_of(map)
+	var stop_line: PackedVector2Array = stop_line_of(map.shape)
 	var inside: int = 0
 	var highest: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
-	for i: int in map.rock_count():
-		var place: Transform3D = map.rock_transform(i)
+	for i: int in map.look.rock_count():
+		var place: Transform3D = map.look.rock_transform(i, map.shape)
 		var top: float = -INF
-		for vertex: Vector3 in map.rock_meshes[map.rock_shape(i)].get_faces():
+		for vertex: Vector3 in map.look.rock_meshes[map.look.rock_shape(i)].get_faces():
 			var point: Vector3 = place * vertex
 			var spot := Vector2(point.x, point.z)
-			var height: float = point.y - map.height_at(spot)
+			var height: float = point.y - map.shape.height_at(spot)
 			if height > maxf(top, 0.0) and Geometry2D.is_point_in_polygon(spot, stop_line):
 				top = height
 		if top <= 0.0:
 			continue
 		inside += 1
 		highest = maxf(highest, top)
-		if top > map.max_field_obstacle_height:
+		if top > map.limits.max_field_obstacle_height:
 			wrong.append("%s alta %.2f" % [_place(_spot(map, i)), top])
 	return Result.new("basse nel campo", inside > 0 and wrong.is_empty(),
 			"%d rocce hanno vertici dove si cammina, il più alto a %.2f dal terreno (al massimo %.1f)%s" % [
-			inside, highest, map.max_field_obstacle_height, _list(wrong)])
+			inside, highest, map.limits.max_field_obstacle_height, _list(wrong)])
 
 
 ## La base di ogni roccia è interrata tutt'attorno: niente fessure da cui si
@@ -117,14 +117,14 @@ static func _check_low(map: MapData) -> Result:
 ## bassi, che contiene tutti i suoi blocchi), lato per lato.
 static func _check_seated(map: MapData) -> Result:
 	var outlines: Array[PackedVector3Array] = []
-	for mesh: Mesh in map.rock_meshes:
+	for mesh: Mesh in map.look.rock_meshes:
 		outlines.append(_base_outline(mesh))
 	var points: int = 0
 	var shallowest: float = INF
 	var wrong: PackedStringArray = PackedStringArray()
-	for i: int in map.rock_count():
-		var place: Transform3D = map.rock_transform(i)
-		var outline: PackedVector3Array = outlines[map.rock_shape(i)]
+	for i: int in map.look.rock_count():
+		var place: Transform3D = map.look.rock_transform(i, map.shape)
+		var outline: PackedVector3Array = outlines[map.look.rock_shape(i)]
 		var least: float = -INF if outline.size() < 3 else INF
 		for corner: int in outline.size():
 			var from: Vector3 = place * outline[corner]
@@ -132,7 +132,7 @@ static func _check_seated(map: MapData) -> Result:
 			var pieces: int = maxi(1, ceili(from.distance_to(to) / FOOT_STEP))
 			for piece: int in pieces:
 				var foot: Vector3 = from.lerp(to, float(piece) / pieces)
-				least = minf(least, map.height_at(Vector2(foot.x, foot.z)) - foot.y)
+				least = minf(least, map.shape.height_at(Vector2(foot.x, foot.z)) - foot.y)
 				points += 1
 		shallowest = minf(shallowest, least)
 		if least <= 0.0:
@@ -148,13 +148,13 @@ static func _check_covered(map: MapData, tops: PackedFloat32Array) -> Result:
 	var points: int = 0
 	var worst: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind != MapObstacle.Kind.ROCK:
 			continue
 		for point: Vector2 in _along(obstacle.points, COVER_STEP):
 			var nearest: float = INF
-			for i: int in map.rock_count():
-				if tops[i] > map.max_decor_height:
+			for i: int in map.look.rock_count():
+				if tops[i] > map.limits.max_decor_height:
 					nearest = minf(nearest, point.distance_to(_spot(map, i)))
 			points += 1
 			worst = maxf(worst, nearest)
@@ -171,15 +171,17 @@ static func _check_covered(map: MapData, tops: PackedFloat32Array) -> Result:
 ## l'orlo dove il terreno cade e le due bocche del torrente: quanto sono lunghi e dove
 ## cominciano e finiscono è scritto nel risultato.
 static func _check_border(map: MapData) -> Result:
+	var shape: MapShape = map.shape
+	var limits: MapLimits = map.limits
 	var border: MapObstacle = null
 	var water: MapObstacle = null
-	for obstacle: MapObstacle in map.obstacles:
+	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER:
 			border = obstacle
 		elif obstacle.kind == MapObstacle.Kind.WATER:
 			water = obstacle
-	var stop_line: PackedVector2Array = stop_line_of(map)
-	if border == null or stop_line.is_empty() or map.border_check_step <= 0.0:
+	var stop_line: PackedVector2Array = stop_line_of(shape)
+	if border == null or stop_line.is_empty() or limits.border_check_step <= 0.0:
 		return Result.new("bordo chiuso", false, "manca il bordo, o il passo con cui guardarlo")
 	var faces: Array[PackedVector3Array] = _placed_faces(map)
 	var length: float = _length(stop_line)
@@ -190,18 +192,18 @@ static func _check_border(map: MapData) -> Result:
 	var edge := PackedVector2Array()  # i punti dell'orlo che cade
 	var mouths: Array[PackedVector2Array] = []  # e di ogni bocca del torrente
 	var last_kind: int = -1
-	for i: int in ceili(length / map.border_check_step):
-		var stop: Vector2 = _point_at(stop_line, i * map.border_check_step)
+	for i: int in ceili(length / limits.border_check_step):
+		var stop: Vector2 = _point_at(stop_line, i * limits.border_check_step)
 		var on_border: Vector2 = _nearest(stop, border)
 		var out: Vector2 = (on_border - stop).normalized()
 		var kind: int = 0
-		if water != null and distance(stop, water) <= water.radius + map.border_water_margin:
+		if water != null and distance(stop, water) <= water.radius + limits.border_water_margin:
 			kind = 1
 			if last_kind != 1:
 				mouths.append(PackedVector2Array())
 			mouths[-1].append(stop)
-		elif (map.height_at(on_border + out * map.border_fall_probe) - map.height_at(on_border)
-				<= -map.border_fall):
+		elif (shape.height_at(on_border + out * limits.border_fall_probe) - shape.height_at(on_border)
+				<= -limits.border_fall):
 			kind = 2
 			edge.append(stop)
 		last_kind = kind
@@ -211,30 +213,30 @@ static func _check_border(map: MapData) -> Result:
 		var gap: float = _gap_to_rock(map, faces, stop, out)
 		worst = maxf(worst, gap)
 		total += gap
-		if gap > map.max_border_gap:
+		if gap > limits.max_border_gap:
 			wrong.append("%s %s" % [_place(stop), "%.1f" % gap if gap < LOOK_AHEAD else "niente"])
 	# La linea è chiusa: una bocca a cavallo del suo inizio è una sola.
 	if mouths.size() > 1 and last_kind == 1 and mouths[0][0].is_equal_approx(stop_line[0]):
 		mouths[0].append_array(mouths.pop_back())
 	var mouths_ok: bool = mouths.size() == 2
 	var excluded := PackedStringArray(["l'orlo che cade, %.0f unità%s" % [
-			edge.size() * map.border_check_step, _ends(edge)]])
+			edge.size() * limits.border_check_step, _ends(edge)]])
 	for mouth: PackedVector2Array in mouths:
-		var width: float = mouth.size() * map.border_check_step
-		mouths_ok = mouths_ok and width <= map.max_mouth_width
+		var width: float = mouth.size() * limits.border_check_step
+		mouths_ok = mouths_ok and width <= limits.max_mouth_width
 		excluded.append("una bocca del torrente, %.1f unità%s" % [width, _ends(mouth)])
 	return Result.new("bordo chiuso", walled > 0 and wrong.is_empty() and mouths_ok,
 			"%d punti su %.0f unità di bordo, roccia in media a %.2f, al massimo a %.2f (limite %.1f), %d scoperti%s; esclusi %s (bocche: 2, larghe al massimo %.0f)" % [
-			walled, length, total / maxi(walled, 1), worst, map.max_border_gap, wrong.size(),
-			_list(wrong), "; ".join(excluded), map.max_mouth_width])
+			walled, length, total / maxi(walled, 1), worst, limits.max_border_gap, wrong.size(),
+			_list(wrong), "; ".join(excluded), limits.max_mouth_width])
 
 
 # ---------------------------------------------------------------------------
 
 
 ## La linea dove si ferma chi cammina: dentro il bordo, a un raggio da lui.
-static func stop_line_of(map: MapData) -> PackedVector2Array:
-	for obstacle: MapObstacle in map.obstacles:
+static func stop_line_of(shape: MapShape) -> PackedVector2Array:
+	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER:
 			var lines: Array[PackedVector2Array] = Geometry2D.offset_polygon(obstacle.points,
 					-obstacle.radius, Geometry2D.JOIN_ROUND)
@@ -248,8 +250,9 @@ static func stop_line_of(map: MapData) -> PackedVector2Array:
 ## Le facce di ogni roccia, nel mondo.
 static func _placed_faces(map: MapData) -> Array[PackedVector3Array]:
 	var placed: Array[PackedVector3Array] = []
-	for i: int in map.rock_count():
-		placed.append(map.rock_transform(i) * map.rock_meshes[map.rock_shape(i)].get_faces())
+	for i: int in map.look.rock_count():
+		placed.append(map.look.rock_transform(i, map.shape)
+				* map.look.rock_meshes[map.look.rock_shape(i)].get_faces())
 	return placed
 
 
@@ -257,7 +260,7 @@ static func _placed_faces(map: MapData) -> Array[PackedVector3Array]:
 ## più di una decorazione. Se una roccia sporge oltre la linea, zero.
 static func _gap_to_rock(map: MapData, faces: Array[PackedVector3Array], stop: Vector2,
 		out: Vector2) -> float:
-	var height: float = map.height_at(stop) + map.max_decor_height
+	var height: float = map.shape.height_at(stop) + map.limits.max_decor_height
 	var from := Vector3(stop.x - out.x * LOOK_BACK, height, stop.y - out.y * LOOK_BACK)
 	var to := Vector3(stop.x + out.x * LOOK_AHEAD, height, stop.y + out.y * LOOK_AHEAD)
 	var gap: float = LOOK_AHEAD
@@ -314,19 +317,19 @@ static func _ends(points: PackedVector2Array) -> String:
 
 
 static func _spot(map: MapData, index: int) -> Vector2:
-	var origin: Vector3 = map.rock_transform(index).origin
+	var origin: Vector3 = map.look.rock_transform(index, map.shape).origin
 	return Vector2(origin.x, origin.z)
 
 
 ## Di quanto la cima di ogni roccia sta sopra il terreno che ha sotto.
 static func _tops(map: MapData) -> PackedFloat32Array:
 	var tops := PackedFloat32Array()
-	for i: int in map.rock_count():
-		var place: Transform3D = map.rock_transform(i)
+	for i: int in map.look.rock_count():
+		var place: Transform3D = map.look.rock_transform(i, map.shape)
 		var top: float = -INF
-		for vertex: Vector3 in map.rock_meshes[map.rock_shape(i)].get_faces():
+		for vertex: Vector3 in map.look.rock_meshes[map.look.rock_shape(i)].get_faces():
 			var point: Vector3 = place * vertex
-			top = maxf(top, point.y - map.height_at(Vector2(point.x, point.z)))
+			top = maxf(top, point.y - map.shape.height_at(Vector2(point.x, point.z)))
 		tops.append(top)
 	return tops
 

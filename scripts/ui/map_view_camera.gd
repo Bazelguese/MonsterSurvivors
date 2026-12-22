@@ -34,8 +34,8 @@ var _roof: PackedFloat32Array = PackedFloat32Array()
 
 func _init(map: MapData) -> void:
 	_map = map
-	_origin = (map.field.position - Vector2.ONE * REACH).floor()
-	_size = Vector2i(((map.field.end + Vector2.ONE * REACH - _origin) / STEP).ceil()) + Vector2i.ONE
+	_origin = (map.shape.field.position - Vector2.ONE * REACH).floor()
+	_size = Vector2i(((map.shape.field.end + Vector2.ONE * REACH - _origin) / STEP).ceil()) + Vector2i.ONE
 	_top.resize(_size.x * _size.y)
 	_add_ground()
 	_add_rocks()
@@ -45,33 +45,34 @@ func _init(map: MapData) -> void:
 
 
 ## Di quanto alzare l'occhio (unità) sopra la sua altezza di sempre: x = quanto serve
-## per stare map.view_clearance sopra terreno e rocce, y = quanto serve anche perché
+## per stare map.limits.view_clearance sopra terreno e rocce, y = quanto serve anche perché
 ## il terreno e le rocce non coprano il punto guardato.
 func lift_for(at: Vector2, tilt: float, distance: float, turn: float) -> Vector2:
-	var target := Vector3(at.x, _map.height_at(at), at.y)
+	var target := Vector3(at.x, _map.shape.height_at(at), at.y)
 	var eye: Vector3 = target + CameraConfig.eye_offset_for(tilt, distance).rotated(
 			Vector3.UP, deg_to_rad(turn))
 	var under := Vector2(eye.x, eye.z)
-	var least: float = maxf(_read(_roof, under) + _map.view_clearance - eye.y, 0.0)
+	var least: float = maxf(_read(_roof, under) + _map.limits.view_clearance - eye.y, 0.0)
 	var clear: float = least
 	for i: int in range(1, LINE_SAMPLES + 1):
 		# Alzando l'occhio la retta sale, a questa quota della strada, di (1 - along).
 		var along: float = LINE_END * i / LINE_SAMPLES
 		var line: float = lerpf(eye.y, target.y, along)
 		var below: Vector2 = under.lerp(at, along)
-		var ground: float = _read(_top, below) if along <= ROCKS_END else _map.height_at(below)
+		var ground: float = _read(_top, below) if along <= ROCKS_END else _map.shape.height_at(below)
 		clear = maxf(clear, (ground + LINE_ROOM - line) / (1.0 - along))
 	return Vector2(least, clear)
 
 
 func _add_ground() -> void:
-	var heights: PackedFloat32Array = _map.heights()
-	var grid: Vector2i = _map.grid_size()
-	var reach: int = roundi(STEP / _map.cell)
+	var shape: MapShape = _map.shape
+	var heights: PackedFloat32Array = shape.heights()
+	var grid: Vector2i = shape.grid_size()
+	var reach: int = roundi(STEP / shape.cell)
 	for row: int in _size.y:
-		var middle_z: int = roundi((_origin.y + row * STEP - _map.rect.position.y) / _map.cell)
+		var middle_z: int = roundi((_origin.y + row * STEP - shape.rect.position.y) / shape.cell)
 		for column: int in _size.x:
-			var middle_x: int = roundi((_origin.x + column * STEP - _map.rect.position.x) / _map.cell)
+			var middle_x: int = roundi((_origin.x + column * STEP - shape.rect.position.x) / shape.cell)
 			var top: float = -INF
 			for z: int in range(maxi(middle_z - reach, 0), mini(middle_z + reach, grid.y - 1) + 1):
 				for x: int in range(maxi(middle_x - reach, 0), mini(middle_x + reach, grid.x - 1) + 1):
@@ -81,11 +82,12 @@ func _add_ground() -> void:
 
 # Ogni triangolo di ogni roccia alza i punti del tetto che ha entro STEP.
 func _add_rocks() -> void:
+	var look: MapLook = _map.look
 	var last: Vector2i = _size - Vector2i.ONE
 	var margin: Vector2 = Vector2.ONE * STEP
-	for i: int in _map.rock_count():
-		var faces: PackedVector3Array = (_map.rock_transform(i)
-				* _map.rock_meshes[_map.rock_shape(i)].get_faces())
+	for i: int in look.rock_count():
+		var faces: PackedVector3Array = (look.rock_transform(i, _map.shape)
+				* look.rock_meshes[look.rock_shape(i)].get_faces())
 		for at: int in range(0, faces.size(), 3):
 			var a: Vector3 = faces[at]
 			var b: Vector3 = faces[at + 1]

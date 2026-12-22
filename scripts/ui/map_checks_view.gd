@@ -43,7 +43,7 @@ static func run(view: MapViewTest) -> Array[MapChecksRocks.Result]:
 	var results: Array[MapChecksRocks.Result] = [_check_figures(view), _check_turned(view)]
 	results.append(await _check_keys(view))
 	results.append_array([_check_border(view), _check_eye(view)])
-	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 	return results
 
 
@@ -56,7 +56,7 @@ static func _check_figures(view: MapViewTest) -> MapChecksRocks.Result:
 			figures.tamers().size(), figures.horde().size()]
 	var enough: bool = (figures.monsters().size() == MONSTERS and figures.tamers().size() == TAMERS
 			and figures.horde().size() == HORDE)
-	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(map)
+	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(map.shape)
 	var worst: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
 	var points: Array[Dictionary] = view.tour_points()
@@ -65,23 +65,23 @@ static func _check_figures(view: MapViewTest) -> MapChecksRocks.Result:
 		for figure: Node3D in _all(figures):
 			var feet: Vector3 = figure.global_position
 			var spot := Vector2(feet.x, feet.z)
-			worst = maxf(worst, absf(feet.y - map.height_at(spot)))
-			if not Geometry2D.is_point_in_polygon(spot, walkable) or _is_blocked(map, spot):
+			worst = maxf(worst, absf(feet.y - map.shape.height_at(spot)))
+			if not Geometry2D.is_point_in_polygon(spot, walkable) or _is_blocked(map.shape, spot):
 				wrong.append("%s (%.1f, %.1f)" % [point["name"], spot.x, spot.y])
 	return MapChecksRocks.Result.new("figure", enough and worst <= FEET_TOLERANCE and wrong.is_empty(),
 			"%s; guardate in %d punti del giro: piedi al massimo a %.3f dal terreno (limite %.2f), %d dentro acqua, roccia o bordo%s" % [
 			counts, points.size(), worst, FEET_TOLERANCE, wrong.size(), _list(wrong)])
 
 
-static func _is_blocked(map: MapData, spot: Vector2) -> bool:
-	for obstacle: MapObstacle in map.obstacles:
+static func _is_blocked(shape: MapShape, spot: Vector2) -> bool:
+	for obstacle: MapObstacle in shape.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER:
 			continue
 		if MapChecksRocks.distance(spot, obstacle) > obstacle.radius:
 			continue
 		var on_ford: bool = false
-		for ford: Vector2 in map.fords:
-			on_ford = on_ford or spot.distance_to(ford) <= map.ford_width * 0.5
+		for ford: Vector2 in shape.fords:
+			on_ford = on_ford or spot.distance_to(ford) <= shape.ford_width * 0.5
 		if obstacle.kind == MapObstacle.Kind.ROCK or not on_ford:
 			return true
 	return false
@@ -91,7 +91,7 @@ static func _is_blocked(map: MapData, spot: Vector2) -> bool:
 ## CameraConfig.sprite_basis (e prima di girare non ce l'aveva già). E da ogni parte si
 ## guardi, sullo schermo i mostri danno le spalle al domatore e l'orda lo guarda.
 static func _check_turned(view: MapViewTest) -> MapChecksRocks.Result:
-	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 	var wanted: Basis = CameraConfig.sprite_basis(view.camera_config.tilt_degrees,
 			-view.turn_degrees())
 	var figures: Array[Node3D] = _all(view.figures())
@@ -103,7 +103,7 @@ static func _check_turned(view: MapViewTest) -> MapChecksRocks.Result:
 	var back: int = _with_basis(figures, CameraConfig.sprite_basis(view.camera_config.tilt_degrees, 0.0))
 	var astray: int = 0
 	for turn: float in MapViewTest.ORBIT_TURNS:
-		view.look(view.map.start, MapViewTest.View.CLASSIC, turn)
+		view.look(view.map.shape.start, MapViewTest.View.CLASSIC, turn)
 		astray += _facing_wrong(view)
 	return MapChecksRocks.Result.new("figure girate", not figures.is_empty() and already == 0
 			and turned == figures.size() and back == figures.size() and astray == 0,
@@ -137,17 +137,17 @@ static func _check_keys(view: MapViewTest) -> MapChecksRocks.Result:
 	var terrain: MapTerrain = view.terrain()
 	var wrong: PackedStringArray = PackedStringArray()
 	# Si parte dall'ultima: così ognuno dei tre tasti cambia qualcosa.
-	terrain.apply_mood(view.map.moods.size() - 1)
+	terrain.apply_mood(view.map.look.moods.size() - 1)
 	var moods: Array[int] = []
 	var note: Callable = func(index: int) -> void: moods.append(index)
 	terrain.mood_changed.connect(note)
 	for key: Key in [KEY_1, KEY_2, KEY_3]:
 		_press(view, key)
 	terrain.mood_changed.disconnect(note)
-	terrain.apply_mood(view.map.default_mood)
+	terrain.apply_mood(view.map.look.default_mood)
 	if moods != [0, 1, 2]:
 		wrong.append("1/2/3 danno le atmosfere %s" % [moods])
-	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 	var views: Array[int] = []
 	var tilts: PackedFloat32Array = PackedFloat32Array()
 	for i: int in 3:
@@ -171,17 +171,17 @@ static func _check_keys(view: MapViewTest) -> MapChecksRocks.Result:
 		if after == before or node.get(&"visible") != before:
 			wrong.append("%s non accende e spegne" % toggle[1])
 	var free: FreeCameraConfig = view.free_camera
-	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 	var around: float = -MapViewTest.TURN_SPEED * ORBIT_SECONDS
 	_hold(view, KEY_Q, ORBIT_SECONDS)
 	if not view.camera().global_basis.is_equal_approx(CameraConfig.sprite_basis(config.tilt_degrees, around)):
 		wrong.append("Q per %.0f secondi non gira di %.0f°" % [ORBIT_SECONDS, around])
-	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 	for case: Array in [[KEY_Z, "Z", free.tilt_min], [KEY_X, "X", free.tilt_max]]:
 		_hold(view, case[0], ORBIT_SECONDS)
 		if not is_equal_approx(view.shown_tilt(), case[2]):
 			wrong.append("%s inclina a %.1f° e non a %.1f°" % [case[1], view.shown_tilt(), case[2]])
-	view.look_orbit({"at": view.map.start, "turn": 0.0, "tilt": config.tilt_degrees})
+	view.look_orbit({"at": view.map.shape.start, "turn": 0.0, "tilt": config.tilt_degrees})
 	var time: TimeConfig = view.time_config
 	terrain.on_sim_speed_changed(time.normal_speed)
 	var normal: float = await _water_pace(terrain)
@@ -212,12 +212,12 @@ static func _water_pace(terrain: MapTerrain) -> float:
 
 ## Tenendo premuto un tasto il punto guardato arriva al bordo del campo e lì si ferma.
 static func _check_border(view: MapViewTest) -> MapChecksRocks.Result:
-	var field: Rect2 = view.map.field
+	var field: Rect2 = view.map.shape.field
 	var wrong: PackedStringArray = PackedStringArray()
 	# [tasto, da che parte si va, quale lato del campo si deve toccare]
 	for case: Array in [["W", Vector2.UP, field.position.y], ["S", Vector2.DOWN, field.end.y],
 			["A", Vector2.LEFT, field.position.x], ["D", Vector2.RIGHT, field.end.x]]:
-		view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+		view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 		view.advance(case[1], HOLD_SECONDS)
 		var spot: Vector2 = view.spot()
 		var reached: float = spot.y if (case[1] as Vector2).x == 0.0 else spot.x
@@ -232,7 +232,7 @@ static func _check_border(view: MapViewTest) -> MapChecksRocks.Result:
 ## camminando non fa salti.
 static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 	var map: MapData = view.map
-	var clearance: float = map.view_clearance
+	var clearance: float = map.limits.view_clearance
 	var turn: float = view.turn_degrees()
 	var tops: Dictionary[Vector2i, float] = rock_tops(map)
 	var wrong: PackedStringArray = PackedStringArray()
@@ -243,10 +243,10 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 	var cases: Array[Array] = []  # [punto, vista, girata]
 	for buried: Vector3 in BURIED_SPOTS:
 		cases.append([Vector2(buried.x, buried.y), MapViewTest.View.FOCUS, buried.z])
-	var x: float = map.field.position.x
-	while x <= map.field.end.x:
-		var z: float = map.field.position.y
-		while z <= map.field.end.y:
+	var x: float = map.shape.field.position.x
+	while x <= map.shape.field.end.x:
+		var z: float = map.shape.field.position.y
+		while z <= map.shape.field.end.y:
 			for kind: int in [MapViewTest.View.CLASSIC, MapViewTest.View.FOCUS, MapViewTest.View.WINDUP]:
 				for side: float in [-turn, 0.0, turn]:
 					cases.append([Vector2(x, z), kind, side])
@@ -256,18 +256,18 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 		var at: Vector2 = case[0]
 		view.aim(at, case[1], case[2])
 		var eye: Vector3 = view.eye()
-		var above: float = eye.y - map.height_at(Vector2(eye.x, eye.z))
+		var above: float = eye.y - map.shape.height_at(Vector2(eye.x, eye.z))
 		var cell := Vector2i(floori(eye.x), floori(eye.z))
 		var above_rock: float = eye.y - tops.get(cell, -INF)
 		shots += 1
 		lifted += 1 if view.shown_lift() > 0.0 else 0
 		lowest = minf(lowest, above)
 		over_rock = minf(over_rock, above_rock)
-		var target := Vector3(at.x, map.height_at(at), at.y)
+		var target := Vector3(at.x, map.shape.height_at(at), at.y)
 		var hidden: bool = false
 		for i: int in LINE_SAMPLES:
 			var point: Vector3 = eye.lerp(target, LINE_END * i / (LINE_SAMPLES - 1))
-			hidden = hidden or point.y < map.height_at(Vector2(point.x, point.z))
+			hidden = hidden or point.y < map.shape.height_at(Vector2(point.x, point.z))
 		if above < clearance or above_rock < clearance or hidden:
 			wrong.append("(%.0f, %.0f) %s %+.0f°: a %.2f%s" % [at.x, at.y,
 					MapViewTest.VIEW_NAMES[case[1]], case[2], minf(above, above_rock),
@@ -285,7 +285,7 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 					view.advance(ahead, STEP_SECONDS)
 					var eye: Vector3 = view.eye()
 					jump = maxf(jump, absf(eye.y - last))
-					walked = minf(walked, eye.y - map.height_at(Vector2(eye.x, eye.z)))
+					walked = minf(walked, eye.y - map.shape.height_at(Vector2(eye.x, eye.z)))
 					last = eye.y
 	return MapChecksRocks.Result.new("camera fuori terra", clearance > 0.0 and wrong.is_empty()
 			and walked >= clearance and jump <= MAX_EYE_STEP,
@@ -297,38 +297,39 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 ## La quota più alta delle rocce in ogni quadrato di lato 1 (angolo -> quota).
 static func rock_tops(map: MapData) -> Dictionary[Vector2i, float]:
 	var tops: Dictionary[Vector2i, float] = {}
-	for i: int in map.rock_count():
-		for point: Vector3 in map.rock_transform(i) * map.rock_meshes[map.rock_shape(i)].get_faces():
+	for i: int in map.look.rock_count():
+		var faces: PackedVector3Array = map.look.rock_meshes[map.look.rock_shape(i)].get_faces()
+		for point: Vector3 in map.look.rock_transform(i, map.shape) * faces:
 			var cell := Vector2i(floori(point.x), floori(point.z))
 			tops[cell] = maxf(tops.get(cell, -INF), point.y)
 	return tops
 
 
 ## Le creature risaltano sul terreno almeno quanto sul pavimento su cui si gioca oggi
-## (scenes/arena.tscn), meno map.contrast_slack. Alla partenza, vista classica e filtro
+## (scenes/arena.tscn), meno map.limits.contrast_slack. Alla partenza, vista classica e filtro
 ## acceso, la luminosità media dei loro pixel meno quella del terreno che hanno attorno:
 ## prima sul pavimento di oggi, misurato qui ogni volta, poi in ogni atmosfera. I pixel di
 ## ogni creatura vengono da una maschera (le stesse figure di un colore solo), e il
 ## terreno da un'immagine senza figure. `grab` dà l'immagine di adesso. Vuole uno schermo.
 static func check_contrast(view: MapViewTest, grab: Callable) -> MapChecksRocks.Result:
 	var today: Contrast = await contrast_today(view)
-	var least: float = today.gap() - view.map.contrast_slack
+	var least: float = today.gap() - view.map.limits.contrast_slack
 	var terrain: MapTerrain = view.terrain()
-	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
 	var masks: Array[Image] = await creature_masks(view.figures(), view.filter(), grab)
 	var summary: PackedStringArray = PackedStringArray()
 	var weak: PackedStringArray = PackedStringArray()
-	for index: int in view.map.moods.size():
+	for index: int in view.map.look.moods.size():
 		terrain.apply_mood(index)
 		var mood: Contrast = await contrast_of(view.figures(), masks, grab)
-		summary.append("%s %s" % [view.map.moods[index].label, mood.told()])
+		summary.append("%s %s" % [view.map.look.moods[index].label, mood.told()])
 		if not (mood.is_measured() and mood.gap() >= least):
-			weak.append(view.map.moods[index].label)
+			weak.append(view.map.look.moods[index].label)
 	view.figures().show_monsters_only(false)
-	terrain.apply_mood(view.map.default_mood)
+	terrain.apply_mood(view.map.look.default_mood)
 	return MapChecksRocks.Result.new("risalto", today.is_measured() and not summary.is_empty()
 			and weak.is_empty(), "pavimento di oggi %s; serve almeno %+.3f (%.2f di meno); %s%s" % [
-			today.told(), least, view.map.contrast_slack, "; ".join(summary),
+			today.told(), least, view.map.limits.contrast_slack, "; ".join(summary),
 			"" if weak.is_empty() else ": non basta in " + ", ".join(weak)])
 
 
