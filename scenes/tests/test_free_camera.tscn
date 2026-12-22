@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/free_camera_play.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/free_camera_rig.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/free_camera_tamer.gd" id="4"]
+[ext_resource type="Resource" path="res://data/config/free_camera.tres" id="5"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="6"]
+[ext_resource type="Resource" path="res://data/config/tamer.tres" id="7"]
+[ext_resource type="Resource" path="res://data/config/arena.tres" id="8"]
+[ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="9"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="10"]
+
+[node name="FreeCamera" type="Node"]
+script = ExtResource("1")
+free_config = ExtResource("5")
+
+[node name="Main" parent="." instance=ExtResource("2")]
+
+[node name="CameraRig" parent="Main" index="1"]
+script = ExtResource("3")
+free_config = ExtResource("5")
+config = ExtResource("6")
+
+[node name="Tamer" parent="Main" index="2"]
+script = ExtResource("4")
+data = ExtResource("7")
+arena = ExtResource("8")
+anim_config = ExtResource("9")
+shade_config = ExtResource("10")
+
+[editable path="Main"]

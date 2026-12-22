@@ -3276,3 +3276,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Scritto `docs/PIANO_MAPPA3D.md`: due scene da buttare se non divertono, la telecamera libera nella partita vera (in piano) e le colline in una scena semplice, in 4 passi (T1-T4). Niente costruito.
 - Aperto: l'ok di Davide al progetto, in particolare le due scene al posto di una e le altre "scelta mia".
+
+## 2026-12-22 — Mappa 3D, passo T1: telecamera libera nella partita vera
+
+- Davide ha approvato il progetto con le due scene. Fatta `scenes/tests/test_free_camera.tscn`: mouse per girare (T passa al tasto destro premuto, Esc libera il cursore), WASD segue lo sguardo, Focus e raffica tengono l'angolo. Nessun file del gioco toccato. Prova `scenes/tests/test_free_camera_check.tscn`: 62 controlli con lo schermo, 59 senza.
+- Aperto: il giudizio di Davide (T2). A telecamera girata talpa e colibrì stanno fuori schermo circa metà del tempo, perché le zone restano girate a nord: da decidere se la telecamera piace.

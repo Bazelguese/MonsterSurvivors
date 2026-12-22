@@ -1,6 +1,6 @@
 # Mappa con rilievo e telecamera libera: progetto della prova
 
-*2026-12-22. L'idea è di Davide ("la mappa un po' 3D come Megabonk in un certo senso e poter muovere la telecamera"); la forma è la proposta di Claude, a cui Davide ha risposto "Vai, scrivi il progetto della scena di prova". **Da approvare prima di costruire.** Ciò che Claude ha aggiunto dopo quel sì è segnato **(scelta mia)**. Tutti i numeri sono segnaposto.*
+*2026-12-22. L'idea è di Davide ("la mappa un po' 3D come Megabonk in un certo senso e poter muovere la telecamera"); la forma è la proposta di Claude, a cui Davide ha risposto "Vai, scrivi il progetto della scena di prova". **Approvato da Davide il 2026-12-22, con le due scene.** Fatto: T1. Ciò che Claude ha aggiunto dopo quel sì è segnato **(scelta mia)**. Tutti i numeri sono segnaposto.*
 
 ## 1. A cosa serve
 
@@ -38,6 +38,12 @@ La partita di oggi, completa e in piano: scelta della squadra, orda, mosse, Focu
 - **Nemici:** continuano a comparire appena fuori dallo schermo, da qualunque parte si guardi.
 - **Radar:** resta orientato a nord; il riquadro di ciò che si inquadra gira al suo interno, come già fa.
 
+**Trovato costruendo T1:**
+
+- **Le zone dei mostri restano girate a nord.** Sono disegnate sulla forma dello schermo di oggi. Con la telecamera girata, il giro del Perimetro (talpa e colibrì) resta in vista solo per il 40-60%; il resto è fuori schermo. Farle girare con lo sguardo da fuori non si può: i mostri verrebbero rimessi al loro posto di colpo. Se la telecamera piace, è la prima cosa da decidere: zone che girano con lo sguardo, o zone rotonde uguali da ogni lato.
+- **"A schermo" è un po' più largo del vero.** A telecamera girata l'orda conta anche qualche nemico appena fuori dagli angoli: l'All-Out può colpirlo, un mostro può mirarlo.
+- **Chi guarda dove.** Nel gioco mostri e nemici si specchiano verso est e ovest; qui si specchiano verso destra e sinistra dello schermo. Le creature evocate lo facevano già.
+
 ## 4. Scena 2: colline
 
 Una scena semplice: domatore, 3 mostri che lo seguono e 300 nemici che lo inseguono. Niente mosse, danni, Focus o schermate.
@@ -57,7 +63,7 @@ Una scena semplice: domatore, 3 mostri che lo seguono e 300 nemici che lo insegu
 
 | Passo | Cosa | Come si capisce che funziona |
 |---|---|---|
-| **T1** | Telecamera libera, nella scena 1 | Controllo automatico: W va in fondo allo schermo a ogni angolo; nemici sempre fuori vista quando compaiono; il Focus mira nel punto giusto con la telecamera girata; il cursore torna quando serve |
+| **T1** (fatto) | Telecamera libera, nella scena 1: `scenes/tests/test_free_camera.tscn` | Controllo automatico: W va in fondo allo schermo a ogni angolo; nemici sempre fuori vista quando compaiono; il Focus mira nel punto giusto con la telecamera girata; il cursore torna quando serve |
 | **T2** | Davide prova la scena 1 | Suo giudizio. Se la telecamera non piace, ci si ferma e si decide se le colline hanno senso da sole |
 | **T3** | Colline, nella scena 2 | Controllo automatico: nessuno attraversa le pareti, piedi e ombre stanno sul terreno, la telecamera non entra nelle colline. Video per Davide |
 | **T4** | Davide prova la scena 2 sul suo PC | Suo giudizio, con gli fps letti a schermo |
