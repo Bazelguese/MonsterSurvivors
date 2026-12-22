@@ -81,6 +81,9 @@ func _ready() -> void:
 	if _part("lone"):
 		await _check_lone()
 		await _check_burst()
+	if _part("boss"):
+		await _check_boss_hits()
+		await _check_popups()
 	print("Le coreografie del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -521,6 +524,99 @@ func _check_burst() -> void:
 		most = maxf(most, figure.feet.distance_to(at)) if down else most
 		_check("scoppio: nessuno corre%s" % (", neanche chi è KO" if down else ""), most < 0.4 if not down else most < 0.001, "%.2f" % most)
 		_check("scoppio: sta in %.1f s" % GOOD_MAX, _clock - began <= GOOD_MAX + FRAME, "%.2f" % (_clock - began))
+
+
+# --- I colpi del boss volano ---
+
+func _check_boss_hits() -> void:
+	await _open(3, null)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	var sparks: DuelSparks = _stage.get("_sparks")
+	for attack: int in 2:
+		await _wait_for("boss_attack_started", attack + 1)
+		await _wait_for("hit_incoming", _count("hit_resolved") + 1)
+		var view: Transform3D = _camera.transform
+		var target: DuelFigure = _stage.figure_of(_stage.get("_target") as int)
+		var gap: float = -1.0
+		var moved: float = 0.0
+		var missing: int = 0
+		var hits: int = 0
+		while _count("boss_attack_finished") <= attack:
+			for ring: Dictionary in _stage.get("_rings") as Array[Dictionary]:
+				var at: Vector3 = sparks.where(ring["bolt"])
+				if at == Vector3.INF:
+					missing += 1
+				elif (ring["left"] as float) < 0.03:
+					gap = maxf(gap, at.distance_to(target.middle()))
+					hits += 1
+			moved = maxf(moved, _camera.position.distance_to(view.origin))
+			await get_tree().process_frame
+		_check("attacco %d: ogni anello ha il suo colpo in volo" % attack, missing == 0 and hits > 0, "%d senza, %d arrivati" % [missing, hits])
+		_check("attacco %d: il colpo arriva insieme all'anello" % attack, gap >= 0.0 and gap < 1.6, "%.2f" % gap)
+		_check("attacco %d: la camera non si muove" % attack, moved < 0.0001, "%.4f" % moved)
+		_check("attacco %d: finiti gli anelli non vola più niente" % attack, (_stage.get("_rings") as Array).is_empty() and not sparks.flying())
+
+
+# Le scritte restano su chi le ha fatte nascere anche se la camera cambia.
+func _check_popups() -> void:
+	await _open(3, null)
+	var hud: DuelHud = _scene.get_node(^"Ui/DuelHud") as DuelHud
+	_duel.set_process(false)
+	_stage.on_boss_target_changed(1)
+	hud.on_boss_target_changed(1)
+	_stage.look(CONFIG.defense_shot, 0.0)
+	await _pause(0.5)
+	hud.call("_add_popup", "PARATA!", Color.WHITE, hud.call("_hit_popup"), 48, DuelHud.On.TARGET)
+	hud.call("_add_popup", "27", Color.WHITE, hud.get("_boss_popup"), 64)
+	await get_tree().process_frame
+	var before: Array[Rect2] = hud.popup_rects()
+	_stage.look(CONFIG.choice_shot, 0.3)
+	await _pause(0.6)
+	var after: Array[Rect2] = hud.popup_rects()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var head: Vector2 = _camera.unproject_position(_stage.figure_of(1).home + Vector3.UP * _stage.figure_of(1).side * 0.6)
+	var boss: DuelFigure = _stage.get("_boss")
+	var eyes: Vector2 = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
+	_check("la scritta sul bersaglio si sposta con lui", after[0].get_center().distance_to(before[0].get_center()) > 10.0 and absf(after[0].get_center().x - head.x) < view.x * 0.06, "a %.0f px" % absf(after[0].get_center().x - head.x))
+	_check("e non finisce sul muso del boss", not after[0].grow(20.0).has_point(eyes))
+	_check("quella sul boss resta sul boss", after[1].get_center().distance_to(eyes) < view.y * 0.35, "a %.0f px" % after[1].get_center().distance_to(eyes))
+	# All'impatto della mossa buona il muso è in alto: il numero gli sta di fianco.
+	_stage.look(CONFIG.impact_shot, 0.0)
+	await _pause(0.4)
+	hud.call("_add_popup", "108", Color.WHITE, hud.get("_boss_popup"), 64)
+	await get_tree().process_frame
+	# A destra c'è la luna, dove non si leggerebbe: sta a sinistra, sul buio.
+	eyes = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
+	_check("mossa buona: il numero sta a sinistra degli occhi", hud.popup_rects()[-1].end.x < eyes.x - view.x * 0.08, "%.0f, occhi %.0f" % [hud.popup_rects()[-1].end.x, eyes.x])
+	hud.on_move_closed(0, 1, "CHIUDE!")
+	await get_tree().process_frame
+	_check("neanche \"x4 colpi\"", _popup_ends_before(hud, func() -> void: hud.on_flurry_resolved(4, 10), eyes.x - view.x * 0.05))
+	_check("e CHIUDE! anche", hud.popup_rects()[-1].end.x < eyes.x - view.x * 0.05, "%.0f" % hud.popup_rects()[-1].end.x)
+
+
+	# Una cura che incassa: la scritta sta su chi la riceve.
+	_stage.look(CONFIG.squad_shot, 0.0)
+	await _pause(0.4)
+	hud.on_action_confirmed(0, 1, null, false)
+	hud.on_move_closed(0, 1, "CHIUDE!")
+	await get_tree().process_frame
+	var tamer: Vector2 = _camera.unproject_position(_stage.figure_of(-1).middle())
+	_check("CHIUDE! di una cura: sopra il domatore", absf(hud.popup_rects()[-1].get_center().x - tamer.x) < view.x * 0.08, "%.0f, domatore %.0f" % [hud.popup_rects()[-1].get_center().x, tamer.x])
+	# I cristalli cadono piccoli, non uno solo grande quanto la zona.
+	var sizes: Array[float] = []
+	_stage.area_shown.connect(func(_shape: int, _a: Vector2, _b: Vector2, size: float, _color: Color, _vfx: int, _sheet: VfxSheet) -> void: sizes.append(size))
+	(_stage.get("_setup") as DuelSetup).fighters[0].moves.assign([all_moves()["earth/crystal_shower"]])
+	_stage.show_move(0, 1)
+	await _pause(0.5)
+	_check("Crystal Shower: tanti cristalli piccoli", sizes.size() >= 3 and sizes.max() <= 1.3, str(sizes))
+
+
+func _popup_ends_before(hud: DuelHud, what: Callable, x: float) -> bool:
+	what.call()
+	return hud.popup_rects()[-1].end.x < x
 
 
 # Apre il duello con tanti mostri; il primo ha solo questa mossa. Il boss non

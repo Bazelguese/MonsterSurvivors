@@ -32,6 +32,7 @@ class Spark:
 	var to: Vector3 = Vector3.ZERO
 	var arc: float = 0.0
 	var eager: bool = false
+	var holds: bool = false
 	var roll: float = 0.0
 
 
@@ -76,7 +77,7 @@ func advance(delta: float) -> void:
 			spark.age = -spark.delay
 		else:
 			spark.age += delta
-		if spark.age >= spark.seconds:
+		if spark.age >= spark.seconds and not spark.holds:
 			_off(spark)
 		else:
 			_show(spark)
@@ -101,14 +102,15 @@ func flash(kind: Kind, at: Vector3, color: Color, size: float, seconds: float, d
 
 
 ## Un colpo che vola da from a to, largo width. arc = quanto si alza a metà
-## strada; eager falso = va dritto, vero = aspetta e poi scatta. Dà il suo
-## numero, per stop e where.
-func fly(from: Vector3, to: Vector3, color: Color, width: float, seconds: float, arc: float = 0.0, eager: bool = false) -> int:
+## strada; eager falso = va dritto, vero = aspetta e poi scatta; holds vero =
+## arrivato resta lì finché non lo si ferma. Dà il suo numero, per stop e where.
+func fly(from: Vector3, to: Vector3, color: Color, width: float, seconds: float, arc: float = 0.0, eager: bool = false, holds: bool = false) -> int:
 	var spark: Spark = _take(Kind.COMET, color, width, seconds, 0.0)
 	spark.from = from
 	spark.to = to
 	spark.arc = arc
 	spark.eager = eager
+	spark.holds = holds
 	_show(spark)
 	return spark.id
 
@@ -123,7 +125,7 @@ func stop(id: int) -> void:
 ## Dov'è la testa di un colpo in volo (INF = non c'è più).
 func where(id: int) -> Vector3:
 	var spark: Spark = _find(id)
-	return _point(spark, spark.age / spark.seconds) if spark != null else Vector3.INF
+	return _point(spark, minf(spark.age / spark.seconds, 1.0)) if spark != null else Vector3.INF
 
 
 func clear() -> void:
@@ -134,6 +136,11 @@ func clear() -> void:
 ## Quanti sono in uso, anche quelli rimandati.
 func alive() -> int:
 	return _sparks.filter(func(spark: Spark) -> bool: return spark.on).size()
+
+
+## Vero se c'è almeno un colpo in volo.
+func flying() -> bool:
+	return _sparks.any(func(spark: Spark) -> bool: return spark.on and spark.kind == Kind.COMET)
 
 
 ## Quanti si vedono adesso.
@@ -160,6 +167,7 @@ func _take(kind: Kind, color: Color, size: float, seconds: float, delay: float) 
 	spark.size = size
 	spark.arc = 0.0
 	spark.eager = false
+	spark.holds = false
 	spark.roll = 0.0
 	spark.node.visible = false
 	var material: ShaderMaterial = spark.node.material_override as ShaderMaterial

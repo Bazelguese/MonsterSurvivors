@@ -132,11 +132,29 @@ extends Resource
 @export var follow_seconds: float = 0.1
 ## Una Raffica: secondi fra un colpo e l'altro.
 @export var flurry_step: float = 0.09
+## La pioggia di cristalli: quanti se ne vedono e quanto lontano dal punto.
+@export var crystals: int = 5
+@export var crystal_spread: float = 1.6
 ## Gli effetti che partono da soli: quanto dura il loro momento e quanto passa
 ## fra un lampo e l'altro; quanto ci mette a cadere una mossa lanciata un giro fa.
 @export var lone_seconds: float = 0.6
 @export var lone_step: float = 0.08
 @export var burst_seconds: float = 0.4
+## I colpi del boss: da dove partono (parte della sua altezza sopra il centro),
+## quanto è larga la luce che vola e quanto si alza a metà strada.
+@export var bolt_from: float = 0.2
+@export var bolt_width: float = 1.3
+@export var bolt_arc: float = 0.5
+## Il balzo del boss quando attacca e il passo indietro di chi schiva: quanto,
+## poi secondi per andare e per tornare.
+@export var boss_lunge: float = 0.8
+@export var lunge_seconds: Vector2 = Vector2(0.15, 0.3)
+@export var dodge_step: float = 1.0
+@export var dodge_seconds: Vector2 = Vector2(0.08, 0.22)
+## In quanto cambiano luce e forma: chi aspetta si spegne, gli occhi tornano
+## normali, il boss si sdraia; in quanto la camera va sul boss a terra.
+@export var dim_seconds: float = 0.25
+@export var close_seconds: float = 0.18
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
 

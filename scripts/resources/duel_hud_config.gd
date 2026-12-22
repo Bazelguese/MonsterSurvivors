@@ -62,5 +62,9 @@ extends Resource
 ## fila, e quanto passa fra uno e l'altro (come lone_step della scena).
 @export var lone_window: float = 0.3
 @export var lone_step: float = 0.08
+## Le scritte volanti: quanto in fretta vanno dietro a chi le ha fatte nascere
+## quando la camera si sposta, e quanto si scostano dagli occhi del boss vicino.
+@export var popup_follow: float = 14.0
+@export var popup_beside: float = 1.3
 ## In quanti secondi la vita persa dal boss, rimasta chiara, raggiunge la barra.
 @export var life_trail_seconds: float = 0.7

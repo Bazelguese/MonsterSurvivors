@@ -55,7 +55,6 @@ signal target_anchor_changed(at: Vector2)
 const DEFAULT_CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Il domatore, dove di solito c'è il numero di un mostro.
 const TAMER: int = -1
-const DIM_SECONDS: float = 0.25
 const BOSS_TINT: Color = Color(0.62, 0.42, 0.9)
 ## Il boss a terra: più largo e schiacciato; e quando svanisce.
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
@@ -362,7 +361,7 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	if fighter != _in_front:
 		_camera.push(_numbers.front())
 	_seat(fighter)
-	_dim_waiting(DIM_SECONDS)
+	_dim_waiting(_numbers.dim_seconds)
 	_show_tamer(_numbers.tamer_idle)
 	_front.light(_element_color(fighter), 1.0, _numbers.thread_dim)
 
@@ -413,7 +412,7 @@ func on_all_out_resolved(_damage: int) -> void:
 	_sparks.flash(DuelSparks.Kind.RING, hit_point(), PARRY_COLOR, _numbers.star_size * 2.2, 0.5, _numbers.quick_dash)
 	_show_tamer(_numbers.tamer_order)
 	_front.light(PARRY_COLOR, 1.0, _numbers.thread_bright)
-	_go_close(0.15)
+	_go_close(_numbers.close_seconds)
 	occupy(_numbers.all_out_seconds)
 
 
@@ -531,9 +530,9 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 
 # Il boss va a terra (sdraiato e schiacciato) o si rialza.
 func on_boss_downed(down: bool) -> void:
-	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, 0.25)
+	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, _numbers.dim_seconds)
 	if down:
-		_go_close(0.2)
+		_go_close(_numbers.close_seconds)
 
 
 ## Da collegare al segnale move_closed del duello: la mossa incassa, il colpo
@@ -615,7 +614,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 func on_boss_target_changed(fighter: int) -> void:
 	_target = fighter if fighter < _fighters.size() else TAMER
 	_seat(_target)
-	_dim_waiting(DIM_SECONDS)
+	_dim_waiting(_numbers.dim_seconds)
 	_front.light(_numbers.threat_color, 1.0, 0.0)
 	_place_rings()
 	_emit_target_anchor()
@@ -626,7 +625,6 @@ func on_boss_target_changed(fighter: int) -> void:
 func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
 	_camera.go(_numbers.defense_shot, _numbers.prepare_seconds * 0.7)
 	_emit_anchors()
-	_emit_target_anchor()
 	_boss.rear_up(_numbers.prepare_seconds * 0.8)
 	_light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
 	occupy(_numbers.prepare_seconds)
@@ -635,13 +633,14 @@ func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
 func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 	# Da qui all'ultimo colpo la camera è ferma. Il boss si fa avanti e torna.
 	_camera.hold()
-	_boss.lunge(-_numbers.line() * 0.8, 0.15, 0.3)
+	_boss.lunge(-_numbers.line() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
 
 
 ## Da collegare al segnale boss_attack_finished del duello.
 func on_boss_attack_finished() -> void:
 	_camera.release()
-	_light_eyes(1.0, 0.3)
+	_emit_anchors()
+	_light_eyes(1.0, _numbers.dim_seconds)
 	if _shake_waiting > 0.0:
 		_camera.shake(_shake_waiting)
 		_shake_waiting = 0.0
@@ -664,7 +663,9 @@ func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 	var node: MeshInstance3D = _add_ring(color)
 	node.position = figure_of(_target).middle()
 	node.scale = Vector3(RING_START, 1.0, RING_START)
-	_rings.append({"node": node, "hit": hit, "left": seconds, "total": maxf(seconds, 0.01)})
+	# Il colpo parte dal boss e arriva quando l'anello si chiude.
+	var bolt: int = _sparks.fly(hit_point() + Vector3.UP * _boss.side * _numbers.bolt_from, figure_of(_target).middle(), color, _numbers.bolt_width, maxf(seconds, 0.01), _numbers.bolt_arc, true, true)
+	_rings.append({"node": node, "bolt": bolt, "hit": hit, "left": seconds, "total": maxf(seconds, 0.01)})
 	_target_ring.visible = true
 
 
@@ -685,6 +686,7 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	for i: int in _rings.size():
 		if _rings[i]["hit"] == hit:
 			(_rings[i]["node"] as MeshInstance3D).queue_free()
+			_sparks.stop(_rings[i]["bolt"])
 			_rings.remove_at(i)
 			break
 	_target_ring.visible = not _rings.is_empty()
@@ -700,7 +702,7 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 		DuelSystem.Defense.DODGED:
 			_burst(figure.middle(), DODGE_COLOR, 0.7, 0.0)
 			if stands:
-				figure.lunge(-_numbers.line(), 0.08, 0.22)
+				figure.lunge(-_numbers.line() * _numbers.dodge_step, _numbers.dodge_seconds.x, _numbers.dodge_seconds.y)
 		_:
 			_burst(figure.middle(), TAKEN_COLOR, 1.0, 0.0)
 			# Coi colpi in arrivo la camera non trema: la scossa arriva alla fine.
@@ -807,6 +809,7 @@ func on_duel_ended(won: bool) -> void:
 	_front.light(Color.WHITE, 0.0, 0.0)
 	for ring: Dictionary in _rings:
 		(ring["node"] as MeshInstance3D).queue_free()
+		_sparks.stop(ring["bolt"])
 	_rings.clear()
 	_target_ring.visible = false
 	if won:
@@ -950,9 +953,19 @@ func show_move(fighter: int, choice: int) -> void:
 		technique_shown.emit(fighter, move, around, around, around)
 	else:
 		technique_shown.emit(fighter, move, origin, origin, target)
-	if LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON or move.grab_count > 0:
+	if move.effect == TechniqueData.Effect.CRYSTAL_RAIN:
+		_rain_crystals(move, target)
+	elif LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON or move.grab_count > 0:
 		var color: Color = move.type.color if move.type != null else Color.WHITE
 		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, move.vfx_sheet)
+
+
+# Come nella partita: tanti cristalli piccoli, uno dopo l'altro attorno al punto.
+func _rain_crystals(move: TechniqueData, target: Vector2) -> void:
+	for k: int in _numbers.crystals:
+		var at: Vector2 = target + Vector2.from_angle(k * 2.4) * _numbers.crystal_spread * (float(k) / maxi(_numbers.crystals - 1, 1))
+		later(_numbers.flurry_step * k, func() -> void:
+			area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, MIN_AREA_RADIUS, move.type.color, move.vfx, move.vfx_sheet))
 
 
 func _flat(at: Vector3) -> Vector2:
@@ -973,6 +986,7 @@ func _emit_anchors() -> void:
 		return
 	var up: Vector3 = _camera.aim().view().y
 	anchors_changed.emit(_camera.project_at_arrival(_boss.home + up * _boss.side), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
+	_emit_target_anchor()
 
 
 # Dove sta sullo schermo la punta: il ventaglio e il nome ci stanno accanto.

@@ -24,6 +24,9 @@ signal restart_requested
 ## Il giocatore vuole lasciare il duello (Esc).
 signal exit_requested
 
+## Su chi sta una scritta volante: la segue quando la camera si sposta.
+enum On { BOSS, TAMER, TARGET }
+
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -38,6 +41,7 @@ const KO_COLOR: Color = Color(0.55, 0.55, 0.62)
 ## Dove compaiono le scritte: sul boss e sul domatore (frazioni dello schermo).
 const BOSS_POPUP_START: Vector2 = Vector2(0.7, 0.27)
 const TAMER_POPUP_START: Vector2 = Vector2(0.2, 0.36)
+const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
 ## Due scritte nate da poco così vicine (frazioni dello schermo) si coprono:
@@ -60,6 +64,10 @@ var _top: Control
 ## Dove compaiono le scritte su boss, domatore e bersaglio: li aggiorna la
 ## scena, che sa dove sono sullo schermo con la camera che si muove.
 var _boss_popup: Vector2 = BOSS_POPUP_START
+## Quanto stanno a sinistra della sua testa, quando è troppo in alto.
+var _beside: float = 0.0
+## Vero se l'ultima azione ha colpito il boss.
+var _struck: bool = true
 var _tamer_popup: Vector2 = TAMER_POPUP_START
 var _target_popup: Vector2 = TAMER_POPUP_START
 ## Le scritte che salgono e svaniscono: {text, color, at, age, size}.
@@ -110,6 +118,9 @@ func _process(delta: float) -> void:
 		return
 	for popup: Dictionary in _popups:
 		popup["age"] += delta
+		# Chi l'ha fatta nascere si è spostato sullo schermo: gli va dietro.
+		var gone: Vector2 = _anchor(popup["on"]) - (popup["from"] as Vector2)
+		popup["shift"] = (popup["shift"] as Vector2).lerp(gone, 1.0 - exp(-config.popup_follow * delta))
 	_popups = _popups.filter(func(popup: Dictionary) -> bool: return popup["age"] < POPUP_SECONDS)
 	_top.queue_redraw()
 
@@ -234,6 +245,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 
 
 func on_turn_changed(side: int, round: int) -> void:
+	_struck = true
 	state.side = side
 	state.round = round
 	state.target = DuelHudState.NO_TARGET
@@ -303,7 +315,8 @@ func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
 
 ## Da collegare al segnale action_confirmed del duello (regia, G2): scelta la
 ## voce, il ventaglio lascia vedere la scena. Se la mossa chiude, le bande.
-func on_action_confirmed(_fighter_index: int, choice: int, _element: TypeData, _hits_boss: bool) -> void:
+func on_action_confirmed(_fighter_index: int, choice: int, _element: TypeData, hits_boss: bool) -> void:
+	_struck = hits_boss
 	_cinema = choice < state.closes.size() and state.closes[choice] == 1
 	_hide_choice()
 
@@ -315,6 +328,7 @@ func _hide_choice() -> void:
 
 
 func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, damage: int, matchup: int) -> void:
+	_struck = true
 	_add_popup(str(damage), _element_color(element), _boss_popup, 64)
 	if matchup > 0:
 		_add_popup("DEBOLE!", WEAK_COLOR, _boss_popup + Vector2(0.0, -0.07), 40)
@@ -340,14 +354,27 @@ func on_fighter_dug(fighter: int, under: bool) -> void:
 func on_move_closed(_fighter_index: int, _choice: int, text: String) -> void:
 	_cinema = true
 	# Accanto al danno e a "DEBOLE!", non sopra: lì c'è la targa del boss.
-	_add_popup("CHIUDE!", WEAK_COLOR, Vector2(minf(_boss_popup.x + 0.16, 0.86), _boss_popup.y - 0.04), 76)
+	# Quando le scritte sono a sinistra del boss, sopra c'è posto.
+	var at: Vector2 = Vector2(minf(_boss_popup.x + 0.16, 0.86), _boss_popup.y - 0.04)
+	if _is_beside():
+		at = _boss_popup + Vector2(0.0, -0.14)
+	if not _struck:
+		# Una cura o una protezione: sta su chi la riceve, non sul boss.
+		at = _tamer_popup + Vector2(0.0, -0.1)
+	var on: On = On.BOSS if _struck else On.TAMER
+	_add_popup("CHIUDE!", WEAK_COLOR, at, 76, on)
 	var what: String = text.trim_prefix("CHIUDE! ")
 	if not what.is_empty() and what != "CHIUDE!":
-		_add_popup(what, WHITE, _boss_popup + Vector2(0.0, 0.11), 34)
+		_add_popup(what, WHITE, _anchor(on) + Vector2(0.0, 0.11), 34, on)
 
 
 func on_flurry_resolved(hits: int, _damage_each: int) -> void:
-	_add_popup("x%d colpi" % hits, WHITE, _boss_popup + Vector2(0.12, 0.0), 40)
+	_add_popup("x%d colpi" % hits, WHITE, _boss_popup + (Vector2(0.0, 0.06) if _is_beside() else Vector2(0.12, 0.0)), 40)
+
+
+# Vero se le scritte sul boss stanno alla sua sinistra.
+func _is_beside() -> bool:
+	return _beside > 0.05
 
 
 func on_counter_resolved(_fighter_index: int, element: TypeData, damage: int, _matchup: int) -> void:
@@ -488,12 +515,12 @@ func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
 
 
 func on_tamer_healed(amount: int) -> void:
-	_add_popup("CURA +%d" % amount if amount > 0 else "vita già piena", TAMER_HP_COLOR, _tamer_popup, 48)
+	_add_popup("CURA +%d" % amount if amount > 0 else "vita già piena", TAMER_HP_COLOR, _tamer_popup, 48, On.TAMER)
 
 
 func on_shield_changed(active: bool) -> void:
 	if active and not state.shield:
-		_add_popup("SCUDO", SHIELD_COLOR, _tamer_popup, 44)
+		_add_popup("SCUDO", SHIELD_COLOR, _tamer_popup, 44, On.TAMER)
 	state.shield = active
 	_changed()
 
@@ -501,14 +528,14 @@ func on_shield_changed(active: bool) -> void:
 ## Da collegare al segnale barrier_changed del duello.
 func on_barrier_changed(amount: int) -> void:
 	if amount > state.barrier:
-		_add_popup("BARRIERA", SHIELD_COLOR, _tamer_popup, 44)
+		_add_popup("BARRIERA", SHIELD_COLOR, _tamer_popup, 44, On.TAMER)
 	state.barrier = amount
 	_changed()
 
 
 func on_boost_changed(active: bool) -> void:
 	if active and not state.boost:
-		_add_popup("SQUADRA POTENZIATA", ALL_OUT_COLOR, _tamer_popup + Vector2(0.12, 0.12), 44)
+		_add_popup("SQUADRA POTENZIATA", ALL_OUT_COLOR, _tamer_popup + Vector2(0.12, 0.12), 44, On.TAMER)
 	state.boost = active
 	_changed()
 
@@ -528,14 +555,14 @@ func on_fighter_life_changed(fighter: int, life: float, max_life: float) -> void
 ## Da collegare al segnale fighter_knocked_out del duello.
 func on_fighter_knocked_out(fighter: int) -> void:
 	state.knocked[fighter] = true
-	_add_popup("KO!", KO_COLOR, _hit_popup(), 48)
+	_add_popup("KO!", KO_COLOR, _hit_popup(), 48, _hit_on())
 	_changed()
 
 
 ## Da collegare al segnale fighter_revived del duello.
 func on_fighter_revived(fighter: int) -> void:
 	state.knocked.erase(fighter)
-	_add_popup("IN PIEDI!", MONSTER_HP_COLOR, _tamer_popup, 44)
+	_add_popup("IN PIEDI!", MONSTER_HP_COLOR, _tamer_popup, 44, On.TAMER)
 	_changed()
 
 
@@ -550,7 +577,7 @@ func on_fighter_shield_changed(fighter: int, active: bool) -> void:
 
 ## Da collegare ai segnali fighter_saved e fighter_stage_changed del duello.
 func on_fighter_saved(_fighter_index: int, saved_tamer: bool) -> void:
-	_add_popup("SALVA IL DOMATORE!" if saved_tamer else "SI SALVA!", SHIELD_COLOR, _hit_popup(), 44)
+	_add_popup("SALVA IL DOMATORE!" if saved_tamer else "SI SALVA!", SHIELD_COLOR, _hit_popup(), 44, _hit_on())
 
 
 func on_fighter_stage_changed(fighter: int, stage: int) -> void:
@@ -559,21 +586,21 @@ func on_fighter_stage_changed(fighter: int, stage: int) -> void:
 
 
 func on_hit_wasted(_hit: int) -> void:
-	_add_popup("fuori tempo", RESIST_COLOR, _hit_popup(), 32)
+	_add_popup("fuori tempo", RESIST_COLOR, _hit_popup(), 32, _hit_on())
 
 
 func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 	match result:
 		DuelSystem.Defense.PARRIED:
-			_add_popup("PARATA!", PARRY_COLOR, _hit_popup(), 48)
+			_add_popup("PARATA!", PARRY_COLOR, _hit_popup(), 48, _hit_on())
 		DuelSystem.Defense.DODGED:
-			_add_popup("SCHIVATA", WHITE, _hit_popup(), 40)
+			_add_popup("SCHIVATA", WHITE, _hit_popup(), 40, _hit_on())
 		DuelSystem.Defense.BLOCKED:
-			_add_popup("SCUDO!", SHIELD_COLOR, _hit_popup(), 48)
+			_add_popup("SCUDO!", SHIELD_COLOR, _hit_popup(), 48, _hit_on())
 		DuelSystem.Defense.SELF:
 			_add_popup("SI COLPISCE! -%d" % damage, WEAK_COLOR, _boss_popup, 44)
 		_:
-			_add_popup("-%d" % damage, TAKEN_COLOR, _hit_popup(), 56)
+			_add_popup("-%d" % damage, TAKEN_COLOR, _hit_popup(), 56, _hit_on())
 
 
 func on_duel_ended(won: bool) -> void:
@@ -588,7 +615,10 @@ func on_duel_ended(won: bool) -> void:
 ## Da collegare al segnale anchors_changed della scena: la testa del boss e
 ## quella del domatore. Le scritte nascono poco sopra.
 func on_anchors_changed(boss: Vector2, tamer: Vector2) -> void:
-	_boss_popup = Vector2(clampf(boss.x, 0.2, 0.85), clampf(boss.y - 0.03, 0.26, 0.6))
+	# Col boss vicino la testa è in alto, sotto la sua targa: le scritte gli
+	# vanno a sinistra invece che sugli occhi (a destra c'è la luna).
+	_beside = maxf(BOSS_POPUP_TOP - (boss.y - 0.03), 0.0) * config.popup_beside
+	_boss_popup = Vector2(clampf(boss.x - _beside, 0.2, 0.85), clampf(boss.y - 0.03, BOSS_POPUP_TOP, 0.6))
 	_tamer_popup = Vector2(clampf(tamer.x, 0.12, 0.6), clampf(tamer.y - 0.08, 0.26, 0.6))
 
 
@@ -615,14 +645,28 @@ func _hit_popup() -> Vector2:
 	return _target_popup if state.target >= 0 else _tamer_popup
 
 
-func _add_popup(value: String, color: Color, at: Vector2, font_size: int) -> void:
+func _hit_on() -> On:
+	return On.TARGET if state.target >= 0 else On.TAMER
+
+
+# Dove nascono adesso le scritte di boss, domatore o bersaglio.
+func _anchor(on: On) -> Vector2:
+	match on:
+		On.TAMER:
+			return _tamer_popup
+		On.TARGET:
+			return _target_popup
+	return _boss_popup
+
+
+func _add_popup(value: String, color: Color, at: Vector2, font_size: int, on: On = On.BOSS) -> void:
 	# Se lì c'è già una scritta appena nata, questa scende di un gradino.
 	var free_at: Vector2 = at
 	for step: int in POPUP_MAX_STEPS:
 		if not _popup_crowded(free_at):
 			break
 		free_at.y += POPUP_STEP
-	_popups.append({"text": value, "color": color, "at": free_at, "age": 0.0, "size": font_size})
+	_popups.append({"text": value, "color": color, "at": free_at, "age": 0.0, "size": font_size, "on": on, "from": _anchor(on), "shift": Vector2.ZERO})
 	if _top != null:
 		_top.queue_redraw()
 
@@ -658,7 +702,7 @@ func popup_rects() -> Array[Rect2]:
 
 # Sale piano, e si ferma sotto la targa del boss.
 func _popup_at(popup: Dictionary) -> Vector2:
-	var at: Vector2 = (popup["at"] as Vector2) * size + Vector2(0.0, -POPUP_RISE * (popup["age"] as float) / POPUP_SECONDS)
+	var at: Vector2 = ((popup["at"] as Vector2) + (popup["shift"] as Vector2)) * size + Vector2(0.0, -POPUP_RISE * (popup["age"] as float) / POPUP_SECONDS)
 	at.y = maxf(at.y, _parts["boss"].area().end.y + (popup["size"] as int) * 0.76)
 	return at
 
