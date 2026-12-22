@@ -103,6 +103,8 @@ extends Resource
 @export var max_screen_drop: float = 0.0
 @export var max_field_obstacle_height: float = 0.0
 @export var max_decor_height: float = 0.0
+## Quanto la camera sta sopra il terreno e le rocce che ha sotto, almeno (unità).
+@export var view_clearance: float = 0.0
 ## Il bordo di roccia: fra dove ci si ferma e la roccia al massimo questo spazio,
 ## guardando ogni border_check_step unità di bordo.
 @export var max_border_gap: float = 0.0

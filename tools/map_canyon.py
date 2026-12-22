@@ -36,6 +36,7 @@ MAX_SCREEN_DROP = 2.0  # il dislivello piu' grande dentro una schermata
 SCREEN_WINDOW = (28.0, 22.0)  # quanto e' grande quella schermata (larga, profonda)
 MAX_FIELD_OBSTACLE = 2.5  # l'ostacolo piu' alto dentro il campo
 MAX_DECOR = 0.4  # la decorazione piu' alta dentro il campo (non ferma nessuno)
+VIEW_CLEARANCE = 1.0  # quanto la camera sta sopra terreno e rocce che ha sotto, almeno
 FORD_WIDTH = 6.0  # quanto deve essere largo un guado, almeno
 START_CLEARANCE = 8.0  # spazio libero attorno alla partenza
 MIN_OPEN = 0.85  # quanta parte del campo deve restare libera
@@ -201,7 +202,7 @@ ROCK_SHAPES = [
          "sides": [(88, 0.5), (24, 0.72), (320, 0.6), (190, 0.8), (140, 0.7)]},
     ]),
     ("scheggia", [
-        {"at": (0.0, 0.0), "top": 0.24, "tilt": (214, 14), "cuts": [], "rim": 0.0,
+        {"at": (0.0, 0.0), "top": 0.24, "tilt": (214, 14), "cuts": [], "rim": 1.0, "sunny": True,
          "sides": [(112, 0.3), (48, 0.36), (338, 0.38), (258, 0.3), (186, 0.42)]},
     ]),
     # Una forma guida per ogni gruppo di massi (il primo ha il "masso" qui sopra).

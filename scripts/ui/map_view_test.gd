@@ -1,29 +1,42 @@
+class_name MapViewTest
 extends Node3D
 ## La vetrina della mappa (docs/PIANO_MAPPE.md, passo M0):
 ## scenes/tests/test_map_view.tscn. Il canyon da solo, senza gioco, con una
 ## camera sua che usa i numeri di data/config/camera.tres e il filtro HD-2D.
+## Aperta senza opzioni si gira a mano: WASD sposta il punto guardato, 1/2/3
+## l'atmosfera, F la vista (classica, Focus, rincorsa), Q/E girano la camera, G le
+## figure di prova, H il filtro, T il tempo lento del Focus.
 ## Opzioni (dopo "--"):
 ##   --check         i controlli automatici. Nel pannello Output un "[ok]" o
 ##                   "[NO]" per controllo, poi la riga
 ##                   "Vetrina della mappa: tutto come previsto (N controlli)."
-##                   oppure l'elenco di cosa non va. I sette controlli che
-##                   guardano l'immagine (vuoto, tinte piatte, scuro, non nero,
-##                   avanti e indietro, ritorno, si vedono) vogliono uno schermo: senza (--headless)
-##                   scrivono "[--]" e la riga finale dice quanti ne mancano.
+##                   oppure l'elenco di cosa non va. I controlli che guardano
+##                   l'immagine (SCREEN_CHECKS) vogliono uno schermo: senza
+##                   (--headless) scrivono "[--]" e la riga finale dice quanti
+##                   ne mancano.
 ##   --tour=DIR      salva in DIR, per ogni atmosfera e ogni punto del giro, la
-##                   vista classica e quella del Focus girata:
-##                   <atmosfera>_<punto>_<vista>.png
+##                   vista classica e quella del Focus girata, senza e con le
+##                   figure: <atmosfera>_<punto>_<vista>[_figure].png. Senza
+##                   schermo, o se un'immagine non si scrive, finisce con codice 1.
 ##   --at=X,Z        aggiunge al giro un punto a scelta (si chiama "punto"),
 ##                   per guardare un posto preciso della mappa
+##   --only-at       nel giro solo il punto di --at
 ##   --frames=DIR    salva in DIR l'acqua che si muove, dal punto di --at (o dal primo
 ##                   guado): FRAME_COUNT immagini ogni FRAME_SECONDS di gioco, dalla
 ##                   vista classica e da quella del Focus
 ##   --speed=S       in --frames, la velocità del gioco (0.1 = come nel Focus)
-##   --mood=N        l'atmosfera con cui si parte (e quella di --frames)
+##   --mood=N        l'atmosfera con cui si parte (e quella di --frames); con --check
+##                   non conta: i controlli partono sempre da quella della mappa
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 36
+const EXPECTED_CHECKS: int = 44
+## I controlli che guardano l'immagine.
+const SCREEN_CHECKS: Array[String] = ["vuoto", "schermo largo", "schermo stretto",
+		"tinte piatte", "scuro", "non nero", "avanti e indietro", "ritorno", "si vedono", "risalto"]
+## Le finestre che non sono 16:9: anche lì non si deve vedere il vuoto.
+const WIDE_SCREEN: Vector2i = Vector2i(2560, 1080)
+const NARROW_SCREEN: Vector2i = Vector2i(1280, 1024)
 ## Di quanto può sbagliare una sonda, in unità (l'altezza è scritta a 16 bit).
 const PROBE_TOLERANCE: float = 0.02
 ## Quante sonde scrive il forno.
@@ -58,17 +71,27 @@ const FRAME_COUNT: int = 8
 const FRAME_SECONDS: float = 0.2
 ## Per essere "la parete" un ostacolo di roccia deve essere lungo almeno così.
 const WALL_MIN_LENGTH: float = 8.0
+## Quanto in fretta si sposta il punto guardato (unità al secondo).
+const WALK_SPEED: float = 20.0
+## E quanto in fretta, al massimo, la camera si alza e si riabbassa per non farsi
+## coprire dal terreno (unità al secondo).
+const LIFT_SPEED: float = 30.0
 
 enum View { CLASSIC, FOCUS, WINDUP }
 const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 
 @export var map: MapData
 @export var camera_config: CameraConfig
+## Per il tasto T: la velocità del gioco normale e quella del Focus.
+@export var time_config: TimeConfig
 
 @onready var _terrain: MapTerrain = %Map
 @onready var _props: MapProps = %Map.get_node("Props")
 @onready var _camera: Camera3D = %Camera
 @onready var _filter: CanvasLayer = %Hd2dFilter
+@onready var _figures: MapViewFigures = %Figures
+@onready var _hud: CanvasLayer = %Hud
+@onready var _line: Label = %Line
 
 var _check_mode: bool = false
 var _quit_at_end: bool = false
@@ -78,6 +101,23 @@ var _mood: int = -1
 var _frames_speed: float = 1.0
 # Il punto in più chiesto con --at (x, z), se c'è.
 var _extra_point: Vector2 = Vector2.INF
+var _only_extra: bool = false
+# Quello che si è chiesto alla camera: il punto guardato, la vista, di quanto è girata.
+var _spot: Vector2 = Vector2.ZERO
+var _view: View = View.CLASSIC
+var _turn: float = 0.0
+# E dove è adesso: ci arriva piano, come quella della partita.
+var _shown_tilt: float = 0.0
+var _shown_distance: float = 0.0
+var _shown_turn: float = 0.0
+var _shown_ground: float = 0.0
+var _shown_lift: float = 0.0
+# L'inclinazione vera, con l'alzata: quella che seguono figure e oggetti.
+var _eye_tilt: float = 0.0
+# Chi dice di quanto alzarla perché non finisca sotto terra.
+var _lifter: MapViewCamera
+var _slow: bool = false
+var _mood_shown: int = 0
 var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _skipped: PackedStringArray = PackedStringArray()
@@ -86,20 +126,63 @@ var _skipped: PackedStringArray = PackedStringArray()
 func _ready() -> void:
 	_read_args()
 	_camera.fov = camera_config.fov_degrees
+	_terrain.mood_changed.connect(func(index: int) -> void: _mood_shown = index)
+	var by_hand: bool = not _check_mode and _tour_folder.is_empty() and _frames_folder.is_empty()
+	set_process(by_hand and map != null)
+	_hud.visible = by_hand
+	_figures.visible = by_hand
 	if map != null:
-		_look(map.start, View.CLASSIC, 0.0)
-	if _mood >= 0:
+		_lifter = MapViewCamera.new(map)
+		_mood_shown = map.default_mood
+		look(map.start, View.CLASSIC, 0.0)
+	if _mood >= 0 and not _check_mode:
 		_terrain.apply_mood(_mood)
+	var saved: bool = true
 	if _check_mode:
 		await _run_checks()
 	if not _tour_folder.is_empty():
-		await _run_tour()
+		saved = await _run_tour() and saved
 	if not _frames_folder.is_empty():
-		await _run_frames()
+		saved = await _run_frames() and saved
 	if _check_mode:
-		_finish()
+		_finish(saved)
 	elif _quit_at_end:
-		get_tree().quit(0)
+		get_tree().quit(0 if saved else 1)
+
+
+func _process(delta: float) -> void:
+	advance(Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down"), delta)
+	_line.text = _status_line()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_1, KEY_2, KEY_3:
+			_terrain.apply_mood(key.physical_keycode - KEY_1)
+		KEY_F:
+			_view = ((_view + 1) % View.size()) as View
+		KEY_Q:
+			_turn = maxf(_turn - turn_degrees(), -turn_degrees())
+		KEY_E:
+			_turn = minf(_turn + turn_degrees(), turn_degrees())
+		KEY_G:
+			_figures.visible = not _figures.visible
+		KEY_H:
+			_filter.visible = not _filter.visible
+		KEY_T:
+			_slow = not _slow
+			_terrain.on_sim_speed_changed(time_config.focus_speed if _slow else time_config.normal_speed)
+
+
+## La riga in alto a sinistra: cosa si sta guardando, e i tasti.
+func _status_line() -> String:
+	return "%s  ·  vista %s%s  ·  %s     |     WASD muovi   1 2 3 atmosfera   F vista   Q E gira   G figure   H filtro   T tempo" % [
+			map.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view],
+			"" if is_zero_approx(_turn) else " girata %+.0f°" % _turn,
+			"tempo lento" if _slow else "tempo normale"]
 
 
 func _read_args() -> void:
@@ -108,6 +191,8 @@ func _read_args() -> void:
 			_check_mode = true
 		elif arg == "--quit-at-end":
 			_quit_at_end = true
+		elif arg == "--only-at":
+			_only_extra = true
 		elif arg.begins_with("--tour="):
 			_tour_folder = arg.trim_prefix("--tour=")
 		elif arg.begins_with("--frames="):
@@ -127,7 +212,7 @@ func _read_args() -> void:
 
 
 ## I punti del giro: nome (per i file) e posto (x, z).
-func _tour_points() -> Array[Dictionary]:
+func tour_points() -> Array[Dictionary]:
 	var north: int = 0 if map.fords[0].y < map.fords[1].y else 1
 	var center: Vector2 = map.field.get_center()
 	return [
@@ -186,22 +271,111 @@ func _view_distance(view: View) -> float:
 	return camera_config.distance
 
 
+## Mette la camera come quella della partita: guarda il punto `at` del
+## terreno, con l'inclinazione e la distanza della vista, girata di `turn` gradi.
+## Subito, senza passaggi; le figure le vanno attorno.
+func look(at: Vector2, view: View, turn: float) -> void:
+	aim(at, view, turn)
+	_figures.place_at(_spot)
+	_tell_turned()
+
+
+## Solo la camera: figure e oggetti restano come sono (per le prove che ne guardano tante).
+func aim(at: Vector2, view: View, turn: float) -> void:
+	_spot = at
+	_view = view
+	_turn = turn
+	_settle_camera()
+
+
+## Finisce subito il passaggio della camera e delle figure.
+func settle() -> void:
+	look(_spot, _view, _turn)
+
+
+## Sposta il punto guardato per `delta` secondi: `direction` è come la si vede sullo
+## schermo (x = destra, y = in giù). Camera e figure gli vanno dietro.
+func advance(direction: Vector2, delta: float) -> void:
+	var step: Vector2 = CameraConfig.turn_ground(direction, _turn) * WALK_SPEED * delta
+	_spot = (_spot + step).clamp(map.field.position, map.field.end)
+	var share: float = 1.0 - exp(-camera_config.transition_speed * delta)
+	_shown_tilt = lerpf(_shown_tilt, _view_tilt(_view), share)
+	_shown_distance = lerpf(_shown_distance, _view_distance(_view), share)
+	_shown_turn = lerpf(_shown_turn, _turn, share)
+	_shown_ground = lerpf(_shown_ground, map.height_at(_spot), share)
+	_place_camera(share, LIFT_SPEED * delta)
+	_figures.follow(_spot, delta)
+	_tell_turned()
+
+
+func spot() -> Vector2:
+	return _spot
+
+
+func current_view() -> View:
+	return _view
+
+
+func eye() -> Vector3:
+	return _camera.global_position
+
+
+func shown_tilt() -> float:
+	return _eye_tilt
+
+
+func shown_lift() -> float:
+	return _shown_lift
+
+
+func figures() -> MapViewFigures:
+	return _figures
+
+
+func filter() -> CanvasLayer:
+	return _filter
+
+
+func terrain() -> MapTerrain:
+	return _terrain
+
+
 ## Di quanti gradi gira la camera nel Focus e nella raffica, al massimo.
-func _turn_degrees() -> float:
+func turn_degrees() -> float:
 	return maxf(camera_config.focus_turn_degrees, camera_config.burst_turn_degrees)
 
 
-## Mette la camera come quella della partita: guarda il punto `at` del
-## terreno, con l'inclinazione e la distanza della vista, girata di `turn` gradi.
-func _look(at: Vector2, view: View, turn: float) -> void:
-	var target := Vector3(at.x, map.height_at(at), at.y)
-	var tilt: float = _view_tilt(view)
-	var offset: Vector3 = CameraConfig.eye_offset_for(tilt, _view_distance(view))
-	_camera.global_transform = Transform3D(CameraConfig.sprite_basis(tilt, turn),
-			target + offset.rotated(Vector3.UP, deg_to_rad(turn)))
-	# Gli oggetti disegnati seguono la camera, come nel gioco coi suoi segnali.
-	_props.on_tilt_changed(tilt)
-	_props.on_turn_changed(turn)
+func _settle_camera() -> void:
+	_shown_tilt = _view_tilt(_view)
+	_shown_distance = _view_distance(_view)
+	_shown_turn = _turn
+	_shown_ground = map.height_at(_spot)
+	_place_camera(1.0)
+
+
+# Mette la camera dov'è arrivata, alzandola di quanto serve: `share` è quanta strada fa
+# adesso verso l'alzata giusta, e `most` al massimo quante unità. Mai però sotto quella che la tiene fuori da terra.
+# Alzata, continua a guardare lo stesso punto: si inclina di più.
+func _place_camera(share: float, most: float = INF) -> void:
+	var offset: Vector3 = CameraConfig.eye_offset_for(_shown_tilt, _shown_distance)
+	# L'altezza del punto guardato arriva in ritardo: la differenza conta come alzata.
+	var late: float = map.height_at(_spot) - _shown_ground
+	var needed: Vector2 = (_lifter.lift_for(_spot, _shown_tilt, _shown_distance, _shown_turn)
+			+ Vector2.ONE * late).max(Vector2.ZERO)
+	var step: float = clampf((needed.y - _shown_lift) * share, -most, most)
+	_shown_lift = maxf(_shown_lift + step, needed.x)
+	offset.y += _shown_lift
+	_eye_tilt = rad_to_deg(atan2(offset.y, offset.z))
+	_camera.global_transform = Transform3D(CameraConfig.sprite_basis(_eye_tilt, _shown_turn),
+			Vector3(_spot.x, _shown_ground, _spot.y) + offset.rotated(Vector3.UP, deg_to_rad(_shown_turn)))
+
+
+# Oggetti e figure disegnati seguono la camera, come nel gioco coi suoi segnali.
+func _tell_turned() -> void:
+	var tilt: float = shown_tilt()
+	for drawn: Node in [_props, _figures]:
+		drawn.call(&"on_tilt_changed", tilt)
+		drawn.call(&"on_turn_changed", _shown_turn)
 
 
 ## L'immagine dello schermo, dopo che le ultime modifiche sono state disegnate.
@@ -214,61 +388,75 @@ func _grab() -> Image:
 	return image
 
 
-func _run_tour() -> void:
+## Vero se tutte le immagini sono state scritte.
+func _run_tour() -> bool:
 	if not _has_screen():
-		print("Il giro vuole uno schermo: rilancia con xvfb-run.")
-		return
+		push_error("Il giro vuole uno schermo: rilancia con xvfb-run.")
+		return false
 	DirAccess.make_dir_recursive_absolute(_tour_folder)
 	_filter.visible = true
 	_freeze_water()
-	var saved: int = 0
-	var gorge: Vector2 = _gorge_mouth()
-	var points: Array[Dictionary] = _tour_points()
+	# Ogni vista del giro: nome, punto, vista, girata.
+	var shots: Array[Array] = []
+	var points: Array[Dictionary] = tour_points()
+	if _only_extra:
+		points.clear()
 	if _extra_point.is_finite():
 		points.append({"name": "punto", "at": _extra_point})
+	for point: Dictionary in points:
+		shots.append([point["name"], point["at"], View.CLASSIC, 0.0])
+		shots.append([point["name"], point["at"], View.FOCUS, turn_degrees()])
+	if not _only_extra:
+		# In più: su per la gola del torrente, dalla vista più bassa.
+		shots.append(["gola", _gorge_mouth(), View.WINDUP, 0.0])
+	var saved: int = 0
 	for mood: int in map.moods.size():
 		_terrain.apply_mood(mood)
-		var label: String = map.moods[mood].label
-		for point: Dictionary in points:
-			for view: View in [View.CLASSIC, View.FOCUS]:
-				_look(point["at"], view, _turn_degrees() if view == View.FOCUS else 0.0)
-				saved += await _save_shot(_tour_folder, "%s_%s_%s" % [label, point["name"], VIEW_NAMES[view]])
-		# In più: su per la gola del torrente, dalla vista più bassa.
-		_look(gorge, View.WINDUP, 0.0)
-		saved += await _save_shot(_tour_folder, "%s_gola_%s" % [label, VIEW_NAMES[View.WINDUP]])
+		for shot: Array in shots:
+			look(shot[1], shot[2], shot[3])
+			var file_name: String = "%s_%s_%s" % [map.moods[mood].label, shot[0], VIEW_NAMES[shot[2]]]
+			for with_figures: bool in [false, true]:
+				_figures.visible = with_figures
+				if await _save_shot(_tour_folder, file_name + ("_figure" if with_figures else "")):
+					saved += 1
+	_figures.visible = false
 	_terrain.apply_mood(map.default_mood)
-	_look(map.start, View.CLASSIC, 0.0)
+	look(map.start, View.CLASSIC, 0.0)
 	_terrain.on_sim_speed_changed(1.0)
-	print("Giro della mappa: %d immagini %s in %s" % [saved,
+	var wanted: int = map.moods.size() * shots.size() * 2
+	print("Giro della mappa: %d immagini su %d, %s, in %s" % [saved, wanted,
 			get_viewport().get_texture().get_size(), _tour_folder])
+	return saved == wanted
 
 
-## La stessa vista in momenti vicini, per giudicare come si muove l'acqua.
-func _run_frames() -> void:
+## La stessa vista in momenti vicini, per giudicare come si muove l'acqua. Vero se
+## tutte le immagini sono state scritte.
+func _run_frames() -> bool:
 	if not _has_screen():
-		print("La sequenza vuole uno schermo: rilancia con xvfb-run.")
-		return
+		push_error("La sequenza vuole uno schermo: rilancia con xvfb-run.")
+		return false
 	DirAccess.make_dir_recursive_absolute(_frames_folder)
 	_filter.visible = true
 	_freeze_water()
-	var spot: Vector2 = _extra_point if _extra_point.is_finite() else map.fords[0]
+	var place: Vector2 = _extra_point if _extra_point.is_finite() else map.fords[0]
+	var all_saved: bool = true
 	for view: View in [View.CLASSIC, View.FOCUS]:
-		_look(spot, view, _turn_degrees() if view == View.FOCUS else 0.0)
+		look(place, view, turn_degrees() if view == View.FOCUS else 0.0)
 		for frame: int in FRAME_COUNT:
 			_terrain.set_water_time(STILL_WATER_SECONDS + frame * FRAME_SECONDS * _frames_speed)
-			await _save_shot(_frames_folder, "%s_%d" % [VIEW_NAMES[view], frame])
+			all_saved = await _save_shot(_frames_folder, "%s_%d" % [VIEW_NAMES[view], frame]) and all_saved
 	_terrain.on_sim_speed_changed(1.0)
 	print("Sequenza dell'acqua: %d immagini per vista in %s" % [FRAME_COUNT, _frames_folder])
+	return all_saved
 
 
-func _save_shot(folder: String, file_name: String) -> int:
+func _save_shot(folder: String, file_name: String) -> bool:
 	var image: Image = await _grab()
 	var error: Error = image.save_png(folder.path_join(file_name + ".png"))
 	if error != OK:
 		push_error("Giro della mappa: non riesco a scrivere %s (%s)." % [file_name,
 				error_string(error)])
-		return 0
-	return 1
+	return error == OK
 
 
 # ---------------------------------------------------------------------------
@@ -299,29 +487,36 @@ func _run_checks() -> void:
 		_check(result.what, result.ok, result.detail)
 	for result: MapChecksRocks.Result in MapChecksProps.run(map, _props):
 		_check(result.what, result.ok, result.detail)
+	_figures.visible = true
+	for result: MapChecksRocks.Result in await MapChecksView.run(self):
+		_check(result.what, result.ok, result.detail)
+	_figures.visible = false
 	if not _has_screen():
-		for what: String in ["vuoto", "tinte piatte", "scuro", "non nero", "avanti e indietro",
-				"ritorno", "si vedono"]:
+		for what: String in SCREEN_CHECKS:
 			_skip(what)
 		return
 	_freeze_water()
 	# La partenza pulita: l'immagine prima che qualcuno tocchi l'atmosfera.
 	_filter.visible = true
-	_look(map.start, View.CLASSIC, 0.0)
+	look(map.start, View.CLASSIC, 0.0)
 	var clean_start: Image = await _grab()
-	await _check_void()
+	await _check_void("vuoto")
+	await _check_void("schermo largo", WIDE_SCREEN)
+	await _check_void("schermo stretto", NARROW_SCREEN)
 	await _check_flat_tones()
 	await _check_dark()
 	await _check_back_and_forth(clean_start)
+	var contrast: MapChecksRocks.Result = await MapChecksView.check_contrast(self, _grab)
+	_check(contrast.what, contrast.ok, contrast.detail)
 	# L'acqua al guado, da vicino e senza filtro: deve cambiare solo lei.
 	_filter.visible = false
-	_look(map.fords[0], View.FOCUS, 0.0)
+	look(map.fords[0], View.FOCUS, 0.0)
 	var wrap: MapChecksRocks.Result = await MapChecksWater.check_wrap(_terrain, _grab)
 	_check(wrap.what, wrap.ok, wrap.detail)
 	# Gli oggetti disegnati, uno per uno da vicino, sempre senza filtro e ad acqua ferma.
 	_freeze_water()
 	var shown: MapChecksRocks.Result = await MapChecksProps.check_shown(map, _props, _camera,
-			func(spot: Vector2) -> void: _look(spot, View.FOCUS, 0.0), _grab)
+			func(place: Vector2) -> void: look(place, View.FOCUS, 0.0), _grab)
 	_check(shown.what, shown.ok, shown.detail)
 	_filter.visible = true
 	_terrain.on_sim_speed_changed(1.0)
@@ -489,46 +684,84 @@ func _check_terrain() -> void:
 
 ## Da nessuna vista si deve vedere dove finisce il terreno: fondo magenta,
 ## niente foschia, niente filtro, e nessun pixel deve restare magenta.
-func _check_void() -> void:
+func _check_void(what: String, size: Vector2i = Vector2i.ZERO) -> void:
 	if map.moods.is_empty():
-		_check("vuoto", false, "senza atmosfere non c'è niente da disegnare")
+		_check(what, false, "senza atmosfere non c'è niente da disegnare")
 		return
 	var plain: MapMood = map.moods[0].duplicate()
 	plain.sky_color = VOID_COLOR
 	plain.fog_density = 0.0
 	_terrain.show_mood(plain)
 	_filter.visible = false
+	# Per una finestra di un'altra forma: lo stesso mondo, disegnato a parte a quella
+	# misura (la finestra del gioco tiene sempre il 16:9, con le bande nere).
+	var other: SubViewport = _other_screen(size) if size != Vector2i.ZERO else null
 	# La controprova: guardando in su, lontano dal terreno, tutto deve essere
 	# vuoto. Se no il fondo magenta non c'è e contare i pixel non direbbe niente.
 	_camera.global_transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0),
 			Vector3(0.0, map.height_max + 1.0, 0.0))
-	var sky: Image = await _grab()
+	var sky: Image = await _grab_from(other)
 	var sky_pixels: int = _count_void(sky)
 	if sky_pixels != sky.get_width() * sky.get_height():
 		_filter.visible = true
 		_terrain.apply_mood(map.default_mood)
-		_check("vuoto", false, "guardando il cielo solo %d pixel su %d sono del colore del vuoto: la prova non vale" % [
+		_close_screen(other)
+		_check(what, false, "guardando il cielo solo %d pixel su %d sono del colore del vuoto: la prova non vale" % [
 				sky_pixels, sky.get_width() * sky.get_height()])
 		return
-	var points: Array[Dictionary] = _tour_points()
+	var points: Array[Dictionary] = tour_points()
 	points.append({"name": "gola", "at": _gorge_mouth()})
-	var turn: float = _turn_degrees()
+	var turn: float = turn_degrees()
 	var shots: int = 0
 	var holes: PackedStringArray = PackedStringArray()
 	for point: Dictionary in points:
 		for view: View in [View.CLASSIC, View.FOCUS, View.WINDUP]:
 			for side: float in [-1.0, 0.0, 1.0]:
-				_look(point["at"], view, side * turn)
-				var pixels: int = _count_void(await _grab())
+				look(point["at"], view, side * turn)
+				var pixels: int = _count_void(await _grab_from(other))
 				shots += 1
 				if pixels > 0:
 					holes.append("%s %s %+d° (%d pixel)" % [point["name"], VIEW_NAMES[view],
 							roundi(side * turn), pixels])
 	_filter.visible = true
 	_terrain.apply_mood(map.default_mood)
-	_check("vuoto", holes.is_empty(), "%d viste (%d punti, 3 viste, girata -%d, 0, +%d): %s" % [
-			shots, points.size(), roundi(turn), roundi(turn),
+	_close_screen(other)
+	_check(what, holes.is_empty(), "%d×%d, %d viste (%d punti, 3 viste, girata -%d, 0, +%d): %s" % [
+			sky.get_width(), sky.get_height(), shots, points.size(), roundi(turn), roundi(turn),
 			"nessun pixel di vuoto" if holes.is_empty() else "vuoto in " + ", ".join(holes)])
+
+
+# Uno schermo in più, di un'altra misura, con una camera sua. Intanto la finestra non
+# disegna il mondo: sarebbe lavoro doppio.
+func _other_screen(size: Vector2i) -> SubViewport:
+	var screen := SubViewport.new()
+	screen.size = size
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var lens := Camera3D.new()
+	lens.fov = _camera.fov
+	screen.add_child(lens)
+	add_child(screen)
+	lens.current = true
+	get_viewport().disable_3d = true
+	return screen
+
+
+func _close_screen(screen: SubViewport) -> void:
+	if screen != null:
+		get_viewport().disable_3d = false
+		screen.queue_free()
+
+
+# L'immagine di quello che guarda la camera, sulla finestra (null) o su un altro schermo.
+func _grab_from(screen: SubViewport) -> Image:
+	if screen == null:
+		return await _grab()
+	screen.get_camera_3d().global_transform = _camera.global_transform
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image: Image = screen.get_texture().get_image()
+	image.convert(Image.FORMAT_RGB8)
+	return image
 
 
 func _count_void(image: Image) -> int:
@@ -555,7 +788,7 @@ func _check_flat_tones() -> void:
 		_terrain.show_mood(plain)
 		var counts: PackedStringArray = PackedStringArray()
 		for view: View in [View.CLASSIC, View.FOCUS]:
-			_look(map.start, view, _turn_degrees() if view == View.FOCUS else 0.0)
+			look(map.start, view, turn_degrees() if view == View.FOCUS else 0.0)
 			var soft: int = _count_soft(await _grab())
 			worst = maxi(worst, soft)
 			counts.append("%s %d" % [VIEW_NAMES[view], soft])
@@ -612,7 +845,7 @@ func _is_soft(value: PackedInt32Array, at: int, stride: int, width: int) -> bool
 ## ogni immagine deve stare sotto i limiti della mappa.
 func _check_dark() -> void:
 	_filter.visible = true
-	var points: Array[Dictionary] = _tour_points()
+	var points: Array[Dictionary] = tour_points()
 	var too_much: PackedStringArray = PackedStringArray()
 	var too_black: PackedStringArray = PackedStringArray()
 	var summary: PackedStringArray = PackedStringArray()
@@ -625,7 +858,7 @@ func _check_dark() -> void:
 		var top_luma: float = 0.0
 		var top_saturation: float = 0.0
 		for point: Dictionary in points:
-			_look(point["at"], View.CLASSIC, 0.0)
+			look(point["at"], View.CLASSIC, 0.0)
 			var stats: Vector3 = _image_stats(await _grab())
 			luma += stats.x / points.size()
 			saturation += stats.y / points.size()
@@ -682,7 +915,7 @@ func _check_back_and_forth(clean_start: Image) -> void:
 		_check("avanti e indietro", false, "servono almeno due atmosfere")
 		return
 	_filter.visible = true
-	_look(map.start, View.CLASSIC, 0.0)
+	look(map.start, View.CLASSIC, 0.0)
 	_terrain.apply_mood((map.default_mood + 1) % map.moods.size())
 	var other: Image = await _grab()
 	_terrain.apply_mood(map.default_mood)
@@ -715,7 +948,7 @@ func _skip(what: String) -> void:
 	print("[--] ", what, ": saltato, vuole uno schermo")
 
 
-func _finish() -> void:
+func _finish(saved: bool) -> void:
 	var ok: bool = false
 	if not _failures.is_empty():
 		print("Vetrina della mappa: non va: %s." % ", ".join(_failures))
@@ -730,4 +963,4 @@ func _finish() -> void:
 		ok = true
 		print("Vetrina della mappa: tutto come previsto (%d controlli)." % _checks)
 	if _quit_at_end:
-		get_tree().quit(0 if ok else 1)
+		get_tree().quit(0 if ok and saved else 1)

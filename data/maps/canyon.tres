@@ -152,6 +152,7 @@ max_walk_slope_degrees = 10.0
 max_screen_drop = 2.0
 max_field_obstacle_height = 2.5
 max_decor_height = 0.4
+view_clearance = 1.0
 max_border_gap = 0.5
 border_check_step = 0.5
 border_fall_probe = 3.0

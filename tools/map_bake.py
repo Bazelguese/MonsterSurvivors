@@ -452,6 +452,7 @@ def write_map(build):
          ("max_screen_drop", tres_number(recipe.MAX_SCREEN_DROP)),
          ("max_field_obstacle_height", tres_number(recipe.MAX_FIELD_OBSTACLE)),
          ("max_decor_height", tres_number(recipe.MAX_DECOR)),
+         ("view_clearance", tres_number(recipe.VIEW_CLEARANCE)),
          ("max_border_gap", tres_number(recipe.MAX_BORDER_GAP)),
          ("border_check_step", tres_number(recipe.BORDER_CHECK_STEP)),
          ("border_fall_probe", tres_number(recipe.BORDER_FALL_PROBE)),
