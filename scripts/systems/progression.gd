@@ -54,6 +54,25 @@ const KIND_COUNT: int = 8
 ## prenderla vuol dire sostituire una mossa, e i potenziamenti delle mosse
 ## (move_upgrades). Vuoto: non lo dice, e niente carte di potenziamento.
 @export var squad_config: SquadConfig
+## I numeri di partenza del domatore e del Focus, solo per scrivere sulle
+## carte del domatore il valore "prima → dopo" (2026-12-22). Vuoti: quelle
+## carte dicono solo la frase.
+@export var tamer_data: TamerData
+@export var time_config: TimeConfig
+
+## Il genere di una carta com'è scritto in alto a destra (CardData.Kind).
+const KIND_TAGS: PackedStringArray = ["POTENZIAMENTO", "REAZIONE", "DOMATORE", "LIVELLO", "ESPERIENZA", "STATISTICA", "MOSSA NUOVA", "POTENZIAMENTO"]
+## Come si chiama sulla carta ogni numero di una mossa che un potenziamento
+## fa crescere (i nomi sono quelli di TechniqueData).
+const MOVE_NUMBER_NAMES: Dictionary = {
+	"damage": "DANNO", "damage_per_second": "DANNO AL SECONDO", "radius": "RAGGIO", "width": "LARGHEZZA",
+	"angle_degrees": "ANGOLO", "hit_radius": "RAGGIO DEL COLPO", "burst_radius": "RAGGIO DELLO SCOPPIO",
+	"trap_spread": "APERTURA", "kill_terror_radius": "RAGGIO DEL TERRORE", "kill_corrupt_radius": "RAGGIO DELLA CORRUZIONE",
+	"attack_range": "GITTATA", "chain_range": "SALTO", "cooldown": "RICARICA", "duration": "DURATA",
+	"stun_seconds": "STORDIMENTO", "terror_seconds": "TERRORE", "barrier_life": "VITA DELLA BARRIERA",
+}
+## Quante righe di numeri al massimo su una carta.
+const MAX_FACT_ROWS: int = 2
 
 var level: int = 1
 var xp: float = 0.0
@@ -77,6 +96,19 @@ var _squad_types: Array[TypeData] = []
 var _move_files: Array[TechniqueData] = []
 var _move_owner_slots: PackedInt32Array = PackedInt32Array()
 var _move_upgrades: Array = []
+# Le mosse com'è adesso ognuna in campo (stesso ordine di _move_files): da qui
+# le carte di potenziamento leggono il valore di prima.
+var _move_live: Array[TechniqueData] = []
+# Quanto vale adesso ogni numero cambiato dalle carte di reazione e del
+# domatore ("reazione o dati/nome del numero" -> valore): la progressione fa
+# lo stesso conto di chi applica la carta, per scrivere "prima → dopo".
+var _card_values: Dictionary = {}
+# Quanto hanno dato finora le carte statistica ("slot/statistica" -> somma).
+var _stat_cards: Dictionary = {}
+# Vita massima del domatore e Focus massimo veri, se arrivano i loro segnali
+# (-1 = non si sa: vale il conto delle carte).
+var _tamer_max_hp: float = -1.0
+var _focus_max: float = -1.0
 # Le mosse prese con una carta "mossa nuova" in questa pausa, che il mostro
 # non ha ancora nei posti (aspetta di scegliere chi sostituire): non si
 # ripropongono nella stessa pausa. Array di [slot, mossa].
@@ -87,6 +119,7 @@ var _monster_names: PackedStringArray = PackedStringArray()
 var _monster_sprites: Array[Texture2D] = []
 var _monster_levels: PackedInt32Array = PackedInt32Array()
 var _monster_needed: PackedFloat32Array = PackedFloat32Array()
+var _monster_xp: PackedFloat32Array = PackedFloat32Array()
 var _levels_known: bool = false
 # Lo stadio di ogni mostro (dalla squadra).
 var _monster_stages: PackedInt32Array = PackedInt32Array()
@@ -120,6 +153,7 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_squad_types.clear()
 	_squad_moves.clear()
 	_move_files.clear()
+	_move_live = techniques.duplicate()
 	_move_owner_slots = owner_slots.duplicate()
 	# Il conto dei potenziamenti arriva subito dopo (technique_upgrades_changed).
 	_move_upgrades.clear()
@@ -171,6 +205,9 @@ func on_technique_upgrades_changed(upgrades: Array) -> void:
 ## va con lui.
 func on_monster_replaced(monster: int, _data: MonsterData, _level: int, _passive: PassiveData) -> void:
 	_claimed_moves = _claimed_moves.filter(func(entry: Array) -> bool: return entry[0] != monster)
+	for key: String in _stat_cards.keys():
+		if key.begins_with("%d/" % monster):
+			_stat_cards.erase(key)
 
 
 ## Da collegare al segnale pact_accepted del sistema Patto: il costo "rinunci
@@ -218,14 +255,16 @@ func on_monster_sprites_changed(sprites: Array[Texture2D]) -> void:
 
 ## Da collegare al segnale level_changed dei Livelli dei mostri: il livello di
 ## ogni mostro, per scriverlo sulle carte e per aiutare chi è indietro.
-func on_monster_level_changed(monster: int, monster_level: int, _xp: float, needed: float) -> void:
+func on_monster_level_changed(monster: int, monster_level: int, monster_xp: float, needed: float) -> void:
 	if monster < 0:
 		return
 	if _monster_levels.size() <= monster:
 		_monster_levels.resize(monster + 1)
 		_monster_needed.resize(monster + 1)
+		_monster_xp.resize(monster + 1)
 	_monster_levels[monster] = monster_level
 	_monster_needed[monster] = needed
+	_monster_xp[monster] = monster_xp
 	_levels_known = true
 
 
@@ -248,6 +287,7 @@ func on_card_picked(index: int) -> void:
 			discarded.append(_offer[k])
 	if chosen.kind == CardData.Kind.NEW_MOVE and chosen.monster >= 0:
 		_claimed_moves.append([chosen.monster, chosen.technique])
+	_remember_card(chosen)
 	card_applied.emit(chosen)
 	cards_resolved.emit(chosen, discarded)
 	_pending_levels -= 1
@@ -316,6 +356,7 @@ func _offer_cards(avoid: Array[CardData]) -> void:
 	var targets: PackedStringArray = PackedStringArray()
 	for offered: CardData in _offer:
 		targets.append(_target_text(offered))
+		offered.facts = facts_of(offered)
 	# Il livello della proposta: l'ultimo raggiunto meno quelli ancora da scegliere dopo.
 	cards_offered.emit(level - _pending_levels + 1, _offer, targets, _rerolls_left)
 
@@ -631,6 +672,212 @@ func _target_text(candidate: CardData) -> String:
 		CardData.Kind.REACTION:
 			return "Reazione  ·  %s" % candidate.reaction.display_name
 	return "Domatore"
+
+
+# --- I fatti delle carte (2026-12-22) ----------------------------------------------
+# Genere, titolo, righe "prima → dopo" e tacche di ogni carta proposta, per la
+# schermata (ChoiceCard). La progressione sa a chi va la carta e fa lo stesso
+# conto di chi la applica; i valori veri restano nei sistemi che li possiedono.
+
+## Da collegare al segnale hp_changed del domatore: la sua vita massima vera
+## (la cambiano anche i patti), per la carta che la fa crescere.
+func on_tamer_hp_changed(_hp: int, max_hp: int) -> void:
+	_tamer_max_hp = max_hp
+
+
+## Da collegare al segnale focus_amount_changed del sistema Tempo: il Focus
+## massimo vero, per la carta che lo fa crescere.
+func on_focus_amount_changed(_amount: float, maximum: float) -> void:
+	_focus_max = maximum
+
+
+## Quello che la schermata scrive di una carta proposta.
+func facts_of(card: CardData) -> ChoiceFacts:
+	var facts: ChoiceFacts = ChoiceFacts.new()
+	facts.tag = KIND_TAGS[card.kind]
+	facts.title = card.display_name
+	if card.monster >= 0:
+		facts.who = "%s · Liv. %d" % [card.monster_name, card.monster_level] if _levels_known else card.monster_name
+	match card.kind:
+		CardData.Kind.UPGRADE:
+			_upgrade_facts(card, facts)
+		CardData.Kind.TECHNIQUE:
+			facts.subtitle = card.technique.display_name if card.technique != null else ""
+			facts.sentence = card.description
+		CardData.Kind.NEW_MOVE:
+			_new_move_facts(card, facts)
+		CardData.Kind.LEVEL:
+			facts.add_row("LIVELLO", str(card.monster_level), str(card.monster_level + card.levels))
+			facts.sentence = card.description
+		CardData.Kind.EXPERIENCE:
+			_experience_facts(card, facts)
+		CardData.Kind.STAT:
+			var before: float = _stat_cards.get("%d/%d" % [card.monster, card.stat], 0.0)
+			facts.add_row("DALLE CARTE", "+%d%%" % roundi(before * 100.0), "+%d%%" % roundi((before + card.stat_bonus) * 100.0))
+			facts.sentence = card.description
+		CardData.Kind.REACTION:
+			facts.who = "%s · %s + %s" % [card.reaction.display_name, card.reaction.element_a.display_name, card.reaction.element_b.display_name]
+			facts.emblem = PackedColorArray([card.reaction.element_a.color, card.reaction.element_b.color])
+			_value_facts(card, facts)
+		CardData.Kind.TAMER:
+			facts.who = "Domatore"
+			facts.emblem = PackedColorArray([Color.WHITE])
+			_value_facts(card, facts)
+	return facts
+
+
+# Potenziamento di una mossa: il numero (o i due numeri) che cresce, dal
+# valore che la mossa ha adesso in campo, e le tacche di quel tipo; per
+# un'alterazione la sua frase e quanti tipi la mossa ha già.
+func _upgrade_facts(card: CardData, facts: ChoiceFacts) -> void:
+	var move: TechniqueData = card.technique
+	if move == null or squad_config == null or squad_config.move_upgrades == null:
+		facts.sentence = card.description
+		return
+	var rules: MoveUpgradesConfig = squad_config.move_upgrades
+	var index: int = -1
+	for k: int in _move_files.size():
+		if _move_files[k] == move and k < _move_owner_slots.size() and _move_owner_slots[k] == card.monster:
+			index = k
+			break
+	var taken: Dictionary = _move_upgrades[index] if index >= 0 and index < _move_upgrades.size() else {}
+	facts.title = move.display_name
+	if card.alteration != null:
+		facts.tag = "ALTERAZIONE"
+		if rules.alterations != null:
+			facts.tag = "ALTERAZIONE · %s" % rules.alterations.family_name(card.alteration.family).to_upper()
+		facts.subtitle = card.alteration.short_name.left(1).to_upper() + card.alteration.short_name.substr(1)
+		facts.sentence = card.description
+		facts.set_pips("TIPI DELLA MOSSA", taken.size(), 1, rules.max_kinds_per_move)
+		return
+	var kind: MoveUpgradeData = null
+	for candidate: MoveUpgradeData in rules.kinds:
+		if candidate.id == card.upgrade:
+			kind = candidate
+			break
+	if kind == null:
+		facts.sentence = card.description
+		return
+	var times: int = maxi(card.upgrade_times, 1)
+	var ratio: float = kind.factor(times) / kind.factor(times - 1)
+	var live: TechniqueData = _move_live[index] if index >= 0 and index < _move_live.size() and _move_live[index] != null else move
+	facts.subtitle = kind.card_name.left(1).to_upper() + kind.card_name.substr(1)
+	for property: String in kind.properties:
+		if facts.rows.size() >= MAX_FACT_ROWS or not property in live or absf(float(live.get(property))) <= 0.0:
+			continue
+		var before: float = float(live.get(property))
+		facts.add_row(MOVE_NUMBER_NAMES.get(property, kind.display_name.to_upper()), _move_number(property, before), _move_number(property, before * ratio),
+				kind.percent_text(1) if facts.rows.is_empty() else "")
+	facts.set_pips("QUESTO TIPO", times - 1, 1, kind.max_times)
+	# Le righe in più della descrizione (per esempio "Terzo tipo: poi...").
+	var extra: PackedStringArray = card.description.split("\n", false)
+	if extra.size() > 1:
+		facts.sentence = extra[extra.size() - 1]
+
+
+# Un numero di una mossa come lo legge chi gioca: secondi, gradi o unità.
+func _move_number(property: String, value: float) -> String:
+	if property == "cooldown" or property == "duration" or property.ends_with("_seconds"):
+		return "%s s" % ChoiceFacts.number(value)
+	if property.ends_with("_degrees"):
+		return "%s°" % ChoiceFacts.number(value)
+	return ChoiceFacts.number(value)
+
+
+# Mossa nuova: danno e ricarica della mossa, la sua descrizione e i posti.
+func _new_move_facts(card: CardData, facts: ChoiceFacts) -> void:
+	var move: TechniqueData = card.technique
+	# La descrizione della carta ha in fondo la frase "Nel duello: ...": sulla
+	# scheda sta a parte, in oro.
+	facts.sentence = card.description
+	if move == null:
+		return
+	facts.duel = TechniqueInfo.duel_line(move)
+	if facts.duel != "":
+		facts.sentence = card.description.replace(facts.duel, "").strip_edges()
+	# Danno e ricarica stanno già nelle righe del foglietto.
+	facts.sentence = ChoiceFacts.without_numbers(facts.sentence)
+	if move.damage > 0.0:
+		facts.add_row("DANNO", "", ChoiceFacts.number(move.damage))
+	elif move.damage_per_second > 0.0:
+		facts.add_row("DANNO AL SECONDO", "", ChoiceFacts.number(move.damage_per_second))
+	if move.cooldown > 0.0:
+		facts.add_row("RICARICA", "", "%s s" % ChoiceFacts.number(move.cooldown))
+	if squad_config != null and squad_config.move_slots > 0 and card.monster >= 0 and card.monster < _squad_moves.size():
+		var have: int = (_squad_moves[card.monster] as Array).size()
+		if have >= squad_config.move_slots:
+			facts.subtitle = "Posti pieni: sostituisce una mossa"
+			facts.set_pips("POSTI", have, 0, squad_config.move_slots)
+		else:
+			facts.set_pips("POSTI", have, 1, squad_config.move_slots)
+
+
+# Esperienza: quanta ne ha il mostro e quanta ne avrà (o il livello che prende).
+func _experience_facts(card: CardData, facts: ChoiceFacts) -> void:
+	facts.sentence = card.description
+	if card.monster < 0 or card.monster >= _monster_needed.size():
+		return
+	var needed: float = _monster_needed[card.monster]
+	var have: float = _monster_xp[card.monster]
+	var gain: float = needed * card.level_fraction
+	var after: String = "%d / %d" % [roundi(have + gain), roundi(needed)]
+	if have + gain >= needed:
+		after = "Liv. %d" % (card.monster_level + 1)
+	facts.add_row("ESPERIENZA", "%d / %d" % [roundi(have), roundi(needed)], after, "+%d" % roundi(gain))
+
+
+# Carta di una reazione o del domatore: il numero che cambia, prima e dopo.
+func _value_facts(card: CardData, facts: ChoiceFacts) -> void:
+	facts.sentence = card.description
+	var before: float = _card_value(card)
+	if is_nan(before):
+		return
+	var after: float = card.apply_to(before)
+	var note: String = ""
+	if not is_zero_approx(before) and is_zero_approx(card.add):
+		note = "%s%d%%" % ["+" if card.multiplier >= 1.0 else "", roundi((card.multiplier - 1.0) * 100.0)]
+	facts.add_row(card.value_label(), card.value_text(before), card.value_text(after), note)
+
+
+# La chiave del numero che una carta di reazione o del domatore cambia.
+func _card_key(card: CardData) -> String:
+	if card.kind == CardData.Kind.REACTION:
+		return "%d/%s" % [card.reaction.get_instance_id(), card.property] if card.reaction != null else ""
+	return "tamer/%s" % card.property
+
+
+# Quanto vale adesso il numero che la carta cambia (NAN = non si sa).
+func _card_value(card: CardData) -> float:
+	if card.kind == CardData.Kind.TAMER:
+		if card.property == &"max_hp" and _tamer_max_hp >= 0.0:
+			return _tamer_max_hp
+		if card.property == &"focus_max" and _focus_max >= 0.0:
+			return _focus_max
+	var key: String = _card_key(card)
+	if _card_values.has(key):
+		return _card_values[key]
+	var holder: Resource = null
+	if card.kind == CardData.Kind.REACTION:
+		holder = card.reaction
+	elif tamer_data != null and card.property in tamer_data:
+		holder = tamer_data
+	elif time_config != null and card.property in time_config:
+		holder = time_config
+	if holder == null or not card.property in holder:
+		return NAN
+	return float(holder.get(card.property))
+
+
+# Una carta è stata scelta: i conti che servono alle carte dopo.
+func _remember_card(card: CardData) -> void:
+	match card.kind:
+		CardData.Kind.REACTION, CardData.Kind.TAMER:
+			var before: float = _card_value(card)
+			if not is_nan(before):
+				_card_values[_card_key(card)] = card.apply_to(before)
+		CardData.Kind.STAT:
+			var key: String = "%d/%d" % [card.monster, card.stat]
+			_stat_cards[key] = float(_stat_cards.get(key, 0.0)) + card.stat_bonus
 
 
 # --- Passo M33b: Filone -----------------------------------------------------------

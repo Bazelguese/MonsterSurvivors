@@ -1,24 +1,26 @@
 class_name SquadSelect
 extends CanvasLayer
-## Schermata di scelta della squadra, prima della run: una carta per ogni
-## mostro del roster, se ne scelgono tanti quanti ne porta la classe del
-## domatore (senza classe scelta, quanti ne dice il roster). Passando a una
-## classe che ne porta meno restano fuori gli ultimi scelti.
-## Finché è aperta ferma tutti i tasti del gioco.
+## Schermata di scelta della squadra, prima della run: si scelgono tanti
+## mostri del roster quanti ne porta la classe del domatore (senza classe
+## scelta, quanti ne dice il roster). Passando a una classe che ne porta meno
+## restano fuori gli ultimi scelti. Finché è aperta ferma tutti i tasti del gioco.
 ##
-## Sotto le carte, per ogni mostro scelto, le 2 passive del suo stadio 1: una
-## è già scelta (la prima, o quella dell'ultima volta), clic per cambiarla.
-## Sotto le passive le sue mosse (piano delle mosse, M5): le firme dello stadio
-## 1 col rombo ◆ (ci sono da sole, non si tolgono) e il gruppo d'inizio, da cui
-## se ne scelgono 2 (squad.tres, start_move_count). Già scelte le prime 2, o
-## quelle dell'ultima volta. Clic su una mossa per prenderla o lasciarla; da
-## tastiera A e D scelgono il mostro, Q, E, R, F la prima, seconda, terza e
-## quarta mossa (come nella lista del Focus).
+## Per ogni mostro scelto si scelgono una passiva fra le 2 del suo stadio 1
+## (è già scelta la prima, o quella dell'ultima volta) e le mosse d'inizio
+## (piano delle mosse, M5): le firme dello stadio 1 ci sono da sole, e dal
+## gruppo d'inizio se ne scelgono 2 (squad.tres, start_move_count; già scelte
+## le prime 2, o quelle dell'ultima volta).
+##
+## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
+## poster (ChoicePoster) del mostro che si sta guardando, cioè quello sotto il
+## mouse o, se no, quello di cui si scelgono passiva e mosse; a destra il
+## titolo (ChoiceHeader), gli otto mostri come caselle (ChoiceTile; tasti da 1
+## a 8 o clic: dentro o fuori dalla squadra), poi passiva e mosse **di un
+## mostro alla volta** (le linguette coi nomi o A e D lo cambiano; Q, E, R, F
+## le sue mosse), le classi (Z, X, C) e "Inizia la run" (Invio).
 ##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa
 ## squadra, la stessa classe, le stesse passive e le stesse mosse, C riporta qui.
-## Dal 2026-12-19 in veste Elettrico (passo U3): carte e pulsanti inclinati del
-## colore dell'elemento, accesi quando sono scelti, scritte della veste.
 
 ## La classe del domatore è stata scelta. Parte subito prima di squad_chosen.
 signal class_chosen(tamer_class: ClassData)
@@ -38,59 +40,60 @@ signal choice_changed(added: bool)
 signal choice_refused
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
-## Misure pensate per lo schermo di riferimento (1920x1080): 8 carte in fila
-## con lo spazio fra l'una e l'altra stanno in 1840 px.
-const CARD_SIZE: Vector2 = Vector2(218.0, 300.0)
-## Una passiva da scegliere, una mossa da scegliere (2 per riga sotto le
-## passive), e l'altezza della fila di passive e mosse (resta la stessa anche
-## quando è vuota, così la schermata non salta).
-const PASSIVE_SIZE: Vector2 = Vector2(290.0, 92.0)
-const MOVE_SIZE: Vector2 = Vector2(290.0, 66.0)
-## La frase "Nel duello: ..." della mossa guardata.
-const DUEL_TEXT_COLOR: Color = Color(1.0, 0.86, 0.45)
-const LOADOUT_ROW_HEIGHT: float = 304.0
-## Quanto può essere larga tutta la fila, e lo spazio fra due mostri e fra due
-## pulsanti: con 4 mostri i pulsanti si stringono quanto serve per starci.
-const LOADOUT_ROW_WIDTH: float = 1840.0
-const LOADOUT_GAP: float = 24.0
-const LOADOUT_BUTTON_GAP: float = 8.0
-## Le descrizioni nei pulsanti stretti: righe più vicine (pixel), lettere più piccole.
-const NARROW_LINE_SPACING: int = -5
-const NARROW_FONT_SIZE: int = 11
-## Lo sprite dello stadio 1 sulla carta.
-const SPRITE_SIZE: Vector2 = Vector2(80.0, 80.0)
-const CLASS_CARD_SIZE: Vector2 = Vector2(590.0, 102.0)
 ## I tasti delle classi, nell'ordine delle classi del roster (azioni class_1-3).
 const CLASS_KEYS: PackedStringArray = ["Z", "X", "C"]
 ## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4).
 const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
-## Il colore del mostro su cui agiscono A, D e Q, E, R, F.
-const CURRENT_COLOR: Color = Color(1.0, 0.85, 0.4)
-const SELECTED_TINT: Color = Color(1.0, 1.0, 1.0)
-const IDLE_TINT: Color = Color(0.82, 0.82, 0.86)
-## Veste Elettrico: il colore del pulsante per iniziare e delle carte delle classi.
-const START_COLOR: Color = Color(0.3, 0.9, 0.5)
 const CLASS_COLOR: Color = Color(1.0, 0.78, 0.25)
 const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
-const BOSS_DUEL_COLOR: Color = Color(0.9, 0.35, 0.6)
+const GOLD: Color = Color(1.0, 0.8, 0.3)
+const BACK_COLOR: Color = Color(0.04, 0.045, 0.08, 1.0)
+const DIM: Color = Color(1.0, 1.0, 1.0, 0.82)
+## Dove stanno i pezzi (pixel dall'alto). Ogni fila comincia dove passa il
+## taglio del poster alla sua altezza, più EDGE_MARGIN: così le file scendono
+## a scalare lungo la diagonale e nessuna finisce sopra il poster. A destra
+## finiscono tutte entro il bordo del titolo (ChoiceHeader.RIGHT).
+const EDGE_MARGIN: float = 26.0
+const HEADER_SIZE: int = 120
+## Gli otto mostri: quanti per riga, misura di una casella, spazio fra due,
+## di quanto la seconda riga sta più a destra, da dove parte la prima riga.
+const ROSTER_COLUMNS: int = 4
+const ROSTER_TILE: Vector2 = Vector2(266.0, 96.0)
+const ROSTER_GAP: Vector2 = Vector2(8.0, 12.0)
+const ROSTER_TOP: float = 218.0
+## Passiva e mosse del mostro guardato: le linguette coi nomi, la riga che
+## dice cosa scegliere, le passive, le mosse (due per riga).
+const TABS_TOP: float = 436.0
+const TAB_SIZE: Vector2 = Vector2(214.0, 42.0)
+const LOADOUT_HEAD_TOP: float = 498.0
+const PASSIVES_TOP: float = 508.0
+const OPTION_SIZE: Vector2 = Vector2(515.0, 76.0)
+const OPTION_GAP: Vector2 = Vector2(10.0, 8.0)
+const MOVES_TOP: float = 592.0
+## Le classi: la riga del titolo, le caselle, le tre righe che le spiegano.
+const CLASSES_HEAD_TOP: float = 786.0
+const CLASSES_TOP: float = 796.0
+const CLASS_TILE: Vector2 = Vector2(334.0, 76.0)
+const CLASS_TEXT_TOP: float = 894.0
+const START_TOP: float = 956.0
+## Il comando del duello di prova: in alto, a sinistra del titolo.
+const BOSS_DUEL_TOP: float = 60.0
+## Sotto, il comando della demo dei colpi legati.
+const LINKED_DEMO_TOP: float = 116.0
+const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
 
 @export var roster: RosterData
 ## I posti delle mosse: quante mosse ha un mostro e quante se ne scelgono dal
 ## gruppo d'inizio (move_slots, start_move_count).
 @export var squad_config: SquadConfig
-## La scena del duello col boss, che si apre da qui col pulsante o col tasto B
-## (per provarlo: non è ancora la fine della partita). Vuoto = niente pulsante.
+## La scena del duello col boss, che si apre da qui col comando o col tasto B
+## (per provarlo: non è ancora la fine della partita). Vuoto = niente comando.
 @export_file("*.tscn") var boss_duel_scene: String = ""
+## La demo dei colpi legati nel Focus (prova del 2026-12-22), che si apre da qui
+## col comando o col tasto G. Vuoto = niente comando.
+@export_file("*.tscn") var linked_demo_scene: String = ""
 
 @onready var _screen: Control = %Screen
-@onready var _title: Label = %Title
-@onready var _cards: HBoxContainer = %Cards
-@onready var _loadouts: HBoxContainer = %Passives
-@onready var _classes: HBoxContainer = %Classes
-@onready var _status: Label = %Status
-var _duel_line: Label
-@onready var _start: Button = %Start
-@onready var _boss_duel: Button = %BossDuel
 
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
 static var _remembered: PackedInt32Array = PackedInt32Array()
@@ -103,35 +106,45 @@ static var _remembered_passives: Dictionary = {}
 static var _remembered_moves: Dictionary = {}
 static var _ask_again: bool = true
 
-var _buttons: Array[Button] = []
-var _marks: Array[Label] = []
-var _class_buttons: Array[Button] = []
 var _open: bool = false
+# Chi è in squadra (uno per mostro del roster) e la classe scelta (-1 = nessuna).
+var _in_squad: Array[bool] = []
+var _class: int = -1
 # Il mostro (indice nel roster) su cui agiscono A, D e Q, E, R, F; -1 = nessuno.
 var _current: int = -1
 # I mostri scelti, dal primo scelto all'ultimo (indici nel roster).
 var _pick_order: PackedInt32Array = PackedInt32Array()
-# La larghezza dei pulsanti di passive e mosse, secondo quanti mostri si scelgono.
-var _loadout_button_width: float = PASSIVE_SIZE.x
+# Il mostro e la classe sotto il mouse (-1 = nessuno), e la mossa di cui si
+# legge la frase del duello.
+var _hover_monster: int = -1
+var _hover_class: int = -1
+# L'ultimo mostro guardato col mouse: finché la squadra è vuota resta lui sul poster.
+var _last_seen: int = 0
+var _duel_move: TechniqueData = null
+
+var _poster: ChoicePoster
+var _header: ChoiceHeader
+var _texts: Control
+var _roster_tiles: Array[ChoiceTile] = []
+var _class_tiles: Array[ChoiceTile] = []
+var _loadout: Control
+var _tab_tiles: Array[ChoiceTile] = []
+var _passive_tiles: Array[ChoiceTile] = []
+var _move_tiles: Array[ChoiceTile] = []
+# Con la squadra vuota: passive e mosse del mostro guardato, solo da leggere.
+var _preview_tiles: Array[ChoiceTile] = []
+var _start: ChoiceButton
+var _boss_duel: ChoiceMini
+var _linked_demo: ChoiceMini
+var _status_text: String = ""
+var _loadout_head: String = ""
 
 
 func _ready() -> void:
 	_screen.theme = ElectricUi.theme()
-	ElectricUi.dress_label(_title, 56, ElectricUi.style().white, true)
-	ElectricUi.dress_label(_status, 28, ElectricUi.style().white, true)
-	# Sopra lo stato: cosa fa nel duello la mossa guardata (col mouse) o scelta.
-	_duel_line = _label("Passa il mouse su una mossa, o sceglila: qui leggi cosa fa nel duello col boss.", 20, DUEL_TEXT_COLOR)
-	_status.get_parent().add_child(_duel_line)
-	_status.get_parent().move_child(_duel_line, _status.get_index())
-	ElectricUi.dress_button(_start, START_COLOR, false, 0.3)
-	_start.add_theme_font_size_override(&"font_size", 34)
-	_build_cards()
-	_build_classes()
-	_loadouts.custom_minimum_size = Vector2(0.0, LOADOUT_ROW_HEIGHT)
-	_start.pressed.connect(_confirm)
-	ElectricUi.dress_button(_boss_duel, BOSS_DUEL_COLOR, false, 0.3)
-	_boss_duel.visible = not boss_duel_scene.is_empty()
-	_boss_duel.pressed.connect(_open_boss_duel)
+	_in_squad.resize(roster.monsters.size())
+	_in_squad.fill(false)
+	_build()
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
 	if class_known and _remembered.size() == roster.field_size(_remembered_class) and not _ask_again:
 		# Run ricominciata con R: stessa squadra, niente schermata. Si aspetta
@@ -142,13 +155,13 @@ func _ready() -> void:
 	_open = true
 	_screen.visible = true
 	for index: int in _remembered:
-		if index < _buttons.size():
-			_buttons[index].set_pressed_no_signal(true)
-	if _remembered_class >= 0 and _remembered_class < _class_buttons.size():
-		_class_buttons[_remembered_class].set_pressed_no_signal(true)
+		if index < _in_squad.size():
+			_in_squad[index] = true
+	if _remembered_class >= 0 and _remembered_class < roster.classes.size():
+		_class = _remembered_class
 	var picked: PackedInt32Array = _selected()
 	_current = picked[0] if not picked.is_empty() else -1
-	_refresh()
+	_refresh(true)
 
 
 func _input(event: InputEvent) -> void:
@@ -156,10 +169,10 @@ func _input(event: InputEvent) -> void:
 		return
 	# Tasti 1-8: scegli o togli un mostro. Z, X, C: la classe. A, D: il
 	# mostro di cui si scelgono le mosse; Q, E, R, F: le sue mosse. Invio: parti.
-	for k: int in _buttons.size():
+	for k: int in _in_squad.size():
 		if event.is_action_pressed(_pick_action(k)):
 			_toggle(k)
-	for k: int in _class_buttons.size():
+	for k: int in roster.classes.size():
 		if event.is_action_pressed(StringName("class_%d" % (k + 1))):
 			_pick_class(k)
 	if event.is_action_pressed(&"wheel_previous"):
@@ -175,6 +188,10 @@ func _input(event: InputEvent) -> void:
 		# Si cambia scena: questa schermata non c'è più, quindi si esce subito.
 		get_viewport().set_input_as_handled()
 		_open_boss_duel()
+		return
+	if event.is_action_pressed(&"open_linked_demo") and not linked_demo_scene.is_empty():
+		get_viewport().set_input_as_handled()
+		_open_linked_demo()
 		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
@@ -194,31 +211,48 @@ func _open_boss_duel() -> void:
 	get_tree().change_scene_to_file(boss_duel_scene)
 
 
+# Apre la demo dei colpi legati: parte subito con la squadra scelta, o con i
+# primi mostri se la scelta non è completa. Senza classe, quella che porta i
+# mostri di sempre (roster.squad_size).
+func _open_linked_demo() -> void:
+	if linked_demo_scene.is_empty():
+		return
+	var picked_class: int = _selected_class()
+	for k: int in roster.classes.size():
+		if picked_class == -1 and roster.field_size(k) == roster.squad_size:
+			picked_class = k
+	var picked: PackedInt32Array = _selected()
+	if picked.size() != roster.field_size(picked_class) or not _missing_moves(picked).is_empty():
+		picked = PackedInt32Array(range(roster.field_size(picked_class)))
+		for index: int in picked:
+			_remembered_moves.erase(index)
+	_remembered = picked
+	_remembered_class = picked_class
+	_ask_again = false
+	_open = false
+	get_tree().change_scene_to_file(linked_demo_scene)
+
+
+## Al prossimo avvio della partita si torna a questa schermata (per la demo).
+static func ask_again() -> void:
+	_ask_again = true
+
+
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
 func _pick_action(k: int) -> StringName:
 	return StringName("pick_%d" % (k + 1))
 
 
+# Tasto o clic su un mostro: entra in squadra, o ne esce.
 func _toggle(index: int) -> void:
-	var button: Button = _buttons[index]
-	if not button.button_pressed and _selected().size() >= _field_size():
+	if not _in_squad[index] and _selected().size() >= _field_size():
 		choice_refused.emit()
 		return  # squadra già piena: prima se ne toglie uno
-	button.set_pressed_no_signal(not button.button_pressed)
-	choice_changed.emit(button.button_pressed)
-	if button.button_pressed:
+	_in_squad[index] = not _in_squad[index]
+	choice_changed.emit(_in_squad[index])
+	if _in_squad[index]:
 		_current = index
-	_refresh()
-
-
-func _on_card_toggled(pressed: bool, index: int) -> void:
-	if pressed and _selected().size() > _field_size():
-		_buttons[index].set_pressed_no_signal(false)
-		choice_refused.emit()
-	else:
-		choice_changed.emit(pressed)
-		if pressed:
-			_current = index
+		_hover_monster = -1
 	_refresh()
 
 
@@ -230,17 +264,18 @@ func _step_current(step: int) -> void:
 	var at: int = picked.find(_current)
 	at = 0 if at == -1 else posmod(at + step, picked.size())
 	_current = picked[at]
+	# Il poster segue il mostro guardato, anche se il mouse è fermo su un altro.
+	_hover_monster = -1
 	_refresh()
 
 
 # Una classe sola alla volta.
 func _pick_class(index: int) -> void:
 	choice_changed.emit(true)
-	for k: int in _class_buttons.size():
-		_class_buttons[k].set_pressed_no_signal(k == index)
+	_class = index
 	# Una classe con meno posti: gli ultimi scelti restano fuori.
 	for n: int in range(_field_size(), _pick_order.size()):
-		_buttons[_pick_order[n]].set_pressed_no_signal(false)
+		_in_squad[_pick_order[n]] = false
 	_refresh()
 
 
@@ -262,16 +297,13 @@ func _note_picks(chosen: PackedInt32Array) -> void:
 
 
 func _selected_class() -> int:
-	for k: int in _class_buttons.size():
-		if _class_buttons[k].button_pressed:
-			return k
-	return -1
+	return _class
 
 
 func _selected() -> PackedInt32Array:
 	var picked: PackedInt32Array = PackedInt32Array()
-	for k: int in _buttons.size():
-		if _buttons[k].button_pressed:
+	for k: int in _in_squad.size():
+		if _in_squad[k]:
 			picked.append(k)
 	return picked
 
@@ -355,7 +387,7 @@ func _toggle_move(index: int, choice: int, from_click: bool = false) -> void:
 	if choice >= roster.monsters[index].start_move_choices().size():
 		return
 	_current = index
-	_show_duel_line(roster.monsters[index].start_move_choices()[choice])
+	_duel_move = roster.monsters[index].start_move_choices()[choice]
 	var picked: PackedInt32Array = _picked_moves(index)
 	var at: int = picked.find(choice)
 	if at != -1:
@@ -369,7 +401,7 @@ func _toggle_move(index: int, choice: int, from_click: bool = false) -> void:
 		choice_changed.emit(true)
 	_remembered_moves[index] = picked
 	if from_click:
-		# Dopo: il pulsante cliccato sta ancora mandando il suo segnale.
+		# Dopo: la casella cliccata sta ancora mandando il suo segnale.
 		_refresh.call_deferred()
 	else:
 		_refresh()
@@ -397,238 +429,385 @@ func _pick_passive(index: int, choice: int) -> void:
 	_remembered_passives[index] = choice
 	_current = index
 	choice_changed.emit(true)
-	# Dopo: il pulsante cliccato sta ancora mandando il suo segnale.
+	# Dopo: la casella cliccata sta ancora mandando il suo segnale.
 	_refresh.call_deferred()
 
 
-func _refresh() -> void:
-	var picked: int = _selected().size()
-	var size: int = _field_size()
-	_title.text = "Scegli %d mostri%s" % [size, "" if roster.classes.is_empty() else " e una classe"]
-	for k: int in _buttons.size():
-		var chosen: bool = _buttons[k].button_pressed
-		_marks[k].text = "IN SQUADRA" if chosen else ""
-		_buttons[k].modulate = SELECTED_TINT if chosen else IDLE_TINT
-	for button: Button in _class_buttons:
-		button.modulate = SELECTED_TINT if button.button_pressed else IDLE_TINT
+# Clic su una linguetta: si guardano passiva e mosse di quel mostro.
+func _look_at(index: int) -> void:
+	if _in_squad[index]:
+		_current = index
+		_hover_monster = -1
+		_refresh.call_deferred()
+
+
+## Per le prove e la partita automatica: fa guardare il mostro index (uno
+## della squadra), come un clic sulla sua linguetta, e aspetta niente.
+func look_at(index: int) -> void:
+	if index >= 0 and index < _in_squad.size() and _in_squad[index]:
+		_current = index
+		_refresh()
+
+
+## Per le prove: se si può partire, e la riga che dice cosa manca.
+func can_start() -> bool:
+	return _start.enabled
+
+
+func status_text() -> String:
+	return _status_text
+
+
+## Per le prove: il titolo in alto, il poster, le caselle.
+func header() -> ChoiceHeader:
+	return _header
+
+
+func poster() -> ChoicePoster:
+	return _poster
+
+
+func roster_tiles() -> Array[ChoiceTile]:
+	return _roster_tiles
+
+
+func class_tiles() -> Array[ChoiceTile]:
+	return _class_tiles
+
+
+## Per le prove: linguette, passive e mosse del mostro che si sta guardando, e
+## la riga che dice cosa scegliere.
+func tab_tiles() -> Array[ChoiceTile]:
+	return _tab_tiles
+
+
+func passive_tiles() -> Array[ChoiceTile]:
+	return _passive_tiles
+
+
+func move_tiles() -> Array[ChoiceTile]:
+	return _move_tiles
+
+
+func loadout_head() -> String:
+	return _loadout_head
+
+
+## Per le prove: con la squadra vuota, le caselle solo da leggere (passive e
+## mosse del mostro guardato).
+func preview_tiles() -> Array[ChoiceTile]:
+	return _preview_tiles
+
+
+## Per le prove: un punto sulla riga che nomina le firme (non è un pulsante).
+func head_point() -> Vector2:
+	return Vector2(_left_at(PASSIVES_TOP) + 60.0, LOADOUT_HEAD_TOP - 6.0)
+
+
+## Per le prove: quello che la schermata dice della classe k (casella e righe).
+func class_text(k: int) -> String:
+	var data: ClassData = roster.classes[k]
+	return "\n".join(PackedStringArray([_class_tiles[k].shown_text(), data.charge_text, data.bonus_text, data.all_out_text]))
+
+
+func _refresh(restart: bool = false) -> void:
 	var chosen: PackedInt32Array = _selected()
 	_note_picks(chosen)
 	if not chosen.has(_current):
 		_current = chosen[chosen.size() - 1] if not chosen.is_empty() else -1
-	_build_loadouts()
+	var size: int = _field_size()
+	# Le caselle dei mostri: accese quelle in squadra, col loro posto (l'ordine
+	# è quello del roster: sono i tasti 1, 2, 3 del Focus).
+	for k: int in _roster_tiles.size():
+		_roster_tiles[k].set_chosen(_in_squad[k], "%d°" % (chosen.find(k) + 1) if _in_squad[k] else "")
+	for k: int in _class_tiles.size():
+		_class_tiles[k].set_chosen(k == _class, "✓" if k == _class else "")
+	_build_loadout()
 	var class_ok: bool = roster.classes.is_empty() or _selected_class() != -1
 	var missing: PackedStringArray = _missing_moves(chosen)
-	var ready_to_go: bool = picked == size and class_ok and missing.is_empty()
-	_start.disabled = not ready_to_go
+	var ready_to_go: bool = chosen.size() == size and class_ok and missing.is_empty()
 	if ready_to_go:
-		_status.text = "Tutto pronto. Premi Invio o il pulsante per iniziare."
-	elif picked == size and not missing.is_empty():
-		_status.text = "Scegli le mosse di %s." % ", ".join(missing)
-	elif picked == size:
-		_status.text = "Squadra pronta. Scegli la classe del domatore."
+		_status_text = "Tutto pronto. Premi Invio o il pulsante per iniziare."
+	elif chosen.size() == size and not missing.is_empty():
+		_status_text = "Scegli le mosse di %s." % ", ".join(missing)
+	elif chosen.size() == size:
+		_status_text = "Squadra pronta. Scegli la classe del domatore."
 	else:
-		_status.text = "Mostri scelti: %d di %d%s" % [picked, size, "" if class_ok else "  ·  manca la classe"]
+		_status_text = "Mostri scelti: %d di %d%s" % [chosen.size(), size, "" if class_ok else "  ·  manca la classe"]
+	_start.setup("Invio", "Inizia la run", "Mostri %d di %d%s" % [chosen.size(), size, " · " + roster.classes[_class].display_name if _class >= 0 and _class < roster.classes.size() else ""], GOLD, ready_to_go)
+	_header.announce("La squadra", "Scegli %d mostri%s · 1-8 i mostri · A / D quale guardi · Q E R F le sue mosse%s" % [size, "" if roster.classes.is_empty() else " e una classe", "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
+	_show_poster(restart)
+	_texts.queue_redraw()
 
 
-# Una carta per mostro, con quello che ha allo stadio 1: nome, sprite,
-# elementi (una fascia colorata per elemento), ruolo, zona e tecniche.
-func _build_cards() -> void:
+# Il poster: il mostro sotto il mouse, o quello di cui si scelgono passiva e
+# mosse, o il primo del roster. Dice ruolo e zona, le firme coi numeri, la
+# passiva scelta e la frase del duello dell'ultima mossa guardata.
+func _show_poster(restart: bool = false) -> void:
+	var index: int = _looked()
+	if index < 0 or index >= roster.monsters.size():
+		return
+	var data: MonsterData = roster.monsters[index]
+	var element_names: PackedStringArray = PackedStringArray()
+	for element: TypeData in data.elements():
+		element_names.append(element.display_name)
+	var news: PackedStringArray = PackedStringArray([" / ".join(element_names), data.role, "zona: %s" % ZONE_NAMES[data.zone].to_lower()])
+	var details: PackedStringArray = PackedStringArray()
+	for technique: TechniqueData in data.signature_moves_at(0):
+		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
+		details.append("Firma ◆ %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""])
+	var passive: PassiveData = _picked_passive(index)
+	if passive != null and _in_squad[index]:
+		details.append("%s: %s" % [passive.display_name, passive.description])
+	if _duel_move != null and index == _current and TechniqueInfo.duel_line(_duel_move) != "":
+		details.append("%s · %s" % [_duel_move.display_name, TechniqueInfo.duel_line(_duel_move)])
+	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
+
+
+# Il mostro che si guarda: quello sotto il mouse, o quello di cui si scelgono
+# passiva e mosse, o (con la squadra vuota) l'ultimo guardato.
+func _looked() -> int:
+	if _hover_monster != -1:
+		return _hover_monster
+	return _current if _current != -1 else _last_seen
+
+
+# Passiva e mosse del mostro che si sta guardando: le linguette dei mostri in
+# squadra, le 2 passive (quella scelta è accesa) e le mosse del gruppo
+# d'inizio coi tasti Q, E, R, F (accese quelle scelte). Con la squadra vuota
+# si vedono quelle del mostro sul poster, spente e solo da leggere.
+func _build_loadout() -> void:
+	for child: Node in _loadout.get_children():
+		_loadout.remove_child(child)
+		child.queue_free()
+	_tab_tiles.clear()
+	_passive_tiles.clear()
+	_move_tiles.clear()
+	_preview_tiles.clear()
+	_loadout_head = ""
+	var picked: PackedInt32Array = _selected()
+	if picked.is_empty() or _current == -1:
+		_build_preview(_looked())
+		return
+	var tabs_left: float = _left_at(TABS_TOP + TAB_SIZE.y)
+	for n: int in picked.size():
+		var index: int = picked[n]
+		var tab: ChoiceTile = ChoiceTile.new()
+		tab.setup(TAB_SIZE, "", roster.monsters[index].name_at(0), "", roster.monsters[index].primary_type.color)
+		tab.set_chosen(index == _current)
+		tab.position = Vector2(tabs_left + n * (TAB_SIZE.x + 8.0), TABS_TOP)
+		tab.pressed.connect(_look_at.bind(index))
+		_loadout.add_child(tab)
+		_tab_tiles.append(tab)
+	var data: MonsterData = roster.monsters[_current]
+	var signatures: PackedStringArray = PackedStringArray()
+	for technique: TechniqueData in data.signature_moves_at(0):
+		signatures.append("◆ %s" % technique.display_name)
+	var count: int = _move_count(_current)
+	_loadout_head = "%s: una passiva (clic) e %d mosse d'inizio (Q E R F)" % [data.name_at(0), count]
+	if not signatures.is_empty():
+		_loadout_head += " · firme: %s" % "  ".join(signatures)
+	var options: Array[PassiveData] = data.passives_at(0)
+	var current: int = clampi(_remembered_passives.get(_current, 0), 0, maxi(options.size() - 1, 0))
+	for choice: int in options.size():
+		var tile: ChoiceTile = ChoiceTile.new()
+		tile.setup(OPTION_SIZE, "", options[choice].display_name, options[choice].description, PASSIVE_COLOR)
+		tile.set_chosen(choice == current, "✓" if choice == current else "")
+		tile.position = Vector2(_left_at(PASSIVES_TOP + OPTION_SIZE.y) + choice * (OPTION_SIZE.x + OPTION_GAP.x), PASSIVES_TOP)
+		tile.pressed.connect(_pick_passive.bind(_current, choice))
+		_loadout.add_child(tile)
+		_passive_tiles.append(tile)
+	var chosen_moves: PackedInt32Array = _picked_moves(_current)
+	var choices: Array[TechniqueData] = data.start_move_choices()
+	for choice: int in choices.size():
+		var technique: TechniqueData = choices[choice]
+		var element: TypeData = technique.element_in(data, 0)
+		var tile: ChoiceTile = ChoiceTile.new()
+		tile.setup(OPTION_SIZE, MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "", technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
+		tile.set_chosen(chosen_moves.has(choice), "✓" if chosen_moves.has(choice) else "")
+		@warning_ignore("integer_division")
+		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
+		tile.position = Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top)
+		tile.pressed.connect(_toggle_move.bind(_current, choice, true))
+		tile.mouse_entered.connect(_show_duel_line.bind(technique))
+		_loadout.add_child(tile)
+		_move_tiles.append(tile)
+
+
+# Con la squadra vuota: passive e mosse d'inizio del mostro index, da leggere
+# prima di sceglierlo. Non si cliccano e non si accendono.
+func _build_preview(index: int) -> void:
+	if index < 0 or index >= roster.monsters.size():
+		return
+	var data: MonsterData = roster.monsters[index]
+	_loadout_head = "%s (tasto %d per metterlo in squadra): poi sceglierai una passiva e %d mosse d'inizio fra queste" % [data.name_at(0), index + 1, _move_count(index)]
+	var options: Array[PassiveData] = data.passives_at(0)
+	for choice: int in options.size():
+		_add_preview(Vector2(_left_at(PASSIVES_TOP + OPTION_SIZE.y) + choice * (OPTION_SIZE.x + OPTION_GAP.x), PASSIVES_TOP), "", options[choice].display_name, options[choice].description, PASSIVE_COLOR)
+	var choices: Array[TechniqueData] = data.start_move_choices()
+	for choice: int in choices.size():
+		var element: TypeData = choices[choice].element_in(data, 0)
+		@warning_ignore("integer_division")
+		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
+		_add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
+
+
+func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> void:
+	var tile: ChoiceTile = ChoiceTile.new()
+	tile.setup(OPTION_SIZE, key, name_text, note, color)
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	tile.position = at
+	_loadout.add_child(tile)
+	_preview_tiles.append(tile)
+
+
+# La riga sotto il nome di una mossa: i numeri, poi il resto della sua
+# descrizione (la stessa della lista del Focus, coi numeri portati davanti).
+func _move_note(technique: TechniqueData, element: TypeData) -> String:
+	var numbers: String = MoveChoice.numbers_line(technique).to_lower()
+	var words: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(technique, element))
+	if numbers == "" or words == "":
+		return numbers + words
+	return "%s · %s%s" % [numbers, words.left(1).to_lower(), words.substr(1)]
+
+
+# Il mouse su una mossa: il poster dice cosa fa nel duello col boss.
+func _show_duel_line(technique: TechniqueData) -> void:
+	_duel_move = technique
+	_show_poster()
+
+
+# Il mouse su un mostro (o via, con -1): il poster lo mostra.
+func _hover(index: int) -> void:
+	if index == -1 and _hover_monster == -1:
+		return
+	_hover_monster = index
+	if index != -1:
+		_last_seen = index
+	_show_poster()
+	if _current == -1:
+		# Squadra vuota: sotto si leggono passive e mosse del mostro guardato.
+		_build_loadout()
+		_texts.queue_redraw()
+
+
+# --- Costruzione ----------------------------------------------------------------
+
+func _build() -> void:
+	var back: ColorRect = ColorRect.new()
+	back.color = BACK_COLOR
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(back)
+	_poster = ChoicePoster.new()
+	_poster.fade_bottom = false
+	_poster.detail_height = 190.0
+	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_poster)
+	_header = ChoiceHeader.new()
+	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_header)
+	# Le scritte che non sono caselle: cosa scegliere, le classi, lo stato, l'aiuto.
+	_texts = Control.new()
+	_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_texts.draw.connect(_draw_texts)
+	_screen.add_child(_texts)
+	_loadout = Control.new()
+	_loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loadout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_loadout)
 	for k: int in roster.monsters.size():
 		var data: MonsterData = roster.monsters[k]
-		var button: Button = Button.new()
-		button.toggle_mode = true
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = CARD_SIZE
-		ElectricUi.dress_button(button, data.primary_type.color, false, 0.04)
-		button.toggled.connect(_on_card_toggled.bind(k))
-		var box: VBoxContainer = VBoxContainer.new()
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
-		box.add_theme_constant_override(&"separation", 2)
-		button.add_child(box)
-		# Una fascia per elemento: la prima, più alta, è quella dell'attacco base.
-		var elements: Array[TypeData] = data.elements()
 		var element_names: PackedStringArray = PackedStringArray()
-		for e: int in elements.size():
-			box.add_child(_stripe(elements[e].color, 14.0 if e == 0 else 6.0))
-			element_names.append(elements[e].display_name)
-		var sprite: Texture2D = data.sprite_at(0)
-		if sprite != null:
-			box.add_child(_portrait(sprite))
-		var name_label: Label = _label("%d  %s" % [k + 1, data.name_at(0).to_upper()], 30, Color.WHITE)
-		ElectricUi.dress_label(name_label, 30, ElectricUi.style().white, true)
-		box.add_child(name_label)
-		box.add_child(_label(" / ".join(element_names).to_upper(), 18, ElectricUi.vivid(data.primary_type.color).lightened(0.5)))
-		box.add_child(_label(data.role, 15, Color(1.0, 1.0, 1.0, 0.85)))
-		box.add_child(_label("Zona: %s" % ZONE_NAMES[data.zone], 15, Color(1.0, 1.0, 1.0, 0.85)))
-		# Le firme dello stadio 1 (fisse, col rombo): le mosse d'inizio si
-		# scelgono sotto, quando il mostro è in squadra.
-		for technique: TechniqueData in data.signature_moves_at(0):
-			box.add_child(_label("◆ %s" % technique.display_name, 17, ElectricUi.vivid(technique.element_in(data, 0).color).lightened(0.5)))
-		var spacer: Control = Control.new()
-		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		box.add_child(spacer)
-		var mark: Label = _label("", 18, Color(0.55, 1.0, 0.6))
-		box.add_child(mark)
-		_cards.add_child(button)
-		_buttons.append(button)
-		_marks.append(mark)
-
-
-# La fila sotto le carte: per ogni mostro scelto, nell'ordine del roster, il
-# suo nome, le sue 2 passive (nome e frase; quella scelta è accesa), le firme
-# dello stadio 1 col rombo e le mosse del gruppo d'inizio (nome, elemento e una
-# riga di descrizione; quelle scelte sono accese).
-func _build_loadouts() -> void:
-	_loadout_button_width = PASSIVE_SIZE.x
-	var columns: int = _selected().size()
-	if columns > 0:
-		var column_width: float = (LOADOUT_ROW_WIDTH - LOADOUT_GAP * (columns - 1)) / columns
-		_loadout_button_width = minf(PASSIVE_SIZE.x, floorf((column_width - LOADOUT_BUTTON_GAP) * 0.5))
-	for child: Node in _loadouts.get_children():
-		_loadouts.remove_child(child)
-		child.queue_free()
-	var picked: PackedInt32Array = _selected()
-	if picked.is_empty():
-		var hint: Label = _label("Qui, per ogni mostro scelto, sceglierai la sua passiva (un effetto sempre acceso) e le sue mosse d'inizio.", 20, Color(1.0, 1.0, 1.0, 0.5))
-		hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-		hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_loadouts.add_child(hint)
-		return
-	for index: int in picked:
-		var data: MonsterData = roster.monsters[index]
-		var is_current: bool = index == _current
-		var column: VBoxContainer = VBoxContainer.new()
-		column.name = "Loadout%d" % index
-		column.add_theme_constant_override(&"separation", 4)
-		var title: String = ("▶ %s ◀" if is_current else "%s") % data.name_at(0)
-		var column_title: Label = _label(title.to_upper(), 28, CURRENT_COLOR if is_current else ElectricUi.vivid(data.primary_type.color).lightened(0.4))
-		ElectricUi.dress_label(column_title, 28, CURRENT_COLOR if is_current else ElectricUi.vivid(data.primary_type.color).lightened(0.4), true)
-		column.add_child(column_title)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 8)
-		column.add_child(row)
-		var options: Array[PassiveData] = data.passives_at(0)
-		var current: int = clampi(_remembered_passives.get(index, 0), 0, maxi(options.size() - 1, 0))
-		for choice: int in options.size():
-			row.add_child(_passive_button(options[choice], choice == current, index, choice))
-		# Le firme: ci sono da sole e non si tolgono, quindi non sono pulsanti.
-		var signatures: PackedStringArray = PackedStringArray()
-		for technique: TechniqueData in data.signature_moves_at(0):
-			signatures.append("◆ %s" % technique.display_name)
-		var count: int = _move_count(index)
-		var head: String = "Mosse: scegline %d" % count
-		if not signatures.is_empty():
-			head = "Mosse: %s, più %d da scegliere" % ["  ".join(signatures), count]
-		var head_label: Label = _label(head, 16, Color(1.0, 1.0, 1.0, 0.75))
-		head_label.name = "MovesHead"
-		column.add_child(head_label)
-		var grid: GridContainer = GridContainer.new()
-		grid.name = "Moves"
-		grid.columns = 2
-		grid.add_theme_constant_override(&"h_separation", 8)
-		grid.add_theme_constant_override(&"v_separation", 6)
-		column.add_child(grid)
-		var chosen_moves: PackedInt32Array = _picked_moves(index)
-		var choices: Array[TechniqueData] = data.start_move_choices()
-		for choice: int in choices.size():
-			var key: String = MOVE_KEYS[choice] if is_current and choice < MOVE_KEYS.size() else ""
-			grid.add_child(_move_button(choices[choice], data, chosen_moves.has(choice), key, index, choice))
-		_loadouts.add_child(column)
-
-
-# Una mossa del gruppo d'inizio: nome ed elemento (col tasto, se il mostro è
-# quello di A e D) e la riga che la descrive, come nella lista del Focus.
-func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key: String, index: int, choice: int) -> Button:
-	var button: Button = Button.new()
-	button.toggle_mode = true
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(_loadout_button_width, MOVE_SIZE.y)
-	ElectricUi.dress_button(button, technique.element_in(data, 0).color, false, 0.12)
-	button.set_pressed_no_signal(chosen)
-	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
-	button.pressed.connect(_toggle_move.bind(index, choice, true))
-	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
-	box.add_theme_constant_override(&"separation", 0)
-	button.add_child(box)
-	var element: TypeData = technique.element_in(data, 0)
-	# Nei pulsanti stretti l'elemento lo dice solo il colore: così il nome sta su una riga.
-	var narrow: bool = _loadout_button_width < PASSIVE_SIZE.x
-	var title: String = technique.display_name if narrow else "%s  ·  %s" % [technique.display_name, element.display_name]
-	if key != "":
-		title = "[%s]  %s" % [key, title]
-	if chosen:
-		title = "✓ " + title
-	box.add_child(_label(title, 16 if narrow else 17, Color(0.55, 1.0, 0.6) if chosen else ElectricUi.style().white))
-	var text: Label = _label(TechniqueInfo.describe(technique, element), 12, Color(1.0, 1.0, 1.0, 0.85))
-	text.custom_minimum_size = Vector2(_loadout_button_width - 12.0, 0.0)
-	_tighten(text)
-	box.add_child(text)
-	button.mouse_entered.connect(_show_duel_line.bind(technique))
-	return button
-
-
-# Nei pulsanti stretti le descrizioni vanno su più righe: si avvicinano.
-func _tighten(text: Label) -> void:
-	if _loadout_button_width < PASSIVE_SIZE.x:
-		text.add_theme_constant_override(&"line_spacing", NARROW_LINE_SPACING)
-		text.add_theme_font_size_override(&"font_size", NARROW_FONT_SIZE)
-
-
-func _show_duel_line(technique: TechniqueData) -> void:
-	var line: String = TechniqueInfo.duel_line(technique)
-	if not line.is_empty():
-		_duel_line.text = "%s  ·  %s" % [technique.display_name, line]
-
-
-func _passive_button(passive: PassiveData, chosen: bool, index: int, choice: int) -> Button:
-	var button: Button = Button.new()
-	button.toggle_mode = true
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(_loadout_button_width, PASSIVE_SIZE.y)
-	ElectricUi.dress_button(button, PASSIVE_COLOR, false, 0.12)
-	button.set_pressed_no_signal(chosen)
-	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
-	button.pressed.connect(_pick_passive.bind(index, choice))
-	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	box.add_theme_constant_override(&"separation", 2)
-	button.add_child(box)
-	box.add_child(_label(passive.display_name, 20, Color(0.55, 1.0, 0.6) if chosen else Color.WHITE))
-	var text: Label = _label(passive.description, 12, Color(1.0, 1.0, 1.0, 0.85))
-	text.custom_minimum_size = Vector2(_loadout_button_width - 16.0, 0.0)
-	_tighten(text)
-	box.add_child(text)
-	return button
-
-
-# Una carta per classe: nome e le tre righe scritte nei suoi dati.
-func _build_classes() -> void:
+		for element: TypeData in data.elements():
+			element_names.append(element.display_name)
+		var tile: ChoiceTile = ChoiceTile.new()
+		tile.mark_lift = 22.0
+		tile.setup(ROSTER_TILE, str(k + 1), data.name_at(0), " / ".join(element_names), data.primary_type.color, data.sprite_at(0))
+		tile.pressed.connect(_toggle.bind(k))
+		tile.mouse_entered.connect(_hover.bind(k))
+		tile.mouse_exited.connect(_hover.bind(-1))
+		_screen.add_child(tile)
+		_roster_tiles.append(tile)
 	for k: int in roster.classes.size():
-		var data: ClassData = roster.classes[k]
-		var button: Button = Button.new()
-		button.toggle_mode = true
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = CLASS_CARD_SIZE
-		ElectricUi.dress_button(button, CLASS_COLOR, false, 0.1)
-		button.pressed.connect(_pick_class.bind(k))
-		var box: VBoxContainer = VBoxContainer.new()
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-		box.add_theme_constant_override(&"separation", 0)
-		button.add_child(box)
-		var key: String = CLASS_KEYS[k] if k < CLASS_KEYS.size() else "-"
-		var class_title: Label = _label("%s  %s  ·  %s" % [key, data.display_name.to_upper(), _team_text(k)], 26, Color.WHITE)
-		ElectricUi.dress_label(class_title, 26, ElectricUi.style().white, true)
-		box.add_child(class_title)
-		for line: String in [data.charge_text, data.bonus_text, data.all_out_text]:
-			box.add_child(_label(line, 15, Color(1.0, 1.0, 1.0, 0.8)))
-		_classes.add_child(button)
-		_class_buttons.append(button)
+		var tile: ChoiceTile = ChoiceTile.new()
+		tile.setup(CLASS_TILE, CLASS_KEYS[k] if k < CLASS_KEYS.size() else "-", roster.classes[k].display_name, _team_text(k), CLASS_COLOR)
+		tile.pressed.connect(_pick_class.bind(k))
+		tile.mouse_entered.connect(func() -> void:
+			_hover_class = k
+			_texts.queue_redraw())
+		tile.mouse_exited.connect(func() -> void:
+			_hover_class = -1
+			_texts.queue_redraw())
+		_screen.add_child(tile)
+		_class_tiles.append(tile)
+	_start = ChoiceButton.new()
+	_start.setup("Invio", "Inizia la run", "", GOLD, false)
+	_start.pressed.connect(_confirm)
+	_screen.add_child(_start)
+	_boss_duel = ChoiceMini.new()
+	_boss_duel.setup("B", "Prova il duello col boss")
+	_boss_duel.visible = not boss_duel_scene.is_empty()
+	_boss_duel.pressed.connect(_open_boss_duel)
+	_screen.add_child(_boss_duel)
+	_linked_demo = ChoiceMini.new()
+	_linked_demo.setup("G", "Demo: i colpi legati")
+	_linked_demo.visible = not linked_demo_scene.is_empty()
+	_linked_demo.pressed.connect(_open_linked_demo)
+	_screen.add_child(_linked_demo)
+	_screen.resized.connect(_place)
+	_place()
+
+
+# Mette al loro posto le caselle fisse: mostri, classi, "Inizia la run".
+func _place() -> void:
+	var middle: float = _screen.size.x * 0.5
+	for k: int in _roster_tiles.size():
+		@warning_ignore("integer_division")
+		var top: float = ROSTER_TOP + (k / ROSTER_COLUMNS) * (ROSTER_TILE.y + ROSTER_GAP.y)
+		_roster_tiles[k].position = Vector2(_left_at(top + ROSTER_TILE.y) + (k % ROSTER_COLUMNS) * (ROSTER_TILE.x + ROSTER_GAP.x), top)
+	for k: int in _class_tiles.size():
+		_class_tiles[k].position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + k * (CLASS_TILE.x + 8.0), CLASSES_TOP)
+	_start.position = Vector2(middle + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, START_TOP)
+	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
+	_linked_demo.position = Vector2(_left_at(LINKED_DEMO_TOP + ChoiceMini.HEIGHT), LINKED_DEMO_TOP)
+	if _open:
+		_build_loadout()
+
+
+# Dove comincia una fila che finisce all'altezza bottom: appena a destra del
+# taglio del poster.
+func _left_at(bottom: float) -> float:
+	return ChoicePoster.edge_at(_screen.size.x, bottom) + EDGE_MARGIN
+
+
+# Le scritte fra le caselle.
+func _draw_texts() -> void:
+	var white: Color = ElectricUi.style().white
+	var right: float = _texts.size.x * 0.5 + ChoiceHeader.RIGHT
+	var small: Font = ElectricUi.small_font()
+	var head_left: float = _left_at(PASSIVES_TOP)
+	if _loadout_head != "":
+		var head: Array = ChoiceCard.one_line(small, _loadout_head, 20, 13, right - head_left, 0.5)
+		ElectricUi.write(_texts, Vector2(head_left, LOADOUT_HEAD_TOP), head[0], head[1], Color(white, 0.85), 0.0, 0.5)
+	if not _class_tiles.is_empty():
+		ElectricUi.write(_texts, Vector2(_left_at(CLASSES_TOP), CLASSES_HEAD_TOP), "La classe del domatore", 19, Color(white, 0.85), 0.0, 1.0)
+		# Le tre righe della classe sotto il mouse, o di quella scelta.
+		var shown: int = _hover_class if _hover_class != -1 else _class
+		if shown >= 0 and shown < roster.classes.size():
+			var data: ClassData = roster.classes[shown]
+			var y: float = CLASS_TEXT_TOP
+			var text_left: float = _left_at(CLASS_TEXT_TOP + 42.0)
+			for line: String in [data.charge_text, data.bonus_text, data.all_out_text]:
+				var fitted: Array = ChoiceCard.one_line(small, line, 17, 12, right - text_left, 0.5)
+				ElectricUi.write(_texts, Vector2(text_left, y), fitted[0], fitted[1], Color(white, 0.82), 0.0, 0.5)
+				y += 21.0
+	var bottom_left: float = _left_at(_texts.size.y)
+	var status: Array = ChoiceCard.one_line(small, _status_text, 21, 13, _start.position.x - 24.0 - bottom_left, 0.5)
+	ElectricUi.write(_texts, Vector2(_start.position.x - 24.0, START_TOP + 56.0), status[0], status[1], GOLD, 1.0, 0.5)
+	var help: Array = ChoiceCard.one_line(small, HELP_TEXT, 15, 11, right - bottom_left, 0.5)
+	ElectricUi.write(_texts, Vector2(right, _texts.size.y - 8.0), help[0], help[1], Color(white, 0.5), 1.0, 0.5)
 
 
 # Quanti mostri porta la classe k e, se cambia, quanto danno fanno.
@@ -638,34 +817,3 @@ func _team_text(k: int) -> String:
 	if is_equal_approx(damage, 1.0):
 		return text
 	return "%s, danno ×%s" % [text, String.num(damage, 2).replace(".", ",")]
-
-
-func _portrait(texture: Texture2D) -> TextureRect:
-	var portrait: TextureRect = TextureRect.new()
-	portrait.texture = texture
-	portrait.custom_minimum_size = SPRITE_SIZE
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return portrait
-
-
-func _stripe(color: Color, height: float) -> ColorRect:
-	var stripe: ColorRect = ColorRect.new()
-	stripe.color = color
-	stripe.custom_minimum_size = Vector2(0.0, height)
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return stripe
-
-
-func _label(text: String, size: int, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# I testi lunghi (ruoli, nomi delle tecniche) vanno a capo dentro la carta.
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override(&"font_size", size)
-	label.add_theme_color_override(&"font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label

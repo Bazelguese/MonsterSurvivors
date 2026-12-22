@@ -5,9 +5,10 @@ extends CanvasLayer
 ## 1. le offerte: la creatura che torna (lo sprite carino dello stadio 1 della
 ##    sua linea, nome ed elemento) e le offerte pescate, coi tasti 1-3 o col
 ##    clic; "Rifiuta" col tasto 4, con Esc o col clic;
-## 2. chi lasciare: i mostri della squadra (sprite, nome dello stadio, livello,
-##    passiva), coi loro numeri o col clic; "Indietro" col tasto 4 (se i mostri
-##    sono meno di 4), con Esc o col clic torna alle offerte;
+## 2. chi lasciare (solo a riserva piena): i mostri in campo e in riserva
+##    (nome dello stadio, livello, passiva), coi loro numeri o col clic;
+##    "Indietro" col tasto 4 (se i mostri sono meno di 4), con Esc o col clic
+##    torna alle offerte;
 ## 3. le mosse della creatura che arriva (piano delle mosse, M30): le sue firme
 ##    dello stadio 1 col rombo ◆ (ci sono da sole) e il suo gruppo d'inizio, da
 ##    cui se ne scelgono 2 come nella scelta della squadra (stessa regola:
@@ -18,7 +19,14 @@ extends CanvasLayer
 ## Quello che si sceglie lo decide il sistema Patto: qui si mostra e si
 ## mandano i segnali. La squadra la sa dai segnali della squadra e dei
 ## livelli dei mostri, senza leggere i loro dati. Finché è aperta ferma tutti
-## i tasti del gioco. Gira a tempo reale. Stile degli ornamenti del Focus.
+## i tasti del gioco. Gira a tempo reale.
+## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
+## poster (ChoicePoster) della creatura, con dove va e la sua firma (nella
+## pagina 2, del mostro che si lascerebbe, con la creatura piccola che entra);
+## in alto a destra il titolo (ChoiceHeader); le offerte, i mostri e le mosse
+## sono fasce (ChoiceRibbon). Sulle offerte il prezzo è anche un numero
+## ("vita massima 100 ▶ 80"), contato come lo applicano i sistemi, quando la
+## schermata ha ricevuto quel numero dai segnali.
 
 ## Il giocatore ha scelto l'offerta in questa posizione.
 signal offer_picked(index: int)
@@ -35,34 +43,41 @@ signal declined
 
 enum Page { NONE, OFFERS, REPLACEMENT, MOVES }
 
-## Il colore d'oro della veste (al posto di quello degli ornamenti di prima).
+## Il colore d'oro della veste: le offerte, e chi non ha un elemento.
 const GOLD: Color = Color(1.0, 0.8, 0.3)
-const OFFER_CARD_SIZE: Vector2 = Vector2(430.0, 230.0)
-const MONSTER_CARD_SIZE: Vector2 = Vector2(430.0, 480.0)
-## Quanto spazio hanno in tutto le carte dei mostri (pixel).
-const CARDS_WIDTH: float = 1840.0
-## Quanto le scritte stanno dentro il bordo delle carte strette (pixel).
-const NARROW_MARGIN: float = 42.0
-const CREATURE_SPRITE_SIZE: float = 230.0
-const MONSTER_SPRITE_SIZE: float = 130.0
-const MOVE_CARD_SIZE: Vector2 = Vector2(350.0, 340.0)
-## La frase "Nel duello: ..." delle mosse.
-const DUEL_TEXT_COLOR: Color = Color(1.0, 0.86, 0.45)
-const MOVE_SPRITE_SIZE: float = 150.0
 ## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4), come
 ## nella scelta della squadra e nella lista del Focus.
 const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
-const CHOSEN_COLOR: Color = Color(0.55, 1.0, 0.6)
-const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
+## Le mosse non scelte, nella pagina delle mosse, sono un po' spente.
+const IDLE_TINT: Color = Color(0.62, 0.62, 0.68)
 ## Per tanti secondi dopo l'apertura i tasti e i clic non scelgono (un tasto
 ## premuto un attimo prima non sceglie per sbaglio).
 const ACCEPT_DELAY: float = 0.3
 const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livello, passiva e carte."
-## Con posto in riserva, sotto le offerte.
+## Con posto in riserva, e a riserva piena, sotto la creatura nella pagina delle offerte.
 const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
-const WARNING_COLOR: Color = Color(1.0, 0.55, 0.45)
-const PASSIVE_COLOR: Color = Color(0.85, 0.8, 1.0)
-const HELP_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
+const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
+const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
+const MOVES_TEXT: String = "Le altre mosse le potrà imparare salendo di livello o con le carte."
+## Le fasce delle offerte: da dove parte la prima (pixel dal centro dello
+## schermo, dall'alto), di quanto ognuna sta più a destra, lo spazio fra due.
+const OFFERS_AT: Vector2 = Vector2(-200.0, 290.0)
+const OFFER_STEP: float = 48.0
+const OFFER_GAP: float = 20.0
+## Le fasce basse dei mostri e delle mosse.
+const SLOTS_AT: Vector2 = Vector2(-230.0, 216.0)
+const SLOT_WIDTH: float = 1040.0
+const SLOT_STEP: float = 26.0
+const SLOT_GAP: float = 8.0
+## Da quanti mostri in su le fasce della pagina 2 sono ancora più basse.
+const SLIM_FROM: int = 6
+## Il velo scuro: colore, fin dove è pieno e dove finisce (pixel dal fondo
+## dello schermo): sotto resta accesa la striscia dei mostri.
+const VEIL_COLOR: Color = Color(0.03, 0.04, 0.08, 0.9)
+const VEIL_FULL_ABOVE: float = 330.0
+const VEIL_ENDS_ABOVE: float = 190.0
+## Ritardo fra l'entrata di una fascia e la successiva (secondi).
+const CARD_STAGGER: float = 0.06
 
 ## I posti delle mosse e quante se ne scelgono dal gruppo d'inizio (move_slots,
 ## start_move_count di squad.tres).
@@ -78,10 +93,19 @@ var _sprites: Array[Texture2D] = []
 var _passives: Array[PassiveData] = []
 var _levels: PackedInt32Array = PackedInt32Array()
 var _monsters: Array[MonsterData] = []
+# Le carte prese dalle mosse di ogni mostro (slot -> quante), dalla squadra.
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _move_cards_taken: Dictionary = {}
+# I numeri che i prezzi cambiano, dai segnali (-1 = non lo sa: niente "prima").
+var _tamer_max_hp: int = -1
+var _focus_max: float = -1.0
+var _all_out_charge: float = -1.0
 # Quello che si mostra adesso.
 var _kind: EnemyData
 var _offer_titles: PackedStringArray = PackedStringArray()
-var _card_buttons: Array[Button] = []
+var _card_buttons: Array[ChoiceRibbon] = []
+var _card_texts: PackedStringArray = PackedStringArray()
+var _highlight: int = -1
 # La pagina delle mosse: il gruppo d'inizio della creatura, quante se ne
 # scelgono e quelle scelte (indici nel gruppo, in ordine).
 var _move_choices: Array[TechniqueData] = []
@@ -89,49 +113,29 @@ var _move_count: int = 0
 var _picked: PackedInt32Array = PackedInt32Array()
 var _refusals: int = 0
 # La riserva (R5): posti liberi, chi è in riserva, e quale mostro mostra ogni
-# carta di "chi lasci?" (prima il campo, posto per posto, poi la riserva).
+# fascia di "chi lasci?" (prima il campo, posto per posto, poi la riserva).
 var _free: int = 0
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _card_monsters: PackedInt32Array = PackedInt32Array()
+# I testi di adesso (per le prove; a schermo stanno su poster, titolo e fasce).
+var _creature_text: String = ""
+var _moves_title_text: String = ""
+var _moves_signatures_text: String = ""
+var _moves_head_text: String = ""
+var _moves_status_text: String = ""
 
 var _screen: Control
-var _offers_page: VBoxContainer
-var _creature_picture: TextureRect
-var _creature_name: Label
-var _creature_element: Label
-var _offer_cards: HBoxContainer
-var _room_label: Label
-var _decline_button: Button
-var _replace_page: VBoxContainer
-var _replace_title: Label
-var _replace_offer: Label
-var _monster_cards: HBoxContainer
-var _warning: Label
-var _back_button: Button
-var _moves_page: VBoxContainer
-var _moves_title: Label
+var _veil: Control
+var _poster: ChoicePoster
+var _header: ChoiceHeader
+var _cards: Control
+var _decline_button: ChoiceMini
+var _back_button: ChoiceMini
+var _moves_back_button: ChoiceMini
+var _confirm_button: ChoiceButton
+# La riga "offerta · dove va" della pagina delle mosse: la leggono le prove.
 var _moves_offer: Label
-var _moves_picture: TextureRect
-var _moves_signatures: Label
-var _moves_head: Label
-var _move_cards: HBoxContainer
-var _moves_status: Label
-var _confirm_button: Button
-var _moves_back_button: Button
-
-
-## Il riquadro della veste Elettrico dietro una carta o un bottone (2026-12-19):
-## inclinato, del colore dato, con la luce attorno; si accende col bordo
-## bianco quando il mouse ci passa sopra.
-class OrnateBox extends Control:
-	var accent: Color = GOLD
-	var lit: bool = false
-
-	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2(26.0, 8.0), size - Vector2(52.0, 16.0))
-		var tint: Color = ElectricUi.vivid(accent)
-		ElectricUi.panel(self, rect, ElectricUi.dim(tint).darkened(0.1 if lit else 0.3), lit, 1.0, 12.0)
 
 
 func _ready() -> void:
@@ -180,22 +184,26 @@ func on_pact_changed(active: bool) -> void:
 
 ## Da collegare al segnale offers_shown del sistema Patto: la prima pagina.
 func on_offers_shown(_elite_id: int, kind: EnemyData, offers: Array[PactOfferData]) -> void:
+	var restart: bool = _page == Page.NONE
 	_kind = kind
 	var line: MonsterData = kind.monster if kind != null else null
-	var color: Color = _element_color(line)
-	_creature_picture.texture = line.sprite_at(0) if line != null else kind.sprite
-	_creature_name.text = line.name_at(0) if line != null else kind.display_name
-	_creature_name.add_theme_color_override(&"font_color", color.lightened(0.45))
-	_creature_element.text = _element_text(line)
-	_creature_element.add_theme_color_override(&"font_color", color.lightened(0.25))
-	_clear(_offer_cards)
+	_creature_text = "%s · %s" % [line.name_at(0) if line != null else kind.display_name, _element_text(line)]
+	_clear_cards()
 	_offer_titles = PackedStringArray()
 	for k: int in offers.size():
 		_offer_titles.append(offers[k].display_name)
-		_offer_cards.add_child(_offer_card(k, offers[k]))
+		var card: ChoiceRibbon = ChoiceRibbon.new()
+		card.setup(str(k + 1), GOLD, null, _offer_facts(offers[k]), k * CARD_STAGGER)
+		card.pressed.connect(func() -> void: _pick(k))
+		card.mouse_entered.connect(func() -> void: _light(k))
+		_add_card(card, "[%d] | %s | %s" % [k + 1, offers[k].display_name, offers[k].cost_text])
 	_count = offers.size()
-	_room_label.visible = _free > 0
 	_show_page(Page.OFFERS)
+	_light(0)
+	var name_text: String = line.name_at(0) if line != null else kind.display_name
+	_header.announce("Il patto", "Strappa %s alla corruzione: scegli il prezzo · clic o tasti 1, 2, 3" % name_text, restart, 150)
+	_place_cards()
+	_show_creature(_goes_text(-1), ROOM_TEXT if _free > 0 else FULL_TEXT, restart)
 
 
 ## Da collegare al segnale replacement_asked del sistema Patto: la seconda pagina.
@@ -203,18 +211,20 @@ func on_replacement_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData)
 	_kind = kind
 	var line: MonsterData = kind.monster if kind != null else null
 	var creature_name: String = line.name_at(0) if line != null else kind.display_name
-	_replace_title.text = "Chi lasci per %s?" % creature_name
-	_replace_offer.text = "%s · %s" % [offer.display_name, offer.cost_text]
-	_clear(_monster_cards)
+	_clear_cards()
 	_card_monsters = _field + _reserve
 	if _card_monsters.is_empty():
 		_card_monsters = PackedInt32Array(range(_names.size()))
 	_count = _card_monsters.size()
 	for k: int in _count:
-		_monster_cards.add_child(_monster_card(k, line))
+		_add_monster_card(k, line)
 	# Con 4 mostri il tasto 4 sceglie il quarto: indietro si torna con Esc.
-	_set_wide_text(_back_button, "[4 / Esc]  Indietro" if _count < 4 else "[Esc]  Indietro")
+	_back_button.setup(back_key(), "Indietro")
 	_show_page(Page.REPLACEMENT)
+	_header.announce("Chi lasci per %s?" % creature_name, "%s · %s prende il suo posto e il suo livello" % [offer.display_name if offer != null else "", creature_name], false, 110, _back_button.size.x)
+	_place_cards()
+	_highlight = -1
+	_show_monster(0)
 
 
 ## Da collegare al segnale room_changed della riserva.
@@ -235,35 +245,51 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 	var line: MonsterData = kind.monster if kind != null else null
 	if line == null:
 		return
-	var color: Color = _element_color(line)
-	_moves_title.text = "Le mosse di %s" % line.name_at(0)
+	_moves_title_text = "Le mosse di %s" % line.name_at(0)
 	var goes: String = "va in riserva" if slot >= _names.size() else "al posto di %s" % (_names[slot] if slot >= 0 else "?")
 	_moves_offer.text = "%s · %s" % [offer.display_name if offer != null else "", goes]
-	_moves_picture.texture = line.sprite_at(0)
 	var signatures: PackedStringArray = PackedStringArray()
 	for move: TechniqueData in line.signature_moves_at(0):
 		signatures.append("◆ %s" % move.display_name)
-	_moves_signatures.text = ("Firme: %s" % "   ".join(signatures)) if not signatures.is_empty() else "Nessuna firma allo stadio 1"
-	_moves_signatures.add_theme_color_override(&"font_color", color.lightened(0.45))
+	_moves_signatures_text = ("Firme: %s" % "   ".join(signatures)) if not signatures.is_empty() else "Nessuna firma allo stadio 1"
 	_move_choices = line.start_move_choices()
 	_move_count = line.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count) if squad_config != null else 0
-	_moves_head.text = "Scegli %d mosse d'inizio dal suo gruppo" % _move_count
+	_moves_head_text = "Scegli %d mosse d'inizio dal suo gruppo" % _move_count
 	# Già scelte le prime, come nella scelta della squadra.
 	_picked = PackedInt32Array()
 	for k: int in _move_count:
 		_picked.append(k)
 	_refusals = 0
-	_clear(_move_cards)
+	_clear_cards()
 	for k: int in _move_choices.size():
-		_move_cards.add_child(_move_card(k, _move_choices[k], line))
+		var move: TechniqueData = _move_choices[k]
+		var element: TypeData = move.element_in(line, 0)
+		var facts: ChoiceFacts = ChoiceFacts.new()
+		facts.who = element.display_name if element != null else ""
+		facts.title = move.display_name
+		for row: PackedStringArray in MoveChoice.numbers(move):
+			facts.add_row(row[0], "", row[1])
+		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
+		facts.duel = TechniqueInfo.duel_line(move)
+		var card: ChoiceRibbon = ChoiceRibbon.new()
+		card.ribbon_width = SLOT_WIDTH
+		card.compact = true
+		card.slim = true
+		card.setup(MOVE_KEYS[k] if k < MOVE_KEYS.size() else "-", element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
+		card.pressed.connect(func() -> void: _toggle_move(k))
+		_add_card(card, "")
 	_count = _move_choices.size()
-	_refresh_moves()
 	_show_page(Page.MOVES)
+	_refresh_moves()
+	_header.announce(_moves_title_text, "%s · scegli %d mosse d'inizio: Q, E, R, F le prendono o le lasciano" % [_moves_offer.text, _move_count], false, 110, _moves_back_button.size.x)
+	_place_cards()
+	_show_creature(goes, "%s\n%s" % [_moves_signatures_text, MOVES_TEXT], false)
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
 ## quale mostro sta in ogni slot (per il colore e la sua linea).
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_owner_slots = owner_slots.duplicate()
 	for k: int in owner_slots.size():
 		var slot: int = owner_slots[k]
 		if slot >= _monsters.size():
@@ -301,6 +327,31 @@ func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: flo
 	_levels[monster] = level
 
 
+## Da collegare al segnale technique_upgrades_changed della squadra: quante
+## carte hanno preso le mosse di ogni mostro (per dire cosa si perde).
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_move_cards_taken.clear()
+	for k: int in upgrades.size():
+		if k < _owner_slots.size():
+			_move_cards_taken[_owner_slots[k]] = int(_move_cards_taken.get(_owner_slots[k], 0)) + MoveChoice.card_count(upgrades[k])
+
+
+## Da collegare al segnale hp_changed del domatore: la vita massima di adesso
+## (per il prezzo che ne toglie una parte).
+func on_tamer_hp_changed(_hp: int, max_hp: int) -> void:
+	_tamer_max_hp = max_hp
+
+
+## Da collegare al segnale focus_amount_changed del Tempo: il Focus massimo.
+func on_focus_amount_changed(_amount: float, maximum: float) -> void:
+	_focus_max = maximum
+
+
+## Da collegare al segnale charge_changed dell'All-Out: la carica di adesso.
+func on_all_out_charge_changed(charge: float, _maximum: float, _next_multiplier: float) -> void:
+	_all_out_charge = charge
+
+
 ## Per le prove: la pagina aperta ("offerte", "mostri", "mosse" o "").
 func shown_page() -> String:
 	match _page:
@@ -318,15 +369,41 @@ func shown_offer_titles() -> PackedStringArray:
 	return _offer_titles
 
 
-## Per le prove: il testo di ogni carta della pagina aperta (le righe unite).
+## Per le prove: il testo di ogni fascia della pagina aperta (le righe unite).
 func shown_card_texts() -> PackedStringArray:
-	var texts: PackedStringArray = PackedStringArray()
-	for button: Button in _card_buttons:
-		var lines: PackedStringArray = PackedStringArray()
-		for label: Node in button.find_children("*", "Label", true, false):
-			lines.append((label as Label).text)
-		texts.append(" | ".join(lines))
-	return texts
+	return _card_texts
+
+
+## Per le prove: le fasce della pagina aperta.
+func shown_ribbons() -> Array[ChoiceRibbon]:
+	return _card_buttons
+
+
+## Per le prove: tutte le scritte della pagina aperta (titolo, riga sotto,
+## poster, comandi), una per riga.
+func shown_texts() -> String:
+	if _page == Page.NONE:
+		return ""
+	var lines: PackedStringArray = PackedStringArray([_header.shown_title(), _header.shown_hint(), _poster.shown_name(), _poster.shown_info(), _poster.shown_detail()])
+	if _page == Page.OFFERS:
+		lines.append(DECLINE_TEXT)
+	lines.append_array(_card_texts)
+	return "\n".join(lines)
+
+
+## Per le prove: il poster e il titolo in alto.
+func poster() -> ChoicePoster:
+	return _poster
+
+
+func header() -> ChoiceHeader:
+	return _header
+
+
+## Per le prove: il tasto scritto su "Indietro" nella pagina dei mostri ("4 /
+## Esc", o solo "Esc" quando il 4 sceglie il quarto mostro).
+func back_key() -> String:
+	return "4 / Esc" if _count < 4 else "Esc"
 
 
 ## Per le prove e la partita automatica: le mosse scelte adesso nella pagina
@@ -355,34 +432,35 @@ func move_refusals() -> int:
 	return _refusals
 
 
-## Per le prove: le righe in alto della pagina delle mosse (titolo, offerta,
-## firme, richiesta) e la riga dello stato sotto le mosse.
+## Per le prove: le righe della pagina delle mosse (titolo, offerta e dove va,
+## firme, richiesta) e la riga dello stato.
 func shown_moves_texts() -> PackedStringArray:
-	return PackedStringArray([_moves_title.text, _moves_offer.text, _moves_signatures.text, _moves_head.text, _moves_status.text])
+	return PackedStringArray([_moves_title_text, _moves_offer.text, _moves_signatures_text, _moves_head_text, _moves_status_text])
 
 
 ## Per le prove: il testo della creatura che torna (nome · elemento).
 func shown_creature() -> String:
-	return "%s · %s" % [_creature_name.text, _creature_element.text]
+	return _creature_text
 
 
 ## Per le prove: lo sprite della creatura che torna.
 func shown_creature_sprite() -> Texture2D:
-	return _creature_picture.texture
+	var line: MonsterData = _kind.monster if _kind != null else null
+	return line.sprite_at(0) if line != null else (_kind.sprite if _kind != null else null)
 
 
 ## Per le prove: l'avviso della pagina dei mostri ("" se non si vede).
 func shown_warning() -> String:
-	return _warning.text if _page == Page.REPLACEMENT else ""
+	return WARNING_TEXT if _page == Page.REPLACEMENT and _poster.shown_detail().contains(WARNING_TEXT) else ""
 
 
-## Per le prove: dove cliccare la carta k della pagina aperta, o il bottone
+## Per le prove: dove cliccare la fascia k della pagina aperta, o il comando
 ## per uscire (k = -1: Rifiuta o Indietro), o "Stringi il patto" (k = -2).
 func click_point(k: int) -> Vector2:
 	if k == -2:
 		return _confirm_button.get_global_rect().get_center()
 	if k < 0:
-		var button: Button = _back_button
+		var button: Control = _back_button
 		if _page == Page.OFFERS:
 			button = _decline_button
 		elif _page == Page.MOVES:
@@ -437,44 +515,240 @@ func _confirm_moves() -> void:
 	moves_picked.emit(picked_moves())
 
 
-# Le carte delle mosse (accese quelle scelte) e la riga dello stato, senza
-# rifare i bottoni (uno di loro può essere quello appena cliccato).
+# Le fasce delle mosse (accese quelle scelte, col segno "✓ Scelta") e lo
+# stato sul pulsante, senza rifare le fasce (una può essere quella appena cliccata).
 func _refresh_moves() -> void:
-	for k: int in _move_cards.get_child_count():
-		var button: Button = _move_cards.get_child(k) as Button
-		if button == null:
-			continue
+	var line: MonsterData = _kind.monster if _kind != null else null
+	_card_texts = PackedStringArray()
+	for k: int in _card_buttons.size():
+		var card: ChoiceRibbon = _card_buttons[k]
 		var chosen: bool = _picked.has(k)
-		button.modulate = Color.WHITE if chosen else IDLE_TINT
-		var mark: Label = button.find_child("Mark", true, false) as Label
-		if mark != null:
-			mark.text = "✓ Scelta" if chosen else " "
+		card.lit = chosen
+		card.self_modulate = Color.WHITE if chosen else IDLE_TINT
+		card.facts.tag = "✓ Scelta" if chosen else "Mossa d'inizio"
+		card.queue_redraw()
+		var move: TechniqueData = _move_choices[k]
+		var element: TypeData = move.element_in(line, 0)
+		_card_texts.append(" | ".join(PackedStringArray(["[%s]" % card.key_text, move.display_name, element.display_name if element != null else "", TechniqueInfo.describe(move, element), TechniqueInfo.duel_line(move), "✓ Scelta" if chosen else " "])))
 	var missing: int = _move_count - _picked.size()
 	if missing > 0:
-		_moves_status.text = ("Ne manca 1: scegline ancora una." if missing == 1 else "Ne mancano %d: scegline ancora %d." % [missing, missing])
-		_moves_status.add_theme_color_override(&"font_color", WARNING_COLOR)
+		_moves_status_text = "Ne manca 1: scegline ancora una." if missing == 1 else "Ne mancano %d: scegline ancora %d." % [missing, missing]
 	else:
 		var names: PackedStringArray = PackedStringArray()
 		for move: TechniqueData in picked_moves():
 			names.append(move.display_name)
-		_moves_status.text = "Scelte: %s" % ", ".join(names)
-		_moves_status.add_theme_color_override(&"font_color", CHOSEN_COLOR)
-	_confirm_button.modulate = Color.WHITE if missing <= 0 else Color(1.0, 1.0, 1.0, 0.45)
+		_moves_status_text = "Scelte: %s" % ", ".join(names)
+	_confirm_button.setup("Invio", "Stringi il patto", "Scelte %d di %d" % [_picked.size(), _move_count] if missing <= 0 else _moves_status_text, GOLD, missing <= 0)
 
 
 func _show_page(page: Page) -> void:
 	_page = page
-	_offers_page.visible = page == Page.OFFERS
-	_replace_page.visible = page == Page.REPLACEMENT
-	_moves_page.visible = page == Page.MOVES
-	var cards: HBoxContainer = _offer_cards if page == Page.OFFERS else _monster_cards
-	if page == Page.MOVES:
-		cards = _move_cards
-	_card_buttons.clear()
-	for child: Node in cards.get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			_card_buttons.append(child as Button)
+	_decline_button.visible = page == Page.OFFERS
+	_back_button.visible = page == Page.REPLACEMENT
+	_moves_back_button.visible = page == Page.MOVES
+	_confirm_button.visible = page == Page.MOVES
 	_screen.visible = true
+	_place_cards()
+
+
+# I fatti di un'offerta: il nome, la frase del costo e, se la schermata sa il
+# numero di adesso, quanto diventa (contato come lo applica il suo sistema).
+func _offer_facts(offer: PactOfferData) -> ChoiceFacts:
+	var facts: ChoiceFacts = ChoiceFacts.new()
+	facts.tag = "PREZZO"
+	facts.title = offer.display_name
+	facts.sentence = offer.cost_text
+	match offer.effect:
+		PactOfferData.Effect.MAX_HP_SHARE:
+			var share: float = clampf(offer.amount, 0.0, 1.0)
+			if _tamer_max_hp > 0:
+				facts.add_row("Vita massima", str(_tamer_max_hp), str(maxi(roundi(_tamer_max_hp * (1.0 - share)), 1)), "-%d%%" % roundi(share * 100.0))
+			else:
+				facts.add_row("Vita massima", "", "-%d%%" % roundi(share * 100.0))
+		PactOfferData.Effect.SKIP_LEVEL_UP:
+			facts.add_row("Scelte di level-up saltate", "", str(roundi(offer.amount)))
+		PactOfferData.Effect.RECRUIT_LEVEL:
+			var enters: int = maxi(roundi(offer.amount), 1)
+			var usual: int = _lowest_field_level() if _free > 0 else -1
+			facts.add_row("Livello a cui entra", str(usual) if usual > 0 else "", str(enters))
+		PactOfferData.Effect.FOCUS_MAX:
+			if _focus_max >= 0.0:
+				facts.add_row("Focus massimo", ChoiceFacts.number(_focus_max), ChoiceFacts.number(maxf(_focus_max - offer.amount, 0.0)), "-%s" % ChoiceFacts.number(offer.amount))
+			else:
+				facts.add_row("Focus massimo", "", "-%s" % ChoiceFacts.number(offer.amount))
+		PactOfferData.Effect.OTHER_MONSTER_LEVELS:
+			var count: int = roundi(offer.amount)
+			var payer: int = _highest_field_monster() if _free > 0 else -1
+			if payer >= 0 and payer < _names.size():
+				facts.add_row("Livello di %s" % _names[payer], str(_level_of(payer)), str(maxi(_level_of(payer) - count, 1)))
+			else:
+				facts.add_row("Livelli tolti a un altro", "", str(count))
+		PactOfferData.Effect.ALL_OUT_RESET:
+			facts.add_row("Carica dell'All-Out", ChoiceFacts.number(_all_out_charge) if _all_out_charge >= 0.0 else "", "0")
+	return facts
+
+
+func _level_of(slot: int) -> int:
+	return _levels[slot] if slot >= 0 and slot < _levels.size() else 1
+
+
+# I mostri in campo (se la riserva non l'ha detto: tutti).
+func _field_monsters() -> PackedInt32Array:
+	return _field if not _field.is_empty() else PackedInt32Array(range(_names.size()))
+
+
+# Il livello più basso di chi è in campo: a quello entra chi va in riserva
+# (come lo conta la squadra); -1 se non si sa.
+func _lowest_field_level() -> int:
+	var lowest: int = -1
+	for monster: int in _field_monsters():
+		if lowest == -1 or _level_of(monster) < lowest:
+			lowest = _level_of(monster)
+	return lowest
+
+
+# Il mostro in campo col livello più alto (a parità il primo per numero): è
+# lui che paga il Patto del compagno quando nessuno viene lasciato (come lo
+# sceglie il sistema dei livelli).
+func _highest_field_monster() -> int:
+	var field: PackedInt32Array = _field_monsters()
+	var best: int = -1
+	for monster: int in _names.size():
+		if not field.has(monster):
+			continue
+		if best == -1 or _level_of(monster) > _level_of(best):
+			best = monster
+	return best
+
+
+# Dove va la creatura: in riserva (e a che livello), o al posto di chi si lascia.
+func _goes_text(slot: int) -> String:
+	if slot >= 0 and slot < _names.size():
+		return "al posto di %s" % _names[slot]
+	if _free > 0:
+		var level: int = _lowest_field_level()
+		return "va in riserva, al livello %d" % level if level > 0 else "va in riserva"
+	return "prende posto e livello di chi lasci"
+
+
+# Il poster con la creatura che torna: nome, elemento, dove va, e sotto la
+# sua firma e una riga in più.
+func _show_creature(goes: String, extra: String, restart: bool) -> void:
+	var line: MonsterData = _kind.monster if _kind != null else null
+	var news: PackedStringArray = PackedStringArray()
+	if _element_text(line) != "":
+		news.append(_element_text(line))
+	news.append("stadio 1")
+	news.append(goes)
+	var details: PackedStringArray = PackedStringArray()
+	if line != null and _page == Page.OFFERS:
+		for move: TechniqueData in line.signature_moves_at(0):
+			var numbers: String = MoveChoice.numbers_line(move).to_lower()
+			details.append("Firma ◆ %s%s" % [move.display_name, " · " + numbers if numbers != "" else ""])
+	details.append(extra)
+	_poster.show_before(null, "")
+	_poster.show_choice(_element_color(line), shown_creature_sprite(), PackedColorArray(), line.name_at(0) if line != null else (_kind.display_name if _kind != null else ""), " · ".join(news), "\n".join(details), restart)
+
+
+# La fascia di un mostro nella pagina "chi lasci": dove sta, nome, passiva,
+# livello e carte delle sue mosse.
+func _add_monster_card(card_index: int, line: MonsterData) -> void:
+	var slot: int = _card_monsters[card_index]
+	var monster: MonsterData = _monsters[slot] if slot < _monsters.size() else null
+	var in_reserve: bool = _reserve.has(slot)
+	var same: bool = monster != null and line != null and monster == line
+	var stage: int = _stages[slot] + 1 if slot < _stages.size() else 1
+	var passive: PassiveData = _passives[slot] if slot < _passives.size() else null
+	var facts: ChoiceFacts = ChoiceFacts.new()
+	facts.tag = ("In riserva" if in_reserve else "In campo") + (" · stessa linea" if same else "")
+	facts.who = "Stadio %d" % stage
+	facts.title = _names[slot] if slot < _names.size() else "?"
+	facts.sentence = "Passiva: %s" % (passive.display_name if passive != null else "nessuna")
+	facts.add_row("Livello", "", str(_level_of(slot)))
+	if _move_cards_taken.has(slot):
+		facts.add_row("Carte sulle mosse", "", str(_move_cards_taken[slot]))
+	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.ribbon_width = SLOT_WIDTH
+	card.compact = true
+	card.slim = _count >= SLIM_FROM
+	card.setup(str(card_index + 1), _element_color(monster), _sprites[slot] if slot < _sprites.size() else null, facts, card_index * CARD_STAGGER)
+	card.pressed.connect(func() -> void: _pick(card_index))
+	card.mouse_entered.connect(func() -> void: _show_monster(card_index))
+	var pieces: PackedStringArray = PackedStringArray(["[%d]" % (card_index + 1), "In riserva" if in_reserve else "In campo", facts.title])
+	if same:
+		pieces.append("◆ Stessa linea della creatura che torna")
+	pieces.append("Stadio %d · Liv. %d" % [stage, _level_of(slot)])
+	pieces.append(facts.sentence)
+	_add_card(card, " | ".join(pieces))
+
+
+# Mette in evidenza un mostro della pagina "chi lasci": il poster mostra lui
+# (quello che si perderebbe) e, piccola con la freccia, la creatura che entra.
+func _show_monster(card_index: int) -> void:
+	if _page != Page.REPLACEMENT or card_index < 0 or card_index >= _card_monsters.size() or card_index == _highlight:
+		return
+	_highlight = card_index
+	_light(card_index)
+	var slot: int = _card_monsters[card_index]
+	var monster: MonsterData = _monsters[slot] if slot < _monsters.size() else null
+	var line: MonsterData = _kind.monster if _kind != null else null
+	var passive: PassiveData = _passives[slot] if slot < _passives.size() else null
+	var news: PackedStringArray = PackedStringArray()
+	if _element_text(monster) != "":
+		news.append(_element_text(monster))
+	news.append("in riserva" if _reserve.has(slot) else "in campo")
+	news.append("stadio %d" % (_stages[slot] + 1 if slot < _stages.size() else 1))
+	news.append("livello %d" % _level_of(slot))
+	var details: PackedStringArray = PackedStringArray()
+	if passive != null:
+		details.append("%s: %s" % [passive.display_name, passive.description])
+	details.append(WARNING_TEXT)
+	_poster.show_choice(_element_color(monster), _sprites[slot] if slot < _sprites.size() else null, PackedColorArray(), _names[slot] if slot < _names.size() else "?", " · ".join(news), "\n".join(details))
+	_poster.show_before(shown_creature_sprite(), "%s entra" % (line.name_at(0) if line != null else ""))
+
+
+# Tiene accesa la fascia sotto il mouse (offerte e mostri; nelle mosse sono
+# accese quelle scelte).
+func _light(index: int) -> void:
+	if _page == Page.MOVES:
+		return
+	for k: int in _card_buttons.size():
+		_card_buttons[k].lit = k == index
+
+
+func _add_card(card: ChoiceRibbon, text: String) -> void:
+	_cards.add_child(card)
+	_card_buttons.append(card)
+	_card_texts.append(text)
+
+
+func _clear_cards() -> void:
+	for child: Node in _cards.get_children():
+		_cards.remove_child(child)
+		child.queue_free()
+	_card_buttons.clear()
+	_card_texts = PackedStringArray()
+
+
+# Mette le fasce una sotto l'altra, ognuna un po' più a destra, e i comandi.
+func _place_cards() -> void:
+	# Chiamata anche mentre la schermata si sta costruendo: aspetta tutti i pezzi.
+	if _cards == null or _confirm_button == null:
+		return
+	var middle: float = _cards.size.x * 0.5
+	var offers: bool = _page == Page.OFFERS
+	var from: Vector2 = OFFERS_AT if offers else SLOTS_AT
+	var step: float = OFFER_STEP if offers else SLOT_STEP
+	var gap: float = OFFER_GAP if offers else SLOT_GAP
+	var y: float = from.y
+	for k: int in _card_buttons.size():
+		_card_buttons[k].position = Vector2(middle + from.x + step * k, y)
+		y += _card_buttons[k].size.y + gap
+	var right: float = middle + ChoiceHeader.RIGHT
+	_decline_button.position = Vector2(right - _decline_button.size.x, y + 4.0)
+	_back_button.position = _header.mini_position(_back_button.size)
+	_moves_back_button.position = _header.mini_position(_moves_back_button.size)
+	_confirm_button.position = Vector2(right - ChoiceButton.BUTTON_SIZE.x, y + 2.0)
 
 
 func _element_color(line: MonsterData) -> Color:
@@ -497,263 +771,53 @@ func _build() -> void:
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.theme = ElectricUi.theme()
 	add_child(_screen)
-	var backdrop: ColorRect = ColorRect.new()
-	backdrop.color = Color(0.03, 0.04, 0.08, 0.94)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(backdrop)
-	_build_offers_page()
-	_build_replace_page()
-	_build_moves_page()
+	# Il velo prende i clic (il gioco sotto non li riceve) e lascia accesa la
+	# striscia dei mostri.
+	_veil = Control.new()
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil.draw.connect(_draw_veil)
+	_screen.add_child(_veil)
+	_poster = ChoicePoster.new()
+	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_poster)
+	_header = ChoiceHeader.new()
+	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_header)
+	_cards = Control.new()
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cards.resized.connect(_place_cards)
+	_screen.add_child(_cards)
+	_decline_button = _mini("4 / Esc", DECLINE_TEXT)
+	_back_button = _mini("4 / Esc", "Indietro")
+	_moves_back_button = _mini("4 / Esc", "Indietro")
+	_confirm_button = ChoiceButton.new()
+	_confirm_button.setup("Invio", "Stringi il patto", "", GOLD)
+	_confirm_button.pressed.connect(_confirm_moves)
+	_confirm_button.visible = false
+	_screen.add_child(_confirm_button)
+	_moves_offer = Label.new()
+	_moves_offer.visible = false
+	_screen.add_child(_moves_offer)
 
 
-func _build_offers_page() -> void:
-	_offers_page = _page_box()
-	_offers_page.add_child(_label("Il patto", 54, GOLD))
-	# La creatura che torna, su un alone, con nome ed elemento.
-	var creature: Control = _haloed_picture()
-	_creature_picture = creature.get_child(0) as TextureRect
-	_offers_page.add_child(creature)
-	_creature_name = _label("", 42, Color.WHITE)
-	_offers_page.add_child(_creature_name)
-	_creature_element = _label("", 26, Color.WHITE)
-	_offers_page.add_child(_creature_element)
-	_offers_page.add_child(_label("Strappala alla corruzione: scegli il prezzo.", 26, Color(0.99, 0.98, 0.95)))
-	_offer_cards = _cards_row()
-	_offers_page.add_child(_offer_cards)
-	_room_label = _label(ROOM_TEXT, 26, CHOSEN_COLOR)
-	_offers_page.add_child(_room_label)
-	_decline_button = _wide_button("[4 / Esc]  Rifiuta", _leave)
-	_offers_page.add_child(_decline_button)
-	_offers_page.add_child(_label("Clic su un'offerta, o tasti 1, 2, 3. Il gioco è fermo finché non scegli. Se rifiuti, l'élite resta a terra il tempo che gli resta.", 20, HELP_COLOR))
+# Un comando piccolo per uscire dalla pagina (Rifiuta o Indietro).
+func _mini(key: String, text: String) -> ChoiceMini:
+	var mini: ChoiceMini = ChoiceMini.new()
+	mini.setup(key, text)
+	mini.pressed.connect(_leave)
+	mini.visible = false
+	_screen.add_child(mini)
+	return mini
 
 
-func _build_replace_page() -> void:
-	_replace_page = _page_box()
-	_replace_title = _label("", 50, GOLD)
-	_replace_page.add_child(_replace_title)
-	_replace_offer = _label("", 24, Color(0.99, 0.98, 0.95))
-	_replace_page.add_child(_replace_offer)
-	_monster_cards = _cards_row()
-	_replace_page.add_child(_monster_cards)
-	_warning = _label(WARNING_TEXT, 28, WARNING_COLOR)
-	_replace_page.add_child(_warning)
-	_back_button = _wide_button("[4 / Esc]  Indietro", _leave)
-	_replace_page.add_child(_back_button)
-	_replace_page.add_child(_label("Clic su un mostro, o il numero sulla sua carta. Si può lasciare anche un mostro della stessa linea.", 20, HELP_COLOR))
-
-
-func _build_moves_page() -> void:
-	_moves_page = _page_box()
-	_moves_title = _label("", 50, GOLD)
-	_moves_page.add_child(_moves_title)
-	_moves_offer = _label("", 24, Color(0.99, 0.98, 0.95))
-	_moves_page.add_child(_moves_offer)
-	_moves_picture = _picture(MOVE_SPRITE_SIZE)
-	_moves_page.add_child(_moves_picture)
-	_moves_signatures = _label("", 28, Color.WHITE)
-	_moves_page.add_child(_moves_signatures)
-	_moves_head = _label("", 26, Color(0.99, 0.98, 0.95))
-	_moves_page.add_child(_moves_head)
-	_move_cards = _cards_row()
-	_moves_page.add_child(_move_cards)
-	_moves_status = _label("", 24, CHOSEN_COLOR)
-	_moves_page.add_child(_moves_status)
-	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override(&"separation", 28)
-	_moves_back_button = _wide_button("[4 / Esc]  Indietro", _leave)
-	buttons.add_child(_moves_back_button)
-	_confirm_button = _wide_button("[Invio]  Stringi il patto", _confirm_moves)
-	buttons.add_child(_confirm_button)
-	_moves_page.add_child(buttons)
-	_moves_page.add_child(_label("Clic su una mossa, o tasti Q, E, R, F, per prenderla o lasciarla. Le altre le potrà imparare salendo di livello o con le carte.", 20, HELP_COLOR))
-
-
-func _page_box() -> VBoxContainer:
-	var box: VBoxContainer = VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override(&"separation", 16)
-	box.visible = false
-	_screen.add_child(box)
-	return box
-
-
-func _cards_row() -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", 28)
-	return row
-
-
-# Lo sprite della creatura su un alone dorato.
-func _haloed_picture() -> Control:
-	var holder: Control = Control.new()
-	holder.custom_minimum_size = Vector2(CREATURE_SPRITE_SIZE, CREATURE_SPRITE_SIZE)
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.draw.connect(func() -> void: ElectricUi.star(holder, holder.size * 0.5, CREATURE_SPRITE_SIZE * 0.2, GOLD, 0.8))
-	var picture: TextureRect = _picture(CREATURE_SPRITE_SIZE)
-	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.add_child(picture)
-	return holder
-
-
-func _offer_card(index: int, offer: PactOfferData) -> Button:
-	var parts: Array = _card(index, OFFER_CARD_SIZE, GOLD)
-	var box: VBoxContainer = parts[1]
-	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
-	box.add_child(_label(offer.display_name, 32, GOLD))
-	var text: Label = _label(offer.cost_text, 24, Color(0.99, 0.98, 0.95))
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(text)
-	return parts[0]
-
-
-func _monster_card(card: int, line: MonsterData) -> Button:
-	var slot: int = _card_monsters[card]
-	var monster: MonsterData = _monsters[slot] if slot < _monsters.size() else null
-	# Fino a 4 carte larghe come sempre; con la riserva piena si stringono.
-	var width: float = minf(MONSTER_CARD_SIZE.x, (CARDS_WIDTH - 28.0 * (_count - 1)) / _count)
-	var parts: Array = _card(card, Vector2(width, MONSTER_CARD_SIZE.y), _element_color(monster))
-	var box: VBoxContainer = parts[1]
-	box.add_child(_label("[%d]%s" % [card + 1, "  In riserva" if _reserve.has(slot) else ""], 20, Color.WHITE if _reserve.has(slot) else Color(1.0, 1.0, 1.0, 0.55)))
-	var picture: TextureRect = _picture(minf(MONSTER_SPRITE_SIZE, width * 0.38))
-	picture.texture = _sprites[slot] if slot < _sprites.size() else null
-	box.add_child(picture)
-	box.add_child(_label(_names[slot], 34, Color.WHITE))
-	if monster != null and line != null and monster == line:
-		box.add_child(_label("◆ Stessa linea della creatura che torna", 18, GOLD))
-	var stage: int = _stages[slot] + 1 if slot < _stages.size() else 1
-	var level: int = _levels[slot] if slot < _levels.size() else 1
-	box.add_child(_label("Stadio %d · Liv. %d" % [stage, level], 24, Color(0.99, 0.98, 0.95)))
-	var passive: PassiveData = _passives[slot] if slot < _passives.size() else null
-	box.add_child(_label("Passiva: %s" % (passive.display_name if passive != null else "nessuna"), 22, PASSIVE_COLOR))
-	if passive != null:
-		var text: Label = _label(passive.description, 18, Color(1.0, 1.0, 1.0, 0.75))
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(text)
-	if width < MONSTER_CARD_SIZE.x:
-		# Carte strette: le scritte vanno a capo dentro il riquadro inclinato.
-		box.offset_left = NARROW_MARGIN
-		box.offset_right = -NARROW_MARGIN
-		for child: Node in box.get_children():
-			if child is Label:
-				(child as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return parts[0]
-
-
-# Una mossa del gruppo d'inizio: tasto, nome, elemento, la riga che la
-# descrive (come nella lista del Focus) e il segno "✓ Scelta".
-func _move_card(choice: int, move: TechniqueData, line: MonsterData) -> Button:
-	var element: TypeData = move.element_in(line, 0)
-	var color: Color = element.color if element != null else GOLD
-	var button: Button = _plain_button(func() -> void: _toggle_move(choice))
-	button.custom_minimum_size = MOVE_CARD_SIZE
-	_ornate_back(button, color)
-	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
-	box.add_theme_constant_override(&"separation", 6)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	button.add_child(box)
-	var key: String = MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "-"
-	box.add_child(_label("[%s]" % key, 20, Color(1.0, 1.0, 1.0, 0.55)))
-	box.add_child(_label(move.display_name, 30, color.lightened(0.45)))
-	box.add_child(_label(element.display_name if element != null else "", 20, color.lightened(0.25)))
-	var text: Label = _label(TechniqueInfo.describe(move, element), 18, Color(1.0, 1.0, 1.0, 0.8))
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(MOVE_CARD_SIZE.x - 50.0, 0.0)
-	box.add_child(text)
-	var duel_text: Label = _label(TechniqueInfo.duel_line(move), 18, DUEL_TEXT_COLOR)
-	duel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	duel_text.custom_minimum_size = text.custom_minimum_size
-	duel_text.visible = not duel_text.text.is_empty()
-	box.add_child(duel_text)
-	var mark: Label = _label(" ", 22, CHOSEN_COLOR)
-	mark.name = "Mark"
-	box.add_child(mark)
-	return button
-
-
-# Una carta: un bottone col pannello ornato dietro e una colonna dentro.
-# Restituisce [bottone, colonna].
-func _card(index: int, card_size: Vector2, accent: Color) -> Array:
-	var button: Button = _plain_button(func() -> void: _pick(index))
-	button.custom_minimum_size = card_size
-	_ornate_back(button, accent)
-	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
-	box.add_theme_constant_override(&"separation", 8)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	button.add_child(box)
-	return [button, box]
-
-
-func _wide_button(text: String, action: Callable) -> Button:
-	var button: Button = _plain_button(action)
-	button.custom_minimum_size = Vector2(420.0, 64.0)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_ornate_back(button, Color(0.5, 0.5, 0.56))
-	var label: Label = _label(text, 26, Color(0.99, 0.98, 0.95))
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	button.add_child(label)
-	return button
-
-
-# Cambia la scritta di un bottone fatto da _wide_button (l'ultima cosa che ha dentro).
-func _set_wide_text(button: Button, text: String) -> void:
-	(button.get_child(button.get_child_count() - 1) as Label).text = text
-
-
-# Un bottone senza il suo disegno: lo fa il pannello ornato dietro.
-func _plain_button(action: Callable) -> Button:
-	var button: Button = Button.new()
-	button.focus_mode = Control.FOCUS_NONE
-	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
-		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	button.pressed.connect(action)
-	return button
-
-
-func _ornate_back(button: Button, accent: Color) -> OrnateBox:
-	var back: OrnateBox = OrnateBox.new()
-	back.accent = accent
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.add_child(back)
-	button.mouse_entered.connect(func() -> void:
-		back.lit = true
-		back.queue_redraw())
-	button.mouse_exited.connect(func() -> void:
-		back.lit = false
-		back.queue_redraw())
-	return back
-
-
-func _clear(row: HBoxContainer) -> void:
-	for child: Node in row.get_children():
-		row.remove_child(child)
-		child.queue_free()
-
-
-func _picture(picture_size: float) -> TextureRect:
-	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(picture_size, picture_size)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return picture
-
-
-# Le scritte grandi (dalla grandezza 30) col carattere dei titoli, in corsivo.
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ElectricUi.dress_label(label, font_size + (6 if font_size >= 30 else 0), color, font_size >= 30)
-	return label
+# Il velo: pieno fin sopra la striscia dei mostri, poi sfuma a niente.
+func _draw_veil() -> void:
+	var view: Vector2 = _veil.size
+	var full: float = maxf(view.y - VEIL_FULL_ABOVE, 0.0)
+	var ends: float = maxf(view.y - VEIL_ENDS_ABOVE, full)
+	var clear: Color = Color(VEIL_COLOR, 0.0)
+	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL_COLOR)
+	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
+			PackedColorArray([VEIL_COLOR, VEIL_COLOR, clear, clear]))
