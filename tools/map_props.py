@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 from PIL import Image, ImageDraw
 
-from map_core import inside_polygon, polyline_distance, walk_polyline
+from map_core import inside_polygon, polyline_distance, the_only, walk_polyline
 
 # La luce viene dall'alto a sinistra: verso dove guardano i bordi che la prendono.
 LIGHT_FROM = (-0.7071, 0.7071)
@@ -518,7 +518,9 @@ def place_props(layout, tall, height, rect, cell, mask, obstacles, fords, ford_w
     disegno, altezza in unita', specchiato). `tall` e' l'altezza di ogni disegno;
     `stones` le rocce gia' posate: (x, z, raggio)."""
     rng = np.random.default_rng(layout.seed)
-    border, water, *rocks = obstacles
+    border = the_only(obstacles, "border", "il bordo")
+    water = the_only(obstacles, "water", "il torrente")
+    rocks = [obstacle for obstacle in obstacles if obstacle.kind == "rock"]
     stones = np.array(stones, dtype=float).reshape(-1, 3)
     props = []
 
@@ -531,7 +533,8 @@ def place_props(layout, tall, height, rect, cell, mask, obstacles, fords, ford_w
         return float(polyline_distance(x, z, water.points)) - water.radius
 
     def from_rock(x, z):
-        return min(float(polyline_distance(x, z, rock.points)) - rock.radius for rock in rocks)
+        return min((float(polyline_distance(x, z, rock.points)) - rock.radius for rock in rocks),
+                   default=math.inf)
 
     def from_border(x, z):
         """Quanto manca alla linea dove ci si ferma (negativo: oltre)."""

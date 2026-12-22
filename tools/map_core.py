@@ -36,6 +36,28 @@ class Obstacle:
     height: float  # quanto sporge dal terreno (0 per l'acqua)
     closed: bool  # la spezzata si richiude (il bordo)
     stops_shots: bool  # ferma i proiettili (roccia e bordo si', acqua no)
+    role: str = ""  # per una roccia, cos'e': "wall" (la parete bassa) | "boulders"
+    name: str = ""  # come la chiama la ricetta, per i messaggi
+
+
+def the_only(obstacles, kind, what):
+    """L'unico ostacolo di un tipo ("border" | "water"). Se manca, o se sono di piu',
+    il forno si ferma e dice `what` non trova."""
+    found = [obstacle for obstacle in obstacles if obstacle.kind == kind]
+    if len(found) != 1:
+        raise SystemExit(f"La ricetta ha {len(found)} ostacoli \"{kind}\" ({what}): ne serve uno.")
+    return found[0]
+
+
+def rocks_by_role(obstacles):
+    """Le rocce della ricetta: ([la parete bassa, se c'e'], [i gruppi di massi])."""
+    rocks = [obstacle for obstacle in obstacles if obstacle.kind == "rock"]
+    walls = [rock for rock in rocks if rock.role == "wall"]
+    groups = [rock for rock in rocks if rock.role == "boulders"]
+    lost = [rock.name or f"in {rock.points[0]}" for rock in rocks if rock not in walls + groups]
+    if lost:
+        raise SystemExit(f"Rocce senza ruolo (role = \"wall\" o \"boulders\"): {', '.join(lost)}.")
+    return walls, groups
 
 
 @dataclass

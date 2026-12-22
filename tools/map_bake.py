@@ -24,7 +24,15 @@ Uso:
                                                       canyon_props.tres e
                                                       canyon_prop_shadow.tres) e le
                                                       atmosfere in canyon_moods/
-    python3 tools/map_bake.py canyon --check          i controlli, uno per riga
+                                                      e il manifesto della sfornata
+                                                      (bake_manifest.json). Prima fa i
+                                                      controlli: se uno non passa non
+                                                      scrive niente ed esce con codice 1
+    python3 tools/map_bake.py canyon --force          scrive anche se un controllo non
+                                                      passa, e lo dice
+    python3 tools/map_bake.py canyon --check          i controlli, uno per riga; in piu',
+                                                      se i file nel gioco e i programmi
+                                                      sono quelli del manifesto
     python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png),
                                                       le pendenze (slope.png), la
                                                       luce cotta (light.png), i
@@ -39,10 +47,13 @@ Con --check o --preview non scrive niente nel gioco. La prima volta, dopo aver
 scritto, va fatto importare il progetto a Godot (tools/godot.sh --headless
 --path . --import) e va rilanciato il forno, che sistema il .import.
 
-Serve Python 3 con numpy e Pillow.
+Serve Python 3 con numpy e Pillow. Due sfornate danno file identici solo con le
+stesse versioni: quali, lo dice il manifesto.
 """
 
 import argparse
+import hashlib
+import json
 import math
 import re
 import sys
@@ -50,6 +61,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+import PIL
 from PIL import Image, ImageDraw, ImageFont
 
 import map_canyon
@@ -88,6 +100,7 @@ TERRAIN_SHADER = "res://shaders/map_terrain.gdshader"
 WATER_SHADER = "res://shaders/map_water.gdshader"
 PROP_SHADER = "res://shaders/map_prop.gdshader"
 PROP_SHADOW_SHADER = "res://shaders/map_prop_shadow.gdshader"
+MANIFEST = "bake_manifest.json"  # accanto alle immagini della mappa
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
                "water_color", "water_deep_color", "water_foam_color")
@@ -347,7 +360,7 @@ def write_moods(build):
 
 def write_map(build):
     """Scrive le immagini (altezze, luce, materiali), le atmosfere, i
-    materiali di terreno e acqua e il file della mappa (MapData)."""
+    materiali di terreno e acqua, il file della mappa (MapData) e il manifesto."""
     recipe = RECIPES[build.name]
     art = ROOT / "art/maps" / build.name
     image, light, mask = art / "height.png", art / "light.png", art / "mask.png"
@@ -358,6 +371,9 @@ def write_map(build):
     prop_shadow_material = ROOT / "data/maps" / f"{build.name}_prop_shadow.tres"
     prop_sheet = art / "props.png"
     shapes = [art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))]
+    # Quello che Godot importa: se cambia, va rifatta l'importazione.
+    imported = (image, light, mask, prop_sheet, *shapes)
+    before = {path: fingerprint(path) for path in imported if path.exists()}
     art.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
     low, high = write_height_png(image, build.height)
@@ -462,13 +478,75 @@ def write_map(build):
          ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    for path in (image, light, mask, prop_sheet, *shapes, *moods, material, water_material,
-                 prop_material, prop_shadow_material, data):
+    written = (*imported, *moods, material, water_material, prop_material, prop_shadow_material, data)
+    for path in written:
         print(path.relative_to(ROOT))
+    write_manifest(build.name, written)
     for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT),
                            ((prop_sheet,), PROP_IMPORT)):
         for path in paths:
             patch_import(path.with_name(path.name + ".import"), entries)
+    if any(before.get(path) != fingerprint(path) for path in imported):
+        print("Immagini o forme cambiate: ora lancia tools/godot.sh --headless --path . --import")
+
+
+# ---------------------------------------------------------------------------
+# Il manifesto: con quali programmi e' stata fatta l'ultima sfornata, e l'impronta di
+# ogni file che ha scritto. Dice se una differenza viene dalla ricetta o dalla macchina.
+
+
+def tool_versions():
+    return {"python": "{}.{}".format(*sys.version_info), "numpy": np.__version__,
+            "pillow": PIL.__version__}
+
+
+def fingerprint(path):
+    """L'impronta di un file. Nei file di testo gli "a capo" di Windows non contano."""
+    content = path.read_bytes()
+    if path.suffix != ".png":
+        content = content.replace(b"\r\n", b"\n")
+    return hashlib.sha256(content).hexdigest()
+
+
+def read_manifest(name):
+    """Il manifesto di una mappa, o None se non c'e'."""
+    path = ROOT / "art/maps" / name / MANIFEST
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def write_manifest(name, files):
+    path = ROOT / "art/maps" / name / MANIFEST
+    prints = {file.relative_to(ROOT).as_posix(): fingerprint(file) for file in files}
+    path.write_text(json.dumps({"versions": tool_versions(), "files": dict(sorted(prints.items()))},
+                               indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(path.relative_to(ROOT))
+
+
+def other_versions(manifest):
+    """I programmi diversi da quelli del manifesto, uno per uno."""
+    here = tool_versions()
+    return [f"{tool} {here[tool]} (l'ultima sfornata: {then})"
+            for tool, then in manifest["versions"].items() if here.get(tool) != then]
+
+
+def check_manifest(name):
+    """La riga di --check sul manifesto: i programmi di qui e i file nel gioco sono
+    quelli dell'ultima sfornata?"""
+    manifest = read_manifest(name)
+    if manifest is None:
+        return f"[NO] manifesto: manca {MANIFEST}, risforna la mappa"
+    versions = other_versions(manifest)
+    changed = [Path(file).name for file, was in manifest["files"].items()
+               if not (ROOT / file).exists() or fingerprint(ROOT / file) != was]
+    problems = []
+    if versions:
+        problems.append("qui i programmi sono altri: " + ", ".join(versions) + "; risfornando i file "
+                        "possono cambiare anche con la stessa ricetta")
+    if changed:
+        problems.append("file diversi da come li ha scritti il forno, o mancanti: " + ", ".join(changed))
+    told = ", ".join(f"{tool} {version}" for tool, version in manifest["versions"].items())
+    return (f"[NO] manifesto: {'; '.join(problems)}" if problems else
+            f"[ok] manifesto: {len(manifest['files'])} file come li ha scritti il forno, con {told}")
 
 
 # ---------------------------------------------------------------------------
@@ -490,8 +568,9 @@ KIND_COLORS = {"rock": (214, 128, 62), "water": (64, 132, 214), "border": (150, 
 
 
 def camera_view(target):
-    """Gli angoli del terreno che la camera della partita inquadra guardando
-    `target`, su uno schermo 16:9. I numeri sono quelli di camera.tres."""
+    """Gli angoli del terreno che la camera inquadra guardando `target` verso nord,
+    con l'inclinazione di partenza, su uno schermo 16:9. I numeri sono quelli di
+    camera.tres; nella partita la camera gira tutto attorno (free_camera.tres)."""
     text = (ROOT / "data/config/camera.tres").read_text()
     tilt, distance, fov = (float(re.search(rf"^{key} = ([\d.]+)", text, re.M).group(1))
                            for key in ("tilt_degrees", "distance", "fov_degrees"))
@@ -712,22 +791,49 @@ def write_previews(build, folder):
 # ---------------------------------------------------------------------------
 
 
+def failures(lines):
+    """I nomi dei controlli che non passano."""
+    return [line[5:].split(":")[0] for line in lines if line.startswith("[NO]")]
+
+
+def bake(build, force):
+    """Scrive la mappa nel gioco, ma solo se passa i suoi controlli (o con --force)."""
+    lines = check(build)
+    failed = failures(lines)
+    if failed:
+        print("\n".join(line for line in lines if line.startswith("[NO]")))
+        if not force:
+            print(f"Forno delle mappe, {build.name}: NON SCRITTA, non va: {', '.join(failed)}. "
+                  "Correggi la ricetta, o usa --force per scriverla lo stesso.")
+            sys.exit(1)
+        print(f"!!! --FORCE: la mappa {build.name} viene scritta nel gioco ANCHE SE non va: "
+              f"{', '.join(failed)} !!!")
+    manifest = read_manifest(build.name)
+    versions = other_versions(manifest) if manifest is not None else []
+    if versions:
+        print(f"Attenzione, programmi diversi dall'ultima sfornata: {', '.join(versions)}. I file possono "
+              "cambiare anche con la stessa ricetta.")
+    write_map(build)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Forno delle mappe.")
     parser.add_argument("map", choices=sorted(RECIPES), help="quale mappa")
     parser.add_argument("--check", action="store_true", help="controlla la mappa")
     parser.add_argument("--preview", metavar="DIR", type=Path, help="scrive le anteprime in DIR")
+    parser.add_argument("--force", action="store_true",
+                        help="sforna anche se un controllo non passa")
     options = parser.parse_args()
 
     build = RECIPES[options.map].build()
     if not options.check and options.preview is None:
-        write_map(build)
+        bake(build, options.force)
     if options.preview is not None:
         write_previews(build, options.preview)
     if options.check:
-        lines = check(build)
+        lines = check(build) + [check_manifest(build.name)]
         print("\n".join(lines))
-        failed = [line[5:].split(":")[0] for line in lines if line.startswith("[NO]")]
+        failed = failures(lines)
         if failed:
             print(f"Forno delle mappe, {build.name}: non va: {', '.join(failed)}.")
             sys.exit(1)

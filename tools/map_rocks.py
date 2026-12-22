@@ -12,7 +12,7 @@ import numpy as np
 
 from map_core import (
     blur, cast_shadow, grid_points, height_at, inside_polygon, polyline_distance, polyline_length,
-    walk_polyline,
+    rocks_by_role, the_only, walk_polyline,
 )
 
 
@@ -189,14 +189,24 @@ def place_rocks(layout, shapes, height, rect, cell, obstacles):
                 put(layout.chip, x - along_z * away, z + along_x * away, rng.uniform(-90, 90),
                     rng.uniform(*layout.chip_tall))
 
-    border, water, wall, *groups = obstacles
-    every = polyline_length(wall.points) / (len(layout.wall) - 1)
-    for (x, z, (along_x, along_z)), (shape, yaw, tall) in zip(walk_polyline(wall.points, every),
-                                                              layout.wall, strict=True):
-        aside = rng.uniform(-layout.wall_sidestep, layout.wall_sidestep)
-        put(shape, x - along_z * aside, z + along_x * aside,
-            math.degrees(math.atan2(-along_z, along_x)) + yaw, tall)
-    put_chips(wall)
+    border, water = (the_only(obstacles, kind, what)
+                     for kind, what in (("border", "il bordo"), ("water", "il torrente")))
+    walls, groups = rocks_by_role(obstacles)
+    # La parete bassa puo' non esserci, ma allora non deve avere nemmeno rocce.
+    if len(walls) != (1 if layout.wall else 0):
+        raise SystemExit(f"Parete bassa: {len(walls)} ostacoli per {len(layout.wall)} rocce scritte "
+                         "nella ricetta (ne serve uno, o nessuno senza rocce).")
+    if len(groups) != len(layout.groups):
+        raise SystemExit(f"Massi: {len(groups)} gruppi fra gli ostacoli, {len(layout.groups)} fra le "
+                         "rocce della ricetta: devono essere gli stessi, nello stesso ordine.")
+    for wall in walls:
+        every = polyline_length(wall.points) / (len(layout.wall) - 1)
+        for (x, z, (along_x, along_z)), (shape, yaw, tall) in zip(walk_polyline(wall.points, every),
+                                                                  layout.wall, strict=True):
+            aside = rng.uniform(-layout.wall_sidestep, layout.wall_sidestep)
+            put(shape, x - along_z * aside, z + along_x * aside,
+                math.degrees(math.atan2(-along_z, along_x)) + yaw, tall)
+        put_chips(wall)
     for group, stones in zip(groups, layout.groups, strict=True):
         first_x, first_z = group.points[0]
         for shape, dx, dz, yaw, tall in stones:

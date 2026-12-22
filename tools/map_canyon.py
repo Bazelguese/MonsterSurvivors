@@ -824,13 +824,16 @@ def build():
               + rim_relief(x, z, to_torrent, border))
 
     obstacles = [
-        Obstacle("border", border, BORDER_RADIUS, BORDER_HEIGHT, closed=True, stops_shots=True),
-        Obstacle("water", torrent, TORRENT_RADIUS, 0.0, closed=False, stops_shots=False),
+        Obstacle("border", border, BORDER_RADIUS, BORDER_HEIGHT, closed=True, stops_shots=True,
+                 name="il bordo"),
+        Obstacle("water", torrent, TORRENT_RADIUS, 0.0, closed=False, stops_shots=False,
+                 name="il torrente"),
         Obstacle("rock", smooth_curve(LOW_WALL, CURVE_STEP), LOW_WALL_RADIUS, LOW_WALL_HEIGHT,
-                 closed=False, stops_shots=True),
+                 closed=False, stops_shots=True, role="wall", name="la parete bassa"),
     ]
-    for _name, points, radius, tall in BOULDERS:
-        obstacles.append(Obstacle("rock", points, radius, tall, closed=False, stops_shots=True))
+    for name, points, radius, tall in BOULDERS:
+        obstacles.append(Obstacle("rock", points, radius, tall, closed=False, stops_shots=True,
+                                  role="boulders", name=name))
 
     height = height.astype(np.float32)
     rng = np.random.default_rng(ROCK_SEED)
