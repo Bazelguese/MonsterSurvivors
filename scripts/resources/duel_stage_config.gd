@@ -51,6 +51,11 @@ extends Resource
 ## loro la camera guarda in giù almeno così.
 @export_range(0.0, 60.0, 0.1, "degrees") var effects_tilt_min: float = 4.0
 
+## L'entrata del boss: sugli occhi (look_at non conta: li trova la scena) e
+## mentre ruggisce.
+@export var eyes_shot: DuelShot
+@export var roar_shot: DuelShot
+
 @export_group("Movimenti della camera")
 ## L'ondeggiare durante la scelta: gradi di lato, in alto, di pendenza, e
 ## quanti secondi dura un'andata e ritorno.
@@ -100,6 +105,20 @@ extends Resource
 @export var prepare_seconds: float = 0.6
 ## Mentre si prepara gli occhi del boss brillano tante volte di più.
 @export var prepare_eyes: float = 2.5
+
+@export_group("Momenti forti")
+## L'entrata del boss (spenta: si sceglie subito): secondi sugli occhi, del
+## ruggito e della camera che arretra; il nero che si apre; quanto resta se il
+## giocatore la salta.
+@export var entrance: bool = true
+@export var entrance_times: Vector3 = Vector3(1.0, 0.9, 0.9)
+@export var curtain_seconds: float = 0.35
+@export var skip_seconds: float = 0.3
+## Il ruggito: in quanto la camera ci va e il boss si alza, la scossa, e quante
+## volte più della loro luce brillano gli occhi.
+@export var roar_look_seconds: float = 0.2
+@export var roar_shake: float = 0.3
+@export var roar_eyes: float = 4.0
 
 @export_group("Coreografie")
 ## La coreografia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,
@@ -309,4 +328,4 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot]
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot]

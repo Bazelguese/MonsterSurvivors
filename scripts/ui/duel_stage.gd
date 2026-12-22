@@ -37,6 +37,13 @@ signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, co
 ## Un lampo su tutto lo schermo (al massimo uno ogni flash_gap secondi): quanto
 ## è forte sta nella trasparenza.
 signal screen_flashed(color: Color)
+## Lo schermo parte dal nero e si apre in seconds secondi.
+signal curtain_opened(seconds: float)
+## Un titolo grande a tutto schermo per seconds secondi, e via tutto prima del tempo.
+signal title_shown(title: String, subtitle: String, color: Color, seconds: float)
+signal cut_cleared
+## Il boss ruggisce (per i suoni).
+signal boss_roared
 ## Qualcuno parte di corsa o cade a terra lì (x, z): la polvere dei passi.
 signal ground_kicked(at: Vector2)
 ## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
@@ -97,6 +104,10 @@ var _camera: DuelCamera
 var _front: DuelFront
 var _sparks: DuelSparks
 var _acts: DuelActs = DuelActs.new(self)
+var _moments: DuelMoments = DuelMoments.new(self)
+var _boss_data: BossData
+## Gli occhi del boss nel suo disegno: il punto a metà (da 0 a 1).
+var _eyes_at: Vector2 = Vector2(0.5, 0.25)
 var _anim_time: float = 0.0
 var _tamer: DuelFigure
 var _boss: DuelFigure
@@ -237,7 +248,9 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_slow_left = 0.0
 	_last_flash = -INF
 	_acts.rest()
+	_moments.rest()
 	_setup = setup
+	_boss_data = boss
 	_boss = null
 	_numbers = config if config != null else DEFAULT_CONFIG
 	_scenery = DuelScenery.new()
@@ -278,6 +291,14 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_dim_waiting(0.0)
 	tamer_position_changed.emit(_tamer.home)
 	_emit_anchors()
+	if _numbers.entrance:
+		_moments.enter()
+
+
+## Da collegare al segnale skip_requested dell'interfaccia: Invio durante
+## l'entrata del boss.
+func on_skip_requested() -> void:
+	_moments.skip()
 
 
 # La camera ha cambiato angolo: si girano sprite, anelli, radura ed effetti.
@@ -371,6 +392,8 @@ func _element_color(fighter: int) -> Color:
 
 func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Array[TypeData], _costs: PackedFloat32Array, _damages: PackedInt32Array, _matchups: PackedInt32Array, _affordable: PackedByteArray, _reactions: PackedStringArray, _notes: PackedStringArray) -> void:
 	_acts.rest()
+	# Il duello non ha aspettato l'entrata: finisce qui.
+	_moments.skip()
 	if _camera.aim() != _numbers.choice_shot:
 		_camera.go(_numbers.choice_shot, _numbers.choice_seconds, 1.0)
 		_emit_anchors()
@@ -446,6 +469,34 @@ func numbers() -> DuelStageConfig:
 
 func sparks() -> DuelSparks:
 	return _sparks
+
+
+func camera() -> DuelCamera:
+	return _camera
+
+
+func boss_figure() -> DuelFigure:
+	return _boss
+
+
+func boss_name() -> String:
+	return _boss_data.display_name
+
+
+## Dove sono adesso gli occhi del boss nella scena.
+func eyes_point() -> Vector3:
+	return _boss.position + _basis.x * ((_eyes_at.x - 0.5) * _boss.side) + _basis.y * ((0.5 - _eyes_at.y) * _boss.side)
+
+
+## Le cose rimandate non si fanno più.
+func drop_plans() -> void:
+	_later.clear()
+
+
+## La scena finisce fra seconds secondi, anche se aveva detto di più.
+func free_in(seconds: float) -> void:
+	_busy_left = seconds
+	scene_busy_changed.emit(true, seconds)
 
 
 ## La mossa della voce choice (null = l'attacco base).
@@ -674,7 +725,7 @@ func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
 	_camera.go(_numbers.defense_shot, _numbers.prepare_seconds * 0.7)
 	_emit_anchors()
 	_boss.rear_up(_numbers.prepare_seconds * 0.8)
-	_light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
+	light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
 	occupy(_numbers.prepare_seconds)
 
 
@@ -690,15 +741,15 @@ func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 func on_boss_attack_finished() -> void:
 	_camera.release()
 	_emit_anchors()
-	_light_eyes(1.0, _numbers.dim_seconds)
+	light_eyes(1.0, _numbers.dim_seconds)
 	if _shake_waiting > 0.0:
 		_camera.shake(_shake_waiting)
 		_shake_waiting = 0.0
 
 
-# Quanto brillano gli occhi del boss, in volte la loro luce di sempre: non si
-# spengono mai.
-func _light_eyes(times: float, seconds: float) -> void:
+## Quanto brillano gli occhi del boss, in volte la loro luce di sempre: non si
+## spengono mai.
+func light_eyes(times: float, seconds: float) -> void:
 	if corruption == null:
 		return
 	var material: ShaderMaterial = _boss.material_override as ShaderMaterial
@@ -976,6 +1027,13 @@ func _corrupt_boss(texture: Texture2D, faces_right: bool) -> void:
 	eyes.create_from_images([corruption.eye_mask(texture)])
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = boss_shader
+	var points: PackedVector3Array = corruption.eyes.eyes_for(texture) if corruption.eyes != null else PackedVector3Array()
+	if not points.is_empty():
+		_eyes_at = Vector2.ZERO
+		for eye: Vector3 in points:
+			_eyes_at += Vector2(eye.x, eye.y) / points.size()
+		if faces_right:
+			_eyes_at.x = 1.0 - _eyes_at.x
 	material.set_shader_parameter(&"sprites", stack)
 	material.set_shader_parameter(&"eye_masks", eyes)
 	# Il boss guarda a sinistra, verso la squadra: specchiato se il disegno guarda a destra.

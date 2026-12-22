@@ -18,6 +18,8 @@ var boss: BossData
 var side: int = DuelSystem.Side.PLAYER
 var round: int = 1
 var ended: bool = false
+## Il boss sta entrando in scena: la schermata non c'è ancora.
+var entering: bool = false
 var won: bool = false
 
 # --- Il boss ---

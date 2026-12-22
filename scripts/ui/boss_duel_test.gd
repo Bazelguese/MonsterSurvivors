@@ -77,6 +77,8 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_read_args()
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
 	_hud = find_child("DuelHud", true, false) as DuelHud

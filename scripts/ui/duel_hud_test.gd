@@ -30,6 +30,8 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	var moment: String = "pick3"
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--moment="):

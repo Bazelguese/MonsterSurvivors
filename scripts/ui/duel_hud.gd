@@ -16,6 +16,8 @@ signal target_chosen(target: int)
 signal fighter_selected(step: int)
 ## Regia (G2): Invio premuto o lasciato: tenuto, le scene vanno più in fretta.
 signal hurry_changed(held: bool)
+## Invio mentre il boss entra in scena: l'entrata si salta.
+signal skip_requested
 signal parry_pressed
 signal dodge_pressed
 ## Il giocatore vuole lanciare l'All-Out (Q).
@@ -154,6 +156,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		exit_requested.emit()
 		return
+	if state.entering:
+		if event.is_action_pressed(&"focus_accept"):
+			skip_requested.emit()
+		return
 	if state.ended:
 		return
 	# D schiva nel turno del boss; quando si sceglie, A e D cambiano mostro.
@@ -238,10 +244,11 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	state = DuelHudState.new()
 	state.setup = setup
 	state.boss = boss
+	state.entering = true
 	_popups.clear()
 	_lone_left = 0.0
-	_cinema = false
-	_bands = 0.0
+	_cinema = true
+	_bands = 1.0
 	queue_redraw()
 	for part: DuelHudPart in _parts.values():
 		part.state = state
@@ -249,6 +256,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 
 
 func on_turn_changed(side: int, round: int) -> void:
+	state.entering = false
 	_struck = true
 	state.side = side
 	state.round = round
@@ -264,6 +272,7 @@ func on_turn_changed(side: int, round: int) -> void:
 
 
 func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray) -> void:
+	state.entering = false
 	_cinema = false
 	state.targeting = false
 	state.fighter = fighter
@@ -723,6 +732,8 @@ func _draw_top() -> void:
 		var share: float = popup["age"] / POPUP_SECONDS
 		var at: Vector2 = _popup_at(popup)
 		ElectricUi.say(_top, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
+	if state.entering:
+		ElectricUi.write(_top, Vector2(size.x - 60.0, size.y - config.band_height * 0.5 + 9.0), "INVIO  salta", 26, WHITE, 1.0)
 	if state.ended:
 		_draw_end()
 

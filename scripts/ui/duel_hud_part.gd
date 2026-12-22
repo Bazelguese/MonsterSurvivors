@@ -47,7 +47,7 @@ func wanted() -> bool:
 func _process(delta: float) -> void:
 	if state == null or state.boss == null:
 		return
-	var goal: float = 1.0 if wanted() else 0.0
+	var goal: float = 1.0 if wanted() and not state.entering else 0.0
 	if not is_equal_approx(_open, goal):
 		_open = move_toward(_open, goal, delta / maxf(_open_time(), 0.01))
 		modulate.a = _open

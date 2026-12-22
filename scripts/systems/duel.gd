@@ -363,7 +363,8 @@ func start(setup: DuelSetup) -> void:
 	for i: int in _life.size():
 		_emit_line(i)
 	_moves.emit_waiting()
-	_begin_player_turn()
+	# La scena può voler mostrare prima l'entrata del boss.
+	_wait_scene(_begin_player_turn)
 
 
 ## Fa scorrere l'orologio del duello di delta secondi (veri).

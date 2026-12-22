@@ -2,6 +2,8 @@ extends Node
 ## Prova dei momenti forti del duello (docs/PIANO_REGIA_DUELLO.md, passo G5):
 ## gli attrezzi (rallentatore, lampi, fogli a terra), l'entrata, CHIUDE!,
 ## All-Out, il turno del boss, metà vita, il finale, e duelli interi.
+## --film=<cartella> non controlla niente: fotografa i momenti, per guardarli
+## (serve uno schermo; con --only un momento solo).
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
 ## --only=<pezzo> una parte sola (tools, entrance, closing, allout, boss, rage,
 ## ending, whole).
@@ -24,6 +26,7 @@ var _clock: float = 0.0
 ## Quanto correva la scena a ogni fotogramma: [quando, velocità degli effetti].
 var _pace: float = 1.0
 var _only: String = ""
+var _film: String = ""
 var _checks: int = 0
 var _failures: int = 0
 
@@ -32,9 +35,17 @@ func _ready() -> void:
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--only="):
 			_only = option.trim_prefix("--only=")
+		elif option.begins_with("--film="):
+			_film = option.trim_prefix("--film=")
+	if not _film.is_empty():
+		await _film_all()
+		get_tree().quit()
+		return
 	if _part("tools"):
 		await _check_tools()
 		await _check_ground_sheets()
+	if _part("entrance"):
+		await _check_entrance()
 	print("I momenti forti del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -130,6 +141,72 @@ func _check_ground_sheets() -> void:
 	_check("il foglio resta quadrato", is_zero_approx(raised[0].dot(raised[1])) and is_equal_approx(raised[0].length(), 1.0) and raised[2].is_equal_approx(raised[0].cross(raised[1])))
 
 
+# --- L'entrata ---
+
+func _check_entrance() -> void:
+	for count: int in [2, 4]:
+		await _open(count, true)
+		var from: float = _clock
+		_check("entrata: la schermata lascia vedere il boss", _hud.state.entering and _cut().darkness() > 0.9, "%.2f" % _cut().darkness())
+		await _pause(0.45)
+		_check("entrata: poi si vede la scena", _cut().darkness() < 0.01, "%.2f" % _cut().darkness())
+		var eyes: Vector2 = _camera.unproject_position(_stage.eyes_point()) / get_viewport().get_visible_rect().size
+		_check("entrata: comincia dagli occhi del boss", eyes.distance_to(Vector2(0.5, 0.5)) < 0.15 and _camera.aim().distance < 6.0, str(eyes))
+		await _wait_for("boss_roared")
+		_check("entrata: ruggisce e si legge il suo nome", _count("title_shown") == 1 and _args("title_shown")[0] == _duel.boss.display_name and _cut().shown_title() == _duel.boss.display_name)
+		_check("entrata: intanto non si sceglie", _count("choices_offered") == 0)
+		await _wait_for("choices_offered")
+		var seconds: float = _clock - from
+		_check("entrata: dura al massimo 3 secondi", seconds <= 3.0 + FRAME and seconds > 2.0, "%.2f s" % seconds)
+		_check("entrata: il nome una volta sola", _count("title_shown") == 1 and _count("boss_roared") == 1)
+		_check("entrata: arretra fino alla scelta", _camera.aim() == CONFIG.choice_shot and not _hud.state.entering and _cut().is_clear())
+		await _pause(0.4)
+		_check("entrata: tutti al loro posto", _settled(), _who_is_out())
+	# Invio la salta: subito, e a metà ruggito.
+	for wait: float in [0.1, 1.2]:
+		await _open(3, true)
+		await _pause(wait)
+		var pressed: float = _clock
+		_press(&"focus_accept")
+		await _wait_for("choices_offered")
+		_check("Invio dopo %.1f s: si sceglie quasi subito" % wait, _clock - pressed < 0.6, "%.2f s" % (_clock - pressed))
+		await _pause(0.7)
+		_check("Invio non sceglie anche la mossa", _count("action_confirmed") == 0 and _hud.state.is_choosing())
+		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim() == CONFIG.choice_shot and _settled(), _who_is_out())
+		_check("saltata: il ruggito non arriva dopo", _count("boss_roared") == (1 if wait > 1.0 else 0))
+	# Senza aspettare la scena si sceglie subito.
+	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
+	_check("senza attese si sceglie subito", _count("choices_offered") == 1)
+	await _pause(2.0)
+	_check("e l'entrata non disturba", _count("boss_roared") == 0 and _cut().is_clear() and _settled(), _who_is_out())
+	# Ricominciare a metà: riparte pulita.
+	await _open(3, true)
+	await _pause(1.3)
+	_events.clear()
+	_duel.start(_squad(3))
+	await _wait_for("choices_offered")
+	_check("ricominciare a metà entrata: una sola entrata", _count("boss_roared") == 1 and _count("choices_offered") == 1)
+
+
+# --- Le foto ---
+
+func _film_all() -> void:
+	DirAccess.make_dir_recursive_absolute(_film)
+	if _part("entrance"):
+		await _open(3, true)
+		await _shoot("entrance", [0.12, 0.6, 1.12, 1.3, 1.7, 2.3, 3.0])
+
+
+# Una foto a ogni istante di times (secondi da adesso).
+func _shoot(title: String, times: Array) -> void:
+	var from: float = _clock
+	for time: float in times:
+		while _clock - from < time:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_film, title, roundi(time * 100.0)])
+
+
 # --- Il duello di prova ---
 
 # Apre il duello con tanti mostri. entrance = si guarda anche l'entrata.
@@ -158,6 +235,7 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	_camera = _stage.get("_camera")
 	if entrance:
 		return
+	_press(&"focus_accept")
 	await _wait_for("choices_offered")
 	_duel.set("_focus", 999.0)
 	await get_tree().process_frame
@@ -182,6 +260,31 @@ func _paces() -> Array:
 	for figure: DuelFigure in (_stage.get("_fighters") as Array) + [_stage.get("_tamer"), _stage.get("_boss")]:
 		all.append(figure.speed)
 	return [snappedf(_camera.speed, 0.001), snappedf(_stage.sparks().speed, 0.001), snappedf(all.min(), 0.001) if is_equal_approx(all.min(), all.max()) else -1.0]
+
+
+func _cut() -> DuelCut:
+	return _scene.get_node(^"Ui/DuelCut") as DuelCut
+
+
+func _press(action: StringName) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		Input.parse_input_event(event)
+
+
+# Tutti al loro posto, dritti (chi è KO no) e nessuna corsa a metà.
+func _settled() -> bool:
+	return _who_is_out().is_empty()
+
+
+func _who_is_out() -> String:
+	var out: PackedStringArray = PackedStringArray()
+	for figure: DuelFigure in (_stage.get("_fighters") as Array) + [_stage.get("_tamer"), _stage.get("_boss")]:
+		if figure.feet.distance_to(figure.home) > NEAR or figure.lift > NEAR or figure.knock.length() > NEAR or not figure.squash.is_equal_approx(Vector2.ONE) or absf(figure.lean) > 0.1:
+			out.append(figure.name)
+	return ", ".join(out)
 
 
 func _count(what: String) -> int:

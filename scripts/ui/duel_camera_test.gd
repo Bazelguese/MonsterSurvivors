@@ -12,6 +12,8 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_camera = DuelCamera.new()
 	add_child(_camera)
 	_camera.view_changed.connect(func(tilt: float, turn: float) -> void: _views.append(Vector2(tilt, turn)))

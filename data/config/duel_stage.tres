@@ -150,6 +150,23 @@ travel = 0.25
 after = 0.7
 shot = SubResource("squad")
 
+[sub_resource type="Resource" id="eyes"]
+script = ExtResource("shot")
+distance = 4.2
+tilt = 0.0
+turn = -30.0
+fov = 40.0
+roll = -3.0
+
+[sub_resource type="Resource" id="roar"]
+script = ExtResource("shot")
+look_at = Vector3(3.9, 2.9, -1.9)
+distance = 9.0
+tilt = -3.0
+turn = -33.0
+fov = 48.0
+roll = 3.0
+
 [resource]
 script = ExtResource("1")
 boss_at = Vector3(6.4, 0, -2.6)
@@ -286,3 +303,12 @@ moon_direction = Vector3(0.745, 0.175, -0.63)
 shadow_reach = Vector2(-0.75, 0.5)
 shadow_color = Color(0.01, 0, 0.04, 0.62)
 light_gain = 0.7
+eyes_shot = SubResource("eyes")
+roar_shot = SubResource("roar")
+entrance = true
+entrance_times = Vector3(1, 0.9, 0.9)
+curtain_seconds = 0.35
+skip_seconds = 0.3
+roar_look_seconds = 0.2
+roar_shake = 0.3
+roar_eyes = 4.0

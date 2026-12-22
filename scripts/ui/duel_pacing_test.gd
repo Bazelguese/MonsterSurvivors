@@ -25,6 +25,8 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_check_alone()
 	_check_action()
 	_check_preparation()

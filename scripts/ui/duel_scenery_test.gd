@@ -18,6 +18,8 @@ var _camera: Camera3D
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	var shot: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):

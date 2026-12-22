@@ -56,6 +56,8 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	var film: String = ""
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--film="):

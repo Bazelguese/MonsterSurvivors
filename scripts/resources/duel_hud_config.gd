@@ -70,3 +70,17 @@ extends Resource
 @export var popup_reach: float = 0.045
 ## In quanti secondi la vita persa dal boss, rimasta chiara, raggiunge la barra.
 @export var life_trail_seconds: float = 0.7
+
+@export_group("A tutto schermo (DuelCut)")
+## Il lampo: quanto dura e quanto copre.
+@export var flash_seconds: float = 0.16
+@export_range(0.0, 1.0, 0.05) var flash_alpha: float = 0.55
+## Il titolo grande: dove comincia e quanto è largo (parti dello schermo),
+## quanto è alto e quanto sono grandi le lettere (pixel), in quanto entra, e
+## quanti pixel al secondo scivola mentre resta.
+@export var title_at: Vector2 = Vector2(0.04, 0.6)
+@export var title_width: float = 0.54
+@export var title_height: float = 190.0
+@export var title_size: int = 118
+@export var title_in_seconds: float = 0.2
+@export var title_drift: float = 26.0

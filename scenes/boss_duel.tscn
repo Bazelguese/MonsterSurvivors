@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="Resource" path="res://data/config/duel_hud.tres" id="hud_numbers"]
+[ext_resource type="Script" path="res://scripts/ui/duel_cut.gd" id="cut"]
 
 [node name="BossDuel" type="Node3D"]
 
@@ -54,6 +55,17 @@ mouse_filter = 2
 script = ExtResource("hud")
 config = ExtResource("hud_numbers")
 
+[node name="DuelCut" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("cut")
+config = ExtResource("hud_numbers")
+
 [node name="Fps" type="Label" parent="Ui"]
 visible = false
 offset_left = 40.0
@@ -68,6 +80,7 @@ script = ExtResource("fps")
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 music_on_start = false
 
+[connection signal="duel_started" from="DuelSystem" to="Ui/DuelCut" method="on_duel_started"]
 [connection signal="duel_started" from="DuelSystem" to="DuelStage" method="on_duel_started"]
 [connection signal="choices_offered" from="DuelSystem" to="DuelStage" method="on_choices_offered"]
 [connection signal="action_resolved" from="DuelSystem" to="DuelStage" method="on_action_resolved"]
@@ -189,3 +202,10 @@ music_on_start = false
 [connection signal="boss_attack_finished" from="DuelSystem" to="DuelStage" method="on_boss_attack_finished"]
 [connection signal="pace_changed" from="DuelSystem" to="DuelStage" method="on_pace_changed"]
 [connection signal="scene_busy_changed" from="DuelStage" to="DuelSystem" method="on_scene_busy_changed"]
+[connection signal="pace_changed" from="DuelSystem" to="Ui/DuelCut" method="on_pace_changed"]
+[connection signal="curtain_opened" from="DuelStage" to="Ui/DuelCut" method="on_curtain_opened"]
+[connection signal="title_shown" from="DuelStage" to="Ui/DuelCut" method="on_title_shown"]
+[connection signal="screen_flashed" from="DuelStage" to="Ui/DuelCut" method="on_screen_flashed"]
+[connection signal="cut_cleared" from="DuelStage" to="Ui/DuelCut" method="on_cut_cleared"]
+[connection signal="boss_roared" from="DuelStage" to="Sounds" method="on_duel_boss_roared"]
+[connection signal="skip_requested" from="Ui/DuelHud" to="DuelStage" method="on_skip_requested"]
