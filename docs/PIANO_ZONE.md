@@ -67,14 +67,16 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 | Pietra dormiente | Ha il segno di un elemento: si sveglia con una tecnica di un altro | 40 | La reazione di quella coppia, enorme |
 | Nido assediato | Si tiene un cerchio largo per 30 secondi | 120 | Una passiva in più a un mostro |
 | Colonna di rinforzi | Si intercetta per strada | 150 | Una carta, e i rinforzi non arrivano |
-| Un lavoro per loro | Si manda un mostro e si riparte | – | Secondo l'elemento |
+| Passaggio nascosto | Si manda il mostro adatto e si riparte (`PIANO_OSTACOLI.md`, sezione 4) | – | Una cura, una carta o una mossa scordata |
 | Prova del domatore | Una sfida breve sul Focus | 20 | Una mossa potenziata |
 
 Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorarla costa solo il premio.
 
 **In sella.** Fuori dalle roccaforti il domatore sale su un suo mostro e va al doppio (12 unità al secondo). Quel mostro intanto non attacca.
 
-**"Vai tu!"** Un mostro va a fare un lavoro da solo e torna dopo 30 secondi. Dalla riserva non costa niente, dal campo si combatte con uno in meno. Fuoco brucia un groviglio (forziere), Acqua pulisce una pozza (cura), Terra scava un filone (esperienza doppia lì), Natura fa rifiorire (Focus), Aria scopre la mappa, Fulmine carica un parafulmine (il prossimo fulmine cade dove si vuole), Metallo rompe una gabbia (una creatura combatte con te), Corruzione si infila in una vena (boss più debole).
+**Gli ostacoli** *(idea di Davide, 2026-12-22)*. Ogni roccaforte ha un ingresso principale sempre aperto e uno laterale chiuso da un ostacolo, che si apre se si ha un mostro dell'elemento giusto e si rompe addosso all'esercito (15% in meno). Tutto in **`docs/PIANO_OSTACOLI.md`**.
+
+**"Vai tu!"** Un mostro entra da solo in un passaggio e torna dopo 15 secondi col premio. Dalla riserva non costa niente, dal campo si combatte con uno in meno.
 
 **Il temporale** attraversa la mappa in dieci minuti e torna indietro. Sotto le nuvole cadono fulmini segnati a terra, che colpiscono anche i nemici, e l'esperienza vale doppio.
 
@@ -88,6 +90,7 @@ Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica
 | --- | --- | --- |
 | La terra | Colline, strade, 8 luoghi | Quali 5 sono roccaforti; partenza (4 punti); tana (3 punti, a nord) |
 | Gli eserciti | Più lontani, più duri | Elemento (tutti diversi) e carattere |
+| Gli ostacoli | 4 tipi, uno per roccaforte e uno doppio | Quale sta dove |
 | I premi | Una cura c'è sempre, e un posto in più per chi non è già a 6 | Gli altri 3, e dove stanno tutti |
 | Le attività | 8 tipi | Quali 14, e dove |
 | La squadra | Il primo mostro è scelto | 3 offerte per ogni altro posto |
@@ -120,9 +123,10 @@ Il posto nuovo in campo si riempie subito dalla riserva, o resta vuoto se la ris
 2. La più vicina non ha mai un carattere.
 3. Almeno 2 roccaforti e 2 premi diversi dalla partita prima.
 4. Un cimelio che non può servire adesso non viene offerto (il Fischietto con la riserva vuota), e mai tre della stessa famiglia.
-5. Ogni partita ha un codice: con lo stesso codice esce la stessa partita. Serve per le prove e per i bug.
+5. L'ingresso laterale di una delle due roccaforti più vicine si apre con la squadra di partenza; almeno uno dei cinque no.
+6. Ogni partita ha un codice: con lo stesso codice esce la stessa partita. Serve per le prove e per i bug.
 
-Le prime tre sono provate nella pagina con 20.000 sorteggi: mai violate.
+Le prime tre e la quinta sono provate nella pagina con 20.000 sorteggi: mai violate.
 
 **I cimeli.** Un cimelio cambia una regola, non dà mai solo "+10%". Come le mosse, ognuno ha la versione da duello. Uno per ogni guardiano battuto, quindi fino a 5 a partita, in più del patto. Con patto, cimelio e premio insieme la squadra cresce in fretta: se nelle prove diventa troppo forte si alzano eserciti e guardiani, non si tolgono i premi.
 
@@ -166,9 +170,9 @@ Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che s
 | **B4** | Tre premi (Cura, Evoluzione, Mosse scordate) e la crescita ricalibrata. Elementi e premi si sorteggiano, col codice | Ogni premio funziona anche se non serve; stesso codice, stessa partita |
 | **B5** | Tana, boss che cresce, arrivo a 20:00; prova generale | Si entra presto e tardi: due boss diversi |
 
-**Prova 2, il caso.** Domanda: *dopo cinque partite, sono state cinque partite diverse?* Gli altri cinque luoghi, la squadra offerta, il posto in più, sei cimeli, i primi eventi (`PIANO_EVENTI.md`, sezione 7) e quattro attività (branco, élite vagante, vena, pietra dormiente).
+**Prova 2, il caso.** Domanda: *dopo cinque partite, sono state cinque partite diverse?* Gli altri cinque luoghi, la squadra offerta, il posto in più, sei cimeli, i primi eventi (`PIANO_EVENTI.md`, sezione 7) i primi due ostacoli (Rovi e Frana, dopo il passo K4 del canyon) e quattro attività (branco, élite vagante, vena, pietra dormiente).
 
-**Prova 3, il tema.** Il temporale e "Vai tu!", poi il resto un pezzo alla volta. Cimeli ed eventi che usano il temporale arrivano qui; il boss a sorteggio quando i boss sono almeno tre. I passi delle prove 2 e 3 si scrivono quando la prova prima è piaciuta.
+**Prova 3, il tema.** Il temporale, gli altri due ostacoli e i passaggi ("Vai tu!"), poi il resto un pezzo alla volta. Cimeli ed eventi che usano il temporale arrivano qui; il boss a sorteggio quando i boss sono almeno tre. I passi delle prove 2 e 3 si scrivono quando la prova prima è piaciuta.
 
 ## 6. Cosa si è guardato
 
@@ -187,7 +191,7 @@ Scartati: gli altari maledetti (Davide), una mappa generata a caso (non si impar
 ## 7. Note per chi costruisce
 
 - **File.** Script in `scripts/zones_spike/`, numeri in `data/config/zones_spike.tres`, scena `scenes/tests/test_zones_spike.tscn`, sul modello di `scripts/linked_spike/linked_test.gd`.
-- **Mappa.** Il lato è `size` in `data/config/arena.tres` (la demo usa una copia); la brughiera si costruisce **dopo il canyon e con i suoi strumenti** (il forno delle mappe, il rilievo preso da una forma, gli ostacoli, il campo di direzioni dell'orda): se quei passi cambiano qualcosa, questo progetto si aggiorna. Nella brughiera pochi ostacoli: il canyon serve proprio a provarli. I posti vanno ricontrollati in piano quando le colline ci sono. Fps da rimisurare sul PC di Davide.
+- **Mappa.** Il lato è `size` in `data/config/arena.tres` (la demo usa una copia); la brughiera si costruisce **dopo il canyon e con i suoi strumenti** (il forno delle mappe, il rilievo preso da una forma, gli ostacoli, il campo di direzioni dell'orda): se quei passi cambiano qualcosa, questo progetto si aggiorna. Nella prova 1 nessun ostacolo; dalla 2 quelli di `PIANO_OSTACOLI.md`, che si aprono durante la partita. I posti vanno ricontrollati in piano quando le colline ci sono. Fps da rimisurare sul PC di Davide.
 - **Eserciti.** L'esercito è un contatore: in campo esistono solo i nemici vicini al domatore, creati con `spawn_requested`. Una versione di prova di `RunSystem` tiene i vivi al numero voluto e scala il contatore coi battuti. L'orda oggi non toglie chi resta lontano: serve, e chi viene tolto così non conta come battuto. Serve anche sapere a quale esercito appartiene un nemico.
 - **Sorteggio.** Un solo punto che, dal codice della partita, decide tutto prima che si cominci e lo lascia in una "scheda della partita"; gli altri sistemi la leggono. Ha un suo generatore di numeri casuali: carte, danni e nascite non devono spostarlo. Luoghi, premi, caratteri, cimeli ed eventi sono file di dati.
 - **Cimeli.** Ognuno è un effetto fra quelli che un sistema sa già fare; chi conosce la regola lo applica quando riceve il segnale "cimelio preso". La schermata usa poster e fasce, come il patto.
