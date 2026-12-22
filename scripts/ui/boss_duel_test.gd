@@ -1,7 +1,7 @@
 extends Node3D
 ## Prova del duello col boss (docs/PIANO_BOSS.md, passo D1):
 ## scenes/tests/test_boss_duel.tscn.
-## Senza opzioni si gioca: squadra fissa (data/duel/prova_squadra.tres) contro
+## Senza opzioni si gioca: squadra fissa (data/duel/prova_famiglie.tres) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
 ## D o Shift schiva, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
 ## nella schermata della squadra, pulsante o tasto B.
@@ -20,6 +20,10 @@ const WAIT_LIMIT: float = 60.0
 ## I bot: quanto manca al colpo quando premono.
 const BOT_PARRY_AT: float = 0.05
 const BOT_DODGE_AT: float = 0.20
+## Quanti giri al massimo per il bot che schiva sempre e usa le mosse in fila,
+## senza guardare quando servono (chi sceglie bene ne fa 6-8: lo misura
+## scenes/tests/test_duel_balance.tscn).
+const BLIND_BOT_ROUNDS: int = 14
 ## A velocità vera il bot aspetta un attimo prima di scegliere, così nei
 ## video si vede la lista.
 const BOT_THINK_SECONDS: float = 1.1
@@ -1116,17 +1120,19 @@ func _play(bot: String, team: DuelSetup = null, rotate: bool = false) -> Diction
 
 
 func _check_whole_games() -> void:
-	var with_parry: Dictionary = _play("parry")
-	var with_dodge: Dictionary = _play("dodge")
-	var without: Dictionary = _play("none")
+	# Con la squadra che si gioca, forte come una vera a fine partita: la vita del
+	# boss è misurata su quella (quella dei controlli è di metà partita).
+	var with_parry: Dictionary = _play("parry", play_squad, true)
+	var with_dodge: Dictionary = _play("dodge", play_squad, true)
+	var without: Dictionary = _play("none", play_squad, true)
 	print("Partite intere: parata %s, schivata %s, senza premere %s" % [with_parry, with_dodge, without])
 	_check(with_parry["won"], "chi para sempre vince")
-	_check(with_dodge["won"] and with_dodge["rounds"] <= 10, "chi schiva sempre vince in non più di 10 giri (giri: %d)" % with_dodge["rounds"])
+	_check(with_dodge["won"] and with_dodge["rounds"] <= BLIND_BOT_ROUNDS, "chi schiva sempre vince senza che il duello si trascini (giri: %d)" % with_dodge["rounds"])
 	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")
 	_check(without["ended"] and not without["won"], "chi non preme mai perde")
-	var families: Dictionary = _play("parry", play_squad, true)
-	print("Partita con tutte le famiglie: ", families)
-	_check(families["ended"] and families["won"], "squadra con tutte le famiglie, una mossa diversa ogni volta: chi para vince")
+	var weaker: Dictionary = _play("parry")
+	print("Squadra di metà partita, sempre la stessa mossa: ", weaker)
+	_check(weaker["ended"] and weaker["won"], "anche una squadra di metà partita, se para sempre, vince")
 
 
 # Un tasto premuto, come lo manderebbe la tastiera.
@@ -1249,7 +1255,7 @@ func _check_direction() -> void:
 	var water_jet: TechniqueData = play_squad.fighters[0].moves[0]
 	_check(shown.size() == 1 and shown[0][0] == 0 and shown[0][1] == water_jet, "regia: la mossa usata manda il suo disegno")
 	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
-	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 46.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
+	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 81.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
 	_check(shown[0][2].x < 0.0 and shown[0][4].is_equal_approx(boss_ground), "regia: il disegno parte dal mostro (a sinistra) e arriva al boss")
 	_step(_duel.config.action_seconds + STEP)
 	_duel.on_action_chosen(0)

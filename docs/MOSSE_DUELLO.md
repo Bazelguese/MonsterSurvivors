@@ -1,6 +1,6 @@
 # Le mosse nel duello — progetto
 
-*Scritto il 2026-12-21, **approvato da Davide il 2026-12-22** (tutto, scelta di chi agisce compresa). Piano di lavoro in `docs/superpowers/plans/2026-12-22-mosse-duello.md`. Dopo la costruzione le regole passano in `docs/DESIGN.md`, sezione "Il boss: duello a turni"; se i due documenti dicono cose diverse, vale il design.*
+*Scritto il 2026-12-21, **approvato da Davide il 2026-12-22** (tutto, scelta di chi agisce compresa) e **costruito lo stesso giorno, tutti gli 11 passi**. Piano di lavoro in `docs/superpowers/plans/2026-12-22-mosse-duello.md`. Dopo la costruzione le regole passano in `docs/DESIGN.md`, sezione "Il boss: duello a turni"; se i due documenti dicono cose diverse, vale il design.*
 
 Le scelte sono segnate così:
 
@@ -279,7 +279,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Medusa | Transfix | M | Prepara | Stordisce, senza danno. Dallo stadio 2 lascia anche il rallentato; allo stadio 3 anche scoperto |
 | Medusa | Maelstrom | M | Prepara | Danno 12 e scoperto; allo stadio 3 scoperto vale per le prossime 2 mosse |
 | Talpa | Fault Line | M | Chiude | Danno 24, **+8 per tacca di carica**, che si spende |
-| Talpa | Undermine | P | Chiude | Danno 40, **+14 per tacca di carica**, che si spende. Se il boss è a terra, un altro ×1,5 |
+| Talpa | Undermine | P | Chiude | Danno 40, **+9 per tacca di carica**, che si spende. Se il boss è a terra, un altro ×1,2 (era +14 e ×1,5: abbassata all'equilibrio, sezione 8) |
 | Lumaca | Unfurl | M | Chiude | Danno 10, **+13 per rovo strappato**. Con almeno 3 rovi fa anche spinta |
 | Lumaca | Frond Fan | M | Prepara | 5 foglie da 5; **+3 rovi** |
 | Colibrì | Wing Frenzy | L | Prepara | Battito al massimo. Nessun danno |
@@ -317,7 +317,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ## 8. Equilibrio
 
-Il duello deve durare **6-10 giri** con una squadra normale che para una parte dei colpi, e si deve poter vincere anche senza parare. Le mosse nuove fanno più danno di oggi, quindi la vita del boss (800) andrà quasi di certo alzata: si misura con la partita giocata dal bot, alla fine. Un colpo preparato al meglio non dovrebbe togliere più di un terzo della vita del boss: è un obiettivo da controllare coi conti, non un limite nel codice. Se una mossa lo passa, si abbassa lei.
+Il duello deve durare **6-10 giri** con una squadra normale che para una parte dei colpi, e si deve poter vincere anche senza parare. Misurato il 2026-12-22 con `scenes/tests/test_duel_balance.tscn` (squadre e mosse a caso, stadio 3, Potenza 2): con 800 di vita durava 3-4 giri, quindi **la vita del boss è salita a 1500**. Parando metà dei colpi si vince quasi sempre (94%) in 5-6 giri; schivandone metà, senza parare mai, 9 volte su 10 in 6-8 giri; senza difendersi si perde più di una volta su due. Il colpo preparato più grosso (Grave Burst) toglie circa un quarto della vita. Il bot sceglie bene le mosse: una persona ci metterà di solito qualche giro in più. Un colpo preparato al meglio non dovrebbe togliere più di un terzo della vita del boss: è un obiettivo da controllare coi conti, non un limite nel codice. Se una mossa lo passa, si abbassa lei.
 
 ## 9. Per chi lo costruisce
 

@@ -26,9 +26,9 @@ const LIST_WIDTH: float = 1240.0
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 ## Una riga della lista: sopra nome, elemento, danno, costo e ruolo; sotto, più
 ## piccolo, cosa farebbe la mossa adesso.
-const ROW_HEIGHT: float = 66.0
-const ROW_GAP: float = 6.0
-const ROW_TOP: float = 34.0
+const ROW_HEIGHT: float = 60.0
+const ROW_GAP: float = 5.0
+const ROW_TOP: float = 31.0
 const NOTE_SIZE: int = 21
 const LIST_HEADER: float = 60.0
 ## Le colonne di una riga della lista, dal bordo sinistro del suo contenuto:
@@ -37,8 +37,8 @@ const NAME_WIDTH: float = 226.0
 const ELEMENT_COLUMN: float = 296.0
 const ELEMENT_WIDTH: float = 104.0
 const DAMAGE_COLUMN: float = 424.0
-const COST_COLUMN: float = 528.0
-const ROLE_COLUMN: float = 640.0
+const COST_COLUMN: float = 548.0
+const ROLE_COLUMN: float = 668.0
 ## I ruoli delle mosse, nell'ordine di DuelMoveData.Role.
 const ROLE_NAMES: PackedStringArray = ["prepara", "spinge", "chiude"]
 ## Le cose in attesa, sotto il riquadro del boss.
@@ -768,7 +768,7 @@ func _draw_list() -> void:
 		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 1.0), _names[row], name_size, ink, 1.0)
 		if not note.is_empty():
 			var what: String = note.trim_prefix("CHIUDE! ") if lit else note
-			ElectricUi.write(self, Vector2(x + 44.0, rect.position.y + ROW_HEIGHT - 9.0), what, ElectricUi.fit(ElectricUi.small_font(), what, NOTE_SIZE, LIST_WIDTH - 110.0, 1.0), ink)
+			ElectricUi.write(self, Vector2(x + 44.0, rect.position.y + ROW_HEIGHT - 7.0), what, ElectricUi.fit(ElectricUi.small_font(), what, NOTE_SIZE, LIST_WIDTH - 110.0, 1.0), ink)
 		# L'elemento della voce: una stella del suo colore e il nome.
 		var element_name: String = element_label(row)
 		if not element_name.is_empty():

@@ -830,7 +830,7 @@ func _check_earth() -> void:
 	_duel._stagger = _duel._stagger_max - 1
 	_duel._add_stagger()
 	_duel._focus = 100.0
-	_same(_use(0, 1), 248, "Undermine con 5 tacche su un boss a terra: (40 + 70) x 1,5, e il +50% per tutti")
+	_same(_use(0, 1), 153, "Undermine con 5 tacche su un boss a terra: (40 + 45) x 1,2, e il +50% per tutti")
 
 
 func _check_nature() -> void:
