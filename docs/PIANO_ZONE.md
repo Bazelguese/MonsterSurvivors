@@ -112,7 +112,7 @@ Un passo alla volta, ognuno con la sua prova e il suo commit.
 ## 5. Note per chi costruisce
 
 - **File.** Script in `scripts/zones_spike/`, numeri in `data/config/zones_spike.tres`, scena `scenes/tests/test_zones_spike.tscn`, sul modello di `scripts/linked_spike/linked_test.gd` (istanzia `scenes/main.tscn` e scambia i sistemi prima che partano). Il pulsante va aggiunto a `squad_select` come quello dei colpi legati.
-- **Posti** (x, z), raggio delle zone 22: schiena (50, -16), gemelle (-40, -50), conca (-57, 43), dune (60, 52), tana (8, -81). Sono tutti in piano fra le colline di `data/terrain/hills.tres`.
+- **Posti** (x, z), raggio delle zone 22: schiena (50, -16), gemelle (-40, -51), conca (-57, 43), dune (60, 52), tana (8, -81). Sono tutti in piano fra le colline di `data/terrain/hills.tres`.
 - **Orologio e orda.** Una versione di prova di `RunSystem` calcola lei `spawn_requested`: quantità, elemento, parte dell'elemento, velocità e stadio 2 sono già argomenti del segnale, e bastano per tutte e quattro le regole. "Rispetto a oggi" vuol dire i tratti di `data/waves/fase_2.tres` allo stesso minuto.
 - **Guardiano.** `Horde.on_elite_requested` lo fa nascere fuori dallo schermo: qui deve nascere all'altare, con vita e danno moltiplicati. La vita massima è per specie (`_kind_max_hp`), quindi serve una versione di prova dell'orda.
 - **Evoluzione.** `EvolutionSystem` evolve chi è nella sua fila d'attesa: il santuario ce lo mette, e il resto (schermata, passiva, firma) è quello di oggi.
