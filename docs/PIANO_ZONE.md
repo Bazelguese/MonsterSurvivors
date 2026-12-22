@@ -1,132 +1,137 @@
-# Le zone da liberare e la tana del boss: progetto della prova
+# La brughiera del temporale: progetto della prova
 
-*2026-12-22. L'idea è di Davide ("gestire la mappa come un musou ma con le zone che si sbloccano utili [...] fino a che non rimane la tana del boss"), coi riferimenti Everything is Crab e PokeBonk. La forma è la proposta di Claude. **In attesa dell'ok di Davide.** I dettagli che Davide non ha ancora visto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto.*
+*2026-12-22, seconda versione. L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **In attesa dell'ok di Davide.** Tutti i numeri sono segnaposto. Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
+
+**Deciso da Davide:**
+- nella tana entra il giocatore, quando vuole;
+- una mappa per tema, grande, con tante attività in giro; niente ambienti diversi nella stessa mappa;
+- le orde sono **eserciti che si consumano**: ogni roccaforte ha un numero vero di nemici, chi batti non torna, quasi a zero esce il guardiano, i superstiti rinforzano le altre;
+- la partita dura **20 minuti**, poi il boss viene comunque.
+
+La terra (brughiera), le otto attività, la sella, "Vai tu!", il temporale e i numeri sono proposte di Claude: a Davide la mappa piace, i dettagli si confermano con l'ok a questo documento.
 
 ## 1. A cosa serve
 
-Oggi la mappa ha le colline, ma nessun motivo per andare in un posto invece che in un altro. Con le zone, ogni partita diventa una serie di scelte: dove comincio, quando sveglio il guardiano, entro nella tana o rischio ancora?
+Oggi la mappa ha le colline, ma nessun motivo per andare in un posto invece che in un altro, e l'orda è un rubinetto: arriva uguale qualunque cosa si faccia. Qui la mappa è una guerra che va avanti anche senza il giocatore, e ogni nemico battuto conta.
 
 **La prova riesce se:**
-- Davide sceglie dove andare guardando la squadra e i premi, e non sempre nello stesso ordine;
-- "entro o ne libero un'altra?" è un dubbio vero: in alcune partite entra prima di 10:00, in altre no.
+- vedere scendere il numero di un esercito dà soddisfazione fino all'ultimo;
+- Davide sceglie dove andare guardando squadra, premi e numeri, e non sempre nello stesso ordine;
+- "entro o ne libero un'altra?" è un dubbio vero.
 
-**Non deve succedere che:**
-- una zona sia obbligatoria, o sempre la prima;
-- convenga stare fermi a fare livelli;
-- camminare fra una zona e l'altra sia noioso.
-
-**Fuori dalla prova:** forzieri e creature sparse, campagna e rifugio (`IDEE_MONDO.md`, restano per dopo), zone che la corruzione si riprende, ostacoli, grafica degli ambienti, boss nuovo, musica e suoni nuovi.
+**Non deve succedere che:** una roccaforte sia obbligatoria; spostarsi annoi; il giocatore debba correre da un'emergenza all'altra (la critica fatta a Dynasty Warriors: Origins).
 
 ## 2. Le regole
 
-**La partita**
+**La partita.** Si parte al centro di una mappa di 380 unità di lato (oggi 200, quasi quattro volte la superficie). Cinque roccaforti, 14 attività sparse, la tana a nord. Dopo due roccaforti la tana si apre. A 20:00 il boss arriva ovunque si sia.
 
-1. Si parte al centro. Ci sono 4 zone corrotte e una tana chiusa a nord. Un cartello all'inizio elenca le zone: elemento, regola, premio. Si rilegge tenendo premuto Tab **(scelta mia)**.
-2. In ogni zona c'è un altare. Con E si sveglia il guardiano, quando si vuole, anche appena arrivati.
-3. Battuto il guardiano la zona è libera e l'altare diventa un santuario, col suo premio.
-4. Dopo 2 zone la tana si apre. Si può entrare subito o liberarne altre.
-5. A 10:00 il boss arriva comunque, ovunque si sia e con qualunque numero di zone.
+I 20 minuti sono **tempo di gioco**, come i 10 di oggi: il Focus rallenta l'orologio, quindi la partita vera dura di più. Nella partita automatica, che apre il Focus ogni 7 secondi, 10 minuti veri sono 5:30-6:50 di gioco: a quel ritmo 20 minuti diventano 30-35. Chi usa meno il Focus ci mette meno.
 
-**Le zone.** Posto, regola e premio sono fissi. L'elemento si estrae a inizio partita, quattro diversi fra gli otto, e poi non cambia: così l'ordine migliore non è sempre lo stesso **(scelta mia)**.
+**Le roccaforti**
 
-| Zona | Dove | Dal centro | La sua regola **(scelta mia)** | Premio |
-| --- | --- | --- | --- | --- |
-| La schiena | nord-est | 9 s | **A ondate:** calma, poi tanti nemici insieme | Cristallo |
-| Le gemelle | nord-ovest | 11 s | **Veloci:** nemici più rapidi, ma meno | Evoluzione |
-| La conca | sud-ovest | 12 s | **Sciame:** tantissimi, tutti piccoli (stadio 1) | Mosse scordate |
-| Le dune | sud-est | 14 s | **Grossi:** pochi e lenti, quasi tutti di stadio 2 | Sorgente |
-
-La tana è a nord, nel passaggio fra le due colline "I guardiani", a 14 s dal centro.
-
-Un giro completo delle quattro zone e della tana è circa un minuto e mezzo di cammino: restano circa due minuti per zona.
-
-**L'orda**
-
-- Dentro una zona corrotta: soprattutto l'elemento della zona (70%), con la sua regola.
-- Fuori, e nelle zone già libere: elementi misti e meno nemici (60%). È il momento di respiro, ma non si resta mai soli.
-- I nemici inseguono sempre il domatore, come oggi: uscire da una zona non li ferma **(scelta mia)**.
-- Le ondate che cambiano elemento ogni minuto e gli élite ai minuti 3, 5, 7 e 9 nella prova non ci sono: li sostituiscono le zone e i guardiani.
-
-**I guardiani**
-
-- Sono gli élite di oggi, della linea dell'elemento della zona. Attacchi, Squilibrio, premio in Focus ed esperienza restano uguali, e così il patto quando cadono.
-- Uno alla volta: finché un guardiano è vivo gli altri altari sono spenti. Se si scappa, insegue; la zona si libera ovunque lo si batta **(scelta mia)**.
-
-**I santuari.** Si usano una volta sola, con E, e aspettano: si può tornare a prendere il premio più tardi **(scelta mia)**. Se lì vicino c'è un élite a terra, E apre prima il patto.
-
-| Santuario | Cosa dà | Se non serve **(scelta mia)** |
-| --- | --- | --- |
-| Evoluzione | Un mostro in campo, a scelta, evolve subito senza aspettare la sua condizione. Le evoluzioni normali restano come oggi | Se sono tutti allo stadio 3: +2 livelli a un mostro |
-| Mosse scordate | Un mostro in campo reimpara una mossa sostituita o rifiutata in questa partita. Torna senza i potenziamenti che aveva | Se non ne ha: si sceglie fra 3 mosse che può imparare |
-| Sorgente | Vita piena al domatore e a tutti i mostri, riserva compresa; rialza chi è KO | Resta lì per quando serve |
-| Cristallo | Focus massimo +40 fino alla fine, duello col boss compreso, e Focus pieno | Serve sempre |
-
-**La difficoltà** sale per due strade: un po' col tempo, molto con le zone liberate.
-
-| | 0 zone | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- | --- |
-| Nemici, rispetto a oggi allo stesso minuto | 70% | 88% | 105% | 122% | 140% |
-| Parte di stadio 2, in più | – | +10% | +20% | +30% | +40% |
-| Vita del guardiano che si sveglia | ×1 | ×1,4 | ×1,8 | ×2,2 | – |
-| Danno del guardiano | ×1 | ×1,15 | ×1,3 | ×1,45 | – |
-
-La parte di stadio 2 non supera mai l'80%. Il tetto di 300 nemici vivi resta.
-
-**Il boss cresce col tempo**, non con le zone: le zone rafforzano la squadra, il tempo rafforza lui.
-
-| | Fino a 4:00 | 7:00 | 10:00 |
+| Roccaforte | Dove (x, z) | Esercito | Premio |
 | --- | --- | --- | --- |
-| Vita (oggi 1500) | 50% | 75% | 100% |
-| Danno dei suoi colpi | 70% | 85% | 100% |
+| Cerchio di pietre | (-98, -72) | 600 | Evoluzione: un mostro a scelta evolve subito |
+| Quercia folgorata | (104, -66) | 700 | Mosse scordate: un mostro reimpara una mossa sostituita o rifiutata |
+| Fonte calda | (-114, 80) | 800 | Vita piena a domatore e mostri, riserva compresa; rialza chi è KO |
+| Grande nido | (4, 128) | 900 | Una creatura selvatica entra in riserva |
+| Cresta di ferro | (120, 84) | 1000 | Focus massimo +40 fino alla fine, duello compreso |
 
-**L'equilibrio da cercare (scelta mia).** Entrare presto e aspettare devono dare più o meno le stesse probabilità di vincere la partita, ma con rischi diversi. Chi entra presto rischia nel duello, perché la squadra è ancora debole. Chi aspetta arriva al duello più forte, ma deve sopravvivere a un'orda e a guardiani sempre più duri. Come bersaglio per i conti: a parità di gioco, il duello si vince circa 6 volte su 10 entrando a 5:00 con 2 zone, circa 8 su 10 arrivando a 10:00 con 4.
+Posti e premi sono fissi. L'elemento di ogni esercito si estrae a inizio partita (70% dei suoi nemici), così l'ordine migliore cambia. Raggio 29.
 
-A 10:00 è forte come oggi, mai di più. Sopra la tana si legge "Boss: forza 62%" (la sua vita rispetto al massimo).
+**Gli eserciti**
 
-**La tana.** Premendo E compare "Entri adesso? Boss: forza 62%" con sì e no, perché non si torna indietro **(scelta mia)**. Poi parte il duello di oggi con la squadra che è in campo. Se c'è un guardiano vivo non si entra **(scelta mia)**.
+1. Il numero si legge sotto il nome della roccaforte, sulla mappa e quando ci si entra. Nessun pannello fisso nuovo.
+2. Chi viene battuto abbassa il numero e non torna.
+3. Attorno al domatore ce ne sono sempre abbastanza: 120 vivi alla prima roccaforte, 260 all'ultima, mai più di 300. Finché l'esercito ne ha, quelli che cadono vengono rimpiazzati subito: **una squadra più forte finisce prima**.
+4. Quando ne resta il 20% esce il guardiano (gli élite di oggi, col patto). Battuto lui, la roccaforte è libera.
+5. I superstiti scappano nelle altre e danno l'allarme: ognuna arriva a 150 nemici in più.
+6. Ogni 4 minuti dalla tana parte una **colonna di 150 nemici** verso la roccaforte ancora in piedi più vicina. Si vede marciare: si intercetta, oppure quei 150 si sommano all'esercito.
+7. Se si esce, l'orda insegue solo fino a poco fuori dal bordo (già scelto da Davide in `IDEE_MONDO.md`). Chi resta indietro torna nel numero: scappare non consuma l'esercito, ma non lo riempie neanche.
+8. Fra una roccaforte e l'altra girano pattuglie piccole, tolte dall'esercito più vicino. Anche loro contano.
 
-**Come si vede.** Forme segnaposto: un cerchio a terra per il bordo della zona, un altare e una tana fatti di forme semplici, del colore dell'elemento. Sul radar i cinque posti ci sono sempre; quelli lontani stanno sul bordo, nella loro direzione. Entrando in una zona compare per qualche secondo il nome con la regola. Nessun pannello fisso nuovo.
+**Perché questi numeri.** Misurati il 2026-12-22 con la partita automatica (tre squadre, bot immortale):
 
-## 3. Strade considerate
+| | Nemici battuti al secondo di gioco |
+| --- | --- |
+| Partita di oggi | 2,4-2,7 (non ne nascono di più) |
+| Con 200 nemici sempre attorno | 25-27 |
 
-1. **Una demo a parte che apre la partita vera (proposta).** Come la demo dei colpi legati: un tasto nella schermata della squadra, il gioco normale non cambia, e se non piace si toglie. Costo: se piace, una parte va rifatta bene; e per far partire il duello dalla demo servono piccole aggiunte ai file del gioco, che nella partita normale non fanno niente.
-2. **Subito nel gioco vero, con un interruttore.** Niente da rifare, ma tocca orologio, orda, evoluzione, mosse e duello prima di sapere se è divertente. Scartata per ora.
-3. **Una scena semplice con sole zone finte.** Velocissima, ma senza squadra, premi e boss veri non risponde alla domanda. Scartata.
+Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al secondo alla prima roccaforte e 9 all'ultima: vengono 2-3 minuti a roccaforte, guardiano compreso. **È l'ipotesi più incerta di tutte**, ed è la prima cosa da misurare: se è sbagliata si cambiano gli eserciti, non le regole.
 
-Davide ha chiesto di scrivere il progetto dopo che Claude aveva proposto una prova da buttare; la scelta della strada 1 fra queste tre è di Claude.
+**La difficoltà** sale con le roccaforti: eserciti più grandi, più nemici insieme, più stadio 2 (+10% per ogni roccaforte libera, mai oltre l'80%), guardiani con vita ×1 / ×1,4 / ×1,8 / ×2,2 / ×2,6.
 
-**Cosa cambia rispetto a quello che avevo detto:** avevo parlato di una prova con 2 zone. Ne servono 4, perché la tana si apre dopo 2: con due sole zone non ci sarebbe niente da scegliere.
+**Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie l'8%. Premendo E alla tana si chiede conferma, perché non si torna indietro.
 
-## 4. Il piano a passi
+**Le attività.** Ogni partita ne mette 14 in 21 posti possibili.
 
-Un passo alla volta, ognuno con la sua prova e il suo commit.
+| Attività | Cosa si fa | Nemici | Cosa dà |
+| --- | --- | --- | --- |
+| Branco in fuga | Si fermano gli inseguitori di creature ancora sane | 60 | Il branco combatte col domatore finché cade |
+| Élite vagante | Si butta a terra; se due si incontrano si azzuffano | 30 | Il patto |
+| Vena della tana | Si spacca una radice difesa dall'orda | 100 | Boss −8% di vita |
+| Pietra dormiente | Ha il segno di un elemento: si sveglia con una tecnica di un altro | 40 | La reazione di quella coppia, enorme |
+| Nido assediato | Si tiene un cerchio largo per 30 secondi | 120 | Una passiva in più a un mostro |
+| Colonna di rinforzi | Si intercetta per strada | 150 | Una carta, e i rinforzi non arrivano |
+| Un lavoro per loro | Si manda un mostro e si riparte | – | Secondo l'elemento |
+| Prova del domatore | Una sfida breve sul Focus | 20 | Una mossa potenziata |
+
+Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorarla costa solo il premio.
+
+**In sella.** Fuori dalle roccaforti il domatore sale su un suo mostro e va al doppio (12 unità al secondo). Quel mostro intanto non attacca.
+
+**"Vai tu!"** Un mostro va a fare un lavoro da solo e torna dopo 30 secondi. Dalla riserva non costa niente, dal campo si combatte con uno in meno. Fuoco brucia un groviglio (forziere), Acqua pulisce una pozza (cura), Terra scava un filone (esperienza doppia lì), Natura fa rifiorire (Focus), Aria scopre la mappa, Fulmine carica un parafulmine (il prossimo fulmine cade dove si vuole), Metallo rompe una gabbia (una creatura combatte con te), Corruzione si infila in una vena (boss più debole).
+
+**Il temporale** attraversa la mappa in dieci minuti e torna indietro. Sotto le nuvole cadono fulmini segnati a terra, che colpiscono anche i nemici, e l'esperienza vale doppio.
+
+## 3. La crescita va rifatta
+
+Più nemici vuol dire più esperienza. Con circa 3600 nemici battuti la partita automatica arriva al livello 19 del giocatore, e a mostri di livello 12-22: oggi lo stadio 3 arriva al più tardi al 12. Il livello del giocatore va bene così (una scelta al minuto, circa). L'esperienza dei mostri va invece allungata, o a metà partita sarebbero tutti allo stadio 3 e il premio del Cerchio di pietre non servirebbe più.
+
+## 4. Il piano: tre prove
+
+Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che si apre dal menù della squadra: il gioco normale non cambia, e se non piace si toglie.
+
+**Prova 1, la terra e il fronte.** Domanda: *consumare un esercito è divertente?*
 
 | Passo | Cosa si fa | Come si vede che va |
 | --- | --- | --- |
-| **Z1** | Demo dal menù della squadra (tasto M), le 4 zone sulla mappa e sul radar, l'orda che cambia secondo dove si è | Si gira la mappa e ogni zona si sente diversa |
-| **Z2** | Altari e guardiani, zone libere, difficoltà che sale | Si liberano 4 zone, coi patti |
-| **Z3** | I quattro santuari | Ogni premio funziona, anche nei casi "se non serve" |
-| **Z4** | La tana, il boss che cresce col tempo, l'arrivo a 10:00 | Si entra a 5:00 e si aspetta a 10:00: due boss diversi |
-| **Z5** | Prova generale con la partita automatica, conti del duello a 5:00 e a 10:00 contro il bersaglio del punto 2, nemici a 60 fps | Nessun errore; poi gioca Davide |
+| **B1** | La demo, la mappa grande con tre roccaforti (Cerchio, Quercia, Fonte) e la tana, sul radar; la sella | Si gira tutta la brughiera senza annoiarsi |
+| **B2** | Gli eserciti: numero, rimpiazzi, chi esce dal bordo, colonne e pattuglie. Misura dei nemici battuti al secondo | Il numero scende e non risale da solo |
+| **B3** | Guardiano al 20%, roccaforte libera, allarme alle altre | Si liberano tre roccaforti, coi patti |
+| **B4** | I tre premi e la crescita ricalibrata | Ogni premio funziona anche se non serve |
+| **B5** | Tana, boss che cresce, arrivo a 20:00; prova generale | Si entra presto e tardi: due boss diversi |
 
-**Dopo la prova** decide Davide. Se piace si scrive il progetto per il gioco vero e si aggiorna `DESIGN.md`; se no si cancella tutto.
+**Prova 2, la vita.** Branco, élite vagante, vena, pietra dormiente; le ultime due roccaforti. **Prova 3, il tema.** Il temporale e "Vai tu!", poi le altre attività una alla volta. I passi delle prove 2 e 3 si scrivono quando la prova prima è piaciuta.
 
-## 5. Note per chi costruisce
+## 5. Cosa si è guardato
 
-- **File.** Script in `scripts/zones_spike/`, numeri in `data/config/zones_spike.tres`, scena `scenes/tests/test_zones_spike.tscn`, sul modello di `scripts/linked_spike/linked_test.gd` (istanzia `scenes/main.tscn` e scambia i sistemi prima che partano). Il pulsante va aggiunto a `squad_select` come quello dei colpi legati.
-- **Posti** (x, z), raggio delle zone 22: schiena (50, -16), gemelle (-40, -51), conca (-57, 43), dune (60, 56), tana (8, -81). Sono tutti in piano fra le colline di `data/terrain/hills.tres`.
-- **Orologio e orda.** Una versione di prova di `RunSystem` calcola lei `spawn_requested`: quantità, elemento, parte dell'elemento, velocità e stadio 2 sono già argomenti del segnale, e bastano per tutte e quattro le regole. "Rispetto a oggi" vuol dire i tratti di `data/waves/fase_2.tres` allo stesso minuto.
-- **Guardiano.** `Horde.on_elite_requested` lo fa nascere fuori dallo schermo: qui deve nascere all'altare, con vita e danno moltiplicati. La vita massima è per specie (`_kind_max_hp`), quindi serve una versione di prova dell'orda.
-- **Evoluzione.** `EvolutionSystem` evolve chi è nella sua fila d'attesa: il santuario ce lo mette, e il resto (schermata, passiva, firma) è quello di oggi.
-- **Mosse.** `MovesSystem` ricorda le rifiutate (`refused_moves`) ma non le sostituite: vanno segnate da `move_learned`, che porta la mossa tolta, e confrontando gli elenchi di `techniques_changed`: quando un'evoluzione porta una firma a posti pieni, `Squad._give_signature` toglie una mossa senza quel segnale. Le schermate usano `ChoicePoster`, `ChoiceHeader` e `ChoiceRibbon`.
-- **Pausa.** Una scelta al santuario o alla tana ferma il gioco passando dal Tempo. `choosing_changed` è solo la sua risposta: la richiesta è una delle funzioni `on_..._changed`. La demo dei colpi legati usa `on_learning_changed`, che però è anche di `MovesSystem`: le due pause non devono sovrapporsi.
-- **Sorgente.** `MonsterHealth.on_monster_healed` salta chi è KO e chi è in riserva: serve una strada sua.
-- **Duello.** `DuelGate` salta il duello se la partita è dentro un'altra scena, come in questa demo: qui invece deve partire. La forza del boss passa dalla fotografia `DuelSetup` con due moltiplicatori che di norma valgono 1; il Cristallo col Focus massimo, che oggi nel duello è fisso (`focus_max` in `data/config/duel.tres`). Finito il duello si torna alla demo: oggi `boss_duel_run` torna sempre a `main.tscn`.
-- **Per togliere la demo:** la cartella e i suoi file, più il pulsante in `squad_select`, il tasto in `project.godot` e le aggiunte a `DuelGate`, `DuelSetup`, `DuelSystem` e `boss_duel_run`.
-- **Terreno.** Cerchi, altari e tana prendono il campo `terrain` e la quota da `TerrainData.ground`.
-- **Lasciato a chi costruisce:** forme e colori precisi, durata delle ondate della schiena, moltiplicatori delle regole di zona, testi, distanza a cui funziona E.
+- **Everything is Crab:** le creature si danno la caccia sulla mappa ([Rogueliker](https://rogueliker.com/everything-is-crab-review/)); dopo qualche partita stanca ([But Why Tho](https://butwhytho.net/2026/05/everything-is-crab-review/)).
+- **PokeBonk:** ogni zona ha l'altare di un guardiano, le creature si indeboliscono e si prendono ([guida](https://pokebonk.gg/beginner-guide)).
+- **Dynasty Warriors: Origins:** le basi cambiano la battaglia ([Game Rant](https://gamerant.com/dynasty-warriors-origins-review/)); correre fra le emergenze stanca ([GamingBolt](https://gamingbolt.com/dynasty-warriors-origins-review-a-compelling-reboot)).
+- **Ravenswatch:** attività che indeboliscono il boss, boss anticipabile ([wiki](https://ravenswatch.wiki.gg/wiki/Locations)).
+- **Elden Ring Nightreign:** terreno fisso, luoghi che cambiano ([guida](https://itemlevel.net/elden-ring-nightreign-complete-limveld-map-guide/)).
+- **Temtem: Swarm:** difendere le uova può annoiare ([games.gg](https://games.gg/temtem-swarm/guides/temtem-swarm-before-you-play/)): qui 30 secondi, in un cerchio largo.
 
-## 6. Cosa comporta l'ok
+Scartati: più ambienti nella stessa mappa (Davide), un esercito unico per tutta la mappa e la sola aggiunta di nemici a schermo (Davide ha scelto gli eserciti per roccaforte), una barra del morale (un'altra cosa da guardare).
+
+## 6. Note per chi costruisce
+
+- **File.** Script in `scripts/zones_spike/`, numeri in `data/config/zones_spike.tres`, scena `scenes/tests/test_zones_spike.tscn`, sul modello di `scripts/linked_spike/linked_test.gd`.
+- **Mappa.** Il lato è `size` in `data/config/arena.tres` (la demo usa una copia); le colline della brughiera sono un `TerrainData` nuovo. I posti vanno ricontrollati in piano quando le colline ci sono. Fps da rimisurare sul PC di Davide.
+- **Eserciti.** L'esercito è un contatore: in campo esistono solo i nemici vicini al domatore, creati con `spawn_requested`. Una versione di prova di `RunSystem` tiene i vivi al numero voluto e scala il contatore coi battuti. L'orda oggi non toglie chi resta lontano: serve, e chi viene tolto così non conta come battuto. Serve anche sapere a quale esercito appartiene un nemico.
+- **Guardiano.** `Horde.on_elite_requested` lo fa nascere fuori dallo schermo: qui nasce nella roccaforte, con vita e danno moltiplicati. La vita massima è per specie (`_kind_max_hp`), quindi serve una versione di prova dell'orda.
+- **Evoluzione.** `EvolutionSystem` evolve chi è nella sua fila d'attesa: il premio ce lo mette, il resto è quello di oggi. Se sono tutti allo stadio 3: +2 livelli a uno.
+- **Mosse.** `MovesSystem` ricorda le rifiutate (`refused_moves`) ma non le sostituite: vanno segnate da `move_learned` e confrontando `techniques_changed`, perché `Squad._give_signature` toglie una mossa senza quel segnale. Se non ce ne sono, si sceglie fra 3 che può imparare. Schermate con `ChoicePoster`, `ChoiceHeader` e `ChoiceRibbon`.
+- **Fonte.** `MonsterHealth.on_monster_healed` salta chi è KO e chi è in riserva: serve una strada sua.
+- **Pausa.** Una scelta ferma il gioco passando dal Tempo. `choosing_changed` è solo la sua risposta: la richiesta è una delle funzioni `on_..._changed`, e due pause non devono sovrapporsi.
+- **Duello.** `DuelGate` salta il duello se la partita è dentro un'altra scena: qui invece deve partire. La forza del boss passa da `DuelSetup` con due moltiplicatori che di norma valgono 1. Finito il duello si torna alla demo: oggi `boss_duel_run` torna sempre a `main.tscn`. Dalla prova 2, anche il Focus massimo della Cresta (nel duello oggi è fisso, `focus_max` in `duel.tres`).
+- **Branco (prova 2).** Le creature evocate (`SummonSystem`) sanno già seguire il domatore, ma durano pochi secondi e non hanno vita.
+- **Terreno.** Quello che si disegna a terra prende il campo `terrain` e la quota da `TerrainData.ground`.
+- **Per togliere la demo:** la cartella e i suoi file, il pulsante in `squad_select`, il tasto in `project.godot` e le aggiunte a `DuelGate`, `DuelSetup`, `DuelSystem` e `boss_duel_run`.
+
+## 7. Cosa comporta l'ok
 
 - È un lavoro **fuori dalla fase 3**: serve un'eccezione di Davide, come per la mappa e la telecamera. L'arte della fase 3 aspetta.
-- Se poi entra nel gioco vero cambiano queste regole di `DESIGN.md`: la scaletta della run (élite ai minuti 3, 5, 7 e 9), le ondate a elemento che cambia ogni 60 s, l'evoluzione (si aggiunge il santuario) e il boss sempre uguale.
+- È più grande della prima versione. L'ok vale per la **prova 1** (B1-B5); le altre due si approvano dopo.
+- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale.

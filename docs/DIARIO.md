@@ -3585,4 +3585,6 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - **Idea di Davide:** la mappa come un musou, con zone che liberate danno qualcosa di utile (evoluzione, mosse scordate), difficoltà che sale a ogni zona e la tana del boss chiusa fino alla fine. Riferimenti suoi: Everything is Crab e PokeBonk. Ha scelto lui di decidere quando entrare nella tana.
 - Scritto `docs/PIANO_ZONE.md`: una demo da buttare in 5 passi (Z1-Z5). Niente costruito, `DESIGN.md` non cambia.
-- Aperto: l'ok di Davide al progetto, comprese le parti segnate "scelta mia", e l'eccezione alla fase 3.
+- **Seconda versione, stesso giorno.** La prima mappa era "piccola e povera" (Davide), e ambienti diversi nella stessa mappa non gli piacciono: ora è una terra sola, la brughiera del temporale, grande e con 8 tipi di attività. Davide ha scelto eserciti che si consumano (un numero per roccaforte) e 20 minuti. `docs/PIANO_ZONE.md` è riscritto: tre prove, la prima in 5 passi (B1-B5). Niente costruito.
+- **Misure** con la partita automatica: oggi si battono circa 2,5 nemici al secondo di gioco, perché non ne nascono di più; con 200 sempre attorno circa 25 (bot immortale). 10 minuti veri sono 5:30-6:50 di gioco, col Focus ogni 7 s.
+- Aperto: l'ok di Davide alla prova 1 e l'eccezione alla fase 3.
