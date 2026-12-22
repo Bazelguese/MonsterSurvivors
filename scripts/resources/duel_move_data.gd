@@ -10,9 +10,15 @@ extends Resource
 enum Weight { LIGHT, MEDIUM, HEAVY }
 ## Cosa fa nel piano del giocatore: prepara, spinge o chiude.
 enum Role { PREPARE, PUSH, CLOSE }
+## Come si vede (docs/PIANO_REGIA_DUELLO.md, sezione 5): quella del suo gesto;
+## corre dal boss; vola e gli cade sopra; il colpo attraversa il campo; cade dal
+## cielo; mette qualcosa a terra; luce su chi la riceve.
+enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
 
 @export var weight: Weight = Weight.LIGHT
 @export var role: Role = Role.PUSH
+## La coreografia, se non è quella del gesto (le firme, senza gesto, la dicono sempre).
+@export var act: Act = Act.BY_GESTURE
 ## La frase "Nel duello: ..." che si legge in partita quando si sceglie la mossa.
 @export_multiline var text: String = ""
 ## In più nella riga della lista, dopo le frasi dei bonus. {a} e {b}: il danno

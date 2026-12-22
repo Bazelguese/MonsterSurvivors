@@ -19,6 +19,7 @@ damage = 20.0
 script = ExtResource("1")
 weight = 0
 role = 0
+act = 1
 text = "Un graffio che resta. Nel prossimo turno del boss, se il domatore viene colpito, il furetto risponde."
 note = "+2 ardore · poi {a} per 2 turni · se colpisce il domatore: {b}"
 damage = 14.0

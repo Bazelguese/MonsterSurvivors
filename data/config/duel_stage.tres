@@ -6,6 +6,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_shot.gd" id="shot"]
 [ext_resource type="Texture2D" path="res://art/duel/mound.png" id="mound"]
+[ext_resource type="Script" path="res://scripts/resources/duel_act.gd" id="act"]
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
@@ -70,6 +71,83 @@ turn = -39.0
 fov = 44.0
 roll = 0
 
+[sub_resource type="Resource" id="field"]
+script = ExtResource("shot")
+look_at = Vector3(2.5, 2.0, -1.5)
+distance = 12.0
+tilt = 2.6
+turn = -35.0
+fov = 44.0
+roll = 0.6
+
+[sub_resource type="Resource" id="impact"]
+script = ExtResource("shot")
+look_at = Vector3(4.6, 2.5, -2.0)
+distance = 8.6
+tilt = 1.5
+turn = -31.0
+fov = 44.0
+roll = 2.6
+
+[sub_resource type="Resource" id="squad"]
+script = ExtResource("shot")
+look_at = Vector3(-3.0, 1.3, -0.7)
+distance = 9.6
+tilt = 3.6
+turn = -34.0
+fov = 42.0
+roll = -1.0
+
+[sub_resource type="Resource" id="act_base"]
+script = ExtResource("act")
+charge = 0.2
+travel = 0.14
+after = 0.5
+shot = SubResource("strike")
+
+[sub_resource type="Resource" id="act_assault"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.16
+after = 0.8
+shot = SubResource("strike")
+
+[sub_resource type="Resource" id="act_leap"]
+script = ExtResource("act")
+charge = 0.22
+travel = 0.36
+after = 0.66
+shot = SubResource("strike")
+
+[sub_resource type="Resource" id="act_shot"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.2
+after = 0.76
+drawn_at_launch = true
+shot = SubResource("field")
+
+[sub_resource type="Resource" id="act_sky"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.26
+after = 0.72
+shot = SubResource("field")
+
+[sub_resource type="Resource" id="act_place"]
+script = ExtResource("act")
+charge = 0.2
+travel = 0.34
+after = 0.65
+shot = SubResource("field")
+
+[sub_resource type="Resource" id="act_support"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.25
+after = 0.7
+shot = SubResource("squad")
+
 [resource]
 script = ExtResource("1")
 boss_at = Vector3(6.4, 0, -2.6)
@@ -88,6 +166,9 @@ strike_shot = SubResource("strike")
 close_shot = SubResource("close")
 crowd_shot = SubResource("crowd")
 defense_shot = SubResource("defense")
+field_shot = SubResource("field")
+impact_shot = SubResource("impact")
+squad_shot = SubResource("squad")
 effects_tilt_min = 4.0
 sway_turn = 2.4
 sway_tilt = 0.5
@@ -110,6 +191,15 @@ dig_seconds = 0.6
 pass_seconds = 0.7
 prepare_seconds = 0.6
 prepare_eyes = 2.5
+gesture_acts = Array[int]([0, 1, 2, 1, 3, 3, 4, 1, 4, 4, 3, 3, 5, 5, 6, 6, 5, 5])
+base_act = SubResource("act_base")
+assault = SubResource("act_assault")
+leap = SubResource("act_leap")
+shot = SubResource("act_shot")
+sky = SubResource("act_sky")
+place = SubResource("act_place")
+support = SubResource("act_support")
+good_seconds = 0.42
 waiting_tint = Color(0.62, 0.6, 0.76, 1)
 front_radius = 1.15
 threat_color = Color(1, 0.16, 0.3, 1)

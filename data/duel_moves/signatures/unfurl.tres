@@ -22,6 +22,7 @@ text_on = "spinta"
 script = ExtResource("1")
 weight = 1
 role = 2
+act = 3
 text = "Strappa tutti i rovi dal boss: più ce ne sono, più fa male. Con almeno 3 lo spinge anche."
 damage = 10.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])

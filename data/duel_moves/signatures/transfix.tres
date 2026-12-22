@@ -25,6 +25,7 @@ note = "scoperto"
 script = ExtResource("1")
 weight = 1
 role = 0
+act = 3
 text = "Il boss salta il prossimo attacco. Da medusa cresciuta lo rallenta, e poi lo lascia anche scoperto."
 note = "salta il prossimo attacco"
 guard_note = "in guardia: lo rallenta e basta"

@@ -28,8 +28,7 @@ extends Resource
 @export_group("Inquadrature")
 ## Il finale e l'attesa.
 @export var wide_shot: DuelShot
-## La scelta: domatore, squadra e boss tutti dentro. Finché c'è la lista delle
-## mosse di oggi (fino al passo G3) le figure le devono stare sopra.
+## La scelta: domatore, squadra e boss tutti dentro.
 @export var choice_shot: DuelShot
 ## La conferma: stretta su chi sta in punta.
 @export var confirm_shot: DuelShot
@@ -40,6 +39,13 @@ extends Resource
 @export var crowd_shot: DuelShot
 ## Il turno del boss: più bassa, il boss incombe.
 @export var defense_shot: DuelShot
+## Il colpo che attraversa il campo o cade dal cielo: dentro ci sono la punta e
+## il boss.
+@export var field_shot: DuelShot
+## Una mossa buona, all'impatto: più vicina al boss.
+@export var impact_shot: DuelShot
+## Una mossa di sostegno: sulla squadra.
+@export var squad_shot: DuelShot
 
 ## Sotto questa inclinazione gli effetti stesi a terra sarebbero una riga: per
 ## loro la camera guarda in giù almeno così.
@@ -79,6 +85,21 @@ extends Resource
 @export var prepare_seconds: float = 0.6
 ## Mentre si prepara gli occhi del boss brillano tante volte di più.
 @export var prepare_eyes: float = 2.5
+
+@export_group("Coreografie")
+## La coreografia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,
+## NONE, non conta: le firme la dicono nei loro dati).
+@export var gesture_acts: Array[DuelMoveData.Act] = []
+## I tempi dell'attacco base e delle sei coreografie.
+@export var base_act: DuelAct
+@export var assault: DuelAct
+@export var leap: DuelAct
+@export var shot: DuelAct
+@export var sky: DuelAct
+@export var place: DuelAct
+@export var support: DuelAct
+## Una mossa buona (debolezza o reazione) resta in scena tanto di più.
+@export var good_seconds: float = 0.4
 
 @export_group("Punta")
 ## Quanto sono più scuri i mostri che aspettano a ventaglio.
@@ -148,6 +169,40 @@ func view_basis() -> Basis:
 	return choice_shot.view()
 
 
+## La coreografia di una mossa (null = l'attacco base). In partita le mosse sono
+## copie del file: si guarda anche da quale file vengono.
+func act_of(move: TechniqueData) -> DuelMoveData.Act:
+	if move == null:
+		return DuelMoveData.Act.ASSAULT
+	var data: DuelMoveData = move.duel if move.duel != null else move.source_file().duel
+	if data != null and data.act != DuelMoveData.Act.BY_GESTURE:
+		return data.act
+	# Una mossa che scoppia il giro dopo, al lancio, è una cosa messa a terra.
+	if data != null and data.delayed:
+		return DuelMoveData.Act.PLACE
+	var act: DuelMoveData.Act = gesture_acts[move.gesture] if move.gesture < gesture_acts.size() else DuelMoveData.Act.ASSAULT
+	return act if act != DuelMoveData.Act.BY_GESTURE else DuelMoveData.Act.ASSAULT
+
+
+## I tempi di una coreografia (is_base = l'attacco base).
+func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
+	var numbers: DuelAct = assault
+	match act:
+		DuelMoveData.Act.LEAP:
+			numbers = leap
+		DuelMoveData.Act.SHOT:
+			numbers = shot
+		DuelMoveData.Act.SKY:
+			numbers = sky
+		DuelMoveData.Act.PLACE:
+			numbers = place
+		DuelMoveData.Act.SUPPORT:
+			numbers = support
+	if is_base:
+		numbers = base_act
+	return numbers if numbers != null else DuelAct.new()
+
+
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot]
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot]

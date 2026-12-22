@@ -22,6 +22,7 @@ text_off = "+10% se è a terra"
 script = ExtResource("1")
 weight = 2
 role = 2
+act = 2
 text = "Spende tutta la carica presa sottoterra in un colpo enorme. Se il boss è a terra, ancora di più."
 damage = 40.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])
