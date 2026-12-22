@@ -1,6 +1,6 @@
 # La tana del boss: il gigante
 
-*2026-12-22. Chiesta da Davide. Completa `docs/PIANO_ZONE.md`. L'idea del gigante l'ha scelta lui; **le regole qui sotto sono una proposta di Claude e aspettano il suo ok**. I numeri sono segnaposto. Niente è costruito.*
+*2026-12-22. Chiesta da Davide. Completa `docs/PIANO_ZONE.md`. L'idea del gigante l'ha scelta lui; **le regole qui sotto le ha approvate lo stesso giorno**, dopo aver visto un video di prova ("Sì, approvo il gigante"). I numeri sono segnaposto. Niente è costruito.*
 
 **Deciso da Davide (2026-12-22):**
 - prima del duello c'è **il gigante**: il boss è già lì, enorme, in mezzo all'orda; lo si fa cadere e parte il duello. Scartati lo specchio, la fuga, il fuoco da campo e la tana a stanze;
