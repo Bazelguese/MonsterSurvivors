@@ -19,6 +19,9 @@ extends Resource
 ## Forza con cui un nemico sovrapposto a un altro viene spinto via: più è
 ## alta, meno si ammucchiano (8 = morbidi, 20 = quasi senza sovrapporsi).
 @export var separation_strength: float = 0.0
+## Un élite che arriva con un balzo o una carica in mezzo alla folla: per
+## quanti secondi di gioco si spostano i nemici che ha addosso, e non lui.
+@export_range(0.0, 2.0, 0.05) var elite_landing_hold: float = 0.0
 ## Lato, in unità, dei riquadri con cui l'orda cerca il gruppo più fitto a
 ## schermo (0 = non lo cerca).
 @export var density_cell_size: float = 0.0

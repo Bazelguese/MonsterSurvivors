@@ -3708,3 +3708,31 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Sabbia**: non guarda più la roccia che si disegna attorno al campo ma un rilievo suo, fisso (i numeri `SAND_WALL` e seguenti della ricetta: sono le pareti della prima vetrina). Così ritoccare il contorno non sposta più la sabbia del campo. Gli oggetti disegnati sono 128 (erano 126), 121 allo stesso posto: quelli vicino al bordo seguono le pietre, che sono cambiate.
 - **Quello che non convince** (lo giudica Davide sulle immagini): da dentro le grandi pareti non entrano quasi mai nell'inquadratura, quindi il "canyon" lo fanno le pietre, il banco e i primi gradoni, non una parete che incombe; il banco è basso (la regola non dà più di 2 unità fino a 8 di distanza); sui lati in ombra (nord e ovest) banco e gradoni sono scuro su scuro, li staccano solo le righe degli strati; sul lato est i gradoni al sole sono tante righe chiare parallele, da carta delle curve di livello; nella rincorsa vista da fuori le pietre coprono metà schermo (servono le sagome, prossimo compito).
 - Aperto: le sagome delle figure coperte e i controlli sull'immagine in tutte le direzioni (i due compiti che restano di K1b); lo stesso scatto col mouse c'è anche tornando dal Focus e dalla mira, e lì l'occhio scende più in basso (non è provato dal forno: va deciso se fermarlo nella camera o contarlo nel limite); `CLAUDE.md` dice ancora 18 e 44 controlli.
+
+## 2026-12-22 — Colline: fps misurati da Davide
+
+- Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
+- Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
+
+## 2026-12-22 — Flèche dell'élite: la folla non lo spinge più via
+
+- **Causa.** Il Fioretto atterra addosso al domatore, di solito in mezzo ai nemici: appena libero, quelli sovrapposti lo spingevano tutti insieme, fino a 0,36 in un fotogramma (il suo passo è 0,027). Era un difetto del gioco, non della prova.
+- **Fatto.** Per 0,3 secondi di gioco dopo un balzo o una carica (`elite_landing_hold` in `data/config/horde.tres`, segnaposto) si spostano i nemici che l'élite ha addosso, e non lui. Vale anche per il Battering Ram della Fortezzuga.
+- `test_elite_attacks` ora è più severa (tolleranza da 0,5 a 0,05) e passa sempre.
+
+## 2026-12-22 — Prova della telecamera libera: contava i fotogrammi invece dei secondi
+
+- **Causa.** Il gioco è a posto: dopo la raffica la telecamera torna all'inclinazione e alla distanza di prima, con calma, in circa 2 secondi. Sbagliava la prova: aspettava "90 fotogrammi", che a 60 al secondo sono un secondo e mezzo, ma senza schermo Godot ne fa circa 145 al secondo e diventavano 0,6 secondi. Guardava la telecamera mentre stava ancora tornando (40,6° e 18,1 invece di 40° e 18,5).
+- **Anche "0 sbagliati su 0" veniva da lì.** I mostri stanno quasi sempre fermi e si muovono quando attaccano; la prova li guardava per 240 fotogrammi (4 secondi a 60 fps, 1,7 senza schermo) e a volte in quel tempo non attaccava nessuno.
+- **Fatto.** `scripts/ui/free_camera_test.gd` aspetta secondi: 1,5 per il ritorno della telecamera, fino a 10 perché i mostri si muovano. Controlli e tolleranze sono gli stessi. Nessun file del gioco è cambiato.
+- **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
+- Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
+
+## 2026-12-22 — Prova delle carte del level-up: falliva sui computer lenti
+
+- **Causa.** La schermata del level-up è a posto: sbagliava la prova. Dopo il tasto 2 aspettava quattro fotogrammi e poi contava le tre schede in uscita. Le schede però durano meno di mezzo secondo (0,26 quelle scartate, 0,42 quella scelta): con pochi fotogrammi al secondo erano già sparite, e la prova diceva "NO". A 60 al secondo passava. Riprodotto uguale alla segnalazione a 3 fotogrammi al secondo fissi (`--fixed-fps 3`).
+- **Gli errori `Array.has ... typed`** avevano la stessa origine, non un tipo sbagliato: dopo la rimescolata la prova cercava fra le schede nuove una scheda vecchia già cancellata.
+- **Un terzo inciampo, uscito solo a 5 e 10 fotogrammi al secondo:** la prova diceva "niente nemici" ma i 50 di partenza li mette l'orda, non la Run. I mostri li sconfiggevano e prendevano esperienza in mezzo al controllo di Ciottolo.
+- **Fatto,** solo in `scripts/ui/card_facts_test.gd`: la chiusura si guarda nell'istante stesso del tasto (più severo di prima); le schede vecchie si riconoscono dal numero, e devono essere nuove tutte e tre invece di controllarne una; nemici di partenza spenti (`spawn_initial`). I controlli restano 43. Nessun file del gioco è cambiato.
+- **Verificato:** 43 su 43 senza errori di script in 28 passate, da 2 a 144 fotogrammi al secondo e a velocità libera. Guastando apposta la schermata (si chiude un fotogramma dopo; le schede non escono) la prova fallisce come deve.
+- Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
