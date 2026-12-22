@@ -1,7 +1,8 @@
 class_name DuelCut
 extends Control
 ## Quello che nel duello copre tutto lo schermo (docs/PIANO_REGIA_DUELLO.md,
-## passo G5): il nero da cui comincia, il nome del boss che ruggisce, i lampi.
+## passo G5): il nero da cui comincia, il nome del boss che ruggisce, i musi dei
+## mostri (CHIUDE! e All-Out), i lampi.
 ## Sta sopra la schermata e disegna soltanto: cosa mostrare e quando glielo dice
 ## la scena (DuelStage) con i suoi segnali. Misure in data/config/duel_hud.tres.
 
@@ -16,6 +17,8 @@ var _speed: float = 1.0
 var _curtain: Vector2 = Vector2.ZERO
 ## Il titolo: {title, subtitle, color, age, seconds}.
 var _title: Dictionary = {}
+## Il taglio coi musi: {faces, title, color, age, seconds}.
+var _faces: Dictionary = {}
 var _flash: Color = Color.TRANSPARENT
 var _flash_left: float = 0.0
 
@@ -37,6 +40,10 @@ func _process(delta: float) -> void:
 		_title["age"] += delta
 		if _title["age"] >= _title["seconds"]:
 			_title = {}
+	if not _faces.is_empty():
+		_faces["age"] += delta
+		if _faces["age"] >= _faces["seconds"]:
+			_faces = {}
 	queue_redraw()
 
 
@@ -66,6 +73,11 @@ func on_title_shown(title: String, subtitle: String, color: Color, seconds: floa
 	queue_redraw()
 
 
+func on_cut_shown(faces: Array[Dictionary], title: String, color: Color, seconds: float) -> void:
+	_faces = {"faces": faces, "title": title, "color": color, "age": 0.0, "seconds": seconds}
+	queue_redraw()
+
+
 func on_screen_flashed(color: Color) -> void:
 	_flash = color
 	_flash_left = config.flash_seconds
@@ -75,13 +87,14 @@ func on_screen_flashed(color: Color) -> void:
 ## Via tutto (il nero però finisce di aprirsi).
 func on_cut_cleared() -> void:
 	_title = {}
+	_faces = {}
 	queue_redraw()
 
 
 # --- Che cosa si vede (anche per le prove) ---
 
 func is_clear() -> bool:
-	return _curtain.x <= 0.0 and _title.is_empty() and _flash_left <= 0.0
+	return _curtain.x <= 0.0 and _title.is_empty() and _faces.is_empty() and _flash_left <= 0.0
 
 
 ## Quanto è nero lo schermo (0-1).
@@ -90,7 +103,7 @@ func darkness() -> float:
 
 
 func shown_title() -> String:
-	return _title.get("title", "")
+	return _title.get("title", _faces.get("title", ""))
 
 
 ## Lo spazio che prende il titolo sullo schermo (vuoto = non c'è).
@@ -103,6 +116,8 @@ func title_rect() -> Rect2:
 # --- Il disegno ---
 
 func _draw() -> void:
+	if not _faces.is_empty():
+		_draw_faces()
 	if not _title.is_empty():
 		_draw_title()
 	if _flash_left > 0.0:
@@ -131,3 +146,88 @@ func _draw_title() -> void:
 	ElectricUi.say(self, base, title, letters, CREAM, color, 0.0, 3.0, leave)
 	if not subtitle.is_empty():
 		ElectricUi.write(self, base + Vector2(4.0, 46.0), subtitle, 34, Color(CREAM, leave), 0.0)
+
+
+# Il taglio: la scena si scurisce, una fascia inclinata del colore
+# dell'elemento si apre da parte a parte col muso del mostro, coi segni di
+# velocità dietro. Con più mostri la fascia si divide: uno spicchio a testa.
+func _draw_faces() -> void:
+	var age: float = _faces["age"]
+	var left: float = (_faces["seconds"] as float) - age
+	var open: float = 1.0 - pow(1.0 - clampf(age / config.cut_in_seconds, 0.0, 1.0), 3.0)
+	var shut: float = clampf(left / config.cut_out_seconds, 0.0, 1.0)
+	open *= shut
+	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, config.cut_dark * open))
+	var faces: Array = _faces["faces"]
+	if faces.is_empty():
+		return
+	var tall: float = config.cut_height * size.y * open
+	var slope: float = config.cut_slope * size.y
+	var middle: float = size.y * config.cut_at
+	var accent: Color = ElectricUi.vivid(_faces["color"])
+	draw_colored_polygon(_band(0.0, 1.0, middle, tall + 26.0 * open, slope, 0.0), CREAM)
+	draw_colored_polygon(_band(0.0, 1.0, middle, tall + 14.0 * open, slope, 0.0), Color(INK, 1.0))
+	for k: int in faces.size():
+		var from: float = float(k) / faces.size()
+		var to: float = float(k + 1) / faces.size()
+		# Gli spicchi arrivano uno dopo l'altro, da sopra e da sotto.
+		var share: float = clampf((age - config.cut_stagger * k) / config.cut_in_seconds, 0.0, 1.0)
+		var enter: float = 1.0 - pow(1.0 - share, 3.0)
+		_draw_face(faces[k], from, to, middle, tall * enter, slope, age, 0.0 if faces.size() == 1 else 0.16)
+	var letters: int = ElectricUi.fit(ElectricUi.title_font(), _faces["title"], config.cut_title_size, size.x * 0.62, 3.0)
+	var slide: float = (1.0 - open) * -size.x * 0.4 + age * config.title_drift * 2.0
+	ElectricUi.say(self, Vector2(size.x * 0.05 + slide, middle + config.cut_height * size.y * 0.5 + letters * 0.35 + slope * 0.4), _faces["title"], letters, CREAM, accent, 0.0, 3.0, shut)
+
+
+# Uno spicchio di fascia da from a to (parti della larghezza): il colore, le
+# righe di velocità e il muso, ritagliato dentro.
+func _draw_face(entry: Dictionary, from: float, to: float, middle: float, tall: float, slope: float, age: float, lean: float) -> void:
+	if tall < 2.0:
+		return
+	var color: Color = ElectricUi.vivid(entry["color"])
+	var gap: float = 0.0 if lean == 0.0 else 0.004
+	var slice: PackedVector2Array = _band(from + gap, to - gap, middle, tall, slope, lean)
+	draw_polygon(slice, PackedColorArray([color.darkened(0.55), color.darkened(0.1), color.darkened(0.35), color.darkened(0.7)]))
+	for k: int in config.cut_lines:
+		var at: float = fposmod(k * 0.618 + age * (0.9 + 0.7 * fposmod(k * 0.37, 1.0)), 1.3) - 0.15
+		var row: float = fposmod(k * 0.382, 1.0)
+		var long: float = 0.12 + 0.2 * fposmod(k * 0.71, 1.0)
+		var a: float = lerpf(from, to, clampf(1.0 - at, 0.0, 1.0))
+		var b: float = lerpf(from, to, clampf(1.0 - at + long, 0.0, 1.0))
+		if b - a < 0.002:
+			continue
+		var streak: PackedVector2Array = _band(a, b, middle + (row - 0.5) * tall * 0.94, 3.0 + 5.0 * fposmod(k * 0.53, 1.0), slope, 0.0)
+		draw_colored_polygon(streak, Color(color.lightened(0.45), 0.5))
+	var texture: Texture2D = entry["face"]
+	if texture == null:
+		return
+	# Il muso: gli occhi al centro dello spicchio, e scivola piano in avanti.
+	var width: float = (to - from) * size.x
+	var side: float = config.cut_height * size.y * (config.cut_face if lean == 0.0 else config.cut_face * 0.8)
+	var eyes: Vector2 = entry["eyes"]
+	var center: Vector2 = Vector2((from + (to - from) * (config.cut_face_at if lean == 0.0 else 0.5)) * size.x + (age - 0.3) * config.cut_drift, 0.0)
+	center.y = _height_at(center.x, middle, slope)
+	var uvs: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in slice:
+		var uv: Vector2 = (point - center) / side + eyes
+		uvs.append(Vector2(1.0 - uv.x, uv.y) if entry["mirrored"] else uv)
+	draw_colored_polygon(slice, Color.WHITE, uvs, texture)
+	if width > 0.0 and age < config.cut_flash_seconds:
+		draw_colored_polygon(slice, Color(1.0, 1.0, 1.0, 1.0 - age / config.cut_flash_seconds))
+
+
+# L'altezza del centro della fascia in x: sale verso destra.
+func _height_at(x: float, middle: float, slope: float) -> float:
+	return middle + slope * (0.5 - x / maxf(size.x, 1.0))
+
+
+# Un pezzo di fascia obliqua. lean = quanto sono inclinati i tagli di lato.
+func _band(from: float, to: float, middle: float, tall: float, slope: float, lean: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [Vector2(from, -0.5), Vector2(to, -0.5), Vector2(to, 0.5), Vector2(from, 0.5)]:
+		var x: float = corner.x * size.x
+		# I bordi dello schermo restano dritti.
+		if corner.x > 0.001 and corner.x < 0.999:
+			x -= corner.y * tall * lean * 2.0
+		points.append(Vector2(x, _height_at(x, middle, slope) + corner.y * tall))
+	return points

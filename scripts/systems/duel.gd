@@ -125,6 +125,9 @@ signal boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool)
 signal burn_ticked(damage: int)
 ## Parati tutti i colpi di un attacco: il mostro fighter contrattacca.
 signal counter_resolved(fighter: int, element: TypeData, damage: int, matchup: int)
+## La squadra parte per l'All-Out: i numeri arrivano con all_out_resolved, quando
+## la scena l'ha mostrata.
+signal all_out_incoming
 signal all_out_changed(charge: float, maximum: float)
 ## La squadra ha lanciato l'All-Out.
 signal all_out_resolved(damage: int)
@@ -658,8 +661,14 @@ func on_all_out_chosen() -> void:
 	var damage: int = roundi(sum * multiplier)
 	_charge = 0.0
 	all_out_changed.emit(_charge, _charge_max())
+	_state = _State.WAITING
+	all_out_incoming.emit()
+	_wait_scene(_act.bind(_land_all_out.bind(damage)))
+
+
+# L'All-Out arriva sul boss.
+func _land_all_out(damage: int) -> void:
 	_boss_hp = maxi(_boss_hp - damage, 0)
-	_state = _State.ACTING
 	all_out_resolved.emit(damage)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
@@ -669,7 +678,6 @@ func on_all_out_chosen() -> void:
 	_acted.fill(1)
 	_repeats = 0
 	_free_attack_open = false
-	_action_left = config.action_seconds
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.

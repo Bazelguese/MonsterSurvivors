@@ -46,6 +46,10 @@ func _ready() -> void:
 		await _check_ground_sheets()
 	if _part("entrance"):
 		await _check_entrance()
+	if _part("closing"):
+		await _check_closing()
+	if _part("allout"):
+		await _check_all_out()
 	print("I momenti forti del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -188,6 +192,112 @@ func _check_entrance() -> void:
 	_check("ricominciare a metà entrata: una sola entrata", _count("boss_roared") == 1 and _count("choices_offered") == 1)
 
 
+# --- CHIUDE! ---
+
+func _check_closing() -> void:
+	# Una mossa che non chiude: nessun taglio.
+	await _open(3)
+	_events.clear()
+	_duel.on_action_chosen(1)
+	await _wait_for("choices_offered")
+	_check("una mossa normale: nessun taglio e nessun rallentatore", _count("cut_shown") == 0 and _slowest() > 0.5 * CONFIG.hit_stop_pace, "%d" % _count("cut_shown"))
+	for hurried: bool in [false, true]:
+		await _open(3)
+		_mark_closing(1)
+		_events.clear()
+		var from: float = _clock
+		if hurried:
+			Input.action_press(&"focus_accept")
+		_duel.on_action_chosen(1)
+		await _wait_for("cut_shown")
+		var faces: Array = _args("cut_shown")[0]
+		var fighter: DuelFighter = _duel._setup.fighters[0]
+		_check("CHIUDE!: il muso di chi colpisce a tutto schermo", faces.size() == 1 and faces[0]["face"] == fighter.monster.sprite_at(fighter.stage - 1))
+		_check("CHIUDE!: col nome della mossa", _args("cut_shown")[1] == fighter.moves[0].display_name and _cut().shown_title() == fighter.moves[0].display_name)
+		_check("CHIUDE!: prima si carica, poi il taglio", _count("action_resolved") == 0 and _clock - from > 0.05)
+		await _wait_for("action_resolved")
+		_check("CHIUDE!: il colpo arriva finito il taglio", _cut().shown_title().is_empty())
+		_check("CHIUDE!: all'impatto il rallentatore", _slowest() <= CONFIG.slow_pace * 3.0, "%.2f" % _slowest())
+		await _wait_for("choices_offered")
+		var seconds: float = _clock - from
+		_check("CHIUDE!: la scena intera entro 4 secondi", seconds <= 4.0 and (hurried or seconds >= 2.0), "%.2f" % seconds)
+		if hurried:
+			_check("CHIUDE! con Invio tenuto: più svelta", seconds < 1.7, "%.2f" % seconds)
+			Input.action_release(&"focus_accept")
+		else:
+			await _pause(0.6)
+			_check("CHIUDE!: poi tutti al loro posto", _settled(), _who_is_out())
+	# La mossa doppia: il taglio si vede una volta sola.
+	await _open(3)
+	_mark_closing(1)
+	_events.clear()
+	_duel.on_action_chosen(1)
+	_duel._repeats = 1
+	await _wait_for("action_resolved", 2)
+	_check("mossa doppia: un taglio solo", _count("cut_shown") == 1, "%d" % _count("cut_shown"))
+
+
+# Fa dire al duello che la voce choice di chi è in punta adesso chiude.
+func _mark_closing(choice: int) -> void:
+	var closes: PackedByteArray = PackedByteArray()
+	closes.resize(6)
+	closes[choice] = 1
+	_duel.choice_marks_offered.emit(PackedInt32Array([0, 0, 0, 0, 0, 0]), closes)
+
+
+# --- L'All-Out ---
+
+func _check_all_out() -> void:
+	for count: int in [2, 3, 4]:
+		await _open(count)
+		var fallen: int = count - 1 if count > 2 else -1
+		if fallen >= 0:
+			_knock_out(fallen)
+		_duel._charge = _duel._charge_max()
+		_events.clear()
+		var hp: int = _duel._boss_hp
+		var from: float = _clock
+		_duel.on_all_out_chosen()
+		_check("All-Out in %d: la vita non scende prima del colpo" % count, _duel._boss_hp == hp and _count("all_out_resolved") == 0)
+		await _wait_for("cut_shown")
+		var faces: Array = _args("cut_shown")[0]
+		_check("All-Out in %d: nel taglio chi partecipa, e solo loro" % count, faces.size() == (count - 1 if fallen >= 0 else count), "%d" % faces.size())
+		await _wait_for("all_out_resolved")
+		_check("All-Out in %d: il danno arriva coi mostri" % count, _near_boss() >= 1 and _cut().shown_title().is_empty() and _duel._boss_hp < hp, "%d vicini" % _near_boss())
+		_check("All-Out in %d: rallentatore" % count, _slowest() <= CONFIG.slow_pace)
+		await _wait_for("turn_changed")
+		var seconds: float = _clock - from
+		_check("All-Out in %d: entro 4 secondi" % count, seconds <= 4.0 and seconds >= 2.0, "%.2f" % seconds)
+		_check("All-Out in %d: poi tutti al loro posto" % count, _settled(), _who_is_out())
+		if fallen >= 0:
+			_check("All-Out in %d: chi è KO resta steso" % count, is_equal_approx(_stage.figure_of(fallen).fallen, 1.0))
+	# Senza attese il danno è immediato, come sempre.
+	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
+	_duel._charge = _duel._charge_max()
+	_duel.on_all_out_chosen()
+	_check("All-Out senza attese: danno subito", _count("all_out_resolved") == 1)
+
+
+func _knock_out(fighter: int) -> void:
+	_duel._life[fighter] = 0.0
+	_duel.fighter_life_changed.emit(fighter, 0.0, _duel._max_life[fighter])
+	_duel.fighter_knocked_out.emit(fighter)
+
+
+# Quanti mostri sono addosso al boss.
+func _near_boss() -> int:
+	return (_stage.get("_fighters") as Array).filter(func(figure: DuelFigure) -> bool: return figure.feet.distance_to(CONFIG.boss_at) < CONFIG.reach_before_boss + 1.2).size()
+
+
+# Quanto è andata piano la scena, al minimo, dall'ultimo _events.clear().
+func _slowest() -> float:
+	var least: float = 1.0
+	for event: Array in _events:
+		if event[0] == "effects_pace_changed":
+			least = minf(least, event[2][0])
+	return least
+
+
 # --- Le foto ---
 
 func _film_all() -> void:
@@ -195,6 +305,17 @@ func _film_all() -> void:
 	if _part("entrance"):
 		await _open(3, true)
 		await _shoot("entrance", [0.12, 0.6, 1.12, 1.3, 1.7, 2.3, 3.0])
+	if _part("closing"):
+		await _open(3)
+		_mark_closing(1)
+		_duel.on_action_chosen(1)
+		await _shoot("closing", [0.1, 0.3, 0.42, 0.6, 0.9, 1.1, 1.25, 1.35, 1.5, 1.7, 2.0, 2.4])
+	if _part("allout"):
+		for count: int in [3, 4]:
+			await _open(count)
+			_duel._charge = _duel._charge_max()
+			_duel.on_all_out_chosen()
+			await _shoot("allout%d" % count, [0.2, 0.4, 0.6, 0.9, 1.15, 1.3, 1.4, 1.5, 1.7, 2.1])
 
 
 # Una foto a ogni istante di times (secondi da adesso).
@@ -227,7 +348,7 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	for source: Node in [_duel, _stage]:
 		for info: Dictionary in source.get_script().get_script_signal_list():
 			var title: String = info["name"]
-			if title in ["anchors_changed", "front_anchor_changed", "tilt_changed"]:
+			if title in ["anchors_changed", "front_anchor_changed", "tilt_changed"] or (source == _stage and title == "turn_changed"):
 				continue
 			source.connect(title, func(...args: Array) -> void: _events.append([title, _clock, args]))
 	_stage.effects_pace_changed.connect(func(pace: float) -> void: _pace = pace)

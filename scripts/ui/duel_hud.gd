@@ -401,6 +401,12 @@ func on_all_out_changed(charge: float, maximum: float) -> void:
 	_changed()
 
 
+## Da collegare al segnale all_out_incoming del duello: la scena è tutta loro.
+func on_all_out_incoming() -> void:
+	_cinema = true
+	_hide_choice()
+
+
 func on_all_out_resolved(damage: int) -> void:
 	_cinema = true
 	_add_popup("ALL-OUT!  %d" % damage, ALL_OUT_COLOR, _boss_popup, 84)

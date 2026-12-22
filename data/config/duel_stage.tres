@@ -312,3 +312,7 @@ skip_seconds = 0.3
 roar_look_seconds = 0.2
 roar_shake = 0.3
 roar_eyes = 4.0
+cut_seconds = 0.85
+closing_after = 0.95
+all_out_charge = 0.3
+all_out_stagger = 0.07

@@ -818,3 +818,13 @@ func on_duel_announced(_seconds: float) -> void:
 ## Da collegare al segnale boss_roared della scena del duello.
 func on_duel_boss_roared() -> void:
 	play(config.duel_roar if config.duel_roar != null else config.announce)
+
+
+## Da collegare al segnale all_out_incoming del duello: la squadra si raccoglie.
+func on_duel_all_out_incoming() -> void:
+	play(config.all_out_gather)
+
+
+## Da collegare al segnale cut_shown della scena del duello: il fendente dei tagli.
+func on_duel_cut_shown(_faces: Array[Dictionary], _title: String, _color: Color, _seconds: float) -> void:
+	play(config.cut_in)

@@ -95,7 +95,7 @@ extends Resource
 ## Il salto con cui due si scambiano di posto: quanto dura e quanto è alto.
 @export var hop_seconds: float = 0.4
 @export var hop_height: float = 0.9
-## Quanto resta la scena dopo il contrattacco, l'All-Out, la talpa che scava
+## Quanto resta la scena dopo il contrattacco, il colpo dell'All-Out, la talpa che scava
 ## (le azioni dei mostri hanno i loro tempi in "Coreografie").
 @export var base_seconds: float = 0.5
 @export var all_out_seconds: float = 1.2
@@ -119,6 +119,13 @@ extends Resource
 @export var roar_look_seconds: float = 0.2
 @export var roar_shake: float = 0.3
 @export var roar_eyes: float = 4.0
+## Il taglio a tutto schermo (CHIUDE! e All-Out): quanto dura; poi quanto resta
+## la scena di una mossa che chiude dopo il colpo.
+@export var cut_seconds: float = 0.85
+@export var closing_after: float = 0.95
+## L'All-Out: la squadra si raccoglie, poi parte uno dopo l'altro.
+@export var all_out_charge: float = 0.3
+@export var all_out_stagger: float = 0.07
 
 @export_group("Coreografie")
 ## La coreografia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,

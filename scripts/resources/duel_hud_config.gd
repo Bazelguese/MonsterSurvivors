@@ -84,3 +84,22 @@ extends Resource
 @export var title_size: int = 118
 @export var title_in_seconds: float = 0.2
 @export var title_drift: float = 26.0
+## Il taglio coi musi dei mostri: quanto scurisce il resto, quanto è alto, dov'è
+## il suo centro e quanto pende (parti dell'altezza dello schermo); in quanto si
+## apre, si chiude, e quanto aspetta uno spicchio dopo l'altro.
+@export_range(0.0, 1.0, 0.05) var cut_dark: float = 0.6
+@export var cut_height: float = 0.5
+@export var cut_at: float = 0.46
+@export var cut_slope: float = 0.16
+@export var cut_in_seconds: float = 0.16
+@export var cut_out_seconds: float = 0.12
+@export var cut_stagger: float = 0.06
+@export var cut_flash_seconds: float = 0.1
+## Il muso: quanto è grande il disegno (volte l'altezza della fascia), dove
+## stanno gli occhi (parte della larghezza), quanti pixel al secondo scivola.
+@export var cut_face: float = 2.1
+@export var cut_face_at: float = 0.66
+@export var cut_drift: float = 60.0
+## Le righe di velocità e la grandezza del titolo.
+@export var cut_lines: int = 26
+@export var cut_title_size: int = 150

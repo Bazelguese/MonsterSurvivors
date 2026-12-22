@@ -66,8 +66,9 @@ func rest() -> void:
 
 
 ## La conferma: chi agisce si carica e il colpo parte. La scena resta occupata
-## fino all'impatto.
-func begin(fighter: int, choice: int, color: Color) -> void:
+## fino all'impatto. closing = la mossa chiude: fra la carica e la corsa c'è il
+## taglio a tutto schermo, e dopo il colpo la scena respira.
+func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var move: TechniqueData = stage.move_of(fighter, choice)
 	_fighter = fighter
@@ -76,11 +77,16 @@ func begin(fighter: int, choice: int, color: Color) -> void:
 	_strikes = false
 	_act = config.act_of(move)
 	_numbers = config.numbers_of(_act, move == null)
+	if closing:
+		stage.later(_numbers.charge, stage.moments().show_cut.bind(PackedInt32Array([fighter]), move.display_name if move != null else "", color))
+		_numbers = _numbers.duplicate() as DuelAct
+		_numbers.charge += config.cut_seconds
+		_numbers.after = maxf(_numbers.after, config.closing_after)
 	_receivers = _who_receives(fighter, move) if _act == Act.SUPPORT else PackedInt32Array()
 	_aimed = NOBODY
 	var figure: DuelFigure = stage.figure_of(fighter)
 	var forward: Vector3 = config.line() * config.cast_step
-	stage.look(config.confirm_shot, _numbers.charge)
+	stage.look(config.confirm_shot, _numbers.charge - (config.cut_seconds if closing else 0.0))
 	match _act:
 		Act.ASSAULT:
 			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)
