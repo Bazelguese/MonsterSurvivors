@@ -1,6 +1,6 @@
 # Gli ostacoli che aprono i mostri
 
-*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **In attesa del suo ok**: i singoli ostacoli, dove stanno e i numeri sono proposte di Claude. Niente è costruito.*
+*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. La costruzione aspetta l'ok alle prove. Niente è costruito.*
 
 ## 1. Cosa insegnano gli altri
 
