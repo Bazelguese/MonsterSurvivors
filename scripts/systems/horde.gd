@@ -534,6 +534,9 @@ var _float_height: float = 0.0
 # altezza dell'arco]. L'élite aspetta fermo la prima parte dell'area segnata,
 # poi va fino al punto del colpo e ci arriva quando il colpo parte.
 var _elite_moves: Dictionary = {}
+## Élite appena arrivati con un balzo o una carica: numero dell'élite ->
+## secondi di gioco in cui la folla non li sposta (elite_landing_hold).
+var _elite_holds: Dictionary = {}
 # Per ogni elemento, le specie che lo hanno come primo elemento: serve alle
 # ondate con un elemento dominante. Quelle di stadio 2 o più a parte, perché
 # le ondate dicono quanta parte dei nemici deve essere di stadio 2.
@@ -2547,6 +2550,8 @@ func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData,
 			# Il colpo parte: l'élite è arrivato (anche se il frame è stato lungo).
 			_pos[i] = _elite_moves[elite][1]
 			_knock[i] = Vector2.ZERO
+			if config.elite_landing_hold > 0.0:
+				_elite_holds[elite] = config.elite_landing_hold
 		_pin_left[i] = 0.0
 		_pop_left[i] = _pop_seconds
 	_elite_moves.erase(elite)
@@ -2579,6 +2584,20 @@ func _move_elites(sim_delta: float) -> void:
 		move[2] = 0.0
 		_pos[i] = (move[0] as Vector2).lerp(move[1], move[4] / move[3])
 		_knock[i] = Vector2.ZERO
+
+
+# Gli élite appena arrivati (vedi _elite_holds), come posti nell'orda: nella
+# spinta tra nemici si spostano gli altri. Quasi sempre è un elenco vuoto.
+func _landed_elites(sim_delta: float) -> PackedInt32Array:
+	var landed: PackedInt32Array = PackedInt32Array()
+	for elite: int in _elite_holds.keys():
+		var i: int = _elite_index(elite)
+		if i == -1 or _elite_holds[elite] <= 0.0:
+			_elite_holds.erase(elite)
+			continue
+		_elite_holds[elite] -= sim_delta
+		landed.append(i)
+	return landed
 
 
 # Quanto è alto da terra l'élite i in questo momento (arco del balzo).
@@ -3044,7 +3063,10 @@ func _update_enemies(sim_delta: float) -> void:
 	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
 	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.
 	# Dei due, si sposta quello più lontano dal domatore: chi sta dietro fa la
-	# fila, e la folla non schiaccia chi sta davanti.
+	# fila, e la folla non schiaccia chi sta davanti. Un élite appena piombato
+	# nella folla resta dov'è: si spostano i nemici che ha addosso.
+	var landed: PackedInt32Array = PackedInt32Array() if _elite_holds.is_empty() else _landed_elites(sim_delta)
+	var any_landed: bool = not landed.is_empty()
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			continue  # non è nella griglia
@@ -3052,7 +3074,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
-		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0)
+		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0) or (any_landed and landed.has(i))
 		for k: int in 5:
 			var j: int = -1
 			match k:
@@ -3074,8 +3096,9 @@ func _update_enemies(sim_delta: float) -> void:
 						# Esattamente sovrapposti: una direzione qualsiasi, ma stabile.
 						shove = Vector2.from_angle(float(i)) * min_dist
 					var i_moves: bool = my_dist_sq >= _dist_sq[j]
-					# Se uno dei due è nella tagliola, si sposta l'altro.
-					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0)):
+					# Se uno dei due è nella tagliola (o è un élite appena
+					# arrivato), si sposta l'altro.
+					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0) or (any_landed and landed.has(j))):
 						i_moves = not i_pinned
 					if i_moves:
 						_push[i] += shove

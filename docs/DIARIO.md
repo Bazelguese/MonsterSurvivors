@@ -3598,3 +3598,16 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Da sapere.** I nemici inchiodati da Ancora non si muovono per 3 secondi, nemmeno con Perno: è la regola di sempre di chi è inchiodato.
 - **Dopo la revisione.** I legati non passano mai 20, nemmeno quando il fuoco a terra ne uccide uno e ne tocca un altro. Prestito fa finire i fili anche con le mosse che non colpiscono. A far correre o spezzare la catena è solo il colpo di lancio: il fuoco a terra e i colpi dopo il primo legano soltanto, così la stessa mossa si può lanciare due volte. Se però il lancio va a vuoto, vale il primo dei colpi seguenti che prende qualcuno (per esempio il secondo cristallo di Crystal Shower).
 - Aperto: il passo L4, la raffica vera coi caratteri.
+## 2026-12-22 — Flèche dell'élite: la folla non lo spinge più via
+
+- **Causa.** Il Fioretto atterra addosso al domatore, di solito in mezzo ai nemici: appena libero, quelli sovrapposti lo spingevano tutti insieme, fino a 0,36 in un fotogramma (il suo passo è 0,027). Era un difetto del gioco, non della prova.
+- **Fatto.** Per 0,3 secondi di gioco dopo un balzo o una carica (`elite_landing_hold` in `data/config/horde.tres`, segnaposto) si spostano i nemici che l'élite ha addosso, e non lui. Vale anche per il Battering Ram della Fortezzuga.
+- `test_elite_attacks` ora è più severa (tolleranza da 0,5 a 0,05) e passa sempre.
+
+## 2026-12-22 — Prova della telecamera libera: contava i fotogrammi invece dei secondi
+
+- **Causa.** Il gioco è a posto: dopo la raffica la telecamera torna all'inclinazione e alla distanza di prima, con calma, in circa 2 secondi. Sbagliava la prova: aspettava "90 fotogrammi", che a 60 al secondo sono un secondo e mezzo, ma senza schermo Godot ne fa circa 145 al secondo e diventavano 0,6 secondi. Guardava la telecamera mentre stava ancora tornando (40,6° e 18,1 invece di 40° e 18,5).
+- **Anche "0 sbagliati su 0" veniva da lì.** I mostri stanno quasi sempre fermi e si muovono quando attaccano; la prova li guardava per 240 fotogrammi (4 secondi a 60 fps, 1,7 senza schermo) e a volte in quel tempo non attaccava nessuno.
+- **Fatto.** `scripts/ui/free_camera_test.gd` aspetta secondi: 1,5 per il ritorno della telecamera, fino a 10 perché i mostri si muovano. Controlli e tolleranze sono gli stessi. Nessun file del gioco è cambiato.
+- **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
+- Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
