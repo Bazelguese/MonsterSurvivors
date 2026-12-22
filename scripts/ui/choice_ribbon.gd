@@ -26,25 +26,54 @@ const TICKET_TOP: float = 22.0
 const TICKET_SLANT: float = 30.0
 const DARK: Color = Color(0.04, 0.04, 0.08)
 
+## Misure della fascia bassa (compact), per le pagine con quattro scelte.
+const COMPACT_HEIGHT: float = 120.0
+const COMPACT_DUEL_HEIGHT: float = 38.0
+const COMPACT_TICKET_SIZE: Vector2 = Vector2(300.0, 100.0)
+
 ## Larghezza di questa fascia: va data prima di setup.
 var ribbon_width: float = WIDTH
+## Vero: fascia più bassa, con le scritte più strette (va dato prima di setup).
+var compact: bool = false
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(ribbon_width, HEIGHT)
-	size = custom_minimum_size
+	# La grandezza si decide in setup, una volta sola: un riquadro a cui si è
+	# già data una misura non si lascia poi rimpicciolire sotto quella.
+	custom_minimum_size = Vector2.ZERO
 
 
 func setup(key: String, color: Color, picture: Texture2D, what: ChoiceFacts, delay: float = 0.0) -> void:
 	super.setup(key, color, picture, what, delay)
-	custom_minimum_size = Vector2(ribbon_width, HEIGHT + (DUEL_HEIGHT if what != null and what.duel != "" else 0.0))
+	custom_minimum_size = Vector2(ribbon_width, base_height() + (duel_height() if what != null and what.duel != "" else 0.0))
 	size = custom_minimum_size
 
 
-## Una scritta tutta maiuscola come frase: solo la prima lettera grande.
+## L'altezza senza la banda del duello, e quella della banda.
+func base_height() -> float:
+	return COMPACT_HEIGHT if compact else HEIGHT
+
+
+func duel_height() -> float:
+	return COMPACT_DUEL_HEIGHT if compact else DUEL_HEIGHT
+
+
+# Una misura: quella normale, o quella della fascia bassa.
+func _m(normal: float, small: float) -> float:
+	return small if compact else normal
+
+
+func _text_x() -> float:
+	return _m(TEXT_X, 164.0)
+
+
+## Una scritta tutta maiuscola come frase: grande solo la prima lettera (di
+## ogni pezzo separato da " · ").
 static func sentence_case(text: String) -> String:
-	var lower: String = text.to_lower()
-	return lower.left(1).to_upper() + lower.substr(1)
+	var pieces: PackedStringArray = PackedStringArray()
+	for piece: String in text.to_lower().split(" · "):
+		pieces.append(piece.left(1).to_upper() + piece.substr(1))
+	return " · ".join(pieces)
 
 
 ## La riga piccola sopra il titolo: genere e a chi va.
@@ -76,10 +105,10 @@ func measured_texts() -> Array:
 		return list
 	var room: float = _text_room()
 	var lines: PackedStringArray = text_lines()
-	var all: Array = [[ElectricUi.small_font(), tag_line(), 19, 12, 1.5], [ElectricUi.title_font(), facts.title, 78, 30, 1.0]]
+	var all: Array = [[ElectricUi.small_font(), tag_line(), int(_m(19.0, 17.0)), 12, 1.5], [ElectricUi.title_font(), facts.title, int(_m(78.0, 56.0)), 30, 1.0]]
 	if lines.size() > 1:
 		for k: int in lines.size():
-			all.append([ElectricUi.small_font(), lines[k], 21 if k == 0 else 17, 13 if k == 0 else 12, 0.5])
+			all.append([ElectricUi.small_font(), lines[k], _line_size(k), 13 if k == 0 else 12, 0.5])
 	for line: Array in all:
 		if line[1] == "":
 			continue
@@ -88,9 +117,9 @@ func measured_texts() -> Array:
 	# Le frasi che vanno a capo: quanto sono alte e quanto posto hanno.
 	var blocks: Array = []
 	if lines.size() == 1:
-		blocks.append([lines[0], lines_rect().size, 21, 13])
+		blocks.append([lines[0], lines_rect().size, _line_size(0), 13])
 	if facts.duel != "":
-		blocks.append([facts.duel, duel_rect().size, 17, 11])
+		blocks.append([facts.duel, duel_rect().size, int(_m(17.0, 16.0)), 11])
 	for block: Array in blocks:
 		var text_size: int = block_size(ElectricUi.small_font(), block[0], block[1], block[2], block[3])
 		list.append([block[0], text_size, ElectricUi.small_font().get_multiline_string_size(block[0], HORIZONTAL_ALIGNMENT_LEFT, (block[1] as Vector2).x, text_size).y, (block[1] as Vector2).y])
@@ -103,13 +132,19 @@ func _hover_offset() -> Vector2:
 
 
 func _ticket_rect() -> Rect2:
-	return Rect2(size.x - TICKET_RIGHT - TICKET_SIZE.x, TICKET_TOP, TICKET_SIZE.x, TICKET_SIZE.y)
+	var ticket: Vector2 = COMPACT_TICKET_SIZE if compact else TICKET_SIZE
+	return Rect2(size.x - TICKET_RIGHT - ticket.x, _m(TICKET_TOP, 10.0), ticket.x, ticket.y)
+
+
+# La grandezza delle righe sotto il titolo: la prima, la seconda.
+func _line_size(k: int) -> int:
+	return int(_m(21.0, 18.0)) if k == 0 else int(_m(17.0, 14.0))
 
 
 # Quanto spazio ha il testo: fino al foglietto, o fino in fondo se non c'è.
 func _text_room() -> float:
 	var right: float = _ticket_rect().position.x - 14.0 if facts != null and not facts.rows.is_empty() else size.x - 76.0
-	return right - TEXT_X
+	return right - _text_x()
 
 
 func _draw_card(flash: float) -> void:
@@ -131,7 +166,7 @@ func _draw_card(flash: float) -> void:
 	draw_polygon(points, PackedColorArray([left, right, right.darkened(0.12), left.darkened(0.1)]))
 	if facts.duel != "":
 		# La banda della frase del duello, più scura.
-		var top: float = HEIGHT
+		var top: float = base_height()
 		var lean: float = slant * (1.0 - top / full.y)
 		draw_colored_polygon(PackedVector2Array([Vector2(lean, top), Vector2(full.x - (slant - lean), top), Vector2(full.x - slant, full.y), Vector2(0.0, full.y)]), Color(DARK, 0.42))
 	draw_colored_polygon(PackedVector2Array([Vector2(slant * 7.0 / full.y, full.y - 7.0), Vector2(full.x - slant + slant * 7.0 / full.y, full.y - 7.0), Vector2(full.x - slant, full.y), Vector2(0.0, full.y)]), tint)
@@ -139,8 +174,8 @@ func _draw_card(flash: float) -> void:
 		ElectricUi.outline(self, points, Color(white, _hover), 4.0)
 	# Il tasto, grande: spento è un'ombra chiara, acceso è bianco pieno.
 	if key_text != "":
-		var key_size: int = ElectricUi.fit(ElectricUi.title_font(), key_text, 212, 120.0, 0.0, 80)
-		var key_at: Vector2 = Vector2(slant + 16.0, HEIGHT - 8.0)
+		var key_size: int = ElectricUi.fit(ElectricUi.title_font(), key_text, int(_m(212.0, 158.0)), _m(108.0, 88.0), 0.0, 70)
+		var key_at: Vector2 = Vector2(SLANT * base_height() / HEIGHT + _m(16.0, 12.0), base_height() - _m(8.0, 4.0))
 		if _hover > 0.01:
 			ElectricUi.letters(self, ElectricUi.title_font(), key_at + Vector2(6.0, 6.0), key_text, key_size, Color(DARK, _hover))
 		ElectricUi.letters(self, ElectricUi.title_font(), key_at, key_text, key_size, Color(white, lerpf(0.17, 1.0, _hover)))
@@ -155,31 +190,33 @@ func _draw_card(flash: float) -> void:
 func _draw_texts(white: Color) -> void:
 	var room: float = _text_room()
 	var small: Font = ElectricUi.small_font()
-	var tag: Array = one_line(small, tag_line(), 19, 12, room, 1.5)
-	ElectricUi.letters(self, small, Vector2(TEXT_X + 2.0, 36.0), tag[0], tag[1], Color(white, 0.84), 1.5)
-	var title: Array = one_line(ElectricUi.title_font(), facts.title, 78, 30, room, 1.0)
-	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(TEXT_X + 4.0, 104.0), title[0], title[1], Color(DARK, 0.72), 1.0)
-	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(TEXT_X, 100.0), title[0], title[1], white, 1.0)
+	var x: float = _text_x()
+	var tag: Array = one_line(small, tag_line(), int(_m(19.0, 17.0)), 12, room, 1.5)
+	ElectricUi.letters(self, small, Vector2(x + 2.0, _m(36.0, 27.0)), tag[0], tag[1], Color(white, 0.84), 1.5)
+	var title: Array = one_line(ElectricUi.title_font(), facts.title, int(_m(78.0, 56.0)), 30, room, 1.0)
+	var title_base: float = _m(100.0, 73.0)
+	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(x + 4.0, title_base + 4.0), title[0], title[1], Color(DARK, 0.72), 1.0)
+	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(x, title_base), title[0], title[1], white, 1.0)
 	var lines: PackedStringArray = text_lines()
 	if lines.size() == 1:
 		# Una riga sola: può andare a capo su due.
-		_block(small, lines_rect(), lines[0], 21, 13, white, false)
+		_block(small, lines_rect(), lines[0], _line_size(0), 13, white, false)
 	else:
 		for k: int in lines.size():
-			var line: Array = one_line(small, lines[k], 21 if k == 0 else 17, 13 if k == 0 else 12, room, 0.5)
-			ElectricUi.letters(self, small, Vector2(TEXT_X + 2.0, 128.0 if k == 0 else 151.0), line[0], line[1], Color(white, 1.0 if k == 0 else 0.84), 0.5)
+			var line: Array = one_line(small, lines[k], _line_size(k), 13 if k == 0 else 12, room, 0.5)
+			ElectricUi.letters(self, small, Vector2(x + 2.0, _m(128.0, 96.0) if k == 0 else _m(151.0, 113.0)), line[0], line[1], Color(white, 1.0 if k == 0 else 0.84), 0.5)
 	if facts.duel != "":
-		_block(small, duel_rect(), facts.duel, 17, 11, DUEL_COLOR if enabled else Color(white, 0.8), false)
+		_block(small, duel_rect(), facts.duel, int(_m(17.0, 16.0)), 11, DUEL_COLOR if enabled else Color(white, 0.8), false)
 
 
 ## Il riquadro della riga sotto il titolo, quando è una sola (va a capo).
 func lines_rect() -> Rect2:
-	return Rect2(TEXT_X + 2.0, 108.0, _text_room(), 50.0)
+	return Rect2(_text_x() + 2.0, _m(108.0, 78.0), _text_room(), _m(50.0, 40.0))
 
 
 ## Il riquadro della frase del duello, nella banda in fondo.
 func duel_rect() -> Rect2:
-	return Rect2(TEXT_X + 2.0, HEIGHT + 1.0, size.x - TEXT_X - 96.0, DUEL_HEIGHT - 10.0)
+	return Rect2(_text_x() + 2.0, base_height() + 1.0, size.x - _text_x() - 96.0, duel_height() - _m(10.0, 6.0))
 
 
 # Il foglietto bianco a destra: un numero solo va grande ("prima ▶ dopo");
@@ -194,7 +231,7 @@ func _draw_ticket(tint: Color) -> void:
 	var bottom: float = rect.end.y - (30.0 if has_pips else 8.0)
 	if facts.rows.size() == 1:
 		var row: PackedStringArray = facts.rows[0]
-		ElectricUi.write(self, Vector2(left, rect.position.y + 28.0), ChoiceRibbon.sentence_case(row[0]), 17, GREY, 0.0, 1.5)
+		ElectricUi.write(self, Vector2(left, rect.position.y + 28.0), sentence_case(row[0]), 17, GREY, 0.0, 1.5)
 		var font: Font = ElectricUi.title_font()
 		var big: int = 58 if has_pips else 70
 		while big > 24 and _value_width(row, big) > right - left:
@@ -215,7 +252,7 @@ func _draw_ticket(tint: Color) -> void:
 		var step: float = minf((bottom - top) / facts.rows.size(), 34.0)
 		var y: float = top + (bottom - top - step * facts.rows.size()) * 0.5
 		for row: PackedStringArray in facts.rows:
-			_draw_row(PackedStringArray([ChoiceRibbon.sentence_case(row[0]), row[1], row[2], row[3]]), left - 8.0, right, y + step * 0.5 + 8.0, deep)
+			_draw_row(PackedStringArray([sentence_case(row[0]), row[1], row[2], row[3]]), left - 8.0, right, y + step * 0.5 + 8.0, deep)
 			y += step
 	if has_pips:
 		var base: float = rect.end.y - 12.0

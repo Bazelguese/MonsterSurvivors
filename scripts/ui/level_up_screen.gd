@@ -28,7 +28,7 @@ const CARD_STAGGER: float = 0.07
 const BAND_COLOR: Color = Color(1.0, 0.82, 0.29)
 ## Le fasce: dove comincia la prima (pixel dal centro dello schermo, dall'alto),
 ## di quanto ogni fascia sta più a destra di quella sopra, lo spazio fra una e l'altra.
-const RIBBONS_AT: Vector2 = Vector2(-200.0, 262.0)
+const RIBBONS_AT: Vector2 = Vector2(-200.0, 250.0)
 const RIBBON_STEP: float = 48.0
 const RIBBON_GAP: float = 18.0
 ## Il titolo: il bordo destro (dal centro), le righe di base, quanto ci mette a entrare.
@@ -102,8 +102,14 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	_rerolls_left = rerolls_left
 	var restart: bool = level != _level or not _open
 	_level = level
+	# Se le fasce alte non stanno sopra la striscia dei mostri (più carte con
+	# la frase del duello), diventano tutte basse.
+	var tall: float = RIBBON_GAP * maxi(cards.size() - 1, 0)
+	for data: CardData in cards:
+		tall += ChoiceRibbon.HEIGHT + (ChoiceRibbon.DUEL_HEIGHT if data.facts != null and data.facts.duel != "" else 0.0)
+	var compact: bool = RIBBONS_AT.y + tall > get_viewport().get_visible_rect().size.y - VEIL_ENDS_ABOVE - REROLL_SIZE.y
 	for k: int in cards.size():
-		_cards.add_child(_build_card(k, cards[k], targets[k] if k < targets.size() else ""))
+		_cards.add_child(_build_card(k, cards[k], targets[k] if k < targets.size() else "", compact))
 	_place_cards()
 	_reroll.disabled = rerolls_left <= 0
 	_reroll.queue_redraw()
@@ -175,8 +181,9 @@ func _dismiss(picked: int) -> void:
 		index += 1
 
 
-func _build_card(index: int, data: CardData, target: String) -> ChoiceRibbon:
+func _build_card(index: int, data: CardData, target: String, compact: bool) -> ChoiceRibbon:
 	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.compact = compact
 	var facts: ChoiceFacts = data.facts
 	if facts == null:
 		# Una carta arrivata senza i suoi fatti (dalle prove): titolo, a chi va e frase.
@@ -221,7 +228,7 @@ func _show_highlight(index: int, restart: bool) -> void:
 	var name_text: String = pieces[0] if not pieces.is_empty() else facts.title
 	var news: PackedStringArray = pieces.slice(1)
 	if facts.pips_max > 0:
-		news.append("%s %d di %d" % [ChoiceRibbon.sentence_case(facts.pips_label), facts.pips_have + facts.pips_gain, facts.pips_max])
+		news.append("%s %d di %d" % [ChoiceRibbon.sentence_case(facts.pips_label) if news.is_empty() else facts.pips_label.to_lower(), facts.pips_have + facts.pips_gain, facts.pips_max])
 	_poster.show_choice(card.accent, card.sprite, facts.emblem, name_text, " · ".join(news), facts.sentence, restart)
 
 

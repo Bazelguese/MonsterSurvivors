@@ -15,12 +15,14 @@ extends CanvasLayer
 ## Quello che si sceglie lo decide il sistema Mosse: qui si mostra e si
 ## mandano i segnali. Finché è aperta ferma tutti i tasti del gioco (e delle
 ## schermate sotto). Gira a tempo reale.
-## Dal 2026-12-22 (schermate di scelta, passo P2, regole decise da Davide):
-## fascia col titolo (ChoiceBand), schede comuni (ChoiceCard) coi numeri di
-## danno e ricarica, pulsanti grandi (ChoiceButton), e su ogni mossa che si
-## può togliere quante carte si perdono. I numeri sono quelli della mossa coi
-## suoi potenziamenti, senza le statistiche del mostro (come sulla carta
-## "mossa nuova"): così la mossa nuova e quelle che ha si confrontano alla pari.
+## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
+## poster del mostro (ChoicePoster); a destra, pagina 1, la fascia della mossa
+## nuova (ChoiceRibbon) coi numeri e la frase del duello, la lista delle mosse
+## che ha e i tre pulsanti (ChoiceButton); pagina 2, una fascia bassa per
+## mossa con danno, ricarica e quante carte si perdono, le firme grigie.
+## I numeri sono quelli della mossa coi suoi potenziamenti, senza le
+## statistiche del mostro (come sulla carta "mossa nuova"): così la mossa
+## nuova e quelle che ha si confrontano alla pari.
 
 ## Impara, in un posto libero.
 signal learn_chosen
@@ -38,29 +40,41 @@ enum Page { NONE, OFFER, REPLACE }
 ## Per tanti secondi dopo ogni proposta (e ogni pagina) i tasti e i clic non
 ## scelgono: un tasto premuto un attimo prima non sceglie per sbaglio.
 const ACCEPT_DELAY: float = 0.3
-const HELP_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
-const WARNING_COLOR: Color = Color(1.0, 0.7, 0.5)
 ## Il colore d'oro della veste, per chi non ha un elemento.
 const GOLD: Color = Color(1.0, 0.8, 0.3)
-const SIGNATURE_COLOR: Color = Color(0.85, 0.8, 1.0)
 ## Colori dei tre pulsanti che non seguono l'elemento: Impara, Rifiuta e Indietro.
 const LEARN_COLOR: Color = Color(0.4, 0.9, 0.3)
 const REFUSE_COLOR: Color = Color(0.74, 0.84, 0.96)
 ## Il fondo: colore, e fin dove arriva (pixel dal fondo dello schermo) quando
 ## sotto c'è la schermata delle carte, che lascia accesa la striscia dei mostri.
 const BACK_COLOR: Color = Color(0.03, 0.04, 0.08, 1.0)
-const BACK_FULL_ABOVE: float = 330.0
+const BACK_FULL_ABOVE: float = 215.0
 const BACK_ENDS_ABOVE: float = 190.0
-## Dove stanno i pezzi (pixel dall'alto): schede, pulsanti, righe sotto.
-const CARDS_TOP: float = 290.0
-const REPLACE_CARDS_TOP: float = 344.0
-const ENTER_ROW_TOP: float = 262.0
-const BUTTONS_TOP: float = 646.0
-## La lista delle mosse che ha: larghezza, altezza di una riga e spazio fra due.
-const OWNED_WIDTH: float = 540.0
-const OWNED_ROW: float = 54.0
-const OWNED_GAP: float = 10.0
-## Ritardo fra l'entrata di una scheda e la successiva (secondi).
+## Il titolo in alto a destra: bordo destro (pixel dal centro dello schermo),
+## righe di base del titolo e della riga sotto, spazio che hanno.
+const HEADER_RIGHT: float = 880.0
+const HEADER_BASE: float = 150.0
+const HINT_BASE: float = 194.0
+const HEADER_ROOM: float = 1090.0
+const TITLE_COLOR: Color = Color(1.0, 0.82, 0.29)
+## Pagina 1: la fascia della mossa nuova (da dove parte, dal centro e
+## dall'alto, e quanto è larga), la lista delle mosse che ha, i pulsanti.
+const NEW_RIBBON_AT: Vector2 = Vector2(-250.0, 232.0)
+const NEW_RIBBON_WIDTH: float = 1130.0
+const OWNED_AT: Vector2 = Vector2(-110.0, 466.0)
+const OWNED_WIDTH: float = 980.0
+const OWNED_ROW: float = 44.0
+const OWNED_STEP: float = 12.0
+const BUTTONS_TOP: float = 700.0
+const BUTTONS_GAP: int = 16
+## Pagina 2: le fasce basse delle mosse (da dove parte la prima, quanto sono
+## larghe, di quanto ognuna sta più a destra, lo spazio fra due).
+const SLOTS_AT: Vector2 = Vector2(-230.0, 216.0)
+const SLOT_WIDTH: float = 1050.0
+const SLOT_STEP: float = 30.0
+const SLOT_GAP: float = 10.0
+const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti; se era in coda esce dalla coda e il Focus torna."
+## Ritardo fra l'entrata di una fascia e la successiva (secondi).
 const CARD_STAGGER: float = 0.06
 
 ## I tipi di potenziamento delle mosse: per contare i numeri di una mossa coi
@@ -79,7 +93,7 @@ var _signatures: PackedByteArray = PackedByteArray()
 var _free_slots: int = 0
 var _left: int = 0
 var _choice_buttons: Array[ChoiceButton] = []
-var _move_buttons: Array[ChoiceCard] = []
+var _move_buttons: Array[ChoiceRibbon] = []
 # I testi della proposta (per le prove: shown_title, shown_details).
 var _title_text: String = ""
 var _replace_title_text: String = ""
@@ -87,6 +101,7 @@ var _element_text: String = ""
 var _description_text: String = ""
 var _owned_text: String = ""
 var _left_text: String = ""
+var _poster_info: String = ""
 # I potenziamenti presi da ogni mossa in campo (dalla squadra): file della
 # mossa e slot del mostro -> {tipo: volte}.
 var _squad_files: Array[TechniqueData] = []
@@ -99,16 +114,16 @@ var _evolution_open: bool = false
 
 var _screen: Control
 var _back: Control
-var _band: ChoiceBand
+var _poster: ChoicePoster
+var _header: Control
 var _offer_page: Control
 var _new_card_holder: Control
 var _owned_list: Control
 var _choices: HBoxContainer
 var _left_label: Label
 var _replace_page: Control
-var _enter_row: Control
-var _move_cards: HBoxContainer
-var _back_button: ChoiceButton
+var _move_cards: Control
+var _back_button: ChoiceMini
 
 
 func _ready() -> void:
@@ -205,20 +220,25 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 	for child: Node in _new_card_holder.get_children():
 		_new_card_holder.remove_child(child)
 		child.queue_free()
-	var card: ChoiceCard = ChoiceCard.new()
-	card.setup("", _accent(), data.sprite_at(stage), _new_move_facts(element))
+	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.ribbon_width = NEW_RIBBON_WIDTH
+	card.setup("+", _accent(), data.sprite_at(stage), _new_move_facts(element))
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.lit = true
 	_new_card_holder.add_child(card)
 	_owned_list.queue_redraw()
 	_clear(_choices)
 	_choice_buttons.clear()
 	var can_replace: bool = _catalog_count() > 0
 	_choice_buttons.append(_choice(0, "Impara", "Nel posto libero" if free_slots > 0 else "Posti pieni", LEARN_COLOR, free_slots > 0))
-	_choice_buttons.append(_choice(1, "Sostituisci", "Al posto di una mossa, mai una firma ◆" if can_replace else "Ha solo firme ◆", _accent(), can_replace))
+	_choice_buttons.append(_choice(1, "Sostituisci", "Al posto di una che ha" if can_replace else "Ha solo firme ◆", _accent(), can_replace))
 	_choice_buttons.append(_choice(2, "Rifiuta", "Non torna da sola", REFUSE_COLOR, true))
 	for button: ChoiceButton in _choice_buttons:
 		_choices.add_child(button)
-	_show_page(Page.OFFER)
+	var monster_element: String = data.primary_type.display_name if data.primary_type != null else ""
+	var places: String = "posti %d di %d" % [moves.size(), moves.size() + free_slots]
+	_poster_info = places if monster_element == "" else "%s · %s" % [monster_element, places]
+	_show_page(Page.OFFER, _page == Page.NONE)
 
 
 ## Da collegare al segnale replace_offered del sistema Mosse: la proposta
@@ -294,6 +314,29 @@ func owned_lines() -> PackedStringArray:
 	return lines
 
 
+## Per le prove: il titolo grande e la riga sotto, come sono scritti in alto.
+func header_title() -> String:
+	return "Mossa nuova" if _page == Page.OFFER else (_replace_title_text if _page == Page.REPLACE else "")
+
+
+func header_hint() -> String:
+	if _page == Page.OFFER:
+		return "%s · %s" % [_title_text, "impararla vuol dire lasciarne una" if _free_slots <= 0 else "clic o tasti 1, 2, 3"]
+	if _page == Page.REPLACE and _move != null:
+		var numbers: String = _numbers_line(_move).to_lower()
+		return "Entra %s%s · le firme ◆ non si tolgono" % [_move.display_name, " · " + numbers if numbers != "" else ""]
+	return ""
+
+
+## Per le prove: il poster, e la fascia della mossa nuova (pagina 1).
+func poster() -> ChoicePoster:
+	return _poster
+
+
+func new_move_ribbon() -> ChoiceRibbon:
+	return _new_card_holder.get_child(_new_card_holder.get_child_count() - 1) as ChoiceRibbon if _new_card_holder.get_child_count() > 0 else null
+
+
 ## Per le prove: dove cliccare la scelta k della pagina aperta (pagina 1:
 ## 0-2; pagina 2: il posto k, o -1 per "Indietro").
 func click_point(k: int) -> Vector2:
@@ -336,23 +379,29 @@ func _go_back() -> void:
 
 func _open_replace() -> void:
 	_replace_title_text = "Quale mossa lascia il posto a %s?" % _move.display_name
-	_clear(_move_cards)
+	for child: Node in _move_cards.get_children():
+		_move_cards.remove_child(child)
+		child.queue_free()
 	_move_buttons.clear()
 	for k: int in _moves.size():
-		var card: ChoiceCard = _move_card(k)
+		var card: ChoiceRibbon = _move_card(k)
 		_move_buttons.append(card)
 		_move_cards.add_child(card)
-	_enter_row.queue_redraw()
+	_place_slots()
 	_show_page(Page.REPLACE)
 
 
-func _show_page(page: Page) -> void:
+func _show_page(page: Page, restart: bool = false) -> void:
 	_page = page
 	_open_seconds = 0.0
 	_offer_page.visible = page == Page.OFFER
 	_replace_page.visible = page == Page.REPLACE
 	_screen.visible = true
-	_band.announce(shown_title(), _accent())
+	_header.queue_redraw()
+	_place_header()
+	if _data != null:
+		var detail: String = WARNING_TEXT if page == Page.REPLACE else "%s: %s" % [_move.display_name, _description_text]
+		_poster.show_choice(_accent(), _data.sprite_at(_stage), PackedColorArray(), _data.name_at(_stage), _poster_info, detail, restart)
 
 
 func _catalog_count() -> int:
@@ -417,9 +466,15 @@ func _build() -> void:
 	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_back.draw.connect(_draw_back)
 	_screen.add_child(_back)
-	_band = ChoiceBand.new()
-	_band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(_band)
+	_poster = ChoicePoster.new()
+	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_poster)
+	_header = Control.new()
+	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_header.draw.connect(_draw_header)
+	_header.resized.connect(_place_header)
+	_screen.add_child(_header)
 	_build_offer_page()
 	_build_replace_page()
 
@@ -437,56 +492,90 @@ func _draw_back() -> void:
 			PackedColorArray([BACK_COLOR, BACK_COLOR, clear, clear]))
 
 
+# Il titolo grande in alto a destra e la riga sotto (nella pagina 2 lascia il
+# posto, a destra, al comando "Esc Indietro").
+func _draw_header() -> void:
+	if _page == Page.NONE:
+		return
+	var white: Color = ElectricUi.style().white
+	var right: float = _header.size.x * 0.5 + HEADER_RIGHT
+	var font: Font = ElectricUi.title_font()
+	var title: Array = ChoiceCard.one_line(font, header_title(), 128, 48, HEADER_ROOM, 3.0)
+	ElectricUi.letters(_header, font, Vector2(right + 6.0, HEADER_BASE + 6.0), title[0], title[1], Color(0.04, 0.04, 0.08, 0.8), 3.0, 1.0)
+	ElectricUi.letters(_header, font, Vector2(right, HEADER_BASE), title[0], title[1], TITLE_COLOR, 3.0, 1.0)
+	var hint_right: float = right - 6.0
+	if _page == Page.REPLACE:
+		hint_right -= _back_button.size.x + 26.0
+	var hint: Array = ChoiceCard.one_line(ElectricUi.small_font(), header_hint(), 24, 14, HEADER_ROOM - (right - 6.0 - hint_right), 0.5)
+	ElectricUi.write(_header, Vector2(hint_right, HINT_BASE), hint[0], hint[1], Color(white, 0.88), 1.0, 0.5)
+
+
+func _place_header() -> void:
+	if _back_button != null:
+		_back_button.position = Vector2(_header.size.x * 0.5 + HEADER_RIGHT - _back_button.size.x, HINT_BASE - 32.0)
+
+
 func _build_offer_page() -> void:
 	_offer_page = _page_root()
-	# La scheda della mossa nuova a sinistra, la lista delle mosse che ha a destra.
-	var total: float = ChoiceCard.CARD_SIZE.x + 44.0 + OWNED_WIDTH
+	# La fascia della mossa nuova, sotto la lista delle mosse che ha, poi i pulsanti.
 	_new_card_holder = Control.new()
 	_new_card_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_new_card_holder.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_new_card_holder.offset_left = -total * 0.5
-	_new_card_holder.offset_top = CARDS_TOP
+	_new_card_holder.offset_left = NEW_RIBBON_AT.x
+	_new_card_holder.offset_top = NEW_RIBBON_AT.y
 	_offer_page.add_child(_new_card_holder)
 	_owned_list = Control.new()
 	_owned_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_owned_list.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_owned_list.offset_left = total * 0.5 - OWNED_WIDTH
-	_owned_list.offset_right = total * 0.5
-	_owned_list.offset_top = CARDS_TOP
-	_owned_list.offset_bottom = CARDS_TOP + ChoiceCard.CARD_SIZE.y
+	_owned_list.offset_left = OWNED_AT.x
+	_owned_list.offset_right = OWNED_AT.x + OWNED_WIDTH
+	_owned_list.offset_top = OWNED_AT.y
+	_owned_list.offset_bottom = BUTTONS_TOP - 10.0
 	_owned_list.draw.connect(_draw_owned)
 	_offer_page.add_child(_owned_list)
-	_choices = _row(BUTTONS_TOP, 34)
+	_choices = HBoxContainer.new()
+	_choices.alignment = BoxContainer.ALIGNMENT_END
+	_choices.add_theme_constant_override(&"separation", BUTTONS_GAP)
+	_choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_choices.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_choices.offset_left = HEADER_RIGHT - 1100.0
+	_choices.offset_right = HEADER_RIGHT
+	_choices.offset_top = BUTTONS_TOP
+	_choices.offset_bottom = BUTTONS_TOP + ChoiceButton.BUTTON_SIZE.y
 	_offer_page.add_child(_choices)
-	_left_label = _line("", BUTTONS_TOP + 112.0, 22, GOLD)
+	_left_label = Label.new()
+	_left_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_left_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_left_label.offset_left = HEADER_RIGHT - 900.0
+	_left_label.offset_right = HEADER_RIGHT - 30.0
+	_left_label.offset_top = BUTTONS_TOP + ChoiceButton.BUTTON_SIZE.y + 14.0
+	_left_label.offset_bottom = _left_label.offset_top + 32.0
+	ElectricUi.dress_label(_left_label, 22, GOLD)
 	_offer_page.add_child(_left_label)
-	_offer_page.add_child(_line("Clic su una scelta, o tasti 1, 2, 3 · il gioco è fermo finché non scegli", BUTTONS_TOP + 146.0, 18, HELP_COLOR))
 
 
 func _build_replace_page() -> void:
 	_replace_page = _page_root()
-	_enter_row = Control.new()
-	_enter_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_enter_row.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_enter_row.offset_left = -420.0
-	_enter_row.offset_right = 420.0
-	_enter_row.offset_top = ENTER_ROW_TOP
-	_enter_row.offset_bottom = ENTER_ROW_TOP + 60.0
-	_enter_row.draw.connect(_draw_enter_row)
-	_replace_page.add_child(_enter_row)
-	_move_cards = _row(REPLACE_CARDS_TOP, 22)
+	_move_cards = Control.new()
+	_move_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_move_cards.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_move_cards.resized.connect(_place_slots)
 	_replace_page.add_child(_move_cards)
-	var below: float = REPLACE_CARDS_TOP + ChoiceCard.CARD_SIZE.y
-	_replace_page.add_child(_line("La mossa che lasci perde ricarica e potenziamenti; se era in coda esce dalla coda e il Focus torna.", below + 10.0, 20, WARNING_COLOR))
-	_back_button = ChoiceButton.new()
-	_back_button.setup("Esc", "Indietro", "Torna alla proposta", REFUSE_COLOR)
+	_back_button = ChoiceMini.new()
+	_back_button.setup("Esc", "Indietro")
 	_back_button.pressed.connect(_go_back)
-	_back_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_back_button.offset_left = -ChoiceButton.BUTTON_SIZE.x * 0.5
-	_back_button.offset_right = ChoiceButton.BUTTON_SIZE.x * 0.5
-	_back_button.offset_top = below + 48.0
-	_back_button.offset_bottom = below + 48.0 + ChoiceButton.BUTTON_SIZE.y
 	_replace_page.add_child(_back_button)
+	_place_header()
+
+
+# Le fasce della pagina 2: una sotto l'altra, ognuna un po' più a destra.
+func _place_slots() -> void:
+	var middle: float = _move_cards.size.x * 0.5
+	var y: float = SLOTS_AT.y
+	for k: int in _move_buttons.size():
+		_move_buttons[k].position = Vector2(middle + SLOTS_AT.x + SLOT_STEP * k, y)
+		y += _move_buttons[k].size.y + SLOT_GAP
 
 
 # Una scelta della pagina 1: tasto, nome e una riga sotto.
@@ -497,13 +586,15 @@ func _choice(index: int, title: String, note: String, color: Color, enabled: boo
 	return button
 
 
-# Una scheda della pagina 2: la mossa del posto k.
-func _move_card(k: int) -> ChoiceCard:
+# Una fascia della pagina 2: la mossa del posto k.
+func _move_card(k: int) -> ChoiceRibbon:
 	var move: TechniqueData = _moves[k]
 	var signature: bool = _signatures[k] == 1
 	var element: TypeData = move.element_in(_data, _stage)
 	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, "Firma ◆ · non si toglie" if signature else "", _taken(move), move_upgrades)
-	var card: ChoiceCard = ChoiceCard.new()
+	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.ribbon_width = SLOT_WIDTH
+	card.compact = true
 	card.setup(str(k + 1), element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
 	card.enabled = not signature
 	# Anche una firma prende il clic: lo rifiuta _pick, col suo suono.
@@ -512,42 +603,33 @@ func _move_card(k: int) -> ChoiceCard:
 
 
 # La lista "le mosse che ha adesso": una riga per mossa coi suoi numeri, le
-# firme col rombo, e i posti liberi.
+# firme col rombo, e i posti liberi; ogni riga un po' più a destra.
 func _draw_owned() -> void:
 	if _data == null:
 		return
 	var white: Color = ElectricUi.style().white
-	ElectricUi.write(_owned_list, Vector2(4.0, 16.0), "LE MOSSE CHE HA ADESSO", 17, Color(white, 0.85), 0.0, 4.0)
-	var y: float = 30.0
+	ElectricUi.write(_owned_list, Vector2(0.0, 18.0), "Le mosse che ha adesso", 20, Color(white, 0.8), 0.0, 2.0)
+	var font: Font = ElectricUi.title_font()
+	var y: float = 62.0
 	for k: int in _moves.size() + _free_slots:
-		var row: Rect2 = Rect2(8.0, y, OWNED_WIDTH - 16.0, OWNED_ROW)
-		var points: PackedVector2Array = ElectricUi.shape(row, 6.0)
+		var x: float = OWNED_STEP * k
 		if k >= _moves.size():
-			_owned_list.draw_colored_polygon(points, Color(0.04, 0.04, 0.07, 0.5))
-			_owned_list.draw_line(points[3], points[0], Color(0.45, 0.45, 0.5, 0.8), 5.0, true)
-			ElectricUi.letters(_owned_list, ElectricUi.title_font(), Vector2(row.position.x + 20.0, y + 37.0), "POSTO LIBERO", 28, Color(white, 0.45), 1.0)
-			y += OWNED_ROW + OWNED_GAP
+			ElectricUi.letters(_owned_list, font, Vector2(x, y), "Posto libero", 34, Color(white, 0.4), 1.0)
+			y += OWNED_ROW
 			continue
 		var move: TechniqueData = _moves[k]
 		var element: TypeData = move.element_in(_data, _stage)
 		var tint: Color = ElectricUi.vivid(element.color) if element != null else GOLD
-		_owned_list.draw_colored_polygon(points, Color(0.04, 0.04, 0.07, 0.78))
-		_owned_list.draw_line(points[3], points[0], tint, 5.0, true)
-		var numbers: String = _numbers_line(move)
-		var numbers_width: float = ElectricUi.write(_owned_list, Vector2(row.end.x - 16.0, y + 34.0), numbers, 17, tint.lightened(0.3), 1.0, 1.0)
-		var x: float = row.position.x + 20.0
 		if _signatures[k] == 1:
-			x += ElectricUi.write(_owned_list, Vector2(x, y + 35.0), "◆", 22, SIGNATURE_COLOR, 0.0, 0.0) + 8.0
-		var name_text: Array = ChoiceCard.one_line(ElectricUi.title_font(), move.display_name.to_upper(), 36, 20, row.end.x - 30.0 - numbers_width - x, 1.0)
-		ElectricUi.letters(_owned_list, ElectricUi.title_font(), Vector2(x, y + 39.0), name_text[0], name_text[1], Color(0.0, 0.0, 0.0, 0.85), 1.0, 0.0, 5)
-		ElectricUi.letters(_owned_list, ElectricUi.title_font(), Vector2(x, y + 39.0), name_text[0], name_text[1], white, 1.0)
-		y += OWNED_ROW + OWNED_GAP
-
-
-# Pagina 2, in alto: la mossa che entra, coi suoi numeri.
-func _draw_enter_row() -> void:
-	if _move != null and _data != null:
-		MoveChoice.draw_enter_row(_enter_row, _move, _move.element_in(_data, _stage))
+			var center: Vector2 = Vector2(x + 9.0, y - 11.0)
+			_owned_list.draw_colored_polygon(PackedVector2Array([center + Vector2(0.0, -10.0), center + Vector2(10.0, 0.0), center + Vector2(0.0, 10.0), center + Vector2(-10.0, 0.0)]), white)
+			x += 30.0
+		var name_text: Array = ChoiceCard.one_line(font, move.display_name, 36, 20, 420.0, 1.0)
+		ElectricUi.letters(_owned_list, font, Vector2(x + 3.0, y + 3.0), name_text[0], name_text[1], Color(0.0, 0.0, 0.0, 0.7), 1.0)
+		x += ElectricUi.letters(_owned_list, font, Vector2(x, y), name_text[0], name_text[1], white, 1.0) + 18.0
+		var numbers: String = _numbers_line(move).to_lower()
+		ElectricUi.write(_owned_list, Vector2(x, y - 3.0), numbers, 21, tint.lightened(0.45), 0.0, 0.5)
+		y += OWNED_ROW
 
 
 func _page_root() -> Control:
@@ -557,30 +639,6 @@ func _page_root() -> Control:
 	page.visible = false
 	_screen.add_child(page)
 	return page
-
-
-# Una fila di schede o pulsanti, al centro, a quell'altezza.
-func _row(top: float, gap: int) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", gap)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	row.offset_top = top
-	return row
-
-
-# Una riga di testo al centro, a quell'altezza.
-func _line(text: String, top: float, font_size: int, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	label.offset_top = top
-	label.offset_bottom = top + font_size + 10.0
-	ElectricUi.dress_label(label, font_size, color)
-	return label
 
 
 func _clear(row: HBoxContainer) -> void:

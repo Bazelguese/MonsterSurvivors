@@ -3328,3 +3328,20 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Prove.** `test_card_facts` aggiornata (42 controlli): fasce larghe uguali e a scalare dentro lo schermo, poster che mostra la prima carta e poi quella sotto il mouse, testi lunghissimi che non escono (anche la frase del duello); pose `--pose=1`, `2` e `3` (mouse sulla seconda carta).
 - **Verifica del passo M1:** passano `test_card_facts` 42, `test_cards` 143, `test_learn_moves` 92, `test_learn_screen` 26, `test_evolution` (gruppi 1 e 2), `test_evolution_screen` 19, `test_alterations` 659, `test_upgrades` 61, `test_move_slots` 341, `test_start_moves` 129, `test_pact_recruit` 233, `test_playtest_log` 19, `test_hud_strip` 47, `test_passives`, `test_cut_in` 12; `test_level_up` parte senza errori. Le 160 scene partono senza errori di script (tranne `scenes/gate_test.tscn` da sola, come prima). Lo shader nuovo si compila (lanciato con lo schermo finto: nessun "SHADER ERROR"). Guardate nel gioco le tre pose.
 - Aperto: il giudizio di Davide sulla schermata vera; poi M2, la mossa da imparare (esempi pronti, da approvare).
+
+## 2026-12-22 — Schermate di scelta, stile Manifesto: M2, la mossa da imparare
+
+- Davide, visti i due esempi: "Costruisci la mossa".
+- **La schermata** (`learn_move_screen.gd`; scelte, tasti, ritardo, Esc e segnali sono quelli di prima):
+  - poster del mostro a sinistra (nome, "Metallo · posti 4 di 4", sotto la frase intera della mossa nuova; nella pagina 2 l'avviso "la mossa che lasci perde ricarica e potenziamenti…");
+  - pagina 1: in alto a destra "Mossa nuova" e sotto "Ferruga può imparare Chomp"; la fascia accesa della mossa nuova (numeri, posti a rombi, frase del duello); la lista "le mosse che ha adesso" a scalare (rombo sulle firme, numeri accanto); i tre pulsanti Impara, Sostituisci, Rifiuta; in oro "dopo questa: ancora N";
+  - pagina 2: in alto "Quale mossa lascia il posto a Chomp?", sotto "Entra Chomp · danno 12 · ricarica 7 s" e a destra il comando "Esc Indietro"; quattro **fasce basse** a scalare, una per mossa, con danno, ricarica, carte perse e frase del duello; le firme grigie.
+- **Pezzi comuni:**
+  - `ChoiceRibbon` ha la versione bassa (`compact`, 120 pixel più 38 per la frase del duello) per le pagine con quattro scelte; la grandezza ora si decide in `setup`, una volta sola (un riquadro di Godot a cui si è già data una misura non si lascia rimpicciolire sotto quella: le fasce basse restavano alte);
+  - `ChoiceButton` ridisegnato nello stile nuovo (fascia corta col tasto grande); `ChoiceMini` (`scripts/ui/choice_mini.gd`): il tasto in un tassello bianco con la scritta accanto, per i comandi piccoli come "Esc Indietro";
+  - le frasi delle mosse senza danno e ricarica ricominciano con la maiuscola (`ChoiceFacts.without_numbers`).
+- **Carte del level-up, corretto un caso:** con più carte "mossa nuova" insieme le fasce alte finivano sopra la striscia dei mostri; ora, se non ci stanno, diventano tutte basse (controllo nuovo con tre mosse nuove).
+- Il fondo della mossa da imparare, sopra le carte o l'evoluzione, copre fino a poco sopra la striscia dei mostri (prima sfumava più in alto e si sarebbero intraviste le fasce delle carte sotto).
+- **Prove.** `test_learn_screen` aggiornata (30 controlli): titolo e riga in alto, poster, fascia della mossa nuova dentro lo schermo, quattro fasce basse a scalare sopra la striscia, frasi di tutte le 90 mosse dentro le fasce basse; `test_card_facts` 43. Passano anche `test_learn_moves`, `test_cards`, `test_evolution`, `test_evolution_screen`, `test_alterations`, `test_upgrades`, `test_move_slots`, `test_start_moves`, `test_pact`, `test_pact_recruit`, `test_medusa_immortal`, `test_line_talpa`, `test_line_tartaruga`, `test_passives`, `test_cut_in`, `test_hud_strip`, `test_playtest_log`.
+- Aperto: il giudizio di Davide; poi M3, l'evoluzione (esempio pronto, da approvare).
+- **Verifica del passo M2:** le 19 prove qui sopra passano, `test_level_up` parte senza errori, le 160 scene partono senza errori di script (tranne `scenes/gate_test.tscn` da sola, come prima). Guardate nel gioco le due pagine (pose 1 e 2 di `test_learn_screen`).

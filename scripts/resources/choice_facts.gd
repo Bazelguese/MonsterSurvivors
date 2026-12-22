@@ -69,7 +69,9 @@ static func without_numbers(sentence: String) -> String:
 		if words.size() == 3 and words[0] == "ricarica" and words[1].is_valid_float() and words[2] == "s":
 			continue
 		kept.append(piece.strip_edges())
-	return " · ".join(kept)
+	# Tolto il primo pezzo, la frase ricomincia con la maiuscola.
+	var joined: String = " · ".join(kept)
+	return joined.left(1).to_upper() + joined.substr(1)
 
 
 ## Un numero come lo scrive il gioco: intero se lo è, altrimenti un decimale.

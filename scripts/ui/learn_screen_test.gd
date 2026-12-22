@@ -160,18 +160,55 @@ func _check_duel_lines() -> void:
 			if font.get_multiline_string_size(sentence, HORIZONTAL_ALIGNMENT_LEFT, sentence_room.x, sentence_size).y > sentence_room.y + 0.5:
 				too_long.append("%s (frase)" % move.display_name)
 	_check(count > 0 and too_long.is_empty(), "le frasi del duello di %d mosse stanno nella scheda (la più lunga a grandezza %d: \"%s\"; la frase della partita più piccola a grandezza %d)%s" % [count, ChoiceCard.block_size(font, longest, room, 16, 11), longest, smallest_sentence, "" if too_long.is_empty() else " NON CI STANNO: " + ", ".join(too_long)])
+	# Lo stesso nelle fasce basse della pagina "quale mossa lasci".
+	var probe: ChoiceRibbon = ChoiceRibbon.new()
+	probe.ribbon_width = LearnMoveScreen.SLOT_WIDTH
+	probe.compact = true
+	var probe_facts: ChoiceFacts = ChoiceFacts.new()
+	probe_facts.title = "Prova"
+	probe_facts.add_row("DANNO", "", "1")
+	probe_facts.duel = longest
+	probe.setup("1", Color.WHITE, null, probe_facts)
+	var tight: PackedStringArray = PackedStringArray()
+	for path: String in _move_paths():
+		var move: TechniqueData = load(path) as TechniqueData
+		if move == null:
+			continue
+		for pair: Array in [[TechniqueInfo.duel_line(move), probe.duel_rect().size, 16, 11], [ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.type)), probe.lines_rect().size, 18, 13]]:
+			if pair[0] == "":
+				continue
+			var text_size: int = ChoiceCard.block_size(font, pair[0], pair[1], pair[2], pair[3])
+			if font.get_multiline_string_size(pair[0], HORIZONTAL_ALIGNMENT_LEFT, (pair[1] as Vector2).x, text_size).y > (pair[1] as Vector2).y + 0.5:
+				tight.append(move.display_name)
+	probe.free()
+	_check(tight.is_empty(), "le frasi di tutte le mosse stanno anche nelle fasce basse%s" % ("" if tight.is_empty() else " NON CI STANNO: " + ", ".join(tight)))
 	_check(ChoiceFacts.without_numbers("Danno 12 · 4 al secondo · brucia · ricarica 7 s") == "4 al secondo · brucia" and ChoiceFacts.without_numbers("Danno x2 · ricarica breve") == "Danno x2 · ricarica breve", "la frase perde solo \"Danno N\" e \"ricarica N s\", che stanno già nelle righe")
+
+
+# Tutti i file delle mosse del gioco.
+func _move_paths() -> PackedStringArray:
+	var paths: PackedStringArray = PackedStringArray()
+	var folders: Array[String] = ["res://data/moves"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(sub))
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".tres"):
+				paths.append(folder.path_join(file))
+	return paths
 
 
 func _check_offer() -> void:
 	# Con un posto libero.
 	_offer(1, 1)
 	await _frames(2)
-	var band: ChoiceBand = _screen.get("_band")
 	var name_text: String = _data.name_at(0)
-	_check(_screen.shown_page() == "proposta" and _screen.shown_title() == "%s può imparare Chomp" % name_text and band.shown_text() == ("%s può imparare Chomp" % name_text).to_upper(), "la fascia dice \"%s\"" % band.shown_text())
-	var holder: Control = _screen.get("_new_card_holder")
-	var card: ChoiceCard = holder.get_child(holder.get_child_count() - 1) as ChoiceCard
+	_check(_screen.shown_page() == "proposta" and _screen.shown_title() == "%s può imparare Chomp" % name_text and _screen.header_title() == "Mossa nuova" and _screen.header_hint().begins_with("%s può imparare Chomp" % name_text), "in alto: \"%s\", e sotto \"%s\"" % [_screen.header_title(), _screen.header_hint()])
+	var poster: ChoicePoster = _screen.poster()
+	_check(poster.shown_name() == name_text and poster.shown_picture() == _data.sprite_at(0) and poster.shown_info().ends_with("posti 3 di 4") and poster.shown_detail().begins_with("Chomp: "), "il poster: %s, \"%s\", e la frase intera della mossa" % [poster.shown_name(), poster.shown_info()])
+	var card: ChoiceRibbon = _screen.new_move_ribbon()
+	_check(card != null and card.lit and is_equal_approx(card.size.x, LearnMoveScreen.NEW_RIBBON_WIDTH) and card.get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "la mossa nuova è una fascia accesa, dentro lo schermo")
 	_check(card.facts.tag.begins_with("MOSSA NUOVA · ") and card.facts.title == "Chomp" and card.facts.rows.size() == 2 and card.facts.rows[0][0] == "DANNO" and card.facts.rows[1][2].ends_with(" s") and _fits(card),
 			"la scheda della mossa nuova: %s" % card.facts.summary())
 	_check(card.facts.pips_have == 3 and card.facts.pips_gain == 1 and card.facts.pips_max == 4, "posti: 3 presi, 1 che si riempie, 4 in tutto")
@@ -205,8 +242,8 @@ func _check_offer() -> void:
 func _check_replace() -> void:
 	await _press_key(KEY_2)
 	await _frames(2)
-	var band: ChoiceBand = _screen.get("_band")
-	_check(_screen.shown_page() == "sostituisci" and band.shown_text() == "QUALE MOSSA LASCIA IL POSTO A CHOMP?", "tasto 2: la fascia dice \"%s\"" % band.shown_text())
+	var poster: ChoicePoster = _screen.poster()
+	_check(_screen.shown_page() == "sostituisci" and _screen.header_title() == "Quale mossa lascia il posto a Chomp?" and _screen.header_hint().begins_with("Entra Chomp · danno ") and poster.shown_detail() == LearnMoveScreen.WARNING_TEXT, "tasto 2: in alto \"%s\", sotto \"%s\"" % [_screen.header_title(), _screen.header_hint()])
 	var cards: PackedStringArray = _screen.shown_move_cards()
 	var buttons: Array = _screen.get("_move_buttons")
 	var ok: bool = cards.size() == 4
@@ -214,7 +251,15 @@ func _check_replace() -> void:
 		var signature: bool = _signatures[k] == 1
 		ok = ok and cards[k].contains(_moves[k].display_name) and cards[k].contains("non si toglie") == signature and cards[k].begins_with("◆ ") == signature
 		ok = ok and (buttons[k] as ChoiceCard).enabled == (not signature) and _fits(buttons[k]) and cards[k].contains("CARTE PERSE") == (not signature)
-	_check(ok, "una scheda per mossa: le firme grigie col rombo e \"non si toglie\", le altre con le carte perse")
+	_check(ok, "una fascia per mossa: le firme grigie col rombo e \"non si toglie\", le altre con le carte perse")
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var placed: bool = true
+	for k: int in buttons.size():
+		var ribbon: ChoiceRibbon = buttons[k]
+		placed = placed and ribbon.compact and ribbon.get_global_rect().end.x <= view.x and ribbon.get_global_rect().end.y <= view.y - LearnMoveScreen.BACK_ENDS_ABOVE
+		if k > 0:
+			placed = placed and ribbon.position.y >= (buttons[k - 1] as ChoiceRibbon).position.y + (buttons[k - 1] as ChoiceRibbon).size.y and ribbon.position.x > (buttons[k - 1] as ChoiceRibbon).position.x
+	_check(placed, "le quattro fasce basse stanno una sotto l'altra, a scalare, dentro lo schermo e sopra la striscia dei mostri (l'ultima finisce a %s, schermo %s)" % [(buttons[buttons.size() - 1] as ChoiceRibbon).get_global_rect().end, view])
 	print("    %s" % " / ".join(cards))
 	var last: int = _moves.size() - 1
 	_check(_screen.lost_cards(last) == 3 and _screen.lost_cards(last - 1) == 0 and cards[last].contains("CARTE PERSE 3"), "la mossa potenziata tre volte dice che si perdono 3 carte")
@@ -232,7 +277,7 @@ func _check_replace() -> void:
 	_check(_replaced.is_empty() and _bad == 3, "una firma non si toglie: tasto e clic rifiutati")
 	# Esc torna alla proposta.
 	await _press_key(KEY_ESCAPE)
-	_check(_screen.shown_page() == "proposta" and band.shown_text().ends_with("CHOMP"), "Esc torna alla proposta")
+	_check(_screen.shown_page() == "proposta" and _screen.header_title() == "Mossa nuova", "Esc torna alla proposta")
 	await _settle()
 	await _press_key(KEY_2)
 	await _settle()

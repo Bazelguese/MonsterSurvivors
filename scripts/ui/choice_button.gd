@@ -14,6 +14,9 @@ const SKEW: float = 6.0
 const HOVER_SECONDS: float = 0.1
 const HOVER_LIFT: float = 6.0
 const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.85)
+## Di quanto lo spigolo alto va a destra, e il buio da cui parte il colore.
+const SLANT: float = 26.0
+const DARK: Color = Color(0.04, 0.04, 0.08)
 
 var key_text: String = ""
 var title: String = ""
@@ -60,31 +63,40 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var tint: Color = accent if enabled else Color(0.5, 0.5, 0.55)
+	# Stile "Manifesto" (2026-12-22): fascia corta inclinata che va dal buio al
+	# colore, col tasto grande, il nome e sotto cosa succede.
+	var tint: Color = accent if enabled else Color(0.42, 0.43, 0.5)
 	var white: Color = ElectricUi.style().white
+	var full: Vector2 = BUTTON_SIZE
 	draw_set_transform(Vector2(0.0, -HOVER_LIFT * _hover), 0.0, Vector2.ONE)
-	var points: PackedVector2Array = ElectricUi.shape(Rect2(Vector2.ZERO, BUTTON_SIZE), SKEW)
-	var glow: Color = tint.lerp(white, _hover * 0.6)
-	ElectricUi.outline(self, points, Color(glow, 0.12 + 0.12 * _hover), 16.0)
-	ElectricUi.outline(self, points, Color(glow, 0.26 + 0.2 * _hover), 7.0)
-	var top: Color = Color(tint.darkened(0.28 - 0.08 * _hover), 0.97)
-	var bottom: Color = Color(tint.darkened(0.44 - 0.08 * _hover), 0.97)
-	draw_polygon(points, PackedColorArray([top, top, bottom, bottom]))
-	ElectricUi.outline(self, points, tint.lerp(white, _hover), 3.0)
-	var ink: Color = white if enabled else Color(white, 0.5)
-	var left: float = 18.0
+	var points: PackedVector2Array = PackedVector2Array([Vector2(SLANT, 0.0), Vector2(full.x, 0.0), Vector2(full.x - SLANT, full.y), Vector2(0.0, full.y)])
+	var shadow: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in points:
+		shadow.append(point + Vector2(0.0, 9.0))
+	draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, 0.32))
+	if _hover > 0.01:
+		ElectricUi.outline(self, points, Color(tint, 0.3 * _hover), 14.0)
+	var left_color: Color = DARK.lerp(tint, 0.38 + 0.3 * _hover)
+	draw_polygon(points, PackedColorArray([left_color, tint, tint.darkened(0.12), left_color.darkened(0.1)]))
+	if _hover > 0.01:
+		ElectricUi.outline(self, points, Color(white, _hover), 3.0)
+	var ink: Color = Color(white, 1.0 if enabled else 0.5)
+	var font: Font = ElectricUi.title_font()
+	var left: float = SLANT + 16.0
 	if key_text != "":
-		# Un tasto lungo ("Esc") ha il tassello più largo.
-		var key_width: float = maxf(38.0, ElectricUi.text_width(ElectricUi.title_font(), key_text, 34) + 16.0)
-		draw_colored_polygon(ElectricUi.shape(Rect2(14.0, 12.0, key_width, 38.0), 5.0), Color(white, 1.0 if enabled else 0.55))
-		ElectricUi.letters(self, ElectricUi.title_font(), Vector2(14.0 + key_width * 0.5, 44.0), key_text, 34, tint.darkened(0.35), 0.0, 0.5)
-		left = 14.0 + key_width + 14.0
-	var room: float = BUTTON_SIZE.x - left - 14.0
-	var name_text: Array = ChoiceCard.one_line(ElectricUi.title_font(), title.to_upper(), 46, 24, room, 1.0)
-	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(left, 48.0), name_text[0], name_text[1], OUTLINE, 1.0, 0.0, 5)
-	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(left, 48.0), name_text[0], name_text[1], ink, 1.0)
+		# Un tasto lungo ("Esc") si stringe per stare nel suo posto.
+		var key_size: int = ElectricUi.fit(font, key_text, 112, 84.0, 0.0, 40)
+		var key_at: Vector2 = Vector2(SLANT + 12.0, full.y - 10.0 - (112 - key_size) * 0.3)
+		if enabled:
+			ElectricUi.letters(self, font, key_at + Vector2(4.0, 4.0), key_text, key_size, Color(DARK, 0.9))
+		ElectricUi.letters(self, font, key_at, key_text, key_size, Color(white, 1.0 if enabled else 0.25))
+		left = key_at.x + ElectricUi.text_width(font, key_text, key_size) + 22.0
+	var room: float = full.x - left - SLANT - 6.0
+	var name_text: Array = ChoiceCard.one_line(font, title, 52, 24, room, 1.0)
+	if enabled:
+		ElectricUi.letters(self, font, Vector2(left + 3.0, 51.0), name_text[0], name_text[1], Color(DARK, 0.7), 1.0)
+	ElectricUi.letters(self, font, Vector2(left, 48.0), name_text[0], name_text[1], ink, 1.0)
 	if note != "":
-		var line: Array = ChoiceCard.one_line(ElectricUi.small_font(), note, 18, 12, BUTTON_SIZE.x - 34.0, 0.5)
-		ElectricUi.letters(self, ElectricUi.small_font(), Vector2(18.0, 80.0), line[0], line[1], OUTLINE, 0.5, 0.0, 4)
-		ElectricUi.letters(self, ElectricUi.small_font(), Vector2(18.0, 80.0), line[0], line[1], ink, 0.5)
+		var line: Array = ChoiceCard.one_line(ElectricUi.small_font(), note, 18, 12, room, 0.5)
+		ElectricUi.letters(self, ElectricUi.small_font(), Vector2(left + 2.0, 76.0), line[0], line[1], ink, 0.5)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

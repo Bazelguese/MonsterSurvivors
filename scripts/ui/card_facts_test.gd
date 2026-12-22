@@ -354,8 +354,8 @@ func _check_screen() -> void:
 	_check(_screen.band_text().begins_with("LIVELLO ") and _screen._screen.visible, "la fascia dice \"%s\"" % _screen.band_text())
 	var fit: bool = true
 	for card: ChoiceCard in cards:
-		var tall: float = ChoiceRibbon.HEIGHT + (ChoiceRibbon.DUEL_HEIGHT if card.facts.duel != "" else 0.0)
-		fit = fit and card is ChoiceRibbon and _all_fit(card) and card.size.is_equal_approx(Vector2(ChoiceRibbon.WIDTH, tall))
+		var ribbon: ChoiceRibbon = card as ChoiceRibbon
+		fit = fit and ribbon != null and _all_fit(card) and card.size.is_equal_approx(Vector2(ChoiceRibbon.WIDTH, ribbon.base_height() + (ribbon.duel_height() if card.facts.duel != "" else 0.0)))
 	_check(fit, "le carte sono fasce larghe uguali (più alte solo con la frase del duello), titoli e righe stanno nel bordo")
 	_check(cards[1].position.x > cards[0].position.x and cards[2].position.x > cards[1].position.x and cards[1].position.y >= cards[0].position.y + cards[0].size.y and cards[2].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x,
 			"le fasce stanno una sotto l'altra, a scalare verso destra, dentro lo schermo")
@@ -421,7 +421,9 @@ func _check_screen() -> void:
 	long_card.queue_free()
 	# Lo stesso sulla fascia: titolo coi puntini, righe e frase del duello nel bordo.
 	var long_ribbon: ChoiceRibbon = ChoiceRibbon.new()
-	var long_facts: ChoiceFacts = _long_card().facts
+	var long_source: ChoiceCard = _long_card()
+	var long_facts: ChoiceFacts = long_source.facts
+	long_source.free()
 	long_facts.add_row("RICARICA", "12345.6 s", "98765.4 s", "-12%")
 	long_facts.duel = "Nel duello: " + long_facts.sentence
 	long_ribbon.setup("1", Color(1.0, 0.55, 0.25), null, long_facts)
@@ -430,6 +432,19 @@ func _check_screen() -> void:
 	var ribbon_texts: Array = long_ribbon.measured_texts()
 	_check(_all_fit(long_ribbon) and (ribbon_texts[1][0] as String).ends_with("…") and is_equal_approx(long_ribbon.size.y, ChoiceRibbon.HEIGHT + ChoiceRibbon.DUEL_HEIGHT), "sulla fascia: titolo coi puntini (\"%s\" a %d), righe e frase del duello nel loro posto" % [ribbon_texts[1][0], ribbon_texts[1][1]])
 	long_ribbon.queue_free()
+	# Tre carte "mossa nuova" insieme (tre frasi del duello): le fasce diventano
+	# basse, e con la rimescolata stanno ancora sopra la striscia dei mostri.
+	var three: Array[CardData] = []
+	for slot: int in [SCINTILLO, CIOTTOLO, SCINTILLO]:
+		three.append(_offer(_card("mossa_nuova"), slot))
+	_screen.on_cards_offered(9, three, PackedStringArray(["", "", ""]), 2)
+	await _frames(2)
+	var low: Array[ChoiceCard] = _screen.shown_cards()
+	var all_low: bool = low.size() == 3
+	for card: ChoiceCard in low:
+		all_low = all_low and (card as ChoiceRibbon).compact and card.facts.duel != "" and _all_fit(card)
+	var reroll: Control = _screen.get_node("%Reroll")
+	_check(all_low and reroll.get_global_rect().end.y <= strip.get_global_rect().position.y, "tre mosse nuove insieme: fasce basse, e la rimescolata resta sopra la striscia dei mostri (finisce a %d, la striscia comincia a %d)" % [reroll.get_global_rect().end.y, strip.get_global_rect().position.y])
 	# Una carta arrivata senza fatti (dalle altre prove) si legge lo stesso.
 	var bare: CardData = CardData.new()
 	bare.display_name = "Carta di prova"
@@ -485,6 +500,9 @@ func _pose(pose: int) -> void:
 				cards.append(upgrade)
 				break
 		cards.append(_offer(_card("lezione"), SCINTILLO))
+	elif pose == 4:
+		for slot: int in [SCINTILLO, CIOTTOLO, SCINTILLO]:
+			cards.append(_offer(_card("mossa_nuova"), slot))
 	else:
 		var bare: CardData = CardData.new()
 		bare.kind = CardData.Kind.UPGRADE
