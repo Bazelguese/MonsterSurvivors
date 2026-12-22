@@ -3662,4 +3662,5 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Segnalato da Davide** con un fotogramma di Downpour: il cerchio d'acqua, largo quasi 9, saliva davanti al boss e gli tagliava le gambe. Per il resto "la regia va bene".
 - **Causa.** I disegni a terra sono inclinati di 16 gradi (G5) per leggersi con la camera bassa: su uno grande il centro si alzava di oltre un'unità. E i raggi sono quelli della partita, pensati per l'orda.
 - **Corretto per tutte le mosse.** Raggio del disegno al massimo 2,6 (il boss è alto 6); più il disegno è largo, meno si inclina. Danni e regole invariati. Guardate le foto di tutte le 90 mosse.
-- **Aperto.** Gli fps sul PC di Davide; l'anello colorato attorno al boss sulle debolezze, se gli sembra troppo.
+- **Deciso da Davide.** L'anello colorato attorno al boss, quando si colpisce una debolezza, resta.
+- **Aperto.** Gli fps sul PC di Davide.
