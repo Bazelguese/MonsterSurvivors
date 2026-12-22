@@ -1155,7 +1155,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	var rooted: bool = _rooted_before(best, attack)
 	var knocked: bool = _strike(best, attack, attack_bit, deals_damage)
 	if knocked:
-		enemies_knocked_down.emit(1)
+		_report_knockdowns(1)
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
 	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
 	if reaction != -1:
@@ -1393,6 +1393,12 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 			_fell_positions.append(_pos[i])
 			_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
 	return knocked
+
+
+# Annuncia i nemici mandati a terra da un colpo (coi colpi legati HordeLinks
+# distingue chi cade lungo i fili).
+func _report_knockdowns(count: int) -> void:
+	enemies_knocked_down.emit(count)
 
 
 # Quanto più danno prende il nemico i per i suoi stati: armatura rotta,
@@ -2026,7 +2032,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 		struck += _chained_now
 	if knocked_down > 0:
-		enemies_knocked_down.emit(knocked_down)
+		_report_knockdowns(knocked_down)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
@@ -2375,7 +2381,7 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 		if _apply_damage(i, attack.damage, bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react):
 			knocked_down += 1
 	if knocked_down > 0:
-		enemies_knocked_down.emit(knocked_down)
+		_report_knockdowns(knocked_down)
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.
@@ -3866,7 +3872,7 @@ func _thorn_strike(i: int, attack: AttackInfo) -> void:
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var knocked: bool = _strike(i, attack, attack_bit, true)
 	if knocked:
-		enemies_knocked_down.emit(1)
+		_report_knockdowns(1)
 	if mark != 0 and _hp[i] > 0.0:
 		_set_mark(i, mark, attack.mark_seconds_multiplier)
 	if _terrified_now > 0:
@@ -4202,7 +4208,7 @@ func _m33a_frame_start(sim_delta: float) -> bool:
 # non resta nessuno stato del passo il ciclo torna leggero.
 func _m33a_frame_end() -> void:
 	if _landed > 0:
-		enemies_knocked_down.emit(_landed)
+		_report_knockdowns(_landed)
 		for source: int in _landed_by:
 			enemies_knocked_down_by.emit(_landed_by[source], source)
 		_landed = 0

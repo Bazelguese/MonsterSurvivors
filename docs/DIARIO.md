@@ -3591,3 +3591,9 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - **Fatto.** Scritte le regole in un file a parte (`scripts/systems/link_rules.gd`): quale carattere vale nel suo posto in coda, quanto cresce una mossa (mai oltre 2,2 volte), quanto costa con le gemme, quante ne stanno in coda e quali gemme e secondi caratteri può ricevere. Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_rules.tscn`.
 - Aperto: il passo L3, i fili.
+
+## 2026-12-22 — Colpi legati, passo L3: i fili
+
+- **Fatto.** L'orda ora sa tenere i fili fra i nemici (`scripts/systems/horde_links.gd`): chi è preso resta legato, un colpo su un legato arriva a tutti, uno su slegati spezza la catena, il filo di chi muore passa al più vicino. Ci sono anche gli effetti dei caratteri sui nemici, Filo lungo, Nodo doppio e Prestito, e gli élite prendono il danno lungo i fili ma non le tacche. È tutto spento finché non lo si accende: nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_horde.tscn`.
+- **Da sapere.** I nemici inchiodati da Ancora non si muovono per 3 secondi, nemmeno con Perno: è la regola di sempre di chi è inchiodato.
+- Aperto: il passo L4, la raffica vera coi caratteri.

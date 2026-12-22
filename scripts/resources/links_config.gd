@@ -50,7 +50,7 @@ extends Resource
 @export_group("Raffica")
 ## Attesa massima (secondi di gioco) di un colpo in ritardo prima della mossa dopo.
 @export var landing_wait_max: float = 0.0
-## Secondi di assestamento fra un colpo arrivato e la mossa dopo.
+## Dopo quanti secondi di gioco dal suo primo colpo una mossa si chiude.
 @export var settle_seconds: float = 0.0
 ## Cadute lungo i fili: Focus e carica dell'All-Out al massimo per raffica.
 @export var linked_focus_max: int = 0
