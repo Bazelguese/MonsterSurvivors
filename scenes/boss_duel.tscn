@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://data/config/all_out.tres" id="all_out"]
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Shader" path="res://shaders/duel_boss.gdshader" id="boss_shader"]
+[ext_resource type="Resource" path="res://data/config/duel_stage.tres" id="stage_config"]
+[ext_resource type="Script" path="res://scripts/ui/fps_label.gd" id="fps"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
@@ -25,6 +27,7 @@ all_out = ExtResource("all_out")
 
 [node name="DuelStage" type="Node3D" parent="."]
 script = ExtResource("stage")
+config = ExtResource("stage_config")
 corruption = ExtResource("corruption")
 boss_shader = ExtResource("boss_shader")
 
@@ -46,6 +49,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("hud")
+
+[node name="Fps" type="Label" parent="Ui"]
+visible = false
+offset_left = 1500.0
+offset_top = 16.0
+offset_right = 1890.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+horizontal_alignment = 2
+script = ExtResource("fps")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 music_on_start = false
@@ -149,3 +164,6 @@ music_on_start = false
 [connection signal="boss_state_damage" from="DuelSystem" to="DuelStage" method="on_boss_state_damage"]
 [connection signal="boss_state_damage" from="DuelSystem" to="Sounds" method="on_duel_state_damage"]
 [connection signal="fighter_selected" from="Ui/DuelHud" to="DuelSystem" method="on_fighter_selected"]
+[connection signal="turn_changed" from="DuelStage" to="AttackEffects" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="DuelStage" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="DuelStage" method="on_effect_lights_changed"]

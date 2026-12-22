@@ -21,7 +21,8 @@ signal exit_requested
 
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const MARGIN: float = 40.0
-const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 142.0)
+## A sinistra della testa del boss, che non va mai coperta (passo G1 della regia).
+const BOSS_PANEL: Rect2 = Rect2(110.0, 24.0, 1000.0, 142.0)
 const LIST_WIDTH: float = 1240.0
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 ## Una riga della lista: sopra nome, elemento, danno, costo e ruolo; sotto, più
@@ -751,10 +752,10 @@ func _draw_status() -> void:
 func _draw_banner() -> void:
 	if _ended:
 		return
-	var at: Vector2 = Vector2(size.x * 0.5, BOSS_PANEL.end.y + 62.0)
+	var at: Vector2 = Vector2(BOSS_PANEL.get_center().x, BOSS_PANEL.end.y + 62.0)
 	if not _waiting.is_empty():
 		var waiting: String = "in campo: " + " · ".join(_waiting)
-		ElectricUi.write(self, Vector2(size.x * 0.5, BOSS_PANEL.end.y + 24.0), waiting, ElectricUi.fit(ElectricUi.small_font(), waiting, WAITING_SIZE, BOSS_PANEL.size.x + 200.0, 1.0), WHITE, 0.5)
+		ElectricUi.write(self, Vector2(BOSS_PANEL.get_center().x, BOSS_PANEL.end.y + 24.0), waiting, ElectricUi.fit(ElectricUi.small_font(), waiting, WAITING_SIZE, BOSS_PANEL.size.x, 1.0), WHITE, 0.5)
 		at.y += 22.0
 	if _side == DuelSystem.Side.BOSS:
 		ElectricUi.say(self, at, "Il boss è a terra: salta il turno" if _down and _attack_name.is_empty() else _attack_name, 52, WHITE, WEAK_COLOR if _down and _attack_name.is_empty() else TAKEN_COLOR, 0.5)
