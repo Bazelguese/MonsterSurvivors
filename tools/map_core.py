@@ -66,6 +66,13 @@ class MapBuild:
     # I limiti dello sfondo a schermo (luminosita' e saturazione medie).
     max_ground_luma: float = 0.0
     max_ground_saturation: float = 0.0
+    # Come si disegna il terreno: i numeri dello shader (nome -> numero, o gruppo
+    # di numeri), e come si divide in pezzi (lato di un pezzo in celle; fin dove,
+    # dal campo, ha tutte le altezze e fin dove una su due).
+    look: dict = field(default_factory=dict)
+    chunk_cells: int = 0
+    full_detail_margin: float = 0.0
+    half_detail_margin: float = 0.0
 
 
 def grid_points(rect, cell):
@@ -388,6 +395,13 @@ def tres_color(code):
     return tres_call("Color", (red, green, blue, 1.0))
 
 
+def tres_value(value):
+    """Un numero, o un gruppo di due o tre numeri come Vector2 o Vector3."""
+    if isinstance(value, (tuple, list)):
+        return tres_call(f"Vector{len(value)}", value)
+    return tres_number(value)
+
+
 def tres_points(points):
     return tres_call("PackedVector2Array", [v for point in points for v in point])
 
@@ -408,4 +422,14 @@ def write_tres(path, script_class, ext_resources, sub_resources, properties):
     for ident, script, values in sub_resources:
         block(f'[sub_resource type="Resource" id="{ident}"]', script, values)
     block("[resource]", "script", properties)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def write_material(path, shader, parameters):
+    """Scrive un materiale di Godot (ShaderMaterial): lo shader, al suo percorso
+    res://, e i suoi numeri (nome -> numero o gruppo di numeri)."""
+    lines = ['[gd_resource type="ShaderMaterial" format=3]', "",
+             f'[ext_resource type="Shader" path="{shader}" id="shader"]', "",
+             "[resource]", 'shader = ExtResource("shader")']
+    lines += [f"shader_parameter/{name} = {tres_value(value)}" for name, value in parameters.items()]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

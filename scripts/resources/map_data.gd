@@ -35,6 +35,15 @@ extends Resource
 ## saturazione medie del terreno a schermo, senza figure.
 @export var max_ground_luma: float = 0.0
 @export var max_ground_saturation: float = 0.0
+## Come si disegna il terreno: il materiale (shaders/terrain.gdshader) coi
+## numeri dell'aspetto di questa mappa.
+@export var terrain_material: ShaderMaterial
+## Il terreno si disegna a pezzi: lato di un pezzo, in celle delle altezze.
+@export var terrain_chunk_cells: int = 0
+## Entro questa distanza dal campo (unità) un pezzo ha tutte le altezze; entro
+## la seconda una su due; più lontano una su quattro.
+@export var terrain_full_detail_margin: float = 0.0
+@export var terrain_half_detail_margin: float = 0.0
 @export var obstacles: Array[MapObstacle] = []
 ## I centri dei guadi.
 @export var fords: PackedVector2Array = PackedVector2Array()

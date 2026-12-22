@@ -3,64 +3,6 @@
 [ext_resource type="Script" path="res://scripts/systems/map_terrain.gd" id="terrain"]
 [ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
-[ext_resource type="Shader" path="res://shaders/terrain.gdshader" id="shader"]
-
-[sub_resource type="ShaderMaterial" id="terrain_material"]
-shader = ExtResource("shader")
-shader_parameter/light_from = 0.84
-shader_parameter/shade_below = 0.7
-shader_parameter/corner_shade_below = 0.2
-shader_parameter/rim_corner_from = 0.62
-shader_parameter/rim_slope_from = 0.05
-shader_parameter/rim_slope_to = 0.1
-shader_parameter/strata_thickness = 0.66
-shader_parameter/strata_wobble = 1.2
-shader_parameter/wall_slope_from = 0.1
-shader_parameter/wall_slope_to = 0.3
-shader_parameter/line_width = 0.05
-shader_parameter/line_break = 0.3
-shader_parameter/line_break_length = 3.0
-shader_parameter/bed_line_share = 0.45
-shader_parameter/inner_line_share = 0.08
-shader_parameter/rock_slope_from = 0.12
-shader_parameter/rock_tint = Vector3(0.88, 0.84, 0.82)
-shader_parameter/strata_tones = Vector3(0.82, 0.96, 1.1)
-shader_parameter/band_share = 0.4
-shader_parameter/band_line = 2.0
-shader_parameter/line_tone = 0.68
-shader_parameter/ledge_share = 0.34
-shader_parameter/notch_share = 0.26
-shader_parameter/ledge_size = 0.4
-shader_parameter/joint_spacing = 3.2
-shader_parameter/joint_share = 0.35
-shader_parameter/joint_wobble = 0.35
-shader_parameter/step_width = 0.34
-shader_parameter/step_shade = 0.72
-shader_parameter/step_rim = 0.3
-shader_parameter/floor_low = -2.2
-shader_parameter/floor_high = 2.4
-shader_parameter/floor_low_tone = 0.88
-shader_parameter/floor_high_tone = 1.1
-shader_parameter/floor_step_tone = 0.035
-shader_parameter/crack_cell = 3.2
-shader_parameter/crack_width = 0.035
-shader_parameter/crack_tone = 0.8
-shader_parameter/crack_patch = 11.0
-shader_parameter/crack_from = 0.5
-shader_parameter/crack_wobble = 0.7
-shader_parameter/crack_break = 0.34
-shader_parameter/wet_tint = Vector3(0.72, 0.76, 0.82)
-shader_parameter/pebble_cell = 1.3
-shader_parameter/pebble_share = 0.2
-shader_parameter/pebble_size = 0.07
-shader_parameter/pebble_light = 1.2
-shader_parameter/pebble_shadow = 0.65
-shader_parameter/gravel_cell = 0.5
-shader_parameter/gravel_share = 0.55
-shader_parameter/gravel_size = 0.085
-shader_parameter/fog_start = 26.0
-shader_parameter/fog_top = -3.0
-shader_parameter/fog_depth_gain = 14.0
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -69,10 +11,6 @@ background_mode = 1
 script = ExtResource("terrain")
 map = ExtResource("map")
 sprite_shade = ExtResource("shade")
-material = SubResource("terrain_material")
-chunk_cells = 20
-full_detail_margin = 20.0
-half_detail_margin = 55.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")

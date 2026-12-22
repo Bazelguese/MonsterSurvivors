@@ -15,7 +15,9 @@ Uso:
     python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
                                                       art/maps/canyon/ (altezze,
                                                       luce cotta, materiali),
-                                                      data/maps/canyon.tres e le
+                                                      data/maps/canyon.tres, il
+                                                      materiale del terreno
+                                                      (canyon_terrain.tres) e le
                                                       atmosfere in canyon_moods/
     python3 tools/map_bake.py canyon --check          i controlli, uno per riga
     python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png),
@@ -45,7 +47,7 @@ from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
     inside_polygon, label_regions, polyline_distance, polyline_length, slope_degrees,
     tres_bool, tres_call, tres_color, tres_number, tres_points, window_drop, write_height_png,
-    write_rgb_png, write_tres,
+    write_material, write_rgb_png, write_tres,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,6 +63,8 @@ PROBES = 64  # punti di controllo scritti nel file della mappa
 # pixel devono arrivare intatti.
 MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
               "detect_3d/compress_to": "0"}
+# Lo shader del terreno, per il materiale che il forno scrive per ogni mappa.
+TERRAIN_SHADER = "res://shaders/terrain.gdshader"
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
                "water_color")
@@ -318,18 +322,20 @@ def write_moods(build):
 
 
 def write_map(build):
-    """Scrive le immagini (altezze, luce, materiali), le atmosfere e il file
-    della mappa (MapData)."""
+    """Scrive le immagini (altezze, luce, materiali), le atmosfere, il
+    materiale del terreno e il file della mappa (MapData)."""
     recipe = RECIPES[build.name]
     art = ROOT / "art/maps" / build.name
     image, light, mask = art / "height.png", art / "light.png", art / "mask.png"
     data = ROOT / "data/maps" / f"{build.name}.tres"
+    material = ROOT / "data/maps" / f"{build.name}_terrain.tres"
     art.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
     low, high = write_height_png(image, build.height)
     write_rgb_png(light, build.light)
     write_rgb_png(mask, build.mask)
     moods = write_moods(build)
+    write_material(material, TERRAIN_SHADER, build.look)
     res = lambda path: "res://" + path.relative_to(ROOT).as_posix()
 
     subs = [(f"obstacle_{number}", "obstacle", [
@@ -352,7 +358,8 @@ def write_map(build):
          ("mood", "Script", "res://scripts/resources/map_mood.gd"),
          ("height", "Texture2D", res(image)),
          ("light", "Texture2D", res(light)),
-         ("mask", "Texture2D", res(mask))]
+         ("mask", "Texture2D", res(mask)),
+         ("terrain", "ShaderMaterial", res(material))]
         + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)],
         subs,
         [("label", f'"{build.name}"'),
@@ -369,6 +376,10 @@ def write_map(build):
          ("default_mood", str(build.default_mood)),
          ("max_ground_luma", tres_number(build.max_ground_luma)),
          ("max_ground_saturation", tres_number(build.max_ground_saturation)),
+         ("terrain_material", 'ExtResource("terrain")'),
+         ("terrain_chunk_cells", str(build.chunk_cells)),
+         ("terrain_full_detail_margin", tres_number(build.full_detail_margin)),
+         ("terrain_half_detail_margin", tres_number(build.half_detail_margin)),
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
@@ -378,7 +389,7 @@ def write_map(build):
          ("max_decor_height", tres_number(recipe.MAX_DECOR)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    for path in (image, light, mask, *moods, data):
+    for path in (image, light, mask, *moods, material, data):
         print(path.relative_to(ROOT))
     for picture in (image, light, mask):
         patch_import(picture.with_name(picture.name + ".import"))

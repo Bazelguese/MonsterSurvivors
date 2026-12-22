@@ -232,6 +232,52 @@ MOODS = [
         "rim_color": "#92a19c", "water_color": "#4d6b6a",
     },
 ]
+# ---------------------------------------------------------------------------
+# Come si disegna il terreno: i numeri di shaders/terrain.gdshader, dove ognuno
+# e' spiegato. Il forno li scrive nel materiale della mappa. Le lunghezze sono
+# in unita' di gioco, i toni moltiplicano il colore dell'atmosfera, le quote
+# (0-1) dicono "quanta parte".
+
+FOG_TOP = -3.0  # la foschia del fondo comincia sotto questa quota: sotto il campo
+FLOOR_LOW, FLOOR_HIGH = -2.2, 2.4  # fra queste quote sta il campo: piu' in alto, piu' chiaro
+
+TERRAIN_LOOK = {
+    # i tre toni: da quanto una faccia guarda il sole, e gli angoli chiusi
+    "light_from": 0.84, "shade_below": 0.7, "corner_shade_below": 0.2,
+    # la riga di luce sugli spigoli in alto
+    "rim_corner_from": 0.62, "rim_slope_from": 0.05, "rim_slope_to": 0.1,
+    # gli strati, e da che pendenza il terreno e' parete
+    "strata_thickness": 0.66, "strata_wobble": 1.2,
+    "wall_slope_from": 0.1, "wall_slope_to": 0.3,
+    # le righe a inchiostro delle pareti
+    "line_width": 0.05, "line_break": 0.3, "line_break_length": 3.0,
+    "bed_line_share": 0.45, "inner_line_share": 0.08, "line_tone": 0.68,
+    # la roccia: fasce di tre toni, cenge, giunture
+    "rock_slope_from": 0.12, "rock_tint": (0.88, 0.84, 0.82),
+    "strata_tones": (0.82, 0.96, 1.1), "band_share": 0.4, "band_line": 2.0,
+    "ledge_share": 0.34, "notch_share": 0.26, "ledge_size": 0.4,
+    "joint_spacing": 3.2, "joint_share": 0.35, "joint_wobble": 0.35,
+    # il piano: i gradini bassi coi loro nastri, il tono che sale con la quota
+    "step_width": 0.34, "step_shade": 0.72, "step_rim": 0.3,
+    "floor_low": FLOOR_LOW, "floor_high": FLOOR_HIGH,
+    "floor_low_tone": 0.88, "floor_high_tone": 1.1, "floor_step_tone": 0.035,
+    # le crepe della roccia del piano
+    "crack_cell": 3.2, "crack_width": 0.035, "crack_tone": 0.8, "crack_patch": 11.0,
+    "crack_from": 0.5, "crack_wobble": 0.7, "crack_break": 0.34,
+    # il bagnato, i sassolini, la ghiaia del torrente
+    "wet_tint": (0.72, 0.76, 0.82),
+    "pebble_cell": 1.3, "pebble_share": 0.2, "pebble_size": 0.07,
+    "pebble_light": 1.2, "pebble_shadow": 0.65,
+    "gravel_cell": 0.5, "gravel_share": 0.55, "gravel_size": 0.085,
+    # la foschia: da che distanza dalla camera, sotto che quota, quanto conta la profondita'
+    "fog_start": 26.0, "fog_top": FOG_TOP, "fog_depth_gain": 14.0,
+}
+
+# Il terreno si disegna a pezzi: quelli vicini al campo hanno tutte le altezze.
+CHUNK_CELLS = 20  # lato di un pezzo, in celle delle altezze (10 unita')
+FULL_DETAIL_MARGIN = 20.0  # fin qui dal campo: tutte le altezze
+HALF_DETAIL_MARGIN = 55.0  # fin qui: una su due; oltre, una su quattro
+
 DEFAULT_MOOD = 0  # il crepuscolo, quello del progetto (docs/PIANO_MAPPE.md, sezione 5)
 # Lo sfondo non deve rubare la scena: luminosita' e saturazione medie a schermo.
 MAX_GROUND_LUMA = 0.30
@@ -337,4 +383,6 @@ def build():
                     obstacles=obstacles, start=START, fords=[GUADO_NORD, GUADO_SUD],
                     ford_width=ford_width, light=light, mask=mask,
                     moods=MOODS, default_mood=DEFAULT_MOOD, max_ground_luma=MAX_GROUND_LUMA,
-                    max_ground_saturation=MAX_GROUND_SATURATION)
+                    max_ground_saturation=MAX_GROUND_SATURATION, look=TERRAIN_LOOK,
+                    chunk_cells=CHUNK_CELLS, full_detail_margin=FULL_DETAIL_MARGIN,
+                    half_detail_margin=HALF_DETAIL_MARGIN)

@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://art/maps/canyon/height.png" id="height"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/light.png" id="light"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/mask.png" id="mask"]
+[ext_resource type="ShaderMaterial" path="res://data/maps/canyon_terrain.tres" id="terrain"]
 [ext_resource type="Resource" path="res://data/maps/canyon_moods/crepuscolo.tres" id="mood_1"]
 [ext_resource type="Resource" path="res://data/maps/canyon_moods/luna.tres" id="mood_2"]
 [ext_resource type="Resource" path="res://data/maps/canyon_moods/temporale.tres" id="mood_3"]
@@ -98,6 +99,10 @@ moods = Array[ExtResource("mood")]([ExtResource("mood_1"), ExtResource("mood_2")
 default_mood = 0
 max_ground_luma = 0.3
 max_ground_saturation = 0.4
+terrain_material = ExtResource("terrain")
+terrain_chunk_cells = 20
+terrain_full_detail_margin = 20.0
+terrain_half_detail_margin = 55.0
 obstacles = Array[ExtResource("obstacle")]([SubResource("obstacle_1"), SubResource("obstacle_2"), SubResource("obstacle_3"), SubResource("obstacle_4"), SubResource("obstacle_5"), SubResource("obstacle_6"), SubResource("obstacle_7"), SubResource("obstacle_8")])
 fords = PackedVector2Array(-31.0, -27.0, 25.0, 27.0)
 ford_width = 8.16

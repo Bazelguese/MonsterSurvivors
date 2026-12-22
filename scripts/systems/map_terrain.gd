@@ -14,23 +14,15 @@ signal mood_changed(index: int)
 @export var map: MapData
 ## Da dove viene il sole: la stessa direzione delle ombre degli sprite.
 @export var sprite_shade: SpriteShadeConfig
-## Il materiale del terreno (shaders/terrain.gdshader), coi numeri dell'aspetto.
-@export var material: ShaderMaterial
-
-@export_group("Pezzi")
-## Lato di un pezzo, in celle delle altezze.
-@export_range(4, 256, 4) var chunk_cells: int = 40
-## Entro questa distanza dal campo (unità; il campo è quello chiuso dal bordo
-## della mappa) un pezzo ha tutte le altezze; entro la seconda una su due; più
-## lontano una su quattro.
-@export_range(0.0, 200.0, 1.0) var full_detail_margin: float = 0.0
-@export_range(0.0, 200.0, 1.0) var half_detail_margin: float = 0.0
 
 ## Il passo più largo di un pezzo: i lati dei pezzi devono esserne multipli.
 const COARSEST_STEP: int = 4
 
 @onready var _environment: WorldEnvironment = $WorldEnvironment
 
+# Il materiale della mappa, in una copia sua: i colori dell'atmosfera e le
+# immagini che ci mette non toccano il file dei dati.
+var _material: ShaderMaterial
 var _chunks: Array[MeshInstance3D] = []
 var _vertex_counts: PackedInt32Array = PackedInt32Array()
 var _triangles: int = 0
@@ -46,9 +38,10 @@ var _border: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
-	if map == null or material == null or sprite_shade == null:
-		push_error("MapTerrain: mancano la mappa, il materiale o la direzione del sole.")
+	if map == null or map.terrain_material == null or sprite_shade == null:
+		push_error("MapTerrain: mancano la mappa, il suo materiale o la direzione del sole.")
 		return
+	_material = map.terrain_material.duplicate()
 	_apply_map()
 	_build()
 	if not map.moods.is_empty():
@@ -67,14 +60,14 @@ func apply_mood(index: int) -> void:
 ## Colora il terreno con un'atmosfera qualsiasi, anche fuori da map.moods (le
 ## prove ne usano una col fondo di un colore impossibile). Non manda segnali.
 func show_mood(mood: MapMood) -> void:
-	if material == null or mood == null:
+	if _material == null or mood == null:
 		return
-	material.set_shader_parameter(&"light_color", mood.light_color)
-	material.set_shader_parameter(&"mid_color", mood.mid_color)
-	material.set_shader_parameter(&"shade_color", mood.shade_color)
-	material.set_shader_parameter(&"rim_color", mood.rim_color)
-	material.set_shader_parameter(&"fog_color", mood.fog_color)
-	material.set_shader_parameter(&"fog_density", mood.fog_density)
+	_material.set_shader_parameter(&"light_color", mood.light_color)
+	_material.set_shader_parameter(&"mid_color", mood.mid_color)
+	_material.set_shader_parameter(&"shade_color", mood.shade_color)
+	_material.set_shader_parameter(&"rim_color", mood.rim_color)
+	_material.set_shader_parameter(&"fog_color", mood.fog_color)
+	_material.set_shader_parameter(&"fog_density", mood.fog_density)
 	_environment.environment.background_color = mood.sky_color
 
 
@@ -112,22 +105,23 @@ func _chunk_vertices(chunk: int) -> PackedVector3Array:
 
 # Quello che lo shader deve sapere della mappa, e che non cambia con l'atmosfera.
 func _apply_map() -> void:
-	material.set_shader_parameter(&"light_map", map.light_image)
-	material.set_shader_parameter(&"mask_map", map.mask_image)
-	material.set_shader_parameter(&"map_rect", Vector4(map.rect.position.x, map.rect.position.y,
+	_material.set_shader_parameter(&"light_map", map.light_image)
+	_material.set_shader_parameter(&"mask_map", map.mask_image)
+	_material.set_shader_parameter(&"map_rect", Vector4(map.rect.position.x, map.rect.position.y,
 			map.rect.size.x, map.rect.size.y))
-	material.set_shader_parameter(&"map_cell", map.cell)
+	_material.set_shader_parameter(&"map_cell", map.cell)
 	# L'ombra cade verso shadow_reach: il sole sta dalla parte opposta, e tanto
 	# più alto quanto più l'ombra è corta.
 	var reach: Vector2 = sprite_shade.shadow_reach
-	material.set_shader_parameter(&"sun_direction", Vector3(-reach.x, 1.0, -reach.y).normalized())
+	_material.set_shader_parameter(&"sun_direction", Vector3(-reach.x, 1.0, -reach.y).normalized())
 
 
 func _build() -> void:
 	_grid = map.grid_size()
 	_heights = map.heights()
 	var cells: Vector2i = _grid - Vector2i.ONE
-	if (_heights.size() != _grid.x * _grid.y or chunk_cells % COARSEST_STEP != 0
+	var side: int = map.terrain_chunk_cells
+	if (_heights.size() != _grid.x * _grid.y or side <= 0 or side % COARSEST_STEP != 0
 			or cells.x % COARSEST_STEP != 0 or cells.y % COARSEST_STEP != 0):
 		push_error("MapTerrain: altezze mancanti, o lati della mappa e dei pezzi non multipli di %d celle." % COARSEST_STEP)
 		return
@@ -135,7 +129,7 @@ func _build() -> void:
 	for obstacle: MapObstacle in map.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
 			_border = obstacle.points
-	_chunk_grid = Vector2i(ceili(float(cells.x) / chunk_cells), ceili(float(cells.y) / chunk_cells))
+	_chunk_grid = Vector2i(ceili(float(cells.x) / side), ceili(float(cells.y) / side))
 	_steps.resize(_chunk_grid.x * _chunk_grid.y)
 	for row: int in _chunk_grid.y:
 		for column: int in _chunk_grid.x:
@@ -181,13 +175,14 @@ func _measure_slopes() -> void:
 			relief.to_byte_array())
 	# A 16 bit per canale: così la scheda video la sa leggere sfumata dappertutto.
 	image.convert(Image.FORMAT_RGBAH)
-	material.set_shader_parameter(&"relief_map", ImageTexture.create_from_image(image))
+	_material.set_shader_parameter(&"relief_map", ImageTexture.create_from_image(image))
 
 
 # Le celle di un pezzo: la prima (x, z) e quante sono per lato.
 func _chunk_cells(column: int, row: int) -> Rect2i:
-	var from := Vector2i(column, row) * chunk_cells
-	var to: Vector2i = (from + Vector2i(chunk_cells, chunk_cells)).min(_grid - Vector2i.ONE)
+	var side: int = map.terrain_chunk_cells
+	var from := Vector2i(column, row) * side
+	var to: Vector2i = (from + Vector2i(side, side)).min(_grid - Vector2i.ONE)
 	return Rect2i(from, to - from)
 
 
@@ -196,9 +191,9 @@ func _chunk_step(cells: Rect2i) -> int:
 	var area := Rect2(map.rect.position + Vector2(cells.position) * map.cell,
 			Vector2(cells.size) * map.cell)
 	var distance: float = _field_distance(area)
-	if distance <= full_detail_margin:
+	if distance <= map.terrain_full_detail_margin:
 		return 1
-	return 2 if distance <= half_detail_margin else COARSEST_STEP
+	return 2 if distance <= map.terrain_half_detail_margin else COARSEST_STEP
 
 
 # Quanto dista un pezzo dal campo (0 se lo tocca). Il campo è quello chiuso dal
@@ -274,7 +269,7 @@ func _add_chunk(column: int, row: int) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, material)
+	mesh.surface_set_material(0, _material)
 	var chunk := MeshInstance3D.new()
 	chunk.name = "Chunk_%d_%d" % [column, row]
 	chunk.mesh = mesh
