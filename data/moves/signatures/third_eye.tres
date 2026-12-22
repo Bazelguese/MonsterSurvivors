@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/third_eye.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +19,4 @@ terror_seconds = 3.0
 leaves_mark = false
 leaves_element_state = false
 hunger_gain = 4.0
+duel = ExtResource("duel_version")

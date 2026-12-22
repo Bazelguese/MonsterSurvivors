@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/thunder.tres" id="3"]
 [ext_resource type="Resource" path="res://data/vfx/spark_arc.tres" id="4"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/stormcatcher.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -22,3 +23,4 @@ hit_radius = 0.9
 battery_per_hit = 1
 bolts_strike_caster = true
 bolt_link_sheet = ExtResource("4")
+duel = ExtResource("duel_version")

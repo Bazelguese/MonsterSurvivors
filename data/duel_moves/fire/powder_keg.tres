@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+per_count = 11.0
+consumes = true
+text_on = "consuma la bruciatura ×{n}"
+text_off = "più forte se brucia"
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+text = "Scoppia all'inizio del tuo turno dopo: consuma tutta la bruciatura e per ogni strato fa molto più danno."
+note = "scoppia al tuo prossimo turno"
+damage = 40.0
+delayed = true
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

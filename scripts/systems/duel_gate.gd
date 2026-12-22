@@ -41,6 +41,9 @@ var _tamer_max_hp: int = 0
 var _vitals: Dictionary = {}
 var _life: Dictionary = {}
 var _down: Dictionary = {}
+## Quanto è piena la meccanica della linea di ogni mostro (ardore, battito,
+## batteria, carica, fame), da 0 a 1: nel duello diventa tacche.
+var _line_shares: Dictionary = {}
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
 ## (vuoto = tutti). Nel duello
@@ -109,6 +112,13 @@ func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive:
 	while _monsters.size() <= monster:
 		_monsters.append(null)
 	_monsters[monster] = data
+	_line_shares.erase(monster)
+
+
+## Da collegare ai segnali ardor_changed, battery_changed, heartbeat_changed,
+## burrow_charge_changed e hunger_changed della squadra.
+func on_line_meter_changed(monster: int, value: float, maximum: float) -> void:
+	_line_shares[monster] = clampf(value / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
 
 
 ## Vita dei mostri (V9): da collegare al segnale monster_vitals_changed della Squadra.
@@ -182,6 +192,7 @@ func snapshot() -> DuelSetup:
 				factors.append(_damage_factor(k))
 		fighter.moves = moves
 		fighter.move_damage_factors = factors
+		fighter.line_share = _line_shares.get(i, 0.0) as float
 		# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
 		# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
 		if _vitals.has(i):

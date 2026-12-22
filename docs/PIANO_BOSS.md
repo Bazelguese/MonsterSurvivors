@@ -2,6 +2,8 @@
 
 *Approvato da Davide il 2026-12-19. Costruito nei passi D1-D6, chiusi il 2026-12-21. Le regole così come sono nel gioco stanno ora in `docs/DESIGN.md`, sezione "Il boss: duello a turni": se questo documento e il design dicono cose diverse, vale il design.*
 
+*Superato in due punti dal 2026-12-22: le mosse non vanno più per famiglie ma hanno una versione da duello ciascuna, e chi agisce lo sceglie il giocatore (`docs/MOSSE_DUELLO.md`).*
+
 *Scritto il 2026-12-19. Prende il posto del "Piano: il boss" del 2026-12-04 (in `docs/DIARIO.md`), che non era mai stato approvato. **Aggiornato il 2026-12-19 con la vita dei mostri [Davide]** (`DESIGN.md`, "Vita dei mostri"): i mostri hanno vita anche nel duello, il boss può colpirli, le mosse portano stati, cure, provocazione e rialzo dei KO. Le parti cambiate sono segnate "(vita dei mostri)".*
 
 In questo documento ogni scelta è segnata così:

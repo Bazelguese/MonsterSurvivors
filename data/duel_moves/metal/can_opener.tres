@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+text = "Rompe l'armatura più del normale, per 2 giri: tutta la squadra gli fa molto più danno."
+note = "armatura rotta: +50% di danno per tutti, 2 giri"
+damage = 8.0
+state_strength = 0.5
+state_extra_rounds = 1

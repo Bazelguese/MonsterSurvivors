@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 21
+per_count = 11.0
+consumes = true
+text_on = "consuma {n} ardore"
+text_off = "più forte con ardore"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 0
+turns = 2
+damage = 8.0
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+text = "Un affondo che consuma tutto l'ardore: più ne hai, più fa male. Lascia fiamme per 2 turni."
+note = "poi fiamme per 2 turni"
+damage = 40.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

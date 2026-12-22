@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/coup_de_grace.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/metal/coup_de_grace.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_coup_de_grace_shape_0"]
 script = ExtResource("alt_change")
@@ -39,3 +40,4 @@ damage = 22.0
 single_target = true
 execute_below = 0.15
 execute_elite_below = 0.05
+duel = ExtResource("duel_version")

@@ -29,7 +29,9 @@ signal choice_changed(added: bool)
 enum Page { NONE, OFFER, REPLACE }
 
 const CHOICE_SIZE: Vector2 = Vector2(420.0, 150.0)
-const MOVE_CARD_SIZE: Vector2 = Vector2(380.0, 300.0)
+const MOVE_CARD_SIZE: Vector2 = Vector2(380.0, 370.0)
+## La frase "Nel duello: ..." delle mosse.
+const DUEL_TEXT_COLOR: Color = Color(1.0, 0.86, 0.45)
 const SPRITE_SIZE: float = 170.0
 ## Per tanti secondi dopo ogni proposta (e ogni pagina) i tasti e i clic non
 ## scelgono: un tasto premuto un attimo prima non sceglie per sbaglio.
@@ -62,6 +64,7 @@ var _halo: Control
 var _title: Label
 var _element: Label
 var _description: Label
+var _duel_text: Label
 var _owned: Label
 var _choices: HBoxContainer
 var _left_label: Label
@@ -141,6 +144,8 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 	_element.text = element.display_name if element != null else "senza elemento"
 	_element.add_theme_color_override(&"font_color", color.lightened(0.3))
 	_description.text = TechniqueInfo.describe(move, element)
+	_duel_text.text = TechniqueInfo.duel_line(move)
+	_duel_text.visible = not _duel_text.text.is_empty()
 	var owned: PackedStringArray = PackedStringArray()
 	for k: int in moves.size():
 		owned.append(("◆ %s" if signatures[k] == 1 else "%s") % moves[k].display_name)
@@ -323,6 +328,8 @@ func _build_offer_page() -> void:
 	_offer_page.add_child(_element)
 	_description = _label("", 24, Color(0.99, 0.98, 0.95))
 	_offer_page.add_child(_description)
+	_duel_text = _label("", 24, DUEL_TEXT_COLOR)
+	_offer_page.add_child(_duel_text)
 	_owned = _label("", 22, SIGNATURE_COLOR)
 	_offer_page.add_child(_owned)
 	_choices = _row()
@@ -383,6 +390,10 @@ func _move_card(k: int) -> Button:
 	var text: Label = _label(TechniqueInfo.describe(move, element), 18, Color(1.0, 1.0, 1.0, 0.8))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
+	var duel_text: Label = _label(TechniqueInfo.duel_line(move), 18, DUEL_TEXT_COLOR)
+	duel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	duel_text.visible = not duel_text.text.is_empty()
+	box.add_child(duel_text)
 	box.add_child(_label("Firma: non si toglie" if signature else "Lascia il posto", 22, OFF_COLOR if signature else WARNING_COLOR))
 	return button
 

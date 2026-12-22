@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/earth/tremor.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_tremor_stronger_0"]
 script = ExtResource("alt_change")
@@ -34,3 +35,4 @@ radius = 4.0
 vfx = 1
 effect = 0
 damage = 4.0
+duel = ExtResource("duel_version")

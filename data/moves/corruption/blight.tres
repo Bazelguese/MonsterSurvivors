@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/blight.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/corruption/blight.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_blight_trade_0"]
 script = ExtResource("alt_change")
@@ -52,3 +53,4 @@ duration = 6.0
 damage_per_second = 8.0
 haste_fraction = 0.3
 haste_seconds = 0.5
+duel = ExtResource("duel_version")

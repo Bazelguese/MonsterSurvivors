@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/puffball.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/nature/puffball.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_puffball_finale_0"]
 script = ExtResource("alt_change")
@@ -43,3 +44,4 @@ max_active = 6
 trap_count = 3
 trap_spread = 1.6
 burst_radius = 1.8
+duel = ExtResource("duel_version")

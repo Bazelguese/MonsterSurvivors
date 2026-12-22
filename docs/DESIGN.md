@@ -493,11 +493,11 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 **Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, boss grande e corrotto a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
 
-**Cosa passa dalla partita.** I tre mostri col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le meccaniche proprie delle linee, gli stati degli elementi, le carte su reazioni, domatore e tempo. Come nella partita, i mostri non hanno vita: l'unico che la ha è il domatore.
+**Cosa passa dalla partita.** I tre mostri col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out; il contatore della meccanica di ogni linea. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le carte su reazioni, domatore e tempo. Come nella partita, i mostri non hanno vita: l'unico che la ha è il domatore.
 
 **Il giro.** Prima il turno del giocatore, poi quello del boss.
 
-- **Turno del giocatore.** I tre mostri agiscono uno alla volta, nell'ordine della squadra. Per ognuno si sceglie l'attacco base (gratis, debole), una mossa (25 Focus) o, se è carico, l'All-Out.
+- **Turno del giocatore.** I tre mostri agiscono una volta a giro, uno alla volta, **e chi agisce lo sceglie il giocatore** (deciso da Davide il 2026-12-22; prima era l'ordine della squadra): così uno prepara e l'altro incassa. Per ognuno si sceglie l'attacco base (gratis, debole), una mossa (15, 25 o 40 Focus) o, se è carico, l'All-Out.
 - **Turno del boss.** 2 attacchi (3 sotto metà vita), presi a giro sempre nello stesso ordine, così i ritmi si imparano. Ogni attacco è una serie di 1-3 colpi sul domatore; per ogni colpo un anello si stringe su di lui. **Schivata** (finestra larga): nessun danno. **Parata** (finestra stretta): nessun danno e Focus. Un solo tentativo per colpo: un tasto premuto fuori tempo lo spreca e quel colpo va a segno; un errore costa solo quel colpo, non la serie. Non ci sono tasti a tempo quando si attacca.
 - **Contrattacco.** Parati tutti i colpi di un attacco, colpisce da solo il primo mostro che prende la debolezza del boss.
 
@@ -505,20 +505,28 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 **Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Nel duello una reazione è il suo nome, uno scoppio di danno e uno fra tre effetti: **vulnerabile** (il boss prende più danno fino alla fine del giro dopo), **bruciatura** (danno all'inizio dei suoi prossimi turni), **frastornato** (nel suo prossimo turno difendersi è più facile). Quale effetto ha ogni reazione è una tabella a parte, perché gli effetti della partita sono quasi tutti legati allo spazio (nubi, alberi, tempeste). *Gli abbinamenti di oggi sono una proposta di Claude, da rivedere.*
 
-**Le famiglie delle mosse.** Le mosse sono pensate per lo spazio; nel duello ognuna tiene nome, elemento e disegno, e prende comportamento e danno dalla **famiglia** del suo gesto (dell'effetto, per le firme). Una singola mossa si può correggere a mano.
+**Le mosse: una versione da duello per ognuna.** *Deciso da Davide il 2026-12-21 e approvato il 2026-12-22; prende il posto delle sei famiglie. Le 90 tabelle, mossa per mossa, sono in `MOSSE_DUELLO.md`; i numeri nel gioco sono in `data/duel_moves/`.* Ogni mossa funziona in due modi: nell'orda usa lo spazio, nel duello racconta la stessa cosa con altre parole (Powder Keg scoppia un attimo dopo nell'orda, al giro dopo nel duello). Il piacere del duello è **preparare e poi incassare**: si mettono stati, si fanno crescere, e una mossa li trasforma in un colpo enorme.
 
-| Famiglia | Gesti | Nel duello |
+| Peso | Costo | Regola |
 | --- | --- | --- |
-| Colpo | colpo su un punto, salto, scatto, linea lunga, cono, onda, colpo singolo | Un colpo forte |
-| Raffica | pioggia, catena | Lo stesso danno in più colpi; conta una volta per segno, reazione e Squilibrio |
-| Resta | area che resta, trappola, evocazione | Un colpo al lancio, poi danno all'inizio dei prossimi 2 turni del boss |
-| Controllo | risucchio, esca | Poco danno, e il boss resta frastornato |
-| Difesa | protezione del domatore, barriera | Nessun colpo: uno scudo che annulla un colpo, oppure una cura |
-| Potenziamento | potenziamento | Nessun colpo: la squadra fa più danno fino alla fine del giro dopo |
+| Attacco base | gratis | Ridà 6 Focus, lascia il segno e carica la meccanica del mostro |
+| Leggera | 15 Focus | Si può usare sempre |
+| Media | 25 Focus | Si può usare sempre |
+| Pesante | 40 Focus | Dopo l'uso riposa un giro |
 
-Difesa e Potenziamento costano Focus e caricano l'All-Out, ma non lasciano segni, non fanno reazioni e non riempiono lo Squilibrio. Uno scudo con lo scudo già attivo e una cura a vita piena non si possono usare.
+Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappola, una cosa che resta), **spinge** (fa danno e usa quello che c'è senza consumarlo), **chiude** (molto più forte se la preparazione c'è, e spesso la consuma: quando è il momento la riga si accende e dice "CHIUDE!").
 
-**Focus e All-Out.** Il Focus è la moneta del duello: una mossa costa 25; si ricarica un po' a ogni turno, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
+- **Stati.** Sono quelli del gioco. La bruciatura cresce fino a 5 strati, il carico fino a 3 cariche. Dove non è detto altro durano fino alla fine del giro dopo. Una mossa legge gli stati che c'erano prima di lei; se ne consuma uno non lo rimette.
+- **Il boss gioca sempre.** Perde al massimo un attacco per turno, e mai in due turni di fila: il turno dopo è "in guardia" (le trappole fanno danno ma non lo fermano, uno stordimento lo rallenta soltanto). Andare a terra è a parte.
+- **I bonus si sommano.** Armatura rotta, corrotto, vulnerabile, scoperto, squadra potenziata e boss a terra si sommano, fino a +100% in tutto. Il bonus della mossa, la Potenza e la debolezza moltiplicano a parte.
+- **Le parole delle mosse.** Spinta (un colpo di Squilibrio in più), Trapassa (la resistenza non conta), Resta, Trappola (al massimo 3 armate insieme), Creature, Barriera (assorbe i colpi finché ha vita), Scoperto (+50% alla mossa di un altro), Provoca, Salta da uno stato all'altro (un colpo per ogni stato diverso, da 2 a 5).
+- **La Corruzione** non riempie mai lo Squilibrio.
+
+**Le meccaniche delle linee nel duello.** Ogni mostro ha un contatore da 0 a 5 tacche accanto al nome; entra con quello che aveva a fine partita, in proporzione. Ardore del furetto e fame del tasso: +6% di danno alle sue mosse per tacca (a 5 di fame il domatore prende il 25% di danno in più). Talpa: la voce **"Scava"**, gratis, la manda sottoterra, dove il boss non può prenderla di mira, e la carica. Lumaca: i rovi fanno danno a ogni turno del boss. Colibrì: da 3 tacche, dopo una mossa, un attacco base gratis. Lemure: a 5 tacche dà 15 Focus. La medusa usa il suo stadio; la tartaruga il boss "all'amo", che attacca solo lei.
+
+**Focus e All-Out.** Il Focus è la moneta del duello: si ricarica un po' a ogni turno, con ogni attacco base, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
+
+**Quanto dura.** Il boss di prova ha 1500 di vita (prima 800: con le mosse nuove durava 3-4 giri). Misurato con un bot che sceglie bene: parando metà dei colpi si vince quasi sempre in 5-6 giri, schivandone metà più di quattro volte su cinque in 7-9, senza difendersi si perde circa una volta su due. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
 **Come finisce.** Boss a zero: vittoria. Domatore a zero: sconfitta. Nessun limite di tempo.
 
@@ -719,6 +727,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 - Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19). Vedi Il boss: duello a turni.
 - Il progetto del duello (`PIANO_BOSS.md`) approvato da Davide il 2026-12-19; costruito nei passi D1-D5. Scelte prese da Claude durante la costruzione, tutte segnaposto: due tasti in difesa (parata e schivata), un errore costa solo quel colpo, contrattacco, Squilibrio da 5 che si allunga, abbinamenti reazione-effetto, sei famiglie delle mosse, Focus come moneta, vita del boss di prova.
+- **Ogni mossa funziona in due modi (Davide, 2026-12-21/22):** una versione per l'orda e una per il duello, per tutte le 90 mosse, che sfruttano gli stati e le meccaniche delle linee; nel duello si sceglie anche chi agisce. Vedi Il boss: duello a turni.
 - Dalla partita si arriva al duello con un cambio di scena; dopo il duello si riparte con una partita nuova e la stessa squadra.
 
 **Mosse (2026-12-03):**

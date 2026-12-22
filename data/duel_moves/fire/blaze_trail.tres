@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 1
+turns = 2
+tick_state = 1
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "Colpo e uno strato di bruciatura; la scia ne aggiunge un altro all'inizio dei tuoi prossimi 2 turni."
+note = "+1 bruciatura adesso e nei prossimi 2 turni"
+damage = 22.0
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

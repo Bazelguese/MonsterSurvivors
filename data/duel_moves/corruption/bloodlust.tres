@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 16
+turns = 2
+amount = 0.5
+price = 0.3
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "Tutta la squadra fa molto più danno fino alla fine del giro dopo. Il prezzo: il domatore ne prende di più."
+note = "squadra +50% per 2 giri · prezzo: domatore +30%"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

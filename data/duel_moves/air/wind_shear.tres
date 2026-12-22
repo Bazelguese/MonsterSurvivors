@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 10
+at_least = 2
+extra_hits = 1
+text_on = "doppio: ha {n} stati"
+text_off = "doppio se ha 2 stati"
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 1
+text = "Trapassa: la resistenza del boss non conta. Colpisce due volte se ha almeno 2 stati diversi."
+note = "trapassa"
+damage = 16.0
+pierces = true
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

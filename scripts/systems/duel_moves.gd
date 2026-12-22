@@ -1,0 +1,926 @@
+class_name DuelMoves
+extends RefCounted
+## Le mosse con la loro versione da duello (docs/MOSSE_DUELLO.md): i conti
+## (forecast), cosa succede al lancio (run) e tutto quello che resta in campo
+## dopo (mosse che restano, trappole, creature, barriere, scoppi in attesa).
+## È un pezzo del sistema Duello, non un sistema a parte: lo crea DuelSystem,
+## che tiene turni, orologio e segnali, e ne usa le parti interne.
+## Nessuna regola guarda il nome di una mossa: cosa fa sta nei dati
+## (DuelMoveData, DuelMoveBonus, DuelMoveEffect).
+
+const Kind = DuelMoveEffect.Kind
+const When = DuelMoveBonus.When
+
+
+## Una cosa in campo lasciata da una mossa.
+class Placed:
+	var kind: DuelMoveEffect.Kind
+	var effect: DuelMoveEffect
+	var move: TechniqueData
+	var owner: int = -1
+	var choice: int = 0
+	var element: TypeData
+	## Potenza, potenziamenti e tacche al momento del lancio.
+	var power: float = 1.0
+	var turns: int = 0
+	var count: int = 0
+	## Quante volte ha già agito.
+	var ticks: int = 0
+	## Trappole: danno e se ferma l'attacco (cambiano dopo lo scatto), e da che giro è armata.
+	var damage: float = 0.0
+	var stops: bool = false
+	var armed_from: int = 0
+	## Barriere: vita che resta.
+	var life: float = 0.0
+
+
+## Quello che una voce farebbe adesso.
+class Cast:
+	var hits: int = 0
+	var each: int = 0
+	var damage: int = 0
+	var push: int = 0
+	var extra_state: int = 0
+	var focus_back: float = 0.0
+	var strikes: bool = false
+	## La sua condizione è vera: la riga si accende.
+	var closes: bool = false
+	var active: Array[DuelMoveBonus] = []
+	var note: String = ""
+
+
+var duel: DuelSystem
+var states: DuelStates
+var lines: DuelLines
+var placed: Array[Placed] = []
+## Le mosse in ritardo: scoppiano all'inizio del turno del giocatore.
+var bursts: Array[Placed] = []
+## Scoperto: chi l'ha messo, per quante mosse di altri.
+var exposed_by: int = -1
+var exposed_uses: int = 0
+## Provoca: chi, quanta parte del danno prende, cura se nessun colpo va a segno.
+var taunt: DuelMoveEffect
+var taunt_by: int = -1
+## All'amo: chi l'ha agganciato, fino alla fine di questo giro (0 = no).
+var hooked_by: int = -1
+var hooked_until: int = 0
+## Sconti: sulle mosse di tutti fino a questo giro, e sulla prossima azione.
+var discount: float = 0.0
+var discount_until: int = 0
+var next_discount: float = 0.0
+var second_wind_until: int = 0
+var repeat_ready: bool = false
+var drop_hit: bool = false
+## Il domatore prende di più (prezzo di un potenziamento), fino a questo giro.
+var tamer_price: float = 0.0
+var tamer_price_until: int = 0
+
+
+func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> void:
+	duel = system
+	states = boss_states
+	lines = counters
+
+
+# --- Conti ---
+
+## La versione da duello della mossa, o null (allora vale la famiglia).
+func version_of(move: TechniqueData) -> DuelMoveData:
+	if move == null or not duel.config.move_versions:
+		return null
+	return move.duel if move.duel != null else move.source_file().duel
+
+
+## Quanto conta adesso la condizione di un bonus.
+func count_of(bonus: DuelMoveBonus, fighter: int, element: TypeData) -> int:
+	var number: int = 0
+	match bonus.when:
+		When.BURN:
+			number = states.count(TypeData.ElementState.BURN)
+		When.SLOWED:
+			number = states.count(TypeData.ElementState.SLOW)
+		When.UNBALANCED:
+			number = states.count(TypeData.ElementState.UNBALANCED)
+		When.WEAKENED:
+			number = states.count(TypeData.ElementState.WEAKENED)
+		When.CONFUSED:
+			number = states.count(TypeData.ElementState.CONFUSED)
+		When.CHARGED:
+			number = states.count(TypeData.ElementState.CHARGED)
+		When.ARMOR_BROKEN:
+			number = states.count(TypeData.ElementState.ARMOR_BROKEN)
+		When.CORRUPTED:
+			number = states.count(TypeData.ElementState.CORRUPTED)
+		When.CONFUSED_OR_STUNNED:
+			number = maxi(states.count(TypeData.ElementState.CONFUSED), states.count(DuelStates.STUNNED))
+		When.OWN_STATE:
+			number = states.count(element.element_state) if element != null else 0
+		When.DISTINCT_STATES:
+			number = states.distinct()
+		When.THINGS:
+			number = things_on_boss()
+		When.BURN_OR_LINGER:
+			number = states.count(TypeData.ElementState.BURN) + _of_kind(Kind.LINGER).size() + duel._lingers.size()
+		When.STAGGER:
+			number = duel._stagger
+		When.BOSS_DOWN:
+			number = 1 if duel._down else 0
+		When.BOSS_LOW:
+			number = 1 if duel._boss_hp < duel._boss_max_hp * bonus.share else 0
+		When.LIFE_HIGH:
+			number = 1 if duel.fighter_life(fighter) > duel.fighter_max_life(fighter) * bonus.share else 0
+		When.FIRST_ACTION:
+			number = 1 if duel.is_first_action() else 0
+		When.LAST_ACTION:
+			number = 1 if duel.is_last_action(fighter) else 0
+		When.PARRIED:
+			number = duel._parries
+		When.LIFE_LOST:
+			number = roundi(duel.life_lost_total())
+		When.LINE:
+			number = lines.value(fighter)
+		When.HOOKED:
+			number = 1 if is_hooked() else 0
+	return mini(number, bonus.maximum) if bonus.maximum > 0 else number
+
+
+## Cosa farebbe adesso la mossa move (voce choice) del mostro fighter.
+func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
+	var cast: Cast = Cast.new()
+	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
+	var element: TypeData = move.type
+	var base: float = data.damage
+	var multiplier: float = 1.0
+	var life_share: float = data.boss_life_share
+	var parts: PackedStringArray = PackedStringArray()
+	cast.strikes = data.strikes()
+	cast.hits = data.hits
+	if data.chain:
+		cast.hits = clampi(states.distinct(), duel.config.chain_min_hits, duel.config.chain_max_hits)
+	cast.push = data.push
+	for bonus: DuelMoveBonus in data.bonuses:
+		var number: int = count_of(bonus, fighter, element)
+		if number < bonus.at_least:
+			if not bonus.text_off.is_empty():
+				parts.append(bonus.text_off)
+			continue
+		cast.active.append(bonus)
+		base += bonus.per_count * number
+		multiplier *= 1.0 + bonus.multiply
+		cast.hits += bonus.hits_per_count * number + bonus.extra_hits
+		cast.push += bonus.extra_push
+		cast.extra_state += bonus.extra_state
+		cast.focus_back += bonus.focus_back
+		life_share += bonus.extra_life_share
+		if data.role == DuelMoveData.Role.CLOSE and bonus.closes_from > 0 and number >= bonus.closes_from:
+			cast.closes = true
+		if not bonus.text_on.is_empty():
+			parts.append(bonus.text_on.format({"n": number}))
+	if data.boss_life_share > 0.0:
+		cast.hits = 1
+		cast.each = roundi(duel._boss_max_hp * life_share)
+	elif cast.strikes:
+		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
+		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data))
+	else:
+		cast.hits = 0
+	cast.damage = cast.each * cast.hits
+	var own_note: String = _format_note(data, fighter, choice, element)
+	if not own_note.is_empty():
+		parts.append(own_note)
+	var alone: bool = not _has_partner(fighter)
+	var warned: bool = false
+	for effect: DuelMoveEffect in data.effects:
+		if effect.note.is_empty() or not _reaches_stage(effect, fighter):
+			continue
+		if effect.kind == Kind.EXPOSED and alone:
+			if not warned:
+				parts.append("scoperto inutile: nessun altro in piedi")
+			warned = true
+			continue
+		parts.append(effect.note)
+	if cast.hits > 1 and not data.delayed:
+		parts.insert(0, "%d colpi" % cast.hits)
+	if cast.closes:
+		parts.insert(0, "CHIUDE!")
+	cast.note = " · ".join(parts)
+	if cast.closes:
+		cast.note = cast.note.replace("CHIUDE! · ", "CHIUDE! ")
+	return cast
+
+
+func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeData) -> String:
+	var values: Dictionary = {}
+	var burn: int = states.count(TypeData.ElementState.BURN)
+	values["burn"] = burn
+	values["burn2"] = mini(burn + _state_amount(data, 0), maxi(duel.config.burn_state_max_stacks, 1))
+	var keys: PackedStringArray = PackedStringArray(["a", "b"])
+	for effect: DuelMoveEffect in data.effects:
+		if effect.damage > 0.0 and not keys.is_empty() and _reaches_stage(effect, fighter):
+			values[keys[0]] = damage_now(effect.damage, power_of(fighter, choice), element)
+			keys.remove_at(0)
+	var text: String = data.guard_note if duel.on_guard() and not data.guard_note.is_empty() else data.note
+	return text.format(values)
+
+
+## Il danno sul boss com'è adesso: debolezza (e resistenza, se non trapassa)
+## e bonus aperti sommati.
+func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false) -> int:
+	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed)))
+
+
+func type_multiplier(element: TypeData, pierces: bool = false) -> float:
+	var score: int = duel._matchup(element)
+	if score > 0:
+		return duel.chart.weakness_multiplier
+	return duel.chart.resistance_multiplier if score < 0 and not pierces else 1.0
+
+
+## I bonus aperti a tutti: si sommano, fino al tetto. exposed = conta anche lo
+## scoperto; team = conta anche la squadra potenziata (no per bruciatura e scariche);
+## downed = conta il boss a terra (l'All-Out ha il suo).
+func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true) -> float:
+	var bonus: float = 0.0
+	if states.has(TypeData.ElementState.ARMOR_BROKEN):
+		bonus += states.armor_bonus
+	if states.has(TypeData.ElementState.CORRUPTED):
+		bonus += duel.config.corrupted_taken_multiplier - 1.0
+	bonus += duel._vulnerable_multiplier() - 1.0
+	if downed:
+		bonus += duel._downed_multiplier() - 1.0
+	if team:
+		bonus += duel._boost_multiplier() - 1.0
+	if exposed:
+		bonus += duel.config.exposed_bonus
+	return minf(bonus, duel.config.open_bonus_cap) if duel.config.move_versions else bonus
+
+
+## Potenza, potenziamenti presi in partita e tacche della linea.
+func power_of(fighter: int, choice: int) -> float:
+	var data: DuelFighter = duel._setup.fighters[fighter]
+	return data.power_multiplier * duel._move_factor(data, choice) * lines.move_multiplier(fighter)
+
+
+## Vero se lo scoperto vale per le mosse di questo mostro.
+func exposes(fighter: int) -> bool:
+	return exposed_uses > 0 and exposed_by != fighter
+
+
+# Vero se questa mossa si prende lo scoperto. No quelle che tolgono una parte
+# fissa della vita (non ci guadagnano) e gli scoppi in ritardo (partono da soli:
+# lo scoperto lo spende chi gioca).
+func _uses_exposed(fighter: int, data: DuelMoveData) -> bool:
+	return exposes(fighter) and data.boss_life_share <= 0.0 and not data.delayed
+
+
+# Vero se c'è un altro mostro in piedi, che può sfruttare lo scoperto.
+func _has_partner(fighter: int) -> bool:
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and not duel.is_fighter_down(i):
+			return true
+	return false
+
+
+func is_hooked() -> bool:
+	return hooked_until >= states.round
+
+
+## Le cose che restano sul boss: mosse che restano, trappole armate, gruppi di
+## creature, e i rovi (tutti insieme valgono uno).
+func things_on_boss() -> int:
+	var total: int = duel._lingers.size()
+	for item: Placed in placed:
+		if item.kind == Kind.LINGER or item.kind == Kind.TRAP or item.kind == Kind.HIT_TOLL or item.kind == Kind.CREATURES:
+			total += 1
+	for i: int in duel._setup.fighters.size():
+		var line: DuelLineData = lines.line(i)
+		if line != null and line.tick_damage > 0.0 and lines.value(i) > 0:
+			total += 1
+	return total
+
+
+## Le trappole armate in campo.
+func traps_armed() -> int:
+	return _of_kind(Kind.TRAP).size() + _of_kind(Kind.HIT_TOLL).size()
+
+
+func _traps_full() -> bool:
+	return duel.config.traps_max > 0 and traps_armed() >= duel.config.traps_max
+
+
+func _sets_trap(data: DuelMoveData) -> bool:
+	return data.effect_of(Kind.TRAP) != null or data.effect_of(Kind.HIT_TOLL) != null
+
+
+## Quanto si pagano di meno le mosse adesso.
+func discount_now() -> float:
+	return (discount if discount_until >= states.round else 0.0) + next_discount
+
+
+## Perché la mossa sarebbe sprecata adesso (vuoto = non lo è).
+func wasted_reason(fighter: int, data: DuelMoveData) -> String:
+	if data.needs_target():
+		for target: int in duel._setup.fighters.size() + 1:
+			if target_usable(data, target):
+				return ""
+		if data.effect_of(Kind.HEAL) != null:
+			# La cura può servire anche dopo, ma adesso non c'è nessuno da curare.
+			return "nessuno da curare"
+		return "scudi già attivi" if data.effect_of(Kind.SHIELD) != null else "tutti già protetti"
+	if data.effect_of(Kind.REWIND) != null and duel.life_lost_total() <= 0.0:
+		return "nessuna vita da riprendere"
+	if data.effect_of(Kind.REPEAT) != null and repeat_ready:
+		return "la prossima mossa è già doppia"
+	if not data.strikes() and _sets_trap(data) and _traps_full():
+		return "già %d trappole in campo" % traps_armed()
+	# Una mossa che serve solo a riempire la meccanica, già piena.
+	if not data.strikes() and data.effects.is_empty() and lines.is_full(fighter):
+		return "%s già al massimo" % lines.line(fighter).display_name
+	return ""
+
+
+## Se scudo, cura o protezione servono sul bersaglio (0 = domatore, i+1 = mostro i).
+func target_usable(data: DuelMoveData, target: int) -> bool:
+	var i: int = target - 1
+	if i >= duel._life.size():
+		return false
+	var down: bool = i >= 0 and duel.is_fighter_down(i)
+	for effect: DuelMoveEffect in data.effects:
+		match effect.kind:
+			Kind.HEAL:
+				if i < 0:
+					return duel._tamer_hp < duel._tamer_max_hp
+				return down or duel._life[i] < duel._max_life[i]
+			Kind.SHIELD:
+				return not duel._shield if i < 0 else not down and duel._fighter_shield[i] == 0
+			Kind.GUARD:
+				return not down and guard_share(i) >= 1.0
+	return false
+
+
+# --- Lancio ---
+
+## Lancia la mossa choice del mostro fighter. target: per scudi, cure e
+## protezioni (0 = domatore, i+1 = mostro i), altrimenti -1.
+func run(fighter: int, choice: int, target: int) -> void:
+	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
+	var data: DuelMoveData = version_of(move)
+	if data.delayed:
+		var burst: Placed = _place(null, fighter, choice)
+		burst.move = move
+		bursts.append(burst)
+		duel.support_resolved.emit(fighter, choice, DuelConfig.Family.LINGER)
+	elif data.strikes():
+		strike(fighter, choice, data)
+	else:
+		_announce_close(fighter, choice, forecast(fighter, choice, data))
+		duel.support_resolved.emit(fighter, choice, _support_family(data))
+	if duel.is_over():
+		return
+	_grow_lingers(move.type)
+	for effect: DuelMoveEffect in data.effects:
+		if _reaches_stage(effect, fighter):
+			_apply(effect, fighter, choice, target)
+			if duel.is_over():
+				return
+	lines.gain(fighter, lines.line(fighter).gain_of(move) if lines.line(fighter) != null else 0)
+	emit_waiting()
+
+
+## Il colpo di una mossa: danno, scariche, bonus consumati, segno e reazione,
+## Squilibrio, stato. Vale anche per gli scoppi in ritardo.
+func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
+	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
+	var element: TypeData = move.type
+	var cast: Cast = forecast(fighter, choice, data)
+	var state: int = element.element_state if element != null else 0
+	var corrupts: bool = state == TypeData.ElementState.CORRUPTED
+	var matchup: int = duel._matchup(element)
+	if data.pierces:
+		matchup = maxi(matchup, 0)
+	# Rend: le ferite aperte pagano subito, prima dello stato della mossa.
+	if data.effect_of(Kind.TICK_NOW) != null:
+		tick_now()
+		if duel.is_over():
+			return
+	var state_up: int = _state_amount(data, cast.extra_state)
+	if _uses_exposed(fighter, data):
+		exposed_uses -= 1
+	duel.hurt_boss(cast.damage, fighter)
+	duel.action_resolved.emit(fighter, choice, element, cast.damage, matchup)
+	if cast.hits > 1:
+		duel.flurry_resolved.emit(cast.hits, cast.each)
+	_announce_close(fighter, choice, cast)
+	discharge(cast.hits)
+	if cast.focus_back > 0.0:
+		duel._add_focus(cast.focus_back)
+	var ate_state: bool = false
+	for bonus: DuelMoveBonus in cast.active:
+		if bonus.consumes:
+			ate_state = _consume(bonus, fighter, state) or ate_state
+	duel._mark_or_react(element, true)
+	duel.emit_boss_hp()
+	if duel.is_over():
+		return
+	_stagger(matchup, cast.push, corrupts)
+	if duel.is_over():
+		return
+	if data.leaves_state and not ate_state and state != TypeData.ElementState.NONE:
+		if data.state_resets:
+			states.reset_duration(state)
+		states.apply(state, state_up, data.state_longer, data.state_extra_rounds, data.state_strength)
+		if data.state_endless:
+			states.make_endless(state)
+	duel._emit_states()
+
+
+# La Corruzione non riempie lo Squilibrio e non usa lo sbilanciato.
+func _stagger(matchup: int, push: int, corrupts: bool) -> void:
+	if corrupts:
+		return
+	var hits: int = 0
+	if matchup > 0:
+		hits += 1
+	elif states.use_one(TypeData.ElementState.UNBALANCED):
+		hits += 1
+	if matchup >= 0:
+		hits += push
+	for k: int in hits:
+		duel._add_stagger()
+
+
+# Quanti strati, cariche o turni mette la mossa adesso.
+func _state_amount(data: DuelMoveData, extra: int) -> int:
+	var amount: int = data.state_amount + extra
+	if data.state_doubles:
+		amount = maxi(states.count(TypeData.ElementState.BURN), amount)
+	return amount
+
+
+# Vero se ha consumato lo stato che la mossa stessa lascerebbe.
+func _consume(bonus: DuelMoveBonus, fighter: int, own_state: int) -> bool:
+	var state: int = 0
+	match bonus.when:
+		When.LINE:
+			lines.spend(fighter)
+		When.HOOKED:
+			hooked_until = 0
+		When.BURN:
+			state = TypeData.ElementState.BURN
+		When.CONFUSED:
+			state = TypeData.ElementState.CONFUSED
+		When.CORRUPTED:
+			state = TypeData.ElementState.CORRUPTED
+		When.SLOWED:
+			state = TypeData.ElementState.SLOW
+		When.CHARGED:
+			state = TypeData.ElementState.CHARGED
+		When.ARMOR_BROKEN:
+			state = TypeData.ElementState.ARMOR_BROKEN
+		When.WEAKENED:
+			state = TypeData.ElementState.WEAKENED
+	if state == 0:
+		return false
+	states.consume(state)
+	return state == own_state
+
+
+## Le scariche del carico: una per colpo, finché ci sono cariche.
+func discharge(hits: int) -> void:
+	for k: int in hits:
+		if not states.use_one(TypeData.ElementState.CHARGED):
+			return
+		var damage: int = roundi(duel.config.charged_discharge_damage * (1.0 + open_bonus(false, false)))
+		duel.hurt_boss(damage)
+		duel.boss_state_damage.emit("scarica", damage)
+
+
+func _announce_close(fighter: int, choice: int, cast: Cast) -> void:
+	if cast.closes:
+		duel.move_closed.emit(fighter, choice, cast.note)
+
+
+func _support_family(data: DuelMoveData) -> int:
+	return DuelConfig.Family.DEFENSE if data.needs_target() or data.effect_of(Kind.BARRIER) != null or data.effect_of(Kind.REWIND) != null else DuelConfig.Family.BOOST
+
+
+func _reaches_stage(effect: DuelMoveEffect, fighter: int) -> bool:
+	return duel.fighter_stage(fighter) >= effect.from_stage
+
+
+func _place(effect: DuelMoveEffect, fighter: int, choice: int) -> Placed:
+	var item: Placed = Placed.new()
+	item.owner = fighter
+	item.choice = choice
+	item.move = duel._setup.fighters[fighter].moves[choice - 1]
+	item.element = item.move.type
+	item.power = power_of(fighter, choice)
+	if effect != null:
+		item.effect = effect
+		item.kind = effect.kind
+		item.turns = effect.turns
+		item.count = effect.count
+		item.damage = effect.damage
+		item.stops = effect.stops
+		item.armed_from = states.round
+		item.life = effect.amount
+	return item
+
+
+# Un effetto della mossa, al lancio.
+func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> void:
+	match effect.kind:
+		Kind.TRAP, Kind.HIT_TOLL:
+			if not _traps_full():
+				placed.append(_place(effect, fighter, choice))
+		Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.CRYSTALS, Kind.HEAL_LATER, Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE:
+			placed.append(_place(effect, fighter, choice))
+		Kind.BARRIER:
+			placed.append(_place(effect, fighter, choice))
+			duel.barrier_changed.emit(barrier_life())
+		Kind.EXPOSED:
+			exposed_by = fighter
+			# Uno nuovo non accorcia quello che c'era.
+			exposed_uses = maxi(exposed_uses, effect.count)
+		Kind.TAUNT:
+			taunt = effect
+			taunt_by = fighter
+		Kind.STUN:
+			# In guardia lo stordimento lo lascia solo rallentato.
+			states.apply(TypeData.ElementState.SLOW if duel.on_guard() else DuelStates.STUNNED)
+			duel._emit_states()
+		Kind.STATE:
+			states.apply(effect.tick_state, effect.tick_amount)
+			duel._emit_states()
+		Kind.SHIELD:
+			duel.give_shield(target)
+		Kind.HEAL:
+			duel.heal_target(target, effect.amount, true)
+		Kind.GUARD:
+			var guard: Placed = _place(effect, fighter, choice)
+			guard.count = target - 1
+			placed.append(guard)
+		Kind.REWIND:
+			duel.rewind_life()
+		Kind.BOOST:
+			duel.boost_team(effect.amount, effect.turns)
+			tamer_price = effect.price
+			tamer_price_until = states.round + effect.turns - 1
+		Kind.DISCOUNT:
+			discount = effect.amount
+			discount_until = states.round + effect.turns - 1
+		Kind.CLEAR_REST:
+			duel.clear_rest()
+		Kind.NEXT_DISCOUNT:
+			next_discount = effect.amount
+		Kind.SECOND_WIND:
+			second_wind_until = states.round + effect.turns - 1
+		Kind.REPEAT:
+			repeat_ready = true
+		Kind.DROP_HIT:
+			drop_hit = true
+		Kind.EXTEND_STATES:
+			states.extend_all()
+			duel._emit_states()
+		Kind.TAMER_PRICE:
+			duel.pay_tamer_life(effect.amount)
+		Kind.UNHOOK:
+			hooked_until = 0
+
+
+# Le mosse che restano di questo elemento e "crescono" si allungano di un turno.
+func _grow_lingers(element: TypeData) -> void:
+	for item: Placed in _of_kind(Kind.LINGER):
+		if item.effect.grows_with_element and item.element == element:
+			item.turns = mini(item.turns + 1, item.effect.maximum)
+
+
+# --- Inizio del turno del giocatore ---
+
+## I colpi che tornano o continuano, in ordine di lancio.
+func returns() -> Array[Placed]:
+	return _of_kind(Kind.RETURN)
+
+
+func heals() -> Array[Placed]:
+	return _of_kind(Kind.HEAL_LATER)
+
+
+## Uno scoppio in ritardo: vale come una mossa.
+func burst(item: Placed) -> void:
+	strike(item.owner, item.choice, version_of(item.move))
+
+
+## Un colpo che torna. Vero se si è visto qualcosa (allora serve una pausa).
+func play_return(item: Placed) -> bool:
+	_spend_turn(item)
+	var damage: int = damage_now(item.effect.damage, item.power, item.element, version_of(item.move).pierces) * item.count
+	if damage > 0:
+		duel.hurt_boss(damage, item.owner)
+		duel.boss_state_damage.emit(item.move.display_name, damage)
+		if item.effect.discharges:
+			discharge(item.count)
+		duel.emit_boss_hp()
+	if duel.is_over():
+		return true
+	_tick_state(item)
+	lines.gain(item.owner, item.effect.line_gain)
+	return damage > 0
+
+
+func play_heal(item: Placed) -> void:
+	_spend_turn(item)
+	duel.heal_all(item.effect.amount)
+
+
+## Gli stati che le mosse che restano rimettono a ogni turno del giocatore.
+func renew_states() -> void:
+	for item: Placed in _of_kind(Kind.LINGER):
+		if item.effect.turn_state != TypeData.ElementState.NONE:
+			states.apply(item.effect.turn_state)
+
+
+# --- Fine del turno del giocatore: le creature ---
+
+func play_creatures() -> void:
+	for item: Placed in _of_kind(Kind.CREATURES):
+		var damage: int = damage_now(item.effect.damage, item.power, item.element) * item.count
+		duel.hurt_boss(damage, item.owner)
+		duel.boss_state_damage.emit("%s ×%d" % [item.move.display_name, item.count], damage)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return
+		item.count = mini(item.count + roundi(item.effect.step), maxi(item.effect.maximum, item.count))
+		_spend_turn(item)
+
+
+# --- Turno del boss ---
+
+## Vero se qualcosa tiene accesa la bruciatura.
+func holds_burn() -> bool:
+	for item: Placed in placed:
+		if item.effect.holds_burn:
+			return true
+	for item: Placed in bursts:
+		if version_of(item.move).bonuses.any(func(bonus: DuelMoveBonus) -> bool: return bonus.when == When.BURN):
+			return true
+	return false
+
+
+## Le mosse che restano fanno danno all'inizio del turno del boss.
+func tick_lingers() -> void:
+	for item: Placed in _of_kind(Kind.LINGER):
+		_linger_damage(item)
+		if duel.is_over():
+			return
+		_tick_state(item)
+		_spend_turn(item)
+	for i: int in duel._setup.fighters.size():
+		var line: DuelLineData = lines.line(i)
+		if line == null or line.tick_damage <= 0.0 or lines.value(i) <= 0:
+			continue
+		var fighter: DuelFighter = duel._setup.fighters[i]
+		var damage: int = damage_now(line.tick_damage * lines.value(i), fighter.power_multiplier, fighter.monster.primary_type)
+		duel.hurt_boss(damage, i)
+		duel.boss_state_damage.emit(line.display_name, damage)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return
+
+
+func _linger_damage(item: Placed) -> void:
+	var damage: int = damage_now(item.effect.damage + item.effect.step * item.ticks, item.power, item.element)
+	duel.hurt_boss(damage, item.owner)
+	duel.linger_ticked.emit(damage, item.element)
+	duel.emit_boss_hp()
+
+
+## Rend: bruciatura e mosse che restano fanno subito un turno di danno.
+func tick_now() -> void:
+	duel.scorch()
+	for item: Placed in _of_kind(Kind.LINGER):
+		if duel.is_over():
+			return
+		_linger_damage(item)
+
+
+## Quanto durano gli anelli adesso (1 = come sempre).
+func ring_multiplier() -> float:
+	var multiplier: float = 1.0
+	for item: Placed in _of_kind(Kind.LINGER):
+		multiplier *= item.effect.ring_multiplier
+	return multiplier
+
+
+## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
+## una ferma l'attacco.
+func spring_traps(attack_hits: int) -> bool:
+	var stopped: bool = false
+	var sprung: bool = false
+	for item: Placed in _of_kind(Kind.TRAP):
+		if item.armed_from > states.round or (sprung and not item.effect.always):
+			continue
+		if not item.effect.always:
+			sprung = true
+		var base: float = item.damage + item.effect.step * attack_hits
+		if item.effect.hooks and is_hooked():
+			base *= item.effect.hooked_multiplier
+		var damage: int = damage_now(base, item.power, item.element)
+		duel.hurt_boss(damage, item.owner)
+		duel.boss_state_damage.emit(item.move.display_name, damage)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return true
+		_tick_state(item)
+		if item.effect.hooks:
+			hooked_by = item.owner
+			hooked_until = states.round + 1
+			duel._emit_states()
+		if item.stops and duel.lose_attack():
+			stopped = true
+		item.count -= 1
+		if item.count <= 0:
+			if item.effect.second_damage > 0.0 and item.ticks == 0:
+				# Si riapre: al turno dopo scatta ancora, senza fermarlo.
+				item.ticks = 1
+				item.count = 1
+				item.damage = item.effect.second_damage
+				item.stops = false
+				item.armed_from = states.round + 1
+			else:
+				placed.erase(item)
+	emit_waiting()
+	return stopped
+
+
+## Il boss ha tirato un colpo: i triboli lo pungono (il primo gli mette lo stato).
+func toll_hit() -> void:
+	if duel.is_over():
+		return
+	for item: Placed in _of_kind(Kind.HIT_TOLL):
+		if item.armed_from > states.round:
+			continue
+		if item.ticks == 0:
+			_tick_state(item)
+		item.ticks += 1
+		var damage: int = damage_now(item.effect.damage, item.power, item.element)
+		duel.hurt_boss(damage, item.owner)
+		duel.boss_state_damage.emit(item.move.display_name, damage)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return
+
+
+## Una parata riuscita: Focus in più e scosse.
+func parried() -> void:
+	for item: Placed in placed.duplicate():
+		if item.kind == Kind.PARRY_FOCUS:
+			duel._add_focus(item.effect.amount)
+		elif item.kind == Kind.PARRY_SHOCK:
+			_answer(item)
+			if duel.is_over():
+				return
+
+
+## Il domatore è stato colpito: chi gli fa la guardia risponde, una volta.
+func tamer_was_hit() -> void:
+	for item: Placed in _of_kind(Kind.TAMER_RIPOSTE):
+		if duel.is_fighter_down(item.owner):
+			continue
+		placed.erase(item)
+		_answer(item)
+		if duel.is_over():
+			return
+
+
+func _answer(item: Placed) -> void:
+	var damage: int = damage_now(item.effect.damage, item.power, item.element)
+	duel.hurt_boss(damage, item.owner)
+	duel.boss_state_damage.emit(item.move.display_name, damage)
+	duel.emit_boss_hp()
+
+
+## Quanto danno prende il bersaglio protetto (1 = tutto; -1 = il domatore).
+func guard_share(fighter: int) -> float:
+	for item: Placed in _of_kind(Kind.GUARD):
+		if item.count == fighter:
+			return item.effect.amount
+	return 1.0
+
+
+## Quanto danno in più prende il domatore (prezzi, fame al massimo).
+func tamer_taken_multiplier() -> float:
+	var extra: float = tamer_price if tamer_price_until >= states.round else 0.0
+	for i: int in duel._setup.fighters.size():
+		if lines.is_full(i) and not duel.is_fighter_down(i):
+			extra += lines.line(i).full_tamer_taken
+	return 1.0 + extra
+
+
+func barrier_life() -> int:
+	var total: float = 0.0
+	for item: Placed in _of_kind(Kind.BARRIER):
+		total += item.life
+	return roundi(total)
+
+
+## Le barriere assorbono il danno; dice quanto ne passa.
+func absorb(damage: int) -> int:
+	var left: int = damage
+	for item: Placed in _of_kind(Kind.BARRIER):
+		if left <= 0:
+			break
+		var taken: int = mini(left, ceili(item.life))
+		item.life -= taken
+		left -= taken
+		if item.life <= 0.0:
+			placed.erase(item)
+		_tick_state(item)
+		if item.effect.damage > 0.0:
+			_answer(item)
+		if duel.is_over():
+			return left
+	duel.barrier_changed.emit(barrier_life())
+	return left
+
+
+## Il boss è andato a terra: i cristalli conficcati scoppiano.
+func boss_fell() -> void:
+	for item: Placed in _of_kind(Kind.CRYSTALS):
+		placed.erase(item)
+		var damage: int = damage_now(item.effect.damage, item.power, item.element) * item.count
+		duel.hurt_boss(damage, item.owner)
+		duel.boss_state_damage.emit("%s ×%d" % [item.move.display_name, item.count], damage)
+		duel.emit_boss_hp()
+		if duel.is_over():
+			return
+
+
+## Fine del turno del boss. attacked: ha tirato almeno un attacco (se ha
+## saltato il turno, quello che aspettava un suo turno aspetta ancora).
+func end_boss_turn(attacked: bool) -> void:
+	for item: Placed in placed.duplicate():
+		match item.kind:
+			Kind.BARRIER:
+				if attacked:
+					placed.erase(item)
+			Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE, Kind.GUARD:
+				if attacked:
+					_spend_turn(item)
+			Kind.HIT_TOLL:
+				if item.ticks > 0:
+					placed.erase(item)
+	duel.barrier_changed.emit(barrier_life())
+
+
+# --- Interfaccia ---
+
+## Le cose in attesa, in parole, per il riquadro del boss.
+func waiting() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for item: Placed in bursts:
+		out.append("%s: scoppia al prossimo turno" % item.move.display_name)
+	for item: Placed in placed:
+		var title: String = item.move.display_name
+		match item.kind:
+			Kind.LINGER, Kind.RETURN, Kind.HEAL_LATER:
+				out.append("%s (%d)" % [title, item.turns])
+			Kind.CREATURES:
+				out.append("%s ×%d (%d)" % [title, item.count, item.turns])
+			Kind.CRYSTALS:
+				out.append("%s ×%d" % [title, item.count])
+			Kind.TRAP, Kind.HIT_TOLL:
+				out.append("%s: armata" % title + (" ×%d" % item.count if item.count > 1 else ""))
+	if is_hooked():
+		out.append("all'amo")
+	if exposed_uses > 0:
+		out.append("scoperto" + (" ×%d" % exposed_uses if exposed_uses > 1 else ""))
+	return out
+
+
+func emit_waiting() -> void:
+	duel.waiting_changed.emit(waiting())
+
+
+# --- Attrezzi ---
+
+# Una copia dell'elenco: chi la scorre può togliere cose da "placed".
+func _of_kind(kind: DuelMoveEffect.Kind) -> Array[Placed]:
+	var out: Array[Placed] = []
+	for item: Placed in placed:
+		if item.kind == kind:
+			out.append(item)
+	return out
+
+
+func _tick_state(item: Placed) -> void:
+	if item.effect.tick_state != TypeData.ElementState.NONE:
+		states.apply(item.effect.tick_state, item.effect.tick_amount)
+		duel._emit_states()
+
+
+func _spend_turn(item: Placed) -> void:
+	item.ticks += 1
+	item.turns -= 1
+	if item.turns <= 0:
+		placed.erase(item)

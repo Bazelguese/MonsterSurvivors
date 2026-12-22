@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 10
+closes_from = 3
+text_on = "uno per stato: ne ha {n}"
+text_off = "uno per ogni stato del boss"
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 2
+text = "Salta da uno stato all'altro: un colpo per ogni stato diverso che il boss ha addosso, fino a 5."
+note = "+1 carica"
+damage = 10.0
+chain = true
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

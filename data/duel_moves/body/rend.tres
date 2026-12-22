@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 12
+text_on = "riapre le ferite: un turno di danno subito"
+text_off = "serve bruciatura o una mossa che resta"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 26
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 2
+text = "Riapre le ferite: bruciatura e mosse che restano fanno subito un turno di danno in più."
+damage = 22.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

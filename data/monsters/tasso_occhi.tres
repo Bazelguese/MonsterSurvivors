@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://data/moves/corruption/blight.tres" id="m28_blight"]
 [ext_resource type="Resource" path="res://data/moves/corruption/bloodlust.tres" id="m28_bloodlust"]
 [ext_resource type="Resource" path="res://data/moves/corruption/wither.tres" id="m28_wither"]
+[ext_resource type="Resource" path="res://data/duel_lines/tasso_occhi.tres" id="duel_line"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -240,3 +241,4 @@ stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2")
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
+duel_line = ExtResource("duel_line")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 20
+text_on = "ridà {n} di vita persa"
+text_off = "ridà la vita persa nel turno del boss"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 15
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+text = "Il tempo torna indietro: domatore e mostri recuperano tutta la vita persa nell'ultimo turno del boss, anche chi è andato a terra."
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
