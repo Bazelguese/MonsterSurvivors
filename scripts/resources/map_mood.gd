@@ -18,4 +18,8 @@ extends Resource
 @export var shade_color: Color = Color.BLACK
 ## La riga di luce sui bordi in alto delle pareti.
 @export var rim_color: Color = Color.BLACK
+## L'acqua del torrente: verso le rive, nella vena profonda in mezzo, e nei segni
+## chiari (riga della riva, strisce della corrente, schiuma).
 @export var water_color: Color = Color.BLACK
+@export var water_deep_color: Color = Color.BLACK
+@export var water_foam_color: Color = Color.BLACK

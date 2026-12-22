@@ -16,9 +16,10 @@ Uso:
                                                       art/maps/canyon/ (altezze,
                                                       luce cotta, materiali, forme
                                                       delle rocce),
-                                                      data/maps/canyon.tres, il
-                                                      materiale del terreno
-                                                      (canyon_terrain.tres) e le
+                                                      data/maps/canyon.tres, i
+                                                      materiali di terreno e acqua
+                                                      (canyon_terrain.tres,
+                                                      canyon_water.tres) e le
                                                       atmosfere in canyon_moods/
     python3 tools/map_bake.py canyon --check          i controlli, uno per riga
     python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png),
@@ -70,11 +71,12 @@ MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
 ROCK_IMPORT = {"generate_tangents": "false", "generate_lods": "false",
                "generate_shadow_mesh": "false", "generate_lightmap_uv2": "false",
                "force_disable_mesh_compression": "true"}
-# Lo shader del terreno, per il materiale che il forno scrive per ogni mappa.
+# Gli shader di terreno e acqua, per i materiali che il forno scrive per ogni mappa.
 TERRAIN_SHADER = "res://shaders/terrain.gdshader"
+WATER_SHADER = "res://shaders/map_water.gdshader"
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
-               "water_color")
+               "water_color", "water_deep_color", "water_foam_color")
 
 
 # ---------------------------------------------------------------------------
@@ -329,13 +331,14 @@ def write_moods(build):
 
 
 def write_map(build):
-    """Scrive le immagini (altezze, luce, materiali), le atmosfere, il
-    materiale del terreno e il file della mappa (MapData)."""
+    """Scrive le immagini (altezze, luce, materiali), le atmosfere, i
+    materiali di terreno e acqua e il file della mappa (MapData)."""
     recipe = RECIPES[build.name]
     art = ROOT / "art/maps" / build.name
     image, light, mask = art / "height.png", art / "light.png", art / "mask.png"
     data = ROOT / "data/maps" / f"{build.name}.tres"
     material = ROOT / "data/maps" / f"{build.name}_terrain.tres"
+    water_material = ROOT / "data/maps" / f"{build.name}_water.tres"
     shapes = [art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))]
     art.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
@@ -347,6 +350,7 @@ def write_map(build):
                        recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
     moods = write_moods(build)
     write_material(material, TERRAIN_SHADER, build.look)
+    write_material(water_material, WATER_SHADER, build.water.look)
     res = lambda path: "res://" + path.relative_to(ROOT).as_posix()
 
     subs = [(f"obstacle_{number}", "obstacle", [
@@ -371,7 +375,8 @@ def write_map(build):
          ("height", "Texture2D", res(image)),
          ("light", "Texture2D", res(light)),
          ("mask", "Texture2D", res(mask)),
-         ("terrain", "ShaderMaterial", res(material))]
+         ("terrain", "ShaderMaterial", res(material)),
+         ("water", "ShaderMaterial", res(water_material))]
         + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)]
         + [(f"rock_{number}", "ArrayMesh", res(path)) for number, path in enumerate(shapes)],
         subs,
@@ -393,11 +398,21 @@ def write_map(build):
          ("terrain_chunk_cells", str(build.chunk_cells)),
          ("terrain_full_detail_margin", tres_number(build.full_detail_margin)),
          ("terrain_half_detail_margin", tres_number(build.half_detail_margin)),
+         ("water_material", 'ExtResource("water")'),
+         ("water_bed", tres_call("Vector2", build.water.bed)),
+         ("water_drop", tres_call("Vector2", build.water.drop)),
+         ("water_half_width", tres_number(build.water.half_width)),
+         ("water_step", tres_number(build.water.step)),
+         ("water_source", tres_number(build.water.source)),
+         ("water_fall_slope", tres_call("Vector2", build.water.fall_slope)),
+         ("water_froth", tres_number(build.water.froth)),
+         ("water_fall_smooth", tres_number(build.water.fall_smooth)),
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("rock_meshes", f"Array[Mesh]([{shape_list}])"),
          ("rocks", tres_call("PackedFloat32Array", [v for rock in build.rocks for v in rock])),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
+         ("ford_ramp", tres_number(build.water.ford_ramp)),
          ("max_walk_slope_degrees", tres_number(recipe.MAX_WALK_SLOPE)),
          ("max_screen_drop", tres_number(recipe.MAX_SCREEN_DROP)),
          ("max_field_obstacle_height", tres_number(recipe.MAX_FIELD_OBSTACLE)),
@@ -410,7 +425,7 @@ def write_map(build):
          ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    for path in (image, light, mask, *shapes, *moods, material, data):
+    for path in (image, light, mask, *shapes, *moods, material, water_material, data):
         print(path.relative_to(ROOT))
     for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT)):
         for path in paths:

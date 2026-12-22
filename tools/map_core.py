@@ -39,6 +39,22 @@ class Obstacle:
 
 
 @dataclass
+class WaterBuild:
+    """Il nastro dell'acqua sopra l'ostacolo "water". Le coppie: (di solito, ai guadi)."""
+
+    look: dict  # i numeri dello shader dell'acqua
+    bed: tuple[float, float]  # quanto e' scavato il letto
+    drop: tuple[float, float]  # quanto l'acqua sta sotto le rive
+    half_width: float  # mezza larghezza del nastro: gli orli finiscono dentro le rive
+    ford_ramp: float  # in quanto spazio, oltre il guado, il letto torna profondo
+    step: float  # ogni quanto una fila di punti
+    source: float  # di quanto prosegue a monte, dentro la roccia
+    fall_slope: tuple[float, float]  # da che pendenza comincia a cadere, da quale cade
+    froth: float  # quanto e' lunga la schiuma al piede di una cascata
+    fall_smooth: float  # su quanto spazio si smussano i gradini su cui cade
+
+
+@dataclass
 class MapBuild:
     """Una mappa sfornata, prima di diventare file."""
 
@@ -72,6 +88,7 @@ class MapBuild:
     # di numeri), e come si divide in pezzi (lato di un pezzo in celle; fin dove,
     # dal campo, ha tutte le altezze e fin dove una su due).
     look: dict = field(default_factory=dict)
+    water: WaterBuild | None = None
     chunk_cells: int = 0
     full_detail_margin: float = 0.0
     half_detail_margin: float = 0.0

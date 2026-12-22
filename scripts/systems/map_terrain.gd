@@ -7,7 +7,9 @@ extends Node3D
 ## (shaders/terrain.gdshader) colora da solo coi tre toni dell'atmosfera, dalla
 ## luce cotta dal forno, dalla direzione del sole e dal rilievo, che riceve
 ## come immagine. Con lo stesso shader disegna le rocce, ferme al loro posto: un
-## MultiMesh per forma. Solo disegno.
+## MultiMesh per forma. L'acqua è un nastro steso nel letto del torrente, con uno
+## shader suo (shaders/map_water.gdshader) che va col tempo del gioco: a MapTerrain lo
+## dice on_sim_speed_changed, da collegare al sistema Tempo. Solo disegno.
 
 ## Cambia quando cambia l'atmosfera (indice in map.moods).
 signal mood_changed(index: int)
@@ -16,6 +18,8 @@ signal mood_changed(index: int)
 ## Da dove viene il sole: la stessa direzione delle ombre degli sprite.
 @export var sprite_shade: SpriteShadeConfig
 
+## Quanti guadi conosce lo shader dell'acqua.
+const MAX_FORDS: int = 4
 ## Il passo più largo di un pezzo: i lati dei pezzi devono esserne multipli.
 const COARSEST_STEP: int = 4
 
@@ -26,6 +30,11 @@ const COARSEST_STEP: int = 4
 var _material: ShaderMaterial
 # Lo stesso, per le rocce: qui lo shader guarda la forma e non il rilievo.
 var _rock_material: ShaderMaterial
+var _water_material: ShaderMaterial
+var _water: MeshInstance3D
+# I secondi di gioco che l'acqua ha visto, dentro [0, periodo del disegno).
+var _water_time: float = 0.0
+var _sim_speed: float = 1.0
 var _chunks: Array[MeshInstance3D] = []
 var _vertex_counts: PackedInt32Array = PackedInt32Array()
 var _triangles: int = 0
@@ -49,8 +58,46 @@ func _ready() -> void:
 	_rock_material = _material.duplicate()
 	_rock_material.set_shader_parameter(&"mesh_normals", true)
 	_add_rocks()
+	_add_water()
 	if not map.moods.is_empty():
 		apply_mood(clampi(map.default_mood, 0, map.moods.size() - 1))
+
+
+func _process(delta: float) -> void:
+	if _sim_speed > 0.0:
+		set_water_time(_water_time + delta * _sim_speed)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo: in Focus l'acqua
+## rallenta, a gioco fermo si ferma.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## I secondi di gioco che l'acqua ha visto, dentro [0, water_period()).
+func water_time() -> float:
+	return _water_time
+
+
+## Dopo quanti secondi di gioco il disegno dell'acqua si ripete uguale (0: niente acqua).
+func water_period() -> float:
+	return _water_material.get_shader_parameter(&"period") if _water_material != null else 0.0
+
+
+## Porta l'acqua a un certo momento. Oltre il periodo si riparte da zero.
+func set_water_time(seconds: float) -> void:
+	if _water_material == null:
+		return
+	_water_time = fposmod(seconds, water_period())
+	_water_material.set_shader_parameter(&"water_clock", _water_time)
+
+
+## Per le prove: i vertici del nastro dell'acqua, in coordinate del mondo.
+func water_vertices() -> PackedVector3Array:
+	if _water == null:
+		return PackedVector3Array()
+	return _water.global_transform * (_water.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			as PackedVector3Array)
 
 
 ## Passa all'atmosfera numero `index` di map.moods.
@@ -74,6 +121,12 @@ func show_mood(mood: MapMood) -> void:
 		material.set_shader_parameter(&"rim_color", mood.rim_color)
 		material.set_shader_parameter(&"fog_color", mood.fog_color)
 		material.set_shader_parameter(&"fog_density", mood.fog_density)
+	if _water_material != null:
+		_water_material.set_shader_parameter(&"water_color", mood.water_color)
+		_water_material.set_shader_parameter(&"deep_color", mood.water_deep_color)
+		_water_material.set_shader_parameter(&"foam_color", mood.water_foam_color)
+		_water_material.set_shader_parameter(&"fog_color", mood.fog_color)
+		_water_material.set_shader_parameter(&"fog_density", mood.fog_density)
 	_environment.environment.background_color = mood.sky_color
 
 
@@ -349,3 +402,150 @@ func _add_rocks() -> void:
 		rocks.material_override = _rock_material
 		rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rocks)
+
+
+# Il torrente: un nastro steso lungo l'ostacolo d'acqua. L'orlo sta sotto la riva
+# da tutte e due le parti: dove finisce l'acqua lo decide lo shader.
+func _add_water() -> void:
+	var water: MapObstacle = null
+	for obstacle: MapObstacle in map.obstacles:
+		if obstacle.kind == MapObstacle.Kind.WATER:
+			water = obstacle
+	if water == null or water.points.size() < 2:
+		return
+	if (map.water_material == null or map.water_step <= 0.0 or map.fords.size() > MAX_FORDS
+			or map.water_material.get_shader_parameter(&"period") == null):
+		push_error("MapTerrain: mancano i numeri dell'acqua, o i guadi sono più di %d." % MAX_FORDS)
+		return
+	_water_material = map.water_material.duplicate()
+	# È trasparente: si disegna prima di ogni altra cosa trasparente (sprite, effetti).
+	_water_material.render_priority = -1
+	for shared: StringName in [&"relief_map", &"map_rect"]:
+		_water_material.set_shader_parameter(shared, _material.get_shader_parameter(shared))
+	var fords: PackedVector2Array = map.fords.duplicate()
+	fords.resize(MAX_FORDS)
+	_water_material.set_shader_parameter(&"fords", fords)
+	_water_material.set_shader_parameter(&"ford_count", map.fords.size())
+	_water_material.set_shader_parameter(&"ford_radius", map.ford_width * 0.5)
+	_water_material.set_shader_parameter(&"ford_ramp", map.ford_ramp)
+	_water_material.set_shader_parameter(&"water_depth", map.water_bed.x - map.water_drop.x)
+	_water_material.set_shader_parameter(&"ford_water_depth", map.water_bed.y - map.water_drop.y)
+	set_water_time(0.0)
+	_water = MeshInstance3D.new()
+	_water.name = "Water"
+	_water.mesh = _water_ribbon(water)
+	_water.material_override = _water_material
+	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_water)
+
+
+func _water_ribbon(water: MapObstacle) -> ArrayMesh:
+	var path: PackedVector2Array = _water_path(water)
+	var levels := PackedFloat32Array()  # la quota sul filo di mezzo
+	for i: int in path.size():
+		# Il pezzo che entra nella roccia resta alla quota della sorgente.
+		levels.append(_water_level(path[maxi(i, 1)], true))
+	var edge: int = _water_edge(path, levels)
+	var loosen: float = map.water_material.get_shader_parameter(&"fall_loosen")
+	levels = _smoothed_after(levels, edge)
+	# Le colonne del nastro, di traverso: gli orli, dentro le rive, e il mezzo.
+	var columns: PackedFloat32Array = [-map.water_half_width, 0.0, map.water_half_width]
+	var across: int = columns.size()
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()  # qui la "normale" dice da che parte va la corrente
+	var uvs := PackedVector2Array()  # lungo la corrente e di traverso, in unità
+	var edges := PackedVector2Array()  # x: quanto si è oltre il ciglio
+	var colors := PackedColorArray()  # rosso: quanto cade; verde: la schiuma al piede
+	var run: float = 0.0
+	var froth: float = 0.0
+	for i: int in path.size():
+		var before: int = maxi(i - 1, 0)
+		var after: int = mini(i + 1, path.size() - 1)
+		var ahead: Vector2 = (path[after] - path[before]).normalized()
+		var slope: float = (levels[before] - levels[after]) / path[after].distance_to(path[before])
+		var steep: float = smoothstep(map.water_fall_slope.x, map.water_fall_slope.y, slope)
+		froth = 1.0 if steep > 0.5 else maxf(froth - map.water_step / map.water_froth, 0.0)
+		if i > 0:
+			run += Vector2(path[i].distance_to(path[i - 1]), levels[i] - levels[i - 1]).length()
+		for column: float in columns:
+			var spot: Vector2 = path[i] - ahead.orthogonal() * column
+			# Fra le rive l'orlo segue la sua riva; poi se ne stacca, e dal ciglio in
+			# poi il getto è dritto.
+			var level: float = levels[i]
+			if column != 0.0 and i > 0 and i < edge:
+				level = lerpf(_water_level(spot, false), level,
+						smoothstep(-loosen, 0.0, (i - edge) * map.water_step))
+			vertices.append(Vector3(spot.x, level, spot.y))
+			normals.append(Vector3(ahead.x, 0.0, ahead.y))
+			uvs.append(Vector2(run, column))
+			edges.append(Vector2((i - edge) * map.water_step, 0.0))
+			colors.append(Color(steep, froth if steep <= 0.5 else 0.0, 0.0))
+	var indices := PackedInt32Array()
+	for i: int in path.size() - 1:
+		for column: int in across - 1:
+			var corner: int = i * across + column
+			indices.append_array([corner, corner + 1, corner + across + 1,
+					corner, corner + across + 1, corner + across])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = edges
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+# Dove il torrente lascia il campo: la prima fila da cui l'acqua cade (se non
+# cade mai, l'ultima).
+func _water_edge(path: PackedVector2Array, levels: PackedFloat32Array) -> int:
+	for i: int in path.size() - 1:
+		if (levels[i] - levels[i + 1]) / path[i].distance_to(path[i + 1]) > map.water_fall_slope.x:
+			return i
+	return path.size() - 1
+
+
+# Le quote mediate coi vicini dalla fila `from` in poi: l'acqua che cade fa una
+# curva, non gli spigoli del fondo.
+func _smoothed_after(levels: PackedFloat32Array, from: int) -> PackedFloat32Array:
+	var reach: int = roundi(map.water_fall_smooth * 0.5 / map.water_step)
+	var smoothed: PackedFloat32Array = levels.duplicate()
+	for i: int in range(from + 1, levels.size()):
+		# Vicino al ciglio e alla fine la finestra si stringe, uguale dalle due parti.
+		var near: int = mini(reach, mini(i - from, levels.size() - 1 - i))
+		var total: float = 0.0
+		for at: int in range(i - near, i + near + 1):
+			total += levels[at]
+		smoothed[i] = total / (2 * near + 1)
+	return smoothed
+
+
+# I punti del filo di mezzo, uno ogni map.water_step, su una curva che passa per
+# quelli dell'ostacolo; il primo è più a monte, dentro la roccia.
+func _water_path(water: MapObstacle) -> PackedVector2Array:
+	var points: PackedVector2Array = water.points
+	var path := PackedVector2Array([points[0]
+			+ (points[0] - points[1]).normalized() * map.water_source])
+	for i: int in points.size() - 1:
+		var before: Vector2 = points[maxi(i - 1, 0)]
+		var after: Vector2 = points[mini(i + 2, points.size() - 1)]
+		var pieces: int = maxi(1, roundi(points[i].distance_to(points[i + 1]) / map.water_step))
+		for piece: int in pieces:
+			path.append(points[i].cubic_interpolate(points[i + 1], before, after, float(piece) / pieces))
+	path.append(points[points.size() - 1])
+	return path
+
+
+# La quota dell'acqua: quella che il terreno avrebbe senza il letto scavato, meno
+# un poco. In mezzo al letto (`in_bed`) ci si torna aggiungendo lo scavo; sull'orlo
+# il terreno è già quello della riva.
+func _water_level(spot: Vector2, in_bed: bool) -> float:
+	var from_ford: float = INF
+	for ford: Vector2 in map.fords:
+		from_ford = minf(from_ford, spot.distance_to(ford) - map.ford_width * 0.5)
+	var deep: float = smoothstep(0.0, map.ford_ramp, from_ford)
+	return (map.height_at(spot) - lerpf(map.water_drop.y, map.water_drop.x, deep)
+			+ (lerpf(map.water_bed.y, map.water_bed.x, deep) if in_bed else 0.0))

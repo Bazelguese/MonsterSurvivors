@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from map_core import (
-    MapBuild, Obstacle, bake_light, blur, grid_points, inside_polygon, noise, polyline_closeness,
+    MapBuild, Obstacle, WaterBuild, bake_light, blur, grid_points, inside_polygon, noise, polyline_closeness,
     polyline_distance, read_tres_numbers, smooth_curve, smoothstep, soft_steps,
 )
 from map_rocks import RockLayout, RockRow, place_rocks, rock_blocks, shade_rocks
@@ -90,6 +90,17 @@ FORD_RAMP = 4.0  # in quanto spazio il letto risale verso il guado
 # dove si cammina e' piana, e tocca il fondo a quest'altra distanza dal filo.
 BANK_START = 0.3
 BANK_END = 1.4
+# L'acqua: quanto sta sotto le rive, di solito e ai guadi (dove resta un velo).
+WATER_DROP = 0.12
+FORD_WATER_DROP = 0.03
+WATER_OVERLAP = 0.4  # l'orlo del nastro entra nella riva di tanto: non si vede mai
+WATER_STEP = 0.3  # il nastro dell'acqua ha una fila di punti ogni tanto cosi'
+WATER_SOURCE = 4.0  # in cima prosegue per tanto dentro la roccia: non si vede dove comincia
+# Dove il fondo scende piu' di cosi' (unita' per unita') l'acqua comincia a cadere, e da
+# quest'altra pendenza cade del tutto; al piede schiuma per tanto.
+WATER_FALL_SLOPE = (0.5, 1.2)
+WATER_FROTH = 1.6
+WATER_FALL_SMOOTH = 0.9  # la cascata si stacca dal gradino in una curva larga cosi'
 VALLEY_DEPTH = 0.55  # il terreno cala piano verso il torrente...
 VALLEY_WIDTH = 13.0  # ...da questa distanza circa
 
@@ -472,21 +483,24 @@ MOODS = [
         "label": "crepuscolo",
         "sky_color": "#232028", "fog_color": "#4c5569", "fog_density": 0.011,
         "light_color": "#a38068", "mid_color": "#61565a", "shade_color": "#373a45",
-        "rim_color": "#d9a877", "water_color": "#3f6f7c",
+        "rim_color": "#d9a877", "water_color": "#3d5a64", "water_deep_color": "#22353f",
+        "water_foam_color": "#8fa3a5",
     },
     {  # notte con la luna: buio e quasi di un colore solo, ma dove batte la luna
         # la roccia e' chiara e i bordi sono d'argento; il fondo sparisce nel nero
         "label": "luna",
         "sky_color": "#11151f", "fog_color": "#1a212e", "fog_density": 0.009,
         "light_color": "#88a0c1", "mid_color": "#374153", "shade_color": "#282f3e",
-        "rim_color": "#b4cde6", "water_color": "#3f7e96",
+        "rim_color": "#b4cde6", "water_color": "#2f4d66", "water_deep_color": "#16202e",
+        "water_foam_color": "#7f9bb5",
     },
     {  # cielo coperto prima del temporale: luce piatta, senza ombre forti, e una
         # foschia chiara che si mangia le pareti e il fondo
         "label": "temporale",
         "sky_color": "#2d3338", "fog_color": "#586368", "fog_density": 0.04,
         "light_color": "#656d6d", "mid_color": "#525a59", "shade_color": "#42494e",
-        "rim_color": "#92a19c", "water_color": "#4d6b6a",
+        "rim_color": "#92a19c", "water_color": "#435c60", "water_deep_color": "#2b3d42",
+        "water_foam_color": "#8b9d9a",
     },
 ]
 # ---------------------------------------------------------------------------
@@ -497,6 +511,11 @@ MOODS = [
 
 FOG_TOP = -3.0  # la foschia del fondo comincia sotto questa quota: sotto il campo
 FLOOR_LOW, FLOOR_HIGH = -2.2, 2.4  # fra queste quote sta il campo: piu' in alto, piu' chiaro
+
+# La ghiaia del letto (l'acqua ci fa attorno i suoi cerchi), e la foschia: da che
+# distanza dalla camera, sotto che quota, quanto conta la profondita'.
+GRAVEL = {"gravel_cell": 0.5, "gravel_share": 0.55, "gravel_size": 0.085}
+FOG = {"fog_start": 26.0, "fog_top": FOG_TOP, "fog_depth_gain": 14.0}
 
 TERRAIN_LOOK = {
     # i tre toni: da quanto una faccia guarda il sole, e gli angoli chiusi
@@ -530,9 +549,34 @@ TERRAIN_LOOK = {
     "wet_tint": (0.72, 0.76, 0.82),
     "pebble_cell": 1.3, "pebble_share": 0.2, "pebble_size": 0.07,
     "pebble_light": 1.2, "pebble_shadow": 0.65,
-    "gravel_cell": 0.5, "gravel_share": 0.55, "gravel_size": 0.085,
-    # la foschia: da che distanza dalla camera, sotto che quota, quanto conta la profondita'
-    "fog_start": 26.0, "fog_top": FOG_TOP, "fog_depth_gain": 14.0,
+    **GRAVEL,
+    **FOG,
+}
+
+# Come si disegna l'acqua: i numeri di shaders/map_water.gdshader, dove ognuno e'
+# spiegato. Tempi in secondi di gioco.
+WATER_LOOK = {
+    "period": 120.0, "shore_lift": 0.2,
+    # il filo della riva
+    "shore_from": 0.04, "shore_wobble": 0.14, "shore_wobble_length": 1.7,
+    "shore_line": 0.05, "lap": 0.45, "lap_length": 3.1, "lap_seconds": 2.4,
+    # la vena scura in mezzo, e quanto copre l'acqua
+    "core_width": 1.05, "core_wobble": 0.55, "core_wobble_length": 3.6,
+    "core_wave": 0.07, "core_wave_length": 2.3, "core_wave_seconds": 1.5, "core_round": 0.6,
+    "deep_cover": 0.97, "ford_cover": 0.52,
+    # le strisce della corrente
+    "flow_speed": 1.9, "streak_life": 2.4, "streak_cell": (6.6, 0.42), "streak_share": 0.8,
+    "streak_length": 2.0, "streak_width": 0.05, "streak_bend": 0.12, "band_width": 0.12,
+    "streak_shore": 0.45, "ford_streak": 0.6,
+    # il ciglio dei guadi, i cerchi attorno ai sassi
+    "lip_width": 0.1, "lip_wobble": 0.3, "lip_wobble_length": 1.1, "lip_gap": 0.3,
+    "ring_from": 0.08, "ring_gap": 0.03, "ring_reach": 0.13, "ring_seconds": 1.6,
+    "ring_line": 0.03, "ring_tone": 0.7, "wake_length": 0.3, "wake_stretch": 3.0,
+    # la cascata: dove l'acqua lascia le rive, il ciglio, le strisce, la schiuma al piede
+    "fall_lift": 1.4, "fall_loosen": 2.2, "fall_half_width": 1.8, "fall_core_gap": 0.7,
+    "fall_speed": 5.0, "fall_life": 0.8, "fall_cell": (6.0, 0.12), "fall_share": 1.0,
+    "fall_length": 2.6, "fall_width": 0.1, "froth_wobble": 0.2,
+    **GRAVEL, **FOG,
 }
 
 # Il terreno si disegna a pezzi: quelli vicini al campo hanno tutte le altezze.
@@ -653,5 +697,11 @@ def build():
                     ford_width=ford_width, rock_shapes=shapes, rocks=rocks, light=light, mask=mask,
                     moods=MOODS, default_mood=DEFAULT_MOOD, max_ground_luma=MAX_GROUND_LUMA,
                     max_ground_saturation=MAX_GROUND_SATURATION, look=TERRAIN_LOOK,
+                    water=WaterBuild(
+                        look=WATER_LOOK, bed=(TORRENT_DEPTH, FORD_DEPTH),
+                        drop=(WATER_DROP, FORD_WATER_DROP), half_width=TORRENT_RADIUS + WATER_OVERLAP,
+                        ford_ramp=FORD_RAMP, step=WATER_STEP, source=WATER_SOURCE,
+                        fall_slope=WATER_FALL_SLOPE, froth=WATER_FROTH,
+                        fall_smooth=WATER_FALL_SMOOTH),
                     chunk_cells=CHUNK_CELLS, full_detail_margin=FULL_DETAIL_MARGIN,
                     half_detail_margin=HALF_DETAIL_MARGIN)

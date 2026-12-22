@@ -6,19 +6,24 @@ extends Node3D
 ##   --check         i controlli automatici. Nel pannello Output un "[ok]" o
 ##                   "[NO]" per controllo, poi la riga
 ##                   "Vetrina della mappa: tutto come previsto (N controlli)."
-##                   oppure l'elenco di cosa non va. I cinque controlli che
+##                   oppure l'elenco di cosa non va. I sei controlli che
 ##                   guardano l'immagine (vuoto, tinte piatte, scuro, non nero,
-##                   avanti e indietro) vogliono uno schermo: senza (--headless)
+##                   avanti e indietro, ritorno) vogliono uno schermo: senza (--headless)
 ##                   scrivono "[--]" e la riga finale dice quanti ne mancano.
 ##   --tour=DIR      salva in DIR, per ogni atmosfera e ogni punto del giro, la
 ##                   vista classica e quella del Focus girata:
 ##                   <atmosfera>_<punto>_<vista>.png
 ##   --at=X,Z        aggiunge al giro un punto a scelta (si chiama "punto"),
 ##                   per guardare un posto preciso della mappa
+##   --frames=DIR    salva in DIR l'acqua che si muove, dal punto di --at (o dal primo
+##                   guado): FRAME_COUNT immagini ogni FRAME_SECONDS di gioco, dalla
+##                   vista classica e da quella del Focus
+##   --speed=S       in --frames, la velocità del gioco (0.1 = come nel Focus)
+##   --mood=N        l'atmosfera con cui si parte (e quella di --frames)
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 21
+const EXPECTED_CHECKS: int = 27
 ## Di quanto può sbagliare una sonda, in unità (l'altezza è scritta a 16 bit).
 const PROBE_TOLERANCE: float = 0.02
 ## Quante sonde scrive il forno.
@@ -46,6 +51,11 @@ const MAX_MOOD_DRIFT: float = 1.0
 const SOFT_GAP: int = 4
 const SOFT_LEAST: int = 4
 const MAX_SOFT_PIXELS: int = 200
+## Il momento dell'acqua (secondi) in cui la si ferma per le immagini.
+const STILL_WATER_SECONDS: float = 10.0
+## La sequenza di --frames: quante immagini, e quanti secondi di gioco fra due.
+const FRAME_COUNT: int = 8
+const FRAME_SECONDS: float = 0.2
 ## Per essere "la parete" un ostacolo di roccia deve essere lungo almeno così.
 const WALL_MIN_LENGTH: float = 8.0
 
@@ -62,6 +72,9 @@ const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 var _check_mode: bool = false
 var _quit_at_end: bool = false
 var _tour_folder: String = ""
+var _frames_folder: String = ""
+var _mood: int = -1
+var _frames_speed: float = 1.0
 # Il punto in più chiesto con --at (x, z), se c'è.
 var _extra_point: Vector2 = Vector2.INF
 var _checks: int = 0
@@ -74,10 +87,14 @@ func _ready() -> void:
 	_camera.fov = camera_config.fov_degrees
 	if map != null:
 		_look(map.start, View.CLASSIC, 0.0)
+	if _mood >= 0:
+		_terrain.apply_mood(_mood)
 	if _check_mode:
 		await _run_checks()
 	if not _tour_folder.is_empty():
 		await _run_tour()
+	if not _frames_folder.is_empty():
+		await _run_frames()
 	if _check_mode:
 		_finish()
 	elif _quit_at_end:
@@ -92,6 +109,12 @@ func _read_args() -> void:
 			_quit_at_end = true
 		elif arg.begins_with("--tour="):
 			_tour_folder = arg.trim_prefix("--tour=")
+		elif arg.begins_with("--frames="):
+			_frames_folder = arg.trim_prefix("--frames=")
+		elif arg.begins_with("--speed="):
+			_frames_speed = arg.trim_prefix("--speed=").to_float()
+		elif arg.begins_with("--mood="):
+			_mood = arg.trim_prefix("--mood=").to_int()
 		elif arg.begins_with("--at="):
 			var numbers: PackedFloat64Array = arg.trim_prefix("--at=").split_floats(",")
 			if numbers.size() == 2:
@@ -193,6 +216,7 @@ func _run_tour() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(_tour_folder)
 	_filter.visible = true
+	_freeze_water()
 	var saved: int = 0
 	var gorge: Vector2 = _gorge_mouth()
 	var points: Array[Dictionary] = _tour_points()
@@ -204,19 +228,38 @@ func _run_tour() -> void:
 		for point: Dictionary in points:
 			for view: View in [View.CLASSIC, View.FOCUS]:
 				_look(point["at"], view, _turn_degrees() if view == View.FOCUS else 0.0)
-				saved += await _save_shot("%s_%s_%s" % [label, point["name"], VIEW_NAMES[view]])
+				saved += await _save_shot(_tour_folder, "%s_%s_%s" % [label, point["name"], VIEW_NAMES[view]])
 		# In più: su per la gola del torrente, dalla vista più bassa.
 		_look(gorge, View.WINDUP, 0.0)
-		saved += await _save_shot("%s_gola_%s" % [label, VIEW_NAMES[View.WINDUP]])
+		saved += await _save_shot(_tour_folder, "%s_gola_%s" % [label, VIEW_NAMES[View.WINDUP]])
 	_terrain.apply_mood(map.default_mood)
 	_look(map.start, View.CLASSIC, 0.0)
+	_terrain.on_sim_speed_changed(1.0)
 	print("Giro della mappa: %d immagini %s in %s" % [saved,
 			get_viewport().get_texture().get_size(), _tour_folder])
 
 
-func _save_shot(file_name: String) -> int:
+## La stessa vista in momenti vicini, per giudicare come si muove l'acqua.
+func _run_frames() -> void:
+	if not _has_screen():
+		print("La sequenza vuole uno schermo: rilancia con xvfb-run.")
+		return
+	DirAccess.make_dir_recursive_absolute(_frames_folder)
+	_filter.visible = true
+	_freeze_water()
+	var spot: Vector2 = _extra_point if _extra_point.is_finite() else map.fords[0]
+	for view: View in [View.CLASSIC, View.FOCUS]:
+		_look(spot, view, _turn_degrees() if view == View.FOCUS else 0.0)
+		for frame: int in FRAME_COUNT:
+			_terrain.set_water_time(STILL_WATER_SECONDS + frame * FRAME_SECONDS * _frames_speed)
+			await _save_shot(_frames_folder, "%s_%d" % [VIEW_NAMES[view], frame])
+	_terrain.on_sim_speed_changed(1.0)
+	print("Sequenza dell'acqua: %d immagini per vista in %s" % [FRAME_COUNT, _frames_folder])
+
+
+func _save_shot(folder: String, file_name: String) -> int:
 	var image: Image = await _grab()
-	var error: Error = image.save_png(_tour_folder.path_join(file_name + ".png"))
+	var error: Error = image.save_png(folder.path_join(file_name + ".png"))
 	if error != OK:
 		push_error("Giro della mappa: non riesco a scrivere %s (%s)." % [file_name,
 				error_string(error)])
@@ -248,10 +291,14 @@ func _run_checks() -> void:
 	_check_terrain()
 	for result: MapChecksRocks.Result in MapChecksRocks.run(map):
 		_check(result.what, result.ok, result.detail)
+	for result: MapChecksRocks.Result in await MapChecksWater.run(map, _terrain):
+		_check(result.what, result.ok, result.detail)
 	if not _has_screen():
-		for what: String in ["vuoto", "tinte piatte", "scuro", "non nero", "avanti e indietro"]:
+		for what: String in ["vuoto", "tinte piatte", "scuro", "non nero", "avanti e indietro",
+				"ritorno"]:
 			_skip(what)
 		return
+	_freeze_water()
 	# La partenza pulita: l'immagine prima che qualcuno tocchi l'atmosfera.
 	_filter.visible = true
 	_look(map.start, View.CLASSIC, 0.0)
@@ -260,6 +307,19 @@ func _run_checks() -> void:
 	await _check_flat_tones()
 	await _check_dark()
 	await _check_back_and_forth(clean_start)
+	# L'acqua al guado, da vicino e senza filtro: deve cambiare solo lei.
+	_filter.visible = false
+	_look(map.fords[0], View.FOCUS, 0.0)
+	var wrap: MapChecksRocks.Result = await MapChecksWater.check_wrap(_terrain, _grab)
+	_check(wrap.what, wrap.ok, wrap.detail)
+	_filter.visible = true
+	_terrain.on_sim_speed_changed(1.0)
+
+
+## Ferma l'acqua sempre nello stesso momento: le immagini si possono confrontare.
+func _freeze_water() -> void:
+	_terrain.on_sim_speed_changed(0.0)
+	_terrain.set_water_time(STILL_WATER_SECONDS)
 
 
 func _check_data() -> void:

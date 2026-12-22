@@ -77,7 +77,7 @@ static func _check_inside(map: MapData, tops: PackedFloat32Array) -> Result:
 		var inside: bool = false
 		for obstacle: MapObstacle in map.obstacles:
 			if obstacle.kind != MapObstacle.Kind.WATER:
-				inside = inside or _distance(spot, obstacle) <= obstacle.radius
+				inside = inside or distance(spot, obstacle) <= obstacle.radius
 		if not inside:
 			wrong.append(_place(spot))
 	return Result.new("dentro le forme", tall > 0 and wrong.is_empty(),
@@ -88,7 +88,7 @@ static func _check_inside(map: MapData, tops: PackedFloat32Array) -> Result:
 ## Dentro il campo niente copre troppo: si guarda ogni vertice che sta dalla parte
 ## dove si cammina, anche quelli di una roccia del bordo che sporge.
 static func _check_low(map: MapData) -> Result:
-	var stop_line: PackedVector2Array = _stop_line(map)
+	var stop_line: PackedVector2Array = stop_line_of(map)
 	var inside: int = 0
 	var highest: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
@@ -178,7 +178,7 @@ static func _check_border(map: MapData) -> Result:
 			border = obstacle
 		elif obstacle.kind == MapObstacle.Kind.WATER:
 			water = obstacle
-	var stop_line: PackedVector2Array = _stop_line(map)
+	var stop_line: PackedVector2Array = stop_line_of(map)
 	if border == null or stop_line.is_empty() or map.border_check_step <= 0.0:
 		return Result.new("bordo chiuso", false, "manca il bordo, o il passo con cui guardarlo")
 	var faces: Array[PackedVector3Array] = _placed_faces(map)
@@ -195,7 +195,7 @@ static func _check_border(map: MapData) -> Result:
 		var on_border: Vector2 = _nearest(stop, border)
 		var out: Vector2 = (on_border - stop).normalized()
 		var kind: int = 0
-		if water != null and _distance(stop, water) <= water.radius + map.border_water_margin:
+		if water != null and distance(stop, water) <= water.radius + map.border_water_margin:
 			kind = 1
 			if last_kind != 1:
 				mouths.append(PackedVector2Array())
@@ -233,7 +233,7 @@ static func _check_border(map: MapData) -> Result:
 
 
 ## La linea dove si ferma chi cammina: dentro il bordo, a un raggio da lui.
-static func _stop_line(map: MapData) -> PackedVector2Array:
+static func stop_line_of(map: MapData) -> PackedVector2Array:
 	for obstacle: MapObstacle in map.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER:
 			var lines: Array[PackedVector2Array] = Geometry2D.offset_polygon(obstacle.points,
@@ -359,7 +359,8 @@ static func _along(points: PackedVector2Array, step: float) -> PackedVector2Arra
 	return found
 
 
-static func _distance(spot: Vector2, obstacle: MapObstacle) -> float:
+## Quanto dista un punto dalla linea di un ostacolo (serve anche a MapChecksWater).
+static func distance(spot: Vector2, obstacle: MapObstacle) -> float:
 	return spot.distance_to(_nearest(spot, obstacle))
 
 

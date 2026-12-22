@@ -45,6 +45,24 @@ extends Resource
 ## la seconda una su due; più lontano una su quattro.
 @export var terrain_full_detail_margin: float = 0.0
 @export var terrain_half_detail_margin: float = 0.0
+## Come si disegna l'acqua: il materiale (shaders/map_water.gdshader) coi suoi numeri.
+@export var water_material: ShaderMaterial
+## Quanto è scavato il letto del torrente, e quanto l'acqua sta sotto le rive: di
+## solito (x) e ai guadi (y).
+@export var water_bed: Vector2 = Vector2.ZERO
+@export var water_drop: Vector2 = Vector2.ZERO
+## Mezza larghezza del nastro dell'acqua: i suoi orli finiscono dentro le rive.
+@export var water_half_width: float = 0.0
+## Ogni quanto il nastro ha una fila di punti, e di quanto prosegue a monte
+## dentro la roccia, perché non si veda dove comincia.
+@export var water_step: float = 0.0
+@export var water_source: float = 0.0
+## Da che pendenza del fondo l'acqua comincia a cadere (x) e da quale cade del tutto
+## (y), in unità per unità; e quanto è lunga la schiuma al piede.
+@export var water_fall_slope: Vector2 = Vector2.ZERO
+@export var water_froth: float = 0.0
+## La cascata non segue gli spigoli del fondo: li smussa su questo spazio.
+@export var water_fall_smooth: float = 0.0
 @export var obstacles: Array[MapObstacle] = []
 ## Le rocce: le forme, e dove sta ognuna. Una roccia sono ROCK_STRIDE numeri di
 ## fila: x, z, girata in radianti, scala, quale forma. Nella forma la quota 0 è
@@ -57,6 +75,8 @@ extends Resource
 ## dell'ostacolo d'acqua e più lontani di ford_width / 2 da ogni guado. Sulle
 ## rive il varco dove si passa è più stretto di così.
 @export var ford_width: float = 0.0
+## In quanto spazio, oltre il cerchio del guado, il letto torna profondo.
+@export var ford_ramp: float = 0.0
 ## Le misure della ricetta con cui la mappa è stata sfornata.
 @export var max_walk_slope_degrees: float = 0.0
 @export var max_screen_drop: float = 0.0
