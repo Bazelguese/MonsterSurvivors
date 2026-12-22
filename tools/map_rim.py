@@ -41,8 +41,8 @@ class Site:
 # quanto la camera permette e non di piu' ("roccia vicina", scelta di Davide). Il limite lo
 # calcola eye_ceiling (tools/map_view.py), punto per punto, dalle viste vere del gioco: e' la
 # regola del controllo "occhio fuori" letta al contrario. Ne esce questo, andando verso fuori:
-# pietre alte al petto dove ci si ferma (vedi le rocce, piu' sotto), dietro di loro un banco
-# rotto in scalini, poi la parete a gradoni, che sale fin dove arriva la camera piu' lontana,
+# pietre alte al petto dove ci si ferma (le mette map_canyon.py: ROCK_LAYOUT), dietro di loro
+# un banco rotto dalle frane, poi la parete a gradoni, che sale fin dove arriva la camera piu' lontana,
 # e li' le grandi pareti. Le distanze sono dal punto in cui ci si ferma (il bordo sta
 # BORDER_RADIUS piu' in la'), le quote sono del mondo dove non e' detto altro.
 CEILING_STEPS = 23  # in quante tappe si guarda ogni passaggio fra due viste, per fare il limite
@@ -54,52 +54,54 @@ CEILING_SLACK = 0.1  # il terreno resta questo tanto sotto il limite...
 # questo da qui in la' la parete a gradoni quasi smette di salire.
 FAR_SLACK, FAR_SLACK_FROM = 1.5, (15.0, 16.0)
 
-# Il banco, subito dietro le pietre: non corre parallelo al bordo e non e' alto uguale
-# dappertutto. Comincia a salire fra queste due distanze oltre il bordo, secondo il posto (a
-# macchie larghe circa cosi'). Su questa parte del bordo (a tratti larghi cosi') sale in due
-# scalini: il primo arriva a questa parte della sua altezza, e il secondo viene dopo un
-# ripiano largo fra tanto e tanto (macchie larghe l'ultimo numero); altrove sale tutto in una
-# volta. Uno scalino sale in questo spazio. In cima il banco arriva dove il limite permette,
-# al piu' BENCH_HEIGHT sul fondo, e sotto il limite lascia BENCH_ROOM (ci stanno le schegge).
-BENCH_START, BENCH_START_WIDTH = (1.0, 2.6), 11.0
-BENCH_LOW_SHARE, BENCH_LOW_WIDTH = 0.4, 12.0
-BENCH_STEP = 0.65
-BENCH_TREAD = (0.8, 2.2, 8.0)
-BENCH_RISER = 0.8
-BENCH_HEIGHT = 1.7
+# Chi disegna il terreno (shaders/map_terrain.gdshader) tratta in due modi diversi la roccia
+# sotto e sopra i 37 gradi: sotto e' "piano", e ci mette un nastro a ogni strato (uno ogni
+# mezza unita' di quota: su un pendio al sole, tante righe chiare come le curve di livello di
+# una carta); sopra e' "parete", con un tono solo. Per questo qui la roccia e' fatta di
+# ripiani piani e di alzate ripide, e le alzate sono poche e alte. Un'alzata sale sempre in
+# questo spazio, misurato sul terreno e non in celle: cosi' la sua pendenza e' la stessa per
+# tutta la sua lunghezza anche dove corre di sbieco alla griglia delle altezze, e il tono non
+# le salta avanti e indietro (erano le file di macchie tonde).
+RISER = 0.75
+# Prima di tagliarlo a gradoni, il limite si liscia su questa larghezza (senza mai salire):
+# la camera lo fa salire a scalini piccolissimi che seguono la griglia, e il filo di una
+# cengia che li seguisse sarebbe a dente di sega.
+STEP_SMOOTH = 1.0
+
+# Il banco, subito dietro le pietre: uno scalino solo, alto BENCH_HEIGHT sul fondo (meno dove
+# il limite non lo permette: sotto il limite lascia BENCH_ROOM, ci stanno le schegge), che
+# non corre parallelo al bordo. Comincia a salire fra queste due distanze oltre il bordo,
+# secondo il posto (a macchie larghe circa cosi'), e sale in BENCH_RISER: largo, perche' con
+# la sua altezza un'alzata stretta avrebbe proprio la pendenza a cui, sul lato est, chi
+# disegna passa dal tono di mezzo all'ombra, e la sua faccia veniva a chiazze.
+BENCH_START, BENCH_START_WIDTH = (1.0, 4.2), 11.0
+BENCH_RISER = 1.6
+BENCH_HEIGHT = 1.65
 BENCH_ROOM = 0.35
-# I suoi ripiani stanno a queste altezze sul fondo, una sopra l'altra (le alzate si ripetono
-# in giro), e fra l'una e l'altra lo scalino e' netto: il limite della camera sale a
-# scalini piccolissimi, e un banco che li seguisse avrebbe pendii appena accennati, che chi
-# disegna rende come file di macchie tonde.
-BENCH_RISES = (0.55, 0.45, 0.65)
-# Nelle rientranze (le stesse della parete a gradoni, piu' sotto) il banco e' piu' basso di
-# questa parte e comincia tanto piu' in la'; e ogni tanto cosi', lungo il bordo, una frana lo
-# taglia quasi fino a terra (ne resta questa parte), larga questa parte del passo. I fianchi
-# di rientranze, tratti bassi e frane sono scalini netti, larghi circa BENCH_EDGE: un pendio
-# largo e dolce prenderebbe la luce come un'asse posata li'.
-BAY_DROP, BAY_PUSH = 0.35, 1.0
-BREACH, BREACH_EVERY = 0.3, 15.0
-BREACH_SHARE = (0.66, 0.8)
-BENCH_EDGE = 0.6
-# Dietro il banco, la parete a gradoni: cenge strette a quote fisse, come gli strati della
-# roccia, e fra una e l'altra un'alzata ripida. Da questa quota in su, una cengia ogni tanto
-# (le alzate si ripetono in giro); un'alzata sale sempre in un paio di celle delle altezze,
-# e la cengia e' larga quanto il limite della camera ci mette a salire alla quota dopo. Le
-# quote ondeggiano di tanto, su questa larghezza.
+# Nelle rientranze (le stesse della parete a gradoni, piu' sotto) comincia tanto piu' in la'.
+# Ogni tanto cosi', lungo il bordo, una frana lo porta via del tutto: dove il rumore letto in
+# giro al campo supera BREACH_SHARE.
+BAY_PUSH = 2.5
+BREACH_EVERY, BREACH_SHARE = 15.0, 0.64
+# Dietro il banco, la parete a gradoni: poche cenge larghe a quote fisse, come gli strati
+# della roccia, e fra una e l'altra un'alzata alta e ripida. Da questa quota in su, una
+# cengia ogni tanto (le alzate si ripetono in giro); la cengia e' larga quanto il limite
+# della camera ci mette a salire alla quota dopo, e siccome il fondo, le rientranze e
+# l'ondeggiare delle quote cambiano da un posto all'altro, le alzate non corrono parallele:
+# si avvicinano, si uniscono e finiscono. Le quote ondeggiano di tanto, su questa larghezza.
 TERRACE_FROM = -8.0
-TERRACE_RISES = (1.8, 1.3, 2.3, 1.5, 2.0)
+TERRACE_RISES = (2.4, 3.0, 2.6, 3.2)
 # Comincia dietro il banco, fra queste due distanze: prima, dove il limite e' ancora basso e
 # quasi piano, un'alzata si stenderebbe in un pendio largo e dolce, che prende la luce come
 # un'asse posata sul ripiano.
 WALL_FROM = (6.5, 8.5)
-TERRACE_WOBBLE, TERRACE_WOBBLE_WIDTH = 0.6, 38.0
+TERRACE_WOBBLE, TERRACE_WOBBLE_WIDTH = 1.0, 38.0
 # Rientranze e speroni: la parete non corre parallela al bordo. Nelle rientranze (larghe
 # circa cosi') resta piu' bassa di tanto e il ripiano del banco si allunga; piu' in la' le
 # recupera, e li' e' piu' ripida. Crescono fra le prime due distanze, si spengono fra le altre.
-RECESS, RECESS_WIDTH = 2.4, 19.0
-RECESS_SHARE = (0.15, 0.5, 0.33)  # da che punto a che punto del rumore c'e' la rientranza; e che parte del posto prende, per il banco
-RECESS_FROM, RECESS_END = (6.5, 9.0), (11.5, 15.0)
+RECESS, RECESS_WIDTH = 3.0, 19.0
+RECESS_SHARE = (0.15, 0.5)  # da che punto a che punto del rumore c'e' la rientranza
+RECESS_FROM, RECESS_END = (5.0, 7.5), (11.5, 15.0)
 # Le grandi pareti, oltre dove arriva la camera. Il loro piede sta questo tanto oltre la
 # portata dell'occhio piu' lontano, e piu' in la' ancora di al piu' tanto, a macchie larghe
 # cosi'; di li' la roccia sale in questo spazio fino alla prima quota, poi: (distanza oltre
@@ -188,20 +190,37 @@ def levels(rises, lowest):
     return np.array(found)
 
 
-def stepped(value, rises, lowest):
-    """Una tabella di quote portata sui suoi gradoni (da `lowest` in su, alti `rises`, a
-    giro): ogni punto scende alla cengia sotto di lui, e fra una cengia e l'altra l'alzata
-    sale in un paio di celle, ovunque. Cosi' la
-    roccia e' o piana o ripida: su una mezza costa larga chi disegna stenderebbe le fasce
-    degli strati a macchie tonde. Mai piu' in alto delle quote date: prima di ammorbidire
-    l'alzata ogni punto prende il piu' basso dei vicini."""
-    steps = levels(rises, lowest)
-    flat = steps[np.clip(np.searchsorted(steps, value, side="right") - 1, 0, len(steps) - 1)]
+def lower_smooth(table, reach):
+    """La tabella lisciata senza mai salire: ogni punto prende il piu' basso dei vicini fino a
+    `reach` celle, poi la media degli stessi vicini."""
+    span = range(-reach, reach + 1)
     for pick in (np.minimum.reduce, lambda near: np.mean(near, axis=0)):
-        around = np.pad(flat, 1, mode="edge")
-        flat = pick([around[1 + down:around.shape[0] - 1 + down, 1 + across:around.shape[1] - 1 + across]
-                     for down in (-1, 0, 1) for across in (-1, 0, 1)])
-    return flat
+        around = np.pad(table, reach, mode="edge")
+        table = pick([around[reach + down:around.shape[0] - reach + down, reach + across:around.shape[1] - reach + across]
+                      for down in span for across in span])
+    return table
+
+
+def edge_distance(field, cell):
+    """Quanto dista ogni punto dalla linea dove `field` passa per lo zero, contato con la sua
+    pendenza li': piu' di zero dalla parte dove `field` e' positivo."""
+    down, across = np.gradient(field, cell)
+    return field / np.maximum(np.hypot(down, across), 1e-6)
+
+
+def stepped(value, rises, lowest, cell):
+    """Una tabella di quote portata sui suoi gradoni (da `lowest` in su, alti `rises`, a
+    giro): ogni punto scende alla cengia sotto di lui, e sotto il filo di ogni cengia
+    l'alzata scende alla cengia prima in RISER unita' di terreno. Mai piu' in alto delle
+    quote date."""
+    smooth = lower_smooth(value, round(STEP_SMOOTH / cell))
+    steps = levels(rises, lowest)
+    at = np.clip(np.searchsorted(steps, smooth, side="right") - 1, 0, len(steps) - 2)
+    low, high = steps[at], steps[at + 1]
+    # Quanto manca al filo della cengia di sopra, contato con la pendenza che ha li' la tabella.
+    down, across = np.gradient(smooth, cell)
+    short = (high - smooth) / np.maximum(np.hypot(down, across), 1e-6)
+    return np.minimum(high - (high - low) * np.clip(short / RISER, 0.0, 1.0), smooth)
 
 
 def patches(x, z, width, seed):
@@ -209,13 +228,13 @@ def patches(x, z, width, seed):
     return np.clip(0.5 + noise(x, z, width, seed), 0.0, 1.0)
 
 
-def along_rim(site, every, share, seed):
-    """Tacche che vanno dritte verso il centro del campo, una ogni `every` circa lungo il
-    bordo: fra 0 e 1, piene dove il rumore supera `share`. Il rumore si legge su un cerchio
-    largo quanto il campo."""
+def along_rim(site, every, seed):
+    """Un rumore fra 0 e 1 che cambia solo girando attorno al campo, ogni `every` circa lungo
+    il bordo: si legge su un cerchio largo quanto il campo, quindi cio' che ne esce va dritto
+    verso il centro."""
     x, z = site.x, site.z
     ring = site.field / 2 / np.maximum(np.hypot(x, z), 1.0)
-    return smoothstep(*share, 0.5 + 0.5 * noise(x * ring, z * ring, every, seed))
+    return 0.5 + 0.5 * noise(x * ring, z * ring, every, seed)
 
 
 def south_gorge(site, away):
@@ -245,27 +264,16 @@ def south_gorge(site, away):
     return carved, lip
 
 
-def stretches(x, z, width, share, seed):
-    """Tratti larghi circa `width` che prendono la parte `share` del posto: 1 dentro, 0 fuori,
-    col passaggio largo circa BENCH_EDGE."""
-    edge = 0.5 * BENCH_EDGE / width
-    return smoothstep(1.0 - share - edge, 1.0 - share + edge, patches(x, z, width, seed))
-
-
 def bench(site, room, bay):
     """Il banco dietro le pietre: quanto sale sul fondo in ogni punto, potendo salire al piu'
     `room`. `bay` dice dove sono le rientranze."""
-    x, z, outside = site.x, site.z, site.outside
-    breach = along_rim(site, BREACH_EVERY, BREACH_SHARE, site.seed + 14)
-    full = (np.clip(room - BENCH_ROOM, 0.0, BENCH_HEIGHT) * (1.0 - BAY_DROP * bay)
-            * (1.0 - (1.0 - BREACH) * breach))
-    first = 1.0 - (1.0 - BENCH_STEP) * stretches(x, z, BENCH_LOW_WIDTH, BENCH_LOW_SHARE, site.seed + 15)
+    x, z = site.x, site.z
     start = (BENCH_START[0] + (BENCH_START[1] - BENCH_START[0]) * patches(x, z, BENCH_START_WIDTH, site.seed + 12)
              + BAY_PUSH * bay)
-    least, most, width = BENCH_TREAD
-    second = start + BENCH_RISER + least + (most - least) * patches(x, z, width, site.seed + 16)
-    return full * (first * smoothstep(start, start + BENCH_RISER, outside)
-                   + (1.0 - first) * smoothstep(second, second + BENCH_RISER, outside))
+    # Quanto si e' dentro il banco: oltre la linea dove comincia, e fuori dalle frane.
+    inside = np.minimum(edge_distance(site.outside - start, site.cell),
+                        edge_distance(BREACH_SHARE - along_rim(site, BREACH_EVERY, site.seed + 14), site.cell))
+    return np.minimum(BENCH_HEIGHT * np.clip(inside / BENCH_RISER, 0.0, 1.0), np.maximum(room - BENCH_ROOM, 0.0))
 
 
 def headroom(site, ceiling, away):
@@ -282,14 +290,13 @@ def terraces(site, room, away):
     """Banco e parete a gradoni: quanto salgono sul fondo, potendo salire al piu' `room`."""
     x, z, plain = site.x, site.z, site.plain
     # La parete a gradoni: il limite, meno le rientranze, portato sulle cenge.
-    bay = smoothstep(*RECESS_SHARE[:2], noise(x, z, RECESS_WIDTH, site.seed + 2))
-    sharp = stretches(x, z, RECESS_WIDTH, RECESS_SHARE[2], site.seed + 2)
+    bay = smoothstep(*RECESS_SHARE, noise(x, z, RECESS_WIDTH, site.seed + 2))
     recess = RECESS * bay * smoothstep(*RECESS_FROM, away) * (1.0 - smoothstep(*RECESS_END, away))
     wobble = TERRACE_WOBBLE * noise(x, z, TERRACE_WOBBLE_WIDTH, site.seed + 11)
     held = BENCH_HEIGHT * (1.0 - smoothstep(*WALL_FROM, away))
-    wall = stepped(plain + room - recess - wobble - held, TERRACE_RISES, TERRACE_FROM) + wobble
-    return (np.maximum(wall - plain, stepped(bench(site, room, sharp), BENCH_RISES, 0.0))
-            * smoothstep(BENCH_START[0], BENCH_START[0] + BENCH_RISER, site.outside))
+    wall = stepped(plain + room - recess - wobble - held, TERRACE_RISES, TERRACE_FROM, site.cell) + wobble
+    return (np.maximum(wall - plain, bench(site, room, bay))
+            * np.clip((site.outside - BENCH_START[0]) / BENCH_RISER, 0.0, 1.0))
 
 
 def great_walls(site, rise, away, reach):

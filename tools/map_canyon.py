@@ -390,6 +390,9 @@ TALUS_AWAY, TALUS_AWAY_MAX = 0.6, 2.6  # quanto lontano, di solito e al massimo
 # oltre il bordo, dove c'e' posto sotto il limite della camera.
 SCREE_EVERY = (1.2, 4.0)
 SCREE_AWAY = (2.4, 7.2)
+# Solo dove il terreno sotto la scheggia e' quasi piano: cambia quota al piu' di tanto. A
+# cavallo di un'alzata il suo fianco verso valle si vedrebbe come un gambo scuro.
+SCREE_LEVEL = 0.3
 
 ROCK_LAYOUT = RockLayout(
     seed=ROCK_SEED, wall=WALL_ROCKS, wall_sidestep=WALL_SIDESTEP, groups=BOULDER_ROCKS,
@@ -402,7 +405,7 @@ ROCK_LAYOUT = RockLayout(
     front_gap=BORDER_FRONT_GAP, front_fan=BORDER_FRONT_FAN,
     front_tries=BORDER_FRONT_TRIES, front_ahead=BORDER_FRONT_AHEAD,
     talus_every=TALUS_EVERY, talus_away=TALUS_AWAY, talus_away_max=TALUS_AWAY_MAX,
-    scree_every=SCREE_EVERY, scree_away=SCREE_AWAY, low=MAX_DECOR,
+    scree_every=SCREE_EVERY, scree_away=SCREE_AWAY, scree_level=SCREE_LEVEL, low=MAX_DECOR,
     least=BORDER_LEAST, slabs=BORDER_SLABS, sun_facing=BORDER_SUN_FACING,
     sun=tuple(-reach / math.hypot(*SHADOW_REACH) for reach in SHADOW_REACH),
     water_margin=BORDER_WATER_MARGIN,

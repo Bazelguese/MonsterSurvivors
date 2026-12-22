@@ -55,6 +55,7 @@ class RockLayout:
     talus_away_max: float
     scree_every: tuple[float, float]  # le schegge sul ripiano oltre il bordo: ogni quanto...
     scree_away: tuple[float, float]  # ...e a che distanza dal bordo
+    scree_level: float  # solo dove il terreno sotto la scheggia cambia quota al piu' di tanto
     low: float  # fino a questa altezza una roccia e' decorazione, e non chiude niente
     least: float  # una roccia del bordo piu' bassa di cosi' non si mette
     slabs: tuple  # le forme a lastra: hanno una faccia larga, che al sole sembra una cassa...
@@ -406,10 +407,14 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, ceilin
         low, high = layout.chip_tall
         rock = make(layout.chip, rng.uniform(low, high), rng.uniform(-180, 180),
                     spot + out * rng.uniform(*layout.scree_away))
-        # Su un gradino sporgerebbe piu' di una decorazione: li' non si mette.
+        # Su un gradino sporgerebbe piu' di una decorazione, e a cavallo di un'alzata mostrerebbe
+        # il fianco come un gambo: li' non si mette.
         over = place_points(rock, seen[layout.chip])
-        tall = float((ground(rock[0], rock[1]) + over[:, 1] - ground(over[:, 0], over[:, 2])).max())
-        if walled(spot, out) and tall < layout.low and rock[3] * tops[layout.chip] <= room(rock) and sound(rock):
+        under = ground(over[:, 0], over[:, 2])
+        tall = float((ground(rock[0], rock[1]) + over[:, 1] - under).max())
+        level = float(under.max() - under.min()) <= layout.scree_level
+        if (walled(spot, out) and level and tall < layout.low and rock[3] * tops[layout.chip] <= room(rock)
+                and sound(rock)):
             rocks.append(rock)
         mark += rng.uniform(*layout.scree_every)
     return rocks
