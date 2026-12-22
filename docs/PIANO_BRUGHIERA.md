@@ -1,6 +1,6 @@
 # L'aspetto della brughiera
 
-*2026-12-22. Chiesto da Davide. Completa `docs/PIANO_ZONE.md`. **Tutto quello che c'è qui è una proposta di Claude e aspetta la sua scelta.** Niente è costruito nel gioco: tre versioni sono state provate in una copia a parte e mandate in video.*
+*2026-12-22. Chiesto da Davide. Completa `docs/PIANO_ZONE.md`. **Deciso da Davide il 2026-12-22, dopo il video: tutte e tre le versioni, una dopo l'altra.** I minuti del cambio, i fiori gialli e i numeri sono proposte di Claude. Niente è costruito nel gioco: le versioni sono state provate in una copia a parte (materiale in `docs/prove/brughiera/`).*
 
 Regole già decise da Davide che valgono qui: sfondi cupi e squadra sempre leggibile (2026-12-01); fulmine = brughiera sotto un temporale, pianura aperta di erica e rocce (2026-12-19).
 
@@ -23,7 +23,18 @@ Così la mappa si legge guardandola, e un posto liberato resta un posto diverso.
 
 I numeri dicono quanto un colore è lontano da quello del fondo: più alto = si vede meglio. Sono misurati su un fotogramma per versione; gli elementi col loro colore di `data/types/`. In tutte e tre l'orda è chiara quanto il terreno: la stacca il colore, col bordo lilla e gli occhi rossi.
 
-**Consiglio: tutte e tre, una dopo l'altra.** Ferro all'inizio, Ruggine da metà partita, Notte negli ultimi minuti. Si capisce che ore sono senza guardare l'orologio, e la notte in cui l'orda si vede peggio è anche la più pericolosa. Costa poco: fra una versione e l'altra cambiano solo i colori. Se ne serve una sola, **Ferro**: è la più equilibrata, e la più vicina al temporale già scelto.
+### Il giorno che passa
+
+| Minuti | Aspetto | Atto (`PIANO_EVENTI.md`, sezione 2) |
+| --- | --- | --- |
+| 0:00-10:00 | **Ferro** | Ci si scalda, un'occasione |
+| 10:00-15:00 | **Ruggine** | Una minaccia: ora tocca a loro |
+| 15:00-20:00 | **Notte** | Il grande momento, poi il boss |
+
+- Il cambio è lento, circa 30 secondi: ci si accorge che è cambiato, non che sta cambiando.
+- **La tana ha la luce dell'ora in cui si entra.** Chi sfida il gigante presto lo trova sotto la pioggia, chi arriva alle 20:00 di notte.
+- Cambiano solo i colori: nessuna regola, nessuna penalità.
+- **Da sistemare prima**, perché ognuna dura diversi minuti: in Ruggine il colore della Terra (bordo più chiaro attorno a mostri ed effetti, o rame meno acceso), nella Notte l'orda (bordo lilla un po' più forte).
 
 ## 3. Regole del disegno
 
@@ -38,7 +49,7 @@ I numeri dicono quanto un colore è lontano da quello del fondo: più alto = si 
 
 ## 4. In che ordine
 
-- **Prova 1:** terreno, erba, rocce e l'onda del verde. La domanda di quella prova è un'altra, ma l'onda è il premio che si vede.
+- **Prova 1:** terreno, erba, rocce e l'onda del verde, con il solo aspetto Ferro. La domanda di quella prova è un'altra, ma l'onda è il premio che si vede.
 - **Prova 3:** il temporale che attraversa la mappa, il giorno che passa.
 
 ## 5. Note per chi costruisce

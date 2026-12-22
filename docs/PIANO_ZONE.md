@@ -1,6 +1,6 @@
 # La brughiera del temporale: progetto della prova
 
-*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **In attesa dell'ok di Davide, che arriva dopo la mappa 3D del canyon** (ramo `claude/affectionate-ritchie-mm6qi9`, PR 88, `docs/PIANO_CANYON.md`). Tutti i numeri sono segnaposto. L'aspetto è in `docs/PIANO_BRUGHIERA.md` (in attesa della scelta di Davide). Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
+*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **In attesa dell'ok di Davide, che arriva dopo la mappa 3D del canyon** (ramo `claude/affectionate-ritchie-mm6qi9`, PR 88, `docs/PIANO_CANYON.md`). Tutti i numeri sono segnaposto. L'aspetto è in `docs/PIANO_BRUGHIERA.md` (tre aspetti in sequenza, scelto da Davide). Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
 
 **Deciso da Davide:**
 - nella tana entra il giocatore, quando vuole;
