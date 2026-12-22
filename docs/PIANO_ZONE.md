@@ -27,7 +27,7 @@ Oggi la mappa ha le colline, ma nessun motivo per andare in un posto invece che 
 
 ## 2. Le regole
 
-**La partita.** Si parte vicino al centro di una mappa di 380 unità di lato (oggi 200, quasi quattro volte la superficie). Cinque roccaforti, 14 attività sparse, la tana. Dopo due roccaforti la tana si apre. A 20:00 il boss arriva ovunque si sia.
+**La partita.** Si parte vicino al centro di una mappa di 480 unità di lato (oggi 200, quasi sei volte la superficie; era 380, allargata coi conti di `PIANO_STRADA.md`). Cinque roccaforti, 14 attività sparse, la tana. Dopo due roccaforti la tana si apre. A 20:00 il boss arriva ovunque si sia.
 
 I 20 minuti sono **tempo di gioco**, come i 10 di oggi: il Focus rallenta l'orologio, quindi la partita vera dura di più. Nella partita automatica, che apre il Focus ogni 7 secondi, 10 minuti veri sono 5:30-6:50 di gioco: a quel ritmo 20 minuti diventano 30-35. Chi usa meno il Focus ci mette meno.
 
@@ -39,7 +39,7 @@ I 20 minuti sono **tempo di gioco**, come i 10 di oggi: il Focus rallenta l'orol
 2. Chi viene battuto abbassa il numero e non torna.
 3. Attorno al domatore ce ne sono sempre abbastanza: 120 vivi alla prima roccaforte, 260 all'ultima, mai più di 300. Finché l'esercito ne ha, quelli che cadono vengono rimpiazzati subito: **una squadra più forte finisce prima**.
 4. Quando ne resta il 20% esce il guardiano (gli élite di oggi). Battuto lui, la roccaforte è libera, e il guardiano dà **tutti e due**: il patto con lui, come oggi con gli élite, e un cimelio scelto fra tre **(deciso da Davide il 2026-12-22)**. Con la riserva piena il patto chiede chi lasciare, come oggi.
-5. I superstiti scappano nelle altre e danno l'allarme: ognuna arriva a 150 nemici in più.
+5. I superstiti scappano nelle altre e danno l'allarme: ognuna arriva a 150 nemici in più. Partono a gruppi, e in sella si raggiungono: dove si fermano, i rinforzi non arrivano (`PIANO_STRADA.md`, sezione 5).
 6. Ogni 4 minuti dalla tana parte una **colonna di 150 nemici** verso la roccaforte ancora in piedi più vicina. Si vede marciare: si intercetta, oppure quei 150 si sommano all'esercito.
 7. Se si esce, l'orda insegue solo fino a poco fuori dal bordo (già scelto da Davide in `IDEE_MONDO.md`). Chi resta indietro torna nel numero: scappare non consuma l'esercito, ma non lo riempie neanche.
 8. Fra una roccaforte e l'altra girano pattuglie piccole, tolte dall'esercito più vicino. Anche loro contano.
@@ -72,7 +72,7 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 
 Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorarla costa solo il premio.
 
-**In sella.** Fuori dalle roccaforti il domatore sale su un suo mostro e va al doppio (12 unità al secondo). Quel mostro intanto non attacca.
+**In sella.** Fuori dalle roccaforti il domatore sale su un suo mostro e va al doppio (12 unità al secondo). Quel mostro intanto non attacca. Slancio, carica d'ingresso, otto andature e cosa si incontra per strada sono in **`docs/PIANO_STRADA.md`**.
 
 **I luoghi** *(chiesto da Davide, 2026-12-22)*. Ognuno degli otto ha la sua battaglia, sempre uguale: da dove arriva l'orda e una cosa che succede solo lì. Tutto in **`docs/PIANO_LUOGHI.md`**.
 
@@ -101,7 +101,7 @@ Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica
 | Un quarto di mappa | La terra è la stessa | Quale quarto, e la sua regola (4) |
 | Il boss | Si entra quando si vuole | Chi è |
 
-**I luoghi.** Cerchio di pietre (-98, -72), Quercia folgorata (104, -66), Fonte calda (-114, 80), Cresta di ferro (120, 84), Grande nido (4, 128), Torre caduta (4, 8), Torbiera (-156, -2), Mulino spezzato (156, 6). Tana in (0, -142), (-150, -146) o (150, -146). I tre luoghi che non sono roccaforti restano da vedere.
+**I luoghi** (posizioni sulla mappa da 380: per quella da 480 si moltiplicano per 1,26). Cerchio di pietre (-98, -72), Quercia folgorata (104, -66), Fonte calda (-114, 80), Cresta di ferro (120, 84), Grande nido (4, 128), Torre caduta (4, 8), Torbiera (-156, -2), Mulino spezzato (156, 6). Tana in (0, -142), (-150, -146) o (150, -146). I tre luoghi che non sono roccaforti restano da vedere.
 
 **I premi.** Cura (domatore e mostri, riserva compresa, e rialza i KO); Evoluzione; Mosse scordate; Focus massimo +40, anche nel duello; un mostro nuovo in riserva; una seconda passiva accesa a un mostro; una reazione a scelta che scoppia due volte; due livelli a tutta la squadra; **un posto in più** (sotto).
 
@@ -166,9 +166,9 @@ Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che s
 
 | Passo | Cosa si fa | Come si vede che va |
 | --- | --- | --- |
-| **B1** | La demo, la mappa grande con tre luoghi (Cerchio, Quercia, Fonte) e la tana, sul radar; la sella | Si gira tutta la brughiera senza annoiarsi |
+| **B1** | La demo, la mappa grande con tre luoghi (Cerchio, Quercia, Fonte) e la tana, sul radar; la sella con slancio e carica d'ingresso | Si gira tutta la brughiera senza annoiarsi |
 | **B2** | Gli eserciti: numero, rimpiazzi, chi esce dal bordo, colonne e pattuglie. Misura dei nemici battuti al secondo | Il numero scende e non risale da solo |
-| **B3** | Guardiano al 20%, roccaforte libera, allarme alle altre | Si liberano tre roccaforti, coi patti |
+| **B3** | Guardiano al 20%, roccaforte libera, allarme alle altre coi fuggiaschi da inseguire | Si liberano tre roccaforti, coi patti |
 | **B4** | Tre premi (Cura, Evoluzione, Mosse scordate) e la crescita ricalibrata. Elementi e premi si sorteggiano, col codice | Ogni premio funziona anche se non serve; stesso codice, stessa partita |
 | **B5** | Tana, boss che cresce, arrivo a 20:00; prova generale | Si entra presto e tardi: due boss diversi |
 
