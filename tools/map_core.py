@@ -2,7 +2,8 @@
 
 Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
 (Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
-curve morbide, distanze, punti vietati, pendenze, regioni collegate.
+curve morbide, distanze, punti vietati, pendenze, regioni collegate, altezze
+in un punto, scrittura dei file per Godot (PNG delle altezze e .tres).
 
 Assi: x cresce verso est, z verso sud (verso la camera). Le altezze sono una
 tabella: una riga per z, una colonna per x, estremi compresi.
@@ -13,6 +14,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 import numpy as np
+from PIL import Image
 
 # Lato di una casella della griglia dei punti vietati (come la griglia dell'orda).
 BLOCK_CELL = 1.0
@@ -243,3 +245,68 @@ def window_drop(height, use, columns, rows):
     drop = (slide(np.where(use, height, -np.inf), np.max)
             - slide(np.where(use, height, np.inf), np.min))
     return np.maximum(drop, 0.0)  # le finestre senza punti buoni valgono 0
+
+
+def height_at(height, rect, cell, x, z):
+    """L'altezza nei punti (x, z), mediata fra le quattro vicine (come
+    MapData.height_at nel gioco). Fuori vale il bordo."""
+    rows, cols = height.shape
+    column = np.clip((np.asarray(x) - rect[0]) / cell, 0, cols - 1)
+    row = np.clip((np.asarray(z) - rect[1]) / cell, 0, rows - 1)
+    left = np.minimum(column.astype(int), cols - 2)
+    top = np.minimum(row.astype(int), rows - 2)
+    u, v = column - left, row - top
+    upper = height[top, left] * (1 - u) + height[top, left + 1] * u
+    lower = height[top + 1, left] * (1 - u) + height[top + 1, left + 1] * u
+    return upper * (1 - v) + lower * v
+
+
+# ---------------------------------------------------------------------------
+# I file per Godot
+
+
+def write_height_png(path, height):
+    """Le altezze in un PNG a 16 bit: rosso = byte alto, verde = byte basso,
+    fra la piu' bassa e la piu' alta, che restituisce."""
+    low = math.floor(float(height.min()) * 1000) / 1000
+    high = math.ceil(float(height.max()) * 1000) / 1000
+    code = np.rint((height.astype(float) - low) / (high - low) * 65535).astype(np.uint16)
+    pixels = np.dstack((code >> 8, code & 255, np.zeros_like(code))).astype(np.uint8)
+    Image.fromarray(pixels).save(path)
+    return low, high
+
+
+def tres_number(value):
+    return str(round(float(value), 4))
+
+
+def tres_bool(value):
+    return "true" if value else "false"
+
+
+def tres_call(kind, values):
+    """Un valore come Vector2(...), Rect2(...) o PackedFloat32Array(...)."""
+    return f"{kind}({', '.join(tres_number(v) for v in values)})"
+
+
+def tres_points(points):
+    return tres_call("PackedVector2Array", [v for point in points for v in point])
+
+
+def write_tres(path, script_class, ext_resources, sub_resources, properties):
+    """Scrive una Resource di Godot.
+    ext_resources: (id, tipo, percorso res://); sub_resources: (id, id dello
+    script, proprieta'); proprieta': (nome, valore gia' scritto alla Godot).
+    L'id "script" e' lo script della Resource principale."""
+    lines = [f'[gd_resource type="Resource" script_class="{script_class}" format=3]', ""]
+    lines += [f'[ext_resource type="{kind}" path="{where}" id="{ident}"]'
+              for ident, kind, where in ext_resources]
+
+    def block(header, script, values):
+        lines.extend(["", header, f'script = ExtResource("{script}")'])
+        lines.extend(f"{name} = {value}" for name, value in values)
+
+    for ident, script, values in sub_resources:
+        block(f'[sub_resource type="Resource" id="{ident}"]', script, values)
+    block("[resource]", "script", properties)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

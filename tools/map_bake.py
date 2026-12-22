@@ -12,9 +12,16 @@ cammina dappertutto, niente salite ripide, i guadi si passano, la partenza e'
 libera.
 
 Uso:
+    python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
+                                                      art/maps/canyon/height.png
+                                                      e data/maps/canyon.tres
     python3 tools/map_bake.py canyon --check          i controlli, uno per riga
     python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png)
                                                       e le pendenze (slope.png)
+
+Con --check o --preview non scrive niente nel gioco. La prima volta, dopo aver
+scritto, va fatto importare il progetto a Godot (tools/godot.sh --headless
+--path . --import) e va rilanciato il forno, che sistema il .import.
 
 Serve Python 3 con numpy e Pillow.
 """
@@ -31,8 +38,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 import map_canyon
 from map_core import (
-    BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, inside_polygon,
-    label_regions, polyline_distance, polyline_length, slope_degrees, window_drop,
+    BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
+    inside_polygon, label_regions, polyline_distance, polyline_length, slope_degrees,
+    tres_bool, tres_call, tres_number, tres_points, window_drop, write_height_png, write_tres,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,6 +48,13 @@ RECIPES = {"canyon": map_canyon}
 
 WALKER = {"rock", "water", "border"}  # cosa ferma chi cammina
 FLOATER = {"rock", "border"}  # cosa ferma chi fluttua
+
+# Come MapObstacle.Kind (scripts/resources/map_obstacle.gd).
+KIND_NUMBERS = {"rock": 0, "water": 1, "border": 2}
+PROBES = 64  # punti di controllo scritti nel file della mappa
+# Le voci del .import dell'immagine delle altezze: i pixel devono arrivare intatti.
+HEIGHT_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
+                 "detect_3d/compress_to": "0"}
 
 
 # ---------------------------------------------------------------------------
@@ -235,6 +250,100 @@ def rim_heights(build, border, water, recipe):
 
 
 # ---------------------------------------------------------------------------
+# I file del gioco
+
+
+def walk_field(build):
+    """Il riquadro (x, z, larghezza, profondita') delle caselle dove si cammina."""
+    x, z = block_centers(build.rect)
+    free = ~blocked_grid(build, WALKER)
+    west, north = x[free].min() - BLOCK_CELL / 2, z[free].min() - BLOCK_CELL / 2
+    east, south = x[free].max() + BLOCK_CELL / 2, z[free].max() + BLOCK_CELL / 2
+    return west, north, east - west, south - north
+
+
+def probes(build, field):
+    """I punti di controllo, sempre gli stessi: meta' dentro il riquadro del
+    campo, meta' fuori."""
+    rng = np.random.default_rng(RECIPES[build.name].SEED)
+    x0, z0, width, depth = build.rect
+    found = {True: [], False: []}
+    while min(len(points) for points in found.values()) < PROBES // 2:
+        x = round(float(x0 + rng.random() * width), 2)
+        z = round(float(z0 + rng.random() * depth), 2)
+        within = field[0] <= x < field[0] + field[2] and field[1] <= z < field[1] + field[3]
+        if len(found[within]) < PROBES // 2:
+            found[within].append((x, z))
+    return found[True] + found[False]
+
+
+def patch_import(path):
+    """Mette nel .import dell'immagine delle altezze le voci che servono."""
+    if not path.exists():
+        print(f"Manca {path.name}: importa il progetto (tools/godot.sh --headless --path . "
+              "--import) e rilancia il forno.")
+        return
+    old = path.read_text(encoding="utf-8")
+    new = old
+    for key, value in HEIGHT_IMPORT.items():
+        new, found = re.subn(rf"^{re.escape(key)}=.*$", f"{key}={value}", new, flags=re.M)
+        if not found:
+            sys.exit(f"{path.name}: manca la voce {key}.")
+    if new != old:
+        path.write_text(new, encoding="utf-8", newline="\n")
+        print(f"Sistemato {path.name}: ora rifai l'importazione.")
+
+
+def write_map(build):
+    """Scrive l'immagine delle altezze e il file della mappa (MapData)."""
+    recipe = RECIPES[build.name]
+    image = ROOT / "art/maps" / build.name / "height.png"
+    data = ROOT / "data/maps" / f"{build.name}.tres"
+    image.parent.mkdir(parents=True, exist_ok=True)
+    data.parent.mkdir(parents=True, exist_ok=True)
+    low, high = write_height_png(image, build.height)
+
+    subs = [(f"obstacle_{number}", "obstacle", [
+        ("kind", str(KIND_NUMBERS[o.kind])),
+        ("points", tres_points(o.points)),
+        ("radius", tres_number(o.radius)),
+        ("height", tres_number(o.height)),
+        ("closed", tres_bool(o.closed)),
+        ("stops_shots", tres_bool(o.stops_shots)),
+    ]) for number, o in enumerate(build.obstacles, 1)]
+    field = walk_field(build)
+    points = probes(build, field)
+    heights = height_at(build.height, build.rect, build.cell, *np.array(points).T)
+    obstacle_list = ", ".join(f'SubResource("{ident}")' for ident, _, _ in subs)
+    write_tres(
+        data, "MapData",
+        [("script", "Script", "res://scripts/resources/map_data.gd"),
+         ("obstacle", "Script", "res://scripts/resources/map_obstacle.gd"),
+         ("height", "Texture2D", "res://" + image.relative_to(ROOT).as_posix())],
+        subs,
+        [("label", f'"{build.name}"'),
+         ("rect", tres_call("Rect2", build.rect)),
+         ("cell", tres_number(build.cell)),
+         ("field", tres_call("Rect2", field)),
+         ("start", tres_call("Vector2", build.start)),
+         ("height_image", 'ExtResource("height")'),
+         ("height_min", tres_number(low)),
+         ("height_max", tres_number(high)),
+         ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
+         ("fords", tres_points(build.fords)),
+         ("ford_width", tres_number(build.ford_width)),
+         ("max_walk_slope_degrees", tres_number(recipe.MAX_WALK_SLOPE)),
+         ("max_screen_drop", tres_number(recipe.MAX_SCREEN_DROP)),
+         ("max_field_obstacle_height", tres_number(recipe.MAX_FIELD_OBSTACLE)),
+         ("max_decor_height", tres_number(recipe.MAX_DECOR)),
+         ("probe_points", tres_points(points)),
+         ("probe_heights", tres_call("PackedFloat32Array", heights))])
+    for path in (image, data):
+        print(path.relative_to(ROOT))
+    patch_import(image.with_name(image.name + ".import"))
+
+
+# ---------------------------------------------------------------------------
 # Le anteprime
 
 PIXELS = 5  # pixel per unita' del mondo
@@ -344,10 +453,10 @@ def main():
     parser.add_argument("--check", action="store_true", help="controlla la mappa")
     parser.add_argument("--preview", metavar="DIR", type=Path, help="scrive le anteprime in DIR")
     options = parser.parse_args()
-    if not options.check and options.preview is None:
-        parser.error("serve --check oppure --preview DIR")
 
     build = RECIPES[options.map].build()
+    if not options.check and options.preview is None:
+        write_map(build)
     if options.preview is not None:
         write_previews(build, options.preview)
     if options.check:

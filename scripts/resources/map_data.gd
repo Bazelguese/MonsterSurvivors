@@ -1,0 +1,86 @@
+class_name MapData
+extends Resource
+## La mappa come dati. I valori veri sono in data/maps/, scritti dal forno delle
+## mappe (tools/map_bake.py): non si ritoccano a mano.
+## Assi: x verso est, z verso sud (verso la camera); il centro del campo è
+## vicino all'origine. Nei Vector2 la y è la z del mondo.
+
+@export var label: String = ""
+## Tutto il terreno, in unità del mondo.
+@export var rect: Rect2 = Rect2()
+## Lato di una cella delle altezze.
+@export var cell: float = 0.0
+## Il riquadro del campo calpestabile.
+@export var field: Rect2 = Rect2()
+## Dove parte il domatore.
+@export var start: Vector2 = Vector2.ZERO
+## Le altezze: rosso = byte alto, verde = byte basso, fra height_min e
+## height_max. Riga = z, colonna = x.
+@export var height_image: Texture2D
+@export var height_min: float = 0.0
+@export var height_max: float = 0.0
+@export var obstacles: Array[MapObstacle] = []
+## I centri dei guadi.
+@export var fords: PackedVector2Array = PackedVector2Array()
+## Diametro del cerchio di un guado: si è "in acqua" entro il raggio
+## dell'ostacolo d'acqua e più lontani di ford_width / 2 da ogni guado. Sulle
+## rive il varco dove si passa è più stretto di così.
+@export var ford_width: float = 0.0
+## Le misure della ricetta con cui la mappa è stata sfornata.
+@export var max_walk_slope_degrees: float = 0.0
+@export var max_screen_drop: float = 0.0
+@export var max_field_obstacle_height: float = 0.0
+@export var max_decor_height: float = 0.0
+## Punti di controllo scritti dal forno, con la loro altezza vera.
+@export var probe_points: PackedVector2Array = PackedVector2Array()
+@export var probe_heights: PackedFloat32Array = PackedFloat32Array()
+
+var _heights: PackedFloat32Array = PackedFloat32Array()
+
+
+## Le altezze di tutta la griglia, riga dopo riga. Si decodificano alla prima
+## richiesta e poi si tengono.
+func heights() -> PackedFloat32Array:
+	if _heights.is_empty():
+		_heights = _decode_heights()
+	return _heights
+
+
+## Quante altezze per riga (x) e quante righe (z), estremi compresi.
+func grid_size() -> Vector2i:
+	return Vector2i(roundi(rect.size.x / cell) + 1, roundi(rect.size.y / cell) + 1)
+
+
+## L'altezza del terreno in un punto (x, z), mediata fra le quattro vicine.
+## Fuori mappa vale il bordo più vicino.
+func height_at(p: Vector2) -> float:
+	var table: PackedFloat32Array = heights()
+	var size: Vector2i = grid_size()
+	# Un punto senza numero (NAN) non ha un bordo vicino: vale l'angolo nord-ovest.
+	var x: float = rect.position.x if is_nan(p.x) else p.x
+	var z: float = rect.position.y if is_nan(p.y) else p.y
+	var column: float = clampf((x - rect.position.x) / cell, 0.0, size.x - 1)
+	var row: float = clampf((z - rect.position.y) / cell, 0.0, size.y - 1)
+	var left: int = mini(int(column), size.x - 2)
+	var top: int = mini(int(row), size.y - 2)
+	var at: int = top * size.x + left
+	var along: float = column - left
+	return lerpf(lerpf(table[at], table[at + 1], along),
+			lerpf(table[at + size.x], table[at + size.x + 1], along), row - top)
+
+
+func _decode_heights() -> PackedFloat32Array:
+	var size: Vector2i = grid_size()
+	var table := PackedFloat32Array()
+	table.resize(size.x * size.y)
+	var image: Image = height_image.get_image() if height_image != null else null
+	if image == null or image.get_size() != size:
+		push_error("MapData '%s': immagine delle altezze assente o di misura sbagliata." % label)
+		return table  # tutto piatto, ma il gioco non si rompe
+	if image.get_format() != Image.FORMAT_RGB8:
+		image.convert(Image.FORMAT_RGB8)
+	var bytes: PackedByteArray = image.get_data()
+	var step: float = (height_max - height_min) / 65535.0
+	for i: int in table.size():
+		table[i] = height_min + (bytes[i * 3] * 256 + bytes[i * 3 + 1]) * step
+	return table

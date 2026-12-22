@@ -32,6 +32,7 @@ MAX_WALK_SLOPE = 10.0  # la salita piu' ripida su cui si cammina, in gradi
 MAX_SCREEN_DROP = 2.0  # il dislivello piu' grande dentro una schermata
 SCREEN_WINDOW = (28.0, 22.0)  # quanto e' grande quella schermata (larga, profonda)
 MAX_FIELD_OBSTACLE = 2.5  # l'ostacolo piu' alto dentro il campo
+MAX_DECOR = 0.4  # la decorazione piu' alta dentro il campo (non ferma nessuno)
 FORD_WIDTH = 6.0  # quanto deve essere largo un guado, almeno
 START_CLEARANCE = 8.0  # spazio libero attorno alla partenza
 MIN_OPEN = 0.85  # quanta parte del campo deve restare libera
