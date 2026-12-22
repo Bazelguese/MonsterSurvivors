@@ -7,6 +7,8 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola dopo i controlli (codice 1 se qualcosa non va)
 
 const HORDE_SCENE: PackedScene = preload("res://scenes/horde.tscn")
+const COMBAT_SCENE: PackedScene = preload("res://scenes/combat.tscn")
+const CRYSTALS: TechniqueData = preload("res://data/moves/earth/crystal_shower.tres")
 const PLAIN_HORDE: GDScript = preload("res://scripts/systems/horde.gd")
 const CONFIG: LinksConfig = preload("res://data/config/links.tres")
 const FIRE: TypeData = preload("res://data/types/fire.tres")
@@ -20,7 +22,7 @@ const HP: float = 100000.0
 const NEAR: Vector2 = Vector2(3.0, 0.0)
 const FAR: Vector2 = Vector2(9.0, 0.0)
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED_CHECKS: int = 136
+const EXPECTED_CHECKS: int = 146
 const NOWHERE: Vector2 = Vector2(-30.0, -30.0)
 ## Specie di prova: senza elemento, debole al Fuoco, élite debole al Fuoco.
 const PLAIN: int = 0
@@ -451,15 +453,76 @@ func _check_late_hits() -> void:
 
 # --- I caratteri ----------------------------------------------------------------------
 
+# Il colpo di lancio va a vuoto: il primo a segno è uno di quelli dopo, anche se
+# non fa reagire.
+func _check_missed_launch() -> void:
+	for silent: bool in [false, true]:
+		var how: String = "il primo cristallo non trova nessuno e non parte" if silent else "il lancio va a vuoto"
+		# Una mossa lenta manda il colpo anche a vuoto; una che colpisce subito può non dirlo.
+		var landing: float = 0.0 if silent else 1.0
+		_stage()
+		_tie_near()
+		var shot: LinkShot = _start([MoveCharacterData.Id.ANCHOR], MoveGemData.Id.NONE, landing)
+		var later: AttackInfo = _attack(shot).with_damage(3.0)
+		if not silent:
+			_hit(_attack(shot), NOWHERE, 1.0)
+		_hit(later, horde._pos[0], 0.05)
+		_hit(later, horde._pos[1], 0.05)
+		_check(shot.hit and _lost(0) == 13.0 and _lost(1) == 16.0 and _lost(5) == 13.0 and _heard("links_hit") == [6], how + ": corre il secondo colpo, una volta sola", [_lost(0), _lost(1), _lost(5)])
+		_check(horde._pin_left[5] > 0.0, how + ": e i caratteri agiscono")
+		_stage()
+		_tie_near()
+		shot = _start([], MoveGemData.Id.NONE, landing)
+		later = _attack(shot).with_damage(3.0)
+		if not silent:
+			_hit(_attack(shot), NOWHERE, 1.0)
+		_hit(later, horde._pos[8], 0.05)
+		_hit(later, horde._pos[0], 0.05)
+		_settle()
+		_check(_linked() == [8] and _lost(1) == 10.0 and _heard("links_broken").size() == 1, how + ": il secondo colpo, su uno slegato, spezza la catena, e il terzo non corre", _linked())
+		_stage()
+		_tie_near()
+		shot = _start([], MoveGemData.Id.NONE, landing)
+		later = _attack(shot).with_damage(3.0)
+		if not silent:
+			_hit(_attack(shot), NOWHERE, 1.0)
+		_start()
+		_hit(later, horde._pos[0], 0.05)
+		_check(shot.closed and _lost(1) == 10.0 and _heard("links_hit").is_empty(), how + ": dopo la mossa seguente è chiusa e non corre", _lost(1))
+
+	# Crystal Shower vera: nessuno sotto il primo cristallo, un legato sotto il secondo.
+	_stage()
+	_tie_near()
+	var combat: CombatSystem = COMBAT_SCENE.instantiate()
+	combat.horde = horde
+	add_child(combat)
+	combat.set_process(false)
+	combat.area_damage_requested.connect(horde.on_area_damage_requested)
+	var rain := LinkShot.new()
+	rain.technique = CRYSTALS.duplicate()
+	rain.active = [MoveCharacterData.Id.ANCHOR]
+	rain.point = Vector2(-12.0, 10.0)
+	horde._pos[0] = rain.point + Vector2.from_angle(CombatSystem.GOLDEN_ANGLE) * CRYSTALS.radius * sqrt(1.5 / CRYSTALS.hits)
+	_step()
+	horde.on_link_shot_started(rain)
+	combat.on_technique_launched(0, rain.technique, Vector2.ZERO, rain.point, rain.point)
+	_check(not rain.hit and _lost(0) == 10.0, "Crystal Shower: il primo cristallo non prende nessuno")
+	for k: int in 6:
+		combat._process(FRAME)
+		_step()
+	_check(rain.hit and _lost(1) == 10.0 + CRYSTALS.damage and _heard("links_hit") == [6] and horde._pin_left[1] > 0.0, "il secondo prende un legato: corre una volta e Ancora agisce", _lost(1))
+	combat.queue_free()
+
+
 # La stessa mossa due volte (Richiamo): il fuoco a terra della prima arriva
 # prima del colpo lento della seconda.
 func _check_same_move_twice() -> void:
+	_check_missed_launch()
 	_stage()
 	var shot: LinkShot = _shoot(NEAR, 1.2)
 	_settle()
 	_forget()
 	var again: LinkShot = _relaunch(shot)
-	again.landing = 1.0
 	horde.on_link_shot_started(again)
 	var tick: AttackInfo = _attack(shot).with_damage(1.0)
 	_hit(tick, FAR, 0.5)
@@ -508,9 +571,11 @@ func _check_same_move_twice() -> void:
 		_check(_lost(3) == 20.0 and _heard("links_hit") == [6], "%s: corre anche il colpo che non fa reagire" % ("mossa che non lascia il segno" if quiet else "ventaglio di foglie"), _lost(3))
 
 
+# La stessa mossa un'altra volta, col colpo che arriva dopo un secondo.
 func _relaunch(shot: LinkShot) -> LinkShot:
 	var again := LinkShot.new()
 	again.technique = shot.technique
+	again.landing = 1.0
 	return again
 
 

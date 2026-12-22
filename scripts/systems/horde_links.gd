@@ -54,7 +54,7 @@ var _told_positions: bool = false
 ## suo conto.
 class Strike extends RefCounted:
 	var shot: LinkShot
-	## È un colpo di lancio (vedi HordeLinks._launches).
+	## Vale come colpo di lancio (vedi HordeLinks._launches).
 	var launch: bool = false
 	## Chi ha preso -> (segno, filo) che aveva prima del colpo.
 	var struck: Dictionary[int, Vector2i] = {}
@@ -100,6 +100,9 @@ func on_link_shot_started(shot: LinkShot) -> void:
 	_links_left = shot.landing + links_config.grace_seconds
 	_closer_on = false
 	if shot.strikes:
+		# Se colpisce subito il lancio non si aspetta: a vuoto può anche non
+		# mandare nessun colpo (Crystal Shower).
+		shot.landed = shot.landing <= 0.0
 		shot.clock = _links_left
 		_shots[shot.technique] = shot
 	else:
@@ -216,14 +219,15 @@ func _shot_of(attack: AttackInfo) -> LinkShot:
 	return _shots.get(attack.technique) if attack.technique != null else null
 
 
-# Se è un colpo di lancio della mossa shot, che può aprirla, correre o spezzare
-# la catena. Il fuoco a terra, magari di un lancio prima della stessa mossa, e i
-# colpi dopo il primo non fanno reagire: legano soltanto. Fanno eccezione le
-# mosse che anche al lancio colpiscono senza far reagire: quelle che non
-# lasciano il segno (Third Eye, Hot Spring) e i ventagli, dove reagisce solo il
-# primo nemico della prima foglia (Thorn Volley, Frond Fan).
+# Se il colpo può aprire la mossa shot, correre o spezzare la catena: è quello
+# di lancio, che fa reagire. Il fuoco a terra, magari di un lancio prima della
+# stessa mossa, e i colpi dopo il primo legano soltanto; ma se il lancio è già
+# arrivato a vuoto, il primo di loro che prende qualcuno vale come il lancio.
+# Fanno eccezione le mosse che anche al lancio colpiscono senza far reagire:
+# quelle che non lasciano il segno (Third Eye, Hot Spring) e i ventagli, dove
+# reagisce solo il primo nemico della prima foglia (Thorn Volley, Frond Fan).
 func _launches(shot: LinkShot, attack: AttackInfo) -> bool:
-	return attack.can_react or not shot.technique.leaves_mark or shot.technique.effect == TechniqueData.Effect.LEAF_FAN
+	return attack.can_react or (shot.landed and not shot.hit) or not shot.technique.leaves_mark or shot.technique.effect == TechniqueData.Effect.LEAF_FAN
 
 
 # Comincia a contare un colpo. Risponde quello in corso, da ridare a _end.

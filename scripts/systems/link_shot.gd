@@ -19,11 +19,12 @@ var last: bool = false
 var strikes: bool = true
 ## Il punto mirato: il centro di chi non colpisce.
 var point: Vector2 = Vector2.ZERO
-## Fra quanti secondi di gioco arriva il colpo.
+## Fra quanti secondi di gioco arriva il colpo. Zero solo se colpisce proprio
+## al lancio: l'orda lo dà subito per arrivato.
 var landing: float = 0.0
 
 # --- Lo stato del volo: lo scrive solo l'orda (HordeLinks) ---
-## È arrivato almeno un suo colpo, anche a vuoto.
+## Il colpo di lancio è arrivato, anche a vuoto.
 var landed: bool = false
 ## Ha preso qualcuno (o i legati, con Gancio).
 var hit: bool = false
