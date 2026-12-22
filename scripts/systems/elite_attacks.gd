@@ -126,6 +126,15 @@ func on_monster_knocked_out(monster: int) -> void:
 func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 	_knocked_out.erase(monster)
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+
 
 ## Da collegare al segnale elite_damaged_by dell'orda: quanto danno ogni
 ## mostro ha fatto a ogni élite (per scegliere chi mirare).
@@ -272,7 +281,7 @@ func _strongest_attacker(state: Dictionary) -> int:
 	var best_damage: float = 0.0
 	var dealt_by: Dictionary = state["dealt_by"]
 	for monster: int in dealt_by:
-		if monster >= _monster_pos.size() or _knocked_out.has(monster) or _underground.has(monster):
+		if monster >= _monster_pos.size() or _knocked_out.has(monster) or _underground.has(monster) or ReserveSystem.is_out(_field, monster):
 			continue
 		var amount: float = dealt_by[monster]
 		if amount > best_damage:
@@ -352,6 +361,8 @@ func _land(id: int, state: Dictionary) -> void:
 	# Vita dei mostri: anche i mostri dentro l'area prendono il colpo.
 	var technique: TechniqueData = state["technique"]
 	for m: int in _monster_pos.size():
+		if ReserveSystem.is_out(_field, m):
+			continue
 		if _underground.has(m):
 			continue
 		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]):

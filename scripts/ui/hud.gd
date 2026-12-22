@@ -108,6 +108,9 @@ var _cooldown_labels: Array[Label] = []
 # I potenziamenti presi da ogni tecnica (technique_upgrades_changed), e la
 # fila dei loro pallini sotto il nome.
 var _upgrades: Array = []
+# La riserva (R3): chi è in campo, posto per posto (vuoto = tutti). Una casella
+# per posto.
+var _field: PackedInt32Array = PackedInt32Array()
 var _upgrade_boxes: Array[HBoxContainer] = []
 
 # All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
@@ -628,6 +631,9 @@ func on_monster_sprites_changed(sprites: Array[Texture2D]) -> void:
 
 # I mostri nell'ordine della squadra (come le caselle della scheda).
 func _strip_order() -> PackedInt32Array:
+	# Con la riserva: solo chi è in campo, posto per posto.
+	if not _field.is_empty() and not _techniques.is_empty():
+		return _field
 	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
 		var who: int = _owner_slots[k] if k < _owner_slots.size() else 0
@@ -655,7 +661,8 @@ func _gauge_of(monster: int) -> Array:
 func _refresh_strip() -> void:
 	_strip_dirty = false
 	var cards: Array[HudStrip.Card] = []
-	for monster: int in _strip_order():
+	var order: PackedInt32Array = _strip_order()
+	for monster: int in order:
 		var card: HudStrip.Card = HudStrip.Card.new()
 		var data: MonsterData = null
 		for k: int in _techniques.size():
@@ -678,7 +685,9 @@ func _refresh_strip() -> void:
 			card.pip_seconds.append(left)
 			card.pip_shares.append(1.0 - left / peak if peak > 0.0 else 1.0)
 			card.pip_places.append(place + 1)
-		card.key = monster + 1
+		if data == null:
+			continue
+		card.key = order.find(monster) + 1
 		card.title = _name_of(monster, data)
 		card.color = ElectricUi.vivid(data.primary_type.color) if data.primary_type != null else Color.WHITE
 		card.sprite = _sprites[monster] if monster < _sprites.size() and _sprites[monster] != null else data.sprite
@@ -942,6 +951,14 @@ func on_run_clock_changed(elapsed: float, duration: float) -> void:
 	_refresh()
 
 
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	if is_node_ready() and not _techniques.is_empty():
+		_build_slots()
+		_refresh()
+
+
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue = slots
@@ -1052,14 +1069,18 @@ func _build_slots() -> void:
 	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
 		var who: int = _owner_slots[k] if k < _owner_slots.size() else 0
-		if not order.has(who):
+		if not order.has(who) and not ReserveSystem.is_out(_field, who):
 			order.append(who)
+	if not _field.is_empty():
+		order = _field
 	for monster: int in order:
 		var data: MonsterData = null
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				data = _owners[k]
 				break
+		if data == null:
+			continue
 		var color: Color = ElectricUi.vivid(data.primary_type.color) if data.primary_type != null else Color.WHITE
 		# Veste Elettrico: una casella inclinata del colore del mostro (più
 		# spento e un po' trasparente, per vedere il gioco sotto), bordo acceso
@@ -1077,7 +1098,7 @@ func _build_slots() -> void:
 		var header: HBoxContainer = HBoxContainer.new()
 		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(header)
-		var title: Label = _make_label("%d  %s" % [monster + 1, _name_of(monster, data).to_upper()], 26, ElectricUi.style().white)
+		var title: Label = _make_label("%d  %s" % [order.find(monster) + 1, _name_of(monster, data).to_upper()], 26, ElectricUi.style().white)
 		ElectricUi.dress_label(title, 26, ElectricUi.style().white, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

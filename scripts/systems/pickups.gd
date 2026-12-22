@@ -15,6 +15,8 @@ signal item_collected(monster: int)
 signal items_changed(positions: PackedVector2Array, monsters: PackedInt32Array)
 
 @export var config: PickupsConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 var _nodes: Array[Node3D] = []
 var _crystals: Array[MeshInstance3D] = []
@@ -70,10 +72,12 @@ func on_item_drop_requested(position: Vector2, monster: int, color: Color) -> vo
 	if config.max_items > 0 and _nodes.size() >= config.max_items:
 		_remove(0)
 	var node: Node3D = Node3D.new()
-	node.position = Vector3(position.x, 0.0, position.y)
+	node.position = TerrainData.ground(terrain, position)
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	ring.mesh = _ring_mesh
 	ring.material_override = _ring_material
+	# L'anello si posa sul pendio, il cristallo resta dritto.
+	ring.basis = TerrainData.lean(terrain, position)
 	ring.position.y = 0.02
 	node.add_child(ring)
 	var crystal: MeshInstance3D = MeshInstance3D.new()
@@ -206,8 +210,8 @@ func _add_flower(spot: Vector2, reaction: ReactionData) -> void:
 		_flower_mesh = _build_flower_mesh(config.flower_size, false)
 		_flower_heart_mesh = _build_flower_mesh(config.flower_size, true)
 	var node: Node3D = Node3D.new()
-	node.position = Vector3(spot.x, 0.0, spot.y)
-	node.rotation.y = randf() * TAU
+	node.position = TerrainData.ground(terrain, spot)
+	node.basis = TerrainData.lean(terrain, spot) * Basis(Vector3.UP, randf() * TAU)
 	var petals: MeshInstance3D = MeshInstance3D.new()
 	petals.mesh = _flower_mesh
 	petals.material_override = _flower_material(reaction.element_a.color.lightened(0.35))
@@ -237,7 +241,7 @@ func _update_flowers(sim_delta: float) -> void:
 		if float(flower[3]) <= 0.0:
 			_remove_flower(k)
 			continue
-		(flower[0] as Node3D).rotation.y += deg_to_rad(config.flower_spin_degrees_per_second) * sim_delta
+		(flower[0] as Node3D).rotate_object_local(Vector3.UP, deg_to_rad(config.flower_spin_degrees_per_second) * sim_delta)
 		k += 1
 
 

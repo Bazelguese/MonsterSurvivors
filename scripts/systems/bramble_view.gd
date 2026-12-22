@@ -19,6 +19,8 @@ const STRIDE: int = 16
 @export var config: BrambleViewConfig
 ## Per l'inclinazione di partenza della camera (poi arriva da tilt_changed).
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 # I ciuffi: [id del rovo, centro del rovo, posto (unità del rovo), forma,
 # scala adesso, scala voluta, età, età a cui ha cominciato ad appassire
@@ -235,7 +237,9 @@ func _quad(sheet: VfxSheet, at: Vector2, scale: float, frame: float, row: int) -
 	var above: float = (sheet.origin.y - sheet.frame_size.y * 0.5) * unit * scale
 	var z_axis: Vector3 = _right.cross(_up)
 	var nearer: float = (sheet.frame_size.y - sheet.origin.y) * unit * scale * _nearer_per_unit
-	var center: Vector3 = Vector3(at.x, GroundShapes.HEIGHT, at.y) + _right * right + _up * above
+	if terrain != null:
+		nearer = TerrainData.nearer(terrain, at, (sheet.frame_size.y - sheet.origin.y) * unit * scale, Basis(_right, _up, z_axis))
+	var center: Vector3 = TerrainData.ground(terrain, at, GroundShapes.HEIGHT) + _right * right + _up * above
 	return PackedFloat32Array([
 		_right.x * wide, _up.x * tall, z_axis.x, center.x,
 		_right.y * wide, _up.y * tall, z_axis.y, center.y,

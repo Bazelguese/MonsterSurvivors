@@ -13,6 +13,8 @@ extends CanvasLayer
 ## fra un invio e l'altro il loro foglio scorre col domatore.
 
 @export var config: MinimapConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 @export var arena: ArenaConfig
 
 var _dots: DotCanvas
@@ -207,9 +209,9 @@ func _camera_view() -> PackedVector2Array:
 		var normal: Vector3 = camera.project_ray_normal(corner)
 		if normal.y >= -0.001:
 			return PackedVector2Array()
-		var ground: Vector3 = origin + normal * (-origin.y / normal.y)
+		var ground: Vector2 = TerrainData.seen(terrain, origin, normal)
 		# Al mezzo pixel: la camera trema appena, e il radar non va ridisegnato per quello.
-		corners.append(((Vector2(ground.x, ground.z) - _tamer) * zoom).snapped(Vector2(0.5, 0.5)))
+		corners.append(((ground - _tamer) * zoom).snapped(Vector2(0.5, 0.5)))
 	return corners
 
 
@@ -237,8 +239,11 @@ func _draw_top(canvas: Control) -> void:
 		var clipped: PackedVector2Array = PackedVector2Array()
 		for corner: Vector2 in _view:
 			clipped.append(corner.limit_length(rim - 2.0))
-		canvas.draw_colored_polygon(clipped, Color(white, 0.07))
-		ElectricUi.outline(canvas, clipped, Color(white, 0.7), 1.5)
+		# Se la camera guarda fuori dal radar (nel Focus, un mostro lontano) il
+		# riquadro tagliato si intreccia: allora non si disegna.
+		if not Geometry2D.triangulate_polygon(clipped).is_empty():
+			canvas.draw_colored_polygon(clipped, Color(white, 0.07))
+			ElectricUi.outline(canvas, clipped, Color(white, 0.7), 1.5)
 	_draw_arena(canvas, rim)
 	# Il bordo, con la luce attorno.
 	canvas.draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, Color(config.rim_color, 0.14), 9.0, true)

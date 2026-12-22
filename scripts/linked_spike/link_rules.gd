@@ -21,7 +21,7 @@ const TRAITS: Array = [
 	["Passamano", When.OTHER_ELEMENT, "dopo un altro elemento", "porta anche lo stato della mossa prima"],
 	["Eredità", When.ALWAYS, "sempre", "se un nemico muore, il suo filo passa al più vicino"],
 	["Detonatore", When.LAST, "se è l'ultima", "ogni legato scoppia e ferisce chi ha attorno; i fili finiscono"],
-	["Coro", When.SQUAD, "se lanciano tutti e tre i mostri", "torna subito pronta"],
+	["Coro", When.SQUAD, "se lanciano tutti i mostri in campo (o tre)", "torna subito pronta"],
 	["Linfa", When.NOT_FIRST, "se non è la prima", "ogni nemico preso cura il domatore"],
 	["Ancora", When.FIRST, "se è la prima", "i nemici presi restano inchiodati per tutta la raffica"],
 	["Domino", When.ALWAYS, "sempre", "se uno va a terra, vanno a terra tutti i legati"],
@@ -57,6 +57,8 @@ class Shot extends RefCounted:
 
 ## Spento: il Focus è quello di sempre (per confrontare).
 var enabled: bool = true
+## Quanti mostri diversi servono al Coro: quelli in campo, al massimo tre.
+var team_size: int = 3
 var focus_open: bool = false
 var burst_running: bool = false
 ## Secondi di gioco che restano ai fili, e se è stata una Chiusura.
@@ -166,7 +168,7 @@ func _holds(which: int, moves: Array[TechniqueData], owners: PackedInt32Array, p
 			var who: Dictionary = {}
 			for owner_index: int in owners:
 				who[owner_index] = true
-			return who.size() >= 3
+			return who.size() >= team_size
 	return true
 
 

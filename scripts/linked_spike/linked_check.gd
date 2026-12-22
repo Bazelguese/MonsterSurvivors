@@ -55,7 +55,7 @@ func _press(code: Key) -> void:
 
 func _start() -> void:
 	await get_tree().create_timer(0.6).timeout
-	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_Z, KEY_ENTER]:
+	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_X, KEY_ENTER]:
 		await _press(code)
 		await get_tree().create_timer(0.3).timeout
 	_expect("la partita è partita", test.squad._is_set_up and test.time.sim_speed > 0.0)

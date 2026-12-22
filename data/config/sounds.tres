@@ -55,6 +55,7 @@
 [ext_resource type="Resource" path="res://data/sounds/monster_hurt.tres" id="p_monster_hurt"]
 [ext_resource type="Resource" path="res://data/sounds/monster_down.tres" id="p_monster_down"]
 [ext_resource type="Resource" path="res://data/sounds/monster_revived.tres" id="p_monster_revived"]
+[ext_resource type="Resource" path="res://data/sounds/monster_swap.tres" id="p_monster_swap"]
 [ext_resource type="Resource" path="res://data/sounds/elite_warning.tres" id="p_elite_warning"]
 [ext_resource type="Resource" path="res://data/sounds/elite_impact.tres" id="p_elite_impact"]
 [ext_resource type="Resource" path="res://data/sounds/elite_knockdown.tres" id="p_elite_knockdown"]
@@ -123,6 +124,7 @@ tamer_down = ExtResource("p_tamer_down")
 monster_hurt = ExtResource("p_monster_hurt")
 monster_down = ExtResource("p_monster_down")
 monster_revived = ExtResource("p_monster_revived")
+monster_swap = ExtResource("p_monster_swap")
 elite_warning = ExtResource("p_elite_warning")
 elite_impact = ExtResource("p_elite_impact")
 elite_knockdown = ExtResource("p_elite_knockdown")

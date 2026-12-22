@@ -40,6 +40,12 @@ var _class: ClassData
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_types: Array[TypeData] = []
 var _monster_count: int = 0
+var _owners: Array[MonsterData] = []
+var _base_damages: PackedFloat32Array = PackedFloat32Array()
+
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
 # Quanto vale la carica presa dopo l'ultima tecnica lanciata (Inchino: 2).
 var _active_multiplier: float = 1.0
 # Specialista: elemento e lunghezza della serie in corso.
@@ -75,30 +81,50 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
 ## c'è in squadra, per gli elementi.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
-	var seen: Array[MonsterData] = []
-	_squad_types.clear()
+	_owners = owners
 	_owner_slots = owner_slots
-	for data: MonsterData in owners:
-		if seen.has(data):
+	_refresh_squad()
+
+
+## Da collegare al segnale field_changed della riserva: contano solo i mostri
+## in campo.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	_refresh_squad()
+	_sum_base_damage()
+
+
+func _refresh_squad() -> void:
+	var team: PackedInt32Array = PackedInt32Array()
+	var highest: int = 0
+	_squad_types.clear()
+	for k: int in _owners.size():
+		var monster: int = _owner_slots[k]
+		highest = maxi(highest, monster + 1)
+		if team.has(monster) or ReserveSystem.is_out(_field, monster):
 			continue
-		seen.append(data)
-		for element: TypeData in data.elements():
+		team.append(monster)
+		for element: TypeData in _owners[k].elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
 	# Si contano gli slot, non i dati: col patto due mostri possono essere della stessa linea.
-	_monster_count = 0
-	for slot: int in owner_slots:
-		_monster_count = maxi(_monster_count, slot + 1)
-	_last_launch.resize(_monster_count)
+	_monster_count = team.size()
+	_last_launch.resize(highest)
 	_last_launch.fill(-INF)
 
 
 ## Da collegare al segnale base_damages_changed della squadra: il danno
 ## dell'attacco base di ogni mostro, già con la Potenza.
 func on_base_damages_changed(damages: PackedFloat32Array) -> void:
+	_base_damages = damages
+	_sum_base_damage()
+
+
+func _sum_base_damage() -> void:
 	_squad_base_damage = 0.0
-	for damage: float in damages:
-		_squad_base_damage += damage
+	for monster: int in _base_damages.size():
+		if not ReserveSystem.is_out(_field, monster):
+			_squad_base_damage += _base_damages[monster]
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.
@@ -147,8 +173,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 					_last_launch[who] = _clock
 					# Hanno lanciato tutti, e da poco? Premio, e il conto riparte.
 					var oldest: float = _clock
-					for moment: float in _last_launch:
-						oldest = minf(oldest, moment)
+					for monster: int in _last_launch.size():
+						if not ReserveSystem.is_out(_field, monster):
+							oldest = minf(oldest, _last_launch[monster])
 					if _clock - oldest <= _class.all_monsters_window_seconds:
 						gain += _class.all_monsters_bonus_charge
 						_last_launch.fill(-INF)

@@ -68,7 +68,10 @@ extends Node
 ##   --mortal                              il domatore può morire
 ##   --pact                                fa il patto con ogni élite sconfitto
 ##   --pact-offer=2                        quale offerta (1-3); senza, a caso
-##   --pact-slot=3                         quale mostro lasciare (1-3); senza,
+##                                         (con un posto in riserva non si
+##                                         lascia nessuno); con la riserva
+##                                         si fanno anche i cambi nel Focus
+##   --pact-slot=3                         quale carta lasciare (1-6); senza,
 ##                                         quello col livello più basso (a
 ##                                         parità il primo della squadra)
 ##   --learn=smart                         alle proposte delle mosse:
@@ -163,6 +166,10 @@ const HEAL_BELOW: float = 0.5
 const PICKUP_REACH: float = 14.0
 ## Giro lento attorno al centro quando non ci sono frammenti.
 const WANDER_RADIUS: float = 4.0
+## Cambio con la riserva: sotto questa parte di vita un mostro esce; e ogni
+## tanti Focus si cambia comunque.
+const SWAP_LIFE: float = 0.5
+const SWAP_EVERY: int = 3
 const WANDER_SPEED: float = 0.25  # radianti al secondo
 ## Dove si può cliccare per mirare (pixel di 1920x1080): a sinistra c'è il
 ## pannello di debug e in basso le caselle dell'HUD, che si prenderebbero il clic.
@@ -182,6 +189,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _wheel: TechniqueWheel = $Main/TechniqueWheel
 @onready var _run: RunSystem = $Main/RunSystem
 @onready var _select: SquadSelect = $Main/SquadSelect
+@onready var _reserve_system: ReserveSystem = $Main/Reserve
 @onready var _pact_system: PactSystem = $Main/PactSystem
 @onready var _pact_screen: PactScreen = $Main/PactScreen
 @onready var _moves: MovesSystem = $Main/MovesSystem
@@ -201,7 +209,12 @@ var _seconds: float = DEFAULT_SECONDS
 var _quit_at_end: bool = false
 var _pact: bool = false
 var _pact_offer: int = 0  # 1-3; 0 = a caso
-var _pact_slot: int = 0  # 1-3; 0 = il livello più basso
+var _pact_slot: int = 0  # 1-6; 0 = il livello più basso
+# La riserva (R7): chi è in campo e chi in riserva, e i cambi fatti nel Focus.
+var _field: PackedInt32Array = PackedInt32Array()
+var _reserve: PackedInt32Array = PackedInt32Array()
+var _swaps: PackedStringArray = PackedStringArray()
+var _swap_refusals: int = 0
 var _goals_reached: int = 0
 var _learn_mode: String = "smart"  # smart, learn, replace, refuse, space, random
 var _card_mode: String = "smart"  # smart, first, random
@@ -380,6 +393,14 @@ func _ready() -> void:
 	_pact_system.pact_changed.connect(func(active: bool) -> void: _pact_open = active)
 	_pact_system.offers_shown.connect(_on_pact_offers_shown)
 	_squad.monster_replaced.connect(_on_monster_replaced)
+	_field = _reserve_system.field()
+	_reserve_system.field_changed.connect(func(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
+		_field = field
+		_reserve = reserve)
+	_reserve_system.swap_made.connect(func(leaving: int, entering: int) -> void:
+		var line: String = "%s esce, %s entra a %.1f s di run" % [_name_of(leaving), _name_of(entering), _run_clock]
+		_swaps.append(line)
+		_log("CAMBIO: " + line))
 	_squad.monster_arrived.connect(func(monster: int, p: Vector2) -> void:
 		_log("%s compare in campo (%.1f, %.1f) e corre al suo posto" % [_name_of(monster), p.x, p.y]))
 	_squad.technique_launched.connect(_on_technique_launched)
@@ -457,7 +478,7 @@ func _read_args() -> void:
 			_passive_mode = arg.trim_prefix("--passive=").to_lower()
 		elif arg.begins_with("--pact-slot="):
 			_pact = true
-			_pact_slot = clampi(arg.trim_prefix("--pact-slot=").to_int(), 0, 3)
+			_pact_slot = clampi(arg.trim_prefix("--pact-slot=").to_int(), 0, 6)
 
 
 func _process(delta: float) -> void:
@@ -520,21 +541,24 @@ func _choose_squad() -> void:
 			push_warning("Autoplay: mostro '%s' non trovato nel roster" % wanted)
 		elif not picked.has(index):
 			picked.append(index)
-	# Se ne mancano, i primi del roster.
-	var k: int = 0
-	while picked.size() < roster.squad_size and k < roster.monsters.size():
-		if not picked.has(k):
-			picked.append(k)
-		k += 1
-	for index: int in picked:
-		await _key(KEY_1 + index)
-		await _wait(0.35)
+	# Prima la classe: dice quanti mostri si scelgono.
 	var class_index: int = 0
 	for c: int in roster.classes.size():
 		var data: ClassData = roster.classes[c]
 		if data.display_name.to_lower() == _class_name or data.resource_path.get_file().get_basename() == _class_name:
 			class_index = c
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
+	var size: int = roster.field_size(class_index)
+	picked = picked.slice(0, size)
+	# Se ne mancano, i primi del roster.
+	var k: int = 0
+	while picked.size() < size and k < roster.monsters.size():
+		if not picked.has(k):
+			picked.append(k)
+		k += 1
+	for index: int in picked:
+		await _key(KEY_1 + index)
+		await _wait(0.35)
 	await _wait(0.4)
 	for m: int in picked.size():
 		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "smart"
@@ -935,9 +959,11 @@ func _focus_round() -> void:
 	var queued: PackedStringArray = PackedStringArray()
 	# Si parte ogni volta da un mostro diverso: col Focus che basta per una o
 	# due tecniche, così tocca a tutti.
-	var count: int = _monster_count()
+	await _maybe_swap()
+	var count: int = _field.size()
 	for step: int in count:
-		var monster: int = (_focus_count - 1 + step) % count
+		var place: int = (_focus_count - 1 + step) % count
+		var monster: int = _field[place]
 		if _level_up_open or _evolution_open or _learning_open:
 			await _handle_screens()
 			_busy = true
@@ -946,7 +972,7 @@ func _focus_round() -> void:
 		if _down.has(monster):
 			queued.append("%s: niente (a terra)" % _name_of(monster))
 			continue
-		await _key(KEY_1 + monster)
+		await _key(KEY_1 + place)
 		await _wait(STEP_SECONDS)
 		var shown: Dictionary = _wheel.shown()
 		if shown["level"] != "techniques":
@@ -1005,6 +1031,45 @@ func _focus_round() -> void:
 		await _key(KEY_SPACE)
 	_log("Focus n. %d chiuso: %s" % [_focus_count, ", ".join(queued) if not queued.is_empty() else "niente in coda"])
 	_busy = false
+
+
+# Il cambio con la riserva (tasto G), se si può: esce chi è a terra o ha meno
+# vita, ed entra il più in forma della riserva. Se stanno tutti bene, un Focus
+# ogni SWAP_EVERY si cambia lo stesso, a turno, così giocano tutti.
+func _maybe_swap() -> void:
+	var status: String = _wheel.shown()["swap"]
+	if status == "" or not status.ends_with("Focus") or status.begins_with("serve"):
+		return
+	var out_place: int = 0
+	for place: int in _field.size():
+		if _fitness(_field[place]) < _fitness(_field[out_place]):
+			out_place = place
+	var in_row: int = 0
+	for row: int in _reserve.size():
+		if _fitness(_reserve[row]) > _fitness(_reserve[in_row]):
+			in_row = row
+	if _down.has(_reserve[in_row]):
+		return
+	if _fitness(_field[out_place]) > SWAP_LIFE or _fitness(_field[out_place]) >= _fitness(_reserve[in_row]):
+		if _focus_count % SWAP_EVERY != 0:
+			return
+		out_place = _focus_count / SWAP_EVERY % _field.size()
+	var entering: int = _reserve[in_row]
+	await _key(KEY_1 + out_place)
+	await _wait(STEP_SECONDS)
+	await _key(KEY_G)
+	await _wait(STEP_SECONDS)
+	await _key(([KEY_Q, KEY_E, KEY_R, KEY_F] as Array[Key])[in_row])
+	await _wait(STEP_SECONDS)
+	if _field[out_place] != entering:
+		_swap_refusals += 1
+		_log("cambio provato ma %s non è entrato (%s)" % [_name_of(entering), _wheel.shown()["level"]])
+
+
+# Quanto è in forma un mostro: 0 a terra, 1 vita piena.
+func _fitness(monster: int) -> float:
+	var life: Array = _monster_life.get(monster, [1.0, 1.0])
+	return 0.0 if _down.has(monster) else float(life[0]) / maxf(float(life[1]), 1.0)
 
 
 # Perché non lanciare adesso la mossa technique (vuoto = si può): le mosse
@@ -1128,12 +1193,16 @@ func _make_pact() -> void:
 	var shown: String = ", ".join(_pact_offer_names)
 	await _key(KEY_1 + offer_index)
 	await _wait(PACT_SHOW_SECONDS)
-	var slot: int = _pact_slot_choice()
-	var left_name: String = _name_of(slot)
-	var left_level: int = _monster_level.get(slot, 1)
+	# Con un posto in riserva si passa subito alle mosse: nessuno se ne va.
+	var room: bool = _pact_screen.shown_page() == "mosse"
+	var card: int = _pact_slot_choice()
+	var slot: int = _monster_count() if room else (_field + _reserve)[card]
+	var left_name: String = "nessuno" if room else _name_of(slot)
+	var left_level: int = 0 if room else _monster_level.get(slot, 1)
 	_pact_replaced = {}
-	await _key(KEY_1 + slot)
-	await _wait(STEP_SECONDS)
+	if not room:
+		await _key(KEY_1 + card)
+		await _wait(STEP_SECONDS)
 	var recruit_moves: String = ""
 	if _pact_screen.shown_page() == "mosse":
 		recruit_moves = await _choose_recruit_moves(slot)
@@ -1191,15 +1260,16 @@ func _choose_recruit_moves(slot: int) -> String:
 	return ", ".join(names)
 
 
-# Il mostro da lasciare: quello dell'opzione, o quello col livello più basso.
+# La carta del mostro da lasciare (prima il campo, poi la riserva): quella
+# dell'opzione, o quella col livello più basso.
 func _pact_slot_choice() -> int:
-	var count: int = maxi(_monster_count(), 1)
+	var all: PackedInt32Array = _field + _reserve
 	if _pact_slot > 0:
-		return mini(_pact_slot - 1, count - 1)
+		return mini(_pact_slot - 1, all.size() - 1)
 	var pick: int = 0
-	for monster: int in count:
-		if _monster_level.get(monster, 1) < _monster_level.get(pick, 1):
-			pick = monster
+	for card: int in all.size():
+		if _monster_level.get(all[card], 1) < _monster_level.get(all[pick], 1):
+			pick = card
 	return pick
 
 
@@ -1261,9 +1331,9 @@ func _walk(delta: float, can_move: bool) -> void:
 		goal = _defeated_bodies[elite]
 		best = 0.0
 		found = true
-	elif not _down.is_empty():
+	elif not _fallen_in_field().is_empty():
 		# Un mostro a terra: il domatore gli va vicino e resta lì (rialzo).
-		var fallen: int = _down.keys()[0]
+		var fallen: int = _fallen_in_field()[0]
 		if fallen < _positions.size():
 			goal = _positions[fallen]
 			best = 0.0
@@ -1282,6 +1352,11 @@ func _walk(delta: float, can_move: bool) -> void:
 	_hold_key(KEY_A, to_goal.x < -0.3)
 	_hold_key(KEY_S, to_goal.y > 0.3)
 	_hold_key(KEY_W, to_goal.y < -0.3)
+
+
+# Chi è a terra in campo (in riserva non si può rialzare).
+func _fallen_in_field() -> Array:
+	return _down.keys().filter(func(monster: int) -> bool: return _field.has(monster))
 
 
 func _hold_key(code: Key, pressed: bool) -> void:
@@ -1425,6 +1500,13 @@ func _name_of(monster: int) -> String:
 	return _names[monster] if monster < _names.size() else "mostro %d" % (monster + 1)
 
 
+func _names_of(monsters: PackedInt32Array) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for monster: int in monsters:
+		names.append("%s liv. %d" % [_name_of(monster), _monster_level.get(monster, 1)])
+	return names
+
+
 # --duel: il passaggio al duello crede che la partita sia la scena aperta (di
 # norma, dentro questa prova, non parte); il bot del duello va alla radice,
 # così resta vivo quando la scena cambia.
@@ -1476,6 +1558,8 @@ func _report() -> void:
 	_log("KO: %s; rialzi: %d dal domatore, %d da soli; la medusa si salva da sola: %s" % [
 		"; ".join(_knockouts) if not _knockouts.is_empty() else "nessuno", _revives_by_tamer, _revives_alone,
 		"; ".join(_self_saves) if not _self_saves.is_empty() else "mai"])
+	_log("RISERVA: in campo %s; in riserva %s; cambi %d%s%s" % [", ".join(_names_of(_field)), ", ".join(_names_of(_reserve)) if not _reserve.is_empty() else "nessuno",
+		_swaps.size(), ", non riusciti %d" % _swap_refusals if _swap_refusals > 0 else "", ": " + "; ".join(_swaps) if not _swaps.is_empty() else ""])
 	if _skipped_risky > 0:
 		_log("mosse rimandate nel Focus (vita bassa o niente danno da riavvolgere): %d volte" % _skipped_risky)
 	var goals: PackedStringArray = PackedStringArray()

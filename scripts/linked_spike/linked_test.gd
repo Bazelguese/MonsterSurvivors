@@ -32,6 +32,8 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _adjusted: float = 0.0
 var _squad_config: SquadConfig
 var _testing: bool = false
+# Il mouse stava girando la telecamera: il primo Esc libera il cursore, come nel gioco.
+var _was_looking: bool = false
 
 
 func _ready() -> void:
@@ -110,13 +112,15 @@ func _swap(node: Node, script: Script) -> void:
 
 
 func _process(_delta: float) -> void:
+	_was_looking = (main.get_node("CameraLook") as CameraLook).is_looking()
 	if panel.free_focus and time.focus < time.config.focus_max and not time.focus_active:
 		time.on_focus_granted(time.config.focus_max)
 
 
-func _on_squad_chosen(_monsters: Array[MonsterData]) -> void:
+func _on_squad_chosen(monsters: Array[MonsterData]) -> void:
+	links.team_size = mini(monsters.size(), 3)
 	horde.spawn.call_deferred(links.config.start_enemies)
-	view.hint = "DEMO: COLPI LEGATI\nG  caratteri e gemme\nF2  altri nemici\nC  cambia squadra\nEsc  torna al gioco"
+	view.hint = "DEMO: COLPI LEGATI\nG  caratteri e gemme\nF2  altri nemici\nC  cambia squadra\nEsc due volte  torna al gioco"
 	if _testing or Guide.seen:
 		return
 	var guide: Guide = Guide.new()
@@ -125,7 +129,7 @@ func _on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 	add_child(guide)
 
 
-# Esc: chiude il pannello, o lascia la demo e torna alla schermata della squadra.
+# Esc: chiude il pannello, libera il cursore, o lascia la demo e torna alla schermata della squadra.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"ui_cancel") or time.focus_active:
 		return
@@ -133,13 +137,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if panel.visible:
 		panel.close()
 		return
+	if _was_looking:
+		_was_looking = false
+		return
 	SquadSelect.ask_again()
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_G:
+	if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_G or time.focus_active:
 		return
 	if panel.visible:
 		panel.close()

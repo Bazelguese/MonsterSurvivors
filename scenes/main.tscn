@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
+[ext_resource type="PackedScene" path="res://scenes/reserve.tscn" id="reserve"]
+[ext_resource type="PackedScene" path="res://scenes/reserve_strip.tscn" id="reserve_strip"]
 [ext_resource type="PackedScene" path="res://scenes/barrier_view.tscn" id="barrier_view"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
@@ -80,6 +82,12 @@
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="minimap"]
 [ext_resource type="Resource" path="res://data/config/minimap.tres" id="minimap_config"]
 
+[ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
+[ext_resource type="Resource" path="res://data/config/zones_round.tres" id="zones_round"]
+[ext_resource type="Resource" path="res://data/terrain/hills.tres" id="hills"]
+[ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
+[ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
+
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -91,23 +99,39 @@ ends_with_boss = true
 wait_for_start = true
 
 [node name="Arena" parent="." instance=ExtResource("1")]
+terrain = ExtResource("hills")
 
 [node name="CameraRig" parent="." instance=ExtResource("2")]
+terrain = ExtResource("hills")
+free_config = ExtResource("free_camera")
+
+[node name="CameraLook" type="Node" parent="."]
+script = ExtResource("camera_look")
+config = ExtResource("free_camera")
+
+[node name="CameraHint" type="CanvasLayer" parent="."]
+script = ExtResource("camera_hint")
+config = ExtResource("free_camera")
 
 [node name="Tamer" parent="." instance=ExtResource("3")]
+terrain = ExtResource("hills")
 
 [node name="CombatZones" parent="." instance=ExtResource("8")]
+config = ExtResource("zones_round")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+terrain = ExtResource("hills")
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
+terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
@@ -122,19 +146,26 @@ horde = NodePath("../Horde")
 [node name="EvolutionSystem" parent="." instance=ExtResource("45")]
 
 [node name="Pickups" parent="." instance=ExtResource("46")]
+terrain = ExtResource("hills")
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
+terrain = ExtResource("hills")
 
 [node name="Minimap" parent="." instance=ExtResource("minimap")]
+terrain = ExtResource("hills")
 
 [node name="Hud" parent="." instance=ExtResource("13")]
 
+[node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
+
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
+terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 counts_for_gate = true
 
 [node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
+terrain = ExtResource("hills")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
@@ -145,33 +176,44 @@ counts_for_gate = true
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+terrain = ExtResource("hills")
 
 [node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+terrain = ExtResource("hills")
 
 [node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
+terrain = ExtResource("hills")
 ghost = true
 
 [node name="GhostVolumes" parent="." instance=ExtResource("vol_fx")]
+terrain = ExtResource("hills")
 
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+terrain = ExtResource("hills")
 
 [node name="Sparkles" parent="." instance=ExtResource("sparkles")]
+terrain = ExtResource("hills")
 
 [node name="EliteBars" parent="." instance=ExtResource("elite_bars")]
+terrain = ExtResource("hills")
 
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]
 
 [node name="MonsterHealth" parent="." instance=ExtResource("monster_health")]
 
 [node name="TargetMarks" parent="." instance=ExtResource("target_marks")]
+terrain = ExtResource("hills")
 
 [node name="MonsterBars" parent="." instance=ExtResource("monster_bars")]
+terrain = ExtResource("hills")
 
 [node name="EliteTelegraphs" parent="." instance=ExtResource("elite_telegraphs")]
+terrain = ExtResource("hills")
 
 [node name="FocusCinema" parent="." instance=ExtResource("cinema")]
+terrain = ExtResource("hills")
 
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
 
@@ -185,13 +227,19 @@ ghost = true
 
 
 [node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
+terrain = ExtResource("hills")
 
 [node name="BarrierView" parent="." instance=ExtResource("barrier_view")]
+terrain = ExtResource("hills")
 
 [node name="Summons" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("summons")]
+terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+terrain = ExtResource("hills")
+
+[node name="Reserve" parent="." instance=ExtResource("reserve")]
 
 [node name="DuelGate" type="Node" parent="."]
 script = ExtResource("duel_gate")
@@ -319,6 +367,7 @@ script = ExtResource("duel_announce")
 [connection signal="class_status_changed" from="AllOutSystem" to="Hud" method="on_class_status_changed"]
 [connection signal="class_chosen" from="SquadSelect" to="AllOutSystem" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="CombatSystem" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="Squad" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="Horde" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="PlaytestLog" method="on_class_chosen"]
 [connection signal="wave_changed" from="RunSystem" to="Hud" method="on_wave_changed"]
@@ -813,3 +862,54 @@ script = ExtResource("duel_announce")
 [connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
 [connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
 [connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]
+[connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]
+[connection signal="monster_replaced" from="Squad" to="Reserve" method="on_monster_replaced"]
+[connection signal="recruit_requested" from="Reserve" to="Squad" method="on_recruit_requested"]
+[connection signal="technique_withdrawn" from="Squad" to="TimeSystem" method="on_technique_withdrawn"]
+[connection signal="field_changed" from="Reserve" to="Squad" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="Horde" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="CombatSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="AllOutSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="ProgressionSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MonsterLevels" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="EvolutionSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MovesSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="EliteAttacks" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MonsterHealth" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="Hud" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="TechniqueWheel" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="TargetMarks" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MonsterBars" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="DuelGate" method="on_field_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Reserve" method="on_sim_speed_changed"]
+[connection signal="focus_amount_changed" from="TimeSystem" to="Reserve" method="on_focus_amount_changed"]
+[connection signal="swap_requested" from="TechniqueWheel" to="Reserve" method="on_swap_requested"]
+[connection signal="swap_refused" from="TechniqueWheel" to="Sounds" method="on_swap_refused"]
+[connection signal="swap_paid" from="Reserve" to="TimeSystem" method="on_swap_paid"]
+[connection signal="swap_made" from="Reserve" to="Sounds" method="on_swap_made"]
+[connection signal="swap_recharge_changed" from="Reserve" to="TechniqueWheel" method="on_swap_recharge_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="TechniqueWheel" method="on_monster_level_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="TechniqueWheel" method="on_monster_life_changed"]
+[connection signal="monster_entered" from="Squad" to="AttackEffects" method="on_summon_born"]
+[connection signal="room_changed" from="Reserve" to="PactSystem" method="on_room_changed"]
+[connection signal="room_changed" from="Reserve" to="PactScreen" method="on_room_changed"]
+[connection signal="field_changed" from="Reserve" to="PactScreen" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="ReserveStrip" method="on_field_changed"]
+[connection signal="swap_recharge_changed" from="Reserve" to="ReserveStrip" method="on_swap_recharge_changed"]
+[connection signal="techniques_ready" from="Squad" to="ReserveStrip" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ReserveStrip" method="on_techniques_ready"]
+[connection signal="monster_names_changed" from="Squad" to="ReserveStrip" method="on_monster_names_changed"]
+[connection signal="monster_sprites_changed" from="Squad" to="ReserveStrip" method="on_monster_sprites_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="ReserveStrip" method="on_monster_level_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="ReserveStrip" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ReserveStrip" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ReserveStrip" method="on_monster_revived"]
+[connection signal="focus_changed" from="TimeSystem" to="ReserveStrip" method="on_focus_changed"]
+[connection signal="view_mode_changed" from="CameraRig" to="ReserveStrip" method="on_view_mode_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="CameraLook" method="on_choosing_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="CameraHint" method="on_choosing_changed"]
+[connection signal="style_changed" from="CameraLook" to="CameraHint" method="on_style_changed"]
+[connection signal="looked" from="CameraLook" to="CameraRig" method="on_looked"]
+[connection signal="turn_changed" from="CameraRig" to="Tamer" method="on_camera_turn_changed"]
+[connection signal="layout_changed" from="CombatZones" to="Horde" method="on_zones_changed"]

@@ -282,6 +282,8 @@ const STRIKE_PEAK: float = 0.25
 @export var enemy_types: Array[EnemyData] = []
 @export var tamer_data: TamerData
 @export var arena: ArenaConfig
+## Le colline (vuoto = tutto piatto): i nemici li alza lo shader, i conti restano in piano.
+@export var terrain: TerrainData
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
 @export var radar: MinimapConfig
@@ -437,6 +439,13 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 var _radar_left: float = 0.0  # secondi veri al prossimo radar_changed
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
 var _spawn_center: Vector2 = Vector2.ZERO
+# La destra e il basso dello schermo sul terreno: la vista è misurata lungo loro.
+var _view_right: Vector2 = Vector2.RIGHT
+var _view_down: Vector2 = Vector2.DOWN
+# La destra dello schermo in questo momento (anche nel Focus): per specchiarsi.
+var _facing_side: Vector2 = Vector2.RIGHT
+# Metà larghezza e metà profondità delle zone dei mostri (0 = come lo schermo).
+var _zone_half: Vector2 = Vector2.ZERO
 var _view_half_width: float = 1.0
 var _view_half_depth: float = 1.0
 var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
@@ -798,7 +807,7 @@ func _ready() -> void:
 	_multimesh.visible_instance_count = 0
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
 	var half: float = arena.size * 0.5
-	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
+	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0 + (terrain.highest() if terrain != null else 0.0), arena.size))
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
@@ -806,6 +815,7 @@ func _ready() -> void:
 	# Le icone sopra gli élite restano grandi quasi come quelle dei comuni.
 	material.set_shader_parameter(&"icon_size_cap", config.icon_sprite_size_cap)
 	_material = material
+	TerrainData.teach(terrain, material)
 	if anim_config != null:
 		_flash_seconds = anim_config.hit_flash_seconds
 		_pop_seconds = anim_config.attack_pop_seconds
@@ -956,7 +966,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_knock[i] = Vector2.ZERO
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
-		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
+		_facing_right[i] = 1 if (_tamer_pos - p).dot(_facing_side) > 0.0 else 0
 		_flash_left[i] = 0.0
 		_move_blend[i] = 0.0
 		_down_age[i] = 0.0
@@ -1767,9 +1777,28 @@ func _flush_discharges() -> void:
 ## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
 ## Panico: i terrorizzati).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_squad_passives = passives
+	_refresh_passive_bonuses()
+
+
+## Da collegare al segnale field_changed della riserva: in riserva le passive
+## sono spente.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_squad_field = field
+	_refresh_passive_bonuses()
+
+
+var _squad_passives: Array[PassiveData] = []
+var _squad_field: PackedInt32Array = PackedInt32Array()
+
+
+func _refresh_passive_bonuses() -> void:
 	_stunned_taken_bonus = 0.0
 	_terrified_taken_bonus = 0.0
-	for passive: PassiveData in passives:
+	for monster: int in _squad_passives.size():
+		if ReserveSystem.is_out(_squad_field, monster):
+			continue
+		var passive: PassiveData = _squad_passives[monster]
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
 		elif passive != null and passive.effect == PassiveData.Effect.PANIC:
@@ -1787,9 +1816,13 @@ func on_camera_tilt_changed(tilt_degrees: float) -> void:
 ## la camera gira a destra o sinistra, e i quad e le ombre con lei.
 func on_camera_turn_changed(turn_degrees: float) -> void:
 	_view_turn = turn_degrees
+	_facing_side = CameraConfig.turn_ground(Vector2.RIGHT, turn_degrees)
+	if _material != null:
+		_material.set_shader_parameter(&"view_right", _facing_side)
 	_refresh_view()
 	if _shadow_material != null:
 		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
+		_shadow_material.set_shader_parameter(&"view_right", _facing_side)
 
 
 ## Da collegare al segnale shot_framed della camera: nella raffica il
@@ -1811,8 +1844,8 @@ func on_shot_framed(points: PackedVector2Array, pad: float) -> void:
 				longest = p.distance_to(q)
 				from = p
 				to = q
-	_material.set_shader_parameter(&"focus_a", Vector3(from.x, FOCUS_HEIGHT, from.y))
-	_material.set_shader_parameter(&"focus_b", Vector3(to.x, FOCUS_HEIGHT, to.y))
+	_material.set_shader_parameter(&"focus_a", TerrainData.ground(terrain, from, FOCUS_HEIGHT))
+	_material.set_shader_parameter(&"focus_b", TerrainData.ground(terrain, to, FOCUS_HEIGHT))
 	_material.set_shader_parameter(&"area_radius", pad)
 	_material.set_shader_parameter(&"clear_radius", pad + config.burst_clear_margin)
 	_material.set_shader_parameter(&"icon_radius", pad + config.burst_icon_margin)
@@ -1854,6 +1887,8 @@ func _build_shadows(material: ShaderMaterial) -> void:
 	for parameter: StringName in POSE_PARAMETERS:
 		_shadow_material.set_shader_parameter(parameter, material.get_shader_parameter(parameter))
 	shade_config.apply_shadow(_shadow_material, camera_config.tilt_degrees)
+	TerrainData.teach(terrain, _shadow_material)
+	shade_config.bend_shadow(_multimesh.mesh as QuadMesh, _shadow_material, terrain)
 	material.set_shader_parameter(&"light_gain", shade_config.light_gain)
 	var shadows: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	shadows.name = "Shadows"
@@ -2322,7 +2357,8 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		var from_tamer: Vector2 = _pos[i] - _tamer_pos
+		var offset: Vector2 = _pos[i] - _tamer_pos
+		var from_tamer: Vector2 = Vector2(offset.dot(_view_right), offset.dot(_view_down))
 		if from_tamer.y < _view_top_z or from_tamer.y > _view_bottom_z \
 				or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening:
 			continue
@@ -2479,8 +2515,9 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	_pin_left[i] = INF
 	if not b.is_empty():
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
-		if absf(toward.x - _pos[i].x) > FACING_MIN_SPEED:
-			_facing_right[i] = 1 if toward.x > _pos[i].x else 0
+		var side: float = (toward - _pos[i]).dot(_facing_side)
+		if absf(side) > FACING_MIN_SPEED:
+			_facing_right[i] = 1 if side > 0.0 else 0
 	# Balzo e carica: l'élite va fino al punto del colpo (il centro del
 	# cerchio del balzo, la fine della linea della carica), alla velocità
 	# della tecnica, e ci arriva quando il colpo parte; dopo resta lì.
@@ -2649,7 +2686,9 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
 
 
-## Da collegare al segnale ground_view_changed della camera.
+## Da collegare al segnale ground_view_changed della camera. La camera può
+## essere girata: si tengono la destra e il basso dello schermo, e lungo quelli
+## si misura se un nemico è inquadrato.
 func on_ground_view_changed(corners: PackedVector2Array) -> void:
 	# Allarga il contorno dello schermo: i nemici nascono su questa linea.
 	var center: Vector2 = Vector2.ZERO
@@ -2657,6 +2696,12 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 		center += c
 	center /= corners.size()
 	_spawn_center = center
+	_view_right = (corners[1] - corners[0]).normalized()
+	_view_down = Vector2(-_view_right.y, _view_right.x)
+	var world_corners: PackedVector2Array = corners
+	corners = PackedVector2Array()
+	for c: Vector2 in world_corners:
+		corners.append(Vector2(c.dot(_view_right), c.dot(_view_down)))
 	_view_half_width = (corners[1].x - corners[0].x + corners[2].x - corners[3].x) * 0.25
 	_view_half_depth = (corners[3].y - corners[0].y) * 0.5
 	_view_top_z = corners[0].y
@@ -2664,7 +2709,7 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 	_view_top_half = corners[1].x
 	_view_widening = (corners[2].x - corners[1].x) / (corners[3].y - corners[0].y)
 	_spawn_outline.clear()
-	for c: Vector2 in corners:
+	for c: Vector2 in world_corners:
 		_spawn_outline.append(c + (c - center).normalized() * config.spawn_margin * 2.0)
 	# Riquadri per cercare il gruppo più fitto: coprono tutto lo schermo.
 	if config.density_cell_size > 0.0:
@@ -2674,6 +2719,14 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 		_density_rows = ceili((_view_bottom_z - _view_top_z) / config.density_cell_size)
 		_density_count.resize(_density_cols * _density_rows)
 		_density_sum.resize(_density_cols * _density_rows)
+
+
+## Da collegare al segnale layout_changed delle zone: i lati su cui si contano i
+## nemici per i mostri di Perimetro sono quelli delle zone, non dello schermo.
+func on_zones_changed(_around_radius: float, _field: PackedVector2Array, outer: PackedVector2Array) -> void:
+	_zone_half = Vector2.ZERO
+	for p: Vector2 in outer:
+		_zone_half = _zone_half.max(p.abs())
 
 
 # Il ciclo dell'orda, in tre passate su tutti i nemici:
@@ -3032,13 +3085,16 @@ func _update_enemies(sim_delta: float) -> void:
 	var damage: float = 0.0
 	var nearest_sq: float = INF
 	var nearest: Vector2 = target
-	var side_x: float = 1.0 / _view_half_width
-	var side_z: float = 1.0 / _view_half_depth
+	var side_x: float = 1.0 / (_zone_half.x if _zone_half.x > 0.0 else _view_half_width)
+	var side_z: float = 1.0 / (_zone_half.y if _zone_half.y > 0.0 else _view_half_depth)
 	var top: int = 0
 	var right: int = 0
 	var bottom: int = 0
 	var left: int = 0
 	var on_screen: int = 0
+	var view_right: Vector2 = _view_right
+	var view_down: Vector2 = _view_down
+	var facing_side: Vector2 = _facing_side
 	var view_top: float = _view_top_z
 	var view_bottom: float = _view_bottom_z
 	var view_top_half: float = _view_top_half
@@ -3146,18 +3202,21 @@ func _update_enemies(sim_delta: float) -> void:
 				nearest_sq = dist_sq
 				nearest = p
 			# È dentro il terreno inquadrato?
-			if from_tamer.y >= view_top and from_tamer.y <= view_bottom \
-					and absf(from_tamer.x) <= view_top_half + (from_tamer.y - view_top) * view_widening:
+			var seen_x: float = from_tamer.dot(view_right)
+			var seen_y: float = from_tamer.dot(view_down)
+			if seen_y >= view_top and seen_y <= view_bottom \
+					and absf(seen_x) <= view_top_half + (seen_y - view_top) * view_widening:
 				on_screen += 1
 				if _hp[i] > strongest_hp:
 					strongest_hp = _hp[i]
 					strongest = p
 				if density_cols > 0:
-					var box: int = clampi(int((from_tamer.y - view_top) * density_scale) * density_cols \
-							+ clampi(int((from_tamer.x - density_left) * density_scale), 0, density_cols - 1), 0, density_last)
+					var box: int = clampi(int((seen_y - view_top) * density_scale) * density_cols \
+							+ clampi(int((seen_x - density_left) * density_scale), 0, density_cols - 1), 0, density_last)
 					_density_count[box] += 1
 					_density_sum[box] += p
-			# Verso quale lato dello schermo sta, visto dal domatore.
+			# Verso quale lato delle zone dei mostri sta, visto dal domatore (le
+			# zone non girano con la camera).
 			if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
 				if from_tamer.x > 0.0:
 					right += 1
@@ -3296,7 +3355,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_flash_left[i] = flash
 		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
 		if _kind_is_sprite[sprite_kind] == 1:
-			var vx: float = _vel[i].x
+			var vx: float = _vel[i].dot(facing_side)
 			if absf(vx) > FACING_MIN_SPEED:
 				_facing_right[i] = 1 if vx > 0.0 else 0
 			# Si specchia quando la direzione è diversa da quella del disegno.

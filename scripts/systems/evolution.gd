@@ -84,6 +84,16 @@ var _queue_busy: bool = false
 var _level_up_active: bool = false
 var _run_over: bool = false
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori non fa
+## imprese e non evolve: aspetta di tornare.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+
 
 func _process(_delta: float) -> void:
 	_try_start()
@@ -160,7 +170,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 	changed.fill(0)
 	for monster: int in _squad.size():
 		var next: StageData = _next_stage(monster)
-		if next == null or _is_waiting(monster):
+		if next == null or _is_waiting(monster) or ReserveSystem.is_out(_field, monster):
 			continue
 		if next.evolution == StageData.Evolution.FEAT:
 			for k: int in sources.size():
@@ -233,7 +243,7 @@ func on_all_out_hit() -> void:
 		return
 	for monster: int in _squad.size():
 		var next: StageData = _next_stage(monster)
-		if next == null or next.evolution != StageData.Evolution.ALL_OUT_AFTER_LEVEL or _is_waiting(monster):
+		if next == null or next.evolution != StageData.Evolution.ALL_OUT_AFTER_LEVEL or _is_waiting(monster) or ReserveSystem.is_out(_field, monster):
 			continue
 		if _level[monster] >= _needed_level(monster, next.evolution_level):
 			_pending.append([monster, "All-Out al livello %d" % _level[monster]])
@@ -356,7 +366,15 @@ func progress_text(monster: int) -> String:
 func _try_start() -> void:
 	if _current >= 0 or _pending.is_empty() or _focus_active or _queue_busy or _level_up_active or _run_over:
 		return
-	var entry: Array = _pending.pop_front()
+	# Il primo che è in campo: chi è in riserva aspetta di tornare.
+	var first: int = -1
+	for k: int in _pending.size():
+		if not ReserveSystem.is_out(_field, _pending[k][0]):
+			first = k
+			break
+	if first == -1:
+		return
+	var entry: Array = _pending.pop_at(first)
 	var monster: int = entry[0]
 	_current = monster
 	_current_how = entry[1]
@@ -400,7 +418,7 @@ func _check(monster: int) -> void:
 
 
 func _count_feat(monster: int, feat: StageData.Feat, amount: int) -> void:
-	if _run_over or amount <= 0 or monster < 0 or monster >= _squad.size() or _is_waiting(monster):
+	if _run_over or amount <= 0 or monster < 0 or monster >= _squad.size() or _is_waiting(monster) or ReserveSystem.is_out(_field, monster):
 		return
 	var next: StageData = _next_stage(monster)
 	if next == null or next.evolution != StageData.Evolution.FEAT or next.evolution_feat != feat:

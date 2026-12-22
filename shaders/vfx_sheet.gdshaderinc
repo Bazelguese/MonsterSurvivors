@@ -11,6 +11,11 @@
 // l'effetto va considerato più vicino alla camera, in unità (vedi vertex).
 // I pixel coperti coprono lo sfondo; la luce si somma.
 
+// Un foglio steso a terra (vfx_flat) si posa sul rilievo, punto per punto.
+#ifdef ON_GROUND
+#include "res://shaders/terrain.gdshaderinc"
+#endif
+
 uniform sampler2D sheet : filter_nearest, repeat_disable;
 // Colonne e righe del foglio.
 uniform vec2 grid = vec2(1.0);
@@ -38,6 +43,11 @@ void vertex() {
 	// se stesse tutto all'altezza del suo bordo più vicino alla camera: così
 	// il pavimento non lo taglia e un mostro che gli sta davanti lo copre.
 	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+#ifdef ON_GROUND
+	if (terrain_size > 0.0) {
+		seen += VIEW_MATRIX * vec4(0.0, ground_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz), 0.0, 0.0);
+	}
+#endif
 	vec4 placed = PROJECTION_MATRIX * seen;
 	vec4 nearer = PROJECTION_MATRIX * vec4(seen.xy, seen.z + INSTANCE_CUSTOM.a, 1.0);
 	placed.z = nearer.z / nearer.w * placed.w;

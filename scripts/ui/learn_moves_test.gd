@@ -434,6 +434,11 @@ func _test_no_duplicates() -> void:
 
 func _test_pact_and_recruit() -> void:
 	var group: String = "patto"
+	# Come a riserva piena (R5): il patto chiede chi lasciare e il nuovo prende
+	# il suo posto in campo. Il caso col posto libero è in test_reserve_pact.
+	var reserve: ReserveSystem = $Main/Reserve
+	reserve._places = 0
+	reserve._announce()
 	var chomp: TechniqueData = _move(_ferret_data, "Chomp")
 	var ferret_before: Array[TechniqueData] = _squad.moves_of(_ferret)
 	# Un élite della linea della talpa, sconfitto accanto al domatore.

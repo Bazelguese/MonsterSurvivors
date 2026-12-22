@@ -88,6 +88,7 @@ func _fill() -> void:
 	var last: HBoxContainer = HBoxContainer.new()
 	last.add_theme_constant_override("separation", 14)
 	_rows.add_child(last)
+	_rows.move_child(last, 0)
 	_choice(last, "Tutto a caso", Color(0.4, 0.7, 1.0), "Un carattere e una gemma a caso a ogni mossa.", func(_step: int) -> void:
 		for move: TechniqueData in _techniques:
 			links.set_trait(move, randi())

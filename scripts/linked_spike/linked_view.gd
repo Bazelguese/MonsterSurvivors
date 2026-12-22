@@ -175,18 +175,18 @@ func _draw_threads(camera: Camera3D, points: PackedVector2Array) -> void:
 
 
 func _visible(camera: Camera3D, point: Vector2, frame: Rect2) -> bool:
-	return not camera.is_position_behind(Vector3(point.x, 0.7, point.y)) and frame.has_point(_on_screen(camera, point))
+	return not camera.is_position_behind(TerrainData.ground(horde.terrain, point, 0.7)) and frame.has_point(_on_screen(camera, point))
 
 
 func _on_screen(camera: Camera3D, point: Vector2) -> Vector2:
-	return camera.unproject_position(Vector3(point.x, 0.7, point.y))
+	return camera.unproject_position(TerrainData.ground(horde.terrain, point, 0.7))
 
 
 func _draw_blasts(camera: Camera3D) -> void:
 	for blast: Array in _blasts:
 		var share: float = blast[3] / 0.6
 		for point: Vector2 in blast[0]:
-			var ring: PackedVector2Array = ElectricUi.ground_circle(camera, point, blast[1] * sqrt(share), 32)
+			var ring: PackedVector2Array = ElectricUi.ground_circle(camera, point, blast[1] * sqrt(share), 32, horde.terrain)
 			ElectricUi.trace(_canvas, ring, ElectricUi.vivid(blast[2]), 5.0, 1.0 - share)
 
 
@@ -211,7 +211,7 @@ func _draw_sizes(camera: Camera3D) -> void:
 				edge = GroundShapes.circle_points(a, move.radius * scale)
 		var screen: PackedVector2Array = PackedVector2Array()
 		for p: Vector2 in edge:
-			screen.append(camera.unproject_position(Vector3(p.x, 0.02, p.y)))
+			screen.append(camera.unproject_position(TerrainData.ground(horde.terrain, p, 0.02)))
 		if screen.size() > 1:
 			screen.append(screen[0])
 			ElectricUi.trace(_canvas, screen, ElectricUi.vivid(move.type.color), 4.0, 0.9)
