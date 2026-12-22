@@ -792,6 +792,12 @@ func on_duel_linger_ticked(_damage: int, _element: TypeData) -> void:
 	play(config.hit)
 
 
+## Da collegare al segnale boss_state_damage del duello: scariche, trappole,
+## creature e colpi che tornano suonano come le mosse che restano.
+func on_duel_state_damage(_kind: String, damage: int) -> void:
+	on_duel_linger_ticked(damage, null)
+
+
 ## Da collegare al segnale duel_announced del passaggio al duello: l'annuncio del boss.
 func on_duel_announced(_seconds: float) -> void:
 	play(config.announce)

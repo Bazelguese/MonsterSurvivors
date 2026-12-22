@@ -1,0 +1,47 @@
+class_name DuelLineData
+extends Resource
+## La meccanica di una linea di mostri nel duello (docs/MOSSE_DUELLO.md,
+## sezione 5): un contatore a tacche (ardore, battito, fame...). Sta nel campo
+## "duel_line" di MonsterData; vuoto = la linea non ne ha uno.
+
+## Il nome che si legge accanto al mostro ("ardore").
+@export var display_name: String = ""
+@export var maximum: int = 5
+## Dallo stadio in cui la linea ce l'ha.
+@export_range(1, 3) var from_stage: int = 1
+
+@export_group("Come si carica")
+@export var gain_base_attack: int = 0
+## Le mosse che la cambiano e di quanto (stesso ordine).
+@export var moves: Array[TechniqueData] = []
+@export var move_gains: PackedInt32Array = PackedInt32Array()
+## All'inizio di ogni giro, dal secondo; con gain_needs_one solo se ne ha già.
+@export var gain_per_round: int = 0
+@export var gain_needs_one: bool = false
+## Tacche perse in un turno in cui non la si alimenta.
+@export var fade: int = 0
+
+@export_group("Cosa dà")
+## Danno in più delle sue mosse per tacca (0.06 = +6%).
+@export var move_damage_per_notch: float = 0.0
+## Danno in più dell'attacco base per tacca: le spende tutte.
+@export var base_damage_per_notch: float = 0.0
+## Danno per tacca all'inizio di ogni turno del boss.
+@export var tick_damage: float = 0.0
+## Da queste tacche in su, dopo una mossa fa un attacco base gratis (0 = mai).
+@export var free_attack_from: int = 0
+## A tacche piene si svuota e dà questo Focus (0 = non si svuota).
+@export var full_focus: float = 0.0
+## A tacche piene il domatore prende questa parte di danno in più.
+@export var full_tamer_taken: float = 0.0
+
+@export_group("Scava")
+## La voce in più della lista: va sottoterra e prende queste tacche (0 = non c'è).
+@export var dig_gain: int = 0
+@export var dig_name: String = ""
+
+
+## Quanto cambia le tacche questa mossa.
+func gain_of(move: TechniqueData) -> int:
+	var at: int = moves.find(move.source_file())
+	return move_gains[at] if at >= 0 and at < move_gains.size() else 0

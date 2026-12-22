@@ -115,6 +115,8 @@ var _knocked_out: Dictionary = {}
 var _monster_shields: Dictionary = {}
 ## L'anello azzurro attorno al domatore finché ha lo scudo.
 var _shield_ring: MeshInstance3D
+var _shield: bool = false
+var _barrier: bool = false
 ## Gli anelli in arrivo: {node, hit, left, total}.
 var _rings: Array[Dictionary] = []
 
@@ -291,7 +293,8 @@ func on_support_resolved(fighter: int, choice: int, _family: int) -> void:
 
 
 func on_shield_changed(active: bool) -> void:
-	_shield_ring.visible = active
+	_shield = active
+	_shield_ring.visible = _shield or _barrier
 
 
 func on_tamer_healed(_amount: int) -> void:
@@ -352,6 +355,42 @@ func on_fighter_stage_changed(fighter: int, stage: int) -> void:
 	_homes[fighter] = SQUAD_AT[fighter] + _basis.y * (side * 0.5)
 	sprite.position = _homes[fighter]
 	_burst(SQUAD_AT[fighter], SHIELD_COLOR, 1.4, 0.0)
+
+
+## Da collegare al segnale boss_state_damage del duello: scariche, trappole,
+## creature, colpi che tornano. Un lampo piccolo in un punto a caso del boss.
+func on_boss_state_damage(_kind: String, _damage: int) -> void:
+	_burst(_boss_rest + Vector3(randf_range(-0.7, 0.7), randf_range(-0.6, 0.8), 0.0), SHIELD_COLOR, 0.6, 0.0)
+
+
+## Da collegare al segnale move_closed del duello: la mossa incassa, il colpo
+## si sente di più.
+func on_move_closed(_fighter: int, _choice: int, _text: String) -> void:
+	_shake_camera(0.3)
+	for k: int in 3:
+		_burst(_boss_rest, PARRY_COLOR, 1.2 + 0.5 * k, 0.08 * k)
+
+
+## Da collegare al segnale barrier_changed del duello: l'anello dello scudo
+## attorno al domatore, finché la barriera regge.
+func on_barrier_changed(amount: int) -> void:
+	_barrier = amount > 0
+	_shield_ring.visible = _shield or _barrier
+
+
+## Da collegare al segnale fighter_dug del duello: la talpa va sottoterra e ne esce.
+func on_fighter_dug(fighter: int, under: bool) -> void:
+	if fighter < 0 or fighter >= _fighters.size():
+		return
+	var sprite: MeshInstance3D = _fighters[fighter]
+	var depth: float = (sprite.mesh as QuadMesh).size.y
+	var move: Tween = sprite.create_tween()
+	if not under:
+		sprite.visible = true
+	move.tween_property(sprite, ^"position", _homes[fighter] - _basis.y * (depth if under else 0.0), 0.25)
+	if under:
+		move.tween_property(sprite, ^"visible", false, 0.0)
+	_burst(SQUAD_AT[fighter], Color(0.62, 0.46, 0.3), 1.0, 0.0)
 
 
 func on_hit_resolved(hit: int, result: int, _damage: int) -> void:

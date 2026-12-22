@@ -1,0 +1,82 @@
+class_name DuelMoveData
+extends Resource
+## La versione di una mossa nel duello col boss (docs/MOSSE_DUELLO.md): cosa
+## fa quando la si lancia lì, fatta di pezzi comuni. Sta nel campo "duel" di
+## TechniqueData; i file sono in data/duel_moves/. Una mossa senza versione usa
+## la sua famiglia (DuelConfig.family_of).
+
+## Quanto pesa: decide il costo (data/config/duel.tres). La pesante, dopo
+## l'uso, riposa un giro.
+enum Weight { LIGHT, MEDIUM, HEAVY }
+## Cosa fa nel piano del giocatore: prepara, spinge o chiude.
+enum Role { PREPARE, PUSH, CLOSE }
+
+@export var weight: Weight = Weight.LIGHT
+@export var role: Role = Role.PUSH
+## La frase "Nel duello: ..." che si legge in partita quando si sceglie la mossa.
+@export_multiline var text: String = ""
+## In più nella riga della lista, dopo le frasi dei bonus. {a} e {b}: il danno
+## di adesso del primo e del secondo effetto che fa danno; {burn} e {burn2}:
+## gli strati di bruciatura di adesso e dopo la mossa.
+@export var note: String = ""
+
+@export_group("Colpo")
+## Danno di partenza di ogni colpo (0 = la mossa non colpisce).
+@export var damage: float = 0.0
+@export var hits: int = 1
+## Salta da uno stato all'altro: un colpo per ogni stato diverso del boss,
+## entro i limiti di duel.tres (hits non conta).
+@export var chain: bool = false
+## Al posto di damage: questa parte della vita massima del boss. Non contano
+## Potenza, debolezza e bonus.
+@export_range(0.0, 1.0, 0.01) var boss_life_share: float = 0.0
+## Trapassa: la resistenza del boss non conta.
+@export var pierces: bool = false
+## Spinta: colpi di Squilibrio in più, anche senza debolezza.
+@export var push: int = 0
+## Il colpo arriva all'inizio del turno dopo, con le condizioni di allora.
+@export var delayed: bool = false
+
+@export_group("Stato")
+## Lascia lo stato del suo elemento (solo se colpisce).
+@export var leaves_state: bool = true
+## Quanti strati, cariche, turni o usi ne mette.
+@export var state_amount: int = 1
+## Raddoppia gli strati che ci sono (almeno state_amount in più).
+@export var state_doubles: bool = false
+## Un giro in più (bruciatura e carico: uno strato o una carica in più).
+@export var state_longer: bool = false
+## Giri in più oltre alla durata normale (indebolito, armatura rotta, corrotto).
+@export var state_extra_rounds: int = 0
+## Più forte del normale: indebolito = la parte di danno che fa il boss;
+## armatura rotta = danno in più (0.5 = +50%). 0 = i numeri di duel.tres.
+@export var state_strength: float = 0.0
+## Il corrotto non finisce più.
+@export var state_endless: bool = false
+## Riporta il corrotto alla durata normale, anche se non finiva più.
+@export var state_resets: bool = false
+
+@export_group("Condizioni ed effetti")
+@export var bonuses: Array[DuelMoveBonus] = []
+@export var effects: Array[DuelMoveEffect] = []
+
+
+## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
+func strikes() -> bool:
+	return damage > 0.0 or boss_life_share > 0.0
+
+
+## Vero se chiede su chi va (scudo, cura, protezione).
+func needs_target() -> bool:
+	for effect: DuelMoveEffect in effects:
+		if effect.needs_target():
+			return true
+	return false
+
+
+## Il primo effetto di questo tipo, o null.
+func effect_of(kind: DuelMoveEffect.Kind) -> DuelMoveEffect:
+	for effect: DuelMoveEffect in effects:
+		if effect.kind == kind:
+			return effect
+	return null

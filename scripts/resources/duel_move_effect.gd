@@ -1,0 +1,79 @@
+class_name DuelMoveEffect
+extends Resource
+## Un pezzo di una mossa nel duello, oltre al colpo (docs/MOSSE_DUELLO.md,
+## "Le parole delle mosse"). Ogni tipo usa solo alcuni dei campi: quali è
+## scritto accanto al tipo.
+
+enum Kind {
+	LINGER,  ## Resta: turns, damage, step, tick_state, turn_state, holds_burn, grows_with_element, ring_multiplier
+	RETURN,  ## colpi all'inizio dei prossimi turni del giocatore: turns, damage, count (colpi), discharges, tick_state, line_gain
+	TRAP,  ## Trappola: damage, step (per ogni colpo dell'attacco), count (quante volte), always, stops, tick_state, second_damage, hooks
+	HIT_TOLL,  ## Trappola che punge a ogni colpo tirato: damage, tick_state (al primo colpo)
+	CREATURES,  ## Creature: count, maximum, turns, damage, step (quante in più a ogni turno)
+	CRYSTALS,  ## scoppiano la prima volta che il boss va a terra: count, damage
+	BARRIER,  ## Barriera: amount (vita), damage e tick_state (a ogni colpo che assorbe)
+	EXPOSED,  ## Scoperto: count (per quante mosse)
+	TAUNT,  ## Provoca: amount (parte del danno che prende chi provoca), heal (cura di tutti se nessun colpo va a segno)
+	STUN,  ## salta un attacco (terror: per la scritta)
+	STATE,  ## un altro stato: tick_state, count
+	SHIELD,  ## scudo su chi si sceglie
+	HEAL,  ## cura chi si sceglie: amount (parte della vita massima); rialza un KO
+	HEAL_LATER,  ## cura tutti all'inizio dei prossimi turni: turns, amount
+	GUARD,  ## chi si sceglie prende amount del danno per turns turni del boss
+	REWIND,  ## ridà la vita persa nell'ultimo turno del boss
+	BOOST,  ## squadra potenziata: amount (0.5 = +50%), turns (giri, questo compreso), price (il domatore prende di più)
+	DISCOUNT,  ## le mosse costano amount in meno per turns giri, questo compreso
+	CLEAR_REST,  ## chi riposa torna subito
+	NEXT_DISCOUNT,  ## il prossimo mostro paga amount in meno
+	SECOND_WIND,  ## per turns giri, dopo ogni mossa un attacco base gratis
+	REPEAT,  ## la prossima mossa parte due volte
+	DROP_HIT,  ## il prossimo attacco del boss perde l'ultimo colpo
+	PARRY_FOCUS,  ## per turns turni del boss ogni parata dà amount Focus in più
+	PARRY_SHOCK,  ## per turns turni del boss ogni parata gli fa damage
+	TAMER_RIPOSTE,  ## la prima volta che il domatore è colpito: damage (per turns turni del boss)
+	TICK_NOW,  ## bruciatura e mosse che restano fanno subito un turno di danno
+	EXTEND_STATES,  ## gli stati del boss durano un giro in più
+	TAMER_PRICE,  ## il domatore perde amount della vita massima (non può morirne)
+	UNHOOK,  ## il boss si sgancia
+}
+
+@export var kind: Kind = Kind.LINGER
+## Solo da questo stadio in su di chi la usa.
+@export_range(1, 3) var from_stage: int = 1
+@export var turns: int = 0
+@export var damage: float = 0.0
+@export var step: float = 0.0
+@export var count: int = 1
+@export var maximum: int = 0
+@export var amount: float = 0.0
+@export var price: float = 0.0
+@export var heal: float = 0.0
+## Lo stato che lascia quando agisce, e quanto (count_state).
+@export var tick_state: TypeData.ElementState = TypeData.ElementState.NONE
+@export var tick_amount: int = 1
+## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.
+@export var turn_state: TypeData.ElementState = TypeData.ElementState.NONE
+## Finché c'è la bruciatura non si spegne.
+@export var holds_burn: bool = false
+## Ogni altra mossa dello stesso elemento la allunga di un turno, fino a maximum.
+@export var grows_with_element: bool = false
+## Finché c'è gli anelli del boss durano questa parte del tempo (0.8 = più in fretta).
+@export var ring_multiplier: float = 1.0
+## Ogni colpo può far scattare una scarica del carico.
+@export var discharges: bool = false
+## Tacche che dà alla meccanica di chi l'ha lanciata, ogni volta che agisce.
+@export var line_gain: int = 0
+@export_group("Trappole")
+## Agisce sempre, anche se un'altra trappola è già scattata.
+@export var always: bool = false
+## Ferma l'attacco (se il boss non è in guardia).
+@export var stops: bool = false
+## Dopo lo scatto si riapre per il turno dopo con questo danno, senza fermare.
+@export var second_damage: float = 0.0
+## Aggancia il boss all'amo; se lo era già, danno doppio.
+@export var hooks: bool = false
+@export var terror: bool = false
+
+
+func needs_target() -> bool:
+	return kind == Kind.SHIELD or kind == Kind.HEAL or kind == Kind.GUARD

@@ -3203,3 +3203,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Chiesto da Davide: le mosse devono funzionare in due modi, uno nell'orda e uno nel duello, con un sistema ricco in tutti e due. Guardando i dati: nel duello 54 mosse su 90 erano lo stesso "Colpo". Davide ha scelto **una versione da duello per ogni mossa** (riapre la decisione del 2026-12-19, "restano per famiglie") e vuole **tutte le 90**, costruite su stati e meccaniche del gioco.
 - Scritto il progetto in `docs/MOSSE_DUELLO.md`: regole comuni, contatori delle linee, le 90 mosse, ordine di lavoro in 11 passi. Riletto da un secondo lettore, che ha trovato 10 punti da correggere (il più grosso: con l'ordine fisso dei mostri molte combinazioni non si potevano fare). **Nel gioco non è cambiato niente.**
 - Aperto: l'approvazione di Davide, soprattutto sulla scelta di chi agisce, che cambia una regola già approvata.
+
+## 2026-12-22 — Mosse nel duello, passo 1: le fondamenta
+
+- **Approvato da Davide** il progetto `docs/MOSSE_DUELLO.md`, compresa la scelta di chi agisce ("Sì, approvo tutto"). Piano tecnico in `docs/superpowers/plans/2026-12-22-mosse-duello.md`; si fanno tutti gli 11 passi.
+- **Dati nuovi:** `DuelMoveData` (campo `duel` di una mossa: peso, ruolo, colpo, stato), con i suoi pezzi `DuelMoveBonus` (condizioni) e `DuelMoveEffect` (cose che restano, trappole, barriere...); `DuelLineData` (campo `duel_line` di un mostro: le tacche). Costi, riposo, limiti in `data/config/duel.tres`.
+- **Codice:** `duel.gd` tiene turni, orologio, attacchi del boss e vita; i conti e gli effetti delle mosse sono in `duel_moves.gd`, gli stati del boss in `duel_states.gd`, le tacche in `duel_lines.gd`. Con `move_versions` spento valgono le famiglie di prima (così le prove dei passi D2-D3 restano valide).
+- **Nel duello:** A e D cambiano mostro prima di scegliere; attacco base +6 Focus; pesanti che riposano un giro; bruciatura fino a 5, cariche fino a 3; un attacco perso al massimo per turno e mai in due turni di fila; bonus aperti sommati fino a +100%; "Scava" per la talpa; righe che dicono cosa farebbe la mossa adesso e si accendono quando chiude. Le tacche entrano dalla partita (`DuelGate`).
+- **Prova nuova:** `scenes/tests/test_duel_moves.tscn` (54 controlli); passano `test_boss_duel` 248, `test_duel_monster_life` 27, `test_duel_gate` 34.

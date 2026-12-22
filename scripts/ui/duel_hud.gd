@@ -9,6 +9,8 @@ extends Control
 signal action_chosen(choice: int)
 ## Vita dei mostri (V10): il bersaglio scelto per una mossa di Difesa.
 signal target_chosen(target: int)
+## Passa a un altro mostro fra quelli che devono ancora agire (-1 o +1).
+signal fighter_selected(step: int)
 signal parry_pressed
 signal dodge_pressed
 ## Il giocatore vuole lanciare l'All-Out (Q).
@@ -17,22 +19,32 @@ signal restart_requested
 ## Il giocatore vuole lasciare il duello (Esc).
 signal exit_requested
 
-const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5"]
+const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const MARGIN: float = 40.0
 const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 142.0)
 const LIST_WIDTH: float = 1240.0
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
-const ROW_HEIGHT: float = 54.0
-const ROW_GAP: float = 8.0
+## Una riga della lista: sopra nome, elemento, danno, costo e ruolo; sotto, più
+## piccolo, cosa farebbe la mossa adesso.
+const ROW_HEIGHT: float = 66.0
+const ROW_GAP: float = 6.0
+const ROW_TOP: float = 34.0
+const NOTE_SIZE: int = 21
 const LIST_HEADER: float = 60.0
 ## Le colonne di una riga della lista, dal bordo sinistro del suo contenuto:
-## nome, elemento, danno, costo, nota.
+## nome, elemento, danno, costo, ruolo.
 const NAME_WIDTH: float = 226.0
 const ELEMENT_COLUMN: float = 296.0
 const ELEMENT_WIDTH: float = 104.0
 const DAMAGE_COLUMN: float = 424.0
 const COST_COLUMN: float = 528.0
-const NOTE_COLUMN: float = 628.0
+const ROLE_COLUMN: float = 640.0
+## I ruoli delle mosse, nell'ordine di DuelMoveData.Role.
+const ROLE_NAMES: PackedStringArray = ["prepara", "spinge", "chiude"]
+## Le cose in attesa, sotto il riquadro del boss.
+const WAITING_SIZE: int = 22
+const NOTCH_FULL: String = "◆"
+const NOTCH_EMPTY: String = "◇"
 const STATUS_SIZE: Vector2 = Vector2(520.0, 206.0)
 const ALL_OUT_COLOR: Color = Color(1.0, 0.78, 0.25)
 const BAR_HEIGHT: float = 22.0
@@ -92,6 +104,15 @@ var _matchups: PackedInt32Array = PackedInt32Array()
 var _affordable: PackedByteArray = PackedByteArray()
 var _reactions: PackedStringArray = PackedStringArray()
 var _notes: PackedStringArray = PackedStringArray()
+var _roles: PackedInt32Array = PackedInt32Array()
+var _closes: PackedByteArray = PackedByteArray()
+## Chi può ancora agire in questo turno.
+var _can_act: PackedByteArray = PackedByteArray()
+## Le tacche di ogni mostro: mostro -> [nome, tacche, massimo]; chi è sottoterra.
+var _line_of: Dictionary = {}
+var _dug: Dictionary = {}
+var _waiting: PackedStringArray = PackedStringArray()
+var _barrier: int = 0
 var _stagger: int = 0
 var _stagger_max: int = 0
 var _down: bool = false
@@ -136,6 +157,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _ended:
 		return
+	# D schiva nel turno del boss; quando si sceglie, A e D cambiano mostro.
+	if not _names.is_empty() and not _targeting:
+		var step: int = int(event.is_action_pressed(&"move_right")) - int(event.is_action_pressed(&"move_left"))
+		if step != 0:
+			fighter_selected.emit(step)
+			return
 	if event.is_action_pressed(&"duel_parry"):
 		parry_pressed.emit()
 		return
@@ -178,6 +205,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_target = -1
 	_targeting = false
 	_boss_states = PackedStringArray()
+	_line_of.clear()
+	_dug.clear()
+	_waiting = PackedStringArray()
+	_barrier = 0
 	_monster_shield.clear()
 	_stage_now.clear()
 	_boss = boss
@@ -211,6 +242,56 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 	_notes = notes
 	# Il cursore parte dalla prima mossa che ci si può permettere.
 	_cursor = 1 if affordable.size() > 1 and affordable[1] == 1 else 0
+	queue_redraw()
+
+
+## Da collegare al segnale choice_marks_offered del duello: ruolo di ogni voce e
+## quali si accendono (arriva prima di choices_offered).
+func on_choice_marks_offered(roles: PackedInt32Array, closes: PackedByteArray) -> void:
+	_roles = roles
+	_closes = closes
+
+
+## Da collegare al segnale who_can_act_changed del duello.
+func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
+	_can_act = can_act
+	queue_redraw()
+
+
+## Da collegare al segnale fighter_line_changed del duello.
+func on_fighter_line_changed(fighter: int, line_name: String, value: int, maximum: int) -> void:
+	_line_of[fighter] = [line_name, value, maximum]
+	queue_redraw()
+
+
+## Da collegare al segnale waiting_changed del duello.
+func on_waiting_changed(texts: PackedStringArray) -> void:
+	_waiting = texts
+	queue_redraw()
+
+
+## Da collegare al segnale move_closed del duello: la mossa ha incassato.
+func on_move_closed(_fighter_index: int, _choice: int, text: String) -> void:
+	_add_popup("CHIUDE!", WEAK_COLOR, _boss_popup + Vector2(0.0, -0.1), 76)
+	var what: String = text.trim_prefix("CHIUDE! ")
+	if not what.is_empty() and what != "CHIUDE!":
+		_add_popup(what, WHITE, _boss_popup + Vector2(0.0, 0.11), 34)
+
+
+## Da collegare al segnale barrier_changed del duello.
+func on_barrier_changed(amount: int) -> void:
+	if amount > _barrier:
+		_add_popup("BARRIERA", SHIELD_COLOR, _tamer_popup, 44)
+	_barrier = amount
+	queue_redraw()
+
+
+## Da collegare al segnale fighter_dug del duello: la lista sparisce finché
+## l'azione non è finita.
+func on_fighter_dug(fighter: int, under: bool) -> void:
+	_dug[fighter] = under
+	if under:
+		_names = PackedStringArray()
 	queue_redraw()
 
 
@@ -362,7 +443,7 @@ func on_boss_state_damage(kind: String, damage: int) -> void:
 
 ## Da collegare al segnale boss_attack_skipped del duello.
 func on_boss_attack_skipped() -> void:
-	_add_popup("stordito: salta un attacco", WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.0, 32)
+	_add_popup("attacco perso!", WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.0, 32)
 
 
 ## Da collegare al segnale fighter_revived del duello.
@@ -487,8 +568,10 @@ func _draw_squad(status: Rect2) -> void:
 		var down: bool = _monster_down.has(i)
 		var monster_name: String = fighter.monster.name_at((_stage_now.get(i, fighter.stage) as int) - 1)
 		if _monster_shield.has(i):
-			monster_name += "  ◆"  # lo scudo
-		ElectricUi.write(self, Vector2(rect.position.x + 44.0, y + 27.0), monster_name, 22, KO_COLOR if down else INK)
+			monster_name += "  +"  # lo scudo
+		if _dug.get(i, false):
+			monster_name += " (sotto)"
+		ElectricUi.write(self, Vector2(rect.position.x + 44.0, y + 27.0), monster_name, ElectricUi.fit(ElectricUi.small_font(), monster_name, 22, 140.0, 1.0), KO_COLOR if down else INK)
 		var life: Vector2 = _monster_life.get(i, Vector2.ONE)
 		var bar: Rect2 = Rect2(Vector2(rect.position.x + 190.0, y + 6.0), Vector2(rect.size.x - 250.0, SQUAD_ROW - 14.0))
 		_draw_bar(bar, 0.0 if down else life.x / maxf(life.y, 1.0), KO_COLOR if down else MONSTER_HP_COLOR, "KO" if down else "%d / %d" % [roundi(life.x), roundi(life.y)])
@@ -627,10 +710,12 @@ func _draw_status() -> void:
 	var perks: PackedStringArray = PackedStringArray()
 	if _shield:
 		perks.append("scudo: annulla un colpo")
+	if _barrier > 0:
+		perks.append("barriera %d" % _barrier)
 	if _boost:
 		perks.append("squadra potenziata")
 	if not perks.is_empty():
-		ElectricUi.write(self, Vector2(rect.end.x - 20.0, rect.position.y - 12.0), "  ·  ".join(perks), 24, SHIELD_COLOR if _shield else ALL_OUT_COLOR, 1.0)
+		ElectricUi.write(self, Vector2(rect.end.x - 20.0, rect.position.y - 12.0), "  ·  ".join(perks), 24, SHIELD_COLOR if _shield or _barrier > 0 else ALL_OUT_COLOR, 1.0)
 	var left: float = rect.position.x + 44.0
 	var bar_left: float = left + 130.0
 	var bar_width: float = rect.size.x - 44.0 - 130.0 - 36.0
@@ -648,6 +733,10 @@ func _draw_banner() -> void:
 	if _ended:
 		return
 	var at: Vector2 = Vector2(size.x * 0.5, BOSS_PANEL.end.y + 62.0)
+	if not _waiting.is_empty():
+		var waiting: String = "in campo: " + " · ".join(_waiting)
+		ElectricUi.write(self, Vector2(size.x * 0.5, BOSS_PANEL.end.y + 24.0), waiting, ElectricUi.fit(ElectricUi.small_font(), waiting, WAITING_SIZE, BOSS_PANEL.size.x + 200.0, 1.0), WHITE, 0.5)
+		at.y += 22.0
 	if _side == DuelSystem.Side.BOSS:
 		ElectricUi.say(self, at, "Il boss è a terra: salta il turno" if _down and _attack_name.is_empty() else _attack_name, 52, WHITE, WEAK_COLOR if _down and _attack_name.is_empty() else TAKEN_COLOR, 0.5)
 	else:
@@ -657,52 +746,87 @@ func _draw_banner() -> void:
 func _draw_list() -> void:
 	var step: float = ROW_HEIGHT + ROW_GAP
 	var top: float = size.y - MARGIN - 50.0 - step * _names.size()
-	var accent: Color = ElectricUi.vivid(_elements[0].color) if not _elements.is_empty() and _elements[0] != null else WHITE
-	ElectricUi.say(self, Vector2(MARGIN + 30.0, top - 14.0), _fighter_name() + ("  →  su chi?" if _targeting else ""), 44, WHITE, accent)
+	_draw_who(top - 14.0)
 	for row: int in _names.size():
 		var usable: bool = _affordable[row] == 1
+		var lit: bool = not _targeting and usable and row < _closes.size() and _closes[row] == 1
 		var element: TypeData = _elements[row]
 		var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
 		var fill: Color = DISABLED
 		if usable:
-			fill = color if row == _cursor else ElectricUi.dim(color)
+			fill = color if row == _cursor or lit else ElectricUi.dim(color)
 		var rect: Rect2 = Rect2(Vector2(MARGIN + (18.0 if row == _cursor else 0.0), top + step * row), Vector2(LIST_WIDTH, ROW_HEIGHT))
-		ElectricUi.panel(self, rect, fill, row == _cursor)
+		ElectricUi.panel(self, rect, fill, row == _cursor or lit)
 		var ink: Color = ElectricUi.ink_on(fill)
-		var baseline: float = rect.position.y + ROW_HEIGHT * 0.5 + 10.0
+		var note: String = _notes[row] if row < _notes.size() else ""
+		# Senza la seconda riga la prima sta a metà.
+		var baseline: float = rect.position.y + (ROW_TOP if not note.is_empty() else ROW_HEIGHT * 0.5 + 10.0)
+		var middle: float = baseline - 10.0
 		var x: float = rect.position.x + 26.0
 		ElectricUi.key(self, Vector2(x + 16.0, rect.position.y + ROW_HEIGHT * 0.5), str(row + 1), fill, 34.0)
-		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 34, NAME_WIDTH)
-		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 2.0), _names[row], name_size, ink, 1.0)
+		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 32, NAME_WIDTH)
+		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 1.0), _names[row], name_size, ink, 1.0)
+		if not note.is_empty():
+			var what: String = note.trim_prefix("CHIUDE! ") if lit else note
+			ElectricUi.write(self, Vector2(x + 44.0, rect.position.y + ROW_HEIGHT - 9.0), what, ElectricUi.fit(ElectricUi.small_font(), what, NOTE_SIZE, LIST_WIDTH - 110.0, 1.0), ink)
 		# L'elemento della voce: una stella del suo colore e il nome.
 		var element_name: String = element_label(row)
 		if not element_name.is_empty():
-			ElectricUi.star(self, Vector2(x + ELEMENT_COLUMN, rect.position.y + ROW_HEIGHT * 0.5), 6.0, WHITE if usable else ink)
+			ElectricUi.star(self, Vector2(x + ELEMENT_COLUMN, middle), 6.0, WHITE if usable else ink)
 			ElectricUi.write(self, Vector2(x + ELEMENT_COLUMN + 16.0, baseline), element_name, ElectricUi.fit(ElectricUi.small_font(), element_name, 22, ELEMENT_WIDTH, 1.0), ink)
 		if _damages[row] > 0:
 			ElectricUi.write(self, Vector2(x + DAMAGE_COLUMN, baseline), "danno %d" % _damages[row], 22, ink)
-		var has_reaction: bool = row < _reactions.size() and not _reactions[row].is_empty() and usable
-		if row < _notes.size() and not _notes[row].is_empty():
-			# La nota arriva fin dove comincia il primo foglietto a destra.
-			var note_end: float = rect.end.x - 40.0
-			if has_reaction:
-				note_end = rect.end.x - 400.0 - 26.0
-			elif _matchups[row] != 0:
-				note_end = rect.end.x - 150.0 - 26.0
-			ElectricUi.write(self, Vector2(x + NOTE_COLUMN, baseline), _notes[row], ElectricUi.fit(ElectricUi.small_font(), _notes[row], 22, note_end - (x + NOTE_COLUMN), 1.0), ink)
 		if not _targeting:
 			var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
 			ElectricUi.write(self, Vector2(x + COST_COLUMN, baseline), cost, 22, ink)
-		if has_reaction:
-			var react: Rect2 = Rect2(Vector2(rect.end.x - 400.0, rect.position.y + 10.0), Vector2(236.0, ROW_HEIGHT - 20.0))
+			_draw_role(row, Vector2(x + ROLE_COLUMN, rect.position.y + 6.0), lit, ink)
+		if row < _reactions.size() and not _reactions[row].is_empty() and usable:
+			var react: Rect2 = Rect2(Vector2(rect.end.x - 400.0, rect.position.y + 6.0), Vector2(236.0, ROW_TOP))
 			ElectricUi.note(self, react, color)
 			ElectricUi.write(self, react.position + Vector2(react.size.x * 0.5 + 4.0, react.size.y - 9.0), "reazione: %s" % _reactions[row], ElectricUi.fit(ElectricUi.small_font(), "reazione: %s" % _reactions[row], 22, 210.0, 1.0), INK, 0.5)
 		# Il foglietto bianco a destra: debolezza o resistenza del boss.
 		if _matchups[row] != 0:
 			var weak: bool = _matchups[row] > 0
-			var tag: Rect2 = Rect2(Vector2(rect.end.x - 150.0, rect.position.y + 10.0), Vector2(128.0, ROW_HEIGHT - 20.0))
+			var tag: Rect2 = Rect2(Vector2(rect.end.x - 150.0, rect.position.y + 6.0), Vector2(128.0, ROW_TOP))
 			ElectricUi.note(self, tag, WEAK_COLOR if weak else RESIST_COLOR)
 			ElectricUi.write(self, tag.position + Vector2(tag.size.x * 0.5 + 4.0, tag.size.y - 9.0), "DEBOLE!" if weak else "resiste", 22, INK, 0.5)
+
+
+# Il ruolo della mossa: scritto piano, o acceso su un foglietto se adesso chiude.
+func _draw_role(row: int, at: Vector2, lit: bool, ink: Color) -> void:
+	if lit:
+		var tag: Rect2 = Rect2(at, Vector2(140.0, ROW_TOP))
+		ElectricUi.note(self, tag, WEAK_COLOR)
+		ElectricUi.write(self, tag.position + Vector2(tag.size.x * 0.5 + 4.0, tag.size.y - 9.0), "CHIUDE!", 24, INK, 0.5)
+	elif row < _roles.size() and _roles[row] >= 0 and _roles[row] < ROLE_NAMES.size():
+		ElectricUi.write(self, at + Vector2(6.0, ROW_TOP - 6.0), ROLE_NAMES[_roles[row]], 22, ink)
+
+
+# Sopra la lista: chi agisce, le sue tacche, e gli altri che devono ancora agire.
+func _draw_who(baseline: float) -> void:
+	var accent: Color = ElectricUi.vivid(_elements[0].color) if not _elements.is_empty() and _elements[0] != null else WHITE
+	var title: String = _fighter_name(_fighter) + ("  →  su chi?" if _targeting else "")
+	ElectricUi.say(self, Vector2(MARGIN + 30.0, baseline), title, 44, WHITE, accent)
+	var x: float = MARGIN + 66.0 + ElectricUi.text_width(ElectricUi.title_font(), title, 44, 2.0)
+	if _targeting:
+		return
+	var meter: String = line_text(_fighter)
+	if not meter.is_empty():
+		x += ElectricUi.write(self, Vector2(x, baseline), meter, 28, WEAK_COLOR) + 40.0
+	var others: PackedStringArray = PackedStringArray()
+	for i: int in _can_act.size():
+		if i != _fighter and _can_act[i] == 1:
+			others.append(_fighter_name(i))
+	if not others.is_empty():
+		ElectricUi.write(self, Vector2(x, baseline), "A / D: fai agire %s" % " o ".join(others), 24, WHITE)
+
+
+## Le tacche del mostro in parole: "ardore ◆◆◆◇◇" ("" se non ne ha).
+func line_text(fighter: int) -> String:
+	if not _line_of.has(fighter):
+		return ""
+	var line: Array = _line_of[fighter]
+	return "%s %s%s" % [line[0], NOTCH_FULL.repeat(line[1]), NOTCH_EMPTY.repeat((line[2] as int) - (line[1] as int))]
 
 
 ## Il nome dell'elemento della voce row della lista ("" se non ne ha).
@@ -712,11 +836,11 @@ func element_label(row: int) -> String:
 	return _elements[row].display_name
 
 
-func _fighter_name() -> String:
-	if _setup == null or _fighter < 0 or _fighter >= _setup.fighters.size():
+func _fighter_name(index: int) -> String:
+	if _setup == null or index < 0 or index >= _setup.fighters.size():
 		return ""
-	var fighter: DuelFighter = _setup.fighters[_fighter]
-	return fighter.monster.name_at(fighter.stage - 1)
+	var fighter: DuelFighter = _setup.fighters[index]
+	return fighter.monster.name_at((_stage_now.get(index, fighter.stage) as int) - 1)
 
 
 func _draw_help() -> void:
@@ -725,7 +849,7 @@ func _draw_help() -> void:
 		if _side == DuelSystem.Side.BOSS:
 			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)   ·   ESC: esci"
 		else:
-			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro   ·   Q: All-Out quando è carico   ·   ESC: esci"
+			help = "A / D: scegli chi agisce   ·   W / S + INVIO oppure 1-6: scegli cosa fa   ·   Q: All-Out quando è carico   ·   ESC: esci"
 	ElectricUi.write(self, Vector2(size.x * 0.5, size.y - 30.0), help, 26, WHITE, 0.5)
 
 

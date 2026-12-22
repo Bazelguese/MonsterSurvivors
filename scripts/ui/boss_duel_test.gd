@@ -311,6 +311,7 @@ func _run_checks() -> void:
 	# D3, senza gli stati degli elementi (li prova test_duel_monster_life).
 	var no_states: DuelConfig = _duel.config.duplicate() as DuelConfig
 	no_states.element_states = false
+	no_states.move_versions = false
 	_duel.config = no_states
 	_check_data()
 	_check_player_turn()

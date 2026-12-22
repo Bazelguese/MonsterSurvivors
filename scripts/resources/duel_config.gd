@@ -21,6 +21,14 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Focus ricaricato da ogni parata riuscita.
 @export var focus_per_parry: float = 0.0
 
+## Costo delle mosse con la loro versione da duello, per peso: leggera, media,
+## pesante (DuelMoveData.Weight).
+@export var weight_costs: PackedFloat32Array = PackedFloat32Array()
+## Focus ridato da ogni attacco base.
+@export var focus_per_base_attack: float = 0.0
+## Giri di riposo di una mossa pesante dopo l'uso.
+@export var heavy_rest_rounds: int = 0
+
 @export_group("Danno della squadra")
 ## Danno di partenza dell'attacco base.
 @export var base_attack_damage: float = 0.0
@@ -75,6 +83,28 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## (quello in corso compreso).
 @export var boost_multiplier: float = 1.0
 @export var boost_rounds: int = 0
+
+@export_group("Versioni delle mosse")
+## Acceso nel gioco (docs/MOSSE_DUELLO.md). Spento = le regole dei passi D2 e
+## D3: solo le famiglie, niente contatori delle linee, niente Focus
+## dell'attacco base. Lo spengono le prove che misurano quei numeri.
+@export var move_versions: bool = true
+## Le condizioni aperte a tutti (armatura rotta, corrotto, vulnerabile,
+## scoperto, squadra potenziata, boss a terra) si sommano fino a questo bonus
+## (1.0 = +100%).
+@export var open_bonus_cap: float = 0.0
+## Scoperto: danno in più della prossima mossa di un altro mostro.
+@export var exposed_bonus: float = 0.0
+## Le mosse che saltano da uno stato all'altro: colpi al minimo e al massimo.
+@export var chain_min_hits: int = 1
+@export var chain_max_hits: int = 1
+## Quante cariche può avere il boss.
+@export var charged_max: int = 1
+## Secondi (veri) fra una cosa e l'altra all'inizio del turno del giocatore
+## (scoppi in attesa, colpi che tornano).
+@export var event_seconds: float = 0.0
+## Quanti colpi al massimo può avere una mossa che ne aggiunge.
+@export var hits_max: int = 1
 
 @export_group("Dalla partita al duello")
 ## Secondi (veri) dell'annuncio del boss, prima che si apra il duello.
