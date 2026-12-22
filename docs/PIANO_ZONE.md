@@ -74,6 +74,8 @@ Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorar
 
 **In sella.** Fuori dalle roccaforti il domatore sale su un suo mostro e va al doppio (12 unità al secondo). Quel mostro intanto non attacca.
 
+**I luoghi** *(chiesto da Davide, 2026-12-22)*. Ognuno degli otto ha la sua battaglia, sempre uguale: da dove arriva l'orda e una cosa che succede solo lì. Tutto in **`docs/PIANO_LUOGHI.md`**.
+
 **Gli ostacoli** *(idea di Davide, 2026-12-22)*. Ogni roccaforte ha dentro un ostacolo della corruzione. Un mostro dell'elemento giusto lo distrugge: l'arena cambia per tutta la battaglia e i nemici hanno il 25% di vita in meno. Senza, si combatte a vita piena. Tutto in **`docs/PIANO_OSTACOLI.md`**.
 
 **"Vai tu!"** Un mostro entra da solo in un passaggio e torna dopo 15 secondi col premio. Dalla riserva non costa niente, dal campo si combatte con uno in meno.
