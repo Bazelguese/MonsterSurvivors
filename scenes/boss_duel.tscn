@@ -167,3 +167,7 @@ music_on_start = false
 [connection signal="turn_changed" from="DuelStage" to="AttackEffects" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="DuelStage" to="VolumeEffects" method="on_camera_turn_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="DuelStage" method="on_effect_lights_changed"]
+[connection signal="action_confirmed" from="DuelSystem" to="Ui/DuelHud" method="on_action_confirmed"]
+[connection signal="hurry_changed" from="Ui/DuelHud" to="DuelSystem" method="on_hurry_changed"]
+[connection signal="pace_changed" from="DuelSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="pace_changed" from="DuelSystem" to="VolumeEffects" method="on_sim_speed_changed"]

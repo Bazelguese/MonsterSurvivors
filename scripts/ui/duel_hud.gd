@@ -11,6 +11,8 @@ signal action_chosen(choice: int)
 signal target_chosen(target: int)
 ## Passa a un altro mostro fra quelli che devono ancora agire (-1 o +1).
 signal fighter_selected(step: int)
+## Regia (G2): Invio premuto o lasciato: tenuto, le scene vanno più in fretta.
+signal hurry_changed(held: bool)
 signal parry_pressed
 signal dodge_pressed
 ## Il giocatore vuole lanciare l'All-Out (Q).
@@ -138,15 +140,24 @@ var _ended: bool = false
 var _won: bool = false
 ## Le scritte che salgono e svaniscono: {text, color, at, age, size}.
 var _popups: Array[Dictionary] = []
+## Invio è premuto.
+var _accept_held: bool = false
 
 
 func _process(delta: float) -> void:
+	_watch_hurry()
 	if _popups.is_empty():
 		return
 	for popup: Dictionary in _popups:
 		popup["age"] += delta
 	_popups = _popups.filter(func(popup: Dictionary) -> bool: return popup["age"] < POPUP_SECONDS)
 	queue_redraw()
+
+
+func _watch_hurry() -> void:
+	if Input.is_action_pressed(&"focus_accept") != _accept_held:
+		_accept_held = not _accept_held
+		hurry_changed.emit(_accept_held)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -295,6 +306,13 @@ func on_fighter_dug(fighter: int, under: bool) -> void:
 	_dug[fighter] = under
 	if under:
 		_names = PackedStringArray()
+	queue_redraw()
+
+
+## Da collegare al segnale action_confirmed del duello (regia, G2): scelta la
+## voce, la lista lascia vedere la scena.
+func on_action_confirmed(_fighter_index: int, _choice: int, _element: TypeData, _hits_boss: bool) -> void:
+	_names = PackedStringArray()
 	queue_redraw()
 
 
