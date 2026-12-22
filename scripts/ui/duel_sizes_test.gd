@@ -134,7 +134,7 @@ func _check_size(count: int) -> void:
 		for i: int in count:
 			_stand(i)
 			var figure: DuelFigure = _stage.figure_of(i)
-			for feet: Vector3 in [figure.home, _stage.call("_reach", i)]:
+			for feet: Vector3 in [figure.home, _stage.reach_of(i)]:
 				figure.feet = feet
 				figure.pose()
 				var rushing: Rect2 = _on_screen(figure, 0.3)
@@ -318,7 +318,7 @@ func _show_drawing(count: int, move: String, shot: String) -> void:
 	await get_tree().create_timer(1.0).timeout
 	var setup: DuelSetup = _stage.get("_setup")
 	setup.fighters[count - 1].moves = [load(move) as TechniqueData]
-	_stage.call("_show_move", count - 1, 1)
+	_stage.call("show_move", count - 1, 1)
 	for k: int in 12:
 		await get_tree().process_frame
 		if k % 4 == 3:

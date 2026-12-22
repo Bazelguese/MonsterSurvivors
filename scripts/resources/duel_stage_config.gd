@@ -66,18 +66,26 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var shake_strength: float = 1.0
 @export_range(0.0, 1.0, 0.05) var flash_strength: float = 1.0
 
+## Le scosse: la mossa buona, un colpo preso (alla fine dell'attacco), il sobbalzo
+## di chi è colpito; quanto durano quelle della camera e quante volte vanno e vengono.
+@export var good_shake: float = 0.22
+@export var hurt_shake: float = 0.18
+@export var boss_shake: float = 0.22
+@export var shake_seconds: float = 0.3
+@export var shake_beats: float = 4.0
+## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
+## l'ondeggiare nasce o si spegne.
+@export var choice_seconds: float = 0.45
+@export var ending_seconds: float = 0.6
+@export var sway_fade: float = 0.4
+
 @export_group("Tempi della scena")
 ## Il salto con cui due si scambiano di posto: quanto dura e quanto è alto.
 @export var hop_seconds: float = 0.4
 @export var hop_height: float = 0.9
-## Conferma: il mostro si carica e corre dal boss. Poi il colpo.
-@export var charge_seconds: float = 0.2
-@export var dash_seconds: float = 0.14
-## Quanto resta la scena dopo il colpo: attacco base, mossa, mossa di
-## sostegno, All-Out, la talpa che scava.
+## Quanto resta la scena dopo il contrattacco, l'All-Out, la talpa che scava
+## (le azioni dei mostri hanno i loro tempi in "Coreografie").
 @export var base_seconds: float = 0.5
-@export var move_seconds: float = 0.85
-@export var support_seconds: float = 0.7
 @export var all_out_seconds: float = 1.2
 @export var dig_seconds: float = 0.6
 ## Il passaggio al turno del boss, e la sua preparazione prima di ogni attacco.
@@ -102,6 +110,30 @@ extends Resource
 @export var good_seconds: float = 0.4
 ## Quanti bagliori e colpi in volo ci possono stare insieme (creati all'avvio).
 @export var spark_pool: int = 40
+
+## Dopo l'impatto della mossa buona: in quanto la camera stringe, il fermo
+## d'impatto (secondi, e quanto corrono ancora figure ed effetti).
+@export var impact_seconds: float = 0.1
+@export var hit_stop_seconds: float = 0.12
+@export var hit_stop_pace: float = 0.04
+## Il colpo da lontano: lo slancio di chi lancia, quanto è larga la luce che vola,
+## da che altezza cade dal cielo, quanto si alza una cosa lanciata a terra.
+@export var cast_step: float = 0.7
+@export var shot_width: float = 1.1
+@export var sky_height: float = 7.0
+@export var lob_height: float = 2.4
+## Quanto davanti al boss si vedono i colpi, e quanto davanti alla punta le barriere.
+@export var hit_before_boss: float = 1.5
+@export var barrier_step: float = 1.9
+## La stella d'impatto e la colonna di luce del sostegno.
+@export var star_size: float = 3.2
+@export var beam_height: float = 4.2
+## Dopo la partenza del colpo la camera arriva con questo ritardo.
+@export var follow_seconds: float = 0.1
+## Una Raffica: secondi fra un colpo e l'altro.
+@export var flurry_step: float = 0.09
+## Lo scatto senza carica (contrattacco, All-Out).
+@export var quick_dash: float = 0.12
 
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.

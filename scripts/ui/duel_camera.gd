@@ -10,10 +10,6 @@ extends Camera3D
 signal view_changed(tilt: float, turn: float)
 
 const FAR: float = 300.0
-## In quanti secondi l'ondeggiare nasce o si spegne.
-const SWAY_FADE: float = 0.4
-const SHAKE_SECONDS: float = 0.3
-const SHAKE_BEATS: float = 4.0
 ## Sotto questa differenza (gradi) l'angolo è lo stesso.
 const SAME_ANGLE: float = 0.001
 
@@ -67,7 +63,7 @@ func advance(delta: float) -> void:
 		return
 	delta *= speed
 	_elapsed = minf(_elapsed + delta, _seconds)
-	_sway = move_toward(_sway, _sway_wanted, delta / SWAY_FADE)
+	_sway = move_toward(_sway, _sway_wanted, delta / _config.sway_fade)
 	_sway_time += delta
 	_push_left = maxf(_push_left - delta, 0.0)
 	_shake_left = maxf(_shake_left - delta, 0.0)
@@ -102,7 +98,7 @@ func shake(amount: float) -> void:
 	if _held or amount * _config.shake_strength <= 0.0:
 		return
 	_shake_amount = amount * _config.shake_strength
-	_shake_left = SHAKE_SECONDS
+	_shake_left = _config.shake_seconds
 
 
 ## Ferma, finché non arriva release().
@@ -170,8 +166,8 @@ func _apply() -> void:
 		eye += (_push_at + Vector3.UP - eye).normalized() * _config.push_distance * share
 		roll += _config.push_roll * share
 	if _shake_left > 0.0:
-		var fade: float = _shake_left / SHAKE_SECONDS
-		var side: float = _shake_amount * fade * sin((1.0 - fade) * SHAKE_BEATS * TAU + 0.6)
+		var fade: float = _shake_left / _config.shake_seconds
+		var side: float = _shake_amount * fade * sin((1.0 - fade) * _config.shake_beats * TAU + 0.6)
 		eye += view.x * side + view.y * side * 0.5
 	fov = shot.fov
 	transform = Transform3D(view * Basis(Vector3.BACK, deg_to_rad(roll)), eye)

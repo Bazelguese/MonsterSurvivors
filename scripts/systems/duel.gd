@@ -62,6 +62,9 @@ signal turn_changed(side: Side, round: int)
 signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray)
 ## Il mostro fighter ha colpito il boss con la voce choice.
 signal action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int)
+## Su chi va lo scudo, la cura o la protezione che sta per partire (0 = il
+## domatore, i+1 = il mostro i). Arriva subito prima di action_confirmed.
+signal support_aimed(target: int)
 ## Regia (G2): il mostro fighter ha scelto la voce choice e l'ha pagata; il
 ## colpo parte appena la scena è libera (subito, se nessuno si dichiara occupato).
 signal action_confirmed(fighter: int, choice: int, element: TypeData, hits_boss: bool)
@@ -504,16 +507,18 @@ func _launch(choice: int, target: int) -> void:
 	if _under[_actor] == 1:
 		_under[_actor] = 0
 		fighter_dug.emit(_actor, false)
-	_confirm(choice, _perform.bind(choice, target))
+	_confirm(choice, _perform.bind(choice, target), target)
 
 
 # Il mostro si carica (se c'è una scena che lo mostra), poi il colpo parte.
-func _confirm(choice: int, then: Callable) -> void:
+func _confirm(choice: int, then: Callable, target: int = -1) -> void:
 	_state = _State.WAITING
 	var fighter: DuelFighter = _setup.fighters[_actor]
 	var data: DuelMoveData = _version(fighter, choice)
 	# Una mossa che scoppia il giro dopo per ora non colpisce.
 	var hits_now: bool = _choice_hits_boss(fighter, choice) and not (data != null and data.delayed)
+	if target >= 0:
+		support_aimed.emit(target)
 	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
 	_wait_scene(_act.bind(then))
 
@@ -540,7 +545,7 @@ func _perform(choice: int, target: int) -> void:
 func _next_in_action() -> void:
 	if _repeats > 0:
 		_repeats -= 1
-		_confirm(_choice, _perform.bind(_choice, _choice_target))
+		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
 		return
 	if _free_attack_comes():
 		_free_attack_open = false

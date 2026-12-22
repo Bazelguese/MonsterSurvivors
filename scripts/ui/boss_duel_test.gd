@@ -1254,6 +1254,10 @@ func _check_direction() -> void:
 	# Una mossa a cerchio va sul boss; una in linea parte dal mostro e arriva al boss.
 	_duel.on_action_chosen(1)
 	var water_jet: TechniqueData = play_squad.fighters[0].moves[0]
+	# Il disegno di una linea parte quando il mostro ha finito di caricarsi.
+	for k: int in 40:
+		if shown.is_empty():
+			await get_tree().create_timer(0.02).timeout
 	_check(shown.size() == 1 and shown[0][0] == 0 and shown[0][1] == water_jet, "regia: la mossa usata manda il suo disegno")
 	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
 	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 81.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
@@ -1279,7 +1283,7 @@ func _check_direction() -> void:
 		for c: int in range(1, play_squad.fighters[f].moves.size() + 1):
 			var move: TechniqueData = play_squad.fighters[f].moves[c - 1]
 			var before: int = effects.active_count() + volumes.active_count()
-			stage.call("_show_move", f, c)
+			stage.call("show_move", f, c)
 			await get_tree().process_frame
 			if effects.active_count() + volumes.active_count() <= before:
 				silent.append(move.display_name)

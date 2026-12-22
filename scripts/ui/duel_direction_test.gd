@@ -11,6 +11,8 @@ const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
 ## Le durate massime della sezione 8 del piano (secondi).
 const BASE_MAX: float = 0.9
 const MOVE_MAX: float = 1.3
+## Una mossa buona (debolezza o reazione): si ferma di più sull\'impatto.
+const GOOD_MAX: float = 1.8
 const PASS_MAX: float = 0.8
 const PREPARE_MAX: float = 0.6
 const FRAME: float = 0.035
@@ -130,10 +132,17 @@ func _check_action() -> void:
 		_check("%s: il colpo aspetta che il mostro arrivi" % case[0], _times("action_resolved") == 0)
 		await _wait_for("action_resolved", 1)
 		var boss: DuelFigure = _stage.get("_boss")
-		_check("%s: quando il numero nasce il mostro è dal boss" % case[0], _stage.figure_of(who).feet.distance_to(boss.home) < 4.5, "%.1f" % _stage.figure_of(who).feet.distance_to(boss.home))
+		# Chi fa un assalto è dal boss, chi tira da lontano è rimasto in punta.
+		var move: TechniqueData = _stage.move_of(who, case[1])
+		var runs: bool = _stage.config.act_of(move) in [DuelMoveData.Act.ASSAULT, DuelMoveData.Act.LEAP]
+		var gap: float = _stage.figure_of(who).feet.distance_to(boss.home)
+		_check("%s: quando il numero nasce il mostro è %s" % [case[0], "dal boss" if runs else "in punta"], gap < 4.5 if runs else _stage.figure_of(who).feet.distance_to(_stage.config.front()) < 1.2, "%.1f" % gap)
+		await get_tree().process_frame
+		var good: bool = _camera.aim() == _stage.config.impact_shot and case[1] > 0
+		var limit: float = GOOD_MAX if good else case[2]
 		await _wait_for("choices_offered", 1)
 		var took: float = _clock - from
-		_check("%s: dura al massimo %.1f s" % [case[0], case[2]], took <= case[2] + FRAME, "%.2f" % took)
+		_check("%s: dura al massimo %.1f s" % [case[0], limit], took <= limit + FRAME, "%.2f" % took)
 		await _pause(0.7)
 		_check("%s: poi tocca al prossimo, in punta" % case[0], _stage.in_front() != who and _all_home() and _all_apart())
 		_check("%s: il domatore è di nuovo in attesa" % case[0], _sprite(-1) == _stage.config.tamer_idle)

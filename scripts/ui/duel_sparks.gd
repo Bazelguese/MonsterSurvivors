@@ -195,12 +195,14 @@ func _show(spark: Spark) -> void:
 		var head: Vector3 = _point(spark, share)
 		var before: Vector3 = _point(spark, maxf(share - 0.04, 0.0))
 		var ahead: Vector3 = _point(spark, share + 0.04) if share < 0.04 else head
-		var x: Vector3 = (ahead - before).normalized() if ahead.distance_squared_to(before) > 0.000001 else _view.x
-		var z: Vector3 = _view.z - x * _view.z.dot(x)
-		z = z.normalized() if z.length_squared() > 0.0001 else _view.y
+		# Sempre di piatto verso la camera, girato nel verso in cui va.
+		var z: Vector3 = _view.z
+		var x: Vector3 = ahead - before
+		x -= z * x.dot(z)
+		x = x.normalized() if x.length_squared() > 0.000001 else _view.x
 		var length: float = spark.size * COMET_LENGTH
 		# Appena partito la scia è ancora corta.
-		length *= clampf(head.distance_to(spark.from) / length + 0.35, 0.35, 1.0)
+		(node.material_override as ShaderMaterial).set_shader_parameter(&"trail", clampf(head.distance_to(spark.from) / length + 0.12, 0.12, 1.0))
 		node.transform = Transform3D(Basis(x * length, z.cross(x) * spark.size, z), head - x * (length * (COMET_HEAD - 0.5)))
 	elif spark.kind == Kind.BEAM:
 		node.transform = Transform3D(_view.scaled_local(Vector3(spark.size * 0.5, spark.size, 1.0)), spark.from + _view.y * spark.size * 0.5)
