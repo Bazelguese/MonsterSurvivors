@@ -22,22 +22,22 @@
 [sub_resource type="Resource" id="fighter_1"]
 script = ExtResource("2")
 monster = ExtResource("medusa")
-stage = 2
-power_multiplier = 1.02
+stage = 3
+power_multiplier = 1.8
 moves = Array[ExtResource("3")]([ExtResource("w1"), ExtResource("w2"), ExtResource("w3"), ExtResource("w4")])
 
 [sub_resource type="Resource" id="fighter_2"]
 script = ExtResource("2")
 monster = ExtResource("furetto")
-stage = 2
-power_multiplier = 1.2
+stage = 3
+power_multiplier = 2.0
 moves = Array[ExtResource("3")]([ExtResource("f1"), ExtResource("f2"), ExtResource("f3"), ExtResource("f4")])
 
 [sub_resource type="Resource" id="fighter_3"]
 script = ExtResource("2")
 monster = ExtResource("tartaruga")
-stage = 2
-power_multiplier = 1.68
+stage = 3
+power_multiplier = 2.2
 moves = Array[ExtResource("3")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4")])
 
 [resource]

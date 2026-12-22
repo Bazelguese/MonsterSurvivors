@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://data/moves/fire/powder_keg.tres" id="m20_powder_keg"]
 [ext_resource type="Resource" path="res://data/moves/fire/fan_the_flames.tres" id="m20_fan_the_flames"]
 [ext_resource type="Resource" path="res://data/moves/fire/wildfire.tres" id="m20_wildfire"]
+[ext_resource type="Resource" path="res://data/duel_lines/furetto_mascherato.tres" id="duel_line"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -241,3 +242,4 @@ stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2")
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3")])
+duel_line = ExtResource("duel_line")

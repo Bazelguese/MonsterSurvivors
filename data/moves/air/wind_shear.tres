@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/wind_shear.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/air/wind_shear.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_wind_shear_finale_0"]
 script = ExtResource("alt_change")
@@ -36,3 +37,4 @@ attack_range = 14.0
 width = 0.5
 effect = 0
 damage = 10.0
+duel = ExtResource("duel_version")

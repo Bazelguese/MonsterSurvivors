@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/vfx/pillar.tres" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/corruption/grave_burst.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_grave_burst_trade_0"]
 script = ExtResource("alt_change")
@@ -50,3 +51,4 @@ effect = 0
 damage = 24.0
 kill_corrupt_count = 4
 kill_corrupt_radius = 3.5
+duel = ExtResource("duel_version")

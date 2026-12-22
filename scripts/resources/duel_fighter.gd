@@ -14,6 +14,9 @@ extends Resource
 ## Per ogni mossa, di quanto i potenziamenti presi in partita ne alzano il
 ## danno (1.2 = +20%). Vuoto o più corto delle mosse = nessun potenziamento.
 @export var move_damage_factors: PackedFloat32Array = PackedFloat32Array()
+## La meccanica della sua linea a fine partita, da 0 (vuota) a 1 (piena): nel
+## duello diventa tacche in proporzione.
+@export_range(0.0, 1.0, 0.01) var line_share: float = 0.0
 
 @export_group("Vita dei mostri")
 ## Vita dei mostri (passo V9): la vita massima e quella che aveva a 10:00

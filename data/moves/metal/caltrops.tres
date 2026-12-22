@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/metal/caltrops.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_caltrops_shape_0"]
 script = ExtResource("alt_change")
@@ -47,3 +48,4 @@ duration = 6.0
 damage_per_second = 3.0
 armor_break_bonus = 0.2
 armor_break_seconds = 3.0
+duel = ExtResource("duel_version")

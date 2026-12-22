@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 0
+turns = 3
+maximum = 6
+damage = 10.0
+grows_with_element = true
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "I rovi restano sul boss, e ogni altra mossa di Natura li fa durare un turno in più."
+note = "poi {a} per 3 turni; si allunga con la Natura"
+damage = 10.0
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

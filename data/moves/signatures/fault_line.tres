@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/crack.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/fault_line.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +19,4 @@ effect = 0
 damage = 14.0
 spends_burrow_charge = true
 burrow_damage_bonus = 1.5
+duel = ExtResource("duel_version")

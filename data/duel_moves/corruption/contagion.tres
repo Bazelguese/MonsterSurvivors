@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 27
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 1
+text = "Salta da uno stato all'altro: un colpo per ogni stato diverso del boss. Gli stati durano un giro in più."
+note = "gli stati durano un giro in più"
+damage = 8.0
+chain = true
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

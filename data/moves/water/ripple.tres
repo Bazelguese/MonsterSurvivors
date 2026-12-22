@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/water/ripple.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_ripple_finale_0"]
 script = ExtResource("alt_change")
@@ -42,3 +43,4 @@ effect = 0
 damage = 5.0
 slow_fraction = 0.4
 slow_seconds = 2.0
+duel = ExtResource("duel_version")

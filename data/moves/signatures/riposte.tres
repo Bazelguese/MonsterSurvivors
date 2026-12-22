@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/riposte.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -19,3 +20,4 @@ dash_speed = 45.0
 dash_land_distance = 1.8
 burn_damage_per_second = 3.0
 burn_seconds = 3.0
+duel = ExtResource("duel_version")

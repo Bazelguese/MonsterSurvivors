@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 0
+turns = 4
+damage = 4.0
+tick_state = 4
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+text = "Resta 4 turni: ogni volta fa un po' di danno e indebolisce di nuovo il boss."
+note = "{a} per 4 turni, e ogni volta lo indebolisce"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

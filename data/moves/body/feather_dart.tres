@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/feather.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/body/feather_dart.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_feather_dart_trade"]
 script = ExtResource("alt_data")
@@ -31,3 +32,4 @@ attack_range = 16.0
 width = 0.6
 effect = 0
 damage = 18.0
+duel = ExtResource("duel_version")

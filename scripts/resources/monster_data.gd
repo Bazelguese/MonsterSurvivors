@@ -279,6 +279,11 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var hunger_glow_strength: float = 0.0
 @export var hunger_hunt_pulses: float = 0.0
 
+@export_group("Duello col boss")
+## La meccanica della linea nel duello (docs/MOSSE_DUELLO.md, sezione 5).
+## Vuoto = non ha un contatore.
+@export var duel_line: DuelLineData
+
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0

@@ -41,7 +41,9 @@ const OFFER_CARD_SIZE: Vector2 = Vector2(430.0, 230.0)
 const MONSTER_CARD_SIZE: Vector2 = Vector2(430.0, 480.0)
 const CREATURE_SPRITE_SIZE: float = 230.0
 const MONSTER_SPRITE_SIZE: float = 130.0
-const MOVE_CARD_SIZE: Vector2 = Vector2(330.0, 250.0)
+const MOVE_CARD_SIZE: Vector2 = Vector2(350.0, 340.0)
+## La frase "Nel duello: ..." delle mosse.
+const DUEL_TEXT_COLOR: Color = Color(1.0, 0.86, 0.45)
 const MOVE_SPRITE_SIZE: float = 150.0
 ## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4), come
 ## nella scelta della squadra e nella lista del Focus.
@@ -621,6 +623,11 @@ func _move_card(choice: int, move: TechniqueData, line: MonsterData) -> Button:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(MOVE_CARD_SIZE.x - 50.0, 0.0)
 	box.add_child(text)
+	var duel_text: Label = _label(TechniqueInfo.duel_line(move), 18, DUEL_TEXT_COLOR)
+	duel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	duel_text.custom_minimum_size = text.custom_minimum_size
+	duel_text.visible = not duel_text.text.is_empty()
+	box.add_child(duel_text)
 	var mark: Label = _label(" ", 22, CHOSEN_COLOR)
 	mark.name = "Mark"
 	box.add_child(mark)

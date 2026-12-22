@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 1
+text = "Due colpi di coda e una spinta: riempie lo Squilibrio del boss."
+note = "spinta"
+damage = 13.0
+hits = 2
+push = 1

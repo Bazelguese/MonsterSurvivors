@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/vfx/spark_arc.tres" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/lightning/flash_step.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_flash_step_finale_0"]
 script = ExtResource("alt_change")
@@ -43,3 +44,4 @@ vfx_sheet = ExtResource("3")
 effect = 2
 damage = 12.0
 dash_speed = 120.0
+duel = ExtResource("duel_version")
