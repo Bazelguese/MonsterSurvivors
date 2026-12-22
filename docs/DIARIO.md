@@ -3293,3 +3293,9 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Davide: "Colline sì, le voglio". Telecamera libera e colline vanno nel gioco vero, dopo un progetto da approvare. Niente costruito.
 - Aperti: cosa manca a Davide nella mappa di oggi, altopiani sì o no, zone dei mostri a telecamera girata, fps sul suo PC.
+
+## 2026-12-22 — Telecamera e colline nel gioco vero: progetto a passi
+
+- Davide: "Vai con la tua proposta". Scritto `docs/PIANO_RILIEVO.md`, passi C1-C9: telecamera libera con zone rotonde, poi colline dolci senza altopiani, altezza solo da vedere. Niente costruito.
+- Misurato: un giro rotondo resta tutto in vista solo fino a raggio 7; a 9 (proposto) circa quattro quinti.
+- Aperti: l'ok di Davide ai passi; gli fps sul suo PC, prima di C4.
