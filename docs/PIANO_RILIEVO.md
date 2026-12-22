@@ -1,6 +1,6 @@
 # Telecamera libera e colline nel gioco vero: progetto
 
-*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22) e C4.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4 e C5.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. Cosa cambia per chi gioca
 
@@ -65,7 +65,7 @@
 | Passo | Cosa | Come si capisce che funziona |
 |---|---|---|
 | **C4** (fatto, mancano gli fps) | Il file del rilievo, il terreno, domatore, telecamera, orda e mostri con le loro ombre | Piedi e ombre sul terreno ovunque; fps misurati da Davide |
-| **C5** | Barre della vita, segni sugli élite, segnali d'attacco a terra, oggetti, creature evocate, rovi e barriere | Ognuno alla quota giusta in cima a una collina e a metà pendio |
+| **C5** (fatto) | Barre della vita, segni sugli élite, segnali d'attacco a terra, oggetti, creature evocate, rovi e barriere | Ognuno alla quota giusta in cima a una collina e a metà pendio |
 | **C6** | Colpi e mosse: proiettili, effetti piatti e a volume | I disegni a terra seguono il pendio; si riguardano le mosse una per una, su una collina |
 | **C7** | Focus: mira col mouse, anteprima, costellazione, raffica, filtro e radar | Il punto mirato sta sotto il cursore anche sui pendii |
 | **C8** | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
@@ -79,11 +79,13 @@ A ogni passo si rilanciano le prove dei sistemi toccati.
 
 **Come è fatto C4.** Il rilievo è `data/terrain/hills.tres` (60 colline tonde, alte fino a 3, la più ripida di 27°): è una mappa di prova, quella vera arriva a C8. Si gioca in `scenes/tests/test_hills_game.tscn`, che è la scena del gioco con in più il rilievo; prova `scenes/tests/test_terrain.tscn`. I nemici e le loro ombre li alza la scheda video, quindi l'orda non fa nessun conto in più. Il terreno è a lastre, e si disegnano solo quelle inquadrate. I file della prova T3 (colline e altopiani) sono stati tolti **(scelta mia)**: la scena nuova fa le stesse cose sul gioco intero, e gli shader di T3 si appoggiavano a quelli del gioco, che ora sono cambiati.
 
-- **Gli fps** che legge in `scenes/tests/test_hills_game.tscn` con 300 nemici (F1 mostra il pannello, F2 aggiunge 100 nemici). Se sono sotto 60, ci si ferma e si alleggerisce il terreno. Davide ha dato il via a C4 prima di misurarli.
+**Come è fatto C5.** Barre, segni, aree degli élite, oggetti, fiori, creature evocate, rovi e barriere chiedono la quota allo stesso file. Le aree a terra si dividono in quadretti e si piegano sul pendio; anelli e fiori piccoli si inclinano con lui; il cerchio del rialzo si piega. Prova `scenes/tests/test_terrain_marks.tscn`, a metà pendio (27°) e in cima.
+
+**Ancora in pianura fino a C6-C7:** numeri dei danni, proiettili, effetti e la mira del Focus. In cima a una collina si vedono più in basso del dovuto.
 
 ## 6. Cosa serve da Davide
 
-- **Prima di C4: gli fps** che legge in `scenes/tests/test_hills.tscn` con 300 nemici. Se sono già sotto 60, ci si ferma e si alleggerisce il terreno prima di andare avanti.
+- **Gli fps** che legge in `scenes/tests/test_hills_game.tscn` con 300 nemici (F1 mostra il pannello, F2 aggiunge 100 nemici). Se sono sotto 60, ci si ferma e si alleggerisce il terreno. Li misura alla fine (detto da Davide il 2026-12-22), prima di C9.
 - **A C3 e C9:** giocare e dire se va.
 
 ## 7. Cosa comporta l'ok

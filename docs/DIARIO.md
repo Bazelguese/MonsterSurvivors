@@ -3320,3 +3320,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Colline sul gioco intero in una scena a parte, `scenes/tests/test_hills_game.tscn`: terreno, domatore, telecamera, nemici e mostri con le loro ombre stanno sul pendio. Il gioco vero resta piatto. Prova `scenes/tests/test_terrain.tscn`.
 - Tolta la prova T3 (`test_hills.tscn` e i suoi file), sostituita da questa.
 - Aperti: numeri, effetti, barre, segni e mira sono ancora alla quota della pianura (C5-C7); fps di Davide con 300 nemici nella scena nuova; quale maniera del mouse preferisce.
+
+## 2026-12-22 — Passo C5: barre, segni, oggetti ed evocati sulle colline
+
+- Nella scena con le colline stanno sul pendio anche barre della vita, segni, aree d'attacco degli élite, oggetti, fiori, creature evocate, rovi e barriere. Il gioco vero resta piatto. Prova `scenes/tests/test_terrain_marks.tscn`.
+- Aperti: numeri dei danni, proiettili ed effetti (C6), mira del Focus (C7). Gli fps li misura Davide alla fine.

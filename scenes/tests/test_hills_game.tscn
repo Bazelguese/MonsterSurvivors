@@ -19,3 +19,27 @@ terrain = ExtResource("hills")
 
 [node name="Squad" parent="."]
 terrain = ExtResource("hills")
+
+[node name="Pickups" parent="."]
+terrain = ExtResource("hills")
+
+[node name="EliteBars" parent="."]
+terrain = ExtResource("hills")
+
+[node name="TargetMarks" parent="."]
+terrain = ExtResource("hills")
+
+[node name="MonsterBars" parent="."]
+terrain = ExtResource("hills")
+
+[node name="EliteTelegraphs" parent="."]
+terrain = ExtResource("hills")
+
+[node name="BrambleView" parent="."]
+terrain = ExtResource("hills")
+
+[node name="BarrierView" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Summons" parent="."]
+terrain = ExtResource("hills")

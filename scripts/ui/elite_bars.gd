@@ -46,12 +46,16 @@ const PROMPT_TEXT_SIZE: int = 30
 const PROMPT_PULSE_HZ: float = 1.5
 
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 var _bars: Array[BarCanvas] = []
 var _viewports: Array[SubViewport] = []
 var _quads: Array[MeshInstance3D] = []
 var _bar_ids: PackedInt32Array = PackedInt32Array()  # l'élite di ogni barra (-1 = libera)
 var _basis: Basis = Basis.IDENTITY
+# Dove sta ogni riquadro: [piedi dell'élite, quanto sopra di loro].
+var _stands: Dictionary = {}
 # Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
 # raffica): gli sprite le seguono.
 var _view_tilt: float = 0.0
@@ -223,8 +227,14 @@ func _place(k: int, at: Vector2, height: float) -> void:
 	var quad: MeshInstance3D = _quads[k]
 	quad.visible = true
 	var quad_height: float = (quad.mesh as QuadMesh).size.y
-	var feet: Vector3 = Vector3(at.x, 0.0, at.y)
-	quad.transform = Transform3D(_basis, feet + _basis.y * (height + GAP_ABOVE + quad_height * 0.5))
+	_stand(quad, at, height + GAP_ABOVE + quad_height * 0.5)
+
+
+# Un riquadro in piedi, rivolto alla camera, "above" sopra i piedi in at.
+func _stand(quad: MeshInstance3D, at: Vector2, above: float) -> void:
+	var feet: Vector3 = TerrainData.ground(terrain, at)
+	_stands[quad] = [feet, above]
+	quad.transform = Transform3D(_basis, feet + _basis.y * above)
 
 
 ## Da collegare al segnale defeated_elites_changed dell'orda: sopra ogni élite
@@ -314,8 +324,7 @@ func _place_prompt(at: Vector2, height: float) -> void:
 	_prompt_quad.visible = true
 	var sign_height: float = (_quads[0].mesh as QuadMesh).size.y
 	var prompt_height: float = (_prompt_quad.mesh as QuadMesh).size.y
-	var feet: Vector3 = Vector3(at.x, 0.0, at.y)
-	_prompt_quad.transform = Transform3D(_basis, feet + _basis.y * (height + GAP_ABOVE + sign_height + PROMPT_GAP + prompt_height * 0.5))
+	_stand(_prompt_quad, at, height + GAP_ABOVE + sign_height + PROMPT_GAP + prompt_height * 0.5)
 
 
 ## Da collegare al segnale tilt_changed della camera: le barre restano
@@ -336,16 +345,9 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 # Gira tutte le barre (e il cartellino del patto) come la camera, attorno ai
 # piedi dell'élite.
 func _turn_quads() -> void:
-	var all_quads: Array[MeshInstance3D] = _quads.duplicate()
-	if _prompt_quad != null:
-		all_quads.append(_prompt_quad)
-	for quad: MeshInstance3D in all_quads:
-		var old: Transform3D = quad.transform
-		# Si ruota attorno ai piedi dell'élite: quanto è alto resta uguale.
-		var up_old: Vector3 = old.basis.y
-		var lift: float = old.origin.y / up_old.y if absf(up_old.y) > 0.001 else 0.0
-		var feet: Vector3 = old.origin - up_old * lift
-		quad.transform = Transform3D(_basis, feet + _basis.y * lift)
+	for quad: MeshInstance3D in _stands:
+		var stand: Array = _stands[quad]
+		quad.transform = Transform3D(_basis, (stand[0] as Vector3) + _basis.y * float(stand[1]))
 
 
 ## Per le prove: le barre accese, una per élite, con quello che mostrano.

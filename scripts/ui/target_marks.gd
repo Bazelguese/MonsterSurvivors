@@ -21,6 +21,8 @@ const BOB: float = 0.08
 const PULSE_HZ: float = 2.5
 
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Il colore del segno: quello delle aree segnate dagli élite.
 @export var elite_config: EliteAttacksConfig
 
@@ -163,7 +165,7 @@ func _place_all() -> void:
 func _place(k: int) -> void:
 	if k >= _positions.size():
 		return
-	var feet: Vector3 = Vector3(_positions[k].x, 0.0, _positions[k].y)
+	var feet: Vector3 = TerrainData.ground(terrain, _positions[k])
 	var lift: float = HEIGHT + BOB * sin(_pulse * TAU * PULSE_HZ * 0.5)
 	_quads[k].transform = Transform3D(_basis, feet + _basis.y * lift)
 

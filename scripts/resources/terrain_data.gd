@@ -32,6 +32,14 @@ static func ground(terrain: TerrainData, p: Vector2, lift: float = 0.0) -> Vecto
 	return Vector3(p.x, height(terrain, p) + lift, p.y)
 
 
+## Come va girata una cosa piccola e piatta per posarla sul pendio in p.
+static func lean(terrain: TerrainData, p: Vector2) -> Basis:
+	if terrain == null:
+		return Basis.IDENTITY
+	var slope: Vector2 = terrain.slope_at(p)
+	return Basis(Quaternion(Vector3.UP, Vector3(-slope.x, 1.0, -slope.y).normalized()))
+
+
 ## Dà il rilievo a un materiale il cui shader usa terrain.gdshaderinc. Va
 ## chiamata anche senza rilievo: i materiali condivisi tornano così in piano.
 static func teach(terrain: TerrainData, material: ShaderMaterial) -> void:
