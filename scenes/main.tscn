@@ -923,3 +923,7 @@ script = ExtResource("duel_announce")
 [connection signal="looked" from="CameraLook" to="CameraRig" method="on_looked"]
 [connection signal="turn_changed" from="CameraRig" to="Tamer" method="on_camera_turn_changed"]
 [connection signal="layout_changed" from="CombatZones" to="Horde" method="on_zones_changed"]
+[connection signal="hp_changed" from="Tamer" to="PactScreen" method="on_tamer_hp_changed"]
+[connection signal="focus_amount_changed" from="TimeSystem" to="PactScreen" method="on_focus_amount_changed"]
+[connection signal="charge_changed" from="AllOutSystem" to="PactScreen" method="on_all_out_charge_changed"]
+[connection signal="technique_upgrades_changed" from="Squad" to="PactScreen" method="on_technique_upgrades_changed"]

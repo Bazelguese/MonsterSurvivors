@@ -171,8 +171,7 @@ func _check_pact(who: String, count: int) -> void:
 	_check("%s: le carte del patto stanno nello schermo" % who, first.position.x >= 0.0 and end.end.x <= 1920.0, "%s - %s" % [first, end])
 	await _key(KEYS_MONSTER[count - 1])
 	_check("%s: il tasto %d sceglie l'ultimo" % [who, count], picked == [count - 1], str(picked))
-	var back: Label = screen._back_button.get_child(screen._back_button.get_child_count() - 1) as Label
-	_check("%s: \"Indietro\" dice il tasto giusto" % who, back.text.contains("4") == (count < 4), back.text)
+	_check("%s: \"Indietro\" dice il tasto giusto" % who, screen.back_key().contains("4") == (count < 4) and screen._back_button.key_text == screen.back_key(), screen.back_key())
 	screen.on_pact_changed(false)
 	screen.slot_picked.disconnect(note)
 

@@ -170,11 +170,7 @@ func _wait() -> void:
 
 # Tutto quello che c'è scritto nella pagina aperta.
 func _texts() -> String:
-	var text: String = ""
-	for label: Node in _screen._screen.find_children("*", "Label", true, false):
-		if (label as Label).is_visible_in_tree():
-			text += (label as Label).text.to_lower() + "\n"
-	return text
+	return _screen.shown_texts().to_lower()
 
 
 func _option(prefix: String) -> String:

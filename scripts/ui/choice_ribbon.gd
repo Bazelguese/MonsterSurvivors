@@ -30,11 +30,15 @@ const DARK: Color = Color(0.04, 0.04, 0.08)
 const COMPACT_HEIGHT: float = 120.0
 const COMPACT_DUEL_HEIGHT: float = 38.0
 const COMPACT_TICKET_SIZE: Vector2 = Vector2(300.0, 100.0)
+const SLIM: float = 0.87
 
 ## Larghezza di questa fascia: va data prima di setup.
 var ribbon_width: float = WIDTH
 ## Vero: fascia più bassa, con le scritte più strette (va dato prima di setup).
 var compact: bool = false
+## Vero: ancora più bassa (SLIM volte quella bassa), per le pagine con cinque
+## o sei scelte o con un pulsante sotto (va dato prima di setup).
+var slim: bool = false
 
 
 func _init() -> void:
@@ -51,15 +55,17 @@ func setup(key: String, color: Color, picture: Texture2D, what: ChoiceFacts, del
 
 ## L'altezza senza la banda del duello, e quella della banda.
 func base_height() -> float:
-	return COMPACT_HEIGHT if compact else HEIGHT
+	return _m(HEIGHT, COMPACT_HEIGHT)
 
 
 func duel_height() -> float:
-	return COMPACT_DUEL_HEIGHT if compact else DUEL_HEIGHT
+	return _m(DUEL_HEIGHT, COMPACT_DUEL_HEIGHT)
 
 
-# Una misura: quella normale, o quella della fascia bassa.
+# Una misura: quella normale, quella della fascia bassa, o (slim) un po' meno.
 func _m(normal: float, small: float) -> float:
+	if slim:
+		return small * SLIM
 	return small if compact else normal
 
 
@@ -70,6 +76,9 @@ func _text_x() -> float:
 ## Una scritta tutta maiuscola come frase: grande solo la prima lettera (di
 ## ogni pezzo separato da " · ").
 static func sentence_case(text: String) -> String:
+	# Solo le scritte tutte maiuscole: le altre hanno già le loro maiuscole (i nomi).
+	if text != text.to_upper():
+		return text
 	var pieces: PackedStringArray = PackedStringArray()
 	for piece: String in text.to_lower().split(" · "):
 		pieces.append(piece.left(1).to_upper() + piece.substr(1))
@@ -132,8 +141,7 @@ func _hover_offset() -> Vector2:
 
 
 func _ticket_rect() -> Rect2:
-	var ticket: Vector2 = COMPACT_TICKET_SIZE if compact else TICKET_SIZE
-	return Rect2(size.x - TICKET_RIGHT - ticket.x, _m(TICKET_TOP, 10.0), ticket.x, ticket.y)
+	return Rect2(size.x - TICKET_RIGHT - _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(TICKET_TOP, 10.0), _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(TICKET_SIZE.y, COMPACT_TICKET_SIZE.y))
 
 
 # La grandezza delle righe sotto il titolo: la prima, la seconda.
