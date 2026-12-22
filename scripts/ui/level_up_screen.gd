@@ -22,13 +22,8 @@ signal reroll_requested
 const CARD_COLORS: Array[Color] = [Color(1.0, 0.6, 0.2), Color(0.2, 0.75, 1.0), Color(0.15, 0.85, 0.7), Color(1.0, 0.78, 0.15), Color(0.4, 0.9, 0.3), Color(1.0, 0.35, 0.7), Color(0.6, 0.45, 1.0), Color(1.0, 0.55, 0.25)]
 ## Ritardo fra l'entrata di una carta e la successiva (secondi).
 const CARD_STAGGER: float = 0.07
-## La fascia del titolo: colore, altezza e dov'è il suo centro (pixel
-## dall'alto), quanto pende, in quanti secondi entra.
+## Il colore della fascia del titolo (ChoiceBand).
 const BAND_COLOR: Color = Color(1.0, 0.88, 0.4)
-const BAND_HEIGHT: float = 86.0
-const BAND_CENTER: float = 190.0
-const BAND_SLOPE: float = 0.02
-const BAND_SECONDS: float = 0.22
 ## Il velo scuro: colore, fin dove è pieno e dove finisce (pixel dal fondo
 ## dello schermo): sotto resta accesa la striscia dei mostri.
 const VEIL_COLOR: Color = Color(0.03, 0.04, 0.08, 0.74)
@@ -37,7 +32,7 @@ const VEIL_ENDS_ABOVE: float = 190.0
 
 @onready var _screen: Control = %Screen
 @onready var _veil: Control = %Veil
-@onready var _band: Control = %Band
+@onready var _band: ChoiceBand = %Band
 @onready var _cards: HBoxContainer = %Cards
 @onready var _reroll: Button = %Reroll
 @onready var _ghosts: Control = %Ghosts
@@ -46,7 +41,6 @@ var _open: bool = false
 var _count: int = 0
 var _rerolls_left: int = 0
 var _level: int = 0
-var _band_time: float = 0.0
 
 
 func _ready() -> void:
@@ -57,13 +51,6 @@ func _ready() -> void:
 	_reroll.add_theme_font_override(&"font", ElectricUi.title_font())
 	_reroll.add_theme_font_size_override(&"font_size", 30)
 	_veil.draw.connect(_draw_veil)
-	_band.draw.connect(_draw_band)
-
-
-func _process(delta: float) -> void:
-	if _open and _band_time < BAND_SECONDS:
-		_band_time += delta
-		_band.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -84,8 +71,7 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	_dismiss(-1)
 	_count = cards.size()
 	_rerolls_left = rerolls_left
-	if level != _level or not _open:
-		_band_time = 0.0
+	var restart: bool = level != _level or not _open
 	_level = level
 	for k: int in cards.size():
 		_cards.add_child(_build_card(k, cards[k], targets[k] if k < targets.size() else ""))
@@ -93,7 +79,7 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	_reroll.disabled = rerolls_left <= 0
 	_open = true
 	_screen.visible = true
-	_band.queue_redraw()
+	_band.announce(band_text(), BAND_COLOR, restart)
 
 
 ## Da collegare al segnale level_up_changed della progressione.
@@ -168,25 +154,3 @@ func _draw_veil() -> void:
 	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL_COLOR)
 	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
 			PackedColorArray([VEIL_COLOR, VEIL_COLOR, clear, clear]))
-
-
-# La fascia col titolo: entra da sinistra, la scritta ci corre dentro.
-func _draw_band() -> void:
-	var view: Vector2 = _band.size
-	var t: float = clampf(_band_time / BAND_SECONDS, 0.0, 1.0)
-	var enter: float = 1.0 - pow(1.0 - t, 3.0)
-	var reach: float = view.x * enter
-	var rise: float = view.x * BAND_SLOPE
-	var top: float = BAND_CENTER - BAND_HEIGHT * 0.5
-	var left_y: float = top + rise * 0.5
-	var right_y: float = top + rise * 0.5 - rise * enter
-	var points: PackedVector2Array = PackedVector2Array([Vector2(0.0, left_y), Vector2(reach, right_y), Vector2(reach, right_y + BAND_HEIGHT), Vector2(0.0, left_y + BAND_HEIGHT)])
-	ElectricUi.outline(_band, points, Color(BAND_COLOR, 0.14), 26.0)
-	ElectricUi.outline(_band, points, Color(BAND_COLOR, 0.3), 10.0)
-	_band.draw_colored_polygon(points, Color(BAND_COLOR, 0.94))
-	var text: String = band_text()
-	var text_size: int = 92
-	var at: Vector2 = Vector2(view.x * 0.5 - (1.0 - enter) * 300.0, BAND_CENTER + text_size * 0.32)
-	_band.draw_set_transform(at, -BAND_SLOPE, Vector2.ONE)
-	ElectricUi.letters(_band, ElectricUi.title_font(), Vector2.ZERO, text, text_size, Color(ElectricUi.style().black, enter), 6.0, 0.5)
-	_band.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

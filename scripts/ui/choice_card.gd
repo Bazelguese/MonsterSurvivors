@@ -41,7 +41,7 @@ var key_text: String = ""
 var accent: Color = Color.WHITE
 var sprite: Texture2D = null
 var facts: ChoiceFacts = null
-## Falso: non si può scegliere (grigia, niente clic).
+## Falso: non si può scegliere (grigia, non si accende sotto il mouse).
 var enabled: bool = true
 
 var _delay: float = 0.0
@@ -96,7 +96,7 @@ func measured_texts() -> Array:
 	var list: Array = []
 	if facts == null:
 		return list
-	var room: float = CARD_SIZE.x - TEXT_LEFT - 20.0
+	var room: float = CARD_SIZE.x - _text_left() - 20.0
 	for line: Array in [[ElectricUi.title_font(), facts.title.to_upper(), 52, 22, 1.0, room], [ElectricUi.small_font(), facts.subtitle, 22, 14, 0.5, room],
 			[ElectricUi.small_font(), facts.who.to_upper(), 17, 12, 2.0, room], [ElectricUi.small_font(), facts.tag, 16, 11, 3.0, TAG_ROOM]]:
 		if line[1] == "":
@@ -115,6 +115,12 @@ static func one_line(font: Font, text: String, biggest: int, smallest: int, widt
 	while shown.length() > 1 and ElectricUi.text_width(font, shown + "…" if shown != text else shown, text_size, tracking) > width:
 		shown = shown.left(shown.length() - 1).strip_edges()
 	return [shown + "…" if shown != text else shown, text_size]
+
+
+# Dove comincia il testo: a destra della faccina, o da sinistra se non c'è
+# né faccina né emblema.
+func _text_left() -> float:
+	return TEXT_LEFT if sprite != null or (facts != null and not facts.emblem.is_empty()) else 26.0
 
 
 func _process(delta: float) -> void:
@@ -139,7 +145,8 @@ func _process(delta: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and enabled and _fate == Fate.NONE:
+	# Anche una scheda spenta dice il clic: chi la usa decide se rifiutarlo (col suo suono).
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and _fate == Fate.NONE:
 		accept_event()
 		pressed.emit()
 
@@ -200,7 +207,7 @@ func _draw_card(flash: float) -> void:
 		for k: int in facts.emblem.size():
 			var spot: Vector2 = face.get_center() + Vector2((k - (facts.emblem.size() - 1) * 0.5) * 36.0 - 4.0, (k % 2) * 12.0 - 2.0)
 			ElectricUi.star(self, spot, 10.0, ElectricUi.vivid(facts.emblem[k]))
-	var left: float = TEXT_LEFT
+	var left: float = _text_left()
 	var width: float = CARD_SIZE.x - left - 20.0
 	if facts.who != "":
 		var who: Array = one_line(ElectricUi.small_font(), facts.who.to_upper(), 17, 12, width, 2.0)

@@ -426,3 +426,7 @@ ghost = true
 [connection signal="focus_amount_changed" from="TimeSystem" to="ProgressionSystem" method="on_focus_amount_changed"]
 [connection signal="hp_changed" from="Tamer" to="Hud" method="on_tamer_hp_changed"]
 [connection signal="monster_sprites_changed" from="Squad" to="Hud" method="on_monster_sprites_changed"]
+[connection signal="techniques_ready" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="LearnMoveScreen" method="on_technique_upgrades_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="LearnMoveScreen" method="on_level_up_changed"]

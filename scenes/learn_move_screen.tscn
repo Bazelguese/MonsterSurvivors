@@ -1,7 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/learn_move_screen.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="2"]
 
 [node name="LearnMoveScreen" type="CanvasLayer"]
 layer = 120
 script = ExtResource("1")
+move_upgrades = ExtResource("2")

@@ -810,3 +810,7 @@ script = ExtResource("duel_announce")
 [connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
 [connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
 [connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]
+[connection signal="techniques_ready" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="LearnMoveScreen" method="on_technique_upgrades_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="LearnMoveScreen" method="on_level_up_changed"]

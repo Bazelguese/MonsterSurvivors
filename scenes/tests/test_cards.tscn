@@ -445,3 +445,7 @@ ghost = true
 [connection signal="monster_names_changed" from="Squad" to="FocusConstellation" method="on_monster_names_changed"]
 [connection signal="shot_framed" from="CameraRig" to="FocusConstellation" method="on_shot_framed"]
 [connection signal="technique_launched" from="Squad" to="FocusConstellation" method="on_technique_launched"]
+[connection signal="techniques_ready" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="LearnMoveScreen" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="LearnMoveScreen" method="on_technique_upgrades_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="LearnMoveScreen" method="on_level_up_changed"]
