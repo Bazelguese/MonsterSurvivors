@@ -23,6 +23,8 @@ signal focus_granted(amount: float)
 signal class_status_changed(text: String)
 
 @export var config: AllOutConfig
+## Colpi legati: il tetto della carica dalle cadute lungo i fili.
+@export var links_config: LinksConfig
 
 var charge: float = 0.0
 var _sim_speed: float = 1.0
@@ -55,6 +57,10 @@ var _series_step: int = 0
 var _last_owner: int = -1
 var _last_launch: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
+# Colpi legati: quante tecniche sono in coda, e quanta carica hanno già dato in
+# questa raffica le cadute lungo i fili.
+var _queue_size: int = 0
+var _linked_charge: float = 0.0
 
 
 func _ready() -> void:
@@ -140,6 +146,16 @@ func on_enemies_knocked_down(count: int) -> void:
 		_add_charge(_class.charge_per_knockdown * count * _active_multiplier)
 
 
+## Da collegare al segnale linked_knocked_down dell'orda: chi cade lungo i fili
+## carica come gli altri, ma con un massimo per raffica.
+func on_linked_knocked_down(count: int) -> void:
+	if links_config == null or _class == null or _class.kind != ClassData.Kind.HUNTER or _gather_left > 0.0:
+		return
+	var gain: float = minf(_class.charge_per_knockdown * count * _active_multiplier, links_config.linked_charge_max - _linked_charge)
+	_linked_charge += gain
+	_add_charge(gain)
+
+
 ## Da collegare al segnale elite_knocked_down dell'orda: per il Cacciatore un
 ## élite a terra carica più di un nemico comune.
 func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
@@ -205,9 +221,16 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: a Focus aperto
-## l'All-Out non si lancia.
+## l'All-Out non si lancia. Chiuso con una coda comincia una raffica nuova.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
+	if not active and _queue_size > 0:
+		_linked_charge = 0.0
+
+
+## Da collegare al segnale technique_queue_changed della squadra.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue_size = slots.size()
 
 
 ## Da collegare al segnale run_ended del sistema Run.

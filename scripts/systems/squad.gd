@@ -128,6 +128,12 @@ signal power_multipliers_changed(multipliers: PackedFloat32Array)
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## Le tecniche partono solo dalla coda del Focus.
 signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## Colpi legati: una mossa della raffica sta per partire (anche una che non
+## colpisce). Arriva prima di technique_launched. Solo con links_config.
+signal link_shot_started(shot: LinkShot)
+## Colpi legati: la mossa appena partita arriva dopo, e ce n'è un'altra in
+## coda, che aspetta seconds secondi di gioco.
+signal landing_awaited(seconds: float)
 ## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
 ## la squadra e di nuovo ogni volta che una cambia (set_passive).
 signal passives_changed(passives: Array[PassiveData])
@@ -322,6 +328,8 @@ const HUNT_STOP_SHARE: float = 0.5
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
 ## Senza, tutte le statistiche valgono 1.
 @export var stats_config: MonsterStatsConfig
+## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
+@export var links_config: LinksConfig
 
 var _views: Array[Node3D] = []
 var _view_sprites: Array[Sprite3D] = []
@@ -411,6 +419,13 @@ var _signature_drops: Dictionary = {}
 # coda quando il Focus si chiude; si svuota quando parte l'ultima.
 var _burst_slots: PackedInt32Array = PackedInt32Array()
 var _burst_launched: int = 0
+# Colpi legati: le mosse della raffica già partite davvero (chi è uscito dalla
+# coda non c'è) con la loro gemma, i nemici legati adesso, e i secondi di gioco
+# che mancano al colpo lento appena partito.
+var _shot_moves: Array[TechniqueData] = []
+var _shot_gems: Array[MoveGemData] = []
+var _linked: int = 0
+var _landing_wait: float = 0.0
 
 # La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
 var _queue_slots: PackedInt32Array = PackedInt32Array()
@@ -1201,9 +1216,8 @@ func on_focus_changed(active: bool) -> void:
 	_focus_active = active
 	if not active:
 		_launch_timer = 0.0  # la prima della coda parte subito
-		# La raffica è quello che c'è in coda adesso.
-		_burst_slots = _queue_slots.duplicate()
-		_burst_launched = 0
+		_landing_wait = 0.0
+		_open_burst()
 
 
 ## Da collegare al segnale technique_confirmed della mira: mette in coda.
@@ -3334,16 +3348,19 @@ func _update_cooldowns(sim_delta: float) -> void:
 # di launch_interval.
 func _update_queue(sim_delta: float) -> void:
 	_launch_timer = maxf(_launch_timer - sim_delta, 0.0)
+	# Colpi legati: si riparte dal fotogramma dopo la fine dell'attesa, quando
+	# anche il combattimento l'ha contata tutta e il colpo lento è arrivato.
+	var landing: bool = _landing_wait > 0.0
+	_landing_wait = maxf(_landing_wait - sim_delta, 0.0)
 	# A gioco fermo (cut-in, level-up, evoluzione) la coda aspetta.
-	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or sim_delta <= 0.0:
+	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or sim_delta <= 0.0:
 		return
 	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
 	# Una tecnica partita senza che il Focus si sia chiuso con lei in coda
 	# (succede nelle scene di prova): la raffica è lei con quelle in coda.
 	if not _burst_slots.has(slot):
-		_burst_slots = _queue_slots.duplicate()
-		_burst_launched = 0
+		_open_burst()
 	var a: Vector2 = _queue_a[0]
 	var b: Vector2 = _queue_b[0]
 	_queue_slots.remove_at(0)
@@ -3351,6 +3368,60 @@ func _update_queue(sim_delta: float) -> void:
 	_queue_b.remove_at(0)
 	technique_queue_changed.emit(_queue_slots)
 	_launch(slot, a, b)
+
+
+# La raffica che comincia è quello che c'è in coda adesso.
+func _open_burst() -> void:
+	_burst_slots = _queue_slots.duplicate()
+	_burst_launched = 0
+	_shot_moves.clear()
+	_shot_gems.clear()
+
+
+# --- Colpi legati (tutto spento con links_config vuoto) ---
+
+## Da collegare al segnale links_changed dell'orda: quanti nemici sono legati.
+func on_links_changed(count: int) -> void:
+	_linked = count
+
+
+# La gemma sulla mossa di questo posto (null = nessuna). Le gemme arrivano col
+# passo L5.
+func _gem_of(_slot: int) -> MoveGemData:
+	return null
+
+
+# Annuncia la mossa che sta per partire (già tolta dalla coda) e risponde di
+# quanto cresce. I posti sono quelli veri: le mosse già partite, lei, e quelle
+# ancora in coda.
+func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
+	var technique: TechniqueData = _techniques[slot]
+	var place: int = _shot_moves.size()
+	_shot_moves.append(technique)
+	_shot_gems.append(_gem_of(slot))
+	var moves: Array[TechniqueData] = _shot_moves.duplicate()
+	var gems: Array[MoveGemData] = _shot_gems.duplicate()
+	for queued: int in _queue_slots:
+		moves.append(_techniques[queued])
+		gems.append(_gem_of(queued))
+	var monster: int = _technique_owner[slot]
+	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
+	var shot: LinkShot = LinkShot.new()
+	shot.technique = technique
+	shot.active = LinkRules.active_at(moves, gems, place)
+	shot.gem = gems[place]
+	shot.double_hit = place > 0 and gems[place - 1] != null and gems[place - 1].id == MoveGemData.Id.DOUBLE_KNOT
+	shot.last = _queue_slots.is_empty()
+	shot.strikes = technique.strikes_at_launch()
+	shot.point = points[0].lerp(points[1], 0.6)
+	shot.landing = technique.landing_seconds(_hold_position[monster], points[0])
+	link_shot_started.emit(shot)
+	if shot.landing > 0.0 and not shot.last:
+		_landing_wait = minf(shot.landing, links_config.landing_wait_max)
+		landing_awaited.emit(_landing_wait)
+	# L'annuncio chiude la mossa prima e può spezzare la catena: i legati si
+	# contano solo adesso (Valanga).
+	return LinkRules.scale_at(moves, gems, place, _linked, links_config)
 
 
 ## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
@@ -3371,8 +3442,15 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
 	var origin: Vector2 = _hold_position[monster]
+	# Colpi legati: di quanto cresce. Prima delle alterazioni, perché l'annuncio
+	# può far salire un livello, che ricalcola la tecnica.
+	var growth: float = _start_shot(slot, a, b) if links_config != null else 1.0
 	# Raffica: per questo lancio la tecnica in campo cambia (poi torna com'era).
 	var burst_before: Dictionary = _burst_alterations(slot)
+	if growth > 1.0:
+		burst_before.merge(LinkRules.grow(technique, burst_before, growth, links_config))
+		burst_before["launch_growth"] = technique.launch_growth
+		technique.launch_growth = growth
 	_burst_launched += 1
 	if _queue_slots.is_empty():
 		_burst_slots = PackedInt32Array()
@@ -3381,19 +3459,15 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		b = a + (b - a) * (technique.attack_range / float(burst_before["attack_range"]))
 	# Occhi sulle strisce: Third Eye si apre tutto attorno a lui (un cerchio
 	# grande quanto la gittata del cono), solo per questo lancio.
-	if technique.hunger_gain > 0.0 and technique.shape == TechniqueData.Shape.CONE and _passive_with(monster, PassiveData.Effect.STRIPE_EYES) != null:
+	if _opens_eyes(monster, technique):
 		for property: String in ["shape", "radius"]:
 			if not burst_before.has(property):
 				burst_before[property] = technique.get(property)
 		technique.radius = technique.attack_range
 		technique.shape = TechniqueData.Shape.NO_AIM
-	if technique.shape == TechniqueData.Shape.NO_AIM:
-		a = origin
-		b = origin
-		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
-		if technique.from_tamer:
-			a = _tamer_pos
-			b = _tamer_pos
+	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
+	a = points[0]
+	b = points[1]
 	# Con altre tecniche in coda resta fermo (la prossima parte da qui).
 	_held[monster] = 1 if _queued_count(monster) > 0 else 0
 	match technique.effect:
@@ -3409,18 +3483,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, a, technique.dash_speed)
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
-			# Atterra vicino al domatore, dalla parte in cui è il mostro.
-			var side: Vector2 = origin - _tamer_pos
-			side = side.normalized() if side.length_squared() > 0.0001 else Vector2.UP
-			a = _tamer_pos + side * technique.dash_land_distance
-			b = a
 			_start_dash(monster, a, technique.dash_speed)
-		TechniqueData.Effect.CHAIN:
-			if horde != null:
-				var first: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range)
-				if first.is_finite():
-					a = first
-					b = first
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
 		TechniqueData.Effect.NEEDLE_STORM:
@@ -3489,6 +3552,40 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	technique_launched.emit(slot, technique, origin, a, b)
 	for property: String in burst_before.keys():
 		technique.set(property, burst_before[property])
+	# Un livello salito proprio col colpo ha già cambiato i numeri: si rifanno.
+	var now: int = _techniques.find(technique)
+	if growth > 1.0 and now != -1:
+		_refresh_technique(now)
+
+
+# I due punti veri di un lancio mirato da a a b. Le senza mira partono dal
+# mostro o dal domatore, lo scatto verso il domatore vale dove atterra, il
+# lampo a catena sul primo nemico.
+func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
+	var origin: Vector2 = _hold_position[monster]
+	if technique.shape == TechniqueData.Shape.NO_AIM or _opens_eyes(monster, technique):
+		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
+		a = _tamer_pos if technique.from_tamer else origin
+		b = a
+	match technique.effect:
+		TechniqueData.Effect.DASH_TO_TAMER:
+			# Atterra vicino al domatore, dalla parte in cui è il mostro.
+			var side: Vector2 = origin - _tamer_pos
+			side = side.normalized() if side.length_squared() > 0.0001 else Vector2.UP
+			a = _tamer_pos + side * technique.dash_land_distance
+			b = a
+		TechniqueData.Effect.CHAIN:
+			if horde != null:
+				var first: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range)
+				if first.is_finite():
+					a = first
+					b = first
+	return PackedVector2Array([a, b])
+
+
+# Occhi sulle strisce: se questa mossa (Third Eye) si apre tutto attorno.
+func _opens_eyes(monster: int, technique: TechniqueData) -> bool:
+	return technique.hunger_gain > 0.0 and technique.shape == TechniqueData.Shape.CONE and _passive_with(monster, PassiveData.Effect.STRIPE_EYES) != null
 
 
 # Se la tecnica sposta il mostro (scatti e balzi).
@@ -3538,7 +3635,8 @@ func _start_storm(monster: int, slot: int, technique: TechniqueData, center: Vec
 			_storms.erase(storm)
 			break
 	var interval: float = technique.duration / maxi(technique.hits, 1)
-	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center])
+	# In fondo, di quanto è cresciuta al lancio (colpi legati).
+	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center, technique.launch_growth])
 	needle_storm_changed.emit(monster, technique.duration)
 
 
@@ -3571,9 +3669,10 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	if horde == null:
 		return
 	var origin: Vector2 = _world_positions[i]
-	var target: Vector2 = horde.nearest_enemy_position(storm[6], technique.radius)
+	var reach: float = technique.radius * storm[9]
+	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach)
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(storm[8], technique.radius)
+		target = horde.nearest_enemy_position(storm[8], reach)
 	if not target.is_finite():
 		return
 	storm[6] = target
@@ -3603,15 +3702,15 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
-	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, origin.distance_to(target) + technique.radius), 0, 0.0)
+	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, origin.distance_to(target) + reach), 0, 0.0)
 	# Passo M26: con la Forma del colpo singolo forte un secondo ago, con meno
 	# danno, sul nemico più vicino al primo (lui escluso), entro il raggio.
 	if technique.second_target > 0.0:
-		var second: Vector2 = horde.nearest_enemy_position(target, technique.radius, NEAREST_STEP)
+		var second: Vector2 = horde.nearest_enemy_position(target, reach, NEAREST_STEP)
 		if second.is_finite():
 			var other: AttackInfo = attack.with_damage(attack.damage * technique.second_target)
 			other.counts_struck = attack.counts_struck
-			base_attack_fired.emit(origin, _direction_to(origin, second), other, false, maxf(shot_range, origin.distance_to(second) + technique.radius), 0, 0.0)
+			base_attack_fired.emit(origin, _direction_to(origin, second), other, false, maxf(shot_range, origin.distance_to(second) + reach), 0, 0.0)
 	if anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
 

@@ -66,6 +66,8 @@ extends Node
 ##                                         aggiunge nemici): nel primo minuto di
 ##                                         una run vera i nemici sono pochi
 ##   --mortal                              il domatore può morire
+##   --links                               coi colpi legati accesi (nel gioco sono
+##                                         ancora spenti)
 ##   --pact                                fa il patto con ogni élite sconfitto
 ##   --pact-offer=2                        quale offerta (1-3); senza, a caso
 ##                                         (con un posto in riserva non si
@@ -320,6 +322,12 @@ var _revives_by_tamer: int = 0
 var _revives_alone: int = 0
 var _self_saves: PackedStringArray = PackedStringArray()
 var _monster_life: Dictionary = {}  # mostro -> [vita, massimo]
+
+
+# I colpi legati si accendono prima che la scena di gioco si prepari.
+func _enter_tree() -> void:
+	if OS.get_cmdline_user_args().has("--links"):
+		LinksTest.turn_on($Main, LinksTest.CONFIG)
 
 
 func _ready() -> void:

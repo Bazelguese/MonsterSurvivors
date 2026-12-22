@@ -3611,3 +3611,10 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Fatto.** `scripts/ui/free_camera_test.gd` aspetta secondi: 1,5 per il ritorno della telecamera, fino a 10 perché i mostri si muovano. Controlli e tolleranze sono gli stessi. Nessun file del gioco è cambiato.
 - **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
+
+## 2026-12-22 — Colpi legati, passo L4: la raffica coi caratteri
+
+- **Fatto.** La raffica vera ora usa i caratteri. Ogni mossa guarda il suo posto in coda quando parte: Apripista per prima è più grande, Spalla ingrandisce quella dopo, Valanga cresce coi nemici legati, mai oltre 2,2 volte. Se un mostro va a terra a metà raffica i posti si ricontano. La mossa dopo aspetta che un colpo lento sia arrivato (salti, scavi, la miccia di Powder Keg), al massimo un secondo. Chi cade lungo i fili ricarica Focus e All-Out, ma non più di 25 Focus e 20 di carica per raffica.
+- **È ancora spento nella partita normale:** lì non cambia niente. È acceso nella scena `scenes/tests/test_links.tscn` (F6: si gioca come sempre), ma i fili non si vedono ancora: arrivano col passo L6. La partita automatica li accende con `--links`.
+- **Da sapere.** I colpi che arrivano dopo il lancio (i funghi di Puffball, le vesce di Fairy Ring, gli aghi di Needlestorm) tengono la misura del lancio.
+- Aperto: il passo L5, le gemme.

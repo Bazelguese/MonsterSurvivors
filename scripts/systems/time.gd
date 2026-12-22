@@ -33,6 +33,8 @@ signal windup_changed(active: bool)
 @export var wait_for_start: bool = false
 ## Durata dei cut-in. Vuoto: niente cut-in, la raffica parte subito.
 @export var cut_in: FocusCutInConfig
+## Colpi legati: il tetto del Focus dalle cadute lungo i fili.
+@export var links_config: LinksConfig
 
 var sim_speed: float = 1.0
 var focus: float = 0.0
@@ -62,6 +64,12 @@ var _burst_lock: bool = false
 var _hit_stop_left: float = 0.0
 var _windup_left: float = 0.0  # secondi veri di carica che restano
 var _reopen_left: float = 0.0
+# Colpi legati: secondi di gioco prima che arrivi il colpo lento appena
+# partito, se intanto è venuto il momento della prossima carica, e quanto
+# Focus hanno già dato in questa raffica le cadute lungo i fili.
+var _landing_left: float = 0.0
+var _windup_due: bool = false
+var _linked_focus: float = 0.0
 
 
 func _ready() -> void:
@@ -90,6 +98,13 @@ func _process(delta: float) -> void:
 		_windup_left -= delta
 		if _windup_left <= 0.0:
 			_end_windup()
+	if _landing_left > 0.0:
+		_landing_left -= delta * sim_speed
+	elif _windup_due:
+		# Dal fotogramma dopo la fine dell'attesa: il colpo è arrivato anche
+		# per il combattimento, che conta dopo di qui.
+		_windup_due = false
+		_start_windup()
 	if _cut_in_left > 0.0:
 		_cut_in_left -= delta
 		if _cut_in_left <= 0.0:
@@ -240,6 +255,23 @@ func on_enemies_knocked_down(count: int) -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale linked_knocked_down dell'orda: chi cade lungo i fili
+## ricarica il Focus come gli altri, ma con un massimo per raffica.
+func on_linked_knocked_down(count: int) -> void:
+	if links_config == null:
+		return
+	var gain: float = minf(config.focus_per_knockdown * count, links_config.linked_focus_max - _linked_focus)
+	_linked_focus += gain
+	on_focus_granted(gain)
+
+
+## Da collegare al segnale landing_awaited della squadra: il colpo appena
+## partito arriva fra seconds secondi di gioco. La carica del prossimo, che
+## fermerebbe il gioco e quindi il volo, comincia solo dopo.
+func on_landing_awaited(seconds: float) -> void:
+	_landing_left = seconds
+
+
 ## Da collegare al segnale elite_knocked_down dell'orda: un élite a terra
 ## ricarica il Focus più di un nemico comune.
 func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
@@ -286,8 +318,11 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 
 func _set_focus_active(active: bool) -> void:
 	focus_active = active
+	_landing_left = 0.0
+	_windup_due = false
 	var announce: bool = not active and _queue_size > 0
 	if announce:
+		_linked_focus = 0.0
 		_burst_lock = true
 		_reopen_left = config.focus_reopen_delay
 		if cut_in != null:
@@ -310,6 +345,9 @@ func _end_cut_in() -> void:
 # La carica del prossimo colpo della raffica, se ce n'è uno.
 func _start_windup() -> void:
 	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0 or _windup_left > 0.0:
+		return
+	if _landing_left > 0.0:
+		_windup_due = true
 		return
 	_windup_left = config.windup_seconds
 	_refresh_speed()

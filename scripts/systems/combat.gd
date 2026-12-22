@@ -545,6 +545,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 							living.finale_traps = technique.finale_traps
 							living.trap_technique = technique
 							living.trap_attack = attack.with_damage(attack.damage)
+							living.trap_scale = technique.launch_growth
 					else:
 						_add_burn([spot[0], spot[1], spot[2], ground, burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
 			# Blaze Trail col suo Finale: quando lo scatto arriva, tutta la scia
@@ -670,7 +671,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
 			# Puffball ne posa più d'una, in cerchio attorno al centro mirato.
 			for center: Vector2 in trap_spots(technique, origin, a):
-				_place_trap(center, size, technique, attack)
+				_place_trap(center, size, technique, attack, false, technique.launch_growth)
 		TechniqueData.Effect.HEAL_AND_SCALD:
 			if technique.duration > 0.0:
 				# Hot Spring (passo M21): la pozza sotto il domatore.
@@ -1496,16 +1497,17 @@ static func trap_spots(technique: TechniqueData, origin: Vector2, a: Vector2) ->
 # tagliola: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
 # sposta) per il suo stordimento. Una che scoppia (burst_radius, Puffball):
 # colpisce tutti quelli attorno, senza afferrare nessuno. Oltre il massimo
-# della tecnica sparisce la più vecchia.
-func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo, respawned: bool = false) -> void:
+# della tecnica sparisce la più vecchia. scale: di quanto era cresciuta la
+# mossa al lancio (colpi legati), per lo scoppio che arriva dopo.
+func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo, respawned: bool = false, scale: float = 1.0) -> void:
 	if technique.burst_radius <= 0.0:
 		attack.single_target = true
 		attack.stun_seconds = technique.stun_seconds
 		attack.pin_seconds = technique.stun_seconds
 	# Passo M24, in fondo alla voce: secondi in cui resta chiusa (Flytrap),
 	# quante volte ha mangiato, se è nata da un'altra (Puffball, Finale),
-	# raggio e danno di quando è nata (per farla crescere).
-	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color, 0.0, 0, respawned, radius, attack.damage])
+	# raggio e danno di quando è nata (per farla crescere), e scale.
+	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color, 0.0, 0, respawned, radius, attack.damage, scale])
 	trap_placed.emit(center, radius, technique.duration, technique.type.color)
 	var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
 	if technique.max_active > 0 and mine.size() > technique.max_active:
@@ -1568,13 +1570,14 @@ func _update_traps(sim_delta: float) -> void:
 			var technique: TechniqueData = trap[4]
 			if technique.burst_radius > 0.0:
 				# Puffball: il fungo scoppia in una nube attorno a sé.
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], technique.burst_radius, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], technique.burst_radius, trap[5], technique.vfx, technique.vfx_sheet)
+				var burst: float = technique.burst_radius * trap[11]
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, attack)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], burst, trap[5], technique.vfx, technique.vfx_sheet)
 				# Passo M24, Finale di Puffball: ne nasce uno accanto, una volta.
 				if technique.trap_respawn and not trap[8]:
 					var away: Vector2 = (trap[0] as Vector2) - victim
 					away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
-					respawns.append([(trap[0] as Vector2) + away * technique.burst_radius, trap])
+					respawns.append([(trap[0] as Vector2) + away * burst, trap])
 			elif technique.trap_catches_all:
 				# Passo M24, Scambio della trappola: prende tutti quelli dentro.
 				attack.single_target = false
@@ -1606,7 +1609,7 @@ func _update_traps(sim_delta: float) -> void:
 			k += 1
 	for respawn: Array in respawns:
 		var from: Array = respawn[1]
-		_place_trap(respawn[0], from[1], from[4], from[2], true)
+		_place_trap(respawn[0], from[1], from[4], from[2], true, from[11])
 	if _traps.size() != before or not respawns.is_empty():
 		traps_changed.emit(_traps.size())
 
@@ -1862,6 +1865,8 @@ class LivingArea:
 	var finale_traps: int = 0
 	var trap_technique: TechniqueData
 	var trap_attack: AttackInfo
+	## Di quanto era cresciuta la mossa al lancio (colpi legati).
+	var trap_scale: float = 1.0
 
 
 # Una copia del colpo di lancio per un altro pezzo dello stesso lancio (le
@@ -2436,7 +2441,7 @@ func _drop_finale_traps(area: LivingArea) -> void:
 		return
 	for k: int in area.finale_traps:
 		var point: Vector2 = area.a + Vector2.from_angle(GOLDEN_ANGLE * k) * area.size * EMBER_SPREAD * sqrt((k + 0.5) / area.finale_traps)
-		_place_trap(point, area.trap_technique.hit_radius, area.trap_technique, area.trap_attack.with_damage(area.trap_attack.damage))
+		_place_trap(point, area.trap_technique.hit_radius * area.trap_scale, area.trap_technique, area.trap_attack.with_damage(area.trap_attack.damage), false, area.trap_scale)
 
 
 # Flytrap con la sua Forma: ogni volta che mangia cresce (raggio e danno),
