@@ -181,16 +181,24 @@ func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 		cast.each = roundi(duel._boss_max_hp * life_share)
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, exposes(fighter))
+		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data))
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
 	var own_note: String = _format_note(data, fighter, choice, element)
 	if not own_note.is_empty():
 		parts.append(own_note)
+	var alone: bool = not _has_partner(fighter)
+	var warned: bool = false
 	for effect: DuelMoveEffect in data.effects:
-		if not effect.note.is_empty() and _reaches_stage(effect, fighter):
-			parts.append(effect.note)
+		if effect.note.is_empty() or not _reaches_stage(effect, fighter):
+			continue
+		if effect.kind == Kind.EXPOSED and alone:
+			if not warned:
+				parts.append("scoperto inutile: nessun altro in piedi")
+			warned = true
+			continue
+		parts.append(effect.note)
 	if cast.hits > 1 and not data.delayed:
 		parts.insert(0, "%d colpi" % cast.hits)
 	if cast.closes:
@@ -258,6 +266,21 @@ func exposes(fighter: int) -> bool:
 	return exposed_uses > 0 and exposed_by != fighter
 
 
+# Vero se questa mossa si prende lo scoperto. No quelle che tolgono una parte
+# fissa della vita (non ci guadagnano) e gli scoppi in ritardo (partono da soli:
+# lo scoperto lo spende chi gioca).
+func _uses_exposed(fighter: int, data: DuelMoveData) -> bool:
+	return exposes(fighter) and data.boss_life_share <= 0.0 and not data.delayed
+
+
+# Vero se c'è un altro mostro in piedi, che può sfruttare lo scoperto.
+func _has_partner(fighter: int) -> bool:
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and not duel.is_fighter_down(i):
+			return true
+	return false
+
+
 func is_hooked() -> bool:
 	return hooked_until >= states.round
 
@@ -274,6 +297,19 @@ func things_on_boss() -> int:
 		if line != null and line.tick_damage > 0.0 and lines.value(i) > 0:
 			total += 1
 	return total
+
+
+## Le trappole armate in campo.
+func traps_armed() -> int:
+	return _of_kind(Kind.TRAP).size() + _of_kind(Kind.HIT_TOLL).size()
+
+
+func _traps_full() -> bool:
+	return duel.config.traps_max > 0 and traps_armed() >= duel.config.traps_max
+
+
+func _sets_trap(data: DuelMoveData) -> bool:
+	return data.effect_of(Kind.TRAP) != null or data.effect_of(Kind.HIT_TOLL) != null
 
 
 ## Quanto si pagano di meno le mosse adesso.
@@ -295,6 +331,8 @@ func wasted_reason(fighter: int, data: DuelMoveData) -> String:
 		return "nessuna vita da riprendere"
 	if data.effect_of(Kind.REPEAT) != null and repeat_ready:
 		return "la prossima mossa è già doppia"
+	if not data.strikes() and _sets_trap(data) and _traps_full():
+		return "già %d trappole in campo" % traps_armed()
 	# Una mossa che serve solo a riempire la meccanica, già piena.
 	if not data.strikes() and data.effects.is_empty() and lines.is_full(fighter):
 		return "%s già al massimo" % lines.line(fighter).display_name
@@ -366,7 +404,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
 		if duel.is_over():
 			return
 	var state_up: int = _state_amount(data, cast.extra_state)
-	if exposes(fighter):
+	if _uses_exposed(fighter, data):
 		exposed_uses -= 1
 	duel.hurt_boss(cast.damage, fighter)
 	duel.action_resolved.emit(fighter, choice, element, cast.damage, matchup)
@@ -492,14 +530,18 @@ func _place(effect: DuelMoveEffect, fighter: int, choice: int) -> Placed:
 # Un effetto della mossa, al lancio.
 func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> void:
 	match effect.kind:
-		Kind.LINGER, Kind.RETURN, Kind.TRAP, Kind.HIT_TOLL, Kind.CREATURES, Kind.CRYSTALS, Kind.HEAL_LATER, Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE:
+		Kind.TRAP, Kind.HIT_TOLL:
+			if not _traps_full():
+				placed.append(_place(effect, fighter, choice))
+		Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.CRYSTALS, Kind.HEAL_LATER, Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE:
 			placed.append(_place(effect, fighter, choice))
 		Kind.BARRIER:
 			placed.append(_place(effect, fighter, choice))
 			duel.barrier_changed.emit(barrier_life())
 		Kind.EXPOSED:
 			exposed_by = fighter
-			exposed_uses = effect.count
+			# Uno nuovo non accorcia quello che c'era.
+			exposed_uses = maxi(exposed_uses, effect.count)
 		Kind.TAUNT:
 			taunt = effect
 			taunt_by = fighter

@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
-per_count = 15.0
+per_count = 11.0
 consumes = true
 text_on = "consuma la bruciatura ×{n}"
 text_off = "più forte se brucia"

@@ -107,9 +107,10 @@ func _play(parry: float, dodge: float) -> bool:
 		_usable = usable)
 	_duel.support_targets_offered.connect(func(_f: int, _c: int, _n: PackedStringArray, usable: PackedByteArray) -> void: _targets = usable)
 	_duel.hit_incoming.connect(func(_h: int, seconds: float, _c: Color) -> void: _rings.append(seconds))
-	_duel.action_resolved.connect(func(_f: int, choice: int, _e: TypeData, damage: int, _m: int) -> void:
-		if choice < _names.size():
-			var title: String = _names[choice]
+	_duel.action_resolved.connect(func(who: int, choice: int, _e: TypeData, damage: int, _m: int) -> void:
+		var moves: Array[TechniqueData] = _duel._setup.fighters[who].moves
+		if choice > 0 and choice <= moves.size():
+			var title: String = moves[choice - 1].display_name
 			_best_of[title] = maxi(_best_of.get(title, 0) as int, damage))
 	_duel.start(_squad())
 	var guard: int = 0
@@ -171,6 +172,11 @@ func _moves_of(monster: MonsterData) -> Array[TechniqueData]:
 			if entry.move != null and not pool.has(entry.move):
 				pool.append(entry.move)
 	pool.shuffle()
+	# Prima le firme, che nel gioco ci sono sempre e non si tolgono.
+	var signatures: Array[TechniqueData] = monster.signature_moves_at(2)
+	pool = pool.filter(func(move: TechniqueData) -> bool: return not signatures.has(move))
+	signatures.append_array(pool)
+	pool = signatures
 	var out: Array[TechniqueData] = []
 	for move: TechniqueData in pool:
 		if out.size() >= MOVES_EACH:

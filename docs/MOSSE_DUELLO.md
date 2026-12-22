@@ -113,10 +113,10 @@ Sono i pezzi con cui sono fatte le 90 mosse. Ognuno traduce qualcosa che nell'or
 | **Spinta** | Respingere i nemici | Riempie un colpo di Squilibrio in più, anche senza debolezza. Non vale se il boss resiste all'elemento |
 | **Trapassa** | La linea che attraversa la fila | Ignora la resistenza del boss: il danno conta come neutro |
 | **Resta** | Un'area a terra | Danno all'inizio dei prossimi turni del boss |
-| **Trappola** | Un oggetto che scatta se lo toccano | Scatta nel turno del boss, quando attacca. Resta armata finché non scatta; se il boss è a terra, aspetta. Ogni attacco ne fa scattare una sola, la prima messa; Caltrops e Puffball invece agiscono sempre |
+| **Trappola** | Un oggetto che scatta se lo toccano | Scatta nel turno del boss, quando attacca. Resta armata finché non scatta; se il boss è a terra, aspetta. In campo ce ne stanno al massimo **3** armate: con tre già messe le mosse trappola aspettano. Ogni attacco ne fa scattare una sola, la prima messa; Caltrops e Puffball invece agiscono sempre |
 | **Creature** | Un'evocazione | Colpiscono da sole alla fine di ogni tuo turno |
 | **Barriera** | Un muro con la sua vita | Protegge domatore e mostri: assorbe i colpi andati a segno finché ha vita, o fino alla fine del prossimo turno in cui il boss attacca (se è a terra o salta il turno, aspetta) |
-| **Scoperto** | Il risucchio che raggruppa per gli altri | La prossima mossa di **un altro** mostro fa il 50% di danno in più |
+| **Scoperto** | Il risucchio che raggruppa per gli altri | La prossima mossa di **un altro** mostro fa il 50% di danno in più. Non lo consumano Wither (toglie una parte fissa) né lo scoppio di Powder Keg (parte da solo) |
 | **Provoca** | L'esca | Il prossimo attacco del boss va su un mostro scelto dalla mossa |
 | **Salta da uno stato all'altro** | La catena | Un colpo per ogni stato diverso che il boss ha addosso, da 2 a 5 colpi |
 
@@ -162,7 +162,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Blaze Trail | M | Prepara | Danno 22 e uno strato; la scia ne aggiunge un altro all'inizio dei tuoi prossimi 2 turni |
 | Lava Flow | M | Prepara | Danno 15, poi resta 3 turni da 10. Finché c'è, la bruciatura non si spegne |
 | Wildfire | P | Prepara | Danno 20, poi resta 3 turni e si allarga: 10, 20, 30 |
-| Powder Keg | P | Chiude | Al lancio niente. Finché è lì la bruciatura non si spegne. All'inizio del tuo turno dopo scoppia: danno 40, **consuma la bruciatura** e fa +15 per strato. Se il boss è a terra lo prende prima di rialzarsi. Vale come una mossa: segno, reazione, Squilibrio; se lo manda a terra, ci resta per tutto il tuo turno e salta il suo |
+| Powder Keg | P | Chiude | Al lancio niente. Finché è lì la bruciatura non si spegne. All'inizio del tuo turno dopo scoppia: danno 40, **consuma la bruciatura** e fa +11 per strato. Se il boss è a terra lo prende prima di rialzarsi. Vale come una mossa: segno, reazione, Squilibrio; se lo manda a terra, ci resta per tutto il tuo turno e salta il suo |
 
 ### Acqua: rallentare, curare, ridare ciò che si è perso
 
@@ -275,25 +275,25 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Linea | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- | --- |
 | Furetto | Riposte | L | Prepara | Danno 14, poi resta 2 turni da 5. +2 ardore. Nel prossimo turno del boss, la prima volta che il domatore viene colpito il furetto risponde: 20 danni |
-| Furetto | Flèche | P | Chiude | Danno 40, **+16 per tacca di ardore**, che si consuma. Lascia fiamme per 2 turni da 8 |
+| Furetto | Flèche | P | Chiude | Danno 40, **+11 per tacca di ardore**, che si consuma. Lascia fiamme per 2 turni da 8 |
 | Medusa | Transfix | M | Prepara | Stordisce, senza danno. Dallo stadio 2 lascia anche il rallentato; allo stadio 3 anche scoperto |
 | Medusa | Maelstrom | M | Prepara | Danno 12 e scoperto; allo stadio 3 scoperto vale per le prossime 2 mosse |
 | Talpa | Fault Line | M | Chiude | Danno 24, **+8 per tacca di carica**, che si spende |
-| Talpa | Undermine | P | Chiude | Danno 40, **+9 per tacca di carica**, che si spende. Se il boss è a terra, un altro ×1,2 (era +14 e ×1,5: abbassata all'equilibrio, sezione 8) |
+| Talpa | Undermine | P | Chiude | Danno 40, **+7 per tacca di carica**, che si spende. Se il boss è a terra, un altro ×1,1 |
 | Lumaca | Unfurl | M | Chiude | Danno 10, **+13 per rovo strappato**. Con almeno 3 rovi fa anche spinta |
 | Lumaca | Frond Fan | M | Prepara | 5 foglie da 5; **+3 rovi** |
 | Colibrì | Wing Frenzy | L | Prepara | Battito al massimo. Nessun danno |
-| Colibrì | Heartpiercer | P | Chiude | Danno 40, trapassa, **+13 per tacca di battito**, che si spende. +40% se il boss è confuso o stordito |
+| Colibrì | Heartpiercer | P | Chiude | Danno 40, trapassa, **+10 per tacca di battito**, che si spende. +35% se il boss è confuso o stordito |
 | Lemure | Blow a Fuse | M | Chiude | Danno 12, **+14 per tacca di batteria**, che si svuota. Con almeno 3 tacche lascia due cariche |
 | Lemure | Stormcatcher | P | Prepara | 2 fulmini da 12 adesso e 2 all'inizio dei tuoi prossimi 2 turni; ogni gruppo dà +1 batteria |
 | Tartaruga | Bear Trap | M | Prepara | Trappola: al prossimo attacco 20 danni, quell'attacco è perso, armatura rotta e boss **all'amo**. Se era già all'amo, danno doppio |
 | Tartaruga | Clamp Down | P | Chiude | Danno 45. Se il boss è all'amo **×2,2**, e si sgancia |
 | Tasso | Third Eye | L | Prepara | Terrorizza (salta un attacco), senza danno. +2 fame |
-| Tasso | Ravage | P | Chiude | Danno 40, **+14 per tacca di fame**, che si azzera. Lascia un corrotto normale, anche al posto di quello di Miasma che non finisce |
+| Tasso | Ravage | P | Chiude | Danno 40, **+11 per tacca di fame**, che si azzera. Lascia un corrotto normale, anche al posto di quello di Miasma che non finisce |
 
 ### Tre esempi di giro
 
-- **Da solo, in tre giri.** Il furetto usa Hot Breath (2 strati), al giro dopo Fan the Flames (4 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 60, dopo che la bruciatura ha già fatto 60 danni per conto suo. In tutto 70 Focus. Con Blaze Trail al posto di Hot Breath gli strati arrivano a 5, per 10 Focus in più.
+- **Da solo, in tre giri.** Il furetto usa Hot Breath (2 strati), al giro dopo Fan the Flames (4 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 44, dopo che la bruciatura ha già fatto 60 danni per conto suo. In tutto 70 Focus. Con Blaze Trail al posto di Hot Breath gli strati arrivano a 5, per 10 Focus in più.
 - **Aiutarsi.** Il lemure lancia Ball Lightning (3 cariche), il colibrì Needlestorm: tre dei sei aghi fanno scattare una scarica. L'ordine lo hai scelto tu: prima il lemure, poi il colibrì.
 - **Aspettare il boss.** La tartaruga mette Bear Trap; il boss attacca, resta all'amo e perde l'attacco; al giro dopo Clamp Down ×2,2 sull'armatura rotta. In quel turno il boss è in guardia, quindi un'altra tagliola lo ferirebbe senza fermarlo.
 
@@ -305,11 +305,11 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 │ 2  Flare           ★ Fuoco     15     24   ridà 5 Focus: brucia già       │
 │ 3  Fan the Flames  ★ Fuoco     15      6   bruciatura da 2 a 4            │
 │ 4  Powder Keg      ★ Fuoco     40     --   riposa: torna al prossimo giro │
-│ 5  Flèche          ★ Fuoco     40    104   CHIUDE! consuma 3 ardore       │
+│ 5  Flèche          ★ Fuoco     40     86   CHIUDE! consuma 3 ardore       │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
-- La riga della mossa dice cosa farebbe **adesso**, coi numeri già calcolati. Se la condizione non c'è, dice cosa serve ("più forte se è confuso").
+- La riga della mossa dice cosa farebbe **adesso**, coi numeri già calcolati. Se il Focus non basta dice quanto ne manca ("mancano 8 Focus") e non si accende. Se la condizione non c'è, dice cosa serve ("più forte se è confuso").
 - Prima di scegliere la mossa si passa da un mostro all'altro fra quelli che devono ancora agire.
 - Sotto la barra del boss ci sono gli stati col loro numero ("bruciatura ×4", "carico ×3") e le cose in attesa ("Polveriera: scoppia al prossimo turno", "tagliola armata").
 - Quando una mossa chiude, la scritta col danno è più grande e dice cosa ha consumato. Suoni e disegni sono quelli che ci sono già.
@@ -317,7 +317,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ## 8. Equilibrio
 
-Il duello deve durare **6-10 giri** con una squadra normale che para una parte dei colpi, e si deve poter vincere anche senza parare. Misurato il 2026-12-22 con `scenes/tests/test_duel_balance.tscn` (squadre e mosse a caso, stadio 3, Potenza 2): con 800 di vita durava 3-4 giri, quindi **la vita del boss è salita a 1500**. Parando metà dei colpi si vince quasi sempre (94%) in 5-6 giri; schivandone metà, senza parare mai, 9 volte su 10 in 6-8 giri; senza difendersi si perde più di una volta su due. Il colpo preparato più grosso (Grave Burst) toglie circa un quarto della vita. Il bot sceglie bene le mosse: una persona ci metterà di solito qualche giro in più. Un colpo preparato al meglio non dovrebbe togliere più di un terzo della vita del boss: è un obiettivo da controllare coi conti, non un limite nel codice. Se una mossa lo passa, si abbassa lei.
+Il duello deve durare **6-10 giri** con una squadra normale che para una parte dei colpi, e si deve poter vincere anche senza parare. Misurato il 2026-12-22 con `scenes/tests/test_duel_balance.tscn` (squadre e mosse a caso, stadio 3, Potenza 2): con 800 di vita durava 3-4 giri, quindi **la vita del boss è salita a 1500**. Parando metà dei colpi si vince quasi sempre in 5-6 giri; schivandone metà, senza parare mai, 84 volte su 100 in 7-9 giri; senza difendersi si perde circa una volta su due (quattro su cinque con Potenza 1,6). Il colpo più grosso visto in 250 duelli è una Flèche da un terzo della vita. Il bot sceglie bene le mosse: una persona ci metterà di solito qualche giro in più. Un colpo preparato al meglio non dovrebbe togliere più di un terzo della vita del boss: è un obiettivo da controllare coi conti, non un limite nel codice. Se una mossa lo passa, si abbassa lei. Dal 2026-12-22 lo controlla `test_duel_moves` (gruppo "Misura": boss vero a terra, tutti i bonus al massimo, stadio 3, Potenza 2): per starci sono scese Undermine, Flèche, Powder Keg, Heartpiercer e Ravage, che ora arrivano al 32-33%. Con una Potenza più alta di 2 si può ancora passare.
 
 ## 9. Per chi lo costruisce
 

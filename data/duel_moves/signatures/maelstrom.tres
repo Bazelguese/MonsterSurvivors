@@ -7,6 +7,7 @@
 script = ExtResource("3")
 kind = 7
 count = 1
+note = "scoperto: +50% alla mossa di un altro"
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("3")
@@ -20,6 +21,5 @@ script = ExtResource("1")
 weight = 1
 role = 0
 text = "Il gorgo lascia il boss scoperto: la prossima mossa di un altro mostro fa molto più danno. All'ultimo stadio vale per 2 mosse."
-note = "scoperto: +50% alla mossa di un altro"
 damage = 12.0
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])

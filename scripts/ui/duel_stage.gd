@@ -221,7 +221,7 @@ func on_boss_downed(down: bool) -> void:
 
 # Il mostro fighter scatta verso il boss e torna al suo posto; il boss incassa.
 func _strike(fighter: int, element: TypeData) -> void:
-	if fighter < _fighters.size():
+	if fighter < _fighters.size() and not _knocked_out.has(fighter):  # chi è KO resta steso
 		# Scatta verso il boss e torna al suo posto.
 		var sprite: MeshInstance3D = _fighters[fighter]
 		var reach: Vector3 = Vector3(_boss_home.x - LUNGE_TO_BOSS, _homes[fighter].y, _homes[fighter].z * 0.4)

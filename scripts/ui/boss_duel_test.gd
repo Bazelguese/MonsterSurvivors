@@ -1284,6 +1284,17 @@ func _check_direction() -> void:
 				silent.append(move.display_name)
 			await get_tree().create_timer(0.05).timeout
 	_check(silent.is_empty(), "regia: ogni mossa della squadra fa partire un disegno (senza: %s)" % [silent])
+	# Lo scoppio in ritardo di chi è KO non lo fa rialzare a vista.
+	stage.call("on_fighter_knocked_out", 1)
+	await get_tree().create_timer(0.5).timeout
+	var fallen: MeshInstance3D = (stage.get("_fighters") as Array)[1]
+	var lying_at: Vector3 = fallen.position
+	stage.call("on_action_resolved", 1, 1, _fire, 30, 0)
+	var moved: float = 0.0
+	for k: int in 10:
+		await get_tree().create_timer(0.06).timeout
+		moved = maxf(moved, fallen.position.distance_to(lying_at))
+	_check(moved < 0.001, "regia: chi è KO resta steso quando scoppia la sua mossa (si è spostato di %.2f)" % moved)
 	# Le scritte nascono dove la camera sta andando, non dov'è adesso.
 	_start(play_squad)
 	await get_tree().create_timer(0.6).timeout

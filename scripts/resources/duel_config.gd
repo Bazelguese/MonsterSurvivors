@@ -105,6 +105,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var event_seconds: float = 0.0
 ## Quanti colpi al massimo può avere una mossa che ne aggiunge.
 @export var hits_max: int = 1
+## Quante trappole armate ci possono stare insieme in campo (0 = senza tetto).
+@export var traps_max: int = 0
 
 @export_group("Dalla partita al duello")
 ## Secondi (veri) dell'annuncio del boss, prima che si apra il duello.

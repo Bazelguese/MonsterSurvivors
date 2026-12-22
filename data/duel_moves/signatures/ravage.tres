@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
 when = 21
-per_count = 14.0
+per_count = 11.0
 consumes = true
 text_on = "sazia {n} fame"
 text_off = "più forte con la fame"

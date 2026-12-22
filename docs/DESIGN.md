@@ -499,14 +499,14 @@ Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappol
 - **Stati.** Sono quelli del gioco. La bruciatura cresce fino a 5 strati, il carico fino a 3 cariche. Dove non è detto altro durano fino alla fine del giro dopo. Una mossa legge gli stati che c'erano prima di lei; se ne consuma uno non lo rimette.
 - **Il boss gioca sempre.** Perde al massimo un attacco per turno, e mai in due turni di fila: il turno dopo è "in guardia" (le trappole fanno danno ma non lo fermano, uno stordimento lo rallenta soltanto). Andare a terra è a parte.
 - **I bonus si sommano.** Armatura rotta, corrotto, vulnerabile, scoperto, squadra potenziata e boss a terra si sommano, fino a +100% in tutto. Il bonus della mossa, la Potenza e la debolezza moltiplicano a parte.
-- **Le parole delle mosse.** Spinta (un colpo di Squilibrio in più), Trapassa (la resistenza non conta), Resta, Trappola, Creature, Barriera (assorbe i colpi finché ha vita), Scoperto (+50% alla mossa di un altro), Provoca, Salta da uno stato all'altro (un colpo per ogni stato diverso, da 2 a 5).
+- **Le parole delle mosse.** Spinta (un colpo di Squilibrio in più), Trapassa (la resistenza non conta), Resta, Trappola (al massimo 3 armate insieme), Creature, Barriera (assorbe i colpi finché ha vita), Scoperto (+50% alla mossa di un altro), Provoca, Salta da uno stato all'altro (un colpo per ogni stato diverso, da 2 a 5).
 - **La Corruzione** non riempie mai lo Squilibrio.
 
 **Le meccaniche delle linee nel duello.** Ogni mostro ha un contatore da 0 a 5 tacche accanto al nome; entra con quello che aveva a fine partita, in proporzione. Ardore del furetto e fame del tasso: +6% di danno alle sue mosse per tacca (a 5 di fame il domatore prende il 25% di danno in più). Talpa: la voce **"Scava"**, gratis, la manda sottoterra, dove il boss non può prenderla di mira, e la carica. Lumaca: i rovi fanno danno a ogni turno del boss. Colibrì: da 3 tacche, dopo una mossa, un attacco base gratis. Lemure: a 5 tacche dà 15 Focus. La medusa usa il suo stadio; la tartaruga il boss "all'amo", che attacca solo lei.
 
 **Focus e All-Out.** Il Focus è la moneta del duello: si ricarica un po' a ogni turno, con ogni attacco base, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
 
-**Quanto dura.** Il boss di prova ha 1500 di vita (prima 800: con le mosse nuove durava 3-4 giri). Misurato con un bot che sceglie bene: parando metà dei colpi si vince quasi sempre in 5-6 giri, schivandone metà quasi sempre in 6-8, senza difendersi si perde più di una volta su due. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
+**Quanto dura.** Il boss di prova ha 1500 di vita (prima 800: con le mosse nuove durava 3-4 giri). Misurato con un bot che sceglie bene: parando metà dei colpi si vince quasi sempre in 5-6 giri, schivandone metà più di quattro volte su cinque in 7-9, senza difendersi si perde circa una volta su due. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
 **Come finisce.** Boss a zero: vittoria. Domatore a zero: sconfitta. Nessun limite di tempo.
 

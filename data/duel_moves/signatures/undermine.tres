@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
 when = 21
-per_count = 9.0
+per_count = 7.0
 consumes = true
 text_on = "spende {n} carica"
 text_off = "più forte con la carica"
@@ -14,9 +14,9 @@ text_off = "più forte con la carica"
 [sub_resource type="Resource" id="bonus_2"]
 script = ExtResource("2")
 when = 14
-multiply = 0.2
-text_on = "+20%: è a terra"
-text_off = "+20% se è a terra"
+multiply = 0.1
+text_on = "+10%: è a terra"
+text_off = "+10% se è a terra"
 
 [resource]
 script = ExtResource("1")

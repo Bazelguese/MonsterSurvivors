@@ -40,6 +40,8 @@ var _notes: PackedStringArray = []
 var _closes: PackedByteArray = []
 ## Segnali: nome -> elenco di argomenti.
 var _events: Dictionary = {}
+## La Potenza di una squadra vera a fine partita (la stessa di test_duel_balance).
+const REFERENCE_POWER: float = 2.0
 ## Il nome dell'ultimo segnale arrivato.
 var _last_signal: String = ""
 ## Come si difende nel turno del boss: "none", "parry", "dodge".
@@ -63,6 +65,8 @@ func _ready() -> void:
 	_group("Corruzione", _check_corruption)
 	_group("Corpo", _check_body)
 	_group("Revisione", _check_review)
+	_group("Scoperto, Focus e trappole", _check_leftovers)
+	_group("Misura", _check_biggest)
 	var summary: String = "Mosse nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	var label := Label.new()
@@ -459,6 +463,108 @@ func _check_review() -> void:
 	_check(_duel.is_over() and _count("duel_ended") == 1 and _last_event() == "duel_ended", "boss a zero per una scossa: l'ultimo segnale è la fine (è: %s)" % _last_event())
 
 
+# I difetti piccoli rimasti dopo la revisione.
+func _check_leftovers() -> void:
+	# Lo scoperto non si spreca.
+	_with(TASSO, ["corruption/wither"])
+	_expose(1, 1)
+	_use(0, 1)
+	_same(_duel._moves.exposed_uses, 1, "Wither toglie una parte fissa: non consuma lo scoperto")
+	_with(FURETTO, ["fire/powder_keg"])
+	_use(0, 1)
+	_expose(1, 1)
+	_same(_next_round(), 40, "Powder Keg scoppia da sola: senza lo scoperto")
+	_same(_duel._moves.exposed_uses, 1, "e lo scoperto resta da usare a chi gioca")
+	_with(COLIBRI, ["air/dust_devil"])
+	_expose(0, 2)
+	_use(0, 1)
+	_same(_duel._moves.exposed_uses, 2, "un altro scoperto non accorcia quello da due mosse")
+	_with(COLIBRI, ["air/dust_devil"])
+	_row(0)
+	_check(not _notes[1].contains("nessun altro"), "Dust Devil con gli altri in piedi: niente avviso (%s)" % _notes[1])
+	_duel._fighter_down[1] = 1
+	_duel._fighter_down[2] = 1
+	_duel._offer()
+	_check(_notes[1].contains("nessun altro in piedi") and not _notes[1].contains("alla mossa di un altro") and _usable[1] == 1, "da solo: la riga dice che lo scoperto non serve (%s)" % _notes[1])
+	_new_duel([_fighter(MEDUSA, 3, ["signatures/transfix"])])
+	_check(_notes[1].contains("nessun altro in piedi"), "e anche Transfix, che lo dà allo stadio 3 (%s)" % _notes[1])
+	# Senza Focus: la riga dice quanto manca, e non si accende.
+	_with(FURETTO, ["signatures/fleche", "fire/flare"], 1.0, 1, [], 12.5)
+	_row(0)
+	_check(_usable[1] == 0 and _notes[1].begins_with("mancano 28 Focus") and not _notes[1].contains("CHIUDE!"), "Flèche con 12,5 Focus: %s" % _notes[1])
+	_check(_notes[2].begins_with("mancano 3 Focus"), "Flare: %s" % _notes[2])
+	_duel._focus = 14.0
+	_duel._offer()
+	_check(_notes[2].begins_with("manca 1 Focus"), "al singolare: %s" % _notes[2])
+	_duel._focus = 100.0
+	_duel._offer()
+	_check(not _notes[1].contains("manca") and _notes[1].begins_with("CHIUDE!"), "col Focus: %s" % _notes[1])
+	# Le trappole armate hanno un tetto.
+	var limit: int = _duel.config.traps_max
+	_with(TARTARUGA, ["metal/tripwire", "metal/caltrops", "metal/can_opener"])
+	for k: int in limit:
+		_row(0)
+		_check(_usable[1] == 1, "trappola %d: si può mettere" % (k + 1))
+		_duel._moves.run(0, 1, -1)
+	_row(0)
+	_check(_usable[1] == 0 and _usable[2] == 0 and _notes[1] == "già %d trappole in campo" % limit, "piene: né Tripwire né Caltrops (%s)" % _notes[1])
+	_check(_usable[3] == 1, "le altre mosse sì")
+	_duel._moves.run(0, 1, -1)
+	_same(_duel._moves.traps_armed(), limit, "e una mossa doppia non passa il tetto")
+
+
+# Il boss è scoperto per le prossime uses mosse, grazie al mostro by.
+func _expose(by: int, uses: int) -> void:
+	_duel._moves.exposed_by = by
+	_duel._moves.exposed_uses = uses
+
+
+# Un colpo preparato al meglio non toglie più di un terzo della vita del boss
+# (docs/MOSSE_DUELLO.md, sezione 8): boss vero a terra, bonus aperti al tetto,
+# ogni condizione della mossa vera, mostro allo stadio 3 con Potenza 2.
+func _check_biggest() -> void:
+	var real: BossData = load("res://data/bosses/rampasso.tres")
+	var sizes: Dictionary = {}
+	for path: String in TABLE:
+		var user: String = _user_of(path)
+		# Le mosse del corpo le usano tutti: si guarda il mostro che fa più male.
+		var users: Array = [user] if not path.begins_with("body/") else [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO]
+		for who: String in users:
+			var main: DuelFighter = _fighter(who, 3, [_held(path, who)])
+			main.power_multiplier = REFERENCE_POWER
+			main.line_share = 1.0
+			_new_duel([main, _fighter(TARTARUGA)], 100.0, real.types, real.max_hp)
+			_everything_true(who)
+			var data: DuelMoveData = main.moves[0].duel if main.moves[0].duel != null else main.moves[0].source_file().duel
+			if not data.strikes():
+				continue
+			_duel._boss_hp = int(real.max_hp * 0.2)
+			var name_now: String = "%s (%s)" % [path, who]
+			sizes[name_now] = _duel._moves.forecast(0, 1, data).damage / real.max_hp
+	var names: Array = sizes.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return sizes[a] > sizes[b])
+	print("I colpi più grossi, tutto al meglio (parte della vita del boss):")
+	for k: int in 12:
+		print("  %s: %.0f%%" % [names[k], sizes[names[k]] * 100.0])
+	_check(sizes[names[0]] <= 1.0 / 3.0 + 0.005, "nessun colpo toglie più di un terzo della vita del boss (il più grosso: %s, %.1f%%)" % [names[0], sizes[names[0]] * 100.0])
+
+
+# Tutte le condizioni vere insieme.
+func _everything_true(who: String) -> void:
+	for state: int in [S.BURN, S.SLOW, S.UNBALANCED, S.WEAKENED, S.CONFUSED, S.CHARGED, S.ARMOR_BROKEN, S.CORRUPTED, DuelStates.STUNNED]:
+		_states().apply(state, 5)
+	_duel._lines._values[0] = 5
+	_duel._down = true
+	_duel._stagger = 4
+	_duel._parries = 9
+	_duel._acted[1] = 0
+	_duel._moves.exposed_by = 1
+	_duel._moves.exposed_uses = 1
+	_duel._moves.hooked_until = 99
+	for k: int in 4:
+		_duel._moves.placed.append(_duel._moves._place(_effect(Kind.LINGER, {"turns": 2}), 0, 1))
+
+
 func _last_event() -> String:
 	return _last_signal
 
@@ -740,8 +846,8 @@ func _check_fire() -> void:
 	_same(_duel._lines.value(0), 2, "Riposte: +2 ardore, e in quel turno non cala")
 	_with(FURETTO, ["signatures/fleche"], 0.6)
 	_row(0)
-	_check(_damages[1] == 104 and _closes[1] == 1 and _notes[1].begins_with("CHIUDE!"), "Flèche con 3 tacche: 104, la riga si accende (%s)" % _notes[1])
-	_same(_use(0, 1), 104, "Flèche: li fa davvero")
+	_check(_damages[1] == 86 and _closes[1] == 1 and _notes[1].begins_with("CHIUDE!"), "Flèche con 3 tacche: 86, la riga si accende (%s)" % _notes[1])
+	_same(_use(0, 1), 86, "Flèche: li fa davvero")
 	_same(_duel._lines.value(0), 0, "Flèche: l'ardore è consumato")
 	_same(_count("move_closed"), 1, "Flèche: ha chiuso")
 	_same(_only_ticks(), 14, "Flèche: lascia fiamme da 8 (più la bruciatura)")
@@ -753,7 +859,7 @@ func _check_powder_keg() -> void:
 	_row(0)
 	_check(_closes[1] == 1, "Powder Keg con la bruciatura: la riga si accende (%s)" % _notes[1])
 	_same(_use(0, 1), 0, "Powder Keg: al lancio niente")
-	_same(_next_round(), 12 + 70, "Powder Keg: la bruciatura fa 12, poi lo scoppio 40 + 15 per strato")
+	_same(_next_round(), 12 + 62, "Powder Keg: la bruciatura fa 12, poi lo scoppio 40 + 11 per strato")
 	_same(_states().count(S.BURN), 0, "Powder Keg: la bruciatura è consumata")
 	_check(_duel.is_resting(0, 1), "Powder Keg: riposa")
 	# Lo manda a terra scoppiando: ci resta per tutto il turno e salta il suo.
@@ -889,7 +995,7 @@ func _check_earth() -> void:
 	_duel._stagger = _duel._stagger_max - 1
 	_duel._add_stagger()
 	_duel._focus = 100.0
-	_same(_use(0, 1), 153, "Undermine con 5 tacche su un boss a terra: (40 + 45) x 1,2, e il +50% per tutti")
+	_same(_use(0, 1), 124, "Undermine con 5 tacche su un boss a terra: (40 + 35) x 1,1, e il +50% per tutti")
 
 
 func _check_nature() -> void:
@@ -1000,11 +1106,11 @@ func _check_air() -> void:
 	_row(0)
 	_check(_usable[1] == 0, "Wing Frenzy col battito pieno: sprecata (%s)" % _notes[1])
 	_states().consume(S.CONFUSED)
-	_same(_use(0, 2), 105, "Heartpiercer: +13 per tacca")
+	_same(_use(0, 2), 90, "Heartpiercer: +10 per tacca")
 	_same(_duel._lines.value(0), 0, "e le spende: niente attacco base gratis")
 	_with(COLIBRI, ["signatures/heartpiercer"], 0.4)
 	_states().apply(DuelStates.STUNNED)
-	_same(_use(0, 1), 92, "Heartpiercer su un boss stordito: (40 + 26) +40%")
+	_same(_use(0, 1), 81, "Heartpiercer su un boss stordito: (40 + 20) +35%")
 
 
 func _check_lightning() -> void:
@@ -1137,7 +1243,7 @@ func _check_corruption() -> void:
 	_with(TASSO, ["corruption/miasma", "signatures/ravage"], 0.6)
 	_states().apply(S.CORRUPTED)
 	_states().make_endless(S.CORRUPTED)
-	_same(_use(0, 2), 126, "Ravage con 3 tacche: (40 + 42) x 1,18, e il +30% per tutti")
+	_same(_use(0, 2), 112, "Ravage con 3 tacche: (40 + 33) x 1,18, e il +30% per tutti")
 	_check(_duel._lines.value(0) == 0 and _states().has(S.CORRUPTED) and not _states().is_endless(S.CORRUPTED), "la fame si azzera e il corrotto torna normale")
 	_with(TASSO, ["corruption/contagion"])
 	_states().apply(S.WEAKENED)

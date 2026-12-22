@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
 when = 21
-per_count = 13.0
+per_count = 10.0
 consumes = true
 text_on = "spende {n} battito"
 text_off = "più forte con il battito"
@@ -14,9 +14,9 @@ text_off = "più forte con il battito"
 [sub_resource type="Resource" id="bonus_2"]
 script = ExtResource("2")
 when = 8
-multiply = 0.4
-text_on = "+40%: è confuso o stordito"
-text_off = "+40% se è confuso"
+multiply = 0.35
+text_on = "+35%: è confuso o stordito"
+text_off = "+35% se è confuso"
 
 [resource]
 script = ExtResource("1")

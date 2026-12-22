@@ -683,7 +683,7 @@ func _offer() -> void:
 		affordable.append(1 if usable else 0)
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss else null
 		reactions.append(reaction.display_name if reaction != null else "")
-		notes.append(_choice_note(fighter, choice, cast))
+		notes.append(_row_note(fighter, choice, cast))
 		roles.append(data.role if data != null else -1)
 		closes.append(1 if usable and cast != null and cast.closes else 0)
 	var can: PackedByteArray = PackedByteArray()
@@ -1517,6 +1517,17 @@ func _flurry_hits(move: TechniqueData) -> int:
 	elif move.chain_jumps > 0:
 		hits = move.chain_jumps + 1
 	return clampi(hits, 1, maxi(config.flurry_max_hits, 1))
+
+
+# La nota della riga; se manca il Focus dice prima quanto, e non promette di chiudere.
+func _row_note(fighter: DuelFighter, choice: int, cast: DuelMoves.Cast) -> String:
+	var note: String = _choice_note(fighter, choice, cast)
+	var missing: int = ceili(_choice_cost(fighter, choice) - _focus)
+	if missing <= 0 or is_resting(_actor, choice) or not _wasted_reason(fighter, choice).is_empty():
+		return note
+	var text: String = "manca 1 Focus" if missing == 1 else "mancano %d Focus" % missing
+	note = note.trim_prefix("CHIUDE! ")
+	return text if note.is_empty() else "%s · %s" % [text, note]
 
 
 # Cosa farebbe la voce adesso, in due parole.
