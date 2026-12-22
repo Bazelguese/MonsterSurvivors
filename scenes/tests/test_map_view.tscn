@@ -2,7 +2,21 @@
 
 [ext_resource type="Script" path="res://scripts/ui/map_view_test.gd" id="test"]
 [ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="map_scene"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="filter"]
 
 [node name="TestMapView" type="Node3D"]
 script = ExtResource("test")
 map = ExtResource("map")
+camera_config = ExtResource("camera")
+
+[node name="Map" parent="." instance=ExtResource("map_scene")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("filter")]
+unique_name_in_owner = true

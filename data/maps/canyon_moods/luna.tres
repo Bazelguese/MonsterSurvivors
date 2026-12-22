@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MapMood" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/map_mood.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+label = "luna"
+fog_density = 0.009
+sky_color = Color(0.0667, 0.0824, 0.1216, 1.0)
+fog_color = Color(0.102, 0.1294, 0.1804, 1.0)
+light_color = Color(0.5333, 0.6275, 0.7569, 1.0)
+mid_color = Color(0.2157, 0.2549, 0.3255, 1.0)
+shade_color = Color(0.1569, 0.1843, 0.2431, 1.0)
+rim_color = Color(0.7059, 0.8039, 0.902, 1.0)
+water_color = Color(0.2471, 0.4941, 0.5882, 1.0)

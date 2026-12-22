@@ -3,13 +3,15 @@
 Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
 (Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
 curve morbide, distanze, punti vietati, pendenze, regioni collegate, altezze
-in un punto, scrittura dei file per Godot (PNG delle altezze e .tres).
+in un punto, luce cotta del rilievo, scrittura dei file per Godot (PNG delle
+altezze, PNG a tre canali e .tres).
 
 Assi: x cresce verso est, z verso sud (verso la camera). Le altezze sono una
 tabella: una riga per z, una colonna per x, estremi compresi.
 """
 
 import math
+import re
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -53,7 +55,17 @@ class MapBuild:
     ford_width: float = 0.0
     rocks: list[tuple] = field(default_factory=list)  # (x, z, yaw, scale, mesh_index)
     props: list[tuple] = field(default_factory=list)  # (x, z, cell_index, height, mirror)
+    # La luce cotta e i materiali: tabelle [righe z, colonne x, 3] fra 0 e 1, un
+    # punto per ogni altezza (cosa c'e' in ogni canale: MapData, in Godot).
+    light: np.ndarray | None = None
+    mask: np.ndarray | None = None
+    # Le atmosfere: un dizionario per ognuna, coi campi di MapMood (i colori
+    # come "#rrggbb"), e quella con cui si parte.
     moods: list[dict] = field(default_factory=list)
+    default_mood: int = 0
+    # I limiti dello sfondo a schermo (luminosita' e saturazione medie).
+    max_ground_luma: float = 0.0
+    max_ground_saturation: float = 0.0
 
 
 def grid_points(rect, cell):
@@ -262,6 +274,71 @@ def height_at(height, rect, cell, x, z):
 
 
 # ---------------------------------------------------------------------------
+# La luce cotta
+
+SHADOW_STRIDE = 0.5  # il raggio verso il sole avanza di mezza cella alla volta
+SHADOW_SMOOTH = 0.8  # e l'ombra trovata si sfoca di questo tanto, in celle
+
+
+def blur(table, radius):
+    """La tabella sfocata: ogni punto diventa la media dei vicini entro circa
+    `radius` punti (campana di Gauss; oltre il bordo vale il bordo)."""
+    reach = max(1, math.ceil(radius * 3))
+    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / radius) ** 2)
+    weights /= weights.sum()
+    result = table.astype(float)
+    for axis in (0, 1):
+        pad = [(reach, reach) if a == axis else (0, 0) for a in (0, 1)]
+        padded = np.pad(result, pad, mode="edge")
+        result = np.zeros_like(result)
+        for shift, weight in enumerate(weights):
+            piece = [slice(None), slice(None)]
+            piece[axis] = slice(shift, shift + table.shape[axis])
+            result += weight * padded[tuple(piece)]
+    return result
+
+
+def cast_shadow(height, rect, cell, shadow_reach, soft, spread):
+    """Dove arriva il sole. `shadow_reach` e' di quanto si sposta un'ombra a
+    terra (x, z) per ogni unita' di altezza di chi la fa: il sole sta dalla
+    parte opposta. Restituisce una tabella fra 0 e 1 che vale 0.5 proprio sul
+    filo dell'ombra, di piu' al sole e di meno all'ombra: chi disegna taglia a
+    meta' e il filo resta netto a ogni ingrandimento. `soft` e' di quante unita'
+    di altezza un ostacolo deve superare il raggio perche' l'ombra sia piena;
+    `spread` di quanto questo cresce per ogni unita' di distanza dall'ostacolo
+    (le ombre lunghe hanno il bordo piu' largo)."""
+    x, z = grid_points(rect, cell)
+    length = math.hypot(*shadow_reach)
+    stride = cell * SHADOW_STRIDE  # quanto avanza il raggio verso il sole a ogni passo
+    step_x, step_z = (-shadow_reach[0] / length * stride, -shadow_reach[1] / length * stride)
+    rise = stride / length  # e quanto sale
+    steps = math.ceil(float(np.ptp(height)) / rise) + 1
+    ground = height.astype(float)
+    over = np.full(height.shape, -np.inf)
+    for step in range(1, steps + 1):
+        there = height_at(ground, rect, cell, x + step * step_x, z + step * step_z)
+        over = np.maximum(over, (there - ground - step * rise) / (soft + spread * step * stride))
+    # Un filo di sfocatura toglie la scaletta che il raggio a passi lascia sul bordo.
+    return blur(np.clip(0.5 - 0.5 * over, 0.0, 1.0), SHADOW_SMOOTH)
+
+
+def corners(height, cell, spans, gain):
+    """Angoli chiusi e spigoli: quanto ogni punto sta sotto (meno di 0.5) o
+    sopra (piu' di 0.5) la media dei suoi dintorni. `spans` sono le larghezze
+    dei dintorni, in unita'; `gain` quanto conta un'unita' di dislivello."""
+    ground = height.astype(float)
+    above = sum(ground - blur(ground, span / cell) for span in spans) / len(spans)
+    return np.clip(0.5 + gain * above, 0.0, 1.0)
+
+
+def bake_light(height, rect, cell, shadow_reach, soft, spread, corner_spans, corner_gain):
+    """La luce cotta del rilievo, [righe, colonne, 3]: rosso = sole/ombra
+    (cast_shadow), verde = angoli chiusi e spigoli (corners), blu vuoto."""
+    sun = cast_shadow(height, rect, cell, shadow_reach, soft, spread)
+    return np.dstack((sun, corners(height, cell, corner_spans, corner_gain), np.zeros_like(sun)))
+
+
+# ---------------------------------------------------------------------------
 # I file per Godot
 
 
@@ -276,6 +353,22 @@ def write_height_png(path, height):
     return low, high
 
 
+def read_tres_numbers(path, name):
+    """I numeri di una voce di un file .tres del gioco, per esempio quelli di
+    "shadow_reach = Vector2(0.4, 0.7)": il forno legge dal gioco invece di
+    ricopiare."""
+    found = re.search(rf"^{re.escape(name)} = (?:\w+\()?([-\d., e]+)\)?$",
+                      path.read_text(encoding="utf-8"), re.M)
+    if not found:
+        raise SystemExit(f"{path.name}: manca la voce {name}.")
+    return tuple(float(number) for number in found.group(1).split(","))
+
+
+def write_rgb_png(path, table):
+    """Una tabella [righe, colonne, 3] fra 0 e 1 in un PNG a 8 bit per canale."""
+    Image.fromarray(np.rint(np.clip(table, 0.0, 1.0) * 255).astype(np.uint8)).save(path)
+
+
 def tres_number(value):
     return str(round(float(value), 4))
 
@@ -287,6 +380,12 @@ def tres_bool(value):
 def tres_call(kind, values):
     """Un valore come Vector2(...), Rect2(...) o PackedFloat32Array(...)."""
     return f"{kind}({', '.join(tres_number(v) for v in values)})"
+
+
+def tres_color(code):
+    """Un colore scritto "#rrggbb" come Color(r, g, b, 1)."""
+    red, green, blue = (int(code[at:at + 2], 16) / 255 for at in (1, 3, 5))
+    return tres_call("Color", (red, green, blue, 1.0))
 
 
 def tres_points(points):

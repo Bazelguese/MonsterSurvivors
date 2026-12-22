@@ -2,7 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/resources/map_data.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/resources/map_obstacle.gd" id="obstacle"]
+[ext_resource type="Script" path="res://scripts/resources/map_mood.gd" id="mood"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/height.png" id="height"]
+[ext_resource type="Texture2D" path="res://art/maps/canyon/light.png" id="light"]
+[ext_resource type="Texture2D" path="res://art/maps/canyon/mask.png" id="mask"]
+[ext_resource type="Resource" path="res://data/maps/canyon_moods/crepuscolo.tres" id="mood_1"]
+[ext_resource type="Resource" path="res://data/maps/canyon_moods/luna.tres" id="mood_2"]
+[ext_resource type="Resource" path="res://data/maps/canyon_moods/temporale.tres" id="mood_3"]
 
 [sub_resource type="Resource" id="obstacle_1"]
 script = ExtResource("obstacle")
@@ -86,6 +92,12 @@ start = Vector2(-8.0, 14.0)
 height_image = ExtResource("height")
 height_min = -22.536
 height_max = 38.122
+light_image = ExtResource("light")
+mask_image = ExtResource("mask")
+moods = Array[ExtResource("mood")]([ExtResource("mood_1"), ExtResource("mood_2"), ExtResource("mood_3")])
+default_mood = 0
+max_ground_luma = 0.3
+max_ground_saturation = 0.4
 obstacles = Array[ExtResource("obstacle")]([SubResource("obstacle_1"), SubResource("obstacle_2"), SubResource("obstacle_3"), SubResource("obstacle_4"), SubResource("obstacle_5"), SubResource("obstacle_6"), SubResource("obstacle_7"), SubResource("obstacle_8")])
 fords = PackedVector2Array(-31.0, -27.0, 25.0, 27.0)
 ford_width = 8.16
@@ -94,4 +106,4 @@ max_screen_drop = 2.0
 max_field_obstacle_height = 2.5
 max_decor_height = 0.4
 probe_points = PackedVector2Array(-2.54, 0.51, 33.78, 49.67, -60.7, 53.93, -7.64, 26.35, 41.47, -22.88, -1.42, -32.19, 20.49, 47.38, -5.76, -40.23, -27.52, 28.43, 21.98, 8.78, -38.16, -7.5, -24.88, 61.25, 26.68, 49.83, -58.04, 67.34, 41.07, -60.91, -26.99, -41.56, -22.41, -15.44, 70.41, 0.0, 54.84, -51.04, 68.82, -13.07, -52.91, -70.48, 3.53, -55.27, 11.94, -23.63, 44.87, 58.93, 49.92, -61.66, -39.62, 33.31, -17.24, -4.96, -40.8, -10.14, -56.79, -49.47, -15.21, -6.24, 10.27, -38.75, 56.31, 58.38, -137.91, 65.79, -10.41, -96.73, -39.43, 79.11, 105.47, -23.97, 119.88, 80.94, 137.85, -29.12, -93.15, -78.22, -109.13, 23.77, 145.61, -48.59, -129.5, -133.27, 74.78, -145.02, 103.91, -44.74, -81.02, 78.38, 115.64, -105.66, 106.24, 52.22, 137.75, 56.44, 119.36, -111.9, 136.26, -0.56, -104.1, 35.14, -6.63, -133.49, -95.14, -145.09, 62.01, -83.96, -139.46, -52.78, -129.59, -93.23, 137.29, 79.6, 112.17, -116.35, -56.76, 77.54, -96.61, 21.91, 117.81, -73.42, 80.08, -63.23, -50.89, -104.36, 83.52, -20.08)
-probe_heights = PackedFloat32Array(-0.2236, -1.7222, -3.987, -0.6388, -0.0418, 0.0359, -0.9345, 0.3403, -0.6046, -0.8992, 0.6948, -1.2871, -1.3972, -10.0257, 1.6133, 0.4374, -0.0294, -0.6589, 0.9948, -0.361, 6.0485, 0.5992, -0.2295, -1.9865, 1.538, 0.0249, 0.1186, 0.7407, 1.8543, 0.0247, -0.3297, -1.7099, -19.1848, 0.3929, -8.9794, 22.54, -21.3519, 26.7686, 31.1814, 23.9779, 31.8953, 37.5723, 35.978, 26.7806, -19.4573, 34.7534, 9.9523, 9.8769, 34.8271, 25.9088, 23.4972, 36.4023, 37.273, 21.072, 35.3575, 36.5811, -21.6765, 35.0017, -16.1556, 22.8879, 34.2768, 21.0114, 30.5118, 14.5206)
+probe_heights = PackedFloat32Array(-0.2236, -1.7222, -4.3183, -0.6388, -0.0418, 0.0359, -0.9345, 0.3403, -0.6046, -0.8992, 0.6948, -1.2871, -1.3972, -10.1089, 1.6133, 0.4374, -0.0294, -0.6589, 0.9948, -0.361, 6.0444, 0.5992, -0.2295, -1.9865, 1.538, 0.0249, 0.1186, 0.7407, 1.8543, 0.0247, -0.3297, -1.7099, -19.1848, 0.3929, -10.4452, 22.6467, -21.3519, 26.7686, 31.1814, 23.9779, 31.8953, 37.5723, 35.978, 26.7806, -19.4906, 34.7534, 9.9522, 9.8769, 34.8271, 25.9088, 23.5273, 36.4023, 37.273, 21.2579, 35.3575, 36.5811, -21.6765, 35.0017, -16.9582, 23.151, 34.2768, 21.0868, 30.9055, 15.3756)

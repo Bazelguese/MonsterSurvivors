@@ -1,0 +1,334 @@
+class_name MapTerrain
+extends Node3D
+## Il terreno della mappa (docs/PIANO_MAPPE.md): lo costruisce dalle altezze di
+## MapData, a pezzi (così quello che è fuori schermo non si disegna), fitto dove
+## si gioca e più rado lontano dal campo, cucendo i pezzi di passo diverso
+## perché non restino fessure. Nessuna luce di Godot: lo shader
+## (shaders/terrain.gdshader) colora da solo coi tre toni dell'atmosfera, dalla
+## luce cotta dal forno, dalla direzione del sole e dal rilievo, che riceve
+## come immagine. Solo disegno.
+
+## Cambia quando cambia l'atmosfera (indice in map.moods).
+signal mood_changed(index: int)
+
+@export var map: MapData
+## Da dove viene il sole: la stessa direzione delle ombre degli sprite.
+@export var sprite_shade: SpriteShadeConfig
+## Il materiale del terreno (shaders/terrain.gdshader), coi numeri dell'aspetto.
+@export var material: ShaderMaterial
+
+@export_group("Pezzi")
+## Lato di un pezzo, in celle delle altezze.
+@export_range(4, 256, 4) var chunk_cells: int = 40
+## Entro questa distanza dal campo (unità; il campo è quello chiuso dal bordo
+## della mappa) un pezzo ha tutte le altezze; entro la seconda una su due; più
+## lontano una su quattro.
+@export_range(0.0, 200.0, 1.0) var full_detail_margin: float = 0.0
+@export_range(0.0, 200.0, 1.0) var half_detail_margin: float = 0.0
+
+## Il passo più largo di un pezzo: i lati dei pezzi devono esserne multipli.
+const COARSEST_STEP: int = 4
+
+@onready var _environment: WorldEnvironment = $WorldEnvironment
+
+var _chunks: Array[MeshInstance3D] = []
+var _vertex_counts: PackedInt32Array = PackedInt32Array()
+var _triangles: int = 0
+# Usati solo mentre si costruisce.
+var _heights: PackedFloat32Array = PackedFloat32Array()
+# Le pendenze in ogni punto della griglia: salita verso est, salita verso sud.
+var _slopes: PackedFloat32Array = PackedFloat32Array()
+var _grid: Vector2i = Vector2i.ZERO
+var _steps: PackedInt32Array = PackedInt32Array()
+var _chunk_grid: Vector2i = Vector2i.ZERO
+# Il contorno del campo: il bordo della mappa, se c'è.
+var _border: PackedVector2Array = PackedVector2Array()
+
+
+func _ready() -> void:
+	if map == null or material == null or sprite_shade == null:
+		push_error("MapTerrain: mancano la mappa, il materiale o la direzione del sole.")
+		return
+	_apply_map()
+	_build()
+	if not map.moods.is_empty():
+		apply_mood(clampi(map.default_mood, 0, map.moods.size() - 1))
+
+
+## Passa all'atmosfera numero `index` di map.moods.
+func apply_mood(index: int) -> void:
+	if map == null or index < 0 or index >= map.moods.size():
+		push_error("MapTerrain: l'atmosfera %d non c'è." % index)
+		return
+	show_mood(map.moods[index])
+	mood_changed.emit(index)
+
+
+## Colora il terreno con un'atmosfera qualsiasi, anche fuori da map.moods (le
+## prove ne usano una col fondo di un colore impossibile). Non manda segnali.
+func show_mood(mood: MapMood) -> void:
+	if material == null or mood == null:
+		return
+	material.set_shader_parameter(&"light_color", mood.light_color)
+	material.set_shader_parameter(&"mid_color", mood.mid_color)
+	material.set_shader_parameter(&"shade_color", mood.shade_color)
+	material.set_shader_parameter(&"rim_color", mood.rim_color)
+	material.set_shader_parameter(&"fog_color", mood.fog_color)
+	material.set_shader_parameter(&"fog_density", mood.fog_density)
+	_environment.environment.background_color = mood.sky_color
+
+
+## Quanti triangoli ha tutto il terreno.
+func triangle_count() -> int:
+	return _triangles
+
+
+## Per le prove: `count` vertici del terreno, presi a intervalli regolari fra
+## tutti i pezzi, in coordinate del mondo. Letti dalle forme già costruite.
+func sample_vertices(count: int) -> PackedVector3Array:
+	var total: int = 0
+	for vertices: int in _vertex_counts:
+		total += vertices
+	var samples := PackedVector3Array()
+	if total == 0 or count <= 0:
+		return samples
+	var chunk: int = 0
+	var first: int = 0  # il posto, nel conto generale, del primo vertice del pezzo
+	var vertices: PackedVector3Array = _chunk_vertices(0)
+	for i: int in count:
+		var wanted: int = int(float(i) * total / count)
+		while wanted >= first + _vertex_counts[chunk]:
+			first += _vertex_counts[chunk]
+			chunk += 1
+			vertices = _chunk_vertices(chunk)
+		if wanted - first < vertices.size():
+			samples.append(_chunks[chunk].global_transform * vertices[wanted - first])
+	return samples
+
+
+func _chunk_vertices(chunk: int) -> PackedVector3Array:
+	return _chunks[chunk].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
+
+# Quello che lo shader deve sapere della mappa, e che non cambia con l'atmosfera.
+func _apply_map() -> void:
+	material.set_shader_parameter(&"light_map", map.light_image)
+	material.set_shader_parameter(&"mask_map", map.mask_image)
+	material.set_shader_parameter(&"map_rect", Vector4(map.rect.position.x, map.rect.position.y,
+			map.rect.size.x, map.rect.size.y))
+	material.set_shader_parameter(&"map_cell", map.cell)
+	# L'ombra cade verso shadow_reach: il sole sta dalla parte opposta, e tanto
+	# più alto quanto più l'ombra è corta.
+	var reach: Vector2 = sprite_shade.shadow_reach
+	material.set_shader_parameter(&"sun_direction", Vector3(-reach.x, 1.0, -reach.y).normalized())
+
+
+func _build() -> void:
+	_grid = map.grid_size()
+	_heights = map.heights()
+	var cells: Vector2i = _grid - Vector2i.ONE
+	if (_heights.size() != _grid.x * _grid.y or chunk_cells % COARSEST_STEP != 0
+			or cells.x % COARSEST_STEP != 0 or cells.y % COARSEST_STEP != 0):
+		push_error("MapTerrain: altezze mancanti, o lati della mappa e dei pezzi non multipli di %d celle." % COARSEST_STEP)
+		return
+	_measure_slopes()
+	for obstacle: MapObstacle in map.obstacles:
+		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
+			_border = obstacle.points
+	_chunk_grid = Vector2i(ceili(float(cells.x) / chunk_cells), ceili(float(cells.y) / chunk_cells))
+	_steps.resize(_chunk_grid.x * _chunk_grid.y)
+	for row: int in _chunk_grid.y:
+		for column: int in _chunk_grid.x:
+			_steps[row * _chunk_grid.x + column] = _chunk_step(_chunk_cells(column, row))
+	for row: int in _chunk_grid.y:
+		for column: int in _chunk_grid.x:
+			_add_chunk(column, row)
+	_heights = PackedFloat32Array()
+	_slopes = PackedFloat32Array()
+	_steps = PackedInt32Array()
+	_border = PackedVector2Array()
+
+
+# Le pendenze di tutta la griglia, dalle altezze vicine. Servono due volte: per
+# le normali dei vertici e, come immagine insieme alle altezze, allo shader,
+# che così conosce pendenza e quota in ogni pixel e non solo ai vertici (i
+# confini fra i toni e le righe degli strati seguono il rilievo lisci, senza
+# fare scalette sui triangoli).
+func _measure_slopes() -> void:
+	_slopes.resize(_grid.x * _grid.y * 2)
+	# Per l'immagine: salita verso est, salita verso sud, quota, niente.
+	var relief := PackedFloat32Array()
+	relief.resize(_grid.x * _grid.y * 4)
+	for z: int in _grid.y:
+		var above: int = maxi(z - 1, 0)
+		var below: int = mini(z + 1, _grid.y - 1)
+		var north: int = above * _grid.x
+		var south: int = below * _grid.x
+		var rise_z: float = 1.0 / ((below - above) * map.cell)
+		var row: int = z * _grid.x
+		for x: int in _grid.x:
+			var west: int = maxi(x - 1, 0)
+			var east: int = mini(x + 1, _grid.x - 1)
+			var at: int = row + x
+			var slope_x: float = (_heights[row + east] - _heights[row + west]) / ((east - west) * map.cell)
+			var slope_z: float = (_heights[south + x] - _heights[north + x]) * rise_z
+			_slopes[at * 2] = slope_x
+			_slopes[at * 2 + 1] = slope_z
+			relief[at * 4] = slope_x
+			relief[at * 4 + 1] = slope_z
+			relief[at * 4 + 2] = _heights[at]
+	var image: Image = Image.create_from_data(_grid.x, _grid.y, false, Image.FORMAT_RGBAF,
+			relief.to_byte_array())
+	# A 16 bit per canale: così la scheda video la sa leggere sfumata dappertutto.
+	image.convert(Image.FORMAT_RGBAH)
+	material.set_shader_parameter(&"relief_map", ImageTexture.create_from_image(image))
+
+
+# Le celle di un pezzo: la prima (x, z) e quante sono per lato.
+func _chunk_cells(column: int, row: int) -> Rect2i:
+	var from := Vector2i(column, row) * chunk_cells
+	var to: Vector2i = (from + Vector2i(chunk_cells, chunk_cells)).min(_grid - Vector2i.ONE)
+	return Rect2i(from, to - from)
+
+
+# Ogni quante altezze un pezzo prende un vertice: più è lontano dal campo, più è rado.
+func _chunk_step(cells: Rect2i) -> int:
+	var area := Rect2(map.rect.position + Vector2(cells.position) * map.cell,
+			Vector2(cells.size) * map.cell)
+	var distance: float = _field_distance(area)
+	if distance <= full_detail_margin:
+		return 1
+	return 2 if distance <= half_detail_margin else COARSEST_STEP
+
+
+# Quanto dista un pezzo dal campo (0 se lo tocca). Il campo è quello chiuso dal
+# bordo; per una mappa senza bordo, il riquadro map.field.
+func _field_distance(area: Rect2) -> float:
+	if _border.size() < 3:
+		var gap: Vector2 = (area.position - map.field.end).max(map.field.position - area.end)
+		return gap.max(Vector2.ZERO).length()
+	var center: Vector2 = area.get_center()
+	if Geometry2D.is_point_in_polygon(center, _border):
+		return 0.0
+	var nearest: float = INF
+	for i: int in _border.size():
+		var on_border: Vector2 = Geometry2D.get_closest_point_to_segment(center, _border[i],
+				_border[(i + 1) % _border.size()])
+		nearest = minf(nearest, center.distance_to(on_border))
+	# Dal centro al bordo, meno la mezza diagonale: quanto ne dista l'angolo più vicino, almeno.
+	return maxf(nearest - area.size.length() * 0.5, 0.0)
+
+
+# Il passo del pezzo vicino, o -1 se da quella parte la mappa finisce.
+func _step_at(column: int, row: int) -> int:
+	if column < 0 or row < 0 or column >= _chunk_grid.x or row >= _chunk_grid.y:
+		return -1
+	return _steps[row * _chunk_grid.x + column]
+
+
+func _add_chunk(column: int, row: int) -> void:
+	var cells: Rect2i = _chunk_cells(column, row)
+	var step: int = _steps[row * _chunk_grid.x + column]
+	var across: int = cells.size.x / step + 1
+	var down: int = cells.size.y / step + 1
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	vertices.resize(across * down)
+	normals.resize(across * down)
+	for j: int in down:
+		for i: int in across:
+			var x: int = cells.position.x + i * step
+			var z: int = cells.position.y + j * step
+			vertices[j * across + i] = _vertex(x, z)
+			normals[j * across + i] = _normal(x, z)
+	# I lati che toccano un pezzo più fitto: lì i quadrati si cuciono a ventaglio
+	# sui vertici del vicino, così non restano fessure. [nord, est, sud, ovest]
+	var finer: PackedInt32Array = [_finer(step, column, row - 1), _finer(step, column + 1, row),
+			_finer(step, column, row + 1), _finer(step, column - 1, row)]
+	var indices := PackedInt32Array()
+	# I vertici aggiunti per cucire: posto nella griglia delle altezze -> indice.
+	var extra: Dictionary[int, int] = {}
+	for j: int in down - 1:
+		for i: int in across - 1:
+			var edges: PackedInt32Array = [
+				finer[0] if j == 0 else step, finer[1] if i == across - 2 else step,
+				finer[2] if j == down - 2 else step, finer[3] if i == 0 else step]
+			var corner: int = j * across + i
+			if edges[0] == step and edges[1] == step and edges[2] == step and edges[3] == step:
+				# Si taglia lungo la diagonale che ha meno dislivello: creste e
+				# canali restano dritti invece di fare i denti di sega.
+				var east: int = corner + 1
+				var south: int = corner + across
+				if absf(vertices[corner].y - vertices[south + 1].y) \
+						<= absf(vertices[east].y - vertices[south].y):
+					indices.append_array([corner, east, south + 1, corner, south + 1, south])
+				else:
+					indices.append_array([corner, east, south, east, south + 1, south])
+			else:
+				_stitch(Vector2i(cells.position.x + i * step, cells.position.y + j * step), step,
+						edges, corner, across, vertices, normals, indices, extra)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
+	var chunk := MeshInstance3D.new()
+	chunk.name = "Chunk_%d_%d" % [column, row]
+	chunk.mesh = mesh
+	chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(chunk)
+	_chunks.append(chunk)
+	_vertex_counts.append(vertices.size())
+	_triangles += indices.size() / 3
+
+
+# Il passo del vicino se è più fitto di `step`, altrimenti `step`.
+func _finer(step: int, column: int, row: int) -> int:
+	var near: int = _step_at(column, row)
+	return near if near > 0 and near < step else step
+
+
+# Un quadrato con almeno un lato su un pezzo più fitto: un ventaglio di
+# triangoli attorno al suo centro, che lungo quel lato usa tutti i vertici del
+# vicino. `edges` è il passo lungo i lati nord, est, sud, ovest.
+func _stitch(origin: Vector2i, step: int, edges: PackedInt32Array, corner: int, across: int,
+		vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array,
+		extra: Dictionary[int, int]) -> void:
+	# I quattro angoli in senso orario visti dall'alto, e la direzione di ogni lato.
+	var corners: Array[Vector2i] = [origin, origin + Vector2i(step, 0), origin + Vector2i(step, step),
+			origin + Vector2i(0, step)]
+	var corner_index: PackedInt32Array = [corner, corner + 1, corner + across + 1, corner + across]
+	var directions: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+	var ring := PackedInt32Array()
+	for side: int in 4:
+		ring.append(corner_index[side])
+		for along: int in range(edges[side], step, edges[side]):
+			ring.append(_extra_vertex(corners[side] + directions[side] * along, vertices, normals, extra))
+	var center: int = _extra_vertex(origin + Vector2i(step / 2, step / 2), vertices, normals, extra)
+	for at: int in ring.size():
+		indices.append_array([center, ring[at], ring[(at + 1) % ring.size()]])
+
+
+func _extra_vertex(spot: Vector2i, vertices: PackedVector3Array, normals: PackedVector3Array,
+		extra: Dictionary[int, int]) -> int:
+	var key: int = spot.y * _grid.x + spot.x
+	if not extra.has(key):
+		extra[key] = vertices.size()
+		vertices.append(_vertex(spot.x, spot.y))
+		normals.append(_normal(spot.x, spot.y))
+	return extra[key]
+
+
+func _vertex(x: int, z: int) -> Vector3:
+	return Vector3(map.rect.position.x + x * map.cell, _heights[z * _grid.x + x],
+			map.rect.position.y + z * map.cell)
+
+
+# La normale in un punto della griglia, dalle pendenze (sempre quelle di tutte
+# le altezze, anche nei pezzi radi).
+func _normal(x: int, z: int) -> Vector3:
+	var at: int = (z * _grid.x + x) * 2
+	return Vector3(-_slopes[at], 1.0, -_slopes[at + 1]).normalized()

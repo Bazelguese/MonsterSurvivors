@@ -13,11 +13,15 @@ libera.
 
 Uso:
     python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
-                                                      art/maps/canyon/height.png
-                                                      e data/maps/canyon.tres
+                                                      art/maps/canyon/ (altezze,
+                                                      luce cotta, materiali),
+                                                      data/maps/canyon.tres e le
+                                                      atmosfere in canyon_moods/
     python3 tools/map_bake.py canyon --check          i controlli, uno per riga
-    python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png)
-                                                      e le pendenze (slope.png)
+    python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png),
+                                                      le pendenze (slope.png), la
+                                                      luce cotta (light.png) e i
+                                                      materiali (mask.png)
 
 Con --check o --preview non scrive niente nel gioco. La prima volta, dopo aver
 scritto, va fatto importare il progetto a Godot (tools/godot.sh --headless
@@ -40,7 +44,8 @@ import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
     inside_polygon, label_regions, polyline_distance, polyline_length, slope_degrees,
-    tres_bool, tres_call, tres_number, tres_points, window_drop, write_height_png, write_tres,
+    tres_bool, tres_call, tres_color, tres_number, tres_points, window_drop, write_height_png,
+    write_rgb_png, write_tres,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,9 +57,13 @@ FLOATER = {"rock", "border"}  # cosa ferma chi fluttua
 # Come MapObstacle.Kind (scripts/resources/map_obstacle.gd).
 KIND_NUMBERS = {"rock": 0, "water": 1, "border": 2}
 PROBES = 64  # punti di controllo scritti nel file della mappa
-# Le voci del .import dell'immagine delle altezze: i pixel devono arrivare intatti.
-HEIGHT_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
-                 "detect_3d/compress_to": "0"}
+# Le voci del .import delle immagini della mappa (altezze, luce, materiali): i
+# pixel devono arrivare intatti.
+MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
+              "detect_3d/compress_to": "0"}
+# I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
+MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
+               "water_color")
 
 
 # ---------------------------------------------------------------------------
@@ -278,14 +287,14 @@ def probes(build, field):
 
 
 def patch_import(path):
-    """Mette nel .import dell'immagine delle altezze le voci che servono."""
+    """Mette nel .import di un'immagine della mappa le voci che servono."""
     if not path.exists():
         print(f"Manca {path.name}: importa il progetto (tools/godot.sh --headless --path . "
               "--import) e rilancia il forno.")
         return
     old = path.read_text(encoding="utf-8")
     new = old
-    for key, value in HEIGHT_IMPORT.items():
+    for key, value in MAP_IMPORT.items():
         new, found = re.subn(rf"^{re.escape(key)}=.*$", f"{key}={value}", new, flags=re.M)
         if not found:
             sys.exit(f"{path.name}: manca la voce {key}.")
@@ -294,14 +303,34 @@ def patch_import(path):
         print(f"Sistemato {path.name}: ora rifai l'importazione.")
 
 
+def write_moods(build):
+    """Scrive un file per atmosfera (MapMood) e restituisce i loro percorsi."""
+    folder = ROOT / "data/maps" / f"{build.name}_moods"
+    folder.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for mood in build.moods:
+        values = [("label", f'"{mood["label"]}"'), ("fog_density", tres_number(mood["fog_density"]))]
+        values += [(name, tres_color(mood[name])) for name in MOOD_COLORS]
+        paths.append(folder / f"{mood['label']}.tres")
+        write_tres(paths[-1], "MapMood",
+                   [("script", "Script", "res://scripts/resources/map_mood.gd")], [], values)
+    return paths
+
+
 def write_map(build):
-    """Scrive l'immagine delle altezze e il file della mappa (MapData)."""
+    """Scrive le immagini (altezze, luce, materiali), le atmosfere e il file
+    della mappa (MapData)."""
     recipe = RECIPES[build.name]
-    image = ROOT / "art/maps" / build.name / "height.png"
+    art = ROOT / "art/maps" / build.name
+    image, light, mask = art / "height.png", art / "light.png", art / "mask.png"
     data = ROOT / "data/maps" / f"{build.name}.tres"
-    image.parent.mkdir(parents=True, exist_ok=True)
+    art.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
     low, high = write_height_png(image, build.height)
+    write_rgb_png(light, build.light)
+    write_rgb_png(mask, build.mask)
+    moods = write_moods(build)
+    res = lambda path: "res://" + path.relative_to(ROOT).as_posix()
 
     subs = [(f"obstacle_{number}", "obstacle", [
         ("kind", str(KIND_NUMBERS[o.kind])),
@@ -315,11 +344,16 @@ def write_map(build):
     points = probes(build, field)
     heights = height_at(build.height, build.rect, build.cell, *np.array(points).T)
     obstacle_list = ", ".join(f'SubResource("{ident}")' for ident, _, _ in subs)
+    mood_list = ", ".join(f'ExtResource("mood_{number}")' for number in range(1, len(moods) + 1))
     write_tres(
         data, "MapData",
         [("script", "Script", "res://scripts/resources/map_data.gd"),
          ("obstacle", "Script", "res://scripts/resources/map_obstacle.gd"),
-         ("height", "Texture2D", "res://" + image.relative_to(ROOT).as_posix())],
+         ("mood", "Script", "res://scripts/resources/map_mood.gd"),
+         ("height", "Texture2D", res(image)),
+         ("light", "Texture2D", res(light)),
+         ("mask", "Texture2D", res(mask))]
+        + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)],
         subs,
         [("label", f'"{build.name}"'),
          ("rect", tres_call("Rect2", build.rect)),
@@ -329,6 +363,12 @@ def write_map(build):
          ("height_image", 'ExtResource("height")'),
          ("height_min", tres_number(low)),
          ("height_max", tres_number(high)),
+         ("light_image", 'ExtResource("light")'),
+         ("mask_image", 'ExtResource("mask")'),
+         ("moods", f'Array[ExtResource("mood")]([{mood_list}])'),
+         ("default_mood", str(build.default_mood)),
+         ("max_ground_luma", tres_number(build.max_ground_luma)),
+         ("max_ground_saturation", tres_number(build.max_ground_saturation)),
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
@@ -338,9 +378,10 @@ def write_map(build):
          ("max_decor_height", tres_number(recipe.MAX_DECOR)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    for path in (image, data):
+    for path in (image, light, mask, *moods, data):
         print(path.relative_to(ROOT))
-    patch_import(image.with_name(image.name + ".import"))
+    for picture in (image, light, mask):
+        patch_import(picture.with_name(picture.name + ".import"))
 
 
 # ---------------------------------------------------------------------------
@@ -437,9 +478,17 @@ def draw_slope(build):
     return picture.resize((picture.width * 2, picture.height * 2), Image.Resampling.NEAREST)
 
 
+def draw_table(table):
+    """Una tabella a tre canali (luce cotta, materiali) cosi' com'e', ingrandita."""
+    picture = Image.fromarray(np.rint(np.clip(table, 0.0, 1.0) * 255).astype(np.uint8))
+    return picture.resize((picture.width * 2, picture.height * 2), Image.Resampling.BILINEAR)
+
+
 def write_previews(build, folder):
     folder.mkdir(parents=True, exist_ok=True)
-    for name, picture in (("plan.png", draw_plan(build)), ("slope.png", draw_slope(build))):
+    for name, picture in (("plan.png", draw_plan(build)), ("slope.png", draw_slope(build)),
+                          ("light.png", draw_table(build.light)),
+                          ("mask.png", draw_table(build.mask))):
         picture.save(folder / name)
         print(folder / name)
 

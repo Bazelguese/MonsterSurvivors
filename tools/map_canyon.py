@@ -13,12 +13,13 @@ Per spostare una cosa si cambiano le sue coordinate qui sotto e si rilancia
 """
 
 import math
+from pathlib import Path
 
 import numpy as np
 
 from map_core import (
-    MapBuild, Obstacle, grid_points, inside_polygon, noise, polyline_closeness,
-    polyline_distance, smooth_curve, smoothstep, soft_steps,
+    MapBuild, Obstacle, bake_light, blur, grid_points, inside_polygon, noise, polyline_closeness,
+    polyline_distance, read_tres_numbers, smooth_curve, smoothstep, soft_steps,
 )
 
 # ---------------------------------------------------------------------------
@@ -142,9 +143,11 @@ SWELL_WIDTH = 13.0
 
 # La camera guarda in basso: di una parete si vedono i primi metri. Per questo
 # il primo gradone e' basso e ha un ripiano: e' lui il bordo di roccia che si
-# legge a schermo; la parete grande comincia dietro.
-WALL_STEPS = [(0.8, 0.0), (3.2, 3.4), (5.5, 3.9), (9.0, 11.0), (11.5, 11.7), (16.0, 19.5),
-              (21.0, 20.5), (30.0, 28.0), (38.0, 29.0), (60.0, 34.0)]
+# legge a schermo; la parete grande comincia dietro. Le alzate sono strette
+# (quasi a piombo) e i ripiani larghi: cosi' a schermo sono roccia, con le sue
+# facce in ombra e i ripiani che prendono luce, e non un pendio.
+WALL_STEPS = [(0.8, 0.0), (2.2, 3.4), (5.8, 3.9), (8.2, 11.0), (11.3, 11.6), (13.8, 19.5),
+              (21.0, 20.5), (25.0, 28.0), (38.0, 29.0), (60.0, 34.0)]
 SIDE_WALL = 0.8  # le pareti ai lati sono un po' piu' basse di quella a nord
 NORTH_WALL_FROM = (-25.0, -60.0)  # da questa z cominciano ad alzarsi, a questa sono piene
 # Rientranze e contrafforti: i gradoni non corrono paralleli al bordo. Per ognuno, di
@@ -152,7 +155,7 @@ NORTH_WALL_FROM = (-25.0, -60.0)  # da questa z cominciano ad alzarsi, a questa 
 BUTTRESS, BUTTRESS_WIDTH = 4.8, 21.0  # quelli grandi
 NOTCH, NOTCH_WIDTH = 1.5, 8.0  # le tacche piu' piccole
 UNEVEN_FROM = (2.0, 14.0)
-SOUTH_STEPS = [(0.8, 0.0), (4.0, -4.6), (6.5, -5.1), (10.0, -9.5), (13.0, -10.0), (20.0, -16.0),
+SOUTH_STEPS = [(0.8, 0.0), (2.6, -4.6), (6.5, -5.1), (8.5, -9.5), (13.0, -10.0), (16.0, -16.0),
                (40.0, -19.0)]
 WALLS_END = 42.0  # a questa z le pareti laterali finiscono e comincia la discesa
 WALLS_END_FLARE = 0.3  # allontanandosi dal campo la fine piega verso sud: il canyon si apre
@@ -164,6 +167,75 @@ MAX_GORGE_WIDTH = 24.0  # quanto puo' essere larga, al massimo, l'interruzione d
 # Ogni quanto si spezzano le curve morbide (torrente e parete bassa, bordo).
 CURVE_STEP = 2.5
 BORDER_STEP = 3.0
+
+# ---------------------------------------------------------------------------
+# La luce cotta: il sole non si muove, quindi ombre e angoli si calcolano qui
+
+# Il sole e' quello delle ombre che mostri e nemici fanno a terra: da sinistra e
+# da dietro. La direzione si legge dal gioco, cosi' non puo' essere diversa.
+SPRITE_SHADE = Path(__file__).resolve().parent.parent / "data/config/sprite_shade.tres"
+SHADOW_SOFT = 1.5  # di quanto un ostacolo deve superare il raggio per fare ombra piena
+SHADOW_SPREAD = 0.02  # e quanto si allarga il bordo dell'ombra allontanandosi
+CORNER_SPANS = (1.5,)  # angoli e spigoli si cercano su questa larghezza: quella di un'alzata
+CORNER_GAIN = 0.35  # quanto conta un'unita' di dislivello dai dintorni
+
+# ---------------------------------------------------------------------------
+# I materiali: dove c'e' roccia, dove sabbia, dove e' bagnato
+
+# Oltre il bordo e' tutta roccia: comincia poco fuori, con un confine che serpeggia.
+ROCK_EDGE = 0.2  # a questa distanza oltre il bordo
+ROCK_EDGE_WOBBLE, ROCK_EDGE_WOBBLE_WIDTH = 1.1, 7.0
+ROCK_BLEND = 1.0  # in quanto spazio si passa da sabbia a roccia (chi disegna taglia a meta')
+ROCK_APRON = 0.7  # attorno a parete bassa e massi la roccia affiora per questo tanto
+# Il fondo e' roccia a gradini; la sabbia si ferma dove il terreno e' piu' basso
+# dei dintorni (le conche, la valle del torrente) e in qualche lingua portata
+# dal vento. Quanto conta ogni cosa, e da che punteggio in su e' sabbia.
+SAND_HOLLOW_SPAN = 9.0  # "piu' basso dei dintorni" si misura su questa larghezza
+SAND_HOLLOW_GAIN = 2.2  # per ogni unita' sotto la media dei dintorni
+SAND_VALLEY = 0.55  # vicino al torrente
+SAND_DRIFT, SAND_DRIFT_WIDTH = 0.55, 19.0  # le lingue portate dal vento
+SAND_RAGGED, SAND_RAGGED_WIDTH = 0.12, 5.0  # il bordo irregolare
+SAND_FROM, SAND_BLEND = 0.42, 0.16  # da che punteggio e' sabbia, e in quanto ci si arriva
+# Il bagnato: il letto del torrente e una striscia di riva, dal bordo irregolare.
+WET_REACH = 1.0  # fin qui oltre il filo dell'acqua
+WET_BLEND = 1.4  # in quanto spazio si passa da bagnato ad asciutto
+WET_WOBBLE, WET_WOBBLE_WIDTH = 0.5, 3.5
+# La variazione larga: onde grandi e piccole che fanno ondeggiare gli strati
+# sulle pareti, perche' non corrano dritti come righe tirate.
+PATCH = ((0.75, 34.0), (0.35, 11.0))  # (quanto conta, larghezza)
+
+# ---------------------------------------------------------------------------
+# Le atmosfere: stessa forma e stesso sole, colori diversi. I tre toni sono
+# quelli del fondo del canyon (in luce, di mezzo, in ombra); la roccia delle
+# pareti li scurisce. Il filtro HD-2D del gioco scalda e contrasta: questi sono
+# i colori prima del filtro. Davide ne sceglie una guardandole nella vetrina.
+
+MOODS = [
+    {  # crepuscolo rosso spento: luce bassa e calda, ombre e foschia fredde
+        "label": "crepuscolo",
+        "sky_color": "#232028", "fog_color": "#4c5569", "fog_density": 0.011,
+        "light_color": "#a38068", "mid_color": "#61565a", "shade_color": "#373a45",
+        "rim_color": "#d9a877", "water_color": "#3f6f7c",
+    },
+    {  # notte con la luna: buio e quasi di un colore solo, ma dove batte la luna
+        # la roccia e' chiara e i bordi sono d'argento; il fondo sparisce nel nero
+        "label": "luna",
+        "sky_color": "#11151f", "fog_color": "#1a212e", "fog_density": 0.009,
+        "light_color": "#88a0c1", "mid_color": "#374153", "shade_color": "#282f3e",
+        "rim_color": "#b4cde6", "water_color": "#3f7e96",
+    },
+    {  # cielo coperto prima del temporale: luce piatta, senza ombre forti, e una
+        # foschia chiara che si mangia le pareti e il fondo
+        "label": "temporale",
+        "sky_color": "#2d3338", "fog_color": "#586368", "fog_density": 0.04,
+        "light_color": "#656d6d", "mid_color": "#525a59", "shade_color": "#42494e",
+        "rim_color": "#92a19c", "water_color": "#4d6b6a",
+    },
+]
+DEFAULT_MOOD = 0  # il crepuscolo, quello del progetto (docs/PIANO_MAPPE.md, sezione 5)
+# Lo sfondo non deve rubare la scena: luminosita' e saturazione medie a schermo.
+MAX_GROUND_LUMA = 0.30
+MAX_GROUND_SATURATION = 0.40
 
 
 def floor_height(x, z, torrent):
@@ -204,6 +276,31 @@ def rim_relief(x, z, to_torrent, border):
     return wall * (1.0 - southern) + descent * southern
 
 
+def materials(x, z, height, torrent, to_torrent, border, rocks):
+    """Roccia, bagnato e variazione larga: [righe, colonne, 3] fra 0 e 1. La
+    roccia e il bagnato valgono 0.5 proprio sul confine, che chi disegna taglia
+    netto."""
+    outside = polyline_distance(x, z, border, closed=True)
+    outside = np.where(inside_polygon(x, z, border), -outside, outside)
+    edge = ROCK_EDGE + ROCK_EDGE_WOBBLE * noise(x, z, ROCK_EDGE_WOBBLE_WIDTH, SEED + 5)
+    rock = 0.5 + (outside - edge) / (2 * ROCK_BLEND)
+    for obstacle in rocks:
+        apron = polyline_distance(x, z, obstacle.points) - obstacle.radius - ROCK_APRON
+        rock = np.maximum(rock, 0.5 - (apron + edge - ROCK_EDGE) / (2 * ROCK_BLEND))
+    sand = (SAND_HOLLOW_GAIN * (blur(height, SAND_HOLLOW_SPAN / CELL) - height)
+            + SAND_VALLEY * polyline_closeness(x, z, torrent, VALLEY_WIDTH)
+            + SAND_DRIFT * noise(x, z, SAND_DRIFT_WIDTH, SEED + 6)
+            + SAND_RAGGED * noise(x, z, SAND_RAGGED_WIDTH, SEED + 7))
+    rock = np.maximum(rock, 0.5 - (sand - SAND_FROM) / (2 * SAND_BLEND))
+
+    shore = to_torrent - TORRENT_RADIUS + WET_WOBBLE * noise(x, z, WET_WOBBLE_WIDTH, SEED + 8)
+    wet = 0.5 - (shore - WET_REACH) / (2 * WET_BLEND)
+
+    patch = sum(weight * noise(x, z, width, SEED + 9 + number)
+                for number, (weight, width) in enumerate(PATCH))
+    return np.clip(np.dstack((rock, wet, 0.5 + 0.5 * patch)), 0.0, 1.0)
+
+
 def build():
     """Il canyon, pronto da controllare e da scrivere."""
     half = FIELD / 2
@@ -230,6 +327,14 @@ def build():
     for _name, points, radius, tall in BOULDERS:
         obstacles.append(Obstacle("rock", points, radius, tall, closed=False, stops_shots=True))
 
-    return MapBuild(name="canyon", rect=rect, cell=CELL, height=height.astype(np.float32),
+    height = height.astype(np.float32)
+    light = bake_light(height, rect, CELL, read_tres_numbers(SPRITE_SHADE, "shadow_reach"),
+                       SHADOW_SOFT, SHADOW_SPREAD, CORNER_SPANS, CORNER_GAIN)
+    mask = materials(x, z, height, torrent, to_torrent, border,
+                     [o for o in obstacles if o.kind == "rock"])
+
+    return MapBuild(name="canyon", rect=rect, cell=CELL, height=height,
                     obstacles=obstacles, start=START, fords=[GUADO_NORD, GUADO_SUD],
-                    ford_width=ford_width)
+                    ford_width=ford_width, light=light, mask=mask,
+                    moods=MOODS, default_mood=DEFAULT_MOOD, max_ground_luma=MAX_GROUND_LUMA,
+                    max_ground_saturation=MAX_GROUND_SATURATION)

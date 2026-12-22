@@ -19,6 +19,22 @@ extends Resource
 @export var height_image: Texture2D
 @export var height_min: float = 0.0
 @export var height_max: float = 0.0
+## La luce cotta del rilievo, un punto per ogni altezza: rosso = sole (sopra
+## metà) o ombra portata (sotto); verde = angoli chiusi (sotto metà) o spigoli
+## sporgenti (sopra). Il sole è quello delle ombre degli sprite
+## (shadow_reach in data/config/sprite_shade.tres).
+@export var light_image: Texture2D
+## I materiali, un punto per ogni altezza: rosso = roccia (sopra metà) o
+## sabbia (sotto); verde = bagnato (sopra metà); blu = variazione larga, che
+## fa ondeggiare gli strati sulle pareti.
+@export var mask_image: Texture2D
+## Le atmosfere fra cui scegliere, e quella con cui si parte.
+@export var moods: Array[MapMood] = []
+@export var default_mood: int = 0
+## Lo sfondo non deve rubare la scena: i limiti di luminosità e di
+## saturazione medie del terreno a schermo, senza figure.
+@export var max_ground_luma: float = 0.0
+@export var max_ground_saturation: float = 0.0
 @export var obstacles: Array[MapObstacle] = []
 ## I centri dei guadi.
 @export var fords: PackedVector2Array = PackedVector2Array()
