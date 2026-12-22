@@ -90,7 +90,32 @@ static func capacity(gems: Array[MoveGemData], base: int) -> int:
 
 ## Non costa Focus: Prestito su di lei, o Staffetta sulla mossa prima.
 static func is_free(gems: Array[MoveGemData], place: int) -> bool:
-	return _is(gems[place], MoveGemData.Id.LOAN) or (place > 0 and _is(gems[place - 1], MoveGemData.Id.RELAY))
+	return is_loan(gems, place) or is_gifted(gems, place)
+
+
+static func is_loan(gems: Array[MoveGemData], place: int) -> bool:
+	return _is(gems[place], MoveGemData.Id.LOAN)
+
+
+static func is_gifted(gems: Array[MoveGemData], place: int) -> bool:
+	return place > 0 and _is(gems[place - 1], MoveGemData.Id.RELAY)
+
+
+## Ripetere un mostro non costa di più: Quarta corda vale per le mosse
+## confermate dopo di lei.
+static func waives_repeat(gems: Array[MoveGemData], place: int) -> bool:
+	return _has(gems.slice(0, place), MoveGemData.Id.FOURTH)
+
+
+## Il Focus in più della sua gemma.
+static func gem_cost(gems: Array[MoveGemData], place: int) -> float:
+	return 0.0 if gems[place] == null else gems[place].focus_cost
+
+
+## Il prezzo di una mossa che non è gratis: di base, ripetizioni, sconto (share)
+## e gemma. L'unico posto dove si fa questo conto.
+static func price(base: float, repeat_cost: float, share: float, repeat: int, extra: float) -> float:
+	return (base + repeat_cost * repeat) * share + extra
 
 
 ## Il Focus della mossa al posto place: repeat = quante mosse dello stesso
@@ -98,10 +123,7 @@ static func is_free(gems: Array[MoveGemData], place: int) -> bool:
 static func cost(base: float, repeat_cost: float, share: float, repeat: int, gems: Array[MoveGemData], place: int) -> float:
 	if is_free(gems, place):
 		return 0.0
-	# Quarta corda vale per le mosse confermate dopo di lei.
-	var repeats: int = 0 if _has(gems.slice(0, place), MoveGemData.Id.FOURTH) else repeat
-	var extra: float = 0.0 if gems[place] == null else gems[place].focus_cost
-	return (base + repeat_cost * repeats) * share + extra
+	return price(base, repeat_cost, share, 0 if waives_repeat(gems, place) else repeat, gem_cost(gems, place))
 
 
 ## Le gemme che a questa mossa servono: niente di inutile né di gratis.

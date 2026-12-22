@@ -61,6 +61,11 @@ var _last_shown: int = -2  # l'ultimo pezzo annunciato col segnale (-1 = titolo)
 # si leggevano mirando; e il costo di base di una tecnica adesso (-1 = quello dei dati).
 var _counts: Dictionary = {}
 var _focus_cost: float = -1.0
+# Quanto si è pagata ogni tecnica in coda (_knows_paid: il sistema Tempo l'ha
+# detto), e la stessa cosa fotografata per la presentazione.
+var _paid: PackedFloat32Array = PackedFloat32Array()
+var _shown_paid: PackedFloat32Array = PackedFloat32Array()
+var _knows_paid: bool = false
 
 
 func _ready() -> void:
@@ -124,6 +129,13 @@ func on_focus_cost_changed(cost: float) -> void:
 	_focus_cost = cost
 
 
+## Da collegare al segnale queue_paid_changed del sistema Tempo: quanto si è
+## pagata davvero ogni tecnica in coda (con sconti e gemme).
+func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
+	_paid = paid
+	_knows_paid = true
+
+
 ## I numeri della scheda numero index della presentazione: "focus" (-1 = non
 ## si sa), "damage" (0 = non fa danno), "per_second" (vero: il danno è al
 ## secondo), "hits" e "weak" (-1 = non si sa). Per le prove.
@@ -157,12 +169,16 @@ func shown_total() -> String:
 	return "  ·  ".join(parts)
 
 
-# Quanto è costata la tecnica al posto index della coda: il costo di base
+# Quanto è costata la tecnica al posto index della coda: quello pagato, se il
+# sistema Tempo l'ha detto; se no il costo di base
 # (con lo sconto dell'Affilatura) più il supplemento per ogni tecnica dello
 # stesso mostro che viene prima (stesso conto della lista del Focus).
 func _cost_of(list: PackedInt32Array, index: int) -> float:
 	if time_config == null:
 		return -1.0
+	var paid: PackedFloat32Array = _shown_paid if _active else _paid
+	if _knows_paid and index < paid.size():
+		return paid[index]
 	var base: float = time_config.focus_cost_per_technique
 	var share: float = (_focus_cost if _focus_cost >= 0.0 else base) / base if base > 0.0 else 1.0
 	var monster: int = _owner_slots[list[index]] if list[index] < _owner_slots.size() else -1
@@ -180,6 +196,7 @@ func on_cut_in_changed(active: bool) -> void:
 	_last_shown = -2
 	if active:
 		_shown = _queue.duplicate()
+		_shown_paid = _paid
 	_canvas.visible = active
 	_canvas.queue_redraw()
 

@@ -78,7 +78,8 @@ func _process(delta: float) -> void:
 		_slack = maxf(_slack, minf(delta, 0.1) * 2.0)
 
 
-func _run() -> void:
+# Collega la prova alla partita e sceglie classe e squadra coi tasti.
+func _prepare(keys: Array[Key]) -> void:
 	_time = _game.get_node("TimeSystem")
 	_squad = _game.get_node("Squad")
 	_horde = _game.get_node("Horde")
@@ -99,9 +100,23 @@ func _run() -> void:
 		if active:
 			_windups.append({clock = _clock, order = _next()}))
 	await _frames(5)
-	for code: Key in START_KEYS:
+	for code: Key in keys:
 		await _key(code)
 	await _frames(20)
+
+
+# Il verdetto: tutto giusto, e nessun gruppo fermo a metà. Poi si chiude.
+func _finish(title: String, expected: int) -> void:
+	var all_done: bool = _checks == expected
+	if not all_done:
+		print("[NO] controlli fatti: %d, attesi: %d (un gruppo si è fermato a metà?)" % [_checks, expected])
+	var fine: bool = _failed == 0 and all_done
+	print("%s: %s (%d controlli%s)" % [title, "tutto come previsto" if fine else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
+	get_tree().quit(0 if fine else 1)
+
+
+func _run() -> void:
+	await _prepare(START_KEYS)
 	print("Colpi legati, la raffica vera")
 	_check_landing()
 	_check_time_alone()
@@ -120,12 +135,7 @@ func _run() -> void:
 	await _check_interruptions()
 	await _check_falls()
 	await _check_off()
-	var all_done: bool = _checks == EXPECTED_CHECKS
-	if not all_done:
-		print("[NO] controlli fatti: %d, attesi: %d (un gruppo si è fermato a metà?)" % [_checks, EXPECTED_CHECKS])
-	var fine: bool = _failed == 0 and all_done
-	print("Colpi legati, la raffica: %s (%d controlli%s)" % ["tutto come previsto" if fine else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
-	get_tree().quit(0 if fine else 1)
+	_finish("Colpi legati, la raffica", EXPECTED_CHECKS)
 
 
 # --- Ascoltare --------------------------------------------------------------------

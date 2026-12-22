@@ -88,6 +88,11 @@ signal techniques_changed(techniques: Array[TechniqueData], owners: Array[Monste
 ## techniques_ready e techniques_changed, e quando una carta ne aggiunge uno.
 ## Una mossa sostituita (o un mostro che lascia la squadra) li perde.
 signal technique_upgrades_changed(upgrades: Array)
+## Colpi legati: la gemma di ogni tecnica (null = nessuna), nello stesso ordine.
+## Parte insieme a technique_upgrades_changed e quando una gemma cambia. Una
+## mossa sostituita (o un mostro che lascia la squadra) la perde. Solo con
+## links_config.
+signal technique_gems_changed(gems: Array[MoveGemData])
 ## Lo stadio di ogni mostro (uno per slot, 0 = il primo). Parte insieme a
 ## monster_names_changed.
 signal monster_stages_changed(stages: PackedInt32Array)
@@ -103,6 +108,12 @@ signal monster_positions_changed(positions: PackedVector2Array)
 signal technique_cooldowns_changed(remaining: PackedFloat32Array)
 ## Le tecniche in coda, nell'ordine in cui partiranno (slot dell'elenco tecniche).
 signal technique_queue_changed(slots: PackedInt32Array)
+## Colpi legati: cosa cambia il prezzo della tecnica che sta per entrare in coda.
+## Arriva subito prima di technique_queued: il Focus in più della sua gemma, se
+## non costa niente per la sua (free, Prestito) o per quella della tecnica prima
+## (gifted, Staffetta), e se le ripetizioni non costano di più (no_repeat,
+## Quarta corda già in coda). Solo con links_config.
+signal technique_priced(gem_cost: float, free: bool, gifted: bool, no_repeat: bool)
 ## Una tecnica è entrata in coda: il sistema Tempo ne fa pagare il costo.
 ## repeat = quante tecniche dello stesso mostro c'erano già in coda (dal
 ## 2026-12-05 un mostro può metterne più d'una, e ognuna in più costa di più).
@@ -112,6 +123,9 @@ signal technique_unqueued
 ## Una tecnica è uscita dalla coda da sola, dal posto place, perché il suo
 ## mostro è andato in riserva: il suo Focus torna.
 signal technique_withdrawn(place: int)
+## Colpi legati: una tecnica è saltata dalla coda, dal posto place, perché il suo
+## mostro è andato a terra: il suo Focus è perso. Solo con links_config.
+signal technique_lost(place: int)
 ## Un mostro è entrato in campo dalla riserva, in at: la nuvoletta che lo mostra.
 signal monster_entered(at: Vector2, radius: float, color: Color)
 ## Focus regalato dalla batteria piena (lemure).
@@ -396,6 +410,9 @@ var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: ha i
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
 # stesso ordine. Valgono sulla copia base: vedi _apply_upgrade.
 var _technique_upgrades: Array[Dictionary] = []
+# La gemma di ogni tecnica (null = nessuna), nello stesso ordine: segue la
+# mossa come i potenziamenti, e si perde con lei.
+var _technique_gems: Array[MoveGemData] = []
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
 # Colpo singolo forte, Finale (passo M20): le copie in campo lanciate da
 # poco che, se il loro colpo uccide, si ricaricano prima (una volta per lancio).
@@ -1229,7 +1246,8 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# Sequenze (Davide, 2026-12-05): lo stesso mostro può avere più tecniche
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
-	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster):
+	var gems: Array[MoveGemData] = _queue_gems(slot)
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster):
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -1238,6 +1256,9 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 		_held[monster] = 1
 		_hold_position[monster] = _world_positions[monster]
 		_cancel_sit_leap(monster)
+	if links_config != null:
+		var place: int = gems.size() - 1
+		technique_priced.emit(LinkRules.gem_cost(gems, place), LinkRules.is_loan(gems, place), LinkRules.is_gifted(gems, place), LinkRules.waives_repeat(gems, place))
 	technique_queued.emit(repeat)
 	technique_queue_changed.emit(_queue_slots)
 
@@ -1399,6 +1420,7 @@ func _emit_upgrades() -> void:
 	for taken: Dictionary in _technique_upgrades:
 		upgrades.append(taken.duplicate())
 	technique_upgrades_changed.emit(upgrades)
+	_emit_gems()
 
 
 ## Da collegare al segnale gather_requested del sistema All-Out: la squadra
@@ -1454,6 +1476,8 @@ func on_monster_knocked_out(monster: int) -> void:
 			_queue_a.remove_at(k)
 			_queue_b.remove_at(k)
 			removed = true
+			if links_config != null:
+				technique_lost.emit(k)
 		else:
 			k += 1
 	_held[monster] = 0
@@ -2047,6 +2071,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	var owners: PackedInt32Array = PackedInt32Array()
 	var signatures: PackedByteArray = PackedByteArray()
 	var upgrades: Array[Dictionary] = []
+	var gems: Array[MoveGemData] = []
 	var cooldowns: PackedFloat32Array = PackedFloat32Array()
 	for slot: int in _techniques.size():
 		if drop[slot] == 1:
@@ -2059,6 +2084,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 		owners.append(_technique_owner[slot])
 		signatures.append(_technique_signature[slot])
 		upgrades.append(_technique_upgrades[slot])
+		gems.append(_technique_gems[slot])
 		cooldowns.append(_cooldown_left[slot])
 	if not _queue_slots.is_empty():
 		var k: int = 0
@@ -2070,7 +2096,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 				_queue_a.remove_at(k)
 				_queue_b.remove_at(k)
 				_held[gone_owner] = 1 if _queued_count(gone_owner) > 0 else 0
-				technique_unqueued.emit()
+				_give_back(k)
 			else:
 				_queue_slots[k] = moved
 				k += 1
@@ -2081,6 +2107,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	_technique_owner = owners
 	_technique_signature = signatures
 	_technique_upgrades = upgrades
+	_technique_gems = gems
 	_cooldown_left = cooldowns
 	var burst: PackedInt32Array = PackedInt32Array()
 	for k: int in _burst_slots:
@@ -2176,7 +2203,7 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 			_queue_a.remove_at(k)
 			_queue_b.remove_at(k)
 			_held[monster] = 1 if _queued_count(monster) > 0 else 0
-			technique_unqueued.emit()
+			_give_back(k)
 			unqueued = true
 		else:
 			k += 1
@@ -2197,8 +2224,10 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 	_techniques[slot] = copies[1]
 	_technique_sources[slot] = technique
 	_technique_signature[slot] = 1 if signature else 0
-	# I potenziamenti della vecchia se ne vanno con lei (Davide, 2026-12-04).
+	# I potenziamenti della vecchia se ne vanno con lei (Davide, 2026-12-04), e
+	# anche la gemma.
 	_technique_upgrades[slot] = {}
+	_technique_gems[slot] = null
 	_cooldown_left[slot] = 0.0
 	_refresh_technique(slot)
 
@@ -3385,10 +3414,55 @@ func on_links_changed(count: int) -> void:
 	_linked = count
 
 
-# La gemma sulla mossa di questo posto (null = nessuna). Le gemme arrivano col
-# passo L5.
-func _gem_of(_slot: int) -> MoveGemData:
-	return null
+## Mette la gemma gem sulla tecnica slot, al posto di quella che c'era (null = la
+## toglie). Vale per le prossime conferme e i prossimi lanci: i prezzi già
+## pagati restano.
+func set_gem(slot: int, gem: MoveGemData) -> void:
+	if links_config == null or slot < 0 or slot >= _technique_gems.size():
+		return
+	_technique_gems[slot] = gem
+	_emit_gems()
+
+
+func _emit_gems() -> void:
+	if links_config != null:
+		technique_gems_changed.emit(_technique_gems.duplicate())
+
+
+# La gemma sulla mossa di questo posto (null = nessuna).
+func _gem_of(slot: int) -> MoveGemData:
+	return _technique_gems[slot] if links_config != null else null
+
+
+# Le gemme della coda, in ordine, più quella della mossa entering in fondo.
+func _queue_gems(entering: int) -> Array[MoveGemData]:
+	var gems: Array[MoveGemData] = []
+	for queued: int in _queue_slots:
+		gems.append(_gem_of(queued))
+	gems.append(_gem_of(entering))
+	return gems
+
+
+# La mossa appena uscita dal posto place della coda se ne va dalla squadra: il
+# suo Focus torna. Coi colpi legati si dice il posto, perché i costi possono
+# essere diversi; spenti, il Tempo rende quello dell'ultima, come sempre.
+func _give_back(place: int) -> void:
+	if links_config != null:
+		technique_withdrawn.emit(place)
+	else:
+		technique_unqueued.emit()
+
+
+# Quanto dura in più la ricarica della tecnica per la sua gemma (1 = niente).
+func _gem_recharge(slot: int) -> float:
+	var gem: MoveGemData = _gem_of(slot)
+	return gem.cooldown_multiplier if gem != null else 1.0
+
+
+# Quanto danno fa la tecnica con la sua gemma (1 = tutto).
+func _gem_damage(slot: int) -> float:
+	var gem: MoveGemData = _gem_of(slot)
+	return gem.damage_multiplier if gem != null else 1.0
 
 
 # Annuncia la mossa che sta per partire (già tolta dalla coda) e risponde di
@@ -3451,6 +3525,13 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		burst_before.merge(LinkRules.grow(technique, burst_before, growth, links_config))
 		burst_before["launch_growth"] = technique.launch_growth
 		technique.launch_growth = growth
+	# Il prezzo di Testarda e Staffetta: meno danno, solo per questo lancio.
+	var gem_damage: float = _gem_damage(slot)
+	if gem_damage != 1.0:
+		for property: String in ["damage", "damage_per_second"]:
+			if not burst_before.has(property):
+				burst_before[property] = technique.get(property)
+			technique.set(property, technique.get(property) * gem_damage)
 	_burst_launched += 1
 	if _queue_slots.is_empty():
 		_burst_slots = PackedInt32Array()
@@ -3526,9 +3607,13 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_set_underground(monster, false, origin)
 		if not _moves_monster(technique):
 			_emerge_left[monster] = monsters[monster].surface_seconds
-	_start_cooldown(slot, cooldown_scale)
+	# Richiamo: partita per ultima, è subito pronta (e non usa Overclock).
+	var gem: MoveGemData = _gem_of(slot)
+	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
+	_start_cooldown(slot, 0.0 if recalled else cooldown_scale)
 	# Passo M26: Overclock (si arma, o ricarica subito questa tecnica).
-	_overclock_launch(slot, technique)
+	if not recalled or technique.overclock_count > 0:
+		_overclock_launch(slot, technique)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	_use_ardor(monster, slot, technique)
@@ -3554,7 +3639,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		technique.set(property, burst_before[property])
 	# Un livello salito proprio col colpo ha già cambiato i numeri: si rifanno.
 	var now: int = _techniques.find(technique)
-	if growth > 1.0 and now != -1:
+	if (growth > 1.0 or gem_damage != 1.0) and now != -1:
 		_refresh_technique(now)
 
 
@@ -3635,8 +3720,9 @@ func _start_storm(monster: int, slot: int, technique: TechniqueData, center: Vec
 			_storms.erase(storm)
 			break
 	var interval: float = technique.duration / maxi(technique.hits, 1)
-	# In fondo, di quanto è cresciuta al lancio (colpi legati).
-	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center, technique.launch_growth])
+	# In fondo, di quanto è cresciuta al lancio e il danno per la sua gemma
+	# (colpi legati): gli aghi partono dopo.
+	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center, technique.launch_growth, _gem_damage(slot)])
 	needle_storm_changed.emit(monster, technique.duration)
 
 
@@ -3676,7 +3762,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	if not target.is_finite():
 		return
 	storm[6] = target
-	var damage: float = technique.damage
+	var damage: float = technique.damage * storm[10]
 	# Mira lontana: come per gli aghi della Raffica, il danno si calcola alla partenza.
 	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
 	if far != null and technique.attack_range > 0.0:
@@ -3790,9 +3876,9 @@ func _boost_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 
 
 # Fa partire la ricarica di una tecnica appena lanciata (scale: quanto più
-# lunga del solito, per Voltaggio elevato).
+# lunga del solito, per Voltaggio elevato; in più conta la sua gemma).
 func _start_cooldown(slot: int, scale: float = 1.0) -> void:
-	_cooldown_left[slot] = _techniques[slot].cooldown * scale
+	_cooldown_left[slot] = _techniques[slot].cooldown * _gem_recharge(slot) * scale
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
@@ -3952,6 +4038,7 @@ func _add_technique(i: int, technique: TechniqueData, signature: bool = false) -
 	_technique_owner.append(i)
 	_technique_signature.append(1 if signature else 0)
 	_technique_upgrades.append({})
+	_technique_gems.append(null)
 	_cooldown_left.append(0.0)
 	_refresh_technique(_techniques.size() - 1)
 
@@ -4947,7 +5034,7 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 		return
 	var changed: bool = false
 	for slot: int in mini(_cooldown_left.size(), _techniques.size()):
-		var total: float = _techniques[slot].cooldown
+		var total: float = _techniques[slot].cooldown * _gem_recharge(slot)
 		var left: float = _cooldown_left[slot]
 		# Usata in quei secondi: la ricarica è partita da meno di tanto.
 		if left > 0.0 and left < total and total - left <= reaction.rewind_seconds:

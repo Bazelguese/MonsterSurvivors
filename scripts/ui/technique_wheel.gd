@@ -133,6 +133,11 @@ var _focus: float = 0.0
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
 # stesso ordine dell'elenco (technique_upgrades_changed della squadra).
 var _upgrades: Array = []
+# Colpi legati: la gemma di ogni tecnica (vuoto = nessuna), e quanto si è
+# pagata ogni tecnica in coda (_knows_paid: il sistema Tempo l'ha detto).
+var _gems: Array[MoveGemData] = []
+var _paid: PackedFloat32Array = PackedFloat32Array()
+var _knows_paid: bool = false
 # I mostri della squadra, uno per slot, e le loro tecniche (slot dell'elenco tecniche).
 var _monsters: Array[MonsterData] = []
 var _monster_techniques: Array[PackedInt32Array] = []
@@ -328,6 +333,22 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 ## pallini dei potenziamenti nelle righe.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
 	_upgrades = upgrades.duplicate(true)
+	if _state != State.HIDDEN and is_node_ready():
+		_canvas.queue_redraw()
+
+
+## Da collegare al segnale technique_gems_changed della squadra: cambiano i
+## costi e quante tecniche stanno in coda.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_gems = gems
+	_refresh()
+
+
+## Da collegare al segnale queue_paid_changed del sistema Tempo: il costo delle
+## tecniche in coda è quello pagato davvero.
+func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
+	_paid = paid
+	_knows_paid = true
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 
@@ -708,12 +729,29 @@ func _emit_spotlight() -> void:
 func _is_available(slot: int) -> bool:
 	if slot < _owner_slots.size() and _knocked_out.has(_owner_slots[slot]):
 		return false
-	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full() \
+	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full(slot) \
 			and _focus >= _cost_of(slot)
 
 
-func _queue_full() -> bool:
-	return squad_config != null and _queue.size() >= squad_config.queue_size
+# Se in coda non c'è posto per questa tecnica: Quarta corda, in coda o su di
+# lei, ne fa stare una in più.
+func _queue_full(slot: int) -> bool:
+	return squad_config != null and _queue.size() >= LinkRules.capacity(_queue_gems(slot), squad_config.queue_size)
+
+
+# Le gemme della coda, in ordine, più quella della tecnica entering in fondo
+# (-1 = solo la coda).
+func _queue_gems(entering: int = -1) -> Array[MoveGemData]:
+	var gems: Array[MoveGemData] = []
+	for queued: int in _queue:
+		gems.append(_gem_of(queued))
+	if entering != -1:
+		gems.append(_gem_of(entering))
+	return gems
+
+
+func _gem_of(slot: int) -> MoveGemData:
+	return _gems[slot] if slot >= 0 and slot < _gems.size() else null
 
 
 # Quante tecniche di questo mostro sono già in coda.
@@ -727,11 +765,16 @@ func _queued_count(monster: int) -> int:
 
 # Quanto costerebbe adesso mettere in coda questa tecnica: il costo di base
 # (con lo sconto dell'Affilatura) più il supplemento per ogni tecnica dello
-# stesso mostro già in coda. Una tecnica già in coda: quanto costa la sua.
+# stesso mostro già in coda, e quello che cambiano le gemme. Una tecnica già in
+# coda: quanto si è pagata.
 func _cost_of(slot: int) -> float:
+	var place: int = _queue.find(slot)
+	if place != -1 and _knows_paid and place < _paid.size():
+		return _paid[place]
 	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
 	var repeat: int = _queued_count(monster)
-	if _queue.has(slot):
+	var gems: Array[MoveGemData] = _queue_gems(slot)
+	if place != -1:
 		repeat = 0
 		for queued: int in _queue:
 			if queued == slot:
@@ -740,7 +783,7 @@ func _cost_of(slot: int) -> float:
 				repeat += 1
 	var base: float = time_config.focus_cost_per_technique
 	var share: float = _cost() / base if base > 0.0 else 1.0
-	return (base + time_config.focus_cost_repeat * repeat) * share
+	return LinkRules.cost(base, time_config.focus_cost_repeat, share, repeat, gems, place if place != -1 else _queue.size())
 
 
 func _monster_is_queued(monster: int) -> bool:
@@ -769,12 +812,13 @@ func _technique_status(slot: int) -> String:
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left
-	if _queue_full():
+	if _queue_full(slot):
 		return "coda piena"
 	if _focus < _cost_of(slot):
 		return "serve %d Focus" % int(_cost_of(slot))
-	# Una tecnica in più dello stesso mostro: si vede che costa di più.
-	if _queued_count(_owner_slots[slot]) > 0:
+	# Una tecnica in più dello stesso mostro, o con una gemma che cambia il
+	# prezzo: si vede quanto costa.
+	if _queued_count(_owner_slots[slot]) > 0 or not is_equal_approx(_cost_of(slot), _cost()):
 		return "pronta · %d" % int(_cost_of(slot))
 	return "pronta"
 
@@ -788,12 +832,15 @@ func _monster_status(monster: int) -> Array:
 		return ["nessuna tecnica", false]
 	var queued: int = _queued_count(monster)
 	var ready_count: int = 0
+	var fits: bool = false  # almeno una pronta trova posto in coda
 	var cheapest: float = INF
 	for slot: int in slots:
 		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot):
 			ready_count += 1
-			cheapest = minf(cheapest, _cost_of(slot))
-	var can_add: bool = ready_count > 0 and not _queue_full() and _focus >= cheapest
+			if not _queue_full(slot):
+				fits = true
+				cheapest = minf(cheapest, _cost_of(slot))
+	var can_add: bool = fits and _focus >= cheapest
 	if queued > 0:
 		# In coda, e magari può aggiungerne ancora (costano di più).
 		var place: int = _queue_place_of(monster)
@@ -801,7 +848,7 @@ func _monster_status(monster: int) -> Array:
 		return [line, can_add]
 	if ready_count == 0:
 		return ["in ricarica", false]
-	if _queue_full():
+	if not fits:
 		return ["coda piena", false]
 	if _focus < cheapest:
 		return ["serve %d Focus" % int(cheapest), false]
@@ -1235,7 +1282,7 @@ func _draw_swap_footer() -> void:
 # della tecnica, con il numero, la tecnica e chi la lancia; i posti liberi
 # solo col bordo. Si vede anche durante la mira.
 func _draw_queue() -> void:
-	var places: int = squad_config.queue_size if squad_config != null else 3
+	var places: int = maxi(LinkRules.capacity(_queue_gems(), squad_config.queue_size if squad_config != null else 3), _queue.size())
 	var white: Color = ElectricUi.style().white
 	var first: Rect2 = _queue_rect(0)
 	var accent: Color = ElectricUi.vivid(_color_of_monster(_current))

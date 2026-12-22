@@ -3618,3 +3618,11 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **È ancora spento nella partita normale:** lì non cambia niente. È acceso nella scena `scenes/tests/test_links.tscn` (F6: si gioca come sempre), ma i fili non si vedono ancora: arrivano col passo L6. La partita automatica li accende con `--links`.
 - **Da sapere.** I colpi che arrivano dopo il lancio (i funghi di Puffball, le vesce di Fairy Ring, gli aghi di Needlestorm) tengono la misura del lancio.
 - Aperto: il passo L5, le gemme.
+
+## 2026-12-22 — Colpi legati, passo L5: le gemme e i prezzi
+
+- **Fatto.** Una mossa può portare una gemma, e le nove gemme fanno quello che devono: chi costa 10 Focus in più, chi ricarica in una volta e mezza, Prestito gratis, Staffetta che regala la mossa dopo, Quarta corda che fa mettere in coda quattro mosse, Richiamo che torna subito pronta se parte per ultima, Testarda e Staffetta che in cambio fanno meno danno. La lista del Focus e la presentazione scrivono il prezzo pagato davvero, e una mossa gratis si può scegliere anche a zero Focus.
+- **Se una mossa esce dalla coda** torna il suo prezzo, non quello di un'altra. Staffetta tolta dopo aver regalato una mossa rende solo quello che avanza. Se un mostro va a terra il suo Focus è perso e gli altri restano in coda.
+- **La gemma segue la mossa** quando il mostro evolve, sale di livello o va in riserva; si perde se la mossa viene sostituita o se il mostro lascia la squadra col patto.
+- **È ancora spento nella partita normale**, e le gemme non si possono ancora trovare giocando: arrivano con le carte del passo L7. Prova: `scenes/tests/test_link_gems.tscn` (fa tutto da sola e scrive il risultato nel pannello Output).
+- Aperto: il passo L6, che fa vedere fili e caratteri. Lì va guardata anche la presentazione con quattro mosse: le schede si sovrappongono un po' e un nome lungo finisce sotto quella dopo.
