@@ -752,6 +752,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Mappe (2026-12-22):**
 
+- *Nota di Claude (2026-12-22), non una decisione: questa voce e la voce "Colline" qui sopra sono state decise lo stesso giorno in due sessioni che non sapevano l'una dell'altra. Sugli ostacoli che nessuno attraversa dicono cose diverse (qui "pochi ostacoli veri", là "niente altopiani né pareti, così l'orda raggiunge sempre il domatore"): la questione è aperta e la decide Davide.*
 - Il campo diventa un luogo vero in 3D, con altezze e dislivelli, coerente col suo ambiente e fatto con cura (Davide, 2026-12-22). Il progetto (`PIANO_MAPPE.md`) è approvato da Davide; si costruisce nei passi M0-M7.
 - I dislivelli contano poco: pendii dolci che si salgono liberamente, più pochi ostacoli veri che nessuno attraversa (Davide, 2026-12-22).
 - Un bioma solo per primo, finito del tutto: il **canyon**; gli altri solo dopo che questo convince. Si parte adesso, anche se la fase 3 è aperta. Nemici e regole della partita restano quelli di oggi (Davide, 2026-12-22).

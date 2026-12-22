@@ -2,13 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** una scena col solo canyon, senza gioco, vista dalla camera della partita e da quella del Focus, in tre atmosfere, perché Davide scelga l'atmosfera e dica cosa non va in forme, colori e ostacoli prima che si tocchi il gioco.
+**Goal:** una scena col solo canyon, senza gioco, vista con le distanze e le inclinazioni della camera della partita e del Focus com'erano allora (sempre verso nord), in tre atmosfere, perché Davide scelga l'atmosfera e dica cosa non va in forme, colori e ostacoli prima che si tocchi il gioco.
 
 **Architecture:** il "forno delle mappe" (Python) ha una ricetta scritta a mano per mappa e scrive altezze, luci del rilievo, forme degli ostacoli, rocce e oggetti; un file di dati `MapData` li porta in Godot; `MapTerrain` costruisce e disegna il terreno. La vetrina ha una camera sua, con gli stessi numeri di `data/config/camera.tres`. Nessun sistema del gioco viene toccato.
 
 **Tech Stack:** Python 3 con numpy e Pillow (niente scipy); Godot 4.7, renderer `gl_compatibility`; GDScript tipizzato; scene `.tscn` scritte a mano; dati `.tres`.
 
 **Spec:** `docs/PIANO_MAPPE.md` (questo piano copre solo il passo M0 della sezione 7; M1-M7 avranno il loro piano dopo il giudizio di Davide sulla vetrina, perché quel giudizio può cambiare forme e misure).
+
+> **Dopo la revisione finale (2026-12-22)** sono cambiati due particolari di questo piano: `shaders/terrain.gdshader` si chiama `shaders/map_terrain.gdshader`, e i controlli del forno sono 18 (si è aggiunto il manifesto), non 17.
 
 ## Global Constraints
 
@@ -140,7 +142,7 @@ ripetibile: build() chiamata due volte dà height identiche (np.array_equal) e g
 - [ ] **Step 2:** lanciare `python3 tools/map_bake.py canyon --check`. Atteso: esce con codice 1, con `[NO]` almeno su rilievo, torrente, guadi, parete, massi, sud, nord.
 - [ ] **Step 3: scrivere la ricetta.** `build()` compone il canyon come nello schema della sezione 5 della spec: fondo ondulato largo (rumore a bassa frequenza, limato finché la pendenza resta sotto il limite), torrente in diagonale da nord-ovest a sud-est come spezzata morbida scavata di 0,6-1 nel fondo, due guadi dove il letto risale al livello delle rive, parete bassa a est della partenza, massi sparsi, bordo come spezzata chiusa irregolare, grande parete a nord e ai lati, terreno che scende a sud. Il rilievo delle pareti si aggiunge solo fuori dal bordo, sfumando sul bordo stesso.
 - [ ] **Step 4:** `--preview DIR` scrive `plan.png` (altezze in grigio con curve di livello, ostacoli colorati per tipo, guadi segnati, partenza, e sopra il riquadro di ciò che la camera inquadra da `start`) e `slope.png` (pendenze, con le celle libere oltre 8° in rosso). Lanciarlo e **guardare** `plan.png`: il torrente attraversa tutto il campo, i guadi sono distanti fra loro, niente ostacolo sta nel riquadro della camera alla partenza.
-- [ ] **Step 5:** `python3 tools/map_bake.py canyon --check`. Atteso: `Forno delle mappe, canyon: tutto come previsto (17 controlli).`
+- [ ] **Step 5:** `python3 tools/map_bake.py canyon --check`. Atteso: `Forno delle mappe, canyon: tutto come previsto (17 controlli).` (18 dalla revisione finale)
 - [ ] **Step 6:** commit `Mappe, M0: il forno delle mappe e la forma del canyon`.
 
 ---

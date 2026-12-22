@@ -1,5 +1,11 @@
 # Le mappe in 3D — progetto
 
+> **Avviso (2026-12-22, scritto da Claude): non costruire i passi M1-M7 come sono scritti qui.**
+>
+> - **M0, la vetrina, è fatto** e aspetta il giudizio di Davide.
+> - Lo stesso giorno, in un'altra sessione, sono entrate nel gioco la **telecamera libera** (gira tutto attorno al domatore) e le **colline** (`PIANO_RILIEVO.md`). Le sezioni 3, 5 e 8 descrivono il gioco com'era prima: per esempio "l'altezza non esiste da nessuna parte" non è più vero, `shaders/terrain.gdshaderinc` esiste già ed è fatto in un altro modo, e il bordo sud che scende "per non coprire" valeva per una camera che guardava sempre a nord.
+> - **I passi M1-M7 sono sospesi** finché Davide non decide come stanno insieme canyon, colline e telecamera libera. La questione è nel diario (`DIARIO.md`), voce "Mappe e colline: due lavori che si incontrano".
+
 *Approvato da Davide il 2026-12-22. Si costruisce nei passi M0-M7.*
 
 In questo documento ogni scelta è segnata così:
@@ -168,7 +174,7 @@ Posizioni, numero e misure di ogni cosa sono **[Proposta]** e si decidono guarda
 
 Un passo alla volta, ognuno con la sua scena di prova, il suo commit e le istruzioni per provarlo. **Fino all'ultimo passo la partita vera (`scenes/main.tscn`) resta quella di oggi**: la mappa vive in scene sue.
 
-- **M0 — La vetrina: solo da guardare.** Il forno delle mappe e una scena col solo canyon, senza gioco, vista dalla camera della partita e da quella del Focus, nelle tre atmosfere. Davide sceglie l'atmosfera e dice cosa non va in forme, colori e ostacoli. **Si rifà finché non convince**: è il passo in cui cambiare costa meno.
+- **M0 — La vetrina: solo da guardare.** Il forno delle mappe e una scena col solo canyon, senza gioco, vista con le distanze e le inclinazioni della camera della partita e del Focus com'erano allora (sempre verso nord), nelle tre atmosfere. Davide sceglie l'atmosfera e dice cosa non va in forme, colori e ostacoli. **Si rifà finché non convince**: è il passo in cui cambiare costa meno.
 - **M1 — La mappa come dati.** Il file della mappa e le sue risposte (quanto è alto qui, è libero qui, dov'è il punto libero più vicino), con la loro prova. Nel gioco non cambia niente.
 - **M2 — Tutto sta appoggiato.** Domatore, mostri, orda, ombre, effetti, proiettili, segni, mira col mouse, camera. Controllo 1.
 - **M3 — Ostacoli e bordo per domatore, mostri, proiettili e punti d'arrivo.**

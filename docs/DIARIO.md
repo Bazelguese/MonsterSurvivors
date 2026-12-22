@@ -3412,7 +3412,7 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - Un passo alla volta, ognuno con la sua scena di prova, il suo commit e le istruzioni per provarlo. Fino a M7 la partita vera resta quella di oggi.
 - Passi:
-  1. **M0 — La vetrina: solo da guardare.** Il "forno delle mappe" (uno script che costruisce la mappa da una ricetta) e una scena col solo canyon, senza gioco, vista dalla camera della partita e da quella del Focus, in tre atmosfere. Davide sceglie l'atmosfera e dice cosa non va; si rifà finché non convince.
+  1. **M0 — La vetrina: solo da guardare.** Il "forno delle mappe" (uno script che costruisce la mappa da una ricetta) e una scena col solo canyon, senza gioco, vista con le distanze e le inclinazioni della camera della partita e del Focus com'erano allora (sempre verso nord), in tre atmosfere. Davide sceglie l'atmosfera e dice cosa non va; si rifà finché non convince.
   2. **M1 — La mappa come dati.** Il file della mappa e le sue risposte (quanto è alto qui, è libero qui, dov'è il punto libero più vicino), con la loro prova.
   3. **M2 — Tutto sta appoggiato** al terreno: domatore, mostri, orda, ombre, effetti, proiettili, segni, mira col mouse, camera.
   4. **M3 — Ostacoli e bordo** per domatore, mostri, proiettili e punti d'arrivo.
@@ -3428,7 +3428,7 @@ Il canyon si può guardare: una scena sola, senza gioco, in tre atmosfere. La pa
 
 **Cosa è stato fatto**
 
-- **Il forno delle mappe** (`tools/map_bake.py`, ricetta in `tools/map_canyon.py`): uno script costruisce la mappa da un elenco di cose messe a mano, sempre uguale. Fa 17 controlli da solo (pendenze, guadi larghi abbastanza, ogni punto raggiungibile).
+- **Il forno delle mappe** (`tools/map_bake.py`, ricetta in `tools/map_canyon.py`): uno script costruisce la mappa da un elenco di cose messe a mano, sempre uguale. Fa 18 controlli da solo (pendenze, guadi larghi abbastanza, ogni punto raggiungibile; l'ultimo, sulle versioni dei programmi, aggiunto con la revisione finale).
 - **La mappa come file di dati** (`data/maps/canyon.tres`), con la domanda "quanto è alto qui".
 - **Terreno, luce e tre atmosfere**: crepuscolo, luna, temporale. Tre toni piatti, luce da sinistra e da dietro, foschia nel fondo.
 - **Rocce**: la parete bassa, cinque gruppi di massi ognuno con la sua forma, il piede rotto delle pareti tutto attorno.
@@ -3438,11 +3438,11 @@ Il canyon si può guardare: una scena sola, senza gioco, in tre atmosfere. La pa
 - **La camera della vetrina non va più sotto terra**: vicino alle pareti si alza un poco. È solo quella della vetrina; quella della partita si farà al passo M6.
 - **Corretto nell'ultima passata**: le schegge di pietra ai piedi delle rocce avevano la cima dello stesso colore del terreno e sembravano tagli scuri nel suolo; ora hanno la riga di luce sul bordo.
 
-**I numeri:** campo 144×142 (la richiesta era circa 140×140), pendenza massima 7,4 gradi (limite 10), dislivello massimo in una schermata 1,97 (limite 2), rilievo in tutto 4,5 unità; 90% del campo libero; due guadi larghi 6,2; parete bassa lunga 22 e alta 2,3; 5 gruppi di massi; 474 rocce di 16 forme; 126 oggetti di 9 disegni; 333.527 triangoli di terreno e 40.981 di rocce; 44 controlli della vetrina, tutti passati.
+**I numeri:** campo 144×142 (il "circa 140×140" del progetto era una proposta di Claude, non una richiesta di Davide), pendenza massima 7,4 gradi (limite 10), dislivello massimo in una schermata 1,97 (limite 2), rilievo in tutto 4,5 unità; 90% del campo libero; due guadi larghi 6,2; parete bassa lunga 22 e alta 2,3; 5 gruppi di massi; 474 rocce di 16 forme; 126 oggetti di 9 disegni; 333.527 triangoli di terreno e 40.981 di rocce; 44 controlli della vetrina, tutti passati.
 
 **Il terreno scurito (scelta di Claude, da confermare da Davide).** Nella prima versione le creature risaltavano meno che nella partita di oggi. Claude ha scelto tre cose: di usare come metro il pavimento a griglia su cui si gioca adesso, di accettare fino a 0,02 di meno, e di scurire i terreni per arrivarci. Misurato con le stesse tre creature, la stessa camera e lo stesso filtro, sul pavimento di oggi le creature sono più chiare del terreno di **0,16** (su una scala da 0 a 1). Nel canyon, **alla partenza**, erano +0,03 al crepuscolo, +0,12 con la luna, +0,03 col temporale; ora sono **+0,148, +0,147 e +0,145**. **Il controllo automatico guarda solo la partenza, dalla vista classica: altrove il risultato è spesso più basso.** Misurato a parte negli altri punti: all'orlo sud +0,17 e davanti alla parete bassa circa +0,14, quasi come oggi; ai due guadi circa +0,12; ai massi circa +0,10; al bordo est circa +0,11; ai bordi nord e ovest, sulla sabbia, circa +0,085, la metà di oggi. Scurite insieme anche ombre, foschia, acqua e oggetti disegnati, perché ogni atmosfera restasse la stessa; la luna anche un po' meno blu. Il tetto di luminosità dello sfondo è sceso da 0,30 a 0,18.
 
-**Come provarla:** in Godot aprire `scenes/tests/test_map_view.tscn` e premere **F6**. WASD sposta; 1, 2, 3 le atmosfere; F cambia vista (classica, Focus, rincorsa: la più vicina); Q ed E girano la camera; G toglie e rimette le figure; H spegne e riaccende il filtro HD-2D; T rallenta il tempo come nel Focus (si vede sull'acqua). Oltre il bordo di roccia si può guardare, ma nella partita lì non si arriverà.
+**Come provarla:** in Godot aprire `scenes/tests/test_map_view.tscn` e premere **F6**. WASD sposta; 1, 2, 3 le atmosfere; F cambia vista (classica, Focus, rincorsa: la più vicina); Q ed E, tenuti premuti, girano la camera tutto attorno; Z e X la abbassano e la alzano (dalla revisione finale; prima girava solo di 20°); G toglie e rimette le figure; H spegne e riaccende il filtro HD-2D; T rallenta il tempo come nel Focus (si vede sull'acqua). Oltre il bordo di roccia si può guardare, ma nella partita lì non si arriverà.
 
 **Cosa non convince ancora**
 
@@ -3477,3 +3477,28 @@ Il canyon si può guardare: una scena sola, senza gioco, in tre atmosfere. La pa
 - **Cosa resta valido del canyon (M0):** la vetrina com'è: forma, roccia, torrente, oggetti, le tre atmosfere, i controlli. È ancora il modo per giudicarne l'aspetto.
 - **Cosa non torna più:** il canyon è pensato per la camera di prima, che guardava sempre a nord. Con la telecamera che gira tutto attorno: una parete alta può finire fra la camera e il gioco da ogni lato, non solo da sud; il bordo sud "che scende per non coprire" non ha più un lato privilegiato; i controlli del vuoto oltre la mappa provano solo la camera girata di 20°; la regola "ciò che nasconde ferma" va ripensata. In più il gioco ha già un suo file del rilievo letto da tutti i sistemi e ha già fatto, per le colline, quasi tutto quello che il passo M2 voleva fare ("tutto sta appoggiato").
 - **Aperto, da decidere con Davide prima di M1:** come stanno insieme canyon, colline e telecamera libera. Per esempio: il canyon diventa la veste (roccia, acqua, atmosfere) e il bordo di una mappa che usa il rilievo già nel gioco; oppure il canyon porta la sua forma dentro il sistema del rilievo; e gli ostacoli veri (torrente, parete, massi), che in `PIANO_RILIEVO.md` sono rimasti fuori ("nemici che cercano la strada"), restano una scelta da confermare. I passi M1-M7 di `docs/PIANO_MAPPE.md` vanno riscritti dopo quella decisione.
+
+## 2026-12-22 — Mappe, M0: revisione finale
+
+Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore grave; il canyon (forme, colori, atmosfere) non è stato toccato. **La partita non è toccata.**
+
+**Cosa ha trovato la revisione, e cosa è stato corretto**
+
+- **La vetrina mostrava una camera con cui non si gioca più.** Girava solo di 20° e guardava sempre a nord; nella partita ora si gira tutto attorno. Adesso **Q ed E, tenuti premuti, girano senza fine**, e **Z e X inclinano** fra 35° e 50°, i limiti della partita. Le figure si specchiano secondo lo schermo, come nel gioco.
+- **Mai misurata la velocità.** In alto a sinistra ora ci sono i **fotogrammi al secondo (fps)**: solo Davide li può leggere su una scheda video vera.
+- **Documenti che non avvertivano.** In cima a `docs/PIANO_MAPPE.md` c'è un avviso (passi M1-M7 sospesi); in `docs/DESIGN.md` una nota di Claude dice che le voci "Mappe" e "Colline" non vanno d'accordo sugli ostacoli e che decide Davide.
+- **Nomi uguali a quelli delle colline**: lo shader del canyon ora è `shaders/map_terrain.gdshader`, e la sua funzione delle quote `map_ground_at`.
+- **Il forno era fragile.** Ora fa i controlli prima di scrivere, e se uno non passa non scrive niente. Togliere la parete bassa o un gruppo di massi dalla ricetta non assegna più le rocce a caso: o funziona, o dice cosa manca. Un "manifesto" ricorda con quali versioni dei programmi è stata fatta la mappa. I **controlli del forno sono ora 18**.
+- Cose piccole: la velocità del Focus nei controlli si legge dai dati; due divisioni per zero possibili chiuse nell'acqua; un comando solo per i controlli, `tools/map_check.sh`; le misure scritte in questo diario si possono rifare (`--orbit-report`, `--contrast-report`).
+
+**Tre fatti, girando attorno (misurati in 7 posti, 4 versi, inclinazione 35° e 45°, al crepuscolo)**
+
+1. **Verso sud, vicino all'orlo sud, si vede il vuoto.** È una tinta piatta e scura: un cielo non è mai stato disegnato. Prende il **25% dello schermo a 35°** e il **10% a 45°**. Guardando a est o a ovest da lì, il 2% a 35° e niente a 45°: in alto, in un angolo, si vede il taglio dritto dove finisce il terreno. Negli altri sei posti niente.
+2. **Con la camera dietro una parete, le pietre riempiono il basso dello schermo**, con le loro righe chiare, proprio dove stanno i nemici vicini e la striscia dell'HUD. A 35° coprono il 17% dello schermo dietro la parete ovest, il 17% dietro quella nord, il 20% dietro quella est; contando solo il quarto più basso, il 47%, il 68% e il 77%. A 45° l'11% circa dello schermo (10-12%).
+3. **La camera non finisce mai dentro una parete**, nei posti provati: sta sempre almeno 4,9 unità sopra terra e rocce.
+
+**I 44 controlli della vetrina guardano ancora solo verso nord** (al massimo girati di 20°). È voluto: verso sud oggi quello del vuoto non passerebbe, e per farlo passare vanno ridisegnati l'orlo sud e il cielo. Un canyon fatto per una camera che gira tutto attorno è il lavoro del prossimo piano, dopo la decisione di Davide.
+
+**Il "risalto" è una misura da mostrare a Davide, non una soglia che ha approvato lui.** Il metro (il pavimento di oggi), i 0,02 di tolleranza e i terreni scuriti sono scelte di Claude.
+
+**Aperto:** il giudizio di Davide sulla vetrina; gli fps sul suo PC; come stanno insieme canyon, colline e telecamera libera (voce qui sopra).
