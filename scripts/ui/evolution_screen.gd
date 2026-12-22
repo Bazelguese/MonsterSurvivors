@@ -8,6 +8,13 @@ extends CanvasLayer
 ## pagina chiede quale mossa di catalogo le lascia il posto (tasti 1-4 o clic;
 ## le firme non si scelgono; Esc torna alle passive). Finché è aperta ferma
 ## tutti i tasti del gioco. Gira a tempo reale.
+## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
+## poster (ChoicePoster) col mostro nuovo grande, che compare con un lampo, e
+## quello di prima piccolo con la freccia; sotto il nome, stadio e statistiche,
+## la firma nuova coi suoi numeri e come ci è arrivato. A destra "Evoluzione"
+## (ChoiceHeader) e le passive come fasce (ChoiceRibbon). La pagina della firma
+## è come quella della mossa da imparare: una fascia bassa per posto, con le
+## carte che si perdono. Il velo lascia accesa la striscia dei mostri.
 
 ## Il giocatore ha scelto la passiva in questa posizione.
 signal passive_picked(index: int)
@@ -18,17 +25,29 @@ signal signature_drop_picked(monster: int, signature: TechniqueData, dropped: Te
 ## Una scelta che non si può fare (una firma nella pagina della firma): per il suono.
 signal choice_refused
 
-const CARD_SIZE: Vector2 = Vector2(460.0, 215.0)
-## Le carte dei posti nella pagina della firma (fino a 4 in fila).
-const SLOT_CARD_SIZE: Vector2 = Vector2(400.0, 330.0)
-## Grandezza degli sprite (pixel): quello di prima e quello nuovo, più grande.
-const OLD_SPRITE_SIZE: float = 200.0
-const NEW_SPRITE_SIZE: float = 300.0
-## Il mostro nuovo compare con un lampo bianco e crescendo, in tanti secondi.
-const REVEAL_SECONDS: float = 0.5
 ## Per tanti secondi dopo l'apertura i tasti e i clic non scelgono (un tasto
 ## premuto per la schermata di prima non sceglie la passiva per sbaglio).
 const ACCEPT_DELAY: float = 0.35
+## Le fasce delle passive: da dove parte la prima (pixel dal centro dello
+## schermo, dall'alto), di quanto ognuna sta più a destra, lo spazio fra due.
+const PASSIVES_AT: Vector2 = Vector2(-200.0, 300.0)
+const PASSIVE_STEP: float = 48.0
+const PASSIVE_GAP: float = 22.0
+## Le fasce basse dei posti, nella pagina della firma.
+const SLOTS_AT: Vector2 = Vector2(-230.0, 216.0)
+const SLOT_WIDTH: float = 1050.0
+const SLOT_STEP: float = 30.0
+const SLOT_GAP: float = 10.0
+const TITLE_TEXT: String = "Evoluzione"
+const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti."
+## Il velo scuro: colore, fin dove è pieno e dove finisce (pixel dal fondo
+## dello schermo): sotto resta accesa la striscia dei mostri.
+const VEIL_COLOR: Color = Color(0.03, 0.04, 0.08, 0.9)
+const VEIL_FULL_ABOVE: float = 330.0
+const VEIL_ENDS_ABOVE: float = 190.0
+const GOLD: Color = Color(1.0, 0.8, 0.3)
+## Ritardo fra l'entrata di una fascia e la successiva (secondi).
+const CARD_STAGGER: float = 0.07
 
 ## Per scrivere di quanto salgono le statistiche.
 @export var stats_config: MonsterStatsConfig
@@ -43,22 +62,32 @@ var _count: int = 0
 var _open_seconds: float = 0.0
 var _page_seconds: float = 0.0  # secondi dall'ultima pagina mostrata (per ACCEPT_DELAY)
 var _screen: Control
-var _title: Label
-var _old_picture: TextureRect
-var _new_picture: TextureRect
+var _veil: Control
+var _poster: ChoicePoster
+var _header: ChoiceHeader
+var _cards: Control
+var _back_button: ChoiceMini
+# I nomi e le righe di prima ("Come: …", "Firma nuova: …", "Statistiche
+# +20%"): li leggono le prove; a schermo le stesse cose stanno sul poster.
 var _old_name: Label
 var _new_name: Label
 var _lines: Label
-var _cards: HBoxContainer
+var _passive_title: Label
 var _color: Color = Color.WHITE
 # Le mosse di ogni slot della squadra (i file, in ordine), dai segnali della
 # squadra; vuoto finché non arrivano.
 var _squad_moves: Dictionary = {}
 var _moves_known: bool = false
-# L'evoluzione aperta: il mostro, la linea, lo stadio nuovo.
+# I potenziamenti presi da ogni mossa in campo (per le carte perse).
+var _squad_files: Array[TechniqueData] = []
+var _squad_owner_slots: PackedInt32Array = PackedInt32Array()
+var _squad_upgrades: Array = []
+# L'evoluzione aperta: il mostro, la linea, lo stadio di prima e quello nuovo.
 var _monster: int = -1
 var _data: MonsterData
+var _from_stage: int = 0
 var _to_stage: int = 0
+var _how: String = ""
 # Pagina della firma: la passiva scelta, le firme che non entrano (in ordine)
 # e le mosse scelte per lasciare il posto.
 var _signature_page: bool = false
@@ -66,9 +95,12 @@ var _passive_index: int = 0
 var _waiting_signatures: Array[TechniqueData] = []
 var _drops: Array[TechniqueData] = []
 var _slot_moves: Array[TechniqueData] = []
-var _slot_buttons: Array[Button] = []
-var _passive_title: Label
-var _help: Label
+# Il testo di ogni fascia a schermo, com'era sulle carte di prima (per le prove).
+var _card_texts: PackedStringArray = PackedStringArray()
+# Le notizie del poster (stadio, statistiche) e le righe sotto (firma nuova,
+# come ci è arrivato).
+var _poster_news: String = ""
+var _poster_details: String = ""
 
 
 func _ready() -> void:
@@ -82,13 +114,6 @@ func _process(delta: float) -> void:
 		return
 	_open_seconds += delta
 	_page_seconds += delta
-	var t: float = clampf(_open_seconds / REVEAL_SECONDS, 0.0, 1.0)
-	var grow: float = 0.6 + 0.4 * (1.0 - pow(1.0 - t, 3.0))
-	_new_picture.scale = Vector2(grow, grow)
-	_new_picture.pivot_offset = _new_picture.size * 0.5
-	# Lampo bianco che si spegne mentre cresce.
-	var flash: float = 1.0 + 2.5 * (1.0 - t)
-	_new_picture.modulate = Color(flash, flash, flash, 1.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -111,6 +136,8 @@ func _input(event: InputEvent) -> void:
 ## squadra: le mosse di ogni mostro, per sapere se la firma nuova entra.
 func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_squad_moves.clear()
+	_squad_files.clear()
+	_squad_owner_slots = owner_slots.duplicate()
 	_moves_known = true
 	for k: int in owner_slots.size():
 		if not _squad_moves.has(owner_slots[k]):
@@ -118,6 +145,14 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 			_squad_moves[owner_slots[k]] = none
 		if k < techniques.size() and techniques[k] != null:
 			(_squad_moves[owner_slots[k]] as Array[TechniqueData]).append(techniques[k].source_file())
+	for technique: TechniqueData in techniques:
+		_squad_files.append(technique.source_file() if technique != null else null)
+
+
+## Da collegare al segnale technique_upgrades_changed della squadra: per dire
+## quante carte si perdono lasciando una mossa.
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_squad_upgrades = upgrades.duplicate(true)
 
 
 ## Per le prove e la partita automatica: la pagina aperta ("passive",
@@ -144,39 +179,64 @@ func signature_choices() -> PackedInt32Array:
 ## unite da " | ").
 func shown_cards() -> PackedStringArray:
 	var texts: PackedStringArray = PackedStringArray([_passive_title.text])
-	for child: Node in _cards.get_children():
-		if child.is_queued_for_deletion():
-			continue
-		var lines: PackedStringArray = PackedStringArray()
-		for label: Node in child.find_children("*", "Label", true, false):
-			lines.append((label as Label).text)
-		texts.append(" | ".join(lines))
+	texts.append_array(_card_texts)
 	return texts
 
 
-## Per le prove: dove cliccare la carta k della pagina aperta.
-func click_point(k: int) -> Vector2:
-	var buttons: Array[Button] = []
+## Per le prove: le fasce a schermo, nell'ordine.
+func shown_choice_cards() -> Array[ChoiceCard]:
+	var list: Array[ChoiceCard] = []
 	for child: Node in _cards.get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			buttons.append(child as Button)
-	return buttons[k].get_global_rect().get_center()
+		if child is ChoiceCard and not child.is_queued_for_deletion():
+			list.append(child as ChoiceCard)
+	return list
+
+
+## Per le prove: i numeri del cambio ([etichetta, valore]): stadio,
+## statistiche, firma nuova.
+func info_rows() -> Array[PackedStringArray]:
+	var rows: Array[PackedStringArray] = []
+	if _data == null:
+		return rows
+	rows.append(PackedStringArray(["STADIO", "%d → %d" % [_from_stage + 1, _to_stage + 1]]))
+	if stats_config != null and stats_config.evolution_jump > 0.0:
+		rows.append(PackedStringArray(["STATISTICHE", "+%d%%" % roundi(stats_config.evolution_jump * 100.0)]))
+	var signatures: Array[TechniqueData] = _data.stage_signature_moves(_to_stage)
+	if signatures.is_empty():
+		rows.append(PackedStringArray(["FIRMA NUOVA", "nessuna a questo stadio"]))
+	for technique: TechniqueData in signatures:
+		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
+		rows.append(PackedStringArray(["FIRMA NUOVA", technique.display_name + (" · " + numbers if numbers != "" else "")]))
+	return rows
+
+
+## Per le prove: il poster e il titolo in alto.
+func poster() -> ChoicePoster:
+	return _poster
+
+
+func header() -> ChoiceHeader:
+	return _header
+
+
+## Per le prove: dove cliccare la carta k della pagina aperta (-1: "Esc
+## Passive", nella pagina della firma).
+func click_point(k: int) -> Vector2:
+	if k < 0:
+		return _back_button.get_global_rect().get_center()
+	return shown_choice_cards()[k].get_global_rect().get_center()
 
 
 ## Da collegare al segnale evolution_offered dell'evoluzione.
 func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_stage: int, how: String) -> void:
 	_monster = monster
 	_data = data
+	_from_stage = from_stage
 	_to_stage = to_stage
-	var color: Color = data.primary_type.color if data.primary_type != null else Color.WHITE
-	_color = color
-	_title.text = "Evoluzione!"
-	_title.add_theme_color_override(&"font_color", color.lightened(0.45))
-	_old_picture.texture = data.sprite_at(from_stage)
-	_new_picture.texture = data.sprite_at(to_stage)
+	_how = how
+	_color = data.primary_type.color if data.primary_type != null else Color.WHITE
 	_old_name.text = data.name_at(from_stage)
 	_new_name.text = data.name_at(to_stage)
-	_new_name.add_theme_color_override(&"font_color", color.lightened(0.45))
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("Come: %s" % how)
 	# Arrivano solo le firme dello stadio (le altre mosse si imparano).
@@ -189,10 +249,26 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	if stats_config != null and stats_config.evolution_jump > 0.0:
 		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * 100.0))
 	_lines.text = "\n".join(lines)
+	var restart: bool = not _open
 	_open = true
 	_open_seconds = 0.0
-	_show_passives()
 	_screen.visible = true
+	# Il poster: il mostro nuovo (col lampo), quello di prima, i numeri del cambio.
+	var rows: Array[PackedStringArray] = info_rows()
+	var news: PackedStringArray = PackedStringArray()
+	if data.primary_type != null:
+		news.append(data.primary_type.display_name)
+	var details: PackedStringArray = PackedStringArray()
+	for row: PackedStringArray in rows:
+		if row[0] == "FIRMA NUOVA":
+			details.append("Firma nuova: %s" % row[1])
+		else:
+			news.append("%s %s" % [row[0].to_lower(), row[1]])
+	details.append("Come ci è arrivato: %s" % how)
+	_poster_news = " · ".join(news)
+	_poster_details = "\n".join(details)
+	_poster.show_before(data.sprite_at(from_stage), data.name_at(from_stage), true)
+	_show_passives(restart)
 
 
 ## Da collegare al segnale evolution_changed dell'evoluzione.
@@ -260,49 +336,124 @@ func _owned_moves() -> Array[TechniqueData]:
 	return list
 
 
-# La pagina delle passive (la prima).
-func _show_passives() -> void:
-	_signature_page = false
-	_drops.clear()
+# I potenziamenti presi dalla mossa del mostro che evolve ({tipo: volte}).
+func _taken(move: TechniqueData) -> Dictionary:
+	for k: int in _squad_files.size():
+		if _squad_files[k] == move and k < _squad_owner_slots.size() and _squad_owner_slots[k] == _monster and k < _squad_upgrades.size():
+			return _squad_upgrades[k]
+	return {}
+
+
+func _upgrades() -> MoveUpgradesConfig:
+	return squad_config.move_upgrades if squad_config != null else null
+
+
+func _clear_cards() -> void:
 	for child: Node in _cards.get_children():
 		_cards.remove_child(child)
 		child.queue_free()
+	_card_texts.clear()
+
+
+# La pagina delle passive (la prima): una fascia per passiva.
+func _show_passives(restart: bool = false) -> void:
+	_signature_page = false
+	_drops.clear()
+	_clear_cards()
 	var passives: Array[PassiveData] = []
 	if _data != null:
 		passives = _data.passives_at(_to_stage)
 	_count = passives.size()
 	for k: int in passives.size():
-		_cards.add_child(_build_card(k, passives[k].display_name, passives[k].description))
+		_add_passive(k, passives[k].display_name, passives[k].description)
 	if passives.is_empty():
-		_cards.add_child(_build_card(0, "Continua", "Questo stadio non ha passive."))
+		_add_passive(0, "Continua", "Questo stadio non ha passive.")
 	_passive_title.text = "Scegli la passiva del nuovo stadio"
-	_help.text = "Clic su una passiva, o tasti 1, 2. Il gioco è fermo finché non scegli."
 	_page_seconds = 0.0
+	_back_button.visible = false
+	_light(0)
+	_place_cards()
+	if _data != null:
+		_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details, restart)
+		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio · clic o tasti 1, 2" % [_data.name_at(_from_stage), _data.name_at(_to_stage)], restart)
 
 
 # La pagina della firma: i posti sono pieni, quale mossa di catalogo lascia
-# il posto alla firma? Una carta per posto; le firme ci sono ma non si scelgono.
+# il posto alla firma? Una fascia bassa per posto; le firme ci sono ma non si scelgono.
 func _show_signature_page() -> void:
 	_signature_page = true
 	var signature: TechniqueData = _waiting_signatures[_drops.size()]
-	for child: Node in _cards.get_children():
-		_cards.remove_child(child)
-		child.queue_free()
+	_clear_cards()
 	_slot_moves = _owned_moves()
 	_count = _slot_moves.size()
 	for k: int in _slot_moves.size():
 		var move: TechniqueData = _slot_moves[k]
 		var element: TypeData = move.element_in(_data, _to_stage)
 		var element_name: String = element.display_name if element != null else ""
+		var blocked: String = ""
 		if _data.is_signature(move):
-			_cards.add_child(_build_card(k, "◆ %s" % move.display_name, "%s · Firma: non si toglie" % element_name, true))
+			blocked = "Firma ◆ · non si toglie"
+			_card_texts.append("[%d] | ◆ %s | %s · Firma: non si toglie" % [k + 1, move.display_name, element_name])
 		elif _drops.has(move):
-			_cards.add_child(_build_card(k, move.display_name, "%s · Già scelta per un'altra firma" % element_name, true))
+			blocked = "Già scelta per un'altra firma"
+			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, move.display_name, element_name])
 		else:
-			_cards.add_child(_build_card(k, move.display_name, "\n".join(PackedStringArray(["%s · %s · Lascia il posto" % [element_name, TechniqueInfo.describe(move, element)], TechniqueInfo.duel_line(move)])).strip_edges()))
+			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element)], TechniqueInfo.duel_line(move)])).strip_edges())
+		var card: ChoiceRibbon = ChoiceRibbon.new()
+		card.ribbon_width = SLOT_WIDTH
+		card.compact = true
+		card.setup(str(k + 1), element.color if element != null else GOLD, null, MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades()), k * CARD_STAGGER)
+		card.enabled = blocked == ""
+		card.pressed.connect(func() -> void: _pick(k))
+		_cards.add_child(card)
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
-	_help.text = "Clic su una mossa, o tasti 1-4. Le firme ◆ non si tolgono. Esc: torna alle passive. La mossa che lasci perde ricarica e potenziamenti."
 	_page_seconds = 0.0
+	_back_button.visible = true
+	_place_cards()
+	var numbers: String = MoveChoice.numbers_line(signature).to_lower()
+	_header.announce("Quale mossa lascia il posto a %s?" % signature.display_name, "Entra %s%s · le firme ◆ non si tolgono" % [signature.display_name, " · " + numbers if numbers != "" else ""], false, ChoiceHeader.NORMAL_SIZE, _back_button.size.x)
+	_back_button.position = _header.mini_position(_back_button.size)
+	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, WARNING_TEXT)
+
+
+# La fascia di una passiva: nome e cosa fa.
+func _add_passive(index: int, title: String, description: String) -> void:
+	var facts: ChoiceFacts = ChoiceFacts.new()
+	facts.tag = "PASSIVA"
+	facts.who = _data.name_at(_to_stage) if _data != null else ""
+	facts.title = title
+	facts.sentence = description
+	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.setup(str(index + 1), _color, null, facts, index * CARD_STAGGER)
+	card.pressed.connect(func() -> void: _pick(index))
+	card.mouse_entered.connect(func() -> void: _light(index))
+	_cards.add_child(card)
+	_card_texts.append("[%d] | %s | %s" % [index + 1, title, description])
+
+
+# Tiene accesa la fascia della passiva sotto il mouse (all'apertura la prima).
+func _light(index: int) -> void:
+	if _signature_page:
+		return
+	var cards: Array[ChoiceCard] = shown_choice_cards()
+	for k: int in cards.size():
+		cards[k].lit = k == index
+
+
+# Mette le fasce una sotto l'altra, ognuna un po' più a destra.
+func _place_cards() -> void:
+	var middle: float = _cards.size.x * 0.5
+	var from: Vector2 = SLOTS_AT if _signature_page else PASSIVES_AT
+	var step: float = SLOT_STEP if _signature_page else PASSIVE_STEP
+	var gap: float = SLOT_GAP if _signature_page else PASSIVE_GAP
+	var y: float = from.y
+	var index: int = 0
+	for card: ChoiceCard in shown_choice_cards():
+		card.position = Vector2(middle + from.x + step * index, y)
+		y += card.size.y + gap
+		index += 1
+	if _back_button != null and _header != null:
+		_back_button.position = _header.mini_position(_back_button.size)
 
 
 func _build() -> void:
@@ -310,89 +461,51 @@ func _build() -> void:
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.theme = ElectricUi.theme()
 	add_child(_screen)
-	var backdrop: ColorRect = ColorRect.new()
-	backdrop.color = Color(0.03, 0.04, 0.08, 0.94)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(backdrop)
-	var layout: VBoxContainer = VBoxContainer.new()
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.alignment = BoxContainer.ALIGNMENT_CENTER
-	layout.add_theme_constant_override(&"separation", 22)
-	_screen.add_child(layout)
-	_title = _label("EVOLUZIONE!", 80, Color.WHITE)
-	layout.add_child(_title)
-	# Il mostro di prima, la freccia, il mostro nuovo.
-	var change: HBoxContainer = HBoxContainer.new()
-	change.alignment = BoxContainer.ALIGNMENT_CENTER
-	change.add_theme_constant_override(&"separation", 40)
-	layout.add_child(change)
-	var old_box: VBoxContainer = VBoxContainer.new()
-	old_box.alignment = BoxContainer.ALIGNMENT_END
-	change.add_child(old_box)
-	_old_picture = _picture(OLD_SPRITE_SIZE)
-	_old_picture.modulate = Color(1.0, 1.0, 1.0, 0.75)
-	old_box.add_child(_old_picture)
-	_old_name = _label("", 28, Color(1.0, 1.0, 1.0, 0.7))
-	old_box.add_child(_old_name)
-	var arrow: Label = _label("→", 72, Color(1.0, 1.0, 1.0, 0.8))
-	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	change.add_child(arrow)
-	var new_box: VBoxContainer = VBoxContainer.new()
-	new_box.alignment = BoxContainer.ALIGNMENT_END
-	change.add_child(new_box)
-	_new_picture = _picture(NEW_SPRITE_SIZE)
-	new_box.add_child(_new_picture)
-	_new_name = _label("", 40, Color.WHITE)
-	new_box.add_child(_new_name)
-	_lines = _label("", 24, Color(1.0, 1.0, 1.0, 0.85))
-	layout.add_child(_lines)
-	_passive_title = _label("Scegli la passiva del nuovo stadio", 30, Color(0.85, 0.8, 1.0))
-	layout.add_child(_passive_title)
-	_cards = HBoxContainer.new()
-	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards.add_theme_constant_override(&"separation", 28)
-	layout.add_child(_cards)
-	_help = _label("Clic su una passiva, o tasti 1, 2. Il gioco è fermo finché non scegli.", 22, Color(1.0, 1.0, 1.0, 0.6))
-	layout.add_child(_help)
+	# Il velo prende i clic (il gioco sotto non li riceve) e lascia accesa la
+	# striscia dei mostri.
+	_veil = Control.new()
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil.draw.connect(_draw_veil)
+	_screen.add_child(_veil)
+	_poster = ChoicePoster.new()
+	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_poster)
+	_header = ChoiceHeader.new()
+	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_header)
+	_cards = Control.new()
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cards.resized.connect(_place_cards)
+	_screen.add_child(_cards)
+	_back_button = ChoiceMini.new()
+	_back_button.setup("Esc", "Passive")
+	_back_button.pressed.connect(func() -> void:
+		if _signature_page and _page_seconds >= ACCEPT_DELAY:
+			_show_passives())
+	_back_button.visible = false
+	_screen.add_child(_back_button)
+	# Le scritte di prima, per le prove: non si vedono.
+	_old_name = _hidden_label()
+	_new_name = _hidden_label()
+	_lines = _hidden_label()
+	_passive_title = _hidden_label()
 
 
-func _build_card(index: int, title: String, description: String, dim: bool = false) -> Button:
-	var button: Button = Button.new()
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = CARD_SIZE if not _signature_page else SLOT_CARD_SIZE
-	button.pressed.connect(func() -> void: _pick(index))
-	# Veste Elettrico (2026-12-19): carte inclinate del colore dell'elemento,
-	# accese col mouse sopra; le firme nella pagina della firma spente.
-	ElectricUi.dress_button(button, _color, dim, 0.06)
-	var box: VBoxContainer = VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
-	box.add_theme_constant_override(&"separation", 10)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	button.add_child(box)
-	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
-	box.add_child(_label(title, 32, Color.WHITE))
-	var text: Label = _label(description, 20, Color(1.0, 1.0, 1.0, 0.85))
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(text)
-	return button
-
-
-func _picture(size: float) -> TextureRect:
-	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(size, size)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return picture
-
-
-# Le scritte grandi (dalla grandezza 28) col carattere dei titoli, in corsivo.
-func _label(text: String, size: int, color: Color) -> Label:
+func _hidden_label() -> Label:
 	var label: Label = Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ElectricUi.dress_label(label, size + (6 if size >= 28 else 0), color, size >= 28)
+	label.visible = false
+	_screen.add_child(label)
 	return label
+
+
+# Il velo: pieno fin sopra la striscia dei mostri, poi sfuma a niente.
+func _draw_veil() -> void:
+	var view: Vector2 = _veil.size
+	var full: float = maxf(view.y - VEIL_FULL_ABOVE, 0.0)
+	var ends: float = maxf(view.y - VEIL_ENDS_ABOVE, full)
+	var clear: Color = Color(VEIL_COLOR, 0.0)
+	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL_COLOR)
+	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
+			PackedColorArray([VEIL_COLOR, VEIL_COLOR, clear, clear]))

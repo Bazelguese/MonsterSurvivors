@@ -283,3 +283,5 @@ ghost = true
 [connection signal="monster_names_changed" from="Squad" to="FocusConstellation" method="on_monster_names_changed"]
 [connection signal="shot_framed" from="CameraRig" to="FocusConstellation" method="on_shot_framed"]
 [connection signal="technique_launched" from="Squad" to="FocusConstellation" method="on_technique_launched"]
+[connection signal="aim_counted" from="AimPreview" to="FocusCutIn" method="on_aim_counted"]
+[connection signal="focus_cost_changed" from="TimeSystem" to="FocusCutIn" method="on_focus_cost_changed"]

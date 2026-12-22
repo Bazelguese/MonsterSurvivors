@@ -1,0 +1,190 @@
+extends Node
+## Prova della schermata dell'evoluzione rifatta (schermate di scelta, passo
+## P4 del piano in docs/DIARIO.md). Solo la schermata: la prova le dà gli
+## stessi messaggi che le arrivano in partita (la talpa che evolve allo stadio
+## 2, prima con un posto libero e poi coi posti pieni e una mossa potenziata)
+## e controlla fascia, foglietto dei numeri, schede delle passive, pagina
+## della firma con le carte perse, tasti, clic ed Esc. Quando si apre e cosa
+## succede dopo lo provano test_evolution e test_learn_moves.
+## Scena: scenes/tests/test_evolution_screen.tscn. Opzioni dopo "--":
+## --quit-at-end; --pose=1 (le passive) e --pose=2 (la firma coi posti pieni).
+
+const MOLE: int = 0
+
+@onready var _screen: EvolutionScreen = $EvolutionScreen
+
+var _data: MonsterData
+var _moves: Array[TechniqueData] = []
+var _picked: Array[int] = []
+var _drops: Array = []
+var _bad: int = 0
+var _checks: int = 0
+var _failed: int = 0
+
+
+func _ready() -> void:
+	var pose: int = 0
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pose="):
+			pose = int(arg.trim_prefix("--pose="))
+	_screen.passive_picked.connect(func(index: int) -> void: _picked.append(index))
+	_screen.signature_drop_picked.connect(func(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void: _drops.append([monster, signature, dropped]))
+	_screen.choice_refused.connect(func() -> void: _bad += 1)
+	_data = load("res://data/monsters/talpa_geode.tres") as MonsterData
+	_moves = _data.signature_moves_at(0).duplicate()
+	for move: TechniqueData in _data.first_start_moves(3):
+		_moves.append(move)
+	await get_tree().process_frame
+	print("Prova della schermata dell'evoluzione")
+	if pose > 0:
+		_send_squad(_moves.size())
+		_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+		if pose == 2:
+			await _settle()
+			await _press_key(KEY_1)
+		return
+	await _check_passives()
+	await _check_signature()
+	print("Schermata dell'evoluzione: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _check(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failed += 1
+	print("  %s %s" % ["ok" if ok else "NO", what])
+
+
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
+
+
+func _settle() -> void:
+	await get_tree().create_timer(EvolutionScreen.ACCEPT_DELAY + 0.1).timeout
+
+
+# La squadra dice le mosse della talpa (le prime count) e i loro potenziamenti:
+# l'ultima ha preso due carte.
+func _send_squad(count: int) -> void:
+	var moves: Array[TechniqueData] = _moves.slice(0, count)
+	var owners: Array[MonsterData] = []
+	var slots: PackedInt32Array = PackedInt32Array()
+	var upgrades: Array = []
+	for k: int in moves.size():
+		owners.append(_data)
+		slots.append(MOLE)
+		upgrades.append({})
+	upgrades[moves.size() - 1] = {&"damage": 1, &"cooldown": 1}
+	_screen.on_techniques_ready(moves, owners, slots)
+	_screen.on_technique_upgrades_changed(upgrades)
+
+
+func _press_key(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _click(at: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	get_viewport().push_input(motion, true)
+	await _frames(1)
+	for pressed: bool in [true, false]:
+		var click: InputEventMouseButton = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		get_viewport().push_input(click, true)
+		await _frames(2)
+
+
+func _fit(cards: Array[ChoiceCard]) -> bool:
+	for card: ChoiceCard in cards:
+		for text: Array in card.measured_texts():
+			if float(text[2]) > float(text[3]) + 0.5:
+				return false
+	return true
+
+
+func _check_passives() -> void:
+	# Con un posto libero: la firma nuova entra da sola.
+	_send_squad(3)
+	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+	await _frames(2)
+	var header: ChoiceHeader = _screen.header()
+	var poster: ChoicePoster = _screen.poster()
+	var title: String = "%s evolve in %s" % [_data.name_at(0), _data.name_at(1)]
+	_check(_screen.shown_page() == "passive" and header.shown_title() == "Evoluzione" and header.shown_hint().begins_with(title), "in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
+	_check(poster.shown_name() == _data.name_at(1) and poster.shown_picture() == _data.sprite_at(1) and poster.shown_before() == _data.name_at(0) and poster.shown_info().contains("stadio 1 → 2") and poster.shown_info().contains("statistiche +"), "il poster: %s grande, %s piccolo con la freccia, \"%s\"" % [poster.shown_name(), poster.shown_before(), poster.shown_info()])
+	_check((_screen.get("_old_name") as Label).text == _data.name_at(0) and (_screen.get("_new_name") as Label).text == _data.name_at(1), "sotto i due mostri i loro nomi")
+	var rows: Array[PackedStringArray] = _screen.info_rows()
+	var signature: TechniqueData = _data.stage_signature_moves(1)[0]
+	_check(rows.size() == 3 and rows[0] == PackedStringArray(["STADIO", "1 → 2"]) and rows[1][0] == "STATISTICHE" and rows[1][1].begins_with("+") and rows[2][1].begins_with(signature.display_name) and rows[2][1].contains("ricarica"),
+			"il foglietto: %s" % " / ".join(rows.map(func(row: PackedStringArray) -> String: return " ".join(row))))
+	_check((_screen.get("_lines") as Label).text.contains("Firma nuova: %s" % signature.display_name) and poster.shown_detail().contains("Firma nuova: %s · danno " % signature.display_name) and poster.shown_detail().ends_with("Come ci è arrivato: livello 5"), "sul poster la firma nuova coi numeri e come ci è arrivato; le righe di prima restano per le altre prove")
+	var passives: Array[PassiveData] = _data.passives_at(1)
+	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
+	var texts: PackedStringArray = _screen.shown_cards()
+	_check(cards.size() == passives.size() and cards[0] is ChoiceRibbon and cards[0].facts.tag == "PASSIVA" and cards[0].facts.title == passives[0].display_name and cards[0].facts.sentence == passives[0].description and _fit(cards), "una fascia per passiva, col nome e cosa fa (%s, %s)" % [cards[0].facts.title, cards[1].facts.title])
+	_check(cards[0].lit and not cards[1].lit and cards[1].position.x > cards[0].position.x and cards[1].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "le fasce a scalare dentro lo schermo, accesa la prima")
+	_check(texts[0] == "Scegli la passiva del nuovo stadio" and texts[1] == "[1] | %s | %s" % [passives[0].display_name, passives[0].description], "i testi che leggono le altre prove sono quelli di prima")
+	# Il velo lascia libera la striscia dei mostri, e le schede stanno sopra.
+	var view: float = get_viewport().get_visible_rect().size.y
+	_check(cards[1].get_global_rect().end.y < view - EvolutionScreen.VEIL_FULL_ABOVE + 1.0, "le fasce stanno sopra la parte piena del velo")
+	await _press_key(KEY_2)
+	_check(_picked.is_empty(), "un tasto premuto subito non sceglie")
+	await _settle()
+	await _click(_screen.click_point(1))
+	_check(_picked == [1] and _drops.is_empty(), "clic sulla seconda passiva: scelta, nessuna mossa da togliere")
+	_screen.on_evolution_changed(false)
+	_check(_screen.shown_page() == "" and not (_screen.get("_screen") as Control).visible, "finita l'evoluzione la schermata si chiude")
+
+
+func _check_signature() -> void:
+	# Coi posti pieni: dopo la passiva si sceglie chi lascia il posto alla firma.
+	_picked.clear()
+	_send_squad(_moves.size())
+	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+	await _settle()
+	await _press_key(KEY_1)
+	await _frames(2)
+	var signature: TechniqueData = _data.stage_signature_moves(1)[0]
+	var header: ChoiceHeader = _screen.header()
+	_check(_screen.shown_page() == "firma" and _picked.is_empty() and header.shown_title() == "Quale mossa lascia il posto a %s?" % signature.display_name and header.shown_hint().begins_with("Entra %s · danno " % signature.display_name) and _screen.poster().shown_detail() == EvolutionScreen.WARNING_TEXT, "tasto 1 coi posti pieni: in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
+	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
+	var texts: PackedStringArray = _screen.shown_cards()
+	_check(cards.size() == 4 and not cards[0].enabled and cards[0].facts.tag.contains("NON SI TOGLIE") and cards[3].enabled and _fit(cards), "quattro fasce: la firma grigia con \"non si toglie\", le altre si possono scegliere")
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	_check((cards[3] as ChoiceRibbon).compact and cards[3].get_global_rect().end.x <= view.x and cards[3].get_global_rect().end.y <= view.y - EvolutionScreen.VEIL_ENDS_ABOVE and cards[3].position.y >= cards[2].position.y + cards[2].size.y, "le quattro fasce basse stanno una sotto l'altra, dentro lo schermo e sopra la striscia dei mostri")
+	_check(texts[0].contains("Firma nuova: %s" % signature.display_name) and texts[1].contains("◆ %s" % _moves[0].display_name) and texts[1].contains("non si toglie") and texts[4].contains("Lascia il posto"), "i testi che leggono le altre prove sono quelli di prima")
+	var last: PackedStringArray = PackedStringArray()
+	for row: PackedStringArray in cards[3].facts.rows:
+		last.append("%s %s" % [row[0], row[2]])
+	_check(cards[3].facts.rows[cards[3].facts.rows.size() - 1] == PackedStringArray(["CARTE PERSE", "", "2", ""]) and cards[1].facts.rows[cards[1].facts.rows.size() - 1][2] == "0", "la mossa potenziata due volte dice che si perdono 2 carte (%s)" % ", ".join(last))
+	_check(_screen.signature_choices() == PackedInt32Array([1, 2, 3]), "si possono togliere le tre mosse di catalogo")
+	_check(cards[3].facts.duel == TechniqueInfo.duel_line(_moves[3]) and texts[4].contains(cards[3].facts.duel), "ogni scheda ha la frase del duello della sua mossa (%s)" % cards[3].facts.duel)
+	await _settle()
+	await _click(_screen.click_point(0))
+	_check(_bad == 1 and _drops.is_empty(), "clic sulla firma: rifiutato, col suo segnale")
+	await _press_key(KEY_ESCAPE)
+	_check(_screen.shown_page() == "passive" and header.shown_title() == "Evoluzione" and _screen.poster().shown_detail().contains("Come ci è arrivato"), "Esc torna alle passive")
+	await _settle()
+	await _press_key(KEY_1)
+	await _settle()
+	await _click(_screen.click_point(-1))
+	_check(_screen.shown_page() == "passive", "anche il comando \"Esc Passive\" col clic")
+	await _settle()
+	await _press_key(KEY_2)
+	await _settle()
+	await _press_key(KEY_4)
+	_check(_drops.size() == 1 and _drops[0][0] == MOLE and _drops[0][1] == signature and _drops[0][2] == _moves[3] and _picked == [1], "passiva 2, poi tasto 4: %s lascia il posto a %s, e la passiva scelta è la seconda" % [_moves[3].display_name, signature.display_name])

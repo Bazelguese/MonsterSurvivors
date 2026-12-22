@@ -365,3 +365,5 @@ sounds = NodePath("../Sounds")
 [connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
 [connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
 [connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]
+[connection signal="aim_counted" from="AimPreview" to="FocusCutIn" method="on_aim_counted"]
+[connection signal="focus_cost_changed" from="TimeSystem" to="FocusCutIn" method="on_focus_cost_changed"]
