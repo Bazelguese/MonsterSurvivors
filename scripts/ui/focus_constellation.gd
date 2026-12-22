@@ -30,6 +30,9 @@ const NAME_LEFT: float = 70.0
 const NAME_FROM_BOTTOM: float = 210.0
 const NAME_PLATE: Vector2 = Vector2(640.0, 92.0)
 
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
+
 @onready var _canvas: Control = %Canvas
 
 var _techniques: Array[TechniqueData] = []
@@ -155,7 +158,7 @@ func _draw() -> void:
 		return
 	var points: Array[Vector2] = []
 	for star: Dictionary in _stars:
-		var world: Vector3 = Vector3(star.at.x, STAR_HEIGHT, star.at.y)
+		var world: Vector3 = TerrainData.ground(terrain, star.at, STAR_HEIGHT)
 		points.append(Vector2(-10000.0, -10000.0) if camera.is_position_behind(world) else camera.unproject_position(world))
 	for k: int in range(1, points.size()):
 		var share: float = 1.0 - pow(1.0 - clampf(_stars[k].age / LINE_SECONDS, 0.0, 1.0), 3.0)
@@ -174,7 +177,7 @@ func _draw() -> void:
 
 
 func _screen(camera: Camera3D, world: Vector2) -> Vector2:
-	var at: Vector3 = Vector3(world.x, STAR_HEIGHT, world.y)
+	var at: Vector3 = TerrainData.ground(terrain, world, STAR_HEIGHT)
 	return Vector2(-10000.0, -10000.0) if camera.is_position_behind(at) else camera.unproject_position(at)
 
 

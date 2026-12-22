@@ -10,7 +10,11 @@ extends Node3D
 ## steso a terra, fermo nel mondo (come le ombre). Tutto arriva dai segnali
 ## di MonsterHealth e della Squadra; i pezzi sono creati all'avvio e riusati.
 
-const MAX_MONSTERS: int = 4
+const MAX_MONSTERS: int = 6
+## Sulle colline il cerchio del rialzo si piega: in quante parti, e quanto in
+## più sta sopra il terreno.
+const RING_CUTS: int = 7
+const RING_HILL_LIFT: float = 0.04
 ## La barretta: grandezza del disegno (pixel) e nel mondo (unità), e quanto
 ## sotto i piedi sta il suo centro (verso la camera, lungo il suo "su").
 const BAR_CANVAS: Vector2i = Vector2i(256, 48)
@@ -28,6 +32,8 @@ const SELF_RING_COLOR: Color = Color(0.85, 0.85, 0.92, 0.75)
 const TAMER_RING_COLOR: Color = Color(0.5, 1.0, 0.55, 0.95)
 
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 var _bars: Array[BarCanvas] = []
 var _bar_quads: Array[MeshInstance3D] = []
@@ -36,6 +42,18 @@ var _ring_quads: Array[MeshInstance3D] = []
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _max: PackedFloat32Array = PackedFloat32Array()
 var _down: PackedByteArray = PackedByteArray()
+
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva: niente barrette per chi
+## è fuori.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	for k: int in _bar_quads.size():
+		_refresh(k)
 var _positions: PackedVector2Array = PackedVector2Array()
 var _basis: Basis = Basis.IDENTITY
 var _view_tilt: float = 0.0
@@ -115,6 +133,15 @@ func _quad(canvas: Control, canvas_size: Vector2i, world_size: Vector2, on_top: 
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	material.albedo_texture = viewport.get_texture()
 	quad.material_override = material
+	if terrain != null and not on_top:
+		mesh.subdivide_width = RING_CUTS
+		mesh.subdivide_depth = RING_CUTS
+		var decal: ShaderMaterial = ShaderMaterial.new()
+		decal.shader = load("res://shaders/ground_decal.gdshader") as Shader
+		decal.set_shader_parameter(&"picture", viewport.get_texture())
+		decal.render_priority = material.render_priority
+		TerrainData.teach(terrain, decal)
+		quad.material_override = decal
 	quad.visible = false
 	add_child(quad)
 	return quad
@@ -204,8 +231,9 @@ func shown() -> Array[Dictionary]:
 # La barretta si vede se il mostro è ferito o a terra; il cerchio se è a terra.
 func _refresh(k: int) -> void:
 	var down: bool = _down[k] == 1
-	_bar_quads[k].visible = down or _life[k] < _max[k] - 0.01
-	_ring_quads[k].visible = down
+	var out: bool = ReserveSystem.is_out(_field, k)
+	_bar_quads[k].visible = not out and (down or _life[k] < _max[k] - 0.01)
+	_ring_quads[k].visible = down and not out
 	_place(k)
 
 
@@ -218,12 +246,12 @@ func _place_all() -> void:
 func _place(k: int) -> void:
 	if k >= _positions.size():
 		return
-	var feet: Vector3 = Vector3(_positions[k].x, 0.0, _positions[k].y)
+	var feet: Vector3 = TerrainData.ground(terrain, _positions[k])
 	var bar_height: float = (_bar_quads[k].mesh as QuadMesh).size.y
 	# Subito sotto i piedi sullo schermo (si disegna sopra a tutto).
 	_bar_quads[k].transform = Transform3D(_basis, feet - _basis.y * (BAR_BELOW_FEET + bar_height * 0.5))
 	# Il cerchio steso a terra (il quad guarda in su), fermo nel mondo.
-	_ring_quads[k].transform = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).orthonormalized(), feet + Vector3(0.0, 0.03, 0.0))
+	_ring_quads[k].transform = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).orthonormalized(), feet + Vector3(0.0, 0.03 if terrain == null else 0.03 + RING_HILL_LIFT, 0.0))
 
 
 func _set_tilt(tilt_degrees: float) -> void:

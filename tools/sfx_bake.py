@@ -843,7 +843,18 @@ def monster_revived():
     return finish(room(notes + sparkle, size=0.9, mix=0.3, tail=0.4))
 
 
+def monster_swap():
+    """Cambio con la riserva: un soffio che scende (chi esce) e uno che sale
+    con due note (chi entra)."""
+    t = seconds(0.75)
+    out = bandpass(noise(t.size, 421), glide(t, 1800.0, 400.0), glide(t, 5200.0, 1200.0)) * envelope(t, 0.02, 0.12)
+    back = bandpass(noise(t.size, 422), glide(t, 300.0, 2200.0), glide(t, 1000.0, 7000.0)) * swell(t, 0.45, 1.6)
+    notes = melody(0.75, [(0.2, 440.0, 0.16, 0.1, "lead", 0.5), (0.32, 659.25, 0.35, 0.25, "lead", 0.6)])
+    return finish(room(out * 0.7 + back * 0.5 + notes, size=0.7, mix=0.2, tail=0.25))
+
+
 SOUNDS = {
+    "monster_swap": monster_swap,
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
     "duel_dodge": duel_dodge,

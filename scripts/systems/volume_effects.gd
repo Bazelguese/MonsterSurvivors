@@ -90,6 +90,10 @@ const MIN_TILT_SIN: float = 0.17
 @export var config: VolumeEffectsConfig
 ## Per l'inclinazione di partenza della camera (poi arriva da tilt_changed).
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
+## In quante parti si divide un'ombra per lato, per piegarsi sul pendio.
+const SHADOW_CUTS: int = 5
 
 # I fogli di tutti gli effetti, ognuno col suo MultiMesh.
 var _sheets: Array[VfxSheet] = []
@@ -193,7 +197,10 @@ func _ready() -> void:
 				_sheets.append(sheet)
 	_sheet_counts.resize(_sheets.size())
 	for sheet: VfxSheet in _sheets:
-		var multimesh: MultiMesh = _new_multimesh(sheet.material(config.ramps, config.brightness), config.layer_pool, false)
+		var material: ShaderMaterial = sheet.material(config.ramps, config.brightness)
+		var multimesh: MultiMesh = _new_multimesh(material, config.layer_pool, false)
+		if sheet.flat:
+			TerrainData.bend_sheet(terrain, multimesh.mesh as QuadMesh, material)
 		_sheet_meshes.append(multimesh)
 		var buffer: PackedFloat32Array = PackedFloat32Array()
 		buffer.resize(config.layer_pool * SHEET_STRIDE)
@@ -256,6 +263,10 @@ func _ready() -> void:
 	var shade: ShaderMaterial = ShaderMaterial.new()
 	shade.shader = load("res://shaders/vfx_shadow.gdshader") as Shader
 	_shadow_mesh = _new_multimesh(shade, pool, true)
+	if terrain != null:
+		TerrainData.teach(terrain, flying)
+		TerrainData.teach(terrain, shade)
+		(_shadow_mesh.mesh as QuadMesh).subdivide_width = SHADOW_CUTS
 	_shadow_buffer.resize(pool * STRIDE)
 
 
@@ -664,6 +675,12 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			y_axis = view.y
 			z_axis = view.z
 			nearer = (sheet.frame_size.y - sheet.origin.y) * unit_across * nearer_per_unit
+			if terrain != null:
+				nearer = TerrainData.nearer(terrain, _l_pos[k], (sheet.frame_size.y - sheet.origin.y) * unit_across, view)
+		# La quota del terreno sotto il suo punto (i fogli stesi li alza lo shader).
+		var ground: float = 0.0
+		if terrain != null:
+			ground = GroundShapes.HILL_LIFT if sheet.flat else terrain.height_at(_l_pos[k])
 		var flies: bool = _l_flags[k] & LAYER_FLIES != 0
 		var frame: float = 0.0
 		var shown: float = _l_shown[k]
@@ -673,6 +690,16 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			var aim: Vector3 = _l_vel[k]
 			if aim.length_squared() < 0.0001:
 				aim = Vector3(_l_dir[k].x, 0.0, _l_dir[k].y)
+			if terrain != null and _l_flags[k] & LAYER_SPANS != 0:
+				# Lungo quanto il colpo: va dal terreno di qui a quello in fondo,
+				# e se in mezzo c'è una gobba le passa sopra.
+				var span: Vector2 = _l_dir[k] * (sheet.radius * _l_scale[k])
+				var far: float = terrain.height_at(_l_pos[k] + span)
+				aim = Vector3(span.x, far - ground, span.y)
+				var hump: float = 0.0
+				for part: float in [0.25, 0.5, 0.75]:
+					hump = maxf(hump, terrain.height_at(_l_pos[k] + span * part) - lerpf(ground, far, part))
+				ground += hump
 			x_axis = aim.normalized()
 			y_axis = view.z.cross(x_axis)
 			y_axis = y_axis.normalized() if y_axis.length_squared() > 0.0001 else view.y
@@ -682,6 +709,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			# Se la sua parte bassa finirebbe sotto il pavimento, conta come più vicino.
 			var below: float = (sheet.frame_size.y - sheet.origin.y) * unit_across * y_axis.y - _l_lift[k]
 			nearer = maxf(below, 0.0) / maxf(y_axis.y, MIN_TILT_SIN) * nearer_per_unit
+			if terrain != null:
+				nearer = TerrainData.nearer(terrain, _l_pos[k], maxf(below, 0.0) / maxf(y_axis.y, MIN_TILT_SIN), view)
 			var faint: float = 1.0 - _l_lift[k] / config.shadow_height
 			var on_ground: Vector2 = Vector2(x_axis.x, x_axis.z)
 			if _l_flags[k] & LAYER_SPANS != 0:
@@ -701,7 +730,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 					_flier_shadows += 1
 		else:
 			frame = _frame(sheet, _l_age[k], _l_duration[k], _l_phase[k], _l_flags[k] & LAYER_LASTS != 0)
-		var center: Vector3 = Vector3(_l_pos[k].x, GroundShapes.HEIGHT + _l_lift[k], _l_pos[k].y) \
+		var center: Vector3 = Vector3(_l_pos[k].x, GroundShapes.HEIGHT + _l_lift[k] + ground, _l_pos[k].y) \
 				+ x_axis * ((sheet.frame_size.x * 0.5 - sheet.origin.x) * unit) \
 				+ y_axis * ((sheet.origin.y - sheet.frame_size.y * 0.5) * unit_across)
 		var wide: float = sheet.frame_size.x * unit

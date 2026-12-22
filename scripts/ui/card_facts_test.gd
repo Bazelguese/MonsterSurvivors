@@ -405,7 +405,7 @@ func _check_screen() -> void:
 	_rerolls = 0
 	await _press_key(KEY_4)
 	var fresh: Array[ChoiceCard] = _screen.shown_cards()
-	_check(_rerolls == 1 and fresh.size() == 3 and not fresh.has(old[0]) and _screen._open, "tasto 4: rimescolata, tre schede nuove")
+	_check(_rerolls == 1 and fresh.size() == 3 and not fresh.has(old[0]) and _screen._open, "tasto 4: rimescolata, tre schede nuove (rimescolate %d, schede %d, aperta %s, mossa da imparare \"%s\")" % [_rerolls, fresh.size(), _screen._open, _learn.shown_page()])
 	await _press_key(KEY_1)
 	await get_tree().create_timer(0.6).timeout
 	await _refuse_learning()

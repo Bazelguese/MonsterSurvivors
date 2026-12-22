@@ -130,6 +130,10 @@ var _held_by_evolution: bool = false
 var _skips_left: int = 0
 var _skip_reason: String = ""
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
 
 func _ready() -> void:
 	_rerolls_left = config.rerolls_per_run
@@ -164,12 +168,30 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		_squad[slot] = owners[k]
 		if k < techniques.size() and techniques[k] != null:
 			(_squad_moves[slot] as Array[TechniqueData]).append(techniques[k].source_file())
-	for data: MonsterData in _squad:
-		if data == null:
+	_refresh_types()
+
+
+## Da collegare al segnale field_changed della riserva: le carte sono solo per
+## chi è in campo.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	_refresh_types()
+
+
+# Gli elementi di chi è in campo, per le carte delle reazioni.
+func _refresh_types() -> void:
+	_squad_types.clear()
+	for slot: int in _squad.size():
+		if not _can_get_cards(slot):
 			continue
-		for element: TypeData in data.elements():
+		for element: TypeData in _squad[slot].elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
+
+
+# Se il mostro dello slot c'è ed è in campo.
+func _can_get_cards(slot: int) -> bool:
+	return slot >= 0 and slot < _squad.size() and _squad[slot] != null and not ReserveSystem.is_out(_field, slot)
 
 
 ## Da collegare al segnale technique_upgrades_changed della squadra: il conto
@@ -424,8 +446,9 @@ func _kind_shares() -> PackedFloat32Array:
 func _candidates() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var top_level: int = 1
-	for monster_level: int in _monster_levels:
-		top_level = maxi(top_level, monster_level)
+	for slot: int in _squad.size():
+		if _can_get_cards(slot):
+			top_level = maxi(top_level, _level_of(slot))
 	for candidate: CardData in config.cards:
 		match candidate.kind:
 			CardData.Kind.TECHNIQUE:
@@ -433,11 +456,11 @@ func _candidates() -> Array[Dictionary]:
 					list.append({card = candidate, monster = slot, weight = 1.0})
 			CardData.Kind.NEW_MOVE:
 				for slot: int in _squad.size():
-					if _squad[slot] != null and not new_moves_of(slot).is_empty():
+					if _can_get_cards(slot) and not new_moves_of(slot).is_empty():
 						list.append({card = candidate, monster = slot, weight = 1.0})
 			CardData.Kind.UPGRADE:
 				for slot: int in _squad.size():
-					if _squad[slot] != null and not upgrade_options_of(slot).is_empty():
+					if _can_get_cards(slot) and not upgrade_options_of(slot).is_empty():
 						list.append({card = candidate, monster = slot, weight = 1.0})
 			CardData.Kind.REACTION:
 				if candidate.reaction != null and _squad_types.has(candidate.reaction.element_a) and _squad_types.has(candidate.reaction.element_b):
@@ -448,12 +471,12 @@ func _candidates() -> Array[Dictionary]:
 				if not _levels_known:
 					continue
 				for slot: int in _squad.size():
-					if _squad[slot] != null:
+					if _can_get_cards(slot):
 						var behind: int = top_level - _level_of(slot)
 						list.append({card = candidate, monster = slot, weight = 1.0 + config.behind_weight_per_level * behind})
 			CardData.Kind.STAT:
 				for slot: int in _squad.size():
-					if _squad[slot] != null:
+					if _can_get_cards(slot):
 						list.append({card = candidate, monster = slot, weight = 1.0})
 	return list
 
@@ -602,7 +625,7 @@ func _owners_of(candidate: CardData) -> PackedInt32Array:
 	if candidate.technique == null:
 		return slots
 	for slot: int in _squad_moves.size():
-		if _squad[slot] != null and (_squad_moves[slot] as Array[TechniqueData]).has(candidate.technique):
+		if _can_get_cards(slot) and (_squad_moves[slot] as Array[TechniqueData]).has(candidate.technique):
 			slots.append(slot)
 	return slots
 

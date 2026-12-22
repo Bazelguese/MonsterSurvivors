@@ -36,7 +36,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Title" type="Label" parent="Screen/Layout"]
@@ -92,7 +92,7 @@ text = "Inizia la run"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 18
-text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira). Tab tenuto premuto mostra la scheda completa dei mostri.\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata. F1 mostra il pannello di debug."
+text = "Durante la run: Spazio apre il Focus (i numeri o A / D per il mostro, clic sulla tecnica, clic per confermare la mira). Tab tenuto premuto mostra la scheda completa dei mostri.\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata. F1 mostra il pannello di debug."
 horizontal_alignment = 1
 
 [node name="BossDuel" type="Button" parent="Screen"]

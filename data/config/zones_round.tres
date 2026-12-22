@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ZoneConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+around_radius = 3.0
+field_radius = 7.5
+perimeter_radius = 9.0

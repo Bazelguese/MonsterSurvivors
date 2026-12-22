@@ -3345,3 +3345,163 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Prove.** `test_learn_screen` aggiornata (30 controlli): titolo e riga in alto, poster, fascia della mossa nuova dentro lo schermo, quattro fasce basse a scalare sopra la striscia, frasi di tutte le 90 mosse dentro le fasce basse; `test_card_facts` 43. Passano anche `test_learn_moves`, `test_cards`, `test_evolution`, `test_evolution_screen`, `test_alterations`, `test_upgrades`, `test_move_slots`, `test_start_moves`, `test_pact`, `test_pact_recruit`, `test_medusa_immortal`, `test_line_talpa`, `test_line_tartaruga`, `test_passives`, `test_cut_in`, `test_hud_strip`, `test_playtest_log`.
 - Aperto: il giudizio di Davide; poi M3, l'evoluzione (esempio pronto, da approvare).
 - **Verifica del passo M2:** le 19 prove qui sopra passano, `test_level_up` parte senza errori, le 160 scene partono senza errori di script (tranne `scenes/gate_test.tscn` da sola, come prima). Guardate nel gioco le due pagine (pose 1 e 2 di `test_learn_screen`).
+## 2026-12-21 — Progetto della riserva e dei mostri per classe (da approvare)
+
+- Idea di Davide: ogni classe ha un numero di mostri usabili, i mostri del patto vanno in una riserva e si scambiano; poi mappa 3D e camera libera. Alla proposta di Claude ha risposto "Procedi".
+- Fatto: `docs/PIANO_RISERVA.md`, con regole, strade considerate e piano a passi R1-R7. Solo documenti: gioco e `DESIGN.md` non sono cambiati.
+- Aperto: l'ok di Davide al piano e alle regole segnate "scelta mia". Mappa 3D e camera vengono dopo, partendo da una scena di prova.
+
+## 2026-12-21 — Riserva, passo R1: mostri per classe
+
+- Davide ha approvato il piano della riserva con le regole aggiunte ("Sì procedi continua"). Le regole sono ora in `DESIGN.md`.
+- Fatto: ogni classe porta il suo numero di mostri (Stratega 3, Cacciatore 2 con danno ×1,5, Specialista 4 con danno ×0,75), scritto in `data/classes/`. Nella scelta della squadra il numero segue la classe; passando a una classe con meno posti restano fuori gli ultimi scelti. Con 4 mostri i pulsanti di passive e mosse si stringono (l'elemento della mossa lo dice il colore).
+- Il danno passa dalla Potenza dei mostri: vale da solo per attacchi base, mosse, All-Out e duello.
+- Patto con 4 mostri: il tasto 4 sceglie il quarto, quindi "Indietro" dice solo Esc.
+- La partita automatica sceglie prima la classe, poi i mostri che le servono.
+- Prova nuova `scenes/tests/test_class_squads.tscn` (91 controlli). Ripassate: mosse d'inizio, mosse a livello, suoni, patto, reclutamento, KO, passaggio al duello, registro. Partite automatiche col Cacciatore e con lo Specialista fino dentro il duello, senza errori.
+- Aperto: il giudizio di Davide sulle descrizioni piccole con 4 mostri e sull'equilibrio fra le classi. Prossimo: R2, il duello con 2 e 4 mostri (gira già, ma l'aspetto è da guardare).
+
+## 2026-12-21 — Riserva, passo R2: il duello con 2, 3 e 4 mostri
+
+- Turni, lista delle mosse, bersagli e sconfitta funzionavano già con qualunque numero. Mancava la scena: aveva 3 posti, e il quarto mostro combatteva senza vedersi. Ora i posti dipendono da quanti sono (`SQUAD_PLACES` in `duel_stage.gd`): in 4 stanno su due file sfalsate; con 3 è tutto come prima. Le inquadrature non cambiano.
+- Il riquadro della vita con 4 mostri copriva i piedi del boss: ora le righe si stringono e resta alto come con 3.
+- Prova nuova `scenes/tests/test_duel_sizes.tscn` (107 controlli; `--pose=2|3|4` per guardare). Ripassate le prove del duello, della vita dei mostri, del passaggio e delle classi.
+- Un duello del bot per classe, iniziato subito (F7 a 8 secondi): Cacciatore vince al giro 4, Stratega al 5, Specialista al 6. Una partita sola ciascuno, quindi solo un indizio: nel duello il Focus è uno per tutti e una mossa costa 25 a chiunque, quindi pochi mostri forti lo spendono meglio di tanti deboli.
+- Aperto: se quel vantaggio si sente giocando, decidere con Davide come compensare lo Specialista nel duello. Prossimo: R3, lo stato "in riserva".
+
+## 2026-12-21 — Riserva, passo R3: lo stato "in riserva"
+
+- Sistema nuovo `ReserveSystem` (`scripts/systems/reserve.gd`): dice chi è in campo, posto per posto, e chi in riserva (`field_changed`). I mostri non cambiano mai numero, quindi build e vita restano dove sono; quindici sistemi saltano chi è fuori.
+- Tasto di debug F8: aggiunge un mostro alla riserva finché c'è posto, poi scambia il primo in campo col primo della riserva.
+- Scelte non scritte nel piano, da confermare con Davide: in riserva si fermano anche le ricariche delle mosse; le carte del level-up escono solo per chi è in campo.
+- Prova nuova `scenes/tests/test_reserve.tscn` (56 controlli). Ripassate le prove di patto, reclutamento, KO, vita, evoluzione, mosse, duello e classi; aperte tutte le scene.
+- Prossimo: R4, il cambio nel Focus.
+
+## 2026-12-21 — Riserva, passo R4: il cambio nel Focus
+
+- Nella lista del Focus, sotto le mosse, c'è "Cambia" (tasto G, clic, o W/S e Invio): apre chi è in riserva, con livello e vita, e si sceglie come una mossa. Con la riserva vuota la voce non c'è.
+- Costo e ricarica in `data/config/reserve.tres` (25 Focus, 20 s di gioco). Se il Focus non basta o la ricarica non è finita la voce lo dice, e un suono lo rifiuta. Il Focus delle mosse in coda di chi esce torna.
+- Chi entra spunta da una nuvoletta del suo colore. Suono nuovo `monster_swap`, fatto dal forno.
+- Prova nuova `scenes/tests/test_reserve_swap.tscn` (26 controlli; `--pose=row|swap` per guardare). Ripassate le prove del Focus, dei suoni, delle carte e delle barre dei mostri.
+- Aperto: il suono lo deve giudicare Davide. Prossimo: R5, il patto riempie la riserva.
+
+## 2026-12-21 — Riserva, passo R5: il patto riempie la riserva
+
+- Con un posto libero il patto non chiede più "chi lasci?": si sceglie l'offerta, poi le mosse, e il mostro nuovo va in riserva (la prima pagina lo dice in verde).
+- A riserva piena si sceglie fra tutti, campo e riserva (fino a 6 carte, tasti 1-6); chi è in riserva è segnato, e il nuovo prende il suo posto e il suo livello.
+- La riserva dice al patto quanti posti ha col segnale `room_changed`. Il registro di playtest scrive "nessuno (in riserva)".
+- Prova nuova `scenes/tests/test_reserve_pact.tscn` (22 controlli, quattro patti di fila; `--pose=full` per guardare). Ripassate le prove del patto.
+- Prossimo: R6, la riserva nell'HUD.
+
+## 2026-12-21 — Riserva, passo R6: come si vede
+
+- Fascetta in basso, accanto alle barre: per ogni mostro in riserva ritratto, nome, livello, vita (o "A TERRA", grigio), e sopra quanto manca al prossimo cambio. A riserva vuota non c'è; in Focus sparisce, perché le stesse cose le dice la lista. Nessun pannello nuovo ai lati.
+- È un file suo, `scripts/ui/reserve_strip.gd`, che sa tutto dai segnali.
+- Prova nuova `scenes/tests/test_reserve_strip.tscn` (13 controlli; `--pose=1` per guardare).
+- Aperto: il giudizio di Davide sulle fotografie. Prossimo: R7, la prova generale.
+
+## 2026-12-21 — Riserva, passo R7: la prova generale
+
+- La partita automatica (`--pact`) usa la riserva: patto senza lasciare nessuno se c'è posto, e cambio nel Focus (esce chi è a terra o sotto metà vita, più un giro ogni 3 Focus). Nel resoconto finale c'è la riga "RISERVA".
+- Una partita intera per classe fino al duello, tutte vinte dal bot (domatore immortale): Stratega 9 cambi e duello al giro 4, Cacciatore 9 e giro 2, Specialista 12 e giro 5. Nessun errore di script e nessun mostro a terra.
+- 300 nemici: gate superato senza schermo; il lavoro del processore passa da 6,6 a 6,9 ms a fotogramma (una misura, partite un po' diverse). I 60 fps veri vanno guardati sul PC di Davide.
+- `test_learn_moves` aspettava la regola vecchia del patto: ora parte come a riserva piena, coi controlli di prima.
+- **Da confermare con Davide:** in riserva le ricariche delle mosse sono ferme; le carte del level-up escono solo per chi è in campo; il tasto del cambio è G. Aperti: equilibrio fra le classi, suono del cambio.
+
+## 2026-12-21 — La riserva insieme all'HUD a striscia
+
+- Uniti i due lavori della giornata: la striscia dei mostri mostra solo chi è in campo, col tasto del suo posto; la fascetta della riserva sta in basso a sinistra, dove non copre né le barre né la scritta dell'esperienza, anche con 4 mostri.
+- `test_reserve_strip` controlla anche questo (15 controlli). La scheda del tasto Tab segue già la riserva.
+
+## 2026-12-22 — Riserva: confermate le tre scelte
+
+- Davide ha confermato: in riserva le ricariche delle mosse sono ferme, le carte del level-up escono solo per chi è in campo, il tasto del cambio è G. Scritte in `DESIGN.md`; il gioco faceva già così.
+- Aperti: il giudizio di Davide giocando (fps con 300 nemici, suono del cambio, equilibrio fra le classi).
+- Nuova scena `scenes/tests/test_reserve_video.tscn` per registrare un video della riserva (patto, cambio nel Focus, patto a riserva piena) coi tasti veri. Resta aperto: il giudizio di Davide sul video.
+
+## 2026-12-22 — Mappa 3D e telecamera libera: progetto della prova
+
+- Scritto `docs/PIANO_MAPPA3D.md`: due scene da buttare se non divertono, la telecamera libera nella partita vera (in piano) e le colline in una scena semplice, in 4 passi (T1-T4). Niente costruito.
+- Aperto: l'ok di Davide al progetto, in particolare le due scene al posto di una e le altre "scelta mia".
+
+## 2026-12-22 — Mappa 3D, passo T1: telecamera libera nella partita vera
+
+- Davide ha approvato il progetto con le due scene. Fatta `scenes/tests/test_free_camera.tscn`: mouse per girare (T passa al tasto destro premuto, Esc libera il cursore), WASD segue lo sguardo, Focus e raffica tengono l'angolo. Nessun file del gioco toccato. Prova `scenes/tests/test_free_camera_check.tscn`: 62 controlli con lo schermo, 59 senza.
+- Aperto: il giudizio di Davide (T2). A telecamera girata talpa e colibrì stanno fuori schermo circa metà del tempo, perché le zone restano girate a nord: da decidere se la telecamera piace.
+
+## 2026-12-22 — Mappa 3D, passo T3: colline e altopiani
+
+- A Davide la telecamera libera piace (T2 chiuso). Fatta `scenes/tests/test_hills.tscn`: 6 colline, 2 altopiani con due rampe, domatore, 3 mostri che lo seguono e l'orda vera del gioco (1 e 2 tolgono e aggiungono 100 nemici). Nessun file del gioco toccato. Prova `scenes/tests/test_hills_check.tscn`: 26 controlli. Video con `scenes/tests/test_hills_video.tscn`.
+- Trovato: col domatore in cima a un altopiano circa 80 nemici su 300 restano fermi sotto le pareti, perché l'orda va dritta e non cerca la strada.
+- `test_free_camera_check` ogni tanto falliva: una schermata di livello si apriva a caso durante la prova. Ora la prova toglie l'esperienza e apre la schermata lei stessa (60 controlli).
+- Aperto: il giudizio di Davide sulle colline e gli fps sul suo PC (T4).
+
+## 2026-12-22 — Mappa 3D: colline approvate
+
+- Davide: "Colline sì, le voglio". Telecamera libera e colline vanno nel gioco vero, dopo un progetto da approvare. Niente costruito.
+- Aperti: cosa manca a Davide nella mappa di oggi, altopiani sì o no, zone dei mostri a telecamera girata, fps sul suo PC.
+
+## 2026-12-22 — Telecamera e colline nel gioco vero: progetto a passi
+
+- Davide: "Vai con la tua proposta". Scritto `docs/PIANO_RILIEVO.md`, passi C1-C9: telecamera libera con zone rotonde, poi colline dolci senza altopiani, altezza solo da vedere. Niente costruito.
+- Misurato: un giro rotondo resta tutto in vista solo fino a raggio 7; a 9 (proposto) circa quattro quinti.
+- Aperti: l'ok di Davide ai passi; gli fps sul suo PC, prima di C4.
+
+## 2026-12-22 — Passo C1: telecamera libera nel gioco vero
+
+- Davide ha approvato `docs/PIANO_RILIEVO.md`. La telecamera gira col mouse nella partita vera; WASD, orda, mostri, Focus e raffica la seguono. Sistema nuovo `CameraLook`, scritta dei comandi per 6 secondi a inizio partita (`CameraHint`). Prova `scenes/tests/test_free_camera.tscn`, ora sulla partita vera.
+- L'orda conta a schermo con la forma vera dell'inquadratura girata (nella prova T1 contava qualcuno in più agli angoli).
+- Tolti i file della prova T1; la scena delle colline usa ora camera, domatore e shader del gioco.
+- Aperti: zone ancora girate a nord (C2). Se si gira la camera mentre un élite carica o un nemico è bloccato, lui resta specchiato com'era finché non si muove.
+- Trovato, già presente prima: `test_furetto_ardore` fallisce un controllo (Fan the Flames, terza lancia) e `test_elite_attacks` ogni tanto sfora di poco il limite dopo la Flèche.
+
+## 2026-12-22 — Passo C2: zone rotonde
+
+- Le zone dei mostri nella partita vera sono cerchi attorno al domatore: talpa e colibrì girano a 9 unità, il Campo arriva a 7,5, Attorno resta 3. Il giro del Perimetro si vede per circa quattro quinti da qualunque parte si guardi. Prova `scenes/tests/test_round_zones.tscn`.
+- Lumaca e tasso restano nel Campo rotondo; il lato con più nemici si conta ora sulle zone e non sullo schermo.
+- Aperti: il giudizio di Davide giocando (C3), quale maniera del mouse preferisce, gli fps con 300 nemici in `test_hills.tscn`.
+
+## 2026-12-22 — Passo C4: colline, il terreno e chi ci cammina
+
+- Davide ha giocato con telecamera libera e zone rotonde e gli vanno bene (C3).
+- Colline sul gioco intero in una scena a parte, `scenes/tests/test_hills_game.tscn`: terreno, domatore, telecamera, nemici e mostri con le loro ombre stanno sul pendio. Il gioco vero resta piatto. Prova `scenes/tests/test_terrain.tscn`.
+- Tolta la prova T3 (`test_hills.tscn` e i suoi file), sostituita da questa.
+- Aperti: numeri, effetti, barre, segni e mira sono ancora alla quota della pianura (C5-C7); fps di Davide con 300 nemici nella scena nuova; quale maniera del mouse preferisce.
+
+## 2026-12-22 — Passo C5: barre, segni, oggetti ed evocati sulle colline
+
+- Nella scena con le colline stanno sul pendio anche barre della vita, segni, aree d'attacco degli élite, oggetti, fiori, creature evocate, rovi e barriere. Il gioco vero resta piatto. Prova `scenes/tests/test_terrain_marks.tscn`.
+- Aperti: numeri dei danni, proiettili ed effetti (C6), mira del Focus (C7). Gli fps li misura Davide alla fine.
+
+## 2026-12-22 — Passo C6: colpi e mosse sulle colline
+
+- Proiettili, numeri dei danni ed effetti (piatti e a volume) seguono il pendio nella scena con le colline. Il gioco vero resta piatto e gli effetti lì sono uguali a prima. Prova `scenes/tests/test_terrain_effects.tscn`.
+- Aperti: mira del Focus, costellazione, raffica, filtro e radar (C7).
+
+## 2026-12-22 — Passo C7: il Focus sulle colline
+
+- Mira col mouse, aree, costellazione, raffica, filtro e radar seguono il rilievo. Prova `scenes/tests/test_terrain_focus.tscn`. Tolto un errore del radar che c'era già in pianura.
+- Aperti: mappa vera e prova generale (C8), poi il giudizio di Davide con gli fps (C9). Restano i due difetti già noti di Fan the Flames e Flèche.
+
+## 2026-12-22 — Passo C8: la mappa vera e la prova generale
+
+- `data/terrain/hills.tres` è ora una mappa disegnata a mano (50 colline, zone diverse: vedi `docs/PIANO_RILIEVO.md`). Partita automatica sulle colline fino al duello, vinto, senza errori (`scenes/tests/test_hills_autoplay.tscn`).
+- Aperti: fps sul PC di Davide con 300 nemici e il suo giudizio (C9). Il gioco vero resta piatto fino ad allora.
+
+## 2026-12-22 — Passo C9: le colline nel gioco vero
+
+- "Metti le colline" (Davide): il rilievo è in `scenes/main.tscn` per tutti i sistemi; tolte le scene `test_hills_game` e `test_hills_autoplay`, fatte da me per la prova. Il piano della telecamera e delle colline è finito.
+- Aperti: gli fps con 300 nemici sul PC di Davide (non ancora misurati), la maniera del mouse preferita (T), eventuali ritocchi alla mappa.
+
+## 2026-12-22 — Unito `main`: mosse nel duello insieme a riserva e colline
+
+- Uniti i due lavori. Corretto un incontro mancato: nel duello lo sbuffo della talpa usava ancora i 3 posti fissi, e la scena non si caricava più; ora usa i posti secondo quanti sono i mostri.
+- La schermata della squadra era 10 pixel più alta dello schermo per la riga nuova "Nel duello": stretti gli spazi, ora ci sta tutta, anche con 4 mostri.
+- La prova dell'ardore del furetto (Fan the Flames) è corretta da `main`. Resta solo il difetto saltuario della Flèche in `test_elite_attacks`.
+
+## 2026-12-22 — Schermate di scelta: seconda unione con main (riserva, telecamera libera, colline)
+
+- Su main sono arrivati la riserva, la telecamera libera e le colline: la pull request era di nuovo in conflitto in tre file (`docs/DESIGN.md`, `docs/DIARIO.md`, collegamenti in fondo a `scenes/main.tscn`). In tutti e tre servivano tutte e due le parti: tenute entrambe.
+- Dopo l'unione: passano le 20 prove delle schermate (carte, mossa, evoluzione, patto, mosse, HUD, radar), `test_level_up` parte senza errori, le 175 scene partono senza errori di script (tranne `scenes/gate_test.tscn` da sola, come prima). Registrato il giro delle schermate (`test_ui_screens -- --tour`): le carte nello stile nuovo si aprono nella partita senza errori.
+- `test_card_facts` ha fallito una volta su sei il controllo della rimescolata (dipende dalle carte a caso; non si è ripetuto in altre cinque prove): il messaggio del controllo ora dice rimescolate, schede e pagina della mossa aperta, per capirlo se ricapita.
+- **Da rivedere prima del patto (M4):** con la riserva il patto è cambiato (i reclutati vanno in riserva): gli esempi del patto fatti prima vanno rifatti sulle regole nuove.
