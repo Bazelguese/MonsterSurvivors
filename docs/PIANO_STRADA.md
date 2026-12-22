@@ -1,6 +1,6 @@
 # La strada fra i luoghi
 
-*2026-12-22. Chiesto da Davide ("Sì, la strada"). Completa `docs/PIANO_ZONE.md`. **In attesa del suo ok**: tutto quello che c'è qui è una proposta di Claude, numeri compresi. Niente è costruito.*
+*2026-12-22. Chiesto da Davide ("Sì, la strada"). Completa `docs/PIANO_ZONE.md`. **Approvata da Davide il 2026-12-22**, dopo aver visto un video di prova ("Sì, approvo la strada"). I numeri sono segnaposto. Niente è costruito.*
 
 ## 1. Prima i conti: la strada è corta
 
@@ -105,3 +105,5 @@ Questa è la mia lettura, non un parere legale, e ho guardato solo quel brevetto
 - L'erba grigia o viva può venire da una mappa dei territori liberati, letta dallo shader del terreno: niente oggetti in più.
 - Fuggiaschi: velocità 9, contro 12 in sella e 6 a piedi. Partono 3 secondi dopo la caduta del guardiano, e la scelta di patto e cimelio viene prima, a gioco fermo.
 - Da adattare: la Sella di nuvola (il mostro cavalcato attacca) resta com'è; gli Stivali del viandante valgono anche in sella.
+- **Visto nel video di prova** (una messa in scena, non il gioco): dentro la folla il mostro cavalcato si perde fra i nemici. Proposta di Claude, da guardare nella prova 1: un contorno luminoso mentre si è in sella.
+- La fila larga della Talpa può essere troppo forte: nel video ne travolge 112 in 5 secondi, ma i nemici erano messi apposta sulla sua strada. Si misura nella prova 2.
