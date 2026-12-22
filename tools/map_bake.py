@@ -57,7 +57,7 @@ import json
 import math
 import re
 import sys
-from dataclasses import replace
+from dataclasses import astuple, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -101,6 +101,7 @@ WATER_SHADER = "res://shaders/map_water.gdshader"
 PROP_SHADER = "res://shaders/map_prop.gdshader"
 PROP_SHADOW_SHADER = "res://shaders/map_prop_shadow.gdshader"
 MANIFEST = "bake_manifest.json"  # accanto alle immagini della mappa
+FORD_SAMPLE = 0.05  # il passo con cui si misura la larghezza dei guadi
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
                "water_color", "water_deep_color", "water_foam_color")
@@ -130,13 +131,17 @@ def ford_passage(build, water, ford):
     """Quanto e' larga la strettoia di un guado: la distanza piu' corta fra
     l'acqua che sta a monte e quella che sta a valle."""
     reach = build.ford_width / 2 + 2 * water.radius
-    side = np.arange(-reach, reach + 0.05, 0.2)
+    side = np.arange(-reach, reach + FORD_SAMPLE / 2, FORD_SAMPLE)
     x, z = np.meshgrid(ford[0] + side, ford[1] + side)
     wet = blocked_at(build, {"water"}, x, z)
     labels, count = label_regions(wet)
     if count != 2:
         return 0.0
-    first, second = (np.column_stack((x[labels == n], z[labels == n])) for n in (1, 2))
+    # Bastano gli orli (l'acqua con l'asciutto accanto): il punto piu' vicino e' li'.
+    around = np.pad(wet, 1, mode="edge")
+    rim = wet & ~(around[:-2, 1:-1] & around[2:, 1:-1] & around[1:-1, :-2] & around[1:-1, 2:])
+    first, second = (np.column_stack((x[rim & (labels == n)], z[rim & (labels == n)]))
+                     for n in (1, 2))
     gaps = first[:, None, :] - second[None, :, :]
     return float(np.hypot(gaps[..., 0], gaps[..., 1]).min())
 
@@ -216,7 +221,7 @@ def check(build):
         note("guadi", len(gaps) == 2 and pieces == 3 and min(gaps) >= recipe.FORD_WIDTH
              and room >= build.ford_width,
              f"{pieces - 1} varchi nell'acqua per {len(gaps)} guadi (2 e 2), "
-             f"larghi {', '.join(f'{gap:.1f}' for gap in gaps) or '-'} nel punto piu' stretto "
+             f"larghi {', '.join(f'{gap:.2f}' for gap in gaps) or '-'} nel punto piu' stretto "
              f"(almeno {recipe.FORD_WIDTH:.0f}), roccia piu' vicina a {room:.1f} dal centro "
              f"(almeno {build.ford_width:.1f})")
     else:
@@ -344,37 +349,66 @@ def patch_import(path, entries):
         print(f"Sistemato {path.name}: ora rifai l'importazione.")
 
 
-def write_moods(build):
-    """Scrive un file per atmosfera (MapMood) e restituisce i loro percorsi."""
-    folder = ROOT / "data/maps" / f"{build.name}_moods"
-    folder.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for mood in build.moods:
+@dataclass
+class MapFiles:
+    """I file che il forno scrive per una mappa. E' l'unico elenco: lo usano chi li
+    scrive (write_map) e chi controlla che il manifesto li abbia tutti."""
+
+    height: Path
+    light: Path
+    mask: Path
+    prop_sheet: Path
+    shapes: list
+    moods: list
+    terrain: Path
+    water: Path
+    props: Path
+    prop_shadow: Path
+    data: Path
+
+    def all(self):
+        return [path for value in astuple(self)
+                for path in (value if isinstance(value, list) else [value])]
+
+
+def map_files(build):
+    art = ROOT / "art/maps" / build.name
+    data = ROOT / "data/maps"
+    name = build.name
+    return MapFiles(
+        height=art / "height.png", light=art / "light.png", mask=art / "mask.png",
+        prop_sheet=art / "props.png",
+        shapes=[art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))],
+        moods=[data / f"{name}_moods" / f"{mood['label']}.tres" for mood in build.moods],
+        terrain=data / f"{name}_terrain.tres", water=data / f"{name}_water.tres",
+        props=data / f"{name}_props.tres", prop_shadow=data / f"{name}_prop_shadow.tres",
+        data=data / f"{name}.tres")
+
+
+def write_moods(build, paths):
+    """Scrive un file per atmosfera (MapMood), ognuno al suo percorso."""
+    for mood, path in zip(build.moods, paths):
+        path.parent.mkdir(parents=True, exist_ok=True)
         values = [("label", f'"{mood["label"]}"'), ("fog_density", tres_number(mood["fog_density"]))]
         values += [(name, tres_color(mood[name])) for name in MOOD_COLORS]
-        paths.append(folder / f"{mood['label']}.tres")
-        write_tres(paths[-1], "MapMood",
+        write_tres(path, "MapMood",
                    [("script", "Script", "res://scripts/resources/map_mood.gd")], [], values)
-    return paths
 
 
 def write_map(build):
     """Scrive le immagini (altezze, luce, materiali), le atmosfere, i
     materiali di terreno e acqua, il file della mappa (MapData) e il manifesto."""
     recipe = RECIPES[build.name]
-    art = ROOT / "art/maps" / build.name
-    image, light, mask = art / "height.png", art / "light.png", art / "mask.png"
-    data = ROOT / "data/maps" / f"{build.name}.tres"
-    material = ROOT / "data/maps" / f"{build.name}_terrain.tres"
-    water_material = ROOT / "data/maps" / f"{build.name}_water.tres"
-    prop_material = ROOT / "data/maps" / f"{build.name}_props.tres"
-    prop_shadow_material = ROOT / "data/maps" / f"{build.name}_prop_shadow.tres"
-    prop_sheet = art / "props.png"
-    shapes = [art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))]
+    files = map_files(build)
+    image, light, mask, prop_sheet, shapes = (files.height, files.light, files.mask,
+                                              files.prop_sheet, files.shapes)
+    data, moods = files.data, files.moods
+    material, water_material = files.terrain, files.water
+    prop_material, prop_shadow_material = files.props, files.prop_shadow
     # Quello che Godot importa: se cambia, va rifatta l'importazione.
     imported = (image, light, mask, prop_sheet, *shapes)
     before = {path: fingerprint(path) for path in imported if path.exists()}
-    art.mkdir(parents=True, exist_ok=True)
+    image.parent.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
     low, high = write_height_png(image, build.height)
     write_rgb_png(light, build.light)
@@ -383,7 +417,7 @@ def write_map(build):
     for path, blocks, (_, wanted) in zip(shapes, build.rock_shapes, recipe.ROCK_SHAPES):
         write_rock_obj(path, path.stem, blocks, [(block["rim"], block.get("sunny", False)) for block in wanted],
                        recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
-    moods = write_moods(build)
+    write_moods(build, moods)
     write_material(material, TERRAIN_SHADER, build.look)
     write_material(water_material, WATER_SHADER, build.water.look)
     write_material(prop_material, PROP_SHADER, build.prop_look)
@@ -478,10 +512,9 @@ def write_map(build):
          ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    written = (*imported, *moods, material, water_material, prop_material, prop_shadow_material, data)
-    for path in written:
+    for path in files.all():
         print(path.relative_to(ROOT))
-    write_manifest(build.name, written)
+    write_manifest(build.name, files.all())
     for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT),
                            ((prop_sheet,), PROP_IMPORT)):
         for path in paths:
@@ -509,9 +542,15 @@ def fingerprint(path):
 
 
 def read_manifest(name):
-    """Il manifesto di una mappa, o None se non c'e'."""
+    """Il manifesto di una mappa, o None se non c'e' o non si legge."""
     path = ROOT / "art/maps" / name / MANIFEST
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    whole = isinstance(manifest, dict) and all(isinstance(manifest.get(key), dict)
+                                               for key in ("versions", "files"))
+    return manifest if whole else None
 
 
 def write_manifest(name, files):
@@ -529,16 +568,20 @@ def other_versions(manifest):
             for tool, then in manifest["versions"].items() if here.get(tool) != then]
 
 
-def check_manifest(name):
-    """La riga di --check sul manifesto: i programmi di qui e i file nel gioco sono
-    quelli dell'ultima sfornata?"""
-    manifest = read_manifest(name)
+def check_manifest(build):
+    """La riga di --check sul manifesto: elenca tutti i file che il forno scrive, e i
+    programmi di qui e i file nel gioco sono quelli dell'ultima sfornata?"""
+    manifest = read_manifest(build.name)
     if manifest is None:
-        return f"[NO] manifesto: manca {MANIFEST}, risforna la mappa"
+        return f"[NO] manifesto: {MANIFEST} manca o non si legge, risforna la mappa"
+    unlisted = [path.name for path in map_files(build).all()
+                if path.relative_to(ROOT).as_posix() not in manifest["files"]]
     versions = other_versions(manifest)
     changed = [Path(file).name for file, was in manifest["files"].items()
                if not (ROOT / file).exists() or fingerprint(ROOT / file) != was]
     problems = []
+    if unlisted:
+        problems.append("non elenca file che il forno scrive: " + ", ".join(unlisted))
     if versions:
         problems.append("qui i programmi sono altri: " + ", ".join(versions) + "; risfornando i file "
                         "possono cambiare anche con la stessa ricetta")
@@ -831,7 +874,7 @@ def main():
     if options.preview is not None:
         write_previews(build, options.preview)
     if options.check:
-        lines = check(build) + [check_manifest(build.name)]
+        lines = check(build) + [check_manifest(build)]
         print("\n".join(lines))
         failed = failures(lines)
         if failed:

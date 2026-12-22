@@ -45,11 +45,7 @@ func stand(tilt_degrees: float) -> void:
 
 
 func grab() -> Image:
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var image: Image = get_texture().get_image()
-	image.convert(Image.FORMAT_RGB8)
-	return image
+	return await MapViewMeasure.grab(self)
 
 
 static func _flat_map() -> MapData:

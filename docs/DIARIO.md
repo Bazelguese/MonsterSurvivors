@@ -3679,3 +3679,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Dalla rilettura del progetto, coi numeri veri della camera: perché niente copra mai il domatore la roccia del bordo dovrebbe essere alta al ginocchio e le grandi pareti stare a 16-17 unità, da dove si vedono poco; e parete bassa e massi lo coprono comunque. Per questo il primo passo, K1a, sono due prove del bordo da guardare e poi buttare, e sceglie Davide.
 - Passi: K1 (le due prove, poi il contorno ridisegnato), K2 (il canyon come rilievo del gioco), K3 (ostacoli per domatore, mostri e proiettili; camera sopra le rocce), K4 (l'orda e gli ostacoli), K5 (la partita automatica nel canyon), K6 (fps e ingresso nel gioco).
 - Aperto: il giudizio di Davide sulla vetrina (atmosfera, quanto scuro, oggetti disegnati dal codice, fps), che entra in K1; `docs/DESIGN.md` non è stato toccato e va aggiornato a K6 (le voci "Colline" e "Mappe" non vanno ancora d'accordo sugli ostacoli).
+
+## 2026-12-22 — Canyon, K1b: pulizia del forno prima di risfornare
+
+- Fatte le cinque cose chieste dalla revisione di M0: il controllo del manifesto vuole tutti i file del forno; i guadi si misurano a passi di 0,05 (larghi 6,02 e 6,04); la cascata si cerca solo fuori dal campo; le misure sulle immagini stanno in `map_view_measure.gd`; `CLAUDE.md` dice perché `--check` fallisce su un'altra macchina. Non cambia niente di ciò che si vede.
+- Aperto: il contorno per la camera che gira (i passi successivi di K1b).

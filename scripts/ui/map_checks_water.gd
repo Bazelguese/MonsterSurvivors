@@ -105,17 +105,13 @@ static func check_wrap(terrain: MapTerrain, grab: Callable) -> MapChecksRocks.Re
 	var after: Image = await grab.call()
 	terrain.set_water_time(WRAP_LEAD + PROOF_SECONDS)
 	var later: Image = await grab.call()
-	var drift: float = _difference(before, after)
-	var change: float = _difference(before, later)
+	var drift: float = MapViewMeasure.mean_difference(before, after)
+	var change: float = MapViewMeasure.mean_difference(before, later)
 	return MapChecksRocks.Result.new("ritorno", inside and wrapped and drift < MAX_WRAP_DRIFT
 			and change > drift * PROOF_RATIO and change > 0.0,
 			"periodo %.0f s, contatore %s; fra un attimo prima e un attimo dopo l'immagine cambia di %.3f su 255 (meno di %.0f), in %.0f s di %.3f" % [
 			period, "sempre dentro e tornato a zero" if inside and wrapped else "FUORI o mai tornato",
 			drift, MAX_WRAP_DRIFT, PROOF_SECONDS, change])
-
-
-static func _difference(image: Image, other: Image) -> float:
-	return image.compute_image_metrics(other, false)["mean"] * 4.0 / 3.0
 
 
 ## Il nastro sta nel letto: basso ai due guadi, alto altrove, e il suo orlo

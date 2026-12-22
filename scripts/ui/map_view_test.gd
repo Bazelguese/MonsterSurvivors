@@ -63,20 +63,12 @@ const MAX_TRIANGLES: int = 400000
 const MOOD_COUNT: int = 3
 ## Il colore che non deve mai vedersi: il vuoto oltre il terreno.
 const VOID_COLOR: Color = Color(1.0, 0.0, 1.0)
-## Sotto questa luminosità un pixel conta come nero, e quanti ce ne possono essere.
-const BLACK_LUMA: float = 0.02
+## Quanti pixel quasi neri (MapViewMeasure.BLACK_LUMA) ci possono essere.
 const MAX_BLACK_SHARE: float = 0.02
 ## Di quanto può cambiare l'immagine tornando alla stessa atmosfera (su 255).
 const MAX_MOOD_DRIFT: float = 1.0
-## Tinte piatte: un pixel sta in una sfumatura morbida se, lungo la riga o lungo
-## la colonna, il colore (la somma dei tre canali) continua a salire, o a
-## scendere, da SOFT_GAP * 2 pixel prima a SOFT_GAP * 2 pixel dopo, di almeno
-## SOFT_LEAST in tutto, senza che fra lui e i quattro vicini ci sia un salto più
-## grande di un terzo di quel totale. Il bordo di una forma netta è largo un
-## pixel o due, quindi o non sale così a lungo o fa un salto: non conta. Quanti
-## pixel così può avere un'immagine.
-const SOFT_GAP: int = 4
-const SOFT_LEAST: int = 4
+## Tinte piatte: quanti pixel dentro una sfumatura morbida
+## (MapViewMeasure.count_soft) può avere un'immagine.
 const MAX_SOFT_PIXELS: int = 200
 ## Il momento dell'acqua (secondi) in cui la si ferma per le immagini.
 const STILL_WATER_SECONDS: float = 10.0
@@ -474,12 +466,7 @@ func _tell_turned() -> void:
 
 ## L'immagine dello schermo, dopo che le ultime modifiche sono state disegnate.
 func _grab() -> Image:
-	# Due fotogrammi: nel primo le modifiche arrivano al disegno, il secondo è finito.
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var image: Image = get_viewport().get_texture().get_image()
-	image.convert(Image.FORMAT_RGB8)
-	return image
+	return await MapViewMeasure.grab(get_viewport())
 
 
 ## Vero se tutte le immagini sono state scritte.
@@ -822,7 +809,7 @@ func _check_void(what: String, size: Vector2i = Vector2i.ZERO) -> void:
 	_camera.global_transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0),
 			Vector3(0.0, map.height_max + 1.0, 0.0))
 	var sky: Image = await _grab_from(other)
-	var sky_pixels: int = _count_void(sky)
+	var sky_pixels: int = MapViewMeasure.count_void(sky)
 	if sky_pixels != sky.get_width() * sky.get_height():
 		_filter.visible = true
 		_terrain.apply_mood(map.default_mood)
@@ -839,7 +826,7 @@ func _check_void(what: String, size: Vector2i = Vector2i.ZERO) -> void:
 		for view: View in [View.CLASSIC, View.FOCUS, View.WINDUP]:
 			for side: float in [-1.0, 0.0, 1.0]:
 				look(point["at"], view, side * turn)
-				var pixels: int = _count_void(await _grab_from(other))
+				var pixels: int = MapViewMeasure.count_void(await _grab_from(other))
 				shots += 1
 				if pixels > 0:
 					holes.append("%s %s %+d° (%d pixel)" % [point["name"], VIEW_NAMES[view],
@@ -878,21 +865,7 @@ func _grab_from(screen: SubViewport) -> Image:
 	if screen == null:
 		return await _grab()
 	screen.get_camera_3d().global_transform = _camera.global_transform
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var image: Image = screen.get_texture().get_image()
-	image.convert(Image.FORMAT_RGB8)
-	return image
-
-
-func _count_void(image: Image) -> int:
-	var bytes: PackedByteArray = image.get_data()
-	var count: int = 0
-	# Il verde a zero è raro: si guardano rosso e blu solo lì.
-	for at: int in range(1, bytes.size(), 3):
-		if bytes[at] == 0 and bytes[at - 1] == 255 and bytes[at + 1] == 255:
-			count += 1
-	return count
+	return await MapViewMeasure.grab(screen)
 
 
 ## Tre toni netti, niente sfumature morbide: alla partenza, senza filtro e senza
@@ -910,7 +883,7 @@ func _check_flat_tones() -> void:
 		var counts: PackedStringArray = PackedStringArray()
 		for view: View in [View.CLASSIC, View.FOCUS]:
 			look(map.start, view, turn_degrees() if view == View.FOCUS else 0.0)
-			var soft: int = _count_soft(await _grab())
+			var soft: int = MapViewMeasure.count_soft(await _grab())
 			worst = maxi(worst, soft)
 			counts.append("%s %d" % [VIEW_NAMES[view], soft])
 		summary.append("%s %s" % [mood.label, ", ".join(counts)])
@@ -919,46 +892,6 @@ func _check_flat_tones() -> void:
 	_check("tinte piatte", not summary.is_empty() and worst <= MAX_SOFT_PIXELS,
 			"pixel dentro una sfumatura, alla partenza: %s (al massimo %d)" % [
 			"; ".join(summary) if not summary.is_empty() else "niente da misurare", MAX_SOFT_PIXELS])
-
-
-## Quanti pixel di un'immagine stanno dentro una sfumatura morbida (vedi SOFT_GAP).
-func _count_soft(image: Image) -> int:
-	var width: int = image.get_width()
-	var height: int = image.get_height()
-	var bytes: PackedByteArray = image.get_data()
-	var value := PackedInt32Array()
-	value.resize(width * height)
-	for i: int in value.size():
-		value[i] = bytes[i * 3] + bytes[i * 3 + 1] + bytes[i * 3 + 2]
-	var count: int = 0
-	var margin: int = SOFT_GAP * 2
-	var down: int = SOFT_GAP * width
-	for y: int in range(margin, height - margin):
-		for x: int in range(margin, width - margin):
-			var at: int = y * width + x
-			var here: int = value[at]
-			# Quasi tutti i pixel si scartano qui: stanno su una tinta piatta.
-			var along_row: bool = (value[at - SOFT_GAP] - here) * (here - value[at + SOFT_GAP]) > 0
-			var along_column: bool = (value[at - down] - here) * (here - value[at + down]) > 0
-			if ((along_row and _is_soft(value, at, 1, width))
-					or (along_column and _is_soft(value, at, width, width))):
-				count += 1
-	return count
-
-
-## Vero se il pixel `at` sta in una rampa morbida lungo `stride` (1 = la riga,
-## `width` = la colonna).
-func _is_soft(value: PackedInt32Array, at: int, stride: int, width: int) -> bool:
-	var gap: int = SOFT_GAP * stride
-	var here: int = value[at]
-	var rising: int = signi(value[at + gap] - here)
-	if (signi(here - value[at - gap]) != rising or signi(value[at - gap] - value[at - 2 * gap]) != rising
-			or signi(value[at + 2 * gap] - value[at + gap]) != rising):
-		return false
-	var total: int = absi(value[at + 2 * gap] - value[at - 2 * gap])
-	var jump: int = maxi(maxi(absi(value[at + 1] - here), absi(value[at - 1] - here)),
-			maxi(absi(value[at + width] - here), absi(value[at - width] - here)))
-	return total >= SOFT_LEAST and jump * 3 <= total
 
 
 ## Lo sfondo non deve rubare la scena né diventare una macchia nera: per ogni
@@ -980,7 +913,7 @@ func _check_dark() -> void:
 		var top_saturation: float = 0.0
 		for point: Dictionary in points:
 			look(point["at"], View.CLASSIC, 0.0)
-			var stats: Vector3 = _image_stats(await _grab())
+			var stats: Vector3 = MapViewMeasure.image_stats(await _grab())
 			luma += stats.x / points.size()
 			saturation += stats.y / points.size()
 			top_luma = maxf(top_luma, stats.x)
@@ -1001,31 +934,8 @@ func _check_dark() -> void:
 			"" if too_much.is_empty() else ": troppo in " + ", ".join(too_much)])
 	_check("non nero", measured and too_black.is_empty(),
 			"al massimo il %.2f%% dei pixel sotto %.2f (limite %.0f%%)%s" % [worst_black * 100.0,
-			BLACK_LUMA, MAX_BLACK_SHARE * 100.0,
+			MapViewMeasure.BLACK_LUMA, MAX_BLACK_SHARE * 100.0,
 			"" if too_black.is_empty() else ": troppo nero in " + ", ".join(too_black)])
-
-
-## Di un'immagine: luminosità media, saturazione media (quella di Color.s),
-## quota dei pixel quasi neri.
-func _image_stats(image: Image) -> Vector3:
-	var bytes: PackedByteArray = image.get_data()
-	var luma_sum: float = 0.0
-	var saturation_sum: float = 0.0
-	var black: int = 0
-	var black_below: float = BLACK_LUMA * 255.0
-	for at: int in range(0, bytes.size(), 3):
-		var red: int = bytes[at]
-		var green: int = bytes[at + 1]
-		var blue: int = bytes[at + 2]
-		var luma: float = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-		luma_sum += luma
-		if luma < black_below:
-			black += 1
-		var top: int = maxi(red, maxi(green, blue))
-		if top > 0:
-			saturation_sum += float(top - mini(red, mini(green, blue))) / top
-	var pixels: float = bytes.size() / 3.0
-	return Vector3(luma_sum / 255.0 / pixels, saturation_sum / pixels, black / pixels)
 
 
 ## Cambiare atmosfera e tornare indietro non lascia tracce: dopo tutti i
@@ -1041,19 +951,12 @@ func _check_back_and_forth(clean_start: Image) -> void:
 	var other: Image = await _grab()
 	_terrain.apply_mood(map.default_mood)
 	var back: Image = await _grab()
-	var drift: float = _mean_difference(back, clean_start)
-	var change: float = _mean_difference(other, clean_start)
+	var drift: float = MapViewMeasure.mean_difference(back, clean_start)
+	var change: float = MapViewMeasure.mean_difference(other, clean_start)
 	# Se le due atmosfere dessero la stessa immagine, tornare uguali non proverebbe niente.
 	_check("avanti e indietro", drift < MAX_MOOD_DRIFT and change >= MAX_MOOD_DRIFT,
 			"andata e ritorno: differenza media per canale %.3f su 255 dalla partenza pulita (meno di %.0f); l'altra atmosfera ne dista %.1f" % [
 			drift, MAX_MOOD_DRIFT, change])
-
-
-## La differenza media fra due immagini, per canale di colore, su 255.
-func _mean_difference(image: Image, other: Image) -> float:
-	# compute_image_metrics fa la media su quattro canali, contando anche la
-	# trasparenza, che qui è sempre uguale: si riporta ai tre del colore.
-	return image.compute_image_metrics(other, false)["mean"] * 4.0 / 3.0
 
 
 func _check(what: String, ok: bool, detail: String) -> void:

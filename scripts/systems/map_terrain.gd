@@ -521,11 +521,16 @@ func _water_ribbon(water: MapObstacle) -> ArrayMesh:
 	return mesh
 
 
-# Dove il torrente lascia il campo: la prima fila da cui l'acqua cade (se non
-# cade mai, l'ultima).
+# Dove il torrente lascia il campo: la prima fila fuori dal bordo da cui l'acqua
+# cade (se non cade mai, l'ultima). Uno scalino dentro il campo non è la cascata.
 func _water_edge(path: PackedVector2Array, levels: PackedFloat32Array) -> int:
+	var border := PackedVector2Array()  # vuoto = non c'è campo, vale ogni fila
+	for obstacle: MapObstacle in map.obstacles:
+		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
+			border = obstacle.points
 	for i: int in path.size() - 1:
-		if (levels[i] - levels[i + 1]) / path[i].distance_to(path[i + 1]) > map.water_fall_slope.x:
+		if ((levels[i] - levels[i + 1]) / path[i].distance_to(path[i + 1]) > map.water_fall_slope.x
+				and not Geometry2D.is_point_in_polygon(path[i], border)):
 			return i
 	return path.size() - 1
 
