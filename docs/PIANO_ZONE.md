@@ -55,7 +55,7 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 
 **La difficoltà** sale con le roccaforti: eserciti più grandi, più nemici insieme, più stadio 2 (+10% per ogni roccaforte libera, mai oltre l'80%), guardiani con vita ×1 / ×1,4 / ×1,8 / ×2,2 / ×2,6.
 
-**Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie un'arma (`PIANO_EVENTI.md`, sezione 4). Premendo E alla tana si chiede conferma, perché non si torna indietro.
+**Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie un'arma (`PIANO_EVENTI.md`, sezione 4). Premendo E alla tana si chiede conferma, perché non si torna indietro. Dentro c'è **il gigante**: il boss, enorme, da far cadere prima del duello (scelto da Davide il 2026-12-22; regole in **`docs/PIANO_TANA.md`**). Le roccaforti ancora in piedi non lo rendono più forte.
 
 **Le attività.** Ogni partita ne mette 14, in posti sorteggiati fra una trentina.
 
@@ -212,4 +212,4 @@ Scartati: gli altari maledetti (Davide), una mappa generata a caso (non si impar
 
 - È un lavoro **fuori dalla fase 3**: serve un'eccezione di Davide, come per la mappa e la telecamera. L'arte della fase 3 aspetta.
 - È più grande della prima versione. L'ok vale per la **prova 1** (B1-B5); le altre due si approvano dopo. Parte quando il canyon è finito.
-- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scelta della squadra, scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale.
+- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scelta della squadra, scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale, e la regola che il boss non si affronta nell'arena.
