@@ -3575,6 +3575,12 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
 - Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
 
+## 2026-12-22 — Flèche dell'élite: la folla non lo spinge più via
+
+- **Causa.** Il Fioretto atterra addosso al domatore, di solito in mezzo ai nemici: appena libero, quelli sovrapposti lo spingevano tutti insieme, fino a 0,36 in un fotogramma (il suo passo è 0,027). Era un difetto del gioco, non della prova.
+- **Fatto.** Per 0,3 secondi di gioco dopo un balzo o una carica (`elite_landing_hold` in `data/config/horde.tres`, segnaposto) si spostano i nemici che l'élite ha addosso, e non lui. Vale anche per il Battering Ram della Fortezzuga.
+- `test_elite_attacks` ora è più severa (tolleranza da 0,5 a 0,05) e passa sempre.
+
 ## 2026-12-22 — Zone da liberare e tana del boss: progetto della prova
 
 - **Idea di Davide:** la mappa come un musou, con zone che liberate danno qualcosa di utile (evoluzione, mosse scordate), difficoltà che sale a ogni zona e la tana del boss chiusa fino alla fine. Riferimenti suoi: Everything is Crab e PokeBonk. Ha scelto lui di decidere quando entrare nella tana.

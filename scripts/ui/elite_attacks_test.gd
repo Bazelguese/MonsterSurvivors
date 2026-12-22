@@ -70,12 +70,13 @@ const TOLERANCE: float = 0.001
 const BIG_DAMAGE: float = 100000.0
 ## Balzo e carica: in che parte dell'area segnata l'élite deve stare ancora
 ## fermo, di quanto può scostarsi dall'arco del balzo in un frame, tolleranza
-## sul punto d'arrivo, e di quanto lo può spostare la folla nei frame dopo il
-## colpo (oltre ai passi che fa alla sua velocità: riprende a camminare).
+## sul punto d'arrivo, e di quanto può spostarsi nei frame dopo il colpo oltre
+## ai passi che fa alla sua velocità: la folla non lo spinge via
+## (elite_landing_hold in data/config/horde.tres).
 const EARLY_SHARE: float = 0.5
 const ARC_TOLERANCE: float = 0.01
 const MOTION_TOLERANCE: float = 0.05
-const STAY_SLACK: float = 0.5
+const STAY_SLACK: float = 0.05
 ## In che parte della carica l'area deve essersi vista a metà riempimento.
 const FILL_FROM: float = 0.4
 const FILL_TO: float = 0.9
@@ -815,7 +816,7 @@ func _check_motion(group: String, what: String, t: Dictionary, landing: Dictiona
 	await _frames(3)
 	var after: Vector2 = _elites[id]["pos"] if _elites.has(id) else Vector2.INF
 	# Riprende a camminare (alla sua velocità, per il tempo di gioco passato
-	# dal colpo, e la folla lo spinge un poco), ma non torna indietro.
+	# dal colpo), ma la folla non lo spinge via e non torna indietro.
 	var walked: float = kind.move_speed * (_game_time - settled_time)
 	_check(group, "%s: dopo il colpo resta lì, a terra" % what, after.distance_to(settled) < walked + STAY_SLACK and after.distance_to(settled) < after.distance_to(t["elite_pos"]) and _elites[id]["height"] <= motion["base"] + MOTION_TOLERANCE, "%s -> %s, spostato di %.2f (al massimo %.2f)" % [settled, after, after.distance_to(settled), walked + STAY_SLACK])
 
