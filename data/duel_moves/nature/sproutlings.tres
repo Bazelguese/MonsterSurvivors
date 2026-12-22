@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 4
+count = 3
+maximum = 5
+turns = 3
+damage = 6.0
+step = 1.0
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 0
+text = "Tre germogli attaccano da soli alla fine di ogni tuo turno, e ne nascono altri."
+note = "3 germogli da {a} per 3 turni, e crescono"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

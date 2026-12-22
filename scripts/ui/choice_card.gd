@@ -32,6 +32,15 @@ const DROP_DISTANCE: float = 150.0
 const INK: Color = Color(0.08, 0.08, 0.1)
 const GREY: Color = Color(0.32, 0.32, 0.37)
 const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.85)
+## La frase "Nel duello: ..." delle mosse, in fondo alla scheda.
+const DUEL_COLOR: Color = Color(1.0, 0.86, 0.45)
+## I riquadri della parte bassa: il foglietto, la frase sotto e, per le mosse
+## che hanno la frase del duello, gli stessi un po' più stretti con quella in fondo.
+const NOTE_RECT: Rect2 = Rect2(24.0, 178.0, 392.0, 104.0)
+const SENTENCE_RECT: Rect2 = Rect2(26.0, 287.0, 388.0, 38.0)
+const DUEL_NOTE_RECT: Rect2 = Rect2(24.0, 166.0, 392.0, 84.0)
+const DUEL_SENTENCE_RECT: Rect2 = Rect2(26.0, 252.0, 388.0, 32.0)
+const DUEL_RECT: Rect2 = Rect2(26.0, 286.0, 388.0, 40.0)
 
 ## Che fine fa la scheda quando la scelta è fatta.
 enum Fate { NONE, PICKED, DROPPED }
@@ -217,10 +226,14 @@ func _draw_card(flash: float) -> void:
 	if facts.subtitle != "":
 		var subtitle: Array = one_line(ElectricUi.small_font(), facts.subtitle, 22, 14, width, 0.5)
 		_ink(ElectricUi.small_font(), Vector2(left + 2.0, 160.0), subtitle[0], subtitle[1], white, 0.0, 0.5)
-	_draw_note(Rect2(24.0, 178.0, CARD_SIZE.x - 48.0, 104.0), tint, deep)
-	# La frase sotto il foglietto, se il foglietto ha già le righe.
+	var has_duel: bool = facts.duel != ""
+	_draw_note(DUEL_NOTE_RECT if has_duel else NOTE_RECT, tint, deep)
+	# La frase sotto il foglietto, se il foglietto ha già le righe; in fondo,
+	# in oro, cosa fa la mossa nel duello.
 	if facts.sentence != "" and not facts.rows.is_empty():
-		_block(ElectricUi.small_font(), Rect2(26.0, 287.0, CARD_SIZE.x - 52.0, 38.0), facts.sentence, 17, 11, Color(white, 0.95), true)
+		_block(ElectricUi.small_font(), DUEL_SENTENCE_RECT if has_duel else SENTENCE_RECT, facts.sentence, 17, 11, Color(white, 0.95), true)
+	if has_duel:
+		_block(ElectricUi.small_font(), DUEL_RECT, facts.duel, 16, 11, DUEL_COLOR if enabled else Color(white, 0.8), true)
 	if flash > 0.0:
 		draw_colored_polygon(points, Color(1.0, 1.0, 1.0, flash))
 

@@ -396,7 +396,8 @@ func _new_move_facts(element: TypeData) -> ChoiceFacts:
 	facts.title = _move.display_name
 	for row: PackedStringArray in _numbers(_move):
 		facts.add_row(row[0], "", row[1])
-	facts.sentence = TechniqueInfo.describe(_move, element)
+	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(_move, element))
+	facts.duel = TechniqueInfo.duel_line(_move)
 	var slots: int = _moves.size() + _free_slots
 	facts.set_pips("POSTI", _moves.size(), 1 if _free_slots > 0 else 0, slots)
 	return facts

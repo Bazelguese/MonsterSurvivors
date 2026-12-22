@@ -3,9 +3,12 @@ extends Node
 ## con --duel, passo V11 della vita dei mostri). Lo aggiunge la partita
 ## automatica alla radice dell'albero, così resta vivo quando si apre la scena
 ## del duello (scenes/boss_duel_run.tscn). Lì gioca coi tasti, come una persona:
-## - sceglie coi tasti 1-5: l'All-Out (Q) quando è pieno; altrimenti la mossa
-##   pagabile col confronto migliore (debole > neutro > resiste), a parità
-##   cambiando mossa ogni volta; l'attacco base se non può pagare niente;
+## - guarda i mostri che devono ancora agire (D): se uno ha una riga accesa
+##   ("CHIUDE!") usa quella;
+## - altrimenti sceglie coi tasti 1-6: l'All-Out (Q) quando è pieno; poi la mossa
+##   pagabile col confronto migliore (debole > neutro > resiste), a parità prima
+##   chi prepara, poi chi spinge, e cambiando mossa ogni volta; l'attacco base
+##   se non può pagare niente;
 ## - nella lista "su chi?" di una Difesa sceglie un mostro a terra (la cura lo
 ##   rialza), altrimenti il primo bersaglio dove serve; se non serve a nessuno,
 ##   Indietro e attacco base;
@@ -21,7 +24,7 @@ const THINK_SECONDS: float = 1.1
 const PARRY_AT: float = 0.04
 ## Secondi dopo la fine del duello prima di chiudere (con quit_at_end).
 const AFTER_END_SECONDS: float = 4.0
-const PICK_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
+const PICK_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 
 var quit_at_end: bool = false
 ## Un colpo del boss ogni tanti non lo para (0 = para sempre).
@@ -39,6 +42,11 @@ var _matchups: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()
 var _target_usable: PackedByteArray = PackedByteArray()
 var _charge_full: bool = false
+## Ruoli e righe accese dell'ultima offerta, chi può agire, chi è già stato guardato.
+var _roles: PackedInt32Array = PackedInt32Array()
+var _closes: PackedByteArray = PackedByteArray()
+var _can_act: int = 0
+var _looked: int = 0
 ## Dopo un "Indietro" dalla lista dei bersagli: la prossima scelta è l'attacco base.
 var _force_base: bool = false
 var _ended_at: float = -1.0
@@ -53,6 +61,7 @@ var _self_hits: int = 0
 var _moves_used: int = 0
 var _base_attacks: int = 0
 var _all_outs: int = 0
+var _closed: int = 0
 var _monster_hits: int = 0
 var _knockouts: PackedStringArray = PackedStringArray()
 var _revives: PackedStringArray = PackedStringArray()
@@ -94,6 +103,13 @@ func _hook(duel: DuelSystem) -> void:
 		_round = round_number
 		if side == DuelSystem.Side.BOSS:
 			_log("giro %d: tocca al boss" % round_number))
+	_duel.who_can_act_changed.connect(func(can_act: PackedByteArray, _current: int) -> void: _can_act = can_act.count(1))
+	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
+		_roles = roles
+		_closes = closes)
+	_duel.move_closed.connect(func(fighter: int, _choice: int, text: String) -> void:
+		_closed += 1
+		_log("%s: %s" % [_name(fighter), text]))
 	_duel.choices_offered.connect(_on_choices_offered)
 	_duel.support_targets_offered.connect(_on_targets_offered)
 	_duel.all_out_changed.connect(func(charge: float, maximum: float) -> void: _charge_full = charge >= maximum)
@@ -131,7 +147,7 @@ func _hook(duel: DuelSystem) -> void:
 			_states_seen[state.get_slice(" ", 0)] = true
 		_log("stati del boss: %s" % (", ".join(names) if not names.is_empty() else "nessuno")))
 	_duel.boss_state_damage.connect(func(kind: String, damage: int) -> void: _log("%s: %d di danno" % [kind, damage]))
-	_duel.boss_attack_skipped.connect(func() -> void: _log("il boss è stordito: salta un attacco"))
+	_duel.boss_attack_skipped.connect(func() -> void: _log("il boss perde un attacco"))
 	_duel.boss_downed.connect(func(down: bool) -> void:
 		if down:
 			_log("BOSS A TERRA"))
@@ -171,6 +187,18 @@ func _choose() -> void:
 		_tap(KEY_Q)
 		return
 	var best: int = 0
+	var lit: int = _closes.find(1)
+	if not _force_base and lit > 0:
+		_looked = 0
+		_moves_used += 1
+		_tap(PICK_KEYS[mini(lit, PICK_KEYS.size() - 1)])
+		return
+	# Nessuna chiusura qui: guarda gli altri prima di decidere.
+	_looked += 1
+	if not _force_base and _looked <= _can_act and _can_act > 1:
+		_tap(KEY_D)
+		return
+	_looked = 0
 	if _force_base:
 		_force_base = false
 		_base_attacks += 1
@@ -183,7 +211,7 @@ func _choose() -> void:
 		var j: int = 1 + ((step - 1 + _offers) % maxi(count - 1, 1))
 		if _affordable[j] != 1:
 			continue
-		var score: int = _matchups[j] if j < _matchups.size() else 0
+		var score: int = 10 * (_matchups[j] if j < _matchups.size() else 0) - (_roles[j] if j < _roles.size() else 0)
 		if score > best_score:
 			best_score = score
 			best = j
@@ -232,7 +260,7 @@ func _on_duel_ended(won: bool) -> void:
 	_ended_at = _elapsed
 	_log("DUELLO FINITO: %s al giro %d" % ["VITTORIA" if won else "sconfitta", _round])
 	_log("colpi del boss: %d parati, %d schivati, %d presi, %d annullati da uno scudo, %d su sé stesso; attacchi sui mostri %d" % [_parried, _dodged, _taken, _blocked, _self_hits, _monster_hits])
-	_log("mosse %d, attacchi base %d, All-Out %d; stati visti: %s" % [_moves_used, _base_attacks, _all_outs, ", ".join(_states_seen.keys()) if not _states_seen.is_empty() else "nessuno"])
+	_log("mosse %d (%d chiudono), attacchi base %d, All-Out %d; stati visti: %s" % [_moves_used, _closed, _base_attacks, _all_outs, ", ".join(_states_seen.keys()) if not _states_seen.is_empty() else "nessuno"])
 	_log("KO: %s; rialzi: %s; medusa: %s" % ["; ".join(_knockouts) if not _knockouts.is_empty() else "nessuno",
 			"; ".join(_revives) if not _revives.is_empty() else "nessuno", "; ".join(_saves) if not _saves.is_empty() else "niente"])
 

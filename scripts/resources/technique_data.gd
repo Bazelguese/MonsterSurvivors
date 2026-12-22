@@ -173,6 +173,10 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## o il boss contro un mostro.
 @export var damage_class: DamageClass = DamageClass.AUTO
 
+@export_group("Duello col boss")
+## Cosa fa nel duello col boss (docs/MOSSE_DUELLO.md). Vuoto = la sua famiglia.
+@export var duel: DuelMoveData
+
 @export_group("Alterazioni")
 ## Le alterazioni sue (MOSSE.md, sezione 5, "Le alterazioni proprie"; passo
 ## M10): di solito una, due se ne sostituisce una del gesto. Le 2 del gesto

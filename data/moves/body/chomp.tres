@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/bite.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/body/chomp.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_chomp_shape_0"]
 script = ExtResource("alt_change")
@@ -40,3 +41,4 @@ damage = 12.0
 state_damage_multiplier = 2.0
 single_target = true
 hunger_relief_per_hit = 3.0
+duel = ExtResource("duel_version")

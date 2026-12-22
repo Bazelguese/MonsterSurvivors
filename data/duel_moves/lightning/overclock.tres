@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 21
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 0
+text = "La prossima mossa della squadra parte due volte, e la seconda è gratis."
+note = "la prossima mossa parte due volte"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

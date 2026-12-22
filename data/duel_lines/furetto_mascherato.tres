@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/riposte.tres" id="move_1"]
+[ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="move_2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "ardore"
+gain_base_attack = 1
+fade = 1
+move_damage_per_notch = 0.06
+moves = Array[ExtResource("2")]([ExtResource("move_1"), ExtResource("move_2")])
+move_gains = PackedInt32Array(2, 2)

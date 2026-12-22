@@ -387,7 +387,7 @@ func _show_signature_page() -> void:
 			blocked = "Già scelta per un'altra firma"
 			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, move.display_name, element_name])
 		else:
-			_card_texts.append("[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element)])
+			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element)], TechniqueInfo.duel_line(move)])).strip_edges())
 		var card: ChoiceCard = ChoiceCard.new()
 		card.setup(str(k + 1), element.color if element != null else GOLD, null, MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades()), k * CARD_STAGGER)
 		card.enabled = blocked == ""

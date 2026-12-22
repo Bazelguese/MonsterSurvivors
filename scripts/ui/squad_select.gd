@@ -38,13 +38,15 @@ signal choice_refused
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## Misure pensate per lo schermo di riferimento (1920x1080): 8 carte in fila
 ## con lo spazio fra l'una e l'altra stanno in 1840 px.
-const CARD_SIZE: Vector2 = Vector2(218.0, 316.0)
+const CARD_SIZE: Vector2 = Vector2(218.0, 300.0)
 ## Una passiva da scegliere, una mossa da scegliere (2 per riga sotto le
 ## passive), e l'altezza della fila di passive e mosse (resta la stessa anche
 ## quando è vuota, così la schermata non salta).
 const PASSIVE_SIZE: Vector2 = Vector2(290.0, 92.0)
 const MOVE_SIZE: Vector2 = Vector2(290.0, 66.0)
-const LOADOUT_ROW_HEIGHT: float = 304.0
+## La frase "Nel duello: ..." della mossa guardata.
+const DUEL_TEXT_COLOR: Color = Color(1.0, 0.86, 0.45)
+const LOADOUT_ROW_HEIGHT: float = 290.0
 ## Lo sprite dello stadio 1 sulla carta.
 const SPRITE_SIZE: Vector2 = Vector2(80.0, 80.0)
 const CLASS_CARD_SIZE: Vector2 = Vector2(590.0, 102.0)
@@ -76,6 +78,7 @@ const BOSS_DUEL_COLOR: Color = Color(0.9, 0.35, 0.6)
 @onready var _loadouts: HBoxContainer = %Passives
 @onready var _classes: HBoxContainer = %Classes
 @onready var _status: Label = %Status
+var _duel_line: Label
 @onready var _start: Button = %Start
 @onready var _boss_duel: Button = %BossDuel
 
@@ -102,6 +105,10 @@ func _ready() -> void:
 	_screen.theme = ElectricUi.theme()
 	ElectricUi.dress_label(_title, 56, ElectricUi.style().white, true)
 	ElectricUi.dress_label(_status, 28, ElectricUi.style().white, true)
+	# Sopra lo stato: cosa fa nel duello la mossa guardata (col mouse) o scelta.
+	_duel_line = _label("Passa il mouse su una mossa, o sceglila: qui leggi cosa fa nel duello col boss.", 20, DUEL_TEXT_COLOR)
+	_status.get_parent().add_child(_duel_line)
+	_status.get_parent().move_child(_duel_line, _status.get_index())
 	ElectricUi.dress_button(_start, START_COLOR, false, 0.3)
 	_start.add_theme_font_size_override(&"font_size", 34)
 	_title.text = "Scegli %d mostri%s" % [roster.squad_size, "" if roster.classes.is_empty() else " e una classe"]
@@ -315,6 +322,7 @@ func _toggle_move(index: int, choice: int, from_click: bool = false) -> void:
 	if choice >= roster.monsters[index].start_move_choices().size():
 		return
 	_current = index
+	_show_duel_line(roster.monsters[index].start_move_choices()[choice])
 	var picked: PackedInt32Array = _picked_moves(index)
 	var at: int = picked.find(choice)
 	if at != -1:
@@ -515,7 +523,14 @@ func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key
 	var text: Label = _label(TechniqueInfo.describe(technique, element), 12, Color(1.0, 1.0, 1.0, 0.85))
 	text.custom_minimum_size = Vector2(MOVE_SIZE.x - 12.0, 0.0)
 	box.add_child(text)
+	button.mouse_entered.connect(_show_duel_line.bind(technique))
 	return button
+
+
+func _show_duel_line(technique: TechniqueData) -> void:
+	var line: String = TechniqueInfo.duel_line(technique)
+	if not line.is_empty():
+		_duel_line.text = "%s  ·  %s" % [technique.display_name, line]
 
 
 func _passive_button(passive: PassiveData, chosen: bool, index: int, choice: int) -> Button:

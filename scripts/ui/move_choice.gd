@@ -61,7 +61,8 @@ static func slot_facts(move: TechniqueData, element: TypeData, blocked: String, 
 		facts.add_row(row[0], "", row[1])
 	if blocked == "":
 		facts.add_row("CARTE PERSE", "", str(card_count(taken)))
-	facts.sentence = TechniqueInfo.describe(move, element)
+	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
+	facts.duel = TechniqueInfo.duel_line(move)
 	return facts
 
 

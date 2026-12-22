@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/grapple.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/body/grapple.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_grapple_trade_0"]
 script = ExtResource("alt_change")
@@ -47,3 +48,4 @@ pull_speed = 10.0
 hit_radius = 0.3
 grab_count = 1
 grab_stop = 1.2
+duel = ExtResource("duel_version")

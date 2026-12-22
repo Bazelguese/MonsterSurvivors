@@ -245,7 +245,10 @@ func _test_goals() -> void:
 	_check(group, "un altro arrivo al massimo non lo raggiunge di nuovo", _goals.slice(reached_from).size() == 1, "")
 	squad._set_ardor(FURETTO, 0.0)
 	# Fan the Flames: tre nemici in fila, Flame Lance li trapassa tre volte.
-	# La prima mette la bruciatura, le altre due la fanno crescere: 6 ≥ 5.
+	# La prima mette la bruciatura, le altre due la fanno crescere: 6 ≥ 5 (il
+	# conto si ferma a 5). Il furetto sta fermo per tutte e tre: da libero
+	# scatterebbe in mezzo alla fila (il gruppo più fitto), lasciandosi alle
+	# spalle il primo nemico.
 	var lance: int = _slot_of_move(FURETTO, FLAME_LANCE)
 	_kill_all()
 	await _wait(0.3)
@@ -255,6 +258,8 @@ func _test_goals() -> void:
 	for k: int in 3:
 		row.append(origin + Vector2(LANCE_FIRST + LANCE_STEP * k, 0.0))
 	_place(row)
+	_stand_still(FURETTO, true)
+	var struck_from: int = _struck.size()
 	var grown: Array = []
 	for cast: int in 3:
 		await _wait_free([FURETTO])
@@ -263,6 +268,9 @@ func _test_goals() -> void:
 		await _wait_launch(lance)
 		await _wait(0.2)
 		grown.append(moves.goal_count(FURETTO, MoveEntry.Goal.BURN_GROWN))
+	_stand_still(FURETTO, false)
+	var pierced: Array = _struck.slice(struck_from).filter(func(s: Array) -> bool: return s[2] == FURETTO and s[3] != null and s[3].source_file() == FLAME_LANCE).map(func(s: Array) -> int: return s[1])
+	_check(group, "Fan the Flames: ognuna delle tre lance trapassa tutti e 3 i nemici in fila", pierced == [3, 3, 3], "presi %s" % str(pierced))
 	var fan_reached: Array = _goals.slice(reached_from).filter(func(g: Array) -> bool: return g[0] == FURETTO and g[1] == fan)
 	_check(group, "Fan the Flames: la prima lancia accende 3 bruciature (0 cresciute), la seconda le fa crescere (3), la terza raggiunge %d (contato dal passo M7)" % fan.goal_count, grown == [0, 3, fan.goal_count] and fan_reached.size() == 1, "conti %s, raggiunto %d volte" % [str(grown), fan_reached.size()])
 	_kill_all()
@@ -705,6 +713,14 @@ func _wait_free(members: Array) -> void:
 			return
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+
+
+# Tiene fermo dov'è un mostro che si muove a scatti (LUNGE), o lo lascia di
+# nuovo libero: la sua meta è dove sta già e la pausa prima del prossimo
+# scatto non finisce mai.
+func _stand_still(monster: int, still: bool) -> void:
+	squad._waypoints[monster] = squad._offsets[monster]
+	squad._check_timer[monster] = INF if still else 0.0
 
 
 # Lancio pronto subito: in coda a Focus chiuso, così parte al prossimo giro

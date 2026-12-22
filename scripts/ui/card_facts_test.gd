@@ -287,6 +287,7 @@ func _check_monster_cards() -> void:
 	var slots: int = _progression.squad_config.move_slots
 	_check(move.facts.tag == "MOSSA NUOVA" and move.facts.title == move.technique.display_name and move.facts.pips_label == "POSTI" and move.facts.pips_max == slots and not move.facts.rows.is_empty(),
 			"mossa nuova: %s" % move.facts.summary())
+	_check(move.facts.duel == TechniqueInfo.duel_line(move.technique) and not move.facts.sentence.contains("Nel duello") and move.description.contains(move.facts.duel), "mossa nuova: la frase del duello sta a parte, in fondo (\"%s\")" % move.facts.duel)
 
 
 # Apre il level-up col tasto di debug e aspetta le carte.

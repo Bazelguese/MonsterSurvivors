@@ -6,6 +6,8 @@ Scritto il 2026-12-03 dopo le decisioni di Davide (il percorso è nel diario). Q
 
 Il codice per ora non cambia: è un prototipo, e i file delle tecniche (`data/techniques/`) hanno già i campi fissi che servono. Le 8 schede di `MOSTRI.md` sono state fatte con la regola di prima (4 tecniche fisse, una per stadio): le loro firme sono decise (sezione 7), ma le schede vanno ancora riscritte con questo metodo.
 
+**Ogni mossa ha anche una versione da duello** (Davide, 2026-12-21/22), per il boss: sono in `MOSSE_DUELLO.md`. Una mossa nuova va pensata in tutti e due i modi.
+
 Dove c'è scritto **proposta** è una mia idea da rivedere con Davide, non una decisione.
 
 ---

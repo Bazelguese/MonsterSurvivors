@@ -123,6 +123,46 @@ func _fits(card: ChoiceCard) -> bool:
 	return true
 
 
+# La frase "Nel duello" di tutte le mosse del gioco sta nel suo riquadro in
+# fondo alla scheda, anche la più lunga (alla grandezza più piccola).
+func _check_duel_lines() -> void:
+	var font: Font = ElectricUi.small_font()
+	var room: Vector2 = ChoiceCard.DUEL_RECT.size
+	var count: int = 0
+	var longest: String = ""
+	var too_long: PackedStringArray = PackedStringArray()
+	var smallest_sentence: int = 17
+	var folders: Array[String] = ["res://data/moves"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(sub))
+		for file: String in DirAccess.get_files_at(folder):
+			if not file.ends_with(".tres"):
+				continue
+			var move: TechniqueData = load(folder.path_join(file)) as TechniqueData
+			if move == null:
+				continue
+			var line: String = TechniqueInfo.duel_line(move)
+			if line == "":
+				continue
+			count += 1
+			if line.length() > longest.length():
+				longest = line
+			var text_size: int = ChoiceCard.block_size(font, line, room, 16, 11)
+			if font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, room.x, text_size).y > room.y + 0.5:
+				too_long.append(move.display_name)
+			# Anche la frase di cosa fa in partita, nel riquadro sopra.
+			var sentence: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.type))
+			var sentence_room: Vector2 = ChoiceCard.DUEL_SENTENCE_RECT.size
+			var sentence_size: int = ChoiceCard.block_size(font, sentence, sentence_room, 17, 11)
+			smallest_sentence = mini(smallest_sentence, sentence_size)
+			if font.get_multiline_string_size(sentence, HORIZONTAL_ALIGNMENT_LEFT, sentence_room.x, sentence_size).y > sentence_room.y + 0.5:
+				too_long.append("%s (frase)" % move.display_name)
+	_check(count > 0 and too_long.is_empty(), "le frasi del duello di %d mosse stanno nella scheda (la più lunga a grandezza %d: \"%s\"; la frase della partita più piccola a grandezza %d)%s" % [count, ChoiceCard.block_size(font, longest, room, 16, 11), longest, smallest_sentence, "" if too_long.is_empty() else " NON CI STANNO: " + ", ".join(too_long)])
+	_check(ChoiceFacts.without_numbers("Danno 12 · 4 al secondo · brucia · ricarica 7 s") == "4 al secondo · brucia" and ChoiceFacts.without_numbers("Danno x2 · ricarica breve") == "Danno x2 · ricarica breve", "la frase perde solo \"Danno N\" e \"ricarica N s\", che stanno già nelle righe")
+
+
 func _check_offer() -> void:
 	# Con un posto libero.
 	_offer(1, 1)
@@ -135,6 +175,9 @@ func _check_offer() -> void:
 	_check(card.facts.tag.begins_with("MOSSA NUOVA · ") and card.facts.title == "Chomp" and card.facts.rows.size() == 2 and card.facts.rows[0][0] == "DANNO" and card.facts.rows[1][2].ends_with(" s") and _fits(card),
 			"la scheda della mossa nuova: %s" % card.facts.summary())
 	_check(card.facts.pips_have == 3 and card.facts.pips_gain == 1 and card.facts.pips_max == 4, "posti: 3 presi, 1 che si riempie, 4 in tutto")
+	var chomp: TechniqueData = load("res://data/moves/body/chomp.tres") as TechniqueData
+	_check(card.facts.duel == TechniqueInfo.duel_line(chomp) and card.facts.duel.begins_with("Nel duello: "), "in fondo alla scheda la frase del duello: %s" % card.facts.duel)
+	_check_duel_lines()
 	var lines: PackedStringArray = _screen.owned_lines()
 	_check(lines.size() == 3 and lines[0].begins_with("◆ ") and lines[0].contains("RICARICA") and not lines[2].begins_with("◆"), "le mosse che ha, coi numeri e il rombo sulle firme: %s" % " / ".join(lines))
 	_check(_screen.shown_choices() == [true, true, true] and _screen.shown_details().contains("1 posto libero") and _screen.shown_details().contains("ancora 1 mossa"), "Impara, Sostituisci e Rifiuta si possono scegliere; i testi di prima ci sono ancora")
@@ -181,6 +224,7 @@ func _check_replace() -> void:
 	var damage: float = move.damage if move.damage > 0.0 else move.damage_per_second
 	_check(rows[0][2] == ChoiceFacts.number(damage * 1.4) and rows[1][2] == "%s s" % ChoiceFacts.number(move.cooldown * 0.88), "i suoi numeri contano i potenziamenti (%s %s, %s %s)" % [rows[0][0], rows[0][2], rows[1][0], rows[1][2]])
 	_check(_screen.replaceable_positions() == PackedInt32Array([2, 3]), "si possono togliere solo le due mosse di catalogo")
+	_check((buttons[last] as ChoiceCard).facts.duel == TechniqueInfo.duel_line(move) and cards[last].contains("Nel duello: ") == (TechniqueInfo.duel_line(move) != ""), "ogni scheda ha la frase del duello della sua mossa")
 	await _settle()
 	# Una firma non si sceglie, né col tasto né col clic.
 	await _press_key(KEY_1)

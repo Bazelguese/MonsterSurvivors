@@ -19,6 +19,9 @@ var subtitle: String = ""
 var rows: Array[PackedStringArray] = []
 ## Una frase: dentro il foglietto se non ci sono righe, altrimenti sotto.
 var sentence: String = ""
+## Per una mossa, la frase "Nel duello: ..." (TechniqueInfo.duel_line): in
+## fondo alla scheda, in oro. Vuota = niente.
+var duel: String = ""
 ## Le tacche: etichetta, quante ce n'erano già, quante ne aggiunge questa
 ## scelta, quante al massimo (0 = niente tacche).
 var pips_label: String = ""
@@ -50,7 +53,23 @@ func summary() -> String:
 		parts.append("%s %s%s%s" % [row[0], row[1] + " → " if row[1] != "" else "", row[2], " (%s)" % row[3] if row[3] != "" else ""])
 	if pips_max > 0:
 		parts.append("%s %d+%d di %d" % [pips_label, pips_have, pips_gain, pips_max])
+	if duel != "":
+		parts.append(duel)
 	return " | ".join(parts)
+
+
+## La frase di una mossa senza i pezzi "Danno 12" e "ricarica 7 s" (separati
+## da " · "): sulla scheda quei due numeri stanno già nelle righe del foglietto.
+static func without_numbers(sentence: String) -> String:
+	var kept: PackedStringArray = PackedStringArray()
+	for piece: String in sentence.split(" · "):
+		var words: PackedStringArray = piece.strip_edges().split(" ")
+		if words.size() == 2 and words[0] == "Danno" and words[1].is_valid_float():
+			continue
+		if words.size() == 3 and words[0] == "ricarica" and words[1].is_valid_float() and words[2] == "s":
+			continue
+		kept.append(piece.strip_edges())
+	return " · ".join(kept)
 
 
 ## Un numero come lo scrive il gioco: intero se lo è, altrimenti un decimale.

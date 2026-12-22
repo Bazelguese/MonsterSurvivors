@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
 [ext_resource type="Resource" path="res://data/moves/earth/upheaval.tres" id="m22_upheaval"]
 [ext_resource type="Resource" path="res://data/moves/earth/ground_pound.tres" id="m22_ground_pound"]
+[ext_resource type="Resource" path="res://data/duel_lines/talpa_geode.tres" id="duel_line"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 2
@@ -232,3 +233,4 @@ stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2")
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
+duel_line = ExtResource("duel_line")

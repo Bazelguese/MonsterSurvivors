@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/thorn_volley.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/nature/thorn_volley.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_thorn_volley_burst_0"]
 script = ExtResource("alt_change")
@@ -40,3 +41,4 @@ effect = 19
 damage = 5.0
 hits = 7
 hit_radius = 0.35
+duel = ExtResource("duel_version")

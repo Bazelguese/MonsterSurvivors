@@ -308,5 +308,13 @@ static func describe(technique: TechniqueData, element: TypeData = null) -> Stri
 	return " · ".join(parts)
 
 
+## La frase su cosa fa la mossa nel duello col boss ("" se non ha una sua
+## versione): si legge dove si sceglie una mossa, per farsi la squadra pensando
+## anche al finale.
+static func duel_line(technique: TechniqueData) -> String:
+	var data: DuelMoveData = technique.duel if technique.duel != null else technique.source_file().duel
+	return "Nel duello: %s" % data.text if data != null and not data.text.is_empty() else ""
+
+
 static func _number(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value

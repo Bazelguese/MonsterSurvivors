@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/blow_a_fuse.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +17,4 @@ effect = 24
 damage = 8.0
 battery_damage_bonus = 2.5
 battery_area_bonus = 1.0
+duel = ExtResource("duel_version")
