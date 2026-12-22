@@ -3288,3 +3288,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Trovato: col domatore in cima a un altopiano circa 80 nemici su 300 restano fermi sotto le pareti, perché l'orda va dritta e non cerca la strada.
 - `test_free_camera_check` ogni tanto falliva: una schermata di livello si apriva a caso durante la prova. Ora la prova toglie l'esperienza e apre la schermata lei stessa (60 controlli).
 - Aperto: il giudizio di Davide sulle colline e gli fps sul suo PC (T4).
+
+## 2026-12-22 — Mappa 3D: colline approvate
+
+- Davide: "Colline sì, le voglio". Telecamera libera e colline vanno nel gioco vero, dopo un progetto da approvare. Niente costruito.
+- Aperti: cosa manca a Davide nella mappa di oggi, altopiani sì o no, zone dei mostri a telecamera girata, fps sul suo PC.
