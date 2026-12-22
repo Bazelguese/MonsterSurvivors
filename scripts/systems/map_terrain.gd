@@ -13,6 +13,12 @@ extends Node3D
 
 ## Cambia quando cambia l'atmosfera (indice in map.moods).
 signal mood_changed(index: int)
+## Ogni volta che la mappa prende i colori di un'atmosfera, anche una fuori da
+## map.moods: chi disegna altro sulla mappa (gli oggetti di MapProps) li prende da qui.
+signal mood_shown(mood: MapMood)
+## A ogni passo dell'orologio dell'acqua: i secondi di gioco, dentro [0, period).
+## È il tempo del gioco per tutto ciò che si muove sulla mappa.
+signal water_time_changed(seconds: float, period: float)
 
 @export var map: MapData
 ## Da dove viene il sole: la stessa direzione delle ombre degli sprite.
@@ -90,6 +96,7 @@ func set_water_time(seconds: float) -> void:
 		return
 	_water_time = fposmod(seconds, water_period())
 	_water_material.set_shader_parameter(&"water_clock", _water_time)
+	water_time_changed.emit(_water_time, water_period())
 
 
 ## Per le prove: i vertici del nastro dell'acqua, in coordinate del mondo.
@@ -110,10 +117,11 @@ func apply_mood(index: int) -> void:
 
 
 ## Colora terreno e rocce con un'atmosfera qualsiasi, anche fuori da map.moods (le
-## prove ne usano una col fondo di un colore impossibile). Non manda segnali.
+## prove ne usano una col fondo di un colore impossibile). Non manda mood_changed.
 func show_mood(mood: MapMood) -> void:
 	if _rock_material == null or mood == null:
 		return
+	mood_shown.emit(mood)
 	for material: ShaderMaterial in [_material, _rock_material]:
 		material.set_shader_parameter(&"light_color", mood.light_color)
 		material.set_shader_parameter(&"mid_color", mood.mid_color)

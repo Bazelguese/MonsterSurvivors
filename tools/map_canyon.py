@@ -21,7 +21,8 @@ from map_core import (
     MapBuild, Obstacle, WaterBuild, bake_light, blur, grid_points, inside_polygon, noise, polyline_closeness,
     polyline_distance, read_tres_numbers, smooth_curve, smoothstep, soft_steps,
 )
-from map_rocks import RockLayout, RockRow, place_rocks, rock_blocks, shade_rocks
+from map_props import PropLayout, draw_sheet, place_props
+from map_rocks import RockLayout, RockRow, place_rocks, rock_blocks, shade_rocks, shape_vertices
 
 # ---------------------------------------------------------------------------
 # Misure e limiti
@@ -376,6 +377,128 @@ ROCK_LAYOUT = RockLayout(
 ROCK_RASTER = 3  # assaggi per lato di ogni casella, per ombre e angoli delle rocce
 
 # ---------------------------------------------------------------------------
+# Gli oggetti disegnati: ciuffi secchi, steli, sterpi, rami, ossa
+
+# Come si disegnano: come le creature (docs/STYLE_BIBLE.md, R1 e R2). Le misure sono
+# in unita' di gioco; i colori sono quelli dell'oggetto sotto una luce bianca (ombra,
+# base, luce): nel gioco li tinge l'atmosfera, e al crepuscolo, calda com'e', la
+# paglia torna color paglia e l'osso color osso.
+PROP_STYLE = {
+    "pixels_per_unit": 200,  # come gli sprite delle creature: 256 pixel per 1,1-1,6 unita'
+    "cell": (256, 256), "columns": 4,  # le caselle del foglio, in pixel
+    "oversample": 4,  # si disegna tante volte piu' grande, poi si riduce
+    "outline": 0.022,  # il contorno: 4-5 pixel, quasi 2 a schermo nella vista classica
+    "line": 0.011,  # le righe interne, la meta'
+    "ink": "#140c1c",  # il quasi nero dei contorni (art/palette.hex)
+    "colors": {
+        "paglia": ("#807b64", "#b3ae7c", "#dfe8af"),
+        "spiga": ("#6d5b4b", "#977e64", "#c2ab84"),
+        "legno": ("#595d5e", "#818680", "#aab4a9"),
+        "salvia": ("#5c746b", "#84a890", "#aed8be"),
+        "osso": ("#9faea9", "#dbf4eb", "#ffffff"),
+        "corno": ("#626663", "#8f9a93", "#b8cac1"),
+    },
+}
+# Un disegno per tipo. Per tutti: "draw" chi lo disegna (tools/map_props.py), "box" il
+# riquadro in cui sta (largo, alto), "sway" quanto si muove al vento (0-1), "mirror"
+# se si puo' specchiare (non le cose con la luce disegnata su un fianco). Il resto sono
+# i numeri del disegnatore: gradi dalla verticale, lunghezze in unita'.
+PROP_KINDS = [
+    {"name": "ciuffo", "draw": "tuft", "box": (0.56, 0.36), "sway": 1.0, "mirror": True,
+     "color": "paglia", "tall": 0.35, "spread": 62, "root": 0.16, "width": 0.072,
+     "blades": (6, 5, 2), "taper": 0.32, "arch": 0.55, "droop": 0.1, "foot": 0.32},
+    {"name": "ciuffo piegato", "draw": "tuft", "box": (0.66, 0.3), "sway": 1.0, "mirror": True,
+     "color": "paglia", "tall": 0.33, "spread": 44, "lean": 30, "root": 0.16, "width": 0.07,
+     "blades": (5, 4, 2), "taper": 0.3, "arch": 0.7, "droop": 0.16, "foot": 0.3},
+    {"name": "spighe", "draw": "stalks", "box": (0.44, 0.38), "sway": 1.0, "mirror": True,
+     "color": "paglia", "head_color": "spiga", "tall": 0.275, "stalks": 4, "spread": 26,
+     "root": 0.12, "width": 0.03, "taper": 0.25, "head": (0.03, 0.058),
+     "head_rim": (0.012, 0.012), "foot": 0.34},
+    {"name": "sterpo", "draw": "brush", "box": (0.7, 0.36), "sway": 0.35, "mirror": True,
+     "color": "legno", "tall": 0.33, "spread": 66, "root": 0.12, "width": 0.05,
+     "stems": (3, 3), "taper": 0.3, "knot": (0.085, 0.05)},
+    {"name": "ramo", "draw": "twig", "box": (0.8, 0.24), "sway": 0.0, "mirror": False,
+     "color": "legno", "long": 0.7, "width": 0.058, "bow": 0.035, "rise": 0.03,
+     "rim": (0.016, 0.018),
+     "limbs": [(0.3, -38, 0.07, 0.75), (0.56, 48, 0.2, 0.8), (0.8, -30, 0.08, 0.8)]},
+    {"name": "agave", "draw": "rosette", "box": (0.66, 0.34), "sway": 0.0, "mirror": True,
+     "color": "salvia", "long": 0.3, "width": 0.075, "root": 0.08, "lift": 0.05, "curl": 0.16,
+     "leaves": [(-82, 1.0), (80, 0.95), (-56, 0.98), (58, 1.0), (-28, 0.92), (32, 0.86),
+                (2, 0.74)]},
+    {"name": "teschio", "draw": "skull", "box": (0.5, 0.34), "sway": 0.0, "mirror": False,
+     "color": "osso", "horn_color": "corno", "size": 0.25, "teeth": 4,
+     "rim": (0.018, 0.02), "horn_rim": (0.012, 0.014)},
+    {"name": "osso", "draw": "bone", "box": (0.64, 0.24), "sway": 0.0, "mirror": False,
+     "color": "osso", "center": (0.0, 0.075), "turn": 8, "long": 0.4, "width": 0.05,
+     "heads": (0.036, 0.032), "rim": (0.014, 0.016), "pair": ((0.06, 0.1), -32, 0.62)},
+    {"name": "costole", "draw": "ribs", "box": (0.7, 0.36), "sway": 0.0, "mirror": False,
+     "color": "osso", "width": 0.046, "bulge": 0.26, "reach": 0.3, "rim": (0.013, 0.015),
+     "ribs": [(-0.17, 0.2), (-0.075, 0.27), (0.025, 0.31), (0.125, 0.28), (0.215, 0.21)],
+     "knob": (0.045, 0.034), "knobs": 5},
+]
+PROP_SEED = SEED + 40
+(TUFT, BENT_TUFT, STALKS, BRUSH, TWIG, AGAVE, SKULL, BONE, RIBS) = range(9)
+
+# Dove stanno. Pochi accenti, non un tappeto: macchie rade, e cosa cresce in ognuna
+# dipende da dove sta. "riva": lungo il torrente, una ogni tanto su una sponda o
+# sull'altra, appena fuori dal bagnato (fra queste due distanze dal filo dell'acqua):
+# e' li' che cresce di piu'. Il resto del campo ha una macchia ogni tanto: "roccia" ai
+# piedi di parete, massi e bordo (entro questa distanza), "sabbia" e "piana" dove il
+# fondo e' sabbia o roccia. Per ognuna: quante volte su uno la macchia c'e', e cosa
+# c'e' dentro: (disegno, da quanti, a quanti).
+PROP_BANK = (1.4, 3.6)
+PROP_BANK_EVERY = (6.0, 11.0)
+PROP_FOOT = 3.5
+PROP_HABITATS = {
+    "riva": (0.85, [(TUFT, 1, 1), (STALKS, 0, 2), (BENT_TUFT, 0, 1)]),
+    "roccia": (0.8, [(BRUSH, 1, 1), (TWIG, 0, 1), (TUFT, 0, 1)]),
+    "sabbia": (0.6, [(BENT_TUFT, 1, 1), (TUFT, 0, 1), (STALKS, 0, 1)]),
+    "piana": (0.5, [(AGAVE, 0, 1), (TWIG, 0, 1), (BENT_TUFT, 0, 1)]),
+}
+PROP_CLUMP_EVERY = 12.0  # una macchia ogni tanto, piu' o meno...
+PROP_CLUMP_JITTER = 4.0  # ...spostata a caso di tanto
+PROP_CLUMP_RADIUS = 2.2  # quanto e' larga
+PROP_SPACING = 0.75  # fra due oggetti, almeno
+PROP_WINDOW, PROP_MOST = 10.0, 5  # in un riquadro largo cosi', al piu' tanti
+PROP_SCALE = (0.84, 1.0)  # ogni copia e' grande fra tanto e tutto il suo disegno
+PROP_TRIES = 8  # quante volte si cerca un posto, prima di lasciar perdere
+# Dove non stanno: attorno alla partenza e ai guadi (oltre il loro cerchio), a meno di
+# tanto dal filo dell'acqua, dal fianco di parete e massi, da ogni altro sasso, dalla
+# linea del bordo dove ci si ferma.
+PROP_START_CLEAR = 7.0
+PROP_FORD_CLEAR = 2.0
+PROP_WATER_CLEAR = 1.2
+PROP_ROCK_CLEAR = 0.45
+PROP_STONE_CLEAR = 0.35
+PROP_BORDER_CLEAR = 0.6
+# I posti scritti a mano, dove e' successo qualcosa: (nome, dove, [(disegno, x e z da
+# li', grandezza, specchiato)]).
+PROP_SITES = [
+    ("il primo incontro, a ovest della partenza", (-17.0, 8.0),
+     [(SKULL, 0.0, 0.0, 1.0, 0), (BONE, 1.3, 0.9, 0.9, 0), (TUFT, -1.1, 0.5, 0.95, 0)]),
+    ("la carcassa fra la sentinella e il guado nord", (-40.0, -24.5),
+     [(RIBS, 0.0, 0.0, 1.0, 0), (SKULL, -1.4, 0.7, 1.0, 0), (BONE, 1.5, 0.9, 1.0, 0)]),
+    ("sotto la parete bassa", (41.5, -9.5),
+     [(RIBS, 0.0, 0.0, 0.95, 0), (BONE, -1.5, 0.6, 1.0, 0), (SKULL, 1.6, 0.8, 0.95, 0),
+      (BRUSH, 0.4, -1.3, 1.0, 1)]),
+    ("le ossa nella conca a sud-ovest", (-26.0, 43.5),
+     [(BONE, 0.0, 0.0, 1.0, 0), (SKULL, 1.3, -1.0, 0.9, 0), (BONE, 2.2, 0.8, 0.85, 0)]),
+    ("a est, vicino ai massi", (48.5, 17.0),
+     [(RIBS, 0.0, 0.0, 0.9, 0), (BONE, 1.4, 0.7, 0.95, 0)]),
+    ("sulla riva est del guado sud", (32.0, 21.5),
+     [(SKULL, 0.0, 0.0, 0.95, 0), (STALKS, -1.0, -0.6, 1.0, 0)]),
+]
+
+# Come si disegnano nel gioco: i numeri di shaders/map_prop.gdshader e della loro ombra
+# (shaders/map_prop_shadow.gdshader), dove ognuno e' spiegato.
+PROP_LOOK = {
+    "light_gain": 0.7, "fill_gain": 1.0, "shade_bias": 0.05,
+    "sway_reach": 0.022, "sway_tall": MAX_DECOR, "sway_beats": (46.0, 113.0),
+    "sway_wind": (0.11, 0.06),
+}
+PROP_SHADOW_LOOK = {"shade_share": 0.4}
+
+# ---------------------------------------------------------------------------
 # Il fondo: dislivelli larghi e dolci
 
 # Tutto il canyon cala verso sud-est, dove va l'acqua: di quanto, per unita'.
@@ -691,10 +814,26 @@ def build():
                         ROCK_CONTACT, ROCK_CONTACT_SPAN, SHADE_CEILING)
     mask = materials(x, z, height, torrent, to_torrent, border,
                      [o for o in obstacles if o.kind == "rock"])
+    sheet = draw_sheet(PROP_KINDS, PROP_STYLE, PROP_SEED)
+    reaches = [float(np.hypot(*shape_vertices(blocks)[:, (0, 2)].T).max()) for blocks in shapes]
+    props = place_props(
+        PropLayout(
+            seed=PROP_SEED, scale=PROP_SCALE, mirror=[kind["mirror"] for kind in PROP_KINDS],
+            low=MAX_DECOR, start_clear=PROP_START_CLEAR, ford_clear=PROP_FORD_CLEAR,
+            water_clear=PROP_WATER_CLEAR, rock_clear=PROP_ROCK_CLEAR,
+            stone_clear=PROP_STONE_CLEAR, border_clear=PROP_BORDER_CLEAR, spacing=PROP_SPACING,
+            window=PROP_WINDOW, most=PROP_MOST, clump_every=PROP_CLUMP_EVERY,
+            clump_jitter=PROP_CLUMP_JITTER, clump_radius=PROP_CLUMP_RADIUS, bank=PROP_BANK,
+            bank_every=PROP_BANK_EVERY, foot=PROP_FOOT, habitats=PROP_HABITATS, sites=PROP_SITES, tries=PROP_TRIES),
+        sheet.tall, height, rect, CELL, mask, obstacles, [GUADO_NORD, GUADO_SUD], ford_width,
+        START, [(rock[0], rock[1], reaches[rock[4]] * rock[3]) for rock in rocks])
 
     return MapBuild(name="canyon", rect=rect, cell=CELL, height=height,
                     obstacles=obstacles, start=START, fords=[GUADO_NORD, GUADO_SUD],
-                    ford_width=ford_width, rock_shapes=shapes, rocks=rocks, light=light, mask=mask,
+                    ford_width=ford_width, rock_shapes=shapes, rocks=rocks, props=props,
+                    prop_sheet=sheet, prop_sway=[kind["sway"] for kind in PROP_KINDS],
+                    prop_look={**PROP_LOOK, "shade_ceiling": SHADE_CEILING, **FOG},
+                    prop_shadow_look={**PROP_SHADOW_LOOK, **FOG}, light=light, mask=mask,
                     moods=MOODS, default_mood=DEFAULT_MOOD, max_ground_luma=MAX_GROUND_LUMA,
                     max_ground_saturation=MAX_GROUND_SATURATION, look=TERRAIN_LOOK,
                     water=WaterBuild(

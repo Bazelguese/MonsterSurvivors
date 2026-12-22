@@ -15,17 +15,25 @@ Uso:
     python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
                                                       art/maps/canyon/ (altezze,
                                                       luce cotta, materiali, forme
-                                                      delle rocce),
+                                                      delle rocce, foglio degli
+                                                      oggetti disegnati),
                                                       data/maps/canyon.tres, i
-                                                      materiali di terreno e acqua
-                                                      (canyon_terrain.tres,
-                                                      canyon_water.tres) e le
+                                                      materiali di terreno, acqua e
+                                                      oggetti (canyon_terrain.tres,
+                                                      canyon_water.tres,
+                                                      canyon_props.tres e
+                                                      canyon_prop_shadow.tres) e le
                                                       atmosfere in canyon_moods/
     python3 tools/map_bake.py canyon --check          i controlli, uno per riga
     python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png),
                                                       le pendenze (slope.png), la
-                                                      luce cotta (light.png) e i
-                                                      materiali (mask.png)
+                                                      luce cotta (light.png), i
+                                                      materiali (mask.png) e gli
+                                                      oggetti disegnati, ingranditi
+                                                      su fondo scuro accanto a una
+                                                      creatura (props.png) e come
+                                                      li tinge ogni atmosfera
+                                                      (props_moods.png)
 
 Con --check o --preview non scrive niente nel gioco. La prima volta, dopo aver
 scritto, va fatto importare il progetto a Godot (tools/godot.sh --headless
@@ -47,8 +55,8 @@ from PIL import Image, ImageDraw, ImageFont
 import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
-    inside_polygon, label_regions, polyline_distance, polyline_length, slope_degrees,
-    tres_bool, tres_call, tres_color, tres_number, tres_points,
+    inside_polygon, label_regions, polyline_distance, polyline_length, read_tres_numbers,
+    slope_degrees, tres_bool, tres_call, tres_color, tres_number, tres_points,
     window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
 from map_rocks import place_points, shape_vertices, write_rock_obj
@@ -68,12 +76,18 @@ MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
               "detect_3d/compress_to": "0"}
 # E quelle delle rocce: le facce restano quelle scritte, coi loro spigoli precisi, a
 # ogni distanza.
+# Il foglio degli oggetti disegnati, come gli sprite delle creature (art/sprites/):
+# niente compressione, e le copie ridotte per quando sono piccoli a schermo.
+PROP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "true", "process/fix_alpha_border": "true",
+               "detect_3d/compress_to": "0"}
 ROCK_IMPORT = {"generate_tangents": "false", "generate_lods": "false",
                "generate_shadow_mesh": "false", "generate_lightmap_uv2": "false",
                "force_disable_mesh_compression": "true"}
 # Gli shader di terreno e acqua, per i materiali che il forno scrive per ogni mappa.
 TERRAIN_SHADER = "res://shaders/terrain.gdshader"
 WATER_SHADER = "res://shaders/map_water.gdshader"
+PROP_SHADER = "res://shaders/map_prop.gdshader"
+PROP_SHADOW_SHADER = "res://shaders/map_prop_shadow.gdshader"
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
                "water_color", "water_deep_color", "water_foam_color")
@@ -242,8 +256,9 @@ def check(build):
 
     again = recipe.build()
     note("ripetibile", np.array_equal(again.height, build.height)
-         and again.obstacles == build.obstacles,
-         "due sfornate, stesse altezze e stessi ostacoli")
+         and again.obstacles == build.obstacles and again.props == build.props
+         and np.array_equal(again.prop_sheet.image, build.prop_sheet.image),
+         "due sfornate, stesse altezze, stessi ostacoli e stessi oggetti disegnati")
     return lines
 
 
@@ -339,18 +354,24 @@ def write_map(build):
     data = ROOT / "data/maps" / f"{build.name}.tres"
     material = ROOT / "data/maps" / f"{build.name}_terrain.tres"
     water_material = ROOT / "data/maps" / f"{build.name}_water.tres"
+    prop_material = ROOT / "data/maps" / f"{build.name}_props.tres"
+    prop_shadow_material = ROOT / "data/maps" / f"{build.name}_prop_shadow.tres"
+    prop_sheet = art / "props.png"
     shapes = [art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))]
     art.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
     low, high = write_height_png(image, build.height)
     write_rgb_png(light, build.light)
     write_rgb_png(mask, build.mask)
+    Image.fromarray(build.prop_sheet.image, "RGBA").save(prop_sheet)
     for path, blocks, (_, wanted) in zip(shapes, build.rock_shapes, recipe.ROCK_SHAPES):
         write_rock_obj(path, path.stem, blocks, [(block["rim"], block.get("sunny", False)) for block in wanted],
                        recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
     moods = write_moods(build)
     write_material(material, TERRAIN_SHADER, build.look)
     write_material(water_material, WATER_SHADER, build.water.look)
+    write_material(prop_material, PROP_SHADER, build.prop_look)
+    write_material(prop_shadow_material, PROP_SHADOW_SHADER, build.prop_shadow_look)
     res = lambda path: "res://" + path.relative_to(ROOT).as_posix()
 
     subs = [(f"obstacle_{number}", "obstacle", [
@@ -376,7 +397,10 @@ def write_map(build):
          ("light", "Texture2D", res(light)),
          ("mask", "Texture2D", res(mask)),
          ("terrain", "ShaderMaterial", res(material)),
-         ("water", "ShaderMaterial", res(water_material))]
+         ("water", "ShaderMaterial", res(water_material)),
+         ("props", "Texture2D", res(prop_sheet)),
+         ("prop_material", "ShaderMaterial", res(prop_material)),
+         ("prop_shadow", "ShaderMaterial", res(prop_shadow_material))]
         + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)]
         + [(f"rock_{number}", "ArrayMesh", res(path)) for number, path in enumerate(shapes)],
         subs,
@@ -410,6 +434,14 @@ def write_map(build):
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("rock_meshes", f"Array[Mesh]([{shape_list}])"),
          ("rocks", tres_call("PackedFloat32Array", [v for rock in build.rocks for v in rock])),
+         ("prop_sheet", 'ExtResource("props")'),
+         ("prop_cells", "Vector2i({}, {})".format(*build.prop_sheet.cells)),
+         ("prop_cell_fill", tres_call("PackedFloat32Array", build.prop_sheet.fill)),
+         ("prop_cell_sway", tres_call("PackedFloat32Array", [
+             *build.prop_sway, *[0.0] * (len(build.prop_sheet.fill) - len(build.prop_sway))])),
+         ("prop_material", 'ExtResource("prop_material")'),
+         ("prop_shadow_material", 'ExtResource("prop_shadow")'),
+         ("props", tres_call("PackedFloat32Array", [v for prop in build.props for v in prop])),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
          ("ford_ramp", tres_number(build.water.ford_ramp)),
@@ -425,9 +457,11 @@ def write_map(build):
          ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    for path in (image, light, mask, *shapes, *moods, material, water_material, data):
+    for path in (image, light, mask, prop_sheet, *shapes, *moods, material, water_material,
+                 prop_material, prop_shadow_material, data):
         print(path.relative_to(ROOT))
-    for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT)):
+    for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT),
+                           ((prop_sheet,), PROP_IMPORT)):
         for path in paths:
             patch_import(path.with_name(path.name + ".import"), entries)
 
@@ -436,6 +470,17 @@ def write_map(build):
 # Le anteprime
 
 PIXELS = 5  # pixel per unita' del mondo
+# I punti degli oggetti disegnati sulla pianta: un colore per disegno, a giro.
+PROP_DOTS = [(236, 214, 120), (200, 170, 90), (214, 150, 80), (150, 120, 96), (120, 100, 84),
+             (150, 200, 130), (255, 255, 255), (230, 230, 230), (200, 200, 200)]
+# Le anteprime degli oggetti: quante volte ingranditi, e accanto a che creatura (lo
+# sprite, e il file da cui leggere quanto e' alta nel gioco).
+PROP_ZOOM = 4
+PROP_CREATURE = ("art/sprites/furetto_mascherato_1.png", "data/monsters/furetto_mascherato.tres")
+# E le grandezze a cui si vedono nel gioco (pixel di schermo per unita', a 1080p: vista
+# classica, Focus, rincorsa), ingrandite di tanto.
+PROP_SCREENS = (80, 135, 212)
+PROP_SCREEN_ZOOM = 2
 KIND_COLORS = {"rock": (214, 128, 62), "water": (64, 132, 214), "border": (150, 70, 160)}
 
 
@@ -520,6 +565,12 @@ def draw_plan(build):
         spots = place_points(rock, foot)
         draw.polygon([px(spot) for spot in outline(spots[:, (0, 2)])], outline=(255, 214, 150))
 
+    # Gli oggetti disegnati: un punto per ognuno, col colore del suo disegno.
+    for x, z, kind, _tall, _mirror in build.props:
+        sx, sy = px((x, z))
+        draw.ellipse((sx - 2.5, sy - 2.5, sx + 2.5, sy + 2.5),
+                     fill=PROP_DOTS[kind % len(PROP_DOTS)], outline=(0, 0, 0))
+
     half = build.ford_width / 2
     for number, (fx, fz) in enumerate(build.fords, 1):
         draw.ellipse(px((fx - half, fz - half)) + px((fx + half, fz + half)),
@@ -555,11 +606,100 @@ def draw_table(table):
     return picture.resize((picture.width * 2, picture.height * 2), Image.Resampling.BILINEAR)
 
 
+def prop_tints(build, mood):
+    """Come un'atmosfera tinge gli oggetti, al sole e all'ombra, e il terreno che
+    hanno sotto: [(luce, terreno), (luce, terreno)], colori fra 0 e 1. E' lo stesso
+    conto di shaders/map_prop.gdshader, senza foschia e senza filtro."""
+    as_color = lambda code: np.array([int(code[at:at + 2], 16) / 255 for at in (1, 3, 5)])
+    light, mid, shade = (as_color(mood[name]) for name in ("light_color", "mid_color", "shade_color"))
+    sun = light * build.prop_look["light_gain"] + mid * build.prop_look["fill_gain"]
+    return [(sun, mid), (sun * shade / mid, shade)]
+
+
+def tinted(drawing, tint):
+    pixels = np.asarray(drawing, dtype=float)
+    color = np.clip(pixels[..., :3] * tint, 0, 255)
+    return Image.fromarray(np.rint(np.dstack((color, pixels[..., 3]))).astype(np.uint8), "RGBA")
+
+
+def prop_drawings(build):
+    """I disegni degli oggetti, ritagliati dal foglio, e i pixel per unita'."""
+    recipe = RECIPES[build.name]
+    side_x, side_y = recipe.PROP_STYLE["cell"]
+    sheet = Image.fromarray(build.prop_sheet.image, "RGBA")
+    drawings = []
+    for number in range(len(build.prop_sway)):
+        left, top = (number % build.prop_sheet.cells[0]) * side_x, (number // build.prop_sheet.cells[0]) * side_y
+        cell = sheet.crop((left, top, left + side_x, top + side_y))
+        drawings.append(cell.crop(cell.getchannel("A").point(lambda a: 255 * (a > 8)).getbbox()))
+    return drawings, recipe.PROP_STYLE["pixels_per_unit"]
+
+
+def line_up(pictures, zoom, ground, gap, resample):
+    """Le figure in fila, coi piedi sulla stessa riga, ingrandite `zoom` volte."""
+    pictures = [picture.resize((max(1, round(picture.width * zoom)), max(1, round(picture.height * zoom))),
+                               resample) for picture in pictures]
+    row = Image.new("RGB", (sum(picture.width + gap for picture in pictures) + gap,
+                            max(picture.height for picture in pictures) + 2 * gap), ground)
+    left = gap
+    for picture in pictures:
+        row.paste(picture, (left, row.height - gap - picture.height), picture)
+        left += picture.width + gap
+    return row
+
+
+def stack(rows, ground):
+    page = Image.new("RGB", (max(row.width for row in rows), sum(row.height for row in rows)), ground)
+    top = 0
+    for row in rows:
+        page.paste(row, (0, top))
+        top += row.height
+    return page
+
+
+def draw_props(build):
+    """Gli oggetti disegnati accanto a una creatura con gli stessi pixel per unita',
+    come li tinge l'atmosfera con cui si parte, sul tono di mezzo del suo terreno:
+    ingranditi, e poi alle grandezze a cui si vedono nel gioco."""
+    drawings, density = prop_drawings(build)
+    tint, ground = prop_tints(build, build.moods[build.default_mood])[0]
+    drawings = [tinted(drawing, tint) for drawing in drawings]
+    ground = tuple(int(v) for v in np.rint(ground * 255))
+    sprite, data = PROP_CREATURE
+    creature = Image.open(ROOT / sprite).convert("RGBA")
+    tall = read_tres_numbers(ROOT / data, "sprite_size")[0]
+    side = round(density * tall)
+    creature = creature.resize((side, side), Image.Resampling.LANCZOS)
+    creature = creature.crop(creature.getbbox())
+    half = (len(drawings) + 1) // 2
+    rows = [line_up([creature] + group, PROP_ZOOM, ground, 10 * PROP_ZOOM, Image.Resampling.NEAREST)
+            for group in (drawings[:half], drawings[half:])]
+    for screen in PROP_SCREENS:
+        row = line_up([creature] + drawings, screen / density, ground, 12, Image.Resampling.LANCZOS)
+        rows.append(row.resize((row.width * PROP_SCREEN_ZOOM, row.height * PROP_SCREEN_ZOOM),
+                               Image.Resampling.NEAREST))
+    return stack(rows, ground)
+
+
+def draw_prop_moods(build):
+    """Gli oggetti come li tinge ogni atmosfera: una riga al sole e una all'ombra."""
+    drawings, _ = prop_drawings(build)
+    rows = []
+    for mood in build.moods:
+        for tint, ground in prop_tints(build, mood):
+            rows.append(line_up([tinted(drawing, tint) for drawing in drawings], 2,
+                                tuple(int(v) for v in np.rint(ground * 255)), 16,
+                                Image.Resampling.NEAREST))
+    return stack(rows, (0, 0, 0))
+
+
 def write_previews(build, folder):
     folder.mkdir(parents=True, exist_ok=True)
     for name, picture in (("plan.png", draw_plan(build)), ("slope.png", draw_slope(build)),
                           ("light.png", draw_table(build.light)),
-                          ("mask.png", draw_table(build.mask))):
+                          ("mask.png", draw_table(build.mask)),
+                          ("props.png", draw_props(build)),
+                          ("props_moods.png", draw_prop_moods(build))):
         picture.save(folder / name)
         print(folder / name)
 

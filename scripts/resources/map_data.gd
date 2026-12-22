@@ -69,6 +69,21 @@ extends Resource
 ## il livello del terreno: quello che sta sotto è interrato.
 @export var rock_meshes: Array[Mesh] = []
 @export var rocks: PackedFloat32Array = PackedFloat32Array()
+## Gli oggetti disegnati (ciuffi secchi, rami, ossa): il foglio coi disegni, a
+## caselle uguali (colonne, righe), ognuno appoggiato in basso al centro della sua
+## casella. Per ogni casella prop_cell_fill dice quanta parte dell'altezza occupa il
+## disegno (0-1), e prop_cell_sway quanto si muove al vento (1 = tutto, 0 = fermo).
+@export var prop_sheet: Texture2D
+@export var prop_cells: Vector2i = Vector2i.ZERO
+@export var prop_cell_fill: PackedFloat32Array = PackedFloat32Array()
+@export var prop_cell_sway: PackedFloat32Array = PackedFloat32Array()
+## Come si disegnano: il materiale (shaders/map_prop.gdshader) e quello della loro
+## ombra a terra (shaders/map_prop_shadow.gdshader), coi numeri di questa mappa.
+@export var prop_material: ShaderMaterial
+@export var prop_shadow_material: ShaderMaterial
+## Dove sta ognuno: PROP_STRIDE numeri di fila: x, z, quale casella, altezza del
+## disegno in unità, specchiato (0 o 1).
+@export var props: PackedFloat32Array = PackedFloat32Array()
 ## I centri dei guadi.
 @export var fords: PackedVector2Array = PackedVector2Array()
 ## Diametro del cerchio di un guado: si è "in acqua" entro il raggio
@@ -99,6 +114,7 @@ extends Resource
 @export var probe_heights: PackedFloat32Array = PackedFloat32Array()
 
 const ROCK_STRIDE: int = 5
+const PROP_STRIDE: int = 5
 
 var _heights: PackedFloat32Array = PackedFloat32Array()
 
@@ -149,6 +165,41 @@ func rock_transform(index: int) -> Transform3D:
 	var spot := Vector2(rocks[at], rocks[at + 1])
 	return Transform3D(Basis(Vector3.UP, rocks[at + 2]).scaled(Vector3.ONE * rocks[at + 3]),
 			Vector3(spot.x, height_at(spot), spot.y))
+
+
+func prop_count() -> int:
+	return props.size() / PROP_STRIDE
+
+
+## Dove stanno i piedi dell'oggetto numero `index` (x, z).
+func prop_spot(index: int) -> Vector2:
+	return Vector2(props[index * PROP_STRIDE], props[index * PROP_STRIDE + 1])
+
+
+## Quale casella del foglio ha l'oggetto numero `index`.
+func prop_cell(index: int) -> int:
+	return int(props[index * PROP_STRIDE + 2])
+
+
+## Quanto è alto il disegno dell'oggetto numero `index`, in unità.
+func prop_height(index: int) -> float:
+	return props[index * PROP_STRIDE + 3]
+
+
+func prop_mirrored(index: int) -> bool:
+	return props[index * PROP_STRIDE + 4] > 0.5
+
+
+## Il riquadro su cui si disegna l'oggetto numero `index` (largo, alto, in unità):
+## tutta la sua casella, più grande del disegno che ci sta dentro.
+func prop_quad(index: int) -> Vector2:
+	var cell: int = prop_cell(index)
+	if (prop_sheet == null or prop_cells.x <= 0 or prop_cells.y <= 0 or cell < 0
+			or cell >= prop_cell_fill.size() or prop_cell_fill[cell] <= 0.0):
+		return Vector2.ZERO
+	var tall: float = prop_height(index) / prop_cell_fill[cell]
+	var side: Vector2 = Vector2(prop_sheet.get_size()) / Vector2(prop_cells)
+	return Vector2(tall * side.x / side.y, tall)
 
 
 func _decode_heights() -> PackedFloat32Array:

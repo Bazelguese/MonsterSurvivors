@@ -71,7 +71,13 @@ class MapBuild:
     ford_width: float = 0.0
     rock_shapes: list[list] = field(default_factory=list)  # una lista di blocchi per forma
     rocks: list[tuple] = field(default_factory=list)  # (x, z, yaw, scale, mesh_index)
+    # Gli oggetti disegnati (map_props.py): il foglio coi disegni (PropSheet), quanto si
+    # muove al vento ogni disegno (0-1), dove sta ogni oggetto, i numeri dei loro shader.
+    prop_sheet: object | None = None
+    prop_sway: list[float] = field(default_factory=list)
     props: list[tuple] = field(default_factory=list)  # (x, z, cell_index, height, mirror)
+    prop_look: dict = field(default_factory=dict)
+    prop_shadow_look: dict = field(default_factory=dict)
     # La luce cotta e i materiali: tabelle [righe z, colonne x, 3] fra 0 e 1; i
     # materiali un punto per ogni altezza, la luce piu' fitta (cosa c'e' in ogni
     # canale: MapData, in Godot).

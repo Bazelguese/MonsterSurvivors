@@ -23,7 +23,7 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 27
+const EXPECTED_CHECKS: int = 34
 ## Di quanto può sbagliare una sonda, in unità (l'altezza è scritta a 16 bit).
 const PROBE_TOLERANCE: float = 0.02
 ## Quante sonde scrive il forno.
@@ -66,6 +66,7 @@ const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 @export var camera_config: CameraConfig
 
 @onready var _terrain: MapTerrain = %Map
+@onready var _props: MapProps = %Map.get_node("Props")
 @onready var _camera: Camera3D = %Camera
 @onready var _filter: CanvasLayer = %Hd2dFilter
 
@@ -198,6 +199,9 @@ func _look(at: Vector2, view: View, turn: float) -> void:
 	var offset: Vector3 = CameraConfig.eye_offset_for(tilt, _view_distance(view))
 	_camera.global_transform = Transform3D(CameraConfig.sprite_basis(tilt, turn),
 			target + offset.rotated(Vector3.UP, deg_to_rad(turn)))
+	# Gli oggetti disegnati seguono la camera, come nel gioco coi suoi segnali.
+	_props.on_tilt_changed(tilt)
+	_props.on_turn_changed(turn)
 
 
 ## L'immagine dello schermo, dopo che le ultime modifiche sono state disegnate.
@@ -292,6 +296,8 @@ func _run_checks() -> void:
 	for result: MapChecksRocks.Result in MapChecksRocks.run(map):
 		_check(result.what, result.ok, result.detail)
 	for result: MapChecksRocks.Result in await MapChecksWater.run(map, _terrain):
+		_check(result.what, result.ok, result.detail)
+	for result: MapChecksRocks.Result in MapChecksProps.run(map, _props):
 		_check(result.what, result.ok, result.detail)
 	if not _has_screen():
 		for what: String in ["vuoto", "tinte piatte", "scuro", "non nero", "avanti e indietro",
