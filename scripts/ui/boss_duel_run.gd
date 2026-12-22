@@ -24,7 +24,8 @@ func _ready() -> void:
 	_hud.restart_requested.connect(_back_to_game)
 	_hud.exit_requested.connect(_back_to_game)
 	_duel.turn_changed.connect(_on_turn_changed)
-	_duel.duel_ended.connect(_on_duel_ended)
+	# Deciso è deciso: anche se esce durante la scena finale.
+	_duel.duel_ending.connect(_on_duel_ending)
 	var setup: DuelSetup = DuelGate.pending if DuelGate.pending != null else fallback_squad
 	DuelGate.pending = null
 	# La musica della partita, con lo strato dell'élite acceso.
@@ -39,7 +40,7 @@ func _on_turn_changed(_side: int, round_number: int) -> void:
 	_round = round_number
 
 
-func _on_duel_ended(won: bool) -> void:
+func _on_duel_ending(won: bool) -> void:
 	_over = true
 	PlaytestLog.save_duel_result(won, _round)
 

@@ -7,6 +7,8 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/duel_noise.gdshaderinc"
 
 uniform vec3 moon = vec3(0.8, 0.35, -0.6);
+// Quanto è rosso (il boss attacca, o è sotto metà vita).
+uniform float rage = 0.0;
 
 varying vec3 world;
 
@@ -30,5 +32,9 @@ void fragment() {
 	float cloud = blotch(vec2(angle * 5.0 + TIME * 0.02, high * 22.0)) * 0.6 + blotch(vec2(angle * 13.0 + TIME * 0.03, high * 46.0)) * 0.4;
 	cloud = smoothstep(0.52, 0.8, cloud) * smoothstep(0.02, 0.12, high) * smoothstep(0.6, 0.25, high);
 	color = mix(color, vec3(0.20, 0.12, 0.36) + vec3(0.35, 0.25, 0.5) * pow(max(toward, 0.0), 20.0), cloud * 0.75);
+	// Rosso: la luce resta, il colore no; la luna diventa di sangue.
+	float light = dot(color, vec3(0.35, 0.4, 0.25));
+	vec3 blood = light * mix(vec3(1.35, 0.17, 0.32), vec3(1.25, 0.5, 0.38), disc) + vec3(0.02, 0.0, 0.01);
+	color = mix(color, blood, rage);
 	ALBEDO = pow(color, vec3(1.25));
 }

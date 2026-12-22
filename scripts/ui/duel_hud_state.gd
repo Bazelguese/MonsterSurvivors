@@ -20,6 +20,9 @@ var round: int = 1
 var ended: bool = false
 ## Il boss sta entrando in scena: la schermata non c'è ancora.
 var entering: bool = false
+## Nel turno del boss c'è una scena (contrattacco, KO, ruggito, finale): niente
+## da parare adesso.
+var in_scene: bool = false
 var won: bool = false
 
 # --- Il boss ---
@@ -85,7 +88,7 @@ func is_choosing() -> bool:
 
 ## Vero mentre una mossa si gioca: si vedono solo vita del boss e squadra.
 func is_playing() -> bool:
-	return names.is_empty() and side == DuelSystem.Side.PLAYER and not ended
+	return names.is_empty() and (side == DuelSystem.Side.PLAYER or in_scene) and not ended
 
 
 func is_all_out_ready() -> bool:

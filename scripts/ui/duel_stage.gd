@@ -71,7 +71,6 @@ const TAMER: int = -1
 const BOSS_TINT: Color = Color(0.62, 0.42, 0.9)
 ## Il boss a terra: più largo e schiacciato; e quando svanisce.
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
-const GONE_SHAPE: Vector2 = Vector2(1.15, 0.05)
 ## L'anello: parte largo così tante volte il bersaglio e si stringe fino a 1.
 const RING_START: float = 3.4
 const RING_RADIUS: float = 1.05
@@ -159,6 +158,8 @@ var _slow_left: float = 0.0
 var _last_flash: float = -INF
 ## La scossa di un colpo preso, che aspetta l'ultimo colpo dell'attacco.
 var _shake_waiting: float = 0.0
+## Il boss è sotto metà vita: il cielo resta rosso.
+var _enraged: bool = false
 ## L'ultimo colpo dell'attacco in corso è stato parato.
 var _parried_last: bool = false
 var _eyes: Tween
@@ -249,6 +250,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_busy_left = 0.0
 	_shake_waiting = 0.0
 	_parried_last = false
+	_enraged = false
 	_shield = false
 	_barrier = false
 	_target = TAMER
@@ -497,6 +499,11 @@ func sparks() -> DuelSparks:
 	return _sparks
 
 
+## Il colore del primo elemento del boss.
+func element_color_of_boss() -> Color:
+	return ElectricUi.vivid(_boss_data.types[0].color) if not _boss_data.types.is_empty() else SHIELD_COLOR
+
+
 func moments() -> DuelMoments:
 	return _moments
 
@@ -576,6 +583,16 @@ func standing() -> PackedInt32Array:
 func look(shot: DuelShot, seconds: float) -> void:
 	_camera.go(shot, seconds)
 	_emit_anchors()
+
+
+## Il cielo rosso quanto amount, in seconds secondi.
+func redden(amount: float, seconds: float) -> void:
+	_scenery.set_rage(amount, seconds)
+
+
+## Il domatore ordina.
+func order() -> void:
+	_show_tamer(_numbers.tamer_order)
 
 
 ## Una scossa della camera (forza generale in shake_strength).
@@ -696,7 +713,7 @@ func on_move_closed(_fighter: int, _choice: int, _text: String) -> void:
 # La Raffica: una stella in più per ogni colpo dopo il primo.
 func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 	for k: int in range(1, hits):
-		_sparks.flash(DuelSparks.Kind.STAR, _around_boss(k), Color.WHITE, _numbers.star_size * 0.5, 0.2, _numbers.flurry_step * k)
+		_sparks.flash(DuelSparks.Kind.STAR, around_boss(k), Color.WHITE, _numbers.star_size * 0.5, 0.2, _numbers.flurry_step * k)
 		_boss.shake(_numbers.boss_shake * 0.5, _numbers.flurry_step * k)
 
 
@@ -704,13 +721,6 @@ func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 ## creature, colpi che tornano. Un lampo piccolo in un punto a caso del boss.
 func on_boss_state_damage(kind: String, _damage: int) -> void:
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
-
-
-## Da collegare al segnale boss_hp_changed del duello: se il boss è finito
-## mentre la scena era ferma (una trappola), il risultato aspetta che si veda.
-func on_boss_hp_changed(hp: int, _max_hp: int) -> void:
-	if hp <= 0:
-		occupy(_numbers.lone_seconds)
 
 
 ## Da collegare al segnale linger_ticked del duello.
@@ -740,13 +750,13 @@ func on_burst_incoming(fighter: int, _choice: int, element: TypeData) -> void:
 # se sono tanti insieme, uno dopo l'altro.
 func _spark_on_boss(color: Color) -> void:
 	var delay: float = minf(_lone_count * _numbers.lone_step, _numbers.lone_seconds * 0.6) if _lone_left > 0.0 else 0.0
-	_sparks.flash(DuelSparks.Kind.STAR, _around_boss(_lone_count), color, _numbers.star_size * 0.6, 0.25, delay)
+	_sparks.flash(DuelSparks.Kind.STAR, around_boss(_lone_count), color, _numbers.star_size * 0.6, 0.25, delay)
 	_boss.shake(_numbers.boss_shake * 0.4, delay)
 	_lone_count += 1
 
 
-# Un punto sul boss, ogni volta da un'altra parte.
-func _around_boss(k: int) -> Vector3:
+## Un punto sul boss, ogni volta da un'altra parte.
+func around_boss(k: int) -> Vector3:
 	var angle: float = k * 2.4 + 0.6
 	return hit_point() + _basis.x * cos(angle) * _boss.side * 0.16 + _basis.y * sin(angle) * _boss.side * 0.18
 
@@ -755,6 +765,9 @@ func _around_boss(k: int) -> Vector3:
 
 ## Da collegare al segnale turn_changed del duello: la scena passa al boss.
 func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
+	# Prima di metà vita il cielo è rosso solo mentre attacca, e meno.
+	if not _enraged:
+		_scenery.set_rage(_numbers.attack_rage if side == DuelSystem.Side.BOSS else 0.0, _numbers.rage_seconds)
 	if side != DuelSystem.Side.BOSS:
 		return
 	_show_tamer(_numbers.tamer_idle)
@@ -762,6 +775,13 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 	_camera.go(_numbers.defense_shot, _numbers.pass_seconds)
 	_emit_anchors()
 	occupy(_numbers.pass_seconds)
+
+
+## Da collegare al segnale boss_enraged del duello: ruggisce, e il cielo resta rosso.
+func on_boss_enraged(attacks: int) -> void:
+	_enraged = true
+	_scenery.set_rage(1.0, _numbers.rage_seconds)
+	_moments.enraged(attacks)
 
 
 ## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.
@@ -972,21 +992,22 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 		DuelScenery.teach_lights(figure.material_override as ShaderMaterial, spots, glows, _numbers.light_gain)
 
 
-func on_duel_ended(won: bool) -> void:
+## Da collegare al segnale duel_ending del duello: la scena finale. Quello che
+## stava per succedere non succede più.
+func on_duel_ending(won: bool) -> void:
 	_camera.release()
-	_camera.go(_numbers.wide_shot, _numbers.ending_seconds)
 	_front.light(Color.WHITE, 0.0, 0.0)
 	for ring: Dictionary in _rings:
 		(ring["node"] as MeshInstance3D).queue_free()
 		_sparks.stop(ring["bolt"])
 	_rings.clear()
 	_target_ring.visible = false
+	_parried_last = false
+	drop_plans()
 	if won:
-		# Il boss si accascia e svanisce.
-		_boss.settle(GONE_SHAPE, 0.9)
+		_moments.won()
 	else:
-		# Il domatore cade a terra.
-		_tamer.fall()
+		_moments.lost()
 
 
 ## Per le prove: dov'è l'anello del bersaglio.
@@ -1101,6 +1122,7 @@ func _corrupt_boss(texture: Texture2D, faces_right: bool) -> void:
 	# Il boss guarda a sinistra, verso la squadra: specchiato se il disegno guarda a destra.
 	material.set_shader_parameter(&"mirrored", -1.0 if faces_right else 1.0)
 	material.set_shader_parameter(&"flash", 0.0)
+	material.set_shader_parameter(&"dissolve", 0.0)
 	material.set_shader_parameter(&"anim_time", 0.0)
 	corruption.apply(material)
 	_boss.material_override = material

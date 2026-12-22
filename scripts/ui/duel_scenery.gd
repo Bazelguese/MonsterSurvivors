@@ -60,6 +60,10 @@ var _gain: float = 1.0
 var _planted_turn: float = 0.0
 var _plant_materials: Array[ShaderMaterial] = []
 var _banks: Array[MeshInstance3D] = []
+## Quanto è rosso il cielo (0-1), e chi si tinge con lui.
+var _rage: float = 0.0
+var _raging: Tween
+var _sky_materials: Array[ShaderMaterial] = []
 
 
 ## Costruisce la radura (da capo, se c'era già).
@@ -72,6 +76,8 @@ func build(config: DuelStageConfig) -> void:
 	_copies.clear()
 	_plant_materials.clear()
 	_banks.clear()
+	_sky_materials.clear()
+	_rage = 0.0
 	_planted_turn = config.choice_shot.turn
 	_build_sky(config)
 	_build_ground(config)
@@ -111,6 +117,27 @@ func face(turn: float) -> void:
 		bank.basis = CameraConfig.sprite_basis(0.0, turn)
 
 
+## Il cielo, la luna e le colline diventano rossi (1 = del tutto) in seconds secondi.
+func set_rage(amount: float, seconds: float) -> void:
+	if _raging != null and _raging.is_valid():
+		_raging.kill()
+	if seconds <= 0.0 or not is_inside_tree():
+		_show_rage(amount)
+		return
+	_raging = create_tween()
+	_raging.tween_method(_show_rage, _rage, amount, seconds)
+
+
+func rage() -> float:
+	return _rage
+
+
+func _show_rage(amount: float) -> void:
+	_rage = amount
+	for material: ShaderMaterial in _sky_materials:
+		material.set_shader_parameter(&"rage", amount)
+
+
 ## Per le prove: cosa è stato piantato ({at, height, kind}) e chi prende luce.
 func planted() -> Array[Dictionary]:
 	return _planted.duplicate(true)
@@ -134,7 +161,8 @@ func _build_sky(config: DuelStageConfig) -> void:
 	var ball: SphereMesh = SphereMesh.new()
 	ball.radius = SKY_RADIUS
 	ball.height = SKY_RADIUS * 2.0
-	_add(ball, _material(SKY_SHADER, {"moon": config.moon_direction}), config.middle())
+	_sky_materials.append(_material(SKY_SHADER, {"moon": config.moon_direction, "rage": 0.0}))
+	_add(ball, _sky_materials[0], config.middle())
 	for ridge: Array in RIDGES:
 		var wall: CylinderMesh = CylinderMesh.new()
 		wall.top_radius = ridge[0]
@@ -143,7 +171,9 @@ func _build_sky(config: DuelStageConfig) -> void:
 		wall.cap_top = false
 		wall.cap_bottom = false
 		wall.radial_segments = 96
-		_add(wall, _material(RIDGE_SHADER, {"low": ridge[2], "high": ridge[3], "hills": ridge[4], "base": ridge[5], "swell": ridge[6], "row_seed": ridge[7], "teeth": ridge[8]}), Vector3(0.0, (ridge[1] as float) * 0.5 - 0.4, 0.0))
+		var painted: ShaderMaterial = _material(RIDGE_SHADER, {"rage": 0.0, "low": ridge[2], "high": ridge[3], "hills": ridge[4], "base": ridge[5], "swell": ridge[6], "row_seed": ridge[7], "teeth": ridge[8]})
+		_sky_materials.append(painted)
+		_add(wall, painted, Vector3(0.0, (ridge[1] as float) * 0.5 - 0.4, 0.0))
 
 
 func _build_ground(config: DuelStageConfig) -> void:

@@ -259,6 +259,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 
 func on_turn_changed(side: int, round: int) -> void:
 	state.entering = false
+	state.in_scene = false
 	_struck = true
 	state.side = side
 	state.round = round
@@ -275,6 +276,7 @@ func on_turn_changed(side: int, round: int) -> void:
 
 func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray) -> void:
 	state.entering = false
+	state.in_scene = false
 	_cinema = false
 	state.targeting = false
 	state.fighter = fighter
@@ -517,6 +519,7 @@ func on_boss_attack_skipped() -> void:
 ## il domatore) è il bersaglio dell'attacco che parte.
 func on_boss_target_changed(fighter: int) -> void:
 	state.target = fighter
+	state.in_scene = false
 	_cinema = false
 	_changed()
 
@@ -638,7 +641,25 @@ func on_boss_attack_finished() -> void:
 
 ## Da collegare al segnale counter_incoming del duello.
 func on_counter_incoming(_fighter_index: int, _element: TypeData) -> void:
+	_show_scene()
+
+
+## Da collegare al segnale title_shown della scena: un momento forte.
+func on_title_shown(_title: String, _subtitle: String, _color: Color, _seconds: float) -> void:
+	_show_scene()
+
+
+# Le bande nere, e via quello che non serve finché dura la scena.
+func _show_scene() -> void:
 	_cinema = true
+	state.in_scene = true
+	_changed()
+
+
+## Da collegare al segnale duel_ending del duello: la scena finale.
+func on_duel_ending(_won: bool) -> void:
+	_show_scene()
+	_hide_choice()
 
 
 func on_duel_ended(won: bool) -> void:

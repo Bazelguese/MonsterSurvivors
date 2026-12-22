@@ -89,6 +89,9 @@ signal boost_changed(active: bool)
 signal linger_changed(count: int)
 ## Una mossa che resta ha fatto danno all'inizio del turno del boss.
 signal linger_ticked(damage: int, element: TypeData)
+## Sotto metà vita (low_hp_fraction), all'inizio del suo turno: da adesso fa
+## attacks attacchi a turno. Una volta sola per duello.
+signal boss_enraged(attacks: int)
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
@@ -134,6 +137,9 @@ signal all_out_incoming
 signal all_out_changed(charge: float, maximum: float)
 ## La squadra ha lanciato l'All-Out.
 signal all_out_resolved(damage: int)
+## Il duello è deciso: parte la scena finale. Il risultato arriva con duel_ended,
+## quando è finita.
+signal duel_ending(won: bool)
 signal duel_ended(won: bool)
 ## Vita dei mostri (V9): la vita del mostro fighter è cambiata.
 signal fighter_life_changed(fighter: int, life: float, max_life: float)
@@ -290,6 +296,8 @@ var _scene_busy: bool = false
 var _scene_left: float = 0.0
 var _after_scene: Callable = Callable()
 var _result_waiting: int = 0
+## Ha già ruggito per la metà vita.
+var _enraged: bool = false
 ## Invio tenuto, da quanti secondi, e la velocità di adesso.
 var _hurried: bool = false
 var _hurried_for: float = 0.0
@@ -308,6 +316,7 @@ func start(setup: DuelSetup) -> void:
 	_scene_busy = false
 	_after_scene = Callable()
 	_result_waiting = 0
+	_enraged = false
 	_attack_cursor = 0
 	_lockout_left = 0.0
 	_boss_max_hp = roundi(boss.max_hp)
@@ -902,7 +911,19 @@ func _open_attacks() -> void:
 		return
 	if _down:
 		_rise()
-	var low: bool = _boss_hp <= _boss_max_hp * config.low_hp_fraction
+	if not _enraged and _is_low():
+		_enraged = true
+		boss_enraged.emit(config.attacks_low_hp)
+	_wait_scene(_launch_attacks)
+
+
+func _is_low() -> bool:
+	return _boss_hp <= _boss_max_hp * config.low_hp_fraction
+
+
+# Quanti attacchi fa, poi il primo.
+func _launch_attacks() -> void:
+	var low: bool = _is_low()
 	_attacks_left = config.attacks_low_hp if low else config.attacks_per_turn
 	# Stordito o terrorizzato: salta un attacco (uno per turno, mai due turni di fila).
 	if _states.is_waiting(DuelStates.STUNNED):
@@ -1104,6 +1125,7 @@ func _end(won: bool) -> void:
 	if _state == _State.ENDED:
 		return
 	_state = _State.ENDED
+	duel_ending.emit(won)
 	# Il risultato aspetta la fine della scena (il colpo che l'ha deciso).
 	if _scene_busy:
 		_result_waiting = 1 if won else -1

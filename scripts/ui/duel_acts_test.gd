@@ -485,7 +485,7 @@ func _check_lone() -> void:
 	began = _clock
 	_check("il boss muore da solo: il risultato aspetta la scena", _count("duel_ended") == 0)
 	await _wait_for("duel_ended")
-	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + FRAME, "%.2f" % (_clock - began))
+	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
 	await _pause(1.0)
 	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
 	# Anche se a finirlo è una trappola, a scena ferma: prima si vede il colpo.
@@ -503,7 +503,13 @@ func _check_lone() -> void:
 	await _wait_for("boss_state_damage")
 	began = _clock
 	await _wait_for("duel_ended")
-	_check("boss finito da una trappola: il risultato aspetta che si veda", _clock - began >= 0.3 and _clock - began <= LONE_MAX + FRAME, "%.2f" % (_clock - began))
+	_check("boss finito da una trappola: il risultato aspetta che si veda", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
+
+
+# Quanto dura la scena finale (passo G5).
+func _finale() -> float:
+	var times: Vector3 = DuelStage.DEFAULT_CONFIG.finale_times
+	return times.x + times.y + times.z
 
 
 # Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.

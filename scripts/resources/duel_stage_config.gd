@@ -57,6 +57,10 @@ extends Resource
 @export var roar_shot: DuelShot
 ## Un mostro va KO, o la medusa salva: su chi sta in punta.
 @export var fallen_shot: DuelShot
+## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
+## suo look_at si conta da lui).
+@export var victory_shot: DuelShot
+@export var defeat_shot: DuelShot
 
 @export_group("Movimenti della camera")
 ## L'ondeggiare durante la scelta: gradi di lato, in alto, di pendenza, e
@@ -90,7 +94,6 @@ extends Resource
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
 ## l'ondeggiare nasce o si spegne.
 @export var choice_seconds: float = 0.45
-@export var ending_seconds: float = 0.6
 @export var sway_fade: float = 0.4
 
 @export_group("Tempi della scena")
@@ -128,6 +131,15 @@ extends Resource
 ## L'All-Out: la squadra si raccoglie, poi parte uno dopo l'altro.
 @export var all_out_charge: float = 0.3
 @export var all_out_stagger: float = 0.07
+## Il cielo rosso: quanto lo è mentre il boss attacca prima di metà vita (dopo
+## lo è del tutto, e ci resta), in quanto cambia, quanto dura il ruggito.
+@export_range(0.0, 1.0, 0.05) var attack_rage: float = 0.45
+@export var rage_seconds: float = 0.5
+@export var enraged_seconds: float = 1.3
+## Il finale. Vinto: l'ultimo colpo al rallentatore, il boss che si dissolve, la
+## camera sulla squadra (secondi). Perso: quanto dura la scena del domatore a terra.
+@export var finale_times: Vector3 = Vector3(0.5, 1.2, 1.1)
+@export var defeat_seconds: float = 2.2
 ## Il turno del boss, finiti i colpi: l'ultimo parato (quanto dura prima del
 ## contrattacco, di cui parte al rallentatore), un mostro KO, la medusa che salva.
 @export var parry_seconds: float = 0.5
@@ -348,4 +360,4 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot]
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, victory_shot, defeat_shot]

@@ -11,6 +11,8 @@ uniform float swell = 0.4;
 uniform float row_seed = 0.0;
 // Quanto è seghettata la cima.
 uniform float teeth = 0.0;
+// Quanto è rosso il cielo dietro.
+uniform float rage = 0.0;
 
 float grain(float x) {
 	return fract(sin(x * 127.1 + row_seed * 31.7) * 43758.5);
@@ -30,4 +32,5 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = mix(low, high, pow(clamp(up / top, 0.0, 1.0), 1.6)) + high * 0.35 * smoothstep(0.02, 0.0, top - up);
+	ALBEDO = mix(ALBEDO, dot(ALBEDO, vec3(0.35, 0.4, 0.25)) * vec3(1.6, 0.3, 0.6), rage);
 }

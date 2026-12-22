@@ -289,6 +289,16 @@ func dig(under: bool) -> void:
 		(_states[^"depth"] as Tween).tween_property(self, ^"visible", false, 0.0)
 
 
+## Si dissolve in polvere di luce (il boss vinto, shader duel_boss), con l'ombra.
+func dissolve(seconds: float) -> void:
+	var material: ShaderMaterial = material_override as ShaderMaterial
+	var shade: ShaderMaterial = _shadow.material_override as ShaderMaterial
+	var color: Color = _config.shadow_color
+	_run().tween_method(func(share: float) -> void:
+		material.set_shader_parameter(&"dissolve", share)
+		shade.set_shader_parameter(&"shadow_color", Color(color, color.a * (1.0 - share))), 0.0, 1.0, seconds)
+
+
 ## Un sobbalzo di lato (colpo preso), senza fermare quello che stava facendo.
 func shake(amount: float, delay: float) -> void:
 	var motion: Tween = _run()

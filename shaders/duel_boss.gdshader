@@ -13,6 +13,8 @@ uniform float anim_time = 0.0;
 uniform float mirrored = 1.0;
 // Lampo bianco quando il boss è colpito (0 = niente, 1 = tutto bianco).
 uniform float flash = 0.0;
+// Quanto si è dissolto (il boss vinto): a scacchi di pixel, gli occhi per ultimi.
+uniform float dissolve = 0.0;
 
 #include "res://shaders/corruption.gdshaderinc"
 #include "res://shaders/duel_light.gdshaderinc"
@@ -38,5 +40,11 @@ void fragment() {
 	color += moon_color * back * 0.6 + glow * (front * 1.6 + texel.rgb * 0.5 + 0.12) * (1.0 - eyes);
 	ALBEDO = mix(color, vec3(1.0), clamp(flash, 0.0, 1.0));
 	ALPHA = texel.a;
+	if (dissolve > 0.0) {
+		vec2 cell = floor(uv * 72.0) / 72.0;
+		float lasts = mix(corruption_noise(cell * 9.0) * 0.55 + corruption_hash(cell * 91.0) * 0.3, 0.97, clamp(eyes * 3.0, 0.0, 1.0));
+		ALBEDO = mix(ALBEDO, vec3(1.5, 0.75, 1.7), smoothstep(0.12, 0.0, lasts - dissolve) * (1.0 - eyes));
+		ALPHA *= step(dissolve, lasts);
+	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

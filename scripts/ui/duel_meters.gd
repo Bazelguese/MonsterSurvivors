@@ -8,7 +8,7 @@ func _paint() -> void:
 	if not state.is_playing():
 		_paint_focus()
 		_paint_all_out()
-	if state.side == DuelSystem.Side.BOSS and not state.ended:
+	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene:
 		_paint_guard()
 	_paint_keys(config.help_corner, _keys(), 21)
 

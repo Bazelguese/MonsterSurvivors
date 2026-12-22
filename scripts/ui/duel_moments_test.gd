@@ -12,6 +12,7 @@ const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
+const CONFIG_DUEL: DuelConfig = preload("res://data/config/duel.tres")
 const NEAR: float = 0.03
 const FRAME: float = 0.035
 
@@ -55,6 +56,14 @@ func _ready() -> void:
 		await _check_fallen()
 		await _check_saved()
 		await _check_downed()
+	if _part("rage"):
+		await _check_rage()
+	if _part("ending"):
+		await _check_ending()
+	if _part("whole"):
+		for count: int in [2, 3, 4]:
+			for hurried: bool in [false, true]:
+				await _play_whole(count, hurried)
 	print("I momenti forti del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -311,6 +320,7 @@ func _check_parry() -> void:
 	var sizes: Array = _popup_sizes("PARATA!")
 	_check("parata: in mezzo alla serie scritte piccole, l'ultima grande", sizes.size() == 3 and sizes[0] <= 40 and sizes[1] <= 40 and sizes[2] >= 90, str(sizes))
 	_check("parata: nessun rallentatore coi colpi in arrivo, poi sì", _slowest_until("boss_attack_finished") >= 1.0 and _slowest() <= CONFIG.slow_pace, "%.2f e %.2f" % [_slowest_until("boss_attack_finished"), _slowest()])
+	_check("contrattacco: niente suggerimenti di parata", _hud.state.is_playing())
 	_check("contrattacco: annunciato, i numeri aspettano", _count("counter_incoming") == 1 and _count("counter_resolved") == 0)
 	var hp: int = _duel._boss_hp
 	var from: float = _clock
@@ -318,6 +328,7 @@ func _check_parry() -> void:
 	_check("contrattacco: il danno arriva col mostro", _near_boss() == 1 and _duel._boss_hp < hp, "%d vicini" % _near_boss())
 	_events.clear()
 	await _wait_for("boss_preparing")
+	_check("e col prossimo attacco tornano", not _hud.state.is_playing())
 	_check("contrattacco: tutto entro 2 secondi e mezzo", _clock - from <= 2.5, "%.2f" % (_clock - from))
 	# Parata solo l'ultimo: grande, ma niente contrattacco.
 	await _open(3)
@@ -383,6 +394,192 @@ func _check_downed() -> void:
 	_check("a terra: la polvere quando tocca terra", _clock - down_at > 0.1 and _clock - down_at < 0.8, "%.2f" % (_clock - down_at))
 	await _wait_for("choices_offered")
 	_check("a terra: la scena non dura troppo", _clock - _when("action_confirmed") <= 2.6, "%.2f" % (_clock - _when("action_confirmed")))
+
+
+# --- Metà vita ---
+
+func _check_rage() -> void:
+	await _open(3)
+	_check("sopra metà vita il cielo è quello di sempre", is_zero_approx(_rage()))
+	await _attack("PPP")
+	_check("sopra metà vita: rosso, ma meno, mentre attacca", is_equal_approx(_rage(), CONFIG.attack_rage), "%.2f" % _rage())
+	await _finish_boss_turn()
+	_check("e nella scelta torna quello di sempre", is_zero_approx(_rage()) and _count("boss_enraged") == 0, "%.2f" % _rage())
+	# Il colpo che lo porta sotto metà vita.
+	_duel._boss_hp = roundi(_duel._boss_max_hp * CONFIG_DUEL.low_hp_fraction) - 1
+	_events.clear()
+	_duel._end_player_turn()
+	await _wait_for("boss_enraged")
+	_check("metà vita: dice quanti attacchi fa", _args("boss_enraged") == [CONFIG_DUEL.attacks_low_hp])
+	_check("metà vita: niente suggerimenti di parata mentre ruggisce", _hud.state.is_playing())
+	_check("metà vita: ruggisce, col titolo", _count("boss_roared") == 1 and "%d volte" % CONFIG_DUEL.attacks_low_hp in str(_args("title_shown")), str(_args("title_shown")))
+	await _wait_for("boss_preparing")
+	_check("metà vita: gli attacchi aspettano il ruggito", _when("boss_preparing") - _when("boss_enraged") > 0.8 and _when("boss_preparing") - _when("boss_enraged") < 2.0, "%.2f" % (_when("boss_preparing") - _when("boss_enraged")))
+	await _finish_boss_turn()
+	_check("metà vita: fa tre attacchi", _count("boss_attack_started") == CONFIG_DUEL.attacks_low_hp, "%d" % _count("boss_attack_started"))
+	_check("metà vita: il cielo resta rosso anche nella scelta", is_equal_approx(_rage(), 1.0), "%.2f" % _rage())
+	_events.clear()
+	_duel._end_player_turn()
+	await _finish_boss_turn()
+	_check("metà vita: si infuria una volta sola", _count("boss_enraged") == 0 and is_equal_approx(_rage(), 1.0))
+	_duel.start(_squad(3))
+	_check("duello nuovo: il cielo è quello di sempre", is_zero_approx(_rage()))
+
+
+# Il resto del turno del boss, parando tutto, fino alla scelta.
+func _finish_boss_turn() -> void:
+	var from: float = _clock
+	var turns: int = _count("choices_offered")
+	while _count("choices_offered") == turns and _clock - from < 30.0:
+		if _duel._state == DuelSystem._State.BOSS_ATTACK:
+			var hit: int = _duel._hits.find(DuelSystem._Hit.PENDING)
+			if hit >= 0 and _duel._impacts[hit] - _duel._attack_time < 0.03:
+				_duel.on_parry_pressed()
+		await get_tree().process_frame
+	await _pause(CONFIG.rage_seconds + 0.1)
+
+
+func _rage() -> float:
+	return (_stage.get("_scenery") as DuelScenery).rage()
+
+
+# --- Il finale ---
+
+func _check_ending() -> void:
+	await _open(3)
+	_duel._boss_hp = 1
+	_duel.on_action_chosen(1)
+	await _check_won("con una mossa", "action_resolved")
+	# Un duello nuovo riparte pulito.
+	_duel.start(_squad(3))
+	await _pause(0.1)
+	_check("duello nuovo: il boss è intero, il domatore in piedi", _stage.boss_figure().visible and is_zero_approx(_gone()) and is_zero_approx(_stage.figure_of(DuelStage.TAMER).fallen))
+	await _open(3)
+	_duel._boss_hp = 1
+	_duel._charge = _duel._charge_max()
+	_duel.on_all_out_chosen()
+	await _check_won("con l'All-Out", "all_out_resolved")
+	await _open(3)
+	await _attack("PPP", 0, func() -> void: _duel._boss_hp = 1)
+	await _check_won("col contrattacco", "counter_resolved")
+	# Un effetto che parte da solo (la bruciatura) all'inizio del suo turno.
+	await _open(3)
+	_duel._boss_hp = 1
+	_duel._burn_turns = 2
+	_events.clear()
+	_duel._end_player_turn()
+	await _check_won("con la bruciatura", "burn_ticked")
+	# Perso: il domatore, poi tutti i mostri.
+	await _open(3)
+	_duel._dealt_by.fill(0)
+	_duel._tamer_hp = 1
+	# La medusa allo stadio 3 lo salverebbe.
+	_duel._stage_now.fill(1)
+	_events.clear()
+	_duel._end_player_turn()
+	await _check_lost("domatore a terra", "tamer_hp_changed")
+	await _open(3)
+	_duel._life[1] = 1.0
+	for i: int in [0, 2]:
+		_duel._life[i] = 0.0
+		_duel._fighter_down[i] = 1
+		_stage.on_fighter_knocked_out(i)
+	_duel._dealt_by[1] = 5000
+	_duel._boss_attack_count = _duel.config.monster_target_every - 1
+	_events.clear()
+	_duel._end_player_turn()
+	await _check_lost("tutti i mostri a terra", "fighter_knocked_out")
+	# Senza attese il risultato è immediato.
+	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
+	_duel._boss_hp = 1
+	_duel.on_action_chosen(1)
+	_check("senza attese il risultato è immediato", _count("duel_ended") == 1)
+	await _pause(0.2)
+
+
+func _check_won(how: String, blow: String) -> void:
+	await _wait_for("duel_ending")
+	_check("vinto %s: annunciato una volta, il risultato aspetta" % how, _args("duel_ending") == [true] and _count("duel_ended") == 0)
+	_check("vinto %s: sull'ultimo colpo" % how, _when(blow) >= 0.0 and absf(_when("duel_ending") - _when(blow)) < 0.1)
+	var eyes_last: bool = false
+	while _count("duel_ended") == 0 and _clock - _when("duel_ending") < 8.0:
+		var material: ShaderMaterial = _stage.boss_figure().material_override as ShaderMaterial
+		eyes_last = eyes_last or (_gone() > 0.0 and _gone() < 1.0 and material.get_shader_parameter(&"eye_glow") >= _stage.corruption.eye_glow)
+		await get_tree().process_frame
+	var seconds: float = _clock - _when("duel_ending")
+	_check("vinto %s: la scena dura il giusto" % how, seconds > 1.8 and seconds <= 4.0, "%.2f" % seconds)
+	_check("vinto %s: rallentatore, il boss si dissolve con gli occhi accesi" % how, _slowest() <= CONFIG.slow_pace and is_equal_approx(_gone(), 1.0) and eyes_last)
+	_check("vinto %s: la camera è sulla squadra, il cielo si calma" % how, _camera.aim() == CONFIG.victory_shot and is_zero_approx(_rage()))
+	await _pause(1.0)
+	_check("vinto %s: un risultato solo, camera ferma lì" % how, _count("duel_ended") == 1 and _count("duel_ending") == 1 and _camera.aim() == CONFIG.victory_shot)
+
+
+func _check_lost(how: String, blow: String) -> void:
+	await _wait_for("duel_ending", 1, 30.0)
+	_check("perso, %s: niente suggerimenti di parata nella scena" % how, _hud.state.is_playing())
+	_check("perso, %s: annunciato una volta, il risultato aspetta" % how, _args("duel_ending") == [false] and _count("duel_ended") == 0 and _when(blow) >= 0.0)
+	await _wait_for("duel_ended")
+	var seconds: float = _clock - _when("duel_ending")
+	_check("perso, %s: la scena dura il giusto" % how, seconds > 1.2 and seconds <= 4.0, "%.2f" % seconds)
+	var lying: Vector2 = _camera.unproject_position(_stage.figure_of(DuelStage.TAMER).home) / get_viewport().get_visible_rect().size
+	_check("perso, %s: la camera è sul domatore a terra" % how, absf(lying.x - 0.5) < 0.12 and lying.y > 0.5 and lying.y < 0.8 and is_equal_approx(_stage.figure_of(DuelStage.TAMER).fallen, 1.0))
+	await _pause(1.0)
+	_check("perso, %s: il boss resta, un risultato solo" % how, _count("duel_ended") == 1 and is_zero_approx(_gone()))
+
+
+# Un duello intero: mosse a caso (a seme fisso), quasi tutte le parate, qualche
+# colpo preso. Conta quanto dura ogni scena e se qualcuna resta bloccata.
+func _play_whole(count: int, hurried: bool) -> void:
+	var title: String = "duello intero in %d%s" % [count, ", Invio tenuto" if hurried else ""]
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = count * 10 + int(hurried)
+	await _open(count, false, func() -> void: _duel.boss.max_hp = 1100)
+	_duel.on_hurry_changed(hurried)
+	var left: Dictionary = {}
+	var stuck: int = 0
+	var longest: float = 0.0
+	var busy: float = 0.0
+	var from: float = _clock
+	var heard: int = 0
+	while _count("duel_ended") == 0 and _clock - from < 240.0:
+		if _duel._scene_busy:
+			busy += get_process_delta_time()
+			longest = maxf(longest, busy)
+			if _duel._scene_left < CONFIG_DUEL.scene_grace_seconds * 0.5:
+				stuck += 1
+		else:
+			busy = 0.0
+		if _duel._state == DuelSystem._State.CHOOSING and _count("choices_offered") > heard:
+			heard = _count("choices_offered")
+			if _duel._charge >= _duel._charge_max():
+				_duel.on_all_out_chosen()
+			else:
+				_duel.on_action_chosen(dice.randi_range(0, 4))
+				# Una mossa che riposa o non si può pagare non parte: attacco base.
+				if _duel._state == DuelSystem._State.CHOOSING:
+					_duel.on_action_chosen(0)
+		elif _duel._state == DuelSystem._State.TARGETING:
+			_duel.on_support_target_chosen(0)
+		elif _duel._state == DuelSystem._State.BOSS_ATTACK:
+			var hit: int = _duel._hits.find(DuelSystem._Hit.PENDING)
+			if hit >= 0 and _duel._impacts[hit] - _duel._attack_time < 0.03 and not left.has(hit):
+				left[hit] = true
+				if dice.randf() < 0.8:
+					_duel.on_parry_pressed()
+		else:
+			left.clear()
+		await get_tree().process_frame
+	_check("%s: finisce" % title, _count("duel_ended") == 1, "stato %s, %.0f s, %d azioni, %d attacchi" % [DuelSystem._State.keys()[_duel._state], _clock - from, _count("action_confirmed"), _count("boss_attack_started")])
+	_check("%s: nessuna scena bloccata" % title, stuck == 0, "%d fotogrammi oltre il massimo" % stuck)
+	_check("%s: nessuna attesa oltre 4 secondi e mezzo" % title, longest <= 4.5, "%.2f" % longest)
+	await _pause(1.0)
+	_check("%s: alla fine tutti al loro posto" % title, _settled(), _who_is_out())
+
+
+# Quanto si è dissolto il boss.
+func _gone() -> float:
+	var amount: Variant = (_stage.boss_figure().material_override as ShaderMaterial).get_shader_parameter(&"dissolve")
+	return amount if amount != null else 0.0
 
 
 # Fa partire un attacco del boss da tre colpi su target e lo gioca: una lettera
@@ -462,6 +659,31 @@ func _film_all() -> void:
 		_duel.on_action_chosen(1)
 		await _wait_for("boss_downed")
 		await _shoot("boss4_down", [0.05, 0.2, 0.36, 0.5, 0.8])
+	if _part("rage"):
+		await _open(3)
+		await _attack("PPP")
+		await _shoot("rage1", [0.0])
+		await _finish_boss_turn()
+		_duel._boss_hp = roundi(_duel._boss_max_hp * CONFIG_DUEL.low_hp_fraction) - 1
+		_duel._end_player_turn()
+		_events.clear()
+		await _wait_for("boss_enraged")
+		await _shoot("rage2", [0.05, 0.3, 0.7, 1.2])
+		await _finish_boss_turn()
+		await _shoot("rage3", [0.1])
+	if _part("ending"):
+		await _open(3)
+		_duel._boss_hp = 1
+		_duel.on_action_chosen(1)
+		await _wait_for("duel_ending")
+		await _shoot("ending1_won", [0.05, 0.4, 0.8, 1.1, 1.4, 1.7, 2.0, 2.5, 3.6])
+		await _open(3)
+		_duel._dealt_by.fill(0)
+		_duel._tamer_hp = 1
+		_duel._stage_now.fill(1)
+		_duel._end_player_turn()
+		await _wait_for("duel_ending", 1, 30.0)
+		await _shoot("ending2_lost", [0.05, 0.4, 0.9, 1.4, 2.0, 3.0])
 
 
 # Una foto a ogni istante di times (secondi da adesso).
