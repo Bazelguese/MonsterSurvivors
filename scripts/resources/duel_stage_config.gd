@@ -132,6 +132,11 @@ extends Resource
 @export var follow_seconds: float = 0.1
 ## Una Raffica: secondi fra un colpo e l'altro.
 @export var flurry_step: float = 0.09
+## I disegni di scudo e cura su un mostro (sul domatore li mette il gioco), e
+## quanto sono grandi rispetto a lui.
+@export var shield_sheet: VfxSheet
+@export var heal_sheet: VfxSheet
+@export var worn_share: float = 0.6
 ## La pioggia di cristalli: quanti se ne vedono e quanto lontano dal punto.
 @export var crystals: int = 5
 @export var crystal_spread: float = 1.6

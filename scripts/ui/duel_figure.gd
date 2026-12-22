@@ -233,11 +233,14 @@ func lunge(offset: Vector3, out: float, back: float) -> void:
 	motion.tween_method(func(share: float) -> void: feet = (home + offset).lerp(home, share), 0.0, 1.0, back).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
-## Si raccoglie prima di una mossa di sostegno.
-func gather(seconds: float) -> void:
+## Si raccoglie prima di una mossa di sostegno, resta così per hold secondi e
+## si distende.
+func gather(seconds: float, hold: float) -> void:
 	var motion: Tween = _start()
 	motion.tween_method(func(share: float) -> void: squash = Vector2(1.0 + 0.12 * share, 1.0 - 0.16 * share), 0.0, 1.0, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_come_back(motion, seconds)
+	motion.tween_interval(hold)
+	motion.tween_method(func(share: float) -> void: squash = Vector2(1.12, 0.84).lerp(Vector2.ONE, share), 0.0, 1.0, _config.cast_seconds * 2.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Si alza in tutta la sua altezza e resta così (il boss che si prepara), poi

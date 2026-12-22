@@ -42,6 +42,12 @@ func strikes() -> bool:
 	return _strikes
 
 
+## Il mostro su cui si vede scudo o cura (-1 = nessuno: è il domatore, che quei
+## disegni li ha già attorno, o tutta la squadra).
+func wearer() -> int:
+	return _receivers[0] if _act == Act.SUPPORT and _receivers.size() == 1 else -1
+
+
 ## Per le prove: su chi è andata la luce dell'ultima mossa di sostegno.
 func receivers() -> PackedInt32Array:
 	return _receivers
@@ -85,7 +91,7 @@ func begin(fighter: int, choice: int, color: Color) -> void:
 		Act.SKY:
 			figure.look_up(_numbers.charge, _numbers.travel + config.contact_seconds)
 		Act.SUPPORT:
-			figure.gather(_numbers.charge)
+			figure.gather(_numbers.charge, _numbers.travel)
 	# La luce che si raccoglie mentre si carica.
 	stage.sparks().flash(Kind.HALO, figure.middle(), color, figure.side * 1.5, _numbers.charge * 1.3)
 	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))

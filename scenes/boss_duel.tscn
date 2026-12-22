@@ -168,6 +168,7 @@ music_on_start = false
 [connection signal="barrier_changed" from="DuelSystem" to="DuelStage" method="on_barrier_changed"]
 [connection signal="fighter_dug" from="DuelSystem" to="Ui/DuelHud" method="on_fighter_dug"]
 [connection signal="fighter_dug" from="DuelSystem" to="DuelStage" method="on_fighter_dug"]
+[connection signal="boss_hp_changed" from="DuelSystem" to="DuelStage" method="on_boss_hp_changed"]
 [connection signal="boss_state_damage" from="DuelSystem" to="DuelStage" method="on_boss_state_damage"]
 [connection signal="boss_state_damage" from="DuelSystem" to="Sounds" method="on_duel_state_damage"]
 [connection signal="fighter_selected" from="Ui/DuelHud" to="DuelSystem" method="on_fighter_selected"]

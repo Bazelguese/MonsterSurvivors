@@ -558,6 +558,13 @@ func on_boss_state_damage(_kind: String, _damage: int) -> void:
 	_spark_on_boss(SHIELD_COLOR)
 
 
+## Da collegare al segnale boss_hp_changed del duello: se il boss è finito
+## mentre la scena era ferma (una trappola), il risultato aspetta che si veda.
+func on_boss_hp_changed(hp: int, _max_hp: int) -> void:
+	if hp <= 0:
+		occupy(_numbers.lone_seconds)
+
+
 ## Da collegare al segnale linger_ticked del duello.
 func on_linger_ticked(_damage: int, element: TypeData) -> void:
 	_spark_on_boss(element.color if element != null else SHIELD_COLOR)
@@ -947,6 +954,13 @@ func show_move(fighter: int, choice: int) -> void:
 	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
 		# Le catene non hanno mira: nella partita partono dal primo nemico.
 		technique_shown.emit(fighter, move, origin, target, target)
+	elif _acts.wearer() >= 0 and (move.effect == TechniqueData.Effect.SHIELD or move.effect == TechniqueData.Effect.HEAL_AND_SCALD):
+		# Gli effetti del gioco li disegnano sempre sul domatore: qui li porta un mostro.
+		var figure: DuelFigure = figure_of(_acts.wearer())
+		var sheet: VfxSheet = move.vfx_sheet
+		if sheet == null:
+			sheet = _numbers.shield_sheet if move.effect == TechniqueData.Effect.SHIELD else _numbers.heal_sheet
+		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(figure.home), _flat(figure.home), figure.side * _numbers.worn_share, move.type.color, move.vfx, sheet)
 	elif move.shape == TechniqueData.Shape.NO_AIM:
 		# Nella partita sta attorno a chi la usa: qui dove deve arrivare.
 		var around: Vector2 = origin if _numbers.act_of(move) == DuelMoveData.Act.SUPPORT else target

@@ -40,4 +40,5 @@ lone_window = 0.3
 lone_step = 0.08
 popup_follow = 14.0
 popup_beside = 1.3
+popup_reach = 0.045
 life_trail_seconds = 0.7

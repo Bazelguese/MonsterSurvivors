@@ -66,6 +66,8 @@ var _top: Control
 var _boss_popup: Vector2 = BOSS_POPUP_START
 ## Quanto stanno a sinistra della sua testa, quando è troppo in alto.
 var _beside: float = 0.0
+## Come _beside, ma ci arriva insieme alle scritte che seguono la camera.
+var _beside_now: float = 0.0
 ## Vero se l'ultima azione ha colpito il boss.
 var _struck: bool = true
 var _tamer_popup: Vector2 = TAMER_POPUP_START
@@ -114,6 +116,8 @@ func _process(delta: float) -> void:
 		_bands = move_toward(_bands, goal, delta / maxf(config.band_seconds, 0.01))
 		queue_redraw()
 	_lone_left = maxf(_lone_left - delta, 0.0)
+	# Senza scritte in giro non c'è niente da accompagnare: ci va subito.
+	_beside_now = _beside if _popups.is_empty() else lerpf(_beside_now, _beside, 1.0 - exp(-config.popup_follow * delta))
 	if _popups.is_empty():
 		return
 	for popup: Dictionary in _popups:
@@ -419,7 +423,7 @@ func on_boss_downed(down: bool) -> void:
 	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.
 	state.skips_turn = down and state.attack_name.is_empty()
 	if down:
-		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.1), 72)
+		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.075), 72)
 	_changed()
 
 
@@ -703,6 +707,11 @@ func popup_rects() -> Array[Rect2]:
 # Sale piano, e si ferma sotto la targa del boss.
 func _popup_at(popup: Dictionary) -> Vector2:
 	var at: Vector2 = ((popup["at"] as Vector2) + (popup["shift"] as Vector2)) * size + Vector2(0.0, -POPUP_RISE * (popup["age"] as float) / POPUP_SECONDS)
+	if popup["on"] == On.BOSS and _beside_now > 0.0:
+		# Una scritta larga si allunga verso sinistra, non sul muso del boss.
+		var limit: float = ((popup["from"] as Vector2).x + (popup["shift"] as Vector2).x + config.popup_reach) * size.x
+		var end: float = at.x + ElectricUi.text_width(ElectricUi.title_font(), popup["text"], popup["size"], 2.0) * 0.5
+		at.x -= maxf(end - limit, 0.0) * clampf(_beside_now / 0.05, 0.0, 1.0)
 	at.y = maxf(at.y, _parts["boss"].area().end.y + (popup["size"] as int) * 0.76)
 	return at
 

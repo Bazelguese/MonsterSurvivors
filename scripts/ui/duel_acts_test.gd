@@ -216,9 +216,11 @@ func _check_figure() -> void:
 	_check("contraccolpo: va indietro", figure.knock.length() > 0.2 and _foot(figure).distance_to(home) > 0.2)
 	_settle(figure)
 	_check("contraccolpo: torna a posto", _rests(figure, home), _pose_text(figure))
-	for motion: String in ["cast", "look_up"]:
+	for motion: String in ["cast", "look_up", "gather"]:
 		if motion == "cast":
 			figure.cast(Vector3(1.0, 0.0, 0.0), 0.25, 0.3)
+		elif motion == "gather":
+			figure.gather(0.25, 0.3)
 		else:
 			figure.look_up(0.25, 0.3)
 		_move(figure, 0.15)
@@ -372,6 +374,22 @@ func _check_light() -> void:
 		var lit: Array = Array((_stage.get("_acts") as DuelActs).receivers())
 		lit.sort()
 		_check("%s: la luce va su %s" % [case[0], case[2]], lit == case[2], str(lit))
+	# Uno scudo o una cura su un mostro si disegna su di lui, non sul domatore.
+	for title: String in ["water/bubble_guard", "metal/ironclad", "water/hot_spring"]:
+		for who: int in [0, 2]:
+			await _open(3, moves[title])
+			var drawn: Array[Vector2] = []
+			var volumes: Node = _scene.get_node(^"AttackEffects")
+			volumes.connect("volume_requested", func(...args: Array) -> void: drawn.append(args[1]))
+			var life: PackedFloat32Array = (_duel.get("_life") as PackedFloat32Array).duplicate()
+			life[1] = 5.0
+			_duel.set("_life", life)
+			_play(1, who)
+			await _wait_for("support_resolved")
+			await get_tree().process_frame
+			var figure: DuelFigure = _stage.figure_of(who - 1)
+			var there: Vector2 = Vector2(figure.home.x, figure.home.z)
+			_check("%s su %d: il disegno sta su chi lo riceve" % [title, who], not drawn.is_empty() and drawn[0].distance_to(there) < 0.5 and drawn[-1].distance_to(there) < 0.5, "%s, doveva %s" % [drawn, there])
 
 
 # Mossa doppia e attacco base gratis: la seconda parte mentre torna dalla prima.
@@ -468,29 +486,48 @@ func _check_lone() -> void:
 	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + FRAME, "%.2f" % (_clock - began))
 	await _pause(1.0)
 	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
+	# Anche se a finirlo è una trappola, a scena ferma: prima si vede il colpo.
+	await _open(3, null)
+	for title: String in moves:
+		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
+			if effect.kind == DuelMoveEffect.Kind.TRAP and (_duel.get("_moves") as DuelMoves).placed.is_empty():
+				_place(moves[title], effect)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("action_resolved", 3)
+	_duel.set("_boss_hp", 1)
+	await _wait_for("boss_state_damage")
+	began = _clock
+	await _wait_for("duel_ended")
+	_check("boss finito da una trappola: il risultato aspetta che si veda", _clock - began >= 0.3 and _clock - began <= LONE_MAX + FRAME, "%.2f" % (_clock - began))
 
 
 # Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.
 func _add_lone_effects(moves: Dictionary) -> void:
-	var inner: DuelMoves = _duel.get("_moves")
 	var wanted: Array[DuelMoveEffect.Kind] = [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.HEAL_LATER]
 	for title: String in moves:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
 			if wanted.has(effect.kind):
 				wanted.erase(effect.kind)
-				var item: DuelMoves.Placed = DuelMoves.Placed.new()
-				item.effect = effect
-				item.kind = effect.kind
-				item.move = moves[title]
-				item.element = (moves[title] as TechniqueData).type
-				item.owner = 0
-				item.choice = 1
-				item.turns = 3
-				item.count = maxi(item.count, 1)
-				item.power = 1.0
-				inner.placed.append(item)
+				_place(moves[title], effect)
 	(_duel.get("_states") as DuelStates).apply(TypeData.ElementState.BURN)
 	_check("ci sono tutti gli effetti da provare", wanted.is_empty(), str(wanted))
+
+
+func _place(move: TechniqueData, effect: DuelMoveEffect) -> void:
+	var item: DuelMoves.Placed = DuelMoves.Placed.new()
+	item.effect = effect
+	item.kind = effect.kind
+	item.move = move
+	item.element = move.type
+	item.owner = 0
+	item.choice = 1
+	item.turns = 3
+	item.count = maxi(item.count, 1)
+	item.power = 1.0
+	(_duel.get("_moves") as DuelMoves).placed.append(item)
 
 
 # Powder Keg: scoppia il giro dopo, anche se chi l'ha lanciata è KO.
@@ -597,6 +634,35 @@ func _check_popups() -> void:
 	_check("e CHIUDE! anche", hud.popup_rects()[-1].end.x < eyes.x - view.x * 0.05, "%.0f" % hud.popup_rects()[-1].end.x)
 
 
+	# Le scritte larghe si fermano prima del muso, in ogni inquadratura vicina.
+	for shot: DuelShot in [CONFIG.impact_shot, CONFIG.strike_shot]:
+		_stage.look(shot, 0.0)
+		await _pause(1.2)
+		eyes = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
+		_check("CONTRATTACCO! non arriva al muso", _popup_ends_before(hud, func() -> void: hud.on_counter_resolved(0, null, 97, 0), eyes.x - view.x * 0.05), "%.0f, occhi %.0f" % [hud.popup_rects()[-1].end.x, eyes.x])
+	# Parata, contrattacco e boss a terra insieme: tre scritte, tutte leggibili.
+	for who: int in [0, 1, 2]:
+		await _pause(1.2)
+		_stage.look(CONFIG.defense_shot, 0.0)
+		_stage.on_boss_target_changed(who)
+		hud.on_boss_target_changed(who)
+		await _pause(0.6)
+		hud.on_hit_resolved(0, DuelSystem.Defense.PARRIED, 0)
+		# Nello stesso ordine della scena vera: prima la schermata, poi il regista.
+		hud.on_counter_resolved(0, null, 97, 0)
+		_stage.on_counter_resolved(0, null, 97, 0)
+		hud.on_boss_downed(true)
+		_stage.on_boss_downed(true)
+		var clear: bool = true
+		for k: int in 5:
+			await _pause(0.12)
+			var rects: Array[Rect2] = hud.popup_rects()
+			for i: int in rects.size():
+				for j: int in i:
+					clear = clear and not rects[i].intersects(rects[j])
+		_check("parata, contrattacco e a terra su %d: non si coprono" % who, clear, str(hud.popup_rects()))
+		hud.on_boss_downed(false)
+		_stage.on_boss_downed(false)
 	# Una cura che incassa: la scritta sta su chi la riceve.
 	_stage.look(CONFIG.squad_shot, 0.0)
 	await _pause(0.4)
@@ -695,7 +761,7 @@ func _wait_for(what: String, count: int = 1, limit: float = 12.0) -> void:
 func _all_home(settled: bool = true) -> bool:
 	for i: int in range(-1, (_stage.get("_fighters") as Array).size()):
 		var figure: DuelFigure = _stage.figure_of(i)
-		if figure.feet.distance_to(figure.home) > NEAR or figure.lift > NEAR or (settled and figure.knock.length() > NEAR):
+		if figure.feet.distance_to(figure.home) > NEAR or figure.lift > NEAR or (settled and (figure.knock.length() > NEAR or not figure.squash.is_equal_approx(Vector2.ONE))):
 			return false
 	return true
 
