@@ -1,6 +1,6 @@
 # Le mappe in 3D — progetto
 
-*Scritto il 2026-12-22. **Da approvare**: finché Davide non lo approva non si costruisce niente e `docs/DESIGN.md` non cambia.*
+*Approvato da Davide il 2026-12-22. Si costruisce nei passi M0-M7.*
 
 In questo documento ogni scelta è segnata così:
 

@@ -3197,3 +3197,24 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - **Prove.** Nuove: `test_hud_strip` 47 controlli (pose `--pose=1` striscia in tutti gli stati, `--pose=2` scheda col Tab) e `test_minimap` 23 (posa `--pose=1`). Passano le 19 prove che leggono l'HUD: `test_alterations` 659, `test_colibri_beat` 71, `test_elite` 68, `test_elite_attacks` 478, `test_elite_hooks` 44, `test_evolution`, `test_furetto_ardore` 89, `test_learn_moves` 92, `test_lemure_battery` 45, `test_lumaca_brambles` 62, `test_medusa_immortal` 61, `test_monster_ko` 34, `test_move_slots` 341, `test_pact_recruit` 233, `test_start_moves` 129, `test_talpa_charge` 69, `test_tartaruga_hook` 43, `test_tasso_hunger` 64, `test_upgrades` 61. Le 154 scene partono senza errori di script (unica eccezione `scenes/gate_test.tscn` lanciata da sola: è un pezzo che vuole l'orda assegnata, non una scena). Una partita automatica registrata (talpa, tasso, colibrì) senza errori; guardati i fotogrammi: striscia, barre, radar in partita e in Focus.
 - **Costo misurato** (script usa e getta, senza schermo): il radar con 1500 nemici 0,3 millisecondi a invio, cinque volte al secondo; la striscia 0,12 millisecondi a fotogramma (un fotogramma a 60 fps ne dura 16,7). **Non verificato qui:** i 60 fps veri, perché questa macchina non ha scheda grafica; e `test_gate` non contiene né l'HUD né il radar, quindi non misura questo lavoro. Va guardato sul PC di Davide (F1 mostra gli fps).
 - Aperto: il giudizio di Davide giocando; il raggio del radar (36: l'orda nasce appena fuori schermo, quindi sta quasi tutta vicino al centro; se serve più dettaglio si abbassa in `minimap.tres`); il pannello di debug (F1) si apre sopra il radar; nel Focus le righe sottili della cornice passano sopra il cerchio.
+
+## 2026-12-22 — Mappe in 3D: progetto approvato
+
+- Chiesto da Davide: le mappe in 3D del gioco, con altezze e dislivelli, coerenti col bioma, "non voglio lavori raffazzonati, voglio la perfezione". Il progetto è in `docs/PIANO_MAPPE.md`, **approvato da Davide il 2026-12-22**. Scritto anche in `docs/DESIGN.md` (voce "Mappe") e in `CLAUDE.md` (eccezione alla regola delle fasi).
+- **Decisioni di Davide:** dislivelli che contano poco (pendii dolci, pochi ostacoli veri che nessuno attraversa); un bioma solo per primo, finito del tutto, il canyon; si parte adesso anche se la fase 3 è aperta; nemici e regole della partita restano quelli di oggi; le rocce alte fermano solo i proiettili, le tecniche ad area passano; chi vola o fluttua passa sopra l'acqua ma gira attorno alle rocce; piante e oggetti li prova a disegnare Claude col codice e li giudica lui; la mappa è un file di dati che ogni sistema legge.
+- **Proposte di Claude dentro il progetto, da controllare:** mappa disegnata e sempre uguale; campo di circa 140×140; mostri della squadra che raggiungono il loro posto con un salto; sagome di chi è dietro una roccia; luce da sinistra e da dietro; nessuna regola nuova per i nemici lasciati indietro; partita vera invariata fino all'ultimo passo.
+- Aperto: scrivere il codice (si parte da M0, la vetrina). L'atmosfera, le forme, i colori e gli ostacoli li giudica Davide guardando la vetrina.
+
+## 2026-12-22 — Piano: le mappe in 3D
+
+- Un passo alla volta, ognuno con la sua scena di prova, il suo commit e le istruzioni per provarlo. Fino a M7 la partita vera resta quella di oggi.
+- Passi:
+  1. **M0 — La vetrina: solo da guardare.** Il "forno delle mappe" (uno script che costruisce la mappa da una ricetta) e una scena col solo canyon, senza gioco, vista dalla camera della partita e da quella del Focus, in tre atmosfere. Davide sceglie l'atmosfera e dice cosa non va; si rifà finché non convince.
+  2. **M1 — La mappa come dati.** Il file della mappa e le sue risposte (quanto è alto qui, è libero qui, dov'è il punto libero più vicino), con la loro prova.
+  3. **M2 — Tutto sta appoggiato** al terreno: domatore, mostri, orda, ombre, effetti, proiettili, segni, mira col mouse, camera.
+  4. **M3 — Ostacoli e bordo** per domatore, mostri, proiettili e punti d'arrivo.
+  5. **M4 — L'orda e gli ostacoli:** scivolare, girare attorno, nascere nei punti giusti.
+  6. **M5 — Élite, creature evocate, oggetti, movimenti speciali.**
+  7. **M6 — Rifiniture:** acqua, decorazione, sagome attraverso la roccia, camera che non entra nel terreno, radar con torrente e rocce, eventuali disegni di piante.
+  8. **M7 — Prova generale e ingresso nel gioco:** partita automatica sulla mappa, prova dei 300 nemici, video per Davide. Solo col suo sì il canyon prende il posto del pavimento a griglia.
+- Il piano dettagliato di M0 è in `docs/superpowers/plans/2026-12-22-mappe-m0-vetrina.md`. M1-M7 avranno il loro piano dopo il giudizio di Davide sulla vetrina, perché può cambiare forme e misure.
