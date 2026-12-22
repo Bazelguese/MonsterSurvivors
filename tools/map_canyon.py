@@ -245,7 +245,7 @@ TERRAIN_LOOK = {
     # i tre toni: da quanto una faccia guarda il sole, e gli angoli chiusi
     "light_from": 0.84, "shade_below": 0.7, "corner_shade_below": 0.2,
     # la riga di luce sugli spigoli in alto
-    "rim_corner_from": 0.62, "rim_slope_from": 0.05, "rim_slope_to": 0.1,
+    "rim_slope": 0.075, "rim_width": 0.1, "rim_corner_from": 0.62, "rim_corner_to": 0.9,
     # gli strati, e da che pendenza il terreno e' parete
     "strata_thickness": 0.66, "strata_wobble": 1.2,
     "wall_slope_from": 0.1, "wall_slope_to": 0.3,
@@ -258,7 +258,7 @@ TERRAIN_LOOK = {
     "ledge_share": 0.34, "notch_share": 0.26, "ledge_size": 0.4,
     "joint_spacing": 3.2, "joint_share": 0.35, "joint_wobble": 0.35,
     # il piano: i gradini bassi coi loro nastri, il tono che sale con la quota
-    "step_width": 0.34, "step_shade": 0.72, "step_rim": 0.3,
+    "step_width": 0.34, "step_slope_from": 0.012, "step_shade": 0.72, "step_rim": 0.3,
     "floor_low": FLOOR_LOW, "floor_high": FLOOR_HIGH,
     "floor_low_tone": 0.88, "floor_high_tone": 1.1, "floor_step_tone": 0.035,
     # le crepe della roccia del piano

@@ -105,8 +105,8 @@ func _chunk_vertices(chunk: int) -> PackedVector3Array:
 
 # Quello che lo shader deve sapere della mappa, e che non cambia con l'atmosfera.
 func _apply_map() -> void:
-	_material.set_shader_parameter(&"light_map", map.light_image)
-	_material.set_shader_parameter(&"mask_map", map.mask_image)
+	_material.set_shader_parameter(&"light_map", _smooth_texture(map.light_image))
+	_material.set_shader_parameter(&"mask_map", _smooth_texture(map.mask_image))
 	_material.set_shader_parameter(&"map_rect", Vector4(map.rect.position.x, map.rect.position.y,
 			map.rect.size.x, map.rect.size.y))
 	_material.set_shader_parameter(&"map_cell", map.cell)
@@ -114,6 +114,17 @@ func _apply_map() -> void:
 	# più alto quanto più l'ombra è corta.
 	var reach: Vector2 = sprite_shade.shadow_reach
 	_material.set_shader_parameter(&"sun_direction", Vector3(-reach.x, 1.0, -reach.y).normalized())
+
+
+# Un'immagine della mappa in virgola mobile. I suoi confini lo shader li
+# taglia a metà: se la scheda video la sfumasse fra un punto e l'altro coi 256
+# gradini di un'immagine normale, il taglio verrebbe a dentini.
+func _smooth_texture(texture: Texture2D) -> Texture2D:
+	var image: Image = texture.get_image() if texture != null else null
+	if image == null:
+		return texture
+	image.convert(Image.FORMAT_RGBAH)
+	return ImageTexture.create_from_image(image)
 
 
 func _build() -> void:

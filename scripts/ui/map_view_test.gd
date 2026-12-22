@@ -6,10 +6,10 @@ extends Node3D
 ##   --check         i controlli automatici. Nel pannello Output un "[ok]" o
 ##                   "[NO]" per controllo, poi la riga
 ##                   "Vetrina della mappa: tutto come previsto (N controlli)."
-##                   oppure l'elenco di cosa non va. I quattro controlli che
-##                   guardano l'immagine (vuoto, scuro, non nero, avanti e
-##                   indietro) vogliono uno schermo: senza (--headless) scrivono
-##                   "[--]" e la riga finale dice quanti ne mancano.
+##                   oppure l'elenco di cosa non va. I cinque controlli che
+##                   guardano l'immagine (vuoto, tinte piatte, scuro, non nero,
+##                   avanti e indietro) vogliono uno schermo: senza (--headless)
+##                   scrivono "[--]" e la riga finale dice quanti ne mancano.
 ##   --tour=DIR      salva in DIR, per ogni atmosfera e ogni punto del giro, la
 ##                   vista classica e quella del Focus girata:
 ##                   <atmosfera>_<punto>_<vista>.png
@@ -18,7 +18,7 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 14
+const EXPECTED_CHECKS: int = 15
 ## Di quanto può sbagliare una sonda, in unità (l'altezza è scritta a 16 bit).
 const PROBE_TOLERANCE: float = 0.02
 ## Quante sonde scrive il forno.
@@ -36,6 +36,16 @@ const BLACK_LUMA: float = 0.02
 const MAX_BLACK_SHARE: float = 0.02
 ## Di quanto può cambiare l'immagine tornando alla stessa atmosfera (su 255).
 const MAX_MOOD_DRIFT: float = 1.0
+## Tinte piatte: un pixel sta in una sfumatura morbida se, lungo la riga o lungo
+## la colonna, il colore (la somma dei tre canali) continua a salire, o a
+## scendere, da SOFT_GAP * 2 pixel prima a SOFT_GAP * 2 pixel dopo, di almeno
+## SOFT_LEAST in tutto, senza che fra lui e i quattro vicini ci sia un salto più
+## grande di un terzo di quel totale. Il bordo di una forma netta è largo un
+## pixel o due, quindi o non sale così a lungo o fa un salto: non conta. Quanti
+## pixel così può avere un'immagine.
+const SOFT_GAP: int = 4
+const SOFT_LEAST: int = 4
+const MAX_SOFT_PIXELS: int = 200
 ## Per essere "la parete" un ostacolo di roccia deve essere lungo almeno così.
 const WALL_MIN_LENGTH: float = 8.0
 
@@ -237,7 +247,7 @@ func _run_checks() -> void:
 	_check_triangles()
 	_check_terrain()
 	if not _has_screen():
-		for what: String in ["vuoto", "scuro", "non nero", "avanti e indietro"]:
+		for what: String in ["vuoto", "tinte piatte", "scuro", "non nero", "avanti e indietro"]:
 			_skip(what)
 		return
 	# La partenza pulita: l'immagine prima che qualcuno tocchi l'atmosfera.
@@ -245,6 +255,7 @@ func _run_checks() -> void:
 	_look(map.start, View.CLASSIC, 0.0)
 	var clean_start: Image = await _grab()
 	await _check_void()
+	await _check_flat_tones()
 	await _check_dark()
 	await _check_back_and_forth(clean_start)
 
@@ -455,6 +466,72 @@ func _count_void(image: Image) -> int:
 		if bytes[at] == 0 and bytes[at - 1] == 255 and bytes[at + 1] == 255:
 			count += 1
 	return count
+
+
+## Tre toni netti, niente sfumature morbide: alla partenza, senza filtro e senza
+## foschia (che sfumano apposta), l'immagine è fatta di tinte piatte coi bordi
+## netti. Una macchia che sfuma, come un nastro che si spegne piano dove il
+## terreno è quasi piano, lascia centinaia di pixel in fila che cambiano poco.
+func _check_flat_tones() -> void:
+	_filter.visible = false
+	var summary: PackedStringArray = PackedStringArray()
+	var worst: int = 0
+	for mood: MapMood in map.moods:
+		var plain: MapMood = mood.duplicate()
+		plain.fog_density = 0.0
+		_terrain.show_mood(plain)
+		var counts: PackedStringArray = PackedStringArray()
+		for view: View in [View.CLASSIC, View.FOCUS]:
+			_look(map.start, view, _turn_degrees() if view == View.FOCUS else 0.0)
+			var soft: int = _count_soft(await _grab())
+			worst = maxi(worst, soft)
+			counts.append("%s %d" % [VIEW_NAMES[view], soft])
+		summary.append("%s %s" % [mood.label, ", ".join(counts)])
+	_filter.visible = true
+	_terrain.apply_mood(map.default_mood)
+	_check("tinte piatte", not summary.is_empty() and worst <= MAX_SOFT_PIXELS,
+			"pixel dentro una sfumatura, alla partenza: %s (al massimo %d)" % [
+			"; ".join(summary) if not summary.is_empty() else "niente da misurare", MAX_SOFT_PIXELS])
+
+
+## Quanti pixel di un'immagine stanno dentro una sfumatura morbida (vedi SOFT_GAP).
+func _count_soft(image: Image) -> int:
+	var width: int = image.get_width()
+	var height: int = image.get_height()
+	var bytes: PackedByteArray = image.get_data()
+	var value := PackedInt32Array()
+	value.resize(width * height)
+	for i: int in value.size():
+		value[i] = bytes[i * 3] + bytes[i * 3 + 1] + bytes[i * 3 + 2]
+	var count: int = 0
+	var margin: int = SOFT_GAP * 2
+	var down: int = SOFT_GAP * width
+	for y: int in range(margin, height - margin):
+		for x: int in range(margin, width - margin):
+			var at: int = y * width + x
+			var here: int = value[at]
+			# Quasi tutti i pixel si scartano qui: stanno su una tinta piatta.
+			var along_row: bool = (value[at - SOFT_GAP] - here) * (here - value[at + SOFT_GAP]) > 0
+			var along_column: bool = (value[at - down] - here) * (here - value[at + down]) > 0
+			if ((along_row and _is_soft(value, at, 1, width))
+					or (along_column and _is_soft(value, at, width, width))):
+				count += 1
+	return count
+
+
+## Vero se il pixel `at` sta in una rampa morbida lungo `stride` (1 = la riga,
+## `width` = la colonna).
+func _is_soft(value: PackedInt32Array, at: int, stride: int, width: int) -> bool:
+	var gap: int = SOFT_GAP * stride
+	var here: int = value[at]
+	var rising: int = signi(value[at + gap] - here)
+	if (signi(here - value[at - gap]) != rising or signi(value[at - gap] - value[at - 2 * gap]) != rising
+			or signi(value[at + 2 * gap] - value[at + gap]) != rising):
+		return false
+	var total: int = absi(value[at + 2 * gap] - value[at - 2 * gap])
+	var jump: int = maxi(maxi(absi(value[at + 1] - here), absi(value[at - 1] - here)),
+			maxi(absi(value[at + width] - here), absi(value[at - width] - here)))
+	return total >= SOFT_LEAST and jump * 3 <= total
 
 
 ## Lo sfondo non deve rubare la scena né diventare una macchia nera: per ogni

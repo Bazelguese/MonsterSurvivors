@@ -43,13 +43,16 @@ uniform float light_from = 0.8;
 uniform float shade_below = 0.74;
 // Gli angoli chiusi vanno in ombra sotto questo valore del verde.
 uniform float corner_shade_below = 0.3;
-// La riga di luce, sul filo degli spigoli in alto (verde sopra questo valore):
-// dove il terreno comincia a piegare, fra queste due pendenze (0 = piano, 1 =
-// verticale). Il sole è dietro le pareti e ne sfiora i bordi: la riga c'è
-// anche dove il ripiano dietro è in ombra.
-uniform float rim_corner_from = 0.6;
-uniform float rim_slope_from = 0.04;
-uniform float rim_slope_to = 0.12;
+// La riga di luce, sul filo degli spigoli in alto: una riga larga rim_width
+// (unità) dove il terreno, piegando, passa per la pendenza rim_slope (0 =
+// piano, 1 = verticale). C'è solo sugli spigoli (verde sopra rim_corner_from)
+// e si assottiglia fino a sparire dove lo spigolo si smussa (piena larghezza
+// da rim_corner_to in su). Il sole è dietro le pareti e ne sfiora i bordi: la
+// riga c'è anche dove il ripiano dietro è in ombra.
+uniform float rim_slope = 0.075;
+uniform float rim_width = 0.1;
+uniform float rim_corner_from = 0.62;
+uniform float rim_corner_to = 0.9;
 
 group_uniforms strati;
 // Gli strati seguono l'altezza nel mondo: spessore di un banco (unità; ogni
@@ -58,7 +61,9 @@ uniform float strata_thickness = 1.4;
 // Sulle pareti ondeggiano (di quante unità, seguendo la variazione larga);
 // sul piano no, perché lì sono le curve di livello che fanno leggere i dislivelli.
 uniform float strata_wobble = 1.2;
-// Parete o piano: fra queste due pendenze si passa dall'uno all'altra.
+// Parete o piano: a metà fra queste due pendenze si passa di netto dai segni
+// dell'uno a quelli dell'altra; fra l'una e l'altra gli strati passano piano
+// dalla quota liscia del piano a quella vera della parete, senza saltare.
 uniform float wall_slope_from = 0.1;
 uniform float wall_slope_to = 0.3;
 // Le righe a inchiostro sulle pareti: larghezza (unità), quanta parte manca
@@ -100,8 +105,11 @@ group_uniforms piano;
 // gradino è un nastro che prende luce se guarda il sole e fa ombra se no, e si
 // assottiglia fino a sparire dove è di taglio alla luce. Quanto è largo
 // (unità), quanto scurisce quello in ombra, e quanto quello in luce prende il
-// colore della riga di luce dell'atmosfera (0-1).
+// colore della riga di luce dell'atmosfera (0-1). Dove il terreno è quasi piano
+// (pendenza sotto step_slope_from, in unità di salita per unità) il gradino
+// non c'è: lì il suo bordo non sarebbe una riga ma una macchia.
 uniform float step_width = 0.35;
+uniform float step_slope_from = 0.012;
 uniform float step_shade = 0.72;
 uniform float step_rim = 0.3;
 // Più in alto più chiaro: il tono (a moltiplicare) alla quota più bassa e a
@@ -175,22 +183,47 @@ float soft_noise(vec2 p) {
 			mix(hash2(cell + vec2(0.0, 1.0)), hash2(cell + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// Una maglia di celle irregolari: quanto dista il confine più vicino fra due
-// celle (in lati di cella). Sono le crepe della roccia.
+// Il seme di una casella della maglia delle crepe, dentro la casella.
+vec2 cell_seed(vec2 cell) {
+	return vec2(hash2(cell + 5.3), hash2(cell + 9.1));
+}
+
+// Una maglia di celle irregolari: quanto dista davvero il confine più vicino
+// fra due celle (in lati di casella). Sono le crepe della roccia. La distanza
+// è quella vera, non una stima: una stima si allarga lontano dai semi, e la
+// crepa lì diventerebbe una macchia sfumata.
 float cell_edge(vec2 p) {
 	vec2 home = floor(p);
-	float nearest = 8.0;
-	float second = 8.0;
+	vec2 inside = p - home;
+	// Prima il seme più vicino...
+	vec2 near_cell = vec2(0.0);
+	vec2 to_near = vec2(8.0);
+	float nearest = 64.0;
 	for (int j = -1; j <= 1; j++) {
 		for (int i = -1; i <= 1; i++) {
-			vec2 cell = home + vec2(float(i), float(j));
-			vec2 seed = cell + vec2(hash2(cell + 5.3), hash2(cell + 9.1));
-			float away = distance(p, seed);
-			second = away < nearest ? nearest : min(second, away);
-			nearest = min(nearest, away);
+			vec2 cell = vec2(float(i), float(j));
+			vec2 to_seed = cell + cell_seed(home + cell) - inside;
+			float away = dot(to_seed, to_seed);
+			if (away < nearest) {
+				nearest = away;
+				to_near = to_seed;
+				near_cell = cell;
+			}
 		}
 	}
-	return (second - nearest) * 0.5;
+	// ...poi, fra i semi attorno a lui, la distanza dalla linea di mezzo più vicina.
+	float edge = 8.0;
+	for (int j = -2; j <= 2; j++) {
+		for (int i = -2; i <= 2; i++) {
+			vec2 cell = near_cell + vec2(float(i), float(j));
+			vec2 to_seed = cell + cell_seed(home + cell) - inside;
+			vec2 between = to_seed - to_near;
+			if (dot(between, between) > 1e-5) {
+				edge = min(edge, dot(0.5 * (to_near + to_seed), normalize(between)));
+			}
+		}
+	}
+	return edge;
 }
 
 // I sassi sparsi: in ogni casella larga `cell` ce n'è uno, se il caso (0-1)
@@ -260,18 +293,20 @@ void fragment() {
 		height = mix(relief.b, height, smoothstep(wall_slope_from, wall_slope_to, 1.0 - normal.y));
 	}
 	float steep = 1.0 - normal.y;
-	float wall = smoothstep(wall_slope_from, wall_slope_to, steep);
 	// Quante unità di superficie copre un pixel.
 	float pixel = max(length(fwidth(world_position)) * 0.7, 1e-5);
 
-	// Roccia o sabbia; e il bagnato, dove le sponde non sono pareti: niente
-	// strati né cenge, solo il fondo scuro del torrente.
+	// Roccia o sabbia; il bagnato; parete o piano. Tutti tagli netti. Le sponde
+	// bagnate non sono pareti: niente strati né cenge, solo il fondo scuro del
+	// torrente.
 	float wet = cut(0.5, mask.g);
 	float rock = max(cut(0.5, mask.r), cut(rock_slope_from, steep)) * (1.0 - wet);
-	wall *= 1.0 - wet;
+	float wall = cut(0.5 * (wall_slope_from + wall_slope_to), steep) * (1.0 - wet);
 
-	// Gli strati: ogni banco ha tre strati di spessore diverso.
-	float level = (height + (mask.b - 0.5) * strata_wobble * wall) / strata_thickness;
+	// Gli strati: ogni banco ha tre strati di spessore diverso. Sulle pareti
+	// ondeggiano, e ci arrivano piano perché le righe non saltino al piede.
+	float level = (height + (mask.b - 0.5) * strata_wobble
+			* smoothstep(wall_slope_from, wall_slope_to, steep) * (1.0 - wet)) / strata_thickness;
 	float level_pixel = max(fwidth(level), 1e-6);
 	float bed = floor(level);
 	float inside = level - bed;
@@ -319,7 +354,8 @@ void fragment() {
 	// Sul piano: il nastro sul bordo del gradino, che guarda dove scende il terreno.
 	float toward_sun = dot(-slope, sun_direction.xz)
 			/ max(length(slope) * length(sun_direction.xz), 1e-6);
-	float step_ink = ink(gap / level_pixel, step_width * abs(toward_sun) / pixel) * (1.0 - wall) * rock;
+	float step_ink = ink(gap / level_pixel, step_width * abs(toward_sun) / pixel)
+			* cut(step_slope_from, length(slope)) * (1.0 - wall) * rock;
 	float lit_step = cut(0.0, toward_sun);
 
 	// Le giunture: sulle pareti ogni banco è tagliato in blocchi da crepe
@@ -350,8 +386,11 @@ void fragment() {
 	float cracked = cut(crack_from, soft_noise(world_position.xz / crack_patch + 31.7))
 			* cut(crack_break, soft_noise(world_position.xz / line_break_length + 71.3))
 			* rock * (1.0 - wall) * (1.0 - wet);
-	float crack_ink = cracked * ink(cell_edge(swayed / crack_cell) * crack_cell / pixel,
-			crack_width / pixel);
+	float crack_ink = 0.0;
+	if (cracked > 0.0) {
+		crack_ink = cracked * ink(cell_edge(swayed / crack_cell) * crack_cell / pixel,
+				crack_width / pixel);
+	}
 
 	// Il colore della superficie, a moltiplicare il tono. Sul piano gli strati
 	// sono più chiari salendo; sulla roccia ognuno ha uno dei tre toni.
@@ -372,7 +411,9 @@ void fragment() {
 	// I tre toni.
 	float facing = dot(normal, sun_direction);
 	float sunlit = cut(0.5, baked.r);
-	float in_light = cut(light_from, facing) * sunlit * (1.0 - wet);
+	// In luce stanno solo le facce di roccia girate verso il sole: il piano al
+	// sole è il tono di mezzo, e la luce la prendono i bordi dei suoi gradini.
+	float in_light = cut(light_from, facing) * sunlit * wall;
 	float in_shade = 1.0 - cut(shade_below, facing) * sunlit * cut(corner_shade_below, baked.g);
 	// Quanto è in luce: 0 = in ombra, 1 = tono di mezzo, 2 = in luce. Una cengia
 	// che sporge sale di un tono, una che rientra scende di uno.
@@ -384,9 +425,11 @@ void fragment() {
 	// I gradini che guardano il sole prendono un po' della riga di luce.
 	color = mix(color, rim_color, step_rim * step_ink * lit_step * (1.0 - in_shade));
 
-	// La riga di luce sugli spigoli in alto.
-	float rim = cut(rim_corner_from, baked.g) * cut(rim_slope_from, steep)
-			* (1.0 - cut(rim_slope_to, steep)) * (1.0 - wet);
+	// La riga di luce sugli spigoli in alto: larga uguale dappertutto, e sempre
+	// più sottile dove lo spigolo si smussa, fino a finire in punta.
+	float rim_taper = smoothstep(rim_corner_from, rim_corner_to, baked.g);
+	float rim = ink(abs(steep - rim_slope) / max(fwidth(steep), 1e-6), rim_width * rim_taper / pixel)
+			* (1.0 - wet);
 	color = mix(color, rim_color, rim);
 
 	// La foschia: in lontananza e nel fondo.
