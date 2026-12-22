@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from map_core import (
-    blur, cast_shadow, grid_points, height_at, of_kind, polyline_distance,
+    blur, cast_shadow, grid_points, height_at, of_kind, polygon_depth, polyline_distance,
     polyline_length, rocks_by_role, spot_name, stop_line, the_only, walk_polyline,
 )
 
@@ -299,20 +299,8 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, ceilin
         dry = polyline_distance(base[:, 0], base[:, 2], water.points) > water.radius
         return bool(buried.min() > 0.05 and dry.all())
 
-    edge_x, edge_z = np.array(border.points).T
-    side_x, side_z = np.roll(edge_x, -1) - edge_x, np.roll(edge_z, -1) - edge_z
-    side_long = np.maximum(side_x**2 + side_z**2, 1e-12)
-    side_lean = side_x / np.where(side_z == 0.0, 1.0, side_z)
-
-    def depth(x, z):
-        """Quanto ogni punto sta dentro il bordo (negativo: fuori). Lo stesso conto di
-        polyline_distance e inside_polygon, su tutti i lati insieme."""
-        x, z = x[:, None], z[:, None]
-        along = np.clip(((x - edge_x) * side_x + (z - edge_z) * side_z) / side_long, 0.0, 1.0)
-        away = np.sqrt(((x - edge_x - along * side_x) ** 2 + (z - edge_z - along * side_z) ** 2).min(axis=1))
-        crossed = (((edge_z > z) != (edge_z + side_z > z)) & (side_z != 0.0)
-                   & (x < edge_x + (z - edge_z) * side_lean))
-        return np.where(crossed.sum(axis=1) % 2 == 1, away, -away)
+    # Quanto ogni punto sta dentro il bordo (negativo: fuori).
+    depth = polygon_depth(border.points)
 
     def room(rock):
         """Quanto puo' essere alta questa roccia, li' dov'e': fino al limite piu' basso che

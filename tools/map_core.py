@@ -289,6 +289,28 @@ def inside_polygon(x, z, points):
     return inside
 
 
+def polygon_depth(points):
+    """Per una spezzata chiusa, la funzione che dice quanto ogni punto (x e z in fila) le sta
+    dentro: la distanza dal suo filo, negativa fuori. E' lo stesso conto di polyline_distance
+    (chiusa) e di inside_polygon, fatto su tutti i lati insieme: serve dove i punti sono
+    pochi e le domande tantissime (le pietre del bordo). Chi cambia quelle due cambia anche
+    questa."""
+    edge_x, edge_z = np.array(points).T
+    side_x, side_z = np.roll(edge_x, -1) - edge_x, np.roll(edge_z, -1) - edge_z
+    side_long = np.maximum(side_x**2 + side_z**2, 1e-12)
+    side_lean = side_x / np.where(side_z == 0.0, 1.0, side_z)
+
+    def depth(x, z):
+        x, z = x[:, None], z[:, None]
+        along = np.clip(((x - edge_x) * side_x + (z - edge_z) * side_z) / side_long, 0.0, 1.0)
+        away = np.sqrt(((x - edge_x - along * side_x) ** 2 + (z - edge_z - along * side_z) ** 2).min(axis=1))
+        crossed = (((edge_z > z) != (edge_z + side_z > z)) & (side_z != 0.0)
+                   & (x < edge_x + (z - edge_z) * side_lean))
+        return np.where(crossed.sum(axis=1) % 2 == 1, away, -away)
+
+    return depth
+
+
 def blocked_at(build, kinds, x, z):
     """Vero dove (x, z) sta dentro un ostacolo di uno dei tipi dati.
     Il bordo vieta la sua fascia e tutto quello che c'e' fuori; l'acqua non
