@@ -57,8 +57,15 @@ RIG_FORMULAS = (
     # _process e on_technique_launched: dopo l'ultimo colpo la raffica resta ferma per
     # finale_hold_seconds, e intanto colpo di camera e scossa si spengono
     "_finale_left = config.finale_hold_seconds",
+    "if _finale_left > 0.0:",
     "_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)",
     "_shake_left = config.shake_seconds * (2.0 if finale else 1.0)",
+    # _process: punto guardato, inclinazione e distanza vanno verso la vista nuova tutti con
+    # la stessa parte (share) a ogni fotogramma. Per questo un passaggio fra due viste e' una
+    # linea dritta dall'una all'altra, e game_views lo guarda a tappe uguali
+    "_offset = _offset.lerp(target_offset, share)",
+    "_tilt = lerpf(_tilt, target_tilt, share)",
+    "_distance = lerpf(_distance, target_distance, share)",
 )
 
 
