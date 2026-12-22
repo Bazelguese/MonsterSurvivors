@@ -3267,3 +3267,44 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
   7. **M6 — Rifiniture:** acqua, decorazione, sagome attraverso la roccia, camera che non entra nel terreno, radar con torrente e rocce, eventuali disegni di piante.
   8. **M7 — Prova generale e ingresso nel gioco:** partita automatica sulla mappa, prova dei 300 nemici, video per Davide. Solo col suo sì il canyon prende il posto del pavimento a griglia.
 - Il piano dettagliato di M0 è in `docs/superpowers/plans/2026-12-22-mappe-m0-vetrina.md`. M1-M7 avranno il loro piano dopo il giudizio di Davide sulla vetrina, perché può cambiare forme e misure.
+
+## 2026-12-22 — Mappe, passo M0: la vetrina del canyon
+
+Il canyon si può guardare: una scena sola, senza gioco, in tre atmosfere. La partita non è toccata. **Ora ci si ferma: M1 parte solo dopo il giudizio di Davide.**
+
+**Cosa è stato fatto**
+
+- **Il forno delle mappe** (`tools/map_bake.py`, ricetta in `tools/map_canyon.py`): uno script costruisce la mappa da un elenco di cose messe a mano, sempre uguale. Fa 17 controlli da solo (pendenze, guadi larghi abbastanza, ogni punto raggiungibile).
+- **La mappa come file di dati** (`data/maps/canyon.tres`), con la domanda "quanto è alto qui".
+- **Terreno, luce e tre atmosfere**: crepuscolo, luna, temporale. Tre toni piatti, luce da sinistra e da dietro, foschia nel fondo.
+- **Rocce**: la parete bassa, cinque gruppi di massi ognuno con la sua forma, il piede rotto delle pareti tutto attorno.
+- **Il torrente**: animato, va col tempo del gioco (nel Focus rallenta), due guadi, cascata a sud.
+- **Piante e oggetti disegnati dal codice**: ciuffi, spighe, sterpi, rami, agavi, teschi, ossa, costole.
+- **La vetrina da girare a mano**, con le figure per le misure: furetto, medusa, tartaruga, il domatore (la capsula bianca) e dodici sagome viola per l'orda. Le figure stanno sempre dove si può camminare: se il punto guardato finisce nell'acqua o oltre il bordo, loro si mettono nel posto libero più vicino.
+- **La camera della vetrina non va più sotto terra**: vicino alle pareti si alza un poco. È solo quella della vetrina; quella della partita si farà al passo M6.
+- **Corretto nell'ultima passata**: le schegge di pietra ai piedi delle rocce avevano la cima dello stesso colore del terreno e sembravano tagli scuri nel suolo; ora hanno la riga di luce sul bordo.
+
+**I numeri:** campo 144×142 (la richiesta era circa 140×140), pendenza massima 7,4 gradi (limite 10), dislivello massimo in una schermata 1,97 (limite 2), rilievo in tutto 4,5 unità; 90% del campo libero; due guadi larghi 6,2; parete bassa lunga 22 e alta 2,3; 5 gruppi di massi; 474 rocce di 16 forme; 126 oggetti di 9 disegni; 333.527 triangoli di terreno e 40.981 di rocce; 44 controlli della vetrina, **43 passano e uno no** (sotto).
+
+**Come provarla:** in Godot aprire `scenes/tests/test_map_view.tscn` e premere **F6**. WASD sposta; 1, 2, 3 le atmosfere; F cambia vista (classica, Focus, rincorsa: la più vicina); Q ed E girano la camera; G toglie e rimette le figure; H spegne e riaccende il filtro HD-2D; T rallenta il tempo come nel Focus (si vede sull'acqua). Oltre il bordo di roccia si può guardare, ma nella partita lì non si arriverà.
+
+**Cosa non convince ancora**
+
+- **Le creature non risaltano per luminosità quanto si voleva, in nessuna atmosfera.** L'obiettivo era che fossero più chiare del terreno di almeno 0,15 (su una scala da 0 a 1). Alla partenza: crepuscolo +0,03, luna +0,12, temporale +0,03. Una per una (creatura contro terreno), al crepuscolo: furetto 0,34 contro 0,26, medusa 0,41 contro 0,26, tartaruga 0,23 contro 0,27, cioè **più scura del terreno**. A occhio si staccano comunque, per il colore vivo e il contorno nero, la tartaruga meno delle altre. Il controllo resta com'è e non passa. Strade possibili: terreno più scuro (ma diventa tutto più cupo), un alone o un contorno chiaro sulla squadra, oppure accettare che basti il colore. Sceglie Davide.
+- **Gli oggetti disegnati: stessa famiglia dei mostri, non la stessa mano.** Alla distanza di gioco reggono come accenti; da vicino si vede che sono icone più lisce e più vuote. Reggono teschio, ossa, agave, ciuffo, spighe; a metà il ciuffo piegato e il ramo; i più deboli sono lo **sterpo** (sembra un corallo) e le **costole** (da lontano un pettine). Tenerli, rifarli con Midjourney (tutti o solo i deboli) o toglierli: sceglie Davide.
+- **Col temporale le ossa quasi si confondono col terreno.** Il limite di chiarezza degli oggetti è 0,40; con 0,43 starebbero meglio.
+- **La luna è molto scura e piatta** in mezzo al campo, e le sagome dell'orda ci si perdono (per l'orda Davide aveva detto che va bene).
+- **Le tre atmosfere, lontano dalle pareti, cambiano più nel colore che nel resto**: in mezzo al campo è la stessa immagine in tre tinte. Diverse davvero solo vicino alle pareti e all'orlo sud.
+- **Il rilievo del campo si sente poco.** Le salite sono dolci, come chiesto, e a farle leggere sono soprattutto le righe scure disegnate: il terreno è liscio e *dipinto* a gradini. Una creatura sopra una riga non sale davvero un gradino.
+- **Il campo aperto è spoglio** nelle viste vicine: grandi zone di un colore solo. Le chiazze di sabbia hanno contorni arbitrari, da ritaglio; vicino al gruppo di massi a ovest due macchie si toccano in una punta strana.
+- **Il bordo di roccia è affollato**: tante pietre con cime simili, attirano l'occhio più della parete bassa. Sopra il piede rotto le pareti tornano lisce, e i due stili si incontrano male. Restano qualche puntino chiaro isolato e, nella parete bassa, un triangolino pallido dove due blocchi si attraversano.
+- **Le ombre a terra delle rocce hanno bordi ondulati**, le rocce sono spigolose. I contorni sono un po' seghettati (il progetto non ha l'antialiasing).
+- **La riga di luce sui bordi** è la cosa più chiara dello schermo, soprattutto con la luna: può rubare lo sguardo alle creature.
+- **L'orlo sud è ancora un muro invisibile** davanti al vuoto: ci si ferma senza che niente lo spieghi.
+- **La gola da cui entra il torrente** è un'apertura nella parete nord: l'ha accettata Claude, Davide non l'ha chiesta.
+- **Al crepuscolo il guado è grigio** e si riconosce dalla forma più che dal colore; le increspature sono tante U uguali.
+- **Chi sta dietro la parete bassa o un masso è in parte coperto**: le sagome attraverso la roccia arrivano al passo M6. Nel Focus una roccia vicinissima alla creatura guardata può ancora coprirla.
+- **Le figure non hanno l'ombra vera della partita** (arriva al passo M2): sotto i piedi c'è solo una macchia scura.
+- **Mai misurata la velocità su una scheda video vera**: qui il disegno lo fa il processore. E il movimento di acqua e vento è stato giudicato da immagini ferme, non visto scorrere.
+
+**Aperto, da chiedere a Davide:** quale atmosfera; cosa non va in forme, colori, ostacoli; se gli oggetti disegnati dal codice reggono accanto ai mostri; se il risalto delle creature basta; se il campo è della misura giusta.

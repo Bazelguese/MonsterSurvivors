@@ -177,7 +177,7 @@ Un passo alla volta, ognuno con la sua scena di prova, il suo commit e le istruz
 - **M6 — Rifiniture.** Acqua, decorazione, sagome attraverso la roccia, camera che non entra nel terreno, radar con torrente e rocce, eventuali disegni di piante.
 - **M7 — Prova generale e ingresso nel gioco.** Partita automatica intera sulla mappa, prova del gate, video per Davide. Solo con il suo sì il canyon prende il posto del pavimento a griglia in `scenes/main.tscn`. Documenti aggiornati.
 
-Il piano a passi dettagliato si scrive dopo l'approvazione di questo progetto.
+Il piano a passi dettagliato di M0 è in `docs/superpowers/plans/2026-12-22-mappe-m0-vetrina.md`. M1-M7 avranno ognuno il loro piano dopo il giudizio di Davide sulla vetrina, perché può cambiare forme e misure.
 
 ## 8. Per chi costruisce
 

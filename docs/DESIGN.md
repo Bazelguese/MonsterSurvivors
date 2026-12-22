@@ -729,7 +729,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Mappe (2026-12-22):**
 
-- Il campo diventa un luogo vero in 3D, con altezze e dislivelli, coerente col suo ambiente e fatto con cura (Davide, 2026-12-22). Il progetto (`PIANO_MAPPE.md`) è approvato da Davide; si costruisce nei passi M0-M7 e fino all'ultimo la partita vera resta quella di oggi, sul pavimento piatto.
+- Il campo diventa un luogo vero in 3D, con altezze e dislivelli, coerente col suo ambiente e fatto con cura (Davide, 2026-12-22). Il progetto (`PIANO_MAPPE.md`) è approvato da Davide; si costruisce nei passi M0-M7.
 - I dislivelli contano poco: pendii dolci che si salgono liberamente, più pochi ostacoli veri che nessuno attraversa (Davide, 2026-12-22).
 - Un bioma solo per primo, finito del tutto: il **canyon**; gli altri solo dopo che questo convince. Si parte adesso, anche se la fase 3 è aperta. Nemici e regole della partita restano quelli di oggi (Davide, 2026-12-22).
 - Le rocce alte fermano solo i proiettili; le tecniche ad area passano (Davide, 2026-12-22).
