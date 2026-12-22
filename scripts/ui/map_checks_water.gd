@@ -12,7 +12,6 @@ const ENGINE_CLOCK: String = "TIME"
 ## Per quanti fotogrammi si guarda scorrere l'acqua, e di quanto può sbagliare.
 const FRAMES: int = 60
 const TIME_TOLERANCE: float = 0.05
-const FOCUS_SPEED: float = 0.1
 ## Il ritorno: quanto prima della fine del periodo si comincia (secondi), entro
 ## quanti fotogrammi deve tornare, e quanto può cambiare l'immagine (su 255).
 const WRAP_LEAD: float = 0.01
@@ -29,11 +28,12 @@ const MIN_DEEP_DEPTH: float = 0.4
 const NEAREST_VERTEX: float = 0.6
 
 
-## I controlli che non guardano l'immagine.
-static func run(map: MapData, terrain: MapTerrain) -> Array[MapChecksRocks.Result]:
+## I controlli che non guardano l'immagine. `focus_speed` è la velocità del gioco nel
+## Focus (data/config/time.tres).
+static func run(map: MapData, terrain: MapTerrain, focus_speed: float) -> Array[MapChecksRocks.Result]:
 	var results: Array[MapChecksRocks.Result] = [_check_shaders()]
 	results.append(await _check_speed(terrain, "tempo normale", 1.0))
-	results.append(await _check_speed(terrain, "Focus", FOCUS_SPEED))
+	results.append(await _check_speed(terrain, "Focus", focus_speed))
 	results.append(await _check_speed(terrain, "fermo", 0.0))
 	terrain.on_sim_speed_changed(1.0)
 	results.append(_check_depths(map, terrain))
@@ -76,7 +76,7 @@ static func _check_speed(terrain: MapTerrain, what: String, speed: float) -> Map
 	var wanted: float = elapsed * speed
 	var ok: bool = moves and elapsed > 0.0 and absf(grown - wanted) <= wanted * TIME_TOLERANCE
 	return MapChecksRocks.Result.new(what, ok,
-			"velocità %.1f, %d fotogrammi (%.3f s): l'acqua è andata avanti di %.4f s, attesi %.4f%s" % [
+			"velocità %.2f, %d fotogrammi (%.3f s): l'acqua è andata avanti di %.4f s, attesi %.4f%s" % [
 			speed, FRAMES, elapsed, grown, wanted, "" if moves else "; ma non si muove nemmeno a tempo normale"])
 
 

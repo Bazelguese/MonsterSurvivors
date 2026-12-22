@@ -21,7 +21,10 @@ const BORDER_SLACK: float = 0.001
 ## Per quanti fotogrammi si guarda scorrere l'acqua col tasto T, e di quanto può sbagliare.
 const FRAMES: int = 30
 const TIME_TOLERANCE: float = 0.05
-const SLOW_RATIO: float = 0.1
+## Per quanto si tengono premuti Q (deve fare più di un giro) e Z o X (deve arrivare in fondo).
+const ORBIT_SECONDS: float = 5.0
+## Chi sta quasi sulla stessa verticale del domatore può guardare di qua o di là (pixel).
+const SIDE_SLACK: float = 2.0
 ## La camera: ogni quanto si mette il punto guardato (unità), e i due punti dove
 ## finiva sotto terra (x, z, girata), dalla vista del Focus.
 const SWEEP_STEP: float = 4.0
@@ -84,24 +87,41 @@ static func _is_blocked(map: MapData, spot: Vector2) -> bool:
 	return false
 
 
-## Mai billboard: girando la camera col tasto Q, ogni figura prende la sua base da
-## CameraConfig.sprite_basis (e prima di girare non ce l'aveva già).
+## Mai billboard: girando la camera tenendo premuto Q, ogni figura prende la sua base da
+## CameraConfig.sprite_basis (e prima di girare non ce l'aveva già). E da ogni parte si
+## guardi, sullo schermo i mostri danno le spalle al domatore e l'orda lo guarda.
 static func _check_turned(view: MapViewTest) -> MapChecksRocks.Result:
 	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
 	var wanted: Basis = CameraConfig.sprite_basis(view.camera_config.tilt_degrees,
 			-view.turn_degrees())
 	var figures: Array[Node3D] = _all(view.figures())
 	var already: int = _with_basis(figures, wanted)
-	_press(view, KEY_Q)
-	view.settle()
+	var seconds: float = view.turn_degrees() / MapViewTest.TURN_SPEED
+	_hold(view, KEY_Q, seconds)
 	var turned: int = _with_basis(figures, wanted)
-	_press(view, KEY_E)
-	view.settle()
+	_hold(view, KEY_E, seconds)
 	var back: int = _with_basis(figures, CameraConfig.sprite_basis(view.camera_config.tilt_degrees, 0.0))
+	var astray: int = 0
+	for turn: float in MapViewTest.ORBIT_TURNS:
+		view.look(view.map.start, MapViewTest.View.CLASSIC, turn)
+		astray += _facing_wrong(view)
 	return MapChecksRocks.Result.new("figure girate", not figures.is_empty() and already == 0
-			and turned == figures.size() and back == figures.size(),
-			"dopo Q %d figure su %d hanno la base di sprite_basis(%.0f, %.0f) (prima %d); dopo E tornano dritte in %d" % [
-			turned, figures.size(), view.camera_config.tilt_degrees, -view.turn_degrees(), already, back])
+			and turned == figures.size() and back == figures.size() and astray == 0,
+			"dopo Q %d figure su %d hanno la base di sprite_basis(%.0f, %.0f) (prima %d); dopo E tornano dritte in %d; guardando nei 4 versi, %d girate dalla parte sbagliata dello schermo" % [
+			turned, figures.size(), view.camera_config.tilt_degrees, -view.turn_degrees(), already, back, astray])
+
+
+## Quante figure guardano dalla parte sbagliata, vedendo dove cadono sullo schermo.
+static func _facing_wrong(view: MapViewTest) -> int:
+	var figures: MapViewFigures = view.figures()
+	var middle: float = view.camera().unproject_position(figures.tamers()[0].global_position).x
+	var wrong: int = 0
+	for figure: Node3D in figures.monsters() + figures.horde():
+		var side: float = view.camera().unproject_position(figure.global_position).x - middle
+		var wants_right: bool = side > 0.0 if figure in figures.monsters() else side < 0.0
+		if absf(side) > SIDE_SLACK and figures.looks_right(figure) != wants_right:
+			wrong += 1
+	return wrong
 
 
 static func _with_basis(figures: Array[Node3D], wanted: Basis) -> int:
@@ -150,18 +170,31 @@ static func _check_keys(view: MapViewTest) -> MapChecksRocks.Result:
 		_press(view, toggle[0])
 		if after == before or node.get(&"visible") != before:
 			wrong.append("%s non accende e spegne" % toggle[1])
-	terrain.on_sim_speed_changed(1.0)
+	var free: FreeCameraConfig = view.free_camera
+	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	var around: float = -MapViewTest.TURN_SPEED * ORBIT_SECONDS
+	_hold(view, KEY_Q, ORBIT_SECONDS)
+	if not view.camera().global_basis.is_equal_approx(CameraConfig.sprite_basis(config.tilt_degrees, around)):
+		wrong.append("Q per %.0f secondi non gira di %.0f°" % [ORBIT_SECONDS, around])
+	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
+	for case: Array in [[KEY_Z, "Z", free.tilt_min], [KEY_X, "X", free.tilt_max]]:
+		_hold(view, case[0], ORBIT_SECONDS)
+		if not is_equal_approx(view.shown_tilt(), case[2]):
+			wrong.append("%s inclina a %.1f° e non a %.1f°" % [case[1], view.shown_tilt(), case[2]])
+	view.look_orbit({"at": view.map.start, "turn": 0.0, "tilt": config.tilt_degrees})
+	var time: TimeConfig = view.time_config
+	terrain.on_sim_speed_changed(time.normal_speed)
 	var normal: float = await _water_pace(terrain)
 	_press(view, KEY_T)
 	var slow: float = await _water_pace(terrain)
 	_press(view, KEY_T)
 	var again: float = await _water_pace(terrain)
-	if (absf(normal - 1.0) > TIME_TOLERANCE or absf(again - 1.0) > TIME_TOLERANCE
-			or absf(slow - SLOW_RATIO) > SLOW_RATIO * TIME_TOLERANCE):
+	if (absf(normal - time.normal_speed) > TIME_TOLERANCE or absf(again - time.normal_speed) > TIME_TOLERANCE
+			or absf(slow - time.focus_speed) > time.focus_speed * TIME_TOLERANCE):
 		wrong.append("T porta l'acqua da %.3f a %.3f e poi a %.3f" % [normal, slow, again])
 	return MapChecksRocks.Result.new("tasti", wrong.is_empty(),
-			"1/2/3 atmosfere, F viste, G figure, H filtro, T acqua a %.3f della velocità e ritorno a %.3f%s" % [
-			slow, again, _list(wrong)])
+			"1/2/3 atmosfere, F viste, Q gira oltre il giro intero, Z e X inclinano da %.0f° a %.0f° e lì si fermano, G figure, H filtro, T acqua a %.3f della velocità e ritorno a %.3f%s" % [
+			free.tilt_min, free.tilt_max, slow, again, _list(wrong)])
 
 
 ## Quanti secondi d'acqua passano in un secondo vero.
@@ -201,7 +234,7 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 	var map: MapData = view.map
 	var clearance: float = map.view_clearance
 	var turn: float = view.turn_degrees()
-	var tops: Dictionary[Vector2i, float] = _rock_tops(map)
+	var tops: Dictionary[Vector2i, float] = rock_tops(map)
 	var wrong: PackedStringArray = PackedStringArray()
 	var lowest: float = INF
 	var over_rock: float = INF
@@ -262,7 +295,7 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 
 
 ## La quota più alta delle rocce in ogni quadrato di lato 1 (angolo -> quota).
-static func _rock_tops(map: MapData) -> Dictionary[Vector2i, float]:
+static func rock_tops(map: MapData) -> Dictionary[Vector2i, float]:
 	var tops: Dictionary[Vector2i, float] = {}
 	for i: int in map.rock_count():
 		for point: Vector3 in map.rock_transform(i) * map.rock_meshes[map.rock_shape(i)].get_faces():
@@ -278,22 +311,16 @@ static func _rock_tops(map: MapData) -> Dictionary[Vector2i, float]:
 ## ogni creatura vengono da una maschera (le stesse figure di un colore solo), e il
 ## terreno da un'immagine senza figure. `grab` dà l'immagine di adesso. Vuole uno schermo.
 static func check_contrast(view: MapViewTest, grab: Callable) -> MapChecksRocks.Result:
-	var arena := MapViewArena.new(Vector2i(view.get_viewport().get_texture().get_size()),
-			view.figures(), view.camera_config)
-	view.add_child(arena)
-	arena.stand(view.camera_config.tilt_degrees)
-	var masks: Array[Image] = await _creature_masks(arena.figures, arena.filter, arena.grab)
-	var today: Contrast = await _contrast(arena.figures, masks, arena.grab)
-	arena.queue_free()
+	var today: Contrast = await contrast_today(view)
 	var least: float = today.gap() - view.map.contrast_slack
 	var terrain: MapTerrain = view.terrain()
 	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
-	masks = await _creature_masks(view.figures(), view.filter(), grab)
+	var masks: Array[Image] = await creature_masks(view.figures(), view.filter(), grab)
 	var summary: PackedStringArray = PackedStringArray()
 	var weak: PackedStringArray = PackedStringArray()
 	for index: int in view.map.moods.size():
 		terrain.apply_mood(index)
-		var mood: Contrast = await _contrast(view.figures(), masks, grab)
+		var mood: Contrast = await contrast_of(view.figures(), masks, grab)
 		summary.append("%s %s" % [view.map.moods[index].label, mood.told()])
 		if not (mood.is_measured() and mood.gap() >= least):
 			weak.append(view.map.moods[index].label)
@@ -303,6 +330,18 @@ static func check_contrast(view: MapViewTest, grab: Callable) -> MapChecksRocks.
 			and weak.is_empty(), "pavimento di oggi %s; serve almeno %+.3f (%.2f di meno); %s%s" % [
 			today.told(), least, view.map.contrast_slack, "; ".join(summary),
 			"" if weak.is_empty() else ": non basta in " + ", ".join(weak)])
+
+
+## Quanto le creature risaltano sul pavimento su cui si gioca oggi, misurato adesso.
+static func contrast_today(view: MapViewTest) -> Contrast:
+	var arena := MapViewArena.new(Vector2i(view.get_viewport().get_texture().get_size()),
+			view.figures(), view.camera_config)
+	view.add_child(arena)
+	arena.stand(view.camera_config.tilt_degrees)
+	var masks: Array[Image] = await creature_masks(arena.figures, arena.filter, arena.grab)
+	var today: Contrast = await contrast_of(arena.figures, masks, arena.grab)
+	arena.queue_free()
+	return today
 
 
 ## Quanto risaltano le creature: per ognuna, somma delle luminosità e numero dei suoi
@@ -320,6 +359,10 @@ class Contrast extends RefCounted:
 		var all: Vector4 = _all()
 		return all.x / maxf(all.y, 1.0) - all.z / maxf(all.w, 1.0)
 
+	## Una creatura sola.
+	func gap_of(index: int) -> float:
+		return sums[index].x / maxf(sums[index].y, 1.0) - sums[index].z / maxf(sums[index].w, 1.0)
+
 	func told() -> String:
 		var each: PackedStringArray = PackedStringArray()
 		for one: Vector4 in sums:
@@ -330,7 +373,7 @@ class Contrast extends RefCounted:
 
 
 ## Una maschera per creatura: solo lei, di un colore solo, senza filtro.
-static func _creature_masks(figures: MapViewFigures, filter: CanvasLayer, grab: Callable) -> Array[Image]:
+static func creature_masks(figures: MapViewFigures, filter: CanvasLayer, grab: Callable) -> Array[Image]:
 	var masks: Array[Image] = []
 	filter.visible = false
 	figures.visible = true
@@ -347,7 +390,7 @@ static func _creature_masks(figures: MapViewFigures, filter: CanvasLayer, grab: 
 	return masks
 
 
-static func _contrast(figures: MapViewFigures, masks: Array[Image], grab: Callable) -> Contrast:
+static func contrast_of(figures: MapViewFigures, masks: Array[Image], grab: Callable) -> Contrast:
 	figures.visible = true
 	var shown: Image = await grab.call()
 	figures.visible = false
@@ -394,6 +437,20 @@ static func _luma(color: Color) -> float:
 
 static func _all(figures: MapViewFigures) -> Array[Node3D]:
 	return figures.monsters() + figures.tamers() + figures.horde()
+
+
+## Tiene premuto un tasto per tanti secondi, e aspetta che la camera sia arrivata.
+static func _hold(view: MapViewTest, key: Key, seconds: float) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		if pressed:
+			view.orbit(view.held_orbit(), seconds)
+	view.settle()
 
 
 static func _press(view: MapViewTest, key: Key) -> void:

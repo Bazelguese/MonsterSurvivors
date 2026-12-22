@@ -2,10 +2,12 @@ class_name MapViewTest
 extends Node3D
 ## La vetrina della mappa (docs/PIANO_MAPPE.md, passo M0):
 ## scenes/tests/test_map_view.tscn. Il canyon da solo, senza gioco, con una
-## camera sua che usa i numeri di data/config/camera.tres e il filtro HD-2D.
+## camera sua, coi numeri di quella della partita (data/config/camera.tres e
+## free_camera.tres), e il filtro HD-2D.
 ## Aperta senza opzioni si gira a mano: WASD sposta il punto guardato, 1/2/3
-## l'atmosfera, F la vista (classica, Focus, rincorsa), Q/E girano la camera, G le
-## figure di prova, H il filtro, T il tempo lento del Focus.
+## l'atmosfera, F la vista (classica, Focus, rincorsa), Q/E tenuti premuti girano la
+## camera tutto attorno, Z/X la inclinano, G le figure di prova, H il filtro, T il
+## tempo lento del Focus. Nella partita gira e inclina il mouse.
 ## Opzioni (dopo "--"):
 ##   --check         i controlli automatici. Nel pannello Output un "[ok]" o
 ##                   "[NO]" per controllo, poi la riga
@@ -16,8 +18,13 @@ extends Node3D
 ##                   ne mancano.
 ##   --tour=DIR      salva in DIR, per ogni atmosfera e ogni punto del giro, la
 ##                   vista classica e quella del Focus girata, senza e con le
-##                   figure: <atmosfera>_<punto>_<vista>[_figure].png. Senza
-##                   schermo, o se un'immagine non si scrive, finisce con codice 1.
+##                   figure: <atmosfera>_<punto>_<vista>[_figure].png. Poi il giro
+##                   della camera attorno al domatore, con le figure e nella sola
+##                   atmosfera con cui si parte: partenza, guadi e un posto vicino a
+##                   ogni bordo (RIM_SPOTS), quattro versi, due inclinazioni:
+##                   <atmosfera>_giro_<punto>_verso_<dove>_<gradi>.png.
+##                   Senza schermo, o se un'immagine non si scrive, finisce con
+##                   codice 1.
 ##   --at=X,Z        aggiunge al giro un punto a scelta (si chiama "punto"),
 ##                   per guardare un posto preciso della mappa
 ##   --only-at       nel giro solo il punto di --at
@@ -25,6 +32,13 @@ extends Node3D
 ##                   guado): FRAME_COUNT immagini ogni FRAME_SECONDS di gioco, dalla
 ##                   vista classica e da quella del Focus
 ##   --speed=S       in --frames, la velocità del gioco (0.1 = come nel Focus)
+##   --orbit-report  misura il giro della camera di --tour: per ogni vista quanto
+##                   cielo, quante pietre davanti, quanto è chiaro il terreno e quanto
+##                   la camera sta sopra terra e rocce (MapViewReport). Non è un
+##                   controllo: scrive i numeri e basta.
+##   --contrast-report  misura quanto le creature risaltano in ogni punto del giro e
+##                   vicino ai quattro bordi, in ogni atmosfera (guardando a nord,
+##                   come il controllo "risalto"). Anche questo scrive e basta.
 ##   --mood=N        l'atmosfera con cui si parte (e quella di --frames); con --check
 ##                   non conta: i controlli partono sempre da quella della mappa
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
@@ -76,12 +90,28 @@ const WALK_SPEED: float = 20.0
 ## E quanto in fretta, al massimo, la camera si alza e si riabbassa per non farsi
 ## coprire dal terreno (unità al secondo).
 const LIFT_SPEED: float = 30.0
+## Tenendo premuti Q/E e Z/X: di quanti gradi al secondo la camera gira e si inclina.
+const TURN_SPEED: float = 90.0
+const TILT_SPEED: float = 15.0
+## Ogni quanto si riscrive la riga in alto, coi fotogrammi al secondo.
+const STATUS_SECONDS: float = 0.25
+## Verso dove guarda la camera, ogni 45 gradi di girata.
+const COMPASS: Array[String] = ["nord", "nord-ovest", "ovest", "sud-ovest", "sud", "sud-est",
+		"est", "nord-est"]
+## Il giro della camera: oltre a partenza e guadi, un posto vicino a ogni bordo (x, z).
+const RIM_SPOTS: Dictionary[String, Vector2] = {"parete_nord": Vector2(-38.0, -62.0),
+		"parete_est": Vector2(66.0, 0.0), "orlo_sud": Vector2(10.0, 62.0),
+		"parete_ovest": Vector2(-64.0, 0.0)}
+## Le girate del giro: guardando a nord, est, sud e ovest.
+const ORBIT_TURNS: Array[float] = [0.0, 270.0, 180.0, 90.0]
 
 enum View { CLASSIC, FOCUS, WINDUP }
 const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 
 @export var map: MapData
 @export var camera_config: CameraConfig
+## La telecamera libera della partita: da qui le inclinazioni permesse.
+@export var free_camera: FreeCameraConfig
 ## Per il tasto T: la velocità del gioco normale e quella del Focus.
 @export var time_config: TimeConfig
 
@@ -97,6 +127,8 @@ var _check_mode: bool = false
 var _quit_at_end: bool = false
 var _tour_folder: String = ""
 var _frames_folder: String = ""
+var _orbit_report: bool = false
+var _contrast_report: bool = false
 var _mood: int = -1
 var _frames_speed: float = 1.0
 # Il punto in più chiesto con --at (x, z), se c'è.
@@ -106,6 +138,8 @@ var _only_extra: bool = false
 var _spot: Vector2 = Vector2.ZERO
 var _view: View = View.CLASSIC
 var _turn: float = 0.0
+# L'inclinazione scelta per la vista classica.
+var _look_tilt: float = 0.0
 # E dove è adesso: ci arriva piano, come quella della partita.
 var _shown_tilt: float = 0.0
 var _shown_distance: float = 0.0
@@ -118,6 +152,7 @@ var _eye_tilt: float = 0.0
 var _lifter: MapViewCamera
 var _slow: bool = false
 var _mood_shown: int = 0
+var _status_left: float = 0.0
 var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _skipped: PackedStringArray = PackedStringArray()
@@ -127,7 +162,10 @@ func _ready() -> void:
 	_read_args()
 	_camera.fov = camera_config.fov_degrees
 	_terrain.mood_changed.connect(func(index: int) -> void: _mood_shown = index)
-	var by_hand: bool = not _check_mode and _tour_folder.is_empty() and _frames_folder.is_empty()
+	var by_hand: bool = not (_check_mode or _orbit_report or _contrast_report
+			or not _tour_folder.is_empty() or not _frames_folder.is_empty())
+	# A mano si parte come nella partita; le prove hanno sempre l'inclinazione di camera.tres.
+	_look_tilt = free_camera.tilt_start if by_hand else camera_config.tilt_degrees
 	set_process(by_hand and map != null)
 	_hud.visible = by_hand
 	_figures.visible = by_hand
@@ -144,6 +182,10 @@ func _ready() -> void:
 		saved = await _run_tour() and saved
 	if not _frames_folder.is_empty():
 		saved = await _run_frames() and saved
+	if _orbit_report:
+		saved = await _run_report(MapViewReport.orbit) and saved
+	if _contrast_report:
+		saved = await _run_report(MapViewReport.contrast) and saved
 	if _check_mode:
 		_finish(saved)
 	elif _quit_at_end:
@@ -151,8 +193,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	orbit(held_orbit(), delta)
 	advance(Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down"), delta)
-	_line.text = _status_line()
+	_status_left -= delta
+	if _status_left <= 0.0:
+		_status_left = STATUS_SECONDS
+		_line.text = _status_line()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -164,10 +210,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_terrain.apply_mood(key.physical_keycode - KEY_1)
 		KEY_F:
 			_view = ((_view + 1) % View.size()) as View
-		KEY_Q:
-			_turn = maxf(_turn - turn_degrees(), -turn_degrees())
-		KEY_E:
-			_turn = minf(_turn + turn_degrees(), turn_degrees())
 		KEY_G:
 			_figures.visible = not _figures.visible
 		KEY_H:
@@ -175,14 +217,27 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_T:
 			_slow = not _slow
 			_terrain.on_sim_speed_changed(time_config.focus_speed if _slow else time_config.normal_speed)
+	_status_left = 0.0  # la riga in alto risponde subito
 
 
-## La riga in alto a sinistra: cosa si sta guardando, e i tasti.
+## Le righe in alto a sinistra: cosa si sta guardando e quanto va veloce, e i tasti.
 func _status_line() -> String:
-	return "%s  ·  vista %s%s  ·  %s     |     WASD muovi   1 2 3 atmosfera   F vista   Q E gira   G figure   H filtro   T tempo" % [
-			map.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view],
-			"" if is_zero_approx(_turn) else " girata %+.0f°" % _turn,
-			"tempo lento" if _slow else "tempo normale"]
+	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   H filtro   T tempo" % [
+			map.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view], heading(_turn),
+			_view_tilt(_view), "tempo lento" if _slow else "tempo normale",
+			roundi(Engine.get_frames_per_second())]
+
+
+## Verso dove guarda la camera girata di tanti gradi: "nord", "nord-ovest", ...
+static func heading(turn: float) -> String:
+	return COMPASS[roundi(fposmod(turn, 360.0) / 45.0) % COMPASS.size()]
+
+
+## I tasti che girano e inclinano la camera, tenuti premuti adesso: x = girata (Q -1,
+## E +1), y = inclinazione (Z -1: più bassa, X +1: più dall'alto).
+func held_orbit() -> Vector2:
+	return Vector2(float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q)),
+			float(Input.is_physical_key_pressed(KEY_X)) - float(Input.is_physical_key_pressed(KEY_Z)))
 
 
 func _read_args() -> void:
@@ -191,6 +246,10 @@ func _read_args() -> void:
 			_check_mode = true
 		elif arg == "--quit-at-end":
 			_quit_at_end = true
+		elif arg == "--orbit-report":
+			_orbit_report = true
+		elif arg == "--contrast-report":
+			_contrast_report = true
 		elif arg == "--only-at":
 			_only_extra = true
 		elif arg.begins_with("--tour="):
@@ -228,6 +287,27 @@ func tour_points() -> Array[Dictionary]:
 	]
 
 
+## Le viste del giro della camera: posto (nome e x, z), girata, inclinazione. La più
+## bassa che il giocatore può scegliere, e quella con cui comincia la partita.
+func orbit_shots() -> Array[Dictionary]:
+	var spots: Dictionary[String, Vector2] = {}
+	for point: Dictionary in tour_points().slice(0, 3):  # la partenza e i due guadi
+		spots[point["name"]] = point["at"]
+	spots.merge(RIM_SPOTS)
+	var shots: Array[Dictionary] = []
+	for spot_name: String in spots:
+		for tilt: float in [free_camera.tilt_min, free_camera.tilt_start]:
+			for turn: float in ORBIT_TURNS:
+				shots.append({"name": spot_name, "at": spots[spot_name], "turn": turn, "tilt": tilt})
+	return shots
+
+
+## Mette la camera su una vista del giro.
+func look_orbit(shot: Dictionary) -> void:
+	_look_tilt = shot["tilt"]
+	look(shot["at"], View.CLASSIC, shot["turn"])
+
+
 ## Il mezzo della parete bassa (wall) o del primo gruppo di massi.
 func _rock_spot(wall: bool) -> Vector2:
 	for obstacle: MapObstacle in map.obstacles:
@@ -259,7 +339,7 @@ func _view_tilt(view: View) -> float:
 			return camera_config.focus_tilt_degrees
 		View.WINDUP:
 			return camera_config.windup_tilt_degrees
-	return camera_config.tilt_degrees
+	return _look_tilt
 
 
 func _view_distance(view: View) -> float:
@@ -271,8 +351,8 @@ func _view_distance(view: View) -> float:
 	return camera_config.distance
 
 
-## Mette la camera come quella della partita: guarda il punto `at` del
-## terreno, con l'inclinazione e la distanza della vista, girata di `turn` gradi.
+## Mette la camera: guarda il punto `at` del terreno, con l'inclinazione e la distanza
+## della vista, girata di `turn` gradi (0 = verso nord, 90 = ovest, 180 = sud).
 ## Subito, senza passaggi; le figure le vanno attorno.
 func look(at: Vector2, view: View, turn: float) -> void:
 	aim(at, view, turn)
@@ -308,6 +388,15 @@ func advance(direction: Vector2, delta: float) -> void:
 	_tell_turned()
 
 
+## Gira e inclina la camera per `delta` secondi (vedi held_orbit). Gira senza fine;
+## l'inclinazione sta fra quelle permesse nella partita, e vale per la vista classica.
+func orbit(direction: Vector2, delta: float) -> void:
+	_turn += direction.x * TURN_SPEED * delta
+	if direction.y != 0.0:
+		_look_tilt = clampf(_look_tilt + direction.y * TILT_SPEED * delta, free_camera.tilt_min,
+				free_camera.tilt_max)
+
+
 func spot() -> Vector2:
 	return _spot
 
@@ -328,6 +417,10 @@ func shown_lift() -> float:
 	return _shown_lift
 
 
+func camera() -> Camera3D:
+	return _camera
+
+
 func figures() -> MapViewFigures:
 	return _figures
 
@@ -340,7 +433,8 @@ func terrain() -> MapTerrain:
 	return _terrain
 
 
-## Di quanti gradi gira la camera nel Focus e nella raffica, al massimo.
+## Di quanti gradi sono girate le viste di fianco dei controlli: quanto girava la camera
+## nel Focus e nella raffica prima della telecamera libera.
 func turn_degrees() -> float:
 	return maxf(camera_config.focus_turn_degrees, camera_config.burst_turn_degrees)
 
@@ -419,11 +513,22 @@ func _run_tour() -> bool:
 				_figures.visible = with_figures
 				if await _save_shot(_tour_folder, file_name + ("_figure" if with_figures else "")):
 					saved += 1
+	var wanted: int = map.moods.size() * shots.size() * 2
+	if not _only_extra:
+		var first: int = first_mood()
+		_terrain.apply_mood(first)
+		_figures.visible = true
+		for shot: Dictionary in orbit_shots():
+			look_orbit(shot)
+			wanted += 1
+			if await _save_shot(_tour_folder, "%s_giro_%s_verso_%s_%.0f" % [map.moods[first].label,
+					shot["name"], heading(shot["turn"]), shot["tilt"]]):
+				saved += 1
+		_look_tilt = camera_config.tilt_degrees
 	_figures.visible = false
 	_terrain.apply_mood(map.default_mood)
 	look(map.start, View.CLASSIC, 0.0)
 	_terrain.on_sim_speed_changed(1.0)
-	var wanted: int = map.moods.size() * shots.size() * 2
 	print("Giro della mappa: %d immagini su %d, %s, in %s" % [saved, wanted,
 			get_viewport().get_texture().get_size(), _tour_folder])
 	return saved == wanted
@@ -448,6 +553,22 @@ func _run_frames() -> bool:
 	_terrain.on_sim_speed_changed(1.0)
 	print("Sequenza dell'acqua: %d immagini per vista in %s" % [FRAME_COUNT, _frames_folder])
 	return all_saved
+
+
+## L'atmosfera con cui si parte: quella chiesta con --mood, o quella della mappa.
+func first_mood() -> int:
+	return _mood if _mood >= 0 and _mood < map.moods.size() else map.default_mood
+
+
+## Una misura di MapViewReport, ad acqua ferma. Falso senza schermo.
+func _run_report(report: Callable) -> bool:
+	if not _has_screen():
+		push_error("Le misure vogliono uno schermo: rilancia con xvfb-run.")
+		return false
+	_freeze_water()
+	_filter.visible = true
+	await report.call(self, _grab)
+	return true
 
 
 func _save_shot(folder: String, file_name: String) -> bool:
@@ -483,7 +604,7 @@ func _run_checks() -> void:
 	_check_terrain()
 	for result: MapChecksRocks.Result in MapChecksRocks.run(map):
 		_check(result.what, result.ok, result.detail)
-	for result: MapChecksRocks.Result in await MapChecksWater.run(map, _terrain):
+	for result: MapChecksRocks.Result in await MapChecksWater.run(map, _terrain, time_config.focus_speed):
 		_check(result.what, result.ok, result.detail)
 	for result: MapChecksRocks.Result in MapChecksProps.run(map, _props):
 		_check(result.what, result.ok, result.detail)

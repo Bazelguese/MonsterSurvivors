@@ -235,7 +235,7 @@ void fragment() {
 	// si è lontani dal mezzo.
 	float ragged = soft_noise(spot / shore_wobble_length + 13.7) - 0.5;
 	float level = mix((world_position.y - ground) / full,
-			(fall_half_width - abs(side)) / (fall_half_width - core_width), loose);
+			(fall_half_width - abs(side)) / max(fall_half_width - core_width, 1e-4), loose);
 	float shore = level - shore_from - shore_wobble * ragged;
 	float inside = cut(0.0, shore);
 	float breath = 1.0 + lap * wave(along, lap_length, lap_seconds, ragged);

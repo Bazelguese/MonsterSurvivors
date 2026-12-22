@@ -52,6 +52,7 @@ var _figures: Array[Node3D] = []
 var _blots: Array[MeshInstance3D] = []
 var _spots: PackedVector2Array = PackedVector2Array()  # dove vorrebbero stare
 var _shown: PackedVector2Array = PackedVector2Array()  # quanto distano ora dal punto guardato
+var _faces_right: Dictionary[Node3D, bool] = {}  # com'è disegnato lo sprite, prima di specchiarlo
 var _masks: Array[ShaderMaterial] = []
 var _spot: Vector2 = Vector2.ZERO  # il punto guardato
 var _tilt: float = 0.0
@@ -69,15 +70,12 @@ func _ready() -> void:
 	_read_room()
 	for i: int in monster_lines.size():
 		var stage: StageData = monster_lines[i].stages[monster_stages[i]]
-		# I mostri guardano verso fuori, dove sta l'orda.
-		_add_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right,
-				monster_spots[i].x > 0.0, monster_spots[i])
+		_add_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right, monster_spots[i])
 	_add_tamer()
 	for i: int in horde_spots.size():
 		var enemy: EnemyData = horde_kinds[i % horde_kinds.size()]
-		# E l'orda guarda verso il domatore.
 		var sprite: Sprite3D = _add_sprite(enemy.draw_sprite(), enemy.sprite_size,
-				enemy.draws_facing_right(), horde_spots[i].x < 0.0, horde_spots[i])
+				enemy.draws_facing_right(), horde_spots[i])
 		sprite.material_override = _flat_material(sprite.texture, corruption.horde_tones[horde_tone])
 
 
@@ -91,6 +89,12 @@ func tamers() -> Array[Node3D]:
 
 func horde() -> Array[Node3D]:
 	return _figures.slice(monster_lines.size() + 1)
+
+
+## Per le prove: se la figura (mostro, o sagoma dell'orda) guarda verso la destra dello schermo.
+func looks_right(figure: Node3D) -> bool:
+	var sprite: Sprite3D = figure.get_child(0)
+	return _faces_right[figure] != sprite.flip_h
 
 
 ## Mette tutte le figure attorno a un punto (x, z), subito.
@@ -134,13 +138,11 @@ func show_as_mask(on: bool) -> void:
 		sprite.material_override = _masks[i] if on else null
 
 
-func _add_sprite(texture: Texture2D, size: float, faces_right: bool, look_right: bool,
-		spot: Vector2) -> Sprite3D:
+func _add_sprite(texture: Texture2D, size: float, faces_right: bool, spot: Vector2) -> Sprite3D:
 	var sprite := Sprite3D.new()
 	sprite.texture = texture
 	sprite.pixel_size = size / texture.get_height()
 	sprite.offset = Vector2(0.0, texture.get_height() * 0.5)
-	sprite.flip_h = faces_right != look_right
 	# Come in scenes/monster.tscn.
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -148,6 +150,7 @@ func _add_sprite(texture: Texture2D, size: float, faces_right: bool, look_right:
 	if _masks.size() < monster_lines.size():
 		_masks.append(_flat_material(texture, MASK_COLOR))
 	_add_figure(sprite, size * blot_width, spot)
+	_faces_right[_figures[-1]] = faces_right
 	return sprite
 
 
@@ -213,6 +216,19 @@ func _stand(spot: Vector2) -> void:
 		_blots[i].global_transform = Transform3D(_along_ground(middle, right), Vector3.UP,
 				_along_ground(middle, near) * blot_depth,
 				Vector3(middle.x, map.height_at(middle) + sprite_shade.ground_height, middle.y))
+	_mirror(right)
+
+
+# Come nella partita ci si specchia rispetto alla destra dello schermo, non alla x del
+# mondo: i mostri guardano verso fuori, dove sta l'orda, e l'orda verso il domatore.
+func _mirror(right: Vector2) -> void:
+	var tamer: int = monster_lines.size()
+	for i: int in _figures.size():
+		if i == tamer:
+			continue
+		var side: float = (_shown[i] - _shown[tamer]).dot(right)
+		var look_right: bool = side > 0.0 if i < tamer else side < 0.0
+		(_figures[i].get_child(0) as Sprite3D).flip_h = _faces_right[_figures[i]] != look_right
 
 
 # Un passo lungo 1 sulla pianta in una direzione, con quanto sale lì il terreno.

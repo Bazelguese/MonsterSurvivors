@@ -38,6 +38,7 @@ var _material: ShaderMaterial
 var _rock_material: ShaderMaterial
 var _water_material: ShaderMaterial
 var _water: MeshInstance3D
+var _rocks: Array[MultiMeshInstance3D] = []
 # I secondi di gioco che l'acqua ha visto, dentro [0, periodo del disegno).
 var _water_time: float = 0.0
 var _sim_speed: float = 1.0
@@ -92,7 +93,7 @@ func water_period() -> float:
 
 ## Porta l'acqua a un certo momento. Oltre il periodo si riparte da zero.
 func set_water_time(seconds: float) -> void:
-	if _water_material == null:
+	if water_period() <= 0.0:
 		return
 	_water_time = fposmod(seconds, water_period())
 	_water_material.set_shader_parameter(&"water_clock", _water_time)
@@ -136,6 +137,12 @@ func show_mood(mood: MapMood) -> void:
 		_water_material.set_shader_parameter(&"fog_color", mood.fog_color)
 		_water_material.set_shader_parameter(&"fog_density", mood.fog_density)
 	_environment.environment.background_color = mood.sky_color
+
+
+## Per le prove: disegna tutte le rocce con un altro materiale (null = di nuovo il loro).
+func show_rocks_as(material: Material) -> void:
+	for rocks: MultiMeshInstance3D in _rocks:
+		rocks.material_override = material if material != null else _rock_material
 
 
 ## Quanti triangoli ha tutto il terreno.
@@ -410,6 +417,13 @@ func _add_rocks() -> void:
 		rocks.material_override = _rock_material
 		rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rocks)
+		_rocks.append(rocks)
+
+
+# Il disegno dell'acqua si ripete ogni tanti secondi: senza, l'orologio non sa girare.
+func _has_period(material: ShaderMaterial) -> bool:
+	var period: Variant = material.get_shader_parameter(&"period")
+	return period != null and float(period) > 0.0
 
 
 # Il torrente: un nastro steso lungo l'ostacolo d'acqua. L'orlo sta sotto la riva
@@ -422,7 +436,7 @@ func _add_water() -> void:
 	if water == null or water.points.size() < 2:
 		return
 	if (map.water_material == null or map.water_step <= 0.0 or map.fords.size() > MAX_FORDS
-			or map.water_material.get_shader_parameter(&"period") == null):
+			or not _has_period(map.water_material)):
 		push_error("MapTerrain: mancano i numeri dell'acqua, o i guadi sono più di %d." % MAX_FORDS)
 		return
 	_water_material = map.water_material.duplicate()

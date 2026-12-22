@@ -24,11 +24,13 @@
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
 [ext_resource type="Shader" path="res://shaders/map_figure.gdshader" id="flat"]
+[ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
 
 [node name="TestMapView" type="Node3D"]
 script = ExtResource("test")
 map = ExtResource("map")
 camera_config = ExtResource("camera")
+free_camera = ExtResource("free_camera")
 time_config = ExtResource("time")
 
 [node name="Map" parent="." instance=ExtResource("map_scene")]
