@@ -3574,3 +3574,9 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
 - Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
+
+## 2026-12-22 — Zone da liberare e tana del boss: progetto della prova
+
+- **Idea di Davide:** la mappa come un musou, con zone che liberate danno qualcosa di utile (evoluzione, mosse scordate), difficoltà che sale a ogni zona e la tana del boss chiusa fino alla fine. Riferimenti suoi: Everything is Crab e PokeBonk. Ha scelto lui di decidere quando entrare nella tana.
+- Scritto `docs/PIANO_ZONE.md`: una demo da buttare in 5 passi (Z1-Z5). Niente costruito, `DESIGN.md` non cambia.
+- Aperto: l'ok di Davide al progetto, comprese le parti segnate "scelta mia", e l'eccezione alla fase 3.
