@@ -100,6 +100,8 @@ extends Resource
 @export var support: DuelAct
 ## Una mossa buona (debolezza o reazione) resta in scena tanto di più.
 @export var good_seconds: float = 0.4
+## Quanti bagliori e colpi in volo ci possono stare insieme (creati all'avvio).
+@export var spark_pool: int = 40
 
 @export_group("Punta")
 ## Quanto sono più scuri i mostri che aspettano a ventaglio.

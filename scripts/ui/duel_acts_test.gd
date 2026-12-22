@@ -49,6 +49,8 @@ func _ready() -> void:
 			_only = option.trim_prefix("--only=")
 	if _part("data"):
 		_check_data()
+	if _part("sparks"):
+		_check_sparks()
 	print("Le coreografie del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -97,6 +99,54 @@ func _check_data() -> void:
 		_check("%s: normale in %.1f s" % [Act.find_key(act), MOVE_MAX], numbers.seconds() > 0.0 and numbers.seconds() <= MOVE_MAX, "%.2f" % numbers.seconds())
 		_check("%s: buona in %.1f s" % [Act.find_key(act), GOOD_MAX], numbers.seconds() + CONFIG.good_seconds <= GOOD_MAX and CONFIG.good_seconds > 0.0, "%.2f" % (numbers.seconds() + CONFIG.good_seconds))
 		_check("%s: ha la sua inquadratura" % Act.find_key(act), numbers.shot != null)
+
+
+# --- Bagliori e colpi in volo ---
+
+func _check_sparks() -> void:
+	var sparks: DuelSparks = DuelSparks.new()
+	add_child(sparks)
+	sparks.set_process(false)
+	sparks.setup(CONFIG)
+	var nodes: int = sparks.get_child_count()
+	_check("i quadrati ci sono già tutti all'avvio", nodes == CONFIG.spark_pool and nodes > 0, "%d" % nodes)
+	var from: Vector3 = Vector3(0.0, 1.0, 0.0)
+	var to: Vector3 = Vector3(6.0, 2.0, -2.0)
+	var id: int = sparks.fly(from, to, Color.RED, 0.8, 0.5)
+	_check("un colpo parte da dove deve", sparks.where(id).distance_to(from) < NEAR and sparks.alive() == 1)
+	sparks.advance(0.49)
+	_check("e quando il tempo è finito è arrivato", sparks.where(id).distance_to(to) < 0.4, "%.2f" % sparks.where(id).distance_to(to))
+	sparks.advance(0.02)
+	_check("poi sparisce", sparks.alive() == 0)
+	id = sparks.fly(from, to, Color.RED, 0.8, 1.0, 3.0)
+	sparks.advance(0.5)
+	_check("un colpo ad arco passa in alto", sparks.where(id).y > 1.5 + 2.5, "%.1f" % sparks.where(id).y)
+	sparks.stop(id)
+	_check("fermato: sparisce subito", sparks.alive() == 0)
+	id = sparks.fly(from, to, Color.RED, 0.8, 1.0, 0.0, true)
+	sparks.advance(0.4)
+	_check("chi aspetta parte piano", sparks.where(id).distance_to(from) < from.distance_to(to) * 0.3)
+	sparks.clear()
+	sparks.speed = 3.0
+	sparks.fly(from, to, Color.RED, 0.8, 0.6)
+	sparks.advance(0.21)
+	_check("con Invio tenuto arriva in un terzo del tempo", sparks.alive() == 0)
+	sparks.speed = 1.0
+	sparks.flash(DuelSparks.Kind.STAR, to, Color.WHITE, 2.0, 0.2, 0.3)
+	sparks.advance(0.1)
+	_check("un bagliore rimandato non si vede ancora", sparks.lit() == 0 and sparks.alive() == 1)
+	sparks.advance(0.25)
+	_check("poi si accende", sparks.lit() == 1)
+	sparks.advance(0.3)
+	_check("e si spegne", sparks.alive() == 0)
+	for k: int in CONFIG.spark_pool + 5:
+		sparks.flash(DuelSparks.Kind.HALO, to, Color.WHITE, 1.0, 1.0)
+	_check("troppi bagliori: i più vecchi lasciano il posto, niente nodi nuovi", sparks.alive() == CONFIG.spark_pool and sparks.get_child_count() == nodes)
+	id = sparks.fly(from, to, Color.RED, 0.8, 0.5)
+	_check("e un colpo trova sempre posto", sparks.where(id).distance_to(from) < NEAR)
+	sparks.clear()
+	_check("ripulito", sparks.alive() == 0)
+	sparks.queue_free()
 
 
 # --- Attrezzi ---

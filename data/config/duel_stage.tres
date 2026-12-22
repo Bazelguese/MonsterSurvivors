@@ -200,6 +200,7 @@ sky = SubResource("act_sky")
 place = SubResource("act_place")
 support = SubResource("act_support")
 good_seconds = 0.42
+spark_pool = 40
 waiting_tint = Color(0.62, 0.6, 0.76, 1)
 front_radius = 1.15
 threat_color = Color(1, 0.16, 0.3, 1)
