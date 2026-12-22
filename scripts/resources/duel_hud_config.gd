@@ -97,7 +97,6 @@ extends Resource
 @export var cut_in_seconds: float = 0.16
 @export var cut_out_seconds: float = 0.12
 @export var cut_stagger: float = 0.06
-@export var cut_flash_seconds: float = 0.1
 ## Il muso: quanto è grande il disegno (volte l'altezza della fascia), dove
 ## stanno gli occhi (parte della larghezza), quanti pixel al secondo scivola.
 @export var cut_face: float = 2.1

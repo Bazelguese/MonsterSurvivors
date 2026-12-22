@@ -89,3 +89,8 @@ func effect_of(kind: DuelMoveEffect.Kind) -> DuelMoveEffect:
 		if effect.kind == kind:
 			return effect
 	return null
+
+
+## La mossa si posa adesso e colpisce il giro dopo: la scena grande è di allora.
+static func strikes_later(move: TechniqueData) -> bool:
+	return move != null and move.duel != null and move.duel.delayed

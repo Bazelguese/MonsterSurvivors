@@ -202,7 +202,6 @@ func _draw_face(entry: Dictionary, from: float, to: float, middle: float, tall: 
 	if texture == null:
 		return
 	# Il muso: gli occhi al centro dello spicchio, e scivola piano in avanti.
-	var width: float = (to - from) * size.x
 	var side: float = config.cut_height * size.y * (config.cut_face if lean == 0.0 else config.cut_face * 0.8)
 	var eyes: Vector2 = entry["eyes"]
 	var center: Vector2 = Vector2((from + (to - from) * (config.cut_face_at if lean == 0.0 else 0.5)) * size.x + (age - 0.3) * config.cut_drift, 0.0)
@@ -212,8 +211,6 @@ func _draw_face(entry: Dictionary, from: float, to: float, middle: float, tall: 
 		var uv: Vector2 = (point - center) / side + eyes
 		uvs.append(Vector2(1.0 - uv.x, uv.y) if entry["mirrored"] else uv)
 	draw_colored_polygon(slice, Color.WHITE, uvs, texture)
-	if width > 0.0 and age < config.cut_flash_seconds:
-		draw_colored_polygon(slice, Color(1.0, 1.0, 1.0, 1.0 - age / config.cut_flash_seconds))
 
 
 # L'altezza del centro della fascia in x: sale verso destra.

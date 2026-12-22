@@ -12,6 +12,8 @@ const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
+const KEG: TechniqueData = preload("res://data/moves/fire/powder_keg.tres")
+const CALTROPS: TechniqueData = preload("res://data/moves/metal/caltrops.tres")
 const CONFIG_DUEL: DuelConfig = preload("res://data/config/duel.tres")
 const NEAR: float = 0.03
 const FRAME: float = 0.035
@@ -241,6 +243,15 @@ func _check_closing() -> void:
 		else:
 			await _pause(0.6)
 			_check("CHIUDE!: poi tutti al loro posto", _settled(), _who_is_out())
+	# Powder Keg si posa adesso e scoppia il giro dopo: il taglio non è suo.
+	await _open(3)
+	_teach(KEG)
+	_mark_closing(1)
+	_events.clear()
+	_duel.on_action_chosen(1)
+	var bands: bool = _hud.get("_cinema")
+	await _wait_for("choices_offered")
+	_check("una mossa che si posa e scoppia dopo: nessun taglio, niente bande", _count("action_confirmed") == 1 and _count("cut_shown") == 0 and not bands)
 	# La mossa doppia: il taglio si vede una volta sola.
 	await _open(3)
 	_mark_closing(1)
@@ -257,6 +268,13 @@ func _mark_closing(choice: int) -> void:
 	closes.resize(6)
 	closes[choice] = 1
 	_duel.choice_marks_offered.emit(PackedInt32Array([0, 0, 0, 0, 0, 0]), closes)
+
+
+# La prima mossa del primo mostro diventa move (solo in questo duello).
+func _teach(move: TechniqueData) -> void:
+	var fighter: DuelFighter = _duel._setup.fighters[0]
+	fighter.moves = fighter.moves.duplicate()
+	fighter.moves[0] = move
 
 
 # --- L'All-Out ---
@@ -278,6 +296,7 @@ func _check_all_out() -> void:
 		_check("All-Out in %d: nel taglio chi partecipa, e solo loro" % count, faces.size() == (count - 1 if fallen >= 0 else count), "%d" % faces.size())
 		await _wait_for("all_out_resolved")
 		_check("All-Out in %d: il danno arriva coi mostri" % count, _near_boss() >= 1 and _cut().shown_title().is_empty() and _duel._boss_hp < hp, "%d vicini" % _near_boss())
+		_check("All-Out in %d: il lampo è sul colpo di tutti" % count, _count("screen_flashed") == 1 and absf(_when("screen_flashed") - _when("all_out_resolved")) < FRAME, "%d" % _count("screen_flashed"))
 		_check("All-Out in %d: rallentatore" % count, _slowest() <= CONFIG.slow_pace)
 		await _wait_for("turn_changed")
 		var seconds: float = _clock - from
@@ -330,6 +349,15 @@ func _check_parry() -> void:
 	await _wait_for("boss_preparing")
 	_check("e col prossimo attacco tornano", not _hud.state.is_playing())
 	_check("contrattacco: tutto entro 2 secondi e mezzo", _clock - from <= 2.5, "%.2f" % (_clock - from))
+	# I chiodi fanno danno al boss che viene parato: grande resta la parata.
+	await _open(3)
+	_teach(CALTROPS)
+	_duel.on_action_chosen(1)
+	await _wait_for("choices_offered", 2)
+	await _attack("PPP")
+	sizes = _popup_sizes("PARATA!")
+	var others: Array = (_hud.get("_popups") as Array).filter(func(popup: Dictionary) -> bool: return popup["text"] != "PARATA!").map(func(popup: Dictionary) -> int: return popup["size"])
+	_check("parata coi chiodi in campo: grande è PARATA!, non il loro danno", not sizes.is_empty() and sizes[-1] >= 90 and not others.is_empty() and others.max() < 90, "%s, altre %s" % [sizes, others])
 	# Parata solo l'ultimo: grande, ma niente contrattacco.
 	await _open(3)
 	await _attack("TTP")
@@ -457,8 +485,12 @@ func _check_ending() -> void:
 	await _open(3)
 	_duel._boss_hp = 1
 	_duel._charge = _duel._charge_max()
+	_stage.on_shield_changed(true)
+	_stage.on_fighter_shield_changed(1, true)
+	_events.clear()
 	_duel.on_all_out_chosen()
 	await _check_won("con l'All-Out", "all_out_resolved")
+	_check("vinto con l'All-Out: gli scudi si spengono, il lampo c'è", not (_stage.get("_shield_ring") as MeshInstance3D).visible and (_stage.get("_monster_shields") as Dictionary).values().all(func(ring: MeshInstance3D) -> bool: return not ring.visible) and _flashes() == 1, "%d lampi" % _flashes())
 	await _open(3)
 	await _attack("PPP", 0, func() -> void: _duel._boss_hp = 1)
 	await _check_won("col contrattacco", "counter_resolved")
@@ -518,6 +550,8 @@ func _check_lost(how: String, blow: String) -> void:
 	await _wait_for("duel_ending", 1, 30.0)
 	_check("perso, %s: niente suggerimenti di parata nella scena" % how, _hud.state.is_playing())
 	_check("perso, %s: annunciato una volta, il risultato aspetta" % how, _args("duel_ending") == [false] and _count("duel_ended") == 0 and _when(blow) >= 0.0)
+	await _wait_for("ground_kicked", _count("ground_kicked") + 1)
+	_check("perso, %s: la polvere quando tocca terra" % how, _stage.figure_of(DuelStage.TAMER).fallen > 0.9, "%.2f" % _stage.figure_of(DuelStage.TAMER).fallen)
 	await _wait_for("duel_ended")
 	var seconds: float = _clock - _when("duel_ending")
 	_check("perso, %s: la scena dura il giusto" % how, seconds > 1.2 and seconds <= 4.0, "%.2f" % seconds)
@@ -574,6 +608,15 @@ func _play_whole(count: int, hurried: bool) -> void:
 	_check("%s: nessuna attesa oltre 4 secondi e mezzo" % title, longest <= 4.5, "%.2f" % longest)
 	await _pause(1.0)
 	_check("%s: alla fine tutti al loro posto" % title, _settled(), _who_is_out())
+
+
+# Quanti lampi a tutto schermo si sono visti (due nello stesso istante sono uno).
+func _flashes() -> int:
+	var times: Dictionary = {}
+	for event: Array in _events:
+		if event[0] == "screen_flashed":
+			times[event[1]] = true
+	return times.size()
 
 
 # Quanto si è dissolto il boss.

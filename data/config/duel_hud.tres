@@ -57,7 +57,6 @@ cut_slope = 0.16
 cut_in_seconds = 0.16
 cut_out_seconds = 0.12
 cut_stagger = 0.06
-cut_flash_seconds = 0.1
 cut_face = 2.1
 cut_face_at = 0.66
 cut_drift = 60.0

@@ -82,8 +82,9 @@ var _lone_count: int = 0
 ## Le bande nere: chieste adesso, e quanto sono dentro (0-1).
 var _cinema: bool = false
 var _bands: float = 0.0
-## L'ultimo colpo dell'attacco è stato parato.
-var _parried_last: bool = false
+## La scritta dell'ultimo colpo, se è stato parato (dopo possono nascerne altre:
+## chiodi e scariche fanno danno proprio allora).
+var _last_parry: Dictionary = {}
 ## Invio è premuto.
 var _accept_held: bool = false
 
@@ -332,9 +333,11 @@ func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
 
 ## Da collegare al segnale action_confirmed del duello (regia, G2): scelta la
 ## voce, il ventaglio lascia vedere la scena. Se la mossa chiude, le bande.
-func on_action_confirmed(_fighter_index: int, choice: int, _element: TypeData, hits_boss: bool) -> void:
+func on_action_confirmed(fighter_index: int, choice: int, _element: TypeData, hits_boss: bool) -> void:
 	_struck = hits_boss
-	_cinema = choice < state.closes.size() and state.closes[choice] == 1
+	var moves: Array[TechniqueData] = state.setup.fighters[fighter_index].moves
+	var later: bool = choice > 0 and choice <= moves.size() and DuelMoveData.strikes_later(moves[choice - 1])
+	_cinema = choice < state.closes.size() and state.closes[choice] == 1 and not later
 	_hide_choice()
 
 
@@ -615,10 +618,11 @@ func on_hit_wasted(_hit: int) -> void:
 
 func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 	# A metà serie scritte corte e piccole: il colpo dopo può arrivare subito.
-	_parried_last = result == DuelSystem.Defense.PARRIED
+	_last_parry = {}
 	match result:
 		DuelSystem.Defense.PARRIED:
 			_add_popup("PARATA!", PARRY_COLOR, _hit_popup(), 38, _hit_on())
+			_last_parry = _popups[-1]
 		DuelSystem.Defense.DODGED:
 			_add_popup("SCHIVATA", WHITE, _hit_popup(), 36, _hit_on())
 		DuelSystem.Defense.BLOCKED:
@@ -634,9 +638,9 @@ func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 ## Da collegare al segnale boss_attack_finished del duello: se l'ultimo colpo è
 ## stato parato, la sua scritta è quella grande.
 func on_boss_attack_finished() -> void:
-	if _parried_last and not _popups.is_empty():
-		_popups[-1]["size"] = config.last_parry_size
-	_parried_last = false
+	if not _last_parry.is_empty():
+		_last_parry["size"] = config.last_parry_size
+	_last_parry = {}
 
 
 ## Da collegare al segnale counter_incoming del duello.

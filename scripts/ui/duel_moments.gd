@@ -122,17 +122,18 @@ func all_out() -> void:
 		var leaves: float = go + config.all_out_stagger * k
 		stage.later(leaves, stage.dash_in.bind(who[k]))
 		if k < who.size() - 1:
-			stage.later(leaves + config.quick_dash, stage.hurt_boss_view.bind(stage.element_color(who[k]), true))
+			# Senza lampo bianco: quello è del colpo di tutti insieme.
+			stage.later(leaves + config.quick_dash, stage.hurt_boss_view.bind(stage.element_color(who[k]), true, 0.0, false))
 	stage.occupy(go + config.all_out_stagger * maxi(who.size() - 1, 0) + config.quick_dash)
 
 
 ## L'All-Out è arrivato: tutto si ferma sul colpo di tutti insieme.
 func all_out_landed() -> void:
 	var config: DuelStageConfig = stage.numbers()
+	stage.flash_screen(Color.WHITE)
 	stage.hurt_boss_view(Color.WHITE, true)
 	stage.look_close(config.impact_seconds)
 	stage.slow(config.slow_seconds)
-	stage.flash_screen(Color.WHITE)
 	stage.quake(config.roar_shake)
 	for k: int in 3:
 		stage.sparks().flash(Kind.RING, stage.hit_point(), DuelStage.PARRY_COLOR, config.star_size * (1.6 + 0.6 * k), 0.5, 0.06 * k)
@@ -271,14 +272,15 @@ func won() -> void:
 func lost() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	stage.slow(config.finale_times.x)
-	stage.figure_of(DuelStage.TAMER).fall()
 	# Il suo posto cambia quando è lui il bersaglio: la camera va dov'è adesso.
 	var low: DuelShot = config.defeat_shot.duplicate() as DuelShot
 	low.look_at += stage.figure_of(DuelStage.TAMER).home
 	stage.look(low, config.defeat_seconds * 0.55)
 	stage.redden(1.0, config.defeat_seconds * 0.5)
 	stage.light_eyes(config.roar_eyes, config.defeat_seconds * 0.5)
-	stage.later(config.finale_times.x, func() -> void:
+	# Prima il colpo al rallentatore, poi cade, poi la polvere.
+	stage.later(config.finale_times.x, stage.figure_of(DuelStage.TAMER).fall)
+	stage.later(config.finale_times.x + DuelFigure.FALL_SECONDS, func() -> void:
 		stage.kick_ground(stage.figure_of(DuelStage.TAMER).home)
 		stage.quake(config.down_shake))
 	stage.occupy(config.defeat_seconds)

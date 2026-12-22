@@ -77,9 +77,9 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 
 
 func _ready() -> void:
-	# Niente entrata del boss: la guarda test_duel_moments.
-	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_read_args()
+	# Nei controlli niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
 	_hud = find_child("DuelHud", true, false) as DuelHud
 	_boss = _duel.boss
@@ -1426,6 +1426,12 @@ func _bot_tick(delta: float) -> void:
 			# A velocità vera (video): una mossa diversa ogni volta, per far vedere tutte le famiglie.
 			if (not _check_mode or _bot_rotate) and affordable.size() > 1:
 				pick = 1 + (_bot_offers % (affordable.size() - 1))
+				# Se una mossa chiude ed è pagabile, quella.
+				if not _check_mode:
+					var closes: PackedByteArray = _last("choice_marks_offered")[1]
+					for choice: int in range(1, closes.size()):
+						if closes[choice] == 1 and affordable[choice] == 1:
+							pick = choice
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 			_auto_target()
 	var rings: Array[Array] = _all("hit_incoming")

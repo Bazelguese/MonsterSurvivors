@@ -440,7 +440,7 @@ func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_bos
 	var color: Color = element.color if element != null else element_color(fighter)
 	_front.light(color, 1.0, _numbers.thread_bright)
 	if fighter >= 0 and fighter < _fighters.size():
-		_acts.begin(fighter, choice, color, choice < _closes.size() and _closes[choice] == 1)
+		_acts.begin(fighter, choice, color, choice < _closes.size() and _closes[choice] == 1 and not DuelMoveData.strikes_later(move_of(fighter, choice)))
 	# Se la mossa si ripete da sola, il taglio non torna.
 	_closes.clear()
 
@@ -639,8 +639,8 @@ func kick_ground(at: Vector3) -> void:
 
 ## Il boss sente il colpo: lampo, contraccolpo, stella d'impatto; col fendente
 ## se chi colpisce gli è addosso.
-func hurt_boss_view(color: Color, close: bool, delay: float = 0.0) -> void:
-	if _may_flash():
+func hurt_boss_view(color: Color, close: bool, delay: float = 0.0, bright: bool = true) -> void:
+	if bright and _may_flash():
 		_boss.flash(delay)
 	_boss.shake(_numbers.boss_shake, delay)
 	_boss.recoil(_numbers.line() * _numbers.recoil_distance * _numbers.boss_recoil, delay)
@@ -1002,6 +1002,9 @@ func on_duel_ending(won: bool) -> void:
 		_sparks.stop(ring["bolt"])
 	_rings.clear()
 	_target_ring.visible = false
+	_shield_ring.visible = false
+	for ring: MeshInstance3D in _monster_shields.values():
+		ring.visible = false
 	_parried_last = false
 	drop_plans()
 	if won:
