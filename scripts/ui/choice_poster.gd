@@ -45,6 +45,12 @@ const OUTLINE_SHADER: Shader = preload("res://shaders/sticker_outline.gdshader")
 
 static var _dots: ImageTexture = null
 
+## Falso: la lastra arriva fino in fondo allo schermo (dove sotto non c'è la
+## striscia dei mostri da lasciare accesa: la scelta della squadra).
+var fade_bottom: bool = true
+## Quanto è alto il posto della frase sotto il nome (pixel).
+var detail_height: float = DETAIL_ROOM.y
+
 var _color: Color = Color.WHITE
 var _name: String = ""
 var _info: String = ""
@@ -197,10 +203,16 @@ func _edge_x(y: float) -> float:
 	return size.x * 0.5 + EDGE_FROM_CENTER + y * EDGE_LEAN + _enter_shift()
 
 
+## Dove passa il taglio della lastra all'altezza y (il suo lato destro), per
+## uno schermo largo width: chi mette cose a destra del poster parte da lì.
+static func edge_at(width: float, y: float) -> float:
+	return width * 0.5 + EDGE_FROM_CENTER + y * EDGE_LEAN + EDGE_WIDTH
+
+
 func _draw() -> void:
 	var white: Color = ElectricUi.style().white
-	var full: float = maxf(size.y - FULL_ABOVE, 0.0)
-	var ends: float = maxf(size.y - ENDS_ABOVE, full)
+	var full: float = maxf(size.y - FULL_ABOVE, 0.0) if fade_bottom else size.y
+	var ends: float = maxf(size.y - ENDS_ABOVE, full) if fade_bottom else size.y + 1.0
 	var top: Color = _color
 	var low: Color = _color.darkened(0.42)
 	var gone: Color = Color(_color.darkened(0.6), 0.0)
@@ -271,10 +283,10 @@ func _draw_over() -> void:
 	_over.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _detail != "":
 		var small: Font = ElectricUi.small_font()
-		var text_size: int = ChoiceCard.block_size(small, _detail, DETAIL_ROOM, 21, 12)
+		var text_size: int = ChoiceCard.block_size(small, _detail, Vector2(DETAIL_ROOM.x, detail_height), 21, 12)
 		var at: Vector2 = Vector2(center_x + DETAIL_AT.x + shift, DETAIL_AT.y + small.get_ascent(text_size))
-		_over.draw_multiline_string_outline(small, at, _detail, HORIZONTAL_ALIGNMENT_LEFT, DETAIL_ROOM.x, text_size, 3, 5, Color(0.0, 0.0, 0.0, 0.8 * alpha))
-		_over.draw_multiline_string(small, at, _detail, HORIZONTAL_ALIGNMENT_LEFT, DETAIL_ROOM.x, text_size, 3, Color(white, alpha))
+		_over.draw_multiline_string_outline(small, at, _detail, HORIZONTAL_ALIGNMENT_LEFT, DETAIL_ROOM.x, text_size, -1, 5, Color(0.0, 0.0, 0.0, 0.8 * alpha))
+		_over.draw_multiline_string(small, at, _detail, HORIZONTAL_ALIGNMENT_LEFT, DETAIL_ROOM.x, text_size, -1, Color(white, alpha))
 
 
 # Il puntino del retino, fatto una volta sola.
