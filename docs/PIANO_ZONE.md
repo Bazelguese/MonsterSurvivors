@@ -55,7 +55,7 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 
 **La difficoltà** sale con le roccaforti: eserciti più grandi, più nemici insieme, più stadio 2 (+10% per ogni roccaforte libera, mai oltre l'80%), guardiani con vita ×1 / ×1,4 / ×1,8 / ×2,2 / ×2,6.
 
-**Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie l'8%. Premendo E alla tana si chiede conferma, perché non si torna indietro.
+**Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie un'arma (`PIANO_EVENTI.md`, sezione 4). Premendo E alla tana si chiede conferma, perché non si torna indietro.
 
 **Le attività.** Ogni partita ne mette 14, in posti sorteggiati fra una trentina.
 
@@ -63,7 +63,7 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 | --- | --- | --- | --- |
 | Branco in fuga | Si fermano gli inseguitori di creature ancora sane | 60 | Il branco combatte col domatore finché cade |
 | Élite vagante | Si butta a terra; se due si incontrano si azzuffano | 30 | Il patto |
-| Vena della tana | Si spacca una radice difesa dall'orda | 100 | Boss −8% di vita |
+| Vena della tana | Si spacca una radice difesa dall'orda | 100 | Il boss perde un'arma |
 | Pietra dormiente | Ha il segno di un elemento: si sveglia con una tecnica di un altro | 40 | La reazione di quella coppia, enorme |
 | Nido assediato | Si tiene un cerchio largo per 30 secondi | 120 | Una passiva in più a un mostro |
 | Colonna di rinforzi | Si intercetta per strada | 150 | Una carta, e i rinforzi non arrivano |
@@ -88,26 +88,27 @@ Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica
 | --- | --- | --- |
 | La terra | Colline, strade, 8 luoghi | Quali 5 sono roccaforti; partenza (4 punti); tana (3 punti, a nord) |
 | Gli eserciti | Più lontani, più duri | Elemento (tutti diversi) e carattere |
-| I premi | Una cura e un posto in più ci sono sempre | Gli altri 3, e dove stanno tutti |
+| I premi | Una cura c'è sempre, e un posto in più per chi non è già a 6 | Gli altri 3, e dove stanno tutti |
 | Le attività | 8 tipi | Quali 14, e dove |
 | La squadra | Il primo mostro è scelto | 3 offerte per ogni altro posto |
 | La crescita | Mosse e carte come oggi | I cimeli |
-| Gli eventi | 3 a partita | Quali 3 su 8, e quando |
+| Gli eventi | 3 a partita, uno per atto | Quali, su 14 |
+| Un quarto di mappa | La terra è la stessa | Quale quarto, e la sua regola (4) |
 | Il boss | Si entra quando si vuole | Chi è |
 
 **I luoghi.** Cerchio di pietre (-98, -72), Quercia folgorata (104, -66), Fonte calda (-114, 80), Cresta di ferro (120, 84), Grande nido (4, 128), Torre caduta (4, 8), Torbiera (-156, -2), Mulino spezzato (156, 6). Tana in (0, -142), (-150, -146) o (150, -146). I tre luoghi che non sono roccaforti restano da vedere.
 
 **I premi.** Cura (domatore e mostri, riserva compresa, e rialza i KO); Evoluzione; Mosse scordate; Focus massimo +40, anche nel duello; un mostro nuovo in riserva; una seconda passiva accesa a un mostro; una reazione a scelta che scoppia due volte; due livelli a tutta la squadra; **un posto in più** (sotto).
 
-**Un posto in più** *(chiesto da Davide il 2026-12-22: qualcosa che aumenti i posti in campo e quelli in riserva, sempre al massimo 6)*. È un premio che c'è in ogni partita, e a volte esce due volte. Il giocatore sceglie: campo o riserva. **Campo e riserva insieme non superano mai 6**; chi è già a 6 sposta un posto da una parte all'altra, così il premio serve sempre.
+**Un posto in più** *(chiesto da Davide il 2026-12-22; lo stesso giorno: in campo mai più di 4)*. Il giocatore sceglie: campo o riserva. **Al massimo 4 in campo, e 6 in tutto.**
 
-| Classe | Parte con | Dopo un posto | Dopo due |
+| Classe | Parte con | Può arrivare a | Quante volte esce |
 | --- | --- | --- | --- |
-| Cacciatore | 2 + 2 | 3 + 2 o 2 + 3 | fino a 4 in campo |
-| Stratega | 3 + 2 | 4 + 2 o 3 + 3 | fino a 5 in campo |
-| Specialista | 4 + 2 | 5 + 1 o 3 + 3 | fino a 6 in campo |
+| Cacciatore | 2 in campo, 2 in riserva | 4 + 2 oppure 3 + 3 | 1 o 2 |
+| Stratega | 3 in campo, 2 in riserva | 4 + 2 oppure 3 + 3 | 1 |
+| Specialista | 4 in campo, 2 in riserva | è già al massimo | mai: esce un altro premio |
 
-Il posto nuovo in campo si riempie subito dalla riserva, o resta vuoto se la riserva è vuota (e allora vale per la Sedia vuota). Ogni mostro tiene il danno della sua classe (×1,5, ×1, ×0,75), quindi un posto in campo vale la metà di danno in più per il Cacciatore, un terzo per lo Stratega, un quarto per lo Specialista. Se il Cacciatore ci guadagna troppo si ritocca il moltiplicatore.
+Il posto nuovo in campo si riempie subito dalla riserva, o resta vuoto se la riserva è vuota (e allora vale per la Sedia vuota). Ogni mostro tiene il danno della sua classe, quindi un posto in campo vale la metà di danno in più per il Cacciatore e un terzo per lo Stratega: se è troppo si ritocca il moltiplicatore.
 
 **I caratteri.** Sciame (×1,5, fragili), Veterani (la metà, quasi tutti stadio 2), Di corsa (più veloci del domatore a piedi), Corazzati (a terra solo al secondo colpo), Due guardiani, Imboscata (sbucano attorno).
 
@@ -143,16 +144,7 @@ Le prime tre sono provate nella pagina con 20.000 sorteggi: mai violate.
 | Eserciti | Corno d'ambra | I branchi salvati restano fino al boss | Il branco colpisce a ogni giro |
 | Eserciti | Parafulmine | I fulmini seguono il domatore e colpiscono solo i nemici | Un fulmine sul boss ogni due giri |
 
-**Gli eventi.** Tre a partita, attorno a 5:00, 10:00 e 15:00 (50 secondi prima o dopo). Contano come "chiamata": mai due insieme.
-
-- **Luna rossa:** un minuto di soli stadio 2, esperienza doppia.
-- **Il guardiano esce:** lascia la roccaforte e cerca il domatore; battuto fuori, metà del suo esercito si disperde.
-- **Il temporale si ferma** su una roccaforte: perde il 30% dei nemici, ma i fulmini colpiscono anche il domatore.
-- **Nebbia:** un minuto senza radar; anche gli eserciti vedono solo da vicino.
-- **Creatura rara:** attraversa la mappa in 40 secondi; chi la raggiunge ha il patto.
-- **Assalto:** metà di un esercito esce e marcia sul domatore; la roccaforte resta mezza vuota.
-- **Il viandante:** un cimelio in cambio di un altro, scelto fra tre.
-- **Tregua:** 40 secondi di calma fuori dalle roccaforti, poi una colonna doppia.
+**Gli eventi.** Tre a partita, uno per atto: un'occasione attorno a 5:00, una minaccia attorno a 10:00, un grande momento attorno a 15:00. I 14 eventi, le vene, il quarto di mappa che cambia e la ricerca sono in **`docs/PIANO_EVENTI.md`**.
 
 **Il boss.** Ogni roccaforte lo svela: primo elemento; secondo elemento (e quindi le debolezze, proprio quando la tana si apre); attacchi e loro ordine; poi un colpo di Squilibrio già fatto, e un altro. Oggi il boss è uno: il sorteggio parte quando sono almeno tre, cioè con le linee a due elementi. Svelarlo funziona già con uno.
 
@@ -174,7 +166,7 @@ Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che s
 | **B4** | Tre premi (Cura, Evoluzione, Mosse scordate) e la crescita ricalibrata. Elementi e premi si sorteggiano, col codice | Ogni premio funziona anche se non serve; stesso codice, stessa partita |
 | **B5** | Tana, boss che cresce, arrivo a 20:00; prova generale | Si entra presto e tardi: due boss diversi |
 
-**Prova 2, il caso.** Domanda: *dopo cinque partite, sono state cinque partite diverse?* Gli altri cinque luoghi, la squadra offerta, il posto in più, sei cimeli, tre eventi, e quattro attività (branco, élite vagante, vena, pietra dormiente).
+**Prova 2, il caso.** Domanda: *dopo cinque partite, sono state cinque partite diverse?* Gli altri cinque luoghi, la squadra offerta, il posto in più, sei cimeli, i primi eventi (`PIANO_EVENTI.md`, sezione 7) e quattro attività (branco, élite vagante, vena, pietra dormiente).
 
 **Prova 3, il tema.** Il temporale e "Vai tu!", poi il resto un pezzo alla volta. Cimeli ed eventi che usano il temporale arrivano qui; il boss a sorteggio quando i boss sono almeno tre. I passi delle prove 2 e 3 si scrivono quando la prova prima è piaciuta.
 
@@ -199,7 +191,7 @@ Scartati: gli altari maledetti (Davide), una mappa generata a caso (non si impar
 - **Eserciti.** L'esercito è un contatore: in campo esistono solo i nemici vicini al domatore, creati con `spawn_requested`. Una versione di prova di `RunSystem` tiene i vivi al numero voluto e scala il contatore coi battuti. L'orda oggi non toglie chi resta lontano: serve, e chi viene tolto così non conta come battuto. Serve anche sapere a quale esercito appartiene un nemico.
 - **Sorteggio.** Un solo punto che, dal codice della partita, decide tutto prima che si cominci e lo lascia in una "scheda della partita"; gli altri sistemi la leggono. Ha un suo generatore di numeri casuali: carte, danni e nascite non devono spostarlo. Luoghi, premi, caratteri, cimeli ed eventi sono file di dati.
 - **Cimeli.** Ognuno è un effetto fra quelli che un sistema sa già fare; chi conosce la regola lo applica quando riceve il segnale "cimelio preso". La schermata usa poster e fasce, come il patto.
-- **Un posto in più.** Oggi campo e riserva li dice la classe a inizio partita (`field_monsters`, `reserve_monsters`), e gli elenchi per mostro arrivano già a 6. Devono poter cambiare a partita in corso, passando da `ReserveSystem` e `field_changed`. Il duello ha i posti disegnati per 2, 3 e 4 mostri (`SQUAD_PLACES` in `duel_stage.gd`): servono quelli per 5 e 6. Da rivedere con 5-6 mostri anche la striscia dell'HUD, la lista del Focus e le schermate di scelta.
+- **Un posto in più.** Oggi campo e riserva li dice la classe a inizio partita (`field_monsters`, `reserve_monsters`), e gli elenchi per mostro arrivano già a 6. Devono poter cambiare a partita in corso, passando da `ReserveSystem` e `field_changed`. Con al massimo 4 in campo, duello, striscia e lista del Focus vanno già bene così.
 - **Guardiano.** `Horde.on_elite_requested` lo fa nascere fuori dallo schermo: qui nasce nella roccaforte, con vita e danno moltiplicati. La vita massima è per specie (`_kind_max_hp`), quindi serve una versione di prova dell'orda.
 - **Evoluzione.** `EvolutionSystem` evolve chi è nella sua fila d'attesa: il premio ce lo mette, il resto è quello di oggi. Se sono tutti allo stadio 3: +2 livelli a uno.
 - **Mosse.** `MovesSystem` ricorda le rifiutate (`refused_moves`) ma non le sostituite: vanno segnate da `move_learned` e confrontando `techniques_changed`, perché `Squad._give_signature` toglie una mossa senza quel segnale. Se non ce ne sono, si sceglie fra 3 che può imparare. Schermate con `ChoicePoster`, `ChoiceHeader` e `ChoiceRibbon`.
