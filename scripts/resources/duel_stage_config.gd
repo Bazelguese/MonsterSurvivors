@@ -103,6 +103,41 @@ extends Resource
 ## Quanti bagliori e colpi in volo ci possono stare insieme (creati all'avvio).
 @export var spark_pool: int = 40
 
+@export_group("Movimenti delle figure")
+## Quanto respira (parte dell'altezza) e in quanti secondi.
+@export var breath_amount: float = 0.02
+@export var breath_seconds: float = 2.6
+## La carica prima di scattare: quanto arretra, quanto si piega (gradi) e la forma.
+@export var wind_up: float = 0.35
+@export var wind_up_lean: float = 8.0
+@export var wind_up_squash: Vector2 = Vector2(1.14, 0.8)
+## In corsa: quanto si butta avanti (gradi) e quanto si allunga; quanto dura lo
+## slancio di chi lancia un colpo da lontano.
+@export var rush_lean: float = 11.0
+@export var rush_stretch: Vector2 = Vector2(1.26, 0.86)
+@export var cast_seconds: float = 0.09
+## Chi chiama un colpo dal cielo guarda in su (gradi).
+@export var look_up_lean: float = 12.0
+## Il colpo a contatto, il balzo per tornare (secondi e altezza), l'atterraggio.
+@export var contact_seconds: float = 0.09
+@export var back_seconds: float = 0.3
+@export var back_hop: float = 0.55
+@export var land_squash: Vector2 = Vector2(1.14, 0.84)
+@export var land_seconds: float = 0.14
+## Quanto alto passa chi salta addosso al boss.
+@export var leap_height: float = 3.4
+## Il contraccolpo: spinta (il boss, che è grande, ne sente boss_recoil volte) e
+## ritorno; il sobbalzo: secondi e quante volte va e viene.
+@export var recoil_distance: float = 0.45
+@export var boss_recoil: float = 0.8
+@export var recoil_seconds: float = 0.22
+@export var jolt_seconds: float = 0.2
+@export var jolt_beats: float = 2.5
+## Fin dove arriva chi scatta: quanto resta dal boss, e quanto restano larghi quando
+## arrivano insieme.
+@export var reach_before_boss: float = 3.0
+@export var reach_spread: float = 0.25
+
 @export_group("Punta")
 ## Quanto sono più scuri i mostri che aspettano a ventaglio.
 @export var waiting_tint: Color = Color(0.62, 0.6, 0.76)

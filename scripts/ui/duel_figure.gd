@@ -4,8 +4,9 @@ extends MeshInstance3D
 ## sprite in piedi sul terreno, rivolto alla camera, con la sua ombra. Tiene la
 ## posa (dove ha i piedi, quanto è sollevata, piegata, schiacciata) e la
 ## ricompone a ogni fotogramma, così resta coi piedi a terra anche mentre la
-## camera gira. Chi la usa le chiede i movimenti; un movimento nuovo prende il
-## posto di quello di prima, partendo da dov'è arrivata.
+## camera gira. Ferma, respira. Chi la usa le chiede i movimenti; un movimento
+## nuovo prende il posto di quello di prima, partendo da dov'è arrivata. Misure e
+## tempi stanno in data/config/duel_stage.tres, "Movimenti delle figure".
 
 const ACTOR_SHADER: Shader = preload("res://shaders/duel_actor.gdshader")
 const SHADOW_SHADER: Shader = preload("res://shaders/sprite_shadow.gdshader")
@@ -13,11 +14,7 @@ const SHADOW_SHADER: Shader = preload("res://shaders/sprite_shadow.gdshader")
 const FALL_DEGREES: float = 80.0
 const FALL_DROP: float = 0.3
 const FALL_SECONDS: float = 0.35
-const LAND_SQUASH: Vector2 = Vector2(1.14, 0.84)
-const LAND_SECONDS: float = 0.14
 const FLASH: Color = Color(2.2, 2.2, 2.2)
-const JOLT_SECONDS: float = 0.2
-const JOLT_BEATS: float = 2.5
 
 ## Dove sta a riposo (i piedi).
 var home: Vector3 = Vector3.ZERO
@@ -29,8 +26,6 @@ var speed: float = 1.0:
 		speed = value
 		for tween: Tween in _tweens:
 			tween.set_speed_scale(speed)
-## Quanto forti sono i lampi (DuelStageConfig.flash_strength).
-var flash_strength: float = 1.0
 
 ## La posa: piedi, altezza da terra, piega in gradi (attorno ai piedi),
 ## schiacciamento, il gonfiarsi di una parata, spostamento di lato, quanto è caduta e quanto è sottoterra (0-1).
@@ -42,16 +37,22 @@ var swell: Vector2 = Vector2.ONE
 var jolt: float = 0.0
 var fallen: float = 0.0
 var depth: float = 0.0
+## Quanto l'ha spinta il colpo che ha preso.
+var knock: Vector3 = Vector3.ZERO
 ## La forma a riposo: il boss a terra resta schiacciato.
 var rest_squash: Vector2 = Vector2.ONE
 
+var _config: DuelStageConfig
 var _view: Basis = Basis.IDENTITY
+## A che punto è del respiro (secondi): ognuna parte da un punto suo.
+var _breath: float = 0.0
 var _shadow: MeshInstance3D
 var _tweens: Array[Tween] = []
 var _motion: Tween
 ## Un movimento per ogni stato che cambia (steso, sottoterra).
 var _states: Dictionary = {}
 var _dimming: Tween
+var _recoiling: Tween
 var _tint: Color = Color.WHITE
 
 
@@ -59,7 +60,8 @@ var _tint: Color = Color.WHITE
 func setup(texture: Texture2D, height: float, ground: Vector3, mirrored: bool, config: DuelStageConfig) -> void:
 	home = ground
 	feet = ground
-	flash_strength = config.flash_strength
+	_config = config
+	_breath = fposmod(ground.x * 1.7 + ground.z, maxf(config.breath_seconds, 0.1))
 	mesh = QuadMesh.new()
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = ACTOR_SHADER
@@ -103,19 +105,26 @@ func face(tilt: float, turn: float) -> void:
 	pose()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+func advance(delta: float) -> void:
+	_breath += delta * speed
 	pose()
 
 
 ## Mette la figura nella posa di adesso.
 func pose() -> void:
-	var size: Vector2 = squash * swell * rest_squash
+	# Il respiro: più alta e un filo più stretta, poi il contrario. Chi è a terra no.
+	var breath: float = _config.breath_amount * (1.0 - fallen) * rest_squash.y * sin(_breath * TAU / maxf(_config.breath_seconds, 0.1))
+	var size: Vector2 = squash * swell * rest_squash * Vector2(1.0 - breath * 0.5, 1.0 + breath)
 	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + standing.lerp(lying, fallen) + Vector3.UP * lift - _view.y * (side * depth) + _view.x * jolt)
+			feet + knock + standing.lerp(lying, fallen) + Vector3.UP * lift - _view.y * (side * depth) + _view.x * jolt)
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
@@ -135,6 +144,7 @@ func snap_home() -> void:
 	_start().kill()
 	feet = home
 	lift = 0.0
+	knock = Vector3.ZERO
 	pose()
 
 
@@ -160,30 +170,59 @@ func slide_home(seconds: float) -> void:
 ## Carica, scatta fino a reach, colpisce e torna al suo posto.
 func strike(reach: Vector3, charge: float, dash: float, back: float) -> void:
 	var from: Vector3 = feet
-	var from_lift: float = lift
-	var away: Vector3 = (from - reach).normalized() * 0.35
+	var away: Vector3 = (from - reach).normalized() * _config.wind_up if charge > 0.0 else Vector3.ZERO
+	var bent: float = _config.wind_up_lean if charge > 0.0 else 0.0
 	var motion: Tween = _start()
-	if charge > 0.0:
-		motion.tween_method(func(share: float) -> void:
-			feet = from + away * share
-			lift = from_lift * (1.0 - share)
-			lean = 7.0 * share
-			squash = Vector2(1.0 + 0.12 * share, 1.0 - 0.18 * share), 0.0, 1.0, charge).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	else:
-		away = Vector3.ZERO
+	_wind_up(motion, away, charge)
 	motion.tween_method(func(share: float) -> void:
 		feet = (from + away).lerp(reach, share)
 		lift = 0.0
-		var rush: float = sin(PI * share)
-		lean = lerpf(7.0 if charge > 0.0 else 0.0, -9.0, share)
-		squash = Vector2(1.0 + 0.22 * rush, 1.0 - 0.12 * rush), 0.0, 1.0, dash).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	motion.tween_interval(0.08)
+		var rush: float = sin(PI * minf(share * 1.25, 1.0))
+		lean = lerpf(bent, -_config.rush_lean, minf(share * 2.0, 1.0))
+		squash = Vector2.ONE.lerp(_config.rush_stretch, rush), 0.0, 1.0, dash).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_go_back(motion, reach, back)
+
+
+## Carica, vola fino a reach passando a height da terra, gli cade addosso e
+## torna al suo posto con un balzo.
+func leap(reach: Vector3, charge: float, flight: float, height: float, back: float) -> void:
+	var from: Vector3 = feet
+	var motion: Tween = _start()
+	_wind_up(motion, Vector3.ZERO, charge)
 	motion.tween_method(func(share: float) -> void:
-		feet = reach.lerp(home, smoothstep(0.0, 1.0, share))
-		lift = 0.5 * 4.0 * share * (1.0 - share)
-		lean = -9.0 * (1.0 - share)
-		squash = Vector2.ONE, 0.0, 1.0, back)
-	_land(motion)
+		feet = from.lerp(reach, share)
+		# Sale in fretta, resta un attimo in cima e viene giù di colpo.
+		lift = height * 4.0 * pow(share, 0.8) * (1.0 - pow(share, 1.6)) / 1.7
+		lean = lerpf(_config.wind_up_lean, -_config.rush_lean * 1.6, share)
+		var rush: float = absf(share * 2.0 - 1.0)
+		squash = Vector2.ONE.lerp(Vector2(_config.rush_stretch.y, _config.rush_stretch.x), rush), 0.0, 1.0, flight)
+	_go_back(motion, reach, back)
+
+
+## Si raccoglie, si slancia in avanti di toward mentre lancia il colpo, e torna.
+func cast(toward: Vector3, charge: float, back: float) -> void:
+	var from: Vector3 = feet
+	var away: Vector3 = -toward * 0.5
+	var motion: Tween = _start()
+	_wind_up(motion, away, charge)
+	motion.tween_method(func(share: float) -> void:
+		feet = (from + away).lerp(from + toward, share)
+		lean = lerpf(_config.wind_up_lean, -_config.rush_lean, share)
+		squash = Vector2.ONE.lerp(_config.rush_stretch, sin(PI * share)), 0.0, 1.0, _config.cast_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_go_back(motion, from + toward, back, 0.0)
+
+
+## Alza lo sguardo e si allunga verso il cielo, resta così per hold secondi e torna.
+func look_up(charge: float, hold: float) -> void:
+	var motion: Tween = _start()
+	motion.tween_method(func(share: float) -> void:
+		lean = _config.look_up_lean * share
+		squash = Vector2.ONE.lerp(Vector2(_config.rush_stretch.y, _config.rush_stretch.x), share), 0.0, 1.0, charge).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_come_back(motion, charge)
+	motion.tween_interval(hold)
+	motion.tween_method(func(share: float) -> void:
+		lean = _config.look_up_lean * (1.0 - share)
+		squash = Vector2(_config.rush_stretch.y, _config.rush_stretch.x).lerp(Vector2.ONE, share), 0.0, 1.0, _config.cast_seconds * 2.0)
 
 
 ## Un passo di lato e ritorno (una schivata, il boss che si fa avanti).
@@ -251,7 +290,18 @@ func dig(under: bool) -> void:
 func shake(amount: float, delay: float) -> void:
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
-	motion.tween_method(func(share: float) -> void: jolt = amount * (1.0 - share) * sin(share * JOLT_BEATS * TAU), 0.0, 1.0, JOLT_SECONDS)
+	motion.tween_method(func(share: float) -> void: jolt = amount * (1.0 - share) * sin(share * _config.jolt_beats * TAU), 0.0, 1.0, _config.jolt_seconds)
+
+
+## Il contraccolpo: la spinta del colpo preso, e ritorno. Si somma a quello che
+## stava facendo.
+func recoil(push: Vector3, delay: float = 0.0) -> void:
+	if _recoiling != null and _recoiling.is_valid():
+		_recoiling.kill()
+	_recoiling = _run()
+	_recoiling.tween_interval(delay)
+	_recoiling.tween_property(self, ^"knock", push, 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_recoiling.tween_property(self, ^"knock", Vector3.ZERO, _config.recoil_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Un lampo di colore, poi torna com'era.
@@ -261,8 +311,8 @@ func flash(delay: float, color: Color = FLASH) -> void:
 	var light_up: Callable = func(amount: float) -> void: material.set_shader_parameter(&"flash", amount)
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
-	motion.tween_method(light_up, 0.0, 0.85 * flash_strength, 0.03)
-	motion.tween_method(light_up, 0.85 * flash_strength, 0.0, 0.2)
+	motion.tween_method(light_up, 0.0, 0.85 * _config.flash_strength, 0.03)
+	motion.tween_method(light_up, 0.85 * _config.flash_strength, 0.0, 0.2)
 
 
 ## La tinta della figura, subito o in seconds secondi.
@@ -279,6 +329,34 @@ func set_tint(tint: Color, seconds: float = 0.0) -> void:
 func _show_tint(tint: Color) -> void:
 	_tint = tint
 	(material_override as ShaderMaterial).set_shader_parameter(&"tint", tint)
+
+
+# La carica: arretra di away, si piega e si schiaccia.
+func _wind_up(motion: Tween, away: Vector3, seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	var from: Vector3 = feet
+	var from_lift: float = lift
+	motion.tween_method(func(share: float) -> void:
+		feet = from + away * share
+		lift = from_lift * (1.0 - share)
+		lean = _config.wind_up_lean * share
+		squash = Vector2.ONE.lerp(_config.wind_up_squash, share), 0.0, 1.0, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+# Dopo il colpo: un istante fermo, poi al suo posto con un balzo.
+func _go_back(motion: Tween, from: Vector3, seconds: float, height: float = -1.0) -> void:
+	var top: float = _config.back_hop if height < 0.0 else height
+	motion.tween_method(func(share: float) -> void:
+		lift = 0.0
+		lean = -_config.rush_lean * (1.0 - share)
+		squash = _config.land_squash.lerp(Vector2.ONE, share), 0.0, 1.0, _config.contact_seconds)
+	motion.tween_method(func(share: float) -> void:
+		feet = from.lerp(home, smoothstep(0.0, 1.0, share))
+		lift = top * 4.0 * share * (1.0 - share)
+		lean = 0.0
+		squash = Vector2.ONE, 0.0, 1.0, seconds)
+	_land(motion)
 
 
 # Un movimento nuovo al posto di quello in corso.
@@ -315,4 +393,4 @@ func _run() -> Tween:
 
 
 func _land(motion: Tween) -> void:
-	motion.tween_method(func(share: float) -> void: squash = LAND_SQUASH.lerp(Vector2.ONE, share), 0.0, 1.0, LAND_SECONDS)
+	motion.tween_method(func(share: float) -> void: squash = _config.land_squash.lerp(Vector2.ONE, share), 0.0, 1.0, _config.land_seconds)

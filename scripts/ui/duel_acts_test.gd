@@ -51,6 +51,8 @@ func _ready() -> void:
 		_check_data()
 	if _part("sparks"):
 		_check_sparks()
+	if _part("figure"):
+		_check_figure()
 	print("Le coreografie del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -147,6 +149,88 @@ func _check_sparks() -> void:
 	sparks.clear()
 	_check("ripulito", sparks.alive() == 0)
 	sparks.queue_free()
+
+
+# --- Le figure sono vive ---
+
+func _check_figure() -> void:
+	var figure: DuelFigure = DuelFigure.new()
+	add_child(figure)
+	figure.set_process(false)
+	var home: Vector3 = Vector3(-1.0, 0.0, 0.5)
+	figure.setup(CONFIG.tamer_idle, 2.0, home, false, CONFIG)
+	figure.face(5.0, -35.0)
+	var heights: Array[float] = []
+	var off: float = 0.0
+	for k: int in 60:
+		_move(figure, CONFIG.breath_seconds / 60.0)
+		heights.append(figure.basis.get_scale().y)
+		off = maxf(off, _foot(figure).distance_to(home))
+	_check("respira", heights.max() - heights.min() > CONFIG.breath_amount * 1.5 and CONFIG.breath_amount > 0.0, "%.3f" % (heights.max() - heights.min()))
+	_check("respirando i piedi restano a terra", off < 0.001, "%.4f" % off)
+	# Il salto addosso al boss.
+	var reach: Vector3 = Vector3(5.0, 0.0, -2.0)
+	figure.leap(reach, 0.2, 0.36, 3.0, 0.3)
+	var top: float = 0.0
+	for k: int in 28:
+		_move(figure, 0.02)
+		top = maxf(top, figure.lift)
+	_check("salto: vola alto", top > 3.0 * 0.9, "%.2f" % top)
+	_check("salto: cade dove deve", figure.feet.distance_to(reach) < 0.05 and figure.lift < 0.1, "%s alto %.2f" % [figure.feet, figure.lift])
+	_settle(figure)
+	_check("salto: torna a posto", _rests(figure, home), _pose_text(figure))
+	# Il contraccolpo si somma a quello che sta facendo.
+	figure.recoil(Vector3(-0.4, 0.0, 0.1))
+	_move(figure, 0.05)
+	_check("contraccolpo: va indietro", figure.knock.length() > 0.2 and _foot(figure).distance_to(home) > 0.2)
+	_settle(figure)
+	_check("contraccolpo: torna a posto", _rests(figure, home), _pose_text(figure))
+	for motion: String in ["cast", "look_up"]:
+		if motion == "cast":
+			figure.cast(Vector3(1.0, 0.0, 0.0), 0.25, 0.3)
+		else:
+			figure.look_up(0.25, 0.3)
+		_move(figure, 0.15)
+		_check("%s: si muove" % motion, absf(figure.lean) > 2.0 or figure.squash != Vector2.ONE)
+		_settle(figure)
+		_check("%s: torna a posto" % motion, _rests(figure, home), _pose_text(figure))
+	figure.strike(reach, 0.2, 0.14, 0.3)
+	_move(figure, 0.2)
+	_move(figure, 0.1)
+	_check("corsa: si allunga", figure.squash.x > 1.08, str(figure.squash))
+	_settle(figure)
+	_check("corsa: torna a posto", _rests(figure, home), _pose_text(figure))
+	figure.fall()
+	_settle(figure)
+	var lying: Transform3D = figure.transform
+	_move(figure, 0.7)
+	_check("chi è KO non respira", figure.transform.is_equal_approx(lying))
+	figure.queue_free()
+
+
+# Fa passare il tempo per una figura e i suoi movimenti.
+func _move(figure: DuelFigure, seconds: float) -> void:
+	for tween: Tween in figure.get("_tweens") as Array[Tween]:
+		if tween.is_valid():
+			tween.custom_step(seconds)
+	figure.advance(seconds)
+
+
+func _settle(figure: DuelFigure) -> void:
+	for k: int in 80:
+		_move(figure, 0.02)
+
+
+func _foot(figure: DuelFigure) -> Vector3:
+	return figure.global_transform * Vector3(0.0, -figure.side * 0.5, 0.0)
+
+
+func _rests(figure: DuelFigure, home: Vector3) -> bool:
+	return figure.feet.distance_to(home) < 0.01 and figure.lift < 0.01 and absf(figure.lean) < 0.1 and figure.squash.is_equal_approx(Vector2.ONE) and figure.knock.length() < 0.001
+
+
+func _pose_text(figure: DuelFigure) -> String:
+	return "piedi %s alto %.2f piega %.1f forma %s spinta %s" % [figure.feet, figure.lift, figure.lean, figure.squash, figure.knock]
 
 
 # --- Attrezzi ---
