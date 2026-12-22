@@ -156,7 +156,7 @@ Le prime tre e la quinta sono provate nella pagina con 20.000 sorteggi: mai viol
 
 ## 4. La crescita va rifatta
 
-Più nemici vuol dire più esperienza. Con circa 3600 nemici battuti la partita automatica arriva al livello 19 del giocatore, e a mostri di livello 12-22: oggi lo stadio 3 arriva al più tardi al 12. Il livello del giocatore va bene così (una scelta al minuto, circa). L'esperienza dei mostri va invece allungata, o a metà partita sarebbero tutti allo stadio 3 e il premio Evoluzione non servirebbe più.
+Più nemici vuol dire più esperienza. Con circa 3600 nemici battuti la partita automatica arriva al livello 19 del giocatore, e a mostri di livello 12-22: oggi lo stadio 3 arriva al più tardi al 12. Il livello del giocatore va bene così (una scelta al minuto, circa). L'esperienza dei mostri va invece allungata, o a metà partita sarebbero tutti allo stadio 3 e il premio Evoluzione non servirebbe più. Regole e numeri in **`docs/PIANO_CRESCITA.md`** (in attesa dell'ok di Davide).
 
 ## 5. Il piano: tre prove
 
