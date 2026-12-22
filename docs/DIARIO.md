@@ -3246,3 +3246,10 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Perché prima passava.** A tempo vero la seconda lancia partiva da x = 3,38, e il primo nemico era preso per 2 centesimi; la terza lo mancava lo stesso, ma 3 + 2 fa 5 e il conto tornava per caso. Non è una regressione: anche al commit dell'HUD a striscia (2133974) passa a tempo vero e fallisce a passo fisso.
 - **La correzione**, solo in `scripts/ui/furetto_ardor_test.gd`: il furetto sta fermo per le tre lance (`_stand_still`). Il controllo che falliva è rimasto uguale; ce n'è uno in più, che ognuna delle tre lance prenda tutti e 3 i nemici (il conto dell'obiettivo si ferma a 5 e da solo non lo direbbe). Passa 3 volte su 3 a passo fisso e 3 su 3 a tempo vero, 90 controlli.
 - Aperto: niente.
+
+## 2026-12-22 — Focus: prova veloce dei "colpi legati" (da buttare)
+
+- **Perché.** Davide sente il Focus come un rallentamento e cerca un motivo per mettersi a decidere i colpi. Idea discussa a voce, non ancora nel design: i nemici presi da un colpo della raffica restano legati, e se il colpo dopo ne tocca uno arriva a tutti. In più un carattere per mossa (vale se è la prima, l'ultima, in mezzo...) e gemme alla Slay the Spire da mettere sulla mossa che si vuole.
+- **Fatto.** `scenes/tests/test_linked_shots.tscn` apre la partita vera e sostituisce orda e squadra con due estensioni (`scripts/linked_spike/`): nessun file del gioco è cambiato. 17 caratteri, 9 gemme, fili a schermo, anteprima che conta anche i colpi in coda, pannello col tasto G per cambiarli. Numeri e abbinamenti in `data/config/linked_shots.tres`: proposte di Claude, segnaposto. Controlli: `-- --check` (regole) e `-- --fuzz` (raffiche a caso con le 90 mosse).
+- **Limiti noti.** I nemici deboli muoiono al primo colpo e i fili si svuotano; mosse allargate più volte prendono quasi tutto lo schermo; nel duello non c'è.
+- Aperto: il giudizio di Davide giocando. Se piace si scrive il progetto e si rifà bene; se no si cancellano quei file.
