@@ -873,7 +873,11 @@ def build():
     # L'occhio piu' lontano arriva fin li', contando da dove ci si ferma (e mezza cella in
     # piu': chi viene inquadrato puo' stare una cella oltre la linea).
     reach = eye_reach(views, CELL)[-1][0] + CELL
-    site = Site(x, z, plain, to_torrent, np.where(inside, 0.0, to_border), box, CELL, BORDER_RADIUS, FIELD, SEED)
+    # Il sole e' quello che usa chi disegna il terreno (MapTerrain lo ricava dalla stessa
+    # SHADOW_REACH).
+    sun = np.array((-SHADOW_REACH[0], 1.0, -SHADOW_REACH[1]))
+    site = Site(x, z, plain, to_torrent, np.where(inside, 0.0, to_border), box, CELL, BORDER_RADIUS, FIELD, SEED,
+                tuple(sun / np.linalg.norm(sun)))
     relief, lip = rim_relief(site, ceiling, reach)
     height = plain + relief
 

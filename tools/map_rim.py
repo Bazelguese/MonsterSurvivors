@@ -32,6 +32,7 @@ class Site:
     border_radius: float  # quanto prima del bordo ci si ferma
     field: float  # lato del campo, circa
     seed: int  # il caso, sempre lo stesso
+    sun: tuple  # verso il sole (x, y, z), lungo 1: lo stesso che usa chi disegna il terreno
 
 
 # ---------------------------------------------------------------------------
@@ -70,12 +71,30 @@ STEP_SMOOTH = 1.0
 
 # Il banco, subito dietro le pietre: uno scalino solo, alto BENCH_HEIGHT sul fondo (meno dove
 # il limite non lo permette: sotto il limite lascia BENCH_ROOM, ci stanno le schegge), che
-# non corre parallelo al bordo. Comincia a salire fra queste due distanze oltre il bordo,
-# secondo il posto (a macchie larghe circa cosi'), e sale in BENCH_RISER: largo, perche' con
-# la sua altezza un'alzata stretta avrebbe proprio la pendenza a cui, sul lato est, chi
-# disegna passa dal tono di mezzo all'ombra, e la sua faccia veniva a chiazze.
+# sui lati in ombra non corre parallelo al bordo. Comincia a salire fra queste due distanze
+# oltre il bordo, secondo il posto (a macchie larghe circa cosi').
 BENCH_START, BENCH_START_WIDTH = (1.0, 4.2), 11.0
-BENCH_RISER = 1.6
+# La sua faccia sale in BENCH_RISER, cioe' pende di 45 gradi. Chi disegna da' a una faccia
+# un tono solo secondo quanto guarda il sole, con due soglie (ombra, luce); alta com'e', la
+# faccia del banco non puo' essere tanto ripida da starne lontana comunque sia girata, e sul
+# lato est sta in mezzo fra le due: resta di mezzo tono finche' guarda fra 49 e 70 gradi dal
+# sole, e il bordo li' guarda a 60. Bastava che piegasse un poco a nord o a sud perche'
+# passasse all'ombra o alla luce: erano i dischi scuri e le chiazze chiare in mezzo a una
+# faccia dritta. (Non era l'ombra degli angoli chiusi della luce cotta.) Percio', dove il
+# bordo guarda il sole o lo vede di fianco, la linea dove il banco comincia serpeggia di
+# meno: di quanto sopra si tiene solo questa parte (e cosi' di quanto arretra nelle
+# rientranze), dove il bordo e' girato verso il sole da tanto a tanto (-1 = gli da' le
+# spalle, 0 = lo vede di fianco; la direzione si liscia su BENCH_CALM_SMOOTH unita'). Cosi'
+# il tono cambia solo dove il bordo stesso gira, o dove il banco finisce in una frana. Sui
+# lati in ombra il serpeggiare resta tutto: li' la faccia e' in ombra comunque giri.
+BENCH_RISER = 1.65
+BENCH_CALM = 0.1
+BENCH_CALM_FROM = (-0.35, 0.0)
+BENCH_CALM_SMOOTH = 3.0
+# E la linea del banco non segue le pieghe piccole del bordo: la distanza dal bordo con cui
+# si traccia e' lisciata su questa larghezza. Una piega di pochi gradi, lunga tre unita',
+# bastava a portare quel pezzo di faccia dall'altra parte di una soglia.
+BENCH_LINE_SMOOTH = 3.0
 BENCH_HEIGHT = 1.65
 BENCH_ROOM = 0.35
 # Nelle rientranze (le stesse della parete a gradoni, piu' sotto) comincia tanto piu' in la'.
@@ -268,12 +287,34 @@ def bench(site, room, bay):
     """Il banco dietro le pietre: quanto sale sul fondo in ogni punto, potendo salire al piu'
     `room`. `bay` dice dove sono le rientranze."""
     x, z = site.x, site.z
-    start = (BENCH_START[0] + (BENCH_START[1] - BENCH_START[0]) * patches(x, z, BENCH_START_WIDTH, site.seed + 12)
-             + BAY_PUSH * bay)
+    # Dove il bordo guarda il sole la linea del banco serpeggia di meno (vedi BENCH_CALM).
+    wander = 1.0 - (1.0 - BENCH_CALM) * smoothstep(*BENCH_CALM_FROM, toward_sun(site, site.outside, BENCH_CALM_SMOOTH))
+    start = BENCH_START[0] + wander * (
+        (BENCH_START[1] - BENCH_START[0]) * patches(x, z, BENCH_START_WIDTH, site.seed + 12) + BAY_PUSH * bay)
     # Quanto si e' dentro il banco: oltre la linea dove comincia, e fuori dalle frane.
-    inside = np.minimum(edge_distance(site.outside - start, site.cell),
+    line = mean_around(site.outside, round(BENCH_LINE_SMOOTH / site.cell))
+    inside = np.minimum(edge_distance(line - start, site.cell),
                         edge_distance(BREACH_SHARE - along_rim(site, BREACH_EVERY, site.seed + 14), site.cell))
     return np.minimum(BENCH_HEIGHT * np.clip(inside / BENCH_RISER, 0.0, 1.0), np.maximum(room - BENCH_ROOM, 0.0))
+
+
+def mean_around(table, reach):
+    """La tabella lisciata: ogni punto prende la media dei vicini fino a `reach` celle."""
+    span = range(-reach, reach + 1)
+    around = np.pad(table, reach, mode="edge")
+    return np.mean([around[reach + down:around.shape[0] - reach + down, reach + across:around.shape[1] - reach + across]
+                    for down in span for across in span], axis=0)
+
+
+def toward_sun(site, uphill, smooth):
+    """Quanto e' girata verso il sole, in pianta, una faccia che scende dove `uphill` cala:
+    1 = lo guarda, -1 = gli da' le spalle. La direzione si liscia su `smooth` unita'."""
+    reach = round(smooth / site.cell)
+    south, east = np.gradient(uphill, site.cell)
+    long = np.maximum(np.hypot(south, east), 1e-6)
+    south, east = mean_around(-south / long, reach), mean_around(-east / long, reach)
+    flat = math.hypot(site.sun[0], site.sun[2])
+    return (east * site.sun[0] + south * site.sun[2]) / (np.maximum(np.hypot(south, east), 1e-6) * flat)
 
 
 def headroom(site, ceiling, away):
