@@ -16,7 +16,7 @@ const SHARES_ON: Array[float] = [0.0, 0.25, 0.15, 0.09, 0.06, 0.09, 0.09, 0.15, 
 const SHARES_OFF: Array[float] = [0.0, 0.25, 0.15, 0.09, 0.09, 0.15, 0.09, 0.18, 0.0]
 const DRAWS: int = 2000
 const TOLERANCE: float = 0.02
-const EXPECTED: int = 36
+const EXPECTED: int = 45
 
 var _progression: ProgressionSystem
 var _screen: LevelUpScreen
@@ -62,6 +62,10 @@ func _run() -> void:
 	_check_long_texts()
 	_check_no_gem()
 	_check_off_links()
+	await _check_stale_after_replace()
+	await _check_stale_at_first_level()
+	await _check_stale_other_ways()
+	await _check_signature_gem()
 	_finish("Colpi legati, le carte gemma", EXPECTED)
 
 
@@ -371,7 +375,11 @@ func _check_long_texts() -> void:
 				ribbon.compact = compact
 				ribbon.setup("1", Color.WHITE, null, facts)
 				tried += 1
-				for text: Array in ribbon.measured_texts():
+				var texts: Array = ribbon.measured_texts()
+				# Il prezzo si legge grande come "Nel duello non vale".
+				if not texts.any(func(text: Array) -> bool: return String(text[0]).contains(gem.price_text) and int(text[1]) >= 16) and bad.size() < 6:
+					bad.append("%s / %s: il prezzo è piccolo o manca" % [move.display_name, gem.display_name])
+				for text: Array in texts:
 					if (float(text[2]) > float(text[3]) + 0.5 or String(text[0]).ends_with("…")) and bad.size() < 6:
 						bad.append("%s / %s: \"%s\" a %d, %.0f su %.0f" % [move.display_name, gem.display_name, text[0], text[1], text[2], text[3]])
 				ribbon.free()
@@ -409,6 +417,141 @@ func _check_off_links() -> void:
 	bare.facts = _progression.facts_of(bare)
 	_check(bare.gem == null and bare.facts.tag == "GEMMA" and bare.facts.sentence != "", "spenti: il file della carta si legge lo stesso", bare.facts.summary())
 	_progression.links_config = CONFIG
+
+
+# Lascia finire le scelte aperte, per ripartire da zero.
+func _close_offers() -> void:
+	var left: int = 10
+	while _progression._choosing and left > 0:
+		left -= 1
+		_progression.on_card_picked(_progression._offer.find_custom(func(card: CardData) -> bool: return card.kind == CardData.Kind.TAMER or card.kind == CardData.Kind.REACTION or card.kind == CardData.Kind.STAT))
+		await _frames(3)
+
+
+# La prima mossa di catalogo del mostro: le firme non si tolgono.
+func _catalog_move(monster: int) -> TechniqueData:
+	var signatures: Array[TechniqueData] = _squad.signatures_of(monster)
+	return _moves_of(monster).filter(func(move: TechniqueData) -> bool: return not signatures.has(move))[0]
+
+
+func _level_up_now() -> void:
+	_progression._gain(_progression._needed() - _progression.xp)
+
+
+func _other_card(file: String) -> CardData:
+	var card: CardData = load("res://data/cards/%s.tres" % file) as CardData
+	card.facts = _progression.facts_of(card)
+	return card
+
+
+func _points_at(card: CardData, monster: int, move: TechniqueData) -> bool:
+	return card.monster == monster and card.technique == move and (card.kind == CardData.Kind.GEM or card.kind == CardData.Kind.UPGRADE)
+
+
+# Due livelli in attesa: "mossa nuova" coi posti pieni, e la mossa si sostituisce
+# quando la proposta dopo è già pescata.
+func _check_stale_after_replace() -> void:
+	var moves: MovesSystem = _game.get_node("MovesSystem")
+	while _moves_of(0).size() < _progression.squad_config.move_slots:
+		_squad.on_move_learned(0, _progression.new_moves_of(0)[0], null)
+	await _frames(3)
+	var announced: Array[int] = [0]
+	var count: Callable = func(_l: int, _c: Array[CardData], _t: PackedStringArray, _r: int) -> void: announced[0] += 1
+	_progression.cards_offered.connect(count)
+	seed(11)
+	_progression._any_card_chosen = true
+	_level_up_now()
+	_level_up_now()
+	await _frames(3)
+	var fresh: CardData = _progression._make_offer({card = load("res://data/cards/mossa_nuova.tres"), monster = 0, weight = 1.0})
+	_progression._offer[0] = fresh
+	_progression.on_card_picked(0)
+	await _frames(3)
+	var victim: TechniqueData = _catalog_move(0)
+	var upgrade: CardData = CardData.upgrade_card(victim, (_progression.squad_config.move_upgrades.options_for(victim, {})[0] as MoveUpgradeData).id, 0)
+	upgrade.facts = _progression.facts_of(upgrade)
+	var kept: CardData = _other_card("tempra")
+	_progression._offer[0] = _card_for(0, victim, _gem_file(GEM.LOAN))
+	_progression._offer[1] = upgrade
+	_progression._offer[2] = kept
+	var rerolls: int = _progression._rerolls_left
+	var before: int = announced[0]
+	_check(moves.is_open() and _progression._choosing, "coi posti pieni si sceglie quale mossa lasciare, con la proposta dopo già pescata")
+	moves.on_replace_chosen(victim)
+	await _frames(3)
+	var offer: Array[CardData] = _progression._offer
+	_check(not _moves_of(0).has(victim) and offer.size() == 3 and not offer.any(func(card: CardData) -> bool: return _points_at(card, 0, victim)),
+			"sostituita la mossa, nessuna carta la nomina più (gemma e potenziamento ripescati)", offer.map(func(card: CardData) -> String: return card.log_name()))
+	_check(offer[2] == kept and _progression._rerolls_left == rerolls and announced[0] == before + 1 and _screen.shown_cards().size() == 3,
+			"la carta buona resta al suo posto, le rimescolate non calano, la proposta è riannunciata", [announced[0] - before, rerolls, _progression._rerolls_left])
+	_check(offer[0].source() != offer[1].source() or offer[0].monster != offer[1].monster, "senza doppioni")
+	_progression.cards_offered.disconnect(count)
+	await _close_offers()
+
+
+# La proposta della mossa si apre sopra le carte (mosse a livello): prima della
+# prima scelta la gemma resta assicurata.
+func _check_stale_at_first_level() -> void:
+	var fine: bool = true
+	var detail: Array = []
+	for n: int in 4:
+		seed(100 + n)
+		_progression._any_card_chosen = false
+		_level_up_now()
+		await _frames(3)
+		var victim: TechniqueData = _catalog_move(0)
+		var keep_a: CardData = _other_card("tempra")
+		var keep_b: CardData = _other_card("respiro")
+		_progression._offer[0] = _card_for(0, victim, _gem_file(GEM.LOAN))
+		_progression._offer[1] = keep_a
+		_progression._offer[2] = keep_b
+		_squad.on_move_learned(0, _progression.new_moves_of(0)[0], victim)
+		await _frames(3)
+		var offer: Array[CardData] = _progression._offer
+		var good: bool = offer.size() == 3 and offer[1] == keep_a and offer[2] == keep_b and offer[0].kind == CardData.Kind.GEM and not _points_at(offer[0], 0, victim)
+		fine = fine and good
+		if not good:
+			detail = offer.map(func(card: CardData) -> String: return card.log_name())
+		await _close_offers()
+	_check(fine, "prima della prima scelta: la gemma ripescata è ancora una gemma, di una mossa che c'è", detail)
+
+
+func _check_stale_other_ways() -> void:
+	_progression._any_card_chosen = true
+	_level_up_now()
+	await _frames(3)
+	# La mossa della carta "mossa nuova" arriva intanto per un'altra strada.
+	var learned: CardData = _progression._make_offer({card = load("res://data/cards/mossa_nuova.tres"), monster = 0, weight = 1.0})
+	_progression._offer[0] = learned
+	_squad.on_move_learned(0, learned.technique, _catalog_move(0))
+	await _frames(3)
+	_check(_moves_of(0).has(learned.technique) and _progression._offer.size() == 3 and not _progression._offer.has(learned), "una \"mossa nuova\" che il mostro ha già imparato si ripesca")
+	# Il mostro se ne va (patto).
+	var gone: CardData = _progression._make_offer({card = load("res://data/cards/allenamento.tres"), monster = 2, weight = 1.0})
+	var move: TechniqueData = _moves_of(2)[0]
+	var gem: CardData = _card_for(2, move, _gem_file(GEM.LOAN))
+	_progression._offer[0] = gone
+	_progression._offer[1] = gem
+	_squad.replace_monster(2, load("res://data/monsters/talpa_geode.tres") as MonsterData, 1, null)
+	await _frames(3)
+	_check(_progression._offer.size() == 3 and not _progression._offer.has(gone) and not _progression._offer.has(gem), "via il mostro, via le sue carte",
+			_progression._offer.map(func(card: CardData) -> String: return card.log_name()))
+	await _close_offers()
+
+
+func _check_signature_gem() -> void:
+	_squad.on_stage_change_requested(1, 1, null)
+	await _frames(3)
+	var signatures: Array[TechniqueData] = _squad.signatures_of(1)
+	var move: TechniqueData = signatures[0] if not signatures.is_empty() else null
+	var options: Array = _progression.gem_options_of(1).filter(func(option: Array) -> bool: return option[0] == move)
+	_check(move != null and not options.is_empty(), "le carte possono dare una gemma a una firma", [move.display_name if move != null else "?", options.size()])
+	if options.is_empty():
+		return
+	var card: CardData = _card_for(1, move, options[options.size() - 1][1])
+	_progression.card_applied.emit(card)
+	await _frames(3)
+	_check(_squad._technique_gems[_index(1, move)] == card.gem, "e la Squadra la mette sulla firma")
 
 
 # --- Le schermate -----------------------------------------------------------------

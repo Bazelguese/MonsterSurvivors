@@ -27,12 +27,14 @@ const TICKET_SLANT: float = 30.0
 const DARK: Color = Color(0.04, 0.04, 0.08)
 ## La fascia di una scelta "wordy" (nomi invece di numeri e frase lunga, la carta
 ## gemma): quanto è più alta (normale e bassa) e quanto è alto il suo foglietto,
-## per la frase a tutta larghezza lì sotto; la grandezza sotto la quale
-## "prima ▶ dopo" va su due righe.
+## per la frase a tutta larghezza lì sotto. Sul foglietto i nomi vanno su righe
+## separate (quello di prima, "▶ quello nuovo" e sotto l'eventuale aggiunta),
+## dopo la freccia di ARROW_ROOM pixel.
 const WORDY_HEIGHT: float = 12.0
 const COMPACT_WORDY_HEIGHT: float = 32.0
-const WORDY_TICKET_HEIGHT: float = 110.0
-const STACK_BELOW: int = 34
+const WORDY_TICKET_HEIGHT: float = 104.0
+const COMPACT_WORDY_TICKET_HEIGHT: float = 90.0
+const ARROW_ROOM: float = 26.0
 
 ## Misure della fascia bassa (compact), per le pagine con quattro scelte.
 const COMPACT_HEIGHT: float = 120.0
@@ -59,6 +61,16 @@ func setup(key: String, color: Color, picture: Texture2D, what: ChoiceFacts, del
 	super.setup(key, color, picture, what, delay)
 	custom_minimum_size = Vector2(ribbon_width, base_height() + (duel_height() if what != null and what.duel != "" else 0.0))
 	size = custom_minimum_size
+
+
+## Quanto è alta la fascia normale (non bassa) per questi fatti: per chi deve
+## sapere se ci sta, prima di costruirla.
+static func tall_height(what: ChoiceFacts) -> float:
+	var height: float = HEIGHT
+	if what != null:
+		height += WORDY_HEIGHT if what.wordy else 0.0
+		height += DUEL_HEIGHT if what.duel != "" else 0.0
+	return height
 
 
 ## L'altezza senza la banda del duello, e quella della banda.
@@ -138,7 +150,7 @@ func measured_texts() -> Array:
 	if lines.size() == 1:
 		blocks.append([lines[0], lines_rect().size, _line_size(0), 13])
 	elif facts.wordy:
-		blocks.append([lines[1], wordy_rect().size, _line_size(1), 12])
+		blocks.append([_wordy_text(lines[1]), wordy_rect().size, _wordy_size(), _wordy_smallest()])
 	if facts.duel != "":
 		blocks.append([facts.duel, duel_rect().size, int(_m(17.0, 16.0)), 11])
 	for block: Array in blocks:
@@ -153,7 +165,7 @@ func _hover_offset() -> Vector2:
 
 
 func _ticket_rect() -> Rect2:
-	return Rect2(size.x - TICKET_RIGHT - _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(TICKET_TOP, 10.0), _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(WORDY_TICKET_HEIGHT if facts != null and facts.wordy else TICKET_SIZE.y, COMPACT_TICKET_SIZE.y))
+	return Rect2(size.x - TICKET_RIGHT - _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(TICKET_TOP, 10.0), _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(WORDY_TICKET_HEIGHT, COMPACT_WORDY_TICKET_HEIGHT) if facts != null and facts.wordy else _m(TICKET_SIZE.y, COMPACT_TICKET_SIZE.y))
 
 
 # La grandezza delle righe sotto il titolo: la prima, la seconda.
@@ -214,7 +226,8 @@ func _draw_texts(white: Color) -> void:
 	var tag: Array = one_line(small, tag_line(), int(_m(19.0, 17.0)), 12, room, 1.5)
 	ElectricUi.letters(self, small, Vector2(x + 2.0, _m(36.0, 27.0)), tag[0], tag[1], Color(white, 0.84), 1.5)
 	var title: Array = one_line(ElectricUi.title_font(), facts.title, int(_m(78.0, 56.0)), 30, room, 1.0)
-	var title_base: float = _m(100.0, 73.0)
+	# Con la frase lunga, sulla fascia alta titolo e riga sotto salgono un po'.
+	var title_base: float = _m(96.0 if facts.wordy else 100.0, 73.0)
 	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(x + 4.0, title_base + 4.0), title[0], title[1], Color(DARK, 0.72), 1.0)
 	ElectricUi.letters(self, ElectricUi.title_font(), Vector2(x, title_base), title[0], title[1], white, 1.0)
 	var lines: PackedStringArray = text_lines()
@@ -223,10 +236,10 @@ func _draw_texts(white: Color) -> void:
 		_block(small, lines_rect(), lines[0], _line_size(0), 13, white, false)
 	else:
 		if facts.wordy:
-			_block(small, wordy_rect(), lines[1], _line_size(1), 12, white, false)
+			_block(small, wordy_rect(), _wordy_text(lines[1]), _wordy_size(), _wordy_smallest(), white, false)
 		for k: int in (1 if facts.wordy else lines.size()):
 			var line: Array = one_line(small, lines[k], _line_size(k), 13 if k == 0 else 12, room, 0.5)
-			ElectricUi.letters(self, small, Vector2(x + 2.0, _m(128.0, 96.0) if k == 0 else _m(151.0, 113.0)), line[0], line[1], Color(white, 1.0 if k == 0 else 0.84), 0.5)
+			ElectricUi.letters(self, small, Vector2(x + 2.0, _m(123.0 if facts.wordy else 128.0, 96.0) if k == 0 else _m(151.0, 113.0)), line[0], line[1], Color(white, 1.0 if k == 0 else 0.84), 0.5)
 	if facts.duel != "":
 		_block(small, duel_rect(), facts.duel, int(_m(17.0, 16.0)), 11, DUEL_COLOR if enabled else Color(white, 0.8), false)
 
@@ -239,8 +252,22 @@ func lines_rect() -> Rect2:
 ## Il riquadro della frase lunga di una scelta "wordy", sotto il foglietto e
 ## largo quanto la fascia.
 func wordy_rect() -> Rect2:
-	var top: float = _m(134.0, 112.0)
+	var top: float = _m(130.0, 101.0)
 	return Rect2(_text_x() + 2.0, top, size.x - _text_x() - 96.0, base_height() - top - 2.0)
+
+
+# La frase lunga sta di seguito (i capoversi restano al poster), grande almeno
+# come quella del duello.
+func _wordy_text(sentence: String) -> String:
+	return sentence.replace("\n", " · ")
+
+
+func _wordy_size() -> int:
+	return int(_m(17.0, 16.0))
+
+
+func _wordy_smallest() -> int:
+	return int(_m(16.0, 16.0))
 
 
 ## Il riquadro della frase del duello, nella banda in fondo.
@@ -258,8 +285,8 @@ func _draw_ticket(tint: Color) -> void:
 	var right: float = rect.end.x - 40.0
 	var has_pips: bool = facts.pips_max > 0
 	var bottom: float = rect.end.y - (30.0 if has_pips else 8.0)
-	if facts.rows.size() == 1 and facts.wordy and _stacks(facts.rows[0]):
-		_draw_stacked(facts.rows[0], left, right, rect, deep)
+	if facts.rows.size() == 1 and facts.wordy:
+		_draw_names(facts.rows[0], left, right, rect, deep)
 	elif facts.rows.size() == 1:
 		var row: PackedStringArray = facts.rows[0]
 		ElectricUi.write(self, Vector2(left, rect.position.y + 28.0), sentence_case(row[0]), 17, GREY, 0.0, 1.5)
@@ -312,40 +339,52 @@ func _value_width(row: PackedStringArray, big: int) -> float:
 	return width
 
 
-# Se "prima ▶ dopo" fatto di nomi è troppo lungo per stare su una riga.
-func _stacks(row: PackedStringArray) -> bool:
-	return _value_width(row, STACK_BELOW) > _ticket_room()
+# Le righe di nomi del foglietto, come vanno scritte: [testo, grandezza] di
+# quello di prima (accanto all'etichetta), di quello nuovo e dell'aggiunta.
+func _name_lines(row: PackedStringArray) -> Array:
+	var font: Font = ElectricUi.title_font()
+	var room: float = _ticket_room()
+	return [one_line(font, row[1], 26, 18, room - _label_width(row), 0.0),
+			one_line(font, row[2], 34 if row[3] != "" else 46, 20, room - ARROW_ROOM, 0.0),
+			one_line(font, row[3], 22, 16, room - ARROW_ROOM, 0.0)]
 
 
-# Quanto spazio hanno i valori dentro il foglietto.
+# Quanto posto prende l'etichetta ("Gemma"), con lo spazio dopo.
+func _label_width(row: PackedStringArray) -> float:
+	return ElectricUi.text_width(ElectricUi.small_font(), sentence_case(row[0]), 17, 1.5) + 12.0
+
+
+# Quanto spazio ha una riga di nomi dentro il foglietto.
 func _ticket_room() -> float:
 	return _ticket_rect().size.x - 86.0
 
 
-# Due nomi lunghi: quello di prima sopra, in grigio, e sotto "▶ quello nuovo".
-func _draw_stacked(row: PackedStringArray, left: float, right: float, rect: Rect2, deep: Color) -> void:
+# Sopra, in grigio, il nome di prima; sotto "▶ quello nuovo"; e sotto ancora,
+# insieme a lui, quello che aggiunge (il secondo carattere).
+func _draw_names(row: PackedStringArray, left: float, right: float, rect: Rect2, deep: Color) -> void:
 	var font: Font = ElectricUi.title_font()
-	ElectricUi.write(self, Vector2(left, rect.position.y + 28.0), sentence_case(row[0]), 17, GREY, 0.0, 1.5)
-	var before: Array = one_line(font, row[1], 30, 18, right - left, 0.0)
-	ElectricUi.letters(self, font, Vector2(left - 2.0, rect.position.y + rect.size.y * 0.55), before[0], before[1], GREY)
-	var base: float = rect.end.y - 14.0
-	var after: Array = one_line(font, row[2], 46, 20, right - left - 26.0, 0.0)
-	var side: float = int(after[1]) * 0.4
+	var lines: Array = _name_lines(row)
+	var has_extra: bool = row[3] != ""
+	var first: float = rect.position.y + rect.size.y * (0.28 if has_extra else 0.34)
+	var base: float = rect.position.y + rect.size.y * (0.64 if has_extra else 0.78)
+	ElectricUi.write(self, Vector2(left, first), sentence_case(row[0]), 17, GREY, 0.0, 1.5)
+	ElectricUi.letters(self, font, Vector2(left + _label_width(row), first), lines[0][0], lines[0][1], GREY)
+	var side: float = int(lines[1][1]) * 0.4
 	var x: float = left - 8.0
 	draw_colored_polygon(PackedVector2Array([Vector2(x, base - side * 1.05), Vector2(x + side, base - side * 0.5), Vector2(x, base + side * 0.05)]), deep)
-	ElectricUi.letters(self, font, Vector2(x + side + 8.0, base), after[0], after[1], INK)
-	if row[3] != "":
-		ElectricUi.write(self, Vector2(right + 6.0, rect.position.y + 29.0), row[3], 21, deep, 1.0, 0.5)
+	ElectricUi.letters(self, font, Vector2(left - 8.0 + ARROW_ROOM, base), lines[1][0], lines[1][1], INK)
+	if has_extra:
+		ElectricUi.letters(self, font, Vector2(left - 8.0 + ARROW_ROOM, rect.end.y - 7.0), lines[2][0], lines[2][1], deep)
 
 
 # Le scritte del foglietto coi nomi, per le prove: come le misura il disegno.
 func _names_measured(row: PackedStringArray) -> Array:
 	var font: Font = ElectricUi.title_font()
 	var room: float = _ticket_room()
-	if not _stacks(row):
-		return [["%s ▶ %s" % [row[1], row[2]], STACK_BELOW, _value_width(row, STACK_BELOW), room]]
+	var rooms: Array[float] = [room - _label_width(row), room - ARROW_ROOM, room - ARROW_ROOM]
 	var list: Array = []
-	for line: Array in [[row[1], 30, 18, room], [row[2], 46, 20, room - 26.0]]:
-		var fitted: Array = one_line(font, line[0], line[1], line[2], line[3], 0.0)
-		list.append([fitted[0], fitted[1], ElectricUi.text_width(font, fitted[0], fitted[1]), line[3]])
+	var lines: Array = _name_lines(row)
+	for k: int in lines.size():
+		if lines[k][0] != "":
+			list.append([lines[k][0], lines[k][1], ElectricUi.text_width(font, lines[k][0], lines[k][1]), rooms[k]])
 	return list

@@ -111,6 +111,10 @@ var _move_upgrades: Array = []
 var _move_gems: Array[MoveGemData] = []
 # Se il giocatore ha già scelto una carta: fino ad allora una è una gemma.
 var _any_card_chosen: bool = false
+# Mentre una proposta aspetta, la squadra può cambiare (mossa sostituita, mostro
+# che se ne va): il controllo è già prenotato, e i posti col mostro nuovo.
+var _offer_check_queued: bool = false
+var _replaced_slots: PackedInt32Array = PackedInt32Array()
 # Le mosse com'è adesso ognuna in campo (stesso ordine di _move_files): da qui
 # le carte di potenziamento leggono il valore di prima.
 var _move_live: Array[TechniqueData] = []
@@ -186,6 +190,7 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		if k < techniques.size() and techniques[k] != null:
 			(_squad_moves[slot] as Array[TechniqueData]).append(techniques[k].source_file())
 	_refresh_types()
+	_queue_offer_check()
 
 
 ## Da collegare al segnale field_changed della riserva: le carte sono solo per
@@ -231,6 +236,9 @@ func on_monster_replaced(monster: int, _data: MonsterData, _level: int, _passive
 	for key: String in _stat_cards.keys():
 		if key.begins_with("%d/" % monster):
 			_stat_cards.erase(key)
+	if _choosing:
+		_replaced_slots.append(monster)
+		_queue_offer_check()
 
 
 ## Da collegare al segnale pact_accepted del sistema Patto: il costo "rinunci
@@ -370,7 +378,12 @@ func _open_if_pending() -> void:
 # Pesca le carte da proporre e le annuncia. "avoid": carte appena buttate con
 # una rimescolata, da non riproporre se ce ne sono abbastanza altre.
 func _offer_cards(avoid: Array[CardData]) -> void:
+	_replaced_slots.clear()
 	_offer = _draw(avoid)
+	_announce_offer()
+
+
+func _announce_offer() -> void:
 	if _offer.is_empty():
 		# Nessuna carta possibile: il livello sale lo stesso, senza scelta.
 		_pending_levels = 0
@@ -387,19 +400,70 @@ func _offer_cards(avoid: Array[CardData]) -> void:
 
 
 
+# La squadra è cambiata con una proposta aperta: le carte si ricontrollano a
+# cambio finito (i potenziamenti e le gemme arrivano dopo le mosse).
+func _queue_offer_check() -> void:
+	if _choosing and not _offer_check_queued:
+		_offer_check_queued = true
+		_refresh_offer.call_deferred()
+
+
+# Le carte che non valgono più si ripescano al loro posto; le altre restano, e
+# le rimescolate non calano.
+func _refresh_offer() -> void:
+	_offer_check_queued = false
+	if not _choosing:
+		return
+	var kept: Array[CardData] = []
+	for card: CardData in _offer:
+		if not _is_stale(card):
+			kept.append(card)
+	_replaced_slots.clear()
+	if kept.size() == _offer.size():
+		return
+	var fresh: Array[CardData] = _draw([], kept).slice(kept.size())
+	var offer: Array[CardData] = []
+	for card: CardData in _offer:
+		if kept.has(card):
+			offer.append(card)
+		elif not fresh.is_empty():
+			offer.append(fresh.pop_front())
+	_offer = offer
+	_announce_offer()
+
+
+# Se prendere la carta proposta non farebbe più niente, o la darebbe a un altro.
+func _is_stale(card: CardData) -> bool:
+	if card.monster < 0:
+		return false
+	if not _can_get_cards(card.monster) or _replaced_slots.has(card.monster):
+		return true
+	match card.kind:
+		CardData.Kind.UPGRADE, CardData.Kind.GEM:
+			return _move_index(card.monster, card.technique) < 0
+		CardData.Kind.TECHNIQUE:
+			return not _owners_of(card).has(card.monster)
+		CardData.Kind.NEW_MOVE:
+			return (_squad_moves[card.monster] as Array).has(card.technique) or _squad[card.monster].is_signature(card.technique)
+	return false
+
+
 # Le carte da proporre: per ognuna prima si tira a sorte il genere, con le
 # quote dei dati, poi una carta di quel genere tra quelle che hanno senso per
 # questa squadra (pesate: per livello ed esperienza il mostro più indietro
 # pesa di più). Niente doppioni nella stessa proposta: la stessa carta allo
 # stesso mostro esce una volta sola (la stessa carta generica può uscire per
 # due mostri diversi, così si sceglie chi aiutare).
-func _draw(avoid: Array[CardData]) -> Array[CardData]:
+func _draw(avoid: Array[CardData], kept: Array[CardData] = []) -> Array[CardData]:
 	var pools: Array = []
 	var fallback: Array = []
 	for kind: int in KIND_COUNT:
 		pools.append([])
 		fallback.append([])
 	for candidate: Dictionary in _candidates():
+		# Le carte che restano nella proposta non si ripescano.
+		if kept.any(func(card: CardData) -> bool: return card.source() == candidate.card and card.monster == candidate.monster):
+			continue
 		var thrown: bool = false
 		for old: CardData in avoid:
 			if old.source() == candidate.card and old.monster == candidate.monster:
@@ -414,8 +478,8 @@ func _draw(avoid: Array[CardData]) -> Array[CardData]:
 	var gems: Array = (pools[CardData.Kind.GEM] as Array).duplicate()
 	if gems.is_empty():
 		gems = (fallback[CardData.Kind.GEM] as Array).duplicate()
-	var drawn: Array[CardData] = []
-	for n: int in config.cards_offered:
+	var drawn: Array[CardData] = kept.duplicate()
+	for n: int in config.cards_offered - kept.size():
 		var total: float = 0.0
 		for kind: int in KIND_COUNT:
 			if not (pools[kind] as Array).is_empty():
@@ -446,20 +510,21 @@ func _draw(avoid: Array[CardData]) -> Array[CardData]:
 		while drawn.size() < config.cards_offered and not rest.is_empty():
 			drawn.append(_make_offer(_pick_weighted(rest)))
 	if not _any_card_chosen:
-		_ensure_gem(drawn, gems)
+		_ensure_gem(drawn, gems, kept.size())
 	return drawn
 
 
 # Se fra le carte sorteggiate non c'è una gemma, ne mette una al posto di una a
 # caso (in coda se le carte sono meno del solito). "gems": le gemme possibili.
-func _ensure_gem(drawn: Array[CardData], gems: Array) -> void:
+func _ensure_gem(drawn: Array[CardData], gems: Array, fixed: int) -> void:
 	if gems.is_empty() or drawn.any(func(card: CardData) -> bool: return card.kind == CardData.Kind.GEM):
 		return
 	var offer: CardData = _make_offer(_pick_weighted(gems))
 	if drawn.size() < config.cards_offered:
 		drawn.append(offer)
-	else:
-		drawn[randi() % drawn.size()] = offer
+	elif fixed < drawn.size():
+		# Mai al posto di una delle prime "fixed" (quelle che restano).
+		drawn[fixed + randi() % (drawn.size() - fixed)] = offer
 
 
 # Il genere con cui una carta si sorteggia: le carte di un numero preciso

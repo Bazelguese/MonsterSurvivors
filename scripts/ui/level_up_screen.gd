@@ -95,8 +95,7 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	# la frase del duello), diventano tutte basse.
 	var tall: float = RIBBON_GAP * maxi(cards.size() - 1, 0)
 	for data: CardData in cards:
-		tall += ChoiceRibbon.HEIGHT + (ChoiceRibbon.DUEL_HEIGHT if data.facts != null and data.facts.duel != "" else 0.0)
-		tall += ChoiceRibbon.WORDY_HEIGHT if data.facts != null and data.facts.wordy else 0.0
+		tall += ChoiceRibbon.tall_height(data.facts)
 	var compact: bool = RIBBONS_AT.y + tall > get_viewport().get_visible_rect().size.y - VEIL_ENDS_ABOVE - REROLL_SIZE.y
 	for k: int in cards.size():
 		_cards.add_child(_build_card(k, cards[k], targets[k] if k < targets.size() else "", compact))
