@@ -4224,3 +4224,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
   Con la proposta entrare presto sarebbe un rischio vero, simile ad aspettare. I numeri sono `boss_life` e `boss_damage` di `ZonesConfig`.
 - **Partite automatiche intere, fino al duello** (nessun errore): entrando a 4:03, 4:24 e 6:15, due vittorie (3 e 4 giri) e una sconfitta (il Cacciatore, con un mostro ancora allo stadio 1); a 20:00, tre vittorie più lunghe (5, 7 e 10 giri). Per arrivare alle 20:00 l'orologio è stato portato avanti a 18:55 quando erano tutte libere.
 - Nella prova ci sono tre roccaforti su cinque: liberate tutte (6-7 minuti di gioco) non c'è altro da fare, quindi arrivare a 20:00 qui è solo un'attesa.
+
+## 2026-12-23 — La brughiera, prova 2, pezzo 1 (C1): cinque roccaforti su otto luoghi
+
+- Deciso da Davide: si comincia la prova 2, un pezzo alla volta, dagli **altri 5 luoghi**; il boss di chi entra presto sale a **75% di vita e 85% di danno** (prima 50% e 70%).
+- Fatto: **otto luoghi** sulla mappa, sempre negli stessi posti. A ogni partita il sorteggio sceglie 5 roccaforti, la partenza (4 punti) e la tana (3 punti); almeno due roccaforti cambiano rispetto alla partita prima. Esercito da 600 (la più vicina) a 1000 (la più lontana). Gli altri tre luoghi si vedono, vuoti e grigi sulla mappa.
+- Luoghi nuovi: **Torre caduta**, **Cresta di ferro** (una striscia di 80 x 26, l'orda arriva solo dalle due punte), **Mulino spezzato**, **Torbiera** (l'orda esce da quattro pozze di fango), **Grande nido**. Alla Fonte ora arriva da due lati.
+- **Due premi nuovi**, così sono cinque diversi: due livelli a tutta la squadra, Focus massimo +40 (anche nel duello).
+- Scelte di Claude: dove sono i quattro punti di partenza, la rete dei sentieri, i due premi presi dall'elenco del progetto, l'aspetto dei cinque luoghi.
+- **Misure** (tre partite automatiche, 2, 3 e 4 mostri, nessun errore): la quarta roccaforte cade fra 8:02 e 9:50, con la quinta quasi vuota quando la prova si ferma (9:26, 10:58, 11:27). Con tre roccaforti si finiva in 6-7 minuti. Restano circa 8 minuti prima delle 20:00: li devono riempire attività ed eventi, che sono altri pezzi. Battuti al secondo da 5 (la prima) a 22. Vivi insieme al massimo 301 (il limite è 300, più un guardiano). La brughiera nasce in circa 0,1 secondi.
+- Da guardare giocando: il bot ha fermato solo 2 gruppi di fuggiaschi su 30, e così le ultime roccaforti arrivano a 1200-1600 nemici.
+- **Non c'è ancora** la cosa speciale di ogni luogo (fulmine, getti, campana, pala, ombra, fango che rallenta): è un pezzo a parte. Gli fps sul PC di Davide non sono misurati.
