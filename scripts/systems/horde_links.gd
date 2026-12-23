@@ -675,6 +675,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		shot.active = LinkRules.active_at(moves, gems, place)
 		shot.gem = gems[place]
 		shot.strikes = move.strikes_at_launch()
+		shot.last = place == moves.size() - 1
 		# Come fa la Squadra al lancio vero: il punto mirato non è allargato.
 		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, forecast.opens_eyes, a, aims[place * 2 + 1], self)
 		shot.point = LaunchForecast.aimed_point(aimed)
@@ -689,9 +690,9 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
 		scales.append(scale)
 		# Perno tira da quando la mossa si chiude: chi non colpisce subito, le altre
-		# dopo un attimo o quando parte la prossima, che quindi trova i legati
-		# ancora in viaggio. Linfa e Chiusura non cambiano né i fili né i posti.
-		var wait: float = maxf(forecast.interval, minf(shot.landing, links_config.landing_wait_max))
+		# dopo un attimo. La prossima lo aspetta, al massimo landing_wait_max: con
+		# un colpo lento può trovare i legati ancora in viaggio. Linfa e Chiusura non cambiano né i fili né i posti.
+		var wait: float = maxf(forecast.interval, shot.wait_seconds(links_config))
 		var left: float = maxf(wait - shot.landing - links_config.settle_seconds, 0.0) if shot.strikes else wait
 		_rehearse_travel(wait - left)
 		if _went_wide(shot):

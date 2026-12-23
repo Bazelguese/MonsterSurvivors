@@ -48,10 +48,13 @@ extends Resource
 @export var burst_damage: float = 0.0
 
 @export_group("Raffica")
-## Attesa massima (secondi di gioco) di un colpo in ritardo prima della mossa dopo.
+## Attesa massima (secondi di gioco) della mossa dopo un colpo in ritardo o Perno.
 @export var landing_wait_max: float = 0.0
 ## Dopo quanti secondi di gioco dal suo primo colpo una mossa si chiude.
 @export var settle_seconds: float = 0.0
+## Quanto dura al massimo una tirata di Perno: la mossa dopo la aspetta. Deve
+## bastare a fare pull_max alla velocità delle spinte (KNOCKBACK_SPEED dell'orda).
+@export var pull_seconds: float = 0.0
 ## Cadute lungo i fili: Focus e carica dell'All-Out al massimo per raffica.
 @export var linked_focus_max: int = 0
 @export var linked_charge_max: int = 0

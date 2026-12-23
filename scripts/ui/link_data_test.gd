@@ -96,6 +96,7 @@ func _check_config() -> void:
 	_check(_near(config.grace_seconds, 2.0) and _near(config.close_seconds, 8.0), "fili 2 s, 8 s con Chiusura")
 	_check(_near(config.anchor_seconds, 3.0) and _near(config.sap_max, 0.15) and _near(config.harvest_max, 40.0), "Ancora 3 s, Linfa al massimo 15%, Raccolto al massimo 40 Focus")
 	_check(_near(config.growth_cap, 2.2) and _near(config.landing_wait_max, 1.0) and _near(config.settle_seconds, 0.25), "tetto 2,2, attesa al massimo 1 s, assestamento 0,25 s")
+	_check(config.pull_seconds * Horde.KNOCKBACK_SPEED > config.pull_max and config.settle_seconds + config.pull_seconds <= config.landing_wait_max, "la tirata più lunga di Perno finisce entro la sua attesa, che sta nel massimo")
 	_check(config.linked_focus_max == 25 and config.linked_charge_max == 20, "cadute lungo i fili: 25 Focus e 20 di carica")
 
 

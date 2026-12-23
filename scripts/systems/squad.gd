@@ -150,8 +150,8 @@ signal link_shot_started(shot: LinkShot)
 ## del loro posto e il resto in TechniqueData.forecast; aims ha due punti per
 ## mossa, quelli mirati.
 signal link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array)
-## Colpi legati: la mossa appena partita arriva dopo, e ce n'è un'altra in
-## coda, che aspetta seconds secondi di gioco.
+## Colpi legati: la mossa appena partita arriva dopo, o ha Perno e deve finire
+## di tirare, e ce n'è un'altra in coda, che aspetta seconds secondi di gioco.
 signal landing_awaited(seconds: float)
 ## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
 ## la squadra e di nuovo ogni volta che una cambia (set_passive).
@@ -443,7 +443,7 @@ var _burst_slots: PackedInt32Array = PackedInt32Array()
 var _burst_launched: int = 0
 # Colpi legati: le mosse della raffica già partite davvero (chi è uscito dalla
 # coda non c'è) con la loro gemma, i nemici legati adesso, e i secondi di gioco
-# che mancano al colpo lento appena partito.
+# che mancano prima che possa partire la prossima (LinkShot.wait_seconds).
 var _shot_moves: Array[TechniqueData] = []
 var _shot_gems: Array[MoveGemData] = []
 var _linked: int = 0
@@ -3559,8 +3559,8 @@ func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
 	shot.point = LaunchForecast.aimed_point(points)
 	shot.landing = technique.landing_seconds(_hold_position[monster], points[0])
 	link_shot_started.emit(shot)
-	if shot.landing > 0.0 and not shot.last:
-		_landing_wait = minf(shot.landing, links_config.landing_wait_max)
+	_landing_wait = shot.wait_seconds(links_config)
+	if _landing_wait > 0.0:
 		landing_awaited.emit(_landing_wait)
 	# L'annuncio chiude la mossa prima e può spezzare la catena: i legati si
 	# contano solo adesso (Valanga).

@@ -37,7 +37,7 @@ const SHOT_LIMIT: float = 60.0
 const RANDOM_QUEUES: int = 20
 const RANDOM_ALTERATIONS: int = 40
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 69
+const EXPECTED: int = 74
 
 var _wheel: TechniqueWheel
 var _aim: AimPreview
@@ -208,9 +208,12 @@ func _give(monster: int, moves: Array[TechniqueData]) -> void:
 		_given[move] = monster
 
 
-# Senza i gorghi rimasti dalle prove prima, che trascinerebbero questi nemici.
+# Senza i gorghi e le barriere rimasti dalle prove prima, che trascinerebbero o
+# fermerebbero questi nemici.
 func _enemies(points: PackedVector2Array) -> void:
 	_horde._pulls.clear()
+	_combat._barriers.clear()
+	_combat._emit_barriers()
 	super(points)
 
 
@@ -462,18 +465,27 @@ func _check_fast_leaves() -> void:
 
 
 # Le mosse che non colpiscono non legano, ma i loro caratteri agiscono sui legati
-# che ci sono: Perno li tira al punto mirato, e la mossa dopo li trova lì o ancora
-# in viaggio, se vengono da lontano; Linfa e Chiusura non li toccano. Qui i nemici non sono inchiodati (solo fermi) e le
-# pause sono quelle vere: la tirata deve avere il tempo di finire.
+# che ci sono: Perno li tira al punto mirato, e la mossa dopo li aspetta lì, anche
+# se vengono da lontano; Linfa e Chiusura non li toccano. Qui i nemici non sono
+# inchiodati (solo fermi) e le pause sono quelle vere.
 func _check_not_striking() -> void:
 	for pause: String in _pauses:
 		_time.config.set(pause, _pauses[pause])
 	for move: TechniqueData in [BEAR_TRAP, HEDGEHOG, HONEYPOT, SECOND_WIND]:
-		await _check_pull(move, FLARE, 1, 7)
+		# Hedgehog alza un muro attorno al mostro, che spinge via chi sta lì.
+		if move != HEDGEHOG:
+			await _check_pull(move, FLARE, 1, 7)
 		await _check_pull(move, FLARE, 0, 6)
-	# Tirati da troppo lontano: la mossa dopo parte che sono ancora per strada.
-	await _check_pull(HONEYPOT, FLARE, 1, 1, _at(-2.5, 2.0))
+	# Tirati da lontano: la mossa dopo parte quando sono arrivati.
+	await _check_pull(HONEYPOT, FLARE, 1, 7, _at(-2.5, 2.0))
 	await _check_striking_pull()
+	await _check_pull_waits()
+	# Le pause vere non cambiano l'attesa, che è in tempo di gioco: qui sono corte
+	# solo per non metterci minuti.
+	_hurry()
+	await _check_every_pull()
+	for pause: String in _pauses:
+		_time.config.set(pause, _pauses[pause])
 	# Chi è inchiodato da Ancora non si fa tirare.
 	await _check_pull(BEAR_TRAP, EVIL_EYE, 1, 1)
 	for second: MoveCharacterData.Id in [TRAIT.SAP, TRAIT.CLOSER]:
@@ -515,23 +527,95 @@ func _check_pull(move: TechniqueData, opener: TechniqueData, strays: int, expect
 	_check(wrong.is_empty() and _shots[1].active.has(TRAIT.PIVOT) and _shots[1].strikes == move.strikes_at_launch() and said.reach[2] == expected, "%s con Perno dopo %s, %d slegati: Ball Lightning ne prende %d, come detto" % [move.display_name, opener.display_name, strays, expected], [wrong, said.reach, said.broken])
 
 
-# Una mossa di Perno che colpisce tira solo quando parte la prossima, che trova i
-# legati ancora dov'erano; quella dopo li trova arrivati.
+# Perno su una mossa che colpisce: la prossima parte quando ha finito di tirare,
+# e trova i legati attorno al suo centro.
 func _check_striking_pull() -> void:
-	for moves: Array in [[FLARE, SINKHOLE, BALL], [FLARE, SINKHOLE, SECOND_WIND, BALL]]:
+	_give(0, [FLARE])
+	_give(1, [SINKHOLE])
+	_give(2, [BALL])
+	_enemies(_ring(_at(5.0), 6))
+	await _open()
+	await _line_up([[FLARE, _at(5.0)], [SINKHOLE, _at(2.9)], [BALL, _at(0.2)]])
+	var said: Dictionary = _answer
+	await _fire(3)
+	var wrong: Array = _differences([FLARE, SINKHOLE, BALL], said)
+	_check(wrong.is_empty() and _shots[1].active.has(TRAIT.PIVOT) and said.reach == PackedInt32Array([6, 6, 6]), "Sinkhole tira: la mossa dopo li trova arrivati", [wrong, said.reach, said.broken])
+	_check(_waits.size() == 1 and _near(_waits[0], CONFIG.settle_seconds + CONFIG.pull_seconds), "e parte quando la tirata è finita", _waits)
+
+
+# Quando si aspetta e quando no.
+func _check_pull_waits() -> void:
+	for moves: Array in [[SINKHOLE, FLARE, BALL], [FLARE, BALL, SINKHOLE]]:
+		await _fire_three(moves)
+		_check(_waits.is_empty(), "Sinkhole %s: nessuna attesa in più" % ("per prima" if moves[0] == SINKHOLE else "per ultima"), _waits)
+	await _fire_three([FLARE, HONEYPOT, BALL])
+	_check(_waits.size() == 1 and _near(_waits[0], CONFIG.pull_seconds), "Honeypot: si aspetta solo la tirata", _waits)
+	# Un colpo lento con Perno: la somma si ferma al massimo.
+	await _fire_three([FLARE, POWDER_KEG, BALL], true)
+	_check(_shots[1].active.has(TRAIT.PIVOT) and _waits.size() == 1 and _near(_waits[0], CONFIG.landing_wait_max), "Powder Keg con Perno: mai più del massimo", _waits)
+	_squad.set_gem(_slot(POWDER_KEG), null)
+	turn_on(_game, null)
+	await _fire_three([FLARE, SINKHOLE, BALL])
+	_check(_waits.is_empty() and _launches.size() == 3 and _near(_launches[2].clock - _launches[1].clock, _squad.config.launch_interval, 0.06), "spenti: nessuna attesa dopo Sinkhole", _waits)
+	turn_on(_game, CONFIG)
+
+
+func _fire_three(moves: Array, pivot: bool = false) -> void:
+	for k: int in 3:
+		_give(k, [moves[k]])
+	if pivot:
+		_give_second(moves[1], TRAIT.PIVOT)
+	_enemies(_ring(_at(5.0), 6))
+	await _open()
+	for move: TechniqueData in moves:
+		_squad.on_technique_confirmed(_slot(move), _at(5.0), _at(5.0))
+	await _fire(3)
+
+
+# Ogni mossa che può avere Perno, anche quelle in più pezzi: quando parte la
+# prossima si è chiusa e nessuno è ancora in viaggio, nemmeno chi viene da lontano.
+func _check_every_pull() -> void:
+	var late: Array = []
+	var hits: int = 0
+	var capped: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in _catalog():
+		if move == FLARE or move == BALL:
+			continue
+		var own: bool = move.character != null and move.character.id == TRAIT.PIVOT
+		if not own and not LinkRules.second_characters(move, CONFIG).any(func(c: MoveCharacterData) -> bool: return c.id == TRAIT.PIVOT):
+			continue
 		_give(0, [FLARE])
-		_give(1, [SINKHOLE, SECOND_WIND])
+		_give(1, [move])
 		_give(2, [BALL])
-		_squad.set_gem(_slot(SECOND_WIND), null)
-		_gem(FLARE, GEM.FOURTH)
-		_enemies(_ring(_at(5.0), 6))
+		if not own:
+			_give_second(move, TRAIT.PIVOT)
+		var home: Vector2 = _squad._world_positions[1]
+		_enemies(_ring(home + Vector2(1.0, 0.0), 6) + _ring(home + Vector2(9.0, 0.0), 4))
 		await _open()
-		await _line_up(moves.map(func(move: TechniqueData) -> Array: return [move, _at(5.0) if move == FLARE else _at(2.9) if move == SINKHOLE else _at(0.2)]))
-		var said: Dictionary = _answer
-		await _fire(moves.size())
-		var wrong: Array = _differences(moves, said)
-		_check(wrong.is_empty() and _shots[1].active.has(TRAIT.PIVOT) and said.reach[1] == 6 and said.reach[-1] == (6 if moves.size() == 4 else 0), "Sinkhole tira: %s" % ("la mossa subito dopo non li trova ancora" if moves.size() == 3 else "due mosse dopo sono arrivati"), [wrong, said.reach, said.broken])
-	_squad.set_gem(_slot(FLARE), null)
+		# Tutti già legati, anche i lontani.
+		for i: int in _horde._count:
+			_horde._link[i] = 1
+		_horde._link_order = 1
+		_horde._links_left = CONFIG.grace_seconds
+		await _line_up([[FLARE, home + Vector2(1.0, 0.0)], [move, home + Vector2(1.0, 0.0)], [BALL, home + Vector2(1.0, 0.0)]])
+		await _fire(3)
+		_squad.set_gem(_slot(move), null)
+		var full: float = _shots[1].landing + (CONFIG.settle_seconds if move.strikes_at_launch() else 0.0) + CONFIG.pull_seconds
+		if full > CONFIG.landing_wait_max:
+			capped.append(move.display_name)
+		elif _shots[1].hit or not move.strikes_at_launch():
+			hits += 1
+			if _launches[2].moving > 0:
+				late.append([move.display_name, _launches[2].moving])
+		if _waits.size() != 1 or not _near(_waits[0], minf(full, CONFIG.landing_wait_max)):
+			late.append([move.display_name, "attesa", _waits.duplicate()])
+	_check(hits > 40 and late.is_empty(), "Perno su ogni mossa: la prossima parte a tirata finita (%d mosse; oltre il massimo: %s)" % [hits, ", ".join(capped)], late)
+
+
+# Quanti nemici sono ancora in viaggio quando parte ogni mossa.
+func _on_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	super(slot, technique, origin, a, b)
+	_launches[-1].moving = Array(_horde._knock.slice(0, _horde._count)).filter(func(knock: Vector2) -> bool: return knock != Vector2.ZERO).size()
 
 
 func _give_second(move: TechniqueData, second: MoveCharacterData.Id) -> void:

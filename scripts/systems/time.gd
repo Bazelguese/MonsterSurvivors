@@ -315,8 +315,8 @@ func on_linked_knocked_down(count: int) -> void:
 
 
 ## Da collegare al segnale landing_awaited della squadra: il colpo appena
-## partito arriva fra seconds secondi di gioco. La carica del prossimo, che
-## fermerebbe il gioco e quindi il volo, comincia solo dopo.
+## partito arriva (o finisce di tirare, con Perno) fra seconds secondi di gioco.
+## La carica del prossimo, che fermerebbe il gioco, comincia solo dopo.
 func on_landing_awaited(seconds: float) -> void:
 	_landing_left = seconds
 

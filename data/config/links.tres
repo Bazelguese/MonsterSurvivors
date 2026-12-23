@@ -51,6 +51,7 @@ burst_radius = 2.2
 burst_damage = 0.6
 landing_wait_max = 1.0
 settle_seconds = 0.25
+pull_seconds = 0.4
 linked_focus_max = 25
 linked_charge_max = 20
 preview_seconds = 0.08

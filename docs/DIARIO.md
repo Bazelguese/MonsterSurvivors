@@ -3635,7 +3635,7 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Corretto un difetto del passo L3.** I rovi di Frond Fan pungono dopo un quarto di secondo, proprio quando la mossa finisce di contare: ogni tanto valevano come il lancio. Ora legano e basta, come il fuoco a terra.
 - Aperto: il passo L7, le carte delle gemme. I due suoni, i colori e la grandezza delle scritte li giudica Davide.
 - **Dopo la revisione (2026-12-23):**
-  - La previsione conta anche la tirata di Perno delle mosse che non colpiscono (Bear Trap, Hedgehog, Honeypot, o una mossa con Doppia natura), e quanta strada i nemici hanno fatto quando parte la mossa dopo.
+  - La previsione conta anche la tirata di Perno delle mosse che non colpiscono (Bear Trap, Hedgehog, Honeypot, o una mossa con Doppia natura).
   - "Colpiti" è lo stesso numero nel riquadro della mira, nella coda, sulle schede e nel totale; se nell'area ce ne sono di meno, il riquadro scrive a parte "N nell'area".
   - Con 300 nemici la previsione costa circa un terzo di prima.
-- **Da decidere con Davide:** Perno su una mossa che colpisce (Sinkhole, Dust Devil, Maelstrom, Grapple) tira solo quando parte la mossa dopo. Quella quindi trova i nemici ancora dov'erano, e il vantaggio arriva due mosse più tardi. Il gioco faceva già così; adesso la previsione lo dice.
+- **Perno aiuta subito la mossa dopo (2026-12-23):** se una mossa con Perno acceso non è l'ultima, la raffica aspetta che abbia finito di tirare: 0,65 secondi di gioco se colpisce, 0,4 se no, mai più di 1 (`pull_seconds` in `data/config/links.tres`). Così la mossa dopo trova i nemici già raccolti. Con Grapple la previsione può dire meno del vero, perché li trascina anche verso il mostro.

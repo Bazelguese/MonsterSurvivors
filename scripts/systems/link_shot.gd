@@ -50,6 +50,20 @@ func has(id: MoveCharacterData.Id) -> bool:
 	return active.has(id)
 
 
+## Quanti secondi di gioco aspetta la mossa dopo, prima di partire (0 = niente):
+## che il colpo arrivi e, con Perno, che si chiuda e abbia finito di tirare. Lo
+## usano la squadra e l'anteprima.
+func wait_seconds(config: LinksConfig) -> float:
+	if last:
+		return 0.0
+	var seconds: float = landing
+	if has(MoveCharacterData.Id.PIVOT):
+		seconds += config.pull_seconds
+		if strikes:
+			seconds += config.settle_seconds
+	return minf(seconds, config.landing_wait_max)
+
+
 func has_gem(id: MoveGemData.Id) -> bool:
 	return gem != null and gem.id == id
 
