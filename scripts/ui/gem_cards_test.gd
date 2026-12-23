@@ -16,7 +16,7 @@ const SHARES_ON: Array[float] = [0.0, 0.25, 0.15, 0.09, 0.06, 0.09, 0.09, 0.15, 
 const SHARES_OFF: Array[float] = [0.0, 0.25, 0.15, 0.09, 0.09, 0.15, 0.09, 0.18, 0.0]
 const DRAWS: int = 2000
 const TOLERANCE: float = 0.02
-const EXPECTED: int = 45
+const EXPECTED: int = 49
 
 var _progression: ProgressionSystem
 var _screen: LevelUpScreen
@@ -66,6 +66,7 @@ func _run() -> void:
 	await _check_stale_at_first_level()
 	await _check_stale_other_ways()
 	await _check_signature_gem()
+	await _check_debug_key()
 	_finish("Colpi legati, le carte gemma", EXPECTED)
 
 
@@ -552,6 +553,40 @@ func _check_signature_gem() -> void:
 	_progression.card_applied.emit(card)
 	await _frames(3)
 	_check(_squad._technique_gems[_index(1, move)] == card.gem, "e la Squadra la mette sulla firma")
+
+
+# F9 (debug): una gemma a caso su una mossa di chi è in campo, come da una carta.
+func _check_debug_key() -> void:
+	await _close_offers()
+	var wrong: Array = []
+	var moves: Dictionary = {}
+	var kinds: Dictionary = {}
+	for n: int in 40:
+		var before: Array[MoveGemData] = _squad._technique_gems.duplicate()
+		await _key(KEY_F9)
+		var changed: Array = range(before.size()).filter(func(k: int) -> bool: return _squad._technique_gems[k] != before[k])
+		if changed.size() != 1:
+			wrong.append([n, changed])
+			continue
+		var k: int = changed[0]
+		var gem: MoveGemData = _squad._technique_gems[k]
+		var useful: Array = LinkRules.useful_gems(_squad._technique_sources[k], CONFIG).map(func(one: MoveGemData) -> int: return one.id)
+		if not useful.has(gem.id) or _squad._is_out(_squad._technique_owner[k]) or (before[k] != null and before[k].id == gem.id) or (gem.id == GEM.DOUBLE) != (gem.second != null):
+			wrong.append([n, k, gem.display_name])
+		moves[k] = true
+		kinds[gem.id] = true
+	_check(wrong.is_empty(), "F9: ogni volta una gemma permessa su una mossa sola di chi è in campo", wrong)
+	_check(moves.size() > 3 and kinds.size() > 3, "a caso", [moves.keys(), kinds.keys()])
+	var gems: Array[MoveGemData] = _squad._technique_gems.duplicate()
+	_level_up_now()
+	await _key(KEY_F9)
+	_check(_progression._choosing and _squad._technique_gems == gems, "con le carte aperte non fa niente")
+	await _close_offers()
+	gems = _squad._technique_gems.duplicate()
+	turn_off(_game)
+	await _key(KEY_F9)
+	_check(_squad._technique_gems == gems, "coi colpi legati spenti nemmeno")
+	turn_on(_game, CONFIG)
 
 
 # --- Le schermate -----------------------------------------------------------------

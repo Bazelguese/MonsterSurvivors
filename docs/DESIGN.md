@@ -353,7 +353,7 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 
 1. Premi Focus (Spazio): il tempo scende al 10% (provato prima il 15%; il 10% è quello di The Bureau, scelto da Davide il 2026-12-03) e compare una ruota con le 6 tecniche dei 3 mostri. *Con il roster nuovo (2026-12-02) la ruota diventa a due livelli: si apre sui 3 mostri e, scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, o passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo).* Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus. *Dal 2026-12-03 (Davide: la ruota era troppo ingombrante) al posto della ruota c'è una lista in stile Octopath, vedi "Il menu del Focus" qui sotto.*
 2. Scegli una tecnica con il clic sinistro: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
-3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**. **Sequenze** (deciso da Davide il 2026-12-05; prima era una per mostro): lo stesso mostro può mettere in coda più tecniche, purché diverse; ognuna in più costa 10 Focus in più per ogni sua tecnica già in coda (25, poi 35, poi 45: segnaposto, `focus_cost_repeat` in `time.tres`); resta fermo finché non ha lanciato l'ultima. La lista mostra il costo di una tecnica in più ("pronta · 35"), così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
+3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3; 4 con la gemma Quarta corda, vedi "I colpi legati"), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**. **Sequenze** (deciso da Davide il 2026-12-05; prima era una per mostro): lo stesso mostro può mettere in coda più tecniche, purché diverse; ognuna in più costa 10 Focus in più per ogni sua tecnica già in coda (25, poi 35, poi 45: segnaposto, `focus_cost_repeat` in `time.tres`); resta fermo finché non ha lanciato l'ultima. La lista mostra il costo di una tecnica in più ("pronta · 35"), così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
 5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,35 s di gioco l'una dall'altra (prima 0,25 s, poi 0,7 s con la raffica un colpo alla volta; 0,35 s deciso da Davide il 2026-12-04 perché la presentazione prendeva troppo tempo), nell'ordine della coda. Con il ralenti sul colpo, circa 0,6 s veri tra un colpo e l'altro.
 
@@ -403,6 +403,76 @@ Raggio e gittata sono anche un asse di crescita: le carte di level-up possono al
 - Durante il Focus il domatore non si muove, così il rallentamento non diventa una schivata gratis.
 - Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale: un tasto per tecnica (da 1 a 6), mirate verso il cursore, senza passare dalla coda e senza spendere Focus. Il Focus regala tempo per mirare e per decidere l'ordine. *Deciso da Davide il 2026-12-02, con il roster nuovo: il lancio diretto sparisce, le tecniche si lanciano solo dal Focus e fuori dal Focus i mostri usano solo l'attacco base. Da tenere d'occhio giocando: con la barra vuota non si lancia nessuna tecnica.*
 - Consumo e ricarica stanno in un'impostazione di difficoltà: più Focus rende il gioco tattico, meno lo rende puro action.
+
+### I colpi legati
+
+*Idea nata con Davide e progetto approvato da lui il 2026-12-22, dopo una demo che gli è piaciuta; nel gioco dal 2026-12-23. Serve a dare un motivo per fermarsi a decidere: **l'ordine e la mira dei colpi cambiano quello che succede**, invece di essere solo un numero più grande. I numeri sono segnaposto e stanno in `data/config/links.tres`, nei file dei caratteri (`data/characters/`) e in quelli delle gemme (`data/gems/`).*
+
+**Il filo:**
+
+1. Chi è preso da un colpo della raffica resta **legato** agli altri presi, con un filo dorato. Al massimo 20 nemici insieme.
+2. Se il colpo dopo tocca **almeno un legato, arriva a tutti**: danno intero, debolezze, stati, spinte e reazioni compresi.
+3. Se prende solo nemici slegati, **la catena si spezza** e ricomincia da loro.
+4. Se non colpisce nessuno (scudi, potenziamenti, trappole appena posate, creature, barriere, esche) non lega e non spezza.
+5. **Se un legato muore, il suo filo passa** al nemico slegato più vicino, entro 6 unità. Se muore un élite il filo si perde.
+6. Dopo l'ultimo colpo i fili restano 2 secondi. Se intanto si riapre il Focus si fermano ad aspettare, e la nuova raffica continua la stessa catena.
+7. **I colpi arrivano nell'ordine della coda:** se una mossa colpisce in ritardo (scoppi a tempo, salti, scavi) quella dopo la aspetta, al massimo 1 secondo. Aspetta anche che una mossa con Perno abbia finito di tirare, così trova i nemici già raccolti.
+
+Delle mosse che colpiscono più volte (fuoco a terra, piogge) corre lungo i fili solo il primo colpo; gli altri legano e basta. Le trappole che scattano, le creature e gli aghi non legano e non spezzano. Attacchi base e All-Out non legano e non spezzano mai.
+
+**Gli élite** si legano e prendono il danno, ma un colpo arrivato lungo il filo non riempie la loro barra dello Squilibrio: per metterli a terra bisogna colpirli davvero. Non si trascinano e non si inchiodano.
+
+**I caratteri.** Ogni mossa ha **un carattere fisso**, che vale solo nel posto giusto della coda. Sono 12; quale mossa ha quale carattere è in `MOSSE.md`, sezione 10.
+
+| Carattere | Quando vale | Cosa fa | Numeri |
+| --- | --- | --- | --- |
+| **Apripista** | se è la prima | è molto più grande, quindi lega più nemici | 1,6 volte |
+| **Ancora** | se è la prima | inchioda i nemici presi | 3 secondi |
+| **Spalla** | se ne ha una dopo | la mossa dopo è molto più grande | 1,6 volte |
+| **Perno** | se è in mezzo | trascina tutti i legati verso il suo centro | fino a 6 unità |
+| **Valanga** | se non è la prima | più legati ci sono, più è grande | +7% per legato |
+| **Linfa** | se non è la prima | cura il domatore per ogni legato | 1% della vita a legato, al massimo 15% a mossa |
+| **Miccia** | se non è la prima | se fa reagire un nemico, reagiscono tutti i legati | — |
+| **Chiusura** | se è l'ultima | i fili restano di più, e un attacco base su un legato arriva a tutti | 8 secondi |
+| **Detonatore** | se è l'ultima | ogni legato scoppia e ferisce chi ha attorno, poi i fili finiscono | 60% del danno, raggio 2,2 |
+| **Raccolto** | se è l'ultima | ogni nemico che muore ridà Focus | 4 a nemico, al massimo 40 a mossa |
+| **Gancio** | sempre | anche se manca i legati, li prende tutti e non spezza | — |
+| **Domino** | sempre | se uno va a terra, vanno a terra tutti i legati | — |
+
+Se una mossa esce dalla coda (il mostro va KO o si cambia con la riserva), i posti si ricontano su quelle rimaste.
+
+**I limiti:**
+
+- Una mossa non diventa mai più di **2,2 volte** la sua misura fuori dalla raffica (carte comprese), contando insieme caratteri e potenziamenti "Raffica". Linee e coni si allungano della metà di quanto si allargano.
+- Le cadute lungo i fili ricaricano Focus e All-Out come sempre, ma al massimo **25 Focus e 20 di carica per raffica**: senza, un colpo solo su 20 nemici deboli riempirebbe la barra. Quelle di Domino non ricaricano niente.
+
+**Le gemme.** Una gemma è un bonus che si mette su una mossa, anche firma, e dura tutta la partita. Arriva dalle carte del level-up (scelto da Davide; vedi Level-up) e ha sempre un prezzo.
+
+| Gemma | Cosa dà | Prezzo |
+| --- | --- | --- |
+| **Doppia natura** | un secondo carattere, scritto sulla carta | costa 10 Focus in più |
+| **Specchio** | vale anche il carattere della mossa prima | costa 10 Focus in più |
+| **Quarta corda** | con lei in coda ci stanno 4 mosse, e ripetere un mostro non costa di più | ricarica una volta e mezza più lunga |
+| **Richiamo** | se è l'ultima, torna subito pronta | costa 10 Focus in più |
+| **Testarda** | il suo carattere vale in qualunque posto | fa un quarto di danno in meno |
+| **Staffetta** | la mossa dopo non costa Focus | questa fa metà danno |
+| **Filo lungo** | lega anche i vicini di chi colpisce, entro 2,5 unità | ricarica una volta e mezza più lunga |
+| **Nodo doppio** | i legati prendono due volte il colpo dopo | ricarica una volta e mezza più lunga |
+| **Prestito** | non costa Focus | dopo di lei i fili si spezzano, anche se non colpisce nessuno |
+
+- **Una sola per mossa:** una nuova prende il posto della vecchia. Non conta fra i 3 tipi di potenziamento.
+- **Non si sposta.** Resta sulla mossa quando il mostro evolve o va in riserva; si perde se la mossa viene sostituita o se il mostro lascia la squadra. La schermata lo dice prima di scegliere.
+- **"Non costa Focus" vuol dire zero,** anche a barra vuota: niente costo in più per lo stesso mostro né per la gemma.
+- **Togliendo una mossa dalla coda** torna quello che si era pagato. Se si toglie Staffetta dopo che ha regalato la mossa seguente, torna solo quello che avanza. Se si toglie Quarta corda con quattro mosse in coda, le altre tre restano (deciso con Davide il 2026-12-22). Se il mostro va KO il Focus è perso, come sempre.
+
+**Cosa si vede:**
+
+- **Dove si sceglie una mossa** (squadra, mossa da imparare, carta "mossa nuova", evoluzione, patto): il suo carattere con la frase, ed eventualmente la gemma.
+- **Nella lista del Focus:** carattere e gemma accanto a ogni mossa, e il costo vero, gemme comprese. La frase intera solo per la mossa scelta.
+- **Nella coda:** il carattere con un pallino pieno se vale in quel posto, vuoto se no; e quanti nemici prende ("prende 7", "arriva a 14" o, in rosso, "si spezza"). **Il numero è una stima:** conta i nemici dove sono adesso, senza sapere chi morirà o si sposterà. Le mosse che non colpiscono subito non scrivono nessun numero.
+- **Sul campo:** nel Focus la rete dei fili come sarebbe dopo la coda e la mossa che si sta mirando, e l'area grande quanto sarà davvero. Nella raffica i fili veri, una luce che ci corre sopra, "14 LEGATI" o "CATENA SPEZZATA", con un suono per ciascuno.
+
+**Nel duello col boss** niente di questo vale: né fili, né caratteri, né gemme.
 
 ## All-Out Attack e classi
 
@@ -552,9 +622,11 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% sono decise (Davide, 2026-12-04; segnaposto): mossa nuova 15%, potenziamento di una mossa 30%, statistica 25%, +1 livello 15%, esperienza 15% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Lava Flow: il fuoco resta a terra più a lungo (potenziamento di durata); +1 livello a un mostro |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% (segnaposto; Davide, 2026-12-04, cambiate il 2026-12-22 per fare posto alle gemme): mossa nuova 15%, potenziamento di una mossa 25%, statistica 15%, +1 livello 15%, esperienza 10%, gemma 20% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Lava Flow: il fuoco resta a terra più a lungo (potenziamento di durata); +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
+
+**La carta gemma** (Davide, 2026-12-22): dice già mostro, mossa e gemma, a sinistra quella di prima e a destra la nuova, col prezzo; cosa fanno le gemme è in Sistema Focus, "I colpi legati". Al primo level-up **una delle tre carte è sempre una gemma**, così le combinazioni cominciano presto. Non escono gemme inutili o gratis: una mossa che non colpisce non riceve Filo lungo, una che non fa danno non riceve Staffetta né Testarda, e Testarda non va su Gancio, Domino e Spalla, dove non cambierebbe niente. Doppia natura propone solo caratteri adatti alla mossa, mai quello che ha già.
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
@@ -664,6 +736,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
 - [x] Com'è il boss: un duello a turni in una schermata a parte (Davide, 2026-12-19; vedi Il boss: duello a turni).
 - [ ] Il duello col boss, da giudicare giocando: se il tasto a tempo è divertente; gli abbinamenti reazione-effetto; cosa della partita deve ancora passare nel duello (regole delle classi, passive, alterazioni, carte); se dopo il duello si torna a una partita nuova con la stessa squadra o alla scelta della squadra; quale boss vero, al posto di quello di prova.
+- [ ] I colpi legati, da giudicare giocando: se si apre il Focus per provare una combinazione, e se la stessa coda in ordine diverso dà risultati diversi che si vedono; numeri, suoni e colori sono segnaposto.
 
 ## Decisioni prese durante lo sviluppo
 
@@ -762,3 +835,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Stile "Manifesto" per le schermate di scelta (Davide, 2026-12-22):** viste le schermate rifatte, "è la strada giusta però mi sembra ancora un po' povero": vuole disposizioni e forme nuove, "un aspetto più moderno e meno standard, più particolare, più stiloso", e più scena e creatura. Fra tre stili proposti (Tagli, Costellazione, Manifesto) ha scelto **Manifesto** ("per ora di restare per C"): metà schermo è un **poster** del colore della scelta in evidenza, tagliato in diagonale, con la creatura grande ritagliata come un adesivo, il suo nome e la frase intera; le scelte sono **fasce larghe a scalare** sulla destra, col tasto grande, il titolo e il foglietto bianco coi numeri "prima ▶ dopo"; passando col mouse su una fascia il poster mostra a chi va. Vale per tutte le schermate di scelta, anche quelle già rifatte. Caratteri, colori e regole del gioco non cambiano. Gli altri due stili restano come idee (gli sono piaciuti tutti).
 - **Telecamera libera (Davide, 2026-12-22):** il mouse gira la telecamera tutto attorno al domatore e ne cambia di poco l'inclinazione (35-50°); WASD segue lo sguardo. Il cursore è nascosto mentre si gioca e torna nel Focus e nelle schermate in cui si sceglie. Focus e raffica tengono l'angolo in cui si stava guardando: la rotazione automatica di 20° è spenta. T passa a "gira solo col tasto destro", Esc libera il cursore. Il seguito (zone rotonde, colline dolci) è in `docs/PIANO_RILIEVO.md`. All'avvio gira **sempre** col mouse (scelto da Davide il 2026-12-22); T passa a "solo col tasto destro".
 - **Colline (Davide, 2026-12-22: "Colline sì, le voglio", "Metti le colline"):** l'arena ha colline dolci, alte fino a 3 e mai più ripide di 30°, su una sola mappa disegnata a mano, con la partenza in una radura piatta. L'altezza si vede e basta: stessa velocità, stessi danni, stesse distanze, niente salto. Niente altopiani né pareti, così l'orda raggiunge sempre il domatore. La disposizione è una proposta di Claude, da ritoccare. Vedi `PIANO_RILIEVO.md`.
+- **Colpi legati (Davide, 2026-12-22):** il Focus gli sembrava un rallentamento quasi inutile; voleva un motivo per mettersi lì a decidere i colpi, che non fosse solo un numero più grande. I nemici presi da un colpo della raffica restano legati e il colpo dopo arriva a tutti; ogni mossa ha un carattere che vale secondo il posto in coda; le gemme, prese dalle carte del level-up, cambiano le regole di una mossa. Scartate da lui le ricette da imparare a memoria e le regole per una mossa sola. Costruito in nove passi, nel gioco dal 2026-12-23. Scelte di Claude durante la costruzione: la mossa dopo aspetta che Perno abbia finito di tirare; Prestito spezza anche se non colpisce; il numero accanto alla coda è una stima. Vedi Sistema Focus, "I colpi legati", e Level-up.

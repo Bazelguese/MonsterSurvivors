@@ -3730,3 +3730,28 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Fatto.** Coi colpi legati accesi, il carattere si legge dovunque si sceglie una mossa: nella fascia delle mosse sopra la frase "Nel duello" (carta mossa nuova, mossa da imparare, evoluzione, patto), sul nome della mossa nella scelta della squadra (e per intero sul poster passandoci sopra), e per intero, con la gemma e il suo prezzo, nel foglietto in fondo alla lista del Focus. Sostituendo una mossa con una gemma la schermata dice "GEMMA PERSA"; lasciando un mostro nel patto dice quali gemme si perdono. Nella partita normale è ancora tutto spento e le schermate sono quelle di prima.
 - **Scelte.** Il carattere non si rimpicciolisce e non si taglia: si alza la fascia. Nelle pagine "quale mossa lascia" le quattro fasce diventano ancora più basse per stare sopra la striscia dei mostri.
 - **Aperto.** Nelle fasce più basse a 1280x720 la frase del duello è piccola. L9 accende `links_config` nella partita.
+
+## 2026-12-23 — Colpi legati, passo L9: nella partita vera
+
+- **Fatto.** I colpi legati sono accesi nel gioco: fili, caratteri e gemme valgono in ogni partita. La demo (tasto G nella schermata della squadra) è stata tolta. Le regole sono in `docs/DESIGN.md` ("I colpi legati" e "Level-up"), il carattere di ognuna delle 90 mosse in `docs/MOSSE.md`, sezione 10.
+- **Come provarlo.** Apri `scenes/main.tscn` e premi F6 (o F5 per il gioco intero). Scegli squadra e classe, Invio. Vicino a un gruppo di nemici premi Spazio, metti in coda due o tre mosse: in alto a destra guarda i pallini dei caratteri (pieno = vale lì) e i numeri ("prende", "arriva a", "si spezza"), sul campo i fili dorati. Spazio per lanciare: deve comparire "N LEGATI". Poi prova le stesse mosse in un altro ordine. Al primo livello una delle tre carte è una gemma. Per fare prima: **F2** aggiunge nemici, **L** fa salire di livello, **F9** dà una gemma a caso (quale, nel pannello Output).
+- **Partite automatiche intere** (nessun errore di script, tutte arrivate a 10:00):
+
+| Partita | Raffiche | Colpi lungo i fili | Nemici presi, media / massimo | Catene spezzate | Gemme | Focus tornato |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cacciatore, 2 mostri, raffiche da 3 | 21 | 5 | 13 / 22 | 5 | 5 | 25 |
+| Stratega, 3 mostri, raffiche da 3, orda tenuta fitta | 65 (4 da quattro mosse) | 81 | 31 / 113 | 22 | 9 | 193 |
+| Specialista, 4 mostri, soprattutto una mossa per volta | 42 | 4 | 15 / 16 | 3 | 5 | 52 |
+| Stratega col patto e poi il duello, vinto al giro 3 | 17 | 17 | 9 / 24 | 6 | 4 | 25 |
+| Specialista col patto, raffiche da 3, poi il duello, vinto al giro 3 (col codice finale) | 26 | 18 | 11 / 33 | 6 | 5 | 55 |
+
+- **Costo con 300 nemici** (computer di Claude, senza schermo; tempo dell'orda per fotogramma, valore tipico e 1 su 100). Molto sotto il 10%:
+
+| | Spenti | Accesi, senza fili | Con 20 legati |
+| --- | --- | --- | --- |
+| Nessun colpo | 1,19 / 1,25 ms | 1,20 / 1,25 ms (+0,7%) | 1,21 / 1,26 ms (+1,7%) |
+| Due attacchi base a fotogramma | 1,76 / 1,85 ms | 1,76 / 1,85 ms (-0,1%) | 1,82 / 1,92 ms (+3,2%) |
+
+- **Alleggerito.** A ogni colpo l'orda ricontava tutti i nemici per sapere quanti sono legati; ora solo se può essere cambiato (prima, coi due attacchi, era circa +5%).
+- **Da sapere.** La partita automatica mira al gruppo più fitto e non cerca i legati: i suoi numeri dicono che il sistema regge, non quanto rende a chi lo usa bene. Con l'orda fittissima una mossa ingrandita ha preso 113 nemici in un colpo: i fili sono al massimo 20, gli altri erano nell'area.
+- **Aperto.** Il giudizio di Davide giocando: se viene voglia di provare combinazioni, se l'ordine si sente, i due suoni, i colori. Gli fps sul suo PC. Tutti i numeri sono segnaposto (`data/config/links.tres`).

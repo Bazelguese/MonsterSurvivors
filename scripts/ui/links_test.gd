@@ -34,7 +34,7 @@ const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const HP: float = 1000000.0
 const WAIT_LIMIT: float = 8.0
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED_CHECKS: int = 84
+const EXPECTED_CHECKS: int = 90
 
 var _game: Node
 var _time: TimeSystem
@@ -58,9 +58,17 @@ var _windups: Array[Dictionary] = []
 
 
 ## Accende i colpi legati (o li spegne, con links vuoto) in chi ne ha bisogno.
+## Nella partita vera (scenes/main.tscn) sono già accesi: un nodo nuovo che ha
+## links_config va aggiunto lì e qui (lo controlla test_link_data).
 static func turn_on(game: Node, links: LinksConfig) -> void:
 	for system: String in ["Horde", "Squad", "TimeSystem", "AllOutSystem", "TechniqueWheel", "FocusCutIn", "AimPreview", "LinkView", "ProgressionSystem", "SquadSelect", "LearnMoveScreen", "EvolutionScreen", "PactScreen"]:
 		game.get_node(system).set(&"links_config", links)
+
+
+## Per le prove che non parlano dei colpi legati e contano numeri che loro
+## cambierebbero. Va chiamata prima che la partita si prepari (_enter_tree).
+static func turn_off(game: Node) -> void:
+	turn_on(game, null)
 
 
 func _ready() -> void:
@@ -132,6 +140,7 @@ func _run() -> void:
 	await _check_shots()
 	await _check_levels()
 	await _check_chain()
+	await _check_tally()
 	await _check_interruptions()
 	await _check_falls()
 	await _check_off()
@@ -715,6 +724,36 @@ func _check_chain() -> void:
 	await _burst([[GROUND_POUND, _at(6.0)], [FLARE, aside]])
 	_check(ran == [6], "anche dopo un colpo che arriva tardi", ran)
 	_horde.links_hit.disconnect(listen)
+
+
+# Il conto che la partita automatica scrive nel registro.
+func _check_tally() -> void:
+	_give(0, [FLARE])
+	_give(1, [SKYBOLT])
+	var points: PackedVector2Array = _ring(_at(6.0), 6, 1.8)
+	points.append_array(_ring(_at(-14.0), 2))
+	_enemies(points)
+	await _until(func() -> bool: return _horde._linked().is_empty(), 5.0)
+	var tally: LinkTally = LinkTally.new(_squad, _horde, _time, _game.get_node("ProgressionSystem"))
+	await _burst([[SKYBOLT, _at(6.0)], [FLARE, _at(6.0) + Vector2(1.8 + _live(FLARE).radius, 0.0)]])
+	_check(tally.bursts == {2: 1} and tally.reached == PackedInt32Array([6]) and tally.most_linked == 6 and tally.broken == 0, "il conto: una raffica di due mosse, il secondo colpo ne prende 6", [tally.bursts, tally.reached, tally.most_linked, tally.broken])
+	_check(tally.characters == {"Raccolto": 1}, "i caratteri che sono valsi", tally.characters)
+	await _burst([[SKYBOLT, _at(-14.0)]])
+	await _game_seconds(0.5)
+	_check(tally.bursts == {2: 1, 1: 1} and tally.broken == 1 and tally.reached.size() == 1, "una mossa lontana dai legati: catena spezzata", [tally.bursts, tally.broken, tally.reached])
+	_time.focus = 10.0
+	_time.on_focus_granted(0.0)
+	_horde.linked_knocked_down.emit(2)
+	_horde.link_focus_requested.emit(12.0)
+	_check(tally.fall_focus == 10.0 and tally.harvest_focus == 12.0, "il Focus tornato dalle cadute e da Raccolto", [tally.fall_focus, tally.harvest_focus])
+	_time.focus = _time.config.focus_max - 4.0
+	_time.on_focus_granted(0.0)
+	_horde.linked_knocked_down.emit(1)
+	_check(tally.fall_focus == 14.0, "conta solo quello che entra nella barra", tally.fall_focus)
+	var card: CardData = (load("res://data/cards/gemma.tres") as CardData).make_offer(0, "Scintillo", null, 1)
+	card.display_name = "Gemma Prestito su Flare"
+	(_game.get_node("ProgressionSystem") as ProgressionSystem).card_applied.emit(card)
+	_check(tally.gems == PackedStringArray(["Gemma Prestito su Flare (Scintillo)"]), "e le gemme prese", tally.gems)
 
 
 # KO e pause mentre si aspetta un colpo lento, nella partita vera.

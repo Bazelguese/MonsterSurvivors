@@ -76,6 +76,7 @@
 [ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
+[ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
 [ext_resource type="Script" path="res://scripts/systems/duel_gate.gd" id="duel_gate"]
 [ext_resource type="Script" path="res://scripts/ui/duel_announce.gd" id="duel_announce"]
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="duel_config"]
@@ -97,6 +98,7 @@ wait_for_squad = true
 ends_with_boss = true
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
+links_config = ExtResource("links")
 wait_for_start = true
 
 [node name="Arena" parent="." instance=ExtResource("1")]
@@ -121,12 +123,14 @@ terrain = ExtResource("hills")
 config = ExtResource("zones_round")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
@@ -139,8 +143,10 @@ horde = NodePath("../Horde")
 horde = NodePath("../Horde")
 
 [node name="AllOutSystem" parent="." instance=ExtResource("41")]
+links_config = ExtResource("links")
 
 [node name="ProgressionSystem" parent="." instance=ExtResource("42")]
+links_config = ExtResource("links")
 
 [node name="MonsterLevels" parent="." instance=ExtResource("44")]
 
@@ -150,6 +156,7 @@ horde = NodePath("../Horde")
 terrain = ExtResource("hills")
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="Minimap" parent="." instance=ExtResource("minimap")]
@@ -160,6 +167,7 @@ terrain = ExtResource("hills")
 [node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
 
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
@@ -173,8 +181,10 @@ terrain = ExtResource("hills")
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
 [node name="EvolutionScreen" parent="." instance=ExtResource("47")]
+links_config = ExtResource("links")
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
+links_config = ExtResource("links")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 terrain = ExtResource("hills")
@@ -190,6 +200,7 @@ ghost = true
 terrain = ExtResource("hills")
 
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
+links_config = ExtResource("links")
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 terrain = ExtResource("hills")
@@ -219,12 +230,14 @@ terrain = ExtResource("hills")
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
 
 [node name="PactScreen" parent="." instance=ExtResource("pact_screen")]
+links_config = ExtResource("links")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 
 [node name="MovesSystem" parent="." instance=ExtResource("moves_system")]
 
 [node name="LearnMoveScreen" parent="." instance=ExtResource("learn_screen")]
+links_config = ExtResource("links")
 
 
 [node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
@@ -241,6 +254,7 @@ horde = NodePath("../Horde")
 terrain = ExtResource("hills")
 
 [node name="LinkView" parent="." instance=ExtResource("link_view")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="Reserve" parent="." instance=ExtResource("reserve")]

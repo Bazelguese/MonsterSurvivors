@@ -163,6 +163,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Tasto di debug: un livello subito.
 	if event.is_action_pressed(&"debug_level_up") and not _run_over:
 		_gain(_needed() - xp)
+	# Debug (F9): una gemma a caso su una mossa di chi è in campo.
+	elif event.is_action_pressed(&"debug_gem") and not _run_over and not _choosing:
+		_give_debug_gem()
+
+
+# La stessa carta gemma del level-up, applicata senza sceglierla.
+func _give_debug_gem() -> void:
+	var options: Array[Dictionary] = _candidates().filter(func(entry: Dictionary) -> bool: return entry.card.kind == CardData.Kind.GEM)
+	if options.is_empty():
+		return
+	var card: CardData = _make_offer(_pick_weighted(options))
+	print("F9: %s (%s)" % [card.display_name, card.monster_name])
+	card_applied.emit(card)
 
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi

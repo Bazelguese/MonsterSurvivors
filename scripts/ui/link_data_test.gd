@@ -1,11 +1,12 @@
 extends Control
 ## Prova del passo L1 dei colpi legati: i dati. I 12 caratteri, le 9 gemme, i
 ## numeri di data/config/links.tres e il carattere di ognuna delle 90 mosse.
-## Nel gioco non cambia ancora niente.
+## Dal passo L9 anche: nella partita vera sono accesi in tutti i nodi.
 ## Opzioni dopo "--":
 ##   --quit-at-end   si chiude da sola dopo i controlli (codice 1 se qualcosa non va)
 
 const CONFIG_PATH: String = "res://data/config/links.tres"
+const GAME: PackedScene = preload("res://scenes/main.tscn")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
 const MOVE_FOLDERS: Array[String] = ["signatures", "fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body"]
 const MONSTERS: Array[String] = [
@@ -51,6 +52,7 @@ func _ready() -> void:
 	_check_start_moves()
 	_check_gems()
 	_check_words()
+	_check_switched_on()
 	var summary: String = "Colpi legati, dati: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	_show(summary)
@@ -202,6 +204,25 @@ func _check_words() -> void:
 	_check(TechniqueInfo.character_line(move, double).contains("Domino"), "Doppia natura dice il secondo carattere")
 	var notes: PackedStringArray = TechniqueInfo.notes(move, recall).split("\n")
 	_check(notes.size() == 3 and notes[2] == TechniqueInfo.duel_line(move), "le note finiscono con la frase del duello")
+
+
+# Passo L9: nella partita vera i colpi legati sono accesi dappertutto, e
+# LinksTest conosce tutti quelli da accendere e spegnere.
+func _check_switched_on() -> void:
+	var game: Node = GAME.instantiate()
+	_check(_with_links(game, null).is_empty(), "nella partita nessuno ha links_config vuoto: %s" % [_with_links(game, null)])
+	LinksTest.turn_off(game)
+	_check(_with_links(game, load(CONFIG_PATH)).is_empty(), "LinksTest.turn_off li spegne tutti: restano %s" % [_with_links(game, load(CONFIG_PATH))])
+	game.free()
+
+
+# I nodi della partita che hanno quel links_config (null = vuoto).
+func _with_links(game: Node, links: LinksConfig) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for node: Node in game.find_children("*", "", true, false):
+		if &"links_config" in node and node.get(&"links_config") == links:
+			names.append(node.name)
+	return names
 
 
 func _show(summary: String) -> void:
