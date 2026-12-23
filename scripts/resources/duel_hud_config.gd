@@ -41,6 +41,8 @@ extends Resource
 @export var cell_gap: float = 14.0
 ## Di quanto si alza la casella di chi agisce, o di chi è preso di mira.
 @export var cell_lift: float = 12.0
+## Quanto in fretta lampeggia la vita che si perderebbe (radianti al secondo).
+@export var loss_blink: float = 7.0
 @export var tamer_face: Texture2D
 ## La parte del disegno del domatore che si vede nella sua casella.
 @export var tamer_face_region: Rect2 = Rect2(20.0, 0.0, 180.0, 180.0)
@@ -51,6 +53,15 @@ extends Resource
 ## Il punto a destra della riga dei tasti, e quello dei tasti di parata e schivata.
 @export var help_corner: Vector2 = Vector2(1886.0, 1058.0)
 @export var guard_corner: Vector2 = Vector2(1880.0, 890.0)
+
+@export_group("Nel mirino")
+## L'occhio sopra chi il boss colpirà: largo tanti pixel, tanto sopra la testa,
+## quanti battiti al secondo (e quando rischia grosso), sotto che vita rischia.
+@export var eye_width: float = 74.0
+@export var eye_above: float = 34.0
+@export var eye_beat: float = 0.7
+@export var eye_beat_danger: float = 1.8
+@export_range(0.0, 1.0, 0.05) var eye_danger_life: float = 0.35
 
 @export_group("Turno")
 @export var banner_at: Vector2 = Vector2(52.0, 66.0)

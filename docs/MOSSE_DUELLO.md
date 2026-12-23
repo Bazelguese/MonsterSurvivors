@@ -2,6 +2,8 @@
 
 *Scritto il 2026-12-21, **approvato da Davide il 2026-12-22** (tutto, scelta di chi agisce compresa) e **costruito lo stesso giorno, tutti gli 11 passi**. Piano di lavoro in `docs/superpowers/plans/2026-12-22-mosse-duello.md`. Dopo la costruzione le regole passano in `docs/DESIGN.md`, sezione "Il boss: duello a turni"; se i due documenti dicono cose diverse, vale il design.*
 
+**Dal 2026-12-23 ogni mossa ha anche un intervento**, cioè quello che fa quando è il boss ad attaccare: tabelle in `docs/PIANO_INTERVENTI.md`, sezione 4. Lì ci sono anche le mosse che qui parlano di parate e schivate, tradotte.
+
 Le scelte sono segnate così:
 
 - **[Davide]** = deciso da Davide in chat il 2026-12-21.

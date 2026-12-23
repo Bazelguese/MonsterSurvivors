@@ -1,0 +1,526 @@
+extends Node3D
+## Prova della schermata e della scena degli interventi (docs/PIANO_INTERVENTI.md,
+## passo N2), col duello vero: si legge tutto quello che serve per scegliere chi
+## interviene, con 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
+## mirino", l'attacco speciale, i due anelli sul domatore; un duello intero coi tasti.
+##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
+## --only=read|moves|scene|ring|whole ne fa un pezzo.
+## Con --film=<cartella> fotografa un intervento dall'inizio alla fine (12 foto).
+## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit --shot=<file>
+## fotografa quel momento (serve lo schermo: xvfb-run).
+
+const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
+const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
+const SCREEN: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
+const SETTLE: int = 45
+const SMALLEST: float = 14.0
+const MONSTERS: PackedStringArray = ["medusa_ciclope", "furetto_mascherato", "tartaruga_cyborg", "lemure"]
+const MOVES: Array[Array] = [
+	["water/bubble_guard", "water/rogue_wave", "water/ebb_tide", "water/water_jet"],
+	["fire/powder_keg", "fire/flare", "fire/flame_lance", "fire/wildfire"],
+	["body/battering_ram", "metal/hedgehog", "metal/caltrops", "metal/ironclad"],
+	["lightning/overclock", "lightning/quick_charge", "corruption/shadow_brood", "lightning/skybolt"],
+]
+
+var _scene: Node3D
+var _duel: DuelSystem
+var _stage: DuelStage
+var _hud: DuelHud
+var _rows: Array[DuelInterventions.Row] = []
+var _helper: int = -1
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _ready() -> void:
+	CONFIG.set(&"interventions", true)
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	var moment: String = "help3"
+	var only: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--moment="):
+			moment = arg.trim_prefix("--moment=")
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+		if arg.begins_with("--film="):
+			await _take_film(arg.trim_prefix("--film="))
+			get_tree().quit()
+			return
+		if arg.begins_with("--shot="):
+			await _take_shot(moment, arg.trim_prefix("--shot="))
+			get_tree().quit()
+			return
+	for part: Array in [["read", _check_reading], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+		if only.is_empty() or only == part[0]:
+			await (part[1] as Callable).call()
+	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+# --- Si legge tutto ---
+
+func _check_reading() -> void:
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		var who: String = "%d mostri" % count
+		_check("%s: nel tuo turno l'occhio è sopra chi è nel mirino" % who, _eye().size.x > 0.0 and SCREEN.encloses(_eye()), str(_eye()))
+		_check("%s: l'occhio non copre quelli del boss" % who, not _eye().intersects(_boss_head()), "%s %s" % [_eye(), _boss_head()])
+		_reads("%s: nel mirino" % who, "nel mirino", "squad")
+		var aimed: int = _hud.state.threat - 1
+		await _to_help()
+		_check("%s: il boss attacca chi era nel mirino" % who, _hud.state.target == aimed, "%d %d" % [_hud.state.target, aimed])
+		_check("%s: nel turno del boss l'occhio non c'è più" % who, _eye().size.x == 0.0)
+		_reads("%s: il nome dell'attacco" % who, _duel.get("_attack").display_name, "banner")
+		_reads("%s: quanti colpi e su chi" % who, "su %s" % _hud.state.fighter_name(aimed), "banner")
+		_reads("%s: il bersaglio" % who, "bersaglio", "squad")
+		for key: String in ["A / D", "W / S", "INVIO", "2-5", "chi interviene", "incassa", "ESC"]:
+			_reads("%s: tasto %s" % [who, key], key, "meters")
+		_check("%s: niente parata né schivata" % who, not _seen("parata") and not _seen("schivata") and not _seen("SPAZIO"))
+		for i: int in count:
+			_reads("%s, tocca al %d: il suo nome" % [who, i + 1], _hud.state.fighter_name(_hud.state.fighter), "name")
+			_reads("%s, tocca al %d: la domanda" % [who, i + 1], "interviene?", "name")
+			_reads("%s, tocca al %d: chi altro" % [who, i + 1], "fai intervenire", "name")
+			await _check_rows("%s, tocca al %d" % [who, i + 1])
+			_press(&"move_right")
+			await _settle()
+		# Interviene: si legge chi è già intervenuto, al prossimo attacco.
+		var helper: int = _hud.state.fighter
+		_press(&"pick_2")
+		await _settle(5)
+		_check("%s: scelto, il ventaglio si chiude" % who, _hud.shown_texts("fan").is_empty() and not _hud.state.helping)
+		_reads("%s: è intervenuto" % who, "è intervenuto", "squad")
+		_check("%s: è intervenuto chi doveva" % who, _hud.state.has_helped(helper))
+		if await _to_help():
+			_check("%s: al secondo attacco lui non c'è più" % who, _hud.state.fighter != helper)
+			_reads("%s: e si legge ancora" % who, "è intervenuto", "squad")
+	# L'attacco speciale si annuncia.
+	await _open(_squad(3))
+	_duel.special_warned.emit(_duel.boss.special, true)
+	await _settle(4)
+	_reads("speciale: si carica", "SI CARICA: %s" % _duel.boss.special.display_name, "chips")
+	_reads("speciale: su chi, e come toglierlo", "sul domatore · atterralo e lo perde", "chips")
+	_all_inside("speciale")
+	_duel.special_warned.emit(_duel.boss.special, false)
+	await _settle(4)
+	_check("speciale passato: non si legge più", not _seen("SI CARICA"))
+	# Gli scudi che assorbono.
+	_duel.soak_changed.emit(0, 25)
+	_duel.soak_changed.emit(2, 17)
+	await _settle(4)
+	_reads("scudo del domatore", "scudo 25", "squad")
+	_reads("scudo di un mostro", "scudo 17", "squad")
+	_all_inside("scudi")
+
+
+# Ogni voce: numero, nome, tipo, come finirà; col cursore anche cosa fa.
+func _check_rows(who: String) -> void:
+	var state: DuelHudState = _hud.state
+	_check("%s: incassa e una voce per mossa" % who, state.names.size() == 5 and state.names[0] == "Incassa", str(state.names))
+	for step: int in state.names.size():
+		_press(&"move_down")
+		await _settle(12)
+		var row: int = state.cursor
+		var label: String = "%s, %s" % [who, state.names[row]]
+		_read_card(label, row)
+		for other: int in state.names.size():
+			_reads("%s: si legge anche %s" % [label, state.names[other]], state.names[other], "fan")
+			if other != row and _rows[other].style >= 0:
+				_reads("%s: il tipo di %s" % [label, state.names[other]], state.style_text(_rows[other].style), "fan")
+		# Quello che si perderebbe si legge anche nelle caselle.
+		var end: DuelInterventions.Outcome = _rows[row].outcome
+		for target: int in end.losses:
+			if end.losses[target] > 0:
+				_reads("%s: la perdita di %s" % [label, state.target_name(target)], "andrebbe KO" if end.falls.has(target) and target > 0 else "−%d" % end.losses[target], "squad")
+		_all_inside(label)
+		_check_places(label)
+
+
+func _read_card(label: String, row: int) -> void:
+	var state: DuelHudState = _hud.state
+	_reads("%s: numero" % label, str(row + 1), "fan")
+	_check("%s: cosa fa si legge intero" % label, _joined().contains(_rows[row].text.replace(" ", "")), _joined())
+	if _rows[row].style >= 0:
+		_reads("%s: il tipo" % label, state.style_text(_rows[row].style).to_upper(), "fan")
+	if _rows[row].usable:
+		for part: Array in state.outcome_parts(row):
+			_reads("%s: come finirà" % label, part[0], "fan")
+	else:
+		_reads("%s: perché no" % label, _rows[row].reason, "fan")
+	var card: Rect2 = (_hud.get_node(^"Fan") as DuelFan).row_rect(row).grow(6.0)
+	for line: Dictionary in _hud.shown_texts("fan"):
+		if line["row"] == row:
+			_check("%s: \"%s\" sta nella carta" % [label, line["text"]], card.encloses(line["rect"]), "%s in %s" % [line["rect"], card])
+
+
+func _check_places(who: String) -> void:
+	var rects: Dictionary[String, Rect2] = _hud.part_rects()
+	for part: String in ["squad", "meters", "chips", "name", "banner"]:
+		_check("%s: il ventaglio non tocca \"%s\"" % [who, part], not rects["fan"].intersects(rects[part]), "%s %s" % [rects["fan"], rects[part]])
+	for part: String in ["fan", "name", "boss", "chips", "banner"]:
+		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not rects[part].intersects(_boss_head()), "%s %s" % [rects[part], _boss_head()])
+	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s %s" % [rects["name"], rects["squad"]])
+	for part: String in ["fan", "squad", "name", "banner"]:
+		var texts: Array[Dictionary] = _hud.shown_texts(part)
+		for a: int in texts.size():
+			for b: int in range(a + 1, texts.size()):
+				if (texts[a]["rect"] as Rect2).grow(-3.0).intersects((texts[b]["rect"] as Rect2).grow(-3.0)):
+					_check("%s: \"%s\" e \"%s\" non si coprono" % [who, texts[a]["text"], texts[b]["text"]], false, "%s %s" % [texts[a]["rect"], texts[b]["rect"]])
+
+
+# Tutte e 90: la carta si legge intera.
+func _check_all_moves() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	_check("ci sono tutte le mosse", files.size() == 90, str(files.size()))
+	for start: int in range(0, files.size(), 12):
+		var setup: DuelSetup = _squad(3)
+		for i: int in 3:
+			var some: Array[TechniqueData] = []
+			for k: int in 4:
+				if start + i * 4 + k < files.size():
+					some.append(load(files[start + i * 4 + k]) as TechniqueData)
+			setup.fighters[i].moves = some
+		await _open(setup)
+		await _to_help()
+		for i: int in 3:
+			for row: int in range(1, _rows.size()):
+				while _hud.state.cursor != row:
+					_press(&"move_down")
+				await _settle(9)
+				_read_card(_hud.state.names[row], row)
+			_press(&"move_right")
+			await _settle(25)
+
+
+# --- La scena ---
+
+func _check_scene() -> void:
+	await _open(_squad(3))
+	await _to_help()
+	var target: int = _hud.state.target
+	var camera: DuelCamera = _stage.camera()
+	_check("la parola va a chi può intervenire", _stage.speaker() == _helper)
+	_press(&"move_right")
+	await _settle(4)
+	_check("A / D: la parola passa a un altro", _stage.speaker() == _helper and _hud.state.fighter == _helper)
+	_check("il bersaglio resta illuminato", (_stage.call("_tint_of", target) as Color) == Color.WHITE)
+	_check("niente anelli mentre si sceglie", (_stage.get("_rings") as Array).is_empty())
+	# La tartaruga si mette in mezzo.
+	while _helper != 2:
+		_press(&"move_right")
+	var places: Array[Vector3] = []
+	for i: int in 3:
+		places.append(_stage.place_of(i))
+	_press(&"pick_2")
+	_check("Battering Ram: i colpi vanno sulla tartaruga", _hud.state.target == 2, str(_hud.state.target))
+	var flew: Array[int] = [0]
+	_duel.hit_launched.connect(func(_h: int, _s: float, _c: Color) -> void: flew[0] += 1)
+	var state: Array[bool] = [true, false]
+	_duel.boss_attack_started.connect(func(_a: BossAttackData, _i: int) -> void: state[1] = true)
+	_duel.boss_attack_finished.connect(func() -> void: state[1] = false)
+	for k: int in 400:
+		await get_tree().process_frame
+		if state[1] and not camera.is_held():
+			state[0] = false
+		if flew[0] > 0 and not state[1]:
+			break
+	while _hud.state.side == DuelSystem.Side.BOSS and not _hud.state.helping and (_hud.state.soaks.get(target + 1, 0) as int) == 0:
+		await get_tree().process_frame
+	_check("Battering Ram: lo scudo va a chi era il bersaglio", (_hud.state.soaks.get(target + 1, 0) as int) > 0, str(_hud.state.soaks))
+	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")))
+	_check("i colpi partono, e coi colpi la camera è ferma", flew[0] > 0 and state[0], str(flew))
+	_check("sui mostri nessun anello", (_stage.get("_rings") as Array).is_empty())
+	_check("finiti i colpi nessuna scia resta in volo", (_stage.get("_bolts") as Dictionary).is_empty())
+	for i: int in 3:
+		_check("nessuno cambia posto (%d)" % i, _stage.place_of(i) == places[i])
+	# Il boss si carica: gli occhi restano accesi.
+	_duel.special_warned.emit(_duel.boss.special, true)
+	_stage.light_eyes(1.0, 0.0)
+	await _settle(4)
+	var glow: float = (_stage.boss_figure().material_override as ShaderMaterial).get_shader_parameter(&"eye_glow")
+	_duel.special_warned.emit(_duel.boss.special, false)
+	await _settle(40)
+	var after: float = (_stage.boss_figure().material_override as ShaderMaterial).get_shader_parameter(&"eye_glow")
+	_check("si carica: occhi più accesi, poi come prima e mai spenti", glow > after * 1.5 and after > 0.0, "%.2f %.2f" % [glow, after])
+
+
+# --- I due anelli sul domatore ---
+
+func _check_rings() -> void:
+	for on_time: bool in [true, false]:
+		var how: String = "a tempo" if on_time else "fuori tempo"
+		await _open(_squad(3))
+		await _force_special()
+		_check("speciale %s: è sul domatore" % how, _hud.state.target == -1 and _duel.is_special())
+		_reads("speciale %s: si legge del tasto" % how, "SPAZIO", "banner")
+		_press(&"pick_1")
+		_check("speciale %s: l'anello arriva" % how, await _wait_ring())
+		_reads("speciale %s: il tasto" % how, "SPAZIO", "meters")
+		_reads("speciale %s: quando" % how, "quando l'anello si chiude", "meters")
+		_check("speciale %s: un anello solo" % how, (_stage.get("_rings") as Array).size() == 1)
+		var before: int = _hud.state.tamer_hp
+		await _press_at_end(on_time)
+		await _settle(150)
+		var lost: int = before - _hud.state.tamer_hp
+		_check("speciale %s: perde %s" % [how, "un quarto" if on_time else "metà vita"], lost == (roundi(before * 0.5 * 0.25) if on_time else roundi(before * 0.5)), str(lost))
+		_check("speciale %s: anello e scritta non restano" % how, (_stage.get("_rings") as Array).is_empty() and _hud.state.ring == -1)
+	for on_time: bool in [true, false]:
+		var how: String = "a tempo" if on_time else "fuori tempo"
+		var setup: DuelSetup = _squad(3)
+		await _open(setup)
+		_leave_with(2)
+		_duel.set("_boss_attack_count", CONFIG.tamer_target_every - 1)
+		await _to_help()
+		_check("ultima salvezza %s: tocca al domatore" % how, _hud.state.target == -1, str(_hud.state.target))
+		_reads("ultima salvezza %s: si legge che cadrebbe" % how, "cadrebbe", "squad")
+		_press(&"pick_1")
+		_check("ultima salvezza %s: l'anello arriva" % how, await _wait_ring())
+		await _press_at_end(on_time)
+		await _settle(30)
+		_check("ultima salvezza %s: %s" % [how, "resta con 1" if on_time else "è finita"], _hud.state.tamer_hp == (1 if on_time else 0) and _duel.is_over() != on_time, str(_hud.state.tamer_hp))
+		_check("ultima salvezza %s: anello e scritta non restano" % how, (_stage.get("_rings") as Array).is_empty() and _hud.state.ring == -1)
+
+
+# Il domatore resta con hp vita (all'inizio il duello non lo lascia così basso).
+func _leave_with(hp: int) -> void:
+	_duel.set("_tamer_hp", hp)
+	_duel.tamer_hp_changed.emit(hp, 100)
+
+
+# Porta il duello all'attacco speciale, appena prima della scelta.
+func _force_special() -> void:
+	_duel.set("_special_round", _duel.get("_round"))
+	_duel.call("_warn_special")
+	await _to_help()
+
+
+func _wait_ring() -> bool:
+	for k: int in 600:
+		if _hud.state.ring >= 0:
+			await _settle(3)
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func _press_at_end(on_time: bool) -> void:
+	if on_time:
+		var rings: Array = _stage.get("_rings")
+		while not rings.is_empty() and rings[0]["left"] > 0.08:
+			await get_tree().process_frame
+	_press(&"duel_parry")
+	for k: int in 300:
+		if _hud.state.ring < 0:
+			return
+		await get_tree().process_frame
+
+
+# --- Un duello intero, coi tasti e con la scena vera ---
+
+func _check_whole() -> void:
+	for count: int in [2, 4]:
+		await _open(_squad(count))
+		var asked: Array[int] = [0, 0]
+		_duel.interventions_offered.connect(func(_f: int, _r: Array[DuelInterventions.Row]) -> void: asked[0] += 1)
+		_duel.tamer_ring_started.connect(func(_r: int, _s: float, _c: Color) -> void: asked[1] += 1)
+		var frames: int = 0
+		while not _hud.state.ended and frames < 40000:
+			frames += 1
+			await get_tree().process_frame
+			if frames % 5 != 0:
+				continue
+			if _hud.state.is_choosing():
+				_press(&"pick_%d" % (1 + (frames / 5) % 5))
+			elif _hud.state.ring >= 0:
+				var rings: Array = _stage.get("_rings")
+				if not rings.is_empty() and rings[0]["left"] < 0.12:
+					_press(&"duel_parry")
+		_check("%d mostri: il duello finisce (%s, giro %d, %d scelte d'intervento, %d anelli)" % [count, "vinto" if _hud.state.won else "perso", _hud.state.round, asked[0], asked[1]], _hud.state.ended and asked[0] > 2, str(frames))
+		_check("%d mostri: alla fine niente anelli né scie" % count, (_stage.get("_rings") as Array).is_empty() and (_stage.get("_bolts") as Dictionary).is_empty())
+
+
+# --- Aiuti ---
+
+func _squad(count: int) -> DuelSetup:
+	var setup: DuelSetup = DuelSetup.new()
+	var fighters: Array[DuelFighter] = []
+	for i: int in count:
+		var fighter: DuelFighter = DuelFighter.new()
+		fighter.monster = load("res://data/monsters/%s.tres" % MONSTERS[i]) as MonsterData
+		fighter.stage = 2
+		fighter.power_multiplier = 2.0
+		var moves: Array[TechniqueData] = []
+		for file: String in MOVES[i]:
+			moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+		fighter.moves = moves
+		fighters.append(fighter)
+	setup.fighters = fighters
+	setup.tamer_hp = 100
+	setup.tamer_max_hp = 100
+	setup.focus = 100.0
+	return setup
+
+
+func _open(setup: DuelSetup) -> void:
+	if _scene != null:
+		_scene.queue_free()
+		await get_tree().process_frame
+	_scene = DUEL_SCENE.instantiate() as Node3D
+	add_child(_scene)
+	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	_stage = _scene.get_node(^"DuelStage") as DuelStage
+	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
+	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
+		_helper = fighter
+		_rows = rows)
+	_duel.start(setup)
+	await _settle()
+
+
+func _settle(frames: int = SETTLE) -> void:
+	for k: int in frames:
+		await get_tree().process_frame
+
+
+# Gioca attacchi base finché il boss non chiede chi interviene. Falso se il suo
+# turno finisce prima.
+func _to_help() -> bool:
+	var was_boss: bool = _hud.state.side == DuelSystem.Side.BOSS
+	for k: int in 4000:
+		await get_tree().process_frame
+		if _hud.state.helping:
+			await _settle()
+			return true
+		if _hud.state.side == DuelSystem.Side.PLAYER:
+			if was_boss:
+				return false
+			if _hud.state.is_choosing():
+				_press(&"pick_1")
+	return false
+
+
+func _moves_in(folder: String, out: PackedStringArray) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		if file.trim_suffix(".remap").ends_with(".tres") and load(folder.path_join(file.trim_suffix(".remap"))) is TechniqueData:
+			out.append(folder.path_join(file.trim_suffix(".remap")))
+	for under: String in DirAccess.get_directories_at(folder):
+		if under == "test":
+			continue
+		_moves_in(folder.path_join(under), out)
+
+
+func _press(action: StringName) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	_hud._unhandled_input(event)
+
+
+func _eye() -> Rect2:
+	return _hud.part_rects()["eye"]
+
+
+func _joined() -> String:
+	var out: String = ""
+	for line: Dictionary in _hud.shown_texts("fan"):
+		out += (line["text"] as String).replace(" ", "")
+	return out
+
+
+func _seen(what: String, part: String = "") -> bool:
+	return _hud.shown_texts(part).any(func(line: Dictionary) -> bool: return (line["text"] as String).contains(what))
+
+
+func _reads(label: String, what: String, part: String = "") -> void:
+	var lines: PackedStringArray = PackedStringArray()
+	for line: Dictionary in _hud.shown_texts(part):
+		lines.append(line["text"])
+	_check("si legge: %s (\"%s\")" % [label, what], _seen(what, part), " | ".join(lines))
+
+
+func _all_inside(when: String) -> void:
+	var wrong: PackedStringArray = PackedStringArray()
+	for line: Dictionary in _hud.shown_texts():
+		if not SCREEN.encloses(line["rect"]) or (line["size"] as float) < SMALLEST:
+			wrong.append("%s %s a %.0f" % [line["text"], line["rect"], line["size"]])
+	_check("%s: tutte le scritte sono nello schermo e leggibili" % when, wrong.is_empty(), " | ".join(wrong))
+
+
+# La metà alta del boss, dove ha gli occhi, com'è adesso sullo schermo.
+func _boss_head() -> Rect2:
+	var boss: DuelFigure = _stage.boss_figure()
+	var half: Vector2 = (boss.mesh as QuadMesh).size * 0.42
+	var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(-half.x, half.y, 0.0))
+	var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(half.x, 0.0, 0.0))
+	return Rect2(a, b - a).abs()
+
+
+func _take_shot(moment: String, file: String) -> void:
+	var setup: DuelSetup = _squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("help") else 3)
+	# Si disegna solo alla fine: con lo schermo finto ogni fotogramma costa.
+	RenderingServer.render_loop_enabled = false
+	await _open(setup)
+	if moment == "stand":
+		_leave_with(2)
+	match moment:
+		"help2", "help3", "help4":
+			await _to_help()
+			while _helper != mini(2, setup.fighters.size() - 1):
+				_press(&"move_right")
+			await _settle(60)
+		"many":
+			await _to_help()
+			_press(&"pick_3")
+			await _to_help()
+		"tamer", "stand":
+			_duel.set("_boss_attack_count", CONFIG.tamer_target_every - 1)
+			await _to_help()
+			if moment == "stand":
+				_press(&"pick_1")
+				await _wait_ring()
+				await _settle(25)
+		"warn":
+			_duel.special_warned.emit(_duel.boss.special, true)
+			await _settle(14)
+		"ring":
+			await _force_special()
+			_press(&"pick_1")
+			await _wait_ring()
+			await _settle(30)
+		"hit":
+			await _to_help()
+			while _helper != 2:
+				_press(&"move_right")
+			_press(&"pick_2")
+			await _duel.hit_launched
+			await _settle(10)
+	RenderingServer.render_loop_enabled = true
+	await _settle(3)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(file)
+
+
+# La furetta interviene con Powder Keg mentre il boss attacca la medusa.
+func _take_film(folder: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	await _open(_squad(3))
+	await _to_help()
+	while _helper != 1:
+		_press(&"move_right")
+	await _settle()
+	_press(&"pick_2")
+	for k: int in 12:
+		await _settle(16)
+		RenderingServer.render_loop_enabled = true
+		await _settle(2)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/film_%02d.png" % [folder, k])
+		RenderingServer.render_loop_enabled = false
+
+
+func _check(what: String, ok: bool, detail: String = "") -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok or detail == "" else " — " + detail.left(500)])

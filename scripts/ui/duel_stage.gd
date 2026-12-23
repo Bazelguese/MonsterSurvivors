@@ -57,6 +57,8 @@ signal front_anchor_changed(at: Vector2)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
 ## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
 signal target_anchor_changed(at: Vector2)
+## Interventi: la testa di chi è nel mirino del boss, da 0 a 1 sullo schermo.
+signal threat_anchor_changed(at: Vector2)
 
 ## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
 ## Senza, il boss resta tinto di viola.
@@ -78,6 +80,9 @@ const RING_RADIUS: float = 1.05
 const SHIELD_RING_SCALE: float = 0.86
 const PARRY_COLOR: Color = Color(1.0, 0.85, 0.3)
 const DODGE_COLOR: Color = Color(1.0, 1.0, 1.0)
+const LOST_COLOR: Color = Color(0.7, 0.72, 0.8)
+## L'anello a tempo sul domatore, fra quelli in arrivo (i colpi vanno da 0).
+const TAMER_RING: int = -1
 const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
 const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -165,6 +170,15 @@ var _parried_last: bool = false
 var _eyes: Tween
 ## L'ultimo posto di chi ha la parola detto all'interfaccia.
 var _front_seen: Vector2 = Vector2.INF
+## Interventi: si sta scegliendo chi interviene; il cerchio rosso sotto il
+## bersaglio; i colpi in volo (colpo -> scia); chi è nel mirino (0 = il
+## domatore, i+1, -1 = nessuno); il boss si carica.
+var _helping: bool = false
+var _aim: DuelFront
+var _bolts: Dictionary[int, int] = {}
+var _threat: int = -1
+var _threat_seen: Vector2 = Vector2.INF
+var _charged: bool = false
 
 
 func _process(delta: float) -> void:
@@ -178,6 +192,7 @@ func _process(delta: float) -> void:
 		(ring["node"] as MeshInstance3D).scale = Vector3(scale_now, 1.0, scale_now)
 	_advance(delta * _speed)
 	_emit_front_anchor()
+	_emit_threat_anchor()
 
 
 # L'orologio della scena: cose rimandate e fine di quello che si mostra.
@@ -231,6 +246,7 @@ func _refresh_pace() -> void:
 		return
 	_camera.speed = pace
 	_front.speed = pace
+	_aim.speed = pace
 	_sparks.speed = pace
 	for figure: DuelFigure in _fighters + [_tamer, _boss]:
 		figure.speed = slowed
@@ -247,6 +263,11 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_knocked_out.clear()
 	_monster_shields.clear()
 	_mounds.clear()
+	_bolts.clear()
+	_helping = false
+	_threat = -1
+	_threat_seen = Vector2.INF
+	_charged = false
 	_busy_left = 0.0
 	_shake_waiting = 0.0
 	_parried_last = false
@@ -276,6 +297,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_front.name = "Front"
 	_root.add_child(_front)
 	_front.setup(_numbers)
+	_aim = DuelFront.new()
+	_aim.name = "Aim"
+	_root.add_child(_aim)
+	_aim.setup(_numbers)
 	_sparks = DuelSparks.new()
 	_sparks.name = "Sparks"
 	_root.add_child(_sparks)
@@ -379,7 +404,7 @@ func _dim_waiting(seconds: float) -> void:
 
 
 func _tint_of(fighter: int) -> Color:
-	return Color.WHITE if fighter == _speaker else _numbers.waiting_tint
+	return Color.WHITE if fighter == _speaker or (_helping and fighter == _target) else _numbers.waiting_tint
 
 
 func element_color(fighter: int) -> Color:
@@ -806,6 +831,155 @@ func on_boss_attack_finished() -> void:
 	_parried_last = false
 
 
+# --- Interventi (docs/PIANO_INTERVENTI.md): il boss aspetta, qualcuno aiuta ---
+
+## Da collegare al segnale interventions_offered del duello: la parola va a chi
+## può intervenire, e sotto il bersaglio resta il cerchio rosso.
+func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row]) -> void:
+	if _helping and fighter == _speaker:
+		return
+	_helping = true
+	_give_floor(fighter)
+	_dim_waiting(_numbers.dim_seconds)
+	_front.light(element_color(fighter), 1.0, _numbers.thread_dim)
+	_aim.point_at(place_of(_target))
+	_aim.light(_numbers.threat_color, 1.0, 0.0)
+	_camera.go(_leaning(_numbers.defense_shot), _numbers.choice_seconds, 1.0)
+	_emit_anchors()
+
+
+## Da collegare al segnale intervention_confirmed del duello: chi interviene si
+## carica, poi la luce torna su chi prende i colpi. Le scene vere arrivano col
+## passo N3.
+func on_intervention_confirmed(fighter: int, _choice: int, _style: int, element: TypeData, _aimed: int) -> void:
+	_helping = false
+	_aim.light(_numbers.threat_color, 0.0, 0.0)
+	if fighter >= 0 and fighter < _fighters.size():
+		var color: Color = element.color if element != null else element_color(fighter)
+		_show_tamer(_numbers.tamer_order)
+		_front.light(color, 1.0, _numbers.thread_bright)
+		_fighters[fighter].bounce()
+		_burst(_fighters[fighter].middle(), color, 1.2, 0.0)
+		# Il suo colore va su chi aiuta.
+		if fighter != _target:
+			_sparks.fly(_fighters[fighter].middle(), figure_of(_target).middle(), color, _numbers.bolt_width, _numbers.help_seconds * 0.7, _numbers.bolt_arc)
+		later(_numbers.help_seconds * 0.8, _face_the_blow)
+		occupy(_numbers.help_seconds)
+	else:
+		_face_the_blow()
+
+
+# La parola passa a chi prenderà i colpi.
+func _face_the_blow() -> void:
+	_give_floor(_target)
+	_front.light(_numbers.threat_color, 1.0, 0.0)
+	_dim_waiting(_numbers.dim_seconds)
+
+
+## Da collegare al segnale hits_moved del duello: i colpi li prende un altro.
+func on_hits_moved(target: int) -> void:
+	_target = target - 1
+	_place_rings()
+	_emit_target_anchor()
+
+
+## Da collegare al segnale hit_launched del duello: un colpo in volo, senza anello.
+func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
+	_bolts[hit] = _throw_bolt(seconds, color)
+
+
+# Un colpo parte dal boss e arriva sul bersaglio fra seconds secondi.
+func _throw_bolt(seconds: float, color: Color) -> int:
+	return _sparks.fly(hit_point() + Vector3.UP * _boss.side * _numbers.bolt_from, figure_of(_target).middle(), color, _numbers.bolt_width, maxf(seconds, 0.01), _numbers.bolt_arc, true, true)
+
+
+## Da collegare al segnale tamer_ring_started del duello: l'anello si stringe
+## sul domatore.
+func on_tamer_ring_started(_ring: int, seconds: float, _color: Color) -> void:
+	var node: MeshInstance3D = _add_ring(PARRY_COLOR)
+	node.position = _tamer.middle()
+	node.scale = Vector3(RING_START, 1.0, RING_START)
+	_rings.append({"node": node, "bolt": 0, "hit": TAMER_RING, "left": seconds, "total": maxf(seconds, 0.01)})
+	_target_ring.visible = true
+
+
+## Da collegare al segnale tamer_ring_ended del duello.
+func on_tamer_ring_ended(_ring: int, on_time: bool) -> void:
+	_drop_ring(TAMER_RING)
+	if on_time:
+		_burst(_tamer.middle(), PARRY_COLOR, 1.8, 0.0)
+
+
+# L'anello di un colpo sparisce, con la sua scia.
+func _drop_ring(hit: int) -> void:
+	for i: int in _rings.size():
+		if _rings[i]["hit"] == hit:
+			(_rings[i]["node"] as MeshInstance3D).queue_free()
+			_sparks.stop(_rings[i]["bolt"])
+			_rings.remove_at(i)
+			break
+	_target_ring.visible = not _rings.is_empty()
+
+
+## Da collegare al segnale intervention_ending del duello: finiti i colpi, sta
+## per arrivare quello che fa l'intervento.
+func on_intervention_ending(fighter: int, _choice: int, element: TypeData) -> void:
+	if fighter < 0 or fighter >= _fighters.size() or _knocked_out.has(fighter):
+		return
+	_give_floor(fighter)
+	_dim_waiting(_numbers.dim_seconds)
+	_front.light(element.color if element != null else element_color(fighter), 1.0, _numbers.thread_dim)
+	_fighters[fighter].lunge(_numbers.line() * _numbers.cast_step, _numbers.help_seconds * 0.5, _numbers.help_seconds * 0.6)
+	occupy(_numbers.help_seconds)
+
+
+## Da collegare al segnale intervention_struck del duello: il colpo sul boss.
+func on_intervention_struck(fighter: int, _choice: int, element: TypeData, damage: int, matchup: int) -> void:
+	hurt_boss_view(element.color if element != null else element_color(fighter), false)
+	_show_hit(element, damage, matchup)
+	occupy(_numbers.help_seconds)
+
+
+## Da collegare al segnale fighter_paid del duello: chi interviene ci rimette.
+func on_fighter_paid(fighter: int, damage: int) -> void:
+	if damage > 0 and fighter < _fighters.size() and not _knocked_out.has(fighter):
+		_fighters[fighter].flash(0.0, TAKEN_COLOR)
+		_fighters[fighter].shake(_numbers.boss_shake, 0.0)
+
+
+## Da collegare al segnale soak_changed del duello.
+func on_soak_changed(target: int, amount: int) -> void:
+	if amount > 0:
+		_burst(figure_of(target - 1).middle(), SHIELD_COLOR, 1.0, 0.0)
+
+
+## Da collegare al segnale threat_changed del duello: chi è nel mirino.
+func on_threat_changed(target: int) -> void:
+	_threat = target
+	_threat_seen = Vector2.INF
+
+
+## Da collegare al segnale special_warned del duello: il boss si carica per
+## tutto il turno, con gli occhi accesi.
+func on_special_warned(_attack: BossAttackData, active: bool) -> void:
+	_charged = active
+	light_eyes(1.0, _numbers.dim_seconds)
+	if active:
+		_boss.rear_up(_numbers.prepare_seconds)
+		_burst(_boss.middle(), _numbers.threat_color, 2.2, 0.0)
+
+
+# Dove sta sullo schermo la testa di chi è nel mirino.
+func _emit_threat_anchor() -> void:
+	if _threat < 0 or _camera == null or not _camera.is_inside_tree():
+		return
+	var figure: DuelFigure = figure_of(_threat - 1)
+	var at: Vector2 = _camera.unproject_position(figure.home + _basis.y * figure.side) / get_viewport().get_visible_rect().size
+	if not at.is_equal_approx(_threat_seen):
+		_threat_seen = at
+		threat_anchor_changed.emit(at)
+
+
 ## Quanto brillano gli occhi del boss, in volte la loro luce di sempre: non si
 ## spengono mai.
 func light_eyes(times: float, seconds: float) -> void:
@@ -815,6 +989,8 @@ func light_eyes(times: float, seconds: float) -> void:
 	var now: float = material.get_shader_parameter(&"eye_glow")
 	if _eyes != null and _eyes.is_valid():
 		_eyes.kill()
+	# Finché si carica restano accesi.
+	times = maxf(times, _numbers.prepare_eyes if _charged else 1.0)
 	_eyes = _boss.create_tween()
 	_eyes.tween_method(func(glow: float) -> void: material.set_shader_parameter(&"eye_glow", glow), now, corruption.eye_glow * maxf(times, 1.0), seconds)
 
@@ -824,7 +1000,7 @@ func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 	node.position = figure_of(_target).middle()
 	node.scale = Vector3(RING_START, 1.0, RING_START)
 	# Il colpo parte dal boss e arriva quando l'anello si chiude.
-	var bolt: int = _sparks.fly(hit_point() + Vector3.UP * _boss.side * _numbers.bolt_from, figure_of(_target).middle(), color, _numbers.bolt_width, maxf(seconds, 0.01), _numbers.bolt_arc, true, true)
+	var bolt: int = _throw_bolt(seconds, color)
 	_rings.append({"node": node, "bolt": bolt, "hit": hit, "left": seconds, "total": maxf(seconds, 0.01)})
 	_target_ring.visible = true
 
@@ -844,13 +1020,9 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 		_boss.shake(_numbers.boss_shake, 0.0)
 		_parried_last = false
 		return
-	for i: int in _rings.size():
-		if _rings[i]["hit"] == hit:
-			(_rings[i]["node"] as MeshInstance3D).queue_free()
-			_sparks.stop(_rings[i]["bolt"])
-			_rings.remove_at(i)
-			break
-	_target_ring.visible = not _rings.is_empty()
+	_drop_ring(hit)
+	_sparks.stop(_bolts.get(hit, 0))
+	_bolts.erase(hit)
 	_parried_last = result == DuelSystem.Defense.PARRIED
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
@@ -861,6 +1033,8 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 				figure.bounce()
 		DuelSystem.Defense.BLOCKED:
 			_burst(figure.middle(), SHIELD_COLOR, 1.2, 0.0)
+		DuelSystem.Defense.LOST:
+			_burst(figure.middle(), LOST_COLOR, 0.7, 0.0)
 		DuelSystem.Defense.DODGED:
 			_burst(figure.middle(), DODGE_COLOR, 0.7, 0.0)
 			if stands:
@@ -982,6 +1156,10 @@ func on_duel_ending(won: bool) -> void:
 		(ring["node"] as MeshInstance3D).queue_free()
 		_sparks.stop(ring["bolt"])
 	_rings.clear()
+	for bolt: int in _bolts.values():
+		_sparks.stop(bolt)
+	_bolts.clear()
+	_aim.light(Color.WHITE, 0.0, 0.0)
 	_target_ring.visible = false
 	_shield_ring.visible = false
 	for ring: MeshInstance3D in _monster_shields.values():

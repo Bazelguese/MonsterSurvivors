@@ -8,7 +8,7 @@ func _paint() -> void:
 	if not state.is_playing():
 		_paint_focus()
 		_paint_all_out()
-	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene:
+	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and (state.ring >= 0 or not state.with_help):
 		_paint_guard()
 	_paint_keys(config.help_corner, _keys(), 21)
 
@@ -19,12 +19,14 @@ func _keys() -> Array[Array]:
 		return [["R", "ricomincia"], ["ESC", "torna al gioco"]]
 	if state.is_playing():
 		return [["INVIO", "tieni premuto: più veloce"], ["ESC", "esci"]]
-	if state.side == DuelSystem.Side.BOSS:
+	if state.side == DuelSystem.Side.BOSS and not state.helping:
 		return [["ESC", "esci"]]
 	var pick: String = "W / S + INVIO"
 	var numbers: String = "1-%d" % maxi(state.names.size(), 1)
 	if state.targeting:
 		return [[pick, "oppure"], [numbers, "su chi"], ["ESC", "esci"]]
+	if state.helping:
+		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"], ["ESC", "esci"]]
 	var keys: Array[Array] = [[pick, "oppure"], [numbers, "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
 	keys.push_front(["A / D", "chi agisce"])
 	return keys
@@ -54,9 +56,12 @@ func _paint_all_out() -> void:
 		_small(Vector2(rect.end.x - 14.0, rect.position.y + 37.0), "%d / %d" % [roundi(state.charge), roundi(state.charge_max)], 21, CREAM, 1.0, INK)
 
 
-# Parata e schivata, più grandi: nel turno del boss sono la cosa che conta.
+# I tasti della difesa, più grandi: con gli interventi solo quello dell'anello
+# sul domatore, quando c'è.
 func _paint_guard() -> void:
 	var rows: Array[Array] = [["SPAZIO", "parata: stretta, ricarica il Focus", GOLD], ["D / SHIFT", "schivata: larga", SHIELD]]
+	if state.ring >= 0:
+		rows = [["SPAZIO", "quando l'anello si chiude", GOLD]]
 	for k: int in rows.size():
 		var y: float = config.guard_corner.y - 44.0 * (rows.size() - 1 - k)
 		var words: float = ElectricUi.text_width(ElectricUi.small_font(), rows[k][1], 23, 0.5)

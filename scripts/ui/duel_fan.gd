@@ -3,12 +3,17 @@ extends DuelHudPart
 ## Il ventaglio delle mosse, accanto a chi ha la parola e sotto il boss. La voce
 ## col cursore è una carta grande e chiara con tutto quello che c'è da sapere;
 ## le altre sono strisce scure con numero, nome, danno, costo e un segno solo.
-## Per "su chi?" ci sono i bersagli al posto delle mosse.
+## Per "su chi?" ci sono i bersagli al posto delle mosse; nel turno del boss i
+## modi di intervenire, e ognuno dice già come finirà.
 ## Ogni voce si disegna attorno al centro del suo bordo sinistro.
 
 const TAG_SIZE: int = 18
 const NOTE_LARGEST: int = 21
 const NOTE_SMALLEST: int = 16
+## Come finirà l'attacco: sulla carta e sulle strisce.
+const OUTCOME_LARGEST: int = 23
+const OUTCOME_SMALLEST: int = 15
+const STRIP_SMALLEST: int = 15
 ## Dove cominciano le scritte della carta, e dove finiscono.
 const CARD_LEFT: float = 106.0
 const CARD_RIGHT: float = 34.0
@@ -31,7 +36,7 @@ func _open_time() -> float:
 
 func refresh() -> void:
 	super()
-	var whose: Array = [state.fighter, state.targeting]
+	var whose: Array = [state.fighter, state.targeting, state.helping]
 	if state.is_choosing() and whose != _whose:
 		_whose = whose
 		_open = 0.0
@@ -139,12 +144,64 @@ func _paint_strip(row: int) -> void:
 	_title(Vector2(30.0, 10.0), str(row + 1), 29, color.lightened(0.3) if usable else GREY, 0.5)
 	var title: String = state.names[row]
 	_put(ElectricUi.body_font(), Vector2(52.0, 9.0), title, ElectricUi.fit(ElectricUi.body_font(), title, 26, 204.0, 0.5, 16), ink)
+	if state.helping:
+		_paint_strip_end(row, usable)
+		return
 	if state.damages[row] > 0:
 		_small(Vector2(272.0, 8.0), "danno %d" % state.damages[row], 19, ink)
 	_small(Vector2(374.0, 8.0), state.cost_text(row), 19, FOCUS if usable else GREY)
 	var sign: DuelHudState.Sign = state.sign_of(row)
 	if sign != DuelHudState.Sign.NONE:
 		_tag(Vector2(box.x - 8.0, -12.5), state.sign_text(row, sign, false), _sign_color(row, sign), 16, 1.0)
+
+
+# In fondo alla striscia di un intervento: che tipo è, e come finirà.
+func _paint_strip_end(row: int, usable: bool) -> void:
+	var help: DuelInterventions.Row = state.help_row(row)
+	var ink: Color = state.style_color(help.style) if usable else GREY
+	_title(Vector2(268.0, 8.0), state.style_text(help.style), 18, ink)
+	var end: String = state.outcome_line(row) if usable else state.sign_text(row, DuelHudState.Sign.BLOCKED, false)
+	var font: Font = ElectricUi.small_font()
+	var room: float = config.row_size.x - 18.0 - (362.0 if help.style >= 0 else 268.0)
+	var text_size: int = ElectricUi.fit(font, end, 18, room, 0.5, STRIP_SMALLEST)
+	# Quello che non ci sta si legge sulla carta grande.
+	while end.contains(" · ") and ElectricUi.text_width(font, end, text_size, 0.5) > room:
+		end = end.left(end.rfind(" · "))
+	_small(Vector2(config.row_size.x - 14.0, 7.0), end, text_size, CREAM if usable else GREY, 1.0)
+
+
+# Un intervento: nome e tipo, cosa fa, e in fondo come finirà per ognuno.
+func _paint_help(row: int, top: float, right: float, color: Color) -> void:
+	var help: DuelInterventions.Row = state.help_row(row)
+	var name_end: float = right
+	if help.style >= 0:
+		name_end -= _tag(Vector2(right + 8.0, top + 17.0), state.style_text(help.style).to_upper(), state.style_color(help.style), 24, 1.0) + 14.0
+	_title(Vector2(CARD_LEFT + 6.0, top + 45.0), help.title, ElectricUi.fit(ElectricUi.title_font(), help.title, 42, name_end - CARD_LEFT - 6.0, 0.5, 18), INK)
+	var x: float = CARD_LEFT + 2.0
+	if not state.element_label(row).is_empty():
+		_diamond(Vector2(x + 6.0, top + 65.0), 8.0, color)
+		x += 20.0 + _small(Vector2(x + 20.0, top + 72.0), state.element_label(row), 20, INK) + 18.0
+	for sign: DuelHudState.Sign in state.signs_of(row):
+		if sign != DuelHudState.Sign.BLOCKED:
+			x += _title(Vector2(x, top + 72.0), "sul boss: %s" % state.sign_text(row, sign, true), 20, INK) + 14.0
+	_paint_note(help.text, Vector2(CARD_LEFT - 2.0, top + 98.0), right - CARD_LEFT - 6.0, 2)
+	var tag_x: float = CARD_LEFT - 8.0
+	if not state.is_usable(row):
+		_tag(Vector2(tag_x, top + 134.0), state.sign_text(row, DuelHudState.Sign.BLOCKED, true), GREY, TAG_SIZE)
+		return
+	var parts: Array[Array] = state.outcome_parts(row)
+	var text_size: int = OUTCOME_LARGEST
+	while text_size > OUTCOME_SMALLEST and _tags_width(parts, text_size) > right + 8.0 - tag_x:
+		text_size -= 1
+	for part: Array in parts:
+		tag_x += _tag(Vector2(tag_x, top + 133.0), part[0], part[1], text_size) + 9.0
+
+
+func _tags_width(parts: Array[Array], text_size: int) -> float:
+	var out: float = -9.0
+	for part: Array in parts:
+		out += ElectricUi.text_width(ElectricUi.title_font(), part[0], text_size, 0.5) + 31.0
+	return out
 
 
 func _paint_card(row: int) -> void:
@@ -161,6 +218,9 @@ func _paint_card(row: int) -> void:
 	_title(Vector2(41.0, 32.0), str(row + 1), 88, CREAM, 0.5, INK)
 	var top: float = rect.position.y
 	var right: float = box.x - CARD_RIGHT
+	if state.helping:
+		_paint_help(row, top, right, color)
+		return
 	var deep: Color = color.darkened(0.35)
 	# Nome a sinistra, danno a destra.
 	var name_end: float = right

@@ -27,7 +27,8 @@ signal restart_requested
 signal exit_requested
 
 ## Su chi sta una scritta volante: la segue quando la camera si sposta.
-enum On { BOSS, TAMER, TARGET }
+## NOBODY = resta dov'è.
+enum On { BOSS, TAMER, TARGET, NOBODY }
 
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
@@ -74,6 +75,10 @@ var _beside_now: float = 0.0
 var _struck: bool = true
 var _tamer_popup: Vector2 = TAMER_POPUP_START
 var _target_popup: Vector2 = TAMER_POPUP_START
+## Sopra chi ha la parola, e dove stava l'ultimo che è intervenuto.
+var _speaker_popup: Vector2 = TAMER_POPUP_START
+var _helper_popup: Vector2 = TAMER_POPUP_START
+var _helper: int = -1
 ## Le scritte che salgono e svaniscono: {text, color, at, age, size}.
 var _popups: Array[Dictionary] = []
 ## Effetti che partono da soli: per quanto ancora i loro numeri nascono in fila.
@@ -93,6 +98,7 @@ func _ready() -> void:
 	if config == null:
 		config = DuelHudConfig.new()
 	_add_part("boss", DuelBossPlate.new())
+	_add_part("eye", DuelThreatEye.new())
 	_add_part("chips", DuelBossChips.new())
 	_add_part("name", DuelNameTag.new())
 	_add_part("fan", DuelFan.new())
@@ -270,8 +276,10 @@ func on_turn_changed(side: int, round: int) -> void:
 		state.attack_name = ""
 		state.can_act = PackedByteArray()
 		state.fighter = -1
+		state.attack_hits = 0
 	else:
 		state.clear_choice()
+	state.helped = PackedByteArray()
 	_changed()
 
 
@@ -280,6 +288,7 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 	state.in_scene = false
 	_cinema = false
 	state.targeting = false
+	state.helping = false
 	state.fighter = fighter
 	state.names = names
 	state.elements = elements
@@ -322,6 +331,133 @@ func on_support_targets_offered(_fighter_index: int, choice: int, names: PackedS
 	state.notes = PackedStringArray()
 	state.notes.resize(count)
 	state.cursor = maxi(usable.find(1), 0)
+	_changed()
+
+
+# --- Interventi (docs/PIANO_INTERVENTI.md) ---
+
+## Da collegare al segnale interventions_offered del duello: il ventaglio è
+## quello dei modi di intervenire del mostro, con "incassa" per primo.
+func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
+	_cinema = false
+	state.in_scene = false
+	state.targeting = false
+	state.helping = true
+	state.help_rows = rows
+	state.fighter = fighter
+	var count: int = rows.size()
+	state.names = PackedStringArray()
+	state.elements = []
+	state.affordable = PackedByteArray()
+	for row: DuelInterventions.Row in rows:
+		state.names.append(row.title)
+		state.elements.append(row.element)
+		state.affordable.append(1 if row.usable else 0)
+	state.costs = PackedFloat32Array()
+	state.costs.resize(count)
+	state.damages = PackedInt32Array()
+	state.damages.resize(count)
+	state.matchups = PackedInt32Array()
+	state.matchups.resize(count)
+	state.reactions = PackedStringArray()
+	state.reactions.resize(count)
+	state.notes = PackedStringArray()
+	state.notes.resize(count)
+	state.closes = PackedByteArray()
+	state.attack_hits = rows[0].outcome.hits
+	state.cursor = maxi(state.affordable.find(1, 1), 0)
+	_changed()
+
+
+## Da collegare al segnale interveners_changed del duello.
+func on_interveners_changed(can: PackedByteArray, done: PackedByteArray, _current: int) -> void:
+	state.with_help = true
+	state.can_act = can
+	state.helped = done
+	_changed()
+
+
+## Da collegare al segnale intervention_confirmed del duello: chi e come.
+func on_intervention_confirmed(fighter: int, _choice: int, style: int, _element: TypeData, _aimed: int) -> void:
+	_helper = fighter
+	_helper_popup = _speaker_popup
+	if style >= 0:
+		_add_popup("%s!" % state.style_text(style).to_upper(), state.style_color(style), _helper_popup, 58, On.NOBODY)
+	_hide_choice()
+
+
+## Da collegare al segnale hits_moved del duello: i colpi li prende un altro.
+func on_hits_moved(target: int) -> void:
+	state.target = target - 1
+	_changed()
+
+
+## Da collegare al segnale intervention_struck del duello.
+func on_intervention_struck(_fighter: int, _choice: int, element: TypeData, damage: int, matchup: int) -> void:
+	on_action_resolved(0, 0, element, damage, matchup)
+
+
+## Da collegare al segnale soak_changed del duello: lo scudo che assorbe.
+func on_soak_changed(target: int, amount: int) -> void:
+	# La scritta sta solo su chi si sa dov'è: il domatore o il bersaglio di adesso.
+	if amount > (state.soaks.get(target, 0) as int) and (target == 0 or target == state.target + 1):
+		_add_popup("SCUDO %d" % amount, SHIELD_COLOR, _tamer_popup if target == 0 else _target_popup, 44, On.TAMER if target == 0 else On.TARGET)
+	state.soaks[target] = amount
+	_changed()
+
+
+## Da collegare al segnale fighter_paid del duello: il prezzo di chi interviene.
+func on_fighter_paid(fighter: int, damage: int) -> void:
+	if damage > 0 and fighter == _helper:
+		_add_popup("-%d" % damage, TAKEN_COLOR, _helper_popup + Vector2(0.0, 0.07), 42, On.NOBODY)
+
+
+## Da collegare al segnale threat_changed del duello: chi è nel mirino.
+func on_threat_changed(target: int) -> void:
+	state.with_help = true
+	state.threat = target
+	_changed()
+
+
+## Da collegare al segnale threat_anchor_changed della scena.
+func on_threat_anchor_changed(at: Vector2) -> void:
+	(_parts["eye"] as DuelThreatEye).look_at_head(at)
+
+
+## Da collegare al segnale special_warned del duello.
+func on_special_warned(attack: BossAttackData, active: bool) -> void:
+	state.special_name = attack.display_name if active else ""
+	if active:
+		_add_popup("SI CARICA!", TAKEN_COLOR, _boss_popup + Vector2(0.0, 0.1), 84)
+	elif state.down:
+		_add_popup("%s: perso!" % attack.display_name, WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.6, 40)
+	_changed()
+
+
+## Da collegare al segnale tamer_ring_started del duello: il solo tasto a tempo.
+func on_tamer_ring_started(ring: int, _seconds: float, _color: Color) -> void:
+	state.ring = ring
+	_changed()
+
+
+## Da collegare al segnale tamer_ring_ended del duello.
+func on_tamer_ring_ended(ring: int, on_time: bool) -> void:
+	state.ring = -1
+	if not on_time:
+		_add_popup("fuori tempo", RESIST_COLOR, _tamer_popup, 38, On.TAMER)
+	elif ring == DuelSystem.Ring.LAST_STAND:
+		_add_popup("RESISTE!", PARRY_COLOR, _tamer_popup, config.last_parry_size, On.TAMER)
+	else:
+		_add_popup("PARATA!", PARRY_COLOR, _tamer_popup, config.last_parry_size, On.TAMER)
+	_changed()
+
+
+## Da collegare al segnale boss_preparing del duello: l'attacco si annuncia
+## prima, così si sceglie sapendo cosa arriva.
+func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
+	state.attack_name = attack.display_name
+	state.attack_hits = attack.hit_delays.size()
+	state.attack_special = attack.tamer_life_share > 0.0
 	_changed()
 
 
@@ -629,6 +765,8 @@ func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 			_add_popup("SCUDO!", SHIELD_COLOR, _hit_popup(), 38, _hit_on())
 		DuelSystem.Defense.SELF:
 			_add_popup("SI COLPISCE! -%d" % damage, WEAK_COLOR, _boss_popup, 44)
+		DuelSystem.Defense.LOST:
+			_add_popup("A VUOTO", WHITE, _hit_popup(), 38, _hit_on())
 		_:
 			# Chi è già a terra non prende altro: niente "-0".
 			if damage > 0:
@@ -662,6 +800,7 @@ func _show_scene() -> void:
 
 ## Da collegare al segnale duel_ending del duello: la scena finale.
 func on_duel_ending(_won: bool) -> void:
+	state.ring = -1
 	_show_scene()
 	_hide_choice()
 
@@ -696,6 +835,7 @@ func on_target_anchor_changed(at: Vector2) -> void:
 func on_front_anchor_changed(at: Vector2) -> void:
 	(_parts["name"] as DuelNameTag).stand_at(at)
 	(_parts["fan"] as DuelFan).stand_at(at)
+	_speaker_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.24, 0.28, 0.6))
 
 
 # --- Scritte volanti, bande, risultato ---
@@ -720,6 +860,8 @@ func _anchor(on: On) -> Vector2:
 			return _tamer_popup
 		On.TARGET:
 			return _target_popup
+		On.NOBODY:
+			return Vector2.ZERO
 	return _boss_popup
 
 
@@ -783,6 +925,8 @@ func _draw_top() -> void:
 		var share: float = popup["age"] / POPUP_SECONDS
 		var at: Vector2 = _popup_at(popup)
 		ElectricUi.say(_top, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
+	if state.ring >= 0:
+		ElectricUi.say(_top, Vector2(_tamer_popup.x, maxf(_tamer_popup.y - 0.03, 0.22)) * size, "SPAZIO!", 72, WHITE, PARRY_COLOR, 0.5, 3.0)
 	if state.entering:
 		ElectricUi.write(_top, Vector2(size.x - 60.0, size.y - config.band_height * 0.5 + 9.0), "INVIO  salta", 26, WHITE, 1.0)
 	if state.ended:

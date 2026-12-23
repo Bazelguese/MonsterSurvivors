@@ -4,6 +4,7 @@ extends RefCounted
 ## ricarica): le usano il riquadro della mira e la lista del Focus.
 
 ## Come si dice lo stato che lascia una mossa, uno per elemento.
+const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const STATE_WORDS: Dictionary = {
 	TypeData.ElementState.BURN: "brucia",
 	TypeData.ElementState.SLOW: "rallenta",
@@ -313,7 +314,22 @@ static func describe(technique: TechniqueData, element: TypeData = null) -> Stri
 ## anche al finale.
 static func duel_line(technique: TechniqueData) -> String:
 	var data: DuelMoveData = technique.duel if technique.duel != null else technique.source_file().duel
-	return "Nel duello: %s" % data.text if data != null and not data.text.is_empty() else ""
+	if data == null or data.text.is_empty():
+		return ""
+	var line: String = "Nel duello: %s" % data.text
+	# Come aiuta quando è il boss ad attaccare (docs/PIANO_INTERVENTI.md).
+	if DUEL_CONFIG.interventions and data.intervention != null:
+		line = "%s · se attacca il boss: %s" % [line.trim_suffix("."), data.intervention.style_name().to_lower()]
+	return line
+
+
+## Cosa fa la mossa quando è il boss ad attaccare, per intero ("" se niente):
+## va dove c'è posto, come sul poster della scelta della squadra.
+static func help_line(technique: TechniqueData) -> String:
+	var data: DuelMoveData = technique.duel if technique.duel != null else technique.source_file().duel
+	if not DUEL_CONFIG.interventions or data == null or data.intervention == null:
+		return ""
+	return "Se attacca il boss, %s: %s" % [data.intervention.style_name().to_lower(), data.intervention.text]
 
 
 static func _number(value: float) -> String:

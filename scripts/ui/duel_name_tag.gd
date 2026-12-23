@@ -75,6 +75,9 @@ func _paint() -> void:
 		return
 	var line: Array = state.line_of(state.fighter)
 	var y: float = 46.0
+	if state.helping:
+		_title(Vector2(0.0, y), "interviene?", 28, GOLD, 0.0, INK)
+		y += 38.0
 	if not line.is_empty():
 		var named: float = _small(Vector2(0.0, y), line[0], 25, CREAM, 0.0, INK)
 		_notches(Vector2(named + 24.0, y - 9.0), line[1], line[2], 9.0, GOLD)
@@ -82,5 +85,5 @@ func _paint() -> void:
 	var others: String = state.others_to_act()
 	if not others.is_empty():
 		var key: float = _title(Vector2(0.0, y), "A / D", 22, GOLD, 0.0, INK)
-		var text: String = "fai agire %s" % others
+		var text: String = ("fai intervenire %s" if state.helping else "fai agire %s") % others
 		_small(Vector2(key + 10.0, y - 1.0), text, ElectricUi.fit(ElectricUi.small_font(), text, 20, config.name_width - key - 10.0, 0.5, 15), CREAM, 0.0, INK)

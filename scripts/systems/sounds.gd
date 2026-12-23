@@ -762,8 +762,49 @@ func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
 			play(config.duel_dodge if config.duel_dodge != null else config.menu_switch)
 		DuelSystem.Defense.BLOCKED:
 			play(config.menu_select)
+		DuelSystem.Defense.LOST:
+			play(config.duel_dodge if config.duel_dodge != null else config.menu_switch)
 		_:
 			play(config.tamer_hurt)
+
+
+## Da collegare al segnale intervention_confirmed del duello: il suono
+## dell'elemento di chi interviene.
+func on_duel_intervention_confirmed(fighter: int, _choice: int, _style: int, element: TypeData, _aimed: int) -> void:
+	if fighter < 0:
+		play(config.menu_select)
+		return
+	var element_set: ElementSounds = _by_element.get(element) if element != null else null
+	play(element_set.technique if element_set != null and element_set.technique != null else config.technique_queued)
+
+
+## Da collegare al segnale hit_launched del duello: il colpo parte.
+func on_duel_hit_launched(_hit: int, _seconds: float, _color: Color) -> void:
+	play(config.menu_move)
+
+
+## Da collegare al segnale intervention_struck del duello.
+func on_duel_intervention_struck(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
+	on_duel_action_resolved(fighter, choice, element, damage, matchup)
+
+
+## Da collegare al segnale special_warned del duello: il boss si carica.
+func on_duel_special_warned(_attack: BossAttackData, active: bool) -> void:
+	if active:
+		on_duel_boss_roared()
+
+
+## Da collegare al segnale tamer_ring_started del duello.
+func on_duel_tamer_ring_started(_ring: int, seconds: float, color: Color) -> void:
+	on_duel_hit_incoming(0, seconds, color)
+
+
+## Da collegare al segnale tamer_ring_ended del duello.
+func on_duel_tamer_ring_ended(_ring: int, on_time: bool) -> void:
+	if on_time:
+		play(config.duel_parry if config.duel_parry != null else config.technique_queued)
+	else:
+		play(config.ui_refuse)
 
 
 ## Da collegare al segnale boss_downed del duello.

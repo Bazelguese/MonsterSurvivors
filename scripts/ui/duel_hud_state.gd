@@ -5,13 +5,19 @@ extends RefCounted
 ## parole ricavate dai dati (nomi, tacche, segni delle voci).
 
 ## Il segno di una voce, dal più importante.
-enum Sign { NONE, CLOSES, REACTION, WEAK, RESIST, REST, FOCUS, IDLE }
+enum Sign { NONE, CLOSES, REACTION, WEAK, RESIST, REST, FOCUS, IDLE, BLOCKED }
 
 const ROLE_NAMES: PackedStringArray = ["prepara", "spinge", "chiude"]
 const CLOSES_PREFIX: String = "CHIUDE! "
 
 ## Il boss non ha ancora scelto chi colpire.
 const NO_TARGET: int = -2
+## Il colore di ogni modo di intervenire (DuelIntervention.Style).
+const STYLE_COLORS: Array[Color] = [Color(0.42, 0.66, 1.0), Color(1.0, 0.56, 0.24), Color(0.42, 0.9, 0.95), Color(0.5, 0.92, 0.5)]
+const LOSS_COLOR: Color = Color(1.0, 0.36, 0.36)
+const GAIN_COLOR: Color = Color(0.4, 0.92, 0.48)
+const SOAK_COLOR: Color = Color(0.5, 0.82, 1.0)
+const BOSS_COLOR: Color = Color(1.0, 0.78, 0.25)
 
 var setup: DuelSetup
 var boss: BossData
@@ -43,6 +49,27 @@ var lingers: int = 0
 ## Trappole, mosse che restano, creature.
 var waiting: PackedStringArray = PackedStringArray()
 var attack_name: String = ""
+## Quanti colpi tira l'attacco (0 = non lo si sa ancora).
+var attack_hits: int = 0
+## È l'attacco speciale: sul domatore, con l'anello.
+var attack_special: bool = false
+## Il boss si sta caricando: il nome dell'attacco speciale ("" = no).
+var special_name: String = ""
+
+# --- Interventi (docs/PIANO_INTERVENTI.md) ---
+## Il duello si gioca con gli interventi, al posto di parate e schivate.
+var with_help: bool = false
+## Le voci sono i modi di intervenire del mostro fighter.
+var helping: bool = false
+var help_rows: Array[DuelInterventions.Row] = []
+## Chi è già intervenuto in questo turno del boss (1 = sì).
+var helped: PackedByteArray = PackedByteArray()
+## Gli scudi che assorbono (0 = domatore, i+1 = mostro i).
+var soaks: Dictionary = {}
+## Chi riceverà il primo attacco del boss (0 = domatore, i+1; -1 = nessuno).
+var threat: int = -1
+## L'anello sul domatore: DuelSystem.Ring, -1 = non c'è.
+var ring: int = -1
 
 # --- Il domatore e la squadra ---
 var tamer_hp: int = 0
@@ -153,6 +180,73 @@ func element_label(row: int) -> String:
 	return elements[row].display_name
 
 
+## La voce del ventaglio, quando si interviene (null = altrimenti).
+func help_row(row: int) -> DuelInterventions.Row:
+	return help_rows[row] if helping and row >= 0 and row < help_rows.size() else null
+
+
+## Come finirà l'attacco con la voce col cursore (null = non si sta scegliendo).
+func outcome() -> DuelInterventions.Outcome:
+	return help_rows[cursor].outcome if helping and cursor < help_rows.size() else null
+
+
+## Il nome di un bersaglio (0 = domatore, i+1 = mostro i).
+func target_name(who: int) -> String:
+	return "Domatore" if who == 0 else fighter_name(who - 1)
+
+
+## Come finirà, in pezzi da leggere: [testo, colore], dal più importante.
+func outcome_parts(row: int) -> Array[Array]:
+	var out: Array[Array] = []
+	var end: DuelInterventions.Outcome = help_rows[row].outcome
+	for who: int in end.losses:
+		if end.losses[who] > 0:
+			out.append(["%s −%d%s" % [target_name(who), end.losses[who], " KO" if end.falls.has(who) else ""], LOSS_COLOR])
+	if out.is_empty():
+		out.append(["nessun danno", GAIN_COLOR])
+	if end.rescuer >= 0:
+		out.append(["%s torna piccola: niente KO" % fighter_name(end.rescuer), SOAK_COLOR])
+	for who: int in end.shields:
+		if end.shields[who] > 0:
+			out.append(["%s scudo %d" % [target_name(who), end.shields[who]], SOAK_COLOR])
+	for who: int in end.heals:
+		out.append(["%s +%d" % [target_name(who), end.heals[who]], GAIN_COLOR])
+	if end.boss_damage > 0:
+		out.append(["boss −%d" % end.boss_damage, BOSS_COLOR])
+	if end.topples:
+		out.append(["boss A TERRA", BOSS_COLOR])
+	return out
+
+
+## Come finirà, in una riga corta per le voci non scelte.
+func outcome_line(row: int) -> String:
+	var words: PackedStringArray = PackedStringArray()
+	for part: Array in outcome_parts(row):
+		words.append(part[0])
+	return " · ".join(words)
+
+
+func style_color(style: int) -> Color:
+	return STYLE_COLORS[style] if style >= 0 and style < STYLE_COLORS.size() else Color(0.75, 0.75, 0.8)
+
+
+func style_text(style: int) -> String:
+	return DuelIntervention.STYLE_NAMES[style] if style >= 0 else ""
+
+
+## Vero se il mostro è già intervenuto in questo turno del boss.
+func has_helped(index: int) -> bool:
+	return side == DuelSystem.Side.BOSS and index < helped.size() and helped[index] == 1 and not knocked.has(index)
+
+
+## "3 colpi su Ciclomeda" ("" se non c'è un attacco in arrivo).
+func attack_line() -> String:
+	if attack_hits <= 0 or target == NO_TARGET:
+		return ""
+	var line: String = "%s %s" % ["un colpo" if attack_hits == 1 else "%d colpi" % attack_hits, "sul domatore" if target < 0 else "su %s" % fighter_name(target)]
+	return line + " · poi SPAZIO a tempo" if attack_special else line
+
+
 func row_color(row: int) -> Color:
 	if row < elements.size() and elements[row] != null:
 		return ElectricUi.vivid(elements[row].color)
@@ -165,11 +259,11 @@ func is_usable(row: int) -> bool:
 
 ## La voce adesso incassa: si accende.
 func is_lit(row: int) -> bool:
-	return not targeting and is_usable(row) and row < closes.size() and closes[row] == 1
+	return not targeting and not helping and is_usable(row) and row < closes.size() and closes[row] == 1
 
 
 func cost_text(row: int) -> String:
-	if targeting:
+	if targeting or helping:
 		return ""
 	return "gratis" if costs[row] <= 0.0 else "%d Focus" % roundi(costs[row])
 
@@ -178,6 +272,8 @@ func cost_text(row: int) -> String:
 func note_text(row: int) -> String:
 	if targeting:
 		return _target_note(row)
+	if helping:
+		return help_rows[row].text
 	return notes[row].trim_prefix(CLOSES_PREFIX) if row < notes.size() else ""
 
 
@@ -196,6 +292,12 @@ func _target_note(row: int) -> String:
 func signs_of(row: int) -> Array[Sign]:
 	var out: Array[Sign] = []
 	if targeting:
+		return out
+	if helping:
+		if help_rows[row].matchup != 0:
+			out.append(Sign.WEAK if help_rows[row].matchup > 0 else Sign.RESIST)
+		if not is_usable(row):
+			out.append(Sign.BLOCKED)
 		return out
 	var usable: bool = is_usable(row)
 	if is_lit(row):
@@ -239,12 +341,14 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 			return "poco Focus"
 		Sign.IDLE:
 			return "ora no"
+		Sign.BLOCKED:
+			return help_rows[row].reason if full else "ora no"
 	return ""
 
 
 ## Il ruolo della voce ("" se non ne ha).
 func role_text(row: int) -> String:
-	if targeting or row >= roles.size() or roles[row] < 0 or roles[row] >= ROLE_NAMES.size():
+	if targeting or helping or row >= roles.size() or roles[row] < 0 or roles[row] >= ROLE_NAMES.size():
 		return ""
 	return ROLE_NAMES[roles[row]]
 
@@ -257,3 +361,5 @@ func line_of(index: int) -> Array:
 func clear_choice() -> void:
 	names = PackedStringArray()
 	targeting = false
+	helping = false
+	help_rows = []

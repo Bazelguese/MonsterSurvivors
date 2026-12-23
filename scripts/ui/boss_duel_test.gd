@@ -64,6 +64,8 @@ var _impacts: PackedFloat32Array = PackedFloat32Array()
 ## Il bot: quante offerte e quanti anelli ha già visto, e quando deve premere.
 var _bot_offers: int = 0
 var _bot_rings: int = 0
+var _bot_helps: int = 0
+var _bot_help_at: float = -1.0
 var _bot_presses: PackedFloat32Array = PackedFloat32Array()
 var _bot_clock: float = 0.0
 ## Il bot usa una mossa diversa ogni volta (per provare tutte le famiglie).
@@ -77,9 +79,10 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 
 
 func _ready() -> void:
-	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
-	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
 	_read_args()
+	# I controlli provano la difesa di prima (parate e schivate); gli interventi li
+	# provano test_duel_interventions e test_duel_help. Giocando ci sono sempre.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = not _check_mode
 	# Nei controlli niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
@@ -1404,6 +1407,8 @@ func _check_polish() -> void:
 func _bot_reset() -> void:
 	_bot_offers = 0
 	_bot_rings = 0
+	_bot_helps = 0
+	_bot_help_at = -1.0
 	_bot_presses.clear()
 	_bot_clock = 0.0
 	_bot_choose_at = -1.0
@@ -1436,7 +1441,8 @@ func _bot_tick(delta: float) -> void:
 							pick = choice
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 			_auto_target()
-	var rings: Array[Array] = _all("hit_incoming")
+	_bot_help()
+	var rings: Array[Array] = _all("hit_incoming") + _all("tamer_ring_started")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]
 		_bot_rings += 1
@@ -1450,6 +1456,28 @@ func _bot_tick(delta: float) -> void:
 			_duel.on_parry_pressed()
 		else:
 			_duel.on_dodge_pressed()
+
+
+# Nel turno del boss: interviene con la voce che costa meno vita a tutti.
+func _bot_help() -> void:
+	var offers: Array[Array] = _all("interventions_offered")
+	if offers.size() > _bot_helps:
+		_bot_helps = offers.size()
+		_bot_help_at = _bot_clock + BOT_THINK_SECONDS * 1.6
+	if _bot_help_at < 0.0 or _bot_clock < _bot_help_at:
+		return
+	_bot_help_at = -1.0
+	var rows: Array[DuelInterventions.Row] = offers[offers.size() - 1][1]
+	var best: int = 0
+	var least: float = INF
+	for k: int in range(1, rows.size()) if _bot != "none" else []:
+		var lost: float = -rows[k].outcome.boss_damage * 0.5 + rows[k].outcome.falls.size() * 100.0
+		for who: int in rows[k].outcome.losses:
+			lost += rows[k].outcome.losses[who]
+		if rows[k].usable and lost < least:
+			least = lost
+			best = k
+	_duel.on_action_chosen(best)
 
 
 func _finish() -> void:

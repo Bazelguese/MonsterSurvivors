@@ -181,6 +181,7 @@ func _check_all() -> void:
 	_check(_select.moves_for(0) == [choices[1], choices[2]] and _lit(_select.move_tiles()) == PackedInt32Array([1, 2]) and _select.can_start(), "clic sulla terza: le mosse sono %s e %s" % [choices[1].display_name, choices[2].display_name])
 	await _hover(_center(_select.move_tiles()[3]))
 	_check(TechniqueInfo.duel_line(choices[3]) == "" or poster.shown_detail().contains(TechniqueInfo.duel_line(choices[3])), "mouse sulla quarta mossa: il poster dice cosa fa nel duello")
+	_check(TechniqueInfo.help_line(choices[3]) != "" and poster.shown_detail().contains(TechniqueInfo.help_line(choices[3])), "e cosa fa quando attacca il boss, per intero")
 	await _press_key(KEY_F)
 	_check(_refused == 2, "una terza mossa con due già prese: rifiutata")
 	# Le classi: quante ne porta ognuna, e cosa fanno.

@@ -1,6 +1,6 @@
 # Il turno del boss: gli interventi, e una schermata più viva
 
-*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Aspetta il suo ok: niente è ancora costruito.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1 e N2; N3 parte solo se N2 gli piace.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 **Una parola nuova.** In chat le abbiamo chiamate "reazioni", ma nel duello "REAZIONE" è già la scritta di Vapore, Fusione e le altre. Qui si chiamano **interventi (scelta mia)**.
 
@@ -268,17 +268,17 @@ Rallentato e frastornato oggi rendono più lento l'anello, che sui mostri non c'
 
 ### Quanto è difficile: misurato
 
-60 duelli per riga, squadre e mosse a caso, giocati da un bot in una copia usa e getta, con 3 mostri in campo. **Prova grezza:** gli interventi erano solo i quattro tipi, uguali per tutti, e l'attacco speciale non c'era. Al passo N1 si rifà con le 90 mosse.
+Rifatto al passo N1 col gioco vero: i 90 interventi e l'attacco speciale. 60 duelli per riga, squadre e mosse a caso, giocati da un bot senza scena.
 
-| Come giochi | Vittorie | KO per duello |
-| --- | --- | --- |
-| **Oggi**, senza difenderti | 42% | 0 |
-| **Oggi**, parando metà dei colpi | 97% | 0 |
-| **Nuovo**, senza mai intervenire | 32% | 1,6 |
-| **Nuovo**, intervenendo a caso | 88% | 0,7 |
-| **Nuovo**, scegliendo bene | 100% | 0,25 |
+| Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
+| --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | vince 3%, KO 2,0 | vince 63%, KO 1,1 | vince 82%, KO 0,7 |
+| **3 mostri** (Stratega) | vince 12%, KO 2,6 | vince 100%, KO 0,7 | vince 100%, KO 0,25 |
+| **4 mostri** (Specialista) | vince 68%, KO 1,9 | vince 100%, KO 0,5 | vince 100%, KO 0,1 |
 
-Cosa dice: intervenire serve, e scegliere bene conta. Chi sceglie bene però vince sempre: il pericolo in più deve venire dall'attacco speciale, che va misurato.
+"KO" è quanti mostri cadono in media in un duello. L'attacco speciale capita circa una volta per duello.
+
+Cosa dice: intervenire serve sempre. Con 4 mostri è troppo facile, con 2 è il più duro, e con 3 si vince anche scegliendo a caso. **I numeri restano così per la prova di N2**, e si ritoccano a N6 con quello che dice Davide. Provato con 3 mostri, se servisse stringere: forza sui mostri a 7 invece di 5, si vince il 70% a caso e il 98% scegliendo bene.
 
 ## 6. La schermata più viva
 

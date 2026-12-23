@@ -53,6 +53,8 @@ class Outcome:
 	var rescuer: int = -1
 	## Il boss andrà a terra.
 	var topples: bool = false
+	## Quanti colpi arrivano davvero.
+	var hits: int = 0
 
 
 ## Una voce della scelta: "incassa" o una mossa.
@@ -62,6 +64,8 @@ class Row:
 	## DuelIntervention.Style, o -1 per "incassa".
 	var style: int = -1
 	var text: String = ""
+	## Se colpisce il boss: 1 sulla debolezza, -1 se resiste.
+	var matchup: int = 0
 	var usable: bool = true
 	## Perché non si può usare.
 	var reason: String = ""
@@ -184,6 +188,7 @@ func rows(fighter: int) -> Array[Row]:
 		row.reason = blocked(made)
 		row.usable = row.reason.is_empty()
 		row.outcome = predict(made)
+		row.matchup = duel._matchup(made.element) if row.outcome.boss_damage > 0 and made.damage + made.hit_damage > 0 else 0
 		out.append(row)
 	return out
 
@@ -347,6 +352,7 @@ func predict(made: Plan) -> Outcome:
 	for hit: int in real_hits():
 		if lost_hits.has(hit):
 			continue
+		out.hits += 1
 		if whole:
 			whole = false
 			continue

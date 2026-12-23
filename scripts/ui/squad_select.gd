@@ -598,6 +598,8 @@ func _show_poster(restart: bool = false) -> void:
 		details.append("%s: %s" % [passive.display_name, passive.description])
 	if _duel_move != null and index == _current and TechniqueInfo.duel_line(_duel_move) != "":
 		details.append("%s · %s" % [_duel_move.display_name, TechniqueInfo.duel_line(_duel_move)])
+		if TechniqueInfo.help_line(_duel_move) != "":
+			details.append(TechniqueInfo.help_line(_duel_move))
 	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
 
 

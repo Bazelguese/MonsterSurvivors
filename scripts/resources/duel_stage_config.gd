@@ -219,6 +219,8 @@ extends Resource
 ## In quanto cambiano luce e forma: chi aspetta si spegne, gli occhi tornano
 ## normali, il boss si sdraia; in quanto la camera va sul boss a terra.
 @export var dim_seconds: float = 0.25
+## Quanto dura l'ordine di intervenire, e quanto quello che fa a fine attacco.
+@export var help_seconds: float = 0.5
 @export var close_seconds: float = 0.18
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
