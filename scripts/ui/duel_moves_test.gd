@@ -50,6 +50,8 @@ var _rings: Array = []  # secondi che mancano ai colpi con l'anello a schermo
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=")

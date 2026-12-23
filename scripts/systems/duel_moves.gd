@@ -640,7 +640,18 @@ func renew_states() -> void:
 			states.apply(item.effect.turn_state)
 
 
-# --- Fine del turno del giocatore: le creature ---
+# --- Inizio del turno del boss: le creature ---
+
+## Vero se qualcosa colpirà da solo all'inizio del turno del boss.
+func has_lone_effects() -> bool:
+	if not _of_kind(Kind.CREATURES).is_empty() or not _of_kind(Kind.LINGER).is_empty():
+		return true
+	for i: int in duel._setup.fighters.size():
+		var line: DuelLineData = lines.line(i)
+		if line != null and line.tick_damage > 0.0 and lines.value(i) > 0:
+			return true
+	return false
+
 
 func play_creatures() -> void:
 	for item: Placed in _of_kind(Kind.CREATURES):

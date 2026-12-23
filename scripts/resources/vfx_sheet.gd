@@ -42,6 +42,12 @@ func seconds() -> float:
 	return frame_count / fps
 
 
+## Vero se è disegnato attorno al suo punto (i cerchi), falso se parte da lì e
+## va avanti (coni e getti).
+func is_centered() -> bool:
+	return absf(origin.x - frame_size.x * 0.5) < frame_size.x * 0.2
+
+
 ## Il materiale che riproduce questo foglio con le scale di colori date.
 ## Gli effetti vengono coperti dai mostri che gli stanno davanti; con
 ## on_top = true si vedono sempre, sopra a tutto (i numeri del danno).

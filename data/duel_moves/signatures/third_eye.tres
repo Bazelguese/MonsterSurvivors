@@ -12,6 +12,7 @@ terror = true
 script = ExtResource("1")
 weight = 0
 role = 0
+act = 3
 text = "Terrorizza il boss, che salta il prossimo attacco. Fa crescere la fame."
 note = "+2 fame · salta il prossimo attacco"
 guard_note = "+2 fame · in guardia: lo rallenta e basta"

@@ -44,6 +44,9 @@ const STRIDE: int = 16
 @export var camera_config: CameraConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## Di quanto si alzano verso chi guarda i fogli stesi a terra, in gradi (0 =
+## stesi del tutto). Serve al duello, dove la camera è quasi raso terra.
+@export_range(0.0, 45.0, 1.0, "degrees") var flat_rise: float = 0.0
 ## Acceso: questo nodo disegna solo il fantasma della mira (l'effetto della
 ## tecnica che si sta mirando, ripetuto e mezzo trasparente, a tempo reale).
 @export var ghost: bool = false
@@ -895,6 +898,11 @@ func _write(k: int) -> void:
 		x_axis = Vector3(_dir[k].x, 0.0, _dir[k].y)
 		y_axis = Vector3(_dir[k].y, 0.0, -_dir[k].x)
 		z_axis = Vector3.UP
+		if flat_rise > 0.0:
+			var axes: Array[Vector3] = GroundShapes.raised([x_axis, y_axis, z_axis], Basis(_right, _up, _right.cross(_up)), flat_rise, Vector3.ZERO if sheet.is_centered() else x_axis, (maxf(wide, tall) if sheet.is_centered() else tall) * 0.5)
+			x_axis = axes[0]
+			y_axis = axes[1]
+			z_axis = axes[2]
 	else:
 		x_axis = _right
 		y_axis = _up
@@ -904,6 +912,8 @@ func _write(k: int) -> void:
 		if terrain != null:
 			nearer = TerrainData.nearer(terrain, _pos[k], (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y, Basis(_right, _up, z_axis))
 	var center: Vector3 = Vector3(_pos[k].x, GroundShapes.HEIGHT, _pos[k].y) + x_axis * right + y_axis * above
+	if sheet.flat:
+		center.y += GroundShapes.raised_center([x_axis, y_axis, z_axis], Vector2(wide, tall))
 	if terrain != null:
 		# I fogli stesi li alza lo shader, punto per punto.
 		center.y += GroundShapes.HILL_LIFT if sheet.flat else terrain.height_at(_pos[k])

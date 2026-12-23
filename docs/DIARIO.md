@@ -3589,6 +3589,34 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
 
+## 2026-12-22 — Progetto: la regia del duello col boss
+
+- **Fatto.** Tre bozze per Davide (l'ultima girata dentro Godot in una copia a parte, coi mostri, gli effetti e i suoni del gioco) e il progetto con il piano a passi G1-G6 in `docs/PIANO_REGIA_DUELLO.md`. I file dell'ultima bozza sono in `docs/bozze/regia_duello/`, solo come riferimento. Nessun file del gioco è cambiato.
+- **Aperto.** Il progetto è da approvare. Il disegno vero del domatore non esiste ancora: fino ad allora si usa una sagoma.
+
+## 2026-12-22 — Regia del duello, passo G1: la radura
+
+- **Fatto.** Davide ha approvato il progetto ("Approvo, parti da G1"). Il duello col boss si gioca in una radura di notte: luna alle spalle del boss, pini, pietre incise, nebbia, terreno che si illumina con gli effetti. La squadra sta attorno al domatore (2, 3 o 4 mostri, ognuno al suo posto), il boss è lontano a destra e grande il doppio; il domatore è una sagoma provvisoria. Regole, tempi e tasti del duello non sono cambiati.
+- **Scelte.** Gli anelli della parata stanno in piedi attorno al bersaglio (con la camera così bassa, stesi a terra erano una riga). Il riquadro del boss è a sinistra, perché al centro gli copriva la testa. F1 mostra gli fps anche nel duello.
+- **Trovato dalla revisione e corretto.** Alcuni disegni delle mosse (Clamp Down, Chomp e altri) sparivano con la camera bassa; quando la medusa si salvava a metà di un attacco gli anelli restavano all'altezza di prima e il polipo dava le spalle al boss (questo c'era già); col quarto mostro lontano il colpo lo tagliava a metà.
+- **Aperto.** Gli fps sul PC di Davide. La lista delle mosse è ancora quella vecchia (G3); la camera si muove poco (G2); i disegni stesi a terra si vedono schiacciati (effetti, G5); durante All-Out e boss a terra l'inquadratura stretta lascia fuori il quarto mostro (G2).
+
+## 2026-12-22 — Regia del duello, passo G2: camera viva, punta, preparazione del boss
+
+- **Fatto.** Mentre si sceglie la camera ondeggia sempre; cambiando mostro dà una spinta e i due si scambiano di posto con un salto; alla conferma il domatore dà l'ordine, il filo di luce si accende, il mostro si carica e corre dal boss con la camera dietro. Nel turno del boss l'inquadratura si abbassa, il boss si alza e gli occhi brillano, il bersaglio (mostro o domatore) va in punta e la camera resta ferma finché arrivano i colpi. Chi aspetta è più scuro; la talpa sottoterra lascia un mucchietto di terra. Il duello aspetta la scena; Invio tenuto la fa correre (3 volte). Forza di scosse e lampi nei dati (`duel_stage.tres`), anche a zero.
+- **Scelte.** Il colpo si conta quando il mostro arriva, così numero e suono nascono insieme all'impatto. La scossa di un colpo preso arriva alla fine dell'attacco, perché coi colpi in arrivo la camera è ferma. Nel colpo l'inquadratura stringe e chi aspetta può restare fuori.
+- **Trovato dalla revisione e corretto.** La talpa restava invisibile dopo aver agito da sottoterra; la camera faceva uno scatto con A/D premuti in fretta.
+- **Rimandato.** L'anello dello scudo arriva al posto nuovo un attimo prima di chi salta; uscire con Esc o R nel secondo prima del risultato segna il duello come non finito nel registro; alcuni tempi della camera sono ancora nel codice.
+- **Aperto.** Gli fps sul PC di Davide. La lista delle mosse è ancora quella vecchia (G3); le figure sono ferme quando aspettano (G4); i momenti grandi e i disegni a terra schiacciati (G5).
+
+## 2026-12-22 — Regia del duello, passo G3: la schermata nuova
+
+- **Fatto.** Al posto della lista larga c'è un ventaglio accanto al mostro di turno: la mossa scelta è una carta grande e chiara (danno, costo, elemento, ruolo, nota, tutti i segni), le altre strisce scure con nome, danno, costo e il segno più importante. "Su chi?" usa lo stesso ventaglio. Nome del mostro grande ai suoi piedi con le tacche; boss in alto a destra con stati e cose in campo sotto; squadra e domatore in basso a sinistra con le faccine; Focus, All-Out e i tasti del momento in basso a destra. Mentre una mossa si gioca restano vita del boss e squadra; con CHIUDE!, All-Out e contrattacco entrano due bande nere. L'inquadratura della scelta è un po' più alta sulle figure, perché in basso adesso c'è posto.
+- **Elenco delle informazioni.** Fatto prima di costruire (è nel piano `docs/superpowers/plans/2026-12-22-regia-duello-g3.md`); una prova nuova le controlla tutte, anche con tutte le mosse del gioco e con 2, 3 e 4 mostri. In più rispetto a prima: chi ha già agito, le tacche di tutti, "Invio: più veloce".
+- **Scelte.** Le voci del ventaglio restano ferme al loro posto (nella bozza scorrevano): così i numeri 1-6 non si spostano e ce ne stanno sei.
+- **Trovato dalla revisione e corretto.** All'inizio del turno del boss la scritta "bersaglio!" stava su chi era stato colpito la volta prima; "ha agito" restava un attimo nel turno nuovo; se il boss cadeva nel suo turno si leggeva "salta il turno" anche se poi attaccava (questo c'era già).
+- **Aperto.** Gli fps sul PC di Davide. Numeri, barre e suoni all'impatto uno per uno, figure ferme quando aspettano (G4); "CHIUDE!" è ancora una scritta piccola, il taglio a tutto schermo è G5.
+
 ## 2026-12-22 — Prova delle carte del level-up: falliva sui computer lenti
 
 - **Causa.** La schermata del level-up è a posto: sbagliava la prova. Dopo il tasto 2 aspettava quattro fotogrammi e poi contava le tre schede in uscita. Le schede però durano meno di mezzo secondo (0,26 quelle scartate, 0,42 quella scelta): con pochi fotogrammi al secondo erano già sparite, e la prova diceva "NO". A 60 al secondo passava. Riprodotto uguale alla segnalazione a 3 fotogrammi al secondo fissi (`--fixed-fps 3`).
@@ -3597,3 +3625,42 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Fatto,** solo in `scripts/ui/card_facts_test.gd`: la chiusura si guarda nell'istante stesso del tasto (più severo di prima); le schede vecchie si riconoscono dal numero, e devono essere nuove tutte e tre invece di controllarne una; nemici di partenza spenti (`spawn_initial`). I controlli restano 43. Nessun file del gioco è cambiato.
 - **Verificato:** 43 su 43 senza errori di script in 28 passate, da 2 a 144 fotogrammi al secondo e a velocità libera. Guastando apposta la schermata (si chiude un fotogramma dopo; le schede non escono) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
+
+## 2026-12-22 — Regia del duello, passo G4: coreografie ed effetti
+
+- **Fatto.** Ogni azione ha la sua coreografia: chi colpisce da vicino si carica, corre e torna con un balzo; chi salta vola addosso al boss; chi tira da lontano resta in punta e il colpo attraversa il campo; i colpi dal cielo cadono; trappole, esche, barriere e creature si vedono posare; cure, scudi e potenziamenti illuminano chi li riceve. Una mossa buona (debolezza, reazione o mossa che chiude) stringe la camera e ferma tutto per un attimo. Numero, barra della vita e suono nascono quando il colpo arriva. Le figure respirano e sentono i colpi.
+- **Effetti che partono da soli.** Creature, bruciatura e mosse che restano scattano insieme all'inizio del turno del boss, colpi che tornano e cure insieme all'inizio di quello del giocatore: 0,6 secondi al massimo, due volte a giro. Una mossa che scoppia il giro dopo cade dal cielo e non fa correre nessuno, neanche chi è KO.
+- **Boss.** Ogni anello ha il suo colpo che vola dal boss al bersaglio e arriva quando l'anello si chiude. Le scritte seguono chi le ha fatte nascere anche quando la camera cambia, e col boss vicino stanno alla sua sinistra, non sugli occhi.
+- **Scelte.** L'attacco base su una debolezza si ferma sull'impatto ma non dura di più (il massimo del progetto è 0,9 s). Nelle mosse in linea e a cono il disegno parte col colpo, non all'impatto: è lui che attraversa il campo. Tail Sweep e Rend sono assalti, anche se il gesto direbbe altro.
+- **Corretto guardando le foto delle 90 mosse.** I cristalli di Crystal Shower erano uno solo, grande quanto lo schermo: ora ne cadono cinque piccoli. "x4 colpi" copriva gli occhi del boss.
+- **Trovato dalla revisione e corretto.** Dopo una cura o uno scudo il mostro restava schiacciato; lo scudo dato a un mostro si disegnava sul domatore; se una trappola finiva il boss il risultato arrivava senza far vedere il colpo; "CONTRATTACCO!" arrivava sul muso del boss e "A TERRA!" copriva "PARATA!". Dopo una mossa buona la pausa era troppo lunga: da 0,42 a 0,2 secondi in più (`good_seconds`).
+- **Rimandato (piccole cose).** Il colpo del boss sfarfalla nei primi fotogrammi; i lampi di bruciatura e creature sono azzurri invece che del loro elemento; se la medusa cambia forma a metà attacco il colpo dopo arriva un po' alto; Powder Keg mostra le fiamme anche quando si posa; Blaze Trail apre una pausa senza niente da vedere; alcune misure dei bagliori sono ancora nel codice (`duel_acts.gd`).
+- **Verificato.** Le 90 mosse girate con 2, 3 e 4 mostri entro 1,3 s (1,8 s le buone); bilanciamento identico a prima; nessun errore negli shader.
+- **Aperto.** Gli fps sul PC di Davide e il suo giudizio sulla durata delle scene. Momenti grandi (CHIUDE!, All-Out, contrattacco, KO, finale) e disegni stesi a terra schiacciati: G5.
+
+## 2026-12-22 — Regia del duello, passo G5: i momenti forti
+
+- **Fatto.** *Entrata*: dal nero si accendono gli occhi, il boss ruggisce col suo nome, la camera arretra fino alla scelta (Invio la salta); il cartello "IL BOSS" della partita è diventato una dissolvenza di 0,6 s. *CHIUDE!*: carica, taglio a tutto schermo col muso del mostro e il nome della mossa, corsa, colpo al rallentatore. *All-Out*: un taglio con uno spicchio per mostro in piedi, poi partono uno dopo l'altro e il danno arriva con l'ultimo. *Turno del boss*: scritte piccole a metà serie; l'ultimo colpo parato ha rallentatore, "PARATA!" grande e una luce che torna sul boss, poi il contrattacco; mostro KO e medusa che salva hanno la loro scena dopo l'ultimo colpo. *Boss a terra*: cade al rallentatore, polvere e scossa quando tocca terra. *Metà vita*: ruggisce ("SI INFURIA! da adesso attacca 3 volte a turno"), cielo e luna diventano rossi e ci restano; prima di metà vita il rosso è leggero e solo mentre attacca. *Finale*: vinto, il boss si dissolve con gli occhi per ultimi, il cielo si calma e la camera va sulla squadra; perso, la camera scende sul domatore a terra. Il risultato aspetta la fine della scena.
+- **Regole invariate.** Bilanciamento identico a prima. Contrattacco e All-Out tolgono la stessa vita, ma quando il colpo arriva.
+- **Regolabile nei dati.** Forza del rallentatore (`slow_strength`), delle scosse e dei lampi, fino a zero (`duel_stage.tres`, `duel_hud.tres`); mai più di un lampo ogni mezzo secondo (`flash_gap`).
+- **Scelte.** Il ruggito di metà vita arriva all'inizio del turno del boss, quando la regola dei tre attacchi comincia davvero. In una mossa doppia il taglio si vede una volta sola. L'esito si scrive nel registro quando il duello è deciso: uscire durante il finale non lo segna più "non finito".
+- **Corretto per strada.** I colpi su un mostro già a terra scrivevano "-0"; i suggerimenti "SPAZIO parata" restavano anche quando non c'era niente da parare; i disegni stesi a terra sono inclinati di 16 gradi nel duello, così si leggono.
+- **Trovato dalla revisione e corretto.** Powder Keg faceva il taglio a tutto schermo quando si posa invece di aspettare lo scoppio; coi chiodi in campo diventava grande il loro danno e non "PARATA!"; il lampo dell'All-Out non si vedeva mai; nella sconfitta la polvere arrivava prima della caduta; il taglio aveva un lampo suo che non si poteva spegnere.
+- **Rimandato (piccole cose).** Una talpa sottoterra compare nel taglio dell'All-Out ma non si vede correre. Dal G4: se la medusa cambia forma a metà attacco il colpo dopo arriva un po' alto; Powder Keg mostra le fiamme anche quando si posa; Blaze Trail apre una pausa vuota; alcune misure dei bagliori nel codice.
+- **Aperto.** Gli fps sul PC di Davide e il suo giudizio sulla durata delle scene. Poi G6: prova generale e `docs/DESIGN.md`.
+
+## 2026-12-22 — Regia del duello, passo G6: prova generale
+
+- **Fatto.** Tre partite automatiche intere, dall'inizio a 10:00 e poi il duello, una per classe: Cacciatore con 2 mostri (vittoria al giro 5), Stratega con 3 (giro 6), Specialista con 4 (giro 5). Nessun errore. Il bot lasciava passare un colpo ogni 3 o 4; nessun mostro è andato KO.
+- **Corretto.** La talpa sottoterra esce per l'All-Out e per la vittoria (prima correva invisibile); Powder Keg mostra le fiamme quando scoppia e non quando si posa.
+- **Documenti.** In `docs/DESIGN.md`, sezione del boss, c'è "La regia"; la decisione è in fondo.
+- **Rimandato (piccole cose).** Se la medusa cambia forma a metà attacco il colpo dopo arriva un po' alto; Blaze Trail apre una pausa vuota; alcune misure dei bagliori nel codice.
+- **Aperto.** Gli fps sul PC di Davide, il suo giudizio su durata delle scene, suoni e momenti forti; il disegno vero del domatore.
+
+## 2026-12-22 — Duello: i cerchi a terra coprivano il boss
+
+- **Segnalato da Davide** con un fotogramma di Downpour: il cerchio d'acqua, largo quasi 9, saliva davanti al boss e gli tagliava le gambe. Per il resto "la regia va bene".
+- **Causa.** I disegni a terra sono inclinati di 16 gradi (G5) per leggersi con la camera bassa: su uno grande il centro si alzava di oltre un'unità. E i raggi sono quelli della partita, pensati per l'orda.
+- **Corretto per tutte le mosse.** Raggio del disegno al massimo 2,6 (il boss è alto 6); più il disegno è largo, meno si inclina. Danni e regole invariati. Guardate le foto di tutte le 90 mosse.
+- **Deciso da Davide.** L'anello colorato attorno al boss, quando si colpisce una debolezza, resta.
+- **Aperto.** Gli fps sul PC di Davide.

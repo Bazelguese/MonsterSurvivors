@@ -1,0 +1,810 @@
+extends Node
+## Prova delle coreografie del duello (docs/PIANO_REGIA_DUELLO.md, passo G4):
+## quale usa ogni mossa, i pezzi con cui si giocano (bagliori, colpi in volo,
+## figure), tutte le mosse con la scena vera entro la loro durata massima, gli
+## effetti che partono da soli, i colpi del boss.
+## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
+## --only=<pezzo> una parte sola (data, sparks, figure, moves, lone, boss);
+## --film=<cartella> niente controlli: fotografa le mosse (in volo, all'impatto
+## e poco dopo; vuole lo schermo), con --names=fire/flare,... solo quelle, con
+## --part=k/n una fetta dell'elenco.
+
+const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
+const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
+const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
+const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
+const Act = DuelMoveData.Act
+const Gesture = TechniqueData.Gesture
+## Le durate massime della sezione 6 del piano (secondi).
+const BASE_MAX: float = 0.9
+const MOVE_MAX: float = 1.3
+const GOOD_MAX: float = 1.8
+const LONE_MAX: float = 0.6
+const FRAME: float = 0.035
+const NEAR: float = 0.03
+## La tabella della sezione 5.
+const TABLE: Dictionary = {
+	Gesture.SINGLE_STRIKE: Act.ASSAULT, Gesture.POINT_STRIKE: Act.ASSAULT, Gesture.DASH: Act.ASSAULT,
+	Gesture.LEAP: Act.LEAP,
+	Gesture.LONG_LINE: Act.SHOT, Gesture.CONE: Act.SHOT, Gesture.CHAIN: Act.SHOT, Gesture.PULL: Act.SHOT,
+	Gesture.RAIN: Act.SKY, Gesture.RING: Act.SKY, Gesture.LINGERING_AREA: Act.SKY,
+	Gesture.TRAP: Act.PLACE, Gesture.LURE: Act.PLACE, Gesture.BARRIER: Act.PLACE, Gesture.SUMMON: Act.PLACE,
+	Gesture.BOOST: Act.SUPPORT, Gesture.TAMER_GUARD: Act.SUPPORT,
+}
+## Le mosse che ne usano un'altra, e le firme (che non hanno un gesto).
+const OWN: Dictionary = {
+	"earth/boulder_toss": Act.SKY, "lightning/skybolt": Act.SKY, "air/needlestorm": Act.SHOT, "body/evil_eye": Act.SHOT,
+	"fire/powder_keg": Act.PLACE, "body/tail_sweep": Act.ASSAULT, "body/rend": Act.ASSAULT,
+	"signatures/bear_trap": Act.PLACE, "signatures/blow_a_fuse": Act.ASSAULT, "signatures/clamp_down": Act.ASSAULT,
+	"signatures/fleche": Act.ASSAULT, "signatures/heartpiercer": Act.ASSAULT, "signatures/ravage": Act.ASSAULT,
+	"signatures/riposte": Act.ASSAULT, "signatures/undermine": Act.LEAP, "signatures/fault_line": Act.SHOT,
+	"signatures/frond_fan": Act.SHOT, "signatures/third_eye": Act.SHOT, "signatures/transfix": Act.SHOT,
+	"signatures/unfurl": Act.SHOT, "signatures/maelstrom": Act.SKY, "signatures/stormcatcher": Act.SKY,
+	"signatures/wing_frenzy": Act.SUPPORT,
+}
+
+var _scene: Node3D
+var _duel: DuelSystem
+var _stage: DuelStage
+var _camera: DuelCamera
+## [nome del segnale, quando, argomenti], in ordine.
+var _events: Array[Array] = []
+var _clock: float = 0.0
+var _only: String = ""
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	var film: String = ""
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--film="):
+			film = option.trim_prefix("--film=")
+		if option.begins_with("--only="):
+			_only = option.trim_prefix("--only=")
+	if not film.is_empty():
+		await _film(film)
+		get_tree().quit()
+		return
+	if _part("data"):
+		_check_data()
+	if _part("sparks"):
+		_check_sparks()
+	if _part("figure"):
+		_check_figure()
+	if _part("moves"):
+		await _check_moves()
+		await _check_weight()
+		await _check_base()
+		await _check_light()
+		await _check_repeat()
+	if _part("lone"):
+		await _check_lone()
+		await _check_burst()
+	if _part("boss"):
+		await _check_boss_hits()
+		await _check_popups()
+	print("Le coreografie del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+func _part(what: String) -> bool:
+	return _only.is_empty() or _only == what
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+
+
+## Tutte le mosse con una versione da duello: nome ("fire/flare") → mossa.
+static func all_moves() -> Dictionary:
+	var found: Dictionary = {}
+	for folder: String in DirAccess.get_directories_at("res://data/moves"):
+		for file: String in DirAccess.get_files_at("res://data/moves/%s" % folder):
+			var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file.trim_suffix(".remap")]) as TechniqueData
+			if move != null and move.duel != null:
+				found["%s/%s" % [folder, file.get_basename()]] = move
+	return found
+
+
+# --- Quale coreografia usa ogni mossa ---
+
+func _check_data() -> void:
+	var moves: Dictionary = all_moves()
+	_check("le mosse con una versione da duello sono 90", moves.size() == 90, "%d" % moves.size())
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
+		_check("%s: la sua coreografia" % title, CONFIG.act_of(move) == expected, "%s invece di %s" % [Act.find_key(CONFIG.act_of(move)), Act.find_key(expected)])
+		if move.gesture == Gesture.NONE:
+			_check("%s: senza gesto, la dicono i dati" % title, move.duel.act != Act.BY_GESTURE)
+	_check("attacco base: assalto", CONFIG.act_of(null) == Act.ASSAULT)
+	# In partita le mosse sono copie del file.
+	var copy: TechniqueData = (moves["earth/boulder_toss"] as TechniqueData).duplicate() as TechniqueData
+	copy.duel = null
+	copy.origin = moves["earth/boulder_toss"]
+	_check("la copia di una mossa usa la coreografia del suo file", CONFIG.act_of(copy) == Act.SKY)
+	var base: DuelAct = CONFIG.numbers_of(Act.ASSAULT, true)
+	_check("attacco base: sta in %.1f s" % BASE_MAX, base.seconds() > 0.0 and base.seconds() <= BASE_MAX, "%.2f" % base.seconds())
+	for act: Act in [Act.ASSAULT, Act.LEAP, Act.SHOT, Act.SKY, Act.PLACE, Act.SUPPORT]:
+		var numbers: DuelAct = CONFIG.numbers_of(act)
+		_check("%s: normale in %.1f s" % [Act.find_key(act), MOVE_MAX], numbers.seconds() > 0.0 and numbers.seconds() <= MOVE_MAX, "%.2f" % numbers.seconds())
+		_check("%s: buona in %.1f s" % [Act.find_key(act), GOOD_MAX], numbers.seconds() + CONFIG.good_seconds <= GOOD_MAX and CONFIG.good_seconds > 0.0, "%.2f" % (numbers.seconds() + CONFIG.good_seconds))
+		_check("%s: ha la sua inquadratura" % Act.find_key(act), numbers.shot != null)
+
+
+# --- Bagliori e colpi in volo ---
+
+func _check_sparks() -> void:
+	var sparks: DuelSparks = DuelSparks.new()
+	add_child(sparks)
+	sparks.set_process(false)
+	sparks.setup(CONFIG)
+	var nodes: int = sparks.get_child_count()
+	_check("i quadrati ci sono già tutti all'avvio", nodes == CONFIG.spark_pool and nodes > 0, "%d" % nodes)
+	var from: Vector3 = Vector3(0.0, 1.0, 0.0)
+	var to: Vector3 = Vector3(6.0, 2.0, -2.0)
+	var id: int = sparks.fly(from, to, Color.RED, 0.8, 0.5)
+	_check("un colpo parte da dove deve", sparks.where(id).distance_to(from) < NEAR and sparks.alive() == 1)
+	sparks.advance(0.49)
+	_check("e quando il tempo è finito è arrivato", sparks.where(id).distance_to(to) < 0.4, "%.2f" % sparks.where(id).distance_to(to))
+	sparks.advance(0.02)
+	_check("poi sparisce", sparks.alive() == 0)
+	id = sparks.fly(from, to, Color.RED, 0.8, 1.0, 3.0)
+	sparks.advance(0.5)
+	_check("un colpo ad arco passa in alto", sparks.where(id).y > 1.5 + 2.5, "%.1f" % sparks.where(id).y)
+	sparks.stop(id)
+	_check("fermato: sparisce subito", sparks.alive() == 0)
+	id = sparks.fly(from, to, Color.RED, 0.8, 1.0, 0.0, true)
+	sparks.advance(0.4)
+	_check("chi aspetta parte piano", sparks.where(id).distance_to(from) < from.distance_to(to) * 0.3)
+	sparks.clear()
+	sparks.speed = 3.0
+	sparks.fly(from, to, Color.RED, 0.8, 0.6)
+	sparks.advance(0.21)
+	_check("con Invio tenuto arriva in un terzo del tempo", sparks.alive() == 0)
+	sparks.speed = 1.0
+	sparks.flash(DuelSparks.Kind.STAR, to, Color.WHITE, 2.0, 0.2, 0.3)
+	sparks.advance(0.1)
+	_check("un bagliore rimandato non si vede ancora", sparks.lit() == 0 and sparks.alive() == 1)
+	sparks.advance(0.25)
+	_check("poi si accende", sparks.lit() == 1)
+	sparks.advance(0.3)
+	_check("e si spegne", sparks.alive() == 0)
+	for k: int in CONFIG.spark_pool + 5:
+		sparks.flash(DuelSparks.Kind.HALO, to, Color.WHITE, 1.0, 1.0)
+	_check("troppi bagliori: i più vecchi lasciano il posto, niente nodi nuovi", sparks.alive() == CONFIG.spark_pool and sparks.get_child_count() == nodes)
+	id = sparks.fly(from, to, Color.RED, 0.8, 0.5)
+	_check("e un colpo trova sempre posto", sparks.where(id).distance_to(from) < NEAR)
+	sparks.clear()
+	_check("ripulito", sparks.alive() == 0)
+	sparks.queue_free()
+
+
+# --- Le figure sono vive ---
+
+func _check_figure() -> void:
+	var figure: DuelFigure = DuelFigure.new()
+	add_child(figure)
+	figure.set_process(false)
+	var home: Vector3 = Vector3(-1.0, 0.0, 0.5)
+	figure.setup(CONFIG.tamer_idle, 2.0, home, false, CONFIG)
+	figure.face(5.0, -35.0)
+	var heights: Array[float] = []
+	var off: float = 0.0
+	for k: int in 60:
+		_move(figure, CONFIG.breath_seconds / 60.0)
+		heights.append(figure.basis.get_scale().y)
+		off = maxf(off, _foot(figure).distance_to(home))
+	_check("respira", heights.max() - heights.min() > CONFIG.breath_amount * 1.5 and CONFIG.breath_amount > 0.0, "%.3f" % (heights.max() - heights.min()))
+	_check("respirando i piedi restano a terra", off < 0.001, "%.4f" % off)
+	# Il salto addosso al boss.
+	var reach: Vector3 = Vector3(5.0, 0.0, -2.0)
+	figure.leap(reach, 0.2, 0.36, 3.0, 0.3)
+	var top: float = 0.0
+	for k: int in 28:
+		_move(figure, 0.02)
+		top = maxf(top, figure.lift)
+	_check("salto: vola alto", top > 3.0 * 0.9, "%.2f" % top)
+	_check("salto: cade dove deve", figure.feet.distance_to(reach) < 0.05 and figure.lift < 0.1, "%s alto %.2f" % [figure.feet, figure.lift])
+	_settle(figure)
+	_check("salto: torna a posto", _rests(figure, home), _pose_text(figure))
+	# Il contraccolpo si somma a quello che sta facendo.
+	figure.recoil(Vector3(-0.4, 0.0, 0.1))
+	_move(figure, 0.05)
+	_check("contraccolpo: va indietro", figure.knock.length() > 0.2 and _foot(figure).distance_to(home) > 0.2)
+	_settle(figure)
+	_check("contraccolpo: torna a posto", _rests(figure, home), _pose_text(figure))
+	for motion: String in ["cast", "look_up", "gather"]:
+		if motion == "cast":
+			figure.cast(Vector3(1.0, 0.0, 0.0), 0.25, 0.3)
+		elif motion == "gather":
+			figure.gather(0.25, 0.3)
+		else:
+			figure.look_up(0.25, 0.3)
+		_move(figure, 0.15)
+		_check("%s: si muove" % motion, absf(figure.lean) > 2.0 or figure.squash != Vector2.ONE)
+		_settle(figure)
+		_check("%s: torna a posto" % motion, _rests(figure, home), _pose_text(figure))
+	figure.strike(reach, 0.2, 0.14, 0.3)
+	_move(figure, 0.2)
+	_move(figure, 0.1)
+	_check("corsa: si allunga", figure.squash.x > 1.08, str(figure.squash))
+	_settle(figure)
+	_check("corsa: torna a posto", _rests(figure, home), _pose_text(figure))
+	figure.fall()
+	_settle(figure)
+	var lying: Transform3D = figure.transform
+	_move(figure, 0.7)
+	_check("chi è KO non respira", figure.transform.is_equal_approx(lying))
+	figure.queue_free()
+
+
+# Fa passare il tempo per una figura e i suoi movimenti.
+func _move(figure: DuelFigure, seconds: float) -> void:
+	for tween: Tween in figure.get("_tweens") as Array[Tween]:
+		if tween.is_valid():
+			tween.custom_step(seconds)
+	figure.advance(seconds)
+
+
+func _settle(figure: DuelFigure) -> void:
+	for k: int in 80:
+		_move(figure, 0.02)
+
+
+func _foot(figure: DuelFigure) -> Vector3:
+	return figure.global_transform * Vector3(0.0, -figure.side * 0.5, 0.0)
+
+
+func _rests(figure: DuelFigure, home: Vector3) -> bool:
+	return figure.feet.distance_to(home) < 0.01 and figure.lift < 0.01 and absf(figure.lean) < 0.1 and figure.squash.is_equal_approx(Vector2.ONE) and figure.knock.length() < 0.001
+
+
+func _pose_text(figure: DuelFigure) -> String:
+	return "piedi %s alto %.2f piega %.1f forma %s spinta %s" % [figure.feet, figure.lift, figure.lean, figure.squash, figure.knock]
+
+
+# --- Tutte le mosse, con la scena vera ---
+
+# Ogni mossa lanciata dal primo mostro, con 2, 3 e 4 mostri a rotazione: arriva
+# in fondo entro la sua durata massima, il numero nasce all'impatto, chi deve
+# correre corre e gli altri restano in punta, poi tutti sono al loro posto.
+func _check_moves() -> void:
+	var moves: Dictionary = all_moves()
+	var titles: Array = moves.keys()
+	for k: int in titles.size():
+		var title: String = titles[k]
+		var move: TechniqueData = moves[title]
+		var act: Act = CONFIG.act_of(move)
+		var numbers: DuelAct = CONFIG.numbers_of(act)
+		await _open([2, 3, 4][k % 3], move)
+		var from: float = _clock
+		_play(1)
+		if _count("action_confirmed") == 0:
+			_check("%s: si può lanciare" % title, false)
+			continue
+		while _count("action_resolved") + _count("support_resolved") == 0 and _clock - from < 4.0:
+			await get_tree().process_frame
+		var impact: float = _clock - from
+		var actor: DuelFigure = _stage.figure_of(0)
+		var gap: float = actor.feet.distance_to((_stage.get("_boss") as DuelFigure).home)
+		if act == Act.ASSAULT or act == Act.LEAP:
+			_check("%s: all'impatto è dal boss" % title, gap < 4.5 and actor.lift < 0.8, "%.1f, alto %.1f" % [gap, actor.lift])
+		else:
+			_check("%s: all'impatto è in punta" % title, actor.feet.distance_to(CONFIG.front()) < 1.2, "%.1f" % actor.feet.distance_to(CONFIG.front()))
+		_check("%s: il numero nasce all'impatto" % title, absf(impact - numbers.impact()) <= FRAME, "%.2f, atteso %.2f" % [impact, numbers.impact()])
+		while _count("choices_offered") == 0 and _count("duel_ended") == 0 and _clock - from < 6.0:
+			await get_tree().process_frame
+		var took: float = _clock - from
+		var good: bool = _is_good()
+		_check("%s: sta in %.1f s" % [title, GOOD_MAX if good else MOVE_MAX], took <= (GOOD_MAX if good else MOVE_MAX) + FRAME and took >= numbers.seconds() - FRAME, "%.2f" % took)
+		_check("%s: la scena non è mai rimasta bloccata" % title, _count("duel_ended") == 0 and _stage.get("_busy_left") as float <= 0.0)
+		if k % 9 == 0:
+			await _pause(0.6)
+			_check("%s: poi tutti al loro posto" % title, _all_home())
+
+
+# Il peso: la mossa buona stringe la camera e si ferma un attimo sull'impatto.
+func _check_weight() -> void:
+	var moves: Dictionary = all_moves()
+	# Il boss di prova teme l'Acqua e non teme il Fuoco.
+	for case: Array in [["water/water_jet", true], ["fire/flame_lance", false]]:
+		await _open(3, moves[case[0]])
+		_play(1)
+		await _wait_for("action_resolved")
+		await get_tree().process_frame
+		var good: bool = case[1]
+		_check("%s: è %s" % [case[0], "buona" if good else "normale"], _is_good() == good)
+		_check("%s: la camera %s" % [case[0], "stringe sul boss" if good else "resta dov'era"], (_camera.aim() == CONFIG.impact_shot) == good)
+		_check("%s: le figure %s" % [case[0], "si fermano sull'impatto" if good else "non si fermano"], (_stage.figure_of(0).speed < 0.5) == good, "%.2f" % _stage.figure_of(0).speed)
+		await _pause(CONFIG.hit_stop_seconds + 0.05)
+		_check("%s: poi si muovono di nuovo" % case[0], _stage.figure_of(0).speed == 1.0)
+	# Il fermo con Invio tenuto, e R proprio in quel momento.
+	await _open(3, moves["water/water_jet"])
+	var paces: Array[float] = []
+	_stage.effects_pace_changed.connect(func(pace: float) -> void: paces.append(pace))
+	_play(1)
+	await _wait_for("action_resolved")
+	await get_tree().process_frame
+	_stage.on_pace_changed(3.0)
+	_check("Invio tenuto nel fermo: resta fermo", _stage.figure_of(0).speed < 0.5 and paces[-1] < 0.5)
+	await _pause(CONFIG.hit_stop_seconds + 0.05)
+	_check("poi corre a tre volte tanto, anche gli effetti", _stage.figure_of(0).speed == 3.0 and paces[-1] == 3.0, str(paces))
+	_stage.on_pace_changed(1.0)
+	await _open(3, moves["water/water_jet"])
+	_play(1)
+	await _wait_for("action_resolved")
+	await get_tree().process_frame
+	_duel.start(_squad(3, null))
+	await get_tree().process_frame
+	_check("R nel fermo: si riparte alla velocità giusta", _stage.figure_of(0).speed == 1.0 and (_stage.get("_boss") as DuelFigure).speed == 1.0)
+	_check("R: niente bagliori della scena di prima", (_stage.get("_sparks") as DuelSparks).alive() == 0)
+
+
+# L'attacco base su una debolezza: si ferma sull'impatto, ma resta corto.
+func _check_base() -> void:
+	await _open(3, null)
+	for i: int in 3:
+		_events.clear()
+		var from: float = _clock
+		_duel.on_action_chosen(0)
+		await _wait_for("action_resolved")
+		if i == 2:
+			break
+		await _wait_for("choices_offered")
+		_check("attacco base %d: sta in %.1f s" % [i, BASE_MAX], _clock - from <= BASE_MAX + FRAME, "%.2f" % (_clock - from))
+	# Una mossa di sostegno che "incassa" non scuote il boss.
+	await _open(3, all_moves()["water/ebb_tide"])
+	_play(1)
+	await _wait_for("support_resolved")
+	await _pause(0.06)
+	_check("sostegno che incassa: la camera resta sulla squadra", _camera.aim() == CONFIG.squad_shot and _stage.figure_of(0).speed == 1.0)
+
+
+# Il sostegno: la luce va su chi lo riceve.
+func _check_light() -> void:
+	var moves: Dictionary = all_moves()
+	var everyone: Array[int] = [-1, 0, 1, 2]
+	for case: Array in [["water/bubble_guard", 0, [-1]], ["water/bubble_guard", 2, [1]], ["corruption/bloodlust", -1, everyone], ["signatures/wing_frenzy", -1, [0]]]:
+		await _open(3, moves[case[0]])
+		_play(1, case[1])
+		await _wait_for("support_resolved")
+		var lit: Array = Array((_stage.get("_acts") as DuelActs).receivers())
+		lit.sort()
+		_check("%s: la luce va su %s" % [case[0], case[2]], lit == case[2], str(lit))
+	# Uno scudo o una cura su un mostro si disegna su di lui, non sul domatore.
+	for title: String in ["water/bubble_guard", "metal/ironclad", "water/hot_spring"]:
+		for who: int in [0, 2]:
+			await _open(3, moves[title])
+			var drawn: Array[Vector2] = []
+			var volumes: Node = _scene.get_node(^"AttackEffects")
+			volumes.connect("volume_requested", func(...args: Array) -> void: drawn.append(args[1]))
+			var life: PackedFloat32Array = (_duel.get("_life") as PackedFloat32Array).duplicate()
+			life[1] = 5.0
+			_duel.set("_life", life)
+			_play(1, who)
+			await _wait_for("support_resolved")
+			await get_tree().process_frame
+			var figure: DuelFigure = _stage.figure_of(who - 1)
+			var there: Vector2 = Vector2(figure.home.x, figure.home.z)
+			_check("%s su %d: il disegno sta su chi lo riceve" % [title, who], not drawn.is_empty() and drawn[0].distance_to(there) < 0.5 and drawn[-1].distance_to(there) < 0.5, "%s, doveva %s" % [drawn, there])
+
+
+# Mossa doppia e attacco base gratis: la seconda parte mentre torna dalla prima.
+func _check_repeat() -> void:
+	await _open(3, all_moves()["fire/flare"])
+	(_duel.get("_moves") as DuelMoves).repeat_ready = true
+	(_duel.get("_moves") as DuelMoves).second_wind_until = 99
+	_play(1)
+	await _wait_for("choices_offered")
+	_check("mossa doppia più attacco gratis: tre azioni", _count("action_confirmed") == 3 and _count("action_resolved") == 3, "%d" % _count("action_confirmed"))
+	await _pause(0.7)
+	_check("e alla fine tutti al loro posto", _all_home())
+
+
+# Le foto delle mosse: tre momenti ognuna, in un file solo messi di fianco.
+func _film(folder: String) -> void:
+	var titles: Array = all_moves().keys()
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--names="):
+			titles = Array(option.trim_prefix("--names=").split(","))
+		elif option.begins_with("--part="):
+			var part: PackedStringArray = option.trim_prefix("--part=").split("/")
+			var all: Array = titles
+			titles = range(part[0].to_int(), all.size(), part[1].to_int()).map(func(k: int) -> String: return all[k])
+	for title: String in titles:
+		var move: TechniqueData = all_moves().get(title)
+		await _open(3, move)
+		for k: int in 3:
+			await get_tree().process_frame
+		var numbers: DuelAct = CONFIG.numbers_of(CONFIG.act_of(move), move == null)
+		var from: float = _clock
+		_play(1 if move != null else 0)
+		var strip: Image = null
+		for moment: float in [numbers.charge + numbers.travel * 0.6, numbers.impact() + 0.07, numbers.impact() + 0.32]:
+			while _clock - from < moment:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var photo: Image = get_viewport().get_texture().get_image()
+			photo.resize(800, 450, Image.INTERPOLATE_BILINEAR)
+			if strip == null:
+				strip = Image.create_empty(2400, 450, false, photo.get_format())
+			strip.blit_rect(photo, Rect2i(0, 0, 800, 450), Vector2i(800 * roundi(strip.get_meta(&"count", 0)), 0))
+			strip.set_meta(&"count", (strip.get_meta(&"count", 0) as int) + 1)
+		strip.save_png("%s/%s.png" % [folder, title.replace("/", "-")])
+
+
+# --- Gli effetti che partono da soli ---
+
+func _check_lone() -> void:
+	var moves: Dictionary = all_moves()
+	await _open(3, moves["water/water_jet"])
+	_add_lone_effects(moves)
+	var front: int = -9
+	var from: int = 0
+	_play(0)
+	# I tre mostri usano l'attacco base, poi tocca al boss.
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("turn_changed")
+	front = _stage.in_front()
+	await _wait_for("lone_moment_started")
+	from = _events.size()
+	var began: float = _clock
+	await get_tree().process_frame
+	var ticks: int = _count("linger_ticked") + _count("burn_ticked") + _count("boss_state_damage")
+	_check("creature, bruciatura e mosse che restano scattano insieme", ticks >= 4 and _events.slice(from).all(func(event: Array) -> bool: return event[1] - began <= FRAME), "%d scatti" % ticks)
+	var sparks: DuelSparks = _stage.get("_sparks")
+	_check("un lampo per ognuno", sparks.alive() >= ticks, "%d lampi per %d scatti" % [sparks.alive(), ticks])
+	_check("chi era in punta ci resta", _stage.in_front() == front)
+	await _pause(0.25)
+	_check("nessuno corre", _all_home(false))
+	await _wait_for("boss_target_changed")
+	_check("poi il boss attacca, entro %.1f s" % LONE_MAX, _clock - began <= LONE_MAX + FRAME and _clock - began >= 0.3, "%.2f" % (_clock - began))
+	await _wait_for("turn_changed", 2)
+	await _wait_for("lone_moment_started", 2)
+	began = _clock
+	await _wait_for("choices_offered", 3)
+	_check("colpi che tornano e cure: insieme, entro %.1f s" % LONE_MAX, _clock - began <= LONE_MAX + FRAME and _clock - began >= 0.3, "%.2f" % (_clock - began))
+	_check("al massimo due momenti a giro", _count("lone_moment_started") == 2, "%d" % _count("lone_moment_started"))
+	# Il boss muore per uno di questi: un risultato solo, dopo la scena.
+	await _open(3, null)
+	_add_lone_effects(moves)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("action_resolved", 3)
+	_duel.set("_boss_hp", 1)
+	await _wait_for("lone_moment_started")
+	began = _clock
+	_check("il boss muore da solo: il risultato aspetta la scena", _count("duel_ended") == 0)
+	await _wait_for("duel_ended")
+	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
+	await _pause(1.0)
+	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
+	# Anche se a finirlo è una trappola, a scena ferma: prima si vede il colpo.
+	await _open(3, null)
+	for title: String in moves:
+		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
+			if effect.kind == DuelMoveEffect.Kind.TRAP and (_duel.get("_moves") as DuelMoves).placed.is_empty():
+				_place(moves[title], effect)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("action_resolved", 3)
+	_duel.set("_boss_hp", 1)
+	await _wait_for("boss_state_damage")
+	began = _clock
+	await _wait_for("duel_ended")
+	_check("boss finito da una trappola: il risultato aspetta che si veda", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
+
+
+# Quanto dura la scena finale (passo G5).
+func _finale() -> float:
+	var times: Vector3 = DuelStage.DEFAULT_CONFIG.finale_times
+	return times.x + times.y + times.z
+
+
+# Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.
+func _add_lone_effects(moves: Dictionary) -> void:
+	var wanted: Array[DuelMoveEffect.Kind] = [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.HEAL_LATER]
+	for title: String in moves:
+		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
+			if wanted.has(effect.kind):
+				wanted.erase(effect.kind)
+				_place(moves[title], effect)
+	(_duel.get("_states") as DuelStates).apply(TypeData.ElementState.BURN)
+	_check("ci sono tutti gli effetti da provare", wanted.is_empty(), str(wanted))
+
+
+func _place(move: TechniqueData, effect: DuelMoveEffect) -> void:
+	var item: DuelMoves.Placed = DuelMoves.Placed.new()
+	item.effect = effect
+	item.kind = effect.kind
+	item.move = move
+	item.element = move.type
+	item.owner = 0
+	item.choice = 1
+	item.turns = 3
+	item.count = maxi(item.count, 1)
+	item.power = 1.0
+	(_duel.get("_moves") as DuelMoves).placed.append(item)
+
+
+# Powder Keg: scoppia il giro dopo, anche se chi l'ha lanciata è KO.
+func _check_burst() -> void:
+	for down: bool in [false, true]:
+		await _open(3, all_moves()["fire/powder_keg"])
+		_play(1)
+		await _wait_for("choices_offered", 1)
+		_check("Powder Keg si posa senza fiamme", _count("technique_shown") + _count("area_shown") == 0, "%d disegni" % (_count("technique_shown") + _count("area_shown")))
+		for k: int in 2:
+			await _wait_for("choices_offered", k + 1)
+			_duel.on_action_chosen(0)
+		await _wait_for("boss_attack_finished")
+		if down:
+			(_duel.get("_life") as PackedFloat32Array)[0] = 0.0
+			var fallen: PackedByteArray = _duel.get("_fighter_down")
+			fallen[0] = 1
+			_duel.set("_fighter_down", fallen)
+			_duel.fighter_knocked_out.emit(0)
+			await _pause(0.5)
+		await _wait_for("burst_incoming")
+		var began: float = _clock
+		var resolved: int = _count("action_resolved")
+		_check("scoppio: prima il colpo cade", resolved == 3 - 1 and (_stage.get("_sparks") as DuelSparks).alive() > 0, "%d" % resolved)
+		var most: float = 0.0
+		var figure: DuelFigure = _stage.figure_of(0)
+		var at: Vector3 = figure.feet
+		while _count("action_resolved") == resolved and _clock - began < 2.0:
+			await get_tree().process_frame
+			most = maxf(most, figure.feet.distance_to(at))
+		_check("scoppio: il numero nasce quando è caduto", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
+		await _wait_for("choices_offered", 3)
+		_check("Powder Keg: le fiamme quando scoppia", _count("technique_shown") + _count("area_shown") > 0)
+		most = maxf(most, figure.feet.distance_to(at)) if down else most
+		_check("scoppio: nessuno corre%s" % (", neanche chi è KO" if down else ""), most < 0.4 if not down else most < 0.001, "%.2f" % most)
+		_check("scoppio: sta in %.1f s" % GOOD_MAX, _clock - began <= GOOD_MAX + FRAME, "%.2f" % (_clock - began))
+
+
+# --- I colpi del boss volano ---
+
+func _check_boss_hits() -> void:
+	await _open(3, null)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	var sparks: DuelSparks = _stage.get("_sparks")
+	for attack: int in 2:
+		await _wait_for("boss_attack_started", attack + 1)
+		await _wait_for("hit_incoming", _count("hit_resolved") + 1)
+		var view: Transform3D = _camera.transform
+		var target: DuelFigure = _stage.figure_of(_stage.get("_target") as int)
+		var gap: float = -1.0
+		var moved: float = 0.0
+		var missing: int = 0
+		var hits: int = 0
+		while _count("boss_attack_finished") <= attack:
+			for ring: Dictionary in _stage.get("_rings") as Array[Dictionary]:
+				var at: Vector3 = sparks.where(ring["bolt"])
+				if at == Vector3.INF:
+					missing += 1
+				elif (ring["left"] as float) < 0.03:
+					gap = maxf(gap, at.distance_to(target.middle()))
+					hits += 1
+			moved = maxf(moved, _camera.position.distance_to(view.origin))
+			await get_tree().process_frame
+		_check("attacco %d: ogni anello ha il suo colpo in volo" % attack, missing == 0 and hits > 0, "%d senza, %d arrivati" % [missing, hits])
+		_check("attacco %d: il colpo arriva insieme all'anello" % attack, gap >= 0.0 and gap < 1.6, "%.2f" % gap)
+		_check("attacco %d: la camera non si muove" % attack, moved < 0.0001, "%.4f" % moved)
+		_check("attacco %d: finiti gli anelli non vola più niente" % attack, (_stage.get("_rings") as Array).is_empty() and not sparks.flying())
+
+
+# Le scritte restano su chi le ha fatte nascere anche se la camera cambia.
+func _check_popups() -> void:
+	await _open(3, null)
+	var hud: DuelHud = _scene.get_node(^"Ui/DuelHud") as DuelHud
+	_duel.set_process(false)
+	_stage.on_boss_target_changed(1)
+	hud.on_boss_target_changed(1)
+	_stage.look(CONFIG.defense_shot, 0.0)
+	await _pause(0.5)
+	hud.call("_add_popup", "PARATA!", Color.WHITE, hud.call("_hit_popup"), 48, DuelHud.On.TARGET)
+	hud.call("_add_popup", "27", Color.WHITE, hud.get("_boss_popup"), 64)
+	await get_tree().process_frame
+	var before: Array[Rect2] = hud.popup_rects()
+	_stage.look(CONFIG.choice_shot, 0.3)
+	await _pause(0.6)
+	var after: Array[Rect2] = hud.popup_rects()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var head: Vector2 = _camera.unproject_position(_stage.figure_of(1).home + Vector3.UP * _stage.figure_of(1).side * 0.6)
+	var boss: DuelFigure = _stage.get("_boss")
+	var eyes: Vector2 = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
+	_check("la scritta sul bersaglio si sposta con lui", after[0].get_center().distance_to(before[0].get_center()) > 10.0 and absf(after[0].get_center().x - head.x) < view.x * 0.06, "a %.0f px" % absf(after[0].get_center().x - head.x))
+	_check("e non finisce sul muso del boss", not after[0].grow(20.0).has_point(eyes))
+	_check("quella sul boss resta sul boss", after[1].get_center().distance_to(eyes) < view.y * 0.35, "a %.0f px" % after[1].get_center().distance_to(eyes))
+	# All'impatto della mossa buona il muso è in alto: il numero gli sta di fianco.
+	_stage.look(CONFIG.impact_shot, 0.0)
+	await _pause(0.4)
+	hud.call("_add_popup", "108", Color.WHITE, hud.get("_boss_popup"), 64)
+	await get_tree().process_frame
+	# A destra c'è la luna, dove non si leggerebbe: sta a sinistra, sul buio.
+	eyes = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
+	_check("mossa buona: il numero sta a sinistra degli occhi", hud.popup_rects()[-1].end.x < eyes.x - view.x * 0.08, "%.0f, occhi %.0f" % [hud.popup_rects()[-1].end.x, eyes.x])
+	hud.on_move_closed(0, 1, "CHIUDE!")
+	await get_tree().process_frame
+	_check("neanche \"x4 colpi\"", _popup_ends_before(hud, func() -> void: hud.on_flurry_resolved(4, 10), eyes.x - view.x * 0.05))
+	_check("e CHIUDE! anche", hud.popup_rects()[-1].end.x < eyes.x - view.x * 0.05, "%.0f" % hud.popup_rects()[-1].end.x)
+
+
+	# Le scritte larghe si fermano prima del muso, in ogni inquadratura vicina.
+	for shot: DuelShot in [CONFIG.impact_shot, CONFIG.strike_shot]:
+		_stage.look(shot, 0.0)
+		await _pause(1.2)
+		eyes = _camera.unproject_position(boss.middle() + _camera.basis.y * boss.side * 0.3)
+		_check("CONTRATTACCO! non arriva al muso", _popup_ends_before(hud, func() -> void: hud.on_counter_resolved(0, null, 97, 0), eyes.x - view.x * 0.05), "%.0f, occhi %.0f" % [hud.popup_rects()[-1].end.x, eyes.x])
+	# Parata, contrattacco e boss a terra insieme: tre scritte, tutte leggibili.
+	for who: int in [0, 1, 2]:
+		await _pause(1.2)
+		_stage.look(CONFIG.defense_shot, 0.0)
+		_stage.on_boss_target_changed(who)
+		hud.on_boss_target_changed(who)
+		await _pause(0.6)
+		hud.on_hit_resolved(0, DuelSystem.Defense.PARRIED, 0)
+		# Nello stesso ordine della scena vera: prima la schermata, poi il regista.
+		hud.on_counter_resolved(0, null, 97, 0)
+		_stage.on_counter_resolved(0, null, 97, 0)
+		hud.on_boss_downed(true)
+		_stage.on_boss_downed(true)
+		var clear: bool = true
+		for k: int in 5:
+			await _pause(0.12)
+			var rects: Array[Rect2] = hud.popup_rects()
+			for i: int in rects.size():
+				for j: int in i:
+					clear = clear and not rects[i].intersects(rects[j])
+		_check("parata, contrattacco e a terra su %d: non si coprono" % who, clear, str(hud.popup_rects()))
+		hud.on_boss_downed(false)
+		_stage.on_boss_downed(false)
+	# Una cura che incassa: la scritta sta su chi la riceve.
+	_stage.look(CONFIG.squad_shot, 0.0)
+	await _pause(0.4)
+	hud.on_action_confirmed(0, 1, null, false)
+	hud.on_move_closed(0, 1, "CHIUDE!")
+	await get_tree().process_frame
+	var tamer: Vector2 = _camera.unproject_position(_stage.figure_of(-1).middle())
+	_check("CHIUDE! di una cura: sopra il domatore", absf(hud.popup_rects()[-1].get_center().x - tamer.x) < view.x * 0.08, "%.0f, domatore %.0f" % [hud.popup_rects()[-1].get_center().x, tamer.x])
+	# I cristalli cadono piccoli, non uno solo grande quanto la zona.
+	var sizes: Array[float] = []
+	_stage.area_shown.connect(func(_shape: int, _a: Vector2, _b: Vector2, size: float, _color: Color, _vfx: int, _sheet: VfxSheet) -> void: sizes.append(size))
+	(_stage.get("_setup") as DuelSetup).fighters[0].moves.assign([all_moves()["earth/crystal_shower"]])
+	_stage.show_move(0, 1)
+	await _pause(0.5)
+	_check("Crystal Shower: tanti cristalli piccoli", sizes.size() >= 3 and sizes.max() <= 1.3, str(sizes))
+	# Le zone sono pensate per l'orda: qui il disegno sta sotto al boss, che è uno.
+	var widest: Array[float] = [0.0]
+	var which: Array[String] = [""]
+	var measure: Callable = func(size: float, what: String) -> void:
+		if size > widest[0]:
+			widest[0] = size
+			which[0] = what
+	_stage.area_shown.connect(func(_shape: int, _a: Vector2, _b: Vector2, size: float, _color: Color, _vfx: int, _sheet: VfxSheet) -> void: measure.call(size, "area"))
+	_stage.technique_shown.connect(func(_slot: int, move: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void: measure.call(move.radius, move.display_name))
+	var all: Dictionary = all_moves()
+	var radius_before: float = all["water/downpour"].radius
+	for title: String in all:
+		(_stage.get("_setup") as DuelSetup).fighters[0].moves.assign([all[title]])
+		_stage.show_move(0, 1)
+	_check("nessun disegno è più largo del boss", widest[0] <= _duel.boss.sprite_size * 0.5, "%s: %.1f" % [which[0], widest[0]])
+	_check("la mossa vera non cambia", all["water/downpour"].radius == radius_before)
+
+
+func _popup_ends_before(hud: DuelHud, what: Callable, x: float) -> bool:
+	what.call()
+	return hud.popup_rects()[-1].end.x < x
+
+
+# Apre il duello con tanti mostri; il primo ha solo questa mossa. Il boss non
+# muore e il Focus basta per tutto.
+func _open(count: int, move: TechniqueData) -> void:
+	if _scene != null:
+		_scene.queue_free()
+		await get_tree().process_frame
+	_scene = DUEL_SCENE.instantiate() as Node3D
+	add_child(_scene)
+	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	_stage = _scene.get_node(^"DuelStage") as DuelStage
+	_duel.boss = _duel.boss.duplicate() as BossData
+	_duel.boss.max_hp = 90000
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "duel_ended"]:
+		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
+	for signal_name: String in ["technique_shown", "area_shown"]:
+		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
+	_duel.start(_squad(count, move))
+	_camera = _stage.get("_camera")
+	_duel.set("_focus", 999.0)
+	# Qualcosa da curare e da riprendere, così ogni mossa serve.
+	_duel.set("_tamer_hp", 40)
+	var lost: PackedFloat32Array = PackedFloat32Array()
+	lost.resize(count + 1)
+	lost.fill(5.0)
+	_duel.set("_life_lost", lost)
+	await get_tree().process_frame
+	_events.clear()
+
+
+func _squad(count: int, move: TechniqueData) -> DuelSetup:
+	var setup: DuelSetup = SQUAD.duplicate(true) as DuelSetup
+	var fighters: Array[DuelFighter] = []
+	for i: int in count:
+		var fighter: DuelFighter = SQUAD.fighters[i % SQUAD.fighters.size()].duplicate() as DuelFighter
+		if i >= SQUAD.fighters.size():
+			fighter.monster = FOURTH
+		fighter.stage = 3
+		if i == 0 and move != null:
+			var own: Array[TechniqueData] = [move]
+			fighter.moves = own
+		fighters.append(fighter)
+	setup.fighters = fighters
+	return setup
+
+
+# Lancia una voce; se chiede su chi, su target (o sul primo che va bene).
+func _play(choice: int, target: int = -1) -> void:
+	_duel.on_action_chosen(choice)
+	for k: int in 6:
+		if _count("action_confirmed") == 0:
+			_duel.on_support_target_chosen(target if target >= 0 else k)
+
+
+func _is_good() -> bool:
+	for event: Array in _events:
+		if event[0] == "move_closed" and _count("action_resolved") > 0:
+			return true
+		if event[0] == "reaction_triggered" or (event[0] == "action_resolved" and event[2][4] as int > 0):
+			return true
+	return false
+
+
+func _count(what: String) -> int:
+	return _events.filter(func(event: Array) -> bool: return event[0] == what).size()
+
+
+func _wait_for(what: String, count: int = 1, limit: float = 12.0) -> void:
+	var from: float = _clock
+	while _count(what) < count:
+		if _clock - from > limit:
+			_check("arriva %s" % what, false, "mai in %.0f s" % limit)
+			return
+		await get_tree().process_frame
+
+
+func _all_home(settled: bool = true) -> bool:
+	for i: int in range(-1, (_stage.get("_fighters") as Array).size()):
+		var figure: DuelFigure = _stage.figure_of(i)
+		if figure.feet.distance_to(figure.home) > NEAR or figure.lift > NEAR or (settled and (figure.knock.length() > NEAR or not figure.squash.is_equal_approx(Vector2.ONE))):
+			return false
+	return true
+
+
+# --- Attrezzi ---
+
+func _pause(seconds: float) -> void:
+	var from: float = _clock
+	while _clock - from < seconds:
+		await get_tree().process_frame
+
+
+func _check(what: String, ok: bool, detail: String = "") -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok or detail == "" else " — " + detail])

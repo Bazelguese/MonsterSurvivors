@@ -20,6 +20,7 @@ note = "vale per 2 mosse"
 script = ExtResource("1")
 weight = 1
 role = 0
+act = 4
 text = "Il gorgo lascia il boss scoperto: la prossima mossa di un altro mostro fa molto più danno. All'ultimo stadio vale per 2 mosse."
 damage = 12.0
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])

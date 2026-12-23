@@ -15,6 +15,7 @@ line_gain = 1
 script = ExtResource("1")
 weight = 2
 role = 0
+act = 4
 text = "Due fulmini adesso e due all'inizio dei tuoi prossimi 2 turni. Ogni volta carica la batteria."
 note = "+1 batteria · poi 2 da {a} nei prossimi 2 turni"
 damage = 12.0

@@ -20,5 +20,5 @@ types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
 max_hp = 1500.0
 stagger_hits = 5
 stagger_growth = 1
-sprite_size = 3.2
+sprite_size = 6.0
 attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])

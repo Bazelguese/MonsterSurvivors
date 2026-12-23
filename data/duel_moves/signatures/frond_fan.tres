@@ -6,6 +6,7 @@
 script = ExtResource("1")
 weight = 1
 role = 0
+act = 3
 text = "Cinque foglie taglienti che piantano 3 rovi sul boss."
 note = "+3 rovi"
 damage = 5.0

@@ -791,6 +791,19 @@ def duel_ring():
     return finish(knock * 0.8 + ping * 0.5)
 
 
+def duel_roar():
+    """Duello col boss: il boss ruggisce (entrata, meta' vita). Una gola larga
+    che si apre e scende, col fiato sopra e il petto che trema sotto."""
+    t = seconds(1.5)
+    shape = envelope(t, 0.09, 0.55, hold=0.35)
+    pitch = glide(t, 150.0, 62.0) * (1.0 + 0.05 * sine(np.full(t.size, 27.0)))
+    throat = saw(pitch) + 0.7 * saw(pitch * 1.013) + 0.5 * saw(pitch * 0.503)
+    mouth = bandpass(throat, glide(t, 300.0, 180.0), glide(t, 1900.0, 700.0))
+    breath = bandpass(noise(t.size, 511), 500.0, glide(t, 5200.0, 1400.0)) * (0.7 + 0.3 * sine(np.full(t.size, 41.0)))
+    chest = sine(glide(t, 74.0, 38.0)) * envelope(t, 0.03, 0.8)
+    return finish(room(np.tanh((mouth * 1.5 + breath * 0.55) * 1.6) * shape + chest * 0.7, size=1.6, mix=0.35, tail=0.7))
+
+
 def duel_parry():
     """Duello col boss: parata riuscita. Un colpo di metallo chiaro e secco,
     con una coda che brilla: il suono piu' bello del duello, perche' premia."""
@@ -857,6 +870,7 @@ SOUNDS = {
     "monster_swap": monster_swap,
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
+    "duel_roar": duel_roar,
     "duel_dodge": duel_dodge,
     "focus_open": focus_open,
     "focus_close": focus_close,
