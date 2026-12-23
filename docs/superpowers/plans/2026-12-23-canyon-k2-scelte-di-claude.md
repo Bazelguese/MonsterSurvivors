@@ -58,7 +58,9 @@ DA TE SERVONO TRE COSE
    IN PIÙ, DOPO L'UNIONE COI COLPI LEGATI: una linea o un cono che crescono perché legati si allungano
    dopo che la mira è stata fermata al bordo. Quindi non è più un caso raro: nel Focus il disegno di
    una linea cresciuta può passare le pietre (fino a 0,6 volte la sua lunghezza), e così il colpo vero.
-   Là fuori non c'è nessuno da colpire. Si sistema in K3, insieme agli scatti.  [TUA]
+   Di solito là fuori non c'è nessuno da colpire; dove il bordo fa una rientranza, però, la linea può
+   uscire e rientrare, e prendere nemici al di là (letto nel codice, non provato). Si sistema in K3,
+   insieme agli scatti.  [TUA]
 
 9. Sul radar il bordo è la linea vera su cui ci si ferma, tratteggiata.
    I trattini stanno fermi sul terreno mentre cammini. Costo: nessuno, è solo disegno.  [TUA]
