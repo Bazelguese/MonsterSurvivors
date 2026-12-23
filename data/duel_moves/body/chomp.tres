@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -10,6 +12,27 @@ multiply = 0.6
 text_on = "+60%: ha già il suo stato"
 text_off = "+60% se ha già il suo stato"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 14.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.3
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 7
+amount = 0.1
+who = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 14, −30%. Chi interviene recupera il 10%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -17,3 +40,4 @@ role = 2
 text = "Un morso più forte se il boss ha già lo stato dell'elemento di chi morde."
 damage = 26.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")

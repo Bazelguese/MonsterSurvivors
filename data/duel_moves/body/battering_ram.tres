@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -10,6 +12,22 @@ share = 0.75
 multiply = 0.3
 text_on = "+30%: è in salute"
 text_off = "+30% sopra i tre quarti di vita"
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 1
+amount = 0.35
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 6
+amount = 0.2
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Prende lui il colpo (−35%) e lascia uno scudo 20% al bersaglio."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +38,4 @@ note = "spinta"
 damage = 26.0
 push = 1
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")

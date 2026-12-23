@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -9,6 +11,26 @@ when = 5
 focus_back = 5.0
 text_on = "scarica, e ridà 5 Focus"
 text_off = "ridà Focus se è carico"
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 14.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.3
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 9
+count = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 14, −30%, una carica."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
@@ -19,3 +41,4 @@ text = "Colpo che lascia una carica. Se fa scattare una scarica, ridà un po' di
 note = "+1 carica"
 damage = 20.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")

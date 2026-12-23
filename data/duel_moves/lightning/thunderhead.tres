@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="iv_e"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -10,6 +13,33 @@ turns = 2
 damage = 10.0
 count = 3
 discharges = true
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 7.0
+count = 2
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.25
+
+[sub_resource type="Resource" id="iv_effect_3"]
+script = ExtResource("iv_e")
+kind = 1
+turns = 1
+damage = 7.0
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 13
+effect = SubResource("iv_effect_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "2 fulmini da 7, −25%. Un altro all'inizio del tuo turno."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +50,4 @@ note = "poi 3 da {a} nei prossimi 2 turni"
 damage = 10.0
 hits = 3
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")

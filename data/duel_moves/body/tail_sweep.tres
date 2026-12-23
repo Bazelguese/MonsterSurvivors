@@ -1,6 +1,23 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.4
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 8.0
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "−40%, 8 danni."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
@@ -12,3 +29,4 @@ note = "spinta"
 damage = 13.0
 hits = 2
 push = 1
+intervention = SubResource("iv")

@@ -258,7 +258,7 @@ func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true) -
 ## Potenza, potenziamenti presi in partita e tacche della linea.
 func power_of(fighter: int, choice: int) -> float:
 	var data: DuelFighter = duel._setup.fighters[fighter]
-	return data.power_multiplier * duel._move_factor(data, choice) * lines.move_multiplier(fighter)
+	return data.power_multiplier * duel._move_factor(data, choice) * lines.move_multiplier(fighter) * duel._help.turn_multiplier(fighter)
 
 
 ## Vero se lo scoperto vale per le mosse di questo mostro.
@@ -630,7 +630,10 @@ func play_return(item: Placed) -> bool:
 
 func play_heal(item: Placed) -> void:
 	_spend_turn(item)
-	duel.heal_all(item.effect.amount)
+	if item.effect.one_target:
+		duel.heal_target(item.count, item.life, false)
+	else:
+		duel.heal_all(item.effect.amount)
 
 
 ## Gli stati che le mosse che restano rimettono a ogni turno del giocatore.
@@ -724,8 +727,8 @@ func ring_multiplier() -> float:
 
 
 ## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
-## una ferma l'attacco.
-func spring_traps(attack_hits: int) -> bool:
+## una ferma l'attacco (stoppable falso: lo speciale non si ferma).
+func spring_traps(attack_hits: int, stoppable: bool = true) -> bool:
 	var stopped: bool = false
 	var sprung: bool = false
 	for item: Placed in _of_kind(Kind.TRAP):
@@ -747,7 +750,7 @@ func spring_traps(attack_hits: int) -> bool:
 			hooked_by = item.owner
 			hooked_until = states.round + 1
 			duel._emit_states()
-		if item.stops and duel.lose_attack():
+		if item.stops and stoppable and duel.lose_attack():
 			stopped = true
 		item.count -= 1
 		if item.count <= 0:
@@ -782,7 +785,52 @@ func toll_hit() -> void:
 			return
 
 
-## Una parata riuscita: Focus in più e scosse.
+# --- Quello che lasciano gli interventi (DuelInterventions) ---
+
+func expose(fighter: int, uses: int) -> void:
+	exposed_by = fighter
+	exposed_uses = maxi(exposed_uses, uses)
+
+
+func hook(fighter: int) -> void:
+	hooked_by = fighter
+	hooked_until = states.round + 1
+
+
+## Un effetto lasciato da un intervento per il bersaglio target (0 = domatore,
+## i+1 = mostro i), che vale factor volte.
+func place_from(effect: DuelMoveEffect, fighter: int, choice: int, target: int, factor: float) -> void:
+	match effect.kind:
+		Kind.TICK_NOW:
+			tick_now()
+		Kind.EXTEND_STATES:
+			states.extend_all()
+		_:
+			var item: Placed = _place(effect, fighter, choice)
+			item.power *= factor
+			if effect.kind == Kind.HEAL_LATER:
+				item.count = target
+				item.life = effect.amount * factor
+			placed.append(item)
+
+
+## Creature in campo.
+func creatures() -> int:
+	var total: int = 0
+	for item: Placed in _of_kind(Kind.CREATURES):
+		total += item.count
+	return total
+
+
+## La scossa che ogni intervento dà al boss, adesso.
+func intervention_shock() -> int:
+	var total: int = 0
+	for item: Placed in _of_kind(Kind.PARRY_SHOCK):
+		total += damage_now(item.effect.damage, item.power, item.element)
+	return total
+
+
+## Una parata riuscita, o un intervento: Focus in più e scosse.
 func parried() -> void:
 	for item: Placed in placed.duplicate():
 		if item.kind == Kind.PARRY_FOCUS:
@@ -793,7 +841,8 @@ func parried() -> void:
 				return
 
 
-## Il domatore è stato colpito: chi gli fa la guardia risponde, una volta.
+## Il domatore (con gli interventi: chiunque della squadra) è stato colpito: chi
+## fa la guardia risponde, una volta.
 func tamer_was_hit() -> void:
 	for item: Placed in _of_kind(Kind.TAMER_RIPOSTE):
 		if duel.is_fighter_down(item.owner):

@@ -3,8 +3,11 @@ extends Control
 ## scenes/tests/test_duel_balance.tscn. Gioca tanti duelli senza schermo, con
 ## squadre e mosse a caso, e scrive quanti giri durano, quanti se ne vincono e
 ## qual è il colpo più grosso. Non ha un "giusto": serve a scegliere i numeri.
-## Opzioni dopo "--": --duels=N (per ogni modo di difendersi), --boss-hp=N,
-## --power=X (Potenza di tutti), --seed=N, --quit-at-end.
+## Nel turno del boss: nessun intervento, interventi a caso, scelti bene.
+## Opzioni dopo "--": --duels=N (per riga), --boss-hp=N, --power=X (Potenza di
+## tutti), --seed=N, --squad=N (mostri in campo), --way=K (una riga sola, da 0),
+## --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
+## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
@@ -26,7 +29,6 @@ var _usable: PackedByteArray = []
 var _roles: PackedInt32Array = []
 var _closes: PackedByteArray = []
 var _targets: PackedByteArray = []
-var _rings: PackedFloat32Array = []
 var _hp: int = 0
 var _action_hp: int = 0
 var _biggest: int = 0
@@ -35,9 +37,22 @@ var _biggest_name: String = ""
 var _best_of: Dictionary = {}
 var _uses_of: Dictionary = {}
 var _names: PackedStringArray = []
+var _count: int = 3
+var _way: int = -1
+var _ring_skill: float = 0.5
+## La scelta degli interventi, come la offre il duello.
+var _helper: int = 0
+var _rows: Array[DuelInterventions.Row] = []
+var _can_help: PackedByteArray = []
+var _ring_left: float = -1.0
+var _knocked_out: int = 0
+var _specials: int = 0
+var _special_share: float = -1.0
+var _stands: int = 0
 
 
 func _ready() -> void:
+	CONFIG.set(&"interventions", true)
 	seed(1)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--duels="):
@@ -48,10 +63,22 @@ func _ready() -> void:
 			_power = arg.trim_prefix("--power=").to_float()
 		elif arg.begins_with("--seed="):
 			seed(arg.trim_prefix("--seed=").to_int())
-	print("Equilibrio: boss %d di vita, Potenza %.2f, %d duelli per riga" % [roundi(_boss_hp), _power, _duels])
-	# [nome, quanto para, quanto schiva]
-	for way: Array in [["non si difende", 0.0, 0.0], ["schiva metà dei colpi", 0.0, 0.5], ["schiva quasi tutto", 0.0, 0.9], ["para metà dei colpi", 0.5, 0.0], ["para quasi tutto", 0.9, 0.0]]:
-		_play_many(way[0], way[1], way[2])
+		elif arg.begins_with("--squad="):
+			_count = arg.trim_prefix("--squad=").to_int()
+		elif arg.begins_with("--way="):
+			_way = arg.trim_prefix("--way=").to_int()
+		elif arg.begins_with("--ring="):
+			_ring_skill = arg.trim_prefix("--ring=").to_float()
+		elif arg.begins_with("--set="):
+			for pair: String in arg.trim_prefix("--set=").split(","):
+				if pair.begins_with("special:"):
+					_special_share = pair.get_slice(":", 1).to_float()
+				else:
+					CONFIG.set(pair.get_slice(":", 0), pair.get_slice(":", 1).to_float())
+	print("Equilibrio: boss %d di vita, Potenza %.2f, %d mostri, %d duelli per riga" % [roundi(_boss_hp), _power, _count, _duels])
+	for way: int in 3:
+		if _way < 0 or _way == way:
+			_play_many(["non interviene mai", "interviene a caso", "sceglie bene"][way], way)
 	var names: Array = _best_of.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return _best_of[a] > _best_of[b])
 	print("Colpi più grossi (in parte della vita del boss):")
@@ -61,12 +88,15 @@ func _ready() -> void:
 		get_tree().quit()
 
 
-func _play_many(title: String, parry: float, dodge: float) -> void:
+func _play_many(title: String, way: int) -> void:
+	_knocked_out = 0
+	_specials = 0
+	_stands = 0
 	var rounds: PackedInt32Array = []
 	var lost_rounds: PackedInt32Array = []
 	var wins: int = 0
 	for k: int in _duels:
-		var won: bool = _play(parry, dodge)
+		var won: bool = _play(way)
 		if won:
 			wins += 1
 			rounds.append(_duel._round)
@@ -74,7 +104,7 @@ func _play_many(title: String, parry: float, dodge: float) -> void:
 			lost_rounds.append(_duel._round)
 	rounds.sort()
 	lost_rounds.sort()
-	print("  %s: vinti %d%%, giri per vincere %s, giri quando si perde %s" % [title, roundi(100.0 * wins / _duels), _spread(rounds), _spread(lost_rounds)])
+	print("  %s: vinti %d%%, giri per vincere %s, giri quando si perde %s, KO per duello %.2f, speciali %.2f, ultime salvezze %.2f" % [title, roundi(100.0 * wins / _duels), _spread(rounds), _spread(lost_rounds), float(_knocked_out) / _duels, float(_specials) / _duels, float(_stands) / _duels])
 
 
 # Il quarto più corto, il mezzo e il quarto più lungo.
@@ -84,11 +114,14 @@ func _spread(values: PackedInt32Array) -> String:
 	return "%d / %d / %d" % [values[values.size() / 4], values[values.size() / 2], values[values.size() * 3 / 4]]
 
 
-func _play(parry: float, dodge: float) -> bool:
+func _play(way: int) -> bool:
 	if _duel != null:
 		_duel.free()
 	var boss: BossData = BOSS.duplicate() as BossData
 	boss.max_hp = _boss_hp
+	if _special_share >= 0.0:
+		boss.special = boss.special.duplicate() as BossAttackData
+		boss.special.tamer_life_share = _special_share
 	_duel = DuelSystem.new()
 	_duel.config = CONFIG
 	_duel.chart = CHART
@@ -96,7 +129,7 @@ func _play(parry: float, dodge: float) -> bool:
 	_duel.all_out = ALL_OUT
 	add_child(_duel)
 	_duel.set_process(false)
-	_rings.clear()
+	_ring_left = -1.0
 	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
 		_roles = roles
 		_closes = closes)
@@ -106,7 +139,17 @@ func _play(parry: float, dodge: float) -> bool:
 		_damages = damages
 		_usable = usable)
 	_duel.support_targets_offered.connect(func(_f: int, _c: int, _n: PackedStringArray, usable: PackedByteArray) -> void: _targets = usable)
-	_duel.hit_incoming.connect(func(_h: int, seconds: float, _c: Color) -> void: _rings.append(seconds))
+	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
+		_helper = fighter
+		_rows = rows)
+	_duel.interveners_changed.connect(func(can: PackedByteArray, _done: PackedByteArray, _current: int) -> void: _can_help = can)
+	_duel.tamer_ring_started.connect(func(ring: DuelSystem.Ring, seconds: float, _c: Color) -> void:
+		_ring_left = seconds if randf() < _ring_skill else -1.0
+		if ring == DuelSystem.Ring.SPECIAL:
+			_specials += 1
+		else:
+			_stands += 1)
+	_duel.fighter_knocked_out.connect(func(_f: int) -> void: _knocked_out += 1)
 	_duel.action_resolved.connect(func(who: int, choice: int, _e: TypeData, damage: int, _m: int) -> void:
 		var moves: Array[TechniqueData] = _duel._setup.fighters[who].moves
 		if choice > 0 and choice <= moves.size():
@@ -122,34 +165,76 @@ func _play(parry: float, dodge: float) -> bool:
 		match _duel._state:
 			DuelSystem._State.CHOOSING:
 				_choose()
+			DuelSystem._State.INTERVENING:
+				_intervene(way)
 			DuelSystem._State.TARGETING:
 				_duel.on_support_target_chosen(_target())
 			_:
-				_tick(parry, dodge)
+				_tick()
 	return _duel._boss_hp <= 0
 
 
-func _tick(parry: float, dodge: float) -> void:
-	for i: int in _rings.size():
-		_rings[i] -= STEP
-	if not _rings.is_empty() and _rings[0] <= STEP:
-		_rings.remove_at(0)
-		var luck: float = randf()
-		if luck < parry:
+func _tick() -> void:
+	if _ring_left >= 0.0:
+		_ring_left -= STEP
+		if _ring_left <= STEP:
+			_ring_left = -1.0
 			_duel.on_parry_pressed()
-		elif luck < parry + dodge:
-			_duel.on_dodge_pressed()
 	_duel.advance(STEP)
 
 
-# Tre linee a caso, allo stadio 3, con le loro mosse (quelle che nel gioco
+# Nel turno del boss: 0 = incassa sempre, 1 = a caso, 2 = guarda cosa promettono
+# le carte di tutti e prende la migliore.
+func _intervene(way: int) -> void:
+	if way == 0:
+		_duel.on_action_chosen(0)
+		return
+	var picks: Array[Vector2i] = []
+	var scores: PackedFloat32Array = []
+	var first: int = _helper
+	for k: int in _can_help.count(1):
+		for choice: int in range(1, _rows.size()):
+			if _rows[choice].usable:
+				picks.append(Vector2i(_helper, choice))
+				scores.append(_worth(_rows[choice].outcome))
+		_duel.on_fighter_selected(1)
+	var pick: Vector2i = Vector2i(first, 0)
+	if way == 1 and not picks.is_empty():
+		pick = picks.pick_random()
+	elif way == 2:
+		# Incassare lascia libero un mostro: conviene se restano attacchi e il
+		# guadagno è poco.
+		var best: float = _worth(_rows[0].outcome) + (8.0 if _duel._attacks_left > 0 and _can_help.count(1) == 1 else 0.0)
+		for k: int in picks.size():
+			if scores[k] > best:
+				best = scores[k]
+				pick = picks[k]
+	for k: int in _count:
+		if _helper != pick.x:
+			_duel.on_fighter_selected(1)
+	_duel.on_action_chosen(pick.y)
+
+
+# Quanto è buono un esito: vita persa in parte della massima, KO, danno.
+func _worth(outcome: DuelInterventions.Outcome) -> float:
+	var worth: float = outcome.boss_damage * 0.25 + (25.0 if outcome.topples else 0.0)
+	for target: int in _count + 1:
+		var full: float = 100.0 if target == 0 else _duel.fighter_max_life(target - 1)
+		var gain: int = (outcome.heals.get(target, 0) as int) - (outcome.losses.get(target, 0) as int)
+		worth += (100.0 * gain + 50.0 * (outcome.shields.get(target, 0) as int)) / full
+	for target: int in outcome.falls:
+		worth -= 300.0 if target == 0 else 80.0
+	return worth - (60.0 if outcome.rescuer >= 0 else 0.0)
+
+
+# Linee a caso, allo stadio 3, con le loro mosse (quelle che nel gioco
 # possono avere), Focus e carica di fine partita.
 func _squad() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	var pool: Array = Array(LINES)
 	pool.shuffle()
 	var fighters: Array[DuelFighter] = []
-	for k: int in 3:
+	for k: int in _count:
 		var fighter: DuelFighter = DuelFighter.new()
 		fighter.monster = load("res://data/monsters/%s.tres" % pool[k])
 		fighter.stage = 3
@@ -197,7 +282,7 @@ func _choose() -> void:
 	var best_fighter: int = -1
 	var best_choice: int = 0
 	var best: float = -1.0
-	for k: int in 3:
+	for k: int in _count:
 		for choice: int in _usable.size():
 			if _usable[choice] == 0:
 				continue
@@ -214,7 +299,7 @@ func _choose() -> void:
 				best_fighter = _fighter
 				best_choice = choice
 		_duel.on_fighter_selected(1)
-	for k: int in 3:
+	for k: int in _count:
 		if _fighter == best_fighter:
 			break
 		_duel.on_fighter_selected(1)

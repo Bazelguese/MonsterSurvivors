@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -9,6 +12,26 @@ when = 17
 multiply = 0.5
 text_on = "+50%: prima azione"
 text_off = "+50% solo come prima azione"
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.35
+
+[sub_resource type="Resource" id="iv_bonus_2"]
+script = ExtResource("iv_b")
+when = 25
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.3
+only_if = true
+bonus = SubResource("iv_bonus_2")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Un lampo e il bersaglio non c'è più: −65% se è il primo intervento del turno, altrimenti −35%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +41,4 @@ text = "Molto più forte se è la prima azione del tuo turno."
 note = "+1 carica"
 damage = 26.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")

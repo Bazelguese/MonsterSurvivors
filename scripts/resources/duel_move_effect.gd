@@ -13,12 +13,12 @@ enum Kind {
 	CRYSTALS,  ## scoppiano la prima volta che il boss va a terra: count, damage
 	BARRIER,  ## Barriera: amount (vita), damage e tick_state (a ogni colpo che assorbe)
 	EXPOSED,  ## Scoperto: count (per quante mosse)
-	TAUNT,  ## Provoca: amount (parte del danno che prende chi provoca), heal (cura di tutti se nessun colpo va a segno)
+	TAUNT,  ## Provoca: amount (parte del danno che prende chi provoca), heal (cura di tutti se chi provoca resta in piedi)
 	STUN,  ## salta un attacco (terror: per la scritta)
 	STATE,  ## un altro stato: tick_state, count
 	SHIELD,  ## scudo su chi si sceglie
 	HEAL,  ## cura chi si sceglie: amount (parte della vita massima); rialza un KO
-	HEAL_LATER,  ## cura tutti all'inizio dei prossimi turni: turns, amount
+	HEAL_LATER,  ## cura tutti (con one_target solo il bersaglio) all'inizio dei prossimi turni: turns, amount
 	GUARD,  ## chi si sceglie prende amount del danno per turns turni del boss
 	REWIND,  ## ridà la vita persa nell'ultimo turno del boss
 	BOOST,  ## squadra potenziata: amount (0.5 = +50%), turns (giri, questo compreso), price (il domatore prende di più)
@@ -28,9 +28,9 @@ enum Kind {
 	SECOND_WIND,  ## per turns giri, dopo ogni mossa un attacco base gratis
 	REPEAT,  ## la prossima mossa parte due volte
 	DROP_HIT,  ## il prossimo attacco del boss perde l'ultimo colpo
-	PARRY_FOCUS,  ## per turns turni del boss ogni parata dà amount Focus in più
-	PARRY_SHOCK,  ## per turns turni del boss ogni parata gli fa damage
-	TAMER_RIPOSTE,  ## la prima volta che il domatore è colpito: damage (per turns turni del boss)
+	PARRY_FOCUS,  ## per turns turni del boss ogni intervento dà amount Focus in più
+	PARRY_SHOCK,  ## per turns turni del boss ogni intervento gli fa damage
+	TAMER_RIPOSTE,  ## la prima volta che qualcuno della squadra è colpito: damage (per turns turni del boss)
 	TICK_NOW,  ## bruciatura e mosse che restano fanno subito un turno di danno
 	EXTEND_STATES,  ## gli stati del boss durano un giro in più
 	TAMER_PRICE,  ## il domatore perde amount della vita massima (non può morirne)
@@ -59,12 +59,15 @@ enum Kind {
 @export var holds_burn: bool = false
 ## Ogni altra mossa dello stesso elemento la allunga di un turno, fino a maximum.
 @export var grows_with_element: bool = false
-## Finché c'è gli anelli del boss durano questa parte del tempo (0.8 = più in fretta).
+## Finché c'è il boss colpisce più forte (sotto a 1: rushed_damage_bonus di
+## duel.tres). Coi tasti a tempo di prima: quanto durano gli anelli.
 @export var ring_multiplier: float = 1.0
 ## Ogni colpo può far scattare una scarica del carico.
 @export var discharges: bool = false
 ## Tacche che dà alla meccanica di chi l'ha lanciata, ogni volta che agisce.
 @export var line_gain: int = 0
+## HEAL_LATER: cura solo il bersaglio.
+@export var one_target: bool = false
 @export_group("Trappole")
 ## Agisce sempre, anche se un'altra trappola è già scattata.
 @export var always: bool = false

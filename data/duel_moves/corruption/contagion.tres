@@ -2,10 +2,45 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="iv_e"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 27
+
+[sub_resource type="Resource" id="iv_bonus_1"]
+script = ExtResource("iv_b")
+when = 10
+hits_per_count = 1
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 4.0
+count = 0
+bonus = SubResource("iv_bonus_1")
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.25
+
+[sub_resource type="Resource" id="iv_effect_3"]
+script = ExtResource("iv_e")
+kind = 27
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 13
+effect = SubResource("iv_effect_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "4 danni per ogni stato diverso, −25%. Gli stati durano un giro in più."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +51,4 @@ note = "gli stati durano un giro in più"
 damage = 8.0
 chain = true
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")

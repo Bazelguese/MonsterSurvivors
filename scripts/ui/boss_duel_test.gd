@@ -77,6 +77,8 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
 	_read_args()
 	# Nei controlli niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)

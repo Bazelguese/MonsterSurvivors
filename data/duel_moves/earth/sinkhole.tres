@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -9,6 +11,21 @@ kind = 0
 turns = 2
 damage = 8.0
 turn_state = 3
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.45
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.15
+span = 3
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Gli cede il terreno: −45%, e −15% all'attacco dopo."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +35,4 @@ text = "La buca resta 2 turni; finché c'è, a ogni tuo turno il boss è di nuov
 note = "poi {a} per 2 turni; torna sbilanciato"
 damage = 15.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")

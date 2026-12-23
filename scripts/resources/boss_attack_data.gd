@@ -11,6 +11,9 @@ extends Resource
 @export var physical: bool = true
 ## Danno di ogni colpo che va a segno.
 @export var damage_per_hit: float = 0.0
+## L'attacco speciale: toglie al domatore questa parte della sua vita massima (e
+## mai di più); damage_per_hit non conta. 0 = un attacco normale.
+@export_range(0.0, 1.0, 0.05) var tamer_life_share: float = 0.0
 ## Il ritmo: per ogni colpo, i secondi (veri) dall'inizio dell'attacco (il
 ## primo) o dal colpo prima (gli altri) al momento in cui colpisce.
 @export var hit_delays: PackedFloat32Array = PackedFloat32Array()

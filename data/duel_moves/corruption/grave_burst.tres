@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -11,6 +14,31 @@ consumes = true
 text_on = "+70%: consuma il corrotto"
 text_off = "+70% se è corrotto"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 20.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.3
+
+[sub_resource type="Resource" id="iv_bonus_3"]
+script = ExtResource("iv_b")
+when = 7
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+amount = 0.2
+only_if = true
+bonus = SubResource("iv_bonus_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 20, −30%. Se è corrotto, −50%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -18,3 +46,4 @@ role = 2
 text = "Un gran colpo. Se il boss è corrotto lo consuma e fa molto più danno."
 damage = 48.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")

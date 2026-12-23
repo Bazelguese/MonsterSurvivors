@@ -162,6 +162,43 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Una cura su un mostro KO lo rialza con questa parte della sua vita massima.
 @export_range(0.0, 1.0, 0.05) var revive_life_share: float = 0.0
 
+@export_group("Interventi")
+## Acceso nel gioco (docs/PIANO_INTERVENTI.md): nel turno del boss un mostro
+## interviene con una sua mossa, senza tasti a tempo. Spento = la difesa di
+## prima (parate, schivate, contrattacco), che usano solo le prove di allora.
+@export var interventions: bool = true
+## L'intervento di una mossa che non ne ha uno suo.
+@export var default_intervention: DuelIntervention
+## Focus ridato da ogni intervento.
+@export var focus_per_intervention: float = 0.0
+## Fin dove arrivano le riduzioni sommate di un attacco, e dell'attacco speciale.
+@export_range(0.0, 1.0, 0.05) var cut_max: float = 0.0
+@export_range(0.0, 1.0, 0.05) var special_cut_max: float = 0.0
+## "Tiene in piedi" sul domatore: vale questa riduzione.
+@export_range(0.0, 1.0, 0.05) var hold_on_tamer_cut: float = 0.0
+## Gli scudi che assorbono si sommano fino a questa parte della vita massima.
+@export_range(0.0, 1.0, 0.05) var soak_max_share: float = 0.0
+## Rallentato o frastornato: riduzione del primo attacco del turno.
+@export_range(0.0, 1.0, 0.05) var slowed_cut: float = 0.0
+## Il boss che incalza (Blight): danno in più dei suoi colpi.
+@export var rushed_damage_bonus: float = 0.0
+## Quanto più forte colpisce i mostri.
+@export var monster_hit_multiplier: float = 1.0
+## Un attacco ogni tanti va sul domatore, gli altri sui mostri (0 = mai).
+@export var tamer_target_every: int = 0
+## Quanti attacchi in meno fa il boss finché un mostro è a terra (ne resta uno).
+@export var attacks_lost_with_ko: int = 0
+
+@export_group("Tasto a tempo sul domatore")
+## Riesce se si preme quando al colpo mancano al massimo questi secondi.
+@export var tamer_window_seconds: float = 0.0
+## Ultima salvezza: secondi dell'anello, che si apre quando arriva il colpo mortale.
+@export var last_stand_seconds: float = 0.0
+## Attacco speciale: ogni quanti turni del boss torna, e quanta parte del
+## danno passa se si preme a tempo.
+@export var special_every: int = 0
+@export_range(0.0, 1.0, 0.05) var special_timed_share: float = 0.0
+
 @export_group("Stati degli elementi a turni")
 ## Acceso nel gioco. Le prove dei passi D2 e D3 lo spengono per misurare i
 ## loro numeri senza gli stati (V10): niente stati degli elementi, stordito,

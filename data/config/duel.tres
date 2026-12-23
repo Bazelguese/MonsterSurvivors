@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DuelConfig" format=3]
 
 [ext_resource type="Resource" path="res://data/config/monster_stats.tres" id="v_monster_stats"]
+[ext_resource type="Resource" path="res://data/duel_moves/default_intervention.tres" id="default_iv"]
 [ext_resource type="Script" path="res://scripts/resources/duel_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_reaction_rule.gd" id="2"]
 [ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="r_vapore"]
@@ -194,6 +195,22 @@ monster_target_every = 3
 knocked_out_entry_share = 0.25
 monster_stats = ExtResource("v_monster_stats")
 revive_life_share = 0.25
+interventions = false
+default_intervention = ExtResource("default_iv")
+focus_per_intervention = 6.0
+cut_max = 0.9
+special_cut_max = 0.5
+hold_on_tamer_cut = 0.3
+soak_max_share = 0.5
+slowed_cut = 0.15
+rushed_damage_bonus = 0.15
+monster_hit_multiplier = 5.0
+tamer_target_every = 4
+attacks_lost_with_ko = 1
+tamer_window_seconds = 0.2
+last_stand_seconds = 1.1
+special_every = 3
+special_timed_share = 0.25
 burn_state_damage = 6.0
 burn_state_turns = 2
 burn_state_max_stacks = 5

@@ -69,6 +69,11 @@ enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
 @export var bonuses: Array[DuelMoveBonus] = []
 @export var effects: Array[DuelMoveEffect] = []
 
+@export_group("Nel turno del boss")
+## Il secondo uso della mossa: come aiuta chi il boss sta per colpire. Vuoto =
+## quello di riserva (duel.tres).
+@export var intervention: DuelIntervention
+
 
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
 func strikes() -> bool:

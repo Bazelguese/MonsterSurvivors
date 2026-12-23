@@ -33,6 +33,8 @@ var _miasma: TechniqueData = load("res://data/moves/corruption/miasma.tres")
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
 	await _run_checks()
 	if _failures.is_empty():
 		print("Passaggio al duello: tutto come previsto (%d controlli)." % _checks)

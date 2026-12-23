@@ -1,6 +1,24 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
+
+[sub_resource type="Resource" id="iv_bonus_1"]
+script = ExtResource("iv_b")
+per_count = 0.05
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.25
+bonus = SubResource("iv_bonus_1")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Vampata: −25%, e un altro −5% per ogni strato di bruciatura."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +28,4 @@ text = "Raddoppia gli strati di bruciatura del boss."
 note = "bruciatura da {burn} a {burn2}"
 damage = 5.0
 state_doubles = true
+intervention = SubResource("iv")
