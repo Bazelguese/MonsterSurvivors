@@ -3,7 +3,7 @@ extends Control
 ## La schermata del duello col boss (docs/PIANO_REGIA_DUELLO.md, sezione 4).
 ## Ascolta i segnali del duello, tiene il conto in un DuelHudState e lo fa
 ## disegnare ai suoi pezzi (DuelHudPart): targa e foglietti del boss, ventaglio
-## delle mosse, nome ai piedi di chi è in punta, squadra, misure e tasti, chi è
+## delle mosse, nome ai piedi di chi ha la parola, squadra, misure e tasti, chi è
 ## di turno. Disegna da sé le bande da cinema, le scritte volanti e il
 ## risultato. Legge i tasti e li manda al duello con i segnali; non decide
 ## niente. Misure e tempi in DuelHudConfig (data/config/duel_hud.tres).
@@ -681,6 +681,7 @@ func on_anchors_changed(boss: Vector2, tamer: Vector2) -> void:
 	# Col boss vicino la testa è in alto, sotto la sua targa: le scritte gli
 	# vanno a sinistra invece che sugli occhi (a destra c'è la luna).
 	_beside = maxf(BOSS_POPUP_TOP - (boss.y - 0.03), 0.0) * config.popup_beside
+	(_parts["name"] as DuelNameTag).keep_off(tamer.x)
 	_boss_popup = Vector2(clampf(boss.x - _beside, 0.2, 0.85), clampf(boss.y - 0.03, BOSS_POPUP_TOP, 0.6))
 	_tamer_popup = Vector2(clampf(tamer.x, 0.12, 0.6), clampf(tamer.y - 0.08, 0.26, 0.6))
 
@@ -690,8 +691,8 @@ func on_target_anchor_changed(at: Vector2) -> void:
 	_target_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.06, 0.26, 0.6))
 
 
-## Da collegare al segnale front_anchor_changed della scena: i piedi di chi è in
-## punta. Nome e ventaglio ci stanno attaccati.
+## Da collegare al segnale front_anchor_changed della scena: i piedi di chi ha
+## la parola. Nome e ventaglio ci stanno attaccati.
 func on_front_anchor_changed(at: Vector2) -> void:
 	(_parts["name"] as DuelNameTag).stand_at(at)
 	(_parts["fan"] as DuelFan).stand_at(at)

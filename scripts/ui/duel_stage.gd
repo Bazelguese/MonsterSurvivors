@@ -5,8 +5,8 @@ extends Node3D
 ## (DuelCamera), segni a terra (DuelFront), bagliori (DuelSparks) e radura
 ## (DuelScenery); le azioni dei mostri le gioca DuelActs (passo G4). Non decide
 ## niente. Posti, inquadrature, tempi e luce stanno in data/config/duel_stage.tres.
-## La punta (passo G2): il posto davanti al domatore è di chi ha la parola, il
-## mostro di turno o il bersaglio del boss; chi c'era si scambia di posto con lui.
+## Nessuno cambia posto: chi ha la parola (il mostro di turno, o il bersaglio
+## del boss) lo dicono il cerchio e il filo di luce e un piccolo zoom.
 ## Finché mostra qualcosa la scena si dichiara occupata (scene_busy_changed) e il
 ## duello aspetta. Coi colpi del boss in arrivo la camera è ferma.
 ## Il boss è corrotto come i nemici dell'orda (shader duel_boss, occhi rossi);
@@ -51,7 +51,7 @@ signal boss_roared
 signal ground_kicked(at: Vector2)
 ## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
 signal anchors_changed(boss: Vector2, tamer: Vector2)
-## Dove si vede la punta della formazione (i piedi, da 0 a 1 sullo schermo) con
+## Dove si vedono i piedi di chi ha la parola (da 0 a 1 sullo schermo) con
 ## la camera com'è adesso: nome e ventaglio delle mosse ci stanno attaccati.
 signal front_anchor_changed(at: Vector2)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
@@ -110,7 +110,7 @@ var _moments: DuelMoments = DuelMoments.new(self)
 var _boss_data: BossData
 ## Gli occhi del boss nel suo disegno: il punto a metà (da 0 a 1).
 var _eyes_at: Vector2 = Vector2(0.5, 0.25)
-## Le voci di chi è in punta che adesso chiudono.
+## Le voci di chi ha la parola che adesso chiudono.
 var _closes: PackedByteArray = PackedByteArray()
 var _anim_time: float = 0.0
 var _tamer: DuelFigure
@@ -120,11 +120,11 @@ var _fighters: Array[DuelFigure] = []
 var _name_before: String = ""
 ## Lo stadio di ogni mostro adesso (la medusa che salva torna indietro).
 var _stages: PackedInt32Array = PackedInt32Array()
-## Il posto a terra di ogni mostro adesso, chi sta in punta (TAMER = il
-## domatore) e il mostro che gli ha lasciato la punta.
+## Il posto a terra di ogni mostro, e chi ha la parola (TAMER = il domatore).
 var _places: PackedVector3Array = PackedVector3Array()
-var _in_front: int = 0
-var _spared: int = -1
+var _speaker: int = 0
+## L'inquadratura della scelta, sporta verso chi ha la parola.
+var _choice_view: DuelShot
 ## L'angolo degli sprite adesso.
 var _basis: Basis = Basis.IDENTITY
 var _target_ring: MeshInstance3D
@@ -163,7 +163,7 @@ var _enraged: bool = false
 ## L'ultimo colpo dell'attacco in corso è stato parato.
 var _parried_last: bool = false
 var _eyes: Tween
-## L'ultimo posto della punta detto all'interfaccia.
+## L'ultimo posto di chi ha la parola detto all'interfaccia.
 var _front_seen: Vector2 = Vector2.INF
 
 
@@ -254,8 +254,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_shield = false
 	_barrier = false
 	_target = TAMER
-	_in_front = 0
-	_spared = -1
+	_speaker = 0
+	_choice_view = null
 	_lone_left = 0.0
 	_lone_count = 0
 	_frozen_left = 0.0
@@ -334,16 +334,18 @@ func _on_view_changed(tilt: float, turn: float) -> void:
 	turn_changed.emit(turn)
 
 
-# --- La punta ---
+# --- Chi ha la parola ---
 
-## Dove ha i piedi, a riposo, il mostro fighter (-1 = il domatore).
+## Dove ha i piedi, a riposo, il mostro fighter (-1 = il domatore). Nessuno
+## cambia posto durante il duello.
 func place_of(fighter: int) -> Vector3:
 	return figure_of(fighter).home
 
 
-## Chi sta in punta: un mostro, o -1 = il domatore.
-func in_front() -> int:
-	return _in_front
+## Chi ha la parola: il mostro di turno o il bersaglio del boss (-1 = il
+## domatore). Lo indicano il cerchio e il filo di luce.
+func speaker() -> int:
+	return _speaker
 
 
 ## La figura del mostro fighter (-1 = il domatore).
@@ -351,42 +353,22 @@ func figure_of(fighter: int) -> DuelFigure:
 	return _fighters[fighter] if fighter >= 0 and fighter < _fighters.size() else _tamer
 
 
-# who va in punta; chi c'era prende il suo posto.
-func _seat(who: int) -> void:
-	if who == _in_front or who >= _fighters.size() or _fighters.is_empty():
-		return
-	var tip: Vector3 = _numbers.front()
-	if who == TAMER:
-		_spared = _in_front
-		_move_to(_in_front, _numbers.spare_at, false)
-	elif _in_front == TAMER:
-		_move_to(TAMER, _numbers.tamer_at, false)
-		if _spared != who:
-			_move_to(_spared, _places[who], false)
-		_spared = -1
-	else:
-		_move_to(_in_front, _places[who], false)
-	_move_to(who, tip, true)
-	_in_front = who
+# La parola passa a who: ci vanno il cerchio e il filo, lui resta dov'è.
+func _give_floor(who: int) -> void:
+	_speaker = who if who < _fighters.size() else TAMER
+	_front.point_at(place_of(_speaker))
 
 
-func _move_to(who: int, place: Vector3, leads: bool) -> void:
-	var figure: DuelFigure = figure_of(who)
-	figure.home = place
-	if who >= 0:
-		_places[who] = place
-	if _knocked_out.has(who):
-		figure.slide_home(_numbers.hop_seconds)
-	else:
-		figure.hop_home(_numbers.hop_height * (1.0 if leads else 0.45), _numbers.hop_seconds)
-	if _mounds.has(who):
-		var mound: DuelFigure = _mounds[who]
-		mound.home = place
-		mound.slide_home(_numbers.hop_seconds)
-	if who == TAMER:
-		tamer_position_changed.emit(place)
-		_emit_anchors()
-	_place_rings()
+## L'inquadratura shot spostata su chi ha la parola: per quelle strette, che
+## nei dati guardano il posto più avanti.
+func shot_on(shot: DuelShot, who: int) -> DuelShot:
+	return _numbers.close_on(shot, place_of(who))
+
+
+# L'inquadratura shot che si sporge un po' verso chi ha la parola: il piccolo
+# zoom che lo indica.
+func _leaning(shot: DuelShot) -> DuelShot:
+	return _numbers.lean_to(shot, place_of(_speaker))
 
 
 # Chi non ha la parola è più scuro.
@@ -397,7 +379,7 @@ func _dim_waiting(seconds: float) -> void:
 
 
 func _tint_of(fighter: int) -> Color:
-	return Color.WHITE if fighter == _in_front else _numbers.waiting_tint
+	return Color.WHITE if fighter == _speaker else _numbers.waiting_tint
 
 
 func element_color(fighter: int) -> Color:
@@ -411,12 +393,11 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	_acts.rest()
 	# Il duello non ha aspettato l'entrata: finisce qui.
 	_moments.skip()
-	if _camera.aim() != _numbers.choice_shot:
-		_camera.go(_numbers.choice_shot, _numbers.choice_seconds, 1.0)
+	if fighter != _speaker or _camera.aim() != _choice_view:
+		_give_floor(fighter)
+		_choice_view = _leaning(_numbers.choice_shot)
+		_camera.go(_choice_view, _numbers.choice_seconds, 1.0)
 		_emit_anchors()
-	if fighter != _in_front:
-		_camera.push(_numbers.front())
-	_seat(fighter)
 	_dim_waiting(_numbers.dim_seconds)
 	_show_tamer(_numbers.tamer_idle)
 	_front.light(element_color(fighter), 1.0, _numbers.thread_dim)
@@ -533,15 +514,6 @@ func name_of(fighter: int) -> String:
 ## Per quanto è ancora occupata la scena.
 func busy_for() -> float:
 	return _busy_left
-
-
-## Chi è KO lascia la punta al primo in piedi (o al domatore).
-func relieve(fighter: int) -> void:
-	if _in_front != fighter or not _knocked_out.has(fighter):
-		return
-	var able: PackedInt32Array = standing()
-	_seat(able[1] if able.size() > 1 else TAMER)
-	_dim_waiting(_numbers.dim_seconds)
 
 
 func camera() -> DuelCamera:
@@ -661,7 +633,7 @@ func hurt_boss_view(color: Color, close: bool, delay: float = 0.0, bright: bool 
 ## Fin dove corre il mostro fighter: davanti al boss, un po' dalla sua parte.
 func reach_of(fighter: int) -> Vector3:
 	var line: Vector3 = _numbers.line()
-	var aside: Vector3 = _places[fighter] - _numbers.tamer_at
+	var aside: Vector3 = _places[fighter] - _numbers.front()
 	aside = (aside - line * aside.dot(line)) * _numbers.reach_spread
 	return _numbers.boss_at - line * _numbers.reach_before_boss + aside
 
@@ -794,10 +766,10 @@ func on_boss_enraged(attacks: int) -> void:
 
 
 ## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.
-## Il bersaglio, un mostro o il domatore, va in punta.
+## Il cerchio rosso va sotto al bersaglio, un mostro o il domatore.
 func on_boss_target_changed(fighter: int) -> void:
 	_target = fighter if fighter < _fighters.size() else TAMER
-	_seat(_target)
+	_give_floor(_target)
 	_dim_waiting(_numbers.dim_seconds)
 	_front.light(_numbers.threat_color, 1.0, 0.0)
 	_place_rings()
@@ -805,9 +777,9 @@ func on_boss_target_changed(fighter: int) -> void:
 
 
 ## Da collegare al segnale boss_preparing del duello: il boss si alza e gli
-## occhi si accendono, mentre il bersaglio va in punta.
+## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
-	_camera.go(_numbers.defense_shot, _numbers.prepare_seconds * 0.7)
+	_camera.go(_leaning(_numbers.defense_shot), _numbers.prepare_seconds * 0.7)
 	_emit_anchors()
 	_boss.rear_up(_numbers.prepare_seconds * 0.8)
 	light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
@@ -1215,11 +1187,11 @@ func _emit_anchors() -> void:
 	_emit_target_anchor()
 
 
-# Dove sta sullo schermo la punta: il ventaglio e il nome ci stanno accanto.
+# Dove ha i piedi sullo schermo chi ha la parola: ventaglio e nome ci stanno accanto.
 func _emit_front_anchor() -> void:
 	if _camera == null or not _camera.is_inside_tree():
 		return
-	var at: Vector2 = _camera.unproject_position(_numbers.front()) / get_viewport().get_visible_rect().size
+	var at: Vector2 = _camera.unproject_position(place_of(_speaker)) / get_viewport().get_visible_rect().size
 	if not at.is_equal_approx(_front_seen):
 		_front_seen = at
 		front_anchor_changed.emit(at)

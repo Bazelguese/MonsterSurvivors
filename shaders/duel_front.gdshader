@@ -1,4 +1,4 @@
-// Il cerchio di luce della punta: un anello con otto tacche che girano piano e
+// Il cerchio di luce di chi ha la parola: un anello con otto tacche che girano piano e
 // un alone dentro. Steso a terra, a quadretti come il resto.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;

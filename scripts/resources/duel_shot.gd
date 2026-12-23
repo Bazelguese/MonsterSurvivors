@@ -13,6 +13,30 @@ extends Resource
 ## Quanto pende l'orizzonte.
 @export_range(-20.0, 20.0, 0.1, "degrees") var roll: float = 0.0
 
+## L'inquadratura dei dati da cui viene questa (null = è lei quella dei dati).
+var source: DuelShot
+
+
+## La stessa inquadratura, spostata.
+func moved(offset: Vector3) -> DuelShot:
+	var shot: DuelShot = duplicate() as DuelShot
+	shot.look_at += offset
+	shot.source = origin()
+	return shot
+
+
+## La stessa inquadratura che si sporge verso un punto: ci si gira di look (0-1)
+## e ci si avvicina di zoom (0.1 = del 10%).
+func leaning(toward: Vector3, look: float, zoom: float) -> DuelShot:
+	var shot: DuelShot = moved((toward - look_at) * look)
+	shot.distance *= 1.0 - zoom
+	return shot
+
+
+## L'inquadratura dei dati, spostata o no.
+func origin() -> DuelShot:
+	return source if source != null else self
+
 
 ## Com'è girata la camera, senza la pendenza.
 func view() -> Basis:

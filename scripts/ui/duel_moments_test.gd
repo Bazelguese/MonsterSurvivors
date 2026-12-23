@@ -184,7 +184,7 @@ func _check_entrance() -> void:
 		var seconds: float = _clock - from
 		_check("entrata: dura al massimo 3 secondi", seconds <= 3.0 + FRAME and seconds > 2.0, "%.2f s" % seconds)
 		_check("entrata: il nome una volta sola", _count("title_shown") == 1 and _count("boss_roared") == 1)
-		_check("entrata: arretra fino alla scelta", _camera.aim() == CONFIG.choice_shot and not _hud.state.entering and _cut().is_clear())
+		_check("entrata: arretra fino alla scelta", _camera.aim().origin() == CONFIG.choice_shot and not _hud.state.entering and _cut().is_clear())
 		await _pause(0.4)
 		_check("entrata: tutti al loro posto", _settled(), _who_is_out())
 	# Invio la salta: subito, e a metà ruggito.
@@ -197,7 +197,7 @@ func _check_entrance() -> void:
 		_check("Invio dopo %.1f s: si sceglie quasi subito" % wait, _clock - pressed < 0.6, "%.2f s" % (_clock - pressed))
 		await _pause(0.7)
 		_check("Invio non sceglie anche la mossa", _count("action_confirmed") == 0 and _hud.state.is_choosing())
-		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim() == CONFIG.choice_shot and _settled(), _who_is_out())
+		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim().origin() == CONFIG.choice_shot and _settled(), _who_is_out())
 		_check("saltata: il ruggito non arriva dopo", _count("boss_roared") == (1 if wait > 1.0 else 0))
 	# Senza aspettare la scena si sceglie subito.
 	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
@@ -267,7 +267,7 @@ func _check_closing() -> void:
 	_check("mossa doppia: un taglio solo", _count("cut_shown") == 1, "%d" % _count("cut_shown"))
 
 
-# Fa dire al duello che la voce choice di chi è in punta adesso chiude.
+# Fa dire al duello che la voce choice di chi ha la parola adesso chiude.
 func _mark_closing(choice: int) -> void:
 	var closes: PackedByteArray = PackedByteArray()
 	closes.resize(6)
@@ -400,12 +400,12 @@ func _check_fallen() -> void:
 	await _pause(0.6)
 	var low: float = _camera.unproject_position(_stage.figure_of(1).home).y
 	_check("KO: la fascia non lo copre", low < _cut().title_rect().position.y + 12.0, "piedi %.0f, fascia %.0f" % [low, _cut().title_rect().position.y])
-	_check("KO: la camera va su di lui", _camera.aim() == CONFIG.fallen_shot)
+	_check("KO: la camera va su di lui", _camera.aim().origin() == CONFIG.fallen_shot and _camera.aim().look_at.distance_to(_stage.place_of(1)) < 1.5)
 	_events.clear()
 	await _wait_for("boss_preparing")
-	_check("KO: in punta non ci resta", _stage.in_front() != 1)
+	_check("KO: il cerchio è passato a un altro", _stage.speaker() != 1)
 	await _pause(0.5)
-	_check("KO: steso al suo nuovo posto", _stage.figure_of(1).feet.distance_to(_stage.place_of(1)) < NEAR and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
+	_check("KO: steso dov'era", _stage.figure_of(1).feet.distance_to(CONFIG.places(3)[1]) < NEAR and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
 
 
 	await _open(3)

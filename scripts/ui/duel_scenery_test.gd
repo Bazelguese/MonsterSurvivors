@@ -63,9 +63,12 @@ func _check_all(scenery: DuelScenery) -> void:
 	_check("niente alberi o pietre dentro il campo", inside == 0, "%d" % inside)
 	# Nessuna pianta tra la camera e le figure, in nessuna inquadratura.
 	var shots: Dictionary = {"larga": CONFIG.wide_shot, "scelta": CONFIG.choice_shot, "conferma": CONFIG.confirm_shot, "colpo": CONFIG.strike_shot, "vicina": CONFIG.close_shot, "vicina in quattro": CONFIG.crowd_shot, "difesa": CONFIG.defense_shot}
+	var views: Array[DuelShot] = CONFIG.views()
+	for k: int in range(CONFIG.shots().size(), views.size()):
+		shots["portata %d" % k] = views[k]
 	for shot_name: String in shots:
 		_look(shots[shot_name])
-		var figures: Array = [[CONFIG.tamer_at, TAMER_SIZE], [CONFIG.boss_at, BOSS_SIZE], [CONFIG.spare_at, MONSTER_SIZE]]
+		var figures: Array = [[CONFIG.tamer_at, TAMER_SIZE], [CONFIG.boss_at, BOSS_SIZE]]
 		for count: int in [2, 3, 4]:
 			for place: Vector3 in CONFIG.places(count):
 				figures.append([place, MONSTER_SIZE])

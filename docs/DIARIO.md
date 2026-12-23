@@ -3845,3 +3845,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_squad_screen.tscn` ha un controllo in più (22): i tre comandi si leggono, non coprono caselle, titolo né frase, e le loro scene esistono; fallisce rimettendo il comando sulla terza riga. Provato il giro coi tasti finti, con lo schermo: partita, M, vetrina, Esc, partita. Vetrina 49 controlli, forno 21.
 - **Aperto.** Giocare davvero sul canyon è il lavoro dei passi K2-K6 (ostacoli, camera, sagome, orda), che partono dopo il giudizio di Davide su contorno e sagome. Sul suo PC la copia del progetto non risultava aggiornata (la scena non c'era): da verificare con lui che GitHub Desktop sia sul ramo principale.
 
+## 2026-12-23 — Duello: i mostri restano fermi
+
+- **Chiesto da Davide**: "la posizione dei tre viene cambiata in modo strano, non mi piace, devono restare fermi e il raggio del domatore deve indicare chi, magari anche con un piccolo zoom".
+- **Fatto.** Via gli scambi di posto: ogni mostro sta sempre al suo posto, anche da KO e nel turno del boss. Cerchio e filo di luce scivolano da un mostro all'altro, e la camera si sporge e si avvicina un po' a chi ha la parola (anche al bersaglio del boss, prima che partano i colpi: poi è ferma come prima). Il nome sta ai piedi del mostro di turno, senza coprire il domatore. Alla conferma la camera stringe su chi agisce, dovunque sia, e poi segue il colpo.
+- **Scelta di Claude**: coi posti fissi il domatore, che stava in mezzo, copriva un mostro. Ora è in primo piano a sinistra e la squadra gli sta davanti a zigzag; il filo parte da lui.
+- **Verificato.** Tutte le prove del duello; quelle della regia e delle coreografie controllano che nessuno si sposti e fanno lanciare le mosse anche ai mostri dietro. Guardate le foto con 3 e 4 mostri e i momenti forti.
+- **Aperto.** Gli altri due punti di Davide (una schermata meno "ferma"; il boss che punta i mostri e le reazioni date dalle mosse) sono da decidere con lui. `docs/DESIGN.md`, "La regia", parla ancora della punta: si aggiorna col suo ok. Mancano sempre gli fps del duello sul suo PC.

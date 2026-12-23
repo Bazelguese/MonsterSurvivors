@@ -1,6 +1,6 @@
 class_name DuelFan
 extends DuelHudPart
-## Il ventaglio delle mosse, accanto a chi è in punta e sotto il boss. La voce
+## Il ventaglio delle mosse, accanto a chi ha la parola e sotto il boss. La voce
 ## col cursore è una carta grande e chiara con tutto quello che c'è da sapere;
 ## le altre sono strisce scure con numero, nome, danno, costo e un segno solo.
 ## Per "su chi?" ci sono i bersagli al posto delle mosse.
@@ -13,7 +13,7 @@ const NOTE_SMALLEST: int = 16
 const CARD_LEFT: float = 106.0
 const CARD_RIGHT: float = 34.0
 
-## Dov'è la punta (0-1 sullo schermo; INF = nessuna scena l'ha detto).
+## Dove ha i piedi chi ha la parola (0-1 sullo schermo; INF = nessuna scena l'ha detto).
 var _front: Vector2 = Vector2.INF
 ## Quanto è aperta come carta ogni voce (0-1).
 var _raised: PackedFloat32Array = PackedFloat32Array()
@@ -44,7 +44,7 @@ func refresh() -> void:
 	_place()
 
 
-## I piedi di chi è in punta, da 0 a 1 sullo schermo.
+## I piedi di chi ha la parola, da 0 a 1 sullo schermo.
 func stand_at(at: Vector2) -> void:
 	_front = at
 	_place()

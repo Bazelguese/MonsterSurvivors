@@ -191,12 +191,10 @@ func counter(fighter: int, color: Color) -> void:
 func fallen(fighter: int) -> void:
 	_waiting = func() -> void:
 		var config: DuelStageConfig = stage.numbers()
-		stage.look(config.fallen_shot, config.close_seconds)
+		stage.look(stage.shot_on(config.fallen_shot, fighter), config.close_seconds)
 		stage.slow(config.parry_slow)
 		stage.title_shown.emit(stage.name_of(fighter), "è a terra", config.threat_color, config.fallen_seconds)
 		stage.occupy(config.fallen_seconds)
-		# Poi in punta ci va qualcuno che sta in piedi.
-		stage.later(config.fallen_seconds, stage.relieve.bind(fighter))
 
 
 ## La medusa ha salvato sé stessa o il domatore, tornando alla prima forma
@@ -205,7 +203,7 @@ func saved(fighter: int, title: String, saved_tamer: bool) -> void:
 	_waiting = func() -> void:
 		var config: DuelStageConfig = stage.numbers()
 		var figure: DuelFigure = stage.figure_of(fighter)
-		stage.look(config.squad_shot if saved_tamer else config.fallen_shot, config.close_seconds)
+		stage.look(config.squad_shot if saved_tamer else stage.shot_on(config.fallen_shot, fighter), config.close_seconds)
 		stage.title_shown.emit(title, "salva il domatore: torna alla prima forma" if saved_tamer else "si salva: torna alla prima forma", DuelStage.SHIELD_COLOR, config.saved_seconds)
 		stage.sparks().flash(Kind.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, config.saved_seconds * 0.7)
 		if saved_tamer:
@@ -275,7 +273,6 @@ func won() -> void:
 func lost() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	stage.slow(config.finale_times.x)
-	# Il suo posto cambia quando è lui il bersaglio: la camera va dov'è adesso.
 	var low: DuelShot = config.defeat_shot.duplicate() as DuelShot
 	low.look_at += stage.figure_of(DuelStage.TAMER).home
 	stage.look(low, config.defeat_seconds * 0.55)

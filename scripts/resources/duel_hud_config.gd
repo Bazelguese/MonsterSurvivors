@@ -14,7 +14,7 @@ extends Resource
 @export var chips_bottom: float = 500.0
 
 @export_group("Ventaglio")
-## Dove sta il centro della sua costa sinistra, rispetto ai piedi di chi è in punta.
+## Dove sta il centro della sua costa sinistra, rispetto ai piedi di chi ha la parola.
 @export var fan_offset: Vector2 = Vector2(190.0, 60.0)
 ## Lo spazio che può occupare: non va mai sopra (gli occhi del boss) né sotto (la squadra).
 @export var fan_room: Rect2 = Rect2(1190.0, 520.0, 700.0, 404.0)
@@ -24,11 +24,14 @@ extends Resource
 ## Quanto rientrano la prima e l'ultima striscia, e di quanti gradi gira ognuna.
 @export var fan_curve: float = 34.0
 @export var fan_turn: float = 0.7
-## Dove si crede che sia la punta se nessuna scena lo dice (0-1 sullo schermo).
+## Dove si crede che stia chi ha la parola se nessuna scena lo dice (0-1 sullo schermo).
 @export var front_default: Vector2 = Vector2(0.55, 0.64)
 
 @export_group("Nome ai piedi")
 @export var name_offset: Vector2 = Vector2(-300.0, 92.0)
+## Quanto resta staccato dal domatore, per non coprirgli le gambe, e dal bordo.
+@export var name_from_tamer: float = 90.0
+@export var name_margin: float = 44.0
 @export var name_width: float = 400.0
 @export var name_turn: float = -3.0
 

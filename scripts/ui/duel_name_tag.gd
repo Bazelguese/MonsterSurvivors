@@ -6,6 +6,8 @@ extends DuelHudPart
 const NAME_SIZE: int = 80
 
 var _front: Vector2 = Vector2.INF
+## Dov'è il domatore (0-1 in orizzontale): il nome gli sta accanto, mai sopra.
+var _tamer: float = INF
 var _whose: int = -1
 
 
@@ -26,9 +28,15 @@ func refresh() -> void:
 	_place()
 
 
-## I piedi di chi è in punta, da 0 a 1 sullo schermo.
+## I piedi di chi ha la parola, da 0 a 1 sullo schermo.
 func stand_at(at: Vector2) -> void:
 	_front = at
+	_place()
+
+
+## Il domatore è qui (0-1 in orizzontale).
+func keep_off(tamer: float) -> void:
+	_tamer = tamer
 	_place()
 
 
@@ -37,8 +45,18 @@ func _opening() -> void:
 
 
 func _place() -> void:
-	if config != null:
-		position = (_front if _front.is_finite() else config.front_default) * get_viewport_rect().size + config.name_offset - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 120.0, 0.0)
+	if config == null:
+		return
+	var room: Vector2 = get_viewport_rect().size
+	var feet: Vector2 = _front if _front.is_finite() else config.front_default
+	var at: Vector2 = feet * room + config.name_offset
+	if is_finite(_tamer):
+		if feet.x >= _tamer:
+			at.x = maxf(at.x, _tamer * room.x + config.name_from_tamer)
+		else:
+			at.x = minf(at.x, _tamer * room.x - config.name_from_tamer - config.name_width)
+	at.x = maxf(at.x, config.name_margin)
+	position = at - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 120.0, 0.0)
 
 
 func _paint() -> void:

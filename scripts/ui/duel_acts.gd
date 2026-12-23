@@ -86,7 +86,7 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	_aimed = NOBODY
 	var figure: DuelFigure = stage.figure_of(fighter)
 	var forward: Vector3 = config.line() * config.cast_step
-	stage.look(config.confirm_shot, _numbers.charge - (config.cut_seconds if closing else 0.0))
+	stage.look(stage.shot_on(config.confirm_shot, fighter), _numbers.charge - (config.cut_seconds if closing else 0.0))
 	match _act:
 		Act.ASSAULT:
 			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)

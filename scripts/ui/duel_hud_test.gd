@@ -152,7 +152,7 @@ func _check_bars() -> void:
 	_apart("squad")
 	var chips: Rect2 = _hud.part_rects()["chips"]
 	_check("i foglietti del boss restano sopra il ventaglio", chips.end.y <= _hud.config.fan_room.position.y, str(chips))
-	_check("i foglietti del boss non coprono i suoi occhi", not _covers_eyes(chips), str(chips))
+	_check("i foglietti del boss non coprono i suoi occhi", not _covers_eyes(chips), "%s, testa %s" % [chips, _head()])
 	_check("la targa del boss non copre i suoi occhi", not _covers_eyes(_hud.part_rects()["boss"]))
 	# Il turno del boss.
 	_hud.on_turn_changed(DuelSystem.Side.BOSS, 4)
@@ -271,7 +271,7 @@ func _check_places(who: String) -> void:
 	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s, %s" % [rects["name"], rects["squad"]])
 	var front: DuelFigure = _stage.figure_of(_hud.state.fighter)
 	var middle: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(front.middle())
-	_check("%s: chi è in punta non è coperto" % who, not rects["fan"].has_point(middle) and not rects["name"].has_point(middle), str(middle))
+	_check("%s: chi ha la parola non è coperto" % who, not rects["fan"].has_point(middle) and not rects["name"].has_point(middle), str(middle))
 	_apart("fan", who)
 
 

@@ -276,11 +276,11 @@ func _build_motes(config: DuelStageConfig) -> void:
 # Dove si vedono le figure da ogni inquadratura, per tutte le squadre.
 func _find_views(config: DuelStageConfig) -> void:
 	_views.clear()
-	var figures: Array[Array] = [[config.tamer_at, FIGURE_ROOM], [config.boss_at, BOSS_ROOM], [config.spare_at, FIGURE_ROOM]]
+	var figures: Array[Array] = [[config.tamer_at, FIGURE_ROOM], [config.boss_at, BOSS_ROOM]]
 	for count: int in [2, 3, 4]:
 		for place: Vector3 in config.places(count):
 			figures.append([place, FIGURE_ROOM])
-	for shot: DuelShot in config.shots():
+	for shot: DuelShot in config.views():
 		var view: Basis = shot.view()
 		var eye: Vector3 = shot.eye()
 		var seen: Array[Array] = []

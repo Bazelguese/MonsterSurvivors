@@ -9,7 +9,8 @@ extends Node
 ##   --pose=2|3|4         niente controlli: mostra il duello con tanti mostri
 ##   --moment=pick|boss   con --pose: la scelta della mossa, o il boss che mira
 ##                        all'ultimo mostro
-##   --target=N           con --moment=boss: a chi mira (-1 = il domatore)
+##   --target=N           con --moment=boss: a chi mira (-1 = il domatore); se no
+##                        chi sceglie
 ##   --move=<file .tres>  con --pose e --shot: lancia quella mossa dal posto
 ##                        dell'ultimo mostro e ne salva tre fotogrammi
 ##   --shot=<file>        con --pose: salva la schermata e si chiude
@@ -59,7 +60,7 @@ func _ready() -> void:
 		await _show_drawing(maxi(pose, 2), move, shot)
 		return
 	if pose > 0:
-		await _show_pose(pose, moment, target if target > -2 else pose - 1, shot)
+		await _show_pose(pose, moment, target if target > -2 or moment != "boss" else pose - 1, shot)
 		return
 	for count: int in [2, 3, 4]:
 		await _check_size(count)
@@ -119,8 +120,8 @@ func _check_size(count: int) -> void:
 	var who: String = "%d mostri" % count
 	var sprites: Array[DuelFigure] = _stage.get("_fighters")
 	_check("%s: in scena ce ne sono %d" % [who, count], sprites.size() == count, "%d" % sprites.size())
-	# Le inquadrature del turno del giocatore e di quello del boss, con ognuno in
-	# punta (nel turno del boss anche il domatore, -1).
+	# Le inquadrature del turno del giocatore e di quello del boss, sporte verso
+	# ognuno (nel turno del boss anche verso il domatore, -1).
 	var config: DuelStageConfig = _stage.config
 	for front: int in range(-1, count):
 		for shot: Array in [["scelta", config.choice_shot], ["difesa", config.defense_shot]]:
@@ -128,7 +129,7 @@ func _check_size(count: int) -> void:
 				_check_view(count, front, shot[0], shot[1])
 	_stand(0)
 	# Il colpo e il boss a terra: la camera stringe, chi aspetta può restare
-	# fuori. Chi colpisce (dalla punta fin dal boss) e il boss si vedono interi.
+	# fuori. Chi colpisce, arrivato dal boss, e il boss si vedono interi.
 	for shot: Array in [["colpo", config.strike_shot], ["boss a terra", config.crowd_shot if count > 3 else config.close_shot]]:
 		_look(shot[1])
 		var struck: Rect2 = _on_screen(_stage.get("_boss"), 0.42)
@@ -136,7 +137,7 @@ func _check_size(count: int) -> void:
 		for i: int in count:
 			_stand(i)
 			var figure: DuelFigure = _stage.figure_of(i)
-			for feet: Vector3 in [figure.home, _stage.reach_of(i)]:
+			for feet: Vector3 in [_stage.reach_of(i)]:
 				figure.feet = feet
 				figure.pose()
 				var rushing: Rect2 = _on_screen(figure, 0.3)
@@ -173,13 +174,15 @@ func _check_size(count: int) -> void:
 	_check("%s: si perde quando sono KO tutti, non prima" % who, _knocked.size() == count and _ended == [false], "KO %s, fine %s" % [_knocked, _ended])
 
 
-# Un'inquadratura con front in punta: tutti dentro, nessuno nascosto.
+# Un'inquadratura quando la parola è a front: tutti dentro, nessuno nascosto.
 func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> void:
-	var who: String = "%d mostri, in punta %s" % [count, "il domatore" if front < 0 else "il %d" % (front + 1)]
-	_look(shot)
+	var who: String = "%d mostri, parola a %s" % [count, "il domatore" if front < 0 else "il %d" % (front + 1)]
 	_stand(front)
+	_look(_stage.call("_leaning", shot))
+	_stage.call("_emit_anchors")
+	_stage.call("_emit_front_anchor")
 	var sprites: Array[DuelFigure] = _stage.get("_fighters")
-	_check("%s, %s: chi è in punta è sul cerchio" % [who, shot_name], _stage.in_front() == front and _stage.place_of(front).is_equal_approx(_stage.config.front()))
+	_check("%s, %s: nessuno ha cambiato posto" % [who, shot_name], _stage.speaker() == front and Array(_stage.config.places(count)) == sprites.map(func(figure: DuelFigure) -> Vector3: return figure.home))
 	var rects: Array[Rect2] = []
 	for sprite: MeshInstance3D in sprites:
 		rects.append(_on_screen(sprite))
@@ -214,9 +217,9 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 		_check("%s: il nome non copre il domatore" % who, not _name_box().has_point(tamer), "%s su %s" % [_name_box(), tamer])
 
 
-# Mette front in punta, subito.
+# Dà la parola a front, subito.
 func _stand(front: int) -> void:
-	_stage.call("_seat", front)
+	_stage.call("_give_floor", front)
 	for i: int in range(-1, (_stage.get("_fighters") as Array).size()):
 		_stage.figure_of(i).snap_home()
 
@@ -359,10 +362,10 @@ func _on_screen(sprite: MeshInstance3D, share: float = 0.42) -> Rect2:
 	return Rect2(a, b - a).abs()
 
 
-# Dove sta il nome di chi è in punta, con tacche e scritta sotto.
+# Dove sta il nome di chi ha la parola, con tacche e scritta sotto.
 func _name_box() -> Rect2:
-	var feet: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.config.front())
-	return Rect2(feet + _hud.config.name_offset + Vector2(0.0, -70.0), Vector2(_hud.config.name_width, 150.0))
+	var tag: DuelNameTag = (_hud.get("_parts") as Dictionary)["name"]
+	return Rect2(tag.position + Vector2(0.0, -70.0), Vector2(_hud.config.name_width, 150.0))
 
 
 func _show_pose(count: int, moment: String, target: int, shot: String) -> void:
@@ -380,6 +383,9 @@ func _show_pose(count: int, moment: String, target: int, shot: String) -> void:
 		_stage.on_boss_attack_started(null, 0)
 		_stage.on_hit_incoming(0, 3.0, Color.RED)
 		_hud.on_turn_changed(DuelSystem.Side.BOSS, 1)
+	elif target >= 0:
+		while _duel.get("_actor") as int != target:
+			_duel.on_fighter_selected(1)
 	await get_tree().create_timer(1.2).timeout
 	if shot != "":
 		get_viewport().get_texture().get_image().save_png(shot)
