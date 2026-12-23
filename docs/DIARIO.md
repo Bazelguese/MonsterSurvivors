@@ -3989,6 +3989,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato leggendo.** Il piano del canyon diceva che il domatore interroga il contorno "anche da fermo": non è vero, lo fa solo quando si muove (corretto). I mostri sparano al nemico più vicino senza guardare cosa c'è in mezzo. Gli oggetti restano dove cade il nemico, senza calamita: in mezzo al torrente non si prenderebbero. La mira non sa chi fluttua.
 - **Approvato da Davide lo stesso giorno** ("Approvo il piano K3a"), con le sette proposte di Claude (quanto ci si avvicina alle rocce, quando salta un mostro, chi smette di fluttuare sopra l'acqua, cosa passa sopra le rocce, i mostri che sparano dietro una roccia, le creature evocate che camminano, il patto con un élite caduto nel torrente fino a K4).
 
+## 2026-12-23 — Canyon, K3a, compito 1: la mappa sa rispondere sugli ostacoli
+
+- **Fatto.** La mappa del canyon ora sa dire, con conti esatti, se in un punto si può stare (camminando o fluttuando), qual è il posto libero più vicino, dove arriva chi cammina, uno scatto o un proiettile contro torrente, rocce e bordo. Quanto ci si tiene lontani (1,0 dalle rocce, 0,3 dall'acqua) è scritto nella ricetta del forno, che controlla che ai guadi si passi ancora: restano larghi 5,5. Le domande sul bordo danno gli stessi risultati di prima, in circa un quinto del tempo. Prova: `scenes/tests/test_map_obstacles.tscn`, anche senza schermo.
+- **Aperto.** Giocando non cambia ancora niente: domatore, mostri, colpi e mira cominciano a usarla dai compiti 2-7. Il controllo "mira dentro il campo" di `test_canyon_checks` ogni tanto fallisce, e lo faceva già prima di questo compito: il motivo non è ancora stato trovato.
+
 ## 2026-12-23 — Tabella delle mosse, partita e duello a confronto
 - **Chiesta da Davide.** Una pagina con le 90 mosse: per ognuna il filmato, il testo e i numeri contro l'orda e nel duello, più chi la impara e i potenziamenti. Si cerca, si filtra e si ordina: https://claude.ai/artifact/CFnbuMfK92dX8Q7BwM5MEm
 - **Come si rifà.** `scenes/tests/move_showcase.tscn` registra ogni mossa nel gioco vero, `tools/wiki_mosse.py` monta la pagina (i comandi sono in cima al file). I testi vengono da `MOSSE.md` e `MOSSE_DUELLO.md`; si ferma se il danno scritto lì non è quello dei dati.

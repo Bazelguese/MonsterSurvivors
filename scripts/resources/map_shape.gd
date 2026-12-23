@@ -3,16 +3,23 @@ extends Resource
 ## La forma della mappa: dove si sta, a che quota, e dove non si passa. Serve a chi
 ## cammina, non a chi disegna (MapLook). I valori li scrive il forno delle mappe
 ## (tools/map_bake.py) in data/maps/<mappa>_shape.tres.
-## Le domande su dove si può stare sono di due tipi: quelle esatte, sulla linea su cui ci
-## si ferma (nearest_inside, walked, clipped), per pochi; e quelle sulla griglia
-## (is_outside, slid), svelte, per i tanti. Senza linea ogni risposta è "sì, dove vuoi".
+## Le domande su dove si può stare sono di tre tipi. Sul bordo, esatte, per pochi
+## (nearest_inside, walked, clipped): guardano solo la linea su cui ci si ferma. Sul bordo,
+## svelte, per i tanti (is_outside, slid): risponde la griglia. Su bordo e ostacoli insieme,
+## esatte, per pochi (is_free, nearest_free, stepped, reached, e shot_end per i proiettili):
+## `floats` dice se chi chiede fluttua, cioè passa sopra l'acqua. Senza linea le domande sul
+## bordo rispondono "sì, dove vuoi", e gli ostacoli valgono lo stesso.
 ## Assi: x verso est, z verso sud (verso la camera); il centro del campo è
 ## vicino all'origine. Nei Vector2 la y è la z del mondo.
 
 ## In walk_image: oltre la linea su cui ci si ferma.
 const OUTSIDE: int = 1
-## Quanto un punto può scostarsi dalla linea ed esserci ancora sopra (unità).
+## Quanto un punto può scostarsi dalla linea ed esserci ancora sopra (unità). Chi si ferma
+## contro un ostacolo ne resta fuori di tanto.
 const ON_LINE: float = 0.001
+## Il lato di una casella dell'indice, in lunghezze medie di un pezzo: così in ogni casella
+## ce ne sono pochi, per quanto fitti siano.
+const BUCKET_PIECES: float = 2.0
 
 ## Tutto il terreno, in unità del mondo.
 @export var rect: Rect2 = Rect2()
@@ -45,6 +52,11 @@ const ON_LINE: float = 0.001
 @export var ford_width: float = 0.0
 ## In quanto spazio, oltre il cerchio del guado, il letto torna profondo.
 @export var ford_ramp: float = 0.0
+## Quanto chi cammina o fluttua si tiene lontano dalla forma di una roccia, e chi cammina da
+## quella dell'acqua. Il cerchio di un guado resta intero. Il bordo non ne ha bisogno: il suo
+## spessore lo comprende già.
+@export var rock_room: float = 0.0
+@export var water_room: float = 0.0
 ## Punti di controllo scritti dal forno, con la loro altezza vera.
 @export var probe_points: PackedVector2Array = PackedVector2Array()
 @export var probe_heights: PackedFloat32Array = PackedFloat32Array()
@@ -57,10 +69,16 @@ var _roofs: PackedFloat32Array = PackedFloat32Array()
 # La linea su cui ci si ferma, il suo riquadro e la griglia di dove si può stare. Possono
 # essere vuote davvero: a parte, se sono già state lette.
 var _line: PackedVector2Array = PackedVector2Array()
+var _border: Border = null
 var _bounds: Rect2 = Rect2()
 var _line_read: bool = false
 var _walk: PackedByteArray = PackedByteArray()
 var _walk_read: bool = false
+# Dove può stare chi cammina e chi fluttua, e dove può volare un proiettile. Si preparano
+# alla prima domanda.
+var _walkers: Ground = null
+var _floaters: Ground = null
+var _shots: Ground = null
 
 
 ## Le altezze di tutta la griglia, riga dopo riga. Si decodificano alla prima
@@ -129,10 +147,8 @@ func is_outside(p: Vector2) -> bool:
 ## Il punto stesso se è dentro la linea su cui ci si ferma, se no il punto più vicino della
 ## linea.
 func nearest_inside(p: Vector2) -> Vector2:
-	var line: PackedVector2Array = stop_line()
-	if line.is_empty() or _is_within(p, line):
-		return p
-	return nearest_on(p, line)
+	_read_line()
+	return p if _border == null or _border.holds(p) else _border.nearest(p)
 
 
 ## Dove arriva chi cammina da `from` verso `to`: si ferma sulla linea, e spinto di sbieco
@@ -171,15 +187,15 @@ func slid(from: Vector2, to: Vector2) -> Vector2:
 ## la si attraversa. Chi sta proprio sulla linea può andare verso dentro. Un `from` oltre
 ## la linea vale il suo punto più vicino.
 func clipped(from: Vector2, to: Vector2) -> Vector2:
-	var line: PackedVector2Array = stop_line()
-	if line.is_empty():
+	_read_line()
+	if _border == null:
 		return to
 	var start: Vector2 = nearest_inside(from)
 	# Quanto è lontano da `start` ogni punto in cui il tratto tocca la linea, e la fine.
 	var length: float = start.distance_to(to)
 	var marks := PackedFloat32Array([length])
-	for i: int in line.size() - 1:
-		var hit: Variant = Geometry2D.segment_intersects_segment(start, to, line[i], line[i + 1])
+	for i: int in _border.near_segment(start, to):
+		var hit: Variant = Geometry2D.segment_intersects_segment(start, to, _line[i], _line[i + 1])
 		if hit != null:
 			marks.append(start.distance_to(hit))
 	marks.sort()
@@ -194,7 +210,56 @@ func clipped(from: Vector2, to: Vector2) -> Vector2:
 	return to
 
 
-## Il punto di una spezzata più vicino a `p`.
+## Vero se in un punto (x, z) si può stare: dentro la linea su cui ci si ferma (o sopra la
+## linea), fuori dalle rocce e, per chi non fluttua, fuori dall'acqua, guadi a parte.
+func is_free(p: Vector2, floats: bool) -> bool:
+	return _ground(floats).is_free(p)
+
+
+## Il punto stesso se è libero, se no il punto libero più vicino, che può stare anche
+## sull'altra riva. Da un punto senza numero si torna alla partenza. Se di libero non c'è
+## niente torna il punto stesso.
+func nearest_free(p: Vector2, floats: bool) -> Vector2:
+	return _ground(floats).nearest(p if p.is_finite() else start)
+
+
+## Dove arriva chi va da `from` verso `to` coi suoi piedi, o fluttuando: si ferma contro
+## bordo e ostacoli, e spinto di sbieco ci scivola lungo. Come walked, a pezzi di una cella
+## al più: ogni pezzo finisce in un punto libero, e fra un pezzo e l'altro si può tagliare
+## uno spigolo, mai passare dall'altra parte. Se `from` non è libero parte dal punto libero
+## più vicino.
+func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
+	var ground: Ground = _ground(floats)
+	var at: Vector2 = nearest_free(from, floats)
+	var step: Vector2 = to - at
+	if step.is_zero_approx() or not step.is_finite():
+		return at
+	# Mai più di un quarto dell'ostacolo più sottile: così non lo si scavalca.
+	var pieces: int = ceili(step.length() / minf(cell, ground.thinnest * 0.5))
+	for i: int in pieces:
+		at = ground.nearest(at + step / pieces)
+	return at
+
+
+## Dove arriva uno scatto dritto da `from` a `to`: `to` se il tratto è tutto libero, se no
+## l'ultimo punto libero prima di uscirne. Se `from` non è libero parte dal punto libero più
+## vicino.
+func reached(from: Vector2, to: Vector2, floats: bool) -> Vector2:
+	var at: Vector2 = nearest_free(from, floats)
+	return _ground(floats).straight(at, to) if to.is_finite() else at
+
+
+## Dove arriva un proiettile da `from` verso `to`: il primo punto in cui entra nella forma di
+## un ostacolo che ferma i tiri, senza lo spazio di chi cammina (per il bordo è la linea su
+## cui ci si ferma), o `to`. Se `from` è già lì dentro non parte.
+func shot_end(from: Vector2, to: Vector2) -> Vector2:
+	if _shots == null:
+		_shots = _read_ground(func(obstacle: MapObstacle) -> bool: return obstacle.stops_shots, 0.0, 0.0)
+	return _shots.straight(from, to) if to.is_finite() and _shots.is_free(from) else from
+
+
+## Il punto di una spezzata più vicino a `p`. Le guarda tutte: per la linea su cui ci si
+## ferma c'è nearest_inside.
 static func nearest_on(p: Vector2, line: PackedVector2Array) -> Vector2:
 	var nearest := Vector2.INF
 	for i: int in line.size() - 1:
@@ -202,19 +267,6 @@ static func nearest_on(p: Vector2, line: PackedVector2Array) -> Vector2:
 		if p.distance_squared_to(near) < p.distance_squared_to(nearest):
 			nearest = near
 	return nearest
-
-
-# Vero se un punto sta dentro una linea chiusa: verso est la attraversa un numero dispari
-# di volte. Non si usa Geometry2D.is_point_in_polygon: qualche volta su un milione sbaglia,
-# e chi sta in mezzo al campo finirebbe sul bordo.
-static func _is_within(p: Vector2, line: PackedVector2Array) -> bool:
-	var within: bool = false
-	var from: Vector2 = line[0]
-	for to: Vector2 in line:
-		if (from.y > p.y) != (to.y > p.y) and p.x < from.x + (p.y - from.y) * (to.x - from.x) / (to.y - from.y):
-			within = not within
-		from = to
-	return within
 
 
 func _read_line() -> void:
@@ -232,7 +284,37 @@ func _read_line() -> void:
 			_bounds = Rect2(_line[0], Vector2.ZERO)
 			for point: Vector2 in _line:
 				_bounds = _bounds.expand(point)
+			_border = Border.new(_line, _bounds, cell)
 			return
+
+
+func _ground(floats: bool) -> Ground:
+	if floats:
+		if _floaters == null:
+			_floaters = _read_ground(func(obstacle: MapObstacle) -> bool: return obstacle.kind != MapObstacle.Kind.WATER,
+					rock_room, water_room)
+		return _floaters
+	if _walkers == null:
+		_walkers = _read_ground(func(_obstacle: MapObstacle) -> bool: return true, rock_room, water_room)
+	return _walkers
+
+
+# Il terreno di chi è fermato dagli ostacoli che `stops` sceglie, larghi della loro stanza.
+func _read_ground(stops: Callable, around_rock: float, around_water: float) -> Ground:
+	_read_line()
+	var ground := Ground.new()
+	for obstacle: MapObstacle in obstacles:
+		if not stops.call(obstacle):
+			continue
+		match obstacle.kind:
+			MapObstacle.Kind.BORDER:
+				ground.border = _border
+			MapObstacle.Kind.ROCK:
+				ground.add_body(obstacle, obstacle.radius + around_rock)
+			MapObstacle.Kind.WATER:
+				ground.add_body(obstacle, obstacle.radius + around_water, fords, ford_width * 0.5)
+	ground.build(cell)
+	return ground
 
 
 # La griglia arriva intera, coi byte dell'immagine: niente cicli sulle celle. Senza una
@@ -280,3 +362,401 @@ func _decode_table(texture: Texture2D, low: float, high: float, what: String) ->
 	for i: int in table.size():
 		table[i] = low + (bytes[i * 3] * 256 + bytes[i * 3 + 1]) * step
 	return table
+
+
+# ---------------------------------------------------------------------------
+# L'indice dei pezzi
+
+
+# Una griglia di caselle larghe: in ognuna i numeri dei pezzi che la toccano. Si riempie
+# girando sui pezzi; le caselle vuote non esistono.
+class Buckets:
+	const NONE: PackedInt32Array = []
+
+	var _side: float
+	var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
+	# Tutti i numeri, per quando le caselle vicine non bastano.
+	var _all := PackedInt32Array()
+
+	func _init(side: float) -> void:
+		_side = side
+
+	## Mette un pezzo in ogni casella che sta a meno di `pad` da lui (o poco più).
+	func add(piece: int, a: Vector2, b: Vector2, pad: float) -> void:
+		_all.append(piece)
+		for key: Vector2i in _keys(a, b, pad):
+			var pieces: PackedInt32Array = _cells.get(key, NONE).duplicate()
+			pieces.append(piece)
+			_cells[key] = pieces
+
+	## Quanto largo cercare attorno a un tratto: i conti di Geometry2D sbagliano di una quota
+	## della sua lunghezza.
+	static func slack(a: Vector2, b: Vector2) -> float:
+		return maxf(ON_LINE, a.distance_to(b) * 0.0001)
+
+	func at(p: Vector2) -> PackedInt32Array:
+		return _cells.get(Vector2i(floori(p.x / _side), floori(p.y / _side)), NONE)
+
+	func lists() -> Array[PackedInt32Array]:
+		return _cells.values()
+
+	## I pezzi vicini a un tratto; uno può esserci più volte.
+	func along(a: Vector2, b: Vector2, pad: float) -> PackedInt32Array:
+		# Scritto così un tratto senza fine, o senza numero, guarda tutto.
+		if not (a.distance_to(b) / _side < _all.size()):
+			return _all
+		var pieces := PackedInt32Array()
+		for key: Vector2i in _keys(a, b, pad):
+			if _cells.has(key):
+				pieces.append_array(_cells[key])
+		return pieces
+
+	## I pezzi che arrivano a meno di `reach` da un punto; uno può esserci più volte.
+	func around(p: Vector2, reach: float) -> PackedInt32Array:
+		if not is_finite(reach):
+			return _all
+		var low := Vector2i(floori((p.x - reach) / _side), floori((p.y - reach) / _side))
+		var high := Vector2i(floori((p.x + reach) / _side), floori((p.y + reach) / _side))
+		if low == high:
+			return _cells.get(low, NONE)
+		if (high.x - low.x + 1) * (high.y - low.y + 1) > _all.size():
+			return _all
+		var pieces := PackedInt32Array()
+		for y: int in range(low.y, high.y + 1):
+			for x: int in range(low.x, high.x + 1):
+				var key := Vector2i(x, y)
+				if _cells.has(key):
+					pieces.append_array(_cells[key])
+		return pieces
+
+	## Da dove cominciare a cercare il pezzo più vicino: la casella del punto, o quelle
+	## attorno. Vuoto se lì non c'è niente (e `around` senza limite li dà tutti).
+	func first_near(p: Vector2) -> PackedInt32Array:
+		var pieces: PackedInt32Array = at(p)
+		return around(p, _side) if pieces.is_empty() else pieces
+
+	# Le caselle toccate da un tratto largo `pad` per parte, riga per riga.
+	func _keys(a: Vector2, b: Vector2, pad: float) -> Array[Vector2i]:
+		var keys: Array[Vector2i] = []
+		for row: int in range(floori((minf(a.y, b.y) - pad) / _side), floori((maxf(a.y, b.y) + pad) / _side) + 1):
+			var from: float = a.x
+			var to: float = b.x
+			if a.y != b.y:
+				from = lerpf(a.x, b.x, clampf((row * _side - pad - a.y) / (b.y - a.y), 0.0, 1.0))
+				to = lerpf(a.x, b.x, clampf(((row + 1) * _side + pad - a.y) / (b.y - a.y), 0.0, 1.0))
+			for column: int in range(floori((minf(from, to) - pad) / _side), floori((maxf(from, to) + pad) / _side) + 1):
+				keys.append(Vector2i(column, row))
+		return keys
+
+
+# La linea su cui ci si ferma, coi suoi lati nell'indice. Risponde come guardandoli tutti in
+# fila, bit per bit.
+class Border:
+	var line: PackedVector2Array
+	var _sides: Buckets
+	# Per sapere se si è dentro bastano i lati alla stessa altezza (z): a fasce, tante quanti
+	# i lati.
+	var _bands: Array[PackedInt32Array] = []
+	var _top: float
+	var _bottom: float
+	var _band: float
+
+	func _init(closed_line: PackedVector2Array, box: Rect2, cell: float) -> void:
+		line = closed_line
+		var count: int = line.size() - 1
+		var length: float = 0.0
+		for i: int in count:
+			length += line[i].distance_to(line[i + 1])
+		_sides = Buckets.new(maxf(cell, BUCKET_PIECES * length / count))
+		_top = box.position.y
+		_bottom = box.end.y
+		_band = box.size.y / count
+		_bands.resize(floori(box.size.y / _band) + 2)
+		for i: int in count:
+			_sides.add(i, line[i], line[i + 1], ON_LINE * 2.0)
+			for band: int in range(_band_of(minf(line[i].y, line[i + 1].y)), _band_of(maxf(line[i].y, line[i + 1].y)) + 1):
+				_bands[band].append(i)
+
+	## Vero se un punto sta dentro: verso est attraversa la linea un numero dispari di volte.
+	## Non si usa Geometry2D.is_point_in_polygon: qualche volta su un milione sbaglia, e chi
+	## sta in mezzo al campo finirebbe sul bordo.
+	func holds(p: Vector2) -> bool:
+		if not (p.y >= _top and p.y <= _bottom):
+			return false
+		var within: bool = false
+		for i: int in _bands[_band_of(p.y)]:
+			var from: Vector2 = line[i]
+			var to: Vector2 = line[i + 1]
+			if (from.y > p.y) != (to.y > p.y) and p.x < from.x + (p.y - from.y) * (to.x - from.x) / (to.y - from.y):
+				within = not within
+		return within
+
+	func touches(p: Vector2) -> bool:
+		for i: int in _sides.at(p):
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])) <= ON_LINE:
+				return true
+		return false
+
+	## Il punto della linea più vicino.
+	func nearest(p: Vector2) -> Vector2:
+		if not p.is_finite():
+			return MapShape.nearest_on(p, line)
+		var reach: float = p.distance_to(_nearest_of(p, _sides.first_near(p))) + ON_LINE
+		return _nearest_of(p, _sides.around(p, reach))
+
+	## I lati vicini a un tratto (a meno di `pad`), e quelli a meno di `reach` da un punto.
+	func near_segment(from: Vector2, to: Vector2, pad: float = 0.0) -> PackedInt32Array:
+		return _sides.along(from, to, maxf(pad, Buckets.slack(from, to)))
+
+	func around(p: Vector2, reach: float) -> PackedInt32Array:
+		return _sides.around(p, reach)
+
+	# A pari distanza vince il primo della fila.
+	func _nearest_of(p: Vector2, pieces: PackedInt32Array) -> Vector2:
+		var nearest_point := Vector2.INF
+		var least: float = INF
+		var first: int = -1
+		for i: int in pieces:
+			var near: Vector2 = Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])
+			var away: float = p.distance_squared_to(near)
+			if away < least or (away == least and i < first):
+				least = away
+				nearest_point = near
+				first = i
+		return nearest_point
+
+	func _band_of(y: float) -> int:
+		return floori((y - _top) / _band)
+
+
+# Dove si può stare: dentro il bordo (se c'è) e fuori dai corpi, cioè dai tratti larghi delle
+# spezzate degli ostacoli; un corpo d'acqua non vale nei cerchi dei suoi guadi.
+# Il punto libero più vicino a uno che non lo è sta sull'orlo di un corpo, su un guado o sul
+# bordo, oppure in uno spigolo dove due di questi si incontrano: basta provare quelli.
+class Ground:
+	var border: Border = null
+	## Metà spessore del corpo più sottile.
+	var thinnest: float = INF
+
+	var _froms := PackedVector2Array()
+	var _tos := PackedVector2Array()
+	var _reaches := PackedFloat64Array()
+	var _wet: Array[bool] = []
+	var _bodies: Buckets
+	var _fords := PackedVector2Array()
+	var _ford_reach: float = 0.0
+	# Gli orli di corpi e guadi, scostati di ON_LINE dalla parte libera, e gli spigoli (il
+	# bordo ha già i suoi lati): tratti (raggio 0; uno spigolo è un tratto lungo zero) e
+	# cerchi (il centro è in tutti e due i capi).
+	var _edge_froms := PackedVector2Array()
+	var _edge_tos := PackedVector2Array()
+	var _edge_radii := PackedFloat64Array()
+	var _edges: Buckets
+	var _corners_read: bool = false
+
+	func add_body(obstacle: MapObstacle, reach: float, fords := PackedVector2Array(), ford_reach: float = 0.0) -> void:
+		var points: PackedVector2Array = obstacle.points.duplicate()
+		if points.is_empty() or reach <= 0.0:
+			return
+		if obstacle.closed or points.size() == 1:
+			points.append(points[0])
+		thinnest = minf(thinnest, reach)
+		var edge: float = reach + ON_LINE
+		for i: int in points.size() - 1:
+			_froms.append(points[i])
+			_tos.append(points[i + 1])
+			_reaches.append(reach)
+			_wet.append(obstacle.kind == MapObstacle.Kind.WATER)
+			var side: Vector2 = (points[i + 1] - points[i]).normalized().orthogonal() * edge
+			if side != Vector2.ZERO:
+				_add_edge(points[i] + side, points[i + 1] + side, 0.0)
+				_add_edge(points[i] - side, points[i + 1] - side, 0.0)
+			_add_edge(points[i], points[i], edge)
+		if not obstacle.closed and points[-1] != points[-2]:
+			_add_edge(points[-1], points[-1], edge)
+		if _fords.is_empty() and ford_reach > ON_LINE:
+			_fords = fords
+			_ford_reach = ford_reach
+			for ford: Vector2 in fords:
+				_add_edge(ford, ford, ford_reach - ON_LINE)
+
+	func build(cell: float) -> void:
+		var length: float = 0.0
+		for i: int in _edge_radii.size():
+			length += _edge_froms[i].distance_to(_edge_tos[i]) + _edge_radii[i] * 2.0
+		var side: float = maxf(maxf(cell, ON_LINE), BUCKET_PIECES * length / maxi(1, _edge_radii.size()))
+		_edges = Buckets.new(side)
+		_bodies = Buckets.new(side)
+		for i: int in _edge_radii.size():
+			_edges.add(i, _edge_froms[i], _edge_tos[i], _edge_radii[i] + ON_LINE * 2.0)
+		for i: int in _reaches.size():
+			_bodies.add(i, _froms[i], _tos[i], _reaches[i] + ON_LINE * 2.0)
+
+	func is_free(p: Vector2) -> bool:
+		return p.is_finite() and _is_open(p, 0.0)
+
+	func nearest(p: Vector2) -> Vector2:
+		if is_free(p):
+			return p
+		if not _corners_read:
+			_read_corners()
+		# Chi è oltre il bordo di solito torna sulla linea; resta da vedere se un corpo, lì,
+		# ha un posto più vicino.
+		if border != null and not border.holds(p):
+			var on_line: Vector2 = border.nearest(p)
+			if _is_open(on_line, 0.0):
+				return _closer(p, on_line, _nearest_of(p, _edges.around(p, p.distance_to(on_line))))
+		var near: Vector2 = _nearest_of(p, _edges.first_near(p))
+		near = _nearest_of(p, _edges.around(p, p.distance_to(near)))
+		if border != null:
+			near = _closer(p, near, _nearest_side(p, border.around(p, p.distance_to(near))))
+		return near if near.is_finite() else p
+
+	## `to` se da `from`, che è libero, ci si va dritti senza uscire, se no l'ultimo punto
+	## prima di uscire.
+	func straight(from: Vector2, to: Vector2) -> Vector2:
+		var length: float = from.distance_to(to)
+		var marks := PackedFloat32Array([length])
+		var way: Vector2 = from.direction_to(to)
+		for i: int in _edges.along(from, to, Buckets.slack(from, to)):
+			var radius: float = _edge_radii[i]
+			if radius > 0.0:
+				var center: Vector2 = _edge_froms[i] - from
+				var aside: float = center.cross(way)
+				if absf(aside) < radius:
+					var half: float = sqrt(radius * radius - aside * aside)
+					for mark: float in [center.dot(way) - half, center.dot(way) + half]:
+						if mark > 0.0 and mark < length:
+							marks.append(mark)
+			else:
+				var hit: Variant = Geometry2D.segment_intersects_segment(from, to, _edge_froms[i], _edge_tos[i])
+				if hit != null:
+					marks.append(from.distance_to(hit))
+		if border != null:
+			for i: int in border.near_segment(from, to):
+				var hit: Variant = Geometry2D.segment_intersects_segment(from, to, border.line[i], border.line[i + 1])
+				if hit != null:
+					marks.append(from.distance_to(hit))
+		marks.sort()
+		# Fra un orlo e l'altro si è tutti dentro o tutti fuori: basta guardare a metà. Gli
+		# orli stanno a ON_LINE dai corpi, e "dentro" si giudica a metà strada: chi va lungo
+		# l'orlo non risulta dentro per l'arrotondamento.
+		var before: float = 0.0
+		var done: float = 0.0
+		for mark: float in marks:
+			if mark - done > ON_LINE and not _is_open(from.move_toward(to, (done + mark) * 0.5), ON_LINE * 0.5):
+				return from.move_toward(to, done)
+			before = done
+			done = mark
+		return to if is_free(to) else from.move_toward(to, before)
+
+	# Vero se un punto sta dentro il bordo e a più di `skin` da ogni corpo.
+	func _is_open(p: Vector2, skin: float) -> bool:
+		for i: int in _bodies.at(p):
+			var near: Vector2 = Geometry2D.get_closest_point_to_segment(p, _froms[i], _tos[i])
+			if p.distance_to(near) <= _reaches[i] + skin and not (_wet[i] and _is_on_ford(p, skin)):
+				return false
+		return border == null or border.holds(p) or border.touches(p)
+
+	func _is_on_ford(p: Vector2, skin: float) -> bool:
+		for ford: Vector2 in _fords:
+			if p.distance_to(ford) <= _ford_reach - skin:
+				return true
+		return false
+
+	# Il punto libero più vicino fra quelli di questi orli (INF se non ce n'è). Quasi sempre
+	# il più vicino è libero: si guarda prima lui, e solo se no li si prova uno per uno.
+	func _nearest_of(p: Vector2, pieces: PackedInt32Array) -> Vector2:
+		for proving: bool in [false, true]:
+			var nearest_point := Vector2.INF
+			var least: float = INF
+			for i: int in pieces:
+				var near: Vector2 = _on_edge(p, i)
+				var away: float = p.distance_squared_to(near)
+				if away < least and (not proving or _is_open(near, 0.0)):
+					least = away
+					nearest_point = near
+			if proving or (nearest_point.is_finite() and _is_open(nearest_point, 0.0)):
+				return nearest_point
+		return Vector2.INF
+
+	# Lo stesso, fra questi lati del bordo.
+	func _nearest_side(p: Vector2, sides: PackedInt32Array) -> Vector2:
+		var nearest_point := Vector2.INF
+		var least: float = INF
+		for i: int in sides:
+			var near: Vector2 = Geometry2D.get_closest_point_to_segment(p, border.line[i], border.line[i + 1])
+			var away: float = p.distance_squared_to(near)
+			if away < least and _is_open(near, 0.0):
+				least = away
+				nearest_point = near
+		return nearest_point
+
+	static func _closer(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
+		return b if p.distance_squared_to(b) < p.distance_squared_to(a) else a
+
+	# Il punto di un orlo più vicino a `p`.
+	func _on_edge(p: Vector2, i: int) -> Vector2:
+		if _edge_radii[i] == 0.0:
+			return Geometry2D.get_closest_point_to_segment(p, _edge_froms[i], _edge_tos[i])
+		var out: Vector2 = _edge_froms[i].direction_to(p)
+		return _edge_froms[i] + (Vector2.RIGHT if out == Vector2.ZERO else out) * _edge_radii[i]
+
+	func _add_edge(from: Vector2, to: Vector2, radius: float) -> void:
+		_edge_froms.append(from)
+		_edge_tos.append(to)
+		_edge_radii.append(radius)
+
+	# Gli spigoli: dove due orli, o un orlo e il bordo, si incrociano in un punto libero.
+	# Quelli fra due lati del bordo sono già i loro capi.
+	func _read_corners() -> void:
+		_corners_read = true
+		var count: int = _edge_radii.size()
+		var seen: Dictionary[int, bool] = {}
+		var corners := PackedVector2Array()
+		for pieces: PackedInt32Array in _edges.lists():
+			for i: int in pieces:
+				for j: int in pieces:
+					if j > i and not seen.has(i * count + j):
+						seen[i * count + j] = true
+						corners.append_array(_crossings(i, _edge_froms[j], _edge_tos[j], _edge_radii[j]))
+		if border != null:
+			for i: int in count:
+				for side: int in border.near_segment(_edge_froms[i], _edge_tos[i], _edge_radii[i] + ON_LINE):
+					corners.append_array(_crossings(i, border.line[side], border.line[side + 1], 0.0))
+		for corner: Vector2 in corners:
+			if _is_open(corner, 0.0):
+				_add_edge(corner, corner, 0.0)
+				_edges.add(_edge_radii.size() - 1, corner, corner, ON_LINE)
+
+	# Dove l'orlo `i` incontra un altro orlo.
+	func _crossings(i: int, from: Vector2, to: Vector2, radius: float) -> PackedVector2Array:
+		var center: Vector2 = _edge_froms[i]
+		var own: float = _edge_radii[i]
+		if own > 0.0 and radius > 0.0:
+			var apart: float = center.distance_to(from)
+			if apart <= 0.0 or apart > own + radius or apart < absf(own - radius):
+				return []
+			var along: float = (apart * apart + own * own - radius * radius) / (2.0 * apart)
+			var way: Vector2 = center.direction_to(from)
+			var side: Vector2 = way.orthogonal() * sqrt(maxf(0.0, own * own - along * along))
+			return [center + way * along + side, center + way * along - side]
+		if own > 0.0:
+			return _on_circle(from, to, center, own)
+		if radius > 0.0:
+			return _on_circle(_edge_froms[i], _edge_tos[i], from, radius)
+		var hit: Variant = Geometry2D.segment_intersects_segment(_edge_froms[i], _edge_tos[i], from, to)
+		return [] if hit == null else [hit]
+
+	# Dove un tratto incontra un cerchio.
+	func _on_circle(from: Vector2, to: Vector2, center: Vector2, radius: float) -> PackedVector2Array:
+		var way: Vector2 = from.direction_to(to)
+		var aside: float = (center - from).cross(way)
+		var hits := PackedVector2Array()
+		if absf(aside) > radius:
+			return hits
+		var half: float = sqrt(radius * radius - aside * aside)
+		for mark: float in [(center - from).dot(way) - half, (center - from).dot(way) + half]:
+			if mark >= 0.0 and mark <= from.distance_to(to):
+				hits.append(from + way * mark)
+		return hits
