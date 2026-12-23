@@ -82,6 +82,7 @@ func _ready() -> void:
 	var select: SquadSelect = main.get_node("SquadSelect")
 	select.boss_duel_scene = ""
 	select.linked_demo_scene = ""
+	select.map_view_scene = ""
 	add_child(main)
 	add_child(view)
 	add_child(panel)
