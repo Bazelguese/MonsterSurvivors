@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="LinksConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/links_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/move_character_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_gem_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/characters/opener.tres" id="opener"]
+[ext_resource type="Resource" path="res://data/characters/anchor.tres" id="anchor"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="helper"]
+[ext_resource type="Resource" path="res://data/characters/pivot.tres" id="pivot"]
+[ext_resource type="Resource" path="res://data/characters/snowball.tres" id="snowball"]
+[ext_resource type="Resource" path="res://data/characters/sap.tres" id="sap"]
+[ext_resource type="Resource" path="res://data/characters/fuse.tres" id="fuse"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="closer"]
+[ext_resource type="Resource" path="res://data/characters/blaster.tres" id="blaster"]
+[ext_resource type="Resource" path="res://data/characters/harvest.tres" id="harvest"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="hook"]
+[ext_resource type="Resource" path="res://data/characters/domino.tres" id="domino"]
+[ext_resource type="Resource" path="res://data/gems/double.tres" id="gem_double"]
+[ext_resource type="Resource" path="res://data/gems/mirror.tres" id="gem_mirror"]
+[ext_resource type="Resource" path="res://data/gems/fourth.tres" id="gem_fourth"]
+[ext_resource type="Resource" path="res://data/gems/recall.tres" id="gem_recall"]
+[ext_resource type="Resource" path="res://data/gems/stubborn.tres" id="gem_stubborn"]
+[ext_resource type="Resource" path="res://data/gems/relay.tres" id="gem_relay"]
+[ext_resource type="Resource" path="res://data/gems/long_thread.tres" id="gem_long_thread"]
+[ext_resource type="Resource" path="res://data/gems/double_knot.tres" id="gem_double_knot"]
+[ext_resource type="Resource" path="res://data/gems/loan.tres" id="gem_loan"]
+
+[resource]
+script = ExtResource("1")
+characters = Array[ExtResource("2")]([ExtResource("opener"), ExtResource("anchor"), ExtResource("helper"), ExtResource("pivot"), ExtResource("snowball"), ExtResource("sap"), ExtResource("fuse"), ExtResource("closer"), ExtResource("blaster"), ExtResource("harvest"), ExtResource("hook"), ExtResource("domino")])
+gems = Array[ExtResource("3")]([ExtResource("gem_double"), ExtResource("gem_mirror"), ExtResource("gem_fourth"), ExtResource("gem_recall"), ExtResource("gem_stubborn"), ExtResource("gem_relay"), ExtResource("gem_long_thread"), ExtResource("gem_double_knot"), ExtResource("gem_loan")])
+max_links = 20
+grace_seconds = 2.0
+close_seconds = 8.0
+heir_radius = 6.0
+wide_radius = 2.5
+opener_scale = 1.6
+helper_scale = 1.6
+snowball_per_link = 0.07
+snowball_max = 2.4
+growth_cap = 2.2
+length_share = 0.5
+pull_share = 0.9
+pull_max = 6.0
+anchor_seconds = 3.0
+sap_per_enemy = 0.01
+sap_max = 0.15
+harvest_focus = 4.0
+harvest_max = 40.0
+burst_radius = 2.2
+burst_damage = 0.6
+landing_wait_max = 1.0
+settle_seconds = 0.25
+pull_seconds = 0.4
+linked_focus_max = 25
+linked_charge_max = 20
+preview_seconds = 0.08
+thread_height = 0.7
+thread_color = Color(1, 0.86, 0.35, 1)
+thread_width = 4.0
+thread_star = 7.0
+flash_speed = 22.0
+flash_seconds = 0.6
+pop_seconds = 1.1
+broken_color = Color(1, 0.35, 0.35, 1)
+blast_seconds = 0.6

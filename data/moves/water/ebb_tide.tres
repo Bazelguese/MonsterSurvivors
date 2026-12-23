@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/duel_moves/water/ebb_tide.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
 
 [sub_resource type="Resource" id="own_ebb_tide_finale_0"]
 script = ExtResource("alt_change")
@@ -37,3 +38,4 @@ leaves_mark = false
 slow_fraction = 0.5
 slow_seconds = 3.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MoveCharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 8
+when = 5
+display_name = "Chiusura"
+when_text = "se è l'ultima"
+text = "i fili restano 8 secondi, e un attacco base su un legato arriva a tutti"

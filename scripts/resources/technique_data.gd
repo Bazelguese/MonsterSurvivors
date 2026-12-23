@@ -177,6 +177,10 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## Cosa fa nel duello col boss (docs/MOSSE_DUELLO.md). Vuoto = la sua famiglia.
 @export var duel: DuelMoveData
 
+@export_group("Colpi legati")
+## Il carattere della mossa (data/characters/): vale nel posto giusto della coda.
+@export var character: MoveCharacterData
+
 @export_group("Alterazioni")
 ## Le alterazioni sue (MOSSE.md, sezione 5, "Le alterazioni proprie"; passo
 ## M10): di solito una, due se ne sostituisce una del gesto. Le 2 del gesto
@@ -837,6 +841,12 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
 ## quando i segnali portano la copia in campo.
 var origin: TechniqueData
+## Colpi legati: di quanto è cresciuta per il lancio in corso (1 = niente; lo
+## mette la Squadra e lo toglie subito dopo). Serve a chi legge le misure più
+## tardi: le trappole che scoppiano e la tempesta d'aghi.
+var launch_growth: float = 1.0
+## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
+var forecast: LaunchForecast
 
 
 ## La tecnica del file: questa, o quella da cui è stata copiata.
@@ -938,6 +948,29 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
+
+
+## Se al lancio colpisce qualcuno: scudi, potenziamenti, trappole, evocazioni,
+## barriere, esche, aghi e ritorno no (nei colpi legati non legano e non
+## spezzano).
+func strikes_at_launch() -> bool:
+	if barrier_life > 0.0 or summon_count > 0:
+		return false
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP]
+
+
+## Fra quanti secondi di gioco arriva il colpo di lancio, partendo da origin
+## verso target: i salti e gli scavi quando il mostro arriva, gli scoppi a
+## tempo quando finisce la miccia, gli altri subito (0). Sono i tempi che usa
+## CombatSystem.
+func landing_seconds(origin: Vector2, target: Vector2) -> float:
+	match effect:
+		Effect.LEAP_AND_BURN, Effect.BURROW:
+			return origin.distance_to(target) / dash_speed if dash_speed > 0.0 else 0.0
+		Effect.DAMAGE:
+			if shape == Shape.CIRCLE or shape == Shape.NO_AIM:
+				return maxf(fuse_seconds, 0.0)
+	return 0.0
 
 
 ## Dove colpisce un colpo su un punto mirato in a, lanciato da origin, con

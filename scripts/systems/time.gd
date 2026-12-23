@@ -28,11 +28,17 @@ signal cut_in_changed(active: bool)
 ## (false): il gioco è fermo e la camera è sul mostro che sta per lanciare.
 signal windup_changed(active: bool)
 
+## Quanto si è pagata ogni tecnica in coda, nell'ordine della coda. Parte ogni
+## volta che cambia: chi scrive i costi legge da qui.
+signal queue_paid_changed(paid: PackedFloat32Array)
+
 @export var config: TimeConfig
 ## Se partire fermi, in attesa della schermata di scelta della squadra.
 @export var wait_for_start: bool = false
 ## Durata dei cut-in. Vuoto: niente cut-in, la raffica parte subito.
 @export var cut_in: FocusCutInConfig
+## Colpi legati: il tetto del Focus dalle cadute lungo i fili.
+@export var links_config: LinksConfig
 
 var sim_speed: float = 1.0
 var focus: float = 0.0
@@ -62,6 +68,12 @@ var _burst_lock: bool = false
 var _hit_stop_left: float = 0.0
 var _windup_left: float = 0.0  # secondi veri di carica che restano
 var _reopen_left: float = 0.0
+# Colpi legati: secondi di gioco prima che arrivi il colpo lento appena
+# partito, se intanto è venuto il momento della prossima carica, e quanto
+# Focus hanno già dato in questa raffica le cadute lungo i fili.
+var _landing_left: float = 0.0
+var _windup_due: bool = false
+var _linked_focus: float = 0.0
 
 
 func _ready() -> void:
@@ -90,6 +102,13 @@ func _process(delta: float) -> void:
 		_windup_left -= delta
 		if _windup_left <= 0.0:
 			_end_windup()
+	if _landing_left > 0.0:
+		_landing_left -= delta * sim_speed
+	elif _windup_due:
+		# Dal fotogramma dopo la fine dell'attesa: il colpo è arrivato anche
+		# per il combattimento, che conta dopo di qui.
+		_windup_due = false
+		_start_windup()
 	if _cut_in_left > 0.0:
 		_cut_in_left -= delta
 		if _cut_in_left <= 0.0:
@@ -125,7 +144,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	# Passo M33b: le tecniche partite (in testa alla coda) non tornano più.
 	while _paid.size() > _queue_size:
-		_paid.remove_at(0)
+		_forget_paid(0)
 	if _burst_lock and _queue_size == 0:
 		_reopen_left = config.focus_reopen_delay
 
@@ -189,12 +208,34 @@ func on_card_applied(card: CardData) -> void:
 	focus_cost_changed.emit(focus_cost())  # Passo M33b
 
 
+## Da collegare al segnale technique_priced della squadra: cosa cambia il prezzo
+## della tecnica che entra in coda subito dopo (vale solo per quella).
+func on_technique_priced(gem_cost: float, free: bool, gifted: bool, no_repeat: bool) -> void:
+	_next_gem_cost = gem_cost
+	_next_free = free
+	_next_gifted = gifted
+	_next_no_repeat = no_repeat
+
+
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
 func on_technique_queued(repeat: int = 0) -> void:
 	# Passo M33b: costa quanto costa adesso (Affilatura), e si ricorda.
 	# Dal 2026-12-05 ogni tecnica in più dello stesso mostro costa di più.
-	var cost: float = focus_cost(repeat)
+	var cost: float = _price(0 if _next_no_repeat else repeat, _next_gem_cost)
+	# Staffetta: quanto fa risparmiare si toglie dal suo rimborso. Se la mossa
+	# era già gratis per conto suo, niente.
+	if _next_gifted and not _paid.is_empty():
+		_saved[_paid.size() - 1] = 0.0 if _next_free else cost
+	if _next_free or _next_gifted:
+		cost = 0.0
+	# Non si segna mai più di quello che si prende: se no, togliendola, tornerebbe
+	# Focus mai pagato.
+	if links_config != null:
+		cost = minf(cost, focus)
+	on_technique_priced(0.0, false, false, false)
 	_paid.append(cost)
+	_saved.append(0.0)
+	queue_paid_changed.emit(_paid.duplicate())
 	focus = maxf(focus - cost, 0.0)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -204,8 +245,8 @@ func on_technique_unqueued() -> void:
 	# Passo M33b: torna quello che era stato pagato (l'ultima messa in coda).
 	var refund: float = config.focus_cost_per_technique
 	if not _paid.is_empty():
-		refund = _paid[_paid.size() - 1]
-		_paid.remove_at(_paid.size() - 1)
+		refund = _refund_of(_paid.size() - 1)
+		_forget_paid(_paid.size() - 1)
 	focus = minf(focus + refund, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -221,9 +262,32 @@ func on_swap_paid(cost: float) -> void:
 func on_technique_withdrawn(place: int) -> void:
 	if place < 0 or place >= _paid.size():
 		return
-	focus = minf(focus + _paid[place], config.focus_max)
-	_paid.remove_at(place)
+	focus = minf(focus + _refund_of(place), config.focus_max)
+	_forget_paid(place)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale technique_lost della squadra (KO): il Focus di quel
+## posto della coda è perso, i conti degli altri restano i loro.
+func on_technique_lost(place: int) -> void:
+	if place >= 0 and place < _paid.size():
+		_forget_paid(place)
+
+
+# Quanto torna togliendo la tecnica di questo posto: il pagato meno quello che
+# ha fatto risparmiare (Staffetta), mai sotto zero.
+func _refund_of(place: int) -> float:
+	return maxf(_paid[place] - _saved[place], 0.0)
+
+
+# La tecnica di questo posto non è più in coda. Se era il regalo di Staffetta,
+# quella prima non ha più fatto risparmiare niente.
+func _forget_paid(place: int) -> void:
+	if place > 0:
+		_saved[place - 1] = 0.0
+	_paid.remove_at(place)
+	_saved.remove_at(place)
+	queue_paid_changed.emit(_paid.duplicate())
 
 
 ## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
@@ -238,6 +302,23 @@ func on_focus_granted(amount: float) -> void:
 func on_enemies_knocked_down(count: int) -> void:
 	focus = minf(focus + config.focus_per_knockdown * count, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale linked_knocked_down dell'orda: chi cade lungo i fili
+## ricarica il Focus come gli altri, ma con un massimo per raffica.
+func on_linked_knocked_down(count: int) -> void:
+	if links_config == null:
+		return
+	var gain: float = minf(config.focus_per_knockdown * count, links_config.linked_focus_max - _linked_focus)
+	_linked_focus += gain
+	on_focus_granted(gain)
+
+
+## Da collegare al segnale landing_awaited della squadra: il colpo appena
+## partito arriva (o finisce di tirare, con Perno) fra seconds secondi di gioco.
+## La carica del prossimo, che fermerebbe il gioco, comincia solo dopo.
+func on_landing_awaited(seconds: float) -> void:
+	_landing_left = seconds
 
 
 ## Da collegare al segnale elite_knocked_down dell'orda: un élite a terra
@@ -286,8 +367,11 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 
 func _set_focus_active(active: bool) -> void:
 	focus_active = active
+	_landing_left = 0.0
+	_windup_due = false
 	var announce: bool = not active and _queue_size > 0
 	if announce:
+		_linked_focus = 0.0
 		_burst_lock = true
 		_reopen_left = config.focus_reopen_delay
 		if cut_in != null:
@@ -310,6 +394,9 @@ func _end_cut_in() -> void:
 # La carica del prossimo colpo della raffica, se ce n'è uno.
 func _start_windup() -> void:
 	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0 or _windup_left > 0.0:
+		return
+	if _landing_left > 0.0:
+		_windup_due = true
 		return
 	_windup_left = config.windup_seconds
 	_refresh_speed()
@@ -367,14 +454,26 @@ var _discount_share: float = 0.0
 # Quanto è costata ognuna delle tecniche in coda (in ordine): se una torna
 # indietro si restituisce quello, anche se intanto lo sconto è finito.
 var _paid: PackedFloat32Array = PackedFloat32Array()
+# Colpi legati: quanto ognuna ha fatto risparmiare a quella dopo (Staffetta), e
+# il prezzo annunciato per la prossima (technique_priced).
+var _saved: PackedFloat32Array = PackedFloat32Array()
+var _next_gem_cost: float = 0.0
+var _next_free: bool = false
+var _next_gifted: bool = false
+var _next_no_repeat: bool = false
 
 
 ## Quanto costa adesso una tecnica (con lo sconto dell'Affilatura, se c'è).
 ## repeat = quante tecniche dello stesso mostro sono già in coda: ognuna
 ## aggiunge focus_cost_repeat (sequenze, deciso da Davide il 2026-12-05).
 func focus_cost(repeat: int = 0) -> float:
+	return _price(repeat, 0.0)
+
+
+# Lo stesso, col Focus in più di una gemma (che non si sconta).
+func _price(repeat: int, gem_cost: float) -> float:
 	var share: float = clampf(_discount_share, 0.0, 1.0) if _discount_left > 0.0 else 0.0
-	return (config.focus_cost_per_technique + config.focus_cost_repeat * repeat) * (1.0 - share)
+	return LinkRules.price(config.focus_cost_per_technique, config.focus_cost_repeat, 1.0 - share, repeat, gem_cost)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: l'Affilatura (Aria +

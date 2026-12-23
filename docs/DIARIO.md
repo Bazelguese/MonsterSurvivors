@@ -3570,6 +3570,13 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Per toglierla:** svuotare `linked_demo_scene` in `scenes/squad_select.tscn` (il pulsante sparisce), poi cancellare `scripts/linked_spike/`, la scena di prova e `data/config/linked_shots.tres`.
 - Aperto: il giudizio di Davide giocando.
 
+## 2026-12-22 — Colpi legati: il progetto per il gioco vero
+
+- A Davide la demo piace ("Ok mi piace"). Deciso da lui: le gemme arrivano dalle carte del level-up.
+- **Scritto il progetto** in `docs/superpowers/specs/2026-12-22-colpi-legati-design.md`: 12 caratteri (erano 17), assegnati a tutte le 90 mosse, 9 gemme con un prezzo, quote delle carte, cosa si vede nel Focus. Controllato sui dati: nessun carattere contraddice i potenziamenti "Raffica" e ogni mostro parte con quattro caratteri diversi. Nessun codice del gioco è cambiato.
+- **Progetto approvato da Davide lo stesso giorno.** Scritto il piano in nove passi, L1-L9: `docs/superpowers/plans/2026-12-22-colpi-legati.md`. Da L6 si prova in una scena, da L9 nella partita normale.
+- **Piano approvato da Davide**, con la correzione su Quarta corda (se esce dalla coda, le altre tre restano). Lo costruiscono degli aiutanti, uno per passo, con un controllo dopo ognuno (scelto da lui). `DESIGN.md` e `MOSSE.md` si aggiornano al passo L9.
+
 ## 2026-12-22 — Mappe in 3D: progetto approvato
 
 - Chiesto da Davide: le mappe in 3D del gioco, con altezze e dislivelli, coerenti col bioma, "non voglio lavori raffazzonati, voglio la perfezione". Il progetto è in `docs/PIANO_MAPPE.md`, **approvato da Davide il 2026-12-22**. Scritto anche in `docs/DESIGN.md` (voce "Mappe") e in `CLAUDE.md` (eccezione alla regola delle fasi).
@@ -3714,6 +3721,22 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
 - Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
 
+## 2026-12-22 — Colpi legati, passo L1: i dati
+
+- **Fatto.** Ognuna delle 90 mosse ha il suo carattere (tabella del progetto). Ci sono i file dei 12 caratteri (`data/characters/`), delle 9 gemme col loro prezzo (`data/gems/`) e dei numeri (`data/config/links.tres`). Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_data.tscn`.
+- Aperto: il passo L2, le regole.
+
+## 2026-12-22 — Colpi legati, passo L2: le regole
+
+- **Fatto.** Scritte le regole in un file a parte (`scripts/systems/link_rules.gd`): quale carattere vale nel suo posto in coda, quanto cresce una mossa (mai oltre 2,2 volte), quanto costa con le gemme, quante ne stanno in coda e quali gemme e secondi caratteri può ricevere. Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_rules.tscn`.
+- Aperto: il passo L3, i fili.
+
+## 2026-12-22 — Colpi legati, passo L3: i fili
+
+- **Fatto.** L'orda ora sa tenere i fili fra i nemici (`scripts/systems/horde_links.gd`): chi è preso resta legato, un colpo su un legato arriva a tutti, uno su slegati spezza la catena, il filo di chi muore passa al più vicino. Ci sono anche gli effetti dei caratteri sui nemici, Filo lungo, Nodo doppio e Prestito, e gli élite prendono il danno lungo i fili ma non le tacche. È tutto spento finché non lo si accende: nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_horde.tscn`.
+- **Da sapere.** I nemici inchiodati da Ancora non si muovono per 3 secondi, nemmeno con Perno: è la regola di sempre di chi è inchiodato.
+- **Dopo la revisione.** I legati non passano mai 20, nemmeno quando il fuoco a terra ne uccide uno e ne tocca un altro. Prestito fa finire i fili anche con le mosse che non colpiscono. A far correre o spezzare la catena è solo il colpo di lancio: il fuoco a terra e i colpi dopo il primo legano soltanto, così la stessa mossa si può lanciare due volte. Se però il lancio va a vuoto, vale il primo dei colpi seguenti che prende qualcuno (per esempio il secondo cristallo di Crystal Shower).
+- Aperto: il passo L4, la raffica vera coi caratteri.
 ## 2026-12-22 — Flèche dell'élite: la folla non lo spinge più via
 
 - **Causa.** Il Fioretto atterra addosso al domatore, di solito in mezzo ai nemici: appena libero, quelli sovrapposti lo spingevano tutti insieme, fino a 0,36 in un fotogramma (il suo passo è 0,027). Era un difetto del gioco, non della prova.
@@ -3728,6 +3751,33 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
 
+## 2026-12-22 — Colpi legati, passo L4: la raffica coi caratteri
+
+- **Fatto.** La raffica vera ora usa i caratteri. Ogni mossa guarda il suo posto in coda quando parte: Apripista per prima è più grande, Spalla ingrandisce quella dopo, Valanga cresce coi nemici legati, mai oltre 2,2 volte. Se un mostro va a terra a metà raffica i posti si ricontano. La mossa dopo aspetta che un colpo lento sia arrivato (salti, scavi, la miccia di Powder Keg), al massimo un secondo. Chi cade lungo i fili ricarica Focus e All-Out, ma non più di 25 Focus e 20 di carica per raffica.
+- **È ancora spento nella partita normale:** lì non cambia niente. È acceso nella scena `scenes/tests/test_links.tscn` (F6: si gioca come sempre), ma i fili non si vedono ancora: arrivano col passo L6. La partita automatica li accende con `--links`.
+- **Da sapere.** I colpi che arrivano dopo il lancio (i funghi di Puffball, le vesce di Fairy Ring, gli aghi di Needlestorm) tengono la misura del lancio.
+- Aperto: il passo L5, le gemme.
+
+## 2026-12-22 — Colpi legati, passo L5: le gemme e i prezzi
+
+- **Fatto.** Una mossa può portare una gemma, e le nove gemme fanno quello che devono: chi costa 10 Focus in più, chi ricarica in una volta e mezza, Prestito gratis, Staffetta che regala la mossa dopo, Quarta corda che fa mettere in coda quattro mosse, Richiamo che torna subito pronta se parte per ultima, Testarda e Staffetta che in cambio fanno meno danno. La lista del Focus e la presentazione scrivono il prezzo pagato davvero, e una mossa gratis si può scegliere anche a zero Focus.
+- **Se una mossa esce dalla coda** torna il suo prezzo, non quello di un'altra. Staffetta tolta dopo aver regalato una mossa rende solo quello che avanza. Se un mostro va a terra il suo Focus è perso e gli altri restano in coda.
+- **La gemma segue la mossa** quando il mostro evolve, sale di livello o va in riserva; si perde se la mossa viene sostituita o se il mostro lascia la squadra col patto.
+- **È ancora spento nella partita normale**, e le gemme non si possono ancora trovare giocando: arrivano con le carte del passo L7. Prova: `scenes/tests/test_link_gems.tscn` (fa tutto da sola e scrive il risultato nel pannello Output).
+- Aperto: il passo L6, che fa vedere fili e caratteri. Lì va guardata anche la presentazione con quattro mosse: le schede si sovrappongono un po' e un nome lungo finisce sotto quella dopo.
+
+## 2026-12-22 — Colpi legati, passo L6: i fili nel Focus
+
+- **Fatto.** Ora i colpi legati si vedono e si sentono. Nel Focus una rete di fili dorati unisce i nemici che resteranno legati, e si aggiorna mentre sposti la mira. Nella lista e nella coda ogni mossa ha il suo carattere: pallino pieno se vale in quel posto, vuoto se no. Accanto c'è scritto "prende 7", "arriva a 14" oppure, in rosso, "si spezza". L'area della mira si disegna grande come sarà davvero il colpo. Le stesse cose stanno sulle schede della presentazione, che con quattro mosse non si sovrappongono più. Nella raffica una luce corre lungo i fili, compare "14 LEGATI" (o "CATENA SPEZZATA"), e ci sono due suoni nuovi.
+- **Come provarlo.** Apri `scenes/tests/test_links.tscn` e premi F6: è la partita di sempre, coi colpi legati accesi. Scegli la squadra, vicino a un gruppo di nemici premi Spazio, metti in coda due o tre mosse e guarda i fili e le scritte in alto a destra. Prova a mirare la seconda mossa prima su un nemico legato ("arriva a...") e poi lontano ("si spezza"). Spazio per lanciare.
+- **Da sapere.** I numeri sono una previsione: non sanno chi morirà o si sposterà durante la raffica, né chi prenderanno i colpi che arrivano dopo (trappole, fuoco a terra). Le mosse che cadono a caso (Thunderhead, Stormcatcher, Downpour, Crystal Shower) contano tutti quelli nel cerchio; Needlestorm e le altre che non colpiscono subito non scrivono nessun numero. Se l'ultima mossa è un Detonatore acceso i fili nel Focus non si vedono, perché li fa scoppiare tutti: resta il numero. Nella partita normale è ancora tutto spento.
+- **Corretto un difetto del passo L3.** I rovi di Frond Fan pungono dopo un quarto di secondo, proprio quando la mossa finisce di contare: ogni tanto valevano come il lancio. Ora legano e basta, come il fuoco a terra.
+- Aperto: il passo L7, le carte delle gemme. I due suoni, i colori e la grandezza delle scritte li giudica Davide.
+- **Dopo la revisione (2026-12-23):**
+  - La previsione conta anche la tirata di Perno delle mosse che non colpiscono (Bear Trap, Hedgehog, Honeypot, o una mossa con Doppia natura).
+  - "Colpiti" è lo stesso numero nel riquadro della mira, nella coda, sulle schede e nel totale; se nell'area ce ne sono di meno, il riquadro scrive a parte "N nell'area".
+  - Con 300 nemici la previsione costa circa un terzo di prima.
+- **Perno aiuta subito la mossa dopo (2026-12-23):** se una mossa con Perno acceso non è l'ultima, la raffica aspetta che abbia finito di tirare: 0,65 secondi di gioco se colpisce, 0,4 se no, mai più di 1 (`pull_seconds` in `data/config/links.tres`). Così la mossa dopo trova i nemici già raccolti. Con Grapple la previsione può dire meno del vero, perché li trascina anche verso il mostro.
 ## 2026-12-22 — Progetto: la regia del duello col boss
 
 - **Fatto.** Tre bozze per Davide (l'ultima girata dentro Godot in una copia a parte, coi mostri, gli effetti e i suoni del gioco) e il progetto con il piano a passi G1-G6 in `docs/PIANO_REGIA_DUELLO.md`. I file dell'ultima bozza sono in `docs/bozze/regia_duello/`, solo come riferimento. Nessun file del gioco è cambiato.
@@ -3803,6 +3853,48 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Corretto per tutte le mosse.** Raggio del disegno al massimo 2,6 (il boss è alto 6); più il disegno è largo, meno si inclina. Danni e regole invariati. Guardate le foto di tutte le 90 mosse.
 - **Deciso da Davide.** L'anello colorato attorno al boss, quando si colpisce una debolezza, resta.
 - **Aperto.** Gli fps sul PC di Davide.
+
+## 2026-12-23 — Colpi legati, passo L7: le carte gemma
+
+- **Fatto.** Al level-up, coi colpi legati accesi, c'è la carta gemma (`data/cards/gemma.tres`): dice il mostro, la mossa, "Gemma: quella di prima ▶ quella nuova", la frase col prezzo e "Nel duello non vale". Dentro le carte di un mostro le quote diventano: mossa nuova 15, potenziamento 25, statistica 15, livello 15, esperienza 10, gemma 20. Fino alla prima scelta fatta una delle tre carte è sempre una gemma, anche rimescolando. Presa, la Squadra mette la gemma sulla mossa (al posto di quella di prima; i potenziamenti restano) e il registro di playtest la scrive. Nella partita normale è ancora tutto spento. Prova: `scenes/tests/test_gem_cards.tscn`.
+- **Scelte.** Si sorteggia prima la mossa (tutte con lo stesso peso), poi la gemma fra quelle utili tranne quella che ha; per Doppia natura anche il secondo carattere, scritto in piccolo sul foglietto ("+ Chiusura") e spiegato nella frase. La fascia della gemma è un po' più alta perché la frase è lunga; due nomi lunghi vanno su due righe nel foglietto. Con un'altra carta che ha la frase del duello le tre fasce diventano quelle basse.
+- **Aperto.** La mossa da imparare non dice ancora che sostituendo si perde la gemma (L8). Per provare a mano serve l'accensione nella partita (L9): oggi la scena `test_gem_cards.tscn` senza opzioni apre la partita coi colpi legati accesi (tasto L per un livello).
+
+## 2026-12-23 — Colpi legati, L7: correzioni dopo la revisione
+
+- Fatto: se con le carte aperte la squadra cambia (mossa sostituita, mostro che se ne va), le carte che non valgono più si ripescano e la proposta si ripresenta; le altre restano e le rimescolate non calano. Sulla carta gemma "+ Chiusura" sta sotto il nome nuovo, le righe non si toccano e il prezzo è grande come "Nel duello non vale". Aperto: niente di nuovo.
+
+## 2026-12-23 — Colpi legati, passo L8: il carattere nelle schermate di scelta
+
+- **Fatto.** Coi colpi legati accesi, il carattere si legge dovunque si sceglie una mossa: nella fascia delle mosse sopra la frase "Nel duello" (carta mossa nuova, mossa da imparare, evoluzione, patto), sul nome della mossa nella scelta della squadra (e per intero sul poster passandoci sopra), e per intero, con la gemma e il suo prezzo, nel foglietto in fondo alla lista del Focus. Sostituendo una mossa con una gemma la schermata dice "GEMMA PERSA"; lasciando un mostro nel patto dice quali gemme si perdono. Nella partita normale è ancora tutto spento e le schermate sono quelle di prima.
+- **Scelte.** Il carattere non si rimpicciolisce e non si taglia: si alza la fascia. Nelle pagine "quale mossa lascia" le quattro fasce diventano ancora più basse per stare sopra la striscia dei mostri.
+- **Aperto.** Nelle fasce più basse a 1280x720 la frase del duello è piccola. L9 accende `links_config` nella partita.
+
+## 2026-12-23 — Colpi legati, passo L9: nella partita vera
+
+- **Fatto.** I colpi legati sono accesi nel gioco: fili, caratteri e gemme valgono in ogni partita. La demo (tasto G nella schermata della squadra) è stata tolta. Le regole sono in `docs/DESIGN.md` ("I colpi legati" e "Level-up"), il carattere di ognuna delle 90 mosse in `docs/MOSSE.md`, sezione 10.
+- **Come provarlo.** Apri `scenes/main.tscn` e premi F6 (o F5 per il gioco intero). Scegli squadra e classe, Invio. Vicino a un gruppo di nemici premi Spazio, metti in coda due o tre mosse: in alto a destra guarda i pallini dei caratteri (pieno = vale lì) e i numeri ("prende", "arriva a", "si spezza"), sul campo i fili dorati. Spazio per lanciare: deve comparire "N LEGATI". Poi prova le stesse mosse in un altro ordine. Al primo livello una delle tre carte è una gemma. Per fare prima: **F2** aggiunge nemici, **L** fa salire di livello, **F9** dà una gemma a caso (quale, nel pannello Output).
+- **Partite automatiche intere** (nessun errore di script, tutte arrivate a 10:00):
+
+| Partita | Raffiche | Colpi lungo i fili | Nemici presi, media / massimo | Catene spezzate | Gemme | Focus tornato |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cacciatore, 2 mostri, raffiche da 3 | 21 | 5 | 13 / 22 | 5 | 5 | 25 |
+| Stratega, 3 mostri, raffiche da 3, orda tenuta fitta | 65 (4 da quattro mosse) | 81 | 31 / 113 | 22 | 9 | 193 |
+| Specialista, 4 mostri, soprattutto una mossa per volta | 42 | 4 | 15 / 16 | 3 | 5 | 52 |
+| Stratega col patto e poi il duello, vinto al giro 3 | 17 | 17 | 9 / 24 | 6 | 4 | 25 |
+| Specialista col patto, raffiche da 3, poi il duello, vinto al giro 3 (col codice finale) | 26 | 18 | 11 / 33 | 6 | 5 | 55 |
+
+- **Costo con 300 nemici** (computer di Claude, senza schermo; tempo dell'orda per fotogramma, valore tipico e 1 su 100). Molto sotto il 10%:
+
+| | Spenti | Accesi, senza fili | Con 20 legati |
+| --- | --- | --- | --- |
+| Nessun colpo | 1,19 / 1,25 ms | 1,20 / 1,25 ms (+0,7%) | 1,21 / 1,26 ms (+1,7%) |
+| Due attacchi base a fotogramma | 1,76 / 1,85 ms | 1,76 / 1,85 ms (-0,1%) | 1,82 / 1,92 ms (+3,2%) |
+
+- **Alleggerito.** A ogni colpo l'orda ricontava tutti i nemici per sapere quanti sono legati; ora solo se può essere cambiato (prima, coi due attacchi, era circa +5%).
+- **Da sapere.** La partita automatica mira al gruppo più fitto e non cerca i legati: i suoi numeri dicono che il sistema regge, non quanto rende a chi lo usa bene. Con l'orda fittissima una mossa ingrandita ha preso 113 nemici in un colpo: i fili sono al massimo 20, gli altri erano nell'area.
+- **Corretto dopo il controllo finale.** Danno e ricarica scritti (lista del Focus, mira, mosse che il mostro ha, carta di un potenziamento) ora contano il prezzo della gemma; con Chiusura un attacco base vale un colpo solo per Ardore e Battito; "N LEGATI" non supera 20; il centro di una linea che non colpisce è a metà, come per le altre. In `DESIGN.md` tre regole che mancavano (Quarta corda, Specchio, Perno/Linfa/Chiusura).
+- **Aperto.** Il giudizio di Davide giocando: se viene voglia di provare combinazioni, se l'ordine si sente, i due suoni, i colori. Gli fps sul suo PC. Tutti i numeri sono segnaposto (`data/config/links.tres`).
 
 ## 2026-12-22 — Canyon, K1b: il contorno, secondo giro di revisione
 

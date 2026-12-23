@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/drill.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/undermine.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
 
 [resource]
 script = ExtResource("1")
@@ -24,3 +25,4 @@ dash_speed = 16.0
 spends_burrow_charge = true
 burrow_damage_bonus = 1.5
 duel = ExtResource("duel_version")
+character = ExtResource("character")

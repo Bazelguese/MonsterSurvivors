@@ -51,8 +51,14 @@ signal cursor_moved
 signal swap_requested(leaving: int, entering: int)
 ## La voce "Cambia" adesso non si può usare (ricarica, poco Focus): per il suono.
 signal swap_refused
+## Colpi legati: la tecnica che si stava mirando non si può più mettere in coda
+## (costa di più, o non c'è più posto) e si è tornati alla lista: per il suono.
+signal aim_refused
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
+## Le scritte di un posto della coda: nome, chi la lancia, carattere acceso o
+## spento, quanti nemici prende, catena spezzata.
+enum Mark { NAME, WHO, ON, OFF, REACH, BREAKS }
 
 # Misure, in pixel dello schermo di riferimento (1920x1080). Veste Elettrico
 # (passo E3, 2026-12-19): niente pannello scuro, riquadri inclinati colorati.
@@ -67,6 +73,15 @@ const ROW_NAME_SIZE: int = 36
 ## Quanto spazio al massimo prende lo stato in fondo alla riga (pixel).
 const STATUS_WIDTH: float = 150.0
 const FOOTER_HEIGHT: float = 86.0
+## Coi colpi legati il foglietto in fondo è più alto: carattere e gemma interi
+## (grandezza), poi la descrizione (grandezza e righe).
+const FOOTER_NOTE_SIZE: int = 16
+const FOOTER_TEXT_SIZE: int = 17
+const FOOTER_TEXT_LINES: int = 2
+## Il foglietto è tagliato di sbieco, e più è alto più lo sbieco è largo: il
+## margine del testo a sinistra e a destra, di sempre e coi colpi legati.
+const FOOTER_INSET: Vector2 = Vector2(22.0, 26.0)
+const LINKS_FOOTER_INSET: Vector2 = Vector2(40.0, 28.0)
 ## Una riga che non si può scegliere: grigia.
 const UNAVAILABLE: Color = Color(0.55, 0.55, 0.58)
 ## La coda, in alto a destra: distanza dal bordo destro e dall'alto, spazio del
@@ -77,6 +92,15 @@ const QUEUE_TITLE: float = 12.0
 const QUEUE_WIDTH: float = 400.0
 const QUEUE_HEIGHT: float = 42.0
 const QUEUE_STEP: float = 52.0
+## Colpi legati: i posti sono un po' più alti, con una seconda riga per i
+## caratteri e quanti nemici si prendono; grandezza delle scritte piccole e
+## raggio del pallino acceso o spento.
+const LINK_QUEUE_HEIGHT: float = 47.0
+const LINK_TEXT_SIZE: int = 14
+const LINK_NAME_SIZE: int = 29
+const LINK_DOT: float = 4.0
+const LINK_DOT_ROOM: float = 14.0
+const BREAKS: Color = Color(0.82, 0.05, 0.1)
 ## Le tecniche come stelle in orbita attorno al mostro: raggio, schiacciamento,
 ## distanza fra due stelle (radianti) e quanto sta sopra i piedi il centro.
 const ORBIT_RADIUS: float = 160.0
@@ -119,6 +143,9 @@ const UPGRADE_GROUP_GAP: float = 8.0
 @export var move_upgrades: MoveUpgradesConfig
 ## Quanto costa un cambio con la riserva.
 @export var reserve_config: ReserveConfig
+## Colpi legati: costi e posti della coda con le gemme, e la mira che si chiude se
+## la tecnica non ci sta più. Vuoto: tutto come prima.
+@export var links_config: LinksConfig
 
 @onready var _canvas: Control = %Canvas
 @onready var _hint: Label = %Hint
@@ -133,6 +160,16 @@ var _focus: float = 0.0
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
 # stesso ordine dell'elenco (technique_upgrades_changed della squadra).
 var _upgrades: Array = []
+# Colpi legati: la gemma di ogni tecnica (vuoto = nessuna), e quanto si è
+# pagata ogni tecnica in coda.
+var _gems: Array[MoveGemData] = []
+var _paid: PackedFloat32Array = PackedFloat32Array()
+# L'ultima anteprima: le mosse in coda più quella mirata, le loro gemme,
+# quanti nemici prendono e cosa fanno alla catena.
+var _link_moves: Array[TechniqueData] = []
+var _link_gems: Array[MoveGemData] = []
+var _reach: PackedInt32Array = PackedInt32Array()
+var _broken: PackedByteArray = PackedByteArray()
 # I mostri della squadra, uno per slot, e le loro tecniche (slot dell'elenco tecniche).
 var _monsters: Array[MonsterData] = []
 var _monster_techniques: Array[PackedInt32Array] = []
@@ -303,6 +340,7 @@ func on_level_up_changed(active: bool) -> void:
 ## Da collegare al segnale focus_amount_changed del sistema Tempo.
 func on_focus_amount_changed(amount: float, _maximum: float) -> void:
 	_focus = amount
+	_watch_aim()
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 
@@ -328,6 +366,58 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 ## pallini dei potenziamenti nelle righe.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
 	_upgrades = upgrades.duplicate(true)
+	if _state != State.HIDDEN and is_node_ready():
+		_canvas.queue_redraw()
+
+
+## Da collegare al segnale technique_gems_changed della squadra: cambiano i
+## costi e quante tecniche stanno in coda.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_gems = gems
+	_refresh()
+	_watch_aim()
+
+
+## Da collegare al segnale link_forecast_changed della squadra.
+func on_link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
+	_link_moves = moves
+	_link_gems = gems
+	_reach = PackedInt32Array()
+	_broken = PackedByteArray()
+
+
+## Da collegare al segnale link_preview_changed dell'orda.
+func on_link_preview_changed(reach: PackedInt32Array, broken: PackedByteArray, _scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
+	_reach = reach
+	_broken = broken
+
+
+## Cosa si scrive nel posto place della coda (vedi LinkView.marks); vuoto coi
+## colpi legati spenti o se l'anteprima non parla ancora di quella mossa.
+func queue_marks(place: int) -> Dictionary:
+	if links_config == null or place >= _link_moves.size() or _link_moves[place].forecast.slot != _slot_at(place):
+		return {}
+	return LinkView.marks(_link_moves, _link_gems, place, _reach, _broken)
+
+
+## Quanti posti ha la coda.
+func queue_places() -> int:
+	var aimed: int = _chosen if _state == State.CHOSEN else -1
+	return maxi(LinkRules.capacity(_queue_gems(aimed), squad_config.queue_size if squad_config != null else 3), _queue.size())
+
+
+# La tecnica al posto place della coda; dopo l'ultima, coi colpi legati, quella
+# che si sta mirando (-1 = posto libero).
+func _slot_at(place: int) -> int:
+	if place < _queue.size():
+		return _queue[place]
+	return _chosen if links_config != null and _state == State.CHOSEN and place == _queue.size() else -1
+
+
+## Da collegare al segnale queue_paid_changed del sistema Tempo: il costo delle
+## tecniche in coda è quello pagato davvero.
+func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
+	_paid = paid
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 
@@ -440,6 +530,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 			_cursor = _first_available_row(_current)
 			monster_selected.emit(_current)
 	_refresh()
+	_watch_aim()
 
 
 ## Da collegare al segnale technique_cooldowns_changed della squadra.
@@ -596,6 +687,24 @@ func _move_cursor(step: int) -> void:
 	_canvas.queue_redraw()
 
 
+# Colpi legati: mentre si mira il prezzo può salire e i posti in coda possono
+# calare (Staffetta o Quarta corda a terra). Si guarda a fine fotogramma, quando
+# tutti i segnali dello stesso momento sono arrivati.
+func _watch_aim() -> void:
+	if links_config != null and _state == State.CHOSEN:
+		_check_aim.call_deferred()
+
+
+# Se la tecnica che si mira non si può più mettere in coda si torna alla lista.
+# Se è andato a terra il suo mostro no: la mira resta, come sempre.
+func _check_aim() -> void:
+	if _state != State.CHOSEN or _knocked_out.has(_owner_slots[_chosen]):
+		return
+	if _queue_full(_chosen) or _focus < _cost_of(_chosen):
+		_cancel_choice()
+		aim_refused.emit()
+
+
 func _cancel_choice() -> void:
 	_chosen = -1
 	_state = State.TECHNIQUES
@@ -708,12 +817,29 @@ func _emit_spotlight() -> void:
 func _is_available(slot: int) -> bool:
 	if slot < _owner_slots.size() and _knocked_out.has(_owner_slots[slot]):
 		return false
-	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full() \
+	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full(slot) \
 			and _focus >= _cost_of(slot)
 
 
-func _queue_full() -> bool:
-	return squad_config != null and _queue.size() >= squad_config.queue_size
+# Se in coda non c'è posto per questa tecnica: Quarta corda, in coda o su di
+# lei, ne fa stare una in più.
+func _queue_full(slot: int) -> bool:
+	return squad_config != null and _queue.size() >= LinkRules.capacity(_queue_gems(slot), squad_config.queue_size)
+
+
+# Le gemme della coda, in ordine, più quella della tecnica entering in fondo
+# (-1 = solo la coda).
+func _queue_gems(entering: int = -1) -> Array[MoveGemData]:
+	var gems: Array[MoveGemData] = []
+	for queued: int in _queue:
+		gems.append(_gem_of(queued))
+	if entering != -1:
+		gems.append(_gem_of(entering))
+	return gems
+
+
+func _gem_of(slot: int) -> MoveGemData:
+	return _gems[slot] if links_config != null and slot >= 0 and slot < _gems.size() else null
 
 
 # Quante tecniche di questo mostro sono già in coda.
@@ -727,11 +853,16 @@ func _queued_count(monster: int) -> int:
 
 # Quanto costerebbe adesso mettere in coda questa tecnica: il costo di base
 # (con lo sconto dell'Affilatura) più il supplemento per ogni tecnica dello
-# stesso mostro già in coda. Una tecnica già in coda: quanto costa la sua.
+# stesso mostro già in coda, e quello che cambiano le gemme. Una tecnica già in
+# coda: coi colpi legati quanto si è pagata, se no quanto costa la sua.
 func _cost_of(slot: int) -> float:
+	var place: int = _queue.find(slot)
+	if links_config != null and place != -1 and place < _paid.size():
+		return _paid[place]
 	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
 	var repeat: int = _queued_count(monster)
-	if _queue.has(slot):
+	var gems: Array[MoveGemData] = _queue_gems(slot)
+	if place != -1:
 		repeat = 0
 		for queued: int in _queue:
 			if queued == slot:
@@ -740,7 +871,7 @@ func _cost_of(slot: int) -> float:
 				repeat += 1
 	var base: float = time_config.focus_cost_per_technique
 	var share: float = _cost() / base if base > 0.0 else 1.0
-	return (base + time_config.focus_cost_repeat * repeat) * share
+	return LinkRules.cost(base, time_config.focus_cost_repeat, share, repeat, gems, place if place != -1 else _queue.size())
 
 
 func _monster_is_queued(monster: int) -> bool:
@@ -769,12 +900,13 @@ func _technique_status(slot: int) -> String:
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left
-	if _queue_full():
+	if _queue_full(slot):
 		return "coda piena"
 	if _focus < _cost_of(slot):
 		return "serve %d Focus" % int(_cost_of(slot))
-	# Una tecnica in più dello stesso mostro: si vede che costa di più.
-	if _queued_count(_owner_slots[slot]) > 0:
+	# Una tecnica in più dello stesso mostro, o con una gemma che cambia il
+	# prezzo: si vede quanto costa.
+	if _queued_count(_owner_slots[slot]) > 0 or not is_equal_approx(_cost_of(slot), _cost()):
 		return "pronta · %d" % int(_cost_of(slot))
 	return "pronta"
 
@@ -788,12 +920,15 @@ func _monster_status(monster: int) -> Array:
 		return ["nessuna tecnica", false]
 	var queued: int = _queued_count(monster)
 	var ready_count: int = 0
+	var fits: bool = false  # almeno una pronta trova posto in coda
 	var cheapest: float = INF
 	for slot: int in slots:
 		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot):
 			ready_count += 1
-			cheapest = minf(cheapest, _cost_of(slot))
-	var can_add: bool = ready_count > 0 and not _queue_full() and _focus >= cheapest
+			if not _queue_full(slot):
+				fits = true
+				cheapest = minf(cheapest, _cost_of(slot))
+	var can_add: bool = fits and _focus >= cheapest
 	if queued > 0:
 		# In coda, e magari può aggiungerne ancora (costano di più).
 		var place: int = _queue_place_of(monster)
@@ -801,7 +936,7 @@ func _monster_status(monster: int) -> Array:
 		return [line, can_add]
 	if ready_count == 0:
 		return ["in ricarica", false]
-	if _queue_full():
+	if not fits:
 		return ["coda piena", false]
 	if _focus < cheapest:
 		return ["serve %d Focus" % int(cheapest), false]
@@ -893,7 +1028,7 @@ func _panel_rect() -> Rect2:
 
 
 func _total_height() -> float:
-	return TAB_HEIGHT + PAD + NAME_HEIGHT + _rows_height() + PAD + FOOTER_HEIGHT
+	return TAB_HEIGHT + PAD + NAME_HEIGHT + _rows_height() + PAD + _footer_height()
 
 
 func _tab_rect(m: int) -> Rect2:
@@ -913,14 +1048,62 @@ func _row_rect(k: int) -> Rect2:
 
 func _footer_rect() -> Rect2:
 	var top: float = _name_top() + NAME_HEIGHT + _rows_height() + PAD
-	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH + 30.0, FOOTER_HEIGHT))
+	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH + 30.0, _footer_height()))
+
+
+# L'altezza del foglietto: quella di sempre, o quanto serve alla mossa più
+# "lunga" del mostro aperto (così non cambia scorrendo le sue mosse).
+func _footer_height() -> float:
+	var height: float = FOOTER_HEIGHT
+	if links_config == null or _state == State.SWAP or _current >= _monster_techniques.size():
+		return height
+	for slot: int in _monster_techniques[_current]:
+		var note: float = _footer_note_height(slot)
+		if note > 0.0:
+			height = maxf(height, 40.0 + note + 4.0 + ElectricUi.small_font().get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES + 8.0)
+	return ceilf(height)
+
+
+func _footer_inset() -> Vector2:
+	return LINKS_FOOTER_INSET if _footer_height() > FOOTER_HEIGHT else FOOTER_INSET
+
+
+# Quanto sono alti carattere e gemma di una tecnica sul foglietto (0 = niente).
+func _footer_note_height(slot: int) -> float:
+	var line: String = MoveChoice.character_line(_techniques[slot], links_config, _gem_of(slot))
+	if line == "":
+		return 0.0
+	return ElectricUi.small_font().get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, PANEL_WIDTH + 30.0 - LINKS_FOOTER_INSET.x - LINKS_FOOTER_INSET.y, FOOTER_NOTE_SIZE).y
+
+
+## Le frasi del foglietto della tecnica evidenziata, come si disegnano: [testo,
+## carattere, grandezza, riquadro]: coi colpi legati carattere e gemma, poi la
+## descrizione. Per il disegno e le prove.
+func footer_texts() -> Array[Array]:
+	var pieces: Array[Array] = []
+	if _state == State.SWAP or _current >= _monster_techniques.size() or _cursor >= _row_count():
+		return pieces
+	var slot: int = _monster_techniques[_current][_cursor]
+	var technique: TechniqueData = _techniques[slot]
+	var rect: Rect2 = _footer_rect()
+	var small: Font = ElectricUi.small_font()
+	var top: float = rect.position.y + 52.0 - small.get_ascent(FOOTER_TEXT_SIZE)
+	var note: float = _footer_note_height(slot)
+	var inset: Vector2 = _footer_inset()
+	var width: float = rect.size.x - inset.x - inset.y
+	if note > 0.0:
+		pieces.append([MoveChoice.character_line(technique, links_config, _gem_of(slot)), small, FOOTER_NOTE_SIZE, Rect2(rect.position.x + inset.x, top, width, note)])
+		top += note + 4.0
+	var bottom: float = minf(top + small.get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES, rect.end.y)
+	pieces.append([TechniqueInfo.describe(technique, null, _gem_of(slot)), small, FOOTER_TEXT_SIZE, Rect2(rect.position.x + inset.x, top, width, bottom - top)])
+	return pieces
 
 
 # La coda, in alto a destra (in alto a sinistra c'è l'overlay di debug): un
 # riquadro per posto, nell'ordine in cui partiranno.
 func _queue_rect(place: int) -> Rect2:
 	var view: Vector2 = _canvas.size
-	return Rect2(Vector2(view.x - QUEUE_WIDTH - QUEUE_RIGHT, QUEUE_TOP + QUEUE_TITLE + place * QUEUE_STEP), Vector2(QUEUE_WIDTH, QUEUE_HEIGHT))
+	return Rect2(Vector2(view.x - QUEUE_WIDTH - QUEUE_RIGHT, QUEUE_TOP + QUEUE_TITLE + place * QUEUE_STEP), Vector2(QUEUE_WIDTH, QUEUE_HEIGHT if links_config == null else LINK_QUEUE_HEIGHT))
 
 
 func _row_at(point: Vector2) -> int:
@@ -1085,16 +1268,61 @@ func _draw_row(k: int, _grow: float) -> void:
 	var ink: Color = ElectricUi.ink_on(fill)
 	if k < TECHNIQUE_KEYS.size():
 		ElectricUi.key(_canvas, rect.position + Vector2(32.0, rect.size.y * 0.5), TECHNIQUE_KEYS[k], fill, 30.0)
-	var status: String = _technique_status(slot).to_upper()
-	var status_size: int = ElectricUi.fit(ElectricUi.small_font(), status, 17, STATUS_WIDTH, 1.5, 11)
-	var status_width: float = ElectricUi.text_width(ElectricUi.small_font(), status, status_size, 1.5)
-	ElectricUi.write(_canvas, Vector2(rect.end.x - 22.0, rect.position.y + rect.size.y * 0.5 + 2.0), status, status_size, ink, 1.0, 1.5)
-	var label: String = technique.display_name.to_upper()
-	var font: Font = ElectricUi.body_font()
-	var room: float = rect.size.x - 66.0 - maxf(status_width, 60.0) - 34.0
-	var size: int = ElectricUi.fit(font, label, ROW_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
-	ElectricUi.letters(_canvas, font, Vector2(rect.position.x + 58.0, rect.position.y + rect.size.y * 0.5 + size * 0.32), label, size, ink, 1.5)
+	for piece: Array in _row_pieces(rect, slot):
+		ElectricUi.letters(_canvas, piece[1], Vector2(piece[3], piece[4]), piece[0], piece[2], ink, piece[5])
 	_draw_upgrade_dots(rect, slot, 1.0)
+
+
+## Le scritte della riga k della lista, come si disegnano: [scritta, carattere,
+## grandezza, sinistra, linea di base, spaziatura]. Per il disegno e le prove.
+func row_texts(k: int) -> Array[Array]:
+	return _row_pieces(_row_rect(k), _monster_techniques[_current][k])
+
+
+# Il nome, lo stato a destra e, coi colpi legati, sotto il nome il carattere e
+# la gemma.
+func _row_pieces(rect: Rect2, slot: int) -> Array[Array]:
+	var small: Font = ElectricUi.small_font()
+	var font: Font = ElectricUi.body_font()
+	var middle: float = rect.position.y + rect.size.y * 0.5
+	var left: float = rect.position.x + 58.0
+	var status: String = _technique_status(slot).to_upper()
+	var status_size: int = ElectricUi.fit(small, status, 17, STATUS_WIDTH, 1.5, 11)
+	var status_width: float = ElectricUi.text_width(small, status, status_size, 1.5)
+	var label: String = _techniques[slot].display_name.to_upper()
+	var room: float = rect.size.x - 66.0 - maxf(status_width, 60.0) - 34.0
+	var pieces: Array[Array] = [[status, small, status_size, rect.end.x - 22.0 - status_width, middle + 2.0, 1.5]]
+	var below: String = _link_line(slot)
+	if below == "":
+		var size: int = ElectricUi.fit(font, label, ROW_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
+		pieces.push_front([label, font, size, left, middle + size * 0.32, 1.5])
+		return pieces
+	var name_size: int = ElectricUi.fit(font, label, LINK_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
+	pieces.push_front([label, font, name_size, left, middle + 3.0, 1.5])
+	# In fondo a destra ci sono i pallini dei potenziamenti.
+	var below_room: float = rect.end.x - 40.0 - _dots_width(slot) - left
+	pieces.append([below, small, ElectricUi.fit(small, below, LINK_TEXT_SIZE, below_room, 1.5, 9), left, middle + 19.0, 1.5])
+	return pieces
+
+
+# Il carattere della mossa e la sua gemma ("" coi colpi legati spenti).
+func _link_line(slot: int) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if links_config != null:
+		if _techniques[slot].character != null:
+			parts.append(_techniques[slot].character.display_name)
+		var gem: MoveGemData = _gem_of(slot)
+		if gem != null:
+			parts.append(gem.display_name + (": " + gem.second.display_name if gem.second != null else ""))
+	return "  ·  ".join(parts).to_upper()
+
+
+# Quanto spazio prendono i pallini dei potenziamenti di una tecnica.
+func _dots_width(slot: int) -> float:
+	var width: float = 0.0
+	for times: int in _upgrades_of(slot).values():
+		width += UPGRADE_DOT_STEP * times + UPGRADE_GROUP_GAP
+	return width
 
 
 # La voce "Cambia" sotto le tecniche: bianca, per non sembrare una tecnica.
@@ -1187,7 +1415,8 @@ func _footer_title() -> String:
 
 
 # Sotto le righe, un foglietto bianco: elemento, costo e potenziamenti della
-# tecnica evidenziata, e le parole che la descrivono.
+# tecnica evidenziata, coi colpi legati il carattere e la gemma, e le parole che
+# la descrivono.
 func _draw_footer(_grow: float) -> void:
 	if _state == State.SWAP or _cursor >= _row_count():
 		_draw_swap_footer()
@@ -1203,9 +1432,15 @@ func _draw_footer(_grow: float) -> void:
 	var title: String = _footer_title().to_upper()
 	var small: Font = ElectricUi.small_font()
 	var title_size: int = ElectricUi.fit(small, title, 18, rect.size.x - 44.0, 3.0, 11)
-	ElectricUi.write(_canvas, rect.position + Vector2(22.0, 28.0), title, title_size, tint.darkened(0.4), 0.0, 3.0)
-	var detail: String = TechniqueInfo.describe(technique)
-	_canvas.draw_multiline_string(small, rect.position + Vector2(22.0, 52.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48.0, 17, 2, ElectricUi.style().black)
+	ElectricUi.write(_canvas, rect.position + Vector2(_footer_inset().x, 28.0), title, title_size, tint.darkened(0.4), 0.0, 3.0)
+	var texts: Array[Array] = footer_texts()
+	for k: int in texts.size():
+		# L'ultima è la descrizione, in nero e al massimo su due righe; prima di lei
+		# carattere e gemma, interi, del colore della mossa.
+		var description: bool = k == texts.size() - 1
+		var box: Rect2 = texts[k][3]
+		_canvas.draw_multiline_string(texts[k][1], box.position + Vector2(0.0, (texts[k][1] as Font).get_ascent(texts[k][2])), texts[k][0], HORIZONTAL_ALIGNMENT_LEFT, box.size.x, texts[k][2],
+				FOOTER_TEXT_LINES if description else -1, ElectricUi.style().black if description else tint.darkened(0.55))
 
 
 # Il foglietto per la voce "Cambia" e per chi può entrare: le sue mosse.
@@ -1235,28 +1470,81 @@ func _draw_swap_footer() -> void:
 # della tecnica, con il numero, la tecnica e chi la lancia; i posti liberi
 # solo col bordo. Si vede anche durante la mira.
 func _draw_queue() -> void:
-	var places: int = squad_config.queue_size if squad_config != null else 3
 	var white: Color = ElectricUi.style().white
 	var first: Rect2 = _queue_rect(0)
 	var accent: Color = ElectricUi.vivid(_color_of_monster(_current))
 	ElectricUi.say(_canvas, Vector2(first.end.x, first.position.y - 14.0), "COSTELLAZIONE", 40, white, accent, 1.0, 2.0)
-	for place: int in places:
+	for place: int in queue_places():
 		var rect: Rect2 = _queue_rect(place)
-		if place >= _queue.size():
+		if _slot_at(place) == -1:
 			ElectricUi.outline(_canvas, ElectricUi.shape(rect), Color(white, 0.35), 2.0)
 			ElectricUi.write(_canvas, rect.position + Vector2(18.0, rect.size.y * 0.5 + 7.0), "%02d  — —" % (place + 1), 20, Color(white, 0.45), 0.0, 2.0)
 			continue
-		var slot: int = _queue[place]
-		var technique: TechniqueData = _techniques[slot]
-		var monster: int = _owner_slots[slot]
-		var tint: Color = ElectricUi.vivid(technique.type.color)
-		ElectricUi.panel(_canvas, rect, tint)
+		var tint: Color = ElectricUi.vivid(_techniques[_slot_at(place)].type.color)
 		var ink: Color = ElectricUi.ink_on(tint)
-		var label: String = "%02d  %s" % [place + 1, technique.display_name.to_upper()]
-		var size: int = ElectricUi.fit(ElectricUi.small_font(), label, 22, rect.size.x * 0.62, 2.0, 12)
-		ElectricUi.write(_canvas, rect.position + Vector2(18.0, rect.size.y * 0.5 + 8.0), label, size, ink, 0.0, 2.0)
-		var who: String = "%s · %d" % [_name_of_monster(monster).to_upper(), int(_cost_of(slot))]
-		ElectricUi.write(_canvas, Vector2(rect.end.x - 20.0, rect.position.y + rect.size.y * 0.5 + 6.0), who, 15, Color(ink, 0.85), 1.0, 1.0)
+		if place < _queue.size():
+			ElectricUi.panel(_canvas, rect, tint)
+		else:
+			# La mossa che si sta mirando: il suo posto, ancora da confermare.
+			ink = white
+			_canvas.draw_colored_polygon(ElectricUi.shape(rect), Color(ElectricUi.style().black, 0.6))
+			ElectricUi.outline(_canvas, ElectricUi.shape(rect), tint, 2.5)
+		for piece: Array in queue_texts(place):
+			var color: Color = ink
+			if piece[6] == Mark.WHO:
+				color = Color(ink, 0.85)
+			elif piece[6] == Mark.OFF:
+				color = Color(ink, 0.6)
+			elif piece[6] == Mark.REACH or piece[6] == Mark.BREAKS:
+				# Quanti ne prende: un foglietto bianco, rosso se la catena si spezza.
+				color = ElectricUi.style().black if piece[6] == Mark.REACH else BREAKS
+				var width: float = ElectricUi.text_width(piece[1], piece[0], piece[2], piece[5])
+				ElectricUi.note(_canvas, Rect2(piece[3] - 9.0, piece[4] - 15.0, width + 18.0, 19.0), color)
+			if piece[6] == Mark.ON or piece[6] == Mark.OFF:
+				var dot: Vector2 = Vector2(piece[3] - LINK_DOT_ROOM + LINK_DOT + 1.0, piece[4] - piece[2] * 0.34)
+				if piece[6] == Mark.ON:
+					_canvas.draw_circle(dot, LINK_DOT + 0.5, color)
+				else:
+					_canvas.draw_arc(dot, LINK_DOT, 0.0, TAU, 16, color, 1.5, true)
+			ElectricUi.letters(_canvas, piece[1], Vector2(piece[3], piece[4]), piece[0], piece[2], color, piece[5])
+
+
+## Le scritte del posto place della coda, come si disegnano: [scritta,
+## carattere, grandezza, sinistra, linea di base, spaziatura, cos'è (Mark)].
+func queue_texts(place: int) -> Array[Array]:
+	var rect: Rect2 = _queue_rect(place)
+	var slot: int = _slot_at(place)
+	var small: Font = ElectricUi.small_font()
+	var linked: bool = links_config != null
+	var label: String = "%02d  %s" % [place + 1, _techniques[slot].display_name.to_upper()]
+	var size: int = ElectricUi.fit(small, label, 20 if linked else 22, rect.size.x * 0.62, 2.0, 12)
+	var who: String = "%s · %d" % [_name_of_monster(_owner_slots[slot]).to_upper(), int(_cost_of(slot))]
+	# Il numero, il nome, chi e quanto costa; più in alto se sotto c'è un'altra riga.
+	var base: float = rect.position.y + (21.0 if linked else rect.size.y * 0.5 + 8.0)
+	var who_size: int = ElectricUi.fit(small, who, 15, rect.size.x * 0.38 - 44.0, 1.0, 9) if linked else 15
+	var pieces: Array[Array] = [[label, small, size, rect.position.x + 18.0, base, 2.0, Mark.NAME],
+			[who, small, who_size, rect.end.x - 20.0 - ElectricUi.text_width(small, who, who_size, 1.0), base - 2.0, 1.0, Mark.WHO]]
+	var marks: Dictionary = queue_marks(place)
+	if marks.is_empty():
+		return pieces
+	base = rect.end.y - 8.0
+	var right: float = rect.end.x - 30.0
+	if marks.text != "":
+		var text: String = (marks.text as String).to_upper()
+		right -= ElectricUi.text_width(small, text, LINK_TEXT_SIZE, 1.0)
+		pieces.append([text, small, LINK_TEXT_SIZE, right, base, 1.0, Mark.BREAKS if marks.broken else Mark.REACH])
+		right -= 20.0
+	# I caratteri, tutti della stessa grandezza: quella che li fa stare in riga.
+	var names: String = "".join(marks.characters.map(func(mark: Array) -> String: return (mark[0] as String).to_upper()))
+	var x: float = rect.position.x + 16.0
+	var gaps: float = (LINK_DOT_ROOM + 12.0) * marks.characters.size()
+	var names_size: int = ElectricUi.fit(small, names, LINK_TEXT_SIZE, right - x - gaps, 1.0, 9)
+	for mark: Array in marks.characters:
+		var text: String = (mark[0] as String).to_upper()
+		x += LINK_DOT_ROOM
+		pieces.append([text, small, names_size, x, base, 1.0, Mark.ON if mark[1] else Mark.OFF])
+		x += ElectricUi.text_width(small, text, names_size, 1.0) + 12.0
+	return pieces
 
 
 # Il numero del posto in coda, in un tassello bianco inclinato.
@@ -1275,6 +1563,7 @@ var _focus_cost: float = -1.0
 ## l'Affilatura le tecniche costano meno per qualche secondo.
 func on_focus_cost_changed(cost: float) -> void:
 	_focus_cost = cost
+	_watch_aim()
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 

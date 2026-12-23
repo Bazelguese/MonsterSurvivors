@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/duel_moves/lightning/overclock.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
 
 [sub_resource type="Resource" id="own_overclock_trade_0"]
 script = ExtResource("alt_change")
@@ -43,3 +44,4 @@ effect = 21
 duration = 10.0
 overclock_count = 1
 duel = ExtResource("duel_version")
+character = ExtResource("character")

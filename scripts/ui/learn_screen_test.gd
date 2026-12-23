@@ -11,6 +11,7 @@ extends Node
 ## (quale mossa lascia il posto), ferme, per le fotografie.
 
 const TURTLE: int = 1
+const LINKS: LinksConfig = preload("res://data/config/links.tres")
 
 @onready var _screen: LearnMoveScreen = $LearnMoveScreen
 
@@ -64,6 +65,8 @@ func _ready() -> void:
 		return
 	await _check_offer()
 	await _check_replace()
+	await _check_links()
+	await _check_gem_numbers()
 	print("Schermata della mossa: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -290,3 +293,133 @@ func _check_replace() -> void:
 	_check(_replaced.size() == 1 and _replaced[0] == _moves[3], "clic sulla quarta scheda: lascia il posto %s" % _moves[3].display_name)
 	_screen.on_learning_changed(false)
 	_check(_screen.shown_page() == "" and not (_screen.get("_screen") as Control).visible, "finita la proposta la schermata si chiude")
+
+
+# Coi colpi legati il carattere si legge sulla mossa nuova e su quelle che ha,
+# la gemma che si perde è scritta; senza, i testi sono quelli di prima.
+func _check_links() -> void:
+	_offer(0, 0)
+	await _frames(2)
+	var card: ChoiceRibbon = _screen.new_move_ribbon()
+	var off: bool = card.facts.duel == TechniqueInfo.duel_line(_new_move)
+	_screen.links_config = LINKS
+	var gems: Array[MoveGemData] = []
+	gems.resize(_moves.size())
+	gems[_moves.size() - 1] = _double(LINKS.characters[0])
+	_screen.on_technique_gems_changed(gems)
+	_offer(0, 0)
+	await _frames(2)
+	card = _screen.new_move_ribbon()
+	_check(off and card.facts.duel == TechniqueInfo.notes(_new_move) and card.facts.duel.begins_with(_new_move.character.display_name + " · ") and _fits(card), "mossa nuova: senza colpi legati i testi di prima, coi colpi legati il carattere sopra la frase del duello (%s)" % card.facts.duel)
+	await _settle()
+	await _press_key(KEY_2)
+	await _frames(2)
+	var buttons: Array = _screen.get("_move_buttons")
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var ok: bool = buttons.size() == 4
+	for k: int in buttons.size():
+		var ribbon: ChoiceRibbon = buttons[k]
+		ok = ok and ribbon.facts.duel == TechniqueInfo.notes(_moves[k]) and ribbon.facts.duel.contains(_moves[k].character.display_name) and _fits(ribbon) and ribbon.rows_fit()
+	ok = ok and (buttons[3] as ChoiceRibbon).get_global_rect().end.y <= view.y - LearnMoveScreen.BACK_ENDS_ABOVE
+	var lost: Array = (buttons[3] as ChoiceRibbon).facts.rows.filter(func(row: PackedStringArray) -> bool: return row[0] == "GEMMA PERSA")
+	ok = ok and lost.size() == 1 and lost[0][2] == "Doppia natura" and not (buttons[2] as ChoiceRibbon).facts.summary().contains("GEMMA")
+	_check(ok, "quale mossa lascia: ogni fascia ha il carattere, quella con la gemma dice \"GEMMA PERSA\", e le quattro stanno sopra la striscia (l'ultima finisce a %d)" % (buttons[3] as ChoiceRibbon).get_global_rect().end.y)
+	_check(_screen.poster().shown_detail().contains(_new_move.character.display_name), "e il poster ricorda il carattere della mossa che entra")
+	await _settle()
+	await _press_key(KEY_ESCAPE)
+	_check_longest_notes()
+
+
+# Danno e ricarica delle mosse che ha, col prezzo della gemma: nella lista e
+# nelle fasce di "quale mossa lascia".
+func _check_gem_numbers() -> void:
+	var last: int = _moves.size() - 1
+	for id: MoveGemData.Id in [MoveGemData.Id.RELAY, MoveGemData.Id.STUBBORN, MoveGemData.Id.FOURTH, MoveGemData.Id.LONG_THREAD, MoveGemData.Id.DOUBLE_KNOT]:
+		var gem: MoveGemData = LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == id)[0]
+		var gems: Array[MoveGemData] = []
+		gems.resize(_moves.size())
+		gems[last] = gem
+		_screen.on_technique_gems_changed(gems)
+		_offer(0, 0)
+		await _frames(2)
+		var move: TechniqueData = _moves[last]
+		var taken: Dictionary = _screen._taken(move)
+		var harm: String = "damage" if move.damage > 0.0 else "damage_per_second"
+		var words: PackedStringArray = PackedStringArray([
+			ChoiceFacts.number(float(move.get(harm)) * MoveChoice.factor(harm, taken, _screen.move_upgrades) * gem.damage_multiplier),
+			"%s s" % ChoiceFacts.number(move.cooldown * MoveChoice.factor("cooldown", taken, _screen.move_upgrades) * gem.cooldown_multiplier)])
+		var line: String = _screen.owned_lines()[last]
+		_screen.on_replace_offered()
+		await _frames(2)
+		var rows: Array[PackedStringArray] = (_screen.get("_move_buttons")[last] as ChoiceCard).facts.rows
+		_check(rows[0][2] == words[0] and rows[1][2] == words[1] and line.contains(" %s · " % words[0]) and line.ends_with(" " + words[1]), "%s: %s e %s, nella lista e nella fascia (%s | %s, %s)" % [gem.display_name, words[0], words[1], line, rows[0][2], rows[1][2]])
+	_screen.on_learning_changed(false)
+	# Chi fa danno subito e nel tempo dice il secondo nella frase.
+	var lava: TechniqueData = load("res://data/moves/fire/lava_flow.tres")
+	var relay: MoveGemData = LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == MoveGemData.Id.RELAY)[0]
+	var sentence: String = MoveChoice.slot_facts(lava, lava.type, "", {}, null, LINKS, relay).sentence
+	_check(sentence.begins_with("%s al secondo" % ChoiceFacts.number(lava.damage_per_second * relay.damage_multiplier)), "Lava Flow con Staffetta: anche il danno al secondo della frase (%s)" % sentence)
+
+
+func _double(second: MoveCharacterData) -> MoveGemData:
+	var gem: MoveGemData = (LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == MoveGemData.Id.DOUBLE)[0] as MoveGemData).duplicate()
+	gem.second = second
+	return gem
+
+
+# Carattere, gemma e duello di ogni mossa con ogni gemma (Doppia natura con
+# ogni secondo carattere), nelle fasce normali, basse e più basse: tutto nel
+# bordo, e il carattere intero e mai più piccolo delle altre scritte della banda.
+func _check_longest_notes() -> void:
+	var probes: Array[ChoiceRibbon] = []
+	for shape: int in 3:
+		var probe: ChoiceRibbon = ChoiceRibbon.new()
+		probe.ribbon_width = [ChoiceRibbon.WIDTH, LearnMoveScreen.SLOT_WIDTH, PactScreen.SLOT_WIDTH][shape]
+		probe.compact = shape > 0
+		probe.slim = shape == 2
+		probes.append(probe)
+	var wrong: PackedStringArray = PackedStringArray()
+	var count: int = 0
+	var moves: int = 0
+	var font: Font = ElectricUi.small_font()
+	for path: String in _move_paths():
+		var move: TechniqueData = load(path) as TechniqueData
+		if move == null:
+			continue
+		moves += 1
+		var gems: Array[MoveGemData] = [null]
+		for gem: MoveGemData in LINKS.gems:
+			if gem.id != MoveGemData.Id.DOUBLE:
+				gems.append(gem)
+		for second: MoveCharacterData in LinkRules.second_characters(move, LINKS):
+			gems.append(_double(second))
+		var facts: ChoiceFacts = ChoiceFacts.new()
+		facts.tag = "LASCIA IL POSTO"
+		facts.who = "Acqua"
+		facts.title = move.display_name
+		for row: PackedStringArray in MoveChoice.numbers(move):
+			facts.add_row(row[0], "", row[1])
+		facts.add_row("CARTE PERSE", "", "3")
+		facts.add_row("GEMMA PERSA", "", "Doppia natura")
+		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.type))
+		for gem: MoveGemData in gems:
+			facts.duel = TechniqueInfo.notes(move, gem)
+			var head: String = TechniqueInfo.character_line(move, gem)
+			for probe: ChoiceRibbon in probes:
+				count += 1
+				probe.setup("1", Color.WHITE, null, facts)
+				var texts: Array = probe.measured_texts()
+				var fine: bool = _fits(probe) and probe.rows_fit()
+				var whole: Array = texts.filter(func(text: Array) -> bool: return text[0] == head)
+				var duel: Array = texts.filter(func(text: Array) -> bool: return text[0] == TechniqueInfo.duel_line(move))
+				var area: Rect2 = probe.notes_rect()
+				# Le mosse di prova senza carattere (e senza gemma) non hanno niente da scrivere lì.
+				if head != "":
+					fine = fine and whole.size() == 1 and whole[0][1] >= 16 and (duel.is_empty() or whole[0][1] >= duel[0][1])
+					fine = fine and whole.size() == 1 and font.get_multiline_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, area.size.x, whole[0][1]).y <= area.size.y + 0.5
+				fine = fine and area.end.y <= probe.duel_rect().position.y + 0.5 and probe.duel_rect().end.y <= probe.size.y
+				if not fine:
+					wrong.append("%s + %s (%s)" % [move.display_name, gem.display_name if gem != null else "-", "slim" if probe.slim else ("compact" if probe.compact else "normale")])
+	for probe: ChoiceRibbon in probes:
+		probe.free()
+	_check(moves >= 90 and wrong.is_empty(), "carattere, gemma e duello di %d mosse in %d fasce: tutto nel bordo, il carattere intero%s" % [moves, count, "" if wrong.is_empty() else " NO: " + ", ".join(wrong.slice(0, 6))])

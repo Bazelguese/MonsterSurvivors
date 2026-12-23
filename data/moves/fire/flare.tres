@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/duel_moves/fire/flare.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/harvest.tres" id="character"]
 
 [sub_resource type="Resource" id="own_flare_stronger_0"]
 script = ExtResource("alt_change")
@@ -39,3 +40,4 @@ damage = 9.0
 burn_damage_per_second = 3.0
 burn_seconds = 3.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

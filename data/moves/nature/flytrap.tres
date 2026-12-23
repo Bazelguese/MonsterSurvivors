@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/flytrap.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/nature/flytrap.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/sap.tres" id="character"]
 
 [sub_resource type="Resource" id="own_flytrap_shape_0"]
 script = ExtResource("alt_change")
@@ -49,3 +50,4 @@ max_active = 2
 reopen_seconds = 2.0
 leaves_element_state = false
 duel = ExtResource("duel_version")
+character = ExtResource("character")

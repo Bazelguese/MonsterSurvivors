@@ -491,8 +491,8 @@ func on_swap_made(_leaving: int, _entering: int) -> void:
 	play(config.monster_swap)
 
 
-## Da collegare al segnale swap_refused della lista del Focus: la voce
-## "Cambia" non si può usare adesso.
+## Da collegare ai segnali swap_refused e aim_refused della lista del Focus: la
+## voce "Cambia" non si può usare adesso, o la mira si è chiusa da sola.
 func on_swap_refused() -> void:
 	play(config.ui_refuse)
 
@@ -828,3 +828,16 @@ func on_duel_all_out_incoming() -> void:
 ## Da collegare al segnale cut_shown della scena del duello: il fendente dei tagli.
 func on_duel_cut_shown(_faces: Array[Dictionary], _title: String, _color: Color, _seconds: float) -> void:
 	play(config.cut_in)
+
+
+# --- Colpi legati (passo L6) ---
+
+## Da collegare al segnale links_hit dell'orda: il colpo corre lungo i fili. Con
+## Chiusura arriva a ogni attacco base: lo rende rado min_interval nei dati.
+func on_links_hit(_count: int, _point: Vector2) -> void:
+	play(config.link_run)
+
+
+## Da collegare al segnale links_broken dell'orda.
+func on_links_broken() -> void:
+	play(config.link_snap)
