@@ -22,9 +22,10 @@ func area() -> Rect2:
 	return cell_rect(0).merge(cell_rect(state.fighter_count()))
 
 
-# La vita che si perderebbe lampeggia finché si sceglie chi interviene.
+# La vita che si perderebbe lampeggia finché si sceglie chi interviene; l'occhio
+# batte.
 func _live(delta: float) -> void:
-	if state.helping:
+	if state.helping or shows_eye(state.threat):
 		_blink += delta
 		queue_redraw()
 
@@ -84,6 +85,8 @@ func _paint_monster(i: int) -> void:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
 	_add_help_tags(tags, i + 1)
 	_tags(at, tags)
+	if shows_eye(i + 1):
+		_paint_eye(at)
 
 
 func _paint_tamer() -> void:
@@ -103,6 +106,8 @@ func _paint_tamer() -> void:
 		tags.append(["scudo: annulla un colpo", SHIELD])
 	_add_help_tags(tags, 0)
 	_tags(at, tags)
+	if shows_eye(0):
+		_paint_eye(at)
 
 
 # Quello che riguarda gli interventi: lo scudo che assorbe, chi è nel mirino, e
@@ -137,6 +142,18 @@ func _life(at: Vector2, room: float, share: float, text: String, color: Color, l
 		var gone: float = minf(loss, share)
 		_slab(Rect2(bar.position + Vector2(bar.size.x * (share - gone), 0.0), Vector2(bar.size.x * gone, bar.size.y)), Color(TARGET_COLOR, 0.65 + 0.35 * sin(_blink * config.loss_blink)), 6.0)
 	_small(Vector2(bar.get_center().x, bar.end.y - 2.0), text, 17, CREAM, 0.5, INK)
+
+
+## Chi è nel mirino e adesso non si vede ha l'occhio del boss nella sua casella.
+func shows_eye(who: int) -> bool:
+	return who >= 0 and state.with_help and state.threat == who and state.side == DuelSystem.Side.PLAYER and not state.threat_in_view and not state.ended
+
+
+func _paint_eye(at: Vector2) -> void:
+	var pulse: float = pow(1.0 - fposmod(_blink * config.eye_beat, 1.0), 3.0)
+	_lay(at + Vector2(30.0, -24.0))
+	_eye(config.eye_cell_width * 0.5 * (1.0 + 0.12 * pulse), pulse)
+	_lay(Vector2.ZERO)
 
 
 # Uno sopra l'altro, dal bordo alto della casella.

@@ -82,5 +82,10 @@ enum Kind {
 @export var terror: bool = false
 
 
+## Vero se è per tutta la squadra: né per uno solo, né contro il boss.
+func for_squad() -> bool:
+	return kind in [Kind.BARRIER, Kind.REWIND, Kind.BOOST, Kind.DISCOUNT, Kind.CLEAR_REST, Kind.NEXT_DISCOUNT, Kind.SECOND_WIND, Kind.REPEAT, Kind.PARRY_FOCUS, Kind.PARRY_SHOCK] or (kind == Kind.HEAL_LATER and not one_target)
+
+
 func needs_target() -> bool:
 	return kind == Kind.SHIELD or kind == Kind.HEAL or kind == Kind.GUARD

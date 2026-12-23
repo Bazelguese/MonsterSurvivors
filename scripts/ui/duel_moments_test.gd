@@ -186,7 +186,7 @@ func _check_entrance() -> void:
 		var seconds: float = _clock - from
 		_check("entrata: dura al massimo 3 secondi", seconds <= 3.0 + FRAME and seconds > 2.0, "%.2f s" % seconds)
 		_check("entrata: il nome una volta sola", _count("title_shown") == 1 and _count("boss_roared") == 1)
-		_check("entrata: arretra fino alla scelta", _camera.aim().origin() == CONFIG.choice_shot and not _hud.state.entering and _cut().is_clear())
+		_check("entrata: arretra fino alla vista generale", _camera.aim().origin() == CONFIG.wide_shot and not _hud.state.entering and _cut().is_clear())
 		await _pause(0.4)
 		_check("entrata: tutti al loro posto", _settled(), _who_is_out())
 	# Invio la salta: subito, e a metà ruggito.
@@ -199,7 +199,7 @@ func _check_entrance() -> void:
 		_check("Invio dopo %.1f s: si sceglie quasi subito" % wait, _clock - pressed < 0.6, "%.2f s" % (_clock - pressed))
 		await _pause(0.7)
 		_check("Invio non sceglie anche la mossa", _count("action_confirmed") == 0 and _hud.state.is_choosing())
-		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim().origin() == CONFIG.choice_shot and _settled(), _who_is_out())
+		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim().origin() == CONFIG.wide_shot and _settled(), _who_is_out())
 		_check("saltata: il ruggito non arriva dopo", _count("boss_roared") == (1 if wait > 1.0 else 0))
 	# Senza aspettare la scena si sceglie subito.
 	await _open(3, true, func() -> void: _duel.waits_for_scene = false)

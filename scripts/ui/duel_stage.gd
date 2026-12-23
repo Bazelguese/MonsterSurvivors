@@ -70,6 +70,8 @@ signal threat_anchor_changed(at: Vector2)
 const DEFAULT_CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Il domatore, dove di solito c'è il numero di un mostro.
 const TAMER: int = -1
+## La camera guarda tutti, non uno solo.
+const EVERYONE: int = -2
 const BOSS_TINT: Color = Color(0.62, 0.42, 0.9)
 ## Il boss a terra: più largo e schiacciato; e quando svanisce.
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
@@ -128,8 +130,18 @@ var _stages: PackedInt32Array = PackedInt32Array()
 ## Il posto a terra di ogni mostro, e chi ha la parola (TAMER = il domatore).
 var _places: PackedVector3Array = PackedVector3Array()
 var _speaker: int = 0
-## L'inquadratura della scelta, sporta verso chi ha la parola.
+## L'inquadratura della scelta di adesso, e di chi è: {near, who} (vuoto = nessuna).
 var _choice_view: DuelShot
+var _view_of: Array = []
+## La generale (si sceglie chi agisce) o la camera addosso (si sceglie cosa fa).
+var _overview: bool = true
+## A chi serve ogni voce da scegliere, e quella col cursore.
+var _aims: PackedInt32Array = PackedInt32Array()
+var _row: int = -1
+## Chi si vede da solo (EVERYONE = si vedono tutti).
+var _alone: int = EVERYONE
+## Chi si è fatto da parte in quest'inquadratura, per non coprire il protagonista.
+var _aside: Array[int] = []
 ## L'angolo degli sprite adesso.
 var _basis: Basis = Basis.IDENTITY
 var _target_ring: MeshInstance3D
@@ -185,6 +197,8 @@ var _aim: DuelFront
 var _bolts: Dictionary[int, int] = {}
 var _threat: int = -1
 var _threat_seen: Vector2 = Vector2.INF
+## Vero se l'ultima volta si è detto dov'è, falso se si è detto che non si vede.
+var _threat_told: bool = true
 var _charged: bool = false
 
 
@@ -274,6 +288,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_helping = false
 	_threat = -1
 	_threat_seen = Vector2.INF
+	_threat_told = true
 	_charged = false
 	_busy_left = 0.0
 	_shake_waiting = 0.0
@@ -284,6 +299,12 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_target = TAMER
 	_speaker = 0
 	_choice_view = null
+	_view_of = []
+	_overview = true
+	_aims.clear()
+	_row = -1
+	_alone = EVERYONE
+	_aside = []
 	_lone_left = 0.0
 	_trap_open = false
 	_strikes_again.clear()
@@ -399,6 +420,113 @@ func shot_on(shot: DuelShot, who: int) -> DuelShot:
 	return _numbers.follow(shot, place_of(who), figure_of(who).side)
 
 
+# --- La camera mentre si sceglie (docs/PIANO_ORDINI_DOMATORE.md, sezione 3) ---
+
+## Da collegare al segnale overview_changed dell'interfaccia: si guardano tutti
+## per scegliere chi agisce (on), o si è addosso a uno per scegliere cosa fa.
+func on_overview_changed(on: bool) -> void:
+	if on == _overview:
+		return
+	_overview = on
+	if not _view_of.is_empty() and _camera != null and _camera.aim() == _choice_view:
+		_frame_choice()
+
+
+## Da collegare al segnale choice_aims_offered del duello: a chi serve ogni voce.
+func on_choice_aims_offered(aims: PackedInt32Array) -> void:
+	_aims = aims
+	_row = -1
+
+
+## Da collegare al segnale row_watched dell'interfaccia: il cursore è su questa voce.
+func on_row_watched(row: int) -> void:
+	_row = row
+	if not _overview and not _helping and not _view_of.is_empty() and _camera.aim() == _choice_view:
+		_frame_choice()
+
+
+## Chi si guarda da vicino con la voce di adesso: chi agisce se va sul boss o se
+## il bersaglio si sceglie dopo, il compagno a cui serve, o tutti.
+func watched() -> int:
+	if _helping or _row < 0 or _row >= _aims.size() or _aims[_row] == DuelSystem.AIM_BOSS:
+		return _speaker
+	return EVERYONE if _aims[_row] == DuelSystem.AIM_SQUAD else _aims[_row] - 1
+
+
+# Porta la camera dove serve per scegliere, se non c'è già.
+func _frame_choice() -> void:
+	var near: bool = not _overview or _helping
+	var who: int = watched() if near else _speaker
+	var goal: Array = [near and who != EVERYONE, who]
+	if goal == _view_of and _camera.aim() == _choice_view:
+		return
+	var was_near: bool = not _view_of.is_empty() and _view_of[0]
+	var seconds: float = _numbers.choice_seconds
+	if goal[0]:
+		_choice_view = shot_on(_numbers.choice_shot, who)
+		if was_near:
+			seconds = _numbers.swap_seconds
+	else:
+		_choice_view = _numbers.leaning(place_of(who) if who != EVERYONE else _numbers.wide_shot.look_at)
+		if not was_near and not _view_of.is_empty():
+			seconds = _numbers.lean_seconds
+	_view_of = goal
+	_camera.go(_choice_view, seconds, 1.0)
+	_show_only(who if goal[0] else EVERYONE, _numbers.hide_seconds if goal[0] else _numbers.show_seconds)
+	_front.light(element_color(_speaker), 1.0, 0.0 if goal[0] else _numbers.thread_dim)
+	_emit_anchors()
+
+
+## Chi si vede (EVERYONE = tutti): gli altri spariscono in dissolvenza, con ombra,
+## anelli e mucchietti di terra. Il boss si vede sempre.
+func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
+	_alone = who
+	_aside = aside
+	for i: int in range(TAMER, _fighters.size()):
+		figure_of(i).appear(is_seen(i), seconds)
+		if _mounds.has(i):
+			(_mounds[i] as DuelFigure).appear(is_seen(i), seconds)
+	_show_rings()
+	_threat_seen = Vector2.INF
+
+
+## Vero se il mostro (-1 = il domatore) adesso si vede.
+func is_seen(who: int) -> bool:
+	return (_alone == EVERYONE or _alone == who) and not _aside.has(who)
+
+
+# Chi, in quest'inquadratura, starebbe fra la camera e star, davanti agli occhi
+# del boss, o sulla strada fra lui e star (dove passano i colpi).
+func _in_the_way(shot: DuelShot, star: int) -> Array[int]:
+	var out: Array[int] = []
+	if star == EVERYONE:
+		return out
+	var boss: Rect2 = shot.seen(_boss.home, _boss.side, 0.84)
+	# Gli occhi stanno in alto, dalla parte della squadra.
+	var eyes: Rect2 = Rect2(boss.position + boss.size * Vector2(0.0, 0.6), boss.size * Vector2(0.65, 0.4))
+	for i: int in range(TAMER, _fighters.size()):
+		var body: Rect2 = _seen_in(shot, i)
+		if i == star or not body.has_area():
+			continue
+		var nearer: bool = shot.depth_of(place_of(i)) < maxf(shot.depth_of(place_of(star)), _numbers.too_near)
+		var lane: Vector3 = Geometry3D.get_closest_point_to_segment(place_of(i), place_of(star), _numbers.boss_at)
+		if nearer or body.intersects(eyes) or lane.distance_to(place_of(i)) < _numbers.lane:
+			out.append(i)
+	return out
+
+
+# Il corpo di una figura in un'inquadratura; il domatore è più stretto del suo disegno.
+func _seen_in(shot: DuelShot, who: int) -> Rect2:
+	return shot.seen(place_of(who), figure_of(who).side, 0.42 if who == TAMER else 0.84)
+
+
+# Gli anelli degli scudi, solo attorno a chi si vede.
+func _show_rings() -> void:
+	_shield_ring.visible = (_shield or _barrier) and is_seen(TAMER)
+	for fighter: int in _monster_shields:
+		(_monster_shields[fighter] as MeshInstance3D).visible = is_seen(fighter)
+
+
 # Chi non ha la parola è più scuro.
 func _dim_waiting(seconds: float) -> void:
 	for i: int in _fighters.size():
@@ -421,14 +549,11 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	_acts.rest()
 	# Il duello non ha aspettato l'entrata: finisce qui.
 	_moments.skip()
-	if fighter != _speaker or _camera.aim() != _choice_view:
-		_give_floor(fighter)
-		_choice_view = shot_on(_numbers.choice_shot, _speaker)
-		_camera.go(_choice_view, _numbers.choice_seconds, 1.0)
-		_emit_anchors()
-	_dim_waiting(_numbers.dim_seconds)
+	_give_floor(fighter)
 	_show_tamer(_numbers.tamer_idle)
-	_front.light(element_color(fighter), 1.0, _numbers.thread_dim)
+	_frame_choice()
+	_dim_waiting(_numbers.dim_seconds)
+	_front.light(element_color(fighter), 1.0, 0.0 if _view_of[0] else _numbers.thread_dim)
 
 
 ## Da collegare al segnale choice_marks_offered del duello: quali voci chiudono.
@@ -591,8 +716,13 @@ func standing() -> PackedInt32Array:
 	return all
 
 
-## La camera va su un'inquadratura, e l'interfaccia sa dove saranno le figure.
-func look(shot: DuelShot, seconds: float) -> void:
+## La camera va su un'inquadratura di una scena: tornano tutti, e l'interfaccia sa
+## dove saranno le figure. star è il protagonista: chi starebbe davanti a lui o
+## agli occhi del boss si fa da parte, cioè non si vede (EVERYONE = nessuno in
+## particolare, si vedono tutti).
+func look(shot: DuelShot, seconds: float, star: int = EVERYONE) -> void:
+	_view_of = []
+	_show_only(EVERYONE, _numbers.show_seconds, _in_the_way(shot, star))
 	_camera.go(shot, seconds)
 	_emit_anchors()
 
@@ -664,7 +794,7 @@ func hurt_boss_view(color: Color, close: bool, delay: float = 0.0, bright: bool 
 ## Fin dove corre il mostro fighter: davanti al boss, un po' dalla sua parte.
 func reach_of(fighter: int) -> Vector3:
 	var line: Vector3 = _numbers.line()
-	var aside: Vector3 = _places[fighter] - _numbers.front()
+	var aside: Vector3 = _places[fighter] - _numbers.tamer_at
 	aside = (aside - line * aside.dot(line)) * _numbers.reach_spread
 	return _numbers.boss_at - line * _numbers.reach_before_boss + aside
 
@@ -679,7 +809,7 @@ func hit_point() -> Vector3:
 func spot_of(fighter: int, choice: int) -> Vector3:
 	var move: TechniqueData = move_of(fighter, choice)
 	if move != null and move.gesture == TechniqueData.Gesture.BARRIER:
-		return _numbers.front() + _numbers.line() * _numbers.barrier_step
+		return _numbers.tamer_at + _numbers.line() * _numbers.barrier_step
 	return hit_ground()
 
 
@@ -890,8 +1020,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 		return
 	_show_tamer(_numbers.tamer_idle)
 	_front.light(_numbers.threat_color, 0.35, 0.0)
-	_camera.go(_numbers.wide_shot, _numbers.pass_seconds)
-	_emit_anchors()
+	look(_numbers.wide_shot, _numbers.pass_seconds)
 	occupy(_numbers.pass_seconds)
 
 
@@ -917,8 +1046,7 @@ func on_boss_target_changed(fighter: int) -> void:
 ## Da collegare al segnale boss_preparing del duello: il boss si alza e gli
 ## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
-	_camera.go(shot_on(_numbers.defense_shot, _speaker), _numbers.prepare_seconds * 0.7)
-	_emit_anchors()
+	look(shot_on(_numbers.defense_shot, _speaker), _numbers.prepare_seconds * 0.7, _speaker)
 	_boss.rear_up(_numbers.prepare_seconds * 0.8)
 	light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
 	occupy(_numbers.prepare_seconds)
@@ -954,11 +1082,9 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 	_helping = true
 	_give_floor(fighter)
 	_dim_waiting(_numbers.dim_seconds)
-	_front.light(element_color(fighter), 1.0, _numbers.thread_dim)
 	_aim.point_at(place_of(_target))
 	_aim.light(_numbers.threat_color, 1.0, 0.0)
-	_camera.go(shot_on(_numbers.defense_shot, _speaker), _numbers.choice_seconds, 1.0)
-	_emit_anchors()
+	_frame_choice()
 
 
 ## Da collegare al segnale intervention_confirmed del duello: chi interviene si
@@ -966,6 +1092,8 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 ## passo N3.
 func on_intervention_confirmed(fighter: int, _choice: int, _style: int, element: TypeData, _aimed: int) -> void:
 	_helping = false
+	_view_of = []
+	_show_only(EVERYONE, _numbers.show_seconds)
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
 	if fighter >= 0 and fighter < _fighters.size():
 		var color: Color = element.color if element != null else element_color(fighter)
@@ -989,8 +1117,7 @@ func _look_at_blow(seconds: float) -> void:
 	var shot: DuelShot = shot_on(_numbers.defense_shot, _target)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
-	_camera.go(shot, seconds)
-	_emit_anchors()
+	look(shot, seconds, _target)
 	occupy(seconds)
 
 
@@ -1099,7 +1226,14 @@ func _emit_threat_anchor() -> void:
 	if _threat < 0 or _camera == null or not _camera.is_inside_tree():
 		return
 	var figure: DuelFigure = figure_of(_threat - 1)
-	var at: Vector2 = _camera.unproject_position(figure.home + _basis.y * figure.side) / get_viewport().get_visible_rect().size
+	var top: Vector3 = figure.home + _basis.y * figure.side
+	if not is_seen(_threat - 1) or _camera.is_position_behind(top):
+		if _threat_told:
+			_threat_told = false
+			threat_anchor_changed.emit(Vector2.INF)
+		return
+	_threat_told = true
+	var at: Vector2 = _camera.unproject_position(top) / get_viewport().get_visible_rect().size
 	if not at.is_equal_approx(_threat_seen):
 		_threat_seen = at
 		threat_anchor_changed.emit(at)
@@ -1198,14 +1332,14 @@ func on_fighter_revived(fighter: int) -> void:
 
 func on_shield_changed(active: bool) -> void:
 	_shield = active
-	_shield_ring.visible = _shield or _barrier
+	_show_rings()
 
 
 ## Da collegare al segnale barrier_changed del duello: l'anello dello scudo
 ## attorno al domatore, finché la barriera regge.
 func on_barrier_changed(amount: int) -> void:
 	_barrier = amount > 0
-	_shield_ring.visible = _shield or _barrier
+	_show_rings()
 
 
 func on_tamer_healed(_amount: int) -> void:
@@ -1221,6 +1355,7 @@ func on_fighter_shield_changed(fighter: int, active: bool) -> void:
 		ring.scale = Vector3(SHIELD_RING_SCALE, 1.0, SHIELD_RING_SCALE)
 		_monster_shields[fighter] = ring
 		_place_rings()
+		_show_rings()
 	elif not active and _monster_shields.has(fighter):
 		(_monster_shields[fighter] as MeshInstance3D).queue_free()
 		_monster_shields.erase(fighter)
@@ -1286,9 +1421,12 @@ func on_duel_ending(won: bool) -> void:
 	_bolts.clear()
 	_aim.light(Color.WHITE, 0.0, 0.0)
 	_target_ring.visible = false
+	_shield = false
+	_barrier = false
 	_shield_ring.visible = false
 	for ring: MeshInstance3D in _monster_shields.values():
-		ring.visible = false
+		ring.queue_free()
+	_monster_shields.clear()
 	_parried_last = false
 	drop_plans()
 	if won:
@@ -1514,11 +1652,14 @@ func _emit_anchors() -> void:
 	_emit_target_anchor()
 
 
-# Dove ha i piedi sullo schermo chi ha la parola: ventaglio e nome ci stanno accanto.
+# Dove ha i piedi sullo schermo chi si guarda: ventaglio e nome ci stanno accanto.
 func _emit_front_anchor() -> void:
 	if _camera == null or not _camera.is_inside_tree():
 		return
-	var at: Vector2 = _camera.unproject_position(place_of(_speaker)) / get_viewport().get_visible_rect().size
+	var feet: Vector3 = place_of(_alone if _alone != EVERYONE else _speaker)
+	if _camera.is_position_behind(feet):
+		return
+	var at: Vector2 = _camera.unproject_position(feet) / get_viewport().get_visible_rect().size
 	if not at.is_equal_approx(_front_seen):
 		_front_seen = at
 		front_anchor_changed.emit(at)

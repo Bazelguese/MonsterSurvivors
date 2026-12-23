@@ -48,6 +48,9 @@ enum _Hit { PENDING, SPENT, DONE }
 ## La nota di una mossa che riposa (l'interfaccia la riconosce).
 const REST_NOTE: String = "riposa: torna al prossimo giro"
 const BASE_ATTACK_NAME: String = "Attacco base"
+## A chi serve una voce (choice_aims_offered), se non è un bersaglio solo.
+const AIM_BOSS: int = -1
+const AIM_SQUAD: int = -2
 
 @export var config: DuelConfig
 @export var chart: TypeChart
@@ -189,6 +192,10 @@ signal fighter_saved(fighter: int, saved_tamer: bool)
 signal fighter_stage_changed(fighter: int, stage: int)
 ## Chi può ancora agire in questo turno (1 = sì) e chi è scelto adesso.
 signal who_can_act_changed(can_act: PackedByteArray, current: int)
+## A chi serve ogni voce che sta per essere offerta, mosse o bersagli (arriva prima
+## di choices_offered e di support_targets_offered): AIM_BOSS, AIM_SQUAD, o un
+## bersaglio (0 = il domatore, i+1 = il mostro i). La scena ci porta la camera.
+signal choice_aims_offered(aims: PackedInt32Array)
 ## Per ogni voce che sta per essere offerta (arriva prima di choices_offered):
 ## il ruolo (DuelMoveData.Role, -1 = nessuno) e 1 se la riga si accende.
 signal choice_marks_offered(roles: PackedInt32Array, closes: PackedByteArray)
@@ -574,6 +581,15 @@ func on_fighter_selected(step: int) -> void:
 			return
 
 
+## Da collegare al segnale fighter_picked dell'interfaccia: passa a questo mostro,
+## se deve ancora agire.
+func on_fighter_picked(fighter: int) -> void:
+	if _state != _State.CHOOSING or fighter < 0 or fighter >= _setup.fighters.size() or fighter == _actor or not _can_act(fighter):
+		return
+	_actor = fighter
+	_offer()
+
+
 ## Da collegare al segnale action_chosen dell'interfaccia: la voce scelta per
 ## il mostro di turno (0 = attacco base, 1..N = le sue mosse, N+1 = Scava).
 func on_action_chosen(choice: int) -> void:
@@ -941,6 +957,7 @@ func _offer() -> void:
 	var notes: PackedStringArray = PackedStringArray()
 	var roles: PackedInt32Array = PackedInt32Array()
 	var closes: PackedByteArray = PackedByteArray()
+	var aims: PackedInt32Array = PackedInt32Array()
 	for choice: int in _choice_count(_actor):
 		var element: TypeData = _choice_element(fighter, choice)
 		var hits_boss: bool = _choice_hits_boss(fighter, choice)
@@ -958,12 +975,14 @@ func _offer() -> void:
 		reactions.append(reaction.display_name if reaction != null else "")
 		notes.append(_row_note(fighter, choice, cast))
 		roles.append(data.role if data != null else -1)
+		aims.append(_aim_of(fighter, choice))
 		closes.append(1 if usable and cast != null and cast.closes else 0)
 	var can: PackedByteArray = PackedByteArray()
 	for i: int in _acted.size():
 		can.append(1 if _can_act(i) else 0)
 	who_can_act_changed.emit(can, _actor)
 	_emit_threat()
+	choice_aims_offered.emit(aims)
 	choice_marks_offered.emit(roles, closes)
 	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions, notes)
 
@@ -2175,6 +2194,9 @@ func _offer_targets(fighter: DuelFighter, choice: int) -> void:
 		usable.append(1 if _target_usable(fighter, choice, i + 1) else 0)
 	names.append("Indietro")
 	usable.append(1)
+	var aims: PackedInt32Array = PackedInt32Array(range(_setup.fighters.size() + 1))
+	aims.append(AIM_BOSS)
+	choice_aims_offered.emit(aims)
 	support_targets_offered.emit(_actor, choice, names, usable)
 
 
@@ -2300,6 +2322,16 @@ func _choice_name(fighter: DuelFighter, choice: int) -> String:
 	if choice == 0:
 		return BASE_ATTACK_NAME
 	return _lines.line(_actor).dig_name if _is_dig(fighter, choice) else fighter.moves[choice - 1].display_name
+
+
+# A chi serve una voce: tutta la squadra, o (anche per chi la usa) il boss. Le
+# mosse per uno solo chiedono il bersaglio dopo.
+func _aim_of(fighter: DuelFighter, choice: int) -> int:
+	if choice == 0 or _is_dig(fighter, choice):
+		return AIM_BOSS
+	var data: DuelMoveData = _version(fighter, choice)
+	var squad: bool = data.serves_squad() if data != null else _choice_family(fighter, choice) == DuelConfig.Family.BOOST
+	return AIM_SQUAD if squad else AIM_BOSS
 
 
 func _choice_hits_boss(fighter: DuelFighter, choice: int) -> bool:

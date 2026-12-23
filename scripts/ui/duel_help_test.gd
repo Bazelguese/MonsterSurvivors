@@ -68,15 +68,30 @@ func _check_reading() -> void:
 		_check("%s: l'occhio non copre quelli del boss" % who, not _eye().intersects(_boss_head()), "%s %s" % [_eye(), _boss_head()])
 		_reads("%s: nel mirino" % who, "nel mirino", "squad")
 		var aimed: int = _hud.state.threat - 1
+		# Da vicino a un altro: l'occhio passa nella casella di chi è nel mirino.
+		_press(&"focus_accept")
+		while _hud.state.fighter == aimed:
+			_press(&"move_right")
+		await _settle()
+		var strip: DuelSquadStrip = _hud.get_node(^"Squad") as DuelSquadStrip
+		_check("%s: da vicino a un altro l'occhio non è nella scena" % who, _eye().size.x == 0.0 and not _hud.state.threat_in_view)
+		_check("%s: l'occhio è nella casella giusta" % who, range(count + 1).all(func(i: int) -> bool: return strip.shows_eye(i) == (i == _hud.state.threat)))
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: con Esc torna nella scena" % who, _eye().size.x > 0.0 and not strip.shows_eye(_hud.state.threat))
 		await _to_help()
 		_check("%s: il boss attacca chi era nel mirino" % who, _hud.state.target == aimed, "%d %d" % [_hud.state.target, aimed])
 		_check("%s: nel turno del boss l'occhio non c'è più" % who, _eye().size.x == 0.0)
 		_reads("%s: il nome dell'attacco" % who, _duel.get("_attack").display_name, "banner")
 		_reads("%s: quanti colpi e su chi" % who, "su %s" % _hud.state.fighter_name(aimed), "banner")
 		_reads("%s: il bersaglio" % who, "bersaglio", "squad")
-		for key: String in ["A / D", "W / S", "INVIO", "2-5", "chi interviene", "incassa", "ESC"]:
+		for key: String in ["A / D", "W / S", "INVIO", "2-5", "chi interviene", "incassa"]:
 			_reads("%s: tasto %s" % [who, key], key, "meters")
 		_check("%s: niente parata né schivata" % who, not _seen("parata") and not _seen("schivata") and not _seen("SPAZIO"))
+		var left: Array[bool] = [false]
+		_hud.exit_requested.connect(func() -> void: left[0] = true)
+		_press(&"ui_cancel")
+		_check("%s: Esc mentre si interviene non esce dal duello" % who, not left[0] and _hud.state.helping and not _seen("ESC", "meters"))
 		for i: int in count:
 			_reads("%s, tocca al %d: il suo nome" % [who, i + 1], _hud.state.fighter_name(_hud.state.fighter), "name")
 			_reads("%s, tocca al %d: la domanda" % [who, i + 1], "interviene?", "name")
@@ -160,6 +175,10 @@ func _check_places(who: String) -> void:
 	for part: String in ["fan", "name", "boss", "chips", "banner"]:
 		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not rects[part].intersects(_boss_head()), "%s %s" % [rects[part], _boss_head()])
 	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s %s" % [rects["name"], rects["squad"]])
+	for named: Dictionary in _hud.shown_texts("name"):
+		for cell: Dictionary in _hud.shown_texts("squad"):
+			if (named["rect"] as Rect2).grow(-3.0).intersects(cell["rect"]):
+				_check("%s: \"%s\" non è coperto da \"%s\"" % [who, named["text"], cell["text"]], false, "%s %s" % [named["rect"], cell["rect"]])
 	for part: String in ["fan", "squad", "name", "banner"]:
 		var texts: Array[Dictionary] = _hud.shown_texts(part)
 		for a: int in texts.size():
@@ -204,6 +223,9 @@ func _check_scene() -> void:
 	_press(&"move_right")
 	await _settle(4)
 	_check("A / D: la parola passa a un altro", _stage.speaker() == _helper and _hud.state.fighter == _helper)
+	await _settle()
+	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.choice_shot, _helper).eye()))
+	_check("e si vede solo lui", range(-1, 3).all(func(i: int) -> bool: return _stage.figure_of(i).shown == (1.0 if i == _helper else 0.0)))
 	_check("il bersaglio resta illuminato", (_stage.call("_tint_of", target) as Color) == Color.WHITE)
 	_check("niente anelli mentre si sceglie", (_stage.get("_rings") as Array).is_empty())
 	# La tartaruga si mette in mezzo.
@@ -337,7 +359,9 @@ func _check_whole() -> void:
 			await get_tree().process_frame
 			if frames % 5 != 0:
 				continue
-			if _hud.state.is_choosing():
+			if _hud.state.picks_who():
+				_press(&"focus_accept")
+			elif _hud.state.is_choosing():
 				_press(&"pick_%d" % (1 + (frames / 5) % 5))
 			elif _hud.state.ring >= 0:
 				var rings: Array = _stage.get("_rings")
@@ -402,7 +426,9 @@ func _to_help() -> bool:
 		if _hud.state.side == DuelSystem.Side.PLAYER:
 			if was_boss:
 				return false
-			if _hud.state.is_choosing():
+			if _hud.state.picks_who():
+				_press(&"focus_accept")
+			elif _hud.state.is_choosing():
 				_press(&"pick_1")
 	return false
 

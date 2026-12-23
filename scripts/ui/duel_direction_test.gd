@@ -98,6 +98,39 @@ func _check_choice() -> void:
 	await _pause(0.6)
 	_check("cerchio e filo sono su chi sceglie per primo", _is_lit(0))
 	_check("chi aspetta è più scuro, lui no", _tint(0) == Color.WHITE and _tint(1) == _stage.config.waiting_tint and _tint(2) == _stage.config.waiting_tint)
+	# La vista generale: tutti, sporta verso chi si sta guardando.
+	_check("generale: si vedono tutti", _all_seen())
+	for who: int in 3:
+		var view: DuelShot = _camera.aim()
+		_check("generale: la camera si sporge verso il %d" % (who + 1), _stage.speaker() == who and view.origin() == _stage.config.wide_shot and view.look_at.distance_to(_stage.config.leaning(_stage.place_of(who)).look_at) < NEAR, _where())
+		_duel.on_fighter_selected(1)
+		await _pause(0.5)
+	# Invio: addosso a lui, spariscono gli altri. Esc: tornano.
+	_stage.on_overview_changed(false)
+	_check("addosso: gli altri non spariscono di colpo", _stage.figure_of(1).shown > 0.5)
+	await _pause(0.6)
+	_check("addosso: si vede solo lui", _only_seen(0), _where())
+	_stage.on_overview_changed(true)
+	await _pause(0.4)
+	_check("Esc: si rivedono tutti", _all_seen() and _camera.aim().origin() == _stage.config.wide_shot)
+	_stage.on_overview_changed(false)
+	await _pause(0.6)
+	# A chi serve la voce: il boss (resta), un compagno, il domatore, tutti.
+	_stage.on_choice_aims_offered(PackedInt32Array([DuelSystem.AIM_BOSS, 2, 0, DuelSystem.AIM_SQUAD, DuelSystem.AIM_BOSS]))
+	_stage.on_row_watched(0)
+	var before: DuelShot = _camera.aim()
+	_stage.on_row_watched(4)
+	_check("una voce sul boss: la camera non si muove", _camera.aim() == before)
+	for case: Array in [[1, 1, "il compagno"], [2, -1, "il domatore"]]:
+		_stage.on_row_watched(case[0])
+		await _pause(0.5)
+		_check("una voce per %s: la camera va da lui" % case[2], _follows(_camera.aim(), _stage.config.choice_shot, case[1]) and _only_seen(case[1]), _where())
+	_stage.on_row_watched(3)
+	await _pause(0.5)
+	_check("una voce per tutti: si allarga", _camera.aim().origin() == _stage.config.wide_shot and _all_seen())
+	_stage.on_row_watched(0)
+	await _pause(0.5)
+	_check("di nuovo sul boss: torna su chi agisce", _follows(_camera.aim(), _stage.config.choice_shot, 0) and _only_seen(0))
 	_duel.on_fighter_selected(1)
 	var moved: float = 0.0
 	for k: int in 60:
@@ -160,6 +193,7 @@ func _check_action() -> void:
 		_check("%s: dura al massimo %.1f s" % [case[0], limit], took <= limit + FRAME, "%.2f" % took)
 		await _pause(0.7)
 		_check("%s: poi tocca al prossimo" % case[0], _stage.speaker() != who and _is_lit(_stage.speaker()) and _all_home() and _all_apart())
+		_check("%s: e si rivedono tutti" % case[0], _all_seen())
 		_check("%s: il domatore è di nuovo in attesa" % case[0], _sprite(-1) == _stage.config.tamer_idle)
 
 
@@ -365,6 +399,15 @@ func _everyone() -> Array[DuelFigure]:
 	var all: Array[DuelFigure] = [_stage.figure_of(-1)]
 	all.append_array(_stage.get("_fighters") as Array[DuelFigure])
 	return all
+
+
+# Si vedono tutti; oppure solo who (l'ombra compresa, che è un pezzo di lui).
+func _all_seen() -> bool:
+	return _everyone().all(func(figure: DuelFigure) -> bool: return figure.shown == 1.0)
+
+
+func _only_seen(who: int) -> bool:
+	return range(-1, (_stage.get("_fighters") as Array).size()).all(func(i: int) -> bool: return _stage.figure_of(i).shown == (1.0 if i == who else 0.0))
 
 
 # Tutti fermi al loro posto, che è ancora quello dei dati.

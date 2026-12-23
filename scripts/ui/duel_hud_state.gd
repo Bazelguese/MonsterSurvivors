@@ -18,6 +18,8 @@ const LOSS_COLOR: Color = Color(1.0, 0.36, 0.36)
 const GAIN_COLOR: Color = Color(0.4, 0.92, 0.48)
 const SOAK_COLOR: Color = Color(0.5, 0.82, 1.0)
 const BOSS_COLOR: Color = Color(1.0, 0.78, 0.25)
+const WARM_COLOR: Color = Color(1.0, 0.36, 0.3)
+const REACTION_COLOR: Color = Color(0.5, 0.95, 1.0)
 
 var setup: DuelSetup
 var boss: BossData
@@ -93,6 +95,10 @@ var target: int = NO_TARGET
 
 # --- La scelta (vuota mentre un mostro agisce o tocca al boss) ---
 var fighter: int = -1
+## Si guardano tutti per scegliere chi agisce; se no si è addosso a uno.
+var overview: bool = true
+## Chi è nel mirino si vede nella scena (se no lo dice la sua casella).
+var threat_in_view: bool = false
 ## La lista è quella dei bersagli ("su chi?"), per la mossa asking.
 var targeting: bool = false
 var asking: String = ""
@@ -111,6 +117,39 @@ var closes: PackedByteArray = PackedByteArray()
 
 func is_choosing() -> bool:
 	return not names.is_empty() and not ended
+
+
+## Si sceglie chi agisce: la vista generale coi nomi.
+func picks_who() -> bool:
+	return is_choosing() and overview and not targeting and not helping
+
+
+## Si sceglie cosa fa, su chi, o come interviene: il ventaglio.
+func picks_what() -> bool:
+	return is_choosing() and not picks_who()
+
+
+## Perché il mostro adesso non può agire ("" se può).
+func idle_reason(index: int) -> String:
+	if index < can_act.size() and can_act[index] == 1:
+		return ""
+	return "a terra" if knocked.has(index) else "ha agito"
+
+
+## Il meglio che promettono le mosse di chi è scelto: [testo, colore].
+func promises() -> Array[Array]:
+	var seen: Array[Sign] = []
+	for row: int in names.size():
+		if is_usable(row):
+			seen.append_array(signs_of(row))
+	var out: Array[Array] = []
+	if seen.has(Sign.CLOSES):
+		out.append(["può CHIUDERE!", WARM_COLOR])
+	if seen.has(Sign.REACTION):
+		out.append(["reazione", REACTION_COLOR])
+	if seen.has(Sign.WEAK):
+		out.append(["DEBOLE!", BOSS_COLOR])
+	return out
 
 
 ## Vero mentre una mossa si gioca: si vedono solo vita del boss e squadra.

@@ -5,8 +5,9 @@ extends Node3D
 ## pezzi della schermata annotano ogni scritta che disegnano e dove. Poi che
 ## niente esca dallo schermo o copra gli occhi del boss, con 2, 3 e 4 mostri.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_hud.tscn -- --quit-at-end
-## Con --moment=pick2|pick3|pick4|six|who|full|boss|close --shot=<file> fotografa
-## quel momento (serve lo schermo: xvfb-run).
+## Con --moment=wide2|wide3|wide4|pick2|pick3|pick4|six|who|full|boss|close
+## --shot=<file> (e --who=N, chi agisce) fotografa quel momento: wide = la vista
+## generale coi nomi, pick = addosso a chi agisce (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_squadra.tres")
@@ -25,6 +26,7 @@ var _stage: DuelStage
 var _hud: DuelHud
 var _offer: Array = []
 var _marks: Array = []
+var _taking: bool = false
 var _checks: int = 0
 var _failures: int = 0
 
@@ -43,6 +45,7 @@ func _ready() -> void:
 			get_tree().quit()
 			return
 	await _check_bars()
+	await _check_roster()
 	await _check_fan()
 	await _check_all_moves()
 	await _check_targets()
@@ -83,7 +86,8 @@ func _open(setup: DuelSetup) -> void:
 
 
 func _settle(frames: int = SETTLE) -> void:
-	for k: int in frames:
+	# Una foto si fa a pochi fotogrammi al secondo (--fixed-fps 15): ne bastano meno.
+	for k: int in (ceili(frames / 4.0) if _taking else frames):
 		await get_tree().process_frame
 
 
@@ -105,8 +109,11 @@ func _check_bars() -> void:
 		_reads("%s: vita del domatore" % who, "100 / 100")
 		_reads("%s: Focus" % who, "Focus")
 		_reads("%s: All-Out" % who, "60 / 100")
-		for key: String in ["A / D", "W / S", "INVIO", "1-", "Q", "ESC"]:
-			_reads("%s: tasto %s" % [who, key], key)
+		for key: String in ["A / D", "INVIO", "Q", "ESC", "esci"]:
+			_reads("%s, vista generale: tasto %s" % [who, key], key, "meters")
+		await _go_near()
+		for key: String in ["A / D", "W / S", "INVIO", "1-", "Q", "ESC", "vedi tutti"]:
+			_reads("%s, da vicino: tasto %s" % [who, key], key, "meters")
 		for i: int in count:
 			var fighter: DuelFighter = setup.fighters[i]
 			_reads("%s: nome del mostro %d" % [who, i + 1], fighter.monster.name_at(2), "squad")
@@ -172,12 +179,94 @@ func _check_bars() -> void:
 	_all_inside("turno del boss")
 
 
-# --- Il ventaglio e il nome ai piedi (passo 2) ---
+# Dalla vista generale si va addosso a chi è scelto, col tasto vero.
+func _go_near() -> void:
+	if _hud.state.picks_who():
+		_press(&"focus_accept")
+	await _settle()
+
+
+# --- La vista generale: chi agisce (docs/PIANO_ORDINI_DOMATORE.md, passo O1) ---
+
+func _check_roster() -> void:
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _squad(count)
+		await _open(setup)
+		var who: String = "generale, %d mostri" % count
+		_check("%s: niente ventaglio né nome da vicino" % who, _hud.shown_texts("fan").is_empty() and _hud.shown_texts("name").is_empty())
+		for i: int in count:
+			_hud.on_fighter_line_changed(i, "tacche", 3, 5)
+			while _hud.state.fighter != i:
+				_press(&"move_right")
+			await _settle()
+			var label: String = "%s, sul %d" % [who, i + 1]
+			for k: int in count:
+				_reads("%s: nome %d" % [label, k + 1], setup.fighters[k].monster.name_at(2), "roster")
+				_reads("%s: numero %d" % [label, k + 1], str(k + 1), "roster")
+			_reads("%s: le sue tacche" % label, "tacche", "roster")
+			_reads("%s: il tasto per scegliere" % label, "INVIO", "roster")
+			for promise: Array in _hud.state.promises():
+				_reads("%s: cosa promette" % label, promise[0], "roster")
+			_all_inside(label)
+			_apart("roster", label)
+			var rects: Dictionary[String, Rect2] = _hud.part_rects()
+			_check("%s: i nomi sono nello schermo" % label, SCREEN.encloses(rects["roster"]), str(rects["roster"]))
+			for part: String in ["squad", "meters", "chips", "boss"]:
+				_check("%s: i nomi non toccano \"%s\"" % [label, part], not rects["roster"].intersects(rects[part]), "%s, %s" % [rects["roster"], rects[part]])
+			_check("%s: i nomi non coprono gli occhi del boss" % label, not _covers_eyes(rects["roster"]), "%s, testa %s" % [rects["roster"], _head()])
+			# Nessuno della squadra finisce sotto ai nomi, né fuori dallo schermo.
+			for k: int in range(-1, count):
+				var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
+				_check("%s: %s si vede" % [label, "il domatore" if k < 0 else "il mostro %d" % (k + 1)], _stage.is_seen(k) and SCREEN.has_point(at) and not rects["roster"].has_point(at), str(at))
+	# Le mosse promettono cose diverse: le più belle si leggono già da qui.
+	_give_six()
+	await _settle(3)
+	for promise: String in ["può CHIUDERE!", "reazione", "DEBOLE!"]:
+		_reads("generale: %s" % promise, promise, "roster")
+	_all_inside("generale, con le promesse")
+	# Chi non può agire è grigio, e si dice perché.
+	_duel.on_action_chosen(0)
+	_wait_offer()
+	_hud.on_fighter_knocked_out(2)
+	_hud.on_who_can_act_changed(PackedByteArray([1, 1, 0, 0]), 0)
+	await _settle()
+	_check("dopo un'azione si torna alla vista generale", _hud.state.picks_who())
+	_reads("generale: chi ha agito", "ha agito", "roster")
+	_reads("generale: chi è a terra", "a terra", "roster")
+	# I tasti: Invio entra, Esc torna; il numero entra proprio su quel mostro.
+	await _open(_squad(4))
+	var left: Array[int] = []
+	_hud.exit_requested.connect(func() -> void: left.append(1))
+	_press(&"focus_accept")
+	_check("Invio: si va addosso", _hud.state.picks_what() and left.is_empty())
+	_press(&"move_right")
+	_check("A / D da vicino: si passa a un altro, restando vicini", _hud.state.picks_what() and _hud.state.fighter == 1, str(_hud.state.fighter))
+	_press(&"ui_cancel")
+	_check("Esc da vicino: si torna a vedere tutti, senza uscire", _hud.state.picks_who() and left.is_empty())
+	_press(&"pick_4")
+	_check("il numero 4: addosso al quarto", _hud.state.picks_what() and _hud.state.fighter == 3, str(_hud.state.fighter))
+	_press(&"ui_cancel")
+	_press(&"move_down")
+	_check("S nella vista generale: il prossimo", _hud.state.picks_who() and _hud.state.fighter == 0, str(_hud.state.fighter))
+	_press(&"focus_accept")
+	var targets: Array[int] = []
+	_hud.target_chosen.connect(func(target: int) -> void: targets.append(target))
+	_hud.on_support_targets_offered(0, 1, PackedStringArray(["Domatore", "Ciclomeda", "Indietro"]), PackedByteArray([1, 1, 1]))
+	_press(&"ui_cancel")
+	_check("Esc su \"su chi?\": indietro", targets == [2] and left.is_empty(), str(targets))
+	_hud.on_choices_offered.callv(_offer)
+	_press(&"ui_cancel")
+	_press(&"ui_cancel")
+	_check("Esc dalla vista generale: si esce", left == [1], str(left))
+
+
+# --- Il ventaglio e il nome da vicino (passo 2) ---
 
 func _check_fan() -> void:
 	for count: int in [2, 3, 4]:
 		var setup: DuelSetup = _squad(count)
 		await _open(setup)
+		await _go_near()
 		for i: int in count:
 			var who: String = "%d mostri, tocca al %d" % [count, i + 1]
 			_hud.on_fighter_line_changed(i, "tacche", 3, 5)
@@ -213,6 +302,7 @@ func _check_fan() -> void:
 	lone.size = SCREEN.size
 	lone.on_duel_started(_squad(3), _duel.boss)
 	lone.on_choices_offered(0, _offer[1], _offer[2], _offer[3], _offer[4], _offer[5], _offer[6], _offer[7], _offer[8])
+	lone._set_overview(false)
 	await _settle()
 	var fan: Rect2 = lone.part_rects()["fan"]
 	_check("senza scena: il ventaglio si vede tutto", SCREEN.encloses(fan) and fan.size.x > 400.0, str(fan))
@@ -300,6 +390,7 @@ func _check_all_moves() -> void:
 					some.append(load(files[start + i * 4 + k]) as TechniqueData)
 			setup.fighters[i].moves = some
 		await _open(setup)
+		await _go_near()
 		_hud.on_mark_changed(_longest_type())
 		for i: int in 3:
 			while _hud.state.fighter != i:
@@ -324,6 +415,7 @@ func _moves_in(folder: String, out: PackedStringArray) -> void:
 # "Su chi?": lo stesso ventaglio coi bersagli.
 func _check_targets() -> void:
 	await _open(_squad(4))
+	await _go_near()
 	_hud.on_tamer_hp_changed(40, 100)
 	_hud.on_fighter_life_changed(0, 12.0, 90.0)
 	_hud.on_fighter_life_changed(1, 90.0, 90.0)
@@ -369,7 +461,9 @@ func _check_moments() -> void:
 	# Tocca al prossimo: torna tutto.
 	_wait_offer()
 	await _settle()
-	_reads("poi torna il ventaglio", _hud.state.names[0], "fan")
+	_reads("poi tornano i nomi", names[1], "roster")
+	await _go_near()
+	_reads("e da vicino il ventaglio", _hud.state.names[0], "fan")
 	_reads("e il Focus", "Focus", "meters")
 	# Una mossa che chiude: le bande, fino alla scelta dopo.
 	_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0]), PackedByteArray([0, 1, 0, 0, 0]))
@@ -403,12 +497,12 @@ func _check_moments() -> void:
 	_hud.on_fighter_knocked_out(1)
 	_hud.on_all_out_resolved(300)
 	await _settle()
-	_check("All-Out: bande, e il ventaglio sparisce", _hud.bands() == 1.0 and _hud.shown_texts("fan").is_empty())
+	_check("All-Out: bande, e il ventaglio sparisce", _hud.bands() == 1.0 and _hud.shown_texts("fan").is_empty() and _hud.shown_texts("roster").is_empty())
 	_duel.start(_squad(3))
 	await _settle()
 	_check("R a metà: niente bande", _hud.bands() == 0.0)
 	_check("R a metà: niente scudo, segno o KO di prima", not _seen("annulla un colpo") and not _seen("segno") and not _seen("KO"))
-	_reads("R a metà: il ventaglio c'è", _hud.state.names[0], "fan")
+	_reads("R a metà: i nomi ci sono", names[0], "roster")
 	# Il turno del boss, giocato davvero.
 	for k: int in 3:
 		_duel.on_action_chosen(0)
@@ -584,7 +678,13 @@ func _longest_type() -> TypeData:
 # Un momento della schermata, fotografato: scelta con 2, 3 o 4 mostri, sei voci,
 # "su chi?", boss pieno di stati, turno del boss, mossa che chiude.
 func _take_shots(moment: String, file: String) -> void:
-	await _open(_squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("pick") else 4))
+	_taking = true
+	await _open(_squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("pick") or moment.begins_with("wide") else 4))
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--who="):
+			_duel.on_fighter_picked(arg.trim_prefix("--who=").to_int())
+	if moment not in ["boss", "close"] and not moment.begins_with("wide"):
+		await _go_near()
 	_duel.set_process(true)
 	_duel.waits_for_scene = true
 	match moment:

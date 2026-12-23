@@ -57,3 +57,23 @@ static func between(from: DuelShot, to: DuelShot, share: float) -> DuelShot:
 	shot.fov = lerpf(from.fov, to.fov, share)
 	shot.roll = lerpf(from.roll, to.roll, share)
 	return shot
+
+
+## Quanto è lontano dalla camera un punto, lungo il suo sguardo.
+func depth_of(point: Vector3) -> float:
+	return (point - eye()).dot(-view().z)
+
+
+## Dove si vede una figura in piedi (il disegno è un quadrato di lato side, il
+## corpo ne occupa la parte body in larghezza): 1 = mezza altezza dello schermo,
+## lo zero in mezzo, y in su. Vuoto se è dietro la camera.
+func seen(feet: Vector3, side: float, body: float) -> Rect2:
+	var basis: Basis = view()
+	var middle: Vector3 = feet + basis.y * side * 0.5
+	var depth: float = depth_of(middle)
+	if depth <= 0.1:
+		return Rect2()
+	var scale: float = 1.0 / (depth * tan(deg_to_rad(fov) * 0.5))
+	var at: Vector2 = Vector2((middle - eye()).dot(basis.x), (middle - eye()).dot(basis.y)) * scale
+	var half: Vector2 = Vector2(side * body * 0.5, side * 0.42) * scale
+	return Rect2(at - half, half * 2.0)

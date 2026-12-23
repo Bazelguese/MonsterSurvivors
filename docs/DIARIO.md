@@ -4037,3 +4037,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scritto** `docs/PIANO_ORDINI_DOMATORE.md`, passi O1-O3: mostri ad arco davanti al domatore, vista generale più dall'alto, camera addosso a chi si sceglie, un ordine del domatore per giro. Foto in `docs/bozze/ordini_domatore/`, fatte nel gioco vero con posti e inquadrature di prova.
 - **Nel gioco non è cambiato niente.** Aspetta il suo ok; O1 viene prima di N3.
 - **Trovato scrivendolo**: la serie "stesso elemento" dello Specialista non può funzionare con linee a un elemento solo; nel progetto c'è un ordine diverso, da confermare.
+
+## 2026-12-23 — Duello: gruppo ad arco e telecamera addosso (passo O1)
+
+- **Chiesto da Davide**: "Approvo, parti da O1", sul progetto `docs/PIANO_ORDINI_DOMATORE.md`.
+- **Fatto.** I mostri stanno ad arco davanti al domatore. Il tuo turno parte da una vista generale, coi nomi a destra; Invio entra addosso a chi hai scelto, con solo lui e il boss in vista. Scorrendo le mosse la camera si sposta se la mossa serve a un compagno o a tutti. Esc torna indietro. Nel turno del boss la camera mostra chi è nel mirino, poi va addosso a chi può intervenire. Se chi è nel mirino non si vede, l'occhio rosso sta nella sua casella.
+- **Scelte di Claude**: durante mosse e colpi si fa da parte chi coprirebbe chi agisce, gli occhi del boss o la strada del colpo; i mostri che tirano da lontano restano sempre inquadrati; inquadrature di All-Out, sostegno e vittoria un po' più larghe; durante la scelta dell'intervento Esc non esce più dal duello.
+- **Corretto**: gli scudi potevano riaccendersi nella scena della vittoria.
+- **Verificato**: tutte le prove del duello, foto con 2, 3 e 4 mostri, filmati di mosse e momenti forti, un duello intero nel gioco vero giocato dal bot coi tasti.
+- **Aperto**: il giudizio di Davide; O2 (gli ordini) parte solo col suo ok. Fluidità sul suo PC ancora da sapere.

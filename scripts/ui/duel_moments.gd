@@ -48,10 +48,10 @@ func enter() -> void:
 	stage.occupy(times.x + times.y + times.z)
 
 
-# La camera arretra fino alla scelta, il boss si ricompone.
+# La camera arretra fino alla generale, il boss si ricompone.
 func _step_back(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
-	stage.camera().go(config.choice_shot, seconds, 1.0)
+	stage.camera().go(config.wide_shot, seconds, 1.0)
 	stage.boss_figure().hop_home(0.0, config.dim_seconds)
 	stage.light_eyes(1.0, config.dim_seconds)
 	stage.later(seconds, func() -> void: _entering = false)
@@ -194,7 +194,7 @@ func counter(fighter: int, color: Color) -> void:
 func fallen(fighter: int) -> void:
 	_waiting = func() -> void:
 		var config: DuelStageConfig = stage.numbers()
-		stage.look(stage.shot_on(config.fallen_shot, fighter), config.close_seconds)
+		stage.look(stage.shot_on(config.fallen_shot, fighter), config.close_seconds, fighter)
 		stage.slow(config.parry_slow)
 		stage.title_shown.emit(stage.name_of(fighter), "è a terra", config.threat_color, config.fallen_seconds)
 		stage.occupy(config.fallen_seconds)
@@ -206,7 +206,7 @@ func saved(fighter: int, title: String, saved_tamer: bool) -> void:
 	_waiting = func() -> void:
 		var config: DuelStageConfig = stage.numbers()
 		var figure: DuelFigure = stage.figure_of(fighter)
-		stage.look(config.squad_shot if saved_tamer else stage.shot_on(config.fallen_shot, fighter), config.close_seconds)
+		stage.look(config.squad_shot if saved_tamer else stage.shot_on(config.fallen_shot, fighter), config.close_seconds, DuelStage.EVERYONE if saved_tamer else fighter)
 		stage.title_shown.emit(title, "salva il domatore: torna alla prima forma" if saved_tamer else "si salva: torna alla prima forma", DuelStage.SHIELD_COLOR, config.saved_seconds)
 		stage.sparks().flash(Kind.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, config.saved_seconds * 0.7)
 		if saved_tamer:

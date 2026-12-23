@@ -3,8 +3,8 @@ extends Node
 ## con --duel, passo V11 della vita dei mostri). Lo aggiunge la partita
 ## automatica alla radice dell'albero, così resta vivo quando si apre la scena
 ## del duello (scenes/boss_duel_run.tscn). Lì gioca coi tasti, come una persona:
-## - guarda i mostri che devono ancora agire (D): se uno ha una riga accesa
-##   ("CHIUDE!") usa quella;
+## - nella vista generale guarda i mostri che devono ancora agire (D): se uno ha
+##   una riga accesa ("CHIUDE!") gli va addosso (Invio) e usa quella;
 ## - altrimenti sceglie coi tasti 1-6: l'All-Out (Q) quando è pieno; poi la mossa
 ##   pagabile col confronto migliore (debole > neutro > resiste), a parità prima
 ##   chi prepara, poi chi spinge, e cambiando mossa ogni volta; l'attacco base
@@ -195,6 +195,13 @@ func _on_duel_started(setup: DuelSetup, _boss: BossData) -> void:
 	_log("SQUADRA NEL DUELLO: %s; domatore %d/%d, Focus %.0f, All-Out %.0f" % ["; ".join(lines), setup.tamer_hp, setup.tamer_max_hp, setup.focus, setup.all_out_charge])
 
 
+# Dalla vista generale si va addosso al mostro scelto, come farebbe una persona.
+func _go_near() -> void:
+	var huds: Array[Node] = get_tree().root.find_children("*", "DuelHud", true, false)
+	if not huds.is_empty() and (huds[0] as DuelHud).state.picks_who():
+		_tap(KEY_ENTER)
+
+
 func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
 	_offers += 1
 	_names = names
@@ -217,6 +224,7 @@ func _choose() -> void:
 	if not _force_base and lit > 0:
 		_looked = 0
 		_moves_used += 1
+		_go_near()
 		_tap(PICK_KEYS[mini(lit, PICK_KEYS.size() - 1)])
 		return
 	# Nessuna chiusura qui: guarda gli altri prima di decidere.
@@ -225,6 +233,7 @@ func _choose() -> void:
 		_tap(KEY_D)
 		return
 	_looked = 0
+	_go_near()
 	if _force_base:
 		_force_base = false
 		_base_attacks += 1

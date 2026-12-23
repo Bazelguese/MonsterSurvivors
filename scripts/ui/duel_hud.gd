@@ -3,8 +3,8 @@ extends Control
 ## La schermata del duello col boss (docs/PIANO_REGIA_DUELLO.md, sezione 4).
 ## Ascolta i segnali del duello, tiene il conto in un DuelHudState e lo fa
 ## disegnare ai suoi pezzi (DuelHudPart): targa e foglietti del boss, ventaglio
-## delle mosse, nome ai piedi di chi ha la parola, squadra, misure e tasti, chi è
-## di turno. Disegna da sé le bande da cinema, le scritte volanti e il
+## delle mosse, nomi per scegliere chi agisce, nome di chi agisce, squadra, misure
+## e tasti, chi è di turno. Disegna da sé le bande da cinema, le scritte volanti e il
 ## risultato. Legge i tasti e li manda al duello con i segnali; non decide
 ## niente. Misure e tempi in DuelHudConfig (data/config/duel_hud.tres).
 
@@ -14,6 +14,13 @@ signal action_chosen(choice: int)
 signal target_chosen(target: int)
 ## Passa a un altro mostro fra quelli che devono ancora agire (-1 o +1).
 signal fighter_selected(step: int)
+## Passa proprio a questo mostro, se può ancora agire.
+signal fighter_picked(fighter: int)
+## Si guardano tutti per scegliere chi agisce, o si è addosso a uno per
+## scegliere cosa fa (docs/PIANO_ORDINI_DOMATORE.md, sezione 3).
+signal overview_changed(on: bool)
+## Il cursore è su un'altra voce: la camera va da chi le serve.
+signal row_watched(row: int)
 ## Regia (G2): Invio premuto o lasciato: tenuto, le scene vanno più in fretta.
 signal hurry_changed(held: bool)
 ## Invio mentre il boss entra in scena: l'entrata si salta.
@@ -102,6 +109,7 @@ func _ready() -> void:
 	_add_part("chips", DuelBossChips.new())
 	_add_part("name", DuelNameTag.new())
 	_add_part("fan", DuelFan.new())
+	_add_part("roster", DuelRoster.new())
 	_add_part("squad", DuelSquadStrip.new())
 	_add_part("meters", DuelMeters.new())
 	_add_part("banner", DuelBanner.new())
@@ -163,7 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		restart_requested.emit()
 		return
 	if event.is_action_pressed(&"ui_cancel"):
-		exit_requested.emit()
+		_step_back()
 		return
 	if state.entering:
 		if event.is_action_pressed(&"focus_accept"):
@@ -188,6 +196,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not state.is_choosing():
 		return
+	var down: int = int(event.is_action_pressed(&"move_down")) - int(event.is_action_pressed(&"move_up"))
+	if state.picks_who():
+		_pick_who(event, down)
+		return
 	for pick: int in PICK_ACTIONS.size():
 		if event.is_action_pressed(PICK_ACTIONS[pick]):
 			if pick < state.names.size():
@@ -195,14 +207,48 @@ func _unhandled_input(event: InputEvent) -> void:
 				_changed()
 				_choose(pick)
 			return
-	if event.is_action_pressed(&"move_up"):
-		state.cursor = posmod(state.cursor - 1, state.names.size())
+	if down != 0:
+		state.cursor = posmod(state.cursor + down, state.names.size())
 		_changed()
-	elif event.is_action_pressed(&"move_down"):
-		state.cursor = posmod(state.cursor + 1, state.names.size())
-		_changed()
+		row_watched.emit(state.cursor)
 	elif event.is_action_pressed(&"focus_accept"):
 		_choose(state.cursor)
+
+
+# La vista generale: W e S scorrono i nomi come A e D; Invio (o il numero) va
+# addosso a chi è scelto.
+func _pick_who(event: InputEvent, down: int) -> void:
+	if down != 0:
+		fighter_selected.emit(down)
+		return
+	for pick: int in PICK_ACTIONS.size():
+		if event.is_action_pressed(PICK_ACTIONS[pick]):
+			fighter_picked.emit(pick)
+			if state.fighter == pick:
+				_set_overview(false)
+			return
+	if event.is_action_pressed(&"focus_accept"):
+		_set_overview(false)
+
+
+# Esc: dal bersaglio alle mosse, dalle mosse alla vista generale, da lì si esce.
+# Mentre si interviene non fa niente: uscire per sbaglio perderebbe la partita.
+func _step_back() -> void:
+	if state.targeting and state.is_choosing():
+		target_chosen.emit(state.names.size() - 1)
+	elif state.picks_what():
+		if not state.helping:
+			_set_overview(true)
+	else:
+		exit_requested.emit()
+
+
+func _set_overview(on: bool) -> void:
+	if state.overview == on:
+		return
+	state.overview = on
+	overview_changed.emit(on)
+	_changed()
 
 
 # La voce scelta: una mossa, o (V10) il bersaglio di una Difesa.
@@ -277,6 +323,7 @@ func on_turn_changed(side: int, round: int) -> void:
 		state.can_act = PackedByteArray()
 		state.fighter = -1
 		state.attack_hits = 0
+		_set_overview(true)
 	else:
 		state.clear_choice()
 	state.helped = PackedByteArray()
@@ -332,6 +379,7 @@ func on_support_targets_offered(_fighter_index: int, choice: int, names: PackedS
 	state.notes.resize(count)
 	state.cursor = maxi(usable.find(1), 0)
 	_changed()
+	row_watched.emit(state.cursor)
 
 
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
@@ -421,6 +469,10 @@ func on_threat_changed(target: int) -> void:
 
 ## Da collegare al segnale threat_anchor_changed della scena.
 func on_threat_anchor_changed(at: Vector2) -> void:
+	var seen: bool = at.is_finite() and Rect2(0.0, 0.0, 1.0, 1.0).has_point(at)
+	if seen != state.threat_in_view:
+		state.threat_in_view = seen
+		_changed()
 	(_parts["eye"] as DuelThreatEye).look_at_head(at)
 
 
@@ -471,6 +523,8 @@ func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
 ## voce, il ventaglio lascia vedere la scena. Se la mossa chiude, le bande.
 func on_action_confirmed(fighter_index: int, choice: int, _element: TypeData, hits_boss: bool) -> void:
 	_struck = hits_boss
+	# Dopo l'azione si torna a scegliere chi agisce.
+	_set_overview(true)
 	var moves: Array[TechniqueData] = state.setup.fighters[fighter_index].moves
 	var later: bool = choice > 0 and choice <= moves.size() and DuelMoveData.strikes_later(moves[choice - 1])
 	_cinema = choice < state.closes.size() and state.closes[choice] == 1 and not later
@@ -546,6 +600,7 @@ func on_all_out_changed(charge: float, maximum: float) -> void:
 
 ## Da collegare al segnale all_out_incoming del duello: la scena è tutta loro.
 func on_all_out_incoming() -> void:
+	_set_overview(true)
 	_cinema = true
 	_hide_choice()
 
@@ -820,7 +875,6 @@ func on_anchors_changed(boss: Vector2, tamer: Vector2) -> void:
 	# Col boss vicino la testa è in alto, sotto la sua targa: le scritte gli
 	# vanno a sinistra invece che sugli occhi (a destra c'è la luna).
 	_beside = maxf(BOSS_POPUP_TOP - (boss.y - 0.03), 0.0) * config.popup_beside
-	(_parts["name"] as DuelNameTag).keep_off(tamer.x)
 	_boss_popup = Vector2(clampf(boss.x - _beside, 0.2, 0.85), clampf(boss.y - 0.03, BOSS_POPUP_TOP, 0.6))
 	_tamer_popup = Vector2(clampf(tamer.x, 0.12, 0.6), clampf(tamer.y - 0.08, 0.26, 0.6))
 
@@ -830,11 +884,9 @@ func on_target_anchor_changed(at: Vector2) -> void:
 	_target_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.06, 0.26, 0.6))
 
 
-## Da collegare al segnale front_anchor_changed della scena: i piedi di chi ha
-## la parola. Nome e ventaglio ci stanno attaccati.
+## Da collegare al segnale front_anchor_changed della scena: i piedi di chi si
+## guarda. Le scritte su di lui nascono lì sopra.
 func on_front_anchor_changed(at: Vector2) -> void:
-	(_parts["name"] as DuelNameTag).stand_at(at)
-	(_parts["fan"] as DuelFan).stand_at(at)
 	_speaker_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.24, 0.28, 0.6))
 
 

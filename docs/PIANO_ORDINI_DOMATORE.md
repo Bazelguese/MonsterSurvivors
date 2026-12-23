@@ -1,6 +1,6 @@
 # Il duello: gruppo, telecamera vicina e ordini del domatore
 
-*Progetto e piano a passi, 2026-12-23. **Da approvare da Davide.** Le richieste sono di Davide, la forma è la proposta di Claude; i dettagli che Davide non ha ancora visto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23. **Approvato da Davide lo stesso giorno** ("Approvo, parti da O1"), compreso l'ordine "Stesso elemento" dello Specialista. **Fatto O1**, che aspetta il suo giudizio. Le richieste sono di Davide, la forma è la proposta di Claude; i dettagli che Davide non ha ancora visto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 ## 1. A cosa serve
 
@@ -45,6 +45,8 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 **Nel turno del boss** non si passa dalla generale, per non spezzare il ritmo. La telecamera mostra chi è nel mirino, poi va addosso a chi può intervenire. Quando i colpi partono va su chi li prende e resta ferma, come adesso.
 
 **Niente si perde.** Se chi è nel mirino non è inquadrato, l'occhio rosso si vede nella sua casella in basso. Vita, scudi e stati della squadra restano sempre nelle caselle.
+
+**Cambiato costruendolo (O1, scelte di Claude).** Quando parte una mossa o un colpo tornano tutti, tranne chi starebbe davanti a chi agisce, davanti agli occhi del boss o sulla strada del colpo: senza, un compagno nascondeva la scena. Mentre scegli come intervenire Esc non fa niente: prima usciva dal duello. I posti nei dati sono un po' diversi da quelli della sezione 8.
 
 ## 4. Gli ordini del domatore
 
@@ -93,7 +95,7 @@ Un passo alla volta: dopo ognuno provi e mi dici se andare avanti.
 
 | Passo | Cosa si fa | Cosa vedi |
 | --- | --- | --- |
-| **O1** | Il gruppo ad arco, la vista generale, la telecamera addosso, nei due turni | **Si gioca già così.** Il domatore non si può ancora scegliere |
+| **O1** | Il gruppo ad arco, la vista generale, la telecamera addosso, nei due turni | **Si gioca già così.** Il domatore non si può ancora scegliere. *Fatto il 2026-12-23* |
 | **O2** | Gli ordini: regole, menu, carte | Il domatore agisce |
 | **O3** | Le scene degli ordini, l'equilibrio, `DESIGN.md` | Tutto animato e misurato |
 

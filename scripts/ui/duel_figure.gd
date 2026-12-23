@@ -44,6 +44,12 @@ var bend: float = 0.0
 var crush: Vector2 = Vector2.ONE
 ## La forma a riposo: il boss a terra resta schiacciato.
 var rest_squash: Vector2 = Vector2.ONE
+## Quanto si vede (0 = sparita, con la sua ombra).
+var shown: float = 1.0:
+	set(value):
+		shown = value
+		for part: MeshInstance3D in [self, _shadow]:
+			(part.material_override as ShaderMaterial).set_shader_parameter(&"gone", 1.0 - shown)
 
 var _config: DuelStageConfig
 var _view: Basis = Basis.IDENTITY
@@ -55,6 +61,9 @@ var _motion: Tween
 ## Un movimento per ogni stato che cambia (steso, sottoterra).
 var _states: Dictionary = {}
 var _dimming: Tween
+## Sta sparendo o tornando: quanto si vedrà alla fine.
+var _appearing: Tween
+var _shown_wanted: float = 1.0
 var _recoiling: Tween
 var _tint: Color = Color.WHITE
 
@@ -351,6 +360,26 @@ func flash(delay: float, color: Color = FLASH) -> void:
 	motion.tween_interval(delay)
 	motion.tween_method(light_up, 0.0, 0.85 * _config.flash_strength, 0.03)
 	motion.tween_method(light_up, 0.85 * _config.flash_strength, 0.0, 0.2)
+
+
+## Sparisce o torna in seconds secondi, senza fermare quello che stava facendo.
+func appear(on: bool, seconds: float) -> void:
+	var goal: float = 1.0 if on else 0.0
+	if goal == _shown_wanted:
+		return
+	_shown_wanted = goal
+	if _appearing != null and _appearing.is_valid():
+		_appearing.kill()
+	if seconds <= 0.0 or not is_inside_tree():
+		shown = goal
+		return
+	_appearing = _run()
+	_appearing.tween_property(self, ^"shown", goal, seconds)
+
+
+## Vero se si vede, o sta tornando.
+func is_present() -> bool:
+	return _shown_wanted > 0.5
 
 
 ## La tinta della figura, subito o in seconds secondi.

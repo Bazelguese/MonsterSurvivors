@@ -23,12 +23,14 @@ func _keys() -> Array[Array]:
 		return [["ESC", "esci"]]
 	var pick: String = "W / S + INVIO"
 	var numbers: String = "1-%d" % maxi(state.names.size(), 1)
+	if state.picks_who():
+		return [["A / D", "chi agisce"], ["INVIO", "scegli la mossa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
 	if state.targeting:
-		return [[pick, "oppure"], [numbers, "su chi"], ["ESC", "esci"]]
+		return [[pick, "oppure"], [numbers, "su chi"], ["ESC", "indietro"]]
 	if state.helping:
-		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"], ["ESC", "esci"]]
-	var keys: Array[Array] = [[pick, "oppure"], [numbers, "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
-	keys.push_front(["A / D", "chi agisce"])
+		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+	var keys: Array[Array] = [[pick, "oppure"], [numbers, "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "vedi tutti"]]
+	keys.push_front(["A / D", "un altro"])
 	return keys
 
 

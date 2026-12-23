@@ -113,6 +113,11 @@ func needs_target() -> bool:
 	return false
 
 
+## Vero se non tocca il boss ed è tutta per la squadra.
+func serves_squad() -> bool:
+	return not strikes() and not effects.is_empty() and effects.all(func(effect: DuelMoveEffect) -> bool: return effect.for_squad())
+
+
 ## Il primo effetto di questo tipo, o null.
 func effect_of(kind: DuelMoveEffect.Kind) -> DuelMoveEffect:
 	for effect: DuelMoveEffect in effects:

@@ -1,6 +1,6 @@
 class_name DuelFan
 extends DuelHudPart
-## Il ventaglio delle mosse, accanto a chi ha la parola e sotto il boss. La voce
+## Il ventaglio delle mosse, sotto il boss: chi agisce si vede da vicino a sinistra. La voce
 ## col cursore è una carta grande e chiara con tutto quello che c'è da sapere;
 ## le altre sono strisce scure con numero, nome, danno, costo e un segno solo.
 ## Per "su chi?" ci sono i bersagli al posto delle mosse; nel turno del boss i
@@ -18,8 +18,6 @@ const STRIP_SMALLEST: int = 15
 const CARD_LEFT: float = 106.0
 const CARD_RIGHT: float = 34.0
 
-## Dove ha i piedi chi ha la parola (0-1 sullo schermo; INF = nessuna scena l'ha detto).
-var _front: Vector2 = Vector2.INF
 ## Quanto è aperta come carta ogni voce (0-1).
 var _raised: PackedFloat32Array = PackedFloat32Array()
 ## Di chi è il ventaglio che si vede: se cambia, si riapre.
@@ -27,7 +25,7 @@ var _whose: Array = []
 
 
 func wanted() -> bool:
-	return state.is_choosing()
+	return state.picks_what()
 
 
 func _open_time() -> float:
@@ -36,7 +34,7 @@ func _open_time() -> float:
 
 func refresh() -> void:
 	super()
-	var whose: Array = [state.fighter, state.targeting, state.helping]
+	var whose: Array = [state.fighter, state.targeting, state.helping, state.overview]
 	if state.is_choosing() and whose != _whose:
 		_whose = whose
 		_open = 0.0
@@ -49,12 +47,6 @@ func refresh() -> void:
 	_place()
 
 
-## I piedi di chi ha la parola, da 0 a 1 sullo schermo.
-func stand_at(at: Vector2) -> void:
-	_front = at
-	_place()
-
-
 func _opening() -> void:
 	_place()
 
@@ -62,10 +54,7 @@ func _opening() -> void:
 func _place() -> void:
 	if config == null:
 		return
-	var at: Vector2 = (_front if _front.is_finite() else config.front_default) * get_viewport_rect().size + config.fan_offset
-	var height: float = _height()
-	at.x = clampf(at.x, config.fan_room.position.x, config.fan_room.end.x - config.card_size.x)
-	at.y = clampf(at.y - height * 0.5, config.fan_room.position.y, maxf(config.fan_room.end.y - height, config.fan_room.position.y))
+	var at: Vector2 = Vector2(config.fan_room.position.x, maxf(config.fan_room.get_center().y - _height() * 0.5, config.fan_room.position.y))
 	position = at - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 90.0, 0.0)
 
 
@@ -279,7 +268,7 @@ func _sign_color(row: int, sign: DuelHudState.Sign) -> Color:
 		DuelHudState.Sign.CLOSES:
 			return WARM
 		DuelHudState.Sign.REACTION:
-			return Color(0.5, 0.95, 1.0)
+			return DuelHudState.REACTION_COLOR
 		DuelHudState.Sign.WEAK:
 			return GOLD
 	return GREY

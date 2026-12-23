@@ -35,7 +35,7 @@ func setup(config: DuelStageConfig) -> void:
 	var reach: float = config.front_radius * GLOW_ROOM * 2.0
 	_circle = _plane(Vector2(reach, reach), FRONT_SHADER)
 	_thread = _plane(Vector2(1.0, config.thread_width), THREAD_SHADER)
-	_at = config.front()
+	_at = config.tamer_at
 	_at_wanted = _at
 	_lay()
 	_show()
