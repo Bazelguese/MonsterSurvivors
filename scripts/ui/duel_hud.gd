@@ -51,6 +51,10 @@ const KO_COLOR: Color = Color(0.55, 0.55, 0.62)
 ## Dove compaiono le scritte: sul boss e sul domatore (frazioni dello schermo).
 const BOSS_POPUP_START: Vector2 = Vector2(0.7, 0.27)
 const TAMER_POPUP_START: Vector2 = Vector2(0.2, 0.36)
+## Dove si legge l'ordine: ferma, perché la camera va dove l'ordine agisce.
+const ORDER_POPUP: Vector2 = Vector2(0.19, 0.2)
+## Sopra chi si rialza: la scena lo inquadra sempre lì.
+const RESCUED_POPUP: Vector2 = Vector2(0.56, 0.16)
 const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
@@ -81,6 +85,12 @@ var _beside_now: float = 0.0
 ## Vero se l'ultima azione ha colpito il boss.
 var _struck: bool = true
 var _tamer_popup: Vector2 = TAMER_POPUP_START
+## Cosa dà l'ordine del domatore alla mossa appena confermata ("" = niente).
+var _paid: String = ""
+## Il Focus che sta per tornare: si scrive quando arriva davvero.
+var _focus_coming: String = ""
+## Sta per rialzarsi un mostro per l'ordine Soccorri.
+var _rescuing: bool = false
 var _target_popup: Vector2 = TAMER_POPUP_START
 ## Sopra chi ha la parola, e dove stava l'ultimo che è intervenuto.
 var _speaker_popup: Vector2 = TAMER_POPUP_START
@@ -414,12 +424,13 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 
 
 ## Da collegare al segnale order_given del duello: il domatore parla.
-func on_order_given(order: DuelOrderData, _target: int) -> void:
+func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
 	_struck = false
-	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, _tamer_popup, 58, On.TAMER)
+	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, ORDER_POPUP, 58, On.NOBODY)
+	_rescuing = order.kind == DuelOrderData.Kind.RESCUE
 	for row: DuelOrders.Row in state.order_rows:
 		if row.order == order and order.kind == DuelOrderData.Kind.FOCUS:
-			_add_popup(row.effect, DuelHudPart.FOCUS, _tamer_popup + Vector2(0.0, 0.08), 38, On.TAMER)
+			_focus_coming = row.effect
 	_set_overview(true)
 	_hide_choice()
 
@@ -433,6 +444,7 @@ func on_order_active_changed(text: String) -> void:
 ## Da collegare al segnale choice_boosts_offered del duello.
 func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 	state.boosts = texts
+	_paid = ""
 
 
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
@@ -577,6 +589,8 @@ func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
 ## voce, il ventaglio lascia vedere la scena. Se la mossa chiude, le bande.
 func on_action_confirmed(fighter_index: int, choice: int, _element: TypeData, hits_boss: bool) -> void:
 	_struck = hits_boss
+	if choice >= 0 and choice < state.boosts.size():
+		_paid = state.boosts[choice]
 	# Dopo l'azione si torna a scegliere chi agisce.
 	_set_overview(true)
 	var moves: Array[TechniqueData] = state.setup.fighters[fighter_index].moves
@@ -598,6 +612,10 @@ func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, da
 		_add_popup("DEBOLE!", WEAK_COLOR, _boss_popup + Vector2(0.0, -0.07), 40)
 	elif matchup < 0:
 		_add_popup("resiste", RESIST_COLOR, _boss_popup + Vector2(0.0, -0.07), 34)
+	# La mossa ha usato l'ordine del domatore: si dice una volta.
+	if not _paid.is_empty():
+		_add_popup(_paid, ALL_OUT_COLOR, _boss_popup + Vector2(0.0, 0.08), 40)
+		_paid = ""
 	_hide_choice()
 
 
@@ -666,6 +684,9 @@ func on_all_out_resolved(damage: int) -> void:
 
 
 func on_focus_changed(focus: float, maximum: float) -> void:
+	if not _focus_coming.is_empty():
+		_add_popup(_focus_coming, DuelHudPart.FOCUS, _tamer_popup + Vector2(0.0, 0.08), 44, On.TAMER)
+		_focus_coming = ""
 	state.focus = focus
 	state.focus_max = maxf(maximum, 1.0)
 	_changed()
@@ -834,6 +855,10 @@ func on_fighter_knocked_out(fighter: int) -> void:
 ## Da collegare al segnale fighter_revived del duello.
 func on_fighter_revived(fighter: int) -> void:
 	state.knocked.erase(fighter)
+	if _rescuing:
+		_rescuing = false
+		_add_popup("IN PIEDI!", MONSTER_HP_COLOR, RESCUED_POPUP, 54, On.NOBODY)
+		return
 	_add_popup("IN PIEDI!", MONSTER_HP_COLOR, _tamer_popup, 44, On.TAMER)
 	_changed()
 

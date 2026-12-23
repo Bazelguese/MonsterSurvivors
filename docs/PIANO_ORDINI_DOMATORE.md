@@ -1,6 +1,6 @@
 # Il duello: gruppo, telecamera vicina e ordini del domatore
 
-*Progetto e piano a passi, 2026-12-23. **Approvato da Davide lo stesso giorno** ("Approvo, parti da O1"), compreso l'ordine "Stesso elemento" dello Specialista. **Fatto O1**, che aspetta il suo giudizio. Le richieste sono di Davide, la forma è la proposta di Claude; i dettagli che Davide non ha ancora visto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23. **Approvato da Davide lo stesso giorno** ("Approvo, parti da O1"), compreso l'ordine "Stesso elemento" dello Specialista. **Fatti O1, O2 e O3** (tutti il 2026-12-23): il piano è finito e aspetta il suo giudizio. Le richieste sono di Davide, la forma è la proposta di Claude; i dettagli che Davide non ha ancora visto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 ## 1. A cosa serve
 
@@ -69,7 +69,7 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 | Classe | Ordine | Cosa fa |
 | --- | --- | --- |
 | **Cacciatore** (2 mostri) | **Punta il debole** | In questo giro, il prossimo colpo su una debolezza riempie una tacca di Squilibrio in più |
-| **Stratega** (3 mostri) | **Tutti insieme** | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +30% |
+| **Stratega** (3 mostri) | **Tutti insieme** | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50% (era +30%: alzato al passo O3) |
 | **Specialista** (4 mostri) | **Stesso elemento** | La prossima mossa prende l'elemento di quella appena fatta e fa +20% |
 
 **Lo Specialista è diverso da come te l'avevo detto.** In chat avevo proposto "le mosse dello stesso elemento crescono una dopo l'altra". Guardando i dati non funziona: le otto linee hanno un elemento ciascuna e quasi tutte le loro mosse sono di quello, quindi quattro mostri diversi non farebbero mai una serie. È lo stesso problema che `DESIGN.md` segna già come aperto per la partita. Con "Stesso elemento" la serie la crea il domatore: se il primo ha colpito una debolezza, la colpisce anche il secondo. In cambio non scatta la reazione. Serve che qualcuno abbia già agito in quel giro.
@@ -81,6 +81,18 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 ## 5. L'equilibrio
 
 Il boss è già debole contro le squadre cresciute, e gli ordini aiutano ancora la squadra. Al passo O3 si misura con tanti duelli automatici, con e senza ordini, per 2, 3 e 4 mostri. Se serve si alza la vita del boss, non si indeboliscono gli ordini **(scelta mia)**. Il duello deve restare fra 5 e 9 giri.
+
+**Misurato al passo O3** (2026-12-23, 60 duelli a caso per riga, stadio 3, Potenza 2 per il moltiplicatore della classe, un finto giocatore che sceglie bene). La vita del boss è salita da 1500 a **2000**.
+
+| Classe | Vinti | Giri (metà dei duelli) | Senza ordini |
+| --- | --- | --- | --- |
+| Cacciatore, 2 mostri | circa 8 su 10 | 5-7 | circa 5 su 10 |
+| Stratega, 3 mostri | sempre | 5-7 | sempre |
+| Specialista, 4 mostri | sempre | 5-7 | quasi sempre |
+
+Ordine per ordine: "Tutti insieme" a +30% rendeva meno di Concentrati, a +50% fa pari. "Punta il debole" rende alternato a Concentrati. **"Stesso elemento" resta debole** anche a +80%: con 4 mostri il Focus finisce presto e metà delle azioni sono attacchi base, che l'ordine non tocca; per renderlo utile va cambiata la regola, non il numero (decide Davide).
+
+**Le scene (O3, scelte di Claude).** Ogni ordine comincia col domatore da vicino che alza la mano, poi la camera va dove l'ordine agisce, 1-2 secondi in tutto. Concentrati: la luce gli si raccoglie addosso ed esplode. Soccorri: la camera scende su chi è a terra, che si rialza nella luce verde. Punta il debole: un mirino si chiude sul boss. Tutti insieme: i mostri saltano uno dopo l'altro nella luce d'oro. Stesso elemento: il colore di chi ha appena agito passa agli altri. L'All-Out tiene la sua. La mossa che usa l'ordine parte con un anello d'oro, e all'impatto si legge cosa ha guadagnato.
 
 ## 6. Le strade considerate
 
@@ -97,7 +109,7 @@ Un passo alla volta: dopo ognuno provi e mi dici se andare avanti.
 | --- | --- | --- |
 | **O1** | Il gruppo ad arco, la vista generale, la telecamera addosso, nei due turni | **Si gioca già così.** Il domatore non si può ancora scegliere. *Fatto il 2026-12-23* |
 | **O2** (fatto il 2026-12-23) | Gli ordini: regole, menu, carte | Il domatore agisce |
-| **O3** | Le scene degli ordini, l'equilibrio, `DESIGN.md` | Tutto animato e misurato |
+| **O3** (fatto il 2026-12-23) | Le scene degli ordini, l'equilibrio, `DESIGN.md` | Tutto animato e misurato |
 
 Poi si riprendono gli interventi (`PIANO_INTERVENTI.md`) dal passo N3, che userà posti e telecamera di qui.
 

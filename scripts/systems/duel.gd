@@ -204,7 +204,7 @@ signal who_can_act_changed(can_act: PackedByteArray, current: int)
 signal orders_offered(rows: Array[DuelOrders.Row])
 ## Il domatore dà un ordine (target: solo per Soccorri, i+1 = il mostro i).
 ## L'All-Out ha il suo segnale, all_out_incoming.
-signal order_given(order: DuelOrderData, target: int)
+signal order_given(order: DuelOrderData, target: int, element: TypeData)
 ## La scritta dell'ordine che aspetta la sua mossa ("" = nessuno).
 signal order_active_changed(text: String)
 ## Per ogni voce che sta per essere offerta (arriva prima di choices_offered):
@@ -914,8 +914,10 @@ func _offer_rescues(index: int) -> void:
 func _give_order(order: DuelOrderData, target: int) -> void:
 	_state = _State.WAITING
 	_ordering = true
-	order_given.emit(order, target)
-	_wait_scene(_act.bind(_orders.give.bind(order, target)))
+	order_given.emit(order, target, _orders.last_element)
+	_wait_scene(_act.bind(func() -> void:
+		_action_left = config.order_pause
+		_orders.give(order, target)))
 
 
 ## Quanta vita avrebbe il mostro rialzato adesso.

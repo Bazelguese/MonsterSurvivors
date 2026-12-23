@@ -600,7 +600,20 @@ Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappol
 
 **Focus e All-Out.** Il Focus è la moneta del duello: si ricarica un po' a ogni turno, con ogni attacco base, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
 
-**Quanto dura.** Il boss di prova ha 1500 di vita (prima 800: con le mosse nuove durava 3-4 giri). Misurato con un bot che sceglie bene: parando metà dei colpi si vince quasi sempre in 5-6 giri, schivandone metà più di quattro volte su cinque in 7-9, senza difendersi si perde circa una volta su due. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
+**Gli ordini del domatore.** *Progetto approvato da Davide il 2026-12-23 (`PIANO_ORDINI_DOMATORE.md`); numeri segnaposto, in `data/duel_orders/`.* Nel turno del giocatore il domatore si sceglie come un mostro e dà **un ordine per giro, in più rispetto alle azioni dei mostri**, quando vuole: prima, in mezzo o dopo.
+
+| Ordine | Chi lo ha | Cosa fa |
+| --- | --- | --- |
+| All-Out | tutti | Serve la carica piena; attacca tutta la squadra e il turno finisce. Usa l'ordine del giro |
+| Concentrati | tutti | +20 Focus |
+| Soccorri | tutti | Rialza un mostro a terra con un quarto della vita, e può agire subito. Una volta per duello |
+| Punta il debole | Cacciatore | In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più |
+| Tutti insieme | Stratega | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50% |
+| Stesso elemento | Specialista | La prossima mossa prende l'elemento di quella appena fatta e fa +20%; niente reazione |
+
+Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini di classe valgono per le mosse che colpiscono subito, non per l'attacco base né per quelle che scoppiano il giro dopo; se nessuno li usa finiscono col turno. I bonus stanno nel tetto di +100%. Quando i mostri hanno finito e un ordine serve ancora, il turno non passa da solo. Nel turno del boss niente ordini. La telecamera parte da una vista generale e va addosso a chi si sceglie, domatore compreso.
+
+**Quanto dura.** Dal 2026-12-23 il boss di prova ha 2000 di vita: con interventi e ordini, un finto giocatore che sceglie bene vince in 5-7 giri con 2, 3 e 4 mostri (il Cacciatore circa otto volte su dieci, gli altri sempre). *Le misure di prima:* 1500 di vita (prima ancora 800: con le mosse nuove durava 3-4 giri). Misurato con un bot che sceglie bene: parando metà dei colpi si vince quasi sempre in 5-6 giri, schivandone metà più di quattro volte su cinque in 7-9, senza difendersi si perde circa una volta su due. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
 **La regia.** *Progetto approvato da Davide il 2026-12-22 (`PIANO_REGIA_DUELLO.md`, passi G1-G6). Durate e misure sono segnaposto, in `data/config/duel_stage.tres` e `duel_hud.tres`.* Il duello è una scena, non un elenco di numeri: guardando un fotogramma si deve capire chi agisce, chi è il bersaglio e quanto è lontano il boss.
 
@@ -816,6 +829,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Il progetto del duello (`PIANO_BOSS.md`) approvato da Davide il 2026-12-19; costruito nei passi D1-D5. Scelte prese da Claude durante la costruzione, tutte segnaposto: due tasti in difesa (parata e schivata), un errore costa solo quel colpo, contrattacco, Squilibrio da 5 che si allunga, abbinamenti reazione-effetto, sei famiglie delle mosse, Focus come moneta, vita del boss di prova.
 - **Ogni mossa funziona in due modi (Davide, 2026-12-21/22):** una versione per l'orda e una per il duello, per tutte le 90 mosse, che sfruttano gli stati e le meccaniche delle linee; nel duello si sceglie anche chi agisce. Vedi Il boss: duello a turni.
 - **La regia del duello (Davide, 2026-12-22):** la camera del duello "mi sembra molto noiosa"; voleva più movimento, più pathos, un layout "un po' alla Persona 5 ma mantenendo lo stile del gioco", una distanza chiara fra squadra e boss e il domatore visibile. Progetto approvato in `PIANO_REGIA_DUELLO.md`, passi G1-G6. Regole e numeri del duello non cambiano. Vedi Il boss: duello a turni, "La regia". Il disegno del domatore è una sagoma provvisoria.
+- **Il domatore agisce nel duello (Davide, 2026-12-23):** "vorrei che anche il domatore potesse fare qualcosa": un ordine per giro, uno diverso per ogni classe. Scelte di Claude da confermare: il turno passa da solo se nessun ordine serve; "Tutti insieme" a +50% e boss a 2000 di vita, dalle misure. Aperto: "Stesso elemento" dello Specialista è debole.
 - Dalla partita si arriva al duello con un cambio di scena; dopo il duello si riparte con una partita nuova e la stessa squadra.
 
 **Mosse (2026-12-03):**

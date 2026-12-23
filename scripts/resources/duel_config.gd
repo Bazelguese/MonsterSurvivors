@@ -195,6 +195,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Spento = il domatore non agisce e l'All-Out non usa l'ordine, come prima: lo
 ## spengono le prove di allora.
 @export var orders: bool = true
+## Quanto si aspetta dopo un ordine prima di tornare a scegliere.
+@export var order_pause: float = 0.15
 ## Gli ordini di tutti, in fila; quello della classe va al secondo posto.
 @export var tamer_orders: Array[DuelOrderData] = []
 ## La classe di una squadra che non la dice.

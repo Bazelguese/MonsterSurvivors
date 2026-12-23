@@ -116,6 +116,13 @@ var _front: DuelFront
 var _sparks: DuelSparks
 var _acts: DuelActs = DuelActs.new(self)
 var _moments: DuelMoments = DuelMoments.new(self)
+var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
+## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
+## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
+var _can_act: PackedInt32Array = PackedInt32Array()
+var _last_actor: int = EVERYONE
+var _rescued: int = EVERYONE
+var _boosts: PackedStringArray = PackedStringArray()
 var _boss_data: BossData
 ## Gli occhi del boss nel suo disegno: il punto a metà (da 0 a 1).
 var _eyes_at: Vector2 = Vector2(0.5, 0.25)
@@ -287,6 +294,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_fighters.clear()
 	_later.clear()
 	_knocked_out.clear()
+	_can_act.clear()
+	_last_actor = EVERYONE
+	_rescued = EVERYONE
+	_boosts = PackedStringArray()
 	_monster_shields.clear()
 	_mounds.clear()
 	_bolts.clear()
@@ -573,21 +584,26 @@ func on_orders_offered(_rows: Array[DuelOrders.Row]) -> void:
 	_front.light(ORDER_COLOR, 1.0, 0.0)
 
 
-## Da collegare al segnale order_given del duello: alza la mano e un anello
-## si accende attorno a chi riceve l'ordine (niente sfere in volo). Le scene di ogni ordine sono il passo O3.
-func on_order_given(order: DuelOrderData, target: int) -> void:
-	_show_tamer(_numbers.tamer_order)
-	_sparks.flash(DuelSparks.Kind.RING, _tamer.middle(), ORDER_COLOR, _tamer.side, 0.5, 0.0)
-	var late: float = _numbers.order_seconds * 0.35
-	if order.kind == DuelOrderData.Kind.RESCUE:
-		_sparks.flash(DuelSparks.Kind.RING, figure_of(target - 1).middle(), HEAL_COLOR, figure_of(target - 1).side * 1.2, 0.5, late)
-	elif order.kind == DuelOrderData.Kind.FOCUS:
-		_burst(_tamer.home, SHIELD_COLOR, 1.2, 0.0)
-	else:
-		for who: int in standing():
-			if who != TAMER:
-				_sparks.flash(DuelSparks.Kind.RING, figure_of(who).middle(), ORDER_COLOR, figure_of(who).side * 1.2, 0.5, late)
-	occupy(_numbers.order_seconds)
+## Da collegare al segnale order_given del duello: la scena dell'ordine
+## (DuelOrderScenes). L'All-Out ha la sua, che parte da all_out_incoming.
+func on_order_given(order: DuelOrderData, target: int, element: TypeData) -> void:
+	_rescued = target - 1 if order.kind == DuelOrderData.Kind.RESCUE else EVERYONE
+	_front.light(ORDER_COLOR, 1.0, 0.0)
+	_order_scenes.play(order, target, element, _last_actor, _can_act)
+
+
+## Da collegare al segnale who_can_act_changed del duello.
+func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
+	_can_act.clear()
+	for i: int in mini(can_act.size(), _fighters.size()):
+		if can_act[i] == 1:
+			_can_act.append(i)
+
+
+## Da collegare al segnale choice_boosts_offered del duello: quali voci usano
+## l'ordine attivo.
+func on_choice_boosts_offered(texts: PackedStringArray) -> void:
+	_boosts = texts
 
 
 ## Da collegare al segnale choice_marks_offered del duello: quali voci chiudono.
@@ -609,8 +625,13 @@ func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_bos
 	_front.light(color, 1.0, _numbers.thread_bright)
 	if fighter >= 0 and fighter < _fighters.size():
 		_acts.begin(fighter, choice, color, choice < _closes.size() and _closes[choice] == 1 and not DuelMoveData.strikes_later(move_of(fighter, choice)))
+		if choice < _boosts.size() and not _boosts[choice].is_empty():
+			_order_scenes.spent(fighter)
+	_last_actor = fighter
 	# Se la mossa si ripete da sola, il taglio non torna.
 	_closes.clear()
+	# Un elenco nuovo: quello arrivato è lo stesso della schermata.
+	_boosts = PackedStringArray()
 
 
 ## Il colpo è arrivato: i numeri nascono adesso.
@@ -761,6 +782,21 @@ func look(shot: DuelShot, seconds: float, star: int = EVERYONE) -> void:
 	_emit_anchors()
 
 
+## La camera addosso a uno solo: gli altri, che nella scelta non si vedevano, non
+## tornano ancora.
+func look_alone(shot: DuelShot, seconds: float, who: int) -> void:
+	_view_of = []
+	_show_only(who, _numbers.hide_seconds)
+	_camera.go(shot, seconds)
+	_emit_anchors()
+
+
+## Cerchio e filo di luce passano a who, di questo colore.
+func light_floor(who: int, color: Color) -> void:
+	_give_floor(who)
+	_front.light(color, 1.0, _numbers.thread_bright)
+
+
 ## Il cielo rosso quanto amount, in seconds secondi.
 func redden(amount: float, seconds: float) -> void:
 	_scenery.set_rage(amount, seconds)
@@ -769,6 +805,15 @@ func redden(amount: float, seconds: float) -> void:
 ## Il domatore ordina.
 func order() -> void:
 	_show_tamer(_numbers.tamer_order)
+
+
+## Il domatore abbassa la mano.
+func rest_tamer() -> void:
+	_show_tamer(_numbers.tamer_idle)
+
+
+func is_buried(fighter: int) -> bool:
+	return _mounds.has(fighter)
 
 
 ## Una scossa della camera (forza generale in shake_strength).
@@ -1376,6 +1421,10 @@ func on_fighter_revived(fighter: int) -> void:
 		return
 	_knocked_out.erase(fighter)
 	_fighters[fighter].rise()
+	if fighter == _rescued:
+		_rescued = EVERYONE
+		_order_scenes.risen(fighter)
+		return
 	_fighters[fighter].set_tint(_tint_of(fighter))
 	_burst(_places[fighter], HEAL_COLOR, 1.0, 0.0)
 

@@ -23,3 +23,5 @@ enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT }
 ## La scritta vicino alla casella del domatore finché l'ordine è attivo.
 ## {element} = l'elemento che passa.
 @export var active_text: String = ""
+## Il suono di quando lo dà (vuoto = quello dell'annuncio).
+@export var sound: SoundData

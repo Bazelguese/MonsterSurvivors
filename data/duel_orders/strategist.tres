@@ -7,5 +7,5 @@ script = ExtResource("1")
 display_name = "Tutti insieme"
 kind = 4
 text = "Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa il {n}% di danno in più."
-amount = 0.3
+amount = 0.5
 active_text = "Tutti insieme"

@@ -539,7 +539,7 @@ func _check_order_flow() -> void:
 		_duel.on_action_chosen(1)
 		_wait_offer()
 	await _go_near()
-	_reads("l'ultima mossa dice il bonus", "ordine: +30%", "fan")
+	_reads("l'ultima mossa dice il bonus", "ordine: +50%", "fan")
 	await _check_rows("con l'ordine")
 	_check_places("con l'ordine")
 	# I mostri hanno finito e l'ordine no: tocca al domatore, che può passare.

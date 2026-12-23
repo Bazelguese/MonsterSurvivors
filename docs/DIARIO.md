@@ -4060,3 +4060,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato**: prova nuova `test_duel_orders` (112 controlli) e gruppo `orders` di `test_duel_hud` (368); tutte le prove del duello; un duello intero giocato dal bot nel gioco vero.
 - **Misurato** (60 duelli a caso per riga, interventi scelti bene, con ordini / senza): Cacciatore con 2 mostri vinti 77% / 53%; Stratega con 3 e Specialista con 4 vinti sempre in tutti e due i casi. L'equilibrio si guarda in O3.
 - **Aperto**: il giudizio di Davide; O3 (scene degli ordini, equilibrio, `DESIGN.md`) parte solo col suo ok.
+
+## 2026-12-23 — Duello: scene degli ordini, equilibrio, DESIGN.md (passo O3)
+
+- **Fatto**: ogni ordine ha la sua scena (`DuelOrderScenes`): il domatore da vicino che chiama, poi la camera va dove l'ordine agisce. La mossa che usa l'ordine parte con un anello d'oro e all'impatto si legge cosa ha guadagnato. Il Focus di Concentrati si scrive quando arriva. `DESIGN.md` aggiornato.
+- **Corretto**: le misure del passo O2 qui sopra erano sbagliate. Il finto giocatore usava la stessa Potenza per tutte le squadre, mentre nella partita la classe la moltiplica (Cacciatore 1,5, Specialista 0,75). Rifatte.
+- **Equilibrio**: boss da 1500 a 2000 di vita; "Tutti insieme" da +30% a +50%, perché rendeva meno di Concentrati. Con questi numeri si vince in 5-7 giri con tutte e tre le classi (Cacciatore circa 8 volte su 10, gli altri sempre). La prova vecchia di `test_boss_duel` (parate, niente ordini) tiene il boss di allora.
+- **Aperto**: "Stesso elemento" dello Specialista è debole anche alzando il numero: coi 4 mostri il Focus finisce presto e metà delle azioni sono attacchi base. Serve una regola diversa, che decide Davide. Con 3 e 4 mostri il finto giocatore vince sempre. Fluidità sul PC di Davide da sapere. Poi gli interventi N3-N6, col suo ok.

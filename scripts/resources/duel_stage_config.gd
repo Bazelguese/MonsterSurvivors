@@ -65,6 +65,19 @@ const FRAME_SIDE: float = 1.35
 @export var roar_shot: DuelShot
 ## Un mostro va KO, o la medusa salva: stretta su di lui (nei dati guarda il primo posto).
 @export var fallen_shot: DuelShot
+@export_group("Scene degli ordini")
+## Il domatore che chiama: addosso a lui.
+@export var order_shot: DuelShot
+## Quanto dura la chiamata, e quanto dura in tutto la scena di ogni ordine
+## (genere di DuelOrderData → secondi).
+@export var order_call: float = 0.4
+@export var order_times: Dictionary[int, float] = {}
+## Quanto si resta su chi è stato rialzato.
+@export var risen_seconds: float = 0.55
+## "Tutti insieme": quanto passa fra un mostro e l'altro, quanto dura il salto.
+@export var rally_gap: float = 0.13
+@export var rally_hop: float = 0.3
+@export_group("Inquadrature di fine duello")
 ## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
 ## suo look_at si conta da lui).
 @export var victory_shot: DuelShot
@@ -292,8 +305,6 @@ const FRAME_SIDE: float = 1.35
 @export var dim_seconds: float = 0.25
 ## Quanto dura l'ordine di intervenire, e quanto quello che fa a fine attacco.
 @export var help_seconds: float = 0.5
-## Quanto dura la scena di un ordine del domatore (quelle vere sono il passo O3).
-@export var order_seconds: float = 0.7
 @export var close_seconds: float = 0.18
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
@@ -501,9 +512,14 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 	return numbers if numbers != null else DuelAct.new()
 
 
+## Quanto dura la scena di un ordine di questo genere.
+func order_seconds_of(kind: DuelOrderData.Kind) -> float:
+	return maxf(order_times.get(kind, 1.0) as float, order_call)
+
+
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, victory_shot, defeat_shot]
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, victory_shot, defeat_shot]
 
 
 ## Tutte le inquadrature che si vedranno davvero, anche quelle portate

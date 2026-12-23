@@ -1134,11 +1134,17 @@ func _play(bot: String, team: DuelSetup = null, rotate: bool = false) -> Diction
 
 func _check_whole_games() -> void:
 	# Con la squadra che si gioca, forte come una vera a fine partita: la vita del
-	# boss è misurata su quella (quella dei controlli è di metà partita).
+	# boss è misurata su quella (quella dei controlli è di metà partita). Qui si
+	# gioca con la difesa di prima (parate, niente ordini): anche la vita del boss
+	# è quella di allora. Quella di oggi si misura con test_duel_balance.
+	var today: BossData = _boss
+	_boss = today.duplicate() as BossData
+	_boss.max_hp = 1500.0
 	var with_parry: Dictionary = _play("parry", play_squad, true)
 	var with_dodge: Dictionary = _play("dodge", play_squad, true)
 	var without: Dictionary = _play("none", play_squad, true)
 	print("Partite intere: parata %s, schivata %s, senza premere %s" % [with_parry, with_dodge, without])
+	_boss = today
 	_check(with_parry["won"], "chi para sempre vince")
 	_check(with_dodge["won"] and with_dodge["rounds"] <= BLIND_BOT_ROUNDS, "chi schiva sempre vince senza che il duello si trascini (giri: %d)" % with_dodge["rounds"])
 	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")

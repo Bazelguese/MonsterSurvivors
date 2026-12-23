@@ -862,8 +862,8 @@ func on_duel_boss_roared() -> void:
 
 
 ## Da collegare al segnale order_given del duello: il domatore parla.
-func on_duel_order_given(_order: DuelOrderData, _target: int) -> void:
-	play(config.announce)
+func on_duel_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
+	play(order.sound if order.sound != null else config.announce)
 
 
 ## Da collegare al segnale all_out_incoming del duello: la squadra si raccoglie.

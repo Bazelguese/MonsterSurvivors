@@ -129,7 +129,7 @@ func _hook(duel: DuelSystem) -> void:
 	_duel.orders_offered.connect(func(rows: Array[DuelOrders.Row]) -> void:
 		_order_rows = rows
 		_choose_at = _elapsed + THINK_SECONDS)
-	_duel.order_given.connect(func(order: DuelOrderData, target: int) -> void:
+	_duel.order_given.connect(func(order: DuelOrderData, target: int, _element: TypeData) -> void:
 		_orders.append("%s al giro %d" % [order.display_name, _round])
 		_log("ORDINE: %s%s" % [order.display_name, " su %s" % _name(target - 1) if target > 0 else ""]))
 	_duel.order_active_changed.connect(func(text: String) -> void: _log("ordine attivo: %s" % (text if not text.is_empty() else "nessuno")))

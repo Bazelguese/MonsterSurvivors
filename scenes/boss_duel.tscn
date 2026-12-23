@@ -265,5 +265,7 @@ music_on_start = false
 [connection signal="order_given" from="DuelSystem" to="Ui/DuelHud" method="on_order_given"]
 [connection signal="order_given" from="DuelSystem" to="DuelStage" method="on_order_given"]
 [connection signal="order_given" from="DuelSystem" to="Sounds" method="on_duel_order_given"]
+[connection signal="who_can_act_changed" from="DuelSystem" to="DuelStage" method="on_who_can_act_changed"]
+[connection signal="choice_boosts_offered" from="DuelSystem" to="DuelStage" method="on_choice_boosts_offered"]
 [connection signal="order_active_changed" from="DuelSystem" to="Ui/DuelHud" method="on_order_active_changed"]
 [connection signal="choice_boosts_offered" from="DuelSystem" to="Ui/DuelHud" method="on_choice_boosts_offered"]

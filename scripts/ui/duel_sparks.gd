@@ -7,8 +7,8 @@ extends Node3D
 ## accendono sopra a tutto, così il boss non li copre.
 
 ## Alone; stella d'impatto; onda; fendente; colonna di luce (dai piedi in su);
-## colpo in volo.
-enum Kind { HALO, STAR, RING, SLASH, BEAM, COMET }
+## colpo in volo; mirino che si chiude; luce che si raccoglie verso il centro.
+enum Kind { HALO, STAR, RING, SLASH, BEAM, COMET, TARGET, DRAW }
 
 const SHADER: Shader = preload("res://shaders/duel_spark.gdshader")
 ## Un colpo in volo: quante volte è più lungo che largo, e dove sta la testa
