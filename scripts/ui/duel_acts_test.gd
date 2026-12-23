@@ -692,6 +692,7 @@ func _check_hits() -> void:
 	await _check_two_swarms(moves)
 	await _check_again(moves)
 	await _check_answers(moves)
+	await _check_wounds(moves)
 	_check("i colpi disegnati per il duello sono 74", found == 74, "%d" % found)
 
 
@@ -842,6 +843,42 @@ func _check_answers(moves: Dictionary) -> void:
 # Fa passare questi inizi di turno del boss, con soli attacchi base.
 func _pass_turns(turns: int) -> void:
 	await _wait_for("linger_ticked", turns, 40.0, true)
+
+
+# Rend riapre le ferite: le mosse che restano si rivedono col loro disegno e
+# battono insieme agli artigli, anche quando prima c'è il taglio di CHIUDE!.
+func _check_wounds(moves: Dictionary) -> void:
+	var rend: TechniqueData = moves["body/rend"]
+	var areas: Array[String] = ["fire/wildfire", "nature/bramble_patch"]
+	for closing: bool in [false, true]:
+		var how: String = "Rend che chiude" if closing else "Rend"
+		await _open(3, rend)
+		for title: String in areas:
+			_place(moves[title], (moves[title] as TechniqueData).duel.effect_of(DuelMoveEffect.Kind.LINGER))
+		if closing:
+			_stage.set("_closes", PackedByteArray([0, 1]))
+		_play(1)
+		await _wait_for("action_resolved")
+		var hit_at: float = _times_of("action_resolved")[0]
+		var charged: float = hit_at - _times_of("action_confirmed")[0]
+		_check("%s: il taglio c'è solo se chiude" % how, (charged > CONFIG.cut_seconds + 0.3) == closing, "%.2f" % charged)
+		_check("%s: le ferite sono annunciate una volta" % how, _count("wounds_incoming") == 1 and _count("strikes_incoming") == 0)
+		for title: String in areas + (["body/rend"] as Array[String]):
+			var sheet: VfxSheet = (moves[title] as TechniqueData).duel.hit_sheet
+			var starts: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet).map(func(event: Array) -> float: return event[1])
+			_check("%s: %s si vede una volta" % [how, title], starts.size() == 1, str(starts))
+			if starts.size() == 1:
+				var off: float = starts[0] + CONFIG.lead_of_sheet(sheet) - hit_at
+				_check("%s: %s batte col colpo" % [how, title], absf(off) <= FRAME * 2.0, "%.3f" % off)
+		var ticks: Array = _times_of("linger_ticked")
+		_check("%s: i danni delle aree arrivano col colpo" % how, ticks.size() == 2 and absf(ticks[0] - hit_at) <= FRAME, str(ticks))
+		_check("%s: nessun lampo piccolo" % how, int(_stage.get("_lone_count")) == 0)
+		_check("%s: la scena aspetta che si vedano" % how, float(_stage.get("_busy_left")) >= CONFIG.again_after - FRAME * 2.0, "%.2f" % float(_stage.get("_busy_left")))
+	# Senza niente in campo Rend è un colpo e basta.
+	await _open(3, rend)
+	_play(1)
+	await _wait_for("action_resolved")
+	_check("Rend da sola: niente ferite", _count("wounds_incoming") == 0 and _count("lone_moment_started") == 0 and _shown_sizes(rend.duel.hit_sheet).size() == 1)
 
 
 func _times_of(what: String) -> Array:
@@ -1047,7 +1084,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
-	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "strikes_incoming", "move_struck", "duel_ended"]:
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "strikes_incoming", "wounds_incoming", "move_struck", "duel_ended"]:
 		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	for signal_name: String in ["technique_shown", "area_shown"]:
 		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))

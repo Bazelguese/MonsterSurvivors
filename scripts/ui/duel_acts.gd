@@ -75,6 +75,11 @@ func rest() -> void:
 	_hit = null
 
 
+## Fra quanto arriva il colpo appena confermato (si chiede subito dopo begin).
+func time_to_impact() -> float:
+	return _numbers.impact() if _numbers != null else 0.0
+
+
 ## La conferma: chi agisce si carica e il colpo parte. La scena resta occupata
 ## fino all'impatto. closing = la mossa chiude: fra la carica e la corsa c'è il
 ## taglio a tutto schermo, e dopo il colpo la scena respira.

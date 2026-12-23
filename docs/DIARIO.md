@@ -3997,6 +3997,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Aperto.** Il giudizio di Davide. Le altre 16 mosse (scudi, cure, potenziamenti, trappole) tengono il loro disegno. Quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
 - **Giudizio di Davide (2026-12-23)**: "sì, vanno bene tutti". I colpi disegnati per il duello sono chiusi; PR #99 da unire a main.
 
+## 2026-12-23 — Rend fa rivedere le aree che riapre
+
+- **Fatto (chiesto da Davide: "sì, sistema Rend").** Quando Rend fa pagare subito un turno di danno alle mosse che restano, quelle mosse si rivedono addosso al boss col loro disegno e battono nello stesso momento degli artigli; prima si vedeva un lampo piccolo. Regole e danni non cambiano. I numeri escono uno dopo l'altro. Il duello lo annuncia alla conferma col segnale nuovo `wounds_incoming`; il boss incassa una volta sola, come dice Rend. La bruciatura, che non ha un disegno, tiene il lampo piccolo.
+- **Verificato.** `test_duel_acts.tscn -- --only=hits` (Rend con due aree in campo, con e senza il taglio di CHIUDE!, e da sola), tutte le altre prove del duello, e un filmato con tre aree in campo.
+- **Aperto.** Il giudizio di Davide.
+
 ## 2026-12-23 — Duello: i mostri restano fermi
 
 - **Chiesto da Davide**: "la posizione dei tre viene cambiata in modo strano, non mi piace, devono restare fermi e il raggio del domatore deve indicare chi, magari anche con un piccolo zoom".
