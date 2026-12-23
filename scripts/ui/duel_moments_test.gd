@@ -806,6 +806,8 @@ func _give(order: DuelOrderData, count: int) -> void:
 	await _wait_for("orders_offered")
 	_hud.call("_set_overview", false)
 	await _pause(0.5)
+	if _film.is_empty():
+		_check("%s, %d: scegliendo l'ordine si vedono tutti" % [order.display_name, count], _nobody_fades(count))
 	_duel.on_action_chosen(0)
 
 
@@ -832,11 +834,13 @@ func _check_orders() -> void:
 			_check("%s: niente sfere in volo" % title, not _stage.sparks().flying())
 			var focus: float = _duel._focus
 			await _pause(0.3)
-			_check("%s, %d: durante la chiamata il domatore si vede" % [title, count], _stage.is_seen(DuelStage.TAMER) and _camera.aim() == CONFIG.order_shot)
+			_check("%s, %d: chiama da vicino" % [title, count], _camera.aim().origin() == CONFIG.order_shot)
+			_check("%s, %d: nella chiamata nessuno sparisce" % [title, count], _nobody_fades(count))
 			_check("%s: gli effetti arrivano con la scena, non prima" % title, is_equal_approx(focus, _duel._focus) and not _duel._orders.given)
 			await _pause(0.4)
 			_check("%s: c'è una luce" % title, _stage.sparks().lit() > 0)
-			_check("%s: la camera è andata dove serve" % title, (_camera.aim() == CONFIG.order_shot) == (order.kind == DuelOrderData.Kind.FOCUS))
+			_check("%s: la camera è andata dove serve" % title, (_camera.aim().origin() == CONFIG.order_shot) == (order.kind == DuelOrderData.Kind.FOCUS))
+			_check("%s, %d: e nemmeno dopo" % [title, count], _nobody_fades(count))
 			await _wait_for("choices_offered", 1, 4.0)
 			var lasted: float = _when("choices_offered") - from
 			_check("%s, %d: dura %.2f s, al massimo 2" % [title, count, lasted], lasted > 0.8 and lasted <= 2.0)
@@ -863,6 +867,14 @@ func _check_orders() -> void:
 	await _wait_for("action_resolved")
 	var said: Array = (_hud.get("_popups") as Array).map(func(popup: Dictionary) -> String: return popup["text"])
 	_check("all'impatto si legge cosa ha dato l'ordine", said.has(texts[with_order]), str(said))
+
+
+# Il domatore e tutti i mostri si vedono per intero.
+func _nobody_fades(count: int) -> bool:
+	for who: int in range(DuelStage.TAMER, count):
+		if not _stage.is_seen(who) or _stage.figure_of(who).shown < 0.99:
+			return false
+	return true
 
 
 func _homes() -> Array:

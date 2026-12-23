@@ -486,7 +486,13 @@ func _check_orders() -> void:
 				var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
 				_check("%s: si vede %d" % [label, k], SCREEN.has_point(at) and not rects["roster"].has_point(at), str(at))
 		await _go_near()
-		_check("%s: la camera va dal domatore, e si vede solo lui" % who, _stage.speaker() == DuelStage.TAMER and _stage.is_seen(DuelStage.TAMER) and not _stage.is_seen(0))
+		_check("%s: la camera va dal domatore" % who, _stage.speaker() == DuelStage.TAMER and (_stage.get("_camera") as DuelCamera).aim() == _stage.config.order_shot)
+		# Nessuno sparisce quando si usa il domatore (Davide, 2026-12-23).
+		var near: Dictionary[String, Rect2] = _hud.part_rects()
+		for k: int in range(-1, count):
+			var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
+			_check("%s: da vicino si vede %d" % [who, k], _stage.is_seen(k) and SCREEN.has_point(at) and not near["fan"].has_point(at), str(at))
+		_check("%s: gli occhi del boss sono liberi" % who, near.values().all(func(rect: Rect2) -> bool: return not _covers_eyes(rect)), str(_head()))
 		for text: String in ["Domatore", "che ordine dà?", "fai agire"]:
 			_reads("%s, da vicino" % who, text, "name")
 		_reads("%s: il tasto degli ordini" % who, "che ordine", "meters")

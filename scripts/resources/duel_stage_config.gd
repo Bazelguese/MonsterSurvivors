@@ -36,7 +36,8 @@ const FRAME_SIDE: float = 1.35
 ## passaggio al turno del boss, l'attesa.
 @export var wide_shot: DuelShot
 ## La scelta della mossa: addosso a chi agisce, col boss in fondo (nei dati guarda
-## il primo posto e un mostro allo stadio 3). Gli altri non si vedono.
+## il primo posto e un mostro allo stadio 3). Gli altri non si vedono (tranne col
+## domatore: order_shot).
 @export var choice_shot: DuelShot
 ## La conferma: stretta su chi agisce (nei dati guarda il primo posto).
 @export var confirm_shot: DuelShot
@@ -66,8 +67,13 @@ const FRAME_SIDE: float = 1.35
 ## Un mostro va KO, o la medusa salva: stretta su di lui (nei dati guarda il primo posto).
 @export var fallen_shot: DuelShot
 @export_group("Scene degli ordini")
-## Il domatore che chiama: addosso a lui.
+## Il domatore da vicino, mentre si sceglie l'ordine e quando chiama: lui in primo
+## piano e tutti i mostri in vista attorno, con 2, 3 e 4 (scelto da Davide).
 @export var order_shot: DuelShot
+## Quanto ci si avvicina quando chiama (0.1 = un decimo).
+@export_range(0.0, 0.5, 0.01) var order_push: float = 0.06
+## Quanto ci si avvicina a chi si rialza.
+@export_range(0.0, 0.5, 0.01) var rescue_push: float = 0.12
 ## Quanto dura la chiamata, e quanto dura in tutto la scena di ogni ordine
 ## (genere di DuelOrderData → secondi).
 @export var order_call: float = 0.4
@@ -410,6 +416,14 @@ func leaning(place: Vector3) -> DuelShot:
 	shot.distance *= 1.0 - lean_near
 	shot.source = wide_shot
 	return shot
+
+
+## La stessa inquadratura, più vicina di push (0.1 = un decimo).
+func pushed(shot: DuelShot, push: float) -> DuelShot:
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.distance *= 1.0 - push
+	out.source = shot.origin()
+	return out
 
 
 ## Un'inquadratura del primo posto (scelta, difesa, conferma, KO) portata su chi

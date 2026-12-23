@@ -177,7 +177,7 @@ func _fill_same(row: Row) -> void:
 	elif not acted or last_element == null:
 		row.reason = "prima deve agire un mostro"
 	else:
-		row.effect = "la prossima mossa è %s, +%d%%" % [last_element.display_name, roundi(row.order.amount * 100.0)]
+		row.effect = "la prossima mossa: %s, +%d%%%s" % [last_element.display_name, roundi(row.order.amount * 100.0), ", gratis" if row.order.free_move else ""]
 
 
 # Chi può ancora agire in questo giro.
@@ -261,6 +261,11 @@ func element_of(move: TechniqueData, data: DuelMoveData) -> TypeData:
 	return active_element if changes_element(data) else move.type
 
 
+## Vero se la mossa la paga l'ordine: niente Focus.
+func pays_for(data: DuelMoveData) -> bool:
+	return active != null and active.free_move and _suits(data)
+
+
 ## Il danno in più della mossa del mostro (0.3 = +30%): si somma ai bonus aperti.
 func bonus_for(fighter: int, data: DuelMoveData) -> float:
 	if active == null or not _suits(data) or data.boss_life_share > 0.0:
@@ -301,4 +306,9 @@ func boost_text(fighter: int, move: TechniqueData, data: DuelMoveData) -> String
 	if active.kind == Kind.WEAK_NOTCHES:
 		return "+%d Squilibrio" % roundi(active.amount) if fills_notch(move.type, data) and not duel._down else ""
 	var bonus: float = bonus_for(fighter, data)
-	return "ordine: +%d%%" % roundi(bonus * 100.0) if bonus > 0.0 else ""
+	var texts: PackedStringArray = PackedStringArray()
+	if pays_for(data):
+		texts.append("gratis")
+	if bonus > 0.0:
+		texts.append("+%d%%" % roundi(bonus * 100.0))
+	return "" if texts.is_empty() else "ordine: %s" % ", ".join(texts)

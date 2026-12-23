@@ -18,6 +18,8 @@ enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT }
 ## La frase della carta ({n} = amount in percento).
 @export_multiline var text: String = ""
 @export var amount: float = 0.0
+## La mossa che lo usa non costa Focus.
+@export var free_move: bool = false
 ## Quante volte per duello (0 = sempre).
 @export var uses_per_duel: int = 0
 ## La scritta vicino alla casella del domatore finché l'ordine è attivo.

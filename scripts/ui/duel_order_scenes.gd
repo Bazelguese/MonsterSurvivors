@@ -46,11 +46,11 @@ func _call(seconds: float, loud: bool) -> void:
 	var tamer: DuelFigure = stage.figure_of(DuelStage.TAMER)
 	stage.order()
 	tamer.set_tint(Color.WHITE)
-	stage.look_alone(config.order_shot, seconds * 0.6, DuelStage.TAMER)
+	stage.look(config.pushed(config.order_shot, config.order_push), seconds * 0.6)
 	if not loud:
 		return
 	tamer.bounce()
-	stage.sparks().flash(Glow.RING, tamer.middle(), CALL_COLOR, tamer.side * 1.5, 0.45)
+	stage.sparks().flash(Glow.RING, tamer.middle(), CALL_COLOR, tamer.side * 1.2, 0.45)
 	stage.kick_ground(tamer.home)
 
 
@@ -74,7 +74,7 @@ func _breathe(seconds: float) -> void:
 func _reach_out(fighter: int, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var figure: DuelFigure = stage.figure_of(fighter)
-	stage.look(stage.shot_on(config.fallen_shot, fighter), config.close_seconds, fighter)
+	stage.look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
 	stage.light_floor(fighter, DuelStage.HEAL_COLOR)
 	stage.sparks().flash(Glow.DRAW, figure.home + Vector3.UP * figure.side * 0.25, DuelStage.HEAL_COLOR, figure.side * 1.8, seconds)
 	stage.sparks().flash(Glow.BEAM, figure.home, DuelStage.HEAL_COLOR, config.beam_height, seconds + config.risen_seconds, seconds * 0.5)
@@ -103,7 +103,7 @@ func _mark_boss(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var boss: DuelFigure = stage.boss_figure()
 	var shut: float = seconds * 0.4
-	stage.look(config.impact_shot, config.close_seconds)
+	stage.look(config.crowd_shot, config.close_seconds)
 	stage.sparks().flash(Glow.TARGET, boss.middle(), CALL_COLOR, boss.side * 1.5, seconds)
 	stage.later(shut, func() -> void:
 		boss.flash(0.0, CALL_COLOR)

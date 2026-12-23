@@ -265,12 +265,12 @@ roll = -3.0
 
 [sub_resource type="Resource" id="order"]
 script = ExtResource("shot")
-look_at = Vector3(-5.9, 1.55, 1.9)
-distance = 5.6
-tilt = -3.0
-turn = -36.0
-fov = 44.0
-roll = -3.0
+look_at = Vector3(-2.78, 0.6, -0.07)
+distance = 8.6
+tilt = 6.4
+turn = -29.6
+fov = 56.0
+roll = -2.0
 
 [sub_resource type="Resource" id="roar"]
 script = ExtResource("shot")

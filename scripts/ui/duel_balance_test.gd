@@ -329,7 +329,7 @@ func _give(kinds: Array[DuelOrderData.Kind]) -> bool:
 	for kind: DuelOrderData.Kind in kinds:
 		for k: int in rows.size():
 			# Passare un elemento a cui il boss resiste non serve.
-			if kind == DuelOrderData.Kind.SAME_ELEMENT and _duel._matchup(_duel._orders.last_element) <= 0:
+			if kind == DuelOrderData.Kind.SAME_ELEMENT and _duel._matchup(_duel._orders.last_element) < 0:
 				continue
 			if rows[k].usable and rows[k].order != null and rows[k].order.kind == kind:
 				_duel.on_fighter_picked(_count)
@@ -355,6 +355,9 @@ func _choose() -> void:
 	if _give([DuelOrderData.Kind.RESCUE]):
 		return
 	var pick: Vector3i = _best_pick(_duel._focus)
+	# "Stesso elemento" paga la mossa: serve anche quando il Focus non basta.
+	if _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
+		return
 	if _class_pays(pick) and _give([_class_kind()]):
 		return
 	if _duel._focus < 25.0 and _give([DuelOrderData.Kind.FOCUS]):

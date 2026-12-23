@@ -37,7 +37,7 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 **Nel tuo turno**
 
 1. **Generale.** Si vedono tutti. **A / D** scorre chi può agire, domatore compreso, e la telecamera si sporge un po' verso di lui. A destra ci sono i nomi, con chi ha già agito in grigio.
-2. **Invio: entra addosso** a chi hai scelto. Si vedono solo lui e il boss: gli altri spariscono in dissolvenza e tornano quando parte la mossa.
+2. **Invio: entra addosso** a chi hai scelto. Si vedono solo lui e il boss: gli altri spariscono in dissolvenza e tornano quando parte la mossa. **Col domatore no** (Davide, 2026-12-23: "vorrei che dalle schermate non sparissero proprio gli altri quando usi il domatore"): lui sta in primo piano e i mostri restano tutti in vista, nella scelta e nelle scene degli ordini.
 3. **W / S** scorre le mosse. La telecamera si sposta **solo se cambia a chi serve la mossa**: resta su chi agisce se va sul boss, passa al compagno se è per lui, si allarga se è per tutti. Se il bersaglio si sceglie dopo ("su chi?"), segue la scelta.
 4. **A / D da vicino** passa subito a un altro, con uno stacco veloce. **Esc** torna alla generale; dalla generale esce, come oggi **(scelta mia)**.
 5. Dopo ogni azione si torna alla generale, col cursore sul prossimo che può agire: due volte Invio e si continua **(scelta mia)**.
@@ -70,7 +70,7 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 | --- | --- | --- |
 | **Cacciatore** (2 mostri) | **Punta il debole** | In questo giro, il prossimo colpo su una debolezza riempie una tacca di Squilibrio in più |
 | **Stratega** (3 mostri) | **Tutti insieme** | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50% (era +30%: alzato al passo O3) |
-| **Specialista** (4 mostri) | **Stesso elemento** | La prossima mossa prende l'elemento di quella appena fatta e fa +20% |
+| **Specialista** (4 mostri) | **Stesso elemento** | La prossima mossa non costa Focus (aggiunto il 2026-12-23), prende l'elemento di quella appena fatta e fa +20% |
 
 **Lo Specialista è diverso da come te l'avevo detto.** In chat avevo proposto "le mosse dello stesso elemento crescono una dopo l'altra". Guardando i dati non funziona: le otto linee hanno un elemento ciascuna e quasi tutte le loro mosse sono di quello, quindi quattro mostri diversi non farebbero mai una serie. È lo stesso problema che `DESIGN.md` segna già come aperto per la partita. Con "Stesso elemento" la serie la crea il domatore: se il primo ha colpito una debolezza, la colpisce anche il secondo. In cambio non scatta la reazione. Serve che qualcuno abbia già agito in quel giro.
 
@@ -90,9 +90,9 @@ Il boss è già debole contro le squadre cresciute, e gli ordini aiutano ancora 
 | Stratega, 3 mostri | sempre | 5-7 | sempre |
 | Specialista, 4 mostri | sempre | 5-7 | quasi sempre |
 
-Ordine per ordine: "Tutti insieme" a +30% rendeva meno di Concentrati, a +50% fa pari. "Punta il debole" rende alternato a Concentrati. **"Stesso elemento" resta debole** anche a +80%: con 4 mostri il Focus finisce presto e metà delle azioni sono attacchi base, che l'ordine non tocca; per renderlo utile va cambiata la regola, non il numero (decide Davide).
+Ordine per ordine: "Tutti insieme" a +30% rendeva meno di Concentrati, a +50% fa pari. "Punta il debole" rende alternato a Concentrati. "Stesso elemento" era debole anche a +80%, perché con 4 mostri il Focus finisce presto e metà delle azioni sono attacchi base. **Risolto il 2026-12-23 con l'ok di Davide: la mossa che lo usa non costa Focus.** Ora si vince in 5,6-5,8 giri di media, contro 6 circa dando sempre Concentrati e 6,6 senza ordini; il finto giocatore lo usa ogni volta che lo dà.
 
-**Le scene (O3, scelte di Claude).** Ogni ordine comincia col domatore da vicino che alza la mano, poi la camera va dove l'ordine agisce, 1-2 secondi in tutto. Concentrati: la luce gli si raccoglie addosso ed esplode. Soccorri: la camera scende su chi è a terra, che si rialza nella luce verde. Punta il debole: un mirino si chiude sul boss. Tutti insieme: i mostri saltano uno dopo l'altro nella luce d'oro. Stesso elemento: il colore di chi ha appena agito passa agli altri. L'All-Out tiene la sua. La mossa che usa l'ordine parte con un anello d'oro, e all'impatto si legge cosa ha guadagnato.
+**Le scene (O3, scelte di Claude).** Ogni ordine comincia col domatore da vicino che alza la mano, poi la camera va dove l'ordine agisce, 1-2 secondi in tutto. Concentrati: la luce gli si raccoglie addosso ed esplode. Soccorri: la camera si sporge su chi è a terra, che si rialza nella luce verde. Punta il debole: un mirino si chiude sul boss. Tutti insieme: i mostri saltano uno dopo l'altro nella luce d'oro. Stesso elemento: il colore di chi ha appena agito passa agli altri. L'All-Out tiene la sua. La mossa che usa l'ordine parte con un anello d'oro, e all'impatto si legge cosa ha guadagnato.
 
 ## 6. Le strade considerate
 

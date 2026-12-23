@@ -455,6 +455,10 @@ func _check_same_element() -> void:
 	_order(Kind.SAME_ELEMENT)
 	_same(_last("order_active_changed")[0], "Stesso elemento: %s" % _water.display_name, "la scritta dice l'elemento")
 	var damage: int = _card(1)
+	var costs: PackedFloat32Array = _last("choices_offered")[3]
+	_same([costs[1], costs[2] > 0.0], [0.0, true], "la mossa che lo usa è gratis, quella in ritardo no")
+	_same(_boost(1), "ordine: gratis, +20%", "e il cartellino lo dice")
+	_duel._focus = 0.0
 	_same(damage, roundi(strong / 1.0 * 1.2), "la carta: danno d'Acqua sulla debolezza, +20%")
 	_check(damage > resisted, "più di prima (%d)" % resisted)
 	var offer: Array = _last("choices_offered")
@@ -463,6 +467,7 @@ func _check_same_element() -> void:
 	_check((offer[2] as Array)[0] == _duel._setup.fighters[1].monster.primary_type, "l'attacco base resta del suo elemento")
 	var reactions: int = _count("reaction_triggered")
 	_act(1, 1)
+	_check(_duel._focus >= 0.0 and _count("reaction_triggered") == reactions and _last("action_resolved")[0] == 1, "si gioca anche senza Focus")
 	_check(_last("action_resolved")[2] == _water and _last("action_resolved")[3] == damage, "il colpo è d'Acqua e fa quel danno")
 	_same(_count("reaction_triggered"), reactions, "non scatta la reazione")
 	_same(_duel._stagger, 2, "e riempie lo Squilibrio come una debolezza")

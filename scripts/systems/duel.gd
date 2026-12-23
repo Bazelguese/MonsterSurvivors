@@ -666,7 +666,9 @@ func _launch(choice: int, target: int) -> void:
 	var fighter: DuelFighter = _setup.fighters[_actor]
 	var is_move: bool = choice > 0 and choice <= fighter.moves.size()
 	var cost: float = _choice_cost(fighter, choice)
-	_moves.next_discount = 0.0
+	# Uno sconto non si consuma su una mossa pagata dall'ordine.
+	if not _orders.pays_for(_version(fighter, choice)):
+		_moves.next_discount = 0.0
 	if cost > 0.0:
 		_add_focus(-cost)
 	if is_move:
@@ -2732,6 +2734,8 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	if choice == 0 or _is_dig(fighter, choice):
 		return 0.0
 	var data: DuelMoveData = _version(fighter, choice)
+	if _orders.pays_for(data):
+		return 0.0
 	var cost: float = config.move_focus_cost
 	if data != null and data.weight < config.weight_costs.size():
 		cost = config.weight_costs[data.weight]

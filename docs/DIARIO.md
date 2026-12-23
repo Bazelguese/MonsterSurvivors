@@ -4078,3 +4078,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_burst_camera.tscn`, nuova: 88 mosse mirate più lontano che possono (76 colpi seguiti, tutti caduti già inquadrati e visti per almeno mezzo secondo) e un level-up fatto scattare in ogni momento della raffica; senza i collegamenti nuovi fallisce. Le altre scene di prova, una partita automatica fino al boss vinto, i 21 controlli del canyon, e un filmato della stessa raffica prima e dopo.
 - **Prove cambiate.** `test_learn_moves` apriva le carte col Focus aperto: ora controlla che aspettino. `test_links`: il ralenti di una mossa lenta viene dopo lo scoppio, quindi la mossa dopo parte 0,17 s di gioco più tardi (1,17 invece di 1). `test_link_gems` leggeva il Focus troppo tardi (sbagliava già prima).
 - **Aperto.** Approvata da Davide il 2026-12-23 ("Unisci la raffica"), `docs/DESIGN.md` aggiornato. Se i nemici legati sono lontani dal colpo, la camera inquadra il colpo e non tutti i fili. Con un bersaglio in basso a sinistra la targa col nome della mossa copre un po' di nemici.
+
+## 2026-12-23 — Duello: col domatore nessuno sparisce, "Stesso elemento" gratis
+
+- **Fatto**: scegliendo l'ordine e durante la sua scena i mostri restano tutti in vista (richiesta di Davide): il domatore sta in primo piano a sinistra e la squadra attorno, con 2, 3 e 4 mostri. "Punta il debole" e "Soccorri" ora si vedono più da lontano, per tenere dentro la squadra. Il nome dell'ordine e quello che dà si leggono in alto, al centro.
+- **"Stesso elemento"** (Specialista): la mossa che lo usa non costa Focus, con l'ok di Davide. Misurato: 5,6-5,8 giri di media contro 6 circa dando sempre Concentrati.
+- **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi gli interventi N3-N6, col suo ok.

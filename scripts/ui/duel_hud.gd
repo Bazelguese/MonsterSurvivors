@@ -52,9 +52,9 @@ const KO_COLOR: Color = Color(0.55, 0.55, 0.62)
 const BOSS_POPUP_START: Vector2 = Vector2(0.7, 0.27)
 const TAMER_POPUP_START: Vector2 = Vector2(0.2, 0.36)
 ## Dove si legge l'ordine: ferma, perché la camera va dove l'ordine agisce.
-const ORDER_POPUP: Vector2 = Vector2(0.19, 0.2)
-## Sopra chi si rialza: la scena lo inquadra sempre lì.
-const RESCUED_POPUP: Vector2 = Vector2(0.56, 0.16)
+const ORDER_POPUP: Vector2 = Vector2(0.4, 0.16)
+## Quello che l'ordine ha dato, subito sotto.
+const GIVEN_POPUP: Vector2 = Vector2(0.4, 0.25)
 const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
@@ -685,7 +685,7 @@ func on_all_out_resolved(damage: int) -> void:
 
 func on_focus_changed(focus: float, maximum: float) -> void:
 	if not _focus_coming.is_empty():
-		_add_popup(_focus_coming, DuelHudPart.FOCUS, _tamer_popup + Vector2(0.0, 0.08), 44, On.TAMER)
+		_add_popup(_focus_coming, DuelHudPart.FOCUS, GIVEN_POPUP, 50, On.NOBODY)
 		_focus_coming = ""
 	state.focus = focus
 	state.focus_max = maxf(maximum, 1.0)
@@ -857,7 +857,7 @@ func on_fighter_revived(fighter: int) -> void:
 	state.knocked.erase(fighter)
 	if _rescuing:
 		_rescuing = false
-		_add_popup("IN PIEDI!", MONSTER_HP_COLOR, RESCUED_POPUP, 54, On.NOBODY)
+		_add_popup("IN PIEDI!", MONSTER_HP_COLOR, GIVEN_POPUP, 54, On.NOBODY)
 		return
 	_add_popup("IN PIEDI!", MONSTER_HP_COLOR, _tamer_popup, 44, On.TAMER)
 	_changed()

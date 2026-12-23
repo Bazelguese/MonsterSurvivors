@@ -473,13 +473,16 @@ func watched() -> int:
 func _frame_choice() -> void:
 	var near: bool = not _overview or _helping
 	var who: int = watched() if near else _speaker
-	var goal: Array = [near and who != EVERYONE, who]
+	# Il domatore si sceglie con tutti in vista: se l'ordine serve a un mostro ci
+	# si sporge verso di lui, nessuno sparisce.
+	var with_all: bool = who == TAMER or (_speaker == TAMER and not _helping)
+	var goal: Array = [near and who != EVERYONE and (who == TAMER or not with_all), who]
 	if goal == _view_of and _camera.aim() == _choice_view:
 		return
 	var was_near: bool = not _view_of.is_empty() and _view_of[0]
 	var seconds: float = _numbers.choice_seconds
 	if goal[0]:
-		_choice_view = shot_on(_numbers.choice_shot, who)
+		_choice_view = _numbers.order_shot if who == TAMER else shot_on(_numbers.choice_shot, who)
 		if was_near:
 			seconds = _numbers.swap_seconds
 	else:
@@ -488,7 +491,8 @@ func _frame_choice() -> void:
 			seconds = _numbers.lean_seconds
 	_view_of = goal
 	_camera.go(_choice_view, seconds, 1.0)
-	_show_only(who if goal[0] else EVERYONE, _numbers.hide_seconds if goal[0] else _numbers.show_seconds)
+	var hides: bool = goal[0] and not with_all
+	_show_only(who if hides else EVERYONE, _numbers.hide_seconds if hides else _numbers.show_seconds)
 	_front.light(element_color(_speaker), 1.0, 0.0 if goal[0] else _numbers.thread_dim)
 	_emit_anchors()
 
@@ -778,15 +782,6 @@ func standing() -> PackedInt32Array:
 func look(shot: DuelShot, seconds: float, star: int = EVERYONE) -> void:
 	_view_of = []
 	_show_only(EVERYONE, _numbers.show_seconds, _in_the_way(shot, star))
-	_camera.go(shot, seconds)
-	_emit_anchors()
-
-
-## La camera addosso a uno solo: gli altri, che nella scelta non si vedevano, non
-## tornano ancora.
-func look_alone(shot: DuelShot, seconds: float, who: int) -> void:
-	_view_of = []
-	_show_only(who, _numbers.hide_seconds)
 	_camera.go(shot, seconds)
 	_emit_anchors()
 

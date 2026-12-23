@@ -122,10 +122,13 @@ func _check_choice() -> void:
 	var before: DuelShot = _camera.aim()
 	_stage.on_row_watched(4)
 	_check("una voce sul boss: la camera non si muove", _camera.aim() == before)
-	for case: Array in [[1, 1, "il compagno"], [2, -1, "il domatore"]]:
-		_stage.on_row_watched(case[0])
-		await _pause(0.5)
-		_check("una voce per %s: la camera va da lui" % case[2], _follows(_camera.aim(), _stage.config.choice_shot, case[1]) and _only_seen(case[1]), _where())
+	_stage.on_row_watched(1)
+	await _pause(0.5)
+	_check("una voce per il compagno: la camera va da lui", _follows(_camera.aim(), _stage.config.choice_shot, 1) and _only_seen(1), _where())
+	# Il domatore si guarda sempre con tutti attorno (Davide, 2026-12-23).
+	_stage.on_row_watched(2)
+	await _pause(0.5)
+	_check("una voce per il domatore: la camera va da lui, e si vedono tutti", _camera.aim() == _stage.config.order_shot and _all_seen(), _where())
 	_stage.on_row_watched(3)
 	await _pause(0.5)
 	_check("una voce per tutti: si allarga", _camera.aim().origin() == _stage.config.wide_shot and _all_seen())
