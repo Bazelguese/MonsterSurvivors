@@ -287,8 +287,10 @@ func _check_moves() -> void:
 		if _count("action_confirmed") == 0:
 			_check("%s: si può lanciare" % title, false)
 			continue
+		var balls: bool = false
 		while _count("action_resolved") + _count("support_resolved") == 0 and _clock - from < 4.0:
 			await get_tree().process_frame
+			balls = balls or _stage.sparks().flying()
 		var impact: float = _clock - from
 		var actor: DuelFigure = _stage.figure_of(0)
 		var gap: float = actor.feet.distance_to((_stage.get("_boss") as DuelFigure).home)
@@ -296,6 +298,9 @@ func _check_moves() -> void:
 			_check("%s: all'impatto è dal boss" % title, gap < 4.5 and actor.lift < 0.8, "%.1f, alto %.1f" % [gap, actor.lift])
 		else:
 			_check("%s: all'impatto è in punta" % title, actor.feet.distance_to(CONFIG.front()) < 1.2, "%.1f" % actor.feet.distance_to(CONFIG.front()))
+		# Davide, 2026-12-23: colpisce il disegno della mossa, non una sfera in più.
+		_check("%s: niente sfera che vola" % title, not balls)
+		_check_drawing(title, move, act)
 		_check("%s: il numero nasce all'impatto" % title, absf(impact - numbers.impact()) <= FRAME, "%.2f, atteso %.2f" % [impact, numbers.impact()])
 		while _count("choices_offered") == 0 and _count("duel_ended") == 0 and _clock - from < 6.0:
 			await get_tree().process_frame
@@ -306,6 +311,41 @@ func _check_moves() -> void:
 		if k % 9 == 0:
 			await _pause(0.6)
 			_check("%s: poi tutti al loro posto" % title, _all_home())
+
+
+# Da dove parte il disegno: un colpo dato da vicino sta fra il mostro e il boss,
+# non dal posto da cui il mostro è partito; una carica parte da lì ma insieme a
+# lui; chi resta in punta deve avere qualcosa che arriva fino al boss.
+func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
+	var boss: Vector3 = (_stage.get("_boss") as DuelFigure).home
+	var boss_at: Vector2 = Vector2(boss.x, boss.z)
+	var close: bool = act == Act.ASSAULT or act == Act.LEAP
+	var arrives: bool = false
+	for event: Array in _events:
+		var name_of: String = event[0]
+		if name_of != "technique_shown" and name_of != "area_shown":
+			continue
+		var values: Array = event[2]
+		var shape: TechniqueData.Shape = (values[1] as TechniqueData).shape if name_of == "technique_shown" else values[0]
+		var a: Vector2 = values[3] if name_of == "technique_shown" else values[1]
+		var b: Vector2 = values[4] if name_of == "technique_shown" else values[2]
+		arrives = arrives or b.distance_to(boss_at) < 3.2
+		if not close or (shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE):
+			continue
+		if DuelStageConfig.is_dash(move):
+			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved")[0][1]
+			_check("%s: la scia parte col mostro" % title, resolved - (event[1] as float) > CONFIG.numbers_of(act).travel * 0.5, "%.2f prima" % (resolved - (event[1] as float)))
+		else:
+			_check("%s: il disegno sta fra il mostro e il boss" % title, a.distance_to(boss_at) < 4.5, "%.1f" % a.distance_to(boss_at))
+	if move.grab_count > 0 or move.effect == TechniqueData.Effect.NEEDLE_STORM:
+		_check("%s: qualcosa va dal mostro al boss" % title, _events.any(func(event: Array) -> bool:
+			return event[0] == "area_shown" and event[2][0] != TechniqueData.Shape.CIRCLE and (event[2][1] as Vector2).distance_to(boss_at) > 6.0))
+	var lead: float = CONFIG.lead_of(move)
+	if lead > 0.0:
+		var shown: Array[Array] = _events.filter(func(event: Array) -> bool: return event[0] == "technique_shown")
+		_check("%s: il disegno batte all'impatto, e parte una volta sola" % title, shown.size() == 1 and absf(_clock - (shown[0][1] as float) - lead) <= FRAME, "%d volte" % shown.size())
+	if act == Act.SHOT:
+		_check("%s: il suo disegno arriva al boss" % title, arrives)
 
 
 # Il peso: la mossa buona stringe la camera e si ferma un attimo sull'impatto.
@@ -559,14 +599,14 @@ func _check_burst() -> void:
 		await _wait_for("burst_incoming")
 		var began: float = _clock
 		var resolved: int = _count("action_resolved")
-		_check("scoppio: prima il colpo cade", resolved == 3 - 1 and (_stage.get("_sparks") as DuelSparks).alive() > 0, "%d" % resolved)
+		_check("scoppio: prima la luce si raccoglie, e non cade nessuna sfera", resolved == 3 - 1 and _stage.sparks().alive() > 0 and not _stage.sparks().flying(), "%d" % resolved)
 		var most: float = 0.0
 		var figure: DuelFigure = _stage.figure_of(0)
 		var at: Vector3 = figure.feet
 		while _count("action_resolved") == resolved and _clock - began < 2.0:
 			await get_tree().process_frame
 			most = maxf(most, figure.feet.distance_to(at))
-		_check("scoppio: il numero nasce quando è caduto", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
+		_check("scoppio: il numero nasce quando la luce è pronta", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
 		await _wait_for("choices_offered", 3)
 		_check("Powder Keg: le fiamme quando scoppia", _count("technique_shown") + _count("area_shown") > 0)
 		most = maxf(most, figure.feet.distance_to(at)) if down else most

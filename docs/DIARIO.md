@@ -3850,3 +3850,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Come si rifà.** `scenes/tests/move_showcase.tscn` registra ogni mossa nel gioco vero, `tools/wiki_mosse.py` monta la pagina (i comandi sono in cima al file). I testi vengono da `MOSSE.md` e `MOSSE_DUELLO.md`; si ferma se il danno scritto lì non è quello dei dati.
 - **Notato guardando i filmati.** Nel duello le trappole (Bear Trap, Flytrap, Tripwire, Puffball) quando scattano si vedono poco: una stella sul boss e il numero.
 - **Aperto.** Decidere se dare alle trappole un disegno quando scattano. La pagina non si aggiorna da sola: va rifatta quando cambiano le mosse.
+
+## 2026-12-23 — Duello: via la sfera che colpiva sopra le mosse
+- **Chiesto da Davide**, guardando i filmati della tabella: tutte le mosse avevano "un proiettile che colpisce oltre alla loro animazione base", senza senso per un attacco fisico.
+- **Fatto.** Nel duello nessuna mossa lancia più la sfera di luce: colpisce il suo disegno, o il mostro. Morsi e artigli si disegnano addosso al boss (prima a metà campo), le scie delle cariche corrono col mostro (prima partivano dopo l'impatto e sembravano un secondo proiettile), i disegni con una rincorsa (il masso di Boulder Toss, le colonne di Downdraft e Grave Burst, gli affondi) toccano il boss quando il boss prende il colpo (prima fino a un quarto di secondo dopo). Grapple allunga il tentacolo, Needlestorm manda gli aghi, Bear Trap lascia la tagliola aperta a terra. Danni, tempi e regole non cambiano; la partita contro l'orda non è toccata, lì la sfera non c'era.
+- **Restano in volo** solo i colpi del boss (servono per la parata) e la luce della parata che torna indietro.
+- **Verificato.** `test_duel_acts.tscn` controlla per ogni mossa che non voli nessuna sfera e da dove parte il disegno. Rifilmate tutte le mosse del duello nella tabella.
+- **Aperto.** Il giudizio di Davide sui filmati nuovi. Le trappole quando scattano mostrano ancora solo una stella e il numero.

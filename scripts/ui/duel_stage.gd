@@ -677,11 +677,11 @@ func spot_of(fighter: int, choice: int) -> Vector3:
 	var move: TechniqueData = move_of(fighter, choice)
 	if move != null and move.gesture == TechniqueData.Gesture.BARRIER:
 		return _numbers.front() + _numbers.line() * _numbers.barrier_step
-	return _hit_ground()
+	return hit_ground()
 
 
-# Il punto a terra sotto i colpi.
-func _hit_ground() -> Vector3:
+## Il punto a terra sotto i colpi.
+func hit_ground() -> Vector3:
 	return _numbers.boss_at - _numbers.line() * _numbers.hit_before_boss
 
 
@@ -1159,6 +1159,13 @@ func show_move(fighter: int, choice: int) -> void:
 		return
 	var origin: Vector2 = _flat(_places[fighter])
 	var target: Vector2 = _flat(spot_of(fighter, choice))
+	var act: DuelMoveData.Act = _numbers.act_of(move)
+	if (act == DuelMoveData.Act.ASSAULT or act == DuelMoveData.Act.LEAP) and not DuelStageConfig.is_dash(move):
+		# Chi è corso dal boss colpisce da lì: morsi e artigli stanno addosso al
+		# boss, non a metà campo.
+		origin = _flat(reach_of(fighter))
+		if move.shape == TechniqueData.Shape.CONE or move.shape == TechniqueData.Shape.LINE:
+			target = origin + origin.direction_to(_flat(_numbers.boss_at)) * _numbers.close_length
 	if move.radius > _numbers.area_radius_max:
 		# Solo il disegno: la mossa vera resta com'è.
 		move = move.duplicate() as TechniqueData
@@ -1175,15 +1182,32 @@ func show_move(fighter: int, choice: int) -> void:
 		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(figure.home), _flat(figure.home), figure.side * _numbers.worn_share, move.type.color, move.vfx, sheet)
 	elif move.shape == TechniqueData.Shape.NO_AIM:
 		# Nella partita sta attorno a chi la usa: qui dove deve arrivare.
-		var around: Vector2 = origin if _numbers.act_of(move) == DuelMoveData.Act.SUPPORT else target
+		var around: Vector2 = origin if act == DuelMoveData.Act.SUPPORT else target
 		technique_shown.emit(fighter, move, around, around, around)
 	else:
 		technique_shown.emit(fighter, move, origin, origin, target)
 	if move.effect == TechniqueData.Effect.CRYSTAL_RAIN:
 		_rain_crystals(move, target)
-	elif LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON or move.grab_count > 0:
+	elif move.effect == TechniqueData.Effect.NEEDLE_STORM:
+		_volley(move, origin, target)
+	elif move.grab_count > 0:
+		# Il tentacolo si allunga dal mostro fino al boss, come nella partita.
+		area_shown.emit(TechniqueData.Shape.LINE, origin, target, move.hit_radius, move.type.color, TechniqueData.Vfx.BEAM, move.vfx_sheet)
+	elif LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON:
 		var color: Color = move.type.color if move.type != null else Color.WHITE
-		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, move.vfx_sheet)
+		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, _late_sheet(move))
+
+
+# Una trappola senza un disegno suo mostra la tagliola aperta a terra.
+func _late_sheet(move: TechniqueData) -> VfxSheet:
+	return _numbers.trap_sheet if move.vfx_sheet == null and move.effect == TechniqueData.Effect.TRAP else move.vfx_sheet
+
+
+# Gli aghi: nella partita sono proiettili veri, qui raffiche che attraversano il campo.
+func _volley(move: TechniqueData, origin: Vector2, target: Vector2) -> void:
+	for k: int in _numbers.volleys:
+		later(_numbers.flurry_step * k, func() -> void:
+			area_shown.emit(TechniqueData.Shape.CONE, origin, target, _numbers.volley_degrees, move.type.color, move.vfx, _numbers.needle_sheet))
 
 
 # Come nella partita: tanti cristalli piccoli, uno dopo l'altro attorno al punto.
@@ -1200,7 +1224,7 @@ func _flat(at: Vector3) -> Vector2:
 
 # Dice agli effetti del gioco che un colpo è arrivato sul boss.
 func _show_hit(element: TypeData, damage: int, matchup: int) -> void:
-	hits_shown.emit(PackedVector2Array([_flat(_hit_ground())]), PackedFloat32Array([float(damage)]),
+	hits_shown.emit(PackedVector2Array([_flat(hit_ground())]), PackedFloat32Array([float(damage)]),
 			PackedColorArray([element.color if element != null else Color.WHITE]), PackedByteArray([1 if matchup > 0 else 0]))
 
 

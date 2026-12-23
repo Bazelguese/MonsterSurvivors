@@ -174,12 +174,22 @@ extends Resource
 @export var impact_seconds: float = 0.1
 @export var hit_stop_seconds: float = 0.12
 @export var hit_stop_pace: float = 0.04
-## Il colpo da lontano: lo slancio di chi lancia, quanto è larga la luce che vola,
-## da che altezza cade dal cielo, quanto si alza una cosa lanciata a terra.
+## Lo slancio di chi lancia da lontano, e quanto è larga la luce che torna sul
+## boss dopo la parata dell'ultimo colpo.
 @export var cast_step: float = 0.7
 @export var shot_width: float = 1.1
-@export var sky_height: float = 7.0
-@export var lob_height: float = 2.4
+## Morsi e artigli: quanto è lungo il disegno, dal mostro davanti al boss in là.
+@export var close_length: float = 4.4
+## Needlestorm: quante raffiche di aghi, quanto aperte (gradi), con che disegno.
+@export var volleys: int = 3
+@export var volley_degrees: float = 24.0
+@export var needle_sheet: VfxSheet
+## I disegni con una rincorsa (il masso che cade, la colonna, l'affondo): dopo
+## quanti secondi battono. Partono prima di altrettanto, così toccano il boss
+## proprio all'impatto. Sono i light_delay dei loro effetti a volume.
+@export var sheet_leads: Dictionary[VfxSheet, float] = {}
+## La trappola posata, se la mossa non ha un disegno suo.
+@export var trap_sheet: VfxSheet
 ## Quanto davanti al boss si vedono i colpi, e quanto davanti alla punta le barriere.
 @export var hit_before_boss: float = 1.5
 @export var barrier_step: float = 1.9
@@ -202,10 +212,12 @@ extends Resource
 @export var crystals: int = 5
 @export var crystal_spread: float = 1.6
 ## Gli effetti che partono da soli: quanto dura il loro momento e quanto passa
-## fra un lampo e l'altro; quanto ci mette a cadere una mossa lanciata un giro fa.
+## fra un lampo e l'altro; una mossa lanciata un giro fa: quanto si raccoglie la
+## luce prima dello scoppio, e quanto è larga.
 @export var lone_seconds: float = 0.6
 @export var lone_step: float = 0.08
 @export var burst_seconds: float = 0.4
+@export var burst_glow: float = 2.6
 ## I colpi del boss: da dove partono (parte della sua altezza sopra il centro),
 ## quanto è larga la luce che vola e quanto si alza a metà strada.
 @export var bolt_from: float = 0.2
@@ -340,6 +352,16 @@ func act_of(move: TechniqueData) -> DuelMoveData.Act:
 		return DuelMoveData.Act.PLACE
 	var act: DuelMoveData.Act = gesture_acts[move.gesture] if move.gesture < gesture_acts.size() else DuelMoveData.Act.ASSAULT
 	return act if act != DuelMoveData.Act.BY_GESTURE else DuelMoveData.Act.ASSAULT
+
+
+## Con quanto anticipo sull'impatto parte il disegno di una mossa che ha una rincorsa.
+func lead_of(move: TechniqueData) -> float:
+	return sheet_leads.get(move.vfx_sheet, 0.0) if move != null and move.vfx_sheet != null else 0.0
+
+
+## Una carica: la scia corre insieme al mostro invece di nascere all'impatto.
+static func is_dash(move: TechniqueData) -> bool:
+	return move != null and (move.effect == TechniqueData.Effect.DASH or move.effect == TechniqueData.Effect.DASH_AND_BURN)
 
 
 ## I tempi di una coreografia (is_base = l'attacco base).

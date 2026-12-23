@@ -8,6 +8,8 @@ extends RefCounted
 ## Un'azione ha due tempi: begin (la conferma: carica e viaggio, la scena resta
 ## occupata fino all'impatto) e land (l'impatto: il duello ha appena detto i
 ## numeri). Così numeri, barre e suoni nascono insieme al colpo.
+## A colpire è il disegno della mossa, o il mostro in persona: niente sfere di
+## luce in più che volano sul boss (Davide, 2026-12-23).
 
 const Act = DuelMoveData.Act
 const Kind = DuelSparks.Kind
@@ -101,55 +103,55 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	# La luce che si raccoglie mentre si carica.
 	stage.sparks().flash(Kind.HALO, figure.middle(), color, figure.side * 1.5, _numbers.charge * 1.3)
 	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))
+	var lead: float = config.lead_of(move)
+	if _drawn_early(move) and lead > 0.0:
+		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())
+
+
+# Linee e coni attraversano il campo, la scia di una carica corre col mostro:
+# partono al lancio. Chi ha una rincorsa (lead_of) parte in tempo per battere
+# all'impatto. Tutto il resto si disegna all'impatto.
+func _drawn_early(move: TechniqueData) -> bool:
+	if DuelMoveData.strikes_later(move):
+		return false
+	return _numbers.drawn_at_launch or (_act == Act.ASSAULT and DuelStageConfig.is_dash(move)) or stage.numbers().lead_of(move) > 0.0
 
 
 # Finita la carica: la corsa, il volo, il colpo che attraversa il campo.
 func _launch(fighter: int, choice: int, color: Color) -> void:
-	if _numbers.drawn_at_launch:
+	var move: TechniqueData = stage.move_of(fighter, choice)
+	if _drawn_early(move) and stage.numbers().lead_of(move) == 0.0:
 		stage.show_move(fighter, choice)
 	# Il colpo è già arrivato (il duello non ha aspettato): niente viaggio.
 	if not is_acting(fighter):
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var figure: DuelFigure = stage.figure_of(fighter)
-	var muzzle: Vector3 = figure.middle() + config.line() * figure.side * 0.3
 	stage.look(_numbers.shot, _numbers.travel + config.follow_seconds)
 	match _act:
 		Act.ASSAULT, Act.LEAP:
 			stage.kick_ground(figure.home)
-		Act.SHOT:
-			stage.sparks().fly(muzzle, stage.hit_point(), color, config.shot_width, _numbers.travel)
-		Act.SKY:
-			drop(color, _numbers.travel)
-		Act.PLACE:
-			stage.sparks().fly(muzzle, stage.spot_of(fighter, choice), color, config.shot_width * 0.8, _numbers.travel, config.lob_height)
 		Act.SUPPORT:
 			for who: int in _receivers:
 				stage.sparks().flash(Kind.BEAM, stage.figure_of(who).home, color, config.beam_height, _numbers.travel + _numbers.after * 0.8)
 
 
-## Una mossa lanciata un giro fa sta per scoppiare: il colpo cade sul boss e
-## nessuno si muove, neanche se chi l'ha lanciata è KO.
+## Una mossa lanciata un giro fa sta per scoppiare: la luce si raccoglie dove
+## era posata e nessuno si muove, neanche se chi l'ha lanciata è KO.
 func begin_burst(color: Color) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	rest()
 	stage.look(config.field_shot, config.burst_seconds)
-	drop(color, config.burst_seconds)
+	stage.sparks().flash(Kind.HALO, stage.hit_ground() + Vector3.UP * 0.4, color, config.burst_glow, config.burst_seconds * 1.2)
 	stage.occupy(config.burst_seconds)
-
-
-## Un colpo che cade dal cielo sul boss in seconds secondi.
-func drop(color: Color, seconds: float) -> void:
-	var config: DuelStageConfig = stage.numbers()
-	stage.sparks().fly(stage.hit_point() + Vector3.UP * config.sky_height - config.line() * config.sky_height * 0.35, stage.hit_point(), color, config.shot_width * 1.5, seconds)
 
 
 ## L'impatto di un'azione. strikes = fa danno (allora il boss lo sente).
 func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) -> void:
 	var acting: bool = fighter == _fighter
 	if not acting:
-		# Uno scoppio in ritardo: nessuno corre, il colpo è già caduto.
+		# Uno scoppio in ritardo: nessuno corre.
 		_act = Act.SKY
 		_numbers = stage.numbers().numbers_of(Act.SKY)
 		_is_base = false
@@ -159,7 +161,7 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	stage.occupy(_numbers.after)
 	# Una mossa che si posa adesso mostra le fiamme quando scoppia.
 	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
-	if not laid and (not acting or not _numbers.drawn_at_launch):
+	if not laid and (not acting or not _drawn_early(stage.move_of(fighter, choice))):
 		stage.show_move(fighter, choice)
 	var config: DuelStageConfig = stage.numbers()
 	if strikes:
