@@ -83,6 +83,28 @@
 [ext_resource type="Resource" path="res://data/vfx/sprout_hit.tres" id="sprout_hit"]
 [ext_resource type="Resource" path="res://data/vfx/feather_back_hit.tres" id="feather_back_hit"]
 [ext_resource type="Resource" path="res://data/vfx/lava_again_hit.tres" id="lava_again_hit"]
+[ext_resource type="Resource" path="res://data/vfx/downdraft_hit.tres" id="downdraft_hit"]
+[ext_resource type="Resource" path="res://data/vfx/evil_eye_hit.tres" id="evil_eye_hit"]
+[ext_resource type="Resource" path="res://data/vfx/grave_hit.tres" id="grave_hit"]
+[ext_resource type="Resource" path="res://data/vfx/boulder_hit.tres" id="boulder_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pound_hit.tres" id="pound_hit"]
+[ext_resource type="Resource" path="res://data/vfx/upheaval_hit.tres" id="upheaval_hit"]
+[ext_resource type="Resource" path="res://data/vfx/blaze_trail_hit.tres" id="blaze_trail_hit"]
+[ext_resource type="Resource" path="res://data/vfx/flare_hit.tres" id="flare_hit"]
+[ext_resource type="Resource" path="res://data/vfx/keg_hit.tres" id="keg_hit"]
+[ext_resource type="Resource" path="res://data/vfx/skybolt_hit.tres" id="skybolt_hit"]
+[ext_resource type="Resource" path="res://data/vfx/caltrops_hit.tres" id="caltrops_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fuse_hit.tres" id="fuse_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fault_hit.tres" id="fault_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fleche_hit.tres" id="fleche_hit"]
+[ext_resource type="Resource" path="res://data/vfx/heart_hit.tres" id="heart_hit"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_hit.tres" id="riposte_hit"]
+[ext_resource type="Resource" path="res://data/vfx/undermine_hit.tres" id="undermine_hit"]
+[ext_resource type="Resource" path="res://data/vfx/blaze_again_hit.tres" id="blaze_again_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fleche_again_hit.tres" id="fleche_again_hit"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_again_hit.tres" id="riposte_again_hit"]
+[ext_resource type="Resource" path="res://data/vfx/keg_lay_hit.tres" id="keg_lay_hit"]
+[ext_resource type="Resource" path="res://data/vfx/caltrops_prick_hit.tres" id="caltrops_prick_hit"]
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
@@ -412,8 +434,30 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("caltrops_prick_hit"): 0.06,
+ExtResource("keg_lay_hit"): 0.37,
+ExtResource("riposte_again_hit"): 0.13,
+ExtResource("fleche_again_hit"): 0.13,
+ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("undermine_hit"): 0.18,
+ExtResource("riposte_hit"): 0.08,
+ExtResource("heart_hit"): 0.27,
+ExtResource("fleche_hit"): 0.12,
+ExtResource("fault_hit"): 0.19,
+ExtResource("fuse_hit"): 0.1,
+ExtResource("caltrops_hit"): 0.23,
+ExtResource("skybolt_hit"): 0.12,
+ExtResource("keg_hit"): 0.29,
+ExtResource("flare_hit"): 0.18,
+ExtResource("blaze_trail_hit"): 0.13,
+ExtResource("upheaval_hit"): 0.16,
+ExtResource("pound_hit"): 0.11,
+ExtResource("boulder_hit"): 0.23,
+ExtResource("grave_hit"): 0.23,
+ExtResource("evil_eye_hit"): 0.15,
+ExtResource("downdraft_hit"): 0.17,
 ExtResource("sprout_hit"): 0.15,
 ExtResource("unfurl_hit"): 0.29,
 ExtResource("fairy_ring_hit"): 0.15,

@@ -82,6 +82,9 @@ signal traps_incoming(moves: Array[TechniqueData])
 ## scena è libera, con boss_state_damage e linger_ticked. growths dice di
 ## quanti gradi è cresciuta ognuna (0 = non cresce).
 signal strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array)
+## Regia: una mossa già in campo tocca il boss fuori dal suo lancio (triboli,
+## risposte, colpi che tornano senza danno); il danno, se c'è, arriva subito dopo.
+signal move_struck(move: TechniqueData)
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o

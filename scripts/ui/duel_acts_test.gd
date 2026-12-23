@@ -346,7 +346,8 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 		_check("%s: qualcosa va dal mostro al boss" % title, _events.any(func(event: Array) -> bool:
 			return event[0] == "area_shown" and event[2][0] != TechniqueData.Shape.CIRCLE and (event[2][1] as Vector2).distance_to(boss_at) > 6.0))
 	var lead: float = CONFIG.lead_of(move)
-	if lead > 0.0:
+	# Chi scoppia un giro dopo, al lancio mostra solo quello che posa (_check_burst).
+	if lead > 0.0 and not move.duel.delayed:
 		var hit: VfxSheet = move.duel.hit_sheet
 		var shown: Array[Array] = _events.filter(func(event: Array) -> bool: return event[0] == "technique_shown" if hit == null else event[0] == "area_shown" and event[2][6] == hit)
 		_check("%s: il disegno batte all'impatto, e parte una volta sola" % title, shown.size() == 1 and absf(_clock - (shown[0][1] as float) - lead) <= FRAME, "%d volte" % shown.size())
@@ -598,7 +599,8 @@ func _check_burst() -> void:
 		await _open(3, all_moves()["fire/powder_keg"])
 		_play(1)
 		await _wait_for("choices_offered", 1)
-		_check("Powder Keg si posa senza fiamme", _count("technique_shown") + _count("area_shown") == 0, "%d disegni" % (_count("technique_shown") + _count("area_shown")))
+		var keg: DuelMoveData = all_moves()["fire/powder_keg"].duel
+		_check("Powder Keg si posa: il barile si vede, senza fiamme", _shown_sizes(keg.lay_sheet).size() == 1 and _count("technique_shown") + _count("area_shown") == 1, "%d disegni" % (_count("technique_shown") + _count("area_shown")))
 		for k: int in 2:
 			await _wait_for("choices_offered", k + 1)
 			_duel.on_action_chosen(0)
@@ -613,16 +615,16 @@ func _check_burst() -> void:
 		await _wait_for("burst_incoming")
 		var began: float = _clock
 		var resolved: int = _count("action_resolved")
-		_check("scoppio: prima la luce si raccoglie, e non cade nessuna sfera", resolved == 3 - 1 and _stage.sparks().alive() > 0 and not _stage.sparks().flying(), "%d" % resolved)
+		_check("scoppio: prima la miccia, e non cade nessuna sfera", resolved == 3 - 1 and not _stage.sparks().flying(), "%d" % resolved)
 		var most: float = 0.0
 		var figure: DuelFigure = _stage.figure_of(0)
 		var at: Vector3 = figure.feet
 		while _count("action_resolved") == resolved and _clock - began < 2.0:
 			await get_tree().process_frame
 			most = maxf(most, figure.feet.distance_to(at))
-		_check("scoppio: il numero nasce quando la luce è pronta", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
+		_check("scoppio: il numero nasce quando il barile esplode", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
 		await _wait_for("choices_offered", 3)
-		_check("Powder Keg: le fiamme quando scoppia", _count("technique_shown") + _count("area_shown") > 0)
+		_check("Powder Keg: esplode una volta, col suo disegno", _shown_sizes(keg.hit_sheet).size() == 1 and _count("technique_shown") == 0)
 		most = maxf(most, figure.feet.distance_to(at)) if down else most
 		_check("scoppio: nessuno corre%s" % (", neanche chi è KO" if down else ""), most < 0.4 if not down else most < 0.001, "%.2f" % most)
 		_check("scoppio: sta in %.1f s" % GOOD_MAX, _clock - began <= GOOD_MAX + FRAME, "%.2f" % (_clock - began))
@@ -633,7 +635,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring"]
+const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:
@@ -646,6 +648,9 @@ func _check_hits() -> void:
 		if data.hit_sheet == null:
 			continue
 		found += 1
+		# Scoppia un giro dopo: la guarda _check_burst.
+		if data.delayed:
+			continue
 		_check("%s: il colpo ha la sua rincorsa" % title, CONFIG.sheet_leads.has(data.hit_sheet) and CONFIG.lead_of(move) < CONFIG.numbers_of(CONFIG.act_of(move)).impact())
 		var tall: float = data.hit_sheet.frame_size.y / data.hit_sheet.pixels_per_unit
 		await _open([2, 3, 4][found % 3], move)
@@ -675,7 +680,8 @@ func _check_hits() -> void:
 	await _check_swarm(moves["nature/sproutlings"])
 	await _check_two_swarms(moves)
 	await _check_again(moves)
-	_check("i colpi disegnati per il duello sono 57", found == 57, "%d" % found)
+	await _check_answers(moves)
+	_check("i colpi disegnati per il duello sono 74", found == 74, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
@@ -733,11 +739,11 @@ func _check_again(moves: Dictionary) -> void:
 		if move.duel.hit_sheet == null:
 			continue
 		for effect: DuelMoveEffect in move.duel.effects:
-			if effect.damage <= 0.0 or not effect.kind in [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN]:
+			if (effect.damage <= 0.0 and effect.tick_state == TypeData.ElementState.NONE) or not effect.kind in [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN]:
 				continue
 			found += 1
 			await _check_strikes_again(title, move, effect)
-	_check("le mosse che si rivedono nei turni dopo sono 11", found == 11, "%d" % found)
+	_check("le mosse che si rivedono nei turni dopo sono 14", found == 14, "%d" % found)
 	# Una mossa che cresce si allarga ogni volta.
 	var wildfire: TechniqueData = moves["fire/wildfire"]
 	await _open(3, null)
@@ -774,7 +780,9 @@ func _check_again(moves: Dictionary) -> void:
 
 func _check_strikes_again(title: String, move: TechniqueData, effect: DuelMoveEffect) -> void:
 	var returns: bool = effect.kind == DuelMoveEffect.Kind.RETURN
-	var ticked: String = "boss_state_damage" if returns else "linger_ticked"
+	var ticked: String = "linger_ticked"
+	if returns:
+		ticked = "boss_state_damage" if effect.damage > 0.0 else "move_struck"
 	await _open(3, null)
 	_place(move, effect)
 	_play(0)
@@ -794,6 +802,30 @@ func _check_strikes_again(title: String, move: TechniqueData, effect: DuelMoveEf
 		jolt = maxf(jolt, absf(_stage.boss_figure().jolt))
 	_check("%s si rivede: il boss incassa" % title, jolt > 0.02, "%.2f" % jolt)
 	_check("%s si rivede: poi si va avanti" % title, _clock - from >= 0.6 and _clock - from < 1.6, "%.2f" % (_clock - from))
+
+
+# Una mossa che risponde in mezzo all'attacco del boss: si vede col suo disegno
+# nello stesso momento del danno, e gli anelli non aspettano.
+func _check_answers(moves: Dictionary) -> void:
+	var found: int = 0
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		if move.duel.answer_sheet == null:
+			continue
+		found += 1
+		var toll: DuelMoveEffect = move.duel.effect_of(DuelMoveEffect.Kind.HIT_TOLL)
+		await _open(3, null)
+		_place(move, toll if toll != null else move.duel.effect_of(DuelMoveEffect.Kind.TAMER_RIPOSTE))
+		_play(0)
+		# Nessuno para: il primo attacco passa e il domatore è colpito.
+		await _wait_for("move_struck", 1, 30.0, true)
+		_check("%s risponde: il disegno e il danno insieme" % title, _shown_sizes(move.duel.answer_sheet).size() == 1 and _count("boss_state_damage") == 1, "%d e %d" % [_shown_sizes(move.duel.answer_sheet).size(), _count("boss_state_damage")])
+		_check("%s risponde: il disegno batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
+		_check("%s risponde: la scena non ferma gli anelli" % title, float(_stage.get("_busy_left")) <= 0.0)
+		await _wait_for("boss_attack_finished")
+		if toll != null:
+			_check("%s: una puntura per colpo tirato" % title, _count("move_struck") == _count("hit_resolved"), "%d su %d" % [_count("move_struck"), _count("hit_resolved")])
+	_check("le mosse che rispondono sono 2", found == 2, "%d" % found)
 
 
 # Fa passare questi inizi di turno del boss, con soli attacchi base.
@@ -1004,7 +1036,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
-	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "strikes_incoming", "duel_ended"]:
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "strikes_incoming", "move_struck", "duel_ended"]:
 		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	for signal_name: String in ["technique_shown", "area_shown"]:
 		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))

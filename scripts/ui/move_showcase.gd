@@ -335,7 +335,7 @@ func _waits_for_later(move: DuelMoveData) -> bool:
 # Creature, mosse che restano e colpi che tornano, col loro disegno sul boss:
 # si filma anche quando colpiscono di nuovo.
 func _strikes_again(move: DuelMoveData) -> bool:
-	return move.hit_sheet != null and move.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.damage > 0.0 and effect.kind in [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN])
+	return move.hit_sheet != null and move.effects.any(func(effect: DuelMoveEffect) -> bool: return (effect.damage > 0.0 or effect.tick_state != TypeData.ElementState.NONE) and effect.kind in [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN])
 
 
 # Gli altri fanno l'attacco base e il boss attacca: si riprende a filmare

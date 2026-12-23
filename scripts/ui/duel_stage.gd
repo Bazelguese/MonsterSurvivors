@@ -152,6 +152,8 @@ var _lone_left: float = 0.0
 var _lone_count: int = 0
 ## Il boss è finito in una trappola: i prossimi danni sono il morso.
 var _trap_open: bool = false
+## La mossa che ha appena risposto col suo disegno: il suo danno non fa il lampo.
+var _answered: String = ""
 ## Le mosse lanciate prima che stanno per colpire di nuovo col loro disegno: il
 ## nome e la versione da duello.
 var _strikes_again: Dictionary[String, DuelMoveData] = {}
@@ -746,7 +748,24 @@ func on_boss_state_damage(kind: String, _damage: int) -> void:
 		return
 	if _struck_again(kind):
 		return
+	if kind == _answered:
+		_answered = ""
+		return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
+
+
+## Da collegare al segnale move_struck del duello: un colpo che torna senza danno,
+## oppure una mossa che risponde in mezzo all'attacco del boss. Qui la scena non
+## si occupa e la camera non trema: gli anelli stanno correndo.
+func on_move_struck(move: TechniqueData) -> void:
+	if _struck_again(move.display_name):
+		return
+	var data: DuelMoveData = DuelStageConfig.duel_of(move)
+	if data == null or data.answer_sheet == null:
+		return
+	_answered = move.display_name
+	show_hit(data.answer_sheet, move.type.color)
+	_boss.react(_numbers.reactions[data.reaction], _numbers.line(), _numbers.again_strength, 1.0)
 
 
 # Vero se il danno è di una mossa che si è appena rivista: il boss incassa come
@@ -782,8 +801,8 @@ func on_lone_moment_started() -> void:
 
 
 ## Da collegare al segnale burst_incoming del duello.
-func on_burst_incoming(fighter: int, _choice: int, element: TypeData) -> void:
-	_acts.begin_burst(element.color if element != null else element_color(fighter))
+func on_burst_incoming(fighter: int, choice: int, element: TypeData) -> void:
+	_acts.begin_burst(move_of(fighter, choice), element.color if element != null else element_color(fighter))
 
 
 ## Da collegare al segnale traps_incoming del duello.

@@ -115,9 +115,18 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	var hit: VfxSheet = DuelStageConfig.hit_sheet_of(move)
 	if hit != null and not DuelMoveData.strikes_later(move):
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
+	elif move != null and DuelMoveData.strikes_later(move) and _lay_of(move) != null:
+		lead = config.lead_of_sheet(_lay_of(move))
+		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(_lay_of(move), color))
 	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())
+
+
+# Il disegno del lancio di una mossa che scoppia dopo, o null.
+func _lay_of(move: TechniqueData) -> VfxSheet:
+	var data: DuelMoveData = DuelStageConfig.duel_of(move)
+	return data.lay_sheet if data != null else null
 
 
 # Linee e coni attraversano il campo, la scia di una carica corre col mostro:
@@ -152,11 +161,19 @@ func _launch(fighter: int, choice: int, color: Color) -> void:
 
 
 ## Una mossa lanciata un giro fa sta per scoppiare: la luce si raccoglie dove
-## era posata e nessuno si muove, neanche se chi l'ha lanciata è KO.
-func begin_burst(color: Color) -> void:
+## era posata e nessuno si muove, neanche se chi l'ha lanciata è KO. Se ha il suo
+## disegno parte adesso, con la sua rincorsa, al posto della luce.
+func begin_burst(move: TechniqueData, color: Color) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	rest()
 	stage.look(config.field_shot, config.burst_seconds)
+	var hit: VfxSheet = DuelStageConfig.hit_sheet_of(move)
+	if hit != null:
+		var lead: float = config.lead_of_sheet(hit)
+		var wait: float = maxf(config.burst_seconds, lead)
+		stage.later(wait - lead, stage.show_hit.bind(hit, color))
+		stage.occupy(wait)
+		return
 	stage.sparks().flash(Kind.HALO, stage.hit_ground() + Vector3.UP * 0.4, color, config.burst_glow, config.burst_seconds * 1.2)
 	stage.occupy(config.burst_seconds)
 
@@ -214,9 +231,8 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	var drawn: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
 	_hit = drawn if not laid and drawn != null and drawn.hit_sheet != null else null
 	if _hit != null:
-		# Uno scoppio in ritardo non ha avuto la conferma: si disegna adesso.
-		if not acting:
-			stage.show_hit(_hit.hit_sheet, color)
+		# Il disegno è già partito: alla conferma, o in begin_burst.
+		pass
 	elif not laid and (not acting or not _drawn_early(stage.move_of(fighter, choice))):
 		stage.show_move(fighter, choice)
 	if _hit != null:
@@ -232,6 +248,8 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 			stage.sparks().flash(Kind.RING, figure.middle(), color, figure.side * 1.1, 0.35)
 	elif _hit != null:
 		# Un colpo che non fa danno ma ha il suo disegno: niente sopra.
+		pass
+	elif laid and _lay_of(stage.move_of(fighter, choice)) != null:
 		pass
 	elif _act == Act.PLACE:
 		var spot: Vector3 = stage.spot_of(fighter, choice)

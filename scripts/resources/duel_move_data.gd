@@ -44,6 +44,12 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Il disegno dei turni dopo il lancio, per una mossa che resta o torna. Vuoto =
 ## si rivede hit_sheet.
 @export var again_sheet: VfxSheet
+## Il disegno del lancio di una mossa che scoppia dopo (delayed): hit_sheet parte
+## solo allo scoppio.
+@export var lay_sheet: VfxSheet
+## Il disegno di quando risponde in mezzo all'attacco del boss (i triboli che
+## pungono, la risposta a un colpo). Corto: gli anelli intanto corrono.
+@export var answer_sheet: VfxSheet
 @export var reaction: Reaction = Reaction.PUSH
 ## I colpi dopo il primo dentro il disegno: a quanti secondi dal primo.
 @export var hit_beats: PackedFloat32Array = PackedFloat32Array()

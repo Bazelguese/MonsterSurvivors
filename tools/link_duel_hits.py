@@ -1,10 +1,10 @@
 """Collega alle versioni da duello i colpi disegnati per il boss (tools/vfx_duel.py e
-vfx_duel_far.py e vfx_duel_areas.py).
+vfx_duel_far.py, vfx_duel_areas.py e vfx_duel_rest.py).
 
 Per ogni voce di DUEL_HITS mette il disegno in libreria (come
 link_move_effects.py), scrive hit_sheet, reaction e hit_beats nella mossa in
 data/duel_moves/ e l'anticipo del colpo in sheet_leads di
-data/config/duel_stage.tres. Le voci di AGAIN_HITS vanno invece in again_sheet.
+data/config/duel_stage.tres. I disegni degli altri momenti (MOMENTS) vanno in again_sheet, lay_sheet e answer_sheet.
 Prima va sfornato tutto. Si puo' rilanciare.
 
     python3 tools/link_duel_hits.py
@@ -16,8 +16,11 @@ from link_move_effects import ROOT, add_resource, register
 from vfx_duel import DUEL_HITS
 from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
+from vfx_duel_rest import REST_HITS, REST_MOMENTS
 
-HITS = {**DUEL_HITS, **FAR_HITS, **AREA_HITS}
+HITS = {**DUEL_HITS, **FAR_HITS, **AREA_HITS, **REST_HITS}
+# Gli altri momenti di una mossa: campo della versione da duello -> mossa -> disegno.
+MOMENTS = {**REST_MOMENTS, "again_sheet": {**AGAIN_HITS, **REST_MOMENTS["again_sheet"]}}
 STAGE = ROOT / "data" / "config" / "duel_stage.tres"
 # L'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]
@@ -41,23 +44,32 @@ def link(move, name, sheet, reaction):
     path.write_text(head + body)
 
 
-def link_again(move, name):
-    """Il disegno dei turni dopo il lancio (again_sheet)."""
+def link_moment(move, field, name):
+    """Un altro disegno della mossa: again_sheet, lay_sheet o answer_sheet."""
     path = ROOT / "data" / "duel_moves" / f"{move}.tres"
-    text = add_resource(path.read_text(), f"res://data/vfx/{name}.tres", "again")
-    text = re.sub(r"^again_sheet = .*\n", "", text, flags=re.M)
-    path.write_text(text.rstrip("\n") + '\nagain_sheet = ExtResource("again")\n')
+    key = field.removesuffix("_sheet")
+    text = path.read_text()
+    # Lo stesso foglio puo' servire a due momenti: allora si riusa la sua riga.
+    known = re.search(rf'path="res://data/vfx/{name}\.tres" id="([^"]*)"', text)
+    if known:
+        key = known.group(1)
+    else:
+        text = add_resource(text, f"res://data/vfx/{name}.tres", key)
+    text = re.sub(rf"^{field} = .*\n", "", text, flags=re.M)
+    path.write_text(text.rstrip("\n") + f'\n{field} = ExtResource("{key}")\n')
 
 
 def main():
-    everything = [*HITS.items(), *AGAIN_HITS.items()]
-    register([name for _move, (name, _sheet, _reaction) in everything])
+    sheets = {name: sheet for name, sheet, _reaction in HITS.values()}
+    for move, (name, sheet, reaction) in HITS.items():
+        link(move, name, sheet, reaction)
+    for field, moves in MOMENTS.items():
+        for move, (name, sheet, _reaction) in moves.items():
+            sheets[name] = sheet
+            link_moment(move, field, name)
+    register(list(sheets))
     stage = STAGE.read_text()
-    for move, (name, sheet, reaction) in everything:
-        if reaction is None:
-            link_again(move, name)
-        else:
-            link(move, name, sheet, reaction)
+    for name, sheet in sheets.items():
         stage = add_resource(stage, f"res://data/vfx/{name}.tres", name)
         stage = re.sub(rf'^ExtResource\("{name}"\): .*\n', "", stage, flags=re.M)
         stage = stage.replace('sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({\n', f'sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({{\nExtResource("{name}"): {round(sheet.BITE + SETTLE, 3)},\n', 1)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/undermine_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -26,3 +27,6 @@ act = 2
 text = "Spende tutta la carica presa sottoterra in un colpo enorme. Se il boss è a terra, ancora di più."
 damage = 40.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])
+hit_sheet = ExtResource("hit")
+reaction = 4
+hit_beats = PackedFloat32Array(0.24)

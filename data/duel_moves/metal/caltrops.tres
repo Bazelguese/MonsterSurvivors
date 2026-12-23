@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/caltrops_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/caltrops_prick_hit.tres" id="answer"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -16,3 +18,6 @@ role = 0
 text = "Triboli: nel prossimo turno del boss ogni colpo che tira gli costa danno, e il primo gli rompe l'armatura."
 note = "ogni colpo che tira gli costa {a}; armatura rotta"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+hit_sheet = ExtResource("hit")
+reaction = 6
+answer_sheet = ExtResource("answer")

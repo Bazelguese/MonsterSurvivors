@@ -628,9 +628,13 @@ func play_return(item: Placed) -> bool:
 		duel.emit_boss_hp()
 	if duel.is_over():
 		return true
+	# Senza danno si vede lo stesso, se lascia uno stato (la scia di Blaze Trail).
+	var marks: bool = item.effect.tick_state != TypeData.ElementState.NONE
+	if damage <= 0 and marks:
+		duel.move_struck.emit(item.move)
 	_tick_state(item)
 	lines.gain(item.owner, item.effect.line_gain)
-	return damage > 0
+	return damage > 0 or marks
 
 
 func play_heal(item: Placed) -> void:
@@ -666,7 +670,7 @@ func boss_turn_strikes() -> Array[Placed]:
 
 ## Quelle che colpiranno all'inizio del turno del giocatore.
 func player_turn_strikes() -> Array[Placed]:
-	return _harmful(returns())
+	return returns().filter(func(item: Placed) -> bool: return item.effect.damage > 0.0 or item.effect.tick_state != TypeData.ElementState.NONE)
 
 
 func _harmful(items: Array[Placed]) -> Array[Placed]:
@@ -812,6 +816,7 @@ func toll_hit() -> void:
 		item.ticks += 1
 		var damage: int = damage_now(item.effect.damage, item.power, item.element)
 		duel.hurt_boss(damage, item.owner)
+		duel.move_struck.emit(item.move)
 		duel.boss_state_damage.emit(item.move.display_name, damage)
 		duel.emit_boss_hp()
 		if duel.is_over():
@@ -843,6 +848,7 @@ func tamer_was_hit() -> void:
 func _answer(item: Placed) -> void:
 	var damage: int = damage_now(item.effect.damage, item.power, item.element)
 	duel.hurt_boss(damage, item.owner)
+	duel.move_struck.emit(item.move)
 	duel.boss_state_damage.emit(item.move.display_name, damage)
 	duel.emit_boss_hp()
 
