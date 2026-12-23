@@ -160,7 +160,11 @@ Un passo alla volta, ognuno con la sua prova, il suo commit e le istruzioni per 
 
 Il piano dettagliato di ogni passo si scrive quando ci si arriva, perché il giudizio di Davide a K1 e a K4 può cambiare i passi dopo.
 
-**I passi K2-K6 devono reggere una mappa molto più grande [Davide, 2026-12-23].** Dopo il canyon viene la "brughiera": una mappa di 480 unità per lato, "ma anche di più forse", vasta, in stile musou. La si progetta in un altro ramo (lì i documenti, a partire da `docs/PIANO_ZONE.md`) e si costruisce dopo il canyon con gli stessi attrezzi; il canyon resta una mappa a sé. Quindi niente, da K2 in poi, può dare per scontata la misura del canyon (300×260, campo di circa 144×142): il terreno si deve poter disegnare a pezzi, rilievo, ostacoli e campo di direzioni dell'orda devono crescere con la mappa, e i controlli non devono costare in proporzione alla sua area.
+**Una mappa molto più grande, dopo il canyon.** Tre cose distinte:
+
+- **[Davide, 2026-12-23]** I passi K2-K6 devono tener conto di una mappa di 480 unità per lato, "ma anche di più forse": "l'idea è di avere una vasta mappa stile musou". Davide ha deciso questo e nient'altro.
+- **Dall'altro progetto** (ramo `claude/dazzling-cray-ekd6aj`, documento `docs/PIANO_ZONE.md` di quel ramo, che nel suo insieme aspetta ancora l'ok di Davide). Quel documento, nel suo elenco "Deciso da Davide", riporta "una mappa per tema, grande" e "le roccaforti stanno nella brughiera grande; il canyon resta una mappa a sé". Che la brughiera si costruisca dopo il canyon e coi suoi attrezzi è il piano di quel progetto, non una decisione registrata.
+- **[Proposta di Claude]**, da approvare insieme al piano dei passi K2-K6: niente, da K2 in poi, dà per scontata la misura del canyon (300×260, campo di circa 144×142). Quindi il terreno si deve poter disegnare a pezzi; rilievo, ostacoli e campo di direzioni dell'orda devono crescere con la mappa; e i controlli non devono costare in proporzione alla sua area.
 
 ## 8. Per chi costruisce
 

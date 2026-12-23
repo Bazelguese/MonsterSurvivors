@@ -14,11 +14,19 @@ const HORDE: int = 12
 const AROUND: float = 0.5
 ## Un pixel della maschera delle creature.
 const MASK_COLOR: Color = MapViewFigures.MASK_COLOR
-## Per quanto si tiene premuto W (secondi), e quanto dura un passo nelle prove di
-## chi cammina davvero.
-const HOLD_SECONDS: float = 30.0
+## Per quanto si tiene premuto, al più, un tasto di cammino (secondi: basta per
+## attraversare il campo), e quanto dura un passo nelle prove di chi cammina davvero.
+const HOLD_SECONDS: float = 10.0
 const STEP_SECONDS: float = 1.0 / 60.0
+## Di quanto il punto guardato può stare oltre la linea su cui ci si ferma (l'arrotondamento).
 const BORDER_SLACK: float = 0.001
+## Arrivato sulla linea lo si spinge ancora per tanti secondi, e poi di sbieco per
+## altrettanti: di sbieco scivola di almeno tante unità.
+const SLIDE_SECONDS: float = 0.5
+const SLIDE_LEAST: float = 1.0
+## Gli otto versi in cui si spinge, come si vedono sullo schermo: dall'alto, in senso orario.
+const SCREEN_WAYS: Array[String] = ["su", "su a destra", "a destra", "giù a destra", "giù",
+		"giù a sinistra", "a sinistra", "su a sinistra"]
 ## Per quanti fotogrammi si guarda scorrere l'acqua col tasto T, e di quanto può sbagliare.
 const FRAMES: int = 30
 const TIME_TOLERANCE: float = 0.05
@@ -215,22 +223,84 @@ static func _water_pace(terrain: MapTerrain) -> float:
 	return (terrain.water_time() - from) / elapsed if elapsed > 0.0 else 0.0
 
 
-## Tenendo premuto un tasto il punto guardato arriva al bordo del campo e lì si ferma.
+## Camminando coi tasti il punto guardato non va oltre dove il domatore può stare. Da più
+## posti lo si spinge negli otto versi dello schermo, a passi veri, con la camera girata
+## ogni volta in un altro verso: arriva alla linea su cui ci si ferma e non la passa mai,
+## nemmeno continuando a spingere; lì ha il domatore accanto. Lì, spinto di sbieco, scivola lungo la linea invece
+## di restare piantato (salvo in fondo a una rientranza).
 static func _check_border(view: MapViewTest) -> MapChecksRocks.Result:
-	var field: Rect2 = view.map.shape.field
+	var shape: MapShape = view.map.shape
+	var line: PackedVector2Array = MapChecksRocks.stop_line_of(shape)
+	if line.is_empty():
+		return MapChecksRocks.Result.new("confine", false, "manca il bordo: non si sa dove ci si ferma")
+	var figures: MapViewFigures = view.figures()
+	var starts := PackedVector2Array()
+	for point: Dictionary in view.tour_points():
+		if Geometry2D.is_point_in_polygon(point["at"], line):
+			starts.append(point["at"])
+	# Il domatore si tiene a rock_room dalla roccia, e il suo posto si cerca ad anelli.
+	var tamer_room: float = figures.rock_room + MapViewFigures.RING_STEP
 	var wrong: PackedStringArray = PackedStringArray()
-	# [tasto, da che parte si va, quale lato del campo si deve toccare]
-	for case: Array in [["W", Vector2.UP, field.position.y], ["S", Vector2.DOWN, field.end.y],
-			["A", Vector2.LEFT, field.position.x], ["D", Vector2.RIGHT, field.end.x]]:
-		view.look(view.map.shape.start, MapViewTest.View.CLASSIC, 0.0)
-		view.advance(case[1], HOLD_SECONDS)
-		var spot: Vector2 = view.spot()
-		var reached: float = spot.y if (case[1] as Vector2).x == 0.0 else spot.x
-		if not field.grow(BORDER_SLACK).has_point(spot) or absf(reached - case[2]) > BORDER_SLACK:
-			wrong.append("%s finisce in (%.1f, %.1f)" % [case[0], spot.x, spot.y])
-	return MapChecksRocks.Result.new("confine", wrong.is_empty(),
-			"W, S, A, D premuti per %.0f secondi: il punto guardato si ferma sul bordo di %s%s" % [
-			HOLD_SECONDS, field, _list(wrong)])
+	var beyond: float = 0.0  # di quanto, al massimo, il punto è uscito dalla linea
+	var off_line: float = 0.0  # a fine corsa, quanto dista dalla linea
+	var apart: float = 0.0  # a fine corsa, quanto il domatore dista dal punto guardato
+	var walks: int = 0
+	var reached: int = 0
+	var slid: int = 0
+	for at: Vector2 in starts:
+		for way: int in SCREEN_WAYS.size():
+			var push: Vector2 = Vector2.UP.rotated(TAU * way / SCREEN_WAYS.size())
+			var turn: float = MapViewTest.ORBIT_TURNS[walks % MapViewTest.ORBIT_TURNS.size()]
+			view.look(at, MapViewTest.View.CLASSIC, turn)
+			walks += 1
+			var out: float = 0.0
+			# Fino alla linea, e poi ancora per SLIDE_SECONDS, sempre dalla stessa parte.
+			var more: int = -1  # i passi che restano dopo l'arrivo sulla linea (-1: non c'è ancora)
+			for i: int in ceili(HOLD_SECONDS / STEP_SECONDS):
+				view.advance(push, STEP_SECONDS)
+				out = maxf(out, _beyond(view.spot(), line))
+				if more < 0 and _is_on(view.spot(), line):
+					reached += 1
+					more = ceili(SLIDE_SECONDS / STEP_SECONDS)
+				elif more > 0:
+					more -= 1
+				if more == 0:
+					break
+			view.settle()
+			var end: Vector2 = view.spot()
+			var from_line: float = end.distance_to(MapChecksRocks.nearest_on(end, line))
+			var feet: Vector3 = figures.tamers()[0].global_position
+			# Dove la linea attraversa il torrente o tocca una roccia il domatore si scosta di più.
+			var gap: float = 0.0 if _is_blocked(shape, end) else Vector2(feet.x, feet.z).distance_to(end)
+			# Di sbieco: un ottavo di giro più in là, per altri SLIDE_SECONDS.
+			for i: int in ceili(SLIDE_SECONDS / STEP_SECONDS):
+				view.advance(push.rotated(TAU / SCREEN_WAYS.size()), STEP_SECONDS)
+				out = maxf(out, _beyond(view.spot(), line))
+			slid += 1 if view.spot().distance_to(end) >= SLIDE_LEAST else 0
+			beyond = maxf(beyond, out)
+			off_line = maxf(off_line, from_line)
+			apart = maxf(apart, gap)
+			if out > BORDER_SLACK or from_line > BORDER_SLACK or gap > tamer_room:
+				wrong.append("da (%.0f, %.0f) spinto %s, camera verso %s: fuori di %.2f, a %.2f dalla linea, domatore a %.2f" % [
+						at.x, at.y, SCREEN_WAYS[way], MapViewTest.heading(turn), out, from_line, gap])
+	view.look(shape.start, MapViewTest.View.CLASSIC, 0.0)
+	return MapChecksRocks.Result.new("confine", not starts.is_empty() and wrong.is_empty()
+			and reached == walks and slid * 2 >= walks,
+			"%d camminate a passi veri (da %d punti del giro, negli otto versi dello schermo): il punto guardato arriva alla linea su cui ci si ferma in %d (entro %.0f secondi); spinto ancora per %.1f secondi, e poi di sbieco per altrettanti, esce dalla linea al più di %.4f; lì sta a %.4f dalla linea (limite %.3f) e il domatore gli sta al più a %.2f (al massimo %.1f); di sbieco scivola di almeno %.0f unità in %d camminate (almeno la metà)%s" % [
+			walks, starts.size(), reached, HOLD_SECONDS, SLIDE_SECONDS, beyond, off_line, BORDER_SLACK, apart,
+			tamer_room, SLIDE_LEAST, slid, _list(wrong)])
+
+
+## Vero se un punto sta sulla linea (entro BORDER_SLACK).
+static func _is_on(spot: Vector2, line: PackedVector2Array) -> bool:
+	return spot.distance_to(MapChecksRocks.nearest_on(spot, line)) <= BORDER_SLACK
+
+
+## Di quanto un punto sta oltre una linea chiusa (0: è dentro).
+static func _beyond(spot: Vector2, line: PackedVector2Array) -> float:
+	if Geometry2D.is_point_in_polygon(spot, line):
+		return 0.0
+	return spot.distance_to(MapChecksRocks.nearest_on(spot, line))
 
 
 ## La camera sta sempre sopra il terreno e le rocce (il tetto, MapShape.roof_at), vede il
@@ -288,12 +358,12 @@ static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
 				var last: float = view.eye().y
 				for i: int in ceili(WALK_SECONDS / STEP_SECONDS):
 					view.advance(ahead, STEP_SECONDS)
-					if not Geometry2D.is_point_in_polygon(view.spot(), walkable):
-						break
 					var eye: Vector3 = view.eye()
 					jump = maxf(jump, absf(eye.y - last))
 					walked = minf(walked, eye.y - shape.roof_at(Vector2(eye.x, eye.z)))
 					last = eye.y
+					if _is_on(view.spot(), walkable):  # arrivato dove ci si ferma
+						break
 	view.look_orbit({"at": shape.start, "turn": 0.0, "tilt": view.camera_config.tilt_degrees})
 	return MapChecksRocks.Result.new("camera fuori terra", clearance > 0.0 and inside > 0 and wrong.is_empty()
 			and walked >= clearance and jump <= MAX_EYE_STEP,

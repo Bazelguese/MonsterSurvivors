@@ -321,6 +321,17 @@ static func _gap_to_rock(map: MapData, faces: Array[PackedVector3Array], stop: V
 	return gap
 
 
+## Il punto di una spezzata più vicino a `spot` (serve anche alla vetrina, per fermare chi
+## cammina sulla linea, e a MapChecksView).
+static func nearest_on(spot: Vector2, line: PackedVector2Array) -> Vector2:
+	var nearest := Vector2.INF
+	for i: int in line.size() - 1:
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(spot, line[i], line[i + 1])
+		if spot.distance_squared_to(near) < spot.distance_squared_to(nearest):
+			nearest = near
+	return nearest
+
+
 static func _length(line: PackedVector2Array) -> float:
 	var length: float = 0.0
 	for i: int in line.size() - 1:

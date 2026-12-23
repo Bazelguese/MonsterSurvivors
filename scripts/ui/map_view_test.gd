@@ -4,7 +4,8 @@ extends Node3D
 ## scenes/tests/test_map_view.tscn. Il canyon da solo, senza gioco, con una
 ## camera sua, coi numeri di quella della partita (data/config/camera.tres e
 ## free_camera.tres), e il filtro HD-2D.
-## Aperta senza opzioni si gira a mano: WASD sposta il punto guardato, 1/2/3
+## Aperta senza opzioni si gira a mano: WASD sposta il punto guardato (fin dove il
+## domatore può stare: sulla linea su cui ci si ferma scivola, non la passa), 1/2/3
 ## l'atmosfera, F la vista (classica, Focus, rincorsa), Q/E tenuti premuti girano la
 ## camera tutto attorno, Z/X la inclinano, G le figure di prova, B le sagome di chi è
 ## coperto, H il filtro, T il tempo lento del Focus. Nella partita gira e inclina il mouse.
@@ -168,6 +169,8 @@ var _shown_lift: float = 0.0
 var _eye_tilt: float = 0.0
 # Chi dice di quanto alzarla perché non finisca sotto terra.
 var _lifter: MapViewCamera
+# La linea su cui si ferma il domatore, chiusa: coi tasti il punto guardato non la passa.
+var _stop_line: PackedVector2Array = PackedVector2Array()
 var _slow: bool = false
 var _mood_shown: int = 0
 var _status_left: float = 0.0
@@ -189,6 +192,7 @@ func _ready() -> void:
 	_figures.visible = by_hand
 	if _has_whole_map():
 		_lifter = MapViewCamera.new(map)
+		_stop_line = MapChecksRocks.stop_line_of(map.shape)
 		_mood_shown = map.look.default_mood
 		look(map.shape.start, View.CLASSIC, 0.0)
 	if _mood >= 0 and not _check_mode:
@@ -429,10 +433,12 @@ func settle() -> void:
 
 
 ## Sposta il punto guardato per `delta` secondi: `direction` è come la si vede sullo
-## schermo (x = destra, y = in giù). Camera e figure gli vanno dietro.
+## schermo (x = destra, y = in giù). Camminando non si passa la linea su cui si ferma il
+## domatore: spinti di sbieco ci si scivola lungo. Camera e figure gli vanno dietro.
+## (look e aim invece mettono il punto dove gli si dice, anche oltre il bordo: servono
+## al giro e a --at.)
 func advance(direction: Vector2, delta: float) -> void:
-	var step: Vector2 = CameraConfig.turn_ground(direction, _turn) * WALK_SPEED * delta
-	_spot = (_spot + step).clamp(map.shape.field.position, map.shape.field.end)
+	_spot = _walked(_spot, CameraConfig.turn_ground(direction, _turn) * WALK_SPEED * delta)
 	var share: float = 1.0 - exp(-camera_config.transition_speed * delta)
 	_shown_tilt = lerpf(_shown_tilt, _view_tilt(_view), share)
 	_shown_distance = lerpf(_shown_distance, _view_distance(_view), share)
@@ -441,6 +447,23 @@ func advance(direction: Vector2, delta: float) -> void:
 	_place_camera(share, LIFT_SPEED * delta)
 	_figures.follow(_spot, delta)
 	_tell_turned()
+
+
+# Dove arriva chi parte da `from` e fa il passo `step`. Un passo lungo si fa a pezzi di
+# una cella: a ogni pezzo chi esce dalla linea torna sul suo punto più vicino, e così
+# le scivola lungo.
+func _walked(from: Vector2, step: Vector2) -> Vector2:
+	if step.is_zero_approx():
+		return from
+	if _stop_line.is_empty():  # una mappa senza bordo: resta il riquadro del campo
+		return (from + step).clamp(map.shape.field.position, map.shape.field.end)
+	var pieces: int = ceili(step.length() / map.shape.cell)
+	var at: Vector2 = from
+	for i: int in pieces:
+		at += step / pieces
+		if not Geometry2D.is_point_in_polygon(at, _stop_line):
+			at = MapChecksRocks.nearest_on(at, _stop_line)
+	return at
 
 
 ## Gira e inclina la camera per `delta` secondi (vedi held_orbit). Gira senza fine;
