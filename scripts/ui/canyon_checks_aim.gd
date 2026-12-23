@@ -189,9 +189,13 @@ static func _note_beyond(shape: MapShape, monster: Vector2, today: Array, sent: 
 	var end: Vector2 = sent[1]
 	seen.worst_out = maxf(seen.worst_out, shape.nearest_inside(end).distance_to(end))
 	var is_line: bool = sent[0] == monster
-	var leaves: bool = (_path_out(monster, goal, shape) if is_line else shape.nearest_inside(goal).distance_to(goal)) > ON_LINE
-	if not leaves:
-		seen.worst_free = maxf(seen.worst_free, end.distance_to(goal))
+	var out: float = _path_out(monster, goal, shape) if is_line else shape.nearest_inside(goal).distance_to(goal)
+	if out <= ON_LINE:
+		# Il punto di sempre, se il bordo non c'entra per niente. Una mira che lo sfiora
+		# (fuori di un niente) viene riportata sulla linea: giusto, e non è né "di sempre"
+		# né "fermata".
+		if out == 0.0:
+			seen.worst_free = maxf(seen.worst_free, end.distance_to(goal))
 		return
 	seen.stopped += 1
 	seen.worst_gap = maxf(seen.worst_gap, _off(end, shape))

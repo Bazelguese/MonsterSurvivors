@@ -39,7 +39,8 @@ DA TE SERVONO TRE COSE
    Dove il bordo rientra, il punto più vicino della linea poteva essere fino a 9,9 unità oltre la portata.
    In quel caso il cerchio si ferma sulla linea dritta fra mostro e cursore. Si ferma solo il centro,
    quindi mezzo cerchio può stare sopra le pietre. Costo: in quei punti il cerchio può fermarsi un po'
-   più indietro di dove ti aspetti.  [TUA]
+   più indietro di dove ti aspetti, e girando la mira può fare un salto: nella prova, con un mostro
+   sulla linea che mira in fuori, in circa una mira su sei il cerchio cade addosso al mostro.  [TUA]
 
 6. Un mostro proprio sul bordo che mira dritto in fuori fa una linea, o un cono, lunghi zero.
    Ora la mira dice "0 colpiti" (prima segnava tutta l'orda). Però si può ancora confermare, e il Focus
@@ -53,7 +54,11 @@ DA TE SERVONO TRE COSE
 8. Scatti, balzi e punti d'arrivo delle mosse restano com'erano fino a K3, come diceva il piano.
    Uno scatto intero può passare il bordo; il ritorno accanto a un domatore che sta contro il bordo può
    finire oltre; una linea allungata da un potenziamento durante la raffica può passare la fine già
-   fermata. Il mostro però si VEDE sempre sulla linea. Costo: in casi rari un effetto sopra le pietre.  [TUA]
+   fermata. Il mostro però si VEDE sempre sulla linea. Costo: in casi rari un effetto sopra le pietre.
+   IN PIÙ, DOPO L'UNIONE COI COLPI LEGATI: una linea o un cono che crescono perché legati si allungano
+   dopo che la mira è stata fermata al bordo. Quindi non è più un caso raro: nel Focus il disegno di
+   una linea cresciuta può passare le pietre (fino a 0,6 volte la sua lunghezza), e così il colpo vero.
+   Là fuori non c'è nessuno da colpire. Si sistema in K3, insieme agli scatti.  [TUA]
 
 9. Sul radar il bordo è la linea vera su cui ci si ferma, tratteggiata.
    I trattini stanno fermi sul terreno mentre cammini. Costo: nessuno, è solo disegno.  [TUA]

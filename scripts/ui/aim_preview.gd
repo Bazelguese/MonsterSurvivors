@@ -411,8 +411,6 @@ func _forget_aimed() -> void:
 
 func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
 	_area_active = active
-	_aim_a = a
-	_aim_b = b
 	# Un mostro sul bordo che mira in fuori: l'area è un punto. All'orda si dice
 	# che non c'è, se no senza una direzione segnerebbe tutti.
 	var hits_nobody: bool = shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] and a.distance_to(b) <= NO_LENGTH
