@@ -15,6 +15,7 @@ signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray
 const FREE_COLOR: Color = Color(0.45, 0.92, 0.55)
 const LAIR_COLOR: Color = Color(0.86, 0.16, 0.5)
 const COLUMN_COLOR: Color = Color(0.72, 0.42, 1.0)
+const FUGITIVE_COLOR: Color = Color(1.0, 0.62, 0.22)
 const MOMENTUM_COLOR: Color = Color(1.0, 0.82, 0.29)
 ## Sotto la barra dell'All-Out.
 const BANNER_TOP: float = 150.0
@@ -26,6 +27,10 @@ const HINT_SECONDS: float = 12.0
 const SIGN_FAR: float = 78.0
 const SIGN_HEIGHT: float = 7.5
 const RING_RADIUS: float = 1.5
+## Le frecce verso i fuggiaschi: a quanto dal domatore, e quanto sono grandi.
+const ARROW_FAR: float = 3.4
+const ARROW_SIZE: float = 0.7
+const GROUP_HEIGHT: float = 3.4
 ## La mappa grande sta fra la barra dell'All-Out e le caselle dei mostri.
 const MAP_SIDE: float = 710.0
 const MAP_TOP: float = 182.0
@@ -47,7 +52,10 @@ var _tamer: Vector2 = Vector2.ZERO
 var _tamer_at: Vector3 = Vector3.ZERO
 var _centers: PackedVector2Array = PackedVector2Array()
 var _sizes: PackedInt32Array = PackedInt32Array()
-var _columns: PackedByteArray = PackedByteArray()
+var _kinds: PackedByteArray = PackedByteArray()
+# Le roccaforti col guardiano in campo.
+var _guarded: Dictionary[int, bool] = {}
+var _escaping: bool = false  # i superstiti corrono già: le frecce si vedono
 var _momentum: float = 0.0
 var _mounted: bool = false
 var _team_size: int = 3
@@ -114,10 +122,10 @@ func on_armies_changed(armies: PackedInt32Array) -> void:
 	_armies = armies
 
 
-func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, columns: PackedByteArray) -> void:
+func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, kinds: PackedByteArray) -> void:
 	_centers = centers
 	_sizes = sizes
-	_columns = columns
+	_kinds = kinds
 	_tell_radar()
 
 
@@ -128,8 +136,10 @@ func on_stronghold_entered(index: int) -> void:
 func on_stronghold_freed(index: int) -> void:
 	_freed[index] = 1
 	var left: int = _freed.count(0)
+	_guarded.erase(index)
+	_escaping = false
 	_tell("%s: libera!" % config.strongholds[index].display_name,
-			"Ne restano %d" % left if left > 1 else ("Ne resta una" if left == 1 else "Sono tutte libere: F7 per andare dal boss"), FREE_COLOR)
+			"Vai dal guardiano per il patto: poi i superstiti scappano" if left > 0 else "Sono tutte libere: F7 per andare dal boss", FREE_COLOR)
 	_tell_radar()
 
 
@@ -139,6 +149,30 @@ func on_column_departed(target: int, size: int) -> void:
 
 func on_column_arrived(target: int, size: int) -> void:
 	_tell("%s: +%d" % [config.strongholds[target].display_name, size], "La colonna è arrivata", COLUMN_COLOR)
+
+
+## Da ZonesGuard: sta per uscire il guardiano.
+func on_guardian_called(index: int) -> void:
+	_guarded[index] = true
+	var place: StrongholdData = config.strongholds[index]
+	var stage: StageData = place.guardian.stage_data()
+	_tell("Esce il guardiano!", "%s: battilo e la roccaforte è libera" % (stage.display_name if stage != null else place.guardian.display_name), place.element.color)
+
+
+func on_fugitives_left(targets: PackedInt32Array) -> void:
+	_escaping = true
+	var names: PackedStringArray = PackedStringArray()
+	for target: int in targets:
+		names.append(config.strongholds[target].display_name)
+	_tell("I superstiti scappano!", "Prendili in sella (1-%d), o portano +%d nemici: %s" % [_team_size, config.alarm_size, ", ".join(names)], FUGITIVE_COLOR)
+
+
+func on_fugitives_stopped(target: int) -> void:
+	_tell("Fuggiaschi fermati!", "%s non riceve l'allarme" % config.strongholds[target].display_name, FREE_COLOR)
+
+
+func on_alarm_raised(target: int, amount: int) -> void:
+	_tell("%s in allarme: +%d" % [config.strongholds[target].display_name, amount], "I fuggiaschi sono arrivati", FUGITIVE_COLOR)
 
 
 func on_momentum_changed(share: float) -> void:
@@ -180,15 +214,19 @@ func _tell_radar() -> void:
 		colors.append(_color_of(k))
 		sizes.append(0.8)
 	for k: int in _centers.size():
-		if _columns[k] == 1:
+		if _kinds[k] != ZonesWar.Kind.PATROL:
 			spots.append(_centers[k])
-			colors.append(COLUMN_COLOR)
+			colors.append(_marcher_color(k))
 			sizes.append(0.5)
 	landmarks_changed.emit(spots, colors, sizes)
 
 
 func _color_of(k: int) -> Color:
 	return FREE_COLOR if _freed[k] == 1 else config.strongholds[k].element.color
+
+
+func _marcher_color(k: int) -> Color:
+	return FUGITIVE_COLOR if _kinds[k] == ZonesWar.Kind.FUGITIVES else COLUMN_COLOR
 
 
 func _draw_on(canvas: Control) -> void:
@@ -205,6 +243,9 @@ func _draw_on(canvas: Control) -> void:
 			_draw_sign(canvas, camera, k)
 	if near >= 0:
 		_draw_banner(canvas, near, middle)
+	for k: int in _centers.size():
+		if _kinds[k] == ZonesWar.Kind.FUGITIVES:
+			_draw_fugitives(canvas, camera, k)
 	if _mounted:
 		_draw_momentum(canvas, camera)
 	if _news_left > 0.0:
@@ -243,14 +284,42 @@ func _draw_banner(canvas: Control, k: int, middle: float) -> void:
 	ElectricUi.say(canvas, Vector2(rect.end.x - 34.0, rect.position.y + 53.0), count, 50 + int(8.0 * _pulse[k]), ElectricUi.style().white, color, 1.0)
 	var bar: Rect2 = Rect2(rect.position + Vector2(26.0, 64.0), Vector2(rect.size.x - 60.0, 9.0))
 	canvas.draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
+	# La tacca: lì esce il guardiano.
+	var mark: float = bar.position.x + bar.size.x * minf(place.army * config.guardian_share / maxf(_most[k], 1.0), 1.0)
 	bar.size.x *= float(_armies[k]) / maxf(_most[k], 1.0)
 	canvas.draw_rect(bar, ElectricUi.vivid(color))
+	canvas.draw_rect(Rect2(mark - 2.0, bar.position.y - 4.0, 4.0, bar.size.y + 8.0), ElectricUi.style().white)
+	if _guarded.has(k) and _news_left <= 0.0:
+		_small(canvas, Vector2(middle, rect.end.y + 28.0), "Batti il guardiano", 26, ElectricUi.style().white)
+
+
+# I fuggiaschi: quanti ne mancano per fermarli, sopra di loro, e una freccia attorno
+# al domatore che dice dove sono.
+func _draw_fugitives(canvas: Control, camera: Camera3D, k: int) -> void:
+	var far: float = _tamer.distance_to(_centers[k])
+	var above: Vector3 = TerrainData.ground(terrain, _centers[k], GROUP_HEIGHT)
+	if far < SIGN_FAR and not camera.is_position_behind(above):
+		_small(canvas, camera.unproject_position(above), "Fuggiaschi: ancora %d" % _sizes[k], 28, FUGITIVE_COLOR.lightened(0.3))
+	if far < ARROW_FAR * 2.0 or not _escaping:
+		return
+	var way: Vector2 = _tamer.direction_to(_centers[k])
+	var tip: Vector2 = _tamer + way * ARROW_FAR
+	var shape: PackedVector2Array = PackedVector2Array()
+	for spot: Vector2 in [tip + way * ARROW_SIZE, tip - way * ARROW_SIZE + way.orthogonal() * ARROW_SIZE, tip - way * ARROW_SIZE * 0.4, tip - way * ARROW_SIZE - way.orthogonal() * ARROW_SIZE]:
+		var at: Vector3 = TerrainData.ground(terrain, spot, 0.05)
+		if camera.is_position_behind(at):
+			return
+		shape.append(camera.unproject_position(at))
+	canvas.draw_colored_polygon(shape, FUGITIVE_COLOR)
+	shape.append(shape[0])
+	canvas.draw_polyline(shape, Color(0.0, 0.0, 0.0, 0.7), 3.0, true)
 
 
 # Il cartello sopra un luogo lontano che si vede.
 func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
 	var place: StrongholdData = config.strongholds[k]
-	if _tamer.distance_to(place.center) > SIGN_FAR:
+	var far: float = _tamer.distance_to(place.center)
+	if far > SIGN_FAR or far < place.radius * 0.5:
 		return
 	var at: Vector3 = TerrainData.ground(terrain, place.center, SIGN_HEIGHT)
 	if camera.is_position_behind(at):
@@ -295,8 +364,8 @@ func _draw_map(canvas: Control) -> void:
 	_small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, LAIR_COLOR.lightened(0.5))
 	for k: int in _centers.size():
 		var at: Vector2 = middle + _centers[k] * zoom
-		canvas.draw_circle(at, 11.0 if _columns[k] == 1 else 6.0, COLUMN_COLOR)
-		if _columns[k] == 1:
+		canvas.draw_circle(at, 6.0 if _kinds[k] == ZonesWar.Kind.PATROL else 11.0, _marcher_color(k))
+		if _kinds[k] != ZonesWar.Kind.PATROL:
 			_small(canvas, at + Vector2(18.0, 9.0), str(_sizes[k]), 24, white, 0.0)
 	# Chi sei: una freccia nel verso in cui guarda la camera.
 	var look: Vector3 = -get_viewport().get_camera_3d().global_basis.z

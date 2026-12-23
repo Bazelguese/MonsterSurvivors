@@ -62,6 +62,7 @@ for name, label, landmark, center, army, field, element in PLACES:
 
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/{element}.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/{element}_elite.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -72,6 +73,7 @@ radius = {RADIUS}
 army = {army}
 field = {field}
 element = ExtResource("2")
+guardian = ExtResource("3")
 """)
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))

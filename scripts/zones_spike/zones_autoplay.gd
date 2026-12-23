@@ -1,7 +1,7 @@
 extends "res://scripts/ui/autoplay_test.gd"
 ## La partita automatica sulla brughiera (docs/PIANO_ZONE.md, prova 1): sale in
 ## sella, va alla roccaforte più vicina ancora nemica, ci gira dentro finché è
-## libera e passa alla prossima. Usa Focus, carte ed evoluzioni come la partita
+## libera, prende i fuggiaschi (con --pact dopo il patto) e passa alla prossima. Usa Focus, carte ed evoluzioni come la partita
 ## automatica normale, con le stesse opzioni. In fondo scrive, per ogni
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
@@ -13,6 +13,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
 const CIRCLE_SHARE: float = 0.5
 const CIRCLE_STEP: float = 0.5
+## Col guardiano in campo gira attorno a lui, a questa distanza.
+const GUARDIAN_CIRCLE: float = 5.5
 const MOUNT_FROM: float = 20.0
 const MOUNT_EVERY: float = 1.0
 
@@ -27,6 +29,10 @@ var _most_alive: int = 0
 var _trampled: int = 0
 var _alive_sum: float = 0.0
 var _alive_time: float = 0.0
+var _guardian_at: Vector2 = Vector2.INF
+var _called_at: float = 0.0
+var _stopped: int = 0
+var _alarms: int = 0
 
 
 func _ready() -> void:
@@ -35,6 +41,17 @@ func _ready() -> void:
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
 	_war.stronghold_entered.connect(_on_entered)
 	_war.stronghold_freed.connect(_on_freed)
+	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
+		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
+	$Main/ZonesGuard.guardian_called.connect(func(_index: int) -> void: _called_at = _run_clock)
+	$Main/ZonesGuard.guardian_fell.connect(func(index: int) -> void: _log("guardiano di %s: battuto in %.0f s" % [_place(index).display_name, _run_clock - _called_at]))
+	_war.fugitives_left.connect(func(targets: PackedInt32Array) -> void: _log("fuggiaschi: %d gruppi a %.0f s" % [targets.size(), _run_clock]))
+	_war.fugitives_stopped.connect(func(target: int) -> void:
+		_stopped += 1
+		_log("fuggiaschi per %s: fermati a %.0f s" % [_place(target).display_name, _run_clock]))
+	_war.alarm_raised.connect(func(target: int, _amount: int) -> void:
+		_alarms += 1
+		_log("fuggiaschi per %s: arrivati a %.0f s, ora %d" % [_place(target).display_name, _run_clock, _war.army(target)]))
 	_war.column_departed.connect(func(target: int, size: int) -> void: _log("colonna di %d verso %s a %.0f s" % [size, _place(target).display_name, _run_clock]))
 
 
@@ -46,7 +63,7 @@ func _walk(delta: float, can_move: bool) -> void:
 	if _war._inside >= 0:
 		_alive_sum += _enemy_count * delta
 		_alive_time += delta
-	if _target < 0 or _war.army(_target) == 0:
+	if _target < 0 or _war.is_free(_target):
 		_target = _next()
 	var goal: Vector2 = Vector2.ZERO
 	if _target >= 0:
@@ -54,13 +71,29 @@ func _walk(delta: float, can_move: bool) -> void:
 		var from: Vector2 = _tamer_pos - center
 		var away: float = from.length() - _place(_target).radius
 		goal = center
-		if away <= 0.0:
+		if away <= 0.0 and _guardian_at != Vector2.INF:
+			goal = _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+		elif away <= 0.0:
 			goal = center + Vector2.from_angle(from.angle() + CIRCLE_STEP) * _place(_target).radius * CIRCLE_SHARE
 		elif away > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
+	var chased: ZonesWar.March = _chased()
+	if _war._inside < 0 and chased != null:
+		# Va dove saranno quando li raggiunge.
+		goal = chased.center
+		if not chased.waiting:
+			var ahead: float = minf(_tamer_pos.distance_to(chased.center) / _war.config.gallop_speed, 6.0)
+			goal += chased.center.direction_to(_place(chased.place).center) * _war.config.flee_speed * ahead
+		if _ride.mounted() < 0:
+			_mount_wait -= delta
+			if _mount_wait <= 0.0:
+				_mount_wait = MOUNT_EVERY
+				_tap(KEY_1)
+	if _pact_target() >= 0:
+		goal = _defeated_bodies[_pact_target()]
 	var fallen: Array = _fallen_in_field()
 	if not fallen.is_empty() and fallen[0] < _positions.size():
 		goal = _positions[fallen[0]]
@@ -80,8 +113,17 @@ func _place(index: int) -> StrongholdData:
 func _next() -> int:
 	var best: int = -1
 	for k: int in _war.config.strongholds.size():
-		if _war.army(k) > 0 and (best < 0 or _tamer_pos.distance_to(_place(k).center) < _tamer_pos.distance_to(_place(best).center)):
+		if not _war.is_free(k) and (best < 0 or _tamer_pos.distance_to(_place(k).center) < _tamer_pos.distance_to(_place(best).center)):
 			best = k
+	return best
+
+
+# Il gruppo di fuggiaschi più vicino (null = nessuno).
+func _chased() -> ZonesWar.March:
+	var best: ZonesWar.March = null
+	for march: ZonesWar.March in _war.marches():
+		if march.kind == ZonesWar.Kind.FUGITIVES and (best == null or _tamer_pos.distance_to(march.center) < _tamer_pos.distance_to(best.center)):
+			best = march
 	return best
 
 
@@ -104,5 +146,5 @@ func _report() -> void:
 	super()
 	for line: String in _lines:
 		_log("ROCCAFORTE  " + line)
-	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, eserciti %s" % [
-		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), [_war.army(0), _war.army(1), _war.army(2)]])
+	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
+		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, [_war.army(0), _war.army(1), _war.army(2)]])
