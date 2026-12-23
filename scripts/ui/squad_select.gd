@@ -212,6 +212,8 @@ func _open_boss_duel() -> void:
 	if boss_duel_scene.is_empty():
 		return
 	_open = false
+	var picked: int = _selected_class()
+	DuelGate.practice_class = roster.classes[picked] if picked >= 0 else null
 	get_tree().change_scene_to_file(boss_duel_scene)
 
 

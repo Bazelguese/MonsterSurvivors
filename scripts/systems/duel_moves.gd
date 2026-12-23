@@ -153,7 +153,7 @@ func count_of(bonus: DuelMoveBonus, fighter: int, element: TypeData) -> int:
 func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 	var cast: Cast = Cast.new()
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
-	var element: TypeData = move.type
+	var element: TypeData = duel._orders.element_of(move, data)
 	var base: float = data.damage
 	var multiplier: float = 1.0
 	var life_share: float = data.boss_life_share
@@ -186,11 +186,11 @@ func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 		cast.each = roundi(duel._boss_max_hp * life_share)
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data))
+		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data))
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
-	var own_note: String = _format_note(data, fighter, choice, element)
+	var own_note: String = _format_note(data, fighter, choice, move.type)
 	if not own_note.is_empty():
 		parts.append(own_note)
 	var alone: bool = not _has_partner(fighter)
@@ -229,9 +229,9 @@ func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeDa
 
 
 ## Il danno sul boss com'è adesso: debolezza (e resistenza, se non trapassa)
-## e bonus aperti sommati.
-func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false) -> int:
-	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed)))
+## e bonus aperti sommati. ordered = quello che dà l'ordine del domatore.
+func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false, ordered: float = 0.0) -> int:
+	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed, true, true, ordered)))
 
 
 func type_multiplier(element: TypeData, pierces: bool = false) -> float:
@@ -243,9 +243,9 @@ func type_multiplier(element: TypeData, pierces: bool = false) -> float:
 
 ## I bonus aperti a tutti: si sommano, fino al tetto. exposed = conta anche lo
 ## scoperto; team = conta anche la squadra potenziata (no per bruciatura e scariche);
-## downed = conta il boss a terra (l'All-Out ha il suo).
-func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true) -> float:
-	var bonus: float = 0.0
+## downed = conta il boss a terra (l'All-Out ha il suo); more = da aggiungere.
+func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true, more: float = 0.0) -> float:
+	var bonus: float = more
 	if states.has(TypeData.ElementState.ARMOR_BROKEN):
 		bonus += states.armor_bonus
 	if states.has(TypeData.ElementState.CORRUPTED):
@@ -396,7 +396,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 ## Squilibrio, stato. Vale anche per gli scoppi in ritardo.
 func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
-	var element: TypeData = move.type
+	var element: TypeData = duel._orders.element_of(move, data)
 	var cast: Cast = forecast(fighter, choice, data)
 	var state: int = element.element_state if element != null else 0
 	var corrupts: bool = state == TypeData.ElementState.CORRUPTED
@@ -423,7 +423,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
 	for bonus: DuelMoveBonus in cast.active:
 		if bonus.consumes:
 			ate_state = _consume(bonus, fighter, state) or ate_state
-	duel._mark_or_react(element, true)
+	# Con "Stesso elemento" non scatta la reazione.
+	duel._mark_or_react(element, not duel._orders.changes_element(data))
 	duel.emit_boss_hp()
 	if duel.is_over():
 		return
@@ -445,7 +446,7 @@ func _stagger(matchup: int, push: int, corrupts: bool) -> void:
 		return
 	var hits: int = 0
 	if matchup > 0:
-		hits += 1
+		hits += 1 + duel._orders.take_notches()
 	elif states.use_one(TypeData.ElementState.UNBALANCED):
 		hits += 1
 	if matchup >= 0:

@@ -24,6 +24,10 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 ## Quanti mostri può tenere in riserva, oltre a quelli in campo.
 @export var reserve_monsters: int = 0
 
+@export_group("Duello col boss")
+## L'ordine che solo questa classe può dare (docs/PIANO_ORDINI_DOMATORE.md).
+@export var duel_order: DuelOrderData
+
 @export_group("Specialista")
 ## Carica data dalle tecniche dello stesso elemento in fila: la prima vale il
 ## primo numero, la seconda il secondo, e così via; oltre l'ultimo resta

@@ -100,6 +100,7 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	_duel = DuelSystem.new()
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
+	_duel.config.orders = false
 	_duel.chart = (load("res://data/types/chart.tres") as TypeChart).duplicate() as TypeChart
 	_duel.chart.reactions = []
 	_duel.boss = boss

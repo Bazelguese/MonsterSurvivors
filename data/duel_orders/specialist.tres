@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DuelOrderData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stesso elemento"
+kind = 5
+text = "La prossima mossa prende l'elemento di quella appena fatta e fa il {n}% di danno in più. Non fa scattare la reazione."
+amount = 0.2
+active_text = "Stesso elemento: {element}"

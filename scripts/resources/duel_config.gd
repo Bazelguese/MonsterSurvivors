@@ -189,6 +189,17 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Quanti attacchi in meno fa il boss finché un mostro è a terra (ne resta uno).
 @export var attacks_lost_with_ko: int = 0
 
+@export_group("Ordini del domatore")
+## Acceso nel gioco (docs/PIANO_ORDINI_DOMATORE.md): nel turno del giocatore il
+## domatore dà un ordine per giro, in più rispetto alle azioni dei mostri.
+## Spento = il domatore non agisce e l'All-Out non usa l'ordine, come prima: lo
+## spengono le prove di allora.
+@export var orders: bool = true
+## Gli ordini di tutti, in fila; quello della classe va al secondo posto.
+@export var tamer_orders: Array[DuelOrderData] = []
+## La classe di una squadra che non la dice.
+@export var default_class: ClassData
+
 @export_group("Tasto a tempo sul domatore")
 ## Riesce se si preme quando al colpo mancano al massimo questi secondi.
 @export var tamer_window_seconds: float = 0.0

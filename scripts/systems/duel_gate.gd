@@ -11,6 +11,8 @@ extends Node
 ## La fotografia per la scena del duello: la lascia la partita, la prende (e
 ## la toglie) la scena del duello.
 static var pending: DuelSetup
+## La classe scelta per il duello di prova (tasto B nella scelta della squadra).
+static var practice_class: ClassData
 
 @export var config: DuelConfig
 ## Per sapere quanto vale un potenziamento del danno di una mossa.
@@ -34,6 +36,7 @@ var _techniques: Array[TechniqueData] = []
 var _technique_slots: PackedInt32Array = PackedInt32Array()
 ## I potenziamenti di ogni tecnica (tipo -> quante volte), nello stesso ordine.
 var _upgrades: Array = []
+var _tamer_class: ClassData
 var _tamer_hp: int = 0
 var _tamer_max_hp: int = 0
 ## Vita dei mostri (V9), per mostro: [vita massima, difesa, difesa magica] dalla
@@ -77,6 +80,11 @@ func _process(delta: float) -> void:
 ## Da collegare al segnale squad_chosen della scelta della squadra.
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_monsters = monsters.duplicate()
+
+
+## Da collegare al segnale class_chosen della scelta della squadra.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_tamer_class = tamer_class
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
@@ -207,6 +215,7 @@ func snapshot() -> DuelSetup:
 	setup.tamer_max_hp = _tamer_max_hp
 	setup.focus = _focus
 	setup.all_out_charge = _charge
+	setup.tamer_class = _tamer_class
 	return setup
 
 

@@ -37,6 +37,7 @@ var _failures: int = 0
 func _ready() -> void:
 	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
 	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--only="):
 			_only = option.trim_prefix("--only=")

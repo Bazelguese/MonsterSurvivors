@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DuelOrderData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Soccorri"
+kind = 2
+text = "Rialza un mostro a terra, che può agire subito. Una volta per duello."
+uses_per_duel = 1

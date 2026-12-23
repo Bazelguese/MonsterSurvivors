@@ -26,6 +26,11 @@
 [ext_resource type="Resource" path="res://data/reactions/escrescenza.tres" id="r_escrescenza"]
 [ext_resource type="Resource" path="res://data/reactions/detonazione.tres" id="r_detonazione"]
 [ext_resource type="Resource" path="res://data/reactions/vampata.tres" id="r_vampata"]
+[ext_resource type="Resource" path="res://data/duel_orders/all_out.tres" id="o_all_out"]
+[ext_resource type="Resource" path="res://data/duel_orders/concentrate.tres" id="o_concentrate"]
+[ext_resource type="Resource" path="res://data/duel_orders/rescue.tres" id="o_rescue"]
+[ext_resource type="Script" path="res://scripts/resources/duel_order_data.gd" id="o_script"]
+[ext_resource type="Resource" path="res://data/classes/stratega.tres" id="o_class"]
 
 [sub_resource type="Resource" id="rule_vapore"]
 script = ExtResource("2")
@@ -207,6 +212,9 @@ rushed_damage_bonus = 0.15
 monster_hit_multiplier = 5.0
 tamer_target_every = 4
 attacks_lost_with_ko = 1
+orders = true
+tamer_orders = Array[ExtResource("o_script")]([ExtResource("o_all_out"), ExtResource("o_concentrate"), ExtResource("o_rescue")])
+default_class = ExtResource("o_class")
 tamer_window_seconds = 0.2
 last_stand_seconds = 1.1
 special_every = 3

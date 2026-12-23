@@ -83,6 +83,7 @@ func _ready() -> void:
 	# I controlli provano la difesa di prima (parate e schivate); gli interventi li
 	# provano test_duel_interventions e test_duel_help. Giocando ci sono sempre.
 	(load("res://data/config/duel.tres") as DuelConfig).interventions = not _check_mode
+	(load("res://data/config/duel.tres") as DuelConfig).orders = not _check_mode
 	# Nei controlli niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
@@ -99,7 +100,11 @@ func _ready() -> void:
 		_finish()
 		return
 	_bot_reset()
-	_duel.start(play_squad if play_squad != null else squad)
+	# Con la classe scelta nella schermata della squadra (null = quella di riserva).
+	var played: DuelSetup = (play_squad if play_squad != null else squad).duplicate() as DuelSetup
+	if DuelGate.practice_class != null:
+		played.tamer_class = DuelGate.practice_class
+	_duel.start(played)
 
 
 func _process(delta: float) -> void:

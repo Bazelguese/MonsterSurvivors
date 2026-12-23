@@ -34,6 +34,8 @@ var _failures: int = 0
 
 func _ready() -> void:
 	CONFIG.set(&"interventions", true)
+	# Gli ordini del domatore li prova test_duel_orders.
+	CONFIG.set(&"orders", false)
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	var moment: String = "help3"
 	var only: String = ""

@@ -10,3 +10,5 @@ extends Resource
 @export var focus: float = 0.0
 ## La carica dell'All-Out con cui si arriva.
 @export var all_out_charge: float = 0.0
+## La classe del domatore: porta il suo ordine (vuota = DuelConfig.default_class).
+@export var tamer_class: ClassData

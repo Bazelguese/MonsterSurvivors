@@ -896,6 +896,7 @@ script = ExtResource("duel_announce")
 [connection signal="technique_upgrades_changed" from="Squad" to="EvolutionScreen" method="on_technique_upgrades_changed"]
 [connection signal="evolution_changed" from="EvolutionSystem" to="LearnMoveScreen" method="on_evolution_changed"]
 [connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="DuelGate" method="on_class_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]
 [connection signal="monster_replaced" from="Squad" to="Reserve" method="on_monster_replaced"]
 [connection signal="recruit_requested" from="Reserve" to="Squad" method="on_recruit_requested"]
