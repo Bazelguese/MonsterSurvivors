@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/map_view_test.gd" id="test"]
+[ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="map_scene"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="filter"]
+[ext_resource type="Resource" path="res://data/config/time.tres" id="time"]
+[ext_resource type="Script" path="res://scripts/ui/map_view_figures.gd" id="figures"]
+[ext_resource type="Resource" path="res://data/enemies/fire.tres" id="e_fire"]
+[ext_resource type="Resource" path="res://data/enemies/water.tres" id="e_water"]
+[ext_resource type="Resource" path="res://data/enemies/earth.tres" id="e_earth"]
+[ext_resource type="Resource" path="res://data/enemies/nature.tres" id="e_nature"]
+[ext_resource type="Resource" path="res://data/enemies/air.tres" id="e_air"]
+[ext_resource type="Resource" path="res://data/enemies/lightning.tres" id="e_lightning"]
+[ext_resource type="Resource" path="res://data/enemies/fire_2.tres" id="e_fire_2"]
+[ext_resource type="Resource" path="res://data/enemies/metal.tres" id="e_metal"]
+[ext_resource type="Resource" path="res://data/enemies/corruption.tres" id="e_corruption"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="medusa"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="tartaruga"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="monster_script"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="enemy_script"]
+[ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
+[ext_resource type="Shader" path="res://shaders/map_figure.gdshader" id="flat"]
+[ext_resource type="Shader" path="res://shaders/map_silhouette.gdshader" id="silhouette"]
+[ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
+
+[node name="TestMapView" type="Node3D"]
+script = ExtResource("test")
+map = ExtResource("map")
+camera_config = ExtResource("camera")
+free_camera = ExtResource("free_camera")
+time_config = ExtResource("time")
+
+[node name="Map" parent="." instance=ExtResource("map_scene")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("filter")]
+unique_name_in_owner = true
+
+[node name="Figures" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("figures")
+map = ExtResource("map")
+monster_lines = Array[ExtResource("monster_script")]([ExtResource("furetto"), ExtResource("medusa"), ExtResource("tartaruga")])
+monster_stages = PackedInt32Array(0, 1, 2)
+monster_spots = PackedVector2Array(-2.4, 0.9, 1.6, -2.2, 3.1, 1.3)
+tamer_color = Color(0.92, 0.93, 0.95, 1)
+horde_kinds = Array[ExtResource("enemy_script")]([ExtResource("e_fire"), ExtResource("e_water"), ExtResource("e_earth"), ExtResource("e_nature"), ExtResource("e_air"), ExtResource("e_lightning"), ExtResource("e_fire_2"), ExtResource("e_metal"), ExtResource("e_corruption")])
+horde_spots = PackedVector2Array(-6.2, -2.6, -8.6, 1.2, -7.0, -7.4, -3.4, -8.6, -10.4, -4.6, 0.8, -6.6, 4.6, -8.8, 6.4, -4.2, 9.6, -6.4, 8.2, 0.8, 10.6, 3.6, -5.6, 4.6)
+corruption = ExtResource("corruption")
+flat_shader = ExtResource("flat")
+silhouette_shader = ExtResource("silhouette")
+sprite_shade = ExtResource("shade")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 2
+
+[node name="Line" type="Label" parent="Hud"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 16.0
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
