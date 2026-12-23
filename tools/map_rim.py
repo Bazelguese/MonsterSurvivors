@@ -133,8 +133,10 @@ WALL_GAP = 0.6
 BUTTRESS, BUTTRESS_WIDTH = 3.0, 17.0
 WALL_RAMP = 2.0
 GREAT_WALL = [(WALL_RAMP, 22.5), (6.0, 22.8), (9.0, 30.0), (22.0, 31.0)]
-# Negli angoli restano almeno questo tanto fuori dal riquadro che contiene il campo: la
-# vetrina guarda ogni punto del riquadro da sud, e una parete a piombo li' accanto lo coprirebbe.
+# Negli angoli restano almeno questo tanto fuori dal riquadro che contiene il campo. Il
+# motivo era un controllo della vetrina che guardava ogni punto del riquadro; oggi quel
+# controllo guarda solo fin dove ci si ferma, e il numero resta perche' la forma del
+# contorno e' ferma finche' Davide non l'ha giudicata. Un ridisegno puo' toglierlo.
 WALL_BOX_CLEAR = 3.0
 # La gola del torrente a nord: fondo piatto fin qui dal torrente, parete piena da qui.
 GORGE = (4.0, 8.0)
@@ -143,8 +145,9 @@ GORGE = (4.0, 8.0)
 # quanto il Focus sposta lo sguardo: se guardasse nel vuoto, la camera scenderebbe con lui).
 # La gola e' un canale lungo questa linea, da est a ovest: (x, z, mezza larghezza). Corre
 # sotto il lato sud e ai due capi piega verso sud e si chiude stringendosi dentro i gradoni;
-# resta tutta piu' a sud del riquadro del campo (i controlli della vetrina guardano ogni
-# punto del riquadro).
+# resta tutta piu' a sud del riquadro del campo (lo chiedeva un controllo della vetrina che
+# guardava ogni punto del riquadro: oggi guarda solo fin dove ci si ferma, e la gola resta
+# dov'e' finche' il contorno non e' giudicato).
 LIP = 4.6
 SOUTH_GORGE = [
     (76.0, 87.0, 1.4), (73.5, 82.5, 2.4), (69.0, 78.6, 3.4), (63.0, 77.0, 4.2), (56.0, 77.6, 4.8),

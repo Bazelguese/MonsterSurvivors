@@ -3,7 +3,7 @@ extends RefCounted
 ## Di quanto alzare la camera della vetrina (map_view_test.gd) perché non finisca
 ## sotto il terreno o dentro la roccia, e perché fra lei e il punto che guarda non ci
 ## sia una collina. Solo per la vetrina: la camera della partita è un'altra cosa
-## (docs/PIANO_MAPPE.md, passo M6).
+## (imparerà a stare sopra il tetto al passo K3 di docs/PIANO_CANYON.md).
 ## Lavora su un "tetto": la quota più alta di terreno e rocce attorno a ogni punto
 ## di una griglia. Attorno a ogni cosa alta il tetto scende piano, così camminando
 ## l'occhio comincia a salire prima di arrivarci e non fa salti.

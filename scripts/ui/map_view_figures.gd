@@ -1,10 +1,10 @@
 class_name MapViewFigures
 extends Node3D
 ## Le figure di prova della vetrina della mappa (map_view_test.gd): tre mostri, il
-## domatore e una dozzina di sagome viola per dare la misura dell'orda, attorno al
+## domatore e una dozzina di figure viola per dare la misura dell'orda, attorno al
 ## punto guardato e coi piedi sul terreno. Riquadri girati come la camera, mai
 ## billboard. Non sono il gioco: niente sistemi, e niente ombra della partita (quella
-## presume il terreno piatto, arriva col passo M2): al suo posto una macchia scura
+## arriva quando la mappa entra nel gioco): al suo posto una macchia scura
 ## sotto i piedi. Nessuna finisce nell'acqua, nella roccia o oltre il bordo: chi ci
 ## cadrebbe va nel posto libero più vicino.
 ## Chi è coperto da terreno, rocce o oggetti della mappa si vede lì come sagoma piatta:

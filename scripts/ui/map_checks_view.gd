@@ -62,7 +62,7 @@ static func run(view: MapViewTest) -> Array[MapChecksRocks.Result]:
 static func _check_figures(view: MapViewTest) -> MapChecksRocks.Result:
 	var map: MapData = view.map
 	var figures: MapViewFigures = view.figures()
-	var counts: String = "%d mostri, %d domatore, %d sagome" % [figures.monsters().size(),
+	var counts: String = "%d mostri, %d domatore, %d dell'orda" % [figures.monsters().size(),
 			figures.tamers().size(), figures.horde().size()]
 	var enough: bool = (figures.monsters().size() == MONSTERS and figures.tamers().size() == TAMERS
 			and figures.horde().size() == HORDE)

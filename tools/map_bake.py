@@ -334,7 +334,7 @@ def check_walls(build, recipe, high):
     inlet = course[:int(np.argmax(inside_polygon(*course.T, border.points)))]
     gorge = "manca"
     if not len(inlet) or (ground(*inlet.T) >= needed).any():
-        problems.append("manca la gola da cui esce il torrente: la parete e' chiusa da una parte all'altra")
+        problems.append("manca la gola da cui entra il torrente: la parete e' chiusa da una parte all'altra")
     else:
         way = np.gradient(inlet, axis=0)
         across = np.column_stack((-way[:, 1], way[:, 0])) / np.hypot(*way.T)[:, None]
@@ -345,16 +345,16 @@ def check_walls(build, recipe, high):
             banks.append(np.where(wall.any(axis=1), aside[wall.argmax(axis=1)], np.inf))
         wide = banks[0] + banks[1]
         if not np.isfinite(wide).any():
-            problems.append("la gola da cui esce il torrente non ha pareti ai lati")
+            problems.append("la gola da cui entra il torrente non ha pareti ai lati")
         else:
             widest = float(wide[np.isfinite(wide)].max())
             gorge = f"larga al piu' {widest:.1f} fra le sue pareti (al massimo {recipe.MAX_GORGE_WIDTH:.0f})"
             if widest > recipe.MAX_GORGE_WIDTH:
-                problems.append("la gola da cui esce il torrente e' troppo larga")
+                problems.append("la gola da cui entra il torrente e' troppo larga")
     return not problems, (
         f"da {int((~wet).sum())} punti dove ci si ferma, allontanandosi dal centro del campo, la roccia arriva "
         f"a {needed:.1f} ({recipe.WALL_RISE:.0f} sopra il punto piu' alto del campo, {high:.1f}) entro {within:.0f}; "
-        f"al piu' tardi: {', '.join(worst)}; la gola da cui esce il torrente: {gorge}"
+        f"al piu' tardi: {', '.join(worst)}; la gola da cui entra il torrente: {gorge}"
         + ("; " + "; ".join(problems) if problems else ""))
 
 

@@ -763,7 +763,8 @@ HALF_DETAIL_MARGIN = 55.0  # fin qui: una su due; oltre, una su quattro
 
 DEFAULT_MOOD = 0  # il crepuscolo, quello del progetto (docs/PIANO_MAPPE.md, sezione 5)
 # Lo sfondo non deve rubare la scena: luminosita' e saturazione medie a schermo. La
-# luminosita' sta appena sopra la piu' alta misurata oggi (0.169, temporale).
+# luminosita' sta appena sopra la piu' alta misurata dai controlli, guardando negli otto
+# versi (0.175, temporale; guardando solo a nord era 0.169).
 MAX_GROUND_LUMA = 0.18
 MAX_GROUND_SATURATION = 0.40
 # Le creature risaltano almeno quanto sul pavimento della partita di oggi, meno tanto.
