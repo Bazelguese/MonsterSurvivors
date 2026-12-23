@@ -92,6 +92,9 @@ const MIN_TILT_SIN: float = 0.17
 @export var camera_config: CameraConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## Di quanto si alzano verso chi guarda i fogli stesi a terra, in gradi (0 =
+## stesi del tutto). Serve al duello, dove la camera è quasi raso terra.
+@export_range(0.0, 45.0, 1.0, "degrees") var flat_rise: float = 0.0
 ## In quante parti si divide un'ombra per lato, per piegarsi sul pendio.
 const SHADOW_CUTS: int = 5
 
@@ -670,6 +673,11 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		var y_axis: Vector3 = Vector3(_l_dir[k].y, 0.0, -_l_dir[k].x)
 		var z_axis: Vector3 = Vector3.UP
 		var nearer: float = 0.0
+		if sheet.flat and flat_rise > 0.0:
+			var axes: Array[Vector3] = _raised(sheet, [x_axis, y_axis, z_axis], view, Vector2(sheet.frame_size.x * unit, sheet.frame_size.y * unit_across))
+			x_axis = axes[0]
+			y_axis = axes[1]
+			z_axis = axes[2]
 		if not sheet.flat:
 			x_axis = view.x
 			y_axis = view.y
@@ -735,6 +743,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 				+ y_axis * ((sheet.origin.y - sheet.frame_size.y * 0.5) * unit_across)
 		var wide: float = sheet.frame_size.x * unit
 		var tall: float = sheet.frame_size.y * unit_across
+		if sheet.flat and not flies:
+			center.y += GroundShapes.raised_center([x_axis, y_axis, z_axis], Vector2(wide, tall))
 		var buffer: PackedFloat32Array = _sheet_buffers[s]
 		var b: int = slot * SHEET_STRIDE
 		buffer[b] = x_axis.x * wide
@@ -760,6 +770,12 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		_sheet_meshes[s].visible_instance_count = _sheet_counts[s]
 		if _sheet_counts[s] > 0:
 			_sheet_meshes[s].buffer = _sheet_buffers[s]
+
+
+# Un foglio steso alzato verso chi guarda: uno tondo attorno all'orizzontale
+# dello schermo, uno lungo quanto il colpo attorno a sé stesso.
+func _raised(sheet: VfxSheet, axes: Array[Vector3], view: Basis, size: Vector2) -> Array[Vector3]:
+	return GroundShapes.raised(axes, view, flat_rise, Vector3.ZERO if sheet.is_centered() else axes[0], (maxf(size.x, size.y) if sheet.is_centered() else size.y) * 0.5)
 
 
 # Fa volare scintille, sassi, fuoco e fumo, e ne riscrive i riquadri e le ombre.

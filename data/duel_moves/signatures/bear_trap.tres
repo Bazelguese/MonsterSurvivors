@@ -16,6 +16,7 @@ tick_state = 7
 script = ExtResource("1")
 weight = 1
 role = 0
+act = 5
 text = "Trappola: al prossimo attacco lo ferma, gli rompe l'armatura e lo tiene all'amo. All'amo attacca solo la tartaruga."
 note = "al prossimo attacco: {a}, lo ferma e lo aggancia"
 guard_note = "in guardia: {a} e lo aggancia, senza fermarlo"

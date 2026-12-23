@@ -49,7 +49,10 @@ void vertex() {
 	}
 #endif
 	vec4 placed = PROJECTION_MATRIX * seen;
-	vec4 nearer = PROJECTION_MATRIX * vec4(seen.xy, seen.z + INSTANCE_CUSTOM.a, 1.0);
+	// Mai oltre la camera, però: con lo sguardo quasi raso terra (il duello)
+	// l'avvicinamento è lungo, e il disegno sparirebbe.
+	float push = min(INSTANCE_CUSTOM.a, max(-seen.z - 1.0, 0.0));
+	vec4 nearer = PROJECTION_MATRIX * vec4(seen.xy, seen.z + push, 1.0);
 	placed.z = nearer.z / nearer.w * placed.w;
 	POSITION = placed;
 }

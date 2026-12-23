@@ -12,6 +12,11 @@ const HILL_STEP: float = 0.8
 const HILL_LIFT: float = 0.03
 ## Sulle colline il fondo dei cerchi ha meno spicchi (il bordo resta tondo).
 const HILL_CIRCLE_STEPS: int = 24
+## Quanta parte del suo riquadro riempie di solito un foglio steso.
+const RAISED_FILL: float = 0.8
+## Di quanto può alzarsi al massimo il centro di un foglio alzato, in unità: di
+## più coprirebbe le gambe di chi ci sta sopra.
+const RAISED_HIGHEST: float = 0.18
 
 
 ## Cerchio pieno con contorno.
@@ -169,6 +174,33 @@ static func denser(points: PackedVector2Array, terrain: TerrainData) -> PackedVe
 		for n: int in cuts:
 			out.append(points[k].lerp(to, float(n) / cuts))
 	return out
+
+
+## Gli assi (lungo, traverso, su) di un foglio steso a terra, alzati di degrees
+## dalla parte lontana da chi guarda: con una camera molto bassa, steso del
+## tutto, sarebbe una riga. around = l'asse che resta a terra (zero = quello
+## orizzontale dello schermo). half = metà della sua larghezza: uno grande si alza
+## di meno (0 = non conta).
+static func raised(axes: Array[Vector3], view: Basis, degrees: float, around: Vector3 = Vector3.ZERO, half: float = 0.0) -> Array[Vector3]:
+	if is_zero_approx(degrees):
+		return axes
+	var hinge: Vector3 = around if around != Vector3.ZERO else Vector3(view.x.x, 0.0, view.x.z)
+	hinge = hinge.normalized()
+	var back: Vector3 = Vector3(-view.z.x, 0.0, -view.z.z)
+	var angle: float = deg_to_rad(degrees)
+	if half > 0.0:
+		angle = minf(angle, asin(minf(RAISED_HIGHEST / (half * RAISED_FILL), 1.0)))
+	var turned: Basis = Basis(hinge, angle * (1.0 if hinge.cross(back).y >= 0.0 else -1.0))
+	var out: Array[Vector3] = []
+	for axis: Vector3 in axes:
+		out.append(turned * axis)
+	return out
+
+
+## Di quanto va alzato il centro di quel foglio (grande size) perché il bordo
+## vicino resti a terra.
+static func raised_center(axes: Array[Vector3], size: Vector2) -> float:
+	return (absf(axes[0].y) * size.x + absf(axes[1].y) * size.y) * 0.5 * RAISED_FILL
 
 
 ## I punti del bordo di un cerchio.

@@ -190,14 +190,10 @@ func _run_checks() -> void:
 	_check(DuelGate.pending != null and DuelGate.pending.fighters.size() == 3 and DuelGate.pending.fighters[0].monster == _medusa, "passaggio: la fotografia è messa da parte per la scena del duello")
 	DuelGate.pending = null
 	real.free()
-	# Rifiniture: nell'annuncio il titolo arriva quando lo schermo è già scuro,
-	# così non si legge sopra le scritte della partita.
-	var title_on_dark: bool = true
-	for step: int in 101:
-		var share: float = step / 100.0
-		if DuelAnnounce.title_alpha(share) >= 0.5 and DuelAnnounce.veil_alpha(share) < 0.9:
-			title_on_dark = false
-	_check(title_on_dark and is_zero_approx(DuelAnnounce.veil_alpha(0.0)) and is_zero_approx(DuelAnnounce.title_alpha(0.0)) and is_equal_approx(DuelAnnounce.title_alpha(0.5), 1.0), "annuncio: il titolo compare solo a schermo scuro, ed è pieno a metà annuncio")
+	# Regia G5: fra la partita e il duello solo una dissolvenza breve verso il
+	# nero; il nome del boss lo dice la sua entrata.
+	var real_config: DuelConfig = load("res://data/config/duel.tres") as DuelConfig
+	_check(real_config.entry_announce_seconds <= 0.7 and is_zero_approx(DuelAnnounce.veil_alpha(0.0)) and is_equal_approx(DuelAnnounce.veil_alpha(1.0), 1.0) and DuelAnnounce.veil_alpha(0.5) > 0.3, "passaggio: una dissolvenza breve, fino al nero pieno")
 	# Rifiniture: il registro distingue un duello lasciato a metà.
 	_check(PlaytestLog.duel_line(true, 5) == "DUELLO COL BOSS: vinto al giro 5" and PlaytestLog.duel_line(false, 2) == "DUELLO COL BOSS: perso al giro 2", "registro: le righe di vittoria e sconfitta sono quelle di prima")
 	_check(PlaytestLog.duel_line(false, 3, false) == "DUELLO COL BOSS: lasciato al giro 3", "registro: un duello lasciato a metà ha la sua riga")

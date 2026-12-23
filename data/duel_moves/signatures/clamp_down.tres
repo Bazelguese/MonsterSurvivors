@@ -15,6 +15,7 @@ text_off = "x2,2 se è all'amo"
 script = ExtResource("1")
 weight = 2
 role = 2
+act = 1
 text = "Se il boss è all'amo fa più del doppio, e lo sgancia."
 note = "rompe l'armatura"
 damage = 45.0

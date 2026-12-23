@@ -1,0 +1,210 @@
+class_name DuelActs
+extends RefCounted
+## Le coreografie del duello (docs/PIANO_REGIA_DUELLO.md, sezione 5): come si
+## gioca l'azione di un mostro. Ce ne sono sei (DuelMoveData.Act) e la sceglie
+## il gesto della mossa; i tempi stanno in data/config/duel_stage.tres.
+## È un pezzo del regista, non un sistema a parte: lo crea DuelStage, di cui usa
+## figure, camera, bagliori e orologio.
+## Un'azione ha due tempi: begin (la conferma: carica e viaggio, la scena resta
+## occupata fino all'impatto) e land (l'impatto: il duello ha appena detto i
+## numeri). Così numeri, barre e suoni nascono insieme al colpo.
+
+const Act = DuelMoveData.Act
+const Kind = DuelSparks.Kind
+const NOBODY: int = -2
+
+var stage: DuelStage
+
+## Chi sta agendo (NOBODY = nessuno), con che coreografia e che tempi.
+var _fighter: int = NOBODY
+var _act: Act = Act.ASSAULT
+var _numbers: DuelAct
+var _good: bool = false
+var _is_base: bool = false
+## Vero se l'ultimo impatto era un colpo sul boss.
+var _strikes: bool = false
+## Su chi va una mossa di sostegno (-1 = il domatore), e il bersaglio scelto.
+var _receivers: PackedInt32Array = PackedInt32Array()
+var _aimed: int = NOBODY
+
+
+func _init(director: DuelStage) -> void:
+	stage = director
+
+
+## Vero se è il mostro di cui è stata confermata l'azione.
+func is_acting(fighter: int) -> bool:
+	return fighter == _fighter
+
+
+## Vero se l'ultimo impatto era un colpo sul boss.
+func strikes() -> bool:
+	return _strikes
+
+
+## Il mostro su cui si vede scudo o cura (-1 = nessuno: è il domatore, che quei
+## disegni li ha già attorno, o tutta la squadra).
+func wearer() -> int:
+	return _receivers[0] if _act == Act.SUPPORT and _receivers.size() == 1 else -1
+
+
+## Per le prove: su chi è andata la luce dell'ultima mossa di sostegno.
+func receivers() -> PackedInt32Array:
+	return _receivers
+
+
+## Il bersaglio scelto per scudi, cure e protezioni (-1 = il domatore).
+func aim_support(who: int) -> void:
+	_aimed = who
+
+
+## Nessuno sta agendo.
+func rest() -> void:
+	_fighter = NOBODY
+	_good = false
+	_strikes = false
+
+
+## La conferma: chi agisce si carica e il colpo parte. La scena resta occupata
+## fino all'impatto. closing = la mossa chiude: fra la carica e la corsa c'è il
+## taglio a tutto schermo, e dopo il colpo la scena respira.
+func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var move: TechniqueData = stage.move_of(fighter, choice)
+	_fighter = fighter
+	_good = false
+	_is_base = move == null
+	_strikes = false
+	_act = config.act_of(move)
+	_numbers = config.numbers_of(_act, move == null)
+	if closing:
+		stage.later(_numbers.charge, stage.moments().show_cut.bind(PackedInt32Array([fighter]), move.display_name if move != null else "", color))
+		_numbers = _numbers.duplicate() as DuelAct
+		_numbers.charge += config.cut_seconds
+		_numbers.after = maxf(_numbers.after, config.closing_after)
+	_receivers = _who_receives(fighter, move) if _act == Act.SUPPORT else PackedInt32Array()
+	_aimed = NOBODY
+	var figure: DuelFigure = stage.figure_of(fighter)
+	var forward: Vector3 = config.line() * config.cast_step
+	stage.look(config.confirm_shot, _numbers.charge - (config.cut_seconds if closing else 0.0))
+	match _act:
+		Act.ASSAULT:
+			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)
+		Act.LEAP:
+			figure.leap(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.leap_height, config.back_seconds)
+		Act.SHOT, Act.PLACE:
+			figure.cast(forward, _numbers.charge, config.back_seconds)
+		Act.SKY:
+			figure.look_up(_numbers.charge, _numbers.travel + config.contact_seconds)
+		Act.SUPPORT:
+			figure.gather(_numbers.charge, _numbers.travel)
+	# La luce che si raccoglie mentre si carica.
+	stage.sparks().flash(Kind.HALO, figure.middle(), color, figure.side * 1.5, _numbers.charge * 1.3)
+	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))
+	stage.occupy(_numbers.impact())
+
+
+# Finita la carica: la corsa, il volo, il colpo che attraversa il campo.
+func _launch(fighter: int, choice: int, color: Color) -> void:
+	if _numbers.drawn_at_launch:
+		stage.show_move(fighter, choice)
+	# Il colpo è già arrivato (il duello non ha aspettato): niente viaggio.
+	if not is_acting(fighter):
+		return
+	var config: DuelStageConfig = stage.numbers()
+	var figure: DuelFigure = stage.figure_of(fighter)
+	var muzzle: Vector3 = figure.middle() + config.line() * figure.side * 0.3
+	stage.look(_numbers.shot, _numbers.travel + config.follow_seconds)
+	match _act:
+		Act.ASSAULT, Act.LEAP:
+			stage.kick_ground(figure.home)
+		Act.SHOT:
+			stage.sparks().fly(muzzle, stage.hit_point(), color, config.shot_width, _numbers.travel)
+		Act.SKY:
+			drop(color, _numbers.travel)
+		Act.PLACE:
+			stage.sparks().fly(muzzle, stage.spot_of(fighter, choice), color, config.shot_width * 0.8, _numbers.travel, config.lob_height)
+		Act.SUPPORT:
+			for who: int in _receivers:
+				stage.sparks().flash(Kind.BEAM, stage.figure_of(who).home, color, config.beam_height, _numbers.travel + _numbers.after * 0.8)
+
+
+## Una mossa lanciata un giro fa sta per scoppiare: il colpo cade sul boss e
+## nessuno si muove, neanche se chi l'ha lanciata è KO.
+func begin_burst(color: Color) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	rest()
+	stage.look(config.field_shot, config.burst_seconds)
+	drop(color, config.burst_seconds)
+	stage.occupy(config.burst_seconds)
+
+
+## Un colpo che cade dal cielo sul boss in seconds secondi.
+func drop(color: Color, seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.sparks().fly(stage.hit_point() + Vector3.UP * config.sky_height - config.line() * config.sky_height * 0.35, stage.hit_point(), color, config.shot_width * 1.5, seconds)
+
+
+## L'impatto di un'azione. strikes = fa danno (allora il boss lo sente).
+func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) -> void:
+	var acting: bool = fighter == _fighter
+	if not acting:
+		# Uno scoppio in ritardo: nessuno corre, il colpo è già caduto.
+		_act = Act.SKY
+		_numbers = stage.numbers().numbers_of(Act.SKY)
+		_is_base = false
+		_good = false
+	_fighter = NOBODY
+	_strikes = strikes
+	stage.occupy(_numbers.after)
+	# Una mossa che si posa adesso mostra le fiamme quando scoppia.
+	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
+	if not laid and (not acting or not _numbers.drawn_at_launch):
+		stage.show_move(fighter, choice)
+	var config: DuelStageConfig = stage.numbers()
+	if strikes:
+		stage.hurt_boss_view(color, _act == Act.ASSAULT)
+		if _act == Act.LEAP:
+			stage.kick_ground(stage.reach_of(fighter))
+	elif _act == Act.SUPPORT:
+		for who: int in _receivers:
+			var figure: DuelFigure = stage.figure_of(who)
+			stage.sparks().flash(Kind.RING, figure.middle(), color, figure.side * 1.1, 0.35)
+	elif _act == Act.PLACE:
+		var spot: Vector3 = stage.spot_of(fighter, choice)
+		stage.sparks().flash(Kind.STAR, spot + Vector3.UP * 0.4, color, 2.0, 0.3)
+		stage.kick_ground(spot)
+	else:
+		stage.sparks().flash(Kind.HALO, stage.hit_point(), color, 3.6, 0.5)
+		stage.sparks().flash(Kind.RING, stage.hit_point(), color, 3.0, 0.4)
+	if strikes and matchup > 0:
+		make_good(color)
+
+
+## La mossa è buona (debolezza o reazione): la camera stringe, tutto si ferma
+## un attimo, la scena dura un po' di più (l'attacco base no: resta corto).
+func make_good(color: Color) -> void:
+	if _good or not _strikes:
+		return
+	_good = true
+	var config: DuelStageConfig = stage.numbers()
+	stage.look(config.impact_shot, config.impact_seconds)
+	stage.freeze(config.hit_stop_seconds)
+	stage.quake(config.good_shake)
+	stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 1.7, 0.34)
+	stage.sparks().flash(Kind.RING, stage.hit_point(), color, config.star_size * 2.0, 0.45, 0.05)
+	if not _is_base:
+		stage.occupy(_numbers.after + config.good_seconds)
+
+
+# Su chi va la luce: il bersaglio scelto; sé stesso per le mosse che non hanno
+# effetto su nessun altro; altrimenti tutta la squadra col domatore.
+func _who_receives(fighter: int, move: TechniqueData) -> PackedInt32Array:
+	if _aimed != NOBODY:
+		return PackedInt32Array([_aimed])
+	var data: DuelMoveData = null
+	if move != null:
+		data = move.duel if move.duel != null else move.source_file().duel
+	if data != null and data.effects.is_empty():
+		return PackedInt32Array([fighter])
+	return stage.standing()
