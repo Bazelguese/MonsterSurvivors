@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/map_prop.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/light_gain = 0.7
+shader_parameter/fill_gain = 1.0
+shader_parameter/shade_bias = 0.05
+shader_parameter/sway_reach = 0.022
+shader_parameter/sway_tall = 0.4
+shader_parameter/sway_beats = Vector2(46.0, 113.0)
+shader_parameter/sway_wind = Vector2(0.11, 0.06)
+shader_parameter/shade_ceiling = 5.0
+shader_parameter/fog_start = 26.0
+shader_parameter/fog_top = -3.0
+shader_parameter/fog_depth_gain = 14.0
