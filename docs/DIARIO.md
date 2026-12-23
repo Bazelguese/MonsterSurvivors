@@ -3845,3 +3845,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_squad_screen.tscn` ha un controllo in più (22): i tre comandi si leggono, non coprono caselle, titolo né frase, e le loro scene esistono; fallisce rimettendo il comando sulla terza riga. Provato il giro coi tasti finti, con lo schermo: partita, M, vetrina, Esc, partita. Vetrina 49 controlli, forno 21.
 - **Aperto.** Giocare davvero sul canyon è il lavoro dei passi K2-K6 (ostacoli, camera, sagome, orda), che partono dopo il giudizio di Davide su contorno e sagome. Sul suo PC la copia del progetto non risultava aggiornata (la scena non c'era): da verificare con lui che GitHub Desktop sia sul ramo principale.
 
+## 2026-12-23 — Canyon, K1b: il giudizio di Davide
+
+- **Davide ha guardato la vetrina dal gioco** (tasto M nella schermata della squadra): "Ok mi piace". Alle domande: il contorno **va bene così**, con le grandi pareti lontane; le sagome **vanno bene**; l'atmosfera è il **crepuscolo**; in alto legge **60 fps o più**.
+- **Cosa ne segue.** La forma del contorno è approvata e non si ridisegna senza chiederglielo. Le sagome entrano nel gioco come sono nella vetrina (passi K3 e K4). Il canyon non va alleggerito. La regola della camera resta quella di oggi.
+- **Aperto.** Non ha detto niente su: quanto è scuro, gli oggetti disegnati dal codice (tenerli, rifarli, toglierli), la vista a 0,181 vicino al bordo nord, lo scatto del mouse al ritorno dal Focus, il metro del controllo "risalto". Luna e temporale restano nella ricetta: non ha chiesto di toglierli. Prossimo: il piano dei passi K2-K6 (deve reggere una mappa di 480 unità e più), da fargli approvare prima di costruire.
+
