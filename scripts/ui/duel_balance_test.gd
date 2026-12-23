@@ -9,7 +9,10 @@ extends Control
 ## --no-orders (il domatore non dà ordini), --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
 ## --only-order=class|focus (dà solo quello, per confrontare quanto valgono),
 ## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
+## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
+## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
+## quasi pieni (almeno nove decimi della vita).
 
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
@@ -53,6 +56,10 @@ var _rows: Array[DuelInterventions.Row] = []
 var _can_help: PackedByteArray = []
 var _ring_left: float = -1.0
 var _knocked_out: int = 0
+## Cadute con un attacco solo da quasi pieni, e la vita (in parte della massima)
+## che ogni mostro aveva quando l'attacco è partito.
+var _felled_at_once: int = 0
+var _life_before: PackedFloat32Array = []
 var _specials: int = 0
 var _special_share: float = -1.0
 var _stands: int = 0
@@ -65,6 +72,11 @@ var _paid: int = 0
 var _bases: int = 0
 var _actions: int = 0
 var _orders_of: Dictionary[String, int] = {}
+## Interventi: quante volte ogni mossa era fra le voci e quante è stata scelta,
+## e le scelte per etichetta (Difende, Assiste, Devia, Soccorre).
+var _helps_offered: Dictionary[String, int] = {}
+var _helps_picked: Dictionary[String, int] = {}
+var _styles_picked: Dictionary[String, int] = {}
 
 
 func _ready() -> void:
@@ -96,6 +108,8 @@ func _ready() -> void:
 			for order: DuelOrderData in CONFIG.tamer_orders:
 				if order.kind == DuelOrderData.Kind.FOCUS:
 					order.amount = arg.trim_prefix("--focus-order=").to_float()
+		elif arg.begins_with("--hit="):
+			CONFIG.set(&"monster_hit_by_squad", PackedFloat32Array([arg.trim_prefix("--hit=").to_float()]))
 		elif arg.begins_with("--set="):
 			for pair: String in arg.trim_prefix("--set=").split(","):
 				if pair.begins_with("special:"):
@@ -111,14 +125,28 @@ func _ready() -> void:
 	print("Colpi più grossi (in parte della vita del boss):")
 	for k: int in mini(12, names.size()):
 		print("  %s: %d (%.0f%%)" % [names[k], _best_of[names[k]], 100.0 * _best_of[names[k]] / _boss_hp])
+	_print_helps()
 	print("Ordini dati: %s" % str(_orders_of))
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
 
+# Serve a vedere se un intervento è sempre il migliore, o se uno non serve mai.
+func _print_helps() -> void:
+	var titles: Array = _helps_offered.keys().filter(func(title: String) -> bool: return _helps_offered[title] >= 15)
+	var share: Callable = func(title: String) -> float: return float(_helps_picked.get(title, 0)) / _helps_offered[title]
+	titles.sort_custom(func(a: String, b: String) -> bool: return share.call(a) > share.call(b))
+	var lines: PackedStringArray = []
+	for title: String in titles:
+		lines.append("%s %d%%" % [title, roundi(100.0 * share.call(title))])
+	print("Interventi scelti quando si potevano scegliere: %s" % ", ".join(lines))
+	print("Interventi per etichetta: %s" % str(_styles_picked))
+
+
 func _play_many(title: String, way: int) -> void:
 	_knocked_out = 0
+	_felled_at_once = 0
 	_specials = 0
 	_stands = 0
 	var rounds: PackedInt32Array = []
@@ -136,7 +164,7 @@ func _play_many(title: String, way: int) -> void:
 	var total: float = 0.0
 	for value: int in rounds:
 		total += value
-	print("  %s: vinti %d%%, media %.2f giri, giri per vincere %s, giri quando si perde %s, KO per duello %.2f, speciali %.2f, ultime salvezze %.2f" % [title, roundi(100.0 * wins / _duels), total / maxi(rounds.size(), 1), _spread(rounds), _spread(lost_rounds), float(_knocked_out) / _duels, float(_specials) / _duels, float(_stands) / _duels])
+	print("  %s: vinti %d%%, media %.2f giri, giri per vincere %s, giri quando si perde %s, KO per duello %.2f (di colpo %.2f), speciali %.2f, ultime salvezze %.2f" % [title, roundi(100.0 * wins / _duels), total / maxi(rounds.size(), 1), _spread(rounds), _spread(lost_rounds), float(_knocked_out) / _duels, float(_felled_at_once) / _duels, float(_specials) / _duels, float(_stands) / _duels])
 
 
 # Il quarto più corto, il mezzo e il quarto più lungo.
@@ -183,7 +211,13 @@ func _play(way: int) -> bool:
 			_specials += 1
 		else:
 			_stands += 1)
-	_duel.fighter_knocked_out.connect(func(_f: int) -> void: _knocked_out += 1)
+	_duel.boss_attack_started.connect(func(_attack: BossAttackData, _index: int) -> void:
+		_life_before = []
+		for k: int in _count:
+			_life_before.append(_duel.fighter_life(k) / _duel.fighter_max_life(k)))
+	_duel.fighter_knocked_out.connect(func(fighter: int) -> void:
+		_knocked_out += 1
+		_felled_at_once += int(fighter < _life_before.size() and _life_before[fighter] >= 0.9))
 	_duel.choice_boosts_offered.connect(func(texts: PackedStringArray) -> void: _boosts = texts.duplicate())
 	_duel.action_confirmed.connect(func(_f: int, choice: int, _e: TypeData, _h: bool) -> void:
 		_actions += 1
@@ -237,6 +271,7 @@ func _intervene(way: int) -> void:
 	for k: int in _can_help.count(1):
 		for choice: int in range(1, _rows.size()):
 			if _rows[choice].usable:
+				_helps_offered[_rows[choice].title] = _helps_offered.get(_rows[choice].title, 0) + 1
 				picks.append(Vector2i(_helper, choice))
 				scores.append(_worth(_rows[choice].outcome))
 		_duel.on_fighter_selected(1)
@@ -254,6 +289,10 @@ func _intervene(way: int) -> void:
 	for k: int in _count:
 		if _helper != pick.x:
 			_duel.on_fighter_selected(1)
+	if pick.y > 0:
+		var style: String = DuelIntervention.STYLE_NAMES[_rows[pick.y].style]
+		_styles_picked[style] = _styles_picked.get(style, 0) + 1
+		_helps_picked[_rows[pick.y].title] = _helps_picked.get(_rows[pick.y].title, 0) + 1
 	_duel.on_action_chosen(pick.y)
 
 

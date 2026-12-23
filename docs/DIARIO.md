@@ -4106,3 +4106,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Dati**: gesti, forze e tempi nel gruppo "Umori" di `data/config/duel_stage.tres` (ogni forza si può portare a zero). Due suoni nuovi dal forno, `duel_growl` e `duel_stomp`. Prova nuova `scenes/tests/test_duel_moods.tscn`.
 - **Prove cambiate**: `test_duel_help_scenes` e `test_duel_sizes` misuravano un mostro puntato dal boss senza che nessuno intervenisse: ora lo fanno raddrizzare prima, come nel gioco.
 - **Aperto**: il giudizio di Davide, compresi i due suoni (Claude non può ascoltarli); la fluidità sul suo PC. Poi N6 (prova generale ed equilibrio), col suo ok.
+
+## 2026-12-23 — Duello: prova generale ed equilibrio (passo N6)
+
+- **Fatto**: tre partite automatiche intere, dall'inizio a 10:00 e poi il duello: Cacciatore con 2 mostri (vittoria al giro 5, nessun KO), Stratega con 3 (giro 7, tre KO e un rialzo), Specialista con 4 (giro 8, un KO, rialzato). Sono arrivati da soli interventi, ordini, attacco speciale e anello sul domatore. Nessun errore di script. Il bot lasciava scoperto un attacco ogni quattro.
+- **Equilibrio.** Il boss picchiava sui mostri 5 volte più forte con qualunque squadra: scegliendo bene, con 2 mostri si vinceva il 75% delle volte, con 3 e con 4 sempre, anche a caso. Ora 4 volte con 2, 7 con 3, 10 con 4 (`monster_hit_by_squad` in `data/config/duel.tres`; **scelta di Claude, da confermare**): a caso si vince circa otto volte su dieci con tutte le squadre, scegliendo bene quasi sempre, in 5-7 giri. Tabella in `docs/DESIGN.md` e `docs/PIANO_INTERVENTI.md`.
+- **Documenti.** `docs/DESIGN.md`: turno del boss, interventi, chi colpisce, tasto a tempo solo sul domatore, ricariche del Focus, vita dei mostri nel duello; corretta la "punta" (nessuno cambia posto). La difesa di prima (parate e schivate) resta nel codice, spenta, solo per le prove vecchie.
+- **Prova dell'equilibrio**: scrive anche quali interventi si scelgono e quanti mostri cadono con un attacco solo; `--hit=X` prova una forza.
+- **Aperto**: il giudizio di Davide su interventi, difficoltà, suoni e minacce; la fluidità sul suo PC. **Il piano N1-N6 è finito.**

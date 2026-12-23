@@ -182,8 +182,11 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export_range(0.0, 1.0, 0.05) var slowed_cut: float = 0.0
 ## Il boss che incalza (Blight): danno in più dei suoi colpi.
 @export var rushed_damage_bonus: float = 0.0
-## Quanto più forte colpisce i mostri.
-@export var monster_hit_multiplier: float = 1.0
+## Quanto più forte colpisce i mostri, secondo quanti ne sono entrati nel
+## duello: il primo numero con uno, il secondo con due, e così via (oltre
+## l'ultimo resta l'ultimo). Tanti mostri si dividono i colpi e hanno più
+## interventi, quindi il boss picchia di più (passo N6).
+@export var monster_hit_by_squad: PackedFloat32Array = PackedFloat32Array()
 ## Un attacco ogni tanti va sul domatore, gli altri sui mostri (0 = mai).
 @export var tamer_target_every: int = 0
 ## Quanti attacchi in meno fa il boss finché un mostro è a terra (ne resta uno).
@@ -238,6 +241,13 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## questo multiplo a domatore e mostri.
 @export var corrupted_taken_multiplier: float = 1.0
 @export var corrupted_dealt_multiplier: float = 1.0
+
+
+## Quanto più forte colpisce i mostri di una squadra di tanti.
+func monster_hit(squad: int) -> float:
+	if monster_hit_by_squad.is_empty():
+		return 1.0
+	return monster_hit_by_squad[clampi(squad, 1, monster_hit_by_squad.size()) - 1]
 
 
 ## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti

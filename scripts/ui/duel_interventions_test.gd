@@ -39,6 +39,7 @@ func _ready() -> void:
 	_group("Pezzi", _check_parts)
 	_group("Turno", _check_turn_rules)
 	_group("Bersagli", _check_targets)
+	_group("Squadra", _check_squad_size)
 	_group("Speciale", _check_special)
 	_group("Salvezza", _check_last_stand)
 	_group("Cinque mosse", _check_five_moves)
@@ -101,6 +102,8 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
 	_duel.config.orders = false
+	# Qui sempre 5 volte, per conti facili; i numeri del gioco li prova "Squadra".
+	_duel.config.monster_hit_by_squad = PackedFloat32Array([5.0])
 	_duel.chart = (load("res://data/types/chart.tres") as TypeChart).duplicate() as TypeChart
 	_duel.chart.reactions = []
 	_duel.boss = boss
@@ -663,6 +666,26 @@ func _check_targets() -> void:
 
 
 # --- L'attacco speciale ---
+
+# Più mostri entrano, più forte il boss colpisce i mostri; il domatore no. Vale
+# la squadra entrata, anche se poi qualcuno cade.
+func _check_squad_size() -> void:
+	var game: DuelConfig = load("res://data/config/duel.tres")
+	var before: int = 0
+	for count: int in [2, 3, 4]:
+		var fighters: Array = []
+		for monster: String in [TALPA, LEMURE, MEDUSA, "tartaruga_cyborg"].slice(0, count):
+			fighters.append(_fighter(monster))
+		_new_duel(fighters, 1, func(config: DuelConfig, _boss: BossData) -> void: config.monster_hit_by_squad = game.monster_hit_by_squad)
+		_to_attack()
+		var hit: int = _duel.hit_size(1, 1.0)
+		_same(hit, roundi(10.0 * game.monster_hit_by_squad[count - 1]), "%d mostri: un colpo da 10 su un mostro" % count)
+		_same(_duel.hit_size(0, 1.0), 10, "%d mostri: lo stesso colpo sul domatore" % count)
+		_check(hit > before, "%d mostri: più forte che con uno in meno" % count)
+		before = hit
+		_duel._fighter_down[count - 1] = 1
+		_same(_duel.hit_size(1, 1.0), hit, "%d mostri, uno a terra: la forza resta" % count)
+
 
 func _low_boss() -> void:
 	_new_duel([_fighter(TALPA, ["fire/flare"]), _fighter(LEMURE, ["body/battering_ram"]), _fighter(TARTARUGA, ["water/bubble_guard"])], 1)

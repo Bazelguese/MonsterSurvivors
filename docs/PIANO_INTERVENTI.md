@@ -1,6 +1,6 @@
 # Il turno del boss: gli interventi, e una schermata più viva
 
-*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1, N2, N3, N4 e N5 ("Vai con N5", 2026-12-23); N6 parte col suo ok.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti tutti i passi, N1-N6 (l'ultimo, "Vai con N6", 2026-12-23): manca il giudizio di Davide.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 **Una parola nuova.** In chat le abbiamo chiamate "reazioni", ma nel duello "REAZIONE" è già la scritta di Vapore, Fusione e le altre. Qui si chiamano **interventi (scelta mia)**.
 
@@ -263,22 +263,32 @@ Rallentato e frastornato oggi rendono più lento l'anello, che sui mostri non c'
 - **Sui mostri:** il primo attacco del turno va su quello che gli ha fatto più danno, o su quello messo peggio se nessuno l'ha ancora colpito. **Gli altri** su quello messo peggio, anche se è lo stesso: il boss prova a finirlo.
 - Chi provoca e chi lo tiene all'amo vengono prima, come oggi.
 - **"Nel mirino" (scelta mia):** durante il tuo turno un occhio rosso sta sopra chi riceverà il primo attacco, e si sposta mentre giochi. Così sai chi curare o proteggere.
-- **Sui mostri picchia 5 volte più forte.** Serve: con la forza di oggi, anche puntandoli sempre non ne cade nessuno.
+- **Sui mostri picchia più forte:** 4 volte con 2 mostri, 7 con 3, 10 con 4 (dal passo N6; prima 5 per tutti). Serve: con la forza che ha sul domatore, anche puntandoli sempre non ne cade nessuno.
 - **Contro la valanga:** finché hai almeno un mostro a terra il boss fa **un attacco in meno** (uno solo anche con due a terra, e mai meno di uno in tutto). Rialzarlo conviene lo stesso: riavrai un mostro che agisce e che interviene.
 
 ### Quanto è difficile: misurato
 
-Rifatto al passo N1 col gioco vero: i 90 interventi e l'attacco speciale. 60 duelli per riga, squadre e mosse a caso, giocati da un bot senza scena.
+Rifatto al passo N6 col gioco di oggi (ordini del domatore compresi, boss a 2000 di vita): 120 duelli per casella, squadre e mosse a caso, giocati da un bot senza scena.
+
+| Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
+| --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | vince 18%, KO 2,7 | vince 78%, KO 1,5 | vince 98%, KO 0,9 |
+| **3 mostri** (Stratega) | vince 4%, KO 3,9 | vince 83%, KO 2,1 | vince 98%, KO 1,2 |
+| **4 mostri** (Specialista) | vince 16%, KO 4,7 | vince 86%, KO 2,9 | vince 100%, KO 1,1 |
+
+"KO" è quante volte un mostro cade in media in un duello; chi viene rialzato può cadere di nuovo. Chi vince scegliendo bene ci mette di solito 5-7 giri. L'attacco speciale capita circa una volta per duello.
+
+**Cosa è cambiato a N6 (scelta mia, da confermare).** Il boss picchiava sui mostri 5 volte più forte con qualunque squadra: con 2 mostri era duro (scegliendo bene si vinceva il 75%), con 3 e con 4 si vinceva sempre, anche a caso. Ora la forza dipende da quanti mostri sono entrati: **4 volte con 2, 7 con 3, 10 con 4**. Un mostro quasi pieno non cade quasi mai con un attacco solo, se qualcuno interviene. Per rendere tutto più facile o più duro si cambiano quei tre numeri (`monster_hit_by_squad` in `data/config/duel.tres`).
+
+**Nessun intervento è sempre il migliore.** Chi sceglie bene non prende nessuna mossa più di tre volte su quattro, fra quelle in cui potrebbe, e la preferita cambia con la squadra: Flurry con 2 mostri, Rampart con 3, Transfix con 4. Il bot però guarda solo il danno evitato, gli scudi e il danno al boss: non dà valore agli stati, al Focus e a quello che aiuta l'attacco dopo. Per quelle mosse il giudizio è di chi gioca.
+
+*Le misure del passo N1*, prima degli ordini e con la forza a 5 per tutti (60 duelli per riga):
 
 | Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
 | --- | --- | --- | --- |
 | **2 mostri** (Cacciatore) | vince 3%, KO 2,0 | vince 63%, KO 1,1 | vince 82%, KO 0,7 |
 | **3 mostri** (Stratega) | vince 12%, KO 2,6 | vince 100%, KO 0,7 | vince 100%, KO 0,25 |
 | **4 mostri** (Specialista) | vince 68%, KO 1,9 | vince 100%, KO 0,5 | vince 100%, KO 0,1 |
-
-"KO" è quanti mostri cadono in media in un duello. L'attacco speciale capita circa una volta per duello.
-
-Cosa dice: intervenire serve sempre. Con 4 mostri è troppo facile, con 2 è il più duro, e con 3 si vince anche scegliendo a caso. **I numeri restano così per la prova di N2**, e si ritoccano a N6 con quello che dice Davide. Provato con 3 mostri, se servisse stringere: forza sui mostri a 7 invece di 5, si vince il 70% a caso e il 98% scegliendo bene.
 
 ## 6. La schermata più viva
 
@@ -335,6 +345,18 @@ L'attacco speciale ha la sua: il boss si carica un turno prima, con gli occhi ch
 - **Soccorre:** la luce resta sul bersaglio finché durano i colpi.
 - **Attacco speciale:** il boss si carica prima che tu scelga, e il cielo resta scuro per tutto il turno; se lo butti a terra torna chiaro. Il colpo è molto più grosso, e le fauci si chiudono sul domatore proprio quando si chiude l'anello.
 
+## 7b. La prova generale (passo N6)
+
+Tre partite automatiche intere, dall'inizio a 10:00 e poi il duello, coi numeri nuovi. Il finto giocatore lasciava scoperto un attacco ogni quattro.
+
+| Squadra | Com'è finita | KO | Interventi |
+| --- | --- | --- | --- |
+| Cacciatore, 2 mostri | vittoria al giro 5 | nessuno | 7 |
+| Stratega, 3 mostri | vittoria al giro 7 | 3, uno rialzato | 10 |
+| Specialista, 4 mostri | vittoria al giro 8 | 1, rialzato | 12 |
+
+L'attacco speciale è arrivato nelle due partite più lunghe, con l'anello sul domatore. Nessun errore.
+
 ## 8. Le strade considerate
 
 - **A. Un intervento per ogni mossa, senza tasto a tempo (scelta da Davide).** La squadra che costruisci decide come ti difendi. Costo: 90 interventi da scrivere, provare e bilanciare.
@@ -354,7 +376,7 @@ Un passo alla volta: dopo ognuno provi e mi dici se andare avanti.
 | **N5** | Il boss che minaccia, gli umori dei mostri | La scena viva |
 | **N6** | Prova generale con 2, 3 e 4 mostri, equilibrio, `DESIGN.md` | Tre partite intere fino al boss |
 
-Se N2 non ti piace ci si ferma lì e si torna indietro: la difesa di oggi resta nel codice, dietro un interruttore, fino a N6.
+Se N2 non ti piace ci si ferma lì e si torna indietro: la difesa di oggi resta nel codice, dietro un interruttore, fino a N6. *(N6: nel gioco è spenta. Resta solo per le prove automatiche di prima, che la usano per controllare camera, anelli e tempi.)*
 
 ## 10. Cosa cambia nel design
 
@@ -372,6 +394,6 @@ Cambia tre decisioni di Davide: "un attacco su tre sui mostri" (2026-12-19), che
 - **"Attacco dopo"** (Ripple, Sinkhole, Sirocco) passa al turno seguente se in questo non ce ne sono altri.
 - **Chi interviene per sé stesso** con "prende lui il colpo" ha la riduzione; lo scudo arriva dopo l'attacco.
 - **I colpi restano uno per uno** dentro il sistema: servono a confuso, Caltrops, Tripwire, scudi e agli interventi "a ogni colpo".
-- **Chi prende il colpo al posto del domatore** lo subisce come un colpo su un mostro, forza ×5 compresa.
+- **Chi prende il colpo al posto del domatore** lo subisce come un colpo su un mostro, con la stessa forza in più.
 - **Regole che restano:** il duello funziona anche senza scena, camera ferma da `boss_attack_started` a `boss_attack_finished`, ogni informazione nuova va aggiunta a `test_duel_hud`, mai dare per scontato che i mostri siano 3.
 - **Da aggiornare:** `test_duel_balance`, i due bot del duello, le frasi delle mosse, `docs/MOSSE_DUELLO.md`.
