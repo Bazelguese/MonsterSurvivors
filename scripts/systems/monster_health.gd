@@ -192,6 +192,17 @@ func on_monster_healed(monster: int, share: float) -> void:
 	_set_life(monster, minf(_max_life[monster], _life[monster] + _max_life[monster] * share))
 
 
+## Il premio "Cura" di una roccaforte: vita piena a tutti, riserva compresa, e chi è a
+## terra si rialza.
+func on_squad_healed() -> void:
+	for monster: int in _life.size():
+		if _known[monster] == 0:
+			continue
+		if _down[monster] == 1:
+			_revive(monster, false)
+		_fill(monster)
+
+
 ## Da collegare al segnale leveled_up dei Livelli dei mostri: vita piena (non
 ## in riserva).
 func on_leveled_up(monster: int, _level: int) -> void:

@@ -130,6 +130,10 @@ func _process(delta: float) -> void:
 
 # --- Collegamenti -----------------------------------------------------------------------
 
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
+
+
 func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 	_started = true
 

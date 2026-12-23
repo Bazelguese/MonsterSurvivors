@@ -8,6 +8,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 
 @onready var _war: ZonesWar = $Main/ZonesWar
 @onready var _ride: ZonesRide = $Main/ZonesRide
+@onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
+@onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -15,6 +17,9 @@ const CIRCLE_SHARE: float = 0.5
 const CIRCLE_STEP: float = 0.5
 ## Col guardiano in campo gira attorno a lui, a questa distanza.
 const GUARDIAN_CIRCLE: float = 5.5
+## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
+const PRIZE_FAR: float = 60.0
+const PRIZE_SHOW_SECONDS: float = 0.8
 const MOUNT_FROM: float = 20.0
 const MOUNT_EVERY: float = 1.0
 
@@ -33,6 +38,8 @@ var _guardian_at: Vector2 = Vector2.INF
 var _called_at: float = 0.0
 var _stopped: int = 0
 var _alarms: int = 0
+var _prize_wait: float = 0.0
+var _prize_open: bool = false
 
 
 func _ready() -> void:
@@ -40,6 +47,11 @@ func _ready() -> void:
 	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
 	_war.stronghold_entered.connect(_on_entered)
+	_prizes.prize_taken.connect(func(index: int, prize: ZonesPrizeData) -> void: _log("premio %s di %s preso a %.0f s, livelli %s" % [prize.display_name, _place(index).display_name, _run_clock, _monster_level.values()]))
+	_prizes.choice_changed.connect(func(active: bool) -> void:
+		_prize_open = active
+		if active:
+			_choose_prize())
 	_war.stronghold_freed.connect(_on_freed)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
@@ -92,6 +104,13 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
+	var prize: int = _wanted_prize()
+	if _war._inside < 0 and prize >= 0:
+		goal = _prizes.spot(prize)
+		_prize_wait -= delta
+		if _prizes._prompt == prize and _prize_wait <= 0.0:
+			_prize_wait = 1.0
+			_tap(KEY_E)
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]
 	var fallen: Array = _fallen_in_field()
@@ -116,6 +135,27 @@ func _next() -> int:
 		if not _war.is_free(k) and (best < 0 or _tamer_pos.distance_to(_place(k).center) < _tamer_pos.distance_to(_place(best).center)):
 			best = k
 	return best
+
+
+# Il premio acceso da andare a prendere (-1 = nessuno).
+func _wanted_prize() -> int:
+	for k: int in _war.config.strongholds.size():
+		if _prizes.state_of(k) == ZonesPrizes.State.LIT and _tamer_pos.distance_to(_prizes.spot(k)) < PRIZE_FAR:
+			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
+				return k
+	return -1
+
+
+# La scelta: il primo che si può, e la prima mossa.
+func _choose_prize() -> void:
+	while _prize_open:
+		await _wait(PRIZE_SHOW_SECONDS)
+		if _prize_screen.page() == ZonesPrizeScreen.Page.CLOSED:
+			continue
+		for k: int in _prize_screen.ribbons().size():
+			if _prize_screen.can_pick(k):
+				await _key(KEY_1 + k)
+				break
 
 
 # Il gruppo di fuggiaschi più vicino (null = nessuno).

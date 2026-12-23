@@ -14,6 +14,8 @@ signal guardian_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: 
 ## È caduto: la roccaforte è libera. Poi: i superstiti si mettono a correre.
 signal guardian_fell(index: int)
 signal escape_started(index: int)
+## Il patto è deciso, o non si può più fare: si accende il premio.
+signal guardian_settled(index: int)
 
 enum State { HOLDING, COMING, FIGHTING, FALLEN, DONE }
 
@@ -62,6 +64,10 @@ func _process(delta: float) -> void:
 				if _left[k] <= 0.0:
 					_states[k] = State.DONE
 					escape_started.emit(k)
+
+
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -118,8 +124,9 @@ func state_of(index: int) -> State:
 
 
 func _decided(id: int) -> void:
-	if _guardians.has(id) and _states[_guardians[id]] == State.FALLEN:
-		_left[_guardians[id]] = minf(_left[_guardians[id]], config.escape_delay)
+	if _guardians.has(id) and _states[_guardians[id]] == State.FALLEN and _left[_guardians[id]] == INF:
+		_left[_guardians[id]] = config.escape_delay
+		guardian_settled.emit(_guardians[id])
 
 
 func _call(k: int) -> void:

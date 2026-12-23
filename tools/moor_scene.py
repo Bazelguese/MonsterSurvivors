@@ -11,7 +11,10 @@ EXT = [
     ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
     ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
-] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks")] \
+    ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
+    ("Script", "res://scripts/zones_spike/zones_prize_view.gd", "s_prize_view"), ("Script", "res://scripts/zones_spike/zones_prize_screen.gd", "s_prize_screen"),
+    ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
+] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize")] \
   + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 6, 9, 12, 13, 14, 15)]
 MORE = {  # che altro cambia nei nodi della partita
     "Arena": 'config = ExtResource("arena")\nmesh = SubResource("ground_mesh")\n',
@@ -19,6 +22,46 @@ MORE = {  # che altro cambia nei nodi della partita
     "Horde": 'script = ExtResource("s_horde")\narena = ExtResource("arena")\nzones = ExtResource("zones")\n',
 }
 LINKS = """
+squad_chosen SquadSelect ZonesDraw on_squad_chosen
+run_drawn ZonesDraw ZonesWar on_run_drawn
+run_drawn ZonesDraw ZonesGuard on_run_drawn
+run_drawn ZonesDraw ZonesHud on_run_drawn
+run_drawn ZonesDraw ZonesPrizes on_run_drawn
+run_drawn ZonesDraw ZonesPrizeView on_run_drawn
+guardian_settled ZonesGuard ZonesPrizes on_guardian_settled
+position_changed Tamer ZonesPrizes on_tamer_position_changed
+hp_changed Tamer ZonesPrizes on_tamer_hp_changed
+choosing_changed TimeSystem ZonesPrizes on_choosing_changed
+scene_changed TimeSystem ZonesPrizes on_scene_changed
+prompt_changed PactSystem ZonesPrizes on_pact_prompt_changed
+techniques_ready Squad ZonesPrizes on_techniques_ready
+techniques_changed Squad ZonesPrizes on_techniques_ready
+monster_stages_changed Squad ZonesPrizes on_monster_stages_changed
+field_changed Reserve ZonesPrizes on_field_changed
+life_changed MonsterHealth ZonesPrizes on_life_changed
+gift_moves_listed MovesSystem ZonesPrizes on_gift_moves_listed
+move_learned MovesSystem ZonesPrizes on_move_learned
+learning_changed MovesSystem ZonesPrizes on_learning_changed
+choice_changed ZonesPrizes TimeSystem on_prize_changed
+stages_offered ZonesPrizes ZonesPrizeScreen on_stages_offered
+moves_offered ZonesPrizes ZonesPrizeScreen on_moves_offered
+monster_picked ZonesPrizeScreen ZonesPrizes on_monster_picked
+move_picked ZonesPrizeScreen ZonesPrizes on_move_picked
+left ZonesPrizeScreen ZonesPrizes on_choice_left
+choice_changed ZonesPrizeScreen Sounds on_squad_choice_changed
+choice_refused ZonesPrizeScreen Sounds on_squad_choice_refused
+moves_wanted ZonesPrizes MovesSystem on_gift_moves_wanted
+move_gifted ZonesPrizes MovesSystem on_move_gifted
+stage_gifted ZonesPrizes EvolutionSystem on_stage_gifted
+levels_gifted ZonesPrizes MonsterLevels add_levels
+tamer_healed ZonesPrizes Tamer on_heal_requested
+squad_healed ZonesPrizes MonsterHealth on_squad_healed
+prize_shown ZonesPrizes AttackEffects on_hit_area_shown
+states_changed ZonesPrizes ZonesPrizeView on_states_changed
+sim_speed_changed TimeSystem ZonesPrizeView on_sim_speed_changed
+states_changed ZonesPrizes ZonesHud on_prize_states_changed
+prompt_changed ZonesPrizes ZonesHud on_prize_prompt_changed
+told ZonesPrizes ZonesHud on_told
 squad_chosen SquadSelect ZonesWar on_squad_chosen
 squad_chosen SquadSelect ZonesRide on_squad_chosen
 squad_chosen SquadSelect ZonesHud on_squad_chosen
@@ -106,11 +149,15 @@ for name in grounded:
 out.append('[node name="WorldEnvironment" parent="Arena" index="1"]\nenvironment = SubResource("sky")\n')
 out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\n')
 out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
+out.append('[node name="EvolutionSystem" parent="."]\nlevels_config = ExtResource("levels")\n')
+out.append('[node name="ZonesPrizeView" type="Node3D" parent="."]\nscript = ExtResource("s_prize_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
 out.append('[node name="SquadSelect" parent="."]\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
-for name, kind, script in (("ZonesWar", "Node", "s_war"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\nconfig = ExtResource("zones")\n'
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
-               + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else ""))
+               + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
+               + ('chart = ExtResource("chart")\n' if script == "s_draw" else "")
+               + ('stats_config = ExtResource("stats")\nlinks_config = ExtResource("links")\n' if script == "s_prize_screen" else ""))
 for link in LINKS:
     signal, source, target, method = link.split()
     out.append(f'[connection signal="{signal}" from="{source}" to="{target}" method="{method}"]')

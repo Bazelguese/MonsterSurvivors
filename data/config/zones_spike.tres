@@ -2,12 +2,27 @@
 
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/zones_spike/stones.tres" id="p0"]
 [ext_resource type="Resource" path="res://data/zones_spike/oak.tres" id="p1"]
 [ext_resource type="Resource" path="res://data/zones_spike/springs.tres" id="p2"]
+[ext_resource type="Resource" path="res://data/enemies/fire_elite.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/enemies/water_elite.tres" id="g1"]
+[ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="g2"]
+[ext_resource type="Resource" path="res://data/enemies/nature_elite.tres" id="g3"]
+[ext_resource type="Resource" path="res://data/enemies/air_elite.tres" id="g4"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_elite.tres" id="g5"]
+[ext_resource type="Resource" path="res://data/enemies/metal_elite.tres" id="g6"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="g7"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_cure.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_evolution.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_moves.tres" id="r2"]
 
 [resource]
 script = ExtResource("1")
 strongholds = Array[ExtResource("2")]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2")])
 lair = Vector2(0, -179)
 lair_radius = 10.0
+guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7")])
+prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2")])

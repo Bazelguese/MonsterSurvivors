@@ -8,3 +8,7 @@ xp_per_enemy = 1.0
 first_level_xp = 15.0
 xp_growth_per_level = 17.0
 reserve_xp_share = 0.5
+team_share = 0.5
+catch_up_gap = 3
+catch_up_multiplier = 2.0
+feat_lead = 3

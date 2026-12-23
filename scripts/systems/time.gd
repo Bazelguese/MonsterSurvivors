@@ -66,6 +66,7 @@ var _pact: bool = false
 var _duel: bool = false
 # Fermo per la proposta di una mossa da imparare (sistema Mosse).
 var _learning: bool = false
+var _prize: bool = false
 # Quante tecniche ci sono in coda (dalla squadra).
 var _queue_size: int = 0
 # Cut-in in corso: secondi veri che restano.
@@ -158,7 +159,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -230,6 +231,13 @@ func on_pact_changed(active: bool) -> void:
 ## finché non è finita anche se la pausa sotto si chiudesse prima.
 func on_learning_changed(active: bool) -> void:
 	_learning = active
+	_refresh_speed()
+
+
+## Da collegare al segnale choice_changed dei premi delle roccaforti (mappa delle
+## zone): mentre si sceglie il gioco è fermo.
+func on_prize_changed(active: bool) -> void:
+	_prize = active
 	_refresh_speed()
 
 
@@ -519,7 +527,7 @@ func _update_scene(delta: float) -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize
 	if (stopped or focus_active) != _choosing:
 		_choosing = not _choosing
 		choosing_changed.emit(_choosing)

@@ -4,10 +4,11 @@
 # scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
 import math, random
 SIDE = 480.0
-PLACES = [  # file, nome, che cosa c'è in mezzo, centro, esercito, vivi attorno, elemento
-    ("stones", "Cerchio di pietre", 0, (-123.0, -91.0), 600, 120, "earth"),
-    ("oak", "Quercia folgorata", 1, (131.0, -83.0), 700, 190, "lightning"),
-    ("springs", "Fonte calda", 2, (-144.0, 101.0), 800, 260, "water"),
+PLACES = [  # file, nome, che cosa c'è in mezzo, centro, esercito, vivi attorno, dove si accende
+    # il premio rispetto al centro. L'elemento, il guardiano e il premio li sorteggia ZonesDraw.
+    ("stones", "Cerchio di pietre", 0, (-123.0, -91.0), 600, 120, (5.6, 4.2)),
+    ("oak", "Quercia folgorata", 1, (131.0, -83.0), 700, 190, (-7.6, 4.8)),
+    ("springs", "Fonte calda", 2, (-144.0, 101.0), 800, 260, (0.0, 0.0)),
 ]
 RADIUS, LAIR, LAIR_RADIUS = 29.0, (0.0, -179.0), 10.0
 HILLS, SEED = 150, 41
@@ -57,12 +58,10 @@ size = {SIDE}
 cell = 1.0
 hills = Array[Vector4]([{rows}])
 """)
-for name, label, landmark, center, army, field, element in PLACES:
+for name, label, landmark, center, army, field, spot in PLACES:
     open(f"data/zones_spike/{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="StrongholdData" format=3]
 
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/types/{element}.tres" id="2"]
-[ext_resource type="Resource" path="res://data/enemies/{element}_elite.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -72,15 +71,38 @@ center = Vector2({number(center[0])}, {number(center[1])})
 radius = {RADIUS}
 army = {army}
 field = {field}
-element = ExtResource("2")
-guardian = ExtResource("3")
+prize_spot = Vector2({number(spot[0])}, {number(spot[1])})
 """)
+PRIZES = [  # file, ZonesPrizeData.Kind, nome, colore, cosa fa
+    ("cure", 0, "Cura", "0.45, 0.92, 0.55", "Domatore e mostri tornano sani, riserva compresa. Chi è a terra si rialza."),
+    ("evolution", 1, "Evoluzione", "1, 0.8, 0.3", "Un mostro in campo sale di stadio subito."),
+    ("moves", 2, "Mosse scordate", "0.45, 0.78, 1", "Un mostro in campo impara una mossa rifiutata, lasciata o non ancora arrivata."),
+]
+for name, kind, label, color, sentence in PRIZES:
+    open(f"data/zones_spike/prize_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesPrizeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+sentence = "{sentence}"
+""")
+ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
+guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
+prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
 names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))
 open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
 {links}
 
 [resource]
@@ -88,5 +110,7 @@ script = ExtResource("1")
 strongholds = Array[ExtResource("2")]([{names}])
 lair = Vector2({number(LAIR[0])}, {number(LAIR[1])})
 lair_radius = {LAIR_RADIUS}
+guardians = Array[ExtResource("3")]([{guards}])
+prizes = Array[ExtResource("4")]([{prizes}])
 """)
 print(rows.count("Vector4"), "colline")
