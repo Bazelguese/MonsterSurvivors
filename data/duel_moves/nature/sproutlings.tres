@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/sprout_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -19,3 +20,6 @@ role = 0
 text = "Tre germogli attaccano da soli alla fine di ogni tuo turno, e ne nascono altri."
 note = "3 germogli da {a} per 3 turni, e crescono"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.12, 0.24, 0.36, 0.48, 0.6)

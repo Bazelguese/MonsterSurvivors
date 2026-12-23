@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/crystal_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -18,3 +19,6 @@ note = "se va a terra scoppiano: 4 da {a}"
 damage = 7.0
 hits = 4
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+hit_sheet = ExtResource("hit")
+reaction = 4
+hit_beats = PackedFloat32Array(0.11, 0.22, 0.33)

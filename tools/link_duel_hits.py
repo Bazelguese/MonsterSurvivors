@@ -1,5 +1,5 @@
 """Collega alle versioni da duello i colpi disegnati per il boss (tools/vfx_duel.py e
-vfx_duel_far.py).
+vfx_duel_far.py e vfx_duel_areas.py).
 
 Per ogni voce di DUEL_HITS mette il disegno in libreria (come
 link_move_effects.py), scrive hit_sheet, reaction e hit_beats nella mossa in
@@ -14,8 +14,9 @@ import re
 from link_move_effects import ROOT, add_resource, register
 from vfx_duel import DUEL_HITS
 from vfx_duel_far import FAR_HITS
+from vfx_duel_areas import AREA_HITS
 
-HITS = {**DUEL_HITS, **FAR_HITS}
+HITS = {**DUEL_HITS, **FAR_HITS, **AREA_HITS}
 STAGE = ROOT / "data" / "config" / "duel_stage.tres"
 # L'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]

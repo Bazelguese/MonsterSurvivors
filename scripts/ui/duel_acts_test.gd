@@ -342,7 +342,7 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 			_check("%s: la scia parte col mostro" % title, resolved - (event[1] as float) > CONFIG.numbers_of(act).travel * 0.5, "%.2f prima" % (resolved - (event[1] as float)))
 		else:
 			_check("%s: il disegno sta fra il mostro e il boss" % title, a.distance_to(boss_at) < 4.5, "%.1f" % a.distance_to(boss_at))
-	if (move.grab_count > 0 and move.duel.hit_sheet == null) or move.effect == TechniqueData.Effect.NEEDLE_STORM:
+	if (move.grab_count > 0 and move.duel.hit_sheet == null) or (move.effect == TechniqueData.Effect.NEEDLE_STORM and move.duel.hit_sheet == null):
 		_check("%s: qualcosa va dal mostro al boss" % title, _events.any(func(event: Array) -> bool:
 			return event[0] == "area_shown" and event[2][0] != TechniqueData.Shape.CIRCLE and (event[2][1] as Vector2).distance_to(boss_at) > 6.0))
 	var lead: float = CONFIG.lead_of(move)
@@ -563,11 +563,17 @@ func _add_lone_effects(moves: Dictionary) -> void:
 	var wanted: Array[DuelMoveEffect.Kind] = [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.HEAL_LATER]
 	for title: String in moves:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
-			# Lo sciame ha una scena sua, più lunga: lo guarda _check_swarm.
-			var swarm: bool = effect.kind == DuelMoveEffect.Kind.CREATURES and (moves[title] as TechniqueData).duel.hit_sheet != null
-			if wanted.has(effect.kind) and not swarm:
-				wanted.erase(effect.kind)
-				_place(moves[title], effect)
+			if not wanted.has(effect.kind):
+				continue
+			wanted.erase(effect.kind)
+			var move: TechniqueData = moves[title]
+			if effect.kind == DuelMoveEffect.Kind.CREATURES:
+				# Lo sciame ha una scena sua, più lunga: lo guarda _check_swarm.
+				# Qui si provano le creature senza disegno.
+				move = move.duplicate()
+				move.duel = move.duel.duplicate()
+				move.duel.hit_sheet = null
+			_place(move, effect)
 	(_duel.get("_states") as DuelStates).apply(TypeData.ElementState.BURN)
 	_check("ci sono tutti gli effetti da provare", wanted.is_empty(), str(wanted))
 
@@ -627,7 +633,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood"]
+const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring"]
 
 
 func _check_hits() -> void:
@@ -666,7 +672,9 @@ func _check_hits() -> void:
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
 	await _check_swarm(moves["corruption/shadow_brood"])
-	_check("i colpi disegnati per il duello sono 40", found == 40, "%d" % found)
+	await _check_swarm(moves["nature/sproutlings"])
+	await _check_two_swarms(moves)
+	_check("i colpi disegnati per il duello sono 57", found == 57, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
@@ -694,6 +702,25 @@ func _check_swarm(move: TechniqueData) -> void:
 	_check("lo sciame: il boss aspetta che finisca", _count("boss_attack_started") == 0)
 	await _wait_for("boss_target_changed")
 	_check("lo sciame: poi attacca", _clock - from < 1.6, "%.2f" % (_clock - from))
+
+
+# Shadow Brood e Sproutlings in campo insieme: due sciami, un momento solo.
+func _check_two_swarms(moves: Dictionary) -> void:
+	await _open(3, null)
+	for title: String in ["corruption/shadow_brood", "nature/sproutlings"]:
+		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
+			if effect.kind == DuelMoveEffect.Kind.CREATURES:
+				_place(moves[title], effect)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("boss_state_damage", 2)
+	for title: String in ["corruption/shadow_brood", "nature/sproutlings"]:
+		var sheet: VfxSheet = (moves[title] as TechniqueData).duel.hit_sheet
+		_check("due sciami: si vede anche %s" % title, _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet).size() == 1)
+	var times: Array = _events.filter(func(event: Array) -> bool: return event[0] == "boss_state_damage").map(func(event: Array) -> float: return event[1])
+	_check("due sciami: mordono insieme", times[1] - times[0] <= FRAME, "%.2f" % (times[1] - times[0]))
 
 
 func _check_traps() -> void:

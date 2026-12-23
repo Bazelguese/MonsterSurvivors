@@ -152,9 +152,9 @@ var _lone_left: float = 0.0
 var _lone_count: int = 0
 ## Il boss è finito in una trappola: i prossimi danni sono il morso.
 var _trap_open: bool = false
-## Lo sciame che sta per mordere (null = nessuno), e il nome della sua mossa.
-var _swarm: DuelMoveData
-var _swarm_name: String = ""
+## Gli sciami che stanno per mordere: il nome della mossa e la sua versione da
+## duello.
+var _swarms: Dictionary[String, DuelMoveData] = {}
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
 ## Per quanto ancora tutta la scena va al rallentatore.
@@ -263,7 +263,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_spared = -1
 	_lone_left = 0.0
 	_trap_open = false
-	_swarm = null
+	_swarms.clear()
 	_lone_count = 0
 	_frozen_left = 0.0
 	_slow_left = 0.0
@@ -455,7 +455,10 @@ func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_bos
 ## Il colpo è arrivato: i numeri nascono adesso.
 func on_action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
 	_acts.land(fighter, choice, element.color if element != null else element_color(fighter), true, matchup)
-	_show_hit(element, damage, matchup)
+	# Un colpo disegnato per il duello ha già il suo lampo: niente stellina ai
+	# piedi del boss.
+	if not _acts.drew_hit():
+		_show_hit(element, damage, matchup)
 
 
 ## Una mossa senza colpo è arrivata su chi la riceve.
@@ -742,11 +745,12 @@ func on_boss_state_damage(kind: String, _damage: int) -> void:
 		_acts.land_trap()
 		return
 	# Le creature col loro disegno: il boss si scuote a ogni ondata di morsi.
-	if _swarm != null and kind.begins_with(_swarm_name):
-		react_boss(_swarm, _numbers.swarm_strength)
-		occupy(_numbers.swarm_after)
-		_swarm = null
-		return
+	for title: String in _swarms:
+		if kind.begins_with(title):
+			react_boss(_swarms[title], _numbers.swarm_strength)
+			occupy(_numbers.swarm_after)
+			_swarms.erase(title)
+			return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
 
 
@@ -781,15 +785,17 @@ func on_traps_incoming(moves: Array[TechniqueData]) -> void:
 ## Da collegare al segnale creatures_incoming del duello: se la mossa ha il suo
 ## colpo disegnato, le creature piombano sul boss e i numeri arrivano al morso.
 func on_creatures_incoming(moves: Array[TechniqueData]) -> void:
-	_swarm = null
+	_swarms.clear()
+	# Più sciami insieme mordono nello stesso momento.
+	var bite: float = 0.0
 	for move: TechniqueData in moves:
-		var sheet: VfxSheet = DuelStageConfig.hit_sheet_of(move)
-		if sheet != null:
-			_swarm = DuelStageConfig.duel_of(move)
-			_swarm_name = move.display_name
-			show_hit(sheet, move.type.color)
-			occupy(_numbers.lead_of(move))
-			return
+		if DuelStageConfig.hit_sheet_of(move) != null and not _swarms.has(move.display_name):
+			_swarms[move.display_name] = DuelStageConfig.duel_of(move)
+			bite = maxf(bite, _numbers.lead_of(move))
+	for move: TechniqueData in moves:
+		if _swarms.get(move.display_name) == DuelStageConfig.duel_of(move) and DuelStageConfig.hit_sheet_of(move) != null:
+			later(bite - _numbers.lead_of(move), show_hit.bind(DuelStageConfig.hit_sheet_of(move), move.type.color))
+	occupy(bite)
 
 
 ## Dove stanno le trappole che scattano: sotto il passo del boss.

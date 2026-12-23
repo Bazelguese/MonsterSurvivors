@@ -1132,16 +1132,16 @@ class BroodHit(Hit):
     BEATS = (0.12, 0.24, 0.36, 0.48, 0.6)
     COUNT = 48
 
-    @staticmethod
-    def bites():
+    @classmethod
+    def bites(cls):
         """Dove e quando morde ognuna: a scacchiera su tutta la figura, in ordine sparso."""
         state = np.random.RandomState(891)
         spots = []
-        for k in range(BroodHit.COUNT):
+        for k in range(cls.COUNT):
             level = (k * 0.754878 + 0.3) % 1.0
             half = 30 - 14 * abs(level - 0.42)
             x = (((k * 0.569840 + 0.2) % 1.0) * 2 - 1) * half
-            spots.append((x, -7 - 88 * level, 0.66 * k / BroodHit.COUNT, state.uniform(-0.7, 0.7), state.uniform(9, 15.5), state.uniform(0, math.tau)))
+            spots.append((x, -7 - 88 * level, 0.66 * k / cls.COUNT, state.uniform(-0.7, 0.7), state.uniform(9, 15.5), state.uniform(0, math.tau)))
         return spots
 
     def draw(self, frame):

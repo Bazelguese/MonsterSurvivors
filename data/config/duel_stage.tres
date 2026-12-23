@@ -64,6 +64,23 @@
 [ext_resource type="Resource" path="res://data/vfx/forked_hit.tres" id="forked_hit"]
 [ext_resource type="Resource" path="res://data/vfx/rail_hit.tres" id="rail_hit"]
 [ext_resource type="Resource" path="res://data/vfx/brood_hit.tres" id="brood_hit"]
+[ext_resource type="Resource" path="res://data/vfx/sinkhole_hit.tres" id="sinkhole_hit"]
+[ext_resource type="Resource" path="res://data/vfx/tremor_hit.tres" id="tremor_hit"]
+[ext_resource type="Resource" path="res://data/vfx/crystal_hit.tres" id="crystal_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pulse_hit.tres" id="pulse_hit"]
+[ext_resource type="Resource" path="res://data/vfx/thunderhead_hit.tres" id="thunderhead_hit"]
+[ext_resource type="Resource" path="res://data/vfx/stormcatcher_hit.tres" id="stormcatcher_hit"]
+[ext_resource type="Resource" path="res://data/vfx/downpour_hit.tres" id="downpour_hit"]
+[ext_resource type="Resource" path="res://data/vfx/maelstrom_hit.tres" id="maelstrom_hit"]
+[ext_resource type="Resource" path="res://data/vfx/ripple_hit.tres" id="ripple_hit"]
+[ext_resource type="Resource" path="res://data/vfx/dust_devil_hit.tres" id="dust_devil_hit"]
+[ext_resource type="Resource" path="res://data/vfx/needlestorm_hit.tres" id="needlestorm_hit"]
+[ext_resource type="Resource" path="res://data/vfx/wildfire_hit.tres" id="wildfire_hit"]
+[ext_resource type="Resource" path="res://data/vfx/blight_hit.tres" id="blight_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bramble_hit.tres" id="bramble_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fairy_ring_hit.tres" id="fairy_ring_hit"]
+[ext_resource type="Resource" path="res://data/vfx/unfurl_hit.tres" id="unfurl_hit"]
+[ext_resource type="Resource" path="res://data/vfx/sprout_hit.tres" id="sprout_hit"]
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
@@ -393,6 +410,23 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("sprout_hit"): 0.15,
+ExtResource("unfurl_hit"): 0.29,
+ExtResource("fairy_ring_hit"): 0.15,
+ExtResource("bramble_hit"): 0.15,
+ExtResource("blight_hit"): 0.15,
+ExtResource("wildfire_hit"): 0.15,
+ExtResource("needlestorm_hit"): 0.27,
+ExtResource("dust_devil_hit"): 0.2,
+ExtResource("ripple_hit"): 0.13,
+ExtResource("maelstrom_hit"): 0.15,
+ExtResource("downpour_hit"): 0.21,
+ExtResource("stormcatcher_hit"): 0.11,
+ExtResource("thunderhead_hit"): 0.21,
+ExtResource("pulse_hit"): 0.11,
+ExtResource("crystal_hit"): 0.15,
+ExtResource("tremor_hit"): 0.15,
+ExtResource("sinkhole_hit"): 0.15,
 ExtResource("brood_hit"): 0.15,
 ExtResource("rail_hit"): 0.08,
 ExtResource("forked_hit"): 0.11,

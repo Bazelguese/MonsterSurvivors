@@ -1246,6 +1246,8 @@ func _check_direction() -> void:
 	stage.connect("technique_shown", func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: shown.append([slot, technique, origin, a, b]))
 	stage.connect("area_shown", func(...args: Array) -> void: drawn.append(args[6]))
 	stage.connect("hits_shown", func(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, weak: PackedByteArray) -> void: hits.append([positions, amounts, weak]))
+	var landed: Array[Array] = []
+	_duel.action_resolved.connect(func(_fighter: int, _choice: int, _element: TypeData, damage: int, matchup: int) -> void: landed.append([damage, matchup]))
 	stage.connect("anchors_changed", func(boss_at: Vector2, tamer_at: Vector2) -> void: anchors.append([boss_at, tamer_at]))
 	_check(find_child("AttackEffects", true, false) != null and find_child("VolumeEffects", true, false) != null, "regia: la scena ha gli effetti degli attacchi e quelli a volume")
 	_start(play_squad)
@@ -1264,11 +1266,12 @@ func _check_direction() -> void:
 		if not drawn.has(water_jet.duel.hit_sheet):
 			await get_tree().create_timer(0.02).timeout
 	_check(water_jet.duel.hit_sheet != null and drawn.count(water_jet.duel.hit_sheet) == 1 and shown.is_empty(), "regia: la mossa usata manda il suo colpo sul boss, una volta")
-	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
-	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 81.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
+	_check(hits.is_empty() and landed.size() == 1 and landed[0] == [81, 1], "regia: il danno e la debolezza ci sono, senza la stellina della partita sotto il disegno (ha: %s, %s)" % [landed, hits])
 	_step(_duel.config.action_seconds + STEP)
 	_duel.on_action_chosen(0)
-	_check(shown.is_empty() and drawn.count(water_jet.duel.hit_sheet) == 1 and hits.size() == 2, "regia: l'attacco base non ha un disegno suo, ma il colpo sul boss sì")
+	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
+	_check(shown.is_empty() and drawn.count(water_jet.duel.hit_sheet) == 1, "regia: l'attacco base non ha un disegno suo")
+	_check(hits.size() == 1 and landed.size() == 2 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], landed[1][0]) and hits[0][2][0] == (1 if landed[1][1] > 0 else 0), "regia: ma il suo colpo sul boss si vede, col suo danno (ha: %s, %s)" % [landed, hits])
 	var sounds_config: SoundsConfig = load("res://data/config/sounds.tres") as SoundsConfig
 	_check(sounds_config.duel_ring != null and sounds_config.duel_parry != null and sounds_config.duel_dodge != null, "regia: i suoni propri del duello (anello, parata, schivata) ci sono")
 	_check(find_child("Hd2dFilter", true, false) != null, "regia: la scena ha il filtro dell'atmosfera")
