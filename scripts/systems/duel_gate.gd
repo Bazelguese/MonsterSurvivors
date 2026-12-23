@@ -19,6 +19,8 @@ static var practice_class: ClassData
 @export var move_upgrades: MoveUpgradesConfig
 ## La scena del duello. Vuoto = niente duello: la partita finisce come prima.
 @export_file("*.tscn") var duel_scene: String = ""
+## Dove si torna finito il duello. Vuoto = la scena di gioco.
+@export_file("*.tscn") var back_scene: String = ""
 
 ## Il duello sta per cominciare: per seconds secondi (veri) c'è l'annuncio.
 signal duel_announced(seconds: float)
@@ -59,6 +61,8 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 	_field = field
 var _focus: float = 0.0
 var _charge: float = 0.0
+var _boss_life: float = 1.0
+var _boss_damage: float = 1.0
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
@@ -163,6 +167,13 @@ func on_all_out_charge_changed(charge: float, _maximum: float, _next_multiplier:
 	_charge = charge
 
 
+## Da collegare al segnale strength_changed della tana (mappa delle zone): quanto è
+## forte adesso il boss, rispetto ai suoi dati.
+func on_boss_strength_changed(life: float, damage: float) -> void:
+	_boss_life = life
+	_boss_damage = damage
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -216,6 +227,9 @@ func snapshot() -> DuelSetup:
 	setup.focus = _focus
 	setup.all_out_charge = _charge
 	setup.tamer_class = _tamer_class
+	setup.boss_life_multiplier = _boss_life
+	setup.boss_damage_multiplier = _boss_damage
+	setup.back_scene = back_scene
 	return setup
 
 

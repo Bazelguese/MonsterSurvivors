@@ -4,7 +4,7 @@ extends Resource
 ## data/config/zones_spike.tres.
 
 @export var strongholds: Array[StrongholdData] = []
-## Dove sta la tana del boss e quanto è larga (nella prova, per ora, solo da vedere).
+## Dove sta la tana del boss e quanto è larga.
 @export var lair: Vector2 = Vector2.ZERO
 @export var lair_radius: float = 10.0
 ## Il prato battuto da cui si parte.
@@ -22,6 +22,19 @@ extends Resource
 @export var prize_moves: int = 4
 ## Il codice della partita sorteggiata (vuoto = non ancora).
 @export var code: String = ""
+
+@export_group("Tana e boss")
+## Quante roccaforti libere aprono la tana, e da quanto vicino al centro si entra.
+@export var lair_opens_at: int = 2
+@export var lair_reach: float = 7.0
+@export var boss: BossData
+## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
+## vita e del suo danno ha all'inizio e alla fine.
+@export var boss_grows: Vector2 = Vector2(480.0, 1200.0)
+@export var boss_life: Vector2 = Vector2(0.5, 1.0)
+@export var boss_damage: Vector2 = Vector2(0.7, 1.0)
+## Gli avvisi: quanti secondi prima che il boss arrivi da solo.
+@export var boss_warnings: PackedFloat32Array = PackedFloat32Array([300.0, 60.0, 10.0])
 
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.
@@ -120,3 +133,12 @@ func roads() -> Array[Vector4]:
 	for k: int in range(1, strongholds.size()):
 		list.append(Vector4(strongholds[0].center.x, strongholds[0].center.y, strongholds[k].center.x, strongholds[k].center.y))
 	return list
+
+
+## Quanta parte della sua vita e del suo danno ha il boss a questo secondo di gioco.
+func boss_life_at(elapsed: float) -> float:
+	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_life.x, boss_life.y), boss_life.x, boss_life.y)
+
+
+func boss_damage_at(elapsed: float) -> float:
+	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_damage.x, boss_damage.y), boss_damage.x, boss_damage.y)

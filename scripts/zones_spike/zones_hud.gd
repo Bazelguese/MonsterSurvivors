@@ -14,6 +14,7 @@ signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray
 
 const FREE_COLOR: Color = Color(0.45, 0.92, 0.55)
 const LAIR_COLOR: Color = Color(0.86, 0.16, 0.5)
+const LAIR_SHUT: Color = Color(0.5, 0.42, 0.48)
 const COLUMN_COLOR: Color = Color(0.72, 0.42, 1.0)
 const FUGITIVE_COLOR: Color = Color(1.0, 0.62, 0.22)
 const MOMENTUM_COLOR: Color = Color(1.0, 0.82, 0.29)
@@ -67,6 +68,9 @@ var _busy: bool = false
 var _prizes: PackedByteArray = PackedByteArray()
 var _prize_near: int = -1
 var _map_open: bool = false
+var _lair_open: bool = false
+var _lair_near: bool = false
+var _boss_life: float = 0.0
 var _news: String = ""
 var _news_more: String = ""
 var _news_color: Color = Color.WHITE
@@ -149,8 +153,12 @@ func on_stronghold_freed(index: int) -> void:
 	var left: int = _freed.count(0)
 	_guarded.erase(index)
 	_escaping = false
-	_tell("%s: libera!" % config.strongholds[index].display_name,
-			"Decidi il patto col guardiano: poi si accende il premio" if left > 0 else "Sono tutte libere: F7 per andare dal boss", FREE_COLOR)
+	var more: String = "Decidi il patto col guardiano: poi si accende il premio"
+	if left == 0:
+		more = "Sono tutte libere: ti resta la tana del boss"
+	elif _freed.count(1) == config.lair_opens_at:
+		more = "La tana del boss si è aperta: entra quando vuoi (M per la mappa)"
+	_tell("%s: libera!" % config.strongholds[index].display_name, more, FREE_COLOR)
 	_tell_radar()
 
 
@@ -195,6 +203,20 @@ func on_prize_prompt_changed(index: int) -> void:
 	_prize_near = index
 
 
+## Da ZonesLair: la tana si è aperta, si può entrare adesso, quanta vita ha il boss.
+func on_lair_opened() -> void:
+	_lair_open = true
+	_tell_radar()
+
+
+func on_lair_prompt_changed(active: bool) -> void:
+	_lair_near = active
+
+
+func on_boss_strength_changed(life: float, _damage: float) -> void:
+	_boss_life = life
+
+
 func on_told(what: String, more: String, color: Color) -> void:
 	_tell(what, more, color)
 
@@ -233,7 +255,7 @@ func _tell_radar() -> void:
 	if config.code.is_empty():
 		return  # ancora da sorteggiare
 	var spots: PackedVector2Array = PackedVector2Array([config.lair])
-	var colors: PackedColorArray = PackedColorArray([LAIR_COLOR])
+	var colors: PackedColorArray = PackedColorArray([_lair_color()])
 	var sizes: PackedFloat32Array = PackedFloat32Array([0.8])
 	for k: int in config.strongholds.size():
 		spots.append(config.strongholds[k].center)
@@ -249,6 +271,18 @@ func _tell_radar() -> void:
 
 func _color_of(k: int) -> Color:
 	return FREE_COLOR if _freed[k] == 1 else config.strongholds[k].element.color
+
+
+func _lair_color() -> Color:
+	return LAIR_COLOR if _lair_open else LAIR_SHUT
+
+
+# Chiusa: quante ne mancano. Aperta: quanta vita ha il boss adesso.
+func _lair_state() -> String:
+	if _lair_open:
+		return "Boss: %d di vita" % roundi(config.boss.max_hp * _boss_life)
+	var more: int = config.lair_opens_at - _freed.count(1)
+	return "Chiusa: libera %s" % ("una roccaforte" if more == 1 else "%d roccaforti" % more)
 
 
 func _marcher_color(k: int) -> Color:
@@ -272,6 +306,7 @@ func _draw_on(canvas: Control) -> void:
 	for k: int in _prizes.size():
 		if _prizes[k] == ZonesPrizes.State.LIT:
 			_draw_prize(canvas, camera, k)
+	_draw_lair(canvas, camera, middle)
 	for k: int in _centers.size():
 		if _kinds[k] == ZonesWar.Kind.FUGITIVES:
 			_draw_fugitives(canvas, camera, k)
@@ -334,6 +369,26 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if _prize_near == k:
 		ElectricUi.key(canvas, spot + Vector2(-place.prize.display_name.length() * 8.0 - 26.0, -54.0), "E", place.prize.color, 36.0)
 		_small(canvas, spot + Vector2(0.0, -44.0), place.prize.display_name, 30, ElectricUi.style().white)
+
+
+# La tana: da lontano un cartello, da vicino la fascia in alto col tasto per entrare.
+func _draw_lair(canvas: Control, camera: Camera3D, middle: float) -> void:
+	var far: float = _tamer.distance_to(config.lair)
+	if far < config.lair_radius * 2.0:
+		var rect: Rect2 = Rect2(Vector2(middle - BANNER_SIZE.x * 0.5, BANNER_TOP), BANNER_SIZE)
+		ElectricUi.panel(canvas, rect, ElectricUi.dim(_lair_color()), true, 0.92)
+		ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(34.0, 38.0), "Tana del boss", 30, ElectricUi.style().white)
+		_small(canvas, rect.position + Vector2(28.0, 68.0), _lair_state(), 24, ElectricUi.style().white, 0.0)
+		if _lair_near:
+			ElectricUi.key(canvas, Vector2(rect.end.x - 152.0, rect.position.y + 42.0), "E", LAIR_COLOR, 38.0)
+			_small(canvas, Vector2(rect.end.x - 40.0, rect.position.y + 53.0), "Entra", 32, ElectricUi.style().white, 1.0)
+		return
+	var at: Vector3 = TerrainData.ground(terrain, config.lair, PRIZE_HEIGHT)
+	if far > SIGN_FAR or camera.is_position_behind(at):
+		return
+	var spot: Vector2 = camera.unproject_position(at)
+	_small(canvas, spot, "Tana del boss", 28, _lair_color().lightened(0.45))
+	_small(canvas, spot + Vector2(0.0, 34.0), _lair_state(), 26, ElectricUi.style().white)
 
 
 # I fuggiaschi: quanti ne mancano per fermarli, sopra di loro, e una freccia attorno
@@ -417,8 +472,9 @@ func _draw_map(canvas: Control) -> void:
 		_small(canvas, at + Vector2(0.0, -place.radius * zoom - 14.0), "Libera" if _freed[k] == 1 else place.element.display_name, 22, color.lightened(0.4))
 		_draw_tag(canvas, at + Vector2(0.0, place.radius * zoom + 60.0), k, 22, _prizes[k] == ZonesPrizes.State.TAKEN)
 	var lair: Vector2 = middle + config.lair * zoom
-	canvas.draw_circle(lair, 15.0, LAIR_COLOR)
-	_small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, LAIR_COLOR.lightened(0.5))
+	canvas.draw_circle(lair, 15.0, _lair_color())
+	_small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
+	_small(canvas, lair + Vector2(0.0, 72.0), _lair_state(), 22, white)
 	for k: int in _centers.size():
 		var at: Vector2 = middle + _centers[k] * zoom
 		canvas.draw_circle(at, 6.0 if _kinds[k] == ZonesWar.Kind.PATROL else 11.0, _marcher_color(k))

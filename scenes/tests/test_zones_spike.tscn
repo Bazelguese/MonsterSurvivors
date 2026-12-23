@@ -17,6 +17,10 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prizes.gd" id="s_prizes"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_view.gd" id="s_prize_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_screen.gd" id="s_prize_screen"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_lair.gd" id="s_lair"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_view.gd" id="s_lair_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_screen.gd" id="s_lair_screen"]
+[ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
 [ext_resource type="Resource" path="res://data/config/monster_stats.tres" id="stats"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
@@ -166,6 +170,17 @@ config = ExtResource("zones")
 terrain = ExtResource("moor")
 material = ExtResource("prize")
 
+[node name="ZonesLairView" type="Node3D" parent="."]
+script = ExtResource("s_lair_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+light_material = ExtResource("prize")
+rock_material = ExtResource("rocks")
+plug_shapes = Array[Mesh]([ExtResource("rock13"), ExtResource("rock15"), ExtResource("rock14")])
+
+[node name="DuelGate" parent="."]
+back_scene = "res://scenes/tests/test_zones_spike.tscn"
+
 [node name="SquadSelect" parent="."]
 map_view_scene = ""
 canyon_game_scene = ""
@@ -204,6 +219,15 @@ script = ExtResource("s_prize_screen")
 config = ExtResource("zones")
 stats_config = ExtResource("stats")
 links_config = ExtResource("links")
+
+[node name="ZonesLair" type="Node" parent="."]
+script = ExtResource("s_lair")
+config = ExtResource("zones")
+
+[node name="ZonesLairScreen" type="CanvasLayer" parent="."]
+script = ExtResource("s_lair_screen")
+config = ExtResource("zones")
+corruption = ExtResource("corruption")
 
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesWar" method="on_run_drawn"]
@@ -245,6 +269,30 @@ links_config = ExtResource("links")
 [connection signal="states_changed" from="ZonesPrizes" to="ZonesHud" method="on_prize_states_changed"]
 [connection signal="prompt_changed" from="ZonesPrizes" to="ZonesHud" method="on_prize_prompt_changed"]
 [connection signal="told" from="ZonesPrizes" to="ZonesHud" method="on_told"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesLair" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesLairScreen" method="on_run_drawn"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesLair" method="on_stronghold_freed"]
+[connection signal="position_changed" from="Tamer" to="ZonesLair" method="on_tamer_position_changed"]
+[connection signal="run_clock_changed" from="RunSystem" to="ZonesLair" method="on_run_clock_changed"]
+[connection signal="states_changed" from="ZonesPrizes" to="ZonesLair" method="on_prize_states_changed"]
+[connection signal="prompt_changed" from="PactSystem" to="ZonesLair" method="on_pact_prompt_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesLair" method="on_choosing_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesLair" method="on_scene_changed"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesLair" method="on_boss_requested"]
+[connection signal="run_ended" from="RunSystem" to="ZonesLair" method="on_run_ended"]
+[connection signal="choice_changed" from="ZonesLair" to="TimeSystem" method="on_prize_changed"]
+[connection signal="confirm_offered" from="ZonesLair" to="ZonesLairScreen" method="on_confirm_offered"]
+[connection signal="entered" from="ZonesLairScreen" to="ZonesLair" method="on_entered"]
+[connection signal="left" from="ZonesLairScreen" to="ZonesLair" method="on_left"]
+[connection signal="choice_changed" from="ZonesLairScreen" to="Sounds" method="on_squad_choice_changed"]
+[connection signal="boss_called" from="ZonesLair" to="RunSystem" method="on_boss_called"]
+[connection signal="strength_changed" from="ZonesLair" to="DuelGate" method="on_boss_strength_changed"]
+[connection signal="strength_changed" from="ZonesLair" to="ZonesHud" method="on_boss_strength_changed"]
+[connection signal="opened" from="ZonesLair" to="ZonesLairView" method="on_opened"]
+[connection signal="opened" from="ZonesLair" to="ZonesHud" method="on_lair_opened"]
+[connection signal="prompt_changed" from="ZonesLair" to="ZonesHud" method="on_lair_prompt_changed"]
+[connection signal="told" from="ZonesLair" to="ZonesHud" method="on_told"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesLairView" method="on_sim_speed_changed"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesWar" method="on_squad_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesRide" method="on_squad_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesHud" method="on_squad_chosen"]

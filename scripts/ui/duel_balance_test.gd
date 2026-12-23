@@ -9,6 +9,7 @@ extends Control
 ## --no-orders (il domatore non dà ordini), --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
 ## --only-order=class|focus (dà solo quello, per confrontare quanto valgono),
 ## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
+## --boss-damage=X (quanta parte del suo danno fa il boss), --stage=N (lo stadio dei mostri), --moves=N (quante mosse),
 ## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
@@ -23,9 +24,11 @@ const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres")
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const STEP: float = 0.04
 const MAX_ROUNDS: int = 40
-const MOVES_EACH: int = 4
 
 var _duels: int = 60
+var _boss_damage: float = 1.0
+var _stage: int = 3
+var _moves_each: int = 4
 var _power: float = 2.0
 var _boss_hp: float = BOSS.max_hp
 var _duel: DuelSystem
@@ -87,6 +90,12 @@ func _ready() -> void:
 			_duels = arg.trim_prefix("--duels=").to_int()
 		elif arg.begins_with("--boss-hp="):
 			_boss_hp = arg.trim_prefix("--boss-hp=").to_float()
+		elif arg.begins_with("--boss-damage="):
+			_boss_damage = arg.trim_prefix("--boss-damage=").to_float()
+		elif arg.begins_with("--stage="):
+			_stage = arg.trim_prefix("--stage=").to_int()
+		elif arg.begins_with("--moves="):
+			_moves_each = arg.trim_prefix("--moves=").to_int()
 		elif arg.begins_with("--power="):
 			_power = arg.trim_prefix("--power=").to_float()
 		elif arg.begins_with("--seed="):
@@ -318,7 +327,7 @@ func _squad() -> DuelSetup:
 	for k: int in _count:
 		var fighter: DuelFighter = DuelFighter.new()
 		fighter.monster = load("res://data/monsters/%s.tres" % pool[k])
-		fighter.stage = 3
+		fighter.stage = _stage
 		fighter.power_multiplier = _power * _class().monster_damage_multiplier
 		fighter.line_share = randf_range(0.0, 0.6)
 		fighter.moves = _moves_of(fighter.monster)
@@ -329,6 +338,7 @@ func _squad() -> DuelSetup:
 	setup.focus = 60.0
 	setup.all_out_charge = 40.0
 	setup.tamer_class = _class()
+	setup.boss_damage_multiplier = _boss_damage
 	return setup
 
 
@@ -340,17 +350,17 @@ func _moves_of(monster: MonsterData) -> Array[TechniqueData]:
 				pool.append(entry.move)
 	pool.shuffle()
 	# Prima le firme, che nel gioco ci sono sempre e non si tolgono.
-	var signatures: Array[TechniqueData] = monster.signature_moves_at(2)
+	var signatures: Array[TechniqueData] = monster.signature_moves_at(_stage - 1)
 	pool = pool.filter(func(move: TechniqueData) -> bool: return not signatures.has(move))
 	signatures.append_array(pool)
 	pool = signatures
 	var out: Array[TechniqueData] = []
 	for move: TechniqueData in pool:
-		if out.size() >= MOVES_EACH:
+		if out.size() >= _moves_each:
 			break
 		var held: TechniqueData = move.duplicate() as TechniqueData
 		held.origin = move
-		held.type = move.element_in(monster, 2)
+		held.type = move.element_in(monster, _stage - 1)
 		out.append(held)
 	return out
 
