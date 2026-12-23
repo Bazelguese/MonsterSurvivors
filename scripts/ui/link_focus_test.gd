@@ -5,7 +5,8 @@ extends LinksTest
 ## quattro mostri in campo e due in riserva. Opzioni, dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --seed=<numero>    altre code a caso
-##   --bench            scrive quanto costa un'anteprima con 300 nemici e si chiude
+##   --bench            scrive quanto costano un'anteprima e un fotogramma
+##                      dell'orda con 300 nemici, e si chiude
 ##   --shots=<cartella> fa le schermate e si chiude (serve uno schermo, anche
 ##                      finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Senza opzioni si gioca come sempre coi colpi legati accesi.
@@ -262,7 +263,7 @@ func _open(roaming: bool = false) -> void:
 	_squad._dashing.fill(0)
 	_time.focus = _time.config.focus_max
 	if not roaming:
-		for monster: int in 4:
+		for monster: int in _squad._offsets.size():
 			_squad._offsets[monster] = Vector2.from_angle(TAU * monster / 4.0) * 1.3
 	if not _time.focus_active:
 		_time._set_focus_active(true)
@@ -1043,8 +1044,59 @@ func _aim_plain() -> void:
 
 # --- Il costo -----------------------------------------------------------------------------
 
+# --bench: un fotogramma dell'orda con 300 nemici che camminano e hits attacchi
+# base, coi colpi legati spenti, accesi senza fili e con 20 legati. Ogni giro
+# ripete la stessa scena: di ogni fotogramma si tiene il tempo migliore, così il
+# computer che rallenta per conto suo non conta.
+func _bench_frames(hits: int) -> void:
+	_horde.set_process(false)
+	var best: Array[PackedFloat32Array] = []
+	for mode: int in 3:
+		best.append(PackedFloat32Array())
+		best[mode].resize(400)
+		best[mode].fill(INF)
+	for turn: int in 30:
+		for step: int in 3:
+			# L'ordine gira: nessuno dei tre corre sempre per primo.
+			var mode: int = (turn + step) % 3
+			_horde.links_config = null if mode == 0 else CONFIG
+			_empty()
+			_rng.seed = SEED
+			seed(SEED)
+			_scatter(300, 14.0)
+			_horde._pin_left.fill(0.0)
+			_horde._speed.fill(2.0)
+			if mode == 2:
+				for i: int in CONFIG.max_links:
+					_horde._link[i * 15] = 1
+				_horde._link_order = 1
+				_horde._links_left = 1000.0
+			for frame: int in 400:
+				var at: Vector2 = Vector2.from_angle(frame * 0.7) * 5.0
+				var from: int = Time.get_ticks_usec()
+				_horde._process(1.0 / 60.0)
+				for n: int in hits:
+					var hit: AttackInfo = AttackInfo.new(0.1, null, false)
+					hit.source = 0
+					_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 1.5, hit)
+				best[mode][frame] = minf(best[mode][frame], (Time.get_ticks_usec() - from) * 0.001)
+			if (mode == 2) != (_horde._linked().size() == CONFIG.max_links):
+				push_error("Prova di velocità: legati %d" % _horde._linked().size())
+	var usual: float = 0.0
+	for mode: int in 3:
+		best[mode].sort()
+		if mode == 0:
+			usual = best[0][200]
+		print("orda, 300 nemici, %d colpi per fotogramma, %s: mediana %.3f ms (%+.1f%%), picco (1 su 100) %.3f" % [hits, ["spenti", "accesi", "20 legati"][mode], best[mode][200], (best[mode][200] / usual - 1.0) * 100.0, best[mode][396]])
+	_empty()
+	_horde.links_config = CONFIG
+	_horde.set_process(true)
+
+
 # --bench: una domanda intera (squadra, orda e chi legge) con 300 nemici sparsi.
 func _bench() -> void:
+	_bench_frames(0)
+	_bench_frames(2)
 	for moves: Array in [[FROND_FAN], [FLARE], [FROND_FAN, BALL, SKYBOLT], [FROND_FAN, BALL, SKYBOLT, SIROCCO]]:
 		_scatter(300, 14.0)
 		for k: int in moves.size():

@@ -22,7 +22,7 @@ const HP: float = 100000.0
 const NEAR: Vector2 = Vector2(3.0, 0.0)
 const FAR: Vector2 = Vector2(9.0, 0.0)
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED_CHECKS: int = 146
+const EXPECTED_CHECKS: int = 148
 const NOWHERE: Vector2 = Vector2(-30.0, -30.0)
 ## Specie di prova: senza elemento, debole al Fuoco, élite debole al Fuoco.
 const PLAIN: int = 0
@@ -993,6 +993,19 @@ func _check_closer() -> void:
 	_shoot(FAR, 0.5)
 	_hit(base, horde._pos[0], 0.05)
 	_check(_lost(3) == 24.0, "una mossa nuova chiude la Chiusura")
+
+	# Un colpo che non è di una mossa riconta i legati solo se ne muore uno.
+	_stage()
+	_tie_near()
+	# Nessuno abbastanza vicino da ereditare il filo.
+	for i: int in range(6, horde._count):
+		horde._pos[i] += Vector2(100.0, 0.0)
+	_forget()
+	_hit(nobody, horde._pos[0], 0.05)
+	_check(_heard("links_changed").is_empty(), "un colpo qualsiasi non cambia i legati")
+	horde._hp[0] = 1.0
+	_hit(nobody, horde._pos[0], 0.05)
+	_check(_heard("links_changed") == [5], "se uccide un legato il conto cambia subito", _heard("links_changed"))
 
 
 # --- Gli array che si compattano, i colpi dentro i colpi -------------------------------

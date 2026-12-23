@@ -69,6 +69,8 @@ class Strike extends RefCounted:
 	var targets: Dictionary[int, bool] = {}
 	## Come HordeLinks._lost_threads.
 	var lost: Array = []
+	## Un legato è morto: i legati vanno ricontati.
+	var unlinked: bool = false
 	## Le reazioni che rifanno l'area del colpo, una volta sola a fine colpo.
 	var echoes: Dictionary = {}
 
@@ -137,10 +139,10 @@ func _update_enemies(sim_delta: float) -> void:
 		_end_threads()
 	super(sim_delta)
 	_pass_threads(_lost_threads, {})
-	_report_count()
+	var linked: PackedInt32Array = _report_count()
 	if _told_count > 0 or _told_positions:
 		_told_positions = _told_count > 0
-		link_positions_changed.emit(_positions_of(_linked()))
+		link_positions_changed.emit(_positions_of(linked))
 
 
 # I fili finiscono; delle mosse chiuse non si aspetta più niente.
@@ -154,11 +156,13 @@ func _end_threads() -> void:
 			_shots.erase(technique)
 
 
-func _report_count() -> void:
-	var count: int = _linked().size() if _links_left > 0.0 else 0
-	if count != _told_count:
-		_told_count = count
-		links_changed.emit(count)
+# Dice quanti sono i legati, se è cambiato. Risponde chi sono.
+func _report_count() -> PackedInt32Array:
+	var linked: PackedInt32Array = _linked() if _links_left > 0.0 else PackedInt32Array()
+	if linked.size() != _told_count:
+		_told_count = linked.size()
+		links_changed.emit(_told_count)
+	return linked
 
 
 # I legati vivi, solo quelli di prima della mossa con before = shot.mark.
@@ -250,8 +254,11 @@ func _begin(attack: AttackInfo) -> Strike:
 
 func _end(outer: Strike) -> void:
 	_pass_threads(_strike_now.lost, _strike_now.struck)
+	# Riguardare tutta l'orda costa: solo se i legati possono essere cambiati.
+	var changed: bool = _strike_now.shot != null or _strike_now.unlinked
 	_strike_now = outer
-	_report_count()
+	if changed:
+		_report_count()
 
 
 func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) -> bool:
@@ -291,6 +298,8 @@ func _echo_reactions(reacting: Dictionary, shape: TechniqueData.Shape, a: Vector
 
 func _count_kill(i: int) -> void:
 	if _link[i] != 0:
+		if _strike_now != null:
+			_strike_now.unlinked = true
 		# Gli élite non passano il filo.
 		if _elite_id[i] < 0:
 			(_lost_threads if _strike_now == null else _strike_now.lost).append([_pos[i], _link[i]])
