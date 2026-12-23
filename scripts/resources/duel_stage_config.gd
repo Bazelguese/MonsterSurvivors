@@ -4,18 +4,18 @@ extends Resource
 ## domatore, mostri e boss, le inquadrature, la radura e la sua luce.
 ## I valori veri sono in data/config/duel_stage.tres.
 ##
-## Il domatore sta in primo piano a sinistra, i mostri davanti a lui a zigzag, il
-## boss lontano a destra; la camera guarda sempre dallo stesso lato. I posti non
-## cambiano mai durante il duello.
+## Il domatore sta in mezzo alla squadra, i mostri sono in fila di sbieco, il boss
+## lontano a destra. La camera sta alle spalle di chi agisce, col boss davanti: non
+## deve far vedere sempre tutti. I posti non cambiano mai durante il duello.
 
 @export_group("Posti")
 @export var boss_at: Vector3 = Vector3(6.4, 0.0, -2.6)
 @export var tamer_at: Vector3 = Vector3(-5.4, 0.0, 1.4)
 ## Il centro del campo: attorno crescono le piante.
 @export var field_center: Vector3 = Vector3.ZERO
-## I posti dei mostri, per quanti sono in campo. Il primo è il più avanti; gli
-## altri vengono indietro verso il domatore, uno sì e uno no più lontani, così
-## nessuno copre un altro.
+## I posti dei mostri, per quanti sono in campo. Il primo è il più vicino al boss;
+## gli altri stanno di fianco, di sbieco, così quando la camera va alle spalle di
+## uno nessuno copre lui o il boss.
 @export var places_two: PackedVector3Array = PackedVector3Array()
 @export var places_three: PackedVector3Array = PackedVector3Array()
 @export var places_four: PackedVector3Array = PackedVector3Array()
@@ -30,7 +30,8 @@ extends Resource
 @export_group("Inquadrature")
 ## Il finale e l'attesa.
 @export var wide_shot: DuelShot
-## La scelta: domatore, squadra e boss tutti dentro.
+## La scelta: alle spalle di chi agisce, col boss davanti a lui (nei dati guarda
+## il primo posto e un mostro allo stadio 3).
 @export var choice_shot: DuelShot
 ## La conferma: stretta su chi agisce (nei dati guarda il primo posto).
 @export var confirm_shot: DuelShot
@@ -39,7 +40,7 @@ extends Resource
 ## Il boss a terra e l'All-Out; crowd_shot è la stessa con 4 mostri in campo.
 @export var close_shot: DuelShot
 @export var crowd_shot: DuelShot
-## Il turno del boss: più bassa, il boss incombe.
+## Il turno del boss: come la scelta, ma più bassa: il boss incombe.
 @export var defense_shot: DuelShot
 ## Il colpo che attraversa il campo o cade dal cielo: dentro ci sono il primo posto e
 ## il boss.
@@ -71,10 +72,14 @@ extends Resource
 @export var sway_tilt: float = 0.0
 @export var sway_roll: float = 0.0
 @export var sway_seconds: float = 9.0
-## Il piccolo zoom su chi ha la parola, nella scelta e nel turno del boss:
-## quanto ci si gira verso di lui (0-1) e di quanto ci si avvicina (0.1 = 10%).
-@export_range(0.0, 1.0, 0.01) var lean_look: float = 0.0
-@export_range(0.0, 0.5, 0.01) var lean_zoom: float = 0.0
+## Mentre si sceglie la camera si avvicina piano: di quanto (0.1 = 10%) e in
+## quanti secondi.
+@export_range(0.0, 0.3, 0.01) var creep: float = 0.0
+@export var creep_seconds: float = 8.0
+## Chi è più piccolo di full_side si guarda più da vicino, al massimo tanto
+## (0.8 = a otto decimi della distanza).
+@export var full_side: float = 2.2
+@export_range(0.3, 1.0, 0.01) var nearest: float = 1.0
 ## Quanto forti sono scosse e lampi (0 = spenti).
 @export_range(0.0, 2.0, 0.05) var shake_strength: float = 1.0
 @export_range(0.0, 1.0, 0.05) var flash_strength: float = 1.0
@@ -364,14 +369,10 @@ func line() -> Vector3:
 	return (boss_at - front()).normalized()
 
 
-## Un'inquadratura stretta (conferma, KO) portata su chi sta in place.
-func close_on(shot: DuelShot, place: Vector3) -> DuelShot:
-	return shot.moved(place - front())
-
-
-## Un'inquadratura larga che si sporge un po' verso chi sta in place.
-func lean_to(shot: DuelShot, place: Vector3) -> DuelShot:
-	return shot.leaning(place + Vector3.UP, lean_look, lean_zoom)
+## Un'inquadratura del primo posto (scelta, difesa, conferma, KO) portata su chi
+## sta in place ed è alto side: il boss resta davanti a lui.
+func follow(shot: DuelShot, place: Vector3, side: float) -> DuelShot:
+	return shot.carried(front(), place, boss_at, clampf(side / full_side, nearest, 1.0))
 
 
 ## Il centro del campo.
@@ -459,12 +460,14 @@ func shots() -> Array[DuelShot]:
 	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, victory_shot, defeat_shot]
 
 
-## Tutte le inquadrature che si vedranno davvero, anche quelle portate o sporte
-## verso ognuno: la radura non ci mette piante davanti.
+## Tutte le inquadrature che si vedranno davvero, anche quelle portate
+## alle spalle di ognuno: la radura non ci mette piante davanti.
 func views() -> Array[DuelShot]:
 	var all: Array[DuelShot] = shots()
 	for count: int in [2, 3, 4]:
 		for place: Vector3 in places(count):
-			all.append_array([close_on(confirm_shot, place), close_on(fallen_shot, place), lean_to(choice_shot, place), lean_to(defense_shot, place)])
-	all.append(lean_to(defense_shot, tamer_at))
+			for side: float in [full_side, full_side * nearest]:
+				for shot: DuelShot in [choice_shot, defense_shot, confirm_shot, fallen_shot]:
+					all.append(follow(shot, place, side))
+	all.append(follow(defense_shot, tamer_at, tamer_height))
 	return all

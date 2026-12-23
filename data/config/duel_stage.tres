@@ -108,28 +108,28 @@
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
-look_at = Vector3(-1.4, 0.9, -0.9)
-distance = 14.0
-tilt = 4.7
-turn = -36.9
+look_at = Vector3(-1.8, 1.3, -2)
+distance = 16.5
+tilt = 5.5
+turn = -38.0
 fov = 42.0
-roll = 0
+roll = 0.0
 
 [sub_resource type="Resource" id="choice"]
 script = ExtResource("shot")
-look_at = Vector3(-1.4, 1.2, -0.9)
-distance = 13.4
-tilt = 4.7
-turn = -36.9
-fov = 42.0
-roll = 0
+look_at = Vector3(-1.41, 1.15, 1.45)
+distance = 7.8
+tilt = -2.5
+turn = -42.0
+fov = 43.0
+roll = 0.0
 
 [sub_resource type="Resource" id="confirm"]
 script = ExtResource("shot")
-look_at = Vector3(-0.2, 1.35, -0.3)
-distance = 8.4
-tilt = 3.5
-turn = -32.0
+look_at = Vector3(-2.1, 1.35, 0.6)
+distance = 5.8
+tilt = 3.0
+turn = -38.0
 fov = 42.0
 roll = -2.0
 
@@ -153,28 +153,28 @@ roll = 0
 
 [sub_resource type="Resource" id="crowd"]
 script = ExtResource("shot")
-look_at = Vector3(-0.6, 1.2, -1.1)
-distance = 13.6
+look_at = Vector3(-1.4, 1.5, -1.6)
+distance = 15.5
 tilt = 4.0
-turn = -36.9
+turn = -38.0
 fov = 44.0
-roll = 0
+roll = 0.0
 
 [sub_resource type="Resource" id="defense"]
 script = ExtResource("shot")
-look_at = Vector3(-1.46, 1.0, -1.2)
-distance = 12.9
-tilt = 0.5
-turn = -39.0
+look_at = Vector3(-1.42, 1.2, 1.64)
+distance = 7.8
+tilt = -2.0
+turn = -47.0
 fov = 44.0
-roll = 0
+roll = -1.5
 
 [sub_resource type="Resource" id="field"]
 script = ExtResource("shot")
-look_at = Vector3(2.5, 2.0, -1.5)
-distance = 12.0
+look_at = Vector3(1.6, 2, -1.1)
+distance = 13.2
 tilt = 2.6
-turn = -35.0
+turn = -42.0
 fov = 44.0
 roll = 0.6
 
@@ -198,10 +198,10 @@ roll = 2.6
 
 [sub_resource type="Resource" id="squad"]
 script = ExtResource("shot")
-look_at = Vector3(-3.0, 1.3, -0.7)
-distance = 9.6
+look_at = Vector3(-4.6, 1.3, -1.9)
+distance = 10.0
 tilt = 3.6
-turn = -34.0
+turn = -20.0
 fov = 42.0
 roll = -1.0
 
@@ -274,20 +274,20 @@ roll = 3.0
 
 [sub_resource type="Resource" id="fallen"]
 script = ExtResource("shot")
-look_at = Vector3(-0.6, 0.1, -0.3)
-distance = 6.6
+look_at = Vector3(-2.49, 0.1, 0.34)
+distance = 6.0
 tilt = 7.0
-turn = -30.0
+turn = -32.0
 fov = 40.0
 roll = 4.0
 
 [sub_resource type="Resource" id="victory"]
 script = ExtResource("shot")
-look_at = Vector3(-3.2, 1.25, -0.5)
-distance = 8.6
+look_at = Vector3(-4.6, 1.25, -1.9)
+distance = 9.0
 tilt = 3.0
-turn = -34.0
-fov = 40.0
+turn = -20.0
+fov = 42.0
 roll = -2.0
 
 [sub_resource type="Resource" id="defeat"]
@@ -367,11 +367,11 @@ swings = true
 [resource]
 script = ExtResource("1")
 boss_at = Vector3(6.4, 0, -2.6)
-tamer_at = Vector3(-7.12, 0, -1.09)
+tamer_at = Vector3(-4.1, 0, -1.5)
 field_center = Vector3(0.5, 0, -0.6)
-places_two = PackedVector3Array(-0.66, 0, -0.21, -1.90, 0, -3.30)
-places_three = PackedVector3Array(-0.66, 0, -0.21, -1.20, 0, -3.40, -4.10, 0, -2.20)
-places_four = PackedVector3Array(-0.66, 0, -0.21, -0.88, 0, -3.41, -3.84, 0, -1.88, -4.40, 0, -5.30)
+places_two = PackedVector3Array(-2.55, 0, 0.43, -5.96, 0, -2.23)
+places_three = PackedVector3Array(-2.55, 0, 0.43, -5.75, 0, -2.48, -6.92, 0, -3.98)
+places_four = PackedVector3Array(-2.55, 0, 0.43, -5.53, 0, -2.92, -7.13, 0, -4.48, -7.89, 0, -6.27)
 tamer_idle = ExtResource("idle")
 tamer_order = ExtResource("order")
 tamer_height = 2.25
@@ -390,8 +390,10 @@ sway_turn = 2.4
 sway_tilt = 0.5
 sway_roll = 0.5
 sway_seconds = 9.0
-lean_look = 0.15
-lean_zoom = 0.1
+creep = 0.05
+creep_seconds = 8.0
+full_side = 2.2
+nearest = 0.9
 shake_strength = 1.0
 flash_strength = 1.0
 slow_strength = 1.0

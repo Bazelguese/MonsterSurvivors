@@ -24,6 +24,8 @@ var _seconds: float = 0.0
 var _sway: float = 0.0
 var _sway_wanted: float = 0.0
 var _sway_time: float = 0.0
+## Quanto si è già avvicinata mentre si sceglie (0-1).
+var _creep: float = 0.0
 ## La scossa in corso (secondi che restano).
 var _shake_left: float = 0.0
 var _shake_amount: float = 0.0
@@ -43,6 +45,7 @@ func setup(config: DuelStageConfig) -> void:
 	_sway = 0.0
 	_sway_wanted = 0.0
 	_sway_time = 0.0
+	_creep = 0.0
 	_shake_left = 0.0
 	_held = false
 	_waiting.clear()
@@ -61,6 +64,9 @@ func advance(delta: float) -> void:
 	_elapsed = minf(_elapsed + delta, _seconds)
 	_sway = move_toward(_sway, _sway_wanted, delta / _config.sway_fade)
 	_sway_time += delta
+	# Si avvicina piano solo da ferma, mentre si sceglie; poi torna indietro svelta.
+	var closing: bool = _sway_wanted > 0.0 and _elapsed >= _seconds
+	_creep = move_toward(_creep, 1.0 if closing else 0.0, delta / (_config.creep_seconds if closing else _config.sway_fade))
 	_shake_left = maxf(_shake_left - delta, 0.0)
 	_apply()
 
@@ -142,7 +148,7 @@ func _apply() -> void:
 	var turn: float = shot.turn + _sway * _config.sway_turn * sin(beat)
 	var roll: float = shot.roll + _sway * _config.sway_roll * sin(beat * 0.73)
 	var view: Basis = CameraConfig.sprite_basis(tilt, turn)
-	var eye: Vector3 = shot.look_at + view.z * shot.distance
+	var eye: Vector3 = shot.look_at + view.z * shot.distance * (1.0 - _config.creep * smoothstep(0.0, 1.0, _creep))
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / _config.shake_seconds
 		var side: float = _shake_amount * fade * sin((1.0 - fade) * _config.shake_beats * TAU + 0.6)

@@ -84,6 +84,12 @@ func _squad(count: int, stage: int) -> DuelSetup:
 	return setup
 
 
+# L'inquadratura è quella dei dati, portata alle spalle di who.
+func _follows(view: DuelShot, plain: DuelShot, who: int) -> bool:
+	var wanted: DuelShot = _stage.config.follow(plain, _stage.place_of(who), _stage.figure_of(who).side)
+	return view.eye().is_equal_approx(wanted.eye()) and is_equal_approx(view.turn, wanted.turn)
+
+
 # --- La scelta ---
 
 func _check_choice() -> void:
@@ -104,9 +110,8 @@ func _check_choice() -> void:
 		await _pause(0.7)
 		var view: DuelShot = _camera.aim()
 		var plain: DuelShot = _stage.config.choice_shot
-		var place: Vector3 = _stage.place_of(who) + Vector3.UP
 		_check("tocca al %d: cerchio e filo su di lui" % (who + 1), _stage.speaker() == who and _is_lit(who), _where())
-		_check("tocca al %d: un piccolo zoom su di lui" % (who + 1), view.origin() == plain and view.distance < plain.distance and view.look_at.distance_to(place) < plain.look_at.distance_to(place))
+		_check("tocca al %d: la camera va alle sue spalle" % (who + 1), view.origin() == plain and _follows(view, plain, who))
 	_check("cambio: ora è lui quello chiaro", _tint(1) == Color.WHITE and _tint(0) == _stage.config.waiting_tint)
 	# A / D a raffica.
 	for k: int in 7:
@@ -174,7 +179,7 @@ func _check_boss_turn() -> void:
 		await _wait_for("boss_attack_started", 1)
 		_check("preparazione: al massimo %.1f s" % PREPARE_MAX, _when("boss_attack_started") - _when("boss_preparing") <= PREPARE_MAX + FRAME, "%.2f" % (_when("boss_attack_started") - _when("boss_preparing")))
 		_check("bersaglio %d: ha il cerchio sotto prima del primo anello" % target, _is_lit(target), _where())
-		_check("bersaglio %d: la camera si è sporta verso di lui" % target, _camera.aim().origin() == _stage.config.defense_shot and _camera.aim().distance < _stage.config.defense_shot.distance)
+		_check("bersaglio %d: la camera è alle sue spalle" % target, _camera.aim().origin() == _stage.config.defense_shot and _follows(_camera.aim(), _stage.config.defense_shot, target))
 		_check("bersaglio %d: il boss ha gli occhi accesi" % target, (_stage.get("_boss") as DuelFigure).material_override.get("shader_parameter/eye_glow") > _stage.corruption.eye_glow)
 		# Da qui all'ultimo colpo la camera non si muove di un millimetro, neanche
 		# se i colpi vanno a segno.

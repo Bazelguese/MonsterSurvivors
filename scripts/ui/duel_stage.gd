@@ -393,16 +393,10 @@ func _give_floor(who: int) -> void:
 	_front.point_at(place_of(_speaker))
 
 
-## L'inquadratura shot spostata su chi ha la parola: per quelle strette, che
-## nei dati guardano il posto più avanti.
+## L'inquadratura shot portata alle spalle di who, col boss davanti a lui: nei
+## dati guarda il primo posto.
 func shot_on(shot: DuelShot, who: int) -> DuelShot:
-	return _numbers.close_on(shot, place_of(who))
-
-
-# L'inquadratura shot che si sporge un po' verso chi ha la parola: il piccolo
-# zoom che lo indica.
-func _leaning(shot: DuelShot) -> DuelShot:
-	return _numbers.lean_to(shot, place_of(_speaker))
+	return _numbers.follow(shot, place_of(who), figure_of(who).side)
 
 
 # Chi non ha la parola è più scuro.
@@ -429,7 +423,7 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	_moments.skip()
 	if fighter != _speaker or _camera.aim() != _choice_view:
 		_give_floor(fighter)
-		_choice_view = _leaning(_numbers.choice_shot)
+		_choice_view = shot_on(_numbers.choice_shot, _speaker)
 		_camera.go(_choice_view, _numbers.choice_seconds, 1.0)
 		_emit_anchors()
 	_dim_waiting(_numbers.dim_seconds)
@@ -896,7 +890,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 		return
 	_show_tamer(_numbers.tamer_idle)
 	_front.light(_numbers.threat_color, 0.35, 0.0)
-	_camera.go(_numbers.defense_shot, _numbers.pass_seconds)
+	_camera.go(_numbers.wide_shot, _numbers.pass_seconds)
 	_emit_anchors()
 	occupy(_numbers.pass_seconds)
 
@@ -923,7 +917,7 @@ func on_boss_target_changed(fighter: int) -> void:
 ## Da collegare al segnale boss_preparing del duello: il boss si alza e gli
 ## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
-	_camera.go(_leaning(_numbers.defense_shot), _numbers.prepare_seconds * 0.7)
+	_camera.go(shot_on(_numbers.defense_shot, _speaker), _numbers.prepare_seconds * 0.7)
 	_emit_anchors()
 	_boss.rear_up(_numbers.prepare_seconds * 0.8)
 	light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
@@ -963,7 +957,7 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 	_front.light(element_color(fighter), 1.0, _numbers.thread_dim)
 	_aim.point_at(place_of(_target))
 	_aim.light(_numbers.threat_color, 1.0, 0.0)
-	_camera.go(_leaning(_numbers.defense_shot), _numbers.choice_seconds, 1.0)
+	_camera.go(shot_on(_numbers.defense_shot, _speaker), _numbers.choice_seconds, 1.0)
 	_emit_anchors()
 
 
@@ -982,10 +976,22 @@ func on_intervention_confirmed(fighter: int, _choice: int, _style: int, element:
 		# Il suo colore va su chi aiuta.
 		if fighter != _target:
 			_sparks.fly(_fighters[fighter].middle(), figure_of(_target).middle(), color, _numbers.bolt_width, _numbers.help_seconds * 0.7, _numbers.bolt_arc)
+		later(_numbers.help_seconds * 0.3, _look_at_blow.bind(_numbers.help_seconds * 0.6))
 		later(_numbers.help_seconds * 0.8, _face_the_blow)
 		occupy(_numbers.help_seconds)
 	else:
 		_face_the_blow()
+		_look_at_blow(_numbers.choice_seconds)
+
+
+# La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
+func _look_at_blow(seconds: float) -> void:
+	var shot: DuelShot = shot_on(_numbers.defense_shot, _target)
+	if shot.eye().is_equal_approx(_camera.aim().eye()):
+		return
+	_camera.go(shot, seconds)
+	_emit_anchors()
+	occupy(seconds)
 
 
 # La parola passa a chi prenderà i colpi.

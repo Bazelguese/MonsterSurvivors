@@ -229,6 +229,7 @@ func _check_scene() -> void:
 		await get_tree().process_frame
 	_check("Battering Ram: lo scudo va a chi era il bersaglio", (_hud.state.soaks.get(target + 1, 0) as int) > 0, str(_hud.state.soaks))
 	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")))
+	_check("e la camera è alle spalle di chi li prende", _behind(2))
 	_check("i colpi partono, e coi colpi la camera è ferma", flew[0] > 0 and state[0], str(flew))
 	_check("sui mostri nessun anello", (_stage.get("_rings") as Array).is_empty())
 	_check("finiti i colpi nessuna scia resta in volo", (_stage.get("_bolts") as Dictionary).is_empty())
@@ -258,6 +259,7 @@ func _check_rings() -> void:
 		_check("speciale %s: l'anello arriva" % how, await _wait_ring())
 		_reads("speciale %s: il tasto" % how, "SPAZIO", "meters")
 		_reads("speciale %s: quando" % how, "quando l'anello si chiude", "meters")
+		_check("speciale %s: la camera è alle spalle del domatore" % how, _behind(-1))
 		_check("speciale %s: un anello solo" % how, (_stage.get("_rings") as Array).size() == 1)
 		var before: int = _hud.state.tamer_hp
 		await _press_at_end(on_time)
@@ -317,6 +319,11 @@ func _press_at_end(on_time: bool) -> void:
 
 
 # --- Un duello intero, coi tasti e con la scena vera ---
+
+# La camera è alle spalle di who, col boss davanti.
+func _behind(who: int) -> bool:
+	return _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.defense_shot, who).eye())
+
 
 func _check_whole() -> void:
 	for count: int in [2, 4]:

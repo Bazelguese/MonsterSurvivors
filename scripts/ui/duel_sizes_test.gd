@@ -20,10 +20,13 @@ const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
 const STEP: float = 0.02
 const SCREEN: Vector2 = Vector2(1920.0, 1080.0)
-## Quanto devono stare lontani sullo schermo i centri di due mostri (pixel).
-const APART: float = 100.0
 ## E quanto dev'essere più a destra il boss.
 const BOSS_APART: float = 200.0
+## Chi ha la parola è alto almeno tanto dello schermo; nessuno sta più vicino di
+## così alla camera; il domatore è vicino alla squadra.
+const TALL_ENOUGH: float = 0.2
+const NEAR_CAMERA: float = 4.0
+const TAMER_NEAR: float = 2.6
 
 var _scene: Node3D
 var _duel: DuelSystem
@@ -122,6 +125,10 @@ func _check_size(count: int) -> void:
 	var who: String = "%d mostri" % count
 	var sprites: Array[DuelFigure] = _stage.get("_fighters")
 	_check("%s: in scena ce ne sono %d" % [who, count], sprites.size() == count, "%d" % sprites.size())
+	var nearest: float = INF
+	for sprite: DuelFigure in sprites:
+		nearest = minf(nearest, sprite.home.distance_to(_stage.figure_of(-1).home))
+	_check("%s: il domatore è vicino alla squadra" % who, nearest <= TAMER_NEAR, "%.1f" % nearest)
 	# Le inquadrature del turno del giocatore e di quello del boss, sporte verso
 	# ognuno (nel turno del boss anche verso il domatore, -1).
 	var config: DuelStageConfig = _stage.config
@@ -176,47 +183,57 @@ func _check_size(count: int) -> void:
 	_check("%s: si perde quando sono KO tutti, non prima" % who, _knocked.size() == count and _ended == [false], "KO %s, fine %s" % [_knocked, _ended])
 
 
-# Un'inquadratura quando la parola è a front: tutti dentro, nessuno nascosto.
+# Un'inquadratura quando la parola è a front: lui e il boss interi, e nessuno
+# davanti a loro. Gli altri possono restare fuori (deciso da Davide il 2026-12-23).
 func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> void:
-	var who: String = "%d mostri, parola a %s" % [count, "il domatore" if front < 0 else "il %d" % (front + 1)]
+	var who: String = "%d mostri, parola a %s, %s" % [count, "il domatore" if front < 0 else "il %d" % (front + 1), shot_name]
+	var screen: Rect2 = Rect2(Vector2.ZERO, SCREEN)
 	_stand(front)
-	_look(_stage.call("_leaning", shot))
+	_look(_stage.shot_on(shot, front))
 	_stage.call("_emit_anchors")
 	_stage.call("_emit_front_anchor")
 	var sprites: Array[DuelFigure] = _stage.get("_fighters")
-	_check("%s, %s: nessuno ha cambiato posto" % [who, shot_name], _stage.speaker() == front and Array(_stage.config.places(count)) == sprites.map(func(figure: DuelFigure) -> Vector3: return figure.home))
-	var rects: Array[Rect2] = []
-	for sprite: MeshInstance3D in sprites:
-		rects.append(_on_screen(sprite))
+	_check("%s: nessuno ha cambiato posto" % who, _stage.speaker() == front and Array(_stage.config.places(count)) == sprites.map(func(figure: DuelFigure) -> Vector3: return figure.home))
 	var boss: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
 	var plate: Rect2 = _hud.part_rects()["boss"]
 	var panel: Rect2 = _hud.part_rects()["squad"]
-	_check("%s, %s: la targa in alto non copre la testa del boss" % [who, shot_name], plate.size.y > 0.0 and not plate.intersects(boss), "%s, boss %s" % [plate, boss])
-	_check("%s, %s: il boss è tutto dentro lo schermo" % [who, shot_name], Rect2(Vector2.ZERO, SCREEN).encloses(boss), str(boss))
-	_check("%s, %s: la vita della squadra non copre il boss" % [who, shot_name], panel.position.y >= boss.end.y, "riquadro da %.0f, boss fino a %.0f" % [panel.position.y, boss.end.y])
-	var tamer_rect: Rect2 = _on_screen(_stage.get("_tamer"), 0.48)
-	var tamer: Vector2 = tamer_rect.get_center()
-	# La sagoma del domatore è più stretta del suo disegno.
-	var tamer_body: Rect2 = Rect2(tamer.x - tamer_rect.size.x * 0.25, tamer_rect.position.y, tamer_rect.size.x * 0.5, tamer_rect.size.y)
-	_check("%s, %s: il domatore è dentro lo schermo" % [who, shot_name], Rect2(Vector2.ZERO, SCREEN).encloses(tamer_rect), str(tamer_rect))
-	for i: int in rects.size():
-		_check("%s, %s: il mostro %d non copre il domatore" % [who, shot_name, i + 1], not rects[i].has_point(tamer), str(rects[i]))
-		_check("%s, %s: il domatore non copre il mostro %d" % [who, shot_name, i + 1], not tamer_body.has_point(rects[i].get_center()), "%s su %s" % [tamer_body, rects[i]])
-		_check("%s, %s: il boss è a destra del mostro %d, staccato" % [who, shot_name, i + 1], boss.get_center().x - rects[i].get_center().x >= BOSS_APART, "%.0f pixel" % (boss.get_center().x - rects[i].get_center().x))
-		_check("%s, %s: il mostro %d è dentro lo schermo" % [who, shot_name, i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(rects[i]), str(rects[i]))
-		_check("%s, %s: il mostro %d non è sotto la targa del boss" % [who, shot_name, i + 1], not plate.intersects(rects[i]), str(rects[i]))
-		for k: int in range(i + 1, rects.size()):
-			var gap: float = rects[i].get_center().distance_to(rects[k].get_center())
-			_check("%s, %s: i mostri %d e %d sono staccati" % [who, shot_name, i + 1, k + 1], gap >= APART, "%.0f pixel" % gap)
-		if shot_name == "scelta":
-			# Il ventaglio più lungo (6 voci) e il nome ai piedi: deve restare fuori
-			# il centro del mostro.
-			_check("%s: il ventaglio non copre il mostro %d" % [who, i + 1], not _hud.config.fan_room.has_point(rects[i].get_center()), str(rects[i]))
-			_check("%s: il nome non copre il mostro %d" % [who, i + 1], not _name_box().has_point(rects[i].get_center()), "%s su %s" % [_name_box(), rects[i]])
+	_check("%s: la targa in alto non copre la testa del boss" % who, plate.size.y > 0.0 and not plate.intersects(boss), "%s, boss %s" % [plate, boss])
+	_check("%s: il boss è tutto dentro lo schermo" % who, screen.encloses(boss), str(boss))
+	_check("%s: la vita della squadra non copre il boss" % who, panel.position.y >= boss.end.y, "riquadro da %.0f, boss fino a %.0f" % [panel.position.y, boss.end.y])
+	var mine: Rect2 = _body(front)
+	_check("%s: chi ha la parola è tutto dentro lo schermo" % who, screen.encloses(mine), str(mine))
+	_check("%s: ed è grande" % who, mine.size.y > SCREEN.y * TALL_ENOUGH, "%.0f pixel" % mine.size.y)
+	_check("%s: il boss è alla sua destra, staccato" % who, boss.get_center().x - mine.get_center().x >= BOSS_APART, "%.0f pixel" % (boss.get_center().x - mine.get_center().x))
+	_check("%s: la targa del boss non lo copre" % who, not plate.intersects(mine), str(mine))
+	# Gli occhi stanno in alto a sinistra nel disegno.
+	var eyes: Rect2 = Rect2(boss.position + Vector2(boss.size.x * 0.1, 0.0), boss.size * Vector2(0.5, 0.35))
+	_check("%s: chi ha la parola non copre gli occhi del boss" % who, not mine.intersects(eyes), "%s su %s" % [mine, eyes])
+	var camera: Camera3D = _stage.get("_camera")
+	for i: int in range(-1, count):
+		if i == front:
+			continue
+		var other: DuelFigure = _stage.figure_of(i)
+		var body: Rect2 = _body(i)
+		if camera.is_position_behind(other.global_position) or not screen.intersects(body):
+			continue
+		var called: String = "il domatore" if i < 0 else "il mostro %d" % (i + 1)
+		_check("%s: %s non copre gli occhi del boss" % [who, called], not body.intersects(eyes), "%s su %s" % [body, eyes])
+		_check("%s: %s non gli sta addosso" % [who, called], not body.has_point(mine.get_center()) and not mine.has_point(body.get_center()), "%s, lui %s" % [body, mine])
+		_check("%s: %s non è attaccato alla camera" % [who, called], camera.global_position.distance_to(other.global_position) > NEAR_CAMERA, "%.1f" % camera.global_position.distance_to(other.global_position))
 	if shot_name == "scelta":
-		# Gli occhi stanno nella metà alta del disegno.
-		_check("%s: il ventaglio non copre gli occhi del boss" % who, boss.get_center().y < _hud.config.fan_room.position.y, str(boss))
-		_check("%s: il nome non copre il domatore" % who, not _name_box().has_point(tamer), "%s su %s" % [_name_box(), tamer])
+		# Il ventaglio più lungo (6 voci) e il nome ai piedi.
+		_check("%s: il ventaglio non lo copre" % who, not _hud.config.fan_room.intersects(mine), str(mine))
+		_check("%s: il nome non lo copre" % who, not _name_box().has_point(mine.get_center()), "%s su %s" % [_name_box(), mine])
+		_check("%s: il nome sta sopra la striscia della squadra" % who, _name_box().end.y <= _hud.config.squad_corner.y, "%.0f" % _name_box().end.y)
+		_check("%s: il ventaglio non copre gli occhi del boss" % who, not _hud.config.fan_room.intersects(eyes), str(eyes))
+
+
+# Quanto si vede di una figura: il domatore è più stretto del suo disegno.
+func _body(who: int) -> Rect2:
+	var rect: Rect2 = _on_screen(_stage.figure_of(who), 0.42)
+	if who >= 0:
+		return rect
+	return Rect2(rect.get_center().x - rect.size.x * 0.25, rect.position.y, rect.size.x * 0.5, rect.size.y)
 
 
 # Dà la parola a front, subito.

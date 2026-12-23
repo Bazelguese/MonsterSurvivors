@@ -52,10 +52,15 @@ func _check_choice() -> void:
 		widest = maxf(widest, seen.length())
 	_check("nella scelta la camera non è mai ferma", stills == 0, "%d fotogrammi fermi su 600" % stills)
 	_check("ma il centro della scena resta al centro", widest < 2.0, "%.1f pixel" % widest)
+	_step(CONFIG.creep_seconds)
 	var off: float = 0.0
 	for view: Vector2 in _views:
 		off = maxf(off, absf(view.y - CONFIG.choice_shot.turn))
 	_check("ondeggia quanto dicono i dati", off > CONFIG.sway_turn * 0.8 and off <= CONFIG.sway_turn + 0.01, "%.2f gradi" % off)
+	# Intanto si avvicina piano, senza passare il segno.
+	var full: float = CONFIG.choice_shot.distance
+	var now: float = _camera.position.distance_to(CONFIG.choice_shot.look_at)
+	_check("mentre si sceglie si avvicina piano", CONFIG.creep > 0.0 and is_equal_approx(now, full * (1.0 - CONFIG.creep)), "%.2f, da %.2f" % [now, full])
 	_check("e dice a tutti com'è girata", _views.size() > 300, "%d volte" % _views.size())
 
 
@@ -71,13 +76,26 @@ func _check_moves() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	# La pendenza dell'orizzonte non è contata: pochi pixel.
 	_check("i punti previsti sono quelli veri", (_camera.unproject_position(CONFIG.boss_at) / size).distance_to(early) < 0.03, str(early))
-	# Il piccolo zoom su un posto: la stessa inquadratura, più vicina a lui.
-	for place: Vector3 in CONFIG.places(4):
-		var plain: DuelShot = CONFIG.choice_shot
-		var lean: DuelShot = CONFIG.lean_to(plain, place)
-		_check("sporgersi: più vicina e girata verso di lui, stesso angolo", lean.distance < plain.distance and lean.look_at.distance_to(place) < plain.look_at.distance_to(place) and lean.turn == plain.turn and lean.origin() == plain)
-		var close: DuelShot = CONFIG.close_on(CONFIG.confirm_shot, place)
-		_check("stretta su di lui: lo vede dove vedeva il primo", (close.eye() - place).is_equal_approx(CONFIG.confirm_shot.eye() - CONFIG.front()) and close.origin() == CONFIG.confirm_shot)
+	# Alle spalle di ognuno: lui si vede dove si vedeva il primo, grande uguale
+	# anche se è piccolo, e il boss resta dalla stessa parte.
+	for plain: DuelShot in [CONFIG.choice_shot, CONFIG.defense_shot, CONFIG.confirm_shot]:
+		var first: Vector2 = _seen(plain, CONFIG.front())
+		var head: Vector2 = _seen(plain, CONFIG.front() + Vector3.UP * CONFIG.full_side)
+		var boss: Vector2 = _seen(plain, CONFIG.boss_at)
+		for place: Vector3 in CONFIG.places(4):
+			for near: float in [1.0, CONFIG.nearest]:
+				var side: float = CONFIG.full_side * near
+				var shot: DuelShot = CONFIG.follow(plain, place, side)
+				_check("alle spalle: si vede dove si vedeva il primo, piedi e testa", _seen(shot, place).distance_to(first) < 0.002 and _seen(shot, place + Vector3.UP * side).distance_to(head) < 0.002, str(_seen(shot, place)))
+				_check("alle spalle: il boss resta davanti a lui", absf(_seen(shot, CONFIG.boss_at).x - boss.x) < 0.09, "%.2f, prima %.2f" % [_seen(shot, CONFIG.boss_at).x, boss.x])
+				_check("alle spalle: sa da quale viene", shot.origin() == plain)
+			_check("chi è minuscolo non si guarda da più vicino di così", is_equal_approx(CONFIG.follow(plain, place, 0.2).distance, plain.distance * CONFIG.nearest))
+
+
+# Dove si vede un punto (da 0 a 1 sullo schermo) da un'inquadratura.
+func _seen(shot: DuelShot, point: Vector3) -> Vector2:
+	_camera.go(shot, 0.0)
+	return _camera.project_at_arrival(point)
 
 
 func _check_hold() -> void:

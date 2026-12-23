@@ -938,13 +938,13 @@ func _check_popups() -> void:
 	_duel.set_process(false)
 	_stage.on_boss_target_changed(1)
 	hud.on_boss_target_changed(1)
-	_stage.look(CONFIG.defense_shot, 0.0)
+	_stage.look(_stage.shot_on(CONFIG.defense_shot, 1), 0.0)
 	await _pause(0.5)
 	hud.call("_add_popup", "PARATA!", Color.WHITE, hud.call("_hit_popup"), 48, DuelHud.On.TARGET)
 	hud.call("_add_popup", "27", Color.WHITE, hud.get("_boss_popup"), 64)
 	await get_tree().process_frame
 	var before: Array[Rect2] = hud.popup_rects()
-	_stage.look(CONFIG.choice_shot, 0.3)
+	_stage.look(_stage.shot_on(CONFIG.choice_shot, 1), 0.3)
 	await _pause(0.6)
 	var after: Array[Rect2] = hud.popup_rects()
 	var view: Vector2 = get_viewport().get_visible_rect().size

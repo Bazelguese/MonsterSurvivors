@@ -4022,3 +4022,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Tre partite automatiche intere** (Cacciatore, Stratega, Specialista) fino al boss: vinte al giro 3, 3 e 5, nessun mostro a terra. Con squadre cresciute per tutta la partita, e un bot che sceglie sempre bene, il boss è più debole che nella tabella: da guardare a N6, o prima se Davide lo trova facile.
 - **Unito il ramo principale** (colpi disegnati per il duello, colpi legati): ogni versione da duello ha sia il suo disegno sia il suo intervento. `move_showcase` spegne gli interventi, perché filma solo le mosse.
 - **Aperto.** Davide prova N2 e decide se gli piace; solo dopo N3-N6 (scene degli interventi, schermata più viva, rifinitura). `docs/DESIGN.md` si aggiorna a N6. Fluidità sul suo PC ancora da sapere.
+
+## 2026-12-23 — Duello: squadra unita e camera alle spalle di chi agisce
+
+- **Chiesto da Davide**: "avvicina il domatore alla squadra e spostali indietro, usa la telecamera per inquadrare meglio i mostri e il boss nemico, fai qualcosa di un po' cinematografico, non serve avere costantemente tutta la squadra sotto vista".
+- **Fatto.** Il domatore sta in mezzo alla squadra, e tutti sono più lontani dal boss. La camera va alle spalle di chi agisce, bassa, col boss davanti a lui: mostro e boss si vedono molto più grandi. Con A / D gira attorno alla squadra; mentre si sceglie si avvicina piano; nel turno del boss sta alle spalle di chi interviene, poi passa a chi prende il colpo. Rifatte per i posti nuovi anche conferma, colpo in volo, All-Out, sostegno, KO e vittoria. I mostri restano fermi.
+- **Scelte di Claude**: i mostri piccoli (stadi 1 e 2) si guardano un po' più da vicino, al massimo del 10%; il nome è salito di 24 pixel per non finire sulla striscia della squadra.
+- **Prove**: tutte quelle del duello. `test_duel_sizes` non chiede più che tutti siano nello schermo: chiede che chi agisce e il boss si vedano interi e che nessuno li copra.
+- **Aperto**: il giudizio di Davide; quando agisce chi sta in fondo, i compagni davanti restano in parte dietro al menu. Il passo N3 aspetta il suo ok.
