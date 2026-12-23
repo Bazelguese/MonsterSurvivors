@@ -1,0 +1,118 @@
+class_name DuelSquadStrip
+extends DuelHudPart
+## La squadra, in basso a sinistra: una casella per mostro (faccina, vita,
+## tacche, KO, scudo, chi ha già agito, chi è preso di mira) e una per il
+## domatore. Si vede sempre.
+
+const FACE: float = 82.0
+const TEXT_LEFT: float = 84.0
+const TAG_SIZE: int = 17
+const TAMER_COLOR: Color = Color(1.0, 0.82, 0.25)
+const TARGET_COLOR: Color = Color(1.0, 0.3, 0.42)
+
+
+## Dove sta la casella index (dopo l'ultimo mostro, quella del domatore).
+func cell_rect(index: int) -> Rect2:
+	return Rect2(config.squad_corner + Vector2((config.cell_size.x + config.cell_gap) * index, 0.0), config.cell_size)
+
+
+func area() -> Rect2:
+	return cell_rect(0).merge(cell_rect(state.fighter_count()))
+
+
+func _paint() -> void:
+	for i: int in state.fighter_count():
+		_paint_monster(i)
+	_paint_tamer()
+	if state.boost:
+		_tag(config.squad_corner + Vector2(6.0, config.cell_size.y + 14.0), "squadra potenziata", GOLD, 20)
+
+
+# Il fondo di una casella; lit = è il momento di questo (chi agisce, o chi è
+# preso di mira). Torna il punto da cui si disegna il resto.
+func _cell(index: int, color: Color, lit: bool, off: bool) -> Vector2:
+	var rect: Rect2 = cell_rect(index)
+	if lit:
+		rect.position.y -= config.cell_lift
+	_slab(rect.grow(4.0), Color(color, 0.95) if lit else INK, 14.0)
+	_slab(rect, ElectricUi.dim(color).darkened(0.25) if lit else Color(0.09, 0.08, 0.17, 0.94), 14.0)
+	_slab(Rect2(rect.position + Vector2(-4.0, rect.size.y - 6.0), Vector2(rect.size.x, 6.0)), GREY.darkened(0.4) if off else color, 2.0)
+	return rect.position
+
+
+func _paint_monster(i: int) -> void:
+	var fighter: DuelFighter = state.setup.fighters[i]
+	var knocked: bool = state.knocked.has(i)
+	var acted: bool = state.has_acted(i)
+	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == i and not knocked
+	var turn: bool = state.side == DuelSystem.Side.PLAYER and state.fighter == i and not acted and not knocked
+	var color: Color = TARGET_COLOR if aimed else state.fighter_color(i)
+	var at: Vector2 = _cell(i, color, aimed or turn, knocked)
+	var face: Texture2D = _face(fighter.monster, state.stage_of(i))
+	if face != null:
+		var shade: Color = Color(0.4, 0.4, 0.5) if knocked else (Color(0.62, 0.62, 0.72) if acted else Color.WHITE)
+		var facing: bool = fighter.monster.stages[state.stage_of(i) - 1].sprite_faces_right if fighter.monster.stages.size() >= state.stage_of(i) else fighter.monster.sprite_faces_right
+		_draw_face(face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), Rect2(Vector2.ZERO, face.get_size()), shade, not facing)
+	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
+	var title: String = state.fighter_name(i)
+	_title(at + Vector2(TEXT_LEFT, 27.0), title, ElectricUi.fit(ElectricUi.title_font(), title, 27, room, 0.5, 16), GREY if knocked else CREAM)
+	var life: Vector2 = state.life.get(i, Vector2.ONE)
+	_life(at, room, 0.0 if knocked else life.x / maxf(life.y, 1.0), "KO" if knocked else "%d / %d" % [roundi(life.x), roundi(life.y)], LIFE)
+	var line: Array = state.line_of(i)
+	if not line.is_empty():
+		var width: float = _small(at + Vector2(TEXT_LEFT - 1.0, 67.0), line[0], 15, GREY if knocked else CREAM)
+		_notches(at + Vector2(TEXT_LEFT + width + 12.0, 62.0), 0 if knocked else line[1], line[2], 6.0, GOLD)
+	# I cartellini, sul bordo alto da destra.
+	var tags: Array[Array] = []
+	if aimed:
+		tags.append(["bersaglio!", TARGET_COLOR])
+	if state.shielded.has(i):
+		tags.append(["scudo", SHIELD])
+	if state.dug.get(i, false):
+		tags.append(["sotto terra", Color(0.85, 0.66, 0.36)])
+	if acted:
+		tags.append(["ha agito", GREY])
+	_tags(at, tags)
+
+
+func _paint_tamer() -> void:
+	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == -1
+	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else TAMER_COLOR, aimed, false)
+	if config.tamer_face != null:
+		_draw_face(config.tamer_face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)
+	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
+	_title(at + Vector2(TEXT_LEFT, 27.0), "Domatore", 27, CREAM)
+	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE)
+	if state.barrier > 0:
+		_small(at + Vector2(TEXT_LEFT - 1.0, 68.0), "barriera %d" % state.barrier, 17, SHIELD)
+	var tags: Array[Array] = []
+	if aimed:
+		tags.append(["bersaglio!", TARGET_COLOR])
+	if state.shield:
+		tags.append(["scudo: annulla un colpo", SHIELD])
+	_tags(at, tags)
+
+
+func _life(at: Vector2, room: float, share: float, text: String, color: Color) -> void:
+	var bar: Rect2 = Rect2(at + Vector2(TEXT_LEFT + 2.0, 35.0), Vector2(room, 16.0))
+	_bar(bar, share, color)
+	_small(Vector2(bar.get_center().x, bar.end.y - 2.0), text, 17, CREAM, 0.5, INK)
+
+
+# Uno sopra l'altro, dal bordo alto della casella.
+func _tags(at: Vector2, tags: Array[Array]) -> void:
+	for k: int in tags.size():
+		_tag(at + Vector2(config.cell_size.x - 2.0, -23.0 - (TAG_SIZE + 13.0) * k), tags[k][0], tags[k][1], TAG_SIZE, 1.0)
+
+
+# La faccina guarda sempre a destra, verso il boss.
+func _draw_face(texture: Texture2D, rect: Rect2, region: Rect2, shade: Color, mirrored: bool) -> void:
+	if mirrored:
+		rect.size.x = -rect.size.x
+	draw_texture_rect_region(texture, rect, region, shade)
+
+
+func _face(monster: MonsterData, stage: int) -> Texture2D:
+	if stage <= monster.stages.size() and monster.stages[stage - 1].sprite != null:
+		return monster.stages[stage - 1].sprite
+	return monster.sprite

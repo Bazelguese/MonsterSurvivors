@@ -6,6 +6,7 @@
 script = ExtResource("1")
 weight = 1
 role = 1
+act = 3
 text = "Sei aghi: con il boss carico, ognuno può far scattare una scarica."
 note = "confonde"
 damage = 5.0

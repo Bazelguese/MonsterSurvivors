@@ -1,0 +1,361 @@
+[gd_resource type="Resource" script_class="DuelStageConfig" format=3]
+
+[ext_resource type="Resource" path="res://data/vfx/shield.tres" id="shield"]
+[ext_resource type="Resource" path="res://data/vfx/heal.tres" id="heal"]
+[ext_resource type="Script" path="res://scripts/resources/duel_stage_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/duel/tamer_idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://art/duel/tamer_order.png" id="order"]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_shot.gd" id="shot"]
+[ext_resource type="Texture2D" path="res://art/duel/mound.png" id="mound"]
+[ext_resource type="Script" path="res://scripts/resources/duel_act.gd" id="act"]
+
+[sub_resource type="Resource" id="wide"]
+script = ExtResource("shot")
+look_at = Vector3(-1.4, 0.9, -0.9)
+distance = 14.0
+tilt = 4.7
+turn = -36.9
+fov = 42.0
+roll = 0
+
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("shot")
+look_at = Vector3(-1.4, 1.2, -0.9)
+distance = 13.4
+tilt = 4.7
+turn = -36.9
+fov = 42.0
+roll = 0
+
+[sub_resource type="Resource" id="confirm"]
+script = ExtResource("shot")
+look_at = Vector3(-0.2, 1.35, -0.3)
+distance = 8.4
+tilt = 3.5
+turn = -32.0
+fov = 42.0
+roll = -2.0
+
+[sub_resource type="Resource" id="strike"]
+script = ExtResource("shot")
+look_at = Vector3(3.1, 2.5, -1.6)
+distance = 11.0
+tilt = 2.0
+turn = -34.0
+fov = 44.0
+roll = 1.5
+
+[sub_resource type="Resource" id="close"]
+script = ExtResource("shot")
+look_at = Vector3(2.6, 1.6, -1.6)
+distance = 11.5
+tilt = 3.0
+turn = -35.0
+fov = 44.0
+roll = 0
+
+[sub_resource type="Resource" id="crowd"]
+script = ExtResource("shot")
+look_at = Vector3(-0.6, 1.2, -1.1)
+distance = 13.6
+tilt = 4.0
+turn = -36.9
+fov = 44.0
+roll = 0
+
+[sub_resource type="Resource" id="defense"]
+script = ExtResource("shot")
+look_at = Vector3(-1.15, 1.0, -0.95)
+distance = 12.9
+tilt = 0.5
+turn = -39.0
+fov = 44.0
+roll = 0
+
+[sub_resource type="Resource" id="field"]
+script = ExtResource("shot")
+look_at = Vector3(2.5, 2.0, -1.5)
+distance = 12.0
+tilt = 2.6
+turn = -35.0
+fov = 44.0
+roll = 0.6
+
+[sub_resource type="Resource" id="impact"]
+script = ExtResource("shot")
+look_at = Vector3(4.6, 2.5, -2.0)
+distance = 8.6
+tilt = 1.5
+turn = -31.0
+fov = 44.0
+roll = 2.6
+
+[sub_resource type="Resource" id="squad"]
+script = ExtResource("shot")
+look_at = Vector3(-3.0, 1.3, -0.7)
+distance = 9.6
+tilt = 3.6
+turn = -34.0
+fov = 42.0
+roll = -1.0
+
+[sub_resource type="Resource" id="act_base"]
+script = ExtResource("act")
+charge = 0.2
+travel = 0.14
+after = 0.5
+shot = SubResource("strike")
+
+[sub_resource type="Resource" id="act_assault"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.16
+after = 0.8
+shot = SubResource("strike")
+
+[sub_resource type="Resource" id="act_leap"]
+script = ExtResource("act")
+charge = 0.22
+travel = 0.36
+after = 0.66
+shot = SubResource("strike")
+
+[sub_resource type="Resource" id="act_shot"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.2
+after = 0.76
+drawn_at_launch = true
+shot = SubResource("field")
+
+[sub_resource type="Resource" id="act_sky"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.26
+after = 0.72
+shot = SubResource("field")
+
+[sub_resource type="Resource" id="act_place"]
+script = ExtResource("act")
+charge = 0.2
+travel = 0.34
+after = 0.65
+shot = SubResource("field")
+
+[sub_resource type="Resource" id="act_support"]
+script = ExtResource("act")
+charge = 0.25
+travel = 0.25
+after = 0.7
+shot = SubResource("squad")
+
+[sub_resource type="Resource" id="eyes"]
+script = ExtResource("shot")
+distance = 4.2
+tilt = 0.0
+turn = -30.0
+fov = 40.0
+roll = -3.0
+
+[sub_resource type="Resource" id="roar"]
+script = ExtResource("shot")
+look_at = Vector3(3.9, 2.9, -1.9)
+distance = 9.0
+tilt = -3.0
+turn = -33.0
+fov = 48.0
+roll = 3.0
+
+[sub_resource type="Resource" id="fallen"]
+script = ExtResource("shot")
+look_at = Vector3(-0.6, 0.1, -0.3)
+distance = 6.6
+tilt = 7.0
+turn = -30.0
+fov = 40.0
+roll = 4.0
+
+[sub_resource type="Resource" id="victory"]
+script = ExtResource("shot")
+look_at = Vector3(-3.2, 1.25, -0.5)
+distance = 8.6
+tilt = 3.0
+turn = -34.0
+fov = 40.0
+roll = -2.0
+
+[sub_resource type="Resource" id="defeat"]
+script = ExtResource("shot")
+look_at = Vector3(0.3, 1.75, 0)
+distance = 8
+tilt = 4.0
+turn = -34.0
+fov = 42.0
+roll = 5.0
+
+[resource]
+script = ExtResource("1")
+boss_at = Vector3(6.4, 0, -2.6)
+tamer_at = Vector3(-5.4, 0, 1.4)
+places_two = PackedVector3Array(-0.66, 0, -0.21, -5.98, 0, -2.36)
+places_three = PackedVector3Array(-0.66, 0, -0.21, -1.7, 0, -2.67, -5.85, 0, -2.37)
+places_four = PackedVector3Array(-0.66, 0, -0.21, -1.7, 0, -2.67, -5.7, 0, -2.29, -7.59, 0, -2.76)
+spare_at = Vector3(-5.88, 0, 1.04)
+tamer_idle = ExtResource("idle")
+tamer_order = ExtResource("order")
+tamer_height = 2.25
+wide_shot = SubResource("wide")
+choice_shot = SubResource("choice")
+confirm_shot = SubResource("confirm")
+strike_shot = SubResource("strike")
+close_shot = SubResource("close")
+crowd_shot = SubResource("crowd")
+defense_shot = SubResource("defense")
+field_shot = SubResource("field")
+impact_shot = SubResource("impact")
+squad_shot = SubResource("squad")
+effects_tilt_min = 4.0
+sway_turn = 2.4
+sway_tilt = 0.5
+sway_roll = 0.5
+sway_seconds = 9.0
+push_distance = 1.3
+push_roll = -1.6
+push_seconds = 0.55
+shake_strength = 1.0
+flash_strength = 1.0
+slow_strength = 1.0
+slow_pace = 0.2
+slow_seconds = 0.45
+flash_gap = 0.5
+good_shake = 0.22
+hurt_shake = 0.18
+boss_shake = 0.22
+shake_seconds = 0.3
+shake_beats = 4.0
+choice_seconds = 0.45
+sway_fade = 0.4
+hop_seconds = 0.4
+hop_height = 0.9
+base_seconds = 0.5
+all_out_seconds = 1.2
+dig_seconds = 0.6
+pass_seconds = 0.7
+prepare_seconds = 0.6
+prepare_eyes = 2.5
+gesture_acts = Array[int]([0, 1, 2, 1, 3, 3, 4, 1, 4, 4, 3, 3, 5, 5, 6, 6, 5, 5])
+base_act = SubResource("act_base")
+assault = SubResource("act_assault")
+leap = SubResource("act_leap")
+shot = SubResource("act_shot")
+sky = SubResource("act_sky")
+place = SubResource("act_place")
+support = SubResource("act_support")
+good_seconds = 0.2
+spark_pool = 40
+impact_seconds = 0.1
+hit_stop_seconds = 0.12
+hit_stop_pace = 0.04
+cast_step = 0.7
+shot_width = 1.1
+sky_height = 7.0
+lob_height = 2.4
+hit_before_boss = 1.5
+barrier_step = 1.9
+star_size = 3.2
+beam_height = 4.2
+follow_seconds = 0.1
+flurry_step = 0.09
+shield_sheet = ExtResource("shield")
+heal_sheet = ExtResource("heal")
+area_radius_max = 2.6
+worn_share = 0.6
+crystals = 5
+crystal_spread = 1.6
+lone_seconds = 0.6
+lone_step = 0.08
+burst_seconds = 0.4
+bolt_from = 0.2
+bolt_width = 1.3
+bolt_arc = 0.5
+boss_lunge = 0.8
+lunge_seconds = Vector2(0.15, 0.3)
+dodge_step = 1.0
+dodge_seconds = Vector2(0.08, 0.22)
+dim_seconds = 0.25
+close_seconds = 0.18
+quick_dash = 0.12
+breath_amount = 0.02
+breath_seconds = 2.6
+wind_up = 0.35
+wind_up_lean = 8.0
+wind_up_squash = Vector2(1.14, 0.8)
+rush_lean = 11.0
+rush_stretch = Vector2(1.26, 0.86)
+cast_seconds = 0.09
+look_up_lean = 12.0
+contact_seconds = 0.09
+back_seconds = 0.3
+back_hop = 0.55
+land_squash = Vector2(1.14, 0.84)
+land_seconds = 0.14
+leap_height = 3.4
+recoil_distance = 0.45
+boss_recoil = 0.8
+recoil_seconds = 0.22
+jolt_seconds = 0.2
+jolt_beats = 2.5
+reach_before_boss = 3.0
+reach_spread = 0.25
+waiting_tint = Color(0.62, 0.6, 0.76, 1)
+front_radius = 1.15
+threat_color = Color(1, 0.16, 0.3, 1)
+thread_width = 0.5
+thread_dim = 0.3
+thread_bright = 1.0
+mound = ExtResource("mound")
+mound_height = 0.9
+scenery_seed = 11
+trees = 70
+tufts = 230
+stones = 11
+motes = 150
+field_radius = 7.3
+stone_circle = Vector2(9.6, 7.2)
+trees_from = 12.5
+trees_to = 27.0
+corruption_reach = 3.4
+moon_direction = Vector3(0.745, 0.175, -0.63)
+shadow_reach = Vector2(-0.75, 0.5)
+shadow_color = Color(0.01, 0, 0.04, 0.62)
+light_gain = 0.7
+eyes_shot = SubResource("eyes")
+roar_shot = SubResource("roar")
+entrance = true
+entrance_times = Vector3(1, 0.9, 0.9)
+curtain_seconds = 0.35
+skip_seconds = 0.3
+roar_look_seconds = 0.2
+roar_shake = 0.3
+roar_eyes = 4.0
+cut_seconds = 0.85
+closing_after = 0.95
+all_out_charge = 0.3
+all_out_stagger = 0.07
+fallen_shot = SubResource("fallen")
+parry_seconds = 0.5
+parry_slow = 0.3
+counter_charge = 0.14
+fallen_seconds = 1.3
+saved_seconds = 1.3
+down_fall = 0.3
+down_seconds = 1.0
+down_shake = 0.35
+attack_rage = 0.45
+rage_seconds = 0.5
+enraged_seconds = 1.3
+victory_shot = SubResource("victory")
+defeat_shot = SubResource("defeat")
+finale_times = Vector3(0.5, 1.2, 1.1)
+defeat_seconds = 2.2

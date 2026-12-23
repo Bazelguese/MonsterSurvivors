@@ -10,9 +10,13 @@
 [ext_resource type="Resource" path="res://data/config/all_out.tres" id="all_out"]
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Shader" path="res://shaders/duel_boss.gdshader" id="boss_shader"]
+[ext_resource type="Resource" path="res://data/config/duel_stage.tres" id="stage_config"]
+[ext_resource type="Script" path="res://scripts/ui/fps_label.gd" id="fps"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="Resource" path="res://data/config/duel_hud.tres" id="hud_numbers"]
+[ext_resource type="Script" path="res://scripts/ui/duel_cut.gd" id="cut"]
 
 [node name="BossDuel" type="Node3D"]
 
@@ -25,12 +29,15 @@ all_out = ExtResource("all_out")
 
 [node name="DuelStage" type="Node3D" parent="."]
 script = ExtResource("stage")
+config = ExtResource("stage_config")
 corruption = ExtResource("corruption")
 boss_shader = ExtResource("boss_shader")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+flat_rise = 16.0
 
 [node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+flat_rise = 16.0
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
@@ -46,10 +53,34 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("hud")
+config = ExtResource("hud_numbers")
+
+[node name="DuelCut" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("cut")
+config = ExtResource("hud_numbers")
+
+[node name="Fps" type="Label" parent="Ui"]
+visible = false
+offset_left = 40.0
+offset_top = 116.0
+offset_right = 500.0
+offset_bottom = 150.0
+theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+script = ExtResource("fps")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 music_on_start = false
 
+[connection signal="duel_started" from="DuelSystem" to="Ui/DuelCut" method="on_duel_started"]
 [connection signal="duel_started" from="DuelSystem" to="DuelStage" method="on_duel_started"]
 [connection signal="choices_offered" from="DuelSystem" to="DuelStage" method="on_choices_offered"]
 [connection signal="action_resolved" from="DuelSystem" to="DuelStage" method="on_action_resolved"]
@@ -59,7 +90,8 @@ music_on_start = false
 [connection signal="hit_wasted" from="DuelSystem" to="DuelStage" method="on_hit_wasted"]
 [connection signal="hit_wasted" from="DuelSystem" to="Ui/DuelHud" method="on_hit_wasted"]
 [connection signal="hit_wasted" from="DuelSystem" to="Sounds" method="on_duel_hit_wasted"]
-[connection signal="duel_ended" from="DuelSystem" to="DuelStage" method="on_duel_ended"]
+[connection signal="duel_ending" from="DuelSystem" to="DuelStage" method="on_duel_ending"]
+[connection signal="duel_ending" from="DuelSystem" to="Ui/DuelHud" method="on_duel_ending"]
 [connection signal="duel_started" from="DuelSystem" to="Ui/DuelHud" method="on_duel_started"]
 [connection signal="turn_changed" from="DuelSystem" to="Ui/DuelHud" method="on_turn_changed"]
 [connection signal="choices_offered" from="DuelSystem" to="Ui/DuelHud" method="on_choices_offered"]
@@ -108,11 +140,17 @@ music_on_start = false
 [connection signal="linger_changed" from="DuelSystem" to="Ui/DuelHud" method="on_linger_changed"]
 [connection signal="linger_ticked" from="DuelSystem" to="Ui/DuelHud" method="on_linger_ticked"]
 [connection signal="linger_ticked" from="DuelSystem" to="Sounds" method="on_duel_linger_ticked"]
+[connection signal="linger_ticked" from="DuelSystem" to="DuelStage" method="on_linger_ticked"]
+[connection signal="burn_ticked" from="DuelSystem" to="DuelStage" method="on_burn_ticked"]
+[connection signal="lone_moment_started" from="DuelSystem" to="DuelStage" method="on_lone_moment_started"]
+[connection signal="lone_moment_started" from="DuelSystem" to="Ui/DuelHud" method="on_lone_moment_started"]
+[connection signal="burst_incoming" from="DuelSystem" to="DuelStage" method="on_burst_incoming"]
 [connection signal="tilt_changed" from="DuelStage" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tamer_position_changed" from="DuelStage" to="AttackEffects" method="on_tamer_position_changed"]
 [connection signal="technique_shown" from="DuelStage" to="AttackEffects" method="on_technique_launched"]
 [connection signal="hits_shown" from="DuelStage" to="AttackEffects" method="on_enemies_hit"]
 [connection signal="anchors_changed" from="DuelStage" to="Ui/DuelHud" method="on_anchors_changed"]
+[connection signal="front_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_front_anchor_changed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
 [connection signal="tilt_changed" from="DuelStage" to="VolumeEffects" method="on_camera_tilt_changed"]
@@ -149,3 +187,37 @@ music_on_start = false
 [connection signal="boss_state_damage" from="DuelSystem" to="DuelStage" method="on_boss_state_damage"]
 [connection signal="boss_state_damage" from="DuelSystem" to="Sounds" method="on_duel_state_damage"]
 [connection signal="fighter_selected" from="Ui/DuelHud" to="DuelSystem" method="on_fighter_selected"]
+[connection signal="turn_changed" from="DuelStage" to="AttackEffects" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="DuelStage" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="DuelStage" method="on_effect_lights_changed"]
+[connection signal="action_confirmed" from="DuelSystem" to="Ui/DuelHud" method="on_action_confirmed"]
+[connection signal="hurry_changed" from="Ui/DuelHud" to="DuelSystem" method="on_hurry_changed"]
+[connection signal="effects_pace_changed" from="DuelStage" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="effects_pace_changed" from="DuelStage" to="VolumeEffects" method="on_sim_speed_changed"]
+[connection signal="ground_kicked" from="DuelStage" to="AttackEffects" method="on_monster_stepped"]
+[connection signal="support_aimed" from="DuelSystem" to="DuelStage" method="on_support_aimed"]
+[connection signal="action_confirmed" from="DuelSystem" to="DuelStage" method="on_action_confirmed"]
+[connection signal="turn_changed" from="DuelSystem" to="DuelStage" method="on_side_changed"]
+[connection signal="boss_preparing" from="DuelSystem" to="DuelStage" method="on_boss_preparing"]
+[connection signal="boss_attack_finished" from="DuelSystem" to="Ui/DuelHud" method="on_boss_attack_finished"]
+[connection signal="boss_attack_finished" from="DuelSystem" to="DuelStage" method="on_boss_attack_finished"]
+[connection signal="pace_changed" from="DuelSystem" to="DuelStage" method="on_pace_changed"]
+[connection signal="scene_busy_changed" from="DuelStage" to="DuelSystem" method="on_scene_busy_changed"]
+[connection signal="pace_changed" from="DuelSystem" to="Ui/DuelCut" method="on_pace_changed"]
+[connection signal="curtain_opened" from="DuelStage" to="Ui/DuelCut" method="on_curtain_opened"]
+[connection signal="title_shown" from="DuelStage" to="Ui/DuelCut" method="on_title_shown"]
+[connection signal="screen_flashed" from="DuelStage" to="Ui/DuelCut" method="on_screen_flashed"]
+[connection signal="cut_cleared" from="DuelStage" to="Ui/DuelCut" method="on_cut_cleared"]
+[connection signal="boss_roared" from="DuelStage" to="Sounds" method="on_duel_boss_roared"]
+[connection signal="skip_requested" from="Ui/DuelHud" to="DuelStage" method="on_skip_requested"]
+[connection signal="choice_marks_offered" from="DuelSystem" to="DuelStage" method="on_choice_marks_offered"]
+[connection signal="all_out_incoming" from="DuelSystem" to="Ui/DuelHud" method="on_all_out_incoming"]
+[connection signal="all_out_incoming" from="DuelSystem" to="DuelStage" method="on_all_out_incoming"]
+[connection signal="all_out_incoming" from="DuelSystem" to="Sounds" method="on_duel_all_out_incoming"]
+[connection signal="cut_shown" from="DuelStage" to="Ui/DuelCut" method="on_cut_shown"]
+[connection signal="cut_shown" from="DuelStage" to="Sounds" method="on_duel_cut_shown"]
+[connection signal="counter_incoming" from="DuelSystem" to="DuelStage" method="on_counter_incoming"]
+[connection signal="counter_incoming" from="DuelSystem" to="Ui/DuelHud" method="on_counter_incoming"]
+[connection signal="fighter_saved" from="DuelSystem" to="DuelStage" method="on_fighter_saved"]
+[connection signal="boss_enraged" from="DuelSystem" to="DuelStage" method="on_boss_enraged"]
+[connection signal="title_shown" from="DuelStage" to="Ui/DuelHud" method="on_title_shown"]

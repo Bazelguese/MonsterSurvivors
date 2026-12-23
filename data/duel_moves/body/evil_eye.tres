@@ -6,6 +6,7 @@
 script = ExtResource("1")
 weight = 0
 role = 0
+act = 3
 text = "Lo stato che lascia dura un giro in più; bruciatura e carico ne mettono due."
 note = "il suo stato dura di più"
 damage = 10.0

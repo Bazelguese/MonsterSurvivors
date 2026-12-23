@@ -30,11 +30,14 @@ enum Defense { PARRIED, DODGED, TAKEN, BLOCKED, SELF }
 
 ## TARGETING (V10): una mossa di Difesa aspetta il bersaglio (domatore o mostro).
 ## STARTING: inizio del turno del giocatore, scoppi in attesa e colpi che tornano.
-enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING }
+## WAITING (regia, passo G2): si aspetta che la scena finisca, poi _after_scene.
+enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING }
 ## Lo stato di un colpo del boss: PENDING = si può ancora giocare; SPENT = il
 ## giocatore ha premuto fuori tempo, all'impatto fa danno; DONE = concluso.
 enum _Hit { PENDING, SPENT, DONE }
 
+## La nota di una mossa che riposa (l'interfaccia la riconosce).
+const REST_NOTE: String = "riposa: torna al prossimo giro"
 const BASE_ATTACK_NAME: String = "Attacco base"
 
 @export var config: DuelConfig
@@ -42,6 +45,9 @@ const BASE_ATTACK_NAME: String = "Attacco base"
 @export var boss: BossData
 ## I numeri dell'All-Out, gli stessi della partita.
 @export var all_out: AllOutConfig
+## Regia (passo G2): se la scena si dichiara occupata, il duello la aspetta.
+## Le prove che fanno scorrere l'orologio a mano lo spengono.
+@export var waits_for_scene: bool = true
 
 ## Il duello è partito (o ripartito).
 signal duel_started(setup: DuelSetup, boss: BossData)
@@ -56,6 +62,18 @@ signal turn_changed(side: Side, round: int)
 signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray)
 ## Il mostro fighter ha colpito il boss con la voce choice.
 signal action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int)
+## Su chi va lo scudo, la cura o la protezione che sta per partire (0 = il
+## domatore, i+1 = il mostro i). Arriva subito prima di action_confirmed.
+signal support_aimed(target: int)
+## Regia (G2): il mostro fighter ha scelto la voce choice e l'ha pagata; il
+## colpo parte appena la scena è libera (subito, se nessuno si dichiara occupato).
+signal action_confirmed(fighter: int, choice: int, element: TypeData, hits_boss: bool)
+## Regia (G4): parte da solo un gruppo di effetti (creature, bruciatura, mosse
+## che restano; colpi che tornano e cure): si vedono insieme, poi si va avanti.
+signal lone_moment_started
+## Regia (G4): sta per scoppiare la mossa lanciata un giro fa dal mostro
+## fighter; il colpo arriva appena la scena è libera, con action_resolved.
+signal burst_incoming(fighter: int, choice: int, element: TypeData)
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
@@ -71,11 +89,22 @@ signal boost_changed(active: bool)
 signal linger_changed(count: int)
 ## Una mossa che resta ha fatto danno all'inizio del turno del boss.
 signal linger_ticked(damage: int, element: TypeData)
+## Sotto metà vita (low_hp_fraction), all'inizio del suo turno: da adesso fa
+## attacks attacchi a turno. Una volta sola per duello.
+signal boss_enraged(attacks: int)
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
 ## Il boss comincia un attacco; index = quale attacco del turno, da 0.
 signal boss_attack_started(attack: BossAttackData, index: int)
+## Regia (G2): il boss si prepara. Arriva dopo boss_target_changed; l'attacco
+## parte appena la scena è libera.
+signal boss_preparing(attack: BossAttackData, index: int)
+## Regia (G2): tutti i colpi dell'attacco sono conclusi.
+signal boss_attack_finished
+## Regia (G2): quanto corre il duello fuori dagli attacchi (1 = normale; più
+## veloce con Invio tenuto). Durante un attacco del boss è sempre 1.
+signal pace_changed(speed: float)
 ## L'anello del colpo hit dell'attacco in corso compare: al colpo mancano
 ## seconds secondi (veri).
 signal hit_incoming(hit: int, seconds: float, color: Color)
@@ -98,10 +127,19 @@ signal boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool)
 ## La bruciatura ha fatto danno all'inizio del turno del boss.
 signal burn_ticked(damage: int)
 ## Parati tutti i colpi di un attacco: il mostro fighter contrattacca.
+## Attacco parato tutto: il mostro fighter parte per il contrattacco (i numeri
+## arrivano con counter_resolved, quando la scena l'ha mostrato).
+signal counter_incoming(fighter: int, element: TypeData)
 signal counter_resolved(fighter: int, element: TypeData, damage: int, matchup: int)
+## La squadra parte per l'All-Out: i numeri arrivano con all_out_resolved, quando
+## la scena l'ha mostrata.
+signal all_out_incoming
 signal all_out_changed(charge: float, maximum: float)
 ## La squadra ha lanciato l'All-Out.
 signal all_out_resolved(damage: int)
+## Il duello è deciso: parte la scena finale. Il risultato arriva con duel_ended,
+## quando è finita.
+signal duel_ending(won: bool)
 signal duel_ended(won: bool)
 ## Vita dei mostri (V9): la vita del mostro fighter è cambiata.
 signal fighter_life_changed(fighter: int, life: float, max_life: float)
@@ -252,6 +290,18 @@ var _life_lost: PackedFloat32Array = PackedFloat32Array()
 ## colpo dell'attacco è andato a segno.
 var _taunt_now: DuelMoveEffect
 var _landed: bool = false
+## Regia (G2): la scena è occupata, ancora per quanto al massimo, cosa fare
+## dopo, il risultato che aspetta (0 = nessuno, 1 = vinto, -1 = perso).
+var _scene_busy: bool = false
+var _scene_left: float = 0.0
+var _after_scene: Callable = Callable()
+var _result_waiting: int = 0
+## Ha già ruggito per la metà vita.
+var _enraged: bool = false
+## Invio tenuto, da quanti secondi, e la velocità di adesso.
+var _hurried: bool = false
+var _hurried_for: float = 0.0
+var _pace: float = 1.0
 
 
 func _process(delta: float) -> void:
@@ -262,6 +312,11 @@ func _process(delta: float) -> void:
 func start(setup: DuelSetup) -> void:
 	_setup = setup
 	_round = 1
+	_state = _State.IDLE
+	_scene_busy = false
+	_after_scene = Callable()
+	_result_waiting = 0
+	_enraged = false
 	_attack_cursor = 0
 	_lockout_left = 0.0
 	_boss_max_hp = roundi(boss.max_hp)
@@ -323,33 +378,95 @@ func start(setup: DuelSetup) -> void:
 	for i: int in _life.size():
 		_emit_line(i)
 	_moves.emit_waiting()
-	_begin_player_turn()
+	# La scena può voler mostrare prima l'entrata del boss.
+	_wait_scene(_begin_player_turn)
 
 
 ## Fa scorrere l'orologio del duello di delta secondi (veri).
 func advance(delta: float) -> void:
 	if config.max_frame_seconds > 0.0:
 		delta = minf(delta, config.max_frame_seconds)
+	_hurried_for = _hurried_for + delta if _hurried else 0.0
+	_update_pace()
+	delta *= _pace
+	_watch_scene(delta)
 	_lockout_left = maxf(_lockout_left - delta, 0.0)
 	match _state:
+		_State.WAITING:
+			if not _scene_busy:
+				_after_scene.call()
 		_State.ACTING:
 			_action_left -= delta
-			if _action_left <= 0.0:
+			if _action_left <= 0.0 and not _scene_busy:
 				_next_in_action()
 		_State.STARTING:
 			_action_left -= delta
-			if _action_left <= 0.0:
+			if _action_left <= 0.0 and not _scene_busy:
 				_next_at_start()
 		_State.BOSS_ATTACK:
 			_attack_time += delta
 			_advance_attack()
 		_State.BOSS_GAP:
 			_gap_left -= delta
-			if _gap_left <= 0.0:
+			if _gap_left <= 0.0 and not _scene_busy:
 				if _attacks_left > 0:
 					_begin_attack()
 				else:
 					_end_boss_turn()
+
+
+# --- La scena (regia, passo G2) ---
+
+## Da collegare al segnale scene_busy_changed della scena: finché è occupata il
+## duello aspetta. limit = la durata massima di quello che sta mostrando.
+func on_scene_busy_changed(busy: bool, limit: float) -> void:
+	if not waits_for_scene:
+		return
+	if busy:
+		_scene_busy = true
+		_scene_left = limit + config.scene_grace_seconds
+	elif _scene_busy:
+		_scene_busy = false
+		# L'azione dura quanto la sua scena: niente altra attesa.
+		if _state == _State.ACTING or _state == _State.STARTING:
+			_action_left = 0.0
+
+
+## Da collegare al segnale hurry_changed dell'interfaccia (Invio tenuto).
+func on_hurry_changed(held: bool) -> void:
+	_hurried = held
+
+
+# Una scena che non finisce non blocca il duello.
+func _watch_scene(delta: float) -> void:
+	if _scene_busy:
+		_scene_left -= delta
+		if _scene_left <= 0.0:
+			push_warning("Duello: la scena non ha finito in tempo, si va avanti.")
+			on_scene_busy_changed(false, 0.0)
+	if _result_waiting != 0 and not _scene_busy:
+		var won: bool = _result_waiting > 0
+		_result_waiting = 0
+		duel_ended.emit(won)
+
+
+# Fa partire then: subito se la scena è libera, altrimenti quando lo sarà.
+func _wait_scene(then: Callable) -> void:
+	if not _scene_busy:
+		then.call()
+		return
+	_state = _State.WAITING
+	_after_scene = then
+
+
+# Si va più in fretta con Invio tenuto, mai mentre si sceglie e mai coi colpi
+# del boss in arrivo.
+func _update_pace() -> void:
+	var rushes: bool = _state in [_State.WAITING, _State.ACTING, _State.STARTING, _State.BOSS_GAP] or _result_waiting != 0
+	var pace: float = config.hurry_speed if rushes and _hurried_for > config.hurry_hold_seconds and config.hurry_speed > 0.0 else 1.0
+	if pace != _pace:
+		_pace = pace
+		pace_changed.emit(_pace)
 
 
 ## Da collegare al segnale fighter_selected dell'interfaccia: passa a un altro
@@ -406,15 +523,32 @@ func _launch(choice: int, target: int) -> void:
 		_moves.repeat_ready = false
 	_wind = _moves.second_wind_until >= _round
 	_free_attack_open = is_move and config.move_versions
-	_state = _State.ACTING
-	_action_left = config.action_seconds
 	if choice > fighter.moves.size():
-		_dig()
+		_act(_dig)
 		return
 	if _under[_actor] == 1:
 		_under[_actor] = 0
 		fighter_dug.emit(_actor, false)
-	_perform(choice, target)
+	_confirm(choice, _perform.bind(choice, target), target)
+
+
+# Il mostro si carica (se c'è una scena che lo mostra), poi il colpo parte.
+func _confirm(choice: int, then: Callable, target: int = -1) -> void:
+	_state = _State.WAITING
+	var fighter: DuelFighter = _setup.fighters[_actor]
+	var data: DuelMoveData = _version(fighter, choice)
+	# Una mossa che scoppia il giro dopo per ora non colpisce.
+	var hits_now: bool = _choice_hits_boss(fighter, choice) and not (data != null and data.delayed)
+	if target >= 0:
+		support_aimed.emit(target)
+	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
+	_wait_scene(_act.bind(then))
+
+
+func _act(action: Callable) -> void:
+	_state = _State.ACTING
+	_action_left = config.action_seconds
+	action.call()
 
 
 # Un'azione, dal colpo agli effetti.
@@ -431,14 +565,13 @@ func _perform(choice: int, target: int) -> void:
 # Finita un'azione: la mossa doppia riparte, poi l'attacco base gratis (uno al
 # massimo), poi tocca a un altro mostro.
 func _next_in_action() -> void:
-	_action_left = config.action_seconds
 	if _repeats > 0:
 		_repeats -= 1
-		_perform(_choice, _choice_target)
+		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
 		return
 	if _free_attack_comes():
 		_free_attack_open = false
-		_base_attack(true)
+		_confirm(0, _base_attack.bind(true))
 		return
 	if _actor < _acted.size():
 		_acted[_actor] = 1
@@ -540,6 +673,13 @@ func on_all_out_chosen() -> void:
 	var damage: int = roundi(sum * multiplier)
 	_charge = 0.0
 	all_out_changed.emit(_charge, _charge_max())
+	_state = _State.WAITING
+	all_out_incoming.emit()
+	_wait_scene(_act.bind(_land_all_out.bind(damage)))
+
+
+# L'All-Out arriva sul boss.
+func _land_all_out(damage: int) -> void:
 	_boss_hp = maxi(_boss_hp - damage, 0)
 	all_out_resolved.emit(damage)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
@@ -550,8 +690,6 @@ func on_all_out_chosen() -> void:
 	_acted.fill(1)
 	_repeats = 0
 	_free_attack_open = false
-	_state = _State.ACTING
-	_action_left = config.action_seconds
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.
@@ -580,10 +718,8 @@ func _begin_player_turn() -> void:
 		_start_queue.append(_play_burst.bind(burst))
 	if rises:
 		_start_queue.append(_play_rise)
-	for item: DuelMoves.Placed in _moves.returns():
-		_start_queue.append(_moves.play_return.bind(item))
-	for item: DuelMoves.Placed in _moves.heals():
-		_start_queue.append(_play_heal.bind(item))
+	if not _moves.returns().is_empty() or not _moves.heals().is_empty():
+		_start_queue.append(_play_returns)
 	_state = _State.STARTING
 	_next_at_start()
 
@@ -609,8 +745,18 @@ func _next_at_start() -> void:
 
 func _play_burst(burst: DuelMoves.Placed) -> bool:
 	_moves.bursts.erase(burst)
-	_moves.burst(burst)
+	burst_incoming.emit(burst.owner, burst.choice, burst.move.type)
+	_wait_scene(_land_burst.bind(burst))
 	return true
+
+
+# Lo scoppio è arrivato sul boss.
+func _land_burst(burst: DuelMoves.Placed) -> void:
+	_state = _State.STARTING
+	_action_left = config.event_seconds
+	_moves.burst(burst)
+	if not is_over():
+		_moves.emit_waiting()
 
 
 func _play_rise() -> bool:
@@ -620,9 +766,18 @@ func _play_rise() -> bool:
 	return false
 
 
-func _play_heal(item: DuelMoves.Placed) -> bool:
-	_moves.play_heal(item)
-	return true
+# I colpi che tornano e le cure in ritardo, tutti insieme. Vero se si è visto
+# qualcosa.
+func _play_returns() -> bool:
+	lone_moment_started.emit()
+	var shown: bool = not _moves.heals().is_empty()
+	for item: DuelMoves.Placed in _moves.returns():
+		shown = _moves.play_return(item) or shown
+		if is_over():
+			return true
+	for item: DuelMoves.Placed in _moves.heals():
+		_moves.play_heal(item)
+	return shown
 
 
 ## Vero se il mostro può ancora agire in questo turno.
@@ -701,13 +856,22 @@ func _end_player_turn() -> void:
 		mark_changed.emit(_mark)
 	_lines.end_player_turn()
 	_states.expire_marks()
-	_moves.play_creatures()
-	if not is_over():
-		_begin_boss_turn()
+	_begin_boss_turn()
 
 
 func _begin_boss_turn() -> void:
+	_state = _State.WAITING
 	turn_changed.emit(Side.BOSS, _round)
+	_wait_scene(_open_boss_turn)
+
+
+# La scena è passata al boss: gli effetti che partono da soli, tutti insieme.
+func _open_boss_turn() -> void:
+	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects():
+		lone_moment_started.emit()
+	_moves.play_creatures()
+	if is_over():
+		return
 	_parries = 0
 	_life_before = _all_life()
 	_ring_rush = _moves.ring_multiplier()
@@ -733,6 +897,11 @@ func _begin_boss_turn() -> void:
 	if is_over():
 		return
 	_moves.emit_waiting()
+	_wait_scene(_open_attacks)
+
+
+# Turni persi, poi il primo attacco.
+func _open_attacks() -> void:
 	_attacks_done = 0
 	if _down and not _rises_on_own_turn:
 		# A terra: salta il turno.
@@ -742,7 +911,19 @@ func _begin_boss_turn() -> void:
 		return
 	if _down:
 		_rise()
-	var low: bool = _boss_hp <= _boss_max_hp * config.low_hp_fraction
+	if not _enraged and _is_low():
+		_enraged = true
+		boss_enraged.emit(config.attacks_low_hp)
+	_wait_scene(_launch_attacks)
+
+
+func _is_low() -> bool:
+	return _boss_hp <= _boss_max_hp * config.low_hp_fraction
+
+
+# Quanti attacchi fa, poi il primo.
+func _launch_attacks() -> void:
+	var low: bool = _is_low()
 	_attacks_left = config.attacks_low_hp if low else config.attacks_per_turn
 	# Stordito o terrorizzato: salta un attacco (uno per turno, mai due turni di fila).
 	if _states.is_waiting(DuelStates.STUNNED):
@@ -944,7 +1125,12 @@ func _end(won: bool) -> void:
 	if _state == _State.ENDED:
 		return
 	_state = _State.ENDED
-	duel_ended.emit(won)
+	duel_ending.emit(won)
+	# Il risultato aspetta la fine della scena (il colpo che l'ha deciso).
+	if _scene_busy:
+		_result_waiting = 1 if won else -1
+	else:
+		duel_ended.emit(won)
 
 
 # --- Attacchi del boss ---
@@ -992,7 +1178,15 @@ func _begin_attack() -> void:
 		_impacts.append(at)
 		_ring_shown.append(0)
 		_hits.append(_Hit.PENDING)
+	_state = _State.WAITING
+	boss_preparing.emit(_attack, _attacks_done)
+	_wait_scene(_start_hits)
+
+
+# Finita la preparazione, partono i colpi.
+func _start_hits() -> void:
 	_state = _State.BOSS_ATTACK
+	_update_pace()
 	boss_attack_started.emit(_attack, _attacks_done)
 	_attacks_done += 1
 	_advance_attack()
@@ -1026,6 +1220,7 @@ func _advance_attack() -> void:
 func _finish_attack() -> void:
 	_state = _State.BOSS_GAP
 	_gap_left = config.attack_gap_seconds
+	boss_attack_finished.emit()
 	# L'esca col miele: nessun colpo a segno, cura tutti.
 	if _taunt_now != null and _taunt_now.heal > 0.0 and not _landed:
 		heal_all(_taunt_now.heal)
@@ -1135,6 +1330,14 @@ func _counter() -> void:
 			break
 	if who < 0:
 		return
+	counter_incoming.emit(who, _setup.fighters[who].monster.primary_type)
+	_wait_scene(_land_counter.bind(who))
+
+
+# Il contrattacco arriva sul boss, poi la pausa fra un attacco e l'altro.
+func _land_counter(who: int) -> void:
+	_state = _State.BOSS_GAP
+	_gap_left = config.attack_gap_seconds
 	var fighter: DuelFighter = _setup.fighters[who]
 	var element: TypeData = fighter.monster.primary_type
 	var damage: int = _damage(config.base_attack_damage * config.counter_damage_multiplier, fighter.power_multiplier, element)
@@ -1535,7 +1738,7 @@ func _choice_note(fighter: DuelFighter, choice: int, cast: DuelMoves.Cast) -> St
 	if choice == 0:
 		return _base_note()
 	if is_resting(_actor, choice):
-		return "riposa: torna al prossimo giro"
+		return REST_NOTE
 	if _is_dig(fighter, choice) or cast != null:
 		var reason: String = _wasted_reason(fighter, choice)
 		if not reason.is_empty():

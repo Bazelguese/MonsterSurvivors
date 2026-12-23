@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MapLimits" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/map_limits.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+max_ground_luma = 0.18
+max_ground_saturation = 0.4
+contrast_slack = 0.02
+max_prop_luma = 0.4
+max_prop_saturation = 0.33
+prop_ink_luma = 0.12
+max_walk_slope_degrees = 10.0
+max_screen_drop = 2.0
+max_field_obstacle_height = 2.5
+max_decor_height = 0.4
+view_clearance = 1.0
+eye_margin = 1.5
+view_directions = 36
+view_step = 1.0
+max_border_gap = 0.5
+border_check_step = 0.5
+border_water_margin = 1.6
+max_mouth_width = 14.0

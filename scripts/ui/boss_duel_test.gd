@@ -78,6 +78,8 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 
 func _ready() -> void:
 	_read_args()
+	# Nei controlli niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
 	_hud = find_child("DuelHud", true, false) as DuelHud
 	_boss = _duel.boss
@@ -87,6 +89,7 @@ func _ready() -> void:
 	_hud.exit_requested.connect(_on_exit_requested)
 	if _check_mode:
 		_duel.set_process(false)
+		_duel.waits_for_scene = false  # qui il tempo lo muove la prova, a passi
 		await _run_checks()
 		_finish()
 		return
@@ -329,7 +332,7 @@ func _run_checks() -> void:
 	await _check_keys()
 	await _check_downed_view()
 	await _check_direction()
-	_check_polish()
+	await _check_polish()
 
 
 func _check_data() -> void:
@@ -1253,6 +1256,10 @@ func _check_direction() -> void:
 	# Una mossa a cerchio va sul boss; una in linea parte dal mostro e arriva al boss.
 	_duel.on_action_chosen(1)
 	var water_jet: TechniqueData = play_squad.fighters[0].moves[0]
+	# Il disegno di una linea parte quando il mostro ha finito di caricarsi.
+	for k: int in 40:
+		if shown.is_empty():
+			await get_tree().create_timer(0.02).timeout
 	_check(shown.size() == 1 and shown[0][0] == 0 and shown[0][1] == water_jet, "regia: la mossa usata manda il suo disegno")
 	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
 	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 81.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
@@ -1278,7 +1285,7 @@ func _check_direction() -> void:
 		for c: int in range(1, play_squad.fighters[f].moves.size() + 1):
 			var move: TechniqueData = play_squad.fighters[f].moves[c - 1]
 			var before: int = effects.active_count() + volumes.active_count()
-			stage.call("_show_move", f, c)
+			stage.call("show_move", f, c)
 			await get_tree().process_frame
 			if effects.active_count() + volumes.active_count() <= before:
 				silent.append(move.display_name)
@@ -1305,10 +1312,10 @@ func _check_direction() -> void:
 	await get_tree().create_timer(0.6).timeout
 	var camera: Camera3D = stage.get("_camera") as Camera3D
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	var boss_top: Vector3 = (stage.get("_boss_home") as Vector3) + (stage.get("_basis") as Basis).y * (boss_sprite.mesh.get_aabb().size.y * 0.5)
+	var boss_top: Vector3 = (stage.get("_boss") as DuelFigure).top()
 	var seen_at: Vector2 = camera.unproject_position(boss_top) / view
 	_check(born_at.distance_to(seen_at) < 0.02, "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
-	_check(camera.position.is_equal_approx(stage.get("_shot_position") as Vector3), "regia: finito il movimento, la camera è sul suo bersaglio")
+	_check(camera.position.is_equal_approx((camera as DuelCamera).aim().eye()), "regia: finito il movimento, la camera è sul suo bersaglio")
 
 
 # Rifiniture: le scritte che nascono insieme nello stesso punto non si coprono.
@@ -1320,6 +1327,12 @@ func _popups_apart() -> bool:
 			if absf(gap.x) < 0.1 and absf(gap.y) < 0.045:
 				return false
 	return true
+
+
+# Lascia alla schermata il tempo di aprirsi e disegnare.
+func _settle_hud() -> void:
+	for k: int in 30:
+		await get_tree().process_frame
 
 
 # Tutti gli elementi del gioco (i file di data/types che sono un elemento).
@@ -1358,20 +1371,30 @@ func _check_polish() -> void:
 	_hud.on_mark_changed(longest)
 	_hud.on_boss_status_changed(true, 2, true)
 	_hud.on_linger_changed(2)
-	var tail: Dictionary = _hud.state_row()
-	_check(float(tail["end"]) <= DuelHud.BOSS_PANEL.end.x - DuelHud.STATE_ROW_MARGIN and int(tail["size"]) >= DuelHud.STATE_SMALLEST, "rifiniture: segno (%s) e quattro stati stanno nel riquadro del boss (lettere a %d, fine a %.0f su %.0f)" % [longest.display_name, int(tail["size"]), float(tail["end"]), DuelHud.BOSS_PANEL.end.x - DuelHud.STATE_ROW_MARGIN])
+	await _settle_hud()
+	var column: float = _hud.config.chips_corner.x - _hud.config.chips_width
+	var held: bool = true
+	var read: String = ""
+	for line: Dictionary in _hud.shown_texts("chips"):
+		read += "%s|" % line["text"]
+		held = held and (line["rect"] as Rect2).position.x >= column and (line["rect"] as Rect2).end.x <= _hud.config.chips_corner.x and (line["size"] as float) >= DuelBossChips.SMALLEST
+	for what: String in ["segno: %s" % longest.display_name, "vulnerabile", "brucia (2)", "frastornato", "resta (2)"]:
+		held = held and read.contains(what)
+	_check(held, "rifiniture: segno (%s) e quattro stati stanno accanto al boss (%s)" % [longest.display_name, read])
 	_hud.on_mark_changed(null)
 	_hud.on_boss_status_changed(true, 0, false)
 	_hud.on_linger_changed(0)
-	_check(int(_hud.state_row()["size"]) == DuelHud.STATE_SIZE, "rifiniture: con uno stato solo le lettere restano grandi")
+	await _settle_hud()
+	var single: Array[Dictionary] = _hud.shown_texts("chips")
+	_check(single.size() == 1 and roundi(single[0]["size"]) == DuelBossChips.LARGEST, "rifiniture: con uno stato solo le lettere restano grandi")
 	# Ogni riga della lista dice di che elemento è.
 	_start(squad)
 	var offered: Array = _last("choices_offered")
 	var elements: Array = offered[2]
 	var named: bool = not elements.is_empty()
 	for row: int in elements.size():
-		named = named and _hud.element_label(row) == (elements[row] as TypeData).display_name and not _hud.element_label(row).is_empty()
-	_check(named and _hud.element_label(99).is_empty(), "rifiniture: ogni riga della lista ha il nome del suo elemento (%s...)" % _hud.element_label(0))
+		named = named and _hud.state.element_label(row) == (elements[row] as TypeData).display_name and not _hud.state.element_label(row).is_empty()
+	_check(named and _hud.state.element_label(99).is_empty(), "rifiniture: ogni riga della lista ha il nome del suo elemento (%s...)" % _hud.state.element_label(0))
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
@@ -1403,6 +1426,12 @@ func _bot_tick(delta: float) -> void:
 			# A velocità vera (video): una mossa diversa ogni volta, per far vedere tutte le famiglie.
 			if (not _check_mode or _bot_rotate) and affordable.size() > 1:
 				pick = 1 + (_bot_offers % (affordable.size() - 1))
+				# Se una mossa chiude ed è pagabile, quella.
+				if not _check_mode:
+					var closes: PackedByteArray = _last("choice_marks_offered")[1]
+					for choice: int in range(1, closes.size()):
+						if closes[choice] == 1 and affordable[choice] == 1:
+							pick = choice
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 			_auto_target()
 	var rings: Array[Array] = _all("hit_incoming")

@@ -15,6 +15,7 @@ text_off = "più forte con la carica"
 script = ExtResource("1")
 weight = 1
 role = 2
+act = 3
 text = "Spende la carica presa sottoterra: più ne hai, più fa male."
 damage = 24.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
