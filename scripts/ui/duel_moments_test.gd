@@ -4,9 +4,10 @@ extends Node
 ## All-Out, il turno del boss, metà vita, il finale, e duelli interi.
 ## --film=<cartella> non controlla niente: fotografa i momenti, per guardarli
 ## (serve uno schermo; con --only un momento solo).
+## Con --only=orders anche --kind=<genere> e --with=<mostri>.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
 ## --only=<pezzo> una parte sola (tools, entrance, closing, allout, boss, rage,
-## ending, whole).
+## ending, orders, whole).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
@@ -30,16 +31,26 @@ var _clock: float = 0.0
 var _pace: float = 1.0
 var _only: String = ""
 var _film: String = ""
+## Con --only=orders: un ordine solo (il suo genere) e quanti mostri (0 = tutti).
+var _kind: int = -1
+var _with: int = 0
 var _checks: int = 0
 var _failures: int = 0
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--only="):
 			_only = option.trim_prefix("--only=")
 		elif option.begins_with("--film="):
 			_film = option.trim_prefix("--film=")
+		elif option.begins_with("--kind="):
+			_kind = option.trim_prefix("--kind=").to_int()
+		elif option.begins_with("--with="):
+			_with = option.trim_prefix("--with=").to_int()
 	if not _film.is_empty():
 		await _film_all()
 		get_tree().quit()
@@ -62,6 +73,8 @@ func _ready() -> void:
 		await _check_rage()
 	if _part("ending"):
 		await _check_ending()
+	if _part("orders"):
+		await _check_orders()
 	if _part("whole"):
 		for count: int in [2, 3, 4]:
 			for hurried: bool in [false, true]:
@@ -184,7 +197,7 @@ func _check_entrance() -> void:
 		var seconds: float = _clock - from
 		_check("entrata: dura al massimo 3 secondi", seconds <= 3.0 + FRAME and seconds > 2.0, "%.2f s" % seconds)
 		_check("entrata: il nome una volta sola", _count("title_shown") == 1 and _count("boss_roared") == 1)
-		_check("entrata: arretra fino alla scelta", _camera.aim() == CONFIG.choice_shot and not _hud.state.entering and _cut().is_clear())
+		_check("entrata: arretra fino alla vista generale", _camera.aim().origin() == CONFIG.wide_shot and not _hud.state.entering and _cut().is_clear())
 		await _pause(0.4)
 		_check("entrata: tutti al loro posto", _settled(), _who_is_out())
 	# Invio la salta: subito, e a metà ruggito.
@@ -197,7 +210,7 @@ func _check_entrance() -> void:
 		_check("Invio dopo %.1f s: si sceglie quasi subito" % wait, _clock - pressed < 0.6, "%.2f s" % (_clock - pressed))
 		await _pause(0.7)
 		_check("Invio non sceglie anche la mossa", _count("action_confirmed") == 0 and _hud.state.is_choosing())
-		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim() == CONFIG.choice_shot and _settled(), _who_is_out())
+		_check("saltata: niente resta a metà", _cut().is_clear() and _camera.aim().origin() == CONFIG.wide_shot and _settled(), _who_is_out())
 		_check("saltata: il ruggito non arriva dopo", _count("boss_roared") == (1 if wait > 1.0 else 0))
 	# Senza aspettare la scena si sceglie subito.
 	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
@@ -267,7 +280,7 @@ func _check_closing() -> void:
 	_check("mossa doppia: un taglio solo", _count("cut_shown") == 1, "%d" % _count("cut_shown"))
 
 
-# Fa dire al duello che la voce choice di chi è in punta adesso chiude.
+# Fa dire al duello che la voce choice di chi ha la parola adesso chiude.
 func _mark_closing(choice: int) -> void:
 	var closes: PackedByteArray = PackedByteArray()
 	closes.resize(6)
@@ -400,12 +413,12 @@ func _check_fallen() -> void:
 	await _pause(0.6)
 	var low: float = _camera.unproject_position(_stage.figure_of(1).home).y
 	_check("KO: la fascia non lo copre", low < _cut().title_rect().position.y + 12.0, "piedi %.0f, fascia %.0f" % [low, _cut().title_rect().position.y])
-	_check("KO: la camera va su di lui", _camera.aim() == CONFIG.fallen_shot)
+	_check("KO: la camera va su di lui", _camera.aim().origin() == CONFIG.fallen_shot and _camera.aim().look_at.distance_to(_stage.place_of(1)) < 1.5)
 	_events.clear()
 	await _wait_for("boss_preparing")
-	_check("KO: in punta non ci resta", _stage.in_front() != 1)
+	_check("KO: il cerchio è passato a un altro", _stage.speaker() != 1)
 	await _pause(0.5)
-	_check("KO: steso al suo nuovo posto", _stage.figure_of(1).feet.distance_to(_stage.place_of(1)) < NEAR and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
+	_check("KO: steso dov'era", _stage.figure_of(1).feet.distance_to(CONFIG.places(3)[1]) < NEAR and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
 
 
 	await _open(3)
@@ -749,6 +762,55 @@ func _film_all() -> void:
 		await _shoot("ending2_lost", [0.05, 0.4, 0.9, 1.4, 2.0, 3.0])
 
 
+	if _part("orders"):
+		for order: DuelOrderData in _all_orders():
+			for count: int in [2, 3, 4]:
+				if _with > 0 and count != _with:
+					continue
+				await _give(order, count)
+				await _shoot("order%d_%d" % [order.kind, count], [0.15, 0.38, 0.65, 0.95, 1.25, 1.55])
+
+
+# --- Le scene degli ordini (docs/PIANO_ORDINI_DOMATORE.md, passo O3) ---
+
+# Tutti gli ordini che hanno una scena loro: quelli comuni e quelli delle classi.
+func _all_orders() -> Array[DuelOrderData]:
+	var out: Array[DuelOrderData] = []
+	out.assign(CONFIG_DUEL.tamer_orders)
+	for title: String in ["cacciatore", "stratega", "specialista"]:
+		out.append((load("res://data/classes/%s.tres" % title) as ClassData).duel_order)
+	return out.filter(func(order: DuelOrderData) -> bool: return order.kind != DuelOrderData.Kind.ALL_OUT and (_kind < 0 or order.kind == _kind))
+
+
+# Apre un duello dove l'ordine serve, e lo dà.
+func _give(order: DuelOrderData, count: int) -> void:
+	CONFIG_DUEL.set(&"orders", true)
+	await _open(count)
+	CONFIG_DUEL.set(&"orders", false)
+	_duel._orders.list = [order] as Array[DuelOrderData]
+	_duel._orders.begin_turn()
+	_duel.set("_focus", 40.0)
+	match order.kind:
+		DuelOrderData.Kind.RESCUE:
+			_duel._life[1] = 0.0
+			_duel._fighter_down[1] = 1
+			_stage.on_fighter_knocked_out(1)
+			await _pause(0.5)
+		DuelOrderData.Kind.SAME_ELEMENT:
+			_events.clear()
+			_duel.on_action_chosen(0)
+			await _wait_for("choices_offered")
+			await _pause(0.6)
+	_events.clear()
+	_duel.on_fighter_picked(count)
+	await _wait_for("orders_offered")
+	_hud.call("_set_overview", false)
+	await _pause(0.5)
+	if _film.is_empty():
+		_check("%s, %d: scegliendo l'ordine si vedono tutti" % [order.display_name, count], _nobody_fades(count))
+	_duel.on_action_chosen(0)
+
+
 # Una foto a ogni istante di times (secondi da adesso).
 func _shoot(title: String, times: Array) -> void:
 	var from: float = _clock
@@ -757,6 +819,66 @@ func _shoot(title: String, times: Array) -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_film, title, roundi(time * 100.0)])
+
+
+func _check_orders() -> void:
+	for order: DuelOrderData in _all_orders():
+		var title: String = order.display_name
+		for count: int in [2, 3, 4]:
+			await _give(order, count)
+			var from: float = _when("order_given")
+			_check("%s, %d mostri: l'ordine è dato" % [title, count], from >= 0.0)
+			if from < 0.0:
+				continue
+			var places: Array = _homes()
+			_check("%s: niente sfere in volo" % title, not _stage.sparks().flying())
+			var focus: float = _duel._focus
+			await _pause(0.3)
+			_check("%s, %d: chiama da vicino" % [title, count], _camera.aim().origin() == CONFIG.order_shot)
+			_check("%s, %d: nella chiamata nessuno sparisce" % [title, count], _nobody_fades(count))
+			_check("%s: gli effetti arrivano con la scena, non prima" % title, is_equal_approx(focus, _duel._focus) and not _duel._orders.given)
+			await _pause(0.4)
+			_check("%s: c'è una luce" % title, _stage.sparks().lit() > 0)
+			_check("%s: la camera è andata dove serve" % title, (_camera.aim().origin() == CONFIG.order_shot) == (order.kind == DuelOrderData.Kind.FOCUS))
+			_check("%s, %d: e nemmeno dopo" % [title, count], _nobody_fades(count))
+			await _wait_for("choices_offered", 1, 4.0)
+			var lasted: float = _when("choices_offered") - from
+			_check("%s, %d: dura %.2f s, al massimo 2" % [title, count, lasted], lasted > 0.8 and lasted <= 2.0)
+			_check("%s: l'effetto c'è" % title, _duel._orders.given)
+			_check("%s: nessuno ha cambiato posto" % title, _homes() == places)
+			if order.kind == DuelOrderData.Kind.RESCUE:
+				_check("Soccorri, %d: si è rialzato prima di tornare a scegliere" % count, _count("fighter_revived") == 1 and _stage.knocked_out_fighters().is_empty() and _stage.figure_of(1).fallen < 0.05, "%.2f" % _stage.figure_of(1).fallen)
+			await _pause(0.8)
+			_check("%s, %d: dopo stanno tutti dritti al loro posto" % [title, count], _settled(), _who_is_out())
+			_check("%s, %d: dopo si vedono tutti" % [title, count], _stage.standing().size() == count + 1 and Array(_stage.standing()).all(func(who: int) -> bool: return _stage.is_seen(who)))
+	# Con Invio tenuto la scena corre, e la mossa che usa l'ordine lo dice.
+	var boost: DuelOrderData = (load("res://data/classes/specialista.tres") as ClassData).duel_order
+	await _give(boost, 3)
+	await _wait_for("choices_offered")
+	var texts: PackedStringArray = _args("choice_boosts_offered")[0]
+	var with_order: int = -1
+	for k: int in texts.size():
+		if not texts[k].is_empty():
+			with_order = k
+	_check("dopo l'ordine una mossa ne approfitta", with_order > 0, str(texts))
+	_events.clear()
+	_hud.get("_popups").clear()
+	_duel.on_action_chosen(with_order)
+	await _wait_for("action_resolved")
+	var said: Array = (_hud.get("_popups") as Array).map(func(popup: Dictionary) -> String: return popup["text"])
+	_check("all'impatto si legge cosa ha dato l'ordine", said.has(texts[with_order]), str(said))
+
+
+# Il domatore e tutti i mostri si vedono per intero.
+func _nobody_fades(count: int) -> bool:
+	for who: int in range(DuelStage.TAMER, count):
+		if not _stage.is_seen(who) or _stage.figure_of(who).shown < 0.99:
+			return false
+	return true
+
+
+func _homes() -> Array:
+	return (_stage.get("_fighters") as Array).map(func(figure: DuelFigure) -> Vector3: return figure.home) + [_stage.figure_of(DuelStage.TAMER).home]
 
 
 # --- Il duello di prova ---

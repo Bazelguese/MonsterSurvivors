@@ -3,17 +3,21 @@ extends Node
 ## con --duel, passo V11 della vita dei mostri). Lo aggiunge la partita
 ## automatica alla radice dell'albero, così resta vivo quando si apre la scena
 ## del duello (scenes/boss_duel_run.tscn). Lì gioca coi tasti, come una persona:
-## - guarda i mostri che devono ancora agire (D): se uno ha una riga accesa
-##   ("CHIUDE!") usa quella;
+## - nella vista generale guarda i mostri che devono ancora agire (D): se uno ha
+##   una riga accesa ("CHIUDE!") gli va addosso (Invio) e usa quella;
 ## - altrimenti sceglie coi tasti 1-6: l'All-Out (Q) quando è pieno; poi la mossa
 ##   pagabile col confronto migliore (debole > neutro > resiste), a parità prima
 ##   chi prepara, poi chi spinge, e cambiando mossa ogni volta; l'attacco base
 ##   se non può pagare niente;
+## - quando tocca al domatore dà un ordine: Soccorri se qualcuno è a terra, quello
+##   della classe, Concentrati; "Passa al boss" se non ne serve nessuno;
 ## - nella lista "su chi?" di una Difesa sceglie un mostro a terra (la cura lo
 ##   rialza), altrimenti il primo bersaglio dove serve; se non serve a nessuno,
 ##   Indietro e attacco base;
-## - a ogni colpo del boss para (Spazio) poco prima che arrivi; con miss_every
-##   a N lascia passare un colpo ogni N (per vedere i mostri feriti e i KO).
+## - quando il boss annuncia un attacco fa intervenire il mostro e la mossa che
+##   salvano di più (guarda tutti con D), coi tasti 1-5;
+## - all'anello sul domatore preme Spazio poco prima che si chiuda; con miss_every
+##   a N lascia passare un intervento e un anello ogni N (per vedere feriti e KO).
 ## Scrive nel pannello Output cosa succede: "[duello bot 12.3 s] ...".
 ## Solo per le prove: non è nel gioco.
 class_name DuelAutoplayBot
@@ -34,6 +38,13 @@ var _duel: DuelSystem
 var _elapsed: float = 0.0
 var _choose_at: float = -1.0
 var _target_at: float = -1.0
+## Interventi: quando scegliere, le voci di ogni mostro già guardato, chi è scelto.
+var _help_at: float = -1.0
+var _help_rows: Dictionary = {}
+var _helper: int = -1
+var _help_count: int = 0
+var _helps_asked: int = 0
+var _helps_done: int = 0
 var _presses: PackedFloat32Array = PackedFloat32Array()
 var _offers: int = 0
 var _rings: int = 0
@@ -42,6 +53,11 @@ var _matchups: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()
 var _target_usable: PackedByteArray = PackedByteArray()
 var _charge_full: bool = false
+## Gli ordini del domatore: le voci offerte (vuote = tocca a un mostro), se in
+## questo giro si può ancora darne uno, e quanti ne ha dati.
+var _order_rows: Array[DuelOrders.Row] = []
+var _can_order: bool = false
+var _orders: PackedStringArray = PackedStringArray()
 ## Ruoli e righe accese dell'ultima offerta, chi può agire, chi è già stato guardato.
 var _roles: PackedInt32Array = PackedInt32Array()
 var _closes: PackedByteArray = PackedByteArray()
@@ -91,6 +107,9 @@ func _process(delta: float) -> void:
 	if _target_at >= 0.0 and _elapsed >= _target_at:
 		_target_at = -1.0
 		_choose_target()
+	if _help_at >= 0.0 and _elapsed >= _help_at:
+		_help_at = -1.0
+		_choose_help()
 	while not _presses.is_empty() and _presses[0] <= _elapsed:
 		_presses.remove_at(0)
 		_tap(KEY_SPACE)
@@ -103,7 +122,17 @@ func _hook(duel: DuelSystem) -> void:
 		_round = round_number
 		if side == DuelSystem.Side.BOSS:
 			_log("giro %d: tocca al boss" % round_number))
-	_duel.who_can_act_changed.connect(func(can_act: PackedByteArray, _current: int) -> void: _can_act = can_act.count(1))
+	_duel.who_can_act_changed.connect(func(can_act: PackedByteArray, _current: int) -> void: 
+		var count: int = _duel.fighter_count()
+		_can_act = can_act.slice(0, count).count(1)
+		_can_order = can_act.size() > count and can_act[count] == 1)
+	_duel.orders_offered.connect(func(rows: Array[DuelOrders.Row]) -> void:
+		_order_rows = rows
+		_choose_at = _elapsed + THINK_SECONDS)
+	_duel.order_given.connect(func(order: DuelOrderData, target: int, _element: TypeData) -> void:
+		_orders.append("%s al giro %d" % [order.display_name, _round])
+		_log("ORDINE: %s%s" % [order.display_name, " su %s" % _name(target - 1) if target > 0 else ""]))
+	_duel.order_active_changed.connect(func(text: String) -> void: _log("ordine attivo: %s" % (text if not text.is_empty() else "nessuno")))
 	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
 		_roles = roles
 		_closes = closes)
@@ -113,7 +142,21 @@ func _hook(duel: DuelSystem) -> void:
 	_duel.choices_offered.connect(_on_choices_offered)
 	_duel.support_targets_offered.connect(_on_targets_offered)
 	_duel.all_out_changed.connect(func(charge: float, maximum: float) -> void: _charge_full = charge >= maximum)
-	_duel.hit_incoming.connect(func(_hit: int, seconds: float, _c: Color) -> void:
+	_duel.interveners_changed.connect(func(can: PackedByteArray, _done: PackedByteArray, _current: int) -> void: _help_count = can.count(1))
+	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
+		_helper = fighter
+		_help_rows[fighter] = rows
+		_help_at = _elapsed + (THINK_SECONDS if _help_rows.size() == 1 else THINK_SECONDS * 0.4))
+	_duel.intervention_confirmed.connect(func(fighter: int, choice: int, _style: int, _e: TypeData, _aimed: int) -> void:
+		if fighter >= 0:
+			_helps_done += 1
+			_log("INTERVIENE %s: %s" % [_name(fighter), (_help_rows[fighter][choice] as DuelInterventions.Row).title])
+		else:
+			_log("nessuno interviene")
+		_help_rows.clear())
+	_duel.special_warned.connect(func(attack: BossAttackData, active: bool) -> void: _log("attacco speciale %s: %s" % [attack.display_name, "si carica" if active else "passato o perso"]))
+	_duel.tamer_ring_ended.connect(func(ring: int, on_time: bool) -> void: _log("anello sul domatore (%s): %s" % ["ultima salvezza" if ring == DuelSystem.Ring.LAST_STAND else "speciale", "a tempo" if on_time else "fuori tempo"]))
+	_duel.tamer_ring_started.connect(func(_ring: int, seconds: float, _c: Color) -> void:
 		_rings += 1
 		if miss_every <= 0 or _rings % miss_every != 0:
 			_presses.append(_elapsed + maxf(seconds - PARRY_AT, 0.0)))
@@ -169,11 +212,19 @@ func _on_duel_started(setup: DuelSetup, _boss: BossData) -> void:
 	_log("SQUADRA NEL DUELLO: %s; domatore %d/%d, Focus %.0f, All-Out %.0f" % ["; ".join(lines), setup.tamer_hp, setup.tamer_max_hp, setup.focus, setup.all_out_charge])
 
 
+# Dalla vista generale si va addosso al mostro scelto, come farebbe una persona.
+func _go_near() -> void:
+	var huds: Array[Node] = get_tree().root.find_children("*", "DuelHud", true, false)
+	if not huds.is_empty() and (huds[0] as DuelHud).state.picks_who():
+		_tap(KEY_ENTER)
+
+
 func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
 	_offers += 1
 	_names = names
 	_matchups = matchups
 	_affordable = affordable
+	_order_rows = []
 	_choose_at = _elapsed + THINK_SECONDS
 
 
@@ -183,22 +234,28 @@ func _on_targets_offered(_fighter: int, _choice: int, _names_now: PackedStringAr
 
 
 func _choose() -> void:
-	if _charge_full:
+	# L'All-Out è l'ordine del giro: se è già dato, aspetta.
+	if _charge_full and (_can_order or not _duel.config.orders):
 		_tap(KEY_Q)
+		return
+	if not _order_rows.is_empty():
+		_choose_order()
 		return
 	var best: int = 0
 	var lit: int = _closes.find(1)
 	if not _force_base and lit > 0:
 		_looked = 0
 		_moves_used += 1
+		_go_near()
 		_tap(PICK_KEYS[mini(lit, PICK_KEYS.size() - 1)])
 		return
 	# Nessuna chiusura qui: guarda gli altri prima di decidere.
 	_looked += 1
-	if not _force_base and _looked <= _can_act and _can_act > 1:
+	if not _force_base and _looked <= _can_act + int(_can_order) and _can_act + int(_can_order) > 1:
 		_tap(KEY_D)
 		return
 	_looked = 0
+	_go_near()
 	if _force_base:
 		_force_base = false
 		_base_attacks += 1
@@ -220,6 +277,73 @@ func _choose() -> void:
 	else:
 		_moves_used += 1
 	_tap(PICK_KEYS[mini(best, PICK_KEYS.size() - 1)])
+
+
+# Un ordine da persona: prima chi è a terra, poi quello della classe se serve
+# adesso; Concentrati quando il Focus manca, o se i mostri hanno finito.
+func _choose_order() -> void:
+	var pick: int = -1
+	var best: int = 0
+	for k: int in _order_rows.size():
+		var row: DuelOrders.Row = _order_rows[k]
+		if not row.usable:
+			continue
+		var score: int = 1
+		if row.order != null:
+			match row.order.kind:
+				DuelOrderData.Kind.RESCUE:
+					score = 5
+				DuelOrderData.Kind.FOCUS:
+					score = 4 if _duel._focus < 30.0 else (2 if _can_act == 0 else 0)
+				_:
+					score = 3
+		if score > best:
+			best = score
+			pick = k
+	_order_rows = []
+	if pick < 0:
+		# Adesso non serve: si torna ai mostri.
+		_tap(KEY_D)
+		return
+	_go_near()
+	_tap(PICK_KEYS[mini(pick, PICK_KEYS.size() - 1)])
+
+
+# Guarda le voci di tutti quelli che possono intervenire, poi va da chi ha la
+# migliore e la sceglie.
+func _choose_help() -> void:
+	if _help_rows.size() < _help_count:
+		_tap(KEY_D)
+		return
+	_helps_asked += 1
+	if miss_every > 0 and _helps_asked % miss_every == 0:
+		_tap(PICK_KEYS[0])
+		return
+	var best: Vector2i = Vector2i(_helper, 0)
+	var best_score: float = -INF
+	for fighter: int in _help_rows:
+		var rows: Array[DuelInterventions.Row] = _help_rows[fighter]
+		for k: int in rows.size():
+			if rows[k].usable and _worth(rows[k].outcome) > best_score:
+				best_score = _worth(rows[k].outcome)
+				best = Vector2i(fighter, k)
+	if best.x != _helper:
+		# Le voci restano quelle: al giro dopo si è un passo più vicini.
+		_helps_asked -= 1
+		_tap(KEY_D)
+		return
+	_tap(PICK_KEYS[best.y])
+
+
+func _worth(end: DuelInterventions.Outcome) -> float:
+	var out: float = end.boss_damage * 0.5 - end.falls.size() * 200.0
+	for who: int in end.losses:
+		out -= end.losses[who] * (1.5 if who == 0 else 1.0)
+	for who: int in end.shields:
+		out += end.shields[who] * 0.5
+	for who: int in end.heals:
+		out += end.heals[who] * 0.7
+	return out
 
 
 # Bersaglio della Difesa: un mostro a terra, poi il primo dove serve.
@@ -260,7 +384,9 @@ func _on_duel_ended(won: bool) -> void:
 	_ended_at = _elapsed
 	_log("DUELLO FINITO: %s al giro %d" % ["VITTORIA" if won else "sconfitta", _round])
 	_log("colpi del boss: %d parati, %d schivati, %d presi, %d annullati da uno scudo, %d su sé stesso; attacchi sui mostri %d" % [_parried, _dodged, _taken, _blocked, _self_hits, _monster_hits])
+	_log("interventi: %d su %d attacchi" % [_helps_done, _helps_asked])
 	_log("mosse %d (%d chiudono), attacchi base %d, All-Out %d; stati visti: %s" % [_moves_used, _closed, _base_attacks, _all_outs, ", ".join(_states_seen.keys()) if not _states_seen.is_empty() else "nessuno"])
+	_log("ordini: %s" % ("; ".join(_orders) if not _orders.is_empty() else "nessuno"))
 	_log("KO: %s; rialzi: %s; medusa: %s" % ["; ".join(_knockouts) if not _knockouts.is_empty() else "nessuno",
 			"; ".join(_revives) if not _revives.is_empty() else "nessuno", "; ".join(_saves) if not _saves.is_empty() else "niente"])
 

@@ -292,6 +292,9 @@ func _crowd(horde: Node, at: Vector2, tamer: Vector2, move: TechniqueData) -> vo
 # --- Il duello --------------------------------------------------------------------
 
 func _record_duel(path: String) -> void:
+	# Qui si filma la mossa: nel turno del boss nessuno deve scegliere chi interviene.
+	DUEL_CONFIG.set(&"interventions", false)
+	DUEL_CONFIG.set(&"orders", false)
 	var move: TechniqueData = load(path)
 	var scene: Node = DUEL.instantiate()
 	add_child(scene)

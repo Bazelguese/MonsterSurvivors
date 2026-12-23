@@ -1,7 +1,7 @@
 extends Node
 ## Prova della regia del duello (docs/PIANO_REGIA_DUELLO.md, passo G2), con la
-## scena vera e il tempo della scena: chi ha la parola sta in punta, chi c'era
-## prende il suo posto, coi colpi in arrivo la camera è ferma, ogni azione sta
+## scena vera e il tempo della scena: nessuno cambia mai posto, chi ha la parola
+## lo dicono cerchio, filo e un piccolo zoom, coi colpi in arrivo la camera è ferma, ogni azione sta
 ## dentro la sua durata massima, un duello intero va da solo fino in fondo.
 ## Opzione dopo "--": --quit-at-end (codice 1 se qualcosa non va).
 
@@ -30,6 +30,9 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	# Niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	await _check_choice()
@@ -82,31 +85,78 @@ func _squad(count: int, stage: int) -> DuelSetup:
 	return setup
 
 
+# L'inquadratura è quella dei dati, portata alle spalle di who.
+func _follows(view: DuelShot, plain: DuelShot, who: int) -> bool:
+	var wanted: DuelShot = _stage.config.follow(plain, _stage.place_of(who), _stage.figure_of(who).side)
+	return view.eye().is_equal_approx(wanted.eye()) and is_equal_approx(view.turn, wanted.turn)
+
+
 # --- La scelta ---
 
 func _check_choice() -> void:
 	await _open(3)
 	await _wait_for("choices_offered", 1)
 	await _pause(0.6)
-	_check("chi sceglie per primo è in punta", _at_front(0))
+	_check("cerchio e filo sono su chi sceglie per primo", _is_lit(0))
 	_check("chi aspetta è più scuro, lui no", _tint(0) == Color.WHITE and _tint(1) == _stage.config.waiting_tint and _tint(2) == _stage.config.waiting_tint)
+	# La vista generale: tutti, sporta verso chi si sta guardando.
+	_check("generale: si vedono tutti", _all_seen())
+	for who: int in 3:
+		var view: DuelShot = _camera.aim()
+		_check("generale: la camera si sporge verso il %d" % (who + 1), _stage.speaker() == who and view.origin() == _stage.config.wide_shot and view.look_at.distance_to(_stage.config.leaning(_stage.place_of(who)).look_at) < NEAR, _where())
+		_duel.on_fighter_selected(1)
+		await _pause(0.5)
+	# Invio: addosso a lui, spariscono gli altri. Esc: tornano.
+	_stage.on_overview_changed(false)
+	_check("addosso: gli altri non spariscono di colpo", _stage.figure_of(1).shown > 0.5)
+	await _pause(0.6)
+	_check("addosso: si vede solo lui", _only_seen(0), _where())
+	_stage.on_overview_changed(true)
+	await _pause(0.4)
+	_check("Esc: si rivedono tutti", _all_seen() and _camera.aim().origin() == _stage.config.wide_shot)
+	_stage.on_overview_changed(false)
+	await _pause(0.6)
+	# A chi serve la voce: il boss (resta), un compagno, il domatore, tutti.
+	_stage.on_choice_aims_offered(PackedInt32Array([DuelSystem.AIM_BOSS, 2, 0, DuelSystem.AIM_SQUAD, DuelSystem.AIM_BOSS]))
+	_stage.on_row_watched(0)
+	var before: DuelShot = _camera.aim()
+	_stage.on_row_watched(4)
+	_check("una voce sul boss: la camera non si muove", _camera.aim() == before)
+	_stage.on_row_watched(1)
+	await _pause(0.5)
+	_check("una voce per il compagno: la camera va da lui", _follows(_camera.aim(), _stage.config.choice_shot, 1) and _only_seen(1), _where())
+	# Il domatore si guarda sempre con tutti attorno (Davide, 2026-12-23).
+	_stage.on_row_watched(2)
+	await _pause(0.5)
+	_check("una voce per il domatore: la camera va da lui, e si vedono tutti", _camera.aim() == _stage.config.order_shot and _all_seen(), _where())
+	_stage.on_row_watched(3)
+	await _pause(0.5)
+	_check("una voce per tutti: si allarga", _camera.aim().origin() == _stage.config.wide_shot and _all_seen())
+	_stage.on_row_watched(0)
+	await _pause(0.5)
+	_check("di nuovo sul boss: torna su chi agisce", _follows(_camera.aim(), _stage.config.choice_shot, 0) and _only_seen(0))
 	_duel.on_fighter_selected(1)
-	var top: float = 0.0
-	var pushed: float = 0.0
+	var moved: float = 0.0
 	for k: int in 60:
 		await get_tree().process_frame
-		top = maxf(top, _stage.figure_of(1).lift)
-		pushed = maxf(pushed, (_camera.get("_push_left") as float))
-	_check("cambio: il nuovo salta in punta", _at_front(1) and top > _stage.config.hop_height * 0.8, "alto %.2f" % top)
-	_check("cambio: la camera dà una spinta", pushed > 0.0)
+		moved = maxf(moved, _farthest_from_place())
+	_check("cambio: nessuno si muove dal suo posto", moved < NEAR, "%.2f" % moved)
+	_check("cambio: cerchio e filo vanno sul nuovo", _is_lit(1))
+	for who: int in [2, 0, 1]:
+		_duel.on_fighter_selected(1)
+		await _pause(0.7)
+		var view: DuelShot = _camera.aim()
+		var plain: DuelShot = _stage.config.choice_shot
+		_check("tocca al %d: cerchio e filo su di lui" % (who + 1), _stage.speaker() == who and _is_lit(who), _where())
+		_check("tocca al %d: la camera va alle sue spalle" % (who + 1), view.origin() == plain and _follows(view, plain, who))
 	_check("cambio: ora è lui quello chiaro", _tint(1) == Color.WHITE and _tint(0) == _stage.config.waiting_tint)
-	# A / D premuti più in fretta dei salti.
+	# A / D a raffica.
 	for k: int in 7:
 		_duel.on_fighter_selected(1)
 		await _pause(0.07)
 	await _pause(0.7)
 	_check("A / D a raffica: ognuno al suo posto, posti diversi", _all_home() and _all_apart())
-	_check("e in punta c'è chi sta scegliendo", _stage.in_front() == _duel.get("_actor") as int)
+	_check("e il cerchio è su chi sta scegliendo", _is_lit(_duel.get("_actor") as int))
 	var still: int = 0
 	var last: Transform3D = _camera.transform
 	for k: int in 120:
@@ -127,18 +177,18 @@ func _check_action() -> void:
 	await _pause(0.6)
 	for case: Array in [["attacco base", 0, BASE_MAX], ["mossa", 1, MOVE_MAX]]:
 		_events.clear()
-		var who: int = _stage.in_front()
+		var who: int = _stage.speaker()
 		var from: float = _clock
 		_duel.on_action_chosen(case[1])
 		_check("%s: il domatore dà l'ordine" % case[0], _sprite(-1) == _stage.config.tamer_order)
 		_check("%s: il colpo aspetta che il mostro arrivi" % case[0], _times("action_resolved") == 0)
 		await _wait_for("action_resolved", 1)
 		var boss: DuelFigure = _stage.get("_boss")
-		# Chi fa un assalto è dal boss, chi tira da lontano è rimasto in punta.
+		# Chi fa un assalto è dal boss, chi tira da lontano è rimasto al suo posto.
 		var move: TechniqueData = _stage.move_of(who, case[1])
 		var runs: bool = _stage.config.act_of(move) in [DuelMoveData.Act.ASSAULT, DuelMoveData.Act.LEAP]
 		var gap: float = _stage.figure_of(who).feet.distance_to(boss.home)
-		_check("%s: quando il numero nasce il mostro è %s" % [case[0], "dal boss" if runs else "in punta"], gap < 4.5 if runs else _stage.figure_of(who).feet.distance_to(_stage.config.front()) < 1.2, "%.1f" % gap)
+		_check("%s: quando il numero nasce il mostro è %s" % [case[0], "dal boss" if runs else "al suo posto"], gap < 4.5 if runs else _stage.figure_of(who).feet.distance_to(_stage.place_of(who)) < 1.2, "%.1f" % gap)
 		await get_tree().process_frame
 		var good: bool = _camera.aim() == _stage.config.impact_shot and case[1] > 0
 		var limit: float = GOOD_MAX if good else case[2]
@@ -146,7 +196,8 @@ func _check_action() -> void:
 		var took: float = _clock - from
 		_check("%s: dura al massimo %.1f s" % [case[0], limit], took <= limit + FRAME, "%.2f" % took)
 		await _pause(0.7)
-		_check("%s: poi tocca al prossimo, in punta" % case[0], _stage.in_front() != who and _all_home() and _all_apart())
+		_check("%s: poi tocca al prossimo" % case[0], _stage.speaker() != who and _is_lit(_stage.speaker()) and _all_home() and _all_apart())
+		_check("%s: e si rivedono tutti" % case[0], _all_seen())
 		_check("%s: il domatore è di nuovo in attesa" % case[0], _sprite(-1) == _stage.config.tamer_idle)
 
 
@@ -165,7 +216,8 @@ func _check_boss_turn() -> void:
 		seen.append(target)
 		await _wait_for("boss_attack_started", 1)
 		_check("preparazione: al massimo %.1f s" % PREPARE_MAX, _when("boss_attack_started") - _when("boss_preparing") <= PREPARE_MAX + FRAME, "%.2f" % (_when("boss_attack_started") - _when("boss_preparing")))
-		_check("bersaglio %d: è in punta prima del primo anello" % target, _at_front(target))
+		_check("bersaglio %d: ha il cerchio sotto prima del primo anello" % target, _is_lit(target), _where())
+		_check("bersaglio %d: la camera è alle sue spalle" % target, _camera.aim().origin() == _stage.config.defense_shot and _follows(_camera.aim(), _stage.config.defense_shot, target))
 		_check("bersaglio %d: il boss ha gli occhi accesi" % target, (_stage.get("_boss") as DuelFigure).material_override.get("shader_parameter/eye_glow") > _stage.corruption.eye_glow)
 		# Da qui all'ultimo colpo la camera non si muove di un millimetro, neanche
 		# se i colpi vanno a segno.
@@ -181,10 +233,10 @@ func _check_boss_turn() -> void:
 	_events.clear()
 	await _wait_for("choices_offered", 1)
 	await _pause(0.7)
-	_check("finito il turno del boss: il domatore è dietro alla squadra", _stage.place_of(-1).is_equal_approx(_stage.config.tamer_at) and _all_home() and _all_apart(), _where())
+	_check("finito il turno del boss: tutti dove erano all'inizio", _all_home() and _all_apart(), _where())
 
 
-# Il bersaglio va KO: resta steso, e lascia la punta a chi viene dopo.
+# Il bersaglio va KO: resta steso dov'è, il cerchio passa a chi viene dopo.
 func _check_knocked_out() -> void:
 	await _open(3, 2, 1)
 	await _finish_player_turn()
@@ -195,11 +247,11 @@ func _check_knocked_out() -> void:
 	_check("KO: è steso", _stage.figure_of(target).fallen == 1.0)
 	_stage.on_boss_target_changed((target + 1) % 3)
 	await _pause(0.6)
-	_check("KO: lascia la punta", _at_front((target + 1) % 3) and _all_home() and _all_apart())
-	_check("KO: e nel ventaglio resta steso e spento", _stage.figure_of(target).fallen == 1.0 and _stage.figure_of(target).lift == 0.0 and _tint(target) == DuelStage.KO_TINT)
+	_check("KO: il cerchio passa al prossimo", _is_lit((target + 1) % 3) and _all_home() and _all_apart())
+	_check("KO: e al suo posto resta steso e spento", _stage.figure_of(target).fallen == 1.0 and _stage.figure_of(target).lift == 0.0 and _tint(target) == DuelStage.KO_TINT)
 
 
-# La talpa sottoterra: resta il mucchietto, che va dove va lei.
+# La talpa sottoterra: al suo posto resta il mucchietto.
 func _check_mole() -> void:
 	await _open(3)
 	await _wait_for("choices_offered", 1)
@@ -207,10 +259,10 @@ func _check_mole() -> void:
 	await _pause(0.5)
 	_check("sottoterra: non si vede", not _stage.figure_of(0).visible)
 	var mounds: Dictionary = _stage.get("_mounds")
-	_check("sottoterra: al suo posto c'è un mucchietto", mounds.has(0) and (mounds[0] as DuelFigure).home.is_equal_approx(_stage.config.front()))
+	_check("sottoterra: al suo posto c'è un mucchietto", mounds.has(0) and (mounds[0] as DuelFigure).home.is_equal_approx(_stage.place_of(0)))
 	_duel.on_fighter_selected(1)
 	await _pause(0.7)
-	_check("il mucchietto la segue nel ventaglio", (mounds[0] as DuelFigure).feet.distance_to(_stage.place_of(0)) < NEAR and not _stage.place_of(0).is_equal_approx(_stage.config.front()))
+	_check("tocca a un altro: il mucchietto resta lì", (mounds[0] as DuelFigure).feet.distance_to(_stage.config.places(3)[0]) < NEAR)
 	_stage.on_fighter_dug(0, false)
 	await _pause(0.5)
 	_check("quando esce il mucchietto sparisce", mounds.is_empty() and _stage.figure_of(0).visible and _stage.figure_of(0).depth == 0.0)
@@ -222,13 +274,13 @@ func _check_mole() -> void:
 		_stage.on_action_confirmed(0, 0, null, hits_boss)
 		await _pause(0.8)
 		_check("esce %s: si vede tutta" % ("e colpisce" if hits_boss else "con una mossa di sostegno"), _stage.figure_of(0).visible and _stage.figure_of(0).depth == 0.0, "sottoterra %.2f" % _stage.figure_of(0).depth)
-	# Chi si rialza e subito cambia posto torna in piedi.
+	# Chi si rialza e subito è il bersaglio torna in piedi.
 	_stage.on_fighter_knocked_out(1)
 	await _pause(0.6)
 	_stage.on_fighter_revived(1)
 	_stage.on_boss_target_changed(1)
 	await _pause(0.8)
-	_check("rialzato e subito in punta: è in piedi", _stage.figure_of(1).fallen == 0.0, "%.2f" % _stage.figure_of(1).fallen)
+	_check("rialzato e subito bersaglio: è in piedi", _stage.figure_of(1).fallen == 0.0, "%.2f" % _stage.figure_of(1).fallen)
 
 
 # R nel mezzo di una scena: si riparte puliti.
@@ -248,7 +300,7 @@ func _check_restart() -> void:
 		_camera = _stage.get("_camera")
 		await _wait_for("choices_offered", 1)
 		await _pause(0.7)
-		_check("ricominciare da %s: tutto al suo posto" % moment, _at_front(0) and _all_home() and _all_apart() and not _camera.is_held())
+		_check("ricominciare da %s: tutto al suo posto" % moment, _is_lit(0) and _all_home() and _all_apart() and not _camera.is_held())
 		_check("ricominciare da %s: niente avanza dalla scena di prima" % moment, _times("action_resolved") == 0 and _times("boss_attack_started") == 0 and _times("choices_offered") == 1)
 
 
@@ -267,7 +319,7 @@ func _check_whole_duel(count: int) -> void:
 			_events.clear()
 			longest = maxf(longest, _clock - waiting_since)
 			await _pause(0.45)
-			if not (_at_front(_stage.in_front()) and _stage.in_front() == _duel.get("_actor") as int and _all_home() and _all_apart()):
+			if not (_is_lit(_stage.speaker()) and _stage.speaker() == _duel.get("_actor") as int and _all_home() and _all_apart()):
 				lost += 1
 				print(_where())
 			_duel.on_fighter_selected([0, 1, -1].pick_random())
@@ -329,8 +381,22 @@ func _last_args(what: String) -> Array:
 	return [0]
 
 
-func _at_front(who: int) -> bool:
-	return _stage.in_front() == who and _stage.figure_of(who).feet.distance_to(_stage.config.front()) < NEAR
+# Il cerchio è sotto who, e il filo arriva al suo bordo (sotto al domatore no).
+func _is_lit(who: int) -> bool:
+	var front: DuelFront = _stage.get("_front")
+	var place: Vector3 = _stage.place_of(who)
+	var ends: float = front.thread_end().distance_to(place)
+	return _stage.speaker() == who and front.spot().distance_to(place) < 0.05 and (who < 0 or absf(ends - _stage.config.front_radius) < 0.1)
+
+
+# Quanto è lontano dal posto dei dati chi se n'è allontanato di più.
+func _farthest_from_place() -> float:
+	var places: PackedVector3Array = _stage.config.places((_stage.get("_fighters") as Array).size())
+	var far: float = _stage.figure_of(-1).feet.distance_to(_stage.config.tamer_at)
+	for i: int in places.size():
+		var figure: DuelFigure = _stage.figure_of(i)
+		far = maxf(far, maxf(figure.feet.distance_to(places[i]), figure.lift))
+	return far
 
 
 func _everyone() -> Array[DuelFigure]:
@@ -339,8 +405,18 @@ func _everyone() -> Array[DuelFigure]:
 	return all
 
 
+# Si vedono tutti; oppure solo who (l'ombra compresa, che è un pezzo di lui).
+func _all_seen() -> bool:
+	return _everyone().all(func(figure: DuelFigure) -> bool: return figure.shown == 1.0)
+
+
+func _only_seen(who: int) -> bool:
+	return range(-1, (_stage.get("_fighters") as Array).size()).all(func(i: int) -> bool: return _stage.figure_of(i).shown == (1.0 if i == who else 0.0))
+
+
+# Tutti fermi al loro posto, che è ancora quello dei dati.
 func _all_home() -> bool:
-	return _everyone().all(func(figure: DuelFigure) -> bool: return figure.feet.distance_to(figure.home) < NEAR and figure.lift < NEAR)
+	return _farthest_from_place() < NEAR and _everyone().all(func(figure: DuelFigure) -> bool: return figure.feet.distance_to(figure.home) < NEAR and figure.lift < NEAR)
 
 
 func _all_apart() -> bool:
@@ -354,7 +430,7 @@ func _all_apart() -> bool:
 
 # Chi è dove, per capire cosa non va.
 func _where() -> String:
-	var texts: PackedStringArray = PackedStringArray(["punta %d, sceglie %d" % [_stage.in_front(), _duel.get("_actor")]])
+	var texts: PackedStringArray = PackedStringArray(["parola a %d, sceglie %d" % [_stage.speaker(), _duel.get("_actor")]])
 	for figure: DuelFigure in _everyone():
 		texts.append("%s casa %s piedi %s alto %.2f" % [figure.name, figure.home, figure.feet, figure.lift])
 	return " | ".join(texts)

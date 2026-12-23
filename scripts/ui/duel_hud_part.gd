@@ -14,6 +14,9 @@ const BOSS_LIFE: Color = Color(1.0, 0.2, 0.3)
 const FOCUS: Color = Color(0.4, 0.74, 1.0)
 const SHIELD: Color = Color(0.5, 0.82, 1.0)
 const OUTLINE: float = 0.22
+## L'occhio del boss su chi è nel mirino.
+const EYE: Color = Color(1.0, 0.16, 0.24)
+const LID_POINTS: int = 14
 
 var state: DuelHudState
 var config: DuelHudConfig
@@ -24,6 +27,11 @@ var _texts: Array[Dictionary] = []
 var _at: Transform2D = Transform2D.IDENTITY
 ## La voce che si sta disegnando (-1 = nessuna).
 var _row: int = -1
+## L'orologio dei bordi, a scatti, e quanto sono agitati (1 = è appena successo
+## qualcosa).
+var _clock: float = 0.0
+var _tick: float = 0.0
+var _stir: float = 0.0
 
 
 func setup(new_state: DuelHudState, new_config: DuelHudConfig) -> void:
@@ -104,6 +112,44 @@ func area() -> Rect2:
 	return out
 
 
+# --- I bordi degli elementi ---
+
+# Fa andare i bordi: a scatti, e più piano man mano che si calmano.
+func _run_edges(delta: float) -> void:
+	_stir = maxf(_stir - delta / maxf(config.stir_seconds, 0.01), 0.0)
+	_tick += delta
+	var step: float = 1.0 / maxf(config.edge_fps, 1.0)
+	if _tick >= step and _edge_force() > 0.0:
+		_clock += _tick
+		_tick = 0.0
+		queue_redraw()
+
+
+func _edge_force() -> float:
+	return config.edge_motion * lerpf(config.edge_rest, 1.0, _stir)
+
+
+# Il bordo attorno a un riquadro: ink = il filo.
+func _edge_around(edge: DuelEdge, rect: Rect2, skew: float, color: Color, ink: Color, width: float) -> void:
+	if edge != null:
+		DuelEdgeBrush.around(self, edge, rect, skew, color, ink, width, _clock, _edge_force())
+
+
+# La punta di una striscia, sul suo lato sinistro.
+func _edge_tip(edge: DuelEdge, rect: Rect2, skew: float, color: Color, ink: Color, width: float, late: float = 0.0) -> void:
+	if edge == null:
+		return
+	var corners: PackedVector2Array = ElectricUi.shape(rect, skew * 0.5)
+	for paint: Color in ([ink, color] as Array[Color]):
+		DuelEdgeBrush.fringe(self, edge, edge.tip, corners[3], corners[0], edge.tip_depth, paint, width if paint == ink else 0.0, _clock + late, _edge_force())
+
+
+# Da 0 a 1 passando un po' oltre il segno (snap = 0: senza).
+static func _spring(share: float, snap: float) -> float:
+	var t: float = clampf(share, 0.0, 1.0) - 1.0
+	return 1.0 + (snap + 1.0) * t * t * t + snap * t * t
+
+
 # --- Strumenti di disegno ---
 
 # Da qui in poi si disegna attorno a at, girato di tanti gradi.
@@ -160,11 +206,11 @@ func _tag(at: Vector2, value: String, color: Color, text_size: int = 18, align: 
 
 
 # Le tacche: rombi pieni e vuoti da at (il centro del primo). Torna la larghezza.
-func _notches(at: Vector2, full: int, total: int, radius: float, color: Color) -> float:
+func _notches(at: Vector2, full: int, total: int, radius: float, color: Color, empty: Color = Color(INK, 0.85), edge: Color = CREAM) -> float:
 	var step: float = radius * 2.7
 	for k: int in total:
-		var points: PackedVector2Array = _diamond(at + Vector2(step * k, 0.0), radius, color if k < full else Color(INK, 0.85))
-		ElectricUi.outline(self, points, CREAM if k < full else GREY, maxf(radius * 0.2, 1.5))
+		var points: PackedVector2Array = _diamond(at + Vector2(step * k, 0.0), radius, color if k < full else empty)
+		ElectricUi.outline(self, points, edge if k < full else GREY, maxf(radius * 0.2, 1.5))
 	return step * total
 
 
@@ -173,3 +219,25 @@ func _diamond(center: Vector2, radius: float, color: Color) -> PackedVector2Arra
 	var points: PackedVector2Array = PackedVector2Array([center + Vector2(0.0, -radius), center + Vector2(radius, 0.0), center + Vector2(0.0, radius), center + Vector2(-radius, 0.0)])
 	draw_colored_polygon(points, color)
 	return points
+
+
+# L'occhio "nel mirino" attorno a dove si sta disegnando, largo due volte half;
+# pulse = quanto è acceso il battito (0-1).
+func _eye(half: float, pulse: float) -> void:
+	draw_colored_polygon(_lids(half * 1.5), Color(EYE, 0.16 + 0.22 * pulse))
+	draw_colored_polygon(_lids(half * 1.14), INK)
+	draw_colored_polygon(_lids(half), EYE.darkened(0.35))
+	draw_circle(Vector2.ZERO, half * 0.42, EYE.lightened(0.15 + 0.3 * pulse))
+	draw_colored_polygon(PackedVector2Array([Vector2(0.0, -half * 0.4), Vector2(half * 0.11, 0.0), Vector2(0.0, half * 0.4), Vector2(-half * 0.11, 0.0)]), INK)
+
+
+# La sagoma dell'occhio, a mandorla, larga due volte half.
+func _lids(half: float) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for k: int in LID_POINTS:
+		var x: float = lerpf(-1.0, 1.0, float(k) / LID_POINTS)
+		out.append(Vector2(x * half, -(1.0 - x * x) * half * 0.56))
+	for k: int in LID_POINTS:
+		var x: float = lerpf(1.0, -1.0, float(k) / LID_POINTS)
+		out.append(Vector2(x * half, (1.0 - x * x) * half * 0.46))
+	return out

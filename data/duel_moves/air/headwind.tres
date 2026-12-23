@@ -2,11 +2,50 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/headwind_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 22
+
+[sub_resource type="Resource" id="iv_bonus_1"]
+script = ExtResource("iv_b")
+when = 24
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 4
+only_if = true
+bonus = SubResource("iv_bonus_1")
+
+[sub_resource type="Resource" id="iv_bonus_2"]
+script = ExtResource("iv_b")
+when = 24
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.2
+only_if = true
+bonus = SubResource("iv_bonus_2")
+
+[sub_resource type="Resource" id="iv_bonus_3"]
+script = ExtResource("iv_b")
+when = 23
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+amount = 0.45
+only_if = true
+bonus = SubResource("iv_bonus_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "L'ultimo colpo è perso, gli altri −20%. Se il colpo è uno solo, −45%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
@@ -17,6 +56,7 @@ note = "spinta · il prossimo attacco perde un colpo"
 damage = 24.0
 push = 1
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 0
 hit_beats = PackedFloat32Array(0.13, 0.26)

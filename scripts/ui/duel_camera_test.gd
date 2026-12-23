@@ -12,6 +12,9 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	# Niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_camera = DuelCamera.new()
@@ -50,10 +53,15 @@ func _check_choice() -> void:
 		widest = maxf(widest, seen.length())
 	_check("nella scelta la camera non è mai ferma", stills == 0, "%d fotogrammi fermi su 600" % stills)
 	_check("ma il centro della scena resta al centro", widest < 2.0, "%.1f pixel" % widest)
+	_step(CONFIG.creep_seconds)
 	var off: float = 0.0
 	for view: Vector2 in _views:
 		off = maxf(off, absf(view.y - CONFIG.choice_shot.turn))
 	_check("ondeggia quanto dicono i dati", off > CONFIG.sway_turn * 0.8 and off <= CONFIG.sway_turn + 0.01, "%.2f gradi" % off)
+	# Intanto si avvicina piano, senza passare il segno.
+	var full: float = CONFIG.choice_shot.distance
+	var now: float = _camera.position.distance_to(CONFIG.choice_shot.look_at)
+	_check("mentre si sceglie si avvicina piano", CONFIG.creep > 0.0 and is_equal_approx(now, full * (1.0 - CONFIG.creep)), "%.2f, da %.2f" % [now, full])
 	_check("e dice a tutti com'è girata", _views.size() > 300, "%d volte" % _views.size())
 
 
@@ -69,33 +77,26 @@ func _check_moves() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	# La pendenza dell'orizzonte non è contata: pochi pixel.
 	_check("i punti previsti sono quelli veri", (_camera.unproject_position(CONFIG.boss_at) / size).distance_to(early) < 0.03, str(early))
-	var before: float = _camera.position.distance_to(CONFIG.front())
-	_camera.push(CONFIG.front())
-	_step(CONFIG.push_seconds * 0.5)
-	_check("la spinta va verso la punta", before - _camera.position.distance_to(CONFIG.front()) > CONFIG.push_distance * 0.7)
-	_step(CONFIG.push_seconds)
-	_check("e torna da sola", _camera.position.is_equal_approx(CONFIG.strike_shot.eye()))
-	# A / D a raffica: le spinte si sommano senza scatti. Il passo più lungo
-	# fra due fotogrammi resta quello di una spinta sola.
-	var single: float = _longest_step([0.0])
-	for gap: float in [0.1, 0.2, 0.3, 0.45]:
-		var burst: float = _longest_step([0.0, gap, gap, gap])
-		_check("spinte ogni %.2f s: nessuno scatto" % gap, burst < single * 1.6, "%.3f contro %.3f" % [burst, single])
+	# Alle spalle di ognuno: lui si vede dove si vedeva il primo, grande uguale
+	# anche se è piccolo, e il boss resta dalla stessa parte.
+	for plain: DuelShot in [CONFIG.choice_shot, CONFIG.defense_shot, CONFIG.confirm_shot]:
+		var first: Vector2 = _seen(plain, CONFIG.front())
+		var head: Vector2 = _seen(plain, CONFIG.front() + Vector3.UP * CONFIG.full_side)
+		var boss: Vector2 = _seen(plain, CONFIG.boss_at)
+		for place: Vector3 in CONFIG.places(4):
+			for near: float in [1.0, CONFIG.nearest]:
+				var side: float = CONFIG.full_side * near
+				var shot: DuelShot = CONFIG.follow(plain, place, side)
+				_check("alle spalle: si vede dove si vedeva il primo, piedi e testa", _seen(shot, place).distance_to(first) < 0.002 and _seen(shot, place + Vector3.UP * side).distance_to(head) < 0.002, str(_seen(shot, place)))
+				_check("alle spalle: il boss resta davanti a lui", absf(_seen(shot, CONFIG.boss_at).x - boss.x) < 0.09, "%.2f, prima %.2f" % [_seen(shot, CONFIG.boss_at).x, boss.x])
+				_check("alle spalle: sa da quale viene", shot.origin() == plain)
+			_check("chi è minuscolo non si guarda da più vicino di così", is_equal_approx(CONFIG.follow(plain, place, 0.2).distance, plain.distance * CONFIG.nearest))
 
 
-# Una spinta dopo ognuna di queste attese, alternando il punto: il passo più lungo.
-func _longest_step(gaps: Array) -> float:
-	var longest: float = 0.0
-	var last: Vector3 = _camera.position
-	for k: int in gaps.size() + 1:
-		var wait: float = gaps[k] if k < gaps.size() else 1.0
-		for frame: int in roundi(wait * 60.0):
-			_step(1.0 / 60.0)
-			longest = maxf(longest, _camera.position.distance_to(last))
-			last = _camera.position
-		if k < gaps.size():
-			_camera.push(CONFIG.front())
-	return longest
+# Dove si vede un punto (da 0 a 1 sullo schermo) da un'inquadratura.
+func _seen(shot: DuelShot, point: Vector3) -> Vector2:
+	_camera.go(shot, 0.0)
+	return _camera.project_at_arrival(point)
 
 
 func _check_hold() -> void:
@@ -106,7 +107,6 @@ func _check_hold() -> void:
 	_views.clear()
 	var still: Transform3D = _camera.transform
 	_camera.shake(1.0)
-	_camera.push(CONFIG.front())
 	_camera.go(CONFIG.close_shot, 0.2)
 	var moved: bool = false
 	for k: int in 120:

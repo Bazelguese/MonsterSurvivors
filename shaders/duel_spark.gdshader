@@ -78,6 +78,32 @@ float comet(vec2 uv) {
 	return tail * step(uv.x, 0.88) + head;
 }
 
+// Quattro angoli che arrivano girando, si chiudono e restano a pulsare.
+float target(vec2 p) {
+	float shut = clamp(share * 2.5, 0.0, 1.0);
+	shut = 1.0 - pow(1.0 - shut, 3.0);
+	float turn = (1.0 - shut) * 0.9;
+	p = abs(mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * p);
+	float edge = mix(0.68, 0.6, shut) + 0.03 * sin(share * 40.0) * step(0.999, shut);
+	float line = smoothstep(0.045, 0.02, abs(max(p.x, p.y) - edge)) * step(edge * 0.55, min(p.x, p.y));
+	float tick = smoothstep(0.03, 0.01, min(p.x, p.y)) * step(edge * 0.86, max(p.x, p.y)) * step(max(p.x, p.y), edge * 1.18);
+	return (line + tick) * 1.05 * smoothstep(0.0, 0.12, share) * (1.0 - smoothstep(0.82, 1.0, share));
+}
+
+// Scie sottili che dal bordo corrono al centro, e il centro che si accende.
+float draw(vec2 p, float far) {
+	float slices = 22.0;
+	float around = (atan(p.y, p.x) / 6.2832 + 0.5) * slices;
+	float id = floor(around);
+	float run = fract(share * 2.2 + noise(vec2(id, 3.0)));
+	float head = 1.0 - run;
+	float along = smoothstep(head + 0.3, head, far) * step(head, far);
+	float across = smoothstep(0.32, 0.08, abs(fract(around) - 0.5));
+	float streak = along * across * smoothstep(1.0, 0.8, far) * step(0.12, far);
+	float open = smoothstep(0.0, 0.1, share) * (1.0 - smoothstep(0.96, 1.0, share));
+	return (streak * 1.2 + pow(max(1.0 - far * 2.2, 0.0), 2.0) * share * 0.9) * open;
+}
+
 void fragment() {
 	vec2 grid = kind == 5 ? vec2(96.0, 28.0) : kind == 4 ? vec2(PIXELS * 0.5, PIXELS) : vec2(PIXELS);
 	vec2 uv = (floor(UV * grid) + 0.5) / grid;
@@ -94,6 +120,10 @@ void fragment() {
 		light = slash(p);
 	} else if (kind == 4) {
 		light = beam(uv);
+	} else if (kind == 6) {
+		light = target(p);
+	} else if (kind == 7) {
+		light = draw(p, far);
 	} else {
 		light = comet(uv);
 	}

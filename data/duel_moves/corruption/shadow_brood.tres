@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/brood_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -17,6 +19,21 @@ script = ExtResource("3")
 kind = 28
 amount = 0.1
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.85
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 19
+amount = 0.08
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Un'ombra prende il colpo: −85%. Prezzo: il domatore perde l'8% della vita massima. Se non può pagarlo, non si usa."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -24,6 +41,7 @@ role = 0
 text = "Tre creature attaccano da sole per 3 turni. Il prezzo: un po' della vita del domatore."
 note = "3 creature da {a} per 3 turni · prezzo: 10% vita"
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 6
 hit_beats = PackedFloat32Array(0.12, 0.24, 0.36, 0.48, 0.6)

@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/undermine_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
@@ -19,6 +22,40 @@ multiply = 0.1
 text_on = "+10%: è a terra"
 text_off = "+10% se è a terra"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.45
+
+[sub_resource type="Resource" id="iv_bonus_2"]
+script = ExtResource("iv_b")
+when = 21
+at_least = 2
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.35
+only_if = true
+bonus = SubResource("iv_bonus_2")
+
+[sub_resource type="Resource" id="iv_bonus_3"]
+script = ExtResource("iv_b")
+when = 21
+at_least = 2
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 15
+count = -2
+only_if = true
+bonus = SubResource("iv_bonus_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Tira il bersaglio sottoterra: −80% spendendo 2 tacche, −45% se non le ha (le tacche arrivano allo stadio 2)."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+scene = 1
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -27,6 +64,7 @@ act = 2
 text = "Spende tutta la carica presa sottoterra in un colpo enorme. Se il boss è a terra, ancora di più."
 damage = 40.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 4
 hit_beats = PackedFloat32Array(0.24)

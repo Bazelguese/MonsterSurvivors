@@ -94,6 +94,11 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export var bonuses: Array[DuelMoveBonus] = []
 @export var effects: Array[DuelMoveEffect] = []
 
+@export_group("Nel turno del boss")
+## Il secondo uso della mossa: come aiuta chi il boss sta per colpire. Vuoto =
+## quello di riserva (duel.tres).
+@export var intervention: DuelIntervention
+
 
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
 func strikes() -> bool:
@@ -106,6 +111,11 @@ func needs_target() -> bool:
 		if effect.needs_target():
 			return true
 	return false
+
+
+## Vero se non tocca il boss ed è tutta per la squadra.
+func serves_squad() -> bool:
+	return not strikes() and not effects.is_empty() and effects.all(func(effect: DuelMoveEffect) -> bool: return effect.for_squad())
 
 
 ## Il primo effetto di questo tipo, o null.

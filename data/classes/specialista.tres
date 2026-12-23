@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ClassData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/duel_orders/specialist.tres" id="order"]
 
 [resource]
 script = ExtResource("1")
@@ -12,5 +13,6 @@ all_out_text = "All-Out: prende l'elemento della serie e manda a terra i deboli"
 field_monsters = 4
 monster_damage_multiplier = 0.75
 reserve_monsters = 2
+duel_order = ExtResource("order")
 series_charge = PackedFloat32Array(5, 8, 12, 17, 25)
 series_damage_bonus_per_step = 0.05

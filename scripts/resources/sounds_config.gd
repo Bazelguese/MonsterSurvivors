@@ -164,3 +164,6 @@ extends Resource
 @export var duel_dodge: SoundData
 ## Il boss ruggisce: l'entrata, e quando si infuria.
 @export var duel_roar: SoundData
+## Il boss minaccia mentre si sceglie: ringhia piano, o sbatte la zampa.
+@export var duel_growl: SoundData
+@export var duel_stomp: SoundData

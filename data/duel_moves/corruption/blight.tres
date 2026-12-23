@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="iv_e"]
 [ext_resource type="Resource" path="res://data/vfx/blight_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -11,14 +14,35 @@ turns = 3
 damage = 14.0
 ring_multiplier = 0.8
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.3
+
+[sub_resource type="Resource" id="iv_effect_2"]
+script = ExtResource("iv_e")
+turns = 2
+damage = 10.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 13
+effect = SubResource("iv_effect_2")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "−30%, 10 danni all'inizio dei suoi prossimi 2 turni."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
 role = 0
-text = "Il marciume resta 3 turni e fa tanto danno. Il prezzo: gli anelli del boss si stringono più in fretta."
-note = "poi {a} per 3 turni · prezzo: anelli più veloci"
+text = "Il marciume resta 3 turni e fa tanto danno. Il prezzo: intanto il boss colpisce più forte."
+note = "poi {a} per 3 turni · prezzo: il boss +15%"
 damage = 12.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 4
 hit_beats = PackedFloat32Array(0.12, 0.26)

@@ -5,6 +5,7 @@ extends Node
 ## effetti che partono da soli, i colpi del boss.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
 ## --only=<pezzo> una parte sola (data, sparks, figure, moves, lone, boss);
+## --who=0..3: chi lancia la mossa fotografata.
 ## --film=<cartella> niente controlli: fotografa le mosse (in volo, all'impatto
 ## e poco dopo; vuole lo schermo), con --names=fire/flare,... solo quelle, con
 ## --part=k/n una fetta dell'elenco.
@@ -45,6 +46,8 @@ const OWN: Dictionary = {
 
 var _scene: Node3D
 var _duel: DuelSystem
+## Chi lancia la mossa in prova.
+var _holder: int = 0
 var _stage: DuelStage
 var _camera: DuelCamera
 ## [nome del segnale, quando, argomenti], in ordine.
@@ -56,6 +59,9 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	# Niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	var film: String = ""
@@ -65,6 +71,9 @@ func _ready() -> void:
 		if option.begins_with("--only="):
 			_only = option.trim_prefix("--only=")
 	if not film.is_empty():
+		for option: String in OS.get_cmdline_user_args():
+			if option.begins_with("--who="):
+				_holder = option.trim_prefix("--who=").to_int()
 		await _film(film)
 		get_tree().quit()
 		return
@@ -274,9 +283,9 @@ func _pose_text(figure: DuelFigure) -> String:
 
 # --- Tutte le mosse, con la scena vera ---
 
-# Ogni mossa lanciata dal primo mostro, con 2, 3 e 4 mostri a rotazione: arriva
+# Ogni mossa, con 2, 3 e 4 mostri a rotazione e ogni volta da un altro: arriva
 # in fondo entro la sua durata massima, il numero nasce all'impatto, chi deve
-# correre corre e gli altri restano in punta, poi tutti sono al loro posto.
+# correre corre e gli altri restano al loro posto, poi tutti sono al loro posto.
 func _check_moves() -> void:
 	var moves: Dictionary = all_moves()
 	var titles: Array = moves.keys()
@@ -285,7 +294,9 @@ func _check_moves() -> void:
 		var move: TechniqueData = moves[title]
 		var act: Act = CONFIG.act_of(move)
 		var numbers: DuelAct = CONFIG.numbers_of(act)
-		await _open([2, 3, 4][k % 3], move)
+		var count: int = [2, 3, 4][k % 3]
+		_holder = (k / 3) % count
+		await _open(count, move)
 		var from: float = _clock
 		_play(1)
 		if _count("action_confirmed") == 0:
@@ -296,12 +307,12 @@ func _check_moves() -> void:
 			await get_tree().process_frame
 			balls = balls or _stage.sparks().flying()
 		var impact: float = _clock - from
-		var actor: DuelFigure = _stage.figure_of(0)
+		var actor: DuelFigure = _stage.figure_of(_holder)
 		var gap: float = actor.feet.distance_to((_stage.get("_boss") as DuelFigure).home)
 		if act == Act.ASSAULT or act == Act.LEAP:
 			_check("%s: all'impatto è dal boss" % title, gap < 4.5 and actor.lift < 0.8, "%.1f, alto %.1f" % [gap, actor.lift])
 		else:
-			_check("%s: all'impatto è in punta" % title, actor.feet.distance_to(CONFIG.front()) < 1.2, "%.1f" % actor.feet.distance_to(CONFIG.front()))
+			_check("%s: all'impatto è al suo posto" % title, actor.feet.distance_to(actor.home) < 1.2, "%.1f" % actor.feet.distance_to(actor.home))
 		# Davide, 2026-12-23: colpisce il disegno della mossa, non una sfera in più.
 		_check("%s: niente sfera che vola" % title, not balls)
 		_check_drawing(title, move, act)
@@ -315,6 +326,7 @@ func _check_moves() -> void:
 		if k % 9 == 0:
 			await _pause(0.6)
 			_check("%s: poi tutti al loro posto" % title, _all_home())
+	_holder = 0
 
 
 # Da dove parte il disegno: un colpo dato da vicino sta fra il mostro e il boss,
@@ -465,7 +477,7 @@ func _film(folder: String) -> void:
 			titles = range(part[0].to_int(), all.size(), part[1].to_int()).map(func(k: int) -> String: return all[k])
 	for title: String in titles:
 		var move: TechniqueData = all_moves().get(title)
-		await _open(3, move)
+		await _open(maxi(_holder + 1, 3), move)
 		for k: int in 3:
 			await get_tree().process_frame
 		var numbers: DuelAct = CONFIG.numbers_of(CONFIG.act_of(move), move == null)
@@ -499,7 +511,7 @@ func _check_lone() -> void:
 		await _wait_for("choices_offered", k + 1)
 		_duel.on_action_chosen(0)
 	await _wait_for("turn_changed")
-	front = _stage.in_front()
+	front = _stage.speaker()
 	await _wait_for("lone_moment_started")
 	from = _events.size()
 	var began: float = _clock
@@ -508,7 +520,7 @@ func _check_lone() -> void:
 	_check("creature, bruciatura e mosse che restano scattano insieme", ticks >= 4 and _events.slice(from).all(func(event: Array) -> bool: return event[1] - began <= FRAME), "%d scatti" % ticks)
 	var sparks: DuelSparks = _stage.get("_sparks")
 	_check("un lampo per ognuno", sparks.alive() >= ticks, "%d lampi per %d scatti" % [sparks.alive(), ticks])
-	_check("chi era in punta ci resta", _stage.in_front() == front)
+	_check("il cerchio resta dov'era", _stage.speaker() == front)
 	await _pause(0.25)
 	_check("nessuno corre", _all_home(false))
 	await _wait_for("boss_target_changed")
@@ -964,13 +976,13 @@ func _check_popups() -> void:
 	_duel.set_process(false)
 	_stage.on_boss_target_changed(1)
 	hud.on_boss_target_changed(1)
-	_stage.look(CONFIG.defense_shot, 0.0)
+	_stage.look(_stage.shot_on(CONFIG.defense_shot, 1), 0.0)
 	await _pause(0.5)
 	hud.call("_add_popup", "PARATA!", Color.WHITE, hud.call("_hit_popup"), 48, DuelHud.On.TARGET)
 	hud.call("_add_popup", "27", Color.WHITE, hud.get("_boss_popup"), 64)
 	await get_tree().process_frame
 	var before: Array[Rect2] = hud.popup_rects()
-	_stage.look(CONFIG.choice_shot, 0.3)
+	_stage.look(_stage.shot_on(CONFIG.choice_shot, 1), 0.3)
 	await _pause(0.6)
 	var after: Array[Rect2] = hud.popup_rects()
 	var view: Vector2 = get_viewport().get_visible_rect().size
@@ -1079,6 +1091,8 @@ func _open(count: int, move: TechniqueData) -> void:
 		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	_duel.start(_squad(count, move))
 	_camera = _stage.get("_camera")
+	while _duel.get("_actor") as int != _holder:
+		_duel.on_fighter_selected(1)
 	_duel.set("_focus", 999.0)
 	# Qualcosa da curare e da riprendere, così ogni mossa serve.
 	_duel.set("_tamer_hp", 40)
@@ -1098,7 +1112,7 @@ func _squad(count: int, move: TechniqueData) -> DuelSetup:
 		if i >= SQUAD.fighters.size():
 			fighter.monster = FOURTH
 		fighter.stage = 3
-		if i == 0 and move != null:
+		if i == _holder and move != null:
 			var own: Array[TechniqueData] = [move]
 			fighter.moves = own
 		fighters.append(fighter)

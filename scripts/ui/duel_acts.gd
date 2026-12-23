@@ -101,7 +101,7 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	_aimed = NOBODY
 	var figure: DuelFigure = stage.figure_of(fighter)
 	var forward: Vector3 = config.line() * config.cast_step
-	stage.look(config.confirm_shot, _numbers.charge - (config.cut_seconds if closing else 0.0))
+	stage.look(stage.shot_on(config.confirm_shot, fighter), _numbers.charge - (config.cut_seconds if closing else 0.0), fighter)
 	match _act:
 		Act.ASSAULT:
 			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)
@@ -156,7 +156,10 @@ func _launch(fighter: int, choice: int, color: Color) -> void:
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var figure: DuelFigure = stage.figure_of(fighter)
-	stage.look(_numbers.shot, _numbers.travel + config.follow_seconds)
+	# Chi colpisce non ha compagni davanti; chi aiuta li vuole tutti in vista.
+	# Chi tira da lontano resta al suo posto: deve vedersi anche se sta indietro.
+	var far: bool = _act in [Act.SHOT, Act.SKY, Act.PLACE]
+	stage.look(config.holding(_numbers.shot, stage.place_of(fighter)) if far else _numbers.shot, _numbers.travel + config.follow_seconds, DuelStage.EVERYONE if _act == Act.SUPPORT else fighter)
 	match _act:
 		Act.ASSAULT, Act.LEAP:
 			stage.kick_ground(figure.home)

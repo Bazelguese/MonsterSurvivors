@@ -7,8 +7,8 @@ extends Node3D
 ## accendono sopra a tutto, così il boss non li copre.
 
 ## Alone; stella d'impatto; onda; fendente; colonna di luce (dai piedi in su);
-## colpo in volo.
-enum Kind { HALO, STAR, RING, SLASH, BEAM, COMET }
+## colpo in volo; mirino che si chiude; luce che si raccoglie verso il centro.
+enum Kind { HALO, STAR, RING, SLASH, BEAM, COMET, TARGET, DRAW }
 
 const SHADER: Shader = preload("res://shaders/duel_spark.gdshader")
 ## Un colpo in volo: quante volte è più lungo che largo, e dove sta la testa
@@ -34,6 +34,11 @@ class Spark:
 	var eager: bool = false
 	var holds: bool = false
 	var roll: float = 0.0
+	## Un colpo spostato o indebolito per strada (bend): da che punto, di quanto
+	## si sposta, quanto si assottiglia.
+	var gate: float = 1.0
+	var push: Vector3 = Vector3.ZERO
+	var thin: float = 1.0
 
 
 ## Quanto corrono (1 = normale).
@@ -115,6 +120,28 @@ func fly(from: Vector3, to: Vector3, color: Color, width: float, seconds: float,
 	return spark.id
 
 
+## Il colpo id, da along in poi (parte della strada, da 0 a 1), si sposta di push
+## e si assottiglia fino a thin volte.
+func bend(id: int, push: Vector3, along: float, thin: float) -> void:
+	var spark: Spark = _find(id)
+	if spark != null:
+		spark.gate = along
+		spark.push = push
+		spark.thin = thin
+
+
+## A che parte del suo tempo un colpo che aspetta e poi scatta (eager) è arrivato
+## ad along della strada.
+static func time_at(along: float) -> float:
+	return pow(along, 1.0 / 3.0)
+
+
+## Dove passa il colpo id ad along della strada (INF = non c'è più).
+func point_of(id: int, along: float) -> Vector3:
+	var spark: Spark = _find(id)
+	return _along(spark, along) if spark != null else Vector3.INF
+
+
 ## Toglie subito un colpo in volo.
 func stop(id: int) -> void:
 	var spark: Spark = _find(id)
@@ -169,6 +196,9 @@ func _take(kind: Kind, color: Color, size: float, seconds: float, delay: float) 
 	spark.eager = false
 	spark.holds = false
 	spark.roll = 0.0
+	spark.gate = 1.0
+	spark.push = Vector3.ZERO
+	spark.thin = 1.0
 	spark.node.visible = false
 	var material: ShaderMaterial = spark.node.material_override as ShaderMaterial
 	material.set_shader_parameter(&"kind", kind)
@@ -192,8 +222,16 @@ func _off(spark: Spark) -> void:
 
 # Dov'è un colpo a questa parte del viaggio (da 0 a 1).
 func _point(spark: Spark, share: float) -> Vector3:
-	var along: float = share * share * share if spark.eager else share
-	return spark.from.lerp(spark.to, along) + Vector3.UP * (spark.arc * 4.0 * along * (1.0 - along))
+	return _along(spark, share * share * share if spark.eager else share)
+
+
+func _along(spark: Spark, along: float) -> Vector3:
+	return spark.push * _bent(spark, along) + spark.from.lerp(spark.to, along) + Vector3.UP * (spark.arc * 4.0 * along * (1.0 - along))
+
+
+# Quanto è già stato spostato ad along della strada.
+func _bent(spark: Spark, along: float) -> float:
+	return smoothstep(spark.gate, 1.0, along) if along > spark.gate else 0.0
 
 
 func _show(spark: Spark) -> void:
@@ -205,13 +243,14 @@ func _show(spark: Spark) -> void:
 		# quando è ancora quasi fermo).
 		var z: Vector3 = _view.z
 		var along: float = share * share * share if spark.eager else share
-		var x: Vector3 = spark.to - spark.from + Vector3.UP * (spark.arc * 4.0 * (1.0 - 2.0 * along))
+		var x: Vector3 = _along(spark, along + 0.01) - _along(spark, along - 0.01)
 		x -= z * x.dot(z)
 		x = x.normalized() if x.length_squared() > 0.000001 else _view.x
-		var length: float = spark.size * COMET_LENGTH
+		var size: float = spark.size * (lerpf(1.0, spark.thin, minf(_bent(spark, along) * 4.0, 1.0)))
+		var length: float = size * COMET_LENGTH
 		# Appena partito la scia è ancora corta.
 		(node.material_override as ShaderMaterial).set_shader_parameter(&"trail", clampf(head.distance_to(spark.from) / length + 0.12, 0.12, 1.0))
-		node.transform = Transform3D(Basis(x * length, z.cross(x) * spark.size, z), head - x * (length * (COMET_HEAD - 0.5)))
+		node.transform = Transform3D(Basis(x * length, z.cross(x) * size, z), head - x * (length * (COMET_HEAD - 0.5)))
 	elif spark.kind == Kind.BEAM:
 		node.transform = Transform3D(_view.scaled_local(Vector3(spark.size * 0.5, spark.size, 1.0)), spark.from + _view.y * spark.size * 0.5)
 	else:

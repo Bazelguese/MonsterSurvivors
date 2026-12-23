@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/flare_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
@@ -9,6 +11,21 @@ script = ExtResource("2")
 focus_back = 5.0
 text_on = "ridà 5 Focus: brucia già"
 text_off = "ridà Focus se brucia già"
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.5
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 9
+count = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Lo abbaglia: −50%, uno strato di bruciatura."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
@@ -18,5 +35,6 @@ text = "Colpo leggero che mette uno strato di bruciatura. Se il boss brucia già
 note = "+1 bruciatura"
 damage = 20.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 6

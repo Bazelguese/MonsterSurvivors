@@ -14,8 +14,6 @@ extends Resource
 @export var chips_bottom: float = 500.0
 
 @export_group("Ventaglio")
-## Dove sta il centro della sua costa sinistra, rispetto ai piedi di chi è in punta.
-@export var fan_offset: Vector2 = Vector2(190.0, 60.0)
 ## Lo spazio che può occupare: non va mai sopra (gli occhi del boss) né sotto (la squadra).
 @export var fan_room: Rect2 = Rect2(1190.0, 520.0, 700.0, 404.0)
 @export var row_size: Vector2 = Vector2(590.0, 38.0)
@@ -24,11 +22,52 @@ extends Resource
 ## Quanto rientrano la prima e l'ultima striscia, e di quanti gradi gira ognuna.
 @export var fan_curve: float = 34.0
 @export var fan_turn: float = 0.7
-## Dove si crede che sia la punta se nessuna scena lo dice (0-1 sullo schermo).
-@export var front_default: Vector2 = Vector2(0.55, 0.64)
 
-@export_group("Nome ai piedi")
-@export var name_offset: Vector2 = Vector2(-300.0, 92.0)
+@export_group("Chi agisce")
+## I nomi nella vista generale: la lastra di chi è scelto, le strisce degli altri.
+## Finiscono in fondo allo spazio del ventaglio.
+@export var roster_card: Vector2 = Vector2(610.0, 138.0)
+@export var roster_row: Vector2 = Vector2(560.0, 46.0)
+@export var roster_gap: float = 11.0
+
+@export_group("Schermata viva (docs/PIANO_INTERVENTI.md, sezione 6)")
+## Un bordo per elemento; l'ultimo senza elemento è quello del domatore.
+@export var edges: Array[DuelEdge] = []
+## Quanto si muovono i bordi (0 = fermi del tutto): quando succede qualcosa vanno
+## a piena forza, poi in stir_seconds calmano fino a edge_rest. A scatti,
+## edge_fps volte al secondo, come un disegno animato.
+@export_range(0.0, 2.0, 0.05) var edge_motion: float = 1.0
+@export_range(0.0, 1.0, 0.05) var edge_rest: float = 0.3
+@export var stir_seconds: float = 0.7
+@export var edge_fps: float = 12.0
+## La coda dai piedi del mostro alla carta: quanto è larga dove arriva, quanto va
+## avanti mentre sale (parte della strada), e fin dove può partire in basso.
+@export var tail_width: float = 74.0
+@export_range(0.0, 1.0, 0.05) var tail_bend: float = 0.4
+@export var tail_lowest: float = 1010.0
+## Il ventaglio scatta fuori dai piedi: di quanto passa il segno prima di
+## fermarsi (0 = niente), quando partono le voci e quanto dopo l'altra ognuna
+## (parti dell'apertura). In quanto rientra quello di prima.
+@export_range(0.0, 3.0, 0.1) var fan_snap: float = 1.2
+@export_range(0.0, 0.9, 0.05) var fan_wait: float = 0.2
+@export_range(0.0, 0.3, 0.01) var fan_stagger: float = 0.07
+@export var fan_fold_seconds: float = 0.13
+## Le caselle: quanto trema chi perde vita (pixel), per quanto, e quante volte al
+## secondo; in quanto si alza quella di chi agisce, e di quanto passa il segno.
+@export var shake_pixels: float = 13.0
+@export var shake_seconds: float = 0.4
+@export var shake_beat: float = 13.0
+@export var lift_seconds: float = 0.24
+@export_range(0.0, 3.0, 0.1) var lift_snap: float = 2.0
+## Il colpo della barra del Focus quando si riempie: quanto cresce (pixel) e dura.
+@export var focus_kick: float = 9.0
+@export var focus_kick_seconds: float = 0.5
+## L'All-Out pronto: quanti battiti al secondo, e di quanto si allarga (pixel).
+@export var all_out_beat: float = 1.1
+@export var all_out_swell: float = 9.0
+
+@export_group("Nome da vicino")
+@export var name_at: Vector2 = Vector2(56.0, 728.0)
 @export var name_width: float = 400.0
 @export var name_turn: float = -3.0
 
@@ -38,6 +77,8 @@ extends Resource
 @export var cell_gap: float = 14.0
 ## Di quanto si alza la casella di chi agisce, o di chi è preso di mira.
 @export var cell_lift: float = 12.0
+## Quanto in fretta lampeggia la vita che si perderebbe (radianti al secondo).
+@export var loss_blink: float = 7.0
 @export var tamer_face: Texture2D
 ## La parte del disegno del domatore che si vede nella sua casella.
 @export var tamer_face_region: Rect2 = Rect2(20.0, 0.0, 180.0, 180.0)
@@ -48,6 +89,17 @@ extends Resource
 ## Il punto a destra della riga dei tasti, e quello dei tasti di parata e schivata.
 @export var help_corner: Vector2 = Vector2(1886.0, 1058.0)
 @export var guard_corner: Vector2 = Vector2(1880.0, 890.0)
+
+@export_group("Nel mirino")
+## L'occhio sopra chi il boss colpirà: largo tanti pixel, tanto sopra la testa,
+## quanti battiti al secondo (e quando rischia grosso), sotto che vita rischia.
+@export var eye_width: float = 74.0
+## L'occhio nella sua casella, quando chi è nel mirino non si vede.
+@export var eye_cell_width: float = 52.0
+@export var eye_above: float = 34.0
+@export var eye_beat: float = 0.7
+@export var eye_beat_danger: float = 1.8
+@export_range(0.0, 1.0, 0.05) var eye_danger_life: float = 0.35
 
 @export_group("Turno")
 @export var banner_at: Vector2 = Vector2(52.0, 66.0)
@@ -105,3 +157,14 @@ extends Resource
 ## Le righe di velocità e la grandezza del titolo.
 @export var cut_lines: int = 26
 @export var cut_title_size: int = 150
+
+
+## Il bordo di un elemento (null = il domatore, o chi non ne ha uno suo).
+func edge_of(type: TypeData) -> DuelEdge:
+	var plain: DuelEdge = null
+	for edge: DuelEdge in edges:
+		if edge.type == type:
+			return edge
+		if edge.type == null:
+			plain = edge
+	return plain

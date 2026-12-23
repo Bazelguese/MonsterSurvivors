@@ -33,6 +33,9 @@ var _miasma: TechniqueData = load("res://data/moves/corruption/miasma.tres")
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	await _run_checks()
 	if _failures.is_empty():
 		print("Passaggio al duello: tutto come previsto (%d controlli)." % _checks)
@@ -113,6 +116,13 @@ func _run_checks() -> void:
 	var bare: DuelGate = DuelGate.new()
 	bare.on_squad_chosen(monsters)
 	var bare_setup: DuelSetup = bare.snapshot()
+	# La classe porta il suo ordine nel duello.
+	_check(bare_setup.tamer_class == null, "fotografia: senza classe scelta resta vuota (vale quella di riserva)")
+	var hunter: ClassData = load("res://data/classes/cacciatore.tres") as ClassData
+	_gate.on_class_chosen(hunter)
+	_check(_gate.snapshot().tamer_class == hunter, "fotografia: la classe scelta arriva al duello")
+	var links: String = FileAccess.get_file_as_string("res://scenes/main.tscn")
+	_check(links.contains('signal="class_chosen" from="SquadSelect" to="DuelGate" method="on_class_chosen"'), "nel gioco la scelta della squadra dice la classe al passaggio")
 	_check(bare_setup.fighters.size() == 3 and bare_setup.fighters[0].stage == 1 and is_equal_approx(bare_setup.fighters[0].power_multiplier, 1.0) and bare_setup.fighters[0].moves.is_empty(), "fotografia: senza altri dati, primo stadio, Potenza 1, nessuna mossa")
 	bare.free()
 

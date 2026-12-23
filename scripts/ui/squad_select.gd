@@ -212,6 +212,8 @@ func _open_boss_duel() -> void:
 	if boss_duel_scene.is_empty():
 		return
 	_open = false
+	var picked: int = _selected_class()
+	DuelGate.practice_class = roster.classes[picked] if picked >= 0 else null
 	get_tree().change_scene_to_file(boss_duel_scene)
 
 
@@ -566,6 +568,8 @@ func _show_poster(restart: bool = false) -> void:
 		var notes: String = MoveChoice.notes(_duel_move, links_config)
 		if notes != "":
 			details.append("%s · %s" % [_duel_move.display_name, notes])
+		if TechniqueInfo.help_line(_duel_move) != "":
+			details.append(TechniqueInfo.help_line(_duel_move))
 	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
 
 

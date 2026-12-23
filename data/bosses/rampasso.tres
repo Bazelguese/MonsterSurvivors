@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/morsi.tres" id="8"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/finta.tres" id="9"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/vampata.tres" id="10"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/fauci.tres" id="11"]
 
 [resource]
 script = ExtResource("1")
@@ -17,8 +18,9 @@ display_name = "Rampasso corrotto"
 monster = ExtResource("2")
 stage = 3
 types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
-max_hp = 1500.0
+max_hp = 2000.0
 stagger_hits = 5
 stagger_growth = 1
 sprite_size = 6.0
 attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+special = ExtResource("11")
