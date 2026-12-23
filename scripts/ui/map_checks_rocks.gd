@@ -29,6 +29,13 @@ const LINE_SPOTS: int = 200
 const LINE_TOLERANCE: float = 0.001
 const FAR_WALK: float = 200.0
 const LONG_STEP: float = 3.0
+## Chi parte proprio dalla linea e va verso la partenza coi passi della griglia (slid): da
+## quanti punti, con che passi, per quanta strada, e quanto lontano deve arrivare almeno (in
+## una rientranza la griglia fa scivolare di lato, e un po' di strada si perde).
+const LINE_WALKERS: int = 400
+const SMALL_STEPS: Array[float] = [0.02, 0.05, 0.1]
+const LINE_WALK: float = 3.0
+const LINE_WALK_LEAST: float = 2.4
 
 
 ## L'esito di un controllo.
@@ -322,12 +329,14 @@ static func check_walk(map: MapData, tour: Array[Dictionary]) -> Result:
 	if not shape.bounds().is_equal_approx(box):
 		wrong.append("riquadro %s" % shape.bounds())
 	_check_steps(shape, line, border, inside, wrong)
+	var walkers: String = _check_from_line(shape, line, wrong)
 	_check_far(shape, wrong)
 	_check_borderless(shape, border, wrong)
+	_check_gridless(shape, line, inside[0], wrong)
 	return Result.new("bordo del gioco", inside.size() >= LINE_SPOTS and outside >= LINE_SPOTS
 			and wrong.is_empty(),
-			"%d punti (%d dentro, %d fuori) fra giro e linea, e da quelli dentro passi e mire negli otto versi: %d risposte sbagliate%s" % [
-			spots.size(), inside.size(), outside, wrong.size(), _list(wrong)])
+			"%d punti (%d dentro, %d fuori) fra giro e linea, e da quelli dentro passi e mire negli otto versi; %s: %d risposte sbagliate%s" % [
+			spots.size(), inside.size(), outside, walkers, wrong.size(), _list(wrong)])
 
 
 # I passi (walked, slid) e i tratti tagliati (clipped), negli otto versi.
@@ -369,6 +378,38 @@ static func _check_steps(shape: MapShape, line: PackedVector2Array, border: MapO
 		wrong.append("in mezzo al campo un passo non arriva dove deve")
 
 
+# Chi sta proprio sulla linea (lì nearest_inside mette chi nasce o è spinto oltre il bordo)
+# e va verso la partenza a passi piccoli con slid non resta piantato, e non è mai oltre la
+# linea di più di mezza diagonale di una cella. Restituisce cosa si è misurato.
+static func _check_from_line(shape: MapShape, line: PackedVector2Array, wrong: PackedStringArray) -> String:
+	var length: float = _length(line)
+	var most_beyond: float = shape.cell * sqrt(2.0) * 0.5
+	var beyond: float = 0.0
+	var least: float = INF
+	var stuck: int = 0
+	for step: float in SMALL_STEPS:
+		for i: int in LINE_WALKERS:
+			var stop: Vector2 = _point_at(line, length * i / LINE_WALKERS)
+			var at: Vector2 = stop
+			var out: float = 0.0
+			for count: int in roundi(LINE_WALK / step):
+				at = shape.slid(at, at.move_toward(shape.start, step))
+				out = maxf(out, at.distance_to(shape.nearest_inside(at)))
+			beyond = maxf(beyond, out)
+			least = minf(least, at.distance_to(stop))
+			if at.distance_to(stop) < LINE_WALK_LEAST:
+				stuck += 1
+				wrong.append("dalla linea %s a passi di %.2f solo %.2f di strada" % [_place(stop), step, at.distance_to(stop)])
+			if out > most_beyond:
+				wrong.append("dalla linea %s a passi di %.2f oltre di %.2f" % [_place(stop), step, out])
+	# Un passo lungo zero riporta dentro chi è oltre la linea, come ogni altro passo.
+	var away: Vector2 = shape.rect.position
+	if shape.walked(away, away) != shape.nearest_inside(away) or shape.walked(shape.start, shape.start) != shape.start:
+		wrong.append("un passo lungo zero non riporta sulla linea")
+	return "%d camminate di %.0f unità dalla linea verso la partenza, %d piantate, la più corta fa %.2f (almeno %.1f), oltre la linea al più di %.3f (al massimo %.3f)" % [
+			LINE_WALKERS * SMALL_STEPS.size(), LINE_WALK, stuck, least, LINE_WALK_LEAST, beyond, most_beyond]
+
+
 # Oltre il rettangolo della mappa, o con un numero che non è un numero, si è fuori.
 static func _check_far(shape: MapShape, wrong: PackedStringArray) -> void:
 	var middle: Vector2 = shape.rect.get_center()
@@ -404,6 +445,25 @@ static func _check_borderless(shape: MapShape, border: MapObstacle, wrong: Packe
 				or open.nearest_inside(away) != away or open.walked(shape.start, away) != away
 				or open.slid(shape.start, away) != away or open.clipped(shape.start, away) != away):
 			wrong.append("con %d bordi, e nessuna linea, la mappa non lascia passare tutto" % obstacles.size())
+
+
+# Una mappa col bordo ma senza la griglia: nessuno è "fuori" e slid lascia passare, ma le
+# domande sulla linea esatta rispondono come sempre.
+static func _check_gridless(shape: MapShape, line: PackedVector2Array, inside: Vector2,
+		wrong: PackedStringArray) -> void:
+	var bare := MapShape.new()
+	bare.rect = shape.rect
+	bare.cell = shape.cell
+	bare.field = shape.field
+	bare.obstacles = shape.obstacles
+	var away: Vector2 = shape.rect.position
+	if bare.is_outside(away) or bare.is_outside(away - Vector2.ONE) or bare.slid(inside, away) != away:
+		wrong.append("senza griglia qualcuno risulta fuori")
+	if (bare.stop_line() != line or bare.bounds() != shape.bounds()
+			or bare.nearest_inside(away) != shape.nearest_inside(away)
+			or bare.walked(inside, away) != shape.walked(inside, away)
+			or bare.clipped(inside, away) != shape.clipped(inside, away)):
+		wrong.append("senza griglia la linea esatta risponde in un altro modo")
 
 
 # ---------------------------------------------------------------------------

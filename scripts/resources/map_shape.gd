@@ -110,8 +110,8 @@ func bounds() -> Rect2:
 
 
 ## Vero se un punto (x, z) sta oltre la linea su cui ci si ferma, o fuori dalla mappa.
-## Risponde la griglia (la cella più vicina): a ridosso della linea può sbagliare di mezza
-## cella. Senza linea o senza griglia è sempre falso.
+## Risponde la griglia (la cella più vicina): a ridosso della linea può sbagliare di
+## mezza diagonale di una cella. Senza linea o senza griglia è sempre falso.
 func is_outside(p: Vector2) -> bool:
 	if not _walk_read:
 		_read_walk()
@@ -130,20 +130,20 @@ func is_outside(p: Vector2) -> bool:
 ## linea.
 func nearest_inside(p: Vector2) -> Vector2:
 	var line: PackedVector2Array = stop_line()
-	if line.is_empty() or Geometry2D.is_point_in_polygon(p, line):
+	if line.is_empty() or _is_within(p, line):
 		return p
 	return nearest_on(p, line)
 
 
 ## Dove arriva chi cammina da `from` verso `to`: si ferma sulla linea, e spinto di sbieco
 ## ci scivola lungo. Un passo lungo si fa a pezzi di una cella, e a ogni pezzo chi esce
-## torna sul punto più vicino della linea.
+## torna sul punto più vicino della linea. Anche un passo lungo zero riporta dentro.
 func walked(from: Vector2, to: Vector2) -> Vector2:
 	if stop_line().is_empty():
 		return to
 	var step: Vector2 = to - from
 	if step.is_zero_approx() or not step.is_finite():
-		return from
+		return nearest_inside(from)
 	var pieces: int = ceili(step.length() / cell)
 	var at: Vector2 = from
 	for i: int in pieces:
@@ -153,7 +153,11 @@ func walked(from: Vector2, to: Vector2) -> Vector2:
 
 ## Il passo dei tanti, sulla griglia: se `to` è oltre la linea si prova a muoversi solo
 ## lungo x, poi solo lungo z, e se no si resta dove si è.
+## Metà dei punti della linea sta in celle segnate oltre: chi parte da lì resterebbe
+## piantato, e fa il passo esatto (walked).
 func slid(from: Vector2, to: Vector2) -> Vector2:
+	if is_outside(from):
+		return walked(from, to)
 	if not is_outside(to):
 		return to
 	var along_x := Vector2(to.x, from.y)
@@ -198,6 +202,19 @@ static func nearest_on(p: Vector2, line: PackedVector2Array) -> Vector2:
 		if p.distance_squared_to(near) < p.distance_squared_to(nearest):
 			nearest = near
 	return nearest
+
+
+# Vero se un punto sta dentro una linea chiusa: verso est la attraversa un numero dispari
+# di volte. Non si usa Geometry2D.is_point_in_polygon: qualche volta su un milione sbaglia,
+# e chi sta in mezzo al campo finirebbe sul bordo.
+static func _is_within(p: Vector2, line: PackedVector2Array) -> bool:
+	var within: bool = false
+	var from: Vector2 = line[0]
+	for to: Vector2 in line:
+		if (from.y > p.y) != (to.y > p.y) and p.x < from.x + (p.y - from.y) * (to.x - from.x) / (to.y - from.y):
+			within = not within
+		from = to
+	return within
 
 
 func _read_line() -> void:
