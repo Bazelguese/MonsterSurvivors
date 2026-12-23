@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ZonesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/zones_spike/stones.tres" id="p0"]
+[ext_resource type="Resource" path="res://data/zones_spike/oak.tres" id="p1"]
+[ext_resource type="Resource" path="res://data/zones_spike/springs.tres" id="p2"]
+
+[resource]
+script = ExtResource("1")
+strongholds = Array[ExtResource("2")]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2")])
+lair = Vector2(0, -179)
+lair_radius = 10.0

@@ -2791,6 +2791,12 @@ func on_zones_changed(_around_radius: float, _field: PackedVector2Array, outer: 
 		_zone_half = _zone_half.max(p.abs())
 
 
+# Chi ha un posto suo dove andare invece che dal domatore (1), e quale. Vuoti in
+# partita: li riempie solo l'orda della prova della brughiera (ZonesHorde).
+var _guided: PackedByteArray = PackedByteArray()
+var _guides: PackedVector2Array = PackedVector2Array()
+
+
 # Il ciclo dell'orda, in tre passate su tutti i nemici:
 # 1) ognuno avanza verso il domatore e viene messo nella griglia;
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
@@ -2825,6 +2831,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var trap_lures: PackedVector2Array = _trap_lure_centers
 	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
 	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
+	var guided: bool = not _guided.is_empty()
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
@@ -2882,6 +2889,8 @@ func _update_enemies(sim_delta: float) -> void:
 			knock -= pushed
 			_knock[i] = knock if knock.length_squared() > 0.0001 else Vector2.ZERO
 		var goal: Vector2 = target
+		if guided and _guided[i] == 1:
+			goal = _guides[i]
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
 		# Esca nelle tagliole: va verso la tagliola (fin sopra, per calpestarla).
