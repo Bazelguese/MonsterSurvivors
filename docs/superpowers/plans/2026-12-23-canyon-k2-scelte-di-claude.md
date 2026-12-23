@@ -95,4 +95,16 @@ DA TE SERVONO TRE COSE
        pannello Output ("Invalid polygon data"). Non si blocca niente, e credo che non si veda (la stellina è fuori
        schermo), ma quel fotogramma non l'ho guardato. Succede anche sulle
        colline, quindi c'era già prima del canyon.
+
+14. Alla fine ho unito a K2 il ramo principale, due volte, perché intanto era andato avanti
+    (colpi legati, raffica da guardare, duello). Non te l'ho chiesto: senza, la richiesta di unione
+    non si poteva unire.
+    a) Unendo ho fatto un errore nella mira (due righe tornate per sbaglio): l'ha trovato la revisione
+       finale e l'ho corretto prima di caricare. Lo guarda una prova dei colpi legati.
+    b) Ho corretto una prova del canyon troppo severa (falliva per un decimillesimo di unità), non il
+       gioco. Costo se sbagliato: per le mire che sfiorano il bordo la prova guarda meno di prima.
+    c) Tre prove del ramo principale con lo schermo finto di questa macchina non arrivano in fondo, o
+       falliscono, per lentezza. Due (colpi legati) senza schermo passano. La terza, la telecamera
+       della raffica, senza schermo dà 9 sbagliati su 13, IDENTICI sul ramo principale da solo: non
+       dipende da K2, ma qui non ho potuto vederla passare. Sul tuo PC si può lanciare.
 ```
