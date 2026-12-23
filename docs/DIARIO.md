@@ -3852,3 +3852,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelta di Claude**: coi posti fissi il domatore, che stava in mezzo, copriva un mostro. Ora è in primo piano a sinistra e la squadra gli sta davanti a zigzag; il filo parte da lui.
 - **Verificato.** Tutte le prove del duello; quelle della regia e delle coreografie controllano che nessuno si sposti e fanno lanciare le mosse anche ai mostri dietro. Guardate le foto con 3 e 4 mostri e i momenti forti.
 - **Aperto.** Gli altri due punti di Davide (una schermata meno "ferma"; il boss che punta i mostri e le reazioni date dalle mosse) sono da decidere con lui. `docs/DESIGN.md`, "La regia", parla ancora della punta: si aggiorna col suo ok. Mancano sempre gli fps del duello sul suo PC.
+
+## 2026-12-23 — Progetto: gli interventi e la schermata più viva
+
+- **Chiesto da Davide** ("Scrivi il progetto"): il boss che punta i mostri, interventi dati dalle mosse al posto di un tasto per ogni colpo, una schermata meno "ferma".
+- **Fatto.** Progetto e passi N1-N6 in `docs/PIANO_INTERVENTI.md`, con due bozze in `docs/bozze/interventi_duello/`. Nessun codice: aspetta il suo ok.
+- **Misurato** in una copia a parte, 60 duelli per riga: puntare i mostri con la forza di oggi non ne mette KO nessuno; con forza ×4 e interventi sempre fuori tempo si vince l'88% e cadono 0,8 mostri a duello.
