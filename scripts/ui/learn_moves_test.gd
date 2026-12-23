@@ -12,12 +12,12 @@ extends Node
 ## Controlla:
 ## 1. la mossa arrivata al livello resta in attesa e non si propone prima
 ##    della pausa: il gioco non si ferma;
-## 2. alla pausa delle carte (col Focus aperto e Caltrops in coda) le mosse in
+## 2. alla pausa delle carte (chiuso il Focus: con lui aperto aspettano) le mosse in
 ##    attesa si propongono una dopo l'altra, sopra le carte: Impara (posto
 ##    libero); coi posti pieni Impara rifiutato (tasto e clic), Sostituisci
 ##    con le firme che non si scelgono (tasto e clic), Esc torna indietro,
-##    clic su Caltrops: Chomp prende il suo posto, Caltrops esce dalla coda e
-##    il Focus torna; i clic non passano alle carte sotto; registro di playtest;
+##    clic su Caltrops: Chomp prende il suo posto (una mossa tolta mentre è in
+##    coda la prova test_link_gems); i clic non passano alle carte sotto; registro di playtest;
 ## 3. alla pausa dell'evoluzione: Rifiuta; la pausa dopo non la ripropone;
 ## 4. più mosse in attesa dello stesso mostro nella stessa pausa
 ##    (dell'evoluzione), poi la firma che arriva coi posti pieni: nella
@@ -227,19 +227,16 @@ func _test_level_up_pause() -> bool:
 	var chomp: TechniqueData = _move(_turtle_data, "Chomp")
 	var rend: TechniqueData = _move(_mole_data, "Rend")
 	_check(group, "la tartaruga parte coi 4 posti pieni: %s" % _names(turtle_moves), turtle_moves.size() == 4 and turtle_moves.has(caltrops), "")
-	# Focus aperto (Spazio) e Caltrops della tartaruga in coda (come la conferma della lista).
+	# Il level-up del giocatore (tasto di debug L) nel Focus aspetta (Davide, 2026-12-23).
 	await _key(KEY_SPACE)
-	var slot: int = _slot_of(_turtle, caltrops)
-	var at: Vector2 = Vector2(_tamer.global_position.x, _tamer.global_position.z) + Vector2(1.5, 0.0)
-	_squad.on_technique_confirmed(slot, at, at)
-	await _frames(2)
-	_check(group, "Focus aperto, Caltrops in coda", _time.focus_active and _queue.size() == 1 and _queue[0] == slot, "Focus %s, coda %s" % [_time.focus_active, _queue])
-	# La pausa: il level-up del giocatore (tasto di debug L).
 	await _key(KEY_L)
+	await _wait(SETTLE)
+	_check(group, "col Focus aperto carte e proposta aspettano", _time.focus_active and not _level_up_open and _screen.shown_page() == "", "carte %s, pagina %s" % [_level_up_open, _screen.shown_page()])
+	# Chiuso il Focus arriva la pausa.
+	await _key(KEY_SPACE)
 	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
 	await _wait(SETTLE)
-	var focus_at_pause: float = _time.focus
-	_check(group, "il tasto L apre le carte e sopra la proposta", opened and _level_up_open and _level_up_screen._open and _learning_opens == 1, "carte %s, proposte %d" % [_level_up_open, _learning_opens])
+	_check(group, "chiuso il Focus si aprono le carte e sopra la proposta", opened and _level_up_open and _level_up_screen._open and _learning_opens == 1, "carte %s, proposte %d" % [_level_up_open, _learning_opens])
 	_check(group, "il gioco è fermo", _time.sim_speed == 0.0, "%.2f" % _time.sim_speed)
 	var mole_name: String = _mole_data.name_at(0)
 	_check(group, "\"%s può imparare Rend\"" % mole_name, _screen.shown_title() == "%s può imparare Rend" % mole_name, _screen.shown_title())
@@ -299,15 +296,13 @@ func _test_level_up_pause() -> bool:
 	expected[3] = chomp
 	var new_slot: int = _slot_of(_turtle, chomp)
 	_check(group, "clic su Caltrops: Chomp prende il suo posto (%s)" % _names(expected), _eq(_squad.moves_of(_turtle), expected) and _learned.size() == 2 and _learned[1][2] == caltrops, _names(_squad.moves_of(_turtle)))
-	_check(group, "Caltrops esce dalla coda e il Focus torna", _queue.is_empty() and is_equal_approx(_time.focus, minf(focus_at_pause + _time.config.focus_cost_per_technique, _time.config.focus_max)), "coda %s, Focus %.2f (era %.2f)" % [_queue, _time.focus, focus_at_pause])
 	_check(group, "Chomp arriva pronto (senza ricarica)", new_slot >= 0 and _squad._cooldown_left[new_slot] == 0.0, "")
 	_check(group, "finite le proposte: si chiude, restano le carte e il gioco fermo", _screen.shown_page() == "" and not _moves.is_open() and _level_up_open and _time.sim_speed == 0.0, _screen.shown_page())
 	var report: String = _log._build_report(true, 10.0)
 	_check(group, "registro di playtest: imparate e sostituite", report.contains("Mosse imparate: Rend (%s" % mole_name) and report.contains("Mosse sostituite: Chomp al posto di Caltrops (%s" % turtle_name) and report.contains("Mosse rifiutate: nessuna"), report)
-	# Le carte: tasto 1, il gioco riparte (in Focus); Spazio chiude il Focus, niente in coda.
+	# Le carte: tasto 1, il gioco riparte.
 	await _key(KEY_1)
 	await _until(func() -> bool: return not _level_up_open)
-	await _key(KEY_SPACE)
 	await _wait(0.3)
 	_check(group, "carta scelta: il gioco riparte, nessuna proposta in attesa", not _level_up_open and _time.sim_speed > 0.0 and _moves.pending_moves(_mole).is_empty() and _moves.pending_moves(_turtle).is_empty(), "sim_speed %.2f" % _time.sim_speed)
 	return true

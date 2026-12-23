@@ -91,6 +91,7 @@ var _defeated_seen: int = 0
 # Livelli già raggiunti di cui manca ancora la scelta della carta.
 var _pending_levels: int = 0
 var _choosing: bool = false
+var _scene: bool = false  # una scena da guardare è in corso: le carte aspettano
 var _offer: Array[CardData] = []
 var _rerolls_left: int = 0
 var _run_over: bool = false
@@ -291,6 +292,15 @@ func on_evolution_changed(active: bool) -> void:
 		_open_if_pending()
 
 
+## Da collegare al segnale scene_changed del sistema Tempo: nel Focus, nella
+## raffica e nell'All-Out le carte aspettano (Davide, 2026-12-23); finita la scena
+## si aprono quelle dei livelli raggiunti intanto.
+func on_scene_changed(active: bool) -> void:
+	_scene = active
+	if not active:
+		_open_if_pending()
+
+
 ## Da collegare al segnale monster_sprites_changed della squadra: lo sprite
 ## dello stadio in cui è ogni mostro, per le carte.
 func on_monster_sprites_changed(sprites: Array[Texture2D]) -> void:
@@ -382,7 +392,7 @@ func _open_if_pending() -> void:
 		_skips_left -= 1
 		_pending_levels -= 1
 		level_up_skipped.emit(level - _pending_levels, _skip_reason)
-	if _pending_levels > 0 and not _choosing and not _held_by_evolution and not _run_over:
+	if _pending_levels > 0 and not _choosing and not _held_by_evolution and not _scene and not _run_over:
 		_choosing = true
 		level_up_changed.emit(true)
 		_offer_cards([])
