@@ -13,3 +13,7 @@ recruit_arrival_max_seconds = 3.0
 knocked_out_lean_degrees = 80.0
 knocked_out_tint = Color(0.45, 0.45, 0.52, 1)
 move_upgrades = ExtResource("2")
+obstacle_leap_wait_seconds = 2.0
+obstacle_leap_gap = 3.0
+obstacle_leap_speed = 14.0
+obstacle_leap_height = 1.2
