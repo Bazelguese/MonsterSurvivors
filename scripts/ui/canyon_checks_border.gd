@@ -22,6 +22,13 @@ const GRID_NEAR: float = 0.75
 const BORN: int = 300
 const BORN_FROM_LINE: float = 2.0
 const SQUARE_NEAR: float = 0.01
+## Le domande dell'orda che guardano più celle attorno: chi sta a tiro e chi no, quanta vita,
+## e quanto è stretta la griglia più alta che larga.
+const ASK_NEAR: float = 2.0
+const ASK_FAR: float = 12.0
+const ASK_RADIUS: float = 3.0
+const ASK_HP: float = 1000.0
+const TALL_WIDTH: float = 30.0
 ## Nemici isolati che vanno dal domatore lungo il bordo: in quanti posti del contorno, quanti
 ## per lato e ogni quanto (in unità di linea), e a che distanza sono arrivati: il contatto,
 ## più uno davanti in fila contro la roccia. Con più nemici per lato la fila si allunga.
@@ -49,6 +56,8 @@ static func run(test: CanyonGameTest) -> void:
 	await _standing_checks(test)
 	await _born_checks(test)
 	_rewind_check(test)
+	_arrive_check(test)
+	_query_checks(test)
 	await _square_checks(test)
 	RenderingServer.render_loop_enabled = true
 
@@ -198,6 +207,84 @@ static func _rewind_check(test: CanyonGameTest) -> void:
 			"%s, e il posto era %s" % [back, far])
 
 
+# Un mostro reclutato compare dove stava l'élite, che può essere un poco oltre la linea.
+static func _arrive_check(test: CanyonGameTest) -> void:
+	var shape: MapShape = test._terrain.shape
+	var seen := PackedVector2Array()
+	var note: Callable = func(_monster: int, at: Vector2) -> void: seen.append(at)
+	test._squad.monster_arrived.connect(note)
+	test._squad._arrive(0, shape.bounds().end)
+	test._squad.monster_arrived.disconnect(note)
+	test._check("chi arriva col patto compare dentro", seen.size() == 1 and _beyond(shape, seen[0]) <= EXACT_NEAR, "%s" % seen)
+
+
+# Le tre domande che guardano un quadrato di celle, contro i lati sud ed est: sulla griglia
+# del canyon e su una più alta che larga. Una domanda che esce dalla griglia si interrompe:
+# lo si vede dalla risposta, che resta quella messa qui prima.
+static func _query_checks(test: CanyonGameTest) -> void:
+	var horde: Horde = test._horde
+	var bounds: Rect2 = test._terrain.shape.bounds()
+	var south := Vector2.ONE * -INF
+	var east := Vector2.ONE * -INF
+	for p: Vector2 in test._terrain.shape.stop_line():
+		south = p if p.y > south.y else south
+		east = p if p.x > east.x else east
+	var cell: float = horde.config.grid_cell_size
+	for tall: bool in [false, true]:
+		var wrong := PackedStringArray()
+		var size := Vector2i.ZERO
+		for at: Vector2 in [south, east]:
+			horde._grid = horde._new_grid()
+			if tall:
+				horde._grid = SpatialGrid.new(Rect2(at.x - TALL_WIDTH * 0.5, bounds.position.y, TALL_WIDTH, bounds.size.y).grow(cell),
+						cell, horde.config.capacity)
+			size = Vector2i(horde._grid.cols, horde._grid.rows)
+			wrong.append_array(_wrong_answers(horde, at, Vector2.UP if at == south else Vector2.LEFT))
+		test._check("le domande dell'orda contro il bordo, griglia %s" % ("alta" if tall else "del canyon"),
+				wrong.is_empty() and (not tall or size.y > size.x), "%d x %d; sbagliate: %s" % [size.x, size.y, ", ".join(wrong)])
+	horde._count = 0
+	horde._grid = horde._new_grid()
+
+
+# Tre nemici: il primo sul bordo, il secondo a tiro verso l'interno, il terzo lontano.
+static func _wrong_answers(horde: Horde, at: Vector2, inward: Vector2) -> PackedStringArray:
+	var wrong := PackedStringArray()
+	horde._count = 0
+	horde.spawn(3)
+	var places: Array[Vector2] = [at, at + inward * ASK_NEAR, at + inward * ASK_FAR]
+	horde._grid.clear()
+	for i: int in 3:
+		horde._pos[i] = places[i]
+		horde._hp[i] = ASK_HP * (i + 1)
+		horde._cell[i] = horde._grid.cell_of(places[i])
+		horde._grid.next[i] = horde._grid.head[horde._cell[i]]
+		horde._grid.head[horde._cell[i]] = i
+	if horde.strongest_enemy_position(at, ASK_RADIUS) != places[1]:
+		wrong.append("il più forte")
+	horde._confuse_victim[0] = 2
+	horde._pick_confused_victim(0, at, INF)
+	if horde._confuse_victim[0] != 1:
+		wrong.append("il bersaglio del confuso")
+	# La scarica rimette a posto l'autore del colpo in corso, qui un numero qualsiasi.
+	var source: int = horde._hit_source
+	horde._hit_source = 77
+	horde._discharges.append([at, 0, AttackInfo.SOURCE_NONE, null])
+	horde._flush_discharges()
+	if horde._hit_source != 77 or horde._hp[1] >= ASK_HP * 2.0 or horde._hp[2] != ASK_HP * 3.0:
+		wrong.append("la scarica")
+	horde._hit_source = source
+	# Nessuno a tiro: né un nemico, né l'origine.
+	horde._hp[0] = 0.0
+	horde._hp[1] = 0.0
+	if horde.strongest_enemy_position(at, ASK_RADIUS) != Horde.NO_ENEMY:
+		wrong.append("il più forte, senza nessuno")
+	horde._confuse_victim[0] = 2
+	horde._pick_confused_victim(0, at, INF)
+	if horde._confuse_victim[0] != -1:
+		wrong.append("il bersaglio del confuso, senza nessuno")
+	return wrong
+
+
 # Una mappa senza linea su cui fermarsi vale come nessuna mappa: il quadrato dell'arena.
 static func _square_checks(test: CanyonGameTest) -> void:
 	var tamer: Tamer = test._tamer
@@ -206,6 +293,7 @@ static func _square_checks(test: CanyonGameTest) -> void:
 	var bare := MapShape.new()
 	tamer.map_shape = bare
 	horde.map_shape = bare
+	test._squad.map_shape = bare
 	var half: float = tamer.arena.size * 0.5
 	var limit: float = half - tamer.arena.edge_margin
 	test._put_tamer(Vector2.ONE * (limit - 4.0))
@@ -229,8 +317,20 @@ static func _square_checks(test: CanyonGameTest) -> void:
 	var cells: int = ceili(tamer.arena.size / horde.config.grid_cell_size) + 2
 	test._check("e l'orda anche", touching > 0 and furthest <= half + SQUARE_NEAR and grid.cols == cells and grid.head.size() == cells * cells,
 			"%d contro il lato, al massimo a %.2f; griglia %d x %d" % [touching, furthest, grid.cols, grid.head.size() / grid.cols])
+	# Per i mostri il quadrato non c'è: stanno dove li porta il loro movimento, anche oltre.
+	var squad: Squad = test._squad
+	var free: int = 0
+	var fielded: int = 0
+	for i: int in squad.monsters.size():
+		if not squad._is_out(i):
+			fielded += 1
+			free += int(squad._world_positions[i].is_equal_approx(squad._tamer_pos + squad._offsets[i]))
+	var outside: Vector2 = Vector2.ONE * tamer.arena.size
+	test._check("e i mostri non li ferma niente", fielded > 0 and free == fielded and squad._inside(outside) == outside,
+			"%d su %d al loro posto" % [free, fielded])
 	tamer.map_shape = shape
 	horde.map_shape = shape
+	squad.map_shape = shape
 	test._put_tamer(shape.start)
 	await test._seconds(0.5)
 

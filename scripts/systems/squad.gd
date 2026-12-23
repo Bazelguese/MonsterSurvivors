@@ -1997,6 +1997,7 @@ func _arrive(monster: int, where: Vector2) -> void:
 	_arriving[monster] = 0
 	_arrive_left[monster] = 0.0
 	if where.is_finite():
+		where = _inside(where)
 		_offsets[monster] = where - _tamer_pos
 		_world_positions[monster] = where
 		if _layout_ready:

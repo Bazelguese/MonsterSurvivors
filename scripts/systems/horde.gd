@@ -1141,7 +1141,7 @@ func strongest_enemy_position(center: Vector2, radius: float) -> Vector2:
 	var best: int = -1
 	var best_hp: float = 0.0
 	var best_sq: float = INF
-	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, _grid.rows - 1) + 1):
 		for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
 			var j: int = head[row * cols + col]
 			while j != -1:
@@ -1791,7 +1791,7 @@ func _flush_discharges() -> void:
 		var middle: int = _grid.cell_of(center)
 		var middle_col: int = middle % cols
 		var middle_row: int = middle / cols
-		for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+		for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, _grid.rows - 1) + 1):
 			for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
 				var j: int = head[row * cols + col]
 				while j != -1:
@@ -3552,7 +3552,7 @@ func _pick_confused_victim(i: int, p: Vector2, tamer_dist_sq: float) -> void:
 	var best: int = -1
 	var best_sq: float = minf(_confuse_radius * _confuse_radius, tamer_dist_sq)
 	for ring: int in range(0, span + 1):
-		for row: int in range(maxi(middle_row - ring, 0), mini(middle_row + ring, cols - 1) + 1):
+		for row: int in range(maxi(middle_row - ring, 0), mini(middle_row + ring, _grid.rows - 1) + 1):
 			var edge_row: bool = row == middle_row - ring or row == middle_row + ring
 			var step: int = 1 if edge_row or ring == 0 else ring * 2
 			var col: int = maxi(middle_col - ring, 0)
