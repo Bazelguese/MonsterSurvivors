@@ -78,7 +78,7 @@ art/
 audio/
   sfx/         effetti sonori (WAV) fatti dal forno dei suoni: non si ritoccano a mano
   music/       musica fatta dal forno della musica (WAV del menù, Ogg a strati della partita): non si ritocca a mano
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, sfx_bake.py, music_bake.py, music_run.py con music_action.py, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py, vfx_line_volumes.py e vfx_moves.py, wire_volume_effects.py, link_move_effects.py; wiki_mostri.py, che fa la wiki delle linee dalle schede di docs/MOSTRI.md)
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, sfx_bake.py, music_bake.py, music_run.py con music_action.py, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py, vfx_line_volumes.py e vfx_moves.py, wire_volume_effects.py, link_move_effects.py; wiki_mostri.py, che fa la wiki delle linee dalle schede di docs/MOSTRI.md; wiki_mosse.py, che fa la tabella delle mosse coi filmati di partita e duello, registrati da scenes/tests/move_showcase.tscn)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)

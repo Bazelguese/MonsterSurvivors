@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tabella delle mosse</title>
+<meta name="claude:search" content="Tabella delle 90 mosse di un gioco di mostri: ogni riga mette a confronto la stessa mossa contro l'orda e nel duello col boss, con due filmati, testo e numeri. Si cerca, si filtra per elemento, mostro e ruolo, si ordina per danno. Fondo viola notte, fasce colorate per elemento. Movedex, wiki delle mosse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Teko:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#160b30;--row:#1f1140;--row2:#2b1a55;--line:#463173;--ink:#f5f1ff;--mute:#c3b6e2;--paper:#fbf8f0;--black:#130a26;--hot:#ffd23c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.42 Rajdhani,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Teko,Impact,sans-serif;font-weight:600;font-style:italic;line-height:1;margin:0}
+h1{font-size:clamp(40px,6vw,52px)}
+b{font-weight:700;color:#fff}
+.side{padding-inline:max(16px,calc((100vw - 1320px)/2))}
+header{padding-block:22px 14px}
+header p{margin:4px 0 0;color:var(--mute);max-width:68ch}
+.bar{background:var(--bg);border-block:1px solid var(--line);padding-block:10px;display:grid;gap:10px}
+@media(min-width:900px){.bar{position:sticky;top:0;z-index:5}}
+.els,.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+button,select,input{font:600 16px/1.2 Rajdhani,sans-serif;color:var(--ink);background:var(--row2);border:1px solid var(--line);min-height:44px;padding:8px 12px;border-radius:3px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.els button{transform:skewX(-12deg);background:color-mix(in srgb,var(--c) 26%,var(--bg));border-color:var(--c)}
+.els button span{display:block;transform:skewX(12deg)}
+.els button[aria-pressed=true]{background:var(--c);color:var(--black)}
+.tools label{display:grid;gap:3px;font-size:14px;color:var(--mute)}
+.tools .q{flex:1 1 200px}.tools input{width:100%}
+#count{font-size:15px;color:var(--mute);padding-bottom:11px;margin-left:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{text-align:left;padding:14px 14px 8px;font:600 24px/1 Teko,sans-serif;font-style:italic}
+thead th:first-child{width:23%}
+td{vertical-align:top;padding:16px 14px;border-top:1px solid var(--line)}
+td+td{background:var(--row)}
+td+td+td{background:var(--row2)}
+.band td{background:var(--c);color:var(--black);padding:9px 14px 5px;border:0}
+.band h2{display:inline;font-size:32px}
+.band span{font-weight:700;margin-left:10px}
+h3{font-size:31px;color:color-mix(in srgb,var(--c) 72%,#fff)}
+.it{color:var(--mute);margin:0 0 8px}
+.tag{display:inline-block;background:var(--paper);color:var(--black);font-weight:700;font-size:15px;line-height:1.2;padding:3px 10px;transform:skewX(-12deg);margin:0 6px 6px 0}
+.tag.el{background:var(--c)}
+.tag.Chiude{background:var(--hot)}
+ul.who{list-style:none;margin:8px 0;padding:0;display:grid;gap:3px;font-size:15px;line-height:1.25}
+.who li{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:center}
+.who img{width:36px;height:36px;object-fit:contain}
+.who i{font-style:normal;color:var(--mute);display:block}
+summary{cursor:pointer;color:var(--ink);font-weight:700;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+details ul{margin:0;padding-left:18px;font-size:16px}
+.clip{display:block;width:100%;padding:0;border:0;border-bottom:4px solid var(--c);border-radius:0;aspect-ratio:16/9;background:#0b0519;overflow:hidden}
+.clip video{width:100%;height:100%;object-fit:cover;display:block}
+.say{margin:10px 0;max-width:62ch}
+.fx{margin:8px 0 0;font-size:16px;color:var(--mute)}
+dl{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0}
+dl div{display:grid}
+dt{font-size:14px;color:var(--mute);order:2;line-height:1.2}
+dd{margin:0;font:600 27px/1 Teko,sans-serif}
+.none{padding:40px 0;text-align:center}
+dialog{width:min(1240px,calc(100vw - 20px));max-height:calc(100vh - 20px);border:2px solid var(--c);background:var(--bg);color:var(--ink);padding:16px;overflow:auto}
+dialog::backdrop{background:#08031acc}
+.dh{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.dh h3{flex:1 1 200px}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.two video{width:100%;aspect-ratio:16/9;background:#0b0519;display:block}
+.two p{margin:8px 0 0}
+.words{border-top:6px solid var(--hot);margin-top:40px;padding-block:28px 50px}
+.words h2{font-size:38px;margin-bottom:14px}
+.words dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px 28px}
+.words dl div{align-content:start}
+.words dt{order:0;font:600 25px/1 Teko,sans-serif;font-style:italic;color:var(--hot)}
+.words dd{font:500 17px/1.4 Rajdhani,sans-serif}
+.words p{color:var(--mute);max-width:75ch}
+.lab{display:none}
+@media(max-width:760px){
+ thead{display:none}table,tbody,tr,td{display:block}
+ td{padding:12px 16px}td+td{border:0}
+ tbody tr:not(.band){border-top:1px solid var(--line)}td:first-child{border:0}
+ .who{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+ .lab{display:block;font:600 24px/1 Teko,sans-serif;font-style:italic;margin-bottom:6px}
+ .tools label{flex:1 1 140px}.tools select{width:100%}
+ .els{flex-wrap:nowrap;overflow-x:auto;padding:2px 6px 6px}.els button{flex:none}
+}
+@media(min-width:560px) and (max-width:760px){
+ tbody tr:not(.band){display:grid;grid-template-columns:1fr 1fr}td:first-child{grid-column:1/-1}
+}
+.say .tag{margin-block:-2px 0;padding-block:1px}
+</style>
+</head>
+<body>
+<header class="side">
+<h1>Tabella delle mosse</h1>
+<p>La stessa mossa contro l'orda e nel duello col boss. I filmati sono registrati dal gioco: tocca un filmato per vederlo grande, con accanto l'altro.</p>
+</header>
+<nav class="bar side" aria-label="Filtri">
+<div class="els" id="els"></div>
+<div class="tools">
+<label class="q">Cerca<input id="q" type="search" placeholder="nome, effetto, stato…"></label>
+<label>Mostro<select id="who"><option value="">Tutti</option></select></label>
+<label>Ruolo nel duello<select id="role"><option value="">Tutti</option><option>Prepara</option><option>Spinge</option><option>Chiude</option></select></label>
+<label>Ordina per<select id="sort"><option value="">Elemento</option><option value="name">Nome</option><option value="damage">Danno nell'orda</option><option value="cooldown">Ricarica più breve</option><option value="duel">Danno nel duello</option><option value="focus">Costo in Focus</option></select></label>
+<button id="stop" type="button" aria-pressed="false">Ferma i filmati</button>
+<span id="count" role="status">Carico le mosse…</span>
+</div>
+</nav>
+<main class="side">
+<table>
+<thead><tr><th scope="col">Mossa</th><th scope="col">Contro l'orda</th><th scope="col">Nel duello</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</main>
+<section class="words side">
+<h2>Le parole del duello</h2>
+<dl>
+<div><dt>Prepara, spinge, chiude</dt><dd>Prepara mette uno stato, una trappola o una cosa che resta. Spinge fa danno e usa quello che c'è. Chiude è molto più forte se la preparazione c'è, e spesso la consuma.</dd></div>
+<div><dt>Squilibrio e spinta</dt><dd>La barra che, piena, manda il boss a terra. Una spinta la riempie di un colpo in più, anche senza debolezza.</dd></div>
+<div><dt>Trapassa</dt><dd>Ignora la resistenza del boss: il danno conta come neutro.</dd></div>
+<div><dt>Resta</dt><dd>Fa danno all'inizio dei prossimi turni del boss.</dd></div>
+<div><dt>Trappola</dt><dd>Scatta quando il boss attacca. Al massimo 3 armate insieme.</dd></div>
+<div><dt>Barriera</dt><dd>Assorbe i colpi andati a segno, per domatore e mostri, finché ha vita.</dd></div>
+<div><dt>Scoperto</dt><dd>La prossima mossa di un altro mostro fa il 50% di danno in più.</dd></div>
+<div><dt>Provoca</dt><dd>Il prossimo attacco del boss va sul mostro scelto dalla mossa.</dd></div>
+<div><dt>Salta da uno stato all'altro</dt><dd>Un colpo per ogni stato diverso che il boss ha addosso, da 2 a 5 colpi.</dd></div>
+<div><dt>Tacche</dt><dd>Il contatore della linea, da 0 a 5: ardore, carica, rovi, battito, batteria, fame.</dd></div>
+</dl>
+<p>I danni sono quelli di partenza, prima di Potenza e debolezza, e sono ancora numeri di prova. Nei filmati il mostro è all'ultimo stadio, quasi sempre con la sua meccanica carica. Gittata e raggio sono in passi del gioco (un mostro è alto da 1 a 1,5) e in partita crescono con le statistiche del mostro.</p>
+</section>
+<dialog id="big" aria-labelledby="bigname"><div class="dh"><h3 id="bigname"></h3><button id="prev" type="button">Precedente</button><button id="next" type="button">Successiva</button><button id="close" type="button">Chiudi</button></div><div class="two" id="two"></div></dialog>
+<script>
+{
+const TITLES={{TITLES}};
+const COLORS={Fuoco:'#ff6a4d',Acqua:'#5c9dff',Terra:'#dba04a',Natura:'#62d470',Aria:'#9fe0ff',Fulmine:'#ffdf3d',Metallo:'#b9c3d1',Corruzione:'#ff82c6',Corpo:'#e9dcc6',Firme:'#ffffff'};
+const LINES={furetto_mascherato:'Furetto',medusa_ciclope:'Medusa',talpa_geode:'Talpa',lumaca_felce:'Lumaca',colibri_vortice:'Colibrì',lemure:'Lemure',tartaruga_cyborg:'Tartaruga',tasso_occhi:'Tasso'};
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const num=n=>String(+(+n).toFixed(2)).replace('.',',');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let all=[],shown=[],group='',stopped=calm,at=0;
+
+const reach=m=>{const o=[];
+ if(m.shape==='LINE')o.push(['lunga '+num(m.range)+(m.width?', larga '+num(m.width):''),'linea']);
+ else if(m.shape==='CONE')o.push([num(m.range)+(m.angle?' · '+num(m.angle)+'°':''),'cono']);
+ else{if(m.range)o.push([num(m.range),'gittata']);if(m.radius)o.push([num(m.radius),'raggio']);}
+ return o};
+const stat=l=>'<dl>'+l.map(([v,k])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')+'</dl>';
+const effects=m=>m.facts.split(' · ').filter(p=>!/^Danno |^ricarica |^[\d.,]+ al secondo$/.test(p)).join(' · ').replace(/\bx(?=\d)/g,'×').replace(/(\d)\.(?=\d)/g,'$1,');
+const duelDamage=d=>{
+ if(/^Salta da/.test(d.text))return'2-5 × '+num(d.damage);
+ if(/^Toglie il/.test(d.text))return'6% vita';
+ if(d.damage)return(d.hits>1?d.hits+' × ':'')+num(d.damage);
+ return/\d danni|danno \d|resta 4 turni|Barriera da 25/.test(d.text)?'più tardi':'nessuno'};
+const total=d=>d.damage*Math.max(d.hits,1);
+const HOW={firma:'firma, ',inizio:'dall\'inizio',livello:'',obiettivo:''};
+const clip=(m,mode)=>`<button class="clip" type="button" data-open="${m.i}" aria-label="${esc(m.name)}, ${mode==='horde'?'contro l\'orda':'nel duello'}: apri grande"><video muted loop playsinline preload="none" data-src="clips/${m.clip}_${mode}.mp4"></video></button>`;
+const hordeStats=m=>stat([[m.damage?num(m.damage):'nessuno','danno'],...(m.dps?[[num(m.dps),'al secondo']]:[]),[num(m.cooldown)+' s','ricarica'],...reach(m),...(m.duration?[[num(m.duration)+' s','durata']]:[])]);
+const duelStats=m=>stat([[duelDamage(m.duel),'danno'],[num(m.duel.focus),'Focus, '+m.duel.weight]]);
+const row=m=>`<tr style="--c:${COLORS[m.group]}"><td><h3>${esc(m.name)}</h3><p class="it">${esc(m.italian)}</p>
+${m.group==='Corpo'?`<span class="tag el">Corpo: ${esc(m.part)}</span>`:`<span class="tag el" style="--c:${COLORS[m.element]}">${esc(m.element)}</span>`}${m.group==='Firme'?'<span class="tag">Firma</span>':`<span class="tag">${esc(m.gesture)}</span>`}
+<ul class="who">${m.learners.map(l=>`<li><img src="sprites/${l.file}.png" alt="" width="36" height="36" loading="lazy"><span>${LINES[l.file]}<i>${esc(HOW[l.how]+l.when)}</i></span></li>`).join('')}</ul>
+${m.alterations.length?`<details><summary>Potenziamenti contro l'orda (${m.alterations.length})</summary><ul>${m.alterations.map(a=>`<li>${esc(a.text)}</li>`).join('')}</ul></details>`:''}</td>
+<td><div class="lab">Contro l'orda</div>${clip(m,'horde')}<p class="say">${rich(m.text)}.</p>${hordeStats(m)}${effects(m)?`<p class="fx">${esc(effects(m))}</p>`:''}</td>
+<td><div class="lab">Nel duello</div>${clip(m,'duel')}<p class="say"><span class="tag ${m.duel.role}">${m.duel.role}</span>${rich(m.duel.text)}.</p>${duelStats(m)}</td></tr>`;
+
+const play=v=>{if(!stopped)v.play().catch(()=>{})};
+const seen=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting){if(!v.src){v.src=v.dataset.src;if(stopped)v.preload='auto'}play(v)}else v.pause()}},{rootMargin:'200px'});
+const draw=()=>{
+ const q=$('q').value.trim().toLowerCase(),who=$('who').value,role=$('role').value,sort=$('sort').value;
+ shown=all.filter(m=>(!group||m.group===group||m.group==='Firme'&&m.element===group)&&(!who||m.learners.some(l=>l.file===who))&&(!role||m.duel.role===role)&&(!q||m.find.includes(q)));
+ const by={name:(a,b)=>a.name.localeCompare(b.name),damage:(a,b)=>b.damage-a.damage,cooldown:(a,b)=>a.cooldown-b.cooldown,duel:(a,b)=>total(b.duel)-total(a.duel),focus:(a,b)=>a.duel.focus-b.duel.focus}[sort];
+ if(by)shown.sort(by);
+ seen.disconnect();
+ let last='';
+ $('rows').innerHTML=shown.map(m=>{const band=!by&&m.group!==last?`<tr class="band" style="--c:${COLORS[m.group]}"><td colspan="3"><h2>${m.group}</h2><span>${esc(m.group==='Firme'?'una mossa che ha solo quella linea':TITLES[m.group]||'')}</span></td></tr>`:'';last=m.group;return band+row(m)}).join('')||'<tr><td colspan="3" class="none">Nessuna mossa con questi filtri. <button type="button" id="reset">Togli i filtri</button></td></tr>';
+ $('count').textContent=shown.length+' di '+all.length+' mosse';
+ for(const b of $('els').children)b.setAttribute('aria-pressed',b.dataset.g===group);
+ for(const v of $('rows').querySelectorAll('video'))seen.observe(v);
+};
+const open=i=>{at=i;const m=shown[at];$('big').style.setProperty('--c',COLORS[m.group]);$('bigname').textContent=m.name;
+ $('two').innerHTML=[['horde','Contro l\'orda',m.text,hordeStats(m)],['duel','Nel duello',m.duel.text,duelStats(m)]].map(([k,t,x,s])=>`<div><div class="big" style="font-size:26px;margin-bottom:6px">${t}</div><video muted loop playsinline controls ${calm?'':'autoplay'} src="clips/${m.clip}_${k}.mp4"></video><p>${rich(x)}.</p>${s}</div>`).join('');
+ if(!$('big').open)$('big').showModal()};
+const step=d=>open((at+d+shown.length)%shown.length);
+const state=()=>({q:$('q').value,who:$('who').value,role:$('role').value,sort:$('sort').value,group,stopped});
+const keep=()=>window.claude?.hot?.snapshot(state);
+const setStop=v=>{stopped=v;$('stop').setAttribute('aria-pressed',v);$('stop').textContent=v?'Fai partire i filmati':'Ferma i filmati'};
+
+$('els').innerHTML=['',...Object.keys(COLORS)].map(g=>`<button type="button" data-g="${g}" style="--c:${COLORS[g]||'#c9b8f5'}"><span>${g||'Tutte'}</span></button>`).join('');
+$('who').insertAdjacentHTML('beforeend',Object.entries(LINES).map(([f,n])=>`<option value="${f}">${n}</option>`).join(''));
+$('els').addEventListener('click',e=>{const b=e.target.closest('button');if(b){group=b.dataset.g;draw();keep()}});
+for(const i of['q','who','role','sort'])$(i).addEventListener('input',()=>{draw();keep()});
+$('stop').addEventListener('click',()=>{setStop(!stopped);for(const v of $('rows').querySelectorAll('video[src]')){const r=v.getBoundingClientRect();if(stopped)v.pause();else if(r.bottom>0&&r.top<innerHeight)play(v)}keep()});
+$('rows').addEventListener('click',e=>{if(e.target.id==='reset'){group='';for(const i of['q','who','role'])$(i).value='';draw();keep();return}
+ const b=e.target.closest('[data-open]');if(b)open(shown.findIndex(m=>m.i==b.dataset.open))});
+$('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));$('close').addEventListener('click',()=>$('big').close());
+$('big').addEventListener('close',()=>{$('two').innerHTML=''});
+$('big').addEventListener('click',e=>{if(e.target===$('big'))$('big').close()});
+$('big').addEventListener('keydown',e=>{if(e.target.tagName==='VIDEO')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+
+const start=async d=>{
+ for(const i of['q','who','role','sort'])if(d[i])$(i).value=d[i];
+ group=d.group||'';setStop(d.stopped??calm);
+ try{all=await(await fetch('moves.json')).json()}catch{$('count').textContent='Le mosse non si sono caricate: ricarica la pagina.';return}
+ all.forEach((m,i)=>{m.i=i;m.find=[m.name,m.italian,m.text,m.facts,m.duel.text,m.gesture,m.part,m.element,...m.learners.map(l=>LINES[l.file])].join(' ').replaceAll('*','').toLowerCase()});
+ draw()};
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start({});
+}
+</script>
+</body>
+</html>

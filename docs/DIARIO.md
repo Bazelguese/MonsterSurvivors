@@ -3664,3 +3664,9 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Corretto per tutte le mosse.** Raggio del disegno al massimo 2,6 (il boss è alto 6); più il disegno è largo, meno si inclina. Danni e regole invariati. Guardate le foto di tutte le 90 mosse.
 - **Deciso da Davide.** L'anello colorato attorno al boss, quando si colpisce una debolezza, resta.
 - **Aperto.** Gli fps sul PC di Davide.
+
+## 2026-12-23 — Tabella delle mosse, partita e duello a confronto
+- **Chiesta da Davide.** Una pagina con le 90 mosse: per ognuna il filmato, il testo e i numeri contro l'orda e nel duello, più chi la impara e i potenziamenti. Si cerca, si filtra e si ordina: https://claude.ai/artifact/CFnbuMfK92dX8Q7BwM5MEm
+- **Come si rifà.** `scenes/tests/move_showcase.tscn` registra ogni mossa nel gioco vero, `tools/wiki_mosse.py` monta la pagina (i comandi sono in cima al file). I testi vengono da `MOSSE.md` e `MOSSE_DUELLO.md`; si ferma se il danno scritto lì non è quello dei dati.
+- **Notato guardando i filmati.** Nel duello le trappole (Bear Trap, Flytrap, Tripwire, Puffball) quando scattano si vedono poco: una stella sul boss e il numero.
+- **Aperto.** Decidere se dare alle trappole un disegno quando scattano. La pagina non si aggiorna da sola: va rifatta quando cambiano le mosse.
