@@ -808,9 +808,16 @@ func _ready() -> void:
 	_multimesh.use_custom_data = true
 	_multimesh.instance_count = config.capacity
 	_multimesh.visible_instance_count = 0
-	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
-	var half: float = arena.size * 0.5
-	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0 + (terrain.highest() if terrain != null else 0.0), arena.size))
+	# Riquadro fisso grande quanto l'arena, o quanto il rilievo: Godot non deve
+	# ricalcolarlo a ogni frame.
+	if terrain != null:
+		var area: Rect2 = terrain.rect()
+		var bottom: float = terrain.lowest() - 1.0
+		_multimesh.custom_aabb = AABB(Vector3(area.position.x, bottom, area.position.y),
+				Vector3(area.size.x, terrain.highest() + 6.0 - bottom, area.size.y))
+	else:
+		var half: float = arena.size * 0.5
+		_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)

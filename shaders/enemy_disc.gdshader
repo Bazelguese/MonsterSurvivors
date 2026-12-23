@@ -132,9 +132,10 @@ void vertex() {
 	}
 	// La luce degli effetti vicini (scoppi, fulmini) accende lo sprite per un attimo.
 	vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	// Sulle colline tutto il nemico sale della quota del terreno sotto i suoi piedi.
-	float hill = ground_at((MODEL_MATRIX * vec4(0.0, -0.5, 0.0, 1.0)).xz);
-	if (hill > 0.0) {
+	// Col rilievo tutto il nemico sale, o scende sotto lo zero, alla quota del
+	// terreno sotto i suoi piedi.
+	if (terrain_size > 0.0) {
+		float hill = ground_at((MODEL_MATRIX * vec4(0.0, -0.5, 0.0, 1.0)).xz);
 		VERTEX += (inverse(MODEL_MATRIX) * vec4(0.0, hill, 0.0, 0.0)).xyz;
 		base.y += hill;
 	}
