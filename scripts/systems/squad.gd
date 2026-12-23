@@ -1268,6 +1268,15 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	technique_queue_changed.emit(_queue_slots)
 
 
+# La tecnica del mostro della carta (con due mostri della stessa linea, solo la
+# sua copia); -1 se non c'è.
+func _card_slot(card: CardData) -> int:
+	for k: int in _technique_sources.size():
+		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
+			return k
+	return -1
+
+
 ## Da collegare al segnale card_applied della progressione: una carta che
 ## riguarda una tecnica di questa squadra ne cambia un numero (un
 ## potenziamento, o un numero preciso nelle prove); una carta statistica fa
@@ -1282,15 +1291,12 @@ func on_card_applied(card: CardData) -> void:
 	if card.kind == CardData.Kind.UPGRADE:
 		_apply_upgrade(card)
 		return
+	if card.kind == CardData.Kind.GEM:
+		set_gem(_card_slot(card), card.gem)
+		return
 	if card.kind != CardData.Kind.TECHNIQUE:
 		return
-	# La tecnica del mostro della carta (con due mostri della stessa linea,
-	# solo la sua copia).
-	var slot: int = -1
-	for k: int in _technique_sources.size():
-		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
-			slot = k
-			break
+	var slot: int = _card_slot(card)
 	if slot == -1:
 		return
 	var base: TechniqueData = _technique_bases[slot]

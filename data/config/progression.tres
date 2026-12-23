@@ -39,6 +39,7 @@
 [ext_resource type="Resource" path="res://data/cards/esercizio.tres" id="37"]
 [ext_resource type="Resource" path="res://data/cards/mossa_nuova.tres" id="38"]
 [ext_resource type="Resource" path="res://data/cards/potenziamento.tres" id="39"]
+[ext_resource type="Resource" path="res://data/cards/gemma.tres" id="l7"]
 
 [resource]
 script = ExtResource("1")
@@ -57,4 +58,10 @@ life_stats_in_cards = true
 monster_level_share = 0.15
 monster_xp_share = 0.15
 behind_weight_per_level = 0.25
-cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("m33b_vampata_ampia"), ExtResource("m33b_fioritura_ricca"), ExtResource("m33b_risacca_forte"), ExtResource("m33b_filone_ricco"), ExtResource("m33b_rigoglio_vasto"), ExtResource("m33b_affilatura_lunga"), ExtResource("m33b_calamita_forte"), ExtResource("m34c1"), ExtResource("m34c2"), ExtResource("m34c3"), ExtResource("m34c4"), ExtResource("m34c5"), ExtResource("m34c6"), ExtResource("m34c7"), ExtResource("m33a_vapore_denso"), ExtResource("m33a_fusione_lunga"), ExtResource("m33a_vetro_sottile"), ExtResource("m33a_radici_tenaci"), ExtResource("m33a_tempesta_larga"), ExtResource("m33a_innesto_saldo"), ExtResource("m33a_corrente_ampia"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])
+cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("m33b_vampata_ampia"), ExtResource("m33b_fioritura_ricca"), ExtResource("m33b_risacca_forte"), ExtResource("m33b_filone_ricco"), ExtResource("m33b_rigoglio_vasto"), ExtResource("m33b_affilatura_lunga"), ExtResource("m33b_calamita_forte"), ExtResource("m34c1"), ExtResource("m34c2"), ExtResource("m34c3"), ExtResource("m34c4"), ExtResource("m34c5"), ExtResource("m34c6"), ExtResource("m34c7"), ExtResource("m33a_vapore_denso"), ExtResource("m33a_fusione_lunga"), ExtResource("m33a_vetro_sottile"), ExtResource("m33a_radici_tenaci"), ExtResource("m33a_tempesta_larga"), ExtResource("m33a_innesto_saldo"), ExtResource("m33a_corrente_ampia"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39"), ExtResource("l7")])
+gem_new_move_share = 0.15
+gem_upgrade_share = 0.25
+gem_stat_share = 0.15
+gem_level_share = 0.15
+gem_xp_share = 0.1
+monster_gem_share = 0.2

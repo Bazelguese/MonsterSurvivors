@@ -766,6 +766,8 @@ func _card_score(card: CardData) -> float:
 			score = CARD_SCORE_LEVEL
 		CardData.Kind.EXPERIENCE:
 			score = CARD_SCORE_EXPERIENCE
+		CardData.Kind.GEM:
+			score = CARD_SCORE_UPGRADE
 	if card.monster >= 0 and card.monster == _lowest_level_monster():
 		score += CARD_SCORE_LOWEST_LEVEL
 	return score + randf() * CARD_SCORE_JITTER
@@ -788,6 +790,8 @@ func _card_kind_name(card: CardData) -> String:
 			return "reazione"
 		CardData.Kind.TAMER:
 			return "domatore"
+		CardData.Kind.GEM:
+			return "gemma"
 	return "numero di una mossa"
 
 

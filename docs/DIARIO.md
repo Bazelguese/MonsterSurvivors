@@ -3714,3 +3714,9 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Corretto per tutte le mosse.** Raggio del disegno al massimo 2,6 (il boss è alto 6); più il disegno è largo, meno si inclina. Danni e regole invariati. Guardate le foto di tutte le 90 mosse.
 - **Deciso da Davide.** L'anello colorato attorno al boss, quando si colpisce una debolezza, resta.
 - **Aperto.** Gli fps sul PC di Davide.
+
+## 2026-12-23 — Colpi legati, passo L7: le carte gemma
+
+- **Fatto.** Al level-up, coi colpi legati accesi, c'è la carta gemma (`data/cards/gemma.tres`): dice il mostro, la mossa, "Gemma: quella di prima ▶ quella nuova", la frase col prezzo e "Nel duello non vale". Dentro le carte di un mostro le quote diventano: mossa nuova 15, potenziamento 25, statistica 15, livello 15, esperienza 10, gemma 20. Fino alla prima scelta fatta una delle tre carte è sempre una gemma, anche rimescolando. Presa, la Squadra mette la gemma sulla mossa (al posto di quella di prima; i potenziamenti restano) e il registro di playtest la scrive. Nella partita normale è ancora tutto spento. Prova: `scenes/tests/test_gem_cards.tscn`.
+- **Scelte.** Si sorteggia prima la mossa (tutte con lo stesso peso), poi la gemma fra quelle utili tranne quella che ha; per Doppia natura anche il secondo carattere, scritto in piccolo sul foglietto ("+ Chiusura") e spiegato nella frase. La fascia della gemma è un po' più alta perché la frase è lunga; due nomi lunghi vanno su due righe nel foglietto. Con un'altra carta che ha la frase del duello le tre fasce diventano quelle basse.
+- **Aperto.** La mossa da imparare non dice ancora che sostituendo si perde la gemma (L8). Per provare a mano serve l'accensione nella partita (L9): oggi la scena `test_gem_cards.tscn` senza opzioni apre la partita coi colpi legati accesi (tasto L per un livello).

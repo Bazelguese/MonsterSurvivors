@@ -20,8 +20,8 @@ signal reroll_requested
 
 ## Il colore della carta, per genere (CardData.Kind): potenziamento di un
 ## numero preciso (prove), reazione, domatore, livello, esperienza,
-## statistica, mossa nuova, potenziamento di una mossa.
-const CARD_COLORS: Array[Color] = [Color(1.0, 0.6, 0.2), Color(0.2, 0.75, 1.0), Color(0.15, 0.85, 0.7), Color(1.0, 0.78, 0.15), Color(0.4, 0.9, 0.3), Color(1.0, 0.35, 0.7), Color(0.6, 0.45, 1.0), Color(1.0, 0.55, 0.25)]
+## statistica, mossa nuova, potenziamento di una mossa, gemma.
+const CARD_COLORS: Array[Color] = [Color(1.0, 0.6, 0.2), Color(0.2, 0.75, 1.0), Color(0.15, 0.85, 0.7), Color(1.0, 0.78, 0.15), Color(0.4, 0.9, 0.3), Color(1.0, 0.35, 0.7), Color(0.6, 0.45, 1.0), Color(1.0, 0.55, 0.25), Color(0.95, 0.25, 0.3)]
 ## Ritardo fra l'entrata di una carta e la successiva (secondi).
 const CARD_STAGGER: float = 0.07
 ## Il colore del titolo "Livello N".
@@ -96,6 +96,7 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	var tall: float = RIBBON_GAP * maxi(cards.size() - 1, 0)
 	for data: CardData in cards:
 		tall += ChoiceRibbon.HEIGHT + (ChoiceRibbon.DUEL_HEIGHT if data.facts != null and data.facts.duel != "" else 0.0)
+		tall += ChoiceRibbon.WORDY_HEIGHT if data.facts != null and data.facts.wordy else 0.0
 	var compact: bool = RIBBONS_AT.y + tall > get_viewport().get_visible_rect().size.y - VEIL_ENDS_ABOVE - REROLL_SIZE.y
 	for k: int in cards.size():
 		_cards.add_child(_build_card(k, cards[k], targets[k] if k < targets.size() else "", compact))

@@ -24,6 +24,12 @@ extends Node
 ## - di una reazione coi due elementi in squadra;
 ## - del domatore.
 ##
+## Coi colpi legati (links_config) c'è anche la gemma fra le carte di un mostro,
+## e le quote dentro quelle carte sono quelle "con le gemme". La mossa è una a
+## caso fra quelle che possono prenderne una, la gemma una a caso fra quelle
+## utili (LinkRules), tranne quella che ha. Fino alla prima scelta fatta, una
+## delle carte proposte è sempre una gemma.
+##
 ## La carta scelta viene solo annunciata con un segnale: a cambiare il numero
 ## ci pensa il sistema che lo possiede (squadra, livelli dei mostri, orda,
 ## domatore, tempo).
@@ -47,7 +53,7 @@ signal cards_resolved(chosen: CardData, discarded: Array[CardData])
 signal level_up_skipped(level: int, reason: String)
 
 ## Quanti generi di carta ci sono (CardData.Kind).
-const KIND_COUNT: int = 8
+const KIND_COUNT: int = 9
 
 @export var config: ProgressionConfig
 ## I posti per le mosse (move_slots), per dire sulla carta "mossa nuova" se
@@ -59,9 +65,11 @@ const KIND_COUNT: int = 8
 ## carte dicono solo la frase.
 @export var tamer_data: TamerData
 @export var time_config: TimeConfig
+## I numeri dei colpi legati (vuoto = spenti: niente carte gemma).
+@export var links_config: LinksConfig
 
 ## Il genere di una carta com'è scritto in alto a destra (CardData.Kind).
-const KIND_TAGS: PackedStringArray = ["POTENZIAMENTO", "REAZIONE", "DOMATORE", "LIVELLO", "ESPERIENZA", "STATISTICA", "MOSSA NUOVA", "POTENZIAMENTO"]
+const KIND_TAGS: PackedStringArray = ["POTENZIAMENTO", "REAZIONE", "DOMATORE", "LIVELLO", "ESPERIENZA", "STATISTICA", "MOSSA NUOVA", "POTENZIAMENTO", "GEMMA"]
 ## Come si chiama sulla carta ogni numero di una mossa che un potenziamento
 ## fa crescere (i nomi sono quelli di TechniqueData).
 const MOVE_NUMBER_NAMES: Dictionary = {
@@ -73,6 +81,9 @@ const MOVE_NUMBER_NAMES: Dictionary = {
 }
 ## Quante righe di numeri al massimo su una carta.
 const MAX_FACT_ROWS: int = 2
+## Quello che la carta gemma dice del duello, e di una mossa senza gemma.
+const GEM_DUEL_TEXT: String = "Nel duello non vale"
+const NO_GEM_TEXT: String = "nessuna"
 
 var level: int = 1
 var xp: float = 0.0
@@ -96,6 +107,10 @@ var _squad_types: Array[TypeData] = []
 var _move_files: Array[TechniqueData] = []
 var _move_owner_slots: PackedInt32Array = PackedInt32Array()
 var _move_upgrades: Array = []
+# La gemma di ognuna (stesso ordine; null = nessuna).
+var _move_gems: Array[MoveGemData] = []
+# Se il giocatore ha già scelto una carta: fino ad allora una è una gemma.
+var _any_card_chosen: bool = false
 # Le mosse com'è adesso ognuna in campo (stesso ordine di _move_files): da qui
 # le carte di potenziamento leggono il valore di prima.
 var _move_live: Array[TechniqueData] = []
@@ -155,8 +170,10 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_move_files.clear()
 	_move_live = techniques.duplicate()
 	_move_owner_slots = owner_slots.duplicate()
-	# Il conto dei potenziamenti arriva subito dopo (technique_upgrades_changed).
+	# Il conto dei potenziamenti e le gemme arrivano subito dopo
+	# (technique_upgrades_changed, technique_gems_changed).
 	_move_upgrades.clear()
+	_move_gems.clear()
 	for k: int in techniques.size():
 		_move_files.append(techniques[k].source_file() if techniques[k] != null else null)
 	for k: int in owners.size():
@@ -198,6 +215,12 @@ func _can_get_cards(slot: int) -> bool:
 ## dei potenziamenti di ogni mossa, nello stesso ordine di techniques_changed.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
 	_move_upgrades = upgrades.duplicate(true)
+
+
+## Da collegare al segnale technique_gems_changed della squadra: la gemma di
+## ogni mossa, nello stesso ordine di techniques_changed.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_move_gems = gems.duplicate()
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto di
@@ -287,6 +310,7 @@ func on_card_picked(index: int) -> void:
 			discarded.append(_offer[k])
 	if chosen.kind == CardData.Kind.NEW_MOVE and chosen.monster >= 0:
 		_claimed_moves.append([chosen.monster, chosen.technique])
+	_any_card_chosen = true
 	_remember_card(chosen)
 	card_applied.emit(chosen)
 	cards_resolved.emit(chosen, discarded)
@@ -385,6 +409,11 @@ func _draw(avoid: Array[CardData]) -> Array[CardData]:
 		var target: Array = fallback[pool] if thrown else pools[pool]
 		target.append(candidate)
 	var shares: PackedFloat32Array = _kind_shares()
+	# Le carte gemma possibili, messe da parte per la gemma assicurata (se le
+	# ha tutte buttate una rimescolata, valgono lo stesso).
+	var gems: Array = (pools[CardData.Kind.GEM] as Array).duplicate()
+	if gems.is_empty():
+		gems = (fallback[CardData.Kind.GEM] as Array).duplicate()
 	var drawn: Array[CardData] = []
 	for n: int in config.cards_offered:
 		var total: float = 0.0
@@ -416,7 +445,21 @@ func _draw(avoid: Array[CardData]) -> Array[CardData]:
 		var rest: Array = pools[kind]
 		while drawn.size() < config.cards_offered and not rest.is_empty():
 			drawn.append(_make_offer(_pick_weighted(rest)))
+	if not _any_card_chosen:
+		_ensure_gem(drawn, gems)
 	return drawn
+
+
+# Se fra le carte sorteggiate non c'è una gemma, ne mette una al posto di una a
+# caso (in coda se le carte sono meno del solito). "gems": le gemme possibili.
+func _ensure_gem(drawn: Array[CardData], gems: Array) -> void:
+	if gems.is_empty() or drawn.any(func(card: CardData) -> bool: return card.kind == CardData.Kind.GEM):
+		return
+	var offer: CardData = _make_offer(_pick_weighted(gems))
+	if drawn.size() < config.cards_offered:
+		drawn.append(offer)
+	else:
+		drawn[randi() % drawn.size()] = offer
 
 
 # Il genere con cui una carta si sorteggia: le carte di un numero preciso
@@ -430,14 +473,16 @@ func _pool_of(kind: CardData.Kind) -> int:
 func _kind_shares() -> PackedFloat32Array:
 	var shares: PackedFloat32Array = PackedFloat32Array()
 	shares.resize(KIND_COUNT)
+	var gems_on: bool = links_config != null
 	shares[CardData.Kind.TECHNIQUE] = 0.0
-	shares[CardData.Kind.UPGRADE] = config.monster_share * config.monster_upgrade_share
-	shares[CardData.Kind.NEW_MOVE] = config.monster_share * config.monster_new_move_share
+	shares[CardData.Kind.UPGRADE] = config.monster_share * (config.gem_upgrade_share if gems_on else config.monster_upgrade_share)
+	shares[CardData.Kind.NEW_MOVE] = config.monster_share * (config.gem_new_move_share if gems_on else config.monster_new_move_share)
 	shares[CardData.Kind.REACTION] = config.reaction_share
 	shares[CardData.Kind.TAMER] = config.tamer_share
-	shares[CardData.Kind.LEVEL] = config.monster_share * config.monster_level_share
-	shares[CardData.Kind.EXPERIENCE] = config.monster_share * config.monster_xp_share
-	shares[CardData.Kind.STAT] = config.monster_share * config.monster_stat_share
+	shares[CardData.Kind.LEVEL] = config.monster_share * (config.gem_level_share if gems_on else config.monster_level_share)
+	shares[CardData.Kind.EXPERIENCE] = config.monster_share * (config.gem_xp_share if gems_on else config.monster_xp_share)
+	shares[CardData.Kind.STAT] = config.monster_share * (config.gem_stat_share if gems_on else config.monster_stat_share)
+	shares[CardData.Kind.GEM] = config.monster_share * config.monster_gem_share if gems_on else 0.0
 	return shares
 
 
@@ -461,6 +506,10 @@ func _candidates() -> Array[Dictionary]:
 			CardData.Kind.UPGRADE:
 				for slot: int in _squad.size():
 					if _can_get_cards(slot) and not upgrade_options_of(slot).is_empty():
+						list.append({card = candidate, monster = slot, weight = 1.0})
+			CardData.Kind.GEM:
+				for slot: int in _squad.size():
+					if _can_get_cards(slot) and not gem_options_of(slot).is_empty():
 						list.append({card = candidate, monster = slot, weight = 1.0})
 			CardData.Kind.REACTION:
 				if candidate.reaction != null and _squad_types.has(candidate.reaction.element_a) and _squad_types.has(candidate.reaction.element_b):
@@ -518,7 +567,85 @@ func _make_offer(entry: Dictionary) -> CardData:
 		offer.description = (offer.description + "\n" + TechniqueInfo.duel_line(move)).strip_edges()
 	elif card.kind == CardData.Kind.UPGRADE:
 		_fill_upgrade(offer, slot)
+	elif card.kind == CardData.Kind.GEM:
+		_fill_gem(offer, slot)
 	return offer
+
+
+# La carta gemma proposta al mostro dello slot: prima una sua mossa a caso fra
+# quelle che possono prendere una gemma (tutte con lo stesso peso), poi una
+# gemma a caso fra le sue; per Doppia natura anche il secondo carattere.
+func _fill_gem(offer: CardData, slot: int) -> void:
+	var options: Array = gem_options_of(slot)
+	if options.is_empty():
+		return
+	var moves: Array[TechniqueData] = []
+	for option: Array in options:
+		if not moves.has(option[0]):
+			moves.append(option[0])
+	offer.technique = moves[randi() % moves.size()]
+	var gems: Array = options.filter(func(option: Array) -> bool: return option[0] == offer.technique)
+	offer.gem = gems[randi() % gems.size()][1]
+	if offer.gem.id == MoveGemData.Id.DOUBLE:
+		var seconds: Array[MoveCharacterData] = LinkRules.second_characters(_live_of(slot, offer.technique), links_config)
+		# Una copia: il file della gemma non si tocca.
+		offer.gem = offer.gem.duplicate() as MoveGemData
+		offer.gem.second = seconds[randi() % seconds.size()]
+	_describe_gem(offer)
+
+
+# Nome (per il registro) e frase di una carta gemma, dalla sua mossa e gemma.
+func _describe_gem(offer: CardData) -> void:
+	var gem: MoveGemData = offer.gem
+	var shown: String = gem.display_name
+	var text: String = "%s · %s" % [gem.text.left(1).to_upper() + gem.text.substr(1), gem.price_text]
+	if gem.second != null:
+		shown += " (%s)" % gem.second.display_name
+		text += "\n%s, %s: %s" % [gem.second.display_name, gem.second.when_text, gem.second.text]
+	offer.display_name = "Gemma %s su %s" % [shown, offer.technique.display_name]
+	offer.description = text
+
+
+## Le gemme che le carte possono dare al mostro dello slot: [mossa, gemma] per
+## ogni sua mossa, solo quelle utili (LinkRules) e mai quella che la mossa ha
+## già. Vuoto coi colpi legati spenti.
+func gem_options_of(slot: int) -> Array:
+	var list: Array = []
+	if links_config == null:
+		return list
+	for k: int in _move_files.size():
+		if k >= _move_owner_slots.size() or _move_owner_slots[k] != slot or _move_files[k] == null:
+			continue
+		var live: TechniqueData = _live_of(slot, _move_files[k])
+		var has: MoveGemData = _gem_on(slot, _move_files[k])
+		for gem: MoveGemData in LinkRules.useful_gems(live, links_config):
+			if has != null and has.id == gem.id:
+				continue
+			if gem.id == MoveGemData.Id.DOUBLE and LinkRules.second_characters(live, links_config).is_empty():
+				continue
+			list.append([_move_files[k], gem])
+	return list
+
+
+# Il posto della mossa move (il file) del mostro slot fra le mosse della
+# squadra (-1 = non ce l'ha).
+func _move_index(slot: int, move: TechniqueData) -> int:
+	for k: int in _move_files.size():
+		if _move_files[k] == move and k < _move_owner_slots.size() and _move_owner_slots[k] == slot:
+			return k
+	return -1
+
+
+# La mossa com'è adesso in campo (il file se non si sa).
+func _live_of(slot: int, move: TechniqueData) -> TechniqueData:
+	var index: int = _move_index(slot, move)
+	return _move_live[index] if index >= 0 and index < _move_live.size() and _move_live[index] != null else move
+
+
+# La gemma che quella mossa ha adesso (null = nessuna).
+func _gem_on(slot: int, move: TechniqueData) -> MoveGemData:
+	var index: int = _move_index(slot, move)
+	return _move_gems[index] if index >= 0 and index < _move_gems.size() else null
 
 
 # La carta di potenziamento proposta al mostro dello slot: prima una sua
@@ -671,6 +798,8 @@ func _target_text(candidate: CardData) -> String:
 			return "%s  ·  mossa nuova%s" % [who, "  ·  posti pieni: sostituisce" if slots_full else ""]
 		CardData.Kind.REACTION:
 			return "Reazione  ·  %s" % candidate.reaction.display_name
+		CardData.Kind.GEM:
+			return "%s  ·  gemma" % who
 	return "Domatore"
 
 
@@ -715,6 +844,8 @@ func facts_of(card: CardData) -> ChoiceFacts:
 			var before: float = _stat_cards.get("%d/%d" % [card.monster, card.stat], 0.0)
 			facts.add_row("DALLE CARTE", "+%d%%" % roundi(before * 100.0), "+%d%%" % roundi((before + card.stat_bonus) * 100.0))
 			facts.sentence = card.description
+		CardData.Kind.GEM:
+			_gem_facts(card, facts)
 		CardData.Kind.REACTION:
 			facts.who = "%s · %s + %s" % [card.reaction.display_name, card.reaction.element_a.display_name, card.reaction.element_b.display_name]
 			facts.emblem = PackedColorArray([card.reaction.element_a.color, card.reaction.element_b.color])
@@ -735,11 +866,7 @@ func _upgrade_facts(card: CardData, facts: ChoiceFacts) -> void:
 		facts.sentence = card.description
 		return
 	var rules: MoveUpgradesConfig = squad_config.move_upgrades
-	var index: int = -1
-	for k: int in _move_files.size():
-		if _move_files[k] == move and k < _move_owner_slots.size() and _move_owner_slots[k] == card.monster:
-			index = k
-			break
+	var index: int = _move_index(card.monster, move)
 	var taken: Dictionary = _move_upgrades[index] if index >= 0 and index < _move_upgrades.size() else {}
 	facts.title = move.display_name
 	if card.alteration != null:
@@ -760,7 +887,7 @@ func _upgrade_facts(card: CardData, facts: ChoiceFacts) -> void:
 		return
 	var times: int = maxi(card.upgrade_times, 1)
 	var ratio: float = kind.factor(times) / kind.factor(times - 1)
-	var live: TechniqueData = _move_live[index] if index >= 0 and index < _move_live.size() and _move_live[index] != null else move
+	var live: TechniqueData = _live_of(card.monster, move)
 	facts.subtitle = kind.card_name.left(1).to_upper() + kind.card_name.substr(1)
 	for property: String in kind.properties:
 		if facts.rows.size() >= MAX_FACT_ROWS or not property in live or absf(float(live.get(property))) <= 0.0:
@@ -773,6 +900,21 @@ func _upgrade_facts(card: CardData, facts: ChoiceFacts) -> void:
 	var extra: PackedStringArray = card.description.split("\n", false)
 	if extra.size() > 1:
 		facts.sentence = extra[extra.size() - 1]
+
+
+# Gemma: la mossa, la gemma nuova, "prima ▶ dopo" (per Doppia natura col
+# secondo carattere) e la frase col prezzo.
+func _gem_facts(card: CardData, facts: ChoiceFacts) -> void:
+	facts.sentence = card.description
+	if card.gem == null or card.technique == null:
+		return
+	facts.title = card.technique.display_name
+	facts.subtitle = card.gem.display_name
+	var old: MoveGemData = _gem_on(card.monster, card.technique)
+	var second: String = "+ %s" % card.gem.second.display_name if card.gem.second != null else ""
+	facts.add_row("GEMMA", old.display_name if old != null else NO_GEM_TEXT, card.gem.display_name, second)
+	facts.duel = GEM_DUEL_TEXT
+	facts.wordy = true
 
 
 # Un numero di una mossa come lo legge chi gioca: secondi, gradi o unità.
