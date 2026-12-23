@@ -38,9 +38,11 @@ terrain = ExtResource("canyon")
 
 [node name="AimPreview" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="Minimap" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="TechniqueWheel" parent="."]
 terrain = ExtResource("canyon")

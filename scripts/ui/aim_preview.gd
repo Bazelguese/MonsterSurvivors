@@ -96,6 +96,9 @@ const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
 @export var show_ghost: bool = false
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La forma della mappa: la mira si ferma sulla linea su cui ci si ferma
+## (vuoto, o senza quella linea = nessun bordo).
+@export var map_shape: MapShape
 
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _overlay: Control = %Overlay
@@ -204,6 +207,8 @@ func _process(delta: float) -> void:
 # Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
 # CIRCLE: a = b = centro, dentro la gittata. LINE e CONE: a = mostro, b = punto
 # alla gittata verso il cursore. Senza mira: a = b = mostro.
+# Con una mappa niente esce dal suo bordo: il centro del cerchio va nel punto più
+# vicino della linea, la linea e il cono finiscono dove la incontrano.
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
@@ -211,12 +216,27 @@ func _target_for(slot: int) -> Array:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
+			if map_shape != null:
+				center = _within_map(monster, center, technique.attack_range)
 			return [center, center]
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
-			return [monster, monster + direction * technique.attack_range]
+			var end: Vector2 = monster + direction * technique.attack_range
+			if map_shape != null:
+				end = map_shape.clipped(monster, end)
+			return [monster, end]
 	return [monster, monster]
+
+
+# Il centro di un cerchio, tenuto nella mappa. Dove il bordo fa una rientranza il punto
+# più vicino può essere più lontano della gittata: allora ci si ferma dove il tiro
+# dritto incontra il bordo.
+func _within_map(monster: Vector2, center: Vector2, reach: float) -> Vector2:
+	var near: Vector2 = map_shape.nearest_inside(center)
+	if near != center and near.distance_to(monster) > reach:
+		return map_shape.clipped(monster, center)
+	return near
 
 
 ## Da collegare al segnale techniques_ready della squadra.

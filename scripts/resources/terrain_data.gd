@@ -13,6 +13,9 @@ const MAX_SLOPE: float = 30.0
 const SLOPE_REACH: float = 0.25
 ## Di quanto si avanza alla volta cercando dove uno sguardo tocca il terreno.
 const RAY_STEP: float = 0.25
+## Sopra la forma di una mappa si va prima a passi lunghi: tanto, per ogni unità
+## che separa lo sguardo dal terreno sotto di lui.
+const RAY_STRIDE: float = 0.5
 ## Quanto poco può guardare in giù la camera nei conti di "nearer".
 const MIN_VIEW: float = 0.17
 ## In quante parti si divide per lato un foglio di effetti steso a terra.
@@ -52,6 +55,8 @@ static func seen(terrain: TerrainData, origin: Vector3, direction: Vector3) -> V
 		return Vector2(flat.x, flat.z)
 	# Dalla quota della cima più alta in giù, finché non si è sotto il terreno.
 	var before: Vector3 = origin + direction * maxf((origin.y - terrain.highest()) / -direction.y, 0.0)
+	if terrain.shape != null:
+		before = _strode(terrain, before, flat)
 	var steps: int = maxi(ceili(before.distance_to(flat) / RAY_STEP), 1)
 	var after: Vector3 = flat
 	for k: int in range(1, steps + 1):
@@ -66,6 +71,24 @@ static func seen(terrain: TerrainData, origin: Vector3, direction: Vector3) -> V
 		else:
 			before = middle
 	return Vector2(after.x, after.z)
+
+
+# Il primo pezzo dello sguardo da from a to, a passi lunghi quando è alto sul terreno:
+# l'ultimo punto ancora sopra, da dove si cerca coi passi corti. In un canyon le pareti
+# sono più alte della camera, e coi soli passi corti si partirebbe sempre dall'occhio.
+static func _strode(terrain: TerrainData, from: Vector3, to: Vector3) -> Vector3:
+	var length: float = from.distance_to(to)
+	var way: Vector3 = from.direction_to(to)
+	var reached: float = 0.0
+	var next: float = 0.0
+	while next < length:
+		var at: Vector3 = from + way * next
+		var above: float = at.y - terrain.height_at(Vector2(at.x, at.z))
+		if above <= 0.0:
+			break
+		reached = next
+		next += maxf(above * RAY_STRIDE, RAY_STEP)
+	return from + way * reached
 
 
 ## Come va girata una cosa piccola e piatta per posarla sul pendio in p.

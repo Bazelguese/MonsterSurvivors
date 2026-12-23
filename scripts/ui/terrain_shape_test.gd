@@ -14,6 +14,9 @@ const LOW: float = -1.0
 const OUTSIDE: float = 50.0
 const EYE_LIFT: float = 20.0
 const SEEN_NEAR: float = 0.3
+## Lo sguardo radente: da che altezza sul terreno, e di quanti gradi sotto l'orizzonte.
+const LOW_EYE: float = 12.0
+const LOW_DEGREES: float = 15.0
 
 var _checks: int = 0
 var _failures: int = 0
@@ -27,6 +30,7 @@ func _ready() -> void:
 		_heights(canyon)
 		_outside(canyon)
 		_sight(canyon)
+		_low_sight(canyon)
 		_limits(canyon)
 		_lesson(canyon)
 	_hills(load(HILLS) as TerrainData)
@@ -80,6 +84,31 @@ func _sight(canyon: TerrainData) -> void:
 			worst = maxf(worst, (p + toward * ahead).distance_to(spot))
 		_check("lo sguardo verso %s tocca il terreno (scarto massimo %.3f, %d volte sotto lo zero)" % [toward, worst, below],
 				worst <= SEEN_NEAR and below > 0)
+
+
+# Sguardi radenti dai punti del campo verso ogni lato: il punto visto sta sullo sguardo,
+# e prima niente lo copre.
+func _low_sight(canyon: TerrainData) -> void:
+	var fall: float = tan(deg_to_rad(LOW_DEGREES))
+	var worst: float = 0.0
+	var hidden: int = 0
+	var looks: int = 0
+	for p: Vector2 in _points(canyon.shape.bounds()):
+		if canyon.shape.is_outside(p):
+			continue
+		var eye: Vector3 = TerrainData.ground(canyon, p, LOW_EYE)
+		for toward: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			var spot: Vector2 = TerrainData.seen(canyon, eye, Vector3(toward.x, -fall, toward.y).normalized())
+			var ahead: float = (spot - p).dot(toward)
+			looks += 1
+			worst = maxf(worst, absf(canyon.shape.height_at(spot) - (eye.y - ahead * fall)))
+			for k: int in int(ahead / SEEN_NEAR):
+				var far: float = k * SEEN_NEAR
+				if canyon.shape.height_at(p + toward * far) > eye.y - far * fall + SEEN_NEAR:
+					hidden += 1
+					break
+	_check("%d sguardi a %.0f gradi si fermano sul primo terreno (scarto massimo %.3f, coperti %d)" % [looks, LOW_DEGREES, worst, hidden],
+			looks > 0 and worst <= SEEN_NEAR and hidden == 0)
 
 
 func _limits(canyon: TerrainData) -> void:
