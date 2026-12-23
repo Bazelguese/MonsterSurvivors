@@ -133,6 +133,9 @@ const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 @export var free_camera: FreeCameraConfig
 ## Per il tasto T: la velocità del gioco normale e quella del Focus.
 @export var time_config: TimeConfig
+## Dove si torna con Esc guardando a mano: la partita, da cui la vetrina si apre
+## (schermata della squadra, tasto M). Vuoto = Esc non fa niente.
+@export_file("*.tscn") var exit_scene: String = "res://scenes/main.tscn"
 
 @onready var _terrain: MapTerrain = %Map
 @onready var _props: MapProps = %Map.get_node("Props")
@@ -143,6 +146,8 @@ const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 @onready var _line: Label = %Line
 
 var _check_mode: bool = false
+# Si guarda a mano: niente controlli, giro o misure in corso.
+var _by_hand: bool = false
 var _quit_at_end: bool = false
 var _tour_folder: String = ""
 var _frames_folder: String = ""
@@ -185,6 +190,7 @@ func _ready() -> void:
 	_terrain.mood_changed.connect(func(index: int) -> void: _mood_shown = index)
 	var by_hand: bool = not (_check_mode or _orbit_report or _contrast_report
 			or not _tour_folder.is_empty() or not _frames_folder.is_empty())
+	_by_hand = by_hand
 	# A mano si parte come nella partita; le prove hanno sempre l'inclinazione di camera.tres.
 	_look_tilt = free_camera.tilt_start if by_hand else camera_config.tilt_degrees
 	set_process(by_hand and _has_whole_map())
@@ -228,6 +234,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.physical_keycode:
+		KEY_ESCAPE:
+			if _by_hand and not exit_scene.is_empty():
+				get_viewport().set_input_as_handled()
+				get_tree().change_scene_to_file(exit_scene)
+				return
 		KEY_1, KEY_2, KEY_3:
 			_terrain.apply_mood(key.physical_keycode - KEY_1)
 		KEY_F:
@@ -246,7 +257,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Le righe in alto a sinistra: cosa si sta guardando e quanto va veloce, e i tasti.
 func _status_line() -> String:
-	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  sagome %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   B sagome   H filtro   T tempo" % [
+	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  sagome %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   B sagome   H filtro   T tempo   Esc torna al gioco" % [
 			map.look.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view], heading(_turn),
 			_view_tilt(_view), "tempo lento" if _slow else "tempo normale",
 			"accese" if _figures.silhouettes_shown() else "spente",

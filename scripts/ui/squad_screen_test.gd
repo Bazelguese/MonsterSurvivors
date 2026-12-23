@@ -98,6 +98,31 @@ func _fit(tiles: Array[ChoiceTile]) -> bool:
 	return true
 
 
+# I comandi piccoli in alto: dentro lo schermo, nessuno sopra un altro, né sopra le
+# caselle dei mostri, né sopra il titolo o la frase sotto il titolo, e ognuno apre
+# una scena che esiste.
+func _commands_ok() -> bool:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var minis: Array[ChoiceMini] = _select.commands()
+	var header: ChoiceHeader = _select.header()
+	var title_left: float = view.x * 0.5 + ChoiceHeader.RIGHT - ElectricUi.text_width(ElectricUi.title_font(), header.shown_title(), SquadSelect.HEADER_SIZE, 3.0)
+	var hint_top: float = ChoiceHeader.TITLE_BASE + (SquadSelect.HEADER_SIZE - ChoiceHeader.NORMAL_SIZE) * 0.66 + ChoiceHeader.HINT_BELOW - ChoiceHeader.HINT_SIZE
+	for k: int in minis.size():
+		var box: Rect2 = minis[k].get_global_rect()
+		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > title_left or box.end.y > hint_top:
+			return false
+		for other: int in range(k + 1, minis.size()):
+			if box.intersects(minis[other].get_global_rect()):
+				return false
+		for tile: ChoiceTile in _select.roster_tiles():
+			if box.intersects(tile.get_global_rect()):
+				return false
+	for scene: String in _select.command_scenes():
+		if not ResourceLoader.exists(scene):
+			return false
+	return minis.size() == _select.command_scenes().size()
+
+
 func _lit(tiles: Array[ChoiceTile]) -> PackedInt32Array:
 	var list: PackedInt32Array = PackedInt32Array()
 	for k: int in tiles.size():
@@ -111,6 +136,10 @@ func _check_all() -> void:
 	var poster: ChoicePoster = _select.poster()
 	var header: ChoiceHeader = _select.header()
 	var tiles: Array[ChoiceTile] = _select.roster_tiles()
+	var keys: PackedStringArray = PackedStringArray()
+	for mini: ChoiceMini in _select.commands():
+		keys.append(mini.key_text)
+	_check(keys == PackedStringArray(["B", "G", "M"]) and _select.map_view_scene.ends_with("test_map_view.tscn") and InputMap.has_action(&"open_map_view") and _commands_ok(), "in alto i comandi %s (duello di prova, demo, vetrina del canyon): si leggono, non si coprono, e le loro scene esistono" % ", ".join(keys))
 	# All'apertura: niente scelto.
 	_check(header.shown_title() == "La squadra" and header.shown_hint().begins_with("Scegli ") and tiles.size() == roster.monsters.size() and _fit(tiles) and _lit(tiles).is_empty(), "in alto \"%s\"; %d caselle di mostri dentro lo schermo, nessuna accesa" % [header.shown_title(), tiles.size()])
 	_check(tiles[0].key_text == "1" and tiles[0].title == roster.monsters[0].name_at(0) and tiles[0].picture == roster.monsters[0].sprite_at(0) and poster.shown_name() == roster.monsters[0].name_at(0), "ogni casella ha tasto, faccina e nome; il poster mostra il primo (%s)" % poster.shown_name())
