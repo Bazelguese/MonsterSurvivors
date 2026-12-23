@@ -162,3 +162,5 @@ extends Resource
 @export var duel_parry: SoundData
 ## Schivata riuscita.
 @export var duel_dodge: SoundData
+## Il boss ruggisce: l'entrata, e quando si infuria.
+@export var duel_roar: SoundData

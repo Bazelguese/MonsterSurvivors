@@ -22,6 +22,7 @@ text_off = "+35% se è confuso"
 script = ExtResource("1")
 weight = 2
 role = 2
+act = 1
 text = "Trapassa e spende tutto il battito: più ne hai, più fa male. Ancora di più se il boss è confuso o stordito."
 note = "trapassa"
 damage = 40.0

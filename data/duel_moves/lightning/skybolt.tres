@@ -14,6 +14,7 @@ text_off = "ridà Focus se è carico"
 script = ExtResource("1")
 weight = 0
 role = 1
+act = 4
 text = "Colpo che lascia una carica. Se fa scattare una scarica, ridà un po' di Focus."
 note = "+1 carica"
 damage = 20.0

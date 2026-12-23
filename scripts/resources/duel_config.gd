@@ -108,6 +108,14 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Quante trappole armate ci possono stare insieme in campo (0 = senza tetto).
 @export var traps_max: int = 0
 
+@export_group("Tempi della scena")
+## Invio tenuto: quante volte più veloce vanno le scene, e dopo quanti secondi
+## che è premuto (così il tocco con cui si sceglie non accelera niente).
+@export var hurry_speed: float = 1.0
+@export var hurry_hold_seconds: float = 0.0
+## Una scena che non finisce: quanto si aspetta oltre la sua durata massima.
+@export var scene_grace_seconds: float = 1.0
+
 @export_group("Dalla partita al duello")
 ## Secondi (veri) dell'annuncio del boss, prima che si apra il duello.
 @export var entry_announce_seconds: float = 0.0

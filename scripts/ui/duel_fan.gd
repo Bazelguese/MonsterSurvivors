@@ -1,0 +1,225 @@
+class_name DuelFan
+extends DuelHudPart
+## Il ventaglio delle mosse, accanto a chi è in punta e sotto il boss. La voce
+## col cursore è una carta grande e chiara con tutto quello che c'è da sapere;
+## le altre sono strisce scure con numero, nome, danno, costo e un segno solo.
+## Per "su chi?" ci sono i bersagli al posto delle mosse.
+## Ogni voce si disegna attorno al centro del suo bordo sinistro.
+
+const TAG_SIZE: int = 18
+const NOTE_LARGEST: int = 21
+const NOTE_SMALLEST: int = 16
+## Dove cominciano le scritte della carta, e dove finiscono.
+const CARD_LEFT: float = 106.0
+const CARD_RIGHT: float = 34.0
+
+## Dov'è la punta (0-1 sullo schermo; INF = nessuna scena l'ha detto).
+var _front: Vector2 = Vector2.INF
+## Quanto è aperta come carta ogni voce (0-1).
+var _raised: PackedFloat32Array = PackedFloat32Array()
+## Di chi è il ventaglio che si vede: se cambia, si riapre.
+var _whose: Array = []
+
+
+func wanted() -> bool:
+	return state.is_choosing()
+
+
+func _open_time() -> float:
+	return config.fan_open_seconds
+
+
+func refresh() -> void:
+	super()
+	var whose: Array = [state.fighter, state.targeting]
+	if state.is_choosing() and whose != _whose:
+		_whose = whose
+		_open = 0.0
+		modulate.a = 0.0
+		_raised.clear()
+	if _raised.size() != state.names.size() and state.is_choosing():
+		_raised.resize(state.names.size())
+		_raised.fill(0.0)
+		_raised[state.cursor] = 1.0
+	_place()
+
+
+## I piedi di chi è in punta, da 0 a 1 sullo schermo.
+func stand_at(at: Vector2) -> void:
+	_front = at
+	_place()
+
+
+func _opening() -> void:
+	_place()
+
+
+func _place() -> void:
+	if config == null:
+		return
+	var at: Vector2 = (_front if _front.is_finite() else config.front_default) * get_viewport_rect().size + config.fan_offset
+	var height: float = _height()
+	at.x = clampf(at.x, config.fan_room.position.x, config.fan_room.end.x - config.card_size.x)
+	at.y = clampf(at.y - height * 0.5, config.fan_room.position.y, maxf(config.fan_room.end.y - height, config.fan_room.position.y))
+	position = at - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 90.0, 0.0)
+
+
+# Quanto è alto il ventaglio: una carta e le altre strisce.
+func _height() -> float:
+	return config.card_size.y + (config.row_size.y + config.row_gap) * maxi(state.names.size() - 1, 0)
+
+
+func _live(delta: float) -> void:
+	if not state.is_choosing():
+		return
+	var moved: bool = false
+	for row: int in _raised.size():
+		var goal: float = 1.0 if row == state.cursor else 0.0
+		if _raised[row] != goal:
+			_raised[row] = move_toward(_raised[row], goal, delta / maxf(config.cursor_seconds, 0.01))
+			moved = true
+	if moved:
+		queue_redraw()
+
+
+# Il centro del bordo sinistro di una voce e di quanti gradi è girata: a
+# ventaglio, con quelle in mezzo più avanti.
+func _spot(row: int) -> Array:
+	var y: float = 0.0
+	for k: int in row:
+		y += lerpf(config.row_size.y, config.card_size.y, _raised[k]) + config.row_gap
+	y += lerpf(config.row_size.y, config.card_size.y, _raised[row]) * 0.5
+	var half: float = maxf((_raised.size() - 1) * 0.5, 0.5)
+	var off: float = row - (_raised.size() - 1) * 0.5
+	var flat: float = 1.0 - _raised[row] * 0.7
+	return [Vector2(-config.fan_curve * pow(off / half, 2.0) * flat, y), off * config.fan_turn * flat]
+
+
+## Il rettangolo di una voce sullo schermo.
+func row_rect(row: int) -> Rect2:
+	var spot: Array = _spot(row)
+	var box: Vector2 = config.card_size if row == state.cursor else config.row_size
+	var turned: Transform2D = Transform2D(deg_to_rad(spot[1]), spot[0])
+	return get_global_transform() * (turned * Rect2(0.0, -box.y * 0.5, box.x, box.y))
+
+
+func area() -> Rect2:
+	var out: Rect2 = Rect2()
+	if shown_texts().is_empty():
+		return out
+	for row: int in _raised.size():
+		out = row_rect(row) if row == 0 else out.merge(row_rect(row))
+	return out
+
+
+func _paint() -> void:
+	if not state.is_choosing() or _raised.size() != state.names.size():
+		return
+	for row: int in state.names.size():
+		if row != state.cursor:
+			_paint_strip(row)
+	_paint_card(state.cursor)
+	_row = -1
+
+
+func _paint_strip(row: int) -> void:
+	_row = row
+	var spot: Array = _spot(row)
+	_lay(spot[0], spot[1])
+	var box: Vector2 = config.row_size
+	var usable: bool = state.is_usable(row)
+	var lit: bool = state.is_lit(row)
+	var color: Color = state.row_color(row) if usable else GREY.darkened(0.35)
+	var ink: Color = CREAM if usable else GREY
+	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
+	if lit:
+		_slab(rect.grow(4.0), GOLD, 10.0)
+	_slab(rect, Color(INK, 0.92 if usable else 0.78), 10.0)
+	_slab(Rect2(rect.position, Vector2(9.0, box.y)), color, 10.0)
+	_title(Vector2(30.0, 10.0), str(row + 1), 29, color.lightened(0.3) if usable else GREY, 0.5)
+	var title: String = state.names[row]
+	_put(ElectricUi.body_font(), Vector2(52.0, 9.0), title, ElectricUi.fit(ElectricUi.body_font(), title, 26, 204.0, 0.5, 16), ink)
+	if state.damages[row] > 0:
+		_small(Vector2(272.0, 8.0), "danno %d" % state.damages[row], 19, ink)
+	_small(Vector2(374.0, 8.0), state.cost_text(row), 19, FOCUS if usable else GREY)
+	var sign: DuelHudState.Sign = state.sign_of(row)
+	if sign != DuelHudState.Sign.NONE:
+		_tag(Vector2(box.x - 8.0, -12.5), state.sign_text(row, sign, false), _sign_color(row, sign), 16, 1.0)
+
+
+func _paint_card(row: int) -> void:
+	_row = row
+	var spot: Array = _spot(row)
+	_lay(spot[0], spot[1], lerpf(0.92, 1.0, _raised[row]))
+	var box: Vector2 = config.card_size
+	var usable: bool = state.is_usable(row)
+	var color: Color = state.row_color(row) if usable else GREY.darkened(0.3)
+	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
+	_slab(rect.grow(8.0), GOLD if state.is_lit(row) else INK, 20.0)
+	_slab(rect, color, 20.0)
+	_slab(Rect2(rect.position + Vector2(84.0, 5.0), Vector2(box.x - 89.0, box.y - 10.0)), CREAM if usable else Color(0.78, 0.77, 0.8), 19.0)
+	_title(Vector2(41.0, 32.0), str(row + 1), 88, CREAM, 0.5, INK)
+	var top: float = rect.position.y
+	var right: float = box.x - CARD_RIGHT
+	var deep: Color = color.darkened(0.35)
+	# Nome a sinistra, danno a destra.
+	var name_end: float = right
+	if state.damages[row] > 0:
+		name_end -= _title(Vector2(right, top + 50.0), str(state.damages[row]), 58, deep, 1.0) + 10.0
+		name_end -= _small(Vector2(name_end, top + 49.0), "danno", 19, INK, 1.0) + 16.0
+	var title: String = state.names[row]
+	_title(Vector2(CARD_LEFT + 6.0, top + 45.0), title, ElectricUi.fit(ElectricUi.title_font(), title, 42, name_end - CARD_LEFT - 6.0, 0.5, 18), INK)
+	# Costo, elemento, ruolo.
+	var x: float = CARD_LEFT + 2.0
+	var y: float = top + 76.0
+	if not state.cost_text(row).is_empty():
+		x += _title(Vector2(x, y), state.cost_text(row), 25, deep) + 22.0
+	if not state.element_label(row).is_empty():
+		_diamond(Vector2(x + 6.0, y - 7.0), 8.0, color)
+		x += 20.0 + _small(Vector2(x + 20.0, y), state.element_label(row), 20, INK) + 22.0
+	if not state.is_lit(row):
+		_small(Vector2(x, y), state.role_text(row), 20, INK)
+	# In fondo i segni; quello che resta è della nota.
+	var signs: Array[DuelHudState.Sign] = state.signs_of(row)
+	var tag_x: float = CARD_LEFT - 8.0
+	for sign: DuelHudState.Sign in signs:
+		tag_x += _tag(Vector2(tag_x, top + 134.0), state.sign_text(row, sign, true), _sign_color(row, sign), TAG_SIZE) + 12.0
+	_paint_note(state.note_text(row), Vector2(CARD_LEFT - 2.0, top + 102.0), right - CARD_LEFT - 6.0, 2 if not signs.is_empty() else 3)
+
+
+# La nota intera, a capo, più grande che si può in tante righe.
+func _paint_note(note: String, at: Vector2, width: float, most: int) -> void:
+	if note.is_empty():
+		return
+	var text_size: int = NOTE_LARGEST
+	var lines: PackedStringArray = _wrap(note, text_size, width)
+	while lines.size() > most and text_size > NOTE_SMALLEST:
+		text_size -= 1
+		lines = _wrap(note, text_size, width)
+	for k: int in lines.size():
+		_small(at + Vector2(-1.5 * k, (text_size + 2.0) * k), lines[k], text_size, INK)
+
+
+func _wrap(text: String, text_size: int, width: float) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var line: String = ""
+	for word: String in text.split(" "):
+		var longer: String = word if line.is_empty() else line + " " + word
+		if not line.is_empty() and ElectricUi.text_width(ElectricUi.small_font(), longer, text_size, 0.5) > width:
+			out.append(line)
+			line = word
+		else:
+			line = longer
+	out.append(line)
+	return out
+
+
+func _sign_color(row: int, sign: DuelHudState.Sign) -> Color:
+	match sign:
+		DuelHudState.Sign.CLOSES:
+			return WARM
+		DuelHudState.Sign.REACTION:
+			return Color(0.5, 0.95, 1.0)
+		DuelHudState.Sign.WEAK:
+			return GOLD
+	return GREY

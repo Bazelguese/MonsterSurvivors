@@ -18,6 +18,7 @@ kind = 26
 script = ExtResource("1")
 weight = 1
 role = 2
+act = 1
 text = "Riapre le ferite: bruciatura e mosse che restano fanno subito un turno di danno in più."
 damage = 22.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

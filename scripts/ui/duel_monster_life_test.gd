@@ -35,6 +35,8 @@ var _events: Dictionary = {}
 
 
 func _ready() -> void:
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_check_entry()
 	await _check_targets()
 	await _check_damage_and_dodge()

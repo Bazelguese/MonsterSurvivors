@@ -1,0 +1,289 @@
+class_name DuelMoments
+extends RefCounted
+## I momenti forti del duello (docs/PIANO_REGIA_DUELLO.md, passo G5): quelli
+## che si prendono la scena intera. Come DuelActs è un pezzo del regista, non un
+## sistema a parte: lo crea DuelStage, di cui usa figure, camera, bagliori e
+## orologio. Tempi e inquadrature stanno in data/config/duel_stage.tres.
+
+const Kind = DuelSparks.Kind
+
+var stage: DuelStage
+
+## Quello che è successo a metà di un attacco e aspetta l'ultimo colpo per
+## avere la sua scena.
+var _waiting: Callable = Callable()
+var _entering: bool = false
+
+
+func _init(director: DuelStage) -> void:
+	stage = director
+
+
+## Un duello nuovo: niente resta di quello di prima.
+func rest() -> void:
+	_entering = false
+	_waiting = Callable()
+
+
+# --- L'entrata: gli occhi, il ruggito, la camera che arretra ---
+
+func is_entering() -> bool:
+	return _entering
+
+
+func enter() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var times: Vector3 = config.entrance_times
+	_entering = true
+	var eyes: DuelShot = config.eyes_shot.duplicate() as DuelShot
+	eyes.look_at = stage.eyes_point()
+	stage.camera().go(eyes, 0.0, 1.0)
+	stage.camera().advance(0.0)
+	stage.curtain_opened.emit(config.curtain_seconds)
+	stage.light_eyes(config.prepare_eyes, times.x)
+	stage.later(times.x, func() -> void:
+		stage.look(config.roar_shot, config.roar_look_seconds)
+		roar(stage.boss_name(), "", times.y + config.roar_look_seconds))
+	stage.later(times.x + times.y, _step_back.bind(times.z))
+	stage.occupy(times.x + times.y + times.z)
+
+
+# La camera arretra fino alla scelta, il boss si ricompone.
+func _step_back(seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.camera().go(config.choice_shot, seconds, 1.0)
+	stage.boss_figure().hop_home(0.0, config.dim_seconds)
+	stage.light_eyes(1.0, config.dim_seconds)
+	stage.later(seconds, func() -> void: _entering = false)
+
+
+## Invio, o il duello che non aspetta: l'entrata finisce qui.
+func skip() -> void:
+	if not _entering:
+		return
+	_entering = false
+	stage.drop_plans()
+	stage.cut_cleared.emit()
+	_step_back(stage.numbers().skip_seconds)
+	stage.free_in(stage.numbers().skip_seconds)
+
+
+## Il boss si alza in tutta la sua altezza e ruggisce: scossa, onde, occhi
+## accesi, la squadra spinta indietro, e il titolo a tutto schermo.
+func roar(title: String, subtitle: String, seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var boss: DuelFigure = stage.boss_figure()
+	boss.rear_up(config.roar_look_seconds)
+	stage.light_eyes(config.roar_eyes, 0.1)
+	stage.boss_roared.emit()
+	stage.title_shown.emit(title, subtitle, config.threat_color, seconds)
+	for k: int in 3:
+		stage.sparks().flash(Kind.RING, stage.eyes_point() - config.line() * 0.6, config.threat_color, boss.side * (0.9 + 0.45 * k), 0.55, 0.12 * k)
+		stage.later(config.shake_seconds * 0.9 * k, stage.quake.bind(config.roar_shake))
+	for who: int in stage.standing():
+		stage.figure_of(who).recoil(-config.line() * config.recoil_distance * 0.8, 0.1)
+
+
+# --- Il taglio a tutto schermo: CHIUDE! e All-Out ---
+
+## I musi di who a tutto schermo, col titolo.
+func show_cut(who: PackedInt32Array, title: String, color: Color) -> void:
+	var faces: Array[Dictionary] = []
+	for fighter: int in who:
+		faces.append(stage.face_of(fighter))
+	stage.cut_shown.emit(faces, title, color, stage.numbers().cut_seconds)
+
+
+## Una mossa che chiude è arrivata: rallentatore, lampo, due onde d'oro.
+func close(color: Color) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.slow(config.slow_seconds)
+	stage.flash_screen(color)
+	for k: int in 2:
+		stage.sparks().flash(Kind.RING, stage.hit_point(), DuelStage.PARRY_COLOR, config.star_size * (1.5 + 0.5 * k), 0.4, 0.1 * (k + 1))
+
+
+## L'All-Out: tutti si raccolgono, i musi a tutto schermo, poi partono uno
+## dopo l'altro. La scena resta occupata finché arriva l'ultimo.
+func all_out() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var who: PackedInt32Array = stage.standing()
+	who.remove_at(who.find(DuelStage.TAMER))
+	stage.look(config.squad_shot, config.all_out_charge)
+	stage.surface(true)
+	for fighter: int in who:
+		var figure: DuelFigure = stage.figure_of(fighter)
+		figure.set_tint(Color.WHITE)
+		figure.gather(config.all_out_charge, config.cut_seconds)
+		stage.sparks().flash(Kind.HALO, figure.middle(), DuelStage.PARRY_COLOR, figure.side * 1.5, config.all_out_charge * 1.3)
+	stage.later(config.all_out_charge, show_cut.bind(who, "ALL-OUT!", DuelStage.PARRY_COLOR))
+	var go: float = config.all_out_charge + config.cut_seconds
+	stage.later(go, stage.look_close.bind(config.quick_dash + config.all_out_stagger * who.size()))
+	for k: int in who.size():
+		var leaves: float = go + config.all_out_stagger * k
+		stage.later(leaves, stage.dash_in.bind(who[k]))
+		if k < who.size() - 1:
+			# Senza lampo bianco: quello è del colpo di tutti insieme.
+			stage.later(leaves + config.quick_dash, stage.hurt_boss_view.bind(stage.element_color(who[k]), true, 0.0, false))
+	stage.occupy(go + config.all_out_stagger * maxi(who.size() - 1, 0) + config.quick_dash)
+
+
+## L'All-Out è arrivato: tutto si ferma sul colpo di tutti insieme.
+func all_out_landed() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.flash_screen(Color.WHITE)
+	stage.hurt_boss_view(Color.WHITE, true)
+	stage.look_close(config.impact_seconds)
+	stage.slow(config.slow_seconds)
+	stage.quake(config.roar_shake)
+	for k: int in 3:
+		stage.sparks().flash(Kind.RING, stage.hit_point(), DuelStage.PARRY_COLOR, config.star_size * (1.6 + 0.6 * k), 0.5, 0.06 * k)
+	stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 2.2, 0.4)
+	stage.later(config.all_out_seconds, stage.surface.bind(false))
+	stage.occupy(config.all_out_seconds)
+
+
+# --- Il turno del boss ---
+
+## Finiti i colpi di un attacco: la scena di chi è caduto o si è salvato,
+## oppure, se l'ultimo colpo è stato parato, l'onda che torna sul boss.
+func attack_over(parried_by: DuelFigure) -> void:
+	if _waiting.is_valid():
+		var moment: Callable = _waiting
+		_waiting = Callable()
+		moment.call()
+	elif parried_by != null:
+		_send_back(parried_by)
+
+
+# La parata dell'ultimo colpo: rallentatore, e la luce torna sul boss.
+func _send_back(figure: DuelFigure) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var gold: Color = DuelStage.PARRY_COLOR
+	stage.slow(config.parry_slow)
+	stage.sparks().flash(Kind.STAR, figure.middle(), Color.WHITE, config.star_size * 1.3, 0.35)
+	for k: int in 2:
+		stage.sparks().flash(Kind.RING, figure.middle(), gold, figure.side * (1.8 + 0.8 * k), 0.4, 0.08 * k)
+	var flight: float = config.parry_seconds - config.parry_slow
+	stage.later(config.parry_slow, func() -> void:
+		stage.sparks().fly(figure.middle(), stage.hit_point(), gold, config.shot_width * 1.3, flight))
+	stage.later(config.parry_seconds, func() -> void:
+		stage.sparks().flash(Kind.HALO, stage.hit_point(), gold, config.star_size, 0.3)
+		stage.boss_figure().recoil(config.line() * config.recoil_distance))
+	stage.occupy(config.parry_seconds)
+
+
+## Il contrattacco: quando la parata è finita il mostro si carica e scatta.
+func counter(fighter: int, color: Color) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var after: float = stage.busy_for()
+	stage.later(after, func() -> void:
+		var figure: DuelFigure = stage.figure_of(fighter)
+		figure.set_tint(Color.WHITE)
+		figure.strike(stage.reach_of(fighter), config.counter_charge, config.quick_dash, config.back_seconds)
+		stage.sparks().flash(Kind.HALO, figure.middle(), color, figure.side * 1.5, config.counter_charge * 1.5)
+		stage.look(config.strike_shot, config.counter_charge + config.quick_dash)
+		stage.later(config.counter_charge, stage.kick_ground.bind(figure.home)))
+	stage.occupy(after + config.counter_charge + config.quick_dash)
+
+
+## Un mostro è KO: è già steso, la sua scena aspetta l'ultimo colpo.
+func fallen(fighter: int) -> void:
+	_waiting = func() -> void:
+		var config: DuelStageConfig = stage.numbers()
+		stage.look(config.fallen_shot, config.close_seconds)
+		stage.slow(config.parry_slow)
+		stage.title_shown.emit(stage.name_of(fighter), "è a terra", config.threat_color, config.fallen_seconds)
+		stage.occupy(config.fallen_seconds)
+		# Poi in punta ci va qualcuno che sta in piedi.
+		stage.later(config.fallen_seconds, stage.relieve.bind(fighter))
+
+
+## La medusa ha salvato sé stessa o il domatore, tornando alla prima forma
+## (name = come si chiamava prima).
+func saved(fighter: int, title: String, saved_tamer: bool) -> void:
+	_waiting = func() -> void:
+		var config: DuelStageConfig = stage.numbers()
+		var figure: DuelFigure = stage.figure_of(fighter)
+		stage.look(config.squad_shot if saved_tamer else config.fallen_shot, config.close_seconds)
+		stage.title_shown.emit(title, "salva il domatore: torna alla prima forma" if saved_tamer else "si salva: torna alla prima forma", DuelStage.SHIELD_COLOR, config.saved_seconds)
+		stage.sparks().flash(Kind.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, config.saved_seconds * 0.7)
+		if saved_tamer:
+			stage.sparks().flash(Kind.RING, stage.figure_of(DuelStage.TAMER).middle(), DuelStage.SHIELD_COLOR, figure.side * 2.0, 0.5, 0.15)
+		stage.occupy(config.saved_seconds)
+
+
+## Il boss va a terra: cade al rallentatore, e quando tocca terra trema tutto.
+func downed() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.look_close(config.close_seconds)
+	stage.slow(config.down_fall)
+	stage.later(config.down_fall, func() -> void:
+		var spot: Vector3 = config.boss_at - config.line() * config.hit_before_boss * 0.5
+		stage.quake(config.down_shake)
+		for k: int in 3:
+			stage.kick_ground(spot + config.line().cross(Vector3.UP) * (k - 1) * 1.6)
+		for k: int in 2:
+			stage.sparks().flash(Kind.RING, stage.boss_figure().middle(), DuelStage.PARRY_COLOR, config.star_size * (1.8 + 0.8 * k), 0.5, 0.1 * k))
+	stage.occupy(config.down_seconds)
+
+
+## Metà vita: il boss ruggisce e dice cosa cambia.
+func enraged(attacks: int) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.look(config.roar_shot, config.roar_look_seconds)
+	stage.flash_screen(config.threat_color)
+	roar("SI INFURIA!", "da adesso attacca %d volte a turno" % attacks, config.enraged_seconds)
+	stage.occupy(config.enraged_seconds)
+
+
+# --- Il finale ---
+
+## Vinto: l'ultimo colpo al rallentatore, il boss si dissolve (gli occhi per
+## ultimi) e il cielo si calma, poi la camera va sulla squadra che esulta.
+func won() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var times: Vector3 = config.finale_times
+	stage.look_close(config.impact_seconds)
+	stage.slow(times.x)
+	stage.flash_screen(Color.WHITE)
+	stage.quake(config.roar_shake)
+	stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 2.2, times.x)
+	stage.later(times.x, func() -> void:
+		stage.light_eyes(config.roar_eyes, 0.1)
+		stage.boss_roared.emit()
+		stage.redden(0.0, times.y)
+		stage.boss_figure().dissolve(times.y)
+		stage.quake(config.down_shake))
+	for k: int in 5:
+		stage.later(times.x + times.y * k / 5.0, func() -> void:
+			stage.sparks().flash(Kind.BEAM, stage.around_boss(k), stage.element_color_of_boss(), config.beam_height, 0.5)
+			stage.sparks().flash(Kind.HALO, stage.around_boss(k + 2), Color.WHITE, config.star_size * 0.7, 0.35))
+	stage.later(times.x + times.y, func() -> void:
+		stage.look(config.victory_shot, times.z * 0.8)
+		stage.surface(true)
+		stage.order()
+		for who: int in stage.standing():
+			var figure: DuelFigure = stage.figure_of(who)
+			figure.set_tint(Color.WHITE, config.dim_seconds)
+			if who != DuelStage.TAMER:
+				stage.later(0.12 * who, figure.hop_home.bind(figure.side * 0.3, times.z * 0.45)))
+	stage.occupy(times.x + times.y + times.z)
+
+
+## Perso: il domatore cade, la camera scende su di lui, il cielo si fa rosso.
+func lost() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.slow(config.finale_times.x)
+	# Il suo posto cambia quando è lui il bersaglio: la camera va dov'è adesso.
+	var low: DuelShot = config.defeat_shot.duplicate() as DuelShot
+	low.look_at += stage.figure_of(DuelStage.TAMER).home
+	stage.look(low, config.defeat_seconds * 0.55)
+	stage.redden(1.0, config.defeat_seconds * 0.5)
+	stage.light_eyes(config.roar_eyes, config.defeat_seconds * 0.5)
+	# Prima il colpo al rallentatore, poi cade, poi la polvere.
+	stage.later(config.finale_times.x, stage.figure_of(DuelStage.TAMER).fall)
+	stage.later(config.finale_times.x + DuelFigure.FALL_SECONDS, func() -> void:
+		stage.kick_ground(stage.figure_of(DuelStage.TAMER).home)
+		stage.quake(config.down_shake))
+	stage.occupy(config.defeat_seconds)

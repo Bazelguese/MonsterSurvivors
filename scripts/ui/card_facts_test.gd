@@ -51,7 +51,10 @@ func _ready() -> void:
 	_screen.card_picked.connect(func(index: int) -> void: _picked.append(index))
 	_screen.reroll_requested.connect(func() -> void: _rerolls += 1)
 	# Niente nemici e niente level-up che arrivano da soli: li decide la prova.
+	# (I nemici di partenza li mette l'orda, non la Run: sconfitti dai mostri
+	# darebbero loro esperienza in mezzo ai controlli.)
 	($"../RunSystem" as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	_horde.spawn_initial = false
 	_progression.config = _progression.config.duplicate() as ProgressionConfig
 	_progression.config.xp_per_enemy = 0.0
 	await _frames(6)
@@ -311,12 +314,19 @@ func _open_level_up() -> bool:
 
 func _press_key(key: Key) -> void:
 	for pressed: bool in [true, false]:
-		var event: InputEventKey = InputEventKey.new()
-		event.physical_keycode = key
-		event.keycode = key
-		event.pressed = pressed
-		Input.parse_input_event(event)
+		_send_key(key, pressed)
 		await _frames(2)
+
+
+# Il tasto arriva al gioco subito, non al fotogramma dopo: chi chiama può
+# guardare che cosa è successo in quello stesso istante.
+func _send_key(key: Key, pressed: bool) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 # Le carte sono a caso: se quella scelta era una "mossa nuova" coi posti pieni
@@ -375,10 +385,16 @@ func _check_screen() -> void:
 	_check(_screen.highlighted() == 2 and cards[2].lit and not cards[0].lit and poster.shown_name() == _poster_name(cards[2]) and poster.shown_picture() == cards[2].sprite, "mouse sulla terza fascia: in evidenza lei, il poster dice \"%s\"" % poster.shown_name())
 	# Scelta col tasto 2: lo dice una volta, le schede escono su un piano a parte e poi spariscono.
 	_picked.clear()
-	await _press_key(KEY_2)
 	var ghosts: Control = _screen.get_node("%Ghosts")
+	_send_key(KEY_2, true)
+	# Si guarda subito, senza aspettare fotogrammi: le schede uscite durano meno
+	# di mezzo secondo, e su un computer lento pochi fotogrammi durano di più.
+	var closed_at_once: bool = not _screen._open and ghosts.get_child_count() == 3 and _screen.shown_cards().is_empty()
+	await _frames(2)
+	_send_key(KEY_2, false)
+	await _frames(2)
 	_check(_picked == [1], "tasto 2: scelta la seconda carta (una volta sola)")
-	_check(not _screen._open and ghosts.get_child_count() == 3 and _screen.shown_cards().is_empty(), "la schermata si chiude subito, le tre schede escono di scena")
+	_check(closed_at_once, "la schermata si chiude subito, le tre schede escono di scena")
 	await get_tree().create_timer(ChoiceCard.PICKED_SECONDS + 0.2).timeout
 	_check(ghosts.get_child_count() == 0, "finita l'uscita non resta niente")
 	await _refuse_learning()
@@ -401,11 +417,17 @@ func _check_screen() -> void:
 	await _refuse_learning()
 	# Rimescolata col tasto 4: le carte di prima cadono, ne arrivano altre.
 	await _open_level_up()
-	var old: Array[ChoiceCard] = _screen.shown_cards()
+	# Le schede di prima si riconoscono dal numero: dopo l'uscita non esistono più.
+	var old_ids: Array[int] = []
+	for card: ChoiceCard in _screen.shown_cards():
+		old_ids.append(card.get_instance_id())
 	_rerolls = 0
 	await _press_key(KEY_4)
 	var fresh: Array[ChoiceCard] = _screen.shown_cards()
-	_check(_rerolls == 1 and fresh.size() == 3 and not fresh.has(old[0]) and _screen._open, "tasto 4: rimescolata, tre schede nuove (rimescolate %d, schede %d, aperta %s, mossa da imparare \"%s\")" % [_rerolls, fresh.size(), _screen._open, _learn.shown_page()])
+	var all_new: bool = old_ids.size() == 3
+	for card: ChoiceCard in fresh:
+		all_new = all_new and not old_ids.has(card.get_instance_id())
+	_check(_rerolls == 1 and fresh.size() == 3 and all_new and _screen._open, "tasto 4: rimescolata, tre schede nuove (rimescolate %d, schede %d, aperta %s, mossa da imparare \"%s\")" % [_rerolls, fresh.size(), _screen._open, _learn.shown_page()])
 	await _press_key(KEY_1)
 	await get_tree().create_timer(0.6).timeout
 	await _refuse_learning()
