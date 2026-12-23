@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/map_terrain.gd" id="terrain"]
+[ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
+[ext_resource type="Script" path="res://scripts/systems/map_props.gd" id="props"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="camera"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+
+[node name="Map" type="Node3D"]
+script = ExtResource("terrain")
+map = ExtResource("map")
+sprite_shade = ExtResource("shade")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Props" type="Node3D" parent="."]
+script = ExtResource("props")
+map = ExtResource("map")
+camera_config = ExtResource("camera")
+sprite_shade = ExtResource("shade")
+
+[connection signal="mood_shown" from="." to="Props" method="on_mood_shown"]
+[connection signal="water_time_changed" from="." to="Props" method="on_water_time_changed"]

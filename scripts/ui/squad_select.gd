@@ -78,6 +78,8 @@ const CLASS_TEXT_TOP: float = 894.0
 const START_TOP: float = 956.0
 ## Il comando del duello di prova: in alto, a sinistra del titolo.
 const BOSS_DUEL_TOP: float = 60.0
+## Sotto, il comando della vetrina della mappa.
+const MAP_VIEW_TOP: float = 116.0
 const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
 
 @export var roster: RosterData
@@ -87,6 +89,9 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## La scena del duello col boss, che si apre da qui col comando o col tasto B
 ## (per provarlo: non è ancora la fine della partita). Vuoto = niente comando.
 @export_file("*.tscn") var boss_duel_scene: String = ""
+## La vetrina della mappa (il canyon, solo da guardare finché non entra nella
+## partita), che si apre da qui col comando o col tasto M. Vuoto = niente comando.
+@export_file("*.tscn") var map_view_scene: String = ""
 
 ## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
 ## intera. Vuoto: i testi di sempre.
@@ -134,6 +139,7 @@ var _move_tiles: Array[ChoiceTile] = []
 var _preview_tiles: Array[ChoiceTile] = []
 var _start: ChoiceButton
 var _boss_duel: ChoiceMini
+var _map_view: ChoiceMini
 var _status_text: String = ""
 var _loadout_head: String = ""
 
@@ -187,6 +193,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_boss_duel()
 		return
+	if event.is_action_pressed(&"open_map_view") and not map_view_scene.is_empty():
+		get_viewport().set_input_as_handled()
+		_open_map_view()
+		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -203,6 +213,14 @@ func _open_boss_duel() -> void:
 		return
 	_open = false
 	get_tree().change_scene_to_file(boss_duel_scene)
+
+
+# Lascia la partita e apre la vetrina della mappa.
+func _open_map_view() -> void:
+	if map_view_scene.is_empty():
+		return
+	_open = false
+	get_tree().change_scene_to_file(map_view_scene)
 
 
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
@@ -436,6 +454,24 @@ func poster() -> ChoicePoster:
 
 func roster_tiles() -> Array[ChoiceTile]:
 	return _roster_tiles
+
+
+## Per le prove: i comandi piccoli in alto (duello di prova, vetrina della
+## mappa) che si vedono, e la scena che ognuno apre.
+func commands() -> Array[ChoiceMini]:
+	var list: Array[ChoiceMini] = []
+	for mini: ChoiceMini in [_boss_duel, _map_view]:
+		if mini.visible:
+			list.append(mini)
+	return list
+
+
+func command_scenes() -> PackedStringArray:
+	var list: PackedStringArray = PackedStringArray()
+	for scene: String in [boss_duel_scene, map_view_scene]:
+		if not scene.is_empty():
+			list.append(scene)
+	return list
 
 
 func class_tiles() -> Array[ChoiceTile]:
@@ -729,6 +765,11 @@ func _build() -> void:
 	_boss_duel.visible = not boss_duel_scene.is_empty()
 	_boss_duel.pressed.connect(_open_boss_duel)
 	_screen.add_child(_boss_duel)
+	_map_view = ChoiceMini.new()
+	_map_view.setup("M", "Guarda il canyon")
+	_map_view.visible = not map_view_scene.is_empty()
+	_map_view.pressed.connect(_open_map_view)
+	_screen.add_child(_map_view)
 	_screen.resized.connect(_place)
 	_place()
 
@@ -744,6 +785,7 @@ func _place() -> void:
 		_class_tiles[k].position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + k * (CLASS_TILE.x + 8.0), CLASSES_TOP)
 	_start.position = Vector2(middle + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, START_TOP)
 	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
+	_map_view.position = Vector2(_left_at(MAP_VIEW_TOP + ChoiceMini.HEIGHT), MAP_VIEW_TOP)
 	if _open:
 		_build_loadout()
 
