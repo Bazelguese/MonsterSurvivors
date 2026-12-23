@@ -1343,6 +1343,274 @@ def tripwire_bits():
 
 
 # ---------------------------------------------------------------------------
+# Trappole che scattano nel duello. Sono in scala col boss (alto 6 unita', cioe'
+# 96 pixel), non coi mostri: la rincorsa (BITE) e' il passo del boss che ci
+# finisce dentro, poi scattano. Nella partita non si usano.
+# ---------------------------------------------------------------------------
+
+class Snap(Effect):
+    """Base delle trappole del duello: aperta fino a BITE, poi scatta, tiene e sparisce."""
+
+    BITE = 0.4
+    SECONDS = 1.3
+    RADIUS = 2.0
+
+    def times(self):
+        """Quanto e' spuntata, quanto e' scattata (0-1, con un piccolo rimbalzo), quanto si vede."""
+        u = self.t - self.BITE
+        shut = clamp01(u / 0.07) ** 2
+        if 0.07 < u < 0.2:
+            shut -= 0.1 * math.sin((u - 0.07) / 0.13 * math.pi)
+        return ease_out(self.t / 0.14), shut, 1.0 - clamp01((self.t - self.SECONDS + 0.25) / 0.22)
+
+
+def turned(points, angle, side):
+    """Punti di una fauce di destra, aperta di angle attorno alla cerniera; side = -1 la specchia."""
+    c, s = math.cos(angle), math.sin(angle)
+    return [(side * (x * c - y * s), x * s + y * c) for x, y in points]
+
+
+class TrapSnap(Snap):
+    """Tagliola: due archi di ferro dentati si chiudono di scatto sulla gamba del boss, con la catena che si tende."""
+
+    SIZE = (136, 88)
+    ORIGIN = (68, 78)
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        out, shut, alpha = self.times()
+        angle = math.radians(50.0) * (1.0 - shut) * out
+        tall = 46.0 * (0.35 + 0.65 * out)
+        shake = math.sin(self.t * 90.0) * 1.2 if self.BITE < self.t < self.BITE + 0.25 else 0.0
+        # La catena col picchetto, tesa quando morde.
+        for k in range(8):
+            u = (k + 0.5) / 8
+            sag = 3.0 * math.sin(u * math.pi) * (1.0 - shut)
+            frame.ring(-14 - 44 * u, -2 + sag, 3.0, 1.4, 5 if k % 2 else 3, GREY, alpha * out, 0.7)
+        capsule(frame, -60, 2, -60, -9, 1.8, 4, GREY, alpha * out)
+        # La base, le due molle.
+        capsule(frame, -15, 0, 15, 0, 3.2, 2, GREY, alpha * out)
+        capsule(frame, -13, -1, 13, -1, 1.2, 5, GREY, alpha * out)
+        for side in (-1, 1):
+            capsule(frame, side * 15, -1, side * (24 - 5 * shut), -4 - 7 * shut, 2.4, 3, GREY, alpha * out)
+        rim = [(4.0 + 17.0 * math.sin(math.pi * u) ** 0.75, -tall * u) for u in np.linspace(0.0, 1.0, 13)]
+        for side in (-1, 1):
+            jaw = [(x + shake, y - 2) for x, y in turned(rim, angle, side)]
+            for (ax, ay), (bx, by) in zip(jaw, jaw[1:]):
+                capsule(frame, ax, ay, bx, by, 3.4, 2, GREY, alpha)
+            for (ax, ay), (bx, by) in zip(jaw, jaw[1:]):
+                capsule(frame, ax, ay, bx, by, 1.8, 4, MAIN, alpha)
+                frame.line(ax + side, ay - 1, bx + side, by - 1, 7, MAIN, alpha)
+            for k in range(2, 12, 2):
+                x, y = rim[k if side > 0 else k - 1]
+                teeth = [(x - 1, y - 3.6), (x - 1, y + 3.6), (x - 14.0, y + (1.8 if side > 0 else -1.8))]
+                (ax, ay), (bx, by), (cx, cy) = [(px + shake, py - 2) for px, py in turned(teeth, angle, side)]
+                frame.tri(ax, ay, bx, by, cx, cy, 6, GREY, alpha)
+                frame.put(cx, cy, 7, MAIN, alpha)
+        u = self.t - self.BITE
+        if 0.03 <= u < 0.16:
+            star(frame, 0, -26, 16 - 60 * u)
+            frame.glow(0, -26, 34.0, 0.8 * (1.0 - u / 0.16))
+
+
+class TrapSnap3D:
+    """La tagliola: il ferro in piedi, le scintille del morso e la terra che salta."""
+
+    RADIUS = Snap.RADIUS
+    GROUND = None
+    BODY = "trap_snap"
+    LIGHT = (1.2, 2.6, Snap.BITE, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(401)
+        out = Emitter()
+        for _ in range(26):
+            turn = around(r)
+            push = r.range(50, 150)
+            out.add(SPARK, (r.range(-6, 6), r.range(14, 40), 2), (math.cos(turn) * push, r.range(20, 190), math.sin(turn) * push), r.range(0.2, 0.45), ramp=GREY, delay=Snap.BITE + 0.05)
+        for _ in range(16):
+            turn = around(r)
+            push = r.range(30, 90)
+            out.add(GRIT, (math.cos(turn) * 12, 2, math.sin(turn) * 8), (math.cos(turn) * push, r.range(60, 170), math.sin(turn) * push), r.range(0.4, 0.7), r.pick([1, 2]), GREY, step=r.pick([2, 3, 4]), delay=Snap.BITE + 0.04)
+        return out
+
+
+class FlytrapSnap(Snap):
+    """Pianta carnivora: due foglie carnose, rosse dentro e con le ciglia lunghe, spuntano da terra e si chiudono sulla gamba del boss."""
+
+    SIZE = (120, 96)
+    ORIGIN = (60, 86)
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        out, shut, alpha = self.times()
+        angle = math.radians(58.0) * (1.0 - shut) + math.radians(3.0)
+        tall = 46.0 * (0.2 + 0.8 * out)
+        chew = 1.5 * math.sin(self.t * 26.0) if self.t > self.BITE + 0.2 else 0.0
+        for side in (-1, 1):
+            # Le foglie basse e il gambo.
+            capsule(frame, side * 3, 0, side * 24 * out, -5, 3.0, 2, MAIN, alpha)
+            capsule(frame, side * 3, -1, side * 22 * out, -6, 1.2, 4, MAIN, alpha)
+        capsule(frame, 0, 2, 0, -8, 4.0, 3, MAIN, alpha)
+        steps = np.linspace(0.0, 1.0, 14)
+        spine = [(3.0 + 13.0 * math.sin(math.pi * u) ** 0.7, -11.0 - tall * u) for u in steps]
+        for side in (-1, 1):
+            lobe = [(x + side * chew * u, y) for (x, y), u in zip(turned(spine, angle, side), steps)]
+            inner = [(x + side * chew * u, y) for (x, y), u in zip(turned([(x - 4.5, y) for x, y in spine], angle, side), steps)]
+            for (x, y), u in zip(lobe, steps):
+                frame.disc(x, y, 2.5 + 6.0 * math.sin(math.pi * min(u + 0.08, 1.0)), 2, MAIN, alpha)
+            for (x, y), u in zip(lobe, steps):
+                frame.disc(x + side, y - 1, 1.5 + 4.6 * math.sin(math.pi * min(u + 0.08, 1.0)), 4, MAIN, alpha)
+            for (x, y), u in zip(inner, steps):
+                frame.disc(x, y, 0.8 + 3.4 * math.sin(math.pi * u), 3, WARM, alpha)
+            for k in range(3, 14):
+                x, y = spine[k]
+                base = [(x - 5.0, y - 1.6), (x - 5.0, y + 1.6), (x - 17.0, y - 5.0 + (1.8 if side > 0 else -1.8))]
+                (ax, ay), (bx, by), (cx, cy) = turned(base, angle, side)
+                frame.tri(ax + side * chew, ay, bx + side * chew, by, cx + side * chew, cy, 6, MAIN, alpha)
+        u = self.t - self.BITE
+        if 0.03 <= u < 0.16:
+            star(frame, 0, -34, 15 - 60 * u)
+            frame.glow(0, -34, 32.0, 0.7 * (1.0 - u / 0.16))
+
+
+class FlytrapSnap3D:
+    """La pianta carnivora: le foglie in piedi, brandelli di foglia e terra che saltano."""
+
+    RADIUS = Snap.RADIUS
+    GROUND = None
+    BODY = "flytrap_snap"
+    LIGHT = (0.9, 2.6, Snap.BITE, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(402)
+        out = Emitter()
+        for k in range(30):
+            turn = around(r)
+            push = r.range(30, 110)
+            early = k < 10
+            out.add(GRIT, (math.cos(turn) * 8, 2 if early else r.range(16, 46), math.sin(turn) * 6), (math.cos(turn) * push, r.range(50, 160), math.sin(turn) * push), r.range(0.4, 0.75), r.pick([1, 2]), GREY if early else MAIN, step=r.pick([3, 4, 5]), delay=0.02 if early else Snap.BITE + 0.05)
+        return out
+
+
+class TripwireSnap(Snap):
+    """Filo d'inciampo: il boss tende il filo con la gamba, il filo si spezza e dal terreno scattano lame alte che si incrociano su di lui."""
+
+    SIZE = (152, 96)
+    ORIGIN = (76, 86)
+    PREVIEW = "water"
+    # (da dove spunta, quanto pende, quanto e' alta, dopo quanto)
+    BLADES = ((-34, 24, 52, 0.0), (32, -25, 56, 0.02), (-18, 12, 58, 0.03), (17, -13, 55, 0.04), (0, 2, 62, 0.05), (-46, 15, 34, 0.06), (45, -16, 36, 0.07))
+
+    def draw(self, frame):
+        out, _, alpha = self.times()
+        u = self.t - self.BITE
+        for side in (-1, 1):
+            capsule(frame, side * 62, 2, side * 62, -13 * out, 2.0, 3, GREY, alpha)
+            frame.line(side * 62, 0, side * 62, -13 * out, 6, GREY, alpha)
+        if u < 0.0:
+            pull = clamp01((self.t - 0.22) / 0.18)
+            glint = 7 if int(self.t * 30) % 3 else 5
+            frame.line(62, -10, -9 * pull, -10 - 3 * pull, glint, MAIN, out)
+            frame.line(-62, -10, -9 * pull, -10 - 3 * pull, glint, MAIN, out)
+        elif u < 0.2:
+            # Il filo spezzato che frusta via.
+            for side in (-1, 1):
+                rope(frame, [(side * (62 - 10 * k), -10 - k * k * 40 * u) for k in range(5)], 0.6, 5, 7, MAIN, 1.0 - u / 0.2)
+        for x, lean, tall, late in self.BLADES:
+            v = u - late
+            if v < 0.0:
+                continue
+            up = tall * ease_out(v / 0.07) * (1.0 + 0.08 * max(0.0, 1.0 - v / 0.2))
+            tip = (x + lean * up / tall, -up)
+            frame.tri(x - 4.5, 1, x + 4.5, 1, tip[0], tip[1], 3, GREY, alpha)
+            frame.tri(x - 1.0, 1, x + 4.5, 1, tip[0], tip[1], 5, MAIN, alpha)
+            frame.line(x + 1, 0, tip[0], tip[1], 7, MAIN, alpha)
+            if v < 0.1:
+                star(frame, tip[0], tip[1], 7 - 60 * v)
+                frame.glow(tip[0], tip[1], 14.0, 0.7)
+
+
+class TripwireSnap3D:
+    """Il filo d'inciampo: le lame in piedi, scintille lungo ognuna e terra alla base."""
+
+    RADIUS = Snap.RADIUS
+    GROUND = None
+    BODY = "tripwire_snap"
+    LIGHT = (1.0, 2.6, Snap.BITE, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(403)
+        out = Emitter()
+        for x, lean, tall, late in TripwireSnap.BLADES:
+            for _ in range(4):
+                out.add(SPARK, (x + lean, tall * r.range(0.6, 1.0), 2), (r.range(-70, 70), r.range(20, 140), r.range(-60, 60)), r.range(0.2, 0.4), ramp=GREY, delay=Snap.BITE + late + 0.05)
+            for _ in range(3):
+                out.add(GRIT, (x, 2, 1), (r.range(-50, 50), r.range(60, 150), r.range(-40, 40)), r.range(0.35, 0.6), 1, GREY, step=r.pick([2, 3, 4]), delay=Snap.BITE + late)
+        return out
+
+
+class PuffballSnap(Snap):
+    """Vescia: il boss pesta il fungo, che si schiaccia e scoppia in una nuvola di spore alta fino alla sua pancia."""
+
+    SECONDS = 1.45
+    SIZE = (136, 104)
+    ORIGIN = (68, 94)
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        out, _, _ = self.times()
+        u = self.t - self.BITE
+        if u < 0.05:
+            flat = clamp01((self.t - self.BITE + 0.08) / 0.12)
+            out = max(out, 0.05)
+            wide, high = 15.0 * out * (1.0 + 0.5 * flat), 14.0 * out * (1.0 - 0.6 * flat)
+            capsule(frame, 0, 2, 0, -5 * out, 4.0, 5, GREY)
+            for grow, step in ((1.0, 2), (0.86, 4), (0.55, 5)):
+                frame.disc(-3.0 * (1.0 - grow), -4 - high - 2.0 * (1.0 - grow), wide * grow, step, MAIN, 1.0, high / wide)
+            for k in range(6):
+                frame.disc((-9 + 3.8 * k) * out, -4 - high + (3 if k % 2 else -4) * out, 1.4, 7, MAIN)
+            return
+        k = clamp01(u / (self.SECONDS - self.BITE))
+        fade = min(1.0, (1.0 - k) * 1.8)
+        if u < 0.14:
+            star(frame, 0, -20, 20 - 100 * u)
+            frame.glow(0, -20, 40.0, 0.8 * (1.0 - u / 0.14))
+        state = np.random.RandomState(404)
+        grown = ease_out(clamp01(u / 0.35))
+        for n in range(20):
+            turn = math.pi * (0.04 + 0.92 * ((n * 0.618) % 1.0))
+            far = state.uniform(0.25, 1.0)
+            x = math.cos(turn) * 46.0 * far * grown
+            y = -6 - math.sin(turn) * 56.0 * far * grown - 8.0 * k
+            size = state.uniform(8.0, 13.0) * (0.45 + 0.55 * grown)
+            frame.soft_disc(x, y, size, 3 + n % 3, MAIN, 0.85 * fade)
+            frame.soft_disc(x - size * 0.25, y - size * 0.3, size * 0.5, 6, MAIN, 0.75 * fade)
+
+
+class PuffballSnap3D:
+    """La vescia: la nuvola in piedi e le spore che salgono e ricadono piano."""
+
+    RADIUS = Snap.RADIUS
+    GROUND = None
+    BODY = "puffball_snap"
+    LIGHT = (0.8, 2.6, Snap.BITE, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(405)
+        out = Emitter()
+        for _ in range(36):
+            turn = around(r)
+            push = r.range(20, 90)
+            out.add(EMBER, (r.range(-8, 8), r.range(6, 30), 0), (math.cos(turn) * push, r.range(20, 110), math.sin(turn) * push), r.range(0.6, 1.0), step=r.pick([6, 7]), bounce=False, delay=Snap.BITE + 0.03)
+        return out
+
+
+# ---------------------------------------------------------------------------
 # Gli elenchi per il forno
 # ---------------------------------------------------------------------------
 
@@ -1392,6 +1660,10 @@ MOVE_SHEETS.update({"mushroom3d_one": MushroomOne, "pustule3d_one": PustuleOne})
 MOVE_SHEETS.update({"crystal_hit": CrystalHit, "flytrap": Flytrap, "flytrap3d_ground": part(Flytrap, "ground"), "flytrap3d_body": part(Flytrap, "body")})
 MOVE_VOLUMES.update({"crystal_hit3d": CrystalHit3D, "flytrap3d": Flytrap3D})
 
+# Le trappole che scattano nel duello: il foglio di libreria e' gia' la parte in piedi.
+MOVE_SHEETS.update({"trap_snap": TrapSnap, "flytrap_snap": FlytrapSnap, "tripwire_snap": TripwireSnap, "puffball_snap": PuffballSnap})
+MOVE_VOLUMES.update({"trap_snap3d": TrapSnap3D, "flytrap_snap3d": FlytrapSnap3D, "tripwire_snap3d": TripwireSnap3D, "puffball_snap3d": PuffballSnap3D})
+
 # Quale mossa (file in data/moves/, senza .tres) usa quale foglio di libreria.
 MOVE_LINKS = {
     "air/wind_shear": "wind_shear",
@@ -1426,4 +1698,4 @@ MOVE_LINKS = {
 
 # I fogli di libreria che non sono di una mossa sola (li sceglie il codice dai
 # dati di configurazione, non dal campo vfx_sheet): vanno comunque in libreria.
-MOVE_EXTRA_LIBRARY = ["contagion"]
+MOVE_EXTRA_LIBRARY = ["contagion", "trap_snap", "flytrap_snap", "tripwire_snap", "puffball_snap"]

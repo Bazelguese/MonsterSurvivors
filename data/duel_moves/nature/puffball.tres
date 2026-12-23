@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/puffball_snap.tres" id="snap"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -18,3 +19,4 @@ role = 0
 text = "Tre funghi: il boss ne pesta uno a ogni attacco, si ferisce e si indebolisce."
 note = "3 funghi: {a} a ogni attacco, e lo indeboliscono"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+trigger_sheet = ExtResource("snap")

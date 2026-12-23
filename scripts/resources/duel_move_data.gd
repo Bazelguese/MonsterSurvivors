@@ -29,6 +29,10 @@ enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
 ## un attacco. Vuoto = resta note.
 @export var guard_note: String = ""
 
+## Il disegno di quando scatta da sola, in scala col boss (le trappole). Quando
+## morde lo dice sheet_leads di data/config/duel_stage.tres.
+@export var trigger_sheet: VfxSheet
+
 @export_group("Colpo")
 ## Danno di partenza di ogni colpo (0 = la mossa non colpisce).
 @export var damage: float = 0.0

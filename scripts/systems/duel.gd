@@ -74,6 +74,9 @@ signal lone_moment_started
 ## Regia (G4): sta per scoppiare la mossa lanciata un giro fa dal mostro
 ## fighter; il colpo arriva appena la scena è libera, con action_resolved.
 signal burst_incoming(fighter: int, choice: int, element: TypeData)
+## Regia: il boss si muove e sta per finire nelle trappole di queste mosse;
+## scattano appena la scena è libera, con boss_state_damage.
+signal traps_incoming(moves: Array[TechniqueData])
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
@@ -1140,20 +1143,33 @@ func _begin_attack() -> void:
 	_attacks_left -= 1
 	# Il prossimo attacco può aver perso l'ultimo colpo (mai l'unico).
 	var delays: PackedFloat32Array = _attack.hit_delays.duplicate()
-	var dropped: bool = _moves.drop_hit
-	if dropped and delays.size() > 1:
+	if _moves.drop_hit and delays.size() > 1:
 		delays.remove_at(delays.size() - 1)
-	# Le trappole scattano quando si muove; una può fermare l'attacco. Un
-	# attacco fermato non esce dal ciclo, come quando è stordito.
-	if _moves.spring_traps(delays.size()):
-		if is_over():
-			return
+	# Le trappole scattano quando si muove: prima la scena mostra il morso.
+	var ready: Array[TechniqueData] = _moves.traps_ready()
+	if ready.is_empty():
+		_prepare_attack(delays)
+		return
+	traps_incoming.emit(ready)
+	_wait_scene(_spring_traps.bind(delays))
+
+
+# Le trappole mordono; una può fermare l'attacco. Un attacco fermato non esce
+# dal ciclo, come quando è stordito.
+func _spring_traps(delays: PackedFloat32Array) -> void:
+	var stopped: bool = _moves.spring_traps(delays.size())
+	if is_over():
+		return
+	if stopped:
 		boss_attack_skipped.emit()
 		_state = _State.BOSS_GAP
 		_gap_left = config.attack_gap_seconds
 		return
-	if is_over():
-		return
+	_wait_scene(_prepare_attack.bind(delays))
+
+
+# Sceglie il bersaglio e prepara i colpi.
+func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_moves.drop_hit = false
 	_attack_cursor += 1
 	_target = _choose_target()

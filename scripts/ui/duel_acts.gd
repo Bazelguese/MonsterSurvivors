@@ -147,6 +147,41 @@ func begin_burst(color: Color) -> void:
 	stage.occupy(config.burst_seconds)
 
 
+## Il boss fa un passo e finisce nelle trappole di queste mosse: si vedono
+## aperte a terra e si chiudono quando ci mette il piede. Falso se nessuna ha
+## il suo disegno (allora basta il lampo).
+func begin_traps(moves: Array[TechniqueData]) -> bool:
+	var config: DuelStageConfig = stage.numbers()
+	var bite: float = 0.0
+	var shown: int = 0
+	for move: TechniqueData in moves:
+		var data: DuelMoveData = move.duel if move.duel != null else move.source_file().duel
+		if data == null or data.trigger_sheet == null:
+			continue
+		# Una sola al centro; le altre di lato, una per parte.
+		var aside: float = ceilf(shown * 0.5) * (1.0 if shown % 2 == 1 else -1.0) * config.trap_spread
+		stage.show_trap(data.trigger_sheet, aside, move.type.color)
+		bite = maxf(bite, config.sheet_leads.get(data.trigger_sheet, 0.0))
+		shown += 1
+	if shown == 0:
+		return false
+	rest()
+	stage.look(config.trap_shot, bite)
+	stage.boss_figure().lunge(-config.line() * config.trap_step, bite, config.trap_after)
+	stage.occupy(bite)
+	return true
+
+
+## Il morso: il boss si scuote ma non diventa bianco, così la trappola si vede.
+func land_trap() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.boss_figure().shake(config.boss_shake * 1.4, 0.0)
+	stage.quake(config.good_shake)
+	stage.freeze(config.hit_stop_seconds)
+	stage.kick_ground(stage.boss_figure().feet)
+	stage.occupy(config.trap_after)
+
+
 ## L'impatto di un'azione. strikes = fa danno (allora il boss lo sente).
 func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) -> void:
 	var acting: bool = fighter == _fighter

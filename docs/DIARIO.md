@@ -3857,3 +3857,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Restano in volo** solo i colpi del boss (servono per la parata) e la luce della parata che torna indietro.
 - **Verificato.** `test_duel_acts.tscn` controlla per ogni mossa che non voli nessuna sfera e da dove parte il disegno. Rifilmate tutte le mosse del duello nella tabella.
 - **Aperto.** Il giudizio di Davide sui filmati nuovi. Le trappole quando scattano mostrano ancora solo una stella e il numero.
+
+## 2026-12-23 — Duello: le trappole scattano davvero
+- **Chiesto da Davide.** Un'animazione vera per Bear Trap, Flytrap, Tripwire e Puffball quando scattano nel duello.
+- **Fatto.** Il boss fa un passo e ci mette il piede: la tagliola si chiude, la pianta carnivora lo morde, il filo si spezza e spuntano le lame, la vescia scoppia in una nuvola di spore. Danno e "fermato" arrivano col morso, poi il duello va avanti. Il boss si scuote ma non diventa bianco, così la trappola si vede. Regole e danni non cambiano.
+- **Come è costruito.** Il duello annuncia lo scatto con `traps_incoming` e aspetta la scena; il disegno è il campo `trigger_sheet` della versione da duello, quando morde lo dice `sheet_leads`, gli altri numeri sono i `trap_*` di `duel_stage.tres`. Disegni in `tools/vfx_moves.py` (`TrapSnap` e simili), in scala col boss.
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=traps`), tutte le altre prove del duello, filmati guardati.
+- **Aperto.** Diagnosi sulle mosse che nel duello restano piatte, chiesta da Davide: il boss è alto 6 e la camera è quasi rasoterra, i disegni della partita sono alti 1-2 e visti dall'alto. Su 71 mosse che attaccano, a occhio 45 non arrivano sul corpo del boss. La proposta aspetta la sua scelta.

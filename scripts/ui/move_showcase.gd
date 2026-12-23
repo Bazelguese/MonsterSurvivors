@@ -322,7 +322,7 @@ func _record_duel(path: String) -> void:
 	# Le firme che consumano il contatore entrano con un taglio: il colpo arriva dopo.
 	await _grab(2.7 if _enters_big(path) else 1.6)
 	if _waits_for_later(move.duel):
-		await _play_until_it_fires(duel, move.duel.delayed)
+		await _play_until_it_fires(duel, move.duel)
 	scene.queue_free()
 	await _frames_pass(3)
 
@@ -334,9 +334,11 @@ func _waits_for_later(move: DuelMoveData) -> bool:
 
 # Gli altri fanno l'attacco base e il boss attacca: si riprende a filmare
 # quando la mossa scatta.
-func _play_until_it_fires(duel: DuelSystem, delayed: bool) -> void:
+func _play_until_it_fires(duel: DuelSystem, move: DuelMoveData) -> void:
 	var fired: Array = []
-	if delayed:
+	if move.trigger_sheet != null:
+		duel.traps_incoming.connect(func(_m: Array[TechniqueData]) -> void: fired.append(1))
+	elif move.delayed:
 		duel.burst_incoming.connect(func(_f: int, _c: int, _e: TypeData) -> void: fired.append(1))
 	else:
 		duel.boss_state_damage.connect(func(_k: String, _d: int) -> void: fired.append(1))

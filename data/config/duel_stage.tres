@@ -19,6 +19,10 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_shot.gd" id="shot"]
 [ext_resource type="Texture2D" path="res://art/duel/mound.png" id="mound"]
 [ext_resource type="Script" path="res://scripts/resources/duel_act.gd" id="act"]
+[ext_resource type="Resource" path="res://data/vfx/trap_snap.tres" id="trap_snap"]
+[ext_resource type="Resource" path="res://data/vfx/flytrap_snap.tres" id="flytrap_snap"]
+[ext_resource type="Resource" path="res://data/vfx/tripwire_snap.tres" id="tripwire_snap"]
+[ext_resource type="Resource" path="res://data/vfx/puffball_snap.tres" id="puffball_snap"]
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
@@ -91,6 +95,15 @@ tilt = 2.6
 turn = -35.0
 fov = 44.0
 roll = 0.6
+
+[sub_resource type="Resource" id="trap"]
+script = ExtResource("shot")
+look_at = Vector3(4.3, 2.0, -1.9)
+distance = 8.4
+tilt = 2.5
+turn = -33.0
+fov = 44.0
+roll = -1.5
 
 [sub_resource type="Resource" id="impact"]
 script = ExtResource("shot")
@@ -280,7 +293,11 @@ ExtResource("leap"): 0.16,
 ExtResource("pierce"): 0.14,
 ExtResource("ball_lightning"): 0.14,
 ExtResource("coup_de_grace"): 0.09,
-ExtResource("drill"): 0.15
+ExtResource("drill"): 0.15,
+ExtResource("trap_snap"): 0.47,
+ExtResource("flytrap_snap"): 0.47,
+ExtResource("tripwire_snap"): 0.47,
+ExtResource("puffball_snap"): 0.47
 })
 trap_sheet = ExtResource("trap")
 hit_before_boss = 1.5
@@ -299,6 +316,12 @@ lone_seconds = 0.6
 lone_step = 0.08
 burst_seconds = 0.4
 burst_glow = 2.6
+trap_step = 0.8
+trap_before_boss = 1.1
+trap_size = 2.0
+trap_spread = 1.7
+trap_after = 0.8
+trap_shot = SubResource("trap")
 bolt_from = 0.2
 bolt_width = 1.3
 bolt_arc = 0.5

@@ -218,6 +218,15 @@ extends Resource
 @export var lone_step: float = 0.08
 @export var burst_seconds: float = 0.4
 @export var burst_glow: float = 2.6
+## Il boss finisce in una trappola: quanto si fa avanti, quanto davanti a lui
+## sta la trappola, quanto è larga, quanto sono lontane se sono più di una, e
+## quanto il morso resta sotto gli occhi.
+@export var trap_step: float = 0.8
+@export var trap_before_boss: float = 1.1
+@export var trap_size: float = 2.0
+@export var trap_spread: float = 1.7
+@export var trap_after: float = 0.8
+@export var trap_shot: DuelShot
 ## I colpi del boss: da dove partono (parte della sua altezza sopra il centro),
 ## quanto è larga la luce che vola e quanto si alza a metà strada.
 @export var bolt_from: float = 0.2

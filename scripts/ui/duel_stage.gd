@@ -150,6 +150,8 @@ var _later: Array[Dictionary] = []
 ## Gli effetti che partono da soli: per quanto ancora, e quanti se ne sono visti.
 var _lone_left: float = 0.0
 var _lone_count: int = 0
+## Il boss è finito in una trappola: i prossimi danni sono il morso.
+var _trap_open: bool = false
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
 ## Per quanto ancora tutta la scena va al rallentatore.
@@ -257,6 +259,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_in_front = 0
 	_spared = -1
 	_lone_left = 0.0
+	_trap_open = false
 	_lone_count = 0
 	_frozen_left = 0.0
 	_slow_left = 0.0
@@ -729,6 +732,9 @@ func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 ## Da collegare al segnale boss_state_damage del duello: scariche, trappole,
 ## creature, colpi che tornano. Un lampo piccolo in un punto a caso del boss.
 func on_boss_state_damage(kind: String, _damage: int) -> void:
+	if _trap_open:
+		_acts.land_trap()
+		return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
 
 
@@ -755,6 +761,22 @@ func on_burst_incoming(fighter: int, _choice: int, element: TypeData) -> void:
 	_acts.begin_burst(element.color if element != null else element_color(fighter))
 
 
+## Da collegare al segnale traps_incoming del duello.
+func on_traps_incoming(moves: Array[TechniqueData]) -> void:
+	_trap_open = _acts.begin_traps(moves)
+
+
+## Dove stanno le trappole che scattano: sotto il passo del boss.
+func trap_point() -> Vector3:
+	return _numbers.boss_at - _numbers.line() * _numbers.trap_before_boss
+
+
+## Una trappola che scatta, spostata di lato di aside (lungo lo schermo).
+func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
+	var at: Vector2 = _flat(trap_point() + _basis.x * aside)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _numbers.trap_size, color, TechniqueData.Vfx.AUTO, sheet)
+
+
 # Un danno senza nessuno che colpisce: un lampo sul boss, ognuno al suo posto;
 # se sono tanti insieme, uno dopo l'altro.
 func _spark_on_boss(color: Color) -> void:
@@ -774,6 +796,7 @@ func around_boss(k: int) -> Vector3:
 
 ## Da collegare al segnale turn_changed del duello: la scena passa al boss.
 func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
+	_trap_open = false
 	# Prima di metà vita il cielo è rosso solo mentre attacca, e meno.
 	if not _enraged:
 		_scenery.set_rage(_numbers.attack_rage if side == DuelSystem.Side.BOSS else 0.0, _numbers.rage_seconds)
@@ -796,6 +819,7 @@ func on_boss_enraged(attacks: int) -> void:
 ## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.
 ## Il bersaglio, un mostro o il domatore, va in punta.
 func on_boss_target_changed(fighter: int) -> void:
+	_trap_open = false
 	_target = fighter if fighter < _fighters.size() else TAMER
 	_seat(_target)
 	_dim_waiting(_numbers.dim_seconds)

@@ -723,16 +723,32 @@ func ring_multiplier() -> float:
 	return multiplier
 
 
-## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
-## una ferma l'attacco.
-func spring_traps(attack_hits: int) -> bool:
-	var stopped: bool = false
+# Quelle che scattano al prossimo attacco: una sola, più quelle che scattano sempre.
+func _springing() -> Array[Placed]:
+	var ready: Array[Placed] = []
 	var sprung: bool = false
 	for item: Placed in _of_kind(Kind.TRAP):
 		if item.armed_from > states.round or (sprung and not item.effect.always):
 			continue
 		if not item.effect.always:
 			sprung = true
+		ready.append(item)
+	return ready
+
+
+## Le mosse delle trappole che scattano al prossimo attacco.
+func traps_ready() -> Array[TechniqueData]:
+	var moves: Array[TechniqueData] = []
+	for item: Placed in _springing():
+		moves.append(item.move)
+	return moves
+
+
+## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
+## una ferma l'attacco.
+func spring_traps(attack_hits: int) -> bool:
+	var stopped: bool = false
+	for item: Placed in _springing():
 		var base: float = item.damage + item.effect.step * attack_hits
 		if item.effect.hooks and is_hooked():
 			base *= item.effect.hooked_multiplier
