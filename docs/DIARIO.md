@@ -4211,14 +4211,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto ("Comincia il pezzo 5"): la **tana** è chiusa da tre massi finché non sono libere due roccaforti; poi sprofondano, dentro si accende una colonna e con **E** si entra. Prima c'è la **conferma**, perché non si torna indietro: dice vita e forza del boss adesso e alle 20:00, e cosa si lascia indietro (roccaforti in piedi, premi accesi). Finito il duello si torna nella brughiera con la stessa squadra.
 - **Il boss cresce:** 50% della vita e 70% del danno fino a 8:00, poi in linea retta fino al 100% alle 20:00. A 20:00 arriva da solo, con avvisi a 5 minuti, 1 minuto e 10 secondi. Quanta vita ha si legge sulla mappa (M) e davanti alla tana.
 - Come nel piano, qui la tana è solo un posto: il gigante da far cadere (`docs/PIANO_TANA.md`) è della prova 2.
-- **Da decidere (numeri): entrare presto oggi conviene sempre.** Duelli provati a caso, 24 per riga, con le squadre che si hanno davvero dopo due roccaforti (stadio 2, Potenza 1,4) e a fine partita (stadio 3, Potenza 1,8), con 2, 3 e 4 mostri:
+- **Da decidere (numeri): entrare presto oggi conviene sempre.** Duelli provati a caso senza schermo, 24 per casella (quindi numeri indicativi), con interventi scelti a caso. "Presto" = stadio 2, Potenza 1,4, circa quella misurata dopo due roccaforti (1,1-1,5 prima del moltiplicatore della classe). "Alla fine" = Potenza 1,8, misurata con tutte e tre libere; allora i mostri sono in parte allo stadio 2 e in parte al 3.
 
-  | Boss | Squadra | Vittorie |
+  | Boss | Squadra | Vittorie con 2, 3 e 4 mostri |
   | --- | --- | --- |
-  | 50% vita, 70% danno (approvato, è quello che c'è) | dopo due roccaforti | 100%, 100%, 100% |
-  | 75% vita, 85% danno (proposta di Claude) | dopo due roccaforti | 67%, 71%, 71% |
-  | 90% vita, 90% danno | dopo due roccaforti | 33%, 54%, 21% |
-  | 100% e 100% | fine partita | 71%, 79%, 79% |
+  | 50% vita, 70% danno (approvato, è quello che c'è) | presto | 100%, 100%, 100% |
+  | 75% vita, 85% danno (proposta di Claude) | presto | 67%, 71%, 71% |
+  | 90% vita, 90% danno | presto | 33%, 54%, 21% |
+  | 100% e 100% | alla fine, tutti allo stadio 3 | 71%, 79%, 79% |
+  | 100% e 100% | alla fine, tutti allo stadio 2 | 42%, 29%, 54% |
 
-  Con la proposta, entrare presto e aspettare sarebbero difficili quasi uguale. I numeri sono `boss_life` e `boss_damage` di `ZonesConfig`.
+  Con la proposta entrare presto sarebbe un rischio vero, simile ad aspettare. I numeri sono `boss_life` e `boss_damage` di `ZonesConfig`.
+- **Partite automatiche intere, fino al duello** (nessun errore): entrando a 4:03, 4:24 e 6:15, due vittorie (3 e 4 giri) e una sconfitta (il Cacciatore, con un mostro ancora allo stadio 1); a 20:00, tre vittorie più lunghe (5, 7 e 10 giri). Per arrivare alle 20:00 l'orologio è stato portato avanti a 18:55 quando erano tutte libere.
 - Nella prova ci sono tre roccaforti su cinque: liberate tutte (6-7 minuti di gioco) non c'è altro da fare, quindi arrivare a 20:00 qui è solo un'attesa.
