@@ -1158,7 +1158,7 @@ func _throw_leaves(a: Vector2, b: Vector2, size: float, technique: TechniqueData
 # punti dei nemici presi, in ordine.
 func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: TechniqueData, first: AttackInfo) -> PackedVector2Array:
 	var damage: Array[float] = [first.damage]
-	return leaf_path(horde, start, direction, length, technique, func(enemy: Vector2, place: int) -> void:
+	return leaf_path(horde.nearest_enemy_position, start, direction, length, technique, func(enemy: Vector2, place: int) -> void:
 		if place == 0:
 			var push_from: Vector2 = enemy - direction * LEAF_PUSH_OFFSET
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, first)
@@ -1189,9 +1189,10 @@ static func leaf_ends(technique: TechniqueData, a: Vector2, b: Vector2, size: fl
 
 
 ## La strada di una foglia: chiama on_hit(nemico, quanti ne ha già presi) per
-## ognuno che trapassa, in ordine, e risponde dove sono. La usano il colpo vero e
-## l'anteprima dei colpi legati.
-static func leaf_path(enemies: Horde, start: Vector2, direction: Vector2, length: float, technique: TechniqueData, on_hit: Callable) -> PackedVector2Array:
+## ognuno che trapassa, in ordine, e risponde dove sono. nearest(punto, distanza
+## massima, minima) dice il nemico più vicino: per il colpo vero la domanda
+## all'orda, per l'anteprima dei colpi legati una più veloce.
+static func leaf_path(nearest: Callable, start: Vector2, direction: Vector2, length: float, technique: TechniqueData, on_hit: Callable) -> PackedVector2Array:
 	var hits: PackedVector2Array = PackedVector2Array()
 	var reach: float = technique.hit_radius
 	var step: float = maxf(reach * LEAF_STEP_FRACTION, 0.05)
@@ -1201,7 +1202,7 @@ static func leaf_path(enemies: Horde, start: Vector2, direction: Vector2, length
 		var point: Vector2 = start + direction * minf(t, length)
 		var skip: float = 0.0
 		while hits.size() < most:
-			var enemy: Vector2 = enemies.nearest_enemy_position(point, reach, skip)
+			var enemy: Vector2 = nearest.call(point, reach, skip)
 			if not enemy.is_finite():
 				break
 			skip = point.distance_to(enemy) + NEAREST_STEP

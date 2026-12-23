@@ -3634,3 +3634,8 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Da sapere.** I numeri sono una previsione: non sanno chi morirà o si sposterà durante la raffica, né chi prenderanno i colpi che arrivano dopo (trappole, fuoco a terra). Le mosse che cadono a caso (Thunderhead, Stormcatcher, Downpour, Crystal Shower) contano tutti quelli nel cerchio; Needlestorm e le altre che non colpiscono subito non scrivono nessun numero. Se l'ultima mossa è un Detonatore acceso i fili nel Focus non si vedono, perché li fa scoppiare tutti: resta il numero. Nella partita normale è ancora tutto spento.
 - **Corretto un difetto del passo L3.** I rovi di Frond Fan pungono dopo un quarto di secondo, proprio quando la mossa finisce di contare: ogni tanto valevano come il lancio. Ora legano e basta, come il fuoco a terra.
 - Aperto: il passo L7, le carte delle gemme. I due suoni, i colori e la grandezza delle scritte li giudica Davide.
+- **Dopo la revisione (2026-12-23):**
+  - La previsione conta anche la tirata di Perno delle mosse che non colpiscono (Bear Trap, Hedgehog, Honeypot, o una mossa con Doppia natura), e quanta strada i nemici hanno fatto quando parte la mossa dopo.
+  - "Colpiti" è lo stesso numero nel riquadro della mira, nella coda, sulle schede e nel totale; se nell'area ce ne sono di meno, il riquadro scrive a parte "N nell'area".
+  - Con 300 nemici la previsione costa circa un terzo di prima.
+- **Da decidere con Davide:** Perno su una mossa che colpisce (Sinkhole, Dust Devil, Maelstrom, Grapple) tira solo quando parte la mossa dopo. Quella quindi trova i nemici ancora dov'erano, e il vantaggio arriva due mosse più tardi. Il gioco faceva già così; adesso la previsione lo dice.

@@ -16,10 +16,15 @@ var opens_eyes: bool = false
 var outside: Dictionary = {}
 ## Quanto allargano l'area batteria, Ardore e Momento eroico, dopo i caratteri.
 var area: float = 1.0
+## Secondi di gioco fra un lancio della coda e il successivo.
+var interval: float = 0.0
 
 
-## La mossa coi numeri del suo lancio, cresciuta di scale: una copia.
+## La mossa coi numeri del suo lancio, cresciuta di scale: una copia, o lei
+## stessa se non cambia niente (copiare costa).
 func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueData:
+	if scale <= 1.0 and not opens_eyes and area == 1.0:
+		return move
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
 	copy.launch_growth = scale
@@ -69,6 +74,12 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, all_
 					a = first
 					b = first
 	return PackedVector2Array([a, b])
+
+
+## Il punto mirato di un lancio (points = i suoi due punti veri): il centro delle
+## mosse che non colpiscono (Perno).
+static func aimed_point(points: PackedVector2Array) -> Vector2:
+	return points[0].lerp(points[1], 0.6)
 
 
 ## Dove arriva il mostro che ha lanciato la mossa da a a b (at se non lo sposta).

@@ -42,6 +42,8 @@ var _aimed: int = -1
 var _aim_a: Vector2 = Vector2.ZERO
 var _aim_b: Vector2 = Vector2.ZERO
 var _since: float = 0.0
+# L'ultima previsione della Squadra: mosse, gemme, punti.
+var _forecast: Array = []
 var _clock: float = 0.0
 # Dove sono i legati: davvero, e nell'anteprima; con la loro rete.
 var _real: PackedVector2Array = PackedVector2Array()
@@ -111,14 +113,21 @@ func _process(delta: float) -> void:
 	_drawing = something
 
 
+# Prima la Squadra dice come partirebbero le mosse a tutti quelli che ascoltano,
+# e solo dopo si chiede all'orda: così la sua risposta parla delle mosse che
+# hanno tutti, qualunque sia l'ordine dei collegamenti nella scena.
 func _ask() -> void:
 	_since = 0.0
+	_forecast.clear()
 	forecast_requested.emit(_aimed, _aim_a, _aim_b)
+	if not _forecast.is_empty():
+		link_preview_requested.emit(_forecast[0], _forecast[1], _forecast[2])
 
 
-## Da collegare al segnale link_forecast_changed della squadra.
+## Da collegare al segnale link_forecast_changed della squadra: la risposta a
+## forecast_requested, che arriva mentre _ask aspetta.
 func on_link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array) -> void:
-	link_preview_requested.emit(moves, gems, aims)
+	_forecast = [moves, gems, aims]
 
 
 ## Da collegare al segnale link_preview_changed dell'orda.

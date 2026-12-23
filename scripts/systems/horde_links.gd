@@ -339,10 +339,7 @@ func _after_strike(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: flo
 		if shot.double_hit:
 			_run(prior, shape, a, b, size, attack)
 		links_hit.emit(strike.struck.size(), center)
-	if shot.has(MoveCharacterData.Id.ANCHOR):
-		for i: int in strike.struck:
-			if _hp[i] > 0.0 and _elite_id[i] < 0:
-				_pin_left[i] = maxf(_pin_left[i], links_config.anchor_seconds)
+	_pin_struck(shot, strike)
 	_pass_threads(strike.lost, strike.struck)
 	_bind(direct, center, not shot.ran)
 	shot.fell = shot.fell or strike.fell
@@ -480,6 +477,14 @@ func _give_thread(from: Vector2, link: int, free: PackedInt32Array) -> bool:
 
 # --- I caratteri che agiscono sul colpo ---------------------------------------------
 
+# Ancora: inchioda chi ha preso (gli élite no).
+func _pin_struck(shot: LinkShot, strike: Strike) -> void:
+	if shot.has(MoveCharacterData.Id.ANCHOR):
+		for i: int in strike.struck:
+			if _hp[i] > 0.0 and _elite_id[i] < 0:
+				_pin_left[i] = maxf(_pin_left[i], links_config.anchor_seconds)
+
+
 # Miccia: se il colpo fa reagire un nemico, i legati lontani prendono il segno
 # che aveva lui, così reagiscono anche loro.
 func _light_fuse(direct: Dictionary[int, Vector2i], others: PackedInt32Array, attack: AttackInfo) -> void:
@@ -520,18 +525,12 @@ func _close(shot: LinkShot) -> void:
 	if shot.closed:
 		return
 	shot.closed = true
-	if shot.strikes and not shot.hit:
+	if _went_wide(shot):
 		return
-	if shot.strikes:
-		if _settle_chain(shot):
-			links_broken.emit()
-	else:
-		shot.center = shot.point
+	if _settle_chain(shot):
+		links_broken.emit()
 	var linked: PackedInt32Array = _linked()
-	if shot.has(MoveCharacterData.Id.PIVOT):
-		for i: int in linked:
-			if _elite_id[i] < 0:
-				_knock[i] = _pull_to(shot.center, i)
+	_pull_linked(shot, linked)
 	if shot.has(MoveCharacterData.Id.SAP) and not linked.is_empty():
 		link_heal_requested.emit(minf(links_config.sap_per_enemy * linked.size(), links_config.sap_max))
 	if shot.has(MoveCharacterData.Id.CLOSER):
@@ -548,6 +547,19 @@ func _close(shot: LinkShot) -> void:
 	_report_count()
 
 
+# La mossa colpisce ma non ha preso nessuno: non fa niente.
+func _went_wide(shot: LinkShot) -> bool:
+	return shot.strikes and not shot.hit
+
+
+# Perno: dà ai legati la spinta verso il centro (gli élite no).
+func _pull_linked(shot: LinkShot, linked: PackedInt32Array) -> void:
+	if shot.has(MoveCharacterData.Id.PIVOT):
+		for i: int in linked:
+			if _elite_id[i] < 0:
+				_knock[i] = _pull_to(shot.center, i)
+
+
 # Perno: la strada che il legato i fa verso il centro.
 func _pull_to(center: Vector2, i: int) -> Vector2:
 	return ((center - _pos[i]) * links_config.pull_share).limit_length(links_config.pull_max)
@@ -555,8 +567,11 @@ func _pull_to(center: Vector2, i: int) -> Vector2:
 
 # Se ha preso solo slegati i fili di prima cadono e restano i suoi (risponde
 # true: catena spezzata). Poi i posti liberi vanno a chi aspettava, i più vicini
-# per primi.
+# per primi. Chi non colpisce non tocca la catena: il suo centro è il punto mirato.
 func _settle_chain(shot: LinkShot) -> bool:
+	if not shot.strikes:
+		shot.center = shot.point
+		return false
 	var prior: PackedInt32Array = _linked(shot.mark)
 	var broken: bool = not shot.ran and not prior.is_empty()
 	if broken:
@@ -628,15 +643,21 @@ func _land(i: int) -> void:
 ## farebbero queste mosse, una dopo l'altra, sui nemici come sono adesso. aims: due
 ## punti per mossa, quelli mirati (la misura la fa crescere qui LinkRules). È una
 ## stima: non prevede chi muore, chi si sposta (salvo Perno) e i colpi a caso.
-## Gira con le regole vere (_bind, _settle_chain) su una copia dei fili.
+## Gira con le regole vere (_bind, _settle_chain, _pull_linked) su una copia dei fili.
 func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array) -> void:
 	if links_config == null:
 		return
 	var real_link: PackedInt32Array = _link
 	var real_pos: PackedVector2Array = _pos
+	var real_pins: PackedFloat32Array = _pin_left
+	var real_knock: PackedVector2Array = _knock
 	var real_order: int = _link_order
 	var real_strike: Strike = _strike_now
 	_link = real_link.duplicate()
+	_pos = real_pos.duplicate()
+	_pin_left = real_pins.duplicate()
+	_knock = PackedVector2Array()
+	_knock.resize(real_knock.size())
 	var reach: PackedInt32Array = PackedInt32Array()
 	var chain: PackedByteArray = PackedByteArray()
 	var scales: PackedFloat32Array = PackedFloat32Array()
@@ -653,20 +674,36 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		var shot: LinkShot = LinkShot.new()
 		shot.active = LinkRules.active_at(moves, gems, place)
 		shot.gem = gems[place]
+		shot.strikes = move.strikes_at_launch()
+		# Come fa la Squadra al lancio vero: il punto mirato non è allargato.
+		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, forecast.opens_eyes, a, aims[place * 2 + 1], self)
+		shot.point = LaunchForecast.aimed_point(aimed)
+		shot.landing = move.landing_seconds(from, aimed[0])
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
-		if move.strikes_at_launch():
+		if shot.strikes:
 			for strike: Array in _would_strike(big, from, points[0], points[1]):
 				_rehearse(shot, strike[0], strike[1])
-		var broken: bool = shot.hit and _settle_chain(shot)
+		var broken: bool = not _went_wide(shot) and _settle_chain(shot)
 		reach.append(_strike_now.struck.size())
 		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
 		scales.append(scale)
-		if shot.hit and shot.has(MoveCharacterData.Id.PIVOT):
-			_rehearse_pull(shot, real_pos)
-		if (shot.hit and shot.has(MoveCharacterData.Id.BLASTER)) or ((shot.hit or not move.strikes_at_launch()) and shot.has_gem(MoveGemData.Id.LOAN)):
+		# Perno tira da quando la mossa si chiude: chi non colpisce subito, le altre
+		# dopo un attimo o quando parte la prossima, che quindi trova i legati
+		# ancora in viaggio. Linfa e Chiusura non cambiano né i fili né i posti.
+		var wait: float = maxf(forecast.interval, minf(shot.landing, links_config.landing_wait_max))
+		var left: float = maxf(wait - shot.landing - links_config.settle_seconds, 0.0) if shot.strikes else wait
+		_rehearse_travel(wait - left)
+		if _went_wide(shot):
+			_rehearse_travel(left)
+			continue
+		_pull_linked(shot, _linked())
+		_rehearse_travel(left)
+		if (shot.strikes and shot.has(MoveCharacterData.Id.BLASTER)) or shot.has_gem(MoveGemData.Id.LOAN):
 			_link.fill(0)
 	_pos = real_pos
+	_pin_left = real_pins
+	_knock = real_knock
 	var linked: PackedVector2Array = _positions_of(_linked())
 	_link = real_link
 	_link_order = real_order
@@ -674,13 +711,28 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	link_preview_changed.emit(reach, chain, scales, linked)
 
 
+# La strada che i tirati da Perno fanno in seconds secondi di gioco, come in
+# _update_enemies: chi è inchiodato perde la spinta.
+func _rehearse_travel(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	for i: int in _count:
+		if _knock[i] == Vector2.ZERO:
+			continue
+		if _pin_left[i] > 0.0:
+			_knock[i] = Vector2.ZERO
+			continue
+		var step: Vector2 = _knock[i].limit_length(KNOCKBACK_SPEED * seconds)
+		_pos[i] += step
+		_knock[i] -= step
+
+
 # Un colpo dell'anteprima: i conti di _after_strike, senza toccare i nemici.
 func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 	if not shot.hit:
 		shot.mark = _link_order
-	var prior: PackedInt32Array = _linked(shot.mark)
 	var direct: Dictionary[int, Vector2i] = {}
-	var touched: bool = shot.has(MoveCharacterData.Id.HOOK) and not shot.ran and not prior.is_empty()
+	var touched: bool = shot.has(MoveCharacterData.Id.HOOK) and not shot.ran and not _linked(shot.mark).is_empty()
 	for i: int in who:
 		direct[i] = Vector2i(_mark[i], _link[i])
 		_strike_now.struck[i] = direct[i]
@@ -691,19 +743,11 @@ func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 	shot.add_piece(center)
 	if touched and not shot.ran:
 		shot.ran = true
-		for i: int in prior:
+		for i: int in _linked(shot.mark):
 			if not _strike_now.struck.has(i):
 				_strike_now.struck[i] = Vector2i(_mark[i], _link[i])
+	_pin_struck(shot, _strike_now)
 	_bind(direct, center, not shot.ran)
-
-
-# Perno sposta i legati verso il centro: le mosse dopo li trovano lì.
-func _rehearse_pull(shot: LinkShot, real_pos: PackedVector2Array) -> void:
-	var moved: PackedVector2Array = _pos.duplicate() if _pos == real_pos else _pos
-	for i: int in _linked():
-		if _elite_id[i] < 0 and _pin_left[i] <= 0.0 and not shot.has(MoveCharacterData.Id.ANCHOR):
-			moved[i] = _pos[i] + _pull_to(shot.center, i)
-	_pos = moved
 
 
 # I colpi di lancio della mossa (già cresciuta) da a a b, col mostro in from:
@@ -724,8 +768,14 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 		TechniqueData.Effect.LEAF_FAN:
 			for end: Vector2 in CombatSystem.leaf_ends(move, a, b, size):
 				var direction: Vector2 = (end - a).normalized()
-				CombatSystem.leaf_path(self, a, direction, a.distance_to(end), move, func(enemy: Vector2, _place: int) -> void:
-					strikes.append([_one(_single_target(enemy, CombatSystem.TRAP_GRAB_RADIUS)), enemy]))
+				# Solo chi sta lungo la foglia: la strada si guarda a passi fitti, e
+				# chiedere ogni volta a tutta l'orda costa.
+				var near: PackedInt32Array = _along(a, end, move.hit_radius)
+				CombatSystem.leaf_path(_nearest_among.bind(near), a, direction, a.distance_to(end), move, func(enemy: Vector2, _place: int) -> void:
+					for i: int in near:
+						if _pos[i] == enemy:
+							strikes.append([_one(i), enemy])
+							break)
 			return strikes
 		TechniqueData.Effect.CHAIN:
 			return [[_chain_from(_single_target(a, size), move), a]]
@@ -764,6 +814,29 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY
 		strikes.append([_chosen_in(move, shape, pieces[k], pieces[k + 1], size) if single else _in_area(shape, pieces[k], pieces[k + 1], size, hole), center])
 	return strikes
+
+
+# Chi un mostro può mirare a meno di reach (e un filo) dalla strada da a a b.
+func _along(a: Vector2, b: Vector2, reach: float) -> PackedInt32Array:
+	var who: PackedInt32Array = PackedInt32Array()
+	for i: int in _count:
+		if _hp[i] <= 0.0 or (_m33a_on and _graft_left[i] > 0.0):
+			continue
+		if Geometry2D.get_closest_point_to_segment(_pos[i], a, b).distance_to(_pos[i]) <= reach + 0.01:
+			who.append(i)
+	return who
+
+
+# Come nearest_enemy_position, ma guarda solo who.
+func _nearest_among(point: Vector2, max_distance: float, min_distance: float, who: PackedInt32Array) -> Vector2:
+	var best: Vector2 = NO_ENEMY
+	var best_sq: float = max_distance * max_distance
+	for i: int in who:
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq >= min_distance * min_distance and dist_sq < best_sq:
+			best_sq = dist_sq
+			best = _pos[i]
+	return best
 
 
 func _one(i: int) -> PackedInt32Array:

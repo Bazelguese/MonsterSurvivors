@@ -199,7 +199,16 @@ func shown_numbers(index: int) -> Dictionary:
 	var technique: TechniqueData = _techniques[slot]
 	var counted: Vector2i = _counts.get(slot, Vector2i(-1, -1))
 	return {"focus": _cost_of(list, index), "damage": (technique.damage if technique.damage > 0.0 else technique.damage_per_second) * _gem_damage(slot),
-			"per_second": technique.damage <= 0.0 and technique.damage_per_second > 0.0, "hits": counted.x, "weak": counted.y}
+			"per_second": technique.damage <= 0.0 and technique.damage_per_second > 0.0, "hits": _hits_of(index), "weak": counted.y}
+
+
+# Quanti nemici prende la mossa numero index, dappertutto lo stesso numero: coi
+# colpi legati anche quelli lungo i fili, se no (o se al lancio non colpisce)
+# quelli contati mirando. -1 = non si sa.
+func _hits_of(index: int) -> int:
+	if not shown_marks(index).is_empty() and index < _reach.size() and _link_moves[index].strikes_at_launch():
+		return _reach[index]
+	return (_counts.get((_shown if _active else _queue)[index], Vector2i(-1, -1)) as Vector2i).x
 
 
 ## Il totale della raffica com'è scritto in alto a destra. Per le prove.
@@ -211,12 +220,8 @@ func shown_total() -> String:
 	var counted: bool = false
 	for k: int in list.size():
 		focus += maxf(_cost_of(list, k), 0.0)
-		if not shown_marks(k).is_empty() and k < _reach.size():
-			# Coi colpi legati si sa a quanti arriva, non solo quanti ne tocca.
-			hits += _reach[k]
-			counted = true
-		elif _counts.has(list[k]):
-			hits += (_counts[list[k]] as Vector2i).x
+		if _hits_of(k) >= 0:
+			hits += _hits_of(k)
 			counted = true
 	if time_config != null:
 		parts.append("%d FOCUS" % roundi(focus))
@@ -419,6 +424,7 @@ func _draw_numbers(index: int, card: Rect2, tint: Color, alpha: float) -> void:
 		cells.append([ChoiceFacts.number(numbers["damage"]), "AL SECONDO" if numbers["per_second"] else "DANNO", deep])
 	if int(numbers["hits"]) >= 0:
 		cells.append([str(numbers["hits"]), "COLPITO" if int(numbers["hits"]) == 1 else "COLPITI", deep])
+	if int(numbers["weak"]) >= 0:
 		cells.append([str(numbers["weak"]), "DEBOLE" if int(numbers["weak"]) == 1 else "DEBOLI", NOTE_WEAK if int(numbers["weak"]) > 0 else NOTE_GREY])
 	if cells.is_empty():
 		return

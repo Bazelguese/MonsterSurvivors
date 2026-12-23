@@ -3498,6 +3498,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.outside = _burst_alterations(slot, move, slots, place == 0, place == slots.size() - 1)
 		forecast.slot = slot
 		forecast.monster = monster
+		forecast.interval = config.launch_interval
 		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _world_positions[monster]
 		forecast.opens_eyes = _opens_eyes(monster, move)
 		forecast.area = _forecast_area(monster, move, place, charges, ardors)
@@ -3555,7 +3556,7 @@ func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
 	shot.double_hit = place > 0 and gems[place - 1] != null and gems[place - 1].id == MoveGemData.Id.DOUBLE_KNOT
 	shot.last = _queue_slots.is_empty()
 	shot.strikes = technique.strikes_at_launch()
-	shot.point = points[0].lerp(points[1], 0.6)
+	shot.point = LaunchForecast.aimed_point(points)
 	shot.landing = technique.landing_seconds(_hold_position[monster], points[0])
 	link_shot_started.emit(shot)
 	if shot.landing > 0.0 and not shot.last:

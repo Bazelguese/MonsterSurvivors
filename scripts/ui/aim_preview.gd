@@ -140,6 +140,8 @@ var _ghost_b: Vector2 = Vector2.ZERO
 # copia della Squadra), e le stesse alla misura vera (slot -> copia cresciuta).
 var _planned: Dictionary = {}
 var _grown: Dictionary = {}
+# A quanti nemici arriva ognuna, fili compresi (slot -> numero; solo chi colpisce).
+var _reach: Dictionary = {}
 # Aree delle tecniche in coda (slot -> [a, b]).
 var _queued: Dictionary = {}
 # Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
@@ -292,19 +294,22 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 func on_link_forecast_changed(moves: Array[TechniqueData], _gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
 	_planned.clear()
 	_grown.clear()
+	_reach.clear()
 	for move: TechniqueData in moves:
 		_planned[move.forecast.slot] = move
 
 
 ## Da collegare al segnale link_preview_changed dell'orda: di quanto cresce ogni
-## mossa, nell'ordine dell'ultima previsione della squadra.
-func on_link_preview_changed(_reach: PackedInt32Array, _broken: PackedByteArray, scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
+## mossa e quanti ne prende, nell'ordine dell'ultima previsione della squadra.
+func on_link_preview_changed(reach: PackedInt32Array, _broken: PackedByteArray, scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
 	if links_config == null:
 		return
 	var slots: Array = _planned.keys()
 	for k: int in mini(slots.size(), scales.size()):
 		var move: TechniqueData = _planned[slots[k]]
 		_grown[slots[k]] = move.forecast.grown(move, scales[k], links_config)
+		if move.strikes_at_launch():
+			_reach[slots[k]] = reach[k]
 
 
 ## Da collegare al segnale choice_cancelled della ruota.
@@ -567,16 +572,14 @@ func card_top() -> float:
 	return CARD_TOP_LINKS if links_config != null else CARD_TOP
 
 
-# Il riquadro a destra, sotto la coda: il nome della
-# tecnica in un riquadro inclinato del suo colore, sotto un foglietto bianco con
-# chi la lancia, cosa fa, quanti nemici prende e gli élite.
-func _draw_card(_camera: Camera3D) -> void:
+## Le scritte del foglietto sotto il nome: [testo, grandezza, colore].
+func card_lines() -> Array:
 	var technique: TechniqueData = _techniques[_chosen]
 	var owner: MonsterData = _owners[_chosen]
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var small: Font = ElectricUi.small_font()
 	var note_width: float = PLATE_WIDTH - NOTE_INSET
-	var lines: Array = []  # [testo, grandezza, colore]
+	var lines: Array = []
 	var owner_name: String = _names[_owner_slots[_chosen]] if _owner_slots[_chosen] < _names.size() else owner.display_name
 	lines.append(["%s  ·  %s" % [owner_name.to_upper(), technique.type.display_name.to_upper()], 18, tint.darkened(0.4)])
 	# La riga dei dati va a capo tra un dato e l'altro se non ci sta.
@@ -591,7 +594,12 @@ func _draw_card(_camera: Camera3D) -> void:
 	if row != "":
 		lines.append([row, 19, ElectricUi.style().black])
 	if _area_active:
-		lines.append(["%d colpiti" % _enemy_count, 24, ElectricUi.style().black])
+		# Coi colpi legati lo stesso numero della coda: anche chi si prende lungo i
+		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
+		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
+		lines.append(["%d colpiti" % taken, 24, ElectricUi.style().black])
+		if taken != _enemy_count:
+			lines.append(["%d nell'area" % _enemy_count, 20, NOTE_RESIST])
 		if _weak_count > 0:
 			lines.append(["✦ %d a terra (deboli)" % _weak_count, 22, NOTE_WEAK])
 		lines.append_array(_elite_lines())
@@ -599,6 +607,18 @@ func _draw_card(_camera: Camera3D) -> void:
 			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 22, NOTE_REACT])
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 20, NOTE_RESIST])
+	return lines
+
+
+# Il riquadro a destra, sotto la coda: il nome della
+# tecnica in un riquadro inclinato del suo colore, sotto un foglietto bianco con
+# chi la lancia, cosa fa, quanti nemici prende e gli élite.
+func _draw_card(_camera: Camera3D) -> void:
+	var technique: TechniqueData = _techniques[_chosen]
+	var tint: Color = ElectricUi.vivid(technique.type.color)
+	var small: Font = ElectricUi.small_font()
+	var note_width: float = PLATE_WIDTH - NOTE_INSET
+	var lines: Array = card_lines()
 	for line: Array in lines:
 		line[1] = ElectricUi.fit(small, line[0], line[1], note_width - 60.0, 0.5, 12)
 	var note_height: float = 22.0

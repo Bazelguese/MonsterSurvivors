@@ -5,6 +5,7 @@ extends LinksTest
 ## quattro mostri in campo e due in riserva. Opzioni, dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --seed=<numero>    altre code a caso
+##   --bench            scrive quanto costa un'anteprima con 300 nemici e si chiude
 ##   --shots=<cartella> fa le schermate e si chiude (serve uno schermo, anche
 ##                      finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Senza opzioni si gioca come sempre coi colpi legati accesi.
@@ -19,6 +20,11 @@ const FAN_FLAMES: TechniqueData = preload("res://data/moves/fire/fan_the_flames.
 const COUP: TechniqueData = preload("res://data/moves/metal/coup_de_grace.tres")
 const TREMOR: TechniqueData = preload("res://data/moves/earth/tremor.tres")
 const LAVA_FLOW: TechniqueData = preload("res://data/moves/fire/lava_flow.tres")
+const BEAR_TRAP: TechniqueData = preload("res://data/moves/signatures/bear_trap.tres")
+const HEDGEHOG: TechniqueData = preload("res://data/moves/metal/hedgehog.tres")
+const HONEYPOT: TechniqueData = preload("res://data/moves/nature/honeypot.tres")
+const SINKHOLE: TechniqueData = preload("res://data/moves/earth/sinkhole.tres")
+const EVIL_EYE: TechniqueData = preload("res://data/moves/body/evil_eye.tres")
 ## Mosse che colpiscono a caso: il loro numero è una stima. Le prime quattro
 ## le esclude il progetto; Stormcatcher è come Thunderhead: ogni fulmine
 ## sceglie da sé, tirando a caso, chi colpire.
@@ -26,10 +32,12 @@ const BY_CHANCE: PackedStringArray = ["thunderhead", "downpour", "crystal_shower
 ## Le cose che restano in campo dopo il lancio, elenco per elenco (CombatSystem).
 const LEFTOVERS: PackedStringArray = ["_burns", "_vortices", "_rains", "_traps", "_living", "_brambles", "_flowers", "_springs", "_end_bursts", "_pull_bursts", "_lures", "_wires", "_clouds", "_storms", "_growing_areas", "_echoes"]
 const SEED: int = 20261222
+## Quanti secondi veri si aspetta il momento di una schermata.
+const SHOT_LIMIT: float = 60.0
 const RANDOM_QUEUES: int = 20
 const RANDOM_ALTERATIONS: int = 40
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 51
+const EXPECTED: int = 69
 
 var _wheel: TechniqueWheel
 var _aim: AimPreview
@@ -47,6 +55,12 @@ var _played: Array[SoundData] = []
 ## Chi hanno preso davvero i colpi di lancio di ogni mossa, e chi ha spezzato.
 var _struck: Dictionary = {}
 var _broke: Dictionary = {}
+## Le pause vere della raffica, che _hurry accorcia: [numero, valore].
+var _pauses: Dictionary = {}
+## A quale mostro la prova ha dato ogni mossa.
+var _given: Dictionary = {}
+## Le schermate non riuscite.
+var _missed: int = 0
 
 
 ## L'orda vera, che in più segna chi prende ogni mossa della raffica.
@@ -80,7 +94,7 @@ func _ready() -> void:
 	_listen_to(_game.get_node("Horde"))
 	turn_on(_game, CONFIG)
 	add_child(_game)
-	if OS.get_cmdline_user_args().has("--quit-at-end"):
+	if OS.get_cmdline_user_args().has("--quit-at-end") or OS.get_cmdline_user_args().has("--bench"):
 		_run.call_deferred()
 	elif _shots_folder() != "":
 		_shoot.call_deferred()
@@ -124,6 +138,8 @@ func _run() -> void:
 	for k: int in 2:
 		await _key(KEY_F8)
 	_no_evolution()
+	for pause: String in ["hit_stop_seconds", "finale_hit_stop_seconds", "windup_seconds", "focus_reopen_delay"]:
+		_pauses[pause] = _time.config.get(pause)
 	_hurry()
 	_time.config.focus_regen_per_second = 0.0
 	_time.config.focus_max = 1000.0
@@ -144,14 +160,21 @@ func _run() -> void:
 		if active:
 			_area = {shape = shape, a = a, b = b, size = size})
 	_sounds.sound_played.connect(func(sound: SoundData, _pitch: float) -> void: _played.append(sound))
+	if OS.get_cmdline_user_args().has("--bench"):
+		await _bench()
+		return
 	await _check_every_move()
 	await _check_random_queues()
+	_check_fast_leaves()
+	await _check_not_striking()
 	await _check_threads_now()
 	await _check_first_removed()
 	await _check_aimed_size()
 	await _check_marks()
 	await _check_fits()
 	await _check_presentation()
+	await _check_same_number()
+	await _check_order()
 	await _check_burst_view()
 	await _check_closer()
 	await _check_alterations()
@@ -179,8 +202,23 @@ func _only_launches() -> void:
 
 
 # Lo slot di una mossa di chi è in campo: può averla anche chi sta in riserva.
+func _give(monster: int, moves: Array[TechniqueData]) -> void:
+	super(monster, moves)
+	for move: TechniqueData in moves:
+		_given[move] = monster
+
+
+# Senza i gorghi rimasti dalle prove prima, che trascinerebbero questi nemici.
+func _enemies(points: PackedVector2Array) -> void:
+	_horde._pulls.clear()
+	super(points)
+
+
+# La mossa del mostro a cui l'ha data la prova: un altro può averla di suo.
 func _slot(move: TechniqueData) -> int:
 	for slot: int in _squad._technique_sources.size():
+		if _given.has(move) and _squad._technique_owner[slot] != _given[move]:
+			continue
 		if _squad._technique_sources[slot] == move and not _squad._is_out(_squad._technique_owner[slot]):
 			return slot
 	return -1
@@ -403,6 +441,105 @@ func _check_alterations() -> void:
 	_check(wrong.is_empty(), "%d mosse con un'alterazione a caso: presi quelli detti" % RANDOM_ALTERATIONS, wrong)
 
 
+# L'anteprima cerca i nemici delle foglie solo lungo la loro strada: deve trovare
+# gli stessi, nello stesso ordine, della domanda all'orda che fa il colpo vero.
+func _check_fast_leaves() -> void:
+	_scatter(300, 12.0)
+	var wrong: Array = []
+	var found: int = 0
+	var nothing: Callable = func(_enemy: Vector2, _place: int) -> void: pass
+	for n: int in 60:
+		var start: Vector2 = _at(_rng.randf_range(-4.0, 4.0), _rng.randf_range(-4.0, 4.0))
+		var direction: Vector2 = Vector2.from_angle(_rng.randf() * TAU)
+		var length: float = _rng.randf_range(2.0, 9.0)
+		var slow: PackedVector2Array = CombatSystem.leaf_path(_horde.nearest_enemy_position, start, direction, length, FROND_FAN, nothing)
+		var near: PackedInt32Array = _horde._along(start, start + direction * length, FROND_FAN.hit_radius)
+		var fast: PackedVector2Array = CombatSystem.leaf_path(_horde._nearest_among.bind(near), start, direction, length, FROND_FAN, nothing)
+		found += slow.size()
+		if slow != fast:
+			wrong.append([slow, fast])
+	_check(wrong.is_empty() and found > 60, "60 foglie fra 300 nemici: la ricerca veloce trova gli stessi", [found, wrong])
+
+
+# Le mosse che non colpiscono non legano, ma i loro caratteri agiscono sui legati
+# che ci sono: Perno li tira al punto mirato, e la mossa dopo li trova lì o ancora
+# in viaggio, se vengono da lontano; Linfa e Chiusura non li toccano. Qui i nemici non sono inchiodati (solo fermi) e le
+# pause sono quelle vere: la tirata deve avere il tempo di finire.
+func _check_not_striking() -> void:
+	for pause: String in _pauses:
+		_time.config.set(pause, _pauses[pause])
+	for move: TechniqueData in [BEAR_TRAP, HEDGEHOG, HONEYPOT, SECOND_WIND]:
+		await _check_pull(move, FLARE, 1, 7)
+		await _check_pull(move, FLARE, 0, 6)
+	# Tirati da troppo lontano: la mossa dopo parte che sono ancora per strada.
+	await _check_pull(HONEYPOT, FLARE, 1, 1, _at(-2.5, 2.0))
+	await _check_striking_pull()
+	# Chi è inchiodato da Ancora non si fa tirare.
+	await _check_pull(BEAR_TRAP, EVIL_EYE, 1, 1)
+	for second: MoveCharacterData.Id in [TRAIT.SAP, TRAIT.CLOSER]:
+		var last: bool = second == TRAIT.CLOSER
+		var moves: Array = [FLARE, BALL, SECOND_WIND] if last else [FLARE, SECOND_WIND, BALL]
+		_give(0, [FLARE])
+		_give(1, [SECOND_WIND])
+		_give(2, [BALL])
+		_give_second(SECOND_WIND, second)
+		_enemies(_ring(_at(5.0), 6))
+		await _open()
+		await _line_up(moves.map(func(move: TechniqueData) -> Array: return [move, _at(5.0)]))
+		var said: Dictionary = _answer
+		await _fire(3)
+		var wrong: Array = _differences(moves, said)
+		_check(wrong.is_empty() and _shots[1 if not last else 2].active.has(second) and said.reach[moves.find(BALL)] == 6 and said.linked.size() == 6 and _horde._linked().size() == 6, "%s su Second Wind: i legati restano quelli detti" % ("Chiusura" if last else "Linfa"), [wrong, said])
+	_squad.set_gem(_slot(SECOND_WIND), null)
+	_hurry()
+
+
+# opener su 6 nemici, poi move lontano da loro, poi Ball Lightning dove li tira,
+# con strays slegati già lì: ne deve prendere expected, detti e veri.
+func _check_pull(move: TechniqueData, opener: TechniqueData, strays: int, expected: int, aim: Vector2 = _at(1.0, 1.0)) -> void:
+	_give(0, [opener])
+	_give(1, [move])
+	_give(2, [BALL])
+	if move.character.id != TRAIT.PIVOT:
+		_give_second(move, TRAIT.PIVOT)
+	var group: PackedVector2Array = _ring(_at(6.0), 6)
+	_enemies(group)
+	await _open()
+	await _line_up([[opener, _at(6.0)], [move, aim]])
+	var place: Vector2 = _squad._world_positions[1] if move.shape == TechniqueData.Shape.NO_AIM else _squad._queue_a[1]
+	_enemies(group + _ring(place, strays, 0.0))
+	await _line_up([[BALL, place]])
+	var said: Dictionary = _answer
+	await _fire(3)
+	var wrong: Array = _differences([opener, move, BALL], said)
+	_check(wrong.is_empty() and _shots[1].active.has(TRAIT.PIVOT) and _shots[1].strikes == move.strikes_at_launch() and said.reach[2] == expected, "%s con Perno dopo %s, %d slegati: Ball Lightning ne prende %d, come detto" % [move.display_name, opener.display_name, strays, expected], [wrong, said.reach, said.broken])
+
+
+# Una mossa di Perno che colpisce tira solo quando parte la prossima, che trova i
+# legati ancora dov'erano; quella dopo li trova arrivati.
+func _check_striking_pull() -> void:
+	for moves: Array in [[FLARE, SINKHOLE, BALL], [FLARE, SINKHOLE, SECOND_WIND, BALL]]:
+		_give(0, [FLARE])
+		_give(1, [SINKHOLE, SECOND_WIND])
+		_give(2, [BALL])
+		_squad.set_gem(_slot(SECOND_WIND), null)
+		_gem(FLARE, GEM.FOURTH)
+		_enemies(_ring(_at(5.0), 6))
+		await _open()
+		await _line_up(moves.map(func(move: TechniqueData) -> Array: return [move, _at(5.0) if move == FLARE else _at(2.9) if move == SINKHOLE else _at(0.2)]))
+		var said: Dictionary = _answer
+		await _fire(moves.size())
+		var wrong: Array = _differences(moves, said)
+		_check(wrong.is_empty() and _shots[1].active.has(TRAIT.PIVOT) and said.reach[1] == 6 and said.reach[-1] == (6 if moves.size() == 4 else 0), "Sinkhole tira: %s" % ("la mossa subito dopo non li trova ancora" if moves.size() == 3 else "due mosse dopo sono arrivati"), [wrong, said.reach, said.broken])
+	_squad.set_gem(_slot(FLARE), null)
+
+
+func _give_second(move: TechniqueData, second: MoveCharacterData.Id) -> void:
+	var gem: MoveGemData = _gem_file(GEM.DOUBLE).duplicate()
+	gem.second = CONFIG.characters.filter(func(c: MoveCharacterData) -> bool: return c.id == second)[0]
+	_squad.set_gem(_slot(move), gem)
+
+
 # A coda vuota l'anteprima dice i fili che ci sono; con una coda quelli che ci
 # saranno. Non più spesso di quanto dicono i dati.
 func _check_threads_now() -> void:
@@ -425,7 +562,10 @@ func _check_threads_now() -> void:
 	_squad.on_unqueue_requested()
 	await _line_up([[BALL, _at(5.0)]])
 	_check(_answer.broken == PackedByteArray([LinkRules.Chain.RUNS]) and _answer.reach == PackedInt32Array([5]), "una sui legati corre", _answer)
-	_check(is_equal_approx(_answer.scales[0], 1.0 + CONFIG.snowball_per_link * 5) or BALL.character.when != MoveCharacterData.When.ALWAYS, "e Valanga conta i fili che ci sono", _answer.scales)
+	_squad.on_unqueue_requested()
+	# Valanga vale se non è la prima: davanti una mossa a vuoto, che non lega.
+	await _line_up([[SKYBOLT, _at(0.0, -8.0)], [BALL, _at(5.0)]])
+	_check(_answer.reach == PackedInt32Array([0, 5]) and is_equal_approx(_answer.scales[1], 1.0 + CONFIG.snowball_per_link * 5), "e Valanga, al secondo posto, conta i 5 fili che ci sono", _answer)
 	var from: int = _asked
 	var start: float = _view.get("_clock")
 	await _until(func() -> bool: return _view.get("_clock") > start + 1.5)
@@ -641,6 +781,57 @@ func _out_of(rect: Rect2, pieces: Array, what: String) -> Array:
 	return wrong
 
 
+# Quanti nemici prende una mossa è lo stesso numero dappertutto: riquadro della
+# mira, coda, scheda della presentazione e totale.
+func _check_same_number() -> void:
+	_give(0, [FLARE])
+	_give(1, [SKYBOLT])
+	_give(2, [HONEYPOT])
+	_enemies(PackedVector2Array([_at(3.0), _at(3.2, 0.4), _at(5.6), _at(5.7, 0.4)]))
+	_still()
+	await _open()
+	await _line_up([[FLARE, _at(4.3)]])
+	await _aim_at(SKYBOLT, _at(1.8))
+	await _game_view(1.0)  # la camera gira verso chi mira
+	_point_at(_at(1.8))
+	await _fresh()
+	await _frames(2)
+	var lines: Array = _aim.card_lines().map(func(line: Array) -> String: return line[0])
+	_check(_wheel.queue_marks(1).text == "arriva a 4" and lines.has("4 colpiti") and lines.has("2 nell'area"), "riquadro della mira e coda dicono lo stesso numero; quelli nell'area sono scritti a parte", [lines, _wheel.queue_marks(1).text])
+	_click()
+	await _aim_at(HONEYPOT, _at(4.3))
+	await _game_view(1.0)
+	_point_at(_at(4.3))
+	await _fresh()
+	_click()
+	await _fresh()
+	_time._set_focus_active(false)
+	await _frames(1)
+	var hits: Array = [0, 1, 2].map(func(k: int) -> int: return _cut_in.shown_numbers(k).hits)
+	_check(hits[0] == 4 and hits[1] == 4 and _cut_in.shown_marks(1).text == "arriva a 4" and _cut_in.shown_total().ends_with(" %d COLPITI" % (hits[0] + hits[1] + maxi(hits[2], 0))), "schede e totale della presentazione anche", [hits, _cut_in.shown_total()])
+	if _time._cut_in_left > 0.0:
+		_time._end_cut_in()
+	await _until(func() -> bool: return _launches.size() >= 3)
+
+
+# Chi legge l'anteprima non deve dipendere dall'ordine dei collegamenti nella
+# scena: qui LinkView riceve la previsione della squadra prima di tutti.
+func _check_order() -> void:
+	for listener: Node in [_aim, _wheel, _cut_in]:
+		var heard: Callable = Callable(listener, "on_link_forecast_changed")
+		_squad.link_forecast_changed.disconnect(heard)
+		_squad.link_forecast_changed.connect(heard)
+	_give(0, [CAN_OPENER])
+	_give(1, [BALL])
+	_enemies(_ring(_at(4.0), 6))
+	_still()
+	await _open()
+	await _line_up([[CAN_OPENER, _at(4.0)], [BALL, _at(4.0)]])
+	var texts: Array = [0, 1].map(func(place: int) -> String: return _wheel.queue_marks(place).text)
+	_check(texts == ["prende 1", "arriva a 6"] and _aim.drawn_move(_slot(BALL)).radius > _live(BALL).radius * 1.2, "l'ordine dei collegamenti non conta", [texts, _aim.drawn_move(_slot(BALL)).radius])
+	_empty()
+
+
 # La presentazione: caratteri, a quanti arriva, e il danno col prezzo di Testarda.
 func _check_presentation() -> void:
 	_give(0, [CAN_OPENER])
@@ -766,6 +957,31 @@ func _aim_plain() -> void:
 	_wheel._cancel_choice()
 
 
+# --- Il costo -----------------------------------------------------------------------------
+
+# --bench: una domanda intera (squadra, orda e chi legge) con 300 nemici sparsi.
+func _bench() -> void:
+	for moves: Array in [[FROND_FAN], [FLARE], [FROND_FAN, BALL, SKYBOLT], [FROND_FAN, BALL, SKYBOLT, SIROCCO]]:
+		_scatter(300, 14.0)
+		for k: int in moves.size():
+			_give(k, [moves[k]])
+		if moves.size() == 4:
+			_gem(moves[0], GEM.FOURTH)
+		await _open()
+		await _line_up(moves.map(func(move: TechniqueData) -> Array: return [move, _at(5.0)]))
+		var times: Array[float] = []
+		for n: int in 200:
+			var from: int = Time.get_ticks_usec()
+			_view.call("_ask")
+			times.append((Time.get_ticks_usec() - from) * 0.001)
+			if n % 20 == 0:
+				await _frames(1)
+		times.sort()
+		print("%s: media %.2f ms, mediana %.2f, massimo %.2f, reach %s" % [", ".join(moves.map(func(move: TechniqueData) -> String: return move.display_name)), times.reduce(func(sum: float, time: float) -> float: return sum + time, 0.0) / times.size(), times[100], times[-1], _answer.reach])
+		_empty()
+	get_tree().quit()
+
+
 # --- Le schermate -----------------------------------------------------------------------
 
 # --shots=<cartella>, con --team=4, 3 o 2 mostri. Nella cartella il numero dice
@@ -807,7 +1023,7 @@ func _shoot() -> void:
 		(_game.get_node("CameraRig") as CameraRig).on_looked(Vector2(520.0, 0.0))
 		await _game_seconds(1.0)
 		await _scene("4_collina", moves, _at(0.0))
-	get_tree().quit()
+	get_tree().quit(1 if _missed > 0 else 0)
 
 
 # Un giro: Focus con una mossa, con tutte meno una e l'ultima mirata, con tutte,
@@ -835,11 +1051,10 @@ func _scene(title: String, moves: Array[TechniqueData], around: Vector2) -> void
 	_time._set_focus_active(false)
 	await _game_view(0.95)
 	await _photo(title + "_presentazione")
-	await _until(func() -> bool: return _view.call("flash_age") >= 0.05)
-	await _photo(title + "_raffica")
-	await _until(func() -> bool: return _view.call("blast_count") > 0, 3.0)
-	await _game_view(0.12)
-	await _photo(title + "_scoppi")
+	await _photo_when(title + "_raffica", func() -> bool: return _view.call("flash_age") >= 0.05)
+	# Gli scoppi li fa l'ultima mossa, se è un Detonatore; se no il finale e basta.
+	if moves[-1].character.id == TRAIT.BLASTER:
+		await _photo_when(title + "_scoppi", func() -> bool: return _view.call("blast_count") > 0, 0.12)
 	await _game_seconds(1.5)
 	# Lontano dai legati: la catena si spezza.
 	_crowd(around)
@@ -852,9 +1067,7 @@ func _scene(title: String, moves: Array[TechniqueData], around: Vector2) -> void
 	await _photo(title + "_spezzata_mira")
 	_click()
 	_time._set_focus_active(false)
-	await _until(func() -> bool: return _view.call("pop_text") == "CATENA SPEZZATA")
-	await _game_view(0.25)
-	await _photo(title + "_spezzata")
+	await _photo_when(title + "_spezzata", func() -> bool: return _view.call("pop_text") == "CATENA SPEZZATA", 0.25)
 	await _game_seconds(1.5)
 
 
@@ -870,6 +1083,20 @@ func _crowd(around: Vector2) -> void:
 
 func _game_view(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+# La schermata di un momento preciso, dopo secondi veri da quando comincia. Con lo
+# schermo finto la raffica è lentissima, quindi si aspetta tanto; se il momento non
+# arriva lo si dice e la schermata non si fa.
+func _photo_when(title: String, ready: Callable, after: float = 0.0) -> void:
+	var from: int = Time.get_ticks_msec()
+	if not await _until(ready, SHOT_LIMIT):
+		_missed += 1
+		printerr("[NO] schermata %s: il momento non è arrivato in %d secondi" % [title, SHOT_LIMIT])
+		return
+	print("  (dopo %.1f s)" % ((Time.get_ticks_msec() - from) * 0.001))
+	await _game_view(after)
+	await _photo(title)
 
 
 func _photo(title: String) -> void:
