@@ -2,18 +2,41 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/pulse_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 24
 turns = 1
-damage = 8.0
+damage = 12.0
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.35
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 5.0
+span = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Campo elettrico: −35%, 5 danni a ogni colpo."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
-text = "Lascia una carica, e nel prossimo turno del boss ogni tua parata gli dà una scossa."
-note = "+1 carica · ogni parata: scossa da {a}"
+text = "Lascia una carica, e nel prossimo turno del boss ogni tuo intervento gli dà una scossa."
+note = "+1 carica · ogni intervento: scossa da {a}"
 damage = 10.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.12, 0.24)

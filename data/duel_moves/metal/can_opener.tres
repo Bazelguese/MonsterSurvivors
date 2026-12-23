@@ -1,6 +1,29 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/can_opener_hit.tres" id="hit"]
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 8.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.25
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 9
+count = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 8, −25%, armatura rotta."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
@@ -11,3 +34,7 @@ note = "armatura rotta: +50% di danno per tutti, 2 giri"
 damage = 8.0
 state_strength = 0.5
 state_extra_rounds = 1
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.15, 0.32)

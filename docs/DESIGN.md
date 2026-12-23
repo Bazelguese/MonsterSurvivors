@@ -249,7 +249,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Dove si vede.** Una barretta sotto lo sprite, che compare solo quando il mostro è ferito, e il numero della vita nell'HUD.
 
-**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì e il boss li attacca con le stesse regole (un attacco su tre sul mostro che gli ha fatto più danno, segnato prima che arrivi); gli attacchi sui mostri li schiva o li para il giocatore, con gli stessi tasti di quando il bersaglio è il domatore. **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti quelli entrati nel duello (2, 3 o 4, secondo la classe), la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
+**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì, e il boss li attacca più spesso degli élite: tre attacchi su quattro. Li difendono gli **interventi** dei compagni, senza tasti a tempo (vedi Il boss: duello a turni, "Gli interventi"). **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti quelli entrati nel duello (2, 3 o 4, secondo la classe), la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
 
 ## Il roster
 
@@ -353,7 +353,7 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 
 1. Premi Focus (Spazio): il tempo scende al 10% (provato prima il 15%; il 10% è quello di The Bureau, scelto da Davide il 2026-12-03) e compare una ruota con le 6 tecniche dei 3 mostri. *Con il roster nuovo (2026-12-02) la ruota diventa a due livelli: si apre sui 3 mostri e, scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, o passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo).* Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus. *Dal 2026-12-03 (Davide: la ruota era troppo ingombrante) al posto della ruota c'è una lista in stile Octopath, vedi "Il menu del Focus" qui sotto.*
 2. Scegli una tecnica con il clic sinistro: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
-3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**. **Sequenze** (deciso da Davide il 2026-12-05; prima era una per mostro): lo stesso mostro può mettere in coda più tecniche, purché diverse; ognuna in più costa 10 Focus in più per ogni sua tecnica già in coda (25, poi 35, poi 45: segnaposto, `focus_cost_repeat` in `time.tres`); resta fermo finché non ha lanciato l'ultima. La lista mostra il costo di una tecnica in più ("pronta · 35"), così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
+3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3; 4 con la gemma Quarta corda, vedi "I colpi legati"), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**. **Sequenze** (deciso da Davide il 2026-12-05; prima era una per mostro): lo stesso mostro può mettere in coda più tecniche, purché diverse; ognuna in più costa 10 Focus in più per ogni sua tecnica già in coda (25, poi 35, poi 45: segnaposto, `focus_cost_repeat` in `time.tres`); resta fermo finché non ha lanciato l'ultima. La lista mostra il costo di una tecnica in più ("pronta · 35"), così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
 5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,35 s di gioco l'una dall'altra (prima 0,25 s, poi 0,7 s con la raffica un colpo alla volta; 0,35 s deciso da Davide il 2026-12-04 perché la presentazione prendeva troppo tempo), nell'ordine della coda. Con il ralenti sul colpo, circa 0,6 s veri tra un colpo e l'altro.
 
@@ -374,7 +374,7 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 - **Atmosfera HD-2D (sempre):** un filtro sullo schermo dà sfocatura a modellino in alto e in basso, bagliore sulle cose luminose, colori caldi e angoli scuri. In Focus si fa più forte: la scena si scurisce e perde colore attorno al mostro scelto, che resta in una pozza di luce calda con un pulviscolo luminoso che sale. Si spegne da `data/config/hd2d.tres`.
 - **Anteprima:** area nel colore dell'elemento con bordo che respira e un alone morbido; per i cerchi, una linea tratteggiata dal mostro all'area; dentro l'area si ripete l'effetto vero della tecnica, mezzo trasparente; i nemici dentro lampeggiano, con una stella dorata sopra quelli che andrebbero a terra e un segno grigio sopra quelli che resistono; accanto al mostro un riquadro ornato (pannello blu notte, fili dorati, rombi) con nome, mostro, elemento, danno, ricarica e il conteggio. Anche la ruota ha la stessa veste.
 - **Chiusura:** se in coda c'è qualcosa, il gioco si ferma e passano i cut-in, uno per tecnica in coda: si apre una fascia blu notte con fili dorati, il mostro in grande con un alone del suo elemento e raggi di luce dietro, scintille, il nome della tecnica tra due fili dorati (circa 0,5 s l'uno). Spazio o clic li saltano.
-- **Raffica, un colpo alla volta (2026-12-04):** poi il tempo torna normale e le tecniche partono in catena, uno alla volta. La camera segue un colpo alla volta, come nella catena di Persona, con la regia "zoom e segui" (scelta da Davide il 2026-12-04 tra due video, perché il mostro e la sua mossa fossero protagonisti): prima di ogni colpo una **carica** di 0,45 s a gioco fermo, in primo piano basso sul mostro che sta per lanciare (30°, 7 unità, che si avvicinano ancora del 15%), acceso del suo contorno; al lancio la camera corre in 0,4 s dal mostro lungo la mossa fino all'area e si allarga sul colpo. L'altra regia provata, "primo piano poi stacco" (tagli netti), resta nel codice (`burst_style` in `camera.tres`). **La camera gira** (deciso da Davide il 2026-12-04, solo nel Focus e nella raffica): nel Focus, scegliendo un mostro, la camera gira di qualche grado verso il lato in cui sta rispetto al domatore e resta così mentre si mira; nella raffica, durante la carica gira attorno al mostro (a un colpo da un lato, al colpo dopo dall'altro) e nel viaggio verso l'area torna in parte verso il centro. Gli sprite girano con lei (un disegno solo per mostro: lo si vede sempre dallo stesso lato), le ombre restano fisse nel mondo come sotto un sole vero, i tasti di movimento restano legati al mondo. Quanto gira: 20 gradi, sia nel Focus sia nella raffica (scelto da Davide il 2026-12-04 tra due video, 20 e 45 gradi; `focus_turn_degrees`, `burst_turn_degrees` in `camera.tres`). L'inquadratura sta tra le bande nere e, per le tecniche senza mira (scudo, cura), è attorno al domatore. A ogni colpo il gioco va al ralenti (0,5 s al 30%: deciso da Davide il 2026-12-04, prima era un colpo fermo di 0,12 s al 5%) così si vede la tecnica; il resto della scena si scurisce attorno al mostro che lancia e alla sua area (deciso da Davide lo stesso giorno); chi lancia si accende del suo contorno e un lampo di luce segna dove colpisce. Dopo l'ultimo colpo la camera torna alla vista classica, con lo stesso passaggio di prima. Finché la raffica non è finita il Focus non si riapre. *Prima (2026-12-03) la camera si allargava per inquadrare tutte le aree insieme: Davide l'ha trovata poco chiara.*
+- **Raffica, un colpo alla volta (2026-12-04):** poi il tempo torna normale e le tecniche partono in catena, uno alla volta. La camera segue un colpo alla volta, come nella catena di Persona, con la regia "zoom e segui" (scelta da Davide il 2026-12-04 tra due video, perché il mostro e la sua mossa fossero protagonisti): prima di ogni colpo una **carica** di 0,45 s a gioco fermo, in primo piano basso sul mostro che sta per lanciare (30°, 7 unità, che si avvicinano ancora del 15%), acceso del suo contorno; poi la camera corre dal mostro lungo la mossa fino all'area e si allarga sul colpo. **Arriva prima che il colpo cada** (Davide, 2026-12-23: a volte restava sul mostro anche se la mossa era lontana): parte a gioco ancora fermo, e per un colpo lontano la carica dura fino a 0,3 s in più; per le mosse vicine niente. Se la mossa colpisce in ritardo (salti, scavi, scoppi a tempo) ralenti, scossa, lampo e scritte arrivano quando si abbatte, non al lancio. L'altra regia provata, "primo piano poi stacco" (tagli netti), resta nel codice (`burst_style` in `camera.tres`). **La camera gira** (deciso da Davide il 2026-12-04, solo nel Focus e nella raffica): nel Focus, scegliendo un mostro, la camera gira di qualche grado verso il lato in cui sta rispetto al domatore e resta così mentre si mira; nella raffica, durante la carica gira attorno al mostro (a un colpo da un lato, al colpo dopo dall'altro) e nel viaggio verso l'area torna in parte verso il centro. Gli sprite girano con lei (un disegno solo per mostro: lo si vede sempre dallo stesso lato), le ombre restano fisse nel mondo come sotto un sole vero, i tasti di movimento restano legati al mondo. Quanto gira: 20 gradi, sia nel Focus sia nella raffica (scelto da Davide il 2026-12-04 tra due video, 20 e 45 gradi; `focus_turn_degrees`, `burst_turn_degrees` in `camera.tres`). L'inquadratura sta tra le bande nere e, per le tecniche senza mira che non colpiscono (scudo, cura), è attorno al domatore e a chi le lancia; per le catene va dal mostro al primo nemico colpito. A ogni colpo il gioco va al ralenti (0,5 s al 30%: deciso da Davide il 2026-12-04, prima era un colpo fermo di 0,12 s al 5%) così si vede la tecnica; il resto della scena si scurisce attorno al mostro che lancia e alla sua area (deciso da Davide lo stesso giorno); chi lancia si accende del suo contorno e un lampo di luce segna dove colpisce. Dopo l'ultimo colpo la camera torna alla vista classica, con lo stesso passaggio di prima. Finché la raffica non è finita il Focus non si riapre. **Nessuna schermata si apre in mezzo** (Davide, 2026-12-23): carte del level-up, evoluzione e fine della partita (boss compreso) aspettano che Focus, raffica e All-Out siano finiti e la camera sia tornata, più mezzo secondo; i livelli presi intanto non si perdono. *Prima (2026-12-03) la camera si allargava per inquadrare tutte le aree insieme: Davide l'ha trovata poco chiara.*
 - Numeri segnaposto in `data/config/camera.tres`, `focus_cut_in.tres`, `time.tres`, `hd2d.tres` e `sparkles.tres`.
 
 **Forme e valori di partenza** (roster di prima, tolto dal gioco il 2026-12-03: le mosse di oggi e i loro numeri sono nei file di `data/moves/`; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
@@ -403,6 +403,80 @@ Raggio e gittata sono anche un asse di crescita: le carte di level-up possono al
 - Durante il Focus il domatore non si muove, così il rallentamento non diventa una schivata gratis.
 - Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale: un tasto per tecnica (da 1 a 6), mirate verso il cursore, senza passare dalla coda e senza spendere Focus. Il Focus regala tempo per mirare e per decidere l'ordine. *Deciso da Davide il 2026-12-02, con il roster nuovo: il lancio diretto sparisce, le tecniche si lanciano solo dal Focus e fuori dal Focus i mostri usano solo l'attacco base. Da tenere d'occhio giocando: con la barra vuota non si lancia nessuna tecnica.*
 - Consumo e ricarica stanno in un'impostazione di difficoltà: più Focus rende il gioco tattico, meno lo rende puro action.
+
+### I colpi legati
+
+*Idea nata con Davide e progetto approvato da lui il 2026-12-22, dopo una demo che gli è piaciuta; nel gioco dal 2026-12-23. Serve a dare un motivo per fermarsi a decidere: **l'ordine e la mira dei colpi cambiano quello che succede**, invece di essere solo un numero più grande. I numeri sono segnaposto e stanno in `data/config/links.tres`, nei file dei caratteri (`data/characters/`) e in quelli delle gemme (`data/gems/`).*
+
+**Il filo:**
+
+1. Chi è preso da un colpo della raffica resta **legato** agli altri presi, con un filo dorato. Al massimo 20 nemici insieme.
+2. Se il colpo dopo tocca **almeno un legato, arriva a tutti**: danno intero, debolezze, stati, spinte e reazioni compresi.
+3. Se prende solo nemici slegati, **la catena si spezza** e ricomincia da loro.
+4. Se non colpisce nessuno (scudi, potenziamenti, trappole appena posate, creature, barriere, esche) non lega e non spezza.
+5. **Se un legato muore, il suo filo passa** al nemico slegato più vicino, entro 6 unità. Se muore un élite il filo si perde.
+6. Dopo l'ultimo colpo i fili restano 2 secondi. Se intanto si riapre il Focus si fermano ad aspettare, e la nuova raffica continua la stessa catena.
+7. **I colpi arrivano nell'ordine della coda:** se una mossa colpisce in ritardo (scoppi a tempo, salti, scavi) quella dopo la aspetta, al massimo 1 secondo. Aspetta anche che una mossa con Perno abbia finito di tirare, così trova i nemici già raccolti.
+
+Delle mosse che colpiscono più volte (fuoco a terra, piogge) corre lungo i fili solo il primo colpo; gli altri legano e basta. Le trappole che scattano, le creature e gli aghi non legano e non spezzano. Attacchi base e All-Out non legano e non spezzano mai.
+
+**Gli élite** si legano e prendono il danno, ma un colpo arrivato lungo il filo non riempie la loro barra dello Squilibrio: per metterli a terra bisogna colpirli davvero. Non si trascinano e non si inchiodano.
+
+**I caratteri.** Ogni mossa ha **un carattere fisso**, che vale solo nel posto giusto della coda. Sono 12; quale mossa ha quale carattere è in `MOSSE.md`, sezione 10.
+
+| Carattere | Quando vale | Cosa fa | Numeri |
+| --- | --- | --- | --- |
+| **Apripista** | se è la prima | è molto più grande, quindi lega più nemici | 1,6 volte |
+| **Ancora** | se è la prima | inchioda i nemici presi | 3 secondi |
+| **Spalla** | se ne ha una dopo | la mossa dopo è molto più grande | 1,6 volte |
+| **Perno** | se è in mezzo | trascina tutti i legati verso il suo centro | fino a 6 unità |
+| **Valanga** | se non è la prima | più legati ci sono, più è grande | +7% per legato |
+| **Linfa** | se non è la prima | cura il domatore per ogni legato | 1% della vita a legato, al massimo 15% a mossa |
+| **Miccia** | se non è la prima | se fa reagire un nemico, reagiscono tutti i legati | — |
+| **Chiusura** | se è l'ultima | i fili restano di più, e un attacco base su un legato arriva a tutti | 8 secondi |
+| **Detonatore** | se è l'ultima | ogni legato scoppia e ferisce chi ha attorno, poi i fili finiscono | 60% del danno, raggio 2,2 |
+| **Raccolto** | se è l'ultima | ogni nemico che muore ridà Focus | 4 a nemico, al massimo 40 a mossa |
+| **Gancio** | sempre | anche se manca i legati, li prende tutti e non spezza | — |
+| **Domino** | sempre | se uno va a terra, vanno a terra tutti i legati | — |
+
+Se una mossa esce dalla coda (il mostro va KO o si cambia con la riserva), i posti si ricontano su quelle rimaste.
+
+Perno, Linfa e Chiusura agiscono sui nemici già legati anche con una mossa che di suo non colpisce (scudi, esche, potenziamenti): il centro di Perno è il punto mirato.
+
+**I limiti:**
+
+- Una mossa non diventa mai più di **2,2 volte** la sua misura fuori dalla raffica (carte comprese), contando insieme caratteri e potenziamenti "Raffica". Linee e coni si allungano della metà di quanto si allargano.
+- Le cadute lungo i fili ricaricano Focus e All-Out come sempre, ma al massimo **25 Focus e 20 di carica per raffica**: senza, un colpo solo su 20 nemici deboli riempirebbe la barra. Quelle di Domino non ricaricano niente.
+
+**Le gemme.** Una gemma è un bonus che si mette su una mossa, anche firma, e dura tutta la partita. Arriva dalle carte del level-up (scelto da Davide; vedi Level-up) e ha sempre un prezzo.
+
+| Gemma | Cosa dà | Prezzo |
+| --- | --- | --- |
+| **Doppia natura** | un secondo carattere, scritto sulla carta | costa 10 Focus in più |
+| **Specchio** | vale anche il carattere della mossa prima | costa 10 Focus in più |
+| **Quarta corda** | con lei in coda ci stanno 4 mosse, e ripetere un mostro non costa di più | ricarica una volta e mezza più lunga |
+| **Richiamo** | se è l'ultima, torna subito pronta | costa 10 Focus in più |
+| **Testarda** | il suo carattere vale in qualunque posto | fa un quarto di danno in meno |
+| **Staffetta** | la mossa dopo non costa Focus | questa fa metà danno |
+| **Filo lungo** | lega anche i vicini di chi colpisce, entro 2,5 unità | ricarica una volta e mezza più lunga |
+| **Nodo doppio** | i legati prendono due volte il colpo dopo | ricarica una volta e mezza più lunga |
+| **Prestito** | non costa Focus | dopo di lei i fili si spezzano, anche se non colpisce nessuno |
+
+- **Una sola per mossa:** una nuova prende il posto della vecchia. Non conta fra i 3 tipi di potenziamento.
+- **Non si sposta.** Resta sulla mossa quando il mostro evolve o va in riserva; si perde se la mossa viene sostituita o se il mostro lascia la squadra. La schermata lo dice prima di scegliere.
+- **"Non costa Focus" vuol dire zero,** anche a barra vuota: niente costo in più per lo stesso mostro né per la gemma.
+- **Quarta corda** toglie il costo in più per lo stesso mostro solo alle mosse confermate dopo di lei.
+- **Specchio** copia solo il carattere fisso della mossa prima, non quello aggiunto da Doppia natura; se è la prima della coda non fa niente.
+- **Togliendo una mossa dalla coda** torna quello che si era pagato. Se si toglie Staffetta dopo che ha regalato la mossa seguente, torna solo quello che avanza. Se si toglie Quarta corda con quattro mosse in coda, le altre tre restano (deciso con Davide il 2026-12-22). Se il mostro va KO il Focus è perso, come sempre.
+
+**Cosa si vede:**
+
+- **Dove si sceglie una mossa** (squadra, mossa da imparare, carta "mossa nuova", evoluzione, patto): il suo carattere con la frase, ed eventualmente la gemma.
+- **Nella lista del Focus:** carattere e gemma accanto a ogni mossa, e il costo vero, gemme comprese. La frase intera solo per la mossa scelta.
+- **Nella coda:** il carattere con un pallino pieno se vale in quel posto, vuoto se no; e quanti nemici prende ("prende 7", "arriva a 14" o, in rosso, "si spezza"). **Il numero è una stima:** conta i nemici dove sono adesso, senza sapere chi morirà o si sposterà. Le mosse che non colpiscono subito non scrivono nessun numero.
+- **Sul campo:** nel Focus la rete dei fili come sarebbe dopo la coda e la mossa che si sta mirando, e l'area grande quanto sarà davvero. Nella raffica i fili veri, una luce che ci corre sopra, "14 LEGATI" o "CATENA SPEZZATA", con un suono per ciascuno.
+
+**Nel duello col boss** niente di questo vale: né fili, né caratteri, né gemme.
 
 ## All-Out Attack e classi
 
@@ -489,21 +563,40 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 ## Il boss: duello a turni
 
-*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo**; **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
+*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo** (dal 2026-12-23 no: ci si difende con gli **interventi** dei mostri, e il tasto resta solo sul domatore in due casi); **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
 
 **Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, boss grande e corrotto a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
 
-**Cosa passa dalla partita.** I tre mostri col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out; il contatore della meccanica di ogni linea. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le carte su reazioni, domatore e tempo. Come nella partita, i mostri non hanno vita: l'unico che la ha è il domatore.
+**Cosa passa dalla partita.** I mostri in campo col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out; il contatore della meccanica di ogni linea. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le carte su reazioni, domatore e tempo. Passano anche la vita e le difese dei mostri.
 
 **Il giro.** Prima il turno del giocatore, poi quello del boss.
 
-- **Turno del giocatore.** I tre mostri agiscono una volta a giro, uno alla volta, **e chi agisce lo sceglie il giocatore** (deciso da Davide il 2026-12-22; prima era l'ordine della squadra): così uno prepara e l'altro incassa. Per ognuno si sceglie l'attacco base (gratis, debole), una mossa (15, 25 o 40 Focus) o, se è carico, l'All-Out.
-- **Turno del boss.** 2 attacchi (3 sotto metà vita), presi a giro sempre nello stesso ordine, così i ritmi si imparano. Ogni attacco è una serie di 1-3 colpi sul domatore; per ogni colpo un anello si stringe su di lui. **Schivata** (finestra larga): nessun danno. **Parata** (finestra stretta): nessun danno e Focus. Un solo tentativo per colpo: un tasto premuto fuori tempo lo spreca e quel colpo va a segno; un errore costa solo quel colpo, non la serie. Non ci sono tasti a tempo quando si attacca.
-- **Contrattacco.** Parati tutti i colpi di un attacco, colpisce da solo il primo mostro che prende la debolezza del boss.
+- **Turno del giocatore.** I mostri in campo (2, 3 o 4, secondo la classe) agiscono una volta a giro, uno alla volta, **e chi agisce lo sceglie il giocatore** (deciso da Davide il 2026-12-22; prima era l'ordine della squadra): così uno prepara e l'altro incassa. Per ognuno si sceglie l'attacco base (gratis, debole), una mossa (15, 25 o 40 Focus) o, se è carico, l'All-Out.
+- **Turno del boss.** 2 attacchi (3 sotto metà vita), presi a giro sempre nello stesso ordine; ognuno è una serie di 1-3 colpi. Il boss dice cosa fa e su chi, e aspetta: il giocatore sceglie **chi interviene e con quale mossa**, o di incassare. Poi l'attacco arriva, senza tasti da premere.
 
-**Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza, e ogni contrattacco, riempiono di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
+**Gli interventi.** *Progetto approvato da Davide il 2026-12-23 (`PIANO_INTERVENTI.md`, passi N1-N6; numeri segnaposto). Al posto di parata, schivata e contrattacco: "non voglio i qte sui mostri, al massimo raramente sul domatore".* Ogni mossa ha un secondo uso: nel turno del giocatore si lancia, nel turno del boss lo stesso mostro la usa per aiutare. Le 90 voci sono in `PIANO_INTERVENTI.md`, sezione 4.
 
-**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Nel duello una reazione è il suo nome, uno scoppio di danno e uno fra tre effetti: **vulnerabile** (il boss prende più danno fino alla fine del giro dopo), **bruciatura** (danno all'inizio dei suoi prossimi turni), **frastornato** (nel suo prossimo turno difendersi è più facile). Quale effetto ha ogni reazione è una tabella a parte, perché gli effetti della partita sono quasi tutti legati allo spazio (nubi, alberi, tempeste). *Gli abbinamenti di oggi sono una proposta di Claude, da rivedere.*
+| Etichetta | Vuol dire | Il suo prezzo |
+| --- | --- | --- |
+| Difende | Mette sé stesso, o un muro, fra il boss e il bersaglio | Spesso il danno lo prende lui |
+| Assiste | Colpisce il boss mentre attacca, e il colpo si indebolisce | Protegge poco |
+| Devia | Fa andare il colpo di lato | Protegge bene, rende poco |
+| Soccorre | Lascia arrivare il colpo, ma tiene in piedi, cura o ricarica | Protegge pochissimo |
+
+- Ogni mostro interviene **una volta per turno del boss**, anche se il bersaglio è lui; non può chi è KO o sottoterra.
+- Un intervento riesce sempre, non costa Focus (ne ridà 6) e non mette a riposo la mossa. La carta dice prima come finirà: chi perde quanto, chi riceve lo scudo.
+- Tutti insieme, gli interventi riempiono al massimo un colpo di Squilibrio per turno del boss.
+
+**Chi colpisce il boss.** Un attacco ogni quattro va sul domatore, gli altri tre sui mostri: il primo del turno su quello che gli ha fatto più danno, gli altri su quello messo peggio. Chi provoca e chi lo tiene all'amo vengono prima. Durante il turno del giocatore un occhio rosso segna chi è **nel mirino**. Finché c'è un mostro a terra il boss fa un attacco in meno (mai meno di uno), perché un KO non se ne tiri dietro altri. **Sui mostri picchia più forte che sul domatore, e di più se sono tanti:** 4 volte con 2 mostri, 7 con 3, 10 con 4 *(numeri di Claude, dalle misure del passo N6)*, perché in tanti si dividono i colpi e hanno più interventi.
+
+**Il tasto a tempo, solo sul domatore e solo in due casi.** Un anello si stringe su di lui: Spazio quando si chiude.
+
+- **Ultima salvezza**, una volta per duello: il colpo che lo ucciderebbe lo lascia con 1 di vita. Fuori tempo è sconfitta.
+- **L'attacco speciale del boss:** un colpo solo, enorme, da metà della vita massima del domatore; a tempo ne passa un quarto. Arriva quando il boss scende sotto metà vita e poi ogni 3 suoi turni. Si vede un turno prima, e se il boss va a terra lo perde. Un intervento può al massimo dimezzarlo.
+
+**Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza riempie di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
+
+**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Nel duello una reazione è il suo nome, uno scoppio di danno e uno fra tre effetti: **vulnerabile** (il boss prende più danno fino alla fine del giro dopo), **bruciatura** (danno all'inizio dei suoi prossimi turni), **frastornato** (il primo attacco del suo prossimo turno fa meno danno). Quale effetto ha ogni reazione è una tabella a parte, perché gli effetti della partita sono quasi tutti legati allo spazio (nubi, alberi, tempeste). *Gli abbinamenti di oggi sono una proposta di Claude, da rivedere.*
 
 **Le mosse: una versione da duello per ognuna.** *Deciso da Davide il 2026-12-21 e approvato il 2026-12-22; prende il posto delle sei famiglie. Le 90 tabelle, mossa per mossa, sono in `MOSSE_DUELLO.md`; i numeri nel gioco sono in `data/duel_moves/`.* Ogni mossa funziona in due modi: nell'orda usa lo spazio, nel duello racconta la stessa cosa con altre parole (Powder Keg scoppia un attimo dopo nell'orda, al giro dopo nel duello). Il piacere del duello è **preparare e poi incassare**: si mettono stati, si fanno crescere, e una mossa li trasforma in un colpo enorme.
 
@@ -524,23 +617,45 @@ Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappol
 
 **Le meccaniche delle linee nel duello.** Ogni mostro ha un contatore da 0 a 5 tacche accanto al nome; entra con quello che aveva a fine partita, in proporzione. Ardore del furetto e fame del tasso: +6% di danno alle sue mosse per tacca (a 5 di fame il domatore prende il 25% di danno in più). Talpa: la voce **"Scava"**, gratis, la manda sottoterra, dove il boss non può prenderla di mira, e la carica. Lumaca: i rovi fanno danno a ogni turno del boss. Colibrì: da 3 tacche, dopo una mossa, un attacco base gratis. Lemure: a 5 tacche dà 15 Focus. La medusa usa il suo stadio; la tartaruga il boss "all'amo", che attacca solo lei.
 
-**Focus e All-Out.** Il Focus è la moneta del duello: si ricarica un po' a ogni turno, con ogni attacco base, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
+**Focus e All-Out.** Il Focus è la moneta del duello: si ricarica un po' a ogni turno, con ogni attacco base, con ogni intervento e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
 
-**Quanto dura.** Il boss di prova ha 1500 di vita (prima 800: con le mosse nuove durava 3-4 giri). Misurato con un bot che sceglie bene: parando metà dei colpi si vince quasi sempre in 5-6 giri, schivandone metà più di quattro volte su cinque in 7-9, senza difendersi si perde circa una volta su due. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
+**Gli ordini del domatore.** *Progetto approvato da Davide il 2026-12-23 (`PIANO_ORDINI_DOMATORE.md`); numeri segnaposto, in `data/duel_orders/`.* Nel turno del giocatore il domatore si sceglie come un mostro e dà **un ordine per giro, in più rispetto alle azioni dei mostri**, quando vuole: prima, in mezzo o dopo.
+
+| Ordine | Chi lo ha | Cosa fa |
+| --- | --- | --- |
+| All-Out | tutti | Serve la carica piena; attacca tutta la squadra e il turno finisce. Usa l'ordine del giro |
+| Concentrati | tutti | +20 Focus |
+| Soccorri | tutti | Rialza un mostro a terra con un quarto della vita, e può agire subito. Una volta per duello |
+| Punta il debole | Cacciatore | In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più |
+| Tutti insieme | Stratega | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50% |
+| Stesso elemento | Specialista | La prossima mossa non costa Focus, prende l'elemento di quella appena fatta e fa +20%; niente reazione |
+
+Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini di classe valgono per le mosse che colpiscono subito, non per l'attacco base né per quelle che scoppiano il giro dopo; se nessuno li usa finiscono col turno. I bonus stanno nel tetto di +100%. Quando i mostri hanno finito e un ordine serve ancora, il turno non passa da solo. Nel turno del boss niente ordini. La telecamera parte da una vista generale e va addosso a chi si sceglie. **Quando si usa il domatore i mostri restano sempre in vista** (Davide, 2026-12-23): lui in primo piano, la squadra attorno, sia nella scelta sia nella scena dell'ordine.
+
+**Quanto dura e quanto è difficile.** Il boss di prova ha 2000 di vita: si vince di solito in 5-7 giri. Misurato con un finto giocatore che nel suo turno sceglie bene, 120 duelli per casella *(passo N6, 2026-12-23)*:
+
+| Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
+| --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | vince 18%, KO 2,7 | vince 78%, KO 1,5 | vince 98%, KO 0,9 |
+| **3 mostri** (Stratega) | vince 4%, KO 3,9 | vince 83%, KO 2,1 | vince 98%, KO 1,2 |
+| **4 mostri** (Specialista) | vince 16%, KO 4,7 | vince 86%, KO 2,9 | vince 100%, KO 1,1 |
+
+"KO" è quante volte un mostro cade in media in un duello (chi viene rialzato può cadere di nuovo). Un mostro quasi pieno non cade quasi mai con un attacco solo, se qualcuno interviene. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
 **La regia.** *Progetto approvato da Davide il 2026-12-22 (`PIANO_REGIA_DUELLO.md`, passi G1-G6). Durate e misure sono segnaposto, in `data/config/duel_stage.tres` e `duel_hud.tres`.* Il duello è una scena, non un elenco di numeri: guardando un fotogramma si deve capire chi agisce, chi è il bersaglio e quanto è lontano il boss.
 
-- **Il luogo.** Una radura di notte, con la luna dietro al boss. Domatore, squadra e boss stanno su una linea sola, squadra sempre a sinistra e boss lontano a destra, con terreno vuoto in mezzo. In **punta**, un cerchio di luce davanti al domatore, sta chi ha la parola: il mostro di turno, o il bersaglio nel turno del boss.
-- **La camera** si muove sempre mentre si sceglie e cambia inquadratura secondo chi agisce. **È ferma mentre arrivano i colpi del boss:** la regia non deve mai rendere più difficile parare o schivare.
+- **Il luogo.** Una radura di notte, con la luna dietro al boss. La squadra sta ad arco davanti al domatore, sempre a sinistra, e il boss lontano a destra, con terreno vuoto in mezzo. **Nessuno cambia mai posto** (Davide, 2026-12-23): chi ha la parola lo dicono il cerchio di luce sotto di lui, il filo che parte dal domatore e la camera. Fa eccezione chi interviene, che va davanti al compagno e poi torna.
+- **La camera** si muove sempre mentre si sceglie e cambia inquadratura secondo chi agisce. **È ferma mentre arrivano i colpi del boss:** quando c'è un anello, niente deve rendere più difficile leggerlo.
 - **La schermata.** Le mosse sono un ventaglio accanto al mostro di turno: grande quella scelta, a strisce le altre. Le informazioni ci sono tutte, e niente copre gli occhi del boss.
 - **Le mosse** si giocano con sei coreografie (assalto, salto, tiro, dal cielo, posa, sostegno). Numeri, barre e suoni arrivano all'impatto. Una mossa buona (debolezza, reazione, mossa che chiude) ha camera più vicina e un attimo di fermo.
-- **I momenti forti** hanno una scena loro: entrata del boss, CHIUDE! e All-Out col taglio a tutto schermo, ultima parata, contrattacco, KO, medusa che salva, boss a terra, metà vita (il cielo diventa rosso e ci resta), vittoria e sconfitta.
-- **Quanto durano, al massimo:** attacco base 0,9 s, mossa 1,3 s, mossa buona 1,8 s, CHIUDE! e All-Out 4 s, entrata 3 s. Invio salta l'entrata e, tenuto premuto, fa correre le scene tre volte più veloci, mai mentre ci sono colpi da parare.
+- **I momenti forti** hanno una scena loro: entrata del boss, CHIUDE! e All-Out col taglio a tutto schermo, attacco speciale del boss, ultima salvezza, KO, medusa che salva, boss a terra, metà vita (il cielo diventa rosso e ci resta), vittoria e sconfitta.
+- **Quanto durano, al massimo:** attacco base 0,9 s, mossa 1,3 s, mossa buona 1,8 s, CHIUDE! e All-Out 4 s, entrata 3 s. Invio salta l'entrata e, tenuto premuto, fa correre le scene tre volte più veloci, mai mentre un anello si stringe.
+- **Scena viva** (2026-12-23). Ogni intervento ha la sua scena. Mentre si sceglie il boss minaccia chi ha nel mirino; i mostri gioiscono, si ritraggono, sono stanchi quando hanno poca vita. Il menu nasce dal mostro, col bordo del suo elemento.
 - **Lampi, scosse e rallentatore** si possono abbassare fino a zero nei dati, e non c'è mai più di un lampo a tutto schermo ogni mezzo secondo.
 
 **Come finisce.** Boss a zero: vittoria. Domatore a zero: sconfitta. Nessun limite di tempo.
 
-*Vita dei mostri nel duello (decisa da Davide il 2026-12-19; nel codice dai passi V9 e V10, 2026-12-21: vita, bersaglio e KO; stati degli elementi a turni, provocazione, cure e scudi su domatore o mostri a scelta, rialzo dei KO con le cure). Decisi da Davide il 2026-12-21: **la medusa salva sé stessa (e il domatore) anche nel duello**, come nella partita: allo stadio 3, in piedi, torna stadio 1 con la vita piena invece di andare KO, o lascia il domatore con metà della vita; il potere è consumato e nel duello non ricresce. Scelta di Claude da confermare: il confuso fa colpire sé stesso al boss nella metà dei colpi del suo attacco dopo arrotondata per eccesso (il primo, il terzo...), così vale anche per gli attacchi da un colpo solo.* Anche nel duello i mostri hanno vita e difese: un attacco su tre del boss va sul mostro che gli ha fatto più danno, e lo si schiva o para come per il domatore; un mostro KO resta KO finché una cura non lo rialza; tre KO = sconfitta. Le famiglie prendono i mattoncini decisi (stati degli elementi tradotti a turni, provocazione delle mosse esca, cura e scudo anche sui mostri, rialzo dei KO). Le regole sono in I mostri, "Vita dei mostri", e in `PIANO_BOSS.md` (parti segnate "(vita dei mostri)").
+*Vita dei mostri nel duello (decisa da Davide il 2026-12-19; nel codice dai passi V9 e V10, 2026-12-21: vita, bersaglio e KO; stati degli elementi a turni, provocazione, cure e scudi su domatore o mostri a scelta, rialzo dei KO con le cure). Decisi da Davide il 2026-12-21: **la medusa salva sé stessa (e il domatore) anche nel duello**, come nella partita: allo stadio 3, in piedi, torna stadio 1 con la vita piena invece di andare KO, o lascia il domatore con metà della vita; il potere è consumato e nel duello non ricresce. Scelta di Claude da confermare: il confuso fa colpire sé stesso al boss nella metà dei colpi del suo attacco dopo arrotondata per eccesso (il primo, il terzo...), così vale anche per gli attacchi da un colpo solo.* Anche nel duello i mostri hanno vita e difese, e il boss punta soprattutto loro (vedi sopra, "Chi colpisce il boss"); un mostro KO resta KO finché una cura non lo rialza; tre KO = sconfitta. Le famiglie prendono i mattoncini decisi (stati degli elementi tradotti a turni, provocazione delle mosse esca, cura e scudo anche sui mostri, rialzo dei KO). Le regole sono in I mostri, "Vita dei mostri", e in `PIANO_BOSS.md` (parti segnate "(vita dei mostri)").
 
 **Il boss di prova.** Rampasso corrotto: il tasso allo stadio 3, Corruzione e Fuoco, con 4 attacchi di ritmo diverso. È un segnaposto: il boss vero si decide quando arrivano le linee a due elementi.
 
@@ -552,9 +667,11 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% sono decise (Davide, 2026-12-04; segnaposto): mossa nuova 15%, potenziamento di una mossa 30%, statistica 25%, +1 livello 15%, esperienza 15% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Lava Flow: il fuoco resta a terra più a lungo (potenziamento di durata); +1 livello a un mostro |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% (segnaposto; Davide, 2026-12-04, cambiate il 2026-12-22 per fare posto alle gemme): mossa nuova 15%, potenziamento di una mossa 25%, statistica 15%, +1 livello 15%, esperienza 10%, gemma 20% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Lava Flow: il fuoco resta a terra più a lungo (potenziamento di durata); +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
+
+**La carta gemma** (Davide, 2026-12-22): dice già mostro, mossa e gemma, a sinistra quella di prima e a destra la nuova, col prezzo; cosa fanno le gemme è in Sistema Focus, "I colpi legati". Al primo level-up **una delle tre carte è sempre una gemma**, così le combinazioni cominciano presto. Non escono gemme inutili o gratis: una mossa che non colpisce non riceve Filo lungo, una che non fa danno non riceve Staffetta né Testarda, e Testarda non va su Gancio, Domino e Spalla, dove non cambierebbe niente. Doppia natura propone solo caratteri adatti alla mossa, mai quello che ha già.
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
@@ -663,7 +780,8 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
 - [x] Com'è il boss: un duello a turni in una schermata a parte (Davide, 2026-12-19; vedi Il boss: duello a turni).
-- [ ] Il duello col boss, da giudicare giocando: se il tasto a tempo è divertente; gli abbinamenti reazione-effetto; cosa della partita deve ancora passare nel duello (regole delle classi, passive, alterazioni, carte); se dopo il duello si torna a una partita nuova con la stessa squadra o alla scelta della squadra; quale boss vero, al posto di quello di prova.
+- [ ] Il duello col boss, da giudicare giocando: se gli interventi piacciono e se la difficoltà è giusta con 2, 3 e 4 mostri; gli abbinamenti reazione-effetto; cosa della partita deve ancora passare nel duello (regole delle classi, passive, alterazioni, carte); se dopo il duello si torna a una partita nuova con la stessa squadra o alla scelta della squadra; quale boss vero, al posto di quello di prova.
+- [ ] I colpi legati, da giudicare giocando: se si apre il Focus per provare una combinazione, e se la stessa coda in ordine diverso dà risultati diversi che si vedono; numeri, suoni e colori sono segnaposto.
 
 ## Decisioni prese durante lo sviluppo
 
@@ -735,10 +853,12 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Boss (2026-12-19/21):**
 
-- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19). Vedi Il boss: duello a turni.
+- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19; dal 2026-12-23 con gli interventi, vedi sotto). Vedi Il boss: duello a turni.
 - Il progetto del duello (`PIANO_BOSS.md`) approvato da Davide il 2026-12-19; costruito nei passi D1-D5. Scelte prese da Claude durante la costruzione, tutte segnaposto: due tasti in difesa (parata e schivata), un errore costa solo quel colpo, contrattacco, Squilibrio da 5 che si allunga, abbinamenti reazione-effetto, sei famiglie delle mosse, Focus come moneta, vita del boss di prova.
 - **Ogni mossa funziona in due modi (Davide, 2026-12-21/22):** una versione per l'orda e una per il duello, per tutte le 90 mosse, che sfruttano gli stati e le meccaniche delle linee; nel duello si sceglie anche chi agisce. Vedi Il boss: duello a turni.
 - **La regia del duello (Davide, 2026-12-22):** la camera del duello "mi sembra molto noiosa"; voleva più movimento, più pathos, un layout "un po' alla Persona 5 ma mantenendo lo stile del gioco", una distanza chiara fra squadra e boss e il domatore visibile. Progetto approvato in `PIANO_REGIA_DUELLO.md`, passi G1-G6. Regole e numeri del duello non cambiano. Vedi Il boss: duello a turni, "La regia". Il disegno del domatore è una sagoma provvisoria.
+- **Il domatore agisce nel duello (Davide, 2026-12-23):** "vorrei che anche il domatore potesse fare qualcosa": un ordine per giro, uno diverso per ogni classe. Scelte di Claude da confermare: il turno passa da solo se nessun ordine serve; "Tutti insieme" a +50% e boss a 2000 di vita, dalle misure. "Stesso elemento" era debole: dal 2026-12-23 la mossa che lo usa non costa Focus (approvato da Davide).
+- **Interventi al posto del tasto a tempo (Davide, 2026-12-23):** il boss "tende a far fuori per primo i mostri", e a difenderli sono le mosse dei compagni; "non voglio i qte sui mostri, al massimo raramente sul domatore per evitare di venir obliterato". Cambia tre decisioni di prima: un attacco su tre sui mostri (2026-12-19) diventa tre su quattro; il tasto a tempo per ogni colpo (2026-12-19) resta solo sul domatore, per l'ultima salvezza e l'attacco speciale; il KO "raro ma possibile" (2026-12-21) vale ancora nella partita, nel duello è più frequente per chi si difende male. Scelte di Claude da confermare: i numeri, l'attacco speciale, la forza del boss secondo quanti mostri ci sono (4, 7, 10). Vedi Il boss: duello a turni, "Gli interventi".
 - Dalla partita si arriva al duello con un cambio di scena; dopo il duello si riparte con una partita nuova e la stessa squadra.
 
 **Mosse (2026-12-03):**
@@ -762,6 +882,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Stile "Manifesto" per le schermate di scelta (Davide, 2026-12-22):** viste le schermate rifatte, "è la strada giusta però mi sembra ancora un po' povero": vuole disposizioni e forme nuove, "un aspetto più moderno e meno standard, più particolare, più stiloso", e più scena e creatura. Fra tre stili proposti (Tagli, Costellazione, Manifesto) ha scelto **Manifesto** ("per ora di restare per C"): metà schermo è un **poster** del colore della scelta in evidenza, tagliato in diagonale, con la creatura grande ritagliata come un adesivo, il suo nome e la frase intera; le scelte sono **fasce larghe a scalare** sulla destra, col tasto grande, il titolo e il foglietto bianco coi numeri "prima ▶ dopo"; passando col mouse su una fascia il poster mostra a chi va. Vale per tutte le schermate di scelta, anche quelle già rifatte. Caratteri, colori e regole del gioco non cambiano. Gli altri due stili restano come idee (gli sono piaciuti tutti).
 - **Telecamera libera (Davide, 2026-12-22):** il mouse gira la telecamera tutto attorno al domatore e ne cambia di poco l'inclinazione (35-50°); WASD segue lo sguardo. Il cursore è nascosto mentre si gioca e torna nel Focus e nelle schermate in cui si sceglie. Focus e raffica tengono l'angolo in cui si stava guardando: la rotazione automatica di 20° è spenta. T passa a "gira solo col tasto destro", Esc libera il cursore. Il seguito (zone rotonde, colline dolci) è in `docs/PIANO_RILIEVO.md`. All'avvio gira **sempre** col mouse (scelto da Davide il 2026-12-22); T passa a "solo col tasto destro".
 - **Colline (Davide, 2026-12-22: "Colline sì, le voglio", "Metti le colline"):** l'arena ha colline dolci, alte fino a 3 e mai più ripide di 30°, su una sola mappa disegnata a mano, con la partenza in una radura piatta. L'altezza si vede e basta: stessa velocità, stessi danni, stesse distanze, niente salto. Niente altopiani né pareti, così l'orda raggiunge sempre il domatore. La disposizione è una proposta di Claude, da ritoccare. Vedi `PIANO_RILIEVO.md`.
+- **Colpi legati (Davide, 2026-12-22):** il Focus gli sembrava un rallentamento quasi inutile; voleva un motivo per mettersi lì a decidere i colpi, che non fosse solo un numero più grande. I nemici presi da un colpo della raffica restano legati e il colpo dopo arriva a tutti; ogni mossa ha un carattere che vale secondo il posto in coda; le gemme, prese dalle carte del level-up, cambiano le regole di una mossa. Scartate da lui le ricette da imparare a memoria e le regole per una mossa sola. Costruito in nove passi, nel gioco dal 2026-12-23. Scelte di Claude durante la costruzione: la mossa dopo aspetta che Perno abbia finito di tirare; Prestito spezza anche se non colpisce; il numero accanto alla coda è una stima. Vedi Sistema Focus, "I colpi legati", e Level-up.
 
 **Mappe (2026-12-22):**
 
@@ -774,3 +895,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Piante e oggetti li prova a disegnare Claude col codice, e li giudica Davide (Davide, 2026-12-22).
 - La mappa è un file di dati che ogni sistema riceve e legge, non un sistema a cui fare domande (Davide, 2026-12-22).
 - Proposte di Claude contenute nel progetto, da controllare e correggere se non vanno: mappa disegnata a mano e sempre uguale, non generata a caso; campo più raccolto, circa 140×140 invece di 200×200; i mostri della squadra raggiungono il loro posto con un salto, anche oltre il torrente (gli ostacoli contano per il domatore e per l'orda, poco per la squadra); chi è dietro una roccia si vede come sagoma; luce da sinistra e da dietro, con le pareti rivolte alla camera in penombra; nessuna regola nuova per i nemici lasciati indietro finché i numeri non dicono che serve; fino all'ultimo passo la partita vera resta quella di oggi.
+- **La raffica da guardare (Davide, 2026-12-23):** durante Focus, raffica e All-Out non si apre nessuna schermata, e nella raffica la camera è già sul bersaglio quando il colpo cade; vedi Sistema Focus, "Raffica, un colpo alla volta". Approvata da Davide ("Unisci la raffica"). I tempi sono segnaposto, in `data/config/time.tres` e `camera.tres`.

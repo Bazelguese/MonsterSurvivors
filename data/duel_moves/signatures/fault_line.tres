@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/fault_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -11,6 +14,26 @@ consumes = true
 text_on = "spende {n} carica"
 text_off = "più forte con la carica"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 10.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.35
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 15
+count = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 10, −35%. +1 tacca (dallo stadio 2)."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -19,3 +42,7 @@ act = 3
 text = "Spende la carica presa sottoterra: più ne hai, più fa male."
 damage = 24.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 5
+hit_beats = PackedFloat32Array(0.12)

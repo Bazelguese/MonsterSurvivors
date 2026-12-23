@@ -2,6 +2,8 @@
 
 *Scritto il 2026-12-21, **approvato da Davide il 2026-12-22** (tutto, scelta di chi agisce compresa) e **costruito lo stesso giorno, tutti gli 11 passi**. Piano di lavoro in `docs/superpowers/plans/2026-12-22-mosse-duello.md`. Dopo la costruzione le regole passano in `docs/DESIGN.md`, sezione "Il boss: duello a turni"; se i due documenti dicono cose diverse, vale il design.*
 
+**Dal 2026-12-23 ogni mossa ha anche un intervento**, cioè quello che fa quando è il boss ad attaccare: tabelle in `docs/PIANO_INTERVENTI.md`, sezione 4. Le mosse che parlavano di parate sono già tradotte nelle tabelle qui sotto.
+
 Le scelte sono segnate così:
 
 - **[Davide]** = deciso da Davide in chat il 2026-12-21.
@@ -79,7 +81,7 @@ Gli stati restano quelli del gioco. Cambia che alcuni **crescono** e che le moss
 | Stato | Nel duello | Che cosa cambia da oggi |
 | --- | --- | --- |
 | Bruciatura (Fuoco) | 6 danni per strato all'inizio del turno del boss, per 2 turni; ogni nuovo strato la fa ricominciare | Fino a **5** strati (oggi 3) |
-| Rallentato (Acqua) | Nel suo prossimo turno gli anelli si stringono più piano | Come oggi |
+| Rallentato (Acqua) | Nel suo prossimo turno il primo attacco fa il 15% in meno, e l'anello sul domatore si stringe più piano | Cambiato il 2026-12-23, con gli interventi |
 | Sbilanciato (Terra) | La prossima mossa riempie lo Squilibrio anche senza debolezza | Come oggi |
 | Indebolito (Natura) | I suoi colpi fanno il 60% del danno | Come oggi |
 | Confuso (Aria) | Metà dei colpi del suo prossimo attacco li prende lui | Come oggi |
@@ -169,7 +171,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
 | Water Jet | L | Spinge | Danno 18, trapassa. +50% se il boss era già rallentato |
-| Sea Spray | L | Prepara | Danno 8. Il rallentato dura 2 turni del boss, e intanto ogni parata dà 4 Focus in più |
+| Sea Spray | L | Prepara | Danno 8. Il rallentato dura 2 turni del boss, e intanto ogni intervento dà 4 Focus in più |
 | Ripple | L | Spinge | Danno 12 adesso e altri 12 all'inizio del tuo turno dopo, quando l'anello torna |
 | Rogue Wave | M | Spinge | Danno 28 e spinta. Se il boss era già rallentato la spinta vale doppio |
 | Downpour | M | Spinge | Due gocce da 8 adesso, e due all'inizio dei tuoi prossimi 2 turni |
@@ -199,7 +201,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Bramble Patch | M | Prepara | Danno 10, poi resta 3 turni da 10. Ogni altra mossa di Natura lo allunga di un turno, fino a 6 |
 | Thorn Volley | M | Chiude | 5 spine da 6, **più una per ogni cosa che resta sul boss** (al massimo 9) |
 | Flytrap | M | Prepara | Trappola: al prossimo attacco si chiude, 25 danni e quell'attacco è perso. Poi si riapre: al turno dopo ancora 15 danni, senza fermarlo |
-| Honeypot | M | Prepara | Provoca: il prossimo attacco va su chi l'ha lanciata, che prende metà danno. Se nessun colpo va a segno, il miele cura la squadra e il domatore del 10% |
+| Honeypot | M | Prepara | Provoca: il prossimo attacco va su chi l'ha lanciata, che prende metà danno. Se resta in piedi, il miele cura la squadra e il domatore del 10% |
 | Sproutlings | P | Prepara | 3 germogli per 3 turni, 6 danni l'uno. A ogni turno ne nasce un altro, fino a 5 |
 
 ### Aria: ritmo, colpi in più, confusione
@@ -221,7 +223,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | --- | --- | --- | --- |
 | Skybolt | L | Spinge | Danno 20, una carica. Se fa scattare una scarica, ridà 5 Focus |
 | Ball Lightning | L | Prepara | Danno 5 e **tre cariche** |
-| Static Pulse | L | Prepara | Danno 10, una carica. Nel prossimo turno del boss ogni tua parata gli dà una scossa da 8 |
+| Static Pulse | L | Prepara | Danno 10, una carica. Nel prossimo turno del boss ogni tuo intervento gli dà una scossa da 12 |
 | Flash Step | M | Spinge | Danno 26. +50% se è la **prima azione** del tuo turno |
 | Forked Lightning | M | Chiude | Salta da uno stato all'altro: 10 a colpo |
 | Thunderhead | P | Spinge | 3 fulmini da 10 adesso, e 3 all'inizio dei tuoi prossimi 2 turni. Ognuno può far scattare una scarica |
@@ -234,7 +236,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | --- | --- | --- | --- |
 | Can Opener | L | Prepara | Danno 8. Armatura rotta più forte (+50% invece di +25%), per 2 giri |
 | Caltrops | L | Prepara | Trappola: nel prossimo turno del boss ogni colpo che tira gli costa 5 danni; al primo gli si rompe l'armatura |
-| Bayonet Charge | M | Chiude | Danno 24, +8 per ogni colpo parato nell'ultimo turno del boss (al massimo 4) |
+| Bayonet Charge | M | Chiude | Danno 24, +10 per ogni intervento nell'ultimo turno del boss (al massimo 3) |
 | Railshot | M | Chiude | Danno 26, trapassa. +60% se il boss aveva l'armatura rotta |
 | Tripwire | M | Prepara | Trappola: al prossimo attacco 20 danni, più 10 per ogni colpo di quell'attacco |
 | Ironclad | M | Prepara | Chi scegli prende metà danno per 2 turni del boss |
@@ -247,7 +249,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | --- | --- | --- | --- |
 | Miasma | L | Prepara | Danno 8. Il corrotto **non finisce più**, finché Grave Burst non lo consuma o Ravage non lo riporta alla durata normale. Prezzo: per tutto quel tempo il boss fa più danno |
 | Contagion | M | Spinge | Salta da uno stato all'altro: 8 a colpo. Gli stati che ha addosso durano un giro in più |
-| Blight | M | Prepara | Danno 12, poi resta 3 turni da 14. Prezzo: finché c'è, gli anelli del boss si stringono più in fretta |
+| Blight | M | Prepara | Danno 12, poi resta 3 turni da 14. Prezzo: finché c'è, il primo attacco di ogni turno del boss fa il 15% in più |
 | Bloodlust | M | Prepara | La squadra fa +50% di danno fino alla fine del giro dopo. Prezzo: il domatore prende il 30% in più |
 | Shadow Brood | P | Prepara | 3 creature per 3 turni, 10 danni l'una. Prezzo: il 10% della vita massima del domatore (non può ucciderlo) |
 | Wither | P | Chiude | Toglie il 6% della vita massima del boss, il 10% se era già corrotto. Non conta la Potenza |
@@ -274,7 +276,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 | Linea | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- | --- |
-| Furetto | Riposte | L | Prepara | Danno 14, poi resta 2 turni da 5. +2 ardore. Nel prossimo turno del boss, la prima volta che il domatore viene colpito il furetto risponde: 20 danni |
+| Furetto | Riposte | L | Prepara | Danno 14, poi resta 2 turni da 5. +2 ardore. Nel prossimo turno del boss, la prima volta che qualcuno della squadra viene colpito il furetto risponde: 20 danni |
 | Furetto | Flèche | P | Chiude | Danno 40, **+11 per tacca di ardore**, che si consuma. Lascia fiamme per 2 turni da 8 |
 | Medusa | Transfix | M | Prepara | Stordisce, senza danno. Dallo stadio 2 lascia anche il rallentato; allo stadio 3 anche scoperto |
 | Medusa | Maelstrom | M | Prepara | Danno 12 e scoperto; allo stadio 3 scoperto vale per le prossime 2 mosse |
@@ -317,7 +319,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ## 8. Equilibrio
 
-Il duello deve durare **6-10 giri** con una squadra normale che para una parte dei colpi, e si deve poter vincere anche senza parare. Misurato il 2026-12-22 con `scenes/tests/test_duel_balance.tscn` (squadre e mosse a caso, stadio 3, Potenza 2): con 800 di vita durava 3-4 giri, quindi **la vita del boss è salita a 1500**. Parando metà dei colpi si vince quasi sempre in 5-6 giri; schivandone metà, senza parare mai, 84 volte su 100 in 7-9 giri; senza difendersi si perde circa una volta su due (quattro su cinque con Potenza 1,6). Il colpo più grosso visto in 250 duelli è una Flèche da un terzo della vita. Il bot sceglie bene le mosse: una persona ci metterà di solito qualche giro in più. Un colpo preparato al meglio non dovrebbe togliere più di un terzo della vita del boss: è un obiettivo da controllare coi conti, non un limite nel codice. Se una mossa lo passa, si abbassa lei. Dal 2026-12-22 lo controlla `test_duel_moves` (gruppo "Misura": boss vero a terra, tutti i bonus al massimo, stadio 3, Potenza 2): per starci sono scese Undermine, Flèche, Powder Keg, Heartpiercer e Ravage, che ora arrivano al 32-33%. Con una Potenza più alta di 2 si può ancora passare.
+*Dal 2026-12-23 la vita del boss è 2000 e ci si difende con gli interventi: le misure di oggi sono in `PIANO_INTERVENTI.md`, sezione 5; i conti qui sotto sono di prima.* Il duello deve durare **6-10 giri** con una squadra normale che para una parte dei colpi, e si deve poter vincere anche senza parare. Misurato il 2026-12-22 con `scenes/tests/test_duel_balance.tscn` (squadre e mosse a caso, stadio 3, Potenza 2): con 800 di vita durava 3-4 giri, quindi **la vita del boss è salita a 1500**. Parando metà dei colpi si vince quasi sempre in 5-6 giri; schivandone metà, senza parare mai, 84 volte su 100 in 7-9 giri; senza difendersi si perde circa una volta su due (quattro su cinque con Potenza 1,6). Il colpo più grosso visto in 250 duelli è una Flèche da un terzo della vita. Il bot sceglie bene le mosse: una persona ci metterà di solito qualche giro in più. Un colpo preparato al meglio non dovrebbe togliere più di un terzo della vita del boss: è un obiettivo da controllare coi conti, non un limite nel codice. Se una mossa lo passa, si abbassa lei. Dal 2026-12-22 lo controlla `test_duel_moves` (gruppo "Misura": boss vero a terra, tutti i bonus al massimo, stadio 3, Potenza 2): per starci sono scese Undermine, Flèche, Powder Keg, Heartpiercer e Ravage, che ora arrivano al 32-33%. Con una Potenza più alta di 2 si può ancora passare.
 
 ## 9. Per chi lo costruisce
 

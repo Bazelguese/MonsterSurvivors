@@ -86,6 +86,10 @@ extends Resource
 ## Una reazione fra due elementi.
 @export var reaction: SoundData
 
+## Colpi legati: il colpo che corre lungo i fili, e la catena che si spezza.
+@export var link_run: SoundData
+@export var link_snap: SoundData
+
 @export_group("Interfaccia")
 ## Schermata della squadra: un mostro, una classe o una passiva scelti.
 @export var ui_select: SoundData
@@ -160,3 +164,6 @@ extends Resource
 @export var duel_dodge: SoundData
 ## Il boss ruggisce: l'entrata, e quando si infuria.
 @export var duel_roar: SoundData
+## Il boss minaccia mentre si sceglie: ringhia piano, o sbatte la zampa.
+@export var duel_growl: SoundData
+@export var duel_stomp: SoundData

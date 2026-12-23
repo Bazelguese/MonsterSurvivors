@@ -76,6 +76,9 @@ const CARD_STAGGER: float = 0.06
 ## suoi potenziamenti. Vuoto: valgono i numeri del file.
 @export var move_upgrades: MoveUpgradesConfig
 
+## Colpi legati: sulle mosse si legge il carattere. Vuoto: i testi di sempre.
+@export var links_config: LinksConfig
+
 var _page: Page = Page.NONE
 var _open_seconds: float = 0.0
 # La proposta di adesso.
@@ -102,6 +105,7 @@ var _poster_info: String = ""
 var _squad_files: Array[TechniqueData] = []
 var _squad_owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_upgrades: Array = []
+var _squad_gems: Array[MoveGemData] = []
 # Sotto c'è la schermata delle carte: la striscia dei mostri resta accesa.
 var _over_cards: bool = false
 var _cards_open: bool = false
@@ -188,6 +192,12 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 ## Da collegare al segnale technique_upgrades_changed della squadra.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
 	_squad_upgrades = upgrades.duplicate(true)
+
+
+## Da collegare al segnale technique_gems_changed della squadra (solo coi colpi
+## legati): la gemma di ogni mossa, nello stesso ordine.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_squad_gems = gems.duplicate()
 
 
 ## Da collegare al segnale move_offered del sistema Mosse: la pagina 1.
@@ -382,6 +392,7 @@ func _open_replace() -> void:
 		var card: ChoiceRibbon = _move_card(k)
 		_move_buttons.append(card)
 		_move_cards.add_child(card)
+	_fit_slots()
 	_place_slots()
 	_show_page(Page.REPLACE)
 
@@ -395,7 +406,11 @@ func _show_page(page: Page, restart: bool = false) -> void:
 	_header.announce(header_title(), header_hint(), restart, ChoiceHeader.NORMAL_SIZE, _back_button.size.x if page == Page.REPLACE else 0.0)
 	_place_header()
 	if _data != null:
-		var detail: String = WARNING_TEXT if page == Page.REPLACE else "%s: %s" % [_move.display_name, _description_text]
+		# Nella pagina Sostituisci il poster ricorda il carattere di chi entra.
+		var detail: String = "%s: %s" % [_move.display_name, _description_text]
+		if page == Page.REPLACE:
+			var character: String = MoveChoice.character_line(_move, links_config)
+			detail = WARNING_TEXT if character == "" else "%s · %s\n%s" % [_move.display_name, character, WARNING_TEXT]
 		_poster.show_choice(_accent(), _data.sprite_at(_stage), PackedColorArray(), _data.name_at(_stage), _poster_info, detail, restart)
 
 
@@ -412,10 +427,15 @@ func _accent() -> Color:
 # I potenziamenti presi dalla mossa di questo mostro ({tipo: volte}; vuoto se
 # la squadra non l'ha detto).
 func _taken(move: TechniqueData) -> Dictionary:
-	for k: int in _squad_files.size():
-		if _squad_files[k] == move and k < _squad_owner_slots.size() and _squad_owner_slots[k] == _monster and k < _squad_upgrades.size():
-			return _squad_upgrades[k]
-	return {}
+	var k: int = MoveChoice.index_of(move, _monster, _squad_files, _squad_owner_slots)
+	return _squad_upgrades[k] if k >= 0 and k < _squad_upgrades.size() else {}
+
+
+# La gemma della mossa di questo mostro (null se non ne ha, o coi colpi legati
+# spenti).
+func _gem(move: TechniqueData) -> MoveGemData:
+	var k: int = MoveChoice.index_of(move, _monster, _squad_files, _squad_owner_slots)
+	return _squad_gems[k] if links_config != null and k >= 0 and k < _squad_gems.size() else null
 
 
 # Quante carte ha preso la mossa (potenziamenti e alterazioni).
@@ -425,11 +445,11 @@ func _upgrade_times(move: TechniqueData) -> int:
 
 # Danno (o danno al secondo) e ricarica di una mossa: [etichetta, valore].
 func _numbers(move: TechniqueData) -> Array[PackedStringArray]:
-	return MoveChoice.numbers(move, _taken(move), move_upgrades)
+	return MoveChoice.numbers(move, _taken(move), move_upgrades, _gem(move))
 
 
 func _numbers_line(move: TechniqueData) -> String:
-	return MoveChoice.numbers_line(move, _taken(move), move_upgrades)
+	return MoveChoice.numbers_line(move, _taken(move), move_upgrades, _gem(move))
 
 
 # I fatti della scheda della mossa nuova.
@@ -441,7 +461,7 @@ func _new_move_facts(element: TypeData) -> ChoiceFacts:
 	for row: PackedStringArray in _numbers(_move):
 		facts.add_row(row[0], "", row[1])
 	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(_move, element))
-	facts.duel = TechniqueInfo.duel_line(_move)
+	facts.duel = MoveChoice.notes(_move, links_config)
 	var slots: int = _moves.size() + _free_slots
 	facts.set_pips("POSTI", _moves.size(), 1 if _free_slots > 0 else 0, slots)
 	return facts
@@ -545,6 +565,22 @@ func _build_replace_page() -> void:
 	_place_header()
 
 
+# Se col carattere le fasce basse non stanno sopra la striscia dei mostri, si
+# rifanno ancora più basse.
+func _fit_slots() -> void:
+	var bottom: float = SLOTS_AT.y - SLOT_GAP
+	for card: ChoiceRibbon in _move_buttons:
+		bottom += card.size.y + SLOT_GAP
+	if bottom <= _move_cards.size.y - BACK_ENDS_ABOVE:
+		return
+	for k: int in _move_buttons.size():
+		var old: ChoiceRibbon = _move_buttons[k]
+		_move_cards.remove_child(old)
+		old.queue_free()
+		_move_buttons[k] = _move_card(k, true)
+		_move_cards.add_child(_move_buttons[k])
+
+
 # Le fasce della pagina 2: una sotto l'altra, ognuna un po' più a destra.
 func _place_slots() -> void:
 	var middle: float = _move_cards.size.x * 0.5
@@ -563,14 +599,15 @@ func _choice(index: int, title: String, note: String, color: Color, enabled: boo
 
 
 # Una fascia della pagina 2: la mossa del posto k.
-func _move_card(k: int) -> ChoiceRibbon:
+func _move_card(k: int, slim: bool = false) -> ChoiceRibbon:
 	var move: TechniqueData = _moves[k]
 	var signature: bool = _signatures[k] == 1
 	var element: TypeData = move.element_in(_data, _stage)
-	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, "Firma ◆ · non si toglie" if signature else "", _taken(move), move_upgrades)
+	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, "Firma ◆ · non si toglie" if signature else "", _taken(move), move_upgrades, links_config, _gem(move))
 	var card: ChoiceRibbon = ChoiceRibbon.new()
 	card.ribbon_width = SLOT_WIDTH
 	card.compact = true
+	card.slim = slim
 	card.setup(str(k + 1), element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
 	card.enabled = not signature
 	# Anche una firma prende il clic: lo rifiuta _pick, col suo suono.

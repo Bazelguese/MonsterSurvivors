@@ -10,8 +10,8 @@ script = ExtResource("1")
 roster = ExtResource("2")
 squad_config = ExtResource("3")
 boss_duel_scene = "res://scenes/tests/test_boss_duel.tscn"
-linked_demo_scene = "res://scenes/tests/test_linked_shots.tscn"
 map_view_scene = "res://scenes/tests/test_map_view.tscn"
+canyon_game_scene = "res://scenes/tests/test_canyon_game.tscn"
 
 [node name="Screen" type="Control" parent="."]
 unique_name_in_owner = true

@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/downdraft_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -11,6 +14,21 @@ consumes = true
 text_on = "+70%: consuma il confuso"
 text_off = "+70% se è confuso"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 20.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.25
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Lo schiaccia: danno 20, −25%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -18,3 +36,6 @@ role = 2
 text = "Un colpo dall'alto. Se il boss è confuso lo consuma e fa molto più danno."
 damage = 50.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 4

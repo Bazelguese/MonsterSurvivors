@@ -66,6 +66,13 @@ extends Node
 ##                                         aggiunge nemici): nel primo minuto di
 ##                                         una run vera i nemici sono pochi
 ##   --mortal                              il domatore può morire
+##   --no-links                            coi colpi legati spenti (nel gioco sono
+##                                         accesi), per confrontare
+##   --burst=3                             nel Focus aspetta di poter pagare
+##                                         almeno 3 mosse e ne mette in coda 3 (4
+##                                         se c'è Quarta corda), anche dello
+##                                         stesso mostro. Senza: una per mostro,
+##                                         finché basta il Focus
 ##   --pact                                fa il patto con ogni élite sconfitto
 ##   --pact-offer=2                        quale offerta (1-3); senza, a caso
 ##                                         (con un posto in riserva non si
@@ -158,6 +165,8 @@ const REWIND_WINDOW: float = 5.0
 const WALL_DISTANCE: float = 3.5
 ## Pause fra un passo e l'altro dentro il Focus, perché nel video si veda.
 const STEP_SECONDS: float = 0.3
+## Con --burst, quante volte al massimo si ripassa dai mostri per riempire la coda.
+const BURST_ROUNDS: int = 3
 ## Con --crowd, secondi fra un F2 e l'altro.
 const CROWD_EVERY: float = 3.0
 ## Sotto questa quota di vita il domatore viene curato (solo in questa prova).
@@ -178,7 +187,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 
 @onready var _time: TimeSystem = $Main/TimeSystem
 @onready var _tamer: Tamer = $Main/Tamer
-@onready var _horde: Horde = $Main/Horde
+@onready var _horde: HordeLinks = $Main/Horde
 @onready var _elite_attacks: EliteAttacks = $Main/EliteAttacks
 @onready var _squad: Squad = $Main/Squad
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
@@ -223,6 +232,9 @@ var _duel: bool = false
 var _boss_at: float = -1.0  # secondi di run; meno di zero = spento
 var _boss_pressed: bool = false
 var _duel_miss: int = 0
+var _burst: int = 0  # mosse per raffica; 0 = una per mostro
+var _links: LinkTally
+var _gems: Array[MoveGemData] = []  # la gemma di ogni mossa (stesso ordine di _techniques)
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
 var _run_clock: float = 0.0
@@ -322,6 +334,12 @@ var _self_saves: PackedStringArray = PackedStringArray()
 var _monster_life: Dictionary = {}  # mostro -> [vita, massimo]
 
 
+# I colpi legati si spengono prima che la scena di gioco si prepari.
+func _enter_tree() -> void:
+	if OS.get_cmdline_user_args().has("--no-links"):
+		LinksTest.turn_off($Main)
+
+
 func _ready() -> void:
 	_read_args()
 	# I sistemi della scena di gioco sono già pronti e hanno già mandato i
@@ -366,6 +384,8 @@ func _ready() -> void:
 	_squad.techniques_ready.connect(_on_techniques)
 	_squad.techniques_changed.connect(_on_techniques)
 	_squad.technique_cooldowns_changed.connect(func(left: PackedFloat32Array) -> void: _cooldowns = left)
+	_squad.technique_gems_changed.connect(func(gems: Array[MoveGemData]) -> void: _gems = gems)
+	_links = LinkTally.new(_squad, _horde, _time, _progression)
 	_squad.technique_queue_changed.connect(func(slots: PackedInt32Array) -> void: _queue = slots)
 	_squad.monster_positions_changed.connect(func(positions: PackedVector2Array) -> void: _positions = positions)
 	_squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
@@ -451,6 +471,8 @@ func _read_args() -> void:
 			_fast_levels = maxf(arg.trim_prefix("--fast-levels=").to_float(), 0.5)
 		elif arg.begins_with("--focus-every="):
 			_focus_every = maxf(arg.trim_prefix("--focus-every=").to_float(), 1.0)
+		elif arg.begins_with("--burst="):
+			_burst = maxi(arg.trim_prefix("--burst=").to_int(), 0)
 		elif arg.begins_with("--crowd="):
 			_crowd = maxi(arg.trim_prefix("--crowd=").to_int(), 0)
 		elif arg == "--mortal":
@@ -758,6 +780,8 @@ func _card_score(card: CardData) -> float:
 			score = CARD_SCORE_LEVEL
 		CardData.Kind.EXPERIENCE:
 			score = CARD_SCORE_EXPERIENCE
+		CardData.Kind.GEM:
+			score = CARD_SCORE_UPGRADE
 	if card.monster >= 0 and card.monster == _lowest_level_monster():
 		score += CARD_SCORE_LOWEST_LEVEL
 	return score + randf() * CARD_SCORE_JITTER
@@ -780,6 +804,8 @@ func _card_kind_name(card: CardData) -> String:
 			return "reazione"
 		CardData.Kind.TAMER:
 			return "domatore"
+		CardData.Kind.GEM:
+			return "gemma"
 	return "numero di una mossa"
 
 
@@ -961,16 +987,19 @@ func _focus_round() -> void:
 	# due tecniche, così tocca a tutti.
 	await _maybe_swap()
 	var count: int = _field.size()
-	for step: int in count:
+	for step: int in count * (BURST_ROUNDS if _burst > 0 else 1):
 		var place: int = (_focus_count - 1 + step) % count
 		var monster: int = _field[place]
 		if _level_up_open or _evolution_open or _learning_open:
 			await _handle_screens()
 			_busy = true
-		if _focus < _time.config.focus_cost_per_technique or not _focus_active:
+		if not _focus_active or (_burst == 0 and _focus < _time.config.focus_cost_per_technique):
+			break
+		if _burst > 0 and _queue.size() >= _burst_goal(_queue):
 			break
 		if _down.has(monster):
-			queued.append("%s: niente (a terra)" % _name_of(monster))
+			if step < count:
+				queued.append("%s: niente (a terra)" % _name_of(monster))
 			continue
 		await _key(KEY_1 + place)
 		await _wait(STEP_SECONDS)
@@ -999,7 +1028,9 @@ func _focus_round() -> void:
 		if not waiting.is_empty():
 			_skipped_risky += waiting.size()
 		if pick == -1:
-			queued.append("%s: niente (%s)" % [_name_of(monster), ", ".join(shown["status"]) if waiting.is_empty() else "aspetta: " + ", ".join(waiting)])
+			# Ripassando per riempire la coda non si riscrive.
+			if step < count:
+				queued.append("%s: niente (%s)" % [_name_of(monster), ", ".join(shown["status"]) if waiting.is_empty() else "aspetta: " + ", ".join(waiting)])
 			continue
 		var slot: int = slots[pick]
 		var technique: TechniqueData = _techniques[slot]
@@ -1086,12 +1117,29 @@ func _not_now(technique: TechniqueData) -> String:
 
 # C'è almeno una tecnica pronta e abbastanza Focus per pagarla?
 func _can_queue_something() -> bool:
-	if _focus < _time.config.focus_cost_per_technique:
+	var needed: float = _time.config.focus_cost_per_technique
+	if _burst > 0:
+		var goal: int = _burst_goal(PackedInt32Array(range(_techniques.size())))
+		needed = needed * goal + _time.config.focus_cost_repeat * maxi(goal - _field.size(), 0)
+		for slot: int in _gems.size():
+			if _gems[slot] != null and _field.has(_owner_slots[slot]):
+				needed += _gems[slot].focus_cost
+		needed = minf(needed, _time.config.focus_max)
+	if _focus < needed:
 		return false
 	for slot: int in _techniques.size():
 		if slot >= _cooldowns.size() or _cooldowns[slot] <= 0.0:
 			return true
 	return false
+
+
+# Con --burst, quante mosse mettere in coda: una in più se fra slots (mosse di
+# chi è in campo) c'è Quarta corda.
+func _burst_goal(slots: PackedInt32Array) -> int:
+	for slot: int in slots:
+		if slot < _gems.size() and _gems[slot] != null and _gems[slot].id == MoveGemData.Id.FOURTH and _field.has(_owner_slots[slot]):
+			return _burst + 1
+	return _burst
 
 
 # Il punto dello schermo dove mirare la tecnica slot: il gruppo più fitto se
@@ -1548,6 +1596,8 @@ func _report() -> void:
 	_log("alterazioni prese: %s" % ("; ".join(_alterations_taken) if not _alterations_taken.is_empty() else "nessuna"))
 	_log("passive dell'evoluzione (--passive=%s): %s" % [_passive_mode, "; ".join(_passives_taken) if not _passives_taken.is_empty() else "nessuna"])
 	_log("mosse in campo: %s" % _moves_now())
+	for line: String in _links.report():
+		_log(line)
 	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))
 	var hits: PackedStringArray = PackedStringArray()
 	for monster: int in _monster_count():

@@ -50,6 +50,9 @@ var _rings: Array = []  # secondi che mancano ai colpi con l'anello a schermo
 
 
 func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	# Niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	for arg: String in OS.get_cmdline_user_args():
@@ -1126,8 +1129,8 @@ func _check_lightning() -> void:
 	_use(0, 1)
 	_defense = "parry"
 	_next_round()
-	var shocks: Array = _all("boss_state_damage").filter(func(args: Array) -> bool: return args == ["Static Pulse", 8])
-	_same(shocks.size(), 6, "Static Pulse: ogni parata una scossa da 8")
+	var shocks: Array = _all("boss_state_damage").filter(func(args: Array) -> bool: return args == ["Static Pulse", 12])
+	_same(shocks.size(), 6, "Static Pulse: ogni parata una scossa da 12")
 	_with(LEMURE, ["lightning/flash_step"], 0.0, 1, ["metal/railshot"])
 	_use(1, 0)
 	_same(_use(0, 1), 26, "Flash Step: se non è la prima azione, danno normale")
@@ -1192,7 +1195,7 @@ func _check_metal() -> void:
 	_with(TARTARUGA, ["metal/bayonet_charge"])
 	_defense = "parry"
 	_next_round()
-	_same(_use(0, 1), 56, "Bayonet Charge dopo sei parate: +8 per le prime quattro")
+	_same(_use(0, 1), 54, "Bayonet Charge dopo sei parate: +10 per le prime tre")
 	_with(TARTARUGA, ["metal/railshot"])
 	_states().apply(S.ARMOR_BROKEN)
 	_same(_use(0, 1), 52, "Railshot con l'armatura rotta: +60% (e il +25% per tutti)")

@@ -3,6 +3,11 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
+[ext_resource type="Resource" path="res://data/vfx/fleche_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/fleche_again_hit.tres" id="again"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -18,6 +23,27 @@ kind = 0
 turns = 2
 damage = 8.0
 
+[sub_resource type="Resource" id="iv_bonus_1"]
+script = ExtResource("iv_b")
+when = 21
+per_count = 5.0
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 12.0
+bonus = SubResource("iv_bonus_1")
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.25
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 12, più 5 per tacca di ardore (non si consuma). −25%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -28,3 +54,7 @@ note = "poi fiamme per 2 turni"
 damage = 40.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 0
+again_sheet = ExtResource("again")

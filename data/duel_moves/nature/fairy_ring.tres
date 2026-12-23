@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="iv_e"]
+[ext_resource type="Resource" path="res://data/vfx/fairy_ring_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -10,6 +14,33 @@ turns = 4
 damage = 4.0
 tick_state = 4
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 5
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 7
+amount = 0.1
+
+[sub_resource type="Resource" id="iv_effect_3"]
+script = ExtResource("iv_e")
+kind = 13
+turns = 2
+amount = 0.1
+one_target = true
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 13
+effect = SubResource("iv_effect_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 3
+text = "Tiene in piedi. Recupera il 10% adesso e il 10% all'inizio dei tuoi prossimi 2 turni."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 0
@@ -17,3 +48,7 @@ role = 0
 text = "Resta 4 turni: ogni volta fa un po' di danno e indebolisce di nuovo il boss."
 note = "{a} per 4 turni, e ogni volta lo indebolisce"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.2, 0.42)

@@ -804,6 +804,27 @@ def duel_roar():
     return finish(room(np.tanh((mouth * 1.5 + breath * 0.55) * 1.6) * shape + chest * 0.7, size=1.6, mix=0.35, tail=0.7))
 
 
+def duel_growl():
+    """Duello col boss: minaccia mentre scegli. La stessa gola del ruggito, ma
+    chiusa e bassa: un ringhio che vibra e non copre la musica."""
+    t = seconds(0.95)
+    shape = swell(t, 0.35, 1.3)
+    pitch = glide(t, 58.0, 47.0) * (1.0 + 0.04 * sine(np.full(t.size, 21.0)))
+    throat = saw(pitch) + 0.6 * saw(pitch * 1.019)
+    mouth = bandpass(throat, 90.0, glide(t, 620.0, 380.0)) * (0.65 + 0.35 * sine(np.full(t.size, 24.0)))
+    breath = bandpass(noise(t.size, 513), 300.0, 1500.0) * 0.18
+    return finish(room(np.tanh((mouth * 1.3 + breath) * 1.4) * shape, size=1.2, mix=0.2, tail=0.35))
+
+
+def duel_stomp():
+    """Duello col boss: sbatte la zampa a terra. Un tonfo sordo e un po' di
+    sassi, piu' piccolo dell'attacco vero."""
+    t = seconds(0.6)
+    thud = sine(glide(t, 105.0, 40.0)) * envelope(t, 0.002, 0.14)
+    dirt = lowpass(noise(t.size, 514), glide(t, 2200.0, 400.0)) * envelope(t, 0.002, 0.07)
+    return finish(room(thud * 1.1 + dirt * 0.5 + rocks(t, 4, 515, start_at=0.06) * 0.3, size=1.0, mix=0.2, tail=0.3))
+
+
 def duel_parry():
     """Duello col boss: parata riuscita. Un colpo di metallo chiaro e secco,
     con una coda che brilla: il suono piu' bello del duello, perche' premia."""
@@ -820,6 +841,34 @@ def duel_dodge():
     t = seconds(0.26)
     swish = bandpass(noise(t.size, 412), glide(t, 600.0, 3200.0), glide(t, 3000.0, 9000.0)) * swell(t, 0.3, 1.6)
     return finish(swish * 0.9)
+
+
+# ---------------------------------------------------------------------------
+# Colpi legati (passo L6): il colpo che corre lungo i fili, la catena spezzata.
+
+
+def link_run():
+    """Colpi legati: il colpo corre lungo i fili. Cinque corde pizzicate in
+    salita, vicinissime, con un filo di corrente sotto: di nemico in nemico."""
+    t = seconds(0.55)
+    out = np.zeros_like(t)
+    for k, note in enumerate((523.3, 659.3, 784.0, 1046.5, 1318.5)):
+        start = 0.045 * k
+        local = np.maximum(t - start, 0.0)
+        pluck = triangle(np.full_like(t, note)) * 0.6 + bell(note, local, 0.12, ((1.0, 0.7), (2.0, 0.4)))
+        out += pluck * envelope(local, 0.001, 0.13) * (t >= start) * (0.7 + 0.1 * k)
+    spark = bandpass(noise(t.size, 511), glide(t, 1500.0, 5000.0), glide(t, 4000.0, 9000.0)) * swell(t, 0.25, 1.4) * 0.35
+    return finish(room(out + spark, size=0.6, mix=0.22, tail=0.25))
+
+
+def link_snap():
+    """Colpi legati: la catena si spezza. Una corda tesa che salta: lo schiocco,
+    la nota che cade e la corda che resta a vibrare storta."""
+    t = seconds(0.42)
+    crack = highpass(noise(t.size, 512), 2500.0) * envelope(t, 0.0004, 0.02)
+    fall = triangle(glide(t, 620.0, 130.0)) * envelope(t, 0.001, 0.12)
+    wobble = sine(196.0 + 24.0 * np.sin(2.0 * np.pi * 17.0 * t)) * envelope(t, 0.01, 0.16) * 0.5
+    return finish(room(crack * 0.9 + fall * 0.8 + wobble, size=0.5, mix=0.18, tail=0.2))
 
 
 # ---------------------------------------------------------------------------
@@ -871,7 +920,11 @@ SOUNDS = {
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
     "duel_roar": duel_roar,
+    "duel_growl": duel_growl,
+    "duel_stomp": duel_stomp,
     "duel_dodge": duel_dodge,
+    "link_run": link_run,
+    "link_snap": link_snap,
     "focus_open": focus_open,
     "focus_close": focus_close,
     "technique_queued": technique_queued,

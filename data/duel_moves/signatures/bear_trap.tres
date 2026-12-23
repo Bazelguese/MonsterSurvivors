@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/trap_snap.tres" id="snap"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -12,6 +15,25 @@ hooks = true
 hooked_multiplier = 2.0
 tick_state = 7
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 12.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.35
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 12
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 12, −35%. Boss all'amo."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -21,3 +43,5 @@ text = "Trappola: al prossimo attacco lo ferma, gli rompe l'armatura e lo tiene 
 note = "al prossimo attacco: {a}, lo ferma e lo aggancia"
 guard_note = "in guardia: {a} e lo aggancia, senza fermarlo"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+trigger_sheet = ExtResource("snap")

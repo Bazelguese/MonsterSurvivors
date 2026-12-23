@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/systems/horde.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/horde_links.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/horde.tres" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/basic.tres" id="3"]
 [ext_resource type="Resource" path="res://data/config/tamer.tres" id="4"]

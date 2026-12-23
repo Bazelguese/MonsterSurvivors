@@ -63,6 +63,7 @@ var _goals_reached: PackedStringArray = PackedStringArray()
 var _new_move_cards: PackedStringArray = PackedStringArray()
 var _upgrades_taken: PackedStringArray = PackedStringArray()
 var _alterations_taken: PackedStringArray = PackedStringArray()
+var _gem_cards: PackedStringArray = PackedStringArray()
 # Quanti potenziamenti e alterazioni ha ogni mossa di ogni mostro (chiave
 # "slot:percorso del file"): una mossa sostituita li perde, e il registro lo
 # dice nella riga della sostituzione.
@@ -175,14 +176,17 @@ func on_cards_resolved(chosen: CardData, discarded: Array[CardData]) -> void:
 		_cards_discarded.append(card.log_name())
 
 
-# Le carte che toccano le mosse: la mossa nuova, il potenziamento di numeri e
-# l'alterazione, ognuna nella sua riga del riepilogo.
+# Le carte che toccano le mosse: la mossa nuova, il potenziamento di numeri,
+# l'alterazione e la gemma, ognuna nella sua riga del riepilogo.
 func _note_move_card(card: CardData) -> void:
 	if card.technique == null:
 		return
 	var who: String = card.monster_name if not card.monster_name.is_empty() else _monster_name(card.monster)
 	if card.kind == CardData.Kind.NEW_MOVE:
 		_new_move_cards.append("%s (%s, %s)" % [card.technique.display_name, who, _clock(_now())])
+	elif card.kind == CardData.Kind.GEM and card.gem != null:
+		var second: String = " (%s)" % card.gem.second.display_name if card.gem.second != null else ""
+		_gem_cards.append("%s%s su %s (%s, %s)" % [card.gem.display_name, second, card.technique.display_name, who, _clock(_now())])
 	elif card.kind == CardData.Kind.UPGRADE:
 		if card.alteration != null:
 			_alterations_taken.append("%s (%s, %s)" % [card.display_name, who, _clock(_now())])
@@ -532,6 +536,8 @@ func _build_report(survived: bool, elapsed: float, finished: bool = true, outcom
 		lines.append("Mosse rifiutate: %s" % ("; ".join(_moves_refused) if not _moves_refused.is_empty() else "nessuna"))
 	if not _new_move_cards.is_empty():
 		lines.append("Mosse nuove da carta: %s" % "; ".join(_new_move_cards))
+	if not _gem_cards.is_empty():
+		lines.append("Gemme prese: %s" % "; ".join(_gem_cards))
 	if not _goals_reached.is_empty():
 		lines.append("Obiettivi raggiunti: %s" % "; ".join(_goals_reached))
 	if not _upgrades_taken.is_empty() or not _alterations_taken.is_empty():

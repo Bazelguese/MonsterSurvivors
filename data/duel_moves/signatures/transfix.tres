@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/transfix_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -21,6 +24,21 @@ from_stage = 3
 count = 1
 note = "scoperto"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.55
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.15
+from_stage = 3
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Lo paralizza un attimo: −55%, −70% allo stadio 3."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -30,3 +48,7 @@ text = "Il boss salta il prossimo attacco. Da medusa cresciuta lo rallenta, e po
 note = "salta il prossimo attacco"
 guard_note = "in guardia: lo rallenta e basta"
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 2
+hit_beats = PackedFloat32Array(0.12)

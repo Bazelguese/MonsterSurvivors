@@ -45,6 +45,8 @@ const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti.
 const VEIL_COLOR: Color = Color(0.03, 0.04, 0.08, 0.9)
 const VEIL_FULL_ABOVE: float = 330.0
 const VEIL_ENDS_ABOVE: float = 190.0
+## Coi colpi legati la frase sul poster ha una riga in più (pixel).
+const LINKS_DETAIL_HEIGHT: float = 100.0
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 ## Ritardo fra l'entrata di una fascia e la successiva (secondi).
 const CARD_STAGGER: float = 0.07
@@ -56,6 +58,9 @@ const CARD_STAGGER: float = 0.07
 ## o senza i segnali delle mosse della squadra: nessuna scelta (la Squadra
 ## toglie l'ultima).
 @export var squad_config: SquadConfig
+
+## Colpi legati: sulle mosse si legge il carattere. Vuoto: i testi di sempre.
+@export var links_config: LinksConfig
 
 var _open: bool = false
 var _count: int = 0
@@ -82,6 +87,7 @@ var _moves_known: bool = false
 var _squad_files: Array[TechniqueData] = []
 var _squad_owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_upgrades: Array = []
+var _squad_gems: Array[MoveGemData] = []
 # L'evoluzione aperta: il mostro, la linea, lo stadio di prima e quello nuovo.
 var _monster: int = -1
 var _data: MonsterData
@@ -153,6 +159,12 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 ## quante carte si perdono lasciando una mossa.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
 	_squad_upgrades = upgrades.duplicate(true)
+
+
+## Da collegare al segnale technique_gems_changed della squadra (solo coi colpi
+## legati): la gemma di ogni mossa, nello stesso ordine.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_squad_gems = gems.duplicate()
 
 
 ## Per le prove e la partita automatica: la pagina aperta ("passive",
@@ -264,7 +276,13 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 			details.append("Firma nuova: %s" % row[1])
 		else:
 			news.append("%s %s" % [row[0].to_lower(), row[1]])
+	# Coi colpi legati, sotto le firme nuove il loro carattere.
+	for technique: TechniqueData in signatures:
+		var character: String = MoveChoice.character_line(technique, links_config)
+		if character != "":
+			details.append(character)
 	details.append("Come ci è arrivato: %s" % how)
+	_poster.detail_height = LINKS_DETAIL_HEIGHT if links_config != null else ChoicePoster.DETAIL_ROOM.y
 	_poster_news = " · ".join(news)
 	_poster_details = "\n".join(details)
 	_poster.show_before(data.sprite_at(from_stage), data.name_at(from_stage), true)
@@ -338,10 +356,15 @@ func _owned_moves() -> Array[TechniqueData]:
 
 # I potenziamenti presi dalla mossa del mostro che evolve ({tipo: volte}).
 func _taken(move: TechniqueData) -> Dictionary:
-	for k: int in _squad_files.size():
-		if _squad_files[k] == move and k < _squad_owner_slots.size() and _squad_owner_slots[k] == _monster and k < _squad_upgrades.size():
-			return _squad_upgrades[k]
-	return {}
+	var k: int = MoveChoice.index_of(move, _monster, _squad_files, _squad_owner_slots)
+	return _squad_upgrades[k] if k >= 0 and k < _squad_upgrades.size() else {}
+
+
+# La gemma della mossa del mostro che evolve (null se non ne ha, o coi colpi
+# legati spenti).
+func _gem(move: TechniqueData) -> MoveGemData:
+	var k: int = MoveChoice.index_of(move, _monster, _squad_files, _squad_owner_slots)
+	return _squad_gems[k] if links_config != null and k >= 0 and k < _squad_gems.size() else null
 
 
 func _upgrades() -> MoveUpgradesConfig:
@@ -398,14 +421,9 @@ func _show_signature_page() -> void:
 			blocked = "Già scelta per un'altra firma"
 			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, move.display_name, element_name])
 		else:
-			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element)], TechniqueInfo.duel_line(move)])).strip_edges())
-		var card: ChoiceRibbon = ChoiceRibbon.new()
-		card.ribbon_width = SLOT_WIDTH
-		card.compact = true
-		card.setup(str(k + 1), element.color if element != null else GOLD, null, MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades()), k * CARD_STAGGER)
-		card.enabled = blocked == ""
-		card.pressed.connect(func() -> void: _pick(k))
-		_cards.add_child(card)
+			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element, _gem(move))], MoveChoice.notes(move, links_config, _gem(move))])).strip_edges())
+		_cards.add_child(_slot_card(k, element, blocked, false))
+	_fit_slots()
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
 	_page_seconds = 0.0
 	_back_button.visible = true
@@ -413,7 +431,39 @@ func _show_signature_page() -> void:
 	var numbers: String = MoveChoice.numbers_line(signature).to_lower()
 	_header.announce("Quale mossa lascia il posto a %s?" % signature.display_name, "Entra %s%s · le firme ◆ non si tolgono" % [signature.display_name, " · " + numbers if numbers != "" else ""], false, ChoiceHeader.NORMAL_SIZE, _back_button.size.x)
 	_back_button.position = _header.mini_position(_back_button.size)
-	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, WARNING_TEXT)
+	var character: String = MoveChoice.character_line(signature, links_config)
+	var warning: String = WARNING_TEXT if character == "" else "%s · %s\n%s" % [signature.display_name, character, WARNING_TEXT]
+	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, warning)
+
+
+# La fascia della mossa nel posto k, nella pagina della firma.
+func _slot_card(k: int, element: TypeData, blocked: String, slim: bool) -> ChoiceRibbon:
+	var move: TechniqueData = _slot_moves[k]
+	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.ribbon_width = SLOT_WIDTH
+	card.compact = true
+	card.slim = slim
+	card.setup(str(k + 1), element.color if element != null else GOLD, null, MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades(), links_config, _gem(move)), k * CARD_STAGGER)
+	card.enabled = blocked == ""
+	card.pressed.connect(func() -> void: _pick(k))
+	return card
+
+
+# Se col carattere le fasce basse non stanno sopra la striscia dei mostri, si
+# rifanno ancora più basse.
+func _fit_slots() -> void:
+	var cards: Array[ChoiceCard] = shown_choice_cards()
+	var bottom: float = SLOTS_AT.y - SLOT_GAP
+	for card: ChoiceCard in cards:
+		bottom += card.size.y + SLOT_GAP
+	if bottom <= _cards.size.y - VEIL_ENDS_ABOVE:
+		return
+	for k: int in cards.size():
+		var blocked: String = "" if cards[k].enabled else cards[k].facts.tag
+		var element: TypeData = _slot_moves[k].element_in(_data, _to_stage)
+		_cards.remove_child(cards[k])
+		cards[k].queue_free()
+		_cards.add_child(_slot_card(k, element, blocked, true))
 
 
 # La fascia di una passiva: nome e cosa fa.

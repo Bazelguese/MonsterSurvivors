@@ -6,7 +6,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 LOG="${1:-${TMPDIR:-/tmp}/map_check.log}"
 # Il limite di tempo: se uno script si rompe a metà, la scena non si chiude da sola.
-timeout 1200 xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --path . \
+timeout 2400 xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --path . \
   res://scenes/tests/test_map_view.tscn -- --check --quit-at-end > "$LOG" 2>&1
 CODE=$?
 grep -E "^\[NO\]|^Vetrina della mappa" "$LOG"

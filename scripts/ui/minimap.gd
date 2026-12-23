@@ -5,17 +5,33 @@ extends CanvasLayer
 ## con la camera del Focus). Mostra l'orda a puntini, gli élite vivi (rombo;
 ## freccia sul bordo se sono più lontani del raggio), gli élite a terra a cui
 ## si può proporre il patto (cerchio dorato col tasto del patto), il riquadro
-## di campo che la camera inquadra e il bordo dell'arena. Sotto, il conteggio.
+## di campo che la camera inquadra e il bordo dell'arena, o quello della mappa
+## se ce n'è una. Sotto, il conteggio.
 ## Tutto arriva dai segnali: radar_changed, elites_changed,
 ## defeated_elites_changed ed enemy_count_changed dell'orda, position_changed
 ## del domatore. Nessuna domanda all'orda. Numeri in data/config/minimap.tres.
 ## Gira a tempo reale. I puntini si ridisegnano solo quando l'orda li manda;
 ## fra un invio e l'altro il loro foglio scorre col domatore.
 
-@export var config: MinimapConfig
+@export var config: MinimapConfig:
+	set(value):
+		config = value
+		_dashes = PackedVector2Array()
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
 @export var arena: ArenaConfig
+## La forma della mappa: il bordo è la linea su cui ci si ferma (vuoto, o senza
+## quella linea = il quadrato dell'arena).
+@export var map_shape: MapShape:
+	set(value):
+		map_shape = value
+		_dashes = PackedVector2Array()
+
+## Il bordo sul radar: spessore, trattino (lungo quanto il vuoto dopo) e quanto
+## resta dentro il cerchio, in pixel.
+const BORDER_WIDTH: float = 2.5
+const BORDER_DASH: float = 7.0
+const BORDER_INSET: float = 2.0
 
 var _dots: DotCanvas
 var _back: BackCanvas
@@ -25,6 +41,10 @@ var _enemy_count: int = -1
 var _elites: PackedVector2Array = PackedVector2Array()
 var _corpses: PackedVector2Array = PackedVector2Array()
 var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in pixel dal centro
+# I trattini di tutto il bordo della mappa, a coppie di punti del mondo: si tagliano
+# una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
+# cambiano la mappa o i numeri del radar.
+var _dashes: PackedVector2Array = PackedVector2Array()
 
 
 ## I puntini dell'orda: un foglio a parte, ridisegnato solo all'arrivo dei dati.
@@ -172,6 +192,28 @@ func corpse_count() -> int:
 	return _corpses.size()
 
 
+## I trattini del bordo della mappa che il radar disegna adesso: coppie di punti del
+## mondo, già tagliati sul cerchio. Vuoto se il bordo è lontano, o se è il quadrato.
+func shown_border() -> PackedVector2Array:
+	var shown: PackedVector2Array = PackedVector2Array()
+	if config == null or not _has_outline():
+		return shown
+	if _dashes.is_empty():
+		_dashes = _dashed(map_shape.stop_line(), BORDER_DASH / _scale())
+	var reach: float = config.radius - BORDER_INSET / _scale()
+	for k: int in range(0, _dashes.size(), 2):
+		var from: Vector2 = _dashes[k] - _tamer
+		var to: Vector2 = _dashes[k + 1] - _tamer
+		if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, to).length_squared() >= reach * reach:
+			continue
+		# Un capo fuori dal cerchio torna sul bordo del cerchio.
+		var enter: float = Geometry2D.segment_intersects_circle(from, to, Vector2.ZERO, reach)
+		var leave: float = Geometry2D.segment_intersects_circle(to, from, Vector2.ZERO, reach)
+		shown.append(_tamer + (from.lerp(to, enter) if enter >= 0.0 and from.length() > reach else from))
+		shown.append(_tamer + (to.lerp(from, leave) if leave >= 0.0 and to.length() > reach else to))
+	return shown
+
+
 func _redraw_top() -> void:
 	if _top != null:
 		_top.queue_redraw()
@@ -187,8 +229,38 @@ func _center() -> Vector2:
 	return config.margin + Vector2(config.diameter, config.diameter) * 0.5
 
 
+# Se la mappa ha una linea su cui ci si ferma: allora il bordo è quella.
+func _has_outline() -> bool:
+	return map_shape != null and not map_shape.stop_line().is_empty()
+
+
+# Una linea divisa in trattini lunghi quanto i vuoti: coppie di punti. Un trattino che
+# gira un angolo sono due coppie.
+static func _dashed(line: PackedVector2Array, dash: float) -> PackedVector2Array:
+	var pairs: PackedVector2Array = PackedVector2Array()
+	var full: bool = true
+	var left: float = dash
+	for k: int in line.size() - 1:
+		var at: Vector2 = line[k]
+		while at != line[k + 1]:
+			var next: Vector2 = at.move_toward(line[k + 1], left)
+			if full:
+				pairs.append(at)
+				pairs.append(next)
+			left -= at.distance_to(next)
+			at = next
+			if left <= 0.0001:
+				left = dash
+				full = not full
+	return pairs
+
+
 func _arena_near() -> bool:
-	if arena == null or config == null:
+	if config == null:
+		return false
+	if _has_outline():
+		return MapShape.nearest_on(_tamer, map_shape.stop_line()).distance_to(_tamer) < config.radius
+	if arena == null:
 		return false
 	var half: float = arena.size * 0.5
 	return half - absf(_tamer.x) < config.radius or half - absf(_tamer.y) < config.radius
@@ -262,23 +334,31 @@ func _draw_top(canvas: Control) -> void:
 		ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, config.count_text_size, white, 0.6, 0.5)
 
 
-# Il bordo dell'arena, per i lati che cadono dentro il cerchio: una linea tratteggiata.
+# Il bordo della mappa o dell'arena, per la parte che cade dentro il cerchio: una
+# linea tratteggiata.
 func _draw_arena(canvas: Control, rim: float) -> void:
+	var zoom: float = _scale()
+	var color: Color = Color(ElectricUi.style().white, 0.6)
+	if _has_outline():
+		var border: PackedVector2Array = shown_border()
+		for k: int in border.size():
+			border[k] = (border[k] - _tamer) * zoom
+		if not border.is_empty():
+			canvas.draw_multiline(border, color, BORDER_WIDTH)
+		return
 	if arena == null:
 		return
 	var half: float = arena.size * 0.5
-	var zoom: float = _scale()
-	var color: Color = Color(ElectricUi.style().white, 0.6)
 	# Ogni lato: la sua distanza dal domatore lungo un asse (in pixel) e l'asse.
 	for side: Array in [[(half - _tamer.x) * zoom, Vector2.RIGHT], [(-half - _tamer.x) * zoom, Vector2.RIGHT],
 			[(half - _tamer.y) * zoom, Vector2.DOWN], [(-half - _tamer.y) * zoom, Vector2.DOWN]]:
 		var distance: float = side[0]
-		if absf(distance) >= rim - 2.0:
+		if absf(distance) >= rim - BORDER_INSET:
 			continue
 		var axis: Vector2 = side[1]
 		var along: Vector2 = Vector2(axis.y, axis.x)
-		var reach: float = sqrt(rim * rim - distance * distance) - 2.0
-		canvas.draw_dashed_line(axis * distance - along * reach, axis * distance + along * reach, color, 2.5, 7.0)
+		var reach: float = sqrt(rim * rim - distance * distance) - BORDER_INSET
+		canvas.draw_dashed_line(axis * distance - along * reach, axis * distance + along * reach, color, BORDER_WIDTH, BORDER_DASH)
 
 
 # Un élite vivo: un rombo; fuori raggio, una freccia sul bordo che punta verso di lui.

@@ -19,3 +19,6 @@ hit_stop_speed = 0.3
 finale_hit_stop_seconds = 0.8
 windup_seconds = 0.45
 focus_cost_repeat = 10.0
+impact_wait_max = 1.0
+scene_rest_seconds = 0.5
+all_out_show_seconds = 1.0

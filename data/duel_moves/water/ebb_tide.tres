@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -14,6 +16,17 @@ text_off = "ridà la vita persa nel turno del boss"
 script = ExtResource("3")
 kind = 15
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 8
+amount = 0.6
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 3
+text = "Il colpo arriva tutto, poi il tempo torna indietro: recupera il 60% di quello che ha perso. Se un mostro è andato KO con quel colpo si rialza, a meno che fosse l'ultimo in piedi."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -21,3 +34,4 @@ role = 2
 text = "Il tempo torna indietro: domatore e mostri recuperano tutta la vita persa nell'ultimo turno del boss, anche chi è andato a terra."
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")

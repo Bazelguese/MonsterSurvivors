@@ -8,6 +8,8 @@ extends Node
 ## --quit-at-end; --pose=1 (niente scelto), --pose=2 (tre mostri e la classe),
 ## --pose=3 (quattro mostri, Specialista).
 
+const LINKS: LinksConfig = preload("res://data/config/links.tres")
+
 @onready var _select: SquadSelect = $SquadSelect
 
 var _squads: Array = []
@@ -36,6 +38,7 @@ func _ready() -> void:
 		await _pose(pose)
 		return
 	await _check_all()
+	await _check_links()
 	print("Scelta della squadra: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -139,7 +142,7 @@ func _check_all() -> void:
 	var keys: PackedStringArray = PackedStringArray()
 	for mini: ChoiceMini in _select.commands():
 		keys.append(mini.key_text)
-	_check(keys == PackedStringArray(["B", "G", "M"]) and _select.map_view_scene.ends_with("test_map_view.tscn") and InputMap.has_action(&"open_map_view") and _commands_ok(), "in alto i comandi %s (duello di prova, demo, vetrina del canyon): si leggono, non si coprono, e le loro scene esistono" % ", ".join(keys))
+	_check(keys == PackedStringArray(["B", "M", "N"]) and _select.map_view_scene.ends_with("test_map_view.tscn") and _select.canyon_game_scene.ends_with("test_canyon_game.tscn") and InputMap.has_action(&"open_map_view") and InputMap.has_action(&"open_canyon_game") and _commands_ok(), "in alto i comandi %s (duello di prova, vetrina del canyon, partita nel canyon): si leggono, non si coprono, e le loro scene esistono" % ", ".join(keys))
 	# All'apertura: niente scelto.
 	_check(header.shown_title() == "La squadra" and header.shown_hint().begins_with("Scegli ") and tiles.size() == roster.monsters.size() and _fit(tiles) and _lit(tiles).is_empty(), "in alto \"%s\"; %d caselle di mostri dentro lo schermo, nessuna accesa" % [header.shown_title(), tiles.size()])
 	_check(tiles[0].key_text == "1" and tiles[0].title == roster.monsters[0].name_at(0) and tiles[0].picture == roster.monsters[0].sprite_at(0) and poster.shown_name() == roster.monsters[0].name_at(0), "ogni casella ha tasto, faccina e nome; il poster mostra il primo (%s)" % poster.shown_name())
@@ -181,6 +184,7 @@ func _check_all() -> void:
 	_check(_select.moves_for(0) == [choices[1], choices[2]] and _lit(_select.move_tiles()) == PackedInt32Array([1, 2]) and _select.can_start(), "clic sulla terza: le mosse sono %s e %s" % [choices[1].display_name, choices[2].display_name])
 	await _hover(_center(_select.move_tiles()[3]))
 	_check(TechniqueInfo.duel_line(choices[3]) == "" or poster.shown_detail().contains(TechniqueInfo.duel_line(choices[3])), "mouse sulla quarta mossa: il poster dice cosa fa nel duello")
+	_check(TechniqueInfo.help_line(choices[3]) != "" and poster.shown_detail().contains(TechniqueInfo.help_line(choices[3])), "e cosa fa quando attacca il boss, per intero")
 	await _press_key(KEY_F)
 	_check(_refused == 2, "una terza mossa con due già prese: rifiutata")
 	# Le classi: quante ne porta ognuna, e cosa fanno.
@@ -201,6 +205,31 @@ func _check_all() -> void:
 	sent = sent and (_squads[0] as Array[MonsterData]) == [roster.monsters[0], roster.monsters[2], roster.monsters[6]]
 	sent = sent and (_passives[0] as Array[PassiveData])[0] == first.passives_at(0)[1] and (_moves[0] as Array)[0] == [choices[1], choices[2]]
 	_check(sent and not (_select.get("_screen") as Control).visible, "Invio: partono classe, squadra, passive e mosse scelte, e la schermata si chiude")
+
+
+# Coi colpi legati: il nome del carattere sulle caselle delle mosse, la frase
+# intera sul poster. Senza (i controlli di sopra) i testi sono quelli di prima.
+func _check_links() -> void:
+	var off: bool = _select.move_tiles().all(func(tile: ChoiceTile) -> bool: return tile.tag == "")
+	_select.links_config = LINKS
+	(_select.get("_screen") as Control).visible = true
+	_select.set("_open", true)
+	var roster: RosterData = _select.roster
+	var ok: bool = off
+	var names: PackedStringArray = PackedStringArray()
+	for index: int in [0, 2, 6]:
+		_select.look_at(index)
+		await _frames(2)
+		var choices: Array[TechniqueData] = roster.monsters[index].start_move_choices()
+		var tiles: Array[ChoiceTile] = _select.move_tiles()
+		for k: int in tiles.size():
+			ok = ok and tiles[k].tag == choices[k].character.display_name and tiles[k].shown_text().contains(tiles[k].tag)
+		ok = ok and _fit(tiles)
+		names.append(", ".join(tiles.map(func(tile: ChoiceTile) -> String: return tile.tag)))
+	_check(ok, "ogni casella di mossa dice il suo carattere (%s)" % " / ".join(names))
+	var last: TechniqueData = roster.monsters[6].start_move_choices()[3]
+	await _hover(_center(_select.move_tiles()[3]))
+	_check(_select.poster().shown_detail().contains("%s · %s" % [last.display_name, TechniqueInfo.notes(last)]), "mouse sulla quarta mossa: il poster dice il carattere per intero")
 
 
 func _pose(pose: int) -> void:

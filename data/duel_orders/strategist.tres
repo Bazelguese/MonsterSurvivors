@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DuelOrderData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_order_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tutti insieme"
+kind = 4
+text = "Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa il {n}% di danno in più."
+amount = 0.5
+active_text = "Tutti insieme"

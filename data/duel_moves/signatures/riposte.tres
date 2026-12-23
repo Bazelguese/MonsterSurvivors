@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_again_hit.tres" id="again"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -15,12 +19,38 @@ kind = 25
 turns = 1
 damage = 20.0
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 14.0
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.4
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 15
+count = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Para e risponde: danno 14, −40%. +1 ardore."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
 act = 1
-text = "Un graffio che resta. Nel prossimo turno del boss, se il domatore viene colpito, il furetto risponde."
-note = "+2 ardore · poi {a} per 2 turni · se colpisce il domatore: {b}"
+text = "Un graffio che resta. Nel prossimo turno del boss, la prima volta che qualcuno viene colpito, il furetto risponde."
+note = "+2 ardore · poi {a} per 2 turni · al primo colpito: {b}"
 damage = 14.0
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.09, 0.18)
+again_sheet = ExtResource("again")
+answer_sheet = ExtResource("hit")

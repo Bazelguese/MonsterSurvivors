@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ClassData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/duel_orders/hunter.tres" id="order"]
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +13,7 @@ all_out_text = "All-Out: elimina i nemici a terra sotto il 30% degli HP"
 field_monsters = 2
 monster_damage_multiplier = 1.5
 reserve_monsters = 2
+duel_order = ExtResource("order")
 charge_per_knockdown = 4.0
 charge_per_elite_knockdown = 20.0
 knockdown_seconds = 3.5

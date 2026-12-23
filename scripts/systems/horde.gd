@@ -284,6 +284,9 @@ const STRIKE_PEAK: float = 0.25
 @export var arena: ArenaConfig
 ## Le colline (vuoto = tutto piatto): i nemici li alza lo shader, i conti restano in piano.
 @export var terrain: TerrainData
+## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma (vuoto, o senza
+## linea = il quadrato dell'arena).
+@export var map_shape: MapShape
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
 @export var radar: MinimapConfig
@@ -403,6 +406,7 @@ var _hooked_struck_technique: TechniqueData
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
+var _step_from: PackedVector2Array = PackedVector2Array()  # dov'era a inizio fotogramma (solo con una mappa)
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
 # I nemici a 0 HP restano al loro posto fino al prossimo giro del ciclo,
@@ -691,8 +695,9 @@ func _ready() -> void:
 	_pulled_serial.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
+	_step_from.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
-	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
+	_grid = _new_grid()
 	var elements: Array[TypeData] = type_chart.elements()
 	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
 	for k: int in elements.size():
@@ -808,9 +813,16 @@ func _ready() -> void:
 	_multimesh.use_custom_data = true
 	_multimesh.instance_count = config.capacity
 	_multimesh.visible_instance_count = 0
-	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
-	var half: float = arena.size * 0.5
-	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0 + (terrain.highest() if terrain != null else 0.0), arena.size))
+	# Riquadro fisso grande quanto l'arena, o quanto il rilievo: Godot non deve
+	# ricalcolarlo a ogni frame.
+	if terrain != null:
+		var area: Rect2 = terrain.rect()
+		var bottom: float = terrain.lowest() - 1.0
+		_multimesh.custom_aabb = AABB(Vector3(area.position.x, bottom, area.position.y),
+				Vector3(area.size.x, terrain.highest() + 6.0 - bottom, area.size.y))
+	else:
+		var half: float = arena.size * 0.5
+		_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
@@ -881,6 +893,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Tasto di debug per lo stress test.
 	if event.is_action_pressed(&"debug_spawn_enemies"):
 		spawn(config.debug_spawn_count)
+
+
+# La mappa che ferma l'orda; null se non c'è, o se non ha una linea su cui fermarsi.
+func _border() -> MapShape:
+	return map_shape if map_shape != null and not map_shape.stop_line().is_empty() else null
+
+
+# La griglia copre dove l'orda può stare: il campo della mappa, o il quadrato dell'arena.
+func _new_grid() -> SpatialGrid:
+	var border: MapShape = _border()
+	var area := Rect2(Vector2.ONE * (arena.size * -0.5), Vector2.ONE * arena.size)
+	if border != null:
+		area = border.bounds().grow(config.grid_cell_size)
+	return SpatialGrid.new(area, config.grid_cell_size, config.capacity)
+
+
+# Il posto più vicino a p in cui può stare un nemico largo radius. Sulla mappa è la
+# ricerca esatta: per chi nasce o torna indietro, non per tutti a ogni fotogramma.
+func _kept_inside(p: Vector2, radius: float) -> Vector2:
+	var border: MapShape = _border()
+	if border != null:
+		return border.nearest_inside(p)
+	var limit: float = arena.size * 0.5 - radius
+	return Vector2(clampf(p.x, -limit, limit), clampf(p.y, -limit, limit))
 
 
 func _process(delta: float) -> void:
@@ -955,11 +991,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 				break  # solo élite fra le specie: a caso non nasce nessuno
 			kind = pool[randi() % pool.size()]
 		var data: EnemyData = enemy_types[kind]
-		var limit: float = arena.size * 0.5 - data.radius
 		var i: int = _count
-		var p: Vector2 = _tamer_pos + _random_spawn_offset()
-		p.x = clampf(p.x, -limit, limit)
-		p.y = clampf(p.y, -limit, limit)
+		var p: Vector2 = _kept_inside(_tamer_pos + _random_spawn_offset(), data.radius)
 		_pos[i] = p
 		_vel[i] = Vector2.ZERO
 		_hp[i] = data.max_hp
@@ -1108,7 +1141,7 @@ func strongest_enemy_position(center: Vector2, radius: float) -> Vector2:
 	var best: int = -1
 	var best_hp: float = 0.0
 	var best_sq: float = INF
-	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, _grid.rows - 1) + 1):
 		for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
 			var j: int = head[row * cols + col]
 			while j != -1:
@@ -1158,7 +1191,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	var rooted: bool = _rooted_before(best, attack)
 	var knocked: bool = _strike(best, attack, attack_bit, deals_damage)
 	if knocked:
-		enemies_knocked_down.emit(1)
+		_report_knockdowns(1)
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
 	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
 	if reaction != -1:
@@ -1396,6 +1429,12 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 			_fell_positions.append(_pos[i])
 			_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
 	return knocked
+
+
+# Annuncia i nemici mandati a terra da un colpo (coi colpi legati HordeLinks
+# distingue chi cade lungo i fili).
+func _report_knockdowns(count: int) -> void:
+	enemies_knocked_down.emit(count)
 
 
 # Quanto più danno prende il nemico i per i suoi stati: armatura rotta,
@@ -1758,7 +1797,7 @@ func _flush_discharges() -> void:
 		var middle: int = _grid.cell_of(center)
 		var middle_col: int = middle % cols
 		var middle_row: int = middle / cols
-		for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+		for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, _grid.rows - 1) + 1):
 			for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
 				var j: int = head[row * cols + col]
 				while j != -1:
@@ -2029,7 +2068,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 		struck += _chained_now
 	if knocked_down > 0:
-		enemies_knocked_down.emit(knocked_down)
+		_report_knockdowns(knocked_down)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
@@ -2162,18 +2201,7 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		# Passo M28: il nemico da cui parte il salto (Contagion col suo Finale).
 		var from: int = hit_list[hit_list.size() - 1]
 		for jump: int in attack.chain_jumps:
-			var best: int = -1
-			var best_sq: float = -1.0 if attack.chain_farthest else range_sq
-			for j: int in _count:
-				if _hp[j] <= 0.0 or touched.has(j):
-					continue
-				var dist_sq: float = _pos[j].distance_squared_to(current)
-				var better: bool = dist_sq < best_sq
-				if attack.chain_farthest:
-					better = dist_sq > best_sq and dist_sq <= range_sq
-				if better:
-					best_sq = dist_sq
-					best = j
+			var best: int = _next_in_chain(current, touched, range_sq, attack.chain_farthest)
 			if best == -1:
 				break
 			touched[best] = true
@@ -2203,6 +2231,21 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
+
+
+# Il nemico su cui salta la catena da from: il più vicino non ancora toccato
+# entro la portata (al quadrato), o il più lontano; -1 se non ce n'è.
+func _next_in_chain(from: Vector2, touched: Dictionary, range_sq: float, farthest: bool) -> int:
+	var best: int = -1
+	var best_sq: float = -1.0 if farthest else range_sq
+	for j: int in _count:
+		if _hp[j] <= 0.0 or touched.has(j):
+			continue
+		var dist_sq: float = _pos[j].distance_squared_to(from)
+		if (dist_sq > best_sq and dist_sq <= range_sq) if farthest else dist_sq < best_sq:
+			best_sq = dist_sq
+			best = j
+	return best
 
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
@@ -2378,7 +2421,7 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 		if _apply_damage(i, attack.damage, bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react):
 			knocked_down += 1
 	if knocked_down > 0:
-		enemies_knocked_down.emit(knocked_down)
+		_report_knockdowns(knocked_down)
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.
@@ -2786,6 +2829,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
 	# Passo M23: le barriere (chi ferma ognuno, chi ci è vicino, i colpi presi).
+	var border: MapShape = _border()
 	var bar_count: int = _bar_count
 	if bar_count > 0:
 		_bar_blocked.resize(_count)
@@ -2806,6 +2850,8 @@ func _update_enemies(sim_delta: float) -> void:
 			continue
 		var p: Vector2 = _pos[i]
 		var p_start: Vector2 = p
+		if border != null:
+			_step_from[i] = p
 		var walked: bool = false
 		# Inchiodato dalla tagliola: non si muove e niente lo sposta.
 		var pinned: bool = false
@@ -3218,8 +3264,14 @@ func _update_enemies(sim_delta: float) -> void:
 				_attack_timer[i] = hit_wait
 			else:
 				_attack_timer[i] = _attack_windup[i]
-			p.x = clampf(p.x, r - limit, limit - r)
-			p.y = clampf(p.y, r - limit, limit - r)
+			if border == null:
+				p.x = clampf(p.x, r - limit, limit - r)
+				p.y = clampf(p.y, r - limit, limit - r)
+			elif border.is_outside(p):
+				# Oltre la linea: il passo si rifà scivolandoci lungo, con la domanda esatta.
+				# È cara, quindi solo per chi finirebbe in una cella segnata; sulla griglia
+				# (slid) chi è solo si pianta nei suoi angoli.
+				p = border.walked(_step_from[i], p)
 			_pos[i] = p
 			if dist_sq < nearest_sq:
 				nearest_sq = dist_sq
@@ -3510,7 +3562,7 @@ func _pick_confused_victim(i: int, p: Vector2, tamer_dist_sq: float) -> void:
 	var best: int = -1
 	var best_sq: float = minf(_confuse_radius * _confuse_radius, tamer_dist_sq)
 	for ring: int in range(0, span + 1):
-		for row: int in range(maxi(middle_row - ring, 0), mini(middle_row + ring, cols - 1) + 1):
+		for row: int in range(maxi(middle_row - ring, 0), mini(middle_row + ring, _grid.rows - 1) + 1):
 			var edge_row: bool = row == middle_row - ring or row == middle_row + ring
 			var step: int = 1 if edge_row or ring == 0 else ring * 2
 			var col: int = maxi(middle_col - ring, 0)
@@ -3889,7 +3941,7 @@ func _thorn_strike(i: int, attack: AttackInfo) -> void:
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var knocked: bool = _strike(i, attack, attack_bit, true)
 	if knocked:
-		enemies_knocked_down.emit(1)
+		_report_knockdowns(1)
 	if mark != 0 and _hp[i] > 0.0:
 		_set_mark(i, mark, attack.mark_seconds_multiplier)
 	if _terrified_now > 0:
@@ -4225,7 +4277,7 @@ func _m33a_frame_start(sim_delta: float) -> bool:
 # non resta nessuno stato del passo il ciclo torna leggero.
 func _m33a_frame_end() -> void:
 	if _landed > 0:
-		enemies_knocked_down.emit(_landed)
+		_report_knockdowns(_landed)
 		for source: int in _landed_by:
 			enemies_knocked_down_by.emit(_landed_by[source], source)
 		_landed = 0
@@ -4667,9 +4719,7 @@ func _rewind(i: int, seconds: float, color: Color) -> void:
 	var steps: int = clampi(roundi(seconds / HISTORY_STEP), 1, _history_slots - 1)
 	var slot: int = posmod(_history_head - steps, _history_slots)
 	var back: Vector2 = _history[slot * _history_capacity + i]
-	var limit: float = arena.size * 0.5 - _radius[i]
-	back.x = clampf(back.x, -limit, limit)
-	back.y = clampf(back.y, -limit, limit)
+	back = _kept_inside(back, _radius[i])
 	_m34_shows.append([SHOW_REWINDS, _pos[i], back, _radius[i], color])
 	_pos[i] = back
 	_vel[i] = Vector2.ZERO

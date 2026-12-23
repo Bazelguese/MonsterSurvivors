@@ -2,21 +2,49 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
+[ext_resource type="Resource" path="res://data/vfx/bayonet_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
 when = 19
-per_count = 8.0
-maximum = 4
+per_count = 10.0
+maximum = 3
 closes_from = 2
-text_on = "più forte: parate ×{n}"
-text_off = "più forte dopo le parate"
+text_on = "più forte: interventi ×{n}"
+text_off = "più forte dopo gli interventi"
+
+[sub_resource type="Resource" id="iv_bonus_1"]
+script = ExtResource("iv_b")
+when = 26
+per_count = 8.0
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 10.0
+bonus = SubResource("iv_bonus_1")
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+amount = 0.3
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Danno 10, più 8 per ogni compagno già intervenuto in questo turno. −30%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
 [resource]
 script = ExtResource("1")
 weight = 1
 role = 2
-text = "Più colpi hai parato nell'ultimo turno del boss, più fa male."
+text = "Più volte la squadra è intervenuta nell'ultimo turno del boss, più fa male."
 note = "rompe l'armatura"
 damage = 24.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 0

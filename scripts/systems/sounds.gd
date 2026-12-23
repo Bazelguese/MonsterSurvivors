@@ -422,11 +422,15 @@ func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vec
 ## Da collegare al segnale technique_launched della squadra.
 func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	_since_launch = 0.0
-	# L'ultimo colpo della raffica (la coda è già vuota) ha in più il boato del finale.
-	if _queue_size == 0:
-		play(config.burst_finale)
 	var element_set: ElementSounds = _by_element.get(technique.type) if technique != null else null
 	play(element_set.technique if element_set != null and element_set.technique != null else config.neutral_attack)
+
+
+## Da collegare al segnale shot_landed del sistema Tempo: l'ultimo colpo della
+## raffica (la coda è già vuota), quando si abbatte, ha in più il boato del finale.
+func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if _queue_size == 0:
+		play(config.burst_finale)
 
 
 ## Da collegare al segnale enemies_hit dell'orda: un suono per fotogramma,
@@ -491,8 +495,8 @@ func on_swap_made(_leaving: int, _entering: int) -> void:
 	play(config.monster_swap)
 
 
-## Da collegare al segnale swap_refused della lista del Focus: la voce
-## "Cambia" non si può usare adesso.
+## Da collegare ai segnali swap_refused e aim_refused della lista del Focus: la
+## voce "Cambia" non si può usare adesso, o la mira si è chiusa da sola.
 func on_swap_refused() -> void:
 	play(config.ui_refuse)
 
@@ -762,8 +766,49 @@ func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
 			play(config.duel_dodge if config.duel_dodge != null else config.menu_switch)
 		DuelSystem.Defense.BLOCKED:
 			play(config.menu_select)
+		DuelSystem.Defense.LOST:
+			play(config.duel_dodge if config.duel_dodge != null else config.menu_switch)
 		_:
 			play(config.tamer_hurt)
+
+
+## Da collegare al segnale intervention_confirmed del duello: il suono
+## dell'elemento di chi interviene.
+func on_duel_intervention_confirmed(fighter: int, _choice: int, _style: int, element: TypeData, _aimed: int) -> void:
+	if fighter < 0:
+		play(config.menu_select)
+		return
+	var element_set: ElementSounds = _by_element.get(element) if element != null else null
+	play(element_set.technique if element_set != null and element_set.technique != null else config.technique_queued)
+
+
+## Da collegare al segnale hit_launched del duello: il colpo parte.
+func on_duel_hit_launched(_hit: int, _seconds: float, _color: Color) -> void:
+	play(config.menu_move)
+
+
+## Da collegare al segnale intervention_struck del duello.
+func on_duel_intervention_struck(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
+	on_duel_action_resolved(fighter, choice, element, damage, matchup)
+
+
+## Da collegare al segnale special_warned del duello: il boss si carica.
+func on_duel_special_warned(_attack: BossAttackData, active: bool) -> void:
+	if active:
+		on_duel_boss_roared()
+
+
+## Da collegare al segnale tamer_ring_started del duello.
+func on_duel_tamer_ring_started(_ring: int, seconds: float, color: Color) -> void:
+	on_duel_hit_incoming(0, seconds, color)
+
+
+## Da collegare al segnale tamer_ring_ended del duello.
+func on_duel_tamer_ring_ended(_ring: int, on_time: bool) -> void:
+	if on_time:
+		play(config.duel_parry if config.duel_parry != null else config.technique_queued)
+	else:
+		play(config.ui_refuse)
 
 
 ## Da collegare al segnale boss_downed del duello.
@@ -799,7 +844,7 @@ func on_duel_tamer_healed(_amount: int) -> void:
 
 
 ## Da collegare al segnale linger_ticked del duello.
-func on_duel_linger_ticked(_damage: int, _element: TypeData) -> void:
+func on_duel_linger_ticked(_damage: int, _element: TypeData, _move: TechniqueData = null) -> void:
 	play(config.hit)
 
 
@@ -820,6 +865,22 @@ func on_duel_boss_roared() -> void:
 	play(config.duel_roar if config.duel_roar != null else config.announce)
 
 
+## Da collegare ai segnali boss_growled e boss_stomped della scena del duello.
+func on_duel_boss_growled() -> void:
+	if config.duel_growl != null:
+		play(config.duel_growl)
+
+
+func on_duel_boss_stomped() -> void:
+	if config.duel_stomp != null:
+		play(config.duel_stomp)
+
+
+## Da collegare al segnale order_given del duello: il domatore parla.
+func on_duel_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
+	play(order.sound if order.sound != null else config.announce)
+
+
 ## Da collegare al segnale all_out_incoming del duello: la squadra si raccoglie.
 func on_duel_all_out_incoming() -> void:
 	play(config.all_out_gather)
@@ -828,3 +889,16 @@ func on_duel_all_out_incoming() -> void:
 ## Da collegare al segnale cut_shown della scena del duello: il fendente dei tagli.
 func on_duel_cut_shown(_faces: Array[Dictionary], _title: String, _color: Color, _seconds: float) -> void:
 	play(config.cut_in)
+
+
+# --- Colpi legati (passo L6) ---
+
+## Da collegare al segnale links_hit dell'orda: il colpo corre lungo i fili. Con
+## Chiusura arriva a ogni attacco base: lo rende rado min_interval nei dati.
+func on_links_hit(_count: int, _point: Vector2) -> void:
+	play(config.link_run)
+
+
+## Da collegare al segnale links_broken dell'orda.
+func on_links_broken() -> void:
+	play(config.link_snap)

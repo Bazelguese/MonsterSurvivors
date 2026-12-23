@@ -3,13 +3,23 @@ extends Control
 ## scenes/tests/test_duel_balance.tscn. Gioca tanti duelli senza schermo, con
 ## squadre e mosse a caso, e scrive quanti giri durano, quanti se ne vincono e
 ## qual è il colpo più grosso. Non ha un "giusto": serve a scegliere i numeri.
-## Opzioni dopo "--": --duels=N (per ogni modo di difendersi), --boss-hp=N,
-## --power=X (Potenza di tutti), --seed=N, --quit-at-end.
+## Nel turno del boss: nessun intervento, interventi a caso, scelti bene.
+## Opzioni dopo "--": --duels=N (per riga), --boss-hp=N, --power=X (Potenza di
+## tutti, prima del moltiplicatore della classe, come nella partita), --seed=N, --squad=N (mostri in campo), --way=K (una riga sola, da 0),
+## --no-orders (il domatore non dà ordini), --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
+## --only-order=class|focus (dà solo quello, per confrontare quanto valgono),
+## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
+## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
+## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
+## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
+## quasi pieni (almeno nove decimi della vita).
 
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
 const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
 const BOSS: BossData = preload("res://data/bosses/rampasso.tres")
+## La classe di chi ha in campo 2, 3 o 4 mostri: decide il suo ordine.
+const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/stratega.tres"), preload("res://data/classes/specialista.tres")]
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const STEP: float = 0.04
 const MAX_ROUNDS: int = 40
@@ -23,10 +33,12 @@ var _duel: DuelSystem
 var _fighter: int = 0
 var _damages: PackedInt32Array = []
 var _usable: PackedByteArray = []
+var _costs: PackedFloat32Array = []
+var _matchups: PackedInt32Array = []
+var _best_matchup: int = 0
 var _roles: PackedInt32Array = []
 var _closes: PackedByteArray = []
 var _targets: PackedByteArray = []
-var _rings: PackedFloat32Array = []
 var _hp: int = 0
 var _action_hp: int = 0
 var _biggest: int = 0
@@ -35,9 +47,40 @@ var _biggest_name: String = ""
 var _best_of: Dictionary = {}
 var _uses_of: Dictionary = {}
 var _names: PackedStringArray = []
+var _count: int = 3
+var _way: int = -1
+var _ring_skill: float = 0.5
+## La scelta degli interventi, come la offre il duello.
+var _helper: int = 0
+var _rows: Array[DuelInterventions.Row] = []
+var _can_help: PackedByteArray = []
+var _ring_left: float = -1.0
+var _knocked_out: int = 0
+## Cadute con un attacco solo da quasi pieni, e la vita (in parte della massima)
+## che ogni mostro aveva quando l'attacco è partito.
+var _felled_at_once: int = 0
+var _life_before: PackedFloat32Array = []
+var _specials: int = 0
+var _special_share: float = -1.0
+var _stands: int = 0
+## Il solo ordine che dà ("" = quello che gli pare meglio).
+var _only_order: String = ""
+## Quante volte una mossa ha usato l'ordine di classe, e quante azioni sono state
+## attacchi base (su quante).
+var _boosts: PackedStringArray = []
+var _paid: int = 0
+var _bases: int = 0
+var _actions: int = 0
+var _orders_of: Dictionary[String, int] = {}
+## Interventi: quante volte ogni mossa era fra le voci e quante è stata scelta,
+## e le scelte per etichetta (Difende, Assiste, Devia, Soccorre).
+var _helps_offered: Dictionary[String, int] = {}
+var _helps_picked: Dictionary[String, int] = {}
+var _styles_picked: Dictionary[String, int] = {}
 
 
 func _ready() -> void:
+	CONFIG.set(&"interventions", true)
 	seed(1)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--duels="):
@@ -48,25 +91,69 @@ func _ready() -> void:
 			_power = arg.trim_prefix("--power=").to_float()
 		elif arg.begins_with("--seed="):
 			seed(arg.trim_prefix("--seed=").to_int())
-	print("Equilibrio: boss %d di vita, Potenza %.2f, %d duelli per riga" % [roundi(_boss_hp), _power, _duels])
-	# [nome, quanto para, quanto schiva]
-	for way: Array in [["non si difende", 0.0, 0.0], ["schiva metà dei colpi", 0.0, 0.5], ["schiva quasi tutto", 0.0, 0.9], ["para metà dei colpi", 0.5, 0.0], ["para quasi tutto", 0.9, 0.0]]:
-		_play_many(way[0], way[1], way[2])
+		elif arg.begins_with("--squad="):
+			_count = arg.trim_prefix("--squad=").to_int()
+		elif arg.begins_with("--way="):
+			_way = arg.trim_prefix("--way=").to_int()
+		elif arg.begins_with("--ring="):
+			_ring_skill = arg.trim_prefix("--ring=").to_float()
+		elif arg == "--no-orders":
+			CONFIG.set(&"orders", false)
+		elif arg.begins_with("--only-order="):
+			_only_order = arg.trim_prefix("--only-order=")
+		elif arg.begins_with("--class-order="):
+			for data: ClassData in CLASSES:
+				data.duel_order.amount = arg.trim_prefix("--class-order=").to_float()
+		elif arg.begins_with("--focus-order="):
+			for order: DuelOrderData in CONFIG.tamer_orders:
+				if order.kind == DuelOrderData.Kind.FOCUS:
+					order.amount = arg.trim_prefix("--focus-order=").to_float()
+		elif arg.begins_with("--hit="):
+			CONFIG.set(&"monster_hit_by_squad", PackedFloat32Array([arg.trim_prefix("--hit=").to_float()]))
+		elif arg.begins_with("--set="):
+			for pair: String in arg.trim_prefix("--set=").split(","):
+				if pair.begins_with("special:"):
+					_special_share = pair.get_slice(":", 1).to_float()
+				else:
+					CONFIG.set(pair.get_slice(":", 0), pair.get_slice(":", 1).to_float())
+	print("Equilibrio: boss %d di vita, Potenza %.2f, %d mostri, %d duelli per riga" % [roundi(_boss_hp), _power, _count, _duels])
+	for way: int in 3:
+		if _way < 0 or _way == way:
+			_play_many(["non interviene mai", "interviene a caso", "sceglie bene"][way], way)
 	var names: Array = _best_of.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return _best_of[a] > _best_of[b])
 	print("Colpi più grossi (in parte della vita del boss):")
 	for k: int in mini(12, names.size()):
 		print("  %s: %d (%.0f%%)" % [names[k], _best_of[names[k]], 100.0 * _best_of[names[k]] / _boss_hp])
+	_print_helps()
+	print("Ordini dati: %s" % str(_orders_of))
+	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
 
-func _play_many(title: String, parry: float, dodge: float) -> void:
+# Serve a vedere se un intervento è sempre il migliore, o se uno non serve mai.
+func _print_helps() -> void:
+	var titles: Array = _helps_offered.keys().filter(func(title: String) -> bool: return _helps_offered[title] >= 15)
+	var share: Callable = func(title: String) -> float: return float(_helps_picked.get(title, 0)) / _helps_offered[title]
+	titles.sort_custom(func(a: String, b: String) -> bool: return share.call(a) > share.call(b))
+	var lines: PackedStringArray = []
+	for title: String in titles:
+		lines.append("%s %d%%" % [title, roundi(100.0 * share.call(title))])
+	print("Interventi scelti quando si potevano scegliere: %s" % ", ".join(lines))
+	print("Interventi per etichetta: %s" % str(_styles_picked))
+
+
+func _play_many(title: String, way: int) -> void:
+	_knocked_out = 0
+	_felled_at_once = 0
+	_specials = 0
+	_stands = 0
 	var rounds: PackedInt32Array = []
 	var lost_rounds: PackedInt32Array = []
 	var wins: int = 0
 	for k: int in _duels:
-		var won: bool = _play(parry, dodge)
+		var won: bool = _play(way)
 		if won:
 			wins += 1
 			rounds.append(_duel._round)
@@ -74,7 +161,10 @@ func _play_many(title: String, parry: float, dodge: float) -> void:
 			lost_rounds.append(_duel._round)
 	rounds.sort()
 	lost_rounds.sort()
-	print("  %s: vinti %d%%, giri per vincere %s, giri quando si perde %s" % [title, roundi(100.0 * wins / _duels), _spread(rounds), _spread(lost_rounds)])
+	var total: float = 0.0
+	for value: int in rounds:
+		total += value
+	print("  %s: vinti %d%%, media %.2f giri, giri per vincere %s, giri quando si perde %s, KO per duello %.2f (di colpo %.2f), speciali %.2f, ultime salvezze %.2f" % [title, roundi(100.0 * wins / _duels), total / maxi(rounds.size(), 1), _spread(rounds), _spread(lost_rounds), float(_knocked_out) / _duels, float(_felled_at_once) / _duels, float(_specials) / _duels, float(_stands) / _duels])
 
 
 # Il quarto più corto, il mezzo e il quarto più lungo.
@@ -84,11 +174,14 @@ func _spread(values: PackedInt32Array) -> String:
 	return "%d / %d / %d" % [values[values.size() / 4], values[values.size() / 2], values[values.size() * 3 / 4]]
 
 
-func _play(parry: float, dodge: float) -> bool:
+func _play(way: int) -> bool:
 	if _duel != null:
 		_duel.free()
 	var boss: BossData = BOSS.duplicate() as BossData
 	boss.max_hp = _boss_hp
+	if _special_share >= 0.0:
+		boss.special = boss.special.duplicate() as BossAttackData
+		boss.special.tamer_life_share = _special_share
 	_duel = DuelSystem.new()
 	_duel.config = CONFIG
 	_duel.chart = CHART
@@ -96,17 +189,41 @@ func _play(parry: float, dodge: float) -> bool:
 	_duel.all_out = ALL_OUT
 	add_child(_duel)
 	_duel.set_process(false)
-	_rings.clear()
+	_ring_left = -1.0
 	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
 		_roles = roles
 		_closes = closes)
-	_duel.choices_offered.connect(func(fighter: int, names: PackedStringArray, _e: Array[TypeData], _c: PackedFloat32Array, damages: PackedInt32Array, _m: PackedInt32Array, usable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
+	_duel.choices_offered.connect(func(fighter: int, names: PackedStringArray, _e: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, usable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
 		_fighter = fighter
 		_names = names
 		_damages = damages
+		_costs = costs
+		_matchups = matchups
 		_usable = usable)
 	_duel.support_targets_offered.connect(func(_f: int, _c: int, _n: PackedStringArray, usable: PackedByteArray) -> void: _targets = usable)
-	_duel.hit_incoming.connect(func(_h: int, seconds: float, _c: Color) -> void: _rings.append(seconds))
+	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
+		_helper = fighter
+		_rows = rows)
+	_duel.interveners_changed.connect(func(can: PackedByteArray, _done: PackedByteArray, _current: int) -> void: _can_help = can)
+	_duel.tamer_ring_started.connect(func(ring: DuelSystem.Ring, seconds: float, _c: Color) -> void:
+		_ring_left = seconds if randf() < _ring_skill else -1.0
+		if ring == DuelSystem.Ring.SPECIAL:
+			_specials += 1
+		else:
+			_stands += 1)
+	_duel.boss_attack_started.connect(func(_attack: BossAttackData, _index: int) -> void:
+		_life_before = []
+		for k: int in _count:
+			_life_before.append(_duel.fighter_life(k) / _duel.fighter_max_life(k)))
+	_duel.fighter_knocked_out.connect(func(fighter: int) -> void:
+		_knocked_out += 1
+		_felled_at_once += int(fighter < _life_before.size() and _life_before[fighter] >= 0.9))
+	_duel.choice_boosts_offered.connect(func(texts: PackedStringArray) -> void: _boosts = texts.duplicate())
+	_duel.action_confirmed.connect(func(_f: int, choice: int, _e: TypeData, _h: bool) -> void:
+		_actions += 1
+		_bases += 1 if choice == 0 else 0
+		if choice < _boosts.size() and not _boosts[choice].is_empty():
+			_paid += 1)
 	_duel.action_resolved.connect(func(who: int, choice: int, _e: TypeData, damage: int, _m: int) -> void:
 		var moves: Array[TechniqueData] = _duel._setup.fighters[who].moves
 		if choice > 0 and choice <= moves.size():
@@ -122,38 +239,87 @@ func _play(parry: float, dodge: float) -> bool:
 		match _duel._state:
 			DuelSystem._State.CHOOSING:
 				_choose()
+			DuelSystem._State.ORDERING:
+				_order()
+			DuelSystem._State.INTERVENING:
+				_intervene(way)
 			DuelSystem._State.TARGETING:
 				_duel.on_support_target_chosen(_target())
 			_:
-				_tick(parry, dodge)
+				_tick()
 	return _duel._boss_hp <= 0
 
 
-func _tick(parry: float, dodge: float) -> void:
-	for i: int in _rings.size():
-		_rings[i] -= STEP
-	if not _rings.is_empty() and _rings[0] <= STEP:
-		_rings.remove_at(0)
-		var luck: float = randf()
-		if luck < parry:
+func _tick() -> void:
+	if _ring_left >= 0.0:
+		_ring_left -= STEP
+		if _ring_left <= STEP:
+			_ring_left = -1.0
 			_duel.on_parry_pressed()
-		elif luck < parry + dodge:
-			_duel.on_dodge_pressed()
 	_duel.advance(STEP)
 
 
-# Tre linee a caso, allo stadio 3, con le loro mosse (quelle che nel gioco
+# Nel turno del boss: 0 = incassa sempre, 1 = a caso, 2 = guarda cosa promettono
+# le carte di tutti e prende la migliore.
+func _intervene(way: int) -> void:
+	if way == 0:
+		_duel.on_action_chosen(0)
+		return
+	var picks: Array[Vector2i] = []
+	var scores: PackedFloat32Array = []
+	var first: int = _helper
+	for k: int in _can_help.count(1):
+		for choice: int in range(1, _rows.size()):
+			if _rows[choice].usable:
+				_helps_offered[_rows[choice].title] = _helps_offered.get(_rows[choice].title, 0) + 1
+				picks.append(Vector2i(_helper, choice))
+				scores.append(_worth(_rows[choice].outcome))
+		_duel.on_fighter_selected(1)
+	var pick: Vector2i = Vector2i(first, 0)
+	if way == 1 and not picks.is_empty():
+		pick = picks.pick_random()
+	elif way == 2:
+		# Incassare lascia libero un mostro: conviene se restano attacchi e il
+		# guadagno è poco.
+		var best: float = _worth(_rows[0].outcome) + (8.0 if _duel._attacks_left > 0 and _can_help.count(1) == 1 else 0.0)
+		for k: int in picks.size():
+			if scores[k] > best:
+				best = scores[k]
+				pick = picks[k]
+	for k: int in _count:
+		if _helper != pick.x:
+			_duel.on_fighter_selected(1)
+	if pick.y > 0:
+		var style: String = DuelIntervention.STYLE_NAMES[_rows[pick.y].style]
+		_styles_picked[style] = _styles_picked.get(style, 0) + 1
+		_helps_picked[_rows[pick.y].title] = _helps_picked.get(_rows[pick.y].title, 0) + 1
+	_duel.on_action_chosen(pick.y)
+
+
+# Quanto è buono un esito: vita persa in parte della massima, KO, danno.
+func _worth(outcome: DuelInterventions.Outcome) -> float:
+	var worth: float = outcome.boss_damage * 0.25 + (25.0 if outcome.topples else 0.0)
+	for target: int in _count + 1:
+		var full: float = 100.0 if target == 0 else _duel.fighter_max_life(target - 1)
+		var gain: int = (outcome.heals.get(target, 0) as int) - (outcome.losses.get(target, 0) as int)
+		worth += (100.0 * gain + 50.0 * (outcome.shields.get(target, 0) as int)) / full
+	for target: int in outcome.falls:
+		worth -= 300.0 if target == 0 else 80.0
+	return worth - (60.0 if outcome.rescuer >= 0 else 0.0)
+
+
+# Linee a caso, allo stadio 3, con le loro mosse (quelle che nel gioco
 # possono avere), Focus e carica di fine partita.
 func _squad() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	var pool: Array = Array(LINES)
 	pool.shuffle()
 	var fighters: Array[DuelFighter] = []
-	for k: int in 3:
+	for k: int in _count:
 		var fighter: DuelFighter = DuelFighter.new()
 		fighter.monster = load("res://data/monsters/%s.tres" % pool[k])
 		fighter.stage = 3
-		fighter.power_multiplier = _power
+		fighter.power_multiplier = _power * _class().monster_damage_multiplier
 		fighter.line_share = randf_range(0.0, 0.6)
 		fighter.moves = _moves_of(fighter.monster)
 		fighters.append(fighter)
@@ -162,6 +328,7 @@ func _squad() -> DuelSetup:
 	setup.tamer_max_hp = 100
 	setup.focus = 60.0
 	setup.all_out_charge = 40.0
+	setup.tamer_class = _class()
 	return setup
 
 
@@ -188,18 +355,84 @@ func _moves_of(monster: MonsterData) -> Array[TechniqueData]:
 	return out
 
 
+# Dà l'ordine del giro, se ce n'è uno che serve (kinds, dal più importante).
+# Torna vero se l'ha dato.
+func _give(kinds: Array[DuelOrderData.Kind]) -> bool:
+	if not _duel._orders.can_order():
+		return false
+	var rows: Array[DuelOrders.Row] = _duel._orders.rows()
+	# Un ordine solo (Soccorri e All-Out sempre).
+	if not _only_order.is_empty():
+		var barred: DuelOrderData.Kind = _class_kind() if _only_order == "focus" else DuelOrderData.Kind.FOCUS
+		kinds = kinds.filter(func(kind: DuelOrderData.Kind) -> bool: return kind != barred)
+	for kind: DuelOrderData.Kind in kinds:
+		for k: int in rows.size():
+			# Passare un elemento a cui il boss resiste non serve.
+			if kind == DuelOrderData.Kind.SAME_ELEMENT and _duel._matchup(_duel._orders.last_element) < 0:
+				continue
+			if rows[k].usable and rows[k].order != null and rows[k].order.kind == kind:
+				_duel.on_fighter_picked(_count)
+				_duel.on_action_chosen(k)
+				_orders_of[rows[k].title] = (_orders_of.get(rows[k].title, 0) as int) + 1
+				return true
+	return false
+
+
+# I mostri hanno finito: un ordine se serve, altrimenti si passa.
+func _order() -> void:
+	if not _give([DuelOrderData.Kind.ALL_OUT, DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.FOCUS]):
+		_duel.on_action_chosen(_duel._orders.rows().size() - 1)
+
+
 # Come una persona attenta ma non perfetta: prima guarda se qualcuno chiude;
 # poi spende il Focus, preparando chi può preparare.
+# L'ordine di classe lo dà quando sa di usarlo; se non serve, si concentra.
 func _choose() -> void:
-	if _duel._charge >= _duel.all_out.charge_max:
+	if _duel.is_all_out_full() and not _duel._orders.given:
 		_duel.on_all_out_chosen()
 		return
-	var best_fighter: int = -1
-	var best_choice: int = 0
-	var best: float = -1.0
-	for k: int in 3:
+	if _give([DuelOrderData.Kind.RESCUE]):
+		return
+	var pick: Vector3i = _best_pick(_duel._focus)
+	# "Stesso elemento" paga la mossa: serve anche quando il Focus non basta.
+	if _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
+		return
+	if _class_pays(pick) and _give([_class_kind()]):
+		return
+	if _duel._focus < 25.0 and _give([DuelOrderData.Kind.FOCUS]):
+		return
+	# Con "Tutti insieme" il colpo più forte si tiene per ultimo, col suo Focus.
+	var active: DuelOrderData = _duel._orders.active
+	if active != null and active.kind == DuelOrderData.Kind.LAST_BOOST and _duel._acted.count(0) > 1:
+		var other: Vector3i = _best_pick(_duel._focus - pick.z, pick.x)
+		if other.x >= 0:
+			pick = other
+	_duel.on_fighter_picked(pick.x)
+	var title: String = _names[pick.y]
+	_uses_of[title] = (_uses_of.get(title, 0) as int) + 1
+	_duel.on_action_chosen(pick.y)
+
+
+# Vero se l'ordine di classe, dato adesso, lo userebbe la mossa che sta per fare.
+func _class_pays(pick: Vector3i) -> bool:
+	if pick.y == 0:
+		return false
+	match _class_kind():
+		DuelOrderData.Kind.WEAK_NOTCHES:
+			return _best_matchup > 0
+		DuelOrderData.Kind.LAST_BOOST:
+			return _duel._acted.count(1) == 0
+	return true
+
+
+# La scelta migliore di tutti spendendo al massimo budget: (mostro, voce, costo).
+# but = un mostro da saltare. x = -1: nessuna.
+func _best_pick(budget: float, but: int = -1) -> Vector3i:
+	var out: Vector3i = Vector3i(-1, 0, 0)
+	var best: float = -INF
+	for k: int in _count:
 		for choice: int in _usable.size():
-			if _usable[choice] == 0:
+			if _usable[choice] == 0 or _fighter == but or _costs[choice] > maxf(budget, 0.0):
 				continue
 			var score: float = _damages[choice] + randf_range(0.0, 12.0)
 			if choice > 0 and choice < _roles.size():
@@ -211,16 +444,25 @@ func _choose() -> void:
 					score -= 15.0
 			if score > best:
 				best = score
-				best_fighter = _fighter
-				best_choice = choice
+				out = Vector3i(_fighter, choice, roundi(_costs[choice]))
+				_best_matchup = _matchups[choice]
+		_next_monster()
+	return out
+
+
+# Il prossimo mostro che deve agire, saltando il domatore.
+func _next_monster() -> void:
+	_duel.on_fighter_selected(1)
+	if _duel._state == DuelSystem._State.ORDERING:
 		_duel.on_fighter_selected(1)
-	for k: int in 3:
-		if _fighter == best_fighter:
-			break
-		_duel.on_fighter_selected(1)
-	var title: String = _names[best_choice]
-	_uses_of[title] = (_uses_of.get(title, 0) as int) + 1
-	_duel.on_action_chosen(best_choice)
+
+
+func _class_kind() -> DuelOrderData.Kind:
+	return _class().duel_order.kind
+
+
+func _class() -> ClassData:
+	return CLASSES[clampi(_count, 2, 4) - 2]
 
 
 func _target() -> int:

@@ -27,3 +27,8 @@ func _paint() -> void:
 	var x: float = _title(Vector2.ZERO, line, text_size, CREAM)
 	if mine:
 		_title(Vector2(x + 16.0, 0.0), "tocca a te", text_size, color)
+	elif state.with_help and not state.attack_line().is_empty():
+		_lay(config.banner_at + Vector2(3.0, text_size * 0.98), -2.0)
+		var under: float = ElectricUi.text_width(ElectricUi.small_font(), state.attack_line(), 25, 0.5)
+		_slab(Rect2(-60.0, -23.0, under + 82.0, 32.0), Color(INK, 0.88), 8.0)
+		_small(Vector2.ZERO, state.attack_line(), 25, color.lightened(0.35))

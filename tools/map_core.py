@@ -3,8 +3,9 @@
 Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
 (Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
 curve morbide, distanze, punti vietati, pendenze, regioni collegate, altezze
-in un punto, la linea dove ci si ferma, il tetto di terreno e rocce, luce cotta del
-rilievo, scrittura dei file per Godot (PNG delle altezze, PNG a tre canali e .tres).
+in un punto, la linea dove ci si ferma, la griglia di dove si puo' stare, il
+tetto di terreno e rocce, luce cotta del rilievo, scrittura dei file per Godot
+(PNG delle altezze, PNG a tre canali e .tres).
 Le rocce sono in map_rocks.py.
 
 Assi: x cresce verso est, z verso sud (verso la camera). Le altezze sono una
@@ -368,6 +369,20 @@ def stop_line(build, step):
     if len(line) < 3:
         return np.empty((0, 2))
     return np.array([place[:2] for place in walk_polyline(list(map(tuple, line)), step, closed=True)])
+
+
+def walk_grid(build):
+    """Dove si puo' stare, un byte per ognuna delle altezze: 0 dentro la linea dove ci si
+    ferma, 1 oltre (o sopra). Senza bordo si sta dappertutto. I valori 2 (roccia) e 3
+    (acqua) sono riservati: per ora qui non ci sono."""
+    x, z = grid_points(build.rect, build.cell)
+    grid = np.zeros(x.shape, dtype=np.uint8)
+    line = stop_line(build, build.cell)
+    if len(line):
+        depth = polygon_depth(line)
+        for row in range(len(grid)):  # una riga alla volta: tutte insieme non stanno in memoria
+            grid[row] = depth(x[row], z[row]) <= 0.0
+    return grid
 
 
 # ---------------------------------------------------------------------------

@@ -25,10 +25,17 @@ enum When {
 	LIFE_HIGH,  ## chi la usa ha più di "share" della vita
 	FIRST_ACTION,  ## prima azione del turno
 	LAST_ACTION,  ## ultima azione del turno
-	PARRIED,  ## colpi parati nell'ultimo turno del boss
+	PARRIED,  ## interventi nell'ultimo turno del boss (coi tasti a tempo di prima: colpi parati)
 	LIFE_LOST,  ## vita persa dalla squadra nell'ultimo turno del boss
 	LINE,  ## tacche della meccanica di chi la usa
 	HOOKED,  ## il boss è all'amo
+	# Solo per gli interventi (DuelInterventionPart).
+	SINGLE_HIT,  ## l'attacco ha un colpo solo
+	MANY_HITS,  ## quanti colpi ha l'attacco, se sono più di uno
+	FIRST_INTERVENTION,  ## nessuno è ancora intervenuto in questo turno del boss
+	INTERVENED,  ## quanti interventi ci sono già stati in questo turno del boss
+	LAST_ATTACK,  ## è l'ultimo attacco del turno
+	CREATURES,  ## creature in campo
 }
 
 @export var when: When = When.BURN

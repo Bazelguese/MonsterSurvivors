@@ -46,6 +46,9 @@ signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
 ## confermato e quanti sono deboli, come si leggevano mirando (per la
 ## presentazione della costellazione, 2026-12-22).
 signal aim_counted(slot: int, count: int, weak_count: int)
+## Colpi legati: la mossa che si mira e i suoi punti, non allargati (slot -1 =
+## non si mira più). Solo con links_config.
+signal aim_moved(slot: int, a: Vector2, b: Vector2)
 
 const FILL_ALPHA: float = 0.3
 const OUTLINE_ALPHA: float = 0.95
@@ -77,8 +80,13 @@ const STAGGER_EMPTY: Color = Color(0.12, 0.12, 0.2, 0.85)
 ## Il riquadro dei dati: distanza dal bordo destro e dall'alto, in pixel.
 const CARD_RIGHT: float = 90.0
 const CARD_TOP: float = 360.0
+## Coi colpi legati la coda può avere quattro posti: il riquadro sta più giù.
+const CARD_TOP_LINKS: float = 376.0
 ## Sotto questa distanza la mira non si considera spostata (per il fantasma).
 const MOVE_EPSILON: float = 0.01
+## Una linea o un cono lunghi al più così non colpiscono nessuno (la stessa
+## misura con cui l'orda scarta il colpo vero).
+const NO_LENGTH: float = 0.0001
 ## Veste Elettrico: quanto ci mette la stella a cadere sul punto mirato, quanto
 ## velocemente il cerchio insegue la mira, larghezza del riquadro e del foglietto.
 const FALL_SECONDS: float = 0.4
@@ -96,6 +104,12 @@ const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
 @export var show_ghost: bool = false
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La forma della mappa: la mira si ferma sulla linea su cui ci si ferma
+## (vuoto, o senza quella linea = nessun bordo).
+@export var map_shape: MapShape
+## Colpi legati: l'area si disegna alla misura che avrà davvero nella raffica.
+## Vuoto: quella di sempre.
+@export var links_config: LinksConfig
 
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _overlay: Control = %Overlay
@@ -128,6 +142,14 @@ var _aim_b: Vector2 = Vector2.ZERO
 var _ghost_sent: bool = false
 var _ghost_a: Vector2 = Vector2.ZERO
 var _ghost_b: Vector2 = Vector2.ZERO
+# Colpi legati: la gemma di ogni tecnica (vuoto = nessuna).
+var _gems: Array[MoveGemData] = []
+# Colpi legati: le mosse in coda e quella mirata come partirebbero (slot ->
+# copia della Squadra), e le stesse alla misura vera (slot -> copia cresciuta).
+var _planned: Dictionary = {}
+var _grown: Dictionary = {}
+# A quanti nemici arriva ognuna, fili compresi (slot -> numero; solo chi colpisce).
+var _reach: Dictionary = {}
 # Aree delle tecniche in coda (slot -> [a, b]).
 var _queued: Dictionary = {}
 # Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
@@ -171,11 +193,14 @@ func _process(delta: float) -> void:
 	if _chosen == -1:
 		_open = 0.0
 		return
-	var technique: TechniqueData = _techniques[_chosen]
-	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
+	var technique: TechniqueData = drawn_move(_chosen)
 	var target: Array = _target_for(_chosen)
-	var a: Vector2 = target[0]
-	var b: Vector2 = target[1]
+	_aim_a = target[0]
+	_aim_b = target[1]
+	if links_config != null:
+		aim_moved.emit(_chosen, _aim_a, _aim_b)
+	var a: Vector2 = _aim_a
+	var b: Vector2 = _drawn_end(_chosen, _aim_a, _aim_b)
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ)
 	var fill: float = lerpf(AIM_FILL_LOW, AIM_FILL_HIGH, pulse)
 	var border: float = lerpf(AIM_BORDER_LOW, AIM_BORDER_HIGH, pulse)
@@ -201,9 +226,25 @@ func _process(delta: float) -> void:
 		_send_ghost(technique, a, b)
 
 
+## La tecnica coi numeri che avrà nella raffica: quella in campo, o coi colpi
+## legati la copia cresciuta.
+func drawn_move(slot: int) -> TechniqueData:
+	return _grown.get(slot, _techniques[slot]) if links_config != null else _techniques[slot]
+
+
+# Dove finisce il disegno di una tecnica mirata da a a b: linee e coni cresciuti
+# arrivano più lontano.
+func _drawn_end(slot: int, a: Vector2, b: Vector2) -> Vector2:
+	if links_config == null or not _grown.has(slot):
+		return b
+	return (_planned[slot] as TechniqueData).forecast.far_end(_planned[slot], _grown[slot], a, b)
+
+
 # Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
 # CIRCLE: a = b = centro, dentro la gittata. LINE e CONE: a = mostro, b = punto
 # alla gittata verso il cursore. Senza mira: a = b = mostro.
+# Con una mappa niente esce dal suo bordo: il centro del cerchio va nel punto più
+# vicino della linea, la linea e il cono finiscono dove la incontrano.
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
@@ -211,12 +252,27 @@ func _target_for(slot: int) -> Array:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
+			if map_shape != null:
+				center = _within_map(monster, center, technique.attack_range)
 			return [center, center]
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
-			return [monster, monster + direction * technique.attack_range]
+			var end: Vector2 = monster + direction * technique.attack_range
+			if map_shape != null:
+				end = map_shape.clipped(monster, end)
+			return [monster, end]
 	return [monster, monster]
+
+
+# Il centro di un cerchio, tenuto nella mappa. Dove il bordo fa una rientranza il punto
+# più vicino può essere più lontano della gittata: allora ci si ferma dove il tiro
+# dritto incontra il bordo.
+func _within_map(monster: Vector2, center: Vector2, reach: float) -> Vector2:
+	var near: Vector2 = map_shape.nearest_inside(center)
+	if near != center and near.distance_to(monster) > reach:
+		return map_shape.clipped(monster, center)
+	return near
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -257,6 +313,34 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	for slot: int in _queued.keys():
 		if not slots.has(slot):
 			_queued.erase(slot)
+
+
+## Da collegare al segnale technique_gems_changed della squadra: danno e ricarica
+## scritti nel riquadro tengono conto del prezzo della gemma.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_gems = gems
+
+
+## Da collegare al segnale link_forecast_changed della squadra.
+func on_link_forecast_changed(moves: Array[TechniqueData], _link_gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
+	_planned.clear()
+	_grown.clear()
+	_reach.clear()
+	for move: TechniqueData in moves:
+		_planned[move.forecast.slot] = move
+
+
+## Da collegare al segnale link_preview_changed dell'orda: di quanto cresce ogni
+## mossa e quanti ne prende, nell'ordine dell'ultima previsione della squadra.
+func on_link_preview_changed(reach: PackedInt32Array, _broken: PackedByteArray, scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
+	if links_config == null:
+		return
+	var slots: Array = _planned.keys()
+	for k: int in mini(slots.size(), scales.size()):
+		var move: TechniqueData = _planned[slots[k]]
+		_grown[slots[k]] = move.forecast.grown(move, scales[k], links_config)
+		if move.strikes_at_launch():
+			_reach[slots[k]] = reach[k]
 
 
 ## Da collegare al segnale choice_cancelled della ruota.
@@ -300,26 +384,39 @@ func elite_preview_text() -> String:
 func _stop_aiming() -> void:
 	_chosen = -1
 	_aim_ready = false
+	_forget_aimed()
+	if _area_active:
+		_area_active = false
+		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
+	if links_config != null:
+		aim_moved.emit(-1, Vector2.ZERO, Vector2.ZERO)
+	if _ghost_sent:
+		_ghost_sent = false
+		aim_technique_changed.emit(null, Vector2.ZERO, Vector2.ZERO)
+
+
+# Nessun nemico mirato: né conteggi né segni.
+func _forget_aimed() -> void:
 	_enemy_count = 0
+	_weak_count = 0
+	_resist_count = 0
+	_reaction_count = 0
 	_weak_marks = PackedVector2Array()
 	_resist_marks = PackedVector2Array()
 	_elite_positions = PackedVector2Array()
 	_elite_staggers = PackedInt32Array()
 	_elite_maxes = PackedInt32Array()
 	_elite_weak = PackedByteArray()
-	if _area_active:
-		_area_active = false
-		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
-	if _ghost_sent:
-		_ghost_sent = false
-		aim_technique_changed.emit(null, Vector2.ZERO, Vector2.ZERO)
 
 
 func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
 	_area_active = active
-	_aim_a = a
-	_aim_b = b
-	aim_area_changed.emit(active, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
+	# Un mostro sul bordo che mira in fuori: l'area è un punto. All'orda si dice
+	# che non c'è, se no senza una direzione segnerebbe tutti.
+	var hits_nobody: bool = shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] and a.distance_to(b) <= NO_LENGTH
+	if hits_nobody:
+		_forget_aimed()
+	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
 # Il fantasma si aggiorna solo quando la mira si sposta davvero.
@@ -336,7 +433,7 @@ func _send_ghost(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
 # disegna il sistema AttackEffects.
 func _draw_queued() -> void:
 	for slot: int in _queued:
-		_draw_area(_techniques[slot], _queued[slot][0], _queued[slot][1], FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
+		_draw_area(drawn_move(slot), _queued[slot][0], _drawn_end(slot, _queued[slot][0], _queued[slot][1]), FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
 
 
 func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, border: float, strength: float) -> void:
@@ -399,7 +496,8 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 # anelli che volano dal mostro al punto mirato col filo che li lega, per linee
 # e coni il contorno che brilla e le frecce che corrono; la stella cade sul punto.
 func _draw_electric_area(camera: Camera3D) -> void:
-	var technique: TechniqueData = _techniques[_chosen]
+	var technique: TechniqueData = drawn_move(_chosen)
+	var end: Vector2 = _drawn_end(_chosen, _aim_a, _aim_b)
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
@@ -418,8 +516,8 @@ func _draw_electric_area(camera: Camera3D) -> void:
 			ElectricUi.link(_overlay, from, target, tint, 3.0, 0.9)
 			ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
-			var direction: Vector2 = (_aim_b - _aim_a).normalized() if _aim_a.distance_to(_aim_b) > 0.001 else Vector2.UP
-			var length: float = _aim_a.distance_to(_aim_b) * grow
+			var direction: Vector2 = (end - _aim_a).normalized() if _aim_a.distance_to(end) > 0.001 else Vector2.UP
+			var length: float = _aim_a.distance_to(end) * grow
 			var edge: PackedVector2Array
 			if technique.shape == TechniqueData.Shape.LINE:
 				edge = GroundShapes.strip_points(_aim_a, _aim_a + direction * length, technique.width)
@@ -513,21 +611,24 @@ func _draw_resist_mark(at: Vector2) -> void:
 	_overlay.draw_line(at + Vector2(-s * 0.55, 0.0), at + Vector2(s * 0.55, 0.0), Color.BLACK, 3.0)
 
 
-# Il riquadro a destra, sotto la coda: il nome della
-# tecnica in un riquadro inclinato del suo colore, sotto un foglietto bianco con
-# chi la lancia, cosa fa, quanti nemici prende e gli élite.
-func _draw_card(_camera: Camera3D) -> void:
+## Quanto sta in basso il riquadro della mira.
+func card_top() -> float:
+	return CARD_TOP_LINKS if links_config != null else CARD_TOP
+
+
+## Le scritte del foglietto sotto il nome: [testo, grandezza, colore].
+func card_lines() -> Array:
 	var technique: TechniqueData = _techniques[_chosen]
 	var owner: MonsterData = _owners[_chosen]
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var small: Font = ElectricUi.small_font()
 	var note_width: float = PLATE_WIDTH - NOTE_INSET
-	var lines: Array = []  # [testo, grandezza, colore]
+	var lines: Array = []
 	var owner_name: String = _names[_owner_slots[_chosen]] if _owner_slots[_chosen] < _names.size() else owner.display_name
 	lines.append(["%s  ·  %s" % [owner_name.to_upper(), technique.type.display_name.to_upper()], 18, tint.darkened(0.4)])
 	# La riga dei dati va a capo tra un dato e l'altro se non ci sta.
 	var row: String = ""
-	for part: String in TechniqueInfo.describe(technique).split(" · ", false):
+	for part: String in _detail_of(technique).split(" · ", false):
 		var longer: String = part if row == "" else row + " · " + part
 		if row != "" and small.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > note_width - 60.0:
 			lines.append([row, 19, ElectricUi.style().black])
@@ -537,7 +638,12 @@ func _draw_card(_camera: Camera3D) -> void:
 	if row != "":
 		lines.append([row, 19, ElectricUi.style().black])
 	if _area_active:
-		lines.append(["%d colpiti" % _enemy_count, 24, ElectricUi.style().black])
+		# Coi colpi legati lo stesso numero della coda: anche chi si prende lungo i
+		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
+		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
+		lines.append(["%d colpiti" % taken, 24, ElectricUi.style().black])
+		if taken != _enemy_count:
+			lines.append(["%d nell'area" % _enemy_count, 20, NOTE_RESIST])
 		if _weak_count > 0:
 			lines.append(["✦ %d a terra (deboli)" % _weak_count, 22, NOTE_WEAK])
 		lines.append_array(_elite_lines())
@@ -545,6 +651,18 @@ func _draw_card(_camera: Camera3D) -> void:
 			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 22, NOTE_REACT])
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 20, NOTE_RESIST])
+	return lines
+
+
+# Il riquadro a destra, sotto la coda: il nome della
+# tecnica in un riquadro inclinato del suo colore, sotto un foglietto bianco con
+# chi la lancia, cosa fa, quanti nemici prende e gli élite.
+func _draw_card(_camera: Camera3D) -> void:
+	var technique: TechniqueData = _techniques[_chosen]
+	var tint: Color = ElectricUi.vivid(technique.type.color)
+	var small: Font = ElectricUi.small_font()
+	var note_width: float = PLATE_WIDTH - NOTE_INSET
+	var lines: Array = card_lines()
 	for line: Array in lines:
 		line[1] = ElectricUi.fit(small, line[0], line[1], note_width - 60.0, 0.5, 12)
 	var note_height: float = 22.0
@@ -556,7 +674,7 @@ func _draw_card(_camera: Camera3D) -> void:
 	# in sviluppo c'è l'overlay di debug.
 	var view: Vector2 = _overlay.size
 	var x: float = view.x - PLATE_WIDTH - CARD_RIGHT
-	var y: float = minf(CARD_TOP, view.y - height - 130.0)
+	var y: float = minf(card_top(), view.y - height - 130.0)
 	var open: float = 1.0 - pow(1.0 - _open, 3.0)
 	var plate: Rect2 = Rect2(x, y, PLATE_WIDTH * open, PLATE_HEIGHT)
 	ElectricUi.panel(_overlay, plate, tint, true)
@@ -579,7 +697,9 @@ func _draw_card(_camera: Camera3D) -> void:
 # Una riga con quello che fa la tecnica (la scrive TechniqueInfo, condivisa
 # con la lista del Focus); resta qui perché la usano anche le scene di prova.
 func _detail_of(technique: TechniqueData) -> String:
-	return TechniqueInfo.describe(technique)
+	var slot: int = _techniques.find(technique)
+	var gem: MoveGemData = _gems[slot] if links_config != null and slot >= 0 and slot < _gems.size() else null
+	return TechniqueInfo.describe(technique, null, gem)
 
 
 func _number(value: float) -> String:

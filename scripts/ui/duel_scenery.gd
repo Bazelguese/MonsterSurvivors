@@ -63,6 +63,9 @@ var _banks: Array[MeshInstance3D] = []
 ## Quanto è rosso il cielo (0-1), e chi si tinge con lui.
 var _rage: float = 0.0
 var _raging: Tween
+## Quanto è buio (0-1): il boss prepara l'attacco speciale.
+var _dark: float = 0.0
+var _darkening: Tween
 var _sky_materials: Array[ShaderMaterial] = []
 
 
@@ -78,6 +81,7 @@ func build(config: DuelStageConfig) -> void:
 	_banks.clear()
 	_sky_materials.clear()
 	_rage = 0.0
+	_dark = 0.0
 	_planted_turn = config.choice_shot.turn
 	_build_sky(config)
 	_build_ground(config)
@@ -128,6 +132,27 @@ func set_rage(amount: float, seconds: float) -> void:
 	_raging.tween_method(_show_rage, _rage, amount, seconds)
 
 
+## Il cielo e le colline si scuriscono (1 = quasi neri) in seconds secondi.
+func set_dark(amount: float, seconds: float) -> void:
+	if _darkening != null and _darkening.is_valid():
+		_darkening.kill()
+	if seconds <= 0.0 or not is_inside_tree():
+		_show_dark(amount)
+		return
+	_darkening = create_tween()
+	_darkening.tween_method(_show_dark, _dark, amount, seconds)
+
+
+func dark() -> float:
+	return _dark
+
+
+func _show_dark(amount: float) -> void:
+	_dark = amount
+	for material: ShaderMaterial in _sky_materials:
+		material.set_shader_parameter(&"dark", amount)
+
+
 func rage() -> float:
 	return _rage
 
@@ -161,7 +186,7 @@ func _build_sky(config: DuelStageConfig) -> void:
 	var ball: SphereMesh = SphereMesh.new()
 	ball.radius = SKY_RADIUS
 	ball.height = SKY_RADIUS * 2.0
-	_sky_materials.append(_material(SKY_SHADER, {"moon": config.moon_direction, "rage": 0.0}))
+	_sky_materials.append(_material(SKY_SHADER, {"moon": config.moon_direction, "rage": 0.0, "dark": 0.0}))
 	_add(ball, _sky_materials[0], config.middle())
 	for ridge: Array in RIDGES:
 		var wall: CylinderMesh = CylinderMesh.new()
@@ -171,7 +196,7 @@ func _build_sky(config: DuelStageConfig) -> void:
 		wall.cap_top = false
 		wall.cap_bottom = false
 		wall.radial_segments = 96
-		var painted: ShaderMaterial = _material(RIDGE_SHADER, {"rage": 0.0, "low": ridge[2], "high": ridge[3], "hills": ridge[4], "base": ridge[5], "swell": ridge[6], "row_seed": ridge[7], "teeth": ridge[8]})
+		var painted: ShaderMaterial = _material(RIDGE_SHADER, {"rage": 0.0, "dark": 0.0, "low": ridge[2], "high": ridge[3], "hills": ridge[4], "base": ridge[5], "swell": ridge[6], "row_seed": ridge[7], "teeth": ridge[8]})
 		_sky_materials.append(painted)
 		_add(wall, painted, Vector3(0.0, (ridge[1] as float) * 0.5 - 0.4, 0.0))
 
@@ -276,11 +301,11 @@ func _build_motes(config: DuelStageConfig) -> void:
 # Dove si vedono le figure da ogni inquadratura, per tutte le squadre.
 func _find_views(config: DuelStageConfig) -> void:
 	_views.clear()
-	var figures: Array[Array] = [[config.tamer_at, FIGURE_ROOM], [config.boss_at, BOSS_ROOM], [config.spare_at, FIGURE_ROOM]]
+	var figures: Array[Array] = [[config.tamer_at, FIGURE_ROOM], [config.boss_at, BOSS_ROOM]]
 	for count: int in [2, 3, 4]:
 		for place: Vector3 in config.places(count):
 			figures.append([place, FIGURE_ROOM])
-	for shot: DuelShot in config.shots():
+	for shot: DuelShot in config.views():
 		var view: Basis = shot.view()
 		var eye: Vector3 = shot.eye()
 		var seen: Array[Array] = []

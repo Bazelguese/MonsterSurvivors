@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/duel_moves/water/water_jet.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
 
 [sub_resource type="Resource" id="own_water_jet_shape_0"]
 script = ExtResource("alt_change")
@@ -50,3 +51,4 @@ damage = 8.0
 slow_fraction = 0.35
 slow_seconds = 2.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

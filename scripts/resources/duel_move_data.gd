@@ -14,6 +14,10 @@ enum Role { PREPARE, PUSH, CLOSE }
 ## corre dal boss; vola e gli cade sopra; il colpo attraversa il campo; cade dal
 ## cielo; mette qualcosa a terra; luce su chi la riceve.
 enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
+## Come il boss incassa il suo hit_sheet: spinto via; strattonato verso la
+## squadra; stretto ai fianchi; girato di qua e di là; schiacciato a terra; le
+## gambe gli mancano; scosso da una scarica.
+enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 
 @export var weight: Weight = Weight.LIGHT
 @export var role: Role = Role.PUSH
@@ -28,6 +32,27 @@ enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
 ## Al posto di note quando il boss è in guardia: per le mosse che fanno perdere
 ## un attacco. Vuoto = resta note.
 @export var guard_note: String = ""
+
+## Il disegno di quando scatta da sola, in scala col boss (le trappole). Quando
+## morde lo dice sheet_leads di data/config/duel_stage.tres.
+@export var trigger_sheet: VfxSheet
+
+## Il colpo disegnato per il duello, in scala col boss: al posto del disegno della
+## partita, addosso a lui. Quando batte lo dice sheet_leads. Vuoto = il disegno
+## della partita. Lo collega tools/link_duel_hits.py.
+@export var hit_sheet: VfxSheet
+## Il disegno dei turni dopo il lancio, per una mossa che resta o torna. Vuoto =
+## si rivede hit_sheet.
+@export var again_sheet: VfxSheet
+## Il disegno del lancio di una mossa che scoppia dopo (delayed): hit_sheet parte
+## solo allo scoppio.
+@export var lay_sheet: VfxSheet
+## Il disegno di quando risponde in mezzo all'attacco del boss (i triboli che
+## pungono, la risposta a un colpo). Corto: gli anelli intanto corrono.
+@export var answer_sheet: VfxSheet
+@export var reaction: Reaction = Reaction.PUSH
+## I colpi dopo il primo dentro il disegno: a quanti secondi dal primo.
+@export var hit_beats: PackedFloat32Array = PackedFloat32Array()
 
 @export_group("Colpo")
 ## Danno di partenza di ogni colpo (0 = la mossa non colpisce).
@@ -69,6 +94,11 @@ enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
 @export var bonuses: Array[DuelMoveBonus] = []
 @export var effects: Array[DuelMoveEffect] = []
 
+@export_group("Nel turno del boss")
+## Il secondo uso della mossa: come aiuta chi il boss sta per colpire. Vuoto =
+## quello di riserva (duel.tres).
+@export var intervention: DuelIntervention
+
 
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
 func strikes() -> bool:
@@ -81,6 +111,11 @@ func needs_target() -> bool:
 		if effect.needs_target():
 			return true
 	return false
+
+
+## Vero se non tocca il boss ed è tutta per la squadra.
+func serves_squad() -> bool:
+	return not strikes() and not effects.is_empty() and effects.all(func(effect: DuelMoveEffect) -> bool: return effect.for_squad())
 
 
 ## Il primo effetto di questo tipo, o null.
