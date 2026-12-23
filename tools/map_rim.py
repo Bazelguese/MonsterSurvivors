@@ -85,15 +85,18 @@ BENCH_START, BENCH_START_WIDTH = (1.0, 4.2), 11.0
 # meno: di quanto sopra si tiene solo questa parte (e cosi' di quanto arretra nelle
 # rientranze), dove il bordo e' girato verso il sole da tanto a tanto (-1 = gli da' le
 # spalle, 0 = lo vede di fianco; la direzione si liscia su BENCH_CALM_SMOOTH unita'). Cosi'
-# il tono cambia solo dove il bordo stesso gira, o dove il banco finisce in una frana. Sui
-# lati in ombra il serpeggiare resta tutto: li' la faccia e' in ombra comunque giri.
+# sul lato est il tono cambia una volta, dove il bordo stesso gira, e dove il banco finisce
+# in una frana. Non dappertutto: all'inizio del tratto a sud-est la faccia sta ancora a
+# cavallo della soglia della luce, e li' resta una mezzaluna. Il serpeggiare resta tutto
+# solo dove il bordo da' le spalle al sole (anche a ovest ci sono tratti che lo vedono di
+# fianco, e li' si calma): li' la faccia e' in ombra comunque giri.
 BENCH_RISER = 1.65
 BENCH_CALM = 0.1
 BENCH_CALM_FROM = (-0.35, 0.0)
 BENCH_CALM_SMOOTH = 3.0
 # E la linea del banco non segue le pieghe piccole del bordo: la distanza dal bordo con cui
-# si traccia e' lisciata su questa larghezza. Una piega di pochi gradi, lunga tre unita',
-# bastava a portare quel pezzo di faccia dall'altra parte di una soglia.
+# si traccia e' la media entro questa distanza, di qua e di la'. Una piega di pochi gradi,
+# lunga tre unita', bastava a portare quel pezzo di faccia dall'altra parte di una soglia.
 BENCH_LINE_SMOOTH = 3.0
 BENCH_HEIGHT = 1.65
 BENCH_ROOM = 0.35
