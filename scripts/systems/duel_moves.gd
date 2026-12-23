@@ -34,6 +34,11 @@ class Placed:
 	var life: float = 0.0
 
 
+	## Di quanti gradi è cresciuta finora (0 = non cresce, o non ancora).
+	func growth() -> int:
+		return ticks if kind == Kind.LINGER and effect.step > 0.0 else 0
+
+
 ## Quello che una voce farebbe adesso.
 class Cast:
 	var hits: int = 0
@@ -653,12 +658,19 @@ func has_lone_effects() -> bool:
 	return false
 
 
-## Le mosse delle creature che stanno per colpire.
-func creatures_ready() -> Array[TechniqueData]:
-	var moves: Array[TechniqueData] = []
-	for item: Placed in _of_kind(Kind.CREATURES):
-		moves.append(item.move)
-	return moves
+## Le cose in campo che colpiranno all'inizio del turno del boss: creature e
+## mosse che restano.
+func boss_turn_strikes() -> Array[Placed]:
+	return _of_kind(Kind.CREATURES) + _harmful(_of_kind(Kind.LINGER))
+
+
+## Quelle che colpiranno all'inizio del turno del giocatore.
+func player_turn_strikes() -> Array[Placed]:
+	return _harmful(returns())
+
+
+func _harmful(items: Array[Placed]) -> Array[Placed]:
+	return items.filter(func(item: Placed) -> bool: return item.effect.damage > 0.0)
 
 
 func play_creatures() -> void:
@@ -710,7 +722,7 @@ func tick_lingers() -> void:
 func _linger_damage(item: Placed) -> void:
 	var damage: int = damage_now(item.effect.damage + item.effect.step * item.ticks, item.power, item.element)
 	duel.hurt_boss(damage, item.owner)
-	duel.linger_ticked.emit(damage, item.element)
+	duel.linger_ticked.emit(damage, item.element, item.move)
 	duel.emit_boss_hp()
 
 

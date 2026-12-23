@@ -152,9 +152,9 @@ var _lone_left: float = 0.0
 var _lone_count: int = 0
 ## Il boss è finito in una trappola: i prossimi danni sono il morso.
 var _trap_open: bool = false
-## Gli sciami che stanno per mordere: il nome della mossa e la sua versione da
-## duello.
-var _swarms: Dictionary[String, DuelMoveData] = {}
+## Le mosse lanciate prima che stanno per colpire di nuovo col loro disegno: il
+## nome e la versione da duello.
+var _strikes_again: Dictionary[String, DuelMoveData] = {}
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
 ## Per quanto ancora tutta la scena va al rallentatore.
@@ -263,7 +263,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_spared = -1
 	_lone_left = 0.0
 	_trap_open = false
-	_swarms.clear()
+	_strikes_again.clear()
 	_lone_count = 0
 	_frozen_left = 0.0
 	_slow_left = 0.0
@@ -744,18 +744,27 @@ func on_boss_state_damage(kind: String, _damage: int) -> void:
 	if _trap_open:
 		_acts.land_trap()
 		return
-	# Le creature col loro disegno: il boss si scuote a ogni ondata di morsi.
-	for title: String in _swarms:
-		if kind.begins_with(title):
-			react_boss(_swarms[title], _numbers.swarm_strength)
-			occupy(_numbers.swarm_after)
-			_swarms.erase(title)
-			return
+	if _struck_again(kind):
+		return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
 
 
+# Vero se il danno è di una mossa che si è appena rivista: il boss incassa come
+# al lancio, senza il lampo piccolo.
+func _struck_again(kind: String) -> bool:
+	for title: String in _strikes_again:
+		if kind.begins_with(title):
+			react_boss(_strikes_again[title], _numbers.again_strength)
+			occupy(_numbers.again_after)
+			_strikes_again.erase(title)
+			return true
+	return false
+
+
 ## Da collegare al segnale linger_ticked del duello.
-func on_linger_ticked(_damage: int, element: TypeData) -> void:
+func on_linger_ticked(_damage: int, element: TypeData, move: TechniqueData = null) -> void:
+	if move != null and _struck_again(move.display_name):
+		return
 	_spark_on_boss(element.color if element != null else SHIELD_COLOR)
 
 
@@ -782,19 +791,30 @@ func on_traps_incoming(moves: Array[TechniqueData]) -> void:
 	_trap_open = _acts.begin_traps(moves)
 
 
-## Da collegare al segnale creatures_incoming del duello: se la mossa ha il suo
-## colpo disegnato, le creature piombano sul boss e i numeri arrivano al morso.
-func on_creatures_incoming(moves: Array[TechniqueData]) -> void:
-	_swarms.clear()
-	# Più sciami insieme mordono nello stesso momento.
+## Da collegare al segnale strikes_incoming del duello: le mosse che hanno il
+## loro disegno si rivedono addosso al boss, e i numeri arrivano al colpo. Più
+## mosse insieme colpiscono nello stesso momento; due uguali si vedono una volta.
+func on_strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array) -> void:
+	_strikes_again.clear()
+	var shown: Dictionary[int, float] = {}
 	var bite: float = 0.0
-	for move: TechniqueData in moves:
-		if DuelStageConfig.hit_sheet_of(move) != null and not _swarms.has(move.display_name):
-			_swarms[move.display_name] = DuelStageConfig.duel_of(move)
-			bite = maxf(bite, _numbers.lead_of(move))
-	for move: TechniqueData in moves:
-		if _swarms.get(move.display_name) == DuelStageConfig.duel_of(move) and DuelStageConfig.hit_sheet_of(move) != null:
-			later(bite - _numbers.lead_of(move), show_hit.bind(DuelStageConfig.hit_sheet_of(move), move.type.color))
+	for k: int in moves.size():
+		var sheet: VfxSheet = DuelStageConfig.again_sheet_of(moves[k])
+		if sheet == null or _strikes_again.has(moves[k].display_name):
+			continue
+		_strikes_again[moves[k].display_name] = DuelStageConfig.duel_of(moves[k])
+		shown[k] = _numbers.lead_of_sheet(sheet)
+		bite = maxf(bite, shown[k])
+	# Le aree che restano si dividono il posto; creature e colpi che tornano no.
+	var areas: Array[int] = shown.keys().filter(func(k: int) -> bool: return DuelStageConfig.duel_of(moves[k]).effect_of(DuelMoveEffect.Kind.LINGER) != null)
+	var crowd: float = maxf(pow(_numbers.again_crowd, areas.size() - 1), _numbers.again_smallest) if areas.size() > 1 else 1.0
+	for k: int in shown:
+		var scaling: float = 1.0 + _numbers.again_growth * growths[k]
+		var aside: float = 0.0
+		if areas.size() > 1 and areas.has(k):
+			scaling *= crowd
+			aside = (float(areas.find(k)) / (areas.size() - 1) - 0.5) * _numbers.again_spread * _boss.side
+		later(bite - shown[k], show_hit.bind(DuelStageConfig.again_sheet_of(moves[k]), moves[k].type.color, scaling, aside))
 	occupy(bite)
 
 
@@ -810,11 +830,12 @@ func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
 
 
 ## Il colpo disegnato per il duello, addosso al boss e in scala con lui (a terra
-## è più basso, e il disegno anche).
-func show_hit(sheet: VfxSheet, color: Color) -> void:
+## è più basso, e il disegno anche); scaling lo
+## allarga, aside lo sposta di lato lungo lo schermo.
+func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0) -> void:
 	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
-	var at: Vector2 = _flat(_boss.home + toward * _numbers.hit_ahead)
-	var size: float = _boss.side * _numbers.hit_size_share * lerpf(_boss.rest_squash.y, 1.0, 0.35)
+	var at: Vector2 = _flat(_boss.home + toward * _numbers.hit_ahead + _basis.x * aside)
+	var size: float = _boss.side * _numbers.hit_size_share * scaling * lerpf(_boss.rest_squash.y, 1.0, 0.35)
 	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
 
 

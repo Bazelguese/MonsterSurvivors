@@ -81,6 +81,8 @@
 [ext_resource type="Resource" path="res://data/vfx/fairy_ring_hit.tres" id="fairy_ring_hit"]
 [ext_resource type="Resource" path="res://data/vfx/unfurl_hit.tres" id="unfurl_hit"]
 [ext_resource type="Resource" path="res://data/vfx/sprout_hit.tres" id="sprout_hit"]
+[ext_resource type="Resource" path="res://data/vfx/feather_back_hit.tres" id="feather_back_hit"]
+[ext_resource type="Resource" path="res://data/vfx/lava_again_hit.tres" id="lava_again_hit"]
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
@@ -410,6 +412,8 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("lava_again_hit"): 0.23,
+ExtResource("feather_back_hit"): 0.2,
 ExtResource("sprout_hit"): 0.15,
 ExtResource("unfurl_hit"): 0.29,
 ExtResource("fairy_ring_hit"): 0.15,
@@ -500,8 +504,12 @@ crystals = 5
 crystal_spread = 1.6
 lone_seconds = 0.6
 lone_step = 0.08
-swarm_after = 0.95
-swarm_strength = 0.7
+again_after = 0.95
+again_strength = 0.7
+again_growth = 0.14
+again_crowd = 0.8
+again_smallest = 0.5
+again_spread = 0.5
 burst_seconds = 0.4
 burst_glow = 2.6
 trap_step = 0.8

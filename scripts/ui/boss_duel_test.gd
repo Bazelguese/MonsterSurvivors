@@ -971,7 +971,7 @@ func _check_families() -> void:
 	_step(config.action_seconds + STEP)
 	_duel.on_action_chosen(0)
 	_step_until_count("boss_attack_started", 1)
-	_check(_last("linger_ticked") == [12, _fire] and _boss_hp() == hp_before - 8 - 12, "Resta: 12 danni all'inizio del turno del boss (ha: %s)" % [_last("linger_ticked")])
+	_check(_last("linger_ticked") == [12, _fire, null] and _boss_hp() == hp_before - 8 - 12, "Resta: 12 danni all'inizio del turno del boss (ha: %s)" % [_last("linger_ticked")])
 	_step_until_player_turn(2)
 	_act(0)
 	_act(0)

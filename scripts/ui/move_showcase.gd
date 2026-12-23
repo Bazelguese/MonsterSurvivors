@@ -329,12 +329,13 @@ func _record_duel(path: String) -> void:
 
 # La mossa si vede davvero solo dopo (scoppi in ritardo e trappole).
 func _waits_for_later(move: DuelMoveData) -> bool:
-	return move.delayed or move.effect_of(DuelMoveEffect.Kind.TRAP) != null or move.effect_of(DuelMoveEffect.Kind.HIT_TOLL) != null or _sends_creatures(move)
+	return move.delayed or move.effect_of(DuelMoveEffect.Kind.TRAP) != null or move.effect_of(DuelMoveEffect.Kind.HIT_TOLL) != null or _strikes_again(move)
 
 
-# Creature col loro disegno sul boss: si filma anche quando mordono.
-func _sends_creatures(move: DuelMoveData) -> bool:
-	return move.hit_sheet != null and move.effect_of(DuelMoveEffect.Kind.CREATURES) != null
+# Creature, mosse che restano e colpi che tornano, col loro disegno sul boss:
+# si filma anche quando colpiscono di nuovo.
+func _strikes_again(move: DuelMoveData) -> bool:
+	return move.hit_sheet != null and move.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.damage > 0.0 and effect.kind in [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN])
 
 
 # Gli altri fanno l'attacco base e il boss attacca: si riprende a filmare
@@ -343,8 +344,8 @@ func _play_until_it_fires(duel: DuelSystem, move: DuelMoveData) -> void:
 	var fired: Array = []
 	if move.trigger_sheet != null:
 		duel.traps_incoming.connect(func(_m: Array[TechniqueData]) -> void: fired.append(1))
-	elif _sends_creatures(move):
-		duel.creatures_incoming.connect(func(_m: Array[TechniqueData]) -> void: fired.append(1))
+	elif _strikes_again(move):
+		duel.strikes_incoming.connect(func(_m: Array[TechniqueData], _g: PackedInt32Array) -> void: fired.append(1))
 	elif move.delayed:
 		duel.burst_incoming.connect(func(_f: int, _c: int, _e: TypeData) -> void: fired.append(1))
 	else:

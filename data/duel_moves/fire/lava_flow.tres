@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Resource" path="res://data/vfx/lava_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/lava_again_hit.tres" id="again"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -22,3 +23,4 @@ effects = Array[ExtResource("3")]([SubResource("effect_1")])
 hit_sheet = ExtResource("hit")
 reaction = 4
 hit_beats = PackedFloat32Array(0.25)
+again_sheet = ExtResource("again")

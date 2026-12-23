@@ -50,7 +50,7 @@ from vfx_volume import VOLUME_SHEETS, VOLUMES, write_volume
 from vfx_line_volumes import LINE_VOLUME_SHEETS, LINE_VOLUMES
 from vfx_moves import MOVE_SHEETS, MOVE_VOLUMES
 from vfx_duel import DUEL_HITS, tables
-from vfx_duel_far import FAR_HITS
+from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
@@ -940,7 +940,7 @@ EFFECTS.update(LINE_EFFECTS)
 EFFECTS.update(VOLUME_SHEETS)
 EFFECTS.update(LINE_VOLUME_SHEETS)
 EFFECTS.update(MOVE_SHEETS)
-HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **FAR_HITS, **AREA_HITS})
+HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **FAR_HITS, **AREA_HITS, **{f"{move} (poi)": hit for move, hit in AGAIN_HITS.items()}})
 EFFECTS.update(HIT_SHEETS)
 VOLUMES.update(LINE_VOLUMES)
 VOLUMES.update(MOVE_VOLUMES)

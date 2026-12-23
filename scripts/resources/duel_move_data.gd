@@ -41,6 +41,9 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## partita, addosso a lui. Quando batte lo dice sheet_leads. Vuoto = il disegno
 ## della partita. Lo collega tools/link_duel_hits.py.
 @export var hit_sheet: VfxSheet
+## Il disegno dei turni dopo il lancio, per una mossa che resta o torna. Vuoto =
+## si rivede hit_sheet.
+@export var again_sheet: VfxSheet
 @export var reaction: Reaction = Reaction.PUSH
 ## I colpi dopo il primo dentro il disegno: a quanti secondi dal primo.
 @export var hit_beats: PackedFloat32Array = PackedFloat32Array()

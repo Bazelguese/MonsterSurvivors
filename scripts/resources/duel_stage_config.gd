@@ -227,10 +227,19 @@ extends Resource
 ## luce prima dello scoppio, e quanto è larga.
 @export var lone_seconds: float = 0.6
 @export var lone_step: float = 0.08
-## Uno sciame di creature che morde il boss: quanto dura la scena dal primo
-## morso, e quanto forte lo scuote (1 = come una mossa).
-@export var swarm_after: float = 0.95
-@export var swarm_strength: float = 0.7
+## Una mossa lanciata prima che colpisce di nuovo col suo disegno (creature,
+## mosse che restano, colpi che tornano): quanto dura la scena dal colpo, quanto
+## forte scuote il boss (1 = come al lancio), e quanto si allarga ogni volta il
+## disegno di una mossa che cresce.
+@export var again_after: float = 0.95
+@export var again_strength: float = 0.7
+@export var again_growth: float = 0.14
+## Più aree che restano insieme: ognuna si rimpicciolisce di tanto per ogni altra
+## (fino a again_smallest) e si affiancano, larghe in tutto così (parte
+## dell'altezza del boss), perché si riconoscano e la testa resti fuori.
+@export var again_crowd: float = 0.8
+@export var again_smallest: float = 0.5
+@export var again_spread: float = 0.5
 @export var burst_seconds: float = 0.4
 @export var burst_glow: float = 2.6
 ## Il boss finisce in una trappola: quanto si fa avanti, quanto davanti a lui
@@ -391,11 +400,21 @@ static func hit_sheet_of(move: TechniqueData) -> VfxSheet:
 	return data.hit_sheet if data != null else null
 
 
+## Il disegno di quando colpisce di nuovo da sola, nei turni dopo.
+static func again_sheet_of(move: TechniqueData) -> VfxSheet:
+	var data: DuelMoveData = duel_of(move)
+	return data.again_sheet if data != null and data.again_sheet != null else hit_sheet_of(move)
+
+
 ## Con quanto anticipo sull'impatto parte il disegno di una mossa che ha una rincorsa.
 func lead_of(move: TechniqueData) -> float:
 	var sheet: VfxSheet = hit_sheet_of(move)
 	if sheet == null and move != null:
 		sheet = move.vfx_sheet
+	return lead_of_sheet(sheet)
+
+
+func lead_of_sheet(sheet: VfxSheet) -> float:
 	return sheet_leads.get(sheet, 0.0) if sheet != null else 0.0
 
 

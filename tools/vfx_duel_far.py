@@ -293,6 +293,16 @@ class FeatherHit(Shot):
         base = math.atan2(CHEST - MUZZLE[1], -MUZZLE[0])
         x, y = mix(MUZZLE, (6, CHEST - 2), self.flight() ** 1.3)
         turn = base + (0.16 * math.sin(u * 75) * math.exp(-u * 7) if u > 0 else 0.0)
+        self.feather(frame, x, y, turn, alpha)
+        if u < 0.0:
+            stream(frame, MUZZLE, (x, y), 2, 7, 0.8, 0.0, 0.0, ((1.0, 3), (0.4, 6)), alpha=0.7)
+        elif u < 0.35:
+            oval(frame, 4, CHEST, 6 + 60 * u, 14 + 110 * u, 3.0, 6, MAIN, 1.0 - u / 0.35)
+        pop(frame, 6, CHEST - 2, u, 26, 40.0)
+
+    @staticmethod
+    def feather(frame, x, y, turn, alpha):
+        """La piuma, con la punta in (x, y) rivolta verso turn."""
         lx, ly = local(frame, x, y, turn)
         s = -lx / 74.0                       # 0 in punta, 1 in fondo
         wide = 10.0 * np.sin(np.pi * np.clip((s - 0.12) / 0.88, 0, 1) ** 0.75) ** 0.75
@@ -304,15 +314,37 @@ class FeatherHit(Shot):
         frame.fill(vane & (np.abs(ly) > wide * 0.72), 4, MAIN, alpha)
         frame.fill(vane & notch & (np.abs(ly) > 2.0), 3, MAIN, alpha)
         frame.fill((s >= 0.0) & (s <= 1.12) & (np.abs(ly) <= 1.4), 7, MAIN, alpha)
-        if u < 0.0:
-            stream(frame, MUZZLE, (x, y), 2, 7, 0.8, 0.0, 0.0, ((1.0, 3), (0.4, 6)), alpha=0.7)
-        elif u < 0.35:
-            oval(frame, 4, CHEST, 6 + 60 * u, 14 + 110 * u, 3.0, 6, MAIN, 1.0 - u / 0.35)
-        pop(frame, 6, CHEST - 2, u, 26, 40.0)
 
     @staticmethod
     def particles():
         return spray(641, 34, 4, 54, (40, 130), (-40, 160), 0.17, side=80)
+
+
+class FeatherBackHit(FeatherHit):
+    """Feather Dart, il turno dopo: la piuma torna da dietro il boss, lo passa da parte a parte e vola via verso il mostro."""
+
+    START = (92, -112)
+
+    def draw(self, frame):
+        u = self.after()
+        heart = (0, CHEST)
+        if u < 0:
+            tail, x, y = self.START, *mix(self.START, heart, self.flight() ** 1.3)
+        else:
+            # Si ferma un attimo nel petto, poi riparte.
+            v = clamp01((u - 0.12) / 0.2) ** 1.6
+            tail, x, y = heart, *mix((-14, CHEST + 5), (MUZZLE[0] - 4, MUZZLE[1] - 8), v)
+        turn = math.atan2(heart[1] - self.START[1], heart[0] - self.START[0]) if u < 0.12 else math.atan2(MUZZLE[1] - heart[1], MUZZLE[0] - heart[0])
+        if u < 0 or u > 0.12:
+            stream(frame, tail, (x, y), 2, 8, 0.9, 0.0, 0.0, ((1.0, 3), (0.4, 6)), alpha=0.7 * (1 - clamp01((u - 0.3) / 0.12)))
+        self.feather(frame, x, y, turn + (0.12 * math.sin(u * 75) if 0 < u < 0.12 else 0), 1 - clamp01((u - 0.34) / 0.16))
+        if 0 < u < 0.4:
+            oval(frame, 0, CHEST, 6 + 60 * u, 14 + 120 * u, 3.0, 6, MAIN, 1.0 - u / 0.4)
+        pop(frame, *heart, u, 28, 44.0)
+
+    @staticmethod
+    def particles():
+        return spray(642, 34, 0, 54, (40, 130), (-40, 160), 0.17, side=-80)
 
 
 # ---------------------------------------------------------------------------
@@ -698,6 +730,7 @@ class LavaHit(Shot):
 
     SECONDS = 1.2
     BEATS = (0.25,)
+    RIVER = True
     TONGUES = ((-2, 15, 62), (-20, 12, 40), (15, 13, 80), (28, 11, 34), (4, 34, 26), (-32, 10, 20))
 
     def draw(self, frame):
@@ -713,7 +746,7 @@ class LavaHit(Shot):
             grown = clamp01((climb - 0.07 * k) / 0.65) * sink * (1 + 0.05 * math.sin(t * 9 + k * 1.9))
             lean = np.clip(1 - ((x - at - 2 * math.sin(t * 5 + k)) / wide) ** 2, 0, 1)
             body = np.maximum(body, np.where(lean > 0, (tall * grown - wide * 0.9 * (1 - np.sqrt(lean))) * (grown > 0), 0))
-        river = np.where((x > -78) & (x < front + 6 + 40 * climb), 10 + 3 * np.sin(x * 0.2 - t * 14), 0) * np.where(x < -30, 1 - clamp01((t - 0.45) / 0.3), 1)
+        river = self.RIVER * np.where((x > -78) & (x < front + 6 + 40 * climb), 10 + 3 * np.sin(x * 0.2 - t * 14), 0) * np.where(x < -30, 1 - clamp01((t - 0.45) / 0.3), 1)
         top = np.maximum(body, river)
         deep = frame.py + top
         inside = (deep >= 0) & (frame.py <= 6) & (top > 1)
@@ -1179,6 +1212,22 @@ class BroodHit(Hit):
     def particles():
         return join(*[spray(900 + k, 3, x, -y, (30, 110), (-20, 110), 0.12 + late, kind=EMBER, steps=(4, 5, 6), life=(0.25, 0.5)) for k, (x, y, late, _turn, _size, _side) in enumerate(BroodHit.bites())])
 
+
+class LavaAgainHit(LavaHit):
+    """Lava Flow, i turni dopo: la pozza ribolle e la lava risale addosso al boss da terra."""
+
+    RIVER = False
+    SECONDS = 1.1
+    BITE = 0.2
+    TONGUES = ((-6, 14, 78), (16, 13, 58), (-24, 12, 46), (30, 11, 30), (2, 38, 22), (-38, 10, 16))
+
+
+# I disegni dei turni dopo il lancio, dove rivedere il primo non va bene: chi
+# lancia non c'e' piu', quindi niente parte dalla sua bocca.
+AGAIN_HITS = {
+    "body/feather_dart": ("feather_back_hit", FeatherBackHit, None),
+    "fire/lava_flow": ("lava_again_hit", LavaAgainHit, None),
+}
 
 FAR_HITS = {
     "air/headwind": ("headwind_hit", HeadwindHit, "PUSH"),

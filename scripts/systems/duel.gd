@@ -77,9 +77,11 @@ signal burst_incoming(fighter: int, choice: int, element: TypeData)
 ## Regia: il boss si muove e sta per finire nelle trappole di queste mosse;
 ## scattano appena la scena è libera, con boss_state_damage.
 signal traps_incoming(moves: Array[TechniqueData])
-## Regia: le creature evocate da queste mosse stanno per colpire il boss; i
-## numeri arrivano appena la scena è libera, con boss_state_damage.
-signal creatures_incoming(moves: Array[TechniqueData])
+## Regia: queste mosse, lanciate prima, stanno per colpire di nuovo il boss
+## (creature, mosse che restano, colpi che tornano); i numeri arrivano appena la
+## scena è libera, con boss_state_damage e linger_ticked. growths dice di
+## quanti gradi è cresciuta ognuna (0 = non cresce).
+signal strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array)
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
@@ -93,8 +95,9 @@ signal shield_changed(active: bool)
 signal boost_changed(active: bool)
 ## Quante mosse "che restano" ha addosso il boss.
 signal linger_changed(count: int)
-## Una mossa che resta ha fatto danno all'inizio del turno del boss.
-signal linger_ticked(damage: int, element: TypeData)
+## Una mossa che resta ha fatto danno all'inizio del turno del boss (move è
+## vuota per la famiglia "Resta" di prima delle versioni da duello).
+signal linger_ticked(damage: int, element: TypeData, move: TechniqueData)
 ## Sotto metà vita (low_hp_fraction), all'inizio del suo turno: da adesso fa
 ## attacks attacchi a turno. Una volta sola per duello.
 signal boss_enraged(attacks: int)
@@ -772,9 +775,27 @@ func _play_rise() -> bool:
 	return false
 
 
+# I colpi che tornano sono annunciati e aspettano la scena, come uno scoppio.
+func _play_returns() -> bool:
+	var strikes: Array[DuelMoves.Placed] = _moves.player_turn_strikes()
+	if strikes.is_empty():
+		return _land_returns()
+	_announce_strikes(strikes)
+	_wait_scene(_land_announced_returns)
+	return true
+
+
+func _land_announced_returns() -> void:
+	_state = _State.STARTING
+	_action_left = config.event_seconds
+	_land_returns()
+	if not is_over():
+		_moves.emit_waiting()
+
+
 # I colpi che tornano e le cure in ritardo, tutti insieme. Vero se si è visto
 # qualcosa.
-func _play_returns() -> bool:
+func _land_returns() -> bool:
 	lone_moment_started.emit()
 	var shown: bool = not _moves.heals().is_empty()
 	for item: DuelMoves.Placed in _moves.returns():
@@ -873,10 +894,20 @@ func _begin_boss_turn() -> void:
 
 # La scena è passata al boss: se ci sono creature, prima si vedono arrivare.
 func _open_boss_turn() -> void:
-	var creatures: Array[TechniqueData] = _moves.creatures_ready()
-	if not creatures.is_empty():
-		creatures_incoming.emit(creatures)
+	_announce_strikes(_moves.boss_turn_strikes())
 	_wait_scene(_play_lone_effects)
+
+
+# Dice alla scena quali mosse stanno per colpire da sole.
+func _announce_strikes(items: Array[DuelMoves.Placed]) -> void:
+	if items.is_empty():
+		return
+	var moves: Array[TechniqueData] = []
+	var growths: PackedInt32Array = PackedInt32Array()
+	for item: DuelMoves.Placed in items:
+		moves.append(item.move)
+		growths.append(item.growth())
+	strikes_incoming.emit(moves, growths)
 
 
 # Gli effetti che partono da soli, tutti insieme.
@@ -1521,7 +1552,7 @@ func _tick_lingers() -> bool:
 		linger["turns"] -= 1
 		var damage: int = _damage(config.linger_tick_damage, linger["power"], linger["element"])
 		hurt_boss(damage)
-		linger_ticked.emit(damage, linger["element"])
+		linger_ticked.emit(damage, linger["element"], null)
 	_lingers = _lingers.filter(func(linger: Dictionary) -> bool: return linger["turns"] > 0)
 	linger_changed.emit(_lingers.size())
 	emit_boss_hp()

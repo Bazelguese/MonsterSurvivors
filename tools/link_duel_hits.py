@@ -4,7 +4,8 @@ vfx_duel_far.py e vfx_duel_areas.py).
 Per ogni voce di DUEL_HITS mette il disegno in libreria (come
 link_move_effects.py), scrive hit_sheet, reaction e hit_beats nella mossa in
 data/duel_moves/ e l'anticipo del colpo in sheet_leads di
-data/config/duel_stage.tres. Prima va sfornato tutto. Si puo' rilanciare.
+data/config/duel_stage.tres. Le voci di AGAIN_HITS vanno invece in again_sheet.
+Prima va sfornato tutto. Si puo' rilanciare.
 
     python3 tools/link_duel_hits.py
 """
@@ -13,7 +14,7 @@ import re
 
 from link_move_effects import ROOT, add_resource, register
 from vfx_duel import DUEL_HITS
-from vfx_duel_far import FAR_HITS
+from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
 
 HITS = {**DUEL_HITS, **FAR_HITS, **AREA_HITS}
@@ -40,11 +41,23 @@ def link(move, name, sheet, reaction):
     path.write_text(head + body)
 
 
+def link_again(move, name):
+    """Il disegno dei turni dopo il lancio (again_sheet)."""
+    path = ROOT / "data" / "duel_moves" / f"{move}.tres"
+    text = add_resource(path.read_text(), f"res://data/vfx/{name}.tres", "again")
+    text = re.sub(r"^again_sheet = .*\n", "", text, flags=re.M)
+    path.write_text(text.rstrip("\n") + '\nagain_sheet = ExtResource("again")\n')
+
+
 def main():
-    register([name for name, _sheet, _reaction in HITS.values()])
+    everything = [*HITS.items(), *AGAIN_HITS.items()]
+    register([name for _move, (name, _sheet, _reaction) in everything])
     stage = STAGE.read_text()
-    for move, (name, sheet, reaction) in HITS.items():
-        link(move, name, sheet, reaction)
+    for move, (name, sheet, reaction) in everything:
+        if reaction is None:
+            link_again(move, name)
+        else:
+            link(move, name, sheet, reaction)
         stage = add_resource(stage, f"res://data/vfx/{name}.tres", name)
         stage = re.sub(rf'^ExtResource\("{name}"\): .*\n', "", stage, flags=re.M)
         stage = stage.replace('sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({\n', f'sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({{\nExtResource("{name}"): {round(sheet.BITE + SETTLE, 3)},\n', 1)

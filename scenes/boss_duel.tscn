@@ -146,7 +146,7 @@ music_on_start = false
 [connection signal="lone_moment_started" from="DuelSystem" to="Ui/DuelHud" method="on_lone_moment_started"]
 [connection signal="burst_incoming" from="DuelSystem" to="DuelStage" method="on_burst_incoming"]
 [connection signal="traps_incoming" from="DuelSystem" to="DuelStage" method="on_traps_incoming"]
-[connection signal="creatures_incoming" from="DuelSystem" to="DuelStage" method="on_creatures_incoming"]
+[connection signal="strikes_incoming" from="DuelSystem" to="DuelStage" method="on_strikes_incoming"]
 [connection signal="tilt_changed" from="DuelStage" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tamer_position_changed" from="DuelStage" to="AttackEffects" method="on_tamer_position_changed"]
 [connection signal="technique_shown" from="DuelStage" to="AttackEffects" method="on_technique_launched"]
