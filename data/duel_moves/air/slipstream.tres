@@ -2,12 +2,30 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/slipstream_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 19
 amount = 10.0
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.5
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 22
+amount = 10.0
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "Trascina via il bersaglio: −50%. Nel tuo turno la sua mossa costa 10 Focus in meno (se il bersaglio è il domatore, quella di chi interviene)."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+scene = 1
 
 [resource]
 script = ExtResource("1")
@@ -17,5 +35,6 @@ text = "Colpo che lascia la scia: il prossimo mostro ad agire paga meno Focus."
 note = "il prossimo mostro paga 10 Focus in meno"
 damage = 24.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 3

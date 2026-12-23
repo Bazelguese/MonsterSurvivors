@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -10,6 +12,22 @@ amount = 25.0
 damage = 10.0
 tick_state = 7
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 1
+amount = 0.4
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 21
+amount = 0.3
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Prende lui il colpo (−40%). Il 30% di quello che prende torna al boss."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -17,3 +35,4 @@ role = 0
 text = "Una barriera di punte: ogni colpo che assorbe ferisce il boss e gli rompe l'armatura."
 note = "barriera da 25 · ogni colpo assorbito: {a}"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")

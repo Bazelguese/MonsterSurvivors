@@ -1,10 +1,9 @@
 class_name DuelCamera
 extends Camera3D
 ## La camera del duello col boss (docs/PIANO_REGIA_DUELLO.md, sezione 3). Va da
-## un'inquadratura all'altra, ondeggia mentre si sceglie, dà una spinta quando
-## si cambia mostro e una scossa sui colpi. hold() la ferma del tutto finché ci
-## sono colpi del boss in arrivo: quello che le si chiede intanto aspetta.
-## I numeri sono in DuelStageConfig.
+## un'inquadratura all'altra, ondeggia mentre si sceglie e dà una scossa sui
+## colpi. hold() la ferma del tutto finché ci sono colpi del boss in arrivo:
+## quello che le si chiede intanto aspetta. I numeri sono in DuelStageConfig.
 
 ## È cambiato l'angolo: quanto guarda in giù e quanto è girata, in gradi.
 signal view_changed(tilt: float, turn: float)
@@ -25,9 +24,9 @@ var _seconds: float = 0.0
 var _sway: float = 0.0
 var _sway_wanted: float = 0.0
 var _sway_time: float = 0.0
-## La spinta e la scossa in corso (secondi che restano).
-var _push_left: float = 0.0
-var _push_at: Vector3 = Vector3.ZERO
+## Quanto si è già avvicinata mentre si sceglie (0-1).
+var _creep: float = 0.0
+## La scossa in corso (secondi che restano).
 var _shake_left: float = 0.0
 var _shake_amount: float = 0.0
 var _held: bool = false
@@ -46,7 +45,7 @@ func setup(config: DuelStageConfig) -> void:
 	_sway = 0.0
 	_sway_wanted = 0.0
 	_sway_time = 0.0
-	_push_left = 0.0
+	_creep = 0.0
 	_shake_left = 0.0
 	_held = false
 	_waiting.clear()
@@ -65,7 +64,9 @@ func advance(delta: float) -> void:
 	_elapsed = minf(_elapsed + delta, _seconds)
 	_sway = move_toward(_sway, _sway_wanted, delta / _config.sway_fade)
 	_sway_time += delta
-	_push_left = maxf(_push_left - delta, 0.0)
+	# Si avvicina piano solo da ferma, mentre si sceglie; poi torna indietro svelta.
+	var closing: bool = _sway_wanted > 0.0 and _elapsed >= _seconds
+	_creep = move_toward(_creep, 1.0 if closing else 0.0, delta / (_config.creep_seconds if closing else _config.sway_fade))
 	_shake_left = maxf(_shake_left - delta, 0.0)
 	_apply()
 
@@ -82,18 +83,6 @@ func go(shot: DuelShot, seconds: float, sway: float = 0.0) -> void:
 	_sway_wanted = sway
 
 
-## Una spinta breve verso un punto a terra, e ritorno.
-func push(toward: Vector3) -> void:
-	if _held:
-		return
-	_push_at = toward
-	if _push_left <= 0.0:
-		_push_left = _config.push_seconds
-	elif _push_left < _config.push_seconds * 0.5:
-		# Stava tornando: riparte da dov'è, senza scatti.
-		_push_left = _config.push_seconds - _push_left
-
-
 func shake(amount: float) -> void:
 	if _held or amount * _config.shake_strength <= 0.0:
 		return
@@ -108,7 +97,6 @@ func hold() -> void:
 	if _elapsed < _seconds:
 		# Non aveva finito di arrivare: ci si mette adesso.
 		_elapsed = _seconds
-		_push_left = 0.0
 		_shake_left = 0.0
 		_apply()
 	_held = true
@@ -160,11 +148,7 @@ func _apply() -> void:
 	var turn: float = shot.turn + _sway * _config.sway_turn * sin(beat)
 	var roll: float = shot.roll + _sway * _config.sway_roll * sin(beat * 0.73)
 	var view: Basis = CameraConfig.sprite_basis(tilt, turn)
-	var eye: Vector3 = shot.look_at + view.z * shot.distance
-	if _push_left > 0.0:
-		var share: float = sin(PI * _push_left / _config.push_seconds)
-		eye += (_push_at + Vector3.UP - eye).normalized() * _config.push_distance * share
-		roll += _config.push_roll * share
+	var eye: Vector3 = shot.look_at + view.z * shot.distance * (1.0 - _config.creep * smoothstep(0.0, 1.0, _creep))
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / _config.shake_seconds
 		var side: float = _shake_amount * fade * sin((1.0 - fade) * _config.shake_beats * TAU + 0.6)

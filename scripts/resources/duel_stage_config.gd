@@ -4,19 +4,25 @@ extends Resource
 ## domatore, mostri e boss, le inquadrature, la radura e la sua luce.
 ## I valori veri sono in data/config/duel_stage.tres.
 ##
-## Domatore, punta e boss stanno sulla stessa linea; la camera la guarda
-## sempre dallo stesso lato (la squadra a sinistra, il boss a destra).
+## I mostri stanno ad arco davanti al domatore, rivolti al boss, che è lontano a
+## destra. Quando si sceglie chi agisce si vedono tutti; poi la camera va addosso
+## a lui (docs/PIANO_ORDINI_DOMATORE.md). I posti non cambiano mai durante il duello.
+
+## Fin dove si sta di lato in un'inquadratura, in mezze altezze dello schermo (il
+## bordo di uno schermo 16:9 è a 1,78).
+const FRAME_SIDE: float = 1.35
 
 @export_group("Posti")
 @export var boss_at: Vector3 = Vector3(6.4, 0.0, -2.6)
 @export var tamer_at: Vector3 = Vector3(-5.4, 0.0, 1.4)
-## I posti dei mostri, per quanti sono in campo. Il primo è la punta; gli
-## altri stanno a ventaglio attorno al domatore, dove lui non li copre.
+## Il centro del campo: attorno crescono le piante.
+@export var field_center: Vector3 = Vector3.ZERO
+## I posti dei mostri, per quanti sono in campo: un arco davanti al domatore,
+## circa alla stessa distanza da lui, senza che uno copra l'altro o il boss
+## nella vista generale.
 @export var places_two: PackedVector3Array = PackedVector3Array()
 @export var places_three: PackedVector3Array = PackedVector3Array()
 @export var places_four: PackedVector3Array = PackedVector3Array()
-## Dove aspetta il mostro di punta quando in punta ci va il domatore.
-@export var spare_at: Vector3 = Vector3.ZERO
 
 @export_group("Domatore")
 ## La sagoma provvisoria: per il disegno vero si cambiano queste due immagini.
@@ -26,20 +32,23 @@ extends Resource
 @export var tamer_height: float = 2.25
 
 @export_group("Inquadrature")
-## Il finale e l'attesa.
+## La generale: si vedono tutti, un po' dall'alto. È la scelta di chi agisce, il
+## passaggio al turno del boss, l'attesa.
 @export var wide_shot: DuelShot
-## La scelta: domatore, squadra e boss tutti dentro.
+## La scelta della mossa: addosso a chi agisce, col boss in fondo (nei dati guarda
+## il primo posto e un mostro allo stadio 3). Gli altri non si vedono (tranne col
+## domatore: order_shot).
 @export var choice_shot: DuelShot
-## La conferma: stretta su chi sta in punta.
+## La conferma: stretta su chi agisce (nei dati guarda il primo posto).
 @export var confirm_shot: DuelShot
 ## Il colpo che arriva sul boss.
 @export var strike_shot: DuelShot
 ## Il boss a terra e l'All-Out; crowd_shot è la stessa con 4 mostri in campo.
 @export var close_shot: DuelShot
 @export var crowd_shot: DuelShot
-## Il turno del boss: più bassa, il boss incombe.
+## Il turno del boss: alle spalle di chi è nel mirino, bassa: il boss incombe.
 @export var defense_shot: DuelShot
-## Il colpo che attraversa il campo o cade dal cielo: dentro ci sono la punta e
+## Il colpo che attraversa il campo o cade dal cielo: dentro ci sono il primo posto e
 ## il boss.
 @export var field_shot: DuelShot
 ## Una mossa buona, all'impatto: più vicina al boss.
@@ -55,8 +64,26 @@ extends Resource
 ## mentre ruggisce.
 @export var eyes_shot: DuelShot
 @export var roar_shot: DuelShot
-## Un mostro va KO, o la medusa salva: su chi sta in punta.
+## Un mostro va KO, o la medusa salva: stretta su di lui (nei dati guarda il primo posto).
 @export var fallen_shot: DuelShot
+@export_group("Scene degli ordini")
+## Il domatore da vicino, mentre si sceglie l'ordine e quando chiama: lui in primo
+## piano e tutti i mostri in vista attorno, con 2, 3 e 4 (scelto da Davide).
+@export var order_shot: DuelShot
+## Quanto ci si avvicina quando chiama (0.1 = un decimo).
+@export_range(0.0, 0.5, 0.01) var order_push: float = 0.06
+## Quanto ci si avvicina a chi si rialza.
+@export_range(0.0, 0.5, 0.01) var rescue_push: float = 0.12
+## Quanto dura la chiamata, e quanto dura in tutto la scena di ogni ordine
+## (genere di DuelOrderData → secondi).
+@export var order_call: float = 0.4
+@export var order_times: Dictionary[int, float] = {}
+## Quanto si resta su chi è stato rialzato.
+@export var risen_seconds: float = 0.55
+## "Tutti insieme": quanto passa fra un mostro e l'altro, quanto dura il salto.
+@export var rally_gap: float = 0.13
+@export var rally_hop: float = 0.3
+@export_group("Inquadrature di fine duello")
 ## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
 ## suo look_at si conta da lui).
 @export var victory_shot: DuelShot
@@ -69,10 +96,14 @@ extends Resource
 @export var sway_tilt: float = 0.0
 @export var sway_roll: float = 0.0
 @export var sway_seconds: float = 9.0
-## La spinta verso la punta quando si cambia mostro.
-@export var push_distance: float = 0.0
-@export var push_roll: float = 0.0
-@export var push_seconds: float = 0.5
+## Mentre si sceglie la camera si avvicina piano: di quanto (0.1 = 10%) e in
+## quanti secondi.
+@export_range(0.0, 0.3, 0.01) var creep: float = 0.0
+@export var creep_seconds: float = 8.0
+## Chi è più piccolo di full_side si guarda più da vicino, al massimo tanto
+## (0.8 = a otto decimi della distanza).
+@export var full_side: float = 2.2
+@export_range(0.3, 1.0, 0.01) var nearest: float = 1.0
 ## Quanto forti sono scosse e lampi (0 = spenti).
 @export_range(0.0, 2.0, 0.05) var shake_strength: float = 1.0
 @export_range(0.0, 1.0, 0.05) var flash_strength: float = 1.0
@@ -94,12 +125,25 @@ extends Resource
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
 ## l'ondeggiare nasce o si spegne.
 @export var choice_seconds: float = 0.45
+## Da vicino si passa a un altro con uno stacco veloce.
+@export var swap_seconds: float = 0.18
+## Nella generale la camera si sporge verso chi si sta guardando: in quanto, di
+## quanta parte della strada, e quanto si avvicina (0.07 = 7%).
+@export var lean_seconds: float = 0.35
+@export_range(0.0, 1.0, 0.01) var lean_share: float = 0.14
+@export_range(0.0, 0.5, 0.01) var lean_near: float = 0.07
+## In quanto spariscono gli altri quando la camera va addosso a uno, e in quanto
+## tornano prima di un'azione o di un colpo.
+@export var hide_seconds: float = 0.22
+@export var show_seconds: float = 0.14
+## Nelle inquadrature da vicino si fa da parte chi sta davanti al protagonista, o
+## più vicino di così alla camera.
+@export var too_near: float = 4.0
+## E chi sta a meno di così dalla linea fra lui e il boss: lì passano i colpi.
+@export var lane: float = 2.6
 @export var sway_fade: float = 0.4
 
 @export_group("Tempi della scena")
-## Il salto con cui due si scambiano di posto: quanto dura e quanto è alto.
-@export var hop_seconds: float = 0.4
-@export var hop_height: float = 0.9
 ## Quanto resta la scena dopo il contrattacco, il colpo dell'All-Out, la talpa che scava
 ## (le azioni dei mostri hanno i loro tempi in "Coreografie").
 @export var base_seconds: float = 0.5
@@ -201,9 +245,9 @@ extends Resource
 @export var reactions: Array[DuelReaction] = []
 ## La trappola posata, se la mossa non ha un disegno suo.
 @export var trap_sheet: VfxSheet
-## Quanto davanti al boss si vedono i colpi, e quanto davanti alla punta le barriere.
+## Quanto davanti al boss si vedono i colpi, e quanto davanti al domatore le barriere (oltre la squadra).
 @export var hit_before_boss: float = 1.5
-@export var barrier_step: float = 1.9
+@export var barrier_step: float = 6.7
 ## La stella d'impatto e la colonna di luce del sostegno.
 @export var star_size: float = 3.2
 @export var beam_height: float = 4.2
@@ -269,6 +313,93 @@ extends Resource
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
 
+@export_group("Schermata viva")
+## Il ventaglio nasce così avanti ai piedi di chi agisce (parte della sua altezza).
+@export var menu_from: float = 0.42
+
+@export_group("Umori")
+## La scena viva (docs/PIANO_INTERVENTI.md, passo N5). I gesti sono DuelGesture.
+## Ogni "strength" è la forza di quel movimento: 0 = non si muove.
+## Il boss minaccia mentre si sceglie: i gesti fra cui pesca, dopo quanti secondi
+## fa il primo, ogni quanti (da, a) gli altri, e quanto accorcia l'attesa sotto
+## metà vita.
+@export var threats: Array[DuelGesture] = []
+@export_range(0.0, 2.0, 0.05) var threat_strength: float = 1.0
+@export var threat_first: float = 2.5
+@export var threat_every: Vector2 = Vector2(4.0, 7.0)
+@export_range(0.1, 1.0, 0.05) var threat_rush: float = 0.7
+## La gioia: dopo una debolezza, e dopo un CHIUDE! (great). Chi è stanco salta
+## tired_joy volte tanto.
+@export var joy: DuelGesture
+@export var great_joy: DuelGesture
+@export_range(0.0, 2.0, 0.05) var joy_strength: float = 1.0
+@export var joy_delay: float = 0.2
+@export var joy_stagger: float = 0.08
+@export_range(0.0, 1.0, 0.05) var tired_joy: float = 0.5
+## Chi è puntato dal boss: il sussulto, e come si ritrae finché dura.
+@export var flinch: DuelGesture
+@export_range(0.0, 2.0, 0.05) var wary_strength: float = 1.0
+@export var wary_seconds: float = 0.2
+@export var wary_step: float = 0.28
+@export var wary_bend: float = 7.0
+@export var wary_shape: Vector2 = Vector2(1.04, 0.95)
+## Sotto questa parte di vita sta curvo col fiato corto.
+@export_range(0.0, 1.0, 0.01) var tired_life: float = 0.33
+@export_range(0.0, 1.0, 0.05) var tired_strength: float = 1.0
+@export var tired_seconds: float = 0.6
+@export var tired_bend: float = 10.0
+@export var tired_shape: Vector2 = Vector2(1.07, 0.87)
+@export var tired_breath: float = 0.055
+@export var tired_pace: float = 2.1
+## Quanto ci mette un gesto a prendere il posto di un altro, e quanto è fitto il
+## tremito.
+@export var gesture_blend: float = 0.1
+@export var tremble_speed: float = 55.0
+
+@export_group("Interventi")
+## I colpi del boss quando qualcuno interviene: di fianco, con dentro il bersaglio,
+## chi lo aiuta e il boss (nei dati guarda il primo posto).
+@export var blow_shot: DuelShot
+## Chi interviene si carica, poi va al suo posto (e con lui la camera); lo
+## scatto finale sul boss; quanto resta la scena dopo.
+@export var help_charge: float = 0.35
+@export var help_move: float = 0.3
+@export var help_dash: float = 0.2
+@export var help_after: float = 0.5
+## Chi si mette in mezzo: quanto davanti al bersaglio (lì si alza anche il muro),
+## il passo avanti di chi difende sé stesso, quanto salta.
+@export var guard_step: float = 1.9
+@export var brace_step: float = 0.6
+@export var help_hop: float = 1.3
+## Il muro, e il disegno attorno al bersaglio: raggio, parte della sua altezza.
+@export var guard_size: float = 0.4
+@export var around_size: float = 0.3
+## Chi assiste corre incontro ai colpi: a che punto della strada (0.5 = a metà),
+## quanto di fianco, e il salto sul colpo (altezza, secondi).
+@export_range(0.1, 0.9, 0.01) var cross_share: float = 0.5
+@export var cross_aside: float = -0.71
+@export var cross_hop: float = 1.2
+@export var cross_hop_seconds: float = 0.34
+## Un colpo indebolito resta grosso così (1 = come prima).
+@export_range(0.1, 1.0, 0.05) var weak_bolt: float = 0.6
+## Un colpo deviato: quanto prima del bersaglio l'onda lo sposta, di quanto gli
+## passa accanto (parte della sua altezza), quanto si scansa il bersaglio (parte
+## di quella distanza), e quanto continua oltre, in secondi.
+@export var wave_step: float = 3.4
+@export var miss_aside: float = 0.5
+@export var dodge_share: float = 0.5
+@export var miss_beyond: float = 5.0
+@export var miss_seconds: float = 0.16
+## L'attacco speciale: quanto dura il boss che si carica, quanto si scurisce il
+## cielo, quante volte più grosso è il colpo, quanto è grande il suo disegno
+## attorno al domatore (raggio, parte della sua altezza), la scossa alla fine.
+@export var special_seconds: float = 1.3
+@export_range(0.0, 1.0, 0.05) var special_dark: float = 0.75
+@export var special_bolt: float = 2.4
+@export var special_size: float = 0.75
+@export var special_shake: float = 0.4
+@export var special_after: float = 0.5
+
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.
 @export var breath_amount: float = 0.02
@@ -310,7 +441,7 @@ extends Resource
 ## Il cerchio a terra: raggio, e colore quando il boss prende la mira.
 @export var front_radius: float = 1.15
 @export var threat_color: Color = Color(1.0, 0.16, 0.3)
-## Il filo di luce dal domatore alla punta: largo quanto, e quanto è acceso
+## Il filo di luce dal domatore a chi ha la parola: largo quanto, e quanto è acceso
 ## mentre si sceglie e quando si conferma.
 @export var thread_width: float = 0.5
 @export_range(0.0, 1.0, 0.05) var thread_dim: float = 0.3
@@ -352,19 +483,57 @@ func places(count: int) -> PackedVector3Array:
 	return places_three if count == 3 else places_four
 
 
-## La punta: il posto davanti al domatore, sulla linea col boss.
+## Il primo posto: quello per cui sono scritte le inquadrature da vicino (follow).
 func front() -> Vector3:
-	return places_three[0] if not places_three.is_empty() else tamer_at + line() * 5.0
+	return places_three[0] if not places_three.is_empty() else tamer_at
 
 
-## La direzione dal domatore al boss, lunga 1.
+## La direzione dalla squadra (il domatore, al centro dell'arco) al boss, lunga 1:
+## avanti e indietro si va lungo questa, mai lungo la x.
 func line() -> Vector3:
 	return (boss_at - tamer_at).normalized()
 
 
-## Il centro del campo, a metà fra domatore e boss.
+## La generale, sporta un po' verso chi sta in place.
+func leaning(place: Vector3) -> DuelShot:
+	var shot: DuelShot = wide_shot.duplicate() as DuelShot
+	shot.look_at += Vector3(place.x - shot.look_at.x, 0.0, place.z - shot.look_at.z) * lean_share
+	shot.distance *= 1.0 - lean_near
+	shot.source = wide_shot
+	return shot
+
+
+## La stessa inquadratura, più vicina di push (0.1 = un decimo).
+func pushed(shot: DuelShot, push: float) -> DuelShot:
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.distance *= 1.0 - push
+	out.source = shot.origin()
+	return out
+
+
+## Un'inquadratura del primo posto (scelta, difesa, conferma, KO) portata su chi
+## sta in place ed è alto side: il boss resta davanti a lui.
+func follow(shot: DuelShot, place: Vector3, side: float) -> DuelShot:
+	return shot.carried(front(), place, boss_at, clampf(side / full_side, nearest, 1.0))
+
+
+## La stessa inquadratura, scorsa di lato quanto basta perché chi sta in place si
+## veda (quella dei dati, se si vede già).
+func holding(shot: DuelShot, place: Vector3) -> DuelShot:
+	var right: Vector3 = shot.view().x
+	var edge: float = shot.depth_of(place) * tan(deg_to_rad(shot.fov) * 0.5) * FRAME_SIDE
+	var out: float = -(place - shot.eye()).dot(right) - edge
+	if out <= 0.0:
+		return shot
+	var moved: DuelShot = shot.duplicate() as DuelShot
+	moved.look_at -= right * out
+	moved.source = shot
+	return moved
+
+
+## Il centro del campo.
 func middle() -> Vector3:
-	return (boss_at + tamer_at) * 0.5
+	return field_center
 
 
 ## L'angolo della scelta: quello con cui si dispone la radura.
@@ -442,6 +611,24 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 	return numbers if numbers != null else DuelAct.new()
 
 
+## Quanto dura la scena di un ordine di questo genere.
+func order_seconds_of(kind: DuelOrderData.Kind) -> float:
+	return maxf(order_times.get(kind, 1.0) as float, order_call)
+
+
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, victory_shot, defeat_shot]
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, victory_shot, defeat_shot]
+
+
+## Tutte le inquadrature che si vedranno davvero, anche quelle portate
+## alle spalle di ognuno: la radura non ci mette piante davanti.
+func views() -> Array[DuelShot]:
+	var all: Array[DuelShot] = shots()
+	for count: int in [2, 3, 4]:
+		for place: Vector3 in places(count):
+			for side: float in [full_side, full_side * nearest]:
+				for shot: DuelShot in [choice_shot, defense_shot, confirm_shot, fallen_shot]:
+					all.append(follow(shot, place, side))
+	all.append(follow(defense_shot, tamer_at, tamer_height))
+	return all

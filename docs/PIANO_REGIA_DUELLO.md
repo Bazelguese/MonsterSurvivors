@@ -25,6 +25,12 @@ Il duello è il finale della partita e oggi non lo sembra: la camera è quasi fe
 
 ## 2. La scena: tre regole
 
+*Cambiato il 2026-12-23, deciso da Davide: niente punta e niente scambi. **I mostri restano fermi ai loro posti**; chi ha la parola lo dicono il cerchio di luce sotto di lui, il filo che parte dal domatore e un piccolo zoom della camera. Il domatore sta in primo piano a sinistra, la squadra davanti a lui a zigzag. Dove più sotto si legge "va in punta", "si scambiano" o "una spinta verso la punta", vale questo.*
+
+*Superato lo stesso giorno: la camera alle spalle non gli è piaciuta. Ora il gruppo sta ad arco, si parte da una vista generale e la camera va addosso a chi si sceglie: `PIANO_ORDINI_DOMATORE.md`, passo O1.*
+
+*Cambiato ancora il 2026-12-23, deciso da Davide: domatore vicino alla squadra, squadra più indietro, e la camera **non deve tenere sempre tutti in vista**. Va alle spalle di chi agisce (o di chi il boss ha nel mirino), col boss davanti a lui, e mentre si sceglie si avvicina piano. Vale al posto delle inquadrature larghe di questa sezione.*
+
 1. **Una linea sola.** Domatore, punta della formazione e boss stanno sulla stessa diagonale. Il boss è lontano, con terreno vuoto in mezzo. La camera sta sempre dallo stesso lato della linea: la squadra è sempre a sinistra, il boss sempre a destra.
 2. **Un posto per chi ha la parola: la punta.** È un cerchio luminoso a terra davanti al domatore. Ci sta il mostro di turno. Quando si cambia mostro, i due si scambiano di posto con un salto (circa 0,4 s). Nel turno del boss ci va il bersaglio: il domatore, o il mostro preso di mira. Gli altri aspettano a ventaglio attorno al domatore, più scuri.
 3. **Una luce sola.** Luna dietro al boss, luce viola della corruzione attorno a lui, ombre tutte dalla stessa parte. Quando un effetto fa luce, la prendono anche terreno, alberi e figure.

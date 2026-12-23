@@ -4044,6 +4044,71 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_duel_acts.tscn -- --only=hits` (Rend con due aree in campo, con e senza il taglio di CHIUDE!, e da sola), tutte le altre prove del duello, e un filmato con tre aree in campo.
 - **Aperto.** Il giudizio di Davide.
 
+## 2026-12-23 — Duello: i mostri restano fermi
+
+- **Chiesto da Davide**: "la posizione dei tre viene cambiata in modo strano, non mi piace, devono restare fermi e il raggio del domatore deve indicare chi, magari anche con un piccolo zoom".
+- **Fatto.** Via gli scambi di posto: ogni mostro sta sempre al suo posto, anche da KO e nel turno del boss. Cerchio e filo di luce scivolano da un mostro all'altro, e la camera si sporge e si avvicina un po' a chi ha la parola (anche al bersaglio del boss, prima che partano i colpi: poi è ferma come prima). Il nome sta ai piedi del mostro di turno, senza coprire il domatore. Alla conferma la camera stringe su chi agisce, dovunque sia, e poi segue il colpo.
+- **Scelta di Claude**: coi posti fissi il domatore, che stava in mezzo, copriva un mostro. Ora è in primo piano a sinistra e la squadra gli sta davanti a zigzag; il filo parte da lui.
+- **Verificato.** Tutte le prove del duello; quelle della regia e delle coreografie controllano che nessuno si sposti e fanno lanciare le mosse anche ai mostri dietro. Guardate le foto con 3 e 4 mostri e i momenti forti.
+- **Aperto.** Gli altri due punti di Davide (una schermata meno "ferma"; il boss che punta i mostri e le reazioni date dalle mosse) sono da decidere con lui. `docs/DESIGN.md`, "La regia", parla ancora della punta: si aggiorna col suo ok. Mancano sempre gli fps del duello sul suo PC.
+
+## 2026-12-23 — Progetto: gli interventi e la schermata più viva
+
+- **Chiesto da Davide:** il boss che punta i mostri, interventi dati dalle mosse, una schermata meno "ferma". Prima versione corretta da lui: niente tasto a tempo sui mostri; sul domatore in due casi, il colpo mortale e un attacco speciale; interventi più ricchi, diversi mossa per mossa ("difende l'altro, prendendo danno ma fornendo uno scudo, e via così").
+- **Fatto.** `docs/PIANO_INTERVENTI.md`, seconda versione: un intervento per ognuna delle 90 mosse, passi N1-N6, due bozze in `docs/bozze/interventi_duello/`. Riletto da un revisore e corretto. Nessun codice: aspetta l'ok di Davide.
+- **Misurato** in una copia a parte, prova grezza: con forza ×5 sui mostri si vince il 32% senza intervenire, l'88% intervenendo a caso, il 100% scegliendo bene. Attacco speciale e 90 interventi non sono ancora misurati.
+
+## 2026-12-23 — Duello: gli interventi (passi N1 e N2)
+
+- **Chiesto da Davide**: "Approvo, parti", sul progetto `docs/PIANO_INTERVENTI.md`.
+- **Fatto N1, le regole.** Il boss punta i mostri (uno su quattro sul domatore) e su di loro picchia 5 volte più forte. Prima di ogni attacco un mostro può intervenire con una delle sue mosse, gratis, una volta per turno del boss: 90 interventi, uno per mossa. Sui mostri nessun tasto a tempo.
+- **Fatto N2, la scelta a schermo.** Il ventaglio mostra i modi di intervenire e per ognuno come finirà l'attacco; nelle caselle lampeggia la vita che si perderebbe. Occhio rosso sopra chi è "nel mirino" durante il turno del giocatore; annuncio dell'attacco speciale; anello con SPAZIO solo sul domatore (attacco speciale e colpo mortale). Nelle schermate della partita la frase del duello dice anche di che tipo è l'intervento. **Interventi accesi nel gioco**; `interventions` in `data/config/duel.tres` spento = difesa di prima.
+- **Scelte di Claude**: nelle fasce strette delle mosse si legge solo il tipo di intervento, perché la frase intera costringeva a scritte minuscole; per intero sta sul poster della scelta della squadra e nel duello. Flame Lance e Boulder Toss hanno lo stesso intervento, e così Water Jet con Wind Shear e Railshot con Downdraft: cambia solo l'elemento, come nella tabella approvata.
+- **Verificato.** Prova nuova `test_duel_help.tscn` (scelta con 2, 3 e 4 mostri, tutte e 90 le carte, anelli, due duelli interi coi tasti), `test_duel_interventions.tscn` per le regole, le 12 prove di prima, le schermate della partita, partite automatiche fino al boss. Guardate le foto.
+- **Equilibrio misurato** (tabella nel piano, sezione 5): intervenire serve sempre; con 4 mostri è troppo facile, con 2 è il più duro. Numeri lasciati com'erano fino al giudizio di Davide.
+- **Tre partite automatiche intere** (Cacciatore, Stratega, Specialista) fino al boss: vinte al giro 3, 3 e 5, nessun mostro a terra. Con squadre cresciute per tutta la partita, e un bot che sceglie sempre bene, il boss è più debole che nella tabella: da guardare a N6, o prima se Davide lo trova facile.
+- **Unito il ramo principale** (colpi disegnati per il duello, colpi legati): ogni versione da duello ha sia il suo disegno sia il suo intervento. `move_showcase` spegne gli interventi, perché filma solo le mosse.
+- **Aperto.** Davide prova N2 e decide se gli piace; solo dopo N3-N6 (scene degli interventi, schermata più viva, rifinitura). `docs/DESIGN.md` si aggiorna a N6. Fluidità sul suo PC ancora da sapere.
+
+## 2026-12-23 — Duello: squadra unita e camera alle spalle di chi agisce
+
+- **Chiesto da Davide**: "avvicina il domatore alla squadra e spostali indietro, usa la telecamera per inquadrare meglio i mostri e il boss nemico, fai qualcosa di un po' cinematografico, non serve avere costantemente tutta la squadra sotto vista".
+- **Fatto.** Il domatore sta in mezzo alla squadra, e tutti sono più lontani dal boss. La camera va alle spalle di chi agisce, bassa, col boss davanti a lui: mostro e boss si vedono molto più grandi. Con A / D gira attorno alla squadra; mentre si sceglie si avvicina piano; nel turno del boss sta alle spalle di chi interviene, poi passa a chi prende il colpo. Rifatte per i posti nuovi anche conferma, colpo in volo, All-Out, sostegno, KO e vittoria. I mostri restano fermi.
+- **Scelte di Claude**: i mostri piccoli (stadi 1 e 2) si guardano un po' più da vicino, al massimo del 10%; il nome è salito di 24 pixel per non finire sulla striscia della squadra.
+- **Prove**: tutte quelle del duello. `test_duel_sizes` non chiede più che tutti siano nello schermo: chiede che chi agisce e il boss si vedano interi e che nessuno li copra.
+- **Aperto**: il giudizio di Davide; quando agisce chi sta in fondo, i compagni davanti restano in parte dietro al menu. Il passo N3 aspetta il suo ok.
+
+## 2026-12-23 — Progetto: gruppo, telecamera vicina e ordini del domatore
+
+- **Giudizio di Davide sulla camera alle spalle**: "così non mi piace, volevo qualcosa più simile a Persona 5, la telecamera deve andare vicino al mostro". Fra due versioni in foto ha scelto quella addosso, con una vista generale da cui si entra e col domatore che può fare qualcosa. Poi: "aggiusta la posizione del gruppo, deve essere credibile e ben messa".
+- **Scritto** `docs/PIANO_ORDINI_DOMATORE.md`, passi O1-O3: mostri ad arco davanti al domatore, vista generale più dall'alto, camera addosso a chi si sceglie, un ordine del domatore per giro. Foto in `docs/bozze/ordini_domatore/`, fatte nel gioco vero con posti e inquadrature di prova.
+- **Nel gioco non è cambiato niente.** Aspetta il suo ok; O1 viene prima di N3.
+- **Trovato scrivendolo**: la serie "stesso elemento" dello Specialista non può funzionare con linee a un elemento solo; nel progetto c'è un ordine diverso, da confermare.
+
+## 2026-12-23 — Duello: gruppo ad arco e telecamera addosso (passo O1)
+
+- **Chiesto da Davide**: "Approvo, parti da O1", sul progetto `docs/PIANO_ORDINI_DOMATORE.md`.
+- **Fatto.** I mostri stanno ad arco davanti al domatore. Il tuo turno parte da una vista generale, coi nomi a destra; Invio entra addosso a chi hai scelto, con solo lui e il boss in vista. Scorrendo le mosse la camera si sposta se la mossa serve a un compagno o a tutti. Esc torna indietro. Nel turno del boss la camera mostra chi è nel mirino, poi va addosso a chi può intervenire. Se chi è nel mirino non si vede, l'occhio rosso sta nella sua casella.
+- **Scelte di Claude**: durante mosse e colpi si fa da parte chi coprirebbe chi agisce, gli occhi del boss o la strada del colpo; i mostri che tirano da lontano restano sempre inquadrati; inquadrature di All-Out, sostegno e vittoria un po' più larghe; durante la scelta dell'intervento Esc non esce più dal duello.
+- **Corretto**: gli scudi potevano riaccendersi nella scena della vittoria.
+- **Verificato**: tutte le prove del duello, foto con 2, 3 e 4 mostri, filmati di mosse e momenti forti, un duello intero nel gioco vero giocato dal bot coi tasti.
+- **Aperto**: il giudizio di Davide; O2 (gli ordini) parte solo col suo ok. Fluidità sul suo PC ancora da sapere.
+
+## 2026-12-23 — Duello: gli ordini del domatore (passo O2)
+
+- **Fatto**: nel suo turno il domatore si sceglie come un mostro (A / D o il numero dopo l'ultimo) e dà un ordine per giro, in più rispetto alle azioni dei mostri: All-Out (Q resta, ma usa l'ordine del giro), Concentrati (+20 Focus), Soccorri (rialza un KO con un quarto della vita, una volta per duello), e quello della classe: Punta il debole, Tutti insieme, Stesso elemento. Ogni carta dice cosa succederà; le mosse che ne approfittano mostrano il danno già giusto e un cartellino verde; l'ordine attivo si legge sopra la casella del domatore. Finiti i mostri, se un ordine serve ancora c'è "Passa al boss".
+- **Scelte di Claude, da confermare**: se nessun ordine serve il turno passa da solo; gli ordini di classe valgono solo per mosse che colpiscono subito (non attacco base né mosse che scoppiano il giro dopo).
+- **Verificato**: prova nuova `test_duel_orders` (112 controlli) e gruppo `orders` di `test_duel_hud` (368); tutte le prove del duello; un duello intero giocato dal bot nel gioco vero.
+- **Misurato** (60 duelli a caso per riga, interventi scelti bene, con ordini / senza): Cacciatore con 2 mostri vinti 77% / 53%; Stratega con 3 e Specialista con 4 vinti sempre in tutti e due i casi. L'equilibrio si guarda in O3.
+- **Aperto**: il giudizio di Davide; O3 (scene degli ordini, equilibrio, `DESIGN.md`) parte solo col suo ok.
+
+## 2026-12-23 — Duello: scene degli ordini, equilibrio, DESIGN.md (passo O3)
+
+- **Fatto**: ogni ordine ha la sua scena (`DuelOrderScenes`): il domatore da vicino che chiama, poi la camera va dove l'ordine agisce. La mossa che usa l'ordine parte con un anello d'oro e all'impatto si legge cosa ha guadagnato. Il Focus di Concentrati si scrive quando arriva. `DESIGN.md` aggiornato.
+- **Corretto**: le misure del passo O2 qui sopra erano sbagliate. Il finto giocatore usava la stessa Potenza per tutte le squadre, mentre nella partita la classe la moltiplica (Cacciatore 1,5, Specialista 0,75). Rifatte.
+- **Equilibrio**: boss da 1500 a 2000 di vita; "Tutti insieme" da +30% a +50%, perché rendeva meno di Concentrati. Con questi numeri si vince in 5-7 giri con tutte e tre le classi (Cacciatore circa 8 volte su 10, gli altri sempre). La prova vecchia di `test_boss_duel` (parate, niente ordini) tiene il boss di allora.
+- **Aperto**: "Stesso elemento" dello Specialista è debole anche alzando il numero: coi 4 mostri il Focus finisce presto e metà delle azioni sono attacchi base. Serve una regola diversa, che decide Davide. Con 3 e 4 mostri il finto giocatore vince sempre. Fluidità sul PC di Davide da sapere. Poi gli interventi N3-N6, col suo ok.
+
 ## 2026-12-23 — La raffica da guardare: niente schermate in mezzo, e la camera segue il colpo
 
 - **Chiesto da Davide**: durante Focus e animazioni, e soprattutto nella raffica, non devono arrivare level-up e simili; la telecamera a volte resta sul mostro anche se la mossa cade lontano.
@@ -4054,3 +4119,39 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_burst_camera.tscn`, nuova: 88 mosse mirate più lontano che possono (76 colpi seguiti, tutti caduti già inquadrati e visti per almeno mezzo secondo) e un level-up fatto scattare in ogni momento della raffica; senza i collegamenti nuovi fallisce. Le altre scene di prova, una partita automatica fino al boss vinto, i 21 controlli del canyon, e un filmato della stessa raffica prima e dopo.
 - **Prove cambiate.** `test_learn_moves` apriva le carte col Focus aperto: ora controlla che aspettino. `test_links`: il ralenti di una mossa lenta viene dopo lo scoppio, quindi la mossa dopo parte 0,17 s di gioco più tardi (1,17 invece di 1). `test_link_gems` leggeva il Focus troppo tardi (sbagliava già prima).
 - **Aperto.** Approvata da Davide il 2026-12-23 ("Unisci la raffica"), `docs/DESIGN.md` aggiornato. Se i nemici legati sono lontani dal colpo, la camera inquadra il colpo e non tutti i fili. Con un bersaglio in basso a sinistra la targa col nome della mossa copre un po' di nemici.
+
+## 2026-12-23 — Duello: col domatore nessuno sparisce, "Stesso elemento" gratis
+
+- **Fatto**: scegliendo l'ordine e durante la sua scena i mostri restano tutti in vista (richiesta di Davide): il domatore sta in primo piano a sinistra e la squadra attorno, con 2, 3 e 4 mostri. "Punta il debole" e "Soccorri" ora si vedono più da lontano, per tenere dentro la squadra. Il nome dell'ordine e quello che dà si leggono in alto, al centro.
+- **"Stesso elemento"** (Specialista): la mossa che lo usa non costa Focus, con l'ok di Davide. Misurato: 5,6-5,8 giri di media contro 6 circa dando sempre Concentrati.
+- **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi gli interventi N3-N6, col suo ok.
+
+## 2026-12-23 — Duello: le scene degli interventi (passo N3)
+
+- **Fatto**: ogni intervento ora si vede. Chi interviene si carica da vicino, poi la camera va di fianco: chi **difende** salta davanti al bersaglio o alza il suo muro, chi **assiste** corre incontro al boss e incrocia i colpi, chi **devia** piega il colpo con un'onda, chi **soccorre** tiene il bersaglio nella luce. I disegni sono quelli che le mosse avevano già.
+- **Attacco speciale**: il boss si carica prima che si scelga, il cielo resta scuro finché non attacca o va a terra; il colpo è uno solo, enorme, con le fauci che si chiudono sul domatore insieme all'anello.
+- **Regole e numeri del duello non sono cambiati**: solo la scena. Prova nuova `scenes/tests/test_duel_help_scenes.tscn` (tutte le 90 mosse, con 2, 3 e 4 mostri).
+- **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi N4 (il menu che nasce dal mostro), col suo ok.
+
+## 2026-12-23 — Duello: la schermata viva (passo N4)
+
+- **Fatto**: il menu delle mosse nasce dai piedi del mostro, con una coda del suo colore, e quando si cambia mostro rientra lì mentre il nuovo scatta fuori. Ogni elemento ha il suo bordo (fiamme, onda, blocchi rotti, spine, tagli, zigzag, angoli netti, gocce); il domatore ha una punta a sciarpa. Anche i nomi della vista generale hanno il bordo del loro elemento.
+- **I riquadri scattano**: trema la casella di chi perde vita, quella di chi agisce sale con uno scatto, la barra del Focus dà un colpo quando si riempie, l'All-Out pulsa quando si può lanciare. Con l'anello che si stringe sta tutto fermo.
+- **Dati**: bordi in `data/duel_edges/`, forze e tempi in `data/config/duel_hud.tres` (ognuno si può portare a zero). Prova nuova `scenes/tests/test_duel_live.tscn`.
+- **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi N5 (il boss che minaccia, gli umori dei mostri), col suo ok.
+
+## 2026-12-23 — Duello: la scena viva (passo N5)
+
+- **Fatto**: mentre si sceglie il boss minaccia ogni pochi secondi (si sporge verso chi ha nel mirino, sbatte la zampa, ringhia), anche nel suo turno quando si sceglie chi interviene. I mostri saltano di gioia dopo una debolezza o un CHIUDE!, si ritraggono quando il boss li punta, stanno curvi e ansimano sotto un terzo della vita. Restano sempre ai loro posti.
+- **Non rallenta niente**: appena si sceglie il boss smette, e coi colpi in arrivo sta tutto fermo. Regole e numeri del duello non cambiano.
+- **Dati**: gesti, forze e tempi nel gruppo "Umori" di `data/config/duel_stage.tres` (ogni forza si può portare a zero). Due suoni nuovi dal forno, `duel_growl` e `duel_stomp`. Prova nuova `scenes/tests/test_duel_moods.tscn`.
+- **Prove cambiate**: `test_duel_help_scenes` e `test_duel_sizes` misuravano un mostro puntato dal boss senza che nessuno intervenisse: ora lo fanno raddrizzare prima, come nel gioco.
+- **Aperto**: il giudizio di Davide, compresi i due suoni (Claude non può ascoltarli); la fluidità sul suo PC. Poi N6 (prova generale ed equilibrio), col suo ok.
+
+## 2026-12-23 — Duello: prova generale ed equilibrio (passo N6)
+
+- **Fatto**: tre partite automatiche intere, dall'inizio a 10:00 e poi il duello: Cacciatore con 2 mostri (vittoria al giro 5, nessun KO), Stratega con 3 (giro 7, tre KO e un rialzo), Specialista con 4 (giro 8, un KO, rialzato). Sono arrivati da soli interventi, ordini, attacco speciale e anello sul domatore. Nessun errore di script. Il bot lasciava scoperto un attacco ogni quattro.
+- **Equilibrio.** Il boss picchiava sui mostri 5 volte più forte con qualunque squadra: scegliendo bene, con 2 mostri si vinceva il 75% delle volte, con 3 e con 4 sempre, anche a caso. Ora 4 volte con 2, 7 con 3, 10 con 4 (`monster_hit_by_squad` in `data/config/duel.tres`; **scelta di Claude, da confermare**): a caso si vince circa otto volte su dieci con tutte le squadre, scegliendo bene quasi sempre, in 5-7 giri. Tabella in `docs/DESIGN.md` e `docs/PIANO_INTERVENTI.md`.
+- **Documenti.** `docs/DESIGN.md`: turno del boss, interventi, chi colpisce, tasto a tempo solo sul domatore, ricariche del Focus, vita dei mostri nel duello; corretta la "punta" (nessuno cambia posto). La difesa di prima (parate e schivate) resta nel codice, spenta, solo per le prove vecchie.
+- **Prova dell'equilibrio**: scrive anche quali interventi si scelgono e quanti mostri cadono con un attacco solo; `--hit=X` prova una forza.
+- **Aperto**: il giudizio di Davide su interventi, difficoltà, suoni e minacce; la fluidità sul suo PC. **Il piano N1-N6 è finito.**

@@ -1,35 +1,53 @@
 [gd_resource type="Resource" script_class="DuelHudConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_hud_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_edge.gd" id="edge_script"]
 [ext_resource type="Texture2D" path="res://art/duel/tamer_idle.png" id="tamer"]
+[ext_resource type="Resource" path="res://data/duel_edges/fire.tres" id="edge_fire"]
+[ext_resource type="Resource" path="res://data/duel_edges/water.tres" id="edge_water"]
+[ext_resource type="Resource" path="res://data/duel_edges/earth.tres" id="edge_earth"]
+[ext_resource type="Resource" path="res://data/duel_edges/nature.tres" id="edge_nature"]
+[ext_resource type="Resource" path="res://data/duel_edges/air.tres" id="edge_air"]
+[ext_resource type="Resource" path="res://data/duel_edges/lightning.tres" id="edge_lightning"]
+[ext_resource type="Resource" path="res://data/duel_edges/metal.tres" id="edge_metal"]
+[ext_resource type="Resource" path="res://data/duel_edges/corruption.tres" id="edge_corruption"]
+[ext_resource type="Resource" path="res://data/duel_edges/tamer.tres" id="edge_tamer"]
 
 [resource]
 script = ExtResource("1")
 boss_plate = Rect2(800, 20, 1080, 50)
 chips_corner = Vector2(1884, 124)
-chips_width = 345.0
+chips_width = 330.0
 chips_bottom = 500.0
-fan_offset = Vector2(190, 60)
-fan_room = Rect2(1190, 520, 700, 404)
+fan_room = Rect2(1236, 524, 654, 400)
 row_size = Vector2(590, 38)
 row_gap = 5.0
 card_size = Vector2(650, 172)
 fan_curve = 34.0
 fan_turn = 0.7
-front_default = Vector2(0.55, 0.64)
-name_offset = Vector2(-300, 92)
+roster_card = Vector2(610, 138)
+roster_row = Vector2(560, 46)
+roster_gap = 11.0
+name_at = Vector2(56, 728)
 name_width = 400.0
 name_turn = -3.0
 squad_corner = Vector2(44, 948)
 cell_size = Vector2(226, 76)
 cell_gap = 14.0
 cell_lift = 12.0
+loss_blink = 7.0
 tamer_face = ExtResource("tamer")
 tamer_face_region = Rect2(20, 0, 180, 180)
 focus_bar = Rect2(1286, 978, 290, 20)
 all_out_plate = Rect2(1620, 950, 258, 56)
 help_corner = Vector2(1886, 1058)
 guard_corner = Vector2(1880, 890)
+eye_width = 74.0
+eye_cell_width = 52.0
+eye_above = 34.0
+eye_beat = 0.7
+eye_beat_danger = 1.8
+eye_danger_life = 0.35
 banner_at = Vector2(52, 66)
 open_seconds = 0.18
 fan_open_seconds = 0.3
@@ -63,3 +81,24 @@ cut_drift = 60.0
 cut_lines = 26
 cut_title_size = 150
 last_parry_size = 104
+edges = Array[ExtResource("edge_script")]([ExtResource("edge_fire"), ExtResource("edge_water"), ExtResource("edge_earth"), ExtResource("edge_nature"), ExtResource("edge_air"), ExtResource("edge_lightning"), ExtResource("edge_metal"), ExtResource("edge_corruption"), ExtResource("edge_tamer")])
+edge_motion = 1.0
+edge_rest = 0.3
+stir_seconds = 0.7
+edge_fps = 12.0
+tail_width = 74.0
+tail_bend = 0.4
+tail_lowest = 1010.0
+fan_snap = 0.8
+fan_wait = 0.2
+fan_stagger = 0.07
+fan_fold_seconds = 0.13
+shake_pixels = 13.0
+shake_seconds = 0.4
+shake_beat = 13.0
+lift_seconds = 0.24
+lift_snap = 2.0
+focus_kick = 9.0
+focus_kick_seconds = 0.5
+all_out_beat = 1.1
+all_out_swell = 9.0

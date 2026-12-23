@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/sprout_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -13,6 +16,42 @@ turns = 3
 damage = 6.0
 step = 1.0
 
+[sub_resource type="Resource" id="iv_bonus_1"]
+script = ExtResource("iv_b")
+when = 24
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 4
+only_if = true
+bonus = SubResource("iv_bonus_1")
+
+[sub_resource type="Resource" id="iv_bonus_2"]
+script = ExtResource("iv_b")
+when = 28
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 4
+only_if = true
+bonus = SubResource("iv_bonus_2")
+
+[sub_resource type="Resource" id="iv_bonus_3"]
+script = ExtResource("iv_b")
+when = 23
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+amount = 0.45
+only_if = true
+bonus = SubResource("iv_bonus_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Un germoglio si butta in mezzo: un colpo in meno. Con dei germogli già in campo, due. Se il colpo è uno solo, −45%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -20,6 +59,7 @@ role = 0
 text = "Tre germogli attaccano da soli alla fine di ogni tuo turno, e ne nascono altri."
 note = "3 germogli da {a} per 3 turni, e crescono"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 6
 hit_beats = PackedFloat32Array(0.12, 0.24, 0.36, 0.48, 0.6)

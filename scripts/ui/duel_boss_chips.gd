@@ -1,6 +1,6 @@
 class_name DuelBossChips
 extends DuelHudPart
-## I foglietti accanto al boss: il suo segno e i suoi stati, poi quello che lo
+## I foglietti accanto al boss: l'attacco speciale in arrivo, il suo segno e i suoi stati, poi quello che lo
 ## aspetta in campo (trappole, mosse che restano, creature). Se sono tanti si
 ## rimpiccioliscono, non spariscono.
 
@@ -16,6 +16,9 @@ func wanted() -> bool:
 
 func _paint() -> void:
 	var chips: Array[Dictionary] = []
+	if not state.special_name.is_empty():
+		chips.append({"text": "SI CARICA: %s" % state.special_name, "color": WARM})
+		chips.append({"text": "sul domatore · atterralo e lo perde", "color": WARM})
 	for text: String in state.boss_notes():
 		var marked: bool = state.mark != null and text.begins_with("segno")
 		chips.append({"text": text, "color": ElectricUi.vivid(state.mark.color) if marked else GOLD})

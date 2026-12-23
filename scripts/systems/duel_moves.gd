@@ -153,7 +153,7 @@ func count_of(bonus: DuelMoveBonus, fighter: int, element: TypeData) -> int:
 func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 	var cast: Cast = Cast.new()
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
-	var element: TypeData = move.type
+	var element: TypeData = duel._orders.element_of(move, data)
 	var base: float = data.damage
 	var multiplier: float = 1.0
 	var life_share: float = data.boss_life_share
@@ -186,11 +186,11 @@ func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 		cast.each = roundi(duel._boss_max_hp * life_share)
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data))
+		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data))
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
-	var own_note: String = _format_note(data, fighter, choice, element)
+	var own_note: String = _format_note(data, fighter, choice, move.type)
 	if not own_note.is_empty():
 		parts.append(own_note)
 	var alone: bool = not _has_partner(fighter)
@@ -229,9 +229,9 @@ func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeDa
 
 
 ## Il danno sul boss com'è adesso: debolezza (e resistenza, se non trapassa)
-## e bonus aperti sommati.
-func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false) -> int:
-	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed)))
+## e bonus aperti sommati. ordered = quello che dà l'ordine del domatore.
+func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false, ordered: float = 0.0) -> int:
+	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed, true, true, ordered)))
 
 
 func type_multiplier(element: TypeData, pierces: bool = false) -> float:
@@ -243,9 +243,9 @@ func type_multiplier(element: TypeData, pierces: bool = false) -> float:
 
 ## I bonus aperti a tutti: si sommano, fino al tetto. exposed = conta anche lo
 ## scoperto; team = conta anche la squadra potenziata (no per bruciatura e scariche);
-## downed = conta il boss a terra (l'All-Out ha il suo).
-func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true) -> float:
-	var bonus: float = 0.0
+## downed = conta il boss a terra (l'All-Out ha il suo); more = da aggiungere.
+func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true, more: float = 0.0) -> float:
+	var bonus: float = more
 	if states.has(TypeData.ElementState.ARMOR_BROKEN):
 		bonus += states.armor_bonus
 	if states.has(TypeData.ElementState.CORRUPTED):
@@ -263,7 +263,7 @@ func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true) -
 ## Potenza, potenziamenti presi in partita e tacche della linea.
 func power_of(fighter: int, choice: int) -> float:
 	var data: DuelFighter = duel._setup.fighters[fighter]
-	return data.power_multiplier * duel._move_factor(data, choice) * lines.move_multiplier(fighter)
+	return data.power_multiplier * duel._move_factor(data, choice) * lines.move_multiplier(fighter) * duel._help.turn_multiplier(fighter)
 
 
 ## Vero se lo scoperto vale per le mosse di questo mostro.
@@ -396,7 +396,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 ## Squilibrio, stato. Vale anche per gli scoppi in ritardo.
 func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
-	var element: TypeData = move.type
+	var element: TypeData = duel._orders.element_of(move, data)
 	var cast: Cast = forecast(fighter, choice, data)
 	var state: int = element.element_state if element != null else 0
 	var corrupts: bool = state == TypeData.ElementState.CORRUPTED
@@ -423,7 +423,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
 	for bonus: DuelMoveBonus in cast.active:
 		if bonus.consumes:
 			ate_state = _consume(bonus, fighter, state) or ate_state
-	duel._mark_or_react(element, true)
+	# Con "Stesso elemento" non scatta la reazione.
+	duel._mark_or_react(element, not duel._orders.changes_element(data))
 	duel.emit_boss_hp()
 	if duel.is_over():
 		return
@@ -445,7 +446,7 @@ func _stagger(matchup: int, push: int, corrupts: bool) -> void:
 		return
 	var hits: int = 0
 	if matchup > 0:
-		hits += 1
+		hits += 1 + duel._orders.take_notches()
 	elif states.use_one(TypeData.ElementState.UNBALANCED):
 		hits += 1
 	if matchup >= 0:
@@ -639,7 +640,10 @@ func play_return(item: Placed) -> bool:
 
 func play_heal(item: Placed) -> void:
 	_spend_turn(item)
-	duel.heal_all(item.effect.amount)
+	if item.effect.one_target:
+		duel.heal_target(item.count, item.life, false)
+	else:
+		duel.heal_all(item.effect.amount)
 
 
 ## Gli stati che le mosse che restano rimettono a ogni turno del giocatore.
@@ -777,8 +781,8 @@ func traps_ready() -> Array[TechniqueData]:
 
 
 ## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
-## una ferma l'attacco.
-func spring_traps(attack_hits: int) -> bool:
+## una ferma l'attacco (stoppable falso: lo speciale non si ferma).
+func spring_traps(attack_hits: int, stoppable: bool = true) -> bool:
 	var stopped: bool = false
 	for item: Placed in _springing():
 		var base: float = item.damage + item.effect.step * attack_hits
@@ -795,7 +799,7 @@ func spring_traps(attack_hits: int) -> bool:
 			hooked_by = item.owner
 			hooked_until = states.round + 1
 			duel._emit_states()
-		if item.stops and duel.lose_attack():
+		if item.stops and stoppable and duel.lose_attack():
 			stopped = true
 		item.count -= 1
 		if item.count <= 0:
@@ -831,7 +835,52 @@ func toll_hit() -> void:
 			return
 
 
-## Una parata riuscita: Focus in più e scosse.
+# --- Quello che lasciano gli interventi (DuelInterventions) ---
+
+func expose(fighter: int, uses: int) -> void:
+	exposed_by = fighter
+	exposed_uses = maxi(exposed_uses, uses)
+
+
+func hook(fighter: int) -> void:
+	hooked_by = fighter
+	hooked_until = states.round + 1
+
+
+## Un effetto lasciato da un intervento per il bersaglio target (0 = domatore,
+## i+1 = mostro i), che vale factor volte.
+func place_from(effect: DuelMoveEffect, fighter: int, choice: int, target: int, factor: float) -> void:
+	match effect.kind:
+		Kind.TICK_NOW:
+			tick_now()
+		Kind.EXTEND_STATES:
+			states.extend_all()
+		_:
+			var item: Placed = _place(effect, fighter, choice)
+			item.power *= factor
+			if effect.kind == Kind.HEAL_LATER:
+				item.count = target
+				item.life = effect.amount * factor
+			placed.append(item)
+
+
+## Creature in campo.
+func creatures() -> int:
+	var total: int = 0
+	for item: Placed in _of_kind(Kind.CREATURES):
+		total += item.count
+	return total
+
+
+## La scossa che ogni intervento dà al boss, adesso.
+func intervention_shock() -> int:
+	var total: int = 0
+	for item: Placed in _of_kind(Kind.PARRY_SHOCK):
+		total += damage_now(item.effect.damage, item.power, item.element)
+	return total
+
+
+## Una parata riuscita, o un intervento: Focus in più e scosse.
 func parried() -> void:
 	for item: Placed in placed.duplicate():
 		if item.kind == Kind.PARRY_FOCUS:
@@ -842,7 +891,8 @@ func parried() -> void:
 				return
 
 
-## Il domatore è stato colpito: chi gli fa la guardia risponde, una volta.
+## Il domatore (con gli interventi: chiunque della squadra) è stato colpito: chi
+## fa la guardia risponde, una volta.
 func tamer_was_hit() -> void:
 	for item: Placed in _of_kind(Kind.TAMER_RIPOSTE):
 		if duel.is_fighter_down(item.owner):

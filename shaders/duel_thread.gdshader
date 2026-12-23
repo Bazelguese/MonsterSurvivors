@@ -1,4 +1,4 @@
-// Il filo di luce a terra dal domatore alla punta: una riga sottile con dei
+// Il filo di luce a terra dal domatore a chi ha la parola: una riga sottile con dei
 // lampi che corrono verso il mostro. Si accende quando si conferma.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;

@@ -1,0 +1,651 @@
+class_name DuelInterventions
+extends RefCounted
+## Gli interventi nel turno del boss (docs/PIANO_INTERVENTI.md): il boss annuncia
+## un attacco, e un mostro lo aiuta a finire meglio con una sua mossa. Qui
+## stanno i conti (plan_of, predict), cosa succede quando un mostro interviene
+## (commit), a ogni colpo (hit_thrown, hit_taken) e a fine attacco (settle), e
+## quello che resta per gli attacchi dopo.
+## È un pezzo del sistema Duello, come DuelMoves: lo crea DuelSystem, che tiene
+## turni e segnali, e ne usa le parti interne. Nessuna regola guarda il nome di
+## una mossa: cosa fa sta nei dati (DuelIntervention, DuelInterventionPart).
+
+const Kind = DuelInterventionPart.Kind
+const Span = DuelInterventionPart.Span
+const Who = DuelInterventionPart.Who
+const When = DuelMoveBonus.When
+
+
+## Un intervento coi numeri di adesso. Senza mossa (fighter -1) è "incassa".
+class Plan:
+	var fighter: int = -1
+	var choice: int = 0
+	var move: TechniqueData
+	var element: TypeData
+	var data: DuelIntervention
+	## Quanto vale (1.5 = una volta e mezza).
+	var factor: float = 1.0
+	## Le riduzioni sommate di questo attacco.
+	var cut: float = 0.0
+	## Chi interviene prende il colpo al posto del bersaglio.
+	var takes: bool = false
+	var lost_last: int = 0
+	var lost_first: int = 0
+	var holds: bool = false
+	var split: float = 0.0
+	var thorns: float = 0.0
+	## Danno al boss a fine attacco, e a ogni colpo che tira.
+	var damage: int = 0
+	var hit_damage: int = 0
+	## I pezzi che valgono (quelli con la condizione falsa non ci sono).
+	var parts: Array[DuelInterventionPart] = []
+
+
+## Come finirà un attacco.
+class Outcome:
+	## Vita persa e scudo ricevuto, per bersaglio (0 = domatore, i+1 = mostro i).
+	var losses: Dictionary[int, int] = {}
+	var shields: Dictionary[int, int] = {}
+	var heals: Dictionary[int, int] = {}
+	## Chi cade (0 = il domatore).
+	var falls: PackedInt32Array = PackedInt32Array()
+	var boss_damage: int = 0
+	## La medusa che si salva, o salva il domatore, tornando piccola (-1 = no).
+	var rescuer: int = -1
+	## Il boss andrà a terra.
+	var topples: bool = false
+	## Quanti colpi arrivano davvero.
+	var hits: int = 0
+
+
+## Una voce della scelta: "incassa" o una mossa.
+class Row:
+	var title: String = ""
+	var element: TypeData
+	## DuelIntervention.Style, o -1 per "incassa".
+	var style: int = -1
+	var text: String = ""
+	## Se colpisce il boss: 1 sulla debolezza, -1 se resiste.
+	var matchup: int = 0
+	var usable: bool = true
+	## Perché non si può usare.
+	var reason: String = ""
+	var outcome: Outcome
+
+
+var duel: DuelSystem
+var moves: DuelMoves
+## L'intervento sull'attacco in corso ("incassa" se nessuno).
+var plan: Plan = Plan.new()
+## Chi il boss ha puntato, anche se il colpo lo prende un altro (0 = domatore, i+1).
+var aimed: int = 0
+## Chi è intervenuto in questo turno del boss, in ordine.
+var done: PackedInt32Array = PackedInt32Array()
+## Quanti possono intervenire una seconda volta.
+var again: int = 0
+## Chi l'ha permesso (lui no).
+var _again_by: int = -1
+var _in_boss_turn: bool = false
+## Il prossimo intervento vale tante volte.
+var next_factor: float = 1.0
+## Riduzioni: dell'attacco dopo, di questo attacco (da quello prima), del turno.
+var next_cut: float = 0.0
+var carried_cut: float = 0.0
+var turn_cut: float = 0.0
+## Chi prende anche gli attacchi che restano, e quanto meno.
+var taker: int = -1
+var taker_cut: float = 0.0
+## Danni che tornano a ogni attacco che resta: {plan, damage}.
+var turn_damages: Array[Dictionary] = []
+## Un colpo di Squilibrio è già arrivato dagli interventi in questo turno.
+var pushed: bool = false
+## Scudi che assorbono, per bersaglio (0 = domatore, i+1 = mostro i).
+var soak: PackedFloat32Array = PackedFloat32Array()
+## Per il turno del giocatore dopo, per mostro: sconto e danno in più.
+var cheaper: PackedFloat32Array = PackedFloat32Array()
+var stronger: PackedFloat32Array = PackedFloat32Array()
+## La vita del bersaglio puntato all'inizio dell'attacco.
+var _life_at_start: float = 0.0
+## Quanti colpi veri aveva l'attacco, e quali sono persi.
+var _lost_hits: Dictionary = {}
+
+
+func _init(system: DuelSystem, duel_moves: DuelMoves, fighters: int) -> void:
+	duel = system
+	moves = duel_moves
+	soak.resize(fighters + 1)
+	cheaper.resize(fighters)
+	stronger.resize(fighters)
+
+
+# --- I turni ---
+
+func begin_boss_turn() -> void:
+	_in_boss_turn = true
+	done.clear()
+	again = 0
+	_again_by = -1
+	turn_cut = 0.0
+	taker = -1
+	turn_damages.clear()
+	pushed = false
+	cheaper.fill(0.0)
+	stronger.fill(0.0)
+
+
+## Comincia un attacco su target (0 = domatore, i+1 = mostro i).
+func begin_attack(target: int) -> void:
+	plan = Plan.new()
+	aimed = target
+	carried_cut = next_cut
+	next_cut = 0.0
+	_life_at_start = _life_of(target)
+	_lost_hits.clear()
+
+
+func end_boss_turn() -> void:
+	_in_boss_turn = false
+	turn_cut = 0.0
+	taker = -1
+	turn_damages.clear()
+
+
+## Quanto fa di più il mostro nel turno del giocatore (Bloodlust).
+func turn_multiplier(fighter: int) -> float:
+	return 1.0 if _in_boss_turn else 1.0 + stronger[fighter]
+
+
+# --- Chi può, e cosa farebbe ---
+
+## Vero se il mostro può intervenire su questo attacco.
+func can(fighter: int) -> bool:
+	if not duel._targetable(fighter) or duel._setup.fighters[fighter].moves.is_empty():
+		return false
+	return not done.has(fighter) or (again > 0 and fighter != _again_by)
+
+
+func of_move(move: TechniqueData) -> DuelIntervention:
+	var version: DuelMoveData = moves.version_of(move)
+	return version.intervention if version != null and version.intervention != null else duel.config.default_intervention
+
+
+## Le voci del mostro: "incassa", poi una per mossa (gli stessi numeri del turno
+## del giocatore).
+func rows(fighter: int) -> Array[Row]:
+	var out: Array[Row] = []
+	var none: Row = Row.new()
+	none.title = "Incassa"
+	none.text = "Nessuno interviene: chi non è ancora intervenuto resta libero per i prossimi attacchi."
+	none.outcome = predict(Plan.new())
+	out.append(none)
+	var list: Array[TechniqueData] = duel._setup.fighters[fighter].moves
+	for k: int in list.size():
+		var made: Plan = plan_of(fighter, k + 1)
+		var row: Row = Row.new()
+		row.title = list[k].display_name
+		row.element = made.element
+		row.style = made.data.style
+		row.text = made.data.text
+		row.reason = blocked(made)
+		row.usable = row.reason.is_empty()
+		row.outcome = predict(made)
+		row.matchup = duel._matchup(made.element) if row.outcome.boss_damage > 0 and made.damage + made.hit_damage > 0 else 0
+		out.append(row)
+	return out
+
+
+## Perché l'intervento non si può usare (vuoto = si può).
+func blocked(made: Plan) -> String:
+	for part: DuelInterventionPart in made.parts:
+		if part.kind == Kind.TAMER_COST and duel._tamer_hp <= roundi(duel._tamer_max_hp * part.amount):
+			return "il domatore non può pagare il prezzo"
+	return ""
+
+
+## L'intervento del mostro fighter con la mossa choice, coi numeri di adesso.
+func plan_of(fighter: int, choice: int) -> Plan:
+	var made: Plan = Plan.new()
+	made.fighter = fighter
+	made.choice = choice
+	made.move = duel._setup.fighters[fighter].moves[choice - 1]
+	made.element = made.move.type if made.move.type != null else duel._setup.fighters[fighter].monster.primary_type
+	made.data = of_move(made.move)
+	made.factor = next_factor
+	var special: bool = duel.is_special()
+	for part: DuelInterventionPart in made.data.parts:
+		if duel.fighter_stage(fighter) < part.from_stage:
+			continue
+		var number: int = count_of(part.bonus, made) if part.bonus != null else 0
+		var holds: bool = part.bonus != null and number >= part.bonus.at_least
+		if part.only_if and not holds:
+			continue
+		made.parts.append(part)
+		var amount: float = part.amount
+		if holds and not part.only_if:
+			amount = (amount + part.bonus.per_count * number) * (1.0 + part.bonus.multiply)
+		match part.kind:
+			Kind.CUT:
+				if part.span != Span.NEXT:
+					made.cut += amount * made.factor
+			Kind.TAKE:
+				# L'attacco speciale non si prende al posto del domatore.
+				made.takes = not special
+				made.cut += amount * made.factor
+			Kind.LOSE_HITS:
+				if part.from_first:
+					made.lost_first += part.count
+				else:
+					made.lost_last += part.count
+			Kind.HOLD:
+				if aimed == 0:
+					made.cut += duel.config.hold_on_tamer_cut * made.factor
+				else:
+					made.holds = true
+			Kind.SPLIT:
+				made.split = 0.0 if special else amount
+			Kind.THORNS:
+				made.thorns = amount
+			Kind.BOSS_LIFE:
+				made.damage += roundi(duel._boss_max_hp * amount * made.factor)
+			Kind.DAMAGE:
+				var each: int = moves.damage_now(amount * made.factor, moves.power_of(fighter, choice), made.element)
+				if part.span == Span.EACH_HIT:
+					made.hit_damage += each
+				else:
+					made.damage += each * _strikes(part, number if holds else 0)
+	return made
+
+
+# In quanti colpi si divide il danno del pezzo.
+func _strikes(part: DuelInterventionPart, number: int) -> int:
+	var strikes: int = part.count
+	if part.chain:
+		return clampi(moves.states.distinct(), duel.config.chain_min_hits, duel.config.chain_max_hits)
+	if part.bonus != null and number > 0:
+		strikes += part.bonus.hits_per_count * number + part.bonus.extra_hits
+	return clampi(strikes, 0, maxi(duel.config.hits_max, 1))
+
+
+## Quanto conta adesso la condizione di un pezzo.
+func count_of(bonus: DuelMoveBonus, made: Plan) -> int:
+	var number: int = 0
+	match bonus.when:
+		When.SINGLE_HIT:
+			number = 1 if real_hits().size() == 1 else 0
+		When.MANY_HITS:
+			number = real_hits().size() if real_hits().size() > 1 else 0
+		When.FIRST_INTERVENTION:
+			number = 1 if done.is_empty() else 0
+		When.INTERVENED:
+			number = done.size()
+		When.LAST_ATTACK:
+			number = 1 if duel._attacks_left <= 0 else 0
+		When.CREATURES:
+			number = moves.creatures()
+		_:
+			return moves.count_of(bonus, made.fighter, made.element)
+	return mini(number, bonus.maximum) if bonus.maximum > 0 else number
+
+
+## I colpi dell'attacco che il boss non si dà da solo.
+func real_hits() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for hit: int in duel._impacts.size():
+		if not duel.hits_itself(hit):
+			out.append(hit)
+	return out
+
+
+func _lost_of(made: Plan) -> Dictionary:
+	var hits: PackedInt32Array = real_hits()
+	var out: Dictionary = {}
+	for k: int in mini(made.lost_first, hits.size()):
+		out[hits[k]] = true
+	for k: int in mini(made.lost_last, hits.size()):
+		out[hits[hits.size() - 1 - k]] = true
+	return out
+
+
+## Che parte del colpo passa con l'intervento made: le riduzioni dello stesso
+## attacco si sommano, fino al tetto.
+func share_of(made: Plan) -> float:
+	var total: float = made.cut + carried_cut + turn_cut
+	if _taker_steps_in(made):
+		total += taker_cut
+	if duel.attack_index() == 0 and duel.boss_is_slow():
+		total += duel.config.slowed_cut
+	return 1.0 - clampf(total, 0.0, duel.config.special_cut_max if duel.is_special() else duel.config.cut_max)
+
+
+# Vero se a prendere i colpi è chi si è messo in mezzo per tutto il turno.
+func _taker_steps_in(made: Plan) -> bool:
+	return not made.takes and taker >= 0 and not duel.is_special() and not duel.is_fighter_down(taker)
+
+
+## Chi prende i colpi (0 = domatore, i+1 = mostro i).
+func hit_by(made: Plan) -> int:
+	if made.takes:
+		return made.fighter + 1
+	return taker + 1 if _taker_steps_in(made) else aimed
+
+
+## Come finirebbe l'attacco con l'intervento made, senza toccare niente. Per
+## l'attacco speciale conta il danno pieno (il tasto a tempo lo decide dopo).
+func predict(made: Plan) -> Outcome:
+	var out: Outcome = Outcome.new()
+	var who: int = hit_by(made)
+	var share: float = share_of(made)
+	var lost_hits: Dictionary = _lost_of(made)
+	var left: Dictionary[int, float] = {who: _life_of(who)}
+	var walls: float = moves.barrier_life()
+	var soaks: PackedFloat32Array = soak.duplicate()
+	var whole: bool = duel.has_shield(who)
+	for part: DuelInterventionPart in made.parts:
+		if part.kind == Kind.SHIELD:
+			var added: float = _shield_size(aimed, part.amount * made.factor)
+			out.shields[aimed] = roundi(added)
+			if part.before:
+				soaks[aimed] += added
+		elif part.kind == Kind.SELF_COST:
+			_lose(out, left, made.fighter + 1, part.amount, true)
+		elif part.kind == Kind.TAMER_COST:
+			_lose(out, left, 0, roundi(duel._tamer_max_hp * part.amount), true)
+	for hit: int in real_hits():
+		if lost_hits.has(hit):
+			continue
+		out.hits += 1
+		if whole:
+			whole = false
+			continue
+		var damage: float = duel.hit_size(who, share)
+		var full: float = damage
+		var soaked: float = minf(soaks[who], damage)
+		soaks[who] -= soaked
+		damage -= soaked
+		var walled: float = minf(walls, damage)
+		walls -= walled
+		damage -= walled
+		_lose(out, left, who, damage, made.holds and who == aimed)
+		if made.split > 0.0 and made.fighter + 1 != who:
+			_lose(out, left, made.fighter + 1, _split_size(made), false)
+		if made.takes and made.thorns > 0.0:
+			out.boss_damage += roundi(full * made.thorns)
+	for part: DuelInterventionPart in made.parts:
+		if part.kind == Kind.HEAL or part.kind == Kind.TURN_BACK:
+			for target: int in _healed(part, made):
+				var amount: float = _max_of(target) * part.amount if part.kind == Kind.HEAL else float(out.losses.get(target, 0)) * part.amount
+				if part.kind == Kind.TURN_BACK and out.falls.has(target) and target > 0 and _others_stand(target - 1):
+					out.falls.remove_at(out.falls.find(target))
+				if part.kind == Kind.HEAL and left.get(target, _life_of(target)) <= 0.0:
+					continue
+				amount = minf(amount * made.factor, _max_of(target) - left.get(target, _life_of(target)))
+				if amount >= 1.0:
+					out.heals[target] = roundi(amount)
+	if made.fighter >= 0:
+		out.boss_damage += moves.intervention_shock()
+	out.boss_damage += made.damage + made.hit_damage * _thrown(lost_hits)
+	for item: Dictionary in turn_damages:
+		out.boss_damage += item["damage"]
+	# La medusa pronta salva sé stessa, o il domatore.
+	var rescuer: int = duel._rescuer()
+	if rescuer >= 0:
+		for saved: int in [rescuer + 1, 0]:
+			if out.falls.has(saved):
+				out.falls.remove_at(out.falls.find(saved))
+				out.rescuer = rescuer
+				break
+	out.topples = _pushes(made) and not pushed and not duel._down and duel._stagger_max > 0 and duel._stagger + 1 >= duel._stagger_max
+	return out
+
+
+func _others_stand(fighter: int) -> bool:
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and not duel.is_fighter_down(i):
+			return true
+	return false
+
+
+# Quanti colpi tira davvero il boss (anche quelli che si dà da solo).
+func _thrown(lost_hits: Dictionary) -> int:
+	return duel._impacts.size() - lost_hits.size()
+
+
+func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, stands: bool) -> void:
+	var before: float = left.get(who, _life_of(who))
+	if before <= 0.0:
+		return
+	var after: float = maxf(before - amount, 1.0 if stands else 0.0)
+	after = minf(after, before)
+	left[who] = after
+	out.losses[who] = (out.losses.get(who, 0) as int) + roundi(before - after)
+	if after <= 0.0 and not out.falls.has(who):
+		out.falls.append(who)
+
+
+func _life_of(target: int) -> float:
+	return float(duel._tamer_hp) if target == 0 else duel._life[target - 1]
+
+
+func _max_of(target: int) -> float:
+	return float(duel._tamer_max_hp) if target == 0 else duel._max_life[target - 1]
+
+
+# Quanto cresce lo scudo del bersaglio: fino al tetto.
+func _shield_size(target: int, share: float) -> float:
+	return roundf(clampf(_max_of(target) * duel.config.soak_max_share - soak[target], 0.0, _max_of(target) * share))
+
+
+func _split_size(made: Plan) -> float:
+	return duel.hit_size(made.fighter + 1, made.split)
+
+
+func _healed(part: DuelInterventionPart, made: Plan) -> PackedInt32Array:
+	match part.who:
+		Who.SELF:
+			return PackedInt32Array([made.fighter + 1])
+		Who.OTHERS:
+			var all: PackedInt32Array = PackedInt32Array()
+			for target: int in duel._setup.fighters.size() + 1:
+				if target != made.fighter + 1 and (target == 0 or not duel.is_fighter_down(target - 1)):
+					all.append(target)
+			return all
+	return PackedInt32Array([aimed])
+
+
+# Vero se l'intervento riempie lo Squilibrio: sulla debolezza, o perché spinge.
+# La Corruzione non lo riempie mai.
+func _pushes(made: Plan) -> bool:
+	if made.element != null and made.element.element_state == TypeData.ElementState.CORRUPTED:
+		return false
+	if made.damage + made.hit_damage > 0 and duel._matchup(made.element) > 0:
+		return true
+	return made.parts.any(func(part: DuelInterventionPart) -> bool: return part.kind == Kind.PUSH)
+
+
+# --- L'intervento parte ---
+
+## Il mostro interviene: prezzi, Focus, scudi messi prima del colpo.
+func commit(made: Plan) -> void:
+	plan = made
+	if made.fighter < 0:
+		return
+	if done.has(made.fighter):
+		again -= 1
+	done.append(made.fighter)
+	next_factor = 1.0
+	_lost_hits = _lost_of(made)
+	duel._add_focus(duel.config.focus_per_intervention)
+	for part: DuelInterventionPart in made.parts:
+		match part.kind:
+			Kind.SELF_COST:
+				duel.pay_fighter_life(made.fighter, part.amount)
+			Kind.TAMER_COST:
+				duel.pay_tamer_life(part.amount)
+			Kind.SHIELD:
+				if part.before:
+					give_soak(aimed, part.amount * made.factor)
+			Kind.TAKE:
+				if part.span == Span.REST and made.takes:
+					taker = made.fighter
+					taker_cut = part.amount * made.factor
+
+
+## Uno scudo che assorbe: share della vita massima, fino al tetto.
+func give_soak(target: int, share: float) -> void:
+	if target > 0 and duel.is_fighter_down(target - 1):
+		return
+	soak[target] += _shield_size(target, share)
+	duel.soak_changed.emit(target, roundi(soak[target]))
+
+
+## Lo scudo assorbe il colpo; dice quanto ne passa.
+func absorb(target: int, damage: int) -> int:
+	if soak[target] <= 0.0:
+		return damage
+	var taken: float = minf(soak[target], damage)
+	soak[target] -= taken
+	if soak[target] < 0.5:
+		soak[target] = 0.0
+	duel.soak_changed.emit(target, roundi(soak[target]))
+	return damage - ceili(taken)
+
+
+func drop_soak(target: int) -> void:
+	if soak[target] > 0.0:
+		soak[target] = 0.0
+		duel.soak_changed.emit(target, 0)
+
+
+# --- Colpo per colpo ---
+
+## Vero se il colpo hit non arriva.
+func is_lost(hit: int) -> bool:
+	return _lost_hits.has(hit)
+
+
+## Il boss ha tirato un colpo (non quelli persi): quello che gli costa.
+func hit_thrown() -> void:
+	if duel.is_over() or plan.fighter < 0:
+		return
+	for part: DuelInterventionPart in plan.parts:
+		if part.kind == Kind.STATE and part.span == Span.EACH_HIT:
+			_leave_state(part)
+	if plan.hit_damage > 0:
+		duel.hurt_boss(plan.hit_damage, plan.fighter)
+		duel.boss_state_damage.emit(plan.move.display_name, plan.hit_damage)
+		duel.emit_boss_hp()
+
+
+## Il colpo è arrivato su target (full = prima di scudi e barriere): chi si è
+## messo in mezzo con gli aculei ne rende un pezzo.
+func hit_taken(target: int, full: int) -> void:
+	if plan.fighter < 0 or duel.is_over():
+		return
+	if plan.thorns > 0.0 and target == plan.fighter + 1:
+		var back: int = roundi(full * plan.thorns)
+		if back > 0:
+			duel.hurt_boss(back, plan.fighter)
+			duel.boss_state_damage.emit(plan.move.display_name, back)
+			duel.emit_boss_hp()
+
+
+## La parte del colpo che prende chi interviene (0 = niente).
+func split_now() -> int:
+	if plan.split <= 0.0 or plan.fighter + 1 == aimed or duel.is_fighter_down(plan.fighter):
+		return 0
+	return roundi(_split_size(plan))
+
+
+# --- Fine dell'attacco ---
+
+## Vero se c'è qualcosa da mostrare a fine attacco.
+func has_ending() -> bool:
+	return plan.fighter >= 0 or not turn_damages.is_empty()
+
+
+## Finiti i colpi: danno al boss, segno, stati, cure e quello che resta.
+func settle() -> void:
+	# I danni che tornano a ogni attacco, lasciati da un intervento di prima.
+	for item: Dictionary in turn_damages.duplicate():
+		_strike(item["plan"], item["damage"])
+		if duel.is_over():
+			return
+	if plan.fighter < 0:
+		return
+	var made: Plan = plan
+	duel._parries += 1
+	moves.parried()
+	if duel.is_over():
+		return
+	if made.damage > 0:
+		_strike(made, made.damage)
+		if duel.is_over():
+			return
+	if made.damage + made.hit_damage > 0:
+		duel._set_mark(made.element)
+	for part: DuelInterventionPart in made.parts:
+		_finish(part, made)
+		if duel.is_over():
+			return
+	if _pushes(made) and not pushed:
+		pushed = true
+		duel._add_stagger()
+	duel._emit_states()
+	moves.emit_waiting()
+
+
+func _strike(made: Plan, damage: int) -> void:
+	duel.hurt_boss(damage, made.fighter)
+	duel.intervention_struck.emit(made.fighter, made.choice, made.element, damage, duel._matchup(made.element))
+	duel.emit_boss_hp()
+
+
+func _finish(part: DuelInterventionPart, made: Plan) -> void:
+	match part.kind:
+		Kind.CUT:
+			if part.span == Span.NEXT:
+				next_cut += part.amount * made.factor
+			elif part.span == Span.REST:
+				turn_cut += part.amount * made.factor
+		Kind.DAMAGE:
+			if part.span == Span.REST:
+				turn_damages.append({"plan": made, "damage": made.damage})
+		Kind.STATE:
+			if part.span != Span.EACH_HIT:
+				_leave_state(part)
+		Kind.EXPOSED:
+			moves.expose(made.fighter, part.count)
+		Kind.HOOK:
+			moves.hook(made.fighter)
+		Kind.SHIELD:
+			if not part.before:
+				give_soak(aimed, part.amount * made.factor)
+		Kind.HEAL:
+			for target: int in _healed(part, made):
+				duel.heal_target(target, part.amount * made.factor, false)
+		Kind.TURN_BACK:
+			duel.turn_back(aimed, (_life_at_start - _life_of(aimed)) * minf(part.amount * made.factor, 1.0))
+		Kind.EFFECT:
+			moves.place_from(part.effect, made.fighter, made.choice, aimed, made.factor)
+		Kind.FOCUS:
+			duel._add_focus(part.amount)
+		Kind.NOTCHES:
+			moves.lines.gain(made.fighter, part.count)
+		Kind.NEXT_STRONGER:
+			next_factor = maxf(next_factor, part.amount)
+		Kind.AGAIN:
+			again += 1
+			_again_by = made.fighter
+		Kind.CHEAPER:
+			cheaper[aimed - 1 if aimed > 0 else made.fighter] = part.amount
+		Kind.STRONGER:
+			if aimed > 0:
+				stronger[aimed - 1] = part.amount
+
+
+func _leave_state(part: DuelInterventionPart) -> void:
+	var state: int = part.state
+	if state == TypeData.ElementState.NONE and plan.element != null:
+		state = plan.element.element_state
+	if state != TypeData.ElementState.NONE:
+		moves.states.apply(state, part.count)
+		duel._emit_states()

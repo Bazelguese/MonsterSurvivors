@@ -1,16 +1,16 @@
 class_name DuelNameTag
 extends DuelHudPart
-## Il nome del mostro di turno, grande ai suoi piedi, con le tacche della sua
-## linea e chi altro può agire. Nella scelta del bersaglio dice con quale mossa.
+## Il nome di chi agisce, grande accanto a lui quando la camera gli è addosso, con
+## le tacche della sua linea e chi altro può agire. Nella scelta del bersaglio
+## dice con quale mossa. Sta fermo sullo schermo, sopra le caselle della squadra.
 
 const NAME_SIZE: int = 80
 
-var _front: Vector2 = Vector2.INF
-var _whose: int = -1
+var _whose: Array = []
 
 
 func wanted() -> bool:
-	return state.is_choosing()
+	return state.picks_what()
 
 
 func _open_time() -> float:
@@ -19,26 +19,17 @@ func _open_time() -> float:
 
 func refresh() -> void:
 	super()
-	if state.is_choosing() and state.fighter != _whose:
-		_whose = state.fighter
+	var whose: Array = [state.fighter, state.overview]
+	if state.is_choosing() and whose != _whose:
+		_whose = whose
 		_open = 0.0
 		modulate.a = 0.0
-	_place()
-
-
-## I piedi di chi è in punta, da 0 a 1 sullo schermo.
-func stand_at(at: Vector2) -> void:
-	_front = at
-	_place()
+	_opening()
 
 
 func _opening() -> void:
-	_place()
-
-
-func _place() -> void:
 	if config != null:
-		position = (_front if _front.is_finite() else config.front_default) * get_viewport_rect().size + config.name_offset - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 120.0, 0.0)
+		position = config.name_at - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 120.0, 0.0)
 
 
 func _paint() -> void:
@@ -52,17 +43,28 @@ func _paint() -> void:
 	_slab(Rect2(-10.0, 9.0, width + 24.0, 9.0), color, 4.0)
 	_title(Vector2.ZERO, title, text_size, CREAM, 0.0, INK)
 	if state.targeting:
-		var ask: float = _title(Vector2(0.0, 50.0), "su chi?", 34, GOLD, 0.0, INK)
+		var ask: float = _title(Vector2(0.0, 50.0), "chi rialzi?" if state.ordering else "su chi?", 34, GOLD, 0.0, INK)
 		_small(Vector2(ask + 16.0, 49.0), state.asking, 23, CREAM, 0.0, INK)
 		return
 	var line: Array = state.line_of(state.fighter)
 	var y: float = 46.0
+	if state.helping:
+		_title(Vector2(0.0, y), "interviene?", 28, GOLD, 0.0, INK)
+		y += 38.0
+	elif state.ordering:
+		_title(Vector2(0.0, y), "che ordine dà?", 28, GOLD, 0.0, INK)
+		y += 38.0
 	if not line.is_empty():
+		_slab(Rect2(-10.0, y - 24.0, ElectricUi.text_width(ElectricUi.small_font(), line[0], 25, 0.5) + 34.0 + 24.3 * (line[2] as int), 32.0), Color(INK, 0.85), 6.0)
 		var named: float = _small(Vector2(0.0, y), line[0], 25, CREAM, 0.0, INK)
 		_notches(Vector2(named + 24.0, y - 9.0), line[1], line[2], 9.0, GOLD)
-		y += 30.0
+		y += 34.0
 	var others: String = state.others_to_act()
 	if not others.is_empty():
-		var key: float = _title(Vector2(0.0, y), "A / D", 22, GOLD, 0.0, INK)
-		var text: String = "fai agire %s" % others
-		_small(Vector2(key + 10.0, y - 1.0), text, ElectricUi.fit(ElectricUi.small_font(), text, 20, config.name_width - key - 10.0, 0.5, 15), CREAM, 0.0, INK)
+		# Sotto c'è il corpo del mostro, chiaro o scuro: serve un fondo.
+		var text: String = ("fai intervenire %s" if state.helping else "fai agire %s") % others
+		var key: float = ElectricUi.text_width(ElectricUi.title_font(), "A / D", 22, 0.5)
+		var small_size: int = ElectricUi.fit(ElectricUi.small_font(), text, 20, config.name_width - key - 10.0, 0.5, 15)
+		_slab(Rect2(-10.0, y - 20.0, key + 30.0 + ElectricUi.text_width(ElectricUi.small_font(), text, small_size, 0.5), 27.0), Color(INK, 0.85), 6.0)
+		_title(Vector2(0.0, y), "A / D", 22, GOLD, 0.0, INK)
+		_small(Vector2(key + 10.0, y - 1.0), text, small_size, CREAM, 0.0, INK)

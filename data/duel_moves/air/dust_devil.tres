@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/dust_devil_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -10,6 +12,20 @@ kind = 7
 count = 1
 note = "scoperto: +50% alla mossa di un altro"
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.4
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 11
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "−40%, boss scoperto."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -17,6 +33,7 @@ role = 0
 text = "Il mulinello lascia il boss scoperto: la prossima mossa di un altro mostro fa molto più danno."
 damage = 10.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 3
 hit_beats = PackedFloat32Array(0.16, 0.32)

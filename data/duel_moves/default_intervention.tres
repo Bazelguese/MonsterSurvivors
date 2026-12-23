@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelIntervention" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="2"]
+
+[sub_resource type="Resource" id="part_1"]
+script = ExtResource("2")
+kind = 2
+amount = 10.0
+
+[sub_resource type="Resource" id="part_2"]
+script = ExtResource("2")
+amount = 0.3
+
+[resource]
+script = ExtResource("1")
+style = 1
+text = "Colpisce il boss (danno 10) e il suo attacco fa il 30% in meno."
+parts = Array[ExtResource("2")]([SubResource("part_1"), SubResource("part_2")])

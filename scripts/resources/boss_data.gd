@@ -20,3 +20,6 @@ extends Resource
 @export var sprite_size: float = 0.0
 ## I suoi attacchi, nell'ordine in cui li usa (a giro).
 @export var attacks: Array[BossAttackData] = []
+## L'attacco speciale, sempre sul domatore, che si vede arrivare un turno prima
+## (docs/PIANO_INTERVENTI.md, sezione 3). Vuoto = non ne ha.
+@export var special: BossAttackData

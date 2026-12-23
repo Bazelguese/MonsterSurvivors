@@ -7,8 +7,16 @@ extends DuelHudPart
 const FACE: float = 82.0
 const TEXT_LEFT: float = 84.0
 const TAG_SIZE: int = 17
-const TAMER_COLOR: Color = Color(1.0, 0.82, 0.25)
 const TARGET_COLOR: Color = Color(1.0, 0.3, 0.42)
+
+var _blink: float = 0.0
+## Per casella: quanto è alzata (0-1), quanto le resta da tremare (1-0), e la
+## vita che aveva.
+var _lift: PackedFloat32Array = PackedFloat32Array()
+var _shake: PackedFloat32Array = PackedFloat32Array()
+var _had: PackedFloat32Array = PackedFloat32Array()
+## Quali caselle vanno alzate: lo dice il disegno.
+var _lit: PackedByteArray = PackedByteArray()
 
 
 ## Dove sta la casella index (dopo l'ultimo mostro, quella del domatore).
@@ -18,6 +26,62 @@ func cell_rect(index: int) -> Rect2:
 
 func area() -> Rect2:
 	return cell_rect(0).merge(cell_rect(state.fighter_count()))
+
+
+## Quanto è spostata adesso una casella: alzata, o scossa da un colpo.
+func cell_offset(index: int) -> Vector2:
+	if index >= _lift.size():
+		return Vector2.ZERO
+	var out: Vector2 = Vector2(0.0, -config.cell_lift * _spring(_lift[index], config.lift_snap if _lit[index] == 1 else 0.0))
+	# Mentre l'anello si stringe sta tutto fermo.
+	if state.ring < 0 and _shake[index] > 0.0:
+		var beat: float = TAU * config.shake_beat * config.shake_seconds * (1.0 - _shake[index])
+		out += Vector2(cos(beat), 0.45 * sin(beat * 1.3)) * config.shake_pixels * _shake[index] * _shake[index]
+	return out
+
+
+# Chi ha perso vita da prima: la sua casella trema.
+func refresh() -> void:
+	super()
+	if state == null or state.setup == null:
+		return
+	var count: int = state.fighter_count() + 1
+	if _lift.size() != count:
+		_lift.resize(count)
+		_lift.fill(0.0)
+		_shake.resize(count)
+		_shake.fill(0.0)
+		_lit.resize(count)
+		_lit.fill(0)
+		_had.resize(count)
+		_had.fill(0.0)
+	for i: int in count:
+		var life: float = float(state.tamer_hp) if i == count - 1 else (state.life.get(i, Vector2.ZERO) as Vector2).x
+		if life < _had[i] - 0.01:
+			_shake[i] = 1.0
+		_had[i] = life
+
+
+# Alza, abbassa e scuote le caselle.
+func _move_cells(delta: float) -> void:
+	for i: int in _lift.size():
+		var goal: float = float(_lit[i])
+		if _lift[i] != goal:
+			# Con l'anello che si stringe ci va subito, e resta ferma.
+			_lift[i] = goal if state.ring >= 0 else move_toward(_lift[i], goal, delta / maxf(config.lift_seconds, 0.01))
+			queue_redraw()
+		if _shake[i] > 0.0 and state.ring < 0:
+			_shake[i] = maxf(_shake[i] - delta / maxf(config.shake_seconds, 0.01), 0.0)
+			queue_redraw()
+
+
+# La vita che si perderebbe lampeggia finché si sceglie chi interviene; l'occhio
+# batte.
+func _live(delta: float) -> void:
+	_move_cells(delta)
+	if state.helping or shows_eye(state.threat):
+		_blink += delta
+		queue_redraw()
 
 
 func _paint() -> void:
@@ -32,8 +96,9 @@ func _paint() -> void:
 # preso di mira). Torna il punto da cui si disegna il resto.
 func _cell(index: int, color: Color, lit: bool, off: bool) -> Vector2:
 	var rect: Rect2 = cell_rect(index)
-	if lit:
-		rect.position.y -= config.cell_lift
+	if index < _lit.size():
+		_lit[index] = 1 if lit else 0
+	rect.position += cell_offset(index)
 	_slab(rect.grow(4.0), Color(color, 0.95) if lit else INK, 14.0)
 	_slab(rect, ElectricUi.dim(color).darkened(0.25) if lit else Color(0.09, 0.08, 0.17, 0.94), 14.0)
 	_slab(Rect2(rect.position + Vector2(-4.0, rect.size.y - 6.0), Vector2(rect.size.x, 6.0)), GREY.darkened(0.4) if off else color, 2.0)
@@ -45,7 +110,8 @@ func _paint_monster(i: int) -> void:
 	var knocked: bool = state.knocked.has(i)
 	var acted: bool = state.has_acted(i)
 	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == i and not knocked
-	var turn: bool = state.side == DuelSystem.Side.PLAYER and state.fighter == i and not acted and not knocked
+	var turn: bool = (state.side == DuelSystem.Side.PLAYER or state.helping) and state.fighter == i and not acted and not knocked
+	acted = acted or state.has_helped(i)
 	var color: Color = TARGET_COLOR if aimed else state.fighter_color(i)
 	var at: Vector2 = _cell(i, color, aimed or turn, knocked)
 	var face: Texture2D = _face(fighter.monster, state.stage_of(i))
@@ -57,7 +123,7 @@ func _paint_monster(i: int) -> void:
 	var title: String = state.fighter_name(i)
 	_title(at + Vector2(TEXT_LEFT, 27.0), title, ElectricUi.fit(ElectricUi.title_font(), title, 27, room, 0.5, 16), GREY if knocked else CREAM)
 	var life: Vector2 = state.life.get(i, Vector2.ONE)
-	_life(at, room, 0.0 if knocked else life.x / maxf(life.y, 1.0), "KO" if knocked else "%d / %d" % [roundi(life.x), roundi(life.y)], LIFE)
+	_life(at, room, 0.0 if knocked else life.x / maxf(life.y, 1.0), "KO" if knocked else "%d / %d" % [roundi(life.x), roundi(life.y)], LIFE, _loss(i + 1) / maxf(life.y, 1.0))
 	var line: Array = state.line_of(i)
 	if not line.is_empty():
 		var width: float = _small(at + Vector2(TEXT_LEFT - 1.0, 67.0), line[0], 15, GREY if knocked else CREAM)
@@ -71,18 +137,21 @@ func _paint_monster(i: int) -> void:
 	if state.dug.get(i, false):
 		tags.append(["sotto terra", Color(0.85, 0.66, 0.36)])
 	if acted:
-		tags.append(["ha agito", GREY])
+		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
+	_add_help_tags(tags, i + 1)
 	_tags(at, tags)
+	if shows_eye(i + 1):
+		_paint_eye(at)
 
 
 func _paint_tamer() -> void:
 	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == -1
-	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else TAMER_COLOR, aimed, false)
+	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else DuelHudState.TAMER_COLOR, aimed or state.is_tamer_picked(), false)
 	if config.tamer_face != null:
 		_draw_face(config.tamer_face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)
 	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
 	_title(at + Vector2(TEXT_LEFT, 27.0), "Domatore", 27, CREAM)
-	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE)
+	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE, _loss(0) / state.tamer_max_hp)
 	if state.barrier > 0:
 		_small(at + Vector2(TEXT_LEFT - 1.0, 68.0), "barriera %d" % state.barrier, 17, SHIELD)
 	var tags: Array[Array] = []
@@ -90,13 +159,61 @@ func _paint_tamer() -> void:
 		tags.append(["bersaglio!", TARGET_COLOR])
 	if state.shield:
 		tags.append(["scudo: annulla un colpo", SHIELD])
+	# L'ordine che aspetta la sua mossa, o che per questo giro è già dato.
+	if not state.order_text.is_empty():
+		tags.append([state.order_text, DuelHudState.TAMER_COLOR])
+	elif state.is_order_given():
+		tags.append(["ordine dato", GREY])
+	_add_help_tags(tags, 0)
 	_tags(at, tags)
+	if shows_eye(0):
+		_paint_eye(at)
 
 
-func _life(at: Vector2, room: float, share: float, text: String, color: Color) -> void:
+# Quello che riguarda gli interventi: lo scudo che assorbe, chi è nel mirino, e
+# mentre si sceglie quanto perderebbe (0 = domatore, i+1 = mostro i).
+func _add_help_tags(tags: Array[Array], who: int) -> void:
+	if (state.soaks.get(who, 0) as int) > 0:
+		tags.append(["scudo %d" % state.soaks[who], SHIELD])
+	if state.side == DuelSystem.Side.PLAYER and state.threat == who and not state.ended:
+		tags.append(["nel mirino", TARGET_COLOR])
+	var end: DuelInterventions.Outcome = state.outcome()
+	if end == null:
+		return
+	if end.falls.has(who):
+		tags.append(["andrebbe KO" if who > 0 else "cadrebbe", TARGET_COLOR])
+	elif _loss(who) > 0.0:
+		tags.append(["−%d" % roundi(_loss(who)), TARGET_COLOR])
+	if (end.heals.get(who, 0) as int) > 0:
+		tags.append(["+%d" % end.heals[who], LIFE])
+
+
+# Quanta vita perderebbe con la voce col cursore.
+func _loss(who: int) -> float:
+	var end: DuelInterventions.Outcome = state.outcome()
+	return float(end.losses.get(who, 0)) if end != null else 0.0
+
+
+# loss: la parte di vita che si perderebbe, che lampeggia in fondo alla barra.
+func _life(at: Vector2, room: float, share: float, text: String, color: Color, loss: float = 0.0) -> void:
 	var bar: Rect2 = Rect2(at + Vector2(TEXT_LEFT + 2.0, 35.0), Vector2(room, 16.0))
 	_bar(bar, share, color)
+	if loss > 0.0:
+		var gone: float = minf(loss, share)
+		_slab(Rect2(bar.position + Vector2(bar.size.x * (share - gone), 0.0), Vector2(bar.size.x * gone, bar.size.y)), Color(TARGET_COLOR, 0.65 + 0.35 * sin(_blink * config.loss_blink)), 6.0)
 	_small(Vector2(bar.get_center().x, bar.end.y - 2.0), text, 17, CREAM, 0.5, INK)
+
+
+## Chi è nel mirino e adesso non si vede ha l'occhio del boss nella sua casella.
+func shows_eye(who: int) -> bool:
+	return who >= 0 and state.with_help and state.threat == who and state.side == DuelSystem.Side.PLAYER and not state.threat_in_view and not state.ended
+
+
+func _paint_eye(at: Vector2) -> void:
+	var pulse: float = pow(1.0 - fposmod(_blink * config.eye_beat, 1.0), 3.0)
+	_lay(at + Vector2(30.0, -24.0))
+	_eye(config.eye_cell_width * 0.5 * (1.0 + 0.12 * pulse), pulse)
+	_lay(Vector2.ZERO)
 
 
 # Uno sopra l'altro, dal bordo alto della casella.

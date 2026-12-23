@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -13,6 +15,21 @@ amount = 8.0
 script = ExtResource("3")
 kind = 18
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.25
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 14
+amount = 15.0
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 3
+text = "−25%, 15 Focus."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -20,3 +37,4 @@ role = 0
 text = "Fino alla fine del giro dopo le mosse di tutti costano meno, e chi riposa torna subito."
 note = "mosse a -8 Focus per 2 giri · nessuno riposa"
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+intervention = SubResource("iv")

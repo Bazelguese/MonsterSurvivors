@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/flytrap_snap.tres" id="snap"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -11,6 +14,37 @@ damage = 25.0
 stops = true
 second_damage = 15.0
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 2
+amount = 12.0
+
+[sub_resource type="Resource" id="iv_bonus_2"]
+script = ExtResource("iv_b")
+when = 24
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 4
+only_if = true
+bonus = SubResource("iv_bonus_2")
+
+[sub_resource type="Resource" id="iv_bonus_3"]
+script = ExtResource("iv_b")
+when = 23
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+amount = 0.4
+only_if = true
+bonus = SubResource("iv_bonus_3")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 1
+text = "Gli afferra la zampa: danno 12 e l'ultimo colpo è perso. Se il colpo è uno solo, −40%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -19,4 +53,5 @@ text = "Trappola: al prossimo attacco si chiude e quell'attacco è perso. Il tur
 note = "al prossimo attacco: {a} e lo ferma"
 guard_note = "in guardia: {a} al prossimo attacco, senza fermarlo"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 trigger_sheet = ExtResource("snap")

@@ -64,6 +64,8 @@ var _impacts: PackedFloat32Array = PackedFloat32Array()
 ## Il bot: quante offerte e quanti anelli ha già visto, e quando deve premere.
 var _bot_offers: int = 0
 var _bot_rings: int = 0
+var _bot_helps: int = 0
+var _bot_help_at: float = -1.0
 var _bot_presses: PackedFloat32Array = PackedFloat32Array()
 var _bot_clock: float = 0.0
 ## Il bot usa una mossa diversa ogni volta (per provare tutte le famiglie).
@@ -78,6 +80,10 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 
 func _ready() -> void:
 	_read_args()
+	# I controlli provano la difesa di prima (parate e schivate); gli interventi li
+	# provano test_duel_interventions e test_duel_help. Giocando ci sono sempre.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = not _check_mode
+	(load("res://data/config/duel.tres") as DuelConfig).orders = not _check_mode
 	# Nei controlli niente entrata del boss: la guarda test_duel_moments.
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
@@ -94,7 +100,11 @@ func _ready() -> void:
 		_finish()
 		return
 	_bot_reset()
-	_duel.start(play_squad if play_squad != null else squad)
+	# Con la classe scelta nella schermata della squadra (null = quella di riserva).
+	var played: DuelSetup = (play_squad if play_squad != null else squad).duplicate() as DuelSetup
+	if DuelGate.practice_class != null:
+		played.tamer_class = DuelGate.practice_class
+	_duel.start(played)
 
 
 func _process(delta: float) -> void:
@@ -1124,11 +1134,17 @@ func _play(bot: String, team: DuelSetup = null, rotate: bool = false) -> Diction
 
 func _check_whole_games() -> void:
 	# Con la squadra che si gioca, forte come una vera a fine partita: la vita del
-	# boss è misurata su quella (quella dei controlli è di metà partita).
+	# boss è misurata su quella (quella dei controlli è di metà partita). Qui si
+	# gioca con la difesa di prima (parate, niente ordini): anche la vita del boss
+	# è quella di allora. Quella di oggi si misura con test_duel_balance.
+	var today: BossData = _boss
+	_boss = today.duplicate() as BossData
+	_boss.max_hp = 1500.0
 	var with_parry: Dictionary = _play("parry", play_squad, true)
 	var with_dodge: Dictionary = _play("dodge", play_squad, true)
 	var without: Dictionary = _play("none", play_squad, true)
 	print("Partite intere: parata %s, schivata %s, senza premere %s" % [with_parry, with_dodge, without])
+	_boss = today
 	_check(with_parry["won"], "chi para sempre vince")
 	_check(with_dodge["won"] and with_dodge["rounds"] <= BLIND_BOT_ROUNDS, "chi schiva sempre vince senza che il duello si trascini (giri: %d)" % with_dodge["rounds"])
 	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")
@@ -1161,15 +1177,19 @@ func _check_keys() -> void:
 	_start(squad)
 	await _press(KEY_2, true)
 	_check(_count("action_resolved") == 0, "tasti: la ripetizione di un tasto tenuto premuto non conta")
+	await _press(KEY_ENTER)
+	_check(_count("action_resolved") == 0, "tasti: nella vista generale Invio va addosso, non lancia niente")
 	await _press(KEY_2)
 	_check(_last("action_resolved") == [0, 1, _water, 46, 1], "tasti: 2 sceglie la prima mossa (ha: %s)" % [_last("action_resolved")])
 	_step(_duel.config.action_seconds + STEP)
+	await _press(KEY_ENTER)
 	await _press(KEY_S)
 	await _press(KEY_S)
 	await _press(KEY_W)
 	await _press(KEY_ENTER)
 	_check(_last("action_resolved") == [1, 2, _fire, 36, 0], "tasti: il cursore parte dalla prima mossa; S, S, W e Invio scelgono la voce 2 (ha: %s)" % [_last("action_resolved")])
 	_step(_duel.config.action_seconds + STEP)
+	await _press(KEY_ENTER)
 	await _press(KEY_1)
 	_check(_last("action_resolved") == [2, 0, _metal, 8, -1], "tasti: 1 sceglie l'attacco base")
 	await _press(KEY_SPACE)
@@ -1409,6 +1429,8 @@ func _check_polish() -> void:
 func _bot_reset() -> void:
 	_bot_offers = 0
 	_bot_rings = 0
+	_bot_helps = 0
+	_bot_help_at = -1.0
 	_bot_presses.clear()
 	_bot_clock = 0.0
 	_bot_choose_at = -1.0
@@ -1441,7 +1463,8 @@ func _bot_tick(delta: float) -> void:
 							pick = choice
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 			_auto_target()
-	var rings: Array[Array] = _all("hit_incoming")
+	_bot_help()
+	var rings: Array[Array] = _all("hit_incoming") + _all("tamer_ring_started")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]
 		_bot_rings += 1
@@ -1455,6 +1478,28 @@ func _bot_tick(delta: float) -> void:
 			_duel.on_parry_pressed()
 		else:
 			_duel.on_dodge_pressed()
+
+
+# Nel turno del boss: interviene con la voce che costa meno vita a tutti.
+func _bot_help() -> void:
+	var offers: Array[Array] = _all("interventions_offered")
+	if offers.size() > _bot_helps:
+		_bot_helps = offers.size()
+		_bot_help_at = _bot_clock + BOT_THINK_SECONDS * 1.6
+	if _bot_help_at < 0.0 or _bot_clock < _bot_help_at:
+		return
+	_bot_help_at = -1.0
+	var rows: Array[DuelInterventions.Row] = offers[offers.size() - 1][1]
+	var best: int = 0
+	var least: float = INF
+	for k: int in range(1, rows.size()) if _bot != "none" else []:
+		var lost: float = -rows[k].outcome.boss_damage * 0.5 + rows[k].outcome.falls.size() * 100.0
+		for who: int in rows[k].outcome.losses:
+			lost += rows[k].outcome.losses[who]
+		if rows[k].usable and lost < least:
+			least = lost
+			best = k
+	_duel.on_action_chosen(best)
 
 
 func _finish() -> void:

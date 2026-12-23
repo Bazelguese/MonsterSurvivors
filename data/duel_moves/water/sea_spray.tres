@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/spray_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
@@ -10,15 +12,31 @@ kind = 23
 turns = 2
 amount = 4.0
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+amount = 0.45
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 9
+count = 1
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 2
+text = "−45%, boss rallentato."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
-text = "Rallenta il boss per 2 turni, e intanto ogni parata ti dà più Focus."
-note = "rallentato per 2 turni · ogni parata +4 Focus"
+text = "Rallenta il boss per 2 turni, e intanto ogni intervento ti dà più Focus."
+note = "rallentato per 2 turni · ogni intervento +4 Focus"
 damage = 8.0
 state_amount = 2
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 6
 hit_beats = PackedFloat32Array(0.1, 0.2, 0.3)

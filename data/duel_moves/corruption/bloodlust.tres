@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -10,6 +12,21 @@ turns = 2
 amount = 0.5
 price = 0.3
 
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 5
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 23
+amount = 0.4
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 3
+text = "Tiene in piedi. Se il bersaglio è un mostro, nel tuo turno fa il 40% di danno in più."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+
 [resource]
 script = ExtResource("1")
 weight = 1
@@ -17,3 +34,4 @@ role = 0
 text = "Tutta la squadra fa molto più danno fino alla fine del giro dopo. Il prezzo: il domatore ne prende di più."
 note = "squadra +50% per 2 giri · prezzo: domatore +30%"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")

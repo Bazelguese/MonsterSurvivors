@@ -2,11 +2,25 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
 kind = 6
 amount = 20.0
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 6
+amount = 0.25
+before = true
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Scudo 25% al bersaglio, prima del colpo. Quello che avanza resta."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
@@ -15,3 +29,4 @@ role = 0
 text = "Un muro che assorbe i primi colpi del prossimo turno del boss, per tutta la squadra."
 note = "barriera da 20 per tutti"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
