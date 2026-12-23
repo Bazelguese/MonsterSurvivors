@@ -2,11 +2,11 @@ class_name ZonesChecks
 extends Node
 ## I controlli della prova sulla brughiera (docs/PIANO_ZONE.md, prova 1). Si lancia
 ## da scenes/tests/test_zones_checks.tscn, con --headless --fixed-fps 60 e, dopo --:
-## --only=ground|ride|war (senza: tutti), --quit-at-end. Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..5 salva le schermate da guardare.
+## --only=ground|ride|war|guard (senza: tutti), --quit-at-end. Con uno schermo,
+## --only=shots --shots=<cartella> --part=0..7 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 11, "war": 15, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "shots": 0}
 const MAX_SLOPE: float = 30.0
 const MAX_STEP: float = 1.5
 
@@ -16,6 +16,7 @@ const MAX_STEP: float = 1.5
 @onready var _horde: ZonesHorde = $Main/Horde
 @onready var _squad: Squad = $Main/Squad
 @onready var _war: ZonesWar = $Main/ZonesWar
+@onready var _guard: ZonesGuard = $Main/ZonesGuard
 @onready var _ride: ZonesRide = $Main/ZonesRide
 @onready var _hud: ZonesHud = $Main/ZonesHud
 @onready var _moor: ZonesMoor = $Main/Moor
@@ -154,14 +155,23 @@ func _ride_checks() -> void:
 	await _mount(KEY_1)
 	_ride.on_choosing_changed(false)
 	_check("mentre si sceglie i tasti non fanno salire", _ride.mounted() == -1)
+	# Un gruppo arriva in una roccaforte in cui non si è mai stati (la Fonte).
+	var spring: StrongholdData = _config.strongholds[2]
+	await _put(spring.center + Vector2(spring.radius + _config.wake_distance + 4.0, 0.0))
+	_horde.on_band_wanted(60, spring.center + Vector2(20.0, 0.0), _crowd(8, 3.0), null, 0.0, 0.0)
+	_horde.on_band_merged(60, 2)
+	await _frames(5)
+	var astray: int = 0
+	for i: int in _horde._count:
+		if _horde._band[i] == 2 and (_horde._guides[i].distance_to(spring.center) > spring.radius or _horde._guided[i] == 0):
+			astray += 1
+	_check("chi arriva in un luogo mai visto si schiera lì", _horde.band_alive(2) == 8 and astray == 0, "%d fuori posto" % astray)
 
 
 # --- Gli eserciti --------------------------------------------------------------------------
 
 func _war_checks() -> void:
-	var freed: Array[int] = []
 	var kills: Array[int] = [0]
-	_war.stronghold_freed.connect(func(index: int) -> void: freed.append(index))
 	_horde.band_lost.connect(func(_band: int, amount: int) -> void: kills[0] += amount)
 	_disarm()
 	var oak: StrongholdData = _config.strongholds[1]
@@ -213,16 +223,6 @@ func _war_checks() -> void:
 	for n: int in 200:
 		_war._march(1.0)
 	_check("e rinforza la roccaforte più vicina", _war.army(target) == had + 150, "%d" % _war.army(target))
-	# L'ultima parte dell'esercito: libera quando il numero è zero, una volta sola.
-	var stones: StrongholdData = _config.strongholds[0]
-	_war.debug_set_army(0, 80)
-	await _put(stones.center + Vector2(0.0, stones.radius - 5.0))
-	await _frames(90)
-	for n: int in 12:
-		_horde.on_trample_requested(stones.center, Vector2.UP, 60.0, 1000.0, 0)
-		await _frames(30)
-	_check("finito l'esercito, la roccaforte è libera", freed == [0] and _war.army(0) == 0 and _living() == 0, "%s, %d vivi" % [freed, _living()])
-	_check("l'onda del verde corre", _moor.freed_reach(0) > stones.radius, "%.0f" % _moor.freed_reach(0))
 	# Il caso peggiore: la Fonte (260) con pattuglie e una colonna addosso.
 	var spring: StrongholdData = _config.strongholds[2]
 	_war.debug_send_column()
@@ -231,8 +231,128 @@ func _war_checks() -> void:
 	await _put(spring.center + Vector2(spring.radius + 24.0, 0.0))
 	await _frames(90)
 	_check("mai più di 300 vivi", _living() > 250 and _living() <= _config.max_alive, "%d" % _living())
+
+
+# --- Il guardiano e i fuggiaschi ---------------------------------------------------------------
+
+func _guard_checks() -> void:
+	var freed: Array[int] = []
+	var stopped: Array[int] = []
+	var alarms: Array[int] = []
+	var kills: Array[int] = [0]
+	_war.stronghold_freed.connect(func(index: int) -> void: freed.append(index))
+	_war.fugitives_stopped.connect(func(target: int) -> void: stopped.append(target))
+	_war.alarm_raised.connect(func(target: int, _amount: int) -> void: alarms.append(target))
+	_horde.band_lost.connect(func(_band: int, amount: int) -> void: kills[0] += amount)
+	_disarm()
+	var stones: StrongholdData = _config.strongholds[0]
+	# Sotto il 20%, ma da fuori: non esce.
+	_war.debug_set_army(0, 110)
+	await _put(stones.center + Vector2(0.0, stones.radius + 12.0))
+	await _frames(200)
+	_check("finché non si entra il guardiano non esce", _guard.state_of(0) == ZonesGuard.State.HOLDING)
+	await _put(stones.center + Vector2(0.0, stones.radius - 5.0))
+	await _frames(10)
+	_check("al 20%, entrati, viene annunciato", _guard.state_of(0) == ZonesGuard.State.COMING and _hud.news() == "Esce il guardiano!", _hud.news())
+	await _frames(int(_config.guardian_seconds * 60.0) + 5)
+	var who: int = _guardian()
+	_check("nasce in mezzo, dell'elemento del luogo, con 300 di vita", who >= 0 and _horde._pos[who].distance_to(stones.center) < 4.0 and _horde.enemy_types[_horde._type[who]].types[0] == stones.element and _horde._hp[who] == 300.0)
+	# Chi si batte adesso: ne restano sempre abbastanza da scappare.
+	for n: int in 8:
+		_horde.on_trample_requested(stones.center, Vector2.UP, 60.0, 1000.0, 0)
+		await _frames(30)
+	_check("i superstiti non scendono in campo: 24 per ogni altra roccaforte", _war.army(0) == 48 and freed.is_empty(), "%d" % _war.army(0))
+	_war.debug_set_army(0, 80)
+	await _frames(60)
+	# Si esce: il guardiano torna in mezzo e tiene la sua vita.
+	_wound(200.0)
+	await _put(stones.center + Vector2(0.0, stones.radius + 20.0))
+	await _frames(300)
+	_check("se si esce torna in mezzo, ferito com'era", _guardian() >= 0 and _horde._pos[_guardian()].distance_to(stones.center) < 6.0 and _horde._hp[_guardian()] <= 100.0, "a %.1f dal centro" % _horde._pos[_guardian()].distance_to(stones.center))
+	await _put(stones.center + Vector2(0.0, 12.0))
+	await _frames(30)
+	var most: int = _living()
+	_wound(1000.0)
+	await _frames(4)
+	_check("caduto lui, la roccaforte è libera", freed == [0] and _war.army(0) == 0 and _war.is_free(0))
+	var groups: Array[ZonesWar.March] = _runners()
+	_check("i superstiti fanno due gruppi, per le altre due", groups.size() == 2 and groups[0].size + groups[1].size == 80 and groups[0].place != groups[1].place and groups[0].waiting, "%d gruppi" % groups.size())
+	_check("nessuno è perso né doppio", _war._alive() == _living() and _living() <= most + 80, "%d contati, %d vivi" % [_war._alive(), _living()])
+	_check("l'onda del verde corre", _moor.freed_reach(0) > 0.0, "%.0f" % _moor.freed_reach(0))
+	await _frames(420)
+	var hp: float = _tamer.hp
+	_check("aspettano fuori dal bordo finché il patto non è deciso", groups[0].waiting and groups[0].center.distance_to(stones.center) > stones.radius and _spread(groups[0]) < 9.0, "il più lontano a %.1f" % _spread(groups[0]))
+	_guard.on_pact_declined(_horde._guardians.keys()[0])
+	await _frames(int(_config.escape_delay * 60.0) + 5)
+	_check("tre secondi dopo il patto scappano", not groups[0].waiting and _hud.news() == "I superstiti scappano!", _hud.news())
+	var from: Vector2 = groups[0].center
+	await _frames(60)
+	_check("corrono a 9, e i loro stanno al passo", absf(from.distance_to(groups[0].center) - 9.0) < 0.3 and (groups[0].field == 0 or _spread(groups[0]) < 12.0), "%.2f, il più lontano a %.1f" % [from.distance_to(groups[0].center), _spread(groups[0])])
+	# Il primo gruppo si prende al galoppo.
+	var target: int = groups[0].place
+	var other: int = groups[1].place
+	var had: int = _war.army(other)
+	await _put(groups[0].center + Vector2(6.0, 0.0))
+	await _frames(10)
+	kills[0] = 0
+	_horde.on_trample_requested(groups[0].center, Vector2.UP, 2.5, _config.trample_damage, 0)
+	await _frames(3)
+	var first: int = kills[0]
+	for n: int in 12:
+		if not stopped.is_empty():
+			break
+		_horde.on_trample_requested(groups[0].center, Vector2.UP, 6.0, _config.trample_damage, 0)
+		await _frames(3)
+	_check("travolti cadono al primo colpo, e a metà il gruppo è fermato", first > 0 and stopped == [target] and _hud.news() == "Fuggiaschi fermati!", "%d al primo colpo, %d in tutto" % [first, kills[0]])
+	await _frames(600)
+	_check("chi si disperde sparisce", _runners().size() <= 1 and _war.marches().filter(func(march: ZonesWar.March) -> bool: return march.kind == ZonesWar.Kind.SCATTERED).is_empty())
+	_check("e non fanno male", _tamer.hp >= hp, "%.0f, era %.0f" % [_tamer.hp, hp])
+	for n: int in 60:
+		_war._march(0.5)
+	_check("il secondo gruppo arriva: 150 in più, solo lì", alarms == [other] and _war.army(other) == had + 150 and _war.army(target) == _config.strongholds[target].army, "%s, %d" % [alarms, _war.army(other)])
 	_war.debug_send_column()
 	_check("le colonne vanno dove c'è ancora da difendere", _war.marches()[-1].place != 0)
+	# La seconda: guardiano più duro. L'ultima: si disperdono tutti.
+	_war.debug_set_army(target, 60)
+	await _put(_config.strongholds[target].center + Vector2(0.0, 14.0))
+	await _frames(int(_config.guardian_seconds * 60.0) + 40)
+	var second: float = _horde._hp[_guardian()] if _guardian() >= 0 else 0.0
+	_wound(5000.0)
+	await _frames(5)
+	_war._marches.clear()
+	_war.debug_set_army(other, 60)
+	await _put(_config.strongholds[other].center + Vector2(0.0, 14.0))
+	await _frames(int(_config.guardian_seconds * 60.0) + 40)
+	var third: float = _horde._hp[_guardian()] if _guardian() >= 0 else 0.0
+	_wound(5000.0)
+	await _frames(5)
+	_check("ogni guardiano è più duro; dopo l'ultimo nessuno dà l'allarme", second == 420.0 and third == 540.0 and _war.freed_count() == 3 and _runners().is_empty(), "%.0f, %.0f, libere %d" % [second, third, _war.freed_count()])
+
+
+# Il guardiano vivo, come posto nell'orda (-1 = nessuno).
+func _guardian() -> int:
+	for i: int in _horde._count:
+		if _horde._elite_id[i] >= 0 and _horde._hp[i] > 0.0:
+			return i
+	return -1
+
+
+func _wound(damage: float) -> void:
+	if _guardian() >= 0:
+		_horde._apply_damage(_guardian(), damage, 0, false, 1.0, false)
+
+
+func _runners() -> Array[ZonesWar.March]:
+	return _war.marches().filter(func(march: ZonesWar.March) -> bool: return march.kind == ZonesWar.Kind.FUGITIVES)
+
+
+# Quanto sta lontano dal centro del gruppo il più lontano dei suoi.
+func _spread(march: ZonesWar.March) -> float:
+	var far: float = 0.0
+	for i: int in _horde._count:
+		if _horde._band[i] == march.band and _horde._hp[i] > 0.0:
+			far = maxf(far, _horde._pos[i].distance_to(march.center))
+	return far
 
 
 # --- Schermate -------------------------------------------------------------------------------
@@ -269,15 +389,46 @@ func _shots_checks() -> void:
 		await _shot("sella")
 		await _key(KEY_M)
 		await _shot("mappa")
+	elif _part == 6:
+		var stones: StrongholdData = _config.strongholds[0]
+		_war.debug_set_army(0, 118)
+		await _put(stones.center + Vector2(10.0, 4.0))
+		_look(Vector2.LEFT)
+		await _frames(45)
+		await _shot("guardiano_annuncio")
+		_guard._left[0] = 0.0
+		await _frames(35)
+		await _shot("guardiano")
+		_wound(5000.0)
+		await _frames(50)
+		await _shot("guardiano_caduto")
+	elif _part == 7:
+		var stones: StrongholdData = _config.strongholds[0]
+		_war.debug_set_army(0, 80)
+		await _put(stones.center + Vector2(8.0, 0.0))
+		_look(Vector2.RIGHT)
+		await _frames(int(_config.guardian_seconds * 60.0) + 40)
+		_wound(5000.0)
+		await _frames(10)
+		_guard.on_pact_declined(_horde._guardians.keys()[0])
+		await _mount(KEY_1)
+		await _frames(int(_config.escape_delay * 60.0) - 20)
+		await _shot("fuggiaschi_partono")
+		var group: ZonesWar.March = _runners()[0]
+		var way: Vector2 = group.center.direction_to(_config.strongholds[group.place].center)
+		await _put(group.center - way * 11.0)
+		_ride._momentum = 0.9
+		await _walk(way, 60, true)
+		await _shot("fuggiaschi_presi")
+		await _key(KEY_M)
+		await _shot("fuggiaschi_mappa")
 	else:
-		_war.debug_set_army(2, 5)
+		_war.debug_set_army(2, 60)
 		var spring: StrongholdData = _config.strongholds[2]
 		await _put(spring.center + Vector2(14.0, 0.0))
 		_look(Vector2.LEFT)
-		await _frames(30)
-		for n: int in 3:
-			_horde.on_trample_requested(spring.center, Vector2.UP, 70.0, 1000.0, 0)
-			await _frames(4)
+		await _frames(int(_config.guardian_seconds * 60.0) + 30)
+		_wound(5000.0)
 		await _frames(25)
 		await _shot("liberata_onda")
 		await _frames(110)

@@ -51,6 +51,27 @@ extends Resource
 @export var band_notice: float = 15.0
 @export var band_give_up: float = 34.0
 
+@export_group("Guardiano e fuggiaschi")
+## Esce quando dell'esercito di partenza resta questa parte, dopo tanti secondi.
+@export_range(0.0, 1.0) var guardian_share: float = 0.2
+@export var guardian_seconds: float = 2.5
+## Quanto si moltiplica la sua vita, secondo quante roccaforti sono già libere.
+@export var guardian_life: PackedFloat32Array = PackedFloat32Array([1.0, 1.4, 1.8, 2.2, 2.6])
+## Gli ultimi, tanti per ogni altra roccaforte da liberare, non scendono in campo: scapperanno.
+@export var fugitive_group: int = 24
+## Dove si radunano, oltre il bordo, e quanto è largo un gruppo.
+@export var gather_beyond: float = 10.0
+@export var fugitive_spread: float = 4.0
+## Partono tanti secondi dopo il patto; quanto corrono (in sella si fa 12, a piedi 6).
+@export var escape_delay: float = 3.0
+@export var flee_speed: float = 9.0
+## Presa questa parte del gruppo, gli altri si disperdono e l'allarme non arriva.
+@export_range(0.0, 1.0) var caught_share: float = 0.5
+## Quanti nemici in più ha la roccaforte in cui i fuggiaschi arrivano.
+@export var alarm_size: int = 150
+## Chi si disperde sparisce a questa distanza dal domatore.
+@export var scatter_distance: float = 45.0
+
 @export_group("Sella")
 @export var mount_seconds: float = 0.5
 ## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).
