@@ -62,6 +62,7 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 var _focus: float = 0.0
 var _charge: float = 0.0
 var _boss_life: float = 1.0
+var _focus_bonus: float = 0.0
 var _boss_damage: float = 1.0
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
@@ -167,6 +168,11 @@ func on_all_out_charge_changed(charge: float, _maximum: float, _next_multiplier:
 	_charge = charge
 
 
+## Da collegare al segnale focus_gifted dei premi (mappa delle zone).
+func on_focus_gifted(amount: float) -> void:
+	_focus_bonus += amount
+
+
 ## Da collegare al segnale strength_changed della tana (mappa delle zone): quanto è
 ## forte adesso il boss, rispetto ai suoi dati.
 func on_boss_strength_changed(life: float, damage: float) -> void:
@@ -225,6 +231,7 @@ func snapshot() -> DuelSetup:
 	setup.tamer_hp = _tamer_hp
 	setup.tamer_max_hp = _tamer_max_hp
 	setup.focus = _focus
+	setup.focus_bonus = _focus_bonus
 	setup.all_out_charge = _charge
 	setup.tamer_class = _tamer_class
 	setup.boss_life_multiplier = _boss_life

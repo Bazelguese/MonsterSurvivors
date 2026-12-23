@@ -14,6 +14,7 @@ signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray
 
 const FREE_COLOR: Color = Color(0.45, 0.92, 0.55)
 const LAIR_COLOR: Color = Color(0.86, 0.16, 0.5)
+const QUIET_COLOR: Color = Color(0.62, 0.66, 0.66)
 const LAIR_SHUT: Color = Color(0.5, 0.42, 0.48)
 const COLUMN_COLOR: Color = Color(0.72, 0.42, 1.0)
 const FUGITIVE_COLOR: Color = Color(1.0, 0.62, 0.22)
@@ -84,13 +85,6 @@ func _ready() -> void:
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_sheet)
-	for place: StrongholdData in config.strongholds:
-		_armies.append(place.army)
-		_most.append(place.army)
-	_freed.resize(_armies.size())
-	_pulse.resize(_armies.size())
-	_prizes.resize(_armies.size())
-	_tell_radar.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -112,6 +106,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
+	for place: StrongholdData in config.strongholds:
+		_armies.append(place.army)
+		_most.append(place.army)
+	_freed.resize(_armies.size())
+	_pulse.resize(_armies.size())
+	_prizes.resize(_armies.size())
 	_tell_radar()
 
 
@@ -301,6 +301,8 @@ func _draw_on(canvas: Control) -> void:
 	for k: int in config.strongholds.size():
 		if k != near:
 			_draw_sign(canvas, camera, k)
+	for place: StrongholdData in config.quiet_places():
+		_draw_quiet(canvas, camera, place)
 	if near >= 0:
 		_draw_banner(canvas, near, middle)
 	for k: int in _prizes.size():
@@ -332,7 +334,7 @@ func _small(canvas: Control, at: Vector2, text: String, size: int, color: Color,
 func _nearest() -> int:
 	for k: int in config.strongholds.size():
 		var place: StrongholdData = config.strongholds[k]
-		if _freed[k] == 0 and _tamer.distance_to(place.center) < place.radius + config.wake_distance * 0.5:
+		if _freed[k] == 0 and place.depth(_tamer) < config.wake_distance * 0.5:
 			return k
 	return -1
 
@@ -429,6 +431,15 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
 		_draw_tag(canvas, spot + Vector2(0.0, 62.0), k, 22)
 
 
+# Un luogo senza esercito: solo il nome.
+func _draw_quiet(canvas: Control, camera: Camera3D, place: StrongholdData) -> void:
+	var far: float = _tamer.distance_to(place.center)
+	var at: Vector3 = TerrainData.ground(terrain, place.center, SIGN_HEIGHT)
+	if far > SIGN_FAR or far < place.radius * 0.5 or camera.is_position_behind(at):
+		return
+	_small(canvas, camera.unproject_position(at), place.display_name, 26, QUIET_COLOR)
+
+
 # Il premio di una roccaforte: simbolo e nome, in fila e centrati.
 func _draw_tag(canvas: Control, at: Vector2, k: int, size: int, taken: bool = false) -> void:
 	var prize: ZonesPrizeData = config.strongholds[k].prize
@@ -459,18 +470,23 @@ func _draw_map(canvas: Control) -> void:
 	canvas.draw_rect(rect, Color(white, 0.7), false, 3.0)
 	for hill: Vector4 in terrain.hills:
 		canvas.draw_circle(middle + Vector2(hill.x, hill.y) * zoom, hill.z * zoom, Color(0.55, 0.65, 0.6, 0.1))
-	for road: Vector4 in config.roads():
+	for road: Vector4 in config.paths:
 		canvas.draw_line(middle + Vector2(road.x, road.y) * zoom, middle + Vector2(road.z, road.w) * zoom, Color(0.6, 0.6, 0.55, 0.4), 5.0, true)
+	for place: StrongholdData in config.quiet_places():
+		_draw_shape(canvas, middle + place.center * zoom, zoom, place, Color(QUIET_COLOR, 0.45))
+		_small(canvas, middle + place.center * zoom + Vector2(0.0, 8.0), place.display_name, 20, QUIET_COLOR)
 	for k: int in config.strongholds.size():
 		var place: StrongholdData = config.strongholds[k]
 		var at: Vector2 = middle + place.center * zoom
 		var color: Color = _color_of(k)
-		canvas.draw_circle(at, place.radius * zoom, Color(color, 0.28))
-		canvas.draw_arc(at, place.radius * zoom, 0.0, TAU, 48, color, 3.0, true)
-		_small(canvas, at + Vector2(0.0, 12.0), "libera" if _freed[k] == 1 else str(_armies[k]), 36, white)
-		_small(canvas, at + Vector2(0.0, place.radius * zoom + 30.0), place.display_name, 24, color.lightened(0.4))
-		_small(canvas, at + Vector2(0.0, -place.radius * zoom - 14.0), "Libera" if _freed[k] == 1 else place.element.display_name, 22, color.lightened(0.4))
-		_draw_tag(canvas, at + Vector2(0.0, place.radius * zoom + 60.0), k, 22, _prizes[k] == ZonesPrizes.State.TAKEN)
+		_draw_shape(canvas, at, zoom, place, color)
+		var tall: float = place.half_height() * zoom
+		_small(canvas, at + Vector2(0.0, 6.0), "libera" if _freed[k] == 1 else str(_armies[k]), 34, white)
+		if _freed[k] == 0:
+			_small(canvas, at + Vector2(0.0, 27.0), place.element.display_name, 18, color.lightened(0.5))
+		# Il nome sopra e il premio sotto, senza uscire dalla mappa.
+		_small(canvas, _kept_in(rect, at + Vector2(0.0, -tall - 12.0), place.display_name, 24), place.display_name, 24, color.lightened(0.4))
+		_draw_tag(canvas, _kept_in(rect, at + Vector2(0.0, tall + 28.0), place.prize.display_name + "   (preso)", 22), k, 22, _prizes[k] == ZonesPrizes.State.TAKEN)
 	var lair: Vector2 = middle + config.lair * zoom
 	canvas.draw_circle(lair, 15.0, _lair_color())
 	_small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
@@ -487,3 +503,16 @@ func _draw_map(canvas: Control) -> void:
 	canvas.draw_colored_polygon(PackedVector2Array([me + way * 17.0, me - way * 10.0 + way.orthogonal() * 10.0, me - way * 10.0 - way.orthogonal() * 10.0]), white)
 	_small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)
 	_small(canvas, rect.position + Vector2(16.0, 34.0), "Codice  %s" % config.code, 24, white, 0.0)
+
+
+func _kept_in(rect: Rect2, at: Vector2, text: String, size: int) -> Vector2:
+	var half: float = ElectricUi.text_width(ElectricUi.small_font(), text, size, 0.6) * 0.5 + 12.0
+	return Vector2(clampf(at.x, rect.position.x + half, rect.end.x - half), at.y)
+
+
+func _draw_shape(canvas: Control, at: Vector2, zoom: float, place: StrongholdData, color: Color) -> void:
+	var line: PackedVector2Array = PackedVector2Array()
+	for n: int in 49:
+		line.append(at + place.rim(n * TAU / 48.0) * zoom)
+	canvas.draw_colored_polygon(line.slice(0, 48), Color(color, color.a * 0.28))
+	canvas.draw_polyline(line, color, 3.0, true)

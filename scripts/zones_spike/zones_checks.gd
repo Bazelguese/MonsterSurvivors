@@ -1,13 +1,18 @@
 class_name ZonesChecks
 extends Node
-## I controlli della prova sulla brughiera (docs/PIANO_ZONE.md, prova 1). Si lancia
+## I controlli della prova sulla brughiera (docs/PIANO_ZONE.md). Si lancia
 ## da scenes/tests/test_zones_checks.tscn, con --headless --fixed-fps 60 e, dopo --:
 ## --only=ground|ride|war|guard|draw|prize|growth|lair (senza: tutti), --quit-at-end;
+## --only=places a parte, perché vuole altre roccaforti: gli altri gruppi giocano sempre
+## con Cerchio, Quercia e Fonte;
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..12 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 8, "prize": 20, "growth": 8, "lair": 20, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "places": 13, "shots": 0}
+## Le roccaforti delle prove: posti nell'elenco dei luoghi.
+const OLD_PLACES: PackedInt32Array = [0, 1, 2]
+const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
 const MAX_STEP: float = 1.5
 
@@ -66,6 +71,7 @@ func _run() -> void:
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
+	_draw.only_places = NEW_PLACES if _only == "places" or (_only == "shots" and _part >= 13) else OLD_PLACES
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
@@ -73,7 +79,7 @@ func _run() -> void:
 	_config = _war.config
 	var wanted: int = 0
 	for group: String in EXPECTED:
-		if _only == group or (_only.is_empty() and group != "shots"):
+		if _only == group or (_only.is_empty() and not group in ["shots", "places"]):
 			wanted += EXPECTED[group]
 			await call("_%s_checks" % group)
 	if _checks != wanted:
@@ -103,10 +109,11 @@ func _ground_checks() -> void:
 			steep = maxf(steep, maxf(absf(terrain.height_at(at + Vector2.RIGHT) - here), absf(terrain.height_at(at + Vector2.DOWN) - here)))
 	_check("nessun pendio oltre 30 gradi", rad_to_deg(atan(steep)) <= MAX_SLOPE, "%.1f" % rad_to_deg(atan(steep)))
 	var worst: float = 0.0
-	for place: StrongholdData in _config.strongholds:
-		for n: int in 400:
-			worst = maxf(worst, absf(terrain.height_at(place.center + Vector2.from_angle(n * 2.4) * place.radius * sqrt(n / 400.0))))
-	_check("le roccaforti sono quasi in piano", worst <= MAX_STEP, "%.2f" % worst)
+	for place: StrongholdData in _config.places:
+		if place.landmark != StrongholdData.Landmark.RIDGE:
+			for n: int in 400:
+				worst = maxf(worst, absf(terrain.height_at(place.center + place.spread(n * 2.4, n / 400.0))))
+	_check("i luoghi sono quasi in piano, tranne la Cresta", worst <= MAX_STEP and terrain.height_at(_config.places[4].center) > 2.0, "%.2f" % worst)
 	_check("tre roccaforti con eserciti da 600, 700 e 800", _war.army(0) == 600 and _war.army(1) == 700 and _war.army(2) == 800)
 	_check("dura 20 minuti", $Main/RunSystem.wave.duration_seconds == 1200.0)
 	var apart: float = 1000.0
@@ -115,7 +122,7 @@ func _ground_checks() -> void:
 		for b: int in a:
 			apart = minf(apart, _config.strongholds[a].center.distance_to(_config.strongholds[b].center))
 	_check("i luoghi non si toccano", apart > 80.0, "%.0f" % apart)
-	_check("si parte al centro, lontani dai nemici", _at().length() < 1.0 and _horde._count == 0, "%d nemici" % _horde._count)
+	_check("si parte dal punto sorteggiato, lontani dai nemici", _at().distance_to(_config.start) < 1.0 and _horde._count == 0, "%d nemici" % _horde._count)
 	await _put(Vector2(300.0, 0.0))
 	await _walk(Vector2.RIGHT, 20)
 	_check("dal bordo non si esce", _at().x <= 240.0, "%.1f" % _at().x)
@@ -378,9 +385,12 @@ func _spread(march: ZonesWar.March) -> float:
 func _draw_checks() -> void:
 	var squad: Array[MonsterData] = _squad.monsters.duplicate()
 	_check("luoghi, premi e guardiani hanno tutti la stessa carta", _guard.config == _config and _hud.config == _config and _prizes.config == _config and _config.code == "PROVA2", _config.code)
-	_check("i file di partenza non si toccano", _draw.config != _config and _draw.config.strongholds[0].element == null and _draw.config.code.is_empty())
+	_check("i file di partenza non si toccano", _draw.config != _config and _draw.config.strongholds.is_empty() and _draw.config.places[0].element == null and _draw.config.code.is_empty())
 	_check("stesso codice, stessa mappa; anche scritto in minuscolo", _told(_draw.draw("PROVA2", squad)) == _told(_config))
+	_draw.only_places = PackedInt32Array()
 	var maps: Dictionary[String, bool] = {}
+	var seen: Dictionary = {}
+	var wrong: int = 0
 	var twins: int = 0
 	var lame: int = 0
 	var unfair: int = 0
@@ -396,23 +406,55 @@ func _draw_checks() -> void:
 		for place: StrongholdData in drawn.strongholds:
 			elements[place.element] = true
 			prizes[place.prize] = true
-		twins += 1 if elements.size() < 3 else 0
-		lame += 1 if prizes.size() < 3 or not prizes.has(_prize_of(ZonesPrizeData.Kind.CURE)) else 0
+		twins += 1 if elements.size() < 5 else 0
+		lame += 1 if prizes.size() < 5 else 0
+		var last: float = 0.0
+		var names: Dictionary = {}
+		for k: int in drawn.strongholds.size():
+			var place: StrongholdData = drawn.strongholds[k]
+			var far: float = place.center.distance_to(drawn.start)
+			wrong += 1 if far < last or place.army != 600 + 100 * k or place.field > 300 else 0
+			last = far
+			names[place.landmark] = true
+			seen[place.landmark] = true
+		wrong += 1 if names.size() != 5 or drawn.quiet_places().size() != 3 else 0
+		seen[drawn.start] = true
+		seen[drawn.lair] = true
 		unfair += 1 if not _draw.beats(some, drawn.strongholds[0].guardian) and not _draw.beats(some, drawn.strongholds[1].guardian) else 0
 	_check("codici diversi, mappe diverse", maps.size() > 200, "%d su 400" % maps.size())
 	_check("mai due luoghi dello stesso elemento", twins == 0)
-	_check("i tre premi ci sono sempre, Cura compresa", lame == 0)
+	_check("cinque roccaforti, cinque premi diversi, Cura compresa", lame == 0)
+	_check("cinque luoghi su otto, e più lontano dalla partenza vuol dire più nemici", wrong == 0, "%d sbagliati" % wrong)
+	_check("prima o poi escono tutti: 8 luoghi, 4 partenze, 3 tane", seen.size() == 15, "%d" % seen.size())
 	_check("uno dei due luoghi vicini lo batte sempre la squadra", unfair == 0, "%d su 400" % unfair)
-	var near: Array[float] = []
-	for place: StrongholdData in _config.strongholds:
-		near.append(place.center.length())
-	_check("i due luoghi vicini sono i primi due", near[2] > near[0] and near[2] > near[1], "%s" % [near])
+	_draw.code = ""
+	var before: Array = []
+	var stale: int = 0
+	for n: int in 60:
+		var now: Array = _draw.pick(squad).strongholds.map(func(place: StrongholdData) -> int: return place.landmark)
+		stale += 1 if n > 0 and now.filter(func(mark: int) -> bool: return not before.has(mark)).size() < 2 else 0
+		before = now
+	_check("ogni partita ha almeno due roccaforti diverse da quella prima", stale == 0, "%d su 60" % stale)
+	var close: float = 1000.0
+	for start: Vector2 in _config.starts:
+		for place: StrongholdData in _config.places:
+			close = minf(close, place.depth(start))
+	_check("da ogni partenza i luoghi sono almeno a 40", close > 40.0, "%.0f" % close)
+	var tight: float = 1000.0
+	for a: int in _config.places.size():
+		for b: int in a:
+			tight = minf(tight, _config.places[a].center.distance_to(_config.places[b].center) - _config.places[a].radius - _config.places[b].radius)
+		for lair: Vector2 in _config.lairs:
+			tight = minf(tight, _config.places[a].depth(lair))
+	_check("gli otto luoghi e le tre tane non si toccano", tight > 30.0, "%.0f" % tight)
+	await _frames(1)
+	_check("le roccaforti di prima non cambiano a metà partita", _war.config == _config and _config.strongholds.size() == 3)
 
 
 func _told(drawn: ZonesConfig) -> String:
 	var words: PackedStringArray = PackedStringArray()
 	for place: StrongholdData in drawn.strongholds:
-		words.append("%s %s %s" % [place.element.display_name, place.guardian.resource_path, place.prize.display_name])
+		words.append("%s %s %s %s" % [place.display_name, place.element.display_name, place.guardian.resource_path, place.prize.display_name])
 	return " | ".join(words)
 
 
@@ -702,7 +744,7 @@ func _lair_checks() -> void:
 	await _frames(3)
 	_check("E chiede conferma e ferma il gioco", _lair_screen.is_open() and _time.sim_speed == 0.0 and asked.is_empty())
 	var facts: Array = _lair_screen.facts()
-	_check("la conferma dice il boss di adesso e delle 20:00", facts[0].rows[0][2] == "1000" and facts[0].rows[1][2] == "70%" and facts[1].rows[0][2] == "2000" and facts[1].who == "Boss alle 20:00", facts[0].summary())
+	_check("la conferma dice il boss di adesso e delle 20:00", facts[0].rows[0][2] == "1500" and facts[0].rows[1][2] == "85%" and facts[1].rows[0][2] == "2000" and facts[1].who == "Boss alle 20:00", facts[0].summary())
 	_check("e cosa si lascia indietro", facts[0].sentence == "Lasci indietro una roccaforte da liberare.", facts[0].sentence)
 	_check("con i premi accesi lo dice", ZonesLairScreen._left_behind(1, 2) == "Lasci indietro una roccaforte da liberare e 2 premi accesi." and ZonesLairScreen._left_behind(0, 0).begins_with("Niente"))
 	await _frames(25)
@@ -715,7 +757,7 @@ func _lair_checks() -> void:
 		_lair.on_run_clock_changed(at, 1200.0)
 		var setup: DuelSetup = _gate.snapshot()
 		strengths.append(Vector2(setup.boss_life_multiplier, setup.boss_damage_multiplier))
-	_check("il boss cresce da 8:00 a 20:00", strengths[0].is_equal_approx(Vector2(0.5, 0.7)) and strengths[1].is_equal_approx(Vector2(0.5, 0.7)) and strengths[2].is_equal_approx(Vector2(0.75, 0.85)) and strengths[3].is_equal_approx(Vector2.ONE), "%s" % [strengths])
+	_check("il boss cresce da 8:00 a 20:00", strengths[0].is_equal_approx(Vector2(0.75, 0.85)) and strengths[1].is_equal_approx(Vector2(0.75, 0.85)) and strengths[2].is_equal_approx(Vector2(0.875, 0.925)) and strengths[3].is_equal_approx(Vector2.ONE), "%s" % [strengths])
 	var heard: PackedStringArray = PackedStringArray()
 	_lair.told.connect(func(what: String, _more: String, _color: Color) -> void: heard.append(what))
 	_lair._elapsed = 470.0
@@ -769,6 +811,103 @@ func _strength_checks() -> void:
 	_check("altrove il boss resta intero", DuelSetup.new().boss_life_multiplier == 1.0 and DuelSetup.new().boss_damage_multiplier == 1.0 and DuelSetup.new().back_scene.is_empty())
 
 
+# --- I cinque luoghi nuovi -------------------------------------------------------------------
+
+func _places_checks() -> void:
+	_check("si parte dal punto sorteggiato, coi mostri accanto", _at().distance_to(_config.start) < 0.5 and _squad._world_positions[0].distance_to(_at()) < 8.0, "%s, mostro a %.1f" % [_at(), _squad._world_positions[0].distance_to(_at())])
+	_check("cinque eserciti, da 600 a 1000", _war._armies == PackedInt32Array([600, 700, 800, 900, 1000]), "%s" % [_war._armies])
+	var off: float = 0.0
+	var outside: int = 0
+	for place: StrongholdData in _config.places:
+		for n: int in 72:
+			off = maxf(off, absf(place.depth(place.center + place.rim(n * TAU / 72.0))))
+			outside += 1 if place.depth(place.center + place.spread(n * 2.4, n / 72.0)) > 0.01 else 0
+	_check("bordo e interno tornano, anche nell'ovale della Cresta", off < 0.05 and outside == 0, "%.3f, %d fuori" % [off, outside])
+	var ridge: StrongholdData = _place_of(StrongholdData.Landmark.RIDGE)
+	var way: Vector2 = Vector2.from_angle(deg_to_rad(ridge.turn))
+	_check("la Cresta è lunga 80 e larga 26", absf(ridge.depth(ridge.center + way * 45.0) - 5.0) < 0.01 and absf(ridge.depth(ridge.center + way.orthogonal() * 18.0) - 5.0) < 0.01)
+	for mark: StrongholdData.Landmark in [StrongholdData.Landmark.RIDGE, StrongholdData.Landmark.BOG, StrongholdData.Landmark.SPRINGS]:
+		var place: StrongholdData = _config.places.filter(func(one: StrongholdData) -> bool: return one.landmark == mark)[0]
+		var used: Dictionary[int, int] = {}
+		var astray: int = 0
+		for n: int in 300:
+			var at: Vector2 = _war._arrival(place, 0.0)
+			var best: int = 0
+			for k: int in place.gates.size():
+				if at.distance_to(place.gates[k]) < at.distance_to(place.gates[best]):
+					best = k
+			used[best] = used.get(best, 0) + 1
+			astray += 1 if at.distance_to(place.gates[best]) > _config.gate_spread + 0.01 else 0
+		_check("%s: si arriva solo da %d punti" % [place.display_name, place.gates.size()], used.size() == place.gates.size() and astray == 0, "%s" % [used])
+	# In partita: dentro la Cresta i posti vuoti si riempiono dalle punte, davanti e dietro.
+	_disarm()
+	var index: int = _config.strongholds.find(ridge)
+	await _put(ridge.center + way * (ridge.radius + 12.0))
+	await _frames(30)
+	await _put(ridge.center)
+	await _frames(30)
+	_check("dentro la Cresta l'esercito tiene il campo", _war.in_field(index) > 100 and _living() <= 300, "%d in campo" % _war.in_field(index))
+	_horde.on_trample_requested(ridge.center, way, 40.0, 100000.0, 0)
+	await _frames(3)
+	var near: Array[float] = [1000.0]
+	_war.band_wanted.connect(func(band: int, center: Vector2, posts: PackedVector2Array, _kind: Variant, _share: float, _slow: float) -> void:
+		if band == index:
+			for post: Vector2 in posts:
+				near[0] = minf(near[0], absf((center + post - ridge.center).dot(way))))
+	await _frames(90)
+	_check("sulla Cresta i rinforzi arrivano in fila dalle punte", near[0] > 25.0 and near[0] < 1000.0, "il più vicino al centro nasce a %.0f" % near[0])
+	# I due premi nuovi.
+	var tasks: Array[ZonesPrizeData.Kind] = [ZonesPrizeData.Kind.LEVELS, ZonesPrizeData.Kind.FOCUS]
+	await _key(KEY_F8)
+	await _frames(5)
+	for k: int in 2:
+		_config.strongholds[k].prize = _prize_of(tasks[k])
+	var levels: Array = range(_squad.monsters.size()).map(func(n: int) -> int: return _levels.level_of(n))
+	await _use_prize(0)
+	var after: Array = range(_squad.monsters.size()).map(func(n: int) -> int: return _levels.level_of(n))
+	_check("Due livelli: salgono tutti, riserva compresa", levels.size() == 4 and after == levels.map(func(level: int) -> int: return level + 2) and _prizes.state_of(0) == ZonesPrizes.State.TAKEN, "%s, %s" % [levels, after])
+	var most: float = _time.config.focus_max
+	var had: float = _time.focus
+	await _use_prize(1)
+	_check("Focus: il massimo sale di 40, e la parte nuova è piena", _time.config.focus_max == most + 40.0 and _time.focus >= minf(had + 40.0, most + 40.0) - 0.5, "%.0f, ora %.0f" % [most, _time.config.focus_max])
+	var duel: DuelSystem = DuelSystem.new()
+	duel.config = load("res://data/config/duel.tres")
+	duel.chart = load("res://data/types/chart.tres")
+	duel.boss = _config.boss
+	duel.all_out = load("res://data/config/all_out.tres")
+	add_child(duel)
+	duel.set_process(false)
+	duel.start(_gate.snapshot())
+	_check("e vale anche nel duello", duel._focus_max == duel.config.focus_max + 40.0, "%.0f" % duel._focus_max)
+	duel.free()
+	_check("sulla mappa i tre luoghi senza esercito restano, spenti", _hud.config.quiet_places().map(func(place: StrongholdData) -> int: return place.landmark) == [0, 1, 2])
+
+
+func _place_of(mark: StrongholdData.Landmark) -> StrongholdData:
+	for place: StrongholdData in _config.strongholds:
+		if place.landmark == mark:
+			return place
+	return null
+
+
+# Accende il premio e lo prende con E.
+func _use_prize(index: int) -> void:
+	_guard.guardian_settled.emit(index)
+	_prizes.on_pact_prompt_changed(-1)
+	await _put(_prizes.spot(index))
+	await _until_free()
+	await _key(KEY_E)
+	await _frames(5)
+
+
+# Finché il gioco è fermo per qualcosa (al massimo tre secondi).
+func _until_free() -> void:
+	for n: int in 180:
+		await _frames(1)
+		if _prizes._prompt >= 0:
+			return
+
+
 # --- Schermate -------------------------------------------------------------------------------
 
 # --part=0..5: una parte alla volta (con lo schermo finto sono lente: si lanciano insieme).
@@ -785,6 +924,34 @@ func _shots_checks() -> void:
 		_look(-way)
 		await _frames(50)
 		await _shot("luogo_%d_dentro" % _part)
+	elif _part >= 13 and _part < 18:
+		var place: StrongholdData = _place_of([StrongholdData.Landmark.TOWER, StrongholdData.Landmark.RIDGE, StrongholdData.Landmark.MILL, StrongholdData.Landmark.BOG, StrongholdData.Landmark.NEST][_part - 13])
+		await _put(place.center + Vector2(0.0, place.rim(PI * 0.5).y + 5.0))
+		_look(Vector2.UP)
+		await _frames(40)
+		await _shot("nuovo_%d_arrivo" % _part)
+		await _put(place.center + Vector2(0.0, 5.0))
+		await _frames(50)
+		await _shot("nuovo_%d_dentro" % _part)
+		_look(Vector2.from_angle(deg_to_rad(place.turn)) if place.half_width > 0.0 else Vector2.LEFT)
+		await _frames(30)
+		await _shot("nuovo_%d_lato" % _part)
+	elif _part >= 19:
+		# Da vicino e senza scritte, con lo sguardo più basso: la costruzione.
+		var place: StrongholdData = _place_of([StrongholdData.Landmark.TOWER, StrongholdData.Landmark.RIDGE, StrongholdData.Landmark.MILL, StrongholdData.Landmark.BOG, StrongholdData.Landmark.NEST][_part - 19])
+		for layer: Node in _game.find_children("*", "CanvasLayer", true, false):
+			if not layer.scene_file_path.contains("hd2d"):
+				(layer as CanvasLayer).visible = false
+		_rig._look_tilt = 35.0
+		_look(Vector2.UP)
+		await _put(place.center + (Vector2(0.0, 3.0) if place.half_width <= 0.0 else Vector2(-14.0, 12.0)))
+		await _frames(30)
+		await _shot("vista_%d" % _part)
+	elif _part == 18:
+		await _frames(20)
+		await _shot("partenza")
+		await _key(KEY_M)
+		await _shot("mappa_cinque")
 	elif _part == 3:
 		await _put(_config.lair + Vector2(0.0, 13.0))
 		_look(Vector2.UP)

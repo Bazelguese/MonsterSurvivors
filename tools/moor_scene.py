@@ -16,8 +16,8 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Resource", "res://data/config/corruption.tres", "corruption"),
     ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
-] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize")] \
-  + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 6, 9, 12, 13, 14, 15)]
+] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize", "wood", "iron", "shell", "dead", "reeds", "stone")] \
+  + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 2, 3, 6, 9, 12, 13, 14, 15)]
 MORE = {  # che altro cambia nei nodi della partita
     "Arena": 'config = ExtResource("arena")\nmesh = SubResource("ground_mesh")\n',
     "Tamer": 'arena = ExtResource("arena")\n', "Minimap": 'arena = ExtResource("arena")\n',
@@ -25,9 +25,15 @@ MORE = {  # che altro cambia nei nodi della partita
 }
 LINKS = """
 squad_chosen SquadSelect ZonesDraw on_squad_chosen
-run_drawn ZonesDraw ZonesWar on_run_drawn
+run_drawn ZonesDraw Horde on_run_drawn
+run_drawn ZonesDraw Moor on_run_drawn
+run_drawn ZonesDraw ZonesLairView on_run_drawn
+start_drawn ZonesDraw Tamer on_start_drawn
+focus_gifted ZonesPrizes TimeSystem on_focus_gifted
+focus_gifted ZonesPrizes DuelGate on_focus_gifted
 run_drawn ZonesDraw ZonesGuard on_run_drawn
 run_drawn ZonesDraw ZonesHud on_run_drawn
+run_drawn ZonesDraw ZonesWar on_run_drawn
 run_drawn ZonesDraw ZonesPrizes on_run_drawn
 run_drawn ZonesDraw ZonesPrizeView on_run_drawn
 guardian_settled ZonesGuard ZonesPrizes on_guardian_settled
@@ -168,8 +174,9 @@ out.append('[node name="Main" instance=ExtResource("main")]\n')
 out.append('[node name="Moor" type="Node3D" parent="." index="0"]\nscript = ExtResource("s_moor")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
            'arena = ExtResource("arena")\nground_material = ExtResource("ground")\nplant_material = ExtResource("plants")\n'
            'banner_material = ExtResource("banners")\noak_material = ExtResource("oak")\nrock_material = ExtResource("rocks")\n'
+           + "".join(f'{n}_material = ExtResource("{m}")\n' for n, m in (("wood", "wood"), ("iron", "iron"), ("shell", "shell"), ("dead", "dead"), ("reed", "reeds"), ("stone", "stone"))) +
            'standing_shapes = Array[Mesh]([ExtResource("rock1"), ExtResource("rock12"), ExtResource("rock6")])\n'
-           'boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])\n')
+           'boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])\niron_shapes = Array[Mesh]([ExtResource("rock2"), ExtResource("rock3")])\n')
 for name in grounded:
     out.append(f'[node name="{name}" parent="."]\nterrain = ExtResource("moor")\n' + MORE.get(name, ""))
 out.append('[node name="WorldEnvironment" parent="Arena" index="1"]\nenvironment = SubResource("sky")\n')

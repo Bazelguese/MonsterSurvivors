@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StrongholdData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cresta di ferro"
+landmark = 4
+center = Vector2(151, 106)
+radius = 40.0
+half_width = 13.0
+turn = -35.0
+prize_spot = Vector2(0, 0)
+gates = PackedVector2Array(28.7, -20.1, -28.7, 20.1)
+gates_in_sight = false

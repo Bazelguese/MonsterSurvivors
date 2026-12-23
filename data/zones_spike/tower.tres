@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StrongholdData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Torre caduta"
+landmark = 3
+center = Vector2(5, 10)
+radius = 29.0
+half_width = 0.0
+turn = 0.0
+prize_spot = Vector2(-6, 6)
+gates = PackedVector2Array()
+gates_in_sight = false

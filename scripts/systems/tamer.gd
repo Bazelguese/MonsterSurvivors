@@ -90,6 +90,13 @@ func _ready() -> void:
 	position_changed.emit(global_position)
 
 
+## Da collegare a chi decide da dove si comincia (il sorteggio della mappa delle zone).
+func on_start_drawn(at: Vector2) -> void:
+	global_position = Vector3(at.x, global_position.y, at.y)
+	_stand_on_ground()
+	position_changed.emit(global_position)
+
+
 # I piedi sul terreno: la quota è solo da vedere, la velocità non cambia.
 func _stand_on_ground() -> void:
 	if terrain == null:

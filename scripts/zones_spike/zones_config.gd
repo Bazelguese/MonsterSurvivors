@@ -1,16 +1,31 @@
 class_name ZonesConfig
 extends Resource
-## I numeri della prova 1 della brughiera (docs/PIANO_ZONE.md). Il file vero è
+## I numeri della prova sulla brughiera (docs/PIANO_ZONE.md). Il file vero è
 ## data/config/zones_spike.tres.
 
+## La terra, sempre uguale: gli otto luoghi, da dove si può partire, dove può stare la
+## tana, e i sentieri (da x, z a x, z).
+@export var places: Array[StrongholdData] = []
+@export var starts: PackedVector2Array = PackedVector2Array()
+@export var lairs: PackedVector2Array = PackedVector2Array()
+@export var paths: Array[Vector4] = []
+## Questa partita, dal sorteggio (prima sono vuoti): le roccaforti, in ordine di distanza
+## dalla partenza, la partenza e la tana.
 @export var strongholds: Array[StrongholdData] = []
-## Dove sta la tana del boss e quanto è larga.
+@export var start: Vector2 = Vector2.ZERO
 @export var lair: Vector2 = Vector2.ZERO
+## Quanto è larga la tana.
 @export var lair_radius: float = 10.0
 ## Il prato battuto da cui si parte.
 @export var start_radius: float = 6.0
 
 @export_group("Sorteggio e premi")
+## Dalla roccaforte più vicina alla partenza alla più lontana: quanti sono in tutto, e
+## quanti al massimo stanno attorno al domatore. Quanti numeri, tante roccaforti.
+@export var armies: PackedInt32Array = PackedInt32Array([600, 700, 800, 900, 1000])
+@export var fields: PackedInt32Array = PackedInt32Array([120, 155, 190, 225, 260])
+## Almeno tante roccaforti diverse dalla partita prima.
+@export var fresh_places: int = 2
 ## Da qui escono i guardiani (e con loro l'elemento dei luoghi) e i premi.
 @export var guardians: Array[EnemyData] = []
 @export var prizes: Array[ZonesPrizeData] = []
@@ -18,6 +33,9 @@ extends Resource
 ## tutti all'ultimo stadio.
 @export var prize_reach: float = 3.0
 @export var spare_levels: int = 2
+## Quanto danno gli altri due premi: livelli a tutta la squadra, Focus massimo in più.
+@export var squad_levels: int = 2
+@export var focus_gift: float = 40.0
 ## Quante mosse al massimo si propongono a un mostro.
 @export var prize_moves: int = 4
 ## Il codice della partita sorteggiata (vuoto = non ancora).
@@ -31,8 +49,8 @@ extends Resource
 ## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
 ## vita e del suo danno ha all'inizio e alla fine.
 @export var boss_grows: Vector2 = Vector2(480.0, 1200.0)
-@export var boss_life: Vector2 = Vector2(0.5, 1.0)
-@export var boss_damage: Vector2 = Vector2(0.7, 1.0)
+@export var boss_life: Vector2 = Vector2(0.75, 1.0)
+@export var boss_damage: Vector2 = Vector2(0.85, 1.0)
 ## Gli avvisi: quanti secondi prima che il boss arrivi da solo.
 @export var boss_warnings: PackedFloat32Array = PackedFloat32Array([300.0, 60.0, 10.0])
 
@@ -52,6 +70,10 @@ extends Resource
 ## Quanti ne arrivano al massimo ogni volta, e ogni quanti secondi di gioco.
 @export var refill_seconds: float = 0.4
 @export var refill_amount: int = 14
+## Quanto si sparpaglia chi arriva da un punto fisso, e di quanto può nascere più in là
+## per non farsi vedere.
+@export var gate_spread: float = 3.5
+@export var gate_back: float = 12.0
 ## Usciti dal bordo, l'esercito insegue ancora per tante unità; poi torna al suo posto.
 @export var chase_beyond: float = 8.0
 ## Un nemico fermo che ha il domatore così vicino lo attacca comunque.
@@ -123,16 +145,10 @@ extends Resource
 @export var fling_seconds: Vector2 = Vector2(0.42, 0.58)
 
 
-## I sentieri: dalla partenza a ogni luogo e alla tana, e dal luogo in mezzo
-## agli altri due (dalla partenza ci passa già la strada fra gli altri).
-func roads() -> Array[Vector4]:
-	var list: Array[Vector4] = []
-	for place: StrongholdData in strongholds:
-		list.append(Vector4(0.0, 0.0, place.center.x, place.center.y))
-	list.append(Vector4(0.0, 0.0, lair.x, lair.y))
-	for k: int in range(1, strongholds.size()):
-		list.append(Vector4(strongholds[0].center.x, strongholds[0].center.y, strongholds[k].center.x, strongholds[k].center.y))
-	return list
+## I luoghi che questa volta non sono roccaforti (si riconoscono da cosa c'è in mezzo: le roccaforti sono copie).
+func quiet_places() -> Array[StrongholdData]:
+	return places.filter(func(place: StrongholdData) -> bool:
+		return not strongholds.any(func(taken: StrongholdData) -> bool: return taken.landmark == place.landmark))
 
 
 ## Quanta parte della sua vita e del suo danno ha il boss a questo secondo di gioco.

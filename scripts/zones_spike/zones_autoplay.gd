@@ -100,12 +100,12 @@ func _walk(delta: float, can_move: bool) -> void:
 	if _target >= 0:
 		var center: Vector2 = _place(_target).center
 		var from: Vector2 = _tamer_pos - center
-		var away: float = from.length() - _place(_target).radius
+		var away: float = _place(_target).depth(_tamer_pos)
 		goal = center
 		if away <= 0.0 and _guardian_at != Vector2.INF:
 			goal = _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 		elif away <= 0.0:
-			goal = center + Vector2.from_angle(from.angle() + CIRCLE_STEP) * _place(_target).radius * CIRCLE_SHARE
+			goal = center + _place(_target).rim(from.angle() + CIRCLE_STEP) * CIRCLE_SHARE
 		elif away > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
@@ -216,4 +216,4 @@ func _report() -> void:
 	for line: String in _lines:
 		_log("ROCCAFORTE  " + line)
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
-		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, [_war.army(0), _war.army(1), _war.army(2)]])
+		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])

@@ -1,9 +1,9 @@
-// La brughiera (prova 1, docs/PIANO_BRUGHIERA.md): quello che terreno, piante e
+// La brughiera (docs/PIANO_ZONE.md): quello che terreno, piante e
 // rocce hanno in comune. I posti, i sentieri e l'orologio li mette ZonesMoor.
 #include "res://shaders/terrain.gdshaderinc"
 const int PLACES = 5;
-const int ROADS = 8;
-// Un posto: x, z, raggio del prato battuto, fin dove è arrivata l'onda del verde.
+const int ROADS = 10;
+// I posti e i sentieri più vicini al domatore. Un posto: x, z, raggio del prato battuto, fin dove è arrivata l'onda del verde.
 uniform vec4 places[PLACES];
 uniform int place_count = 0;
 // Un sentiero: da (x, z) a (z, w).

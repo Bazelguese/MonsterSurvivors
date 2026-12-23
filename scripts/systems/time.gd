@@ -251,6 +251,14 @@ func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _s
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale focus_gifted dei premi delle roccaforti (mappa delle zone):
+## il Focus massimo sale, e la parte nuova è piena.
+func on_focus_gifted(amount: float) -> void:
+	config.focus_max += amount
+	focus = minf(focus + amount, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale card_applied della progressione: le carte del
 ## domatore che riguardano il Focus (massimo, ricarica).
 func on_card_applied(card: CardData) -> void:

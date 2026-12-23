@@ -90,6 +90,10 @@ var _marchers_left: float = 0.0
 func _ready() -> void:
 	_rng.randomize()
 	_column_left = config.column_every
+
+
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
 	for place: StrongholdData in config.strongholds:
 		_armies.append(place.army)
 	_field.resize(_armies.size())
@@ -104,7 +108,7 @@ func _ready() -> void:
 			march.angle = TAU * n / config.patrols_per_stronghold + k
 			march.center = _on_orbit(march)
 			_marches.append(march)
-	armies_changed.emit.call_deferred(_armies)
+	armies_changed.emit(_armies.duplicate())
 
 
 func _process(delta: float) -> void:
@@ -129,10 +133,6 @@ func _process(delta: float) -> void:
 
 
 # --- Collegamenti -----------------------------------------------------------------------
-
-func on_run_drawn(drawn: ZonesConfig) -> void:
-	config = drawn
-
 
 func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 	_started = true
@@ -259,14 +259,14 @@ func _check_ground() -> void:
 	var now: int = -1
 	for k: int in _armies.size():
 		var place: StrongholdData = config.strongholds[k]
-		var far: float = _tamer.distance_to(place.center)
-		if _freed[k] == 0 and far <= place.radius:
+		var depth: float = place.depth(_tamer)
+		if _freed[k] == 0 and depth <= 0.0:
 			now = k
-		if _freed[k] == 0 and _attacks[k] == 0 and far <= place.radius:
+		if _freed[k] == 0 and _attacks[k] == 0 and depth <= 0.0:
 			_attacks[k] = 1
 			band_ordered.emit(k, true)
 			_call_patrols(k)
-		elif _attacks[k] == 1 and far > place.radius + config.chase_beyond:
+		elif _attacks[k] == 1 and depth > config.chase_beyond:
 			_attacks[k] = 0
 			band_ordered.emit(k, false)
 	if now == _inside:
@@ -304,7 +304,7 @@ func _rout(index: int, left: int) -> void:
 	var groups: Array[March] = []
 	for k: int in _armies.size():
 		if _freed[k] == 0:
-			groups.append(_new_march(Kind.FUGITIVES, k, home.center + home.center.direction_to(config.strongholds[k].center) * (home.radius + config.gather_beyond)))
+			groups.append(_new_march(Kind.FUGITIVES, k, _gather(home, config.strongholds[k].center)))
 	var bands: PackedInt32Array = PackedInt32Array()
 	var gathers: PackedVector2Array = PackedVector2Array()
 	var sizes: PackedInt32Array = PackedInt32Array()
@@ -330,6 +330,12 @@ func _rout(index: int, left: int) -> void:
 			_wake(march)
 
 
+# Fuori dal bordo, dalla parte in cui andranno.
+func _gather(home: StrongholdData, to: Vector2) -> Vector2:
+	var way: Vector2 = home.center.direction_to(to)
+	return home.center + home.rim(way.angle()) + way * config.gather_beyond
+
+
 func _new_march(kind: Kind, place: int, center: Vector2) -> March:
 	var march: March = March.new()
 	march.band = _next_band
@@ -351,7 +357,7 @@ func _scatter(march: March) -> void:
 # Riempie i posti vuoti attorno a una roccaforte, se il domatore è vicino.
 func _refill(k: int) -> void:
 	var place: StrongholdData = config.strongholds[k]
-	if _freed[k] == 1 or _tamer.distance_to(place.center) > place.radius + config.wake_distance:
+	if _freed[k] == 1 or place.depth(_tamer) > config.wake_distance:
 		return
 	var ready: int = _armies[k] - _field[k] - _kept_back()
 	for march: March in _marches:
@@ -367,9 +373,9 @@ func _refill(k: int) -> void:
 		var spread: float = deg_to_rad(config.front_degrees)
 		for n: int in missing:
 			if n < missing * config.front_share:
-				posts.append(Vector2.from_angle(front + _rng.randf_range(-spread, spread)) * place.radius * _rng.randf_range(0.6, 0.96))
+				posts.append(place.rim(front + _rng.randf_range(-spread, spread)) * _rng.randf_range(0.6, 0.96))
 			else:
-				posts.append(_somewhere(place.radius * 0.95))
+				posts.append(place.spread(_rng.randf() * TAU, _rng.randf()) * 0.95)
 	else:
 		for n: int in mini(missing, config.refill_amount):
 			posts.append(_hidden_post(place))
@@ -381,19 +387,30 @@ func _somewhere(radius: float) -> Vector2:
 	return Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * radius
 
 
-# Un posto della roccaforte che non si vede; se non se ne trovano, il più lontano.
+# Un posto della roccaforte da cui si arriva senza farsi vedere; se non se ne trovano, il più lontano.
 func _hidden_post(place: StrongholdData) -> Vector2:
 	var best: Vector2 = Vector2.ZERO
 	var best_far: float = -1.0
 	for n: int in SPOT_TRIES:
-		var post: Vector2 = _somewhere(place.radius + 4.0)
+		var post: Vector2 = _arrival(place, float(n) / SPOT_TRIES)
 		var from_tamer: Vector2 = place.center + post - _tamer
-		if _view.size() < 3 or not Geometry2D.is_point_in_polygon(from_tamer, _view):
+		if place.gates_in_sight or _view.size() < 3 or not Geometry2D.is_point_in_polygon(from_tamer, _view):
 			return post
 		if from_tamer.length() > best_far:
 			best_far = from_tamer.length()
 			best = post
 	return best
+
+
+# Da dove arriva uno: da ogni lato, o da uno dei punti del luogo. Se da lì lo si vedrebbe
+# nascere si prova via via più in là (back: 0-1), tranne dove è giusto vederlo.
+func _arrival(place: StrongholdData, back: float) -> Vector2:
+	if place.gates.is_empty():
+		return place.spread(_rng.randf() * TAU, _rng.randf()) * (1.0 + 4.0 / place.radius)
+	var gate: Vector2 = place.gates[_rng.randi() % place.gates.size()]
+	if not place.gates_in_sight:
+		gate += gate.normalized() * config.gate_back * back
+	return gate + _somewhere(config.gate_spread)
 
 
 func _stage_two() -> float:
@@ -467,7 +484,7 @@ func _run_away(march: March, far: float, sim_delta: float) -> void:
 				return
 		var place: StrongholdData = config.strongholds[march.place]
 		march.center = march.center.move_toward(place.center, config.flee_speed * sim_delta)
-		if march.center.distance_to(place.center) <= place.radius:
+		if place.depth(march.center) <= 0.0:
 			_marches.erase(march)
 			_armies[march.place] += config.alarm_size
 			if march.field > 0:
@@ -492,7 +509,7 @@ func _move_column(march: March, sim_delta: float) -> void:
 			return
 	var place: StrongholdData = config.strongholds[march.place]
 	march.center = march.center.move_toward(place.center, config.march_speed * sim_delta)
-	if march.center.distance_to(place.center) > place.radius * 0.6:
+	if place.depth(march.center) > -place.radius * 0.4 and march.center.distance_to(place.center) > 4.0:
 		return
 	_marches.erase(march)
 	_armies[march.place] += march.size

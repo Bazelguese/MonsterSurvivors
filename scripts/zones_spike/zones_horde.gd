@@ -51,7 +51,11 @@ func _ready() -> void:
 	_toss.resize(config.capacity)
 	_guided.resize(config.capacity)
 	_guides.resize(config.capacity)
-	# Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
+
+
+## Da ZonesDraw. Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	zones = drawn
 	for k: int in zones.strongholds.size():
 		_centers[k] = zones.strongholds[k].center
 		_attacking[k] = false

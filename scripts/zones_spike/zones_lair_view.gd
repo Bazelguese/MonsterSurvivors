@@ -42,8 +42,13 @@ func _ready() -> void:
 	_pillar.mesh = shape
 	_pillar.material_override = light_material.duplicate()
 	(_pillar.material_override as ShaderMaterial).set_shader_parameter(&"tint", ZonesLair.COLOR)
-	_pillar.position = TerrainData.ground(terrain, config.lair, PILLAR_HEIGHT * 0.5 - 0.1)
 	add_child(_pillar)
+	_place()
+
+
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
+	_pillar.position = TerrainData.ground(terrain, config.lair, PILLAR_HEIGHT * 0.5 - 0.1)
 	_place()
 
 
@@ -67,10 +72,11 @@ func _process(delta: float) -> void:
 	paint.set_shader_parameter(&"strength", _share)
 
 
-# I massi stanno nel varco, dalla parte della partenza.
+# I massi stanno nel varco, dalla parte del centro della mappa.
 func _place() -> void:
+	var way: Vector2 = config.lair.direction_to(Vector2.ZERO)
 	for n: int in _plugs.size():
-		var at: Vector2 = config.lair + Vector2((n - (_plugs.size() - 1) * 0.5) * PLUG_STEP, config.lair_radius + 1.0)
+		var at: Vector2 = config.lair + way * (config.lair_radius + 1.0) - way.orthogonal() * (n - (_plugs.size() - 1) * 0.5) * PLUG_STEP
 		_plugs[n].basis = Basis(Vector3.UP, n * 1.9).scaled_local(PLUG_SIZE)
 		_plugs[n].position = TerrainData.ground(terrain, at, -PLUG_DEPTH * _share * _share)
 		_plugs[n].visible = _share < 1.0

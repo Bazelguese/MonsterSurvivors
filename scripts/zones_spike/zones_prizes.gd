@@ -25,6 +25,7 @@ signal squad_healed
 signal stage_gifted(monster: int)
 signal levels_gifted(monster: int, count: int)
 signal move_gifted(monster: int, move: TechniqueData)
+signal focus_gifted(amount: float)
 
 @export var config: ZonesConfig
 
@@ -45,10 +46,6 @@ var _stages: PackedInt32Array = PackedInt32Array()
 var _field: PackedInt32Array = PackedInt32Array()
 var _hurt: Dictionary[int, bool] = {}
 var _tamer_hurt: bool = false
-
-
-func _ready() -> void:
-	_states.resize(config.strongholds.size())
 
 
 func _process(_delta: float) -> void:
@@ -81,6 +78,7 @@ func state_of(index: int) -> State:
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
+	_states.resize(config.strongholds.size())
 
 
 func on_guardian_settled(index: int) -> void:
@@ -194,6 +192,13 @@ func _use(index: int) -> void:
 		ZonesPrizeData.Kind.MOVES:
 			_begin(index)
 			moves_wanted.emit()
+		ZonesPrizeData.Kind.LEVELS:
+			for monster: int in _squad.size():
+				levels_gifted.emit(monster, config.squad_levels)
+			_take(index)
+		ZonesPrizeData.Kind.FOCUS:
+			focus_gifted.emit(config.focus_gift)
+			_take(index)
 
 
 func _offer_stages(prize: ZonesPrizeData) -> void:
@@ -230,6 +235,10 @@ func _take(index: int) -> void:
 	prize_taken.emit(index, prize)
 	if prize.kind == ZonesPrizeData.Kind.CURE:
 		told.emit("Siete tutti sani!", "Anche chi è in riserva", prize.color)
+	elif prize.kind == ZonesPrizeData.Kind.LEVELS:
+		told.emit("Due livelli a tutti!", "Anche a chi è in riserva", prize.color)
+	elif prize.kind == ZonesPrizeData.Kind.FOCUS:
+		told.emit("Focus massimo +%d" % roundi(config.focus_gift), "Vale anche nel duello col boss", prize.color)
 
 
 func _set_state(index: int, state: State) -> void:

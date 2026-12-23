@@ -1,6 +1,6 @@
 # La brughiera del temporale: progetto della prova
 
-*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **Prova 1 approvata da Davide il 2026-12-23 ("Comincia la prova 1"), con l'eccezione alla fase 3; le prove 2 e 3 si approvano dopo.** Aspettava la mappa 3D del canyon (`docs/PIANO_CANYON.md`): dal 2026-12-23 anche il passo K2, quello che serviva, è fatto (sezione 7, "A che punto è il canyon"). Tutti i numeri sono segnaposto. L'aspetto è in `docs/PIANO_BRUGHIERA.md` (tre aspetti in sequenza, scelto da Davide). Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
+*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **Prova 1 approvata da Davide il 2026-12-23 ("Comincia la prova 1"), con l'eccezione alla fase 3; le prove 2 e 3 si approvano dopo.** **La prova 1 è finita e unita; la prova 2 è approvata un pezzo alla volta (Davide, 2026-12-23): fatto il primo, "Gli altri 5 luoghi" (C1).** Aspettava la mappa 3D del canyon (`docs/PIANO_CANYON.md`): dal 2026-12-23 anche il passo K2, quello che serviva, è fatto (sezione 7, "A che punto è il canyon"). Tutti i numeri sono segnaposto. L'aspetto è in `docs/PIANO_BRUGHIERA.md` (tre aspetti in sequenza, scelto da Davide). Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
 
 **Deciso da Davide:**
 - nella tana entra il giocatore, quando vuole;
@@ -55,7 +55,7 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 
 **La difficoltà** sale con le roccaforti: eserciti più grandi, più nemici insieme, più stadio 2 (+10% per ogni roccaforte libera, mai oltre l'80%), guardiani con vita ×1 / ×1,4 / ×1,8 / ×2,2 / ×2,6.
 
-**Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie un'arma (`PIANO_EVENTI.md`, sezione 4). Premendo E alla tana si chiede conferma, perché non si torna indietro. Dentro c'è **il gigante**: il boss, enorme, da far cadere prima del duello (scelto da Davide il 2026-12-22; regole in **`docs/PIANO_TANA.md`**). Le roccaforti ancora in piedi non lo rendono più forte.
+**Il boss** cresce col tempo: 75% della vita fino a 8:00, 100% a 20:00; danno dall'85% al 100% (scelto da Davide il 2026-12-23; prima erano 50% e 70%, ed entrare presto conveniva sempre). Ogni vena della tana chiusa gli toglie un'arma (`PIANO_EVENTI.md`, sezione 4). Premendo E alla tana si chiede conferma, perché non si torna indietro. Dentro c'è **il gigante**: il boss, enorme, da far cadere prima del duello (scelto da Davide il 2026-12-22; regole in **`docs/PIANO_TANA.md`**). Le roccaforti ancora in piedi non lo rendono più forte.
 
 **Le attività.** Ogni partita ne mette 14, in posti sorteggiati fra una trentina.
 
