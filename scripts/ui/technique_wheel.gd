@@ -73,6 +73,15 @@ const ROW_NAME_SIZE: int = 36
 ## Quanto spazio al massimo prende lo stato in fondo alla riga (pixel).
 const STATUS_WIDTH: float = 150.0
 const FOOTER_HEIGHT: float = 86.0
+## Coi colpi legati il foglietto in fondo è più alto: carattere e gemma interi
+## (grandezza), poi la descrizione (grandezza e righe).
+const FOOTER_NOTE_SIZE: int = 16
+const FOOTER_TEXT_SIZE: int = 17
+const FOOTER_TEXT_LINES: int = 2
+## Il foglietto è tagliato di sbieco, e più è alto più lo sbieco è largo: il
+## margine del testo a sinistra e a destra, di sempre e coi colpi legati.
+const FOOTER_INSET: Vector2 = Vector2(22.0, 26.0)
+const LINKS_FOOTER_INSET: Vector2 = Vector2(40.0, 28.0)
 ## Una riga che non si può scegliere: grigia.
 const UNAVAILABLE: Color = Color(0.55, 0.55, 0.58)
 ## La coda, in alto a destra: distanza dal bordo destro e dall'alto, spazio del
@@ -1019,7 +1028,7 @@ func _panel_rect() -> Rect2:
 
 
 func _total_height() -> float:
-	return TAB_HEIGHT + PAD + NAME_HEIGHT + _rows_height() + PAD + FOOTER_HEIGHT
+	return TAB_HEIGHT + PAD + NAME_HEIGHT + _rows_height() + PAD + _footer_height()
 
 
 func _tab_rect(m: int) -> Rect2:
@@ -1039,7 +1048,55 @@ func _row_rect(k: int) -> Rect2:
 
 func _footer_rect() -> Rect2:
 	var top: float = _name_top() + NAME_HEIGHT + _rows_height() + PAD
-	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH + 30.0, FOOTER_HEIGHT))
+	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH + 30.0, _footer_height()))
+
+
+# L'altezza del foglietto: quella di sempre, o quanto serve alla mossa più
+# "lunga" del mostro aperto (così non cambia scorrendo le sue mosse).
+func _footer_height() -> float:
+	var height: float = FOOTER_HEIGHT
+	if links_config == null or _state == State.SWAP or _current >= _monster_techniques.size():
+		return height
+	for slot: int in _monster_techniques[_current]:
+		var note: float = _footer_note_height(slot)
+		if note > 0.0:
+			height = maxf(height, 40.0 + note + 4.0 + ElectricUi.small_font().get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES + 8.0)
+	return ceilf(height)
+
+
+func _footer_inset() -> Vector2:
+	return LINKS_FOOTER_INSET if _footer_height() > FOOTER_HEIGHT else FOOTER_INSET
+
+
+# Quanto sono alti carattere e gemma di una tecnica sul foglietto (0 = niente).
+func _footer_note_height(slot: int) -> float:
+	var line: String = MoveChoice.character_line(_techniques[slot], links_config, _gem_of(slot))
+	if line == "":
+		return 0.0
+	return ElectricUi.small_font().get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, PANEL_WIDTH + 30.0 - LINKS_FOOTER_INSET.x - LINKS_FOOTER_INSET.y, FOOTER_NOTE_SIZE).y
+
+
+## Le frasi del foglietto della tecnica evidenziata, come si disegnano: [testo,
+## carattere, grandezza, riquadro]: coi colpi legati carattere e gemma, poi la
+## descrizione. Per il disegno e le prove.
+func footer_texts() -> Array[Array]:
+	var pieces: Array[Array] = []
+	if _state == State.SWAP or _current >= _monster_techniques.size() or _cursor >= _row_count():
+		return pieces
+	var slot: int = _monster_techniques[_current][_cursor]
+	var technique: TechniqueData = _techniques[slot]
+	var rect: Rect2 = _footer_rect()
+	var small: Font = ElectricUi.small_font()
+	var top: float = rect.position.y + 52.0 - small.get_ascent(FOOTER_TEXT_SIZE)
+	var note: float = _footer_note_height(slot)
+	var inset: Vector2 = _footer_inset()
+	var width: float = rect.size.x - inset.x - inset.y
+	if note > 0.0:
+		pieces.append([MoveChoice.character_line(technique, links_config, _gem_of(slot)), small, FOOTER_NOTE_SIZE, Rect2(rect.position.x + inset.x, top, width, note)])
+		top += note + 4.0
+	var bottom: float = minf(top + small.get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES, rect.end.y)
+	pieces.append([TechniqueInfo.describe(technique), small, FOOTER_TEXT_SIZE, Rect2(rect.position.x + inset.x, top, width, bottom - top)])
+	return pieces
 
 
 # La coda, in alto a destra (in alto a sinistra c'è l'overlay di debug): un
@@ -1358,7 +1415,8 @@ func _footer_title() -> String:
 
 
 # Sotto le righe, un foglietto bianco: elemento, costo e potenziamenti della
-# tecnica evidenziata, e le parole che la descrivono.
+# tecnica evidenziata, coi colpi legati il carattere e la gemma, e le parole che
+# la descrivono.
 func _draw_footer(_grow: float) -> void:
 	if _state == State.SWAP or _cursor >= _row_count():
 		_draw_swap_footer()
@@ -1374,9 +1432,15 @@ func _draw_footer(_grow: float) -> void:
 	var title: String = _footer_title().to_upper()
 	var small: Font = ElectricUi.small_font()
 	var title_size: int = ElectricUi.fit(small, title, 18, rect.size.x - 44.0, 3.0, 11)
-	ElectricUi.write(_canvas, rect.position + Vector2(22.0, 28.0), title, title_size, tint.darkened(0.4), 0.0, 3.0)
-	var detail: String = TechniqueInfo.describe(technique)
-	_canvas.draw_multiline_string(small, rect.position + Vector2(22.0, 52.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48.0, 17, 2, ElectricUi.style().black)
+	ElectricUi.write(_canvas, rect.position + Vector2(_footer_inset().x, 28.0), title, title_size, tint.darkened(0.4), 0.0, 3.0)
+	var texts: Array[Array] = footer_texts()
+	for k: int in texts.size():
+		# L'ultima è la descrizione, in nero e al massimo su due righe; prima di lei
+		# carattere e gemma, interi, del colore della mossa.
+		var description: bool = k == texts.size() - 1
+		var box: Rect2 = texts[k][3]
+		_canvas.draw_multiline_string(texts[k][1], box.position + Vector2(0.0, (texts[k][1] as Font).get_ascent(texts[k][2])), texts[k][0], HORIZONTAL_ALIGNMENT_LEFT, box.size.x, texts[k][2],
+				FOOTER_TEXT_LINES if description else -1, ElectricUi.style().black if description else tint.darkened(0.55))
 
 
 # Il foglietto per la voce "Cambia" e per chi può entrare: le sue mosse.

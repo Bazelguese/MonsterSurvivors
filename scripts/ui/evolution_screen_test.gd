@@ -10,6 +10,7 @@ extends Node
 ## --quit-at-end; --pose=1 (le passive) e --pose=2 (la firma coi posti pieni).
 
 const MOLE: int = 0
+const LINKS: LinksConfig = preload("res://data/config/links.tres")
 
 @onready var _screen: EvolutionScreen = $EvolutionScreen
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 		return
 	await _check_passives()
 	await _check_signature()
+	await _check_links()
 	print("Schermata dell'evoluzione: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -188,3 +190,31 @@ func _check_signature() -> void:
 	await _settle()
 	await _press_key(KEY_4)
 	_check(_drops.size() == 1 and _drops[0][0] == MOLE and _drops[0][1] == signature and _drops[0][2] == _moves[3] and _picked == [1], "passiva 2, poi tasto 4: %s lascia il posto a %s, e la passiva scelta è la seconda" % [_moves[3].display_name, signature.display_name])
+
+
+# Coi colpi legati: il carattere della firma nuova e delle mosse che ha, e la
+# gemma che si perde. Senza (i controlli di sopra) i testi sono quelli di prima.
+func _check_links() -> void:
+	_screen.on_evolution_changed(false)
+	_screen.links_config = LINKS
+	_send_squad(_moves.size())
+	var gems: Array[MoveGemData] = []
+	gems.resize(_moves.size())
+	gems[3] = LINKS.gems[1]
+	_screen.on_technique_gems_changed(gems)
+	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+	await _frames(2)
+	var signature: TechniqueData = _data.stage_signature_moves(1)[0]
+	var line: String = TechniqueInfo.character_line(signature)
+	_check(line != "" and _screen.poster().shown_detail().contains(line), "la firma nuova sul poster col suo carattere (%s)" % line)
+	await _settle()
+	await _press_key(KEY_1)
+	await _frames(2)
+	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var ok: bool = cards.size() == 4 and cards[3].get_global_rect().end.y <= view.y - EvolutionScreen.VEIL_ENDS_ABOVE
+	for k: int in cards.size():
+		ok = ok and cards[k].facts.duel == TechniqueInfo.notes(_moves[k]) and (cards[k] as ChoiceRibbon).rows_fit() and (not cards[k].enabled or _screen.shown_cards()[k + 1].contains(_moves[k].character.display_name))
+	ok = ok and _fit(cards) and cards[3].facts.summary().contains("GEMMA PERSA") and cards[3].facts.summary().contains(LINKS.gems[1].display_name) and not cards[2].facts.summary().contains("GEMMA")
+	_check(ok, "quale mossa lascia: carattere su ogni fascia, \"GEMMA PERSA\" su quella con la gemma, tutte sopra la striscia")
+	_check(_screen.poster().shown_detail().contains(line), "e il poster ricorda il carattere della firma che entra")

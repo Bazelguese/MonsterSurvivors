@@ -4,8 +4,10 @@ extends ChoiceCard
 ## 2026-12-22 per le schermate di scelta): una striscia larga e inclinata col
 ## tasto grande a sinistra, genere e a chi va, il titolo, una o due righe di
 ## testo, e a destra il foglietto bianco coi numeri "prima ▶ dopo" e le tacche.
-## Per una mossa, sotto, una banda con la frase "Nel duello: ...". La creatura
-## non sta sulla fascia: la mostra il poster accanto (ChoicePoster).
+## Per una mossa, sotto, una banda con la frase "Nel duello: ..."; coi colpi
+## legati, sopra di lei, il carattere (e la gemma): quello non si rimpicciolisce
+## né si taglia, è la banda che si alza. La creatura non sta sulla fascia: la
+## mostra il poster accanto (ChoicePoster).
 ## È una ChoiceCard con un altro disegno: stessi fatti (ChoiceFacts), stessa
 ## entrata, stesso lampo quando è scelta. Accesa (mouse sopra, o lit) scivola
 ## verso il poster. Il testo non esce mai: si rimpicciolisce, poi i puntini.
@@ -41,6 +43,11 @@ const COMPACT_HEIGHT: float = 120.0
 const COMPACT_DUEL_HEIGHT: float = 38.0
 const COMPACT_TICKET_SIZE: Vector2 = Vector2(300.0, 100.0)
 const SLIM: float = 0.87
+## Carattere e gemma, nella banda: grandezza fissa (fascia normale e bassa).
+const NOTE_SIZE: int = 17
+const COMPACT_NOTE_SIZE: int = 16
+## La frase del duello non scende sotto questa grandezza.
+const DUEL_SMALLEST: int = 11
 
 ## Larghezza di questa fascia: va data prima di setup.
 var ribbon_width: float = WIDTH
@@ -69,8 +76,37 @@ static func tall_height(what: ChoiceFacts) -> float:
 	var height: float = HEIGHT
 	if what != null:
 		height += WORDY_HEIGHT if what.wordy else 0.0
-		height += DUEL_HEIGHT if what.duel != "" else 0.0
+		height += _band_height(what.duel, WIDTH - TEXT_X, DUEL_HEIGHT, 10.0, NOTE_SIZE, 17)
 	return height
+
+
+# Le note di una mossa divise in due: carattere e gemma, e la frase del duello.
+static func _split(notes: String) -> PackedStringArray:
+	var at: int = notes.rfind(TechniqueInfo.DUEL_PREFIX)
+	if at == -1 or (at > 0 and notes[at - 1] != "\n"):
+		return PackedStringArray([notes, ""])
+	return PackedStringArray([notes.left(at).strip_edges(), notes.substr(at)])
+
+
+# Quanto è alta la banda in fondo (0 senza note). text_room: la larghezza della
+# fascia meno dove comincia il testo; old: la banda della sola frase del duello,
+# che resta tale; con carattere e gemma cresce quanto serve a scriverli interi.
+static func _band_height(notes: String, text_room: float, old: float, pad: float, note_size: int, duel_size: int) -> float:
+	if notes == "":
+		return 0.0
+	var parts: PackedStringArray = _split(notes)
+	if parts[0] == "":
+		return old
+	var duel: float = 0.0
+	if parts[1] != "":
+		# La frase del duello viene dopo: nel posto di sempre, rimpicciolita; se
+		# nemmeno alla grandezza minima ci sta, la banda si alza.
+		duel = minf(_text_height(parts[1], text_room - 96.0, duel_size), maxf(old - pad, _text_height(parts[1], text_room - 96.0, DUEL_SMALLEST)))
+	return maxf(old, ceilf(1.0 + _text_height(parts[0], text_room - 96.0, note_size) + duel + pad))
+
+
+static func _text_height(text: String, width: float, text_size: int) -> float:
+	return ElectricUi.small_font().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, text_size).y
 
 
 ## L'altezza senza la banda del duello, e quella della banda.
@@ -79,7 +115,26 @@ func base_height() -> float:
 
 
 func duel_height() -> float:
-	return _m(DUEL_HEIGHT, COMPACT_DUEL_HEIGHT)
+	var old: float = _m(DUEL_HEIGHT, COMPACT_DUEL_HEIGHT)
+	if facts == null:
+		return old
+	return _band_height(facts.duel, ribbon_width - _text_x(), old, _m(10.0, 6.0), _note_size(), int(_m(17.0, 16.0))) if facts.duel != "" else old
+
+
+## Carattere e gemma ("" senza colpi legati), e la frase del duello.
+func note_text() -> String:
+	return _split(facts.duel)[0] if facts != null else ""
+
+
+func duel_text() -> String:
+	if facts == null:
+		return ""
+	return facts.duel if note_text() == "" else _split(facts.duel)[1]
+
+
+# La grandezza di carattere e gemma: la stessa anche sulle fasce più basse.
+func _note_size() -> int:
+	return COMPACT_NOTE_SIZE if compact or slim else NOTE_SIZE
 
 
 # Una misura: quella normale, quella della fascia bassa, o (slim) un po' meno.
@@ -128,6 +183,20 @@ func text_lines() -> PackedStringArray:
 	return lines
 
 
+## Per le prove: le righe del foglietto, quando sono più d'una, stanno nella
+## sua larghezza (e la loro altezza nel posto di una riga).
+func rows_fit() -> bool:
+	if facts == null or facts.rows.size() < 2:
+		return true
+	var room: float = _ticket_rect().size.x - 78.0
+	for row: PackedStringArray in facts.rows:
+		var shown: PackedStringArray = PackedStringArray([sentence_case(row[0]), row[1], row[2], row[3]])
+		var label: float = ElectricUi.text_width(ElectricUi.small_font(), shown[0], 15, 2.0) + 16.0
+		if label + _row_width(shown, 13) > room:
+			return false
+	return true
+
+
 func measured_texts() -> Array:
 	var list: Array = []
 	if facts == null:
@@ -151,8 +220,10 @@ func measured_texts() -> Array:
 		blocks.append([lines[0], lines_rect().size, _line_size(0), 13])
 	elif facts.wordy:
 		blocks.append([_wordy_text(lines[1]), wordy_rect().size, _wordy_size(), _wordy_smallest()])
-	if facts.duel != "":
-		blocks.append([facts.duel, duel_rect().size, int(_m(17.0, 16.0)), 11])
+	if note_text() != "":
+		blocks.append([note_text(), notes_rect().size, _note_size(), _note_size()])
+	if duel_text() != "":
+		blocks.append([duel_text(), duel_rect().size, int(_m(17.0, 16.0)), DUEL_SMALLEST])
 	for block: Array in blocks:
 		var text_size: int = block_size(ElectricUi.small_font(), block[0], block[1], block[2], block[3])
 		list.append([block[0], text_size, ElectricUi.small_font().get_multiline_string_size(block[0], HORIZONTAL_ALIGNMENT_LEFT, (block[1] as Vector2).x, text_size).y, (block[1] as Vector2).y])
@@ -240,13 +311,18 @@ func _draw_texts(white: Color) -> void:
 		for k: int in (1 if facts.wordy else lines.size()):
 			var line: Array = one_line(small, lines[k], _line_size(k), 13 if k == 0 else 12, room, 0.5)
 			ElectricUi.letters(self, small, Vector2(x + 2.0, _m(123.0 if facts.wordy else 128.0, 96.0) if k == 0 else _m(151.0, 113.0)), line[0], line[1], Color(white, 1.0 if k == 0 else 0.84), 0.5)
-	if facts.duel != "":
-		_block(small, duel_rect(), facts.duel, int(_m(17.0, 16.0)), 11, DUEL_COLOR if enabled else Color(white, 0.8), false)
+	if note_text() != "":
+		_block(small, notes_rect(), note_text(), _note_size(), _note_size(), white, false)
+	if duel_text() != "":
+		_block(small, duel_rect(), duel_text(), int(_m(17.0, 16.0)), DUEL_SMALLEST, DUEL_COLOR if enabled else Color(white, 0.8), false)
 
 
 ## Il riquadro della riga sotto il titolo, quando è una sola (va a capo).
 func lines_rect() -> Rect2:
-	return Rect2(_text_x() + 2.0, _m(108.0, 78.0), _text_room(), _m(50.0, 40.0))
+	# Coi colpi legati le mosse vanno anche sulle fasce più basse: due righe alla
+	# grandezza minima ci devono stare.
+	var height: float = _m(50.0, 40.0)
+	return Rect2(_text_x() + 2.0, _m(108.0, 78.0), _text_room(), maxf(height, 36.0) if note_text() != "" else height)
 
 
 ## Il riquadro della frase lunga di una scelta "wordy", sotto il foglietto e
@@ -270,9 +346,17 @@ func _wordy_smallest() -> int:
 	return int(_m(16.0, 16.0))
 
 
-## Il riquadro della frase del duello, nella banda in fondo.
+## Il riquadro di carattere e gemma, in cima alla banda (vuoto se non ci sono).
+func notes_rect() -> Rect2:
+	var width: float = size.x - _text_x() - 96.0
+	var height: float = _text_height(note_text(), width, _note_size()) if note_text() != "" else 0.0
+	return Rect2(_text_x() + 2.0, base_height() + 1.0, width, height)
+
+
+## Il riquadro della frase del duello, nella banda in fondo, sotto il carattere.
 func duel_rect() -> Rect2:
-	return Rect2(_text_x() + 2.0, base_height() + 1.0, size.x - _text_x() - 96.0, duel_height() - _m(10.0, 6.0))
+	var above: float = notes_rect().size.y
+	return Rect2(_text_x() + 2.0, base_height() + 1.0 + above, size.x - _text_x() - 96.0, duel_height() - _m(10.0, 6.0) - above)
 
 
 # Il foglietto bianco a destra: un numero solo va grande ("prima ▶ dopo");
@@ -310,7 +394,7 @@ func _draw_ticket(tint: Color) -> void:
 		var step: float = minf((bottom - top) / facts.rows.size(), 34.0)
 		var y: float = top + (bottom - top - step * facts.rows.size()) * 0.5
 		for row: PackedStringArray in facts.rows:
-			_draw_row(PackedStringArray([sentence_case(row[0]), row[1], row[2], row[3]]), left - 8.0, right, y + step * 0.5 + 8.0, deep)
+			_draw_row(PackedStringArray([sentence_case(row[0]), row[1], row[2], row[3]]), left - 8.0, right, y + step * 0.5 + 8.0, deep, int(step) + 2)
 			y += step
 	if has_pips:
 		var base: float = rect.end.y - 12.0

@@ -93,6 +93,10 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## col comando o col tasto G. Vuoto = niente comando.
 @export_file("*.tscn") var linked_demo_scene: String = ""
 
+## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
+## intera. Vuoto: i testi di sempre.
+@export var links_config: LinksConfig
+
 @onready var _screen: Control = %Screen
 
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
@@ -559,8 +563,10 @@ func _show_poster(restart: bool = false) -> void:
 	var passive: PassiveData = _picked_passive(index)
 	if passive != null and _in_squad[index]:
 		details.append("%s: %s" % [passive.display_name, passive.description])
-	if _duel_move != null and index == _current and TechniqueInfo.duel_line(_duel_move) != "":
-		details.append("%s · %s" % [_duel_move.display_name, TechniqueInfo.duel_line(_duel_move)])
+	if _duel_move != null and index == _current:
+		var notes: String = MoveChoice.notes(_duel_move, links_config)
+		if notes != "":
+			details.append("%s · %s" % [_duel_move.display_name, notes])
 	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
 
 
@@ -625,6 +631,7 @@ func _build_loadout() -> void:
 		var tile: ChoiceTile = ChoiceTile.new()
 		tile.setup(OPTION_SIZE, MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "", technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
 		tile.set_chosen(chosen_moves.has(choice), "✓" if chosen_moves.has(choice) else "")
+		tile.tag = _character_name(technique)
 		@warning_ignore("integer_division")
 		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
 		tile.position = Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top)
@@ -649,10 +656,11 @@ func _build_preview(index: int) -> void:
 		var element: TypeData = choices[choice].element_in(data, 0)
 		@warning_ignore("integer_division")
 		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
-		_add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
+		var tile: ChoiceTile = _add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
+		tile.tag = _character_name(choices[choice])
 
 
-func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> void:
+func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> ChoiceTile:
 	var tile: ChoiceTile = ChoiceTile.new()
 	tile.setup(OPTION_SIZE, key, name_text, note, color)
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -660,6 +668,12 @@ func _add_preview(at: Vector2, key: String, name_text: String, note: String, col
 	tile.position = at
 	_loadout.add_child(tile)
 	_preview_tiles.append(tile)
+	return tile
+
+
+# Il nome del carattere di una mossa, per la sua casella ("" senza colpi legati).
+func _character_name(technique: TechniqueData) -> String:
+	return technique.character.display_name if links_config != null and technique.character != null else ""
 
 
 # La riga sotto il nome di una mossa: i numeri, poi il resto della sua
@@ -672,7 +686,8 @@ func _move_note(technique: TechniqueData, element: TypeData) -> String:
 	return "%s · %s%s" % [numbers, words.left(1).to_lower(), words.substr(1)]
 
 
-# Il mouse su una mossa: il poster dice cosa fa nel duello col boss.
+# Il mouse su una mossa: il poster dice cosa fa nel duello col boss (e, coi
+# colpi legati, il suo carattere).
 func _show_duel_line(technique: TechniqueData) -> void:
 	_duel_move = technique
 	_show_poster()

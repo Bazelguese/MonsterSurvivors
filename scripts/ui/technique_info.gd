@@ -308,12 +308,17 @@ static func describe(technique: TechniqueData, element: TypeData = null) -> Stri
 	return " · ".join(parts)
 
 
+## Come comincia la frase del duello (anche quella delle gemme): la fascia di
+## scelta la riconosce da qui fra le note di una mossa.
+const DUEL_PREFIX: String = "Nel duello"
+
+
 ## La frase su cosa fa la mossa nel duello col boss ("" se non ha una sua
 ## versione): si legge dove si sceglie una mossa, per farsi la squadra pensando
 ## anche al finale.
 static func duel_line(technique: TechniqueData) -> String:
 	var data: DuelMoveData = technique.duel if technique.duel != null else technique.source_file().duel
-	return "Nel duello: %s" % data.text if data != null and not data.text.is_empty() else ""
+	return "%s: %s" % [DUEL_PREFIX, data.text] if data != null and not data.text.is_empty() else ""
 
 
 ## Il carattere della mossa ("Detonatore · se è l'ultima, ...") e, se ha una

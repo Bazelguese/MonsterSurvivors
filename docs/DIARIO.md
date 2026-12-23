@@ -3724,3 +3724,9 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 ## 2026-12-23 — Colpi legati, L7: correzioni dopo la revisione
 
 - Fatto: se con le carte aperte la squadra cambia (mossa sostituita, mostro che se ne va), le carte che non valgono più si ripescano e la proposta si ripresenta; le altre restano e le rimescolate non calano. Sulla carta gemma "+ Chiusura" sta sotto il nome nuovo, le righe non si toccano e il prezzo è grande come "Nel duello non vale". Aperto: niente di nuovo.
+
+## 2026-12-23 — Colpi legati, passo L8: il carattere nelle schermate di scelta
+
+- **Fatto.** Coi colpi legati accesi, il carattere si legge dovunque si sceglie una mossa: nella fascia delle mosse sopra la frase "Nel duello" (carta mossa nuova, mossa da imparare, evoluzione, patto), sul nome della mossa nella scelta della squadra (e per intero sul poster passandoci sopra), e per intero, con la gemma e il suo prezzo, nel foglietto in fondo alla lista del Focus. Sostituendo una mossa con una gemma la schermata dice "GEMMA PERSA"; lasciando un mostro nel patto dice quali gemme si perdono. Nella partita normale è ancora tutto spento e le schermate sono quelle di prima.
+- **Scelte.** Il carattere non si rimpicciolisce e non si taglia: si alza la fascia. Nelle pagine "quale mossa lascia" le quattro fasce diventano ancora più basse per stare sopra la striscia dei mostri.
+- **Aperto.** Nelle fasce più basse a 1280x720 la frase del duello è piccola. L9 accende `links_config` nella partita.

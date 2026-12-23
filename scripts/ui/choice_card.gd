@@ -284,11 +284,11 @@ func _draw_note(rect: Rect2, tint: Color, deep: Color) -> void:
 
 # Una riga di numeri: etichetta a sinistra; a destra prima (grigio), freccia,
 # dopo (forte) e la nota piccola. Se non ci sta, i numeri si rimpiccioliscono.
-func _draw_row(row: PackedStringArray, left: float, right: float, base: float, deep: Color) -> void:
+func _draw_row(row: PackedStringArray, left: float, right: float, base: float, deep: Color, biggest: int = 25) -> void:
 	var font: Font = ElectricUi.small_font()
 	var label_width: float = ElectricUi.write(self, Vector2(left, base - 1.0), row[0], 15, GREY, 0.0, 2.0)
 	var room: float = right - left - label_width - 16.0
-	var number_size: int = 25
+	var number_size: int = mini(biggest, 25)
 	while number_size > 13 and _row_width(row, number_size) > room:
 		number_size -= 1
 	var x: float = right

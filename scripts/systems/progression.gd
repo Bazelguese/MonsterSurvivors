@@ -629,7 +629,7 @@ func _make_offer(entry: Dictionary) -> CardData:
 		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
 		var element: TypeData = move.element_in(_squad[slot], stage)
 		offer.description = "%s · %s" % [element.display_name if element != null else "senza elemento", TechniqueInfo.describe(move, element)]
-		offer.description = (offer.description + "\n" + TechniqueInfo.duel_line(move)).strip_edges()
+		offer.description = (offer.description + "\n" + MoveChoice.notes(move, links_config)).strip_edges()
 	elif card.kind == CardData.Kind.UPGRADE:
 		_fill_upgrade(offer, slot)
 	elif card.kind == CardData.Kind.GEM:
@@ -994,12 +994,12 @@ func _move_number(property: String, value: float) -> String:
 # Mossa nuova: danno e ricarica della mossa, la sua descrizione e i posti.
 func _new_move_facts(card: CardData, facts: ChoiceFacts) -> void:
 	var move: TechniqueData = card.technique
-	# La descrizione della carta ha in fondo la frase "Nel duello: ...": sulla
-	# scheda sta a parte, in oro.
+	# La descrizione della carta ha in fondo la frase "Nel duello: ..." (coi colpi
+	# legati, prima di lei il carattere): sulla scheda stanno a parte, in fondo.
 	facts.sentence = card.description
 	if move == null:
 		return
-	facts.duel = TechniqueInfo.duel_line(move)
+	facts.duel = MoveChoice.notes(move, links_config)
 	if facts.duel != "":
 		facts.sentence = card.description.replace(facts.duel, "").strip_edges()
 	# Danno e ricarica stanno già nelle righe del foglietto.

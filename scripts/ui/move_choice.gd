@@ -4,9 +4,29 @@ extends RefCounted
 ## imparare, firma nuova nell'evoluzione): danno e ricarica coi potenziamenti
 ## presi, senza le statistiche del mostro (così una mossa nuova e una che il
 ## mostro ha già si confrontano alla pari) e quante carte si perdono lasciando
-## una mossa. Solo conti.
+## una mossa; coi colpi legati, anche il carattere e la gemma. Solo conti.
 
 const GOLD: Color = Color(1.0, 0.8, 0.3)
+
+
+## Sotto i numeri, coi colpi legati (links): carattere, gemma e duello; senza,
+## la frase del duello di sempre.
+static func notes(move: TechniqueData, links: LinksConfig, gem: MoveGemData = null) -> String:
+	return TechniqueInfo.notes(move, gem) if links != null else TechniqueInfo.duel_line(move)
+
+
+## Il carattere della mossa (e la gemma), "" coi colpi legati spenti.
+static func character_line(move: TechniqueData, links: LinksConfig, gem: MoveGemData = null) -> String:
+	return TechniqueInfo.character_line(move, gem) if links != null else ""
+
+
+## Il posto della mossa (il file) del mostro fra le mosse in campo dette dalla
+## squadra: files e owner_slots vanno in parallelo (-1 = non c'è).
+static func index_of(move: TechniqueData, monster: int, files: Array[TechniqueData], owner_slots: PackedInt32Array) -> int:
+	for k: int in files.size():
+		if files[k] == move and k < owner_slots.size() and owner_slots[k] == monster:
+			return k
+	return -1
 
 
 ## Quante carte ha preso una mossa (potenziamenti e alterazioni): taken è
@@ -51,8 +71,9 @@ static func numbers_line(move: TechniqueData, taken: Dictionary = {}, upgrades: 
 
 ## I fatti della scheda di una mossa che il mostro ha, nella pagina in cui si
 ## sceglie chi lascia il posto. blocked: perché non si può scegliere ("" = si
-## può: allora dice quante carte si perdono).
-static func slot_facts(move: TechniqueData, element: TypeData, blocked: String, taken: Dictionary, upgrades: MoveUpgradesConfig) -> ChoiceFacts:
+## può: allora dice quante carte si perdono). Coi colpi legati (links) c'è il
+## carattere e, se la mossa ha la gemma gem, la riga che dice che si perde.
+static func slot_facts(move: TechniqueData, element: TypeData, blocked: String, taken: Dictionary, upgrades: MoveUpgradesConfig, links: LinksConfig = null, gem: MoveGemData = null) -> ChoiceFacts:
 	var facts: ChoiceFacts = ChoiceFacts.new()
 	facts.tag = blocked.to_upper() if blocked != "" else "LASCIA IL POSTO"
 	facts.who = element.display_name if element != null else ""
@@ -61,6 +82,8 @@ static func slot_facts(move: TechniqueData, element: TypeData, blocked: String, 
 		facts.add_row(row[0], "", row[1])
 	if blocked == "":
 		facts.add_row("CARTE PERSE", "", str(card_count(taken)))
+	if links != null and gem != null:
+		facts.add_row("GEMMA PERSA" if blocked == "" else "GEMMA", "", gem.display_name)
 	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
-	facts.duel = TechniqueInfo.duel_line(move)
+	facts.duel = notes(move, links)
 	return facts

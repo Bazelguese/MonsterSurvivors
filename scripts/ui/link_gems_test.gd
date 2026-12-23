@@ -14,7 +14,7 @@ const FOUR_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 128
+const EXPECTED: int = 131
 
 var _wheel: TechniqueWheel
 var _cut_in: FocusCutIn
@@ -73,6 +73,7 @@ func _run() -> void:
 	await _check_damage()
 	await _check_burst_gems()
 	await _check_follow()
+	await _check_footer()
 	await _check_without_links()
 	_finish("Colpi legati, le gemme", EXPECTED)
 
@@ -871,6 +872,36 @@ func _check_follow() -> void:
 
 func _parallel() -> bool:
 	return _squad._technique_gems.size() == _squad._techniques.size() and _gems_seen.size() == _squad._techniques.size()
+
+
+# Il foglietto in fondo alla lista: la frase intera del carattere e della gemma
+# (col prezzo) della mossa scelta, e sotto la descrizione di sempre.
+func _check_footer() -> void:
+	_give(0, [FLARE])
+	var gem: MoveGemData = _gem_file(MoveGemData.Id.DOUBLE).duplicate()
+	gem.second = CONFIG.characters.filter(func(c: MoveCharacterData) -> bool: return c.id == MoveCharacterData.Id.CLOSER)[0]
+	_squad.set_gem(_slot(FLARE), gem)
+	await _open()
+	_wheel._current = _squad._technique_owner[_slot(FLARE)]
+	_wheel._cursor = Array(_wheel._monster_techniques[_wheel._current]).find(_slot(FLARE))
+	await _frames(2)
+	var texts: Array[Array] = _wheel.footer_texts()
+	var rect: Rect2 = _wheel._footer_rect()
+	var line: String = TechniqueInfo.character_line(_wheel._techniques[_slot(FLARE)], gem)
+	_check(line.contains("Chiusura") and line.contains("costa 10 Focus") and texts.size() == 2 and texts[0][0] == line and texts[1][0] == TechniqueInfo.describe(_wheel._techniques[_slot(FLARE)]), "foglietto in fondo: carattere e gemma col prezzo, poi la descrizione", texts.map(func(text: Array) -> String: return text[0]))
+	var inside: bool = true
+	for text: Array in texts:
+		inside = inside and rect.encloses(text[3])
+	var whole: float = (texts[0][1] as Font).get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, (texts[0][3] as Rect2).size.x, texts[0][2]).y
+	_check(inside and whole <= (texts[0][3] as Rect2).size.y + 0.5 and (texts[0][3] as Rect2).end.y <= (texts[1][3] as Rect2).position.y + 0.5 and rect.end.y <= _wheel._canvas.size.y, "tutto dentro il foglietto, il carattere intero, il foglietto dentro lo schermo", [rect, texts.map(func(text: Array) -> Rect2: return text[3])])
+	_wheel.links_config = null
+	await _frames(2)
+	var plain: Array[Array] = _wheel.footer_texts()
+	_check(plain.size() == 1 and plain[0][0] == TechniqueInfo.describe(_wheel._techniques[_slot(FLARE)]) and _wheel._footer_rect().size.y == TechniqueWheel.FOOTER_HEIGHT, "senza colpi legati il foglietto di sempre")
+	_wheel.links_config = CONFIG
+	_squad.set_gem(_slot(FLARE), null)
+	_time._set_focus_active(false)
+	await _frames(2)
 
 
 # Con links_config vuoto è il gioco di prima, anche se una gemma c'era.

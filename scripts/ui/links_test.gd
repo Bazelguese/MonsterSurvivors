@@ -59,7 +59,7 @@ var _windups: Array[Dictionary] = []
 
 ## Accende i colpi legati (o li spegne, con links vuoto) in chi ne ha bisogno.
 static func turn_on(game: Node, links: LinksConfig) -> void:
-	for system: String in ["Horde", "Squad", "TimeSystem", "AllOutSystem", "TechniqueWheel", "FocusCutIn", "AimPreview", "LinkView", "ProgressionSystem"]:
+	for system: String in ["Horde", "Squad", "TimeSystem", "AllOutSystem", "TechniqueWheel", "FocusCutIn", "AimPreview", "LinkView", "ProgressionSystem", "SquadSelect", "LearnMoveScreen", "EvolutionScreen", "PactScreen"]:
 		game.get_node(system).set(&"links_config", links)
 
 
