@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/rend_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -23,3 +24,5 @@ text = "Riapre le ferite: bruciatura e mosse che restano fanno subito un turno d
 damage = 22.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+hit_sheet = ExtResource("hit")
+reaction = 3

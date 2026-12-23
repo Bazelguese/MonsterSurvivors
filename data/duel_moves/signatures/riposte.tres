@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_again_hit.tres" id="again"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -24,3 +26,8 @@ text = "Un graffio che resta. Nel prossimo turno del boss, se il domatore viene 
 note = "+2 ardore · poi {a} per 2 turni · se colpisce il domatore: {b}"
 damage = 14.0
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.09, 0.18)
+again_sheet = ExtResource("again")
+answer_sheet = ExtResource("hit")

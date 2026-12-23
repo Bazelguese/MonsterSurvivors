@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/hot_breath_hit.tres" id="hit"]
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +11,6 @@ text = "Poco danno, ma due strati di bruciatura."
 note = "bruciatura da {burn} a {burn2}"
 damage = 12.0
 state_amount = 2
+hit_sheet = ExtResource("hit")
+reaction = 0
+hit_beats = PackedFloat32Array(0.14, 0.28)

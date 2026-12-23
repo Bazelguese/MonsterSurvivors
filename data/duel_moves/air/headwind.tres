@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/headwind_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -16,3 +17,6 @@ note = "spinta · il prossimo attacco perde un colpo"
 damage = 24.0
 push = 1
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+hit_sheet = ExtResource("hit")
+reaction = 0
+hit_beats = PackedFloat32Array(0.13, 0.26)

@@ -3845,3 +3845,62 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_squad_screen.tscn` ha un controllo in più (22): i tre comandi si leggono, non coprono caselle, titolo né frase, e le loro scene esistono; fallisce rimettendo il comando sulla terza riga. Provato il giro coi tasti finti, con lo schermo: partita, M, vetrina, Esc, partita. Vetrina 49 controlli, forno 21.
 - **Aperto.** Giocare davvero sul canyon è il lavoro dei passi K2-K6 (ostacoli, camera, sagome, orda), che partono dopo il giudizio di Davide su contorno e sagome. Sul suo PC la copia del progetto non risultava aggiornata (la scena non c'era): da verificare con lui che GitHub Desktop sia sul ramo principale.
 
+## 2026-12-23 — Tabella delle mosse, partita e duello a confronto
+- **Chiesta da Davide.** Una pagina con le 90 mosse: per ognuna il filmato, il testo e i numeri contro l'orda e nel duello, più chi la impara e i potenziamenti. Si cerca, si filtra e si ordina: https://claude.ai/artifact/CFnbuMfK92dX8Q7BwM5MEm
+- **Come si rifà.** `scenes/tests/move_showcase.tscn` registra ogni mossa nel gioco vero, `tools/wiki_mosse.py` monta la pagina (i comandi sono in cima al file). I testi vengono da `MOSSE.md` e `MOSSE_DUELLO.md`; si ferma se il danno scritto lì non è quello dei dati.
+- **Notato guardando i filmati.** Nel duello le trappole (Bear Trap, Flytrap, Tripwire, Puffball) quando scattano si vedono poco: una stella sul boss e il numero.
+- **Aperto.** Decidere se dare alle trappole un disegno quando scattano. La pagina non si aggiorna da sola: va rifatta quando cambiano le mosse.
+
+## 2026-12-23 — Duello: via la sfera che colpiva sopra le mosse
+- **Chiesto da Davide**, guardando i filmati della tabella: tutte le mosse avevano "un proiettile che colpisce oltre alla loro animazione base", senza senso per un attacco fisico.
+- **Fatto.** Nel duello nessuna mossa lancia più la sfera di luce: colpisce il suo disegno, o il mostro. Morsi e artigli si disegnano addosso al boss (prima a metà campo), le scie delle cariche corrono col mostro (prima partivano dopo l'impatto e sembravano un secondo proiettile), i disegni con una rincorsa (il masso di Boulder Toss, le colonne di Downdraft e Grave Burst, gli affondi) toccano il boss quando il boss prende il colpo (prima fino a un quarto di secondo dopo). Grapple allunga il tentacolo, Needlestorm manda gli aghi, Bear Trap lascia la tagliola aperta a terra. Danni, tempi e regole non cambiano; la partita contro l'orda non è toccata, lì la sfera non c'era.
+- **Restano in volo** solo i colpi del boss (servono per la parata) e la luce della parata che torna indietro.
+- **Verificato.** `test_duel_acts.tscn` controlla per ogni mossa che non voli nessuna sfera e da dove parte il disegno. Rifilmate tutte le mosse del duello nella tabella.
+- **Aperto.** Il giudizio di Davide sui filmati nuovi. Le trappole quando scattano mostrano ancora solo una stella e il numero.
+
+## 2026-12-23 — Duello: le trappole scattano davvero
+- **Chiesto da Davide.** Un'animazione vera per Bear Trap, Flytrap, Tripwire e Puffball quando scattano nel duello.
+- **Fatto.** Il boss fa un passo e ci mette il piede: la tagliola si chiude, la pianta carnivora lo morde, il filo si spezza e spuntano le lame, la vescia scoppia in una nuvola di spore. Danno e "fermato" arrivano col morso, poi il duello va avanti. Il boss si scuote ma non diventa bianco, così la trappola si vede. Regole e danni non cambiano.
+- **Come è costruito.** Il duello annuncia lo scatto con `traps_incoming` e aspetta la scena; il disegno è il campo `trigger_sheet` della versione da duello, quando morde lo dice `sheet_leads`, gli altri numeri sono i `trap_*` di `duel_stage.tres`. Disegni in `tools/vfx_moves.py` (`TrapSnap` e simili), in scala col boss.
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=traps`), tutte le altre prove del duello, filmati guardati.
+- **Aperto.** Diagnosi sulle mosse che nel duello restano piatte, chiesta da Davide: il boss è alto 6 e la camera è quasi rasoterra, i disegni della partita sono alti 1-2 e visti dall'alto. Su 71 mosse che attaccano, a occhio 45 non arrivano sul corpo del boss. La proposta aspetta la sua scelta.
+
+## 2026-12-23 — Duello: 14 colpi disegnati per il boss (gruppo A1)
+- **Scelto da Davide**: un colpo disegnato apposta per il duello, cominciando dagli attacchi da vicino. Piano in `docs/PIANO_ANIMAZIONI_DUELLO.md`.
+- **Fatto.** Chomp sono due fauci che si chiudono sul boss, Coup de Grâce una spada che cade dal cielo, Bayonet Charge una lancia che lo passa da parte a parte, e così le altre 11. Il boss incassa in sette modi (spinto, strattonato, stretto, girato, schiacciato, sgambettato, scosso) e nelle mosse a più colpi li sente uno per uno. Niente lampo bianco né cerchi sopra il colpo. Regole e danni non cambiano.
+- **Corretto per strada.** Con la camera rasoterra un disegno in piedi che non tocca terra veniva contato più lontano, e finiva dietro al boss (`volume_effects.gd`, `attack_effects.gd`).
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=hits`), tutte le altre prove del duello, filmati guardati uno per uno, anche col boss a terra.
+- **Aperto.** Il giudizio di Davide sui 14; poi i gruppi A2 (colpi da lontano) e A3 (aree a terra).
+
+## 2026-12-23 — Duello: 25 colpi da lontano, sciame di Shadow Brood, Can Opener rifatto (gruppo A2)
+- **Chiesto da Davide**: approvati i colpi del gruppo A1 tranne Can Opener; avanti con quelli da lontano; Shadow Brood come "uno sciame di morsi che agisce su tutta la figura del nemico".
+- **Fatto.** I 25 colpi da lontano partono dalla bocca del mostro e arrivano sul corpo del boss, in scala con lui: Rogue Wave è un'onda più alta di lui, Sirocco un vortice che lo inghiotte, Tangle lo avvolge e stringe, Railshot lo buca. Shadow Brood: decine di bocche lo mordono dalla testa ai piedi, al lancio e poi a ogni turno in cui le creature attaccano. Can Opener: sul boss compare una corazza, che si crepa a ogni colpo e al terzo va in pezzi. Regole e danni non cambiano.
+- **Come è costruito.** Disegni in `tools/vfx_duel_far.py`. Anche una mossa senza danno può avere `hit_sheet` (Third Eye, Transfix). Il duello annuncia le creature con `creatures_incoming` e aspetta che lo sciame arrivi; durata e forza sono `swarm_*` in `duel_stage.tres`.
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 40 colpi, più lo sciame), tutte le altre prove del duello, filmati guardati. Due prove aggiornate: in `test_boss_duel` Water Jet mostra il colpo nuovo e la camera si misura a scossa finita; il momento degli effetti che partono da soli si misura senza lo sciame, che dura di più e ha controlli suoi.
+- **Aperto.** Il giudizio di Davide; poi il gruppo A3 (aree a terra). Sproutlings, che evoca creature come Shadow Brood, ha ancora il disegno di prima.
+
+## 2026-12-23 — Duello: 16 mosse ad area e sciame di Sproutlings (gruppo A3)
+- **Chiesto da Davide**: "sì, sciame anche per Sproutlings e procedi con le aree".
+- **Fatto.** Le aree non restano più stese ai piedi del boss: si alzano attorno a lui o gli cadono addosso. Sinkhole gli apre il terreno sotto e gli chiude le lastre sulle gambe, Maelstrom è un gorgo alto quanto lui, Downpour due gocce enormi sulla testa, Blight mani che escono dal marciume, Unfurl felci che si srotolano di colpo, e così le altre. Sproutlings: germogli carnivori che lo mordono dai piedi alla testa, al lancio e a ogni loro attacco. Regole e danni non cambiano.
+- **Tolta** la stellina della partita che scoppiava ai piedi del boss sotto i colpi disegnati per il duello (tutti e 57).
+- **Come è costruito.** Disegni in `tools/vfx_duel_areas.py` (elenco `AREA_HITS`). Con Shadow Brood e Sproutlings in campo insieme i due sciami mordono nello stesso momento (`_swarms` in `duel_stage.gd`).
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 57 colpi, i due sciami da soli e insieme), tutte le altre prove del duello, filmati guardati. Due prove aggiornate: `test_boss_duel` si aspettava la stellina con Water Jet, ora controlla che manchi e che resti con l'attacco base; il momento degli effetti che partono da soli usa una creatura senza disegno, perché nel gioco non ce ne sono più.
+- **Aperto.** Il giudizio di Davide. Quando un'area che resta (Sinkhole, Wildfire, Blight...) fa danno nei turni dopo, si vede ancora solo un lampo piccolo. Hanno ancora il disegno della partita Skybolt, Caltrops, Upheaval, Flare, Ground Pound, Fault Line, Powder Keg e poche altre.
+
+## 2026-12-23 — Duello: le aree e i colpi che tornano si rivedono a ogni turno
+- **Chiesto da Davide**: "sì, parti dalle aree che si rivedono a ogni turno".
+- **Fatto.** Undici mosse colpiscono ancora nei turni dopo il lancio, e adesso ogni volta si rivede il loro disegno addosso al boss, che si scuote; il numero arriva col colpo. All'inizio del turno del boss: Sinkhole, Lava Flow, Wildfire, Blight, Bramble Patch, Fairy Ring. All'inizio del turno di Davide: Downpour, Thunderhead, Stormcatcher, Ripple, Feather Dart. Wildfire, che fa più danno a ogni turno, ogni volta è più larga. Accanto al numero c'è il nome della mossa, al posto di "resta". Regole e danni non cambiano.
+- **Due disegni nuovi** per i turni dopo: la piuma di Feather Dart torna da dietro e passa il boss da parte a parte, la lava di Lava Flow risale da terra (nei disegni del lancio partono dal mostro, che nei turni dopo non c'entra più).
+- **Più aree insieme** colpiscono nello stesso momento, più basse e affiancate: a grandezza piena coprivano tutto il boss.
+- **Come è costruito.** Il segnale `creatures_incoming` è diventato `strikes_incoming` (creature, aree e ritorni); `linger_ticked` porta anche la mossa; campo `again_sheet` nelle versioni da duello, elenco `AGAIN_HITS` in `tools/vfx_duel_far.py`, numeri `again_*` in `duel_stage.tres` (prima `swarm_*`).
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=hits`), tutte le altre prove del duello, gli 11 filmati guardati, più il caso con tre aree e uno sciame insieme. Il momento degli effetti che partono da soli (`--only=lone`) si prova ora con mosse senza disegno, perché quelle col disegno durano di più.
+- **Aperto.** Il giudizio di Davide: ogni momento così dura circa un secondo in più. Fleche, Riposte e Blaze Trail restano come prima (non hanno ancora un disegno del duello); quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
+
+## 2026-12-23 — Duello: le ultime 17 mosse che toccano il boss (gruppo A4)
+- **Chiesto da Davide**: "sì, il ritmo va bene, passa alle mosse rimaste".
+- **Fatto.** Adesso ogni mossa che tocca il boss ha un colpo disegnato per il duello (74). Skybolt è una saetta intera piantata a terra, Upheaval un cuneo di roccia più alto del boss, Grave Burst un teschio che lo morde e scoppia in ossa, Undermine due zampe da talpa che lo artigliano, Evil Eye sei occhi che gli si aprono addosso, Riposte una Z di fuoco, Heartpiercer un cuore spaccato da un ago. Regole e danni non cambiano.
+- **Casi particolari.** Powder Keg: al lancio il barile rotola ai piedi del boss, al turno dopo esplode. Caltrops: a ogni colpo che il boss tira, tre punte gli entrano nelle gambe. Riposte: quando il furetto risponde, si rivede la Z. Fleche, Riposte e la scia di Blaze Trail si rivedono nei turni dopo (le mosse che si rivedono sono 14).
+- **Come è costruito.** Disegni in `tools/vfx_duel_rest.py`; campi `lay_sheet` e `answer_sheet` nelle versioni da duello; segnale nuovo `move_struck` del duello.
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 74 colpi, 14 che si rivedono, 2 che rispondono; `--only=moves`: lo scoppio di Powder Keg), tutte le altre prove del duello, i 17 filmati guardati. La risposta di Riposte in mezzo all'attacco è provata ma non filmata.
+- **Aperto.** Il giudizio di Davide. Le altre 16 mosse (scudi, cure, potenziamenti, trappole) tengono il loro disegno. Quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
+- **Giudizio di Davide (2026-12-23)**: "sì, vanno bene tutti". I colpi disegnati per il duello sono chiusi; PR #99 da unire a main.

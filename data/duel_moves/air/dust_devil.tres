@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/dust_devil_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -16,3 +17,6 @@ role = 0
 text = "Il mulinello lascia il boss scoperto: la prossima mossa di un altro mostro fa molto più danno."
 damage = 10.0
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.16, 0.32)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/heart_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -28,3 +29,5 @@ note = "trapassa"
 damage = 40.0
 pierces = true
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])
+hit_sheet = ExtResource("hit")
+reaction = 0

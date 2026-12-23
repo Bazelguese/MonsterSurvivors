@@ -83,6 +83,10 @@ func _ready() -> void:
 	if _part("lone"):
 		await _check_lone()
 		await _check_burst()
+	if _part("hits"):
+		await _check_hits()
+	if _part("traps"):
+		await _check_traps()
 	if _part("boss"):
 		await _check_boss_hits()
 		await _check_popups()
@@ -287,8 +291,10 @@ func _check_moves() -> void:
 		if _count("action_confirmed") == 0:
 			_check("%s: si può lanciare" % title, false)
 			continue
+		var balls: bool = false
 		while _count("action_resolved") + _count("support_resolved") == 0 and _clock - from < 4.0:
 			await get_tree().process_frame
+			balls = balls or _stage.sparks().flying()
 		var impact: float = _clock - from
 		var actor: DuelFigure = _stage.figure_of(0)
 		var gap: float = actor.feet.distance_to((_stage.get("_boss") as DuelFigure).home)
@@ -296,6 +302,9 @@ func _check_moves() -> void:
 			_check("%s: all'impatto è dal boss" % title, gap < 4.5 and actor.lift < 0.8, "%.1f, alto %.1f" % [gap, actor.lift])
 		else:
 			_check("%s: all'impatto è in punta" % title, actor.feet.distance_to(CONFIG.front()) < 1.2, "%.1f" % actor.feet.distance_to(CONFIG.front()))
+		# Davide, 2026-12-23: colpisce il disegno della mossa, non una sfera in più.
+		_check("%s: niente sfera che vola" % title, not balls)
+		_check_drawing(title, move, act)
 		_check("%s: il numero nasce all'impatto" % title, absf(impact - numbers.impact()) <= FRAME, "%.2f, atteso %.2f" % [impact, numbers.impact()])
 		while _count("choices_offered") == 0 and _count("duel_ended") == 0 and _clock - from < 6.0:
 			await get_tree().process_frame
@@ -306,6 +315,44 @@ func _check_moves() -> void:
 		if k % 9 == 0:
 			await _pause(0.6)
 			_check("%s: poi tutti al loro posto" % title, _all_home())
+
+
+# Da dove parte il disegno: un colpo dato da vicino sta fra il mostro e il boss,
+# non dal posto da cui il mostro è partito; una carica parte da lì ma insieme a
+# lui; chi resta in punta deve avere qualcosa che arriva fino al boss.
+func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
+	var boss: Vector3 = (_stage.get("_boss") as DuelFigure).home
+	var boss_at: Vector2 = Vector2(boss.x, boss.z)
+	var close: bool = act == Act.ASSAULT or act == Act.LEAP
+	var arrives: bool = false
+	for event: Array in _events:
+		var name_of: String = event[0]
+		if name_of != "technique_shown" and name_of != "area_shown":
+			continue
+		var values: Array = event[2]
+		var shape: TechniqueData.Shape = (values[1] as TechniqueData).shape if name_of == "technique_shown" else values[0]
+		var a: Vector2 = values[3] if name_of == "technique_shown" else values[1]
+		var b: Vector2 = values[4] if name_of == "technique_shown" else values[2]
+		arrives = arrives or b.distance_to(boss_at) < 3.2
+		# Il colpo disegnato per il duello sta addosso al boss: lo guarda _check_hits.
+		if not close or (move.duel.hit_sheet != null and name_of == "area_shown") or (shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE):
+			continue
+		if DuelStageConfig.is_dash(move):
+			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved")[0][1]
+			_check("%s: la scia parte col mostro" % title, resolved - (event[1] as float) > CONFIG.numbers_of(act).travel * 0.5, "%.2f prima" % (resolved - (event[1] as float)))
+		else:
+			_check("%s: il disegno sta fra il mostro e il boss" % title, a.distance_to(boss_at) < 4.5, "%.1f" % a.distance_to(boss_at))
+	if (move.grab_count > 0 and move.duel.hit_sheet == null) or (move.effect == TechniqueData.Effect.NEEDLE_STORM and move.duel.hit_sheet == null):
+		_check("%s: qualcosa va dal mostro al boss" % title, _events.any(func(event: Array) -> bool:
+			return event[0] == "area_shown" and event[2][0] != TechniqueData.Shape.CIRCLE and (event[2][1] as Vector2).distance_to(boss_at) > 6.0))
+	var lead: float = CONFIG.lead_of(move)
+	# Chi scoppia un giro dopo, al lancio mostra solo quello che posa (_check_burst).
+	if lead > 0.0 and not move.duel.delayed:
+		var hit: VfxSheet = move.duel.hit_sheet
+		var shown: Array[Array] = _events.filter(func(event: Array) -> bool: return event[0] == "technique_shown" if hit == null else event[0] == "area_shown" and event[2][6] == hit)
+		_check("%s: il disegno batte all'impatto, e parte una volta sola" % title, shown.size() == 1 and absf(_clock - (shown[0][1] as float) - lead) <= FRAME, "%d volte" % shown.size())
+	if act == Act.SHOT:
+		_check("%s: il suo disegno arriva al boss" % title, arrives)
 
 
 # Il peso: la mossa buona stringe la camera e si ferma un attimo sull'impatto.
@@ -517,9 +564,17 @@ func _add_lone_effects(moves: Dictionary) -> void:
 	var wanted: Array[DuelMoveEffect.Kind] = [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.HEAL_LATER]
 	for title: String in moves:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
-			if wanted.has(effect.kind):
-				wanted.erase(effect.kind)
-				_place(moves[title], effect)
+			if not wanted.has(effect.kind):
+				continue
+			wanted.erase(effect.kind)
+			var move: TechniqueData = moves[title]
+			# Una mossa col suo disegno si rivede, in una scena più lunga: la
+			# guarda _check_again. Qui si provano i lampi piccoli.
+			move = move.duplicate()
+			move.duel = move.duel.duplicate()
+			move.duel.hit_sheet = null
+			move.duel.again_sheet = null
+			_place(move, effect)
 	(_duel.get("_states") as DuelStates).apply(TypeData.ElementState.BURN)
 	_check("ci sono tutti gli effetti da provare", wanted.is_empty(), str(wanted))
 
@@ -544,7 +599,8 @@ func _check_burst() -> void:
 		await _open(3, all_moves()["fire/powder_keg"])
 		_play(1)
 		await _wait_for("choices_offered", 1)
-		_check("Powder Keg si posa senza fiamme", _count("technique_shown") + _count("area_shown") == 0, "%d disegni" % (_count("technique_shown") + _count("area_shown")))
+		var keg: DuelMoveData = all_moves()["fire/powder_keg"].duel
+		_check("Powder Keg si posa: il barile si vede, senza fiamme", _shown_sizes(keg.lay_sheet).size() == 1 and _count("technique_shown") + _count("area_shown") == 1, "%d disegni" % (_count("technique_shown") + _count("area_shown")))
 		for k: int in 2:
 			await _wait_for("choices_offered", k + 1)
 			_duel.on_action_chosen(0)
@@ -559,19 +615,275 @@ func _check_burst() -> void:
 		await _wait_for("burst_incoming")
 		var began: float = _clock
 		var resolved: int = _count("action_resolved")
-		_check("scoppio: prima il colpo cade", resolved == 3 - 1 and (_stage.get("_sparks") as DuelSparks).alive() > 0, "%d" % resolved)
+		_check("scoppio: prima la miccia, e non cade nessuna sfera", resolved == 3 - 1 and not _stage.sparks().flying(), "%d" % resolved)
 		var most: float = 0.0
 		var figure: DuelFigure = _stage.figure_of(0)
 		var at: Vector3 = figure.feet
 		while _count("action_resolved") == resolved and _clock - began < 2.0:
 			await get_tree().process_frame
 			most = maxf(most, figure.feet.distance_to(at))
-		_check("scoppio: il numero nasce quando è caduto", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
+		_check("scoppio: il numero nasce quando il barile esplode", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
 		await _wait_for("choices_offered", 3)
-		_check("Powder Keg: le fiamme quando scoppia", _count("technique_shown") + _count("area_shown") > 0)
+		_check("Powder Keg: esplode una volta, col suo disegno", _shown_sizes(keg.hit_sheet).size() == 1 and _count("technique_shown") == 0)
 		most = maxf(most, figure.feet.distance_to(at)) if down else most
 		_check("scoppio: nessuno corre%s" % (", neanche chi è KO" if down else ""), most < 0.4 if not down else most < 0.001, "%.2f" % most)
 		_check("scoppio: sta in %.1f s" % GOOD_MAX, _clock - began <= GOOD_MAX + FRAME, "%.2f" % (_clock - began))
+
+
+# --- Le trappole scattano: prima si vede il morso, poi i numeri ---
+
+# I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
+# lampo bianco che li copre, e il boss incassa ognuno a modo suo.
+## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
+const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+
+
+func _check_hits() -> void:
+	var moves: Dictionary = all_moves()
+	var found: int = 0
+	_check("una reazione per ogni voce dell'elenco", CONFIG.reactions.size() == DuelMoveData.Reaction.size())
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		var data: DuelMoveData = move.duel
+		if data.hit_sheet == null:
+			continue
+		found += 1
+		# Scoppia un giro dopo: la guarda _check_burst.
+		if data.delayed:
+			continue
+		_check("%s: il colpo ha la sua rincorsa" % title, CONFIG.sheet_leads.has(data.hit_sheet) and CONFIG.lead_of(move) < CONFIG.numbers_of(CONFIG.act_of(move)).impact())
+		var tall: float = data.hit_sheet.frame_size.y / data.hit_sheet.pixels_per_unit
+		await _open([2, 3, 4][found % 3], move)
+		var boss: DuelFigure = _stage.boss_figure()
+		_check("%s: è grande come il boss, non come un mostro" % title, tall > boss.side * 0.4, "%.1f contro %.1f" % [tall, boss.side])
+		_play(1)
+		await _wait_for("support_resolved" if title in NO_DAMAGE else "action_resolved")
+		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == data.hit_sheet)
+		_check("%s: si vede una volta, addosso al boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(boss.home.x, boss.home.z)) < 1.6, "%d volte" % shown.size())
+		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) else 0), "%d" % _count("technique_shown"))
+		var white: float = 0.0
+		var moved: float = 0.0
+		var from: float = _clock
+		var longest: float = 0.0
+		for beat: float in data.hit_beats:
+			longest = maxf(longest, beat)
+		while _clock - from < longest + 0.35:
+			await get_tree().process_frame
+			var glow: Variant = (boss.material_override as ShaderMaterial).get_shader_parameter(&"flash")
+			white = maxf(white, glow if glow != null else 0.0)
+			moved = maxf(moved, maxf(maxf(boss.knock.length(), absf(boss.jolt)), maxf(absf(boss.bend) * 0.05, (boss.crush - Vector2.ONE).length() * 3.0)))
+		_check("%s: niente lampo bianco sopra il colpo" % title, white == 0.0, "%.2f" % white)
+		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
+		await _pause(0.9)
+		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
+	await _check_swarm(moves["corruption/shadow_brood"])
+	await _check_swarm(moves["nature/sproutlings"])
+	await _check_two_swarms(moves)
+	await _check_again(moves)
+	await _check_answers(moves)
+	_check("i colpi disegnati per il duello sono 74", found == 74, "%d" % found)
+
+
+# Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
+func _check_swarm(move: TechniqueData) -> void:
+	await _open(3, move)
+	_play(1)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("strikes_incoming")
+	var began: float = _clock
+	var sheet: VfxSheet = move.duel.hit_sheet
+	var swarms: Callable = func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet
+	_check("lo sciame: una volta al lancio e una quando le creature attaccano", _events.filter(swarms).size() == 2, "%d" % _events.filter(swarms).size())
+	_check("lo sciame: il danno aspetta il morso", _count("boss_state_damage") == 0)
+	await _wait_for("boss_state_damage")
+	_check("lo sciame: i numeri arrivano col primo morso", absf(_clock - began - CONFIG.lead_of(move)) <= FRAME * 2.0, "%.2f" % (_clock - began))
+	var bites: float = 0.0
+	var from: float = _clock
+	while _clock - from < 0.7:
+		await get_tree().process_frame
+		if _clock - from > 0.4:
+			bites = maxf(bites, absf(_stage.boss_figure().jolt))
+	_check("lo sciame: il boss si scuote anche per gli ultimi morsi", bites > 0.05, "%.2f" % bites)
+	_check("lo sciame: il boss aspetta che finisca", _count("boss_attack_started") == 0)
+	await _wait_for("boss_target_changed")
+	_check("lo sciame: poi attacca", _clock - from < 1.6, "%.2f" % (_clock - from))
+
+
+# Shadow Brood e Sproutlings in campo insieme: due sciami, un momento solo.
+func _check_two_swarms(moves: Dictionary) -> void:
+	await _open(3, null)
+	for title: String in ["corruption/shadow_brood", "nature/sproutlings"]:
+		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
+			if effect.kind == DuelMoveEffect.Kind.CREATURES:
+				_place(moves[title], effect)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("boss_state_damage", 2)
+	for title: String in ["corruption/shadow_brood", "nature/sproutlings"]:
+		var sheet: VfxSheet = (moves[title] as TechniqueData).duel.hit_sheet
+		_check("due sciami: si vede anche %s" % title, _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet).size() == 1)
+	var times: Array = _events.filter(func(event: Array) -> bool: return event[0] == "boss_state_damage").map(func(event: Array) -> float: return event[1])
+	_check("due sciami: mordono insieme", times[1] - times[0] <= FRAME, "%.2f" % (times[1] - times[0]))
+
+
+# Le mosse che restano e quelle che tornano: il disegno si rivede a ogni turno,
+# e danno e scossa arrivano al colpo.
+func _check_again(moves: Dictionary) -> void:
+	var found: int = 0
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		if move.duel.hit_sheet == null:
+			continue
+		for effect: DuelMoveEffect in move.duel.effects:
+			if (effect.damage <= 0.0 and effect.tick_state == TypeData.ElementState.NONE) or not effect.kind in [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN]:
+				continue
+			found += 1
+			await _check_strikes_again(title, move, effect)
+	_check("le mosse che si rivedono nei turni dopo sono 14", found == 14, "%d" % found)
+	# Una mossa che cresce si allarga ogni volta.
+	var wildfire: TechniqueData = moves["fire/wildfire"]
+	await _open(3, null)
+	_place(wildfire, wildfire.duel.effect_of(DuelMoveEffect.Kind.LINGER))
+	_play(0)
+	await _pass_turns(2)
+	var sizes: Array = _shown_sizes(wildfire.duel.hit_sheet)
+	_check("Wildfire si allarga a ogni turno", sizes.size() == 2 and is_equal_approx(sizes[1] / sizes[0], 1.0 + CONFIG.again_growth), str(sizes))
+	# Tre insieme: un colpo solo, tutte visibili; due uguali si vedono una volta.
+	await _open(3, null)
+	var together: Array[String] = ["fire/wildfire", "nature/bramble_patch", "earth/sinkhole", "fire/wildfire"]
+	for title: String in together:
+		_place(moves[title], (moves[title] as TechniqueData).duel.effect_of(DuelMoveEffect.Kind.LINGER))
+	_play(0)
+	await _pass_turns(1)
+	for title: String in ["fire/wildfire", "nature/bramble_patch", "earth/sinkhole"]:
+		_check("insieme: %s si vede una volta" % title, _shown_sizes((moves[title] as TechniqueData).duel.hit_sheet).size() == 1)
+	var spots: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] != null).map(func(event: Array) -> Vector2: return event[2][1])
+	_check("insieme: sono affiancate", spots.size() == 3 and spots[0].distance_to(spots[1]) > 0.3 and spots[1].distance_to(spots[2]) > 0.3, str(spots))
+	_check("insieme: più piccole che da sole", _shown_sizes(wildfire.duel.hit_sheet)[0] < sizes[0] * 0.75)
+	var times: Array = _times_of("linger_ticked")
+	_check("insieme: quattro danni nello stesso momento", times.size() == 4 and times[3] - times[0] <= FRAME, str(times))
+	# Il boss muore per un'area: il risultato aspetta che si veda.
+	await _open(3, null)
+	_place(wildfire, wildfire.duel.effect_of(DuelMoveEffect.Kind.LINGER))
+	_play(0)
+	await _wait_for("strikes_incoming", 1, 20.0, true)
+	_duel.set("_boss_hp", 1)
+	await _wait_for("linger_ticked")
+	var began: float = _clock
+	await _wait_for("duel_ended")
+	_check("boss finito da un'area: il risultato aspetta che si veda", _clock - began >= 0.5 and _count("boss_attack_started") == 0, "%.2f" % (_clock - began))
+
+
+func _check_strikes_again(title: String, move: TechniqueData, effect: DuelMoveEffect) -> void:
+	var returns: bool = effect.kind == DuelMoveEffect.Kind.RETURN
+	var ticked: String = "linger_ticked"
+	if returns:
+		ticked = "boss_state_damage" if effect.damage > 0.0 else "move_struck"
+	await _open(3, null)
+	_place(move, effect)
+	_play(0)
+	await _wait_for("strikes_incoming", 1, 20.0, true)
+	var began: float = _clock
+	var sheet: VfxSheet = DuelStageConfig.again_sheet_of(move)
+	_check("%s si rivede: il danno aspetta il colpo" % title, _count(ticked) == 0)
+	await _wait_for(ticked)
+	_check("%s si rivede: una volta, addosso al boss" % title, _shown_sizes(sheet).size() == 1, "%d" % _shown_sizes(sheet).size())
+	_check("%s si rivede: il numero arriva col colpo" % title, absf(_clock - began - CONFIG.lead_of_sheet(sheet)) <= FRAME * 2.0, "%.2f" % (_clock - began))
+	var from: float = _clock
+	var jolt: float = 0.0
+	var next: String = "choices_offered" if returns else "boss_target_changed"
+	var before: int = _count(next)
+	while _count(next) == before and _clock - from < 4.0:
+		await get_tree().process_frame
+		jolt = maxf(jolt, absf(_stage.boss_figure().jolt))
+	_check("%s si rivede: il boss incassa" % title, jolt > 0.02, "%.2f" % jolt)
+	_check("%s si rivede: poi si va avanti" % title, _clock - from >= 0.6 and _clock - from < 1.6, "%.2f" % (_clock - from))
+
+
+# Una mossa che risponde in mezzo all'attacco del boss: si vede col suo disegno
+# nello stesso momento del danno, e gli anelli non aspettano.
+func _check_answers(moves: Dictionary) -> void:
+	var found: int = 0
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		if move.duel.answer_sheet == null:
+			continue
+		found += 1
+		var toll: DuelMoveEffect = move.duel.effect_of(DuelMoveEffect.Kind.HIT_TOLL)
+		await _open(3, null)
+		_place(move, toll if toll != null else move.duel.effect_of(DuelMoveEffect.Kind.TAMER_RIPOSTE))
+		_play(0)
+		# Nessuno para: il primo attacco passa e il domatore è colpito.
+		await _wait_for("move_struck", 1, 30.0, true)
+		_check("%s risponde: il disegno e il danno insieme" % title, _shown_sizes(move.duel.answer_sheet).size() == 1 and _count("boss_state_damage") == 1, "%d e %d" % [_shown_sizes(move.duel.answer_sheet).size(), _count("boss_state_damage")])
+		_check("%s risponde: il disegno batte quasi subito" % title, CONFIG.lead_of_sheet(move.duel.answer_sheet) <= 0.12)
+		_check("%s risponde: la scena non ferma gli anelli" % title, float(_stage.get("_busy_left")) <= 0.0)
+		await _wait_for("boss_attack_finished")
+		if toll != null:
+			_check("%s: una puntura per colpo tirato" % title, _count("move_struck") == _count("hit_resolved"), "%d su %d" % [_count("move_struck"), _count("hit_resolved")])
+	_check("le mosse che rispondono sono 2", found == 2, "%d" % found)
+
+
+# Fa passare questi inizi di turno del boss, con soli attacchi base.
+func _pass_turns(turns: int) -> void:
+	await _wait_for("linger_ticked", turns, 40.0, true)
+
+
+func _times_of(what: String) -> Array:
+	return _events.filter(func(event: Array) -> bool: return event[0] == what).map(func(event: Array) -> float: return event[1])
+
+
+# Quanto era grande questo disegno, ogni volta che si è visto.
+func _shown_sizes(sheet: VfxSheet) -> Array:
+	return _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet).map(func(event: Array) -> float: return event[2][3])
+
+
+func _check_traps() -> void:
+	var moves: Dictionary = all_moves()
+	var found: int = 0
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		var effect: DuelMoveEffect = move.duel.effect_of(DuelMoveEffect.Kind.TRAP)
+		if effect == null:
+			continue
+		found += 1
+		var sheet: VfxSheet = move.duel.trigger_sheet
+		_check("%s: ha il disegno di quando scatta" % title, sheet != null)
+		if sheet == null:
+			continue
+		var lead: float = CONFIG.sheet_leads.get(sheet, 0.0)
+		_check("%s: il morso ha la sua rincorsa" % title, lead > 0.2)
+		await _open(3, null)
+		_place(move, effect)
+		var item: DuelMoves.Placed = (_duel.get("_moves") as DuelMoves).placed[0]
+		item.damage = effect.damage
+		item.stops = effect.stops
+		_play(0)
+		for k: int in 2:
+			await _wait_for("choices_offered", k + 1)
+			_duel.on_action_chosen(0)
+		await _wait_for("traps_incoming")
+		var began: float = _clock
+		var hp: int = _duel.get("_boss_hp")
+		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet)
+		_check("%s: la trappola si vede ai piedi del boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(CONFIG.boss_at.x, CONFIG.boss_at.z)) < 2.2, "%d disegni" % shown.size())
+		var boss: DuelFigure = _stage.boss_figure()
+		var step: float = 0.0
+		while _count("boss_state_damage") == 0 and _clock - began < 2.0:
+			await get_tree().process_frame
+			step = maxf(step, boss.feet.distance_to(boss.home))
+		_check("%s: il danno arriva col morso" % title, absf(_clock - began - lead) <= 2.0 * FRAME and _duel.get("_boss_hp") < hp, "%.2f invece di %.2f" % [_clock - began, lead])
+		_check("%s: il boss ci mette il piede" % title, step > CONFIG.trap_step * 0.7, "%.2f" % step)
+		_check("%s: non è ancora partito l'attacco" % title, _count("boss_target_changed") + _count("boss_attack_started") == 0)
+		var bitten: float = _clock
+		await _wait_for("boss_target_changed")
+		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
+		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
+	_check("le trappole sono quattro", found == 4, "%d" % found)
 
 
 # --- I colpi del boss volano ---
@@ -724,7 +1036,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
-	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "duel_ended"]:
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "strikes_incoming", "move_struck", "duel_ended"]:
 		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	for signal_name: String in ["technique_shown", "area_shown"]:
 		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
@@ -778,9 +1090,12 @@ func _count(what: String) -> int:
 	return _events.filter(func(event: Array) -> bool: return event[0] == what).size()
 
 
-func _wait_for(what: String, count: int = 1, limit: float = 12.0) -> void:
+func _wait_for(what: String, count: int = 1, limit: float = 12.0, plays: bool = false) -> void:
 	var from: float = _clock
 	while _count(what) < count:
+		# Con plays la squadra intanto usa gli attacchi base.
+		if plays and _duel.get("_state") == DuelSystem._State.CHOOSING:
+			_duel.on_action_chosen(0)
 		if _clock - from > limit:
 			_check("arriva %s" % what, false, "mai in %.0f s" % limit)
 			return

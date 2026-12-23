@@ -39,6 +39,9 @@ var fallen: float = 0.0
 var depth: float = 0.0
 ## Quanto l'ha spinta il colpo che ha preso.
 var knock: Vector3 = Vector3.ZERO
+## Come incassa un colpo disegnato per lei: piega (gradi) e forma in più.
+var bend: float = 0.0
+var crush: Vector2 = Vector2.ONE
 ## La forma a riposo: il boss a terra resta schiacciato.
 var rest_squash: Vector2 = Vector2.ONE
 
@@ -118,8 +121,8 @@ func advance(delta: float) -> void:
 func pose() -> void:
 	# Il respiro: più alta e un filo più stretta, poi il contrario. Chi è a terra no.
 	var breath: float = _config.breath_amount * (1.0 - fallen) * rest_squash.y * sin(_breath * TAU / maxf(_config.breath_seconds, 0.1))
-	var size: Vector2 = squash * swell * rest_squash * Vector2(1.0 - breath * 0.5, 1.0 + breath)
-	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean))
+	var size: Vector2 = squash * swell * crush * rest_squash * Vector2(1.0 - breath * 0.5, 1.0 + breath)
+	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
@@ -311,10 +314,32 @@ func shake(amount: float, delay: float) -> void:
 func recoil(push: Vector3, delay: float = 0.0) -> void:
 	if _recoiling != null and _recoiling.is_valid():
 		_recoiling.kill()
+	bend = 0.0
+	crush = Vector2.ONE
 	_recoiling = _run()
 	_recoiling.tween_interval(delay)
 	_recoiling.tween_property(self, ^"knock", push, 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_recoiling.tween_property(self, ^"knock", Vector3.ZERO, _config.recoil_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+## Incassa un colpo disegnato per lei: si sposta, si piega e si deforma come dice
+## la reazione, poi torna com'era. Si somma a quello che stava facendo; un colpo
+## nuovo riparte da dove l'aveva lasciata quello di prima.
+func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: float = 1.0) -> void:
+	if _recoiling != null and _recoiling.is_valid():
+		_recoiling.kill()
+	shake(how.shake * strength, 0.0)
+	var from: Array = [knock, bend, crush]
+	var goal: Array = [push * how.step * strength, how.bend * strength * side_way, Vector2.ONE.lerp(how.crush, strength)]
+	_recoiling = _run()
+	_recoiling.tween_method(func(share: float) -> void:
+		knock = (from[0] as Vector3).lerp(goal[0], share)
+		bend = lerpf(from[1], goal[1], share)
+		crush = (from[2] as Vector2).lerp(goal[2], share), 0.0, 1.0, how.hit_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_recoiling.tween_method(func(share: float) -> void:
+		knock = (goal[0] as Vector3) * (1.0 - share)
+		bend = (goal[1] as float) * (1.0 - share)
+		crush = (goal[2] as Vector2).lerp(Vector2.ONE, share), 0.0, 1.0, how.back_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Un lampo di colore, poi torna com'era.

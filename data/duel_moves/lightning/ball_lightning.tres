@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/ball_hit.tres" id="hit"]
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +11,5 @@ text = "Quasi niente danno, ma tre cariche: i prossimi colpi della squadra fanno
 note = "tre cariche"
 damage = 5.0
 state_amount = 3
+hit_sheet = ExtResource("hit")
+reaction = 6
