@@ -433,7 +433,14 @@ static func _confirm(aim: AimPreview) -> void:
 	aim._unhandled_input(click)
 
 
+# Verso l'interno del campo, dal punto della linea più vicino al mostro. Un mostro che la
+# squadra tiene sulla linea sta proprio in quel punto, e da lì a lui non c'è una direzione:
+# vale la perpendicolare al lato.
 static func _inward(edge: Vector2, monster: Vector2, shape: MapShape) -> Vector2:
+	if edge.distance_to(monster) <= ON_LINE:
+		var side: PackedVector2Array = _nearest_side(edge, shape.stop_line())
+		var across: Vector2 = side[0].direction_to(side[1]).orthogonal()
+		return across if shape.nearest_inside(edge + across) == edge + across else -across
 	var way: Vector2 = edge.direction_to(monster)
 	return way if shape.nearest_inside(monster) == monster else -way
 
