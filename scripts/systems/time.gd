@@ -27,6 +27,16 @@ signal cut_in_changed(active: bool)
 ## Nella raffica, la carica prima di un colpo è cominciata (true) o finita
 ## (false): il gioco è fermo e la camera è sul mostro che sta per lanciare.
 signal windup_changed(active: bool)
+## Un colpo della raffica si abbatte: subito, o quando arriva se è lento (salto,
+## scavo, miccia). Gli stessi dati di technique_launched della squadra. Da qui
+## partono ralenti, scossa, lampo e scritte.
+signal shot_landed(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## Il colpo dopo deve aspettare (true: il ralenti e la carica devono ancora
+## finire) o può partire (false).
+signal launch_held_changed(held: bool)
+## Una scena da guardare (Focus, raffica, All-Out) è cominciata o finita, con la
+## camera già tornata: le schermate che fermano il gioco aspettano che finisca.
+signal scene_changed(active: bool)
 
 ## Quanto si è pagata ogni tecnica in coda, nell'ordine della coda. Parte ogni
 ## volta che cambia: chi scrive i costi legge da qui.
@@ -74,6 +84,17 @@ var _reopen_left: float = 0.0
 var _landing_left: float = 0.0
 var _windup_due: bool = false
 var _linked_focus: float = 0.0
+# Il colpo lento partito e non ancora arrivato: i suoi dati (quelli di
+# shot_landed, vuoto = nessuno) e i secondi di gioco che mancano.
+var _impact: Array = []
+var _impact_left: float = 0.0
+var _held: bool = false  # l'ultimo launch_held_changed mandato
+# La scena: la camera è fuori dalla vista classica, i secondi di gioco che restano
+# all'All-Out, quelli veri di riposo, e l'ultimo scene_changed mandato.
+var _camera_away: bool = false
+var _show_left: float = 0.0
+var _rest_left: float = 0.0
+var _scene: bool = false
 
 
 func _ready() -> void:
@@ -102,6 +123,10 @@ func _process(delta: float) -> void:
 		_windup_left -= delta
 		if _windup_left <= 0.0:
 			_end_windup()
+	if not _impact.is_empty():
+		_impact_left -= delta * sim_speed
+		if _impact_left <= 0.0:
+			_land(_impact)
 	if _landing_left > 0.0:
 		_landing_left -= delta * sim_speed
 	elif _windup_due:
@@ -113,10 +138,11 @@ func _process(delta: float) -> void:
 		_cut_in_left -= delta
 		if _cut_in_left <= 0.0:
 			_end_cut_in()
-	if _burst_lock and _queue_size == 0 and _cut_in_left <= 0.0:
+	if _burst_lock and _queue_size == 0 and _cut_in_left <= 0.0 and _impact.is_empty():
 		_reopen_left -= delta
 		if _reopen_left <= 0.0:
 			_burst_lock = false
+	_update_scene(delta)
 	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
 	# restare al rallentatore non riempie la barra.
 	var before: float = focus
@@ -147,6 +173,26 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 		_forget_paid(0)
 	if _burst_lock and _queue_size == 0:
 		_reopen_left = config.focus_reopen_delay
+		_set_held(false)
+
+
+## Da collegare al segnale view_mode_changed della camera: finché non è tornata
+## alla vista classica la scena non è finita.
+func on_view_mode_changed(mode: int) -> void:
+	_camera_away = mode != CameraRig.Mode.CLASSIC
+
+
+## Da collegare al segnale gather_requested del sistema All-Out.
+func on_all_out_gather_requested(seconds: float) -> void:
+	_show_left = seconds + config.all_out_show_seconds
+	_update_scene(0.0)
+
+
+## Da collegare al segnale travel_requested della camera: durante la carica, i
+## secondi veri in più che le servono per arrivare dove il colpo cadrà.
+func on_travel_requested(seconds: float) -> void:
+	if _windup_left > 0.0:
+		_windup_left += seconds
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: il tempo parte.
@@ -341,6 +387,7 @@ func on_elite_defeated(_id: int, _position: Vector2, _kind: EnemyData, _source: 
 ## ferma, e come a fine partita si chiudono cut-in, carica del colpo e Focus.
 func on_duel_announced(_seconds: float) -> void:
 	_duel = true
+	_drop_impact()
 	if _cut_in_left > 0.0:
 		_cut_in_left = 0.0
 		cut_in_changed.emit(false)
@@ -354,6 +401,7 @@ func on_duel_announced(_seconds: float) -> void:
 
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
+	_drop_impact()
 	if _cut_in_left > 0.0:
 		_cut_in_left = 0.0
 		cut_in_changed.emit(false)
@@ -369,6 +417,7 @@ func _set_focus_active(active: bool) -> void:
 	focus_active = active
 	_landing_left = 0.0
 	_windup_due = false
+	_drop_impact()
 	var announce: bool = not active and _queue_size > 0
 	if announce:
 		_linked_focus = 0.0
@@ -382,6 +431,7 @@ func _set_focus_active(active: bool) -> void:
 		cut_in_changed.emit(true)
 	elif announce:
 		_start_windup()
+	_update_scene(0.0)
 
 
 func _end_cut_in() -> void:
@@ -393,7 +443,10 @@ func _end_cut_in() -> void:
 
 # La carica del prossimo colpo della raffica, se ce n'è uno.
 func _start_windup() -> void:
-	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0 or _windup_left > 0.0:
+	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0:
+		_set_held(false)
+		return
+	if _windup_left > 0.0:
 		return
 	if _landing_left > 0.0:
 		_windup_due = true
@@ -407,17 +460,60 @@ func _end_windup() -> void:
 	_windup_left = 0.0
 	_refresh_speed()
 	windup_changed.emit(false)
+	_set_held(false)
 
 
 ## Da collegare al segnale technique_launched della squadra: nella raffica,
 ## a ogni colpo il gioco quasi si ferma per un attimo (colpo fermo, deciso da
-## Davide il 2026-12-04), così si vede bene chi colpisce.
-func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
-	if not _burst_lock or focus_active or config.hit_stop_seconds <= 0.0:
+## Davide il 2026-12-04), così si vede bene chi colpisce. Un colpo lento lo ha
+## quando arriva: fino a lì si guarda il mostro saltare o la miccia bruciare.
+func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	var shot: Array = [slot, technique, origin, a, b]
+	if not _burst_lock or focus_active:
+		shot_landed.emit.callv(shot)
+		return
+	_set_held(_queue_size > 0 and config.hit_stop_seconds > 0.0 and config.windup_seconds > 0.0)
+	_impact_left = minf(technique.landing_seconds(origin, a), config.impact_wait_max)
+	if _impact_left > 0.0:
+		_impact = shot
+	else:
+		_land(shot)
+
+
+# Il colpo si abbatte.
+func _land(shot: Array) -> void:
+	_drop_impact()
+	shot_landed.emit.callv(shot)
+	if config.hit_stop_seconds <= 0.0:
 		return
 	# L'ultimo colpo della raffica (coda già vuota) ha un colpo fermo più lungo.
 	_hit_stop_left = config.finale_hit_stop_seconds if _queue_size == 0 else config.hit_stop_seconds
 	_refresh_speed()
+
+
+func _drop_impact() -> void:
+	_impact = []
+	_impact_left = 0.0
+
+
+func _set_held(held: bool) -> void:
+	if held != _held:
+		_held = held
+		launch_held_changed.emit(held)
+
+
+# Se c'è una scena da guardare. Comincia subito; finisce dopo un attimo di riposo
+# con la camera tornata, così le schermate non cadono addosso all'ultimo colpo.
+func _update_scene(delta: float) -> void:
+	_show_left = maxf(_show_left - delta * sim_speed, 0.0)
+	if focus_active or _burst_lock or _camera_away or _show_left > 0.0:
+		_rest_left = config.scene_rest_seconds
+	else:
+		_rest_left -= delta
+	var active: bool = _rest_left > 0.0
+	if active != _scene:
+		_scene = active
+		scene_changed.emit(active)
 
 
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
