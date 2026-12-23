@@ -15,10 +15,17 @@ signal band_returned(band: int, amount: int)
 ## Travolti dalla sella: quanti, e dove.
 signal trampled(count: int, center: Vector2)
 
+## Il guardiano della roccaforte index è nato: è l'élite numero id.
+signal guardian_born(id: int, index: int)
+
 @export var zones: ZonesConfig
 
 ## Di quanto chi viene travolto vola nel verso della corsa, oltre che di lato.
 const ALONG: float = 0.9
+## Chi scappa corre un po' più del suo gruppo, per stargli dietro.
+const CATCH_UP: float = 1.15
+## Quanto lontano guarda chi si disperde.
+const AWAY: float = 20.0
 
 # Per nemico: la banda (-1 = nessuna) e il suo posto rispetto al centro della banda.
 var _band: PackedInt32Array = PackedInt32Array()
@@ -32,6 +39,9 @@ var _attacking: Dictionary[int, bool] = {}
 var _spots: PackedVector2Array = PackedVector2Array()
 var _spawning: int = -1
 var _lost: Dictionary[int, int] = {}
+# Le bande che scappano (vero = ognuno per conto suo), e l'élite guardiano di chi è.
+var _fleeing: Dictionary[int, bool] = {}
+var _guardians: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -41,6 +51,10 @@ func _ready() -> void:
 	_toss.resize(config.capacity)
 	_guided.resize(config.capacity)
 	_guides.resize(config.capacity)
+	# Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
+	for k: int in zones.strongholds.size():
+		_centers[k] = zones.strongholds[k].center
+		_attacking[k] = false
 
 
 # --- Le bande -------------------------------------------------------------------------
@@ -59,6 +73,8 @@ func on_band_wanted(band: int, center: Vector2, posts: PackedVector2Array, eleme
 	_spawn_many(posts.size(), -1, element, share, 1.0, stage_two_share)
 	for i: int in range(before, _count):
 		_post[i] = _pos[i] - center
+		if _fleeing.has(band):
+			_scare(i)
 	_spawning = -1
 	_spots = PackedVector2Array()
 	if _count > before:
@@ -81,7 +97,69 @@ func on_band_merged(from: int, to: int) -> void:
 		if _band[i] == from:
 			_band[i] = to
 			_post[i] += _centers.get(from, Vector2.ZERO) - _centers.get(to, Vector2.ZERO)
+			if _fleeing.has(from):
+				# Arrivato: torna a combattere come prima.
+				_speed[i] = enemy_types[_type[i]].move_speed
+				_attack_damage[i] = enemy_types[_type[i]].attack_damage
 	_attacking.erase(from)
+	_fleeing.erase(from)
+
+
+## Da collegare al segnale band_routed: i superstiti di from smettono di combattere e
+## vanno al raduno più vicino che ha ancora posto; chi avanza sparisce.
+func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Array, sizes: PackedInt32Array) -> void:
+	var taken: PackedInt32Array = PackedInt32Array()
+	taken.resize(bands.size())
+	for k: int in bands.size():
+		_centers[bands[k]] = gathers[k]
+		_attacking[bands[k]] = false
+		_fleeing[bands[k]] = false
+	for i: int in _count:
+		if _band[i] != from or _hp[i] <= 0.0:
+			continue
+		var best: int = -1
+		for k: int in bands.size():
+			if taken[k] < sizes[k] and (best < 0 or _pos[i].distance_squared_to(gathers[k]) < _pos[i].distance_squared_to(gathers[best])):
+				best = k
+		if best < 0:
+			_band[i] = -1
+			_hp[i] = 0.0
+			_dead_pending += 1
+			continue
+		_band[i] = bands[best]
+		_post[i] = Vector2.from_angle(taken[best] * 2.4) * zones.fugitive_spread * sqrt(float(taken[best]) / sizes[best])
+		taken[best] += 1
+		_scare(i)
+	for k: int in bands.size():
+		if taken[k] > 0:
+			band_born.emit(bands[k], taken[k])
+
+
+## Da collegare al segnale band_scattered: ognuno scappa lontano dal domatore.
+func on_band_scattered(band: int) -> void:
+	_fleeing[band] = true
+
+
+## Da collegare al segnale guardian_wanted di ZonesGuard: un élite nel mezzo della
+## sua roccaforte. La vita massima è della specie: ogni guardiano ha la sua.
+func on_guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float) -> void:
+	var before: int = _count
+	_spots = PackedVector2Array([at])
+	on_elite_requested(kind)
+	_spots = PackedVector2Array()
+	if _count == before:
+		return
+	var i: int = _count - 1
+	_kind_max_hp[_type[i]] = kind.max_hp * life
+	_hp[i] = _kind_max_hp[_type[i]]
+	_guardians[_elite_id[i]] = index
+	guardian_born.emit(_elite_id[i], index)
+
+
+# Scappa: corre forte e non fa più male a nessuno.
+func _scare(i: int) -> void:
+	_speed[i] = zones.flee_speed * CATCH_UP
+	_attack_damage[i] = 0.0
 
 
 ## Quanti vivi ha una banda (per le prove).
@@ -137,6 +215,7 @@ func _update_enemies(sim_delta: float) -> void:
 func _guide_bands(sim_delta: float) -> void:
 	var notice: float = zones.notice_distance * zones.notice_distance
 	var forget: float = zones.forget_distance * zones.forget_distance
+	var scatter: float = zones.scatter_distance * zones.scatter_distance
 	var returned: Dictionary[int, int] = {}
 	for i: int in _count:
 		if _toss[i] != Vector2.ZERO:
@@ -145,14 +224,24 @@ func _guide_bands(sim_delta: float) -> void:
 			else:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
+		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
+			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
+			var home: int = _guardians[_elite_id[i]]
+			_guided[i] = 0 if _attacking.get(home, true) else 1
+			_guides[i] = zones.strongholds[home].center
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		var far: float = _pos[i].distance_squared_to(_tamer_pos)
-		if far > forget:
+		var scattered: bool = _fleeing.get(band, false)
+		if far > (scatter if scattered else forget):
 			# Vita a zero senza passare da _count_kill: esce dagli array e basta.
 			_hp[i] = 0.0
 			_dead_pending += 1
 			returned[band] = int(returned.get(band, 0)) + 1
+			continue
+		if _fleeing.has(band):
+			_guided[i] = 1
+			_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY if scattered else _centers[band] + _post[i]
 			continue
 		_guided[i] = 0 if _attacking[band] or far < notice else 1
 		_guides[i] = _centers[band] + _post[i]
@@ -174,7 +263,8 @@ func on_trample_requested(center: Vector2, way: Vector2, radius: float, damage: 
 		if _pos[i].distance_squared_to(center) > reach * reach:
 			continue
 		count += 1
-		_apply_damage(i, damage, 0, false, 1.0, false)
+		# Chi scappa cade al primo colpo.
+		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
 		if _hp[i] <= 0.0:
 			continue
 		var away: Vector2 = (_pos[i] - center).normalized() + way * ALONG

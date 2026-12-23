@@ -15,3 +15,5 @@ enum Landmark { STONES, OAK, SPRINGS }
 @export var army: int = 0
 @export var field: int = 0
 @export var element: TypeData
+## L'élite che esce quando l'esercito è quasi finito (fra le specie dell'orda).
+@export var guardian: EnemyData

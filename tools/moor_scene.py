@@ -10,7 +10,7 @@ EXT = [
     ("Resource", "res://data/config/zones_monster_levels.tres", "levels"), ("Resource", "res://data/waves/moor.tres", "wave"),
     ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
     ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
-    ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"),
+    ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
 ] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks")] \
   + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 6, 9, 12, 13, 14, 15)]
 MORE = {  # che altro cambia nei nodi della partita
@@ -56,6 +56,28 @@ stronghold_freed ZonesWar ZonesHud on_stronghold_freed
 stronghold_freed ZonesWar Moor on_stronghold_freed
 column_departed ZonesWar ZonesHud on_column_departed
 column_arrived ZonesWar ZonesHud on_column_arrived
+sim_speed_changed TimeSystem ZonesGuard on_sim_speed_changed
+position_changed Tamer ZonesGuard on_tamer_position_changed
+armies_changed ZonesWar ZonesGuard on_armies_changed
+stronghold_entered ZonesWar ZonesGuard on_stronghold_entered
+stronghold_left ZonesWar ZonesGuard on_stronghold_left
+guardian_born Horde ZonesGuard on_guardian_born
+elite_defeated Horde ZonesGuard on_elite_defeated
+elite_removed Horde ZonesGuard on_elite_removed
+pact_accepted PactSystem ZonesGuard on_pact_accepted
+pact_declined PactSystem ZonesGuard on_pact_declined
+guardian_announced ZonesGuard Sounds on_elite_announced
+guardian_called ZonesGuard ZonesWar on_guardian_called
+guardian_called ZonesGuard ZonesHud on_guardian_called
+guardian_wanted ZonesGuard Horde on_guardian_wanted
+guardian_shown ZonesGuard AttackEffects on_hit_area_shown
+guardian_fell ZonesGuard ZonesWar on_guardian_fell
+escape_started ZonesGuard ZonesWar on_escape_started
+band_routed ZonesWar Horde on_band_routed
+band_scattered ZonesWar Horde on_band_scattered
+fugitives_left ZonesWar ZonesHud on_fugitives_left
+fugitives_stopped ZonesWar ZonesHud on_fugitives_stopped
+alarm_raised ZonesWar ZonesHud on_alarm_raised
 mounted_changed ZonesRide Squad on_mounted_changed
 mounted_changed ZonesRide ZonesHud on_mounted_changed
 momentum_changed ZonesRide ZonesHud on_momentum_changed
@@ -85,7 +107,7 @@ out.append('[node name="WorldEnvironment" parent="Arena" index="1"]\nenvironment
 out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\n')
 out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
 out.append('[node name="SquadSelect" parent="."]\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
-for name, kind, script in (("ZonesWar", "Node", "s_war"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud")):
+for name, kind, script in (("ZonesWar", "Node", "s_war"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\nconfig = ExtResource("zones")\n'
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else ""))

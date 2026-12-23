@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_war.gd" id="s_war"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_horde.gd" id="s_horde"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_hud.gd" id="s_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_guard.gd" id="s_guard"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_ground.tres" id="ground"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_plants.tres" id="plants"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_banners.tres" id="banners"]
@@ -157,6 +158,10 @@ moor_game_scene = ""
 script = ExtResource("s_war")
 config = ExtResource("zones")
 
+[node name="ZonesGuard" type="Node" parent="."]
+script = ExtResource("s_guard")
+config = ExtResource("zones")
+
 [node name="ZonesRide" type="Node" parent="."]
 script = ExtResource("s_ride")
 config = ExtResource("zones")
@@ -205,6 +210,28 @@ arena = ExtResource("arena")
 [connection signal="stronghold_freed" from="ZonesWar" to="Moor" method="on_stronghold_freed"]
 [connection signal="column_departed" from="ZonesWar" to="ZonesHud" method="on_column_departed"]
 [connection signal="column_arrived" from="ZonesWar" to="ZonesHud" method="on_column_arrived"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesGuard" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesGuard" method="on_tamer_position_changed"]
+[connection signal="armies_changed" from="ZonesWar" to="ZonesGuard" method="on_armies_changed"]
+[connection signal="stronghold_entered" from="ZonesWar" to="ZonesGuard" method="on_stronghold_entered"]
+[connection signal="stronghold_left" from="ZonesWar" to="ZonesGuard" method="on_stronghold_left"]
+[connection signal="guardian_born" from="Horde" to="ZonesGuard" method="on_guardian_born"]
+[connection signal="elite_defeated" from="Horde" to="ZonesGuard" method="on_elite_defeated"]
+[connection signal="elite_removed" from="Horde" to="ZonesGuard" method="on_elite_removed"]
+[connection signal="pact_accepted" from="PactSystem" to="ZonesGuard" method="on_pact_accepted"]
+[connection signal="pact_declined" from="PactSystem" to="ZonesGuard" method="on_pact_declined"]
+[connection signal="guardian_announced" from="ZonesGuard" to="Sounds" method="on_elite_announced"]
+[connection signal="guardian_called" from="ZonesGuard" to="ZonesWar" method="on_guardian_called"]
+[connection signal="guardian_called" from="ZonesGuard" to="ZonesHud" method="on_guardian_called"]
+[connection signal="guardian_wanted" from="ZonesGuard" to="Horde" method="on_guardian_wanted"]
+[connection signal="guardian_shown" from="ZonesGuard" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="guardian_fell" from="ZonesGuard" to="ZonesWar" method="on_guardian_fell"]
+[connection signal="escape_started" from="ZonesGuard" to="ZonesWar" method="on_escape_started"]
+[connection signal="band_routed" from="ZonesWar" to="Horde" method="on_band_routed"]
+[connection signal="band_scattered" from="ZonesWar" to="Horde" method="on_band_scattered"]
+[connection signal="fugitives_left" from="ZonesWar" to="ZonesHud" method="on_fugitives_left"]
+[connection signal="fugitives_stopped" from="ZonesWar" to="ZonesHud" method="on_fugitives_stopped"]
+[connection signal="alarm_raised" from="ZonesWar" to="ZonesHud" method="on_alarm_raised"]
 [connection signal="mounted_changed" from="ZonesRide" to="Squad" method="on_mounted_changed"]
 [connection signal="mounted_changed" from="ZonesRide" to="ZonesHud" method="on_mounted_changed"]
 [connection signal="momentum_changed" from="ZonesRide" to="ZonesHud" method="on_momentum_changed"]
