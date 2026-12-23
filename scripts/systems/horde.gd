@@ -3258,8 +3258,10 @@ func _update_enemies(sim_delta: float) -> void:
 				p.x = clampf(p.x, r - limit, limit - r)
 				p.y = clampf(p.y, r - limit, limit - r)
 			elif border.is_outside(p):
-				# Oltre la linea: il passo si rifà scivolandoci lungo, sulla griglia.
-				p = border.slid(_step_from[i], p)
+				# Oltre la linea: il passo si rifà scivolandoci lungo, con la domanda esatta.
+				# È cara, quindi solo per chi finirebbe in una cella segnata; sulla griglia
+				# (slid) chi è solo si pianta nei suoi angoli.
+				p = border.walked(_step_from[i], p)
 			_pos[i] = p
 			if dist_sq < nearest_sq:
 				nearest_sq = dist_sq

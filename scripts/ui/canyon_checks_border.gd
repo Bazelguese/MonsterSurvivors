@@ -22,6 +22,13 @@ const GRID_NEAR: float = 0.75
 const BORN: int = 300
 const BORN_FROM_LINE: float = 2.0
 const SQUARE_NEAR: float = 0.01
+## Nemici isolati che vanno dal domatore lungo il bordo: in quanti posti del contorno, quanti
+## per lato e ogni quanto (in unità di linea), e a che distanza sono arrivati: il contatto,
+## più uno davanti in fila contro la roccia. Con più nemici per lato la fila si allunga.
+const ALONG_PLACES: int = 48
+const ALONG_PER_SIDE: int = 2
+const ALONG_GAP: float = 8.0
+const ALONG_NEAR: float = 3.0
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -35,6 +42,8 @@ static func run(test: CanyonGameTest) -> void:
 			modes[node] = node.process_mode
 			node.process_mode = Node.PROCESS_MODE_DISABLED
 	await _pushed_checks(test)
+	test._horde.process_mode = modes[test._horde]
+	await _along_check(test)
 	for node: Node in modes:
 		node.process_mode = modes[node]
 	await _standing_checks(test)
@@ -76,6 +85,46 @@ static func _pushed_checks(test: CanyonGameTest) -> void:
 			"%d su %d: %s" % [on_line, PUSHES.size(), ", ".join(ends)])
 	test._check("e non la passa a nessun fotogramma", worst <= EXACT_NEAR, "al massimo %.4f oltre" % worst)
 	test._check("spinto di sbieco ci scivola lungo", slid * 2 >= PUSHES.size(), "%d volte su %d" % [slid, PUSHES.size()])
+
+
+# Domatore fermo sulla linea, pochi nemici sulla linea ai suoi due lati: la folla non li
+# spinge, quindi chi si pianta in una rientranza o in un angolo della griglia ci resta.
+static func _along_check(test: CanyonGameTest) -> void:
+	var horde: Horde = test._horde
+	var shape: MapShape = test._terrain.shape
+	var line: PackedVector2Array = shape.stop_line()
+	var length: float = 0.0
+	for i: int in line.size() - 1:
+		length += line[i].distance_to(line[i + 1])
+	var arrived: int = 0
+	var sent: int = 0
+	var worst: float = 0.0
+	var stopped := PackedStringArray()
+	for place: int in ALONG_PLACES:
+		var along: float = length * place / ALONG_PLACES
+		var at: Vector2 = _on_line(line, along)
+		test._put_tamer(at)
+		await test._frames(2)
+		horde._count = 0
+		horde.spawn(ALONG_PER_SIDE * 2)
+		var slowest: float = INF
+		for i: int in horde._count:
+			var steps: int = i / 2 + 1
+			horde._pos[i] = _on_line(line, fposmod(along + ALONG_GAP * steps * (1 if i % 2 == 0 else -1), length))
+			slowest = minf(slowest, horde._speed[i])
+		# Il doppio di quanto ci mette il più lento a fare tutta la strada lungo la linea:
+		# chi scivola va piano come la parte del passo che segue la roccia.
+		await test._seconds(2.0 * ALONG_GAP * ALONG_PER_SIDE / slowest)
+		sent += horde._count
+		for i: int in horde._count:
+			var left: float = horde._pos[i].distance_to(at)
+			worst = maxf(worst, left)
+			if left <= ALONG_NEAR:
+				arrived += 1
+			else:
+				stopped.append("(%.0f, %.0f)" % [horde._pos[i].x, horde._pos[i].y])
+	test._check("chi va dal domatore lungo il bordo arriva", sent == ALONG_PLACES * ALONG_PER_SIDE * 2 and arrived == sent,
+			"%d su %d, il più lontano a %.1f; fermi: %s" % [arrived, sent, worst, ", ".join(stopped)])
 
 
 # Una partita col domatore fermo contro il bordo, ai quattro lati.
@@ -184,6 +233,16 @@ static func _square_checks(test: CanyonGameTest) -> void:
 	horde.map_shape = shape
 	test._put_tamer(shape.start)
 	await test._seconds(0.5)
+
+
+# Il punto di una linea a una certa strada dal suo inizio.
+static func _on_line(line: PackedVector2Array, along: float) -> Vector2:
+	for i: int in line.size() - 1:
+		var piece: float = line[i].distance_to(line[i + 1])
+		if along <= piece:
+			return line[i].move_toward(line[i + 1], along)
+		along -= piece
+	return line[-1]
 
 
 # Di quanto un punto sta oltre la linea.

@@ -7,7 +7,7 @@ class_name CanyonGameTest
 ## (cinque posti, dalla vista classica e nel Focus).
 
 ## Quanti controlli ci sono: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = 24
+const EXPECTED_CHECKS: int = 25
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
