@@ -13,13 +13,19 @@ extends CanvasLayer
 ## Gira a tempo reale. I puntini si ridisegnano solo quando l'orda li manda;
 ## fra un invio e l'altro il loro foglio scorre col domatore.
 
-@export var config: MinimapConfig
+@export var config: MinimapConfig:
+	set(value):
+		config = value
+		_dashes = PackedVector2Array()
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
 @export var arena: ArenaConfig
 ## La forma della mappa: il bordo è la linea su cui ci si ferma (vuoto, o senza
 ## quella linea = il quadrato dell'arena).
-@export var map_shape: MapShape
+@export var map_shape: MapShape:
+	set(value):
+		map_shape = value
+		_dashes = PackedVector2Array()
 
 ## Il bordo sul radar: spessore, trattino (lungo quanto il vuoto dopo) e quanto
 ## resta dentro il cerchio, in pixel.
@@ -36,7 +42,8 @@ var _elites: PackedVector2Array = PackedVector2Array()
 var _corpses: PackedVector2Array = PackedVector2Array()
 var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in pixel dal centro
 # I trattini di tutto il bordo della mappa, a coppie di punti del mondo: si tagliano
-# una volta sola, così camminando restano fermi sul terreno.
+# una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
+# cambiano la mappa o i numeri del radar.
 var _dashes: PackedVector2Array = PackedVector2Array()
 
 

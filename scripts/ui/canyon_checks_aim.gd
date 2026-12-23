@@ -5,7 +5,7 @@ class_name CanyonChecksAim
 ## "Dentro" si giudica sulla linea esatta, mai sulla griglia (MapShape.is_outside).
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 9
+const CHECKS: int = 11
 ## Quanto un punto può scostarsi dalla linea ed esserci ancora sopra.
 const ON_LINE: float = 0.001
 ## Quanto sta dentro la linea il domatore, contro il bordo.
@@ -25,6 +25,10 @@ const BURST_LIMIT: float = 20.0
 const SHAPES: Array[TechniqueData.Shape] = [TechniqueData.Shape.CIRCLE, TechniqueData.Shape.LINE, TechniqueData.Shape.CONE]
 ## Ogni quanto si guarda se una linea mirata esce dal campo.
 const SAMPLE: float = 0.1
+## I nemici in più quando si mira da un mostro proprio sul bordo.
+const CROWD: int = 40
+## Mezzo lato della mappa finta con cui si cambia bordo al radar.
+const OTHER_HALF: float = 20.0
 
 
 ## Quello che si è visto mirando, da tutti i posti e in tutti i versi.
@@ -39,6 +43,7 @@ class Seen:
 	var worst_gap: float = 0.0
 	var worst_end: float = 0.0
 	var worst_path: float = 0.0
+	var worst_bend: float = 0.0  # quanto la fine si scosta dal tiro dritto
 	var worst_free: float = 0.0  # scarto dove il bordo non c'entra
 	var inner: int = 0
 	var worst_inner: float = 0.0
@@ -83,15 +88,17 @@ static func run(test: CanyonGameTest) -> void:
 	test._check("mira oltre il bordo: il punto confermato resta dentro", seen.shots == wanted and seen.places.size() == spots.size() and seen.views.size() == VIEWS
 			and seen.beyond > wanted * MOST and seen.stopped > wanted * MOST and seen.worst_out <= ON_LINE and seen.worst_gap < shape.cell,
 			"%d mire su %d, %d col cursore fuori, %d fermate; fuori %.4f, dalla linea %.4f" % [seen.shots, wanted, seen.beyond, seen.stopped, seen.worst_out, seen.worst_gap])
-	test._check("linee e coni finiscono sul bordo, senza uscirne prima", seen.lines > 0
-			and seen.worst_end <= ON_LINE and seen.worst_path <= ON_LINE,
-			"%d; fine %.4f, tratto %.4f" % [seen.lines, seen.worst_end, seen.worst_path])
+	test._check("linee e coni finiscono sul bordo, dritti e senza uscirne prima", seen.lines > 0
+			and seen.worst_end <= ON_LINE and seen.worst_path <= ON_LINE and seen.worst_bend <= ON_LINE,
+			"%d; fine %.4f, tratto %.4f, piega %.4f" % [seen.lines, seen.worst_end, seen.worst_path, seen.worst_bend])
 	test._check("mira dentro il campo: il punto di sempre", seen.inner > 0
 			and seen.worst_inner == 0.0 and seen.worst_free == 0.0, "%d mire" % seen.inner)
 	test._check("con una mappa senza bordo la mira è quella di sempre", seen.borderless > 0 and seen.worst_bare == 0.0,
 			"%d mire" % seen.borderless)
 	_reach_check(test, aim, shape)
+	await _empty_check(test, aim, shape)
 	_square_check(test, radar, shape)
+	_change_check(test, radar, shape)
 	RenderingServer.render_loop_enabled = true
 
 
@@ -157,7 +164,11 @@ static func _aim_from(test: CanyonGameTest, aim: AimPreview, shape: MapShape, pl
 					seen.worst_inner = maxf(seen.worst_inner, sent[0].distance_to(today[0]) + sent[1].distance_to(today[1]))
 			aim.on_choice_cancelled()
 	aim.technique_confirmed.disconnect(keep)
-	# Chiudere il Focus fa partire la raffica: finché dura non si riapre.
+	await _close_focus(test)
+
+
+# Chiudere il Focus fa partire la raffica: finché dura non si riapre.
+static func _close_focus(test: CanyonGameTest) -> void:
 	await test._key(KEY_SPACE)
 	var limit: float = test._clock + BURST_LIMIT
 	while test._time._burst_lock and test._clock < limit:
@@ -187,6 +198,9 @@ static func _note_beyond(shape: MapShape, monster: Vector2, today: Array, sent: 
 	if is_line:
 		seen.lines += 1
 		seen.worst_end = maxf(seen.worst_end, _off(end, shape))
+		# Verso il cursore: la fine sta sul tiro che oggi non si fermerebbe.
+		var straight: Vector2 = Geometry2D.get_closest_point_to_segment(end, shape.nearest_inside(monster), goal)
+		seen.worst_bend = maxf(seen.worst_bend, straight.distance_to(end))
 		# Un mostro oltre la linea (i mostri non sono ancora tenuti dentro) parte da fuori.
 		if shape.nearest_inside(monster).distance_to(monster) <= ON_LINE:
 			seen.worst_path = maxf(seen.worst_path, _path_out(monster, end, shape))
@@ -220,6 +234,99 @@ static func _reach_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape)
 			worst = maxf(worst, maxf(center.distance_to(monster) - reach, shape.nearest_inside(center).distance_to(center)))
 	test._check("un cerchio fermato dal bordo resta nella gittata", stopped > 0 and bent > 0 and worst <= ON_LINE,
 			"%d mire, %d nelle rientranze, scarto %.4f" % [stopped, bent, worst])
+
+
+# Un mostro proprio sulla linea che mira dritto in fuori: linea e cono sono lunghi zero e
+# non prendono nessuno. Lo devono dire il riquadro, i segni e il conteggio mandato.
+static func _empty_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape) -> void:
+	var told: Array[Vector2i] = []
+	var keep: Callable = func(_slot: int, count: int, weak_count: int) -> void:
+		told.append(Vector2i(count, weak_count))
+	aim.aim_counted.connect(keep)
+	# Mirando la lista del Focus non si vede; qui, saltandola, resterebbe disegnata.
+	var list: TechniqueWheel = test.get_node(^"Main/TechniqueWheel")
+	list.hide()
+	var tried: Dictionary[TechniqueData.Shape, int] = {}
+	var most: int = 0
+	var marked: int = 0
+	var unready: int = 0
+	var alive: int = 0
+	for place: Vector2 in places(shape):
+		test._put_tamer(place)
+		test._time.on_focus_granted(test._time.config.focus_max)
+		await test._key(KEY_SPACE)
+		test._horde.spawn(CROWD)
+		# La squadra ferma: un passo basterebbe a togliere il mostro dalla linea.
+		test._squad.set_process(false)
+		var side: PackedVector2Array = _nearest_side(place, shape.stop_line())
+		var monster: Vector2 = shape.nearest_inside((side[0] + side[1]) * 0.5)
+		var out: Vector2 = side[0].direction_to(side[1]).orthogonal()
+		if shape.nearest_inside(monster + out) == monster + out:
+			out = -out
+		for form: TechniqueData.Shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] as Array[TechniqueData.Shape]:
+			var slot: int = _longest(aim, form)
+			var owner: int = aim._owner_slots[slot]
+			var positions: PackedVector2Array = test._squad._world_positions.duplicate()
+			positions[owner] = monster
+			test._squad.monster_positions_changed.emit(positions)
+			test._rig.on_spotlight_changed(owner, aim._techniques[slot].attack_range)
+			test._rig._snap = true
+			await test._frames(3)
+			aim.on_technique_chosen(slot)
+			if not _point_beyond(test, aim, shape, monster, -out):
+				aim.on_choice_cancelled()
+				continue
+			# La mira parla all'orda, l'orda risponde il fotogramma dopo.
+			await test._frames(3)
+			if aim._aim_a.distance_to(aim._aim_b) > AimPreview.NO_LENGTH:
+				aim.on_choice_cancelled()
+				continue
+			tried[form] = tried.get(form, 0) + 1
+			alive = test._horde._count
+			unready += int(not aim._area_active)  # il riquadro deve dire "0 colpiti"
+			most = maxi(most, aim._enemy_count + aim._weak_count + aim._resist_count + aim._reaction_count)
+			marked = maxi(marked, test._horde._aim_count + aim._weak_marks.size() + aim._resist_marks.size() + aim._elite_positions.size())
+			_confirm(aim)
+		test._squad.set_process(true)
+		await _close_focus(test)
+	aim.aim_counted.disconnect(keep)
+	list.show()
+	var shots: int = tried.get(TechniqueData.Shape.LINE, 0) + tried.get(TechniqueData.Shape.CONE, 0)
+	test._check("dal bordo dritto in fuori: linea e cono non prendono nessuno, e la mira lo dice", tried.size() == 2
+			and alive > 0 and unready == 0 and most == 0 and marked == 0 and told.size() == shots
+			and told.all(func(counts: Vector2i) -> bool: return counts == Vector2i.ZERO),
+			"%s mire, %d nemici vivi; mostrati %d, segnati %d, mandati %s" % [tried.values(), alive, most, marked, told])
+
+
+# Il lato di una linea più vicino a un punto.
+static func _nearest_side(p: Vector2, line: PackedVector2Array) -> PackedVector2Array:
+	var side: PackedVector2Array = PackedVector2Array()
+	var nearest: float = INF
+	for k: int in line.size() - 1:
+		var far: float = Geometry2D.get_closest_point_to_segment(p, line[k], line[k + 1]).distance_to(p)
+		if far < nearest:
+			nearest = far
+			side = PackedVector2Array([line[k], line[k + 1]])
+	return side
+
+
+# Dando al radar un'altra mappa a partita cominciata, il bordo tagliato prima si butta.
+static func _change_check(test: CanyonGameTest, radar: Minimap, shape: MapShape) -> void:
+	var border: MapObstacle = MapObstacle.new()
+	border.kind = MapObstacle.Kind.BORDER
+	border.points = PackedVector2Array([Vector2(-OTHER_HALF, -OTHER_HALF), Vector2(OTHER_HALF, -OTHER_HALF),
+			Vector2(OTHER_HALF, OTHER_HALF), Vector2(-OTHER_HALF, OTHER_HALF)])
+	var other: MapShape = MapShape.new()
+	other.cell = shape.cell
+	other.obstacles = [border]
+	test._put_tamer(places(shape)[0])
+	var before: int = radar.shown_border().size()
+	radar.map_shape = other
+	test._put_tamer(Vector2.ZERO)
+	var wrong: String = _border_wrong(radar, other)
+	radar.map_shape = shape
+	test._put_tamer(shape.start)
+	test._check("radar: cambiando mappa cambia il bordo", before > 0 and wrong.is_empty(), wrong)
 
 
 # Con una mappa senza bordo il radar torna al quadrato dell'arena.
