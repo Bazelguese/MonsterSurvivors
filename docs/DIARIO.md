@@ -4030,3 +4030,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude**: i mostri piccoli (stadi 1 e 2) si guardano un po' più da vicino, al massimo del 10%; il nome è salito di 24 pixel per non finire sulla striscia della squadra.
 - **Prove**: tutte quelle del duello. `test_duel_sizes` non chiede più che tutti siano nello schermo: chiede che chi agisce e il boss si vedano interi e che nessuno li copra.
 - **Aperto**: il giudizio di Davide; quando agisce chi sta in fondo, i compagni davanti restano in parte dietro al menu. Il passo N3 aspetta il suo ok.
+
+## 2026-12-23 — Progetto: gruppo, telecamera vicina e ordini del domatore
+
+- **Giudizio di Davide sulla camera alle spalle**: "così non mi piace, volevo qualcosa più simile a Persona 5, la telecamera deve andare vicino al mostro". Fra due versioni in foto ha scelto quella addosso, con una vista generale da cui si entra e col domatore che può fare qualcosa. Poi: "aggiusta la posizione del gruppo, deve essere credibile e ben messa".
+- **Scritto** `docs/PIANO_ORDINI_DOMATORE.md`, passi O1-O3: mostri ad arco davanti al domatore, vista generale più dall'alto, camera addosso a chi si sceglie, un ordine del domatore per giro. Foto in `docs/bozze/ordini_domatore/`, fatte nel gioco vero con posti e inquadrature di prova.
+- **Nel gioco non è cambiato niente.** Aspetta il suo ok; O1 viene prima di N3.
+- **Trovato scrivendolo**: la serie "stesso elemento" dello Specialista non può funzionare con linee a un elemento solo; nel progetto c'è un ordine diverso, da confermare.
