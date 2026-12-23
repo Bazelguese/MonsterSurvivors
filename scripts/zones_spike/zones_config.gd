@@ -10,6 +10,19 @@ extends Resource
 ## Il prato battuto da cui si parte.
 @export var start_radius: float = 6.0
 
+@export_group("Sorteggio e premi")
+## Da qui escono i guardiani (e con loro l'elemento dei luoghi) e i premi.
+@export var guardians: Array[EnemyData] = []
+@export var prizes: Array[ZonesPrizeData] = []
+## Da quanto vicino si prende un premio, e quanti livelli dà l'Evoluzione se sono già
+## tutti all'ultimo stadio.
+@export var prize_reach: float = 3.0
+@export var spare_levels: int = 2
+## Quante mosse al massimo si propongono a un mostro.
+@export var prize_moves: int = 4
+## Il codice della partita sorteggiata (vuoto = non ancora).
+@export var code: String = ""
+
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.
 @export var element_share: float = 0.7

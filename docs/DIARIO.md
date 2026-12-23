@@ -4194,3 +4194,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: gli ultimi 24 nemici per ogni altra roccaforte non scendono in campo, così c'è sempre chi scappa; "metà del gruppo" per fermarli; se si esce, il guardiano torna in mezzo e tiene le ferite. I cimeli sono della prova 2: per ora il guardiano dà solo il patto.
 - Corretto anche un errore del pezzo 2: una colonna (ora anche i fuggiaschi) che arrivava, sotto gli occhi del domatore, in una roccaforte mai visitata si schierava nel posto sbagliato e riempiva il pannello Output di errori.
 - Aperto: il giudizio di Davide (si torna volentieri in sella?) e gli fps sul suo PC. Prossimo, col suo sì: il pezzo 4 (Cura, Evoluzione, Mosse scordate e la crescita).
+
+## 2026-12-23 — La brughiera, pezzo 4: premi, crescita e sorteggio (B4)
+
+- Fatto ("Comincia il pezzo 4"): ogni partita ha un **codice** (sei lettere, scritto sulla mappa e nel pannello Output) da cui escono elemento, guardiano e premio di ogni roccaforte: elementi tutti diversi, i tre premi sempre presenti, e uno dei due luoghi più vicini ha sempre un elemento che la squadra batte. Stesso codice e stessa squadra, stessa mappa. Il premio si vede da subito: simbolo sulla barra e sul cartello del luogo, nome sulla mappa.
+- **I premi:** deciso il patto, nel luogo si accende una colonna di luce e il premio si prende con E. **Cura** (domatore e mostri sani, riserva compresa, chi è a terra si rialza), **Evoluzione** (un mostro in campo sale di stadio subito; tutti allo stadio 3: due livelli a uno), **Mosse scordate** (una mossa rifiutata, lasciata o non ancora arrivata). Schermata nello stile Manifesto.
+- **La crescita** di `docs/PIANO_CRESCITA.md`, solo qui: esperienza metà di tutti e metà di chi colpisce, uguale con 2, 3 o 4 mostri; rincorsa; livelli più lunghi; l'impresa anticipa al massimo di tre livelli. Il gioco di sempre non cambia: i campi sono spenti.
+- Misurato con la partita automatica (tre squadre, tre classi, col patto): livelli 4-6 dopo la prima roccaforte, 6-9 dopo la seconda, 8-11 dopo la terza (sei partite; premi presi tutti e tre). La tabella del progetto dice 5-6, 7-9, 9-12.
+- Scelte di Claude: il premio acceso aspetta (si può inseguire prima i fuggiaschi, o tenere la Cura per dopo) e non si spreca mai per sbaglio; chi è in riserva non si può scegliere; al massimo quattro mosse da scegliere.
+- Corretto: le immagini di quercia e piante, che Godot comprimeva da solo aprendo il progetto (la pixel art si sgranava); sulle fasce basse di tutte le schermate di scelta, un numero solo sul foglietto copriva la sua etichetta.
+- Da guardare giocando: se l'Evoluzione esce nella prima roccaforte, un mostro può essere allo stadio 3 dopo un minuto e mezzo (così dice la regola approvata, "subito, a qualunque livello").
+- Aperto: il giudizio di Davide su premi e inseguimento, e gli fps sul suo PC. Prossimo, col suo sì: il pezzo 5 (tana, boss che cresce, arrivo a 20:00).

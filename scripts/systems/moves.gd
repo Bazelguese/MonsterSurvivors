@@ -67,6 +67,10 @@ signal goal_progress_changed(monster: int, text: String)
 ## se ha un file, è andata in attesa). Per il registro di playtest.
 signal goal_reached(monster: int, entry: MoveEntry)
 
+## Il premio "Mosse scordate" (mappa delle zone): per ogni mostro, le mosse che ha
+## rifiutato o lasciato, e quelle che non gli sono ancora arrivate.
+signal gift_moves_listed(forgotten: Array, coming: Array)
+
 ## Gli obiettivi che il gioco sa già contare (passo M7). Gli altri si
 ## aggiungono qui quando arriva la loro meccanica.
 const COUNTED_GOALS: Array[MoveEntry.Goal] = [
@@ -123,6 +127,8 @@ var _levels: PackedInt32Array = PackedInt32Array()
 var _seen: Array = []
 # Mosse rifiutate per ogni slot (Array[TechniqueData]).
 var _refused: Array = []
+# Mosse di catalogo che hanno lasciato il posto a un'altra (Array[TechniqueData]).
+var _left_behind: Array = []
 # Le mosse in attesa della prossima pausa: [slot, mossa, arretrata]. Arretrata
 # = del reclutato, già superata quando è arrivato: una per pausa. Le proposte
 # di una carta "mossa nuova" hanno un quarto valore, true.
@@ -160,6 +166,8 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	for slot: int in owner_slots:
 		count = maxi(count, slot + 1)
 	_ensure_size(count)
+	var before: Array = _moves.duplicate()
+	var same: Array[MonsterData] = _squad.duplicate()
 	for slot: int in count:
 		var none: Array[TechniqueData] = []
 		_moves[slot] = none
@@ -172,6 +180,10 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		if k < techniques.size() and techniques[k] != null:
 			(_moves[slot] as Array[TechniqueData]).append(techniques[k].source_file())
 	for slot: int in count:
+		if _squad[slot] != null and _squad[slot] == same[slot]:
+			for move: TechniqueData in before[slot]:
+				if not (_moves[slot] as Array[TechniqueData]).has(move) and not _squad[slot].is_signature(move) and not (_left_behind[slot] as Array).has(move):
+					(_left_behind[slot] as Array).append(move)
 		_emit_goal_progress(slot)
 
 
@@ -211,6 +223,7 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	_seen[monster] = {}
 	var none: Array[TechniqueData] = []
 	_refused[monster] = none
+	_left_behind[monster] = []
 	_pending = _pending.filter(func(entry: Array) -> bool: return entry[0] != monster)
 	_batch = _batch.filter(func(entry: Array) -> bool: return entry[0] != monster)
 	_levels[monster] = maxi(level, 1)
@@ -258,7 +271,37 @@ func on_card_applied(card: CardData) -> void:
 		return
 	if (_moves[monster] as Array[TechniqueData]).has(move) or _squad[monster].is_signature(move):
 		return
-	# Presa con la carta: non torna dalla lista a livello e non è più in attesa.
+	_teach(monster, move)
+
+
+## Il premio "Mosse scordate": si chiede l'elenco (gift_moves_listed), poi arriva la
+## mossa scelta, che si impara come da una carta.
+func on_gift_moves_wanted() -> void:
+	var forgotten: Array = []
+	var coming: Array = []
+	for monster: int in _squad.size():
+		var lost: Array[TechniqueData] = []
+		var next: Array[TechniqueData] = []
+		if _squad[monster] != null:
+			for move: TechniqueData in _refused[monster] + _left_behind[monster]:
+				if not (_moves[monster] as Array).has(move) and not lost.has(move):
+					lost.append(move)
+			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].goal_moves:
+				if entry != null and entry.move != null and not (_seen[monster] as Dictionary).has(entry.move) and not (_moves[monster] as Array).has(entry.move) and not lost.has(entry.move) and not next.has(entry.move):
+					next.append(entry.move)
+		forgotten.append(lost)
+		coming.append(next)
+	gift_moves_listed.emit(forgotten, coming)
+
+
+func on_move_gifted(monster: int, move: TechniqueData) -> void:
+	if not _run_over and move != null and monster >= 0 and monster < _squad.size() and not (_moves[monster] as Array).has(move):
+		_teach(monster, move)
+
+
+# Il mostro impara la mossa: subito se ha un posto, se no si chiede quale lascia.
+func _teach(monster: int, move: TechniqueData) -> void:
+	# Presa così: non torna dalla lista a livello e non è più in attesa.
 	(_seen[monster] as Dictionary)[move] = true
 	_pending = _pending.filter(func(entry: Array) -> bool: return entry[0] != monster or entry[1] != move)
 	if _free_slots(monster) > 0:
@@ -609,5 +652,6 @@ func _ensure_size(count: int) -> void:
 		_seen.append({})
 		var refused: Array[TechniqueData] = []
 		_refused.append(refused)
+		_left_behind.append([])
 		_goal_counts.append({})
 		_goals_done.append({})

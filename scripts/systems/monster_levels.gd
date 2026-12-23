@@ -73,6 +73,8 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 	var gained: PackedFloat32Array = PackedFloat32Array()
 	gained.resize(_level.size())
 	gained.fill(0.0)
+	var team: PackedInt32Array = _in_field()
+	var shared: float = 0.0  # la parte di tutti
 	for k: int in sources.size():
 		var source: int = sources[k]
 		var xp: float = config.xp_per_enemy
@@ -81,19 +83,32 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 		# Passo M33b, Filone: ucciso in una zona che vale di più.
 		if k < positions.size() and not _xp_zone_centers.is_empty():
 			xp *= ReactionData.xp_multiplier_at(positions[k], _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers)
+		if config.team_share > 0.0:
+			xp *= float(team.size()) / config.team_size
+			shared += xp * config.team_share
+			xp *= 1.0 - config.team_share
 		if source >= 0 and source < _level.size():
 			gained[source] += xp
 		elif source == AttackInfo.SOURCE_SQUAD:
-			var team: PackedInt32Array = _in_field()
 			for monster: int in team:
 				gained[monster] += xp / team.size()
 		else:
 			unassigned_xp += xp
+	for monster: int in team:
+		gained[monster] += shared / team.size()
+	var highest: int = 0
+	for level: int in _level:
+		highest = maxi(highest, level)
 	for monster: int in _level.size():
 		# Vita dei mostri (V5): chi è a terra non prende esperienza (va persa).
 		if gained[monster] > 0.0 and not _knocked_out.has(monster):
-			add_xp(monster, gained[monster])
-			_share_with_reserve(monster, gained[monster])
+			add_xp(monster, gained[monster] * _catch_up(monster, highest))
+			_share_with_reserve(monster, gained[monster], highest)
+
+
+# La rincorsa: per quanto si moltiplica l'esperienza di chi è rimasto indietro.
+func _catch_up(monster: int, highest: int) -> float:
+	return config.catch_up_multiplier if config.catch_up_gap > 0 and highest - _level[monster] >= config.catch_up_gap else 1.0
 
 
 # I mostri in campo.
@@ -107,13 +122,13 @@ func _in_field() -> PackedInt32Array:
 
 # Il mostro monster, in campo, ha preso amount di esperienza: ogni mostro in
 # riserva (non a terra) prende la sua parte della quota media.
-func _share_with_reserve(monster: int, amount: float) -> void:
+func _share_with_reserve(monster: int, amount: float, highest: int = 0) -> void:
 	if ReserveSystem.is_out(_field, monster):
 		return
 	var team: PackedInt32Array = _in_field()
 	for other: int in _level.size():
 		if not team.has(other) and not _knocked_out.has(other):
-			add_xp(other, amount / team.size() * config.reserve_xp_share)
+			add_xp(other, amount / team.size() * config.reserve_xp_share * _catch_up(other, highest))
 
 
 ## Da collegare al segnale card_applied della progressione: le carte +1

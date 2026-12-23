@@ -63,6 +63,10 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.CORRUPTED_KILLS: "Corrotti sconfitti",
 }
 
+## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
+## riserva (feat_lead). Vuoto: quando capita, come sempre.
+@export var levels_config: MonsterLevelsConfig
+
 # La squadra, uno per slot.
 var _squad: Array[MonsterData] = []
 var _stage: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (0 = il primo)
@@ -274,6 +278,14 @@ func on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
 	_emit_progress(monster)
 
 
+## Il premio di una roccaforte: il mostro sale di stadio subito, a qualunque livello
+## (appena il gioco lo permette).
+func on_stage_gifted(monster: int) -> void:
+	if not _run_over and _next_stage(monster) != null:
+		_pending.append([monster, "premio della roccaforte"])
+		_emit_progress(monster)
+
+
 ## Da collegare al segnale focus_changed del sistema Tempo: in Focus si aspetta.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
@@ -352,6 +364,8 @@ func progress_text(monster: int) -> String:
 	var fallback_level: int = _needed_level(monster, next.fallback_level)
 	var fallback: String = "  ·  o Liv. %d" % fallback_level if fallback_level > 0 else ""
 	var count: int = _needed_count(monster, next)
+	if count > 0 and _progress[monster] >= count and _level[monster] < _feat_level(monster, next):
+		return "%s: impresa fatta, al Liv. %d" % [word, _feat_level(monster, next)]
 	match next.evolution:
 		StageData.Evolution.LEVEL:
 			return "%s: Liv. %d" % [word, _needed_level(monster, next.evolution_level)]
@@ -383,6 +397,8 @@ func _try_start() -> void:
 		return
 	var entry: Array = _pending.pop_at(first)
 	var monster: int = entry[0]
+	if _next_stage(monster) == null:
+		return
 	_current = monster
 	_current_how = entry[1]
 	evolution_changed.emit(true)
@@ -408,6 +424,8 @@ func _check(monster: int) -> void:
 		StageData.Evolution.FEAT, StageData.Evolution.ITEMS:
 			var done: bool = count > 0 and _progress[monster] >= count
 			if next.evolution == StageData.Evolution.FEAT and not _feat_possible(next):
+				done = false
+			if level < _feat_level(monster, next):
 				done = false
 			var fallback_level: int = _needed_level(monster, next.fallback_level)
 			if done and next.evolution == StageData.Evolution.FEAT:
@@ -444,6 +462,13 @@ func _needed_level(monster: int, level: int) -> int:
 		return level
 	var gap: int = maxi(level - _stage_level(_squad[monster], _stage[monster]), 1)
 	return _regrow_level[monster] + maxi(ceili(gap * _regrowth[monster] - 0.0001), 1)
+
+
+# Il livello prima del quale l'impresa fatta non basta ancora (0 = nessuno).
+func _feat_level(monster: int, next: StageData) -> int:
+	if levels_config == null or levels_config.feat_lead <= 0 or next.fallback_level <= 0 or next.evolution not in [StageData.Evolution.FEAT, StageData.Evolution.ITEMS]:
+		return 0
+	return _needed_level(monster, next.fallback_level) - levels_config.feat_lead
 
 
 # Quante volte serve l'impresa o quanti oggetti (mentre ricresce, regrowth

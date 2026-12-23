@@ -2,11 +2,11 @@ class_name ZonesChecks
 extends Node
 ## I controlli della prova sulla brughiera (docs/PIANO_ZONE.md, prova 1). Si lancia
 ## da scenes/tests/test_zones_checks.tscn, con --headless --fixed-fps 60 e, dopo --:
-## --only=ground|ride|war|guard (senza: tutti), --quit-at-end. Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..7 salva le schermate da guardare.
+## --only=ground|ride|war|guard|draw|prize|growth (senza: tutti), --quit-at-end. Con uno schermo,
+## --only=shots --shots=<cartella> --part=0..10 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 8, "prize": 20, "growth": 8, "shots": 0}
 const MAX_SLOPE: float = 30.0
 const MAX_STEP: float = 1.5
 
@@ -20,6 +20,14 @@ const MAX_STEP: float = 1.5
 @onready var _ride: ZonesRide = $Main/ZonesRide
 @onready var _hud: ZonesHud = $Main/ZonesHud
 @onready var _moor: ZonesMoor = $Main/Moor
+@onready var _draw: ZonesDraw = $Main/ZonesDraw
+@onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
+@onready var _screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
+@onready var _time: TimeSystem = $Main/TimeSystem
+@onready var _health: MonsterHealth = $Main/MonsterHealth
+@onready var _evolution: EvolutionSystem = $Main/EvolutionSystem
+@onready var _moves: MovesSystem = $Main/MovesSystem
+@onready var _levels: MonsterLevels = $Main/MonsterLevels
 @onready var _config: ZonesConfig = _war.config
 
 var _only: String = ""
@@ -49,10 +57,12 @@ func _run() -> void:
 		for link: Dictionary in system.get_incoming_connections():
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
+	_draw.code = "PROVA2"
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
 	await _frames(5)
+	_config = _war.config
 	var wanted: int = 0
 	for group: String in EXPECTED:
 		if _only == group or (_only.is_empty() and group != "shots"):
@@ -355,6 +365,311 @@ func _spread(march: ZonesWar.March) -> float:
 	return far
 
 
+# --- Il sorteggio -------------------------------------------------------------------------------
+
+func _draw_checks() -> void:
+	var squad: Array[MonsterData] = _squad.monsters.duplicate()
+	_check("luoghi, premi e guardiani hanno tutti la stessa carta", _guard.config == _config and _hud.config == _config and _prizes.config == _config and _config.code == "PROVA2", _config.code)
+	_check("i file di partenza non si toccano", _draw.config != _config and _draw.config.strongholds[0].element == null and _draw.config.code.is_empty())
+	_check("stesso codice, stessa mappa; anche scritto in minuscolo", _told(_draw.draw("PROVA2", squad)) == _told(_config))
+	var maps: Dictionary[String, bool] = {}
+	var twins: int = 0
+	var lame: int = 0
+	var unfair: int = 0
+	for n: int in 400:
+		# Squadre da due a quattro mostri diversi, come nel gioco.
+		var some: Array[MonsterData] = []
+		for k: int in 2 + n % 3:
+			some.append(_roster()[(n * 5 + k * 3) % _roster().size()])
+		var drawn: ZonesConfig = _draw.draw("C%d" % n, some)
+		maps[_told(_draw.draw("C%d" % n, squad))] = true
+		var elements: Dictionary = {}
+		var prizes: Dictionary = {}
+		for place: StrongholdData in drawn.strongholds:
+			elements[place.element] = true
+			prizes[place.prize] = true
+		twins += 1 if elements.size() < 3 else 0
+		lame += 1 if prizes.size() < 3 or not prizes.has(_prize_of(ZonesPrizeData.Kind.CURE)) else 0
+		unfair += 1 if not _draw.beats(some, drawn.strongholds[0].guardian) and not _draw.beats(some, drawn.strongholds[1].guardian) else 0
+	_check("codici diversi, mappe diverse", maps.size() > 200, "%d su 400" % maps.size())
+	_check("mai due luoghi dello stesso elemento", twins == 0)
+	_check("i tre premi ci sono sempre, Cura compresa", lame == 0)
+	_check("uno dei due luoghi vicini lo batte sempre la squadra", unfair == 0, "%d su 400" % unfair)
+	var near: Array[float] = []
+	for place: StrongholdData in _config.strongholds:
+		near.append(place.center.length())
+	_check("i due luoghi vicini sono i primi due", near[2] > near[0] and near[2] > near[1], "%s" % [near])
+
+
+func _told(drawn: ZonesConfig) -> String:
+	var words: PackedStringArray = PackedStringArray()
+	for place: StrongholdData in drawn.strongholds:
+		words.append("%s %s %s" % [place.element.display_name, place.guardian.resource_path, place.prize.display_name])
+	return " | ".join(words)
+
+
+func _roster() -> Array[MonsterData]:
+	var all: Array[MonsterData] = []
+	for guardian: EnemyData in _draw.config.guardians:
+		all.append(guardian.monster)
+	return all
+
+
+func _prize_of(kind: ZonesPrizeData.Kind) -> ZonesPrizeData:
+	for prize: ZonesPrizeData in _config.prizes:
+		if prize.kind == kind:
+			return prize
+	return null
+
+
+# --- I premi --------------------------------------------------------------------------------------
+
+func _prize_checks() -> void:
+	_disarm()
+	var kinds: Array[ZonesPrizeData.Kind] = [ZonesPrizeData.Kind.CURE, ZonesPrizeData.Kind.EVOLUTION, ZonesPrizeData.Kind.MOVES]
+	for k: int in 3:
+		_config.strongholds[k].prize = _prize_of(kinds[k])
+	await _put(_prizes.spot(0))
+	await _frames(3)
+	_check("prima che sia libera il premio è spento", _prizes.state_of(0) == ZonesPrizes.State.DARK and _prizes._prompt == -1)
+	_war.debug_set_army(0, 60)
+	await _frames(int(_config.guardian_seconds * 60.0) + 40)
+	_wound(5000.0)
+	await _frames(20)
+	_check("finché il patto non è deciso resta spento", _war.is_free(0) and _prizes.state_of(0) == ZonesPrizes.State.DARK)
+	_guard.on_pact_declined(_horde._guardians.keys()[0])
+	await _frames(2)
+	_check("deciso il patto si accende", _prizes.state_of(0) == ZonesPrizes.State.LIT and _hud.news() == "Il premio è acceso: Cura", _hud.news())
+	# Il corpo del guardiano chiede ancora E: prima se ne va.
+	_horde.elite_removed.emit(_horde._guardians.keys()[0], Vector2.ZERO, 0.0) if _prizes._pact_near else null
+	_prizes.on_pact_prompt_changed(-1)
+	await _put(_prizes.spot(0) + Vector2(_config.prize_reach + 1.0, 0.0))
+	await _frames(2)
+	var far: int = _prizes._prompt
+	await _put(_prizes.spot(0))
+	_check("si prende solo da vicino", far == -1 and _prizes._prompt == 0)
+	# Cura: tutti sani, non si spreca. La riserva: un mostro in più (F8).
+	await _key(KEY_F8)
+	await _frames(5)
+	_health.on_squad_healed()
+	_tamer.on_heal_requested(1.0)
+	await _key(KEY_E)
+	_check("se state tutti bene la Cura resta accesa", _prizes.state_of(0) == ZonesPrizes.State.LIT and _hud.news() == "State già tutti bene", _hud.news())
+	var count: int = _health._life.size()
+	_tamer.hp = int(_tamer.data.max_hp * 0.7)
+	_tamer.hp_changed.emit(_tamer.hp, _tamer.data.max_hp)
+	for monster: int in [0, 1, count - 1]:
+		_health._set_life(monster, 3.0)
+	_health._knock_out(1)
+	await _frames(2)
+	var fell: bool = _health._down[1] == 1
+	await _key(KEY_E)
+	var whole: int = 0
+	for monster: int in count:
+		whole += 1 if _health._down[monster] == 0 and is_equal_approx(_health._life[monster], _health._max_life[monster]) else 0
+	_check("cura tutti, riserva compresa, e rialza chi è a terra", fell and count == 4 and whole == count and _tamer.hp == _tamer.data.max_hp, "%d sani su %d" % [whole, count])
+	await _frames(3)
+	_check("un premio si prende una volta sola", _prizes.state_of(0) == ZonesPrizes.State.TAKEN and _prizes._prompt == -1)
+	# Evoluzione.
+	await _light_up(1)
+	await _key(KEY_E)
+	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.ribbons().size() == count)
+	await _frames(25)
+	await _key(KEY_4)
+	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.ribbons()[3].facts.tag == "In riserva", _screen.ribbons()[3].facts.tag)
+	await _key(KEY_ESCAPE)
+	await _frames(3)
+	_check("Esc: il premio resta e il gioco riparte", _screen.page() == ZonesPrizeScreen.Page.CLOSED and _prizes.state_of(1) == ZonesPrizes.State.LIT and _time.sim_speed == 1.0)
+	await _key(KEY_E)
+	await _frames(25)
+	await _key(KEY_2)
+	await _frames(30)
+	var opened: bool = _evolution._current == 1 and _time.sim_speed == 0.0
+	await _key(KEY_1)
+	await _frames(10)
+	_check("il mostro scelto evolve subito, a livello 1", opened and _squad_stage(1) == 1 and _prizes.state_of(1) == ZonesPrizes.State.TAKEN, "stadio %d" % (_squad_stage(1) + 1))
+	await _light_up(1)
+	var stages: PackedInt32Array = _prizes._stages.duplicate()
+	_prizes.on_monster_stages_changed(PackedInt32Array([2, 2, 2, 2]))
+	var had: int = _levels.level_of(0)
+	await _key(KEY_E)
+	await _frames(25)
+	await _key(KEY_1)
+	await _frames(10)
+	_check("tutti all'ultimo stadio: due livelli a uno", _levels.level_of(0) == had + 2 and _prizes.state_of(1) == ZonesPrizes.State.TAKEN, "da %d a %d" % [had, _levels.level_of(0)])
+	_prizes.on_monster_stages_changed(stages)
+	await _close_learning()
+	# Mosse scordate, con un posto libero.
+	await _light_up(2)
+	await _key(KEY_E)
+	await _frames(25)
+	await _key(KEY_1)
+	await _frames(25)
+	var first: TechniqueData = _screen.moves()[0] if not _screen.moves().is_empty() else null
+	_check("si sceglie fra quelle non ancora arrivate", _screen.page() == ZonesPrizeScreen.Page.MOVE and _screen.moves().size() > 0 and _screen.moves().size() <= _config.prize_moves, "%d" % _screen.moves().size())
+	await _key(KEY_ESCAPE)
+	await _frames(5)
+	_check("Esc torna ai mostri", _screen.page() == ZonesPrizeScreen.Page.WHO)
+	await _frames(20)
+	await _key(KEY_1)
+	await _frames(25)
+	await _key(KEY_1)
+	await _frames(5)
+	_check("con un posto libero la impara subito", first != null and _knows(0, first) and _prizes.state_of(2) == ZonesPrizes.State.TAKEN)
+	# Coi posti pieni: rifiutare non consuma il premio.
+	for n: int in 6:
+		if _moves._free_slots(0) <= 0:
+			break
+		_moves.on_gift_moves_wanted()
+		_moves.on_move_gifted(0, _next_move(0))
+		await _frames(3)
+	await _light_up(2)
+	var wanted: TechniqueData = _next_move(0)
+	await _pick_move(0)
+	_check("coi posti pieni si chiede quale lascia", $Main/LearnMoveScreen.shown_page() != "" and _time.sim_speed == 0.0, $Main/LearnMoveScreen.shown_page())
+	_moves.on_refuse_chosen()
+	await _frames(5)
+	_check("se la rifiuta il premio resta", _prizes.state_of(2) == ZonesPrizes.State.LIT and _time.sim_speed == 1.0 and _hud.news() == "Mossa rifiutata", _hud.news())
+	await _pick_move(0)
+	var gone: TechniqueData = null
+	for move: TechniqueData in _moves._moves[0]:
+		if not _squad.monsters[0].is_signature(move):
+			gone = move
+	_moves.on_replace_chosen(gone)
+	await _frames(5)
+	_check("presa al posto di un'altra, il premio è finito", _knows(0, wanted) and not _knows(0, gone) and _prizes.state_of(2) == ZonesPrizes.State.TAKEN)
+	var lost: Array = []
+	_moves.gift_moves_listed.connect(func(forgotten: Array, _coming: Array) -> void: lost.assign(forgotten[0]), CONNECT_ONE_SHOT)
+	_moves.on_gift_moves_wanted()
+	_check("e quella lasciata si può ritrovare", lost.has(gone) and not lost.has(wanted), "%d scordate" % lost.size())
+	_check("alla fine niente è rimasto aperto", _screen.page() == ZonesPrizeScreen.Page.CLOSED and _prizes._teaching.is_empty() and _prizes._open == -1 and _time.sim_speed == 1.0)
+
+
+func _light_up(index: int) -> void:
+	_prizes.on_guardian_settled(index)
+	await _put(_prizes.spot(index))
+	await _frames(5)
+
+
+func _pick_move(monster: int) -> void:
+	await _key(KEY_E)
+	await _frames(25)
+	await _key([KEY_1, KEY_2, KEY_3][monster])
+	await _frames(25)
+	await _key(KEY_1)
+	await _frames(5)
+
+
+# Le mosse arrivate coi due livelli: si rifiutano.
+func _close_learning() -> void:
+	for n: int in 20:
+		await _frames(3)
+		if _time.sim_speed == 1.0:
+			return
+		_moves.on_refuse_chosen()
+
+
+func _knows(monster: int, move: TechniqueData) -> bool:
+	return (_moves._moves[monster] as Array).has(move)
+
+
+# La prima mossa dell'elenco del premio.
+func _next_move(monster: int) -> TechniqueData:
+	var found: Array = []
+	_moves.gift_moves_listed.connect(func(forgotten: Array, coming: Array) -> void: found.assign(forgotten[monster] + coming[monster]), CONNECT_ONE_SHOT)
+	_moves.on_gift_moves_wanted()
+	return found[0] if not found.is_empty() else null
+
+
+func _squad_stage(monster: int) -> int:
+	return _evolution._stage[monster]
+
+
+# --- La crescita ------------------------------------------------------------------------------------
+
+func _growth_checks() -> void:
+	var rules: MonsterLevelsConfig = _levels.config
+	_check("il primo livello costa 15, poi 17 in più ogni volta", _levels.needed_for(1) == 15.0 and _levels.needed_for(2) == 32.0 and _levels.needed_for(9) == 151.0, "%s" % _levels.needed_for(9))
+	# Senza livelli in mezzo: si conta l'esperienza di 12 nemici, tutti battuti dal primo.
+	var spread: PackedFloat32Array = _grown([1, 1, 1], [], 12)
+	_check("metà a chi colpisce, metà divisa fra tutti", _near(spread, [8.0, 2.0, 2.0]), "%s" % spread)
+	var totals: PackedStringArray = PackedStringArray()
+	var each: Array[float] = []
+	for size: int in [2, 3, 4]:
+		var levels: Array = []
+		levels.resize(size)
+		levels.fill(1)
+		var got: PackedFloat32Array = _grown(levels, [], 12)
+		var sum: float = 0.0
+		for amount: float in got:
+			sum += amount
+		each.append(sum / size)
+		totals.append("%d: %.1f" % [size, sum / size])
+	_check("con 2, 3 o 4 mostri si cresce uguale", is_equal_approx(each[0], each[1]) and is_equal_approx(each[1], each[2]), ", ".join(totals))
+	spread = _grown([1, 1, 1, 1], [3], 12)
+	_check("la riserva prende metà di chi combatte", _near(spread, [8.0, 2.0, 2.0, 2.0]), "%s" % spread)
+	spread = _grown([5, 2, 3], [], 12)
+	_check("chi è indietro di tre livelli prende il doppio", _near(spread, [8.0, 4.0, 2.0]), "%s" % spread)
+	# L'impresa del furetto e della talpa: dal 9, non prima.
+	var told: PackedStringArray = PackedStringArray()
+	var early: int = 0
+	var late: int = 0
+	var feats: int = 0
+	for data: MonsterData in _roster():
+		for stage: int in range(1, data.stages.size()):
+			var next: StageData = data.stages[stage]
+			if next.evolution != StageData.Evolution.FEAT or next.fallback_level <= 0:
+				continue
+			feats += 1
+			var before: Array = _feat_done(data, stage, next.fallback_level - rules.feat_lead - 1)
+			early += 1 if before[0] else 0
+			if before[1] != "":
+				told.append(before[1])
+			late += 0 if _feat_done(data, stage, next.fallback_level - rules.feat_lead)[0] else 1
+	_check("un'impresa fatta presto aspetta", feats > 0 and early == 0, "%d imprese" % feats)
+	_check("e arriva tre livelli prima della riserva", late == 0, "%d in ritardo" % late)
+	_check("la scheda lo dice", told.size() == feats and told[0].contains("impresa fatta, al Liv. "), told[0] if not told.is_empty() else "")
+
+
+# Quanta esperienza prende ogni mostro da tanti nemici battuti dal primo.
+func _grown(levels: Array, reserve: Array, count: int) -> PackedFloat32Array:
+	var system: MonsterLevels = MonsterLevels.new()
+	system.config = _levels.config.duplicate()
+	system.config.first_level_xp = 100000.0
+	system._level = PackedInt32Array(levels)
+	system._xp.resize(levels.size())
+	system._field = PackedInt32Array(range(levels.size()).filter(func(k: int) -> bool: return not reserve.has(k)))
+	var sources: PackedInt32Array = PackedInt32Array()
+	sources.resize(count)
+	system.on_enemies_defeated_by(sources, [], [], PackedByteArray(), PackedByteArray(), PackedVector2Array())
+	var got: PackedFloat32Array = system._xp.duplicate()
+	system.free()
+	return got
+
+
+func _near(got: PackedFloat32Array, wanted: Array) -> bool:
+	for k: int in wanted.size():
+		if absf(got[k] - float(wanted[k])) > 0.01:
+			return false
+	return got.size() == wanted.size()
+
+
+# Un mostro con l'impresa già fatta a quel livello: [evolve?, cosa dice la scheda].
+func _feat_done(data: MonsterData, stage: int, level: int) -> Array:
+	var system: EvolutionSystem = EvolutionSystem.new()
+	system.levels_config = _levels.config
+	system._ensure_size(1)
+	system._squad.resize(1)
+	system._squad[0] = data
+	system._stage[0] = stage - 1
+	system._level[0] = level
+	system._progress[0] = 100000
+	system._check(0)
+	var result: Array = [not system._pending.is_empty(), system.progress_text(0)]
+	system.free()
+	return result
+
+
 # --- Schermate -------------------------------------------------------------------------------
 
 # --part=0..5: una parte alla volta (con lo schermo finto sono lente: si lanciano insieme).
@@ -422,6 +737,41 @@ func _shots_checks() -> void:
 		await _shot("fuggiaschi_presi")
 		await _key(KEY_M)
 		await _shot("fuggiaschi_mappa")
+	elif _part == 8:
+		await _put(_config.strongholds[0].center + Vector2(9.0, 8.0))
+		_look(Vector2(-0.6, -0.8))
+		_disarm()
+		_war.debug_set_army(0, 60)
+		await _frames(int(_config.guardian_seconds * 60.0) + 40)
+		await _key(KEY_M)
+		await _shot("premi_mappa")
+		await _key(KEY_M)
+		_wound(5000.0)
+		await _frames(10)
+		_guard.on_pact_declined(_horde._guardians.keys()[0])
+		await _frames(70)
+		await _shot("premio_acceso")
+		_prizes.on_pact_prompt_changed(-1)
+		await _put(_prizes.spot(0) + Vector2(1.6, 1.4))
+		_hud._news_left = 0.0
+		await _frames(10)
+		await _shot("premio_vicino")
+	elif _part == 9:
+		_config.strongholds[1].prize = _prize_of(ZonesPrizeData.Kind.EVOLUTION)
+		await _key(KEY_F8)
+		await _light_up(1)
+		await _key(KEY_E)
+		await _frames(50)
+		await _shot("premio_evoluzione")
+	elif _part == 10:
+		_config.strongholds[1].prize = _prize_of(ZonesPrizeData.Kind.MOVES)
+		await _light_up(1)
+		await _key(KEY_E)
+		await _frames(50)
+		await _shot("premio_mosse_chi")
+		await _key(KEY_2)
+		await _frames(50)
+		await _shot("premio_mosse_quale")
 	else:
 		_war.debug_set_army(2, 60)
 		var spring: StrongholdData = _config.strongholds[2]

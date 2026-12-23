@@ -17,3 +17,6 @@ enum Landmark { STONES, OAK, SPRINGS }
 @export var element: TypeData
 ## L'élite che esce quando l'esercito è quasi finito (fra le specie dell'orda).
 @export var guardian: EnemyData
+## Il premio, e dove si accende rispetto al centro.
+@export var prize: ZonesPrizeData
+@export var prize_spot: Vector2 = Vector2.ZERO
