@@ -4,6 +4,37 @@ extends DuelHudPart
 ## Mentre una mossa si gioca resta solo il tasto per andare più in fretta.
 
 
+## Quanto manca al colpo della barra del Focus appena piena (1-0), e il battito
+## dell'All-Out pronto.
+var _kick: float = 0.0
+var _beat: float = 0.0
+var _was_full: bool = true
+
+
+func refresh() -> void:
+	super()
+	var full: bool = state.focus >= state.focus_max
+	if full and not _was_full:
+		_kick = 1.0
+	_was_full = full
+
+
+func _live(delta: float) -> void:
+	if state.ring >= 0 or state.is_playing():
+		return
+	if _kick > 0.0:
+		_kick = maxf(_kick - delta / maxf(config.focus_kick_seconds, 0.01), 0.0)
+		queue_redraw()
+	if _is_calling() and config.all_out_beat > 0.0:
+		_beat += delta * config.all_out_beat
+		queue_redraw()
+
+
+# L'All-Out si può lanciare proprio adesso.
+func _is_calling() -> bool:
+	return state.is_all_out_ready() and not state.is_order_given() and state.side == DuelSystem.Side.PLAYER and not state.ended
+
+
 func _paint() -> void:
 	if not state.is_playing():
 		_paint_focus()
@@ -38,7 +69,11 @@ func _paint_focus() -> void:
 	var bar: Rect2 = config.focus_bar
 	_title(bar.position + Vector2(4.0, -9.0), "Focus", 26, FOCUS, 0.0, INK)
 	_small(Vector2(bar.end.x, bar.position.y - 9.0), "%d / %d" % [roundi(state.focus), roundi(state.focus_max)], 22, CREAM, 1.0, INK)
-	_bar(bar, state.focus / state.focus_max, FOCUS)
+	# Appena piena dà un colpo: si gonfia, e un filo chiaro se ne va.
+	var hit: float = _kick * _kick
+	if hit > 0.0:
+		_slab(bar.grow(3.0 + config.focus_kick * (1.0 - _kick) * 2.0), Color(FOCUS.lightened(0.5), 0.7 * _kick), 8.0)
+	_bar(bar.grow_individual(0.0, config.focus_kick * hit * 0.6, 0.0, config.focus_kick * hit * 0.6), state.focus / state.focus_max, FOCUS.lerp(CREAM, hit))
 
 
 func _paint_all_out() -> void:
@@ -46,7 +81,9 @@ func _paint_all_out() -> void:
 	var ready: bool = state.is_all_out_ready() and not state.is_order_given()
 	var share: float = clampf(state.charge / maxf(state.charge_max, 1.0), 0.0, 1.0)
 	if ready:
-		_slab(rect.grow(11.0), Color(GOLD, 0.25), 18.0)
+		var pulse: float = pow(1.0 - fposmod(_beat, 1.0), 2.0) if _is_calling() else 0.0
+		_slab(rect.grow(11.0 + config.all_out_swell * (1.0 - pulse)), Color(GOLD, 0.12 + 0.3 * pulse), 18.0)
+		_slab(rect.grow(6.0 + 3.0 * pulse), Color(GOLD, 0.35 + 0.5 * pulse), 18.0)
 	_slab(rect.grow(4.0), CREAM if ready else INK, 18.0)
 	_slab(rect, Color(0.25, 0.2, 0.08), 18.0)
 	_slab(Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y)), Color(0.86, 0.64, 0.14), 18.0)

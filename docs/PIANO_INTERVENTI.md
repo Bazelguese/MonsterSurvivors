@@ -1,6 +1,6 @@
 # Il turno del boss: gli interventi, e una schermata più viva
 
-*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1, N2 e N3 ("Vai con N3", 2026-12-23); N4 parte col suo ok.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1, N2, N3 e N4 ("Vai con N4", 2026-12-23); N5 parte col suo ok.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 **Una parola nuova.** In chat le abbiamo chiamate "reazioni", ma nel duello "REAZIONE" è già la scritta di Vapore, Fusione e le altre. Qui si chiamano **interventi (scelta mia)**.
 
@@ -297,6 +297,14 @@ Cosa dice: intervenire serve sempre. Con 4 mostri è troppo facile, con 2 è il 
 - mentre l'anello si stringe tutto il resto sta fermo, camera compresa;
 - nessun disegno nuovo da fare: si piegano gli sprite che ci sono, i bordi li disegna il codice;
 - ogni movimento ha la sua forza nei dati, fino a zero.
+
+**Com'è venuto (passo N4: punti 1 e 5).** Dettagli **(scelta mia)**:
+
+- **Il menu** nasce da vicino, quando si sceglie la mossa: una coda del colore della voce parte da davanti ai piedi del mostro, e le voci scattano fuori da lì. Cambiando mostro, scegliendo o tornando indietro, rientra negli stessi piedi. Vale anche per gli interventi, per "su chi?" e per gli ordini.
+- **Il bordo** è dell'elemento del mostro, il colore è della mossa: una mossa di un altro elemento si riconosce subito. Anche i nomi della vista generale hanno il bordo del loro elemento.
+- **Il domatore** non ha un elemento: ha una punta a sciarpa, dorata.
+- **I bordi si agitano** quando il menu si apre o si cambia voce, poi si calmano e si muovono appena. Il Metallo sta fermo.
+- **I riquadri:** trema chi perde vita (non chi viene curato), anche il domatore; l'All-Out pulsa solo quando lo si può lanciare davvero.
 
 ## 7. Come si vedono gli interventi
 

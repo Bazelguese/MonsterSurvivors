@@ -15,14 +15,16 @@ const CARD_LEFT: float = 104.0
 
 ## Quanto è aperta come lastra ogni voce (0-1).
 var _raised: PackedFloat32Array = PackedFloat32Array()
+var _was: int = -1
 
 
 func wanted() -> bool:
 	return state.picks_who()
 
 
+# Scelto chi agisce, i nomi lasciano subito il posto alle sue mosse.
 func _open_time() -> float:
-	return config.fan_open_seconds
+	return config.fan_open_seconds if wanted() else config.fan_fold_seconds
 
 
 func refresh() -> void:
@@ -36,6 +38,10 @@ func refresh() -> void:
 func _live(delta: float) -> void:
 	if not state.picks_who():
 		return
+	if state.fighter != _was:
+		_was = state.fighter
+		_stir = 1.0
+	_run_edges(delta)
 	for row: int in _raised.size():
 		var goal: float = 1.0 if row == state.fighter else 0.0
 		if _raised[row] != goal:
@@ -90,6 +96,7 @@ func _paint_strip(row: int) -> void:
 	_lay(_spot(row))
 	var box: Vector2 = config.roster_row
 	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
+	_edge_tip(config.edge_of(state.fighter_type(row)), rect, 11.0, color, INK, 4.0, row * 0.37)
 	_slab(rect, Color(INK, 0.92 if usable else 0.78), 11.0)
 	_slab(Rect2(rect.position, Vector2(9.0, box.y)), color, 11.0)
 	_title(Vector2(32.0, 11.0), str(row + 1), 31, color.lightened(0.3) if usable else GREY, 0.5)
@@ -104,6 +111,7 @@ func _paint_card(row: int) -> void:
 	var color: Color = state.fighter_color(row)
 	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
 	_slab(rect.grow(8.0), INK, 18.0)
+	_edge_around(config.edge_of(state.fighter_type(row)), rect, 18.0, color, INK, 7.0)
 	_slab(rect, color, 18.0)
 	_slab(Rect2(rect.position + Vector2(80.0, 5.0), Vector2(box.x - 85.0, box.y - 10.0)), CREAM, 17.0)
 	_title(Vector2(40.0, 28.0), str(row + 1), 78, CREAM, 0.5, INK)

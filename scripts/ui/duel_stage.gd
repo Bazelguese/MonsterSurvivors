@@ -54,6 +54,8 @@ signal anchors_changed(boss: Vector2, tamer: Vector2)
 ## Dove si vedono i piedi di chi ha la parola (da 0 a 1 sullo schermo) con
 ## la camera com'è adesso: nome e ventaglio delle mosse ci stanno attaccati.
 signal front_anchor_changed(at: Vector2)
+## La terra appena davanti a chi si guarda, come front_anchor_changed: da lì nasce il ventaglio.
+signal menu_root_changed(at: Vector2)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
 ## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
 signal target_anchor_changed(at: Vector2)
@@ -1839,6 +1841,8 @@ func _emit_front_anchor() -> void:
 	if not at.is_equal_approx(_front_seen):
 		_front_seen = at
 		front_anchor_changed.emit(at)
+		var who: DuelFigure = figure_of(_alone if _alone != EVERYONE else _speaker)
+		menu_root_changed.emit(_camera.unproject_position(feet + _basis.x * who.side * _numbers.menu_from) / get_viewport().get_visible_rect().size)
 
 
 # Dove sta sullo schermo la testa del bersaglio (come _emit_anchors).

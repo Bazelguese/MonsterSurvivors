@@ -313,6 +313,10 @@ const FRAME_SIDE: float = 1.35
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
 
+@export_group("Schermata viva")
+## Il ventaglio nasce così avanti ai piedi di chi agisce (parte della sua altezza).
+@export var menu_from: float = 0.42
+
 @export_group("Interventi")
 ## I colpi del boss quando qualcuno interviene: di fianco, con dentro il bersaglio,
 ## chi lo aiuta e il boss (nei dati guarda il primo posto).

@@ -110,6 +110,9 @@ var fighter: int = -1
 var overview: bool = true
 ## Chi è nel mirino si vede nella scena (se no lo dice la sua casella).
 var threat_in_view: bool = false
+## Da dove nasce il ventaglio: la terra davanti a chi si guarda, in parti dello
+## schermo (INF = non si sa ancora).
+var menu_root: Vector2 = Vector2.INF
 ## La lista è quella dei bersagli ("su chi?"), per la mossa asking.
 var targeting: bool = false
 var asking: String = ""
@@ -232,6 +235,31 @@ func fighter_color(index: int) -> Color:
 	if index < 0 or index >= fighter_count() or setup.fighters[index].monster.primary_type == null:
 		return Color.WHITE
 	return ElectricUi.vivid(setup.fighters[index].monster.primary_type.color)
+
+
+## L'elemento di un mostro (null = il domatore, o chi non ne ha): dice il bordo.
+func fighter_type(index: int) -> TypeData:
+	return setup.fighters[index].monster.primary_type if index >= 0 and index < fighter_count() else null
+
+
+## Una copia da disegnare mentre la scelta di prima rientra: gli elenchi
+## arrivano nuovi a ogni offerta, quindi bastano i riferimenti.
+func frozen() -> DuelHudState:
+	var out: DuelHudState = DuelHudState.new()
+	for title: StringName in _own_names():
+		out.set(title, get(title))
+	return out
+
+
+static var _names_seen: Array[StringName] = []
+
+
+static func _own_names() -> Array[StringName]:
+	if _names_seen.is_empty():
+		for one: Dictionary in (DuelHudState as Script).get_script_property_list():
+			if (one["usage"] as int) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				_names_seen.append(StringName(one["name"]))
+	return _names_seen
 
 
 ## Chi altro può ancora agire: "Fioretto o Lampuro" ("" se nessuno).

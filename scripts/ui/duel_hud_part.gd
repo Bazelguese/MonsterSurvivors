@@ -27,6 +27,11 @@ var _texts: Array[Dictionary] = []
 var _at: Transform2D = Transform2D.IDENTITY
 ## La voce che si sta disegnando (-1 = nessuna).
 var _row: int = -1
+## L'orologio dei bordi, a scatti, e quanto sono agitati (1 = è appena successo
+## qualcosa).
+var _clock: float = 0.0
+var _tick: float = 0.0
+var _stir: float = 0.0
 
 
 func setup(new_state: DuelHudState, new_config: DuelHudConfig) -> void:
@@ -105,6 +110,44 @@ func area() -> Rect2:
 	for line: Dictionary in shown_texts():
 		out = line["rect"] if out.size == Vector2.ZERO else out.merge(line["rect"])
 	return out
+
+
+# --- I bordi degli elementi ---
+
+# Fa andare i bordi: a scatti, e più piano man mano che si calmano.
+func _run_edges(delta: float) -> void:
+	_stir = maxf(_stir - delta / maxf(config.stir_seconds, 0.01), 0.0)
+	_tick += delta
+	var step: float = 1.0 / maxf(config.edge_fps, 1.0)
+	if _tick >= step and _edge_force() > 0.0:
+		_clock += _tick
+		_tick = 0.0
+		queue_redraw()
+
+
+func _edge_force() -> float:
+	return config.edge_motion * lerpf(config.edge_rest, 1.0, _stir)
+
+
+# Il bordo attorno a un riquadro: ink = il filo.
+func _edge_around(edge: DuelEdge, rect: Rect2, skew: float, color: Color, ink: Color, width: float) -> void:
+	if edge != null:
+		DuelEdgeBrush.around(self, edge, rect, skew, color, ink, width, _clock, _edge_force())
+
+
+# La punta di una striscia, sul suo lato sinistro.
+func _edge_tip(edge: DuelEdge, rect: Rect2, skew: float, color: Color, ink: Color, width: float, late: float = 0.0) -> void:
+	if edge == null:
+		return
+	var corners: PackedVector2Array = ElectricUi.shape(rect, skew * 0.5)
+	for paint: Color in ([ink, color] as Array[Color]):
+		DuelEdgeBrush.fringe(self, edge, edge.tip, corners[3], corners[0], edge.tip_depth, paint, width if paint == ink else 0.0, _clock + late, _edge_force())
+
+
+# Da 0 a 1 passando un po' oltre il segno (snap = 0: senza).
+static func _spring(share: float, snap: float) -> float:
+	var t: float = clampf(share, 0.0, 1.0) - 1.0
+	return 1.0 + (snap + 1.0) * t * t * t + snap * t * t
 
 
 # --- Strumenti di disegno ---

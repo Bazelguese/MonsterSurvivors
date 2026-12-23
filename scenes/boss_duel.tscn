@@ -155,6 +155,7 @@ music_on_start = false
 [connection signal="hits_shown" from="DuelStage" to="AttackEffects" method="on_enemies_hit"]
 [connection signal="anchors_changed" from="DuelStage" to="Ui/DuelHud" method="on_anchors_changed"]
 [connection signal="front_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_front_anchor_changed"]
+[connection signal="menu_root_changed" from="DuelStage" to="Ui/DuelHud" method="on_menu_root_changed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
 [connection signal="tilt_changed" from="DuelStage" to="VolumeEffects" method="on_camera_tilt_changed"]

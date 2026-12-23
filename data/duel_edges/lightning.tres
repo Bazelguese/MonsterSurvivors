@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelEdge" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_edge.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="type"]
+
+[resource]
+script = ExtResource("1")
+type = ExtResource("type")
+side = PackedVector2Array(0, 0, 0.06, 0.62, 0.13, 0.36, 0.24, 1, 0.33, 0.3, 0.41, 0.66, 0.49, 0.24, 0.62, 0.92, 0.7, 0.34, 0.79, 0.7, 0.86, 0.26, 0.95, 0.52, 1, 0)
+tip = PackedVector2Array(0, 0, 0.12, 0.8, 0.34, 0.3, 0.56, 1, 0.72, 0.3, 0.9, 0.62, 1, 0)
+rim = PackedVector2Array(0, 0, 0.12, 0.8, 0.25, 0.1, 0.4, 1, 0.55, 0.15, 0.7, 0.7, 0.84, 0.1, 1, 0)
+side_depth = 58.0
+tip_depth = 34.0
+rim_depth = 7.0
+rim_step = 92.0
+sway = 0.32
+pace = 9.0
+ripple = 0.0
+jumpy = true

@@ -69,6 +69,12 @@ func _squad(count: int) -> DuelSetup:
 			fighter.monster = FOURTH
 		fighter.stage = 3
 		fighters.append(fighter)
+	# Per fotografare i bordi degli altri elementi: --with=medusa,lumaca,...
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--with="):
+			var files: PackedStringArray = arg.trim_prefix("--with=").split(",")
+			for i: int in mini(count, files.size()):
+				fighters[i].monster = load("res://data/monsters/%s.tres" % files[i]) as MonsterData
 	setup.fighters = fighters
 	return setup
 
@@ -400,6 +406,8 @@ func _check_all_moves() -> void:
 		for i: int in 3:
 			while _hud.state.fighter != i:
 				_press(&"move_right")
+			# Il ventaglio nuovo esce dai piedi del mostro: si legge quando è al suo posto.
+			await _settle(20)
 			for step: int in _hud.state.names.size():
 				_press(&"move_down")
 				await _settle(10)

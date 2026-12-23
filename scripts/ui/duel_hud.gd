@@ -117,8 +117,11 @@ func _ready() -> void:
 	_add_part("boss", DuelBossPlate.new())
 	_add_part("eye", DuelThreatEye.new())
 	_add_part("chips", DuelBossChips.new())
+	var tail: DuelMenuTail = DuelMenuTail.new()
+	_add_part("tail", tail)
 	_add_part("name", DuelNameTag.new())
-	_add_part("fan", DuelFan.new())
+	tail.fan = DuelFan.new()
+	_add_part("fan", tail.fan)
 	_add_part("roster", DuelRoster.new())
 	_add_part("squad", DuelSquadStrip.new())
 	_add_part("meters", DuelMeters.new())
@@ -967,6 +970,12 @@ func on_target_anchor_changed(at: Vector2) -> void:
 ## guarda. Le scritte su di lui nascono lì sopra.
 func on_front_anchor_changed(at: Vector2) -> void:
 	_speaker_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.24, 0.28, 0.6))
+
+
+## Da collegare al segnale menu_root_changed della scena: la terra davanti a chi
+## si guarda. Il ventaglio nasce da lì.
+func on_menu_root_changed(at: Vector2) -> void:
+	state.menu_root = at
 
 
 # --- Scritte volanti, bande, risultato ---

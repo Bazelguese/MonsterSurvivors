@@ -5,6 +5,8 @@ extends DuelHudPart
 ## le altre sono strisce scure con numero, nome, danno, costo e un segno solo.
 ## Per "su chi?" ci sono i bersagli al posto delle mosse; nel turno del boss i
 ## modi di intervenire, e ognuno dice già come finirà.
+## Nasce dai piedi di chi agisce, col bordo del suo elemento (DuelEdge), e quando
+## la scelta passa ad altri ci rientra; la coda la disegna DuelMenuTail.
 ## Ogni voce si disegna attorno al centro del suo bordo sinistro.
 
 const TAG_SIZE: int = 18
@@ -22,6 +24,16 @@ const CARD_RIGHT: float = 34.0
 var _raised: PackedFloat32Array = PackedFloat32Array()
 ## Di chi è il ventaglio che si vede: se cambia, si riapre.
 var _whose: Array = []
+## La scelta com'era all'ultimo cambio, e quella che sta rientrando nei piedi del
+## mostro di prima (con le sue voci aperte), e quanto manca (1-0).
+var _last: DuelHudState
+var _last_raised: PackedFloat32Array = PackedFloat32Array()
+var _old: DuelHudState
+var _old_raised: PackedFloat32Array = PackedFloat32Array()
+var _fold: float = 0.0
+## Quella che si sta disegnando adesso rientra.
+var _folding: bool = false
+var _was_cursor: int = -1
 
 
 func wanted() -> bool:
@@ -34,28 +46,34 @@ func _open_time() -> float:
 
 func refresh() -> void:
 	super()
-	var whose: Array = [state.fighter, state.targeting, state.helping, state.ordering, state.overview]
-	if state.is_choosing() and whose != _whose:
+	var whose: Array = [state.fighter, state.targeting, state.helping, state.ordering] if wanted() else []
+	if whose != _whose:
 		_whose = whose
+		if _last != null and _open > 0.3:
+			_old = _last
+			_old_raised = _last_raised
+			_fold = 1.0
+		_last = null
 		_open = 0.0
-		modulate.a = 0.0
-		_raised.clear()
-	if _raised.size() != state.names.size() and state.is_choosing():
+		# Un elenco nuovo: quello di prima serve a chi rientra.
+		_raised = PackedFloat32Array()
+		_stir = 1.0
+	if not wanted():
+		return
+	if _raised.size() != state.names.size():
 		_raised.resize(state.names.size())
 		_raised.fill(0.0)
 		_raised[state.cursor] = 1.0
-	_place()
+	if state.cursor != _was_cursor:
+		_was_cursor = state.cursor
+		_stir = 1.0
+	_last = state.frozen()
+	_last_raised = _raised
 
 
 func _opening() -> void:
-	_place()
-
-
-func _place() -> void:
-	if config == null:
-		return
-	var at: Vector2 = Vector2(config.fan_room.position.x, maxf(config.fan_room.get_center().y - _height() * 0.5, config.fan_room.position.y))
-	position = at - Vector2((1.0 - smoothstep(0.0, 1.0, _open)) * 90.0, 0.0)
+	# Si vede subito: a nascere piano ci pensano le voci.
+	modulate.a = 1.0 if _open > 0.0 or _fold > 0.0 else 0.0
 
 
 # Quanto è alto il ventaglio: una carta e le altre strisce.
@@ -64,29 +82,111 @@ func _height() -> float:
 
 
 func _live(delta: float) -> void:
-	if not state.is_choosing():
+	if _fold > 0.0:
+		_fold = maxf(_fold - delta / maxf(config.fan_fold_seconds, 0.01), 0.0)
+		if _fold <= 0.0:
+			_old = null
+			_opening()
+		queue_redraw()
+	if not wanted():
 		return
-	var moved: bool = false
+	_run_edges(delta)
 	for row: int in _raised.size():
 		var goal: float = 1.0 if row == state.cursor else 0.0
 		if _raised[row] != goal:
 			_raised[row] = move_toward(_raised[row], goal, delta / maxf(config.cursor_seconds, 0.01))
-			moved = true
-	if moved:
-		queue_redraw()
+			queue_redraw()
+
+
+func _draw() -> void:
+	super()
+	if _old == null or _fold <= 0.0:
+		return
+	# Il ventaglio di prima: stesso disegno, coi dati di allora; non si legge più.
+	var now: Array = [state, _raised, _texts]
+	state = _old
+	_raised = _old_raised
+	_texts = []
+	_folding = true
+	_paint()
+	_folding = false
+	state = now[0]
+	_raised = now[1]
+	_texts = now[2]
 
 
 # Il centro del bordo sinistro di una voce e di quanti gradi è girata: a
 # ventaglio, con quelle in mezzo più avanti.
 func _spot(row: int) -> Array:
-	var y: float = 0.0
+	var room: Rect2 = config.fan_room
+	var y: float = maxf(room.get_center().y - _height() * 0.5, room.position.y)
 	for k: int in row:
 		y += lerpf(config.row_size.y, config.card_size.y, _raised[k]) + config.row_gap
 	y += lerpf(config.row_size.y, config.card_size.y, _raised[row]) * 0.5
 	var half: float = maxf((_raised.size() - 1) * 0.5, 0.5)
 	var off: float = row - (_raised.size() - 1) * 0.5
 	var flat: float = 1.0 - _raised[row] * 0.7
-	return [Vector2(-config.fan_curve * pow(off / half, 2.0) * flat, y), off * config.fan_turn * flat]
+	return [Vector2(room.position.x - config.fan_curve * pow(off / half, 2.0) * flat, y), off * config.fan_turn * flat]
+
+
+# Quanto è uscita una voce dai piedi del mostro (0-1, e un po' oltre).
+func _out(row: int) -> float:
+	if _folding:
+		return _fold * _fold
+	var from: float = config.fan_wait + config.fan_stagger * absi(row - state.cursor)
+	return _spring((_open - from) / maxf(1.0 - config.fan_wait - config.fan_stagger * maxi(_raised.size() - 1, 0), 0.05), config.fan_snap)
+
+
+# Da qui si disegna una voce: al suo posto, o in strada dai piedi del mostro.
+func _lay_row(row: int, grow: float = 1.0) -> void:
+	var spot: Array = _spot(row)
+	var out: float = _out(row)
+	if is_equal_approx(out, 1.0):
+		_lay(spot[0], spot[1], grow)
+		return
+	_lay(_root().lerp(spot[0], out), lerpf(-14.0, spot[1], out), maxf(grow * out, 0.001))
+
+
+# I piedi di chi si guarda, in pixel. Finché la scena non li dice, accanto al ventaglio.
+func _root() -> Vector2:
+	if not state.menu_root.is_finite():
+		return config.fan_room.position + Vector2(-200.0, config.fan_room.size.y)
+	return (state.menu_root * size).clamp(Vector2(0.0, size.y * 0.5), Vector2(config.fan_room.position.x - 120.0, config.tail_lowest))
+
+
+## Le code da disegnare: [da dove, fin dove, colore, quanto è cresciuta].
+func tails() -> Array[Array]:
+	var out: Array[Array] = []
+	if _old != null and _fold > 0.0:
+		var now: Array = [state, _raised]
+		state = _old
+		_raised = _old_raised
+		out.append(_tail(_fold))
+		state = now[0]
+		_raised = now[1]
+	if wanted() and _open > 0.0 and _raised.size() == state.names.size():
+		out.append(_tail(clampf(_open / maxf(config.fan_wait * 2.0, 0.05), 0.0, 1.0)))
+	return out
+
+
+func _tail(share: float) -> Array:
+	# Scorrendo le voci la coda va da una carta all'altra insieme a loro.
+	var end: Vector2 = Vector2.ZERO
+	var whole: float = 0.0
+	for row: int in _raised.size():
+		end += (_spot(row)[0] as Vector2) * _raised[row]
+		whole += _raised[row]
+	end = end / whole if whole > 0.0 else _spot(state.cursor)[0]
+	return [_root(), end + Vector2(20.0, 0.0), _tint(state.cursor), share]
+
+
+# Il colore di una voce, spento se non si può scegliere.
+func _tint(row: int) -> Color:
+	return state.row_color(row) if state.is_usable(row) else GREY.darkened(0.3)
+
+
+func _edge() -> DuelEdge:
+	return config.edge_of(state.fighter_type(state.fighter))
 
 
 ## Il rettangolo di una voce sullo schermo.
@@ -118,8 +218,7 @@ func _paint() -> void:
 
 func _paint_strip(row: int) -> void:
 	_row = row
-	var spot: Array = _spot(row)
-	_lay(spot[0], spot[1])
+	_lay_row(row)
 	var box: Vector2 = config.row_size
 	var usable: bool = state.is_usable(row)
 	var lit: bool = state.is_lit(row)
@@ -128,6 +227,7 @@ func _paint_strip(row: int) -> void:
 	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
 	if lit:
 		_slab(rect.grow(4.0), GOLD, 10.0)
+	_edge_tip(_edge(), rect, 10.0, color, GOLD if lit else INK, 4.0, row * 0.37)
 	_slab(rect, Color(INK, 0.92 if usable else 0.78), 10.0)
 	_slab(Rect2(rect.position, Vector2(9.0, box.y)), color, 10.0)
 	_title(Vector2(30.0, 10.0), str(row + 1), 29, color.lightened(0.3) if usable else GREY, 0.5)
@@ -224,13 +324,14 @@ func _tags_width(parts: Array[Array], text_size: int) -> float:
 
 func _paint_card(row: int) -> void:
 	_row = row
-	var spot: Array = _spot(row)
-	_lay(spot[0], spot[1], lerpf(0.92, 1.0, _raised[row]))
+	_lay_row(row, lerpf(0.92, 1.0, _raised[row]))
 	var box: Vector2 = config.card_size
 	var usable: bool = state.is_usable(row)
-	var color: Color = state.row_color(row) if usable else GREY.darkened(0.3)
+	var color: Color = _tint(row)
 	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
-	_slab(rect.grow(8.0), GOLD if state.is_lit(row) else INK, 20.0)
+	var ink: Color = GOLD if state.is_lit(row) else INK
+	_slab(rect.grow(8.0), ink, 20.0)
+	_edge_around(_edge(), rect, 20.0, color, ink, 7.0)
 	_slab(rect, color, 20.0)
 	_slab(Rect2(rect.position + Vector2(84.0, 5.0), Vector2(box.x - 89.0, box.y - 10.0)), CREAM if usable else Color(0.78, 0.77, 0.8), 19.0)
 	_title(Vector2(41.0, 32.0), str(row + 1), 88, CREAM, 0.5, INK)

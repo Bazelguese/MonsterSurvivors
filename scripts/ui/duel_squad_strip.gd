@@ -10,6 +10,13 @@ const TAG_SIZE: int = 17
 const TARGET_COLOR: Color = Color(1.0, 0.3, 0.42)
 
 var _blink: float = 0.0
+## Per casella: quanto è alzata (0-1), quanto le resta da tremare (1-0), e la
+## vita che aveva.
+var _lift: PackedFloat32Array = PackedFloat32Array()
+var _shake: PackedFloat32Array = PackedFloat32Array()
+var _had: PackedFloat32Array = PackedFloat32Array()
+## Quali caselle vanno alzate: lo dice il disegno.
+var _lit: PackedByteArray = PackedByteArray()
 
 
 ## Dove sta la casella index (dopo l'ultimo mostro, quella del domatore).
@@ -21,9 +28,57 @@ func area() -> Rect2:
 	return cell_rect(0).merge(cell_rect(state.fighter_count()))
 
 
+## Quanto è spostata adesso una casella: alzata, o scossa da un colpo.
+func cell_offset(index: int) -> Vector2:
+	if index >= _lift.size():
+		return Vector2.ZERO
+	var out: Vector2 = Vector2(0.0, -config.cell_lift * _spring(_lift[index], config.lift_snap if _lit[index] == 1 else 0.0))
+	# Mentre l'anello si stringe sta tutto fermo.
+	if state.ring < 0 and _shake[index] > 0.0:
+		var beat: float = TAU * config.shake_beat * config.shake_seconds * (1.0 - _shake[index])
+		out += Vector2(cos(beat), 0.45 * sin(beat * 1.3)) * config.shake_pixels * _shake[index] * _shake[index]
+	return out
+
+
+# Chi ha perso vita da prima: la sua casella trema.
+func refresh() -> void:
+	super()
+	if state == null or state.setup == null:
+		return
+	var count: int = state.fighter_count() + 1
+	if _lift.size() != count:
+		_lift.resize(count)
+		_lift.fill(0.0)
+		_shake.resize(count)
+		_shake.fill(0.0)
+		_lit.resize(count)
+		_lit.fill(0)
+		_had.resize(count)
+		_had.fill(0.0)
+	for i: int in count:
+		var life: float = float(state.tamer_hp) if i == count - 1 else (state.life.get(i, Vector2.ZERO) as Vector2).x
+		if life < _had[i] - 0.01:
+			_shake[i] = 1.0
+		_had[i] = life
+
+
+# Alza, abbassa e scuote le caselle.
+func _move_cells(delta: float) -> void:
+	for i: int in _lift.size():
+		var goal: float = float(_lit[i])
+		if _lift[i] != goal:
+			# Con l'anello che si stringe ci va subito, e resta ferma.
+			_lift[i] = goal if state.ring >= 0 else move_toward(_lift[i], goal, delta / maxf(config.lift_seconds, 0.01))
+			queue_redraw()
+		if _shake[i] > 0.0 and state.ring < 0:
+			_shake[i] = maxf(_shake[i] - delta / maxf(config.shake_seconds, 0.01), 0.0)
+			queue_redraw()
+
+
 # La vita che si perderebbe lampeggia finché si sceglie chi interviene; l'occhio
 # batte.
 func _live(delta: float) -> void:
+	_move_cells(delta)
 	if state.helping or shows_eye(state.threat):
 		_blink += delta
 		queue_redraw()
@@ -41,8 +96,9 @@ func _paint() -> void:
 # preso di mira). Torna il punto da cui si disegna il resto.
 func _cell(index: int, color: Color, lit: bool, off: bool) -> Vector2:
 	var rect: Rect2 = cell_rect(index)
-	if lit:
-		rect.position.y -= config.cell_lift
+	if index < _lit.size():
+		_lit[index] = 1 if lit else 0
+	rect.position += cell_offset(index)
 	_slab(rect.grow(4.0), Color(color, 0.95) if lit else INK, 14.0)
 	_slab(rect, ElectricUi.dim(color).darkened(0.25) if lit else Color(0.09, 0.08, 0.17, 0.94), 14.0)
 	_slab(Rect2(rect.position + Vector2(-4.0, rect.size.y - 6.0), Vector2(rect.size.x, 6.0)), GREY.darkened(0.4) if off else color, 2.0)

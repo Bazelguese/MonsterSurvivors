@@ -30,6 +30,42 @@ extends Resource
 @export var roster_row: Vector2 = Vector2(560.0, 46.0)
 @export var roster_gap: float = 11.0
 
+@export_group("Schermata viva (docs/PIANO_INTERVENTI.md, sezione 6)")
+## Un bordo per elemento; l'ultimo senza elemento è quello del domatore.
+@export var edges: Array[DuelEdge] = []
+## Quanto si muovono i bordi (0 = fermi del tutto): quando succede qualcosa vanno
+## a piena forza, poi in stir_seconds calmano fino a edge_rest. A scatti,
+## edge_fps volte al secondo, come un disegno animato.
+@export_range(0.0, 2.0, 0.05) var edge_motion: float = 1.0
+@export_range(0.0, 1.0, 0.05) var edge_rest: float = 0.3
+@export var stir_seconds: float = 0.7
+@export var edge_fps: float = 12.0
+## La coda dai piedi del mostro alla carta: quanto è larga dove arriva, quanto va
+## avanti mentre sale (parte della strada), e fin dove può partire in basso.
+@export var tail_width: float = 74.0
+@export_range(0.0, 1.0, 0.05) var tail_bend: float = 0.4
+@export var tail_lowest: float = 1010.0
+## Il ventaglio scatta fuori dai piedi: di quanto passa il segno prima di
+## fermarsi (0 = niente), quando partono le voci e quanto dopo l'altra ognuna
+## (parti dell'apertura). In quanto rientra quello di prima.
+@export_range(0.0, 3.0, 0.1) var fan_snap: float = 1.2
+@export_range(0.0, 0.9, 0.05) var fan_wait: float = 0.2
+@export_range(0.0, 0.3, 0.01) var fan_stagger: float = 0.07
+@export var fan_fold_seconds: float = 0.13
+## Le caselle: quanto trema chi perde vita (pixel), per quanto, e quante volte al
+## secondo; in quanto si alza quella di chi agisce, e di quanto passa il segno.
+@export var shake_pixels: float = 13.0
+@export var shake_seconds: float = 0.4
+@export var shake_beat: float = 13.0
+@export var lift_seconds: float = 0.24
+@export_range(0.0, 3.0, 0.1) var lift_snap: float = 2.0
+## Il colpo della barra del Focus quando si riempie: quanto cresce (pixel) e dura.
+@export var focus_kick: float = 9.0
+@export var focus_kick_seconds: float = 0.5
+## L'All-Out pronto: quanti battiti al secondo, e di quanto si allarga (pixel).
+@export var all_out_beat: float = 1.1
+@export var all_out_swell: float = 9.0
+
 @export_group("Nome da vicino")
 @export var name_at: Vector2 = Vector2(56.0, 728.0)
 @export var name_width: float = 400.0
@@ -121,3 +157,14 @@ extends Resource
 ## Le righe di velocità e la grandezza del titolo.
 @export var cut_lines: int = 26
 @export var cut_title_size: int = 150
+
+
+## Il bordo di un elemento (null = il domatore, o chi non ne ha uno suo).
+func edge_of(type: TypeData) -> DuelEdge:
+	var plain: DuelEdge = null
+	for edge: DuelEdge in edges:
+		if edge.type == type:
+			return edge
+		if edge.type == null:
+			plain = edge
+	return plain

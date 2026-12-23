@@ -4091,3 +4091,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Attacco speciale**: il boss si carica prima che si scelga, il cielo resta scuro finché non attacca o va a terra; il colpo è uno solo, enorme, con le fauci che si chiudono sul domatore insieme all'anello.
 - **Regole e numeri del duello non sono cambiati**: solo la scena. Prova nuova `scenes/tests/test_duel_help_scenes.tscn` (tutte le 90 mosse, con 2, 3 e 4 mostri).
 - **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi N4 (il menu che nasce dal mostro), col suo ok.
+
+## 2026-12-23 — Duello: la schermata viva (passo N4)
+
+- **Fatto**: il menu delle mosse nasce dai piedi del mostro, con una coda del suo colore, e quando si cambia mostro rientra lì mentre il nuovo scatta fuori. Ogni elemento ha il suo bordo (fiamme, onda, blocchi rotti, spine, tagli, zigzag, angoli netti, gocce); il domatore ha una punta a sciarpa. Anche i nomi della vista generale hanno il bordo del loro elemento.
+- **I riquadri scattano**: trema la casella di chi perde vita, quella di chi agisce sale con uno scatto, la barra del Focus dà un colpo quando si riempie, l'All-Out pulsa quando si può lanciare. Con l'anello che si stringe sta tutto fermo.
+- **Dati**: bordi in `data/duel_edges/`, forze e tempi in `data/config/duel_hud.tres` (ognuno si può portare a zero). Prova nuova `scenes/tests/test_duel_live.tscn`.
+- **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi N5 (il boss che minaccia, gli umori dei mostri), col suo ok.

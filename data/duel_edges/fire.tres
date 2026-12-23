@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DuelEdge" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_edge.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="type"]
+
+[resource]
+script = ExtResource("1")
+type = ExtResource("type")
+side = PackedVector2Array(0, 0, -0.03, 0.3, 0.08, 0.55, 0.23, 0.8, 0.19, 0.5, 0.22, 0.3, 0.3, 0.45, 0.4, 0.75, 0.56, 1, 0.51, 0.66, 0.52, 0.38, 0.6, 0.5, 0.77, 0.78, 0.73, 0.5, 0.76, 0.27, 0.86, 0.4, 1.05, 0.62, 1, 0.3, 1, 0)
+tip = PackedVector2Array(0, 0, -0.1, 0.35, 0.2, 0.62, 0.62, 0.72, 0.45, 0.4, 0.6, 0.45, 1.1, 1, 0.98, 0.4, 1, 0)
+rim = PackedVector2Array(0, 0, 0.12, 0.3, 0.34, 1, 0.32, 0.35, 0.45, 0.15, 0.6, 0.35, 0.8, 0.75, 0.78, 0.25, 1, 0)
+side_depth = 62.0
+tip_depth = 36.0
+rim_depth = 7.0
+rim_step = 84.0
+sway = 0.3
+pace = 1.6
+ripple = 1.4
