@@ -154,7 +154,7 @@ static func _check_covered(map: MapData, tops: PackedFloat32Array) -> Result:
 	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind != MapObstacle.Kind.ROCK:
 			continue
-		for point: Vector2 in _along(obstacle.points, COVER_STEP):
+		for point: Vector2 in along(obstacle.points, COVER_STEP):
 			var nearest: float = INF
 			for i: int in map.look.rock_count():
 				if tops[i] > map.limits.max_decor_height:
@@ -393,8 +393,8 @@ static func _base_outline(mesh: Mesh) -> PackedVector3Array:
 	return outline
 
 
-## Un punto ogni `step` lungo la spezzata, estremi compresi.
-static func _along(points: PackedVector2Array, step: float) -> PackedVector2Array:
+## Un punto ogni `step` lungo la spezzata, estremi compresi (serve anche a MapChecksView).
+static func along(points: PackedVector2Array, step: float) -> PackedVector2Array:
 	var found := PackedVector2Array([points[0]])
 	var left: float = step
 	for i: int in points.size() - 1:

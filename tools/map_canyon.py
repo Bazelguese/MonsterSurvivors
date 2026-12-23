@@ -777,8 +777,11 @@ SILHOUETTE_ENEMY = "#8e5bd0"
 SILHOUETTE_ALPHA = 0.6
 # Cio' che copre deve stare almeno tanto piu' vicino alla camera della figura (unita'),
 # se no niente sagoma: un piede che affonda nel pendio, un ciuffo o un sasso proprio
-# davanti coprono e basta, come senza sagome. E' la distanza a cui la decorazione piu' alta
-# del campo (MAX_DECOR) copre ancora un piede dalla vista piu' bassa, la rincorsa a 30 gradi.
+# davanti coprono e basta, come senza sagome. Il valore e' scelto per prova: su 600 viste
+# del campo (100 punti, due viste, tre girate) le sagome fuori posto comparivano in 161
+# senza margine e in 64 con 0.6, tutte vicino a rocce vere. Non basta per ogni decorazione:
+# la piu' alta del campo (MAX_DECOR, 0.4) copre un piede, dalla rincorsa a 30 gradi, fino
+# a 0.4 / sin 30 = 0.8 di profondita' (0.69 lungo il terreno).
 SILHOUETTE_MARGIN = 0.6
 
 

@@ -18,7 +18,8 @@ const CONTRAST_SPOTS: Dictionary[String, Vector2] = {"bordo_nord": Vector2(38.0,
 ## (il vuoto oltre la mappa); quanta è coperta da pietre che stanno fra la camera e il
 ## punto guardato, in tutto e nel quarto in basso; la luminosità media di tutto ciò che
 ## non è cielo, col filtro, nell'atmosfera con cui si parte; quanto l'occhio sta sopra il
-## terreno e le rocce che ha sotto (0 o meno: ci è dentro), e di quanto si è alzato.
+## terreno e sopra il tetto di terreno e rocce che ha sotto (0 o meno: ci è dentro), e di
+## quanto si è alzato. Le viste sono quelle di orbit_shots: negli otto versi.
 static func orbit(view: MapViewTest, grab: Callable) -> void:
 	var map: MapData = view.map
 	var mood: MapMood = map.look.moods[view.first_mood()]
@@ -28,12 +29,13 @@ static func orbit(view: MapViewTest, grab: Callable) -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = MEASURE_SHADER
 	paint.set_shader_parameter(&"near_color", NEAR_COLOR)
-	var tops: Dictionary[Vector2i, float] = MapChecksView.rock_tops(map)
 	view.figures().visible = false
 	var most_sky: float = 0.0
 	var most_rocks: float = 0.0
+	var most_low_rocks: float = 0.0
+	var brightest: float = 0.0
 	var closest: float = INF
-	print("Misura del giro, atmosfera %s: posto | verso | inclinazione | cielo | pietre davanti (nel quarto in basso) | luminosità del terreno | occhio sopra terra, sopra le rocce, alzato di" % mood.label)
+	print("Misura del giro, atmosfera %s: posto | verso | inclinazione | cielo | pietre davanti (nel quarto in basso) | luminosità del terreno | occhio sopra terra, sopra il tetto di terreno e rocce, alzato di" % mood.label)
 	var shots: Array[Dictionary] = view.orbit_shots()
 	for shot: Dictionary in shots:
 		view.look_orbit(shot)
@@ -50,16 +52,18 @@ static func orbit(view: MapViewTest, grab: Callable) -> void:
 		view.filter().visible = true
 		var shares: Vector4 = _shares(parts, await grab.call())
 		var above: float = eye.y - map.shape.height_at(Vector2(eye.x, eye.z))
-		var above_rock: float = eye.y - tops.get(Vector2i(floori(eye.x), floori(eye.z)), -INF)
+		var above_roof: float = eye.y - map.shape.roof_at(Vector2(eye.x, eye.z))
 		most_sky = maxf(most_sky, shares.x)
 		most_rocks = maxf(most_rocks, shares.y)
-		closest = minf(closest, minf(above, above_rock))
-		print("giro | %s | %s | %.0f° | %.1f%% | %.1f%% (%.1f%%) | %.3f | %.2f, %s, %.2f" % [shot["name"],
+		most_low_rocks = maxf(most_low_rocks, shares.z)
+		closest = minf(closest, above_roof)
+		brightest = maxf(brightest, shares.w)
+		print("giro | %s | %s | %.0f° | %.1f%% | %.1f%% (%.1f%%) | %.3f | %.2f, %.2f, %.2f" % [shot["name"],
 				MapViewTest.heading(shot["turn"]), shot["tilt"], shares.x * 100.0, shares.y * 100.0,
-				shares.z * 100.0, shares.w, above,
-				"%.2f" % above_rock if is_finite(above_rock) else "nessuna", view.shown_lift()])
-	print("Misura del giro: %d viste; cielo al massimo %.1f%%, pietre davanti al massimo %.1f%%, occhio sempre almeno a %.2f da terra e rocce." % [
-			shots.size(), most_sky * 100.0, most_rocks * 100.0, closest])
+				shares.z * 100.0, shares.w, above, above_roof, view.shown_lift()])
+	view.look_orbit({"at": map.shape.start, "turn": 0.0, "tilt": view.camera_config.tilt_degrees})
+	print("Misura del giro: %d viste; cielo al massimo %.1f%%, pietre davanti al massimo %.1f%% (nel quarto in basso %.1f%%), terreno chiaro al massimo %.3f, occhio sempre almeno a %.2f dal tetto di terreno e rocce." % [
+			shots.size(), most_sky * 100.0, most_rocks * 100.0, most_low_rocks * 100.0, brightest, closest])
 
 
 ## Di una vista: quota di cielo, di pietre davanti, di pietre davanti nella fascia bassa, e
@@ -85,9 +89,10 @@ static func _shares(parts: Image, shown: Image) -> Vector4:
 			luma / 255.0 / maxf(pixels - sky, 1.0))
 
 
-## Quanto le creature sono più chiare del terreno, punto per punto, con la stessa misura
-## del controllo "risalto": vista classica, verso nord, filtro acceso. Fra parentesi
-## una per una, nell'ordine dei mostri delle figure; "?" = non si vede.
+## Quanto le creature sono più chiare del terreno, punto per punto e negli otto versi,
+## con la stessa misura del controllo "risalto" (che guarda solo dalla partenza verso
+## nord): vista classica, filtro acceso. Fra parentesi una per una, nell'ordine dei mostri
+## delle figure; "?" = non si vede. In fondo, per ogni atmosfera, dove risaltano meno.
 static func contrast(view: MapViewTest, grab: Callable) -> void:
 	var map: MapData = view.map
 	var today: MapChecksView.Contrast = await MapChecksView.contrast_today(view)
@@ -95,15 +100,32 @@ static func contrast(view: MapViewTest, grab: Callable) -> void:
 	var points: Array[Dictionary] = view.tour_points()
 	for spot_name: String in CONTRAST_SPOTS:
 		points.append({"name": spot_name, "at": CONTRAST_SPOTS[spot_name]})
+	var least: PackedFloat32Array = PackedFloat32Array()
+	var least_at: PackedStringArray = PackedStringArray()
+	least.resize(map.look.moods.size())
+	least.fill(INF)
+	least_at.resize(map.look.moods.size())
 	for point: Dictionary in points:
-		view.look(point["at"], MapViewTest.View.CLASSIC, 0.0)
-		var masks: Array[Image] = await MapChecksView.creature_masks(view.figures(), view.filter(), grab)
-		var moods: PackedStringArray = PackedStringArray()
-		for mood: MapMood in map.look.moods:
-			view.terrain().show_mood(mood)
-			moods.append("%s %s" % [mood.label, _told(await MapChecksView.contrast_of(view.figures(), masks, grab))])
 		var at: Vector2 = point["at"]
-		print("risalto | %s (%.0f, %.0f) | %s" % [point["name"], at.x, at.y, " | ".join(moods)])
+		for turn: float in MapViewTest.ORBIT_TURNS:
+			view.look(at, MapViewTest.View.CLASSIC, turn)
+			var masks: Array[Image] = await MapChecksView.creature_masks(view.figures(), view.filter(), grab)
+			var moods: PackedStringArray = PackedStringArray()
+			var place: String = "%s (%.0f, %.0f) verso %s" % [point["name"], at.x, at.y, MapViewTest.heading(turn)]
+			for index: int in map.look.moods.size():
+				view.terrain().show_mood(map.look.moods[index])
+				var here: MapChecksView.Contrast = await MapChecksView.contrast_of(view.figures(), masks, grab)
+				moods.append("%s %s" % [map.look.moods[index].label, _told(here)])
+				if here.is_measured() and here.gap() < least[index]:
+					least[index] = here.gap()
+					least_at[index] = place
+			print("risalto | %s | %s" % [place, " | ".join(moods)])
+	var summary: PackedStringArray = PackedStringArray()
+	for index: int in map.look.moods.size():
+		summary.append("%s %+.3f in %s" % [map.look.moods[index].label, least[index], least_at[index]])
+	print("Misura del risalto: %d viste (%d punti, %d versi); dove le tre creature si vedono tutte, il risalto più basso: %s." % [
+			points.size() * MapViewTest.ORBIT_TURNS.size(), points.size(), MapViewTest.ORBIT_TURNS.size(),
+			"; ".join(summary)])
 	view.figures().show_monsters_only(false)
 	view.terrain().apply_mood(map.look.default_mood)
 

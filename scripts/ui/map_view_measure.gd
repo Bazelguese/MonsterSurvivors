@@ -35,13 +35,22 @@ static func mean_difference(image: Image, other: Image) -> float:
 
 ## Quanti pixel sono del colore del vuoto (magenta pieno).
 static func count_void(image: Image) -> int:
+	return void_pixels(image).size()
+
+
+## Quali pixel sono del colore del vuoto: il loro numero d'ordine, riga dopo riga.
+static func void_pixels(image: Image) -> PackedInt32Array:
 	var bytes: PackedByteArray = image.get_data()
-	var count: int = 0
-	# Il verde a zero è raro: si guardano rosso e blu solo lì.
-	for at: int in range(1, bytes.size(), 3):
-		if bytes[at] == 0 and bytes[at - 1] == 255 and bytes[at + 1] == 255:
-			count += 1
-	return count
+	var found := PackedInt32Array()
+	# Un rosso pieno è raro: si salta dall'uno all'altro, e solo lì si guardano verde e blu.
+	var at: int = bytes.find(255)
+	while at >= 0:
+		if at % 3 == 0 and bytes[at + 1] == 0 and bytes[at + 2] == 255:
+			found.append(at / 3)
+			at = bytes.find(255, at + 3)
+		else:
+			at = bytes.find(255, at + 1)
+	return found
 
 
 ## Quanti pixel di un'immagine stanno dentro una sfumatura morbida (vedi SOFT_GAP).

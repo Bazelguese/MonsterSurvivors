@@ -2,7 +2,8 @@ class_name MapChecksView
 extends RefCounted
 ## I controlli della vetrina stessa (map_view_test.gd, che li conta e li stampa): le
 ## figure di prova, i tasti, dove ci si ferma, la camera che non finisce sotto terra e
-## quanto le creature risaltano sul terreno. Usano l'esito di MapChecksRocks.
+## quanto le creature risaltano sul terreno. Usano l'esito di MapChecksRocks. Quelli
+## delle sagome stanno in MapChecksSilhouette.
 
 ## I piedi di una figura stanno sul terreno entro tanto (unità).
 const FEET_TOLERANCE: float = 0.02
@@ -25,10 +26,11 @@ const TIME_TOLERANCE: float = 0.05
 const ORBIT_SECONDS: float = 5.0
 ## Chi sta quasi sulla stessa verticale del domatore può guardare di qua o di là (pixel).
 const SIDE_SLACK: float = 2.0
-## La camera: ogni quanto si mette il punto guardato (unità), e i due punti dove
-## finiva sotto terra (x, z, girata), dalla vista del Focus.
+## La camera: ogni quanto si mette il punto guardato (unità), dentro il campo e lungo la
+## linea su cui ci si ferma; e per quanto si cammina dalla partenza (secondi: basta per
+## arrivare al bordo più lontano).
 const SWEEP_STEP: float = 4.0
-const BURIED_SPOTS: Array[Vector3] = [Vector3(-63.0, -42.0, -20.0), Vector3(72.0, 12.0, 20.0)]
+const WALK_SECONDS: float = 6.0
 ## La retta fra l'occhio e il punto guardato non passa sotto terra: si guarda in tanti
 ## punti, fino a questa quota della strada (gli ultimi passi sono il terreno stesso).
 const LINE_SAMPLES: int = 24
@@ -36,24 +38,6 @@ const LINE_END: float = 0.75
 ## Camminando, in un passo l'occhio non sale né scende più di così (unità).
 const MAX_EYE_STEP: float = 1.0
 const MAX_LISTED: int = 6
-## Le sagome. Il domatore dietro la parete bassa: di quanto sta oltre il suo spessore
-## quando è coperto, e quando lo è a metà (unità). "A metà": se ne vede almeno questa
-## quota, e almeno altrettanta è coperta.
-const COVERED_BEHIND: float = 0.0
-const HALF_BEHIND: float = 0.4
-const HALF_SHARE: float = 0.25
-## Quanti pixel deve avere una sagoma per contare, e quanti due figure una sull'altra.
-const SILHOUETTE_LEAST: int = 200
-## Di quanto può scostarsi un pixel di sagoma dal suo colore (su 255: l'arrotondamento).
-const SILHOUETTE_TOLERANCE: int = 2
-## Fra la figura che si vede e la sua sagoma, quanti pixel di roccia in colonna al massimo.
-const MAX_SILHOUETTE_GAP: int = 1
-## Due mostri uno davanti all'altro: dove sta quello dietro rispetto a quello davanti,
-## come si vede sullo schermo (x = a destra, y = verso la camera), in unità.
-const BEHIND_OTHER: Vector2 = Vector2(0.4, -1.5)
-## Un posto in pendenza senza rocce attorno (x, z, girata), guardato dalla rincorsa: lì il
-## piede del domatore affonda un poco nel terreno, e non deve uscirne una riga di sagoma.
-const OPEN_SLOPE: Vector3 = Vector3(-36.0, -36.0, 135.0)
 
 
 ## I controlli che non guardano l'immagine.
@@ -125,8 +109,9 @@ static func _check_turned(view: MapViewTest) -> MapChecksRocks.Result:
 		astray += _facing_wrong(view)
 	return MapChecksRocks.Result.new("figure girate", not figures.is_empty() and already == 0
 			and turned == figures.size() and back == figures.size() and astray == 0,
-			"dopo Q %d figure su %d hanno la base di sprite_basis(%.0f, %.0f) (prima %d); dopo E tornano dritte in %d; guardando nei 4 versi, %d girate dalla parte sbagliata dello schermo" % [
-			turned, figures.size(), view.camera_config.tilt_degrees, -view.turn_degrees(), already, back, astray])
+			"dopo Q %d figure su %d hanno la base di sprite_basis(%.0f, %.0f) (prima %d); dopo E tornano dritte in %d; guardando in %d versi, %d girate dalla parte sbagliata dello schermo" % [
+			turned, figures.size(), view.camera_config.tilt_degrees, -view.turn_degrees(), already, back,
+			MapViewTest.ORBIT_TURNS.size(), astray])
 
 
 ## Quante figure guardano dalla parte sbagliata, vedendo dove cadono sullo schermo.
@@ -248,81 +233,73 @@ static func _check_border(view: MapViewTest) -> MapChecksRocks.Result:
 			HOLD_SECONDS, field, _list(wrong)])
 
 
-## La camera sta sempre sopra il terreno e le rocce, vede il punto che guarda, e
-## camminando non fa salti.
+## La camera sta sempre sopra il terreno e le rocce (il tetto, MapShape.roof_at), vede il
+## punto che guarda, e camminando non fa salti. Si guarda da dove il domatore può stare:
+## dentro la linea su cui ci si ferma e lungo la linea, in ogni vista e negli otto versi.
 static func _check_eye(view: MapViewTest) -> MapChecksRocks.Result:
-	var map: MapData = view.map
-	var clearance: float = map.limits.view_clearance
-	var turn: float = view.turn_degrees()
-	var tops: Dictionary[Vector2i, float] = rock_tops(map)
-	var wrong: PackedStringArray = PackedStringArray()
-	var lowest: float = INF
-	var over_rock: float = INF
-	var shots: int = 0
-	var lifted: int = 0
-	var cases: Array[Array] = []  # [punto, vista, girata]
-	for buried: Vector3 in BURIED_SPOTS:
-		cases.append([Vector2(buried.x, buried.y), MapViewTest.View.FOCUS, buried.z])
-	var x: float = map.shape.field.position.x
-	while x <= map.shape.field.end.x:
-		var z: float = map.shape.field.position.y
-		while z <= map.shape.field.end.y:
-			for kind: int in [MapViewTest.View.CLASSIC, MapViewTest.View.FOCUS, MapViewTest.View.WINDUP]:
-				for side: float in [-turn, 0.0, turn]:
-					cases.append([Vector2(x, z), kind, side])
+	var shape: MapShape = view.map.shape
+	var clearance: float = view.map.limits.view_clearance
+	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(shape)
+	if walkable.is_empty():
+		return MapChecksRocks.Result.new("camera fuori terra", false, "manca il bordo: non si sa dove si può stare")
+	var spots := PackedVector2Array()
+	var x: float = shape.field.position.x
+	while x <= shape.field.end.x:
+		var z: float = shape.field.position.y
+		while z <= shape.field.end.y:
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), walkable):
+				spots.append(Vector2(x, z))
 			z += SWEEP_STEP
 		x += SWEEP_STEP
-	for case: Array in cases:
-		var at: Vector2 = case[0]
-		view.aim(at, case[1], case[2])
-		var eye: Vector3 = view.eye()
-		var above: float = eye.y - map.shape.height_at(Vector2(eye.x, eye.z))
-		var cell := Vector2i(floori(eye.x), floori(eye.z))
-		var above_rock: float = eye.y - tops.get(cell, -INF)
-		shots += 1
-		lifted += 1 if view.shown_lift() > 0.0 else 0
-		lowest = minf(lowest, above)
-		over_rock = minf(over_rock, above_rock)
-		var target := Vector3(at.x, map.shape.height_at(at), at.y)
-		var hidden: bool = false
-		for i: int in LINE_SAMPLES:
-			var point: Vector3 = eye.lerp(target, LINE_END * i / (LINE_SAMPLES - 1))
-			hidden = hidden or point.y < map.shape.height_at(Vector2(point.x, point.z))
-		if above < clearance or above_rock < clearance or hidden:
-			wrong.append("(%.0f, %.0f) %s %+.0f°: a %.2f%s" % [at.x, at.y,
-					MapViewTest.VIEW_NAMES[case[1]], case[2], minf(above, above_rock),
-					", coperto" if hidden else ""])
-	# Camminando davvero: passo per passo attraverso i due punti, fino al bordo del campo.
+	var inside: int = spots.size()
+	spots.append_array(MapChecksRocks.along(walkable, SWEEP_STEP))
+	var views: Array[Array] = view.game_views()
+	var wrong: PackedStringArray = PackedStringArray()
+	var lowest: float = INF
+	var shots: int = 0
+	var lifted: int = 0
+	for at: Vector2 in spots:
+		var target := Vector3(at.x, shape.height_at(at), at.y)
+		for shot: Array in views:
+			for turn: float in MapViewTest.ORBIT_TURNS:
+				view.aim_from(at, shot, turn)
+				var eye: Vector3 = view.eye()
+				var above: float = eye.y - shape.roof_at(Vector2(eye.x, eye.z))
+				shots += 1
+				lifted += 1 if view.shown_lift() > 0.0 else 0
+				lowest = minf(lowest, above)
+				var hidden: bool = false
+				for i: int in LINE_SAMPLES:
+					var point: Vector3 = eye.lerp(target, LINE_END * i / (LINE_SAMPLES - 1))
+					hidden = hidden or point.y < shape.height_at(Vector2(point.x, point.z))
+				if above < clearance or hidden:
+					wrong.append("(%.0f, %.0f) %s verso %s: a %.2f%s" % [at.x, at.y, shot[0],
+							MapViewTest.heading(turn), above, ", coperto" if hidden else ""])
+	# Camminando davvero dalla partenza, passo per passo: in avanti e all'indietro sullo
+	# schermo (all'indietro l'occhio arriva al bordo per primo), fin dove ci si ferma.
 	var jump: float = 0.0
 	var walked: float = INF
-	for buried: Vector3 in BURIED_SPOTS:
-		for kind: int in [MapViewTest.View.CLASSIC, MapViewTest.View.FOCUS, MapViewTest.View.WINDUP]:
-			for side: float in [-turn, 0.0, turn]:
-				view.look(Vector2(0.0, buried.y), kind, side)
-				var ahead: Vector2 = CameraConfig.turn_ground(Vector2(signf(buried.x), 0.0), -side)
+	var walks: int = 0
+	for shot: Array in views:
+		for turn: float in MapViewTest.ORBIT_TURNS:
+			for ahead: Vector2 in [Vector2.UP, Vector2.DOWN]:
+				view.look_from(shape.start, shot, turn)
+				walks += 1
 				var last: float = view.eye().y
-				for i: int in ceili(4.0 / STEP_SECONDS):
+				for i: int in ceili(WALK_SECONDS / STEP_SECONDS):
 					view.advance(ahead, STEP_SECONDS)
+					if not Geometry2D.is_point_in_polygon(view.spot(), walkable):
+						break
 					var eye: Vector3 = view.eye()
 					jump = maxf(jump, absf(eye.y - last))
-					walked = minf(walked, eye.y - map.shape.height_at(Vector2(eye.x, eye.z)))
+					walked = minf(walked, eye.y - shape.roof_at(Vector2(eye.x, eye.z)))
 					last = eye.y
-	return MapChecksRocks.Result.new("camera fuori terra", clearance > 0.0 and wrong.is_empty()
+	view.look_orbit({"at": shape.start, "turn": 0.0, "tilt": view.camera_config.tilt_degrees})
+	return MapChecksRocks.Result.new("camera fuori terra", clearance > 0.0 and inside > 0 and wrong.is_empty()
 			and walked >= clearance and jump <= MAX_EYE_STEP,
-			"%d viste (ogni %.0f unità di campo, più i 2 punti dove finiva sotto): occhio almeno a %.2f dal terreno e %.2f dalle rocce (serve %.1f), alzato in %d; camminando almeno a %.2f, e al massimo %.2f in su o in giù per fotogramma (limite %.1f); %d sbagliate%s" % [
-			shots, SWEEP_STEP, lowest, over_rock, clearance, lifted, walked, jump, MAX_EYE_STEP,
-			wrong.size(), _list(wrong)])
-
-
-## La quota più alta delle rocce in ogni quadrato di lato 1 (angolo -> quota).
-static func rock_tops(map: MapData) -> Dictionary[Vector2i, float]:
-	var tops: Dictionary[Vector2i, float] = {}
-	for i: int in map.look.rock_count():
-		var faces: PackedVector3Array = map.look.rock_meshes[map.look.rock_shape(i)].get_faces()
-		for point: Vector3 in map.look.rock_transform(i, map.shape) * faces:
-			var cell := Vector2i(floori(point.x), floori(point.z))
-			tops[cell] = maxf(tops.get(cell, -INF), point.y)
-	return tops
+			"%d viste (%d punti dove si può stare, uno ogni %.0f unità, e %d lungo la linea su cui ci si ferma; %d viste, %d versi): occhio almeno a %.2f dal tetto di terreno e rocce (serve %.1f), alzato in %d; in %d camminate dalla partenza fin dove ci si ferma almeno a %.2f, e al massimo %.2f in su o in giù per fotogramma (limite %.1f); %d sbagliate%s" % [
+			shots, inside, SWEEP_STEP, spots.size() - inside, views.size(), MapViewTest.ORBIT_TURNS.size(),
+			lowest, clearance, lifted, walks, walked, jump, MAX_EYE_STEP, wrong.size(), _list(wrong)])
 
 
 ## Le creature risaltano sul terreno almeno quanto sul pavimento su cui si gioca oggi
@@ -442,202 +419,19 @@ static func _luma_sums(shown: Image, bare: Image, mask: Image, masks: Array[Imag
 
 
 static func _mask_bounds(mask: Image) -> Rect2i:
+	var width: int = mask.get_width()
 	var low: Vector2i = mask.get_size()
 	var high := Vector2i(-1, -1)
-	for y: int in mask.get_height():
-		for x: int in mask.get_width():
-			if mask.get_pixel(x, y) == MASK_COLOR:
-				low = low.min(Vector2i(x, y))
-				high = high.max(Vector2i(x, y))
+	# Il colore della maschera è quello del vuoto: il magenta pieno.
+	for pixel: int in MapViewMeasure.void_pixels(mask):
+		var at := Vector2i(pixel % width, pixel / width)
+		low = low.min(at)
+		high = high.max(at)
 	return Rect2i(low, high - low + Vector2i.ONE)
 
 
 static func _luma(color: Color) -> float:
 	return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
-
-
-## Le sagome di chi è coperto da terreno, rocce o oggetti della mappa: quattro controlli.
-## Si guarda senza filtro: il colore di un pixel di sagoma è quello che c'era, coperto
-## dal colore della sagoma per silhouette_alpha. `grab` dà l'immagine di adesso. Vuole
-## uno schermo.
-static func check_silhouettes(view: MapViewTest, grab: Callable) -> Array[MapChecksRocks.Result]:
-	var figures: MapViewFigures = view.figures()
-	var look: MapLook = view.map.look
-	var tamer: Array[Node3D] = figures.tamers()
-	view.filter().visible = false
-	figures.visible = true
-	figures.show_silhouettes(true)
-	# Dietro la parete bassa, guardando di traverso alla parete dall'inclinazione più bassa.
-	var wall: MapObstacle = view.rock_obstacle(true)
-	var middle: int = wall.points.size() / 2
-	var across: Vector2 = (wall.points[middle + 1] - wall.points[middle - 1]).orthogonal().normalized()
-	var beyond: Vector2 = across if across.y < 0.0 else -across  # la parte a nord
-	var low: Dictionary = {"turn": rad_to_deg(atan2(-beyond.x, -beyond.y)), "tilt": view.free_camera.tilt_min}
-	var shots: Dictionary[String, Covered] = {}
-	for case: Array in [["coperta", COVERED_BEHIND], ["a metà", HALF_BEHIND]]:
-		low["at"] = wall.points[middle] + beyond * (wall.radius + (case[1] as float))
-		view.look_orbit(low)
-		figures.stand_at(tamer[0], low["at"])
-		shots[case[0]] = await _covered(view, tamer, look.silhouette_ally, grab)
-	# In campo aperto: lo stesso domatore, e due mostri uno davanti all'altro.
-	low["at"] = view.map.shape.start
-	view.look_orbit(low)
-	shots["scoperta"] = await _covered(view, tamer, look.silhouette_ally, grab)
-	view.look(Vector2(OPEN_SLOPE.x, OPEN_SLOPE.y), MapViewTest.View.WINDUP, OPEN_SLOPE.z)
-	shots["in pendenza"] = await _covered(view, _all(figures), look.silhouette_ally, grab)
-	view.look_orbit(low)
-	var pair: Array[Node3D] = figures.monsters().slice(1)
-	var behind: Vector2 = view.map.shape.start + CameraConfig.turn_ground(BEHIND_OTHER, low["turn"])
-	figures.stand_at(pair[0], view.map.shape.start)
-	figures.stand_at(pair[1], behind)
-	var overlap: int = 0
-	var alone: Array[PackedByteArray] = []
-	for monster: Node3D in pair:
-		alone.append(await _mask_of(view, [monster], false, grab))
-	for at: int in alone[0].size():
-		overlap += alone[0][at] & alone[1][at]
-	shots["fra figure"] = await _covered(view, pair, look.silhouette_ally, grab)
-	figures.show_all()
-	view.filter().visible = true
-	view.look_orbit({"at": view.map.shape.start, "turn": 0.0, "tilt": view.camera_config.tilt_degrees})
-	var hidden: Covered = shots["coperta"]
-	var half: Covered = shots["a metà"]
-	var open: Covered = shots["scoperta"]
-	var slope: Covered = shots["in pendenza"]
-	var between: Covered = shots["fra figure"]
-	# Senza una sagoma dietro la parete, "nessuna sagoma" altrove non direbbe niente.
-	var works: bool = hidden.right >= SILHOUETTE_LEAST
-	var proof: String = "" if works else "; la prova non vale: dietro la parete non compare nessuna sagoma"
-	return [
-		MapChecksRocks.Result.new("sagoma coperta", works and hidden.is_clean(),
-				"il domatore contro la parete bassa, dietro, visto da %.0f°: %s (servono almeno %d pixel di sagoma, e al massimo %d di roccia in colonna fra lui e la sagoma)" % [
-				low["tilt"], hidden.told(), SILHOUETTE_LEAST, MAX_SILHOUETTE_GAP]),
-		MapChecksRocks.Result.new("sagoma scoperta", works and open.whole >= SILHOUETTE_LEAST
-				and open.changed == 0 and slope.whole > slope.seen and slope.changed == 0,
-				"lo stesso domatore alla partenza: %s; tutte le figure in pendenza, in (%.0f, %.0f) dalla rincorsa: %s%s" % [
-				open.told(), OPEN_SLOPE.x, OPEN_SLOPE.y, slope.told(), proof]),
-		MapChecksRocks.Result.new("sagoma a metà", half.seen >= half.whole * HALF_SHARE
-				and half.right >= half.whole * HALF_SHARE and half.is_clean(),
-				"il domatore a %.1f dalla parete: %s (al massimo %d di roccia in colonna; deve vedersi e restare coperto per almeno il %.0f%%)" % [
-				HALF_BEHIND, half.told(), MAX_SILHOUETTE_GAP, HALF_SHARE * 100.0]),
-		MapChecksRocks.Result.new("sagoma fra figure", works and overlap >= SILHOUETTE_LEAST
-				and between.changed == 0,
-				"due mostri alla partenza, uno copre l'altro per %d pixel (almeno %d): %s%s" % [
-				overlap, SILHOUETTE_LEAST, between.told(), proof]),
-	]
-
-
-## Cosa si vede di una o più figure guardate da sole: quanti pixel avrebbero senza
-## niente davanti (whole) e quanti se ne vedono (seen); quanti pixel cambiano accendendo
-## le sagome (changed), quanti di questi stanno dove la figura è coperta e hanno il
-## colore giusto (right), quanti stanno altrove (astray) e quanti hanno un altro colore
-## (off); quanti pixel coperti restano senza sagoma (bare), e la fila più alta di questi
-## che in colonna sta fra la figura che si vede e la sua sagoma (gap).
-class Covered extends RefCounted:
-	var whole: int = 0
-	var seen: int = 0
-	var changed: int = 0
-	var right: int = 0
-	var astray: int = 0
-	var off: int = 0
-	var bare: int = 0
-	var gap: int = 0
-
-	## Le sagome stanno solo dove la figura è coperta, sono del loro colore, e fra la
-	## figura che si vede e la sua sagoma non resta una riga di ciò che la copre.
-	func is_clean() -> bool:
-		return astray == 0 and off == 0 and gap <= MAX_SILHOUETTE_GAP
-
-	func told() -> String:
-		return "%d pixel di figura, %d si vedono; con le sagome ne cambiano %d: %d di sagoma dove era coperta, %d altrove, %d di un altro colore; %d coperti restano senza sagoma, fra figura e sagoma al massimo %d in colonna" % [
-				whole, seen, changed, right, astray, off, bare, gap]
-
-
-## Guarda le figure `shown` da sole, da dove sta la camera adesso: vedi Covered.
-static func _covered(view: MapViewTest, shown: Array[Node3D], color: Color, grab: Callable) -> Covered:
-	var figures: MapViewFigures = view.figures()
-	var whole: PackedByteArray = await _mask_of(view, shown, false, grab)
-	var seen: PackedByteArray = await _mask_of(view, shown, true, grab)
-	figures.show_silhouettes(false)
-	var plain_image: Image = await grab.call()
-	figures.show_silhouettes(true)
-	var with_image: Image = await grab.call()
-	var plain: PackedByteArray = plain_image.get_data()
-	var with: PackedByteArray = with_image.get_data()
-	var alpha: float = view.map.look.silhouette_alpha
-	var tint: Vector3 = Vector3(color.r8, color.g8, color.b8)
-	var width: int = plain_image.get_width()
-	# Per ogni pixel: 0 niente, 1 la figura si vede, 2 sagoma, 3 coperto e senza sagoma.
-	var kinds := PackedByteArray()
-	kinds.resize(whole.size())
-	var result := Covered.new()
-	for pixel: int in whole.size():
-		var at: int = pixel * 3
-		var differs: bool = (plain[at] != with[at] or plain[at + 1] != with[at + 1]
-				or plain[at + 2] != with[at + 2])
-		if whole[pixel] == 0 and not differs:
-			continue
-		result.whole += whole[pixel]
-		result.seen += seen[pixel]
-		var is_covered: bool = whole[pixel] == 1 and seen[pixel] == 0
-		kinds[pixel] = 1 if seen[pixel] == 1 else (3 if is_covered else 0)
-		if not differs:
-			continue
-		result.changed += 1
-		if not is_covered:
-			result.astray += 1
-			continue
-		kinds[pixel] = 2
-		var wanted: Vector3 = Vector3(plain[at], plain[at + 1], plain[at + 2]).lerp(tint, alpha)
-		if (absf(with[at] - wanted.x) <= SILHOUETTE_TOLERANCE and absf(with[at + 1] - wanted.y) <= SILHOUETTE_TOLERANCE
-				and absf(with[at + 2] - wanted.z) <= SILHOUETTE_TOLERANCE):
-			result.right += 1
-		else:
-			result.off += 1
-	result.bare = kinds.count(3)
-	result.gap = _tallest_gap(kinds, width)
-	return result
-
-
-## La fila più alta di pixel "coperto e senza sagoma" (3) che in colonna sta fra un
-## pixel di figura (1) e uno di sagoma (2).
-static func _tallest_gap(kinds: PackedByteArray, width: int) -> int:
-	var tallest: int = 0
-	for column: int in width:
-		var before: int = 0  # l'ultimo pixel di figura o di sagoma incontrato scendendo
-		var run: int = 0
-		for at: int in range(column, kinds.size(), width):
-			var kind: int = kinds[at]
-			if kind == 3:
-				run += 1
-			else:
-				if (kind == 1 or kind == 2) and before != 0 and before != kind:
-					tallest = maxi(tallest, run)
-				before = kind
-				run = 0
-	return tallest
-
-
-## Dove stanno le figure `shown`, di un colore solo: 1 per pixel. Con `covered` falso si
-## toglie la mappa: è tutta la figura, anche la parte che terreno e rocce coprirebbero.
-static func _mask_of(view: MapViewTest, shown: Array[Node3D], covered: bool, grab: Callable) -> PackedByteArray:
-	var figures: MapViewFigures = view.figures()
-	figures.show_only(shown)
-	figures.show_as_mask(true)
-	figures.show_silhouettes(false)
-	view.terrain().visible = covered
-	var image: Image = await grab.call()
-	view.terrain().visible = true
-	figures.show_as_mask(false)
-	figures.show_silhouettes(true)
-	var bytes: PackedByteArray = image.get_data()
-	var mask := PackedByteArray()
-	mask.resize(bytes.size() / 3)
-	# Come MapViewMeasure.count_void: il colore della maschera è il magenta pieno.
-	for at: int in range(1, bytes.size(), 3):
-		if bytes[at] == 0 and bytes[at - 1] == 255 and bytes[at + 1] == 255:
-			mask[at / 3] = 1
-	return mask
 
 
 static func _all(figures: MapViewFigures) -> Array[Node3D]:

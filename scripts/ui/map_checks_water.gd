@@ -114,8 +114,9 @@ static func check_wrap(terrain: MapTerrain, grab: Callable) -> MapChecksRocks.Re
 			drift, MAX_WRAP_DRIFT, PROOF_SECONDS, change])
 
 
-## Il nastro sta nel letto: basso ai due guadi, alto altrove, e il suo orlo
-## fin dove si cammina è sempre sotto la riva. Si guardano i vertici veri. Fra il
+## Il nastro sta nel letto: basso ai due guadi, alto altrove, e il suo orlo è sempre
+## sotto la riva. Si guardano i vertici veri, e solo il tratto di torrente dentro la linea
+## su cui ci si ferma: più a sud l'acqua lascia le rive apposta, e cade dall'orlo. Fra il
 ## guado e l'acqua alta il letto scende in shape.ford_ramp unità: lì l'acqua è una via
 ## di mezzo (è già vietata), e deve solo non essere più bassa che al guado.
 static func _check_depths(shape: MapShape, terrain: MapTerrain) -> MapChecksRocks.Result:
@@ -133,9 +134,14 @@ static func _check_depths(shape: MapShape, terrain: MapTerrain) -> MapChecksRock
 		fords.append("%.2f" % depth)
 		if not (depth > 0.0 and depth < MAX_FORD_DEPTH):
 			wrong.append("guado (%.0f, %.0f) %.2f" % [ford.x, ford.y, depth])
+	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(shape)
 	var deep: int = 0
+	var outside: int = 0
 	var shallowest: float = INF
 	for point: Vector2 in water.points:
+		if not Geometry2D.is_point_in_polygon(point, walkable):
+			outside += 1
+			continue
 		var from_ford: float = _from_ford(shape, point)
 		if from_ford <= 0.0:
 			continue
@@ -145,9 +151,7 @@ static func _check_depths(shape: MapShape, terrain: MapTerrain) -> MapChecksRock
 			shallowest = minf(shallowest, depth)
 		if not depth > (MIN_DEEP_DEPTH if from_ford > shape.ford_ramp else 0.0):
 			wrong.append("(%.0f, %.0f) %.2f" % [point.x, point.y, depth])
-	# L'orlo: chi sta sul filo dell'ostacolo o oltre deve essere sotto terra. Solo fin
-	# dove si cammina: più a sud l'acqua lascia le rive apposta, e cade.
-	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(shape)
+	# L'orlo: chi sta sul filo dell'ostacolo o oltre deve essere sotto terra.
 	var edge: int = 0
 	var highest: float = -INF
 	for vertex: Vector3 in ribbon:
@@ -158,8 +162,8 @@ static func _check_depths(shape: MapShape, terrain: MapTerrain) -> MapChecksRock
 			highest = maxf(highest, vertex.y - shape.height_at(spot))
 	return MapChecksRocks.Result.new("guadi", wrong.is_empty() and shape.fords.size() == 2 and deep > 0
 			and edge > 0 and highest < 0.0,
-			"acqua ai guadi %s (meno di %.2f), altrove almeno %.2f in %d punti (più di %.1f, oltre la discesa di %.0f unità dal guado); %d punti dell'orlo, il più alto a %.2f dalla riva%s" % [
-			" e ".join(fords), MAX_FORD_DEPTH, shallowest, deep, MIN_DEEP_DEPTH, shape.ford_ramp, edge, highest,
+			"acqua ai guadi %s (meno di %.2f), altrove almeno %.2f in %d punti (più di %.1f, oltre la discesa di %.0f unità dal guado; %d punti del torrente stanno oltre dove ci si ferma e non si guardano); %d punti dell'orlo, il più alto a %.2f dalla riva%s" % [
+			" e ".join(fords), MAX_FORD_DEPTH, shallowest, deep, MIN_DEEP_DEPTH, shape.ford_ramp, outside, edge, highest,
 			"" if wrong.is_empty() else ": sbagliati " + ", ".join(wrong.slice(0, 6))])
 
 
