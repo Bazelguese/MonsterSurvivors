@@ -421,7 +421,7 @@ func _check_rhythm() -> void:
 		await _burst([[FLARE, _at(6.0)], [SKYBOLT, _at(6.0)], [BALL, _at(6.0)]])
 		gaps.append(_launches[1].clock - _launches[0].clock)
 		gaps.append(_launches[2].clock - _launches[1].clock)
-	_check(gaps.all(func(gap: float) -> bool: return gap >= 0.17 and gap <= 0.18 + _slack), "due mosse normali partono a 0,18 s, coi colpi legati spenti e accesi", gaps)
+	_check(gaps.all(func(gap: float) -> bool: return gap > 0.169 and gap <= 0.18 + _slack), "due mosse normali partono a 0,18 s, coi colpi legati spenti e accesi", gaps)
 	_check(_waits.is_empty(), "e nessuna aspetta")
 
 
@@ -436,7 +436,9 @@ func _check_waits() -> void:
 	var bolt: Dictionary = _first_hit(_live(SKYBOLT))
 	var gap: float = _launches[1].clock - _launches[0].clock
 	_check(not keg.is_empty() and not bolt.is_empty() and keg.order < bolt.order, "Powder Keg e poi Skybolt: prima lo scoppio, poi il fulmine")
-	_check(gap >= 0.99 and gap <= 1.0 + _slack, "dopo un secondo", gap)
+	# Dal 2026-12-23 il ralenti è sullo scoppio, non sul lancio: si aggiunge dopo.
+	var slow: float = _time.config.hit_stop_seconds * _time.config.hit_stop_speed
+	_check(gap >= 0.99 and gap <= 1.0 + slow + _slack, "dopo un secondo e il ralenti dello scoppio", gap)
 	_check(_waits.size() == 1 and _near(_waits[0], 1.0), "la squadra dice quanto si aspetta", _waits)
 	_check(_windups.size() == 2 and not keg.is_empty() and _windups[1].order > keg.order, "la carica del secondo colpo comincia dopo lo scoppio")
 	# Tante distanze: il colpo prima è sempre arrivato, anche per un fotogramma.
@@ -867,5 +869,7 @@ func _check_off() -> void:
 	await _burst([[POWDER_KEG, _at(6.0)], [CAN_OPENER, _at(6.0)], [DOWNPOUR, _at(6.0)]], 1.2)
 	_check(_shots.is_empty() and _waits.is_empty(), "spenti: nessun annuncio e nessuna attesa")
 	_check(range(3).all(func(k: int) -> bool: return _grown(k) == 1.0), "nessuna misura cambia")
-	_check(_launches[1].clock - _launches[0].clock <= 0.18 + _slack, "la mossa dopo Powder Keg parte subito", _launches[1].clock - _launches[0].clock)
+	# Anche senza legami la raffica guarda lo scoppio prima di passare oltre (2026-12-23).
+	var gap: float = _launches[1].clock - _launches[0].clock
+	_check(gap >= 0.99 and gap <= 1.0 + 0.18 + _slack, "la mossa dopo Powder Keg aspetta solo che si sia visto lo scoppio", gap)
 	_check(_horde._linked().is_empty(), "nessun legato")

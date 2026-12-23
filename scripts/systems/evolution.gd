@@ -80,6 +80,7 @@ var _regrow_level: PackedInt32Array = PackedInt32Array()
 var _current: int = -1
 var _current_how: String = ""
 var _focus_active: bool = false
+var _scene: bool = false
 var _queue_busy: bool = false
 var _level_up_active: bool = false
 var _run_over: bool = false
@@ -278,6 +279,12 @@ func on_focus_changed(active: bool) -> void:
 	_focus_active = active
 
 
+## Da collegare al segnale scene_changed del sistema Tempo: si aspetta anche che
+## finiscano la raffica (l'ultimo colpo e il ritorno della camera) e l'All-Out.
+func on_scene_changed(active: bool) -> void:
+	_scene = active
+
+
 ## Da collegare al segnale technique_queue_changed della squadra: con una
 ## tecnica in coda si aspetta che parta (le tecniche non cambiano sotto la coda).
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
@@ -364,7 +371,7 @@ func progress_text(monster: int) -> String:
 
 # Fa partire la prima evoluzione in attesa, se niente lo impedisce.
 func _try_start() -> void:
-	if _current >= 0 or _pending.is_empty() or _focus_active or _queue_busy or _level_up_active or _run_over:
+	if _current >= 0 or _pending.is_empty() or _focus_active or _queue_busy or _scene or _level_up_active or _run_over:
 		return
 	# Il primo che è in campo: chi è in riserva aspetta di tornare.
 	var first: int = -1

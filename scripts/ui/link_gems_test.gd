@@ -618,9 +618,11 @@ func _check_swap_preview() -> void:
 	await _preview()
 	var before: Array = range(4).map(func(place: int) -> Dictionary: return _wheel.queue_marks(place))
 	_reserve.swap(1, 4)
+	# Letto subito: durante l'anteprima i mostri combattono e ne ridanno altro.
+	var left: float = _time.focus
 	await _preview()
 	var after: Array = range(4).map(func(place: int) -> Dictionary: return _wheel.queue_marks(place))
-	_check(_time.focus_active and _time.focus == 35.0 and _paid() == [25.0, 25.0] and _queued() == [DOWNPOUR, BALL], "cambio col Focus aperto: esce solo la prima e torna solo il suo Focus", [_time.focus, _paid()])
+	_check(_time.focus_active and left == 35.0 and _paid() == [25.0, 25.0] and _queued() == [DOWNPOUR, BALL], "cambio col Focus aperto: esce solo la prima e torna solo il suo Focus", [left, _paid()])
 	_check(before[1].get("characters") == [["Apripista", false]] and after[0].get("characters") == [["Apripista", true]] and before[2].get("characters") == [["Valanga", true]] and after[1].get("characters") == [["Valanga", true]] and after[2].is_empty(), "nella lista le altre salgono di un posto e Apripista si accende", [before, after])
 	_check(before[1].get("text") == "arriva a 4" and after[0].get("text") == "prende 10" and after[1].get("text") == "arriva a 10", "e i conti si rifanno", [before[1].get("text"), after[0].get("text"), after[1].get("text")])
 	await _fire()

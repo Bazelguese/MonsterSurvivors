@@ -62,6 +62,12 @@ enum BurstStyle { FOLLOW, CUT }
 ## in fretta insegue quel punto (più alto = più attaccata).
 @export_range(0.05, 2.0, 0.01) var follow_seconds: float = 0.4
 @export_range(1.0, 40.0, 0.5) var follow_speed: float = 14.0
+## FOLLOW: la camera parte prima del colpo, così lo vede cadere invece di
+## arrivare dopo (Davide, 2026-12-23). A gioco ancora fermo ci mette travel_seconds
+## se il colpo arriva a travel_full_distance unità dal mostro o più lontano, in
+## proporzione se è più vicino. 0 = parte al lancio, come prima.
+@export_range(0.0, 2.0, 0.01) var travel_seconds: float = 0.0
+@export_range(0.5, 40.0, 0.5) var travel_full_distance: float = 6.0
 
 @export_group("Rotazione")
 ## Nel Focus e nella raffica la camera gira a destra o sinistra (deciso da

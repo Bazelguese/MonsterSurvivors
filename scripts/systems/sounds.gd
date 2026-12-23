@@ -422,11 +422,15 @@ func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vec
 ## Da collegare al segnale technique_launched della squadra.
 func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	_since_launch = 0.0
-	# L'ultimo colpo della raffica (la coda è già vuota) ha in più il boato del finale.
-	if _queue_size == 0:
-		play(config.burst_finale)
 	var element_set: ElementSounds = _by_element.get(technique.type) if technique != null else null
 	play(element_set.technique if element_set != null and element_set.technique != null else config.neutral_attack)
+
+
+## Da collegare al segnale shot_landed del sistema Tempo: l'ultimo colpo della
+## raffica (la coda è già vuota), quando si abbatte, ha in più il boato del finale.
+func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if _queue_size == 0:
+		play(config.burst_finale)
 
 
 ## Da collegare al segnale enemies_hit dell'orda: un suono per fotogramma,

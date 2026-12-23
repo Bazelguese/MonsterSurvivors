@@ -153,6 +153,10 @@ signal link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemDat
 ## Colpi legati: la mossa appena partita arriva dopo, o ha Perno e deve finire
 ## di tirare, e ce n'è un'altra in coda, che aspetta seconds secondi di gioco.
 signal landing_awaited(seconds: float)
+## Comincia la carica del prossimo colpo della raffica: chi è e i suoi punti veri,
+## come partirà (il gioco è fermo fino al lancio). Serve alla camera, che deve
+## arrivare dove il colpo cadrà prima che cada.
+signal next_shot_aimed(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
 ## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
 ## la squadra e di nuovo ogni volta che una cambia (set_passive).
 signal passives_changed(passives: Array[PassiveData])
@@ -441,6 +445,7 @@ var _signature_drops: Dictionary = {}
 # coda quando il Focus si chiude; si svuota quando parte l'ultima.
 var _burst_slots: PackedInt32Array = PackedInt32Array()
 var _burst_launched: int = 0
+var _launch_held: bool = false  # il Tempo tiene fermo il colpo dopo
 # Colpi legati: le mosse della raffica già partite davvero (chi è uscito dalla
 # coda non c'è) con la loro gemma, i nemici legati adesso, e i secondi di gioco
 # che mancano prima che possa partire la prossima (LinkShot.wait_seconds).
@@ -3394,7 +3399,7 @@ func _update_queue(sim_delta: float) -> void:
 	var landing: bool = _landing_wait > 0.0
 	_landing_wait = maxf(_landing_wait - sim_delta, 0.0)
 	# A gioco fermo (cut-in, level-up, evoluzione) la coda aspetta.
-	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or sim_delta <= 0.0:
+	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or _launch_held or sim_delta <= 0.0:
 		return
 	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
@@ -3574,11 +3579,23 @@ func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
 ## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
 ## il mostro che sta per lanciare si accende del suo contorno.
 func on_windup_changed(active: bool) -> void:
-	if not active or _queue_slots.is_empty() or focus_glow == null:
+	if not active or _queue_slots.is_empty():
 		return
-	var monster: int = _technique_owner[_queue_slots[0]]
+	var slot: int = _queue_slots[0]
+	var monster: int = _technique_owner[slot]
+	var points: PackedVector2Array = _launch_points(monster, _techniques[slot], _queue_a[0], _queue_b[0])
+	next_shot_aimed.emit(slot, _techniques[slot], _hold_position[monster], points[0], points[1])
+	if focus_glow == null:
+		return
 	if monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = maxf(_shot_glow_left[monster], focus_glow.launch_seconds)
+
+
+## Da collegare al segnale launch_held_changed del sistema Tempo: il colpo dopo
+## aspetta il ralenti di quello prima (che per un colpo lento comincia quando
+## arriva) e la propria carica.
+func on_launch_held_changed(held: bool) -> void:
+	_launch_held = held
 
 
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
