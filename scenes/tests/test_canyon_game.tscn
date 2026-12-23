@@ -24,9 +24,11 @@ map_shape = ExtResource("shape")
 
 [node name="Horde" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="Squad" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="Projectiles" parent="."]
 terrain = ExtResource("canyon")

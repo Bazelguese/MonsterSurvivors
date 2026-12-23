@@ -317,6 +317,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var shade_config: SpriteShadeConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La forma della mappa: i mostri stanno dentro la linea su cui ci si ferma (vuoto = ovunque).
+@export var map_shape: MapShape
 ## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
 @export var focus_glow: FocusGlowConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
@@ -934,7 +936,7 @@ func _process(delta: float) -> void:
 			var spot: Vector2 = Vector2.from_angle(TAU * _place_of(i) / _field_size() - PI * 0.5) * GATHER_DISTANCE
 			_cancel_sit_leap(i)
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
-			var gathered: Vector2 = _tamer_pos + _offsets[i]
+			var gathered: Vector2 = _inside(_tamer_pos + _offsets[i])
 			_place_view(i, gathered)
 			_set_underground(i, false, gathered)
 			_animate(i, data, gathered - _world_positions[i], sim_delta)
@@ -1010,7 +1012,8 @@ func _process(delta: float) -> void:
 					_update_hop_beside(i, data, sim_delta)
 				MonsterData.Behavior.SIT_BESIDE:
 					_update_sit_beside(i, data, sim_delta)
-		var world: Vector2 = _tamer_pos + _offsets[i]
+		# Il movimento va avanti per conto suo: solo il posto in cui sta è tenuto dentro.
+		var world: Vector2 = _inside(_tamer_pos + _offsets[i])
 		_place_view(i, world)
 		_update_underground(i, offset_before, world, sim_delta)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
@@ -1115,6 +1118,11 @@ func _apply_shadow(i: int, texture: Texture2D) -> void:
 	SpriteShadeConfig.set_turn(look, _camera_turn)
 	TerrainData.teach(terrain, look)
 	shade_config.bend_shadow(quad, look, terrain)
+
+
+# Il posto più vicino a p in cui può stare un mostro.
+func _inside(p: Vector2) -> Vector2:
+	return map_shape.nearest_inside(p) if map_shape != null else p
 
 
 # Mette il mostro i in un punto della mappa, con i piedi sul terreno.
@@ -1996,7 +2004,7 @@ func _arrive(monster: int, where: Vector2) -> void:
 	elif _layout_ready:
 		_start_behavior(monster, true)
 		if _behavior(monster) != MonsterData.Behavior.HOP_BESIDE and _behavior(monster) != MonsterData.Behavior.SIT_BESIDE:
-			_world_positions[monster] = _tamer_pos + _offsets[monster]
+			_world_positions[monster] = _inside(_tamer_pos + _offsets[monster])
 	var world: Vector2 = _world_positions[monster]
 	_place_view(monster, world)
 	_views[monster].visible = true
@@ -2444,7 +2452,7 @@ func _update_lure_light(i: int, data: MonsterData, sim_delta: float) -> void:
 	if _check_timer[i] <= 0.0 and data.lure_seconds > 0.0:
 		_check_timer[i] = data.lure_interval
 		_lure_left[i] = data.lure_seconds
-		_lure_center[i] = _tamer_pos + _offsets[i]
+		_lure_center[i] = _inside(_tamer_pos + _offsets[i])
 		lure_changed.emit(i, true, _lure_center[i], data.lure_radius, data.lure_pull_speed, data.lure_seconds, _lure_color(i))
 
 
@@ -2482,7 +2490,7 @@ func _update_hop_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 	var world: Vector2 = _world_positions[i]
 	var from_tamer: Vector2 = world - _tamer_pos
 	var side: Vector2 = from_tamer.normalized() if from_tamer.length_squared() > 0.0001 else Vector2.LEFT
-	var spot: Vector2 = _tamer_pos + side * data.guard_distance
+	var spot: Vector2 = _inside(_tamer_pos + side * data.guard_distance)
 	if _hop_left[i] > 0.0:
 		_hop_left[i] -= sim_delta
 		world = world.move_toward(spot, _move_speed(i) * sim_delta)
@@ -2519,7 +2527,7 @@ func _update_sit_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 		_check_timer[i] -= sim_delta
 		var from_tamer: Vector2 = world - _tamer_pos
 		var side: Vector2 = from_tamer.normalized() if from_tamer.length_squared() > 0.0001 else Vector2.LEFT
-		var spot: Vector2 = _tamer_pos + side * data.guard_distance
+		var spot: Vector2 = _inside(_tamer_pos + side * data.guard_distance)
 		if _check_timer[i] <= 0.0 and world.distance_to(spot) > data.hop_slack:
 			_sit_leap[i] = 1
 			_sit_from[i] = world
@@ -4015,7 +4023,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			if place:
 				_offsets[i] = Vector2(-data.guard_distance, 0.0)
 				# Si muove nel mondo, non insieme al domatore: parte già da qui.
-				_world_positions[i] = _tamer_pos + _offsets[i]
+				_world_positions[i] = _inside(_tamer_pos + _offsets[i])
 
 
 # Un punto a un'altezza a caso sul lato sinistro o destro del Campo,

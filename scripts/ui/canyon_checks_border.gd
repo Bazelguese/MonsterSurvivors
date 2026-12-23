@@ -1,0 +1,204 @@
+class_name CanyonChecksBorder
+extends RefCounted
+## I controlli del bordo (compito 4 del passo K2): domatore, mostri e orda si fermano sulla
+## linea del canyon, e senza una linea al quadrato di data/config/arena.tres.
+## Li chiama canyon_game_test.gd. Dentro o fuori si giudica sulla linea esatta, mai con la
+## sola griglia: per l'orda si perdona la misura della griglia.
+
+## Le spinte del domatore: gli otto versi dello schermo, ognuno con la camera girata di più.
+const PUSH_SECONDS: float = 40.0
+const PUSH_TURN: float = 25.0
+const PUSHES: Array[Array] = [[&"move_up"], [&"move_up", &"move_right"], [&"move_right"],
+		[&"move_right", &"move_down"], [&"move_down"], [&"move_down", &"move_left"],
+		[&"move_left"], [&"move_left", &"move_up"]]
+const END_NEAR: float = 0.05
+const SLIDE: float = 1.0
+## La partita ferma contro il bordo: per quanto, e con quanti nemici in più.
+const STAND_SECONDS: float = 20.0
+const CROWD: int = 100
+## Quanto può stare oltre la linea chi la segue esatta, e chi la segue sulla griglia (in celle).
+const EXACT_NEAR: float = 0.001
+const GRID_NEAR: float = 0.75
+const BORN: int = 300
+const BORN_FROM_LINE: float = 2.0
+const SQUARE_NEAR: float = 0.01
+
+
+static func run(test: CanyonGameTest) -> void:
+	# Prove lunghe che non guardano lo schermo: senza disegnare vanno molto più svelte.
+	RenderingServer.render_loop_enabled = false
+	# Il domatore da solo, con la telecamera: tutto il resto è fermo, anche il tempo della
+	# run (ondate, boss).
+	var modes: Dictionary[Node, Node.ProcessMode] = {}
+	for node: Node in test.get_node(^"Main").get_children():
+		if node != test._tamer and node != test._rig:
+			modes[node] = node.process_mode
+			node.process_mode = Node.PROCESS_MODE_DISABLED
+	await _pushed_checks(test)
+	for node: Node in modes:
+		node.process_mode = modes[node]
+	await _standing_checks(test)
+	await _born_checks(test)
+	_rewind_check(test)
+	await _square_checks(test)
+	RenderingServer.render_loop_enabled = true
+
+
+static func _pushed_checks(test: CanyonGameTest) -> void:
+	var shape: MapShape = test._terrain.shape
+	var on_line: int = 0
+	var slid: int = 0
+	var worst: float = 0.0
+	var ends := PackedStringArray()
+	for push: Array in PUSHES:
+		test._look_turned(PUSH_TURN)
+		test._put_tamer(shape.start)
+		await test._seconds(1.0)
+		for action: StringName in push:
+			Input.action_press(action)
+		var touched := Vector2.INF
+		var end: float = test._clock + PUSH_SECONDS
+		while test._clock < end:
+			await test.get_tree().process_frame
+			var at: Vector2 = test._flat(test._tamer.global_position)
+			worst = maxf(worst, _beyond(shape, at))
+			if not touched.is_finite() and _from_line(shape, at) < END_NEAR:
+				touched = at
+		for action: StringName in push:
+			Input.action_release(action)
+		var last: Vector2 = test._flat(test._tamer.global_position)
+		on_line += int(_from_line(shape, last) < END_NEAR)
+		slid += int(touched.is_finite() and touched.distance_to(last) >= SLIDE)
+		ends.append("(%.1f, %.1f)" % [last.x, last.y])
+	test._look_turned(-PUSH_TURN * PUSHES.size())
+	await test._seconds(1.0)
+	test._check("il domatore spinto si ferma sulla linea", on_line == PUSHES.size(),
+			"%d su %d: %s" % [on_line, PUSHES.size(), ", ".join(ends)])
+	test._check("e non la passa a nessun fotogramma", worst <= EXACT_NEAR, "al massimo %.4f oltre" % worst)
+	test._check("spinto di sbieco ci scivola lungo", slid * 2 >= PUSHES.size(), "%d volte su %d" % [slid, PUSHES.size()])
+
+
+# Una partita col domatore fermo contro il bordo, ai quattro lati.
+static func _standing_checks(test: CanyonGameTest) -> void:
+	var shape: MapShape = test._terrain.shape
+	var bounds: Rect2 = shape.bounds()
+	var middle: Vector2 = bounds.get_center()
+	var monsters_off: float = 0.0
+	var monsters_seen: int = 0
+	var enemies_off: float = 0.0
+	var fewest: int = 1 << 30
+	var played: float = -test._horde._anim_time
+	for side: Vector2 in [Vector2(middle.x, bounds.position.y), Vector2(bounds.end.x, middle.y),
+			Vector2(middle.x, bounds.end.y), Vector2(bounds.position.x, middle.y)]:
+		test._put_tamer(shape.nearest_inside(side))
+		test._horde.spawn(CROWD)
+		var most: int = 0
+		var end: float = test._clock + STAND_SECONDS
+		await test._frames(2)
+		while test._clock < end:
+			await test.get_tree().process_frame
+			for i: int in test._squad.monsters.size():
+				if test._squad._is_out(i) or not test._squad._views[i].visible:
+					continue
+				monsters_seen += 1
+				monsters_off = maxf(monsters_off, _beyond(shape, test._squad._world_positions[i]))
+				monsters_off = maxf(monsters_off, _beyond(shape, test._flat(test._squad._views[i].global_position)))
+			enemies_off = maxf(enemies_off, _horde_beyond(test._horde, shape))
+			most = maxi(most, test._horde._on_screen)
+		fewest = mini(fewest, most)
+	played += test._horde._anim_time
+	test._check("contro il bordo i mostri restano dentro", monsters_seen > 0 and monsters_off <= EXACT_NEAR,
+			"al massimo %.4f oltre" % monsters_off)
+	test._check("contro il bordo i nemici restano dentro", enemies_off <= shape.cell * GRID_NEAR,
+			"al massimo %.3f oltre, celle da %.2f" % [enemies_off, shape.cell])
+	test._check("e intanto si gioca, coi nemici a schermo", fewest > 0 and played > STAND_SECONDS * 3.9,
+			"%d a schermo nel lato più vuoto, %.0f secondi" % [fewest, played])
+
+
+# L'anello in cui si nasce è più largo della distanza dal bordo.
+static func _born_checks(test: CanyonGameTest) -> void:
+	var shape: MapShape = test._terrain.shape
+	var edge: Vector2 = shape.nearest_inside(Vector2(shape.bounds().end.x, shape.bounds().get_center().y))
+	test._put_tamer(edge.move_toward(shape.start, BORN_FROM_LINE))
+	await test._frames(2)
+	var before: int = test._horde._count
+	test._horde.spawn(BORN)
+	var at_birth: float = _horde_beyond(test._horde, shape, before)
+	var born: int = test._horde._count - before
+	await test._seconds(1.0)
+	var later: float = _horde_beyond(test._horde, shape)
+	test._check("chi nasce accanto al bordo nasce dentro", born == BORN and at_birth <= EXACT_NEAR
+			and later <= shape.cell * GRID_NEAR, "%d nati, %.4f oltre, dopo un secondo %.3f" % [born, at_birth, later])
+
+
+# Il ritorno (una reazione) riporta un nemico dov'era: se quel posto è oltre la linea, dentro.
+static func _rewind_check(test: CanyonGameTest) -> void:
+	var horde: Horde = test._horde
+	var shape: MapShape = test._terrain.shape
+	var who: int = -1
+	for i: int in horde._count:
+		if horde._elite_id[i] < 0 and horde._pin_left[i] <= 0.0 and not horde._m33a_held_in_place(i):
+			who = i
+			break
+	var far: Vector2 = shape.bounds().end
+	for slot: int in horde._history_slots:
+		horde._history[slot * horde._history_capacity + who] = far
+	horde._rewind(who, Horde.HISTORY_STEP, Color.WHITE)
+	var back: Vector2 = horde._pos[who]
+	test._check("chi torna indietro resta dentro", horde._history_slots > 1 and back.is_equal_approx(shape.nearest_inside(far)),
+			"%s, e il posto era %s" % [back, far])
+
+
+# Una mappa senza linea su cui fermarsi vale come nessuna mappa: il quadrato dell'arena.
+static func _square_checks(test: CanyonGameTest) -> void:
+	var tamer: Tamer = test._tamer
+	var horde: Horde = test._horde
+	var shape: MapShape = tamer.map_shape
+	var bare := MapShape.new()
+	tamer.map_shape = bare
+	horde.map_shape = bare
+	var half: float = tamer.arena.size * 0.5
+	var limit: float = half - tamer.arena.edge_margin
+	test._put_tamer(Vector2.ONE * (limit - 4.0))
+	for action: StringName in [&"move_right", &"move_down"]:
+		Input.action_press(action)
+	await test._seconds(3.0)
+	for action: StringName in [&"move_right", &"move_down"]:
+		Input.action_release(action)
+	var at: Vector2 = test._flat(tamer.global_position)
+	test._check("senza linea il domatore si ferma al quadrato", at.distance_to(Vector2.ONE * limit) < SQUARE_NEAR, "%s" % at)
+	horde.spawn(CROWD)
+	await test._seconds(1.0)
+	var furthest: float = 0.0
+	var touching: int = 0
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0:
+			var side: float = maxf(absf(horde._pos[i].x), absf(horde._pos[i].y)) + horde._radius[i]
+			furthest = maxf(furthest, side)
+			touching += int(side > half - 1.0)
+	var grid: SpatialGrid = horde._new_grid()
+	var cells: int = ceili(tamer.arena.size / horde.config.grid_cell_size) + 2
+	test._check("e l'orda anche", touching > 0 and furthest <= half + SQUARE_NEAR and grid.cols == cells and grid.head.size() == cells * cells,
+			"%d contro il lato, al massimo a %.2f; griglia %d x %d" % [touching, furthest, grid.cols, grid.head.size() / grid.cols])
+	tamer.map_shape = shape
+	horde.map_shape = shape
+	test._put_tamer(shape.start)
+	await test._seconds(0.5)
+
+
+# Di quanto un punto sta oltre la linea.
+static func _beyond(shape: MapShape, p: Vector2) -> float:
+	return shape.nearest_inside(p).distance_to(p)
+
+
+static func _from_line(shape: MapShape, p: Vector2) -> float:
+	return MapShape.nearest_on(p, shape.stop_line()).distance_to(p)
+
+
+# Di quanto sta oltre la linea il nemico vivo più fuori, dal posto `from` in poi.
+static func _horde_beyond(horde: Horde, shape: MapShape, from: int = 0) -> float:
+	var worst: float = 0.0
+	for i: int in range(from, horde._count):
+		if horde._hp[i] > 0.0:
+			worst = maxf(worst, _beyond(shape, horde._pos[i]))
+	return worst
