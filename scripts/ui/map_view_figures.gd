@@ -7,6 +7,10 @@ extends Node3D
 ## presume il terreno piatto, arriva col passo M2): al suo posto una macchia scura
 ## sotto i piedi. Nessuna finisce nell'acqua, nella roccia o oltre il bordo: chi ci
 ## cadrebbe va nel posto libero più vicino.
+## Chi è coperto da terreno, rocce o oggetti della mappa si vede lì come sagoma piatta:
+## chiara domatore e mostri, viola l'orda (docs/PIANO_CANYON.md, sezione 4a). Una figura
+## davanti a un'altra non la fa comparire. Senza l'aspetto della mappa (map.look), niente
+## sagome.
 
 @export var map: MapData
 ## I mostri: quale linea, quale stadio (0 = il primo) e dove, rispetto al domatore (x, z).
@@ -24,6 +28,9 @@ extends Node3D
 @export var corruption: CorruptionConfig
 @export var horde_tone: int = 0
 @export var flat_shader: Shader
+## Le sagome di chi è coperto (shaders/map_silhouette.gdshader): colori e copertura
+## vengono dalla mappa (MapLook).
+@export var silhouette_shader: Shader
 ## La macchia sotto i piedi: il colore è quello delle ombre degli sprite; quanto è
 ## larga rispetto alla figura, quanto è schiacciata, e di quanto sta dietro i piedi (in
 ## quota della sua profondità: le zampe di dietro sono disegnate più in alto).
@@ -46,6 +53,10 @@ const RING_MOST: int = 80
 ## La macchia è un disco sottile: si vede solo la faccia di sopra.
 const BLOT_THICK: float = 0.01
 const MASK_COLOR: Color = Color(1.0, 0.0, 1.0)
+## Le sagome si disegnano dopo acqua e macchie; prima quelle di domatore e mostri, che
+## dove ce n'è più di una restano sopra quelle dell'orda.
+const ALLY_SILHOUETTE_PRIORITY: int = 1
+const ENEMY_SILHOUETTE_PRIORITY: int = 2
 
 # Prima i mostri, poi il domatore, poi l'orda. L'origine di ognuna sono i piedi.
 var _figures: Array[Node3D] = []
@@ -53,7 +64,12 @@ var _blots: Array[MeshInstance3D] = []
 var _spots: PackedVector2Array = PackedVector2Array()  # dove vorrebbero stare
 var _shown: PackedVector2Array = PackedVector2Array()  # quanto distano ora dal punto guardato
 var _faces_right: Dictionary[Node3D, bool] = {}  # com'è disegnato lo sprite, prima di specchiarlo
+# Per ogni figura: com'è disegnata di solito, la maschera delle prove, e la sagoma di
+# quando è coperta (null se la mappa non ne ha).
+var _looks: Array[ShaderMaterial] = []
 var _masks: Array[ShaderMaterial] = []
+var _silhouettes: Array[ShaderMaterial] = []
+var _silhouettes_on: bool = true
 var _spot: Vector2 = Vector2.ZERO  # il punto guardato
 var _tilt: float = 0.0
 var _turn: float = 0.0
@@ -71,13 +87,14 @@ func _ready() -> void:
 	_read_room()
 	for i: int in monster_lines.size():
 		var stage: StageData = monster_lines[i].stages[monster_stages[i]]
-		_add_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right, monster_spots[i])
+		_add_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right, monster_spots[i],
+				_flat_material(stage.sprite, Color.WHITE, 0.0), true)
 	_add_tamer()
 	for i: int in horde_spots.size():
 		var enemy: EnemyData = horde_kinds[i % horde_kinds.size()]
-		var sprite: Sprite3D = _add_sprite(enemy.draw_sprite(), enemy.sprite_size,
-				enemy.draws_facing_right(), horde_spots[i])
-		sprite.material_override = _flat_material(sprite.texture, corruption.horde_tones[horde_tone])
+		var texture: Texture2D = enemy.draw_sprite()
+		_add_sprite(texture, enemy.sprite_size, enemy.draws_facing_right(), horde_spots[i],
+				_flat_material(texture, corruption.horde_tones[horde_tone]), false)
 
 
 func monsters() -> Array[Node3D]:
@@ -127,19 +144,52 @@ func on_turn_changed(turn_degrees: float) -> void:
 
 ## Per le prove: solo i mostri, senza le macchie sotto i piedi.
 func show_monsters_only(on: bool) -> void:
+	if on:
+		show_only(monsters())
+	else:
+		show_all()
+
+
+## Per le prove: solo queste figure, senza le macchie sotto i piedi.
+func show_only(shown: Array[Node3D]) -> void:
 	for i: int in _figures.size():
-		_figures[i].visible = not on or i < monster_lines.size()
-		_blots[i].visible = not on
+		_figures[i].visible = _figures[i] in shown
+		_blots[i].visible = false
 
 
-## Per le prove: i mostri di un colore solo, per trovare i loro pixel.
+## Di nuovo tutte, con le loro macchie.
+func show_all() -> void:
+	for i: int in _figures.size():
+		_figures[i].visible = true
+		_blots[i].visible = true
+
+
+## Per le prove: le figure di un colore solo, per trovare i loro pixel.
 func show_as_mask(on: bool) -> void:
-	for i: int in monster_lines.size():
-		var sprite: Sprite3D = _figures[i].get_child(0)
-		sprite.material_override = _masks[i] if on else null
+	for i: int in _figures.size():
+		_body(i).material_override = _masks[i] if on else _looks[i]
 
 
-func _add_sprite(texture: Texture2D, size: float, faces_right: bool, spot: Vector2) -> Sprite3D:
+## Per le prove: mette i piedi di una figura in un punto (x, z). Ci resta finché non si
+## sposta il punto guardato.
+func stand_at(figure: Node3D, spot: Vector2) -> void:
+	_shown[_figures.find(figure)] = spot - _spot
+	_stand(_spot)
+
+
+## Accende e spegne le sagome di chi è coperto.
+func show_silhouettes(on: bool) -> void:
+	_silhouettes_on = on
+	for i: int in _figures.size():
+		_body(i).material_overlay = _silhouettes[i] if on else null
+
+
+func silhouettes_shown() -> bool:
+	return _silhouettes_on
+
+
+func _add_sprite(texture: Texture2D, size: float, faces_right: bool, spot: Vector2,
+		look: ShaderMaterial, ally: bool) -> void:
 	var sprite := Sprite3D.new()
 	sprite.texture = texture
 	sprite.pixel_size = size / texture.get_height()
@@ -148,11 +198,8 @@ func _add_sprite(texture: Texture2D, size: float, faces_right: bool, spot: Vecto
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if _masks.size() < monster_lines.size():
-		_masks.append(_flat_material(texture, MASK_COLOR))
-	_add_figure(sprite, size * blot_width, spot)
+	_add_figure(sprite, size * blot_width, spot, look, texture, ally)
 	_faces_right[_figures[-1]] = faces_right
-	return sprite
 
 
 func _add_tamer() -> void:
@@ -162,20 +209,24 @@ func _add_tamer() -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = shape
 	body.position = Vector3(0.0, tamer_height * 0.5, 0.0)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = tamer_color
-	body.material_override = material
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_figure(body, tamer_radius * 2.0, Vector2.ZERO)
+	_add_figure(body, tamer_radius * 2.0, Vector2.ZERO, _flat_material(null, tamer_color), null, true)
 
 
-func _add_figure(body: Node3D, blot_size: float, spot: Vector2) -> void:
+# `look` è il materiale con cui si disegna, `texture` il suo disegno (null = senza: la
+# capsula); `ally` dice di che colore è la sagoma di quando è coperta.
+func _add_figure(body: GeometryInstance3D, blot_size: float, spot: Vector2, look: ShaderMaterial,
+		texture: Texture2D, ally: bool) -> void:
 	var figure := Node3D.new()
+	body.material_override = look
 	figure.add_child(body)
 	add_child(figure)
 	_figures.append(figure)
 	_spots.append(spot)
+	_looks.append(look)
+	_masks.append(_flat_material(texture, MASK_COLOR))
+	_silhouettes.append(_silhouette_material(texture, ally))
+	body.material_overlay = _silhouettes[-1] if _silhouettes_on else null
 	var disc := CylinderMesh.new()
 	disc.top_radius = blot_size * 0.5
 	disc.bottom_radius = disc.top_radius
@@ -194,12 +245,32 @@ func _add_figure(body: Node3D, blot_size: float, spot: Vector2) -> void:
 	_blots.append(blot)
 
 
-func _flat_material(texture: Texture2D, color: Color) -> ShaderMaterial:
+# Il materiale di una figura: `flat` dice quanto è del colore solo (1) o del suo disegno (0).
+func _flat_material(texture: Texture2D, color: Color, flat: float = 1.0) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = flat_shader
 	material.set_shader_parameter(&"sprite", texture)
 	material.set_shader_parameter(&"flat_color", color)
+	material.set_shader_parameter(&"flat_share", flat)
 	return material
+
+
+# La sagoma di una figura coperta, o null se la mappa non ne ha.
+func _silhouette_material(texture: Texture2D, ally: bool) -> ShaderMaterial:
+	if map.look == null or silhouette_shader == null:
+		return null
+	var material := ShaderMaterial.new()
+	material.shader = silhouette_shader
+	material.render_priority = ALLY_SILHOUETTE_PRIORITY if ally else ENEMY_SILHOUETTE_PRIORITY
+	material.set_shader_parameter(&"sprite", texture)
+	material.set_shader_parameter(&"flat_color", Color(
+			map.look.silhouette_ally if ally else map.look.silhouette_enemy, map.look.silhouette_alpha))
+	material.set_shader_parameter(&"margin", map.look.silhouette_margin)
+	return material
+
+
+func _body(index: int) -> GeometryInstance3D:
+	return _figures[index].get_child(0)
 
 
 # Mette ogni figura dove deve stare adesso, coi piedi sul terreno, e la sua macchia

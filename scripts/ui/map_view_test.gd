@@ -6,8 +6,8 @@ extends Node3D
 ## free_camera.tres), e il filtro HD-2D.
 ## Aperta senza opzioni si gira a mano: WASD sposta il punto guardato, 1/2/3
 ## l'atmosfera, F la vista (classica, Focus, rincorsa), Q/E tenuti premuti girano la
-## camera tutto attorno, Z/X la inclinano, G le figure di prova, H il filtro, T il
-## tempo lento del Focus. Nella partita gira e inclina il mouse.
+## camera tutto attorno, Z/X la inclinano, G le figure di prova, B le sagome di chi è
+## coperto, H il filtro, T il tempo lento del Focus. Nella partita gira e inclina il mouse.
 ## Opzioni (dopo "--"):
 ##   --check         i controlli automatici. Nel pannello Output un "[ok]" o
 ##                   "[NO]" per controllo, poi la riga
@@ -23,6 +23,8 @@ extends Node3D
 ##                   atmosfera con cui si parte: partenza, guadi e un posto vicino a
 ##                   ogni bordo (RIM_SPOTS), quattro versi, due inclinazioni:
 ##                   <atmosfera>_giro_<punto>_verso_<dove>_<gradi>.png.
+##                   E, in ogni atmosfera, le figure dietro qualcosa (COVER_SPOTS), per
+##                   giudicare le sagome: <atmosfera>_sagome_<posto>_<vista>.png.
 ##                   Senza schermo, o se un'immagine non si scrive, finisce con
 ##                   codice 1.
 ##   --at=X,Z        aggiunge al giro un punto a scelta (si chiama "punto"),
@@ -44,10 +46,11 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 45
+const EXPECTED_CHECKS: int = 49
 ## I controlli che guardano l'immagine.
 const SCREEN_CHECKS: Array[String] = ["vuoto", "schermo largo", "schermo stretto",
-		"tinte piatte", "scuro", "non nero", "avanti e indietro", "ritorno", "si vedono", "risalto"]
+		"tinte piatte", "scuro", "non nero", "avanti e indietro", "ritorno", "si vedono", "risalto",
+		"sagoma coperta", "sagoma scoperta", "sagoma a metà", "sagoma fra figure"]
 ## Le finestre che non sono 16:9: anche lì non si deve vedere il vuoto.
 const WIDE_SCREEN: Vector2i = Vector2i(2560, 1080)
 const NARROW_SCREEN: Vector2i = Vector2i(1280, 1024)
@@ -96,6 +99,12 @@ const RIM_SPOTS: Dictionary[String, Vector2] = {"parete_nord": Vector2(-38.0, -6
 		"parete_ovest": Vector2(-64.0, 0.0)}
 ## Le girate del giro: guardando a nord, est, sud e ovest.
 const ORBIT_TURNS: Array[float] = [0.0, 270.0, 180.0, 90.0]
+## Dove si guardano le sagome: dove sta il domatore, che è anche il punto guardato, e la
+## girata (x, z, gradi) con cui finisce dietro qualcosa. Sta contro la roccia, dove nella
+## partita ci si ferma: contro il bordo est visto da fuori, contro la parete bassa e contro
+## un gruppo di massi visti da dietro. Le altre figure gli stanno attorno.
+const COVER_SPOTS: Dictionary[String, Vector3] = {"bordo_est": Vector3(71.9, 0.0, 90.0),
+		"parete_bassa": Vector3(45.6, -16.8, -5.0), "massi": Vector3(-45.9, -22.3, 0.0)}
 
 enum View { CLASSIC, FOCUS, WINDUP }
 const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
@@ -204,6 +213,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_view = ((_view + 1) % View.size()) as View
 		KEY_G:
 			_figures.visible = not _figures.visible
+		KEY_B:
+			_figures.show_silhouettes(not _figures.silhouettes_shown())
 		KEY_H:
 			_filter.visible = not _filter.visible
 		KEY_T:
@@ -214,9 +225,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Le righe in alto a sinistra: cosa si sta guardando e quanto va veloce, e i tasti.
 func _status_line() -> String:
-	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   H filtro   T tempo" % [
+	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  sagome %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   B sagome   H filtro   T tempo" % [
 			map.look.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view], heading(_turn),
 			_view_tilt(_view), "tempo lento" if _slow else "tempo normale",
+			"accese" if _figures.silhouettes_shown() else "spente",
 			roundi(Engine.get_frames_per_second())]
 
 
@@ -300,8 +312,17 @@ func look_orbit(shot: Dictionary) -> void:
 	look(shot["at"], View.CLASSIC, shot["turn"])
 
 
-## Il mezzo della parete bassa (wall) o del primo gruppo di massi.
-func _rock_spot(wall: bool) -> Vector2:
+## Le viste da cui si guardano le sagome, in ogni posto di COVER_SPOTS: nome (per i
+## file), vista, inclinazione della vista classica.
+func cover_views() -> Array[Array]:
+	return [["classica_%.0f" % free_camera.tilt_start, View.CLASSIC, free_camera.tilt_start],
+			["classica_%.0f" % free_camera.tilt_min, View.CLASSIC, free_camera.tilt_min],
+			[VIEW_NAMES[View.FOCUS], View.FOCUS, camera_config.tilt_degrees],
+			[VIEW_NAMES[View.WINDUP], View.WINDUP, camera_config.tilt_degrees]]
+
+
+## La parete bassa (wall) o il primo gruppo di massi; null se non c'è.
+func rock_obstacle(wall: bool) -> MapObstacle:
 	for obstacle: MapObstacle in map.shape.obstacles:
 		if obstacle.kind != MapObstacle.Kind.ROCK or obstacle.points.is_empty():
 			continue
@@ -309,8 +330,14 @@ func _rock_spot(wall: bool) -> Vector2:
 		for i: int in obstacle.points.size() - 1:
 			length += obstacle.points[i].distance_to(obstacle.points[i + 1])
 		if (length >= WALL_MIN_LENGTH) == wall:
-			return obstacle.points[obstacle.points.size() / 2]
-	return map.shape.start
+			return obstacle
+	return null
+
+
+## Il suo mezzo.
+func _rock_spot(wall: bool) -> Vector2:
+	var obstacle: MapObstacle = rock_obstacle(wall)
+	return obstacle.points[obstacle.points.size() / 2] if obstacle != null else map.shape.start
 
 
 ## La bocca della gola da cui il torrente entra nel campo, a nord: il primo
@@ -500,7 +527,11 @@ func _run_tour() -> bool:
 				_figures.visible = with_figures
 				if await _save_shot(_tour_folder, file_name + ("_figure" if with_figures else "")):
 					saved += 1
+		if not _only_extra:
+			saved += await _save_cover_shots(mood)
 	var wanted: int = map.look.moods.size() * shots.size() * 2
+	if not _only_extra:
+		wanted += map.look.moods.size() * COVER_SPOTS.size() * cover_views().size()
 	if not _only_extra:
 		var first: int = first_mood()
 		_terrain.apply_mood(first)
@@ -519,6 +550,24 @@ func _run_tour() -> bool:
 	print("Giro della mappa: %d immagini su %d, %s, in %s" % [saved, wanted,
 			get_viewport().get_texture().get_size(), _tour_folder])
 	return saved == wanted
+
+
+## Le figure dietro il bordo, la parete bassa e un masso (COVER_SPOTS), nell'atmosfera
+## di adesso: le sagome. Dice quante immagini ha scritto.
+func _save_cover_shots(mood: int) -> int:
+	var saved: int = 0
+	_figures.visible = true
+	for place: String in COVER_SPOTS:
+		var at := Vector2(COVER_SPOTS[place].x, COVER_SPOTS[place].y)
+		for view: Array in cover_views():
+			_look_tilt = view[2]
+			look(at, view[1], COVER_SPOTS[place].z)
+			_figures.stand_at(_figures.tamers()[0], at)
+			if await _save_shot(_tour_folder, "%s_sagome_%s_%s" % [map.look.moods[mood].label,
+					place, view[0]]):
+				saved += 1
+	_look_tilt = camera_config.tilt_degrees
+	return saved
 
 
 ## La stessa vista in momenti vicini, per giudicare come si muove l'acqua. Vero se
@@ -616,6 +665,9 @@ func _run_checks() -> void:
 	await _check_back_and_forth(clean_start)
 	var contrast: MapChecksRocks.Result = await MapChecksView.check_contrast(self, _grab)
 	_check(contrast.what, contrast.ok, contrast.detail)
+	for result: MapChecksRocks.Result in await MapChecksView.check_silhouettes(self, _grab):
+		_check(result.what, result.ok, result.detail)
+	_figures.visible = false
 	# L'acqua al guado, da vicino e senza filtro: deve cambiare solo lei.
 	_filter.visible = false
 	look(map.shape.fords[0], View.FOCUS, 0.0)

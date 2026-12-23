@@ -24,6 +24,7 @@
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
 [ext_resource type="Shader" path="res://shaders/map_figure.gdshader" id="flat"]
+[ext_resource type="Shader" path="res://shaders/map_silhouette.gdshader" id="silhouette"]
 [ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
 
 [node name="TestMapView" type="Node3D"]
@@ -55,6 +56,7 @@ horde_kinds = Array[ExtResource("enemy_script")]([ExtResource("e_fire"), ExtReso
 horde_spots = PackedVector2Array(-6.2, -2.6, -8.6, 1.2, -7.0, -7.4, -3.4, -8.6, -10.4, -4.6, 0.8, -6.6, 4.6, -8.8, 6.4, -4.2, 9.6, -6.4, 8.2, 0.8, 10.6, 3.6, -5.6, 4.6)
 corruption = ExtResource("corruption")
 flat_shader = ExtResource("flat")
+silhouette_shader = ExtResource("silhouette")
 sprite_shade = ExtResource("shade")
 
 [node name="Hud" type="CanvasLayer" parent="."]

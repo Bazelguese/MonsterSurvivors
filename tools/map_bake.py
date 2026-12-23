@@ -522,6 +522,7 @@ def write_shape(build, files, height_span, top, roof_span):
 
 def write_look(build, files):
     """Scrive l'aspetto (MapLook): tutto cio' che serve solo a disegnare."""
+    recipe = RECIPES[build.name]
     mood_list = ", ".join(f'ExtResource("mood_{number}")'
                           for number in range(1, len(files.moods) + 1))
     shape_list = ", ".join(f'ExtResource("rock_{number}")' for number in range(len(files.shapes)))
@@ -565,7 +566,11 @@ def write_look(build, files):
              *build.prop_sway, *[0.0] * (len(build.prop_sheet.fill) - len(build.prop_sway))])),
          ("prop_material", 'ExtResource("prop_material")'),
          ("prop_shadow_material", 'ExtResource("prop_shadow")'),
-         ("props", tres_call("PackedFloat32Array", [v for prop in build.props for v in prop]))])
+         ("props", tres_call("PackedFloat32Array", [v for prop in build.props for v in prop])),
+         ("silhouette_ally", tres_color(recipe.SILHOUETTE_ALLY)),
+         ("silhouette_enemy", tres_color(recipe.SILHOUETTE_ENEMY)),
+         ("silhouette_alpha", tres_number(recipe.SILHOUETTE_ALPHA)),
+         ("silhouette_margin", tres_number(recipe.SILHOUETTE_MARGIN))])
 
 
 def write_limits(build, path):

@@ -68,6 +68,14 @@ const PROP_STRIDE: int = 5
 ## Dove sta ognuno: PROP_STRIDE numeri di fila: x, z, quale casella, altezza del
 ## disegno in unità, specchiato (0 o 1).
 @export var props: PackedFloat32Array = PackedFloat32Array()
+## Le sagome di chi è coperto da terreno, rocce o oggetti della mappa: il colore per
+## domatore e mostri, quello per l'orda, e quanto coprono ciò che hanno davanti (0-1).
+@export var silhouette_ally: Color = Color.WHITE
+@export var silhouette_enemy: Color = Color.WHITE
+@export var silhouette_alpha: float = 0.0
+## Ciò che copre deve stare almeno tanto più vicino alla camera della figura (unità),
+## se no non c'è sagoma: un piede nel pendio o un ciuffo proprio davanti coprono e basta.
+@export var silhouette_margin: float = 0.0
 
 
 func rock_count() -> int:

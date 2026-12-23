@@ -769,6 +769,18 @@ MAX_GROUND_SATURATION = 0.40
 # Le creature risaltano almeno quanto sul pavimento della partita di oggi, meno tanto.
 CONTRAST_SLACK = 0.02
 
+# Le sagome: chi finisce dietro terreno, rocce o oggetti si vede come sagoma piatta,
+# chiara per domatore e mostri, viola per l'orda (scelta di Davide, 2026-12-22). Quali
+# colori di preciso, e quanto coprono cio' che hanno davanti (0-1), sono proposte.
+SILHOUETTE_ALLY = "#d6e2e6"
+SILHOUETTE_ENEMY = "#8e5bd0"
+SILHOUETTE_ALPHA = 0.6
+# Cio' che copre deve stare almeno tanto piu' vicino alla camera della figura (unita'),
+# se no niente sagoma: un piede che affonda nel pendio, un ciuffo o un sasso proprio
+# davanti coprono e basta, come senza sagome. E' la distanza a cui la decorazione piu' alta
+# del campo (MAX_DECOR) copre ancora un piede dalla vista piu' bassa, la rincorsa a 30 gradi.
+SILHOUETTE_MARGIN = 0.6
+
 
 def prop_colors():
     """I colori da scrivere sul foglio degli oggetti: quelli di PROP_TONES sotto una
