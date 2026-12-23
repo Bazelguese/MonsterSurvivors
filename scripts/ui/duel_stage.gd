@@ -70,6 +70,8 @@ signal threat_anchor_changed(at: Vector2)
 const DEFAULT_CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Il domatore, dove di solito c'è il numero di un mostro.
 const TAMER: int = -1
+## La luce del domatore quando dà un ordine.
+const ORDER_COLOR: Color = Color(1.0, 0.82, 0.25)
 ## La camera guarda tutti, non uno solo.
 const EVERYONE: int = -2
 const BOSS_TINT: Color = Color(0.62, 0.42, 0.9)
@@ -557,6 +559,35 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	_frame_choice()
 	_dim_waiting(_numbers.dim_seconds)
 	_front.light(element_color(fighter), 1.0, 0.0 if _view_of[0] else _numbers.thread_dim)
+
+
+## Da collegare al segnale orders_offered del duello: tocca al domatore, e la
+## camera va addosso a lui come a un mostro.
+func on_orders_offered(_rows: Array[DuelOrders.Row]) -> void:
+	_acts.rest()
+	_moments.skip()
+	_give_floor(TAMER)
+	_show_tamer(_numbers.tamer_idle)
+	_frame_choice()
+	_dim_waiting(_numbers.dim_seconds)
+	_front.light(ORDER_COLOR, 1.0, 0.0)
+
+
+## Da collegare al segnale order_given del duello: alza la mano e un anello
+## si accende attorno a chi riceve l'ordine (niente sfere in volo). Le scene di ogni ordine sono il passo O3.
+func on_order_given(order: DuelOrderData, target: int) -> void:
+	_show_tamer(_numbers.tamer_order)
+	_sparks.flash(DuelSparks.Kind.RING, _tamer.middle(), ORDER_COLOR, _tamer.side, 0.5, 0.0)
+	var late: float = _numbers.order_seconds * 0.35
+	if order.kind == DuelOrderData.Kind.RESCUE:
+		_sparks.flash(DuelSparks.Kind.RING, figure_of(target - 1).middle(), HEAL_COLOR, figure_of(target - 1).side * 1.2, 0.5, late)
+	elif order.kind == DuelOrderData.Kind.FOCUS:
+		_burst(_tamer.home, SHIELD_COLOR, 1.2, 0.0)
+	else:
+		for who: int in standing():
+			if who != TAMER:
+				_sparks.flash(DuelSparks.Kind.RING, figure_of(who).middle(), ORDER_COLOR, figure_of(who).side * 1.2, 0.5, late)
+	occupy(_numbers.order_seconds)
 
 
 ## Da collegare al segnale choice_marks_offered del duello: quali voci chiudono.

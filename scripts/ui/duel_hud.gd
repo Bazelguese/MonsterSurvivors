@@ -336,6 +336,7 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 	_cinema = false
 	state.targeting = false
 	state.helping = false
+	state.ordering = false
 	state.fighter = fighter
 	state.names = names
 	state.elements = elements
@@ -361,10 +362,19 @@ func on_choice_marks_offered(roles: PackedInt32Array, closes: PackedByteArray) -
 ## diventa quello dei bersagli (domatore, mostri, indietro).
 func on_support_targets_offered(_fighter_index: int, choice: int, names: PackedStringArray, usable: PackedByteArray) -> void:
 	state.asking = state.names[choice] if choice < state.names.size() else ""
+	state.asking_row = choice
 	state.targeting = true
 	state.names = names
 	state.affordable = usable
-	var count: int = names.size()
+	_blank_rows()
+	state.cursor = maxi(usable.find(1), 0)
+	_changed()
+	row_watched.emit(state.cursor)
+
+
+# Le voci non sono mosse (bersagli, ordini): niente costi, elementi, reazioni.
+func _blank_rows() -> void:
+	var count: int = state.names.size()
 	state.elements = []
 	state.elements.resize(count)
 	state.costs = PackedFloat32Array()
@@ -377,9 +387,52 @@ func on_support_targets_offered(_fighter_index: int, choice: int, names: PackedS
 	state.reactions.resize(count)
 	state.notes = PackedStringArray()
 	state.notes.resize(count)
-	state.cursor = maxi(usable.find(1), 0)
+
+
+# --- Ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md) ---
+
+## Da collegare al segnale orders_offered del duello: il ventaglio è quello
+## degli ordini. Il cursore parte dal primo che si può dare.
+func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
+	_cinema = false
+	state.entering = false
+	state.in_scene = false
+	state.targeting = false
+	state.helping = false
+	state.ordering = true
+	state.order_rows = rows
+	state.fighter = state.fighter_count()
+	state.names = PackedStringArray()
+	state.affordable = PackedByteArray()
+	for row: DuelOrders.Row in rows:
+		state.names.append(row.title)
+		state.affordable.append(1 if row.usable else 0)
+	_blank_rows()
+	state.closes = PackedByteArray()
+	state.cursor = maxi(state.affordable.find(1), 0)
 	_changed()
-	row_watched.emit(state.cursor)
+
+
+## Da collegare al segnale order_given del duello: il domatore parla.
+func on_order_given(order: DuelOrderData, _target: int) -> void:
+	_struck = false
+	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, _tamer_popup, 58, On.TAMER)
+	for row: DuelOrders.Row in state.order_rows:
+		if row.order == order and order.kind == DuelOrderData.Kind.FOCUS:
+			_add_popup(row.effect, DuelHudPart.FOCUS, _tamer_popup + Vector2(0.0, 0.08), 38, On.TAMER)
+	_set_overview(true)
+	_hide_choice()
+
+
+## Da collegare al segnale order_active_changed del duello.
+func on_order_active_changed(text: String) -> void:
+	state.order_text = text
+	_changed()
+
+
+## Da collegare al segnale choice_boosts_offered del duello.
+func on_choice_boosts_offered(texts: PackedStringArray) -> void:
+	state.boosts = texts
 
 
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
@@ -391,6 +444,7 @@ func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) 
 	state.in_scene = false
 	state.targeting = false
 	state.helping = true
+	state.ordering = false
 	state.help_rows = rows
 	state.fighter = fighter
 	var count: int = rows.size()

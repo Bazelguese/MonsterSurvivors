@@ -1,6 +1,7 @@
 class_name DuelRoster
 extends DuelHudPart
-## Chi agisce? Nella vista generale, sotto il boss, i nomi della squadra
+## Chi agisce? Nella vista generale, sotto il boss, i nomi della squadra, e per
+## ultimo il domatore se può dare un ordine
 ## (docs/PIANO_ORDINI_DOMATORE.md, sezione 3). Chi è scelto è una lastra chiara
 ## con le sue tacche e quello che le sue mosse promettono; gli altri strisce
 ## scure, grigie se in questo giro non possono più agire. Con Invio la camera va
@@ -26,8 +27,8 @@ func _open_time() -> float:
 
 func refresh() -> void:
 	super()
-	if state.picks_who() and _raised.size() != state.fighter_count():
-		_raised.resize(state.fighter_count())
+	if state.picks_who() and _raised.size() != state.who_count():
+		_raised.resize(state.who_count())
 		_raised.fill(0.0)
 		_raised[state.fighter] = 1.0
 
@@ -71,7 +72,7 @@ func area() -> Rect2:
 
 
 func _paint() -> void:
-	if not state.is_choosing() or _raised.size() != state.fighter_count():
+	if not state.is_choosing() or _raised.size() != state.who_count():
 		return
 	for row: int in _raised.size():
 		_row = row
@@ -114,8 +115,10 @@ func _paint_card(row: int) -> void:
 	if not line.is_empty():
 		var named: float = _small(Vector2(CARD_LEFT - 2.0, top + 82.0), line[0], 22, INK)
 		_notches(Vector2(CARD_LEFT + named + 18.0, top + 74.0), line[1], line[2], 8.0, color.darkened(0.2), Color(INK, 0.08), INK)
+	elif state.is_tamer_picked():
+		_small(Vector2(CARD_LEFT - 2.0, top + 82.0), "un ordine per giro, in più", 22, INK)
 	# In fondo cosa promettono le sue mosse, e il tasto per andargli addosso.
-	var key: float = _small(Vector2(right, top + box.y - 14.0), "scegli la mossa", 20, INK, 1.0)
+	var key: float = _small(Vector2(right, top + box.y - 14.0), "scegli l'ordine" if state.is_tamer_picked() else "scegli la mossa", 20, INK, 1.0)
 	_title(Vector2(right - key - 10.0, top + box.y - 13.0), "INVIO", 25, color.darkened(0.35), 1.0)
 	var x: float = CARD_LEFT - 6.0
 	for promise: Array in state.promises():

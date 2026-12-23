@@ -43,13 +43,16 @@ func _paint() -> void:
 	_slab(Rect2(-10.0, 9.0, width + 24.0, 9.0), color, 4.0)
 	_title(Vector2.ZERO, title, text_size, CREAM, 0.0, INK)
 	if state.targeting:
-		var ask: float = _title(Vector2(0.0, 50.0), "su chi?", 34, GOLD, 0.0, INK)
+		var ask: float = _title(Vector2(0.0, 50.0), "chi rialzi?" if state.ordering else "su chi?", 34, GOLD, 0.0, INK)
 		_small(Vector2(ask + 16.0, 49.0), state.asking, 23, CREAM, 0.0, INK)
 		return
 	var line: Array = state.line_of(state.fighter)
 	var y: float = 46.0
 	if state.helping:
 		_title(Vector2(0.0, y), "interviene?", 28, GOLD, 0.0, INK)
+		y += 38.0
+	elif state.ordering:
+		_title(Vector2(0.0, y), "che ordine dà?", 28, GOLD, 0.0, INK)
 		y += 38.0
 	if not line.is_empty():
 		_slab(Rect2(-10.0, y - 24.0, ElectricUi.text_width(ElectricUi.small_font(), line[0], 25, 0.5) + 34.0 + 24.3 * (line[2] as int), 32.0), Color(INK, 0.85), 6.0)

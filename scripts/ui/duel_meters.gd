@@ -24,12 +24,12 @@ func _keys() -> Array[Array]:
 	var pick: String = "W / S + INVIO"
 	var numbers: String = "1-%d" % maxi(state.names.size(), 1)
 	if state.picks_who():
-		return [["A / D", "chi agisce"], ["INVIO", "scegli la mossa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
+		return [["A / D", "chi agisce"], ["INVIO", "scegli l'ordine" if state.is_tamer_picked() else "scegli la mossa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
 	if state.targeting:
-		return [[pick, "oppure"], [numbers, "su chi"], ["ESC", "indietro"]]
+		return [[pick, "oppure"], [numbers, "chi" if state.ordering else "su chi"], ["ESC", "indietro"]]
 	if state.helping:
 		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
-	var keys: Array[Array] = [[pick, "oppure"], [numbers, "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "vedi tutti"]]
+	var keys: Array[Array] = [[pick, "oppure"], [numbers, "che ordine" if state.ordering else "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "vedi tutti"]]
 	keys.push_front(["A / D", "un altro"])
 	return keys
 
@@ -43,7 +43,7 @@ func _paint_focus() -> void:
 
 func _paint_all_out() -> void:
 	var rect: Rect2 = config.all_out_plate
-	var ready: bool = state.is_all_out_ready()
+	var ready: bool = state.is_all_out_ready() and not state.is_order_given()
 	var share: float = clampf(state.charge / maxf(state.charge_max, 1.0), 0.0, 1.0)
 	if ready:
 		_slab(rect.grow(11.0), Color(GOLD, 0.25), 18.0)
@@ -53,6 +53,10 @@ func _paint_all_out() -> void:
 	if ready:
 		_title(rect.get_center() + Vector2(0.0, -4.0), "Q: LANCIA", 26, CREAM, 0.5, INK)
 		_title(rect.get_center() + Vector2(0.0, 22.0), "L'ALL-OUT", 26, CREAM, 0.5, INK)
+	elif state.is_all_out_ready():
+		# L'ordine di questo giro è già dato: l'All-Out aspetta.
+		_title(rect.get_center() + Vector2(0.0, -4.0), "ALL-OUT PRONTO", 24, CREAM, 0.5, INK)
+		_small(rect.get_center() + Vector2(0.0, 20.0), "al prossimo giro", 20, CREAM, 0.5, INK)
 	else:
 		_title(rect.position + Vector2(18.0, 38.0), "All-Out", 32, CREAM, 0.0, INK)
 		_small(Vector2(rect.end.x - 14.0, rect.position.y + 37.0), "%d / %d" % [roundi(state.charge), roundi(state.charge_max)], 21, CREAM, 1.0, INK)

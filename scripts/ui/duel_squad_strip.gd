@@ -7,7 +7,6 @@ extends DuelHudPart
 const FACE: float = 82.0
 const TEXT_LEFT: float = 84.0
 const TAG_SIZE: int = 17
-const TAMER_COLOR: Color = Color(1.0, 0.82, 0.25)
 const TARGET_COLOR: Color = Color(1.0, 0.3, 0.42)
 
 var _blink: float = 0.0
@@ -91,7 +90,7 @@ func _paint_monster(i: int) -> void:
 
 func _paint_tamer() -> void:
 	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == -1
-	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else TAMER_COLOR, aimed, false)
+	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else DuelHudState.TAMER_COLOR, aimed or state.is_tamer_picked(), false)
 	if config.tamer_face != null:
 		_draw_face(config.tamer_face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)
 	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
@@ -104,6 +103,11 @@ func _paint_tamer() -> void:
 		tags.append(["bersaglio!", TARGET_COLOR])
 	if state.shield:
 		tags.append(["scudo: annulla un colpo", SHIELD])
+	# L'ordine che aspetta la sua mossa, o che per questo giro è già dato.
+	if not state.order_text.is_empty():
+		tags.append([state.order_text, DuelHudState.TAMER_COLOR])
+	elif state.is_order_given():
+		tags.append(["ordine dato", GREY])
 	_add_help_tags(tags, 0)
 	_tags(at, tags)
 	if shows_eye(0):

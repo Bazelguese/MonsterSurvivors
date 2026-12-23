@@ -96,7 +96,7 @@ Un passo alla volta: dopo ognuno provi e mi dici se andare avanti.
 | Passo | Cosa si fa | Cosa vedi |
 | --- | --- | --- |
 | **O1** | Il gruppo ad arco, la vista generale, la telecamera addosso, nei due turni | **Si gioca già così.** Il domatore non si può ancora scegliere. *Fatto il 2026-12-23* |
-| **O2** | Gli ordini: regole, menu, carte | Il domatore agisce |
+| **O2** (fatto il 2026-12-23) | Gli ordini: regole, menu, carte | Il domatore agisce |
 | **O3** | Le scene degli ordini, l'equilibrio, `DESIGN.md` | Tutto animato e misurato |
 
 Poi si riprendono gli interventi (`PIANO_INTERVENTI.md`) dal passo N3, che userà posti e telecamera di qui.

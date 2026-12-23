@@ -1704,6 +1704,10 @@ func is_fighter_down(fighter: int) -> bool:
 	return fighter >= 0 and fighter < _fighter_down.size() and _fighter_down[fighter] == 1
 
 
+func fighter_count() -> int:
+	return _setup.fighters.size() if _setup != null else 0
+
+
 ## Vita del mostro fighter (per le viste e le prove).
 func fighter_life(fighter: int) -> float:
 	return _life[fighter] if fighter >= 0 and fighter < _life.size() else 0.0

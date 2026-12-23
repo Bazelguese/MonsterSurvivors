@@ -5,7 +5,7 @@ extends RefCounted
 ## parole ricavate dai dati (nomi, tacche, segni delle voci).
 
 ## Il segno di una voce, dal più importante.
-enum Sign { NONE, CLOSES, REACTION, WEAK, RESIST, REST, FOCUS, IDLE, BLOCKED }
+enum Sign { NONE, CLOSES, REACTION, ORDER, WEAK, RESIST, REST, FOCUS, IDLE, BLOCKED }
 
 const ROLE_NAMES: PackedStringArray = ["prepara", "spinge", "chiude"]
 const CLOSES_PREFIX: String = "CHIUDE! "
@@ -20,6 +20,7 @@ const SOAK_COLOR: Color = Color(0.5, 0.82, 1.0)
 const BOSS_COLOR: Color = Color(1.0, 0.78, 0.25)
 const WARM_COLOR: Color = Color(1.0, 0.36, 0.3)
 const REACTION_COLOR: Color = Color(0.5, 0.95, 1.0)
+const TAMER_COLOR: Color = Color(1.0, 0.82, 0.25)
 
 var setup: DuelSetup
 var boss: BossData
@@ -73,6 +74,16 @@ var threat: int = -1
 ## L'anello sul domatore: DuelSystem.Ring, -1 = non c'è.
 var ring: int = -1
 
+# --- Ordini (docs/PIANO_ORDINI_DOMATORE.md) ---
+## Le voci sono gli ordini del domatore (fighter è allora il numero dopo
+## l'ultimo mostro).
+var ordering: bool = false
+var order_rows: Array[DuelOrders.Row] = []
+## L'ordine che aspetta la sua mossa ("" = nessuno).
+var order_text: String = ""
+## Cosa dà l'ordine attivo a ogni voce ("" = niente).
+var boosts: PackedStringArray = PackedStringArray()
+
 # --- Il domatore e la squadra ---
 var tamer_hp: int = 0
 var tamer_max_hp: int = 1
@@ -102,6 +113,7 @@ var threat_in_view: bool = false
 ## La lista è quella dei bersagli ("su chi?"), per la mossa asking.
 var targeting: bool = false
 var asking: String = ""
+var asking_row: int = 0
 var cursor: int = 0
 var names: PackedStringArray = PackedStringArray()
 var elements: Array[TypeData] = []
@@ -133,11 +145,30 @@ func picks_what() -> bool:
 func idle_reason(index: int) -> String:
 	if index < can_act.size() and can_act[index] == 1:
 		return ""
+	if index == fighter_count():
+		return "ordine dato"
 	return "a terra" if knocked.has(index) else "ha agito"
+
+
+## Quante voci ha la lista di chi agisce: i mostri, e il domatore se dà ordini.
+func who_count() -> int:
+	return maxi(can_act.size(), fighter_count())
+
+
+## Vero se adesso è scelto il domatore.
+func is_tamer_picked() -> bool:
+	return is_choosing() and fighter == fighter_count()
+
+
+## Vero se in questo turno del giocatore l'ordine è già stato dato.
+func is_order_given() -> bool:
+	return side == DuelSystem.Side.PLAYER and can_act.size() > fighter_count() and can_act[fighter_count()] == 0
 
 
 ## Il meglio che promettono le mosse di chi è scelto: [testo, colore].
 func promises() -> Array[Array]:
+	if ordering:
+		return _order_promises()
 	var seen: Array[Sign] = []
 	for row: int in names.size():
 		if is_usable(row):
@@ -149,6 +180,24 @@ func promises() -> Array[Array]:
 		out.append(["reazione", REACTION_COLOR])
 	if seen.has(Sign.WEAK):
 		out.append(["DEBOLE!", BOSS_COLOR])
+	return out
+
+
+# Per il domatore: gli ordini che servono adesso, i più importanti.
+func _order_promises() -> Array[Array]:
+	var out: Array[Array] = []
+	for row: DuelOrders.Row in order_rows:
+		if not row.usable or row.order == null:
+			continue
+		match row.order.kind:
+			DuelOrderData.Kind.ALL_OUT:
+				out.append(["ALL-OUT!", WARM_COLOR])
+			DuelOrderData.Kind.RESCUE:
+				out.append(["può rialzare", GAIN_COLOR])
+			DuelOrderData.Kind.FOCUS:
+				pass
+			_:
+				out.append([row.title, BOSS_COLOR])
 	return out
 
 
@@ -170,12 +219,16 @@ func stage_of(index: int) -> int:
 
 
 func fighter_name(index: int) -> String:
+	if setup != null and index == fighter_count():
+		return "Domatore"
 	if index < 0 or index >= fighter_count():
 		return ""
 	return setup.fighters[index].monster.name_at(stage_of(index) - 1)
 
 
 func fighter_color(index: int) -> Color:
+	if setup != null and index == fighter_count():
+		return TAMER_COLOR
 	if index < 0 or index >= fighter_count() or setup.fighters[index].monster.primary_type == null:
 		return Color.WHITE
 	return ElectricUi.vivid(setup.fighters[index].monster.primary_type.color)
@@ -186,7 +239,7 @@ func others_to_act() -> String:
 	var others: PackedStringArray = PackedStringArray()
 	for i: int in can_act.size():
 		if i != fighter and can_act[i] == 1:
-			others.append(fighter_name(i))
+			others.append(fighter_name(i) if i < fighter_count() else "il domatore")
 	return " o ".join(others)
 
 
@@ -298,11 +351,11 @@ func is_usable(row: int) -> bool:
 
 ## La voce adesso incassa: si accende.
 func is_lit(row: int) -> bool:
-	return not targeting and not helping and is_usable(row) and row < closes.size() and closes[row] == 1
+	return not targeting and not helping and not ordering and is_usable(row) and row < closes.size() and closes[row] == 1
 
 
 func cost_text(row: int) -> String:
-	if targeting or helping:
+	if targeting or helping or ordering:
 		return ""
 	return "gratis" if costs[row] <= 0.0 else "%d Focus" % roundi(costs[row])
 
@@ -313,17 +366,21 @@ func note_text(row: int) -> String:
 		return _target_note(row)
 	if helping:
 		return help_rows[row].text
+	if ordering:
+		return order_rows[row].text
 	return notes[row].trim_prefix(CLOSES_PREFIX) if row < notes.size() else ""
 
 
 # Per un bersaglio: la sua vita adesso, o perché non si può scegliere.
 func _target_note(row: int) -> String:
 	if row > fighter_count():
-		return "torna alle mosse"
+		return "torna agli ordini" if ordering else "torna alle mosse"
 	var now: String = "vita %d / %d" % [tamer_hp, tamer_max_hp]
 	if row > 0:
 		var held: Vector2 = life.get(row - 1, Vector2.ONE)
 		now = "a terra" if knocked.has(row - 1) else "vita %d / %d" % [roundi(held.x), roundi(held.y)]
+	if ordering and is_usable(row):
+		return "%s · si rialza con %d di vita" % [now, order_rows[asking_row].lives[row]]
 	return now if is_usable(row) else now + " · non gli serve"
 
 
@@ -338,11 +395,17 @@ func signs_of(row: int) -> Array[Sign]:
 		if not is_usable(row):
 			out.append(Sign.BLOCKED)
 		return out
+	if ordering:
+		if not is_usable(row):
+			out.append(Sign.BLOCKED)
+		return out
 	var usable: bool = is_usable(row)
 	if is_lit(row):
 		out.append(Sign.CLOSES)
 	if usable and row < reactions.size() and not reactions[row].is_empty():
 		out.append(Sign.REACTION)
+	if usable and row < boosts.size() and not boosts[row].is_empty():
+		out.append(Sign.ORDER)
 	if matchups[row] > 0:
 		out.append(Sign.WEAK)
 	elif matchups[row] < 0:
@@ -381,13 +444,17 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 		Sign.IDLE:
 			return "ora no"
 		Sign.BLOCKED:
-			return help_rows[row].reason if full else "ora no"
+			if not full:
+				return "ora no"
+			return order_rows[row].reason if ordering else help_rows[row].reason
+		Sign.ORDER:
+			return boosts[row]
 	return ""
 
 
 ## Il ruolo della voce ("" se non ne ha).
 func role_text(row: int) -> String:
-	if targeting or helping or row >= roles.size() or roles[row] < 0 or roles[row] >= ROLE_NAMES.size():
+	if targeting or helping or ordering or row >= roles.size() or roles[row] < 0 or roles[row] >= ROLE_NAMES.size():
 		return ""
 	return ROLE_NAMES[roles[row]]
 
@@ -402,3 +469,5 @@ func clear_choice() -> void:
 	targeting = false
 	helping = false
 	help_rows = []
+	ordering = false
+	order_rows = []

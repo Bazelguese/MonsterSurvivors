@@ -4052,3 +4052,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Corretto**: gli scudi potevano riaccendersi nella scena della vittoria.
 - **Verificato**: tutte le prove del duello, foto con 2, 3 e 4 mostri, filmati di mosse e momenti forti, un duello intero nel gioco vero giocato dal bot coi tasti.
 - **Aperto**: il giudizio di Davide; O2 (gli ordini) parte solo col suo ok. Fluidità sul suo PC ancora da sapere.
+
+## 2026-12-23 — Duello: gli ordini del domatore (passo O2)
+
+- **Fatto**: nel suo turno il domatore si sceglie come un mostro (A / D o il numero dopo l'ultimo) e dà un ordine per giro, in più rispetto alle azioni dei mostri: All-Out (Q resta, ma usa l'ordine del giro), Concentrati (+20 Focus), Soccorri (rialza un KO con un quarto della vita, una volta per duello), e quello della classe: Punta il debole, Tutti insieme, Stesso elemento. Ogni carta dice cosa succederà; le mosse che ne approfittano mostrano il danno già giusto e un cartellino verde; l'ordine attivo si legge sopra la casella del domatore. Finiti i mostri, se un ordine serve ancora c'è "Passa al boss".
+- **Scelte di Claude, da confermare**: se nessun ordine serve il turno passa da solo; gli ordini di classe valgono solo per mosse che colpiscono subito (non attacco base né mosse che scoppiano il giro dopo).
+- **Verificato**: prova nuova `test_duel_orders` (112 controlli) e gruppo `orders` di `test_duel_hud` (368); tutte le prove del duello; un duello intero giocato dal bot nel gioco vero.
+- **Misurato** (60 duelli a caso per riga, interventi scelti bene, con ordini / senza): Cacciatore con 2 mostri vinti 77% / 53%; Stratega con 3 e Specialista con 4 vinti sempre in tutti e due i casi. L'equilibrio si guarda in O3.
+- **Aperto**: il giudizio di Davide; O3 (scene degli ordini, equilibrio, `DESIGN.md`) parte solo col suo ok.

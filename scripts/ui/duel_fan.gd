@@ -34,7 +34,7 @@ func _open_time() -> float:
 
 func refresh() -> void:
 	super()
-	var whose: Array = [state.fighter, state.targeting, state.helping, state.overview]
+	var whose: Array = [state.fighter, state.targeting, state.helping, state.ordering, state.overview]
 	if state.is_choosing() and whose != _whose:
 		_whose = whose
 		_open = 0.0
@@ -136,6 +136,9 @@ func _paint_strip(row: int) -> void:
 	if state.helping:
 		_paint_strip_end(row, usable)
 		return
+	if state.ordering and not state.targeting:
+		_paint_order_end(row, usable)
+		return
 	if state.damages[row] > 0:
 		_small(Vector2(272.0, 8.0), "danno %d" % state.damages[row], 19, ink)
 	_small(Vector2(374.0, 8.0), state.cost_text(row), 19, FOCUS if usable else GREY)
@@ -157,6 +160,32 @@ func _paint_strip_end(row: int, usable: bool) -> void:
 	while end.contains(" · ") and ElectricUi.text_width(font, end, text_size, 0.5) > room:
 		end = end.left(end.rfind(" · "))
 	_small(Vector2(config.row_size.x - 14.0, 7.0), end, text_size, CREAM if usable else GREY, 1.0)
+
+
+# In fondo alla striscia di un ordine: cosa succederà, o perché non si può.
+func _paint_order_end(row: int, usable: bool) -> void:
+	var order: DuelOrders.Row = state.order_rows[row]
+	var end: String = order.reason
+	if usable:
+		end = "danno %d" % order.damage if order.damage > 0 else order.effect
+	var room: float = config.row_size.x - 18.0 - 252.0
+	_small(Vector2(config.row_size.x - 14.0, 7.0), end, ElectricUi.fit(ElectricUi.small_font(), end, 18, room, 0.5, STRIP_SMALLEST - 2), CREAM if usable else GREY, 1.0)
+
+
+# Un ordine: cosa fa, e in fondo cosa succederà coi numeri di adesso.
+func _paint_order(row: int, top: float, right: float, deep: Color) -> void:
+	var order: DuelOrders.Row = state.order_rows[row]
+	var name_end: float = right
+	if order.damage > 0:
+		name_end -= _title(Vector2(right, top + 50.0), str(order.damage), 58, deep, 1.0) + 10.0
+		name_end -= _small(Vector2(name_end, top + 49.0), "danno", 19, INK, 1.0) + 16.0
+	_title(Vector2(CARD_LEFT + 6.0, top + 45.0), order.title, ElectricUi.fit(ElectricUi.title_font(), order.title, 42, name_end - CARD_LEFT - 6.0, 0.5, 18), INK)
+	_paint_note(order.text, Vector2(CARD_LEFT - 2.0, top + 74.0), right - CARD_LEFT - 6.0, 3)
+	if not state.is_usable(row):
+		_tag(Vector2(CARD_LEFT - 8.0, top + 134.0), order.reason, GREY, TAG_SIZE)
+	elif not order.effect.is_empty():
+		var room: float = right - CARD_LEFT - 14.0
+		_tag(Vector2(CARD_LEFT - 8.0, top + 133.0), order.effect, GOLD, ElectricUi.fit(ElectricUi.title_font(), order.effect, OUTCOME_LARGEST, room, 0.5, OUTCOME_SMALLEST))
 
 
 # Un intervento: nome e tipo, cosa fa, e in fondo come finirà per ognuno.
@@ -211,6 +240,9 @@ func _paint_card(row: int) -> void:
 		_paint_help(row, top, right, color)
 		return
 	var deep: Color = color.darkened(0.35)
+	if state.ordering and not state.targeting:
+		_paint_order(row, top, right, color.darkened(0.55))
+		return
 	# Nome a sinistra, danno a destra.
 	var name_end: float = right
 	if state.damages[row] > 0:
@@ -231,8 +263,14 @@ func _paint_card(row: int) -> void:
 	# In fondo i segni; quello che resta è della nota.
 	var signs: Array[DuelHudState.Sign] = state.signs_of(row)
 	var tag_x: float = CARD_LEFT - 8.0
+	var tags: Array[Array] = []
 	for sign: DuelHudState.Sign in signs:
-		tag_x += _tag(Vector2(tag_x, top + 134.0), state.sign_text(row, sign, true), _sign_color(row, sign), TAG_SIZE) + 12.0
+		tags.append([state.sign_text(row, sign, true), _sign_color(row, sign)])
+	var tag_size: int = TAG_SIZE
+	while tag_size > OUTCOME_SMALLEST and _tags_width(tags, tag_size) > right + 8.0 - tag_x:
+		tag_size -= 1
+	for tag: Array in tags:
+		tag_x += _tag(Vector2(tag_x, top + 134.0), tag[0], tag[1], tag_size) + 9.0
 	_paint_note(state.note_text(row), Vector2(CARD_LEFT - 2.0, top + 102.0), right - CARD_LEFT - 6.0, 2 if not signs.is_empty() else 3)
 
 
@@ -269,6 +307,8 @@ func _sign_color(row: int, sign: DuelHudState.Sign) -> Color:
 			return WARM
 		DuelHudState.Sign.REACTION:
 			return DuelHudState.REACTION_COLOR
+		DuelHudState.Sign.ORDER:
+			return LIFE
 		DuelHudState.Sign.WEAK:
 			return GOLD
 	return GREY

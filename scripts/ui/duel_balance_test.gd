@@ -6,13 +6,15 @@ extends Control
 ## Nel turno del boss: nessun intervento, interventi a caso, scelti bene.
 ## Opzioni dopo "--": --duels=N (per riga), --boss-hp=N, --power=X (Potenza di
 ## tutti), --seed=N, --squad=N (mostri in campo), --way=K (una riga sola, da 0),
-## --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
+## --no-orders (il domatore non dà ordini), --ring=X (quanto spesso si preme a tempo sul domatore, 0-1),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
 const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
 const BOSS: BossData = preload("res://data/bosses/rampasso.tres")
+## La classe di chi ha in campo 2, 3 o 4 mostri: decide il suo ordine.
+const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/stratega.tres"), preload("res://data/classes/specialista.tres")]
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const STEP: float = 0.04
 const MAX_ROUNDS: int = 40
@@ -49,6 +51,7 @@ var _knocked_out: int = 0
 var _specials: int = 0
 var _special_share: float = -1.0
 var _stands: int = 0
+var _orders_of: Dictionary[String, int] = {}
 
 
 func _ready() -> void:
@@ -69,6 +72,8 @@ func _ready() -> void:
 			_way = arg.trim_prefix("--way=").to_int()
 		elif arg.begins_with("--ring="):
 			_ring_skill = arg.trim_prefix("--ring=").to_float()
+		elif arg == "--no-orders":
+			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--set="):
 			for pair: String in arg.trim_prefix("--set=").split(","):
 				if pair.begins_with("special:"):
@@ -84,6 +89,7 @@ func _ready() -> void:
 	print("Colpi più grossi (in parte della vita del boss):")
 	for k: int in mini(12, names.size()):
 		print("  %s: %d (%.0f%%)" % [names[k], _best_of[names[k]], 100.0 * _best_of[names[k]] / _boss_hp])
+	print("Ordini dati: %s" % str(_orders_of))
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
@@ -165,6 +171,8 @@ func _play(way: int) -> bool:
 		match _duel._state:
 			DuelSystem._State.CHOOSING:
 				_choose()
+			DuelSystem._State.ORDERING:
+				_order()
 			DuelSystem._State.INTERVENING:
 				_intervene(way)
 			DuelSystem._State.TARGETING:
@@ -247,6 +255,7 @@ func _squad() -> DuelSetup:
 	setup.tamer_max_hp = 100
 	setup.focus = 60.0
 	setup.all_out_charge = 40.0
+	setup.tamer_class = CLASSES[clampi(_count, 2, 4) - 2]
 	return setup
 
 
@@ -275,9 +284,38 @@ func _moves_of(monster: MonsterData) -> Array[TechniqueData]:
 
 # Come una persona attenta ma non perfetta: prima guarda se qualcuno chiude;
 # poi spende il Focus, preparando chi può preparare.
+# Dà l'ordine del giro, se ce n'è uno che serve (kinds, dal più importante).
+# Torna vero se l'ha dato.
+func _give(kinds: Array[DuelOrderData.Kind]) -> bool:
+	if not _duel._orders.can_order():
+		return false
+	var rows: Array[DuelOrders.Row] = _duel._orders.rows()
+	for kind: DuelOrderData.Kind in kinds:
+		for k: int in rows.size():
+			if rows[k].usable and rows[k].order != null and rows[k].order.kind == kind:
+				_duel.on_fighter_picked(_count)
+				_duel.on_action_chosen(k)
+				_orders_of[rows[k].title] = (_orders_of.get(rows[k].title, 0) as int) + 1
+				return true
+	return false
+
+
+# I mostri hanno finito: un ordine se serve, altrimenti si passa.
+func _order() -> void:
+	if not _give([DuelOrderData.Kind.ALL_OUT, DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.FOCUS]):
+		_duel.on_action_chosen(_duel._orders.rows().size() - 1)
+
+
 func _choose() -> void:
-	if _duel._charge >= _duel.all_out.charge_max:
+	if _duel.is_all_out_full() and not _duel._orders.given:
 		_duel.on_all_out_chosen()
+		return
+	var kinds: Array[DuelOrderData.Kind] = [DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.WEAK_NOTCHES, DuelOrderData.Kind.SAME_ELEMENT]
+	if _duel._focus < 25.0:
+		kinds = [DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.FOCUS]
+	if _give(kinds):
+		return
+	if _class_kind() == DuelOrderData.Kind.LAST_BOOST and _give([DuelOrderData.Kind.LAST_BOOST]):
 		return
 	var best_fighter: int = -1
 	var best_choice: int = 0
@@ -298,14 +336,22 @@ func _choose() -> void:
 				best = score
 				best_fighter = _fighter
 				best_choice = choice
-		_duel.on_fighter_selected(1)
-	for k: int in _count:
-		if _fighter == best_fighter:
-			break
-		_duel.on_fighter_selected(1)
+		_next_monster()
+	_duel.on_fighter_picked(best_fighter)
 	var title: String = _names[best_choice]
 	_uses_of[title] = (_uses_of.get(title, 0) as int) + 1
 	_duel.on_action_chosen(best_choice)
+
+
+# Il prossimo mostro che deve agire, saltando il domatore.
+func _next_monster() -> void:
+	_duel.on_fighter_selected(1)
+	if _duel._state == DuelSystem._State.ORDERING:
+		_duel.on_fighter_selected(1)
+
+
+func _class_kind() -> DuelOrderData.Kind:
+	return CLASSES[clampi(_count, 2, 4) - 2].duel_order.kind
 
 
 func _target() -> int:

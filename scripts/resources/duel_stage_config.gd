@@ -292,6 +292,8 @@ const FRAME_SIDE: float = 1.35
 @export var dim_seconds: float = 0.25
 ## Quanto dura l'ordine di intervenire, e quanto quello che fa a fine attacco.
 @export var help_seconds: float = 0.5
+## Quanto dura la scena di un ordine del domatore (quelle vere sono il passo O3).
+@export var order_seconds: float = 0.7
 @export var close_seconds: float = 0.18
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
