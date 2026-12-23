@@ -238,6 +238,56 @@ func enraged(attacks: int) -> void:
 	stage.occupy(config.enraged_seconds)
 
 
+# --- L'attacco speciale (docs/PIANO_INTERVENTI.md, sezione 3) ---
+
+## Il boss si carica, un turno prima: il cielo si scurisce, la luce gli corre
+## addosso. Il buio e gli occhi accesi restano finché non attacca o lo perde.
+func special_charges() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var boss: DuelFigure = stage.boss_figure()
+	stage.look(config.roar_shot, config.roar_look_seconds * 1.5)
+	stage.darken(config.special_dark, config.special_seconds * 0.6)
+	stage.light_eyes(config.roar_eyes, config.special_seconds * 0.6)
+	boss.rear_up(config.special_seconds * 0.7)
+	_gather_dark(config.special_seconds * 0.8)
+	stage.later(config.special_seconds * 0.8, func() -> void:
+		stage.sparks().flash(Kind.RING, boss.middle(), config.threat_color, boss.side * 1.3, 0.4)
+		stage.quake(config.good_shake)
+		boss.hop_home(0.0, config.dim_seconds))
+	stage.occupy(config.special_seconds)
+
+
+func _gather_dark(seconds: float) -> void:
+	var boss: DuelFigure = stage.boss_figure()
+	stage.sparks().flash(Kind.DRAW, boss.middle(), stage.numbers().threat_color, boss.side * 1.7, seconds)
+
+
+## Sta per attaccare: torna buio, più di prima.
+func special_comes() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.darken(1.0, config.prepare_seconds)
+	_gather_dark(config.prepare_seconds)
+
+
+## Il colpo è in volo e arriva fra seconds secondi: il suo disegno si chiude sul
+## domatore in quell'istante.
+func special_flies(attack: BossAttackData, seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var tamer: DuelFigure = stage.figure_of(DuelStage.TAMER)
+	if attack.hit_sheet != null:
+		stage.later(maxf(seconds - config.lead_of_sheet(attack.hit_sheet), 0.0), stage.show_sheet.bind(attack.hit_sheet, tamer.home, tamer.side * config.special_size, attack.type.color))
+	stage.later(seconds, stage.flash_screen.bind(config.threat_color))
+
+
+## È passato: trema tutto e il cielo torna com'era.
+func special_over() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	stage.quake(config.special_shake)
+	stage.kick_ground(stage.figure_of(DuelStage.TAMER).home)
+	stage.darken(0.0, config.special_after)
+	stage.occupy(stage.busy_for() + config.special_after)
+
+
 # --- Il finale ---
 
 ## Vinto: l'ultimo colpo al rallentatore, il boss si dissolve (gli occhi per
@@ -248,6 +298,7 @@ func won() -> void:
 	stage.look_close(config.impact_seconds)
 	stage.slow(times.x)
 	stage.flash_screen(Color.WHITE)
+	stage.darken(0.0, times.x)
 	stage.quake(config.roar_shake)
 	stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 2.2, times.x)
 	stage.later(times.x, func() -> void:

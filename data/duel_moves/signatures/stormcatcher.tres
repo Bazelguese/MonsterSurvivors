@@ -29,6 +29,7 @@ script = ExtResource("iv_i")
 style = 0
 text = "Parafulmine: prende lui il colpo (−45%). +2 batteria."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+scene = 1
 
 [resource]
 script = ExtResource("1")

@@ -25,6 +25,7 @@ script = ExtResource("iv_i")
 style = 2
 text = "Trascina via il bersaglio: −50%. Nel tuo turno la sua mossa costa 10 Focus in meno (se il bersaglio è il domatore, quella di chi interviene)."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+scene = 1
 
 [resource]
 script = ExtResource("1")

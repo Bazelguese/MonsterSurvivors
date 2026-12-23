@@ -1,6 +1,6 @@
 # Il turno del boss: gli interventi, e una schermata più viva
 
-*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1 e N2; N3 parte solo se N2 gli piace.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1, N2 e N3 ("Vai con N3", 2026-12-23); N4 parte col suo ok.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 **Una parola nuova.** In chat le abbiamo chiamate "reazioni", ma nel duello "REAZIONE" è già la scritta di Vapore, Fusione e le altre. Qui si chiamano **interventi (scelta mia)**.
 
@@ -308,6 +308,14 @@ Quattro scene, una per etichetta; il disegno è quello che la mossa ha già.
 - **Soccorre:** luce del suo elemento sul bersaglio, che resta in piedi.
 
 L'attacco speciale ha la sua: il boss si carica un turno prima, con gli occhi che si accendono e il cielo che si scurisce; poi un colpo solo.
+
+**Com'è venuto (passo N3).** Prima si vede da vicino chi interviene che si carica nella luce del suo elemento; poi la camera va di fianco e resta ferma: a sinistra il bersaglio, a destra il boss, in mezzo quello che succede. Dettagli **(scelta mia)**:
+
+- **Difende:** chi prende lui il colpo salta davanti e a fine attacco torna indietro (se va KO, resta a terra al suo posto). Chi alza un muro resta dov'è: il disegno della mossa si alza davanti al bersaglio e il colpo ne esce più sottile.
+- **Assiste:** chi attacca da vicino corre a metà campo, salta sul colpo e lo incrocia; finiti i colpi arriva sul boss col disegno della mossa e il danno nasce lì. Chi tira da lontano resta al suo posto.
+- **Devia:** il colpo si piega nell'onda, passa di lato e continua oltre. Il bersaglio si scansa. Se l'intervento toglie solo una parte del danno, il resto arriva comunque.
+- **Soccorre:** la luce resta sul bersaglio finché durano i colpi.
+- **Attacco speciale:** il boss si carica prima che tu scelga, e il cielo resta scuro per tutto il turno; se lo butti a terra torna chiaro. Il colpo è molto più grosso, e le fauci si chiudono sul domatore proprio quando si chiude l'anello.
 
 ## 8. Le strade considerate
 

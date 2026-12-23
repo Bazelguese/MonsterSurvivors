@@ -4084,3 +4084,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Fatto**: scegliendo l'ordine e durante la sua scena i mostri restano tutti in vista (richiesta di Davide): il domatore sta in primo piano a sinistra e la squadra attorno, con 2, 3 e 4 mostri. "Punta il debole" e "Soccorri" ora si vedono più da lontano, per tenere dentro la squadra. Il nome dell'ordine e quello che dà si leggono in alto, al centro.
 - **"Stesso elemento"** (Specialista): la mossa che lo usa non costa Focus, con l'ok di Davide. Misurato: 5,6-5,8 giri di media contro 6 circa dando sempre Concentrati.
 - **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi gli interventi N3-N6, col suo ok.
+
+## 2026-12-23 — Duello: le scene degli interventi (passo N3)
+
+- **Fatto**: ogni intervento ora si vede. Chi interviene si carica da vicino, poi la camera va di fianco: chi **difende** salta davanti al bersaglio o alza il suo muro, chi **assiste** corre incontro al boss e incrocia i colpi, chi **devia** piega il colpo con un'onda, chi **soccorre** tiene il bersaglio nella luce. I disegni sono quelli che le mosse avevano già.
+- **Attacco speciale**: il boss si carica prima che si scelga, il cielo resta scuro finché non attacca o va a terra; il colpo è uno solo, enorme, con le fauci che si chiudono sul domatore insieme all'anello.
+- **Regole e numeri del duello non sono cambiati**: solo la scena. Prova nuova `scenes/tests/test_duel_help_scenes.tscn` (tutte le 90 mosse, con 2, 3 e 4 mostri).
+- **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi N4 (il menu che nasce dal mostro), col suo ok.

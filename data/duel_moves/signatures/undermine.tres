@@ -54,6 +54,7 @@ script = ExtResource("iv_i")
 style = 2
 text = "Tira il bersaglio sottoterra: −80% spendendo 2 tacche, −45% se non le ha (le tacche arrivano allo stadio 2)."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+scene = 1
 
 [resource]
 script = ExtResource("1")

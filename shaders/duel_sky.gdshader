@@ -9,6 +9,8 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec3 moon = vec3(0.8, 0.35, -0.6);
 // Quanto è rosso (il boss attacca, o è sotto metà vita).
 uniform float rage = 0.0;
+// Quanto è buio (il boss prepara l'attacco speciale).
+uniform float dark = 0.0;
 
 varying vec3 world;
 
@@ -36,5 +38,6 @@ void fragment() {
 	float light = dot(color, vec3(0.35, 0.4, 0.25));
 	vec3 blood = light * mix(vec3(1.35, 0.17, 0.32), vec3(1.25, 0.5, 0.38), disc) + vec3(0.02, 0.0, 0.01);
 	color = mix(color, blood, rage);
+	color *= 1.0 - dark * 0.8;
 	ALBEDO = pow(color, vec3(1.25));
 }

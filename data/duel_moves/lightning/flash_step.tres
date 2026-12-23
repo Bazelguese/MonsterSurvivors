@@ -33,6 +33,7 @@ script = ExtResource("iv_i")
 style = 2
 text = "Un lampo e il bersaglio non c'è più: −65% se è il primo intervento del turno, altrimenti −35%."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+scene = 1
 
 [resource]
 script = ExtResource("1")

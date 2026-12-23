@@ -27,6 +27,7 @@ script = ExtResource("iv_i")
 style = 2
 text = "Porta via il bersaglio di corsa: −55%. Il boss calpesta la scia: uno strato di bruciatura."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+scene = 1
 
 [resource]
 script = ExtResource("1")

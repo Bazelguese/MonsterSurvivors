@@ -169,6 +169,15 @@ turn = -32.7
 fov = 44.0
 roll = -1.5
 
+[sub_resource type="Resource" id="blow"]
+script = ExtResource("shot")
+look_at = Vector3(-0.91, 1.85, -1.52)
+distance = 11.3
+tilt = -4.4
+turn = -11.0
+fov = 42.0
+roll = -1.0
+
 [sub_resource type="Resource" id="field"]
 script = ExtResource("shot")
 look_at = Vector3(1.6, 2, -1.1)
@@ -586,7 +595,8 @@ trap_size = 2.0
 trap_spread = 1.7
 trap_after = 0.8
 trap_shot = SubResource("trap")
-bolt_from = 0.2
+blow_shot = SubResource("blow")
+bolt_from = 0.02
 bolt_width = 1.3
 bolt_arc = 0.5
 boss_lunge = 0.8

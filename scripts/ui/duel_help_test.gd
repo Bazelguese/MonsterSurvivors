@@ -4,8 +4,8 @@ extends Node3D
 ## interviene, con 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
 ## mirino", l'attacco speciale, i due anelli sul domatore; un duello intero coi tasti.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
-## --only=read|moves|scene|ring|whole ne fa un pezzo.
-## Con --film=<cartella> fotografa un intervento dall'inizio alla fine (12 foto).
+## --only=read|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
+## in test_duel_help_scenes.tscn.
 ## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
@@ -44,10 +44,6 @@ func _ready() -> void:
 			moment = arg.trim_prefix("--moment=")
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=")
-		if arg.begins_with("--film="):
-			await _take_film(arg.trim_prefix("--film="))
-			get_tree().quit()
-			return
 		if arg.begins_with("--shot="):
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
@@ -253,7 +249,7 @@ func _check_scene() -> void:
 		await get_tree().process_frame
 	_check("Battering Ram: lo scudo va a chi era il bersaglio", (_hud.state.soaks.get(target + 1, 0) as int) > 0, str(_hud.state.soaks))
 	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")))
-	_check("e la camera è alle spalle di chi li prende", _behind(2))
+	_check("e la camera è di fianco a chi era nel mirino", _beside(target))
 	_check("i colpi partono, e coi colpi la camera è ferma", flew[0] > 0 and state[0], str(flew))
 	_check("sui mostri nessun anello", (_stage.get("_rings") as Array).is_empty())
 	_check("finiti i colpi nessuna scia resta in volo", (_stage.get("_bolts") as Dictionary).is_empty())
@@ -347,6 +343,11 @@ func _press_at_end(on_time: bool) -> void:
 # La camera è alle spalle di who, col boss davanti.
 func _behind(who: int) -> bool:
 	return _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.defense_shot, who).eye())
+
+
+# La camera è di fianco: dentro ci sono chi era nel mirino (who), chi aiuta e il boss.
+func _beside(who: int) -> bool:
+	return _stage.camera().aim().origin() == _stage.config.blow_shot and _stage.camera().aim().eye().is_equal_approx(_stage.blow_on(who).eye())
 
 
 func _check_whole() -> void:
@@ -537,21 +538,6 @@ func _take_shot(moment: String, file: String) -> void:
 
 
 # La furetta interviene con Powder Keg mentre il boss attacca la medusa.
-func _take_film(folder: String) -> void:
-	RenderingServer.render_loop_enabled = false
-	await _open(_squad(3))
-	await _to_help()
-	while _helper != 1:
-		_press(&"move_right")
-	await _settle()
-	_press(&"pick_2")
-	for k: int in 12:
-		await _settle(16)
-		RenderingServer.render_loop_enabled = true
-		await _settle(2)
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/film_%02d.png" % [folder, k])
-		RenderingServer.render_loop_enabled = false
 
 
 func _check(what: String, ok: bool, detail: String = "") -> void:

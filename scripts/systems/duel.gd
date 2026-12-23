@@ -962,7 +962,7 @@ func _begin_player_turn() -> void:
 		rises = false
 	_orders.begin_turn()
 	turn_changed.emit(Side.PLAYER, _round)
-	_warn_special()
+	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
 		_start_queue.append(_play_burst.bind(burst))
 	if rises:
@@ -990,6 +990,15 @@ func _next_at_start() -> void:
 	_emit_states()
 	_moves.emit_waiting()
 	_offer_or_pass()
+
+
+# Il boss si carica per l'attacco speciale: si sceglie quando la scena è finita.
+func _play_warning() -> bool:
+	_warn_special()
+	if not _special_warned:
+		return false
+	_wait_scene(func() -> void: _state = _State.STARTING)
+	return true
 
 
 func _play_burst(burst: DuelMoves.Placed) -> bool:

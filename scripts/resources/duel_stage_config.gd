@@ -309,11 +309,53 @@ const FRAME_SIDE: float = 1.35
 ## In quanto cambiano luce e forma: chi aspetta si spegne, gli occhi tornano
 ## normali, il boss si sdraia; in quanto la camera va sul boss a terra.
 @export var dim_seconds: float = 0.25
-## Quanto dura l'ordine di intervenire, e quanto quello che fa a fine attacco.
-@export var help_seconds: float = 0.5
 @export var close_seconds: float = 0.18
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
+
+@export_group("Interventi")
+## I colpi del boss quando qualcuno interviene: di fianco, con dentro il bersaglio,
+## chi lo aiuta e il boss (nei dati guarda il primo posto).
+@export var blow_shot: DuelShot
+## Chi interviene si carica, poi va al suo posto (e con lui la camera); lo
+## scatto finale sul boss; quanto resta la scena dopo.
+@export var help_charge: float = 0.35
+@export var help_move: float = 0.3
+@export var help_dash: float = 0.2
+@export var help_after: float = 0.5
+## Chi si mette in mezzo: quanto davanti al bersaglio (lì si alza anche il muro),
+## il passo avanti di chi difende sé stesso, quanto salta.
+@export var guard_step: float = 1.9
+@export var brace_step: float = 0.6
+@export var help_hop: float = 1.3
+## Il muro, e il disegno attorno al bersaglio: raggio, parte della sua altezza.
+@export var guard_size: float = 0.4
+@export var around_size: float = 0.3
+## Chi assiste corre incontro ai colpi: a che punto della strada (0.5 = a metà),
+## quanto di fianco, e il salto sul colpo (altezza, secondi).
+@export_range(0.1, 0.9, 0.01) var cross_share: float = 0.5
+@export var cross_aside: float = -0.71
+@export var cross_hop: float = 1.2
+@export var cross_hop_seconds: float = 0.34
+## Un colpo indebolito resta grosso così (1 = come prima).
+@export_range(0.1, 1.0, 0.05) var weak_bolt: float = 0.6
+## Un colpo deviato: quanto prima del bersaglio l'onda lo sposta, di quanto gli
+## passa accanto (parte della sua altezza), quanto si scansa il bersaglio (parte
+## di quella distanza), e quanto continua oltre, in secondi.
+@export var wave_step: float = 3.4
+@export var miss_aside: float = 0.5
+@export var dodge_share: float = 0.5
+@export var miss_beyond: float = 5.0
+@export var miss_seconds: float = 0.16
+## L'attacco speciale: quanto dura il boss che si carica, quanto si scurisce il
+## cielo, quante volte più grosso è il colpo, quanto è grande il suo disegno
+## attorno al domatore (raggio, parte della sua altezza), la scossa alla fine.
+@export var special_seconds: float = 1.3
+@export_range(0.0, 1.0, 0.05) var special_dark: float = 0.75
+@export var special_bolt: float = 2.4
+@export var special_size: float = 0.75
+@export var special_shake: float = 0.4
+@export var special_after: float = 0.5
 
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.
