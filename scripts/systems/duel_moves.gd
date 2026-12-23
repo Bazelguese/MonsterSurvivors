@@ -665,7 +665,12 @@ func has_lone_effects() -> bool:
 ## Le cose in campo che colpiranno all'inizio del turno del boss: creature e
 ## mosse che restano.
 func boss_turn_strikes() -> Array[Placed]:
-	return _of_kind(Kind.CREATURES) + _harmful(_of_kind(Kind.LINGER))
+	return _of_kind(Kind.CREATURES) + wounds()
+
+
+## Le mosse che restano e fanno danno: quelle che Rend fa scattare subito.
+func wounds() -> Array[Placed]:
+	return _harmful(_of_kind(Kind.LINGER))
 
 
 ## Quelle che colpiranno all'inizio del turno del giocatore.
@@ -732,6 +737,9 @@ func _linger_damage(item: Placed) -> void:
 
 ## Rend: bruciatura e mosse che restano fanno subito un turno di danno.
 func tick_now() -> void:
+	# Le scritte una dopo l'altra, come negli altri momenti di gruppo.
+	if duel._states.has(TypeData.ElementState.BURN) or not wounds().is_empty():
+		duel.lone_moment_started.emit()
 	duel.scorch()
 	for item: Placed in _of_kind(Kind.LINGER):
 		if duel.is_over():

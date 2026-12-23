@@ -157,6 +157,9 @@ var _answered: String = ""
 ## Le mosse lanciate prima che stanno per colpire di nuovo col loro disegno: il
 ## nome e la versione da duello.
 var _strikes_again: Dictionary[String, DuelMoveData] = {}
+## Vero se quelle mosse colpiscono insieme a un'altra (Rend): il boss incassa
+## come dice lei, una volta sola.
+var _wounds: bool = false
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
 ## Per quanto ancora tutta la scena va al rallentatore.
@@ -773,7 +776,8 @@ func on_move_struck(move: TechniqueData) -> void:
 func _struck_again(kind: String) -> bool:
 	for title: String in _strikes_again:
 		if kind.begins_with(title):
-			react_boss(_strikes_again[title], _numbers.again_strength)
+			if not _wounds:
+				react_boss(_strikes_again[title], _numbers.again_strength)
 			occupy(_numbers.again_after)
 			_strikes_again.erase(title)
 			return true
@@ -814,9 +818,24 @@ func on_traps_incoming(moves: Array[TechniqueData]) -> void:
 ## loro disegno si rivedono addosso al boss, e i numeri arrivano al colpo. Più
 ## mosse insieme colpiscono nello stesso momento; due uguali si vedono una volta.
 func on_strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array) -> void:
+	_wounds = false
+	occupy(_show_strikes(moves, growths, 0.0))
+
+
+## Da collegare al segnale wounds_incoming del duello: le mosse che restano si
+## rivedono nel momento in cui arriva il colpo di chi agisce. La scena è già
+## occupata fino a lì.
+func on_wounds_incoming(moves: Array[TechniqueData], growths: PackedInt32Array) -> void:
+	_wounds = true
+	_show_strikes(moves, growths, _acts.time_to_impact())
+
+
+# Fa partire i disegni di queste mosse in modo che battano insieme, non prima di
+# earliest secondi. Restituisce fra quanto battono.
+func _show_strikes(moves: Array[TechniqueData], growths: PackedInt32Array, earliest: float) -> float:
 	_strikes_again.clear()
 	var shown: Dictionary[int, float] = {}
-	var bite: float = 0.0
+	var bite: float = earliest
 	for k: int in moves.size():
 		var sheet: VfxSheet = DuelStageConfig.again_sheet_of(moves[k])
 		if sheet == null or _strikes_again.has(moves[k].display_name):
@@ -834,7 +853,7 @@ func on_strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array)
 			scaling *= crowd
 			aside = (float(areas.find(k)) / (areas.size() - 1) - 0.5) * _numbers.again_spread * _boss.side
 		later(bite - shown[k], show_hit.bind(DuelStageConfig.again_sheet_of(moves[k]), moves[k].type.color, scaling, aside))
-	occupy(bite)
+	return bite
 
 
 ## Dove stanno le trappole che scattano: sotto il passo del boss.

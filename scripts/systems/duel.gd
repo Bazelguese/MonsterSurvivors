@@ -82,6 +82,9 @@ signal traps_incoming(moves: Array[TechniqueData])
 ## scena è libera, con boss_state_damage e linger_ticked. growths dice di
 ## quanti gradi è cresciuta ognuna (0 = non cresce).
 signal strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array)
+## Regia: la mossa appena confermata riapre le ferite (Rend): anche queste mosse,
+## che restano sul boss, colpiscono insieme a lei. growths come sopra.
+signal wounds_incoming(moves: Array[TechniqueData], growths: PackedInt32Array)
 ## Regia: una mossa già in campo tocca il boss fuori dal suo lancio (triboli,
 ## risposte, colpi che tornano senza danno); il danno, se c'è, arriva subito dopo.
 signal move_struck(move: TechniqueData)
@@ -554,6 +557,8 @@ func _confirm(choice: int, then: Callable, target: int = -1) -> void:
 	if target >= 0:
 		support_aimed.emit(target)
 	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
+	if hits_now and data != null and data.effect_of(DuelMoveEffect.Kind.TICK_NOW) != null:
+		_announce_strikes(_moves.wounds(), wounds_incoming)
 	_wait_scene(_act.bind(then))
 
 
@@ -901,8 +906,9 @@ func _open_boss_turn() -> void:
 	_wait_scene(_play_lone_effects)
 
 
-# Dice alla scena quali mosse stanno per colpire da sole.
-func _announce_strikes(items: Array[DuelMoves.Placed]) -> void:
+# Dice alla scena quali mosse, lanciate prima, stanno per colpire di nuovo: da
+# sole (strikes_incoming) o insieme a un'altra (wounds_incoming).
+func _announce_strikes(items: Array[DuelMoves.Placed], how: Signal = strikes_incoming) -> void:
 	if items.is_empty():
 		return
 	var moves: Array[TechniqueData] = []
@@ -910,7 +916,7 @@ func _announce_strikes(items: Array[DuelMoves.Placed]) -> void:
 	for item: DuelMoves.Placed in items:
 		moves.append(item.move)
 		growths.append(item.growth())
-	strikes_incoming.emit(moves, growths)
+	how.emit(moves, growths)
 
 
 # Gli effetti che partono da soli, tutti insieme.

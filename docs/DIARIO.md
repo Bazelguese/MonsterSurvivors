@@ -3904,3 +3904,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 74 colpi, 14 che si rivedono, 2 che rispondono; `--only=moves`: lo scoppio di Powder Keg), tutte le altre prove del duello, i 17 filmati guardati. La risposta di Riposte in mezzo all'attacco è provata ma non filmata.
 - **Aperto.** Il giudizio di Davide. Le altre 16 mosse (scudi, cure, potenziamenti, trappole) tengono il loro disegno. Quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
 - **Giudizio di Davide (2026-12-23)**: "sì, vanno bene tutti". I colpi disegnati per il duello sono chiusi; PR #99 da unire a main.
+
+## 2026-12-23 — Rend fa rivedere le aree che riapre
+
+- **Fatto (chiesto da Davide: "sì, sistema Rend").** Quando Rend fa pagare subito un turno di danno alle mosse che restano, quelle mosse si rivedono addosso al boss col loro disegno e battono nello stesso momento degli artigli; prima si vedeva un lampo piccolo. Regole e danni non cambiano. I numeri escono uno dopo l'altro. Il duello lo annuncia alla conferma col segnale nuovo `wounds_incoming`; il boss incassa una volta sola, come dice Rend. La bruciatura, che non ha un disegno, tiene il lampo piccolo.
+- **Verificato.** `test_duel_acts.tscn -- --only=hits` (Rend con due aree in campo, con e senza il taglio di CHIUDE!, e da sola), tutte le altre prove del duello, e un filmato con tre aree in campo.
+- **Aperto.** Il giudizio di Davide.
