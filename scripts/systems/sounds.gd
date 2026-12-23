@@ -799,7 +799,7 @@ func on_duel_tamer_healed(_amount: int) -> void:
 
 
 ## Da collegare al segnale linger_ticked del duello.
-func on_duel_linger_ticked(_damage: int, _element: TypeData) -> void:
+func on_duel_linger_ticked(_damage: int, _element: TypeData, _move: TechniqueData = null) -> void:
 	play(config.hit)
 
 

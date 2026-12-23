@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/vise_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -20,3 +21,6 @@ text = "Se il boss è all'amo fa più del doppio, e lo sgancia."
 note = "rompe l'armatura"
 damage = 45.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+hit_sheet = ExtResource("hit")
+reaction = 2
+hit_beats = PackedFloat32Array(0.22)

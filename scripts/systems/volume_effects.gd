@@ -682,7 +682,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			x_axis = view.x
 			y_axis = view.y
 			z_axis = view.z
-			nearer = (sheet.frame_size.y - sheet.origin.y) * unit_across * nearer_per_unit
+			# Un foglio che resta tutto sopra terra sta al suo posto, mai più lontano.
+			nearer = maxf(sheet.frame_size.y - sheet.origin.y, 0.0) * unit_across * nearer_per_unit
 			if terrain != null:
 				nearer = TerrainData.nearer(terrain, _l_pos[k], (sheet.frame_size.y - sheet.origin.y) * unit_across, view)
 		# La quota del terreno sotto il suo punto (i fogli stesi li alza lo shader).

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/skybolt_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -19,3 +20,5 @@ text = "Colpo che lascia una carica. Se fa scattare una scarica, ridà un po' di
 note = "+1 carica"
 damage = 20.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+hit_sheet = ExtResource("hit")
+reaction = 6

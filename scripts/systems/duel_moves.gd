@@ -34,6 +34,11 @@ class Placed:
 	var life: float = 0.0
 
 
+	## Di quanti gradi è cresciuta finora (0 = non cresce, o non ancora).
+	func growth() -> int:
+		return ticks if kind == Kind.LINGER and effect.step > 0.0 else 0
+
+
 ## Quello che una voce farebbe adesso.
 class Cast:
 	var hits: int = 0
@@ -623,9 +628,13 @@ func play_return(item: Placed) -> bool:
 		duel.emit_boss_hp()
 	if duel.is_over():
 		return true
+	# Senza danno si vede lo stesso, se lascia uno stato (la scia di Blaze Trail).
+	var marks: bool = item.effect.tick_state != TypeData.ElementState.NONE
+	if damage <= 0 and marks:
+		duel.move_struck.emit(item.move)
 	_tick_state(item)
 	lines.gain(item.owner, item.effect.line_gain)
-	return damage > 0
+	return damage > 0 or marks
 
 
 func play_heal(item: Placed) -> void:
@@ -651,6 +660,21 @@ func has_lone_effects() -> bool:
 		if line != null and line.tick_damage > 0.0 and lines.value(i) > 0:
 			return true
 	return false
+
+
+## Le cose in campo che colpiranno all'inizio del turno del boss: creature e
+## mosse che restano.
+func boss_turn_strikes() -> Array[Placed]:
+	return _of_kind(Kind.CREATURES) + _harmful(_of_kind(Kind.LINGER))
+
+
+## Quelle che colpiranno all'inizio del turno del giocatore.
+func player_turn_strikes() -> Array[Placed]:
+	return returns().filter(func(item: Placed) -> bool: return item.effect.damage > 0.0 or item.effect.tick_state != TypeData.ElementState.NONE)
+
+
+func _harmful(items: Array[Placed]) -> Array[Placed]:
+	return items.filter(func(item: Placed) -> bool: return item.effect.damage > 0.0)
 
 
 func play_creatures() -> void:
@@ -702,7 +726,7 @@ func tick_lingers() -> void:
 func _linger_damage(item: Placed) -> void:
 	var damage: int = damage_now(item.effect.damage + item.effect.step * item.ticks, item.power, item.element)
 	duel.hurt_boss(damage, item.owner)
-	duel.linger_ticked.emit(damage, item.element)
+	duel.linger_ticked.emit(damage, item.element, item.move)
 	duel.emit_boss_hp()
 
 
@@ -723,16 +747,32 @@ func ring_multiplier() -> float:
 	return multiplier
 
 
-## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
-## una ferma l'attacco.
-func spring_traps(attack_hits: int) -> bool:
-	var stopped: bool = false
+# Quelle che scattano al prossimo attacco: una sola, più quelle che scattano sempre.
+func _springing() -> Array[Placed]:
+	var ready: Array[Placed] = []
 	var sprung: bool = false
 	for item: Placed in _of_kind(Kind.TRAP):
 		if item.armed_from > states.round or (sprung and not item.effect.always):
 			continue
 		if not item.effect.always:
 			sprung = true
+		ready.append(item)
+	return ready
+
+
+## Le mosse delle trappole che scattano al prossimo attacco.
+func traps_ready() -> Array[TechniqueData]:
+	var moves: Array[TechniqueData] = []
+	for item: Placed in _springing():
+		moves.append(item.move)
+	return moves
+
+
+## Il boss sta per attaccare con questi colpi: scattano le trappole. Vero se
+## una ferma l'attacco.
+func spring_traps(attack_hits: int) -> bool:
+	var stopped: bool = false
+	for item: Placed in _springing():
 		var base: float = item.damage + item.effect.step * attack_hits
 		if item.effect.hooks and is_hooked():
 			base *= item.effect.hooked_multiplier
@@ -776,6 +816,7 @@ func toll_hit() -> void:
 		item.ticks += 1
 		var damage: int = damage_now(item.effect.damage, item.power, item.element)
 		duel.hurt_boss(damage, item.owner)
+		duel.move_struck.emit(item.move)
 		duel.boss_state_damage.emit(item.move.display_name, damage)
 		duel.emit_boss_hp()
 		if duel.is_over():
@@ -807,6 +848,7 @@ func tamer_was_hit() -> void:
 func _answer(item: Placed) -> void:
 	var damage: int = damage_now(item.effect.damage, item.power, item.element)
 	duel.hurt_boss(damage, item.owner)
+	duel.move_struck.emit(item.move)
 	duel.boss_state_damage.emit(item.move.display_name, damage)
 	duel.emit_boss_hp()
 

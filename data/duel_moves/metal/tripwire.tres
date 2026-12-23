@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/tripwire_snap.tres" id="snap"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -16,3 +17,4 @@ role = 0
 text = "Trappola: al prossimo attacco fa danno, e di più se l'attacco ha tanti colpi."
 note = "al prossimo attacco: {a}, più per ogni suo colpo"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+trigger_sheet = ExtResource("snap")
