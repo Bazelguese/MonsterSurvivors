@@ -106,6 +106,63 @@
 [ext_resource type="Resource" path="res://data/vfx/keg_lay_hit.tres" id="keg_lay_hit"]
 [ext_resource type="Resource" path="res://data/vfx/caltrops_prick_hit.tres" id="caltrops_prick_hit"]
 
+[ext_resource type="Script" path="res://scripts/resources/duel_gesture.gd" id="gesture"]
+
+[sub_resource type="Resource" id="threat_lean"]
+script = ExtResource("gesture")
+times = PackedFloat32Array(0, 0.28, 0.55, 1.15, 1.6)
+forward = PackedFloat32Array(0, -0.04, 0.18, 0.21, 0)
+bend = PackedFloat32Array(0, -4, 14, 16, 0)
+stretch = PackedFloat32Array(0, 0.05, 0.02, 0.03, 0)
+beat = 0.5
+eyes = 2.2
+
+[sub_resource type="Resource" id="threat_stomp"]
+script = ExtResource("gesture")
+times = PackedFloat32Array(0, 0.4, 0.52, 0.64, 0.85, 1.3)
+forward = PackedFloat32Array(0, -0.02, 0.05, 0.05, 0.05, 0)
+lift = PackedFloat32Array(0, 0.055, 0.055, 0, 0, 0)
+bend = PackedFloat32Array(0, -9, -9, 9, 7, 0)
+stretch = PackedFloat32Array(0, 0.1, 0.1, -0.1, -0.03, 0)
+beat = 0.63
+quake = 0.12
+dust = true
+eyes = 1.8
+voice = 2
+
+[sub_resource type="Resource" id="threat_growl"]
+script = ExtResource("gesture")
+times = PackedFloat32Array(0, 0.35, 0.7, 1.1, 1.5)
+forward = PackedFloat32Array(0, 0.05, 0.07, 0.06, 0)
+bend = PackedFloat32Array(0, 6, 8, 7, 0)
+stretch = PackedFloat32Array(0, -0.05, -0.06, -0.05, 0)
+tremble = 0.006
+beat = 0.4
+eyes = 3.0
+voice = 1
+
+[sub_resource type="Resource" id="joy"]
+script = ExtResource("gesture")
+times = PackedFloat32Array(0, 0.09, 0.25, 0.42, 0.52, 0.66)
+lift = PackedFloat32Array(0, 0, 0.2, 0, 0, 0)
+bend = PackedFloat32Array(0, 0, -5, 0, 0, 0)
+stretch = PackedFloat32Array(0, -0.12, 0.08, 0.04, -0.1, 0)
+
+[sub_resource type="Resource" id="great_joy"]
+script = ExtResource("gesture")
+times = PackedFloat32Array(0, 0.09, 0.27, 0.45, 0.53, 0.7, 0.87, 0.97, 1.12)
+lift = PackedFloat32Array(0, 0, 0.3, 0, 0, 0.22, 0, 0, 0)
+bend = PackedFloat32Array(0, 0, -7, 0, 0, 6, 0, 0, 0)
+stretch = PackedFloat32Array(0, -0.14, 0.1, 0.04, -0.13, 0.08, 0.04, -0.1, 0)
+
+[sub_resource type="Resource" id="flinch"]
+script = ExtResource("gesture")
+times = PackedFloat32Array(0, 0.08, 0.3, 0.6)
+forward = PackedFloat32Array(0, -0.12, -0.1, 0)
+lift = PackedFloat32Array(0, 0.04, 0, 0)
+bend = PackedFloat32Array(0, -9, -7, 0)
+stretch = PackedFloat32Array(0, 0.03, -0.05, 0)
+
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
 look_at = Vector3(-1.45, 1.58, 0.33)
@@ -679,3 +736,29 @@ victory_shot = SubResource("victory")
 defeat_shot = SubResource("defeat")
 finale_times = Vector3(0.5, 1.2, 1.1)
 defeat_seconds = 2.2
+threats = Array[ExtResource("gesture")]([SubResource("threat_lean"), SubResource("threat_stomp"), SubResource("threat_growl")])
+threat_strength = 1.0
+threat_first = 2.5
+threat_every = Vector2(4, 7)
+threat_rush = 0.7
+joy = SubResource("joy")
+great_joy = SubResource("great_joy")
+joy_strength = 1.0
+joy_delay = 0.2
+joy_stagger = 0.08
+tired_joy = 0.5
+flinch = SubResource("flinch")
+wary_strength = 1.0
+wary_seconds = 0.2
+wary_step = 0.28
+wary_bend = 7.0
+wary_shape = Vector2(1.04, 0.95)
+tired_life = 0.33
+tired_strength = 1.0
+tired_seconds = 0.6
+tired_bend = 10.0
+tired_shape = Vector2(1.07, 0.87)
+tired_breath = 0.055
+tired_pace = 2.1
+gesture_blend = 0.1
+tremble_speed = 55.0

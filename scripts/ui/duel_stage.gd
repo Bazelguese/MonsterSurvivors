@@ -61,6 +61,9 @@ signal menu_root_changed(at: Vector2)
 signal target_anchor_changed(at: Vector2)
 ## Interventi: la testa di chi è nel mirino del boss, da 0 a 1 sullo schermo.
 signal threat_anchor_changed(at: Vector2)
+## Il boss minaccia mentre si sceglie: ringhia, o sbatte la zampa.
+signal boss_growled
+signal boss_stomped
 
 ## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
 ## Senza, il boss resta tinto di viola.
@@ -120,6 +123,7 @@ var _acts: DuelActs = DuelActs.new(self)
 var _moments: DuelMoments = DuelMoments.new(self)
 var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
 var _help_scenes: DuelHelpScenes = DuelHelpScenes.new(self)
+var _moods: DuelMoods = DuelMoods.new(self)
 ## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
 ## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
 var _can_act: PackedInt32Array = PackedInt32Array()
@@ -229,6 +233,8 @@ func _process(delta: float) -> void:
 		var scale_now: float = lerpf(1.0, RING_START, share)
 		(ring["node"] as MeshInstance3D).scale = Vector3(scale_now, 1.0, scale_now)
 	_advance(delta * _speed)
+	if _boss != null:
+		_moods.advance(delta * _speed, is_choosing())
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -336,6 +342,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_acts.rest()
 	_moments.rest()
 	_help_scenes.rest()
+	_moods.rest()
 	_closes.clear()
 	_setup = setup
 	_boss_data = boss
@@ -589,6 +596,7 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	_give_floor(fighter)
 	_show_tamer(_numbers.tamer_idle)
 	_frame_choice()
+	_moods.gather()
 	_dim_waiting(_numbers.dim_seconds)
 	_front.light(element_color(fighter), 1.0, 0.0 if _view_of[0] else _numbers.thread_dim)
 
@@ -601,6 +609,7 @@ func on_orders_offered(_rows: Array[DuelOrders.Row]) -> void:
 	_give_floor(TAMER)
 	_show_tamer(_numbers.tamer_idle)
 	_frame_choice()
+	_moods.gather()
 	_dim_waiting(_numbers.dim_seconds)
 	_front.light(ORDER_COLOR, 1.0, 0.0)
 
@@ -658,6 +667,8 @@ func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_bos
 ## Il colpo è arrivato: i numeri nascono adesso.
 func on_action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
 	_acts.land(fighter, choice, element.color if element != null else element_color(fighter), true, matchup)
+	if matchup > 0:
+		_moods.please(fighter, false)
 	# Un colpo disegnato per il duello ha già il suo lampo: niente stellina ai
 	# piedi del boss.
 	if not _acts.drew_hit():
@@ -724,6 +735,31 @@ func sparks() -> DuelSparks:
 ## Il colore del primo elemento del boss.
 func element_color_of_boss() -> Color:
 	return ElectricUi.vivid(_boss_data.types[0].color) if not _boss_data.types.is_empty() else SHIELD_COLOR
+
+
+func moods() -> DuelMoods:
+	return _moods
+
+
+## Vero se il giocatore sta scegliendo (anche chi interviene) e la scena è libera.
+func is_choosing() -> bool:
+	return not _view_of.is_empty() and _busy_left <= 0.0 and _camera.aim() == _choice_view and not _camera.is_held()
+
+
+## Chi ha nel mirino il boss adesso (TAMER = il domatore, EVERYONE = nessuno).
+func aimed_at() -> int:
+	if _helping:
+		return _target
+	return _threat - 1 if _threat >= 0 else EVERYONE
+
+
+func is_enraged() -> bool:
+	return _enraged
+
+
+## La luce degli occhi del boss quando non minaccia: di più se è pronto a colpire.
+func resting_eyes() -> float:
+	return _numbers.prepare_eyes if _helping else 1.0
 
 
 func moments() -> DuelMoments:
@@ -929,6 +965,7 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 
 # Il boss va a terra (sdraiato e schiacciato) o si rialza.
 func on_boss_downed(down: bool) -> void:
+	_moods.boss_down(down)
 	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, _numbers.dim_seconds)
 	if down:
 		_moments.downed()
@@ -936,7 +973,8 @@ func on_boss_downed(down: bool) -> void:
 
 ## Da collegare al segnale move_closed del duello: la mossa incassa, il colpo
 ## si sente di più (se è un colpo: una cura che incassa non scuote il boss).
-func on_move_closed(_fighter: int, _choice: int, _text: String) -> void:
+func on_move_closed(fighter: int, _choice: int, _text: String) -> void:
+	_moods.please(fighter, true)
 	if not _acts.strikes():
 		return
 	_acts.make_good(PARRY_COLOR)
@@ -1146,6 +1184,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 	_show_tamer(_numbers.tamer_idle)
 	_front.light(_numbers.threat_color, 0.35, 0.0)
 	look(_numbers.wide_shot, _numbers.pass_seconds)
+	_moods.gather()
 	occupy(_numbers.pass_seconds)
 
 
@@ -1164,6 +1203,7 @@ func on_boss_target_changed(fighter: int) -> void:
 	_give_floor(_target)
 	_dim_waiting(_numbers.dim_seconds)
 	_front.light(_numbers.threat_color, 1.0, 0.0)
+	_moods.shrink(_target)
 	_place_rings()
 	_emit_target_anchor()
 
@@ -1183,6 +1223,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	# Da qui all'ultimo colpo la camera è ferma. Il boss si fa avanti e torna.
 	_slow_left = 0.0
 	_refresh_pace()
+	_moods.relax()
 	_camera.hold()
 	_boss.lunge(-_numbers.line() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
 	_attack = attack
@@ -1232,6 +1273,7 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: TypeData, _aimed: int) -> void:
 	_helping = false
 	_view_of = []
+	_moods.relax()
 	_show_only(EVERYONE, _numbers.show_seconds)
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
 	if fighter >= 0 and fighter < _fighters.size():
@@ -1372,6 +1414,9 @@ func on_soak_changed(target: int, amount: int) -> void:
 ## Da collegare al segnale threat_changed del duello: chi è nel mirino.
 func on_threat_changed(target: int) -> void:
 	_threat = target
+	# Un sussulto solo se si sposta mentre si gioca, non a ogni giro.
+	if is_choosing() and target >= 0:
+		_moods.flinch(target - 1)
 	_threat_seen = Vector2.INF
 
 
@@ -1396,7 +1441,7 @@ func _emit_threat_anchor() -> void:
 	if _threat < 0 or _camera == null or not _camera.is_inside_tree():
 		return
 	var figure: DuelFigure = figure_of(_threat - 1)
-	var top: Vector3 = figure.home + _basis.y * figure.side
+	var top: Vector3 = figure.home + _basis.y * figure.side + Vector3.UP * figure.hop_height()
 	if not is_seen(_threat - 1) or _camera.is_position_behind(top):
 		if _threat_told:
 			_threat_told = false
@@ -1481,6 +1526,18 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 
 
 # --- Vita, scudi e stato dei mostri ---
+
+## Da collegare ai segnali fighter_life_changed e tamer_hp_changed del duello:
+## chi è messo male si vede.
+func on_fighter_life_changed(fighter: int, life: float, most: float) -> void:
+	if fighter >= 0 and fighter < _fighters.size():
+		_moods.feels(fighter, life / maxf(most, 1.0))
+
+
+func on_tamer_hp_changed(hp: int, most: int) -> void:
+	if _tamer != null:
+		_moods.feels(TAMER, float(hp) / maxi(most, 1))
+
 
 ## Vita dei mostri (V9): da collegare al segnale fighter_knocked_out del duello.
 func on_fighter_knocked_out(fighter: int) -> void:
@@ -1587,6 +1644,8 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 ## Da collegare al segnale duel_ending del duello: la scena finale. Quello che
 ## stava per succedere non succede più.
 func on_duel_ending(won: bool) -> void:
+	_moods.relax()
+	_moods.hush()
 	_camera.release()
 	_help_scenes.go_home()
 	_front.light(Color.WHITE, 0.0, 0.0)

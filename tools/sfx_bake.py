@@ -804,6 +804,27 @@ def duel_roar():
     return finish(room(np.tanh((mouth * 1.5 + breath * 0.55) * 1.6) * shape + chest * 0.7, size=1.6, mix=0.35, tail=0.7))
 
 
+def duel_growl():
+    """Duello col boss: minaccia mentre scegli. La stessa gola del ruggito, ma
+    chiusa e bassa: un ringhio che vibra e non copre la musica."""
+    t = seconds(0.95)
+    shape = swell(t, 0.35, 1.3)
+    pitch = glide(t, 58.0, 47.0) * (1.0 + 0.04 * sine(np.full(t.size, 21.0)))
+    throat = saw(pitch) + 0.6 * saw(pitch * 1.019)
+    mouth = bandpass(throat, 90.0, glide(t, 620.0, 380.0)) * (0.65 + 0.35 * sine(np.full(t.size, 24.0)))
+    breath = bandpass(noise(t.size, 513), 300.0, 1500.0) * 0.18
+    return finish(room(np.tanh((mouth * 1.3 + breath) * 1.4) * shape, size=1.2, mix=0.2, tail=0.35))
+
+
+def duel_stomp():
+    """Duello col boss: sbatte la zampa a terra. Un tonfo sordo e un po' di
+    sassi, piu' piccolo dell'attacco vero."""
+    t = seconds(0.6)
+    thud = sine(glide(t, 105.0, 40.0)) * envelope(t, 0.002, 0.14)
+    dirt = lowpass(noise(t.size, 514), glide(t, 2200.0, 400.0)) * envelope(t, 0.002, 0.07)
+    return finish(room(thud * 1.1 + dirt * 0.5 + rocks(t, 4, 515, start_at=0.06) * 0.3, size=1.0, mix=0.2, tail=0.3))
+
+
 def duel_parry():
     """Duello col boss: parata riuscita. Un colpo di metallo chiaro e secco,
     con una coda che brilla: il suono piu' bello del duello, perche' premia."""
@@ -899,6 +920,8 @@ SOUNDS = {
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
     "duel_roar": duel_roar,
+    "duel_growl": duel_growl,
+    "duel_stomp": duel_stomp,
     "duel_dodge": duel_dodge,
     "link_run": link_run,
     "link_snap": link_snap,

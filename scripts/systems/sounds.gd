@@ -865,6 +865,17 @@ func on_duel_boss_roared() -> void:
 	play(config.duel_roar if config.duel_roar != null else config.announce)
 
 
+## Da collegare ai segnali boss_growled e boss_stomped della scena del duello.
+func on_duel_boss_growled() -> void:
+	if config.duel_growl != null:
+		play(config.duel_growl)
+
+
+func on_duel_boss_stomped() -> void:
+	if config.duel_stomp != null:
+		play(config.duel_stomp)
+
+
 ## Da collegare al segnale order_given del duello: il domatore parla.
 func on_duel_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
 	play(order.sound if order.sound != null else config.announce)

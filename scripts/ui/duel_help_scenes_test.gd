@@ -189,6 +189,8 @@ func _view_of(count: int, on: int, stage: int) -> void:
 	_stage.show_blow(on, DuelStage.EVERYONE, 0.0)
 	var scenes: DuelHelpScenes = _stage.get("_help_scenes")
 	var guard: DuelFigure = _stage.figure_of(helper)
+	# Come alla conferma: chi è puntato non si ritrae più.
+	_stage.moods().relax()
 	await _settle(20)
 	var boss: Rect2 = _boss_head()
 	var eyes: Rect2 = _boss_eyes()

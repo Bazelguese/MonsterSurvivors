@@ -4098,3 +4098,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **I riquadri scattano**: trema la casella di chi perde vita, quella di chi agisce sale con uno scatto, la barra del Focus dà un colpo quando si riempie, l'All-Out pulsa quando si può lanciare. Con l'anello che si stringe sta tutto fermo.
 - **Dati**: bordi in `data/duel_edges/`, forze e tempi in `data/config/duel_hud.tres` (ognuno si può portare a zero). Prova nuova `scenes/tests/test_duel_live.tscn`.
 - **Aperto**: il giudizio di Davide; la fluidità sul suo PC. Poi N5 (il boss che minaccia, gli umori dei mostri), col suo ok.
+
+## 2026-12-23 — Duello: la scena viva (passo N5)
+
+- **Fatto**: mentre si sceglie il boss minaccia ogni pochi secondi (si sporge verso chi ha nel mirino, sbatte la zampa, ringhia), anche nel suo turno quando si sceglie chi interviene. I mostri saltano di gioia dopo una debolezza o un CHIUDE!, si ritraggono quando il boss li punta, stanno curvi e ansimano sotto un terzo della vita. Restano sempre ai loro posti.
+- **Non rallenta niente**: appena si sceglie il boss smette, e coi colpi in arrivo sta tutto fermo. Regole e numeri del duello non cambiano.
+- **Dati**: gesti, forze e tempi nel gruppo "Umori" di `data/config/duel_stage.tres` (ogni forza si può portare a zero). Due suoni nuovi dal forno, `duel_growl` e `duel_stomp`. Prova nuova `scenes/tests/test_duel_moods.tscn`.
+- **Prove cambiate**: `test_duel_help_scenes` e `test_duel_sizes` misuravano un mostro puntato dal boss senza che nessuno intervenisse: ora lo fanno raddrizzare prima, come nel gioco.
+- **Aperto**: il giudizio di Davide, compresi i due suoni (Claude non può ascoltarli); la fluidità sul suo PC. Poi N6 (prova generale ed equilibrio), col suo ok.

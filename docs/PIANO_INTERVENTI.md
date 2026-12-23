@@ -1,6 +1,6 @@
 # Il turno del boss: gli interventi, e una schermata più viva
 
-*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1, N2, N3 e N4 ("Vai con N4", 2026-12-23); N5 parte col suo ok.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
+*Progetto e piano a passi, 2026-12-23, seconda versione dopo le correzioni di Davide. **Approvato da Davide il 2026-12-23 ("Approvo, parti"). Fatti N1, N2, N3, N4 e N5 ("Vai con N5", 2026-12-23); N6 parte col suo ok.** Le richieste sono di Davide, la forma è la proposta di Claude. I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto e staranno nei file di dati.*
 
 **Una parola nuova.** In chat le abbiamo chiamate "reazioni", ma nel duello "REAZIONE" è già la scritta di Vapore, Fusione e le altre. Qui si chiamano **interventi (scelta mia)**.
 
@@ -305,6 +305,16 @@ Cosa dice: intervenire serve sempre. Con 4 mostri è troppo facile, con 2 è il 
 - **Il domatore** non ha un elemento: ha una punta a sciarpa, dorata.
 - **I bordi si agitano** quando il menu si apre o si cambia voce, poi si calmano e si muovono appena. Il Metallo sta fermo.
 - **I riquadri:** trema chi perde vita (non chi viene curato), anche il domatore; l'All-Out pulsa solo quando lo si può lanciare davvero.
+
+**Com'è venuto (passo N5: punti 2, 3 e 4).** Dettagli **(scelta mia)**:
+
+- **Il boss** ha tre minacce: si sporge verso chi ha nel mirino, sbatte la zampa (polvere e una scossa leggera), ringhia tremando con gli occhi più accesi. La prima arriva dopo 2,5 secondi che scegli, poi una ogni 4-7; sotto metà vita sono più fitte. Appena scegli smette: non ti fa mai aspettare. A terra non minaccia.
+- **Minaccia anche nel suo turno**, mentre scegli chi interviene. Coi colpi in arrivo no.
+- **Ringhio e zampa hanno un suono loro**, piano, fatto dal forno dei suoni.
+- **Chi è minacciato** ha un sussulto. Chi sta per prendere l'attacco resta ritratto finché qualcuno interviene, poi si raddrizza prima dei colpi.
+- **La gioia** arriva quando la camera torna a guardare tutti, così si vede: comincia chi ha dato il colpo, poi gli altri. Un salto per una debolezza, due per un CHIUDE!. Chi è stanco salta la metà, chi è a terra no.
+- **Sotto un terzo della vita** stanno curvi e ansimano, anche il domatore. Il domatore però non salta.
+- **L'occhio "nel mirino"** batteva già più forte su chi rischia (passo N2); ora segue la testa anche nei salti.
 
 ## 7. Come si vedono gli interventi
 

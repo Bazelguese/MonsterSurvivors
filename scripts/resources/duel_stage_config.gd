@@ -317,6 +317,45 @@ const FRAME_SIDE: float = 1.35
 ## Il ventaglio nasce così avanti ai piedi di chi agisce (parte della sua altezza).
 @export var menu_from: float = 0.42
 
+@export_group("Umori")
+## La scena viva (docs/PIANO_INTERVENTI.md, passo N5). I gesti sono DuelGesture.
+## Ogni "strength" è la forza di quel movimento: 0 = non si muove.
+## Il boss minaccia mentre si sceglie: i gesti fra cui pesca, dopo quanti secondi
+## fa il primo, ogni quanti (da, a) gli altri, e quanto accorcia l'attesa sotto
+## metà vita.
+@export var threats: Array[DuelGesture] = []
+@export_range(0.0, 2.0, 0.05) var threat_strength: float = 1.0
+@export var threat_first: float = 2.5
+@export var threat_every: Vector2 = Vector2(4.0, 7.0)
+@export_range(0.1, 1.0, 0.05) var threat_rush: float = 0.7
+## La gioia: dopo una debolezza, e dopo un CHIUDE! (great). Chi è stanco salta
+## tired_joy volte tanto.
+@export var joy: DuelGesture
+@export var great_joy: DuelGesture
+@export_range(0.0, 2.0, 0.05) var joy_strength: float = 1.0
+@export var joy_delay: float = 0.2
+@export var joy_stagger: float = 0.08
+@export_range(0.0, 1.0, 0.05) var tired_joy: float = 0.5
+## Chi è puntato dal boss: il sussulto, e come si ritrae finché dura.
+@export var flinch: DuelGesture
+@export_range(0.0, 2.0, 0.05) var wary_strength: float = 1.0
+@export var wary_seconds: float = 0.2
+@export var wary_step: float = 0.28
+@export var wary_bend: float = 7.0
+@export var wary_shape: Vector2 = Vector2(1.04, 0.95)
+## Sotto questa parte di vita sta curvo col fiato corto.
+@export_range(0.0, 1.0, 0.01) var tired_life: float = 0.33
+@export_range(0.0, 1.0, 0.05) var tired_strength: float = 1.0
+@export var tired_seconds: float = 0.6
+@export var tired_bend: float = 10.0
+@export var tired_shape: Vector2 = Vector2(1.07, 0.87)
+@export var tired_breath: float = 0.055
+@export var tired_pace: float = 2.1
+## Quanto ci mette un gesto a prendere il posto di un altro, e quanto è fitto il
+## tremito.
+@export var gesture_blend: float = 0.1
+@export var tremble_speed: float = 55.0
+
 @export_group("Interventi")
 ## I colpi del boss quando qualcuno interviene: di fianco, con dentro il bersaglio,
 ## chi lo aiuta e il boss (nei dati guarda il primo posto).

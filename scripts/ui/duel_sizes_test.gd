@@ -357,6 +357,8 @@ func _check_self_save() -> void:
 	var data: MonsterData = _squad(3).fighters[0].monster
 	for figure: MeshInstance3D in [medusa, medusa.get_node(^"Shadow")]:
 		_check("medusa salva: %s guarda il boss" % figure.name, _value(figure, &"flip") == not data.stages[0].sprite_faces_right)
+	# Puntata dal boss si ritrae: qui si guardano i piedi quando si raddrizza.
+	_stage.moods().relax()
 	await get_tree().create_timer(0.7).timeout
 	_check("medusa salva: resta coi piedi a terra", medusa.position.distance_to(_stage.figure_of(0).middle()) < 0.02, "%s, a terra %s" % [medusa.position, _stage.figure_of(0).middle()])
 

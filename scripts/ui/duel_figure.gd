@@ -44,6 +44,22 @@ var bend: float = 0.0
 var crush: Vector2 = Vector2.ONE
 ## La forma a riposo: il boss a terra resta schiacciato.
 var rest_squash: Vector2 = Vector2.ONE
+
+## Gli umori (DuelMoods): si sommano alla posa, senza fermare niente. Quanto è
+## stanca e quanto si ritrae (0-1), adesso e dove sta andando; il gesto in corso.
+var tired: float = 0.0
+var wary: float = 0.0
+var _tired_wanted: float = 0.0
+var _wary_wanted: float = 0.0
+var _gesture: DuelGesture
+var _gesture_time: float = 0.0
+var _gesture_strength: float = 1.0
+var _gesture_way: Vector3 = Vector3.ZERO
+## Quello che resta di un gesto interrotto, e quanto ne resta (da 1 a 0).
+var _left_over: Vector4 = Vector4.ZERO
+var _left_way: Vector3 = Vector3.ZERO
+var _left: float = 0.0
+var _left_seconds: float = 0.1
 ## Quanto si vede (0 = sparita, con la sua ombra).
 var shown: float = 1.0:
 	set(value):
@@ -122,21 +138,28 @@ func _process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
-	_breath += delta * speed
+	_breath += delta * speed * lerpf(1.0, _config.tired_pace, tired)
+	_feel(delta * speed)
 	pose()
 
 
 ## Mette la figura nella posa di adesso.
 func pose() -> void:
 	# Il respiro: più alta e un filo più stretta, poi il contrario. Chi è a terra no.
-	var breath: float = _config.breath_amount * (1.0 - fallen) * rest_squash.y * sin(_breath * TAU / maxf(_config.breath_seconds, 0.1))
-	var size: Vector2 = squash * swell * crush * rest_squash * Vector2(1.0 - breath * 0.5, 1.0 + breath)
-	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend))
+	var breath: float = lerpf(_config.breath_amount, _config.tired_breath, tired) * (1.0 - fallen) * rest_squash.y * sin(_breath * TAU / maxf(_config.breath_seconds, 0.1))
+	# Gli umori valgono per chi è in piedi e fuori da terra.
+	var able: float = (1.0 - fallen) * (1.0 - depth)
+	var mood: Vector4 = _mood() * able
+	var step: Vector3 = _mood_step() * able
+	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, wary * able)
+	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w)
+	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
+	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + mood.z))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + knock + standing.lerp(lying, fallen) + Vector3.UP * lift - _view.y * (side * depth) + _view.x * jolt)
+			feet + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
@@ -147,6 +170,94 @@ func middle() -> Vector3:
 ## In cima alla figura, al suo posto.
 func top() -> Vector3:
 	return home + _view.y * (side * rest_squash.y)
+
+
+# --- Umori ---
+
+## Fa un gesto guardando verso way (sul terreno), con questa forza. Se ne stava
+## facendo un altro, ci passa piano.
+func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
+	calm(_config.gesture_blend)
+	_gesture = gesture
+	_gesture_time = 0.0
+	_gesture_way = way
+	_gesture_strength = strength
+
+
+## Il gesto finisce qui: torna com'era in seconds secondi.
+func calm(seconds: float) -> void:
+	if _gesture != null:
+		_left_over = _gesture.sample(_gesture_time) * _gesture_strength
+		_left_way = _gesture_way
+		_left = 1.0
+		_left_seconds = maxf(seconds, 0.01)
+	_gesture = null
+
+
+## Per le prove: il gesto in corso (null = nessuno).
+func gesture() -> DuelGesture:
+	return _gesture
+
+
+## Quanto è staccata da terra per un gesto.
+func hop_height() -> float:
+	return maxf(_mood().y, 0.0) * side
+
+
+## Sta curva e respira a fatica quanto amount (0 = no).
+func tire(amount: float) -> void:
+	_tired_wanted = amount
+
+
+func is_tired() -> bool:
+	return _tired_wanted > 0.0
+
+
+## Si ritrae quanto amount, e resta così finché non le si dice 0.
+func cower(amount: float) -> void:
+	_wary_wanted = amount
+
+
+func _feel(delta: float) -> void:
+	tired = move_toward(tired, _tired_wanted, delta / maxf(_config.tired_seconds, 0.01))
+	wary = lerpf(wary, _wary_wanted, 1.0 - exp(-delta * 3.0 / maxf(_config.wary_seconds, 0.01)))
+	_left = maxf(_left - delta / _left_seconds, 0.0)
+	if _gesture != null:
+		_gesture_time += delta
+		if _gesture_time >= _gesture.seconds():
+			_gesture = null
+
+
+# La posa in più: x non si usa, y = da terra, z = gradi sullo schermo, w = allungo.
+func _mood() -> Vector4:
+	var facing: float = _side_of(_config.line())
+	var out: Vector4 = Vector4(0.0, 0.0, (_config.tired_bend * tired - _config.wary_bend * wary) * facing, 0.0)
+	if _gesture != null:
+		out += _turned(_gesture.sample(_gesture_time) * _gesture_strength, _gesture_way)
+	if _left > 0.0:
+		out += _turned(_left_over * _left, _left_way)
+	return out
+
+
+# Dove la portano gli umori, sul terreno, e il tremito.
+func _mood_step() -> Vector3:
+	var out: Vector3 = -_config.line() * _config.wary_step * wary
+	if _gesture != null:
+		out += _gesture_way * _gesture.sample(_gesture_time).x * _gesture_strength * side
+		var share: float = _gesture_time / maxf(_gesture.seconds(), 0.01)
+		out += _view.x * sin(_gesture_time * _config.tremble_speed) * _gesture.tremble * _gesture_strength * side * sin(PI * share)
+	if _left > 0.0:
+		out += _left_way * _left_over.x * _left * side
+	return out
+
+
+func _turned(posed: Vector4, way: Vector3) -> Vector4:
+	return Vector4(posed.x, posed.y, posed.z * _side_of(way), posed.w)
+
+
+# Da che parte ci si piega sullo schermo per piegarsi verso way.
+func _side_of(way: Vector3) -> float:
+	return -1.0 if way.dot(_view.x) >= 0.0 else 1.0
 
 
 # --- Movimenti ---
