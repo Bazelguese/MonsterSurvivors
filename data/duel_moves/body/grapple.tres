@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/grapple_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -21,3 +22,6 @@ role = 0
 text = "Lo lascia scoperto per la mossa di un altro mostro, ma il suo prossimo attacco va su chi l'ha afferrato."
 damage = 14.0
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+hit_sheet = ExtResource("hit")
+reaction = 1
+hit_beats = PackedFloat32Array(0.22)

@@ -227,6 +227,10 @@ extends Resource
 ## luce prima dello scoppio, e quanto è larga.
 @export var lone_seconds: float = 0.6
 @export var lone_step: float = 0.08
+## Uno sciame di creature che morde il boss: quanto dura la scena dal primo
+## morso, e quanto forte lo scuote (1 = come una mossa).
+@export var swarm_after: float = 0.95
+@export var swarm_strength: float = 0.7
 @export var burst_seconds: float = 0.4
 @export var burst_glow: float = 2.6
 ## Il boss finisce in una trappola: quanto si fa avanti, quanto davanti a lui

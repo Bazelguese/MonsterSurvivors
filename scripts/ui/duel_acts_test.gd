@@ -342,7 +342,7 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 			_check("%s: la scia parte col mostro" % title, resolved - (event[1] as float) > CONFIG.numbers_of(act).travel * 0.5, "%.2f prima" % (resolved - (event[1] as float)))
 		else:
 			_check("%s: il disegno sta fra il mostro e il boss" % title, a.distance_to(boss_at) < 4.5, "%.1f" % a.distance_to(boss_at))
-	if move.grab_count > 0 or move.effect == TechniqueData.Effect.NEEDLE_STORM:
+	if (move.grab_count > 0 and move.duel.hit_sheet == null) or move.effect == TechniqueData.Effect.NEEDLE_STORM:
 		_check("%s: qualcosa va dal mostro al boss" % title, _events.any(func(event: Array) -> bool:
 			return event[0] == "area_shown" and event[2][0] != TechniqueData.Shape.CIRCLE and (event[2][1] as Vector2).distance_to(boss_at) > 6.0))
 	var lead: float = CONFIG.lead_of(move)
@@ -563,7 +563,9 @@ func _add_lone_effects(moves: Dictionary) -> void:
 	var wanted: Array[DuelMoveEffect.Kind] = [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.HEAL_LATER]
 	for title: String in moves:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
-			if wanted.has(effect.kind):
+			# Lo sciame ha una scena sua, più lunga: lo guarda _check_swarm.
+			var swarm: bool = effect.kind == DuelMoveEffect.Kind.CREATURES and (moves[title] as TechniqueData).duel.hit_sheet != null
+			if wanted.has(effect.kind) and not swarm:
 				wanted.erase(effect.kind)
 				_place(moves[title], effect)
 	(_duel.get("_states") as DuelStates).apply(TypeData.ElementState.BURN)
@@ -624,6 +626,10 @@ func _check_burst() -> void:
 
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
+## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
+const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood"]
+
+
 func _check_hits() -> void:
 	var moves: Dictionary = all_moves()
 	var found: int = 0
@@ -640,7 +646,7 @@ func _check_hits() -> void:
 		var boss: DuelFigure = _stage.boss_figure()
 		_check("%s: è grande come il boss, non come un mostro" % title, tall > boss.side * 0.4, "%.1f contro %.1f" % [tall, boss.side])
 		_play(1)
-		await _wait_for("action_resolved")
+		await _wait_for("support_resolved" if title in NO_DAMAGE else "action_resolved")
 		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == data.hit_sheet)
 		_check("%s: si vede una volta, addosso al boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(boss.home.x, boss.home.z)) < 1.6, "%d volte" % shown.size())
 		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) else 0), "%d" % _count("technique_shown"))
@@ -659,7 +665,35 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 14", found == 14, "%d" % found)
+	await _check_swarm(moves["corruption/shadow_brood"])
+	_check("i colpi disegnati per il duello sono 40", found == 40, "%d" % found)
+
+
+# Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
+func _check_swarm(move: TechniqueData) -> void:
+	await _open(3, move)
+	_play(1)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("creatures_incoming")
+	var began: float = _clock
+	var sheet: VfxSheet = move.duel.hit_sheet
+	var swarms: Callable = func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == sheet
+	_check("lo sciame: una volta al lancio e una quando le creature attaccano", _events.filter(swarms).size() == 2, "%d" % _events.filter(swarms).size())
+	_check("lo sciame: il danno aspetta il morso", _count("boss_state_damage") == 0)
+	await _wait_for("boss_state_damage")
+	_check("lo sciame: i numeri arrivano col primo morso", absf(_clock - began - CONFIG.lead_of(move)) <= FRAME * 2.0, "%.2f" % (_clock - began))
+	var bites: float = 0.0
+	var from: float = _clock
+	while _clock - from < 0.7:
+		await get_tree().process_frame
+		if _clock - from > 0.4:
+			bites = maxf(bites, absf(_stage.boss_figure().jolt))
+	_check("lo sciame: il boss si scuote anche per gli ultimi morsi", bites > 0.05, "%.2f" % bites)
+	_check("lo sciame: il boss aspetta che finisca", _count("boss_attack_started") == 0)
+	await _wait_for("boss_target_changed")
+	_check("lo sciame: poi attacca", _clock - from < 1.6, "%.2f" % (_clock - from))
 
 
 func _check_traps() -> void:
@@ -856,7 +890,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
-	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "duel_ended"]:
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "creatures_incoming", "duel_ended"]:
 		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	for signal_name: String in ["technique_shown", "area_shown"]:
 		_stage.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))

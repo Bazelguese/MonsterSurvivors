@@ -13,5 +13,5 @@ damage = 8.0
 state_strength = 0.5
 state_extra_rounds = 1
 hit_sheet = ExtResource("hit")
-reaction = 1
-hit_beats = PackedFloat32Array(0.3)
+reaction = 6
+hit_beats = PackedFloat32Array(0.15, 0.32)

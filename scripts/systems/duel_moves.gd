@@ -653,6 +653,14 @@ func has_lone_effects() -> bool:
 	return false
 
 
+## Le mosse delle creature che stanno per colpire.
+func creatures_ready() -> Array[TechniqueData]:
+	var moves: Array[TechniqueData] = []
+	for item: Placed in _of_kind(Kind.CREATURES):
+		moves.append(item.move)
+	return moves
+
+
 func play_creatures() -> void:
 	for item: Placed in _of_kind(Kind.CREATURES):
 		var damage: int = damage_now(item.effect.damage, item.power, item.element) * item.count

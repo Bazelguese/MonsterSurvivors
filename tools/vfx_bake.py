@@ -49,7 +49,8 @@ from vfx_lines import LINE_EFFECTS
 from vfx_volume import VOLUME_SHEETS, VOLUMES, write_volume
 from vfx_line_volumes import LINE_VOLUME_SHEETS, LINE_VOLUMES
 from vfx_moves import MOVE_SHEETS, MOVE_VOLUMES
-from vfx_duel import HIT_SHEETS, HIT_VOLUMES
+from vfx_duel import DUEL_HITS, tables
+from vfx_duel_far import FAR_HITS
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
 PREVIEW_AS = None
@@ -938,6 +939,7 @@ EFFECTS.update(LINE_EFFECTS)
 EFFECTS.update(VOLUME_SHEETS)
 EFFECTS.update(LINE_VOLUME_SHEETS)
 EFFECTS.update(MOVE_SHEETS)
+HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **FAR_HITS})
 EFFECTS.update(HIT_SHEETS)
 VOLUMES.update(LINE_VOLUMES)
 VOLUMES.update(MOVE_VOLUMES)

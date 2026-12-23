@@ -113,7 +113,7 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))
 	var lead: float = config.lead_of(move)
 	var hit: VfxSheet = DuelStageConfig.hit_sheet_of(move)
-	if hit != null:
+	if hit != null and not DuelMoveData.strikes_later(move):
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
 	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
@@ -212,7 +212,7 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
 	var config: DuelStageConfig = stage.numbers()
 	var drawn: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
-	_hit = drawn if strikes and drawn != null and drawn.hit_sheet != null else null
+	_hit = drawn if not laid and drawn != null and drawn.hit_sheet != null else null
 	if _hit != null:
 		# Uno scoppio in ritardo non ha avuto la conferma: si disegna adesso.
 		if not acting:
@@ -230,6 +230,9 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 		for who: int in _receivers:
 			var figure: DuelFigure = stage.figure_of(who)
 			stage.sparks().flash(Kind.RING, figure.middle(), color, figure.side * 1.1, 0.35)
+	elif _hit != null:
+		# Un colpo che non fa danno ma ha il suo disegno: niente sopra.
+		pass
 	elif _act == Act.PLACE:
 		var spot: Vector3 = stage.spot_of(fighter, choice)
 		stage.sparks().flash(Kind.STAR, spot + Vector3.UP * 0.4, color, 2.0, 0.3)

@@ -21,6 +21,7 @@ I disegni della partita sono fatti per la camera dall'alto e nemici alti 1-1,5. 
 
 | Gruppo | Cosa | Stato |
 | --- | --- | --- |
-| **A1** | 14 da vicino: Chomp, Clamp Down, Rend, Ravage, Flurry, Tail Sweep, Can Opener, Coup de Grâce, Bayonet Charge, Battering Ram, Slipstream, Flash Step, Ball Lightning, Wither | fatto il 2026-12-23, aspetta il suo giudizio |
-| **A2** | i colpi da lontano che corrono a terra (Sirocco, Thorn Volley, Hot Breath e gli altri) | da fare |
+| **A1** | 14 da vicino: Chomp, Clamp Down, Rend, Ravage, Flurry, Tail Sweep, Can Opener, Coup de Grâce, Bayonet Charge, Battering Ram, Slipstream, Flash Step, Ball Lightning, Wither | fatto e approvato da Davide il 2026-12-23, tranne Can Opener, rifatto lo stesso giorno |
+| **A2** | 25 da lontano: Headwind, Sirocco, Wind Shear, Wing Buffet, Feather Dart, Contagion, Miasma, Third Eye, Spore Burst, Thorn Volley, Frond Fan, Fan the Flames, Whiplash, Flame Lance, Hot Breath, Lava Flow, Tangle, Grapple, Rogue Wave, Sea Spray, Transfix, Water Jet, Eye Beam, Forked Lightning, Railshot | fatto il 2026-12-23, aspetta il suo giudizio |
+| **Shadow Brood** | chiesto da Davide: uno sciame di morsi su tutta la figura del boss | fatto il 2026-12-23, aspetta il suo giudizio |
 | **A3** | le aree viste di taglio (Sinkhole, Maelstrom, Downpour e le altre) | da fare |

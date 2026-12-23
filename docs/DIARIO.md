@@ -3871,3 +3871,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Corretto per strada.** Con la camera rasoterra un disegno in piedi che non tocca terra veniva contato più lontano, e finiva dietro al boss (`volume_effects.gd`, `attack_effects.gd`).
 - **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=hits`), tutte le altre prove del duello, filmati guardati uno per uno, anche col boss a terra.
 - **Aperto.** Il giudizio di Davide sui 14; poi i gruppi A2 (colpi da lontano) e A3 (aree a terra).
+
+## 2026-12-23 — Duello: 25 colpi da lontano, sciame di Shadow Brood, Can Opener rifatto (gruppo A2)
+- **Chiesto da Davide**: approvati i colpi del gruppo A1 tranne Can Opener; avanti con quelli da lontano; Shadow Brood come "uno sciame di morsi che agisce su tutta la figura del nemico".
+- **Fatto.** I 25 colpi da lontano partono dalla bocca del mostro e arrivano sul corpo del boss, in scala con lui: Rogue Wave è un'onda più alta di lui, Sirocco un vortice che lo inghiotte, Tangle lo avvolge e stringe, Railshot lo buca. Shadow Brood: decine di bocche lo mordono dalla testa ai piedi, al lancio e poi a ogni turno in cui le creature attaccano. Can Opener: sul boss compare una corazza, che si crepa a ogni colpo e al terzo va in pezzi. Regole e danni non cambiano.
+- **Come è costruito.** Disegni in `tools/vfx_duel_far.py`. Anche una mossa senza danno può avere `hit_sheet` (Third Eye, Transfix). Il duello annuncia le creature con `creatures_incoming` e aspetta che lo sciame arrivi; durata e forza sono `swarm_*` in `duel_stage.tres`.
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 40 colpi, più lo sciame), tutte le altre prove del duello, filmati guardati. Due prove aggiornate: in `test_boss_duel` Water Jet mostra il colpo nuovo e la camera si misura a scossa finita; il momento degli effetti che partono da soli si misura senza lo sciame, che dura di più e ha controlli suoi.
+- **Aperto.** Il giudizio di Davide; poi il gruppo A3 (aree a terra). Sproutlings, che evoca creature come Shadow Brood, ha ancora il disegno di prima.

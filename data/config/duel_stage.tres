@@ -38,6 +38,32 @@
 [ext_resource type="Resource" path="res://data/vfx/flash_step_hit.tres" id="flash_step_hit"]
 [ext_resource type="Resource" path="res://data/vfx/ball_hit.tres" id="ball_hit"]
 [ext_resource type="Resource" path="res://data/vfx/wither_hit.tres" id="wither_hit"]
+[ext_resource type="Resource" path="res://data/vfx/headwind_hit.tres" id="headwind_hit"]
+[ext_resource type="Resource" path="res://data/vfx/sirocco_hit.tres" id="sirocco_hit"]
+[ext_resource type="Resource" path="res://data/vfx/shear_hit.tres" id="shear_hit"]
+[ext_resource type="Resource" path="res://data/vfx/buffet_hit.tres" id="buffet_hit"]
+[ext_resource type="Resource" path="res://data/vfx/feather_hit.tres" id="feather_hit"]
+[ext_resource type="Resource" path="res://data/vfx/contagion_hit.tres" id="contagion_hit"]
+[ext_resource type="Resource" path="res://data/vfx/miasma_hit.tres" id="miasma_hit"]
+[ext_resource type="Resource" path="res://data/vfx/third_eye_hit.tres" id="third_eye_hit"]
+[ext_resource type="Resource" path="res://data/vfx/spore_hit.tres" id="spore_hit"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_hit.tres" id="thorn_hit"]
+[ext_resource type="Resource" path="res://data/vfx/frond_hit.tres" id="frond_hit"]
+[ext_resource type="Resource" path="res://data/vfx/fan_flames_hit.tres" id="fan_flames_hit"]
+[ext_resource type="Resource" path="res://data/vfx/whip_hit.tres" id="whip_hit"]
+[ext_resource type="Resource" path="res://data/vfx/flame_lance_hit.tres" id="flame_lance_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hot_breath_hit.tres" id="hot_breath_hit"]
+[ext_resource type="Resource" path="res://data/vfx/lava_hit.tres" id="lava_hit"]
+[ext_resource type="Resource" path="res://data/vfx/tangle_hit.tres" id="tangle_hit"]
+[ext_resource type="Resource" path="res://data/vfx/grapple_hit.tres" id="grapple_hit"]
+[ext_resource type="Resource" path="res://data/vfx/wave_hit.tres" id="wave_hit"]
+[ext_resource type="Resource" path="res://data/vfx/spray_hit.tres" id="spray_hit"]
+[ext_resource type="Resource" path="res://data/vfx/transfix_hit.tres" id="transfix_hit"]
+[ext_resource type="Resource" path="res://data/vfx/water_jet_hit.tres" id="water_jet_hit"]
+[ext_resource type="Resource" path="res://data/vfx/eye_beam_hit.tres" id="eye_beam_hit"]
+[ext_resource type="Resource" path="res://data/vfx/forked_hit.tres" id="forked_hit"]
+[ext_resource type="Resource" path="res://data/vfx/rail_hit.tres" id="rail_hit"]
+[ext_resource type="Resource" path="res://data/vfx/brood_hit.tres" id="brood_hit"]
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("shot")
@@ -367,6 +393,32 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("brood_hit"): 0.15,
+ExtResource("rail_hit"): 0.08,
+ExtResource("forked_hit"): 0.11,
+ExtResource("eye_beam_hit"): 0.15,
+ExtResource("water_jet_hit"): 0.2,
+ExtResource("transfix_hit"): 0.2,
+ExtResource("spray_hit"): 0.2,
+ExtResource("wave_hit"): 0.2,
+ExtResource("grapple_hit"): 0.2,
+ExtResource("tangle_hit"): 0.2,
+ExtResource("lava_hit"): 0.2,
+ExtResource("hot_breath_hit"): 0.2,
+ExtResource("flame_lance_hit"): 0.2,
+ExtResource("whip_hit"): 0.2,
+ExtResource("fan_flames_hit"): 0.2,
+ExtResource("frond_hit"): 0.2,
+ExtResource("thorn_hit"): 0.2,
+ExtResource("spore_hit"): 0.2,
+ExtResource("third_eye_hit"): 0.18,
+ExtResource("miasma_hit"): 0.2,
+ExtResource("contagion_hit"): 0.2,
+ExtResource("feather_hit"): 0.2,
+ExtResource("buffet_hit"): 0.2,
+ExtResource("shear_hit"): 0.2,
+ExtResource("sirocco_hit"): 0.2,
+ExtResource("headwind_hit"): 0.2,
 ExtResource("wither_hit"): 0.13,
 ExtResource("ball_hit"): 0.18,
 ExtResource("flash_step_hit"): 0.08,
@@ -374,7 +426,7 @@ ExtResource("slipstream_hit"): 0.11,
 ExtResource("ram_hit"): 0.08,
 ExtResource("bayonet_hit"): 0.12,
 ExtResource("coup_hit"): 0.17,
-ExtResource("can_opener_hit"): 0.13,
+ExtResource("can_opener_hit"): 0.09,
 ExtResource("tail_hit"): 0.11,
 ExtResource("flurry_hit"): 0.08,
 ExtResource("ravage_hit"): 0.1,
@@ -414,6 +466,8 @@ crystals = 5
 crystal_spread = 1.6
 lone_seconds = 0.6
 lone_step = 0.08
+swarm_after = 0.95
+swarm_strength = 0.7
 burst_seconds = 0.4
 burst_glow = 2.6
 trap_step = 0.8

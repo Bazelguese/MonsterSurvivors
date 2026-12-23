@@ -334,64 +334,93 @@ class TailHit(Hit):
 # ---------------------------------------------------------------------------
 
 class CanOpenerHit(Hit):
-    """Can Opener: un uncino si pianta nel petto, sega l'armatura da parte a parte e la lamiera si arriccia aprendosi."""
+    """Can Opener: tre colpi secchi: sul boss compare la corazza, si crepa sempre di piu' e al terzo va in mille pezzi."""
 
-    BITE = 0.1
-    SECONDS = 1.0
-    BEATS = (0.3,)
+    BITE = 0.06
+    SECONDS = 1.05
+    BEATS = (0.15, 0.32)
     PREVIEW = "water"
+    BLOWS = ((-9, -66, 0.0), (11, -42, 0.15), (0, -55, 0.32))
+    MID = -54.0
+
+    def __init__(self):
+        super().__init__()
+        r = Rng(520)
+        self.seeds = []
+        while len(self.seeds) < 26:
+            x, y = r.range(-30, 30), r.range(-90, -18)
+            if all(math.hypot(x - a, y - b) > 9.5 for a, b, *_ in self.seeds):
+                away = math.atan2(y - self.MID, x)
+                force = r.range(70, 170)
+                self.seeds.append((x, y, math.cos(away) * force + 25, math.sin(away) * force - 60, r.range(-5, 5)))
+
+    def plates(self, x, y):
+        """La corazza in quelle coordinate: (dove c'e', quale pezzo, quanto manca al bordo del pezzo)."""
+        down = (y + 92.0) / 78.0
+        half = 33.0 * np.where(down < 0.2, 0.72 + 1.4 * np.clip(down, 0, 0.2), 1.0 - 0.62 * np.clip((down - 0.45) / 0.55, 0, 1) ** 1.6)
+        neck = np.hypot(x / 15.0, (y + 94.0) / 11.0) > 1.0
+        inside = (down >= 0.0) & (down <= 1.0) & (np.abs(x) <= half) & neck
+        dist = np.stack([np.hypot(x - a, y - b) for a, b, *_ in self.seeds])
+        order = np.sort(dist, axis=0)
+        return inside, np.argmin(dist, axis=0), order[1] - order[0], half - np.abs(x), down
+
+    def paint(self, frame, mask, x, y, half_left, down, alpha):
+        """L'acciaio: bordo, lastra, riflesso di traverso, borchie."""
+        frame.fill(mask, 3, GREY, alpha)
+        frame.fill(mask & (x < 0), 4, GREY, alpha)
+        frame.fill(mask & (np.abs(x + y * 0.5 + 20.0) < 5.0), 7, GREY, alpha)
+        frame.fill(mask & (np.abs(x + y * 0.5 + 9.0) < 1.6), 6, GREY, alpha)
+        frame.fill(mask & (np.abs(x) < 1.2), 1, GREY, alpha)
+        frame.fill(mask & ((half_left < 3.4) | (down < 0.05) | (down > 0.95)), 5, MAIN, alpha)
 
     def draw(self, frame):
-        u, alpha = self.after(), self.shown()
-        y = CHEST - 4
-        cut = clamp01((u - 0.03) / 0.26)
-        peel = ease_out((u - 0.3) / 0.16) if u > 0.3 else 0.0
-        reach = -34.0 + 68.0 * cut
-        teeth = zigzag(41, -34, y, 34, y, 3.5, 16)
-        done = [p for p in teeth if p[0] <= reach]
-        if u > 0.02 and len(done) > 1:
-            # La lamiera che si arriccia: strisce sempre piu' corte che salgono dal taglio.
-            if peel > 0.0:
-                for x in range(-32, 33):
-                    tall = 27.0 * peel * math.sqrt(max(1.0 - (x / 35.0) ** 2, 0.0))
-                    lean = 7.0 * peel
-                    frame.line(x, y - 2, x + lean, y - 2 - tall, 4 if x % 9 else 2, GREY, alpha)
-                    frame.line(x + 1, y - 2, x + 1 + lean, y - 2 - tall, 4 if x % 9 else 2, GREY, alpha)
-                rim = [(x + 7.0 * peel, y - 2 - 27.0 * peel * math.sqrt(max(1.0 - (x / 35.0) ** 2, 0.0))) for x in range(-34, 35, 4)]
-                for (ax, ay), (bx, by) in zip(rim, rim[1:]):
-                    capsule(frame, ax, ay, bx, by, 3.4, 5, GREY, alpha)
-                    capsule(frame, ax, ay - 1, bx, by - 1, 1.3, 7, MAIN, alpha)
-            wide = 2.2 + 5.0 * peel
-            for half, step, ramp in ((wide + 1.6, 6, MAIN), (wide, 3, MAIN), (wide * 0.55, 0, GREY)):
-                for (ax, ay), (bx, by) in zip(done, done[1:]):
-                    capsule(frame, ax, ay, bx, by, half, step, ramp, alpha)
-        if u < 0.36:
-            # L'uncino: manico in alto a sinistra, lama curva.
-            come = 1.0 - ease_out(self.t / self.BITE)
-            gone = clamp01((u - 0.3) / 0.06)
-            saw = 5.0 * math.sin(u * 70.0) if 0.03 < u < 0.29 else 0.0
-            x = reach - 44.0 * come + 10 * gone
-            top = y - 24 * come - 16 * gone + saw
-            show = 1.0 - gone
-            capsule(frame, x - 58, top - 66, x - 10, top - 28, 6.5, 2, GREY, show)
-            capsule(frame, x - 58, top - 68, x - 10, top - 30, 2.4, 5, GREY, show)
-            arc(frame, x - 10, top - 8, 21.0, -math.pi / 2, math.pi * 0.62, 14.0, 3, GREY, show)
-            arc(frame, x - 10, top - 8, 25.0, -math.pi / 2, math.pi * 0.62, 4.0, 7, MAIN, show)
-            frame.tri(x - 2, top + 6, x + 14, top + 2, x + 1, top + 24, 6, GREY, show)
-            if 0.03 < u < 0.3:
-                star(frame, reach, y, 7 + int(self.t * 60) % 4)
-                frame.glow(reach, y, 20.0, 0.6)
-        pop(frame, -34, y, u, 17, 30.0)
-        pop(frame, 2, y - 10, u - 0.3, 22, 40.0)
+        u = self.after()
+        burst = self.after(0.32)
+        here = clamp01((u + 0.05) / 0.05)
+        if burst < 0.0:
+            jolt = sum(3.0 * math.sin(v * 90.0) * math.exp(-v * 16.0) for v in (u, u - 0.15) if v > 0.0)
+            x, y = frame.px - jolt, frame.py
+            inside, _piece, edge, half_left, down = self.plates(x, y)
+            self.paint(frame, inside, x, y, half_left, down, here)
+            for cx, cy, late in self.BLOWS[:2]:
+                v = self.after(late)
+                if v < 0.0:
+                    continue
+                # La crepa si allarga dal punto colpito.
+                near = np.hypot(x - cx, y - cy) < 10.0 + 34.0 * ease_out(v / 0.08)
+                frame.fill(inside & near & (edge < 2.8), 6, MAIN)
+                frame.fill(inside & near & (edge < 1.5), 0, GREY)
+        else:
+            fade = 1.0 - clamp01((burst - 0.42) / 0.22)
+            for k, (a, b, vx, vy, spin) in enumerate(self.seeds):
+                dx, dy = vx * burst, vy * burst + 210.0 * burst * burst
+                turn = spin * burst
+                c, s = math.cos(turn), math.sin(turn)
+                rx, ry = frame.px - a - dx, frame.py - b - dy
+                close = np.hypot(rx, ry) < 17.0
+                if not close.any():
+                    continue
+                x, y = rx * c + ry * s + a, ry * c - rx * s + b
+                inside, piece, edge, half_left, down = self.plates(x, y)
+                mask = close & inside & (piece == k)
+                self.paint(frame, mask, x, y, half_left, down, fade)
+                frame.fill(mask & (edge < 1.6), 7, MAIN, fade)
+            if burst < 0.3:
+                left = 1.0 - burst / 0.3
+                oval(frame, 0, self.MID, 20 + 60 * (1 - left), 26 + 66 * (1 - left), 6.0 * left + 1.0, 6, MAIN, left)
+        for n, (cx, cy, late) in enumerate(self.BLOWS):
+            v = self.after(late)
+            if -0.06 <= v < 0.12:
+                # L'artigliata che la colpisce.
+                way = -1 if n % 2 else 1
+                gash(frame, cx - 24 * way, cy - 26, cx + 20 * way, cy + 22, 9.0 + 5 * (n == 2), 5.0 * way, clamp01((v + 0.06) / 0.06), clamp01((v - 0.03) / 0.09))
+            pop(frame, cx, cy, v, 20 + 7 * n, 32.0 + 10 * n)
 
     @staticmethod
     def particles():
-        r = Rng(520)
-        out = Emitter()
-        for k in range(44):
-            share = k / 44
-            out.add(SPARK, (-34 + 68 * share, 56, 2), (r.range(-150, -20), r.range(0, 150), r.range(-60, 60)), r.range(0.2, 0.4), ramp=GREY, step=7, delay=CanOpenerHit.BITE + 0.03 + 0.26 * share)
-        return join(out, spray(521, 16, 0, 64, (40, 120), (60, 190), CanOpenerHit.BITE + 0.3, kind=GRIT, ramp=GREY, steps=(4, 5, 6), size=(1, 2), life=(0.4, 0.7)))
+        hit = CanOpenerHit.BITE
+        return join(spray(521, 14, -9, 66, (40, 120), (-20, 130), hit, ramp=GREY), spray(522, 14, 11, 42, (40, 120), (-20, 130), hit + 0.15, ramp=GREY),
+                    spray(523, 46, 0, 54, (70, 210), (0, 210), hit + 0.32, kind=GRIT, ramp=GREY, steps=(4, 5, 6, 7), size=(1, 2), life=(0.45, 0.8)))
 
 
 class CoupHit(Hit):
@@ -715,7 +744,7 @@ class WitherHit(Hit):
 # Gli elenchi per il forno
 # ---------------------------------------------------------------------------
 
-# mossa (file in data/duel_moves/): (nome del foglio, classe, come reagisce il boss: DuelMoveData.Reaction)
+# mossa (file in data/duel_moves/; quelli da lontano sono in vfx_duel_far.py): (nome del foglio, classe, come reagisce il boss: DuelMoveData.Reaction)
 DUEL_HITS = {
     "body/chomp": ("maw_hit", MawHit, "PULL"),
     "signatures/clamp_down": ("vise_hit", ViseHit, "SQUEEZE"),
@@ -723,7 +752,7 @@ DUEL_HITS = {
     "signatures/ravage": ("ravage_hit", RavageHit, "TWIST"),
     "body/flurry": ("flurry_hit", FlurryHit, "SHOCK"),
     "body/tail_sweep": ("tail_hit", TailHit, "TRIP"),
-    "metal/can_opener": ("can_opener_hit", CanOpenerHit, "PULL"),
+    "metal/can_opener": ("can_opener_hit", CanOpenerHit, "SHOCK"),
     "metal/coup_de_grace": ("coup_hit", CoupHit, "PRESS"),
     "metal/bayonet_charge": ("bayonet_hit", BayonetHit, "PUSH"),
     "body/battering_ram": ("ram_hit", RamHit, "PUSH"),
@@ -733,10 +762,13 @@ DUEL_HITS = {
     "corruption/wither": ("wither_hit", WitherHit, "PRESS"),
 }
 
-HIT_SHEETS = {}
-HIT_VOLUMES = {}
-for _name, _sheet, _reaction in DUEL_HITS.values():
-    HIT_SHEETS[_name] = _sheet
-    HIT_VOLUMES[_name + "3d"] = type(_sheet.__name__ + "3D", (), {
-        "__doc__": _sheet.__doc__, "RADIUS": _sheet.RADIUS, "GROUND": None, "BODY": _name,
-        "LIGHT": (1.0, 2.8, _sheet.BITE, 0.3), "particles": staticmethod(_sheet.particles)})
+
+def tables(hits):
+    """I fogli e gli effetti a volume di un elenco di colpi, come li vuole il forno."""
+    sheets, volumes = {}, {}
+    for name, sheet, _reaction in hits.values():
+        sheets[name] = sheet
+        volumes[name + "3d"] = type(sheet.__name__ + "3D", (), {
+            "__doc__": sheet.__doc__, "RADIUS": sheet.RADIUS, "GROUND": None, "BODY": name,
+            "LIGHT": (1.0, 2.8, sheet.BITE, 0.3), "particles": staticmethod(sheet.particles)})
+    return sheets, volumes

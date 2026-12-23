@@ -77,6 +77,9 @@ signal burst_incoming(fighter: int, choice: int, element: TypeData)
 ## Regia: il boss si muove e sta per finire nelle trappole di queste mosse;
 ## scattano appena la scena è libera, con boss_state_damage.
 signal traps_incoming(moves: Array[TechniqueData])
+## Regia: le creature evocate da queste mosse stanno per colpire il boss; i
+## numeri arrivano appena la scena è libera, con boss_state_damage.
+signal creatures_incoming(moves: Array[TechniqueData])
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
@@ -868,8 +871,16 @@ func _begin_boss_turn() -> void:
 	_wait_scene(_open_boss_turn)
 
 
-# La scena è passata al boss: gli effetti che partono da soli, tutti insieme.
+# La scena è passata al boss: se ci sono creature, prima si vedono arrivare.
 func _open_boss_turn() -> void:
+	var creatures: Array[TechniqueData] = _moves.creatures_ready()
+	if not creatures.is_empty():
+		creatures_incoming.emit(creatures)
+	_wait_scene(_play_lone_effects)
+
+
+# Gli effetti che partono da soli, tutti insieme.
+func _play_lone_effects() -> void:
 	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects():
 		lone_moment_started.emit()
 	_moves.play_creatures()

@@ -1,4 +1,5 @@
-"""Collega alle versioni da duello i colpi disegnati per il boss (tools/vfx_duel.py).
+"""Collega alle versioni da duello i colpi disegnati per il boss (tools/vfx_duel.py e
+vfx_duel_far.py).
 
 Per ogni voce di DUEL_HITS mette il disegno in libreria (come
 link_move_effects.py), scrive hit_sheet, reaction e hit_beats nella mossa in
@@ -12,7 +13,9 @@ import re
 
 from link_move_effects import ROOT, add_resource, register
 from vfx_duel import DUEL_HITS
+from vfx_duel_far import FAR_HITS
 
+HITS = {**DUEL_HITS, **FAR_HITS}
 STAGE = ROOT / "data" / "config" / "duel_stage.tres"
 # L'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]
@@ -37,15 +40,15 @@ def link(move, name, sheet, reaction):
 
 
 def main():
-    register([name for name, _sheet, _reaction in DUEL_HITS.values()])
+    register([name for name, _sheet, _reaction in HITS.values()])
     stage = STAGE.read_text()
-    for move, (name, sheet, reaction) in DUEL_HITS.items():
+    for move, (name, sheet, reaction) in HITS.items():
         link(move, name, sheet, reaction)
         stage = add_resource(stage, f"res://data/vfx/{name}.tres", name)
         stage = re.sub(rf'^ExtResource\("{name}"\): .*\n', "", stage, flags=re.M)
         stage = stage.replace('sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({\n', f'sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({{\nExtResource("{name}"): {round(sheet.BITE + SETTLE, 3)},\n', 1)
     STAGE.write_text(stage)
-    print(f"Colpi del duello collegati: {len(DUEL_HITS)}")
+    print(f"Colpi del duello collegati: {len(HITS)}")
 
 
 if __name__ == "__main__":
