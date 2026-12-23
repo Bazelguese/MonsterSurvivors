@@ -1,0 +1,306 @@
+class_name ZonesHud
+extends CanvasLayer
+## Le scritte della prova sulla brughiera (docs/PIANO_ZONE.md): nome e numero sopra
+## ogni roccaforte e in alto quando ci si è vicini, annunci, lo slancio come un arco
+## attorno al domatore, i luoghi sul radar e la mappa grande col tasto M. Riceve
+## tutto dai segnali; gira a tempo reale.
+
+## Per il radar: tana, roccaforti e colonne (dove, colore, grandezza).
+signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray, sizes: PackedFloat32Array)
+
+@export var config: ZonesConfig
+@export var terrain: TerrainData
+@export var arena: ArenaConfig
+
+const FREE_COLOR: Color = Color(0.45, 0.92, 0.55)
+const LAIR_COLOR: Color = Color(0.86, 0.16, 0.5)
+const COLUMN_COLOR: Color = Color(0.72, 0.42, 1.0)
+const MOMENTUM_COLOR: Color = Color(1.0, 0.82, 0.29)
+## Sotto la barra dell'All-Out.
+const BANNER_TOP: float = 150.0
+const BANNER_SIZE: Vector2 = Vector2(560.0, 84.0)
+const NEWS_TOP: float = 306.0
+const NEWS_SECONDS: float = 3.6
+const HINT_SECONDS: float = 12.0
+## Il cartello di un luogo si vede da questa distanza (unità) e sta così in alto.
+const SIGN_FAR: float = 78.0
+const SIGN_HEIGHT: float = 7.5
+const RING_RADIUS: float = 1.5
+## La mappa grande sta fra la barra dell'All-Out e le caselle dei mostri.
+const MAP_SIDE: float = 710.0
+const MAP_TOP: float = 182.0
+
+
+class Sheet extends Control:
+	var hud: ZonesHud
+
+	func _draw() -> void:
+		hud._draw_on(self)
+
+
+var _sheet: Sheet
+var _armies: PackedInt32Array = PackedInt32Array()
+var _most: PackedInt32Array = PackedInt32Array()
+var _pulse: PackedFloat32Array = PackedFloat32Array()
+var _freed: PackedByteArray = PackedByteArray()
+var _tamer: Vector2 = Vector2.ZERO
+var _tamer_at: Vector3 = Vector3.ZERO
+var _centers: PackedVector2Array = PackedVector2Array()
+var _sizes: PackedInt32Array = PackedInt32Array()
+var _columns: PackedByteArray = PackedByteArray()
+var _momentum: float = 0.0
+var _mounted: bool = false
+var _team_size: int = 3
+var _playing: bool = false
+var _busy: bool = false
+var _map_open: bool = false
+var _news: String = ""
+var _news_more: String = ""
+var _news_color: Color = Color.WHITE
+var _news_left: float = 0.0
+var _hint_left: float = HINT_SECONDS
+
+
+func _ready() -> void:
+	_sheet = Sheet.new()
+	_sheet.hud = self
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_sheet)
+	for place: StrongholdData in config.strongholds:
+		_armies.append(place.army)
+		_most.append(place.army)
+	_freed.resize(_armies.size())
+	_pulse.resize(_armies.size())
+	_tell_radar.call_deferred()
+
+
+func _process(delta: float) -> void:
+	_news_left = maxf(_news_left - delta, 0.0)
+	if _playing:
+		_hint_left = maxf(_hint_left - delta, 0.0)
+	for k: int in _pulse.size():
+		_pulse[k] = maxf(_pulse[k] - delta * 5.0, 0.0)
+	_sheet.queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _playing and event.is_action_pressed(&"open_map_view"):
+		_map_open = not _map_open
+		get_viewport().set_input_as_handled()
+
+
+# --- Collegamenti -----------------------------------------------------------------------
+
+func on_squad_chosen(monsters: Array[MonsterData]) -> void:
+	_team_size = monsters.size()
+	_playing = true
+
+
+func on_choosing_changed(active: bool) -> void:
+	_busy = active
+
+
+func on_tamer_position_changed(at: Vector3) -> void:
+	_tamer_at = at
+	_tamer = Vector2(at.x, at.z)
+
+
+func on_armies_changed(armies: PackedInt32Array) -> void:
+	for k: int in armies.size():
+		if armies[k] < _armies[k]:
+			_pulse[k] = 1.0
+		_most[k] = maxi(_most[k], armies[k])
+	_armies = armies
+
+
+func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, columns: PackedByteArray) -> void:
+	_centers = centers
+	_sizes = sizes
+	_columns = columns
+	_tell_radar()
+
+
+func on_stronghold_entered(index: int) -> void:
+	_tell(config.strongholds[index].display_name, "%d nemici da battere" % _armies[index], config.strongholds[index].element.color)
+
+
+func on_stronghold_freed(index: int) -> void:
+	_freed[index] = 1
+	var left: int = _freed.count(0)
+	_tell("%s: libera!" % config.strongholds[index].display_name,
+			"Ne restano %d" % left if left > 1 else ("Ne resta una" if left == 1 else "Sono tutte libere: F7 per andare dal boss"), FREE_COLOR)
+	_tell_radar()
+
+
+func on_column_departed(target: int, size: int) -> void:
+	_tell("Una colonna di %d è in marcia" % size, "Va a rinforzare: %s" % config.strongholds[target].display_name, COLUMN_COLOR)
+
+
+func on_column_arrived(target: int, size: int) -> void:
+	_tell("%s: +%d" % [config.strongholds[target].display_name, size], "La colonna è arrivata", COLUMN_COLOR)
+
+
+func on_momentum_changed(share: float) -> void:
+	_momentum = share
+
+
+func on_mounted_changed(monster: int) -> void:
+	_mounted = monster >= 0
+
+
+func on_refused(reason: String) -> void:
+	_tell(reason, "", Color(0.9, 0.9, 0.95))
+
+
+## Per le prove: quello che si legge adesso.
+func news() -> String:
+	return _news if _news_left > 0.0 else ""
+
+
+func is_map_open() -> bool:
+	return _map_open
+
+
+# --- Disegno --------------------------------------------------------------------------------
+
+func _tell(what: String, more: String, color: Color) -> void:
+	_news = what
+	_news_more = more
+	_news_color = color
+	_news_left = NEWS_SECONDS
+
+
+func _tell_radar() -> void:
+	var spots: PackedVector2Array = PackedVector2Array([config.lair])
+	var colors: PackedColorArray = PackedColorArray([LAIR_COLOR])
+	var sizes: PackedFloat32Array = PackedFloat32Array([0.8])
+	for k: int in config.strongholds.size():
+		spots.append(config.strongholds[k].center)
+		colors.append(_color_of(k))
+		sizes.append(0.8)
+	for k: int in _centers.size():
+		if _columns[k] == 1:
+			spots.append(_centers[k])
+			colors.append(COLUMN_COLOR)
+			sizes.append(0.5)
+	landmarks_changed.emit(spots, colors, sizes)
+
+
+func _color_of(k: int) -> Color:
+	return FREE_COLOR if _freed[k] == 1 else config.strongholds[k].element.color
+
+
+func _draw_on(canvas: Control) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or not _playing or _busy:
+		return
+	var middle: float = canvas.size.x * 0.5
+	if _map_open:
+		_draw_map(canvas)
+		return
+	var near: int = _nearest()
+	for k: int in config.strongholds.size():
+		if k != near:
+			_draw_sign(canvas, camera, k)
+	if near >= 0:
+		_draw_banner(canvas, near, middle)
+	if _mounted:
+		_draw_momentum(canvas, camera)
+	if _news_left > 0.0:
+		var alpha: float = minf(_news_left / 0.5, 1.0)
+		var size: int = ElectricUi.fit(ElectricUi.title_font(), _news, 54, canvas.size.x - 200.0, 2.0)
+		ElectricUi.say(canvas, Vector2(middle, NEWS_TOP), _news, size, ElectricUi.style().white, _news_color, 0.5, 2.0, alpha)
+		_small(canvas, Vector2(middle, NEWS_TOP + 42.0), _news_more, 26, Color(1.0, 1.0, 1.0, alpha))
+	elif _hint_left > 0.0:
+		_small(canvas, Vector2(middle, NEWS_TOP), "1-%d  Sali su un mostro      M  Mappa" % _team_size, 28, Color(1.0, 1.0, 1.0, minf(_hint_left, 1.0)))
+
+
+func _small(canvas: Control, at: Vector2, text: String, size: int, color: Color, align: float = 0.5) -> void:
+	if text.is_empty():
+		return
+	ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, size, Color(0.0, 0.0, 0.0, 0.85 * color.a), 0.6, align, 7)
+	ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, size, color, 0.6, align)
+
+
+# La roccaforte ancora nemica a cui si è vicini (-1 = nessuna).
+func _nearest() -> int:
+	for k: int in config.strongholds.size():
+		var place: StrongholdData = config.strongholds[k]
+		if _freed[k] == 0 and _tamer.distance_to(place.center) < place.radius + config.wake_distance * 0.5:
+			return k
+	return -1
+
+
+# In alto: il nome, quanti ne restano, e la barra dell'esercito.
+func _draw_banner(canvas: Control, k: int, middle: float) -> void:
+	var place: StrongholdData = config.strongholds[k]
+	var rect: Rect2 = Rect2(Vector2(middle - BANNER_SIZE.x * 0.5, BANNER_TOP), BANNER_SIZE)
+	var color: Color = _color_of(k)
+	ElectricUi.panel(canvas, rect, ElectricUi.dim(color), true, 0.92)
+	ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(30.0, 48.0), place.display_name, 32, ElectricUi.style().white)
+	var count: String = str(_armies[k])
+	ElectricUi.say(canvas, Vector2(rect.end.x - 34.0, rect.position.y + 53.0), count, 50 + int(8.0 * _pulse[k]), ElectricUi.style().white, color, 1.0)
+	var bar: Rect2 = Rect2(rect.position + Vector2(26.0, 64.0), Vector2(rect.size.x - 60.0, 9.0))
+	canvas.draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
+	bar.size.x *= float(_armies[k]) / maxf(_most[k], 1.0)
+	canvas.draw_rect(bar, ElectricUi.vivid(color))
+
+
+# Il cartello sopra un luogo lontano che si vede.
+func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
+	var place: StrongholdData = config.strongholds[k]
+	if _tamer.distance_to(place.center) > SIGN_FAR:
+		return
+	var at: Vector3 = TerrainData.ground(terrain, place.center, SIGN_HEIGHT)
+	if camera.is_position_behind(at):
+		return
+	var spot: Vector2 = camera.unproject_position(at)
+	_small(canvas, spot, place.display_name, 26, _color_of(k).lightened(0.35))
+	_small(canvas, spot + Vector2(0.0, 32.0), "libera" if _freed[k] == 1 else str(_armies[k]), 30, ElectricUi.style().white)
+
+
+# Lo slancio: un arco attorno al domatore che si chiude; pieno, si accende.
+func _draw_momentum(canvas: Control, camera: Camera3D) -> void:
+	var full: bool = _momentum >= config.full_momentum
+	var ring: PackedVector2Array = ElectricUi.ground_arc(camera, _tamer, RING_RADIUS, -PI * 0.5, 1.0, terrain)
+	canvas.draw_polyline(ring, Color(0.0, 0.0, 0.0, 0.45), 7.0, true)
+	if _momentum > 0.01:
+		var arc: PackedVector2Array = ElectricUi.ground_arc(camera, _tamer, RING_RADIUS, -PI * 0.5, _momentum, terrain)
+		ElectricUi.trace(canvas, arc, MOMENTUM_COLOR if full else ElectricUi.style().white, 6.0 if full else 4.0)
+
+
+# La mappa grande: tutta la brughiera, coi numeri. Il gioco non si ferma.
+func _draw_map(canvas: Control) -> void:
+	var white: Color = ElectricUi.style().white
+	var rect: Rect2 = Rect2(Vector2((canvas.size.x - MAP_SIDE) * 0.5, MAP_TOP), Vector2.ONE * MAP_SIDE)
+	var zoom: float = MAP_SIDE / arena.size
+	var middle: Vector2 = rect.get_center()
+	canvas.draw_rect(rect, Color(0.05, 0.07, 0.08, 0.86))
+	canvas.draw_rect(rect, Color(white, 0.7), false, 3.0)
+	for hill: Vector4 in terrain.hills:
+		canvas.draw_circle(middle + Vector2(hill.x, hill.y) * zoom, hill.z * zoom, Color(0.55, 0.65, 0.6, 0.1))
+	for road: Vector4 in config.roads():
+		canvas.draw_line(middle + Vector2(road.x, road.y) * zoom, middle + Vector2(road.z, road.w) * zoom, Color(0.6, 0.6, 0.55, 0.4), 5.0, true)
+	for k: int in config.strongholds.size():
+		var place: StrongholdData = config.strongholds[k]
+		var at: Vector2 = middle + place.center * zoom
+		var color: Color = _color_of(k)
+		canvas.draw_circle(at, place.radius * zoom, Color(color, 0.28))
+		canvas.draw_arc(at, place.radius * zoom, 0.0, TAU, 48, color, 3.0, true)
+		_small(canvas, at + Vector2(0.0, 12.0), "libera" if _freed[k] == 1 else str(_armies[k]), 36, white)
+		_small(canvas, at + Vector2(0.0, place.radius * zoom + 30.0), place.display_name, 24, color.lightened(0.4))
+	var lair: Vector2 = middle + config.lair * zoom
+	canvas.draw_circle(lair, 15.0, LAIR_COLOR)
+	_small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, LAIR_COLOR.lightened(0.5))
+	for k: int in _centers.size():
+		var at: Vector2 = middle + _centers[k] * zoom
+		canvas.draw_circle(at, 11.0 if _columns[k] == 1 else 6.0, COLUMN_COLOR)
+		if _columns[k] == 1:
+			_small(canvas, at + Vector2(18.0, 9.0), str(_sizes[k]), 24, white, 0.0)
+	# Chi sei: una freccia nel verso in cui guarda la camera.
+	var look: Vector3 = -get_viewport().get_camera_3d().global_basis.z
+	var way: Vector2 = Vector2(look.x, look.z).normalized()
+	var me: Vector2 = middle + _tamer * zoom
+	canvas.draw_colored_polygon(PackedVector2Array([me + way * 17.0, me - way * 10.0 + way.orthogonal() * 10.0, me - way * 10.0 - way.orthogonal() * 10.0]), white)
+	_small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)

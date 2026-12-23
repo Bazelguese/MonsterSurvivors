@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StrongholdData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cerchio di pietre"
+landmark = 0
+center = Vector2(-123, -91)
+radius = 29.0
+army = 600
+field = 120
+element = ExtResource("2")

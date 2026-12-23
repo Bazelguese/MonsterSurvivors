@@ -112,6 +112,8 @@ var _shake: float = 0.0
 var _shake_left: float = 0.0
 var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
+# Quanto si allontana correndo in sella (solo la prova della brughiera).
+var _pull: float = 1.0
 # Dopo il colpo finale la camera torna alla vista classica con calma.
 var _returning: bool = false
 
@@ -141,7 +143,7 @@ func _process(delta: float) -> void:
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
-	var target_distance: float = target[2]
+	var target_distance: float = target[2] * (_pull if _mode == Mode.CLASSIC else 1.0)
 	_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)
 	_shake_time += delta
 	if _shake_left > 0.0:
@@ -364,6 +366,12 @@ func on_enemies_knocked_down(count: int) -> void:
 ## L'inquadratura in cui si trova adesso (per le scene di prova).
 func mode() -> Mode:
 	return _mode
+
+
+## Da collegare al segnale camera_pulled della sella (prova della brughiera): nella
+## vista classica la camera sta così tante volte più lontana (1 = come sempre).
+func on_pull_changed(multiplier: float) -> void:
+	_pull = multiplier
 
 
 # --- Inquadrature -----------------------------------------------------------

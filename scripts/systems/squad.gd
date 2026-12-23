@@ -963,6 +963,9 @@ func _process(delta: float) -> void:
 			_place_view(i, _down_at[i])
 			_lay_down(i)
 			continue
+		if i == _ridden and _held[i] == 0 and _gather_left <= 0.0:
+			_carry(i, data, sim_delta)
+			continue
 		# La Luce esca scorre anche se il mostro aspetta di lanciare una
 		# tecnica (resta fermo lì); si spegne prima se deve spostarsi (uno
 		# scatto, la raccolta dell'All-Out).
@@ -1167,6 +1170,40 @@ func _inside(p: Vector2) -> Vector2:
 	return map_shape.nearest_inside(p) if map_shape != null else p
 
 
+# --- In sella (prova della brughiera) -------------------------------------------
+
+## Quanto è alto da terra il dorso del mostro cavalcato, saltello compreso.
+signal saddle_changed(height: float)
+
+## Il dorso, in parti dell'altezza dello sprite.
+const SADDLE_SHARE: float = 0.5
+# Il mostro che porta il domatore (-1 = nessuno).
+var _ridden: int = -1
+
+
+## Da collegare al segnale mounted_changed della sella: il mostro che porta il
+## domatore (-1 = nessuno) sta sotto di lui e non fa il suo attacco base.
+func on_mounted_changed(monster: int) -> void:
+	_ridden = monster
+	if monster >= 0:
+		_cancel_sit_leap(monster)
+		if _lure_left[monster] > 0.0:
+			_end_lure(monster, _world_positions[monster])
+
+
+# Il mostro cavalcato: dove sta il domatore, col saltello di chi corre.
+func _carry(i: int, data: MonsterData, sim_delta: float) -> void:
+	_offsets[i] = Vector2.ZERO
+	var step: Vector2 = _tamer_pos - _world_positions[i]
+	_place_view(i, _tamer_pos)
+	_set_underground(i, false, _tamer_pos)
+	if absf(step.dot(_screen_right)) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
+	_animate(i, data, step, sim_delta)
+	_world_positions[i] = _tamer_pos
+	saddle_changed.emit(_sprite_size(i) * SADDLE_SHARE + maxf(_view_sprites[i].position.y * data.radius, 0.0))
+
+
 # Mette il mostro i in un punto della mappa, con i piedi sul terreno.
 func _place_view(i: int, at: Vector2) -> void:
 	var place: Vector3 = TerrainData.ground(terrain, at)
@@ -1233,7 +1270,7 @@ func _update_glows(delta: float) -> void:
 		if glow == null:
 			continue
 		_shot_glow_left[i] = maxf(_shot_glow_left[i] - delta, 0.0)
-		var target: float = 1.0 if i == _spotlight or _shot_glow_left[i] > 0.0 else 0.0
+		var target: float = 1.0 if i == _spotlight or i == _ridden or _shot_glow_left[i] > 0.0 else 0.0
 		_glow_amount[i] = move_toward(_glow_amount[i], target, delta * focus_glow.fade_speed)
 		glow.visible = _glow_amount[i] > 0.0 and _view_sprites[i].visible
 		if glow.visible:

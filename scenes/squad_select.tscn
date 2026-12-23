@@ -12,6 +12,7 @@ squad_config = ExtResource("3")
 boss_duel_scene = "res://scenes/tests/test_boss_duel.tscn"
 map_view_scene = "res://scenes/tests/test_map_view.tscn"
 canyon_game_scene = "res://scenes/tests/test_canyon_game.tscn"
+moor_game_scene = "res://scenes/tests/test_zones_spike.tscn"
 
 [node name="Screen" type="Control" parent="."]
 unique_name_in_owner = true

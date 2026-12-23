@@ -40,6 +40,10 @@ var _dot_center: Vector2 = Vector2.ZERO  # dov'era il domatore quando l'orda ha 
 var _enemy_count: int = -1
 var _elites: PackedVector2Array = PackedVector2Array()
 var _corpses: PackedVector2Array = PackedVector2Array()
+# I luoghi della mappa (solo la prova della brughiera): dove, di che colore, quanto grandi.
+var _landmarks: PackedVector2Array = PackedVector2Array()
+var _landmark_colors: PackedColorArray = PackedColorArray()
+var _landmark_sizes: PackedFloat32Array = PackedFloat32Array()
 var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in pixel dal centro
 # I trattini di tutto il bordo della mappa, a coppie di punti del mondo: si tagliano
 # una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
@@ -138,6 +142,15 @@ func on_elites_changed(_ids: PackedInt32Array, positions: PackedVector2Array, _h
 func on_defeated_elites_changed(_ids: PackedInt32Array, positions: PackedVector2Array, _heights: PackedFloat32Array,
 		_seconds_left: PackedFloat32Array, _seconds_total: PackedFloat32Array) -> void:
 	_corpses = positions
+	_redraw_top()
+
+
+## Da collegare al segnale landmarks_changed di ZonesHud (prova della brughiera): i
+## luoghi, sempre visibili; da lontano stanno sul bordo, nella loro direzione.
+func on_landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray, sizes: PackedFloat32Array) -> void:
+	_landmarks = positions
+	_landmark_colors = colors
+	_landmark_sizes = sizes
 	_redraw_top()
 
 
@@ -321,6 +334,9 @@ func _draw_top(canvas: Control) -> void:
 	canvas.draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, Color(config.rim_color, 0.14), 9.0, true)
 	canvas.draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, config.rim_color, 2.5, true)
 	var size: float = config.mark_size
+	for k: int in _landmarks.size():
+		canvas.draw_circle(mark_at(_landmarks[k]), size * _landmark_sizes[k] + 2.0, Color(0.0, 0.0, 0.0, 0.85))
+		canvas.draw_circle(mark_at(_landmarks[k]), size * _landmark_sizes[k], _landmark_colors[k])
 	for corpse: Vector2 in _corpses:
 		_draw_corpse(canvas, mark_at(corpse), is_outside(corpse), size)
 	for elite: Vector2 in _elites:

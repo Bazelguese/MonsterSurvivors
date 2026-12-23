@@ -162,6 +162,8 @@ Più nemici vuol dire più esperienza. Con circa 3600 nemici battuti la partita 
 
 Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che si apre dal menù della squadra: il gioco normale non cambia, e se non piace si toglie.
 
+*(B1 e B2 fatti il 2026-12-23: si giocano col tasto V nella schermata della squadra. Prima di B3 si aspetta il giudizio di Davide.)*
+
 **Prova 1, la terra e il fronte.** Domanda: *consumare un esercito è divertente?*
 
 | Passo | Cosa si fa | Come si vede che va |

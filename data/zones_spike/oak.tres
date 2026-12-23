@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StrongholdData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Quercia folgorata"
+landmark = 1
+center = Vector2(131, -83)
+radius = 29.0
+army = 700
+field = 190
+element = ExtResource("2")

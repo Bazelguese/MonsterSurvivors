@@ -1,0 +1,336 @@
+class_name ZonesMoor
+extends Node3D
+## La brughiera da vedere (prova 1, docs/PIANO_ZONE.md): dà ai materiali i posti,
+## i sentieri e l'ora, semina piante e rocce, mette le cose che si riconoscono da
+## lontano (Cerchio di pietre, Quercia folgorata, Fonte calda, tana) e fa correre
+## l'onda del verde quando una roccaforte è libera. Il terreno lo disegna l'Arena,
+## col materiale moor_ground. Solo disegno: niente qui ferma qualcuno.
+
+@export var config: ZonesConfig
+@export var terrain: TerrainData
+@export var arena: ArenaConfig
+@export var ground_material: ShaderMaterial
+@export var plant_material: ShaderMaterial
+@export var banner_material: ShaderMaterial
+@export var oak_material: ShaderMaterial
+@export var rock_material: ShaderMaterial
+## Le forme delle rocce (dal forno delle mappe): prima quelle in piedi del
+## Cerchio, poi i massi.
+@export var standing_shapes: Array[Mesh] = []
+@export var boulder_shapes: Array[Mesh] = []
+
+const SEED: int = 11
+## Le piante stanno in riquadri che si ripetono: lato, quanti diversi, quante in ognuno.
+const PATCH: float = 40.0
+const PATCH_KINDS: int = 4
+const PATCH_PLANTS: int = 560
+## Quanto misura il prato battuto in mezzo a ogni luogo (Cerchio, Quercia, Fonte).
+const COURTS: PackedFloat32Array = [15.0, 8.0, 13.0]
+const STANDING_STONES: int = 13
+const OAK_SIZE: float = 17.0
+const BANNERS: int = 22
+const SCATTERED_ROCKS: int = 170
+## Oltre il bordo si vede ancora terra per tante unità, poi nebbia.
+const SKIRT: float = 40.0
+const BORDER_STEP: float = 6.5
+## Da che parte cade l'ombra delle rocce, per ogni unità di altezza.
+const SHADOW_WAY: Vector2 = Vector2(0.62, 0.36)
+const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.03, 0.42)
+## Quanto corre l'onda del verde (unità al secondo, all'inizio e poi) e dove si ferma,
+## in raggi della roccaforte.
+const WAVE_SPEED: Vector2 = Vector2(9.0, 24.0)
+const WAVE_END: float = 1.9
+
+var _materials: Array[ShaderMaterial] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _clock: float = 0.0
+var _sim_speed: float = 1.0
+var _tilt: float = 45.0
+var _turn: float = 0.0
+var _reach: PackedFloat32Array = PackedFloat32Array()
+var _freeing: PackedByteArray = PackedByteArray()
+var _pools: Array[Vector3] = []
+# Le rocce da mettere: forma -> le loro posizioni; quelle del Cerchio col segno.
+var _rocks: Dictionary[Mesh, Array] = {}
+var _signed: Dictionary[Mesh, bool] = {}
+var _faces: Dictionary[Mesh, PackedVector3Array] = {}
+var _shadow: SurfaceTool = SurfaceTool.new()
+
+
+func _ready() -> void:
+	_rng.seed = SEED
+	_materials = [ground_material, plant_material, banner_material, oak_material, rock_material]
+	_reach.resize(config.strongholds.size())
+	_freeing.resize(config.strongholds.size())
+	for material: ShaderMaterial in _materials:
+		TerrainData.teach(terrain, material)
+		var roads: Array[Vector4] = config.roads()
+		material.set_shader_parameter(&"road_count", roads.size())
+		roads.resize(8)
+		material.set_shader_parameter(&"roads", roads)
+		material.set_shader_parameter(&"half_side", arena.size * 0.5)
+	_shadow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_build_skirt()
+	_build_landmarks()
+	_scatter_rocks()
+	_lay_rocks()
+	_plant_patches()
+	_plant_banners()
+	_tell_places()
+	_tell_view()
+
+
+func _process(delta: float) -> void:
+	_clock += delta * _sim_speed
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"clock", _clock)
+	var moved: bool = false
+	for k: int in _reach.size():
+		var end: float = config.strongholds[k].radius * WAVE_END
+		if _freeing[k] == 1 and _reach[k] < end:
+			_reach[k] = minf(_reach[k] + delta * lerpf(WAVE_SPEED.x, WAVE_SPEED.y, minf(_reach[k] / 20.0, 1.0)), end)
+			moved = true
+	if moved:
+		_tell_places()
+
+
+## Da collegare al segnale stronghold_freed di ZonesWar.
+func on_stronghold_freed(index: int) -> void:
+	_freeing[index] = 1
+
+
+## Da collegare al segnale sim_speed_changed del Tempo: vento, acqua e nuvole.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+func on_tilt_changed(tilt_degrees: float) -> void:
+	_tilt = tilt_degrees
+	_tell_view()
+
+
+func on_turn_changed(turn_degrees: float) -> void:
+	_turn = turn_degrees
+	_tell_view()
+
+
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(at: Vector3) -> void:
+	plant_material.set_shader_parameter(&"walker", Vector2(at.x, at.z))
+	rock_material.set_shader_parameter(&"walker_at", at + Vector3.UP * 0.9)
+
+
+## Fin dove è arrivato il verde attorno a una roccaforte (per le prove).
+func freed_reach(index: int) -> float:
+	return _reach[index]
+
+
+func _tell_view() -> void:
+	var view: Basis = CameraConfig.sprite_basis(_tilt, _turn)
+	for material: ShaderMaterial in [plant_material, banner_material, oak_material]:
+		material.set_shader_parameter(&"cam_right", view.x)
+		material.set_shader_parameter(&"cam_up", view.y)
+
+
+func _tell_places() -> void:
+	var places: Array[Vector4] = []
+	for k: int in config.strongholds.size():
+		var place: StrongholdData = config.strongholds[k]
+		places.append(Vector4(place.center.x, place.center.y, COURTS[place.landmark], _reach[k]))
+	places.append(Vector4(config.lair.x, config.lair.y, config.lair_radius, 0.0))
+	places.append(Vector4(0.0, 0.0, config.start_radius, 0.0))
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"places", places)
+		material.set_shader_parameter(&"place_count", places.size())
+
+
+# --- Terra, piante e stendardi --------------------------------------------------------
+
+# La terra oltre il bordo, che finisce nella nebbia.
+func _build_skirt() -> void:
+	var half: float = arena.size * 0.5
+	for side: Rect2 in [Rect2(-half - SKIRT, -half - SKIRT, arena.size + SKIRT * 2.0, SKIRT), Rect2(-half - SKIRT, half, arena.size + SKIRT * 2.0, SKIRT),
+			Rect2(-half - SKIRT, -half, SKIRT, arena.size), Rect2(half, -half, SKIRT, arena.size)]:
+		var plane: PlaneMesh = PlaneMesh.new()
+		plane.size = side.size
+		var center: Vector2 = side.get_center()
+		_show(plane, ground_material, Vector3(center.x, 0.0, center.y))
+
+
+func _plant_patches() -> void:
+	var kinds: Array[MultiMesh] = []
+	for n: int in PATCH_KINDS:
+		var plants: Array[Array] = []
+		for k: int in PATCH_PLANTS:
+			plants.append([Vector2(_rng.randf(), _rng.randf()) * PATCH - Vector2.ONE * PATCH * 0.5] + _plant_look())
+		kinds.append(_plants(plants))
+	var count: int = roundi(arena.size / PATCH)
+	for j: int in count:
+		for i: int in count:
+			var at: Vector2 = (Vector2(i, j) + Vector2.ONE * 0.5) * PATCH - Vector2.ONE * arena.size * 0.5
+			_show_many(kinds[(i * 3 + j * 5 + (i * j) % 3) % PATCH_KINDS], plant_material, Vector3(at.x, 0.0, at.y))
+
+
+# Casella e grandezza di una pianta a caso.
+func _plant_look() -> Array:
+	var r: float = _rng.randf()
+	if r < 0.26:
+		return [0, _rng.randf_range(1.2, 1.7)]
+	if r < 0.46:
+		return [1, _rng.randf_range(1.2, 1.6)]
+	if r < 0.68:
+		return [2 + _rng.randi() % 2, _rng.randf_range(1.2, 1.7)]
+	if r < 0.73:
+		return [5, _rng.randf_range(1.2, 1.6)]
+	if r > 0.996:
+		return [7, _rng.randf_range(3.0, 4.2)]
+	return [4, _rng.randf_range(1.0, 1.4)]
+
+
+# Gli stendardi sul bordo di ogni roccaforte: spariscono quando è libera.
+func _plant_banners() -> void:
+	for place: StrongholdData in config.strongholds:
+		var flags: Array[Array] = []
+		for n: int in BANNERS:
+			var turn: float = (n + _rng.randf_range(-0.2, 0.2)) * TAU / BANNERS
+			flags.append([Vector2.from_angle(turn) * (place.radius + _rng.randf_range(-0.6, 0.6)), 6, _rng.randf_range(2.6, 3.3)])
+		_show_many(_plants(flags), banner_material, Vector3(place.center.x, 0.0, place.center.y))
+
+
+# Un gruppo di riquadri: ogni pianta è [dove, casella, grandezza].
+func _plants(list: Array[Array]) -> MultiMesh:
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = QuadMesh.new()
+	many.instance_count = list.size()
+	var reach: float = 1.0
+	for k: int in list.size():
+		var at: Vector2 = list[k][0]
+		var size: float = list[k][2]
+		many.set_instance_transform(k, Transform3D(Basis.IDENTITY, Vector3(at.x, 0.0, at.y)))
+		many.set_instance_custom_data(k, Color(float(list[k][1]), size, float(_rng.randi() % 2), _rng.randf()))
+		reach = maxf(reach, maxf(absf(at.x), absf(at.y)) + size)
+	many.custom_aabb = AABB(Vector3(-reach, -1.0, -reach), Vector3(reach * 2.0, 22.0, reach * 2.0))
+	return many
+
+
+# --- Luoghi e rocce -------------------------------------------------------------------
+
+func _build_landmarks() -> void:
+	for place: StrongholdData in config.strongholds:
+		match place.landmark:
+			StrongholdData.Landmark.STONES:
+				for n: int in STANDING_STONES:
+					var turn: float = n * TAU / STANDING_STONES + 0.12
+					_rock(standing_shapes[n % standing_shapes.size()], place.center + Vector2.from_angle(turn) * 14.5, -turn + PI * 0.5 + _rng.randf_range(-0.2, 0.2),
+							Vector3(1.5, _rng.randf_range(3.0, 4.2), 1.1), true)
+				_rock(boulder_shapes[0], place.center, 0.3, Vector3(2.2, 1.2, 2.0))
+			StrongholdData.Landmark.OAK:
+				_show_many(_plants([[Vector2.ZERO, 0, OAK_SIZE]]), oak_material, Vector3(place.center.x, 0.0, place.center.y))
+				for n: int in 6:
+					_rock(boulder_shapes[n % boulder_shapes.size()], place.center + Vector2.from_angle(n * 1.07) * _rng.randf_range(3.6, 5.6), _rng.randf() * TAU, Vector3.ONE * _rng.randf_range(0.5, 1.0))
+			StrongholdData.Landmark.SPRINGS:
+				for n: int in 3:
+					var pool: Vector2 = place.center + Vector2.from_angle(n * TAU / 3.0 + 0.5) * 8.5
+					var wide: float = [4.4, 3.6, 4.0][n]
+					_pools.append(Vector3(pool.x, pool.y, wide))
+					for k: int in 9:
+						_rock(boulder_shapes[(n + k) % boulder_shapes.size()], pool + Vector2.from_angle(k * TAU / 9.0 + _rng.randf() * 0.4) * (wide + 0.7), _rng.randf() * TAU, Vector3.ONE * _rng.randf_range(0.4, 0.85))
+	ground_material.set_shader_parameter(&"pools", _pools)
+	# La tana: un ferro di cavallo di massi enormi, aperto verso la partenza.
+	for n: int in 11:
+		var turn: float = PI * 0.5 + lerpf(0.62, TAU - 0.62, n / 10.0)
+		_rock(boulder_shapes[n % boulder_shapes.size()], config.lair + Vector2.from_angle(turn) * (config.lair_radius + 1.5), _rng.randf() * TAU, Vector3(3.4, _rng.randf_range(3.6, 6.4), 3.4))
+
+
+func _scatter_rocks() -> void:
+	var half: float = arena.size * 0.5
+	for n: int in SCATTERED_ROCKS:
+		var at: Vector2 = Vector2(_rng.randf_range(-half, half), _rng.randf_range(-half, half)) * 0.97
+		if not _is_open(at):
+			continue
+		var size: float = _rng.randf_range(0.8, 1.9)
+		for k: int in _rng.randi_range(1, 3):
+			var aside: Vector2 = Vector2(_rng.randf_range(-1.8, 1.8), _rng.randf_range(-1.4, 1.4)) * minf(k, 1.0)
+			_rock(boulder_shapes[_rng.randi() % boulder_shapes.size()], at + aside, _rng.randf() * TAU, Vector3.ONE * size * (1.0 if k == 0 else 0.6))
+	# Massi lungo il bordo: si capisce perché ci si ferma.
+	var along: float = -half
+	while along < half:
+		for corner: Vector2 in [Vector2(along, -half), Vector2(along, half), Vector2(-half, along), Vector2(half, along)]:
+			var out: Vector2 = Vector2(signf(corner.x) if absf(corner.x) == half else 0.0, signf(corner.y) if absf(corner.y) == half else 0.0)
+			_rock(boulder_shapes[_rng.randi() % boulder_shapes.size()], corner + out * _rng.randf_range(0.5, 3.5), _rng.randf() * TAU, Vector3(2.6, _rng.randf_range(1.6, 3.2), 2.4) * _rng.randf_range(0.8, 1.3))
+		along += BORDER_STEP
+
+
+# Un punto lontano da luoghi, tana, partenza e sentieri.
+func _is_open(at: Vector2) -> bool:
+	if at.distance_to(config.lair) < config.lair_radius + 14.0 or at.length() < config.start_radius + 6.0:
+		return false
+	for place: StrongholdData in config.strongholds:
+		if at.distance_to(place.center) < place.radius + 3.0:
+			return false
+	for road: Vector4 in config.roads():
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, Vector2(road.x, road.y), Vector2(road.z, road.w))
+		if at.distance_to(near) < 9.0:
+			return false
+	return true
+
+
+func _rock(shape: Mesh, at: Vector2, turn: float, size: Vector3, is_signed: bool = false) -> void:
+	var place: Transform3D = Transform3D(Basis(Vector3.UP, turn).scaled_local(size), TerrainData.ground(terrain, at))
+	if not _rocks.has(shape):
+		_rocks[shape] = []
+		_faces[shape] = shape.get_faces()
+	_signed[shape] = is_signed
+	_rocks[shape].append(place)
+	# L'ombra: la sagoma stesa a terra, dalla parte delle ombre degli sprite.
+	var flat: PackedVector2Array = PackedVector2Array()
+	for corner: Vector3 in _faces[shape]:
+		var turned: Vector3 = place.basis * corner
+		if turned.y > -0.1:
+			flat.append(Vector2(turned.x, turned.z) + SHADOW_WAY * turned.y)
+	var hull: PackedVector2Array = Geometry2D.convex_hull(flat)
+	for k: int in hull.size() - 1:
+		for corner: Vector2 in [Vector2(0.4, 0.2), hull[k], hull[k + 1]]:
+			_shadow.add_vertex(TerrainData.ground(terrain, at + corner, 0.06))
+
+
+# Un MultiMesh per forma, e tutte le ombre in un pezzo solo.
+func _lay_rocks() -> void:
+	for shape: Mesh in _rocks:
+		var many: MultiMesh = MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = true
+		many.mesh = shape
+		many.instance_count = _rocks[shape].size()
+		for k: int in _rocks[shape].size():
+			many.set_instance_transform(k, _rocks[shape][k])
+			many.set_instance_custom_data(k, Color(1.0 if _signed[shape] else 0.0, 0.0, 0.0))
+		_show_many(many, rock_material, Vector3.ZERO)
+	var dark: StandardMaterial3D = StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dark.albedo_color = SHADOW_COLOR
+	dark.render_priority = -1
+	_show(_shadow.commit(), dark, Vector3.ZERO)
+
+
+func _show(mesh: Mesh, material: Material, at: Vector3) -> void:
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = mesh
+	_add(view, material, at)
+
+
+func _show_many(many: MultiMesh, material: Material, at: Vector3) -> void:
+	var view: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	view.multimesh = many
+	_add(view, material, at)
+
+
+func _add(view: GeometryInstance3D, material: Material, at: Vector3) -> void:
+	view.material_override = material
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.position = at
+	add_child(view)

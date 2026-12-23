@@ -1,0 +1,88 @@
+class_name ZonesConfig
+extends Resource
+## I numeri della prova 1 della brughiera (docs/PIANO_ZONE.md). Il file vero è
+## data/config/zones_spike.tres.
+
+@export var strongholds: Array[StrongholdData] = []
+## Dove sta la tana del boss e quanto è larga (nella prova, per ora, solo da vedere).
+@export var lair: Vector2 = Vector2.ZERO
+@export var lair_radius: float = 10.0
+## Il prato battuto da cui si parte.
+@export var start_radius: float = 6.0
+
+@export_group("Eserciti")
+## La parte di nemici dell'elemento della roccaforte.
+@export var element_share: float = 0.7
+## La parte di stadio 2, e di quanto sale per ogni roccaforte libera.
+@export var stage_two_start: float = 0.1
+@export var stage_two_per_freed: float = 0.1
+@export var stage_two_max: float = 0.8
+## Mai più di tanti vivi in tutta la mappa.
+@export var max_alive: int = 300
+## A che distanza dal bordo di una roccaforte i suoi nemici compaiono, e a che
+## distanza dal domatore un nemico sparisce e torna nel numero.
+@export var wake_distance: float = 34.0
+@export var forget_distance: float = 100.0
+## Quanti ne arrivano al massimo ogni volta, e ogni quanti secondi di gioco.
+@export var refill_seconds: float = 0.4
+@export var refill_amount: int = 14
+## Usciti dal bordo, l'esercito insegue ancora per tante unità; poi torna al suo posto.
+@export var chase_beyond: float = 8.0
+## Un nemico fermo che ha il domatore così vicino lo attacca comunque.
+@export var notice_distance: float = 7.0
+## La parte dell'esercito schierata davanti, dalla parte da cui si arriva, e in
+## quanti gradi a destra e a sinistra.
+@export var front_share: float = 0.4
+@export var front_degrees: float = 24.0
+
+@export_group("Pattuglie e colonne")
+@export var patrols_per_stronghold: int = 2
+@export var patrol_size: int = 24
+## A quanto dal centro della sua roccaforte gira una pattuglia.
+@export var patrol_orbit: float = 52.0
+@export var column_every: float = 240.0
+@export var column_size: int = 150
+## Quanto vanno veloci in marcia, e quanto è largo il gruppo.
+@export var march_speed: float = 2.0
+@export var patrol_spread: float = 5.0
+@export var column_spread: Vector2 = Vector2(6.0, 16.0)
+## Compaiono quando il domatore è a questa distanza; attaccano e smettono a queste.
+@export var band_wake: float = 62.0
+@export var band_notice: float = 15.0
+@export var band_give_up: float = 34.0
+
+@export_group("Sella")
+@export var mount_seconds: float = 0.5
+## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).
+@export var ride_speed: float = 8.0
+@export var gallop_speed: float = 12.0
+@export var momentum_seconds: float = 3.0
+## Sotto questa velocità lo slancio si perde, dopo tanti secondi.
+@export var stop_speed: float = 2.0
+@export var stop_seconds: float = 0.15
+## Lo slancio che conta come pieno, e quanto si allontana la camera.
+@export_range(0.0, 1.0) var full_momentum: float = 0.95
+@export var camera_pull: float = 0.28
+## Chi si trova davanti a slancio pieno: raggio e danno.
+@export var trample_radius: float = 1.4
+@export var trample_damage: float = 6.0
+## L'onda della carica d'ingresso: quanto davanti cade e quanto è larga.
+@export var charge_ahead: float = 5.0
+@export var charge_radius: float = 8.0
+@export var charge_damage: float = 6.0
+## Il volo di chi viene travolto: quanto lontano, altezza e secondi (minimo e massimo).
+@export var fling_push: Vector2 = Vector2(2.5, 5.0)
+@export var fling_height: Vector2 = Vector2(0.9, 1.9)
+@export var fling_seconds: Vector2 = Vector2(0.42, 0.58)
+
+
+## I sentieri: dalla partenza a ogni luogo e alla tana, e dal luogo in mezzo
+## agli altri due (dalla partenza ci passa già la strada fra gli altri).
+func roads() -> Array[Vector4]:
+	var list: Array[Vector4] = []
+	for place: StrongholdData in strongholds:
+		list.append(Vector4(0.0, 0.0, place.center.x, place.center.y))
+	list.append(Vector4(0.0, 0.0, lair.x, lair.y))
+	for k: int in range(1, strongholds.size()):
+		list.append(Vector4(strongholds[0].center.x, strongholds[0].center.y, strongholds[k].center.x, strongholds[k].center.y))
+	return list
