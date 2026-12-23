@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
+[ext_resource type="Resource" path="res://data/vfx/whip_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -42,3 +43,6 @@ text = "Più forte se è l'ultima azione del tuo turno: arriva con la punta."
 damage = 16.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.24)

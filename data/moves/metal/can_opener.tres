@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/can_opener.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/metal/can_opener.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
 
 [sub_resource type="Resource" id="own_can_opener_trade_0"]
 script = ExtResource("alt_change")
@@ -47,3 +48,4 @@ single_target = true
 armor_break_bonus = 0.5
 armor_break_seconds = 10.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

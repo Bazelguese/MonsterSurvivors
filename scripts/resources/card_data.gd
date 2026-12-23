@@ -35,7 +35,10 @@ extends Resource
 ## al massimo 3 volte. È un file solo (data/cards/potenziamento.tres): mostro,
 ## mossa ("technique") e tipo ("upgrade") li sceglie la progressione sulla
 ## copia proposta. La Squadra lo applica alla copia base della mossa.
-enum Kind { TECHNIQUE, REACTION, TAMER, LEVEL, EXPERIENCE, STAT, NEW_MOVE, UPGRADE }
+## GEM: una gemma dei colpi legati su una mossa che il mostro ha (un file solo,
+## data/cards/gemma.tres: mostro, mossa e gemma li sceglie la progressione).
+## Senza i colpi legati non esce mai.
+enum Kind { TECHNIQUE, REACTION, TAMER, LEVEL, EXPERIENCE, STAT, NEW_MOVE, UPGRADE, GEM }
 
 @export var display_name: String = ""
 ## La frase che si legge sulla carta.
@@ -85,6 +88,9 @@ var upgrade_times: int = 0
 ## UPGRADE: l'alterazione (passo M10), se la carta ne propone una invece di un
 ## potenziamento di numeri; la sua chiave è anche in "upgrade".
 var alteration: MoveAlterationData = null
+## GEM: la gemma proposta (quella di Doppia natura è una copia col suo secondo
+## carattere).
+var gem: MoveGemData = null
 
 
 ## Carta proposta: genere, righe "prima → dopo" e tacche per la schermata
@@ -145,9 +151,9 @@ func apply_to(before: float) -> float:
 
 
 ## Se è una carta di un mostro (potenziamento, livello, esperienza,
-## statistica, mossa nuova).
+## statistica, mossa nuova, gemma).
 func is_monster_card() -> bool:
-	return kind == Kind.TECHNIQUE or kind == Kind.LEVEL or kind == Kind.EXPERIENCE or kind == Kind.STAT or kind == Kind.NEW_MOVE or kind == Kind.UPGRADE
+	return kind == Kind.TECHNIQUE or kind == Kind.LEVEL or kind == Kind.EXPERIENCE or kind == Kind.STAT or kind == Kind.NEW_MOVE or kind == Kind.UPGRADE or kind == Kind.GEM
 
 
 ## Il file da cui viene la carta (lei stessa se non è una copia proposta).

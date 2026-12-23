@@ -78,11 +78,8 @@ const CLASS_TEXT_TOP: float = 894.0
 const START_TOP: float = 956.0
 ## Il comando del duello di prova: in alto, a sinistra del titolo.
 const BOSS_DUEL_TOP: float = 60.0
-## Sotto, il comando della demo dei colpi legati.
-const LINKED_DEMO_TOP: float = 116.0
-## Il comando della vetrina della mappa sta sulla stessa riga, a destra, a questa
-## distanza: una terza riga finirebbe sopra la frase sotto il titolo.
-const MAP_VIEW_GAP: float = 30.0
+## Sotto, il comando della vetrina della mappa.
+const MAP_VIEW_TOP: float = 116.0
 const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
 
 @export var roster: RosterData
@@ -92,12 +89,13 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## La scena del duello col boss, che si apre da qui col comando o col tasto B
 ## (per provarlo: non è ancora la fine della partita). Vuoto = niente comando.
 @export_file("*.tscn") var boss_duel_scene: String = ""
-## La demo dei colpi legati nel Focus (prova del 2026-12-22), che si apre da qui
-## col comando o col tasto G. Vuoto = niente comando.
-@export_file("*.tscn") var linked_demo_scene: String = ""
 ## La vetrina della mappa (il canyon, solo da guardare finché non entra nella
 ## partita), che si apre da qui col comando o col tasto M. Vuoto = niente comando.
 @export_file("*.tscn") var map_view_scene: String = ""
+
+## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
+## intera. Vuoto: i testi di sempre.
+@export var links_config: LinksConfig
 
 @onready var _screen: Control = %Screen
 
@@ -141,7 +139,6 @@ var _move_tiles: Array[ChoiceTile] = []
 var _preview_tiles: Array[ChoiceTile] = []
 var _start: ChoiceButton
 var _boss_duel: ChoiceMini
-var _linked_demo: ChoiceMini
 var _map_view: ChoiceMini
 var _status_text: String = ""
 var _loadout_head: String = ""
@@ -196,10 +193,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_boss_duel()
 		return
-	if event.is_action_pressed(&"open_linked_demo") and not linked_demo_scene.is_empty():
-		get_viewport().set_input_as_handled()
-		_open_linked_demo()
-		return
 	if event.is_action_pressed(&"open_map_view") and not map_view_scene.is_empty():
 		get_viewport().set_input_as_handled()
 		_open_map_view()
@@ -228,33 +221,6 @@ func _open_map_view() -> void:
 		return
 	_open = false
 	get_tree().change_scene_to_file(map_view_scene)
-
-
-# Apre la demo dei colpi legati: parte subito con la squadra scelta, o con i
-# primi mostri se la scelta non è completa. Senza classe, quella che porta i
-# mostri di sempre (roster.squad_size).
-func _open_linked_demo() -> void:
-	if linked_demo_scene.is_empty():
-		return
-	var picked_class: int = _selected_class()
-	for k: int in roster.classes.size():
-		if picked_class == -1 and roster.field_size(k) == roster.squad_size:
-			picked_class = k
-	var picked: PackedInt32Array = _selected()
-	if picked.size() != roster.field_size(picked_class) or not _missing_moves(picked).is_empty():
-		picked = PackedInt32Array(range(roster.field_size(picked_class)))
-		for index: int in picked:
-			_remembered_moves.erase(index)
-	_remembered = picked
-	_remembered_class = picked_class
-	_ask_again = false
-	_open = false
-	get_tree().change_scene_to_file(linked_demo_scene)
-
-
-## Al prossimo avvio della partita si torna a questa schermata (per la demo).
-static func ask_again() -> void:
-	_ask_again = true
 
 
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
@@ -490,11 +456,11 @@ func roster_tiles() -> Array[ChoiceTile]:
 	return _roster_tiles
 
 
-## Per le prove: i comandi piccoli in alto (duello di prova, demo, vetrina della
+## Per le prove: i comandi piccoli in alto (duello di prova, vetrina della
 ## mappa) che si vedono, e la scena che ognuno apre.
 func commands() -> Array[ChoiceMini]:
 	var list: Array[ChoiceMini] = []
-	for mini: ChoiceMini in [_boss_duel, _linked_demo, _map_view]:
+	for mini: ChoiceMini in [_boss_duel, _map_view]:
 		if mini.visible:
 			list.append(mini)
 	return list
@@ -502,7 +468,7 @@ func commands() -> Array[ChoiceMini]:
 
 func command_scenes() -> PackedStringArray:
 	var list: PackedStringArray = PackedStringArray()
-	for scene: String in [boss_duel_scene, linked_demo_scene, map_view_scene]:
+	for scene: String in [boss_duel_scene, map_view_scene]:
 		if not scene.is_empty():
 			list.append(scene)
 	return list
@@ -596,8 +562,10 @@ func _show_poster(restart: bool = false) -> void:
 	var passive: PassiveData = _picked_passive(index)
 	if passive != null and _in_squad[index]:
 		details.append("%s: %s" % [passive.display_name, passive.description])
-	if _duel_move != null and index == _current and TechniqueInfo.duel_line(_duel_move) != "":
-		details.append("%s · %s" % [_duel_move.display_name, TechniqueInfo.duel_line(_duel_move)])
+	if _duel_move != null and index == _current:
+		var notes: String = MoveChoice.notes(_duel_move, links_config)
+		if notes != "":
+			details.append("%s · %s" % [_duel_move.display_name, notes])
 		if TechniqueInfo.help_line(_duel_move) != "":
 			details.append(TechniqueInfo.help_line(_duel_move))
 	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
@@ -664,6 +632,7 @@ func _build_loadout() -> void:
 		var tile: ChoiceTile = ChoiceTile.new()
 		tile.setup(OPTION_SIZE, MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "", technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
 		tile.set_chosen(chosen_moves.has(choice), "✓" if chosen_moves.has(choice) else "")
+		tile.tag = _character_name(technique)
 		@warning_ignore("integer_division")
 		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
 		tile.position = Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top)
@@ -688,10 +657,11 @@ func _build_preview(index: int) -> void:
 		var element: TypeData = choices[choice].element_in(data, 0)
 		@warning_ignore("integer_division")
 		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
-		_add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
+		var tile: ChoiceTile = _add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
+		tile.tag = _character_name(choices[choice])
 
 
-func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> void:
+func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> ChoiceTile:
 	var tile: ChoiceTile = ChoiceTile.new()
 	tile.setup(OPTION_SIZE, key, name_text, note, color)
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -699,6 +669,12 @@ func _add_preview(at: Vector2, key: String, name_text: String, note: String, col
 	tile.position = at
 	_loadout.add_child(tile)
 	_preview_tiles.append(tile)
+	return tile
+
+
+# Il nome del carattere di una mossa, per la sua casella ("" senza colpi legati).
+func _character_name(technique: TechniqueData) -> String:
+	return technique.character.display_name if links_config != null and technique.character != null else ""
 
 
 # La riga sotto il nome di una mossa: i numeri, poi il resto della sua
@@ -711,7 +687,8 @@ func _move_note(technique: TechniqueData, element: TypeData) -> String:
 	return "%s · %s%s" % [numbers, words.left(1).to_lower(), words.substr(1)]
 
 
-# Il mouse su una mossa: il poster dice cosa fa nel duello col boss.
+# Il mouse su una mossa: il poster dice cosa fa nel duello col boss (e, coi
+# colpi legati, il suo carattere).
 func _show_duel_line(technique: TechniqueData) -> void:
 	_duel_move = technique
 	_show_poster()
@@ -790,11 +767,6 @@ func _build() -> void:
 	_boss_duel.visible = not boss_duel_scene.is_empty()
 	_boss_duel.pressed.connect(_open_boss_duel)
 	_screen.add_child(_boss_duel)
-	_linked_demo = ChoiceMini.new()
-	_linked_demo.setup("G", "Demo: i colpi legati")
-	_linked_demo.visible = not linked_demo_scene.is_empty()
-	_linked_demo.pressed.connect(_open_linked_demo)
-	_screen.add_child(_linked_demo)
 	_map_view = ChoiceMini.new()
 	_map_view.setup("M", "Guarda il canyon")
 	_map_view.visible = not map_view_scene.is_empty()
@@ -815,10 +787,7 @@ func _place() -> void:
 		_class_tiles[k].position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + k * (CLASS_TILE.x + 8.0), CLASSES_TOP)
 	_start.position = Vector2(middle + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, START_TOP)
 	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
-	_linked_demo.position = Vector2(_left_at(LINKED_DEMO_TOP + ChoiceMini.HEIGHT), LINKED_DEMO_TOP)
-	_map_view.position = _linked_demo.position
-	if _linked_demo.visible:
-		_map_view.position.x += _linked_demo.custom_minimum_size.x + MAP_VIEW_GAP
+	_map_view.position = Vector2(_left_at(MAP_VIEW_TOP + ChoiceMini.HEIGHT), MAP_VIEW_TOP)
 	if _open:
 		_build_loadout()
 

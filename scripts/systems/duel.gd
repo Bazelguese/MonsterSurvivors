@@ -83,6 +83,17 @@ signal lone_moment_started
 ## Regia (G4): sta per scoppiare la mossa lanciata un giro fa dal mostro
 ## fighter; il colpo arriva appena la scena è libera, con action_resolved.
 signal burst_incoming(fighter: int, choice: int, element: TypeData)
+## Regia: il boss si muove e sta per finire nelle trappole di queste mosse;
+## scattano appena la scena è libera, con boss_state_damage.
+signal traps_incoming(moves: Array[TechniqueData])
+## Regia: queste mosse, lanciate prima, stanno per colpire di nuovo il boss
+## (creature, mosse che restano, colpi che tornano); i numeri arrivano appena la
+## scena è libera, con boss_state_damage e linger_ticked. growths dice di
+## quanti gradi è cresciuta ognuna (0 = non cresce).
+signal strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array)
+## Regia: una mossa già in campo tocca il boss fuori dal suo lancio (triboli,
+## risposte, colpi che tornano senza danno); il danno, se c'è, arriva subito dopo.
+signal move_struck(move: TechniqueData)
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
@@ -96,8 +107,9 @@ signal shield_changed(active: bool)
 signal boost_changed(active: bool)
 ## Quante mosse "che restano" ha addosso il boss.
 signal linger_changed(count: int)
-## Una mossa che resta ha fatto danno all'inizio del turno del boss.
-signal linger_ticked(damage: int, element: TypeData)
+## Una mossa che resta ha fatto danno all'inizio del turno del boss (move è
+## vuota per la famiglia "Resta" di prima delle versioni da duello).
+signal linger_ticked(damage: int, element: TypeData, move: TechniqueData)
 ## Sotto metà vita (low_hp_fraction), all'inizio del suo turno: da adesso fa
 ## attacks attacchi a turno. Una volta sola per duello.
 signal boss_enraged(attacks: int)
@@ -854,9 +866,27 @@ func _play_rise() -> bool:
 	return false
 
 
+# I colpi che tornano sono annunciati e aspettano la scena, come uno scoppio.
+func _play_returns() -> bool:
+	var strikes: Array[DuelMoves.Placed] = _moves.player_turn_strikes()
+	if strikes.is_empty():
+		return _land_returns()
+	_announce_strikes(strikes)
+	_wait_scene(_land_announced_returns)
+	return true
+
+
+func _land_announced_returns() -> void:
+	_state = _State.STARTING
+	_action_left = config.event_seconds
+	_land_returns()
+	if not is_over():
+		_moves.emit_waiting()
+
+
 # I colpi che tornano e le cure in ritardo, tutti insieme. Vero se si è visto
 # qualcosa.
-func _play_returns() -> bool:
+func _land_returns() -> bool:
 	lone_moment_started.emit()
 	var shown: bool = not _moves.heals().is_empty()
 	for item: DuelMoves.Placed in _moves.returns():
@@ -955,8 +985,26 @@ func _begin_boss_turn() -> void:
 	_wait_scene(_open_boss_turn)
 
 
-# La scena è passata al boss: gli effetti che partono da soli, tutti insieme.
+# La scena è passata al boss: se ci sono creature, prima si vedono arrivare.
 func _open_boss_turn() -> void:
+	_announce_strikes(_moves.boss_turn_strikes())
+	_wait_scene(_play_lone_effects)
+
+
+# Dice alla scena quali mosse stanno per colpire da sole.
+func _announce_strikes(items: Array[DuelMoves.Placed]) -> void:
+	if items.is_empty():
+		return
+	var moves: Array[TechniqueData] = []
+	var growths: PackedInt32Array = PackedInt32Array()
+	for item: DuelMoves.Placed in items:
+		moves.append(item.move)
+		growths.append(item.growth())
+	strikes_incoming.emit(moves, growths)
+
+
+# Gli effetti che partono da soli, tutti insieme.
+func _play_lone_effects() -> void:
 	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects():
 		lone_moment_started.emit()
 	_moves.play_creatures()
@@ -1241,20 +1289,33 @@ func _begin_attack() -> void:
 	_attacks_left -= 1
 	# Il prossimo attacco può aver perso l'ultimo colpo (mai l'unico).
 	var delays: PackedFloat32Array = _attack.hit_delays.duplicate()
-	var dropped: bool = _moves.drop_hit
-	if dropped and delays.size() > 1:
+	if _moves.drop_hit and delays.size() > 1:
 		delays.remove_at(delays.size() - 1)
-	# Le trappole scattano quando si muove; una può fermare l'attacco. Un
-	# attacco fermato non esce dal ciclo, come quando è stordito.
-	if _moves.spring_traps(delays.size(), not _special_now):
-		if is_over():
-			return
+	# Le trappole scattano quando si muove: prima la scena mostra il morso.
+	var ready: Array[TechniqueData] = _moves.traps_ready()
+	if ready.is_empty():
+		_prepare_attack(delays)
+		return
+	traps_incoming.emit(ready)
+	_wait_scene(_spring_traps.bind(delays))
+
+
+# Le trappole mordono; una può fermare l'attacco. Un attacco fermato non esce
+# dal ciclo, come quando è stordito.
+func _spring_traps(delays: PackedFloat32Array) -> void:
+	var stopped: bool = _moves.spring_traps(delays.size(), not _special_now)
+	if is_over():
+		return
+	if stopped:
 		boss_attack_skipped.emit()
 		_state = _State.BOSS_GAP
 		_gap_left = config.attack_gap_seconds
 		return
-	if is_over():
-		return
+	_wait_scene(_prepare_attack.bind(delays))
+
+
+# Sceglie il bersaglio e prepara i colpi.
+func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_moves.drop_hit = false
 	if _special_now:
 		_special_round = _round + config.special_every
@@ -2073,7 +2134,7 @@ func _tick_lingers() -> bool:
 		linger["turns"] -= 1
 		var damage: int = _damage(config.linger_tick_damage, linger["power"], linger["element"])
 		hurt_boss(damage)
-		linger_ticked.emit(damage, linger["element"])
+		linger_ticked.emit(damage, linger["element"], null)
 	_lingers = _lingers.filter(func(linger: Dictionary) -> bool: return linger["turns"] > 0)
 	linger_changed.emit(_lingers.size())
 	emit_boss_hp()

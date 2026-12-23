@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/duel_moves/lightning/quick_charge.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
 
 [sub_resource type="Resource" id="own_quick_charge_shape_0"]
 script = ExtResource("alt_change")
@@ -55,3 +56,4 @@ effect = 21
 duration = 5.0
 recharge_speed = 1.5
 duel = ExtResource("duel_version")
+character = ExtResource("character")

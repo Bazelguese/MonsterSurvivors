@@ -88,6 +88,8 @@ Stile Elettrico e Manifesto che il gioco ha già: caratteri, inclinazione, color
 
 Le 16 firme senza gesto indicano la loro coreografia nei dati, una per una. Una mossa può sempre dire una coreografia diversa da quella del suo gesto. Lo stesso vale per i colpi lanciati da lontano che la tabella farebbe correre: Boulder Toss e Skybolt vanno in "Dal cielo", Needlestorm ed Evil Eye in "Tiro" **(scelta mia)**. "Sostegno" non fa danno; se la mossa ne fa, il colpo sul boss si vede comunque.
 
+**Niente sfere in più (Davide, 2026-12-23).** Fino a quel giorno Tiro, Dal cielo e Posa mandavano anche una sfera di luce sul boss, sopra il disegno della mossa: "che serve quel proiettile se l'attacco è fisico". Tolta da tutte: colpisce il disegno della mossa, o il mostro che ci arriva di persona.
+
 **Tre pesi:**
 
 - **normale:** corta e asciutta;

@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/pierce.tres" id="3"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/heartpiercer.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
 
 [resource]
 script = ExtResource("1")
@@ -23,3 +24,4 @@ elite_damage_multiplier = 2.0
 spends_heartbeat = true
 heartbeat_damage_bonus = 2.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

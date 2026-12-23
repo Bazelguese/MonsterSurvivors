@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/upheaval_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
@@ -23,3 +24,5 @@ note = "sbilanciato per 3 mosse"
 damage = 45.0
 state_amount = 3
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 5

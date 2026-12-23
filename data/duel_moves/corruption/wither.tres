@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/wither_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -35,3 +36,5 @@ text = "Toglie al boss una parte della sua vita massima, di più se è già corr
 boss_life_share = 0.06
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 4

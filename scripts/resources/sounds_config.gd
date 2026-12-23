@@ -86,6 +86,10 @@ extends Resource
 ## Una reazione fra due elementi.
 @export var reaction: SoundData
 
+## Colpi legati: il colpo che corre lungo i fili, e la catena che si spezza.
+@export var link_run: SoundData
+@export var link_snap: SoundData
+
 @export_group("Interfaccia")
 ## Schermata della squadra: un mostro, una classe o una passiva scelti.
 @export var ui_select: SoundData

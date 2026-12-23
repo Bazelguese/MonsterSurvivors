@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/ravage.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/ravage.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/snowball.tres" id="character"]
 
 [resource]
 script = ExtResource("1")
@@ -22,3 +23,4 @@ corrupt_seconds = 4.0
 sates_hunger = true
 hunger_sate_damage_bonus = 2.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

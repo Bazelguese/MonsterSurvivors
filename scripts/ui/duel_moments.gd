@@ -95,10 +95,13 @@ func show_cut(who: PackedInt32Array, title: String, color: Color) -> void:
 
 
 ## Una mossa che chiude è arrivata: rallentatore, lampo, due onde d'oro.
-func close(color: Color) -> void:
+func close(color: Color, drew_hit: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	stage.slow(config.slow_seconds)
 	stage.flash_screen(color)
+	# I cerchi coprirebbero il colpo disegnato per il duello.
+	if drew_hit:
+		return
 	for k: int in 2:
 		stage.sparks().flash(Kind.RING, stage.hit_point(), DuelStage.PARRY_COLOR, config.star_size * (1.5 + 0.5 * k), 0.4, 0.1 * (k + 1))
 

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/water_jet_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -37,3 +38,6 @@ damage = 18.0
 pierces = true
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 0
+hit_beats = PackedFloat32Array(0.12, 0.24, 0.36)

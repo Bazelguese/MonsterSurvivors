@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
+[ext_resource type="Resource" path="res://data/vfx/fleche_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/fleche_again_hit.tres" id="again"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -53,3 +55,6 @@ damage = 40.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 0
+again_sheet = ExtResource("again")

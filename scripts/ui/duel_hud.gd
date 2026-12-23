@@ -633,8 +633,8 @@ func on_linger_changed(count: int) -> void:
 	_changed()
 
 
-func on_linger_ticked(damage: int, element: TypeData) -> void:
-	_add_lone_popup("resta  %d" % damage, _element_color(element), _boss_popup + Vector2(-0.1, 0.06), 40)
+func on_linger_ticked(damage: int, element: TypeData, move: TechniqueData = null) -> void:
+	_add_lone_popup("%s  %d" % [move.display_name if move != null else "resta", damage], _element_color(element), _boss_popup + Vector2(-0.1, 0.06), 40)
 
 
 func on_burn_ticked(damage: int) -> void:

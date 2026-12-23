@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/wing_frenzy.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
 
 [resource]
 script = ExtResource("1")
@@ -14,3 +15,4 @@ shape = 3
 effect = 25
 leaves_element_state = false
 duel = ExtResource("duel_version")
+character = ExtResource("character")

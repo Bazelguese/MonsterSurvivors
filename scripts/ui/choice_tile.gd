@@ -20,6 +20,10 @@ const SLANT: float = 24.0
 const REFERENCE: float = 96.0
 ## La riga sotto il nome non scende sotto questa grandezza.
 const NOTE_SMALLEST: int = 11
+## L'etichetta accanto al nome: colore, grandezza, margine ai lati.
+const TAG_COLOR: Color = Color(1.0, 0.86, 0.45)
+const TAG_SIZE: int = 17
+const TAG_PAD: float = 9.0
 
 var key_text: String = ""
 var title: String = ""
@@ -29,6 +33,9 @@ var picture: Texture2D = null
 ## Accesa: fa parte della scelta. mark: il segno a destra ("" = niente).
 var chosen: bool = false
 var mark: String = ""
+## Una parola in evidenza accanto al nome, su un'etichetta d'oro (il carattere di
+## una mossa nei colpi legati; "" = niente).
+var tag: String = ""
 var enabled: bool = true
 ## Di quanto il segno sporge sopra la casella (pixel): di più dove il nome
 ## arriva fino allo spigolo (le caselle strette dei mostri).
@@ -66,7 +73,7 @@ func set_chosen(is_chosen: bool, sign_text: String = "") -> void:
 
 ## Per le prove: tutto quello che c'è scritto, una cosa per riga.
 func shown_text() -> String:
-	return "\n".join(PackedStringArray([key_text, title, subtitle, mark]))
+	return "\n".join(PackedStringArray([key_text, title, subtitle, mark, tag]))
 
 
 ## Per le prove: le scritte come vengono disegnate: [testo, grandezza, quanto
@@ -76,6 +83,9 @@ func measured_texts() -> Array:
 	var list: Array = []
 	var fitted: Array = ChoiceCard.one_line(ElectricUi.title_font(), title, _title_size(), 15, _title_room(), 1.0)
 	list.append([fitted[0], fitted[1], ElectricUi.text_width(ElectricUi.title_font(), fitted[0], fitted[1], 1.0), _title_room()])
+	if tag != "":
+		var used: float = ElectricUi.text_width(ElectricUi.title_font(), fitted[0], fitted[1], 1.0)
+		list.append([tag, TAG_SIZE, used + 10.0 + _tag_width(), _title_room()])
 	if subtitle != "":
 		var rect: Rect2 = _note_rect()
 		var note_size: int = ChoiceCard.block_size(ElectricUi.small_font(), subtitle, rect.size, _note_size(), NOTE_SMALLEST)
@@ -134,6 +144,11 @@ func _note_room() -> float:
 	return size.x - _text_left() - _slant() * 0.9 - 6.0
 
 
+# Quanto è larga l'etichetta accanto al nome.
+func _tag_width() -> float:
+	return ElectricUi.text_width(ElectricUi.small_font(), tag, TAG_SIZE, 0.5) + TAG_PAD * 2.0
+
+
 # Il posto della riga sotto il nome.
 func _note_rect() -> Rect2:
 	return Rect2(_text_left() + 2.0, size.y * 0.55, _note_room(), size.y * 0.42)
@@ -177,6 +192,11 @@ func _draw() -> void:
 	var base: float = full.y * 0.5 + int(name_text[1]) * 0.34 if subtitle == "" else full.y * 0.2 + int(name_text[1]) * 0.72
 	ElectricUi.letters(self, font, Vector2(text_x + 3.0, base + 3.0), name_text[0], name_text[1], Color(DARK, 0.7), 1.0)
 	ElectricUi.letters(self, font, Vector2(text_x, base), name_text[0], name_text[1], ink, 1.0)
+	if tag != "":
+		var after: float = text_x + ElectricUi.text_width(font, name_text[0], name_text[1], 1.0) + 10.0
+		var chip: Rect2 = Rect2(after, base - TAG_SIZE - 1.0, _tag_width(), TAG_SIZE + 6.0)
+		draw_colored_polygon(PackedVector2Array([chip.position + Vector2(6.0, 0.0), Vector2(chip.end.x, chip.position.y), chip.end - Vector2(6.0, 0.0), Vector2(chip.position.x, chip.end.y)]), Color(DARK, 0.92))
+		ElectricUi.write(self, Vector2(chip.position.x + TAG_PAD, chip.end.y - 5.0), tag, TAG_SIZE, TAG_COLOR, 0.0, 0.5)
 	if subtitle != "":
 		var small: Font = ElectricUi.small_font()
 		var rect: Rect2 = _note_rect()

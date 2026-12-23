@@ -31,6 +31,9 @@ var pips_max: int = 0
 ## Senza la faccina di un mostro: i colori dell'emblema al suo posto (i due
 ## elementi di una reazione, il bianco del domatore).
 var emblem: PackedColorArray = PackedColorArray()
+## Vero: nelle righe ci sono nomi invece di numeri, e la frase è lunga (la carta
+## gemma): la fascia le dà più posto.
+var wordy: bool = false
 
 
 func add_row(label: String, before: String, after: String, note: String = "") -> void:

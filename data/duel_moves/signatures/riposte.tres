@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/riposte_again_hit.tres" id="again"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -47,3 +49,8 @@ note = "+2 ardore · poi {a} per 2 turni · al primo colpito: {b}"
 damage = 14.0
 effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
 intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.09, 0.18)
+again_sheet = ExtResource("again")
+answer_sheet = ExtResource("hit")

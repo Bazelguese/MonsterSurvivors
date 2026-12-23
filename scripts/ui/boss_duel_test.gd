@@ -976,7 +976,7 @@ func _check_families() -> void:
 	_step(config.action_seconds + STEP)
 	_duel.on_action_chosen(0)
 	_step_until_count("boss_attack_started", 1)
-	_check(_last("linger_ticked") == [12, _fire] and _boss_hp() == hp_before - 8 - 12, "Resta: 12 danni all'inizio del turno del boss (ha: %s)" % [_last("linger_ticked")])
+	_check(_last("linger_ticked") == [12, _fire, null] and _boss_hp() == hp_before - 8 - 12, "Resta: 12 danni all'inizio del turno del boss (ha: %s)" % [_last("linger_ticked")])
 	_step_until_player_turn(2)
 	_act(0)
 	_act(0)
@@ -1245,10 +1245,14 @@ func _check_downed_view() -> void:
 func _check_direction() -> void:
 	var stage: Node3D = find_child("DuelStage", true, false) as Node3D
 	var shown: Array[Array] = []
+	var drawn: Array[VfxSheet] = []
 	var hits: Array[Array] = []
 	var anchors: Array[Array] = []
 	stage.connect("technique_shown", func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: shown.append([slot, technique, origin, a, b]))
+	stage.connect("area_shown", func(...args: Array) -> void: drawn.append(args[6]))
 	stage.connect("hits_shown", func(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, weak: PackedByteArray) -> void: hits.append([positions, amounts, weak]))
+	var landed: Array[Array] = []
+	_duel.action_resolved.connect(func(_fighter: int, _choice: int, _element: TypeData, damage: int, matchup: int) -> void: landed.append([damage, matchup]))
 	stage.connect("anchors_changed", func(boss_at: Vector2, tamer_at: Vector2) -> void: anchors.append([boss_at, tamer_at]))
 	_check(find_child("AttackEffects", true, false) != null and find_child("VolumeEffects", true, false) != null, "regia: la scena ha gli effetti degli attacchi e quelli a volume")
 	_start(play_squad)
@@ -1258,20 +1262,21 @@ func _check_direction() -> void:
 	_check(material != null and material.get_shader_parameter("corruption_on") == true, "regia: il boss ha lo shader della corruzione")
 	_check(material != null and material.get_shader_parameter("eye_masks") != null, "regia: il boss ha la maschera degli occhi rossi")
 	_check(not anchors.is_empty() and anchors[-1][0].x > 0.5 and anchors[-1][1].x < 0.5 and anchors[-1][0].y > 0.0 and anchors[-1][0].y < 1.0, "regia: la scena dice all'interfaccia dove sono boss (a destra) e domatore (a sinistra): %s" % [anchors[-1] if not anchors.is_empty() else []])
-	# Una mossa a cerchio va sul boss; una in linea parte dal mostro e arriva al boss.
+	# Una mossa col suo colpo per il duello lo mostra addosso al boss; il
+	# disegno della partita non parte.
 	_duel.on_action_chosen(1)
 	var water_jet: TechniqueData = play_squad.fighters[0].moves[0]
-	# Il disegno di una linea parte quando il mostro ha finito di caricarsi.
+	# Il colpo parte quando il mostro ha finito di caricarsi.
 	for k: int in 40:
-		if shown.is_empty():
+		if not drawn.has(water_jet.duel.hit_sheet):
 			await get_tree().create_timer(0.02).timeout
-	_check(shown.size() == 1 and shown[0][0] == 0 and shown[0][1] == water_jet, "regia: la mossa usata manda il suo disegno")
-	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
-	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 81.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
-	_check(shown[0][2].x < 0.0 and shown[0][4].is_equal_approx(boss_ground), "regia: il disegno parte dal mostro (a sinistra) e arriva al boss")
+	_check(water_jet.duel.hit_sheet != null and drawn.count(water_jet.duel.hit_sheet) == 1 and shown.is_empty(), "regia: la mossa usata manda il suo colpo sul boss, una volta")
+	_check(hits.is_empty() and landed.size() == 1 and landed[0] == [81, 1], "regia: il danno e la debolezza ci sono, senza la stellina della partita sotto il disegno (ha: %s, %s)" % [landed, hits])
 	_step(_duel.config.action_seconds + STEP)
 	_duel.on_action_chosen(0)
-	_check(shown.size() == 1 and hits.size() == 2, "regia: l'attacco base non ha un disegno suo, ma il colpo sul boss sì")
+	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
+	_check(shown.is_empty() and drawn.count(water_jet.duel.hit_sheet) == 1, "regia: l'attacco base non ha un disegno suo")
+	_check(hits.size() == 1 and landed.size() == 2 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], landed[1][0]) and hits[0][2][0] == (1 if landed[1][1] > 0 else 0), "regia: ma il suo colpo sul boss si vede, col suo danno (ha: %s, %s)" % [landed, hits])
 	var sounds_config: SoundsConfig = load("res://data/config/sounds.tres") as SoundsConfig
 	_check(sounds_config.duel_ring != null and sounds_config.duel_parry != null and sounds_config.duel_dodge != null, "regia: i suoni propri del duello (anello, parata, schivata) ci sono")
 	_check(find_child("Hd2dFilter", true, false) != null, "regia: la scena ha il filtro dell'atmosfera")
@@ -1320,6 +1325,8 @@ func _check_direction() -> void:
 	var boss_top: Vector3 = (stage.get("_boss") as DuelFigure).top()
 	var seen_at: Vector2 = camera.unproject_position(boss_top) / view
 	_check(born_at.distance_to(seen_at) < 0.02, "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
+	# L'impatto fa vibrare la camera a ogni botta della mossa: si guarda a scossa finita.
+	await get_tree().create_timer(1.6).timeout
 	_check(camera.position.is_equal_approx((camera as DuelCamera).aim().eye()), "regia: finito il movimento, la camera è sul suo bersaglio")
 
 

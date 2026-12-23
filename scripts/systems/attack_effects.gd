@@ -908,7 +908,7 @@ func _write(k: int) -> void:
 		y_axis = _up
 		z_axis = x_axis.cross(y_axis)
 		# Quanto scende sotto il punto d'appoggio: fin lì arriva verso la camera.
-		nearer = (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y * _nearer_per_unit
+		nearer = maxf(sheet.frame_size.y - sheet.origin.y, 0.0) * unit * _scale[k].y * _nearer_per_unit
 		if terrain != null:
 			nearer = TerrainData.nearer(terrain, _pos[k], (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y, Basis(_right, _up, z_axis))
 	var center: Vector3 = Vector3(_pos[k].x, GroundShapes.HEIGHT, _pos[k].y) + x_axis * right + y_axis * above

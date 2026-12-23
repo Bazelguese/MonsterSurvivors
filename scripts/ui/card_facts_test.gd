@@ -292,6 +292,12 @@ func _check_monster_cards() -> void:
 	_check(move.facts.tag == "MOSSA NUOVA" and move.facts.title == move.technique.display_name and move.facts.pips_label == "POSTI" and move.facts.pips_max == slots and not move.facts.rows.is_empty(),
 			"mossa nuova: %s" % move.facts.summary())
 	_check(move.facts.duel == TechniqueInfo.duel_line(move.technique) and not move.facts.sentence.contains("Nel duello") and move.description.contains(move.facts.duel), "mossa nuova: la frase del duello sta a parte, in fondo (\"%s\")" % move.facts.duel)
+	# Coi colpi legati c'è anche il carattere, con la frase del duello.
+	_progression.links_config = load("res://data/config/links.tres") as LinksConfig
+	var linked: CardData = _offer(_card("mossa_nuova"), SCINTILLO)
+	_progression.links_config = null
+	var notes: String = TechniqueInfo.notes(linked.technique)
+	_check(linked.facts.duel == notes and notes.begins_with(linked.technique.character.display_name + " · ") and linked.description.ends_with(notes) and not linked.facts.sentence.contains(linked.technique.character.text), "mossa nuova coi colpi legati: il carattere sopra la frase del duello (\"%s\")" % linked.facts.duel)
 
 
 # Apre il level-up col tasto di debug e aspetta le carte.

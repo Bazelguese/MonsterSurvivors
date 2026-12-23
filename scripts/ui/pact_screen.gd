@@ -59,6 +59,8 @@ const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
 const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
 const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
 const MOVES_TEXT: String = "Le altre mosse le potrà imparare salendo di livello o con le carte."
+## Col conto delle gemme perse la frase sul poster ha una riga in più (pixel).
+const LINKS_DETAIL_HEIGHT: float = 100.0
 ## Le fasce delle offerte: da dove parte la prima (pixel dal centro dello
 ## schermo, dall'alto), di quanto ognuna sta più a destra, lo spazio fra due.
 const OFFERS_AT: Vector2 = Vector2(-200.0, 290.0)
@@ -83,6 +85,9 @@ const CARD_STAGGER: float = 0.06
 ## start_move_count di squad.tres).
 @export var squad_config: SquadConfig
 
+## Colpi legati: sulle mosse si legge il carattere. Vuoto: i testi di sempre.
+@export var links_config: LinksConfig
+
 var _page: Page = Page.NONE
 var _open_seconds: float = 0.0
 var _count: int = 0
@@ -96,6 +101,9 @@ var _monsters: Array[MonsterData] = []
 # Le carte prese dalle mosse di ogni mostro (slot -> quante), dalla squadra.
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _move_cards_taken: Dictionary = {}
+# Le mosse di ogni posto dell'elenco (i file) e, coi colpi legati, le loro gemme.
+var _squad_files: Array[TechniqueData] = []
+var _squad_gems: Array[MoveGemData] = []
 # I numeri che i prezzi cambiano, dai segnali (-1 = non lo sa: niente "prima").
 var _tamer_max_hp: int = -1
 var _focus_max: float = -1.0
@@ -270,7 +278,7 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 		for row: PackedStringArray in MoveChoice.numbers(move):
 			facts.add_row(row[0], "", row[1])
 		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
-		facts.duel = TechniqueInfo.duel_line(move)
+		facts.duel = MoveChoice.notes(move, links_config)
 		var card: ChoiceRibbon = ChoiceRibbon.new()
 		card.ribbon_width = SLOT_WIDTH
 		card.compact = true
@@ -288,8 +296,11 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
 ## quale mostro sta in ogni slot (per il colore e la sua linea).
-func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots.duplicate()
+	_squad_files.clear()
+	for technique: TechniqueData in techniques:
+		_squad_files.append(technique.source_file() if technique != null else null)
 	for k: int in owner_slots.size():
 		var slot: int = owner_slots[k]
 		if slot >= _monsters.size():
@@ -334,6 +345,12 @@ func on_technique_upgrades_changed(upgrades: Array) -> void:
 	for k: int in upgrades.size():
 		if k < _owner_slots.size():
 			_move_cards_taken[_owner_slots[k]] = int(_move_cards_taken.get(_owner_slots[k], 0)) + MoveChoice.card_count(upgrades[k])
+
+
+## Da collegare al segnale technique_gems_changed della squadra (solo coi colpi
+## legati): la gemma di ogni mossa, nello stesso ordine.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_squad_gems = gems.duplicate()
 
 
 ## Da collegare al segnale hp_changed del domatore: la vita massima di adesso
@@ -529,7 +546,7 @@ func _refresh_moves() -> void:
 		card.queue_redraw()
 		var move: TechniqueData = _move_choices[k]
 		var element: TypeData = move.element_in(line, 0)
-		_card_texts.append(" | ".join(PackedStringArray(["[%s]" % card.key_text, move.display_name, element.display_name if element != null else "", TechniqueInfo.describe(move, element), TechniqueInfo.duel_line(move), "✓ Scelta" if chosen else " "])))
+		_card_texts.append(" | ".join(PackedStringArray(["[%s]" % card.key_text, move.display_name, element.display_name if element != null else "", TechniqueInfo.describe(move, element), MoveChoice.notes(move, links_config), "✓ Scelta" if chosen else " "])))
 	var missing: int = _move_count - _picked.size()
 	if missing > 0:
 		_moves_status_text = "Ne manca 1: scegline ancora una." if missing == 1 else "Ne mancano %d: scegline ancora %d." % [missing, missing]
@@ -631,6 +648,18 @@ func _goes_text(slot: int) -> String:
 	return "prende posto e livello di chi lasci"
 
 
+# Le gemme sulle mosse del mostro dello slot ("Specchio su Tremor"): lasciandolo
+# si perdono. Vuoto coi colpi legati spenti.
+func _gems_of(slot: int) -> PackedStringArray:
+	var list: PackedStringArray = PackedStringArray()
+	if links_config == null:
+		return list
+	for k: int in _squad_gems.size():
+		if _squad_gems[k] != null and k < _owner_slots.size() and _owner_slots[k] == slot and k < _squad_files.size():
+			list.append("%s su %s" % [_squad_gems[k].display_name, _squad_files[k].display_name])
+	return list
+
+
 # Il poster con la creatura che torna: nome, elemento, dove va, e sotto la
 # sua firma e una riga in più.
 func _show_creature(goes: String, extra: String, restart: bool) -> void:
@@ -647,6 +676,7 @@ func _show_creature(goes: String, extra: String, restart: bool) -> void:
 			details.append("Firma ◆ %s%s" % [move.display_name, " · " + numbers if numbers != "" else ""])
 	details.append(extra)
 	_poster.show_before(null, "")
+	_poster.detail_height = ChoicePoster.DETAIL_ROOM.y
 	_poster.show_choice(_element_color(line), shown_creature_sprite(), PackedColorArray(), line.name_at(0) if line != null else (_kind.display_name if _kind != null else ""), " · ".join(news), "\n".join(details), restart)
 
 
@@ -667,6 +697,9 @@ func _add_monster_card(card_index: int, line: MonsterData) -> void:
 	facts.add_row("Livello", "", str(_level_of(slot)))
 	if _move_cards_taken.has(slot):
 		facts.add_row("Carte sulle mosse", "", str(_move_cards_taken[slot]))
+	var gems: PackedStringArray = _gems_of(slot)
+	if not gems.is_empty():
+		facts.add_row("Gemme sulle mosse", "", str(gems.size()))
 	var card: ChoiceRibbon = ChoiceRibbon.new()
 	card.ribbon_width = SLOT_WIDTH
 	card.compact = true
@@ -679,6 +712,8 @@ func _add_monster_card(card_index: int, line: MonsterData) -> void:
 		pieces.append("◆ Stessa linea della creatura che torna")
 	pieces.append("Stadio %d · Liv. %d" % [stage, _level_of(slot)])
 	pieces.append(facts.sentence)
+	if not gems.is_empty():
+		pieces.append(", ".join(gems))
 	_add_card(card, " | ".join(pieces))
 
 
@@ -702,7 +737,11 @@ func _show_monster(card_index: int) -> void:
 	var details: PackedStringArray = PackedStringArray()
 	if passive != null:
 		details.append("%s: %s" % [passive.display_name, passive.description])
+	var gems: PackedStringArray = _gems_of(slot)
+	if not gems.is_empty():
+		details.append("Gemme che perdi: %s" % ", ".join(gems))
 	details.append(WARNING_TEXT)
+	_poster.detail_height = ChoicePoster.DETAIL_ROOM.y if gems.is_empty() else LINKS_DETAIL_HEIGHT
 	_poster.show_choice(_element_color(monster), _sprites[slot] if slot < _sprites.size() else null, PackedColorArray(), _names[slot] if slot < _names.size() else "?", " · ".join(news), "\n".join(details))
 	_poster.show_before(shown_creature_sprite(), "%s entra" % (line.name_at(0) if line != null else ""))
 

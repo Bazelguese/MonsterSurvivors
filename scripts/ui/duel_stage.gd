@@ -155,6 +155,13 @@ var _later: Array[Dictionary] = []
 ## Gli effetti che partono da soli: per quanto ancora, e quanti se ne sono visti.
 var _lone_left: float = 0.0
 var _lone_count: int = 0
+## Il boss è finito in una trappola: i prossimi danni sono il morso.
+var _trap_open: bool = false
+## La mossa che ha appena risposto col suo disegno: il suo danno non fa il lampo.
+var _answered: String = ""
+## Le mosse lanciate prima che stanno per colpire di nuovo col loro disegno: il
+## nome e la versione da duello.
+var _strikes_again: Dictionary[String, DuelMoveData] = {}
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
 ## Per quanto ancora tutta la scena va al rallentatore.
@@ -278,6 +285,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_speaker = 0
 	_choice_view = null
 	_lone_left = 0.0
+	_trap_open = false
+	_strikes_again.clear()
 	_lone_count = 0
 	_frozen_left = 0.0
 	_slow_left = 0.0
@@ -454,7 +463,10 @@ func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_bos
 ## Il colpo è arrivato: i numeri nascono adesso.
 func on_action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
 	_acts.land(fighter, choice, element.color if element != null else element_color(fighter), true, matchup)
-	_show_hit(element, damage, matchup)
+	# Un colpo disegnato per il duello ha già il suo lampo: niente stellina ai
+	# piedi del boss.
+	if not _acts.drew_hit():
+		_show_hit(element, damage, matchup)
 
 
 ## Una mossa senza colpo è arrivata su chi la riceve.
@@ -674,11 +686,11 @@ func spot_of(fighter: int, choice: int) -> Vector3:
 	var move: TechniqueData = move_of(fighter, choice)
 	if move != null and move.gesture == TechniqueData.Gesture.BARRIER:
 		return _numbers.front() + _numbers.line() * _numbers.barrier_step
-	return _hit_ground()
+	return hit_ground()
 
 
-# Il punto a terra sotto i colpi.
-func _hit_ground() -> Vector3:
+## Il punto a terra sotto i colpi.
+func hit_ground() -> Vector3:
 	return _numbers.boss_at - _numbers.line() * _numbers.hit_before_boss
 
 
@@ -713,11 +725,13 @@ func on_move_closed(_fighter: int, _choice: int, _text: String) -> void:
 	if not _acts.strikes():
 		return
 	_acts.make_good(PARRY_COLOR)
-	_moments.close(PARRY_COLOR)
+	_moments.close(PARRY_COLOR, _acts.drew_hit())
 
 
 # La Raffica: una stella in più per ogni colpo dopo il primo.
 func on_flurry_resolved(hits: int, _damage_each: int) -> void:
+	if _acts.drew_hit():
+		return
 	for k: int in range(1, hits):
 		_sparks.flash(DuelSparks.Kind.STAR, around_boss(k), Color.WHITE, _numbers.star_size * 0.5, 0.2, _numbers.flurry_step * k)
 		_boss.shake(_numbers.boss_shake * 0.5, _numbers.flurry_step * k)
@@ -726,11 +740,47 @@ func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 ## Da collegare al segnale boss_state_damage del duello: scariche, trappole,
 ## creature, colpi che tornano. Un lampo piccolo in un punto a caso del boss.
 func on_boss_state_damage(kind: String, _damage: int) -> void:
+	if _trap_open:
+		_acts.land_trap()
+		return
+	if _struck_again(kind):
+		return
+	if kind == _answered:
+		_answered = ""
+		return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
 
 
+## Da collegare al segnale move_struck del duello: un colpo che torna senza danno,
+## oppure una mossa che risponde in mezzo all'attacco del boss. Qui la scena non
+## si occupa e la camera non trema: gli anelli stanno correndo.
+func on_move_struck(move: TechniqueData) -> void:
+	if _struck_again(move.display_name):
+		return
+	var data: DuelMoveData = DuelStageConfig.duel_of(move)
+	if data == null or data.answer_sheet == null:
+		return
+	_answered = move.display_name
+	show_hit(data.answer_sheet, move.type.color)
+	_boss.react(_numbers.reactions[data.reaction], _numbers.line(), _numbers.again_strength, 1.0)
+
+
+# Vero se il danno è di una mossa che si è appena rivista: il boss incassa come
+# al lancio, senza il lampo piccolo.
+func _struck_again(kind: String) -> bool:
+	for title: String in _strikes_again:
+		if kind.begins_with(title):
+			react_boss(_strikes_again[title], _numbers.again_strength)
+			occupy(_numbers.again_after)
+			_strikes_again.erase(title)
+			return true
+	return false
+
+
 ## Da collegare al segnale linger_ticked del duello.
-func on_linger_ticked(_damage: int, element: TypeData) -> void:
+func on_linger_ticked(_damage: int, element: TypeData, move: TechniqueData = null) -> void:
+	if move != null and _struck_again(move.display_name):
+		return
 	_spark_on_boss(element.color if element != null else SHIELD_COLOR)
 
 
@@ -748,8 +798,75 @@ func on_lone_moment_started() -> void:
 
 
 ## Da collegare al segnale burst_incoming del duello.
-func on_burst_incoming(fighter: int, _choice: int, element: TypeData) -> void:
-	_acts.begin_burst(element.color if element != null else element_color(fighter))
+func on_burst_incoming(fighter: int, choice: int, element: TypeData) -> void:
+	_acts.begin_burst(move_of(fighter, choice), element.color if element != null else element_color(fighter))
+
+
+## Da collegare al segnale traps_incoming del duello.
+func on_traps_incoming(moves: Array[TechniqueData]) -> void:
+	_trap_open = _acts.begin_traps(moves)
+
+
+## Da collegare al segnale strikes_incoming del duello: le mosse che hanno il
+## loro disegno si rivedono addosso al boss, e i numeri arrivano al colpo. Più
+## mosse insieme colpiscono nello stesso momento; due uguali si vedono una volta.
+func on_strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array) -> void:
+	_strikes_again.clear()
+	var shown: Dictionary[int, float] = {}
+	var bite: float = 0.0
+	for k: int in moves.size():
+		var sheet: VfxSheet = DuelStageConfig.again_sheet_of(moves[k])
+		if sheet == null or _strikes_again.has(moves[k].display_name):
+			continue
+		_strikes_again[moves[k].display_name] = DuelStageConfig.duel_of(moves[k])
+		shown[k] = _numbers.lead_of_sheet(sheet)
+		bite = maxf(bite, shown[k])
+	# Le aree che restano si dividono il posto; creature e colpi che tornano no.
+	var areas: Array[int] = shown.keys().filter(func(k: int) -> bool: return DuelStageConfig.duel_of(moves[k]).effect_of(DuelMoveEffect.Kind.LINGER) != null)
+	var crowd: float = maxf(pow(_numbers.again_crowd, areas.size() - 1), _numbers.again_smallest) if areas.size() > 1 else 1.0
+	for k: int in shown:
+		var scaling: float = 1.0 + _numbers.again_growth * growths[k]
+		var aside: float = 0.0
+		if areas.size() > 1 and areas.has(k):
+			scaling *= crowd
+			aside = (float(areas.find(k)) / (areas.size() - 1) - 0.5) * _numbers.again_spread * _boss.side
+		later(bite - shown[k], show_hit.bind(DuelStageConfig.again_sheet_of(moves[k]), moves[k].type.color, scaling, aside))
+	occupy(bite)
+
+
+## Dove stanno le trappole che scattano: sotto il passo del boss.
+func trap_point() -> Vector3:
+	return _numbers.boss_at - _numbers.line() * _numbers.trap_before_boss
+
+
+## Una trappola che scatta, spostata di lato di aside (lungo lo schermo).
+func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
+	var at: Vector2 = _flat(trap_point() + _basis.x * aside)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _numbers.trap_size, color, TechniqueData.Vfx.AUTO, sheet)
+
+
+## Il colpo disegnato per il duello, addosso al boss e in scala con lui (a terra
+## è più basso, e il disegno anche); scaling lo
+## allarga, aside lo sposta di lato lungo lo schermo.
+func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0) -> void:
+	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
+	var at: Vector2 = _flat(_boss.home + toward * _numbers.hit_ahead + _basis.x * aside)
+	var size: float = _boss.side * _numbers.hit_size_share * scaling * lerpf(_boss.rest_squash.y, 1.0, 0.35)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
+
+
+## Il boss incassa come dice la mossa, una volta per ogni colpo del disegno.
+## Niente lampo bianco: coprirebbe il colpo.
+func react_boss(move: DuelMoveData, strength: float) -> void:
+	_react_once(move, strength, 1.0)
+	for k: int in move.hit_beats.size():
+		later(move.hit_beats[k], _react_once.bind(move, strength * _numbers.hit_beat_strength, -1.0 if k % 2 == 0 else 1.0))
+
+
+func _react_once(move: DuelMoveData, strength: float, side_way: float) -> void:
+	var how: DuelReaction = _numbers.reactions[move.reaction]
+	_boss.react(how, _numbers.line(), strength, side_way if how.swings else 1.0)
+	quake(_numbers.hit_quake * strength)
 
 
 # Un danno senza nessuno che colpisce: un lampo sul boss, ognuno al suo posto;
@@ -771,6 +888,7 @@ func around_boss(k: int) -> Vector3:
 
 ## Da collegare al segnale turn_changed del duello: la scena passa al boss.
 func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
+	_trap_open = false
 	# Prima di metà vita il cielo è rosso solo mentre attacca, e meno.
 	if not _enraged:
 		_scenery.set_rage(_numbers.attack_rage if side == DuelSystem.Side.BOSS else 0.0, _numbers.rage_seconds)
@@ -793,6 +911,7 @@ func on_boss_enraged(attacks: int) -> void:
 ## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.
 ## Il cerchio rosso va sotto al bersaglio, un mostro o il domatore.
 func on_boss_target_changed(fighter: int) -> void:
+	_trap_open = false
 	_target = fighter if fighter < _fighters.size() else TAMER
 	_give_floor(_target)
 	_dim_waiting(_numbers.dim_seconds)
@@ -1309,6 +1428,13 @@ func show_move(fighter: int, choice: int) -> void:
 		return
 	var origin: Vector2 = _flat(_places[fighter])
 	var target: Vector2 = _flat(spot_of(fighter, choice))
+	var act: DuelMoveData.Act = _numbers.act_of(move)
+	if (act == DuelMoveData.Act.ASSAULT or act == DuelMoveData.Act.LEAP) and not DuelStageConfig.is_dash(move):
+		# Chi è corso dal boss colpisce da lì: morsi e artigli stanno addosso al
+		# boss, non a metà campo.
+		origin = _flat(reach_of(fighter))
+		if move.shape == TechniqueData.Shape.CONE or move.shape == TechniqueData.Shape.LINE:
+			target = origin + origin.direction_to(_flat(_numbers.boss_at)) * _numbers.close_length
 	if move.radius > _numbers.area_radius_max:
 		# Solo il disegno: la mossa vera resta com'è.
 		move = move.duplicate() as TechniqueData
@@ -1325,15 +1451,32 @@ func show_move(fighter: int, choice: int) -> void:
 		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(figure.home), _flat(figure.home), figure.side * _numbers.worn_share, move.type.color, move.vfx, sheet)
 	elif move.shape == TechniqueData.Shape.NO_AIM:
 		# Nella partita sta attorno a chi la usa: qui dove deve arrivare.
-		var around: Vector2 = origin if _numbers.act_of(move) == DuelMoveData.Act.SUPPORT else target
+		var around: Vector2 = origin if act == DuelMoveData.Act.SUPPORT else target
 		technique_shown.emit(fighter, move, around, around, around)
 	else:
 		technique_shown.emit(fighter, move, origin, origin, target)
 	if move.effect == TechniqueData.Effect.CRYSTAL_RAIN:
 		_rain_crystals(move, target)
-	elif LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON or move.grab_count > 0:
+	elif move.effect == TechniqueData.Effect.NEEDLE_STORM:
+		_volley(move, origin, target)
+	elif move.grab_count > 0:
+		# Il tentacolo si allunga dal mostro fino al boss, come nella partita.
+		area_shown.emit(TechniqueData.Shape.LINE, origin, target, move.hit_radius, move.type.color, TechniqueData.Vfx.BEAM, move.vfx_sheet)
+	elif LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON:
 		var color: Color = move.type.color if move.type != null else Color.WHITE
-		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, move.vfx_sheet)
+		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, _late_sheet(move))
+
+
+# Una trappola senza un disegno suo mostra la tagliola aperta a terra.
+func _late_sheet(move: TechniqueData) -> VfxSheet:
+	return _numbers.trap_sheet if move.vfx_sheet == null and move.effect == TechniqueData.Effect.TRAP else move.vfx_sheet
+
+
+# Gli aghi: nella partita sono proiettili veri, qui raffiche che attraversano il campo.
+func _volley(move: TechniqueData, origin: Vector2, target: Vector2) -> void:
+	for k: int in _numbers.volleys:
+		later(_numbers.flurry_step * k, func() -> void:
+			area_shown.emit(TechniqueData.Shape.CONE, origin, target, _numbers.volley_degrees, move.type.color, move.vfx, _numbers.needle_sheet))
 
 
 # Come nella partita: tanti cristalli piccoli, uno dopo l'altro attorno al punto.
@@ -1350,7 +1493,7 @@ func _flat(at: Vector3) -> Vector2:
 
 # Dice agli effetti del gioco che un colpo è arrivato sul boss.
 func _show_hit(element: TypeData, damage: int, matchup: int) -> void:
-	hits_shown.emit(PackedVector2Array([_flat(_hit_ground())]), PackedFloat32Array([float(damage)]),
+	hits_shown.emit(PackedVector2Array([_flat(hit_ground())]), PackedFloat32Array([float(damage)]),
 			PackedColorArray([element.color if element != null else Color.WHITE]), PackedByteArray([1 if matchup > 0 else 0]))
 
 
