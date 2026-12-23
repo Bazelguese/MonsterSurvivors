@@ -14,10 +14,11 @@ const FOUR_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 131
+const EXPECTED: int = 141
 
 var _wheel: TechniqueWheel
 var _cut_in: FocusCutIn
+var _aim_card: AimPreview
 var _reserve: ReserveSystem
 
 ## Segnali della Squadra e del Tempo, nell'ordine in cui sono arrivati.
@@ -34,6 +35,7 @@ func _run() -> void:
 	await _prepare(FOUR_KEYS)
 	_wheel = _game.get_node("TechniqueWheel")
 	_cut_in = _game.get_node("FocusCutIn")
+	_aim_card = _game.get_node("AimPreview")
 	_reserve = _game.get_node("Reserve")
 	for k: int in 2:
 		await _key(KEY_F8)
@@ -66,11 +68,13 @@ func _run() -> void:
 	await _check_aiming()
 	await _check_knocked_out()
 	await _check_swaps()
+	await _check_swap_preview()
 	await _check_replaced_in_queue()
 	await _check_presentation()
 	await _check_recharge()
 	await _check_recall()
 	await _check_damage()
+	await _check_shown_numbers()
 	await _check_burst_gems()
 	await _check_follow()
 	await _check_footer()
@@ -600,6 +604,36 @@ func _check_swaps() -> void:
 	_check(_gem_on(BALL) == GEM.RECALL, "e quando torna ce l'ha ancora")
 
 
+# Il cambio col Focus aperto toglie la prima: nella lista caratteri, posti e
+# conti delle altre si rifanno, e sono quelli che poi succedono.
+func _check_swap_preview() -> void:
+	_team()
+	_gem(SKYBOLT, GEM.RECALL)
+	# Sei nemici li prende solo Downpour cresciuta (Apripista, se è la prima).
+	_enemies(_ring(_at(6.0), 4) + _ring(_at(6.0), 6, _live(DOWNPOUR).radius * 1.35))
+	_horde._pin_left.fill(INF)
+	await _open()
+	_confirm([SKYBOLT, DOWNPOUR, BALL])
+	_focus(0.0)
+	await _preview()
+	var before: Array = range(4).map(func(place: int) -> Dictionary: return _wheel.queue_marks(place))
+	_reserve.swap(1, 4)
+	await _preview()
+	var after: Array = range(4).map(func(place: int) -> Dictionary: return _wheel.queue_marks(place))
+	_check(_time.focus_active and _time.focus == 35.0 and _paid() == [25.0, 25.0] and _queued() == [DOWNPOUR, BALL], "cambio col Focus aperto: esce solo la prima e torna solo il suo Focus", [_time.focus, _paid()])
+	_check(before[1].get("characters") == [["Apripista", false]] and after[0].get("characters") == [["Apripista", true]] and before[2].get("characters") == [["Valanga", true]] and after[1].get("characters") == [["Valanga", true]] and after[2].is_empty(), "nella lista le altre salgono di un posto e Apripista si accende", [before, after])
+	_check(before[1].get("text") == "arriva a 4" and after[0].get("text") == "prende 10" and after[1].get("text") == "arriva a 10", "e i conti si rifanno", [before[1].get("text"), after[0].get("text"), after[1].get("text")])
+	await _fire()
+	_check(_horde._linked().size() == 10 and _shots[0].active == [MoveCharacterData.Id.OPENER], "la raffica fa quello che la lista diceva", _horde._linked().size())
+	_reserve.swap(4, 1)
+
+
+# Aspetta che l'anteprima si rifaccia (tempo vero).
+func _preview() -> void:
+	await get_tree().create_timer(CONFIG.preview_seconds * 3.0).timeout
+	await _frames(2)
+
+
 # Una mossa in coda sostituita o tolta dall'elenco: torna il suo costo.
 func _check_replaced_in_queue() -> void:
 	_team()
@@ -798,6 +832,35 @@ func _check_damage() -> void:
 	_check(needles.size() >= 3 and needles.all(func(damage: float) -> bool: return _near(damage, needle)), "tolta la gemma, danno intero", [needles.size(), needle])
 	_squad.base_attack_fired.disconnect(listen)
 	await _game_seconds(3.5)
+
+
+# Danno e ricarica scritti nella lista, mirando e nella presentazione sono quelli
+# del lancio, col prezzo della gemma.
+func _check_shown_numbers() -> void:
+	_team()
+	_give(1, [LAVA_FLOW])
+	_enemies(_ring(_at(6.0), 3))
+	var cases: Array = [GEM.STUBBORN, GEM.RELAY, GEM.FOURTH, GEM.LONG_THREAD, GEM.DOUBLE_KNOT].map(func(id: MoveGemData.Id) -> Array: return [0, FLARE, id])
+	cases.append([1, LAVA_FLOW, GEM.RELAY])
+	for case: Array in cases:
+		var move: TechniqueData = case[1]
+		_gem(move, case[2])
+		await _open()
+		_wheel._current = case[0]
+		_wheel._cursor = Array(_wheel._monster_techniques[case[0]]).find(_slot(move))
+		var listed: PackedStringArray = (_wheel.footer_texts().back()[0] as String).split(" · ")
+		await _aim(case[0], move)
+		var aimed: PackedStringArray = " · ".join(_aim_card.card_lines().map(func(line: Array) -> String: return line[0])).split(" · ")
+		_wheel._cancel_choice()
+		_confirm([move])
+		_time._set_focus_active(false)
+		var presented: float = _cut_in.shown_numbers(0)["damage"]
+		await _fire()
+		var real: Dictionary = _numbers[0]
+		var words: Array = ["Danno %s" % TechniqueInfo._number(real.damage), "ricarica %s s" % TechniqueInfo._number(real.left)]
+		if real.dps > 0.0:
+			words.append("%s al secondo" % TechniqueInfo._number(real.dps))
+		_check(words.all(func(word: String) -> bool: return listed.has(word) and aimed.has(word)) and _near(presented, real.damage), "%s con %s: lista, mira e presentazione scrivono i numeri del lancio" % [move.display_name, _gem_file(case[2]).display_name], [words, listed, aimed, presented])
 
 
 # Le gemme vere arrivano alla raffica del passo L4.

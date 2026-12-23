@@ -175,7 +175,8 @@ func on_links_hit(count: int, point: Vector2) -> void:
 	for shot: LinkShot in _shots:
 		if shot.ran:
 			_shots.erase(shot)
-			_say("%d LEGATI" % count, links_config.thread_color)
+			# Chi è preso oltre il massimo dei fili non è legato.
+			_say("%d LEGATI" % mini(count, links_config.max_links), links_config.thread_color)
 			_flash_from = point
 			_flash_age = 0.0
 			_flash_web = web(_real)

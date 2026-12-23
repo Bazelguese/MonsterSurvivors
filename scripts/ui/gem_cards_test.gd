@@ -16,7 +16,7 @@ const SHARES_ON: Array[float] = [0.0, 0.25, 0.15, 0.09, 0.06, 0.09, 0.09, 0.15, 
 const SHARES_OFF: Array[float] = [0.0, 0.25, 0.15, 0.09, 0.09, 0.15, 0.09, 0.18, 0.0]
 const DRAWS: int = 2000
 const TOLERANCE: float = 0.02
-const EXPECTED: int = 49
+const EXPECTED: int = 54
 
 var _progression: ProgressionSystem
 var _screen: LevelUpScreen
@@ -67,6 +67,7 @@ func _run() -> void:
 	await _check_stale_other_ways()
 	await _check_signature_gem()
 	await _check_debug_key()
+	await _check_upgrade_numbers()
 	_finish("Colpi legati, le carte gemma", EXPECTED)
 
 
@@ -587,6 +588,37 @@ func _check_debug_key() -> void:
 	await _key(KEY_F9)
 	_check(_squad._technique_gems == gems, "coi colpi legati spenti nemmeno")
 	turn_on(_game, CONFIG)
+
+
+# La carta di un potenziamento su una mossa con la gemma: "prima ▶ dopo" sono il
+# danno e la ricarica che la mossa ha davvero quando parte.
+func _check_upgrade_numbers() -> void:
+	_hurry()
+	_enemies(_ring(_at(6.0), 3))
+	var real: Array[Dictionary] = []
+	_squad.technique_launched.connect(func(slot: int, live: TechniqueData, _o: Vector2, _a: Vector2, _b: Vector2) -> void:
+		real.append({damage = _progression._move_number("damage", live.damage), cooldown = _progression._move_number("cooldown", _squad._cooldown_left[slot])}))
+	for id: MoveGemData.Id in [GEM.STUBBORN, GEM.RELAY, GEM.FOURTH, GEM.LONG_THREAD, GEM.DOUBLE_KNOT]:
+		_give(0, [FLARE])
+		_squad.set_gem(_index(0, FLARE), _gem_file(id))
+		var wrong: Array = []
+		var cards: int = 0
+		for kind: MoveUpgradeData in _progression.squad_config.move_upgrades.kinds:
+			for property: String in ["damage", "cooldown"]:
+				if not kind.properties.has(property):
+					continue
+				cards += 1
+				var card: CardData = CardData.upgrade_card(FLARE, kind.id, 0)
+				card.upgrade_times = 1
+				var row: PackedStringArray = _progression.facts_of(card).rows[0]
+				real.clear()
+				await _burst([[FLARE, _at(6.0)]])
+				_progression.card_applied.emit(card)
+				await _frames(2)
+				await _burst([[FLARE, _at(6.0)]])
+				if row[1] != real[0][property] or row[2] != real[1][property]:
+					wrong.append([row, real.map(func(launch: Dictionary) -> String: return launch[property])])
+		_check(wrong.is_empty() and cards == 2, "potenziamento su una mossa con %s: la carta dice il danno e la ricarica veri" % _gem_file(id).display_name, wrong)
 
 
 # --- Le schermate -----------------------------------------------------------------

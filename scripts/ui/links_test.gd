@@ -27,6 +27,7 @@ const FAIRY_RING: TechniqueData = preload("res://data/moves/nature/fairy_ring.tr
 const BRAMBLE_PATCH: TechniqueData = preload("res://data/moves/nature/bramble_patch.tres")
 const TRIPWIRE: TechniqueData = preload("res://data/moves/metal/tripwire.tres")
 const THIRD_EYE: TechniqueData = preload("res://data/moves/signatures/third_eye.tres")
+const HUMMINGBIRD: MonsterData = preload("res://data/monsters/colibri_vortice.tres")
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
 
 ## Specialista? No: Stratega (X), tre mostri.
@@ -34,7 +35,7 @@ const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const HP: float = 1000000.0
 const WAIT_LIMIT: float = 8.0
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED_CHECKS: int = 90
+const EXPECTED_CHECKS: int = 93
 
 var _game: Node
 var _time: TimeSystem
@@ -143,6 +144,8 @@ func _run() -> void:
 	await _check_tally()
 	await _check_interruptions()
 	await _check_falls()
+	_check_cap_shown()
+	await _check_meters()
 	await _check_off()
 	_finish("Colpi legati, la raffica", EXPECTED_CHECKS)
 
@@ -673,13 +676,48 @@ func _check_shots() -> void:
 	_check(_shots.all(func(shot: LinkShot) -> bool: return shot.gem == null and not shot.double_hit and shot.landing == 0.0), "ancora niente gemme")
 	_check(_shots[0].point.is_equal_approx(_launches[0].origin) and _shots[2].point.is_equal_approx(_launches[2].origin), "il centro di una senza mira è il mostro")
 	var wire: Vector2 = (_at(6.0) - _launches[1].a).normalized() * _live(TRIPWIRE).attack_range
-	_check(_shots[1].point.is_equal_approx(_launches[1].a + wire * 0.6), "quello di una linea è verso il fondo di dove si è mirato", _shots[1].point)
+	_check(_shots[1].point.is_equal_approx(_launches[1].a + wire * 0.5), "quello di una linea è a metà di dove si è mirato, come per chi colpisce", _shots[1].point)
 	# Dove atterra lo scatto verso il domatore, e il primo del lampo.
 	_give(0, [RIPOSTE])
 	_give(1, [load("res://data/moves/lightning/forked_lightning.tres")])
 	_give(2, [POWDER_KEG])
 	await _burst([[RIPOSTE, _at(6.0)], [_squad._technique_sources[_slot(load("res://data/moves/lightning/forked_lightning.tres"))], _at(6.0)], [POWDER_KEG, _at(6.0)]], 1.2)
 	_check(range(3).all(func(k: int) -> bool: return _shots[k].point.is_equal_approx(_launches[k].a)), "scatto al domatore, lampo e cerchio: dove colpiscono", _shots.map(func(shot: LinkShot) -> Vector2: return shot.point))
+
+
+# Una mossa ingrandita può prenderne più di quanti si legano: la scritta no.
+func _check_cap_shown() -> void:
+	var view: LinkView = _game.get_node("LinkView")
+	var shot: LinkShot = LinkShot.new()
+	shot.ran = true
+	view.clear()
+	view.on_link_shot_started(shot)
+	view.on_links_hit(113, _at(0.0))
+	_check(view.pop_text() == "%d LEGATI" % CONFIG.max_links, "la scritta non dice più legati del massimo", view.pop_text())
+	view.clear()
+
+
+# Con Chiusura un attacco base corre lungo i fili, ma resta un colpo solo per
+# Ardore (furetto) e Battito (colibrì).
+func _check_meters() -> void:
+	_give(1, [GROUND_POUND])
+	_enemies(_ring(_at(6.0), 6))
+	await _burst([[GROUND_POUND, _at(6.0)]], 1.2)
+	_check_meter(0, _squad.ardor_of, _squad._set_ardor, _squad.monsters[0].ardor_per_thrust, "una stoccata del furetto accende l'Ardore una volta sola", func(attack: AttackInfo) -> void:
+		_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[0], _horde._pos[0], 0.05, attack))
+	var before: MonsterData = _squad.monsters[2]
+	_squad.monsters[2] = HUMMINGBIRD
+	_check_meter(2, _squad.heartbeat_of, _squad._set_heartbeat, HUMMINGBIRD.heartbeat_per_needle, "un ago del colibrì alza il Battito una volta sola", func(attack: AttackInfo) -> void:
+		_horde.hit_first_enemy(_horde._pos[0], 0.05, attack))
+	_squad.monsters[2] = before
+
+
+func _check_meter(monster: int, meter: Callable, reset: Callable, step: float, what: String, strike: Callable) -> void:
+	reset.call(monster, 0.0)
+	var from: float = meter.call(monster)
+	var life: float = _horde._hp[3]
+	strike.call(_squad._base_attack(monster, _squad.monsters[monster]))
+	_check(_horde._closer_on and _horde._linked().size() == 6 and _horde._hp[3] < life and _near(meter.call(monster) - from, step), "Chiusura: " + what, [from, meter.call(monster), step])
 
 
 # Un livello che arriva proprio col colpo non si perde.

@@ -20,12 +20,13 @@ const STATE_WORDS: Dictionary = {
 ## element: l'elemento della mossa in mano a chi la usa (element_in), per le
 ## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
 ## stato detto è il suo, non quello del file (null = quello del file).
-static func describe(technique: TechniqueData, element: TypeData = null) -> String:
+## gem: la gemma sulla mossa, che cambia danno e ricarica (null = nessuna).
+static func describe(technique: TechniqueData, element: TypeData = null, gem: MoveGemData = null) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	if technique.damage > 0.0:
-		parts.append("Danno %s" % _number(technique.damage))
+		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
-		parts.append("%s al secondo" % _number(technique.damage_per_second))
+		parts.append("%s al secondo" % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
 	match technique.effect:
 		TechniqueData.Effect.STUN:
 			parts.append("stordisce %s s" % _number(technique.stun_seconds))
@@ -304,7 +305,7 @@ static func describe(technique: TechniqueData, element: TypeData = null) -> Stri
 		parts.append("colpisce chi ha meno vita")
 	if technique.wire_cross_degrees > 0.0:
 		parts.append("due fili incrociati")
-	parts.append("ricarica %s s" % _number(technique.cooldown))
+	parts.append("ricarica %s s" % _number(technique.cooldown * LinkRules.gem_factor(gem, "cooldown")))
 	return " · ".join(parts)
 
 

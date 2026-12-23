@@ -360,10 +360,11 @@ func _taken(move: TechniqueData) -> Dictionary:
 	return _squad_upgrades[k] if k >= 0 and k < _squad_upgrades.size() else {}
 
 
-# La gemma della mossa del mostro che evolve (null se non ne ha).
+# La gemma della mossa del mostro che evolve (null se non ne ha, o coi colpi
+# legati spenti).
 func _gem(move: TechniqueData) -> MoveGemData:
 	var k: int = MoveChoice.index_of(move, _monster, _squad_files, _squad_owner_slots)
-	return _squad_gems[k] if k >= 0 and k < _squad_gems.size() else null
+	return _squad_gems[k] if links_config != null and k >= 0 and k < _squad_gems.size() else null
 
 
 func _upgrades() -> MoveUpgradesConfig:
@@ -420,7 +421,7 @@ func _show_signature_page() -> void:
 			blocked = "Già scelta per un'altra firma"
 			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, move.display_name, element_name])
 		else:
-			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element)], MoveChoice.notes(move, links_config, _gem(move))])).strip_edges())
+			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element, _gem(move))], MoveChoice.notes(move, links_config, _gem(move))])).strip_edges())
 		_cards.add_child(_slot_card(k, element, blocked, false))
 	_fit_slots()
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name

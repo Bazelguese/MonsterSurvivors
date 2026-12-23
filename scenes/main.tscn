@@ -979,6 +979,7 @@ script = ExtResource("duel_announce")
 [connection signal="link_preview_changed" from="Horde" to="TechniqueWheel" method="on_link_preview_changed"]
 [connection signal="link_preview_changed" from="Horde" to="FocusCutIn" method="on_link_preview_changed"]
 [connection signal="technique_gems_changed" from="Squad" to="FocusCutIn" method="on_technique_gems_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="AimPreview" method="on_technique_gems_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="LinkView" method="on_focus_changed"]
 [connection signal="link_positions_changed" from="Horde" to="LinkView" method="on_link_positions_changed"]
 [connection signal="link_shot_started" from="Squad" to="LinkView" method="on_link_shot_started"]

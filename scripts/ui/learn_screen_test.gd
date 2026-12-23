@@ -66,6 +66,7 @@ func _ready() -> void:
 	await _check_offer()
 	await _check_replace()
 	await _check_links()
+	await _check_gem_numbers()
 	print("Schermata della mossa: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -327,6 +328,37 @@ func _check_links() -> void:
 	await _settle()
 	await _press_key(KEY_ESCAPE)
 	_check_longest_notes()
+
+
+# Danno e ricarica delle mosse che ha, col prezzo della gemma: nella lista e
+# nelle fasce di "quale mossa lascia".
+func _check_gem_numbers() -> void:
+	var last: int = _moves.size() - 1
+	for id: MoveGemData.Id in [MoveGemData.Id.RELAY, MoveGemData.Id.STUBBORN, MoveGemData.Id.FOURTH, MoveGemData.Id.LONG_THREAD, MoveGemData.Id.DOUBLE_KNOT]:
+		var gem: MoveGemData = LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == id)[0]
+		var gems: Array[MoveGemData] = []
+		gems.resize(_moves.size())
+		gems[last] = gem
+		_screen.on_technique_gems_changed(gems)
+		_offer(0, 0)
+		await _frames(2)
+		var move: TechniqueData = _moves[last]
+		var taken: Dictionary = _screen._taken(move)
+		var harm: String = "damage" if move.damage > 0.0 else "damage_per_second"
+		var words: PackedStringArray = PackedStringArray([
+			ChoiceFacts.number(float(move.get(harm)) * MoveChoice.factor(harm, taken, _screen.move_upgrades) * gem.damage_multiplier),
+			"%s s" % ChoiceFacts.number(move.cooldown * MoveChoice.factor("cooldown", taken, _screen.move_upgrades) * gem.cooldown_multiplier)])
+		var line: String = _screen.owned_lines()[last]
+		_screen.on_replace_offered()
+		await _frames(2)
+		var rows: Array[PackedStringArray] = (_screen.get("_move_buttons")[last] as ChoiceCard).facts.rows
+		_check(rows[0][2] == words[0] and rows[1][2] == words[1] and line.contains(" %s · " % words[0]) and line.ends_with(" " + words[1]), "%s: %s e %s, nella lista e nella fascia (%s | %s, %s)" % [gem.display_name, words[0], words[1], line, rows[0][2], rows[1][2]])
+	_screen.on_learning_changed(false)
+	# Chi fa danno subito e nel tempo dice il secondo nella frase.
+	var lava: TechniqueData = load("res://data/moves/fire/lava_flow.tres")
+	var relay: MoveGemData = LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == MoveGemData.Id.RELAY)[0]
+	var sentence: String = MoveChoice.slot_facts(lava, lava.type, "", {}, null, LINKS, relay).sentence
+	_check(sentence.begins_with("%s al secondo" % ChoiceFacts.number(lava.damage_per_second * relay.damage_multiplier)), "Lava Flow con Staffetta: anche il danno al secondo della frase (%s)" % sentence)
 
 
 func _double(second: MoveCharacterData) -> MoveGemData:

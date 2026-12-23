@@ -144,6 +144,20 @@ static func cost(base: float, repeat_cost: float, share: float, repeat: int, gem
 	return price(base, repeat_cost, share, 0 if waives_repeat(gems, place) else repeat, gem_cost(gems, place))
 
 
+## Per quanto la gemma moltiplica un numero della mossa: danno e danno al
+## secondo, o ricarica. L'unico posto dove si legge questo prezzo: lo usano il
+## lancio e chi scrive i numeri.
+static func gem_factor(gem: MoveGemData, property: String) -> float:
+	if gem == null:
+		return 1.0
+	match property:
+		"damage", "damage_per_second":
+			return gem.damage_multiplier
+		"cooldown":
+			return gem.cooldown_multiplier
+	return 1.0
+
+
 ## Le gemme che a questa mossa servono: niente di inutile né di gratis.
 static func useful_gems(move: TechniqueData, config: LinksConfig) -> Array[MoveGemData]:
 	var harms: bool = move.damage > 0.0 or move.damage_per_second > 0.0

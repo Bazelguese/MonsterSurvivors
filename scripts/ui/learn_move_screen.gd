@@ -431,10 +431,11 @@ func _taken(move: TechniqueData) -> Dictionary:
 	return _squad_upgrades[k] if k >= 0 and k < _squad_upgrades.size() else {}
 
 
-# La gemma della mossa di questo mostro (null se non ne ha).
+# La gemma della mossa di questo mostro (null se non ne ha, o coi colpi legati
+# spenti).
 func _gem(move: TechniqueData) -> MoveGemData:
 	var k: int = MoveChoice.index_of(move, _monster, _squad_files, _squad_owner_slots)
-	return _squad_gems[k] if k >= 0 and k < _squad_gems.size() else null
+	return _squad_gems[k] if links_config != null and k >= 0 and k < _squad_gems.size() else null
 
 
 # Quante carte ha preso la mossa (potenziamenti e alterazioni).
@@ -444,11 +445,11 @@ func _upgrade_times(move: TechniqueData) -> int:
 
 # Danno (o danno al secondo) e ricarica di una mossa: [etichetta, valore].
 func _numbers(move: TechniqueData) -> Array[PackedStringArray]:
-	return MoveChoice.numbers(move, _taken(move), move_upgrades)
+	return MoveChoice.numbers(move, _taken(move), move_upgrades, _gem(move))
 
 
 func _numbers_line(move: TechniqueData) -> String:
-	return MoveChoice.numbers_line(move, _taken(move), move_upgrades)
+	return MoveChoice.numbers_line(move, _taken(move), move_upgrades, _gem(move))
 
 
 # I fatti della scheda della mossa nuova.

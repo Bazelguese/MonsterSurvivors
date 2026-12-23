@@ -441,6 +441,8 @@ Delle mosse che colpiscono più volte (fuoco a terra, piogge) corre lungo i fili
 
 Se una mossa esce dalla coda (il mostro va KO o si cambia con la riserva), i posti si ricontano su quelle rimaste.
 
+Perno, Linfa e Chiusura agiscono sui nemici già legati anche con una mossa che di suo non colpisce (scudi, esche, potenziamenti): il centro di Perno è il punto mirato.
+
 **I limiti:**
 
 - Una mossa non diventa mai più di **2,2 volte** la sua misura fuori dalla raffica (carte comprese), contando insieme caratteri e potenziamenti "Raffica". Linee e coni si allungano della metà di quanto si allargano.
@@ -463,6 +465,8 @@ Se una mossa esce dalla coda (il mostro va KO o si cambia con la riserva), i pos
 - **Una sola per mossa:** una nuova prende il posto della vecchia. Non conta fra i 3 tipi di potenziamento.
 - **Non si sposta.** Resta sulla mossa quando il mostro evolve o va in riserva; si perde se la mossa viene sostituita o se il mostro lascia la squadra. La schermata lo dice prima di scegliere.
 - **"Non costa Focus" vuol dire zero,** anche a barra vuota: niente costo in più per lo stesso mostro né per la gemma.
+- **Quarta corda** toglie il costo in più per lo stesso mostro solo alle mosse confermate dopo di lei.
+- **Specchio** copia solo il carattere fisso della mossa prima, non quello aggiunto da Doppia natura; se è la prima della coda non fa niente.
 - **Togliendo una mossa dalla coda** torna quello che si era pagato. Se si toglie Staffetta dopo che ha regalato la mossa seguente, torna solo quello che avanza. Se si toglie Quarta corda con quattro mosse in coda, le altre tre restano (deciso con Davide il 2026-12-22). Se il mostro va KO il Focus è perso, come sempre.
 
 **Cosa si vede:**

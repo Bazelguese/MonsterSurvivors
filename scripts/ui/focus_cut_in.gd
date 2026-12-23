@@ -185,7 +185,7 @@ func shown_marks(index: int) -> Dictionary:
 
 # Quanto danno resta col prezzo della gemma (Testarda, Staffetta).
 func _gem_damage(slot: int) -> float:
-	return _gems[slot].damage_multiplier if links_config != null and slot < _gems.size() and _gems[slot] != null else 1.0
+	return LinkRules.gem_factor(_gems[slot], "damage") if links_config != null and slot < _gems.size() else 1.0
 
 
 ## I numeri della scheda numero index della presentazione: "focus" (-1 = non

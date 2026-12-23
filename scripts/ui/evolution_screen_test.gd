@@ -218,3 +218,15 @@ func _check_links() -> void:
 	ok = ok and _fit(cards) and cards[3].facts.summary().contains("GEMMA PERSA") and cards[3].facts.summary().contains(LINKS.gems[1].display_name) and not cards[2].facts.summary().contains("GEMMA")
 	_check(ok, "quale mossa lascia: carattere su ogni fascia, \"GEMMA PERSA\" su quella con la gemma, tutte sopra la striscia")
 	_check(_screen.poster().shown_detail().contains(line), "e il poster ricorda il carattere della firma che entra")
+	# I numeri della mossa che lascia, col prezzo della sua gemma.
+	var plain: Array[PackedStringArray] = MoveChoice.numbers(_moves[3], _screen._taken(_moves[3]), _screen._upgrades())
+	var priced: Array = []
+	for id: MoveGemData.Id in [MoveGemData.Id.RELAY, MoveGemData.Id.LONG_THREAD]:
+		gems[3] = LINKS.gems.filter(func(g: MoveGemData) -> bool: return g.id == id)[0]
+		_screen.on_technique_gems_changed(gems)
+		_screen._show_signature_page()
+		var rows: Array[PackedStringArray] = _screen.shown_choice_cards()[3].facts.rows
+		priced.append([rows[0][2], rows[1][2]])
+	var damage: float = plain[0][1].to_float()
+	var recharge: float = plain[1][1].to_float()
+	_check(absf(priced[0][0].to_float() - damage * 0.5) <= 0.1 and priced[0][1] == plain[1][1] and priced[1][0] == plain[0][1] and absf(priced[1][1].to_float() - recharge * 1.5) <= 0.1, "con Staffetta metà danno, con Filo lungo ricarica una volta e mezza (%s, senza %s)" % [priced, plain])

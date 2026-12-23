@@ -936,8 +936,8 @@ func facts_of(card: CardData) -> ChoiceFacts:
 
 
 # Potenziamento di una mossa: il numero (o i due numeri) che cresce, dal
-# valore che la mossa ha adesso in campo, e le tacche di quel tipo; per
-# un'alterazione la sua frase e quanti tipi la mossa ha già.
+# valore che la mossa ha adesso in campo (gemma compresa), e le tacche di quel
+# tipo; per un'alterazione la sua frase e quanti tipi la mossa ha già.
 func _upgrade_facts(card: CardData, facts: ChoiceFacts) -> void:
 	var move: TechniqueData = card.technique
 	if move == null or squad_config == null or squad_config.move_upgrades == null:
@@ -966,11 +966,12 @@ func _upgrade_facts(card: CardData, facts: ChoiceFacts) -> void:
 	var times: int = maxi(card.upgrade_times, 1)
 	var ratio: float = kind.factor(times) / kind.factor(times - 1)
 	var live: TechniqueData = _live_of(card.monster, move)
+	var gem: MoveGemData = _gem_on(card.monster, move) if links_config != null else null
 	facts.subtitle = kind.card_name.left(1).to_upper() + kind.card_name.substr(1)
 	for property: String in kind.properties:
 		if facts.rows.size() >= MAX_FACT_ROWS or not property in live or absf(float(live.get(property))) <= 0.0:
 			continue
-		var before: float = float(live.get(property))
+		var before: float = float(live.get(property)) * LinkRules.gem_factor(gem, property)
 		facts.add_row(MOVE_NUMBER_NAMES.get(property, kind.display_name.to_upper()), _move_number(property, before), _move_number(property, before * ratio),
 				kind.percent_text(1) if facts.rows.is_empty() else "")
 	facts.set_pips("QUESTO TIPO", times - 1, 1, kind.max_times)

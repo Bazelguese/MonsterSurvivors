@@ -3893,6 +3893,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - **Alleggerito.** A ogni colpo l'orda ricontava tutti i nemici per sapere quanti sono legati; ora solo se può essere cambiato (prima, coi due attacchi, era circa +5%).
 - **Da sapere.** La partita automatica mira al gruppo più fitto e non cerca i legati: i suoi numeri dicono che il sistema regge, non quanto rende a chi lo usa bene. Con l'orda fittissima una mossa ingrandita ha preso 113 nemici in un colpo: i fili sono al massimo 20, gli altri erano nell'area.
+- **Corretto dopo il controllo finale.** Danno e ricarica scritti (lista del Focus, mira, mosse che il mostro ha, carta di un potenziamento) ora contano il prezzo della gemma; con Chiusura un attacco base vale un colpo solo per Ardore e Battito; "N LEGATI" non supera 20; il centro di una linea che non colpisce è a metà, come per le altre. In `DESIGN.md` tre regole che mancavano (Quarta corda, Specchio, Perno/Linfa/Chiusura).
 - **Aperto.** Il giudizio di Davide giocando: se viene voglia di provare combinazioni, se l'ordine si sente, i due suoni, i colori. Gli fps sul suo PC. Tutti i numeri sono segnaposto (`data/config/links.tres`).
 
 ## 2026-12-22 — Canyon, K1b: il contorno, secondo giro di revisione

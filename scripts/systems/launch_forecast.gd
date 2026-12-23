@@ -5,6 +5,9 @@ extends RefCounted
 ## lo usano l'orda, per contare chi si prende, e la mira, per la misura vera.
 ## Le funzioni static sono regole che usano anche i lanci veri.
 
+## Il centro di linee e coni: a metà, come quello che usa l'orda per chi colpisce.
+const AIMED_SHARE: float = 0.5
+
 ## Il posto della mossa nell'elenco della Squadra.
 var slot: int = -1
 ## Chi la lancia, e da dove (se intanto le sue mosse in coda non lo spostano).
@@ -79,7 +82,7 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, all_
 ## Il punto mirato di un lancio (points = i suoi due punti veri): il centro delle
 ## mosse che non colpiscono (Perno).
 static func aimed_point(points: PackedVector2Array) -> Vector2:
-	return points[0].lerp(points[1], 0.6)
+	return points[0].lerp(points[1], AIMED_SHARE)
 
 
 ## Dove arriva il mostro che ha lanciato la mossa da a a b (at se non lo sposta).

@@ -3467,14 +3467,12 @@ func _give_back(place: int) -> void:
 
 # Quanto dura in più la ricarica della tecnica per la sua gemma (1 = niente).
 func _gem_recharge(slot: int) -> float:
-	var gem: MoveGemData = _gem_of(slot)
-	return gem.cooldown_multiplier if gem != null else 1.0
+	return LinkRules.gem_factor(_gem_of(slot), "cooldown")
 
 
 # Quanto danno fa la tecnica con la sua gemma (1 = tutto).
 func _gem_damage(slot: int) -> float:
-	var gem: MoveGemData = _gem_of(slot)
-	return gem.damage_multiplier if gem != null else 1.0
+	return LinkRules.gem_factor(_gem_of(slot), "damage")
 
 
 ## Da collegare al segnale forecast_requested dei fili (LinkView): come

@@ -189,7 +189,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		return
 	var outer: Strike = _begin(attack)
 	super(shape, a, b, size, attack)
-	var center: Vector2 = a if shape == TechniqueData.Shape.CIRCLE else (a + b) * 0.5
+	var center: Vector2 = a if shape == TechniqueData.Shape.CIRCLE else a.lerp(b, LaunchForecast.AIMED_SHARE)
 	_after_strike(shape, a, b, size, attack, center)
 	var echoes: Dictionary = _strike_now.echoes
 	_end(outer)
@@ -386,7 +386,8 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.can_react = attack.can_react
 	along.burn_grows = attack.burn_grows
 	along.burn_growth_steps = attack.burn_growth_steps
-	along.counts_struck = attack.counts_struck
+	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
+	along.counts_struck = attack.counts_struck and attack.technique != null
 	along.max_hp_share = attack.max_hp_share
 	along.elite_max_hp_share = attack.elite_max_hp_share
 	# Prende proprio loro: niente scelta del bersaglio, salti o punta.
@@ -820,7 +821,7 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 	if move.effect in [TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER]:
 		hole = size * move.ring_hole
 	for k: int in range(0, pieces.size(), 2):
-		var center: Vector2 = pieces[k] if shape == circle else (pieces[k] + pieces[k + 1]) * 0.5
+		var center: Vector2 = pieces[k] if shape == circle else pieces[k].lerp(pieces[k + 1], LaunchForecast.AIMED_SHARE)
 		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY
 		strikes.append([_chosen_in(move, shape, pieces[k], pieces[k + 1], size) if single else _in_area(shape, pieces[k], pieces[k + 1], size, hole), center])
 	return strikes

@@ -136,6 +136,8 @@ var _aim_b: Vector2 = Vector2.ZERO
 var _ghost_sent: bool = false
 var _ghost_a: Vector2 = Vector2.ZERO
 var _ghost_b: Vector2 = Vector2.ZERO
+# Colpi legati: la gemma di ogni tecnica (vuoto = nessuna).
+var _gems: Array[MoveGemData] = []
 # Colpi legati: le mosse in coda e quella mirata come partirebbero (slot ->
 # copia della Squadra), e le stesse alla misura vera (slot -> copia cresciuta).
 var _planned: Dictionary = {}
@@ -290,8 +292,14 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 			_queued.erase(slot)
 
 
+## Da collegare al segnale technique_gems_changed della squadra: danno e ricarica
+## scritti nel riquadro tengono conto del prezzo della gemma.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_gems = gems
+
+
 ## Da collegare al segnale link_forecast_changed della squadra.
-func on_link_forecast_changed(moves: Array[TechniqueData], _gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
+func on_link_forecast_changed(moves: Array[TechniqueData], _link_gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
 	_planned.clear()
 	_grown.clear()
 	_reach.clear()
@@ -584,7 +592,7 @@ func card_lines() -> Array:
 	lines.append(["%s  ·  %s" % [owner_name.to_upper(), technique.type.display_name.to_upper()], 18, tint.darkened(0.4)])
 	# La riga dei dati va a capo tra un dato e l'altro se non ci sta.
 	var row: String = ""
-	for part: String in TechniqueInfo.describe(technique).split(" · ", false):
+	for part: String in _detail_of(technique).split(" · ", false):
 		var longer: String = part if row == "" else row + " · " + part
 		if row != "" and small.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > note_width - 60.0:
 			lines.append([row, 19, ElectricUi.style().black])
@@ -653,7 +661,9 @@ func _draw_card(_camera: Camera3D) -> void:
 # Una riga con quello che fa la tecnica (la scrive TechniqueInfo, condivisa
 # con la lista del Focus); resta qui perché la usano anche le scene di prova.
 func _detail_of(technique: TechniqueData) -> String:
-	return TechniqueInfo.describe(technique)
+	var slot: int = _techniques.find(technique)
+	var gem: MoveGemData = _gems[slot] if links_config != null and slot >= 0 and slot < _gems.size() else null
+	return TechniqueInfo.describe(technique, null, gem)
 
 
 func _number(value: float) -> String:

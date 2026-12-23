@@ -49,22 +49,23 @@ static func factor(property: String, taken: Dictionary, upgrades: MoveUpgradesCo
 	return result
 
 
-## Danno (o danno al secondo) e ricarica di una mossa: [etichetta, valore].
-static func numbers(move: TechniqueData, taken: Dictionary = {}, upgrades: MoveUpgradesConfig = null) -> Array[PackedStringArray]:
+## Danno (o danno al secondo) e ricarica di una mossa, col prezzo della sua gemma
+## (null = nessuna): [etichetta, valore].
+static func numbers(move: TechniqueData, taken: Dictionary = {}, upgrades: MoveUpgradesConfig = null, gem: MoveGemData = null) -> Array[PackedStringArray]:
 	var rows: Array[PackedStringArray] = []
 	if move.damage > 0.0:
-		rows.append(PackedStringArray(["DANNO", ChoiceFacts.number(move.damage * factor("damage", taken, upgrades))]))
+		rows.append(PackedStringArray(["DANNO", ChoiceFacts.number(move.damage * factor("damage", taken, upgrades) * LinkRules.gem_factor(gem, "damage"))]))
 	elif move.damage_per_second > 0.0:
-		rows.append(PackedStringArray(["DANNO AL SECONDO", ChoiceFacts.number(move.damage_per_second * factor("damage_per_second", taken, upgrades))]))
+		rows.append(PackedStringArray(["DANNO AL SECONDO", ChoiceFacts.number(move.damage_per_second * factor("damage_per_second", taken, upgrades) * LinkRules.gem_factor(gem, "damage_per_second"))]))
 	if move.cooldown > 0.0:
-		rows.append(PackedStringArray(["RICARICA", "%s s" % ChoiceFacts.number(move.cooldown * factor("cooldown", taken, upgrades))]))
+		rows.append(PackedStringArray(["RICARICA", "%s s" % ChoiceFacts.number(move.cooldown * factor("cooldown", taken, upgrades) * LinkRules.gem_factor(gem, "cooldown"))]))
 	return rows
 
 
 ## Gli stessi numeri su una riga: "DANNO 12 · RICARICA 7 s".
-static func numbers_line(move: TechniqueData, taken: Dictionary = {}, upgrades: MoveUpgradesConfig = null) -> String:
+static func numbers_line(move: TechniqueData, taken: Dictionary = {}, upgrades: MoveUpgradesConfig = null, gem: MoveGemData = null) -> String:
 	var parts: PackedStringArray = PackedStringArray()
-	for row: PackedStringArray in numbers(move, taken, upgrades):
+	for row: PackedStringArray in numbers(move, taken, upgrades, gem):
 		parts.append("%s %s" % [row[0], row[1]])
 	return " · ".join(parts)
 
@@ -74,16 +75,17 @@ static func numbers_line(move: TechniqueData, taken: Dictionary = {}, upgrades: 
 ## può: allora dice quante carte si perdono). Coi colpi legati (links) c'è il
 ## carattere e, se la mossa ha la gemma gem, la riga che dice che si perde.
 static func slot_facts(move: TechniqueData, element: TypeData, blocked: String, taken: Dictionary, upgrades: MoveUpgradesConfig, links: LinksConfig = null, gem: MoveGemData = null) -> ChoiceFacts:
+	var priced: MoveGemData = gem if links != null else null
 	var facts: ChoiceFacts = ChoiceFacts.new()
 	facts.tag = blocked.to_upper() if blocked != "" else "LASCIA IL POSTO"
 	facts.who = element.display_name if element != null else ""
 	facts.title = move.display_name
-	for row: PackedStringArray in numbers(move, taken, upgrades):
+	for row: PackedStringArray in numbers(move, taken, upgrades, priced):
 		facts.add_row(row[0], "", row[1])
 	if blocked == "":
 		facts.add_row("CARTE PERSE", "", str(card_count(taken)))
-	if links != null and gem != null:
+	if priced != null:
 		facts.add_row("GEMMA PERSA" if blocked == "" else "GEMMA", "", gem.display_name)
-	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
+	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element, priced))
 	facts.duel = notes(move, links)
 	return facts

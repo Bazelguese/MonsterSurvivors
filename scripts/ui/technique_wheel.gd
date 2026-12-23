@@ -1095,7 +1095,7 @@ func footer_texts() -> Array[Array]:
 		pieces.append([MoveChoice.character_line(technique, links_config, _gem_of(slot)), small, FOOTER_NOTE_SIZE, Rect2(rect.position.x + inset.x, top, width, note)])
 		top += note + 4.0
 	var bottom: float = minf(top + small.get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES, rect.end.y)
-	pieces.append([TechniqueInfo.describe(technique), small, FOOTER_TEXT_SIZE, Rect2(rect.position.x + inset.x, top, width, bottom - top)])
+	pieces.append([TechniqueInfo.describe(technique, null, _gem_of(slot)), small, FOOTER_TEXT_SIZE, Rect2(rect.position.x + inset.x, top, width, bottom - top)])
 	return pieces
 
 
