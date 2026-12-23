@@ -234,8 +234,8 @@ func on_learning_changed(active: bool) -> void:
 	_refresh_speed()
 
 
-## Da collegare al segnale choice_changed dei premi delle roccaforti (mappa delle
-## zone): mentre si sceglie il gioco è fermo.
+## Da collegare al segnale choice_changed dei premi delle roccaforti e della tana
+## (mappa delle zone; mai aperti insieme): mentre si sceglie il gioco è fermo.
 func on_prize_changed(active: bool) -> void:
 	_prize = active
 	_refresh_speed()

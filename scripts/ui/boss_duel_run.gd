@@ -28,6 +28,8 @@ func _ready() -> void:
 	_duel.duel_ending.connect(_on_duel_ending)
 	var setup: DuelSetup = DuelGate.pending if DuelGate.pending != null else fallback_squad
 	DuelGate.pending = null
+	if not setup.back_scene.is_empty():
+		game_scene = setup.back_scene
 	# La musica della partita, con lo strato dell'élite acceso.
 	_sounds.start_run_music()
 	# Tutti gli strati, come alla fine della partita.

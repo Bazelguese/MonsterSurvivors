@@ -12,3 +12,9 @@ extends Resource
 @export var all_out_charge: float = 0.0
 ## La classe del domatore: porta il suo ordine (vuota = DuelConfig.default_class).
 @export var tamer_class: ClassData
+## Quanto è forte il boss rispetto ai suoi dati: vita e danno (la mappa delle zone,
+## dove cresce col tempo; altrove 1).
+@export var boss_life_multiplier: float = 1.0
+@export var boss_damage_multiplier: float = 1.0
+## La scena in cui si torna finito il duello (vuoto = quella di gioco).
+@export_file("*.tscn") var back_scene: String = ""

@@ -1,0 +1,87 @@
+class_name ZonesTrip
+extends Node
+## Il viaggio intero della prova sulla brughiera, coi tasti: si apre la brughiera vera,
+## si liberano due roccaforti, si entra nella tana, si apre il duello col boss a metà
+## forza, si esce e ci si ritrova nella brughiera con la stessa squadra. Sta alla
+## radice, così resta viva quando le scene cambiano: lo lancia ZonesChecks (--only=trip).
+
+const MOOR: String = "res://scenes/tests/test_zones_spike.tscn"
+const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const LONGEST: int = 900
+
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _ready() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	get_tree().change_scene_to_file(MOOR)
+	await _until(func() -> bool: return _now(MOOR))
+	await _frames(5)
+	for code: Key in START_KEYS:
+		await _key(code)
+	await _frames(5)
+	var game: Node = get_tree().current_scene
+	var config: ZonesConfig = (game.get_node("ZonesWar") as ZonesWar).config
+	var squad: Array = (game.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster)
+	(game.get_node("ZonesLair") as ZonesLair).on_stronghold_freed(0)
+	(game.get_node("ZonesLair") as ZonesLair).on_stronghold_freed(1)
+	var tamer: Tamer = game.get_node("Tamer")
+	tamer.global_position = Vector3(config.lair.x, 0.0, config.lair.y)
+	tamer.position_changed.emit(tamer.global_position)
+	await _frames(5)
+	await _key(KEY_E)
+	await _frames(40)
+	await _key(KEY_1)
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_node("BossDuel"))
+	await _frames(10)
+	var opened: bool = get_tree().current_scene.has_node("BossDuel")
+	_check("dalla tana si apre il duello", opened)
+	if opened:
+		var duel: DuelSystem = get_tree().current_scene.get_node("BossDuel/DuelSystem")
+		_check("il boss ha metà della vita", duel._boss_max_hp == roundi(duel.boss.max_hp * config.boss_life.x), "%d" % duel._boss_max_hp)
+		_check("con la squadra della brughiera", duel._setup.fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
+		(get_tree().current_scene.get_node("BossDuel/Ui/DuelHud") as DuelHud).exit_requested.emit()
+		await _until(func() -> bool: return _now(MOOR))
+		await _frames(20)
+		_check("finito il duello si torna nella brughiera", _now(MOOR))
+		var again: Node = get_tree().current_scene
+		_check("e si riparte con la stessa squadra", (again.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
+		_check("con la tana di nuovo chiusa", not (again.get_node("ZonesLair") as ZonesLair).is_open())
+	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
+	get_tree().quit(1 if _failures > 0 or _checks != 6 else 0)
+
+
+func _now(scene: String) -> bool:
+	return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == scene
+
+
+func _until(done: Callable) -> void:
+	for n: int in LONGEST:
+		if done.call():
+			return
+		await get_tree().process_frame
+
+
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _check(what: String, good: bool, detail: String = "") -> void:
+	_checks += 1
+	_failures += 0 if good else 1
+	print("%s %s%s" % ["ok  " if good else "NO  ", what, "" if detail.is_empty() else " (%s)" % detail])

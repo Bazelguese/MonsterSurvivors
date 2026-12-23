@@ -2,11 +2,12 @@ class_name ZonesChecks
 extends Node
 ## I controlli della prova sulla brughiera (docs/PIANO_ZONE.md, prova 1). Si lancia
 ## da scenes/tests/test_zones_checks.tscn, con --headless --fixed-fps 60 e, dopo --:
-## --only=ground|ride|war|guard|draw|prize|growth (senza: tutti), --quit-at-end. Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..10 salva le schermate da guardare.
+## --only=ground|ride|war|guard|draw|prize|growth|lair (senza: tutti), --quit-at-end;
+## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
+## --only=shots --shots=<cartella> --part=0..12 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 8, "prize": 20, "growth": 8, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 8, "prize": 20, "growth": 8, "lair": 20, "shots": 0}
 const MAX_SLOPE: float = 30.0
 const MAX_STEP: float = 1.5
 
@@ -23,6 +24,10 @@ const MAX_STEP: float = 1.5
 @onready var _draw: ZonesDraw = $Main/ZonesDraw
 @onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
 @onready var _screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
+@onready var _lair: ZonesLair = $Main/ZonesLair
+@onready var _lair_screen: ZonesLairScreen = $Main/ZonesLairScreen
+@onready var _run_system: RunSystem = $Main/RunSystem
+@onready var _gate: DuelGate = $Main/DuelGate
 @onready var _time: TimeSystem = $Main/TimeSystem
 @onready var _health: MonsterHealth = $Main/MonsterHealth
 @onready var _evolution: EvolutionSystem = $Main/EvolutionSystem
@@ -45,6 +50,9 @@ func _ready() -> void:
 			_shots = arg.trim_prefix("--shots=")
 		elif arg.begins_with("--part="):
 			_part = int(arg.trim_prefix("--part="))
+	if _only == "trip":
+		get_tree().root.add_child.call_deferred(ZonesTrip.new())
+		return
 	_run.call_deferred()
 
 
@@ -670,6 +678,97 @@ func _feat_done(data: MonsterData, stage: int, level: int) -> Array:
 	return result
 
 
+# --- La tana e il boss ----------------------------------------------------------------------
+
+func _lair_checks() -> void:
+	_disarm()
+	var asked: Array[float] = []
+	_run_system.boss_requested.connect(func(at: float) -> void: asked.append(at))
+	await _put(_config.lair)
+	await _frames(3)
+	_check("con nessuna roccaforte libera la tana è chiusa", not _lair.is_open() and not _lair._prompt and _hud._lair_state() == "Chiusa: libera 2 roccaforti", _hud._lair_state())
+	_war.stronghold_freed.emit(0)
+	await _frames(3)
+	_check("con una resta chiusa", not _lair.is_open() and not _lair._prompt and _hud._lair_state() == "Chiusa: libera una roccaforte", _hud._lair_state())
+	_war.stronghold_freed.emit(1)
+	await _frames(3)
+	_check("con due si apre, e lo si legge", _lair.is_open() and _lair._prompt and _hud._news_more.begins_with("La tana del boss si è aperta"), _hud._news_more)
+	await _put(_config.lair + Vector2(0.0, _config.lair_reach + 1.0))
+	await _frames(3)
+	_check("da fuori non si entra", not _lair._prompt)
+	await _put(_config.lair)
+	await _frames(3)
+	await _key(KEY_E)
+	await _frames(3)
+	_check("E chiede conferma e ferma il gioco", _lair_screen.is_open() and _time.sim_speed == 0.0 and asked.is_empty())
+	var facts: Array = _lair_screen.facts()
+	_check("la conferma dice il boss di adesso e delle 20:00", facts[0].rows[0][2] == "1000" and facts[0].rows[1][2] == "70%" and facts[1].rows[0][2] == "2000" and facts[1].who == "Boss alle 20:00", facts[0].summary())
+	_check("e cosa si lascia indietro", facts[0].sentence == "Lasci indietro una roccaforte da liberare.", facts[0].sentence)
+	_check("con i premi accesi lo dice", ZonesLairScreen._left_behind(1, 2) == "Lasci indietro una roccaforte da liberare e 2 premi accesi." and ZonesLairScreen._left_behind(0, 0).begins_with("Niente"))
+	await _frames(25)
+	await _key(KEY_ESCAPE)
+	await _frames(3)
+	_check("Esc: non si entra e il gioco riparte", not _lair_screen.is_open() and _time.sim_speed == 1.0 and asked.is_empty() and _lair._prompt)
+	# La forza: ferma fino a 8:00, piena a 20:00, a metà strada nel mezzo.
+	var strengths: Array[Vector2] = []
+	for at: float in [0.0, 480.0, 840.0, 1200.0]:
+		_lair.on_run_clock_changed(at, 1200.0)
+		var setup: DuelSetup = _gate.snapshot()
+		strengths.append(Vector2(setup.boss_life_multiplier, setup.boss_damage_multiplier))
+	_check("il boss cresce da 8:00 a 20:00", strengths[0].is_equal_approx(Vector2(0.5, 0.7)) and strengths[1].is_equal_approx(Vector2(0.5, 0.7)) and strengths[2].is_equal_approx(Vector2(0.75, 0.85)) and strengths[3].is_equal_approx(Vector2.ONE), "%s" % [strengths])
+	var heard: PackedStringArray = PackedStringArray()
+	_lair.told.connect(func(what: String, _more: String, _color: Color) -> void: heard.append(what))
+	_lair._elapsed = 470.0
+	_lair._left = 730.0
+	for at: int in range(471, 1200):
+		_lair.on_run_clock_changed(at, 1200.0)
+	_check("ogni avviso una volta sola", heard == PackedStringArray(["Il boss comincia a crescere", "Il boss arriva tra 5 minuti", "Il boss arriva tra un minuto", "Il boss arriva tra 10 secondi"]), ", ".join(heard))
+	_check("il duello torna nella brughiera", _gate.snapshot().back_scene == ZonesTrip.MOOR)
+	_strength_checks()
+	# Si entra davvero.
+	await _key(KEY_E)
+	await _frames(30)
+	await _key(KEY_1)
+	await _frames(3)
+	_check("Entra adesso: la partita chiede il boss", asked.size() == 1 and not _lair_screen.is_open())
+	_check("e da lì la tana non chiede più", not _lair._prompt)
+	# A tempo scaduto il boss arriva da solo.
+	_run_system._over = false
+	_run_system.on_sim_speed_changed(1.0)
+	_run_system._elapsed = _run_system._duration - 0.05
+	await _frames(15)
+	_check("a 20:00 il boss arriva comunque", asked.size() == 2 and is_equal_approx(asked[1], 1200.0), "%s" % [asked])
+
+
+# Nel duello i due moltiplicatori valgono per la vita e per ogni colpo del boss.
+func _strength_checks() -> void:
+	var hits: Array = []
+	for strength: Vector2 in [Vector2.ONE, Vector2(0.5, 0.7)]:
+		var setup: DuelSetup = _gate.snapshot()
+		setup.boss_life_multiplier = strength.x
+		setup.boss_damage_multiplier = strength.y
+		var duel: DuelSystem = DuelSystem.new()
+		duel.config = load("res://data/config/duel.tres")
+		duel.chart = load("res://data/types/chart.tres")
+		duel.boss = _config.boss
+		duel.all_out = load("res://data/config/all_out.tres")
+		add_child(duel)
+		duel.set_process(false)
+		duel.start(setup)
+		var row: PackedInt32Array = PackedInt32Array([duel._boss_max_hp])
+		for attack: BossAttackData in [_config.boss.attacks[0], _config.boss.special]:
+			duel._attack = attack
+			row.append(duel.hit_size(0, 1.0))
+			row.append(duel.hit_size(1, 1.0))
+		hits.append(row)
+		duel.free()
+	_check("nel duello la vita del boss è dimezzata", hits[1][0] * 2 == hits[0][0], "%d e %d" % [hits[0][0], hits[1][0]])
+	_check("i suoi colpi sul domatore fanno il 70%", absf(hits[1][1] - hits[0][1] * 0.7) <= 1.0 and hits[1][1] < hits[0][1], "%d e %d" % [hits[0][1], hits[1][1]])
+	_check("e anche quelli sui mostri", absf(hits[1][2] - hits[0][2] * 0.7) <= 1.0 and hits[1][2] < hits[0][2], "%d e %d" % [hits[0][2], hits[1][2]])
+	_check("e l'attacco speciale", absf(hits[1][3] - hits[0][3] * 0.7) <= 1.0 and hits[1][3] < hits[0][3], "%d e %d" % [hits[0][3], hits[1][3]])
+	_check("altrove il boss resta intero", DuelSetup.new().boss_life_multiplier == 1.0 and DuelSetup.new().boss_damage_multiplier == 1.0 and DuelSetup.new().back_scene.is_empty())
+
+
 # --- Schermate -------------------------------------------------------------------------------
 
 # --part=0..5: una parte alla volta (con lo schermo finto sono lente: si lanciano insieme).
@@ -772,6 +871,31 @@ func _shots_checks() -> void:
 		await _key(KEY_2)
 		await _frames(50)
 		await _shot("premio_mosse_quale")
+	elif _part == 11:
+		await _put(_config.lair + Vector2(0.0, 19.0))
+		_look(Vector2.UP)
+		await _frames(15)
+		await _shot("tana_chiusa")
+		_war.stronghold_freed.emit(0)
+		_war.stronghold_freed.emit(1)
+		await _frames(45)
+		await _shot("tana_si_apre")
+		await _frames(100)
+		await _put(_config.lair + Vector2(0.0, 5.0))
+		_hud._news_left = 0.0
+		await _frames(10)
+		await _shot("tana_aperta")
+		await _key(KEY_M)
+		await _shot("tana_mappa")
+	elif _part == 12:
+		_war.stronghold_freed.emit(0)
+		_war.stronghold_freed.emit(1)
+		_lair.on_run_clock_changed(700.0, 1200.0)
+		await _put(_config.lair)
+		await _frames(5)
+		await _key(KEY_E)
+		await _frames(50)
+		await _shot("tana_conferma")
 	else:
 		_war.debug_set_army(2, 60)
 		var spring: StrongholdData = _config.strongholds[2]

@@ -421,7 +421,7 @@ func start(setup: DuelSetup) -> void:
 	_enraged = false
 	_attack_cursor = 0
 	_lockout_left = 0.0
-	_boss_max_hp = roundi(boss.max_hp)
+	_boss_max_hp = roundi(boss.max_hp * setup.boss_life_multiplier)
 	_boss_hp = _boss_max_hp
 	_tamer_max_hp = setup.tamer_max_hp
 	var entry_hp: int = ceili(_tamer_max_hp * config.entry_min_hp_fraction)
@@ -2445,7 +2445,7 @@ func _side_multiplier() -> float:
 
 # Quanto danno fa il boss (indebolito: meno; corrotto: di più).
 func _boss_dealt_multiplier() -> float:
-	var multiplier: float = 1.0
+	var multiplier: float = _setup.boss_damage_multiplier
 	if _states.has(TypeData.ElementState.WEAKENED):
 		multiplier *= _states.weakened_share
 	if _states.has(TypeData.ElementState.CORRUPTED):

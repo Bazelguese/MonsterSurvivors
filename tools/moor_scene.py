@@ -13,6 +13,8 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
     ("Script", "res://scripts/zones_spike/zones_prize_view.gd", "s_prize_view"), ("Script", "res://scripts/zones_spike/zones_prize_screen.gd", "s_prize_screen"),
+    ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
+    ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Resource", "res://data/config/corruption.tres", "corruption"),
     ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
 ] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize")] \
   + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 6, 9, 12, 13, 14, 15)]
@@ -62,6 +64,30 @@ sim_speed_changed TimeSystem ZonesPrizeView on_sim_speed_changed
 states_changed ZonesPrizes ZonesHud on_prize_states_changed
 prompt_changed ZonesPrizes ZonesHud on_prize_prompt_changed
 told ZonesPrizes ZonesHud on_told
+run_drawn ZonesDraw ZonesLair on_run_drawn
+run_drawn ZonesDraw ZonesLairScreen on_run_drawn
+stronghold_freed ZonesWar ZonesLair on_stronghold_freed
+position_changed Tamer ZonesLair on_tamer_position_changed
+run_clock_changed RunSystem ZonesLair on_run_clock_changed
+states_changed ZonesPrizes ZonesLair on_prize_states_changed
+prompt_changed PactSystem ZonesLair on_pact_prompt_changed
+choosing_changed TimeSystem ZonesLair on_choosing_changed
+scene_changed TimeSystem ZonesLair on_scene_changed
+boss_requested RunSystem ZonesLair on_boss_requested
+run_ended RunSystem ZonesLair on_run_ended
+choice_changed ZonesLair TimeSystem on_prize_changed
+confirm_offered ZonesLair ZonesLairScreen on_confirm_offered
+entered ZonesLairScreen ZonesLair on_entered
+left ZonesLairScreen ZonesLair on_left
+choice_changed ZonesLairScreen Sounds on_squad_choice_changed
+boss_called ZonesLair RunSystem on_boss_called
+strength_changed ZonesLair DuelGate on_boss_strength_changed
+strength_changed ZonesLair ZonesHud on_boss_strength_changed
+opened ZonesLair ZonesLairView on_opened
+opened ZonesLair ZonesHud on_lair_opened
+prompt_changed ZonesLair ZonesHud on_lair_prompt_changed
+told ZonesLair ZonesHud on_told
+sim_speed_changed TimeSystem ZonesLairView on_sim_speed_changed
 squad_chosen SquadSelect ZonesWar on_squad_chosen
 squad_chosen SquadSelect ZonesRide on_squad_chosen
 squad_chosen SquadSelect ZonesHud on_squad_chosen
@@ -151,11 +177,15 @@ out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\n')
 out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
 out.append('[node name="EvolutionSystem" parent="."]\nlevels_config = ExtResource("levels")\n')
 out.append('[node name="ZonesPrizeView" type="Node3D" parent="."]\nscript = ExtResource("s_prize_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
+out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtResource("s_lair_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nlight_material = ExtResource("prize")\n'
+           'rock_material = ExtResource("rocks")\nplug_shapes = Array[Mesh]([ExtResource("rock13"), ExtResource("rock15"), ExtResource("rock14")])\n')
+out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="SquadSelect" parent="."]\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\nconfig = ExtResource("zones")\n'
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
+               + ('corruption = ExtResource("corruption")\n' if script == "s_lair_screen" else "")
                + ('chart = ExtResource("chart")\n' if script == "s_draw" else "")
                + ('stats_config = ExtResource("stats")\nlinks_config = ExtResource("links")\n' if script == "s_prize_screen" else ""))
 for link in LINKS:

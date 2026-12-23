@@ -4,6 +4,9 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## libera, prende i fuggiaschi (con --pact dopo il patto) e passa alla prossima. Usa Focus, carte ed evoluzioni come la partita
 ## automatica normale, con le stesse opzioni. In fondo scrive, per ogni
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
+## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
+## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
 @onready var _war: ZonesWar = $Main/ZonesWar
@@ -23,6 +26,9 @@ const PRIZE_SHOW_SECONDS: float = 0.8
 const MOUNT_FROM: float = 20.0
 const MOUNT_EVERY: float = 1.0
 
+var _lair_after: int = 99
+var _lair_wait: float = 0.0
+var _skip_to: float = -1.0
 var _target: int = -1
 var _entered_at: Dictionary[int, float] = {}
 var _army_at: Dictionary[int, int] = {}
@@ -44,6 +50,19 @@ var _prize_open: bool = false
 
 func _ready() -> void:
 	super()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--lair-after="):
+			_lair_after = int(arg.trim_prefix("--lair-after="))
+		elif arg.begins_with("--skip-to="):
+			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
+		var setup: DuelSetup = $Main/DuelGate.snapshot()
+		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
+				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
+	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
+		if active:
+			await _wait(PRIZE_SHOW_SECONDS)
+			await _key(KEY_1))
 	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
 	_war.stronghold_entered.connect(_on_entered)
@@ -105,11 +124,21 @@ func _walk(delta: float, can_move: bool) -> void:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
 	var prize: int = _wanted_prize()
+	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0:
+		_log("l'orologio salta a %.0f s" % _skip_to)
+		$Main/RunSystem._elapsed = _skip_to
+		_skip_to = -1.0
 	if _war._inside < 0 and prize >= 0:
 		goal = _prizes.spot(prize)
 		_prize_wait -= delta
 		if _prizes._prompt == prize and _prize_wait <= 0.0:
 			_prize_wait = 1.0
+			_tap(KEY_E)
+	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after:
+		goal = _war.config.lair
+		_lair_wait -= delta
+		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
+			_lair_wait = 1.0
 			_tap(KEY_E)
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]

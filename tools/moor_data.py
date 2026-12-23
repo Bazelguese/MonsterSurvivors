@@ -103,6 +103,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
 
 [resource]
@@ -110,6 +111,7 @@ script = ExtResource("1")
 strongholds = Array[ExtResource("2")]([{names}])
 lair = Vector2({number(LAIR[0])}, {number(LAIR[1])})
 lair_radius = {LAIR_RADIUS}
+boss = ExtResource("boss")
 guardians = Array[ExtResource("3")]([{guards}])
 prizes = Array[ExtResource("4")]([{prizes}])
 """)
