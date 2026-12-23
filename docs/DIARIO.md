@@ -3903,3 +3903,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Come è costruito.** Disegni in `tools/vfx_duel_rest.py`; campi `lay_sheet` e `answer_sheet` nelle versioni da duello; segnale nuovo `move_struck` del duello.
 - **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 74 colpi, 14 che si rivedono, 2 che rispondono; `--only=moves`: lo scoppio di Powder Keg), tutte le altre prove del duello, i 17 filmati guardati. La risposta di Riposte in mezzo all'attacco è provata ma non filmata.
 - **Aperto.** Il giudizio di Davide. Le altre 16 mosse (scudi, cure, potenziamenti, trappole) tengono il loro disegno. Quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
+- **Giudizio di Davide (2026-12-23)**: "sì, vanno bene tutti". I colpi disegnati per il duello sono chiusi; PR #99 da unire a main.
