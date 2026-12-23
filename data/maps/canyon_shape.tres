@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/map_obstacle.gd" id="obstacle"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/height.png" id="height"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/roof.png" id="roof"]
+[ext_resource type="Texture2D" path="res://art/maps/canyon/walk.png" id="walk"]
 
 [sub_resource type="Resource" id="obstacle_1"]
 script = ExtResource("obstacle")
@@ -89,6 +90,7 @@ height_max = 35.122
 roof_image = ExtResource("roof")
 roof_min = -25.365
 roof_max = 35.122
+walk_image = ExtResource("walk")
 obstacles = Array[ExtResource("obstacle")]([SubResource("obstacle_1"), SubResource("obstacle_2"), SubResource("obstacle_3"), SubResource("obstacle_4"), SubResource("obstacle_5"), SubResource("obstacle_6"), SubResource("obstacle_7"), SubResource("obstacle_8")])
 fords = PackedVector2Array(-31.0, -27.0, 25.0, 27.0)
 ford_width = 8.16

@@ -3,15 +3,24 @@ extends MeshInstance3D
 ## Il pavimento dell'arena: un piano grande quanto dice ArenaConfig. Con un
 ## rilievo (terrain) diventa tante lastre alzate dallo shader: solo quelle con
 ## una collina sono fatte di quadretti, le altre restano lisce e costano niente.
+## Dove il terreno lo disegna una mappa (scenes/map.tscn) dà solo il sole.
 
 const TILE: float = 20.0
 
 @export var config: ArenaConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## Disegna pavimento e cielo. Spento li porta la mappa; il sole resta, perché
+## illumina domatore e oggetti.
+@export var draws_ground: bool = true
 
 
 func _ready() -> void:
+	if not draws_ground:
+		mesh = null
+		# Subito, non a fine fotogramma: due cieli insieme si contendono lo schermo.
+		$WorldEnvironment.free()
+		return
 	var plane: PlaneMesh = mesh as PlaneMesh
 	var material: ShaderMaterial = plane.material as ShaderMaterial
 	TerrainData.teach(terrain, material)

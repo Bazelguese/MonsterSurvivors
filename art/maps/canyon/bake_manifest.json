@@ -26,6 +26,7 @@
     "art/maps/canyon/rock_8.obj": "b58ad8975808cf82aa418c567bde71a967f9ffa9334b77d27d186dde0174e5ee",
     "art/maps/canyon/rock_9.obj": "566f86834df55703692e42af34002dbb3c61aea6fc8b282a38eddca7c5d592a1",
     "art/maps/canyon/roof.png": "d2fca92f7d1ebc34f7d718184d5083e161cc4f235775ff2d6b634f952f8b5ae7",
+    "art/maps/canyon/walk.png": "1f68a656a22eb939f9141cfb2414bed00ea5f3b2859e84abb28e1d5b5ba8e756",
     "data/maps/canyon.tres": "8a7acd51d7ddd98a476d7c553f6f3396583c4c4c3f2b62884889e768a9a36e2c",
     "data/maps/canyon_limits.tres": "55303ad2365c4ff03e073cb5317ddce726440906f80ccd55f221d4174b1cb657",
     "data/maps/canyon_look.tres": "8bdfd92286d3464ccb3f4fc58c36455919a96dc6a5e2c201de6e9c96326a48d4",
@@ -34,7 +35,7 @@
     "data/maps/canyon_moods/temporale.tres": "83b3606f600dd0876e2e9d6c63780dc326211b110a7f130ef19281ebbb03f581",
     "data/maps/canyon_prop_shadow.tres": "b4eed23280b02a75c8fbb8eac7681679d1664aedff708d80bf897e6514999f7b",
     "data/maps/canyon_props.tres": "7f70a559b3facc4eda0a1461f198d8987bddb3c249f3c74ea6d552e5fb27a371",
-    "data/maps/canyon_shape.tres": "be3735c2cfd50c65104a051f25dc9b86742514cb8762bfad3509b98eb0511ef7",
+    "data/maps/canyon_shape.tres": "4934a2c773c5b9f39f43aa64d22af3c030a1290aa0fb72eaca98f8bc6b8f171f",
     "data/maps/canyon_terrain.tres": "c08e15be949b93f7ab85918696114c75c51a0bc31d18271608f34a6327745584",
     "data/maps/canyon_water.tres": "a567add1ec52ca23ce14a987e316aaa613de8bacfa4fedee9a791852b3008b3e"
   }

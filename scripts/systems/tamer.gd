@@ -27,6 +27,9 @@ const LOSS_MEMORY_SECONDS: float = 60.0
 @export var arena: ArenaConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La forma della mappa: dice da dove si parte e dove ci si ferma (vuoto = si parte da dove
+## sta il nodo e ci si ferma al quadrato dell'arena; senza linea vale solo la partenza).
+@export var map_shape: MapShape
 ## Come lampeggia quando viene colpito. Senza, non lampeggia.
 @export var anim_config: SpriteAnimConfig
 ## Ombra a terra. Senza, niente ombra.
@@ -74,6 +77,8 @@ func _ready() -> void:
 	_body.material_override = _body_material
 	if shade_config != null:
 		_build_shadow()
+	if map_shape != null:
+		global_position = Vector3(map_shape.start.x, global_position.y, map_shape.start.y)
 	_stand_on_ground()
 	hp_changed.emit(hp, data.max_hp)
 	position_changed.emit(global_position)
@@ -129,9 +134,14 @@ func _process(delta: float) -> void:
 	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
 	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
-	var limit: float = arena.size * 0.5 - arena.edge_margin
-	next.x = clampf(next.x, -limit, limit)
-	next.z = clampf(next.z, -limit, limit)
+	if map_shape != null and not map_shape.stop_line().is_empty():
+		var at: Vector2 = map_shape.walked(Vector2(global_position.x, global_position.z), Vector2(next.x, next.z))
+		next.x = at.x
+		next.z = at.y
+	else:
+		var limit: float = arena.size * 0.5 - arena.edge_margin
+		next.x = clampf(next.x, -limit, limit)
+		next.z = clampf(next.z, -limit, limit)
 	global_position = next
 	_stand_on_ground()
 	position_changed.emit(global_position)

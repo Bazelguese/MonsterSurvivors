@@ -49,7 +49,7 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 49
+const EXPECTED_CHECKS: int = 50
 ## I controlli che guardano l'immagine.
 const SCREEN_CHECKS: Array[String] = ["vuoto", "schermo largo", "schermo stretto",
 		"tinte piatte", "scuro", "non nero", "avanti e indietro", "ritorno", "si vedono", "risalto",
@@ -174,8 +174,6 @@ var _shown_lift: float = 0.0
 var _eye_tilt: float = 0.0
 # Chi dice di quanto alzarla perché non finisca sotto terra.
 var _lifter: MapViewCamera
-# La linea su cui si ferma il domatore, chiusa: coi tasti il punto guardato non la passa.
-var _stop_line: PackedVector2Array = PackedVector2Array()
 var _slow: bool = false
 var _mood_shown: int = 0
 var _status_left: float = 0.0
@@ -198,7 +196,6 @@ func _ready() -> void:
 	_figures.visible = by_hand
 	if _has_whole_map():
 		_lifter = MapViewCamera.new(map)
-		_stop_line = MapChecksRocks.stop_line_of(map.shape)
 		_mood_shown = map.look.default_mood
 		look(map.shape.start, View.CLASSIC, 0.0)
 	if _mood >= 0 and not _check_mode:
@@ -460,21 +457,12 @@ func advance(direction: Vector2, delta: float) -> void:
 	_tell_turned()
 
 
-# Dove arriva chi parte da `from` e fa il passo `step`. Un passo lungo si fa a pezzi di
-# una cella: a ogni pezzo chi esce dalla linea torna sul suo punto più vicino, e così
-# le scivola lungo.
+# Dove arriva chi parte da `from` e fa il passo `step`: come nel gioco, si ferma sulla
+# linea e ci scivola lungo.
 func _walked(from: Vector2, step: Vector2) -> Vector2:
-	if step.is_zero_approx():
-		return from
-	if _stop_line.is_empty():  # una mappa senza bordo: resta il riquadro del campo
+	if map.shape.stop_line().is_empty():  # una mappa senza bordo: resta il riquadro del campo
 		return (from + step).clamp(map.shape.field.position, map.shape.field.end)
-	var pieces: int = ceili(step.length() / map.shape.cell)
-	var at: Vector2 = from
-	for i: int in pieces:
-		at += step / pieces
-		if not Geometry2D.is_point_in_polygon(at, _stop_line):
-			at = MapChecksRocks.nearest_on(at, _stop_line)
-	return at
+	return map.shape.walked(from, from + step)
 
 
 ## Gira e inclina la camera per `delta` secondi (vedi held_orbit). Gira senza fine;
@@ -727,6 +715,8 @@ func _run_checks() -> void:
 	_check_terrain()
 	for result: MapChecksRocks.Result in MapChecksRocks.run(map):
 		_check(result.what, result.ok, result.detail)
+	var walk: MapChecksRocks.Result = MapChecksRocks.check_walk(map, tour_points())
+	_check(walk.what, walk.ok, walk.detail)
 	for result: MapChecksRocks.Result in await MapChecksWater.run(map.shape, _terrain, time_config.focus_speed):
 		_check(result.what, result.ok, result.detail)
 	for result: MapChecksRocks.Result in MapChecksProps.run(map, _props):

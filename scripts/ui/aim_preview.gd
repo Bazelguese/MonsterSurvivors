@@ -84,6 +84,9 @@ const CARD_TOP: float = 360.0
 const CARD_TOP_LINKS: float = 376.0
 ## Sotto questa distanza la mira non si considera spostata (per il fantasma).
 const MOVE_EPSILON: float = 0.01
+## Una linea o un cono lunghi al più così non colpiscono nessuno (la stessa
+## misura con cui l'orda scarta il colpo vero).
+const NO_LENGTH: float = 0.0001
 ## Veste Elettrico: quanto ci mette la stella a cadere sul punto mirato, quanto
 ## velocemente il cerchio insegue la mira, larghezza del riquadro e del foglietto.
 const FALL_SECONDS: float = 0.4
@@ -101,6 +104,9 @@ const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
 @export var show_ghost: bool = false
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La forma della mappa: la mira si ferma sulla linea su cui ci si ferma
+## (vuoto, o senza quella linea = nessun bordo).
+@export var map_shape: MapShape
 ## Colpi legati: l'area si disegna alla misura che avrà davvero nella raffica.
 ## Vuoto: quella di sempre.
 @export var links_config: LinksConfig
@@ -237,6 +243,8 @@ func _drawn_end(slot: int, a: Vector2, b: Vector2) -> Vector2:
 # Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
 # CIRCLE: a = b = centro, dentro la gittata. LINE e CONE: a = mostro, b = punto
 # alla gittata verso il cursore. Senza mira: a = b = mostro.
+# Con una mappa niente esce dal suo bordo: il centro del cerchio va nel punto più
+# vicino della linea, la linea e il cono finiscono dove la incontrano.
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
@@ -244,12 +252,27 @@ func _target_for(slot: int) -> Array:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
+			if map_shape != null:
+				center = _within_map(monster, center, technique.attack_range)
 			return [center, center]
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
-			return [monster, monster + direction * technique.attack_range]
+			var end: Vector2 = monster + direction * technique.attack_range
+			if map_shape != null:
+				end = map_shape.clipped(monster, end)
+			return [monster, end]
 	return [monster, monster]
+
+
+# Il centro di un cerchio, tenuto nella mappa. Dove il bordo fa una rientranza il punto
+# più vicino può essere più lontano della gittata: allora ci si ferma dove il tiro
+# dritto incontra il bordo.
+func _within_map(monster: Vector2, center: Vector2, reach: float) -> Vector2:
+	var near: Vector2 = map_shape.nearest_inside(center)
+	if near != center and near.distance_to(monster) > reach:
+		return map_shape.clipped(monster, center)
+	return near
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -361,13 +384,7 @@ func elite_preview_text() -> String:
 func _stop_aiming() -> void:
 	_chosen = -1
 	_aim_ready = false
-	_enemy_count = 0
-	_weak_marks = PackedVector2Array()
-	_resist_marks = PackedVector2Array()
-	_elite_positions = PackedVector2Array()
-	_elite_staggers = PackedInt32Array()
-	_elite_maxes = PackedInt32Array()
-	_elite_weak = PackedByteArray()
+	_forget_aimed()
 	if _area_active:
 		_area_active = false
 		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
@@ -378,9 +395,28 @@ func _stop_aiming() -> void:
 		aim_technique_changed.emit(null, Vector2.ZERO, Vector2.ZERO)
 
 
+# Nessun nemico mirato: né conteggi né segni.
+func _forget_aimed() -> void:
+	_enemy_count = 0
+	_weak_count = 0
+	_resist_count = 0
+	_reaction_count = 0
+	_weak_marks = PackedVector2Array()
+	_resist_marks = PackedVector2Array()
+	_elite_positions = PackedVector2Array()
+	_elite_staggers = PackedInt32Array()
+	_elite_maxes = PackedInt32Array()
+	_elite_weak = PackedByteArray()
+
+
 func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
 	_area_active = active
-	aim_area_changed.emit(active, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
+	# Un mostro sul bordo che mira in fuori: l'area è un punto. All'orda si dice
+	# che non c'è, se no senza una direzione segnerebbe tutti.
+	var hits_nobody: bool = shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] and a.distance_to(b) <= NO_LENGTH
+	if hits_nobody:
+		_forget_aimed()
+	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
 # Il fantasma si aggiorna solo quando la mira si sposta davvero.

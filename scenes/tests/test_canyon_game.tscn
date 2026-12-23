@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="main"]
+[ext_resource type="Resource" path="res://data/terrain/canyon.tres" id="canyon"]
+[ext_resource type="Resource" path="res://data/maps/canyon_shape.tres" id="shape"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="map_scene"]
+[ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+
+[node name="Main" instance=ExtResource("main")]
+
+[node name="Map" parent="." index="0" instance=ExtResource("map_scene")]
+map = ExtResource("map")
+
+[node name="Arena" parent="."]
+terrain = ExtResource("canyon")
+draws_ground = false
+
+[node name="CameraRig" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="Tamer" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="Horde" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="Squad" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="Projectiles" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="Pickups" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="AimPreview" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="Minimap" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="TechniqueWheel" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="HitEffects" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="AttackEffects" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="VolumeEffects" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="AimGhost" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="GhostVolumes" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="Hd2dFilter" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="Sparkles" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="EliteBars" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="TargetMarks" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="MonsterBars" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="EliteTelegraphs" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="FocusCinema" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="BrambleView" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="BarrierView" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="Summons" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="FocusConstellation" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="LinkView" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="SquadSelect" parent="."]
+canyon_game_scene = ""
+
+[connection signal="sim_speed_changed" from="TimeSystem" to="Map" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Map/Props" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Map/Props" method="on_turn_changed"]
