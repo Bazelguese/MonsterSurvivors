@@ -2,6 +2,7 @@ extends Node
 class_name CanyonGameTest
 ## Controlli del passo K2 di docs/PIANO_CANYON.md: la partita intera sul terreno del
 ## canyon (scenes/tests/test_canyon_game.tscn, che eredita scenes/main.tscn).
+## La scena si gioca dal gioco: tasto N nella schermata della squadra.
 ## Si lancia da scenes/tests/test_canyon_checks.tscn, con --fixed-fps 60 e uno schermo.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le schermate
 ## (cinque posti, dalla vista classica e nel Focus).

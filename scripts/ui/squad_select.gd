@@ -83,6 +83,9 @@ const LINKED_DEMO_TOP: float = 116.0
 ## Il comando della vetrina della mappa sta sulla stessa riga, a destra, a questa
 ## distanza: una terza riga finirebbe sopra la frase sotto il titolo.
 const MAP_VIEW_GAP: float = 30.0
+## Il comando della partita nel canyon sta sopra gli altri: accanto a loro
+## toccherebbe il titolo.
+const CANYON_GAME_TOP: float = 6.0
 const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
 
 @export var roster: RosterData
@@ -98,6 +101,10 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## La vetrina della mappa (il canyon, solo da guardare finché non entra nella
 ## partita), che si apre da qui col comando o col tasto M. Vuoto = niente comando.
 @export_file("*.tscn") var map_view_scene: String = ""
+## La partita di prova sul terreno del canyon (passo K2), che si apre da qui col
+## comando o col tasto N: è un'altra scena, con la sua schermata della squadra.
+## Vuoto = niente comando.
+@export_file("*.tscn") var canyon_game_scene: String = ""
 
 @onready var _screen: Control = %Screen
 
@@ -143,6 +150,7 @@ var _start: ChoiceButton
 var _boss_duel: ChoiceMini
 var _linked_demo: ChoiceMini
 var _map_view: ChoiceMini
+var _canyon_game: ChoiceMini
 var _status_text: String = ""
 var _loadout_head: String = ""
 
@@ -204,6 +212,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_map_view()
 		return
+	if event.is_action_pressed(&"open_canyon_game") and not canyon_game_scene.is_empty():
+		get_viewport().set_input_as_handled()
+		_open_canyon_game()
+		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -228,6 +240,15 @@ func _open_map_view() -> void:
 		return
 	_open = false
 	get_tree().change_scene_to_file(map_view_scene)
+
+
+# Lascia questa partita e apre quella di prova nel canyon, che chiede di nuovo la
+# squadra; lì C torna alla schermata della squadra, sempre nel canyon.
+func _open_canyon_game() -> void:
+	if canyon_game_scene.is_empty():
+		return
+	_open = false
+	get_tree().change_scene_to_file(canyon_game_scene)
 
 
 # Apre la demo dei colpi legati: parte subito con la squadra scelta, o con i
@@ -491,10 +512,10 @@ func roster_tiles() -> Array[ChoiceTile]:
 
 
 ## Per le prove: i comandi piccoli in alto (duello di prova, demo, vetrina della
-## mappa) che si vedono, e la scena che ognuno apre.
+## mappa, partita nel canyon) che si vedono, e la scena che ognuno apre.
 func commands() -> Array[ChoiceMini]:
 	var list: Array[ChoiceMini] = []
-	for mini: ChoiceMini in [_boss_duel, _linked_demo, _map_view]:
+	for mini: ChoiceMini in [_boss_duel, _linked_demo, _map_view, _canyon_game]:
 		if mini.visible:
 			list.append(mini)
 	return list
@@ -502,7 +523,7 @@ func commands() -> Array[ChoiceMini]:
 
 func command_scenes() -> PackedStringArray:
 	var list: PackedStringArray = PackedStringArray()
-	for scene: String in [boss_duel_scene, linked_demo_scene, map_view_scene]:
+	for scene: String in [boss_duel_scene, linked_demo_scene, map_view_scene, canyon_game_scene]:
 		if not scene.is_empty():
 			list.append(scene)
 	return list
@@ -798,6 +819,11 @@ func _build() -> void:
 	_map_view.visible = not map_view_scene.is_empty()
 	_map_view.pressed.connect(_open_map_view)
 	_screen.add_child(_map_view)
+	_canyon_game = ChoiceMini.new()
+	_canyon_game.setup("N", "Prova la partita nel canyon")
+	_canyon_game.visible = not canyon_game_scene.is_empty()
+	_canyon_game.pressed.connect(_open_canyon_game)
+	_screen.add_child(_canyon_game)
 	_screen.resized.connect(_place)
 	_place()
 
@@ -817,6 +843,7 @@ func _place() -> void:
 	_map_view.position = _linked_demo.position
 	if _linked_demo.visible:
 		_map_view.position.x += _linked_demo.custom_minimum_size.x + MAP_VIEW_GAP
+	_canyon_game.position = Vector2(_left_at(CANYON_GAME_TOP + ChoiceMini.HEIGHT), CANYON_GAME_TOP)
 	if _open:
 		_build_loadout()
 

@@ -83,6 +83,7 @@ func _ready() -> void:
 	select.boss_duel_scene = ""
 	select.linked_demo_scene = ""
 	select.map_view_scene = ""
+	select.canyon_game_scene = ""
 	add_child(main)
 	add_child(view)
 	add_child(panel)
