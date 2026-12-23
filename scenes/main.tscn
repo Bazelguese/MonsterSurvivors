@@ -75,6 +75,8 @@
 [ext_resource type="PackedScene" path="res://scenes/learn_move_screen.tscn" id="learn_screen"]
 [ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
+[ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
+[ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
 [ext_resource type="Script" path="res://scripts/systems/duel_gate.gd" id="duel_gate"]
 [ext_resource type="Script" path="res://scripts/ui/duel_announce.gd" id="duel_announce"]
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="duel_config"]
@@ -96,6 +98,7 @@ wait_for_squad = true
 ends_with_boss = true
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
+links_config = ExtResource("links")
 wait_for_start = true
 
 [node name="Arena" parent="." instance=ExtResource("1")]
@@ -120,12 +123,14 @@ terrain = ExtResource("hills")
 config = ExtResource("zones_round")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
@@ -138,8 +143,10 @@ horde = NodePath("../Horde")
 horde = NodePath("../Horde")
 
 [node name="AllOutSystem" parent="." instance=ExtResource("41")]
+links_config = ExtResource("links")
 
 [node name="ProgressionSystem" parent="." instance=ExtResource("42")]
+links_config = ExtResource("links")
 
 [node name="MonsterLevels" parent="." instance=ExtResource("44")]
 
@@ -149,6 +156,7 @@ horde = NodePath("../Horde")
 terrain = ExtResource("hills")
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="Minimap" parent="." instance=ExtResource("minimap")]
@@ -159,6 +167,7 @@ terrain = ExtResource("hills")
 [node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
 
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
@@ -172,8 +181,10 @@ terrain = ExtResource("hills")
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
 [node name="EvolutionScreen" parent="." instance=ExtResource("47")]
+links_config = ExtResource("links")
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
+links_config = ExtResource("links")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 terrain = ExtResource("hills")
@@ -189,6 +200,7 @@ ghost = true
 terrain = ExtResource("hills")
 
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
+links_config = ExtResource("links")
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 terrain = ExtResource("hills")
@@ -218,12 +230,14 @@ terrain = ExtResource("hills")
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
 
 [node name="PactScreen" parent="." instance=ExtResource("pact_screen")]
+links_config = ExtResource("links")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 
 [node name="MovesSystem" parent="." instance=ExtResource("moves_system")]
 
 [node name="LearnMoveScreen" parent="." instance=ExtResource("learn_screen")]
+links_config = ExtResource("links")
 
 
 [node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
@@ -237,6 +251,10 @@ terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+terrain = ExtResource("hills")
+
+[node name="LinkView" parent="." instance=ExtResource("link_view")]
+links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="Reserve" parent="." instance=ExtResource("reserve")]
@@ -301,6 +319,7 @@ script = ExtResource("duel_announce")
 [connection signal="technique_confirmed" from="AimPreview" to="Squad" method="on_technique_confirmed"]
 [connection signal="technique_confirmed" from="AimPreview" to="TechniqueWheel" method="on_technique_confirmed"]
 [connection signal="unqueue_requested" from="TechniqueWheel" to="Squad" method="on_unqueue_requested"]
+[connection signal="technique_priced" from="Squad" to="TimeSystem" method="on_technique_priced"]
 [connection signal="technique_queued" from="Squad" to="TimeSystem" method="on_technique_queued"]
 [connection signal="technique_unqueued" from="Squad" to="TimeSystem" method="on_technique_unqueued"]
 [connection signal="technique_queue_changed" from="Squad" to="TechniqueWheel" method="on_technique_queue_changed"]
@@ -378,6 +397,10 @@ script = ExtResource("duel_announce")
 [connection signal="enemies_defeated" from="Horde" to="ProgressionSystem" method="on_enemies_defeated"]
 [connection signal="techniques_ready" from="Squad" to="ProgressionSystem" method="on_techniques_ready"]
 [connection signal="technique_upgrades_changed" from="Squad" to="ProgressionSystem" method="on_technique_upgrades_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="ProgressionSystem" method="on_technique_gems_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="LearnMoveScreen" method="on_technique_gems_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="EvolutionScreen" method="on_technique_gems_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="PactScreen" method="on_technique_gems_changed"]
 [connection signal="run_ended" from="RunSystem" to="ProgressionSystem" method="on_run_ended"]
 [connection signal="xp_changed" from="ProgressionSystem" to="Hud" method="on_xp_changed"]
 [connection signal="xp_changed" from="ProgressionSystem" to="PlaytestLog" method="on_xp_changed"]
@@ -639,12 +662,12 @@ script = ExtResource("duel_announce")
 [connection signal="view_mode_changed" from="CameraRig" to="FocusCinema" method="on_view_mode_changed"]
 [connection signal="position_changed" from="Tamer" to="FocusCinema" method="on_tamer_position_changed"]
 [connection signal="technique_queue_changed" from="Squad" to="FocusCinema" method="on_technique_queue_changed"]
-[connection signal="technique_launched" from="Squad" to="FocusCinema" method="on_technique_launched"]
+[connection signal="shot_landed" from="TimeSystem" to="FocusCinema" method="on_technique_launched"]
 [connection signal="enemies_hit" from="Horde" to="FocusCinema" method="on_enemies_hit"]
 [connection signal="enemies_knocked_down" from="Horde" to="FocusCinema" method="on_enemies_knocked_down"]
 [connection signal="reactions_triggered" from="Horde" to="FocusCinema" method="on_reactions_triggered"]
 [connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
-[connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
+[connection signal="shot_landed" from="TimeSystem" to="Hd2dFilter" method="on_technique_launched"]
 [connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
 [connection signal="monster_positions_changed" from="Squad" to="TechniqueWheel" method="on_monster_positions_changed"]
 [connection signal="technique_launched" from="Squad" to="FocusCutIn" method="on_technique_launched"]
@@ -877,6 +900,10 @@ script = ExtResource("duel_announce")
 [connection signal="monster_replaced" from="Squad" to="Reserve" method="on_monster_replaced"]
 [connection signal="recruit_requested" from="Reserve" to="Squad" method="on_recruit_requested"]
 [connection signal="technique_withdrawn" from="Squad" to="TimeSystem" method="on_technique_withdrawn"]
+[connection signal="technique_lost" from="Squad" to="TimeSystem" method="on_technique_lost"]
+[connection signal="technique_gems_changed" from="Squad" to="TechniqueWheel" method="on_technique_gems_changed"]
+[connection signal="queue_paid_changed" from="TimeSystem" to="TechniqueWheel" method="on_queue_paid_changed"]
+[connection signal="queue_paid_changed" from="TimeSystem" to="FocusCutIn" method="on_queue_paid_changed"]
 [connection signal="field_changed" from="Reserve" to="Squad" method="on_field_changed"]
 [connection signal="field_changed" from="Reserve" to="Horde" method="on_field_changed"]
 [connection signal="field_changed" from="Reserve" to="CombatSystem" method="on_field_changed"]
@@ -896,6 +923,7 @@ script = ExtResource("duel_announce")
 [connection signal="focus_amount_changed" from="TimeSystem" to="Reserve" method="on_focus_amount_changed"]
 [connection signal="swap_requested" from="TechniqueWheel" to="Reserve" method="on_swap_requested"]
 [connection signal="swap_refused" from="TechniqueWheel" to="Sounds" method="on_swap_refused"]
+[connection signal="aim_refused" from="TechniqueWheel" to="Sounds" method="on_swap_refused"]
 [connection signal="swap_paid" from="Reserve" to="TimeSystem" method="on_swap_paid"]
 [connection signal="swap_made" from="Reserve" to="Sounds" method="on_swap_made"]
 [connection signal="swap_recharge_changed" from="Reserve" to="TechniqueWheel" method="on_swap_recharge_changed"]
@@ -927,3 +955,46 @@ script = ExtResource("duel_announce")
 [connection signal="focus_amount_changed" from="TimeSystem" to="PactScreen" method="on_focus_amount_changed"]
 [connection signal="charge_changed" from="AllOutSystem" to="PactScreen" method="on_all_out_charge_changed"]
 [connection signal="technique_upgrades_changed" from="Squad" to="PactScreen" method="on_technique_upgrades_changed"]
+[connection signal="link_shot_started" from="Squad" to="Horde" method="on_link_shot_started"]
+[connection signal="landing_awaited" from="Squad" to="TimeSystem" method="on_landing_awaited"]
+[connection signal="links_changed" from="Horde" to="Squad" method="on_links_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Horde" method="on_focus_changed_links"]
+[connection signal="linked_knocked_down" from="Horde" to="TimeSystem" method="on_linked_knocked_down"]
+[connection signal="linked_knocked_down" from="Horde" to="AllOutSystem" method="on_linked_knocked_down"]
+[connection signal="linked_knocked_down" from="Horde" to="Sounds" method="on_enemies_knocked_down"]
+[connection signal="linked_knocked_down" from="Horde" to="FocusCinema" method="on_enemies_knocked_down"]
+[connection signal="linked_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
+[connection signal="link_heal_requested" from="Horde" to="Tamer" method="on_heal_requested"]
+[connection signal="link_focus_requested" from="Horde" to="TimeSystem" method="on_focus_granted"]
+[connection signal="technique_queue_changed" from="Squad" to="AllOutSystem" method="on_technique_queue_changed"]
+[connection signal="aim_moved" from="AimPreview" to="LinkView" method="on_aim_moved"]
+[connection signal="forecast_requested" from="LinkView" to="Squad" method="on_link_forecast_requested"]
+[connection signal="link_forecast_changed" from="Squad" to="AimPreview" method="on_link_forecast_changed"]
+[connection signal="link_forecast_changed" from="Squad" to="TechniqueWheel" method="on_link_forecast_changed"]
+[connection signal="link_forecast_changed" from="Squad" to="FocusCutIn" method="on_link_forecast_changed"]
+[connection signal="link_forecast_changed" from="Squad" to="LinkView" method="on_link_forecast_changed"]
+[connection signal="link_preview_requested" from="LinkView" to="Horde" method="on_link_preview_requested"]
+[connection signal="link_preview_changed" from="Horde" to="LinkView" method="on_link_preview_changed"]
+[connection signal="link_preview_changed" from="Horde" to="AimPreview" method="on_link_preview_changed"]
+[connection signal="link_preview_changed" from="Horde" to="TechniqueWheel" method="on_link_preview_changed"]
+[connection signal="link_preview_changed" from="Horde" to="FocusCutIn" method="on_link_preview_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="FocusCutIn" method="on_technique_gems_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="AimPreview" method="on_technique_gems_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="LinkView" method="on_focus_changed"]
+[connection signal="link_positions_changed" from="Horde" to="LinkView" method="on_link_positions_changed"]
+[connection signal="link_shot_started" from="Squad" to="LinkView" method="on_link_shot_started"]
+[connection signal="links_hit" from="Horde" to="LinkView" method="on_links_hit"]
+[connection signal="links_hit" from="Horde" to="Sounds" method="on_links_hit"]
+[connection signal="links_broken" from="Horde" to="LinkView" method="on_links_broken"]
+[connection signal="links_broken" from="Horde" to="Sounds" method="on_links_broken"]
+[connection signal="links_burst" from="Horde" to="LinkView" method="on_links_burst"]
+[connection signal="shot_landed" from="TimeSystem" to="Sounds" method="on_shot_landed"]
+[connection signal="shot_landed" from="TimeSystem" to="CameraRig" method="on_shot_landed"]
+[connection signal="launch_held_changed" from="TimeSystem" to="Squad" method="on_launch_held_changed"]
+[connection signal="next_shot_aimed" from="Squad" to="CameraRig" method="on_next_shot_aimed"]
+[connection signal="travel_requested" from="CameraRig" to="TimeSystem" method="on_travel_requested"]
+[connection signal="view_mode_changed" from="CameraRig" to="TimeSystem" method="on_view_mode_changed"]
+[connection signal="gather_requested" from="AllOutSystem" to="TimeSystem" method="on_all_out_gather_requested"]
+[connection signal="scene_changed" from="TimeSystem" to="ProgressionSystem" method="on_scene_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="EvolutionSystem" method="on_scene_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="RunSystem" method="on_scene_changed"]

@@ -20,12 +20,13 @@ const STATE_WORDS: Dictionary = {
 ## element: l'elemento della mossa in mano a chi la usa (element_in), per le
 ## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
 ## stato detto è il suo, non quello del file (null = quello del file).
-static func describe(technique: TechniqueData, element: TypeData = null) -> String:
+## gem: la gemma sulla mossa, che cambia danno e ricarica (null = nessuna).
+static func describe(technique: TechniqueData, element: TypeData = null, gem: MoveGemData = null) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	if technique.damage > 0.0:
-		parts.append("Danno %s" % _number(technique.damage))
+		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
-		parts.append("%s al secondo" % _number(technique.damage_per_second))
+		parts.append("%s al secondo" % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
 	match technique.effect:
 		TechniqueData.Effect.STUN:
 			parts.append("stordisce %s s" % _number(technique.stun_seconds))
@@ -304,8 +305,13 @@ static func describe(technique: TechniqueData, element: TypeData = null) -> Stri
 		parts.append("colpisce chi ha meno vita")
 	if technique.wire_cross_degrees > 0.0:
 		parts.append("due fili incrociati")
-	parts.append("ricarica %s s" % _number(technique.cooldown))
+	parts.append("ricarica %s s" % _number(technique.cooldown * LinkRules.gem_factor(gem, "cooldown")))
 	return " · ".join(parts)
+
+
+## Come comincia la frase del duello (anche quella delle gemme): la fascia di
+## scelta la riconosce da qui fra le note di una mossa.
+const DUEL_PREFIX: String = "Nel duello"
 
 
 ## La frase su cosa fa la mossa nel duello col boss ("" se non ha una sua
@@ -313,7 +319,34 @@ static func describe(technique: TechniqueData, element: TypeData = null) -> Stri
 ## anche al finale.
 static func duel_line(technique: TechniqueData) -> String:
 	var data: DuelMoveData = technique.duel if technique.duel != null else technique.source_file().duel
-	return "Nel duello: %s" % data.text if data != null and not data.text.is_empty() else ""
+	return "%s: %s" % [DUEL_PREFIX, data.text] if data != null and not data.text.is_empty() else ""
+
+
+## Il carattere della mossa ("Detonatore · se è l'ultima, ...") e, se ha una
+## gemma, su una seconda riga la gemma col suo prezzo ("" se non c'è niente).
+static func character_line(technique: TechniqueData, gem: MoveGemData = null) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	if technique.character != null:
+		lines.append(_character_words(technique.character))
+	if gem != null:
+		# Doppia natura dice qual è il secondo carattere.
+		var gives: String = gem.text if gem.second == null else "anche %s" % _character_words(gem.second)
+		lines.append("%s: %s · %s" % [gem.display_name, gives, gem.price_text])
+	return "\n".join(lines)
+
+
+## Tutto quello che si legge di una mossa dove la si sceglie, oltre ai numeri:
+## carattere, gemma e frase del duello, una per riga.
+static func notes(technique: TechniqueData, gem: MoveGemData = null) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for line: String in [character_line(technique, gem), duel_line(technique)]:
+		if not line.is_empty():
+			lines.append(line)
+	return "\n".join(lines)
+
+
+static func _character_words(character: MoveCharacterData) -> String:
+	return "%s · %s, %s" % [character.display_name, character.when_text, character.text]
 
 
 static func _number(value: float) -> String:

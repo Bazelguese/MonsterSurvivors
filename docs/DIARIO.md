@@ -3570,6 +3570,13 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Per toglierla:** svuotare `linked_demo_scene` in `scenes/squad_select.tscn` (il pulsante sparisce), poi cancellare `scripts/linked_spike/`, la scena di prova e `data/config/linked_shots.tres`.
 - Aperto: il giudizio di Davide giocando.
 
+## 2026-12-22 — Colpi legati: il progetto per il gioco vero
+
+- A Davide la demo piace ("Ok mi piace"). Deciso da lui: le gemme arrivano dalle carte del level-up.
+- **Scritto il progetto** in `docs/superpowers/specs/2026-12-22-colpi-legati-design.md`: 12 caratteri (erano 17), assegnati a tutte le 90 mosse, 9 gemme con un prezzo, quote delle carte, cosa si vede nel Focus. Controllato sui dati: nessun carattere contraddice i potenziamenti "Raffica" e ogni mostro parte con quattro caratteri diversi. Nessun codice del gioco è cambiato.
+- **Progetto approvato da Davide lo stesso giorno.** Scritto il piano in nove passi, L1-L9: `docs/superpowers/plans/2026-12-22-colpi-legati.md`. Da L6 si prova in una scena, da L9 nella partita normale.
+- **Piano approvato da Davide**, con la correzione su Quarta corda (se esce dalla coda, le altre tre restano). Lo costruiscono degli aiutanti, uno per passo, con un controllo dopo ognuno (scelto da lui). `DESIGN.md` e `MOSSE.md` si aggiornano al passo L9.
+
 ## 2026-12-22 — Mappe in 3D: progetto approvato
 
 - Chiesto da Davide: le mappe in 3D del gioco, con altezze e dislivelli, coerenti col bioma, "non voglio lavori raffazzonati, voglio la perfezione". Il progetto è in `docs/PIANO_MAPPE.md`, **approvato da Davide il 2026-12-22**. Scritto anche in `docs/DESIGN.md` (voce "Mappe") e in `CLAUDE.md` (eccezione alla regola delle fasi).
@@ -3714,6 +3721,22 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
 - Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
 
+## 2026-12-22 — Colpi legati, passo L1: i dati
+
+- **Fatto.** Ognuna delle 90 mosse ha il suo carattere (tabella del progetto). Ci sono i file dei 12 caratteri (`data/characters/`), delle 9 gemme col loro prezzo (`data/gems/`) e dei numeri (`data/config/links.tres`). Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_data.tscn`.
+- Aperto: il passo L2, le regole.
+
+## 2026-12-22 — Colpi legati, passo L2: le regole
+
+- **Fatto.** Scritte le regole in un file a parte (`scripts/systems/link_rules.gd`): quale carattere vale nel suo posto in coda, quanto cresce una mossa (mai oltre 2,2 volte), quanto costa con le gemme, quante ne stanno in coda e quali gemme e secondi caratteri può ricevere. Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_rules.tscn`.
+- Aperto: il passo L3, i fili.
+
+## 2026-12-22 — Colpi legati, passo L3: i fili
+
+- **Fatto.** L'orda ora sa tenere i fili fra i nemici (`scripts/systems/horde_links.gd`): chi è preso resta legato, un colpo su un legato arriva a tutti, uno su slegati spezza la catena, il filo di chi muore passa al più vicino. Ci sono anche gli effetti dei caratteri sui nemici, Filo lungo, Nodo doppio e Prestito, e gli élite prendono il danno lungo i fili ma non le tacche. È tutto spento finché non lo si accende: nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_horde.tscn`.
+- **Da sapere.** I nemici inchiodati da Ancora non si muovono per 3 secondi, nemmeno con Perno: è la regola di sempre di chi è inchiodato.
+- **Dopo la revisione.** I legati non passano mai 20, nemmeno quando il fuoco a terra ne uccide uno e ne tocca un altro. Prestito fa finire i fili anche con le mosse che non colpiscono. A far correre o spezzare la catena è solo il colpo di lancio: il fuoco a terra e i colpi dopo il primo legano soltanto, così la stessa mossa si può lanciare due volte. Se però il lancio va a vuoto, vale il primo dei colpi seguenti che prende qualcuno (per esempio il secondo cristallo di Crystal Shower).
+- Aperto: il passo L4, la raffica vera coi caratteri.
 ## 2026-12-22 — Flèche dell'élite: la folla non lo spinge più via
 
 - **Causa.** Il Fioretto atterra addosso al domatore, di solito in mezzo ai nemici: appena libero, quelli sovrapposti lo spingevano tutti insieme, fino a 0,36 in un fotogramma (il suo passo è 0,027). Era un difetto del gioco, non della prova.
@@ -3728,6 +3751,33 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
 
+## 2026-12-22 — Colpi legati, passo L4: la raffica coi caratteri
+
+- **Fatto.** La raffica vera ora usa i caratteri. Ogni mossa guarda il suo posto in coda quando parte: Apripista per prima è più grande, Spalla ingrandisce quella dopo, Valanga cresce coi nemici legati, mai oltre 2,2 volte. Se un mostro va a terra a metà raffica i posti si ricontano. La mossa dopo aspetta che un colpo lento sia arrivato (salti, scavi, la miccia di Powder Keg), al massimo un secondo. Chi cade lungo i fili ricarica Focus e All-Out, ma non più di 25 Focus e 20 di carica per raffica.
+- **È ancora spento nella partita normale:** lì non cambia niente. È acceso nella scena `scenes/tests/test_links.tscn` (F6: si gioca come sempre), ma i fili non si vedono ancora: arrivano col passo L6. La partita automatica li accende con `--links`.
+- **Da sapere.** I colpi che arrivano dopo il lancio (i funghi di Puffball, le vesce di Fairy Ring, gli aghi di Needlestorm) tengono la misura del lancio.
+- Aperto: il passo L5, le gemme.
+
+## 2026-12-22 — Colpi legati, passo L5: le gemme e i prezzi
+
+- **Fatto.** Una mossa può portare una gemma, e le nove gemme fanno quello che devono: chi costa 10 Focus in più, chi ricarica in una volta e mezza, Prestito gratis, Staffetta che regala la mossa dopo, Quarta corda che fa mettere in coda quattro mosse, Richiamo che torna subito pronta se parte per ultima, Testarda e Staffetta che in cambio fanno meno danno. La lista del Focus e la presentazione scrivono il prezzo pagato davvero, e una mossa gratis si può scegliere anche a zero Focus.
+- **Se una mossa esce dalla coda** torna il suo prezzo, non quello di un'altra. Staffetta tolta dopo aver regalato una mossa rende solo quello che avanza. Se un mostro va a terra il suo Focus è perso e gli altri restano in coda.
+- **La gemma segue la mossa** quando il mostro evolve, sale di livello o va in riserva; si perde se la mossa viene sostituita o se il mostro lascia la squadra col patto.
+- **È ancora spento nella partita normale**, e le gemme non si possono ancora trovare giocando: arrivano con le carte del passo L7. Prova: `scenes/tests/test_link_gems.tscn` (fa tutto da sola e scrive il risultato nel pannello Output).
+- Aperto: il passo L6, che fa vedere fili e caratteri. Lì va guardata anche la presentazione con quattro mosse: le schede si sovrappongono un po' e un nome lungo finisce sotto quella dopo.
+
+## 2026-12-22 — Colpi legati, passo L6: i fili nel Focus
+
+- **Fatto.** Ora i colpi legati si vedono e si sentono. Nel Focus una rete di fili dorati unisce i nemici che resteranno legati, e si aggiorna mentre sposti la mira. Nella lista e nella coda ogni mossa ha il suo carattere: pallino pieno se vale in quel posto, vuoto se no. Accanto c'è scritto "prende 7", "arriva a 14" oppure, in rosso, "si spezza". L'area della mira si disegna grande come sarà davvero il colpo. Le stesse cose stanno sulle schede della presentazione, che con quattro mosse non si sovrappongono più. Nella raffica una luce corre lungo i fili, compare "14 LEGATI" (o "CATENA SPEZZATA"), e ci sono due suoni nuovi.
+- **Come provarlo.** Apri `scenes/tests/test_links.tscn` e premi F6: è la partita di sempre, coi colpi legati accesi. Scegli la squadra, vicino a un gruppo di nemici premi Spazio, metti in coda due o tre mosse e guarda i fili e le scritte in alto a destra. Prova a mirare la seconda mossa prima su un nemico legato ("arriva a...") e poi lontano ("si spezza"). Spazio per lanciare.
+- **Da sapere.** I numeri sono una previsione: non sanno chi morirà o si sposterà durante la raffica, né chi prenderanno i colpi che arrivano dopo (trappole, fuoco a terra). Le mosse che cadono a caso (Thunderhead, Stormcatcher, Downpour, Crystal Shower) contano tutti quelli nel cerchio; Needlestorm e le altre che non colpiscono subito non scrivono nessun numero. Se l'ultima mossa è un Detonatore acceso i fili nel Focus non si vedono, perché li fa scoppiare tutti: resta il numero. Nella partita normale è ancora tutto spento.
+- **Corretto un difetto del passo L3.** I rovi di Frond Fan pungono dopo un quarto di secondo, proprio quando la mossa finisce di contare: ogni tanto valevano come il lancio. Ora legano e basta, come il fuoco a terra.
+- Aperto: il passo L7, le carte delle gemme. I due suoni, i colori e la grandezza delle scritte li giudica Davide.
+- **Dopo la revisione (2026-12-23):**
+  - La previsione conta anche la tirata di Perno delle mosse che non colpiscono (Bear Trap, Hedgehog, Honeypot, o una mossa con Doppia natura).
+  - "Colpiti" è lo stesso numero nel riquadro della mira, nella coda, sulle schede e nel totale; se nell'area ce ne sono di meno, il riquadro scrive a parte "N nell'area".
+  - Con 300 nemici la previsione costa circa un terzo di prima.
+- **Perno aiuta subito la mossa dopo (2026-12-23):** se una mossa con Perno acceso non è l'ultima, la raffica aspetta che abbia finito di tirare: 0,65 secondi di gioco se colpisce, 0,4 se no, mai più di 1 (`pull_seconds` in `data/config/links.tres`). Così la mossa dopo trova i nemici già raccolti. Con Grapple la previsione può dire meno del vero, perché li trascina anche verso il mostro.
 ## 2026-12-22 — Progetto: la regia del duello col boss
 
 - **Fatto.** Tre bozze per Davide (l'ultima girata dentro Godot in una copia a parte, coi mostri, gli effetti e i suoni del gioco) e il progetto con il piano a passi G1-G6 in `docs/PIANO_REGIA_DUELLO.md`. I file dell'ultima bozza sono in `docs/bozze/regia_duello/`, solo come riferimento. Nessun file del gioco è cambiato.
@@ -3804,6 +3854,48 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Deciso da Davide.** L'anello colorato attorno al boss, quando si colpisce una debolezza, resta.
 - **Aperto.** Gli fps sul PC di Davide.
 
+## 2026-12-23 — Colpi legati, passo L7: le carte gemma
+
+- **Fatto.** Al level-up, coi colpi legati accesi, c'è la carta gemma (`data/cards/gemma.tres`): dice il mostro, la mossa, "Gemma: quella di prima ▶ quella nuova", la frase col prezzo e "Nel duello non vale". Dentro le carte di un mostro le quote diventano: mossa nuova 15, potenziamento 25, statistica 15, livello 15, esperienza 10, gemma 20. Fino alla prima scelta fatta una delle tre carte è sempre una gemma, anche rimescolando. Presa, la Squadra mette la gemma sulla mossa (al posto di quella di prima; i potenziamenti restano) e il registro di playtest la scrive. Nella partita normale è ancora tutto spento. Prova: `scenes/tests/test_gem_cards.tscn`.
+- **Scelte.** Si sorteggia prima la mossa (tutte con lo stesso peso), poi la gemma fra quelle utili tranne quella che ha; per Doppia natura anche il secondo carattere, scritto in piccolo sul foglietto ("+ Chiusura") e spiegato nella frase. La fascia della gemma è un po' più alta perché la frase è lunga; due nomi lunghi vanno su due righe nel foglietto. Con un'altra carta che ha la frase del duello le tre fasce diventano quelle basse.
+- **Aperto.** La mossa da imparare non dice ancora che sostituendo si perde la gemma (L8). Per provare a mano serve l'accensione nella partita (L9): oggi la scena `test_gem_cards.tscn` senza opzioni apre la partita coi colpi legati accesi (tasto L per un livello).
+
+## 2026-12-23 — Colpi legati, L7: correzioni dopo la revisione
+
+- Fatto: se con le carte aperte la squadra cambia (mossa sostituita, mostro che se ne va), le carte che non valgono più si ripescano e la proposta si ripresenta; le altre restano e le rimescolate non calano. Sulla carta gemma "+ Chiusura" sta sotto il nome nuovo, le righe non si toccano e il prezzo è grande come "Nel duello non vale". Aperto: niente di nuovo.
+
+## 2026-12-23 — Colpi legati, passo L8: il carattere nelle schermate di scelta
+
+- **Fatto.** Coi colpi legati accesi, il carattere si legge dovunque si sceglie una mossa: nella fascia delle mosse sopra la frase "Nel duello" (carta mossa nuova, mossa da imparare, evoluzione, patto), sul nome della mossa nella scelta della squadra (e per intero sul poster passandoci sopra), e per intero, con la gemma e il suo prezzo, nel foglietto in fondo alla lista del Focus. Sostituendo una mossa con una gemma la schermata dice "GEMMA PERSA"; lasciando un mostro nel patto dice quali gemme si perdono. Nella partita normale è ancora tutto spento e le schermate sono quelle di prima.
+- **Scelte.** Il carattere non si rimpicciolisce e non si taglia: si alza la fascia. Nelle pagine "quale mossa lascia" le quattro fasce diventano ancora più basse per stare sopra la striscia dei mostri.
+- **Aperto.** Nelle fasce più basse a 1280x720 la frase del duello è piccola. L9 accende `links_config` nella partita.
+
+## 2026-12-23 — Colpi legati, passo L9: nella partita vera
+
+- **Fatto.** I colpi legati sono accesi nel gioco: fili, caratteri e gemme valgono in ogni partita. La demo (tasto G nella schermata della squadra) è stata tolta. Le regole sono in `docs/DESIGN.md` ("I colpi legati" e "Level-up"), il carattere di ognuna delle 90 mosse in `docs/MOSSE.md`, sezione 10.
+- **Come provarlo.** Apri `scenes/main.tscn` e premi F6 (o F5 per il gioco intero). Scegli squadra e classe, Invio. Vicino a un gruppo di nemici premi Spazio, metti in coda due o tre mosse: in alto a destra guarda i pallini dei caratteri (pieno = vale lì) e i numeri ("prende", "arriva a", "si spezza"), sul campo i fili dorati. Spazio per lanciare: deve comparire "N LEGATI". Poi prova le stesse mosse in un altro ordine. Al primo livello una delle tre carte è una gemma. Per fare prima: **F2** aggiunge nemici, **L** fa salire di livello, **F9** dà una gemma a caso (quale, nel pannello Output).
+- **Partite automatiche intere** (nessun errore di script, tutte arrivate a 10:00):
+
+| Partita | Raffiche | Colpi lungo i fili | Nemici presi, media / massimo | Catene spezzate | Gemme | Focus tornato |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cacciatore, 2 mostri, raffiche da 3 | 21 | 5 | 13 / 22 | 5 | 5 | 25 |
+| Stratega, 3 mostri, raffiche da 3, orda tenuta fitta | 65 (4 da quattro mosse) | 81 | 31 / 113 | 22 | 9 | 193 |
+| Specialista, 4 mostri, soprattutto una mossa per volta | 42 | 4 | 15 / 16 | 3 | 5 | 52 |
+| Stratega col patto e poi il duello, vinto al giro 3 | 17 | 17 | 9 / 24 | 6 | 4 | 25 |
+| Specialista col patto, raffiche da 3, poi il duello, vinto al giro 3 (col codice finale) | 26 | 18 | 11 / 33 | 6 | 5 | 55 |
+
+- **Costo con 300 nemici** (computer di Claude, senza schermo; tempo dell'orda per fotogramma, valore tipico e 1 su 100). Molto sotto il 10%:
+
+| | Spenti | Accesi, senza fili | Con 20 legati |
+| --- | --- | --- | --- |
+| Nessun colpo | 1,19 / 1,25 ms | 1,20 / 1,25 ms (+0,7%) | 1,21 / 1,26 ms (+1,7%) |
+| Due attacchi base a fotogramma | 1,76 / 1,85 ms | 1,76 / 1,85 ms (-0,1%) | 1,82 / 1,92 ms (+3,2%) |
+
+- **Alleggerito.** A ogni colpo l'orda ricontava tutti i nemici per sapere quanti sono legati; ora solo se può essere cambiato (prima, coi due attacchi, era circa +5%).
+- **Da sapere.** La partita automatica mira al gruppo più fitto e non cerca i legati: i suoi numeri dicono che il sistema regge, non quanto rende a chi lo usa bene. Con l'orda fittissima una mossa ingrandita ha preso 113 nemici in un colpo: i fili sono al massimo 20, gli altri erano nell'area.
+- **Corretto dopo il controllo finale.** Danno e ricarica scritti (lista del Focus, mira, mosse che il mostro ha, carta di un potenziamento) ora contano il prezzo della gemma; con Chiusura un attacco base vale un colpo solo per Ardore e Battito; "N LEGATI" non supera 20; il centro di una linea che non colpisce è a metà, come per le altre. In `DESIGN.md` tre regole che mancavano (Quarta corda, Specchio, Perno/Linfa/Chiusura).
+- **Aperto.** Il giudizio di Davide giocando: se viene voglia di provare combinazioni, se l'ordine si sente, i due suoni, i colori. Gli fps sul suo PC. Tutti i numeri sono segnaposto (`data/config/links.tres`).
+
 ## 2026-12-22 — Canyon, K1b: il contorno, secondo giro di revisione
 
 - **Il difetto**: dopo il primo giro i lati al sole (est e sud-est) sembravano una carta con le curve di livello: otto o nove righe chiare parallele. La causa, letta nello shader del terreno: dove la roccia pende meno di 37 gradi mette un nastro a ogni strato (uno ogni mezza unità di quota), chiaro se guarda il sole; i gradoni bassi e smussati erano quasi tutti sotto quella pendenza.
@@ -3873,6 +3965,83 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Fatto.** Nella schermata della squadra, in alto, c'è il comando "Prova la partita nel canyon" (tasto N): apre la partita di prova sul terreno del canyon, che chiede di nuovo la squadra. Lì si gioca una partita vera, col bordo vero per domatore, mostri, orda, mira e radar. La partita normale (Invio) resta sulle colline, identica. Con questo **il passo K2 è finito**; il giudizio di Davide manca ancora.
 - **Verificato.** Coi tasti finti e con lo schermo: partita, N, scelta della squadra, 10 secondi nel canyon, C, scelta della squadra. F7 dal canyon apre il duello. Partita automatica sul canyon (`scenes/tests/test_canyon_autoplay.tscn`): 90 secondi con lo schermo, e una partita intera fino a 10:00 senza schermo (vinta, 2245 nemici, 4 patti), senza errori. Forno 22 controlli e una sfornata che non cambia nessun file, vetrina 50, partita nel canyon 40, rilievo da una mappa 26, le quattro prove delle colline, telecamera, zone, radar, schermata della squadra (22) e partita automatica sulle colline: tutto passa.
 - **Cosa si vede di non finito** (arriva coi passi K3 e K4): torrente, parete bassa e massi si attraversano; da vicino la telecamera può entrare nelle pietre del bordo; niente sagome dietro la roccia.
-- **Da sapere giocando.** La schermata della squadra del canyon è uguale a quella normale: dopo N non sembra cambiato niente, il canyon si vede dopo Invio. C riporta alla scelta della squadra restando nel canyon; per tornare alle colline: C, poi M, poi Esc. Uscendo dal duello col boss si torna alla partita sulle colline, che riparte subito con la stessa squadra.
-- **Trovato e non corretto.** Contro il bordo i nemici appoggiati alle pietre alle loro spalle ci entrano in parte. Un nemico che cammina lungo il bordo ogni tanto fa uno scattino di lato (anche 10-26 punti dello schermo in un fotogramma). Nel Focus, cambiando in fretta mostro da una parte all'altra del domatore, per un fotogramma le stelline di `technique_wheel.gd` (e a volte le particelle di `sparkles.gd`) finiscono lontanissime e Godot scrive "Invalid polygon data": non si vede niente, e succede anche sulle colline.
+- **Da sapere giocando.** La schermata della squadra del canyon è quella normale senza il comando N (lì è spento: riaprirebbe la stessa scena perdendo i mostri scelti); per il resto dopo N non sembra cambiato niente, il canyon si vede dopo Invio. C riporta alla scelta della squadra restando nel canyon; per tornare alle colline: C, poi M, poi Esc. Uscendo dal duello col boss si torna alla partita sulle colline, che riparte subito con la stessa squadra.
+- **Trovato e non corretto.** Contro il bordo i nemici appoggiati alle pietre alle loro spalle ci entrano in parte. Un nemico che cammina lungo il bordo ogni tanto fa uno scattino di lato (anche 10-26 punti dello schermo in un fotogramma). Nel Focus, cambiando in fretta mostro da una parte all'altra del domatore, per un fotogramma le stelline di `technique_wheel.gd` (e a volte le particelle di `sparkles.gd`) finiscono lontanissime e Godot scrive "Invalid polygon data": Claude crede che non si veda (i punti sono fuori schermo), ma quel fotogramma non l'ha guardato; succede anche sulle colline.
 - **Aperto, da Davide:** gli fps con l'orda stando fermo contro il bordo; se il bordo "si sente" giusto; se una mira lunga zero contro il bordo va rifiutata. Le scelte fatte da Claude nel passo K2 sono in `docs/superpowers/plans/2026-12-23-canyon-k2-scelte-di-claude.md`. Dopo il suo giudizio: il piano del passo K3.
+
+## 2026-12-23 — Tabella delle mosse, partita e duello a confronto
+- **Chiesta da Davide.** Una pagina con le 90 mosse: per ognuna il filmato, il testo e i numeri contro l'orda e nel duello, più chi la impara e i potenziamenti. Si cerca, si filtra e si ordina: https://claude.ai/artifact/CFnbuMfK92dX8Q7BwM5MEm
+- **Come si rifà.** `scenes/tests/move_showcase.tscn` registra ogni mossa nel gioco vero, `tools/wiki_mosse.py` monta la pagina (i comandi sono in cima al file). I testi vengono da `MOSSE.md` e `MOSSE_DUELLO.md`; si ferma se il danno scritto lì non è quello dei dati.
+- **Notato guardando i filmati.** Nel duello le trappole (Bear Trap, Flytrap, Tripwire, Puffball) quando scattano si vedono poco: una stella sul boss e il numero.
+- **Aperto.** Decidere se dare alle trappole un disegno quando scattano. La pagina non si aggiorna da sola: va rifatta quando cambiano le mosse.
+
+## 2026-12-23 — Duello: via la sfera che colpiva sopra le mosse
+- **Chiesto da Davide**, guardando i filmati della tabella: tutte le mosse avevano "un proiettile che colpisce oltre alla loro animazione base", senza senso per un attacco fisico.
+- **Fatto.** Nel duello nessuna mossa lancia più la sfera di luce: colpisce il suo disegno, o il mostro. Morsi e artigli si disegnano addosso al boss (prima a metà campo), le scie delle cariche corrono col mostro (prima partivano dopo l'impatto e sembravano un secondo proiettile), i disegni con una rincorsa (il masso di Boulder Toss, le colonne di Downdraft e Grave Burst, gli affondi) toccano il boss quando il boss prende il colpo (prima fino a un quarto di secondo dopo). Grapple allunga il tentacolo, Needlestorm manda gli aghi, Bear Trap lascia la tagliola aperta a terra. Danni, tempi e regole non cambiano; la partita contro l'orda non è toccata, lì la sfera non c'era.
+- **Restano in volo** solo i colpi del boss (servono per la parata) e la luce della parata che torna indietro.
+- **Verificato.** `test_duel_acts.tscn` controlla per ogni mossa che non voli nessuna sfera e da dove parte il disegno. Rifilmate tutte le mosse del duello nella tabella.
+- **Aperto.** Il giudizio di Davide sui filmati nuovi. Le trappole quando scattano mostrano ancora solo una stella e il numero.
+
+## 2026-12-23 — Duello: le trappole scattano davvero
+- **Chiesto da Davide.** Un'animazione vera per Bear Trap, Flytrap, Tripwire e Puffball quando scattano nel duello.
+- **Fatto.** Il boss fa un passo e ci mette il piede: la tagliola si chiude, la pianta carnivora lo morde, il filo si spezza e spuntano le lame, la vescia scoppia in una nuvola di spore. Danno e "fermato" arrivano col morso, poi il duello va avanti. Il boss si scuote ma non diventa bianco, così la trappola si vede. Regole e danni non cambiano.
+- **Come è costruito.** Il duello annuncia lo scatto con `traps_incoming` e aspetta la scena; il disegno è il campo `trigger_sheet` della versione da duello, quando morde lo dice `sheet_leads`, gli altri numeri sono i `trap_*` di `duel_stage.tres`. Disegni in `tools/vfx_moves.py` (`TrapSnap` e simili), in scala col boss.
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=traps`), tutte le altre prove del duello, filmati guardati.
+- **Aperto.** Diagnosi sulle mosse che nel duello restano piatte, chiesta da Davide: il boss è alto 6 e la camera è quasi rasoterra, i disegni della partita sono alti 1-2 e visti dall'alto. Su 71 mosse che attaccano, a occhio 45 non arrivano sul corpo del boss. La proposta aspetta la sua scelta.
+
+## 2026-12-23 — Duello: 14 colpi disegnati per il boss (gruppo A1)
+- **Scelto da Davide**: un colpo disegnato apposta per il duello, cominciando dagli attacchi da vicino. Piano in `docs/PIANO_ANIMAZIONI_DUELLO.md`.
+- **Fatto.** Chomp sono due fauci che si chiudono sul boss, Coup de Grâce una spada che cade dal cielo, Bayonet Charge una lancia che lo passa da parte a parte, e così le altre 11. Il boss incassa in sette modi (spinto, strattonato, stretto, girato, schiacciato, sgambettato, scosso) e nelle mosse a più colpi li sente uno per uno. Niente lampo bianco né cerchi sopra il colpo. Regole e danni non cambiano.
+- **Corretto per strada.** Con la camera rasoterra un disegno in piedi che non tocca terra veniva contato più lontano, e finiva dietro al boss (`volume_effects.gd`, `attack_effects.gd`).
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=hits`), tutte le altre prove del duello, filmati guardati uno per uno, anche col boss a terra.
+- **Aperto.** Il giudizio di Davide sui 14; poi i gruppi A2 (colpi da lontano) e A3 (aree a terra).
+
+## 2026-12-23 — Duello: 25 colpi da lontano, sciame di Shadow Brood, Can Opener rifatto (gruppo A2)
+- **Chiesto da Davide**: approvati i colpi del gruppo A1 tranne Can Opener; avanti con quelli da lontano; Shadow Brood come "uno sciame di morsi che agisce su tutta la figura del nemico".
+- **Fatto.** I 25 colpi da lontano partono dalla bocca del mostro e arrivano sul corpo del boss, in scala con lui: Rogue Wave è un'onda più alta di lui, Sirocco un vortice che lo inghiotte, Tangle lo avvolge e stringe, Railshot lo buca. Shadow Brood: decine di bocche lo mordono dalla testa ai piedi, al lancio e poi a ogni turno in cui le creature attaccano. Can Opener: sul boss compare una corazza, che si crepa a ogni colpo e al terzo va in pezzi. Regole e danni non cambiano.
+- **Come è costruito.** Disegni in `tools/vfx_duel_far.py`. Anche una mossa senza danno può avere `hit_sheet` (Third Eye, Transfix). Il duello annuncia le creature con `creatures_incoming` e aspetta che lo sciame arrivi; durata e forza sono `swarm_*` in `duel_stage.tres`.
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 40 colpi, più lo sciame), tutte le altre prove del duello, filmati guardati. Due prove aggiornate: in `test_boss_duel` Water Jet mostra il colpo nuovo e la camera si misura a scossa finita; il momento degli effetti che partono da soli si misura senza lo sciame, che dura di più e ha controlli suoi.
+- **Aperto.** Il giudizio di Davide; poi il gruppo A3 (aree a terra). Sproutlings, che evoca creature come Shadow Brood, ha ancora il disegno di prima.
+
+## 2026-12-23 — Duello: 16 mosse ad area e sciame di Sproutlings (gruppo A3)
+- **Chiesto da Davide**: "sì, sciame anche per Sproutlings e procedi con le aree".
+- **Fatto.** Le aree non restano più stese ai piedi del boss: si alzano attorno a lui o gli cadono addosso. Sinkhole gli apre il terreno sotto e gli chiude le lastre sulle gambe, Maelstrom è un gorgo alto quanto lui, Downpour due gocce enormi sulla testa, Blight mani che escono dal marciume, Unfurl felci che si srotolano di colpo, e così le altre. Sproutlings: germogli carnivori che lo mordono dai piedi alla testa, al lancio e a ogni loro attacco. Regole e danni non cambiano.
+- **Tolta** la stellina della partita che scoppiava ai piedi del boss sotto i colpi disegnati per il duello (tutti e 57).
+- **Come è costruito.** Disegni in `tools/vfx_duel_areas.py` (elenco `AREA_HITS`). Con Shadow Brood e Sproutlings in campo insieme i due sciami mordono nello stesso momento (`_swarms` in `duel_stage.gd`).
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 57 colpi, i due sciami da soli e insieme), tutte le altre prove del duello, filmati guardati. Due prove aggiornate: `test_boss_duel` si aspettava la stellina con Water Jet, ora controlla che manchi e che resti con l'attacco base; il momento degli effetti che partono da soli usa una creatura senza disegno, perché nel gioco non ce ne sono più.
+- **Aperto.** Il giudizio di Davide. Quando un'area che resta (Sinkhole, Wildfire, Blight...) fa danno nei turni dopo, si vede ancora solo un lampo piccolo. Hanno ancora il disegno della partita Skybolt, Caltrops, Upheaval, Flare, Ground Pound, Fault Line, Powder Keg e poche altre.
+
+## 2026-12-23 — Duello: le aree e i colpi che tornano si rivedono a ogni turno
+- **Chiesto da Davide**: "sì, parti dalle aree che si rivedono a ogni turno".
+- **Fatto.** Undici mosse colpiscono ancora nei turni dopo il lancio, e adesso ogni volta si rivede il loro disegno addosso al boss, che si scuote; il numero arriva col colpo. All'inizio del turno del boss: Sinkhole, Lava Flow, Wildfire, Blight, Bramble Patch, Fairy Ring. All'inizio del turno di Davide: Downpour, Thunderhead, Stormcatcher, Ripple, Feather Dart. Wildfire, che fa più danno a ogni turno, ogni volta è più larga. Accanto al numero c'è il nome della mossa, al posto di "resta". Regole e danni non cambiano.
+- **Due disegni nuovi** per i turni dopo: la piuma di Feather Dart torna da dietro e passa il boss da parte a parte, la lava di Lava Flow risale da terra (nei disegni del lancio partono dal mostro, che nei turni dopo non c'entra più).
+- **Più aree insieme** colpiscono nello stesso momento, più basse e affiancate: a grandezza piena coprivano tutto il boss.
+- **Come è costruito.** Il segnale `creatures_incoming` è diventato `strikes_incoming` (creature, aree e ritorni); `linger_ticked` porta anche la mossa; campo `again_sheet` nelle versioni da duello, elenco `AGAIN_HITS` in `tools/vfx_duel_far.py`, numeri `again_*` in `duel_stage.tres` (prima `swarm_*`).
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=hits`), tutte le altre prove del duello, gli 11 filmati guardati, più il caso con tre aree e uno sciame insieme. Il momento degli effetti che partono da soli (`--only=lone`) si prova ora con mosse senza disegno, perché quelle col disegno durano di più.
+- **Aperto.** Il giudizio di Davide: ogni momento così dura circa un secondo in più. Fleche, Riposte e Blaze Trail restano come prima (non hanno ancora un disegno del duello); quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
+
+## 2026-12-23 — Duello: le ultime 17 mosse che toccano il boss (gruppo A4)
+- **Chiesto da Davide**: "sì, il ritmo va bene, passa alle mosse rimaste".
+- **Fatto.** Adesso ogni mossa che tocca il boss ha un colpo disegnato per il duello (74). Skybolt è una saetta intera piantata a terra, Upheaval un cuneo di roccia più alto del boss, Grave Burst un teschio che lo morde e scoppia in ossa, Undermine due zampe da talpa che lo artigliano, Evil Eye sei occhi che gli si aprono addosso, Riposte una Z di fuoco, Heartpiercer un cuore spaccato da un ago. Regole e danni non cambiano.
+- **Casi particolari.** Powder Keg: al lancio il barile rotola ai piedi del boss, al turno dopo esplode. Caltrops: a ogni colpo che il boss tira, tre punte gli entrano nelle gambe. Riposte: quando il furetto risponde, si rivede la Z. Fleche, Riposte e la scia di Blaze Trail si rivedono nei turni dopo (le mosse che si rivedono sono 14).
+- **Come è costruito.** Disegni in `tools/vfx_duel_rest.py`; campi `lay_sheet` e `answer_sheet` nelle versioni da duello; segnale nuovo `move_struck` del duello.
+- **Verificato.** `test_duel_acts.tscn` (`--only=hits`: 74 colpi, 14 che si rivedono, 2 che rispondono; `--only=moves`: lo scoppio di Powder Keg), tutte le altre prove del duello, i 17 filmati guardati. La risposta di Riposte in mezzo all'attacco è provata ma non filmata.
+- **Aperto.** Il giudizio di Davide. Le altre 16 mosse (scudi, cure, potenziamenti, trappole) tengono il loro disegno. Quando Rend fa scattare subito le aree si vede ancora il lampo piccolo.
+- **Giudizio di Davide (2026-12-23)**: "sì, vanno bene tutti". I colpi disegnati per il duello sono chiusi; PR #99 da unire a main.
+
+## 2026-12-23 — Rend fa rivedere le aree che riapre
+
+- **Fatto (chiesto da Davide: "sì, sistema Rend").** Quando Rend fa pagare subito un turno di danno alle mosse che restano, quelle mosse si rivedono addosso al boss col loro disegno e battono nello stesso momento degli artigli; prima si vedeva un lampo piccolo. Regole e danni non cambiano. I numeri escono uno dopo l'altro. Il duello lo annuncia alla conferma col segnale nuovo `wounds_incoming`; il boss incassa una volta sola, come dice Rend. La bruciatura, che non ha un disegno, tiene il lampo piccolo.
+- **Verificato.** `test_duel_acts.tscn -- --only=hits` (Rend con due aree in campo, con e senza il taglio di CHIUDE!, e da sola), tutte le altre prove del duello, e un filmato con tre aree in campo.
+- **Aperto.** Il giudizio di Davide.
+
+## 2026-12-23 — La raffica da guardare: niente schermate in mezzo, e la camera segue il colpo
+
+- **Chiesto da Davide**: durante Focus e animazioni, e soprattutto nella raffica, non devono arrivare level-up e simili; la telecamera a volte resta sul mostro anche se la mossa cade lontano.
+- **Perché succedeva (schermate).** Le carte si aprivano appena c'era un livello, senza guardare se il Focus o la raffica erano in corso, e i nemici uccisi dalla raffica danno proprio l'esperienza che fa salire. L'evoluzione aspettava, ma solo fino alla partenza dell'ultimo colpo. Il boss dei 10:00 non aspettava affatto.
+- **Perché succedeva (camera).** Partiva insieme al colpo, e un colpo immediato cade subito: lei arrivava a cose fatte. Le mosse a catena non le inquadrava proprio (guardava domatore e mostro). Con salti, scavi e micce guardava l'area vuota e se ne andava appena il colpo arrivava.
+- **Fatto.** Carte, evoluzione, boss e vittoria aspettano che Focus, raffica e All-Out siano finiti e la camera tornata, più mezzo secondo; i livelli presi intanto non si perdono. La camera parte durante la carica, a gioco fermo, e il colpo cade quando è arrivata: fino a 0,3 s in più per i colpi lontani, niente per quelli vicini. Ralenti, scossa, lampo, scritte e suono del finale partono quando il colpo si abbatte. Inquadra i punti veri di ogni mossa (coni interi, catene, ventagli).
+- **Scelte di Claude, da giudicare**: i tempi (`travel_seconds`, `scene_rest_seconds`, `all_out_show_seconds`); il tempo che scade in mezzo a una raffica la lascia finire. F7 salta ancora subito al boss.
+- **Verificato.** `test_burst_camera.tscn`, nuova: 88 mosse mirate più lontano che possono (76 colpi seguiti, tutti caduti già inquadrati e visti per almeno mezzo secondo) e un level-up fatto scattare in ogni momento della raffica; senza i collegamenti nuovi fallisce. Le altre scene di prova, una partita automatica fino al boss vinto, i 21 controlli del canyon, e un filmato della stessa raffica prima e dopo.
+- **Prove cambiate.** `test_learn_moves` apriva le carte col Focus aperto: ora controlla che aspettino. `test_links`: il ralenti di una mossa lenta viene dopo lo scoppio, quindi la mossa dopo parte 0,17 s di gioco più tardi (1,17 invece di 1). `test_link_gems` leggeva il Focus troppo tardi (sbagliava già prima).
+- **Aperto.** Approvata da Davide il 2026-12-23 ("Unisci la raffica"), `docs/DESIGN.md` aggiornato. Se i nemici legati sono lontani dal colpo, la camera inquadra il colpo e non tutti i fili. Con un bersaglio in basso a sinistra la targa col nome della mossa copre un po' di nemici.

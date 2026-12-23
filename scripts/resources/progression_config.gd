@@ -37,3 +37,13 @@ extends Resource
 @export var behind_weight_per_level: float = 0.0
 ## Tutte le carte del gioco.
 @export var cards: Array[CardData] = []
+
+## Le stesse quote dentro le carte di un mostro quando i colpi legati sono
+## accesi e c'è anche la carta gemma (le sei fanno 1): al posto di quelle sopra.
+@export_group("Con le gemme")
+@export var gem_new_move_share: float = 0.0
+@export var gem_upgrade_share: float = 0.0
+@export var gem_stat_share: float = 0.0
+@export var gem_level_share: float = 0.0
+@export var gem_xp_share: float = 0.0
+@export var monster_gem_share: float = 0.0

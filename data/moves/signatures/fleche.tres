@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/leap.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/signatures/fleche.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/hook.tres" id="character"]
 
 [resource]
 script = ExtResource("1")
@@ -28,3 +29,4 @@ spends_ardor = true
 ardor_damage_bonus = 3.0
 ardor_area_bonus = 0.6
 duel = ExtResource("duel_version")
+character = ExtResource("character")

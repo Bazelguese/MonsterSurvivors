@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/upheaval_hit.tres" id="hit"]
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +11,5 @@ text = "Un gran colpo che sbilancia il boss per le prossime 3 mosse."
 note = "sbilanciato per 3 mosse"
 damage = 45.0
 state_amount = 3
+hit_sheet = ExtResource("hit")
+reaction = 5

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/flash_step_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -18,3 +19,6 @@ text = "Molto più forte se è la prima azione del tuo turno."
 note = "+1 carica"
 damage = 26.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.1, 0.2)

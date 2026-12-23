@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/wave_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -18,3 +19,6 @@ text = "Colpo con spinta: riempie lo Squilibrio. Se il boss è già rallentato l
 damage = 28.0
 push = 1
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+hit_sheet = ExtResource("hit")
+reaction = 0
+hit_beats = PackedFloat32Array(0.12)

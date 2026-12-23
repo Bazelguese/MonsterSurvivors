@@ -7,8 +7,9 @@ Per ognuna: cosa ho deciso, perché, e cosa costa se ho sbagliato.
 Quelle segnate con [TUA] toccano come si gioca o cosa si vede: se non ti vanno, si cambiano.
 Le altre sono scelte tecniche interne.
 
-DA TE SERVONO DUE COSE
+DA TE SERVONO TRE COSE
 - Gli fps con tanti nemici mentre stai fermo contro il bordo (punto 4).
+- Se il bordo "si sente" giusto, camminandoci contro e lungo.
 - Una risposta: un colpo mirato dritto contro il bordo da un mostro che ci sta sopra va rifiutato? (punto 6)
 
 1. In K2 la mappa risponde solo a domande sul bordo.
@@ -70,8 +71,9 @@ DA TE SERVONO DUE COSE
     Costo: nessuno sul gioco.
 
 13. Cose trovate nella prova generale. Non ho corretto niente: le decidi tu, o arrivano con K3 e K4.
-    a) Dopo N non sembra successo niente. La schermata della squadra del canyon è identica a quella
-       normale: il canyon si vede solo dopo Invio. Potrebbe dire "Canyon" da qualche parte.  [TUA]
+    a) Dopo N sembra che non sia successo quasi niente. La schermata della squadra del canyon è quella
+       normale, solo senza il comando N: il canyon si vede dopo Invio. Potrebbe dire "Canyon" da
+       qualche parte.  [TUA]
     b) Dal canyon non c'è un comando per tornare alle colline: C resta nel canyon. Si esce con C, poi M,
        poi Esc. Uscendo dal duello col boss invece si finisce sulle colline, con una partita già
        cominciata e la stessa squadra. Quando il canyon entra nel gioco (passo K6) non serve più.  [TUA]
@@ -83,6 +85,7 @@ DA TE SERVONO DUE COSE
        che con pochi nemici si noti e nella folla no. Dimmi se ti dà fastidio.  [TUA]
     e) Nel Focus, passando in fretta da un mostro a un altro dalla parte opposta del domatore, per un
        fotogramma il gioco prova a disegnare una stellina lontanissima e scrive un errore rosso nel
-       pannello Output ("Invalid polygon data"). Non si vede e non si blocca niente. Succede anche sulle
+       pannello Output ("Invalid polygon data"). Non si blocca niente, e credo che non si veda (la stellina è fuori
+       schermo), ma quel fotogramma non l'ho guardato. Succede anche sulle
        colline, quindi c'era già prima del canyon.
 ```

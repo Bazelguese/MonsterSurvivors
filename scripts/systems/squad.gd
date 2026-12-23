@@ -88,6 +88,11 @@ signal techniques_changed(techniques: Array[TechniqueData], owners: Array[Monste
 ## techniques_ready e techniques_changed, e quando una carta ne aggiunge uno.
 ## Una mossa sostituita (o un mostro che lascia la squadra) li perde.
 signal technique_upgrades_changed(upgrades: Array)
+## Colpi legati: la gemma di ogni tecnica (null = nessuna), nello stesso ordine.
+## Parte insieme a technique_upgrades_changed e quando una gemma cambia. Una
+## mossa sostituita (o un mostro che lascia la squadra) la perde. Solo con
+## links_config.
+signal technique_gems_changed(gems: Array[MoveGemData])
 ## Lo stadio di ogni mostro (uno per slot, 0 = il primo). Parte insieme a
 ## monster_names_changed.
 signal monster_stages_changed(stages: PackedInt32Array)
@@ -103,6 +108,12 @@ signal monster_positions_changed(positions: PackedVector2Array)
 signal technique_cooldowns_changed(remaining: PackedFloat32Array)
 ## Le tecniche in coda, nell'ordine in cui partiranno (slot dell'elenco tecniche).
 signal technique_queue_changed(slots: PackedInt32Array)
+## Colpi legati: cosa cambia il prezzo della tecnica che sta per entrare in coda.
+## Arriva subito prima di technique_queued: il Focus in più della sua gemma, se
+## non costa niente per la sua (free, Prestito) o per quella della tecnica prima
+## (gifted, Staffetta), e se le ripetizioni non costano di più (no_repeat,
+## Quarta corda già in coda). Solo con links_config.
+signal technique_priced(gem_cost: float, free: bool, gifted: bool, no_repeat: bool)
 ## Una tecnica è entrata in coda: il sistema Tempo ne fa pagare il costo.
 ## repeat = quante tecniche dello stesso mostro c'erano già in coda (dal
 ## 2026-12-05 un mostro può metterne più d'una, e ognuna in più costa di più).
@@ -112,6 +123,9 @@ signal technique_unqueued
 ## Una tecnica è uscita dalla coda da sola, dal posto place, perché il suo
 ## mostro è andato in riserva: il suo Focus torna.
 signal technique_withdrawn(place: int)
+## Colpi legati: una tecnica è saltata dalla coda, dal posto place, perché il suo
+## mostro è andato a terra: il suo Focus è perso. Solo con links_config.
+signal technique_lost(place: int)
 ## Un mostro è entrato in campo dalla riserva, in at: la nuvoletta che lo mostra.
 signal monster_entered(at: Vector2, radius: float, color: Color)
 ## Focus regalato dalla batteria piena (lemure).
@@ -128,6 +142,21 @@ signal power_multipliers_changed(multipliers: PackedFloat32Array)
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## Le tecniche partono solo dalla coda del Focus.
 signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## Colpi legati: una mossa della raffica sta per partire (anche una che non
+## colpisce). Arriva prima di technique_launched. Solo con links_config.
+signal link_shot_started(shot: LinkShot)
+## Colpi legati: risposta a on_link_forecast_requested. Le mosse in coda, più
+## quella che si mira in fondo, come partirebbero: copie coi numeri di Raffica
+## del loro posto e il resto in TechniqueData.forecast; aims ha due punti per
+## mossa, quelli mirati.
+signal link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array)
+## Colpi legati: la mossa appena partita arriva dopo, o ha Perno e deve finire
+## di tirare, e ce n'è un'altra in coda, che aspetta seconds secondi di gioco.
+signal landing_awaited(seconds: float)
+## Comincia la carica del prossimo colpo della raffica: chi è e i suoi punti veri,
+## come partirà (il gioco è fermo fino al lancio). Serve alla camera, che deve
+## arrivare dove il colpo cadrà prima che cada.
+signal next_shot_aimed(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
 ## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
 ## la squadra e di nuovo ogni volta che una cambia (set_passive).
 signal passives_changed(passives: Array[PassiveData])
@@ -324,6 +353,8 @@ const HUNT_STOP_SHARE: float = 0.5
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
 ## Senza, tutte le statistiche valgono 1.
 @export var stats_config: MonsterStatsConfig
+## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
+@export var links_config: LinksConfig
 
 var _views: Array[Node3D] = []
 var _view_sprites: Array[Sprite3D] = []
@@ -390,6 +421,9 @@ var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: ha i
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
 # stesso ordine. Valgono sulla copia base: vedi _apply_upgrade.
 var _technique_upgrades: Array[Dictionary] = []
+# La gemma di ogni tecnica (null = nessuna), nello stesso ordine: segue la
+# mossa come i potenziamenti, e si perde con lei.
+var _technique_gems: Array[MoveGemData] = []
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
 # Colpo singolo forte, Finale (passo M20): le copie in campo lanciate da
 # poco che, se il loro colpo uccide, si ricaricano prima (una volta per lancio).
@@ -413,6 +447,14 @@ var _signature_drops: Dictionary = {}
 # coda quando il Focus si chiude; si svuota quando parte l'ultima.
 var _burst_slots: PackedInt32Array = PackedInt32Array()
 var _burst_launched: int = 0
+var _launch_held: bool = false  # il Tempo tiene fermo il colpo dopo
+# Colpi legati: le mosse della raffica già partite davvero (chi è uscito dalla
+# coda non c'è) con la loro gemma, i nemici legati adesso, e i secondi di gioco
+# che mancano prima che possa partire la prossima (LinkShot.wait_seconds).
+var _shot_moves: Array[TechniqueData] = []
+var _shot_gems: Array[MoveGemData] = []
+var _linked: int = 0
+var _landing_wait: float = 0.0
 
 # La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
 var _queue_slots: PackedInt32Array = PackedInt32Array()
@@ -1209,9 +1251,8 @@ func on_focus_changed(active: bool) -> void:
 	_focus_active = active
 	if not active:
 		_launch_timer = 0.0  # la prima della coda parte subito
-		# La raffica è quello che c'è in coda adesso.
-		_burst_slots = _queue_slots.duplicate()
-		_burst_launched = 0
+		_landing_wait = 0.0
+		_open_burst()
 
 
 ## Da collegare al segnale technique_confirmed della mira: mette in coda.
@@ -1223,7 +1264,8 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# Sequenze (Davide, 2026-12-05): lo stesso mostro può avere più tecniche
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
-	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster):
+	var gems: Array[MoveGemData] = _queue_gems(slot)
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster):
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -1232,8 +1274,20 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 		_held[monster] = 1
 		_hold_position[monster] = _world_positions[monster]
 		_cancel_sit_leap(monster)
+	if links_config != null:
+		var place: int = gems.size() - 1
+		technique_priced.emit(LinkRules.gem_cost(gems, place), LinkRules.is_loan(gems, place), LinkRules.is_gifted(gems, place), LinkRules.waives_repeat(gems, place))
 	technique_queued.emit(repeat)
 	technique_queue_changed.emit(_queue_slots)
+
+
+# La tecnica del mostro della carta (con due mostri della stessa linea, solo la
+# sua copia); -1 se non c'è.
+func _card_slot(card: CardData) -> int:
+	for k: int in _technique_sources.size():
+		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
+			return k
+	return -1
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -1250,15 +1304,12 @@ func on_card_applied(card: CardData) -> void:
 	if card.kind == CardData.Kind.UPGRADE:
 		_apply_upgrade(card)
 		return
+	if card.kind == CardData.Kind.GEM:
+		set_gem(_card_slot(card), card.gem)
+		return
 	if card.kind != CardData.Kind.TECHNIQUE:
 		return
-	# La tecnica del mostro della carta (con due mostri della stessa linea,
-	# solo la sua copia).
-	var slot: int = -1
-	for k: int in _technique_sources.size():
-		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
-			slot = k
-			break
+	var slot: int = _card_slot(card)
 	if slot == -1:
 		return
 	var base: TechniqueData = _technique_bases[slot]
@@ -1347,18 +1398,18 @@ func _apply_alteration(slot: int, alteration: MoveAlterationData) -> void:
 # niente è cambiato). La raffica è _burst_slots: la prima è quella partita
 # per prima dopo la chiusura del Focus, l'ultima quella che lascia la coda
 # vuota.
-func _burst_alterations(slot: int) -> Dictionary:
+#
+# technique è la tecnica in campo, o la copia da prevedere; burst la raffica
+# intera; first e last se è la prima e l'ultima.
+func _burst_alterations(slot: int, technique: TechniqueData, burst: PackedInt32Array, first: bool, last: bool) -> Dictionary:
 	var before: Dictionary = {}
 	var rules: MoveUpgradesConfig = config.move_upgrades if config != null else null
 	var taken: Dictionary = _technique_upgrades[slot] if slot < _technique_upgrades.size() else {}
 	if rules == null or taken.is_empty():
 		return before
-	var technique: TechniqueData = _techniques[slot]
-	var first: bool = _burst_launched == 0
-	var last: bool = _queue_slots.is_empty()
 	var others: int = 0
 	var same_element: bool = false
-	for k: int in _burst_slots:
+	for k: int in burst:
 		if k == slot or k < 0 or k >= _techniques.size():
 			continue
 		others += 1
@@ -1393,6 +1444,7 @@ func _emit_upgrades() -> void:
 	for taken: Dictionary in _technique_upgrades:
 		upgrades.append(taken.duplicate())
 	technique_upgrades_changed.emit(upgrades)
+	_emit_gems()
 
 
 ## Da collegare al segnale gather_requested del sistema All-Out: la squadra
@@ -1448,6 +1500,8 @@ func on_monster_knocked_out(monster: int) -> void:
 			_queue_a.remove_at(k)
 			_queue_b.remove_at(k)
 			removed = true
+			if links_config != null:
+				technique_lost.emit(k)
 		else:
 			k += 1
 	_held[monster] = 0
@@ -2042,6 +2096,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	var owners: PackedInt32Array = PackedInt32Array()
 	var signatures: PackedByteArray = PackedByteArray()
 	var upgrades: Array[Dictionary] = []
+	var gems: Array[MoveGemData] = []
 	var cooldowns: PackedFloat32Array = PackedFloat32Array()
 	for slot: int in _techniques.size():
 		if drop[slot] == 1:
@@ -2054,21 +2109,23 @@ func _drop_slots(drop: PackedByteArray) -> void:
 		owners.append(_technique_owner[slot])
 		signatures.append(_technique_signature[slot])
 		upgrades.append(_technique_upgrades[slot])
+		gems.append(_technique_gems[slot])
 		cooldowns.append(_cooldown_left[slot])
 	if not _queue_slots.is_empty():
-		var k: int = 0
-		while k < _queue_slots.size():
-			var moved: int = remap[_queue_slots[k]]
-			if moved == -1:
-				var gone_owner: int = _technique_owner[_queue_slots[k]]
-				_queue_slots.remove_at(k)
-				_queue_a.remove_at(k)
-				_queue_b.remove_at(k)
-				_held[gone_owner] = 1 if _queued_count(gone_owner) > 0 else 0
-				technique_unqueued.emit()
-			else:
-				_queue_slots[k] = moved
-				k += 1
+		# Dall'ultima, come il cambio con la riserva: se escono insieme Staffetta
+		# e la mossa che ha regalato, torna tutto il Focus pagato.
+		for k: int in range(_queue_slots.size() - 1, -1, -1):
+			if remap[_queue_slots[k]] != -1:
+				continue
+			var gone_owner: int = _technique_owner[_queue_slots[k]]
+			_queue_slots.remove_at(k)
+			_queue_a.remove_at(k)
+			_queue_b.remove_at(k)
+			_held[gone_owner] = 1 if _queued_count(gone_owner) > 0 else 0
+			_give_back(k)
+		# I posti nuovi solo adesso: finché si toglie, i proprietari sono i vecchi.
+		for k: int in _queue_slots.size():
+			_queue_slots[k] = remap[_queue_slots[k]]
 		technique_queue_changed.emit(_queue_slots)
 	_techniques = techniques
 	_technique_bases = bases
@@ -2076,6 +2133,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	_technique_owner = owners
 	_technique_signature = signatures
 	_technique_upgrades = upgrades
+	_technique_gems = gems
 	_cooldown_left = cooldowns
 	var burst: PackedInt32Array = PackedInt32Array()
 	for k: int in _burst_slots:
@@ -2171,7 +2229,7 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 			_queue_a.remove_at(k)
 			_queue_b.remove_at(k)
 			_held[monster] = 1 if _queued_count(monster) > 0 else 0
-			technique_unqueued.emit()
+			_give_back(k)
 			unqueued = true
 		else:
 			k += 1
@@ -2192,8 +2250,10 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 	_techniques[slot] = copies[1]
 	_technique_sources[slot] = technique
 	_technique_signature[slot] = 1 if signature else 0
-	# I potenziamenti della vecchia se ne vanno con lei (Davide, 2026-12-04).
+	# I potenziamenti della vecchia se ne vanno con lei (Davide, 2026-12-04), e
+	# anche la gemma.
 	_technique_upgrades[slot] = {}
+	_technique_gems[slot] = null
 	_cooldown_left[slot] = 0.0
 	_refresh_technique(slot)
 
@@ -3343,16 +3403,19 @@ func _update_cooldowns(sim_delta: float) -> void:
 # di launch_interval.
 func _update_queue(sim_delta: float) -> void:
 	_launch_timer = maxf(_launch_timer - sim_delta, 0.0)
+	# Colpi legati: si riparte dal fotogramma dopo la fine dell'attesa, quando
+	# anche il combattimento l'ha contata tutta e il colpo lento è arrivato.
+	var landing: bool = _landing_wait > 0.0
+	_landing_wait = maxf(_landing_wait - sim_delta, 0.0)
 	# A gioco fermo (cut-in, level-up, evoluzione) la coda aspetta.
-	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or sim_delta <= 0.0:
+	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or _launch_held or sim_delta <= 0.0:
 		return
 	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
 	# Una tecnica partita senza che il Focus si sia chiuso con lei in coda
 	# (succede nelle scene di prova): la raffica è lei con quelle in coda.
 	if not _burst_slots.has(slot):
-		_burst_slots = _queue_slots.duplicate()
-		_burst_launched = 0
+		_open_burst()
 	var a: Vector2 = _queue_a[0]
 	var b: Vector2 = _queue_b[0]
 	_queue_slots.remove_at(0)
@@ -3362,14 +3425,186 @@ func _update_queue(sim_delta: float) -> void:
 	_launch(slot, a, b)
 
 
+# La raffica che comincia è quello che c'è in coda adesso.
+func _open_burst() -> void:
+	_burst_slots = _queue_slots.duplicate()
+	_burst_launched = 0
+	_shot_moves.clear()
+	_shot_gems.clear()
+
+
+# --- Colpi legati (tutto spento con links_config vuoto) ---
+
+## Da collegare al segnale links_changed dell'orda: quanti nemici sono legati.
+func on_links_changed(count: int) -> void:
+	_linked = count
+
+
+## Mette la gemma gem sulla tecnica slot, al posto di quella che c'era (null = la
+## toglie). Vale per le prossime conferme e i prossimi lanci: i prezzi già
+## pagati restano.
+func set_gem(slot: int, gem: MoveGemData) -> void:
+	if links_config == null or slot < 0 or slot >= _technique_gems.size():
+		return
+	_technique_gems[slot] = gem
+	_emit_gems()
+
+
+func _emit_gems() -> void:
+	if links_config != null:
+		technique_gems_changed.emit(_technique_gems.duplicate())
+
+
+# La gemma sulla mossa di questo posto (null = nessuna).
+func _gem_of(slot: int) -> MoveGemData:
+	return _technique_gems[slot] if links_config != null else null
+
+
+# Le gemme della coda, in ordine, più quella della mossa entering in fondo.
+func _queue_gems(entering: int) -> Array[MoveGemData]:
+	var gems: Array[MoveGemData] = []
+	for queued: int in _queue_slots:
+		gems.append(_gem_of(queued))
+	gems.append(_gem_of(entering))
+	return gems
+
+
+# La mossa appena uscita dal posto place della coda se ne va dalla squadra: il
+# suo Focus torna. Coi colpi legati si dice il posto, perché i costi possono
+# essere diversi; spenti, il Tempo rende quello dell'ultima, come sempre.
+func _give_back(place: int) -> void:
+	if links_config != null:
+		technique_withdrawn.emit(place)
+	else:
+		technique_unqueued.emit()
+
+
+# Quanto dura in più la ricarica della tecnica per la sua gemma (1 = niente).
+func _gem_recharge(slot: int) -> float:
+	return LinkRules.gem_factor(_gem_of(slot), "cooldown")
+
+
+# Quanto danno fa la tecnica con la sua gemma (1 = tutto).
+func _gem_damage(slot: int) -> float:
+	return LinkRules.gem_factor(_gem_of(slot), "damage")
+
+
+## Da collegare al segnale forecast_requested dei fili (LinkView): come
+## partirebbero le mosse in coda, più quella che si mira (slot aimed, -1 =
+## nessuna) da a a b. Risponde link_forecast_changed.
+func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
+	if links_config == null:
+		return
+	var slots: PackedInt32Array = _queue_slots.duplicate()
+	var aims: PackedVector2Array = PackedVector2Array()
+	for k: int in slots.size():
+		aims.append_array([_queue_a[k], _queue_b[k]])
+	if aimed >= 0 and aimed < _techniques.size() and not slots.has(aimed):
+		slots.append(aimed)
+		aims.append_array([a, b])
+	var moves: Array[TechniqueData] = []
+	var gems: Array[MoveGemData] = []
+	# Batteria e Ardore di ogni mostro, come li lasciano le mosse prima.
+	var charges: Dictionary = {}
+	var ardors: Dictionary = {}
+	for place: int in slots.size():
+		var slot: int = slots[place]
+		var monster: int = _technique_owner[slot]
+		var move: TechniqueData = _techniques[slot].duplicate()
+		move.origin = _techniques[slot].origin
+		var forecast: LaunchForecast = LaunchForecast.new()
+		forecast.outside = _burst_alterations(slot, move, slots, place == 0, place == slots.size() - 1)
+		forecast.slot = slot
+		forecast.monster = monster
+		forecast.interval = config.launch_interval
+		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _world_positions[monster]
+		forecast.opens_eyes = _opens_eyes(monster, move)
+		forecast.area = _forecast_area(monster, move, place, charges, ardors)
+		move.forecast = forecast
+		moves.append(move)
+		gems.append(_gem_of(slot))
+	link_forecast_changed.emit(moves, gems, aims)
+
+
+# Quanto batteria, Ardore e Momento eroico allargano l'area della mossa, come fa
+# il combattimento al lancio; segna quello che la mossa consuma.
+func _forecast_area(monster: int, move: TechniqueData, place: int, charges: Dictionary, ardors: Dictionary) -> float:
+	var data: MonsterData = monsters[monster]
+	var area: float = 1.0
+	var charge: float = charges.get(monster, float(_battery[monster]) / data.battery_sparks if data.battery_sparks > 0 else 0.0)
+	if move.effect == TechniqueData.Effect.DISCHARGE:
+		area *= 1.0 + move.battery_area_bonus * charge
+		charges[monster] = 0.0
+	elif charge >= 1.0 and _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE) != null:
+		charges[monster] = 0.0
+	if data.ardor_max > 0.0:
+		var ardor: float = ardors.get(monster, _ardor[monster])
+		if move.spends_ardor:
+			area *= 1.0 + move.ardor_area_bonus * clampf(ardor / data.ardor_max, 0.0, 1.0)
+			ardor = 0.0
+		elif _moves_monster(move):
+			ardor = minf(ardor + data.ardor_per_dash, data.ardor_max)
+		ardors[monster] = ardor
+	var heroic: PassiveData = _passive_with(monster, PassiveData.Effect.HEROIC_MOMENT)
+	if heroic != null and place + 1 == heroic.count:
+		area *= 1.0 + heroic.area_bonus
+	# La pozza e i tentacoli hanno la misura della mossa e basta.
+	return 1.0 if move.effect == TechniqueData.Effect.HEAL_AND_SCALD or move.grab_count > 0 else area
+
+
+# Annuncia la mossa che sta per partire (già tolta dalla coda) e risponde di
+# quanto cresce. I posti sono quelli veri: le mosse già partite, lei, e quelle
+# ancora in coda.
+func _start_shot(slot: int, a: Vector2, b: Vector2) -> float:
+	var technique: TechniqueData = _techniques[slot]
+	var place: int = _shot_moves.size()
+	_shot_moves.append(technique)
+	_shot_gems.append(_gem_of(slot))
+	var moves: Array[TechniqueData] = _shot_moves.duplicate()
+	var gems: Array[MoveGemData] = _shot_gems.duplicate()
+	for queued: int in _queue_slots:
+		moves.append(_techniques[queued])
+		gems.append(_gem_of(queued))
+	var monster: int = _technique_owner[slot]
+	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
+	var shot: LinkShot = LinkShot.new()
+	shot.technique = technique
+	shot.active = LinkRules.active_at(moves, gems, place)
+	shot.gem = gems[place]
+	shot.double_hit = place > 0 and gems[place - 1] != null and gems[place - 1].id == MoveGemData.Id.DOUBLE_KNOT
+	shot.last = _queue_slots.is_empty()
+	shot.strikes = technique.strikes_at_launch()
+	shot.point = LaunchForecast.aimed_point(points)
+	shot.landing = technique.landing_seconds(_hold_position[monster], points[0])
+	link_shot_started.emit(shot)
+	_landing_wait = shot.wait_seconds(links_config)
+	if _landing_wait > 0.0:
+		landing_awaited.emit(_landing_wait)
+	# L'annuncio chiude la mossa prima e può spezzare la catena: i legati si
+	# contano solo adesso (Valanga).
+	return LinkRules.scale_at(moves, gems, place, _linked, links_config)
+
+
 ## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
 ## il mostro che sta per lanciare si accende del suo contorno.
 func on_windup_changed(active: bool) -> void:
-	if not active or _queue_slots.is_empty() or focus_glow == null:
+	if not active or _queue_slots.is_empty():
 		return
-	var monster: int = _technique_owner[_queue_slots[0]]
+	var slot: int = _queue_slots[0]
+	var monster: int = _technique_owner[slot]
+	var points: PackedVector2Array = _launch_points(monster, _techniques[slot], _queue_a[0], _queue_b[0])
+	next_shot_aimed.emit(slot, _techniques[slot], _hold_position[monster], points[0], points[1])
+	if focus_glow == null:
+		return
 	if monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = maxf(_shot_glow_left[monster], focus_glow.launch_seconds)
+
+
+## Da collegare al segnale launch_held_changed del sistema Tempo: il colpo dopo
+## aspetta il ralenti di quello prima (che per un colpo lento comincia quando
+## arriva) e la propria carica.
+func on_launch_held_changed(held: bool) -> void:
+	_launch_held = held
 
 
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
@@ -3380,8 +3615,22 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
 	var origin: Vector2 = _hold_position[monster]
+	# Colpi legati: di quanto cresce. Prima delle alterazioni, perché l'annuncio
+	# può far salire un livello, che ricalcola la tecnica.
+	var growth: float = _start_shot(slot, a, b) if links_config != null else 1.0
 	# Raffica: per questo lancio la tecnica in campo cambia (poi torna com'era).
-	var burst_before: Dictionary = _burst_alterations(slot)
+	var burst_before: Dictionary = _burst_alterations(slot, technique, _burst_slots, _burst_launched == 0, _queue_slots.is_empty())
+	if growth > 1.0:
+		burst_before.merge(LinkRules.grow(technique, burst_before, growth, links_config))
+		burst_before["launch_growth"] = technique.launch_growth
+		technique.launch_growth = growth
+	# Il prezzo di Testarda e Staffetta: meno danno, solo per questo lancio.
+	var gem_damage: float = _gem_damage(slot)
+	if gem_damage != 1.0:
+		for property: String in ["damage", "damage_per_second"]:
+			if not burst_before.has(property):
+				burst_before[property] = technique.get(property)
+			technique.set(property, technique.get(property) * gem_damage)
 	_burst_launched += 1
 	if _queue_slots.is_empty():
 		_burst_slots = PackedInt32Array()
@@ -3390,19 +3639,15 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		b = a + (b - a) * (technique.attack_range / float(burst_before["attack_range"]))
 	# Occhi sulle strisce: Third Eye si apre tutto attorno a lui (un cerchio
 	# grande quanto la gittata del cono), solo per questo lancio.
-	if technique.hunger_gain > 0.0 and technique.shape == TechniqueData.Shape.CONE and _passive_with(monster, PassiveData.Effect.STRIPE_EYES) != null:
+	if _opens_eyes(monster, technique):
 		for property: String in ["shape", "radius"]:
 			if not burst_before.has(property):
 				burst_before[property] = technique.get(property)
 		technique.radius = technique.attack_range
 		technique.shape = TechniqueData.Shape.NO_AIM
-	if technique.shape == TechniqueData.Shape.NO_AIM:
-		a = origin
-		b = origin
-		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
-		if technique.from_tamer:
-			a = _tamer_pos
-			b = _tamer_pos
+	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
+	a = points[0]
+	b = points[1]
 	# Con altre tecniche in coda resta fermo (la prossima parte da qui).
 	_held[monster] = 1 if _queued_count(monster) > 0 else 0
 	match technique.effect:
@@ -3418,18 +3663,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, a, technique.dash_speed)
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
-			# Atterra vicino al domatore, dalla parte in cui è il mostro.
-			var side: Vector2 = origin - _tamer_pos
-			side = side.normalized() if side.length_squared() > 0.0001 else Vector2.UP
-			a = _tamer_pos + side * technique.dash_land_distance
-			b = a
 			_start_dash(monster, a, technique.dash_speed)
-		TechniqueData.Effect.CHAIN:
-			if horde != null:
-				var first: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range)
-				if first.is_finite():
-					a = first
-					b = first
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
 		TechniqueData.Effect.NEEDLE_STORM:
@@ -3472,9 +3706,13 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_set_underground(monster, false, origin)
 		if not _moves_monster(technique):
 			_emerge_left[monster] = monsters[monster].surface_seconds
-	_start_cooldown(slot, cooldown_scale)
+	# Richiamo: partita per ultima, è subito pronta (e non usa Overclock).
+	var gem: MoveGemData = _gem_of(slot)
+	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
+	_start_cooldown(slot, 0.0 if recalled else cooldown_scale)
 	# Passo M26: Overclock (si arma, o ricarica subito questa tecnica).
-	_overclock_launch(slot, technique)
+	if not recalled or technique.overclock_count > 0:
+		_overclock_launch(slot, technique)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	_use_ardor(monster, slot, technique)
@@ -3498,6 +3736,20 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	technique_launched.emit(slot, technique, origin, a, b)
 	for property: String in burst_before.keys():
 		technique.set(property, burst_before[property])
+	# Un livello salito proprio col colpo ha già cambiato i numeri: si rifanno.
+	var now: int = _techniques.find(technique)
+	if (growth > 1.0 or gem_damage != 1.0) and now != -1:
+		_refresh_technique(now)
+
+
+# I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro.
+func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
+	return LaunchForecast.launch_points(technique, _hold_position[monster], _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
+
+
+# Occhi sulle strisce: se questa mossa (Third Eye) si apre tutto attorno.
+func _opens_eyes(monster: int, technique: TechniqueData) -> bool:
+	return technique.hunger_gain > 0.0 and technique.shape == TechniqueData.Shape.CONE and _passive_with(monster, PassiveData.Effect.STRIPE_EYES) != null
 
 
 # Se la tecnica sposta il mostro (scatti e balzi).
@@ -3547,7 +3799,9 @@ func _start_storm(monster: int, slot: int, technique: TechniqueData, center: Vec
 			_storms.erase(storm)
 			break
 	var interval: float = technique.duration / maxi(technique.hits, 1)
-	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center])
+	# In fondo, di quanto è cresciuta al lancio e il danno per la sua gemma
+	# (colpi legati): gli aghi partono dopo.
+	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center, technique.launch_growth, _gem_damage(slot)])
 	needle_storm_changed.emit(monster, technique.duration)
 
 
@@ -3580,13 +3834,14 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	if horde == null:
 		return
 	var origin: Vector2 = _world_positions[i]
-	var target: Vector2 = horde.nearest_enemy_position(storm[6], technique.radius)
+	var reach: float = technique.radius * storm[9]
+	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach)
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(storm[8], technique.radius)
+		target = horde.nearest_enemy_position(storm[8], reach)
 	if not target.is_finite():
 		return
 	storm[6] = target
-	var damage: float = technique.damage
+	var damage: float = technique.damage * storm[10]
 	# Mira lontana: come per gli aghi della Raffica, il danno si calcola alla partenza.
 	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
 	if far != null and technique.attack_range > 0.0:
@@ -3612,15 +3867,15 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
-	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, origin.distance_to(target) + technique.radius), 0, 0.0)
+	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, origin.distance_to(target) + reach), 0, 0.0)
 	# Passo M26: con la Forma del colpo singolo forte un secondo ago, con meno
 	# danno, sul nemico più vicino al primo (lui escluso), entro il raggio.
 	if technique.second_target > 0.0:
-		var second: Vector2 = horde.nearest_enemy_position(target, technique.radius, NEAREST_STEP)
+		var second: Vector2 = horde.nearest_enemy_position(target, reach, NEAREST_STEP)
 		if second.is_finite():
 			var other: AttackInfo = attack.with_damage(attack.damage * technique.second_target)
 			other.counts_struck = attack.counts_struck
-			base_attack_fired.emit(origin, _direction_to(origin, second), other, false, maxf(shot_range, origin.distance_to(second) + technique.radius), 0, 0.0)
+			base_attack_fired.emit(origin, _direction_to(origin, second), other, false, maxf(shot_range, origin.distance_to(second) + reach), 0, 0.0)
 	if anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
 
@@ -3700,9 +3955,9 @@ func _boost_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 
 
 # Fa partire la ricarica di una tecnica appena lanciata (scale: quanto più
-# lunga del solito, per Voltaggio elevato).
+# lunga del solito, per Voltaggio elevato; in più conta la sua gemma).
 func _start_cooldown(slot: int, scale: float = 1.0) -> void:
-	_cooldown_left[slot] = _techniques[slot].cooldown * scale
+	_cooldown_left[slot] = _techniques[slot].cooldown * _gem_recharge(slot) * scale
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
@@ -3862,6 +4117,7 @@ func _add_technique(i: int, technique: TechniqueData, signature: bool = false) -
 	_technique_owner.append(i)
 	_technique_signature.append(1 if signature else 0)
 	_technique_upgrades.append({})
+	_technique_gems.append(null)
 	_cooldown_left.append(0.0)
 	_refresh_technique(_techniques.size() - 1)
 
@@ -4857,7 +5113,7 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 		return
 	var changed: bool = false
 	for slot: int in mini(_cooldown_left.size(), _techniques.size()):
-		var total: float = _techniques[slot].cooldown
+		var total: float = _techniques[slot].cooldown * _gem_recharge(slot)
 		var left: float = _cooldown_left[slot]
 		# Usata in quei secondi: la ricarica è partita da meno di tanto.
 		if left > 0.0 and left < total and total - left <= reaction.rewind_seconds:

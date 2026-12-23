@@ -9,6 +9,7 @@ extends Node
 ## --quit-at-end; --pose=1 (offerte, con posto in riserva), --pose=2 (chi
 ## lasci, cinque mostri), --pose=3 (le mosse), --pose=4 (chi lasci, sei mostri).
 
+const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const LINES: Array[String] = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "colibri_vortice", "tartaruga_cyborg", "lumaca_felce"]
 const LEVELS: Array[int] = [6, 4, 5, 3, 4, 2]
 
@@ -46,6 +47,7 @@ func _ready() -> void:
 	await _check_offers()
 	await _check_monsters()
 	await _check_moves()
+	await _check_links()
 	print("Schermata del patto: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -273,3 +275,34 @@ func _pose(pose: int) -> void:
 			_send_squad(6, 4, 0)
 			_screen.on_offers_shown(7, _kind, _offers.slice(0, 3))
 			_screen.on_replacement_asked(7, _kind, _offers[0])
+
+
+# Coi colpi legati: il carattere sulle mosse d'inizio di chi arriva, le gemme di
+# chi si lascerebbe. Senza (i controlli di sopra) i testi sono quelli di prima.
+func _check_links() -> void:
+	_screen.links_config = LINKS
+	_screen.on_pact_changed(true)
+	_send_squad(3, 3, 2)
+	_screen.on_moves_asked(7, _kind, _offers[0], 3)
+	await _frames(2)
+	var cards: Array[ChoiceRibbon] = _screen.shown_ribbons()
+	var choices: Array[TechniqueData] = _screen.move_choices()
+	var ok: bool = cards.size() == choices.size()
+	for k: int in cards.size():
+		ok = ok and cards[k].facts.duel == TechniqueInfo.notes(choices[k]) and cards[k].facts.duel.begins_with(choices[k].character.display_name + " · ") and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var confirm: Vector2 = _screen.click_point(-2)
+	_check(ok and _fit(cards), "mosse d'inizio: ognuna col suo carattere sopra la frase del duello")
+	_check(cards[3].get_global_rect().end.y < confirm.y - ChoiceButton.BUTTON_SIZE.y * 0.5 and confirm.y < view.y - PactScreen.VEIL_ENDS_ABOVE + ChoiceButton.BUTTON_SIZE.y * 0.5, "le quattro fasce più alte e sotto \"Stringi il patto\", ancora dentro (finiscono a %d)" % cards[3].get_global_rect().end.y)
+	_send_squad(3, 3, 0)
+	var gems: Array[MoveGemData] = []
+	gems.resize((_screen.get("_owner_slots") as PackedInt32Array).size())
+	var owners: PackedInt32Array = _screen.get("_owner_slots")
+	gems[owners.find(1)] = LINKS.gems[1]
+	_screen.on_technique_gems_changed(gems)
+	_screen.on_replacement_asked(7, _kind, _offers[0])
+	await _frames(2)
+	cards = _screen.shown_ribbons()
+	await _hover(cards[1].get_global_rect().get_center())
+	var row: PackedStringArray = PackedStringArray(["Gemme sulle mosse", "", "1", ""])
+	_check(cards[1].facts.rows.has(row) and not cards[0].facts.summary().contains("Gemme") and cards[1].rows_fit() and _screen.poster().shown_detail().contains("Gemme che perdi: %s su " % LINKS.gems[1].display_name) and _screen.shown_card_texts()[1].contains(LINKS.gems[1].display_name), "chi lasci: la fascia conta le gemme, il poster dice quali (%s)" % _screen.poster().shown_detail())

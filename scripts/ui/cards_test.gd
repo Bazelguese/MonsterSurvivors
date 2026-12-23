@@ -83,7 +83,7 @@ const WAIT_LIMIT: float = 10.0
 const SETTLE: float = 0.45
 ## Le carte dei mostri provate nella parte 2.
 const MONSTER_KINDS: Array[CardData.Kind] = [CardData.Kind.UPGRADE, CardData.Kind.TECHNIQUE, CardData.Kind.STAT, CardData.Kind.LEVEL, CardData.Kind.EXPERIENCE, CardData.Kind.NEW_MOVE]
-const KIND_NAMES: PackedStringArray = ["numero di prova", "reazione", "domatore", "+1 livello", "esperienza", "statistica", "mossa nuova", "potenziamento"]
+const KIND_NAMES: PackedStringArray = ["numero di prova", "reazione", "domatore", "+1 livello", "esperienza", "statistica", "mossa nuova", "potenziamento", "gemma"]
 ## I numeri delle tecniche che le statistiche cambiano (e la prova confronta).
 const NUMBERS: PackedStringArray = ["damage", "damage_per_second", "burn_damage_per_second", "cooldown", "radius", "width", "angle_degrees", "attack_range", "chain_range", "dash_speed"]
 

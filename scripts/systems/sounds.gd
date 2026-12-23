@@ -422,11 +422,15 @@ func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vec
 ## Da collegare al segnale technique_launched della squadra.
 func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	_since_launch = 0.0
-	# L'ultimo colpo della raffica (la coda è già vuota) ha in più il boato del finale.
-	if _queue_size == 0:
-		play(config.burst_finale)
 	var element_set: ElementSounds = _by_element.get(technique.type) if technique != null else null
 	play(element_set.technique if element_set != null and element_set.technique != null else config.neutral_attack)
+
+
+## Da collegare al segnale shot_landed del sistema Tempo: l'ultimo colpo della
+## raffica (la coda è già vuota), quando si abbatte, ha in più il boato del finale.
+func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if _queue_size == 0:
+		play(config.burst_finale)
 
 
 ## Da collegare al segnale enemies_hit dell'orda: un suono per fotogramma,
@@ -491,8 +495,8 @@ func on_swap_made(_leaving: int, _entering: int) -> void:
 	play(config.monster_swap)
 
 
-## Da collegare al segnale swap_refused della lista del Focus: la voce
-## "Cambia" non si può usare adesso.
+## Da collegare ai segnali swap_refused e aim_refused della lista del Focus: la
+## voce "Cambia" non si può usare adesso, o la mira si è chiusa da sola.
 func on_swap_refused() -> void:
 	play(config.ui_refuse)
 
@@ -799,7 +803,7 @@ func on_duel_tamer_healed(_amount: int) -> void:
 
 
 ## Da collegare al segnale linger_ticked del duello.
-func on_duel_linger_ticked(_damage: int, _element: TypeData) -> void:
+func on_duel_linger_ticked(_damage: int, _element: TypeData, _move: TechniqueData = null) -> void:
 	play(config.hit)
 
 
@@ -828,3 +832,16 @@ func on_duel_all_out_incoming() -> void:
 ## Da collegare al segnale cut_shown della scena del duello: il fendente dei tagli.
 func on_duel_cut_shown(_faces: Array[Dictionary], _title: String, _color: Color, _seconds: float) -> void:
 	play(config.cut_in)
+
+
+# --- Colpi legati (passo L6) ---
+
+## Da collegare al segnale links_hit dell'orda: il colpo corre lungo i fili. Con
+## Chiusura arriva a ogni attacco base: lo rende rado min_interval nei dati.
+func on_links_hit(_count: int, _point: Vector2) -> void:
+	play(config.link_run)
+
+
+## Da collegare al segnale links_broken dell'orda.
+func on_links_broken() -> void:
+	play(config.link_snap)

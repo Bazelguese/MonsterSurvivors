@@ -43,6 +43,7 @@ signal boss_requested(elapsed: float)
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
 var _over: bool = false
+var _scene: bool = false  # Focus, raffica o All-Out in corso
 var _alive: int = 0
 var _spawn_budget: float = 0.0
 var _last_whole_second: int = -1
@@ -83,7 +84,8 @@ func _process(delta: float) -> void:
 	if not wave.elite_seconds.is_empty():
 		_update_elites()
 	_spawn(sim_delta)
-	if _elapsed >= _duration:
+	# Una raffica in corso si guarda fino in fondo, poi finisce la partita.
+	if _elapsed >= _duration and not _scene:
 		if ends_with_boss:
 			_request_boss()
 		else:
@@ -107,6 +109,12 @@ func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale scene_changed del sistema Tempo: il boss (o la
+## vittoria) aspetta che la scena sia finita.
+func on_scene_changed(active: bool) -> void:
+	_scene = active
 
 
 ## Da collegare al segnale enemy_count_changed dell'orda.

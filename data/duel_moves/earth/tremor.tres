@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/tremor_hit.tres" id="hit"]
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +11,6 @@ text = "Poco danno, ma una spinta: riempie lo Squilibrio del boss."
 note = "spinta"
 damage = 8.0
 push = 1
+hit_sheet = ExtResource("hit")
+reaction = 5
+hit_beats = PackedFloat32Array(0.15, 0.3)

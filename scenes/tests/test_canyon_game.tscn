@@ -95,6 +95,12 @@ terrain = ExtResource("canyon")
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="LinkView" parent="."]
+terrain = ExtResource("canyon")
+
+[node name="SquadSelect" parent="."]
+canyon_game_scene = ""
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Map" method="on_sim_speed_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Map/Props" method="on_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Map/Props" method="on_turn_changed"]

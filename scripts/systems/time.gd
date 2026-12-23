@@ -27,12 +27,28 @@ signal cut_in_changed(active: bool)
 ## Nella raffica, la carica prima di un colpo è cominciata (true) o finita
 ## (false): il gioco è fermo e la camera è sul mostro che sta per lanciare.
 signal windup_changed(active: bool)
+## Un colpo della raffica si abbatte: subito, o quando arriva se è lento (salto,
+## scavo, miccia). Gli stessi dati di technique_launched della squadra. Da qui
+## partono ralenti, scossa, lampo e scritte.
+signal shot_landed(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## Il colpo dopo deve aspettare (true: il ralenti e la carica devono ancora
+## finire) o può partire (false).
+signal launch_held_changed(held: bool)
+## Una scena da guardare (Focus, raffica, All-Out) è cominciata o finita, con la
+## camera già tornata: le schermate che fermano il gioco aspettano che finisca.
+signal scene_changed(active: bool)
+
+## Quanto si è pagata ogni tecnica in coda, nell'ordine della coda. Parte ogni
+## volta che cambia: chi scrive i costi legge da qui.
+signal queue_paid_changed(paid: PackedFloat32Array)
 
 @export var config: TimeConfig
 ## Se partire fermi, in attesa della schermata di scelta della squadra.
 @export var wait_for_start: bool = false
 ## Durata dei cut-in. Vuoto: niente cut-in, la raffica parte subito.
 @export var cut_in: FocusCutInConfig
+## Colpi legati: il tetto del Focus dalle cadute lungo i fili.
+@export var links_config: LinksConfig
 
 var sim_speed: float = 1.0
 var focus: float = 0.0
@@ -62,6 +78,23 @@ var _burst_lock: bool = false
 var _hit_stop_left: float = 0.0
 var _windup_left: float = 0.0  # secondi veri di carica che restano
 var _reopen_left: float = 0.0
+# Colpi legati: secondi di gioco prima che arrivi il colpo lento appena
+# partito, se intanto è venuto il momento della prossima carica, e quanto
+# Focus hanno già dato in questa raffica le cadute lungo i fili.
+var _landing_left: float = 0.0
+var _windup_due: bool = false
+var _linked_focus: float = 0.0
+# Il colpo lento partito e non ancora arrivato: i suoi dati (quelli di
+# shot_landed, vuoto = nessuno) e i secondi di gioco che mancano.
+var _impact: Array = []
+var _impact_left: float = 0.0
+var _held: bool = false  # l'ultimo launch_held_changed mandato
+# La scena: la camera è fuori dalla vista classica, i secondi di gioco che restano
+# all'All-Out, quelli veri di riposo, e l'ultimo scene_changed mandato.
+var _camera_away: bool = false
+var _show_left: float = 0.0
+var _rest_left: float = 0.0
+var _scene: bool = false
 
 
 func _ready() -> void:
@@ -90,14 +123,26 @@ func _process(delta: float) -> void:
 		_windup_left -= delta
 		if _windup_left <= 0.0:
 			_end_windup()
+	if not _impact.is_empty():
+		_impact_left -= delta * sim_speed
+		if _impact_left <= 0.0:
+			_land(_impact)
+	if _landing_left > 0.0:
+		_landing_left -= delta * sim_speed
+	elif _windup_due:
+		# Dal fotogramma dopo la fine dell'attesa: il colpo è arrivato anche
+		# per il combattimento, che conta dopo di qui.
+		_windup_due = false
+		_start_windup()
 	if _cut_in_left > 0.0:
 		_cut_in_left -= delta
 		if _cut_in_left <= 0.0:
 			_end_cut_in()
-	if _burst_lock and _queue_size == 0 and _cut_in_left <= 0.0:
+	if _burst_lock and _queue_size == 0 and _cut_in_left <= 0.0 and _impact.is_empty():
 		_reopen_left -= delta
 		if _reopen_left <= 0.0:
 			_burst_lock = false
+	_update_scene(delta)
 	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
 	# restare al rallentatore non riempie la barra.
 	var before: float = focus
@@ -125,9 +170,29 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	# Passo M33b: le tecniche partite (in testa alla coda) non tornano più.
 	while _paid.size() > _queue_size:
-		_paid.remove_at(0)
+		_forget_paid(0)
 	if _burst_lock and _queue_size == 0:
 		_reopen_left = config.focus_reopen_delay
+		_set_held(false)
+
+
+## Da collegare al segnale view_mode_changed della camera: finché non è tornata
+## alla vista classica la scena non è finita.
+func on_view_mode_changed(mode: int) -> void:
+	_camera_away = mode != CameraRig.Mode.CLASSIC
+
+
+## Da collegare al segnale gather_requested del sistema All-Out.
+func on_all_out_gather_requested(seconds: float) -> void:
+	_show_left = seconds + config.all_out_show_seconds
+	_update_scene(0.0)
+
+
+## Da collegare al segnale travel_requested della camera: durante la carica, i
+## secondi veri in più che le servono per arrivare dove il colpo cadrà.
+func on_travel_requested(seconds: float) -> void:
+	if _windup_left > 0.0:
+		_windup_left += seconds
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: il tempo parte.
@@ -189,12 +254,34 @@ func on_card_applied(card: CardData) -> void:
 	focus_cost_changed.emit(focus_cost())  # Passo M33b
 
 
+## Da collegare al segnale technique_priced della squadra: cosa cambia il prezzo
+## della tecnica che entra in coda subito dopo (vale solo per quella).
+func on_technique_priced(gem_cost: float, free: bool, gifted: bool, no_repeat: bool) -> void:
+	_next_gem_cost = gem_cost
+	_next_free = free
+	_next_gifted = gifted
+	_next_no_repeat = no_repeat
+
+
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
 func on_technique_queued(repeat: int = 0) -> void:
 	# Passo M33b: costa quanto costa adesso (Affilatura), e si ricorda.
 	# Dal 2026-12-05 ogni tecnica in più dello stesso mostro costa di più.
-	var cost: float = focus_cost(repeat)
+	var cost: float = _price(0 if _next_no_repeat else repeat, _next_gem_cost)
+	# Staffetta: quanto fa risparmiare si toglie dal suo rimborso. Se la mossa
+	# era già gratis per conto suo, niente.
+	if _next_gifted and not _paid.is_empty():
+		_saved[_paid.size() - 1] = 0.0 if _next_free else cost
+	if _next_free or _next_gifted:
+		cost = 0.0
+	# Non si segna mai più di quello che si prende: se no, togliendola, tornerebbe
+	# Focus mai pagato.
+	if links_config != null:
+		cost = minf(cost, focus)
+	on_technique_priced(0.0, false, false, false)
 	_paid.append(cost)
+	_saved.append(0.0)
+	queue_paid_changed.emit(_paid.duplicate())
 	focus = maxf(focus - cost, 0.0)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -204,8 +291,8 @@ func on_technique_unqueued() -> void:
 	# Passo M33b: torna quello che era stato pagato (l'ultima messa in coda).
 	var refund: float = config.focus_cost_per_technique
 	if not _paid.is_empty():
-		refund = _paid[_paid.size() - 1]
-		_paid.remove_at(_paid.size() - 1)
+		refund = _refund_of(_paid.size() - 1)
+		_forget_paid(_paid.size() - 1)
 	focus = minf(focus + refund, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -221,9 +308,32 @@ func on_swap_paid(cost: float) -> void:
 func on_technique_withdrawn(place: int) -> void:
 	if place < 0 or place >= _paid.size():
 		return
-	focus = minf(focus + _paid[place], config.focus_max)
-	_paid.remove_at(place)
+	focus = minf(focus + _refund_of(place), config.focus_max)
+	_forget_paid(place)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale technique_lost della squadra (KO): il Focus di quel
+## posto della coda è perso, i conti degli altri restano i loro.
+func on_technique_lost(place: int) -> void:
+	if place >= 0 and place < _paid.size():
+		_forget_paid(place)
+
+
+# Quanto torna togliendo la tecnica di questo posto: il pagato meno quello che
+# ha fatto risparmiare (Staffetta), mai sotto zero.
+func _refund_of(place: int) -> float:
+	return maxf(_paid[place] - _saved[place], 0.0)
+
+
+# La tecnica di questo posto non è più in coda. Se era il regalo di Staffetta,
+# quella prima non ha più fatto risparmiare niente.
+func _forget_paid(place: int) -> void:
+	if place > 0:
+		_saved[place - 1] = 0.0
+	_paid.remove_at(place)
+	_saved.remove_at(place)
+	queue_paid_changed.emit(_paid.duplicate())
 
 
 ## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
@@ -238,6 +348,23 @@ func on_focus_granted(amount: float) -> void:
 func on_enemies_knocked_down(count: int) -> void:
 	focus = minf(focus + config.focus_per_knockdown * count, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale linked_knocked_down dell'orda: chi cade lungo i fili
+## ricarica il Focus come gli altri, ma con un massimo per raffica.
+func on_linked_knocked_down(count: int) -> void:
+	if links_config == null:
+		return
+	var gain: float = minf(config.focus_per_knockdown * count, links_config.linked_focus_max - _linked_focus)
+	_linked_focus += gain
+	on_focus_granted(gain)
+
+
+## Da collegare al segnale landing_awaited della squadra: il colpo appena
+## partito arriva (o finisce di tirare, con Perno) fra seconds secondi di gioco.
+## La carica del prossimo, che fermerebbe il gioco, comincia solo dopo.
+func on_landing_awaited(seconds: float) -> void:
+	_landing_left = seconds
 
 
 ## Da collegare al segnale elite_knocked_down dell'orda: un élite a terra
@@ -260,6 +387,7 @@ func on_elite_defeated(_id: int, _position: Vector2, _kind: EnemyData, _source: 
 ## ferma, e come a fine partita si chiudono cut-in, carica del colpo e Focus.
 func on_duel_announced(_seconds: float) -> void:
 	_duel = true
+	_drop_impact()
 	if _cut_in_left > 0.0:
 		_cut_in_left = 0.0
 		cut_in_changed.emit(false)
@@ -273,6 +401,7 @@ func on_duel_announced(_seconds: float) -> void:
 
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
+	_drop_impact()
 	if _cut_in_left > 0.0:
 		_cut_in_left = 0.0
 		cut_in_changed.emit(false)
@@ -286,8 +415,12 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 
 func _set_focus_active(active: bool) -> void:
 	focus_active = active
+	_landing_left = 0.0
+	_windup_due = false
+	_drop_impact()
 	var announce: bool = not active and _queue_size > 0
 	if announce:
+		_linked_focus = 0.0
 		_burst_lock = true
 		_reopen_left = config.focus_reopen_delay
 		if cut_in != null:
@@ -298,6 +431,7 @@ func _set_focus_active(active: bool) -> void:
 		cut_in_changed.emit(true)
 	elif announce:
 		_start_windup()
+	_update_scene(0.0)
 
 
 func _end_cut_in() -> void:
@@ -309,7 +443,13 @@ func _end_cut_in() -> void:
 
 # La carica del prossimo colpo della raffica, se ce n'è uno.
 func _start_windup() -> void:
-	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0 or _windup_left > 0.0:
+	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0:
+		_set_held(false)
+		return
+	if _windup_left > 0.0:
+		return
+	if _landing_left > 0.0:
+		_windup_due = true
 		return
 	_windup_left = config.windup_seconds
 	_refresh_speed()
@@ -320,17 +460,60 @@ func _end_windup() -> void:
 	_windup_left = 0.0
 	_refresh_speed()
 	windup_changed.emit(false)
+	_set_held(false)
 
 
 ## Da collegare al segnale technique_launched della squadra: nella raffica,
 ## a ogni colpo il gioco quasi si ferma per un attimo (colpo fermo, deciso da
-## Davide il 2026-12-04), così si vede bene chi colpisce.
-func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
-	if not _burst_lock or focus_active or config.hit_stop_seconds <= 0.0:
+## Davide il 2026-12-04), così si vede bene chi colpisce. Un colpo lento lo ha
+## quando arriva: fino a lì si guarda il mostro saltare o la miccia bruciare.
+func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	var shot: Array = [slot, technique, origin, a, b]
+	if not _burst_lock or focus_active:
+		shot_landed.emit.callv(shot)
+		return
+	_set_held(_queue_size > 0 and config.hit_stop_seconds > 0.0 and config.windup_seconds > 0.0)
+	_impact_left = minf(technique.landing_seconds(origin, a), config.impact_wait_max)
+	if _impact_left > 0.0:
+		_impact = shot
+	else:
+		_land(shot)
+
+
+# Il colpo si abbatte.
+func _land(shot: Array) -> void:
+	_drop_impact()
+	shot_landed.emit.callv(shot)
+	if config.hit_stop_seconds <= 0.0:
 		return
 	# L'ultimo colpo della raffica (coda già vuota) ha un colpo fermo più lungo.
 	_hit_stop_left = config.finale_hit_stop_seconds if _queue_size == 0 else config.hit_stop_seconds
 	_refresh_speed()
+
+
+func _drop_impact() -> void:
+	_impact = []
+	_impact_left = 0.0
+
+
+func _set_held(held: bool) -> void:
+	if held != _held:
+		_held = held
+		launch_held_changed.emit(held)
+
+
+# Se c'è una scena da guardare. Comincia subito; finisce dopo un attimo di riposo
+# con la camera tornata, così le schermate non cadono addosso all'ultimo colpo.
+func _update_scene(delta: float) -> void:
+	_show_left = maxf(_show_left - delta * sim_speed, 0.0)
+	if focus_active or _burst_lock or _camera_away or _show_left > 0.0:
+		_rest_left = config.scene_rest_seconds
+	else:
+		_rest_left -= delta
+	var active: bool = _rest_left > 0.0
+	if active != _scene:
+		_scene = active
+		scene_changed.emit(active)
 
 
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
@@ -367,14 +550,26 @@ var _discount_share: float = 0.0
 # Quanto è costata ognuna delle tecniche in coda (in ordine): se una torna
 # indietro si restituisce quello, anche se intanto lo sconto è finito.
 var _paid: PackedFloat32Array = PackedFloat32Array()
+# Colpi legati: quanto ognuna ha fatto risparmiare a quella dopo (Staffetta), e
+# il prezzo annunciato per la prossima (technique_priced).
+var _saved: PackedFloat32Array = PackedFloat32Array()
+var _next_gem_cost: float = 0.0
+var _next_free: bool = false
+var _next_gifted: bool = false
+var _next_no_repeat: bool = false
 
 
 ## Quanto costa adesso una tecnica (con lo sconto dell'Affilatura, se c'è).
 ## repeat = quante tecniche dello stesso mostro sono già in coda: ognuna
 ## aggiunge focus_cost_repeat (sequenze, deciso da Davide il 2026-12-05).
 func focus_cost(repeat: int = 0) -> float:
+	return _price(repeat, 0.0)
+
+
+# Lo stesso, col Focus in più di una gemma (che non si sconta).
+func _price(repeat: int, gem_cost: float) -> float:
 	var share: float = clampf(_discount_share, 0.0, 1.0) if _discount_left > 0.0 else 0.0
-	return (config.focus_cost_per_technique + config.focus_cost_repeat * repeat) * (1.0 - share)
+	return LinkRules.price(config.focus_cost_per_technique, config.focus_cost_repeat, 1.0 - share, repeat, gem_cost)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: l'Affilatura (Aria +
