@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/ravage_hit.tres" id="hit"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -21,3 +22,6 @@ note = "corrotto normale"
 damage = 40.0
 state_resets = true
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+hit_sheet = ExtResource("hit")
+reaction = 3
+hit_beats = PackedFloat32Array(0.12, 0.26)

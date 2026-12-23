@@ -49,6 +49,7 @@ from vfx_lines import LINE_EFFECTS
 from vfx_volume import VOLUME_SHEETS, VOLUMES, write_volume
 from vfx_line_volumes import LINE_VOLUME_SHEETS, LINE_VOLUMES
 from vfx_moves import MOVE_SHEETS, MOVE_VOLUMES
+from vfx_duel import HIT_SHEETS, HIT_VOLUMES
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
 PREVIEW_AS = None
@@ -937,8 +938,10 @@ EFFECTS.update(LINE_EFFECTS)
 EFFECTS.update(VOLUME_SHEETS)
 EFFECTS.update(LINE_VOLUME_SHEETS)
 EFFECTS.update(MOVE_SHEETS)
+EFFECTS.update(HIT_SHEETS)
 VOLUMES.update(LINE_VOLUMES)
 VOLUMES.update(MOVE_VOLUMES)
+VOLUMES.update(HIT_VOLUMES)
 
 
 # Quanto spazio in piu' si prova attorno al riquadro dichiarato, e quanto se

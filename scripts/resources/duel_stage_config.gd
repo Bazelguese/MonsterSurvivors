@@ -188,6 +188,17 @@ extends Resource
 ## quanti secondi battono. Partono prima di altrettanto, così toccano il boss
 ## proprio all'impatto. Sono i light_delay dei loro effetti a volume.
 @export var sheet_leads: Dictionary[VfxSheet, float] = {}
+## I colpi disegnati per il duello (hit_sheet delle versioni da duello): quanto
+## sono grandi (raggio, parte dell'altezza del boss), quanto stanno davanti a lui
+## verso la camera, quanto trema tutto, e quanto pesano sul boss una mossa buona
+## e i colpi dopo il primo.
+@export var hit_size_share: float = 0.333
+@export var hit_ahead: float = 1.2
+@export var hit_quake: float = 0.14
+@export var hit_good_strength: float = 1.35
+@export var hit_beat_strength: float = 0.7
+## Come incassa il boss, nell'ordine di DuelMoveData.Reaction.
+@export var reactions: Array[DuelReaction] = []
 ## La trappola posata, se la mossa non ha un disegno suo.
 @export var trap_sheet: VfxSheet
 ## Quanto davanti al boss si vedono i colpi, e quanto davanti alla punta le barriere.
@@ -363,9 +374,25 @@ func act_of(move: TechniqueData) -> DuelMoveData.Act:
 	return act if act != DuelMoveData.Act.BY_GESTURE else DuelMoveData.Act.ASSAULT
 
 
+## La versione da duello di una mossa, anche se è la copia che si usa in partita.
+static func duel_of(move: TechniqueData) -> DuelMoveData:
+	if move == null:
+		return null
+	return move.duel if move.duel != null else move.source_file().duel
+
+
+## Il colpo disegnato per il duello, o null se la mossa usa quello della partita.
+static func hit_sheet_of(move: TechniqueData) -> VfxSheet:
+	var data: DuelMoveData = duel_of(move)
+	return data.hit_sheet if data != null else null
+
+
 ## Con quanto anticipo sull'impatto parte il disegno di una mossa che ha una rincorsa.
 func lead_of(move: TechniqueData) -> float:
-	return sheet_leads.get(move.vfx_sheet, 0.0) if move != null and move.vfx_sheet != null else 0.0
+	var sheet: VfxSheet = hit_sheet_of(move)
+	if sheet == null and move != null:
+		sheet = move.vfx_sheet
+	return sheet_leads.get(sheet, 0.0) if sheet != null else 0.0
 
 
 ## Una carica: la scia corre insieme al mostro invece di nascere all'impatto.

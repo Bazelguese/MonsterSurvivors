@@ -14,6 +14,10 @@ enum Role { PREPARE, PUSH, CLOSE }
 ## corre dal boss; vola e gli cade sopra; il colpo attraversa il campo; cade dal
 ## cielo; mette qualcosa a terra; luce su chi la riceve.
 enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
+## Come il boss incassa il suo hit_sheet: spinto via; strattonato verso la
+## squadra; stretto ai fianchi; girato di qua e di là; schiacciato a terra; le
+## gambe gli mancano; scosso da una scarica.
+enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 
 @export var weight: Weight = Weight.LIGHT
 @export var role: Role = Role.PUSH
@@ -32,6 +36,14 @@ enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
 ## Il disegno di quando scatta da sola, in scala col boss (le trappole). Quando
 ## morde lo dice sheet_leads di data/config/duel_stage.tres.
 @export var trigger_sheet: VfxSheet
+
+## Il colpo disegnato per il duello, in scala col boss: al posto del disegno della
+## partita, addosso a lui. Quando batte lo dice sheet_leads. Vuoto = il disegno
+## della partita. Lo collega tools/link_duel_hits.py.
+@export var hit_sheet: VfxSheet
+@export var reaction: Reaction = Reaction.PUSH
+## I colpi dopo il primo dentro il disegno: a quanti secondi dal primo.
+@export var hit_beats: PackedFloat32Array = PackedFloat32Array()
 
 @export_group("Colpo")
 ## Danno di partenza di ogni colpo (0 = la mossa non colpisce).

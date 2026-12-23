@@ -719,11 +719,13 @@ func on_move_closed(_fighter: int, _choice: int, _text: String) -> void:
 	if not _acts.strikes():
 		return
 	_acts.make_good(PARRY_COLOR)
-	_moments.close(PARRY_COLOR)
+	_moments.close(PARRY_COLOR, _acts.drew_hit())
 
 
 # La Raffica: una stella in più per ogni colpo dopo il primo.
 func on_flurry_resolved(hits: int, _damage_each: int) -> void:
+	if _acts.drew_hit():
+		return
 	for k: int in range(1, hits):
 		_sparks.flash(DuelSparks.Kind.STAR, around_boss(k), Color.WHITE, _numbers.star_size * 0.5, 0.2, _numbers.flurry_step * k)
 		_boss.shake(_numbers.boss_shake * 0.5, _numbers.flurry_step * k)
@@ -775,6 +777,29 @@ func trap_point() -> Vector3:
 func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
 	var at: Vector2 = _flat(trap_point() + _basis.x * aside)
 	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _numbers.trap_size, color, TechniqueData.Vfx.AUTO, sheet)
+
+
+## Il colpo disegnato per il duello, addosso al boss e in scala con lui (a terra
+## è più basso, e il disegno anche).
+func show_hit(sheet: VfxSheet, color: Color) -> void:
+	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
+	var at: Vector2 = _flat(_boss.home + toward * _numbers.hit_ahead)
+	var size: float = _boss.side * _numbers.hit_size_share * lerpf(_boss.rest_squash.y, 1.0, 0.35)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
+
+
+## Il boss incassa come dice la mossa, una volta per ogni colpo del disegno.
+## Niente lampo bianco: coprirebbe il colpo.
+func react_boss(move: DuelMoveData, strength: float) -> void:
+	_react_once(move, strength, 1.0)
+	for k: int in move.hit_beats.size():
+		later(move.hit_beats[k], _react_once.bind(move, strength * _numbers.hit_beat_strength, -1.0 if k % 2 == 0 else 1.0))
+
+
+func _react_once(move: DuelMoveData, strength: float, side_way: float) -> void:
+	var how: DuelReaction = _numbers.reactions[move.reaction]
+	_boss.react(how, _numbers.line(), strength, side_way if how.swings else 1.0)
+	quake(_numbers.hit_quake * strength)
 
 
 # Un danno senza nessuno che colpisce: un lampo sul boss, ognuno al suo posto;

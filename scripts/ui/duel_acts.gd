@@ -25,6 +25,8 @@ var _good: bool = false
 var _is_base: bool = false
 ## Vero se l'ultimo impatto era un colpo sul boss.
 var _strikes: bool = false
+## La mossa dell'ultimo impatto, se ha il suo colpo disegnato per il duello.
+var _hit: DuelMoveData
 ## Su chi va una mossa di sostegno (-1 = il domatore), e il bersaglio scelto.
 var _receivers: PackedInt32Array = PackedInt32Array()
 var _aimed: int = NOBODY
@@ -37,6 +39,11 @@ func _init(director: DuelStage) -> void:
 ## Vero se è il mostro di cui è stata confermata l'azione.
 func is_acting(fighter: int) -> bool:
 	return fighter == _fighter
+
+
+## Vero se l'ultimo impatto aveva il suo colpo disegnato per il duello.
+func drew_hit() -> bool:
+	return _hit != null
 
 
 ## Vero se l'ultimo impatto era un colpo sul boss.
@@ -65,6 +72,7 @@ func rest() -> void:
 	_fighter = NOBODY
 	_good = false
 	_strikes = false
+	_hit = null
 
 
 ## La conferma: chi agisce si carica e il colpo parte. La scena resta occupata
@@ -104,7 +112,10 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	stage.sparks().flash(Kind.HALO, figure.middle(), color, figure.side * 1.5, _numbers.charge * 1.3)
 	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))
 	var lead: float = config.lead_of(move)
-	if _drawn_early(move) and lead > 0.0:
+	var hit: VfxSheet = DuelStageConfig.hit_sheet_of(move)
+	if hit != null:
+		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
+	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())
 
@@ -115,13 +126,16 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 func _drawn_early(move: TechniqueData) -> bool:
 	if DuelMoveData.strikes_later(move):
 		return false
+	# Il colpo disegnato per il duello parte per conto suo: qui resta la scia.
+	if DuelStageConfig.hit_sheet_of(move) != null:
+		return _act == Act.ASSAULT and DuelStageConfig.is_dash(move)
 	return _numbers.drawn_at_launch or (_act == Act.ASSAULT and DuelStageConfig.is_dash(move)) or stage.numbers().lead_of(move) > 0.0
 
 
 # Finita la carica: la corsa, il volo, il colpo che attraversa il campo.
 func _launch(fighter: int, choice: int, color: Color) -> void:
 	var move: TechniqueData = stage.move_of(fighter, choice)
-	if _drawn_early(move) and stage.numbers().lead_of(move) == 0.0:
+	if _drawn_early(move) and (stage.numbers().lead_of(move) == 0.0 or DuelStageConfig.hit_sheet_of(move) != null):
 		stage.show_move(fighter, choice)
 	# Il colpo è già arrivato (il duello non ha aspettato): niente viaggio.
 	if not is_acting(fighter):
@@ -196,11 +210,20 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	stage.occupy(_numbers.after)
 	# Una mossa che si posa adesso mostra le fiamme quando scoppia.
 	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
-	if not laid and (not acting or not _drawn_early(stage.move_of(fighter, choice))):
-		stage.show_move(fighter, choice)
 	var config: DuelStageConfig = stage.numbers()
-	if strikes:
+	var drawn: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
+	_hit = drawn if strikes and drawn != null and drawn.hit_sheet != null else null
+	if _hit != null:
+		# Uno scoppio in ritardo non ha avuto la conferma: si disegna adesso.
+		if not acting:
+			stage.show_hit(_hit.hit_sheet, color)
+	elif not laid and (not acting or not _drawn_early(stage.move_of(fighter, choice))):
+		stage.show_move(fighter, choice)
+	if _hit != null:
+		stage.react_boss(_hit, config.hit_good_strength if matchup > 0 else 1.0)
+	elif strikes:
 		stage.hurt_boss_view(color, _act == Act.ASSAULT)
+	if strikes:
 		if _act == Act.LEAP:
 			stage.kick_ground(stage.reach_of(fighter))
 	elif _act == Act.SUPPORT:
@@ -228,8 +251,10 @@ func make_good(color: Color) -> void:
 	stage.look(config.impact_shot, config.impact_seconds)
 	stage.freeze(config.hit_stop_seconds)
 	stage.quake(config.good_shake)
-	stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 1.7, 0.34)
-	stage.sparks().flash(Kind.RING, stage.hit_point(), color, config.star_size * 2.0, 0.45, 0.05)
+	# Un colpo disegnato per il duello ha già il suo lampo: niente che lo copra.
+	if _hit == null:
+		stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 1.7, 0.34)
+		stage.sparks().flash(Kind.RING, stage.hit_point(), color, config.star_size * 2.0, 0.45, 0.05)
 	if not _is_base:
 		stage.occupy(_numbers.after + config.good_seconds)
 

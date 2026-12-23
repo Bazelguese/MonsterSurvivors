@@ -3864,3 +3864,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Come è costruito.** Il duello annuncia lo scatto con `traps_incoming` e aspetta la scena; il disegno è il campo `trigger_sheet` della versione da duello, quando morde lo dice `sheet_leads`, gli altri numeri sono i `trap_*` di `duel_stage.tres`. Disegni in `tools/vfx_moves.py` (`TrapSnap` e simili), in scala col boss.
 - **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=traps`), tutte le altre prove del duello, filmati guardati.
 - **Aperto.** Diagnosi sulle mosse che nel duello restano piatte, chiesta da Davide: il boss è alto 6 e la camera è quasi rasoterra, i disegni della partita sono alti 1-2 e visti dall'alto. Su 71 mosse che attaccano, a occhio 45 non arrivano sul corpo del boss. La proposta aspetta la sua scelta.
+
+## 2026-12-23 — Duello: 14 colpi disegnati per il boss (gruppo A1)
+- **Scelto da Davide**: un colpo disegnato apposta per il duello, cominciando dagli attacchi da vicino. Piano in `docs/PIANO_ANIMAZIONI_DUELLO.md`.
+- **Fatto.** Chomp sono due fauci che si chiudono sul boss, Coup de Grâce una spada che cade dal cielo, Bayonet Charge una lancia che lo passa da parte a parte, e così le altre 11. Il boss incassa in sette modi (spinto, strattonato, stretto, girato, schiacciato, sgambettato, scosso) e nelle mosse a più colpi li sente uno per uno. Niente lampo bianco né cerchi sopra il colpo. Regole e danni non cambiano.
+- **Corretto per strada.** Con la camera rasoterra un disegno in piedi che non tocca terra veniva contato più lontano, e finiva dietro al boss (`volume_effects.gd`, `attack_effects.gd`).
+- **Verificato.** Controlli nuovi in `test_duel_acts.tscn` (`--only=hits`), tutte le altre prove del duello, filmati guardati uno per uno, anche col boss a terra.
+- **Aperto.** Il giudizio di Davide sui 14; poi i gruppi A2 (colpi da lontano) e A3 (aree a terra).

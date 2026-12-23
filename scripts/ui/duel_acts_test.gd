@@ -83,6 +83,8 @@ func _ready() -> void:
 	if _part("lone"):
 		await _check_lone()
 		await _check_burst()
+	if _part("hits"):
+		await _check_hits()
 	if _part("traps"):
 		await _check_traps()
 	if _part("boss"):
@@ -332,7 +334,8 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 		var a: Vector2 = values[3] if name_of == "technique_shown" else values[1]
 		var b: Vector2 = values[4] if name_of == "technique_shown" else values[2]
 		arrives = arrives or b.distance_to(boss_at) < 3.2
-		if not close or (shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE):
+		# Il colpo disegnato per il duello sta addosso al boss: lo guarda _check_hits.
+		if not close or (move.duel.hit_sheet != null and name_of == "area_shown") or (shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE):
 			continue
 		if DuelStageConfig.is_dash(move):
 			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved")[0][1]
@@ -344,7 +347,8 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 			return event[0] == "area_shown" and event[2][0] != TechniqueData.Shape.CIRCLE and (event[2][1] as Vector2).distance_to(boss_at) > 6.0))
 	var lead: float = CONFIG.lead_of(move)
 	if lead > 0.0:
-		var shown: Array[Array] = _events.filter(func(event: Array) -> bool: return event[0] == "technique_shown")
+		var hit: VfxSheet = move.duel.hit_sheet
+		var shown: Array[Array] = _events.filter(func(event: Array) -> bool: return event[0] == "technique_shown" if hit == null else event[0] == "area_shown" and event[2][6] == hit)
 		_check("%s: il disegno batte all'impatto, e parte una volta sola" % title, shown.size() == 1 and absf(_clock - (shown[0][1] as float) - lead) <= FRAME, "%d volte" % shown.size())
 	if act == Act.SHOT:
 		_check("%s: il suo disegno arriva al boss" % title, arrives)
@@ -617,6 +621,46 @@ func _check_burst() -> void:
 
 
 # --- Le trappole scattano: prima si vede il morso, poi i numeri ---
+
+# I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
+# lampo bianco che li copre, e il boss incassa ognuno a modo suo.
+func _check_hits() -> void:
+	var moves: Dictionary = all_moves()
+	var found: int = 0
+	_check("una reazione per ogni voce dell'elenco", CONFIG.reactions.size() == DuelMoveData.Reaction.size())
+	for title: String in moves:
+		var move: TechniqueData = moves[title]
+		var data: DuelMoveData = move.duel
+		if data.hit_sheet == null:
+			continue
+		found += 1
+		_check("%s: il colpo ha la sua rincorsa" % title, CONFIG.sheet_leads.has(data.hit_sheet) and CONFIG.lead_of(move) < CONFIG.numbers_of(CONFIG.act_of(move)).impact())
+		var tall: float = data.hit_sheet.frame_size.y / data.hit_sheet.pixels_per_unit
+		await _open([2, 3, 4][found % 3], move)
+		var boss: DuelFigure = _stage.boss_figure()
+		_check("%s: è grande come il boss, non come un mostro" % title, tall > boss.side * 0.4, "%.1f contro %.1f" % [tall, boss.side])
+		_play(1)
+		await _wait_for("action_resolved")
+		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == data.hit_sheet)
+		_check("%s: si vede una volta, addosso al boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(boss.home.x, boss.home.z)) < 1.6, "%d volte" % shown.size())
+		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) else 0), "%d" % _count("technique_shown"))
+		var white: float = 0.0
+		var moved: float = 0.0
+		var from: float = _clock
+		var longest: float = 0.0
+		for beat: float in data.hit_beats:
+			longest = maxf(longest, beat)
+		while _clock - from < longest + 0.35:
+			await get_tree().process_frame
+			var glow: Variant = (boss.material_override as ShaderMaterial).get_shader_parameter(&"flash")
+			white = maxf(white, glow if glow != null else 0.0)
+			moved = maxf(moved, maxf(maxf(boss.knock.length(), absf(boss.jolt)), maxf(absf(boss.bend) * 0.05, (boss.crush - Vector2.ONE).length() * 3.0)))
+		_check("%s: niente lampo bianco sopra il colpo" % title, white == 0.0, "%.2f" % white)
+		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
+		await _pause(0.9)
+		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
+	_check("i colpi disegnati per il duello sono 14", found == 14, "%d" % found)
+
 
 func _check_traps() -> void:
 	var moves: Dictionary = all_moves()

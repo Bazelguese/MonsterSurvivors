@@ -1,0 +1,26 @@
+# I colpi disegnati per il duello
+
+Chiesto da Davide il 2026-12-23: nel duello alcune animazioni "rimangono molto piatte e si percepisce poco come attacco contro il nemico". Proposta approvata lo stesso giorno, cominciando dai 14 attacchi da vicino.
+
+## Perché erano piatte
+
+I disegni della partita sono fatti per la camera dall'alto e nemici alti 1-1,5. Nel duello la camera è quasi rasoterra e il boss è alto 6: i colpi arrivavano ai suoi piedi, o si vedevano di taglio. In più il boss reagiva sempre uguale, con un lampo bianco che copriva il disegno.
+
+## Strade
+
+- **Ingrandire i disegni di oggi.** Più corta, ma restano fatti per essere visti dall'alto. Scartata.
+- **Un colpo disegnato per il duello (scelta).** La partenza resta quella di prima; il colpo arriva sul corpo del boss, in scala con lui, e il boss incassa a modo suo.
+
+## Regole
+
+- Nel duello la misura è il boss, non i mostri. In partita resta "niente di gigante".
+- Niente lampo bianco, stella o cerchi sopra il disegno.
+- Regole, danni e tempi delle mosse non cambiano.
+
+## I gruppi (si aspetta l'ok di Davide fra uno e l'altro)
+
+| Gruppo | Cosa | Stato |
+| --- | --- | --- |
+| **A1** | 14 da vicino: Chomp, Clamp Down, Rend, Ravage, Flurry, Tail Sweep, Can Opener, Coup de Grâce, Bayonet Charge, Battering Ram, Slipstream, Flash Step, Ball Lightning, Wither | fatto il 2026-12-23, aspetta il suo giudizio |
+| **A2** | i colpi da lontano che corrono a terra (Sirocco, Thorn Volley, Hot Breath e gli altri) | da fare |
+| **A3** | le aree viste di taglio (Sinkhole, Maelstrom, Downpour e le altre) | da fare |

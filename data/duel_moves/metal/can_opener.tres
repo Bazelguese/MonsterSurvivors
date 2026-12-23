@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/can_opener_hit.tres" id="hit"]
 
 [resource]
 script = ExtResource("1")
@@ -11,3 +12,6 @@ note = "armatura rotta: +50% di danno per tutti, 2 giri"
 damage = 8.0
 state_strength = 0.5
 state_extra_rounds = 1
+hit_sheet = ExtResource("hit")
+reaction = 1
+hit_beats = PackedFloat32Array(0.3)
