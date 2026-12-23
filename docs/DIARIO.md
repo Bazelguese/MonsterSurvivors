@@ -3855,6 +3855,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 ## 2026-12-23 — Progetto: gli interventi e la schermata più viva
 
-- **Chiesto da Davide** ("Scrivi il progetto"): il boss che punta i mostri, interventi dati dalle mosse al posto di un tasto per ogni colpo, una schermata meno "ferma".
-- **Fatto.** Progetto e passi N1-N6 in `docs/PIANO_INTERVENTI.md`, con due bozze in `docs/bozze/interventi_duello/`. Nessun codice: aspetta il suo ok.
-- **Misurato** in una copia a parte, 60 duelli per riga: puntare i mostri con la forza di oggi non ne mette KO nessuno; con forza ×4 e interventi sempre fuori tempo si vince l'88% e cadono 0,8 mostri a duello.
+- **Chiesto da Davide:** il boss che punta i mostri, interventi dati dalle mosse, una schermata meno "ferma". Prima versione corretta da lui: niente tasto a tempo sui mostri; sul domatore in due casi, il colpo mortale e un attacco speciale; interventi più ricchi, diversi mossa per mossa ("difende l'altro, prendendo danno ma fornendo uno scudo, e via così").
+- **Fatto.** `docs/PIANO_INTERVENTI.md`, seconda versione: un intervento per ognuna delle 90 mosse, passi N1-N6, due bozze in `docs/bozze/interventi_duello/`. Riletto da un revisore e corretto. Nessun codice: aspetta l'ok di Davide.
+- **Misurato** in una copia a parte, prova grezza: con forza ×5 sui mostri si vince il 32% senza intervenire, l'88% intervenendo a caso, il 100% scegliendo bene. Attacco speciale e 90 interventi non sono ancora misurati.
