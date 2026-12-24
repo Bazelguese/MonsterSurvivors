@@ -4392,3 +4392,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - I codici delle partite di prima possono dare vene e posti delle attività diversi.
 - **Prove**: `errands` (44), `giant` (37), `test_duel_relics` (67, gruppo nuovo "Vene"), schermata e momenti del duello, foto di vena, mappa, foglietti e sonno; quattro partite automatiche dal gigante al duello; rilanciati tana, sorteggio, viaggio, ordini, interventi, vita dei mostri e passaggio al duello.
 - **La prova 2 della brughiera è finita.** Aperto: il giudizio di Davide; gli fps sul suo PC. La prova 3 aspetta il suo sì.
+
+## 2026-12-24 — Il round del duello e le tre classi: progetto scritto, da approvare
+
+- Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
+- Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Nessun codice cambiato**, e `DESIGN.md` si aggiorna solo col suo ok.
+- Aperto: l'ok di Davide; la reazione del domatore (si vede più avanti, detto da lui); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
