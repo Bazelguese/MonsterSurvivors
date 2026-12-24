@@ -121,6 +121,8 @@ func on_moon_changed(active: bool) -> void:
 func on_event_shown(show: ZonesEvents.Show) -> void:
 	var running: bool = show != null and show.phase == ZonesEvents.Phase.RUNNING
 	var is_place: bool = show != null and show.event.has_place()
+	if is_place and show.event.kind == ZonesEventData.Kind.WAR and show.phase == ZonesEvents.Phase.RUNNING:
+		is_place = false  # ci sono i due eserciti
 	var charging: bool = is_place and show.event.kind == ZonesEventData.Kind.CHARGE
 	var holding: bool = running and show.event.kind == ZonesEventData.Kind.ASSAULT
 	var stealing: bool = is_place and show.event.kind == ZonesEventData.Kind.THIEVES

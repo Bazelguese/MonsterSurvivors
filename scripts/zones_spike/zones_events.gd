@@ -33,6 +33,13 @@ class Show:
 	var life: float = 1.0
 	## L'ultimo schieramento: il guardiano di questa roccaforte è già uscito.
 	var fighting: bool = false
+	## Quanti ne erano già caduti quando hanno cominciato: quelli non li fanno arrabbiare.
+	var before: int = 0
+	## La guerra fra corrotti: le due roccaforti, quanti ne restano fuori casa (fighting: si
+	## combattono ancora), e quanto è vicino il domatore.
+	var rivals: Vector2i = Vector2i(-1, -1)
+	var fielded: Vector2i = Vector2i.ZERO
+	var close: bool = false
 
 
 signal told(what: String, more: String, color: Color)
@@ -84,6 +91,14 @@ signal storm_released
 signal fog_changed(active: bool)
 ## L'ultimo schieramento: gli eserciti escono e vanno alla tana, o tornano a casa.
 signal muster_changed(active: bool)
+## La guerra fra corrotti: questi due escono, e in tanti secondi sono qui; si combattono da tanto
+## (0-1); smettono; è finita (winner: chi si prende i superstiti di loser; -1 = nessuno).
+signal war_called(rivals: Vector2i, at: Vector2, seconds: float)
+signal war_worn(share: float)
+signal war_broken
+signal war_ended(won: bool, winner: int, loser: int)
+## La camera si allontana di tante volte, per guardarla.
+signal camera_widened(multiplier: float)
 ## La creatura rara e il Colosso: sono vicini, l'orda li metta in campo; se ne sono andati. La
 ## scorta del Colosso gli sta attorno; è arrivato, e si riprende questa roccaforte.
 signal rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float)
@@ -120,6 +135,14 @@ const ROAD_END: float = 3.0
 ## radiante).
 const MARCH_TRIES: int = 48
 const MARCH_ASIDE: float = 8.0
+## Il posto della guerra: quanto alla larga dai luoghi, quanti se ne provano e ogni quanto; quanto
+## pesa la distanza fra le due roccaforti rispetto a quella dal domatore; e quanto più in là di
+## dove vedrebbero il domatore gli si dice di stare.
+const WAR_CLEAR: float = 26.0
+const WAR_TRIES: int = 31
+const WAR_STEP: float = 6.0
+const WAR_APART: float = 0.5
+const WAR_CLOSE: float = 5.0
 ## Come arriva chi stringe il patto già cresciuto, per stadio.
 const GROWN: Dictionary[int, String] = {1: "dal raduno", 2: "patto col Colosso"}
 
@@ -157,6 +180,7 @@ var _defeated: int = 0
 var _defeated_from: int = 0
 # La creatura rara o il Colosso sono nell'orda (se no li porta avanti qui).
 var _walker_seen: bool = false
+var _wide: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -292,6 +316,16 @@ func on_host_beaten(total: int) -> void:
 			_finish(true)
 	elif _show.event.kind in [ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.THIEVES, ZonesEventData.Kind.ASSAULT] and total >= _show.goal:
 		_finish(true)
+
+
+## Da ZonesWar: la guerra fra corrotti, quanti ne restano fuori casa e quanti ne ha battuti la squadra.
+func on_warriors_changed(left: Vector2i) -> void:
+	_show.fielded = left
+
+
+func on_warriors_beaten(total: int) -> void:
+	if _show != null and _show.event.kind == ZonesEventData.Kind.WAR:
+		_show.count = total
 
 
 ## Dall'orda: tutti i battuti. La luna rossa li conta ovunque.
@@ -463,6 +497,8 @@ func why_not(event: ZonesEventData) -> String:
 			return "" if not _holding.is_empty() else "Nessun guardiano aspetta in casa sua"
 		ZonesEventData.Kind.MUSTER:
 			return "" if not _holding.is_empty() else "Nessun guardiano resterebbe in casa sua"
+		ZonesEventData.Kind.WAR:
+			return "" if _find_rivals().x >= 0 else "Non ci sono due eserciti abbastanza grandi, col guardiano in casa"
 		ZonesEventData.Kind.COLOSSUS:
 			return "" if not _freed.is_empty() else "Non hai ancora roccaforti libere"
 	return ""
@@ -540,6 +576,13 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.MUSTER:
 			_aim_fog(_closest_holding())
 			told.emit("L'ultimo schieramento", "Fra %d secondi escono tutti gli eserciti" % roundi(event.call_seconds), event.color)
+		ZonesEventData.Kind.WAR:
+			_show.rivals = _find_rivals()
+			if _show.rivals.x < 0:
+				return  # un guardiano non è ancora tornato a casa: niente guerra
+			_show.at = _war_spot(_show.rivals)
+			told.emit("Guerra fra corrotti", "%s contro %s: si scontrano %s" % [_name_of(_show.rivals.x), _name_of(_show.rivals.y), ZonesErrands.side_of(_tamer, _show.at)], event.color)
+			war_called.emit(_show.rivals, _show.at, event.call_seconds)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -630,6 +673,16 @@ func _run_call() -> void:
 				told.emit("Escono tutti!", "Le roccaforti sono vuote per %s: dentro c'è solo il guardiano" % ("due minuti" if _show.left == 120.0 else "%d secondi" % roundi(_show.left)), _show.event.color)
 				sound_wanted.emit(charge_sound)
 				shaken.emit(config.giant_shake.x)
+		ZonesEventData.Kind.WAR:
+			_show.close = _tamer.distance_to(_show.at) < config.war_notice + WAR_CLOSE
+			if _show.left <= 0.0:
+				_begin()
+				_show.fighting = true
+				_show.before = _show.count
+				war_worn.emit(0.0)
+				told.emit("Si scontrano!", "Più aspetti, meno ne restano. Se ti vedono smettono", _show.event.color)
+				sound_wanted.emit(charge_sound)
+				shaken.emit(config.giant_shake.x)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -650,6 +703,9 @@ func _run(sim_delta: float) -> void:
 		_run_walker(sim_delta)
 		return
 	_show.left -= sim_delta
+	if _show.event.kind == ZonesEventData.Kind.WAR:
+		_run_war()
+		return
 	if _show.event.kind == ZonesEventData.Kind.STORM and _inside == _target:
 		_show.count = 1
 	if _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0:
@@ -663,6 +719,41 @@ func _run(sim_delta: float) -> void:
 		_finish(false)
 	elif _show.left <= 0.0:
 		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and _show.count >= _show.goal)
+
+
+# La guerra: si aspetta che si consumino; poi, o appena vedono il domatore, si colpisce chi resta.
+func _run_war() -> void:
+	var far: float = _tamer.distance_to(_show.at)
+	_show.close = far < config.war_notice + WAR_CLOSE
+	if not _show.fighting:
+		if _show.count >= _show.goal:
+			_finish(true)
+		elif _show.left <= 0.0:
+			_finish(false)
+		return
+	war_worn.emit(clampf(1.0 - _show.left / _show.total, 0.0, 1.0))
+	var seen: bool = far < config.war_notice or _show.count - _show.before >= config.war_anger
+	_widen(not seen and _show.left > 0.0 and far < config.war_watch)
+	if not seen and _show.left > 0.0:
+		return
+	_show.fighting = false
+	war_broken.emit()
+	_show.total = config.war_after
+	_show.left = config.war_after
+	_show.goal = mini(_show.goal, _show.fielded.x + _show.fielded.y)
+	var how: String = "Restano in %d: battine %d in %d secondi" % [_show.fielded.x + _show.fielded.y, _show.goal, roundi(config.war_after)]
+	told.emit("Ti hanno visto!" if seen else "Sono allo stremo", how, _show.event.color)
+	sound_wanted.emit(call_sound)
+
+
+func _widen(wide: bool) -> void:
+	if wide != _wide:
+		_wide = wide
+		camera_widened.emit(config.war_camera if wide else 1.0)
+
+
+func _name_of(k: int) -> String:
+	return config.strongholds[k].display_name
 
 
 # Va per la sua strada, vista o no: chi la rallenta o la stende guadagna tempo.
@@ -761,6 +852,8 @@ func _finish(won: bool, tells: bool = true) -> void:
 				muster_changed.emit(false)
 			if _standing() > 0:
 				told.emit("Gli eserciti rientrano", "Fra %d secondi le roccaforti sono di nuovo piene" % roundi(config.muster_seconds), LOST_COLOR)
+		ZonesEventData.Kind.WAR:
+			_end_war(won)
 		ZonesEventData.Kind.RARE:
 			if won:
 				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
@@ -778,6 +871,21 @@ func _finish(won: bool, tells: bool = true) -> void:
 	event_shown.emit(null)
 	event_changed.emit(false)
 	event_finished.emit(event, won)
+
+
+# Chi resta torna a casa. Lasciati stare, chi ne ha di più si prende gli altri.
+func _end_war(won: bool) -> void:
+	var rivals: Vector2i = _show.rivals
+	if won:
+		war_ended.emit(true, -1, -1)
+		told.emit("Hanno perso tutti e due!", "%s: %d. %s: %d. I guardiani sono feriti" % [_name_of(rivals.x), _armies[rivals.x], _name_of(rivals.y), _armies[rivals.y]], WON_COLOR)
+		return
+	var first: bool = _show.fielded.x >= _show.fielded.y
+	var winner: int = rivals.x if first else rivals.y
+	var loser: int = rivals.y if first else rivals.x
+	var taken: int = _show.fielded.y if first else _show.fielded.x
+	war_ended.emit(false, winner, loser)
+	told.emit("Ha vinto %s" % _name_of(winner), "Si prende i %d superstiti di %s" % [taken, _name_of(loser)], LOST_COLOR)
 
 
 ## "2,4 livelli", "un livello": come si scrive.
@@ -835,6 +943,10 @@ func _halt() -> void:
 			fog_changed.emit(false)
 		if _show.event.kind == ZonesEventData.Kind.MUSTER and _phase == Phase.RUNNING:
 			muster_changed.emit(false)
+		if _show.event.kind == ZonesEventData.Kind.WAR:
+			_widen(false)
+			war_broken.emit()
+			war_ended.emit(false, -1, -1)
 		if _show.event.walks():
 			_dismiss_walker()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
@@ -857,6 +969,36 @@ func _standing() -> int:
 	for amount: int in _armies:
 		count += 1 if amount > 0 else 0
 	return count
+
+
+# Chi si fa la guerra: due roccaforti col guardiano in casa e abbastanza nemici, che si scontrino
+# non troppo lontano dal domatore ((-1, -1) = non ci sono).
+func _find_rivals() -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_far: float = INF
+	for i: int in _holding:
+		for j: int in _holding:
+			if i >= j or i == _inside or j == _inside or mini(_armies[i], _armies[j]) < config.war_least:
+				continue
+			var one: Vector2 = config.strongholds[i].center
+			var other: Vector2 = config.strongholds[j].center
+			var far: float = _tamer.distance_to(one.lerp(other, 0.5)) + one.distance_to(other) * WAR_APART
+			if far < best_far:
+				best_far = far
+				best = Vector2i(i, j)
+	return best
+
+
+# A metà strada, o lì di lato se in mezzo c'è un luogo.
+func _war_spot(rivals: Vector2i) -> Vector2:
+	var one: Vector2 = config.strongholds[rivals.x].center
+	var other: Vector2 = config.strongholds[rivals.y].center
+	var middle: Vector2 = one.lerp(other, 0.5)
+	for n: int in WAR_TRIES:
+		var spot: Vector2 = middle + one.direction_to(other).orthogonal() * WAR_STEP * ceilf(n * 0.5) * (1.0 if n % 2 == 0 else -1.0)
+		if spot.distance_to(config.lair) > config.lair_radius + WAR_CLEAR and config.places.all(func(place: StrongholdData) -> bool: return place.depth(spot) > WAR_CLEAR):
+			return spot
+	return middle
 
 
 # Il guardiano più vicino che aspetta ancora in casa sua (-1 = nessuno).

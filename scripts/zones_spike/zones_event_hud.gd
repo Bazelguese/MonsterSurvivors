@@ -154,6 +154,12 @@ func _task() -> String:
 			if calling:
 				return "Avvicinati a %s" % _show.place
 			return ("Batti il guardiano di %s" if _show.fighting else "Entra a %s: è vuota") % _show.place
+		ZonesEventData.Kind.WAR:
+			if not calling and not _show.fighting:
+				return "Colpisci chi resta: %d su %d" % [_show.count, _show.goal]
+			if _show.close:
+				return "Allontanati, o ti vedono"
+			return "Avvicinati %s, senza farti vedere" % _show.side if calling else "Aspetta: ne restano %d contro %d" % [_show.fielded.x, _show.fielded.y]
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -162,6 +168,8 @@ func _reward() -> String:
 		var left: float = config.gusher_levels * (_show.left / _show.total if _show.phase == ZonesEvents.Phase.RUNNING else 1.0)
 		var text: String = ZonesEvents.levels_text(left)
 		return "%s a tutta la squadra" % (text.left(1).to_lower() + text.substr(1))
+	if _show.event.kind == ZonesEventData.Kind.WAR and _show.phase == ZonesEvents.Phase.RUNNING and not _show.fighting:
+		return "Hanno %d e %d nemici, guardiani feriti" % [_armies[_show.rivals.x], _armies[_show.rivals.y]]
 	return _show.reward
 
 

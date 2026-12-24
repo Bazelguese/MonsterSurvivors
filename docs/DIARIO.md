@@ -4512,3 +4512,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: gruppo nuovo `events_muster` (24), foto 74-76; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
 - Il controllo del gigante "i mostri le corrono addosso" ogni tanto fallisce per un decimo (4,1 contro 4,0): succede anche sul ramo principale, 1 volta su 6. Non è stato toccato; se fallisce si rilancia.
 - Aperto: il giudizio di Davide (è troppo generoso?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 6 (D6): la guerra fra corrotti
+
+- Chiesto da Davide ("Sì procedi"). Quattordicesimo evento, nel terzo atto: due eserciti escono, si scontrano a metà strada per un minuto e si consumano a vicenda.
+- **Deciso da Davide**: se si entra nella mischia attaccano tutti e due il domatore, e più si aspetta meno ne restano; i guardiani si azzuffano in mezzo e tornano a casa feriti.
+- **Trovati e corretti dalle prove**: i mostri della squadra tiravano da soli e facevano finire la guerra appena si arrivava (ora aspettano); i nemici battuti durante la marcia contavano come un attacco; ogni tanto un guardiano restava incastrato fra i suoi e non tornava più a casa.
+- **Misurato**: riuscito 8 volte su 8 nella partita automatica a livello 10. Sembra facile. Pochi casi: è un'indicazione.
+- Il mazzo del terzo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d6.md`.
+- **Prove**: gruppo nuovo `events_war` (28), foto 77-79; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, colpi legati, élite, evocazioni, reclutamento, colline e una partita automatica normale.
+- Aperto: il giudizio di Davide (è troppo facile? lasciarli stare costa troppo poco?). Poi il prossimo pezzo della prova 3.

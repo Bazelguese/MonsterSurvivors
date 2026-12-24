@@ -8,13 +8,13 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..76 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..79 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "storm", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -2080,7 +2080,7 @@ func _event_draw_checks() -> void:
 	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
 	var all: Array = kinds.duplicate()
 	all.sort()
-	_check("dodici eventi, tre mazzi: quattro, cinque e tre", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2], "%s, %s" % [kinds, acts])
+	_check("tredici eventi, tre mazzi: quattro, cinque e quattro", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
 	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
 	var firsts: Dictionary = {}
@@ -2088,7 +2088,7 @@ func _event_draw_checks() -> void:
 		var drawn: ZonesConfig = _draw.draw("MAZZ%02d" % n, _squad.monsters)
 		for k: int in [0, 4, 9]:
 			firsts[drawn.events[k].kind] = true
-	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 12, str(firsts.keys()))
+	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 13, str(firsts.keys()))
 	# Qui si va avanti col raduno, poi la caccia.
 	for kind: ZonesEventData.Kind in [ZonesEventData.Kind.HUNT, ZonesEventData.Kind.RALLY]:
 		var first: ZonesEventData = _event_of(kind)
@@ -3273,6 +3273,150 @@ func _events_muster_checks() -> void:
 	_check("senza guardiani in casa non esce", _events.why_not(event) == "Nessun guardiano resterebbe in casa sua", _events.why_not(event))
 
 
+# Quanti di una banda sono in una condizione.
+func _count_band(band: int, is_so: Callable) -> int:
+	var found: int = 0
+	for i: int in _horde._count:
+		found += 1 if _horde._band[i] == band and _horde._hp[i] > 0.0 and is_so.call(i) else 0
+	return found
+
+
+# L'élite guardiano di questa roccaforte (il suo posto nell'orda, -1 = non c'è).
+func _guardian_of(k: int) -> int:
+	for i: int in _horde._count:
+		if _horde._elite_id[i] >= 0 and _horde._hp[i] > 0.0 and _horde._guardians.get(_horde._elite_id[i], -1) == k:
+			return i
+	return -1
+
+
+func _life_of(i: int) -> float:
+	return _horde._hp[i] / _horde._kind_max_hp[_horde._type[i]] if i >= 0 else 0.0
+
+
+func _events_war_checks() -> void:
+	_disarm()
+	_listen()
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.WAR)
+	var finished: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: finished.append(won))
+	_check("è del terzo atto, si combattono un minuto, sta in un punto", event != null and event.act == 2 and event.seconds == 60.0 and event.has_place())
+	await _put(_config.strongholds[0].center.move_toward(_config.start, 40.0))
+	await _start_event(ZonesEventData.Kind.WAR)
+	var show: ZonesEvents.Show = _events.current()
+	var one: int = show.rivals.x
+	var other: int = show.rivals.y
+	var before: PackedInt32Array = PackedInt32Array([_war.army(one), _war.army(other)])
+	var clear: bool = _config.places.all(func(place: StrongholdData) -> bool: return place.depth(show.at) > 20.0)
+	_check("due roccaforti diverse, e un campo fuori dai luoghi", one != other and one >= 0 and other >= 0 and clear, "%d e %d, %s" % [one, other, show.at])
+	_check("la chiamata dice chi, dove e di non farsi vedere", _heard.has("Guerra fra corrotti") and _event_hud.lines()[0].begins_with("Avvicinati ") and _event_hud.lines()[0].ends_with("senza farti vedere"), _event_hud.lines()[0])
+	var out: Array[ZonesWar.March] = _war._rivals.duplicate()
+	_check("esce il 75% di ognuno, e i numeri non cambiano", out[0].size == floori(before[0] * 0.75) and out[1].size == floori(before[1] * 0.75) and _war.army(one) == before[0] and show.fielded == Vector2i(out[0].size, out[1].size), "%s" % show.fielded)
+	_check("i guardiani non sono più in casa", _guard.state_of(one) == ZonesGuard.State.WARRING and _guard.state_of(other) == ZonesGuard.State.WARRING and not _events._holding.has(one))
+	await _frames(900)
+	_check("e in marcia si vedono sulla mappa", _hud._kinds.count(ZonesWar.Kind.WARRIORS) == 2, "%d" % _hud._kinds.count(ZonesWar.Kind.WARRIORS))
+	# Di lato, dove si vede senza farsi vedere.
+	var beside: Vector2 = show.at + out[0].front.orthogonal() * 24.0
+	await _put(beside)
+	await _frames(int(show.left * 60.0) + 8)
+	_check("arrivano insieme, alla fine della chiamata", show.fighting and out[0].center.distance_to(show.at) < 4.0 and out[1].center.distance_to(show.at) < 4.0 and _heard.has("Si scontrano!"), "%.1f e %.1f" % [out[0].center.distance_to(show.at), out[1].center.distance_to(show.at)])
+	await _frames(120)
+	var seen: PackedInt32Array = PackedInt32Array([_horde.band_alive(out[0].band), _horde.band_alive(out[1].band)])
+	var hunting: int = _count_band(out[0].band, func(i: int) -> bool: return _horde._guided[i] == 0 or _horde._attack_damage[i] > 0.0) + _count_band(out[1].band, func(i: int) -> bool: return _horde._guided[i] == 0)
+	_check("due schiere piene, e nessuno guarda il domatore", seen[0] > 90 and seen[1] > 90 and hunting == 0, "%s, %d" % [seen, hunting])
+	var sides: int = _count_band(out[0].band, func(i: int) -> bool: return (_horde._pos[i] - show.at).dot(out[0].front) < 3.0) + _count_band(out[1].band, func(i: int) -> bool: return (_horde._pos[i] - show.at).dot(out[1].front) < 3.0)
+	_check("ognuna dalla sua parte", sides > (seen[0] + seen[1]) * 0.9, "%d su %d" % [sides, seen[0] + seen[1]])
+	var first: int = _guardian_of(one)
+	var second: int = _guardian_of(other)
+	_check("i due guardiani si battono in mezzo", first >= 0 and second >= 0 and _horde._pos[first].distance_to(show.at) < 7.0 and _horde._pos[second].distance_to(show.at) < 7.0 and _horde._guided[first] == 1, "%.1f e %.1f" % [_horde._pos[first].distance_to(show.at), _horde._pos[second].distance_to(show.at)])
+	var near: Vector2 = _horde.nearest_enemy_position(show.at, 25.0)
+	_check("i tuoi mostri non li mirano da soli", not near.is_finite(), "%s" % near)
+	var defeated: int = _horde._defeated_total
+	await _frames(900)
+	var share: float = 1.0 - show.left / show.total
+	var wanted: int = before[0] - floori(before[0] * 0.5 * share)
+	_check("i numeri scendono da soli, e nessuno conta come battuto", absi(_war.army(one) - wanted) <= 8 and _horde._defeated_total == defeated, "%d, attesi %d" % [_war.army(one), wanted])
+	_check("in campo se ne vedono sempre meno", _horde.band_alive(out[0].band) < seen[0] - 8 and _horde.band_alive(out[0].band) > 40, "%d da %d" % [_horde.band_alive(out[0].band), seen[0]])
+	_check("e i guardiani perdono vita insieme", absf(_life_of(_guardian_of(one)) - lerpf(1.0, 0.5, share)) < 0.04 and absf(_life_of(_guardian_of(other)) - lerpf(1.0, 0.5, share)) < 0.04, "%.2f e %.2f" % [_life_of(_guardian_of(one)), _life_of(_guardian_of(other))])
+	_check("si legge quanti ne restano", _event_hud.lines()[0] == "Aspetta: ne restano %d contro %d" % [out[0].size, out[1].size], _event_hud.lines()[0])
+	# Fino alla fine, senza farsi vedere.
+	show.left = 0.01
+	await _frames(4)
+	_check("alla fine gli eserciti sono a metà", absi(_war.army(one) - ceili(before[0] * 0.5)) <= 1 and absi(_war.army(other) - ceili(before[1] * 0.5)) <= 1 and not show.fighting and _heard.has("Sono allo stremo"), "%d e %d" % [_war.army(one), _war.army(other)])
+	_check("e ci sono 45 secondi per colpire chi resta", show.goal == 80 and show.left > 44.0 and _event_hud.lines()[0] == "Colpisci chi resta: 0 su 80", _event_hud.lines()[0])
+	await _until(func() -> bool: return _guardian_of(one) < 0 and _guardian_of(other) < 0)
+	await _frames(2)
+	_check("i guardiani tornano a casa, con metà vita", _guard.state_of(one) == ZonesGuard.State.HOLDING and _guard.state_of(other) == ZonesGuard.State.HOLDING and _guardian_of(one) < 0 and _guard._wounds[one] == 0.5, "%s, %s, %d e %d" % [_guard._wounds, _guard._states, _guardian_of(one), _guardian_of(other)])
+	await _put(show.at + out[0].front.orthogonal() * 12.0)
+	await _frames(40)
+	_check("da vicino ti attaccano tutti e due gli eserciti", out[0].attacks and out[1].attacks and _awake(out[0].band) == _horde.band_alive(out[0].band) and _awake(out[1].band) > 40, "%d e %d" % [_awake(out[0].band), _awake(out[1].band)])
+	var left: int = _war.army(one) + _war.army(other)
+	var slain: int = 0
+	for n: int in 6:
+		for i: int in _horde._count:
+			if slain < 80 and (_horde._band[i] == out[0].band or _horde._band[i] == out[1].band) and _horde._hp[i] > 0.0:
+				_wound_one(i)
+				slain += 1
+		await _frames(20)
+	await _frames(5)
+	_check("battuti ottanta è vinta, e contano per i loro eserciti", finished == [true] and _heard.has("Hanno perso tutti e due!") and _war.army(one) + _war.army(other) == left - 80, "%s, %d da %d" % [finished, _war.army(one) + _war.army(other), left])
+	_check("chi resta corre a casa, senza combattere", _war._rivals.is_empty() and _leavers(one).size() + _leavers(other).size() >= 1 and _awake(_leavers(one)[0].band if not _leavers(one).is_empty() else _leavers(other)[0].band) == 0)
+	# Quando il guardiano esce davvero, è ferito.
+	await _put(_config.strongholds[one].center + Vector2(0.0, 4.0))
+	await _frames(30)
+	_war.debug_set_army(one, 60)
+	await _frames(int(_config.guardian_seconds * 60.0) + 20)
+	_check("in casa sua esce con metà vita", _guardian_of(one) >= 0 and absf(_life_of(_guardian_of(one)) - 0.5) < 0.03, "%.2f" % _life_of(_guardian_of(one)))
+	for k: int in 3:
+		_war.debug_set_army(k, mini(_war.army(k), 199 if k != one else 60))
+	_check("e per la guerra servono due eserciti grandi col guardiano in casa", not _events.why_not(event).is_empty(), _events.why_not(event))
+	# Farsi vedere presto: smettono subito.
+	_guard._states.fill(ZonesGuard.State.HOLDING)
+	_guard._wounds.clear()
+	_events._guarded.clear()
+	for k: int in 3:
+		_war.debug_set_army(k, 600)
+	_guard._tell_holding()
+	_horde._hp[_guardian_of(one)] = 0.0
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.WAR)
+	show = _events.current()
+	one = show.rivals.x
+	other = show.rivals.y
+	await _put(show.at + _war._rivals[0].front.orthogonal() * 30.0)
+	await _frames(int(show.left * 60.0) + 8 + 600)
+	await _put(show.at + _war._rivals[0].front.orthogonal() * 15.0)
+	await _frames(10)
+	_check("farsi vedere prima li fa smettere: più nemici, guardiani quasi sani", not show.fighting and _heard.has("Ti hanno visto!") and _war.army(one) > 520 and _guard._wounds[one] > 0.85 and _war._rivals[0].attacks and _war._rivals[1].attacks, "%d, %.2f" % [_war.army(one), _guard._wounds[one]])
+	# Lasciati stare.
+	await _put(_config.start)
+	await _frames(20)
+	var pair: Vector2i = Vector2i(_war.army(one), _war.army(other))
+	var fielded: Vector2i = show.fielded
+	show.left = 0.01
+	await _frames(6)
+	var winner: int = one if fielded.x >= fielded.y else other
+	var loser: int = other if winner == one else one
+	var taken: int = mini(fielded.x, fielded.y)
+	_check("lasciati stare: chi vince prende i superstiti dell'altro", finished == [true, false] and _war.army(winner) == (pair.x if winner == one else pair.y) + taken and _war.army(loser) == (pair.y if winner == one else pair.x) - taken, "%d e %d da %s" % [_war.army(winner), _war.army(loser), pair])
+	_check("e il suo guardiano è guarito, l'altro no", not _guard._wounds.has(winner) and _guard._wounds.has(loser), "%s" % _guard._wounds)
+	# Se arriva il boss in mezzo alla guerra.
+	for k: int in 3:
+		_war.debug_set_army(k, 600)
+	await _until(func() -> bool: return _events._find_rivals().x >= 0)
+	await _start_event(ZonesEventData.Kind.WAR)
+	_events.on_warriors_beaten(20)  # battuti in marcia
+	await _end_calling()
+	await _frames(60)
+	var still_on: bool = _events.current().fighting
+	_events.on_warriors_beaten(28)
+	await _frames(2)
+	_check("chi cade in marcia non li fa smettere, otto in battaglia sì", still_on and not _events.current().fighting)
+	_events.on_boss_requested(0.0)
+	await _until(func() -> bool: return not _guard._states.has(ZonesGuard.State.WARRING))
+	var warring: int = _guard._states.count(ZonesGuard.State.WARRING)
+	_check("col boss la guerra si chiude, e nessuno resta a metà", _events.phase() == ZonesEvents.Phase.IDLE and _war._rivals.is_empty() and not _war._war and warring == 0, "%d" % warring)
+
+
 func _events_colossus_checks() -> void:
 	_disarm()
 	_listen()
@@ -3421,6 +3565,41 @@ func _events_colossus_checks() -> void:
 	_wound(50000.0)
 	await _frames(5)
 	_check("a terra per strada: la roccaforte è salva e la scorta scappa", ended == [true] and _war.is_free(target) and _war._host == null and _heard.has("Il Colosso è a terra!") and _events._grown.values().has(2), str(ended))
+
+
+# 77: la marcia e la mappa; 78: la battaglia, di lato; 79: chi resta attacca.
+func _war_shots() -> void:
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.WAR)
+	var show: ZonesEvents.Show = _events.current()
+	var beside: Vector2 = _war._rivals[0].front.orthogonal()
+	if beside.dot(_config.start - show.at) < 0.0:
+		beside = -beside
+	if _part == 77:
+		await _frames(240)
+		await _still("guerra_1_annuncio")
+		await _key(KEY_M)
+		await _frames(10)
+		await _still("guerra_2_mappa")
+		return
+	await _put(show.at + beside * 40.0)
+	await _frames(int(show.left * 60.0) + 10)
+	await _put(show.at + beside * 23.0)
+	_look(-beside)
+	if _part == 78:
+		await _frames(200)
+		await _still("guerra_3_battaglia")
+		await _frames(25)
+		await _still("guerra_4_battaglia")
+		await _frames(1800)
+		await _still("guerra_5_dopo")
+		return
+	show.left = 0.01
+	await _frames(20)
+	await _still("guerra_6_allo_stremo")
+	await _put(show.at + beside * 12.0)
+	await _frames(70)
+	await _still("guerra_7_attaccano")
 
 
 # 74: gli eserciti escono, e il guardiano da solo; 75: la mappa; 76: le file davanti alla tana.
@@ -4242,6 +4421,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 77:
+		await _war_shots()
+		return
 	if _part >= 74:
 		await _muster_shots()
 		return

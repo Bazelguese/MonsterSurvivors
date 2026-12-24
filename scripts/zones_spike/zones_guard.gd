@@ -27,6 +27,10 @@ signal hunter_settled(index: int)
 signal hunter_recalled(index: int)
 ## Per l'orda: esce il Colosso che si è ripreso questa roccaforte, con la vita che gli resta.
 signal lord_wanted(index: int, kind: EnemyData, at: Vector2, share: float)
+## Per l'orda, la guerra fra corrotti: questo guardiano nasce per battersi qui; ferito, gli resta al
+## massimo questa parte di vita.
+signal duelist_wanted(index: int, spot: Vector2)
+signal guardian_worn(index: int, share: float)
 ## Uno dei guardiani non è più in campo, ma la roccaforte non è libera.
 signal guard_left(index: int)
 ## Caduto lui fuori casa, dentro sono rimasti in pochi: libera senza altri guardiani.
@@ -36,7 +40,7 @@ signal holding_changed(indexes: PackedInt32Array)
 signal empties_changed(left: Dictionary[int, float])
 signal told(what: String, more: String, color: Color)
 
-enum State { HOLDING, COMING, FIGHTING, HUNTING, EMPTY, FALLEN, DONE }
+enum State { HOLDING, COMING, FIGHTING, HUNTING, WARRING, EMPTY, FALLEN, DONE }
 
 @export var config: ZonesConfig
 
@@ -45,6 +49,8 @@ const CLEAR: float = 8.0
 const BURST_RADIUS: float = 5.0
 ## In due: quanto lontani uno dall'altro.
 const PAIR_APART: float = 5.0
+## In guerra: quanto lontano dal mezzo sta ognuno dei due.
+const DUEL_APART: float = 1.2
 
 var _sim_speed: float = 1.0
 var _tamer: Vector2 = Vector2.ZERO
@@ -68,6 +74,12 @@ var _lords: Dictionary[int, Array] = {}
 var _full: PackedInt32Array = PackedInt32Array()
 # Le roccaforti con l'esercito davanti alla tana (l'ultimo schieramento).
 var _away: PackedInt32Array = PackedInt32Array()
+# La guerra fra corrotti: dove si batte ognuno dei due, se si vede, se si combatte davvero; e quanta
+# vita resta a chi ci è stato.
+var _duels: Dictionary[int, Vector2] = {}
+var _shown: Dictionary[int, bool] = {}
+var _war: bool = false
+var _wounds: Dictionary[int, float] = {}
 
 
 func _process(delta: float) -> void:
@@ -97,6 +109,9 @@ func _process(delta: float) -> void:
 				if _left[k] <= 0.0:
 					_states[k] = State.DONE
 					escape_started.emit(k)
+			State.WARRING:
+				if _war and not _shown.has(k) and _tamer.distance_to(_duels[k]) < config.elite_wake:
+					_show_duelist(k)
 			State.EMPTY:
 				_wait_empty(k, sim_delta)
 
@@ -137,6 +152,7 @@ func on_stronghold_seized(index: int, kind: EnemyData, life: float) -> void:
 	_lords[index] = [kind, life]
 	_doubled.erase(index)
 	_last.erase(index)
+	_wounds.erase(index)
 	_states[index] = State.HOLDING
 	_full[index] = config.colossus_army
 	_tell_holding()
@@ -162,8 +178,10 @@ func on_elite_defeated(id: int, _at: Vector2, _kind: EnemyData, _source: int, _s
 		return
 	var index: int = _guardians[id]
 	_left[index] = INF
-	if _states[index] == State.HUNTING:
+	if _states[index] in [State.HUNTING, State.WARRING]:
 		_states[index] = State.EMPTY
+		_forget_duel(index)
+		_wounds.erase(index)
 		_last[index] = id
 		hunter_fell.emit(index)
 		return
@@ -216,6 +234,8 @@ func _call(k: int) -> void:
 	guardian_announced.emit(_lords[k][0] if _lords.has(k) else config.strongholds[k].guardian, config.guardian_seconds)
 	if _lords.has(k):
 		told.emit("Esce il Colosso!", "Con la vita che gli hai lasciato: %d%%" % ceili(_lords[k][1] * 100.0), config.strongholds[k].element.color)
+	elif _wounds.has(k):
+		told.emit("Esce il guardiano, ferito", "Dalla guerra gli resta il %d%% della vita" % ceili(_wounds[k] * 100.0), config.strongholds[k].element.color)
 	elif _standing[k] > 1:
 		told.emit("Escono in due!", "La caccia non è riuscita: vanno battuti tutti e due", config.strongholds[k].element.color)
 	_tell_holding()
@@ -235,6 +255,7 @@ func _send(k: int) -> void:
 		_lords.erase(k)
 		return
 	_show_up(k, place.guardian, at)
+	_wear(k)
 	if _standing[k] > 1:
 		_show_up(k, _second(k), at + _tamer.direction_to(at).orthogonal() * PAIR_APART)
 
@@ -278,6 +299,7 @@ func on_hunt_called(k: int) -> void:
 	var way: Vector2 = _tamer.direction_to(place.center)
 	var at: Vector2 = _tamer + (way if way != Vector2.ZERO else Vector2.UP) * config.hunt_from
 	guardian_wanted.emit(k, place.guardian, at, _life())
+	_wear(k)
 	guardian_announced.emit(place.guardian, 0.0)
 
 
@@ -288,10 +310,73 @@ func on_hunt_ended(k: int) -> void:
 
 ## Dall'orda: è tornato a casa.
 func on_hunter_left(k: int) -> void:
+	guard_left.emit(k)
+	if _states[k] == State.WARRING:
+		_shown.erase(k)
+		if not _war:
+			_go_home(k)
+		return
 	_states[k] = State.HOLDING
 	_doubled[k] = true
-	guard_left.emit(k)
 	_tell_holding()
+
+
+# --- La guerra fra corrotti ------------------------------------------------------------------
+
+## Da ZonesEvents: questi due vanno a battersi qui, coi loro eserciti.
+func on_war_called(rivals: Vector2i, at: Vector2, _seconds: float) -> void:
+	_war = false
+	for k: int in [rivals.x, rivals.y]:
+		_states[k] = State.WARRING
+		_duels[k] = at + at.direction_to(config.strongholds[k].center) * DUEL_APART
+	_tell_holding()
+
+
+## Si combatte da tanto (0-1): perdono vita tutti e due.
+func on_war_worn(share: float) -> void:
+	_war = true
+	for k: int in _duels:
+		_wounds[k] = minf(_wounds.get(k, 1.0), lerpf(1.0, config.war_life, share))
+		_wear(k)
+
+
+## Non si combattono più: tornano a casa, con la vita che gli resta.
+func on_war_broken() -> void:
+	_war = false
+	for k: int in _duels.keys():
+		if _shown.has(k):
+			hunter_recalled.emit(k)
+		else:
+			_go_home(k)
+
+
+## Il domatore li ha lasciati stare: chi ha vinto (-1 = nessuno) si è ripreso.
+func on_war_ended(_won: bool, winner: int, _loser: int) -> void:
+	_wounds.erase(winner)
+
+
+func _show_duelist(k: int) -> void:
+	_shown[k] = true
+	hunter_called.emit(k)
+	duelist_wanted.emit(k, _duels[k])
+	_show_up(k, config.strongholds[k].guardian, _duels[k])
+	_wear(k)
+
+
+func _go_home(k: int) -> void:
+	_forget_duel(k)
+	_states[k] = State.HOLDING
+	_tell_holding()
+
+
+func _forget_duel(k: int) -> void:
+	_duels.erase(k)
+	_shown.erase(k)
+
+
+func _wear(k: int) -> void:
+	if _wounds.has(k):
+		guardian_worn.emit(k, _wounds[k])
 
 
 # Senza guardiano: libera appena dentro restano in pochi; passato il tempo ne torna uno.
