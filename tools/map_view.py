@@ -61,6 +61,10 @@ RIG_FORMULAS = (
     "if _finale_left > 0.0:",
     "_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)",
     "_shake_left = config.shake_seconds * (2.0 if finale else 1.0)",
+    # _process: finita la raffica la camera torna alla vista normale, o va a quella del Focus se
+    # intanto e' stato riaperto (il passaggio dalla raffica al Focus, in game_views)
+    "if (_queue_size == 0 or _spotlight != -1) and _landing <= 0.0:",
+    "_set_mode(Mode.CLASSIC if _spotlight == -1 else Mode.FOCUS)",
     # _process: punto guardato, inclinazione e distanza vanno verso la vista nuova tutti con
     # la stessa parte (share) a ogni fotogramma. Per questo un passaggio fra due viste e' una
     # linea dritta dall'una all'altra, e game_views lo guarda a tappe uguali
@@ -144,7 +148,11 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
     for after in [view for view in views if view.name in ("focus", "mira")]:
         swiped = replace(after, name=f"mouse dopo {after.name}", tilt=lowest)
         views += [swiped, *_passage(views[0], swiped, steps)]
-    return views
+    # Il Focus riaperto subito dopo la raffica: dall'ultimo colpo la camera va dritta sul mostro
+    # scelto. Nel Focus lo sguardo e' libero, quindi lungo la strada si conta libero.
+    far = max((view for view in views if view.name == "raffica"), key=lambda view: view.distance)
+    focus = next(view for view in views if view.name == "focus")
+    return views + _passage(replace(far, kept=0.0), focus, steps)
 
 
 def contour_views(root: Path, aspect: float, steps: int) -> list[View]:
@@ -226,13 +234,14 @@ def _views(root, aspect, steps, swipe, swipe_tilt):
 
 
 def _passage(low, other, steps):
-    """Il passaggio dalla vista normale `low` a un'altra, in `steps` tappe."""
+    """Il passaggio dalla vista `low` (di solito la normale) a un'altra, in `steps` tappe."""
     views = []
     for step in range(1, steps + 1):
         between = lambda one, two: one + (two - one) * step / (steps + 1)
-        views.append(View(f"fra normale e {other.name}", between(low.tilt, other.tilt),
-                          between(low.distance, other.distance), low.fov, between(0.0, other.aside),
-                          between(0.0, other.back), other.shake, between(0.0, other.kept)))
+        views.append(View(f"fra {low.name} e {other.name}", between(low.tilt, other.tilt),
+                          between(low.distance, other.distance), low.fov, between(low.aside, other.aside),
+                          between(low.back, other.back), max(low.shake, other.shake),
+                          between(low.kept, other.kept)))
     return views
 
 

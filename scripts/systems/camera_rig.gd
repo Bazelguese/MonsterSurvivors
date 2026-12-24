@@ -13,7 +13,8 @@ extends Camera3D
 ##   Davide il 2026-12-04): durante la carica di ogni colpo primo piano basso
 ##   sul mostro che sta per lanciare; poi corre lungo la mossa fino all'area,
 ##   dove arriva quando il colpo cade (FOLLOW, 2026-12-23), o stacca netto
-##   sull'area al lancio (CUT); dopo l'ultimo colpo torna classica.
+##   sull'area al lancio (CUT); dopo l'ultimo colpo torna classica, o va sul
+##   mostro scelto se intanto il Focus è stato riaperto.
 ## I passaggi girano a tempo reale (non rallentano col Focus). Quando
 ## l'inclinazione cambia lo dice a tutti quelli che disegnano sprite, perché
 ## li tengano rivolti alla camera.
@@ -154,13 +155,15 @@ func _process(delta: float) -> void:
 		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica. Vale
 		# anche se la coda si è svuotata senza un lancio (il mostro dell'ultima
 		# mossa è andato a terra prima di lanciarla): non c'è più niente da aspettare.
-		if _queue_size == 0 and _landing <= 0.0:
+		# Un mostro in risalto vuol dire che il Focus è già stato riaperto: la coda è
+		# di quello nuovo, e finita la sosta si va su quel mostro (Davide, 2026-12-24).
+		if (_queue_size == 0 or _spotlight != -1) and _landing <= 0.0:
 			if _finale_left > 0.0:
 				_finale_left -= delta
 			else:
 				_hold_left -= delta
 				if _hold_left <= 0.0:
-					_set_mode(Mode.CLASSIC)
+					_set_mode(Mode.CLASSIC if _spotlight == -1 else Mode.FOCUS)
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
@@ -231,6 +234,7 @@ func follow_target(target_position: Vector3) -> void:
 func on_spotlight_changed(monster: int, reach: float) -> void:
 	_spotlight = monster
 	_reach = reach
+	# La raffica si guarda fino in fondo: poi è _process ad andare sul mostro scelto.
 	if _mode == Mode.BURST:
 		return
 	_set_mode(Mode.FOCUS if monster != -1 else Mode.CLASSIC)
