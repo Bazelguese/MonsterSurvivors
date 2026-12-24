@@ -110,6 +110,8 @@ var _errands_done: PackedByteArray = PackedByteArray()
 var _errand_spots: PackedVector2Array = PackedVector2Array()
 var _call: int = -1
 var _fog: bool = false
+# Le roccaforti con l'esercito davanti alla tana.
+var _away: PackedInt32Array = PackedInt32Array()
 var _event: ZonesEvents.Show
 var _lair_open: bool = false
 var _lair_near: bool = false
@@ -214,7 +216,7 @@ func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, k
 
 func on_stronghold_entered(index: int) -> void:
 	var prize: String = "" if _prizes[index] != ZonesPrizes.State.DARK else " · Premio: %s" % config.strongholds[index].prize.display_name
-	_tell(config.strongholds[index].display_name, "%d nemici%s" % [_armies[index], prize], config.strongholds[index].element.color)
+	_tell(config.strongholds[index].display_name, "%s%s" % ["L'esercito è alla tana: c'è solo il guardiano" if _away.has(index) else "%d nemici" % _armies[index], prize], config.strongholds[index].element.color)
 	_news_hint = config.strongholds[index].trick.hint
 	_news_left = ENTER_SECONDS
 
@@ -324,6 +326,17 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	_event = show
 	if changed:
 		_tell_radar()
+
+
+## Da ZonesWar: chi ha l'esercito davanti alla tana, o in viaggio.
+func on_aways_changed(indexes: PackedInt32Array) -> void:
+	_away = indexes
+	_tell_radar()
+
+
+## Quanti nemici ci sono in una roccaforte, come si scrive.
+func army_text(k: int) -> String:
+	return "libera" if _freed[k] == 1 else "vuota" if _away.has(k) else str(_armies[k])
 
 
 ## Nella nebbia il radar mostra solo tana e roccaforti.
@@ -523,14 +536,13 @@ func _draw_banner(canvas: Control, k: int, middle: float) -> void:
 	ElectricUi.panel(canvas, rect, ElectricUi.dim(color), true, 0.92)
 	ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(30.0, 48.0), place.display_name, 32, ElectricUi.style().white)
 	if _prizes[k] == ZonesPrizes.State.DARK:
-		place.prize.draw_symbol(canvas, Vector2(rect.end.x - 156.0, rect.position.y + 36.0), 34.0)
-	var count: String = str(_armies[k])
-	ElectricUi.say(canvas, Vector2(rect.end.x - 34.0, rect.position.y + 53.0), count, 50 + int(8.0 * _pulse[k]), ElectricUi.style().white, color, 1.0)
+		place.prize.draw_symbol(canvas, Vector2(rect.end.x - (156.0 if not _away.has(k) else 190.0), rect.position.y + 36.0), 34.0)
+	ElectricUi.say(canvas, Vector2(rect.end.x - 34.0, rect.position.y + 53.0), army_text(k), 50 + int(8.0 * _pulse[k]), ElectricUi.style().white, color, 1.0)
 	var bar: Rect2 = Rect2(rect.position + Vector2(26.0, 64.0), Vector2(rect.size.x - 60.0, 9.0))
 	canvas.draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
 	# La tacca: lì esce il guardiano.
 	var mark: float = bar.position.x + bar.size.x * minf(_full[k] * config.guardian_share / maxf(_most[k], 1.0), 1.0)
-	bar.size.x *= float(_armies[k]) / maxf(_most[k], 1.0)
+	bar.size.x *= 0.0 if _away.has(k) else float(_armies[k]) / maxf(_most[k], 1.0)
 	canvas.draw_rect(bar, ElectricUi.vivid(color))
 	canvas.draw_rect(Rect2(mark - 2.0, bar.position.y - 4.0, 4.0, bar.size.y + 8.0), ElectricUi.style().white)
 	if _news_left > 0.0:
@@ -632,7 +644,7 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
 	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
 		return  # lontanissimo fuori dallo schermo i simboli non si riescono a disegnare
 	small(canvas, spot, place.display_name, 26, _color_of(k).lightened(0.35))
-	small(canvas, spot + Vector2(0.0, 32.0), "libera" if _freed[k] == 1 else str(_armies[k]), 30, ElectricUi.style().white)
+	small(canvas, spot + Vector2(0.0, 32.0), army_text(k), 30, ElectricUi.style().white)
 	if _prizes[k] == ZonesPrizes.State.DARK:
 		_draw_tag(canvas, spot + Vector2(0.0, 62.0), k, 22)
 
@@ -687,7 +699,7 @@ func _draw_map(canvas: Control) -> void:
 		var color: Color = _color_of(k)
 		_draw_shape(canvas, at, zoom, place, color)
 		var tall: float = place.half_height() * zoom
-		small(canvas, at + Vector2(0.0, 6.0), "libera" if _freed[k] == 1 else str(_armies[k]), 34, white)
+		small(canvas, at + Vector2(0.0, 6.0), army_text(k), 34, white)
 		if _freed[k] == 0:
 			small(canvas, at + Vector2(0.0, 27.0), place.element.display_name, 18, color.lightened(0.5))
 		# Il nome sopra e il premio sotto, senza uscire dalla mappa.
@@ -709,13 +721,14 @@ func _draw_map(canvas: Control) -> void:
 	if _event != null:
 		var at: Vector2 = middle + _event.at * zoom
 		# Sopra una roccaforte il segno sta di lato e senza nome, per non coprire i suoi.
-		if _event.event.kind == ZonesEventData.Kind.STORM:
+		var aside: bool = _event.event.kind in [ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER]
+		if aside:
 			at = (at + Vector2(-EVENT_ASIDE, 0.0)).clamp(rect.position + Vector2(EVENT_SIZE, EVENT_SIZE), rect.end)
 		if _event.from != _event.to:
 			_draw_road(canvas, middle, zoom)
 		canvas.draw_arc(at, EVENT_SIZE, 0.0, TAU, 40, _event.event.color, 4.0, true)
 		_event.event.draw_symbol(canvas, at, EVENT_SIZE)
-		if _event.event.kind != ZonesEventData.Kind.STORM:
+		if not aside:
 			small(canvas, _kept_in(rect, at + Vector2(0.0, EVENT_SIZE + 26.0), _event.event.display_name, 24), _event.event.display_name, 24, _event.event.color.lightened(0.4))
 	# Chi sei: una freccia nel verso in cui guarda la camera.
 	var look: Vector3 = -get_viewport().get_camera_3d().global_basis.z

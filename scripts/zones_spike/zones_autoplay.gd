@@ -407,6 +407,11 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 				return usual
 			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
 				return _tamer_pos
+		ZonesEventData.Kind.MUSTER:
+			if show.fighting:
+				return usual
+			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
+				return _tamer_pos
 		ZonesEventData.Kind.ASSAULT:
 			# Resta dov'è, girando in tondo.
 			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE

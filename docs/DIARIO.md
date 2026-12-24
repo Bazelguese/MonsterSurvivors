@@ -4500,3 +4500,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.
 - **Prove**: gruppo nuovo `events_colossus` (26), foto 71-73; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, telecamera, passaggio al duello e una partita automatica normale.
 - Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 5 (D5): l'ultimo schieramento
+
+- Chiesto da Davide ("Comincia l'Ultimo schieramento"). Tredicesimo evento, nel terzo atto: per due minuti tutti gli eserciti escono e si mettono a file attorno alla tana; le roccaforti restano vuote.
+- **Deciso da Davide**: i guardiani restano da soli ed escono appena si entra; dell'esercito di una roccaforte liberata così metà si perde e metà scappa verso le altre.
+- Sulla mappa grande il segno di Nebbia e Ultimo schieramento sta di lato alla roccaforte, come quello del temporale: prima copriva il numero.
+- **Misurato**: in tre partite automatiche a livello 10, nei due minuti sono cadute 2 o 3 roccaforti. Pochi casi: è un'indicazione.
+- Il mazzo del terzo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d5.md`.
+- **Prove**: gruppo nuovo `events_muster` (24), foto 74-76; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
+- Il controllo del gigante "i mostri le corrono addosso" ogni tanto fallisce per un decimo (4,1 contro 4,0): succede anche sul ramo principale, 1 volta su 6. Non è stato toccato; se fallisce si rilancia.
+- Aperto: il giudizio di Davide (è troppo generoso?). Poi il prossimo pezzo della prova 3.

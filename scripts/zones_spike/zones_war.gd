@@ -54,10 +54,13 @@ signal band_hurried(band: int, speed: float)
 signal host_moved(center: Vector2)
 signal host_reached
 signal host_escaped
+## L'ultimo schieramento: di quali roccaforti l'esercito è fuori casa (davanti alla tana, o in viaggio).
+signal aways_changed(indexes: PackedInt32Array)
 
 @export var config: ZonesConfig
 
-enum Kind { PATROL, COLUMN, FUGITIVES, SCATTERED, GUARD, HOST, AMBUSH }
+## RANKS: un esercito schierato davanti alla tana; LEAVERS: chi si vede uscire, o tornare a casa.
+enum Kind { PATROL, COLUMN, FUGITIVES, SCATTERED, GUARD, HOST, AMBUSH, RANKS, LEAVERS }
 
 const FIRST_COLUMN: int = 100
 ## Quante volte si cerca un posto fuori dallo schermo prima di accontentarsi.
@@ -75,6 +78,10 @@ const FOG_COLOR: Color = Color(0.72, 0.84, 0.88)
 ## Un'imboscata non esce a ridosso di una roccaforte nemica.
 const AMBUSH_CLEAR: float = 8.0
 const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
+## Lo schieramento: file di quanti, e quanto lontano dal domatore si mette in campo un posto
+## (parte della distanza oltre la quale sparirebbe).
+const RANK_ROWS: int = 4
+const RANK_SEEN: float = 0.88
 
 
 ## Una banda in marcia.
@@ -99,6 +106,13 @@ class March:
 	var brings_all: bool = false
 	## Una colonna chiamata dalla campana: passa prima di qui (INF = no).
 	var detour: Vector2 = Vector2.INF
+	## Lo schieramento: il suo pezzo di cerchio attorno alla tana (angolo in mezzo, larghezza),
+	## i posti e quali sono già in campo; da dove viene e quanto passo fa; se torna a casa.
+	var arc: Vector2 = Vector2.ZERO
+	var posts: PackedVector2Array = PackedVector2Array()
+	var taken: PackedByteArray = PackedByteArray()
+	var pace: float = 0.0
+	var home_bound: bool = false
 
 
 var _started: bool = false
@@ -139,6 +153,9 @@ var _moon: bool = false
 var _fog: bool = false
 var _ambush_left: float = 0.0
 var _surprised: Dictionary[int, bool] = {}
+# L'ultimo schieramento: di chi l'esercito è fuori casa, e se davanti alla tana combattono.
+var _away: PackedByteArray = PackedByteArray()
+var _ranks_fight: bool = false
 
 
 func _ready() -> void:
@@ -156,6 +173,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_freed.resize(_armies.size())
 	_attacks.resize(_armies.size())
 	_calm.resize(_armies.size())
+	_away.resize(_armies.size())
 	for k: int in _armies.size():
 		for n: int in config.patrols_per_stronghold:
 			var march: March = March.new()
@@ -181,7 +199,11 @@ func _process(delta: float) -> void:
 	_march(sim_delta)
 	if _fog:
 		_run_ambush(sim_delta)
-	_column_left -= sim_delta
+	# Dalla tana non parte nessuna colonna mentre sono tutti lì davanti.
+	if _away.has(1):
+		_run_muster(sim_delta)
+	else:
+		_column_left -= sim_delta
 	if _column_left <= 0.0:
 		_column_left += config.column_every
 		_send_column()
@@ -195,6 +217,8 @@ func _process(delta: float) -> void:
 		for march: March in _marches:
 			if march.kind == Kind.GUARD and march.field > 0:
 				_refill_guard(march)
+			elif march.kind == Kind.RANKS:
+				_fill_ranks(march)
 	_marchers_left -= delta
 	if _marchers_left <= 0.0:
 		_marchers_left = MARCHERS_EVERY
@@ -234,6 +258,10 @@ func on_boss_requested(_elapsed: float) -> void:
 ## Da ZonesGiant: chiusi nella tana, fuori non succede più niente.
 func on_arena_entered(_index: int) -> void:
 	_started = false
+	# Davanti al gigante che si sveglia lo schieramento scappa.
+	for march: March in _marches.duplicate():
+		if march.kind in [Kind.RANKS, Kind.LEAVERS]:
+			_scatter(march)
 
 
 ## Dall'orda: quanti sono nati, caduti, o spariti perché lontani, banda per banda.
@@ -244,8 +272,13 @@ func on_band_born(band: int, amount: int) -> void:
 func on_band_returned(band: int, amount: int) -> void:
 	_change_field(band, -amount)
 	var march: March = _march_of(band)
-	if march != null and march.kind in [Kind.SCATTERED, Kind.AMBUSH] and march.field <= 0:
+	if march != null and march.kind in [Kind.SCATTERED, Kind.AMBUSH, Kind.LEAVERS] and march.field <= 0:
 		_marches.erase(march)
+	elif march != null and march.kind == Kind.RANKS:
+		# I posti rimasti troppo lontani si riempiono di nuovo tornando vicino.
+		for n: int in march.taken.size():
+			if (march.center + march.posts[n]).distance_to(_tamer) > config.forget_distance:
+				march.taken[n] = 0
 
 
 func on_band_lost(band: int, amount: int) -> void:
@@ -257,11 +290,11 @@ func on_band_lost(band: int, amount: int) -> void:
 		if march.kind == Kind.FUGITIVES and march.size <= march.whole * (1.0 - config.caught_share):
 			_scatter(march)
 			fugitives_stopped.emit(march.place)
-		if march.size <= 0 or (march.kind == Kind.SCATTERED and march.field <= 0):
+		if (march.size <= 0 and march.kind != Kind.RANKS) or (march.kind in [Kind.SCATTERED, Kind.LEAVERS] and march.field <= 0):
 			_marches.erase(march)
 		if march.kind == Kind.GUARD:
 			guards_changed.emit(march.place, maxi(march.size, 0))
-		if march.kind != Kind.PATROL:
+		if not march.kind in [Kind.PATROL, Kind.RANKS, Kind.LEAVERS]:
 			return
 		place = march.place
 	if place < 0 or place >= _armies.size():
@@ -294,7 +327,14 @@ func _free(index: int) -> void:
 		left = ceili(left * config.fog_keeps)
 	_armies[index] = 0
 	armies_changed.emit(_armies.duplicate())
+	_call_patrols(index)
+	for march: March in _marches.duplicate():
+		if march.kind == Kind.LEAVERS and march.place == index:
+			_scatter(march)
 	_rout(index, left, many)
+	if _away[index] == 1:
+		_away[index] = 0
+		_tell_aways()
 	stronghold_freed.emit(index)
 	_check_ground()
 
@@ -316,7 +356,7 @@ func on_crowd_called(index: int) -> void:
 	var place: StrongholdData = config.strongholds[index]
 	var amount: int = mini(mini(_spare(index), place.trick.call_size), config.max_alive - _alive())
 	if amount <= 0:
-		told.emit("Non risponde nessuno", "L'esercito è quasi finito", BELL_COLOR)
+		told.emit("Non risponde nessuno", "L'esercito è quasi finito" if _away[index] == 0 else "Sono tutti davanti alla tana", BELL_COLOR)
 		return
 	_calm[index] = place.trick.calm
 	var posts: PackedVector2Array = PackedVector2Array()
@@ -467,6 +507,21 @@ func on_stronghold_seized(index: int, _kind: EnemyData, _life: float) -> void:
 	_check_ground()
 
 
+## L'ultimo schieramento: tutti gli eserciti escono e si mettono attorno alla tana; poi tornano.
+func on_muster_changed(active: bool) -> void:
+	if active:
+		_muster()
+		return
+	for march: March in _marches.duplicate():
+		if march.kind == Kind.LEAVERS:
+			march.home_bound = true
+		if march.kind == Kind.RANKS:
+			march.home_bound = true
+			march.pace = march.center.distance_to(config.strongholds[march.place].center) / config.muster_seconds
+			_send_leavers(march.band, march.place, march.center, march.field, true)
+			march.field = 0
+
+
 func on_charge_changed(active: bool) -> void:
 	_charging = active
 	if active and _host != null:
@@ -580,7 +635,8 @@ func _check_ground() -> void:
 		if _freed[k] == 0 and _attacks[k] == 0 and depth <= 0.0 and not _fog:
 			_attacks[k] = 1
 			band_ordered.emit(k, true)
-			_call_patrols(k)
+			if _away[k] == 0:
+				_call_patrols(k)
 		elif _attacks[k] == 1 and depth > config.chase_beyond:
 			_attacks[k] = 0
 			band_ordered.emit(k, false)
@@ -617,9 +673,17 @@ func _kept_back() -> int:
 func _rout(index: int, left: int, many: bool) -> void:
 	var home: StrongholdData = config.strongholds[index]
 	var groups: Array[March] = []
+	# Se erano davanti alla tana, scappano da lì.
+	var ranks: March = _ranks_of(index)
+	if ranks != null:
+		_marches.erase(ranks)
+		_field[index] = ranks.field
 	for k: int in _armies.size():
 		if _freed[k] == 0:
-			groups.append(_new_march(Kind.FUGITIVES, k, _gather(home, config.strongholds[k].center)))
+			var from: Vector2 = _gather(home, config.strongholds[k].center)
+			if ranks != null:
+				from = ranks.center + ranks.center.direction_to(config.strongholds[k].center) * config.gather_beyond
+			groups.append(_new_march(Kind.FUGITIVES, k, from))
 	var bands: PackedInt32Array = PackedInt32Array()
 	var gathers: PackedVector2Array = PackedVector2Array()
 	var sizes: PackedInt32Array = PackedInt32Array()
@@ -629,20 +693,20 @@ func _rout(index: int, left: int, many: bool) -> void:
 		march.waiting = true
 		march.brings_all = many
 	if groups.is_empty() and _field[index] > 0:
-		groups.append(_new_march(Kind.SCATTERED, -1, home.center))
+		groups.append(_new_march(Kind.SCATTERED, -1, home.center if ranks == null else ranks.center))
 		groups[0].size = _field[index]
 	for march: March in groups:
 		bands.append(march.band)
 		gathers.append(march.center)
 		sizes.append(march.size)
 	_field[index] = 0
-	band_routed.emit(index, bands, gathers, sizes)
+	band_routed.emit(index if ranks == null else ranks.band, bands, gathers, sizes)
 	for march: March in groups:
 		if march.kind == Kind.SCATTERED:
 			band_scattered.emit(march.band)
 			if march.field <= 0:
 				_marches.erase(march)
-		elif march.field < march.size:
+		elif march.field < march.size and march.center.distance_to(_tamer) < config.band_wake:
 			_wake(march)
 
 
@@ -702,10 +766,14 @@ func _refill(k: int) -> void:
 
 # Quanti di un esercito possono ancora scendere in campo.
 func _spare(k: int) -> int:
+	if _away[k] == 1:
+		return 0
 	var ready: int = _armies[k] - _field[k] - _kept_back()
 	for march: March in _marches:
 		if march.place == k and march.kind == Kind.PATROL:
 			ready -= march.size
+		elif march.place == k and march.kind == Kind.LEAVERS:
+			ready -= march.field
 	return ready
 
 
@@ -779,7 +847,12 @@ func _on_orbit(march: March) -> Vector2:
 func _march(sim_delta: float) -> void:
 	for march: March in _marches.duplicate():
 		var far: float = march.center.distance_to(_tamer)
-		if march.kind in [Kind.SCATTERED, Kind.AMBUSH]:
+		if march.kind in [Kind.SCATTERED, Kind.AMBUSH, Kind.RANKS]:
+			continue
+		if march.kind == Kind.PATROL and _away[march.place] == 1:
+			continue  # è davanti alla tana con gli altri
+		if march.kind == Kind.LEAVERS:
+			_run_off(march, sim_delta)
 			continue
 		if march.kind == Kind.FUGITIVES:
 			_run_away(march, far, sim_delta)
@@ -967,9 +1040,7 @@ func _run_away(march: March, far: float, sim_delta: float) -> void:
 			_marches.erase(march)
 			var amount: int = _brought(march)
 			_armies[march.place] += amount
-			if march.field > 0:
-				_field[march.place] += march.field
-				band_merged.emit(march.band, march.place)
+			_settle_in(march)
 			armies_changed.emit(_armies.duplicate())
 			alarm_raised.emit(march.place, amount)
 			return
@@ -998,11 +1069,184 @@ func _move_column(march: March, sim_delta: float) -> void:
 		return
 	_marches.erase(march)
 	_armies[march.place] += march.size
-	if march.field > 0:
-		_field[march.place] += march.field
-		band_merged.emit(march.band, march.place)
+	_settle_in(march)
 	armies_changed.emit(_armies.duplicate())
 	column_arrived.emit(march.place, march.size)
+
+
+# Arrivati: chi si vede entra a far parte dell'orda di casa. Se l'esercito è alla tana ci va anche lui.
+func _settle_in(march: March) -> void:
+	if march.field <= 0:
+		return
+	if _away[march.place] == 1:
+		_send_leavers(march.band, march.place, march.center, march.field, false)
+		return
+	_field[march.place] += march.field
+	band_merged.emit(march.band, march.place)
+
+
+# --- L'ultimo schieramento ------------------------------------------------------------------
+
+# Tutti fuori: chi si vede corre via verso la tana, il resto è solo un numero in viaggio.
+func _muster() -> void:
+	_ranks_fight = false
+	for march: March in _marches:
+		if march.kind == Kind.LEAVERS:
+			march.home_bound = false
+	var order: Array[int] = []
+	for k: int in _armies.size():
+		if _freed[k] == 0:
+			order.append(k)
+	# In cerchio, ognuno dalla parte da cui arriva.
+	order.sort_custom(func(a: int, b: int) -> bool: return (config.strongholds[a].center - config.lair).angle() < (config.strongholds[b].center - config.lair).angle())
+	for n: int in order.size():
+		var k: int = order[n]
+		var home: StrongholdData = config.strongholds[k]
+		var ranks: March = _ranks_of(k)
+		if ranks == null:
+			ranks = _new_march(Kind.RANKS, k, home.center)
+		ranks.home_bound = false
+		ranks.size = _armies[k]
+		ranks.arc = Vector2((config.strongholds[order[0]].center - config.lair).angle() + TAU * n / order.size(), TAU / order.size())
+		ranks.pace = ranks.center.distance_to(_rank_center(ranks)) / config.muster_seconds
+		ranks.taken = PackedByteArray()
+		_away[k] = 1
+		_send_leavers(k, k, home.center, _field[k], false)
+		_field[k] = 0
+		_attacks[k] = 0
+		for march: March in _marches.duplicate():
+			if march.kind == Kind.PATROL and march.place == k:
+				_send_leavers(march.band, k, march.center, march.field, false)
+				march.field = 0
+				march.attacks = false
+	_tell_aways()
+
+
+# Dove sta il mezzo del suo pezzo di cerchio.
+func _rank_center(ranks: March) -> Vector2:
+	return config.lair + Vector2.from_angle(ranks.arc.x) * (config.lair_radius + (config.muster_ring.x + config.muster_ring.y) * 0.5)
+
+
+# Quelli della banda from corrono via di qui, senza combattere: verso la tana, o verso casa.
+func _send_leavers(from: int, place: int, center: Vector2, amount: int, homeward: bool) -> void:
+	if amount <= 0:
+		return
+	var march: March = _new_march(Kind.LEAVERS, place, center)
+	march.field = amount
+	march.size = amount
+	march.home_bound = homeward
+	band_moved.emit(march.band, center)
+	band_ordered.emit(march.band, false)
+	band_merged.emit(from, march.band)
+	band_hurried.emit(march.band, config.muster_run)
+
+
+# Corrono via; arrivati si uniscono agli altri, alla tana o a casa.
+func _run_off(march: March, sim_delta: float) -> void:
+	var ranks: March = _ranks_of(march.place)
+	var to: Vector2 = config.strongholds[march.place].center
+	if not march.home_bound and ranks != null:
+		to = _rank_center(ranks)
+	march.center = march.center.move_toward(to, config.muster_run * sim_delta)
+	band_moved.emit(march.band, march.center)
+	if march.center != to or (march.home_bound == (_away[march.place] == 1)):
+		return
+	_marches.erase(march)
+	if march.home_bound:
+		_settle_in(march)
+	elif ranks != null and ranks.center == to:
+		ranks.field += march.field
+		band_merged.emit(march.band, ranks.band)
+	else:
+		_scatter(march)
+
+
+func _run_muster(sim_delta: float) -> void:
+	var edge: float = config.lair_radius + config.muster_ring.y
+	var far: float = _tamer.distance_to(config.lair)
+	var fight: bool = far < edge + (config.muster_notice if not _ranks_fight else config.band_give_up)
+	for march: March in _marches.duplicate():
+		if march.kind != Kind.RANKS:
+			continue
+		march.size = _armies[march.place]
+		var to: Vector2 = config.strongholds[march.place].center if march.home_bound else _rank_center(march)
+		if march.center != to:
+			march.center = march.center.move_toward(to, march.pace * sim_delta)
+		elif march.home_bound:
+			_come_home(march)
+		if march.field == 0:
+			march.taken.fill(0)
+		if fight != _ranks_fight:
+			band_ordered.emit(march.band, fight)
+	_ranks_fight = fight
+
+
+func _come_home(ranks: March) -> void:
+	_marches.erase(ranks)
+	_away[ranks.place] = 0
+	for march: March in _marches:
+		if march.kind == Kind.PATROL and march.place == ranks.place:
+			march.size = mini(march.size, _armies[ranks.place])
+	_tell_aways()
+
+
+# Lo schieramento in campo: prima ognuno al suo posto, a file, da fuori dallo schermo; quando
+# combattono, i rincalzi arrivano da dietro.
+func _fill_ranks(march: March) -> void:
+	if march.home_bound or march.center != _rank_center(march):
+		return
+	var share: int = floori(config.muster_field * march.arc.y / TAU)
+	var ready: int = mini(_armies[march.place] - _kept_back(), share) - march.field
+	for other: March in _marches:
+		if other.kind == Kind.LEAVERS and other.place == march.place:
+			ready -= other.field
+	ready = mini(ready, config.max_alive - _alive())
+	if ready <= 0:
+		return
+	if march.taken.size() != share:
+		_draw_ranks(march, share)
+	var posts: PackedVector2Array = PackedVector2Array()
+	var reach: float = config.forget_distance * RANK_SEEN
+	if not _ranks_fight:
+		for n: int in share:
+			if posts.size() < ready and march.taken[n] == 0 and (march.center + march.posts[n]).distance_to(_tamer) < reach:
+				march.taken[n] = 1
+				posts.append(march.posts[n])
+	else:
+		for n: int in SPOT_TRIES * config.refill_amount:
+			if posts.size() >= mini(ready, config.refill_amount):
+				break
+			var spot: Vector2 = config.lair + Vector2.from_angle(march.arc.x + march.arc.y * _rng.randf_range(-0.5, 0.5)) * (config.lair_radius + config.muster_ring.y + _rng.randf() * config.gate_back)
+			if spot.distance_to(_tamer) < reach and (_view.size() < 3 or not Geometry2D.is_point_in_polygon(spot - _tamer, _view)):
+				posts.append(spot - march.center)
+	if not posts.is_empty():
+		band_wanted.emit(march.band, march.center, posts, config.strongholds[march.place].element, config.element_share, _stage_two())
+
+
+func _draw_ranks(march: March, share: int) -> void:
+	march.taken.resize(share)
+	march.taken.fill(0)
+	march.posts = PackedVector2Array()
+	for n: int in share:
+		var row: int = n % RANK_ROWS
+		var along: float = (floorf(float(n) / RANK_ROWS) + 0.5 * (row % 2) + 0.25) / ceilf(float(share) / RANK_ROWS)
+		var out: float = lerpf(config.muster_ring.x, config.muster_ring.y, float(row) / (RANK_ROWS - 1))
+		march.posts.append(config.lair + Vector2.from_angle(march.arc.x + march.arc.y * (along - 0.5)) * (config.lair_radius + out) - march.center)
+
+
+func _ranks_of(k: int) -> March:
+	for march: March in _marches:
+		if march.kind == Kind.RANKS and march.place == k:
+			return march
+	return null
+
+
+func _tell_aways() -> void:
+	var indexes: PackedInt32Array = PackedInt32Array()
+	for k: int in _away.size():
+		if _away[k] == 1:
+			indexes.append(k)
+	aways_changed.emit(indexes)
 
 
 # Una banda compare tutta insieme, ancora lontana.
@@ -1054,7 +1298,7 @@ func _tell_marchers() -> void:
 	var sizes: PackedInt32Array = PackedInt32Array()
 	var kinds: PackedByteArray = PackedByteArray()
 	for march: March in _marches:
-		if march.kind in [Kind.SCATTERED, Kind.GUARD, Kind.HOST, Kind.AMBUSH]:
+		if march.kind in [Kind.SCATTERED, Kind.GUARD, Kind.HOST, Kind.AMBUSH, Kind.LEAVERS] or (march.kind == Kind.PATROL and _away[march.place] == 1):
 			continue
 		centers.append(march.center)
 		sizes.append(march.size if march.kind != Kind.FUGITIVES else march.size - floori(march.whole * (1.0 - config.caught_share)))

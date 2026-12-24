@@ -8,7 +8,7 @@ extends Node
 ## Sta per uscire: chi è, e fra quanti secondi di gioco.
 signal guardian_announced(kind: EnemyData, seconds: float)
 signal guardian_called(index: int)
-## Nella nebbia il domatore gli è arrivato davanti col suo esercito ancora intero.
+## Nella nebbia, o con l'esercito davanti alla tana, il domatore gli è arrivato davanti.
 signal guardian_surprised(index: int)
 ## Per l'orda: nasca qui, con la vita moltiplicata. shown: il botto per terra.
 signal guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float)
@@ -66,6 +66,8 @@ var _fog: bool = false
 # di ogni roccaforte.
 var _lords: Dictionary[int, Array] = {}
 var _full: PackedInt32Array = PackedInt32Array()
+# Le roccaforti con l'esercito davanti alla tana (l'ultimo schieramento).
+var _away: PackedInt32Array = PackedInt32Array()
 
 
 func _process(delta: float) -> void:
@@ -79,6 +81,9 @@ func _process(delta: float) -> void:
 		match _states[k]:
 			State.HOLDING:
 				if _inside == k and _armies[k] <= _full[k] * config.guardian_share:
+					_call(k)
+				elif _inside == k and _away.has(k):
+					guardian_surprised.emit(k)
 					_call(k)
 				elif _fog and _inside == k and _tamer.distance_to(config.strongholds[k].center) <= config.fog_heart:
 					guardian_surprised.emit(k)
@@ -140,6 +145,11 @@ func on_stronghold_seized(index: int, kind: EnemyData, life: float) -> void:
 ## Da ZonesEvents: nella nebbia basta arrivare al centro.
 func on_fog_changed(active: bool) -> void:
 	_fog = active
+
+
+## Da ZonesWar: chi ha l'esercito fuori casa. Appena si entra, il guardiano esce da solo.
+func on_aways_changed(indexes: PackedInt32Array) -> void:
+	_away = indexes
 
 
 ## Dall'orda: il guardiano di questa roccaforte è l'élite numero id.
@@ -289,7 +299,9 @@ func _wait_empty(k: int, sim_delta: float) -> void:
 	if _left[k] == INF:
 		return
 	_left[k] -= sim_delta
-	if _inside == k and _armies[k] <= _full[k] * config.guardian_share:
+	if _inside == k and (_away.has(k) or _armies[k] <= _full[k] * config.guardian_share):
+		if _away.has(k):
+			guardian_surprised.emit(k)
 		_empties.erase(k)
 		empties_changed.emit(_empties)
 		_states[k] = State.FALLEN
