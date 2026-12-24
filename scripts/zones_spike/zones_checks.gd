@@ -11,7 +11,7 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "obstacles", "rush"]
@@ -884,6 +884,7 @@ func _giant_checks() -> void:
 	_time.shot_landed.emit(0, plain, wide, wide, wide)
 	_check("una mossa fuori non fa niente", _giant.hits == 3)
 	_shape_checks()
+	_dozing_checks()
 	# Chi sta ancora facendo uno scatto suo prima lo finisce.
 	for n: int in 90:
 		if Array(_squad._world_positions).all(func(at: Vector2) -> bool: return at.distance_to(aimed) < _config.paw_near + 0.5):
@@ -966,6 +967,38 @@ func _hitter(weak: bool) -> TechniqueData:
 					and _giant.chart.hits_weakness(move.type, _config.boss.types) == weak:
 				return move
 	return null
+
+
+# Con le vene del sonno e degli occhi spezzate: un gigante a parte, passo per passo.
+func _dozing_checks() -> void:
+	var other: ZonesGiant = ZonesGiant.new()
+	other.chart = _giant.chart
+	other.slam_type = _giant.slam_type
+	add_child(other)
+	other.set_process(false)
+	other.on_run_drawn(_config)
+	other.on_eyes_broken(_config.vein_ease)
+	other.on_sleep_broken()
+	other.on_lair_opened()
+	other.on_descended()
+	other.on_tamer_position_changed(Vector3(_config.lair.x, 0.0, _config.lair.y))
+	other._process(0.1)
+	_check("sonno spezzato: si entra e dorme ancora, e si può colpire", other.phase == ZonesGiant.Phase.DOZING and other.is_fighting() and other.open_paw() == _config.lair)
+	var move: TechniqueData = _hitter(false)
+	other.on_shot_landed(0, move, _config.lair, _config.lair, _config.lair)
+	other.on_shot_landed(0, move, _config.lair, _config.lair, _config.lair)
+	_check("le mosse fanno tacche mentre dorme", other.hits == 2, str(other.hits))
+	other._scene = true
+	other._process(_config.giant_doze + 0.1)
+	var waits: bool = other.phase == ZonesGiant.Phase.DOZING
+	other._scene = false
+	other._process(0.1)
+	other.on_shot_landed(0, move, _config.lair, _config.lair, _config.lair)
+	_check("poi si sveglia, finita la raffica, e le tacche restano", waits and other.phase == ZonesGiant.Phase.WAKING and other.hits == 2)
+	other._process(_config.giant_wake + 0.1)
+	other._process(_config.giant_calm + 0.1)
+	_check("occhi spezzati: il cerchio della zampata avvisa più a lungo", other.phase == ZonesGiant.Phase.WARNING and is_equal_approx(other._length, _config.giant_warning * _config.vein_ease), "%.2f s" % other._length)
+	other.free()
 
 
 # Le altre forme: linea, cono, senza mira; e chi non colpisce.
@@ -3183,6 +3216,8 @@ func _shots_checks() -> void:
 		await _errand_shots()
 		return
 	if _part >= 31:
+		if _part == 35:
+			_giant.on_sleep_broken()
 		await _giant_shots()
 		return
 	if _part >= 24:
@@ -3460,6 +3495,11 @@ func _giant_shots() -> void:
 	await _frames(30)
 	if _part == 31:
 		await _shot("gigante_3_si_sveglia")
+		return
+	if _part == 35:
+		_time.shot_landed.emit(0, _hitter(false), _giant._paw, _giant._paw, _giant._paw)
+		await _frames(12)
+		await _shot("gigante_2_dorme_ancora")
 		return
 	_giant._begin(ZonesGiant.Phase.CALM, 0.02)
 	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)

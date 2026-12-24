@@ -102,7 +102,7 @@ func on_aim_told(at: Vector2, notches: int, _weak: bool) -> void:
 func aim_line() -> String:
 	if not _focus or _aim <= 0:
 		return ""
-	return "Prende la zampa: +%d %s" % [_aim, "tacca" if _aim == 1 else "tacche"]
+	return "Prende %s: +%d %s" % ["il gigante" if _phase == ZonesGiant.Phase.DOZING else "la zampa", _aim, "tacca" if _aim == 1 else "tacche"]
 
 
 func _float(what: String, at: Vector2) -> void:
@@ -129,6 +129,8 @@ func line() -> String:
 	match _phase:
 		ZonesGiant.Phase.CALLED:
 			return "Entra nella tana: dorme ancora"
+		ZonesGiant.Phase.DOZING:
+			return "Dorme ancora: colpiscilo con le mosse!"
 		ZonesGiant.Phase.WAKING:
 			return "Si sveglia! Fallo cadere: %d tacche" % _most
 		ZonesGiant.Phase.WARNING:
@@ -164,7 +166,7 @@ func _draw_on(canvas: Control) -> void:
 	var color: Color = ElectricUi.style().white
 	if _phase == ZonesGiant.Phase.WARNING:
 		color = DANGER
-	elif _phase == ZonesGiant.Phase.STUCK:
+	elif _phase == ZonesGiant.Phase.STUCK or _phase == ZonesGiant.Phase.DOZING:
 		color = OPEN
 		# Quanto resta dell'apertura, sotto le tacche.
 		canvas.draw_rect(Rect2(left - 6.0, BAR_TOP + 76.0, wide * (1.0 - _share), 5.0), OPEN)

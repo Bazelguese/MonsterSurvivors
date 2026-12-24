@@ -106,6 +106,8 @@ Prima ogni vena toglieva l'8% di vita. Ora ognuna toglie una cosa che nel duello
 - *Il guscio toglie la resistenza a un elemento di chi è in squadra, se si può. Il boss è di Corruzione e Fuoco: il Metallo passa da metà danno a danno pieno; Natura e Aria, che erano neutre (una debolezza e una resistenza), diventano debolezze vere.*
 - *Con la collera spezzata il boss a metà vita ruggisce lo stesso e l'attacco speciale resta: cambia solo il numero di attacchi.*
 
+*Due vene si sentono anche contro il gigante, com'era nel progetto della tana (`PIANO_TANA.md`, sezione 4): con gli occhi spezzati il cerchio della zampata avvisa più a lungo (1,35 volte, come gli anelli); col sonno spezzato, quando si entra il gigante dorme ancora 5 secondi, e intanto le mosse gli fanno già tacche. I 5 secondi sono un numero di Claude.*
+
 *Misurate con duelli finti (3 mostri che scelgono bene, boss a terra all'inizio, 240 duelli per "nessuna" e "guscio", 120 per le altre due):*
 
 | Vena | Giri per vincere | KO per duello |

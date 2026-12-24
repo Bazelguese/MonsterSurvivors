@@ -684,6 +684,8 @@ terrain = ExtResource("moor")
 [connection signal="shell_broken" from="ZonesErrands" to="DuelGate" method="on_shell_broken"]
 [connection signal="rage_broken" from="ZonesErrands" to="DuelGate" method="on_rage_broken"]
 [connection signal="sleep_broken" from="ZonesErrands" to="DuelGate" method="on_sleep_broken"]
+[connection signal="eyes_broken" from="ZonesErrands" to="ZonesGiant" method="on_eyes_broken"]
+[connection signal="sleep_broken" from="ZonesErrands" to="ZonesGiant" method="on_sleep_broken"]
 [connection signal="eyes_broken" from="ZonesErrands" to="DuelGate" method="on_eyes_broken"]
 [connection signal="strike_shown" from="ZonesErrands" to="AttackEffects" method="on_hit_area_shown"]
 [connection signal="sound_wanted" from="ZonesErrands" to="Sounds" method="play"]

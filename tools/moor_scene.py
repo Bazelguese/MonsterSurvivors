@@ -320,6 +320,8 @@ vein_broken ZonesErrands ZonesLairScreen on_vein_broken
 shell_broken ZonesErrands DuelGate on_shell_broken
 rage_broken ZonesErrands DuelGate on_rage_broken
 sleep_broken ZonesErrands DuelGate on_sleep_broken
+eyes_broken ZonesErrands ZonesGiant on_eyes_broken
+sleep_broken ZonesErrands ZonesGiant on_sleep_broken
 eyes_broken ZonesErrands DuelGate on_eyes_broken
 strike_shown ZonesErrands AttackEffects on_hit_area_shown
 sound_wanted ZonesErrands Sounds play

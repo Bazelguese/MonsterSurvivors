@@ -4387,7 +4387,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Chiesto da Davide ("Unisci e fai le vene"). Ora sono cinque, due diverse per partita: **guscio** (il boss non resiste più a un elemento), **collera** (sotto metà vita resta a due attacchi), **sonno** (salta un turno). Si leggono sulla mappa, quando si spezzano, nella conferma della tana e nel duello, sotto la vita del boss.
 - Il sonno vale dal secondo giro, perché dopo il gigante il boss il primo turno lo salta già: due turni fermo di fila.
+- Occhi e sonno si sentono anche **contro il gigante** (era nel progetto della tana, e mancava): la zampata avvisa più a lungo; appena entrati il gigante dorme ancora 5 secondi, e le mosse fanno già tacche. In due partite automatiche il gigante si è svegliato con 3 tacche su 10 già fatte.
 - **Misurato** (tabella in `docs/PIANO_EVENTI.md`, sezione 4): collera e sonno rendono il duello più sicuro ma non più corto (KO da 0,76 a 0,22 e 0,46); il guscio lo accorcia di poco (da 6,1 a 5,8 giri).
 - I codici delle partite di prima possono dare vene e posti delle attività diversi.
-- **Prove**: `errands` (44), `test_duel_relics` (67, gruppo nuovo "Vene"), schermata e momenti del duello, foto di vena, mappa, foglietti e sonno; rilanciati tana, sorteggio, gigante, viaggio, ordini, interventi, vita dei mostri e passaggio al duello.
+- **Prove**: `errands` (44), `giant` (37), `test_duel_relics` (67, gruppo nuovo "Vene"), schermata e momenti del duello, foto di vena, mappa, foglietti e sonno; quattro partite automatiche dal gigante al duello; rilanciati tana, sorteggio, viaggio, ordini, interventi, vita dei mostri e passaggio al duello.
 - **La prova 2 della brughiera è finita.** Aperto: il giudizio di Davide; gli fps sul suo PC. La prova 3 aspetta il suo sì.

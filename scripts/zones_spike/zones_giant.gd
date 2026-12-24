@@ -8,7 +8,7 @@ extends Node
 ## array dell'orda. Qui ci sono regole e orologi (in secondi di gioco); chi disegna è
 ## ZonesGiantView, la barra è ZonesGiantHud.
 
-enum Phase { HIDDEN, ASLEEP, CALLED, WAKING, CALM, WARNING, STUCK, LIFTING, FALLING, DONE }
+enum Phase { HIDDEN, ASLEEP, CALLED, DOZING, WAKING, CALM, WARNING, STUCK, LIFTING, FALLING, DONE }
 
 signal phase_changed(phase: Phase)
 ## Ogni fotogramma finché c'è: dov'è, dove mira o sta la zampa, a che punto è la fase (0-1).
@@ -93,6 +93,9 @@ var _scene: bool = false
 var _techniques: Array[TechniqueData] = []
 var _pass: int = FIRST_PASS
 var _drew: bool = false
+# Le vene spezzate: quanto di più resta segnata l'area (occhi), se dorme ancora (sonno).
+var _ease: float = 1.0
+var _sleepy: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -110,6 +113,10 @@ func _process(delta: float) -> void:
 		Phase.CALLED:
 			if _tamer.distance_to(config.lair) <= config.lair_radius - WAKES_INSIDE:
 				_wake()
+		Phase.DOZING:
+			# Come a zampa piantata: aspetta che la raffica finisca.
+			if _left <= 0.0 and not _scene:
+				_rouse()
 		Phase.WAKING:
 			if _left <= 0.0:
 				_begin(Phase.CALM, config.giant_calm)
@@ -117,7 +124,7 @@ func _process(delta: float) -> void:
 			_walk(sim_delta)
 			if _left <= 0.0:
 				_paw = _at + (_tamer - _at).limit_length(config.giant_reach)
-				_begin(Phase.WARNING, config.giant_warning)
+				_begin(Phase.WARNING, config.giant_warning * _ease)
 		Phase.WARNING:
 			if _left <= 0.0:
 				_slam()
@@ -149,16 +156,21 @@ func _process(delta: float) -> void:
 
 ## Dal risveglio alla caduta.
 func is_fighting() -> bool:
-	return phase >= Phase.WAKING and phase <= Phase.FALLING
+	return phase >= Phase.DOZING and phase <= Phase.FALLING
 
 
-## Dov'è, e dov'è la zampa piantata (INF = non è piantata): per le prove e la partita automatica.
+## Le mosse gli fanno tacche: zampa piantata, o dorme ancora (vena del sonno).
+func is_open() -> bool:
+	return phase == Phase.STUCK or phase == Phase.DOZING
+
+
+## Dov'è, e dove colpirlo (INF = non si può): per le prove e la partita automatica.
 func spot() -> Vector2:
 	return _at
 
 
 func open_paw() -> Vector2:
-	return _paw if phase == Phase.STUCK else Vector2.INF
+	return _paw if is_open() else Vector2.INF
 
 
 # --- Collegamenti -----------------------------------------------------------------------
@@ -180,6 +192,15 @@ func on_descended() -> void:
 	clock_held.emit(true)
 	fence_changed.emit(config.lair, config.lair_radius + LEASH)
 	_begin(Phase.CALLED, 1.0)
+
+
+## Da collegare a eyes_broken e sleep_broken delle attività: le vene si sentono anche qui.
+func on_eyes_broken(ease_more: float) -> void:
+	_ease = ease_more
+
+
+func on_sleep_broken() -> void:
+	_sleepy = true
 
 
 func on_boss_strength_changed(_life: float, damage: float) -> void:
@@ -247,13 +268,13 @@ func on_techniques_changed(techniques: Array[TechniqueData], _owners: Array[Mons
 ## Mentre si mira: quante tacche farebbe la mossa così com'è mirata (0 = non la prende).
 func on_aim_moved(slot: int, a: Vector2, b: Vector2) -> void:
 	var technique: TechniqueData = _techniques[slot] if slot >= 0 and slot < _techniques.size() else null
-	var takes: bool = technique != null and phase == Phase.STUCK and reaches(technique, a, a, b, _paw, config.paw_radius)
+	var takes: bool = technique != null and is_open() and reaches(technique, a, a, b, _paw, config.paw_radius)
 	var weak: bool = takes and chart.hits_weakness(technique.type, config.boss.types)
 	aim_told.emit(_paw, (2 if weak else 1) if takes else 0, weak)
 
 
 func on_shot_landed(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
-	if phase != Phase.STUCK or not reaches(technique, origin, a, b, _paw, config.paw_radius):
+	if not is_open() or not reaches(technique, origin, a, b, _paw, config.paw_radius):
 		return
 	var weak: bool = chart.hits_weakness(technique.type, config.boss.types)
 	var notches: int = 2 if weak else 1
@@ -307,7 +328,7 @@ func _begin(next: Phase, seconds: float) -> void:
 	_length = maxf(seconds, 0.01)
 	_left = _length
 	phase_changed.emit(next)
-	rush_called.emit(_paw if next == Phase.STUCK else Vector2.INF, config.paw_near, config.paw_rush)
+	rush_called.emit(_paw if is_open() else Vector2.INF, config.paw_near, config.paw_rush)
 
 
 func _wake() -> void:
@@ -315,9 +336,17 @@ func _wake() -> void:
 	hostile_ground_changed.emit(true)
 	arena_entered.emit(-1)
 	band_ordered.emit(BAND, true)
+	stagger_changed.emit(hits, config.giant_stagger)
+	if _sleepy:
+		_sleepy = false
+		_begin(Phase.DOZING, config.giant_doze)
+	else:
+		_rouse()
+
+
+func _rouse() -> void:
 	sound_wanted.emit(roar_sound)
 	shaken.emit(config.giant_shake.x)
-	stagger_changed.emit(hits, config.giant_stagger)
 	_begin(Phase.WAKING, config.giant_wake)
 
 
@@ -398,7 +427,7 @@ func _refill(sim_delta: float) -> void:
 # L'area che sta per colpire (arancio), o la zampa da colpire (verde), che si svuota.
 func _tell_marks() -> void:
 	var marks: Array[ZonesTricks.Mark] = []
-	if phase == Phase.WARNING or phase == Phase.STUCK:
+	if phase == Phase.WARNING or is_open():
 		var mark: ZonesTricks.Mark = ZonesTricks.Mark.new()
 		mark.a = _paw
 		mark.b = _paw

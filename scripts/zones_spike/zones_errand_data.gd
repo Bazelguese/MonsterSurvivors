@@ -9,8 +9,8 @@ enum Vein { HEART, EYES, SHELL, RAGE, SLEEP }
 ## Come si chiama ogni vena, e cosa perde il boss (docs/PIANO_EVENTI.md, sezione 4).
 const VEIN_NAMES: PackedStringArray = ["cuore", "occhi", "guscio", "collera", "sonno"]
 const VEIN_TITLES: PackedStringArray = ["Vena del cuore", "Vena degli occhi", "Vena del guscio", "Vena della collera", "Vena del sonno"]
-const VEIN_GIFTS: PackedStringArray = ["Il boss perde vita", "Nel duello gli anelli si stringono più piano", "Il boss non resiste più %s",
-		"Sotto metà vita il boss non attacca di più", "Nel duello il boss dorme un turno"]
+const VEIN_GIFTS: PackedStringArray = ["Il boss perde vita", "I colpi del boss avvisano più a lungo", "Il boss non resiste più %s",
+		"Sotto metà vita il boss non attacca di più", "Il boss dorme di più: nella tana e nel duello"]
 
 @export var kind: Kind = Kind.PACK
 @export var display_name: String = ""
