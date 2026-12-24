@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 8
+act = 0
+display_name = "Il temporale si ferma"
+color = Color(0.62, 0.74, 1, 1)
+hint = "Entra nella roccaforte"
+reward = "Esperienza doppia, coi fulmini addosso"
+cost = "Perde comunque il 30%"
+call_seconds = 20.0
+seconds = 90.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 1

@@ -16,6 +16,8 @@ extends Resource
 @export var lair: Vector2 = Vector2.ZERO
 @export var errands: Array[ZonesErrandData] = []
 @export var events: Array[ZonesEventData] = []
+## Il quarto di mappa che è diverso (null = nessuno).
+@export var quarter: ZonesQuarterData
 ## Quanto è larga la tana.
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
@@ -296,8 +298,145 @@ extends Resource
 @export var assault_wave: int = 36
 @export var assault_wave_seconds: float = 3.0
 @export var assault_leave: float = 70.0
+## La creatura rara: quanto corre (il galoppo è un po' di più), quanta vita ha rispetto a un
+## élite, a che distanza dal domatore passa, quanto è lunga la sua strada (da, a) e fin dove
+## arriva dal centro della mappa.
+@export var rare_speed: float = 10.5
+@export var rare_life: float = 0.7
+@export var rare_near: Vector2 = Vector2(35.0, 65.0)
+@export var rare_road: Vector2 = Vector2(360.0, 460.0)
+@export var rare_edge: float = 226.0
+## Il Colosso: quanto cammina, quanta vita ha rispetto a un élite, quanto è alto e quanto è largo,
+## quanti colpi reggono prima che vada in Squilibrio, da quanto prima si vede dove pesta, ogni
+## quanto e con che mossa; se arriva, quanti nemici rimette nella roccaforte.
+@export var colossus_speed: float = 1.6
+@export var colossus_life: float = 7.0
+@export var colossus_size: float = 6.0
+@export var colossus_radius: float = 1.4
+@export var colossus_stagger: int = 4
+@export var colossus_warning: float = 1.8
+@export var colossus_rest: float = 6.0
+@export var colossus_stomp: TechniqueData
+@export var colossus_army: int = 300
+## Da quanto vicino la camera si allontana per vederlo intero, e di quante volte.
+@export var colossus_near: float = 24.0
+@export var colossus_camera: float = 1.5
 ## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
 @export var moon_gain: float = 2.0
+## La nebbia: da quanto vicino un nemico vede il domatore, a quanto lo perde, a quanto dal
+## centro esce il guardiano, e quanta parte dell'esercito non si perde se cade lui.
+@export var fog_sight: float = 4.5
+@export var fog_lose: float = 10.0
+@export var fog_heart: float = 7.0
+@export_range(0.0, 1.0) var fog_keeps: float = 0.5
+## Le imboscate: quanti, ogni quanti secondi, da quanto lontano, quanto larghi (gradi).
+@export var fog_ambush: int = 20
+@export var fog_ambush_every: float = 13.0
+@export var fog_ambush_from: float = 11.0
+@export var fog_ambush_wide: float = 70.0
+## L'ultimo schieramento: in quanti secondi un esercito va dalla roccaforte alla tana (e torna), a
+## che passo corre chi si vede uscire, da quanto a quanto oltre il bordo della tana stanno le file,
+## quanti in tutto in campo, e da quanto vicino alle file attaccano.
+@export var muster_seconds: float = 15.0
+@export var muster_run: float = 7.0
+@export var muster_ring: Vector2 = Vector2(6.0, 15.0)
+@export var muster_field: int = 240
+@export var muster_notice: float = 9.0
+## La guerra fra corrotti: quanta parte di un esercito esce (il resto resta a casa), quanta ne
+## resta in tutto se si aspetta la fine, e quanta vita ai guardiani; da quanti in su ci va.
+@export_range(0.0, 1.0) var war_out: float = 0.75
+@export_range(0.0, 1.0) var war_keeps: float = 0.5
+@export_range(0.0, 1.0) var war_life: float = 0.5
+@export var war_least: int = 200
+## Quanti secondi ci sono, dopo, per colpire chi resta; da quanto vicino vedono il domatore, e
+## quanti ne può battere la squadra da lontano prima che se ne accorgano.
+@export var war_after: float = 45.0
+@export var war_notice: float = 17.0
+@export var war_anger: int = 8
+## Da quanto vicino la camera si allontana per far vedere la battaglia, e di quante volte.
+@export var war_watch: float = 40.0
+@export var war_camera: float = 2.0
+## In campo per parte: quanti all'inizio, e che parte alla fine; in quante file, e quanto larghi
+## fra loro; di quanto vanno avanti e indietro scontrandosi, quanto corrono, e ogni
+## quanto si danno un colpo.
+@export var war_field: int = 110
+@export_range(0.0, 1.0) var war_thin: float = 0.6
+@export var war_rows: int = 8
+@export var war_space: float = 1.25
+@export var war_sway: float = 3.0
+@export var war_run: float = 5.0
+@export var war_beat: float = 0.4
+
+@export_group("Temporale")
+## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.
+@export var storm_path: Vector4 = Vector4.ZERO
+## Quanto sono larghe, in quanti secondi di gioco vanno da un capo all'altro (poi tornano),
+## a quanto dal centro della mappa stanno i capi, e quanto può passare di lato.
+@export var storm_radius: float = 60.0
+@export var storm_seconds: float = 600.0
+@export var storm_ends: float = 235.0
+@export var storm_aside: float = 130.0
+## Ogni quanti secondi cade un fulmine (da, a); ferme su una roccaforte, in quanta parte di quel tempo.
+@export var bolt_every: Vector2 = Vector2(4.0, 8.0)
+@export_range(0.1, 1.0) var bolt_hurry: float = 0.6
+## Quanti cadono proprio sul domatore; gli altri a questa distanza da lui (da, a).
+@export_range(0.0, 1.0) var bolt_on_tamer: float = 0.33
+@export var bolt_near: Vector2 = Vector2(5.0, 14.0)
+## Per quanto è segnato prima, quanto è largo il cerchio e quanto il centro; quanto fa al centro e
+## attorno ai nemici, e al domatore.
+@export var bolt_warning: float = 2.2
+@export var bolt_radius: float = 5.0
+@export var bolt_core: float = 2.4
+@export var bolt_damage: float = 30.0
+@export var bolt_edge: float = 4.0
+@export var bolt_tamer: float = 6.0
+## Per quanto si moltiplica l'esperienza sotto le nuvole.
+@export var storm_gain: float = 2.0
+## L'evento: quanta parte dell'esercito resta; quanto corrono le nuvole per tornare sulla loro strada.
+@export_range(0.0, 1.0) var storm_keeps: float = 0.7
+@export var storm_back: float = 14.0
+## Il Parafulmine: l'attesa a caso fra un fulmine e l'altro (secondi di gioco), per quanto è segnato, e
+## da quanto lontano può trovare i nemici.
+@export var rod_wait: Vector2 = Vector2(40.0, 120.0)
+@export var rod_warning: float = 1.0
+@export var rod_reach: float = 12.0
+
+@export_group("Il quarto che cambia")
+## Le quattro regole, e i quattro pezzi di mappa: girano attorno al centro, così ogni luogo sta
+## tutto da una parte.
+@export var quarter_kinds: Array[ZonesQuarterData] = []
+@export var quarter_areas: Array[Rect2] = []
+## Erica in fiore: ogni quanti a terra spunta un fiore, quanto Focus dà, quanto dura; quanti
+## nemici in più hanno le roccaforti lì dentro.
+@export var bloom_every: int = 5
+@export var bloom_focus: float = 4.0
+@export var bloom_seconds: float = 14.0
+@export var bloom_army: int = 200
+## Azzurri come il Focus, se no fra la ginestra non si vedono.
+@export var bloom_petals: Color = Color(0.5, 0.86, 1.0)
+## Incendio: quanto corrono le righe di fuoco e quanto sono spesse; ogni quanto scottano; quanto
+## fanno ai nemici, agli élite, al domatore e ai mostri.
+@export var fire_speed: float = 1.5
+@export var fire_depth: float = 4.0
+@export var fire_every: float = 0.5
+@export var fire_enemy: float = 4.0
+@export var fire_elite: float = 4.0
+@export var fire_tamer: float = 5.0
+@export var fire_monster: float = 6.0
+## Allagato: a quanti nemici salta una mossa di Fulmine, e un attacco base; fin dove, e con quanta
+## parte del danno.
+@export var flood_jumps: int = 6
+@export var flood_base_jumps: int = 2
+@export var flood_reach: float = 5.0
+@export_range(0.0, 1.0) var flood_share: float = 0.6
+## Infestato: per quanto si moltiplicano pattuglie e guardie delle attività, e quante al massimo
+## in campo; l'attività che vale doppio: dopo quanto scoppia ancora la pietra, i livelli con
+## l'élite, quanta vita resta al boss con una vena che non è quella del cuore.
+@export var infested_times: int = 2
+@export var infested_field: int = 90
+@export var infested_again: float = 0.7
+@export var infested_levels: float = 1.0
+@export var infested_vein: float = 0.92
 
 @export_group("Sella")
 @export var mount_seconds: float = 0.5
@@ -337,3 +476,8 @@ func boss_life_at(elapsed: float) -> float:
 
 func boss_damage_at(elapsed: float) -> float:
 	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_damage.x, boss_damage.y), boss_damage.x, boss_damage.y)
+
+
+## Quanto è largo un gruppo di fuggiaschi: la nebbia ne fa scappare molti di più.
+func crowd_spread(amount: int) -> float:
+	return fugitive_spread * sqrt(maxf(float(amount) / fugitive_group, 1.0))

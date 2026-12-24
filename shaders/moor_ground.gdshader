@@ -84,6 +84,53 @@ vec4 new_ground(vec2 p, float k, float grain) {
 	return vec4(mix(c, vec3(1.0), blade * glint * 0.8), blade * glint);
 }
 
+// La terra del quarto che cambia: in w quanto brilla da sola.
+vec4 quarter_ground(vec2 p, float k, float grain, float streak, vec3 burn) {
+	vec3 c = mix(quarter_soil, quarter_low, smoothstep(0.33, 0.37, k));
+	c = mix(c, mix(quarter_low, quarter_high, 0.5), smoothstep(0.46, 0.48, k));
+	c = mix(c, quarter_high, smoothstep(0.57, 0.59, k) * 0.85);
+	if (quarter_kind == 0) {
+		// Ginestra: macchie fitte di fiorellini gialli.
+		float patch_here = smoothstep(0.44, 0.56, vnoise(p * 0.22 + 17.0));
+		vec2 cell = floor(p * 2.5);
+		vec2 bloom = abs(p - (cell + 0.3 + 0.4 * vec2(h21(cell + 2.0), h21(cell + 5.0))) / 2.5);
+		float petal = step(bloom.x + bloom.y, 0.13) * step(1.0 - 0.62 * patch_here, h21(cell + 0.3));
+		return vec4(mix(c, quarter_glow * (0.7 + 0.3 * streak), petal), 0.0);
+	}
+	if (quarter_kind == 1) {
+		// Dove è passato è nero, con qualche brace; il fronte è una riga di fiamme.
+		c = mix(c, mix(quarter_soil * 1.05, quarter_soil * 1.9, smoothstep(0.46, 0.5, k)), burn.z * 0.85);
+		float ember = step(0.975, grain) * step(0.35, sin(clock * 2.0 + grain * 90.0)) * burn.z;
+		float side = dot(p, abs(fire_road.yx));
+		float ahead = dot(p, fire_road.xy);
+		float lick = vnoise(vec2(side * 1.9, ahead * 0.8 - clock * 2.2)) * 0.6 + vnoise(vec2(side * 4.6, ahead * 2.2 - clock * 4.5)) * 0.4;
+		vec3 hot = mix(vec3(0.75, 0.12, 0.03), quarter_glow, smoothstep(0.36, 0.46, lick));
+		hot = mix(hot, vec3(1.0, 0.86, 0.36), smoothstep(0.58, 0.64, lick) * step(0.62, burn.x));
+		float on = step(0.02, burn.x) * step(0.86, lick + burn.x * 0.62);
+		c = mix(c, quarter_glow, ember);
+		c = mix(c, hot, on);
+		c += quarter_glow * burn.y * burn.y * 0.35;
+		return vec4(c, max(max(on, ember), burn.y * 0.5));
+	}
+	if (quarter_kind == 2) {
+		// Acqua bassa fra le zolle: un orlo chiaro, righe che corrono e qualche luccichio.
+		float level = 0.475 + 0.012 * sin(clock * 0.7 + p.x * 0.2);
+		float water = step(k, level);
+		vec3 sea = mix(vec3(0.05, 0.15, 0.2), vec3(0.12, 0.29, 0.34), smoothstep(level - 0.16, level, k));
+		float line = vnoise(vec2(p.x * 0.55 + clock * 0.35, p.y * 2.3 + vnoise(p * 0.6) * 2.0));
+		sea = mix(sea, quarter_glow * 0.62, step(0.71, line));
+		sea = mix(sea, quarter_glow, step(0.985, h21(floor(p * 4.0) + floor(clock * 1.5))) * 0.8);
+		sea = mix(sea, quarter_glow * 0.8, step(level - 0.012, k));
+		return vec4(mix(c, sea, water), 0.0);
+	}
+	// Infestato: vene scure che pulsano, e macchie malate.
+	float vein = abs(vnoise(p * 0.42 + vec2(vnoise(p * 1.1), vnoise(p * 1.1 + 6.0)) * 1.1) - 0.5);
+	float beat = 0.55 + 0.45 * sin(clock * 1.5 - length(p - vec2(5.0, 10.0)) * 0.22);
+	c = mix(c, quarter_soil * 0.6, smoothstep(0.075, 0.045, vein));
+	float glow = smoothstep(0.03, 0.014, vein) * step(0.4, vnoise(p * 0.2 + 60.0));
+	return vec4(mix(c, quarter_glow * (0.4 + 0.5 * beat), glow), glow * 0.7);
+}
+
 void fragment() {
 	// Pennellate a quadretti piccoli, come i fogli degli effetti.
 	vec2 p = floor(wp.xz * 10.0) / 10.0;
@@ -99,10 +146,23 @@ void fragment() {
 	c = mix(c, mix(low, high, 0.5), smoothstep(0.46, 0.48, k));
 	c = mix(c, high, smoothstep(0.57, 0.59, k) * 0.85);
 	c = mix(c, free_bloom, f.x * step(0.80, grain) * smoothstep(0.42, 0.52, k) * 0.7);
+	// Il quarto che cambia, finché la terra non è libera.
+	float other = quarter_at(p);
+	vec3 burn = flames(p);
+	vec4 strange = vec4(0.0);
+	if (other > 0.0) {
+		strange = quarter_ground(p, k, grain, streak, burn);
+		c = mix(c, strange.rgb, other * (1.0 - f.x));
+		strange.w *= other * (1.0 - f.x);
+	}
 	// Sentieri e prati battuti.
 	vec2 worn = trodden(p) + (m - 0.5) * 2.6;
 	float bare = max(smoothstep(0.0, -0.5, worn.x), smoothstep(0.5, -0.3, worn.y));
-	c = mix(c, path_color * (0.88 + 0.22 * step(0.5, streak) - 0.12 * step(0.9, grain)), bare * 0.9);
+	vec3 worn_soil = path_color * (0.88 + 0.22 * step(0.5, streak) - 0.12 * step(0.9, grain));
+	if (other > 0.0 && quarter_kind == 2) { worn_soil = mix(worn_soil, mix(worn_soil * 0.62, strange.rgb, step(k, 0.43)), other * (1.0 - f.x)); }
+	bare *= 1.0 - step(0.02, burn.x) * other;
+	c = mix(c, worn_soil, bare * 0.9);
+	strange.w *= 1.0 - bare;
 	// L'arena di un ostacolo rotto; quando la roccaforte è libera il verde se la riprende.
 	vec2 g = changed(p) * (1.0 - f.x);
 	vec4 fresh = vec4(0.0);
@@ -111,8 +171,17 @@ void fragment() {
 		c = mix(c, fresh.rgb, g.x * (1.0 - bare * 0.35));
 	}
 	c *= 0.94 + 0.12 * grain;
-	c *= mix(sun * sky_light(p, f.x), 1.1, fresh.w * g.x);
+	c *= mix(sun * sky_light(p, f.x), 1.1, max(fresh.w * g.x, strange.w));
 	c += arena_glow * g.y * 0.9;
+	// Le gocce del temporale: anellini che si aprono e spariscono.
+	float wet = stormy(p);
+	if (wet > 0.05) {
+		vec2 drop = floor(p / 1.1);
+		float beat = clock * 1.6 + h21(drop) * 9.0;
+		float open = fract(beat);
+		float far = distance(p, (drop + 0.25 + 0.5 * vec2(h21(drop + floor(beat)), h21(drop + floor(beat) + 4.0))) * 1.1);
+		c += vec3(0.13, 0.16, 0.2) * wet * step(h21(drop + floor(beat) + 9.0), 0.4) * step(abs(far - open * 0.3), 0.05) * (1.0 - open);
+	}
 	// Le pozze calde: orlo chiaro, fondo scuro, anelli che si allargano.
 	for (int i = 0; i < 9; i++) {
 		if (distance(p, pools[i].xy) > pools[i].z + 2.0) { continue; }

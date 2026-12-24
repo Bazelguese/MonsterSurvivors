@@ -8,7 +8,9 @@
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
+[ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 [ext_resource type="Resource" path="res://data/zones_spike/stones.tres" id="p0"]
 [ext_resource type="Resource" path="res://data/zones_spike/oak.tres" id="p1"]
@@ -49,17 +51,28 @@
 [ext_resource type="Resource" path="res://data/zones_spike/relic_staff.tres" id="c10"]
 [ext_resource type="Resource" path="res://data/zones_spike/relic_boots.tres" id="c11"]
 [ext_resource type="Resource" path="res://data/zones_spike/relic_banner.tres" id="c12"]
-[ext_resource type="Resource" path="res://data/zones_spike/relic_horn.tres" id="c13"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_rod.tres" id="c13"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_horn.tres" id="c14"]
 [ext_resource type="Resource" path="res://data/zones_spike/event_rally.tres" id="v0"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_hunt.tres" id="v1"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_trader.tres" id="v2"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_gusher.tres" id="v3"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_thieves.tres" id="v4"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_assault.tres" id="v5"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_moon.tres" id="v6"]
-[ext_resource type="Resource" path="res://data/zones_spike/event_charge.tres" id="v7"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_storm.tres" id="v1"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_hunt.tres" id="v2"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_trader.tres" id="v3"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_gusher.tres" id="v4"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_rare.tres" id="v5"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_thieves.tres" id="v6"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_assault.tres" id="v7"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_fog.tres" id="v8"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_colossus.tres" id="v9"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_moon.tres" id="v10"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_muster.tres" id="v11"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_war.tres" id="v12"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_charge.tres" id="v13"]
 [ext_resource type="Resource" path="res://data/zones_spike/obstacle_brambles.tres" id="o0"]
 [ext_resource type="Resource" path="res://data/zones_spike/obstacle_cliff.tres" id="o1"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_bloom.tres" id="q0"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_fire.tres" id="q1"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_flood.tres" id="q2"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_infested.tres" id="q3"]
 
 [resource]
 script = ExtResource("1")
@@ -71,10 +84,13 @@ lair_radius = 22.0
 boss = ExtResource("boss")
 guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7")])
 prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
-relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13")])
+relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13"), ExtResource("c14")])
 errand_kinds = Array[ExtResource("5")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3")])
 errand_spots = PackedVector2Array(197.5, -70.6, -6.2, -123.7, -114.4, -164.2, -79.4, 108.8, -56.4, -147.9, -82.8, 172.4, 203.2, -138.9, -49.6, 33.1, 71, -73.4, -42.2, -88.3, 66.8, -15.1, -110.2, -10.7, 142.8, 20.7, 52.8, -204.4, 86.2, 115.3, 82.3, 55, -27.8, 99.8, 142.9, -178.6, -198.6, 110.7, 55.4, 174.3, -181.8, -105.4, 215.8, 94.6, 49.5, -121.3, 132.1, 179.2, 33.9, 99.6, -40.5, -201.4, -131, 36.8, -60.7, -39.7, -214.1, -64.2, -144.6, -200.3)
 pack_bite = ExtResource("bite")
-event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7")])
+colossus_stomp = ExtResource("stomp")
+event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7"), ExtResource("v8"), ExtResource("v9"), ExtResource("v10"), ExtResource("v11"), ExtResource("v12"), ExtResource("v13")])
 plains = PackedVector2Array(12, -78, -72, 24, 108, 30, -6, 84, -72, 144, -66, -192, 120, 192, 72, 132, -48, -84, 72, -24, -132, 30, 102, -150, -192, 156, 54, 72, -114, 192, 192, 192, -192, -114)
 obstacle_kinds = Array[ExtResource("8")]([ExtResource("o0"), ExtResource("o1")])
+quarter_kinds = Array[ExtResource("9")]([ExtResource("q0"), ExtResource("q1"), ExtResource("q2"), ExtResource("q3")])
+quarter_areas = Array[Rect2]([Rect2(30, -240, 210, 282), Rect2(-30, 42, 270, 198), Rect2(-240, -38, 210, 278), Rect2(-240, -240, 270, 202)])

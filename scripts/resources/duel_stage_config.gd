@@ -383,6 +383,8 @@ const FRAME_SIDE: float = 1.35
 @export var cross_aside: float = -0.71
 @export var cross_hop: float = 1.2
 @export var cross_hop_seconds: float = 0.34
+## Il disegno del fulmine del Parafulmine (cimelio), addosso al boss.
+@export var bolt_sheet: VfxSheet
 ## Un colpo indebolito resta grosso così (1 = come prima).
 @export_range(0.1, 1.0, 0.05) var weak_bolt: float = 0.6
 ## Un colpo deviato: quanto prima del bersaglio l'onda lo sposta, di quanto gli

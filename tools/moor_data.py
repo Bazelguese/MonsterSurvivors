@@ -292,12 +292,18 @@ notice = {notice}
 """)
 EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà, a lasciarlo stare, chiamata, durata, quanti, in campo, larghezza, stadio 2, quanti ne servono
     ("rally", 0, 0, "Raduno", "0.55, 0.95, 0.75", "Mandane a terra 20", "Il patto con uno di loro, già allo stadio 2", "Vanno a ingrossare un esercito", 20, 60, 80, 80, 8.0, 0.35, 20),
+    ("storm", 8, 0, "Il temporale si ferma", "0.62, 0.74, 1", "Entra nella roccaforte", "Esperienza doppia, coi fulmini addosso", "Perde comunque il 30%", 20, 90, 0, 0, 0.0, 0.0, 1),
     ("hunt", 1, 1, "La caccia", "1, 0.36, 0.3", "Batti il guardiano che ti insegue", "La sua roccaforte resta senza guardiano", "Torna a casa, e là saranno in due", 20, 90, 0, 0, 0.0, 0.0, 1),
     ("trader", 3, 0, "Il viandante", "0.98, 0.7, 0.4", "Raggiungilo e premi E", "Dai un cimelio, ne scegli un altro fra tre", "Se ne va", 20, 60, 0, 0, 0.0, 0.0, 0),
     ("gusher", 4, 0, "Filone aperto", "1, 0.86, 0.36", "Battine 50", "L'esperienza che resta nel filone", "Si svuota", 20, 40, 60, 60, 8.0, 0.2, 50),
+    ("rare", 10, 0, "Creatura rara", "1, 0.6, 0.85", "Mettila a terra prima che esca", "Il patto, con la passiva che vuoi tu", "Se ne va", 20, 40, 0, 0, 0.0, 0.0, 1),
     ("thieves", 5, 1, "I ladri", "0.8, 0.56, 1", "Battine 16", "Il cimelio torna, e ne scegli un altro fra tre", "Resta spento fino a una roccaforte libera", 15, 60, 24, 24, 3.0, 0.0, 16),
     ("assault", 6, 1, "Assalto", "1, 0.52, 0.26", "Battine 200", "La roccaforte resta mezza vuota", "Rientrano stanchi: un quarto in meno", 20, 75, 0, 130, 5.0, 0.3, 200),
+    ("fog", 9, 1, "Nebbia", "0.72, 0.84, 0.88", "Arriva al centro di una roccaforte", "Il guardiano esce subito, senza battaglia", "Passa", 20, 60, 0, 0, 0.0, 0.0, 1),
+    ("colossus", 11, 1, "Il Colosso", "1, 0.6, 0.42", "Mettilo a terra prima che arrivi", "Il patto con lui, già allo stadio 3", "La roccaforte ricade, con 300 nemici", 20, 90, 100, 100, 9.0, 0.4, 1),
     ("moon", 7, 2, "Luna rossa", "1, 0.27, 0.32", "Battine 200", "Il duello comincia con l'All-Out pieno", "Passa", 20, 60, 0, 0, 0.0, 1.0, 200),
+    ("muster", 12, 2, "L'ultimo schieramento", "0.96, 0.5, 0.5", "Entra in una roccaforte vuota", "Il guardiano è da solo, senza esercito", "Dopo due minuti tornano dentro", 20, 120, 0, 0, 0.0, 0.0, 1),
+    ("war", 13, 2, "Guerra fra corrotti", "1, 0.52, 0.72", "Aspetta, poi colpisci chi resta", "Due eserciti a metà, due guardiani feriti", "Chi vince prende i superstiti dell'altro", 25, 60, 0, 0, 0.0, 0.0, 80),
     ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
 ]
 for name, kind, act, label, color, hint, reward, cost, call, seconds, size, field, spread, two, goal in EVENTS:
@@ -336,13 +342,15 @@ RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misur
     ("staff", 10, 3, "Bastone del pastore", "0.8, 0.68, 0.42", "Quando stai fermo, i mostri attaccano il 40% più in fretta.", "Dopo un intervento, la prima mossa del giro seguente fa il 40% di danno in più.", 0.4, 0.4, 0, 0, 0.25),
     ("boots", 11, 3, "Stivali del viandante", "0.9, 0.5, 0.34", "Correre carica l'All-Out, a piedi e in sella.", "L'All-Out parte carico almeno a metà.", 0.12, 0.5, 0, 0, 0),
     ("banner", 12, 4, "Stendardo rubato", "0.92, 0.36, 0.5", "Ogni 100 nemici battuti, un'onda manda a terra chi ti circonda.", "Quando il boss si rialza la prima volta ha già un colpo di Squilibrio ogni due roccaforti libere.", 0, 2, 100, 5.5, 0),
+    ("rod", 14, 4, "Parafulmine", "0.72, 0.84, 1", "Ogni tanto, quando vuole lui, cade un fulmine sui nemici. Sotto il temporale i fulmini colpiscono solo loro.", "Ogni due giri cade un fulmine sul boss, che resta Carico se non ha già un segno.", 45, 80, 2, 6, 0),
     ("horn", 13, 4, "Corno d'ambra", "1, 0.7, 0.26", "I branchi che hai salvato restano con te fino al boss.", "Il branco morde il boss a ogni giro.", 0, 4, 0, 0, 0),
 ]
 for name, kind, family, label, color, sentence, duel, amount, duel_amount, count, radius, seconds in RELICS:
+    mark = '\n[ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]' if name == "rod" else ""
     open(f"data/zones_spike/relic_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]{mark}
 
 [resource]
 script = ExtResource("1")
@@ -358,7 +366,33 @@ duel_amount = {float(duel_amount)}
 count = {count}
 radius = {float(radius)}
 seconds = {float(seconds)}
-""")
+{'element = ExtResource("3")' + chr(10) if mark else ''}""")
+QUARTERS = [  # file, ZonesQuarterData.Kind, nome, colore, la regola, cosa costa, e i colori: terra, erba bassa, erba alta, quello che spicca, foglie scure, foglie chiare
+    ("bloom", 0, "Ginestra in fiore", "1, 0.86, 0.3", "Chi cade lascia fiori di Focus", "Le roccaforti lì hanno 200 nemici in più",
+     "0.115, 0.135, 0.085", "0.19, 0.225, 0.12", "0.33, 0.37, 0.17", "1, 0.82, 0.22", "0.2, 0.26, 0.13", "0.56, 0.6, 0.28"),
+    ("fire", 1, "Incendio", "1, 0.5, 0.2", "Il fuoco va col vento e brucia tutti", "Anche te e i tuoi mostri",
+     "0.085, 0.075, 0.072", "0.17, 0.135, 0.105", "0.32, 0.245, 0.15", "1, 0.45, 0.12", "0.2, 0.15, 0.1", "0.58, 0.44, 0.24"),
+    ("flood", 2, "Allagato", "0.45, 0.8, 1", "Il Fulmine salta da un nemico bagnato all'altro", "",
+     "0.06, 0.115, 0.13", "0.115, 0.2, 0.185", "0.22, 0.34, 0.28", "0.55, 0.84, 0.88", "0.12, 0.22, 0.2", "0.42, 0.6, 0.48"),
+    ("infested", 3, "Infestato", "0.95, 0.45, 0.62", "Le attività valgono doppio", "Fuori dalle roccaforti il doppio dei nemici",
+     "0.12, 0.085, 0.095", "0.205, 0.15, 0.155", "0.335, 0.265, 0.25", "0.85, 0.25, 0.42", "0.2, 0.13, 0.14", "0.56, 0.42, 0.4"),
+]
+# I quattro pezzi girano attorno alla Torre, che non è di nessuno: (x, z, larghezza, altezza).
+QUARTER_AREAS = [(30, -240, 210, 282), (-30, 42, 270, 198), (-240, -38, 210, 278), (-240, -240, 270, 202)]
+for name, kind, label, color, hint, cost, *tones in QUARTERS:
+    shades = "".join(f"{field} = Color({tone}, 1)\n" for field, tone in zip(("soil", "low", "high", "glow", "leaf_low", "leaf_high"), tones))
+    open(f"data/zones_spike/quarter_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesQuarterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+hint = "{hint}"
+cost = "{cost}"
+{shades}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
@@ -367,6 +401,9 @@ links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/obstacle_{o[0]}.tres" id="o{k}"]' for k, o in enumerate(OBSTACLES))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/quarter_{q[0]}.tres" id="q{k}"]' for k, q in enumerate(QUARTERS))
+quarters = ", ".join(f'ExtResource("q{k}")' for k in range(len(QUARTERS)))
+areas = ", ".join("Rect2(%s)" % ", ".join(map(str, a)) for a in QUARTER_AREAS)
 obstacles = ", ".join(f'ExtResource("o{k}")' for k in range(len(OBSTACLES)))
 events = ", ".join(f'ExtResource("v{k}")' for k in range(len(EVENTS)))
 relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
@@ -385,7 +422,9 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
+[ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
 
@@ -403,8 +442,11 @@ relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
 pack_bite = ExtResource("bite")
+colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([{events}])
 plains = {spots(plains())}
 obstacle_kinds = Array[ExtResource("8")]([{obstacles}])
+quarter_kinds = Array[ExtResource("9")]([{quarters}])
+quarter_areas = Array[Rect2]([{areas}])
 """)
 print(rows.count("Vector4"), "colline")

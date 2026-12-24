@@ -179,6 +179,9 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
 @export_multiline var description: String = ""
+## Da quale stadio fa effetto (1 = subito): prima le manca la mossa o il movimento che usa.
+## Serve solo a chi la può prendere prima del suo stadio (la creatura rara della brughiera).
+@export_range(1, 3) var works_from_stage: int = 1
 
 @export_group("Effetto")
 @export var effect: Effect = Effect.NONE

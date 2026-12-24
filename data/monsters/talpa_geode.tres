@@ -136,6 +136,7 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource
 script = ExtResource("3")
 display_name = "Riemersione"
 description = "Ogni volta che esce dal terreno fa uno Spuntone attorno a sé."
+works_from_stage = 2
 effect = 25
 radius = 2.0
 
@@ -143,6 +144,7 @@ radius = 2.0
 script = ExtResource("3")
 display_name = "Scavo rapido"
 description = "Ogni nemico colpito da Undermine accorcia la ricarica delle sue tecniche."
+works_from_stage = 2
 effect = 26
 count = 10
 seconds = 0.4
@@ -170,6 +172,7 @@ bonus = 0.5
 script = ExtResource("3")
 display_name = "Gallerie profonde"
 description = "Sotto terra la carica cresce il doppio più in fretta: anche spostamenti brevi danno uscite forti."
+works_from_stage = 2
 effect = 28
 multiplier = 2.0
 

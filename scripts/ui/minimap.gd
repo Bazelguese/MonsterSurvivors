@@ -30,6 +30,7 @@ extends CanvasLayer
 ## Il bordo sul radar: spessore, trattino (lungo quanto il vuoto dopo) e quanto
 ## resta dentro il cerchio, in pixel.
 const BORDER_WIDTH: float = 2.5
+const FOG_COLOR: Color = Color(0.5, 0.58, 0.62, 0.72)
 const BORDER_DASH: float = 7.0
 const BORDER_INSET: float = 2.0
 
@@ -39,6 +40,7 @@ var _tamer: Vector2 = Vector2.ZERO
 var _dot_center: Vector2 = Vector2.ZERO  # dov'era il domatore quando l'orda ha mandato i puntini
 var _enemy_count: int = -1
 var _elites: PackedVector2Array = PackedVector2Array()
+var _fog: bool = false
 var _corpses: PackedVector2Array = PackedVector2Array()
 # I luoghi della mappa (solo la prova della brughiera): dove, di che colore, quanto grandi.
 var _landmarks: PackedVector2Array = PackedVector2Array()
@@ -154,6 +156,14 @@ func on_landmarks_changed(positions: PackedVector2Array, colors: PackedColorArra
 	_redraw_top()
 
 
+## Da collegare al segnale fog_changed di ZonesEvents (prova della brughiera): nella nebbia il
+## radar non vede né orda né élite.
+func on_fog_changed(active: bool) -> void:
+	_fog = active
+	_dots.visible = not active
+	_redraw_top()
+
+
 ## Da collegare al segnale enemy_count_changed dell'orda.
 func on_enemy_count_changed(count: int) -> void:
 	if count != _enemy_count:
@@ -170,6 +180,8 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 
 ## La scritta sotto il cerchio ("NEMICI 214 · ÉLITE 2"; vuota se non si sa). Per le prove.
 func count_text() -> String:
+	if _fog:
+		return "NEBBIA"
 	if _enemy_count < 0:
 		return ""
 	var text: String = "NEMICI  %d" % _enemy_count
@@ -329,6 +341,8 @@ func _draw_top(canvas: Control) -> void:
 		if not Geometry2D.triangulate_polygon(clipped).is_empty():
 			canvas.draw_colored_polygon(clipped, Color(white, 0.07))
 			ElectricUi.outline(canvas, clipped, Color(white, 0.7), 1.5)
+	if _fog:
+		canvas.draw_circle(Vector2.ZERO, rim, FOG_COLOR)
 	_draw_arena(canvas, rim)
 	# Il bordo, con la luce attorno.
 	canvas.draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, Color(config.rim_color, 0.14), 9.0, true)
@@ -339,7 +353,7 @@ func _draw_top(canvas: Control) -> void:
 		canvas.draw_circle(mark_at(_landmarks[k]), size * _landmark_sizes[k], _landmark_colors[k])
 	for corpse: Vector2 in _corpses:
 		_draw_corpse(canvas, mark_at(corpse), is_outside(corpse), size)
-	for elite: Vector2 in _elites:
+	for elite: Vector2 in _elites if not _fog else PackedVector2Array():
 		_draw_elite(canvas, mark_at(elite), is_outside(elite), size)
 	canvas.draw_circle(Vector2.ZERO, 5.5, Color(0.0, 0.0, 0.0, 0.9))
 	canvas.draw_circle(Vector2.ZERO, 4.0, config.tamer_color)

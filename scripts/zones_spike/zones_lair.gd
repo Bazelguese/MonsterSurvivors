@@ -79,6 +79,11 @@ func on_stronghold_freed(_index: int) -> void:
 		_open_up()
 
 
+## Ripresa dal Colosso: la tana, se è aperta, resta aperta.
+func on_stronghold_retaken(_index: int, _size: int) -> void:
+	_freed -= 1
+
+
 func _open_up() -> void:
 	if not _open:
 		_open = true

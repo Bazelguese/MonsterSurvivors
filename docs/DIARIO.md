@@ -4461,3 +4461,85 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scritto il piano di K3b**, `docs/superpowers/plans/2026-12-24-canyon-k3b-telecamera-sagome.md`: sette compiti. La telecamera sta sopra una tabella nuova del forno, il "pavimento dell'occhio" (il tetto con una falda, così non ha gradini); le sagome compaiono dove qualcosa copre la figura e la tabella del tetto dice che è la mappa, così non serve toccare gli shader di nemici ed evocati.
 - **Davide ha approvato il piano lo stesso giorno** ("Approvo il piano K3b"), con le sue sette proposte. Si costruisce un compito alla volta, ognuno col suo revisore.
 - Aperto: il giudizio di Davide sul resto di K3a (salto, distanze, le tre domande).
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 1 (D1): il temporale
+
+- Chiesto da Davide ("Comincia la prova 3"). Le nuvole attraversano la mappa in dieci minuti e tornano: sotto piove, è buio, cadono fulmini segnati a terra 2 secondi prima, e l'esperienza vale doppio. Si vedono sulla mappa grande (M), con la strada che faranno.
+- **Deciso da Davide**: i nemici colpiti e rimasti in piedi sono Carichi, pronti per una reazione. Il **Parafulmine** (quindicesimo cimelio) vale dappertutto, ma con un'attesa lunga e a caso, "una cosa sentita quasi per fortuna": un fulmine ogni 40-120 secondi. Nel duello, uno sul boss ogni due giri.
+- Nono evento, nel primo atto: **Il temporale si ferma** su una roccaforte. L'esercito perde il 30%, e chi ci entra ha l'esperienza doppia per 90 secondi.
+- **Misurato**: con una strada qualunque una partita su quattro il temporale non lo incontrava mai. Ora la strada è scelta perché chi gira la mappa ci passi sotto almeno 100 secondi (600 codici: ne resta uno solo sotto, 80 secondi). Nelle partite automatiche dell'evento il domatore ha preso un fulmine su 12 e uno su 24. Col Parafulmine il duello di prova passa da 6,8 a 6,0 giri (30 duelli per parte: è un'indicazione).
+- Suoni nuovi dal forno: tuono lontano e pioggia. Claude non può ascoltarli: li giudica Davide.
+- Il mazzo del primo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d1.md`.
+- **Prove**: gruppi nuovi `storm` (29) ed `events_storm` (14), "Parafulmine" in `test_duel_relics` (71 in tutto), foto 61-64 e `test_duel_hud -- --moment=bolt3`; rilanciati tutti i gruppi della brughiera, squadra offerta, viaggio, ordini, interventi, vita dei mostri, tempi e passaggio al duello.
+- Aperto: il giudizio di Davide; gli fps sul suo PC sotto la pioggia. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 2 (D2): la Nebbia
+
+- Chiesto da Davide ("Unisci e fai la Nebbia"). Decimo evento, nel secondo atto. Venti secondi di avviso, poi un minuto in cui il radar è cieco, si vede solo attorno al domatore, e i nemici ti vedono solo da pochi passi. Chi stava attaccando ti perde.
+- Se arrivi al centro di una roccaforte il guardiano esce subito, senza consumare l'esercito. In campo aperto, ogni 13 secondi un'imboscata di 20. Quando la nebbia si alza, chi ti ha in casa ti vede.
+- **Deciso da Davide**: battuto il guardiano la roccaforte è libera; metà dell'esercito si perde nella nebbia, metà scappa verso le altre roccaforti come i fuggiaschi di sempre.
+- **Scelte di Claude, da confermare**: chi è colpito da lontano si sveglia; il guardiano sorpreso chiama solo sé stesso; sul radar restano tana, roccaforti e corpi del patto; nel Focus la nebbia si dirada, per poter mirare; un gruppo di fuggiaschi che arriva porta almeno 150 nemici, come sempre, o quanti sono se sono di più.
+- **Misurato** (4 partite automatiche): con la nebbia una roccaforte è caduta in 20 e in 32 secondi con meno di 100 battuti; senza, in 72-136 secondi con 500. In cambio si prende meno esperienza: circa 400 nemici in meno. Due casi sono pochi: è un'indicazione.
+- Il mazzo del secondo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- F10 premuto durante l'avviso di un evento lo salta: così si arriva in fretta a quello che si vuole provare.
+- **Prove**: gruppo nuovo `events_fog` (20), foto 65-67; rilanciati tutti i gruppi della brughiera, viaggio, squadra offerta, radar, striscia dell'HUD e colline.
+- Aperto: il giudizio di Davide (è troppo forte? si vede abbastanza?), gli fps sul suo PC nella nebbia. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 3 (D3): la Creatura rara
+
+- Chiesto da Davide ("Unisci e fai la Creatura rara"). Undicesimo evento, nel primo atto. Venti secondi di avviso con la strada disegnata sulla mappa grande, poi una creatura di una linea che non hai attraversa la mappa in circa 43 secondi. Si raggiunge in sella.
+- **Deciso da Davide**: va messa a terra prima che esca; col patto la passiva si sceglie fra tutte e sei quelle della sua linea, e a ogni evoluzione può tenerla.
+- Sei passive hanno effetto solo dallo stadio 2 o 3 (parlano di mosse che prima non ci sono): si possono scegliere, e la schermata lo dice.
+- **Corretto un difetto che c'era già**: l'orda tiene al massimo 31 disegni, uno per specie, e quelle oltre il limite si vedevano come palle bianche. Capitava ad alcune creature del Raduno. Ora due specie con lo stesso disegno se lo dividono.
+- **Misurato**: andandole incontro in sella la partita automatica l'ha presa 7 volte su 8 a livello 7 e 3 su 4 a livello 3. Pochi casi: è un'indicazione.
+- Il mazzo del primo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
+- **Prove**: gruppo nuovo `events_rare` (23), foto 68-70; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, radar (a tempo vero) e una partita automatica normale.
+- Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 4 (D4): il Colosso
+
+- Chiesto da Davide ("Unisci e fai il Colosso"). Dodicesimo evento, nel secondo atto: un élite enorme marcia con 100 nemici verso la roccaforte libera più vicina, circa 90 secondi. Senza roccaforti libere non esce.
+- **Deciso da Davide**: marcia e basta, ogni tanto pesta a terra; col patto la creatura arriva già allo stadio 3; se arriva, la roccaforte ricade con 300 nemici e lui ne è il guardiano, con la vita che gli è rimasta.
+- **Trovato e corretto dalle prove**: la folla della scorta lo teneva quasi fermo. Ora si scansano gli altri.
+- Vicino a lui la telecamera si allontana, se no la testa usciva dallo schermo.
+- **Misurato**: a livello 14 cade in 37-62 secondi, a livello 9 in 80-90 (due partite su quattro finite in tempo). Pochi casi.
+- Il mazzo del secondo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.
+- **Prove**: gruppo nuovo `events_colossus` (26), foto 71-73; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, telecamera, passaggio al duello e una partita automatica normale.
+- Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 5 (D5): l'ultimo schieramento
+
+- Chiesto da Davide ("Comincia l'Ultimo schieramento"). Tredicesimo evento, nel terzo atto: per due minuti tutti gli eserciti escono e si mettono a file attorno alla tana; le roccaforti restano vuote.
+- **Deciso da Davide**: i guardiani restano da soli ed escono appena si entra; dell'esercito di una roccaforte liberata così metà si perde e metà scappa verso le altre.
+- Sulla mappa grande il segno di Nebbia e Ultimo schieramento sta di lato alla roccaforte, come quello del temporale: prima copriva il numero.
+- **Misurato**: in tre partite automatiche a livello 10, nei due minuti sono cadute 2 o 3 roccaforti. Pochi casi: è un'indicazione.
+- Il mazzo del terzo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d5.md`.
+- **Prove**: gruppo nuovo `events_muster` (24), foto 74-76; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
+- Il controllo del gigante "i mostri le corrono addosso" ogni tanto fallisce per un decimo (4,1 contro 4,0): succede anche sul ramo principale, 1 volta su 6. Non è stato toccato; se fallisce si rilancia.
+- Aperto: il giudizio di Davide (è troppo generoso?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 6 (D6): la guerra fra corrotti
+
+- Chiesto da Davide ("Sì procedi"). Quattordicesimo evento, nel terzo atto: due eserciti escono, si scontrano a metà strada per un minuto e si consumano a vicenda.
+- **Deciso da Davide**: se si entra nella mischia attaccano tutti e due il domatore, e più si aspetta meno ne restano; i guardiani si azzuffano in mezzo e tornano a casa feriti.
+- **Trovati e corretti dalle prove**: i mostri della squadra tiravano da soli e facevano finire la guerra appena si arrivava (ora aspettano); i nemici battuti durante la marcia contavano come un attacco; ogni tanto un guardiano restava incastrato fra i suoi e non tornava più a casa.
+- **Misurato**: riuscito 8 volte su 8 nella partita automatica a livello 10. Sembra facile. Pochi casi: è un'indicazione.
+- Il mazzo del terzo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d6.md`.
+- **Prove**: gruppo nuovo `events_war` (28), foto 77-79; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, colpi legati, élite, evocazioni, reclutamento, colline e una partita automatica normale.
+- Aperto: il giudizio di Davide (è troppo facile? lasciarli stare costa troppo poco?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 7 (D7): il quarto che cambia
+
+- Chiesto da Davide ("Unisci e fai i quattro quarti"). A ogni partita un quarto della mappa ha colori, piante e una regola suoi: Ginestra in fiore, Incendio, Allagato, Infestato.
+- **Deciso da Davide**: nell'infestato raddoppia il premio di ogni attività; l'incendio brucia anche i mostri della squadra. Cosa vuol dire "bagnati" nell'allagato l'ha lasciato decidere a Claude.
+- Si annuncia all'inizio con da che parte è; si vede sulla mappa grande (M), e quando si è dentro c'è una targhetta sotto il radar, che lampeggia se il fuoco arriva.
+- **Misurato** con la partita automatica (circa 50 secondi di gioco alla prima roccaforte, pochi casi: è un'indicazione). Il fuoco fa cadere da solo 72 e 124 nemici, fra un terzo e il 40% dei battuti; il domatore si scotta 5-8 volte, i mostri 3-25. Una sola prova per gli altri due: l'acqua passa da 247 a 307 battuti, i fiori ridanno 16 Focus.
+- All'inizio il fuoco toglieva 8 ai nemici: portato a 4 (nella stessa partita, da 109 a 72 caduti).
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
+- **Prove**: gruppi nuovi `quarter_bloom` (13), `quarter_fire` (14), `quarter_flood` (7), `quarter_infested` (10), foto 80-83; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, reazioni, tecniche delle linee, reclutamento, gemme, evocazioni e una partita automatica normale.
+- Aperto: il giudizio di Davide (il fuoco regala troppo? dà fastidio? i 200 nemici in più della ginestra valgono i fiori?). Poi il prossimo pezzo della prova 3.

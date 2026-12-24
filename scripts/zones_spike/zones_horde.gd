@@ -26,11 +26,20 @@ signal roamer_born(id: int, errand: int)
 signal roamer_left(errand: int, share: float)
 signal roamer_gone(errand: int)
 
-## Gli eventi (ZonesEvents): quanti del gruppo sono andati a terra, uno per uno; chi aspetta il
-## patto del raduno; il guardiano a caccia è tornato a casa.
+## Gli eventi (ZonesEvents): quanti del gruppo sono andati a terra, uno per uno; chi, col patto,
+## arriva già cresciuto (raduno, Colosso; stage conta da 0); il guardiano a caccia è tornato a casa.
 signal host_beaten(total: int)
-signal captive_born(id: int)
+signal captive_born(id: int, stage: int)
+## Dove la brughiera è in fiore, chi cade lascia un fiore (per Pickups).
+signal flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color)
 signal hunter_left(index: int)
+## Chi va per la sua strada (creatura rara, Colosso): dov'è e quanta vita gli resta; è sparito
+## perché lontano; è a terra.
+signal walker_moved(at: Vector2, share: float)
+signal walker_left
+signal walker_fell(id: int)
+## Per la telecamera: vicino al Colosso si allontana di tante volte.
+signal camera_widened(multiplier: float)
 
 @export var zones: ZonesConfig
 
@@ -44,8 +53,21 @@ const MOST_SEEDS: int = 12
 const AWAY: float = 20.0
 ## Chi aspetta il patto del raduno resta a terra un po' più di un élite.
 const CAPTIVE_SECONDS: float = 15.0
+## Il Colosso in marcia non lo sposta nessuno: si rinnova a ogni fotogramma.
+const HEAVY_SECONDS: float = 0.1
+## La creatura rara: quanto resta a terra (chi la insegue in sella deve tornare indietro) e quanto è
+## grande: è piccola, allo stadio 1.
+const RARE_SECONDS: float = 20.0
+const RARE_SIZE: float = 2.2
 ## Quanto vicino a casa sparisce il guardiano che torna.
 const HOME_NEAR: float = 5.0
+## La guerra: fino a quanto dal mezzo si è in prima fila, quanti per parte volano a ogni colpo; i due
+## guardiani si vanno addosso tante volte al secondo (in radianti), da tanto lontano, a questo passo.
+const CLASH_DEEP: float = 3.2
+const CLASH_TOSSED: int = 2
+const DUEL_BEAT: float = 4.0
+const DUEL_REACH: float = 2.6
+const DUEL_SPEED: float = 8.0
 
 # Per nemico: la banda (-1 = nessuna) e il suo posto rispetto al centro della banda.
 var _band: PackedInt32Array = PackedInt32Array()
@@ -91,14 +113,37 @@ var _counted: PackedByteArray = PackedByteArray()
 var _charging: bool = false
 # Le creature del raduno: come i guardiani, ma allo stadio 2.
 var _captives: Dictionary[EnemyData, EnemyData] = {}
+# Le creature rare, una per linea, allo stadio 1 e senza attacchi; e i Colossi, enormi. Chi dei due è
+# in strada (il numero, -1 = nessuno), dove va, quanto corre, e se la folla lo sposta.
+var _rares: Dictionary[EnemyData, EnemyData] = {}
+var _colossi: Dictionary[EnemyData, EnemyData] = {}
+var _walker: int = -1
+var _walker_goal: Vector2 = Vector2.ZERO
+var _walker_speed: float = 0.0
+var _walker_heavy: bool = false
+# Il Colosso in campo, in marcia o padrone di una roccaforte; se la camera si è allontanata per lui.
+var _colossus: int = -1
+var _wide: bool = false
 # I guardiani usciti a caccia (vero = torna a casa).
 var _hunting: Dictionary[int, bool] = {}
+# I guardiani in guerra: dove si azzuffano.
+var _dueling: Dictionary[int, Vector2] = {}
+var _duel_time: float = 0.0
+# Le bande che si fanno la guerra: i mostri della squadra non le mirano da soli.
+var _at_war: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
 # Chi ci è già entrato una volta; quanto manca al prossimo passo.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _weaker: Dictionary[int, float] = {}
 var _trod: PackedByteArray = PackedByteArray()
 var _tread_left: float = 0.0
+# La nebbia: chi ha visto il domatore (1), e chi è stato colpito e non lo perde più (2).
+var _fog: bool = false
+var _woken: PackedByteArray = PackedByteArray()
+# Il quarto che cambia: quanti ne sono caduti dall'ultimo fiore, e chi ha appena preso un colpo di
+# Fulmine coi piedi nell'acqua.
+var _petals: int = 0
+var _soaked: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -109,6 +154,18 @@ func _ready() -> void:
 		captive.defeated_seconds = CAPTIVE_SECONDS
 		_captives[kind] = captive
 		kinds.append(captive)
+		var rare: EnemyData = kind.duplicate()
+		rare.display_name = "%s rara" % kind.monster.name_at(0)
+		rare.stage = 1
+		rare.sprite_size = RARE_SIZE
+		rare.attack_damage = 0.0
+		var none: Array[TechniqueData] = []
+		rare.elite_techniques = none
+		rare.defeated_seconds = RARE_SECONDS
+		_rares[kind] = rare
+		kinds.append(rare)
+		_colossi[kind] = _new_colossus(kind)
+		kinds.append(_colossi[kind])
 	enemy_types = kinds
 	super()
 	_counted.resize(config.capacity)
@@ -116,9 +173,24 @@ func _ready() -> void:
 	_post.resize(config.capacity)
 	_toss.resize(config.capacity)
 	_guided.resize(config.capacity)
+	_spared.resize(config.capacity)
 	_guides.resize(config.capacity)
 	_muddy.resize(config.capacity)
 	_trod.resize(config.capacity)
+	_woken.resize(config.capacity)
+
+
+# Il Colosso di una linea: enorme, pesta a terra attorno a sé, e a terra resta come chi aspetta il patto.
+func _new_colossus(kind: EnemyData) -> EnemyData:
+	var one: EnemyData = kind.duplicate()
+	one.display_name = "%s colosso" % kind.monster.name_at(2)
+	one.sprite_size = zones.colossus_size
+	one.radius = zones.colossus_radius
+	one.stagger_hits = zones.colossus_stagger
+	one.elite_telegraph_seconds = zones.colossus_warning
+	one.elite_attack_interval = zones.colossus_rest
+	one.defeated_seconds = CAPTIVE_SECONDS
+	return one
 
 
 ## Da ZonesDraw. Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
@@ -174,12 +246,61 @@ func on_band_merged(from: int, to: int) -> void:
 			_post[i] += _centers.get(from, Vector2.ZERO) - _centers.get(to, Vector2.ZERO)
 			_hp[i] *= _weaker.get(to, 1.0)
 			if _fleeing.has(from):
-				# Arrivato: torna a combattere come prima.
-				_speed[i] = enemy_types[_type[i]].move_speed
-				_muddy[i] = 0
-				_attack_damage[i] = enemy_types[_type[i]].attack_damage
+				_calm(i)
 	_attacking.erase(from)
 	_fleeing.erase(from)
+	_at_war.erase(from)
+
+
+## Da ZonesWar: questa banda va a combatterne un'altra. Finché dura i mostri non la mirano da soli:
+## farsi vedere lo decide il giocatore, avvicinandosi o con una mossa.
+func on_band_warring(band: int) -> void:
+	_at_war[band] = true
+
+
+## Da ZonesWar: questa banda smette di correre e basta, e combatte di nuovo come le altre.
+func on_band_settled(band: int) -> void:
+	_fleeing.erase(band)
+	_paces.erase(band)
+	_at_war.erase(band)
+	for i: int in _count:
+		if _band[i] == band:
+			_calm(i)
+
+
+## Da ZonesWar: due bande si scontrano lungo la linea che passa da at (way: da una all'altra). Chi
+## sta davanti vola via; ne cadono tanti per parte (falls), senza contare come battuti, e il loro
+## posto lo prende uno di dietro.
+func on_bands_clashed(bands: Vector2i, at: Vector2, way: Vector2, falls: Vector2i) -> void:
+	for side: int in 2:
+		var back: Vector2 = -way if side == 0 else way
+		var front: PackedInt32Array = PackedInt32Array()
+		var rear: PackedInt32Array = PackedInt32Array()
+		for i: int in _count:
+			if _band[i] == bands[side] and _hp[i] > 0.0 and _lift_left[i] <= 0.0:
+				(front if (_pos[i] - at).dot(back) < CLASH_DEEP else rear).append(i)
+		if front.is_empty():
+			front = rear
+		var fallen: int = 0
+		for n: int in mini(falls[side], front.size()):
+			var i: int = front[randi() % front.size()]
+			if _hp[i] <= 0.0:
+				continue
+			if not rear.is_empty():
+				var next: int = rear[randi() % rear.size()]
+				var post: Vector2 = _post[next]
+				_post[next] = _post[i]
+				_post[i] = post
+			_hp[i] = 0.0
+			_dead_pending += 1
+			_report_death(i)
+			fallen += 1
+		for n: int in mini(CLASH_TOSSED, front.size()):
+			var i: int = front[randi() % front.size()]
+			if _hp[i] > 0.0:
+				_hurl(i, back + back.orthogonal() * randf_range(-0.6, 0.6), 0.7, AttackInfo.SOURCE_NONE)
+		if fallen > 0:
+			band_returned.emit(bands[side], fallen)
 
 
 ## Da collegare al segnale band_routed: i superstiti di from smettono di combattere e
@@ -204,7 +325,7 @@ func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Ar
 			_dead_pending += 1
 			continue
 		_band[i] = bands[best]
-		_post[i] = Vector2.from_angle(taken[best] * 2.4) * zones.fugitive_spread * sqrt(float(taken[best]) / sizes[best])
+		_post[i] = Vector2.from_angle(taken[best] * 2.4) * zones.crowd_spread(sizes[best]) * sqrt(float(taken[best]) / sizes[best])
 		taken[best] += 1
 		_scare(i)
 	for k: int in bands.size():
@@ -271,6 +392,14 @@ func on_guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float) -
 	if i >= 0:
 		_guardians[_elite_id[i]] = index
 		guardian_born.emit(_elite_id[i], index)
+
+
+## Da ZonesGuard: ferito in guerra, gli resta al massimo questa parte della sua vita.
+func on_guardian_worn(index: int, share: float) -> void:
+	for i: int in _count:
+		if _elite_id[i] >= 0 and _hp[i] > 0.0 and _guardians.get(_elite_id[i], -1) == index:
+			_hp[i] = minf(_hp[i], _kind_max_hp[_type[i]] * share)
+			return
 
 
 # Un élite in questo punto, con la vita moltiplicata: il suo posto, o -1.
@@ -346,6 +475,13 @@ func _scare(i: int) -> void:
 	_attack_damage[i] = 0.0
 
 
+# Torna a combattere come prima.
+func _calm(i: int) -> void:
+	_speed[i] = enemy_types[_type[i]].move_speed
+	_muddy[i] = 0
+	_attack_damage[i] = enemy_types[_type[i]].attack_damage
+
+
 ## Quanti vivi ha una banda (per le prove).
 func band_alive(band: int) -> int:
 	var alive: int = 0
@@ -368,9 +504,11 @@ func _m34_spawn(i: int) -> void:
 	_band[i] = _spawning
 	_toss[i] = Vector2.ZERO
 	_guided[i] = 0
+	_spared[i] = 0
 	_muddy[i] = 0
 	_counted[i] = 0
 	_trod[i] = 0
+	_woken[i] = 0
 
 
 func _m34_copy(i: int, from: int) -> void:
@@ -379,10 +517,12 @@ func _m34_copy(i: int, from: int) -> void:
 	_post[i] = _post[from]
 	_toss[i] = _toss[from]
 	_guided[i] = _guided[from]
+	_spared[i] = _spared[from]
 	_guides[i] = _guides[from]
 	_muddy[i] = _muddy[from]
 	_counted[i] = _counted[from]
 	_trod[i] = _trod[from]
+	_woken[i] = _woken[from]
 
 
 func _count_kill(i: int) -> void:
@@ -391,10 +531,14 @@ func _count_kill(i: int) -> void:
 		var errand: int = _roamers[_elite_id[i]]
 		_roamers.erase(_elite_id[i])
 		roamer_gone.emit(errand)
+	if _walker >= 0 and _elite_id[i] == _walker:
+		_walker = -1
+		walker_fell.emit(_elite_id[i])
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
 		_seeds.append(Vector3(_pos[i].x, _pos[i].y, _mark[i]))
+	_bloom(i)
 	super(i)
 
 
@@ -405,6 +549,7 @@ func _update_enemies(sim_delta: float) -> void:
 	super(sim_delta)
 	_burst_again(sim_delta)
 	_sow()
+	_watch_colossus()
 	if not _lost.is_empty():
 		var lost: Dictionary[int, int] = _lost
 		_lost = {}
@@ -417,6 +562,7 @@ func _update_enemies(sim_delta: float) -> void:
 
 # Chi va al suo posto e chi dal domatore; chi è rimasto troppo lontano sparisce.
 func _guide_bands(sim_delta: float) -> void:
+	_duel_time += sim_delta
 	var notice: float = zones.notice_distance * zones.notice_distance
 	var forget: float = zones.forget_distance * zones.forget_distance
 	var scatter: float = zones.scatter_distance * zones.scatter_distance
@@ -428,15 +574,21 @@ func _guide_bands(sim_delta: float) -> void:
 			else:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
+		_spared[i] = 1 if _at_war.has(band) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
 		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
 			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
 			var home: int = _guardians[_elite_id[i]]
-			_guided[i] = 0 if _attacking.get(home, true) else 1
+			# Nella nebbia il suo esercito non attacca, lui sì.
+			_guided[i] = 0 if _attacking.get(home, true) or (_fog and zones.strongholds[home].depth(_tamer_pos) <= zones.chase_beyond) else 1
 			_guides[i] = zones.strongholds[home].center
 			if _hunting.has(home):
 				_guide_hunter(i, home)
+			elif _dueling.has(home):
+				_guide_duelist(i, home)
 		elif band < 0 and _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
 			_guide_roamer(i, _elite_id[i])
+		elif band < 0 and _walker >= 0 and _elite_id[i] == _walker:
+			_guide_walker(i)
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		if band == _host and _counted[i] == 0 and _state[i] == STATE_DOWNED:
@@ -453,10 +605,27 @@ func _guide_bands(sim_delta: float) -> void:
 			_guided[i] = 1
 			_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY if scattered else _centers[band] + _post[i]
 			continue
-		_guided[i] = 0 if _attacking[band] or far < notice else 1
+		_guided[i] = 0 if _attacking[band] or (far < notice if not _fog else _sees(i, far)) else 1
 		_guides[i] = _centers[band] + _post[i]
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+## Da ZonesEvents: finché dura, ognuno vede il domatore solo da vicino.
+func on_fog_changed(active: bool) -> void:
+	_fog = active
+	_woken.fill(0)
+
+
+# Nella nebbia: chi l'ha visto lo insegue finché non lo perde; chi è colpito non lo perde.
+func _sees(i: int, far: float) -> bool:
+	if _flash_left[i] > 0.0:
+		_woken[i] = 2
+	elif _woken[i] == 0 and far < zones.fog_sight * zones.fog_sight:
+		_woken[i] = 1
+	elif _woken[i] == 1 and far > zones.fog_lose * zones.fog_lose:
+		_woken[i] = 0
+	return _woken[i] > 0
 
 
 # --- Gli ostacoli rotti -------------------------------------------------------------------
@@ -516,6 +685,77 @@ func _tread(sim_delta: float) -> void:
 	_slowed_now = slowed
 
 
+# --- Il quarto che cambia ------------------------------------------------------------------
+
+func _in_quarter(kind: ZonesQuarterData.Kind, at: Vector2) -> bool:
+	return zones.quarter != null and zones.quarter.kind == kind and zones.quarter.has(at)
+
+
+# In fiore: ogni tanti che cadono, un fiore dove è caduto l'ultimo.
+func _bloom(i: int) -> void:
+	if not _in_quarter(ZonesQuarterData.Kind.BLOOM, _pos[i]):
+		return
+	_petals += 1
+	if _petals >= zones.bloom_every:
+		_petals = 0
+		flower_wanted.emit(_pos[i], zones.bloom_focus, zones.bloom_seconds, zones.bloom_petals, Color.WHITE)
+
+
+## Da collegare al segnale flames_burnt di ZonesQuarter: chi sta fra le fiamme si scotta. Chi cade
+## qui conta come battuto dalla squadra; quelli delle passive del fuoco no.
+func on_flames_burnt(fire: ZonesFire) -> void:
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	_hit_cause = KILL_OVER_TIME
+	for i: int in _count:
+		if _hp[i] <= 0.0 or not fire.burns(_pos[i]):
+			continue
+		_hp[i] -= zones.fire_elite if _elite_id[i] >= 0 else zones.fire_enemy
+		if _hp[i] <= 0.0:
+			_count_kill(i)
+	_hit_cause = KILL_HIT
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
+	if _striking != null and _striking.element_state == TypeData.ElementState.CHARGED and _in_quarter(ZonesQuarterData.Kind.FLOOD, _pos[i]):
+		_soaked.append(i)
+	return super(i, damage, attack_bit, can_knock_down, downed_multiplier, staggers)
+
+
+# Allagato: un colpo di Fulmine corre nell'acqua da chi ha preso ai vicini, più debole; non fa
+# reagire e non lascia segni. Un attacco base salta meno di una mossa.
+func _spread_shock(attack: AttackInfo) -> void:
+	if _soaked.is_empty() or _striking != null:
+		return
+	var from: PackedInt32Array = _soaked
+	_soaked = PackedInt32Array()
+	if attack.damage <= 0.0:
+		return
+	var touched: Dictionary = {}
+	for i: int in from:
+		touched[i] = true
+	var links: PackedVector2Array = PackedVector2Array()
+	var downed: int = 0
+	_set_hitter(attack.source, attack.technique)
+	var last: int = from[from.size() - 1]
+	for n: int in (zones.flood_jumps if attack.technique != null else zones.flood_base_jumps):
+		var next: int = _next_in_chain(_pos[last], touched, zones.flood_reach * zones.flood_reach, false)
+		if next < 0 or not zones.quarter.has(_pos[next]):
+			break
+		touched[next] = true
+		links.append(_pos[last])
+		links.append(_pos[next])
+		if _apply_damage(next, attack.damage * zones.flood_share, _type_bit.get(attack.attack_type, 0), attack.can_knock_down, 1.0, false):
+			downed += 1
+		last = next
+	if not links.is_empty():
+		chain_struck.emit(links, attack.attack_type)
+	if downed > 0:
+		_report_knockdowns(downed)
+		enemies_knocked_down_by.emit(downed, attack.source)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
 # --- Gli eventi ---------------------------------------------------------------------------
 
 ## Da ZonesWar: il gruppo da contare (-1 = nessuno).
@@ -570,10 +810,100 @@ func on_captive_wanted(kind: EnemyData) -> void:
 	var one: int = _elite_at(_captives[kind], at, 1.0)
 	if one < 0:
 		return
-	captive_born.emit(_elite_id[one])
+	captive_born.emit(_elite_id[one], 1)
 	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	_apply_damage(one, _hp[one] * 4.0, 0, false, 1.0, false)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+## Da ZonesEvents: la creatura rara è abbastanza vicina da vederla, con questa parte della sua vita.
+func on_rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -> void:
+	if _walker >= 0:
+		return
+	var i: int = _elite_at(_rares[kind], at, zones.rare_life)
+	if i < 0:
+		return
+	_hp[i] *= share
+	_send_walker(i, goal, zones.rare_speed, false)
+
+
+## Da ZonesEvents: il Colosso è abbastanza vicino da vederlo. Finché marcia pesta e basta.
+func on_colossus_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -> void:
+	if _walker >= 0:
+		return
+	var stomps: Array[TechniqueData] = [zones.colossus_stomp]
+	_colossi[kind].elite_techniques = stomps
+	var i: int = _elite_at(_colossi[kind], at, zones.colossus_life)
+	if i < 0:
+		return
+	_hp[i] *= share
+	_send_walker(i, goal, zones.colossus_speed, true)
+	captive_born.emit(_elite_id[i], 2)
+
+
+## Da ZonesGuard: il Colosso chiuso nella roccaforte index esce, con la vita che gli restava. Qui
+## combatte come un guardiano: oltre a pestare usa le mosse della sua linea.
+func on_lord_wanted(index: int, kind: EnemyData, at: Vector2, share: float) -> void:
+	var moves: Array[TechniqueData] = kind.elite_techniques.duplicate()
+	moves.append(zones.colossus_stomp)
+	_colossi[kind].elite_techniques = moves
+	on_guardian_wanted(index, _colossi[kind], at, zones.colossus_life)
+	for i: int in _count:
+		if _elite_id[i] >= 0 and _hp[i] > 0.0 and _guardians.get(_elite_id[i], -1) == index:
+			_hp[i] *= share
+			_colossus = _elite_id[i]
+			captive_born.emit(_colossus, 2)
+
+
+# Da vicino la camera si allontana, finché è in piedi.
+func _watch_colossus() -> void:
+	var i: int = _elite_index(_colossus) if _colossus >= 0 else -1
+	var near: bool = i >= 0 and _hp[i] > 0.0 and _pos[i].distance_to(_tamer_pos) < zones.colossus_near
+	if near != _wide:
+		_wide = near
+		camera_widened.emit(zones.colossus_camera if near else 1.0)
+
+
+func _send_walker(i: int, goal: Vector2, speed: float, heavy: bool) -> void:
+	_walker_heavy = heavy
+	_walker = _elite_id[i]
+	_walker_goal = goal
+	_walker_speed = speed
+	if heavy:
+		_colossus = _walker
+
+
+## È arrivato in fondo alla strada, o l'evento è finito.
+func on_walker_dismissed() -> void:
+	for i: int in _count:
+		if _walker >= 0 and _elite_id[i] == _walker:
+			_drop_walker(i)
+			return
+
+
+# Va dritto per la sua strada; se resta lontano dal domatore esce dagli array, e lo porta avanti
+# ZonesEvents.
+func _guide_walker(i: int) -> void:
+	if _hp[i] <= 0.0:
+		return
+	_guided[i] = 1
+	_guides[i] = _walker_goal
+	_speed[i] = _walker_speed
+	if _walker_heavy:
+		# Si scansano gli altri (vedi _landed_elites).
+		_elite_holds[_walker] = HEAVY_SECONDS
+	walker_moved.emit(_pos[i], _hp[i] / _kind_max_hp[_type[i]])
+	if _walker >= 0 and _pos[i].distance_to(_tamer_pos) > zones.elite_leave:
+		_drop_walker(i)
+		walker_left.emit()
+
+
+func _drop_walker(i: int) -> void:
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_walker)
+	_removed_positions.append(_pos[i])
+	_walker = -1
 
 
 ## Da ZonesGuard: questo guardiano nasce per dare la caccia; o torna a casa.
@@ -583,6 +913,33 @@ func on_hunter_wanted(index: int) -> void:
 
 func on_hunter_recalled(index: int) -> void:
 	_hunting[index] = true
+	_dueling.erase(index)
+
+
+## Da ZonesGuard: questo guardiano nasce per battersi qui con un altro.
+func on_duelist_wanted(index: int, spot: Vector2) -> void:
+	_dueling[index] = spot
+
+
+# Va addosso all'altro e torna indietro, finché non lo richiamano. Se è lontano sparisce.
+func _guide_duelist(i: int, home: int) -> void:
+	if _hp[i] <= 0.0:
+		_dueling.erase(home)
+		return
+	var spot: Vector2 = _dueling[home]
+	var away: Vector2 = spot.direction_to(zones.strongholds[home].center)
+	_guided[i] = 1
+	_guides[i] = spot + away * DUEL_REACH * absf(sin(_duel_time * DUEL_BEAT))
+	_speed[i] = DUEL_SPEED
+	_elite_holds[_elite_id[i]] = HEAVY_SECONDS
+	if _pos[i].distance_to(_tamer_pos) < zones.elite_leave:
+		return
+	_dueling.erase(home)
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_elite_id[i])
+	_removed_positions.append(_pos[i])
+	hunter_left.emit(home)
 
 
 # Insegue dappertutto, più in fretta se è lontano; richiamato, torna a casa e sparisce.
@@ -595,8 +952,10 @@ func _guide_hunter(i: int, home: int) -> void:
 		_guided[i] = 0
 		_speed[i] = remap(clampf(far, zones.hunt_range.x, zones.hunt_range.y), zones.hunt_range.x, zones.hunt_range.y, zones.hunt_speed.x, zones.hunt_speed.y)
 		return
+	# Come il Colosso: attraversa il suo stesso esercito, e si scansano gli altri.
 	_guided[i] = 1
 	_speed[i] = zones.hunt_speed.y
+	_elite_holds[_elite_id[i]] = HEAVY_SECONDS
 	if far < zones.elite_leave and _pos[i].distance_to(zones.strongholds[home].center) > HOME_NEAR:
 		return
 	_hp[i] = 0.0
@@ -633,6 +992,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_striking = attack.attack_type
 	super(shape, a, b, size, attack)
 	_striking = before
+	_spread_shock(attack)
 
 
 func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
@@ -640,6 +1000,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	_striking = attack.attack_type
 	var hit: bool = super(center, radius, attack)
 	_striking = before
+	_spread_shock(attack)
 	return hit
 
 
@@ -792,6 +1153,17 @@ func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, wa
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 	if count > 0:
 		place_hit.emit(count)
+
+
+## Da collegare al segnale bolt_fallen di ZonesStorm: al centro (core) un colpo forte, attorno uno
+## leggero; chi resta in piedi tiene il segno dell'elemento, pronto per una reazione.
+func on_bolt_fallen(at: Vector2, core: float, radius: float, damage: float, edge: float, element: TypeData, pass_id: int) -> void:
+	on_area_struck(at, at, core, damage, Vector2.ZERO, 0.0, pass_id)
+	on_area_struck(at, at, radius, edge, Vector2.ZERO, 0.0, pass_id)
+	var mark: int = _type_index.get(element, 0)
+	for i: int in _count:
+		if _hp[i] > 0.0 and _pos[i].distance_to(at) <= radius + _radius[i]:
+			_set_mark(i, mark)
 
 
 ## Da collegare al segnale mud_changed di ZonesTricks.

@@ -94,6 +94,8 @@ var _data: MonsterData
 var _from_stage: int = 0
 var _to_stage: int = 0
 var _how: String = ""
+# La passiva che si può tenere, scelta al patto con una creatura rara (null = nessuna).
+var _kept: PassiveData
 # Pagina della firma: la passiva scelta, le firme che non entrano (in ordine)
 # e le mosse scelte per lasciare il posto.
 var _signature_page: bool = false
@@ -212,8 +214,8 @@ func info_rows() -> Array[PackedStringArray]:
 		return rows
 	rows.append(PackedStringArray(["STADIO", "%d → %d" % [_from_stage + 1, _to_stage + 1]]))
 	if stats_config != null and stats_config.evolution_jump > 0.0:
-		rows.append(PackedStringArray(["STATISTICHE", "+%d%%" % roundi(stats_config.evolution_jump * 100.0)]))
-	var signatures: Array[TechniqueData] = _data.stage_signature_moves(_to_stage)
+		rows.append(PackedStringArray(["STATISTICHE", "+%d%%" % roundi(stats_config.evolution_jump * (_to_stage - _from_stage) * 100.0)]))
+	var signatures: Array[TechniqueData] = _new_signatures()
 	if signatures.is_empty():
 		rows.append(PackedStringArray(["FIRMA NUOVA", "nessuna a questo stadio"]))
 	for technique: TechniqueData in signatures:
@@ -239,6 +241,11 @@ func click_point(k: int) -> Vector2:
 	return shown_choice_cards()[k].get_global_rect().get_center()
 
 
+## Da collegare al segnale keep_offered dell'evoluzione, che arriva prima di evolution_offered.
+func on_keep_offered(passive: PassiveData) -> void:
+	_kept = passive
+
+
 ## Da collegare al segnale evolution_offered dell'evoluzione.
 func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_stage: int, how: String) -> void:
 	_monster = monster
@@ -252,14 +259,14 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("Come: %s" % how)
 	# Arrivano solo le firme dello stadio (le altre mosse si imparano).
-	var signatures: Array[TechniqueData] = data.stage_signature_moves(to_stage)
+	var signatures: Array[TechniqueData] = _new_signatures()
 	if signatures.is_empty():
 		lines.append("Firma nuova: nessuna a questo stadio")
 	for technique: TechniqueData in signatures:
 		var element: TypeData = technique.element_in(data, to_stage)
 		lines.append("Firma nuova: %s (%s)" % [technique.display_name, element.display_name if element != null else "senza elemento"])
 	if stats_config != null and stats_config.evolution_jump > 0.0:
-		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * 100.0))
+		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * (to_stage - from_stage) * 100.0))
 	_lines.text = "\n".join(lines)
 	var restart: bool = not _open
 	_open = true
@@ -336,13 +343,21 @@ func _signatures_without_room() -> Array[TechniqueData]:
 		return list
 	var owned: Array[TechniqueData] = _owned_moves()
 	var free: int = squad_config.move_slots - owned.size()
-	for move: TechniqueData in _data.stage_signature_moves(_to_stage):
+	for move: TechniqueData in _new_signatures():
 		if owned.has(move):
 			continue
 		if free > 0:
 			free -= 1
 		else:
 			list.append(move)
+	return list
+
+
+# Le firme che arrivano: dello stadio nuovo, e di quelli saltati (il patto col Colosso).
+func _new_signatures() -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for stage: int in range(_from_stage + 1, _to_stage + 1):
+		list.append_array(_data.stage_signature_moves(stage))
 	return list
 
 
@@ -389,6 +404,9 @@ func _show_passives(restart: bool = false) -> void:
 	_count = passives.size()
 	for k: int in passives.size():
 		_add_passive(k, passives[k].display_name, passives[k].description)
+	if _kept != null and not passives.is_empty():
+		_add_passive(_count, "Tieni %s" % _kept.display_name, _kept.description, "RESTA")
+		_count += 1
 	if passives.is_empty():
 		_add_passive(0, "Continua", "Questo stadio non ha passive.")
 	_passive_title.text = "Scegli la passiva del nuovo stadio"
@@ -398,7 +416,7 @@ func _show_passives(restart: bool = false) -> void:
 	_place_cards()
 	if _data != null:
 		_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details, restart)
-		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio · clic o tasti 1, 2" % [_data.name_at(_from_stage), _data.name_at(_to_stage)], restart)
+		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio%s · clic o tasti 1, 2%s" % [_data.name_at(_from_stage), _data.name_at(_to_stage), ", o tieni la sua" if _kept != null else "", ", 3" if _kept != null else ""], restart)
 
 
 # La pagina della firma: i posti sono pieni, quale mossa di catalogo lascia
@@ -467,9 +485,9 @@ func _fit_slots() -> void:
 
 
 # La fascia di una passiva: nome e cosa fa.
-func _add_passive(index: int, title: String, description: String) -> void:
+func _add_passive(index: int, title: String, description: String, tag: String = "PASSIVA") -> void:
 	var facts: ChoiceFacts = ChoiceFacts.new()
-	facts.tag = "PASSIVA"
+	facts.tag = tag
 	facts.who = _data.name_at(_to_stage) if _data != null else ""
 	facts.title = title
 	facts.sentence = description

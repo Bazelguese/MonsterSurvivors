@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
@@ -26,17 +26,24 @@ enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON }
 @export var goal: int = 0
 
 @export_group("Dal sorteggio")
-## Il raduno: di che linea sono.
+## Il raduno, la creatura rara e il Colosso: di che linea sono.
 @export var line: EnemyData
 
 
 ## Se c'è un posto dove andare (gli altri vengono dal domatore, o sono dappertutto).
 func has_place() -> bool:
-	return not kind in [Kind.HUNT, Kind.ASSAULT, Kind.MOON]
+	return not kind in [Kind.HUNT, Kind.ASSAULT, Kind.MOON, Kind.FOG, Kind.MUSTER]
+
+
+## Se è uno solo che va per la sua strada.
+func walks() -> bool:
+	return kind in [Kind.RARE, Kind.COLOSSUS]
 
 
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
-## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna.
+## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
+## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe, tre stendardi in
+## fila, due lame incrociate.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -75,6 +82,39 @@ func _parts() -> Array[PackedVector2Array]:
 			for n: int in 13:
 				crescent.append(Vector2(0.26, 0.0) + Vector2.from_angle(deg_to_rad(285.0 - 210.0 * n / 12.0)) * 0.4)
 			parts.append(crescent)
+		Kind.STORM:
+			for cloud: Vector3 in [Vector3(-0.24, -0.26, 0.2), Vector3(0.04, -0.36, 0.24), Vector3(0.3, -0.24, 0.18)]:
+				parts.append(_disc(Vector2(cloud.x, cloud.y), Vector2(cloud.z, cloud.z * 0.85)))
+			parts.append(PackedVector2Array([Vector2(0.02, -0.04), Vector2(-0.24, 0.24), Vector2(-0.04, 0.22), Vector2(-0.16, 0.56), Vector2(0.24, 0.12), Vector2(0.03, 0.14), Vector2(0.18, -0.04)]))
+		Kind.FOG:
+			for bank: Vector3 in [Vector3(-0.08, -0.32, 0.34), Vector3(0.08, 0.0, 0.44), Vector3(-0.06, 0.32, 0.36)]:
+				parts.append(_disc(Vector2(bank.x, bank.y), Vector2(bank.z, 0.1)))
+		Kind.RARE:
+			var star: PackedVector2Array = PackedVector2Array()
+			for n: int in 8:
+				star.append(Vector2(0.18, -0.12) + Vector2.from_angle(TAU * n / 8.0) * (0.4 if n % 2 == 0 else 0.14))
+			parts.append(star)
+			for tail: Vector2 in [Vector2(-0.12, 0.04), Vector2(0.04, 0.24)]:
+				parts.append(PackedVector2Array([tail + Vector2(0.05, -0.05), tail + Vector2(0.09, 0.03), tail + Vector2(-0.36, 0.3)]))
+		Kind.COLOSSUS:
+			parts.append(_disc(Vector2(0.0, -0.38), Vector2(0.15, 0.16)))
+			parts.append(PackedVector2Array([Vector2(-0.5, -0.16), Vector2(-0.3, -0.24), Vector2(0.3, -0.24), Vector2(0.5, -0.16), Vector2(0.24, 0.18), Vector2(-0.24, 0.18)]))
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.36, -0.08), Vector2(side * 0.52, -0.1), Vector2(side * 0.56, 0.3), Vector2(side * 0.38, 0.3)]))
+				parts.append(PackedVector2Array([Vector2(side * 0.05, 0.22), Vector2(side * 0.24, 0.22), Vector2(side * 0.3, 0.54), Vector2(side * 0.05, 0.54)]))
+		Kind.MUSTER:
+			for x: float in [-0.4, 0.0, 0.4]:
+				var up: float = -0.52 if x == 0.0 else -0.4
+				parts.append(PackedVector2Array([Vector2(x - 0.15, up), Vector2(x - 0.1, up), Vector2(x - 0.1, 0.5), Vector2(x - 0.15, 0.5)]))
+				parts.append(PackedVector2Array([Vector2(x - 0.08, up + 0.02), Vector2(x + 0.2, up + 0.02), Vector2(x + 0.12, up + 0.2), Vector2(x + 0.2, up + 0.38), Vector2(x - 0.08, up + 0.38)]))
+		Kind.WAR:
+			for side: float in [-1.0, 1.0]:
+				var blade: Vector2 = Vector2(side * 0.7, -0.7)
+				var wide: Vector2 = blade.orthogonal() * 0.09
+				var foot: Vector2 = -blade * 0.42
+				parts.append(PackedVector2Array([foot - wide, blade * 0.62 - wide, blade * 0.82, blade * 0.62 + wide, foot + wide]))
+				parts.append(PackedVector2Array([foot - wide * 3.2, foot + blade * 0.12 - wide * 3.2, foot + blade * 0.12 + wide * 3.2, foot + wide * 3.2]))
+				parts.append(PackedVector2Array([-blade * 0.72 - wide * 0.8, foot - wide * 0.8, foot + wide * 0.8, -blade * 0.72 + wide * 0.8]))
 	return parts
 
 

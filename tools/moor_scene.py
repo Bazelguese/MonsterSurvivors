@@ -24,6 +24,11 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
+    ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"),
+    ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
+    ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
+    ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
+    ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
     ("Resource", "res://data/config/zones_reserve.tres", "reserve_numbers"), ("Resource", "res://data/config/roster.tres", "roster"), ("Resource", "res://data/config/squad.tres", "squad_numbers"),
     ("Resource", "res://data/sounds/elite_warning.tres", "warning"),
     ("Shader", "res://shaders/duel_boss.gdshader", "boss_shader"), ("Texture2D", "res://art/moor/giant_paw.png", "paw"), ("Texture2D", "res://art/moor/trader.png", "trader"), ("Texture2D", "res://art/moor/giant_arm.png", "arm"),
@@ -472,8 +477,9 @@ enemies_defeated Horde ZonesEvents on_enemies_defeated
 moon_changed ZonesEvents ZonesWar on_moon_changed
 moon_changed ZonesEvents Horde on_moon_changed
 moon_changed ZonesEvents ZonesEventView on_moon_changed
-gain_scaled ZonesEvents MonsterLevels on_xp_scaled
-gain_scaled ZonesEvents ProgressionSystem on_xp_scaled
+gain_scaled ZonesEvents ZonesStorm on_gain_scaled
+gain_scaled ZonesStorm MonsterLevels on_xp_scaled
+gain_scaled ZonesStorm ProgressionSystem on_xp_scaled
 gain_scaled ZonesEvents AllOutSystem on_charge_scaled
 all_out_gifted ZonesEvents DuelGate on_all_out_gifted
 tilt_changed CameraRig ZonesEventView on_tilt_changed
@@ -556,6 +562,109 @@ told ZonesObstacles ZonesHud on_told
 strike_shown ZonesObstacles AttackEffects on_hit_area_shown
 sound_wanted ZonesObstacles Sounds play
 shaken ZonesObstacles CameraRig on_shaken
+run_drawn ZonesDraw ZonesStorm on_run_drawn
+squad_chosen SquadSelect ZonesStorm on_squad_chosen
+sim_speed_changed TimeSystem ZonesStorm on_sim_speed_changed
+position_changed Tamer ZonesStorm on_tamer_position_changed
+threat_updated Horde ZonesStorm on_threat_updated
+run_ended RunSystem ZonesStorm on_run_ended
+boss_requested RunSystem ZonesStorm on_boss_requested
+arena_entered ZonesGiant ZonesStorm on_arena_entered
+relics_changed ZonesRelics ZonesStorm on_relics_changed
+storm_called ZonesEvents ZonesStorm on_storm_called
+storm_released ZonesEvents ZonesStorm on_storm_released
+army_thinned ZonesEvents ZonesWar on_army_thinned
+bolt_fallen ZonesStorm Horde on_bolt_fallen
+tamer_struck ZonesStorm Tamer take_damage
+marks_changed ZonesStorm ZonesTricks on_storm_marks_changed
+strike_shown ZonesStorm AttackEffects on_hit_area_shown
+sound_wanted ZonesStorm Sounds play
+told ZonesStorm ZonesHud on_told
+storm_moved ZonesStorm Moor on_storm_moved
+storm_moved ZonesStorm ZonesStormView on_storm_moved
+storm_moved ZonesStorm ZonesHud on_storm_moved
+under_changed ZonesStorm ZonesHud on_under_changed
+flashed ZonesStorm ZonesStormView on_flashed
+flash_changed ZonesStormView Moor on_flash_changed
+sim_speed_changed TimeSystem ZonesStormView on_sim_speed_changed
+position_changed Tamer ZonesStormView on_tamer_position_changed
+choosing_changed TimeSystem ZonesStormView on_choosing_changed
+run_drawn ZonesDraw ZonesQuarter on_run_drawn
+squad_chosen SquadSelect ZonesQuarter on_squad_chosen
+sim_speed_changed TimeSystem ZonesQuarter on_sim_speed_changed
+position_changed Tamer ZonesQuarter on_tamer_position_changed
+monster_positions_changed Squad ZonesQuarter on_monster_positions_changed
+burrow_changed Squad ZonesQuarter on_burrow_changed
+field_changed Reserve ZonesQuarter on_field_changed
+run_ended RunSystem ZonesQuarter on_run_ended
+boss_requested RunSystem ZonesQuarter on_boss_requested
+arena_entered ZonesGiant ZonesQuarter on_arena_entered
+flames_moved ZonesQuarter Moor on_flames_moved
+flames_burnt ZonesQuarter Horde on_flames_burnt
+tamer_struck ZonesQuarter Tamer take_damage
+monster_struck ZonesQuarter MonsterHealth on_monster_struck
+inside_changed ZonesQuarter ZonesHud on_quarter_inside_changed
+danger_changed ZonesQuarter ZonesHud on_danger_changed
+told ZonesQuarter ZonesHud on_told
+sound_wanted ZonesQuarter Sounds play
+flower_wanted Horde Pickups on_flower_wanted
+levels_shared ZonesErrands MonsterLevels on_levels_shared
+fog_changed ZonesEvents ZonesWar on_fog_changed
+fog_changed ZonesEvents ZonesGuard on_fog_changed
+fog_changed ZonesEvents Horde on_fog_changed
+fog_changed ZonesEvents ZonesHud on_fog_changed
+fog_changed ZonesEvents Minimap on_fog_changed
+fog_changed ZonesEvents ZonesFogView on_fog_changed
+event_shown ZonesEvents ZonesFogView on_event_shown
+rare_wanted ZonesEvents Horde on_rare_wanted
+walker_dismissed ZonesEvents Horde on_walker_dismissed
+walker_moved Horde ZonesEvents on_walker_moved
+walker_left Horde ZonesEvents on_walker_left
+walker_fell Horde ZonesEvents on_walker_fell
+choice_granted ZonesEvents PactSystem on_choice_granted
+colossus_wanted ZonesEvents Horde on_colossus_wanted
+host_led ZonesEvents ZonesWar on_host_led
+camera_widened Horde CameraRig on_widened_changed
+stronghold_seized ZonesEvents ZonesWar on_stronghold_seized
+stronghold_seized ZonesEvents ZonesGuard on_stronghold_seized
+lord_wanted ZonesGuard Horde on_lord_wanted
+stronghold_freed ZonesWar ZonesEvents on_stronghold_freed
+stronghold_retaken ZonesWar ZonesEvents on_stronghold_retaken
+stronghold_retaken ZonesWar ZonesHud on_stronghold_retaken
+stronghold_retaken ZonesWar Moor on_stronghold_retaken
+stronghold_retaken ZonesWar ZonesLair on_stronghold_retaken
+stronghold_retaken ZonesWar ZonesTricks on_stronghold_retaken
+stronghold_retaken ZonesWar ZonesErrands on_stronghold_retaken
+stronghold_retaken ZonesWar DuelGate on_stronghold_retaken
+passives_asked PactSystem PactScreen on_passives_asked
+passive_picked PactScreen PactSystem on_passive_picked
+recruit_passive_chosen PactSystem Squad on_recruit_passive_chosen
+recruit_passive_chosen PactSystem EvolutionSystem on_recruit_passive_chosen
+keep_offered EvolutionSystem EvolutionScreen on_keep_offered
+guardian_surprised ZonesGuard ZonesWar on_guardian_surprised
+muster_changed ZonesEvents ZonesWar on_muster_changed
+aways_changed ZonesWar ZonesGuard on_aways_changed
+aways_changed ZonesWar ZonesHud on_aways_changed
+war_called ZonesEvents ZonesWar on_war_called
+war_called ZonesEvents ZonesGuard on_war_called
+war_worn ZonesEvents ZonesWar on_war_worn
+war_worn ZonesEvents ZonesGuard on_war_worn
+war_broken ZonesEvents ZonesWar on_war_broken
+war_broken ZonesEvents ZonesGuard on_war_broken
+war_ended ZonesEvents ZonesWar on_war_ended
+war_ended ZonesEvents ZonesGuard on_war_ended
+warriors_changed ZonesWar ZonesEvents on_warriors_changed
+warriors_beaten ZonesWar ZonesEvents on_warriors_beaten
+band_warring ZonesWar Horde on_band_warring
+band_settled ZonesWar Horde on_band_settled
+bands_clashed ZonesWar Horde on_bands_clashed
+clash_shown ZonesWar AttackEffects on_hit_area_shown
+duelist_wanted ZonesGuard Horde on_duelist_wanted
+guardian_worn ZonesGuard Horde on_guardian_worn
+camera_widened ZonesEvents CameraRig on_widened_changed
+sim_speed_changed TimeSystem ZonesFogView on_sim_speed_changed
+position_changed Tamer ZonesFogView on_tamer_position_changed
+focus_changed TimeSystem ZonesFogView on_focus_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -587,6 +696,11 @@ out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = Ext
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
 out.append('[node name="ZonesObstacleView" type="Node3D" parent="."]\nscript = ExtResource("s_obstacle_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("obstacle")\n'
            'light_material = ExtResource("prize")\nrock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])\nshard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])\n')
+out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResource("s_storm")\nconfig = ExtResource("zones")\nelement = ExtResource("lightning")\nsheet = ExtResource("bolt_sheet")\n'
+           'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
+out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
+out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
+out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')

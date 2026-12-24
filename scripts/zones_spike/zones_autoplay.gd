@@ -40,7 +40,14 @@ const GUARDIAN_CIRCLE: float = 5.5
 ## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
 const PRIZE_FAR: float = 60.0
 const PRIZE_SHOW_SECONDS: float = 0.8
+const RARE_CHASE: float = 45.0
+const RARE_BESIDE: float = 10.0
+const RARE_LEAD: float = 25.0
 const MOUNT_FROM: float = 20.0
+## Nella nebbia che arriva aspetta a tanto dal centro.
+const FOG_WAIT: float = 44.0
+## Quanto lontano aspetta la fine della guerra fra corrotti.
+const WAR_WAIT: float = 27.0
 const MOUNT_EVERY: float = 1.0
 
 ## Dal gigante: a che distanza gli gira attorno, e quanto lontano sta dalla zampa.
@@ -63,6 +70,9 @@ var _kills: int = 0
 var _kills_at: Dictionary[int, int] = {}
 var _lines: PackedStringArray = PackedStringArray()
 var _mount_wait: float = 0.0
+var _rare_meet: Vector2 = Vector2.ZERO
+var _rare_seconds: float = 0.0
+var _colossus_seconds: float = 0.0
 var _most_alive: int = 0
 var _trampled: int = 0
 var _alive_sum: float = 0.0
@@ -88,7 +98,18 @@ var _break: int = -1
 var _freed_goal: int = 99
 var _with_obstacles: bool = false
 var _with_events: bool = false
+var _storm_from: float = INF
+var _storm_under: float = 0.0
+var _storm_bolts: int = 0
+var _storm_hits: int = 0
+# Il quarto che cambia: secondi dentro, Focus dai fiori, scottature di domatore e mostri, bruciati.
+var _quarter_seconds: float = 0.0
+var _quarter_from: float = INF
+var _flower_focus: float = 0.0
+var _burns: Vector3i = Vector3i.ZERO
+var _jumps: int = 0
 var _event_every: float = -1.0
+var _gift_levels: int = 0
 var _event_only: int = -1
 var _deal_wait: float = 0.0
 var _event_count: int = 0
@@ -127,6 +148,8 @@ func _ready() -> void:
 			_break = arg.trim_prefix("--break").trim_prefix("=").to_int()
 		elif arg == "--no-obstacles":
 			($Main/ZonesDraw as ZonesDraw).with_obstacles = false
+		elif arg == "--no-storm":
+			($Main/ZonesDraw as ZonesDraw).with_storm = false
 		elif arg.begins_with("--life-lost="):
 			for kind: ZonesObstacleData in _war.config.obstacle_kinds:
 				kind.life_lost = arg.trim_prefix("--life-lost=").to_float()
@@ -140,9 +163,36 @@ func _ready() -> void:
 			_with_events = true
 		elif arg.begins_with("--event-every="):
 			_event_every = arg.trim_prefix("--event-every=").to_float()
+		elif arg.begins_with("--rare-life="):
+			_war.config.rare_life = arg.trim_prefix("--rare-life=").to_float()
+		elif arg.begins_with("--colossus-life="):
+			_war.config.colossus_life = arg.trim_prefix("--colossus-life=").to_float()
+		elif arg.begins_with("--levels="):
+			_gift_levels = arg.trim_prefix("--levels=").to_int()
 		elif arg.begins_with("--event-only="):
 			_event_only = arg.trim_prefix("--event-only=").to_int()
+	$Main/ZonesStorm.under_changed.connect(func(active: bool) -> void:
+		if not active and _storm_from < INF:
+			_storm_under += _run_clock - _storm_from
+		_storm_from = _run_clock if active else INF
+		_log("TEMPORALE  %s a %.0f s" % ["sotto" if active else "fuori", _run_clock]))
+	$Main/ZonesStorm.bolt_fallen.connect(func(at: Vector2, _core: float, _radius: float, _damage: float, _edge: float, _element: TypeData, _pass: int) -> void:
+		_storm_bolts += 1
+		_log("TEMPORALE  fulmine a %.0f unità, a %.0f s" % [at.distance_to(_tamer_pos), _run_clock]))
+	$Main/ZonesStorm.tamer_struck.connect(func(_damage: float) -> void: _storm_hits += 1)
+	$Main/ZonesQuarter.inside_changed.connect(func(quarter: ZonesQuarterData) -> void:
+		if quarter == null and _quarter_from < INF:
+			_quarter_seconds += _run_clock - _quarter_from
+		_quarter_from = _run_clock if quarter != null else INF)
+	$Main/Pickups.focus_flower_collected.connect(func(amount: float) -> void: _flower_focus += amount)
+	$Main/ZonesQuarter.tamer_struck.connect(func(_damage: float) -> void: _burns.x += 1)
+	$Main/ZonesQuarter.monster_struck.connect(func(_who: int, _damage: float, _type: TypeData, _physical: bool) -> void: _burns.y += 1)
+	$Main/Horde.enemies_defeated_by.connect(func(_sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+		_burns.z += causes.count(Horde.KILL_OVER_TIME))
+	$Main/Horde.chain_struck.connect(func(links: PackedVector2Array, _type: TypeData) -> void: _jumps += links.size() / 2)
 	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
+		if drawn.quarter != null:
+			_log("QUARTO  %s %s: %s" % [drawn.quarter.display_name, drawn.quarter.side(), ", ".join(drawn.strongholds.filter(func(place: StrongholdData) -> bool: return drawn.quarter.has(place.center)).map(func(place: StrongholdData) -> String: return "%s (%d)" % [place.display_name, place.army]))])
 		if _event_every > 0.0:
 			for k: int in drawn.event_times.size():
 				drawn.event_times[k] = _event_every * (k + 1)
@@ -155,6 +205,12 @@ func _ready() -> void:
 			_event_count = show.count)
 	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
 	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
+		if event.kind == ZonesEventData.Kind.RARE:
+			_log("CREATURA RARA  vita rimasta %.2f, vicina per %.0f s, livelli %s" % [_events._show.life, _rare_seconds, _monster_level.values()])
+			_rare_seconds = 0.0
+		elif event.kind == ZonesEventData.Kind.COLOSSUS:
+			_log("COLOSSO  vita rimasta %.2f, vicino per %.0f s, restavano %.0f s, livelli %s" % [_events._show.life, _colossus_seconds, _events._show.left, _monster_level.values()])
+			_colossus_seconds = 0.0
 		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
 	_obstacles.ground_changed.connect(func(index: int, ground: ZonesGroundData, _life: float) -> void: _log("OSTACOLO  %s: %s a %.0f s" % [_place(index).display_name, ground.display_name, _run_clock]))
 	_obstacles.pair_struck.connect(func(_at: Vector2, _radius: float, _element: TypeData, _attack: AttackInfo) -> void: _log("OSTACOLO  reazione della coppia"))
@@ -219,7 +275,7 @@ func _ready() -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
 	$Main/ZonesGuard.guardian_called.connect(func(_index: int) -> void: _called_at = _run_clock)
 	$Main/ZonesGuard.guardian_fell.connect(func(index: int) -> void: _log("guardiano di %s: battuto in %.0f s" % [_place(index).display_name, _run_clock - _called_at]))
-	_war.fugitives_left.connect(func(targets: PackedInt32Array) -> void: _log("fuggiaschi: %d gruppi a %.0f s" % [targets.size(), _run_clock]))
+	_war.fugitives_left.connect(func(targets: PackedInt32Array, _each: int) -> void: _log("fuggiaschi: %d gruppi a %.0f s" % [targets.size(), _run_clock]))
 	_war.fugitives_stopped.connect(func(target: int) -> void:
 		_stopped += 1
 		_log("fuggiaschi per %s: fermati a %.0f s" % [_place(target).display_name, _run_clock]))
@@ -237,6 +293,10 @@ func _walk(delta: float, can_move: bool) -> void:
 	if _giant.is_fighting():
 		_focus_every = 0.0 if _giant.is_open() else 1000.0
 	_real += delta * _time.sim_speed
+	if _gift_levels > 0:
+		# Per misurare un evento come lo troverebbe chi gioca da qualche minuto.
+		$Main/MonsterLevels.on_levels_shared(_gift_levels)
+		_gift_levels = 0
 	if not can_move:
 		_release_moves()
 		return
@@ -362,14 +422,36 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	match show.event.kind:
 		ZonesEventData.Kind.MOON:
 			return usual
+		ZonesEventData.Kind.FOG:
+			if show.count > 0:
+				return usual
+			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
+				return _tamer_pos
+		ZonesEventData.Kind.MUSTER:
+			if show.fighting:
+				return usual
+			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
+				return _tamer_pos
+		ZonesEventData.Kind.WAR:
+			# Aspetta lì vicino, senza farsi vedere; poi ci gira in mezzo.
+			var from: Vector2 = show.at.direction_to(_tamer_pos)
+			if show.phase == ZonesEvents.Phase.CALLING or show.fighting:
+				if _tamer_pos.distance_to(show.at) < WAR_WAIT:
+					return show.at + from * WAR_WAIT
+			elif _tamer_pos.distance_to(show.at) < 14.0:
+				return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 		ZonesEventData.Kind.ASSAULT:
 			# Resta dov'è, girando in tondo.
 			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+		ZonesEventData.Kind.RARE:
+			return _rare_goal(show, delta)
 		ZonesEventData.Kind.THIEVES:
 			if show.phase == ZonesEvents.Phase.CALLING:
 				return usual
 			if not show.robbed:
 				return _tamer_pos
+	if show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer_pos.distance_to(show.at) < 20.0 and show.phase == ZonesEvents.Phase.RUNNING:
+		_colossus_seconds += delta * _sim_speed
 	_deal_wait -= delta
 	if _events._prompt and _deal_wait <= 0.0:
 		_deal_wait = 1.0
@@ -379,9 +461,30 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
 			_tap(KEY_1)
-	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER] and _tamer_pos.distance_to(show.at) < 14.0:
+	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM, ZonesEventData.Kind.COLOSSUS] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
+
+
+# La creatura rara: aspetta in sella dove passa, girandoci attorno per tenere lo slancio, e quando
+# arriva le corre accanto.
+func _rare_goal(show: ZonesEvents.Show, delta: float) -> Vector2:
+	if _ride.mounted() < 0:
+		_mount_wait -= delta
+		if _mount_wait <= 0.0:
+			_mount_wait = MOUNT_EVERY
+			_tap(KEY_1)
+	if show.phase == ZonesEvents.Phase.CALLING:
+		_rare_meet = show.at
+	var far: float = _tamer_pos.distance_to(show.at)
+	if show.phase == ZonesEvents.Phase.RUNNING and far < RARE_BESIDE:
+		_rare_seconds += delta * _sim_speed
+	if show.phase == ZonesEvents.Phase.RUNNING and far < RARE_CHASE:
+		# Va dove sarà quando la raggiunge; accanto, le resta poco davanti.
+		return show.at + show.from.direction_to(show.to) * clampf(far, RARE_BESIDE * 0.6, RARE_LEAD)
+	if _tamer_pos.distance_to(_rare_meet) > 12.0:
+		return _rare_meet
+	return _rare_meet + Vector2.from_angle((_tamer_pos - _rare_meet).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 
 
 # Con --event-only=N: sempre lo stesso evento, per misurarlo; chi vuole un cimelio ne ha due.
@@ -393,6 +496,9 @@ func _same_event(drawn: ZonesConfig) -> void:
 		copy.act = act
 		same.append(copy)
 	drawn.events = same
+	if _event_only == ZonesEventData.Kind.COLOSSUS:
+		# Una libera subito, la più vicina: se no non esce.
+		_war._free.call_deferred(0)
 	if _event_only in [ZonesEventData.Kind.TRADER, ZonesEventData.Kind.THIEVES]:
 		for n: int in 2:
 			_relics.take.call_deferred(drawn.relics[n])
@@ -501,6 +607,8 @@ func _report() -> void:
 		_log("ROCCAFORTE  " + line)
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
+	_log("TEMPORALE  sotto %.0f s, fulmini %d, sul domatore %d" % [_storm_under + (_run_clock - _storm_from if _storm_from < INF else 0.0), _storm_bolts, _storm_hits])
+	_log("QUARTO  dentro %.0f s; Focus dai fiori %.0f; scottature: domatore %d, mostri %d; caduti nel tempo %d; salti del Fulmine %d" % [_quarter_seconds + (_run_clock - _quarter_from if _quarter_from < INF else 0.0), _flower_focus, _burns.x, _burns.y, _burns.z, _jumps])
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
 

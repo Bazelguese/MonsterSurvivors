@@ -55,6 +55,7 @@ const POOLS: int = 9
 var _materials: Array[ShaderMaterial] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _clock: float = 0.0
+var _flash: float = 0.0
 var _sim_speed: float = 1.0
 var _tilt: float = 45.0
 var _turn: float = 0.0
@@ -88,6 +89,10 @@ func _ready() -> void:
 	for material: ShaderMaterial in _materials:
 		TerrainData.teach(terrain, material)
 		material.set_shader_parameter(&"half_side", arena.size * 0.5)
+		material.set_shader_parameter(&"storm", Vector4.ZERO)
+		material.set_shader_parameter(&"storm_flash", 0.0)
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"quarter_kind", -1)
 	roof.top_radius = 0.0
 	roof.bottom_radius = 1.0
 	roof.height = 1.0
@@ -134,6 +139,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_lay_rocks()
 	_plant_banners()
 	_tell_places()
+	_tell_quarter()
 
 
 func _process(delta: float) -> void:
@@ -144,6 +150,9 @@ func _process(delta: float) -> void:
 	for k: int in _reach.size():
 		if _freeing[k] == 1 and _reach[k] < WAVE_END:
 			_reach[k] = grown(_reach[k], delta)
+			moved = true
+		elif _freeing[k] == 2 and _reach[k] > 0.0:
+			_reach[k] = maxf(_reach[k] - delta * WAVE_SPEED.y, 0.0)
 			moved = true
 	for k: int in _spread:
 		if _spread[k] < WAVE_END:
@@ -169,9 +178,59 @@ func changed_reach(index: int) -> float:
 	return _spread.get(index, 0.0)
 
 
+## Da collegare al segnale flames_moved di ZonesQuarter (null = niente più fuoco).
+func on_flames_moved(fire: ZonesFire) -> void:
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"fire_lines", fire.lines if fire != null else Vector3.ONE * -1000.0)
+		if fire != null:
+			material.set_shader_parameter(&"fire_road", Vector4(fire.way.x, fire.way.y, fire.from, fire.length))
+			material.set_shader_parameter(&"fire_look", Vector2(fire.depth, fire.quarter.chance))
+
+
+# Il quarto che cambia: solo terra e piante.
+func _tell_quarter() -> void:
+	var quarter: ZonesQuarterData = config.quarter
+	if quarter == null:
+		return
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"quarter_kind", quarter.kind)
+		# Dove è il bordo della mappa il quarto non finisce.
+		var far: float = arena.size
+		material.set_shader_parameter(&"quarter_area", Vector4(quarter.area.position.x if quarter.area.position.x > -ZonesQuarterData.EDGE else -far, quarter.area.position.y if quarter.area.position.y > -ZonesQuarterData.EDGE else -far,
+				quarter.area.end.x if quarter.area.end.x < ZonesQuarterData.EDGE else far, quarter.area.end.y if quarter.area.end.y < ZonesQuarterData.EDGE else far))
+		material.set_shader_parameter(&"quarter_soil", quarter.soil)
+		material.set_shader_parameter(&"quarter_low", quarter.low)
+		material.set_shader_parameter(&"quarter_high", quarter.high)
+		material.set_shader_parameter(&"quarter_glow", quarter.glow)
+		material.set_shader_parameter(&"quarter_leaf_low", quarter.leaf_low)
+		material.set_shader_parameter(&"quarter_leaf_high", quarter.leaf_high)
+
+
+## Da collegare al segnale storm_moved di ZonesStorm: l'ombra delle nuvole.
+func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
+	var at: Vector4 = Vector4(center.x, center.y, radius, strength) if strength > 0.0 else Vector4.ZERO
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"storm", at)
+
+
+## Da collegare al segnale flash_changed di ZonesStormView.
+func on_flash_changed(light: float) -> void:
+	if light == _flash:
+		return
+	_flash = light
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"storm_flash", light)
+
+
 ## Da collegare al segnale stronghold_freed di ZonesWar.
 func on_stronghold_freed(index: int) -> void:
 	_freeing[index] = 1
+
+
+## Da collegare al segnale stronghold_retaken di ZonesWar: il verde si ritira e gli stendardi tornano.
+func on_stronghold_retaken(index: int, _size: int) -> void:
+	_freeing[index] = 2
+	_reach[index] = minf(_reach[index], config.strongholds[index].half_length() * 1.5)
 
 
 ## Da collegare al segnale sim_speed_changed del Tempo: vento, acqua e nuvole.

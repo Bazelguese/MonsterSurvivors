@@ -752,11 +752,18 @@ func _ready() -> void:
 	layer_floats.resize(MAX_SPRITE_LAYERS + 1)
 	for data: EnemyData in enemy_types:
 		var texture: Texture2D = data.draw_sprite()
-		if texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
-			layer_floats[sprite_images.size()] = 1.0 if data.is_floating() else 0.0
+		# Due specie con lo stesso disegno se lo dividono: i posti nella pila sono pochi.
+		var floats: float = 1.0 if data.is_floating() else 0.0
+		var layer: int = sprite_textures.find(texture)
+		if layer >= 0 and layer_floats[layer] != floats:
+			layer = -1
+		if layer < 0 and texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			layer = sprite_images.size()
+			layer_floats[layer] = floats
 			sprite_images.append(_sprite_image(texture))
 			sprite_textures.append(texture)
-			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
+		if layer >= 0:
+			var code: float = (layer + 1) * SPRITE_LAYER_STEP
 			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
 			_type_colors.append(tint)
 			_ring_colors.append(tint)
@@ -1103,11 +1110,14 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 	var avoid_bit: int = _state_bit(avoid.element_state) if avoid != null else 0
 	var clean: Vector2 = NO_ENEMY
 	var clean_sq: float = best_sq
+	var spares: bool = not _spared.is_empty()
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		# Passo M33a: chi è innestato combatte per la squadra, i mostri non lo mirano.
 		if _m33a_on and _graft_left[i] > 0.0:
+			continue
+		if spares and _spared[i] == 1:
 			continue
 		var dist_sq: float = _pos[i].distance_squared_to(point)
 		if dist_sq < min_sq:
@@ -2794,6 +2804,8 @@ func on_zones_changed(_around_radius: float, _field: PackedVector2Array, outer: 
 # Chi ha un posto suo dove andare invece che dal domatore (1), e quale. Vuoti in
 # partita: li riempie solo l'orda della prova della brughiera (ZonesHorde).
 var _guided: PackedByteArray = PackedByteArray()
+# Chi i mostri non mirano da soli (1): vuoto nel gioco, lo riempie ZonesHorde (la guerra fra corrotti).
+var _spared: PackedByteArray = PackedByteArray()
 var _guides: PackedVector2Array = PackedVector2Array()
 
 

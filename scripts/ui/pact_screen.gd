@@ -35,13 +35,15 @@ signal slot_picked(slot: int)
 ## Le mosse d'inizio scelte per la creatura che arriva (nell'ordine del suo
 ## gruppo d'inizio): il patto è fatto.
 signal moves_picked(moves: Array[TechniqueData])
+## La passiva scelta (posto nell'elenco), per una creatura rara.
+signal passive_picked(index: int)
 ## Dalla scelta del mostro torna alle offerte; dalla scelta delle mosse, alla
 ## scelta del mostro.
 signal back_requested
 ## Il giocatore rifiuta il patto.
 signal declined
 
-enum Page { NONE, OFFERS, REPLACEMENT, MOVES }
+enum Page { NONE, OFFERS, REPLACEMENT, MOVES, PASSIVES }
 
 ## Il colore d'oro della veste: le offerte, e chi non ha un elemento.
 const GOLD: Color = Color(1.0, 0.8, 0.3)
@@ -57,6 +59,7 @@ const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livel
 ## Con posto in riserva, e a riserva piena, sotto la creatura nella pagina delle offerte.
 const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
 const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
+const KEEP_TEXT: String = "A ogni evoluzione potrai tenerla."
 const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
 const MOVES_TEXT: String = "Le altre mosse le potrà imparare salendo di livello o con le carte."
 ## Col conto delle gemme perse la frase sul poster ha una riga in più (pixel).
@@ -128,6 +131,8 @@ var _keys: Dictionary[TypeData, String] = {}
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _card_monsters: PackedInt32Array = PackedInt32Array()
+# Le passive della creatura rara, nell'ordine delle fasce.
+var _passive_choices: Array[PassiveData] = []
 # I testi di adesso (per le prove; a schermo stanno su poster, titolo e fasce).
 var _creature_text: String = ""
 var _moves_title_text: String = ""
@@ -235,6 +240,58 @@ func on_replacement_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData)
 	_place_cards()
 	_highlight = -1
 	_show_monster(0)
+
+
+## Da collegare al segnale passives_asked del sistema Patto (solo per una creatura rara): tutte le
+## passive della sua linea, una fascia bassa per una.
+func on_passives_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, passives: Array[PassiveData]) -> void:
+	_kind = kind
+	_passive_choices = passives
+	_clear_cards()
+	_count = passives.size()
+	for k: int in _count:
+		var facts: ChoiceFacts = ChoiceFacts.new()
+		facts.tag = "Stadio %d" % (_stage_of(passives[k]) + 1)
+		facts.who = _late_text(passives[k])
+		facts.title = passives[k].display_name
+		facts.sentence = passives[k].description
+		var card: ChoiceRibbon = ChoiceRibbon.new()
+		card.ribbon_width = SLOT_WIDTH
+		card.compact = true
+		card.slim = true
+		card.setup(str(k + 1), _element_color(kind.monster), null, facts, k * CARD_STAGGER)
+		card.pressed.connect(func() -> void: _pick(k))
+		card.mouse_entered.connect(func() -> void: _show_passive(k))
+		_add_card(card, " | ".join(PackedStringArray(["[%d]" % (k + 1), facts.title, facts.tag, facts.sentence, facts.who])))
+	_back_button.setup(back_key(), "Indietro")
+	_show_page(Page.PASSIVES)
+	_header.announce("Quale passiva?", "%s · è una creatura rara: scegli fra tutte quelle di %s" % [offer.display_name if offer != null else "", kind.monster.name_at(0)], false, 130, _back_button.size.x)
+	_place_cards()
+	_highlight = -1
+	_show_passive(0)
+
+
+# In evidenza una passiva: accesa la sua fascia, sul poster la frase intera.
+func _show_passive(index: int) -> void:
+	if _page != Page.PASSIVES or index == _highlight:
+		return
+	_highlight = index
+	_light(index)
+	var passive: PassiveData = _passive_choices[index]
+	var late: String = _late_text(passive)
+	_show_creature("con %s" % passive.display_name, "%s: %s\n%s" % [passive.display_name, passive.description, KEEP_TEXT if late == "" else "%s. %s" % [late, KEEP_TEXT]], false)
+
+
+func _stage_of(passive: PassiveData) -> int:
+	for stage: int in _kind.monster.stages.size():
+		if _kind.monster.passives_at(stage).has(passive):
+			return stage
+	return 0
+
+
+# Alcune da piccolo non fanno ancora niente: si dice da quando.
+func _late_text(passive: PassiveData) -> String:
+	return "Fa effetto dallo stadio %d" % passive.works_from_stage if passive.works_from_stage > 1 else ""
 
 
 ## Da collegare al segnale room_changed della riserva.
@@ -382,7 +439,7 @@ func on_all_out_charge_changed(charge: float, _maximum: float, _next_multiplier:
 	_all_out_charge = charge
 
 
-## Per le prove: la pagina aperta ("offerte", "mostri", "mosse" o "").
+## Per le prove: la pagina aperta ("offerte", "passive", "mostri", "mosse" o "").
 func shown_page() -> String:
 	match _page:
 		Page.OFFERS:
@@ -391,6 +448,8 @@ func shown_page() -> String:
 			return "mostri"
 		Page.MOVES:
 			return "mosse"
+		Page.PASSIVES:
+			return "passive"
 	return ""
 
 
@@ -506,6 +565,8 @@ func _pick(index: int) -> void:
 		offer_picked.emit(index)
 	elif _page == Page.REPLACEMENT:
 		slot_picked.emit(_card_monsters[index])
+	elif _page == Page.PASSIVES:
+		passive_picked.emit(index)
 
 
 func _leave() -> void:
@@ -513,7 +574,7 @@ func _leave() -> void:
 		return
 	if _page == Page.OFFERS:
 		declined.emit()
-	elif _page == Page.REPLACEMENT or _page == Page.MOVES:
+	elif _page in [Page.REPLACEMENT, Page.MOVES, Page.PASSIVES]:
 		back_requested.emit()
 
 
@@ -574,7 +635,7 @@ func _refresh_moves() -> void:
 func _show_page(page: Page) -> void:
 	_page = page
 	_decline_button.visible = page == Page.OFFERS
-	_back_button.visible = page == Page.REPLACEMENT
+	_back_button.visible = page in [Page.REPLACEMENT, Page.PASSIVES]
 	_moves_back_button.visible = page == Page.MOVES
 	_confirm_button.visible = page == Page.MOVES
 	_screen.visible = true
