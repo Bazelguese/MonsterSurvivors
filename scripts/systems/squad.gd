@@ -4746,9 +4746,14 @@ func _apply_sprite(i: int) -> void:
 
 # Decide se il mostro i è sotto terra in questo frame: durante la Trivella sì;
 # col movimento UNDERGROUND_EDGE, quando si sposta nella sua zona; fermo, o
-# tenuto fermo da una tecnica in coda, no. A gioco fermo resta com'è.
+# tenuto fermo da una tecnica in coda, no; in salto oltre un ostacolo nemmeno. A gioco
+# fermo resta com'è.
 func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_delta: float) -> void:
 	if sim_delta <= 0.0:
+		return
+	if _obstacle_leap[i] == 1:
+		# In aria sopra un ostacolo si vede, ma non è una riemersione: non vale niente.
+		_set_underground(i, false, world, true)
 		return
 	var under: bool = false
 	if _held[i] == 1:
@@ -4775,7 +4780,8 @@ func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_del
 
 # Manda il mostro i sotto terra o lo fa riemergere in world. Sotto terra non si
 # vede (solo la terra smossa). Riemersione: quando esce fa uno Spuntone attorno a sé.
-func _set_underground(i: int, under: bool, world: Vector2) -> void:
+# Con quiet esce e basta: né Spuntone, né un punto per l'obiettivo.
+func _set_underground(i: int, under: bool, world: Vector2, quiet: bool = false) -> void:
 	if under == (_underground[i] == 1):
 		return
 	_underground[i] = 1 if under else 0
@@ -4790,6 +4796,8 @@ func _set_underground(i: int, under: bool, world: Vector2) -> void:
 	if maximum > 0.0 and _burrow_charge_shown[i] != _burrow_charge[i]:
 		_burrow_charge_shown[i] = _burrow_charge[i]
 		burrow_charge_changed.emit(i, _burrow_charge[i], maximum)
+	if quiet:
+		return
 	if maximum > 0.0 and _burrow_charge[i] >= maximum and _burrow_full_counted[i] == 0 and not _run_over:
 		_burrow_full_counted[i] = 1
 		burrow_full_surfaced.emit(i)

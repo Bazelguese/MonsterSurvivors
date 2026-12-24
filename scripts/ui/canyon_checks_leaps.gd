@@ -3,11 +3,11 @@ extends RefCounted
 ## Controlli del passo K3a di docs/PIANO_CANYON.md: nessun balzo passa dentro la pietra. I
 ## tre archi (il salto oltre un ostacolo, il balzo del lemure seduto, il balzo di una mossa)
 ## stanno sopra le rocce che hanno sulla strada, e dove non ce ne sono restano quelli di
-## sempre.
+## sempre. E la talpa, saltando un ostacolo, si vede e non ci guadagna niente.
 ## Li lancia CanyonChecksMoves.run, che lascia la squadra da sola e senza chi la ascolta.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 8
+const CHECKS: int = 9
 ## Di sbieco: gradi dalla perpendicolare alla roccia.
 const LEANS: Array[float] = [0.0, 45.0, -45.0]
 ## La parete è lunga: la si salta in tanti punti.
@@ -112,6 +112,7 @@ static func run(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
 	await _no_speed_check(test, squad, shape)
 	await _sit_check(test, squad, shape)
 	await _move_checks(test, squad, shape)
+	await _mole_check(test, squad, shape)
 
 
 # Il salto oltre la parete bassa e ogni masso, nei due versi, dritto e di sbieco.
@@ -241,6 +242,69 @@ static func _move_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) ->
 			late.append("%d fotogrammi invece di %d" % [flight.at.size(), frames])
 	test._check("il balzo di una mossa passa sopra la pietra, senza strappi", seen.clear() and seen.jerky == 0, "%d con uno strappo; %s" % [seen.jerky, seen.told()])
 	test._check("e atterra quando atterrava", seen.leaps > 0 and late.is_empty(), "%s %s" % [lasted, "; ".join(late)])
+
+
+# La talpa con Riemersione e la carica piena salta un ostacolo: in volo si vede, e il salto
+# non le dà né lo Spuntone né un punto per l'obiettivo. Atterrata torna sotto, e alla prima
+# fermata vera esce come sempre.
+static func _mole_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	# Dallo stadio 2 ha la carica sotto terra.
+	CanyonChecksSquad._put_line(squad, 0, load(CanyonChecksSquad.LINES % "talpa_geode") as MonsterData, 1)
+	var resurface: PassiveData = CanyonChecksMoves._passive_of("talpa_geode", PassiveData.Effect.RESURFACE)
+	var told: Dictionary[String, int] = {"spuntoni": 0, "obiettivo": 0}
+	var under: Array[bool] = []
+	var spike: Callable = func(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, _attack: AttackInfo) -> void: told["spuntoni"] += 1
+	var count: Callable = func(_monster: int) -> void: told["obiettivo"] += 1
+	var note: Callable = func(_monster: int, below: bool, _at: Vector2) -> void: under.append(below)
+	squad.base_area_attack_fired.connect(spike)
+	squad.burrow_full_surfaced.connect(count)
+	squad.burrow_changed.connect(note)
+	var good: int = 0
+	var worst := PackedStringArray()
+	var spots: PackedVector2Array = CanyonChecksMoves._spots(shape)
+	for spot: Vector2 in spots:
+		squad.set_passive(0, resurface)
+		var from: Vector2 = shape.nearest_free(spot, false)
+		var to: Vector2 = spot + from.direction_to(spot) * CanyonChecksSquad.ENEMY_AWAY
+		await CanyonChecksMoves._stand(test, squad, 0, from)
+		squad._set_underground(0, false, from)
+		# Il suo posto è di là, e ha già aspettato: sta camminando sotto terra.
+		squad._offsets[0] = to - squad._tamer_pos
+		squad._away_seconds[0] = squad.config.obstacle_leap_wait_seconds
+		squad._set_underground(0, true, from)
+		squad._burrow_charge[0] = squad._burrow_max(0)
+		squad._burrow_full_counted[0] = 0
+		told["spuntoni"] = 0
+		told["obiettivo"] = 0
+		under.clear()
+		var hidden: int = 0
+		var flown: int = 0
+		var limit: float = test._clock + LIMIT
+		while (flown == 0 or squad._obstacle_leap[0] == 1) and test._clock < limit:
+			await CanyonChecksSquad._frame(test)
+			if squad._obstacle_leap[0] == 1:
+				flown += 1
+				hidden += int(not squad._views[0].visible)
+		var gained: String = "%s" % told
+		var quiet: bool = told["spuntoni"] == 0 and told["obiettivo"] == 0 and under == ([false] as Array[bool])
+		# Riprende a girare: torna sotto, sempre in silenzio.
+		while squad._underground[0] == 0 and test._clock < limit:
+			await CanyonChecksSquad._frame(test)
+		quiet = quiet and squad._underground[0] == 1 and told["spuntoni"] == 0 and told["obiettivo"] == 0
+		# E una fermata vera vale come sempre, una volta sola.
+		squad._held[0] = 1
+		squad._hold_position[0] = squad._world_positions[0]
+		await CanyonChecksSquad._frame(test)
+		squad._held[0] = 0
+		var normal: bool = told["spuntoni"] == 1 and told["obiettivo"] == 1 and under == ([false, true, false] as Array[bool])
+		good += int(flown > 0 and hidden == 0 and quiet and normal)
+		if flown == 0 or hidden > 0 or not quiet or not normal:
+			worst.append("%s: in volo %d fotogrammi, %d nascosta, in volo %s, alla fermata %s, sotto %s" % [spot, flown, hidden, gained, told, under])
+	squad.base_area_attack_fired.disconnect(spike)
+	squad.burrow_full_surfaced.disconnect(count)
+	squad.burrow_changed.disconnect(note)
+	test._check("la talpa che salta un ostacolo si vede, e il salto non le dà niente", resurface != null and not spots.is_empty() and good == spots.size(),
+			"%d su %d %s" % [good, spots.size(), "; ".join(worst)])
 
 
 # --- Aiuti ------------------------------------------------------------------------
