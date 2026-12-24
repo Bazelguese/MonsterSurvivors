@@ -152,6 +152,11 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
         views += [swiped, *_passage(views[0], swiped, steps)]
     # Il Focus riaperto subito dopo la raffica: dall'ultimo colpo la camera va dritta sul mostro
     # scelto. Nel Focus lo sguardo e' libero, quindi lungo la strada si conta libero.
+    # Gli altri due passaggi possibili non hanno viste loro. Dalla raffica alla mira (46 gradi):
+    # alle stesse distanze sta sempre piu' in alto e piu' inclinata del mouse dopo la raffica e
+    # dopo la mira, che si guardano gia'. Dalla rincorsa al Focus non si va: se la mossa si perde
+    # prima di partire il Focus si riapre dopo focus_reopen_delay (0,9 s), quando la sosta della
+    # raffica (burst_hold_seconds, 0,55 s) e' finita e la camera e' gia' verso la vista normale.
     far = max((view for view in views if view.name == "raffica"), key=lambda view: view.distance)
     focus = next(view for view in views if view.name == "focus")
     return views + _passage(replace(far, kept=0.0), focus, steps)

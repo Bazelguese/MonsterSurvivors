@@ -52,7 +52,7 @@ const FRAMED_LAG: float = 0.1
 ## Quanti controlli fa ogni caso: la situazione, cosa si vede della coda, la
 ## telecamera, le carte. In più, alla fine, uno solo sugli errori di script.
 const CHECKS_PER_CASE: int = 4
-const CHECKS_OF: Dictionary[String, int] = {"reopen": 13}  # chi ne fa di più o di meno
+const CHECKS_OF: Dictionary[String, int] = {"reopen": 16}  # chi ne fa di più o di meno
 const CHECKS_AT_END: int = 1
 
 
@@ -337,6 +337,19 @@ func _case_reopen() -> void:
 	await _close()
 	var launched: bool = await _within(func() -> bool: return _launches.size() == 2, WAIT_SECONDS)
 	await _outcome("la mossa confermata nel Focus riaperto", launched and _modes.has(CameraRig.Mode.BURST))
+	# La stessa mossa, ma il Focus si richiude mentre la telecamera è ancora sull'ultimo colpo:
+	# da una raffica si passa dritti all'altra.
+	await _reopen(REOPENED[0])
+	await _aim_soon(SKYBOLT, _at(-4.0))
+	_click()
+	await _frames(2)
+	var still: bool = _rig.mode() == CameraRig.Mode.BURST and _squad._queue_slots.size() == 1
+	_modes.clear()
+	await _close()
+	launched = await _within(func() -> bool: return _launches.size() == 2, WAIT_SECONDS)
+	_check(still and launched and _modes.is_empty() and _rig.mode() == CameraRig.Mode.BURST and _rig._shots.size() == 1 and _rig._launched == 1,
+			"il Focus riaperto e richiuso con una mossa in coda, dentro la raffica: la telecamera segue il colpo nuovo senza uscirne", "cambi %s; %s" % [_modes, _state()])
+	await _outcome("la raffica attaccata alla raffica")
 	# Riaperto e richiuso senza scegliere niente.
 	await _reopen(REOPENED[0])
 	await _frames(3)

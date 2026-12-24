@@ -48,7 +48,7 @@ const DESCENT: int = 40
 const RANDOM_FRAMES: int = 4000
 const SEED: int = 7
 ## Le situazioni che devono capitare in quei confronti (_situations).
-const SITUATIONS: int = 10
+const SITUATIONS: int = 11
 ## Il margine dal terreno con cui si prova la telecamera di sempre.
 const WIDE_MARGIN: float = 4.0
 ## In campo aperto: a tanto dalle rocce e dal bordo.
@@ -59,6 +59,11 @@ const SETTLE_SECONDS: float = 1.5
 ## Di quanto il punto guardato può passare il bordo nel mezzo di un passaggio (unità): si è
 ## misurato 0,165, con metà in più.
 const CUT_CORNER: float = 0.25
+## E tornando dalla raffica alla vista classica, dritta dall'area al domatore: misurato 0,608, con
+## metà in più, col domatore accanto a chi lancia e un colpo lungo 14. Lo sguardo lì non si tiene
+## dentro il bordo, apposta: più il colpo cade lontano dal domatore, più la linea può tagliare.
+const RETURN_CORNER: float = 0.9
+const PASSAGES: Array[String] = ["classica-mira", "mira-carica", "carica-area", "area-classica"]
 const REACH: float = 9.0
 const CURSOR_PIXELS: float = 2.0
 const SAME: float = 0.002
@@ -407,8 +412,10 @@ static func _open_checks(test: CanyonGameTest, shape: MapShape) -> void:
 
 
 # Senza forma, o con una forma senza la tabella, la telecamera è quella di prima del passo
-# K3b (CameraBeforeRocks), numero per numero e segnale per segnale: le stesse cose a caso, a
-# tutte e due, girando per tutto il campo, con quello che le chiede la brughiera; poi senza la telecamera del giocatore, come nelle altre scene di prova.
+# K3b (CameraBeforeRocks), numero per numero e segnale per segnale (tutti e sei): le stesse cose
+# a caso, a tutte e due, girando per tutto il campo, con quello che le chiede la brughiera. Poi
+# senza la telecamera del giocatore, come nelle altre scene di prova: lì non si alza nemmeno con
+# la mappa intera.
 static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var bare: MapShape = shape.duplicate()
 	bare.eye_floor_image = null
@@ -418,7 +425,7 @@ static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var counts: Array[int] = [0, 0, 0]  # fotogrammi, diversi, segnali
 	var met: Dictionary[String, int] = {}
 	var silent: bool = false
-	for given: Array in [[null, free], [bare, free], [null, null]]:
+	for given: Array in [[null, free], [bare, free], [null, null], [shape, null]]:
 		var cameras: Array[CameraRig] = [CameraRig.new(), CameraBeforeRocks.new()]
 		var said: Array[Array] = [[], []]
 		for k: int in cameras.size():
@@ -429,6 +436,7 @@ static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
 			rig.map_shape = given[0]
 			for heard: Signal in [rig.tilt_changed, rig.turn_changed, rig.view_mode_changed, rig.travel_requested, rig.ground_view_changed]:
 				heard.connect(func(value: Variant) -> void: said[k].append([heard.get_name(), value]))
+			rig.shot_framed.connect(func(points: PackedVector2Array, pad: float) -> void: said[k].append([points, pad]))
 			test.add_child(rig)
 			rig.set_process(false)
 			rig.on_techniques_ready([CanyonChecksMoves.RAILSHOT] as Array[TechniqueData], [] as Array[MonsterData], PackedInt32Array([0]))
@@ -454,7 +462,7 @@ static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
 		for rig: CameraRig in cameras:
 			rig.free()
 	var all_met: bool = met.size() == SITUATIONS and met.values().min() > RANDOM_FRAMES / 100
-	test._check("senza mappa, o senza la tabella, è la telecamera di prima, numero per numero in ogni vista", counts[1] == 0 and all_met and not silent,
+	test._check("senza mappa, senza la tabella o senza la telecamera del giocatore, è la telecamera di prima, numero per numero in ogni vista", counts[1] == 0 and all_met and not silent,
 			"%d fotogrammi, %d diversi, %d segnali; %s" % [counts[0], counts[1], counts[2], met])
 
 
@@ -494,6 +502,8 @@ static func _happen(rig: CameraRig, what: int, at: Vector2, way: Vector2, share:
 			rig.on_rush_called(Vector2.INF, 0.0, 0.0)
 		21:
 			rig.on_shaken(share)
+		22:
+			rig.on_widened_changed(1.0 + share)
 
 
 # In che situazioni è adesso una telecamera (SITUATIONS in tutto).
@@ -504,6 +514,8 @@ static func _situations(rig: CameraRig) -> PackedStringArray:
 			out.append("classica" if rig._shared == Vector2.INF else "col gigante")
 			if rig._pull != 1.0 and rig._shared == Vector2.INF:
 				out.append("in sella")
+			if rig._widen != 1.0 and rig._shared == Vector2.INF:
+				out.append("vicino al Colosso")
 		CameraRig.Mode.FOCUS:
 			out.append("mira" if rig._reach > 0.0 else "Focus")
 		CameraRig.Mode.BURST:
@@ -573,18 +585,23 @@ static func _far_from_rocks(shape: MapShape, at: Vector2) -> bool:
 
 # --- Dentro il bordo -----------------------------------------------------------------
 
-# Contro il bordo, in otto versi, mirando e poi con un colpo lungo la linea: dove la telecamera
-# va e dove si ferma, il punto guardato non sta mai oltre la linea su cui ci si ferma. Nel mezzo
-# di un passaggio può tagliare per un attimo una rientranza del bordo, di poco (CUT_CORNER). La
-# gemella senza mappa dice che prima ci andava.
+# Contro il bordo, in otto versi, tutto il giro senza stacchi: classica, mira, carica, area di un
+# colpo lungo la linea, ritorno. Mirando e nella raffica, dove la telecamera va e dove si ferma, il
+# punto guardato non sta mai oltre la linea su cui ci si ferma; la gemella senza mappa dice che
+# prima ci andava. Nel mezzo di un passaggio può tagliare per un attimo una rientranza del bordo:
+# poco andando verso mira e raffica (CUT_CORNER), di più nel ritorno, che è una linea dritta
+# dall'area al domatore (RETURN_CORNER). Il Focus sulla lista non c'è: lì lo sguardo è libero.
 static func _inside_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var cameras: Array[CameraRig] = [_camera(test, shape, test._terrain), _camera(test, null, test._terrain)]
 	var out: Array[float] = [0.0, 0.0]
-	var views: Array[int] = [0, 0]  # mira, raffica: quante volte senza mappa si guarda fuori
-	var crossing: Array[float] = [0.0]  # quanto sta fuori, al più, in un passaggio
+	var passed: Dictionary[String, int] = {}  # per passaggio: i fotogrammi in cui senza mappa si va fuori
+	var crossing: Dictionary[String, float] = {}  # e quanto sta fuori, al più, nel mezzo
+	for passage: String in PASSAGES:
+		passed[passage] = 0
+		crossing[passage] = 0.0
 	var line: PackedVector2Array = shape.stop_line()
 	var move: TechniqueData = CanyonChecksMoves.RAILSHOT
-	var measure: Callable = func(kind: int) -> void:
+	var measure: Callable = func(passage: String) -> void:
 		for k: int in cameras.size():
 			var target: Vector2 = cameras[k]._tamer + (cameras[k]._target()[0] as Vector2)
 			var shown: Vector2 = cameras[k]._tamer + cameras[k]._offset
@@ -593,9 +610,11 @@ static func _inside_check(test: CanyonGameTest, shape: MapShape) -> void:
 			if shown.distance_to(target) < CameraRig.SNAP_DISTANCE:
 				far = maxf(far, beyond)
 			elif k == 0:
-				crossing[0] = maxf(crossing[0], beyond)
+				crossing[passage] = maxf(crossing[passage], beyond)
 			out[k] = maxf(out[k], far)
-			views[kind] += int(k == 1 and far > CanyonChecksAim.ON_LINE)
+			passed[passage] += int(k == 1 and far > CanyonChecksAim.ON_LINE)
+	var rounds: int = 0
+	var back: int = 0  # giri finiti fermi sul domatore, nella vista classica
 	for k: int in range(0, line.size() - 1, 12):
 		var at: Vector2 = shape.nearest_inside(line[k])
 		var goal: Vector2 = shape.nearest_inside(at + line[k].direction_to(line[k + 1]) * move.attack_range)
@@ -603,25 +622,31 @@ static func _inside_check(test: CanyonGameTest, shape: MapShape) -> void:
 			for rig: CameraRig in cameras:
 				_face(rig, 360.0 / VIEWS * view)
 				_stand(rig, at)
-				rig.on_spotlight_changed(0, REACH)
 				rig._snap = true
 				rig._process(FRAME)
-			measure.call(0)
+				rig.on_spotlight_changed(0, REACH)
+			_play(cameras, 1.2, measure.bind(PASSAGES[0]))
 			for rig: CameraRig in cameras:
 				_load_burst(rig, move, at, at, goal)
 				rig.on_spotlight_changed(-1, 0.0)
-			_play(cameras, 0.5, measure.bind(1))
+			_play(cameras, 0.5, measure.bind(PASSAGES[1]))
 			for rig: CameraRig in cameras:
 				rig.on_technique_launched(0, move, at, at, goal)
-			_play(cameras, 0.8, measure.bind(1))
+			_play(cameras, 0.8, measure.bind(PASSAGES[2]))
+			# La coda è vuota: la sosta, poi la telecamera torna da sola.
 			for rig: CameraRig in cameras:
 				rig.on_technique_queue_changed(PackedInt32Array())
-				rig._set_mode(CameraRig.Mode.CLASSIC)
+			_play(cameras, cameras[0].config.burst_hold_seconds + 2.5, measure.bind(PASSAGES[3]))
+			rounds += 1
+			back += int(cameras[0].mode() == CameraRig.Mode.CLASSIC and cameras[0]._offset == Vector2.ZERO)
 	for rig: CameraRig in cameras:
 		rig.free()
-	test._check("mirando e nella raffica la telecamera non va a guardare, e non si ferma a guardare, oltre la linea su cui ci si ferma", out[0] <= CanyonChecksAim.ON_LINE and views[0] > 0 and views[1] > 0,
-			"fuori al più %.4f; senza mappa %.2f, in %d mire e %d fotogrammi di raffica" % [out[0], out[1], views[0], views[1]])
-	test._check("e nei passaggi fra una vista e l'altra la passa al più di poco, per un attimo", crossing[0] <= CUT_CORNER, "al più %.3f" % crossing[0])
+	test._check("mirando e nella raffica la telecamera non va a guardare, e non si ferma a guardare, oltre la linea su cui ci si ferma",
+			out[0] <= CanyonChecksAim.ON_LINE and passed[PASSAGES[0]] > 0 and passed[PASSAGES[1]] + passed[PASSAGES[2]] > 0,
+			"fuori al più %.4f; senza mappa %.2f; fotogrammi in cui senza mappa va fuori: %s" % [out[0], out[1], passed])
+	var into: float = maxf(crossing[PASSAGES[0]], maxf(crossing[PASSAGES[1]], crossing[PASSAGES[2]]))
+	test._check("col domatore accanto a chi lancia, nei passaggi verso mira, carica e area la passa al più di %.2f, e nel ritorno dalla raffica al più di %.2f" % [CUT_CORNER, RETURN_CORNER],
+			into <= CUT_CORNER and crossing[PASSAGES[3]] <= RETURN_CORNER and back == rounds, "%s; tornate %d su %d" % [crossing, back, rounds])
 
 
 # --- Una mappa fatta a mano ----------------------------------------------------------
