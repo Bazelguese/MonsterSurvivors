@@ -4459,5 +4459,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Ha scelto di fare prima K3b e poi K4**, e con le domande a scelta ha deciso: lo sguardo resta sul mostro quando la telecamera si alza; lo scatto col mouse si toglie senza toccare il contorno; sagome solo per domatore e mostri; il Focus riaperto subito dopo una raffica si sistema in K3b.
 - Ha detto che una funzione simile gli sembrava già nella brughiera. Cercato nel codice: lì non ci sono né la telecamera che sale sopra un ostacolo né le sagome; c'è la telecamera che si allontana in sella e inquadra il gigante, e le costruzioni tenute basse e di lato. Gli ho chiesto dove l'ha vista.
 - **Scritto il piano di K3b**, `docs/superpowers/plans/2026-12-24-canyon-k3b-telecamera-sagome.md`: sette compiti. La telecamera sta sopra una tabella nuova del forno, il "pavimento dell'occhio" (il tetto con una falda, così non ha gradini); le sagome compaiono dove qualcosa copre la figura e la tabella del tetto dice che è la mappa, così non serve toccare gli shader di nemici ed evocati.
-- Aperto: l'approvazione del piano; il giudizio di Davide sul resto di K3a (salto, distanze, le tre domande).
-
+- **Davide ha approvato il piano lo stesso giorno** ("Approvo il piano K3b"), con le sue sette proposte. Si costruisce un compito alla volta, ognuno col suo revisore.
+- Aperto: il giudizio di Davide sul resto di K3a (salto, distanze, le tre domande).
