@@ -1,7 +1,7 @@
 class_name ZonesTrip
 extends Node
 ## Il viaggio intero della prova sulla brughiera, coi tasti: si apre la brughiera vera,
-## si liberano due roccaforti, si entra nella tana, si apre il duello col boss alla
+## si liberano due roccaforti, si entra nella tana, si fa cadere il gigante, si apre il duello col boss alla
 ## forza di partenza, si esce e ci si ritrova nella brughiera con la stessa squadra. Sta alla
 ## radice, così resta viva quando le scene cambiano: lo lancia ZonesChecks (--only=trip).
 
@@ -36,6 +36,11 @@ func _go() -> void:
 	await _key(KEY_E)
 	await _frames(40)
 	await _key(KEY_1)
+	var giant: ZonesGiant = game.get_node("ZonesGiant")
+	await _until(func() -> bool: return giant.is_fighting())
+	_check("nella tana si affronta il gigante", giant.is_fighting())
+	giant._begin(ZonesGiant.Phase.STUCK, 3.0)
+	giant._fall()
 	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_node("BossDuel"))
 	await _frames(10)
 	var opened: bool = get_tree().current_scene.has_node("BossDuel")
@@ -43,6 +48,7 @@ func _go() -> void:
 	if opened:
 		var duel: DuelSystem = get_tree().current_scene.get_node("BossDuel/DuelSystem")
 		_check("il boss ha la vita di chi entra presto", duel._boss_max_hp == roundi(duel.boss.max_hp * config.boss_life.x), "%d" % duel._boss_max_hp)
+		_check("e comincia a terra", duel._down and duel._setup.boss_starts_down)
 		_check("con la squadra della brughiera", duel._setup.fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
 		(get_tree().current_scene.get_node("BossDuel/Ui/DuelHud") as DuelHud).exit_requested.emit()
 		await _until(func() -> bool: return _now(MOOR))
@@ -52,7 +58,7 @@ func _go() -> void:
 		_check("e si riparte con la stessa squadra", (again.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
 		_check("con la tana di nuovo chiusa", not (again.get_node("ZonesLair") as ZonesLair).is_open())
 	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
-	get_tree().quit(1 if _failures > 0 or _checks != 6 else 0)
+	get_tree().quit(1 if _failures > 0 or _checks != 8 else 0)
 
 
 func _now(scene: String) -> bool:

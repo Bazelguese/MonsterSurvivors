@@ -1,6 +1,6 @@
 # La tana del boss: il gigante
 
-*2026-12-22. Chiesta da Davide. Completa `docs/PIANO_ZONE.md`. L'idea del gigante l'ha scelta lui; **le regole qui sotto le ha approvate lo stesso giorno**, dopo aver visto un video di prova ("Sì, approvo il gigante"). I numeri sono segnaposto. Niente è costruito.*
+*2026-12-22. Chiesta da Davide. Completa `docs/PIANO_ZONE.md`. L'idea del gigante l'ha scelta lui; **le regole qui sotto le ha approvate lo stesso giorno**, dopo aver visto un video di prova ("Sì, approvo il gigante"). I numeri sono segnaposto. **La parte "prova 2" (gigante, zampata, apertura, caduta, duello col boss a terra) è costruita: pezzo C3, 2026-12-24**; scelte fatte costruendo in `docs/superpowers/plans/2026-12-24-brughiera-c3.md`. Gli altri due colpi, la rabbia e lo sbucare alle 20:00 sono della prova 3.*
 
 **Deciso da Davide (2026-12-22):**
 - prima del duello c'è **il gigante**: il boss è già lì, enorme, in mezzo all'orda; lo si fa cadere e parte il duello. Scartati lo specchio, la fuga, il fuoco da campo e la tana a stanze;
@@ -63,7 +63,7 @@ Provato il 2026-12-22 in una copia a parte del progetto, con una messa in scena 
 ## 6. In che ordine
 
 - **Prova 1 (B5):** la tana è solo un posto: si preme E e parte il duello di oggi. La domanda di quella prova è un'altra (consumare un esercito diverte?).
-- **Prova 2:** il gigante con zampata e apertura. La domanda: *il duello dopo sembra un premio o una ripetizione?* Se è una ripetizione, si accorcia l'arena a 5 tacche.
+- **Prova 2:** il gigante con zampata e apertura. La domanda: *il duello dopo sembra un premio o una ripetizione?* Se è una ripetizione, si accorcia l'arena a 5 tacche. **Risposta di Davide, 2026-12-24: "Sembra un premio".** Resta a 10 tacche.
 - **Prova 3:** gli altri due colpi, la rabbia a metà barra, lo sbucare alle 20:00.
 
 ## 7. Note per chi costruisce

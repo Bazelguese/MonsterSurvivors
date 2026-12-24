@@ -52,6 +52,9 @@ class Sheet extends Control:
 		hud._draw_on(self)
 
 
+## Da quanto fuori dal bordo la tana ha la sua fascia in alto.
+const LAIR_BANNER: float = 12.0
+
 var _sheet: Sheet
 var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
@@ -75,6 +78,7 @@ var _prize_near: int = -1
 var _map_open: bool = false
 var _lair_open: bool = false
 var _lair_near: bool = false
+var _descended: bool = false
 var _boss_life: float = 0.0
 var _news: String = ""
 var _news_more: String = ""
@@ -220,6 +224,13 @@ func on_bell_prompt_changed(at: Vector2) -> void:
 func on_lair_opened() -> void:
 	_lair_open = true
 	_tell_radar()
+
+
+## Scesi dal gigante: in alto c'è la sua barra (ZonesGiantHud).
+func on_descended() -> void:
+	_descended = true
+	_hint_left = 0.0
+	_news_left = 0.0
 
 
 func on_lair_prompt_changed(active: bool) -> void:
@@ -404,8 +415,10 @@ func _draw_bell(canvas: Control, camera: Camera3D) -> void:
 
 # La tana: da lontano un cartello, da vicino la fascia in alto col tasto per entrare.
 func _draw_lair(canvas: Control, camera: Camera3D, middle: float) -> void:
+	if _descended:
+		return
 	var far: float = _tamer.distance_to(config.lair)
-	if far < config.lair_radius * 2.0:
+	if far < config.lair_radius + LAIR_BANNER:
 		var rect: Rect2 = Rect2(Vector2(middle - BANNER_SIZE.x * 0.5, BANNER_TOP), BANNER_SIZE)
 		ElectricUi.panel(canvas, rect, ElectricUi.dim(_lair_color()), true, 0.92)
 		ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(34.0, 38.0), "Tana del boss", 30, ElectricUi.style().white)

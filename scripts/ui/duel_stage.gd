@@ -393,7 +393,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	tamer_position_changed.emit(_tamer.home)
 	_emit_anchors()
 	if _numbers.entrance:
-		_moments.enter()
+		if setup.boss_starts_down:
+			_moments.enter_floored()
+		else:
+			_moments.enter()
 
 
 ## Da collegare al segnale skip_requested dell'interfaccia: Invio durante
@@ -966,8 +969,10 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 # Il boss va a terra (sdraiato e schiacciato) o si rialza.
 func on_boss_downed(down: bool) -> void:
 	_moods.boss_down(down)
-	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, _numbers.dim_seconds)
-	if down:
+	# Entra già a terra: ci sta da subito, senza la scena della caduta.
+	var enters: bool = down and _moments.is_entering()
+	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, 0.01 if enters else _numbers.dim_seconds)
+	if down and not enters:
 		_moments.downed()
 
 

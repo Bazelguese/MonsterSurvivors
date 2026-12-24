@@ -118,6 +118,11 @@ var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
 var _pull: float = 1.0
+# Chi si tiene dentro insieme al domatore, da quanto lontano e quanto inclinati (il
+# gigante nella tana, prova della brughiera; INF = nessuno).
+var _shared: Vector2 = Vector2.INF
+var _shared_view: Vector3 = Vector3.ZERO
+var _also: Vector2 = Vector2.INF
 # Dopo il colpo finale la camera torna alla vista classica con calma.
 var _returning: bool = false
 
@@ -191,7 +196,8 @@ func on_looked(pixels: Vector2) -> void:
 	var turned: float = -pixels.x * free_config.turn_per_pixel
 	var before: float = _look_tilt
 	_look_turn += turned
-	_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
+	if _shared == Vector2.INF:
+		_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
 	# Subito, senza la dolcezza dei passaggi: la mano non deve sentire ritardo.
 	_turn += turned
 	_tilt += _look_tilt - before
@@ -416,6 +422,31 @@ func on_pull_changed(multiplier: float) -> void:
 	_pull = multiplier
 
 
+## Da collegare al segnale camera_shared del gigante (prova della brughiera): nella vista
+## classica la camera guarda a metà strada fra il domatore e point, da view.x di distanza
+## inclinata di view.y gradi e view.z più in là verso il fondo dello schermo; il mouse la gira ancora attorno. INF = come sempre.
+func on_shared_changed(point: Vector2, view: Vector3) -> void:
+	_shared = point
+	_shared_view = view
+
+
+## Da collegare al segnale rush_called del gigante: mentre si mira nel Focus la camera tiene
+## dentro anche point (la zampa piantata). INF = solo il mostro, come sempre.
+func on_rush_called(point: Vector2, _near: float, _speed: float) -> void:
+	_also = point
+
+
+func _aimed_points(subject: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([subject]) if _also == Vector2.INF else PackedVector2Array([subject, _also])
+
+
+## Da collegare al segnale shaken del gigante: la terra trema.
+func on_shaken(amount: float) -> void:
+	if amount >= _shake or _shake_left <= 0.0:
+		_shake = amount
+		_shake_left = config.shake_seconds * 2.0
+
+
 # --- Inquadrature -----------------------------------------------------------
 
 # [dove guarda rispetto al domatore, inclinazione, distanza] per il modo attuale.
@@ -426,7 +457,7 @@ func _target() -> Array:
 				var subject: Vector2 = _monster_positions[_spotlight]
 				if _reach > 0.0:
 					var pad: float = _reach + config.aim_margin
-					var framed: Array = _frame(PackedVector2Array([subject]), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
+					var framed: Array = _frame(_aimed_points(subject), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
 					return [framed[0] - _tamer, config.aim_tilt_degrees, framed[1]]
 				# Il mostro a sinistra, la ruota a destra: si guarda un po' più a destra.
 				var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()
@@ -435,6 +466,8 @@ func _target() -> Array:
 		Mode.BURST:
 			if _shot_index < _shots.size():
 				return _burst_target()
+	if _shared != Vector2.INF:
+		return [(_shared - _tamer) * 0.5 + CameraConfig.turn_ground(Vector2.UP, _turn) * _shared_view.z, _shared_view.y, _shared_view.x]
 	return [Vector2.ZERO, _look_tilt, config.distance]
 
 

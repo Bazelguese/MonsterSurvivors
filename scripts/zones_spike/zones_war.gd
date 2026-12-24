@@ -173,6 +173,11 @@ func on_boss_requested(_elapsed: float) -> void:
 	_started = false
 
 
+## Da ZonesGiant: chiusi nella tana, fuori non succede più niente.
+func on_arena_entered(_index: int) -> void:
+	_started = false
+
+
 ## Dall'orda: quanti sono nati, caduti, o spariti perché lontani, banda per banda.
 func on_band_born(band: int, amount: int) -> void:
 	_change_field(band, amount)

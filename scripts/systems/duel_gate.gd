@@ -64,6 +64,7 @@ var _charge: float = 0.0
 var _boss_life: float = 1.0
 var _focus_bonus: float = 0.0
 var _boss_damage: float = 1.0
+var _boss_floored: bool = false
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
@@ -180,6 +181,12 @@ func on_boss_strength_changed(life: float, damage: float) -> void:
 	_boss_damage = damage
 
 
+## Da collegare al segnale boss_floored del gigante (mappa delle zone): il duello
+## comincia col boss a terra.
+func on_boss_floored() -> void:
+	_boss_floored = true
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -236,6 +243,7 @@ func snapshot() -> DuelSetup:
 	setup.tamer_class = _tamer_class
 	setup.boss_life_multiplier = _boss_life
 	setup.boss_damage_multiplier = _boss_damage
+	setup.boss_starts_down = _boss_floored
 	setup.back_scene = back_scene
 	return setup
 

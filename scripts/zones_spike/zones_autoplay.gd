@@ -6,6 +6,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
 ## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
@@ -14,6 +15,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
 @onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
+@onready var _giant: ZonesGiant = $Main/ZonesGiant
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -27,7 +29,16 @@ const PRIZE_SHOW_SECONDS: float = 0.8
 const MOUNT_FROM: float = 20.0
 const MOUNT_EVERY: float = 1.0
 
+## Dal gigante: a che distanza gli gira attorno, e quanto lontano sta dalla zampa.
+const GIANT_CIRCLE: float = 8.0
+const PAW_KEEP: float = 1.5
+
 var _lair_after: int = 99
+var _giant_focus: float = -1.0
+var _giant_from: float = 0.0
+var _slams: int = 0
+var _caught: int = 0
+var _real: float = 0.0
 var _lair_wait: float = 0.0
 var _skip_to: float = -1.0
 var _target: int = -1
@@ -60,12 +71,32 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--lair-after="):
 			_lair_after = int(arg.trim_prefix("--lair-after="))
+		elif arg.begins_with("--giant="):
+			_giant_focus = arg.trim_prefix("--giant=").to_float()
+			_lair_after = 0
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
 	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
 		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
+	_giant.phase_changed.connect(func(phase: ZonesGiant.Phase) -> void:
+		if phase == ZonesGiant.Phase.WAKING:
+			_giant_from = _real
+			if _giant_focus >= 0.0:
+				_time.on_focus_granted(_giant_focus - _time.focus)
+			_log("IL GIGANTE si sveglia: %d mostri, domatore al %d%%" % [_field.size(), roundi(_hp_fraction * 100.0)])
+		elif phase == ZonesGiant.Phase.FALLING:
+			_log("IL GIGANTE cade dopo %.0f s di gioco: %d zampate, %d prese, domatore al %d%%, a terra %d mostri" % [_real - _giant_from, _slams, _caught, roundi(_hp_fraction * 100.0), _down.size()]))
+	_giant.slammed.connect(func(_at: Vector2, hit_tamer: bool) -> void:
+		_slams += 1
+		_caught += 1 if hit_tamer else 0)
+	_time.shot_landed.connect(func(_slot: int, move: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+		if _giant.is_fighting():
+			_log("mossa %s: %s, zampa a %.1f da chi lancia e a %.1f dal punto" % [move.display_name,
+					"a segno" if _giant.open_paw() != Vector2.INF and ZonesGiant.reaches(move, origin, a, b, _giant.open_paw(), _war.config.paw_radius) else ("non colpisce" if not move.strikes_at_launch() else ("zampa alzata" if _giant.open_paw() == Vector2.INF else "FUORI")),
+					origin.distance_to(_giant._paw), a.distance_to(_giant._paw)]))
+	_giant.stagger_changed.connect(func(hits: int, maximum: int) -> void: _log("tacche %d/%d, focus %.0f" % [hits, maximum, _focus]))
 	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
 		if active:
 			await _wait(PRIZE_SHOW_SECONDS)
@@ -100,6 +131,12 @@ func _ready() -> void:
 
 func _walk(delta: float, can_move: bool) -> void:
 	_most_alive = maxi(_most_alive, _enemy_count)
+	if _giant_focus >= 0.0 and _giant.phase == ZonesGiant.Phase.HIDDEN and _run_clock > 1.0:
+		_tap(KEY_F7)
+	# Contro il gigante il Focus si tiene per la zampa piantata.
+	if _giant.is_fighting():
+		_focus_every = 0.0 if _giant.phase == ZonesGiant.Phase.STUCK else 1000.0
+	_real += delta * _time.sim_speed
 	if not can_move:
 		_release_moves()
 		return
@@ -159,6 +196,21 @@ func _walk(delta: float, can_move: bool) -> void:
 		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
 			_lair_wait = 1.0
 			_tap(KEY_E)
+	if _giant.phase == ZonesGiant.Phase.CALLED:
+		goal = _war.config.lair
+	elif _giant.is_fighting():
+		# Gli gira attorno; esce dall'area, e non torna sotto la zampa.
+		var spot: Vector2 = _giant.spot()
+		goal = spot + Vector2.from_angle((_tamer_pos - spot).angle() + CIRCLE_STEP) * GIANT_CIRCLE
+		if _giant.phase == ZonesGiant.Phase.WARNING:
+			var out: Vector2 = _giant._paw.direction_to(_tamer_pos)
+			if out == Vector2.ZERO:
+				out = Vector2.RIGHT
+			goal = _giant._paw + out * (_war.config.giant_radius + PAW_KEEP)
+			if goal.distance_to(_war.config.lair) > _war.config.lair_radius - 1.5:
+				goal = _tamer_pos + _tamer_pos.direction_to(spot).orthogonal() * 5.0
+		elif _giant.phase == ZonesGiant.Phase.STUCK:
+			goal = _tamer_pos
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]
 	var fallen: Array = _fallen_in_field()
@@ -237,3 +289,13 @@ func _report() -> void:
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
+
+
+# Con la zampa piantata si mira a lei; prima ci si tiene pronti.
+func _aim_screen_point(slot: int) -> Vector2:
+	var paw: Vector2 = _giant.open_paw()
+	if paw == Vector2.INF:
+		return super(slot)
+	_aim_note = "sulla zampa"
+	var on_screen: Vector2 = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, paw))
+	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
