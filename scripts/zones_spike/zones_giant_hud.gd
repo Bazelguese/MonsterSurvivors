@@ -173,11 +173,12 @@ func _draw_on(canvas: Control) -> void:
 	_draw_struck(canvas)
 
 
-# Nel Focus in alto a destra c'è la costellazione: le tacche vanno nella banda nera in basso a destra.
+# Nel Focus in alto a destra c'è la costellazione: le tacche vanno nella banda nera in basso, in mezzo
+# (negli angoli ci sono gli spicchi, sotto l'esperienza).
 func _draw_focus(canvas: Control) -> void:
-	var from: Vector2 = Vector2(canvas.size.x - _most * (NOTCH.x + NOTCH_GAP) - 20.0, canvas.size.y - FOCUS_UP)
+	var from: Vector2 = Vector2((canvas.size.x - _most * (NOTCH.x + NOTCH_GAP)) * 0.5, canvas.size.y - FOCUS_UP)
 	_draw_notches(canvas, from)
-	ElectricUi.letters(canvas, ElectricUi.small_font(), from + Vector2(0.0, 48.0), "%s: %d tacche su %d" % [config.boss.display_name, _hits, _most], 21, ElectricUi.style().white)
+	ElectricUi.letters(canvas, ElectricUi.small_font(), from + Vector2(0.0, 44.0), "%s: %d tacche su %d" % [config.boss.display_name, _hits, _most], 21, ElectricUi.style().white)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if aim_line() == "" or camera == null or camera.is_position_behind(_aim_at):
 		return

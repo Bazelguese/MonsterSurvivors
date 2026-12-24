@@ -18,7 +18,7 @@
 - A zampa piantata i mostri le corrono addosso: senza, metà delle mosse (quelle attorno al mostro o da vicino) non ci arrivava e con 2 mostri servivano 3 minuti.
 - La zampa non si alza a raffica in corso: chi apre il Focus in tempo ha tutta la sua raffica.
 - Ogni zampata schivata dà 15 Focus: senza, chi entra a Focus zero resta bloccato per minuti.
-- Nel Focus la mira dice "Prende la zampa: +1 tacca" (o +2) e la camera tiene dentro anche la zampa; le tacche stanno in basso a destra.
+- Nel Focus la mira dice "Prende la zampa: +1 tacca" (o +2) e la camera tiene dentro anche la zampa; le tacche stanno in basso, in mezzo.
 - La camera sta a 32 di distanza e 36 gradi (il progetto diceva circa 27): da più vicino la testa del gigante, alto 9, usciva dallo schermo.
 - L'ultima orda ha un numero: 260, al massimo 95 in campo. Finita quella, resta lui.
 - Dalla conferma l'orologio delle 20:00 si ferma e il boss non cresce più; dalla conferma non ci si può allontanare dalla tana, e dentro non si esce.

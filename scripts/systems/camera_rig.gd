@@ -79,11 +79,13 @@ var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 var _spotlight: int = -1
 var _reach: float = 0.0
 var _monster_positions: PackedVector2Array = PackedVector2Array()
-# Coda: per ogni tecnica confermata, i punti da inquadrare nella raffica.
+# Coda: per ogni tecnica confermata, i punti da inquadrare nella raffica. La mira
+# li manda a ogni conferma, ma cosa è in coda lo dice solo la squadra
+# (technique_queue_changed): i punti di una conferma che lei rifiuta si buttano.
 var _techniques: Array[TechniqueData] = []
-var _queued: Dictionary = {}  # slot -> PackedVector2Array (mostro, a, b)
+var _queued: Dictionary = {}  # slot -> PackedVector2Array (a, b, mostro)
 var _queue_size: int = 0
-var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda, in ordine
+var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda della squadra, in ordine
 # Raffica, un colpo alla volta (Davide, 2026-12-04): i colpi fotografati alla
 # chiusura del Focus, nell'ordine in cui partono, con i punti da inquadrare
 # (mostro e area), il mostro che lancia, l'area da sola e lo spazio attorno;
@@ -137,8 +139,10 @@ func _process(delta: float) -> void:
 	if _mode == Mode.BURST:
 		_phase_time += delta
 		_landing = maxf(_landing - delta, 0.0)
-		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica.
-		if _queue_size == 0 and _strike and _landing <= 0.0:
+		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica. Vale
+		# anche se la coda si è svuotata senza un lancio (il mostro dell'ultima
+		# mossa è andato a terra prima di lanciarla): non c'è più niente da aspettare.
+		if _queue_size == 0 and _landing <= 0.0:
 			if _finale_left > 0.0:
 				_finale_left -= delta
 			else:
@@ -246,13 +250,20 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	_queue_left = slots.size()
-	if _mode != Mode.BURST:
-		_queue_order = slots.duplicate()
-	for slot: int in _queued.keys():
-		if not slots.has(slot):
-			_queued.erase(slot)
+	# Anche durante la raffica: il Focus si può riaprire prima che la camera sia
+	# tornata, e la coda nuova è quella che conta.
+	_queue_order = slots.duplicate()
+	_forget_unqueued()
 	if _mode == Mode.BURST and _queue_size == 0:
 		_hold_left = config.burst_hold_seconds
+
+
+# Dei punti ricordati alla conferma restano solo quelli delle tecniche che la
+# squadra ha davvero in coda.
+func _forget_unqueued() -> void:
+	for slot: int in _queued.keys():
+		if not _queue_order.has(slot):
+			_queued.erase(slot)
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: alla chiusura,
@@ -260,6 +271,10 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 func on_focus_changed(active: bool) -> void:
 	if active:
 		return
+	# Cosa c'è in coda lo decide la squadra: una conferma che lei ha rifiutato
+	# (mostro a terra o ancora fermo per uno scatto, mossa in ricarica) ha
+	# lasciato qui i suoi punti, ma non è un colpo da guardare.
+	_forget_unqueued()
 	if _queued.is_empty():
 		_set_mode(Mode.CLASSIC)
 		return

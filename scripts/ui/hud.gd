@@ -18,8 +18,10 @@ extends CanvasLayer
 ## in basso c'è la striscia (HudStrip): una casella bassa per mostro coi numeri
 ## che servono a colpo d'occhio. Le caselle complete descritte qui sopra sono
 ## la "scheda": compaiono al posto della striscia tenendo premuto Tab (azione
-## hud_details), fuori dal Focus. Sotto la striscia: vita del domatore, Focus
-## ed esperienza della squadra.
+## hud_details), fuori dal Focus. Sotto la striscia: l'esperienza della squadra.
+## Dal 2026-12-24 (deciso da Davide, esempio "A"): vita del domatore e Focus
+## non sono più due barre sotto la striscia ma lo spicchio nell'angolo in basso
+## a destra (TamerDial); in quello a sinistra c'è la riserva (ReserveStrip).
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 const PANEL_WIDTH: float = 330.0
@@ -51,8 +53,6 @@ const UPGRADE_ROW_INDENT: int = 20
 ## alla rovescia nella sua casella).
 @export var health_config: MonsterHealthConfig
 
-@onready var _bar: ProgressBar = %FocusBar
-@onready var _value: Label = %FocusValue
 @onready var _veil: ColorRect = %FocusVeil
 @onready var _slots: HBoxContainer = %TechniqueSlots
 @onready var _clock: Label = %RunClock
@@ -117,7 +117,6 @@ var _upgrade_boxes: Array[HBoxContainer] = []
 # La barra compare solo se nella scena c'è il sistema All-Out.
 const ALL_OUT_COLOR: Color = Color(1.0, 0.75, 0.2)
 ## Il colore della barra del Focus (veste Elettrico).
-const FOCUS_BAR_COLOR: Color = Color(0.35, 0.82, 1.0)
 const FLASH_SECONDS: float = 0.35
 var _all_out_bar: ProgressBar
 var _all_out_value: Label
@@ -192,26 +191,22 @@ class EliteBanner extends Control:
 var _slots_tween: Tween = null
 var _camera_busy: bool = false
 
-## La striscia (2026-12-21): dove sta, quanto è alta, e la riga delle barre sotto.
-const STRIP_BOTTOM: float = 68.0
+## La striscia (2026-12-21): dove sta, quanto è alta, e la barra dell'esperienza
+## sotto (larga come le caselle, ma mai più di XP_BAR_WIDTH: con quattro mostri
+## il suo numero finirebbe sotto lo spicchio del domatore).
+const STRIP_BOTTOM: float = 44.0
 const STRIP_WIDTH: float = 1100.0
-const BARS_TOP: float = 54.0
-const BARS_HEIGHT: float = 26.0
-const TAMER_BAR_WIDTH: float = 300.0
-const FOCUS_BAR_WIDTH: float = 460.0
-const BARS_GAP: float = 26.0
-const XP_BAR_TOP: float = 22.0
+const XP_BAR_TOP: float = 30.0
 const XP_BAR_HEIGHT: float = 8.0
-const TAMER_COLOR: Color = Color(0.35, 0.8, 0.45)
-const TAMER_LOW_COLOR: Color = Color(1.0, 0.45, 0.35)
-## Sotto questa parte della vita massima la barra del domatore diventa rossa.
-const TAMER_LOW_SHARE: float = 0.3
+const XP_BAR_WIDTH: float = 1040.0
 const XP_COLOR: Color = Color(1.0, 0.88, 0.4)
 ## L'azione che, tenuta premuta, mostra la scheda completa al posto della striscia.
 const DETAILS_ACTION: StringName = &"hud_details"
 ## Cosa si vede in basso: la striscia, la scheda completa (Tab) o niente (Focus e raffica).
 enum BottomView { STRIP, DETAILS, NONE }
 var _strip: HudStrip
+# Lo spicchio del domatore: vita e Focus, nell'angolo in basso a destra.
+var _dial: TamerDial
 var _strip_drop: float = 0.0  # di quanto la striscia è scesa (pixel)
 # Qualcosa è cambiato: la striscia si riempie una volta sola, al prossimo frame.
 var _strip_dirty: bool = false
@@ -220,9 +215,6 @@ var _details_held: bool = false
 var _sprites: Array[Texture2D] = []
 var _tamer_hp: int = -1
 var _tamer_max_hp: int = 1
-var _tamer_bar: ProgressBar
-var _tamer_value: Label
-var _tamer_low: bool = false
 # La ricarica più lunga vista da quando la mossa è partita: quanto è piena la barretta.
 var _cooldown_peaks: PackedFloat32Array = PackedFloat32Array()
 
@@ -231,20 +223,17 @@ func _ready() -> void:
 	_build_all_out()
 	_build_strip()
 	_dress()
-	_layout_bars()
+	_layout_xp()
 	_refresh()
 	_show_bottom(_wanted_bottom(), true)
 
 
-# La veste Elettrico per quello che sta nella scena (barra del Focus, orologio)
-# e il tema comune per tutte le scritte.
+# La veste Elettrico per quello che sta nella scena (l'orologio) e il tema
+# comune per tutte le scritte.
 func _dress() -> void:
 	for child: Node in get_children():
 		if child is Control:
 			(child as Control).theme = ElectricUi.theme()
-	ElectricUi.dress_bar(_bar, FOCUS_BAR_COLOR)
-	ElectricUi.dress_bar(_tamer_bar, TAMER_COLOR)
-	ElectricUi.dress_label(_value, 24, ElectricUi.style().white, true)
 	ElectricUi.dress_label(_clock, 44, ElectricUi.style().white, true)
 
 
@@ -568,39 +557,23 @@ func _build_strip() -> void:
 	add_child(_strip)
 	move_child(_strip, _slots.get_index())
 	_set_strip_drop(0.0)
-	# La vita del domatore: a sinistra del Focus, compare quando arriva (hp_changed).
-	_tamer_bar = ProgressBar.new()
-	_tamer_bar.show_percentage = false
-	_tamer_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tamer_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_tamer_bar.visible = false
-	add_child(_tamer_bar)
-	_tamer_value = _make_label("", 24, Color.WHITE)
-	ElectricUi.dress_label(_tamer_value, 24, ElectricUi.style().white, true)
-	_tamer_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_tamer_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_tamer_value.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_tamer_value.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_tamer_bar.add_child(_tamer_value)
+	# Lo spicchio del domatore: sotto alle scritte del Focus, sopra al velo.
+	_dial = TamerDial.new()
+	_dial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_dial)
+	move_child(_dial, _strip.get_index())
 
 
-# La riga delle barre sotto la striscia: vita del domatore (se si sa) e Focus
-# affiancati al centro, e sotto l'esperienza della squadra col suo numero a destra.
-func _layout_bars() -> void:
-	var with_tamer: bool = _tamer_hp >= 0
-	var total: float = FOCUS_BAR_WIDTH + (TAMER_BAR_WIDTH + BARS_GAP if with_tamer else 0.0)
-	var left: float = -total * 0.5
-	_tamer_bar.visible = with_tamer
-	if with_tamer:
-		_tamer_bar.offset_left = left
-		_tamer_bar.offset_right = left + TAMER_BAR_WIDTH
-		_tamer_bar.offset_top = -BARS_TOP
-		_tamer_bar.offset_bottom = -BARS_TOP + BARS_HEIGHT
-		left += TAMER_BAR_WIDTH + BARS_GAP
-	_bar.offset_left = left
-	_bar.offset_right = left + FOCUS_BAR_WIDTH
-	_bar.offset_top = -BARS_TOP
-	_bar.offset_bottom = -BARS_TOP + BARS_HEIGHT
+## Per le prove: lo spicchio del domatore (vita e Focus).
+func tamer_dial() -> TamerDial:
+	return _dial
+
+
+# La barra dell'esperienza della squadra sotto la striscia, col suo numero a
+# destra: larga come le caselle dei mostri, fino a XP_BAR_WIDTH.
+func _layout_xp() -> void:
+	var cards: int = maxi(_strip.card_count(), 1)
+	var total: float = minf(cards * HudStrip.CARD_SIZE.x + (cards - 1) * HudStrip.CARD_GAP, XP_BAR_WIDTH)
 	_xp_bar.offset_left = -total * 0.5
 	_xp_bar.offset_right = total * 0.5
 	_xp_bar.offset_top = -XP_BAR_TOP
@@ -611,14 +584,11 @@ func _layout_bars() -> void:
 	_xp_label.offset_bottom = -XP_BAR_TOP + XP_BAR_HEIGHT + 10.0
 
 
-## Da collegare al segnale hp_changed del domatore: la sua vita, a sinistra del Focus.
+## Da collegare al segnale hp_changed del domatore: la sua vita, nello spicchio.
 func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
-	var first: bool = _tamer_hp < 0
 	_tamer_hp = maxi(hp, 0)
 	_tamer_max_hp = maxi(max_hp, 1)
 	if is_node_ready():
-		if first:
-			_layout_bars()
 		_refresh()
 
 
@@ -708,6 +678,7 @@ func _refresh_strip() -> void:
 		card.gauge_max = gauge[2]
 		cards.append(card)
 	_strip.set_cards(cards)
+	_layout_xp()
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -968,17 +939,9 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 func _refresh() -> void:
 	if not is_node_ready():
 		return
-	_bar.max_value = _maximum
-	_bar.value = _amount
-	_value.text = "FOCUS  %d / %d" % [int(_amount), int(_maximum)]
+	_dial.set_focus(_amount, _maximum)
 	if _tamer_hp >= 0:
-		var low: bool = _tamer_hp < _tamer_max_hp * TAMER_LOW_SHARE
-		_tamer_bar.max_value = _tamer_max_hp
-		_tamer_bar.value = _tamer_hp
-		_tamer_value.text = "DOMATORE  %d / %d" % [_tamer_hp, _tamer_max_hp]
-		if low != _tamer_low:
-			_tamer_low = low
-			ElectricUi.dress_bar(_tamer_bar, TAMER_LOW_COLOR if low else TAMER_COLOR)
+		_dial.set_life(_tamer_hp, _tamer_max_hp)
 	_veil.visible = _active
 	_clock.visible = _run_elapsed >= 0.0
 	if _run_elapsed >= 0.0:
@@ -1431,7 +1394,7 @@ func _build_all_out() -> void:
 	_xp_bar.show_percentage = false
 	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_xp_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	# Gialla (2026-12-21): verde si confondeva con la vita. Misure in _layout_bars.
+	# Gialla (2026-12-21): verde si confondeva con la vita. Misure in _layout_xp.
 	ElectricUi.dress_bar(_xp_bar, XP_COLOR, 1.0)
 	_xp_bar.visible = false
 	add_child(_xp_bar)
