@@ -1,16 +1,22 @@
 class_name CanyonChecksBorder
 extends RefCounted
 ## I controlli del bordo (compito 4 del passo K2): domatore, mostri e orda si fermano sulla
-## linea del canyon, e senza una linea al quadrato di data/config/arena.tres.
+## linea del canyon (il domatore anche prima, contro un ostacolo: K3a), e
+## senza una linea al quadrato di data/config/arena.tres.
 ## Li chiama canyon_game_test.gd. Dentro o fuori si giudica sulla linea esatta, mai con la
 ## sola griglia: per l'orda si perdona la misura della griglia.
 
-## Le spinte del domatore: gli otto versi dello schermo, ognuno con la camera girata di più.
+## Le spinte del domatore: gli otto versi dello schermo, ognuno con la camera girata di più,
+## dalla parte che li sparge tutto attorno (dall'altra guarderebbero quasi tutti a nord-est).
 const PUSH_SECONDS: float = 40.0
-const PUSH_TURN: float = 25.0
+const PUSH_TURN: float = -25.0
 const PUSHES: Array[Array] = [[&"move_up"], [&"move_up", &"move_right"], [&"move_right"],
 		[&"move_right", &"move_down"], [&"move_down"], [&"move_down", &"move_left"],
 		[&"move_left"], [&"move_left", &"move_up"]]
+## Quante spinte devono arrivare alla linea: le altre finiscono prima, ferme contro un
+## ostacolo (per quanti secondi si guarda che stia fermo).
+const LEAST_ON_LINE: int = 4
+const STILL_SECONDS: float = 1.0
 const END_NEAR: float = 0.05
 const SLIDE: float = 1.0
 ## La partita ferma contro il bordo: per quanto, e con quanti nemici in più.
@@ -65,6 +71,7 @@ static func run(test: CanyonGameTest) -> void:
 static func _pushed_checks(test: CanyonGameTest) -> void:
 	var shape: MapShape = test._terrain.shape
 	var on_line: int = 0
+	var blocked: int = 0
 	var slid: int = 0
 	var worst: float = 0.0
 	var ends := PackedStringArray()
@@ -75,23 +82,30 @@ static func _pushed_checks(test: CanyonGameTest) -> void:
 		for action: StringName in push:
 			Input.action_press(action)
 		var touched := Vector2.INF
+		var before := Vector2.INF
 		var end: float = test._clock + PUSH_SECONDS
 		while test._clock < end:
 			await test.get_tree().process_frame
 			var at: Vector2 = test._flat(test._tamer.global_position)
 			worst = maxf(worst, _beyond(shape, at))
-			if not touched.is_finite() and _from_line(shape, at) < END_NEAR:
+			if not touched.is_finite() and minf(_from_line(shape, at), _from_obstacles(shape, at)) < END_NEAR:
 				touched = at
+			if test._clock <= end - STILL_SECONDS:
+				before = at
 		for action: StringName in push:
 			Input.action_release(action)
 		var last: Vector2 = test._flat(test._tamer.global_position)
-		on_line += int(_from_line(shape, last) < END_NEAR)
+		if _from_line(shape, last) < END_NEAR:
+			on_line += 1
+		elif shape.is_free(last, false) and _from_obstacles(shape, last) < END_NEAR and before.distance_to(last) < END_NEAR:
+			blocked += 1
 		slid += int(touched.is_finite() and touched.distance_to(last) >= SLIDE)
 		ends.append("(%.1f, %.1f)" % [last.x, last.y])
 	test._look_turned(-PUSH_TURN * PUSHES.size())
 	await test._seconds(1.0)
-	test._check("il domatore spinto si ferma sulla linea", on_line == PUSHES.size(),
-			"%d su %d: %s" % [on_line, PUSHES.size(), ", ".join(ends)])
+	test._check("il domatore spinto si ferma sulla linea, o prima contro un ostacolo",
+			on_line >= LEAST_ON_LINE and on_line + blocked == PUSHES.size(),
+			"%d e %d su %d: %s" % [on_line, blocked, PUSHES.size(), ", ".join(ends)])
 	test._check("e non la passa a nessun fotogramma", worst <= EXACT_NEAR, "al massimo %.4f oltre" % worst)
 	test._check("spinto di sbieco ci scivola lungo", slid * 2 >= PUSHES.size(), "%d volte su %d" % [slid, PUSHES.size()])
 
@@ -352,6 +366,16 @@ static func _beyond(shape: MapShape, p: Vector2) -> float:
 
 static func _from_line(shape: MapShape, p: Vector2) -> float:
 	return MapShape.nearest_on(p, shape.stop_line()).distance_to(p)
+
+
+# Quanto manca al limite del più vicino ostacolo dentro il campo, per chi cammina.
+static func _from_obstacles(shape: MapShape, p: Vector2) -> float:
+	var least: float = INF
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.BORDER:
+			var room: float = shape.water_room if obstacle.kind == MapObstacle.Kind.WATER else shape.rock_room
+			least = minf(least, MapShape.nearest_on(p, obstacle.points).distance_to(p) - obstacle.radius - room)
+	return least
 
 
 # Di quanto sta oltre la linea il nemico vivo più fuori, dal posto `from` in poi.
