@@ -103,6 +103,9 @@ class MapBuild:
     # ford_width / 2 dal centro di un guado.
     fords: list[tuple[float, float]] = field(default_factory=list)
     ford_width: float = 0.0
+    # Quanto spazio si tiene chi cammina o fluttua oltre lo spessore di un ostacolo, per
+    # tipo ("rock", "water"). Il bordo non c'e': il suo spessore lo comprende gia'.
+    rooms: dict[str, float] = field(default_factory=dict)
     rock_shapes: list[list] = field(default_factory=list)  # una lista di blocchi per forma
     rocks: list[tuple] = field(default_factory=list)  # (x, z, yaw, scale, mesh_index)
     # Gli oggetti disegnati (map_props.py): il foglio coi disegni (PropSheet), quanto si
@@ -312,15 +315,18 @@ def polygon_depth(points):
     return depth
 
 
-def blocked_at(build, kinds, x, z):
+def blocked_at(build, kinds, x, z, rooms=None):
     """Vero dove (x, z) sta dentro un ostacolo di uno dei tipi dati.
     Il bordo vieta la sua fascia e tutto quello che c'e' fuori; l'acqua non
-    vieta i guadi."""
+    vieta i guadi. Con `rooms` (tipo -> spazio, come build.rooms) ogni ostacolo e' piu'
+    largo di tanto; il cerchio di un guado resta com'e'. E' la regola di is_free in
+    scripts/resources/map_shape.gd: chi cambia questa cambia anche quella."""
+    rooms = rooms or {}
     blocked = np.zeros(np.shape(x), dtype=bool)
     for obstacle in build.obstacles:
         if obstacle.kind not in kinds:
             continue
-        hit = polyline_distance(x, z, obstacle.points, obstacle.closed) <= obstacle.radius
+        hit = polyline_distance(x, z, obstacle.points, obstacle.closed) <= obstacle.radius + rooms.get(obstacle.kind, 0.0)
         if obstacle.kind == "border":
             hit |= ~inside_polygon(x, z, obstacle.points)
         elif obstacle.kind == "water":
@@ -330,9 +336,9 @@ def blocked_at(build, kinds, x, z):
     return blocked
 
 
-def blocked_grid(build, kinds):
+def blocked_grid(build, kinds, rooms=None):
     """La griglia dei punti vietati: una casella ogni unita', giudicata al centro."""
-    return blocked_at(build, kinds, *block_centers(build.rect))
+    return blocked_at(build, kinds, *block_centers(build.rect), rooms)
 
 
 def stop_line(build, step):

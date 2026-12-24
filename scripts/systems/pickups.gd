@@ -17,6 +17,8 @@ signal items_changed(positions: PackedVector2Array, monsters: PackedInt32Array)
 @export var config: PickupsConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La mappa: oggetti e fiori vanno su un punto libero (vuoto = dove capita, come sempre).
+@export var map_shape: MapShape
 
 var _nodes: Array[Node3D] = []
 var _crystals: Array[MeshInstance3D] = []
@@ -67,8 +69,9 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale item_drop_requested dell'evoluzione: un oggetto
-## cade a terra dov'era il nemico (x = X, y = Z).
+## cade a terra dov'era il nemico (x = X, y = Z), o nel punto libero più vicino.
 func on_item_drop_requested(position: Vector2, monster: int, color: Color) -> void:
+	position = _free_spot(position)
 	if config.max_items > 0 and _nodes.size() >= config.max_items:
 		_remove(0)
 	var node: Node3D = Node3D.new()
@@ -125,6 +128,12 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+# Dove il domatore può arrivare a prenderlo: il punto libero più vicino della
+# mappa (senza mappa, il punto stesso).
+func _free_spot(at: Vector2) -> Vector2:
+	return map_shape.nearest_free(at, false) if map_shape != null else at
 
 
 func _remove(k: int) -> void:
@@ -204,6 +213,7 @@ func flower_positions() -> PackedVector2Array:
 
 
 func _add_flower(spot: Vector2, reaction: ReactionData) -> void:
+	spot = _free_spot(spot)
 	if config.max_flowers > 0 and _flowers.size() >= config.max_flowers:
 		_remove_flower(0)
 	if _flower_mesh == null:

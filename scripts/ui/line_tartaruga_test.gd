@@ -483,10 +483,13 @@ func _test_formation(slot: int) -> void:
 	squad._passive_timer[COLIBRI] = 0.0
 	_ready_now(slot)
 	await _wait_free([TARTARUGA, COLIBRI])
+	# La Carica di prima l'ha portata lontano: qualche volta oltre tutti i nemici, che
+	# nascono a caso. Si aspetta che sia di nuovo in mezzo a loro, come per la Carica.
+	var technique: TechniqueData = _techniques[slot]
+	await _wait_crowd_near_turtle(technique.attack_range * 0.8, 3)
 	_freeze()
 	await _wait(0.05)
 	var origin: Vector2 = _turtle_world()
-	var technique: TechniqueData = _techniques[slot]
 	var target: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range * 0.8)
 	if not target.is_finite():
 		_check(group, "c'è un nemico a tiro", false, "")

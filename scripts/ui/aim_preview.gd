@@ -49,6 +49,9 @@ signal aim_counted(slot: int, count: int, weak_count: int)
 ## Colpi legati: la mossa che si mira e i suoi punti, non allargati (slot -1 =
 ## non si mira più). Solo con links_config.
 signal aim_moved(slot: int, a: Vector2, b: Vector2)
+## Clic di conferma su una mira che non può colpire nessuno (contro il bordo o un
+## ostacolo): non è partito technique_confirmed e la mira resta aperta.
+signal aim_blocked(slot: int)
 
 const FILL_ALPHA: float = 0.3
 const OUTLINE_ALPHA: float = 0.95
@@ -104,8 +107,8 @@ const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
 @export var show_ghost: bool = false
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
-## La forma della mappa: la mira si ferma sulla linea su cui ci si ferma
-## (vuoto, o senza quella linea = nessun bordo).
+## La forma della mappa: la mira mostra i punti veri del lancio, fermati da bordo
+## e ostacoli (LaunchForecast.kept). Vuoto = quelli mirati, e niente si rifiuta.
 @export var map_shape: MapShape
 ## Colpi legati: l'area si disegna alla misura che avrà davvero nella raffica.
 ## Vuoto: quella di sempre.
@@ -119,6 +122,14 @@ var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni mostro
 var _monster_positions: PackedVector2Array = PackedVector2Array()
+# Chi fluttua (vuoto = camminano tutti).
+var _floats: PackedByteArray = PackedByteArray()
+# Colpi legati: i mostri che lanceranno da un punto diverso da dove si vedono
+# (a metà di un salto oltre un ostacolo) -> quel punto.
+var _launch_from: Dictionary[int, Vector2] = {}
+# Dov'è il domatore, da quando qualcuno l'ha detto: serve a chi torna da lui.
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _tamer_known: bool = false
 var _chosen: int = -1
 var _mouse_position: Vector2 = Vector2.ZERO
 var _area_active: bool = false
@@ -156,7 +167,7 @@ var _reach: Dictionary = {}
 # tecnica, non il suo posto nell'elenco: quando la squadra toglie delle mosse le
 # altre scalano di posto, e la coda arriva coi numeri nuovi.
 var _queued: Dictionary = {}
-# La coda, come l'ha detta la squadra l'ultima volta.
+# La coda, in ordine, come l'ha detta la squadra l'ultima volta.
 var _queue: PackedInt32Array = PackedInt32Array()
 # Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
 # da dove parte la stella che cade (schermo), quanto è caduta (0-1), quanto
@@ -184,6 +195,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	# fatto dopo, a tecnica già scelta.
 	if event.is_action_pressed(&"focus_confirm") and _chosen != -1 and _aim_ready:
 		var slot: int = _chosen
+		if _aims_at_nobody():
+			# Prima di technique_confirmed: chi lo sente (la camera) aspetterebbe
+			# una mossa che non parte.
+			get_viewport().set_input_as_handled()
+			aim_blocked.emit(slot)
+			return
 		_queued[_techniques[slot]] = [_aim_a, _aim_b]
 		var counted: Vector2i = Vector2i(_enemy_count, _weak_count)
 		_stop_aiming()
@@ -210,8 +227,9 @@ func _process(delta: float) -> void:
 	_aim_b = target[1]
 	if links_config != null:
 		aim_moved.emit(_chosen, _aim_a, _aim_b)
-	var a: Vector2 = _aim_a
-	var b: Vector2 = _drawn_end(_chosen, _aim_a, _aim_b)
+	var drawn: PackedVector2Array = _drawn_points(_chosen, _aim_a, _aim_b)
+	var a: Vector2 = drawn[0]
+	var b: Vector2 = drawn[1]
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ)
 	var fill: float = lerpf(AIM_FILL_LOW, AIM_FILL_HIGH, pulse)
 	var border: float = lerpf(AIM_BORDER_LOW, AIM_BORDER_HIGH, pulse)
@@ -251,11 +269,53 @@ func _drawn_end(slot: int, a: Vector2, b: Vector2) -> Vector2:
 	return (_planned[slot] as TechniqueData).forecast.far_end(_planned[slot], _grown[slot], a, b)
 
 
+# I due punti del disegno di una tecnica mirata da a a b: quelli del lancio vero.
+func _drawn_points(slot: int, a: Vector2, b: Vector2) -> PackedVector2Array:
+	return _kept(slot, drawn_move(slot), a, _drawn_end(slot, a, b))
+
+
+# I punti di una mossa tenuti nella mappa, con la regola del lancio.
+func _kept(slot: int, move: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
+	if map_shape == null:
+		return PackedVector2Array([a, b])
+	return LaunchForecast.kept(move, _launch_place(slot), a, b, map_shape, _is_floating(slot))
+
+
+# Da dove partirà il mostro di una mossa: dove si vede, o dove atterra se sta
+# saltando un ostacolo, e poi dove lo lasciano le sue mosse che in coda vengono
+# prima. Riposte torna dal domatore: se la mira non sa dov'è, per lei il mostro resta fermo.
+func _launch_place(slot: int) -> Vector2:
+	var owner: int = _owner_slots[slot]
+	var at: Vector2 = _launch_from.get(owner, _monster_positions[owner])
+	# Solo quelle che la squadra ha davvero, nell'ordine in cui partono.
+	var areas: Dictionary = _queued_now(true)
+	for earlier: int in areas:
+		if earlier == slot:
+			break
+		if _owner_slots[earlier] != owner:
+			continue
+		var move: TechniqueData = drawn_move(earlier)
+		var a: Vector2 = areas[earlier][0]
+		var points := PackedVector2Array([a, _drawn_end(earlier, a, areas[earlier][1])])
+		if _tamer_known:
+			# Né Occhi sulle strisce né il lampo a catena spostano chi lancia.
+			points = LaunchForecast.launch_points(move, at, _tamer_pos, false, points[0], points[1], null)
+		points = LaunchForecast.kept(move, at, points[0], points[1], map_shape, _is_floating(earlier))
+		at = LaunchForecast.home_after(move, at, points[0], points[1])
+	return at
+
+
+func _is_floating(slot: int) -> bool:
+	return _owner_slots[slot] < _floats.size() and _floats[_owner_slots[slot]] == 1
+
+
 # Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
 # CIRCLE: a = b = centro, dentro la gittata. LINE e CONE: a = mostro, b = punto
 # alla gittata verso il cursore. Senza mira: a = b = mostro.
 # Con una mappa niente esce dal suo bordo: il centro del cerchio va nel punto più
-# vicino della linea, la linea e il cono finiscono dove la incontrano.
+# vicino della linea, la linea e il cono finiscono dove la incontrano. Poi vale la
+# regola del lancio: uno scatto si ferma contro un ostacolo, chi salta e quello che
+# si posa vanno sul punto libero più vicino.
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
@@ -265,14 +325,14 @@ func _target_for(slot: int) -> Array:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
 			if map_shape != null:
 				center = _within_map(monster, center, technique.attack_range)
-			return [center, center]
+			return Array(_kept(slot, technique, center, center))
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
 			var end: Vector2 = monster + direction * technique.attack_range
 			if map_shape != null:
 				end = map_shape.clipped(monster, end)
-			return [monster, end]
+			return Array(_kept(slot, technique, monster, end))
 	return [monster, monster]
 
 
@@ -304,9 +364,24 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 	_monster_positions = positions
 
 
+## Da collegare al segnale monster_floats_changed della squadra: chi fluttua
+## passa sopra l'acqua. Senza collegamento camminano tutti.
+func on_monster_floats_changed(floats: PackedByteArray) -> void:
+	_floats = floats
+
+
+## Da collegare al segnale position_changed del domatore, dove c'è una mappa: dopo
+## Riposte la mira sa dove si ritrova il mostro. Senza collegamento fa come se restasse lì.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+	_tamer_known = true
+
+
 ## Da collegare al segnale technique_chosen della ruota.
 func on_technique_chosen(slot: int) -> void:
 	_chosen = slot
+	# Chi stava saltando può essere atterrato: lo ridice la previsione.
+	_launch_from.clear()
 	_aim_ready = false
 	# Il cerchio parte dal mostro, la stella da sopra di lui.
 	_aim_age = 0.0
@@ -363,8 +438,12 @@ func on_link_forecast_changed(moves: Array[TechniqueData], _link_gems: Array[Mov
 	_planned.clear()
 	_grown.clear()
 	_reach.clear()
+	_launch_from.clear()
 	for move: TechniqueData in moves:
 		_planned[move.forecast.slot] = move
+		var monster: int = move.forecast.monster
+		if monster < _monster_positions.size() and move.forecast.from != _monster_positions[monster]:
+			_launch_from[monster] = move.forecast.from
 
 
 ## Da collegare al segnale link_preview_changed dell'orda: di quanto cresce ogni
@@ -450,10 +529,19 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	_area_active = active
 	# Un mostro sul bordo che mira in fuori: l'area è un punto. All'orda si dice
 	# che non c'è, se no senza una direzione segnerebbe tutti.
-	var hits_nobody: bool = shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] and a.distance_to(b) <= NO_LENGTH
+	var hits_nobody: bool = _is_a_point(shape, a, b)
 	if hits_nobody:
 		_forget_aimed()
 	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
+
+
+static func _is_a_point(shape: TechniqueData.Shape, a: Vector2, b: Vector2) -> bool:
+	return shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] and a.distance_to(b) <= NO_LENGTH
+
+
+# Con una mappa, una linea, un cono o uno scatto fermati subito: non si conferma.
+func _aims_at_nobody() -> bool:
+	return map_shape != null and _is_a_point(drawn_move(_chosen).shape, _aim_a, _aim_b)
 
 
 # Il fantasma si aggiorna solo quando la mira si sposta davvero.
@@ -471,7 +559,8 @@ func _send_ghost(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
 func _draw_queued() -> void:
 	var areas: Dictionary = _queued_now(true)
 	for slot: int in areas:
-		_draw_area(drawn_move(slot), areas[slot][0], _drawn_end(slot, areas[slot][0], areas[slot][1]), FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
+		var drawn: PackedVector2Array = _drawn_points(slot, areas[slot][0], areas[slot][1])
+		_draw_area(drawn_move(slot), drawn[0], drawn[1], FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
 
 
 func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, border: float, strength: float) -> void:
@@ -535,7 +624,7 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 # e coni il contorno che brilla e le frecce che corrono; la stella cade sul punto.
 func _draw_electric_area(camera: Camera3D) -> void:
 	var technique: TechniqueData = drawn_move(_chosen)
-	var end: Vector2 = _drawn_end(_chosen, _aim_a, _aim_b)
+	var end: Vector2 = _drawn_points(_chosen, _aim_a, _aim_b)[1]
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
@@ -675,7 +764,9 @@ func card_lines() -> Array:
 			row = longer
 	if row != "":
 		lines.append([row, 19, ElectricUi.style().black])
-	if _area_active:
+	if _area_active and _aims_at_nobody():
+		lines.append(["Niente da colpire qui", 24, NOTE_RESIST])
+	elif _area_active:
 		# Coi colpi legati lo stesso numero della coda: anche chi si prende lungo i
 		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
 		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
