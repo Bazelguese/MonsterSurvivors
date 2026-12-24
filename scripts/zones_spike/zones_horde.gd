@@ -59,6 +59,13 @@ const RARE_SECONDS: float = 20.0
 const RARE_SIZE: float = 2.2
 ## Quanto vicino a casa sparisce il guardiano che torna.
 const HOME_NEAR: float = 5.0
+## La guerra: fino a quanto dal mezzo si è in prima fila, quanti per parte volano a ogni colpo; i due
+## guardiani si vanno addosso tante volte al secondo (in radianti), da tanto lontano, a questo passo.
+const CLASH_DEEP: float = 3.2
+const CLASH_TOSSED: int = 2
+const DUEL_BEAT: float = 4.0
+const DUEL_REACH: float = 2.6
+const DUEL_SPEED: float = 8.0
 
 # Per nemico: la banda (-1 = nessuna) e il suo posto rispetto al centro della banda.
 var _band: PackedInt32Array = PackedInt32Array()
@@ -117,6 +124,11 @@ var _colossus: int = -1
 var _wide: bool = false
 # I guardiani usciti a caccia (vero = torna a casa).
 var _hunting: Dictionary[int, bool] = {}
+# I guardiani in guerra: dove si azzuffano.
+var _dueling: Dictionary[int, Vector2] = {}
+var _duel_time: float = 0.0
+# Le bande che si fanno la guerra: i mostri della squadra non le mirano da soli.
+var _at_war: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
 # Chi ci è già entrato una volta; quanto manca al prossimo passo.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
@@ -155,6 +167,7 @@ func _ready() -> void:
 	_post.resize(config.capacity)
 	_toss.resize(config.capacity)
 	_guided.resize(config.capacity)
+	_spared.resize(config.capacity)
 	_guides.resize(config.capacity)
 	_muddy.resize(config.capacity)
 	_trod.resize(config.capacity)
@@ -227,12 +240,61 @@ func on_band_merged(from: int, to: int) -> void:
 			_post[i] += _centers.get(from, Vector2.ZERO) - _centers.get(to, Vector2.ZERO)
 			_hp[i] *= _weaker.get(to, 1.0)
 			if _fleeing.has(from):
-				# Arrivato: torna a combattere come prima.
-				_speed[i] = enemy_types[_type[i]].move_speed
-				_muddy[i] = 0
-				_attack_damage[i] = enemy_types[_type[i]].attack_damage
+				_calm(i)
 	_attacking.erase(from)
 	_fleeing.erase(from)
+	_at_war.erase(from)
+
+
+## Da ZonesWar: questa banda va a combatterne un'altra. Finché dura i mostri non la mirano da soli:
+## farsi vedere lo decide il giocatore, avvicinandosi o con una mossa.
+func on_band_warring(band: int) -> void:
+	_at_war[band] = true
+
+
+## Da ZonesWar: questa banda smette di correre e basta, e combatte di nuovo come le altre.
+func on_band_settled(band: int) -> void:
+	_fleeing.erase(band)
+	_paces.erase(band)
+	_at_war.erase(band)
+	for i: int in _count:
+		if _band[i] == band:
+			_calm(i)
+
+
+## Da ZonesWar: due bande si scontrano lungo la linea che passa da at (way: da una all'altra). Chi
+## sta davanti vola via; ne cadono tanti per parte (falls), senza contare come battuti, e il loro
+## posto lo prende uno di dietro.
+func on_bands_clashed(bands: Vector2i, at: Vector2, way: Vector2, falls: Vector2i) -> void:
+	for side: int in 2:
+		var back: Vector2 = -way if side == 0 else way
+		var front: PackedInt32Array = PackedInt32Array()
+		var rear: PackedInt32Array = PackedInt32Array()
+		for i: int in _count:
+			if _band[i] == bands[side] and _hp[i] > 0.0 and _lift_left[i] <= 0.0:
+				(front if (_pos[i] - at).dot(back) < CLASH_DEEP else rear).append(i)
+		if front.is_empty():
+			front = rear
+		var fallen: int = 0
+		for n: int in mini(falls[side], front.size()):
+			var i: int = front[randi() % front.size()]
+			if _hp[i] <= 0.0:
+				continue
+			if not rear.is_empty():
+				var next: int = rear[randi() % rear.size()]
+				var post: Vector2 = _post[next]
+				_post[next] = _post[i]
+				_post[i] = post
+			_hp[i] = 0.0
+			_dead_pending += 1
+			_report_death(i)
+			fallen += 1
+		for n: int in mini(CLASH_TOSSED, front.size()):
+			var i: int = front[randi() % front.size()]
+			if _hp[i] > 0.0:
+				_hurl(i, back + back.orthogonal() * randf_range(-0.6, 0.6), 0.7, AttackInfo.SOURCE_NONE)
+		if fallen > 0:
+			band_returned.emit(bands[side], fallen)
 
 
 ## Da collegare al segnale band_routed: i superstiti di from smettono di combattere e
@@ -326,6 +388,14 @@ func on_guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float) -
 		guardian_born.emit(_elite_id[i], index)
 
 
+## Da ZonesGuard: ferito in guerra, gli resta al massimo questa parte della sua vita.
+func on_guardian_worn(index: int, share: float) -> void:
+	for i: int in _count:
+		if _elite_id[i] >= 0 and _hp[i] > 0.0 and _guardians.get(_elite_id[i], -1) == index:
+			_hp[i] = minf(_hp[i], _kind_max_hp[_type[i]] * share)
+			return
+
+
 # Un élite in questo punto, con la vita moltiplicata: il suo posto, o -1.
 func _elite_at(kind: EnemyData, at: Vector2, life: float) -> int:
 	var before: int = _count
@@ -399,6 +469,13 @@ func _scare(i: int) -> void:
 	_attack_damage[i] = 0.0
 
 
+# Torna a combattere come prima.
+func _calm(i: int) -> void:
+	_speed[i] = enemy_types[_type[i]].move_speed
+	_muddy[i] = 0
+	_attack_damage[i] = enemy_types[_type[i]].attack_damage
+
+
 ## Quanti vivi ha una banda (per le prove).
 func band_alive(band: int) -> int:
 	var alive: int = 0
@@ -421,6 +498,7 @@ func _m34_spawn(i: int) -> void:
 	_band[i] = _spawning
 	_toss[i] = Vector2.ZERO
 	_guided[i] = 0
+	_spared[i] = 0
 	_muddy[i] = 0
 	_counted[i] = 0
 	_trod[i] = 0
@@ -433,6 +511,7 @@ func _m34_copy(i: int, from: int) -> void:
 	_post[i] = _post[from]
 	_toss[i] = _toss[from]
 	_guided[i] = _guided[from]
+	_spared[i] = _spared[from]
 	_guides[i] = _guides[from]
 	_muddy[i] = _muddy[from]
 	_counted[i] = _counted[from]
@@ -476,6 +555,7 @@ func _update_enemies(sim_delta: float) -> void:
 
 # Chi va al suo posto e chi dal domatore; chi è rimasto troppo lontano sparisce.
 func _guide_bands(sim_delta: float) -> void:
+	_duel_time += sim_delta
 	var notice: float = zones.notice_distance * zones.notice_distance
 	var forget: float = zones.forget_distance * zones.forget_distance
 	var scatter: float = zones.scatter_distance * zones.scatter_distance
@@ -487,6 +567,7 @@ func _guide_bands(sim_delta: float) -> void:
 			else:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
+		_spared[i] = 1 if _at_war.has(band) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
 		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
 			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
 			var home: int = _guardians[_elite_id[i]]
@@ -495,6 +576,8 @@ func _guide_bands(sim_delta: float) -> void:
 			_guides[i] = zones.strongholds[home].center
 			if _hunting.has(home):
 				_guide_hunter(i, home)
+			elif _dueling.has(home):
+				_guide_duelist(i, home)
 		elif band < 0 and _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
 			_guide_roamer(i, _elite_id[i])
 		elif band < 0 and _walker >= 0 and _elite_id[i] == _walker:
@@ -752,6 +835,33 @@ func on_hunter_wanted(index: int) -> void:
 
 func on_hunter_recalled(index: int) -> void:
 	_hunting[index] = true
+	_dueling.erase(index)
+
+
+## Da ZonesGuard: questo guardiano nasce per battersi qui con un altro.
+func on_duelist_wanted(index: int, spot: Vector2) -> void:
+	_dueling[index] = spot
+
+
+# Va addosso all'altro e torna indietro, finché non lo richiamano. Se è lontano sparisce.
+func _guide_duelist(i: int, home: int) -> void:
+	if _hp[i] <= 0.0:
+		_dueling.erase(home)
+		return
+	var spot: Vector2 = _dueling[home]
+	var away: Vector2 = spot.direction_to(zones.strongholds[home].center)
+	_guided[i] = 1
+	_guides[i] = spot + away * DUEL_REACH * absf(sin(_duel_time * DUEL_BEAT))
+	_speed[i] = DUEL_SPEED
+	_elite_holds[_elite_id[i]] = HEAVY_SECONDS
+	if _pos[i].distance_to(_tamer_pos) < zones.elite_leave:
+		return
+	_dueling.erase(home)
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_elite_id[i])
+	_removed_positions.append(_pos[i])
+	hunter_left.emit(home)
 
 
 # Insegue dappertutto, più in fretta se è lontano; richiamato, torna a casa e sparisce.
@@ -764,8 +874,10 @@ func _guide_hunter(i: int, home: int) -> void:
 		_guided[i] = 0
 		_speed[i] = remap(clampf(far, zones.hunt_range.x, zones.hunt_range.y), zones.hunt_range.x, zones.hunt_range.y, zones.hunt_speed.x, zones.hunt_speed.y)
 		return
+	# Come il Colosso: attraversa il suo stesso esercito, e si scansano gli altri.
 	_guided[i] = 1
 	_speed[i] = zones.hunt_speed.y
+	_elite_holds[_elite_id[i]] = HEAVY_SECONDS
 	if far < zones.elite_leave and _pos[i].distance_to(zones.strongholds[home].center) > HOME_NEAR:
 		return
 	_hp[i] = 0.0

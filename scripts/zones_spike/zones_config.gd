@@ -340,6 +340,30 @@ extends Resource
 @export var muster_ring: Vector2 = Vector2(6.0, 15.0)
 @export var muster_field: int = 240
 @export var muster_notice: float = 9.0
+## La guerra fra corrotti: quanta parte di un esercito esce (il resto resta a casa), quanta ne
+## resta in tutto se si aspetta la fine, e quanta vita ai guardiani; da quanti in su ci va.
+@export_range(0.0, 1.0) var war_out: float = 0.75
+@export_range(0.0, 1.0) var war_keeps: float = 0.5
+@export_range(0.0, 1.0) var war_life: float = 0.5
+@export var war_least: int = 200
+## Quanti secondi ci sono, dopo, per colpire chi resta; da quanto vicino vedono il domatore, e
+## quanti ne può battere la squadra da lontano prima che se ne accorgano.
+@export var war_after: float = 45.0
+@export var war_notice: float = 17.0
+@export var war_anger: int = 8
+## Da quanto vicino la camera si allontana per far vedere la battaglia, e di quante volte.
+@export var war_watch: float = 40.0
+@export var war_camera: float = 2.0
+## In campo per parte: quanti all'inizio, e che parte alla fine; in quante file, e quanto larghi
+## fra loro; di quanto vanno avanti e indietro scontrandosi, quanto corrono, e ogni
+## quanto si danno un colpo.
+@export var war_field: int = 110
+@export_range(0.0, 1.0) var war_thin: float = 0.6
+@export var war_rows: int = 8
+@export var war_space: float = 1.25
+@export var war_sway: float = 3.0
+@export var war_run: float = 5.0
+@export var war_beat: float = 0.4
 
 @export_group("Temporale")
 ## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.

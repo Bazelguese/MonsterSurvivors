@@ -46,6 +46,8 @@ const RARE_LEAD: float = 25.0
 const MOUNT_FROM: float = 20.0
 ## Nella nebbia che arriva aspetta a tanto dal centro.
 const FOG_WAIT: float = 44.0
+## Quanto lontano aspetta la fine della guerra fra corrotti.
+const WAR_WAIT: float = 27.0
 const MOUNT_EVERY: float = 1.0
 
 ## Dal gigante: a che distanza gli gira attorno, e quanto lontano sta dalla zampa.
@@ -412,6 +414,14 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 				return usual
 			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
 				return _tamer_pos
+		ZonesEventData.Kind.WAR:
+			# Aspetta lì vicino, senza farsi vedere; poi ci gira in mezzo.
+			var from: Vector2 = show.at.direction_to(_tamer_pos)
+			if show.phase == ZonesEvents.Phase.CALLING or show.fighting:
+				if _tamer_pos.distance_to(show.at) < WAR_WAIT:
+					return show.at + from * WAR_WAIT
+			elif _tamer_pos.distance_to(show.at) < 14.0:
+				return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 		ZonesEventData.Kind.ASSAULT:
 			# Resta dov'è, girando in tondo.
 			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE

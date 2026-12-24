@@ -74,7 +74,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 | --- | --- | --- | --- | --- |
 | **La grande carica** | I branchi salvati si radunano in un punto. Quando arrivi, parte la carica: tu in sella davanti, 500 corrotti in campo aperto, la camera che si allontana. Un minuto per travolgerne **300**, col numero grande a schermo *(Davide, 2026-12-24)* | Tutti gli eserciti rimasti si dimezzano. Se sono già tutti battuti, **il gigante della tana parte ferito**: 3 tacche su 10 *(Davide, 2026-12-24)* | Un esercito cresce di 150 | grande |
 | **L'ultimo schieramento** | Tutti gli eserciti escono e si mettono davanti alla tana | Le roccaforti restano vuote: dentro c'è solo il guardiano, che esce subito. Battuto lui è libera, con premio, cimelio e patto; metà del suo esercito si perde e metà scappa verso le altre *(Davide, 2026-12-24)* | Tornano dentro dopo due minuti. Chi entra nella tana deve passarci in mezzo | medio, fatto (D5) |
-| **Guerra fra corrotti** | Due roccaforti si attaccano a metà strada | Aspetti, poi colpisci chi resta: tutti e due gli eserciti a metà, e i due guardiani già feriti | Il vincitore prende i superstiti dell'altro | medio |
+| **Guerra fra corrotti** | Due roccaforti si attaccano a metà strada | Aspetti, poi colpisci chi resta: tutti e due gli eserciti a metà, e i due guardiani già feriti. Se entri prima smettono e ti attaccano tutti e due: più aspetti, meno ne trovi (deciso da Davide il 2026-12-24) | Il vincitore prende i superstiti dell'altro | medio |
 | **Luna rossa** | Per un minuto sono tutti stadio 2. Esperienza doppia, All-Out che si carica il doppio | Un livello o due, e l'All-Out pieno per il duello | Passa | piccolo |
 
 **La grande carica** è il momento forte della partita *(confermato da Davide il 2026-12-22)*, quella da fare meglio di tutte: se ne funziona una sola, deve essere questa. Usa cose che ci sono già (creature evocate, camera della raffica, musica che si accende a strati). Se non si è salvato nessun branco si carica solo con la squadra, e i nemici sono 300: ne bastano 180 *(numero di Claude)*.
@@ -149,7 +149,7 @@ Le prove sono quelle di `PIANO_ZONE.md`; l'ok di oggi vale solo per la prima.
 | **1** | Nessun evento: eserciti, colonne, tana | Consumare un esercito diverte? |
 | **2a** | Un evento per atto: **Raduno, La caccia, La grande carica**. Vene del cuore e degli occhi | Aspetti il prossimo evento con voglia o con fastidio? |
 | **2b** | Il viandante, Filone aperto, I ladri, Assalto, Luna rossa. Le altre vene | Dopo cinque partite, sono state cinque partite diverse? |
-| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3), Colosso (fatto il 2026-12-24, pezzo D4), Ultimo schieramento (fatto il 2026-12-24, pezzo D5). Poi Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
+| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3), Colosso (fatto il 2026-12-24, pezzo D4), Ultimo schieramento (fatto il 2026-12-24, pezzo D5), Guerra fra corrotti (fatta il 2026-12-24, pezzo D6). Poi i quattro quarti | Cosa manca, cosa è di troppo? |
 
 **Come si giudica un evento.** Cinque partite. Se due volte su tre lo ignori, il premio è debole o disturba: si cambia una volta, poi si toglie. Meglio otto eventi belli che quattordici così così.
 

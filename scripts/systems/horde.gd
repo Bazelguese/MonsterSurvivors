@@ -1110,11 +1110,14 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 	var avoid_bit: int = _state_bit(avoid.element_state) if avoid != null else 0
 	var clean: Vector2 = NO_ENEMY
 	var clean_sq: float = best_sq
+	var spares: bool = not _spared.is_empty()
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		# Passo M33a: chi è innestato combatte per la squadra, i mostri non lo mirano.
 		if _m33a_on and _graft_left[i] > 0.0:
+			continue
+		if spares and _spared[i] == 1:
 			continue
 		var dist_sq: float = _pos[i].distance_squared_to(point)
 		if dist_sq < min_sq:
@@ -2801,6 +2804,8 @@ func on_zones_changed(_around_radius: float, _field: PackedVector2Array, outer: 
 # Chi ha un posto suo dove andare invece che dal domatore (1), e quale. Vuoti in
 # partita: li riempie solo l'orda della prova della brughiera (ZonesHorde).
 var _guided: PackedByteArray = PackedByteArray()
+# Chi i mostri non mirano da soli (1): vuoto nel gioco, lo riempie ZonesHorde (la guerra fra corrotti).
+var _spared: PackedByteArray = PackedByteArray()
 var _guides: PackedVector2Array = PackedVector2Array()
 
 

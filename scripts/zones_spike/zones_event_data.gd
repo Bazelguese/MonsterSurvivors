@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS, MUSTER, WAR }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
@@ -42,7 +42,8 @@ func walks() -> bool:
 
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
 ## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
-## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe, tre stendardi in fila.
+## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe, tre stendardi in
+## fila, due lame incrociate.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -106,6 +107,14 @@ func _parts() -> Array[PackedVector2Array]:
 				var up: float = -0.52 if x == 0.0 else -0.4
 				parts.append(PackedVector2Array([Vector2(x - 0.15, up), Vector2(x - 0.1, up), Vector2(x - 0.1, 0.5), Vector2(x - 0.15, 0.5)]))
 				parts.append(PackedVector2Array([Vector2(x - 0.08, up + 0.02), Vector2(x + 0.2, up + 0.02), Vector2(x + 0.12, up + 0.2), Vector2(x + 0.2, up + 0.38), Vector2(x - 0.08, up + 0.38)]))
+		Kind.WAR:
+			for side: float in [-1.0, 1.0]:
+				var blade: Vector2 = Vector2(side * 0.7, -0.7)
+				var wide: Vector2 = blade.orthogonal() * 0.09
+				var foot: Vector2 = -blade * 0.42
+				parts.append(PackedVector2Array([foot - wide, blade * 0.62 - wide, blade * 0.82, blade * 0.62 + wide, foot + wide]))
+				parts.append(PackedVector2Array([foot - wide * 3.2, foot + blade * 0.12 - wide * 3.2, foot + blade * 0.12 + wide * 3.2, foot + wide * 3.2]))
+				parts.append(PackedVector2Array([-blade * 0.72 - wide * 0.8, foot - wide * 0.8, foot + wide * 0.8, -blade * 0.72 + wide * 0.8]))
 	return parts
 
 
