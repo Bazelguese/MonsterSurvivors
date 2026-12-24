@@ -120,7 +120,8 @@ func _exit_tree() -> void:
 		print("[%s] %s: guardati %d, su un punto non libero %d %s" % [mark, KINDS[kind], _seen[kind], _wrong[kind], _worst[kind]])
 	print("  mostri in volo %d volte; posto occupato da un ostacolo %d volte; salti oltre un ostacolo %d" % [_flying, _held_off, _leaps])
 	print("  domatore fermo contro un ostacolo coi tasti premuti: %.1f secondi in tutto, il più lungo %.1f in %s" % [_stuck_total, _stuck_longest, _stuck_at])
-	print("Nessuno dentro: %s" % ("0 sbagliati" if _total() == 0 else "%d sbagliati" % _total()))
+	# L'ultima riga dice tutto: se comincia con [NO] qualcuno stava dove non può.
+	print("Nessuno dentro: 0 sbagliati" if _total() == 0 else "[NO] QUALCUNO DENTRO: %d sbagliati" % _total())
 
 
 func _total() -> int:

@@ -9,10 +9,11 @@ Le altre sono scelte tecniche interne.
 
 DA TE SERVONO QUESTE COSE
 - Come si sente girare attorno a torrente, parete e massi.
-- Se il salto dei mostri è giusto o fastidioso (punti 2, 8 e 9).
+- Se il salto dei mostri è giusto o fastidioso, e se sopra le rocce è bello da vedere (punti 2, 8 e 9).
 - Se le distanze dalle rocce e dall'acqua sono giuste (punto 1).
 - Gli fps con tanti nemici.
-- Due risposte: le creature evocate devono imparare a girare attorno a una roccia? (punto 12)
+- Tre risposte: la talpa che salta un ostacolo va vista in aria, o deve passarci sotto? (punto 11)
+  Le creature evocate devono imparare a girare attorno a una roccia? (punto 12)
   Il disegno della mira deve partire da dove partirà davvero la mossa? (punto 16)
 
 
@@ -52,11 +53,14 @@ A. LE SETTE PROPOSTE DEL PIANO, CHE HAI APPROVATO IL 2026-12-23
 
 B. COSE CHE CAMBIANO QUELLO CHE VEDI GIOCANDO
 
-8. Il salto dei mostri è più basso delle rocce: sale di 1,2, le rocce sono alte fra 1,7 e 2,3.
-   L'ho guardato in foto: passando la parete il mostro ci sparisce dentro per una decina di fotogrammi
-   (meno di due decimi di secondo) e poi sbuca di qua. Passando un masso se ne vede solo la parte
-   alta. Sull'acqua il problema non c'è.
-   Costo: sembra che attraversi la pietra invece di saltarla. Si può alzare il salto (un numero).  [TUA]
+8. Il salto dei mostri passa sopra le rocce. Prima ci passava dentro: saliva di 1,2, e le rocce sono alte fra
+   1,7 e 2,3. Ora, se sulla strada c'è una roccia, il mostro sale mezza unità sopra la sua cima e scende di là.
+   Il salto dura quanto prima, e sull'acqua è quello di prima.
+   L'ho guardato in foto sulla parete e su un masso, di fronte e di lato: il mostro resta sopra la
+   pietra per tutto il salto. Sale molto in fretta, in quattro o cinque fotogrammi, poi va dritto e scende
+   altrettanto in fretta: più un salto teso che una curva. Deve salire così perché parte vicino alla pietra.
+   Costo: può sembrare uno scatto verso l'alto. Sono due numeri nei dati: quanto passa sopra la cima (0,5)
+   e in quanta strada sale (1,0).  [TUA]
 
 9. Quanto spesso saltano. Se stai fermo accanto al torrente, un mostro che ti gira attorno ha spesso
    il posto dall'altra parte, e può saltare di qua e di là.
@@ -68,12 +72,15 @@ B. COSE CHE CAMBIANO QUELLO CHE VEDI GIOCANDO
     Succede solo dentro la scena dell'All-Out, e la prova automatica non lo segnala.
     Costo: un mostro che "appare" di qua dal torrente.  [TUA]
 
-11. La talpa sottoterra riemerge quando salta un ostacolo. Se ha la passiva che fa partire uno Spuntone
-    quando riemerge, ne parte uno in più a ogni salto.
-    Costo: un piccolo regalo di danno a chi gioca la talpa vicino agli ostacoli.  [TUA]
+11. La talpa sottoterra che salta un ostacolo si vede in aria come gli altri, e il salto non le dà niente:
+    né lo Spuntone della passiva che lo fa quando riemerge, né un punto per l'obiettivo dell'evoluzione.
+    Prima li dava, e bastava stare accanto al torrente. Atterrata, vale la regola di sempre.
+    DOMANDA PER TE: va bene vederla saltare, o preferisci che passi sotto l'ostacolo senza uscire?
+    Costo: una talpa che salta può sembrare strana.  [TUA]
 
 12. Una creatura evocata può restare contro la pietra. Se la preda sta ferma proprio dietro il lato lungo
-    di un masso, o dietro la parete curva, la creatura spinge e non ci arriva: nella prova, 20 casi su 96.
+    di un masso, o dietro la parete curva, la creatura quasi sempre spinge e non ci arriva: nella prova, 20 casi
+    su 28. Se la preda sta da un'altra parte ci arriva sempre (68 su 68).
     Sa scivolare lungo la roccia, non sa cercare una strada. Giocando i nemici si muovono, quindi credo che
     succeda meno, ma non l'ho misurato.
     DOMANDA PER TE: le insegno ad aggirare gli ostacoli? È una regola nuova. Si potrebbe fare con K4,
@@ -84,7 +91,9 @@ B. COSE CHE CAMBIANO QUELLO CHE VEDI GIOCANDO
     quasi tutto e si vede appena.
     Costo: contro una roccia può sembrare che la attraversi.  [TUA]
 
-14. Fare materno (la passiva della medusa) lanciata contro un ostacolo non fa danno, ma si ricarica lo stesso.
+14. Fare materno (la passiva della medusa) parte da sola quando ti colpiscono, verso il nemico più vicino. Se in
+    mezzo c'è un ostacolo la corsa si ferma lì, e ferisce solo chi sta su quel pezzo di strada. Se la medusa è già
+    contro l'ostacolo non corre e non ferisce nessuno. La ricarica si spende in ogni caso.
     Costo: una passiva sprecata ogni tanto.  [TUA]
 
 15. Se metti in coda due scatti dello stesso mostro, la linea del danno del secondo parte da dove l'hai
@@ -98,9 +107,11 @@ B. COSE CHE CAMBIANO QUELLO CHE VEDI GIOCANDO
     DOMANDA PER TE: va bene così, o deve partire da dove partirà il mostro? Cambiarlo cambia anche cosa si
     colpisce, su tutte le mappe.  [TUA]
 
-17. Dopo Riposte, la mira della mossa seguente dello stesso mostro non sa dove lui sarà. Vicino a un ostacolo
-    il punto d'arrivo disegnato può essere sbagliato; il mostro si ferma comunque dove può stare.
-    Il rimedio è già individuato. Costo: un disegno sbagliato in quel caso solo.
+17. Dopo Riposte, la mira della mossa seguente dello stesso mostro sa che lui si ritroverà accanto a te: il punto
+    d'arrivo disegnato è quello vero (prima, vicino a un ostacolo, poteva essere sbagliato).
+    Resta un limite: se durante la raffica cammini prima che Riposte parta, il mostro torna dove sei adesso, e
+    il disegno era fatto per dov'eri. Il mostro si ferma comunque dove può stare.
+    Costo: un disegno sbagliato in quel caso solo.
 
 18. "Niente da colpire qui" vale solo per linee e coni lunghi proprio zero. Un mostro a due decimi dalla roccia può
     ancora confermare uno scatto di due decimi, e spendere il Focus.
@@ -115,8 +126,9 @@ B. COSE CHE CAMBIANO QUELLO CHE VEDI GIOCANDO
     è rimasta anche 6-7 secondi di fila accanto al guado a nord-ovest.
     Costo: può sembrare di restare impigliati.  [TUA]
 
-21. Se una mossa parte mentre il mostro sta saltando un ostacolo, la figura scatta di colpo al punto in
-    cui sarebbe atterrata. Costo: uno scattino, nel mezzo di una raffica.
+21. Se una mossa che sposta il mostro parte mentre lui sta saltando un ostacolo, la figura va di colpo a terra, nel
+    punto in cui sarebbe atterrata. Ora che sopra le rocce salta più in alto la caduta è più grande: fino a
+    circa tre unità in un fotogramma. Costo: uno scatto brusco, nel mezzo di una raffica.  [TUA]
 
 22. Un mostro rimasto indietro torna al suo posto camminando alla sua velocità, non di colpo; mentre salta
     un ostacolo non fa partire le corse della sua passiva. Se il suo posto è oltre il bordo non salta sul
@@ -152,14 +164,23 @@ C. SCELTE TECNICHE INTERNE
     previsto può essere un po' diverso da quello vero. È una cosa di prima, letta nel codice e non misurata.
 
 
+31. Anche il balzo del lemure adulto, che sta seduto accanto a te, e quello delle mosse (Fleche, Ground Pound)
+    passano sopra le rocce con la stessa regola del punto 8. Durata e punto d'arrivo non cambiano.
+    Fleche corre di più, quindi sale ancora più di colpo: è in alto in un paio di fotogrammi.
+    Accanto alle pietre del bordo del campo, che sporgono un po', possono salire anche senza scavalcare niente.
+    Costo se sbagliato: gli stessi due numeri del punto 8.
+
+
 D. TROVATO PER STRADA, NON DEL CANYON
 
 - La telecamera poteva restare bloccata nella vista della raffica. Succedeva confermando una mossa che la
   squadra poi rifiutava (per esempio col mostro appena andato a terra): il mouse non la girava più e le
   carte del level-up non si aprivano. Era un difetto del gioco normale, trovato cercando perché i controlli
-  della mira nel canyon lasciavano la telecamera lì. È stato corretto a parte, sul ramo principale, il
-  2026-12-24. In questa copia arriva quando si unisce il ramo principale. Fino ad allora i controlli del
-  canyon rimettono a posto la telecamera da soli; dopo l'unione quel rimedio si toglie, se passano senza.
+  della mira nel canyon lasciavano la telecamera lì. È stato corretto sul ramo principale il 2026-12-24, e
+  la correzione è già in questa copia. I controlli del canyon ora aspettano che la telecamera torni da sola.
+- Se riapri il Focus entro circa mezzo secondo dalla fine di una raffica, la telecamera resta sull'ultimo colpo
+  invece di andare sul mostro scelto. È del gioco normale, c'era già prima del canyon e non blocca niente.
+  Non è corretto: è segnato fra le cose aperte nel diario.
 - Tre controlli automatici fallivano a caso, e li ho corretti senza allargarli: la mira di un mostro
   proprio sulla linea del bordo, la mira dal bordo verso fuori, e "In formazione" della tartaruga. Il gioco
   in quei punti era giusto. Resta fragile, e non toccato, "Carica d'acciaio: spinge da parte chi incontra":
@@ -179,6 +200,7 @@ D. TROVATO PER STRADA, NON DEL CANYON
 | Cerca un guado (l'acqua è più chiara e bassa) e attraversa | Passi dall'altra parte |
 | Spingi contro un masso e contro la parete bassa, dritto e di sbieco | Ti fermi accanto alla pietra, di sbieco ci giri attorno |
 | Attraversa e aspetta un mostro che cammina rimasto di là | Dopo circa 2 secondi ti raggiunge con un salto |
+| Lo stesso con la parete bassa o un masso in mezzo | Il mostro passa sopra la pietra, senza sparirci dentro |
 | Stai fermo accanto al torrente per mezzo minuto | Guarda se i mostri saltano troppo spesso di qua e di là |
 | Cammina lungo la riva col colibrì | Lui passa sopra l'acqua, ma non sopra le rocce |
 | Focus (**Spazio**), la mossa di scatto (Blaze Trail del furetto), mira oltre un masso | Il disegno si ferma contro il masso, e il mostro arriva proprio lì |
@@ -188,4 +210,4 @@ D. TROVATO PER STRADA, NON DEL CANYON
 
 I nemici attraversano ancora tutto, la telecamera può entrare nelle rocce e non ci sono le sagome: arrivano coi passi K4 e K3b. **C** torna alla schermata della squadra del canyon; per tornare alle colline: C, poi M, poi Esc.
 
-**Cosa mi serve da te:** come si sente girare attorno a torrente e massi; se il salto dei mostri è giusto o fastidioso; se le distanze dalle rocce sono giuste; gli fps con l'orda (**F1** li mostra). E le risposte ai punti 12 e 16.
+**Cosa mi serve da te:** come si sente girare attorno a torrente e massi; se il salto dei mostri è giusto o fastidioso; se le distanze dalle rocce sono giuste; gli fps con l'orda (**F1** li mostra). E le risposte ai punti 11, 12 e 16.
