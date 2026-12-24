@@ -38,9 +38,8 @@ extends Node3D
 @export var blot_width: float = 0.62
 @export var blot_depth: float = 0.45
 @export var blot_back: float = 0.3
-## Quanto ogni figura sta lontana da roccia e bordo, dall'acqua, e dalle altre (unità).
-@export var rock_room: float = 1.2
-@export var water_room: float = 0.3
+## Quanto ogni figura sta lontana dalle altre (unità). Quanto da rocce e acqua lo dice la
+## mappa, come nel gioco.
 @export var figure_room: float = 1.8
 ## Quanto in fretta torna al suo posto chi si è dovuto spostare (come transition_speed
 ## della camera).
@@ -73,10 +72,6 @@ var _silhouettes_on: bool = true
 var _spot: Vector2 = Vector2.ZERO  # il punto guardato
 var _tilt: float = 0.0
 var _turn: float = 0.0
-# Dove si può stare: dentro questa linea, fuori da queste forme.
-var _inside: PackedVector2Array = PackedVector2Array()
-var _rocks: Array[PackedVector2Array] = []
-var _waters: Array[PackedVector2Array] = []
 
 
 func _ready() -> void:
@@ -84,7 +79,6 @@ func _ready() -> void:
 			or sprite_shade == null):
 		push_error("MapViewFigures: mancano la mappa, i toni dell'orda, lo shader o le ombre.")
 		return
-	_read_room()
 	for i: int in monster_lines.size():
 		var stage: StageData = monster_lines[i].stages[monster_stages[i]]
 		_add_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right, monster_spots[i],
@@ -350,28 +344,4 @@ func _is_free(spot: Vector2, taken: PackedVector2Array) -> bool:
 	for other: Vector2 in taken:
 		if spot.distance_squared_to(other) < figure_room * figure_room:
 			return false
-	if not Geometry2D.is_point_in_polygon(spot, _inside):
-		return false
-	for rock: PackedVector2Array in _rocks:
-		if Geometry2D.is_point_in_polygon(spot, rock):
-			return false
-	for ford: Vector2 in map.shape.fords:
-		if spot.distance_to(ford) <= map.shape.ford_width * 0.5 - water_room:
-			return true
-	for water: PackedVector2Array in _waters:
-		if Geometry2D.is_point_in_polygon(spot, water):
-			return false
-	return true
-
-
-# Le forme degli ostacoli, già allargate dello spazio che ogni figura si tiene.
-func _read_room() -> void:
-	for obstacle: MapObstacle in map.shape.obstacles:
-		if obstacle.kind == MapObstacle.Kind.BORDER:
-			_inside = Geometry2D.offset_polygon(obstacle.points, -obstacle.radius - rock_room)[0]
-		elif obstacle.kind == MapObstacle.Kind.ROCK:
-			_rocks.append_array(Geometry2D.offset_polyline(obstacle.points, obstacle.radius + rock_room,
-					Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND))
-		else:
-			_waters.append_array(Geometry2D.offset_polyline(obstacle.points, obstacle.radius + water_room,
-					Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND))
+	return map.shape.is_free(spot, false)

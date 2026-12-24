@@ -66,7 +66,6 @@ static func _check_figures(view: MapViewTest) -> MapChecksRocks.Result:
 			figures.tamers().size(), figures.horde().size()]
 	var enough: bool = (figures.monsters().size() == MONSTERS and figures.tamers().size() == TAMERS
 			and figures.horde().size() == HORDE)
-	var walkable: PackedVector2Array = MapChecksRocks.stop_line_of(map.shape)
 	var worst: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
 	var points: Array[Dictionary] = view.tour_points()
@@ -76,25 +75,16 @@ static func _check_figures(view: MapViewTest) -> MapChecksRocks.Result:
 			var feet: Vector3 = figure.global_position
 			var spot := Vector2(feet.x, feet.z)
 			worst = maxf(worst, absf(feet.y - map.shape.height_at(spot)))
-			if not Geometry2D.is_point_in_polygon(spot, walkable) or _is_blocked(map.shape, spot):
+			if _is_blocked(map.shape, spot):
 				wrong.append("%s (%.1f, %.1f)" % [point["name"], spot.x, spot.y])
 	return MapChecksRocks.Result.new("figure", enough and worst <= FEET_TOLERANCE and wrong.is_empty(),
 			"%s; guardate in %d punti del giro: piedi al massimo a %.3f dal terreno (limite %.2f), %d dentro acqua, roccia o bordo%s" % [
 			counts, points.size(), worst, FEET_TOLERANCE, wrong.size(), _list(wrong)])
 
 
+## Vero se chi cammina non può stare in un punto: la stessa domanda del gioco.
 static func _is_blocked(shape: MapShape, spot: Vector2) -> bool:
-	for obstacle: MapObstacle in shape.obstacles:
-		if obstacle.kind == MapObstacle.Kind.BORDER:
-			continue
-		if MapChecksRocks.distance(spot, obstacle) > obstacle.radius:
-			continue
-		var on_ford: bool = false
-		for ford: Vector2 in shape.fords:
-			on_ford = on_ford or spot.distance_to(ford) <= shape.ford_width * 0.5
-		if obstacle.kind == MapObstacle.Kind.ROCK or not on_ford:
-			return true
-	return false
+	return not shape.is_free(spot, false)
 
 
 ## Mai billboard: girando la camera tenendo premuto Q, ogni figura prende la sua base da
@@ -238,8 +228,8 @@ static func _check_border(view: MapViewTest) -> MapChecksRocks.Result:
 	for point: Dictionary in view.tour_points():
 		if Geometry2D.is_point_in_polygon(point["at"], line):
 			starts.append(point["at"])
-	# Il domatore si tiene a rock_room dalla roccia, e il suo posto si cerca ad anelli.
-	var tamer_room: float = figures.rock_room + MapViewFigures.RING_STEP
+	# Il domatore sta dove può stare chi cammina, e il suo posto si cerca ad anelli.
+	var tamer_room: float = MapViewFigures.RING_STEP
 	var wrong: PackedStringArray = PackedStringArray()
 	var beyond: float = 0.0  # di quanto, al massimo, il punto è uscito dalla linea
 	var off_line: float = 0.0  # a fine corsa, quanto dista dalla linea
@@ -270,7 +260,7 @@ static func _check_border(view: MapViewTest) -> MapChecksRocks.Result:
 			var end: Vector2 = view.spot()
 			var from_line: float = end.distance_to(MapChecksRocks.nearest_on(end, line))
 			var feet: Vector3 = figures.tamers()[0].global_position
-			# Dove la linea attraversa il torrente o tocca una roccia il domatore si scosta di più.
+			# Dove la linea attraversa il torrente il domatore si scosta di più.
 			var gap: float = 0.0 if _is_blocked(shape, end) else Vector2(feet.x, feet.z).distance_to(end)
 			# Di sbieco: un ottavo di giro più in là, per altri SLIDE_SECONDS.
 			for i: int in ceili(SLIDE_SECONDS / STEP_SECONDS):

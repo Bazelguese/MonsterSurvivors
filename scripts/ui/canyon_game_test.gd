@@ -8,7 +8,16 @@ class_name CanyonGameTest
 ## (cinque posti, dalla vista classica e nel Focus).
 
 ## Quanti controlli ci sono: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = 29 + CanyonChecksAim.CHECKS
+const EXPECTED_CHECKS: int = (
+	29
+	+ CanyonChecksAim.CHECKS
+	+ CanyonChecksBlocks.CHECKS
+	+ CanyonChecksSquad.CHECKS
+	+ CanyonChecksThings.CHECKS
+	+ CanyonChecksMoves.CHECKS
+	+ CanyonChecksLeaps.CHECKS
+	+ CanyonChecksShots.CHECKS
+)
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
@@ -94,6 +103,12 @@ func _run() -> void:
 	await _turn_checks()
 	await CanyonChecksBorder.run(self)
 	await CanyonChecksAim.run(self)
+	await CanyonChecksBlocks.run(self)
+	await CanyonChecksSquad.run(self)
+	await CanyonChecksThings.run(self)
+	await CanyonChecksMoves.run(self)
+	# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
+	await CanyonChecksShots.run(self)
 	if not _shots_folder.is_empty():
 		await _take_shots()
 	_finish()
