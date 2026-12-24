@@ -13,6 +13,8 @@ uniform vec2 walker = vec2(0.0);
 uniform float wind = 0.16;
 // 1 = piante sparse (si diradano), 0 = messe a mano (stendardi, Quercia).
 uniform float scattered = 1.0;
+// Quanto è carica (la Quercia prima del fulmine): scariche chiare sui rami.
+uniform float lit = 0.0;
 uniform vec3 leaf_low : source_color;
 uniform vec3 leaf_high : source_color;
 uniform vec3 flower : source_color;
@@ -61,6 +63,7 @@ void fragment() {
 	c = mix(ink, c, smoothstep(0.15, 0.32, s.r));
 	c *= sky_light(feet, f.x);
 	c += (free_flower * 0.6 + 0.2) * f.y * 0.8;
+	c += flower * lit * (0.35 + 1.1 * step(0.55, vnoise(suv * vec2(16.0, 26.0) + floor(clock * 14.0) * 3.7)));
 	ALBEDO = aired(c, length(VERTEX), feet);
 	ALPHA = s.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

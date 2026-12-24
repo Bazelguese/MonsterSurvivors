@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 4
+hint = "La pala gira e spinge via tutti: camminale davanti"
+color = Color(0.8, 0.6, 0.4, 1)
+spots = PackedVector2Array(0.000, 0.000)
+sizes = PackedFloat32Array(0.9, 21.0)
+speed = 14.0
+warning = 2.0
+enemy_damage = 6.0
+tamer_damage = 5.0
+lift = 1.0
+shove = 4.0
+toll = 8

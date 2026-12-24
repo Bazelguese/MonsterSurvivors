@@ -4235,3 +4235,20 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misure** (tre partite automatiche, 2, 3 e 4 mostri, nessun errore): la quarta roccaforte cade fra 8:02 e 9:50, con la quinta quasi vuota quando la prova si ferma (9:26, 10:58, 11:27). Con tre roccaforti si finiva in 6-7 minuti. Restano circa 8 minuti prima delle 20:00: li devono riempire attività ed eventi, che sono altri pezzi. Battuti al secondo da 5 (la prima) a 22. Vivi insieme al massimo 301 (il limite è 300, più un guardiano). La brughiera nasce in circa 0,1 secondi.
 - Da guardare giocando: il bot ha fermato solo 2 gruppi di fuggiaschi su 30, e così le ultime roccaforti arrivano a 1200-1600 nemici.
 - **Non c'è ancora** la cosa speciale di ogni luogo (fulmine, getti, campana, pala, ombra, fango che rallenta): è un pezzo a parte. Gli fps sul PC di Davide non sono misurati.
+
+## 2026-12-24 — La brughiera, prova 2, pezzo 2 (C2): la cosa speciale di ogni luogo
+
+- Chiesto da Davide ("Unisci e continua"); progetto in `docs/PIANO_LUOGHI.md`. Ogni luogo ha la sua, e la frase che la spiega si legge entrando:
+  - **Cerchio di pietre**: una tecnica che tocca una pietra riparte da quella di fronte, a metà danno. Nella mira si vede già da dove.
+  - **Quercia folgorata**: un fulmine ogni 20 secondi, con l'albero che si accende tre secondi prima.
+  - **Fonte calda**: le tre pozze eruttano a turno e chi c'è sopra vola.
+  - **Mulino spezzato**: la pala a terra gira e spinge via tutti.
+  - **Grande nido**: ogni 30 secondi l'ombra della madre spazza una striscia del campo.
+  - **Torre caduta**: 40 nemici al massimo finché non si suona la campana (E): ne arrivano 100, poi 10 secondi di calma.
+  - **Torbiera**: 60 nemici caduti attorno a una pozza la chiudono; l'ultima resta aperta. Il fango rallenta chi non vola.
+  - **Cresta di ferro**: i nemici arrivano in fila dalle due punte.
+- Regole rispettate: segno a terra almeno 2 secondi prima (arancio = colpisce anche te, verde = solo loro), poco danno al domatore (5-8), i mostri della squadra non li tocca. Un luogo libero colpisce solo i nemici; nei tre luoghi senza esercito succede lo stesso, e una colonna che ci passa perde qualcuno.
+- Scelte di Claude: tutti i numeri; dodici pietre invece di tredici (ognuna deve averne una di fronte); un'eco sola per tecnica; la campana di un luogo libero o vuoto chiama la colonna più vicina.
+- **Misure** (tre partite automatiche con 2, 3 e 4 mostri, nessun errore): la quarta roccaforte cade fra 7:49 e 8:58; i luoghi colpiscono 550-850 nemici a partita e tolgono al domatore 18-41 di vita in tutto. Alla Torre, con 2 mostri, chi suona la campana appena può la libera in 71 secondi, chi non la suona mai in 188.
+- Trovato provando: nella Torre senza campana si aspetta parecchio (2-3 battuti al secondo). È voluto dal progetto, ma va guardato giocando.
+- Aperto: il giudizio di Davide (ritmo di fulmine, getti, pala e ombra) e gli fps sul suo PC. I pezzi dopo aspettano il suo sì.

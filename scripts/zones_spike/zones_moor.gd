@@ -173,6 +173,16 @@ func on_tamer_position_changed(at: Vector3) -> void:
 		_tell_places()
 
 
+## Da collegare al segnale pool_changed di ZonesTricks: la pozza più vicina a quel punto
+## bolle (sotto zero), è di fango (1) o si asciuga (2).
+func on_pool_changed(at: Vector2, state: float) -> void:
+	for k: int in _pools.size():
+		if _pools[k].z > 0.0 and at.distance_to(Vector2(_pools[k].x, _pools[k].y)) < 0.5:
+			_pools[k].w = state
+			ground_material.set_shader_parameter(&"pools", _pools)
+			return
+
+
 ## Fin dove è arrivato il verde attorno a una roccaforte (per le prove).
 func freed_reach(index: int) -> float:
 	return _reach[index]
