@@ -889,6 +889,19 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(12)
 		get_viewport().get_texture().get_image().save_png(file)
 		return
+	if moment.begins_with("bolt"):
+		# Il fulmine del Parafulmine: subito, dal disegno al danno.
+		var struck: DuelSetup = _squad(moment.right(1).to_int())
+		var rod: RelicData = load("res://data/zones_spike/relic_rod.tres")
+		struck.relics = [rod]
+		await _open(struck)
+		await _settle(60)
+		_stage.on_bolt_incoming(rod.element)
+		await _settle(16)
+		_duel._fall_bolt(rod)
+		await _settle(8)
+		get_viewport().get_texture().get_image().save_png(file)
+		return
 	if moment.begins_with("vein") or moment.begins_with("sleep"):
 		# Le vene spezzate della brughiera: i foglietti, e il turno che salta.
 		var setup: DuelSetup = _squad(moment.right(1).to_int())

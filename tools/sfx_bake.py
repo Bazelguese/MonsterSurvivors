@@ -925,8 +925,30 @@ def bell_toll():
     return finish(room(toll * envelope(t, 0.002, 1.3) + clapper * 0.5, size=1.6, mix=0.3, tail=0.6), fade=0.3)
 
 
+def thunder_far():
+    """Brughiera, il temporale: un tuono lontano che rotola, senza schiocco."""
+    t = seconds(3.0)
+    roll = np.zeros(t.size)
+    for at, loud, seed in ((0.0, 0.7, 921), (0.42, 1.0, 922), (0.95, 0.65, 923), (1.5, 0.4, 924)):
+        part = seconds(1.5)
+        roll += place(3.0, lowpass(noise(part.size, seed), glide(part, 260.0, 70.0)) * envelope(part, 0.12, 0.4), at) * loud
+    return finish(room(roll, size=1.8, mix=0.35, tail=0.6), fade=0.4)
+
+
+def storm_rain():
+    """Brughiera, il temporale: sei secondi di pioggia, che si alza e si spegne piano,
+    cosi' due copie si sfumano una nell'altra."""
+    t = seconds(6.0)
+    sheet = bandpass(noise(t.size, 931), 900.0, 6500.0) * (0.9 + 0.1 * np.sin(2 * np.pi * 0.5 * t))
+    body = bandpass(noise(t.size, 932), 180.0, 900.0) * 0.6
+    ramp = np.clip(np.minimum(t, t[-1] - t) / 1.0, 0.0, 1.0)
+    return finish((sheet * 0.5 + body * 0.5 + crackle(t, 60, 933, 0.003) * 0.25) * np.sin(ramp * np.pi / 2), fade=0.05)
+
+
 SOUNDS = {
     "bell_toll": bell_toll,
+    "thunder_far": thunder_far,
+    "storm_rain": storm_rain,
     "monster_swap": monster_swap,
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,

@@ -138,6 +138,10 @@ func _task() -> String:
 			if calling:
 				return "Preparati: ne andranno battuti %d" % _show.goal
 			return "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal] if _show.count < _show.goal else "Fatto! Esperienza ancora doppia"
+		ZonesEventData.Kind.STORM:
+			if calling:
+				return "Le nuvole corrono su %s" % _show.place
+			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 else "Entra a %s" % _show.place
 	return "Raggiungi il campo %s" % _show.side
 
 

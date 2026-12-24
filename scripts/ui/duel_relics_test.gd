@@ -27,6 +27,7 @@ func _ready() -> void:
 	_group("Stivali", _check_boots)
 	_group("Stendardo", _check_banner)
 	_group("Corno", _check_horn)
+	_group("Parafulmine", _check_rod)
 	_group("Tutti", _check_all)
 	_group("Vene", _check_veins)
 	print("Cimeli nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
@@ -353,13 +354,37 @@ func _check_horn() -> void:
 	_same((_events["boss_state_damage"] as Array).filter(func(args: Array) -> bool: return args[0] == "il branco").size(), 1, "una volta per giro")
 
 
+func _check_rod() -> void:
+	_with_relics(["rod"])
+	var bolts: Callable = func() -> Array: return (_events["boss_state_damage"] as Array).filter(func(args: Array) -> bool: return args[0] == DuelRelics.BOLT)
+	for k: int in 3:
+		_act(k, 0)
+	_pass()
+	_end_round()
+	_same(bolts.call().size(), 0, "Parafulmine: al primo giro niente fulmine")
+	_duel._mark = null
+	for k: int in 3:
+		_act(k, 0)
+	_duel._mark = null
+	_pass()
+	_end_round()
+	_same(bolts.call(), [[DuelRelics.BOLT, 80]], "al secondo cade")
+	_check(_duel._mark == RelicData.find(_duel._setup.relics, RelicData.Kind.ROD).element, "e il boss resta Carico")
+	_with_relics(["rod"])
+	_duel._round = 2
+	_duel._mark = _water
+	_duel._mark_until_round = 9
+	_duel._fall_bolt(_duel._relics.bolt())
+	_check(_duel._mark == _water, "se ha già un segno tiene il suo")
+
+
 # Con tutti insieme il duello scorre, e senza cimeli non arriva nessun avviso.
 func _check_all() -> void:
 	var all: Array[String] = []
 	for path: String in DirAccess.get_files_at("res://data/zones_spike"):
 		if path.begins_with("relic_"):
 			all.append(path.get_file().trim_prefix("relic_").trim_suffix(".tres"))
-	_same(all.size(), 14, "cimeli")
+	_same(all.size(), 15, "cimeli")
 	_with_relics(all, 3, [_fire, _water, _nature], func(setup: DuelSetup) -> void:
 		setup.relic_freed = 5
 		setup.relic_pack = 12
@@ -370,7 +395,7 @@ func _check_all() -> void:
 				_act(k, 1 if _duel._usable(_duel._setup.fighters[k], 1) else 0)
 		_duel._tamer_hp = 100
 		_end_round()
-	_check(_duel._round >= 4, "tre giri con tutti e quattordici")
+	_check(_duel._round >= 4, "tre giri con tutti e quindici")
 	_with_relics([], 3)
 	for k: int in 3:
 		_act(k, 1)

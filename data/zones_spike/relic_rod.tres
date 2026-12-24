@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/rod.png" id="2"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+kind = 14
+family = 4
+display_name = "Parafulmine"
+color = Color(0.72, 0.84, 1, 1)
+picture = ExtResource("2")
+sentence = "Ogni tanto, quando vuole lui, cade un fulmine sui nemici. Sotto il temporale i fulmini colpiscono solo loro."
+duel_sentence = "Ogni due giri cade un fulmine sul boss, che resta Carico se non ha già un segno."
+amount = 45.0
+duel_amount = 80.0
+count = 2
+radius = 6.0
+seconds = 0.0
+element = ExtResource("3")
