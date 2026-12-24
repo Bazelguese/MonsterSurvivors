@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="StrongholdData" format=3]
 
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/zones_spike/trick_springs.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +14,5 @@ turn = 0.0
 prize_spot = Vector2(0, 0)
 gates = PackedVector2Array(0.6, 25, -21.9, -12)
 gates_in_sight = false
+gate_spread = 3.5
+trick = ExtResource("2")

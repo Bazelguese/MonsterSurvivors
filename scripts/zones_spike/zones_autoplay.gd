@@ -13,6 +13,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _ride: ZonesRide = $Main/ZonesRide
 @onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
 @onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
+@onready var _tricks: ZonesTricks = $Main/ZonesTricks
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -46,6 +47,12 @@ var _stopped: int = 0
 var _alarms: int = 0
 var _prize_wait: float = 0.0
 var _prize_open: bool = false
+var _bell_wait: float = 0.0
+var _place_hits: int = 0
+var _place_hurt: float = 0.0
+var _echoes: int = 0
+var _bells: int = 0
+var _dried: int = 0
 
 
 func _ready() -> void:
@@ -65,6 +72,11 @@ func _ready() -> void:
 			await _key(KEY_1))
 	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
+	_moor_horde.place_hit.connect(func(count: int) -> void: _place_hits += count)
+	_tricks.tamer_struck.connect(func(damage: float) -> void: _place_hurt += damage)
+	_tricks.echo_shown.connect(func(_from: Vector2, _to: Vector2, _color: Color) -> void: _echoes += 1)
+	_tricks.crowd_called.connect(func(_index: int) -> void: _bells += 1)
+	_tricks.gates_changed.connect(func(_index: int, _gates: PackedVector2Array) -> void: _dried += 1)
 	_war.stronghold_entered.connect(_on_entered)
 	_prizes.prize_taken.connect(func(index: int, prize: ZonesPrizeData) -> void: _log("premio %s di %s preso a %.0f s, livelli %s" % [prize.display_name, _place(index).display_name, _run_clock, _monster_level.values()]))
 	_prizes.choice_changed.connect(func(active: bool) -> void:
@@ -111,6 +123,13 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
+		var bell: ZonesTricks.Site = _tricks.site_of(StrongholdData.Landmark.TOWER)
+		_bell_wait -= delta
+		if away <= 0.0 and bell.index == _target and bell.left <= 0.0 and _guardian_at == Vector2.INF:
+			goal = bell.spot(0)
+			if _tricks.can_ring() and _bell_wait <= 0.0:
+				_bell_wait = 1.0
+				_tap(KEY_E)
 	var chased: ZonesWar.March = _chased()
 	if _war._inside < 0 and chased != null:
 		# Va dove saranno quando li raggiunge.
@@ -217,3 +236,4 @@ func _report() -> void:
 		_log("ROCCAFORTE  " + line)
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
+	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])

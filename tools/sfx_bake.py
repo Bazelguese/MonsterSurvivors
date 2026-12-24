@@ -915,7 +915,18 @@ def monster_swap():
     return finish(room(out * 0.7 + back * 0.5 + notes, size=0.7, mix=0.2, tail=0.25))
 
 
+def bell_toll():
+    """Brughiera, Torre caduta: il rintocco della campana. Un colpo di metallo pesante,
+    con la nota grave che resta a lungo e batte piano."""
+    t = seconds(3.2)
+    toll = bell(98.0, t, 1.5, ((1.0, 0.9), (2.0, 0.8), (2.4, 0.6), (3.0, 0.5), (4.0, 0.35), (5.4, 0.2), (6.8, 0.1)))
+    toll *= 1.0 + 0.22 * sine(np.full(t.size, 1.7))
+    clapper = bandpass(noise(t.size, 911), 300.0, 2600.0) * envelope(t, 0.001, 0.03)
+    return finish(room(toll * envelope(t, 0.002, 1.3) + clapper * 0.5, size=1.6, mix=0.3, tail=0.6), fade=0.3)
+
+
 SOUNDS = {
+    "bell_toll": bell_toll,
     "monster_swap": monster_swap,
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,

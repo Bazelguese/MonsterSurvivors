@@ -22,6 +22,8 @@ signal life_paid(amount: int)
 ## Per quanti secondi di gioco ricorda la vita persa (Ebb Tide chiede gli
 ## ultimi secondi: qualunque richiesta più corta di così). Solo memoria.
 const LOSS_MEMORY_SECONDS: float = 60.0
+## Quanto corre una spinta (unità al secondo).
+const SHOVE_SPEED: float = 16.0
 
 @export var data: TamerData
 @export var arena: ArenaConfig
@@ -67,6 +69,8 @@ var _loss_amounts: PackedInt32Array = PackedInt32Array()
 var _view_turn: float = 0.0  # quanto è girata la camera (gradi)
 # In sella (prova della brughiera): quante volte più veloce, e quanto è alzato da terra.
 var _pace: float = 1.0
+# Quanto manca della spinta che ha preso.
+var _shove: Vector2 = Vector2.ZERO
 var _seat: float = 0.0
 # In sella si vede più piccolo e un po' dietro, così non copre chi lo porta.
 const SEATED_SIZE: float = 0.62
@@ -141,12 +145,15 @@ func _process(delta: float) -> void:
 	if _focus_active:
 		return  # in Focus il domatore sta fermo: il rallentamento non è una schivata gratis
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	if input == Vector2.ZERO:
+	if input == Vector2.ZERO and _shove == Vector2.ZERO:
 		return
 	# Sullo schermo "su" è lontano dalla camera: -Z, girato come guarda lei.
 	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
 	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * _pace * (1.0 - _guard_slow) * delta * _sim_speed
+	var pushed: Vector2 = _shove.limit_length(SHOVE_SPEED * delta * _sim_speed)
+	_shove -= pushed
+	next += Vector3(pushed.x, 0.0, pushed.y)
 	if map_shape != null and not map_shape.stop_line().is_empty():
 		var at: Vector2 = map_shape.walked(Vector2(global_position.x, global_position.z), Vector2(next.x, next.z))
 		next.x = at.x
@@ -169,6 +176,12 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 ## volte la sua velocità va adesso (1 = a piedi).
 func on_pace_changed(multiplier: float) -> void:
 	_pace = multiplier
+
+
+## Da collegare al segnale tamer_shoved dei luoghi (prova della brughiera): spinto di
+## tanto, in un attimo.
+func on_shoved(way: Vector2) -> void:
+	_shove = way
 
 
 ## Da collegare al segnale seat_changed della sella: il corpo sta così in alto, sopra
