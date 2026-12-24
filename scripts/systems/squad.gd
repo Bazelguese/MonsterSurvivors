@@ -1035,6 +1035,9 @@ func _process(delta: float) -> void:
 					_leap_lift[i] = _arc_lift(i, clampf(done, 0.0, 1.0), 1.0, _leap_height[i])
 				if _hold_position[i].distance_to(_dash_target[i]) <= ARRIVE_DISTANCE:
 					_dashing[i] = 0
+					if _has_obstacles():
+						# Proprio lì: quel poco che manca può essere ancora nell'acqua.
+						_hold_position[i] = _dash_target[i]
 					# Con altre tecniche in coda resta fermo dov'è arrivato.
 					_held[i] = 1 if _queued_count(i) > 0 else 0
 					_leap_height[i] = 0.0

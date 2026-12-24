@@ -7,7 +7,7 @@ extends RefCounted
 ## Li lancia CanyonChecksMoves.run, che lascia la squadra da sola e senza chi la ascolta.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 9
+const CHECKS: int = 10
 ## Di sbieco: gradi dalla perpendicolare alla roccia.
 const LEANS: Array[float] = [0.0, 45.0, -45.0]
 ## La parete è lunga: la si salta in tanti punti.
@@ -17,6 +17,8 @@ const LIMIT: float = 4.0
 ## La prova si lancia con --fixed-fps 60.
 const FRAMES_PER_SECOND: float = 60.0
 const STEP: float = 0.05
+## Da quante distanze diverse, entro un passo, si prova un atterraggio.
+const ARRIVALS: int = 24
 ## I conti in virgola mobile.
 const NEAR: float = 0.001
 ## La salita più ripida di una curva dolce, in volte quella media.
@@ -112,6 +114,7 @@ static func run(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
 	await _no_speed_check(test, squad, shape)
 	await _sit_check(test, squad, shape)
 	await _move_checks(test, squad, shape)
+	await _arrival_check(test, squad, shape)
 	await _mole_check(test, squad, shape)
 
 
@@ -242,6 +245,37 @@ static func _move_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) ->
 			late.append("%d fotogrammi invece di %d" % [flight.at.size(), frames])
 	test._check("il balzo di una mossa passa sopra la pietra, senza strappi", seen.clear() and seen.jerky == 0, "%d con uno strappo; %s" % [seen.jerky, seen.told()])
 	test._check("e atterra quando atterrava", seen.leaps > 0 and late.is_empty(), "%s %s" % [lasted, "; ".join(late)])
+
+
+# Chi arriva da un ostacolo sta sul punto libero già nel fotogramma in cui atterra, non un
+# attimo prima, ancora nell'acqua o nella pietra. Da tante distanze: conta dove cade l'ultimo
+# passo.
+static func _arrival_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	var move: TechniqueData = CanyonChecksMoves.UNDERMINE
+	CanyonChecksMoves._give(squad, 0, "talpa_geode", [move])
+	var speed: float = squad._techniques[CanyonChecksMoves._slot(squad, 0, move)].dash_speed
+	var landed: int = 0
+	var wrong: int = 0
+	var worst: float = 0.0
+	for spot: Vector2 in CanyonChecksMoves._spots(shape):
+		var bank: Vector2 = shape.nearest_free(spot, false)
+		var goal: Vector2 = shape.nearest_free(spot + bank.direction_to(spot), false)
+		for k: int in ARRIVALS:
+			var from: Vector2 = bank.move_toward(goal, -speed / FRAMES_PER_SECOND * k / ARRIVALS)
+			if not shape.is_free(from, false):
+				continue
+			await CanyonChecksMoves._stand(test, squad, 0, from)
+			squad._hold_position[0] = from
+			squad._start_dash(0, goal, speed, true)
+			squad._burrow_dash[0] = 1
+			while squad._dashing[0] == 1:
+				await CanyonChecksSquad._frame(test)
+			var at: Vector2 = squad._world_positions[0]
+			landed += 1
+			wrong += int(not shape.is_free(at, false))
+			worst = maxf(worst, at.distance_to(squad._dash_target[0]))
+	test._check("chi è portato da una mossa atterra proprio sul punto libero", landed > ARRIVALS and wrong == 0 and worst < NEAR,
+			"%d arrivi, %d dentro un ostacolo, al più a %.3f" % [landed, wrong, worst])
 
 
 # La talpa con Riemersione e la carica piena salta un ostacolo: in volo si vede, e il salto
