@@ -14,8 +14,10 @@ extends Resource
 @export var strongholds: Array[StrongholdData] = []
 @export var start: Vector2 = Vector2.ZERO
 @export var lair: Vector2 = Vector2.ZERO
+@export var errands: Array[ZonesErrandData] = []
+@export var events: Array[ZonesEventData] = []
 ## Quanto è larga la tana.
-@export var lair_radius: float = 10.0
+@export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
 @export var start_radius: float = 6.0
 
@@ -42,9 +44,9 @@ extends Resource
 @export var code: String = ""
 
 @export_group("Tana e boss")
-## Quante roccaforti libere aprono la tana, e da quanto vicino al centro si entra.
+## Quante roccaforti libere aprono la tana, e da quanto fuori dal bordo si può entrare.
 @export var lair_opens_at: int = 2
-@export var lair_reach: float = 7.0
+@export var lair_reach: float = 5.0
 @export var boss: BossData
 ## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
 ## vita e del suo danno ha all'inizio e alla fine.
@@ -53,6 +55,97 @@ extends Resource
 @export var boss_damage: Vector2 = Vector2(0.85, 1.0)
 ## Gli avvisi: quanti secondi prima che il boss arrivi da solo.
 @export var boss_warnings: PackedFloat32Array = PackedFloat32Array([300.0, 60.0, 10.0])
+
+@export_group("Il gigante")
+## Le tacche di Squilibrio che lo fanno cadere, quanto è alto, e quanto cammina veloce.
+@export var giant_stagger: int = 10
+@export var giant_size: float = 9.0
+@export var giant_walk: float = 2.4
+## Si avvicina finché il domatore è più lontano di così; fin dove arriva la zampa.
+@export var giant_near: float = 9.0
+@export var giant_reach: float = 13.0
+## I secondi di gioco: il risveglio, la calma fra un colpo e l'altro, l'area segnata, la
+## zampa piantata, la zampa che si rialza, la caduta.
+@export var giant_wake: float = 2.4
+@export var giant_calm: float = 1.8
+@export var giant_warning: float = 1.6
+@export var giant_open: float = 3.0
+@export var giant_lift: float = 0.7
+@export var giant_fall: float = 2.6
+## La zampata: quanto è largo il colpo, quanto fa al domatore e ai mostri, quanto ai nemici
+## (e quanto li fa volare), di quanto spinge via.
+@export var giant_radius: float = 6.5
+@export var giant_damage: float = 26.0
+## Quanto Focus dà ogni zampata schivata: senza, chi entra scarico aspetta minuti.
+@export var giant_dodge_focus: float = 15.0
+@export var giant_crush: float = 60.0
+@export var giant_lift_height: float = 1.5
+@export var giant_shove: float = 4.0
+## Quanto è larga la zampa piantata, per chi la colpisce.
+@export var paw_radius: float = 2.6
+## Alla zampa piantata i mostri le corrono addosso: a che distanza, e quanto in fretta.
+@export var paw_near: float = 3.6
+@export var paw_rush: float = 32.0
+## La sua ultima orda: quanti in tutto, quanti al massimo in campo, quanti ne arrivano ogni
+## tanti secondi, e da quanto lontano la si vede.
+@export var giant_army: int = 260
+@export var giant_field: int = 95
+@export var giant_refill: int = 6
+@export var giant_refill_every: float = 1.0
+@export var giant_seen_from: float = 60.0
+@export var giant_stage_two: float = 0.5
+## La camera che lo tiene dentro insieme al domatore: distanza, inclinazione, e di quanto
+## si guarda più in là, perché la testa ci stia; e alla caduta. Più sono lontani fra loro
+## (oltre giant_near) più la camera arretra.
+@export var giant_camera: Vector3 = Vector3(32.0, 36.0, 3.0)
+@export var giant_fall_camera: Vector3 = Vector3(20.0, 32.0, 1.5)
+@export var giant_camera_back: float = 0.4
+## Quanto trema la camera a ogni colpo e alla caduta.
+@export var giant_shake: Vector2 = Vector2(0.45, 0.9)
+
+@export_group("Attività")
+## I tipi, e i posti fra cui si sorteggia.
+@export var errand_kinds: Array[ZonesErrandData] = []
+@export var errand_spots: PackedVector2Array = PackedVector2Array()
+## Quanto lontane fra loro, se si può; quelle dello stesso tipo di più.
+@export var errand_apart: Vector2 = Vector2(60.0, 110.0)
+## Le chiamate, in secondi di gioco: la prima, ogni quanto, quanto dura il segno; e quanto
+## lontano dev'essere un'attività perché valga la pena chiamare.
+@export var call_first: float = 45.0
+@export var call_every: float = 80.0
+@export var call_seconds: float = 45.0
+@export var call_beyond: float = 40.0
+## Quante guardie arrivano al massimo ogni volta a riempire i posti vuoti.
+@export var guard_refill: int = 6
+## Il branco: quante creature, quanti morsi dà ognuna prima di cadere, il cerchio in cui corre
+## e quanto forte; quanto dietro stanno gli inseguitori (gradi); quanta parte ne resta quando
+## gli altri scappano. Il morso è una mossa come quelle che evocano.
+@export var pack_size: int = 6
+@export var pack_bites: int = 60
+@export var pack_circle: float = 7.0
+@export var pack_speed: float = 5.0
+@export var pack_lag: float = 75.0
+@export_range(0.0, 1.0) var pack_left: float = 0.2
+@export var pack_bite: TechniqueData
+## L'élite vagante: a che distanza c'è davvero, a quale sparisce; da quanto vicino due si
+## cercano, e a quale si azzuffano; quanta vita al secondo perdono, fin dove, e la tregua dopo.
+@export var elite_wake: float = 46.0
+@export var elite_leave: float = 62.0
+@export var brawl_sees: float = 45.0
+@export var brawl_near: float = 5.0
+@export var brawl_loss: float = 0.03
+@export_range(0.0, 1.0) var brawl_floor: float = 0.4
+@export var brawl_rest: float = 90.0
+## La vena: quante mosse la spezzano, quanto è larga; quanta vita resta al boss col cuore
+## spezzato, e quanto più lenti sono gli anelli con gli occhi spezzati.
+@export var vein_hits: int = 6
+@export var vein_width: float = 2.0
+@export var vein_life: float = 0.85
+@export var vein_ease: float = 1.35
+## La pietra: quanto è larga, fin dove arriva la reazione, e quanto fa il colpo che la porta.
+@export var stone_width: float = 1.3
+@export var stone_radius: float = 14.0
+@export var stone_damage: float = 25.0
 
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.
@@ -117,6 +210,55 @@ extends Resource
 @export var alarm_size: int = 150
 ## Chi si disperde sparisce a questa distanza dal domatore.
 @export var scatter_distance: float = 45.0
+
+@export_group("Cimeli")
+## Tutti quelli che possono uscire (data/zones_spike/relic_*.tres), e fra quanti si sceglie.
+@export var relics: Array[RelicData] = []
+@export var relic_choices: int = 3
+## Quanti della stessa famiglia possono uscire insieme.
+@export var relic_same_family: int = 2
+## Dopo quanto dal patto si apre la scelta.
+@export var relic_delay: float = 0.8
+
+@export_group("Eventi")
+## Tutti quelli che possono uscire, e quando comincia ogni atto (secondi di gioco).
+@export var event_kinds: Array[ZonesEventData] = []
+@export var event_times: PackedFloat32Array = PackedFloat32Array([300.0, 600.0, 900.0])
+## Se si è dentro una roccaforte l'evento aspetta, ma non più di così.
+@export var event_patience: float = 90.0
+## Quanto lontano dal domatore è il raduno, se si può.
+@export var rally_near: Vector2 = Vector2(45.0, 120.0)
+## La caccia: da quanto lontano arriva, quanto corre (vicino, lontano) e fra quali distanze.
+@export var hunt_from: float = 34.0
+@export var hunt_speed: Vector2 = Vector2(3.2, 11.0)
+@export var hunt_range: Vector2 = Vector2(9.0, 32.0)
+## Battuto lui: quanta parte dell'esercito resta, e per quanto la roccaforte è senza guardiano.
+@export_range(0.0, 1.0) var hunt_keeps: float = 0.5
+@export var empty_seconds: float = 60.0
+## La grande carica: i campi aperti fra cui si sceglie, quanto sono larghi, quanto dentro
+## il bordo si parte.
+@export var plains: PackedVector2Array = PackedVector2Array()
+@export var plain_radius: float = 40.0
+@export var charge_reach: float = 5.0
+## Senza branchi salvati: quanti sono, e quanti ne servono.
+@export var charge_alone: Vector2i = Vector2i(300, 180)
+## Quanti sono già schierati (il resto arriva a ondate, dal lato opposto al domatore): in
+## quante ondate, ogni quanti secondi, e quanto larghe sul bordo (gradi).
+@export_range(0.0, 1.0) var charge_first: float = 0.3
+@export var charge_waves: int = 9
+@export var charge_wave_seconds: float = 5.0
+@export var charge_wave_wide: float = 110.0
+## Quanto è largo il travolgimento del domatore e di ogni creatura del branco; quanto si
+## allontana la camera; quanto fanno male i corrotti.
+@export var charge_trample: float = 3.6
+@export var charge_pack_trample: float = 1.8
+@export var charge_camera: float = 1.75
+@export_range(0.0, 1.0) var charge_hurt: float = 0.25
+## Riuscita: quanta parte resta degli eserciti, o con quante tacche parte il gigante. Persa:
+## di quanto cresce un esercito.
+@export_range(0.0, 1.0) var charge_keeps: float = 0.5
+@export var charge_notches: int = 3
+@export var charge_army: int = 150
 
 @export_group("Sella")
 @export var mount_seconds: float = 0.5

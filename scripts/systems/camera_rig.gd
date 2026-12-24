@@ -83,14 +83,16 @@ var _monster_positions: PackedVector2Array = PackedVector2Array()
 # li manda a ogni conferma, ma cosa è in coda lo dice solo la squadra
 # (technique_queue_changed): i punti di una conferma che lei rifiuta si buttano.
 var _techniques: Array[TechniqueData] = []
-var _queued: Dictionary = {}  # slot -> PackedVector2Array (a, b, mostro)
+# La chiave è la tecnica, non il suo posto nell'elenco: quando la squadra toglie
+# delle mosse le altre scalano di posto, e la coda arriva coi numeri nuovi.
+var _queued: Dictionary = {}  # tecnica -> PackedVector2Array (a, b, mostro)
 var _queue_size: int = 0
 var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda della squadra, in ordine
 # Raffica, un colpo alla volta (Davide, 2026-12-04): i colpi fotografati alla
 # chiusura del Focus, nell'ordine in cui partono, con i punti da inquadrare
 # (mostro e area), il mostro che lancia, l'area da sola e lo spazio attorno;
 # quello inquadrato adesso; se è in carica o già partito, e da quanto.
-var _shots: PackedInt32Array = PackedInt32Array()
+var _shots: Array[TechniqueData] = []
 var _shot_points: Array[PackedVector2Array] = []
 var _shot_monsters: PackedVector2Array = PackedVector2Array()
 var _shot_areas: Array[PackedVector2Array] = []
@@ -116,6 +118,11 @@ var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
 var _pull: float = 1.0
+# Chi si tiene dentro insieme al domatore, da quanto lontano e quanto inclinati (il
+# gigante nella tana, prova della brughiera; INF = nessuno).
+var _shared: Vector2 = Vector2.INF
+var _shared_view: Vector3 = Vector3.ZERO
+var _also: Vector2 = Vector2.INF
 # Dopo il colpo finale la camera torna alla vista classica con calma.
 var _returning: bool = false
 
@@ -189,7 +196,8 @@ func on_looked(pixels: Vector2) -> void:
 	var turned: float = -pixels.x * free_config.turn_per_pixel
 	var before: float = _look_tilt
 	_look_turn += turned
-	_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
+	if _shared == Vector2.INF:
+		_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
 	# Subito, senza la dolcezza dei passaggi: la mano non deve sentire ritardo.
 	_turn += turned
 	_tilt += _look_tilt - before
@@ -237,7 +245,8 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# conferma la lista è già passata al mostro dopo).
 	if slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
 		points.append(_monster_positions[_owner_slots[slot]])
-	_queued[slot] = points
+	if slot >= 0 and slot < _techniques.size():
+		_queued[_techniques[slot]] = points
 
 
 ## Da collegare al segnale technique_queue_changed della squadra.
@@ -246,8 +255,9 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_left = slots.size()
 	# Anche durante la raffica: il Focus si può riaprire prima che la camera sia
 	# tornata, e la coda nuova è quella che conta.
+	# I punti delle conferme rifiutate si buttano alla chiusura del Focus, non qui:
+	# se la squadra ha appena rinumerato le mosse, l'elenco nuovo arriva dopo.
 	_queue_order = slots.duplicate()
-	_forget_unqueued()
 	if _mode == Mode.BURST and _queue_size == 0:
 		_hold_left = config.burst_hold_seconds
 
@@ -255,9 +265,32 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 # Dei punti ricordati alla conferma restano solo quelli delle tecniche che la
 # squadra ha davvero in coda.
 func _forget_unqueued() -> void:
-	for slot: int in _queued.keys():
-		if not _queue_order.has(slot):
-			_queued.erase(slot)
+	var kept: Dictionary = {}
+	for slot: int in _queue_order:
+		var move: TechniqueData = _move_at(slot)
+		if _queued.has(move):
+			kept[move] = _queued[move]
+	_queued = kept
+
+
+# La tecnica che sta in quel posto dell'elenco (null se non c'è).
+func _move_at(slot: int) -> TechniqueData:
+	return _techniques[slot] if slot >= 0 and slot < _techniques.size() else null
+
+
+# Quale colpo della raffica è la tecnica di quel posto (-1 = nessuno).
+func _shot_of(slot: int) -> int:
+	var move: TechniqueData = _move_at(slot)
+	return _shots.find(move) if move != null else -1
+
+
+## Per le prove: i punti ricordati per le tecniche in coda (slot -> punti).
+func queued_points() -> Dictionary:
+	var out: Dictionary = {}
+	for slot: int in _queue_order:
+		if _queued.has(_move_at(slot)):
+			out[slot] = _queued[_move_at(slot)]
+	return out
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: alla chiusura,
@@ -273,24 +306,24 @@ func on_focus_changed(active: bool) -> void:
 		_set_mode(Mode.CLASSIC)
 		return
 	_set_mode(Mode.BURST)
-	_shots = PackedInt32Array()
+	_shots = []
 	_shot_points.clear()
 	_shot_monsters = PackedVector2Array()
 	_shot_areas.clear()
 	_shot_pads = PackedFloat32Array()
 	for slot: int in _queue_order:
-		if not _queued.has(slot):
+		var move: TechniqueData = _move_at(slot)
+		if not _queued.has(move):
 			continue
 		# L'ultimo punto è il mostro. Quello che si inquadra si rifà coi punti
 		# veri a ogni carica e a ogni lancio (_frame_shot).
-		var points: PackedVector2Array = _queued[slot]
-		_shots.append(slot)
+		var points: PackedVector2Array = _queued[move]
+		_shots.append(move)
 		_shot_points.append(points)
 		_shot_monsters.append(points[-1])
 		_shot_areas.append(points)
 		_shot_pads.append(0.0)
-		if slot < _techniques.size():
-			_frame_shot(_shots.size() - 1, _techniques[slot], points[-1], points[0], points[mini(1, points.size() - 1)])
+		_frame_shot(_shots.size() - 1, move, points[-1], points[0], points[mini(1, points.size() - 1)])
 	_shot_index = 0
 	_strike = false
 	_phase_time = 0.0
@@ -319,7 +352,7 @@ func on_windup_changed(active: bool) -> void:
 ## l'inizio della carica: i punti veri del colpo. Se cadrà lontano la camera parte
 ## prima, e chiede il tempo che le serve; un colpo lento quel tempo lo dà da sé.
 func on_next_shot_aimed(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
-	var index: int = _shots.find(slot)
+	var index: int = _shot_of(slot)
 	if _mode != Mode.BURST or _strike or index == -1:
 		return
 	_shot_index = index
@@ -340,7 +373,7 @@ func on_next_shot_aimed(slot: int, technique: TechniqueData, origin: Vector2, a:
 func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	if _mode != Mode.BURST:
 		return
-	var index: int = _shots.find(slot)
+	var index: int = _shot_of(slot)
 	if index == -1:
 		return
 	_shot_index = index
@@ -389,6 +422,31 @@ func on_pull_changed(multiplier: float) -> void:
 	_pull = multiplier
 
 
+## Da collegare al segnale camera_shared del gigante (prova della brughiera): nella vista
+## classica la camera guarda a metà strada fra il domatore e point, da view.x di distanza
+## inclinata di view.y gradi e view.z più in là verso il fondo dello schermo; il mouse la gira ancora attorno. INF = come sempre.
+func on_shared_changed(point: Vector2, view: Vector3) -> void:
+	_shared = point
+	_shared_view = view
+
+
+## Da collegare al segnale rush_called del gigante: mentre si mira nel Focus la camera tiene
+## dentro anche point (la zampa piantata). INF = solo il mostro, come sempre.
+func on_rush_called(point: Vector2, _near: float, _speed: float) -> void:
+	_also = point
+
+
+func _aimed_points(subject: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([subject]) if _also == Vector2.INF else PackedVector2Array([subject, _also])
+
+
+## Da collegare al segnale shaken del gigante: la terra trema.
+func on_shaken(amount: float) -> void:
+	if amount >= _shake or _shake_left <= 0.0:
+		_shake = amount
+		_shake_left = config.shake_seconds * 2.0
+
+
 # --- Inquadrature -----------------------------------------------------------
 
 # [dove guarda rispetto al domatore, inclinazione, distanza] per il modo attuale.
@@ -399,7 +457,7 @@ func _target() -> Array:
 				var subject: Vector2 = _monster_positions[_spotlight]
 				if _reach > 0.0:
 					var pad: float = _reach + config.aim_margin
-					var framed: Array = _frame(PackedVector2Array([subject]), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
+					var framed: Array = _frame(_aimed_points(subject), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
 					return [framed[0] - _tamer, config.aim_tilt_degrees, framed[1]]
 				# Il mostro a sinistra, la ruota a destra: si guarda un po' più a destra.
 				var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()
@@ -408,6 +466,8 @@ func _target() -> Array:
 		Mode.BURST:
 			if _shot_index < _shots.size():
 				return _burst_target()
+	if _shared != Vector2.INF:
+		return [(_shared - _tamer) * 0.5 + CameraConfig.turn_ground(Vector2.UP, _turn) * _shared_view.z, _shared_view.y, _shared_view.x]
 	return [Vector2.ZERO, _look_tilt, config.distance]
 
 
@@ -445,8 +505,8 @@ func _travel_share() -> float:
 func _shot_monster_now() -> Vector2:
 	if _strike:
 		return _launch_from
-	var slot: int = _shots[_shot_index]
-	if slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
+	var slot: int = _techniques.find(_shots[_shot_index])
+	if slot >= 0 and slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
 		return _monster_positions[_owner_slots[slot]]
 	return _shot_monsters[_shot_index]
 

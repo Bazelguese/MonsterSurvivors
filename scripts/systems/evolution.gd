@@ -286,6 +286,17 @@ func on_stage_gifted(monster: int) -> void:
 		_emit_progress(monster)
 
 
+## Il patto di un raduno (mappa delle zone): il mostro nuovo arriva già allo stadio 2.
+func on_stage_ensured(monster: int) -> void:
+	if _run_over or _stage[monster] > 0 or _next_stage(monster) == null:
+		return
+	for item: Array in _pending:
+		if item[0] == monster:
+			return
+	_pending.append([monster, "dal raduno", true])  # anche se è andato in riserva
+	_emit_progress(monster)
+
+
 ## Da collegare al segnale focus_changed del sistema Tempo: in Focus si aspetta.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
@@ -390,7 +401,7 @@ func _try_start() -> void:
 	# Il primo che è in campo: chi è in riserva aspetta di tornare.
 	var first: int = -1
 	for k: int in _pending.size():
-		if not ReserveSystem.is_out(_field, _pending[k][0]):
+		if (_pending[k] as Array).size() > 2 or not ReserveSystem.is_out(_field, _pending[k][0]):
 			first = k
 			break
 	if first == -1:

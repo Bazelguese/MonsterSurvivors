@@ -2,34 +2,53 @@ class_name ZonesDraw
 extends Node
 ## Il sorteggio della prova sulla brughiera (docs/PIANO_ZONE.md, sezione 3): dal codice
 ## della partita decide tutto prima che si cominci, cioè quali luoghi sono roccaforti,
-## partenza, tana, elemento, guardiano e premio, e manda agli altri la loro copia dei numeri. Ha un generatore
+## partenza, tana, elemento, guardiano e premio, e le attività sparse; manda agli altri la loro copia dei numeri. Ha un generatore
 ## suo: con lo stesso codice e la stessa squadra esce la stessa mappa.
 
+## Prima della squadra: il codice della prossima partita, per le creature offerte.
+signal code_drawn(code: String)
 signal run_drawn(drawn: ZonesConfig)
 ## Subito dopo: dove comincia il domatore.
 signal start_drawn(at: Vector2)
 
 @export var config: ZonesConfig
 @export var chart: TypeChart
+@export var reserve_config: ReserveConfig
 ## Per rifare una partita: il suo codice, qui o con --code= (vuoto = a caso).
 @export var code: String = ""
 ## Solo per le prove: queste roccaforti (posti nell'elenco dei luoghi) invece di quelle
 ## sorteggiate, con la prima partenza e la prima tana.
 @export var only_places: PackedInt32Array = PackedInt32Array()
+## Solo per le prove che parlano d'altro: niente attività.
+@export var with_errands: bool = true
+@export var with_relics: bool = true
+@export var with_events: bool = true
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const CODE_LENGTH: int = 6
 const TRIES: int = 40
+## Quanto un élite vagante passa lontano dai luoghi, e quanti posti ha il suo giro.
+const ROUTE_CLEAR: float = 9.0
+const ROUTE_STOPS: int = 3
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
 static var _last: PackedInt32Array = PackedInt32Array()
+# Il codice già detto, finché la partita non comincia.
+var _next: String = ""
+var _class: ClassData
 
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--code="):
 			code = arg.trim_prefix("--code=")
+	_next = _called()
+	code_drawn.emit(_next)
+
+
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class = tamer_class
 
 
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
@@ -39,21 +58,29 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	start_drawn.emit(drawn.start)
 
 
-## Il sorteggio della prossima partita: del codice scritto, o a caso finché non è
-## abbastanza diverso dalla partita prima.
+## Il sorteggio della prossima partita, col codice già detto (o quello scritto dopo).
 func pick(monsters: Array[MonsterData]) -> ZonesConfig:
-	var called: String = code.strip_edges().to_upper()
+	var called: String = _next if code.is_empty() and not _next.is_empty() else _called()
+	_next = ""
 	var drawn: ZonesConfig = draw(called, monsters)
-	if called.is_empty():
-		for n: int in TRIES:
-			called = _new_code()
-			drawn = draw(called, monsters)
-			if fresh(drawn) >= mini(config.fresh_places, config.places.size() - drawn.strongholds.size()):
-				break
 	_last.clear()
 	for place: StrongholdData in drawn.strongholds:
 		_last.append(place.landmark)
 	return drawn
+
+
+# Il codice scritto, o uno a caso finché non è abbastanza diverso dalla partita prima
+# (i luoghi non dipendono dalla squadra).
+func _called() -> String:
+	if not code.strip_edges().is_empty():
+		return code.strip_edges().to_upper()
+	var called: String = ""
+	for n: int in TRIES:
+		called = _new_code()
+		var drawn: ZonesConfig = draw(called, [])
+		if fresh(drawn) >= mini(config.fresh_places, config.places.size() - drawn.strongholds.size()):
+			break
+	return called
 
 
 func _new_code() -> String:
@@ -74,8 +101,6 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	rng.seed = called.hash()
 	var guardians: Array[EnemyData] = config.guardians.duplicate()
 	_shuffle(guardians, rng)
-	var prizes: Array[ZonesPrizeData] = config.prizes.duplicate()
-	_shuffle(prizes, rng)
 	var drawn: ZonesConfig = config.duplicate()
 	drawn.code = called
 	drawn.start = config.starts[rng.randi() % config.starts.size()]
@@ -89,6 +114,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		taken.assign(Array(only_places).map(func(k: int) -> StrongholdData: return config.places[k]))
 	taken.sort_custom(func(a: StrongholdData, b: StrongholdData) -> bool: return drawn.start.distance_to(a.center) < drawn.start.distance_to(b.center))
 	_be_fair(guardians, monsters, rng, taken.size())
+	var prizes: Array[ZonesPrizeData] = _prizes(called, taken.size())
 	var places: Array[StrongholdData] = []
 	for k: int in taken.size():
 		var place: StrongholdData = taken[k].duplicate()
@@ -99,7 +125,140 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		place.prize = prizes[k % prizes.size()]
 		places.append(place)
 	drawn.strongholds = places
+	drawn.errands = _errands(drawn, guardians) if with_errands else ([] as Array[ZonesErrandData])
+	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
+	if not with_relics:
+		drawn.relics = []
 	return drawn
+
+
+# I premi: la Cura, un posto in più per ognuno che la classe può ancora trovare, e gli
+# altri a caso. Con poche roccaforti, o senza classe, i primi che ci stanno.
+func _prizes(called: String, count: int) -> Array[ZonesPrizeData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (called + " premi").hash()
+	var found: Array[ZonesPrizeData] = config.prizes.filter(func(prize: ZonesPrizeData) -> bool: return prize.kind == ZonesPrizeData.Kind.CURE)
+	var seats: Array[ZonesPrizeData] = config.prizes.filter(func(prize: ZonesPrizeData) -> bool: return prize.kind == ZonesPrizeData.Kind.PLACE)
+	if not seats.is_empty() and reserve_config != null and _class != null:
+		for n: int in reserve_config.places_to_find(_class):
+			found.append(seats[0])
+	var others: Array[ZonesPrizeData] = config.prizes.filter(func(prize: ZonesPrizeData) -> bool: return not found.has(prize) and not seats.has(prize))
+	_shuffle(others, rng)
+	found.append_array(others)
+	found.resize(mini(count, found.size()))
+	_shuffle(found, rng)
+	return found
+
+
+# Un evento per atto, anche questi con un caso loro. Il raduno è di una linea che la
+# squadra non ha, e se si può nemmeno le roccaforti.
+func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[MonsterData]) -> Array[ZonesEventData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " eventi").hash()
+	var lines: Array[EnemyData] = guardians.filter(func(kind: EnemyData) -> bool: return not monsters.has(kind.monster))
+	var spare: Array[EnemyData] = lines.filter(func(kind: EnemyData) -> bool: return guardians.find(kind) >= drawn.strongholds.size())
+	if not spare.is_empty():
+		lines = spare
+	elif lines.is_empty():
+		lines = guardians
+	var found: Array[ZonesEventData] = []
+	for act: int in config.event_times.size():
+		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act)
+		if deck.is_empty():
+			continue
+		var event: ZonesEventData = deck[rng.randi() % deck.size()].duplicate()
+		event.line = lines[rng.randi() % lines.size()]
+		found.append(event)
+	return found
+
+
+# Le attività: posti a caso ma lontani fra loro, e cosa c'è in ognuno. Il generatore è un
+# altro, così i luoghi di un codice restano quelli.
+func _errands(drawn: ZonesConfig, guardians: Array[EnemyData]) -> Array[ZonesErrandData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " attività").hash()
+	var free: Array = Array(config.errand_spots)
+	_shuffle(free, rng)
+	# Gli élite che vagano sono degli elementi che nessuna roccaforte ha.
+	var roamers: Array[EnemyData] = guardians.slice(mini(drawn.strongholds.size(), guardians.size() - 1))
+	var beasts: Array[EnemyData] = config.guardians.duplicate()
+	_shuffle(beasts, rng)
+	var stones: Array[EnemyData] = config.guardians.duplicate()
+	_shuffle(stones, rng)
+	var veins: Array = range(ZonesErrandData.Vein.size())
+	_shuffle(veins, rng)
+	var found: Array[ZonesErrandData] = []
+	for kind: ZonesErrandData in config.errand_kinds:
+		for n: int in kind.copies:
+			if free.is_empty():
+				break
+			var errand: ZonesErrandData = kind.duplicate()
+			errand.at = _far_spot(free, found, kind.kind)
+			free.erase(errand.at)
+			match kind.kind:
+				ZonesErrandData.Kind.PACK:
+					errand.monster = beasts[n % beasts.size()].monster
+					errand.element = beasts[(n + kind.copies) % beasts.size()].types[0]
+				ZonesErrandData.Kind.ELITE:
+					errand.elite = roamers[n % roamers.size()]
+					errand.element = errand.elite.types[0]
+				ZonesErrandData.Kind.VEIN:
+					errand.vein = veins[n % veins.size()]
+					errand.element = config.boss.types[0]
+				ZonesErrandData.Kind.STONE:
+					errand.element = stones[n % stones.size()].types[0]
+			found.append(errand)
+	var shared: Vector2 = Vector2.INF
+	for errand: ZonesErrandData in found:
+		if errand.kind == ZonesErrandData.Kind.ELITE:
+			errand.stops = _route(errand.at, free, shared, drawn)
+			if shared == Vector2.INF and errand.stops.size() > 1:
+				shared = errand.stops[1]
+	return found
+
+
+# Il primo posto abbastanza lontano da quelli già presi (di più da quelli dello stesso
+# tipo); se non ce n'è, il più lontano.
+func _far_spot(free: Array, found: Array[ZonesErrandData], kind: ZonesErrandData.Kind) -> Vector2:
+	var best: Vector2 = free[0]
+	var best_room: float = -INF
+	for spot: Vector2 in free:
+		var room: float = 1.0
+		for other: ZonesErrandData in found:
+			room = minf(room, spot.distance_to(other.at) / (config.errand_apart.y if other.kind == kind else config.errand_apart.x))
+		if room >= 1.0:
+			return spot
+		if room > best_room:
+			best_room = room
+			best = spot
+	return best
+
+
+# Il giro di un élite: da dove nasce ai posti liberi più vicini, uno dopo l'altro, senza
+# attraversare luoghi e tana. shared: se si può passa di lì, e incontra l'altro.
+func _route(from: Vector2, free: Array, shared: Vector2, drawn: ZonesConfig) -> PackedVector2Array:
+	var stops: PackedVector2Array = PackedVector2Array([from])
+	if shared != Vector2.INF and _is_clear(from, shared, drawn):
+		stops.append(shared)
+	while stops.size() < ROUTE_STOPS:
+		var best: Vector2 = Vector2.INF
+		for spot: Vector2 in free:
+			if not stops.has(spot) and _is_clear(stops[-1], spot, drawn) and (best == Vector2.INF or stops[-1].distance_to(spot) < stops[-1].distance_to(best)):
+				best = spot
+		if best == Vector2.INF:
+			if stops.size() > 1 or free.size() == config.errand_spots.size():
+				break
+			free = Array(config.errand_spots)  # chiuso fra i luoghi: passa anche dai posti occupati
+			continue
+		stops.append(best)
+	return stops
+
+
+func _is_clear(a: Vector2, b: Vector2, drawn: ZonesConfig) -> bool:
+	for place: StrongholdData in drawn.places:
+		if Geometry2D.get_closest_point_to_segment(place.center, a, b).distance_to(place.center) < place.radius + ROUTE_CLEAR:
+			return false
+	return Geometry2D.get_closest_point_to_segment(drawn.lair, a, b).distance_to(drawn.lair) > drawn.lair_radius + ROUTE_CLEAR
 
 
 # La fortuna onesta: una delle due roccaforti più vicine alla partenza (le prime due) ha
@@ -124,6 +283,6 @@ func beats(monsters: Array[MonsterData], guardian: EnemyData) -> bool:
 func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:
 	for k: int in range(list.size() - 1, 0, -1):
 		var other: int = rng.randi() % (k + 1)
-		var kept: Resource = list[k]
+		var kept: Variant = list[k]
 		list[k] = list[other]
 		list[other] = kept

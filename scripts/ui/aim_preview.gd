@@ -122,9 +122,8 @@ var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni mostro
 var _monster_positions: PackedVector2Array = PackedVector2Array()
-# Chi fluttua (vuoto = camminano tutti), e la coda della squadra in ordine.
+# Chi fluttua (vuoto = camminano tutti).
 var _floats: PackedByteArray = PackedByteArray()
-var _queue: PackedInt32Array = PackedInt32Array()
 # Colpi legati: i mostri che lanceranno da un punto diverso da dove si vedono
 # (a metà di un salto oltre un ostacolo) -> quel punto.
 var _launch_from: Dictionary[int, Vector2] = {}
@@ -162,8 +161,14 @@ var _planned: Dictionary = {}
 var _grown: Dictionary = {}
 # A quanti nemici arriva ognuna, fili compresi (slot -> numero; solo chi colpisce).
 var _reach: Dictionary = {}
-# Aree delle tecniche in coda (slot -> [a, b]).
+# Aree delle tecniche in coda (tecnica -> [a, b]). Si segnano alla conferma, ma
+# cosa è in coda lo dice solo la squadra (technique_queue_changed): l'area di una
+# conferma che lei rifiuta si butta subito (_forget_unqueued). La chiave è la
+# tecnica, non il suo posto nell'elenco: quando la squadra toglie delle mosse le
+# altre scalano di posto, e la coda arriva coi numeri nuovi.
 var _queued: Dictionary = {}
+# La coda, in ordine, come l'ha detta la squadra l'ultima volta.
+var _queue: PackedInt32Array = PackedInt32Array()
 # Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
 # da dove parte la stella che cade (schermo), quanto è caduta (0-1), quanto
 # è aperto il riquadro (0-1) e da quanto si mira (secondi).
@@ -196,16 +201,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			aim_blocked.emit(slot)
 			return
-		_queued[slot] = [_aim_a, _aim_b]
+		_queued[_techniques[slot]] = [_aim_a, _aim_b]
 		var counted: Vector2i = Vector2i(_enemy_count, _weak_count)
 		_stop_aiming()
 		aim_counted.emit(slot, counted.x, counted.y)
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
+		# Qui la squadra ha già risposto, in qualunque ordine sia collegata: se ha
+		# rifiutato la conferma (mostro a terra o ancora fermo per uno scatto, mossa
+		# in ricarica, coda piena) la mossa non è nella sua coda, e l'area si butta.
+		_forget_unqueued()
 		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	_mesh.clear_surfaces()
+	_forget_unqueued()
 	_draw_queued()
 	_overlay.queue_redraw()
 	if _chosen == -1:
@@ -277,14 +287,16 @@ func _kept(slot: int, move: TechniqueData, a: Vector2, b: Vector2) -> PackedVect
 func _launch_place(slot: int) -> Vector2:
 	var owner: int = _owner_slots[slot]
 	var at: Vector2 = _launch_from.get(owner, _monster_positions[owner])
-	for earlier: int in _queue:
+	# Solo quelle che la squadra ha davvero, nell'ordine in cui partono.
+	var areas: Dictionary = _queued_now(true)
+	for earlier: int in areas:
 		if earlier == slot:
 			break
-		if not _queued.has(earlier) or _owner_slots[earlier] != owner:
+		if _owner_slots[earlier] != owner:
 			continue
 		var move: TechniqueData = drawn_move(earlier)
-		var a: Vector2 = _queued[earlier][0]
-		var points := PackedVector2Array([a, _drawn_end(earlier, a, _queued[earlier][1])])
+		var a: Vector2 = areas[earlier][0]
+		var points := PackedVector2Array([a, _drawn_end(earlier, a, areas[earlier][1])])
 		if _tamer_known:
 			# Né Occhi sulle strisce né il lampo a catena spostano chi lancia.
 			points = LaunchForecast.launch_points(move, at, _tamer_pos, false, points[0], points[1], null)
@@ -383,11 +395,36 @@ func on_technique_chosen(slot: int) -> void:
 
 
 ## Da collegare al segnale technique_queue_changed della squadra.
+## Qui non si butta niente: se la squadra ha appena rinumerato le mosse, l'elenco
+## nuovo arriva subito dopo (techniques_changed), e fino ad allora i numeri della
+## coda non vanno letti con l'elenco vecchio. Ci pensa _process.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue = slots.duplicate()
-	for slot: int in _queued.keys():
-		if not slots.has(slot):
-			_queued.erase(slot)
+
+
+# Delle aree segnate alla conferma restano solo quelle delle tecniche che la
+# squadra ha davvero in coda.
+func _forget_unqueued() -> void:
+	_queued = _queued_now()
+
+
+# Le aree delle tecniche che la squadra ha in coda: per tecnica, o per posto
+# nell'elenco (by_slot).
+func _queued_now(by_slot: bool = false) -> Dictionary:
+	var out: Dictionary = {}
+	for slot: int in _queue:
+		if slot >= _techniques.size() or not _queued.has(_techniques[slot]):
+			continue
+		if by_slot:
+			out[slot] = _queued[_techniques[slot]]
+		else:
+			out[_techniques[slot]] = _queued[_techniques[slot]]
+	return out
+
+
+## Per le prove: le aree a terra delle tecniche in coda (slot -> [a, b]).
+func queued_areas() -> Dictionary:
+	return _queued_now(true)
 
 
 ## Da collegare al segnale technique_gems_changed della squadra: danno e ricarica
@@ -520,8 +557,9 @@ func _send_ghost(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
 # Le aree in coda restano a terra, tenui. Quando partono, l'effetto lo
 # disegna il sistema AttackEffects.
 func _draw_queued() -> void:
-	for slot: int in _queued:
-		var drawn: PackedVector2Array = _drawn_points(slot, _queued[slot][0], _queued[slot][1])
+	var areas: Dictionary = _queued_now(true)
+	for slot: int in areas:
+		var drawn: PackedVector2Array = _drawn_points(slot, areas[slot][0], areas[slot][1])
 		_draw_area(drawn_move(slot), drawn[0], drawn[1], FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
 
 

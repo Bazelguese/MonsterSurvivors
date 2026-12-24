@@ -183,10 +183,10 @@ func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 			parts.append(bonus.text_on.format({"n": number}))
 	if data.boss_life_share > 0.0:
 		cast.hits = 1
-		cast.each = roundi(duel._boss_max_hp * life_share)
+		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share())
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier, power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data))
+		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data))
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
@@ -254,7 +254,7 @@ func open_bonus(exposed: bool = false, team: bool = true, downed: bool = true, m
 	if downed:
 		bonus += duel._downed_multiplier() - 1.0
 	if team:
-		bonus += duel._boost_multiplier() - 1.0
+		bonus += duel._boost_multiplier() - 1.0 + duel._relics.squad_bonus()
 	if exposed:
 		bonus += duel.config.exposed_bonus
 	return minf(bonus, duel.config.open_bonus_cap) if duel.config.move_versions else bonus
@@ -411,6 +411,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData) -> void:
 	var state_up: int = _state_amount(data, cast.extra_state)
 	if _uses_exposed(fighter, data):
 		exposed_uses -= 1
+	duel._relics.struck(data)
 	duel.hurt_boss(cast.damage, fighter)
 	duel.action_resolved.emit(fighter, choice, element, cast.damage, matchup)
 	if cast.hits > 1:

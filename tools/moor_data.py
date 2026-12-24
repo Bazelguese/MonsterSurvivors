@@ -4,7 +4,7 @@
 # scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
 import math, random
 SIDE = 480.0
-RADIUS, LAIR_RADIUS = 29.0, 10.0
+RADIUS, LAIR_RADIUS = 29.0, 22.0
 
 
 def around(*spots):
@@ -58,7 +58,8 @@ ROADS = [(STARTS[0], AT["tower"]), (STARTS[0], AT["stones"]), (STARTS[0], AT["oa
 ROADS.append(tuple((AT["ridge"][0] + p[0], AT["ridge"][1] + p[1]) for p in around((RIDGE_TURN, 33.0), (RIDGE_TURN + 180.0, 33.0))))
 # Il dosso della Cresta: colline basse in fila.
 RIDGE = [(AT["ridge"][0] + p[0], AT["ridge"][1] + p[1], 17.0, 2.6) for p in around(*[(RIDGE_TURN, -32.0 + 8.0 * k) for k in range(9)])]
-HILLS, SEED = 150, 41
+HILLS, SEED, ERRAND_SPOTS = 150, 41, 30
+PLAIN = 40.0  # quanto è largo il campo della grande carica (plain_radius di ZonesConfig)
 MAX_STEEP = 0.26  # altezza / raggio: con questa la collina sale al massimo di 22 gradi
 
 
@@ -89,6 +90,40 @@ def hills():
                  and all(far(p, q) > (reach + q[2]) * 0.72 for q in found))
         if clear:
             found.append((p[0], p[1], reach, height))
+    return found
+
+
+def errand_spots():
+    """I posti delle attività: radure lontane da luoghi, tane, partenze e bordo, vicino ai sentieri."""
+    rng, found, lumps = random.Random(SEED + 1), [], RIDGE + hills()
+    # Sulla mappa grande, sopra e sotto ogni luogo ci sono nome e premio: lì niente simboli.
+    named = [(place[3], place[7][0] if place[7] else RADIUS) for place in PLACES]
+    for apart in (50.0, 44.0, 38.0, 36.0):
+        for _ in range(30000):
+            if len(found) == ERRAND_SPOTS:
+                return found
+            half = SIDE / 2 - 24.0
+            p = (rng.uniform(-half, half), rng.uniform(-half, half))
+            if (all(far(p, place[3]) > (place[7][0] if place[7] else RADIUS) + 23.0 for place in PLACES)
+                    and all(far(p, lair) > LAIR_RADIUS + 24.0 for lair in LAIRS) and all(far(p, start) > 30.0 for start in STARTS)
+                    and all(abs(p[0] - at[0]) > 62.0 or not wide - 2.0 < abs(p[1] - at[1]) < wide + 32.0 for at, wide in named)
+                    and 5.0 < min(to_road(p, road) for road in ROADS) < 60.0
+                    and all(far(p, hill) > hill[2] * 0.75 + 3.0 for hill in lumps) and all(far(p, q) > apart for q in found)):
+                found.append(p)
+    return found
+
+
+def plains():
+    """I campi della grande carica: larghi, lontani da luoghi, tane e bordo, dove il terreno è più piano."""
+    lumps, found = RIDGE + hills(), []
+    half = int(SIDE / 2 - PLAIN - 8)
+    spots = [(float(x), float(y)) for x in range(-half, half + 1, 6) for y in range(-half, half + 1, 6)]
+    spots = [p for p in spots if all(far(p, place[3]) > (place[7][0] if place[7] else RADIUS) + PLAIN + 3.0 for place in PLACES)
+             and all(far(p, lair) > LAIR_RADIUS + PLAIN + 3.0 for lair in LAIRS)]
+    spots.sort(key=lambda p: sum(hill[3] * max(0.0, PLAIN + hill[2] - far(p, hill)) for hill in lumps))
+    for p in spots:
+        if all(far(p, q) > 60.0 for q in found):
+            found.append(p)
     return found
 
 
@@ -154,6 +189,7 @@ PRIZES = [  # file, ZonesPrizeData.Kind, nome, colore, cosa fa
     ("moves", 2, "Mosse scordate", "0.45, 0.78, 1", "Un mostro in campo impara una mossa rifiutata, lasciata o non ancora arrivata."),
     ("levels", 3, "Due livelli", "1, 0.58, 0.32", "Tutta la squadra sale di due livelli, riserva compresa."),
     ("focus", 4, "Focus +40", "0.74, 0.62, 1", "Il Focus massimo sale di 40, anche nel duello."),
+    ("place", 5, "Un posto in più", "1, 0.62, 0.78", "Un mostro in più con te: in campo o in riserva, lo decidi tu."),
 ]
 for name, kind, label, color, sentence in PRIZES:
     open(f"data/zones_spike/prize_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesPrizeData" format=3]
@@ -167,10 +203,105 @@ display_name = "{label}"
 color = Color({color}, 1)
 sentence = "{sentence}"
 """)
+ERRANDS = [  # file, ZonesErrandData.Kind, nome, colore, cosa fare, cosa dà, chiamata, quante, guardie, in campo, larghezza, da dove si accorgono
+    ("pack", 0, "Branco in fuga", "1, 0.86, 0.5", "Ferma chi lo insegue", "Il branco combatte con te finché cade", "Un branco è circondato", 3, 60, 45, 3.6, 17.0),
+    ("elite", 1, "Élite vagante", "1, 0.42, 0.34", "Buttalo a terra", "Il patto con lui", "Un élite vaga", 3, 30, 30, 5.0, 15.0),
+    ("vein", 2, "Vena della tana", "0.95, 0.3, 0.6", "Spaccala con le mosse", "Il boss perde un'arma", "Una vena della tana batte", 2, 100, 60, 10.0, 17.0),
+    ("stone", 3, "Pietra dormiente", "0.7, 0.85, 1", "Svegliala con una mossa di un altro elemento", "Una reazione enorme", "Una pietra dormiente brilla", 4, 40, 40, 7.5, 15.0),
+]
+for name, kind, label, color, hint, reward, call, copies, guards, field, spread, notice in ERRANDS:
+    open(f"data/zones_spike/errand_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+hint = "{hint}"
+reward = "{reward}"
+call = "{call}"
+copies = {copies}
+guards = {guards}
+field = {field}
+spread = {spread}
+notice = {notice}
+""")
+EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà, a lasciarlo stare, chiamata, durata, quanti, in campo, larghezza, stadio 2, quanti ne servono
+    ("rally", 0, 0, "Raduno", "0.55, 0.95, 0.75", "Mandane a terra 20", "Il patto con uno di loro, già allo stadio 2", "Vanno a ingrossare un esercito", 20, 60, 80, 80, 8.0, 0.35, 20),
+    ("hunt", 1, 1, "La caccia", "1, 0.36, 0.3", "Batti il guardiano che ti insegue", "La sua roccaforte resta senza guardiano", "Torna a casa, e là saranno in due", 20, 90, 0, 0, 0.0, 0.0, 1),
+    ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
+]
+for name, kind, act, label, color, hint, reward, cost, call, seconds, size, field, spread, two, goal in EVENTS:
+    open(f"data/zones_spike/event_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+act = {act}
+display_name = "{label}"
+color = Color({color}, 1)
+hint = "{hint}"
+reward = "{reward}"
+cost = "{cost}"
+call_seconds = {call}.0
+seconds = {seconds}.0
+size = {size}
+field = {field}
+spread = {spread}
+stage_two = {two}
+goal = {goal}
+""")
+RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misura, misura nel duello, quanti, raggio, secondi (docs/PIANO_ZONE.md, sezione 3)
+    ("hourglass", 0, 0, "Clessidra crepata", "0.98, 0.78, 0.36", "La prima mossa di ogni Focus è gratis, ma il Focus non si ricarica più da solo.", "La prima mossa di ogni giro è gratis, ma non arriva Focus a inizio giro.", 0, 0, 0, 0, 0),
+    ("comet", 1, 0, "Coda di cometa", "0.55, 0.8, 1", "La terza mossa di una raffica, se colpisce, si ripete a metà danno.", "La terza mossa del giro si ripete a metà danno. In due mostri, la seconda.", 0.5, 0.5, 3, 0, 0.5),
+    ("strings", 2, 0, "Tre corde", "0.8, 0.62, 1", "Una raffica con tre elementi diversi ridà 30 Focus.", "Un giro con tre elementi diversi ridà 15 Focus. In due mostri ne bastano due.", 30, 15, 3, 0, 0),
+    ("mortar", 3, 1, "Mortaio d'ossidiana", "0.62, 0.5, 0.78", "Dopo una reazione resta il segno del secondo elemento, pronto per un'altra.", "Dopo una reazione il boss tiene il segno del secondo elemento.", 0, 0, 0, 0, 0),
+    ("glass", 4, 1, "Vetro di fulmine", "0.6, 0.95, 0.95", "La prima reazione dopo ogni Focus scoppia due volte.", "La prima reazione di ogni giro scoppia due volte.", 0, 2, 0, 2.5, 0.4),
+    ("seed", 5, 1, "Seme testardo", "0.62, 0.9, 0.42", "Chi cade con un segno addosso lo passa ai tre nemici più vicini.", "Il boss comincia col segno che scegli tu, all'entrata della tana.", 0, 0, 3, 5, 0),
+    ("whistle", 6, 2, "Fischietto d'osso", "0.95, 0.9, 0.78", "Chi entra dalla riserva lancia subito una sua mossa, gratis.", "La prima mossa del duello è gratis.", 0, 0, 0, 0, 0),
+    ("chair", 7, 2, "Sedia vuota", "0.86, 0.58, 0.36", "Con un mostro a terra, o un posto libero in campo, gli altri fanno il 40% di danno in più.", "Con un mostro a terra, gli altri fanno il 40% di danno in più.", 0.4, 0.4, 0, 0, 0),
+    ("bell", 8, 2, "Campanella", "1, 0.84, 0.4", "Quando un mostro va a terra, gli altri hanno subito pronte tutte le mosse.", "Quando un mostro va a terra, la mossa seguente è gratis.", 0, 0, 0, 0, 0),
+    ("saddle", 9, 3, "Sella di nuvola", "0.78, 0.88, 1", "Il mostro che cavalchi continua ad attaccare.", "Il primo colpo che prendi in ogni turno del boss fa metà danno.", 0, 0.5, 0, 0, 0),
+    ("staff", 10, 3, "Bastone del pastore", "0.8, 0.68, 0.42", "Quando stai fermo, i mostri attaccano il 40% più in fretta.", "Dopo un intervento, la prima mossa del giro seguente fa il 40% di danno in più.", 0.4, 0.4, 0, 0, 0.25),
+    ("boots", 11, 3, "Stivali del viandante", "0.9, 0.5, 0.34", "Correre carica l'All-Out, a piedi e in sella.", "L'All-Out parte carico almeno a metà.", 0.12, 0.5, 0, 0, 0),
+    ("banner", 12, 4, "Stendardo rubato", "0.92, 0.36, 0.5", "Ogni 100 nemici battuti, un'onda manda a terra chi ti circonda.", "Quando il boss si rialza la prima volta ha già un colpo di Squilibrio ogni due roccaforti libere.", 0, 2, 100, 5.5, 0),
+    ("horn", 13, 4, "Corno d'ambra", "1, 0.7, 0.26", "I branchi che hai salvato restano con te fino al boss.", "Il branco morde il boss a ogni giro.", 0, 4, 0, 0, 0),
+]
+for name, kind, family, label, color, sentence, duel, amount, duel_amount, count, radius, seconds in RELICS:
+    open(f"data/zones_spike/relic_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+family = {family}
+display_name = "{label}"
+color = Color({color}, 1)
+picture = ExtResource("2")
+sentence = "{sentence}"
+duel_sentence = "{duel}"
+amount = {float(amount)}
+duel_amount = {float(duel_amount)}
+count = {count}
+radius = {float(radius)}
+seconds = {float(seconds)}
+""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
+events = ", ".join(f'ExtResource("v{k}")' for k in range(len(EVENTS)))
+relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
+errands = ", ".join(f'ExtResource("e{k}")' for k in range(len(ERRANDS)))
 guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
 prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
 names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))
@@ -181,6 +312,10 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
+[ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
 
@@ -194,5 +329,11 @@ lair_radius = {LAIR_RADIUS}
 boss = ExtResource("boss")
 guardians = Array[ExtResource("3")]([{guards}])
 prizes = Array[ExtResource("4")]([{prizes}])
+relics = Array[ExtResource("6")]([{relics}])
+errand_kinds = Array[ExtResource("5")]([{errands}])
+errand_spots = {spots(errand_spots())}
+pack_bite = ExtResource("bite")
+event_kinds = Array[ExtResource("7")]([{events}])
+plains = {spots(plains())}
 """)
 print(rows.count("Vector4"), "colline")

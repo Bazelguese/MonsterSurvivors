@@ -186,26 +186,34 @@ func _check_states() -> void:
 
 
 func _check_bars() -> void:
-	var focus: ProgressBar = _hud.get_node("%FocusBar")
-	var value: Label = _hud.get_node("%FocusValue")
-	_check(value.text == "FOCUS  64 / 100", "Focus col massimo (\"%s\")" % value.text)
-	var tamer: ProgressBar = _hud.get("_tamer_bar")
-	_check(not tamer.visible, "senza la vita del domatore la sua barra non c'è")
-	var alone: float = focus.offset_left + focus.offset_right
-	_check(is_zero_approx(alone), "e il Focus sta al centro")
+	# Vita del domatore e Focus stanno nello spicchio in basso a destra.
+	var dial: TamerDial = _hud.tamer_dial()
+	_check(dial.shown()["focus"] == "64 / 100" and is_equal_approx(dial.shown()["focus_share"], 0.64), "Focus col massimo nello spicchio (\"%s\")" % dial.shown()["focus"])
+	_check(dial.shown()["life"] == "", "senza la vita del domatore lo spicchio ha solo il Focus")
 	_hud.on_tamer_hp_changed(72, 100)
 	await get_tree().process_frame
-	var tamer_value: Label = _hud.get("_tamer_value")
-	_check(tamer.visible and tamer_value.text == "DOMATORE  72 / 100", "la vita del domatore (\"%s\")" % tamer_value.text)
-	_check(tamer.offset_right < focus.offset_left and is_zero_approx(tamer.offset_left + focus.offset_right), "domatore a sinistra, Focus a destra, insieme al centro")
+	_check(dial.shown()["life"] == "72 / 100" and is_equal_approx(dial.shown()["life_share"], 0.72) and not dial.shown()["low"], "la vita del domatore (\"%s\")" % dial.shown()["life"])
+	_hud.on_tamer_hp_changed(25, 100)
+	await get_tree().process_frame
+	_check(dial.shown()["low"], "sotto il 30% la vita diventa rossa")
+	_hud.on_tamer_hp_changed(72, 100)
 	var xp: Label = _hud.get("_xp_label")
 	_check(xp.text == "Livello 3 · 19/50", "l'esperienza coi numeri (\"%s\")" % xp.text)
-	# Niente si sovrappone: striscia sopra le barre, barre sopra l'esperienza.
+	# Niente si sovrappone: striscia sopra l'esperienza, spicchio a destra di tutte e due.
 	await get_tree().process_frame
 	var strip: Control = _hud.get("_strip")
 	var xp_bar: ProgressBar = _hud.get("_xp_bar")
-	_check(strip.get_global_rect().end.y <= focus.get_global_rect().position.y and focus.get_global_rect().end.y <= xp_bar.get_global_rect().position.y, "la striscia non copre il Focus, il Focus non copre l'esperienza")
-	_check(strip.get_global_rect().position.y >= get_viewport().get_visible_rect().size.y - 180.0, "la striscia sta negli ultimi 180 pixel dello schermo")
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	_check(strip.get_global_rect().end.y <= xp_bar.get_global_rect().position.y and xp_bar.get_global_rect().end.y <= screen.y, "la striscia non copre l'esperienza, e l'esperienza sta nello schermo")
+	_check(strip.get_global_rect().position.y >= screen.y - 180.0, "la striscia sta negli ultimi 180 pixel dello schermo")
+	var corner: Rect2 = dial.shown()["rect"]
+	_check(is_equal_approx(corner.end.x, screen.x) and is_equal_approx(corner.end.y, screen.y), "lo spicchio sta nell'angolo in basso a destra")
+	# Anche con quattro caselle (Specialista) la striscia non arriva allo
+	# spicchio, che all'altezza del fondo delle caselle è largo "reach".
+	var cards_right: float = screen.x * 0.5 + 2.0 * HudStrip.CARD_SIZE.x + 1.5 * HudStrip.CARD_GAP + HudStrip.CARD_SKEW
+	var reach: float = HudCorner.reach(HudCorner.RADIUS, screen.y - strip.get_global_rect().end.y)
+	_check(cards_right < screen.x - reach, "quattro caselle non toccano lo spicchio (%.0f < %.0f)" % [cards_right, screen.x - reach])
+	_check(xp.get_global_rect().position.x + xp.get_minimum_size().x < screen.x - HudCorner.reach(HudCorner.RADIUS, screen.y - xp.get_global_rect().get_center().y - 12.0), "né il numero dell'esperienza")
 
 
 func _check_focus() -> void:
@@ -225,12 +233,12 @@ func _check_focus() -> void:
 func _check_details() -> void:
 	_check(InputMap.has_action(Hud.DETAILS_ACTION), "l'azione hud_details c'è nella mappa dei tasti")
 	var slots: Control = _hud.get_node("%TechniqueSlots")
-	var focus: ProgressBar = _hud.get_node("%FocusBar")
 	_press_tab(true)
 	await get_tree().create_timer(Hud.SLOTS_SLIDE_SECONDS + 0.15).timeout
 	_check(_hud.details_shown() and slots.visible and is_equal_approx(slots.modulate.a, 1.0), "tenendo premuto Tab compare la scheda completa")
 	_check(not _hud.strip_shown() and is_zero_approx((_hud.get("_strip") as Control).modulate.a), "e la striscia sparisce")
-	_check(slots.get_global_rect().end.y <= focus.get_global_rect().position.y, "la scheda (alta %d) non copre la barra del Focus" % roundi(slots.get_global_rect().size.y))
+	var xp_bar: ProgressBar = _hud.get("_xp_bar")
+	_check(slots.get_global_rect().end.y <= xp_bar.get_global_rect().position.y, "la scheda (alta %d) non copre l'esperienza" % roundi(slots.get_global_rect().size.y))
 	_check(_hud.shown_goal(TALPA) == "" and _hud.shown_burrow_charge(TALPA) == "Carica 7/10", "nella scheda le righe di sempre (\"%s\")" % _hud.shown_burrow_charge(TALPA))
 	# In Focus Tab non mostra niente.
 	_hud.on_focus_changed(true)

@@ -3,7 +3,7 @@ extends Resource
 ## Un premio delle roccaforti (prova sulla brughiera, docs/PIANO_ZONE.md). I file sono
 ## in data/zones_spike/prize_*.tres.
 
-enum Kind { CURE, EVOLUTION, MOVES, LEVELS, FOCUS }
+enum Kind { CURE, EVOLUTION, MOVES, LEVELS, FOCUS, PLACE }
 
 @export var kind: Kind = Kind.CURE
 @export var display_name: String = ""
@@ -11,7 +11,7 @@ enum Kind { CURE, EVOLUTION, MOVES, LEVELS, FOCUS }
 @export_multiline var sentence: String = ""
 
 
-## Il simbolo: croce, frecce in su, libro aperto, tre gradini, stella. size: quanto è alto, in pixel.
+## Il simbolo: croce, frecce in su, libro aperto, tre gradini, stella, testa e spalle. size: quanto è alto, in pixel.
 func draw_symbol(canvas: CanvasItem, at: Vector2, size: float, alpha: float = 1.0) -> void:
 	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85 * alpha), size * 0.09], [Color(color.lightened(0.25), alpha), 0.0]]:
 		for part: PackedVector2Array in _parts():
@@ -48,5 +48,10 @@ func _parts() -> Array[PackedVector2Array]:
 			for n: int in 8:
 				star.append(Vector2.from_angle(n * TAU / 8.0 - PI * 0.5) * (0.56 if n % 2 == 0 else 0.19))
 			return [star]
+		Kind.PLACE:
+			var head: PackedVector2Array = PackedVector2Array()
+			for n: int in 10:
+				head.append(Vector2(0.0, -0.24) + Vector2.from_angle(n * TAU / 10.0) * 0.24)
+			return [head, PackedVector2Array([Vector2(-0.2, 0.08), Vector2(0.2, 0.08), Vector2(0.44, 0.28), Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(-0.44, 0.28)])]
 	return [PackedVector2Array([Vector2(-0.05, -0.26), Vector2(-0.05, 0.42), Vector2(-0.54, 0.26), Vector2(-0.54, -0.42)]),
 			PackedVector2Array([Vector2(0.05, -0.26), Vector2(0.54, -0.42), Vector2(0.54, 0.26), Vector2(0.05, 0.42)])]

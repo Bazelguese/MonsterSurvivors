@@ -22,6 +22,9 @@ signal swap_made(leaving: int, entering: int)
 ## Secondi di gioco che mancano al prossimo cambio (0 = si può), e quanti sono
 ## in tutto.
 signal swap_recharge_changed(left: float, total: float)
+## I posti: quanti in campo e quanti in riserva (vuoti compresi), e se se ne può
+## trovare ancora uno di qua o di là.
+signal places_changed(field_places: int, reserve_places: int, more_field: bool, more_reserve: bool)
 
 @export var config: ReserveConfig
 
@@ -31,6 +34,8 @@ signal swap_recharge_changed(left: float, total: float)
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _places: int = 0
+# I posti in campo: di più dei mostri se uno è rimasto vuoto.
+var _field_places: int = 0
 var _swap_left: float = 0.0
 var _sim_speed: float = 1.0
 var _focus: float = 0.0
@@ -55,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Da collegare al segnale class_chosen della schermata di scelta: quanti
 ## posti ha la riserva.
 func on_class_chosen(tamer_class: ClassData) -> void:
-	_places = tamer_class.reserve_monsters
+	_places = tamer_class.reserve_monsters if config == null else config.start_reserve(tamer_class)
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: in campo
@@ -66,11 +71,13 @@ func on_squad_chosen(chosen: Array[MonsterData]) -> void:
 	_reserve.clear()
 	for monster: int in chosen.size():
 		_field.append(monster)
+	_field_places = _field.size()
 	_announce()
 
 
 ## Da collegare al segnale monster_replaced della Squadra: un mostro che non
-## c'era va in riserva; uno che prende il posto di un altro resta dov'era quello.
+## c'era va in riserva (o nel posto vuoto in campo, se c'è); uno che prende il
+## posto di un altro resta dov'era quello.
 func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive: PassiveData) -> void:
 	if _field.is_empty() or monster < 0:
 		return
@@ -78,8 +85,34 @@ func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive:
 		_squad.append(null)
 	_squad[monster] = data
 	if not _field.has(monster) and not _reserve.has(monster):
-		_reserve.append(monster)
+		if _field.size() < _field_places:
+			_field.append(monster)
+		else:
+			_reserve.append(monster)
 		_announce()
+
+
+## Un posto in più, in campo o in riserva (premio della brughiera). Quello in
+## campo lo prende subito il primo della riserva; se non c'è nessuno resta vuoto.
+func on_place_gifted(in_field: bool) -> void:
+	if not (_more_field() if in_field else _more_reserve()):
+		return
+	if in_field:
+		_field_places += 1
+		if not _reserve.is_empty():
+			_field.append(_reserve[0])
+			_reserve.remove_at(0)
+	else:
+		_places += 1
+	_announce()
+
+
+func _more_field() -> bool:
+	return config != null and _field_places < config.field_max and _field_places + _places < config.total_max
+
+
+func _more_reserve() -> bool:
+	return config != null and _places < config.reserve_max and _field_places + _places < config.total_max
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -141,7 +174,8 @@ func reserve() -> PackedInt32Array:
 
 func _announce() -> void:
 	field_changed.emit(_field.duplicate(), _reserve.duplicate())
-	room_changed.emit(maxi(_places - _reserve.size(), 0), _squad.size())
+	room_changed.emit(maxi(_places - _reserve.size(), 0) + maxi(_field_places - _field.size(), 0), _squad.size())
+	places_changed.emit(_field_places, _places, _more_field(), _more_reserve())
 
 
 func _debug_step() -> void:

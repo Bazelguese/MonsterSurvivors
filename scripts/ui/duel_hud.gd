@@ -55,6 +55,8 @@ const TAMER_POPUP_START: Vector2 = Vector2(0.2, 0.36)
 const ORDER_POPUP: Vector2 = Vector2(0.4, 0.16)
 ## Quello che l'ordine ha dato, subito sotto.
 const GIVEN_POPUP: Vector2 = Vector2(0.4, 0.25)
+## Cosa ha cambiato un cimelio, sotto ancora e lontano dagli occhi del boss.
+const RELIC_POPUP: Vector2 = Vector2(0.3, 0.34)
 const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
@@ -436,6 +438,11 @@ func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> v
 			_focus_coming = row.effect
 	_set_overview(true)
 	_hide_choice()
+
+
+## Da collegare al segnale relic_worked del duello: un cimelio ha cambiato qualcosa.
+func on_relic_worked(relic: RelicData, text: String) -> void:
+	_add_popup("%s: %s" % [relic.display_name, text], relic.color.lightened(0.2), RELIC_POPUP, 38, On.NOBODY)
 
 
 ## Da collegare al segnale order_active_changed del duello.

@@ -24,6 +24,34 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_tricks.gd" id="s_tricks"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_view.gd" id="s_trick_view"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_mark.tres" id="mark"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_giant.gd" id="s_giant"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_giant_view.gd" id="s_giant_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_giant_hud.gd" id="s_giant_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errands.gd" id="s_errands"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_view.gd" id="s_errand_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_hud.gd" id="s_errand_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_relics.gd" id="s_relics"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_relic_screen.gd" id="s_relic_screen"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_pack.gd" id="s_pack"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_errand.tres" id="errand"]
+[ext_resource type="Resource" path="res://data/sounds/elite_impact.tres" id="break"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_events.gd" id="s_events"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_hud.gd" id="s_event_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_view.gd" id="s_event_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_squad_select.gd" id="s_squad_select"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_offers.gd" id="s_offers"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_offer_screen.gd" id="s_offer_screen"]
+[ext_resource type="Resource" path="res://data/config/zones_reserve.tres" id="reserve_numbers"]
+[ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="squad_numbers"]
+[ext_resource type="Resource" path="res://data/sounds/elite_warning.tres" id="warning"]
+[ext_resource type="Shader" path="res://shaders/duel_boss.gdshader" id="boss_shader"]
+[ext_resource type="Texture2D" path="res://art/moor/giant_paw.png" id="paw"]
+[ext_resource type="Texture2D" path="res://art/moor/giant_arm.png" id="arm"]
+[ext_resource type="Resource" path="res://data/sounds/duel_stomp.tres" id="stomp"]
+[ext_resource type="Resource" path="res://data/sounds/duel_roar.tres" id="roar"]
+[ext_resource type="Resource" path="res://data/sounds/hit_weak.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
 [ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
 [ext_resource type="Resource" path="res://data/config/monster_stats.tres" id="stats"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
@@ -163,6 +191,8 @@ terrain = ExtResource("moor")
 
 [node name="Summons" parent="."]
 terrain = ExtResource("moor")
+script = ExtResource("s_pack")
+zones = ExtResource("zones")
 
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("moor")
@@ -206,10 +236,37 @@ oak_material = ExtResource("oak")
 wood_material = ExtResource("wood")
 iron_material = ExtResource("iron")
 
+[node name="ZonesGiantView" type="Node3D" parent="."]
+script = ExtResource("s_giant_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+corruption = ExtResource("corruption")
+boss_shader = ExtResource("boss_shader")
+paw_texture = ExtResource("paw")
+arm_texture = ExtResource("arm")
+
+[node name="ZonesErrandView" type="Node3D" parent="."]
+script = ExtResource("s_errand_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+body_material = ExtResource("errand")
+light_material = ExtResource("prize")
+stone_shape = ExtResource("rock1")
+
+[node name="ZonesEventView" type="Node3D" parent="."]
+script = ExtResource("s_event_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+material = ExtResource("prize")
+
 [node name="DuelGate" parent="."]
 back_scene = "res://scenes/tests/test_zones_spike.tscn"
 
+[node name="Reserve" parent="."]
+config = ExtResource("reserve_numbers")
+
 [node name="SquadSelect" parent="."]
+script = ExtResource("s_squad_select")
 map_view_scene = ""
 canyon_game_scene = ""
 moor_game_scene = ""
@@ -217,6 +274,7 @@ moor_game_scene = ""
 [node name="ZonesDraw" type="Node" parent="."]
 script = ExtResource("s_draw")
 config = ExtResource("zones")
+reserve_config = ExtResource("reserve_numbers")
 chart = ExtResource("chart")
 
 [node name="ZonesPrizes" type="Node" parent="."]
@@ -260,7 +318,65 @@ config = ExtResource("zones")
 script = ExtResource("s_lair_screen")
 config = ExtResource("zones")
 corruption = ExtResource("corruption")
+chart = ExtResource("chart")
 
+[node name="ZonesRelics" type="Node" parent="."]
+script = ExtResource("s_relics")
+config = ExtResource("zones")
+
+[node name="ZonesRelicScreen" type="CanvasLayer" parent="."]
+script = ExtResource("s_relic_screen")
+config = ExtResource("zones")
+
+[node name="ZonesGiant" type="Node" parent="."]
+script = ExtResource("s_giant")
+config = ExtResource("zones")
+chart = ExtResource("chart")
+slam_type = ExtResource("earth")
+slam_sound = ExtResource("stomp")
+roar_sound = ExtResource("roar")
+hit_sound = ExtResource("hit")
+
+[node name="ZonesGiantHud" type="CanvasLayer" parent="."]
+script = ExtResource("s_giant_hud")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+
+[node name="ZonesErrands" type="Node" parent="."]
+script = ExtResource("s_errands")
+config = ExtResource("zones")
+chart = ExtResource("chart")
+hit_sound = ExtResource("hit")
+break_sound = ExtResource("break")
+
+[node name="ZonesErrandHud" type="CanvasLayer" parent="."]
+script = ExtResource("s_errand_hud")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+
+[node name="ZonesEvents" type="Node" parent="."]
+script = ExtResource("s_events")
+config = ExtResource("zones")
+call_sound = ExtResource("warning")
+charge_sound = ExtResource("roar")
+
+[node name="ZonesEventHud" type="CanvasLayer" parent="."]
+script = ExtResource("s_event_hud")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+
+[node name="ZonesOffers" type="Node" parent="."]
+script = ExtResource("s_offers")
+roster = ExtResource("roster")
+chart = ExtResource("chart")
+
+[node name="ZonesOfferScreen" type="CanvasLayer" parent="."]
+script = ExtResource("s_offer_screen")
+squad_config = ExtResource("squad_numbers")
+links_config = ExtResource("links")
+chart = ExtResource("chart")
+
+[connection signal="class_chosen" from="SquadSelect" to="ZonesDraw" method="on_class_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
 [connection signal="run_drawn" from="ZonesDraw" to="Horde" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="Moor" method="on_run_drawn"]
@@ -323,12 +439,70 @@ corruption = ExtResource("corruption")
 [connection signal="entered" from="ZonesLairScreen" to="ZonesLair" method="on_entered"]
 [connection signal="left" from="ZonesLairScreen" to="ZonesLair" method="on_left"]
 [connection signal="choice_changed" from="ZonesLairScreen" to="Sounds" method="on_squad_choice_changed"]
-[connection signal="boss_called" from="ZonesLair" to="RunSystem" method="on_boss_called"]
+[connection signal="descended" from="ZonesLair" to="ZonesGiant" method="on_descended"]
+[connection signal="descended" from="ZonesLair" to="ZonesHud" method="on_descended"]
+[connection signal="brought" from="ZonesLair" to="Tamer" method="on_start_drawn"]
+[connection signal="opened" from="ZonesLair" to="ZonesGiant" method="on_lair_opened"]
+[connection signal="strength_changed" from="ZonesLair" to="ZonesGiant" method="on_boss_strength_changed"]
 [connection signal="strength_changed" from="ZonesLair" to="DuelGate" method="on_boss_strength_changed"]
 [connection signal="strength_changed" from="ZonesLair" to="ZonesHud" method="on_boss_strength_changed"]
 [connection signal="opened" from="ZonesLair" to="ZonesLairView" method="on_opened"]
 [connection signal="opened" from="ZonesLair" to="ZonesHud" method="on_lair_opened"]
 [connection signal="prompt_changed" from="ZonesLair" to="ZonesHud" method="on_lair_prompt_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesGiant" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesGiantView" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesGiantHud" method="on_run_drawn"]
+[connection signal="position_changed" from="Tamer" to="ZonesGiant" method="on_tamer_position_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="ZonesGiant" method="on_monster_positions_changed"]
+[connection signal="burrow_changed" from="Squad" to="ZonesGiant" method="on_burrow_changed"]
+[connection signal="field_changed" from="Reserve" to="ZonesGiant" method="on_field_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesGiant" method="on_sim_speed_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesGiant" method="on_scene_changed"]
+[connection signal="shot_landed" from="TimeSystem" to="ZonesGiant" method="on_shot_landed"]
+[connection signal="run_ended" from="RunSystem" to="ZonesGiant" method="on_run_ended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesGiant" method="on_boss_requested"]
+[connection signal="band_born" from="Horde" to="ZonesGiant" method="on_band_born"]
+[connection signal="band_lost" from="Horde" to="ZonesGiant" method="on_band_lost"]
+[connection signal="band_returned" from="Horde" to="ZonesGiant" method="on_band_returned"]
+[connection signal="band_wanted" from="ZonesGiant" to="Horde" method="on_band_wanted"]
+[connection signal="band_ordered" from="ZonesGiant" to="Horde" method="on_band_ordered"]
+[connection signal="area_struck" from="ZonesGiant" to="Horde" method="on_area_struck"]
+[connection signal="tamer_struck" from="ZonesGiant" to="Tamer" method="take_damage"]
+[connection signal="focus_granted" from="ZonesGiant" to="TimeSystem" method="on_focus_granted"]
+[connection signal="rush_called" from="ZonesGiant" to="Squad" method="on_rush_called"]
+[connection signal="rush_called" from="ZonesGiant" to="CameraRig" method="on_rush_called"]
+[connection signal="tamer_shoved" from="ZonesGiant" to="Tamer" method="on_shoved"]
+[connection signal="fence_changed" from="ZonesGiant" to="Tamer" method="on_fence_changed"]
+[connection signal="monster_struck" from="ZonesGiant" to="MonsterHealth" method="on_monster_struck"]
+[connection signal="strike_shown" from="ZonesGiant" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="sound_wanted" from="ZonesGiant" to="Sounds" method="play"]
+[connection signal="shaken" from="ZonesGiant" to="CameraRig" method="on_shaken"]
+[connection signal="camera_shared" from="ZonesGiant" to="CameraRig" method="on_shared_changed"]
+[connection signal="clock_held" from="ZonesGiant" to="RunSystem" method="on_clock_held"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesRide" method="on_stronghold_entered"]
+[connection signal="hostile_ground_changed" from="ZonesGiant" to="ZonesRide" method="on_hostile_ground_changed"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesWar" method="on_arena_entered"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesLairView" method="on_arena_entered"]
+[connection signal="marks_changed" from="ZonesGiant" to="ZonesTricks" method="on_giant_marks_changed"]
+[connection signal="boss_floored" from="ZonesGiant" to="DuelGate" method="on_boss_floored"]
+[connection signal="boss_called" from="ZonesGiant" to="RunSystem" method="on_boss_called"]
+[connection signal="phase_changed" from="ZonesGiant" to="ZonesGiantView" method="on_phase_changed"]
+[connection signal="posed" from="ZonesGiant" to="ZonesGiantView" method="on_posed"]
+[connection signal="paw_struck" from="ZonesGiant" to="ZonesGiantView" method="on_paw_struck"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesGiantView" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="ZonesGiantView" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="ZonesGiantView" method="on_turn_changed"]
+[connection signal="phase_changed" from="ZonesGiant" to="ZonesGiantHud" method="on_phase_changed"]
+[connection signal="posed" from="ZonesGiant" to="ZonesGiantHud" method="on_posed"]
+[connection signal="slammed" from="ZonesGiant" to="ZonesGiantHud" method="on_slammed"]
+[connection signal="stagger_changed" from="ZonesGiant" to="ZonesGiantHud" method="on_stagger_changed"]
+[connection signal="paw_struck" from="ZonesGiant" to="ZonesGiantHud" method="on_paw_struck"]
+[connection signal="aim_told" from="ZonesGiant" to="ZonesGiantHud" method="on_aim_told"]
+[connection signal="aim_moved" from="AimPreview" to="ZonesGiant" method="on_aim_moved"]
+[connection signal="techniques_ready" from="Squad" to="ZonesGiant" method="on_techniques_changed"]
+[connection signal="techniques_changed" from="Squad" to="ZonesGiant" method="on_techniques_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesGiantHud" method="on_choosing_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesGiantHud" method="on_focus_changed"]
 [connection signal="told" from="ZonesLair" to="ZonesHud" method="on_told"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesLairView" method="on_sim_speed_changed"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesWar" method="on_squad_chosen"]
@@ -439,5 +613,200 @@ corruption = ExtResource("corruption")
 [connection signal="refused" from="ZonesRide" to="ZonesHud" method="on_refused"]
 [connection signal="saddle_changed" from="Squad" to="ZonesRide" method="on_saddle_changed"]
 [connection signal="landmarks_changed" from="ZonesHud" to="Minimap" method="on_landmarks_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesErrandView" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesErrandHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="Summons" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesErrands" method="on_run_drawn"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesErrands" method="on_squad_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesErrandHud" method="on_squad_chosen"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesErrands" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesErrandView" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesErrands" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesErrandHud" method="on_tamer_position_changed"]
+[connection signal="stronghold_entered" from="ZonesWar" to="ZonesErrands" method="on_stronghold_entered"]
+[connection signal="stronghold_left" from="ZonesWar" to="ZonesErrands" method="on_stronghold_left"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesErrands" method="on_stronghold_freed"]
+[connection signal="techniques_ready" from="Squad" to="ZonesErrands" method="on_techniques_changed"]
+[connection signal="techniques_changed" from="Squad" to="ZonesErrands" method="on_techniques_changed"]
+[connection signal="shot_landed" from="TimeSystem" to="ZonesErrands" method="on_shot_landed"]
+[connection signal="aim_moved" from="AimPreview" to="ZonesErrands" method="on_aim_moved"]
+[connection signal="run_ended" from="RunSystem" to="ZonesErrands" method="on_run_ended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesErrands" method="on_boss_requested"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesErrands" method="on_arena_entered"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesErrandHud" method="on_arena_entered"]
+[connection signal="guards_changed" from="ZonesWar" to="ZonesErrands" method="on_guards_changed"]
+[connection signal="guards_changed" from="ZonesWar" to="ZonesErrandHud" method="on_guards_changed"]
+[connection signal="guards_alerted" from="ZonesWar" to="ZonesErrands" method="on_guards_alerted"]
+[connection signal="guard_moved" from="ZonesErrands" to="ZonesWar" method="on_guard_moved"]
+[connection signal="guards_dismissed" from="ZonesErrands" to="ZonesWar" method="on_guards_dismissed"]
+[connection signal="roamer_wanted" from="ZonesErrands" to="Horde" method="on_roamer_wanted"]
+[connection signal="roamer_moved" from="ZonesErrands" to="Horde" method="on_roamer_moved"]
+[connection signal="roamer_worn" from="ZonesErrands" to="Horde" method="on_roamer_worn"]
+[connection signal="stone_woken" from="ZonesErrands" to="Horde" method="on_stone_woken"]
+[connection signal="roamer_born" from="Horde" to="ZonesWar" method="on_roamer_born"]
+[connection signal="roamer_gone" from="Horde" to="ZonesWar" method="on_roamer_gone"]
+[connection signal="roamer_left" from="Horde" to="ZonesErrands" method="on_roamer_left"]
+[connection signal="roamer_gone" from="Horde" to="ZonesErrands" method="on_roamer_gone"]
+[connection signal="pack_wanted" from="ZonesErrands" to="Summons" method="on_pack_wanted"]
+[connection signal="pack_led" from="ZonesErrands" to="Summons" method="on_pack_led"]
+[connection signal="pack_freed" from="ZonesErrands" to="Summons" method="on_pack_freed"]
+[connection signal="pack_changed" from="Summons" to="ZonesErrandHud" method="on_pack_changed"]
+[connection signal="told" from="Summons" to="ZonesHud" method="on_told"]
+[connection signal="heart_broken" from="ZonesErrands" to="ZonesLair" method="on_heart_broken"]
+[connection signal="heart_broken" from="ZonesErrands" to="ZonesLairScreen" method="on_heart_broken"]
+[connection signal="eyes_broken" from="ZonesErrands" to="ZonesLairScreen" method="on_eyes_broken"]
+[connection signal="eyes_broken" from="ZonesErrands" to="DuelGate" method="on_eyes_broken"]
+[connection signal="strike_shown" from="ZonesErrands" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="sound_wanted" from="ZonesErrands" to="Sounds" method="play"]
+[connection signal="shaken" from="ZonesErrands" to="CameraRig" method="on_shaken"]
+[connection signal="told" from="ZonesErrands" to="ZonesHud" method="on_told"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesHud" method="on_errand_states_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesErrandView" method="on_states_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesErrandHud" method="on_states_changed"]
+[connection signal="spots_changed" from="ZonesErrands" to="ZonesHud" method="on_errand_spots_changed"]
+[connection signal="spots_changed" from="ZonesErrands" to="ZonesErrandHud" method="on_spots_changed"]
+[connection signal="call_changed" from="ZonesErrands" to="ZonesHud" method="on_call_changed"]
+[connection signal="call_changed" from="ZonesErrands" to="ZonesErrandHud" method="on_call_changed"]
+[connection signal="vein_struck" from="ZonesErrands" to="ZonesErrandView" method="on_vein_struck"]
+[connection signal="vein_struck" from="ZonesErrands" to="ZonesErrandHud" method="on_vein_struck"]
+[connection signal="aim_told" from="ZonesErrands" to="ZonesErrandHud" method="on_aim_told"]
+[connection signal="map_toggled" from="ZonesHud" to="ZonesErrandHud" method="on_map_toggled"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesErrandHud" method="on_choosing_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesErrandHud" method="on_focus_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesRelics" method="on_run_drawn"]
+[connection signal="class_chosen" from="SquadSelect" to="ZonesRelics" method="on_class_chosen"]
+[connection signal="guardian_settled" from="ZonesGuard" to="ZonesRelics" method="on_guardian_settled"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesRelics" method="on_choosing_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesRelics" method="on_scene_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesRelics" method="on_sim_speed_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesRelics" method="on_focus_changed"]
+[connection signal="descended" from="ZonesLair" to="ZonesRelics" method="on_descended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesRelics" method="on_boss_requested"]
+[connection signal="run_ended" from="RunSystem" to="ZonesRelics" method="on_run_ended"]
+[connection signal="techniques_ready" from="Squad" to="ZonesRelics" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ZonesRelics" method="on_techniques_ready"]
+[connection signal="technique_launched" from="Squad" to="ZonesRelics" method="on_technique_launched"]
+[connection signal="area_damage_requested" from="CombatSystem" to="ZonesRelics" method="on_area_damage_requested"]
+[connection signal="field_changed" from="Reserve" to="ZonesRelics" method="on_field_changed"]
+[connection signal="swap_made" from="Reserve" to="ZonesRelics" method="on_swap_made"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesRelics" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ZonesRelics" method="on_monster_revived"]
+[connection signal="position_changed" from="Tamer" to="ZonesRelics" method="on_tamer_position_changed"]
+[connection signal="mounted_changed" from="ZonesRide" to="ZonesRelics" method="on_mounted_changed"]
+[connection signal="enemies_defeated" from="Horde" to="ZonesRelics" method="on_enemies_defeated"]
+[connection signal="pack_changed" from="Summons" to="ZonesRelics" method="on_pack_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesRelics" method="on_errand_states_changed"]
+[connection signal="choice_changed" from="ZonesRelics" to="TimeSystem" method="on_prize_changed"]
+[connection signal="relics_offered" from="ZonesRelics" to="ZonesRelicScreen" method="on_relics_offered"]
+[connection signal="relic_picked" from="ZonesRelicScreen" to="ZonesRelics" method="on_relic_picked"]
+[connection signal="choice_changed" from="ZonesRelicScreen" to="Sounds" method="on_squad_choice_changed"]
+[connection signal="told" from="ZonesRelics" to="ZonesHud" method="on_told"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesHud" method="on_relics_changed"]
+[connection signal="relics_changed" from="ZonesRelics" to="Horde" method="on_relics_changed"]
+[connection signal="relics_changed" from="ZonesRelics" to="Summons" method="on_relics_changed"]
+[connection signal="relics_changed" from="ZonesRelics" to="DuelGate" method="on_relics_changed"]
+[connection signal="first_free_changed" from="ZonesRelics" to="TimeSystem" method="on_first_free_changed"]
+[connection signal="first_free_changed" from="ZonesRelics" to="TechniqueWheel" method="on_first_free_changed"]
+[connection signal="regen_changed" from="ZonesRelics" to="TimeSystem" method="on_regen_changed"]
+[connection signal="focus_granted" from="ZonesRelics" to="TimeSystem" method="on_focus_granted"]
+[connection signal="echo_requested" from="ZonesRelics" to="Horde" method="on_area_damage_requested"]
+[connection signal="strike_shown" from="ZonesRelics" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="double_armed" from="ZonesRelics" to="Horde" method="on_double_armed"]
+[connection signal="wave_wanted" from="ZonesRelics" to="Horde" method="on_wave_wanted"]
+[connection signal="power_changed" from="ZonesRelics" to="Squad" method="on_power_changed"]
+[connection signal="haste_changed" from="ZonesRelics" to="Squad" method="on_haste_changed"]
+[connection signal="recharge_wanted" from="ZonesRelics" to="Squad" method="on_recharge_wanted"]
+[connection signal="rider_fights_changed" from="ZonesRelics" to="Squad" method="on_rider_fights_changed"]
+[connection signal="free_launch_wanted" from="ZonesRelics" to="Squad" method="on_free_launch_wanted"]
+[connection signal="charge_granted" from="ZonesRelics" to="AllOutSystem" method="on_charge_granted"]
+[connection signal="seed_elements_changed" from="ZonesRelics" to="ZonesLairScreen" method="on_seed_elements_changed"]
+[connection signal="mark_chosen" from="ZonesLairScreen" to="DuelGate" method="on_mark_chosen"]
+[connection signal="stronghold_freed" from="ZonesWar" to="DuelGate" method="on_stronghold_freed"]
+[connection signal="pack_changed" from="Summons" to="DuelGate" method="on_pack_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesEvents" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesEventHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesEventView" method="on_run_drawn"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesEvents" method="on_squad_chosen"]
+[connection signal="run_clock_changed" from="RunSystem" to="ZonesEvents" method="on_run_clock_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesEvents" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesEventView" method="on_sim_speed_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesEvents" method="on_choosing_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesEvents" method="on_scene_changed"]
+[connection signal="run_ended" from="RunSystem" to="ZonesEvents" method="on_run_ended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesEvents" method="on_boss_requested"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesEvents" method="on_arena_entered"]
+[connection signal="position_changed" from="Tamer" to="ZonesEvents" method="on_tamer_position_changed"]
+[connection signal="stronghold_entered" from="ZonesWar" to="ZonesEvents" method="on_stronghold_entered"]
+[connection signal="stronghold_left" from="ZonesWar" to="ZonesEvents" method="on_stronghold_left"]
+[connection signal="armies_changed" from="ZonesWar" to="ZonesEvents" method="on_armies_changed"]
+[connection signal="guardian_called" from="ZonesGuard" to="ZonesEvents" method="on_guardian_called"]
+[connection signal="guardian_settled" from="ZonesGuard" to="ZonesEvents" method="on_guardian_settled"]
+[connection signal="holding_changed" from="ZonesGuard" to="ZonesEvents" method="on_holding_changed"]
+[connection signal="hunter_fell" from="ZonesGuard" to="ZonesEvents" method="on_hunter_fell"]
+[connection signal="pack_changed" from="Summons" to="ZonesEvents" method="on_pack_changed"]
+[connection signal="host_beaten" from="Horde" to="ZonesEvents" method="on_host_beaten"]
+[connection signal="captive_born" from="Horde" to="ZonesEvents" method="on_captive_born"]
+[connection signal="pact_accepted" from="PactSystem" to="ZonesEvents" method="on_pact_accepted"]
+[connection signal="told" from="ZonesEvents" to="ZonesHud" method="on_told"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesHud" method="on_event_shown"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesEventHud" method="on_event_shown"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesEventView" method="on_event_shown"]
+[connection signal="event_changed" from="ZonesEvents" to="ZonesErrands" method="on_event_changed"]
+[connection signal="host_called" from="ZonesEvents" to="ZonesWar" method="on_host_called"]
+[connection signal="host_left" from="ZonesEvents" to="ZonesWar" method="on_host_left"]
+[connection signal="host_set" from="ZonesWar" to="Horde" method="on_host_set"]
+[connection signal="field_cleared" from="ZonesWar" to="Horde" method="on_field_cleared"]
+[connection signal="captive_wanted" from="ZonesEvents" to="Horde" method="on_captive_wanted"]
+[connection signal="stage_ensured" from="ZonesEvents" to="EvolutionSystem" method="on_stage_ensured"]
+[connection signal="hunt_called" from="ZonesEvents" to="ZonesGuard" method="on_hunt_called"]
+[connection signal="hunt_ended" from="ZonesEvents" to="ZonesGuard" method="on_hunt_ended"]
+[connection signal="hunter_called" from="ZonesGuard" to="ZonesWar" method="on_hunter_called"]
+[connection signal="hunter_wanted" from="ZonesGuard" to="Horde" method="on_hunter_wanted"]
+[connection signal="hunter_recalled" from="ZonesGuard" to="Horde" method="on_hunter_recalled"]
+[connection signal="hunter_left" from="Horde" to="ZonesGuard" method="on_hunter_left"]
+[connection signal="hunter_fell" from="ZonesGuard" to="ZonesWar" method="on_hunter_fell"]
+[connection signal="hunter_settled" from="ZonesGuard" to="ZonesRelics" method="on_guardian_settled"]
+[connection signal="guard_left" from="ZonesGuard" to="ZonesWar" method="on_guard_left"]
+[connection signal="stronghold_emptied" from="ZonesGuard" to="ZonesWar" method="on_stronghold_emptied"]
+[connection signal="told" from="ZonesGuard" to="ZonesHud" method="on_told"]
+[connection signal="charge_changed" from="ZonesEvents" to="ZonesWar" method="on_charge_changed"]
+[connection signal="charge_changed" from="ZonesEvents" to="Horde" method="on_charge_changed"]
+[connection signal="charge_changed" from="ZonesEvents" to="ZonesRide" method="on_charge_changed"]
+[connection signal="charge_changed" from="ZonesEvents" to="Summons" method="on_charge_changed"]
+[connection signal="charge_changed" from="ZonesEvents" to="ZonesErrandHud" method="on_charge_changed"]
+[connection signal="charge_changed" from="ZonesEvents" to="Sounds" method="on_rush_changed"]
+[connection signal="trample_requested" from="Summons" to="Horde" method="on_trample_requested"]
+[connection signal="fence_changed" from="ZonesEvents" to="Tamer" method="on_fence_changed"]
+[connection signal="scene_held" from="ZonesEvents" to="TimeSystem" method="on_scene_held"]
+[connection signal="armies_scaled" from="ZonesEvents" to="ZonesWar" method="on_armies_scaled"]
+[connection signal="army_grown" from="ZonesEvents" to="ZonesWar" method="on_army_grown"]
+[connection signal="giant_wounded" from="ZonesEvents" to="ZonesGiant" method="on_wounded"]
+[connection signal="sound_wanted" from="ZonesEvents" to="Sounds" method="play"]
+[connection signal="shaken" from="ZonesEvents" to="CameraRig" method="on_shaken"]
+[connection signal="empties_changed" from="ZonesGuard" to="ZonesEventHud" method="on_empties_changed"]
+[connection signal="armies_changed" from="ZonesWar" to="ZonesEventHud" method="on_armies_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesEventHud" method="on_tamer_position_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesEventHud" method="on_choosing_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesEventHud" method="on_focus_changed"]
+[connection signal="map_toggled" from="ZonesHud" to="ZonesEventHud" method="on_map_toggled"]
+[connection signal="code_drawn" from="ZonesDraw" to="ZonesOffers" method="on_code_drawn"]
+[connection signal="first_chosen" from="SquadSelect" to="ZonesOffers" method="on_first_chosen"]
+[connection signal="offered" from="ZonesOffers" to="ZonesOfferScreen" method="on_offered"]
+[connection signal="moves_asked" from="ZonesOffers" to="ZonesOfferScreen" method="on_moves_asked"]
+[connection signal="offer_picked" from="ZonesOfferScreen" to="ZonesOffers" method="on_offer_picked"]
+[connection signal="reroll_asked" from="ZonesOfferScreen" to="ZonesOffers" method="on_reroll_asked"]
+[connection signal="moves_picked" from="ZonesOfferScreen" to="ZonesOffers" method="on_moves_picked"]
+[connection signal="back_asked" from="ZonesOfferScreen" to="ZonesOffers" method="on_back_asked"]
+[connection signal="squad_ready" from="ZonesOffers" to="SquadSelect" method="on_squad_ready"]
+[connection signal="first_reopened" from="ZonesOffers" to="SquadSelect" method="on_first_reopened"]
+[connection signal="choice_changed" from="ZonesOfferScreen" to="Sounds" method="on_squad_choice_changed"]
+[connection signal="choice_refused" from="ZonesOfferScreen" to="Sounds" method="on_squad_choice_refused"]
+[connection signal="places_changed" from="Reserve" to="ZonesPrizes" method="on_places_changed"]
+[connection signal="places_changed" from="Reserve" to="ZonesRelics" method="on_places_changed"]
+[connection signal="places_changed" from="Reserve" to="ReserveStrip" method="on_places_changed"]
+[connection signal="places_changed" from="Reserve" to="PactScreen" method="on_places_changed"]
+[connection signal="places_offered" from="ZonesPrizes" to="ZonesPrizeScreen" method="on_places_offered"]
+[connection signal="place_picked" from="ZonesPrizeScreen" to="ZonesPrizes" method="on_place_picked"]
+[connection signal="place_gifted" from="ZonesPrizes" to="Reserve" method="on_place_gifted"]
 
 [editable path="Arena"]

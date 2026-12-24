@@ -234,7 +234,7 @@ static func _aim_from(test: CanyonGameTest, aim: AimPreview, shape: MapShape, pl
 				today = _target_with(aim, null, slot)
 				sent.clear()
 				_confirm(aim)
-				if not sent.is_empty() and _path_out(monster, today[1], shape) <= ON_LINE:
+				if not sent.is_empty() and _is_free(monster, today[1], form, shape):
 					seen.inner += 1
 					seen.worst_inner = maxf(seen.worst_inner, sent[0].distance_to(today[0]) + sent[1].distance_to(today[1]))
 			aim.on_choice_cancelled()
@@ -704,7 +704,7 @@ static func _riposte_checks(test: CanyonGameTest, aim: AimPreview, shape: MapSha
 	var first: int = CanyonChecksMoves._slot(squad, 0, CanyonChecksMoves.RIPOSTE)
 	var second: int = CanyonChecksMoves._slot(squad, 0, CanyonChecksMoves.BLAZE_TRAIL)
 	lone._queue = PackedInt32Array([first])
-	lone._queued = {first: [before[0], before[0]]}
+	lone._queued = {lone._techniques[first]: [before[0], before[0]]}
 	var unknown: Vector2 = lone._launch_place(second)
 	lone.call(&"on_tamer_position_changed", TerrainData.ground(test._terrain, before[1]))
 	var known: Vector2 = lone._launch_place(second)
@@ -911,20 +911,31 @@ static func _confirm(aim: AimPreview) -> void:
 	aim._unhandled_input(click)
 
 
-# Verso l'interno del campo, dal punto della linea più vicino al mostro. Un mostro che la
-# squadra tiene sulla linea sta proprio in quel punto, e da lì a lui non c'è una direzione:
-# vale la perpendicolare al lato.
+# Il verso che dal punto della linea più vicino al mostro va dentro il campo. Un mostro
+# proprio sulla linea (la squadra ce lo tiene, se il suo posto sarebbe fuori) non lo dice:
+# fra lui e quel punto non c'è distanza, o solo un errore di arrotondamento. Allora vale
+# la perpendicolare al lato della linea su cui sta.
 static func _inward(edge: Vector2, monster: Vector2, shape: MapShape) -> Vector2:
-	if edge.distance_to(monster) <= ON_LINE:
-		var side: PackedVector2Array = _nearest_side(edge, shape.stop_line())
-		var across: Vector2 = side[0].direction_to(side[1]).orthogonal()
-		return across if shape.nearest_inside(edge + across) == edge + across else -across
-	var way: Vector2 = edge.direction_to(monster)
-	return way if shape.nearest_inside(monster) == monster else -way
+	if edge.distance_to(monster) > ON_LINE:
+		var way: Vector2 = edge.direction_to(monster)
+		return way if shape.nearest_inside(monster) == monster else -way
+	var side: PackedVector2Array = _nearest_side(edge, shape.stop_line())
+	var across: Vector2 = side[0].direction_to(side[1]).orthogonal()
+	var step: Vector2 = edge + across * SAMPLE
+	return across if shape.nearest_inside(step) == step else -across
 
 
 static func _off(p: Vector2, shape: MapShape) -> float:
 	return MapShape.nearest_on(p, shape.stop_line()).distance_to(p)
+
+
+# Vero se col bordo una mira non ha niente a che fare: andando dritti dal mostro non si esce,
+# e il centro di un cerchio sta dentro. Un centro fuori anche solo di un niente la mira lo
+# riporta sulla linea, ed è giusto: non è una mira "dentro il campo".
+static func _is_free(monster: Vector2, goal: Vector2, form: TechniqueData.Shape, shape: MapShape) -> bool:
+	if form == TechniqueData.Shape.CIRCLE and shape.nearest_inside(goal) != goal:
+		return false
+	return _path_out(monster, goal, shape) <= ON_LINE
 
 
 # Quanto esce dal campo, al massimo, chi va dritto da from a to.

@@ -74,6 +74,7 @@ var _layer_gain: PackedFloat32Array = PackedFloat32Array()
 var _layer_target: PackedFloat32Array = PackedFloat32Array()
 # Quanti strati vuole ora la partita, gli élite in campo, l'ultima battuta vista.
 var _run_level: int = 0
+var _rush: bool = false
 var _elites: Dictionary = {}
 var _last_bar: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -696,6 +697,11 @@ func _level_at(elapsed: float) -> int:
 	return clampi(maxi(level, 1), 1, _run_track.layers.size() if _run_track != null else 1)
 
 
+## La grande carica (mappa delle zone): la musica della partita suona tutta.
+func on_rush_changed(active: bool) -> void:
+	_rush = active
+
+
 # Le mete degli strati: i primi _run_level accesi; con un élite il suo strato
 # acceso e quello che sostituisce spento.
 func _wanted_layers() -> PackedFloat32Array:
@@ -703,7 +709,7 @@ func _wanted_layers() -> PackedFloat32Array:
 	var wanted: PackedFloat32Array = PackedFloat32Array()
 	wanted.resize(count + 1)
 	for i: int in count:
-		wanted[i] = 1.0 if i < _run_level else 0.0
+		wanted[i] = 1.0 if i < _run_level or _rush else 0.0
 	var elite: bool = not _elites.is_empty()
 	wanted[count] = 1.0 if elite else 0.0
 	if elite and _run_track.elite_replaces >= 0 and _run_track.elite_replaces < count:

@@ -4,6 +4,10 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
+[ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 [ext_resource type="Resource" path="res://data/zones_spike/stones.tres" id="p0"]
 [ext_resource type="Resource" path="res://data/zones_spike/oak.tres" id="p1"]
@@ -26,6 +30,28 @@
 [ext_resource type="Resource" path="res://data/zones_spike/prize_moves.tres" id="r2"]
 [ext_resource type="Resource" path="res://data/zones_spike/prize_levels.tres" id="r3"]
 [ext_resource type="Resource" path="res://data/zones_spike/prize_focus.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_place.tres" id="r5"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_pack.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_elite.tres" id="e1"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_vein.tres" id="e2"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_stone.tres" id="e3"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_hourglass.tres" id="c0"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_comet.tres" id="c1"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_strings.tres" id="c2"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_mortar.tres" id="c3"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_glass.tres" id="c4"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_seed.tres" id="c5"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_whistle.tres" id="c6"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_chair.tres" id="c7"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_bell.tres" id="c8"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_saddle.tres" id="c9"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_staff.tres" id="c10"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_boots.tres" id="c11"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_banner.tres" id="c12"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_horn.tres" id="c13"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_rally.tres" id="v0"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_hunt.tres" id="v1"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_charge.tres" id="v2"]
 
 [resource]
 script = ExtResource("1")
@@ -33,7 +59,13 @@ places = Array[ExtResource("2")]([ExtResource("p0"), ExtResource("p1"), ExtResou
 starts = PackedVector2Array(0, -75, 82, 18, 0, 86, -78, 22)
 lairs = PackedVector2Array(0, -179, -189, -184, 189, -184)
 paths = Array[Vector4]([Vector4(0, -75, 5, 10), Vector4(0, -75, -123, -91), Vector4(0, -75, 131, -83), Vector4(0, -75, 0, -179), Vector4(82, 18, 5, 10), Vector4(82, 18, 197, 8), Vector4(82, 18, 151, 106), Vector4(0, 86, 5, 10), Vector4(0, 86, 5, 161), Vector4(-78, 22, 5, 10), Vector4(-78, 22, -197, -3), Vector4(-78, 22, -144, 101), Vector4(-123, -91, -189, -184), Vector4(131, -83, 189, -184), Vector4(-123, -91, -197, -3), Vector4(-144, 101, 5, 161), Vector4(5, 161, 151, 106), Vector4(131, -83, 197, 8), Vector4(178, 87.1, 124, 124.9)])
-lair_radius = 10.0
+lair_radius = 22.0
 boss = ExtResource("boss")
 guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7")])
-prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
+relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13")])
+errand_kinds = Array[ExtResource("5")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3")])
+errand_spots = PackedVector2Array(197.5, -70.6, -6.2, -123.7, -114.4, -164.2, -79.4, 108.8, -56.4, -147.9, -82.8, 172.4, 203.2, -138.9, -49.6, 33.1, 71, -73.4, -42.2, -88.3, 66.8, -15.1, -110.2, -10.7, 142.8, 20.7, 52.8, -204.4, 86.2, 115.3, 82.3, 55, -27.8, 99.8, 142.9, -178.6, -198.6, 110.7, 55.4, 174.3, -181.8, -105.4, 215.8, 94.6, 49.5, -121.3, 132.1, 179.2, 33.9, 99.6, -40.5, -201.4, -131, 36.8, -60.7, -39.7, -214.1, -64.2, -144.6, -200.3)
+pack_bite = ExtResource("bite")
+event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2")])
+plains = PackedVector2Array(12, -78, -72, 24, 108, 30, -6, 84, -72, 144, -66, -192, 120, 192, 72, 132, -48, -84, 72, -24, -132, 30, 102, -150, -192, 156, 54, 72, -114, 192, 192, 192, -192, -114)

@@ -1,12 +1,15 @@
 class_name ZonesTrip
 extends Node
 ## Il viaggio intero della prova sulla brughiera, coi tasti: si apre la brughiera vera,
-## si liberano due roccaforti, si entra nella tana, si apre il duello col boss alla
-## forza di partenza, si esce e ci si ritrova nella brughiera con la stessa squadra. Sta alla
+## si liberano due roccaforti, si entra nella tana, si fa cadere il gigante, si apre il duello col boss alla
+## forza di partenza, si esce e ci si ritrova nella brughiera con lo stesso primo mostro. Sta alla
 ## radice, così resta viva quando le scene cambiano: lo lancia ZonesChecks (--only=trip).
 
 const MOOR: String = "res://scenes/tests/test_zones_spike.tscn"
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_ENTER]
+## Chi segue, due volte: la prima delle tre, con le mosse già segnate.
+const OFFER_KEYS: Array[Key] = [KEY_1, KEY_ENTER]
+const OFFER_PAUSE: int = 60
 const LONGEST: int = 900
 
 var _checks: int = 0
@@ -23,7 +26,7 @@ func _go() -> void:
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
-	await _frames(5)
+	await _take_offers()
 	var game: Node = get_tree().current_scene
 	var config: ZonesConfig = (game.get_node("ZonesWar") as ZonesWar).config
 	var squad: Array = (game.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster)
@@ -36,6 +39,11 @@ func _go() -> void:
 	await _key(KEY_E)
 	await _frames(40)
 	await _key(KEY_1)
+	var giant: ZonesGiant = game.get_node("ZonesGiant")
+	await _until(func() -> bool: return giant.is_fighting())
+	_check("nella tana si affronta il gigante", giant.is_fighting())
+	giant._begin(ZonesGiant.Phase.STUCK, 3.0)
+	giant._fall()
 	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_node("BossDuel"))
 	await _frames(10)
 	var opened: bool = get_tree().current_scene.has_node("BossDuel")
@@ -43,16 +51,28 @@ func _go() -> void:
 	if opened:
 		var duel: DuelSystem = get_tree().current_scene.get_node("BossDuel/DuelSystem")
 		_check("il boss ha la vita di chi entra presto", duel._boss_max_hp == roundi(duel.boss.max_hp * config.boss_life.x), "%d" % duel._boss_max_hp)
+		_check("e comincia a terra", duel._down and duel._setup.boss_starts_down)
 		_check("con la squadra della brughiera", duel._setup.fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
 		(get_tree().current_scene.get_node("BossDuel/Ui/DuelHud") as DuelHud).exit_requested.emit()
 		await _until(func() -> bool: return _now(MOOR))
 		await _frames(20)
+		await _take_offers()
 		_check("finito il duello si torna nella brughiera", _now(MOOR))
 		var again: Node = get_tree().current_scene
-		_check("e si riparte con la stessa squadra", (again.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
+		var new_squad: Array = (again.get_node("DuelGate") as DuelGate).snapshot().fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster)
+		_check("e si riparte con lo stesso primo mostro, e due offerti", new_squad.size() == 3 and new_squad[0] == squad[0])
 		_check("con la tana di nuovo chiusa", not (again.get_node("ZonesLair") as ZonesLair).is_open())
 	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
-	get_tree().quit(1 if _failures > 0 or _checks != 6 else 0)
+	get_tree().quit(1 if _failures > 0 or _checks != 8 else 0)
+
+
+# Il primo mostro è scelto: si prendono gli altri due fra quelli offerti.
+func _take_offers() -> void:
+	for place: int in 2:
+		for code: Key in OFFER_KEYS:
+			await _frames(OFFER_PAUSE)
+			await _key(code)
+	await _frames(5)
 
 
 func _now(scene: String) -> bool:

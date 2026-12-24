@@ -936,6 +936,7 @@ script = ExtResource("duel_announce")
 [connection signal="field_changed" from="Reserve" to="PactScreen" method="on_field_changed"]
 [connection signal="field_changed" from="Reserve" to="ReserveStrip" method="on_field_changed"]
 [connection signal="swap_recharge_changed" from="Reserve" to="ReserveStrip" method="on_swap_recharge_changed"]
+[connection signal="room_changed" from="Reserve" to="ReserveStrip" method="on_room_changed"]
 [connection signal="techniques_ready" from="Squad" to="ReserveStrip" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="ReserveStrip" method="on_techniques_ready"]
 [connection signal="monster_names_changed" from="Squad" to="ReserveStrip" method="on_monster_names_changed"]

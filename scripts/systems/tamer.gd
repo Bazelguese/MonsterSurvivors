@@ -73,6 +73,9 @@ var _pace: float = 1.0
 # Quanto manca della spinta che ha preso.
 var _shove: Vector2 = Vector2.ZERO
 var _seat: float = 0.0
+# Il cerchio da cui non può uscire (la tana del gigante, prova della brughiera).
+var _fence: Vector2 = Vector2.ZERO
+var _fence_radius: float = INF
 # In sella si vede più piccolo e un po' dietro, così non copre chi lo porta.
 const SEATED_SIZE: float = 0.62
 const SEATED_BACK: float = 0.5
@@ -157,7 +160,13 @@ func _process(delta: float) -> void:
 	var pushed: Vector2 = _shove.limit_length(SHOVE_SPEED * delta * _sim_speed)
 	_shove -= pushed
 	next += Vector3(pushed.x, 0.0, pushed.y)
-	var at: Vector2 = _walked(Vector2(global_position.x, global_position.z), Vector2(next.x, next.z))
+	var from := Vector2(global_position.x, global_position.z)
+	var at: Vector2 = _walked(from, Vector2(next.x, next.z))
+	if _fence_radius < INF:
+		at = _fence + (at - _fence).limit_length(_fence_radius)
+		if map_shape != null:
+			# Il cerchio lo riporta indietro, mai dentro un ostacolo.
+			at = _walked(from, at)
 	global_position = Vector3(at.x, next.y, at.y)
 	_stand_on_ground()
 	position_changed.emit(global_position)
@@ -194,6 +203,13 @@ func on_pace_changed(multiplier: float) -> void:
 ## tanto, in un attimo.
 func on_shoved(way: Vector2) -> void:
 	_shove = way
+
+
+## Da collegare al segnale fence_changed del gigante (prova della brughiera): non esce
+## da questo cerchio (INF = libero).
+func on_fence_changed(center: Vector2, radius: float) -> void:
+	_fence = center
+	_fence_radius = radius
 
 
 ## Da collegare al segnale seat_changed della sella: il corpo sta così in alto, sopra

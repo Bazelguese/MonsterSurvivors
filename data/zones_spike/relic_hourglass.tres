@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/hourglass.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+family = 0
+display_name = "Clessidra crepata"
+color = Color(0.98, 0.78, 0.36, 1)
+picture = ExtResource("2")
+sentence = "La prima mossa di ogni Focus è gratis, ma il Focus non si ricarica più da solo."
+duel_sentence = "La prima mossa di ogni giro è gratis, ma non arriva Focus a inizio giro."
+amount = 0.0
+duel_amount = 0.0
+count = 0
+radius = 0.0
+seconds = 0.0

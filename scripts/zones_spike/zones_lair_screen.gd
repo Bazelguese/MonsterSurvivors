@@ -3,14 +3,17 @@ extends CanvasLayer
 ## La conferma prima di entrare nella tana (prova sulla brughiera), nello stile delle
 ## altre schermate: a sinistra il poster del boss, a destra "Entra adesso" e "Non
 ## ancora", coi numeri del boss di adesso e di quando arriva da solo. Gira a tempo
-## reale; chi chiama il boss è ZonesLair.
+## reale; chi fa scendere dal gigante è ZonesLair.
 
 signal entered
 signal left
 signal choice_changed(added: bool)
+## Seme testardo: il segno con cui il boss comincia il duello.
+signal mark_chosen(element: TypeData)
 
 @export var config: ZonesConfig
 @export var corruption: CorruptionConfig
+@export var chart: TypeChart
 
 const CARDS_AT: Vector2 = Vector2(-230.0, 250.0)
 const CARD_WIDTH: float = 1040.0
@@ -32,7 +35,15 @@ var _back: ChoiceMini
 var _ribbons: Array[ChoiceRibbon] = []
 var _portrait: Texture2D
 var _open_seconds: float = -1.0
+# Quanta vita gli resta con la vena del cuore spezzata, e se anche quella degli occhi lo è.
+var _heart: float = 1.0
+var _eyes: bool = false
 var _sentences: PackedStringArray = PackedStringArray()
+# Seme testardo: gli elementi fra cui scegliere, e se la pagina aperta è quella.
+var _seeds: Array[TypeData] = []
+var _marking: bool = false
+# I numeri dell'ultima conferma, per tornarci.
+var _asked: Array = []
 
 
 func _ready() -> void:
@@ -48,7 +59,7 @@ func _ready() -> void:
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cards.resized.connect(_place)
 	_back = ChoiceMini.new()
-	_back.pressed.connect(func() -> void: _pick(1))
+	_back.pressed.connect(_go_back)
 	_screen.add_child(_back)
 	_screen.visible = false
 
@@ -74,6 +85,14 @@ func _input(event: InputEvent) -> void:
 			_pick(k)
 			return
 	if event.is_action_pressed(&"pact_back"):
+		_go_back()
+
+
+# Dal segno si torna alla conferma, dalla conferma alla mappa.
+func _go_back() -> void:
+	if _marking:
+		on_confirm_offered.callv(_asked)
+	else:
 		_pick(1)
 
 
@@ -90,27 +109,84 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 
 
-## Da ZonesLair.
-func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int) -> void:
+## Da ZonesErrands.
+func on_heart_broken(life: float) -> void:
+	_heart *= life
+
+
+func on_eyes_broken(_ease_more: float) -> void:
+	_eyes = true
+
+
+## Da ZonesRelics: col Seme testardo, gli elementi della squadra in campo.
+func on_seed_elements_changed(elements: Array[TypeData]) -> void:
+	_seeds = elements
+
+
+## Vero se si sta scegliendo il segno (per le prove).
+func is_marking() -> bool:
+	return is_open() and _marking
+
+
+func _clear() -> void:
 	for ribbon: ChoiceRibbon in _ribbons:
 		_cards.remove_child(ribbon)
 		ribbon.queue_free()
 	_ribbons.clear()
+
+
+# Seme testardo: prima di scendere, il segno che il boss avrà addosso.
+func _offer_marks() -> void:
+	_marking = true
+	_clear()
+	_sentences = PackedStringArray()
+	for k: int in _seeds.size():
+		var what: ChoiceFacts = ChoiceFacts.new()
+		what.tag = "Seme testardo"
+		what.who = "Segno sul boss"
+		what.title = _seeds[k].display_name
+		var found: PackedStringArray = PackedStringArray()
+		for reaction: ReactionData in chart.reactions:
+			var other: TypeData = reaction.element_b if reaction.element_a == _seeds[k] else (reaction.element_a if reaction.element_b == _seeds[k] else null)
+			if other != null and _seeds.has(other):
+				found.append("%s con %s" % [reaction.display_name, other.display_name])
+		what.sentence = "In squadra: %s." % ", ".join(found) if not found.is_empty() else "Nessun altro in campo reagisce con questo segno."
+		_sentences.append("Il boss comincia il duello col segno %s." % _seeds[k].display_name)
+		_add(k, _seeds[k].color, what, true)
+	_header.announce("Che segno gli lasci?", "Clic o tasti 1-%d" % _seeds.size(), true, ChoiceHeader.NORMAL_SIZE, 190.0)
+	_back.setup("Esc", "Indietro")
+	_open_seconds = 0.0
+	_place()
+	_light(0)
+
+
+## Da ZonesLair.
+func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int) -> void:
+	_asked = [life, damage, standing, prizes_left]
+	_marking = false
+	_clear()
 	var enter: ChoiceFacts = ChoiceFacts.new()
 	enter.tag = "Non si torna indietro"
 	enter.who = "Boss adesso"
 	enter.title = "Entra adesso"
 	enter.add_row("Vita", "", str(roundi(config.boss.max_hp * life)))
 	enter.add_row("Forza dei colpi", "", "%d%%" % roundi(damage * 100.0))
+	var broken: PackedStringArray = PackedStringArray()
+	if _heart < 1.0:
+		broken.append("cuore")
+	if _eyes:
+		broken.append("occhi")
+	if not broken.is_empty():
+		enter.add_row("Vene spezzate", "", " e ".join(broken))
 	enter.sentence = _left_behind(standing, prizes_left)
 	var wait: ChoiceFacts = ChoiceFacts.new()
 	wait.tag = "Arriva da solo"
 	wait.who = "Boss alle %d:%02d" % [int(config.boss_grows.y) / 60, int(config.boss_grows.y) % 60]
 	wait.title = "Non ancora"
-	wait.add_row("Vita", "", str(roundi(config.boss.max_hp * config.boss_life.y)))
+	wait.add_row("Vita", "", str(roundi(config.boss.max_hp * config.boss_life.y * _heart)))
 	wait.add_row("Forza dei colpi", "", "%d%%" % roundi(config.boss_damage.y * 100.0))
 	wait.sentence = "La squadra può ancora crescere, ma dalle %d:%02d cresce anche lui." % [int(config.boss_grows.x) / 60, int(config.boss_grows.x) % 60]
-	_sentences = PackedStringArray(["Il duello comincia subito, con la squadra com'è adesso.", "La tana resta aperta: torna quando vuoi."])
+	_sentences = PackedStringArray(["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.", "La tana resta aperta: torna quando vuoi."])
 	_add(0, ZonesLair.COLOR, enter)
 	_add(1, CALM, wait)
 	_header.announce("La tana del boss", "Entri? · clic o tasti 1-2", true, ChoiceHeader.NORMAL_SIZE, 190.0)
@@ -130,8 +206,9 @@ static func _left_behind(standing: int, prizes_left: int) -> String:
 	return "Niente da prendere là fuori: è il momento." if parts.is_empty() else "Lasci indietro %s." % " e ".join(parts)
 
 
-func _add(index: int, color: Color, what: ChoiceFacts) -> void:
+func _add(index: int, color: Color, what: ChoiceFacts, low: bool = false) -> void:
 	var ribbon: ChoiceRibbon = ChoiceRibbon.new()
+	ribbon.compact = low
 	ribbon.ribbon_width = CARD_WIDTH
 	ribbon.setup(str(index + 1), color, null, what, index * STAGGER)
 	ribbon.pressed.connect(func() -> void: _pick(index))
@@ -159,6 +236,13 @@ func _light(index: int, restart: bool = false) -> void:
 
 func _pick(index: int) -> void:
 	if not is_open() or _open_seconds < ACCEPT_DELAY:
+		return
+	if _marking:
+		mark_chosen.emit(_seeds[index])
+		index = 0
+	elif index == 0 and _seeds.size() > 1:
+		choice_changed.emit(true)
+		_offer_marks()
 		return
 	_open_seconds = -1.0
 	_screen.visible = false

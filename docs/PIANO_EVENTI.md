@@ -1,6 +1,6 @@
 # La regia della brughiera: eventi e cose prese da altri giochi
 
-*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **Approvato da Davide il 2026-12-22** ("Sì, approvo gli eventi"): i 14 eventi, le vene e i quarti. I numeri sono segnaposto; niente è costruito.*
+*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **Approvato da Davide il 2026-12-22** ("Sì, approvo gli eventi"): i 14 eventi, le vene e i quarti. I numeri sono segnaposto. **Fatta la 2a il 2026-12-24 (C6): Raduno, La caccia, La grande carica**, più le vene del cuore e degli occhi (C4). Il resto non è costruito e aspetta il sì di Davide.*
 
 ## 1. Cosa insegna la ricerca
 
@@ -62,7 +62,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 
 | Evento | Cosa succede | Se riesci | Se lasci stare | Lavoro |
 | --- | --- | --- | --- | --- |
-| **La caccia** | Un guardiano lascia la sua roccaforte e ti segue per 90 secondi | Metà del suo esercito si disperde, e la roccaforte non ha più guardiano | Torna a casa, più forte: due guardiani insieme | medio |
+| **La caccia** | Un guardiano lascia la sua roccaforte e ti segue per 90 secondi | Metà del suo esercito si disperde, e per **60 secondi** la roccaforte non ha guardiano: chi ci entra la libera appena l'esercito scende al 20%. Poi il guardiano torna *(Davide, 2026-12-24)* | Torna a casa, più forte: due guardiani insieme | medio |
 | **I ladri** | Uno sciame veloce ti porta via un cimelio e scappa verso la tana | Il cimelio torna, e ne scegli un altro fra tre | Il cimelio resta spento fino alla prossima roccaforte libera | medio |
 | **Il Colosso** | Un élite enorme marcia piano verso una roccaforte libera, con 100 nemici | Il patto | La roccaforte ricade, con 300 nemici. Il premio resta tuo: c'è solo da riprenderla *(tolto il 10% di vita al boss: le roccaforti non pesano sul finale, Davide 2026-12-22)* | grande |
 | **Assalto** | Metà di un esercito esce e ti viene addosso da due lati | Quella roccaforte resta mezza vuota | Se corri via rientrano, stanchi: un quarto in meno | piccolo |
@@ -72,12 +72,12 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 
 | Evento | Cosa succede | Se riesci | Se lasci stare | Lavoro |
 | --- | --- | --- | --- | --- |
-| **La grande carica** | I branchi salvati si radunano in un punto. Quando arrivi, parte la carica: tu in sella davanti, 500 corrotti in campo aperto, la camera che si allontana. Un minuto per sfondare | Tutti gli eserciti rimasti si dimezzano | Un esercito cresce di 150 | grande |
+| **La grande carica** | I branchi salvati si radunano in un punto. Quando arrivi, parte la carica: tu in sella davanti, 500 corrotti in campo aperto, la camera che si allontana. Un minuto per travolgerne **300**, col numero grande a schermo *(Davide, 2026-12-24)* | Tutti gli eserciti rimasti si dimezzano. Se sono già tutti battuti, **il gigante della tana parte ferito**: 3 tacche su 10 *(Davide, 2026-12-24)* | Un esercito cresce di 150 | grande |
 | **L'ultimo schieramento** | Tutti gli eserciti escono e si mettono davanti alla tana | Le roccaforti restano vuote: si raccolgono i premi senza battaglia | Tornano dentro dopo due minuti. Chi entra nella tana deve passarci in mezzo | medio |
 | **Guerra fra corrotti** | Due roccaforti si attaccano a metà strada | Aspetti, poi colpisci chi resta: tutti e due gli eserciti a metà, e i due guardiani già feriti | Il vincitore prende i superstiti dell'altro | medio |
 | **Luna rossa** | Per un minuto sono tutti stadio 2. Esperienza doppia, All-Out che si carica il doppio | Un livello o due, e l'All-Out pieno per il duello | Passa | piccolo |
 
-**La grande carica** è il momento forte della partita *(confermato da Davide il 2026-12-22)*, quella da fare meglio di tutte: se ne funziona una sola, deve essere questa. Usa cose che ci sono già (creature evocate, camera della raffica, musica che si accende a strati). Se non si è salvato nessun branco si carica solo con la squadra, e i nemici sono 300.
+**La grande carica** è il momento forte della partita *(confermato da Davide il 2026-12-22)*, quella da fare meglio di tutte: se ne funziona una sola, deve essere questa. Usa cose che ci sono già (creature evocate, camera della raffica, musica che si accende a strati). Se non si è salvato nessun branco si carica solo con la squadra, e i nemici sono 300: ne bastano 180 *(numero di Claude)*.
 
 ## 4. Le vene: il boss perde un'arma
 

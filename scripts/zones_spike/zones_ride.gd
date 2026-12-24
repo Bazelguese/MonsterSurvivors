@@ -52,6 +52,8 @@ var _still: float = 0.0
 var _drag: float = 1.0
 var _squad: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
+# La grande carica: sempre in sella e sempre a slancio pieno.
+var _charging: bool = false
 
 
 func _process(delta: float) -> void:
@@ -67,6 +69,8 @@ func _process(delta: float) -> void:
 			_wanted = -1
 			if not _hostile and _can_carry(monster):
 				_mount(monster)
+	if _charging and _mounted < 0:
+		_mount_any()
 	if _mounted >= 0:
 		_ride(moved, sim_delta)
 
@@ -144,6 +148,15 @@ func on_saddle_changed(height: float) -> void:
 		seat_changed.emit(height)
 
 
+## Da ZonesEvents: la grande carica comincia (si sale subito in sella) o finisce.
+func on_charge_changed(active: bool) -> void:
+	_charging = active
+	if active and _mounted < 0:
+		_mount_any()
+	if _mounted >= 0:
+		_set_momentum(_momentum)
+
+
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_playing = false
 	dismount()
@@ -178,11 +191,16 @@ func momentum() -> float:
 # --- Salire, correre, scendere --------------------------------------------------------------
 
 func _choose(place: int) -> void:
-	var monster: int = place if _team.is_empty() else (_team[place] if place < _team.size() else -1)
-	if monster < 0 or monster >= maxi(_count, _team.size()):
+	var monster: int = -1
+	if _team.is_empty():
+		monster = place if place < _count else -1
+	elif place < _team.size():
+		monster = _team[place]  # anche uno del patto, che ha un numero più alto dei primi
+	if monster < 0:
 		return
 	if monster == _mounted:
-		dismount()
+		if not _charging:
+			dismount()
 	elif _hostile:
 		refused.emit("In terra nemica si combatte a piedi")
 	elif not _can_carry(monster):
@@ -194,6 +212,15 @@ func _choose(place: int) -> void:
 
 func _can_carry(monster: int) -> bool:
 	return _playing and not _down.has(monster)
+
+
+# Il primo in campo che può portare il domatore.
+func _mount_any() -> void:
+	for place: int in PLACES:
+		var monster: int = place if _team.is_empty() and place < _count else (_team[place] if place < _team.size() else -1)
+		if monster >= 0 and _can_carry(monster):
+			_mount(monster)
+			return
 
 
 func _mount(monster: int) -> void:
@@ -220,24 +247,24 @@ func _ride(moved: Vector2, sim_delta: float) -> void:
 	var speed: float = moved.length() / sim_delta
 	if speed < config.stop_speed:
 		_still += sim_delta
-		if _still >= config.stop_seconds and _momentum > 0.0:
+		if not _charging and _still >= config.stop_seconds and _momentum > 0.0:
 			_set_momentum(0.0)
 		return
 	_still = 0.0
 	var way: Vector2 = moved.normalized()
-	if _way.dot(way) < TURN_BACK:
+	if not _charging and _way.dot(way) < TURN_BACK:
 		_set_momentum(0.0)
 	_way = way
 	_set_momentum(minf(_momentum + sim_delta / config.momentum_seconds, 1.0))
 	if _momentum >= config.full_momentum:
-		trample_requested.emit(_tamer + way * REACH_AHEAD, way, config.trample_radius, config.trample_damage, _mounted)
+		trample_requested.emit(_tamer + way * REACH_AHEAD, way, config.charge_trample if _charging else config.trample_radius, config.trample_damage, _mounted)
 
 
 func _set_momentum(share: float) -> void:
-	_momentum = share
-	momentum_changed.emit(share)
+	_momentum = 1.0 if _charging else share
+	momentum_changed.emit(_momentum)
 	_tell_pace()
-	camera_pulled.emit(1.0 + config.camera_pull * share)
+	camera_pulled.emit(config.charge_camera if _charging else 1.0 + config.camera_pull * _momentum)
 
 
 func _tell_pace() -> void:

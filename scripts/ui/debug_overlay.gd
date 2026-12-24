@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 		"Q: All-Out a carica piena",
 		"F4: riempie la carica dell'All-Out",
 		"L: sale di livello subito",
-		"F7: al boss · F8: riserva · F9: gemma",
+		"F7: al boss · F8: riserva · F9: gemma · F10: evento (brughiera)",
 		"R: ricomincia",
 		"F1: nasconde questo pannello",
 	]))

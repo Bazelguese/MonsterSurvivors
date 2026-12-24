@@ -6,7 +6,13 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
 ## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
+## Con --errands va anche alle attività: a quelle più vicine della prossima roccaforte, e,
+## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
+## Con --events va anche agli eventi (senza, ci sono lo stesso ma li lascia stare);
+## --event-every=S li fa arrivare dopo S, 2S e 3S secondi invece che a 5, 10 e 15 minuti.
+## Con --offers la squadra è quella offerta: il primo di --squad, poi sempre a caso.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
 @onready var _war: ZonesWar = $Main/ZonesWar
@@ -14,6 +20,11 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
 @onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
+@onready var _giant: ZonesGiant = $Main/ZonesGiant
+@onready var _relics: ZonesRelics = $Main/ZonesRelics
+@onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
+@onready var _errands: ZonesErrands = $Main/ZonesErrands
+@onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -27,7 +38,16 @@ const PRIZE_SHOW_SECONDS: float = 0.8
 const MOUNT_FROM: float = 20.0
 const MOUNT_EVERY: float = 1.0
 
+## Dal gigante: a che distanza gli gira attorno, e quanto lontano sta dalla zampa.
+const GIANT_CIRCLE: float = 8.0
+const PAW_KEEP: float = 1.5
+
 var _lair_after: int = 99
+var _giant_focus: float = -1.0
+var _giant_from: float = 0.0
+var _slams: int = 0
+var _caught: int = 0
+var _real: float = 0.0
 var _lair_wait: float = 0.0
 var _skip_to: float = -1.0
 var _target: int = -1
@@ -53,6 +73,30 @@ var _place_hurt: float = 0.0
 var _echoes: int = 0
 var _bells: int = 0
 var _dried: int = 0
+var _with_errands: bool = false
+var _errand: int = -1
+var _errand_from: Dictionary[int, float] = {}
+var _errands_done: int = 0
+var _last_errand: float = 0.0
+var _with_events: bool = false
+var _event_every: float = -1.0
+var _event_count: int = 0
+
+
+func _enter_tree() -> void:
+	($Main/SquadSelect as ZonesSquadSelect).offers = "--offers" in OS.get_cmdline_user_args()
+
+
+func _choose_squad() -> void:
+	await super()
+	var screen: ZonesOfferScreen = $Main/ZonesOfferScreen
+	await _wait(PRIZE_SHOW_SECONDS)
+	while screen.page() != ZonesOfferScreen.Page.CLOSED:
+		_log("offerte: %s" % ", ".join(screen.monsters().map(func(one: MonsterData) -> String: return one.name_at(0))))
+		await _key(KEY_1 + randi() % screen.monsters().size())
+		await _wait(PRIZE_SHOW_SECONDS)
+		await _key(KEY_ENTER)
+		await _wait(PRIZE_SHOW_SECONDS)
 
 
 func _ready() -> void:
@@ -60,16 +104,67 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--lair-after="):
 			_lair_after = int(arg.trim_prefix("--lair-after="))
+		elif arg.begins_with("--giant="):
+			_giant_focus = arg.trim_prefix("--giant=").to_float()
+			_lair_after = 0
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+		elif arg == "--errands":
+			_with_errands = true
+		elif arg == "--events":
+			_with_events = true
+		elif arg.begins_with("--event-every="):
+			_event_every = arg.trim_prefix("--event-every=").to_float()
+	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
+		if _event_every > 0.0:
+			for k: int in drawn.event_times.size():
+				drawn.event_times[k] = _event_every * (k + 1))
+	_events.event_shown.connect(func(show: ZonesEvents.Show) -> void:
+		if show != null and show.count / 50 > _event_count / 50:
+			_log("evento: %d a terra, restano %.0f s" % [show.count, show.left])
+		if show != null:
+			_event_count = show.count)
+	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
+	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
+		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
+	$Main/ZonesGuard.stronghold_emptied.connect(func(index: int) -> void: _log("%s svuotata: libera a %.0f s" % [_place(index).display_name, _run_clock]))
+	_errands.finished.connect(func(errand: int) -> void:
+		_errands_done += 1
+		_last_errand = _run_clock
+		_log("ATTIVITÀ %s finita a %.0f s, in %.0f s" % [_war.config.errands[errand].title(), _run_clock, _run_clock - _errand_from.get(errand, _run_clock)]))
+	_errands.call_changed.connect(func(errand: int) -> void:
+		if errand >= 0:
+			_log("chiamata: %s a %.0f s" % [_war.config.errands[errand].title(), _run_clock]))
+	$Main/Summons.told.connect(func(what: String, _more: String, _color: Color) -> void: _log("%s a %.0f s" % [what, _run_clock]))
 	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
 		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
+	_giant.phase_changed.connect(func(phase: ZonesGiant.Phase) -> void:
+		if phase == ZonesGiant.Phase.WAKING:
+			_giant_from = _real
+			if _giant_focus >= 0.0:
+				_time.on_focus_granted(_giant_focus - _time.focus)
+			_log("IL GIGANTE si sveglia: %d mostri, domatore al %d%%" % [_field.size(), roundi(_hp_fraction * 100.0)])
+		elif phase == ZonesGiant.Phase.FALLING:
+			_log("IL GIGANTE cade dopo %.0f s di gioco: %d zampate, %d prese, domatore al %d%%, a terra %d mostri" % [_real - _giant_from, _slams, _caught, roundi(_hp_fraction * 100.0), _down.size()]))
+	_giant.slammed.connect(func(_at: Vector2, hit_tamer: bool) -> void:
+		_slams += 1
+		_caught += 1 if hit_tamer else 0)
+	_time.shot_landed.connect(func(_slot: int, move: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+		if _giant.is_fighting():
+			_log("mossa %s: %s, zampa a %.1f da chi lancia e a %.1f dal punto" % [move.display_name,
+					"a segno" if _giant.open_paw() != Vector2.INF and ZonesGiant.reaches(move, origin, a, b, _giant.open_paw(), _war.config.paw_radius) else ("non colpisce" if not move.strikes_at_launch() else ("zampa alzata" if _giant.open_paw() == Vector2.INF else "FUORI")),
+					origin.distance_to(_giant._paw), a.distance_to(_giant._paw)]))
+	_giant.stagger_changed.connect(func(hits: int, maximum: int) -> void: _log("tacche %d/%d, focus %.0f" % [hits, maximum, _focus]))
 	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
 		if active:
 			await _wait(PRIZE_SHOW_SECONDS)
-			await _key(KEY_1))
+			await _key(KEY_1)
+			# Col Seme testardo c'è anche la pagina del segno.
+			await _wait(PRIZE_SHOW_SECONDS)
+			if ($Main/ZonesLairScreen as ZonesLairScreen).is_marking():
+				await _key(KEY_1))
 	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
 	_moor_horde.place_hit.connect(func(count: int) -> void: _place_hits += count)
@@ -83,6 +178,7 @@ func _ready() -> void:
 		_prize_open = active
 		if active:
 			_choose_prize())
+	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
 	_war.stronghold_freed.connect(_on_freed)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
@@ -100,6 +196,12 @@ func _ready() -> void:
 
 func _walk(delta: float, can_move: bool) -> void:
 	_most_alive = maxi(_most_alive, _enemy_count)
+	if _giant_focus >= 0.0 and _giant.phase == ZonesGiant.Phase.HIDDEN and _run_clock > 1.0:
+		_tap(KEY_F7)
+	# Contro il gigante il Focus si tiene per la zampa piantata.
+	if _giant.is_fighting():
+		_focus_every = 0.0 if _giant.phase == ZonesGiant.Phase.STUCK else 1000.0
+	_real += delta * _time.sim_speed
 	if not can_move:
 		_release_moves()
 		return
@@ -130,6 +232,23 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _tricks.can_ring() and _bell_wait <= 0.0:
 				_bell_wait = 1.0
 				_tap(KEY_E)
+	_errand = _wanted_errand() if _with_errands and _war._inside < 0 else -1
+	if _errand >= 0:
+		goal = _errands.spots()[_errand]
+		var far: float = _tamer_pos.distance_to(goal)
+		if far < 20.0:
+			if not _errand_from.has(_errand):
+				_errand_from[_errand] = _run_clock
+			if _war.config.errands[_errand].kind < ZonesErrandData.Kind.VEIN:
+				goal = _guardian_at if _guardian_at != Vector2.INF else goal
+				goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+			else:
+				goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * 3.5
+		elif far > MOUNT_FROM and _ride.mounted() < 0:
+			_mount_wait -= delta
+			if _mount_wait <= 0.0:
+				_mount_wait = MOUNT_EVERY
+				_tap(KEY_1)
 	var chased: ZonesWar.March = _chased()
 	if _war._inside < 0 and chased != null:
 		# Va dove saranno quando li raggiunge.
@@ -143,7 +262,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
 	var prize: int = _wanted_prize()
-	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0:
+	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0 and _errand < 0:
 		_log("l'orologio salta a %.0f s" % _skip_to)
 		$Main/RunSystem._elapsed = _skip_to
 		_skip_to = -1.0
@@ -153,12 +272,29 @@ func _walk(delta: float, can_move: bool) -> void:
 		if _prizes._prompt == prize and _prize_wait <= 0.0:
 			_prize_wait = 1.0
 			_tap(KEY_E)
-	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after:
+	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after and _errand < 0:
 		goal = _war.config.lair
 		_lair_wait -= delta
 		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
 			_lair_wait = 1.0
 			_tap(KEY_E)
+	if _with_events and _events.current() != null:
+		goal = _event_goal(goal, delta)
+	if _giant.phase == ZonesGiant.Phase.CALLED:
+		goal = _war.config.lair
+	elif _giant.is_fighting():
+		# Gli gira attorno; esce dall'area, e non torna sotto la zampa.
+		var spot: Vector2 = _giant.spot()
+		goal = spot + Vector2.from_angle((_tamer_pos - spot).angle() + CIRCLE_STEP) * GIANT_CIRCLE
+		if _giant.phase == ZonesGiant.Phase.WARNING:
+			var out: Vector2 = _giant._paw.direction_to(_tamer_pos)
+			if out == Vector2.ZERO:
+				out = Vector2.RIGHT
+			goal = _giant._paw + out * (_war.config.giant_radius + PAW_KEEP)
+			if goal.distance_to(_war.config.lair) > _war.config.lair_radius - 1.5:
+				goal = _tamer_pos + _tamer_pos.direction_to(spot).orthogonal() * 5.0
+		elif _giant.phase == ZonesGiant.Phase.STUCK:
+			goal = _tamer_pos
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]
 	var fallen: Array = _fallen_in_field()
@@ -173,6 +309,26 @@ func _walk(delta: float, can_move: bool) -> void:
 	_hold_key(KEY_W, way.y < -maxf(0.3, most * 0.4))
 
 
+# Dove andare per l'evento: al raduno ci gira dentro, dal guardiano a caccia attorno, nella
+# carica avanti e indietro nel campo.
+func _event_goal(usual: Vector2, delta: float) -> Vector2:
+	var show: ZonesEvents.Show = _events.current()
+	if show.event.kind == ZonesEventData.Kind.HUNT:
+		if show.phase != ZonesEvents.Phase.RUNNING or _guardian_at == Vector2.INF or _tamer_pos.distance_to(_guardian_at) > 25.0:
+			return usual
+		return _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+	if show.event.kind == ZonesEventData.Kind.CHARGE and show.phase == ZonesEvents.Phase.RUNNING:
+		return show.at + Vector2.from_angle(show.left * 0.9) * (12.0 + 14.0 * absf(sin(show.left * 0.7)))
+	if _tamer_pos.distance_to(show.at) > MOUNT_FROM and _ride.mounted() < 0:
+		_mount_wait -= delta
+		if _mount_wait <= 0.0:
+			_mount_wait = MOUNT_EVERY
+			_tap(KEY_1)
+	if show.event.kind == ZonesEventData.Kind.RALLY and _tamer_pos.distance_to(show.at) < 14.0:
+		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+	return show.at
+
+
 func _place(index: int) -> StrongholdData:
 	return _war.config.strongholds[index]
 
@@ -185,6 +341,19 @@ func _next() -> int:
 	return best
 
 
+# L'attività dove andare: la più vicina, se è più vicina della prossima roccaforte (-1 = nessuna).
+func _wanted_errand() -> int:
+	if _errand >= 0 and not _errands.is_done(_errand):
+		return _errand
+	var best: int = -1
+	var spots: PackedVector2Array = _errands.spots()
+	var limit: float = INF if _next() < 0 else _tamer_pos.distance_to(_place(_next()).center) * 0.75
+	for k: int in spots.size():
+		if not _errands.is_done(k) and _tamer_pos.distance_to(spots[k]) < minf(limit, INF if best < 0 else _tamer_pos.distance_to(spots[best])):
+			best = k
+	return best
+
+
 # Il premio acceso da andare a prendere (-1 = nessuno).
 func _wanted_prize() -> int:
 	for k: int in _war.config.strongholds.size():
@@ -192,6 +361,15 @@ func _wanted_prize() -> int:
 			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
 				return k
 	return -1
+
+
+# Il primo dei tre: basta che la partita vada avanti con cimeli diversi.
+func _choose_relic(offers: Array[RelicData]) -> void:
+	_log("cimeli offerti a %.0f s: %s" % [_run_clock, ", ".join(offers.map(func(one: RelicData) -> String: return one.display_name))])
+	while not _relics.offers().is_empty():
+		await _wait(PRIZE_SHOW_SECONDS)
+		if _relic_screen.is_open():
+			await _key(KEY_1)
 
 
 # La scelta: il primo che si può, e la prima mossa.
@@ -236,4 +414,18 @@ func _report() -> void:
 		_log("ROCCAFORTE  " + line)
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
+	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
+
+
+# Con la zampa piantata si mira a lei; prima ci si tiene pronti.
+func _aim_screen_point(slot: int) -> Vector2:
+	var paw: Vector2 = _giant.open_paw()
+	if paw == Vector2.INF:
+		if _errand >= 0 and _war.config.errands[_errand].kind >= ZonesErrandData.Kind.VEIN and _tamer_pos.distance_to(_errands.spots()[_errand]) < 12.0:
+			_aim_note = "sull'attività"
+			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _errands.spots()[_errand])).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
+		return super(slot)
+	_aim_note = "sulla zampa"
+	var on_screen: Vector2 = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, paw))
+	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)

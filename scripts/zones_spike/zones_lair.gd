@@ -1,8 +1,8 @@
 class_name ZonesLair
 extends Node
 ## La tana del boss (prova sulla brughiera, docs/PIANO_ZONE.md): chiusa finché non sono
-## libere abbastanza roccaforti; poi, da dentro, E chiede conferma e chiama il boss.
-## Tiene anche il conto di quanto è forte: cresce col tempo di gioco. Se non si entra,
+## libere abbastanza roccaforti; poi, dal bordo, E chiede conferma e si scende dal
+## gigante (ZonesGiant), che caduto chiama il duello. Tiene anche il conto di quanto è forte: cresce col tempo di gioco. Se non si entra,
 ## a tempo scaduto il boss lo chiama la partita (RunSystem); qui si avvisa.
 
 signal opened
@@ -14,7 +14,10 @@ signal choice_changed(active: bool)
 ## Per la schermata: vita e danno del boss adesso (parte del massimo), roccaforti ancora
 ## in piedi, premi accesi e non presi.
 signal confirm_offered(life: float, damage: float, standing: int, prizes_left: int)
-signal boss_called
+## Confermato: si scende dal gigante.
+signal descended
+## Solo per provare (F7): il domatore davanti alla tana, già aperta.
+signal brought(at: Vector2)
 signal strength_changed(life: float, damage: float)
 
 @export var config: ZonesConfig
@@ -33,22 +36,30 @@ var _choosing: bool = false
 var _scene: bool = false
 var _over: bool = false
 var _lit: int = 0
+# Quanta vita gli resta con la vena del cuore spezzata.
+var _heart: float = 1.0
 
 
 func _process(_delta: float) -> void:
 	var now: bool = _open and not _over and not _asking and not _choosing and not _scene and not _pact_near \
-			and _tamer.distance_to(config.lair) <= config.lair_reach
+			and _tamer.distance_to(config.lair) <= config.lair_radius + config.lair_reach
 	if now != _prompt:
 		_prompt = now
 		prompt_changed.emit(now)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Debug: la prima volta davanti alla tana aperta; una volta scesi, F7 va al duello.
+	if event.is_action_pressed(&"debug_boss") and not _over and not _asking and not _choosing and not _scene and not config.code.is_empty():
+		get_viewport().set_input_as_handled()
+		_open_up()
+		brought.emit(config.lair + config.lair.direction_to(Vector2.ZERO) * (config.lair_radius + config.lair_reach * 0.9))
+		return
 	if _prompt and not _asking and event.is_action_pressed(&"pact"):
 		get_viewport().set_input_as_handled()
 		_asking = true
 		choice_changed.emit(true)
-		confirm_offered.emit(config.boss_life_at(_elapsed), config.boss_damage_at(_elapsed), config.strongholds.size() - _freed, _lit)
+		confirm_offered.emit(config.boss_life_at(_elapsed) * _heart, config.boss_damage_at(_elapsed), config.strongholds.size() - _freed, _lit)
 
 
 func is_open() -> bool:
@@ -64,7 +75,12 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 
 func on_stronghold_freed(_index: int) -> void:
 	_freed += 1
-	if not _open and _freed >= config.lair_opens_at:
+	if _freed >= config.lair_opens_at:
+		_open_up()
+
+
+func _open_up() -> void:
+	if not _open:
 		_open = true
 		opened.emit()
 
@@ -92,6 +108,12 @@ func on_prize_states_changed(states: PackedByteArray) -> void:
 	_lit = states.count(ZonesPrizes.State.LIT)
 
 
+## Da ZonesErrands: la vena del cuore è spezzata.
+func on_heart_broken(life: float) -> void:
+	_heart *= life
+	_tell_strength()
+
+
 func on_pact_prompt_changed(elite_id: int) -> void:
 	_pact_near = elite_id >= 0
 
@@ -108,7 +130,7 @@ func on_scene_changed(active: bool) -> void:
 func on_entered() -> void:
 	_close()
 	_over = true
-	boss_called.emit()
+	descended.emit()
 
 
 func on_left() -> void:
@@ -129,7 +151,7 @@ func _close() -> void:
 
 
 func _tell_strength() -> void:
-	strength_changed.emit(config.boss_life_at(_elapsed), config.boss_damage_at(_elapsed))
+	strength_changed.emit(config.boss_life_at(_elapsed) * _heart, config.boss_damage_at(_elapsed))
 
 
 static func _spoken(seconds: float) -> String:

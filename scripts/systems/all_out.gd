@@ -119,6 +119,11 @@ func _refresh_squad() -> void:
 	_last_launch.fill(-INF)
 
 
+## Da collegare al segnale charge_granted dei cimeli (mappa delle zone).
+func on_charge_granted(amount: float) -> void:
+	_add_charge(amount)
+
+
 ## Da collegare al segnale base_damages_changed della squadra: il danno
 ## dell'attacco base di ogni mostro, già con la Potenza.
 func on_base_damages_changed(damages: PackedFloat32Array) -> void:

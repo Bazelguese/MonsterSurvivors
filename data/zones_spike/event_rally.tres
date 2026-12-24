@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+act = 0
+display_name = "Raduno"
+color = Color(0.55, 0.95, 0.75, 1)
+hint = "Mandane a terra 20"
+reward = "Il patto con uno di loro, già allo stadio 2"
+cost = "Vanno a ingrossare un esercito"
+call_seconds = 20.0
+seconds = 60.0
+size = 80
+field = 80
+spread = 8.0
+stage_two = 0.35
+goal = 20
