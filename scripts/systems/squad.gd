@@ -1267,8 +1267,11 @@ func _shown_place(i: int, offset_before: Vector2, carried: bool, sim_delta: floa
 
 
 # Il posto in cui il mostro i vorrebbe stare. Chi si muove nel mondo (HOP_BESIDE,
-# SIT_BESIDE) nello scostamento ha solo il prossimo passo.
+# SIT_BESIDE) nello scostamento ha solo il prossimo passo; se corre dove è stato
+# chiamato (on_rush_called) il suo posto è lì, come per tutti.
 func _wanted_place(i: int) -> Vector2:
+	if _rush_to.is_finite():
+		return _tamer_pos + _offsets[i]
 	if _behavior(i) == MonsterData.Behavior.HOP_BESIDE or _behavior(i) == MonsterData.Behavior.SIT_BESIDE:
 		return _beside_tamer(i)
 	return _tamer_pos + _offsets[i]
@@ -1466,7 +1469,7 @@ func _update_free_launch(sim_delta: float) -> void:
 		_free_launcher = -1
 		return
 	if _free_age < FREE_LAUNCH_AFTER or not _queue_slots.is_empty() or _launch_timer > 0.0 or _landing_wait > 0.0 or _launch_held \
-			or _held[m] == 1 or _arriving[m] == 1 or _gather_left > 0.0 or m == _ridden or horde == null:
+			or _held[m] == 1 or _arriving[m] == 1 or _gather_left > 0.0 or m == _ridden or _obstacle_leap[m] == 1 or horde == null:
 		return
 	var from: Vector2 = _world_positions[m]
 	var target: Vector2 = horde.nearest_enemy_position(from, FREE_LAUNCH_FAR)
