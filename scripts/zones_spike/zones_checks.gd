@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 41, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 41, "relics": 48, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -50,6 +50,10 @@ const MAX_STEP: float = 1.5
 @onready var _evolution: EvolutionSystem = $Main/EvolutionSystem
 @onready var _moves: MovesSystem = $Main/MovesSystem
 @onready var _levels: MonsterLevels = $Main/MonsterLevels
+@onready var _relics: ZonesRelics = $Main/ZonesRelics
+@onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
+@onready var _all_out: AllOutSystem = $Main/AllOutSystem
+@onready var _reserve: ReserveSystem = $Main/Reserve
 @onready var _config: ZonesConfig = _war.config
 
 var _only: String = ""
@@ -84,7 +88,8 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37)) else OLD_PLACES
-	_draw.with_errands = _only == "errands" or (_only == "shots" and _part >= 37)
+	_draw.with_errands = _only == "errands" or (_only == "shots" and _part >= 37 and _part < 44)
+	_draw.with_relics = _only == "relics" or (_only == "shots" and _part >= 44)
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
@@ -1522,6 +1527,353 @@ func _call_checks(told: PackedStringArray) -> void:
 	_check("nella tana del gigante non chiama più nessuno", _errands.calling() == -1, "")
 
 
+# --- I cimeli ---------------------------------------------------------------------------
+
+func _relics_checks() -> void:
+	_disarm()
+	_relic_draw_checks()
+	await _relic_choice_checks()
+	await _relic_focus_checks()
+	await _relic_reaction_checks()
+	await _relic_squad_checks()
+	await _relic_tamer_checks()
+	await _relic_army_checks()
+	await _relic_mark_checks()
+
+
+func _relic(kind: RelicData.Kind) -> RelicData:
+	return RelicData.find(_config.relics, kind)
+
+
+func _take(kind: RelicData.Kind) -> RelicData:
+	_relics.take(_relic(kind))
+	return _relic(kind)
+
+
+func _relic_draw_checks() -> void:
+	_check("quattordici cimeli, ognuno col suo disegno e le due frasi", _config.relics.size() == 14 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
+	var wrong: int = 0
+	var seen: Dictionary = {}
+	for n: int in 200:
+		var three: Array[RelicData] = _relics.pick()
+		var families: Dictionary = {}
+		for one: RelicData in three:
+			seen[one.kind] = true
+			families[one.family] = int(families.get(one.family, 0)) + 1
+		wrong += 0 if three.size() == 3 and families.values().max() <= 2 and three[0] != three[1] and three[1] != three[2] and three[0] != three[2] else 1
+	_check("in duecento offerte sempre tre diversi, mai tutti della stessa famiglia", wrong == 0, "%d sbagliate" % wrong)
+	_check("il Fischietto non esce a riserva vuota, il Corno senza branchi", not seen.has(RelicData.Kind.WHISTLE) and not seen.has(RelicData.Kind.HORN), "")
+	_relics.on_pack_changed(6)
+	_check("con un branco salvo il Corno può uscire", _relics.can_serve(_relic(RelicData.Kind.HORN)), "")
+	_relics.on_pack_changed(0)
+	_relics.on_run_drawn(_config)
+	var first: Array[RelicData] = _relics.pick()
+	_relics.on_run_drawn(_config)
+	_check("stesso codice, stesse offerte", _relics.pick() == first, "%s" % [first.map(func(one: RelicData) -> String: return one.display_name)])
+	_relics.on_run_drawn(_config)
+
+
+func _relic_choice_checks() -> void:
+	_relics.on_choosing_changed(true)
+	_guard.guardian_settled.emit(0)
+	await _frames(90)
+	_check("finché c'è un'altra scelta aperta il cimelio aspetta", not _relic_screen.is_open(), "")
+	_relics.on_choosing_changed(false)
+	await _frames(90)
+	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.ribbons().size() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	var facts: Array = _relic_screen.facts()
+	_check("ogni fascia dice cosa fa nella partita e nel duello", facts.all(func(one: ChoiceFacts) -> bool: return not one.sentence.is_empty() and one.duel.begins_with("Nel duello: ")), "")
+	var wanted: RelicData = _relics.offers()[1]
+	await _key(KEY_ESCAPE)
+	_check("con Esc non si scappa", _relic_screen.is_open(), "")
+	await _key(KEY_2)
+	await _frames(5)
+	_check("il tasto 2 prende il secondo, e il gioco riparte", not _relic_screen.is_open() and _relics.owned.size() == 1 and _relics.owned[0] == wanted and _time.sim_speed > 0.0, wanted.display_name)
+	_check("in alto si legge quale", _hud.news() == wanted.display_name, _hud.news())
+	_check("e il duello lo sa", _gate.snapshot().relics == _relics.owned, "")
+	_guard.guardian_settled.emit(1)
+	await _frames(90)
+	_check("il secondo guardiano ne offre altri tre, non quello preso", _relics.offers().size() == 3 and not _relics.offers().has(wanted), "")
+	await _key(KEY_1)
+	_check("e sono due", _relics.owned.size() == 2, "")
+	# Da qui ognuno per conto suo.
+	_relics.owned.clear()
+	_relics.first_free_changed.emit(false)
+	_relics.regen_changed.emit(1.0)
+	_relics.rider_fights_changed.emit(false)
+	_relics.relics_changed.emit(_relics.owned)
+	_horde._double = false
+
+
+func _relic_focus_checks() -> void:
+	_take(RelicData.Kind.HOURGLASS)
+	_time.focus = 20.0
+	await _frames(60)
+	_check("Clessidra: il Focus non si ricarica più da solo", _time.focus == 20.0, "%.1f" % _time.focus)
+	_time.on_focus_granted(10.0)
+	_check("ma le altre fonti sì", _time.focus == 30.0, "%.1f" % _time.focus)
+	await _key(KEY_SPACE)
+	var wheel: TechniqueWheel = $Main/TechniqueWheel
+	_check("la lista del Focus dice zero", _time.focus_active and wheel._cost_of(0) == 0.0, "%.0f" % wheel._cost_of(0))
+	_squad.on_technique_confirmed(0, _at() + Vector2(2.0, 0.0), _at() + Vector2(5.0, 0.0))
+	await _frames(1)
+	var after_one: float = _time.focus
+	_check("la prima è gratis, la seconda si paga", after_one == 30.0 and wheel._cost_of(1) > 0.0, "%.0f, poi %.0f" % [after_one, wheel._cost_of(1)])
+	await _key(KEY_SPACE)
+	await _frames(240)
+	_relics.first_free_changed.emit(false)
+	_relics.regen_changed.emit(1.0)
+	var strings: RelicData = _take(RelicData.Kind.STRINGS)
+	var comet: RelicData = _take(RelicData.Kind.COMET)
+	var given: Array[float] = []
+	_relics.focus_granted.connect(func(amount: float) -> void: given.append(amount))
+	var echoes: Array = []
+	_relics.echo_requested.connect(func(_shape: TechniqueData.Shape, a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void: echoes.append([a, attack.damage]))
+	_relics.on_focus_changed(true)
+	for k: int in 3:
+		var move: TechniqueData = TechniqueData.new()
+		move.type = _roster()[k].primary_type
+		var attack: AttackInfo = AttackInfo.new(100.0, move.type)
+		attack.technique = move
+		attack.can_react = true
+		var spot: Vector2 = _at() + Vector2(10.0 * k, 0.0)
+		_relics.on_area_damage_requested(TechniqueData.Shape.CIRCLE, spot, spot, 2.0, attack)
+		_relics.on_technique_launched(0, move, spot, spot, spot)
+		await _frames(2)
+	_check("Tre corde: tre elementi ridanno 30 Focus, una volta", given.size() == 1 and given[0] == strings.amount, "%s" % [given])
+	await _frames(int(comet.seconds * 60.0) + 10)
+	_check("Cometa: solo la terza si ripete, lì e a metà danno", echoes.size() == 1 and echoes[0][1] == 50.0 and (echoes[0][0] as Vector2).distance_to(_at() + Vector2(20.0, 0.0)) < 0.01, "%s" % [echoes])
+
+
+# Nemici fermi qui attorno, con tanta vita; restituisce i loro numeri.
+func _targets(count: int, wide: float, life: float) -> Array[int]:
+	_horde.on_trample_requested(_at(), Vector2.UP, 60.0, 1000000.0, 0)
+	await _frames(90)
+	_horde.on_band_wanted(70, _at() + Vector2(0.0, -6.0), _crowd(count, wide), null, 0.0, 0.0)
+	await _frames(10)
+	var found: Array[int] = []
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._elite_id[i] < 0 and _horde._pos[i].distance_to(_at() + Vector2(0.0, -6.0)) < wide + 4.0:
+			_horde._hp[i] = life
+			_horde._mark[i] = 0
+			found.append(i)
+	return found
+
+
+func _hit_all(element: TypeData, damage: float, reacts: bool = true) -> void:
+	var attack: AttackInfo = AttackInfo.new(damage, element)
+	attack.can_react = reacts
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _at() + Vector2(0.0, -6.0), _at() + Vector2(0.0, -6.0), 9.0, attack)
+
+
+func _relic_reaction_checks() -> void:
+	await _put(_config.start + Vector2(30.0, 0.0))
+	var pair: ReactionData = (load("res://data/types/chart.tres") as TypeChart).reactions[0]
+	var bangs: Array = []
+	_horde.reactions_triggered.connect(func(reaction: ReactionData, spots: PackedVector2Array, _to: PackedVector2Array, _who: int) -> void: bangs.append([reaction, spots.size()]))
+	var some: Array[int] = await _targets(6, 1.5, 100000.0)
+	_hit_all(pair.element_a, 1.0)
+	_hit_all(pair.element_b, 1.0)
+	var clean: int = some.filter(func(i: int) -> bool: return _horde._mark[i] == 0).size()
+	_check("senza cimeli la reazione consuma il segno", bangs.size() == 1 and clean == some.size(), "%d reazioni, %d puliti su %d" % [bangs.size(), clean, some.size()])
+	_take(RelicData.Kind.MORTAR)
+	_hit_all(pair.element_a, 1.0)
+	_hit_all(pair.element_b, 1.0)
+	var kept: int = some.filter(func(i: int) -> bool: return _horde._mark[i] == _horde._type_index[pair.element_b]).size()
+	_check("Mortaio: resta il segno del secondo elemento", kept == some.size(), "%d su %d" % [kept, some.size()])
+	bangs.clear()
+	_hit_all(pair.element_a, 1.0)
+	_check("e basta una mossa per la reazione dopo", bangs.size() == 1, "%d" % bangs.size())
+	_relics.owned.clear()
+	var glass: RelicData = _take(RelicData.Kind.GLASS)
+	for i: int in some:
+		_horde._mark[i] = 0
+	bangs.clear()
+	_hit_all(pair.element_a, 1.0)
+	_hit_all(pair.element_b, 1.0)
+	var at_once: int = bangs.size()
+	await _frames(int(glass.seconds * 60.0) + 6)
+	_check("Vetro: la prima reazione scoppia ancora poco dopo", at_once == 1 and bangs.size() == 2 and bangs[0][0] == bangs[1][0], "%d, poi %d" % [at_once, bangs.size()])
+	_hit_all(pair.element_a, 1.0)
+	_hit_all(pair.element_b, 1.0)
+	await _frames(40)
+	_check("la seconda no, fino al prossimo Focus", bangs.size() == 3, "%d" % bangs.size())
+	_relics.on_focus_changed(true)
+	_check("aprendo il Focus torna pronto", _horde._double, "")
+	_horde._double = false
+	_relics.owned.clear()
+	_take(RelicData.Kind.SEED)
+	some = await _targets(8, 1.5, 100000.0)
+	_horde._set_mark(some[0], _horde._type_index[pair.element_a])
+	_horde._hp[some[0]] = 0.5
+	var at: Vector2 = _horde._pos[some[0]]
+	var one: AttackInfo = AttackInfo.new(5.0, null)
+	_horde.hit_first_enemy(at, 0.05, one)
+	await _frames(3)
+	var marked: int = 0
+	for i: int in _horde._count:
+		marked += 1 if _horde._hp[i] > 0.0 and _horde._mark[i] == _horde._type_index[pair.element_a] else 0
+	_check("Seme: chi cade passa il segno ai tre più vicini", marked == 3, "%d" % marked)
+
+
+func _relic_squad_checks() -> void:
+	_relics.owned.clear()
+	var power: float = _squad._techniques[0].damage
+	var kept: Array = []
+	_squad.power_multipliers_changed.connect(func(powers: PackedFloat32Array) -> void: kept.assign(Array(powers)))
+	_take(RelicData.Kind.CHAIR)
+	_check("Sedia: con tutti in piedi non cambia niente", _squad._techniques[0].damage == power, "")
+	_take(RelicData.Kind.BELL)
+	_squad._cooldown_left.fill(9.0)
+	_health._knock_out(1)
+	await _frames(3)
+	_check("con uno a terra gli altri fanno il 40% in più", is_equal_approx(_squad._techniques[0].damage, power * 1.4), "%.1f -> %.1f" % [power, _squad._techniques[0].damage])
+	_check("e la forza che va nel duello resta quella vera", not kept.is_empty() and kept[0] < 1.4 * _squad._stat_multiplier(0, MonsterData.Stat.POWER) / 1.4 + 0.001, "%s" % [kept])
+	_check("Campanella: le mosse sono tutte pronte", _squad._cooldown_left.count(0.0) == _squad._cooldown_left.size(), "%s" % [_squad._cooldown_left])
+	_health.on_squad_healed()
+	await _frames(3)
+	_check("rialzato lui, tutto come prima", is_equal_approx(_squad._techniques[0].damage, power), "%.1f" % _squad._techniques[0].damage)
+	await _key(KEY_F8)
+	await _frames(5)
+	_check("con qualcuno in riserva il Fischietto può uscire", _relics.can_serve(_relic(RelicData.Kind.WHISTLE)), "")
+	_take(RelicData.Kind.WHISTLE)
+	await _targets(8, 2.0, 100000.0)
+	var shots: Array = []
+	_squad.technique_launched.connect(func(slot: int, move: TechniqueData, _o: Vector2, _a: Vector2, _b: Vector2) -> void: shots.append([_squad._technique_owner[slot], move]))
+	var focus: float = _time.focus
+	var newcomer: int = _reserve._reserve[0]
+	_time.on_focus_granted(100.0)
+	focus = _time.focus
+	_reserve.on_swap_requested(_reserve._field[0], newcomer)
+	_check("il cambio riesce", _reserve._field[0] == newcomer, "")
+	for n: int in 300:
+		if not shots.is_empty():
+			break
+		await _frames(1)
+	_check("Fischietto: chi entra lancia subito una sua mossa", shots.size() == 1 and shots[0][0] == newcomer, "%s" % [shots])
+	await _frames(5)
+	_check("gratis, e la mossa resta pronta", _time.focus >= focus - _reserve.config.swap_focus_cost - 0.01 and _squad._cooldown_left.count(0.0) == _squad._cooldown_left.size(), "%.0f -> %.0f" % [focus, _time.focus])
+
+
+func _relic_tamer_checks() -> void:
+	_relics.owned.clear()
+	var staff: RelicData = _take(RelicData.Kind.STAFF)
+	await _frames(int(staff.seconds * 60.0) + 10)
+	_check("Bastone: da fermo i mostri attaccano il 40% più in fretta", is_equal_approx(_squad._haste, 1.4), "%.2f" % _squad._haste)
+	await _walk(Vector2.UP, 30)
+	_check("camminando no", _squad._haste == 1.0, "%.2f" % _squad._haste)
+	var boots: RelicData = _take(RelicData.Kind.BOOTS)
+	_all_out.charge = 0.0
+	var from: Vector2 = _at()
+	await _walk(Vector2.UP, 90)
+	var went: float = from.distance_to(_at())
+	_check("Stivali: correre carica l'All-Out", absf(_all_out.charge - went * boots.amount) < ZonesRelics.CHARGE_STEP + 0.3, "%.1f in %.0f unità" % [_all_out.charge, went])
+	var charge: float = _all_out.charge
+	await _put(_at() + Vector2(40.0, 0.0))
+	_check("uno spostamento di colpo non conta", _all_out.charge - charge < ZonesRelics.CHARGE_STEP + 0.1, "%.1f" % (_all_out.charge - charge))
+	_take(RelicData.Kind.SADDLE)
+	await _put(_config.start)
+	await _targets(6, 1.5, 100000.0)
+	var before: Array[float] = []
+	# Il primo è la lumaca, che attacca lasciando la scia.
+	await _mount(KEY_2)
+	var rider: int = _squad._ridden
+	for n: int in 200:
+		before.append(_squad._attack_timer[maxi(rider, 0)])
+		await _frames(1)
+	var ticks: int = 0
+	for n: int in before.size() - 1:
+		ticks += 1 if before[n + 1] > before[n] + 0.2 else 0
+	_check("Sella: il mostro cavalcato attacca", rider >= 0 and ticks >= 1, "%d attacchi" % ticks)
+	await _key(KEY_2)
+	await _frames(60)
+
+
+func _relic_army_checks() -> void:
+	_relics.owned.clear()
+	var banner: RelicData = _take(RelicData.Kind.BANNER)
+	var some: Array[int] = await _targets(10, 2.0, 100000.0)
+	_relics._wave_at = _horde._defeated_total + 5
+	await _put(_at() + Vector2(0.0, -6.0))
+	_relics.on_enemies_defeated(_relics._wave_at - 1)
+	var early: int = some.filter(func(i: int) -> bool: return _horde._state[i] == Horde.STATE_DOWNED).size()
+	_relics.on_enemies_defeated(_relics._wave_at)
+	var fallen: int = 0
+	var close: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._elite_id[i] < 0 and _horde._pos[i].distance_to(_at()) <= banner.radius:
+			close += 1
+			fallen += 1 if _horde._state[i] == Horde.STATE_DOWNED else 0
+	_check("Stendardo: a cento battuti chi sta attorno va a terra", early == 0 and close >= 8 and fallen == close, "%d su %d" % [fallen, close])
+	_check("e si ricomincia a contare", _relics._wave_at == _relics._defeated + banner.count, "")
+	_take(RelicData.Kind.HORN)
+	_check("Corno: i branchi non si consumano più", _pack._stays, "")
+	_war.stronghold_freed.emit(2)
+	_gate.on_pack_changed(6)
+	_check("il duello sa di roccaforti e branchi", _gate.snapshot().relic_freed >= 1 and _gate.snapshot().relic_pack == 6, "%d" % _gate.snapshot().relic_freed)
+
+
+# 44: le scelte (tutti e quattordici, tre alla volta) e la mappa; 45: il segno per il boss.
+func _relic_shots() -> void:
+	_disarm()
+	await _put(_config.start)
+	if _part == 44:
+		for page: int in 5:
+			var three: Array[RelicData] = []
+			for k: int in 3:
+				three.append(_config.relics[(page * 3 + k) % _config.relics.size()])
+			_relic_screen.on_relics_offered(three, _config.strongholds[0].display_name)
+			await _frames(60)
+			await _shot("cimeli_%d" % (page + 1))
+			_relic_screen._pick(0)
+		for one: RelicData in _config.relics.slice(0, 5):
+			_relics.take(one)
+		await _frames(20)
+		await _key(KEY_M)
+		await _frames(20)
+		await _shot("cimeli_6_mappa")
+	else:
+		_take(RelicData.Kind.SEED)
+		_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0)
+		_lair_screen._open_seconds = 1.0
+		_lair_screen._pick(0)
+		await _frames(60)
+		await _shot("cimeli_7_segno")
+		_lair_screen._go_back()
+		_lair_screen._open_seconds = 1.0
+		_lair_screen._go_back()
+		_relics.on_enemies_defeated(0)
+		await _targets(30, 5.0, 100.0)
+		_take(RelicData.Kind.BANNER)
+		_look(Vector2.UP)
+		_relics.on_enemies_defeated(_relics._wave_at)
+		await _frames(12)
+		await _shot("cimeli_8_onda")
+
+
+func _relic_mark_checks() -> void:
+	_relics.owned.clear()
+	_take(RelicData.Kind.SEED)
+	var elements: Array[TypeData] = _relics._field_elements(false)
+	var entered: Array = []
+	_lair_screen.entered.connect(func() -> void: entered.append(1))
+	# Solo la schermata: il gigante qui non si sveglia.
+	for link: Dictionary in _lair_screen.entered.get_connections():
+		if (link["callable"] as Callable).get_object() == _lair:
+			_lair_screen.entered.disconnect(link["callable"])
+	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0)
+	_lair_screen._open_seconds = 1.0
+	_lair_screen._pick(0)
+	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen._ribbons.size() == elements.size() and entered.is_empty(), "%d" % _lair_screen._ribbons.size())
+	await _key(KEY_ESCAPE)
+	_check("Esc torna alla conferma", _lair_screen.is_open() and not _lair_screen.is_marking(), "")
+	_lair_screen._open_seconds = 1.0
+	_lair_screen._pick(0)
+	_lair_screen._open_seconds = 1.0
+	_lair_screen._pick(1)
+	_check("scelto il segno si scende, e il duello lo sa", entered.size() == 1 and _gate.snapshot().relic_mark == elements[1], elements[1].display_name)
+
+
 # --- Schermate -------------------------------------------------------------------------------
 
 # --part=0..5: una parte alla volta (con lo schermo finto sono lente: si lanciano insieme).
@@ -1581,7 +1933,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
-	if _part >= 37:
+	if _part >= 44:
+		await _relic_shots()
+	elif _part >= 37:
 		await _errand_shots()
 		return
 	if _part >= 31:

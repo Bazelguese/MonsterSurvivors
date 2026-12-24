@@ -178,8 +178,12 @@ func momentum() -> float:
 # --- Salire, correre, scendere --------------------------------------------------------------
 
 func _choose(place: int) -> void:
-	var monster: int = place if _team.is_empty() else (_team[place] if place < _team.size() else -1)
-	if monster < 0 or monster >= maxi(_count, _team.size()):
+	var monster: int = -1
+	if _team.is_empty():
+		monster = place if place < _count else -1
+	elif place < _team.size():
+		monster = _team[place]  # anche uno del patto, che ha un numero più alto dei primi
+	if monster < 0:
 		return
 	if monster == _mounted:
 		dismount()

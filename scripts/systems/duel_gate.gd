@@ -66,6 +66,10 @@ var _focus_bonus: float = 0.0
 var _boss_damage: float = 1.0
 var _boss_floored: bool = false
 var _ring_ease: float = 1.0
+var _relics: Array[RelicData] = []
+var _relic_mark: TypeData
+var _freed: int = 0
+var _pack: int = 0
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
@@ -194,6 +198,24 @@ func on_eyes_broken(ease_more: float) -> void:
 	_ring_ease = ease_more
 
 
+## Da collegare ai segnali relics_changed dei cimeli, mark_chosen della conferma della
+## tana, stronghold_freed della guerra e pack_changed dei branchi (mappa delle zone).
+func on_relics_changed(owned: Array[RelicData]) -> void:
+	_relics = owned
+
+
+func on_mark_chosen(element: TypeData) -> void:
+	_relic_mark = element
+
+
+func on_stronghold_freed(_index: int) -> void:
+	_freed += 1
+
+
+func on_pack_changed(count: int) -> void:
+	_pack = count
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -253,6 +275,10 @@ func snapshot() -> DuelSetup:
 	setup.boss_starts_down = _boss_floored
 	setup.ring_ease = _ring_ease
 	setup.back_scene = back_scene
+	setup.relics = _relics
+	setup.relic_mark = _relic_mark
+	setup.relic_freed = _freed
+	setup.relic_pack = _pack
 	return setup
 
 

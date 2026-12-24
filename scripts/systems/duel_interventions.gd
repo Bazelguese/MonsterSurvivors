@@ -339,6 +339,7 @@ func predict(made: Plan) -> Outcome:
 	var walls: float = moves.barrier_life()
 	var soaks: PackedFloat32Array = soak.duplicate()
 	var whole: bool = duel.has_shield(who)
+	var cushion: float = duel._relics.cushion() if who == 0 else 1.0
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.SHIELD:
 			var added: float = _shield_size(aimed, part.amount * made.factor)
@@ -357,6 +358,9 @@ func predict(made: Plan) -> Outcome:
 			whole = false
 			continue
 		var damage: float = duel.hit_size(who, share)
+		if cushion < 1.0:
+			damage = roundf(damage * cushion)
+			cushion = 1.0
 		var full: float = damage
 		var soaked: float = minf(soaks[who], damage)
 		soaks[who] -= soaked

@@ -47,6 +47,11 @@ const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
 const ERRAND_SIZE: float = 27.0
 const LEGEND_SIZE: Vector2 = Vector2(390.0, 336.0)
+## I cimeli, dall'altro lato, sotto il radar: di quanto più in basso, larghezza, altezza di ognuno, lato del disegno.
+const RELIC_DOWN: float = 100.0
+const RELIC_WIDTH: float = 430.0
+const RELIC_ROW: float = 104.0
+const RELIC_ICON: float = 68.0
 
 
 class Sheet extends Control:
@@ -59,6 +64,7 @@ class Sheet extends Control:
 ## Da quanto fuori dal bordo la tana ha la sua fascia in alto.
 const LAIR_BANNER: float = 12.0
 
+var _relics: Array[RelicData] = []
 var _sheet: Sheet
 var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
@@ -122,6 +128,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- Collegamenti -----------------------------------------------------------------------
+
+func on_relics_changed(owned: Array[RelicData]) -> void:
+	_relics = owned
+
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
@@ -585,8 +595,22 @@ func _draw_map(canvas: Control) -> void:
 	var me: Vector2 = middle + _tamer * zoom
 	canvas.draw_colored_polygon(PackedVector2Array([me + way * 17.0, me - way * 10.0 + way.orthogonal() * 10.0, me - way * 10.0 - way.orthogonal() * 10.0]), white)
 	_draw_legend(canvas, rect.position + Vector2(MAP_SIDE + 14.0, 0.0))
+	_draw_relics(canvas, rect.position + Vector2(-RELIC_WIDTH - 14.0, RELIC_DOWN))
 	small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)
 	small(canvas, rect.position + Vector2(16.0, 34.0), "Codice  %s" % config.code, 24, white, 0.0)
+
+
+# Dall'altro lato: i cimeli presi, con quello che fanno.
+func _draw_relics(canvas: Control, from: Vector2) -> void:
+	if _relics.is_empty():
+		return
+	canvas.draw_rect(Rect2(from, Vector2(RELIC_WIDTH, 56.0 + _relics.size() * RELIC_ROW)), Color(0.05, 0.07, 0.08, 0.86))
+	small(canvas, from + Vector2(20.0, 36.0), "Cimeli", 26, ElectricUi.style().white, 0.0)
+	for n: int in _relics.size():
+		var at: Vector2 = from + Vector2(14.0, 52.0 + n * RELIC_ROW)
+		canvas.draw_texture_rect(_relics[n].picture, Rect2(at + Vector2(0.0, 8.0), Vector2.ONE * RELIC_ICON), false)
+		small(canvas, at + Vector2(RELIC_ICON + 12.0, 26.0), _relics[n].display_name, 23, _relics[n].color.lightened(0.35), 0.0)
+		canvas.draw_multiline_string(ElectricUi.small_font(), at + Vector2(RELIC_ICON + 12.0, 49.0), _relics[n].sentence, HORIZONTAL_ALIGNMENT_LEFT, RELIC_WIDTH - RELIC_ICON - 40.0, 17, 4, ElectricUi.style().white)
 
 
 # Accanto alla mappa: che cos'è ogni simbolo, cosa dà, quante ne restano.

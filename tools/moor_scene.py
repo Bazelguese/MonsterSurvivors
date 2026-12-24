@@ -18,6 +18,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
+    ("Script", "res://scripts/zones_spike/zones_relics.gd", "s_relics"), ("Script", "res://scripts/zones_spike/zones_relic_screen.gd", "s_relic_screen"),
     ("Script", "res://scripts/zones_spike/zones_pack.gd", "s_pack"), ("Material", "res://data/zones_spike/moor_errand.tres", "errand"), ("Resource", "res://data/sounds/elite_impact.tres", "break"),
     ("Shader", "res://shaders/duel_boss.gdshader", "boss_shader"), ("Texture2D", "res://art/moor/giant_paw.png", "paw"), ("Texture2D", "res://art/moor/giant_arm.png", "arm"),
     ("Resource", "res://data/sounds/duel_stomp.tres", "stomp"), ("Resource", "res://data/sounds/duel_roar.tres", "roar"), ("Resource", "res://data/sounds/hit_weak.tres", "hit"),
@@ -327,6 +328,56 @@ aim_told ZonesErrands ZonesErrandHud on_aim_told
 map_toggled ZonesHud ZonesErrandHud on_map_toggled
 choosing_changed TimeSystem ZonesErrandHud on_choosing_changed
 focus_changed TimeSystem ZonesErrandHud on_focus_changed
+run_drawn ZonesDraw ZonesRelics on_run_drawn
+class_chosen SquadSelect ZonesRelics on_class_chosen
+guardian_settled ZonesGuard ZonesRelics on_guardian_settled
+choosing_changed TimeSystem ZonesRelics on_choosing_changed
+scene_changed TimeSystem ZonesRelics on_scene_changed
+sim_speed_changed TimeSystem ZonesRelics on_sim_speed_changed
+focus_changed TimeSystem ZonesRelics on_focus_changed
+descended ZonesLair ZonesRelics on_descended
+boss_requested RunSystem ZonesRelics on_boss_requested
+run_ended RunSystem ZonesRelics on_run_ended
+techniques_ready Squad ZonesRelics on_techniques_ready
+techniques_changed Squad ZonesRelics on_techniques_ready
+technique_launched Squad ZonesRelics on_technique_launched
+area_damage_requested CombatSystem ZonesRelics on_area_damage_requested
+field_changed Reserve ZonesRelics on_field_changed
+swap_made Reserve ZonesRelics on_swap_made
+monster_knocked_out MonsterHealth ZonesRelics on_monster_knocked_out
+monster_revived MonsterHealth ZonesRelics on_monster_revived
+position_changed Tamer ZonesRelics on_tamer_position_changed
+mounted_changed ZonesRide ZonesRelics on_mounted_changed
+enemies_defeated Horde ZonesRelics on_enemies_defeated
+pack_changed Summons ZonesRelics on_pack_changed
+states_changed ZonesErrands ZonesRelics on_errand_states_changed
+choice_changed ZonesRelics TimeSystem on_prize_changed
+relics_offered ZonesRelics ZonesRelicScreen on_relics_offered
+relic_picked ZonesRelicScreen ZonesRelics on_relic_picked
+choice_changed ZonesRelicScreen Sounds on_squad_choice_changed
+told ZonesRelics ZonesHud on_told
+relics_changed ZonesRelics ZonesHud on_relics_changed
+relics_changed ZonesRelics Horde on_relics_changed
+relics_changed ZonesRelics Summons on_relics_changed
+relics_changed ZonesRelics DuelGate on_relics_changed
+first_free_changed ZonesRelics TimeSystem on_first_free_changed
+first_free_changed ZonesRelics TechniqueWheel on_first_free_changed
+regen_changed ZonesRelics TimeSystem on_regen_changed
+focus_granted ZonesRelics TimeSystem on_focus_granted
+echo_requested ZonesRelics Horde on_area_damage_requested
+strike_shown ZonesRelics AttackEffects on_hit_area_shown
+double_armed ZonesRelics Horde on_double_armed
+wave_wanted ZonesRelics Horde on_wave_wanted
+power_changed ZonesRelics Squad on_power_changed
+haste_changed ZonesRelics Squad on_haste_changed
+recharge_wanted ZonesRelics Squad on_recharge_wanted
+rider_fights_changed ZonesRelics Squad on_rider_fights_changed
+free_launch_wanted ZonesRelics Squad on_free_launch_wanted
+charge_granted ZonesRelics AllOutSystem on_charge_granted
+seed_elements_changed ZonesRelics ZonesLairScreen on_seed_elements_changed
+mark_chosen ZonesLairScreen DuelGate on_mark_chosen
+stronghold_freed ZonesWar DuelGate on_stronghold_freed
+pack_changed Summons DuelGate on_pack_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -357,12 +408,12 @@ out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = Ext
            'light_material = ExtResource("prize")\nstone_shape = ExtResource("rock1")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="SquadSelect" parent="."]\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\nconfig = ExtResource("zones")\n'
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
                + ('corruption = ExtResource("corruption")\n' if script == "s_lair_screen" else "")
-               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_giant", "s_errands") else "")
+               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_giant", "s_errands", "s_lair_screen") else "")
                + ('terrain = ExtResource("moor")\n' if script in ("s_giant_hud", "s_errand_hud") else "")
                + ('slam_type = ExtResource("earth")\nslam_sound = ExtResource("stomp")\nroar_sound = ExtResource("roar")\nhit_sound = ExtResource("hit")\n' if script == "s_giant" else "")
                + ('hit_sound = ExtResource("hit")\nbreak_sound = ExtResource("break")\n' if script == "s_errands" else "")

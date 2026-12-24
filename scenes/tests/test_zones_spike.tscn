@@ -30,6 +30,8 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errands.gd" id="s_errands"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_view.gd" id="s_errand_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_hud.gd" id="s_errand_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_relics.gd" id="s_relics"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_relic_screen.gd" id="s_relic_screen"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_pack.gd" id="s_pack"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_errand.tres" id="errand"]
 [ext_resource type="Resource" path="res://data/sounds/elite_impact.tres" id="break"]
@@ -295,6 +297,15 @@ config = ExtResource("zones")
 script = ExtResource("s_lair_screen")
 config = ExtResource("zones")
 corruption = ExtResource("corruption")
+chart = ExtResource("chart")
+
+[node name="ZonesRelics" type="Node" parent="."]
+script = ExtResource("s_relics")
+config = ExtResource("zones")
+
+[node name="ZonesRelicScreen" type="CanvasLayer" parent="."]
+script = ExtResource("s_relic_screen")
+config = ExtResource("zones")
 
 [node name="ZonesGiant" type="Node" parent="."]
 script = ExtResource("s_giant")
@@ -618,5 +629,55 @@ terrain = ExtResource("moor")
 [connection signal="map_toggled" from="ZonesHud" to="ZonesErrandHud" method="on_map_toggled"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesErrandHud" method="on_choosing_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesErrandHud" method="on_focus_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesRelics" method="on_run_drawn"]
+[connection signal="class_chosen" from="SquadSelect" to="ZonesRelics" method="on_class_chosen"]
+[connection signal="guardian_settled" from="ZonesGuard" to="ZonesRelics" method="on_guardian_settled"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesRelics" method="on_choosing_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesRelics" method="on_scene_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesRelics" method="on_sim_speed_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesRelics" method="on_focus_changed"]
+[connection signal="descended" from="ZonesLair" to="ZonesRelics" method="on_descended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesRelics" method="on_boss_requested"]
+[connection signal="run_ended" from="RunSystem" to="ZonesRelics" method="on_run_ended"]
+[connection signal="techniques_ready" from="Squad" to="ZonesRelics" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ZonesRelics" method="on_techniques_ready"]
+[connection signal="technique_launched" from="Squad" to="ZonesRelics" method="on_technique_launched"]
+[connection signal="area_damage_requested" from="CombatSystem" to="ZonesRelics" method="on_area_damage_requested"]
+[connection signal="field_changed" from="Reserve" to="ZonesRelics" method="on_field_changed"]
+[connection signal="swap_made" from="Reserve" to="ZonesRelics" method="on_swap_made"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesRelics" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ZonesRelics" method="on_monster_revived"]
+[connection signal="position_changed" from="Tamer" to="ZonesRelics" method="on_tamer_position_changed"]
+[connection signal="mounted_changed" from="ZonesRide" to="ZonesRelics" method="on_mounted_changed"]
+[connection signal="enemies_defeated" from="Horde" to="ZonesRelics" method="on_enemies_defeated"]
+[connection signal="pack_changed" from="Summons" to="ZonesRelics" method="on_pack_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesRelics" method="on_errand_states_changed"]
+[connection signal="choice_changed" from="ZonesRelics" to="TimeSystem" method="on_prize_changed"]
+[connection signal="relics_offered" from="ZonesRelics" to="ZonesRelicScreen" method="on_relics_offered"]
+[connection signal="relic_picked" from="ZonesRelicScreen" to="ZonesRelics" method="on_relic_picked"]
+[connection signal="choice_changed" from="ZonesRelicScreen" to="Sounds" method="on_squad_choice_changed"]
+[connection signal="told" from="ZonesRelics" to="ZonesHud" method="on_told"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesHud" method="on_relics_changed"]
+[connection signal="relics_changed" from="ZonesRelics" to="Horde" method="on_relics_changed"]
+[connection signal="relics_changed" from="ZonesRelics" to="Summons" method="on_relics_changed"]
+[connection signal="relics_changed" from="ZonesRelics" to="DuelGate" method="on_relics_changed"]
+[connection signal="first_free_changed" from="ZonesRelics" to="TimeSystem" method="on_first_free_changed"]
+[connection signal="first_free_changed" from="ZonesRelics" to="TechniqueWheel" method="on_first_free_changed"]
+[connection signal="regen_changed" from="ZonesRelics" to="TimeSystem" method="on_regen_changed"]
+[connection signal="focus_granted" from="ZonesRelics" to="TimeSystem" method="on_focus_granted"]
+[connection signal="echo_requested" from="ZonesRelics" to="Horde" method="on_area_damage_requested"]
+[connection signal="strike_shown" from="ZonesRelics" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="double_armed" from="ZonesRelics" to="Horde" method="on_double_armed"]
+[connection signal="wave_wanted" from="ZonesRelics" to="Horde" method="on_wave_wanted"]
+[connection signal="power_changed" from="ZonesRelics" to="Squad" method="on_power_changed"]
+[connection signal="haste_changed" from="ZonesRelics" to="Squad" method="on_haste_changed"]
+[connection signal="recharge_wanted" from="ZonesRelics" to="Squad" method="on_recharge_wanted"]
+[connection signal="rider_fights_changed" from="ZonesRelics" to="Squad" method="on_rider_fights_changed"]
+[connection signal="free_launch_wanted" from="ZonesRelics" to="Squad" method="on_free_launch_wanted"]
+[connection signal="charge_granted" from="ZonesRelics" to="AllOutSystem" method="on_charge_granted"]
+[connection signal="seed_elements_changed" from="ZonesRelics" to="ZonesLairScreen" method="on_seed_elements_changed"]
+[connection signal="mark_chosen" from="ZonesLairScreen" to="DuelGate" method="on_mark_chosen"]
+[connection signal="stronghold_freed" from="ZonesWar" to="DuelGate" method="on_stronghold_freed"]
+[connection signal="pack_changed" from="Summons" to="DuelGate" method="on_pack_changed"]
 
 [editable path="Arena"]

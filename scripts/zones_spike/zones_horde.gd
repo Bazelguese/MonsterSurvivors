@@ -32,6 +32,8 @@ signal roamer_gone(errand: int)
 const ALONG: float = 0.9
 ## Chi scappa corre un po' più del suo gruppo, per stargli dietro.
 const CATCH_UP: float = 1.15
+## Quanti segni al massimo passano in un fotogramma.
+const MOST_SEEDS: int = 12
 ## Quanto lontano guarda chi si disperde.
 const AWAY: float = 20.0
 
@@ -58,6 +60,14 @@ var _roam_hunts: Dictionary[int, bool] = {}
 var _mud: PackedVector3Array = PackedVector3Array()
 var _mud_pace: float = 1.0
 var _muddy: PackedByteArray = PackedByteArray()
+# I cimeli presi (ZonesRelics); l'elemento del colpo in corso (Mortaio); la prossima
+# reazione scoppia due volte, e quelle che stanno per farlo (Vetro); chi è caduto con un
+# segno: dove (x, z) e quale (Seme).
+var _relics: Array[RelicData] = []
+var _striking: TypeData
+var _double: bool = false
+var _again: Array = []
+var _seeds: PackedVector3Array = PackedVector3Array()
 # L'ultimo colpo di un luogo che ha preso ogni élite.
 var _struck: Dictionary[int, int] = {}
 
@@ -292,6 +302,8 @@ func _count_kill(i: int) -> void:
 		roamer_gone.emit(errand)
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
+	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
+		_seeds.append(Vector3(_pos[i].x, _pos[i].y, _mark[i]))
 	super(i)
 
 
@@ -299,6 +311,8 @@ func _update_enemies(sim_delta: float) -> void:
 	_guide_bands(sim_delta)
 	_wade()
 	super(sim_delta)
+	_burst_again(sim_delta)
+	_sow()
 	if not _lost.is_empty():
 		var lost: Dictionary[int, int] = _lost
 		_lost = {}
@@ -344,6 +358,120 @@ func _guide_bands(sim_delta: float) -> void:
 		_guides[i] = _centers[band] + _post[i]
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+# --- I cimeli -----------------------------------------------------------------------------
+
+func on_relics_changed(owned: Array[RelicData]) -> void:
+	_relics = owned
+
+
+## Vetro di fulmine: la prossima reazione scoppia due volte.
+func on_double_armed() -> void:
+	_double = true
+
+
+func _has(kind: RelicData.Kind) -> bool:
+	return not _relics.is_empty() and RelicData.find(_relics, kind) != null
+
+
+func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	var before: TypeData = _striking
+	_striking = attack.attack_type
+	super(shape, a, b, size, attack)
+	_striking = before
+
+
+func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
+	var before: TypeData = _striking
+	_striking = attack.attack_type
+	var hit: bool = super(center, radius, attack)
+	_striking = before
+	return hit
+
+
+func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
+	if _double and not who.is_empty():
+		_double = false
+		var spots: PackedVector2Array = PackedVector2Array()
+		for i: int in who:
+			spots.append(_pos[i])
+		_again.append([reaction, spots, RelicData.find(_relics, RelicData.Kind.GLASS).seconds, _hit_source, _striking])
+	super(reaction, who)
+	# Mortaio: resta il segno del secondo elemento, se la reazione non ne lascia uno suo.
+	if _striking != null and _has(RelicData.Kind.MORTAR):
+		for i: int in who:
+			if _hp[i] > 0.0 and _mark[i] == 0:
+				_set_mark(i, _type_index.get(_striking, 0))
+
+
+# Vetro: la stessa reazione, un attimo dopo, su chi è ancora in piedi lì attorno.
+func _burst_again(sim_delta: float) -> void:
+	for k: int in range(_again.size() - 1, -1, -1):
+		var item: Array = _again[k]
+		item[2] -= sim_delta
+		if item[2] > 0.0:
+			continue
+		_again.remove_at(k)
+		var who: Array = []
+		var reach: float = RelicData.find(_relics, RelicData.Kind.GLASS).radius
+		for spot: Vector2 in (item[1] as PackedVector2Array).slice(0, MAX_REACTION_SOURCES):
+			var near: int = _nearest_standing(spot, reach, who)
+			if near >= 0:
+				who.append(near)
+		if who.is_empty():
+			_double = true  # lì attorno non c'è più nessuno: vale per la prossima
+			continue
+		_set_hitter(item[3], null)
+		_hit_cause = KILL_REACTION
+		_resolve_reaction(item[0], who)
+		_hit_cause = KILL_HIT
+		_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+# Il vivo più vicino a un punto, fra chi non è già nell'elenco (-1 = nessuno).
+func _nearest_standing(spot: Vector2, reach: float, taken: Array, unmarked: bool = false) -> int:
+	var best: int = -1
+	var best_far: float = reach * reach
+	for i: int in _count:
+		if _hp[i] <= 0.0 or (unmarked and _mark[i] != 0):
+			continue
+		var far: float = _pos[i].distance_squared_to(spot)
+		if far < best_far and not taken.has(i):
+			best_far = far
+			best = i
+	return best
+
+
+# Seme testardo: il segno di chi è caduto passa ai più vicini che non ne hanno.
+func _sow() -> void:
+	if _seeds.is_empty():
+		return
+	var seed_data: RelicData = RelicData.find(_relics, RelicData.Kind.SEED)
+	for fallen: Vector3 in _seeds:
+		for n: int in seed_data.count:
+			var near: int = _nearest_standing(Vector2(fallen.x, fallen.y), seed_data.radius, [], true)
+			if near < 0:
+				break
+			_set_mark(near, int(fallen.z))
+	_seeds.clear()
+
+
+## Stendardo rubato: chi sta attorno al punto va a terra, élite esclusi.
+func on_wave_wanted(center: Vector2, radius: float) -> void:
+	var count: int = 0
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _state[i] == STATE_DOWNED or _lift_left[i] > 0.0 or _pos[i].distance_to(center) > radius + _radius[i]:
+			continue
+		_state[i] = STATE_DOWNED
+		_down_left[i] = _knockdown_seconds
+		_down_age[i] = 0.0
+		_rise_left[i] = 0.0
+		_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
+		_write_look(i)
+		count += 1
+	if count > 0:
+		_report_knockdowns(count)
 
 
 # --- Travolti dalla sella ---------------------------------------------------------------

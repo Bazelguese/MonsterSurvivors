@@ -476,7 +476,10 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 				return "ora no"
 			return order_rows[row].reason if ordering else help_rows[row].reason
 		Sign.ORDER:
-			return boosts[row]
+			# Un cimelio può dire tre cose insieme: per intero solo sulla voce scelta.
+			if full or not boosts[row].contains("cimelio"):
+				return boosts[row]
+			return "ordine e cimelio" if boosts[row].contains("ordine") else "cimelio"
 	return ""
 
 

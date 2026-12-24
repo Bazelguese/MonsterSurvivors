@@ -267,6 +267,7 @@ music_on_start = false
 [connection signal="threat_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_threat_anchor_changed"]
 [connection signal="orders_offered" from="DuelSystem" to="Ui/DuelHud" method="on_orders_offered"]
 [connection signal="orders_offered" from="DuelSystem" to="DuelStage" method="on_orders_offered"]
+[connection signal="relic_worked" from="DuelSystem" to="Ui/DuelHud" method="on_relic_worked"]
 [connection signal="order_given" from="DuelSystem" to="Ui/DuelHud" method="on_order_given"]
 [connection signal="order_given" from="DuelSystem" to="DuelStage" method="on_order_given"]
 [connection signal="order_given" from="DuelSystem" to="Sounds" method="on_duel_order_given"]

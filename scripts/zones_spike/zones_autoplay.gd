@@ -18,6 +18,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
+@onready var _relics: ZonesRelics = $Main/ZonesRelics
+@onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
@@ -118,7 +120,11 @@ func _ready() -> void:
 	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
 		if active:
 			await _wait(PRIZE_SHOW_SECONDS)
-			await _key(KEY_1))
+			await _key(KEY_1)
+			# Col Seme testardo c'è anche la pagina del segno.
+			await _wait(PRIZE_SHOW_SECONDS)
+			if ($Main/ZonesLairScreen as ZonesLairScreen).is_marking():
+				await _key(KEY_1))
 	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
 	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
 	_moor_horde.place_hit.connect(func(count: int) -> void: _place_hits += count)
@@ -132,6 +138,7 @@ func _ready() -> void:
 		_prize_open = active
 		if active:
 			_choose_prize())
+	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
 	_war.stronghold_freed.connect(_on_freed)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
@@ -292,6 +299,15 @@ func _wanted_prize() -> int:
 			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
 				return k
 	return -1
+
+
+# Il primo dei tre: basta che la partita vada avanti con cimeli diversi.
+func _choose_relic(offers: Array[RelicData]) -> void:
+	_log("cimeli offerti a %.0f s: %s" % [_run_clock, ", ".join(offers.map(func(one: RelicData) -> String: return one.display_name))])
+	while not _relics.offers().is_empty():
+		await _wait(PRIZE_SHOW_SECONDS)
+		if _relic_screen.is_open():
+			await _key(KEY_1)
 
 
 # La scelta: il primo che si può, e la prima mossa.

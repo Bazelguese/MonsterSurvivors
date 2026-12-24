@@ -23,5 +23,11 @@ extends Resource
 ## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere
 ## (la vena degli occhi, mappa delle zone; altrove 1).
 @export var ring_ease: float = 1.0
+## I cimeli presi nella mappa delle zone (DuelRelics), e quello che serve loro: il segno
+## scelto per il boss, le roccaforti libere, le creature dei branchi salvati.
+@export var relics: Array[RelicData] = []
+@export var relic_mark: TypeData
+@export var relic_freed: int = 0
+@export var relic_pack: int = 0
 ## La scena in cui si torna finito il duello (vuoto = quella di gioco).
 @export_file("*.tscn") var back_scene: String = ""

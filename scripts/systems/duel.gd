@@ -204,6 +204,8 @@ signal who_can_act_changed(can_act: PackedByteArray, current: int)
 signal orders_offered(rows: Array[DuelOrders.Row])
 ## Il domatore dà un ordine (target: solo per Soccorri, i+1 = il mostro i).
 ## L'All-Out ha il suo segnale, all_out_incoming.
+## Un cimelio ha appena cambiato qualcosa, e cosa (mappa delle zone).
+signal relic_worked(relic: RelicData, text: String)
 signal order_given(order: DuelOrderData, target: int, element: TypeData)
 ## La scritta dell'ordine che aspetta la sua mossa ("" = nessuno).
 signal order_active_changed(text: String)
@@ -385,6 +387,7 @@ var _help: DuelInterventions
 ## Ordini: i conti, se quello in corso è un ordine, e la voce di Soccorri che
 ## aspetta il bersaglio.
 var _orders: DuelOrders
+var _relics: DuelRelics
 var _ordering: bool = false
 var _pending_order: DuelOrders.Row
 var _helper: int = -1
@@ -447,6 +450,9 @@ func start(setup: DuelSetup) -> void:
 	_lines = DuelLines.new()
 	_moves = DuelMoves.new(self, _states, _lines)
 	_orders = DuelOrders.new(self, setup.tamer_class)
+	_relics = DuelRelics.new(self, setup.relics)
+	_relics.count_notches(setup)
+	_charge = maxf(_charge, _relics.least_charge(_charge_max()))
 	_ordering = false
 	_pending_order = null
 	_lines.start(setup.fighters, config.move_versions)
@@ -479,6 +485,10 @@ func start(setup: DuelSetup) -> void:
 	_ring_missed = false
 	_stand_used = false
 	_spared = false
+	var first_mark: TypeData = _relics.first_mark(setup)
+	if first_mark != null:
+		_mark = first_mark
+		_mark_until_round = _round + 1
 	duel_started.emit(setup, boss)
 	for i: int in _life.size():
 		fighter_life_changed.emit(i, _life[i], _max_life[i])
@@ -505,6 +515,8 @@ func start(setup: DuelSetup) -> void:
 		_stagger = _stagger_max
 		stagger_changed.emit(_stagger, _stagger_max)
 		boss_downed.emit(true)
+	else:
+		_give_notches()
 	# La scena può voler mostrare prima l'entrata del boss.
 	_wait_scene(_begin_player_turn)
 
@@ -676,7 +688,8 @@ func _launch(choice: int, target: int) -> void:
 	var is_move: bool = choice > 0 and choice <= fighter.moves.size()
 	var cost: float = _choice_cost(fighter, choice)
 	# Uno sconto non si consuma su una mossa pagata dall'ordine.
-	if not _orders.pays_for(_version(fighter, choice)):
+	var ordered: bool = _orders.pays_for(_version(fighter, choice))
+	if not ordered and not _relics.pays():
 		_moves.next_discount = 0.0
 	if cost > 0.0:
 		_add_focus(-cost)
@@ -690,6 +703,7 @@ func _launch(choice: int, target: int) -> void:
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
 	if is_move:
 		_moves.repeat_ready = false
+		_repeats += _relics.move_launched(_choice_element(fighter, choice), data, ordered)
 	_wind = _moves.second_wind_until >= _round
 	_free_attack_open = is_move and config.move_versions
 	if choice > fighter.moves.size():
@@ -742,8 +756,10 @@ func _next_in_action() -> void:
 		return
 	if _repeats > 0:
 		_repeats -= 1
+		_relics.repeat_starts(_repeats == 0)
 		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
 		return
+	_relics.move_ended()
 	if _free_attack_comes():
 		_free_attack_open = false
 		_confirm(0, _base_attack.bind(true))
@@ -971,6 +987,7 @@ func _begin_player_turn() -> void:
 		_rise()
 		rises = false
 	_orders.begin_turn()
+	_relics.begin_turn()
 	turn_changed.emit(Side.PLAYER, _round)
 	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
@@ -1105,6 +1122,7 @@ func _offer_or_pass(same: bool = false) -> void:
 # Offre le voci del mostro scelto.
 func _offer() -> void:
 	_state = _State.CHOOSING
+	_relics.open_turn()
 	var fighter: DuelFighter = _setup.fighters[_actor]
 	var names: PackedStringArray = PackedStringArray()
 	var elements: Array[TypeData] = []
@@ -1135,7 +1153,11 @@ func _offer() -> void:
 		reactions.append(reaction.display_name if reaction != null else "")
 		notes.append(_row_note(fighter, choice, cast))
 		roles.append(data.role if data != null else -1)
-		boosts.append(_orders.boost_text(_actor, fighter.moves[choice - 1], data) if data != null else "")
+		var texts: PackedStringArray = PackedStringArray()
+		if data != null:
+			texts.append(_orders.boost_text(_actor, fighter.moves[choice - 1], data))
+			texts.append(_relics.boost_text(data, _orders.pays_for(data)))
+		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
 		aims.append(_aim_of(fighter, choice))
 		closes.append(1 if usable and cast != null and cast.closes else 0)
 	_emit_who_can_act(_actor)
@@ -1194,8 +1216,15 @@ func _announce_strikes(items: Array[DuelMoves.Placed], how: Signal = strikes_inc
 
 # Gli effetti che partono da soli, tutti insieme.
 func _play_lone_effects() -> void:
-	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects():
+	var bite: int = _relics.pack_damage()
+	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects() or bite > 0:
 		lone_moment_started.emit()
+	if bite > 0:
+		hurt_boss(bite)
+		boss_state_damage.emit("il branco", bite)
+		emit_boss_hp()
+		if is_over():
+			return
 	_moves.play_creatures()
 	if is_over():
 		return
@@ -1297,7 +1326,7 @@ func _end_boss_turn() -> void:
 	_round += 1
 	_states.round = _round
 	_emit_states()
-	_add_focus(config.focus_per_turn)
+	_add_focus(_relics.turn_focus(config.focus_per_turn))
 	_begin_player_turn()
 
 
@@ -1867,6 +1896,8 @@ func _fall_if_empty(i: int) -> void:
 	fighter_knocked_out.emit(i)
 	if not _fighter_down.has(0):
 		_end(false)
+		return
+	_relics.monster_fell()
 
 
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
@@ -1925,6 +1956,8 @@ func _choose_intervention(choice: int) -> void:
 func _commit_help(plan: DuelInterventions.Plan) -> void:
 	_state = _State.WAITING
 	_helper = -1
+	if plan.fighter >= 0:
+		_relics.intervened()
 	_help.commit(plan)
 	_emit_interveners()
 	intervention_confirmed.emit(plan.fighter, plan.choice, plan.data.style if plan.data != null else -1, plan.element, _target + 1)
@@ -2045,6 +2078,9 @@ func _break_shield(target: int) -> void:
 # full: quanto farebbe il colpo; lo fermano prima lo scudo che assorbe, poi le barriere.
 func _land_hit(hit: int, full: int) -> void:
 	var target: int = _target + 1
+	if target == 0 and full > 0:
+		full = roundi(full * _relics.cushion())
+		_relics.cushion_used()
 	var damage: int = _moves.absorb(_help.absorb(target, full))
 	if is_over():
 		return
@@ -2676,6 +2712,15 @@ func _rise() -> void:
 	_stagger_max += boss.stagger_growth
 	boss_downed.emit(false)
 	stagger_changed.emit(_stagger, _stagger_max)
+	_give_notches()
+
+
+# Stendardo rubato: qualche colpo di Squilibrio già fatto.
+func _give_notches() -> void:
+	var notches: int = _relics.take_notches(_stagger_max)
+	if notches > 0:
+		_stagger = notches
+		stagger_changed.emit(_stagger, _stagger_max)
 
 
 # --- Segni e reazioni ---
@@ -2688,10 +2733,13 @@ func _mark_or_react(element: TypeData, is_move: bool) -> void:
 	if reaction == null:
 		_set_mark(element)
 		return
-	var damage: int = roundi(config.reaction_damage * _side_multiplier())
+	var damage: int = roundi(config.reaction_damage * _side_multiplier() * _relics.reaction_times())
 	hurt_boss(damage)
 	_mark = null
-	mark_changed.emit(_mark)
+	if _relics.keeps_mark():
+		_set_mark(element)
+	else:
+		mark_changed.emit(_mark)
 	var effect: DuelReactionRule.Effect = _reaction_effect(reaction)
 	match effect:
 		DuelReactionRule.Effect.VULNERABLE:
@@ -2756,7 +2804,7 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	if choice == 0 or _is_dig(fighter, choice):
 		return 0.0
 	var data: DuelMoveData = _version(fighter, choice)
-	if _orders.pays_for(data):
+	if _orders.pays_for(data) or _relics.pays():
 		return 0.0
 	var cost: float = config.move_focus_cost
 	if data != null and data.weight < config.weight_costs.size():

@@ -1,6 +1,6 @@
 # La brughiera del temporale: progetto della prova
 
-*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **Prova 1 approvata da Davide il 2026-12-23 ("Comincia la prova 1"), con l'eccezione alla fase 3; le prove 2 e 3 si approvano dopo.** **La prova 1 è finita e unita; la prova 2 è approvata un pezzo alla volta (Davide, 2026-12-23): fatti "Gli altri 5 luoghi" (C1), "La cosa speciale di ogni luogo" (C2, 2026-12-24) "Il gigante nella tana" (C3, 2026-12-24) e "Le quattro attività" (C4, 2026-12-24: branco, élite vagante, vena, pietra; sono 12 per partita finché gli altri quattro tipi non ci sono).** Aspettava la mappa 3D del canyon (`docs/PIANO_CANYON.md`): dal 2026-12-23 anche il passo K2, quello che serviva, è fatto (sezione 7, "A che punto è il canyon"). Tutti i numeri sono segnaposto. L'aspetto è in `docs/PIANO_BRUGHIERA.md` (tre aspetti in sequenza, scelto da Davide). Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
+*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **Prova 1 approvata da Davide il 2026-12-23 ("Comincia la prova 1"), con l'eccezione alla fase 3; le prove 2 e 3 si approvano dopo.** **La prova 1 è finita e unita; la prova 2 è approvata un pezzo alla volta (Davide, 2026-12-23): fatti "Gli altri 5 luoghi" (C1), "La cosa speciale di ogni luogo" (C2, 2026-12-24) "Il gigante nella tana" (C3, 2026-12-24), "I cimeli" (C5, 2026-12-24: 14, tutti tranne il Parafulmine) e "Le quattro attività" (C4, 2026-12-24: branco, élite vagante, vena, pietra; sono 12 per partita finché gli altri quattro tipi non ci sono).** Aspettava la mappa 3D del canyon (`docs/PIANO_CANYON.md`): dal 2026-12-23 anche il passo K2, quello che serviva, è fatto (sezione 7, "A che punto è il canyon"). Tutti i numeri sono segnaposto. L'aspetto è in `docs/PIANO_BRUGHIERA.md` (tre aspetti in sequenza, scelto da Davide). Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
 
 **Deciso da Davide:**
 - nella tana entra il giocatore, quando vuole;
@@ -143,12 +143,14 @@ Le prime tre e la quinta sono provate nella pagina con 20.000 sorteggi: mai viol
 | Squadra | Fischietto d'osso | Chi entra dalla riserva lancia subito una tecnica gratis | Il primo che agisce usa una mossa gratis |
 | Squadra | Sedia vuota | Con un posto libero in campo gli altri fanno +40% | Vale anche con un KO |
 | Squadra | Campanella | Dopo un KO gli altri hanno subito pronte le tecniche | Dopo un KO la mossa seguente è gratis |
-| Domatore | Sella di nuvola | Il mostro cavalcato continua ad attaccare | La prima schivata del giro vale una parata |
-| Domatore | Bastone del pastore | Finché il domatore è fermo, attacchi 40% più rapidi | Dopo una parata, la mossa seguente fa +40% |
+| Domatore | Sella di nuvola | Il mostro cavalcato continua ad attaccare | Il primo colpo preso in ogni turno del boss fa metà danno *(proposta di Claude: la schivata a tempo non c'è più)* |
+| Domatore | Bastone del pastore | Finché il domatore è fermo, attacchi 40% più rapidi | Dopo un intervento, la prima mossa del giro seguente fa +40% *(deciso da Davide il 2026-12-24)* |
 | Domatore | Stivali del viandante | Correre carica l'All-Out | L'All-Out parte carico a metà |
 | Eserciti | Stendardo rubato | Ogni 100 battuti, un'onda manda a terra chi circonda | Un colpo di Squilibrio ogni due roccaforti libere |
 | Eserciti | Corno d'ambra | I branchi salvati restano fino al boss | Il branco colpisce a ogni giro |
-| Eserciti | Parafulmine | I fulmini seguono il domatore e colpiscono solo i nemici | Un fulmine sul boss ogni due giri |
+| Eserciti | Parafulmine | I fulmini seguono il domatore e colpiscono solo i nemici | Un fulmine sul boss ogni due giri *(aspetta il temporale, prova 3)* |
+
+*Fatti il 2026-12-24 (C5). Con due mostri nel duello bastano due mosse o due elementi. Le altre scelte di Claude: `docs/superpowers/plans/2026-12-24-brughiera-c5.md`.*
 
 **Gli eventi.** Tre a partita, uno per atto: un'occasione attorno a 5:00, una minaccia attorno a 10:00, un grande momento attorno a 15:00. I 14 eventi, le vene, il quarto di mappa che cambia e la ricerca sono in **`docs/PIANO_EVENTI.md`**.
 

@@ -18,6 +18,7 @@ signal start_drawn(at: Vector2)
 @export var only_places: PackedInt32Array = PackedInt32Array()
 ## Solo per le prove che parlano d'altro: niente attività.
 @export var with_errands: bool = true
+@export var with_relics: bool = true
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -105,6 +106,8 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		places.append(place)
 	drawn.strongholds = places
 	drawn.errands = _errands(drawn, guardians) if with_errands else ([] as Array[ZonesErrandData])
+	if not with_relics:
+		drawn.relics = []
 	return drawn
 
 

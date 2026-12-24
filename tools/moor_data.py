@@ -212,11 +212,50 @@ field = {field}
 spread = {spread}
 notice = {notice}
 """)
+RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misura, misura nel duello, quanti, raggio, secondi (docs/PIANO_ZONE.md, sezione 3)
+    ("hourglass", 0, 0, "Clessidra crepata", "0.98, 0.78, 0.36", "La prima mossa di ogni Focus è gratis, ma il Focus non si ricarica più da solo.", "La prima mossa di ogni giro è gratis, ma non arriva Focus a inizio giro.", 0, 0, 0, 0, 0),
+    ("comet", 1, 0, "Coda di cometa", "0.55, 0.8, 1", "La terza mossa di una raffica, se colpisce, si ripete a metà danno.", "La terza mossa del giro si ripete a metà danno. In due mostri, la seconda.", 0.5, 0.5, 3, 0, 0.5),
+    ("strings", 2, 0, "Tre corde", "0.8, 0.62, 1", "Una raffica con tre elementi diversi ridà 30 Focus.", "Un giro con tre elementi diversi ridà 15 Focus. In due mostri ne bastano due.", 30, 15, 3, 0, 0),
+    ("mortar", 3, 1, "Mortaio d'ossidiana", "0.62, 0.5, 0.78", "Dopo una reazione resta il segno del secondo elemento, pronto per un'altra.", "Dopo una reazione il boss tiene il segno del secondo elemento.", 0, 0, 0, 0, 0),
+    ("glass", 4, 1, "Vetro di fulmine", "0.6, 0.95, 0.95", "La prima reazione dopo ogni Focus scoppia due volte.", "La prima reazione di ogni giro scoppia due volte.", 0, 2, 0, 2.5, 0.4),
+    ("seed", 5, 1, "Seme testardo", "0.62, 0.9, 0.42", "Chi cade con un segno addosso lo passa ai tre nemici più vicini.", "Il boss comincia col segno che scegli tu, all'entrata della tana.", 0, 0, 3, 5, 0),
+    ("whistle", 6, 2, "Fischietto d'osso", "0.95, 0.9, 0.78", "Chi entra dalla riserva lancia subito una sua mossa, gratis.", "La prima mossa del duello è gratis.", 0, 0, 0, 0, 0),
+    ("chair", 7, 2, "Sedia vuota", "0.86, 0.58, 0.36", "Con un mostro a terra, o un posto libero in campo, gli altri fanno il 40% di danno in più.", "Con un mostro a terra, gli altri fanno il 40% di danno in più.", 0.4, 0.4, 0, 0, 0),
+    ("bell", 8, 2, "Campanella", "1, 0.84, 0.4", "Quando un mostro va a terra, gli altri hanno subito pronte tutte le mosse.", "Quando un mostro va a terra, la mossa seguente è gratis.", 0, 0, 0, 0, 0),
+    ("saddle", 9, 3, "Sella di nuvola", "0.78, 0.88, 1", "Il mostro che cavalchi continua ad attaccare.", "Il primo colpo che prendi in ogni turno del boss fa metà danno.", 0, 0.5, 0, 0, 0),
+    ("staff", 10, 3, "Bastone del pastore", "0.8, 0.68, 0.42", "Quando stai fermo, i mostri attaccano il 40% più in fretta.", "Dopo un intervento, la prima mossa del giro seguente fa il 40% di danno in più.", 0.4, 0.4, 0, 0, 0.25),
+    ("boots", 11, 3, "Stivali del viandante", "0.9, 0.5, 0.34", "Correre carica l'All-Out, a piedi e in sella.", "L'All-Out parte carico almeno a metà.", 0.12, 0.5, 0, 0, 0),
+    ("banner", 12, 4, "Stendardo rubato", "0.92, 0.36, 0.5", "Ogni 100 nemici battuti, un'onda manda a terra chi ti circonda.", "Quando il boss si rialza la prima volta ha già un colpo di Squilibrio ogni due roccaforti libere.", 0, 2, 100, 5.5, 0),
+    ("horn", 13, 4, "Corno d'ambra", "1, 0.7, 0.26", "I branchi che hai salvato restano con te fino al boss.", "Il branco morde il boss a ogni giro.", 0, 4, 0, 0, 0),
+]
+for name, kind, family, label, color, sentence, duel, amount, duel_amount, count, radius, seconds in RELICS:
+    open(f"data/zones_spike/relic_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+family = {family}
+display_name = "{label}"
+color = Color({color}, 1)
+picture = ExtResource("2")
+sentence = "{sentence}"
+duel_sentence = "{duel}"
+amount = {float(amount)}
+duel_amount = {float(duel_amount)}
+count = {count}
+radius = {float(radius)}
+seconds = {float(seconds)}
+""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
+relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
 errands = ", ".join(f'ExtResource("e{k}")' for k in range(len(ERRANDS)))
 guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
 prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
@@ -229,6 +268,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
@@ -243,6 +283,7 @@ lair_radius = {LAIR_RADIUS}
 boss = ExtResource("boss")
 guardians = Array[ExtResource("3")]([{guards}])
 prizes = Array[ExtResource("4")]([{prizes}])
+relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
 pack_bite = ExtResource("bite")

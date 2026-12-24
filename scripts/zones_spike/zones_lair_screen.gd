@@ -8,9 +8,12 @@ extends CanvasLayer
 signal entered
 signal left
 signal choice_changed(added: bool)
+## Seme testardo: il segno con cui il boss comincia il duello.
+signal mark_chosen(element: TypeData)
 
 @export var config: ZonesConfig
 @export var corruption: CorruptionConfig
+@export var chart: TypeChart
 
 const CARDS_AT: Vector2 = Vector2(-230.0, 250.0)
 const CARD_WIDTH: float = 1040.0
@@ -36,6 +39,11 @@ var _open_seconds: float = -1.0
 var _heart: float = 1.0
 var _eyes: bool = false
 var _sentences: PackedStringArray = PackedStringArray()
+# Seme testardo: gli elementi fra cui scegliere, e se la pagina aperta è quella.
+var _seeds: Array[TypeData] = []
+var _marking: bool = false
+# I numeri dell'ultima conferma, per tornarci.
+var _asked: Array = []
 
 
 func _ready() -> void:
@@ -51,7 +59,7 @@ func _ready() -> void:
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cards.resized.connect(_place)
 	_back = ChoiceMini.new()
-	_back.pressed.connect(func() -> void: _pick(1))
+	_back.pressed.connect(_go_back)
 	_screen.add_child(_back)
 	_screen.visible = false
 
@@ -77,6 +85,14 @@ func _input(event: InputEvent) -> void:
 			_pick(k)
 			return
 	if event.is_action_pressed(&"pact_back"):
+		_go_back()
+
+
+# Dal segno si torna alla conferma, dalla conferma alla mappa.
+func _go_back() -> void:
+	if _marking:
+		on_confirm_offered.callv(_asked)
+	else:
 		_pick(1)
 
 
@@ -102,12 +118,53 @@ func on_eyes_broken(_ease_more: float) -> void:
 	_eyes = true
 
 
-## Da ZonesLair.
-func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int) -> void:
+## Da ZonesRelics: col Seme testardo, gli elementi della squadra in campo.
+func on_seed_elements_changed(elements: Array[TypeData]) -> void:
+	_seeds = elements
+
+
+## Vero se si sta scegliendo il segno (per le prove).
+func is_marking() -> bool:
+	return is_open() and _marking
+
+
+func _clear() -> void:
 	for ribbon: ChoiceRibbon in _ribbons:
 		_cards.remove_child(ribbon)
 		ribbon.queue_free()
 	_ribbons.clear()
+
+
+# Seme testardo: prima di scendere, il segno che il boss avrà addosso.
+func _offer_marks() -> void:
+	_marking = true
+	_clear()
+	_sentences = PackedStringArray()
+	for k: int in _seeds.size():
+		var what: ChoiceFacts = ChoiceFacts.new()
+		what.tag = "Seme testardo"
+		what.who = "Segno sul boss"
+		what.title = _seeds[k].display_name
+		var found: PackedStringArray = PackedStringArray()
+		for reaction: ReactionData in chart.reactions:
+			var other: TypeData = reaction.element_b if reaction.element_a == _seeds[k] else (reaction.element_a if reaction.element_b == _seeds[k] else null)
+			if other != null and _seeds.has(other):
+				found.append("%s con %s" % [reaction.display_name, other.display_name])
+		what.sentence = "In squadra: %s." % ", ".join(found) if not found.is_empty() else "Nessun altro in campo reagisce con questo segno."
+		_sentences.append("Il boss comincia il duello col segno %s." % _seeds[k].display_name)
+		_add(k, _seeds[k].color, what, true)
+	_header.announce("Che segno gli lasci?", "Clic o tasti 1-%d" % _seeds.size(), true, ChoiceHeader.NORMAL_SIZE, 190.0)
+	_back.setup("Esc", "Indietro")
+	_open_seconds = 0.0
+	_place()
+	_light(0)
+
+
+## Da ZonesLair.
+func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int) -> void:
+	_asked = [life, damage, standing, prizes_left]
+	_marking = false
+	_clear()
 	var enter: ChoiceFacts = ChoiceFacts.new()
 	enter.tag = "Non si torna indietro"
 	enter.who = "Boss adesso"
@@ -149,8 +206,9 @@ static func _left_behind(standing: int, prizes_left: int) -> String:
 	return "Niente da prendere là fuori: è il momento." if parts.is_empty() else "Lasci indietro %s." % " e ".join(parts)
 
 
-func _add(index: int, color: Color, what: ChoiceFacts) -> void:
+func _add(index: int, color: Color, what: ChoiceFacts, low: bool = false) -> void:
 	var ribbon: ChoiceRibbon = ChoiceRibbon.new()
+	ribbon.compact = low
 	ribbon.ribbon_width = CARD_WIDTH
 	ribbon.setup(str(index + 1), color, null, what, index * STAGGER)
 	ribbon.pressed.connect(func() -> void: _pick(index))
@@ -178,6 +236,13 @@ func _light(index: int, restart: bool = false) -> void:
 
 func _pick(index: int) -> void:
 	if not is_open() or _open_seconds < ACCEPT_DELAY:
+		return
+	if _marking:
+		mark_chosen.emit(_seeds[index])
+		index = 0
+	elif index == 0 and _seeds.size() > 1:
+		choice_changed.emit(true)
+		_offer_marks()
 		return
 	_open_seconds = -1.0
 	_screen.visible = false

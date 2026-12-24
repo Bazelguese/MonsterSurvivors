@@ -210,6 +210,15 @@ extends Resource
 ## Chi si disperde sparisce a questa distanza dal domatore.
 @export var scatter_distance: float = 45.0
 
+@export_group("Cimeli")
+## Tutti quelli che possono uscire (data/zones_spike/relic_*.tres), e fra quanti si sceglie.
+@export var relics: Array[RelicData] = []
+@export var relic_choices: int = 3
+## Quanti della stessa famiglia possono uscire insieme.
+@export var relic_same_family: int = 2
+## Dopo quanto dal patto si apre la scelta.
+@export var relic_delay: float = 0.8
+
 @export_group("Sella")
 @export var mount_seconds: float = 0.5
 ## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).

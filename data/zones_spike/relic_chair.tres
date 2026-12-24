@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/chair.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 7
+family = 2
+display_name = "Sedia vuota"
+color = Color(0.86, 0.58, 0.36, 1)
+picture = ExtResource("2")
+sentence = "Con un mostro a terra, o un posto libero in campo, gli altri fanno il 40% di danno in più."
+duel_sentence = "Con un mostro a terra, gli altri fanno il 40% di danno in più."
+amount = 0.4
+duel_amount = 0.4
+count = 0
+radius = 0.0
+seconds = 0.0
