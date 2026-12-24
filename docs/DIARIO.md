@@ -4456,6 +4456,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-24 — Il round del duello e le tre classi: progetto scritto, da approvare
 
 - Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
-- Riletto con Davide per capire se è profondo e ampliabile: col Cacciatore un mostro può agire due volte a round (deciso da lui), perché con 2 mostri e 3 azioni non c'era niente da scegliere. Nel progetto, come passi successivi proposti: pochi tipi di apertura comuni quando si rifanno le mosse, e boss che rompono l'abitudine.
+- Riletto con Davide per capire se è profondo e ampliabile. Provata e scartata da lui l'idea che col Cacciatore un mostro agisca due volte: ogni mostro agisce una volta a round con tutte le classi, e la terza azione del Cacciatore è per il domatore. Nel progetto, come passi successivi proposti: pochi tipi di apertura comuni quando si rifanno le mosse, e boss che rompono l'abitudine.
 - Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Nessun codice cambiato**, e `DESIGN.md` si aggiorna solo col suo ok.
 - Aperto: l'ok di Davide; la reazione del domatore (si vede più avanti, detto da lui); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
