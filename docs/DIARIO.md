@@ -4543,3 +4543,18 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
 - **Prove**: gruppi nuovi `quarter_bloom` (13), `quarter_fire` (14), `quarter_flood` (7), `quarter_infested` (10), foto 80-83; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, reazioni, tecniche delle linee, reclutamento, gemme, evocazioni e una partita automatica normale.
 - Aperto: il giudizio di Davide (il fuoco regala troppo? dà fastidio? i 200 nemici in più della ginestra valgono i fiori?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — Canyon, K3b: la telecamera sopra le rocce e le sagome
+
+- **Fatto tutto il passo K3b** (piano approvato da Davide lo stesso giorno), in sette compiti, ognuno col suo revisore. Si prova dal gioco: tasto N nella schermata della squadra. **Davide non l'ha ancora provato.**
+- **La telecamera non entra più nelle pietre** (solo nel canyon). Accanto a una roccia si alza quanto basta e si inclina di più, così il mostro resta dov'era sullo schermo. Nella foto con la parete, prima l'occhio passava a 0,16 dalla cima della pietra, che riempiva lo schermo; adesso sta a 1,5 e si vede il mostro. Mira e raffica non guardano oltre il bordo.
+- **Il forno scrive una tabella in più**, il "pavimento dell'occhio": l'altezza di terreno e rocce con uno scivolo dolce attorno, così la telecamera sale e scende senza gradini. Il contorno del canyon è identico. I controlli del forno sono 24.
+- **Le sagome**: domatore e mostri della squadra, nel pezzo coperto da terreno o rocce, si vedono come forma chiara. Chi sta davanti alla pietra non si tinge. Non ce l'hanno le creature evocate (deciso da Davide) né, per ora, i nemici (K4).
+- **Trovato e corretto strada facendo**: un mostro a terra faceva uscire dal terreno la sagoma della sua metà sepolta.
+- **Su tutte le mappe, il mouse mentre la telecamera torna** da raffica, Focus o mira non la porta più oltre la vista a cui sta tornando. Misurato col colpo di mouse più forte: in su prima scendeva fino a 23 gradi, ora si ferma a 35; in giù saliva fino a 62, ora si ferma a 50. **Deciso da Davide**: il verso in basso col piano ("si toglie"), quello in alto dopo ("Togli anche quello").
+- **Su tutte le mappe, il Focus riaperto subito dopo una raffica** ora va sul mostro scelto, dopo aver finito di guardare l'ultimo colpo (al più poco meno di mezzo secondo).
+- **Quanto costa** (su questa macchina, che non ha una scheda video): telecamera, con chi la ascolta, da 0,132 a 0,140 millesimi di secondo a fotogramma (media di tre partite automatiche di un minuto, con e senza la mappa; il suo conto da solo, da 11 a 15 milionesimi); sagome, stessa partita con circa 190 nemici a blocchi di 20 fotogrammi con e senza, da 315 a 321 millesimi in media, il 2% in più. Gli fps veri li dice Davide: le tre misure da fare sono in fondo al documento delle scelte.
+- **Prove**: @@TESTDIARY@@
+- Una prova che misura il tempo vero (`test_map_obstacles`, "walked: col contorno infittito") è fallita una volta mentre la macchina faceva altro; @@RETIME@@
+- Scelte di Claude, quelle da decidere e come provarla: `docs/superpowers/plans/2026-12-24-canyon-k3b-scelte-di-claude.md`.
+- **Resta aperto**: il giudizio di Davide giocando (sagome da vicino, telecamera che si alza, attesa del Focus riaperto), gli fps con le sagome sul suo PC, e quello che mancava da K3a (salto dei mostri, distanze, le tre domande). I controlli delle sagome nel canyon vanno divisi in gruppi prima di K4: la prova intera dura @@CANMIN@@ minuti. Nel canyon non si è trovato un posto in cui la telecamera si alza da sola mentre qualcuno sta davanti alla pietra: in tre controlli è alzata a mano.
