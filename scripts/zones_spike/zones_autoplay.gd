@@ -120,6 +120,11 @@ var _gift_levels: int = 0
 var _event_only: int = -1
 var _deal_wait: float = 0.0
 var _event_count: int = 0
+# Gli scatti (--frames): quando è cominciato il fotogramma, quanti nodi c'erano, le durate di tutti.
+var _frame_from: int = 0
+var _frame_nodes: int = 0
+var _frame_times: PackedFloat32Array = PackedFloat32Array()
+const SLOW_FRAME_MS: float = 16.0
 
 
 func _enter_tree() -> void:
@@ -149,6 +154,8 @@ func _ready() -> void:
 		elif arg == "--sleepy":
 			# Come se la vena del sonno fosse già spezzata.
 			_sleepy = true
+		elif arg == "--frames":
+			get_tree().process_frame.connect(_watch_frame)
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
 		elif arg.begins_with("--surface="):
@@ -669,3 +676,20 @@ func _aim_screen_point(slot: int) -> Vector2:
 	_aim_note = "sulla zampa"
 	var on_screen: Vector2 = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, paw))
 	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
+
+
+# Quanto è durato davvero ogni fotogramma (solo i conti: senza schermo non si disegna).
+func _watch_frame() -> void:
+	var now: int = Time.get_ticks_usec()
+	var nodes: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	if _frame_from > 0:
+		var took: float = (now - _frame_from) / 1000.0
+		_frame_times.append(took)
+		if took > SLOW_FRAME_MS:
+			print("SCATTO  %.1f ms a %.1f s: nemici %d, nodi %+d (%d)" % [took, _run_clock, _enemy_count, nodes - _frame_nodes, nodes])
+		if _frame_times.size() % 3000 == 0:
+			var sorted: PackedFloat32Array = _frame_times.duplicate()
+			sorted.sort()
+			print("FOTOGRAMMI  %d: metà sotto %.1f ms, 99 su 100 sotto %.1f, il peggiore %.1f" % [sorted.size(), sorted[sorted.size() / 2], sorted[sorted.size() * 99 / 100], sorted[-1]])
+	_frame_from = now
+	_frame_nodes = nodes

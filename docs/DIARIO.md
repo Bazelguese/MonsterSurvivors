@@ -4579,3 +4579,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: gruppi nuovi `gaits` (20) e `road` (17), foto 100-108; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
 - **Misurato**: attraversando un gruppo di 70 nemici la talpa ne travolge 41, gli altri 24.
 - Aperto: il giudizio di Davide (le otto andature si sentono? il tasso è troppo comodo? la strada verde piace?). Del progetto della strada manca solo la musica che sale con lo slancio. Il boss a sorteggio, e le roccaforti che lo svelano, aspettano almeno tre boss.
+
+## 2026-12-24 — La brughiera piace; gli scatti
+
+- **Giudizio di Davide:** "Ho provato la brughiera e mi piace, per la musica al momento non mi interessa". Alle domande a scelta: la brughiera "Diventa la partita vera" (piano da approvare in `docs/PIANO_PARTITA_VERA.md`), sul suo PC "Scatta ogni tanto", e il lavoro dopo è "Altri due boss".
+- **Due cause trovate e tolte.** 1) La scheda video prepara ogni effetto la prima volta che lo mostra, e il gioco si ferma lì: qui, da installazione nuova, 440 e 206 ms in piena partita, spariti alla seconda. Ora si preparano tutti mentre si sceglie la squadra (`ShaderWarmup`, elenco in `data/config/shader_warmup.tres`): la prima volta dopo un aggiornamento quella schermata può andare a scatti per qualche secondo. 2) Le scritte misuravano ogni lettera da capo a ogni fotogramma, e nel Focus costava quanto l'orda: ora si misura una volta sola.
+- **Misurato** (partita automatica, stesso codice, 9000 fotogrammi, solo i conti): fotogrammi sopra i 16 ms da circa 115 a 43; 99 su 100 sotto 13,7 ms (erano 15,8).
+- **Non misurato:** il PC di Davide. Se scatta ancora serve sapere quando.
+- **Prove:** `test_shader_warmup.tscn` (6 controlli con lo schermo finto, 5 senza); `--frames` nella partita automatica della brughiera scrive ogni fotogramma lento e quando capita. Rilanciate le prove delle schermate.

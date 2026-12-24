@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/reserve_strip.tscn" id="reserve_strip"]
 [ext_resource type="PackedScene" path="res://scenes/barrier_view.tscn" id="barrier_view"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="Script" path="res://scripts/systems/shader_warmup.gd" id="warmup"]
+[ext_resource type="Resource" path="res://data/config/shader_warmup.tres" id="warmup_data"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
@@ -185,6 +187,10 @@ links_config = ExtResource("links")
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
 links_config = ExtResource("links")
+
+[node name="ShaderWarmup" type="Node" parent="."]
+script = ExtResource("warmup")
+config = ExtResource("warmup_data")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 terrain = ExtResource("hills")
