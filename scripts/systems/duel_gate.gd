@@ -56,6 +56,15 @@ var _line_shares: Dictionary = {}
 var _field: PackedInt32Array = PackedInt32Array()
 
 
+# Chi del campo è andato via da solo (i passaggi della brughiera): per il duello c'è.
+var _away: int = -1
+
+
+## Da ZonesPassages (-1 = nessuno).
+func on_away_changed(monster: int) -> void:
+	_away = monster
+
+
 ## Da collegare al segnale field_changed della riserva.
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
 	_field = field
@@ -263,7 +272,9 @@ func on_boss_requested(_elapsed: float) -> void:
 func snapshot() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	var fighters: Array[DuelFighter] = []
-	var team: PackedInt32Array = _field
+	var team: PackedInt32Array = _field.duplicate()
+	if _away >= 0 and not team.has(_away):
+		team.append(_away)
 	if team.is_empty():
 		team = PackedInt32Array(range(_monsters.size()))
 	for i: int in team:

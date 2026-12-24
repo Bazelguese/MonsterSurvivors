@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ZonesPassageData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+display_name = "Sporgenza"
+color = Color(0.65, 0.95, 0.95, 1)
+who = "Ci arriva chi vola o galleggia: colibrì, medusa cresciuta"
+short_who = "Chi vola"
+call = "C'è una sporgenza"
+from_stage = 0
+to_stage = 2
+needs_wings = true
+always = Array[ExtResource("2")]([])
+guards = 0

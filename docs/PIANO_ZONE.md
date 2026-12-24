@@ -78,7 +78,7 @@ Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorar
 
 **Gli ostacoli** *(idea di Davide, 2026-12-22)*. Ogni roccaforte ha dentro un ostacolo della corruzione. Un mostro dell'elemento giusto lo distrugge: l'arena cambia per tutta la battaglia e i nemici hanno il 25% di vita in meno. Senza, si combatte a vita piena. Tutto in **`docs/PIANO_OSTACOLI.md`**.
 
-**"Vai tu!"** Un mostro entra da solo in un passaggio e torna dopo 15 secondi col premio. Dalla riserva non costa niente, dal campo si combatte con uno in meno.
+**"Vai tu!"** Un mostro entra da solo in un passaggio e torna dopo 15 secondi col premio. Dalla riserva non costa niente, dal campo si combatte con uno in meno. Costruito il 2026-12-24 (D9): parte prima chi è in riserva, e se gli altri in campo cadono tutti chi è via torna di corsa, senza premio (decisioni di Davide).
 
 **Il temporale** attraversa la mappa in dieci minuti e torna indietro. Sotto le nuvole cadono fulmini segnati a terra, che colpiscono anche i nemici, e l'esperienza vale doppio.
 

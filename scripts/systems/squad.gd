@@ -2246,14 +2246,16 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 	if not _is_set_up or before.is_empty():
 		return
 	var changed: bool = false
-	for place: int in mini(field.size(), before.size()):
-		if before[place] != field[place]:
-			_enter_field(field[place], _leave_field(before[place]))
+	var comes: Array = Array(field).filter(func(monster: int) -> bool: return not before.has(monster))
+	for leaving: int in before:
+		if not field.has(leaving):
+			var at: Vector2 = _leave_field(leaving)
+			if not comes.is_empty():
+				_enter_field(comes.pop_front(), at)
 			changed = true
-	# Un posto in più (premio della brughiera): chi era in riserva compare accanto
-	# al domatore; un reclutato appena arrivato aspetta il suo élite, come sempre.
-	for place: int in range(before.size(), field.size()):
-		var entering: int = field[place]
+	# Uno in più (un posto nuovo, o chi era andato via da solo) compare accanto al
+	# domatore; un reclutato appena arrivato aspetta il suo élite, come sempre.
+	for entering: int in comes:
 		if entering == _joining:
 			_arriving[entering] = 1
 			_arrive_left[entering] = config.recruit_arrival_max_seconds if config != null else 0.0

@@ -151,6 +151,23 @@ extends Resource
 @export var stone_radius: float = 14.0
 @export var stone_damage: float = 25.0
 
+@export_group("Passaggi")
+## I tipi (data/zones_spike/passage_*.tres). Da quanto vicino si manda un mostro, quanti secondi
+## di gioco sta via, e quanto corre per arrivarci.
+@export var passage_kinds: Array[ZonesPassageData] = []
+@export var passage_reach: float = 5.0
+@export var passage_seconds: float = 15.0
+@export var passage_run: float = 9.0
+## Il masso: dopo quanti secondi parte, quanto corre, quanto lontano arriva, quanto è largo,
+## quanto fa ai nemici e quanto li alza; e a che distanza stanno quelli che ci sono sotto.
+@export var boulder_wait: float = 2.5
+@export var boulder_speed: float = 15.0
+@export var boulder_far: float = 34.0
+@export var boulder_width: float = 2.8
+@export var boulder_damage: float = 14.0
+@export var boulder_lift: float = 1.0
+@export var boulder_guards_at: float = 17.0
+
 @export_group("Ostacoli")
 ## I tipi fra cui si sorteggia (data/zones_spike/obstacle_*.tres).
 @export var obstacle_kinds: Array[ZonesObstacleData] = []

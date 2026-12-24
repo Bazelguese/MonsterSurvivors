@@ -3,7 +3,7 @@ extends Resource
 ## Un'attività sparsa per la brughiera (docs/PIANO_ZONE.md, pezzo C4). I file sono in
 ## data/zones_spike/errand_*.tres; ZonesDraw ne fa le copie della partita, coi campi in fondo.
 
-enum Kind { PACK, ELITE, VEIN, STONE }
+enum Kind { PACK, ELITE, VEIN, STONE, PASSAGE }
 enum Vein { HEART, EYES, SHELL, RAGE, SLEEP }
 
 ## Come si chiama ogni vena, e cosa perde il boss (docs/PIANO_EVENTI.md, sezione 4).
@@ -12,7 +12,11 @@ const VEIN_TITLES: PackedStringArray = ["Vena del cuore", "Vena degli occhi", "V
 const VEIN_GIFTS: PackedStringArray = ["Il boss perde vita", "I colpi del boss avvisano più a lungo", "Il boss non resiste più %s",
 		"Sotto metà vita il boss non attacca di più", "Il boss dorme di più: nella tana e nel duello"]
 ## Cosa si aggiunge al premio quando vale doppio.
-const DOUBLE_GIFTS: PackedStringArray = ["Il doppio delle creature", "e un livello a tutta la squadra", "e perde anche vita", "due volte"]
+const DOUBLE_GIFTS: PackedStringArray = ["Il doppio delle creature", "e un livello a tutta la squadra", "e perde anche vita", "due volte", "e un livello a tutta la squadra"]
+## Cosa riporta chi va in un passaggio.
+enum Gift { CURE, CARD, MOVE }
+const GIFT_NAMES: PackedStringArray = ["Una cura per tutti", "Una carta a scelta", "Una mossa scordata, o una carta"]
+const GIFT_SHORT: PackedStringArray = ["cura", "carta", "mossa"]
 
 @export var kind: Kind = Kind.PACK
 @export var display_name: String = ""
@@ -42,6 +46,9 @@ const DOUBLE_GIFTS: PackedStringArray = ["Il doppio delle creature", "e un livel
 @export var vein: Vein = Vein.HEART
 ## Vena del guscio: l'elemento a cui il boss smette di resistere.
 @export var shell: TypeData
+## Un passaggio: quale, e cosa c'è dentro.
+@export var passage: ZonesPassageData
+@export var hidden: Gift = Gift.CURE
 ## È nel quarto infestato: il premio vale doppio.
 @export var is_double: bool = false
 
@@ -69,7 +76,7 @@ func gift() -> String:
 func _gift() -> String:
 	if kind == Kind.VEIN:
 		return VEIN_GIFTS[vein] % shell.to_name() if vein == Vein.SHELL else VEIN_GIFTS[vein]
-	return reward
+	return reward if passage == null else GIFT_NAMES[hidden]
 
 
 ## Il nome corto di una vena: "cuore", "guscio (Metallo)".
@@ -114,4 +121,6 @@ func _parts() -> Array[PackedVector2Array]:
 		Kind.VEIN:
 			return [PackedVector2Array([Vector2(-0.12, -0.5), Vector2(0.14, -0.5), Vector2(0.02, -0.12), Vector2(0.44, 0.1), Vector2(0.4, 0.3), Vector2(0.08, 0.14), Vector2(0.14, 0.5),
 					Vector2(-0.12, 0.5), Vector2(-0.12, 0.12), Vector2(-0.44, 0.34), Vector2(-0.46, 0.12), Vector2(-0.18, -0.12)])]
+	if kind == Kind.PASSAGE:
+		return (passage if passage != null else ZonesPassageData.new()).parts()
 	return [PackedVector2Array([Vector2(-0.1, -0.52), Vector2(0.2, -0.36), Vector2(0.3, 0.46), Vector2(-0.32, 0.46), Vector2(-0.26, -0.3)])]

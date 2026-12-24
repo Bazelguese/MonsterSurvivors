@@ -45,6 +45,9 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_hud.gd" id="s_obstacle_hud"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_view.gd" id="s_obstacle_view"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_obstacle.tres" id="obstacle"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passages.gd" id="s_passages"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_hud.gd" id="s_passage_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_view.gd" id="s_passage_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm.gd" id="s_storm"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm_view.gd" id="s_storm_view"]
 [ext_resource type="Shader" path="res://shaders/moor_rain.gdshader" id="rain_shader"]
@@ -293,6 +296,21 @@ light_material = ExtResource("prize")
 rock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])
 shard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])
 
+[node name="ZonesPassageView" type="Node3D" parent="."]
+script = ExtResource("s_passage_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+rock_material = ExtResource("rocks")
+light_material = ExtResource("prize")
+stone_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock1"), ExtResource("rock2"), ExtResource("rock3")])
+
+[node name="ZonesPassages" type="Node" parent="."]
+script = ExtResource("s_passages")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+arena = ExtResource("arena")
+roll_sound = ExtResource("stomp")
+
 [node name="ZonesStorm" type="Node" parent="."]
 script = ExtResource("s_storm")
 config = ExtResource("zones")
@@ -446,6 +464,10 @@ break_sound = ExtResource("break")
 script = ExtResource("s_obstacle_hud")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
+
+[node name="ZonesPassageHud" type="CanvasLayer" parent="."]
+script = ExtResource("s_passage_hud")
+config = ExtResource("zones")
 
 [connection signal="class_chosen" from="SquadSelect" to="ZonesDraw" method="on_class_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
@@ -1076,5 +1098,65 @@ terrain = ExtResource("moor")
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesFogView" method="on_sim_speed_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesFogView" method="on_tamer_position_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesFogView" method="on_focus_changed"]
+[connection signal="boulder_set" from="ZonesPassages" to="ZonesPassageView" method="on_boulder_set"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesPassageView" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesPassageHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesPassages" method="on_run_drawn"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesPassages" method="on_squad_chosen"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesPassages" method="on_errand_states_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesPassageView" method="on_states_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesPassages" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesPassageView" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesPassages" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesPassageView" method="on_tamer_position_changed"]
+[connection signal="hp_changed" from="Tamer" to="ZonesPassages" method="on_tamer_hp_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesPassages" method="on_choosing_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesPassageHud" method="on_choosing_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesPassages" method="on_scene_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesPassageHud" method="on_focus_changed"]
+[connection signal="map_toggled" from="ZonesHud" to="ZonesPassageHud" method="on_map_toggled"]
+[connection signal="charge_changed" from="ZonesEvents" to="ZonesPassageHud" method="on_charge_changed"]
+[connection signal="mounted_changed" from="ZonesRide" to="ZonesPassages" method="on_mounted_changed"]
+[connection signal="techniques_ready" from="Squad" to="ZonesPassages" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ZonesPassages" method="on_techniques_ready"]
+[connection signal="monster_stages_changed" from="Squad" to="ZonesPassages" method="on_monster_stages_changed"]
+[connection signal="field_changed" from="Reserve" to="ZonesPassages" method="on_field_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="ZonesPassages" method="on_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesPassages" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ZonesPassages" method="on_monster_revived"]
+[connection signal="run_ended" from="RunSystem" to="ZonesPassages" method="on_run_ended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesPassages" method="on_boss_requested"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesPassages" method="on_arena_entered"]
+[connection signal="gift_moves_listed" from="MovesSystem" to="ZonesPassages" method="on_gift_moves_listed"]
+[connection signal="move_learned" from="MovesSystem" to="ZonesPassages" method="on_move_learned"]
+[connection signal="learning_changed" from="MovesSystem" to="ZonesPassages" method="on_learning_changed"]
+[connection signal="move_picked" from="ZonesPrizeScreen" to="ZonesPassages" method="on_move_picked"]
+[connection signal="left" from="ZonesPrizeScreen" to="ZonesPassages" method="on_choice_left"]
+[connection signal="tilt_changed" from="CameraRig" to="ZonesPassageView" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="ZonesPassageView" method="on_turn_changed"]
+[connection signal="monster_sent" from="ZonesPassages" to="Reserve" method="on_monster_sent"]
+[connection signal="monster_returned" from="ZonesPassages" to="Reserve" method="on_monster_returned"]
+[connection signal="away_changed" from="ZonesPassages" to="DuelGate" method="on_away_changed"]
+[connection signal="passage_done" from="ZonesPassages" to="ZonesErrands" method="on_passage_done"]
+[connection signal="fits_changed" from="ZonesPassages" to="ZonesErrands" method="on_fits_changed"]
+[connection signal="fits_changed" from="ZonesPassages" to="ZonesHud" method="on_fits_changed"]
+[connection signal="prompt_changed" from="ZonesPassages" to="ZonesPassageHud" method="on_prompt_changed"]
+[connection signal="trip_begun" from="ZonesPassages" to="ZonesPassageView" method="on_trip_begun"]
+[connection signal="trip_over" from="ZonesPassages" to="ZonesPassageView" method="on_trip_over"]
+[connection signal="trip_left" from="ZonesPassages" to="ZonesPassageHud" method="on_trip_left"]
+[connection signal="boulder_moved" from="ZonesPassages" to="ZonesPassageView" method="on_boulder_moved"]
+[connection signal="guard_moved" from="ZonesPassages" to="ZonesWar" method="on_guard_moved"]
+[connection signal="area_struck" from="ZonesPassages" to="Horde" method="on_area_struck"]
+[connection signal="strike_shown" from="ZonesPassages" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="sound_wanted" from="ZonesPassages" to="Sounds" method="play"]
+[connection signal="shaken" from="ZonesPassages" to="CameraRig" method="on_shaken"]
+[connection signal="told" from="ZonesPassages" to="ZonesHud" method="on_told"]
+[connection signal="tamer_healed" from="ZonesPassages" to="Tamer" method="on_heal_requested"]
+[connection signal="squad_healed" from="ZonesPassages" to="MonsterHealth" method="on_squad_healed"]
+[connection signal="card_gifted" from="ZonesPassages" to="ProgressionSystem" method="on_card_gifted"]
+[connection signal="moves_wanted" from="ZonesPassages" to="MovesSystem" method="on_gift_moves_wanted"]
+[connection signal="choice_changed" from="ZonesPassages" to="TimeSystem" method="on_prize_changed"]
+[connection signal="moves_offered" from="ZonesPassages" to="ZonesPrizeScreen" method="on_moves_offered"]
+[connection signal="move_gifted" from="ZonesPassages" to="MovesSystem" method="on_move_gifted"]
 
 [editable path="Arena"]

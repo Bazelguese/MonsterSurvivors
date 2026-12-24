@@ -150,6 +150,8 @@ func on_monster_picked(monster: int) -> void:
 
 
 func on_move_picked(monster: int, move: TechniqueData) -> void:
+	if _open < 0:
+		return  # era per un passaggio (ZonesPassages)
 	_teaching = [_close(), monster, move]
 	move_gifted.emit(monster, move)
 
@@ -170,7 +172,8 @@ func on_place_picked(in_field: bool) -> void:
 
 
 func on_choice_left() -> void:
-	_close()
+	if _open >= 0:
+		_close()
 
 
 ## Da MovesSystem: l'elenco per la schermata; imparata, il premio è preso; se si chiude

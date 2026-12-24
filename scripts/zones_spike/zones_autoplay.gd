@@ -8,6 +8,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
 ## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
+## Con --errand-only=N va subito a tutte quelle del tipo N (ZonesErrandData.Kind; 4 = i passaggi).
 ## Con --errands va anche alle attività: a quelle più vicine della prossima roccaforte, e,
 ## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
 ## Con --events va anche agli eventi (senza, ci sono lo stesso ma li lascia stare);
@@ -29,6 +30,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _relics: ZonesRelics = $Main/ZonesRelics
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
+@onready var _passages: ZonesPassages = $Main/ZonesPassages
 @onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
 @onready var _moor_horde: ZonesHorde = $Main/Horde
@@ -91,6 +93,7 @@ var _echoes: int = 0
 var _bells: int = 0
 var _dried: int = 0
 var _with_errands: bool = false
+var _errand_only: int = -1
 var _errand: int = -1
 var _errand_from: Dictionary[int, float] = {}
 var _errands_done: int = 0
@@ -163,6 +166,9 @@ func _ready() -> void:
 			_with_obstacles = true
 		elif arg == "--errands":
 			_with_errands = true
+		elif arg.begins_with("--errand-only="):
+			_with_errands = true
+			_errand_only = int(arg.trim_prefix("--errand-only="))
 		elif arg == "--events":
 			_with_events = true
 		elif arg.begins_with("--event-every="):
@@ -223,6 +229,7 @@ func _ready() -> void:
 		_errands_done += 1
 		_last_errand = _run_clock
 		_log("ATTIVITÀ %s finita a %.0f s, in %.0f s" % [_war.config.errands[errand].title(), _run_clock, _run_clock - _errand_from.get(errand, _run_clock)]))
+	_passages.told.connect(func(what: String, more: String, _color: Color) -> void: _log("PASSAGGIO  %s %s, a %.0f s" % [what, more, _run_clock]))
 	_errands.call_changed.connect(func(errand: int) -> void:
 		if errand >= 0:
 			_log("chiamata: %s a %.0f s" % [_war.config.errands[errand].title(), _run_clock]))
@@ -346,6 +353,9 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _war.config.errands[_errand].kind < ZonesErrandData.Kind.VEIN:
 				goal = _guardian_at if _guardian_at != Vector2.INF else goal
 				goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+			elif _war.config.errands[_errand].passage != null:
+				if far < _war.config.passage_reach and _passages.can_send(_errand):
+					_tap(KEY_E)
 			else:
 				goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * 3.5
 		elif far > MOUNT_FROM and _ride.mounted() < 0:
@@ -527,15 +537,22 @@ func _wants_obstacle(k: int) -> bool:
 
 # L'attività dove andare: la più vicina, se è più vicina della prossima roccaforte (-1 = nessuna).
 func _wanted_errand() -> int:
-	if _errand >= 0 and not _errands.is_done(_errand):
+	if _errand >= 0 and _is_worth(_errand):
 		return _errand
 	var best: int = -1
 	var spots: PackedVector2Array = _errands.spots()
-	var limit: float = INF if _next() < 0 else _tamer_pos.distance_to(_place(_next()).center) * 0.75
+	var limit: float = INF if _next() < 0 or _errand_only >= 0 else _tamer_pos.distance_to(_place(_next()).center) * 0.75
 	for k: int in spots.size():
-		if not _errands.is_done(k) and _tamer_pos.distance_to(spots[k]) < minf(limit, INF if best < 0 else _tamer_pos.distance_to(spots[best])):
+		if _is_worth(k) and _tamer_pos.distance_to(spots[k]) < minf(limit, INF if best < 0 else _tamer_pos.distance_to(spots[best])):
 			best = k
 	return best
+
+
+# Da fare; e se è un passaggio, solo se adesso c'è chi ci va.
+func _is_worth(errand: int) -> bool:
+	if _errand_only >= 0 and _war.config.errands[errand].kind != _errand_only:
+		return false
+	return not _errands.is_done(errand) and (_war.config.errands[errand].passage == null or _passages.can_send(errand))
 
 
 # Il premio acceso da andare a prendere (-1 = nessuno).
@@ -624,7 +641,7 @@ func _aim_screen_point(slot: int) -> Vector2:
 		if _war._inside >= 0 and _wants_obstacle(_war._inside) and _tamer_pos.distance_to(_place(_war._inside).obstacle_at()) < 12.0:
 			_aim_note = "sull'ostacolo"
 			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _place(_war._inside).obstacle_at())).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
-		if _errand >= 0 and _war.config.errands[_errand].kind >= ZonesErrandData.Kind.VEIN and _tamer_pos.distance_to(_errands.spots()[_errand]) < 12.0:
+		if _errand >= 0 and _war.config.errands[_errand].kind in [ZonesErrandData.Kind.VEIN, ZonesErrandData.Kind.STONE] and _tamer_pos.distance_to(_errands.spots()[_errand]) < 12.0:
 			_aim_note = "sull'attività"
 			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _errands.spots()[_errand])).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
 		return super(slot)

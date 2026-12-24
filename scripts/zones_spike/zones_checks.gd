@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..83 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -56,6 +56,9 @@ const MAX_STEP: float = 1.5
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
 @onready var _event_view: ZonesEventView = $Main/ZonesEventView
 @onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
+@onready var _passages: ZonesPassages = $Main/ZonesPassages
+@onready var _passage_hud: ZonesPassageHud = $Main/ZonesPassageHud
+@onready var _passage_view: ZonesPassageView = $Main/ZonesPassageView
 @onready var _obstacle_view: ZonesObstacleView = $Main/ZonesObstacleView
 @onready var _obstacle_hud: ZonesObstacleHud = $Main/ZonesObstacleHud
 @onready var _storm: ZonesStorm = $Main/ZonesStorm
@@ -109,16 +112,19 @@ func _run() -> void:
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
 	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84))
 	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
-	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84))
+	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84 and _part < 90))
 	if _only == "shots" and _draw.with_obstacles:
 		_draw.config.obstacle_kinds = [_draw.config.obstacle_kinds[_shot_kind()]]
-	_draw.with_errands = _only in ["errands", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
+	_draw.with_errands = _only in ["errands", "passages", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
 	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80 and _part < 84)
 	if _draw.with_quarter:
 		_draw.only_area = 3
 		_draw.only_quarter = _part - 80 if _only == "shots" else ["quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested"].find(_only)
 		_draw.with_errands = _only == "quarter_infested" or _part == 83
 	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56 and _part < 84))
+	if _only == "passages" or (_only == "shots" and _part >= 90):
+		_draw.with_errands = true
+		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
 	if _only == "shots" and _part >= 61:
 		RenderingServer.render_loop_enabled = false
@@ -1388,10 +1394,10 @@ func _errands_checks() -> void:
 
 
 func _errand_draw_checks() -> void:
-	var counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+	var counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 	for errand: ZonesErrandData in _config.errands:
 		counts[errand.kind] += 1
-	_check("dodici attività: tre branchi, tre élite, due vene, quattro pietre", counts == PackedInt32Array([3, 3, 2, 4]), str(counts))
+	_check("quattordici attività: tre branchi, tre élite, due vene, quattro pietre, due passaggi", counts == PackedInt32Array([3, 3, 2, 4, 2]), str(counts))
 	var close: int = 0
 	var clash: int = 0
 	var shorts: int = 0
@@ -4458,6 +4464,267 @@ func _still(called: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
+# --- I passaggi "Vai tu!" (D9) ------------------------------------------------------------------
+
+# Il passaggio numero n della partita, con dentro quel premio e senza guardie addosso.
+func _passage(n: int, gift: ZonesErrandData.Gift) -> int:
+	var found: int = -1
+	for k: int in _config.errands.size():
+		if _config.errands[k].passage != null:
+			found += 1
+			if found == n:
+				_config.errands[k].hidden = gift
+				return k
+	return -1
+
+
+func _passages_checks() -> void:
+	_disarm()
+	_passage_draw_checks()
+	var told: PackedStringArray = PackedStringArray()
+	_passages.told.connect(func(what: String, _more: String, _color: Color) -> void: told.append(what))
+	var rooms: Array[int] = [0]
+	_reserve.room_changed.connect(func(room: int, _count: int) -> void: rooms[0] = room)
+	_reserve._announce()
+	var room: int = rooms[0]
+	# Il secondo diventa un cunicolo: ci passano tutti e tre (stadio 1).
+	var hole: int = _passage(1, ZonesErrandData.Gift.CARD)
+	_config.errands[hole].passage = _config.passage_kinds[ZonesPassageData.Kind.TUNNEL]
+	_config.errands[hole].display_name = "Cunicolo"
+	var rock: int = _passage(0, ZonesErrandData.Gift.CURE)
+	await _put(_config.errands[hole].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	_check("vicino si legge chi va e quanto costa", _passage_hud.prompt_line() == "Vai tu, %s! (15 secondi fuori dal campo)" % _passages._name_of(0) and _passage_hud.more_line() == "Cunicolo: una carta a scelta", _passage_hud.more_line())
+	_config.errands[hole].is_double = true
+	# Una copia: qui si finge che uno sia cresciuto, senza farlo crescere davvero.
+	_passages._stages = _passages._stages.duplicate()
+	await _key(KEY_E)
+	_check("con E parte: in campo restano in due", _passages.away() == 0 and _reserve._field == PackedInt32Array([1, 2]), str(_reserve._field))
+	await _frames(5)
+	_check("lui non si vede più nella squadra, si vede correre", not _squad._views[0].visible and _squad._views[1].visible and _passage_view._hero.visible, "")
+	_check("il suo posto non è libero per un patto", rooms[0] == room, "%d e %d" % [rooms[0], room])
+	_check("se si va dal boss c'è anche lui", _gate.snapshot().fighters.size() == 3, "%d" % _gate.snapshot().fighters.size())
+	await _frames(80)
+	_check("arrivato, sparisce; si legge fra quanto torna", not _passage_view._hero.visible and _passage_hud.back_line().contains("torna fra"), _passage_hud.back_line())
+	_check("lì intanto non c'è altro da fare", _passage_hud.prompt_line().is_empty(), _passage_hud.prompt_line())
+	await _key(KEY_E)
+	_check("un altro intanto non ci va", _passages.away() == 0 and not _passages.can_send(hole), "")
+	var progression: ProgressionSystem = $Main/ProgressionSystem
+	var level: int = progression.level
+	var grown: Array[int] = [0]
+	_errands.levels_shared.connect(func(amount: int) -> void: grown[0] += amount)
+	await _until(func() -> bool: return _passages.away() < 0)
+	_check("dopo 15 secondi torna al suo posto", _reserve._field == PackedInt32Array([0, 1, 2]) and _squad._views[0].visible, str(_reserve._field))
+	_check("il passaggio è finito, e nel quarto infestato dà anche un livello", _errands.is_done(hole) and grown[0] == _config.infested_levels, "%d" % grown[0])
+	await _until(func() -> bool: return progression._choosing)
+	_check("si sceglie una carta senza salire di livello", progression._choosing and progression.level == level, "livello %d" % progression.level)
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+	_check("scelta una, si torna a giocare", not progression._choosing and progression._pending_levels == 0 and progression._gifted == 0, "")
+	# Il masso: qui nessuno è grosso.
+	await _put(_config.errands[rock].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	_check("se nessuno ci riesce lo dice", _passage_hud.prompt_line() == "Nessuno dei tuoi ci riesce" and not _passages.can_send(rock), _passage_hud.prompt_line())
+	await _key(KEY_E)
+	_check("e E non fa niente", _passages.away() < 0, "")
+	_passages._stages[1] = 2
+	await _frames(20)
+	told.clear()
+	_tamer.on_heal_requested(1.0)
+	await _key(KEY_E)
+	_check("tutti sani: la cura si tiene per dopo", _passages.away() < 0 and told.has("State già tutti bene"), str(told))
+	await _comes_back_checks(rock, told)
+	await _boulder_checks(rock)
+	await _reserve_goes_checks(hole)
+	await _forgotten_checks()
+	# Il boss chiama mentre uno è via.
+	_errands._tasks[hole].is_done = false
+	_passages._done[hole] = 0
+	await _put(_config.errands[hole].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	await _key(KEY_E)
+	var gone: int = _passages.away()
+	_passages.on_boss_requested(0.0)
+	_check("chiamato il boss, chi è via torna subito", gone >= 0 and _passages.away() < 0 and (_reserve._field.has(gone) or _reserve._reserve.has(gone)), "")
+
+
+func _passage_draw_checks() -> void:
+	var wrong: int = 0
+	var shut: int = 0
+	var bad_ways: int = 0
+	var seen: Dictionary[int, int] = {}
+	_draw.only_passage = -1
+	for n: int in 100:
+		var drawn: ZonesConfig = _draw.draw("PAS%03d" % n, _squad.monsters)
+		var two: Array = drawn.errands.filter(func(errand: ZonesErrandData) -> bool: return errand.passage != null)
+		wrong += 0 if two.size() == 2 and two[0].passage != two[1].passage and two[0].hidden != two[1].hidden else 1
+		shut += 0 if two.any(func(errand: ZonesErrandData) -> bool: return _squad.monsters.any(func(one: MonsterData) -> bool: return errand.passage.fits(one, 0))) else 1
+		for errand: ZonesErrandData in two:
+			seen[errand.passage.kind] = seen.get(errand.passage.kind, 0) + 1
+			if errand.passage.kind == ZonesPassageData.Kind.BOULDER:
+				var end: Vector2 = errand.at + _passages._downhill(errand.at) * _config.boulder_far
+				bad_ways += 0 if maxf(absf(end.x), absf(end.y)) < 240.0 and _passages._is_clear(errand.at, end) else 1
+	_check("in cento partite sempre due passaggi, diversi, con dentro cose diverse", wrong == 0 and seen.size() == 3, str(seen))
+	_check("e uno la squadra di partenza lo sa fare", shut == 0, "%d no" % shut)
+	_check("il masso non finisce mai in un luogo, nella tana o fuori", bad_ways == 0, "%d" % bad_ways)
+	var roster: RosterData = load("res://data/config/roster.tres")
+	var able: Array = []
+	for passage: ZonesPassageData in _config.passage_kinds:
+		var who: PackedStringArray = PackedStringArray()
+		for one: MonsterData in roster.monsters:
+			for stage: int in 3:
+				if passage.fits(one, stage):
+					who.append("%s%d" % [one.resource_path.get_file().left(4), stage + 1])
+		able.append(who)
+	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == 10 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
+	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == 10 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
+	_check("sporgenza: colibrì, e la medusa dallo stadio 2", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3"]) , str(able[2]))
+
+
+# Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.
+func _comes_back_checks(rock: int, told: PackedStringArray) -> void:
+	var ends: Array[int] = [0]
+	_health.all_knocked_out.connect(func() -> void: ends[0] += 1)
+	_tamer.take_damage(5.0)
+	await _frames(3)
+	await _key(KEY_E)
+	_check("col domatore ferito parte", _passages.away() == 1, "%d" % _passages.away())
+	for monster: int in [0, 2]:
+		_health.on_monster_struck(monster, 100000.0, null, true)
+	await _frames(3)
+	_check("caduti gli altri torna di corsa, e la partita va avanti", _passages.away() < 0 and _reserve._field == PackedInt32Array([0, 1, 2]) and ends[0] == 0 and Array(told).any(func(line: String) -> bool: return line.contains("torna di corsa")), str(told))
+	_check("il premio resta lì", not _errands.is_done(rock) and _tamer.hp < _tamer.data.max_hp, "")
+	await _frames(20)
+	_check("e l'ultimo in piedi non si può mandare", _passage_hud.prompt_line().contains("è l'ultimo in campo") and not _passages.can_send(rock), _passage_hud.prompt_line())
+	_health.on_squad_healed()
+	await _frames(5)
+
+
+func _boulder_checks(rock: int) -> void:
+	var errand: ZonesErrandData = _config.errands[rock]
+	var way: Vector2 = _passages.way_of(rock)
+	await _put(errand.at - way * 3.0)
+	_tamer.take_damage(5.0)
+	await _frames(30)
+	var march: ZonesWar.March = _war.guard_of(rock)
+	_check("sotto al masso c'è un gruppo di nemici", _guards(rock) == errand.field and march.center.distance_to(errand.at + way * _config.boulder_guards_at) < 0.1, "%d" % _guards(rock))
+	var hit: Array[int] = [0]
+	_horde.place_hit.connect(func(count: int) -> void: hit[0] += count)
+	var healed: Array[int] = [0]
+	_passages.tamer_healed.connect(func(_share: float) -> void: healed[0] += 1)
+	var spots: PackedVector2Array = PackedVector2Array()
+	_passages.boulder_moved.connect(func(_errand_index: int, at: Vector2, _rolling: bool) -> void: spots.append(at))
+	await _key(KEY_E)
+	_check("lo spinge il più grosso", _passages.away() == 1, "")
+	await _until(func() -> bool: return _passages._fallen.has(rock) and _passages._rolling < 0)
+	_check("il masso rotola a valle e li travolge", hit[0] > errand.field / 3 and not spots.is_empty() and spots[-1].distance_to(errand.at + way * _config.boulder_far) < 0.1, "%d colpiti" % hit[0])
+	await _until(func() -> bool: return _passages.away() < 0)
+	await _frames(5)
+	_check("poi torna, e cura tutti", healed[0] == 1 and _tamer.hp == _tamer.data.max_hp and _errands.is_done(rock), "")
+
+
+# Con qualcuno adatto in riserva va lui, e in campo non cambia niente.
+func _reserve_goes_checks(hole: int) -> void:
+	_passages._stages[1] = 0
+	await _key(KEY_F8)
+	await _frames(30)
+	var spare: int = _reserve._reserve[0]
+	_passages._stages[spare] = 0
+	_errands._tasks[hole].is_done = false
+	_passages._done[hole] = 0
+	_config.errands[hole].is_double = false
+	await _put(_config.errands[hole].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	_check("chi è in riserva va per primo", _passage_hud.prompt_line().contains("(dalla riserva)") and _passages.helper_for(hole) == spare, _passage_hud.prompt_line())
+	await _key(KEY_E)
+	_check("in campo restano in tre", _passages.away() == spare and _reserve._field == PackedInt32Array([0, 1, 2]) and not _reserve._reserve.has(spare), "")
+	_reserve.on_swap_requested(0, spare)
+	await _frames(3)
+	_check("chi è via non si può scambiare", _reserve._field == PackedInt32Array([0, 1, 2]), str(_reserve._field))
+	for monster: int in 3:
+		if monster < 2:
+			_health._knock_out(monster)
+	_check("dalla riserva non torna di corsa", _passages.away() == spare, "")
+	_health.on_squad_healed()
+	await _until(func() -> bool: return _passages.away() < 0)
+	_check("e torna in riserva", _reserve._reserve.has(spare), str(_reserve._reserve))
+	await _until(func() -> bool: return ($Main/ProgressionSystem as ProgressionSystem)._choosing)
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+
+
+func _forgotten_checks() -> void:
+	var cards: Array[int] = [0]
+	_passages.card_gifted.connect(func() -> void: cards[0] += 1)
+	for monster: int in _moves._refused.size():
+		_moves._refused[monster].clear()
+		_moves._left_behind[monster].clear()
+	_passages._give_move()
+	_check("se nessuno ha scordato mosse, c'è una carta", cards[0] == 1 and _screen.page() == ZonesPrizeScreen.Page.CLOSED, "%d" % cards[0])
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+	var move: TechniqueData = _squad.monsters[0].level_move_entries()[-1].move
+	_moves._refused[0].append(move)
+	_passages._give_move()
+	await _frames(40)
+	_check("se no si apre la scelta di chi la riprende", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.can_pick(0) and not _screen.can_pick(1), "")
+	var learned: Array = []
+	_moves.move_learned.connect(func(monster: int, one: TechniqueData, _old: TechniqueData) -> void: learned.append([monster, one]))
+	await _key(KEY_1)
+	await _frames(40)
+	await _key(KEY_1)
+	await _frames(10)
+	_check("e quella mossa si impara, o si chiede quale lascia", learned.has([0, move]) or not _moves._current.is_empty(), "%s" % [learned])
+	if not _moves._current.is_empty():
+		_moves.on_refuse_chosen()
+		await _frames(10)
+	_moves._refused[0].append(move)
+	_moves._moves[0].erase(move)
+	cards[0] = 0
+	_passages._give_move()
+	await _frames(40)
+	await _key(KEY_ESCAPE)
+	await _frames(20)
+	_check("con Esc si prende una carta al suo posto", cards[0] == 1 and _screen.page() == ZonesPrizeScreen.Page.CLOSED, "%d" % cards[0])
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+
+
+# Foto 90-92: un tipo per una (cunicolo, masso, sporgenza): da vicino, e mentre succede.
+func _passage_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	var k: int = _passage(0, ZonesErrandData.Gift.CARD)
+	var errand: ZonesErrandData = _config.errands[k]
+	var called: String = ["cunicolo", "masso", "sporgenza"][_part - 90]
+	var way: Vector2 = _passages.way_of(k) if _part == 91 else Vector2.UP
+	await _put(errand.at - way * 4.6)
+	_look(way.rotated(1.0) if _part != 91 else way.rotated(0.75))
+	_passages._stages = _passages._stages.duplicate()
+	_passages._stages[1] = 2 if _part == 91 else 1
+	_config.errands[k].notice = 1.0
+	await _frames(50)
+	await _still("passaggio_%s_1" % called)
+	await _key(KEY_E)
+	await _frames(18)
+	await _still("passaggio_%s_2" % called)
+	if _part == 91:
+		await _until(func() -> bool: return _passages._rolled > 14.0)
+		await _still("passaggio_masso_3")
+		await _until(func() -> bool: return _passages._rolling < 0)
+		await _still("passaggio_masso_4")
+	else:
+		await _frames(60)
+		await _still("passaggio_%s_3" % called)
+	if _part == 90:
+		await _key(KEY_M)
+		await _still("passaggio_mappa")
+
+
 # --- Il quarto che cambia (D7) ------------------------------------------------------------------
 
 func _quarter_bloom_checks() -> void:
@@ -4723,7 +4990,8 @@ func _quarter_infested_checks() -> void:
 		var errand: ZonesErrandData = _config.errands[k]
 		doubled += 1 if errand.is_double else 0
 		wrong += 0 if errand.is_double == quarter.has(errand.at) else 1
-		wrong += 0 if errand.guards == _config.errand_kinds[errand.kind].guards * (2 if errand.is_double else 1) else 1
+		var usual: int = _config.errand_kinds[errand.kind].guards if errand.passage == null else errand.passage.guards
+		wrong += 0 if errand.guards == usual * (2 if errand.is_double else 1) else 1
 	_check("le attività lì dentro valgono doppio, con il doppio delle guardie", wrong == 0 and doubled > 0, "%d doppie" % doubled)
 	# In cento partite ce n'è sempre almeno una.
 	_draw.only_area = -1
@@ -4879,6 +5147,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 90:
+		await _passage_shots()
+		return
 	if _part >= 84:
 		await _obstacle_shots()
 		return
