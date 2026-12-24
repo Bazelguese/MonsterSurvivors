@@ -217,6 +217,8 @@ func _case_tail() -> void:
 # dell'elenco, e il suo posto non c'è più. La mira non deve andarla a cercare.
 func _case_moves() -> void:
 	await _calm()
+	# In fondo all'elenco, anche se una carta dei casi prima ha insegnato una mossa.
+	_skybolt_last()
 	await _press_focus()
 	await _aim_at(SKYBOLT, _at(-4.0))
 	var slot: int = _slot(SKYBOLT)
@@ -225,7 +227,7 @@ func _case_moves() -> void:
 	_click()
 	_give(MOLE_PLACE, [UNDERMINE])
 	await _frames(3)
-	_check(slot == before - 1 and _time.focus_active and _squad._queue_slots.is_empty() and _squad._techniques.size() == before - 1, "le mosse cambiate dopo una conferma rifiutata: la conferma non entra in coda e l'elenco è più corto del posto che aveva", "posto %d, mosse %d → %d, %s" % [slot, before, _squad._techniques.size(), _state()])
+	_check(slot == before - 1 and _time.focus_active and _squad._queue_slots.is_empty() and _squad._techniques.size() <= slot, "le mosse cambiate dopo una conferma rifiutata: la conferma non entra in coda e l'elenco è più corto del posto che aveva", "posto %d, mosse %d → %d, %s" % [slot, before, _squad._techniques.size(), _state()])
 	await _seen("le mosse cambiate dopo una conferma rifiutata")
 	await _close()
 	await _outcome("le mosse cambiate dopo una conferma rifiutata")
