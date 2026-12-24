@@ -1,6 +1,6 @@
 # Gli ostacoli che aprono i mostri
 
-*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. **Rovi e Rupe sono costruiti (2026-12-24, prova 2, pezzo C8)**: come sono venuti e le scelte di Claude sono nella sezione 9. **Palude e Pietra con l'occhio sono costruiti (2026-12-24, prova 3, pezzo D8)**: sezione 10. I passaggi della sezione 4 aspettano il suo sì.*
+*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. **Rovi e Rupe sono costruiti (2026-12-24, prova 2, pezzo C8)**: come sono venuti e le scelte di Claude sono nella sezione 9. **Palude e Pietra con l'occhio sono costruiti (2026-12-24, prova 3, pezzo D8)**: sezione 10. **I passaggi della sezione 4 sono costruiti (2026-12-24, prova 3, pezzo D9)**: sezione 11.*
 
 ## 1. Cosa insegnano gli altri
 
@@ -121,3 +121,11 @@ Col 25% quasi non si accorcia. *Spiegazione probabile di Claude, non provata a p
 | Aria pulita | 92 s | 2 su 8 |
 
 Con aria e sguardo la battaglia non si accorcia: lì il vantaggio è che i nemici picchiano più piano. Quanto si senta giocando non è misurato.
+
+## 11. Come sono venuti i passaggi "Vai tu!" (D9, 2026-12-24)
+
+- **Decisioni di Davide:** parte prima chi è in riserva; se gli altri in campo cadono tutti, chi è via torna di corsa, senza premio, e il passaggio resta lì.
+- **Due per partita**, diversi, con dentro cose diverse. Uno lo sa sempre fare la squadra di partenza.
+- **Come si usa:** da vicino, **E**. In basso si legge chi va e cosa c'è dentro, o chi servirebbe. A sinistra si legge fra quanto torna.
+- **Cosa si vede:** il cunicolo è una buca nera fra i sassi; il masso sta su una punta, coi nemici sotto; la sporgenza è uno sperone con un nido in cima. Il mostro ci corre dentro (o ci vola) e poi ne riesce.
+- I numeri e le scelte di Claude sono in `docs/superpowers/plans/2026-12-24-brughiera-d9.md`.

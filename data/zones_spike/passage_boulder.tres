@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ZonesPassageData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="m"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+display_name = "Masso in bilico"
+color = Color(0.8, 0.85, 0.95, 1)
+who = "Lo spinge chi è grosso: stadio 3, o la linea della tartaruga"
+short_who = "Grossi"
+call = "C'è un masso in bilico"
+from_stage = 2
+to_stage = 2
+needs_wings = false
+always = Array[ExtResource("2")]([ExtResource("m")])
+guards = 40

@@ -280,7 +280,34 @@ ERRANDS = [  # file, ZonesErrandData.Kind, nome, colore, cosa fare, cosa dà, ch
     ("elite", 1, "Élite vagante", "1, 0.42, 0.34", "Buttalo a terra", "Il patto con lui", "Un élite vaga", 3, 30, 30, 5.0, 15.0),
     ("vein", 2, "Vena della tana", "0.95, 0.3, 0.6", "Spaccala con le mosse", "Il boss perde un'arma", "Una vena della tana batte", 2, 100, 60, 10.0, 17.0),
     ("stone", 3, "Pietra dormiente", "0.7, 0.85, 1", "Svegliala con una mossa di un altro elemento", "Una reazione enorme", "Una pietra dormiente brilla", 4, 40, 40, 7.5, 15.0),
+    ("passage", 4, "Vai tu!", "0.72, 0.95, 0.62", "Mandaci un mostro adatto", "Una cura, una carta o una mossa", "C'è un passaggio", 2, 0, 0, 4.5, 11.0),
 ]
+PASSAGES = [  # file, ZonesPassageData.Kind, nome, colore, chi ci riesce, in due parole, chiamata, stadi (da, a), vola, sempre, nemici
+    ("tunnel", 0, "Cunicolo", "0.95, 0.75, 0.5", "Ci passa chi è piccolo: stadio 1, o la linea della talpa", "Piccoli", "C'è un cunicolo", 0, 0, False, "talpa_geode", 0),
+    ("boulder", 1, "Masso in bilico", "0.8, 0.85, 0.95", "Lo spinge chi è grosso: stadio 3, o la linea della tartaruga", "Grossi", "C'è un masso in bilico", 2, 2, False, "tartaruga_cyborg", 40),
+    ("ledge", 2, "Sporgenza", "0.65, 0.95, 0.95", "Ci arriva chi vola o galleggia: colibrì, medusa cresciuta", "Chi vola", "C'è una sporgenza", 0, 2, True, "", 0),
+]
+for name, kind, label, color, who, short, call, first, last, wings, always, guards in PASSAGES:
+    line = f'[ext_resource type="Resource" path="res://data/monsters/{always}.tres" id="m"]\n' if always else ""
+    open(f"data/zones_spike/passage_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesPassageData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
+{line}
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+who = "{who}"
+short_who = "{short}"
+call = "{call}"
+from_stage = {first}
+to_stage = {last}
+needs_wings = {str(wings).lower()}
+always = Array[ExtResource("2")]([{'ExtResource("m")' if always else ""}])
+guards = {guards}
+""")
 for name, kind, label, color, hint, reward, call, copies, guards, field, spread, notice in ERRANDS:
     open(f"data/zones_spike/errand_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
 
@@ -408,10 +435,12 @@ links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/passage_{p[0]}.tres" id="y{k}"]' for k, p in enumerate(PASSAGES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/obstacle_{o[0]}.tres" id="o{k}"]' for k, o in enumerate(OBSTACLES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/quarter_{q[0]}.tres" id="q{k}"]' for k, q in enumerate(QUARTERS))
+passages = ", ".join(f'ExtResource("y{k}")' for k in range(len(PASSAGES)))
 quarters = ", ".join(f'ExtResource("q{k}")' for k in range(len(QUARTERS)))
 areas = ", ".join("Rect2(%s)" % ", ".join(map(str, a)) for a in QUARTER_AREAS)
 obstacles = ", ".join(f'ExtResource("o{k}")' for k in range(len(OBSTACLES)))
@@ -433,6 +462,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="10"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
@@ -451,6 +481,7 @@ prizes = Array[ExtResource("4")]([{prizes}])
 relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
+passage_kinds = Array[ExtResource("10")]([{passages}])
 pack_bite = ExtResource("bite")
 colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([{events}])

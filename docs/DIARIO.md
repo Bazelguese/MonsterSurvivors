@@ -4543,3 +4543,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d8.md`.
 - **Prove**: gruppo `obstacles` a 44 controlli, foto 84-89, `--obstacle-kind=0..3` nella partita automatica; rilanciati tutti i gruppi della brughiera e la squadra offerta.
 - Aperto: il giudizio di Davide (aria e sguardo valgono gli altri due?). Poi i passaggi "Vai tu!" o un altro pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 9 (D9): i passaggi "Vai tu!"
+
+- Chiesto da Davide ("Unisci e fai i passaggi"), dal progetto approvato. Due per partita: un cunicolo per chi è piccolo (o la talpa), un masso in bilico per chi è grosso (o la tartaruga), una sporgenza per chi vola. Con E il mostro va da solo e torna dopo 15 secondi con una cura, una carta o una mossa scordata. Il masso rotola a valle sui nemici.
+- Decisioni di Davide: parte prima chi è in riserva; se gli altri in campo cadono tutti, chi è via torna di corsa, senza premio, e la partita va avanti.
+- Per farlo, la riserva sa tenere il posto a un mostro che è via, e la squadra regge un campo che si accorcia. Nel gioco normale non cambia niente.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d9.md`.
+- **Prove**: gruppo nuovo `passages` (39), foto 90-92, `--errand-only=4` e `--passage=...` nella partita automatica; rilanciati tutti i gruppi della brughiera, la squadra offerta, riserva, vita e KO dei mostri, carte, reclutamento, passaggio al duello, il forno delle mappe (che mancava dopo D8: a posto) e una partita automatica normale.
+- Nella partita automatica un mostro in più che sta via 16-20 secondi non ha creato errori; quanto pesi stare con uno in meno non è misurato.
+- Aperto: il giudizio di Davide (vale la pena mandarli? 15 secondi sono troppi? il masso fa abbastanza?). Poi il prossimo pezzo della prova 3.

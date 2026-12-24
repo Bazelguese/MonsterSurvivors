@@ -223,7 +223,8 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 				march.angle = TAU * (n + 0.5) / more + k
 				march.center = _on_orbit(march)
 	for k: int in config.errands.size():
-		_new_march(Kind.GUARD, k, config.errands[k].at).size = config.errands[k].guards
+		if config.errands[k].guards > 0:
+			_new_march(Kind.GUARD, k, config.errands[k].at).size = config.errands[k].guards
 	armies_changed.emit(_armies.duplicate())
 
 

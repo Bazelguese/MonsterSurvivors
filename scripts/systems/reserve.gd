@@ -40,6 +40,10 @@ var _swap_left: float = 0.0
 var _sim_speed: float = 1.0
 var _focus: float = 0.0
 var _squad: Array[MonsterData] = []  # per numero del mostro
+# Chi è via da solo (i passaggi della brughiera): chi, se era in campo, e in quale posto.
+var _sent: int = -1
+var _sent_from_field: bool = false
+var _sent_place: int = 0
 
 
 ## Se il mostro è fuori dal campo. Con field vuoto (scene senza riserva) sono
@@ -69,6 +73,7 @@ func on_squad_chosen(chosen: Array[MonsterData]) -> void:
 	_squad = chosen.duplicate()
 	_field.clear()
 	_reserve.clear()
+	_sent = -1
 	for monster: int in chosen.size():
 		_field.append(monster)
 	_field_places = _field.size()
@@ -84,8 +89,8 @@ func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive:
 	while _squad.size() <= monster:
 		_squad.append(null)
 	_squad[monster] = data
-	if not _field.has(monster) and not _reserve.has(monster):
-		if _field.size() < _field_places:
+	if not _field.has(monster) and not _reserve.has(monster) and monster != _sent:
+		if _field.size() + _sent_in(true) < _field_places:
 			_field.append(monster)
 		else:
 			_reserve.append(monster)
@@ -105,6 +110,37 @@ func on_place_gifted(in_field: bool) -> void:
 	else:
 		_places += 1
 	_announce()
+
+
+## Un mostro va via da solo: non è più né in campo né in riserva, ma il suo posto resta suo.
+func on_monster_sent(monster: int) -> void:
+	if _sent >= 0 or not (_field.has(monster) or _reserve.has(monster)):
+		return
+	_sent = monster
+	_sent_from_field = _field.has(monster)
+	_sent_place = _field.find(monster) if _sent_from_field else _reserve.find(monster)
+	if _sent_from_field:
+		_field.remove_at(_sent_place)
+	else:
+		_reserve.remove_at(_sent_place)
+	_announce()
+
+
+## E torna dov'era.
+func on_monster_returned(monster: int) -> void:
+	if monster != _sent:
+		return
+	_sent = -1
+	if _sent_from_field:
+		_field.insert(mini(_sent_place, _field.size()), monster)
+	else:
+		_reserve.insert(mini(_sent_place, _reserve.size()), monster)
+	_announce()
+
+
+# Quanti posti tiene occupati chi è via, in campo o in riserva.
+func _sent_in(the_field: bool) -> int:
+	return 1 if _sent >= 0 and _sent_from_field == the_field else 0
 
 
 func _more_field() -> bool:
@@ -174,8 +210,8 @@ func reserve() -> PackedInt32Array:
 
 func _announce() -> void:
 	field_changed.emit(_field.duplicate(), _reserve.duplicate())
-	room_changed.emit(maxi(_places - _reserve.size(), 0) + maxi(_field_places - _field.size(), 0), _squad.size())
-	places_changed.emit(_field_places, _places, _more_field(), _more_reserve())
+	room_changed.emit(maxi(_places - _reserve.size() - _sent_in(false), 0) + maxi(_field_places - _field.size() - _sent_in(true), 0), _squad.size())
+	places_changed.emit(_field_places - _sent_in(true), _places, _more_field(), _more_reserve())
 
 
 func _debug_step() -> void:

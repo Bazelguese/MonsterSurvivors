@@ -53,7 +53,7 @@ const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
 const ERRAND_SIZE: float = 27.0
 const EVENT_SIZE: float = 38.0
-const LEGEND_SIZE: Vector2 = Vector2(390.0, 336.0)
+const LEGEND_SIZE: Vector2 = Vector2(390.0, 408.0)
 ## I cimeli, dall'altro lato, sotto il radar: di quanto più in basso, larghezza, altezza di ognuno, lato del disegno.
 const RELIC_DOWN: float = 100.0
 const RELIC_WIDTH: float = 430.0
@@ -107,6 +107,7 @@ var _prize_near: int = -1
 var _map_open: bool = false
 # Le attività: quali sono finite, dove sono, quella che chiama.
 var _errands_done: PackedByteArray = PackedByteArray()
+var _fits: PackedByteArray = PackedByteArray()
 var _errand_spots: PackedVector2Array = PackedVector2Array()
 var _call: int = -1
 var _fog: bool = false
@@ -372,6 +373,11 @@ func on_lair_prompt_changed(active: bool) -> void:
 
 func on_boss_strength_changed(life: float, _damage: float) -> void:
 	_boss_life = life
+
+
+## Da ZonesPassages: i passaggi che la squadra sa fare.
+func on_fits_changed(fits: PackedByteArray) -> void:
+	_fits = fits
 
 
 func on_told(what: String, more: String, color: Color) -> void:
@@ -727,7 +733,7 @@ func _draw_map(canvas: Control) -> void:
 	small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
 	small(canvas, lair + Vector2(0.0, 72.0), _lair_state(), 22, white)
 	for k: int in _errand_spots.size():
-		_draw_errand(canvas, middle + _errand_spots[k] * zoom, k)
+		_draw_errand(canvas, rect, middle + _errand_spots[k] * zoom, k)
 	for k: int in _centers.size():
 		var at: Vector2 = middle + _centers[k] * zoom
 		canvas.draw_circle(at, 6.0 if _kinds[k] == ZonesWar.Kind.PATROL else 11.0, _marcher_color(k))
@@ -868,7 +874,7 @@ func _draw_obstacle(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
 
 
 # Un'attività sulla mappa: il simbolo; finita, resta spenta. Quella che chiama ha un cerchio.
-func _draw_errand(canvas: Control, at: Vector2, k: int) -> void:
+func _draw_errand(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
 	var errand: ZonesErrandData = config.errands[k]
 	var is_done: bool = _errands_done[k] == 1
 	errand.draw_symbol(canvas, at, ERRAND_SIZE * (0.7 if is_done else 1.0), 0.3 if is_done else 1.0)
@@ -878,6 +884,11 @@ func _draw_errand(canvas: Control, at: Vector2, k: int) -> void:
 		small(canvas, at + Vector2(ERRAND_SIZE - 6.0, -ERRAND_SIZE * 0.5), "x2", 22, config.quarter.color.lightened(0.5), 0.0)
 	if errand.kind == ZonesErrandData.Kind.VEIN:
 		small(canvas, at + Vector2(0.0, ERRAND_SIZE + 6.0), errand.vein_name(), 18, errand.color.lightened(0.45))
+	elif errand.passage != null:
+		# Chi serve (acceso se c'è), e cosa c'è dentro.
+		var can: bool = k < _fits.size() and _fits[k] == 1
+		var line: String = "%s: %s" % [errand.passage.short_who, ZonesErrandData.GIFT_SHORT[errand.hidden]]
+		small(canvas, _kept_in(rect, at + Vector2(0.0, ERRAND_SIZE + 6.0), line, 18), line, 18, errand.color.lightened(0.45) if can else QUIET_COLOR)
 	if k == _call:
 		canvas.draw_arc(at, ERRAND_SIZE, 0.0, TAU, 32, ElectricUi.style().white, 3.0, true)
 

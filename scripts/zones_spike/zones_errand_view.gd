@@ -48,7 +48,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 		child.queue_free()
 	_marks.clear()
 	for k: int in config.errands.size():
-		if config.errands[k].kind >= ZonesErrandData.Kind.VEIN:
+		if config.errands[k].kind in [ZonesErrandData.Kind.VEIN, ZonesErrandData.Kind.STONE]:
 			_build(k)
 
 

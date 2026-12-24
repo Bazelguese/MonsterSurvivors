@@ -86,6 +86,7 @@ var _call: int = -1
 var _call_left: float = 0.0
 var _next_call: float = 0.0
 var _called: Dictionary[int, bool] = {}
+var _fits: Dictionary[int, bool] = {}
 var _event: bool = false
 var _brawling: bool = false
 var _brawl_show: float = 0.0
@@ -237,6 +238,24 @@ func on_roamer_gone(errand: int) -> void:
 	if is_double:
 		levels_shared.emit(config.infested_levels)
 	guards_dismissed.emit(errand)
+
+
+## Da ZonesPassages: i passaggi che la squadra sa fare; gli altri non chiamano.
+func on_fits_changed(fits: PackedByteArray) -> void:
+	_fits.clear()
+	for k: int in fits.size():
+		if fits[k] == 1:
+			_fits[k] = true
+
+
+## Da ZonesPassages: chi era andato è tornato col premio.
+func on_passage_done(errand: int, called: String) -> void:
+	if _tasks[errand].is_done:
+		return
+	_finish(errand, "%s è tornato!" % called, "Ha trovato: %s" % _tasks[errand].errand.gift().to_lower())
+	guards_dismissed.emit(errand)
+	if _tasks[errand].errand.is_double:
+		levels_shared.emit(config.infested_levels)
 
 
 ## Mentre si mira (slot sotto zero = non si mira più).
@@ -417,7 +436,7 @@ func _burst(k: int, attack: AttackInfo) -> void:
 func _touched(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> int:
 	for k: int in _tasks.size():
 		var task: Task = _tasks[k]
-		if task.is_done or task.errand.kind < ZonesErrandData.Kind.VEIN:
+		if task.is_done or not task.errand.kind in [ZonesErrandData.Kind.VEIN, ZonesErrandData.Kind.STONE]:
 			continue
 		var width: float = config.vein_width if task.errand.kind == ZonesErrandData.Kind.VEIN else config.stone_width
 		if ZonesGiant.reaches(technique, origin, a, b, task.center, width):
@@ -459,7 +478,7 @@ func _update_call(sim_delta: float) -> void:
 		return
 	var best: int = -1
 	for k: int in _tasks.size():
-		if not _tasks[k].is_done and not _called.has(k) and _tamer.distance_to(_tasks[k].center) > config.call_beyond \
+		if not _tasks[k].is_done and not _called.has(k) and (_tasks[k].errand.passage == null or _fits.has(k)) and _tamer.distance_to(_tasks[k].center) > config.call_beyond \
 				and (best < 0 or _tamer.distance_to(_tasks[k].center) < _tamer.distance_to(_tasks[best].center)):
 			best = k
 	_next_call = config.call_every
