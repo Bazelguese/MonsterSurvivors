@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 19, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "storm", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "storm", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -105,7 +105,7 @@ func _run() -> void:
 	_draw.code = "PROVA2"
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
 	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56))
-	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61)
+	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
 	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and _part >= 50 and _part < 56)
 	_draw.with_errands = _only in ["errands", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
 	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56))
@@ -2072,15 +2072,15 @@ func _event_draw_checks() -> void:
 	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
 	var all: Array = kinds.duplicate()
 	all.sort()
-	_check("otto eventi, tre mazzi: tre, tre e due", all == range(8) and acts == [0, 0, 0, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
+	_check("nove eventi, tre mazzi: tre, quattro e due", all == [0, 1, 2, 3, 4, 5, 6, 7, 9] and acts == [0, 0, 0, 1, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
 	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
 	var firsts: Dictionary = {}
 	for n: int in 60:
 		var drawn: ZonesConfig = _draw.draw("MAZZ%02d" % n, _squad.monsters)
-		for k: int in [0, 3, 6]:
+		for k: int in [0, 3, 7]:
 			firsts[drawn.events[k].kind] = true
-	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 8, str(firsts.keys()))
+	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 9, str(firsts.keys()))
 	# Qui si va avanti col raduno, poi la caccia.
 	for kind: ZonesEventData.Kind in [ZonesEventData.Kind.HUNT, ZonesEventData.Kind.RALLY]:
 		var first: ZonesEventData = _event_of(kind)
@@ -2822,6 +2822,150 @@ func _events_storm_checks() -> void:
 	_check("con tutte libere no", _events.why_not(event) == "Non ci sono più eserciti", _events.why_not(event))
 
 
+# --- La nebbia (D2) -------------------------------------------------------------------------------
+
+# Chi, della banda, sta andando dal domatore.
+func _awake(band: int) -> int:
+	var count: int = 0
+	for i: int in _horde._count:
+		if _horde._band[i] == band and _horde._hp[i] > 0.0 and _horde._guided[i] == 0:
+			count += 1
+	return count
+
+
+func _events_fog_checks() -> void:
+	_disarm()
+	_listen()
+	_war.told.connect(func(what: String, _more: String, _color: Color) -> void: _heard.append(what))
+	var radar: Minimap = $Main/Minimap
+	var view: ZonesFogView = $Main/ZonesFogView
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.FOG)
+	var stones: StrongholdData = _config.strongholds[0]
+	_check("la nebbia è del secondo atto, e non sta in un punto", event != null and event.act == 1 and not event.has_place())
+	await _put(stones.center + Vector2(0.0, 2.0))
+	await _frames(90)
+	_check("senza nebbia al centro ti attaccano tutti, e il guardiano non esce", _war._attacks[0] == 1 and _awake(0) == _horde.band_alive(0) and _awake(0) > 20 and _guard.state_of(0) == ZonesGuard.State.HOLDING, "%d svegli" % _awake(0))
+	await _put(stones.center + Vector2(0.0, stones.radius - 3.0))
+	await _start_event(ZonesEventData.Kind.FOG)
+	await _frames(60)
+	_check("la chiamata dice dove avvicinarsi", _heard.has("Sale la nebbia") and _event_hud.lines()[0] == "Avvicinati a %s" % stones.display_name, _event_hud.lines()[0])
+	_events.current().left = 2.0
+	await _frames(60)
+	_check("e si vede già salire", view.share() > 0.1 and view.share() < 0.5, "%.2f" % view.share())
+	var before: int = _awake(0)
+	await _end_calling()
+	await _frames(30)
+	_check("quando scende chi attaccava ti perde", _war._attacks[0] == 0 and _awake(0) < before / 3, "%d svegli, erano %d" % [_awake(0), before])
+	_check("il radar è cieco", radar.count_text() == "NEBBIA" and not radar._dots.visible, radar.count_text())
+	_check("sul radar restano tana e roccaforti", radar._landmarks.size() == 1 + _config.strongholds.size(), str(radar._landmarks.size()))
+	# Uno lontano, colpito, viene a cercarti; gli altri no.
+	var far: int = -1
+	for i: int in _horde._count:
+		if _horde._band[i] == 0 and _horde._hp[i] > 0.0 and _horde._pos[i].distance_to(_at()) > 18.0 and _horde._guided[i] == 1:
+			far = i
+	_horde._hp[far] = 1000.0
+	_horde._apply_damage(far, 1.0, 0, false, 1.0, false)
+	await _frames(3)
+	_check("chi è colpito da lontano ti ha visto", far >= 0 and _horde._guided[far] == 0)
+	# A piedi fino al centro.
+	_disarm()
+	var army: int = _war.army(0)
+	var most: int = 0
+	for n: int in 40:
+		if _at().distance_to(stones.center) < _config.fog_heart - 0.5:
+			break
+		await _walk(Vector2.UP, 10)
+		most = maxi(most, _awake(0))
+	_check("fino al centro si svegliano in pochi", most < 45, "al massimo %d, su %d in campo" % [most, _war.in_field(0)])
+	await _frames(3)
+	_check("lì il guardiano esce subito, con l'esercito intero", _guard.state_of(0) == ZonesGuard.State.COMING and _war.army(0) > stones.army * 0.8 and _events.current().count == 1, "%d da %d" % [_war.army(0), army])
+	_check("e si legge", _event_hud.lines()[0] == "Batti il guardiano di %s" % stones.display_name, _event_hud.lines()[0])
+	await _frames(int(_config.guardian_seconds * 60.0) + 60)
+	_check("lui ti attacca, gli altri dormono", _guardian() >= 0 and _horde._guided[_guardian()] == 0 and _war._attacks[0] == 0 and not _heard.has("Imboscata!"))
+	_war.debug_set_army(0, 900)
+	army = 900
+	_wound(5000.0)
+	await _frames(5)
+	var groups: Array[ZonesWar.March] = _runners()
+	var fled: int = 0
+	for march: ZonesWar.March in groups:
+		fled += march.size
+	_check("caduto lui è libera: metà si perde, metà scappa", _war.is_free(0) and groups.size() == 2 and absi(fled - army / 2) <= 2, "%d in fuga da %d" % [fled, army])
+	_guard.on_pact_declined(_horde._guardians.keys()[0])
+	await _frames(int(_config.escape_delay * 60.0) + 5)
+	var other: int = groups[0].place
+	var had: int = _war.army(other)
+	var bring: int = groups[0].size
+	groups[0].center = _config.strongholds[other].center + Vector2(0.0, _config.strongholds[other].radius + 0.1)
+	await _frames(5)
+	_check("chi arriva li porta tutti", bring > 200 and _war.army(other) == had + bring, "%d, erano %d" % [_war.army(other), had])
+	# In campo aperto, un'imboscata.
+	_war._ambush_left = 100.0
+	await _put(_config.start)
+	_war._ambush_left = 0.0
+	await _frames(3)
+	var ambush: Array[ZonesWar.March] = _war.marches().filter(func(march: ZonesWar.March) -> bool: return march.kind == ZonesWar.Kind.AMBUSH)
+	_check("fuori, un'imboscata esce dalla nebbia", ambush.size() == 1 and _heard.has("Imboscata!") and _awake(ambush[0].band) == _config.fog_ambush, "")
+	var finished: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: finished.append(won))
+	await _put(_config.strongholds[other].center + Vector2(0.0, 14.0))
+	await _frames(5)
+	var hidden: bool = _war._attacks[other] == 0
+	_events.current().left = 0.01
+	await _frames(170)
+	_check("quando si alza ti vedono, e torna il radar", hidden and _war._attacks[other] == 1 and finished == [true] and radar._dots.visible and view.share() == 0.0, "%s" % [finished])
+	await _start_event(ZonesEventData.Kind.FOG)
+	await _end_calling()
+	await _put(_config.start)
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("ignorata passa", finished == [true, false], "%s" % [finished])
+	await _start_event(ZonesEventData.Kind.FOG)
+	await _end_calling()
+	var on: bool = _war._fog and _horde._fog
+	_events.on_boss_requested(0.0)
+	await _frames(3)
+	_check("se arriva il boss si alza", on and not _war._fog and not _horde._fog and not _guard._fog and not view._on)
+	_events._started = true
+	_guard._states.fill(ZonesGuard.State.DONE)
+	_guard._tell_holding()
+	_check("senza guardiani in casa non scende", _events.why_not(event) == "Nessun guardiano aspetta in casa sua", _events.why_not(event))
+
+
+# 65: la nebbia che sale, e scesa davanti a una roccaforte; 66: dentro, col guardiano; 67:
+# un'imboscata, il Focus e la mappa.
+func _fog_shots() -> void:
+	var place: StrongholdData = _config.strongholds[0]
+	var way: Vector2 = place.center.direction_to(_config.start)
+	if _part < 67:
+		await _put(place.center + place.rim(way.angle()) + way * (8.0 if _part == 65 else -6.0))
+		_look(-way)
+	else:
+		await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.FOG)
+	if _part == 65:
+		_events.current().left = 4.0
+		await _frames(100)
+		await _still("nebbia_1_sale")
+	await _end_calling()
+	await _frames(170)
+	if _part == 65:
+		await _still("nebbia_2_scesa")
+	elif _part == 66:
+		await _frames(200)
+		await _still("nebbia_3_dentro")
+		await _put(place.center + way * 4.0)
+		await _frames(int(_config.guardian_seconds * 60.0) + 40)
+		await _still("nebbia_4_guardiano")
+	else:
+		_war._ambush_left = 0.0
+		await _frames(45)
+		await _still("nebbia_5_imboscata")
+		await _key(KEY_SPACE)
+		await _frames(50)
+		await _still("nebbia_6_focus")
+
+
 # 61: il temporale che arriva, da fuori e da dentro; 62: un fulmine; 63: Parafulmine; 64: mappa e
 # evento.
 func _storm_shots() -> void:
@@ -3466,6 +3610,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 65:
+		await _fog_shots()
+		return
 	if _part >= 61:
 		await _storm_shots()
 		return

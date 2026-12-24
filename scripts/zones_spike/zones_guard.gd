@@ -8,6 +8,8 @@ extends Node
 ## Sta per uscire: chi è, e fra quanti secondi di gioco.
 signal guardian_announced(kind: EnemyData, seconds: float)
 signal guardian_called(index: int)
+## Nella nebbia il domatore gli è arrivato davanti col suo esercito ancora intero.
+signal guardian_surprised(index: int)
 ## Per l'orda: nasca qui, con la vita moltiplicata. shown: il botto per terra.
 signal guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float)
 signal guardian_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
@@ -57,6 +59,7 @@ var _doubled: Dictionary[int, bool] = {}
 var _standing: Dictionary[int, int] = {}
 var _last: Dictionary[int, int] = {}
 var _empties: Dictionary[int, float] = {}
+var _fog: bool = false
 
 
 func _process(delta: float) -> void:
@@ -70,6 +73,9 @@ func _process(delta: float) -> void:
 		match _states[k]:
 			State.HOLDING:
 				if _inside == k and _armies[k] <= config.strongholds[k].army * config.guardian_share:
+					_call(k)
+				elif _fog and _inside == k and _tamer.distance_to(config.strongholds[k].center) <= config.fog_heart:
+					guardian_surprised.emit(k)
 					_call(k)
 			State.COMING:
 				_left[k] -= sim_delta
@@ -112,6 +118,11 @@ func on_stronghold_entered(index: int) -> void:
 func on_stronghold_left(index: int) -> void:
 	if _inside == index:
 		_inside = -1
+
+
+## Da ZonesEvents: nella nebbia basta arrivare al centro.
+func on_fog_changed(active: bool) -> void:
+	_fog = active
 
 
 ## Dall'orda: il guardiano di questa roccaforte è l'élite numero id.

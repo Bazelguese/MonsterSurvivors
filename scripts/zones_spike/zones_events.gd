@@ -72,6 +72,8 @@ signal all_out_gifted
 ## Il temporale: le nuvole corrono lì e ci arrivano in tanti secondi; riprendono la loro strada.
 signal storm_called(at: Vector2, seconds: float)
 signal storm_released
+## La nebbia è scesa, o si è alzata: per eserciti, guardiani, orda, radar e disegno.
+signal fog_changed(active: bool)
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 
@@ -209,6 +211,9 @@ func on_armies_changed(armies: PackedInt32Array) -> void:
 
 func on_guardian_called(index: int) -> void:
 	_guarded[index] = true
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0:
+		_aim_fog(index)
+		_show.count = 1
 
 
 func on_guardian_settled(index: int) -> void:
@@ -385,6 +390,8 @@ func why_not(event: ZonesEventData) -> String:
 			return "" if _besieger() >= 0 else "Nessun esercito è abbastanza grande"
 		ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM:
 			return "" if _standing() > 0 else "Non ci sono più eserciti"
+		ZonesEventData.Kind.FOG:
+			return "" if not _holding.is_empty() else "Nessun guardiano aspetta in casa sua"
 	return ""
 
 
@@ -446,6 +453,9 @@ func _call(event: ZonesEventData) -> void:
 			_show.place = config.strongholds[_target].display_name
 			told.emit("Il temporale si ferma", "Le nuvole corrono su %s" % _show.place, event.color)
 			storm_called.emit(_show.at, event.call_seconds)
+		ZonesEventData.Kind.FOG:
+			_aim_fog(_closest_holding())
+			told.emit("Sale la nebbia", "Avvicinati a %s: fra %d secondi non ti vedranno" % [_show.place, roundi(event.call_seconds)], event.color)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -506,6 +516,12 @@ func _run_call() -> void:
 				army_thinned.emit(_target, config.storm_keeps)
 				told.emit("Fulmini su %s!" % _show.place, "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
 				shaken.emit(config.giant_shake.x)
+		ZonesEventData.Kind.FOG:
+			_aim_fog(_closest_holding())
+			if _show.left <= 0.0:
+				_begin()
+				fog_changed.emit(true)
+				told.emit("NEBBIA", "Ti vedono solo da vicino. Arriva al centro: %s" % _show.place, _show.event.color)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -525,10 +541,12 @@ func _run(sim_delta: float) -> void:
 	_show.left -= sim_delta
 	if _show.event.kind == ZonesEventData.Kind.STORM and _inside == _target:
 		_show.count = 1
+	if _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0:
+		_aim_fog(_closest_holding())
 	if _show.event.kind == ZonesEventData.Kind.ASSAULT and _tamer.distance_to(_show.at) > config.assault_leave:
 		_finish(false)
 	elif _show.left <= 0.0:
-		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM] and _show.count >= _show.goal)
+		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG] and _show.count >= _show.goal)
 
 
 ## Quanti livelli restano nel filone.
@@ -604,6 +622,9 @@ func _finish(won: bool, tells: bool = true) -> void:
 		ZonesEventData.Kind.STORM:
 			storm_released.emit()
 			told.emit("Il temporale riparte", "Le nuvole riprendono la loro strada", event.color)
+		ZonesEventData.Kind.FOG:
+			fog_changed.emit(false)
+			told.emit("La nebbia si alza", "Adesso ti vedono" if _inside >= 0 else "Le roccaforti vedono di nuovo lontano", event.color)
 	event_shown.emit(null)
 	event_changed.emit(false)
 	event_finished.emit(event, won)
@@ -660,6 +681,8 @@ func _halt() -> void:
 			_end_moon()
 		if _show.event.kind == ZonesEventData.Kind.STORM:
 			storm_released.emit()
+		if _show.event.kind == ZonesEventData.Kind.FOG:
+			fog_changed.emit(false)
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		_phase = Phase.IDLE
@@ -684,6 +707,24 @@ func _hunter_home() -> int:
 		if k != _inside and (best < 0 or _tamer.distance_to(config.strongholds[k].center) < _tamer.distance_to(config.strongholds[best].center)):
 			best = k
 	return best
+
+
+# Come sopra, ma va bene anche quella in cui si è: per la nebbia.
+func _closest_holding() -> int:
+	var best: int = -1
+	for k: int in _holding:
+		if best < 0 or _tamer.distance_to(config.strongholds[k].center) < _tamer.distance_to(config.strongholds[best].center):
+			best = k
+	return best
+
+
+# La nebbia porta qui (-1 = resta dov'era).
+func _aim_fog(index: int) -> void:
+	if index < 0:
+		return
+	_target = index
+	_show.at = config.strongholds[index].center
+	_show.place = config.strongholds[index].display_name
 
 
 # La roccaforte più vicina che ha ancora un esercito, anche quella in cui si è (-1 = nessuna).

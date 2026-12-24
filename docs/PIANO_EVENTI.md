@@ -66,7 +66,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 | **I ladri** | Uno sciame veloce ti porta via un cimelio e scappa verso la tana | Il cimelio torna, e ne scegli un altro fra tre | Il cimelio resta spento fino alla prossima roccaforte libera | medio |
 | **Il Colosso** | Un élite enorme marcia piano verso una roccaforte libera, con 100 nemici | Il patto | La roccaforte ricade, con 300 nemici. Il premio resta tuo: c'è solo da riprenderla *(tolto il 10% di vita al boss: le roccaforti non pesano sul finale, Davide 2026-12-22)* | grande |
 | **Assalto** | Metà di un esercito esce e ti viene addosso da due lati | Quella roccaforte resta mezza vuota | Se corri via rientrano, stanchi: un quarto in meno | piccolo |
-| **Nebbia** | Un minuto senza radar. Dentro si muovono imboscate | Le roccaforti ti vedono solo da vicino: si può arrivare al guardiano senza svegliare l'esercito | Passa | medio |
+| **Nebbia** | Un minuto senza radar. Dentro si muovono imboscate | Le roccaforti ti vedono solo da vicino: si può arrivare al guardiano senza svegliare l'esercito. Al centro esce subito; battuto lui la roccaforte è libera, metà dell'esercito si perde e metà scappa verso le altre *(Davide, 2026-12-24)* | Passa | medio |
 
 ### Atto terzo: i grandi momenti
 
@@ -149,7 +149,7 @@ Le prove sono quelle di `PIANO_ZONE.md`; l'ok di oggi vale solo per la prima.
 | **1** | Nessun evento: eserciti, colonne, tana | Consumare un esercito diverte? |
 | **2a** | Un evento per atto: **Raduno, La caccia, La grande carica**. Vene del cuore e degli occhi | Aspetti il prossimo evento con voglia o con fastidio? |
 | **2b** | Il viandante, Filone aperto, I ladri, Assalto, Luna rossa. Le altre vene | Dopo cinque partite, sono state cinque partite diverse? |
-| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia. Poi Creatura rara, Colosso, Ultimo schieramento, Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
+| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2). Poi Creatura rara, Colosso, Ultimo schieramento, Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
 
 **Come si giudica un evento.** Cinque partite. Se due volte su tre lo ignori, il premio è debole o disturba: si cambia una volta, poi si toglie. Meglio otto eventi belli che quattordici così così.
 

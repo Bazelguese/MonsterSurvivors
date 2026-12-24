@@ -298,6 +298,17 @@ extends Resource
 @export var assault_leave: float = 70.0
 ## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
 @export var moon_gain: float = 2.0
+## La nebbia: da quanto vicino un nemico vede il domatore, a quanto lo perde, a quanto dal
+## centro esce il guardiano, e quanta parte dell'esercito non si perde se cade lui.
+@export var fog_sight: float = 4.5
+@export var fog_lose: float = 10.0
+@export var fog_heart: float = 7.0
+@export_range(0.0, 1.0) var fog_keeps: float = 0.5
+## Le imboscate: quanti, ogni quanti secondi, da quanto lontano, quanto larghi (gradi).
+@export var fog_ambush: int = 20
+@export var fog_ambush_every: float = 13.0
+@export var fog_ambush_from: float = 11.0
+@export var fog_ambush_wide: float = 70.0
 
 @export_group("Temporale")
 ## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.
@@ -371,3 +382,8 @@ func boss_life_at(elapsed: float) -> float:
 
 func boss_damage_at(elapsed: float) -> float:
 	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_damage.x, boss_damage.y), boss_damage.x, boss_damage.y)
+
+
+## Quanto è largo un gruppo di fuggiaschi: la nebbia ne fa scappare molti di più.
+func crowd_spread(amount: int) -> float:
+	return fugitive_spread * sqrt(maxf(float(amount) / fugitive_group, 1.0))

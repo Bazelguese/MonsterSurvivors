@@ -41,6 +41,8 @@ const GUARDIAN_CIRCLE: float = 5.5
 const PRIZE_FAR: float = 60.0
 const PRIZE_SHOW_SECONDS: float = 0.8
 const MOUNT_FROM: float = 20.0
+## Nella nebbia che arriva aspetta a tanto dal centro.
+const FOG_WAIT: float = 44.0
 const MOUNT_EVERY: float = 1.0
 
 ## Dal gigante: a che distanza gli gira attorno, e quanto lontano sta dalla zampa.
@@ -234,7 +236,7 @@ func _ready() -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
 	$Main/ZonesGuard.guardian_called.connect(func(_index: int) -> void: _called_at = _run_clock)
 	$Main/ZonesGuard.guardian_fell.connect(func(index: int) -> void: _log("guardiano di %s: battuto in %.0f s" % [_place(index).display_name, _run_clock - _called_at]))
-	_war.fugitives_left.connect(func(targets: PackedInt32Array) -> void: _log("fuggiaschi: %d gruppi a %.0f s" % [targets.size(), _run_clock]))
+	_war.fugitives_left.connect(func(targets: PackedInt32Array, _each: int) -> void: _log("fuggiaschi: %d gruppi a %.0f s" % [targets.size(), _run_clock]))
 	_war.fugitives_stopped.connect(func(target: int) -> void:
 		_stopped += 1
 		_log("fuggiaschi per %s: fermati a %.0f s" % [_place(target).display_name, _run_clock]))
@@ -377,6 +379,11 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	match show.event.kind:
 		ZonesEventData.Kind.MOON:
 			return usual
+		ZonesEventData.Kind.FOG:
+			if show.count > 0:
+				return usual
+			if show.phase == ZonesEvents.Phase.CALLING and _tamer_pos.distance_to(show.at) < FOG_WAIT:
+				return _tamer_pos
 		ZonesEventData.Kind.ASSAULT:
 			# Resta dov'è, girando in tondo.
 			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE

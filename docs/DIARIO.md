@@ -4464,3 +4464,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d1.md`.
 - **Prove**: gruppi nuovi `storm` (29) ed `events_storm` (14), "Parafulmine" in `test_duel_relics` (71 in tutto), foto 61-64 e `test_duel_hud -- --moment=bolt3`; rilanciati tutti i gruppi della brughiera, squadra offerta, viaggio, ordini, interventi, vita dei mostri, tempi e passaggio al duello.
 - Aperto: il giudizio di Davide; gli fps sul suo PC sotto la pioggia. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 2 (D2): la Nebbia
+
+- Chiesto da Davide ("Unisci e fai la Nebbia"). Decimo evento, nel secondo atto. Venti secondi di avviso, poi un minuto in cui il radar è cieco, si vede solo attorno al domatore, e i nemici ti vedono solo da pochi passi. Chi stava attaccando ti perde.
+- Se arrivi al centro di una roccaforte il guardiano esce subito, senza consumare l'esercito. In campo aperto, ogni 13 secondi un'imboscata di 20. Quando la nebbia si alza, chi ti ha in casa ti vede.
+- **Deciso da Davide**: battuto il guardiano la roccaforte è libera; metà dell'esercito si perde nella nebbia, metà scappa verso le altre roccaforti come i fuggiaschi di sempre.
+- **Scelte di Claude, da confermare**: chi è colpito da lontano si sveglia; il guardiano sorpreso chiama solo sé stesso; sul radar restano tana, roccaforti e corpi del patto; nel Focus la nebbia si dirada, per poter mirare; un gruppo di fuggiaschi che arriva porta almeno 150 nemici, come sempre, o quanti sono se sono di più.
+- **Misurato** (4 partite automatiche): con la nebbia una roccaforte è caduta in 20 e in 32 secondi con meno di 100 battuti; senza, in 72-136 secondi con 500. In cambio si prende meno esperienza: circa 400 nemici in meno. Due casi sono pochi: è un'indicazione.
+- Il mazzo del secondo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- **Prove**: gruppo nuovo `events_fog` (19), foto 65-67; rilanciati tutti i gruppi della brughiera, viaggio, squadra offerta, radar, striscia dell'HUD e colline.
+- Aperto: il giudizio di Davide (è troppo forte? si vede abbastanza?), gli fps sul suo PC nella nebbia. Poi il prossimo pezzo della prova 3.
