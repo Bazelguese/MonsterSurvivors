@@ -17,6 +17,9 @@ uniform vec3 mud_deep : source_color;
 uniform vec3 mud_light : source_color;
 // Com'è fatta la terra dell'arena cambiata (ZonesGroundData.Pattern): 0 braci, 1 rovi sani, 2 macerie, 3 schegge.
 uniform int arena_pattern = 0;
+// Fin dove è arrivata la scossa (0 = nessuna); da che parte guarda l'occhio e mezza larghezza (0 = non c'è).
+uniform float arena_shock = 0.0;
+uniform vec2 arena_gaze = vec2(0.0);
 varying vec3 wp;
 varying float sun;
 
@@ -71,6 +74,51 @@ vec4 new_ground(vec2 p, float k, float grain) {
 		c = mix(c, arena_light * (0.62 + 0.55 * stone.y), step(0.35, stone.y) * step(0.12, stone.x));
 		c = mix(c, arena_light * (0.7 + 0.5 * grit.y), step(0.72, grit.y) * step(0.2, grit.x));
 		return vec4(mix(c, arena_dark * 0.7, step(0.35, stone.y) * step(stone.x, 0.1)), 0.0);
+	}
+	if (arena_pattern == 4) {
+		// Acqua bassa e pulita: sassi sul fondo, una rete di luce che si muove, orli chiari.
+		vec2 stone = pebbles(p * 0.8);
+		c = mix(c, arena_light * (0.7 + 0.4 * stone.y), step(0.55, stone.y) * step(0.14, stone.x) * 0.6);
+		vec2 flow = p + vec2(clock * 0.25, sin(clock * 0.5 + p.x * 0.4) * 0.3);
+		float net = min(abs(vnoise(flow * 0.9) - 0.5), abs(vnoise(flow * 1.3 + vec2(40.0, -clock * 0.3)) - 0.5));
+		c = mix(c, arena_glow * 0.75, smoothstep(0.045, 0.02, net) * 0.55);
+		float spark = step(0.988, h21(floor(p * 4.0) + floor(clock * 1.6)));
+		return vec4(mix(c, arena_glow, spark), 0.0);
+	}
+	if (arena_pattern == 5) {
+		// Erba pettinata dal vento: strisce chiare che corrono, e raffiche larghe.
+		float comb = vnoise(vec2(p.x * 0.35 - clock * 1.1, p.y * 3.2 + vnoise(p * 0.4) * 2.2));
+		float gust = smoothstep(0.52, 0.72, vnoise(vec2(p.x * 0.09 - clock * 0.55, p.y * 0.16)));
+		c = mix(c, arena_light * 1.12, step(0.6, comb) * (0.35 + 0.5 * gust));
+		c = mix(c, arena_glow * 0.92, step(0.76, comb) * gust);
+		return vec4(c, 0.0);
+	}
+	if (arena_pattern == 6) {
+		// Terra nera corsa da vene accese; la scossa è un anello frastagliato che corre.
+		float vein = abs(vnoise(p * 0.6 + vec2(vnoise(p * 2.0), vnoise(p * 2.0 + 8.0)) * 0.9) - 0.5);
+		float beat = step(0.45, vnoise(p * 0.25 + floor(clock * 5.0) * 3.1));
+		float on = smoothstep(0.035, 0.015, vein) * (0.35 + 0.65 * beat);
+		float far = distance(p, arena_wave.xy) + (vnoise(vec2(atan(p.y - arena_wave.y, p.x - arena_wave.x) * 9.0, floor(clock * 14.0))) - 0.5) * 1.7;
+		float ring = arena_shock > 0.0 ? smoothstep(0.75, 0.4, abs(far - arena_shock)) : 0.0;
+		float tail = arena_shock > 0.0 ? smoothstep(-6.0, 0.0, far - arena_shock) * step(far, arena_shock) : 0.0;
+		on = max(on, smoothstep(0.09, 0.05, vein) * tail);
+		c = mix(c, arena_glow * 0.85, on * 0.8);
+		return vec4(mix(c, mix(arena_glow, vec3(1.0), 0.55), ring), max(ring, on * 0.7));
+	}
+	if (arena_pattern == 7) {
+		// Cerchi attorno all'occhio, e lo spicchio di luce di dove guarda.
+		vec2 out_way = p - arena_wave.xy;
+		float far = length(out_way);
+		float rune = abs(fract(far / 3.4 + (vnoise(p * 0.5) - 0.5) * 0.22) - 0.5);
+		c = mix(c, arena_dark * 0.6, smoothstep(0.1, 0.05, rune) * 0.7);
+		if (arena_gaze.y > 0.0) {
+			float off = abs(mod(atan(out_way.y, out_way.x) - arena_gaze.x + 3.14159, 6.28318) - 3.14159) - arena_gaze.y;
+			float inside = smoothstep(0.02, -0.02, off) * smoothstep(1.0, 2.5, far);
+			float rim = smoothstep(0.35, 0.12, abs(off) * far) * step(2.5, far);
+			c = mix(c, arena_glow, inside * (0.34 + 0.12 * step(0.5, fract(far * 0.5 - clock * 1.6))));
+			return vec4(mix(c, arena_glow * 1.1, rim), max(inside * 0.6, rim));
+		}
+		return vec4(c, 0.0);
 	}
 	// Schegge appuntite che luccicano a turno.
 	vec2 q = p * 1.25;

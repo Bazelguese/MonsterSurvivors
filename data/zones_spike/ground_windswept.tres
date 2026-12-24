@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ZonesGroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Aria pulita"
+sentence = "I nemici picchiano più piano, e si vede più lontano"
+pattern = 5
+weaken = 0.35
+view = 1.18
+soil_dark = Color(0.23, 0.31, 0.24, 1)
+soil_light = Color(0.47, 0.57, 0.42, 1)
+glow = Color(0.86, 0.98, 0.95, 1)
+part_dark = Color(0.17, 0.24, 0.2, 1)
+part_mid = Color(0.38, 0.47, 0.37, 1)
+part_light = Color(0.7, 0.78, 0.62, 1)
+part_glow = 0.0
+part_size = 0.5

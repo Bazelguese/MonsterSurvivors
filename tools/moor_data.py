@@ -47,7 +47,7 @@ TRICKS = {
     "nest": (3, "Ogni 30 secondi passa la madre: la sua ombra spazza via tutti", "0.6, 0.85, 1", [(0.0, 0.0)], [6.0],
              dict(every=30.0, warning=2.5, speed=15.0, enemy_damage=30.0, tamer_damage=8.0, lift=1.4, shove=4.0, toll=15, warning_sound="duel_roar", strike_sound="technique_air")),
 }
-# Dove può stare l'ostacolo di ogni luogo: i Rovi fra i nemici, la Rupe verso il bordo; tutti
+# Dove può stare l'ostacolo di ogni luogo: Rovi e Palude fra i nemici, Rupe e Occhio verso il bordo; tutti
 # e due lontani da premio, cosa speciale e punti da cui arriva l'orda.
 OBSTACLE_SPOTS = {
     "stones": around((200.0, 9.5), (285.0, 22.5)), "oak": around((60.0, 17.0), (320.0, 22.5)), "springs": around((328.6, 15.0), (328.6, 22.5)),
@@ -63,10 +63,20 @@ GROUNDS = {  # nome, cosa fa, Pattern, numeri (ZonesGroundData), terra scura, te
                "0.24, 0.2, 0.16", "0.5, 0.42, 0.31", "0.75, 0.55, 0.25", ("0.2, 0.17, 0.15", "0.42, 0.36, 0.28", "0.68, 0.6, 0.46"), 0.0, 1.0),
     "shards": ("Campo di schegge", "Chi corre si taglia", 3, dict(sting=0.5, stings_runners_only="true"),
                "0.17, 0.19, 0.22", "0.36, 0.4, 0.45", "0.88, 0.95, 1", ("0.16, 0.18, 0.22", "0.42, 0.46, 0.53", "0.85, 0.9, 0.97"), 0.15, 1.0),
+    "clearwater": ("Acqua pulita", "Ai corrotti fa male", 4, dict(sting=0.4),
+                   "0.07, 0.24, 0.31", "0.16, 0.44, 0.5", "0.72, 0.96, 1", ("0.1, 0.25, 0.3", "0.3, 0.55, 0.58", "0.56, 0.8, 0.8"), 0.0, 0.55),
+    "windswept": ("Aria pulita", "I nemici picchiano più piano, e si vede più lontano", 5, dict(weaken=0.35, view=1.18),
+                  "0.23, 0.31, 0.24", "0.47, 0.57, 0.42", "0.86, 0.98, 0.95", ("0.17, 0.24, 0.2", "0.38, 0.47, 0.37", "0.7, 0.78, 0.62"), 0.0, 0.5),
+    "charged": ("Campo carico", "Ogni 5 secondi una scossa corre sul campo", 6, dict(shock_every=5.0, shock_speed=15.0, shock_damage=2.0, shock_stun=0.5),
+                "0.13, 0.12, 0.19", "0.27, 0.26, 0.34", "1, 0.9, 0.35", ("0.12, 0.11, 0.17", "0.3, 0.28, 0.36", "0.72, 0.7, 0.62"), 1.0, 1.0),
+    "gazed": ("Sguardo voltato", "Chi finisce nello sguardo perde le forze", 7, dict(gaze_width=0.3, gaze_swing=1.3, gaze_seconds=9.0, slow=0.5, weaken=0.5, sting=1.5, lasts=1.5),
+              "0.17, 0.09, 0.17", "0.34, 0.2, 0.32", "1, 0.55, 0.85", ("0.15, 0.09, 0.15", "0.35, 0.22, 0.34", "0.7, 0.48, 0.64"), 0.9, 1.0),
 }
 OBSTACLES = [  # file, ZonesObstacleData.Kind, nome, con l'articolo, quando cade, elementi, terreni, colore, larghezza
     ("brambles", 0, "Rovi corrotti", "i Rovi", ("I Rovi bruciano!", "I Rovi sono guariti!"), ("fire", "nature"), ("embers", "thorns"), "0.8, 0.42, 0.72", 2.8),
     ("cliff", 1, "Rupe pericolante", "la Rupe", ("La Rupe è crollata!", "La Rupe è in schegge!"), ("earth", "metal"), ("rubble", "shards"), "0.72, 0.62, 0.78", 3.0),
+    ("marsh", 2, "Palude di miasmi", "la Palude", ("La Palude è lavata!", "I miasmi sono spazzati!"), ("water", "air"), ("clearwater", "windswept"), "0.7, 0.8, 0.3", 3.0),
+    ("eye", 3, "Pietra con l'occhio", "l'Occhio", ("L'Occhio si sovraccarica!", "L'Occhio cambia padrone!"), ("lightning", "corruption"), ("charged", "gazed"), "0.95, 0.3, 0.32", 2.6),
 ]
 STARTS = [(0.0, -75.0), (82.0, 18.0), (0.0, 86.0), (-78.0, 22.0)]
 LAIRS = [(0.0, -179.0), (-189.0, -184.0), (189.0, -184.0)]

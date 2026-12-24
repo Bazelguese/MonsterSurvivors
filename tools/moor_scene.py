@@ -24,7 +24,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
-    ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"),
+    ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
     ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
@@ -546,8 +546,15 @@ arena_entered ZonesGiant ZonesObstacleHud on_arena_entered
 map_toggled ZonesHud ZonesObstacleHud on_map_toggled
 ground_changed ZonesObstacles Horde on_ground_changed
 ground_healed ZonesObstacles Horde on_ground_healed
+shock_moved ZonesObstacles Horde on_shock_moved
+gaze_moved ZonesObstacles Horde on_gaze_moved
 ground_changed ZonesObstacles Moor on_ground_changed
+shock_moved ZonesObstacles Moor on_shock_moved
+gaze_moved ZonesObstacles Moor on_gaze_moved
+view_opened ZonesObstacles CameraRig on_opened_changed
 ground_changed ZonesObstacles ZonesObstacleView on_ground_changed
+gaze_moved ZonesObstacles ZonesObstacleView on_gaze_moved
+position_changed Tamer ZonesObstacleView on_tamer_position_changed
 ground_changed ZonesObstacles ZonesHud on_ground_changed
 ground_healed ZonesObstacles ZonesHud on_ground_healed
 news_changed ZonesHud ZonesObstacleHud on_news_changed
@@ -694,7 +701,7 @@ out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtR
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'
            'light_material = ExtResource("prize")\nstone_shape = ExtResource("rock1")\n')
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
-out.append('[node name="ZonesObstacleView" type="Node3D" parent="."]\nscript = ExtResource("s_obstacle_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("obstacle")\n'
+out.append('[node name="ZonesObstacleView" type="Node3D" parent="."]\nscript = ExtResource("s_obstacle_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("obstacle")\nmist_shader = ExtResource("mist_shader")\neye_shader = ExtResource("eye_shader")\n'
            'light_material = ExtResource("prize")\nrock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])\nshard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])\n')
 out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResource("s_storm")\nconfig = ExtResource("zones")\nelement = ExtResource("lightning")\nsheet = ExtResource("bolt_sheet")\n'
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')

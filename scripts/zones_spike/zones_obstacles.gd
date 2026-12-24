@@ -15,6 +15,12 @@ signal states_changed(states: PackedByteArray, keys: PackedByteArray)
 ## L'arena di una roccaforte è cambiata, da questo punto in fuori; è di nuovo sana.
 signal ground_changed(index: int, ground: ZonesGroundData, life_lost: float)
 signal ground_healed(index: int)
+## Il terreno che si muove da solo: la scossa in questo fotogramma va da qui a qui, contando
+## dall'ostacolo (to = 0: è finita); e da che parte guarda lo sguardo, in radianti.
+signal shock_moved(index: int, from: float, to: float)
+signal gaze_moved(index: int, angle: float)
+## Quanto più da lontano può guardare la telecamera.
+signal view_opened(multiplier: float)
 ## Per l'orda: la reazione della coppia (come una pietra dormiente).
 signal pair_struck(at: Vector2, radius: float, element: TypeData, attack: AttackInfo)
 ## A portata di E: dove, e cosa succede ("" = niente a portata).
@@ -45,6 +51,9 @@ class Site:
 	var wait: float = 0.0
 	# Quanto resta all'altro elemento per colpirlo ancora.
 	var pair_left: float = 0.0
+	# Da quanto è rotto, e fin dove è arrivata la scossa (0 = non sta correndo).
+	var age: float = 0.0
+	var shock: float = 0.0
 
 
 var _sites: Array[Site] = []
@@ -67,6 +76,7 @@ var _tell_left: float = 0.0
 var _near: int = -1
 var _helper: int = -1
 var _prompt: String = ""
+var _view: float = 1.0
 
 
 func _process(delta: float) -> void:
@@ -80,10 +90,13 @@ func _process(delta: float) -> void:
 			site.wait -= sim_delta
 			if site.wait <= 0.0:
 				_strike(k, site.by)
+		if site.state == State.BROKEN and sim_delta > 0.0:
+			_run_ground(k, sim_delta)
 	_tell_left -= delta
 	if _tell_left <= 0.0:
 		_tell_left = TELL_EVERY
 		_look_near()
+		_look_far()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -183,6 +196,9 @@ func on_stronghold_freed(index: int) -> void:
 		return
 	if site.state == State.BROKEN:
 		ground_healed.emit(index)
+	if site.shock > 0.0:
+		site.shock = 0.0
+		shock_moved.emit(index, 0.0, 0.0)
 	site.state = State.GONE
 	site.wait = 0.0
 	site.pair_left = 0.0
@@ -240,6 +256,44 @@ func debug_break(index: int, element: int) -> void:
 
 
 # --- Dentro ---------------------------------------------------------------------------------
+
+# La scossa che riparte ogni tanto, e lo sguardo che va e viene.
+func _run_ground(k: int, sim_delta: float) -> void:
+	var site: Site = _sites[k]
+	var ground: ZonesGroundData = site.place.obstacle.grounds[site.by]
+	var before: float = site.age
+	site.age += sim_delta
+	if ground.shock_every > 0.0:
+		var from: float = site.shock
+		if from > 0.0 or floorf(site.age / ground.shock_every) > floorf(before / ground.shock_every):
+			site.shock = from + ground.shock_speed * sim_delta
+			if from > _far_end(site.place):
+				site.shock = 0.0
+			shock_moved.emit(k, from, site.shock)
+	if ground.gaze_width > 0.0:
+		gaze_moved.emit(k, gaze_at(site.place, ground, site.age))
+
+
+## Da che parte guarda lo sguardo, dopo questi secondi: comincia dal centro dell'arena.
+static func gaze_at(place: StrongholdData, ground: ZonesGroundData, age: float) -> float:
+	return place.obstacle_at().angle_to_point(place.center) + sin(age * TAU / ground.gaze_seconds) * ground.gaze_swing
+
+
+# Quanto è lontano dall'ostacolo l'ultimo punto dell'arena.
+static func _far_end(place: StrongholdData) -> float:
+	return place.obstacle_at().distance_to(place.center) + place.radius
+
+
+# Nell'aria pulita la telecamera guarda da più lontano, finché il domatore è lì.
+func _look_far() -> void:
+	var view: float = 1.0
+	for site: Site in _sites:
+		if site.state == State.BROKEN and site.place.depth(_tamer) < 0.0:
+			view = site.place.obstacle.grounds[site.by].view
+	if view != _view:
+		_view = view
+		view_opened.emit(view)
+
 
 # Il colpo di un mostro con uno dei due elementi: il primo lo rompe, l'altro, se fa in tempo,
 # fa scattare la reazione.
@@ -353,6 +407,9 @@ func _tell_states() -> void:
 
 func _stop() -> void:
 	_started = false
+	if _view != 1.0:
+		_view = 1.0
+		view_opened.emit(1.0)
 	if _near >= 0:
 		_near = -1
 		_prompt = ""
