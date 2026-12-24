@@ -1,6 +1,6 @@
 # La regia della brughiera: eventi e cose prese da altri giochi
 
-*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **Approvato da Davide il 2026-12-22** ("Sì, approvo gli eventi"): i 14 eventi, le vene e i quarti. I numeri sono segnaposto. **Fatta la 2a il 2026-12-24 (C6): Raduno, La caccia, La grande carica**, più le vene del cuore e degli occhi (C4). Il resto non è costruito e aspetta il sì di Davide.*
+*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **Approvato da Davide il 2026-12-22** ("Sì, approvo gli eventi"): i 14 eventi, le vene e i quarti. I numeri sono segnaposto. **Fatta la 2a il 2026-12-24 (C6): Raduno, La caccia, La grande carica**, più le vene del cuore e degli occhi (C4). **Fatti lo stesso giorno gli altri cinque eventi (C9) e le altre tre vene (C10).** Il resto non è costruito e aspetta il sì di Davide.*
 
 ## 1. Cosa insegna la ricerca
 
@@ -96,9 +96,27 @@ Prima ogni vena toglieva l'8% di vita. Ora ognuna toglie una cosa che nel duello
 | --- | --- |
 | Del cuore | Il boss ha il 15% di vita in meno |
 | Degli occhi | I suoi anelli si stringono più piano: schivare e parare è più facile |
-| Del guscio | Perde una delle sue resistenze |
+| Del guscio | Perde una delle sue resistenze (Metallo, Natura o Aria) |
 | Della collera | Sotto metà vita resta a due attacchi, invece di passare a tre |
-| Del sonno | Salta il suo primo turno |
+| Del sonno | Salta il primo turno in cui attaccherebbe |
+
+*Tutte e cinque nel gioco dal 2026-12-24 (C4 e C10). Scelte di Claude, da confermare:*
+
+- *Il sonno vale dal secondo giro: dopo il gigante il boss comincia già a terra e il primo turno lo salta comunque. Così sta fermo due turni di fila.*
+- *Il guscio toglie la resistenza a un elemento di chi è in squadra, se si può. Il boss è di Corruzione e Fuoco: il Metallo passa da metà danno a danno pieno; Natura e Aria, che erano neutre (una debolezza e una resistenza), diventano debolezze vere.*
+- *Con la collera spezzata il boss a metà vita ruggisce lo stesso e l'attacco speciale resta: cambia solo il numero di attacchi.*
+
+*Misurate con duelli finti (3 mostri che scelgono bene, boss a terra all'inizio, 240 duelli per "nessuna" e "guscio", 120 per le altre due):*
+
+| Vena | Giri per vincere | KO per duello |
+| --- | --- | --- |
+| Nessuna | 6,1 | 0,76 |
+| Guscio (Metallo) | 5,8 | 0,62 |
+| Guscio (Natura) | 5,8 | 0,64 |
+| Collera | 6,3 | 0,22 |
+| Sonno | 6,3 | 0,46 |
+
+*Collera e sonno non accorciano il duello: lo rendono più sicuro. Il guscio lo accorcia di poco. Si vince quasi sempre anche senza (98-100%).*
 
 ## 5. Il quarto che cambia
 

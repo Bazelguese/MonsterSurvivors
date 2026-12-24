@@ -35,9 +35,9 @@ var _back: ChoiceMini
 var _ribbons: Array[ChoiceRibbon] = []
 var _portrait: Texture2D
 var _open_seconds: float = -1.0
-# Quanta vita gli resta con la vena del cuore spezzata, e se anche quella degli occhi lo è.
+# Quanta vita gli resta con la vena del cuore spezzata, e i nomi di quelle spezzate.
 var _heart: float = 1.0
-var _eyes: bool = false
+var _veins: PackedStringArray = PackedStringArray()
 var _sentences: PackedStringArray = PackedStringArray()
 # Seme testardo: gli elementi fra cui scegliere, e se la pagina aperta è quella.
 var _seeds: Array[TypeData] = []
@@ -114,8 +114,8 @@ func on_heart_broken(life: float) -> void:
 	_heart *= life
 
 
-func on_eyes_broken(_ease_more: float) -> void:
-	_eyes = true
+func on_vein_broken(called: String) -> void:
+	_veins.append(called)
 
 
 ## Da ZonesRelics: col Seme testardo, gli elementi della squadra in campo.
@@ -171,13 +171,8 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	enter.title = "Entra adesso"
 	enter.add_row("Vita", "", str(roundi(config.boss.max_hp * life)))
 	enter.add_row("Forza dei colpi", "", "%d%%" % roundi(damage * 100.0))
-	var broken: PackedStringArray = PackedStringArray()
-	if _heart < 1.0:
-		broken.append("cuore")
-	if _eyes:
-		broken.append("occhi")
-	if not broken.is_empty():
-		enter.add_row("Vene spezzate", "", " e ".join(broken))
+	if not _veins.is_empty():
+		enter.add_row("Vene spezzate", "", _listed(_veins))
 	enter.sentence = _left_behind(standing, prizes_left)
 	var wait: ChoiceFacts = ChoiceFacts.new()
 	wait.tag = "Arriva da solo"
@@ -195,6 +190,10 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	_screen.visible = true
 	_place()
 	_light(0, true)
+
+
+static func _listed(names: PackedStringArray) -> String:
+	return names[0] if names.size() == 1 else "%s e %s" % [", ".join(names.slice(0, -1)), names[-1]]
 
 
 static func _left_behind(standing: int, prizes_left: int) -> String:

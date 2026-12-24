@@ -37,14 +37,15 @@ func is_weak_to(defender: TypeData, attack: TypeData) -> bool:
 ## elementi (uno o due): più di zero = debolezza, meno di zero = resistenza,
 ## zero = neutro. Per ogni elemento del bersaglio: +1 se è debole al colpo,
 ## -1 se gli resiste. Un bersaglio non è mai debole a un suo elemento.
-func matchup(attack: TypeData, defender_types: Array[TypeData]) -> int:
+## bare = le resistenze a quel colpo non contano (il guscio spezzato del boss).
+func matchup(attack: TypeData, defender_types: Array[TypeData], bare: bool = false) -> int:
 	if attack == null:
 		return 0
 	var score: int = 0
 	for defender: TypeData in defender_types:
 		if is_weak_to(defender, attack):
 			score += 1
-		elif is_weak_to(attack, defender):
+		elif not bare and is_weak_to(attack, defender):
 			score -= 1
 	if defender_types.has(attack):
 		score = mini(score, 0)
@@ -59,3 +60,13 @@ func hits_weakness(attack: TypeData, defender_types: Array[TypeData]) -> bool:
 ## Vero se il bersaglio resiste a un colpo di elemento "attack".
 func is_resisted(attack: TypeData, defender_types: Array[TypeData]) -> bool:
 	return matchup(attack, defender_types) < 0
+
+
+## Gli elementi a cui un bersaglio perderebbe qualcosa se smettesse di resistere: quelli
+## a cui resiste almeno uno dei suoi elementi.
+func shell_of(defender_types: Array[TypeData]) -> Array[TypeData]:
+	var found: Array[TypeData] = []
+	for row: TypeMatchup in matchups:
+		if matchup(row.element, defender_types, true) > matchup(row.element, defender_types):
+			found.append(row.element)
+	return found

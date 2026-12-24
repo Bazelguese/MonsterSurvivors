@@ -620,6 +620,14 @@ func _check_relics() -> void:
 		_check_places(who)
 		_all_inside(who)
 		_duel.relic_worked.emit(load("res://data/zones_spike/relic_mortar.tres"), "prova")
+		_hud.state.setup.boss_bare_to = load("res://data/types/metal.tres")
+		_hud.state.setup.boss_stays_calm = true
+		_hud.state.sleepy = true
+		_hud._changed()
+		await _settle()
+		for note: String in ["dorme: salta un turno", "non resiste a Metallo", "senza collera"]:
+			_reads("%s: vene spezzate" % who, note, "chips")
+		_all_inside("%s: vene spezzate" % who)
 		_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "Mortaio d'ossidiana: prova"))
 	_orders_on(false)
 
@@ -879,6 +887,25 @@ func _take_shots(moment: String, file: String) -> void:
 		_hud.on_relic_worked(load("res://data/zones_spike/relic_glass.tres"), "scoppia due volte")
 		_hud.on_relic_worked(load("res://data/zones_spike/relic_strings.tres"), "+15 Focus")
 		await _settle(12)
+		get_viewport().get_texture().get_image().save_png(file)
+		return
+	if moment.begins_with("vein") or moment.begins_with("sleep"):
+		# Le vene spezzate della brughiera: i foglietti, e il turno che salta.
+		var setup: DuelSetup = _squad(moment.right(1).to_int())
+		setup.boss_bare_to = load("res://data/types/metal.tres")
+		setup.boss_stays_calm = true
+		setup.boss_sleeps = true
+		await _open(setup)
+		if moment.begins_with("sleep"):
+			_duel.waits_for_scene = true
+			_duel.set_process(true)
+			_duel._end_player_turn()
+			for k: int in 120:
+				await get_tree().process_frame
+				if _hud.state.sleeping:
+					break
+			for k: int in 8:
+				await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(file)
 		return
 	if moment.begins_with("o"):

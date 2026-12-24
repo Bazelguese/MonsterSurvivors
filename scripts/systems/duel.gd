@@ -123,6 +123,8 @@ signal linger_ticked(damage: int, element: TypeData, move: TechniqueData)
 ## Sotto metà vita (low_hp_fraction), all'inizio del suo turno: da adesso fa
 ## attacks attacchi a turno. Una volta sola per duello.
 signal boss_enraged(attacks: int)
+## La vena del sonno spezzata (mappa delle zone): salta il primo turno in cui attaccherebbe.
+signal boss_slept
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
@@ -378,6 +380,7 @@ var _after_scene: Callable = Callable()
 var _result_waiting: int = 0
 ## Ha già ruggito per la metà vita.
 var _enraged: bool = false
+var _sleepy: bool = false
 ## Invio tenuto, da quanti secondi, e la velocità di adesso.
 var _hurried: bool = false
 var _hurried_for: float = 0.0
@@ -423,6 +426,7 @@ func start(setup: DuelSetup) -> void:
 	_after_scene = Callable()
 	_result_waiting = 0
 	_enraged = false
+	_sleepy = setup.boss_sleeps
 	_attack_cursor = 0
 	_lockout_left = 0.0
 	_boss_max_hp = roundi(boss.max_hp * setup.boss_life_multiplier)
@@ -1268,12 +1272,24 @@ func _open_attacks() -> void:
 		return
 	if _down:
 		_rise()
+	if _sleepy:
+		_sleepy = false
+		_attacks_left = 0
+		_lose_special()
+		boss_slept.emit()
+		_wait_scene(_end_boss_turn)
+		return
 	if not _enraged and _is_low():
 		_enraged = true
-		boss_enraged.emit(config.attacks_low_hp)
+		boss_enraged.emit(_low_attacks())
 		if config.interventions and boss.special != null and config.special_every > 0:
 			_special_round = _round + 1
 	_wait_scene(_launch_attacks)
+
+
+# Quanti attacchi fa sotto metà vita: con la vena della collera spezzata, quelli di prima.
+func _low_attacks() -> int:
+	return config.attacks_per_turn if _setup.boss_stays_calm else config.attacks_low_hp
 
 
 func _is_low() -> bool:
@@ -1283,7 +1299,7 @@ func _is_low() -> bool:
 # Quanti attacchi fa, poi il primo.
 func _launch_attacks() -> void:
 	var low: bool = _is_low()
-	_attacks_left = config.attacks_low_hp if low else config.attacks_per_turn
+	_attacks_left = _low_attacks() if low else config.attacks_per_turn
 	# Contro la valanga: con un mostro a terra il boss fa un attacco in meno.
 	if config.interventions and _fighter_down.has(1):
 		_attacks_left = maxi(_attacks_left - config.attacks_lost_with_ko, 1)
@@ -2313,7 +2329,7 @@ func _emit_threat() -> void:
 	if not config.interventions:
 		return
 	var target: int = -1
-	if not _down or _rises_on_own_turn:
+	if (not _down or _rises_on_own_turn) and not _sleepy:
 		target = 0 if _special_warned else _next_target(true) + 1
 	if target != _threat:
 		_threat = target
@@ -2873,4 +2889,4 @@ func _vulnerable_multiplier() -> float:
 
 
 func _matchup(element: TypeData) -> int:
-	return chart.matchup(element, boss.types)
+	return chart.matchup(element, boss.types, element != null and element == _setup.boss_bare_to)

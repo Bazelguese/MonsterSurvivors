@@ -43,6 +43,9 @@ var down: bool = false
 ## A terra dal turno del giocatore: il suo prossimo turno lo salta. Se cade nel
 ## suo turno, invece, al prossimo si rialza e attacca.
 var skips_turn: bool = false
+## La vena del sonno: deve ancora saltare un turno; e se lo sta saltando.
+var sleepy: bool = false
+var sleeping: bool = false
 var mark: TypeData
 var boss_states: PackedStringArray = PackedStringArray()
 var vulnerable: bool = false
@@ -290,6 +293,14 @@ func boss_notes() -> PackedStringArray:
 		out.append("frastornato")
 	if lingers > 0:
 		out.append("resta (%d)" % lingers)
+	# Le vene spezzate nella brughiera.
+	if setup != null:
+		if sleepy:
+			out.append("dorme: salta un turno")
+		if setup.boss_bare_to != null:
+			out.append("non resiste %s" % setup.boss_bare_to.to_name())
+		if setup.boss_stays_calm:
+			out.append("senza collera")
 	return out
 
 

@@ -28,6 +28,7 @@ func _ready() -> void:
 	_group("Stendardo", _check_banner)
 	_group("Corno", _check_horn)
 	_group("Tutti", _check_all)
+	_group("Vene", _check_veins)
 	print("Cimeli nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -74,6 +75,75 @@ func _told(called: String) -> int:
 
 
 # --- I controlli ---
+
+# Le vene spezzate della brughiera (docs/PIANO_EVENTI.md, sezione 4): guscio, collera, sonno.
+func _check_veins() -> void:
+	var metal: TypeData = load("res://data/types/metal.tres")
+	_with_relics([])
+	_true_types()
+	var shells: Array[TypeData] = _duel.chart.shell_of(_duel.boss.types)
+	_same(shells, [_nature, _air, metal] as Array[TypeData], "il boss di Corruzione e Fuoco ha tre resistenze da perdere")
+	_same([_duel._matchup(metal), _duel._matchup(_nature), _duel._matchup(_water)], [-1, 0, 1], "col guscio intero: Metallo, Natura, Acqua")
+	_card(0)
+	var whole: int = (_last("choices_offered")[4] as PackedInt32Array)[1]
+	_with_relics([], 3, [metal, _nature, _fire], func(setup: DuelSetup) -> void: setup.boss_bare_to = metal)
+	_true_types()
+	_same([_duel._matchup(metal), _duel._matchup(_nature)], [0, 0], "guscio (Metallo): Metallo passa, Natura come prima")
+	_card(0)
+	_same((_last("choices_offered")[4] as PackedInt32Array)[1], whole, "e la carta di Metallo fa il danno pieno")
+	_with_relics([], 3, [metal, _nature, _fire], func(setup: DuelSetup) -> void: setup.boss_bare_to = _nature)
+	_true_types()
+	_same([_duel._matchup(metal), _duel._matchup(_nature)], [-1, 1], "guscio (Natura): diventa una debolezza, Metallo no")
+	var push: int = _duel._stagger
+	_act(1, 1)
+	_check(_duel._stagger > push, "e lo sbilancia")
+	# La collera.
+	for calm: bool in [false, true]:
+		_with_relics([], 3, [], func(setup: DuelSetup) -> void: setup.boss_stays_calm = calm)
+		_duel._boss_hp = roundi(_duel._boss_max_hp * 0.45)
+		var from: int = _count("boss_attack_started")
+		_skip_all()
+		_same(_count("boss_attack_started") - from, 2 if calm else 3, "attacchi sotto metà vita, collera %s" % ("spezzata" if calm else "intera"))
+		_same(_last("boss_enraged"), [2 if calm else 3], "e lo dice")
+	# Il sonno: un turno solo; e se comincia a terra, quello dopo che si è rialzato.
+	_with_relics([], 3, [], func(setup: DuelSetup) -> void: setup.boss_sleeps = true)
+	_same(_sleeps(3), [0, 2, 2], "attacchi nei primi tre turni, sonno")
+	_same(_count("boss_slept"), 1, "dorme una volta sola")
+	_with_relics([], 3, [], func(setup: DuelSetup) -> void:
+		setup.boss_sleeps = true
+		setup.boss_starts_down = true)
+	_same(_sleeps(4), [0, 0, 2, 2], "attacchi nei primi quattro turni, a terra e poi sonno")
+	_with_relics([], 3, [], func(setup: DuelSetup) -> void: setup.boss_starts_down = true)
+	_same(_sleeps(3), [0, 2, 2], "attacchi nei primi tre turni, solo a terra")
+
+
+# Il boss di prova non ha elementi: qui prende quelli del boss vero.
+func _true_types() -> void:
+	_duel.boss.types = (load("res://data/bosses/rampasso.tres") as BossData).types
+	_duel._offer()
+
+
+# Passano tutti con l'attacco base, e il boss non perde vita: si contano solo i suoi attacchi.
+func _skip_all() -> void:
+	var life: int = _duel._boss_hp
+	# Un mostro a terra gli toglierebbe un attacco: qui non ci va nessuno.
+	for k: int in _duel._life.size():
+		_duel._max_life[k] = 100000
+		_duel._life[k] = 100000
+	_duel._tamer_hp = _duel._tamer_max_hp
+	_duel._end_player_turn()
+	_next_round()
+	_duel._boss_hp = life
+
+
+func _sleeps(turns: int) -> Array:
+	var out: Array = []
+	for k: int in turns:
+		var from: int = _count("boss_attack_started")
+		_skip_all()
+		out.append(_count("boss_attack_started") - from)
+	return out
+
 
 func _check_hourglass() -> void:
 	_with_relics(["hourglass"])

@@ -132,7 +132,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		place.obstacle = obstacles[k] if with_obstacles else null
 		places.append(place)
 	drawn.strongholds = places
-	drawn.errands = _errands(drawn, guardians) if with_errands else ([] as Array[ZonesErrandData])
+	drawn.errands = _errands(drawn, guardians, monsters) if with_errands else ([] as Array[ZonesErrandData])
 	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
 	if not with_relics:
 		drawn.relics = []
@@ -206,7 +206,7 @@ func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[Mo
 
 # Le attività: posti a caso ma lontani fra loro, e cosa c'è in ognuno. Il generatore è un
 # altro, così i luoghi di un codice restano quelli.
-func _errands(drawn: ZonesConfig, guardians: Array[EnemyData]) -> Array[ZonesErrandData]:
+func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[MonsterData]) -> Array[ZonesErrandData]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (drawn.code + " attività").hash()
 	var free: Array = Array(config.errand_spots)
@@ -219,6 +219,9 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData]) -> Array[ZonesErr
 	_shuffle(stones, rng)
 	var veins: Array = range(ZonesErrandData.Vein.size())
 	_shuffle(veins, rng)
+	var shell: TypeData = _shell(monsters, rng)
+	if shell == null:
+		veins.erase(ZonesErrandData.Vein.SHELL)
 	var found: Array[ZonesErrandData] = []
 	for kind: ZonesErrandData in config.errand_kinds:
 		for n: int in kind.copies:
@@ -237,6 +240,7 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData]) -> Array[ZonesErr
 				ZonesErrandData.Kind.VEIN:
 					errand.vein = veins[n % veins.size()]
 					errand.element = config.boss.types[0]
+					errand.shell = shell
 				ZonesErrandData.Kind.STONE:
 					errand.element = stones[n % stones.size()].types[0]
 			found.append(errand)
@@ -247,6 +251,16 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData]) -> Array[ZonesErr
 			if shared == Vector2.INF and errand.stops.size() > 1:
 				shared = errand.stops[1]
 	return found
+
+
+# La vena del guscio: una delle resistenze del boss, se si può a un elemento di chi c'è in
+# squadra (null = non ne ha).
+func _shell(monsters: Array[MonsterData], rng: RandomNumberGenerator) -> TypeData:
+	var shells: Array[TypeData] = chart.shell_of(config.boss.types)
+	var useful: Array[TypeData] = shells.filter(func(element: TypeData) -> bool: return monsters.any(func(one: MonsterData) -> bool: return one != null and one.primary_type == element))
+	if not useful.is_empty():
+		shells = useful
+	return shells[rng.randi() % shells.size()] if not shells.is_empty() else null
 
 
 # Il primo posto abbastanza lontano da quelli già presi (di più da quelli dello stesso

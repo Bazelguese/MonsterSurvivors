@@ -12,6 +12,7 @@ extends Control
 ## --boss-damage=X (quanta parte del suo danno fa il boss), --stage=N (lo stadio dei mostri), --moves=N (quante mosse),
 ## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
 ## --floored (il boss comincia a terra, come dopo la tana della brughiera),
+## --veins=shell:nature,rage,sleep,eyes,heart (le vene spezzate della brughiera),
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
@@ -29,6 +30,7 @@ const MAX_ROUNDS: int = 40
 
 var _duels: int = 60
 var _floored: bool = false
+var _veins: PackedStringArray = PackedStringArray()
 var _relics: Array[RelicData] = []
 var _boss_damage: float = 1.0
 var _stage: int = 3
@@ -113,6 +115,8 @@ func _ready() -> void:
 		elif arg.begins_with("--relics="):
 			for relic: String in arg.trim_prefix("--relics=").split(","):
 				_relics.append(load("res://data/zones_spike/relic_%s.tres" % relic))
+		elif arg.begins_with("--veins="):
+			_veins = arg.trim_prefix("--veins=").split(",")
 		elif arg == "--floored":
 			_floored = true
 		elif arg == "--no-orders":
@@ -331,6 +335,18 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 func _squad() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	setup.boss_starts_down = _floored
+	for vein: String in _veins:
+		match vein.get_slice(":", 0):
+			"shell":
+				setup.boss_bare_to = load("res://data/types/%s.tres" % vein.get_slice(":", 1))
+			"rage":
+				setup.boss_stays_calm = true
+			"sleep":
+				setup.boss_sleeps = true
+			"eyes":
+				setup.ring_ease = 1.35
+			"heart":
+				setup.boss_life_multiplier = 0.85
 	setup.relics = _relics
 	setup.relic_freed = _relics.size()
 	setup.relic_pack = 6

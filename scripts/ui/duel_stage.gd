@@ -1197,7 +1197,12 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 func on_boss_enraged(attacks: int) -> void:
 	_enraged = true
 	_scenery.set_rage(1.0, _numbers.rage_seconds)
-	_moments.enraged(attacks)
+	_moments.enraged(attacks, _setup.boss_stays_calm)
+
+
+## Da collegare al segnale boss_slept del duello: ciondola, e il turno passa.
+func on_boss_slept() -> void:
+	_moments.slept()
 
 
 ## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.

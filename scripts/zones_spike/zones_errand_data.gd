@@ -4,7 +4,13 @@ extends Resource
 ## data/zones_spike/errand_*.tres; ZonesDraw ne fa le copie della partita, coi campi in fondo.
 
 enum Kind { PACK, ELITE, VEIN, STONE }
-enum Vein { HEART, EYES }
+enum Vein { HEART, EYES, SHELL, RAGE, SLEEP }
+
+## Come si chiama ogni vena, e cosa perde il boss (docs/PIANO_EVENTI.md, sezione 4).
+const VEIN_NAMES: PackedStringArray = ["cuore", "occhi", "guscio", "collera", "sonno"]
+const VEIN_TITLES: PackedStringArray = ["Vena del cuore", "Vena degli occhi", "Vena del guscio", "Vena della collera", "Vena del sonno"]
+const VEIN_GIFTS: PackedStringArray = ["Il boss perde vita", "Nel duello gli anelli si stringono più piano", "Il boss non resiste più %s",
+		"Sotto metà vita il boss non attacca di più", "Nel duello il boss dorme un turno"]
 
 @export var kind: Kind = Kind.PACK
 @export var display_name: String = ""
@@ -32,12 +38,14 @@ enum Vein { HEART, EYES }
 @export var elite: EnemyData
 @export var stops: PackedVector2Array = PackedVector2Array()
 @export var vein: Vein = Vein.HEART
+## Vena del guscio: l'elemento a cui il boss smette di resistere.
+@export var shell: TypeData
 
 
 func title() -> String:
 	match kind:
 		Kind.VEIN:
-			return "Vena del cuore" if vein == Vein.HEART else "Vena degli occhi"
+			return VEIN_TITLES[vein]
 		Kind.STONE:
 			return "%s: %s" % [display_name, element.display_name]
 	return display_name
@@ -46,8 +54,13 @@ func title() -> String:
 ## Cosa dà, detto per esteso.
 func gift() -> String:
 	if kind == Kind.VEIN:
-		return "Il boss perde vita" if vein == Vein.HEART else "Nel duello gli anelli si stringono più piano"
+		return VEIN_GIFTS[vein] % shell.to_name() if vein == Vein.SHELL else VEIN_GIFTS[vein]
 	return reward
+
+
+## Il nome corto di una vena: "cuore", "guscio (Metallo)".
+func vein_name() -> String:
+	return "%s (%s)" % [VEIN_NAMES[vein], shell.display_name] if vein == Vein.SHELL else VEIN_NAMES[vein]
 
 
 ## Il colore del segno: una pietra ha quello del suo elemento.
