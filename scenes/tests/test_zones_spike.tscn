@@ -38,6 +38,12 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_events.gd" id="s_events"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_hud.gd" id="s_event_hud"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_view.gd" id="s_event_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_squad_select.gd" id="s_squad_select"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_offers.gd" id="s_offers"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_offer_screen.gd" id="s_offer_screen"]
+[ext_resource type="Resource" path="res://data/config/zones_reserve.tres" id="reserve_numbers"]
+[ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="squad_numbers"]
 [ext_resource type="Resource" path="res://data/sounds/elite_warning.tres" id="warning"]
 [ext_resource type="Shader" path="res://shaders/duel_boss.gdshader" id="boss_shader"]
 [ext_resource type="Texture2D" path="res://art/moor/giant_paw.png" id="paw"]
@@ -256,7 +262,11 @@ material = ExtResource("prize")
 [node name="DuelGate" parent="."]
 back_scene = "res://scenes/tests/test_zones_spike.tscn"
 
+[node name="Reserve" parent="."]
+config = ExtResource("reserve_numbers")
+
 [node name="SquadSelect" parent="."]
+script = ExtResource("s_squad_select")
 map_view_scene = ""
 canyon_game_scene = ""
 moor_game_scene = ""
@@ -264,6 +274,7 @@ moor_game_scene = ""
 [node name="ZonesDraw" type="Node" parent="."]
 script = ExtResource("s_draw")
 config = ExtResource("zones")
+reserve_config = ExtResource("reserve_numbers")
 chart = ExtResource("chart")
 
 [node name="ZonesPrizes" type="Node" parent="."]
@@ -354,6 +365,18 @@ script = ExtResource("s_event_hud")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 
+[node name="ZonesOffers" type="Node" parent="."]
+script = ExtResource("s_offers")
+roster = ExtResource("roster")
+chart = ExtResource("chart")
+
+[node name="ZonesOfferScreen" type="CanvasLayer" parent="."]
+script = ExtResource("s_offer_screen")
+squad_config = ExtResource("squad_numbers")
+links_config = ExtResource("links")
+chart = ExtResource("chart")
+
+[connection signal="class_chosen" from="SquadSelect" to="ZonesDraw" method="on_class_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
 [connection signal="run_drawn" from="ZonesDraw" to="Horde" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="Moor" method="on_run_drawn"]
@@ -766,5 +789,24 @@ terrain = ExtResource("moor")
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesEventHud" method="on_choosing_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesEventHud" method="on_focus_changed"]
 [connection signal="map_toggled" from="ZonesHud" to="ZonesEventHud" method="on_map_toggled"]
+[connection signal="code_drawn" from="ZonesDraw" to="ZonesOffers" method="on_code_drawn"]
+[connection signal="first_chosen" from="SquadSelect" to="ZonesOffers" method="on_first_chosen"]
+[connection signal="offered" from="ZonesOffers" to="ZonesOfferScreen" method="on_offered"]
+[connection signal="moves_asked" from="ZonesOffers" to="ZonesOfferScreen" method="on_moves_asked"]
+[connection signal="offer_picked" from="ZonesOfferScreen" to="ZonesOffers" method="on_offer_picked"]
+[connection signal="reroll_asked" from="ZonesOfferScreen" to="ZonesOffers" method="on_reroll_asked"]
+[connection signal="moves_picked" from="ZonesOfferScreen" to="ZonesOffers" method="on_moves_picked"]
+[connection signal="back_asked" from="ZonesOfferScreen" to="ZonesOffers" method="on_back_asked"]
+[connection signal="squad_ready" from="ZonesOffers" to="SquadSelect" method="on_squad_ready"]
+[connection signal="first_reopened" from="ZonesOffers" to="SquadSelect" method="on_first_reopened"]
+[connection signal="choice_changed" from="ZonesOfferScreen" to="Sounds" method="on_squad_choice_changed"]
+[connection signal="choice_refused" from="ZonesOfferScreen" to="Sounds" method="on_squad_choice_refused"]
+[connection signal="places_changed" from="Reserve" to="ZonesPrizes" method="on_places_changed"]
+[connection signal="places_changed" from="Reserve" to="ZonesRelics" method="on_places_changed"]
+[connection signal="places_changed" from="Reserve" to="ReserveStrip" method="on_places_changed"]
+[connection signal="places_changed" from="Reserve" to="PactScreen" method="on_places_changed"]
+[connection signal="places_offered" from="ZonesPrizes" to="ZonesPrizeScreen" method="on_places_offered"]
+[connection signal="place_picked" from="ZonesPrizeScreen" to="ZonesPrizes" method="on_place_picked"]
+[connection signal="place_gifted" from="ZonesPrizes" to="Reserve" method="on_place_gifted"]
 
 [editable path="Arena"]

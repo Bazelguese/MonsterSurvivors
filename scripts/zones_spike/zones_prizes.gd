@@ -17,6 +17,10 @@ signal choice_changed(active: bool)
 ## levels: quanti livelli dà, se non evolve nessuno (0 = evolve). E per le mosse.
 signal stages_offered(prize: ZonesPrizeData, squad: Array[MonsterData], stages: PackedInt32Array, blocked: PackedStringArray, levels: int)
 signal moves_offered(prize: ZonesPrizeData, squad: Array[MonsterData], stages: PackedInt32Array, blocked: PackedStringArray, forgotten: Array, coming: Array)
+## Un posto in più: chi entrerebbe subito in campo (null = nessuno), quanti posti ci sono
+## di qua e di là, e dove se ne può aggiungere uno.
+signal places_offered(prize: ZonesPrizeData, entering: MonsterData, stage: int, field_places: int, reserve_places: int, more_field: bool, more_reserve: bool)
+signal place_gifted(in_field: bool)
 signal moves_wanted
 signal prize_taken(index: int, prize: ZonesPrizeData)
 signal prize_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
@@ -44,6 +48,9 @@ var _teaching: Array = []
 var _squad: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 var _field: PackedInt32Array = PackedInt32Array()
+var _reserve: PackedInt32Array = PackedInt32Array()
+# Posti in campo, posti in riserva, e se ne può crescere uno di qua o di là.
+var _places: Array = [0, 0, false, false]
 var _hurt: Dictionary[int, bool] = {}
 var _tamer_hurt: bool = false
 
@@ -113,8 +120,13 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_stages = stages
 
 
-func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = field
+	_reserve = reserve
+
+
+func on_places_changed(field_places: int, reserve_places: int, more_field: bool, more_reserve: bool) -> void:
+	_places = [field_places, reserve_places, more_field, more_reserve]
 
 
 func on_life_changed(monster: int, life: float, max_life: float) -> void:
@@ -138,6 +150,21 @@ func on_monster_picked(monster: int) -> void:
 func on_move_picked(monster: int, move: TechniqueData) -> void:
 	_teaching = [_close(), monster, move]
 	move_gifted.emit(monster, move)
+
+
+func on_place_picked(in_field: bool) -> void:
+	var index: int = _close()
+	# Il nome adesso: dopo, in riserva c'è qualcun altro.
+	var entering: MonsterData = _entering()
+	var entering_name: String = entering.name_at(_stages[_reserve[0]]) if entering != null else ""
+	place_gifted.emit(in_field)
+	_take(index)
+	if not in_field:
+		told.emit("Un posto in più in riserva", "Per il prossimo patto", config.strongholds[index].prize.color)
+	elif entering_name.is_empty():
+		told.emit("Un posto in più in campo", "È vuoto: lo riempie il prossimo patto", config.strongholds[index].prize.color)
+	else:
+		told.emit("Un posto in più in campo", "Entra %s" % entering_name, config.strongholds[index].prize.color)
 
 
 func on_choice_left() -> void:
@@ -199,6 +226,18 @@ func _use(index: int) -> void:
 		ZonesPrizeData.Kind.FOCUS:
 			focus_gifted.emit(config.focus_gift)
 			_take(index)
+		ZonesPrizeData.Kind.PLACE:
+			if not _places[2] and not _places[3]:
+				told.emit("La squadra è già al completo", "Il premio resta acceso", prize.color)
+				return
+			_begin(index)
+			var entering: MonsterData = _entering()
+			places_offered.emit(prize, entering, _stages[_reserve[0]] if entering != null else 0, _places[0], _places[1], _places[2], _places[3])
+
+
+# Chi prende subito un posto nuovo in campo: il primo della riserva.
+func _entering() -> MonsterData:
+	return _squad[_reserve[0]] if not _reserve.is_empty() else null
 
 
 func _offer_stages(prize: ZonesPrizeData) -> void:

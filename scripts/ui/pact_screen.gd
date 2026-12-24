@@ -123,6 +123,7 @@ var _refusals: int = 0
 # La riserva (R5): posti liberi, chi è in riserva, e quale mostro mostra ogni
 # fascia di "chi lasci?" (prima il campo, posto per posto, poi la riserva).
 var _free: int = 0
+var _field_places: int = 0
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _card_monsters: PackedInt32Array = PackedInt32Array()
@@ -246,6 +247,12 @@ func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> voi
 	_reserve = reserve
 
 
+## Da collegare al segnale places_changed della riserva dove i posti possono
+## crescere: con uno vuoto in campo il nuovo va lì.
+func on_places_changed(field_places: int, _reserve_places: int, _more_field: bool, _more_reserve: bool) -> void:
+	_field_places = field_places
+
+
 ## Da collegare al segnale moves_asked del sistema Patto: la terza pagina, le
 ## mosse d'inizio della creatura che arriva al posto del mostro dello slot.
 func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void:
@@ -254,7 +261,7 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 	if line == null:
 		return
 	_moves_title_text = "Le mosse di %s" % line.name_at(0)
-	var goes: String = "va in riserva" if slot >= _names.size() else "al posto di %s" % (_names[slot] if slot >= 0 else "?")
+	var goes: String = ("entra in campo" if _field.size() < _field_places else "va in riserva") if slot >= _names.size() else "al posto di %s" % (_names[slot] if slot >= 0 else "?")
 	_moves_offer.text = "%s · %s" % [offer.display_name if offer != null else "", goes]
 	var signatures: PackedStringArray = PackedStringArray()
 	for move: TechniqueData in line.signature_moves_at(0):

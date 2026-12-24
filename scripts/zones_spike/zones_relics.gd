@@ -320,6 +320,11 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_tell_elements()
 
 
+func on_places_changed(field_places: int, _reserve_places: int, _more_field: bool, _more_reserve: bool) -> void:
+	_places = field_places
+	_weigh_chair()
+
+
 func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = field
 	_reserve = reserve

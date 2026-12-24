@@ -570,7 +570,7 @@ func _choose_squad() -> void:
 		if data.display_name.to_lower() == _class_name or data.resource_path.get_file().get_basename() == _class_name:
 			class_index = c
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
-	var size: int = roster.field_size(class_index)
+	var size: int = _select._field_size()
 	picked = picked.slice(0, size)
 	# Se ne mancano, i primi del roster.
 	var k: int = 0

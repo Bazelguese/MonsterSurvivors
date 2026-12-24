@@ -554,6 +554,8 @@ var _class_damage: float = 1.0
 # tiene tutto (livello, mosse, carte, ricariche ferme) ma non si vede, non
 # combatte e la sua passiva è spenta.
 var _team: PackedInt32Array = PackedInt32Array()
+# Il mostro in più che sta entrando in squadra in questo momento (-1 = nessuno).
+var _joining: int = -1
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -1989,7 +1991,9 @@ func add_monster(data: MonsterData, level: int, passive: PassiveData, start_move
 	_views.append(null)
 	_view_sprites.append(null)
 	_level_labels.append(_build_level_label())
-	replace_monster(monsters.size() - 1, data, level, passive, start_moves)
+	_joining = monsters.size() - 1
+	replace_monster(_joining, data, level, passive, start_moves)
+	_joining = -1
 
 
 ## Da collegare al segnale recruit_requested della riserva (tasto di debug F8):
@@ -2035,6 +2039,16 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 		if before[place] != field[place]:
 			_enter_field(field[place], _leave_field(before[place]))
 			changed = true
+	# Un posto in più (premio della brughiera): chi era in riserva compare accanto
+	# al domatore; un reclutato appena arrivato aspetta il suo élite, come sempre.
+	for place: int in range(before.size(), field.size()):
+		var entering: int = field[place]
+		if entering == _joining:
+			_arriving[entering] = 1
+			_arrive_left[entering] = config.recruit_arrival_max_seconds if config != null else 0.0
+		else:
+			_enter_field(entering, _inside(_tamer_pos))
+		changed = true
 	if not changed:
 		return
 	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.

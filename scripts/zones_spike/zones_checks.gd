@@ -66,6 +66,12 @@ var _checks: int = 0
 var _failures: int = 0
 
 
+# Qui si parla d'altro: la squadra si sceglie intera, coi soliti tasti. Prima che la
+# schermata si prepari.
+func _enter_tree() -> void:
+	($Main/SquadSelect as ZonesSquadSelect).offers = false
+
+
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):

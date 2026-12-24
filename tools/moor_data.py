@@ -189,6 +189,7 @@ PRIZES = [  # file, ZonesPrizeData.Kind, nome, colore, cosa fa
     ("moves", 2, "Mosse scordate", "0.45, 0.78, 1", "Un mostro in campo impara una mossa rifiutata, lasciata o non ancora arrivata."),
     ("levels", 3, "Due livelli", "1, 0.58, 0.32", "Tutta la squadra sale di due livelli, riserva compresa."),
     ("focus", 4, "Focus +40", "0.74, 0.62, 1", "Il Focus massimo sale di 40, anche nel duello."),
+    ("place", 5, "Un posto in più", "1, 0.62, 0.78", "Un mostro in più con te: in campo o in riserva, lo decidi tu."),
 ]
 for name, kind, label, color, sentence in PRIZES:
     open(f"data/zones_spike/prize_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesPrizeData" format=3]
