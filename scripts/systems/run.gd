@@ -63,6 +63,7 @@ var _next_elite: int = 0
 var _elite_announced: bool = false
 var _elite_kind: EnemyData
 var _duration: float = 0.0
+var _held: bool = false  # l'orologio è fermo (il gigante nella tana)
 
 
 func _ready() -> void:
@@ -72,7 +73,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if wave == null or _over or not _started:
+	if wave == null or _over or not _started or _held:
 		return
 	var sim_delta: float = delta * _sim_speed
 	_elapsed = minf(_elapsed + sim_delta, _duration)
@@ -105,6 +106,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func on_boss_called() -> void:
 	if ends_with_boss and _started and not _over and wave != null:
 		_request_boss()
+
+
+## Da collegare al segnale clock_held del gigante (mappa delle zone): mentre lo si
+## affronta il tempo non scade.
+func on_clock_held(held: bool) -> void:
+	_held = held
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.

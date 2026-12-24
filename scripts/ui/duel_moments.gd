@@ -48,6 +48,21 @@ func enter() -> void:
 	stage.occupy(times.x + times.y + times.z)
 
 
+## L'entrata col boss già a terra (è appena caduto nella tana): niente ruggito, si
+## vede che è steso e di chi è il primo turno.
+func enter_floored() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var times: Vector3 = config.entrance_times
+	_entering = true
+	stage.look_close(0.0)
+	stage.camera().advance(0.0)
+	stage.curtain_opened.emit(config.curtain_seconds)
+	stage.light_eyes(1.0, 0.0)
+	stage.title_shown.emit("È A TERRA!", "il primo turno è tutto tuo", DuelStage.PARRY_COLOR, times.x + times.y)
+	stage.later(times.x + times.y, _step_back.bind(times.z))
+	stage.occupy(times.x + times.y + times.z)
+
+
 # La camera arretra fino alla generale, il boss si ricompone.
 func _step_back(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()

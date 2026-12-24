@@ -4272,3 +4272,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Il nome del mostro in riserva non è più scritto (c'è il ritratto) e la vita è l'anello, senza numero: è così nell'esempio approvato.
 - **Prove.** Aggiornate `test_hud_strip` (49 controlli: Focus e vita nello spicchio, rosso sotto il 30%, lo spicchio nell'angolo, quattro caselle e il numero dell'esperienza che non lo toccano) e `test_reserve_strip` (16: posti vuoti a inizio partita, medaglie dentro lo spicchio e staccate, anello vuoto per chi è a terra, arco del cambio pieno e poi da capo, quattro caselle che non lo toccano, di fronte allo spicchio del domatore, via nel Focus).
 - Aperto: il giudizio di Davide giocando (leggibilità dei numeri e della scritta piegata).
+
+## 2026-12-24 — La brughiera, prova 2, pezzo 3 (C3): il gigante nella tana
+
+- Chiesto da Davide ("Unisci e fai il gigante"); regole in `docs/PIANO_TANA.md`, solo la parte della prova 2. Prima del duello il boss è già nella tana, alto 9, addormentato in mezzo alla sua ultima orda. Ci si avvicina e si sveglia. Dà una **zampata** dove sta il domatore, col cerchio segnato prima; se lo manca, la **zampa resta piantata** 3 secondi: ogni mossa che la prende fa una tacca, due se è la sua debolezza. A 10 tacche **cade**, e il duello comincia col boss a terra per tutto il primo giro. La zampata schiaccia anche l'orda.
+- Scelte di Claude (tutte in `docs/superpowers/plans/2026-12-24-brughiera-c3.md`): ultima orda di 260; orologio delle 20:00 fermo nella tana; a zampa piantata i mostri le corrono addosso; 15 Focus per ogni zampata schivata; la zampa non si alza a raffica in corso; la mira nel Focus dice quante tacche farebbe la mossa; camera più lontana di come era scritto (32 invece di 27).
+- **Quanto dura** (partite automatiche, solo il gigante): 43-93 secondi, 6-14 zampate, nessun mostro a terra. Il progetto diceva 45-90. Il più lento è chi arriva a Focus zero con 4 mostri.
+- **Partite intere fino al duello** (due roccaforti, poi la tana), nessun errore. Lì la squadra è cresciuta e il gigante cade prima: con 3 mostri e Focus pieno 2 zampate e 14 secondi di gioco (42 veri, contando Focus e raffiche), con 2 mostri 7 zampate e 46 secondi (91 veri). Duelli vinti al giro 5 e al giro 12. Se a Davide sembra troppo corto si alza `giant_stagger` (le tacche) in `zones_config.gd`.
+- **Equilibrio del duello col boss a terra** (60 duelli per casella, 2 / 3 / 4 mostri): scegliendo bene si vince nel 100% dei casi (in un altro giro 95 / 98 / 100%), senza mai intervenire nel 30 / 13 / 18%. Quasi come prima: il vantaggio è un turno.
+- Trovato provando e corretto: nel duello il boss si rialzava prima del primo turno del giocatore.
+- Giudizio di Davide, 2026-12-24, sul duello dopo il gigante: "Sembra un premio". Le tacche restano 10.
+- Aperto: gli fps sul PC di Davide, e se l'All-Out deve fare tacche (oggi no). Spazzata, mossa della linea, rabbia e sbucare alle 20:00 sono della prova 3.

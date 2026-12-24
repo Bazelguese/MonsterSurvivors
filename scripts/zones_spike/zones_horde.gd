@@ -304,7 +304,7 @@ func _hurl(i: int, away: Vector2, lift: float, source: int) -> void:
 
 # --- I luoghi ---------------------------------------------------------------------------
 
-## Da collegare al segnale area_struck di ZonesTricks: chi sta entro radius dal segmento
+## Da collegare al segnale area_struck di ZonesTricks e di ZonesGiant: chi sta entro radius dal segmento
 ## prende il colpo, come da tutta la squadra. Chi non muore vola via (lift, 0 = resta
 ## dov'è); chi è già in volo o a terra non lo riprende. Un élite lo prende una volta sola
 ## per ogni pass_id, e non vola.

@@ -4,7 +4,7 @@
 # scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
 import math, random
 SIDE = 480.0
-RADIUS, LAIR_RADIUS = 29.0, 10.0
+RADIUS, LAIR_RADIUS = 29.0, 22.0
 
 
 def around(*spots):
