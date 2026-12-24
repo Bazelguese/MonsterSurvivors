@@ -111,6 +111,7 @@ static func run(test: CanyonGameTest) -> void:
 	squad.links_config = null
 	await _formation_check(test, squad, shape)
 	await _rush_checks(test, squad, shape)
+	await CanyonChecksLeaps.run(test, squad, shape)
 	_every_move_check(test)
 	_lone_rock_check(test, shape)
 	_lone_border_check(test, squad, shape)

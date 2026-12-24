@@ -15,6 +15,7 @@ const EXPECTED_CHECKS: int = (
 	+ CanyonChecksSquad.CHECKS
 	+ CanyonChecksThings.CHECKS
 	+ CanyonChecksMoves.CHECKS
+	+ CanyonChecksLeaps.CHECKS
 	+ CanyonChecksShots.CHECKS
 )
 const GAME: String = "res://scenes/main.tscn"

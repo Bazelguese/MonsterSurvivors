@@ -482,6 +482,10 @@ var _carried_dash: PackedByteArray = PackedByteArray()
 var _leap_from: PackedVector2Array = PackedVector2Array()
 var _leap_height: PackedFloat32Array = PackedFloat32Array()
 var _leap_lift: PackedFloat32Array = PackedFloat32Array()
+# L'arco del balzo in corso, deciso alla partenza (_begin_arc): la quota che tiene
+# passando sopra una roccia (0 = l'arco di sempre) e in che parte della strada ci sale.
+var _arc_peak: PackedFloat32Array = PackedFloat32Array()
+var _arc_rise: PackedFloat32Array = PackedFloat32Array()
 # Sotto terra (talpa): 1 = è sotto; 1 = lo scatto in corso è sotto terra
 # (Trivella); secondi che resta ancora fuori, fermo, dopo la Trivella.
 var _underground: PackedByteArray = PackedByteArray()
@@ -834,6 +838,8 @@ func _resize_memory(count: int) -> void:
 	_leap_from.resize(count)
 	_leap_height.resize(count)
 	_leap_lift.resize(count)
+	_arc_peak.resize(count)
+	_arc_rise.resize(count)
 	_underground.resize(count)
 	_burrow_dash.resize(count)
 	_surface_left.resize(count)
@@ -868,6 +874,8 @@ func _resize_memory(count: int) -> void:
 func _setup() -> void:
 	var count: int = monsters.size()
 	_resize_memory(count)
+	if _has_roof():
+		map_shape.roofs()  # si leggono adesso, non al primo balzo
 	# Oggi tutti partono dallo stadio 1; l'evoluzione (passo 25) userà set_stage.
 	_stage.fill(0)
 	for i: int in count:
@@ -1024,7 +1032,7 @@ func _process(delta: float) -> void:
 					# Balzo: lo sprite sale e scende ad arco lungo la strada.
 					var total: float = _leap_from[i].distance_to(_dash_target[i])
 					var done: float = 1.0 - _hold_position[i].distance_to(_dash_target[i]) / total if total > 0.0 else 1.0
-					_leap_lift[i] = sin(PI * clampf(done, 0.0, 1.0)) * _leap_height[i]
+					_leap_lift[i] = _arc_lift(i, clampf(done, 0.0, 1.0), 1.0, _leap_height[i])
 				if _hold_position[i].distance_to(_dash_target[i]) <= ARRIVE_DISTANCE:
 					_dashing[i] = 0
 					# Con altre tecniche in coda resta fermo dov'è arrivato.
@@ -1208,6 +1216,11 @@ func _has_obstacles() -> bool:
 	return map_shape != null and not map_shape.obstacles.is_empty()
 
 
+# Se la mappa dice quanto sono alte le rocce (una fatta a mano può non dirlo).
+func _has_roof() -> bool:
+	return map_shape != null and map_shape.cell > 0.0 and map_shape.height_image != null and map_shape.roof_image != null
+
+
 # Il posto più vicino a p in cui può stare chi fluttua, o chi cammina.
 func _free_place(p: Vector2, floats: bool) -> Vector2:
 	return map_shape.nearest_free(p, floats) if _has_obstacles() else p
@@ -1267,6 +1280,7 @@ func _start_obstacle_leap(i: int, from: Vector2, to: Vector2) -> void:
 	_obstacle_leap_from[i] = from
 	_obstacle_leap_to[i] = to
 	_obstacle_leap_done[i] = 0.0
+	_begin_arc(i, from, to, config.obstacle_leap_height)
 	_away_seconds[i] = 0.0
 	# Con una mossa in coda la lancerà da dove atterra.
 	if _held[i] == 1 and _dashing[i] == 0:
@@ -1279,12 +1293,13 @@ func _advance_obstacle_leap(i: int, sim_delta: float) -> Vector2:
 	var to: Vector2 = _obstacle_leap_to[i]
 	var total: float = from.distance_to(to)
 	_obstacle_leap_done[i] += config.obstacle_leap_speed * sim_delta
-	if _obstacle_leap_done[i] >= total:
+	# Una velocità nulla nei dati non lo lascia per aria: atterra subito.
+	if _obstacle_leap_done[i] >= total or config.obstacle_leap_speed <= 0.0:
 		_cancel_obstacle_leap(i)
 		if not _floats(i):
 			monster_stepped.emit(to)
 		return to
-	_leap_lift[i] = sin(PI * _obstacle_leap_done[i] / total) * config.obstacle_leap_height
+	_leap_lift[i] = _arc_lift(i, _obstacle_leap_done[i], total, config.obstacle_leap_height)
 	return _inside(from.move_toward(to, _obstacle_leap_done[i]))
 
 
@@ -1298,6 +1313,39 @@ func _cancel_obstacle_leap(i: int) -> void:
 	_leap_lift[i] = 0.0
 	# La scia non passa sopra quello che ha saltato.
 	_trail_anchor[i] = Vector2(INF, INF)
+
+
+# L'arco di un balzo del mostro i da from a to, alto height: vale per il salto oltre un
+# ostacolo, per il balzo di chi sta seduto e per quello di una mossa. Si guarda una volta
+# sola, qui, cosa sporge dal terreno sulla strada: se c'è una roccia l'arco sale subito
+# sopra la sua cima e ci resta fin quasi all'arrivo.
+func _begin_arc(i: int, from: Vector2, to: Vector2, height: float) -> void:
+	_arc_peak[i] = 0.0
+	var tallest: float = _tallest_between(from, to)
+	if tallest <= 0.0:
+		return
+	_arc_peak[i] = maxf(height, tallest + config.obstacle_leap_clearance)
+	_arc_rise[i] = minf(config.obstacle_leap_rise / from.distance_to(to), 0.5)
+
+
+# Quanto è alto l'arco del mostro i dopo un tratto run della strada, lunga total.
+func _arc_lift(i: int, run: float, total: float, height: float) -> float:
+	if _arc_peak[i] <= 0.0:
+		return sin(PI * run / total) * height
+	var share: float = run / total
+	return smoothstep(0.0, _arc_rise[i], minf(share, 1.0 - share)) * _arc_peak[i]
+
+
+# Quanto sporge dal terreno, al massimo, la pietra fra due punti (diversi), sulla strada
+# che si vede. Acqua, terreno aperto e mappe senza tetto: niente.
+func _tallest_between(from: Vector2, to: Vector2) -> float:
+	if not _has_roof() or from == to:
+		return 0.0
+	var tallest: float = 0.0
+	for k: int in ceili(from.distance_to(to) / map_shape.cell) + 1:
+		var p: Vector2 = _inside(from.move_toward(to, k * map_shape.cell))
+		tallest = maxf(tallest, map_shape.roof_at(p) - map_shape.height_at(p))
+	return tallest
 
 
 # Da dove il mostro i lancerebbe una mossa: dov'è, o dove sta per atterrare.
@@ -2772,7 +2820,7 @@ func _update_sit_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 		world = world.move_toward(_sit_to[i], speed * sim_delta)
 		var total: float = _sit_from[i].distance_to(_sit_to[i])
 		var done: float = 1.0 - world.distance_to(_sit_to[i]) / total if total > 0.0 else 1.0
-		_leap_lift[i] = sin(PI * clampf(done, 0.0, 1.0)) * data.leap_height
+		_leap_lift[i] = _arc_lift(i, clampf(done, 0.0, 1.0), 1.0, data.leap_height)
 		if world.distance_to(_sit_to[i]) <= ARRIVE_DISTANCE:
 			world = _sit_to[i]
 			_cancel_sit_leap(i)
@@ -2786,6 +2834,7 @@ func _update_sit_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 			_sit_leap[i] = 1
 			_sit_from[i] = world
 			_sit_to[i] = spot
+			_begin_arc(i, world, spot, data.leap_height)
 	_offsets[i] = world - _tamer_pos
 
 
@@ -3853,6 +3902,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, a, technique.dash_speed, true)
 			_leap_from[monster] = origin
 			_leap_height[monster] = technique.leap_height
+			_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
 		TechniqueData.Effect.BURROW:
 			# Trivella: va sotto terra fino al centro del cerchio mirato.
 			_start_dash(monster, a, technique.dash_speed, true)
@@ -3972,6 +4022,7 @@ func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = fa
 	# lo sprite resta indietro per tutto lo scatto.
 	_offsets[monster] = _hold_position[monster] - _tamer_pos
 	_carried_dash[monster] = 1 if carried else 0
+	_arc_peak[monster] = 0.0
 	_dash_target[monster] = _free_place(target, _floats(monster)) if carried else _run_end(monster, _hold_position[monster], target)
 	_dash_speed[monster] = speed
 

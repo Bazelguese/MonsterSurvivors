@@ -17,3 +17,5 @@ obstacle_leap_wait_seconds = 2.0
 obstacle_leap_gap = 3.0
 obstacle_leap_speed = 14.0
 obstacle_leap_height = 1.2
+obstacle_leap_clearance = 0.5
+obstacle_leap_rise = 1.0
