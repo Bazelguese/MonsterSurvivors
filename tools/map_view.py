@@ -51,9 +51,10 @@ RIG_FORMULAS = (
     "_shake = minf(_shake + count * config.shake_per_knockdown, config.shake_max)",
     "look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount",
     # on_looked: il mouse vale solo nella vista normale, e li' sposta l'inclinazione subito,
-    # anche a meta' di un ritorno (lo scatto dopo la raffica, in game_views)
+    # anche a meta' di un ritorno, ma non sotto la vista a cui la camera torna (il mouse dopo
+    # la raffica, in game_views)
     "if _mode != Mode.CLASSIC or free_config == null:",
-    "_tilt += _look_tilt - before",
+    "_tilt = maxf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt))",
     # _process e on_technique_launched: dopo l'ultimo colpo la raffica resta ferma per
     # finale_hold_seconds, e intanto colpo di camera e scossa si spengono
     "_finale_left = config.finale_hold_seconds",
@@ -113,6 +114,30 @@ def framing_back(tilt, distance, fov, bands):
 def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -> list[View]:
     """Tutte le viste del gioco su uno schermo largo `aspect` volte la sua altezza, agli
     estremi che possono raggiungere, e i passaggi, ognuno in `steps` tappe."""
+    # Il mouse dopo la raffica. Finita la raffica la camera torna alla vista normale, e
+    # intanto il mouse vale di nuovo: on_looked sposta l'inclinazione subito. Chi alza lo
+    # sguardo di colpo fino in fondo si trova con l'inclinazione normale piu' bassa mentre la
+    # distanza e' ancora quella lunga della raffica; piu' giu' il gioco non lo lascia andare.
+    lowest = read_tres_numbers(root / FREE_CAMERA, "tilt_min")[0]
+    return _views(root, aspect, steps, "mouse dopo la raffica", lowest)
+
+
+def contour_views(root: Path, aspect: float, steps: int) -> list[View]:
+    """Le viste che danno forma al contorno (map_rim.py, ceiling_views): quelle del gioco, ma
+    col vecchio "scatto dopo la raffica" al posto del mouse di oggi. Fino al 2026-12-24 un
+    colpo di mouse sul ritorno toglieva all'inclinazione della raffica tutta la corsa del
+    mouse, e la portava piu' in basso di ogni vista normale. Il gioco non lo fa piu' e i
+    controlli non lo guardano, ma qui resta apposta: Davide ha approvato il contorno fatto con
+    queste viste, e senza lo scatto alla prossima sfornata le grandi pareti verrebbero piu'
+    vicine di circa 3 unita'."""
+    free = lambda name: read_tres_numbers(root / FREE_CAMERA, name)[0]
+    burst = read_tres_numbers(root / CAMERA, "burst_tilt_degrees")[0]
+    return _views(root, aspect, steps, "scatto dopo la raffica", burst - (free("tilt_max") - free("tilt_min")))
+
+
+def _views(root, aspect, steps, swipe, swipe_tilt):
+    """Le viste e i passaggi. `swipe` e `swipe_tilt` sono nome e inclinazione della vista di chi
+    alza lo sguardo di colpo mentre la camera torna dalla raffica."""
     rig_text = (root / RIG).read_text(encoding="utf-8")
     rig = " ".join(rig_text.split())
     lost = [formula for formula in RIG_FORMULAS if formula not in rig]
@@ -153,17 +178,13 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
         # La rincorsa: da dove comincia a dove arriva, finita la spinta e col colpo finale.
         far_windup, windup(start * (1.0 - camera("windup_push")) * (1.0 - punch)),
     ]
-    # Lo scatto dopo la raffica. Finita la raffica la camera torna alla vista normale, e
-    # intanto il mouse vale di nuovo: on_looked aggiunge all'inclinazione che si vede, subito,
-    # tutto lo spostamento del mouse. Chi guardava dall'alto (tilt_max) e alza lo sguardo di
-    # colpo fino in fondo (tilt_min) si trova per un attimo con l'inclinazione della raffica
-    # meno tutta quella corsa, piu' bassa di ogni vista normale, mentre la distanza e' ancora
-    # quella lunga della raffica. Di li' torna alla vista piu' bassa come in ogni passaggio.
-    # Quel che resta del colpo di camera e della scossa dell'ultimo colpo, dopo la sosta sul
-    # finale, conta ancora (oggi niente: la sosta e' piu' lunga).
+    # Chi muove il mouse di colpo mentre la camera torna dalla raffica: di li' torna alla vista
+    # piu' bassa come in ogni passaggio. Quel che resta del colpo di camera e della scossa
+    # dell'ultimo colpo, dopo la sosta sul finale, conta ancora (oggi niente: la sosta e' piu'
+    # lunga).
     held = camera("finale_hold_seconds")
     left = max(camera("finale_punch") - camera("punch_recovery") * held, 0.0)
-    flick = framed("scatto dopo la raffica", burst - (free("tilt_max") - low.tilt), camera("burst_max_distance"),
+    flick = framed(swipe, swipe_tilt, camera("burst_max_distance"),
                    shake if 2.0 * camera("shake_seconds") > held else 0.0, left)
     flick.back = far_burst.back  # il punto guardato e' ancora quello della raffica
     views.append(flick)
