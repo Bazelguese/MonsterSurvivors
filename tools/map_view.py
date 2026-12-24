@@ -78,10 +78,12 @@ RIG_FORMULAS = (
     "var wide_view: Array = [_held(wide[0] - _tamer), config.burst_tilt_degrees, wide[1]]",
     "return [_held((close_view[0] as Vector2).lerp(wide_view[0], share)),",
     "var inside: Vector2 = map_shape.nearest_inside(at)",
-    # _least_rise, _follow_rise e _apply: l'occhio sta sempre sopra il pavimento dell'occhio
+    # _eye_at, _least_rise, _follow_rise e _apply: l'occhio sta sempre sopra il pavimento dell'occhio
     # piu' ground_margin, la salita va con dolcezza ma non e' mai meno di cosi', e da lassu'
     # guarda lo stesso punto (i controlli "occhio fuori" e "mondo chiuso")
     "return maxf(map_shape.eye_floor_at(Vector2(eye.x, eye.z)) + free_config.ground_margin - eye.y, 0.0)",
+    "return Vector3(at.x, _lift, at.y) + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)",
+    "_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance)",
     "_rise = lerpf(_rise, wanted, share)",
     "_rise = maxf(_rise, _least_rise(global_position))",
     "global_position.y += _rise",
