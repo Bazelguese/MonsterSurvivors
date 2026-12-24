@@ -4368,7 +4368,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Chiesto da Davide ("Unisci e continua"); il progetto era già approvato ("Sì, così reggono"). Ogni roccaforte ha dentro un ostacolo: Rovi (Fuoco o Natura) o Rupe (Terra o Metallo). Lo rompe la mossa giusta nel Focus, oppure E da vicino con un mostro della riserva. L'arena cambia aspetto e i nemici normali perdono il 25% di vita. Con tutti e due gli elementi entro 8 secondi scatta la loro reazione.
 - Si legge cosa serve: sopra l'ostacolo, sulla mappa grande, nella scelta della squadra, nelle offerte e nel patto.
-- **Misurato: il 25% si sente poco.** Dodici coppie di partite automatiche: 69 secondi senza ostacolo, 68 con l'ostacolo rotto subito. Col 40% 67 contro 61, col 50% 67 contro 59 (otto coppie). Tabella in `docs/PIANO_OSTACOLI.md`, sezione 9. Il numero resta 25% finché non decide Davide.
+- **Misurato: il 25% si sente poco.** Dodici coppie di partite automatiche: 69 secondi senza ostacolo, 68 con l'ostacolo rotto subito. Col 40% 67 contro 61, col 50% 67 contro 59 (otto coppie). Tabella in `docs/PIANO_OSTACOLI.md`, sezione 9. **Deciso da Davide, viste le misure: resta il 25%.**
 - Scelte di Claude, da confermare: tre ostacoli di un tipo e due dell'altro; gli 8 secondi della coppia; chi è a terra non rompe niente (stessa sezione).
 - **Prove**: gruppo nuovo `obstacles` (36) e foto 50-55; rilanciati tutti i gruppi della brughiera, il viaggio, squadra offerta (30, 31, 29), patto (31) e scelta della squadra (25).
-- Aperto: quanta vita togliere; il giudizio di Davide; gli fps sul suo PC. Poi gli altri eventi.
+- Aperto: il giudizio di Davide; gli fps sul suo PC. Poi gli altri eventi.

@@ -80,7 +80,7 @@ Così anche un mostro ancora piccolo ha qualcosa che gli altri non sanno fare.
 - La vita tolta è un moltiplicatore della roccaforte: vale per chi nasce, e chi è già in campo perde la stessa parte della sua vita. Oggi la vita massima è per specie (`_kind_max_hp` nell'orda): serve lo stesso ritocco già previsto per il guardiano.
 - Gli effetti a terra seguono le regole già decise: niente di gigante, il bordo segnato e pochi accenti; il grosso lo fa il colore del terreno. Rallentamenti, tagli e scosse partono dagli stati che ci sono già.
 - Chi vola si legge da `floats` nei dati del mostro (sezione 4).
-- Il 25% è un segnaposto: si sceglie nella prova 2, misurando quanto si accorcia la battaglia.
+- Il 25% è confermato da Davide (2026-12-24), dopo aver visto quanto si accorcia la battaglia (sezione 9).
 
 ## 9. Come sono venuti Rovi e Rupe (C8, 2026-12-24)
 
@@ -102,4 +102,4 @@ Così anche un mostro ancora piccolo ha qualcosa che gli altri non sanno fare.
 | 40% | 67 s | 61 s | 6 su 8 |
 | 50% | 67 s | 59 s | 7 su 8 |
 
-Col 25% quasi non si accorcia. *Spiegazione probabile di Claude, non provata a parte:* un nemico piccolo ha 10 di vita e gli attacchi base di furetto e talpa ne tolgono 5 e 6: con 7,5 servono comunque due colpi, con 5 ne basta uno. **Quanto togliere lo decide Davide**; il numero è `life_lost` in `OBSTACLES` di `tools/moor_data.py`.
+Col 25% quasi non si accorcia. *Spiegazione probabile di Claude, non provata a parte:* un nemico piccolo ha 10 di vita e gli attacchi base di furetto e talpa ne tolgono 5 e 6: con 7,5 servono comunque due colpi, con 5 ne basta uno. **Deciso da Davide il 2026-12-24, viste queste misure: resta il 25%.** Il numero è `life_lost` in `OBSTACLES` di `tools/moor_data.py`.
