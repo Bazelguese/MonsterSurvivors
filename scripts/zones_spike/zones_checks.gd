@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "storm", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -58,6 +58,8 @@ const MAX_STEP: float = 1.5
 @onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
 @onready var _obstacle_view: ZonesObstacleView = $Main/ZonesObstacleView
 @onready var _obstacle_hud: ZonesObstacleHud = $Main/ZonesObstacleHud
+@onready var _storm: ZonesStorm = $Main/ZonesStorm
+@onready var _storm_view: ZonesStormView = $Main/ZonesStormView
 @onready var _pact: PactSystem = $Main/PactSystem
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
 @onready var _reserve: ReserveSystem = $Main/Reserve
@@ -103,9 +105,13 @@ func _run() -> void:
 	_draw.code = "PROVA2"
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
 	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56))
+	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61)
 	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and _part >= 50 and _part < 56)
 	_draw.with_errands = _only in ["errands", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
-	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56))
+	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56))
+	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
+	if _only == "shots" and _part >= 61:
+		RenderingServer.render_loop_enabled = false
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
@@ -1634,7 +1640,7 @@ func _take(kind: RelicData.Kind) -> RelicData:
 
 
 func _relic_draw_checks() -> void:
-	_check("quattordici cimeli, ognuno col suo disegno e le due frasi", _config.relics.size() == 14 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
+	_check("quindici cimeli, ognuno col suo disegno e le due frasi", _config.relics.size() == 15 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
 	var wrong: int = 0
 	var seen: Dictionary = {}
 	for n: int in 200:
@@ -1958,7 +1964,7 @@ func _event_shots() -> void:
 		await _shot("eventi_10_mappa")
 
 
-# 44: le scelte (tutti e quattordici, tre alla volta) e la mappa; 45: il segno per il boss.
+# 44: le scelte (tutti e quindici, tre alla volta) e la mappa; 45: il segno per il boss.
 func _relic_shots() -> void:
 	_disarm()
 	await _put(_config.start)
@@ -2610,6 +2616,265 @@ func _events_moon_checks() -> void:
 	_check("con tutte libere non sorge", _events.why_not(_event_of(ZonesEventData.Kind.MOON)) == "Non ci sono più eserciti", "")
 
 
+# --- Il temporale (D1) ----------------------------------------------------------------------------
+
+func _storm_checks() -> void:
+	_disarm()
+	_heard = []
+	_storm.told.connect(func(what: String, _more: String, _color: Color) -> void: _heard.append(what))
+	# La strada, dal codice.
+	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
+	_check("stesso codice, stessa strada", again.storm_path == _config.storm_path and _config.storm_path != Vector4.ZERO, str(_config.storm_path))
+	var few: int = 0
+	var near: int = 0
+	var roads: Dictionary = {}
+	_draw.only_places = []
+	for n: int in 60:
+		var drawn: ZonesConfig = _draw.draw("NUBI%02d" % n, _squad.monsters)
+		var from: Vector2 = Vector2(drawn.storm_path.x, drawn.storm_path.y)
+		var to: Vector2 = Vector2(drawn.storm_path.z, drawn.storm_path.w)
+		var met: float = _draw._seconds_under(drawn, drawn.storm_path)
+		few += 0 if met >= 60.0 and met <= 260.0 else 1
+		near += 0 if from.distance_to(drawn.start) >= to.distance_to(drawn.start) else 1
+		roads[drawn.storm_path] = true
+	_check("chi gira la mappa lo incontra sempre, da uno a quattro minuti", few == 0, "%d no" % few)
+	_check("e comincia dal lato lontano, con una strada sempre diversa", near == 0 and roads.size() == 60, "%d vicine, %d strade" % [near, roads.size()])
+	var from: Vector2 = Vector2(_config.storm_path.x, _config.storm_path.y)
+	var to: Vector2 = Vector2(_config.storm_path.z, _config.storm_path.w)
+	_check("in dieci minuti è dall'altra parte, in venti è tornato", _storm.path_at(0.0) == from and _storm.path_at(600.0).distance_to(to) < 0.1 and _storm.path_at(1200.0).distance_to(from) < 0.1)
+	var before: Vector2 = _storm.center()
+	await _frames(60)
+	_check("e intanto cammina", _storm.center().distance_to(before) > 0.3 and _storm.center().distance_to(before) < 1.6, "%.2f" % _storm.center().distance_to(before))
+	# Fuori dalle nuvole.
+	var spot: Vector2 = _config.start
+	await _put(spot)
+	_storm.debug_place(spot + Vector2(200.0, 0.0))
+	await _frames(30)
+	_check("fuori dalle nuvole niente fulmini, pioggia o esperienza in più", not _storm.is_under() and _storm.bolts().is_empty() and _storm_view.share() == 0.0 and _levels._xp_scale == 1.0)
+	# Sotto.
+	_storm.debug_place(spot)
+	await _frames(3)
+	_check("sotto le nuvole l'esperienza vale doppio, per tutti", _storm.is_under() and _levels._xp_scale == 2.0 and $Main/ProgressionSystem._xp_scale == 2.0, "%.1f" % _levels._xp_scale)
+	_check("la carica dell'All-Out no", _all_out._gain_scale == 1.0)
+	_check("piove, e una scritta lo dice", _storm_view.share() == 1.0 and _storm_view._rain.visible and _heard.has("Sotto il temporale") and _hud._under_storm)
+	var turns: Array[bool] = []
+	_storm.under_changed.connect(func(active: bool) -> void: turns.append(active))
+	_heard.clear()
+	_storm.debug_place(spot + Vector2(_config.storm_radius + 4.0, 0.0))
+	await _frames(3)
+	var edge: bool = _storm.is_under()
+	_storm.debug_place(spot + Vector2(_config.storm_radius + 12.0, 0.0))
+	await _frames(3)
+	_storm.debug_place(spot)
+	await _frames(3)
+	_check("sul bordo non si entra e si esce di continuo, e la scritta non si ripete", edge and turns == [false, true] and _heard.is_empty(), "%s %s" % [turns, _heard])
+	_events.gain_scaled.emit(2.0)
+	_check("con la luna rossa resta doppia, non quadrupla", _levels._xp_scale == 2.0)
+	_events.gain_scaled.emit(1.0)
+	# Un fulmine.
+	var hurt: Array[float] = []
+	_storm.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	var life: Array = [0]
+	_health.monster_damaged.connect(func(_who: int, _amount: float, _matchup: int) -> void: life[0] += 1)
+	_storm._next = 0.0
+	await _until(func() -> bool: return not _storm.bolts().is_empty())
+	var bolt: ZonesStorm.Bolt = _storm.bolts()[0]
+	_check("un fulmine è segnato almeno due secondi prima", bolt.left > 2.0 and _tricks._bolts.size() == 1 and _tricks._bolts[0].harms and _trick_view.shown() >= 1, "%.2f" % bolt.left)
+	bolt.at = _at()
+	_storm._next = 100.0
+	_horde.on_band_wanted(71, bolt.at, _crowd(12, 1.6), null, 0.0, 0.0)
+	_horde.on_band_wanted(72, bolt.at + Vector2(3.9, 0.0), _crowd(8, 0.3), null, 0.0, 0.0)
+	_horde.on_band_wanted(73, bolt.at + Vector2(0.0, 16.0), _crowd(8, 0.5), null, 0.0, 0.0)
+	for band: int in [71, 72, 73]:
+		_horde.on_band_ordered(band, false)
+	bolt.left = 0.02
+	await _until(func() -> bool: return _storm.bolts().is_empty())
+	_check("al centro cadono", _horde.band_alive(71) == 0, "%d vivi" % _horde.band_alive(71))
+	_check("attorno restano in piedi, col segno del Fulmine", _horde.band_alive(72) == 8 and _marked(72) == 8, "%d vivi, %d carichi" % [_horde.band_alive(72), _marked(72)])
+	_check("lontano niente", _horde.band_alive(73) == 8 and _marked(73) == 0)
+	_check("al domatore fa poco, ai mostri niente", hurt == [_config.bolt_tamer] and life[0] == 0, "%s, %d" % [hurt, life[0]])
+	var shone: float = _storm_view._flash
+	_check("e lampeggia", shone > 0.0)
+	var flashes: float = _storm_view._since
+	_storm.flashed.emit(1.0)
+	_check("due lampi vicini diventano uno", _storm_view._since == flashes)
+	await _frames(40)
+	_check("il lampo dura un attimo", _storm_view._flash == 0.0 and _moor._flash == 0.0)
+	# Nel Focus anche i fulmini rallentano.
+	_storm._next = 0.0
+	await _frames(2)
+	bolt = _storm.bolts()[0]
+	bolt.at = _at() + Vector2(30.0, 0.0)
+	_storm.on_sim_speed_changed(0.1)
+	var left: float = bolt.left
+	await _frames(20)
+	_check("nel Focus il fulmine rallenta", left - bolt.left > 0.0 and left - bolt.left < 0.1, "%.3f" % (left - bolt.left))
+	_storm.on_sim_speed_changed(1.0)
+	_storm.bolts().clear()
+	_storm._next = 100.0
+	# Il Parafulmine.
+	_check("il Parafulmine può uscire", _relics.can_serve(_relic(RelicData.Kind.ROD)))
+	_take(RelicData.Kind.ROD)
+	var waits: Array[float] = []
+	for n: int in 200:
+		_storm._rod = null
+		_storm.on_relics_changed([_relic(RelicData.Kind.ROD)] as Array[RelicData])
+		waits.append(_storm._luck)
+	_check("l'attesa è a caso, fra 40 e 120 secondi", waits.min() >= 40.0 and waits.min() < 50.0 and waits.max() > 110.0 and waits.max() <= 120.0, "%.0f-%.0f" % [waits.min(), waits.max()])
+	_storm._next = 0.0
+	await _until(func() -> bool: return not _storm.bolts().is_empty())
+	_check("sotto le nuvole i fulmini colpiscono solo i nemici", not _storm.bolts()[0].harms and not _tricks._bolts[0].harms)
+	_storm.bolts()[0].at = _at()
+	_storm.bolts()[0].left = 0.02
+	_storm._next = 100.0
+	await _until(func() -> bool: return _storm.bolts().is_empty())
+	_check("e non il domatore", hurt.size() == 1)
+	_storm.debug_place(spot + Vector2(200.0, 0.0))
+	_clear_field()
+	await _frames(20)
+	_storm.debug_try_luck()
+	await _frames(20)
+	_check("senza nemici vicino il Parafulmine aspetta", _storm.bolts().is_empty())
+	_horde.on_band_wanted(74, _at() + Vector2(8.0, 0.0), _crowd(14, 1.5), null, 0.0, 0.0)
+	_horde.on_band_ordered(74, false)
+	await _until(func() -> bool: return not _storm.bolts().is_empty())
+	_check("a ciel sereno cade sul gruppo vicino", _storm.bolts()[0].lucky and not _storm.is_under() and _storm.bolts()[0].at.distance_to(_at() + Vector2(8.0, 0.0)) < 4.0)
+	await _until(func() -> bool: return _storm.bolts().is_empty())
+	_check("li abbatte, lo dice, e ricomincia l'attesa", _horde.band_alive(74) < 5 and _heard.has("Parafulmine!") and _storm._luck > 35.0, "%d vivi" % _horde.band_alive(74))
+	# Col gigante le nuvole restano fuori, il Parafulmine no.
+	_storm.debug_place(spot)
+	await _frames(3)
+	_storm.on_arena_entered(0)
+	await _frames(130)
+	_check("chiusi col gigante non piove più", not _storm.is_under() and _storm_view.share() == 0.0 and _levels._xp_scale == 1.0)
+	_storm._blowing = true
+	await _frames(3)
+	_storm._next = 0.0
+	await _frames(2)
+	_storm.on_boss_requested(0.0)
+	await _frames(3)
+	_check("quando si va al duello si spegne tutto", not _storm.is_under() and _storm.bolts().is_empty() and _tricks._bolts.is_empty() and _storm_view.share() == 0.0 and _levels._xp_scale == 1.0)
+
+
+# Quanti di una banda portano il segno del Fulmine.
+func _marked(band: int) -> int:
+	var count: int = 0
+	var mark: int = _horde._type_index[_storm.element]
+	for i: int in _horde._count:
+		if _horde._band[i] == band and _horde._hp[i] > 0.0 and _horde._mark[i] == mark:
+			count += 1
+	return count
+
+
+# Tutti a terra.
+func _clear_field() -> void:
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0:
+			_wound_one(i)
+
+
+func _events_storm_checks() -> void:
+	_disarm()
+	_listen()
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.STORM)
+	_check("il temporale fermo è del primo atto, e ha un posto", event != null and event.act == 0 and event.has_place())
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.STORM)
+	var place: int = _events._target
+	var near: float = _config.strongholds.map(func(one: StrongholdData) -> float: return one.center.distance_to(_at())).min()
+	_check("sceglie la roccaforte più vicina", is_equal_approx(_config.strongholds[place].center.distance_to(_at()), near) and _heard.has("Il temporale si ferma"), _events.current().place)
+	_check("e dice dove corrono le nuvole", _event_hud.lines()[0].contains(_config.strongholds[place].display_name), _event_hud.lines()[0])
+	var far: float = _storm.center().distance_to(_config.strongholds[place].center)
+	await _frames(60)
+	_check("le nuvole ci corrono", _storm.center().distance_to(_config.strongholds[place].center) < far - 1.0)
+	_storm._arrives = 0.05
+	var armies: PackedInt32Array = _war._armies.duplicate()
+	await _end_calling()
+	await _frames(5)
+	_check("arrivano, e quell'esercito perde il 30%", _war.army(place) == ceili(armies[place] * 0.7) and _storm.center().distance_to(_config.strongholds[place].center) < 0.1, "%d da %d" % [_war.army(place), armies[place]])
+	var others: bool = true
+	for k: int in armies.size():
+		others = others and (k == place or _war.army(k) == armies[k])
+	_check("gli altri no", others)
+	_check("da fuori non cambia altro", not _storm.is_under() and _events.current().count == 0)
+	await _put(_config.strongholds[place].center + Vector2(0.0, 6.0))
+	await _frames(5)
+	_check("chi entra ha l'esperienza doppia e i fulmini", _storm.is_under() and _levels._xp_scale == 2.0 and _events.current().count == 1 and _event_hud.lines()[0].begins_with("Resta"), _event_hud.lines()[0])
+	var center: Vector2 = _storm.center()
+	await _frames(60)
+	_check("e le nuvole restano ferme lì", _storm.center() == center)
+	var finished: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: finished.append(won))
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("finito, riparte: chi c'è stato ce l'ha fatta", finished == [true] and _heard.has("Il temporale riparte") and _events.phase() == ZonesEvents.Phase.IDLE)
+	await _frames(60)
+	_check("le nuvole tornano sulla loro strada", _storm.center().distance_to(center) > 5.0, "%.1f" % _storm.center().distance_to(center))
+	await _start_event(ZonesEventData.Kind.STORM)
+	await _end_calling()
+	_events.on_boss_requested(0.0)
+	await _frames(3)
+	_check("se arriva il boss le nuvole sono libere", _storm._called == Vector2.INF)
+	_events._started = true
+	_check("finché c'è un esercito può uscire", _events.why_not(event).is_empty(), _events.why_not(event))
+	for n: int in _war._armies.size():
+		_war.debug_set_army(n, 0)
+	_check("con tutte libere no", _events.why_not(event) == "Non ci sono più eserciti", _events.why_not(event))
+
+
+# 61: il temporale che arriva, da fuori e da dentro; 62: un fulmine; 63: Parafulmine; 64: mappa e
+# evento.
+func _storm_shots() -> void:
+	var place: StrongholdData = _config.strongholds[0]
+	await _put(place.center + place.rim((_config.start - place.center).angle()) * 0.7)
+	_look(_at().direction_to(place.center))
+	if _part == 61:
+		_storm.debug_place(_at() + _at().direction_to(place.center) * 67.0)
+		await _frames(120)
+		await _still("temporale_1_arriva")
+		_storm.debug_place(place.center)
+		_storm._next = 100.0
+		await _frames(200)
+		await _still("temporale_2_sotto")
+	elif _part == 62:
+		_storm.debug_place(place.center)
+		await _frames(100)
+		_storm._next = 0.0
+		await _until(func() -> bool: return not _storm.bolts().is_empty())
+		_storm._next = 100.0
+		_storm.bolts()[0].at = _at() + _at().direction_to(place.center) * -1.5
+		_horde.on_band_wanted(75, _storm.bolts()[0].at, _crowd(24, 6.0), null, 0.0, 0.0)
+		_horde.on_band_ordered(75, false)
+		await _frames(70)
+		await _still("temporale_3_segno")
+		await _until(func() -> bool: return _storm.bolts().is_empty())
+		for n: int in 4:
+			await _frames(3)
+			await _still("temporale_4_fulmine_%d" % n)
+		await _frames(30)
+		await _still("temporale_5_dopo")
+	elif _part == 63:
+		_take(RelicData.Kind.ROD) if _relics.config != null and not _config.relics.is_empty() else _storm.on_relics_changed([load("res://data/zones_spike/relic_rod.tres")] as Array[RelicData])
+		_storm.debug_place(_at() + Vector2(220.0, 0.0))
+		await _frames(150)
+		_storm.debug_try_luck()
+		await _until(func() -> bool: return not _storm.bolts().is_empty())
+		await _frames(40)
+		await _still("temporale_6_parafulmine_segno")
+		await _until(func() -> bool: return _storm.bolts().is_empty())
+		await _frames(6)
+		await _still("temporale_7_parafulmine")
+	else:
+		await _put(_config.start)
+		await _start_event(ZonesEventData.Kind.STORM)
+		_look(_at().direction_to(_events.current().at))
+		await _frames(120)
+		await _still("temporale_8_evento")
+		await _key(KEY_M)
+		await _frames(20)
+		await _still("temporale_9_mappa")
+
+
 # Quanti nemici comuni in campo sono ancora allo stadio 1.
 func _small() -> int:
 	var count: int = 0
@@ -3201,6 +3466,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 61:
+		await _storm_shots()
+		return
 	if _part >= 56:
 		await _more_event_shots()
 		return

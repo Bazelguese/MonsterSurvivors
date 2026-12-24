@@ -9,6 +9,8 @@ const Kind = RelicData.Kind
 ## La mossa che si ripete e gli elementi di Tre corde: con meno mostri in piedi ne
 ## bastano di meno, ma mai meno di due.
 const FEWEST: int = 2
+## Come si chiama il fulmine del Parafulmine nelle scritte del danno.
+const BOLT: String = "fulmine"
 
 var duel: DuelSystem
 var owned: Array[RelicData] = []
@@ -246,6 +248,12 @@ func cushion_used() -> void:
 	if cushion() < 1.0:
 		_tell(_find(Kind.SADDLE), "colpo dimezzato")
 	_cushioned = true
+
+
+## Il fulmine sul boss (Parafulmine), ogni due giri: il cimelio, o null se non tocca a questo.
+func bolt() -> RelicData:
+	var rod: RelicData = _find(Kind.ROD)
+	return rod if rod != null and duel._round % maxi(rod.count, 1) == 0 else null
 
 
 ## Il danno del branco a ogni giro (Corno d'ambra).

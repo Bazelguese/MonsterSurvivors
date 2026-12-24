@@ -1003,6 +1003,9 @@ func on_boss_state_damage(kind: String, _damage: int) -> void:
 		return
 	if _struck_again(kind):
 		return
+	if kind == DuelRelics.BOLT:
+		_boss.react(_numbers.reactions[DuelMoveData.Reaction.SHOCK], _numbers.line(), _numbers.again_strength, 1.0)
+		return
 	if kind == _answered:
 		_answered = ""
 		return
@@ -1054,6 +1057,12 @@ func on_lone_moment_started() -> void:
 	_lone_left = _numbers.lone_seconds
 	_lone_count = 0
 	occupy(_numbers.lone_seconds)
+
+
+## Da collegare al segnale bolt_incoming del duello: il fulmine del Parafulmine.
+func on_bolt_incoming(element: TypeData) -> void:
+	show_hit(_numbers.bolt_sheet, element.color)
+	occupy(_numbers.lead_of_sheet(_numbers.bolt_sheet))
 
 
 ## Da collegare al segnale burst_incoming del duello.

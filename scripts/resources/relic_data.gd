@@ -4,7 +4,7 @@ extends Resource
 ## guardiano e cambia una regola, nella partita (la applica chi riceve i segnali di
 ## ZonesRelics) e nel duello (DuelRelics). I file sono in data/zones_spike/relic_*.tres.
 
-enum Kind { HOURGLASS, COMET, STRINGS, MORTAR, GLASS, SEED, WHISTLE, CHAIR, BELL, SADDLE, STAFF, BOOTS, BANNER, HORN }
+enum Kind { HOURGLASS, COMET, STRINGS, MORTAR, GLASS, SEED, WHISTLE, CHAIR, BELL, SADDLE, STAFF, BOOTS, BANNER, HORN, ROD }
 enum Family { FOCUS, REACTIONS, SQUAD, TAMER, ARMIES }
 
 const FAMILY_NAMES: PackedStringArray = ["Focus", "Reazioni", "Squadra", "Domatore", "Eserciti"]
@@ -24,6 +24,8 @@ const FAMILY_NAMES: PackedStringArray = ["Focus", "Reazioni", "Squadra", "Domato
 @export var count: int = 0
 @export var radius: float = 0.0
 @export var seconds: float = 0.0
+## Parafulmine: l'elemento del segno che lascia sul boss.
+@export var element: TypeData
 
 
 ## Il cimelio di questo tipo in un elenco, o null.

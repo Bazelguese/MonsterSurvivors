@@ -24,6 +24,9 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
+    ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"),
+    ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
+    ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
     ("Resource", "res://data/config/zones_reserve.tres", "reserve_numbers"), ("Resource", "res://data/config/roster.tres", "roster"), ("Resource", "res://data/config/squad.tres", "squad_numbers"),
     ("Resource", "res://data/sounds/elite_warning.tres", "warning"),
     ("Shader", "res://shaders/duel_boss.gdshader", "boss_shader"), ("Texture2D", "res://art/moor/giant_paw.png", "paw"), ("Texture2D", "res://art/moor/trader.png", "trader"), ("Texture2D", "res://art/moor/giant_arm.png", "arm"),
@@ -472,8 +475,9 @@ enemies_defeated Horde ZonesEvents on_enemies_defeated
 moon_changed ZonesEvents ZonesWar on_moon_changed
 moon_changed ZonesEvents Horde on_moon_changed
 moon_changed ZonesEvents ZonesEventView on_moon_changed
-gain_scaled ZonesEvents MonsterLevels on_xp_scaled
-gain_scaled ZonesEvents ProgressionSystem on_xp_scaled
+gain_scaled ZonesEvents ZonesStorm on_gain_scaled
+gain_scaled ZonesStorm MonsterLevels on_xp_scaled
+gain_scaled ZonesStorm ProgressionSystem on_xp_scaled
 gain_scaled ZonesEvents AllOutSystem on_charge_scaled
 all_out_gifted ZonesEvents DuelGate on_all_out_gifted
 tilt_changed CameraRig ZonesEventView on_tilt_changed
@@ -556,6 +560,33 @@ told ZonesObstacles ZonesHud on_told
 strike_shown ZonesObstacles AttackEffects on_hit_area_shown
 sound_wanted ZonesObstacles Sounds play
 shaken ZonesObstacles CameraRig on_shaken
+run_drawn ZonesDraw ZonesStorm on_run_drawn
+squad_chosen SquadSelect ZonesStorm on_squad_chosen
+sim_speed_changed TimeSystem ZonesStorm on_sim_speed_changed
+position_changed Tamer ZonesStorm on_tamer_position_changed
+threat_updated Horde ZonesStorm on_threat_updated
+run_ended RunSystem ZonesStorm on_run_ended
+boss_requested RunSystem ZonesStorm on_boss_requested
+arena_entered ZonesGiant ZonesStorm on_arena_entered
+relics_changed ZonesRelics ZonesStorm on_relics_changed
+storm_called ZonesEvents ZonesStorm on_storm_called
+storm_released ZonesEvents ZonesStorm on_storm_released
+army_thinned ZonesEvents ZonesWar on_army_thinned
+bolt_fallen ZonesStorm Horde on_bolt_fallen
+tamer_struck ZonesStorm Tamer take_damage
+marks_changed ZonesStorm ZonesTricks on_storm_marks_changed
+strike_shown ZonesStorm AttackEffects on_hit_area_shown
+sound_wanted ZonesStorm Sounds play
+told ZonesStorm ZonesHud on_told
+storm_moved ZonesStorm Moor on_storm_moved
+storm_moved ZonesStorm ZonesStormView on_storm_moved
+storm_moved ZonesStorm ZonesHud on_storm_moved
+under_changed ZonesStorm ZonesHud on_under_changed
+flashed ZonesStorm ZonesStormView on_flashed
+flash_changed ZonesStormView Moor on_flash_changed
+sim_speed_changed TimeSystem ZonesStormView on_sim_speed_changed
+position_changed Tamer ZonesStormView on_tamer_position_changed
+choosing_changed TimeSystem ZonesStormView on_choosing_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -587,6 +618,9 @@ out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = Ext
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
 out.append('[node name="ZonesObstacleView" type="Node3D" parent="."]\nscript = ExtResource("s_obstacle_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("obstacle")\n'
            'light_material = ExtResource("prize")\nrock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])\nshard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])\n')
+out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResource("s_storm")\nconfig = ExtResource("zones")\nelement = ExtResource("lightning")\nsheet = ExtResource("bolt_sheet")\n'
+           'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
+out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')

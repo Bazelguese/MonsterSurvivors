@@ -4392,3 +4392,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - I codici delle partite di prima possono dare vene e posti delle attività diversi.
 - **Prove**: `errands` (44), `giant` (37), `test_duel_relics` (67, gruppo nuovo "Vene"), schermata e momenti del duello, foto di vena, mappa, foglietti e sonno; quattro partite automatiche dal gigante al duello; rilanciati tana, sorteggio, viaggio, ordini, interventi, vita dei mostri e passaggio al duello.
 - **La prova 2 della brughiera è finita.** Aperto: il giudizio di Davide; gli fps sul suo PC. La prova 3 aspetta il suo sì.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 1 (D1): il temporale
+
+- Chiesto da Davide ("Comincia la prova 3"). Le nuvole attraversano la mappa in dieci minuti e tornano: sotto piove, è buio, cadono fulmini segnati a terra 2 secondi prima, e l'esperienza vale doppio. Si vedono sulla mappa grande (M), con la strada che faranno.
+- **Deciso da Davide**: i nemici colpiti e rimasti in piedi sono Carichi, pronti per una reazione. Il **Parafulmine** (quindicesimo cimelio) vale dappertutto, ma con un'attesa lunga e a caso, "una cosa sentita quasi per fortuna": un fulmine ogni 40-120 secondi. Nel duello, uno sul boss ogni due giri.
+- Nono evento, nel primo atto: **Il temporale si ferma** su una roccaforte. L'esercito perde il 30%, e chi ci entra ha l'esperienza doppia per 90 secondi.
+- **Misurato**: con una strada qualunque una partita su quattro il temporale non lo incontrava mai. Ora la strada è scelta perché chi gira la mappa ci passi sotto almeno 100 secondi (600 codici: ne resta uno solo sotto, 80 secondi). Nelle partite automatiche dell'evento il domatore ha preso un fulmine su 12 e uno su 24. Col Parafulmine il duello di prova passa da 6,8 a 6,0 giri (30 duelli per parte: è un'indicazione).
+- Suoni nuovi dal forno: tuono lontano e pioggia. Claude non può ascoltarli: li giudica Davide.
+- Il mazzo del primo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d1.md`.
+- **Prove**: gruppi nuovi `storm` (29) ed `events_storm` (14), "Parafulmine" in `test_duel_relics` (71 in tutto), foto 61-64 e `test_duel_hud -- --moment=bolt3`; rilanciati tutti i gruppi della brughiera, squadra offerta, viaggio, ordini, interventi, vita dei mostri, tempi e passaggio al duello.
+- Aperto: il giudizio di Davide; gli fps sul suo PC sotto la pioggia. Poi il prossimo pezzo della prova 3.

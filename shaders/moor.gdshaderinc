@@ -66,9 +66,23 @@ vec2 trodden(vec2 p) {
 	for (int k = 0; k < place_count; k++) { yard = min(yard, distance(p, places[k].xy) - places[k].z); }
 	return vec2(way - 1.7, yard);
 }
+// Il temporale: x, z, raggio, quanto c'è (0-1); quanto accende il lampo di adesso.
+uniform vec4 storm = vec4(0.0);
+uniform float storm_flash = 0.0;
+// Quanto qui si è sotto le sue nuvole (0-1): il bordo è a sbuffi che corrono.
+float stormy(vec2 p) {
+	if (storm.w <= 0.0) { return 0.0; }
+	float d = distance(p, storm.xy);
+	if (d > storm.z + 14.0) { return 0.0; }
+	return storm.w * smoothstep(storm.z + 4.0, storm.z - 8.0, d + (vnoise(p * 0.06 + clock * 0.12) - 0.5) * 18.0);
+}
 float sky_light(vec2 p, float open) {
 	float c = fbm(p * 0.045 + vec2(clock * 0.16, clock * 0.05));
-	return mix(1.0 - cloud_dark * smoothstep(0.42, 0.56, c), 1.12, open * 0.7);
+	float light = mix(1.0 - cloud_dark * smoothstep(0.42, 0.56, c), 1.12, open * 0.7);
+	float s = stormy(p);
+	// Sotto il temporale le nuvole corrono più in fretta, fitte e scure.
+	float roll = s > 0.0 ? vnoise(p * 0.07 + vec2(clock * 0.55, clock * 0.2)) : 0.0;
+	return mix(light, 0.56 + 0.26 * smoothstep(0.35, 0.65, roll), s * 0.85) + storm_flash * (0.25 + 0.55 * s);
 }
 // La nebbia: con la distanza da chi guarda, e oltre il bordo della mappa.
 vec3 aired(vec3 c, float far, vec2 p) {

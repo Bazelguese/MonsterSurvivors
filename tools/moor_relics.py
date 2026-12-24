@@ -138,6 +138,19 @@ def horn(p):
     p.line([(48, 76), (110, 34), (178, 122)], 5, (206, 84, 74, 255))
 
 
+def rod(p):
+    """Un'asta di ferro con la punta di rame e la sfera di vetro, che prende la saetta."""
+    iron, light, dark = (112, 124, 150, 255), (190, 204, 228, 255), (66, 74, 98, 255)
+    p.poly([(60, 226), (196, 226), (172, 200), (84, 200)], WOOD); p.poly([(60, 226), (110, 226), (112, 200), (84, 200)], WOOD_L); p.box(52, 224, 204, 240, WOOD_D, 5)
+    p.box(119, 84, 137, 206, iron, 5); p.box(119, 84, 126, 206, light, 3)
+    for y in (118, 178): p.box(106, y, 150, y + 12, dark, 5)
+    p.oval(128, 150, 27, 27, (72, 150, 208, 255)); p.oval(121, 143, 17, 17, (168, 226, 250, 255)); p.oval(116, 138, 7, 7, (255, 255, 255, 255))
+    p.poly([(128, 36), (142, 88), (114, 88)], GOLD); p.poly([(128, 36), (126, 88), (114, 88)], GOLD_L)
+    p.poly([(240, 6), (172, 18), (180, 42), (130, 36), (206, 74), (200, 38)], (255, 214, 70, 255))
+    p.poly([(224, 14), (182, 22), (188, 48), (150, 42), (198, 62), (192, 32)], (255, 250, 206, 255))
+    for x, y, r in ((60, 60, 13), (196, 122, 11), (52, 132, 9)): p.poly(star(x, y, r, r * 0.35, 4), (206, 232, 255, 255))
+
+
 def trader(p):
     """Incappucciato, lo zaino pieno sulle spalle, il bastone con la lanterna: guarda a sinistra."""
     robe, light, dark, trim = (92, 70, 118, 255), (132, 106, 160, 255), (58, 44, 82, 255), (226, 150, 74, 255)
@@ -160,9 +173,9 @@ def trader(p):
 
 os.makedirs("art/moor/relics", exist_ok=True)
 pad = Pad(); trader(pad); pad.save("../trader")
-sheet = Image.new("RGBA", (7 * N, 2 * N), (58, 66, 84, 255))
-for k, make in enumerate((hourglass, comet, strings, mortar, glass, seed, whistle, chair, bell, saddle, staff, boots, banner, horn)):
+sheet = Image.new("RGBA", (8 * N, 2 * N), (58, 66, 84, 255))
+for k, make in enumerate((hourglass, comet, strings, mortar, glass, seed, whistle, chair, bell, saddle, staff, boots, banner, horn, rod)):
     pad = Pad(); make(pad); pad.save(make.__name__)
-    sheet.alpha_composite(Image.open(f"art/moor/relics/{make.__name__}.png"), (k % 7 * N, k // 7 * N))
+    sheet.alpha_composite(Image.open(f"art/moor/relics/{make.__name__}.png"), (k % 8 * N, k // 8 * N))
 import sys
 if len(sys.argv) > 1: sheet.save(sys.argv[1])

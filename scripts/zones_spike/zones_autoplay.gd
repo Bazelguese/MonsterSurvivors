@@ -88,6 +88,10 @@ var _break: int = -1
 var _freed_goal: int = 99
 var _with_obstacles: bool = false
 var _with_events: bool = false
+var _storm_from: float = INF
+var _storm_under: float = 0.0
+var _storm_bolts: int = 0
+var _storm_hits: int = 0
 var _event_every: float = -1.0
 var _event_only: int = -1
 var _deal_wait: float = 0.0
@@ -127,6 +131,8 @@ func _ready() -> void:
 			_break = arg.trim_prefix("--break").trim_prefix("=").to_int()
 		elif arg == "--no-obstacles":
 			($Main/ZonesDraw as ZonesDraw).with_obstacles = false
+		elif arg == "--no-storm":
+			($Main/ZonesDraw as ZonesDraw).with_storm = false
 		elif arg.begins_with("--life-lost="):
 			for kind: ZonesObstacleData in _war.config.obstacle_kinds:
 				kind.life_lost = arg.trim_prefix("--life-lost=").to_float()
@@ -142,6 +148,15 @@ func _ready() -> void:
 			_event_every = arg.trim_prefix("--event-every=").to_float()
 		elif arg.begins_with("--event-only="):
 			_event_only = arg.trim_prefix("--event-only=").to_int()
+	$Main/ZonesStorm.under_changed.connect(func(active: bool) -> void:
+		if not active and _storm_from < INF:
+			_storm_under += _run_clock - _storm_from
+		_storm_from = _run_clock if active else INF
+		_log("TEMPORALE  %s a %.0f s" % ["sotto" if active else "fuori", _run_clock]))
+	$Main/ZonesStorm.bolt_fallen.connect(func(at: Vector2, _core: float, _radius: float, _damage: float, _edge: float, _element: TypeData, _pass: int) -> void:
+		_storm_bolts += 1
+		_log("TEMPORALE  fulmine a %.0f unità, a %.0f s" % [at.distance_to(_tamer_pos), _run_clock]))
+	$Main/ZonesStorm.tamer_struck.connect(func(_damage: float) -> void: _storm_hits += 1)
 	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
 		if _event_every > 0.0:
 			for k: int in drawn.event_times.size():
@@ -379,7 +394,7 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
 			_tap(KEY_1)
-	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER] and _tamer_pos.distance_to(show.at) < 14.0:
+	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
 
@@ -501,6 +516,7 @@ func _report() -> void:
 		_log("ROCCAFORTE  " + line)
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
+	_log("TEMPORALE  sotto %.0f s, fulmini %d, sul domatore %d" % [_storm_under + (_run_clock - _storm_from if _storm_from < INF else 0.0), _storm_bolts, _storm_hits])
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
 
