@@ -155,7 +155,7 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 
 ## 7. Aperto
 
-- [ ] La reazione del domatore.
+- [ ] La reazione del domatore: **una diversa per ogni classe [Davide, 2026-12-24]**, una volta per turno del boss, solo nei round senza ordini. In discussione, proposte di Claude: Cacciatore, chi interviene contrattacca e spinge il boss verso terra; Specialista, un altro mostro prende il posto di quello puntato; Stratega, due mostri sullo stesso attacco. Idea comune: difende adesso e prepara il round dopo, ognuna nel modo della sua classe. Nessun tasto a tempo in più.
 - [ ] Il nome nuovo dello Specialista.
 - [ ] Carica e All-Out delle classi, in particolare dello Specialista.
 - [ ] Quanto deve valere ogni ordine, ora che costa un'azione.
