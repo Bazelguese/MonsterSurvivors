@@ -1,0 +1,204 @@
+class_name ZonesGiantHud
+extends CanvasLayer
+## La barra del gigante (prova sulla brughiera): il nome, le tacche di Squilibrio e una
+## riga che dice cosa fare adesso. Resta anche nel Focus, perché è lì che serve sapere
+## quante tacche mancano. Solo disegno: i conti sono di ZonesGiant.
+
+@export var config: ZonesConfig
+@export var terrain: TerrainData
+
+const BAR_TOP: float = 86.0
+const NOTCH: Vector2 = Vector2(38.0, 22.0)
+const NOTCH_GAP: float = 6.0
+## Sopra le bande nere del Focus (45) e l'HUD (50), sotto la mira (55).
+const LAYER: int = 52
+const FOCUS_UP: float = 92.0
+const STRUCK_SECONDS: float = 1.1
+const STRUCK_HEIGHT: float = 4.0
+const EMPTY: Color = Color(0.13, 0.1, 0.17, 0.92)
+const FULL: Color = Color(1.0, 0.82, 0.29)
+const DANGER: Color = Color(1.0, 0.55, 0.15)
+const OPEN: Color = Color(0.45, 0.95, 0.55)
+const PULSE_SPEED: float = 3.0
+
+
+class Sheet:
+	extends Control
+	var hud: ZonesGiantHud
+
+	func _draw() -> void:
+		hud._draw_on(self)
+
+
+var _sheet: Sheet
+var _phase: ZonesGiant.Phase = ZonesGiant.Phase.HIDDEN
+var _share: float = 0.0
+var _hits: int = 0
+var _most: int = 10
+var _pulse: float = 0.0
+var _choosing: bool = false
+var _focus: bool = false
+var _missed: bool = true
+var _aim: int = 0
+var _aim_at: Vector3 = Vector3.ZERO
+var _struck: String = ""
+var _struck_at: Vector3 = Vector3.ZERO
+var _struck_left: float = 0.0
+
+
+func _ready() -> void:
+	layer = LAYER
+	_sheet = Sheet.new()
+	_sheet.hud = self
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_sheet)
+
+
+func _process(delta: float) -> void:
+	_pulse = maxf(_pulse - delta * PULSE_SPEED, 0.0)
+	_struck_left = maxf(_struck_left - delta, 0.0)
+	_sheet.queue_redraw()
+
+
+# --- Collegamenti -----------------------------------------------------------------------
+
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
+
+
+func on_phase_changed(phase: ZonesGiant.Phase) -> void:
+	_phase = phase
+
+
+func on_posed(_what: ZonesGiant.Phase, share: float, _at: Vector2, _paw: Vector2) -> void:
+	_share = share
+
+
+func on_slammed(at: Vector2, hit_tamer: bool) -> void:
+	_missed = not hit_tamer
+	if _missed:
+		_float("Schivata! +%d Focus" % roundi(config.giant_dodge_focus), at)
+
+
+func on_stagger_changed(hits: int, maximum: int) -> void:
+	if hits > _hits:
+		_pulse = 1.0
+	_hits = hits
+	_most = maximum
+
+
+func on_paw_struck(at: Vector2, notches: int, weak: bool) -> void:
+	_float("+%d debolezza!" % notches if weak else "+%d" % notches, at)
+
+
+## Mentre si mira nel Focus: quante tacche farebbe la mossa (0 = la zampa resta fuori).
+func on_aim_told(at: Vector2, notches: int, _weak: bool) -> void:
+	_aim = notches
+	_aim_at = TerrainData.ground(terrain, at, STRUCK_HEIGHT * 0.5)
+
+
+## Cosa dice la scritta sulla zampa mentre si mira (per le prove).
+func aim_line() -> String:
+	if not _focus or _aim <= 0:
+		return ""
+	return "Prende la zampa: +%d %s" % [_aim, "tacca" if _aim == 1 else "tacche"]
+
+
+func _float(what: String, at: Vector2) -> void:
+	_struck = what
+	_struck_at = TerrainData.ground(terrain, at, STRUCK_HEIGHT)
+	_struck_left = STRUCK_SECONDS
+
+
+func on_choosing_changed(active: bool) -> void:
+	_choosing = active
+
+
+func on_focus_changed(active: bool) -> void:
+	_focus = active
+
+
+## Quello che si legge adesso (per le prove): vuoto = la barra non c'è.
+func shown() -> String:
+	return "" if not _is_shown() else "%d/%d %s" % [_hits, _most, line()]
+
+
+## Cosa fare in questo momento.
+func line() -> String:
+	match _phase:
+		ZonesGiant.Phase.CALLED:
+			return "Entra nella tana: dorme ancora"
+		ZonesGiant.Phase.WAKING:
+			return "Si sveglia! Fallo cadere: %d tacche" % _most
+		ZonesGiant.Phase.WARNING:
+			return "Esci dal cerchio!"
+		ZonesGiant.Phase.STUCK:
+			return "Zampa piantata: colpiscila con le mosse!"
+		ZonesGiant.Phase.LIFTING:
+			return "Mancata: la zampa si libera" if _missed else "Ti ha preso: niente apertura"
+		ZonesGiant.Phase.FALLING:
+			return "Cade!"
+	return "Fagli mancare il colpo"
+
+
+# --- Disegno ----------------------------------------------------------------------------
+
+func _is_shown() -> bool:
+	return _phase >= ZonesGiant.Phase.CALLED and _phase <= ZonesGiant.Phase.FALLING and (not _choosing or _focus)
+
+
+func _draw_on(canvas: Control) -> void:
+	if not _is_shown():
+		return
+	if _focus:
+		_draw_focus(canvas)
+		return
+	# Sotto l'orologio, a destra: in mezzo ci sono la testa del gigante e l'All-Out.
+	var wide: float = _most * (NOTCH.x + NOTCH_GAP) - NOTCH_GAP
+	var rect: Rect2 = Rect2(canvas.size.x - wide - 78.0, BAR_TOP, wide + 32.0, 122.0)
+	var left: float = rect.position.x + 26.0
+	ElectricUi.panel(canvas, rect, ElectricUi.dim(ZonesLair.COLOR), true, 0.92, 14.0)
+	ElectricUi.letters(canvas, ElectricUi.body_font(), Vector2(left, BAR_TOP + 34.0), config.boss.display_name, 28, ElectricUi.style().white)
+	_draw_notches(canvas, Vector2(left - 6.0, BAR_TOP + 46.0))
+	var color: Color = ElectricUi.style().white
+	if _phase == ZonesGiant.Phase.WARNING:
+		color = DANGER
+	elif _phase == ZonesGiant.Phase.STUCK:
+		color = OPEN
+		# Quanto resta dell'apertura, sotto le tacche.
+		canvas.draw_rect(Rect2(left - 6.0, BAR_TOP + 76.0, wide * (1.0 - _share), 5.0), OPEN)
+	var size: int = ElectricUi.fit(ElectricUi.small_font(), line(), 23, rect.size.x - 50.0)
+	ElectricUi.letters(canvas, ElectricUi.small_font(), Vector2(left - 12.0, BAR_TOP + 106.0), line(), size, color)
+	_draw_struck(canvas)
+
+
+# Nel Focus in alto a destra c'è la costellazione: le tacche vanno nella banda nera in basso a destra.
+func _draw_focus(canvas: Control) -> void:
+	var from: Vector2 = Vector2(canvas.size.x - _most * (NOTCH.x + NOTCH_GAP) - 20.0, canvas.size.y - FOCUS_UP)
+	_draw_notches(canvas, from)
+	ElectricUi.letters(canvas, ElectricUi.small_font(), from + Vector2(0.0, 48.0), "%s: %d tacche su %d" % [config.boss.display_name, _hits, _most], 21, ElectricUi.style().white)
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if aim_line() == "" or camera == null or camera.is_position_behind(_aim_at):
+		return
+	var at: Vector2 = camera.unproject_position(_aim_at).clamp(Vector2(300.0, 190.0), canvas.size - Vector2(300.0, 160.0))
+	ElectricUi.say(canvas, at, aim_line(), 34, FULL, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, 1.0)
+
+
+func _draw_notches(canvas: Control, from: Vector2) -> void:
+	for k: int in _most:
+		var box: Rect2 = Rect2(from + Vector2(k * (NOTCH.x + NOTCH_GAP), 0.0), NOTCH)
+		var lit: bool = k < _hits
+		if lit and k >= _hits - 2:
+			box = box.grow(5.0 * _pulse)
+		canvas.draw_colored_polygon(ElectricUi.shape(box, 6.0), FULL.lerp(Color.WHITE, _pulse) if lit else EMPTY)
+
+
+# Quante tacche ha fatto l'ultima mossa, sopra la zampa.
+func _draw_struck(canvas: Control) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if _struck_left <= 0.0 or camera == null or camera.is_position_behind(_struck_at):
+		return
+	var gone: float = 1.0 - _struck_left / STRUCK_SECONDS
+	var at: Vector2 = camera.unproject_position(_struck_at) - Vector2(0.0, 40.0 * ease(gone, 0.4))
+	ElectricUi.say(canvas, at, _struck, 44, FULL, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, minf(_struck_left * 3.0, 1.0))

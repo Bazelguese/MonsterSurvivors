@@ -1,0 +1,246 @@
+class_name ZonesGiantView
+extends Node3D
+## Il gigante, da vedere (docs/PIANO_TANA.md): il boss del duello alto nove unità, con lo
+## stesso shader (corrotto, occhi sempre rossi), e una zampa a parte che arriva fin dove
+## colpisce, legata alla spalla da un braccio. Solo disegno: cosa fa lo dice ZonesGiant.
+
+@export var config: ZonesConfig
+@export var terrain: TerrainData
+@export var corruption: CorruptionConfig
+@export var boss_shader: Shader
+@export var paw_texture: Texture2D
+@export var arm_texture: Texture2D
+
+## Quanto è grande la zampa, dove finisce il polso nel disegno, quanto è largo il braccio.
+const PAW_SIZE: float = 5.4
+const WRIST: float = 4.6
+const ARM_WIDE: float = 5.0
+## Dove stanno spalla e polso nel disegno del braccio, in parti: da sinistra, e da sotto.
+const ARM_ENDS: Vector3 = Vector3(0.11, 0.9, 0.3)
+## La spalla, in parti della sua altezza: di lato e in alto. E dove tiene la zampa alzata.
+const SHOULDER: Vector2 = Vector2(0.12, 0.56)
+const RAISED: Vector2 = Vector2(0.52, 0.42)
+## L'ultima parte dell'avviso, in cui la zampa cala.
+const DROP_FROM: float = 0.86
+const ASLEEP_SHAPE: Vector2 = Vector2(1.12, 0.55)
+const FALLEN_SHAPE: Vector2 = Vector2(1.18, 0.42)
+const FLASH_SECONDS: float = 0.22
+const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.03, 0.5)
+
+var _body: MeshInstance3D
+var _paw: MeshInstance3D
+var _arm: MeshInstance3D
+var _shadows: Array[MeshInstance3D] = []
+var _paints: Array[ShaderMaterial] = []
+var _tilt: float = 45.0
+var _turn: float = 0.0
+var _sim_speed: float = 1.0
+var _clock: float = 0.0
+var _flash: float = 0.0
+# Da che parte guarda adesso (-1 = a sinistra dello schermo), con dolcezza.
+var _side: float = -1.0
+var _faces_right: bool = false
+
+
+func _ready() -> void:
+	var stage: int = config.boss.stage - 1
+	var sprite: Texture2D = config.boss.monster.sprite_at(stage)
+	_faces_right = config.boss.monster.stages[stage].sprite_faces_right if not config.boss.monster.stages.is_empty() else false
+	var blank: Image = Image.create_empty(8, 8, true, Image.FORMAT_L8)
+	_arm = _part(Vector2.ONE, Vector3.ZERO, _paint(arm_texture, blank))
+	_body = _part(Vector2.ONE * config.giant_size, Vector3(0.0, config.giant_size * 0.5, 0.0), _paint(sprite, corruption.eye_mask(sprite)))
+	_paw = _part(Vector2.ONE * PAW_SIZE, Vector3(0.0, PAW_SIZE * 0.5, 0.0), _paint(paw_texture, blank))
+	for wide: float in [config.giant_size * 0.72, PAW_SIZE]:
+		_shadows.append(_shadow(wide))
+	visible = false
+
+
+func _process(delta: float) -> void:
+	_clock += delta * _sim_speed
+	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
+	if not visible:
+		return
+	for paint: ShaderMaterial in _paints:
+		paint.set_shader_parameter(&"anim_time", _clock)
+		paint.set_shader_parameter(&"flash", _flash * 0.8)
+
+
+# --- Collegamenti -----------------------------------------------------------------------
+
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
+
+
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+func on_tilt_changed(tilt: float) -> void:
+	_tilt = tilt
+
+
+func on_turn_changed(turn: float) -> void:
+	_turn = turn
+
+
+func on_phase_changed(phase: ZonesGiant.Phase) -> void:
+	visible = phase != ZonesGiant.Phase.HIDDEN
+
+
+func on_paw_struck(_at: Vector2, _notches: int, _weak: bool) -> void:
+	_flash = 1.0
+
+
+## Da ZonesGiant: la posa di questo momento.
+func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) -> void:
+	var upright: Basis = CameraConfig.sprite_basis(_tilt, _turn)
+	var feet: Vector3 = TerrainData.ground(terrain, at)
+	var target: Vector3 = TerrainData.ground(terrain, paw)
+	if phase == ZonesGiant.Phase.WARNING:
+		_side = 1.0 if (target - feet).dot(upright.x) > 0.0 else -1.0
+	var shape: Vector2 = Vector2.ONE
+	var lean: float = 0.0
+	# Dove sta la zampa: a terra sul bersaglio, o alzata accanto alla spalla.
+	var raised: Vector3 = feet + upright * Vector3(_side * RAISED.x, RAISED.y, 0.02) * config.giant_size
+	var paw_at: Vector3 = target
+	var shows_paw: bool = true
+	var breath: float = sin(_clock * 1.6)
+	match phase:
+		ZonesGiant.Phase.ASLEEP, ZonesGiant.Phase.CALLED:
+			shape = ASLEEP_SHAPE + Vector2(-0.015, 0.035) * breath
+			shows_paw = false
+		ZonesGiant.Phase.WAKING:
+			# Si alza di scatto, un po' più alto del dovuto, e trema mentre ruggisce.
+			var up: float = clampf(share * 2.4, 0.0, 1.0)
+			shape = ASLEEP_SHAPE.lerp(Vector2.ONE, ease(up, 0.3)) + Vector2(-0.05, 0.12) * sin(PI * clampf(share * 1.1, 0.0, 1.0))
+			feet += upright.x * sin(_clock * 55.0) * 0.1 * (1.0 - share)
+			shows_paw = false
+		ZonesGiant.Phase.CALM:
+			shape += Vector2(-0.008, 0.018) * breath
+			shows_paw = false
+		ZonesGiant.Phase.WARNING:
+			if share < DROP_FROM:
+				var lifted: float = ease(share / DROP_FROM, 0.35)
+				paw_at = feet.lerp(raised, lifted)
+				lean = -_side * 5.0 * lifted
+				shape = Vector2(1.0 - 0.04 * lifted, 1.0 + 0.07 * lifted)
+			else:
+				var down: float = pow((share - DROP_FROM) / (1.0 - DROP_FROM), 2.0)
+				paw_at = raised.lerp(target, down)
+				lean = _side * lerpf(-5.0, 9.0, down)
+				shape = Vector2(1.0, lerpf(1.07, 0.93, down))
+		ZonesGiant.Phase.STUCK:
+			# Tira per liberarsi, sempre più forte.
+			var pulls: float = sin(_clock * 9.0) * share
+			lean = _side * (9.0 + 2.0 * pulls)
+			shape = Vector2(1.03, 0.92 + 0.02 * pulls)
+			paw_at += upright.x * pulls * 0.12
+		ZonesGiant.Phase.LIFTING:
+			var back: float = smoothstep(0.0, 1.0, share)
+			paw_at = target.lerp(feet + upright * Vector3(_side * SHOULDER.x, SHOULDER.y * 0.4, 0.0) * config.giant_size, back) + Vector3.UP * sin(PI * share) * 2.0
+			lean = _side * 9.0 * (1.0 - back)
+		ZonesGiant.Phase.FALLING, ZonesGiant.Phase.DONE:
+			var fallen: float = clampf(share * 4.0, 0.0, 1.0) if phase == ZonesGiant.Phase.FALLING else 1.0
+			shape = Vector2.ONE.lerp(FALLEN_SHAPE, fallen * fallen)
+			lean = _side * 14.0 * sin(PI * fallen)
+			shows_paw = false
+	var tipped: Basis = upright * Basis(Vector3.BACK, -deg_to_rad(lean))
+	_body.transform = Transform3D(tipped.scaled_local(Vector3(shape.x, shape.y, 1.0)), feet)
+	var right: bool = _side > 0.0
+	_paints[1].set_shader_parameter(&"mirrored", 1.0 if right == _faces_right else -1.0)
+	_shadows[0].position = TerrainData.ground(terrain, at, 0.07)
+	_paw.visible = shows_paw
+	_arm.visible = shows_paw
+	_shadows[1].visible = shows_paw
+	if not shows_paw:
+		return
+	# Appena davanti al corpo, così non ci finisce dentro.
+	_paw.transform = Transform3D(upright, paw_at + upright.z * 0.35)
+	_shadows[1].position = TerrainData.ground(terrain, Vector2(paw_at.x, paw_at.z), 0.08)
+	var shoulder: Vector3 = feet + tipped * Vector3(_side * SHOULDER.x, SHOULDER.y * shape.y, 0.0) * config.giant_size + upright.z * 0.2
+	_stretch(shoulder, paw_at + upright * Vector3(0.0, WRIST, 0.25), upright)
+
+
+## Dov'è il petto del gigante nel mondo, e se la zampa si vede (per le prove).
+func middle() -> Vector3:
+	return _body.position + _body.basis.y * config.giant_size * 0.5
+
+
+func shows_paw() -> bool:
+	return visible and _paw.visible
+
+
+# --- Disegno ----------------------------------------------------------------------------
+
+# Il braccio: una striscia dalla spalla al polso, col lato largo verso la camera.
+func _stretch(from: Vector3, to: Vector3, upright: Basis) -> void:
+	var along: Vector3 = to - from
+	if along.length() < 0.05:
+		_arm.visible = false
+		return
+	var x: Vector3 = along.normalized()
+	# Il pelo pende sempre in giù.
+	var y: Vector3 = upright.z.cross(x).normalized()
+	if y.dot(upright.y) < 0.0:
+		y = -y
+	# Il disegno è più lungo del tratto fra spalla e polso, e ad arco.
+	var long: float = along.length() / (ARM_ENDS.y - ARM_ENDS.x)
+	var wide: float = minf(ARM_WIDE, long * 0.6)
+	var middle_at: Vector3 = from + x * long * (0.5 - ARM_ENDS.x) + y * wide * (0.5 - ARM_ENDS.z)
+	_arm.transform = Transform3D(Basis(x * long, y * wide, x.cross(y)), middle_at)
+
+
+func _part(size: Vector2, center: Vector3, paint: ShaderMaterial) -> MeshInstance3D:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = size
+	quad.center_offset = center
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = quad
+	view.material_override = paint
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.extra_cull_margin = 4.0
+	add_child(view)
+	return view
+
+
+# Lo shader del boss vuole pile di sprite: qui ce n'è uno per pila.
+func _paint(texture: Texture2D, eyes: Image) -> ShaderMaterial:
+	var image: Image = texture.get_image()
+	image.generate_mipmaps()
+	var stack: Texture2DArray = Texture2DArray.new()
+	stack.create_from_images([image])
+	var masks: Texture2DArray = Texture2DArray.new()
+	masks.create_from_images([eyes])
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = boss_shader
+	paint.set_shader_parameter(&"sprites", stack)
+	paint.set_shader_parameter(&"eye_masks", masks)
+	paint.set_shader_parameter(&"mirrored", 1.0)
+	corruption.apply(paint)
+	_paints.append(paint)
+	return paint
+
+
+func _shadow(wide: float) -> MeshInstance3D:
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, SHADOW_COLOR)
+	fade.set_color(1, Color(SHADOW_COLOR, 0.0))
+	fade.set_offset(0, 0.55)
+	var round_picture: GradientTexture2D = GradientTexture2D.new()
+	round_picture.gradient = fade
+	round_picture.fill = GradientTexture2D.FILL_RADIAL
+	round_picture.fill_from = Vector2(0.5, 0.5)
+	round_picture.fill_to = Vector2(1.0, 0.5)
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.albedo_texture = round_picture
+	paint.render_priority = -1
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2.ONE * wide
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = plane
+	view.material_override = paint
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
+	return view
