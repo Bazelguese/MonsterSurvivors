@@ -30,7 +30,15 @@
 [ext_resource type="Material" path="res://data/zones_spike/moor_oak.tres" id="oak"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_rocks.tres" id="rocks"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_prize.tres" id="prize"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_wood.tres" id="wood"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_iron.tres" id="iron"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_shell.tres" id="shell"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_dead.tres" id="dead"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_reeds.tres" id="reeds"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_stone.tres" id="stone"]
 [ext_resource type="ArrayMesh" path="res://art/maps/canyon/rock_1.obj" id="rock1"]
+[ext_resource type="ArrayMesh" path="res://art/maps/canyon/rock_2.obj" id="rock2"]
+[ext_resource type="ArrayMesh" path="res://art/maps/canyon/rock_3.obj" id="rock3"]
 [ext_resource type="ArrayMesh" path="res://art/maps/canyon/rock_6.obj" id="rock6"]
 [ext_resource type="ArrayMesh" path="res://art/maps/canyon/rock_9.obj" id="rock9"]
 [ext_resource type="ArrayMesh" path="res://art/maps/canyon/rock_12.obj" id="rock12"]
@@ -61,8 +69,15 @@ plant_material = ExtResource("plants")
 banner_material = ExtResource("banners")
 oak_material = ExtResource("oak")
 rock_material = ExtResource("rocks")
+wood_material = ExtResource("wood")
+iron_material = ExtResource("iron")
+shell_material = ExtResource("shell")
+dead_material = ExtResource("dead")
+reed_material = ExtResource("reeds")
+stone_material = ExtResource("stone")
 standing_shapes = Array[Mesh]([ExtResource("rock1"), ExtResource("rock12"), ExtResource("rock6")])
 boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])
+iron_shapes = Array[Mesh]([ExtResource("rock2"), ExtResource("rock3")])
 
 [node name="Arena" parent="."]
 terrain = ExtResource("moor")
@@ -230,9 +245,15 @@ config = ExtResource("zones")
 corruption = ExtResource("corruption")
 
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
-[connection signal="run_drawn" from="ZonesDraw" to="ZonesWar" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="Horde" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="Moor" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesLairView" method="on_run_drawn"]
+[connection signal="start_drawn" from="ZonesDraw" to="Tamer" method="on_start_drawn"]
+[connection signal="focus_gifted" from="ZonesPrizes" to="TimeSystem" method="on_focus_gifted"]
+[connection signal="focus_gifted" from="ZonesPrizes" to="DuelGate" method="on_focus_gifted"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesGuard" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesWar" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesPrizes" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesPrizeView" method="on_run_drawn"]
 [connection signal="guardian_settled" from="ZonesGuard" to="ZonesPrizes" method="on_guardian_settled"]

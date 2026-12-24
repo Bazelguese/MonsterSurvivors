@@ -9,10 +9,12 @@ uniform vec3 path_color : source_color;
 uniform vec3 free_low : source_color;
 uniform vec3 free_high : source_color;
 uniform vec3 free_bloom : source_color;
-// Le pozze della Fonte: x, z, raggio.
-uniform vec3 pools[3];
+// Le pozze: x, z, raggio, e 1 se sono di fango.
+uniform vec4 pools[9];
 uniform vec3 pool_deep : source_color;
 uniform vec3 pool_light : source_color;
+uniform vec3 mud_deep : source_color;
+uniform vec3 mud_light : source_color;
 varying vec3 wp;
 varying float sun;
 
@@ -49,13 +51,18 @@ void fragment() {
 	c *= 0.94 + 0.12 * grain;
 	c *= sun * sky_light(p, f.x);
 	// Le pozze calde: orlo chiaro, fondo scuro, anelli che si allargano.
-	for (int i = 0; i < 3; i++) {
-		if (pools[i].z <= 0.0) { continue; }
+	for (int i = 0; i < 9; i++) {
+		if (distance(p, pools[i].xy) > pools[i].z + 2.0) { continue; }
 		float d = distance(p, pools[i].xy) + (m - 0.5) * 1.2;
 		float ring = sin(d * 3.2 - clock * 2.4) * 0.5 + 0.5;
-		vec3 water = mix(pool_deep, pool_light, step(0.86, ring) * 0.55 + smoothstep(pools[i].z * 0.55, pools[i].z, d) * 0.5);
+		vec3 water = mix(mix(pool_deep, mud_deep, pools[i].w), mix(pool_light, mud_light, pools[i].w), step(0.86, ring) * 0.55 + smoothstep(pools[i].z * 0.55, pools[i].z, d) * 0.5);
+		// Il fango gorgoglia: bolle tonde che si gonfiano e scoppiano.
+		vec2 nest = floor(p / 1.3);
+		float swell = fract(h21(nest) + clock * 0.35);
+		float bubble = distance(p, (nest + 0.3 + 0.4 * vec2(h21(nest + 3.0), h21(nest + 5.0))) * 1.3) - swell * 0.5;
+		water = mix(water, mud_light * 1.25, pools[i].w * step(abs(bubble), 0.09) * step(swell, 0.85));
 		c = mix(c, water, step(d, pools[i].z));
-		c = mix(c, path_color * 1.7, smoothstep(0.35, 0.2, abs(d - pools[i].z - 0.2)));
+		c = mix(c, mix(path_color * 1.7, mud_deep * 0.7, pools[i].w), smoothstep(0.35, 0.2, abs(d - pools[i].z - 0.2)));
 	}
 	c += (free_bloom * 0.8 + 0.25) * f.y * 0.8;
 	ALBEDO = aired(c, length(VERTEX), wp.xz);

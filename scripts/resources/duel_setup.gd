@@ -8,6 +8,8 @@ extends Resource
 @export var tamer_max_hp: int = 0
 ## Il Focus con cui si arriva.
 @export var focus: float = 0.0
+## Quanto Focus massimo ha in più di quello del duello (un premio della mappa delle zone).
+@export var focus_bonus: float = 0.0
 ## La carica dell'All-Out con cui si arriva.
 @export var all_out_charge: float = 0.0
 ## La classe del domatore: porta il suo ordine (vuota = DuelConfig.default_class).

@@ -36,13 +36,6 @@ var _guardians: Dictionary[int, int] = {}
 var _just_fell: PackedInt32Array = PackedInt32Array()
 
 
-func _ready() -> void:
-	_states.resize(config.strongholds.size())
-	_left.resize(config.strongholds.size())
-	for place: StrongholdData in config.strongholds:
-		_armies.append(place.army)
-
-
 func _process(delta: float) -> void:
 	# Un fotogramma dopo la caduta: così gli ultimi battuti sono già contati.
 	var fell: PackedInt32Array = _just_fell
@@ -68,6 +61,10 @@ func _process(delta: float) -> void:
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
+	_states.resize(config.strongholds.size())
+	_left.resize(config.strongholds.size())
+	for place: StrongholdData in config.strongholds:
+		_armies.append(place.army)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:

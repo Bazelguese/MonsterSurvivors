@@ -1,8 +1,8 @@
 class_name ZonesTrip
 extends Node
 ## Il viaggio intero della prova sulla brughiera, coi tasti: si apre la brughiera vera,
-## si liberano due roccaforti, si entra nella tana, si apre il duello col boss a metà
-## forza, si esce e ci si ritrova nella brughiera con la stessa squadra. Sta alla
+## si liberano due roccaforti, si entra nella tana, si apre il duello col boss alla
+## forza di partenza, si esce e ci si ritrova nella brughiera con la stessa squadra. Sta alla
 ## radice, così resta viva quando le scene cambiano: lo lancia ZonesChecks (--only=trip).
 
 const MOOR: String = "res://scenes/tests/test_zones_spike.tscn"
@@ -42,7 +42,7 @@ func _go() -> void:
 	_check("dalla tana si apre il duello", opened)
 	if opened:
 		var duel: DuelSystem = get_tree().current_scene.get_node("BossDuel/DuelSystem")
-		_check("il boss ha metà della vita", duel._boss_max_hp == roundi(duel.boss.max_hp * config.boss_life.x), "%d" % duel._boss_max_hp)
+		_check("il boss ha la vita di chi entra presto", duel._boss_max_hp == roundi(duel.boss.max_hp * config.boss_life.x), "%d" % duel._boss_max_hp)
 		_check("con la squadra della brughiera", duel._setup.fighters.map(func(who: DuelFighter) -> MonsterData: return who.monster) == squad)
 		(get_tree().current_scene.get_node("BossDuel/Ui/DuelHud") as DuelHud).exit_requested.emit()
 		await _until(func() -> bool: return _now(MOOR))
