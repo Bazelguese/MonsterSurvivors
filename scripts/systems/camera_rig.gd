@@ -17,6 +17,9 @@ extends Camera3D
 ## I passaggi girano a tempo reale (non rallentano col Focus). Quando
 ## l'inclinazione cambia lo dice a tutti quelli che disegnano sprite, perché
 ## li tengano rivolti alla camera.
+## Su una mappa col pavimento dell'occhio (map_shape) vicino a una roccia si alza e
+## si inclina di più, così guarda lo stesso punto senza entrare nella pietra (Davide,
+## 2026-12-24).
 ## I numeri sono in data/config/camera.tres.
 
 ## Gli angoli del terreno inquadrato, relativi al punto guardato (x = X, y = Z),
@@ -25,7 +28,8 @@ extends Camera3D
 ## È sempre la vista classica: l'orda la usa per far nascere i nemici fuori
 ## dallo schermo, e non deve farli nascere vicino quando la camera si avvicina.
 signal ground_view_changed(corners: PackedVector2Array)
-## L'inclinazione della camera è cambiata (gradi verso il basso).
+## L'inclinazione della camera è cambiata (gradi verso il basso): quella vera, anche
+## quando si è alzata sopra una roccia.
 signal tilt_changed(tilt_degrees: float)
 ## La camera è girata a destra o sinistra (gradi; 0 = come la vista classica).
 ## Chi disegna sprite li gira allo stesso modo (CameraConfig.sprite_basis).
@@ -57,6 +61,8 @@ const WINDUP_LIFT: float = 0.6
 @export var free_config: FreeCameraConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La mappa con le sue rocce. Vuota, o senza il pavimento dell'occhio = conta solo il terreno.
+@export var map_shape: MapShape
 
 var _mode: Mode = Mode.CLASSIC
 var _tamer: Vector2 = Vector2.ZERO
@@ -73,6 +79,10 @@ var _look_tilt: float = 0.0
 var _told_turn: float = 0.0
 var _told_tilt: float = 0.0
 var _lift: float = 0.0  # quota del terreno guardato, seguita con dolcezza
+# Di quanto si è alzata per stare sopra le rocce, e l'inclinazione con cui da lì guarda
+# lo stesso punto (_tilt resta quella della vista).
+var _rise: float = 0.0
+var _eye_tilt: float = 0.0
 var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 
 # Focus: il mostro in risalto e quanto terreno serve vedergli attorno.
@@ -182,6 +192,8 @@ func _process(delta: float) -> void:
 		_distance = target_distance
 	if terrain != null and free_config != null:
 		_lift = lerpf(_lift, terrain.height_at(_tamer + _offset), 1.0 if cut else 1.0 - exp(-free_config.height_follow * delta))
+	if _stays_above_rocks():
+		_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance), 1.0 if cut else 1.0 - exp(-free_config.roof_follow * delta))
 	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
@@ -418,6 +430,12 @@ func mode() -> Mode:
 	return _mode
 
 
+## L'inclinazione vera, dall'occhio al punto guardato: più di quella della vista quando la
+## camera si è alzata sopra una roccia.
+func eye_tilt() -> float:
+	return _eye_tilt
+
+
 ## Da collegare al segnale camera_pulled della sella (prova della brughiera): nella
 ## vista classica la camera sta così tante volte più lontana (1 = come sempre).
 func on_pull_changed(multiplier: float) -> void:
@@ -460,7 +478,7 @@ func _target() -> Array:
 				if _reach > 0.0:
 					var pad: float = _reach + config.aim_margin
 					var framed: Array = _frame(_aimed_points(subject), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
-					return [framed[0] - _tamer, config.aim_tilt_degrees, framed[1]]
+					return [_held(framed[0] - _tamer), config.aim_tilt_degrees, framed[1]]
 				# Il mostro a sinistra, la ruota a destra: si guarda un po' più a destra.
 				var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()
 				var look: Vector2 = subject + CameraConfig.turn_ground(Vector2.RIGHT, _target_turn()) * width * (0.5 - config.focus_subject_screen_x)
@@ -482,16 +500,16 @@ func _burst_target() -> Array:
 	# dello schermo c'è il corpo): da vicino e da basso, centrare l'area nel
 	# terreno visto lo spingerebbe in cima allo schermo.
 	var subject: Vector2 = _shot_monster_now() + CameraConfig.turn_ground(Vector2(0.0, -WINDUP_LIFT), _look_turn)
-	var close_view: Array = [subject - _tamer, config.windup_tilt_degrees, close_distance]
+	var close_view: Array = [_held(subject - _tamer), config.windup_tilt_degrees, close_distance]
 	var travel: float = _travel_share()
 	if travel <= 0.0:
 		return close_view
 	var wide: Array = _frame(_shot_areas[_shot_index], _shot_pads[_shot_index] + config.burst_margin, config.burst_tilt_degrees, config.focus_distance, config.burst_max_distance)
-	var wide_view: Array = [wide[0] - _tamer, config.burst_tilt_degrees, wide[1]]
+	var wide_view: Array = [_held(wide[0] - _tamer), config.burst_tilt_degrees, wide[1]]
 	if config.burst_style == CameraConfig.BurstStyle.CUT:
 		return wide_view
 	var share: float = smoothstep(0.0, 1.0, travel)
-	return [(close_view[0] as Vector2).lerp(wide_view[0], share), lerpf(close_view[1], wide_view[1], share), lerpf(close_view[2], wide_view[2], share)]
+	return [_held((close_view[0] as Vector2).lerp(wide_view[0], share)), lerpf(close_view[1], wide_view[1], share), lerpf(close_view[2], wide_view[2], share)]
 
 
 # A che punto è il viaggio dal mostro all'area (0 = primo piano, 1 = arrivata):
@@ -628,6 +646,16 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 	_shot_monsters[index] = origin
 
 
+# Mira e raffica non guardano oltre la linea su cui ci si ferma (dove la mappa ne ha una).
+# `offset` è rispetto al domatore, e se va già bene torna proprio quello.
+func _held(offset: Vector2) -> Vector2:
+	if not _stays_above_rocks():
+		return offset
+	var at: Vector2 = _tamer + offset
+	var inside: Vector2 = map_shape.nearest_inside(at)
+	return offset if inside == at else inside - _tamer
+
+
 func _aspect() -> float:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	return size.x / maxf(size.y, 1.0)
@@ -644,6 +672,32 @@ func _set_mode(mode: Mode) -> void:
 	view_mode_changed.emit(mode)
 
 
+# --- Sopra le rocce ---------------------------------------------------------
+
+func _stays_above_rocks() -> bool:
+	return map_shape != null and free_config != null and map_shape.has_eye_floor()
+
+
+# Dove starebbe l'occhio di una vista, se niente lo alzasse.
+func _eye_at(offset: Vector2, tilt: float, turn: float, distance: float) -> Vector3:
+	var at: Vector2 = _tamer + offset
+	return Vector3(at.x, _lift, at.y) + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)
+
+
+# Di quanto va alzato almeno un occhio che sta lì (0 = va bene dov'è).
+func _least_rise(eye: Vector3) -> float:
+	return maxf(map_shape.eye_floor_at(Vector2(eye.x, eye.z)) + free_config.ground_margin - eye.y, 0.0)
+
+
+# La salita va con dolcezza verso quella che serve dove la vista sta andando: comincia prima
+# di arrivare sulla roccia e finisce dopo. Il minimo di adesso lo tiene _apply.
+func _follow_rise(eye: Vector3, share: float) -> void:
+	var wanted: float = _least_rise(eye)
+	_rise = lerpf(_rise, wanted, share)
+	if absf(_rise - wanted) < SNAP_DISTANCE:
+		_rise = wanted
+
+
 func _apply() -> void:
 	var look: Vector3 = Vector3(_tamer.x + _offset.x, _lift, _tamer.y + _offset.y)
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
@@ -652,12 +706,21 @@ func _apply() -> void:
 		var amount: float = _shake * minf(fade, 1.0)
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
 	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
-	if terrain != null and free_config != null:
+	# Sopra le rocce si alza e si inclina di più. L'inclinazione vera parte qui sotto, insieme
+	# alla rotazione: chi disegna sprite non deve restare indietro nemmeno di un fotogramma.
+	_eye_tilt = _tilt
+	if _stays_above_rocks():
+		_rise = maxf(_rise, _least_rise(global_position))
+		if _rise > 0.0:
+			global_position.y += _rise
+			var above: Vector3 = global_position - look
+			_eye_tilt = rad_to_deg(atan2(above.y, Vector2(above.x, above.z).length()))
+	elif terrain != null and free_config != null:
 		global_position.y = maxf(global_position.y, terrain.height_at(Vector2(global_position.x, global_position.z)) + free_config.ground_margin)
-	rotation_degrees = Vector3(-_tilt, _turn, 0.0)
-	if absf(_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
-		_sent_tilt = _tilt
-		tilt_changed.emit(_tilt)
+	rotation_degrees = Vector3(-_eye_tilt, _turn, 0.0)
+	if absf(_eye_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
+		_sent_tilt = _eye_tilt
+		tilt_changed.emit(_eye_tilt)
 	if absf(_turn - _sent_turn) >= SNAP_DEGREES * 0.5:
 		_sent_turn = _turn
 		turn_changed.emit(_turn)

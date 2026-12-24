@@ -20,5 +20,7 @@ extends Resource
 @export_group("Colline")
 ## Quanto in fretta la camera segue la quota del terreno che guarda (al secondo).
 @export var height_follow: float = 0.0
-## Quanto sta almeno sopra il terreno, in unità.
+## Quanto sta almeno sopra il terreno, e sopra le rocce di una mappa, in unità.
 @export var ground_margin: float = 0.0
+## Quanto in fretta si alza e si abbassa quando passa sopra le rocce di una mappa (al secondo).
+@export var roof_follow: float = 0.0

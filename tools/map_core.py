@@ -316,6 +316,17 @@ def polygon_depth(points):
     return depth
 
 
+def nearest_on_line(points, line):
+    """Il punto di una spezzata chiusa piu' vicino a ognuno dei `points` [n, 2]."""
+    line = np.asarray(line, dtype=float)
+    side = np.roll(line, -1, axis=0) - line
+    long = np.maximum((side**2).sum(axis=1), 1e-12)
+    along = np.clip(((points[:, None] - line) * side).sum(axis=2) / long, 0.0, 1.0)
+    near = line + along[..., None] * side
+    best = ((points[:, None] - near) ** 2).sum(axis=2).argmin(axis=1)
+    return near[np.arange(len(points)), best]
+
+
 def blocked_at(build, kinds, x, z, rooms=None):
     """Vero dove (x, z) sta dentro un ostacolo di uno dei tipi dati.
     Il bordo vieta la sua fascia e tutto quello che c'e' fuori; l'acqua non
