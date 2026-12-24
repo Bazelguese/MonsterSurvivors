@@ -296,6 +296,14 @@ extends Resource
 @export var assault_wave: int = 36
 @export var assault_wave_seconds: float = 3.0
 @export var assault_leave: float = 70.0
+## La creatura rara: quanto corre (il galoppo è un po' di più), quanta vita ha rispetto a un
+## élite, a che distanza dal domatore passa, quanto è lunga la sua strada (da, a) e fin dove
+## arriva dal centro della mappa.
+@export var rare_speed: float = 10.5
+@export var rare_life: float = 0.7
+@export var rare_near: Vector2 = Vector2(35.0, 65.0)
+@export var rare_road: Vector2 = Vector2(360.0, 460.0)
+@export var rare_edge: float = 226.0
 ## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
 @export var moon_gain: float = 2.0
 ## La nebbia: da quanto vicino un nemico vede il domatore, a quanto lo perde, a quanto dal

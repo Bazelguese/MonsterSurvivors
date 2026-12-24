@@ -4476,3 +4476,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - F10 premuto durante l'avviso di un evento lo salta: così si arriva in fretta a quello che si vuole provare.
 - **Prove**: gruppo nuovo `events_fog` (20), foto 65-67; rilanciati tutti i gruppi della brughiera, viaggio, squadra offerta, radar, striscia dell'HUD e colline.
 - Aperto: il giudizio di Davide (è troppo forte? si vede abbastanza?), gli fps sul suo PC nella nebbia. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 3 (D3): la Creatura rara
+
+- Chiesto da Davide ("Unisci e fai la Creatura rara"). Undicesimo evento, nel primo atto. Venti secondi di avviso con la strada disegnata sulla mappa grande, poi una creatura di una linea che non hai attraversa la mappa in circa 43 secondi. Si raggiunge in sella.
+- **Deciso da Davide**: va messa a terra prima che esca; col patto la passiva si sceglie fra tutte e sei quelle della sua linea, e a ogni evoluzione può tenerla.
+- Sei passive hanno effetto solo dallo stadio 2 o 3 (parlano di mosse che prima non ci sono): si possono scegliere, e la schermata lo dice.
+- **Corretto un difetto che c'era già**: l'orda tiene al massimo 31 disegni, uno per specie, e quelle oltre il limite si vedevano come palle bianche. Capitava ad alcune creature del Raduno. Ora due specie con lo stesso disegno se lo dividono.
+- **Misurato**: andandole incontro in sella la partita automatica l'ha presa 7 volte su 8 a livello 7 e 3 su 4 a livello 3. Pochi casi: è un'indicazione.
+- Il mazzo del primo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
+- **Prove**: gruppo nuovo `events_rare` (23), foto 68-70; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, radar (a tempo vero) e una partita automatica normale.
+- Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.

@@ -568,6 +568,8 @@ var _arrivals: Dictionary = {}
 # numero dell'élite del patto -> le mosse d'inizio scelte per il reclutato
 # (Array[TechniqueData], dalla pagina delle mosse del patto: M30).
 var _recruit_moves: Dictionary = {}
+# Numero dell'élite -> la passiva scelta, se di lui la si sceglie (la creatura rara).
+var _recruit_passives: Dictionary[int, PassiveData] = {}
 # Il danno dei mostri con la classe scelta (ClassData.monster_damage_multiplier).
 var _class_damage: float = 1.0
 # La riserva (R3): chi è in campo, posto per posto (vuoto = tutti). Chi è fuori
@@ -2139,6 +2141,11 @@ func on_recruit_moves_chosen(elite_id: int, _slot: int, moves: Array[TechniqueDa
 	_recruit_moves[elite_id] = moves.duplicate()
 
 
+## Da collegare al segnale recruit_passive_chosen del sistema Patto: la passiva non è a caso.
+func on_recruit_passive_chosen(elite_id: int, _slot: int, passive: PassiveData) -> void:
+	_recruit_passives[elite_id] = passive
+
+
 ## Da collegare al segnale pact_accepted del sistema Patto: il mostro dello
 ## slot se ne va con tutta la sua build e al suo posto entra la creatura della
 ## linea dell'élite (kind.monster), allo stadio 1, al livello del mostro che
@@ -2152,6 +2159,8 @@ func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot
 	var moves: Array[TechniqueData] = []
 	moves.assign(_recruit_moves.get(elite_id, []))
 	_recruit_moves.erase(elite_id)
+	var chosen: PassiveData = _recruit_passives.get(elite_id)
+	_recruit_passives.erase(elite_id)
 	if not _is_set_up or kind == null or kind.monster == null or slot < 0 or slot > monsters.size():
 		return
 	# Uno slot in più: c'era posto in riserva, e nessuno se ne va. Il mostro
@@ -2161,6 +2170,8 @@ func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot
 		level = maxi(roundi(offer.amount), 1)
 	var choices: Array[PassiveData] = kind.monster.passives_at(0)
 	var passive: PassiveData = choices.pick_random() if not choices.is_empty() else null
+	if chosen != null:
+		passive = chosen
 	if slot == monsters.size():
 		add_monster(kind.monster, level, passive, moves)
 	else:

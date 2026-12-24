@@ -52,7 +52,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 
 | Evento | Cosa succede | Se riesci | Se lasci stare | Lavoro |
 | --- | --- | --- | --- | --- |
-| **Creatura rara** | Attraversa la mappa in 40 secondi. Si raggiunge in sella | Il patto, con una passiva a scelta e non a caso | Se ne va | medio |
+| **Creatura rara** | Attraversa la mappa in 40 secondi. Si raggiunge in sella e va messa a terra prima che esca (deciso da Davide il 2026-12-24) | Il patto, e la passiva la scegli tu fra tutte e sei quelle della sua linea; a ogni evoluzione può tenerla (deciso da Davide il 2026-12-24) | Se ne va | medio, fatto (D3) |
 | **Raduno** | 80 corrotti della stessa linea in un posto solo, per un minuto. Ne vanno mandati a terra 20 | Il patto con uno di loro, già allo stadio 2 | Si uniscono all'esercito più vicino | piccolo |
 | **Il viandante** | Un minuto fermo sulla strada | Un cimelio dato, un altro scelto fra tre. Senza cimeli: una cura | Se ne va | piccolo |
 | **Il temporale si ferma** | Le nuvole si piantano su una roccaforte | L'esercito perde il 30%. Chi ci entra subito ha esperienza doppia, ma anche i fulmini addosso | Perde comunque il 30% | piccolo |
@@ -149,7 +149,7 @@ Le prove sono quelle di `PIANO_ZONE.md`; l'ok di oggi vale solo per la prima.
 | **1** | Nessun evento: eserciti, colonne, tana | Consumare un esercito diverte? |
 | **2a** | Un evento per atto: **Raduno, La caccia, La grande carica**. Vene del cuore e degli occhi | Aspetti il prossimo evento con voglia o con fastidio? |
 | **2b** | Il viandante, Filone aperto, I ladri, Assalto, Luna rossa. Le altre vene | Dopo cinque partite, sono state cinque partite diverse? |
-| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2). Poi Creatura rara, Colosso, Ultimo schieramento, Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
+| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3). Poi Colosso, Ultimo schieramento, Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
 
 **Come si giudica un evento.** Cinque partite. Se due volte su tre lo ignori, il premio è debole o disturba: si cambia una volta, poi si toglie. Meglio otto eventi belli che quattordici così così.
 
