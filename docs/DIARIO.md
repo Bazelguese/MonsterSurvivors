@@ -4349,4 +4349,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Deciso da Davide: cinque regole per il duello (PA del domatore, chi prepara non chiude, reazioni come sono, guardia, reazione del domatore). Sono in `docs/DESIGN.md`, sezione "Il boss: duello a turni", con i punti da decidere. **Nessun codice cambiato.**
 - Le prove sono state fatte in una copia usa e getta, con un bot: non sono nel progetto.
+- Lo stesso giorno, deciso da Davide: gli ordini del domatore usano gli stessi PA dei mostri. Anche questo solo scritto nel design.
 - Aperto: i punti da decidere; poi un piano a passi da approvare prima di toccare il codice.
