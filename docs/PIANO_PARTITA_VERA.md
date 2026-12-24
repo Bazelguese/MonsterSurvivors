@@ -1,6 +1,6 @@
 # La brughiera diventa la partita vera
 
-*2026-12-24. Davide l'ha provata e le piace ("Ho provato la brughiera e mi piace"); alla domanda sul suo ruolo ha scelto "Diventa la partita vera", con l'arena di oggi che resta raggiungibile da un tasto. Piano di Claude, **approvato da Davide lo stesso giorno** ("Approvo, fallo"). P1 e P3 fatti il 2026-12-24; P2 in corso (un blocco trovato con lo Stratega).*
+*2026-12-24. Davide l'ha provata e le piace ("Ho provato la brughiera e mi piace"); alla domanda sul suo ruolo ha scelto "Diventa la partita vera", con l'arena di oggi che resta raggiungibile da un tasto. Piano di Claude, **approvato da Davide lo stesso giorno** ("Approvo, fallo"). Tutti e tre i passi fatti il 2026-12-24.*
 
 ## Cosa cambia per chi gioca
 

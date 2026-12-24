@@ -407,6 +407,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		_prize_wait -= delta
 		if _prizes._prompt == prize and _prize_wait <= 0.0:
 			_prize_wait = 1.0
+			_prize_tries[prize] = _prize_tries.get(prize, 0) + 1
 			_tap(KEY_E)
 	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after and _errand < 0:
 		goal = _war.config.lair
@@ -572,10 +573,17 @@ func _is_worth(errand: int) -> bool:
 	return not _errands.is_done(errand) and (_war.config.errands[errand].passage == null or _passages.can_send(errand))
 
 
+# Quante volte si è provato a prendere ogni premio: se non serve a nessuno si lascia lì.
+const PRIZE_TRIES: int = 4
+var _prize_tries: Dictionary[int, int] = {}
+
+
 # Il premio acceso da andare a prendere (-1 = nessuno).
 func _wanted_prize() -> int:
 	for k: int in _war.config.strongholds.size():
 		if _prizes.state_of(k) == ZonesPrizes.State.LIT and _tamer_pos.distance_to(_prizes.spot(k)) < PRIZE_FAR:
+			if _prize_tries.get(k, 0) >= PRIZE_TRIES:
+				continue
 			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
 				return k
 	return -1

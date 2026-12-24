@@ -611,6 +611,8 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if _tamer.distance_to(place.center) > SIGN_FAR or camera.is_position_behind(at):
 		return
 	var spot: Vector2 = camera.unproject_position(at)
+	if not Rect2(Vector2.ZERO, canvas.size).grow(PRIZE_SIZE * 2.0).has_point(spot):
+		return
 	place.prize.draw_symbol(canvas, spot, PRIZE_SIZE)
 	if _prize_near == k:
 		ElectricUi.key(canvas, spot + Vector2(-place.prize.display_name.length() * 8.0 - 26.0, -54.0), "E", place.prize.color, 36.0)
@@ -673,7 +675,9 @@ static func arrow(canvas: Control, camera: Camera3D, land: TerrainData, tamer: V
 		if camera.is_position_behind(at):
 			return
 		shape.append(camera.unproject_position(at))
-	canvas.draw_colored_polygon(shape, color)
+	# Due triangoli: vista di taglio la freccia si schiaccia, e come poligono non si disegnerebbe.
+	for half: PackedVector2Array in [PackedVector2Array([shape[0], shape[1], shape[2]]), PackedVector2Array([shape[0], shape[2], shape[3]])]:
+		canvas.draw_primitive(half, PackedColorArray([color, color, color]), PackedVector2Array())
 	shape.append(shape[0])
 	canvas.draw_polyline(shape, Color(0.0, 0.0, 0.0, 0.7), 3.0, true)
 
