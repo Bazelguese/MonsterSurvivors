@@ -12,6 +12,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
 ## Con --events va anche agli eventi (senza, ci sono lo stesso ma li lascia stare);
 ## --event-every=S li fa arrivare dopo S, 2S e 3S secondi invece che a 5, 10 e 15 minuti.
+## Con --offers la squadra è quella offerta: il primo di --squad, poi sempre a caso.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
 @onready var _war: ZonesWar = $Main/ZonesWar
@@ -80,6 +81,22 @@ var _last_errand: float = 0.0
 var _with_events: bool = false
 var _event_every: float = -1.0
 var _event_count: int = 0
+
+
+func _enter_tree() -> void:
+	($Main/SquadSelect as ZonesSquadSelect).offers = "--offers" in OS.get_cmdline_user_args()
+
+
+func _choose_squad() -> void:
+	await super()
+	var screen: ZonesOfferScreen = $Main/ZonesOfferScreen
+	await _wait(PRIZE_SHOW_SECONDS)
+	while screen.page() != ZonesOfferScreen.Page.CLOSED:
+		_log("offerte: %s" % ", ".join(screen.monsters().map(func(one: MonsterData) -> String: return one.name_at(0))))
+		await _key(KEY_1 + randi() % screen.monsters().size())
+		await _wait(PRIZE_SHOW_SECONDS)
+		await _key(KEY_ENTER)
+		await _wait(PRIZE_SHOW_SECONDS)
 
 
 func _ready() -> void:

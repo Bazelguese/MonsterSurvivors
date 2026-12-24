@@ -17,7 +17,7 @@ const KEYS_CLASS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const CLASS_FILES: PackedStringArray = ["specialista", "stratega", "cacciatore"]
 ## Quello che dice il piano, nell'ordine delle classi del roster.
 const FIELD: PackedInt32Array = [4, 3, 2]
-const DAMAGE: PackedFloat32Array = [0.75, 1.0, 1.5]
+const DAMAGE: PackedFloat32Array = [1.0, 1.0, 1.0]
 const TOLERANCE: float = 0.001
 
 @onready var _select: SquadSelect = $Main/SquadSelect

@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal monster_picked(monster: int)
 signal move_picked(monster: int, move: TechniqueData)
+signal place_picked(in_field: bool)
 signal left
 signal choice_changed(added: bool)
 signal choice_refused
@@ -15,7 +16,7 @@ signal choice_refused
 @export var stats_config: MonsterStatsConfig
 @export var links_config: LinksConfig
 
-enum Page { CLOSED, WHO, MOVE }
+enum Page { CLOSED, WHO, MOVE, PLACE }
 
 const CARDS_AT: Vector2 = Vector2(-230.0, 216.0)
 const CARD_WIDTH: float = 1040.0
@@ -39,6 +40,8 @@ var _forgotten: Array = []
 var _coming: Array = []
 var _monster: int = 0
 var _moves: Array[TechniqueData] = []
+# Chi entrerebbe in campo (null = nessuno) e il suo stadio.
+var _entering: MonsterData
 var _screen: Control
 var _veil: Control
 var _poster: ChoicePoster
@@ -110,6 +113,34 @@ func on_moves_offered(prize: ZonesPrizeData, squad: Array[MonsterData], stages: 
 	_forgotten = forgotten
 	_coming = coming
 	_show_who(true)
+
+
+## Un posto in più: in campo o in riserva.
+func on_places_offered(prize: ZonesPrizeData, entering: MonsterData, stage: int, field_places: int, reserve_places: int, more_field: bool, more_reserve: bool) -> void:
+	_prize = prize
+	_entering = entering
+	_monster = 0
+	_stages = PackedInt32Array([stage, stage])
+	_blocked = PackedStringArray(["" if more_field else "Già al massimo", "" if more_reserve else "Già al massimo"])
+	_page = Page.PLACE
+	_clear()
+	for k: int in 2:
+		var have: int = [field_places, reserve_places][k]
+		var facts: ChoiceFacts = ChoiceFacts.new()
+		facts.tag = _blocked[k] if not _blocked[k].is_empty() else ("Combatte" if k == 0 else "Aspetta")
+		facts.title = ["In campo", "In riserva"][k]
+		if _blocked[k].is_empty():
+			facts.add_row("Posti", str(have), str(have + 1))
+		else:
+			facts.add_row("Posti", "", str(have))
+		if _blocked[k].is_empty():
+			facts.sentence = "Per il prossimo patto." if k == 1 else ("Entra subito %s." % entering.name_at(stage) if entering != null else "Resta vuoto fino al prossimo patto.")
+		_add(k, prize.color, facts, false, _blocked[k].is_empty())
+	_place()
+	_header.announce(prize.display_name, "Dove? · clic o tasti 1-2", true, ChoiceHeader.NORMAL_SIZE, 190.0)
+	_back.setup("Esc", "Dopo")
+	_open(true)
+	_light(0 if more_field else 1)
 
 
 ## Per le prove e la partita automatica: la pagina aperta, le fasce, chi si può scegliere.
@@ -216,6 +247,9 @@ func _pick(index: int) -> void:
 	if _page == Page.MOVE:
 		_shut()
 		move_picked.emit(_monster, _moves[index])
+	elif _page == Page.PLACE:
+		_shut()
+		place_picked.emit(index == 0)
 	elif _prize.kind == ZonesPrizeData.Kind.MOVES:
 		_show_moves(index)
 	else:
@@ -269,6 +303,12 @@ func _place() -> void:
 func _light(index: int) -> void:
 	for k: int in _ribbons.size():
 		_ribbons[k].lit = k == index
+	if _page == Page.PLACE:
+		_poster.show_before(null, "")
+		var joins: bool = index == 0 and _entering != null
+		_poster.show_choice(_entering.primary_type.color if joins else _prize.color.darkened(0.3), _entering.sprite_at(_stages[0]) if joins else null, PackedColorArray() if joins else PackedColorArray([Color.WHITE]),
+				_entering.name_at(_stages[0]) if joins else "Un posto vuoto", "%s · stadio %d" % [_entering.primary_type.display_name, _stages[0] + 1] if joins else "", _prize.sentence)
+		return
 	var shown: int = _monster if _page == Page.MOVE else index
 	var data: MonsterData = _squad[shown]
 	var stage: int = _stages[shown]

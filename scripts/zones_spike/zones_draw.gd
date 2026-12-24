@@ -5,12 +5,15 @@ extends Node
 ## partenza, tana, elemento, guardiano e premio, e le attività sparse; manda agli altri la loro copia dei numeri. Ha un generatore
 ## suo: con lo stesso codice e la stessa squadra esce la stessa mappa.
 
+## Prima della squadra: il codice della prossima partita, per le creature offerte.
+signal code_drawn(code: String)
 signal run_drawn(drawn: ZonesConfig)
 ## Subito dopo: dove comincia il domatore.
 signal start_drawn(at: Vector2)
 
 @export var config: ZonesConfig
 @export var chart: TypeChart
+@export var reserve_config: ReserveConfig
 ## Per rifare una partita: il suo codice, qui o con --code= (vuoto = a caso).
 @export var code: String = ""
 ## Solo per le prove: queste roccaforti (posti nell'elenco dei luoghi) invece di quelle
@@ -31,12 +34,21 @@ const ROUTE_STOPS: int = 3
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
 static var _last: PackedInt32Array = PackedInt32Array()
+# Il codice già detto, finché la partita non comincia.
+var _next: String = ""
+var _class: ClassData
 
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--code="):
 			code = arg.trim_prefix("--code=")
+	_next = _called()
+	code_drawn.emit(_next)
+
+
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class = tamer_class
 
 
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
@@ -46,21 +58,29 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	start_drawn.emit(drawn.start)
 
 
-## Il sorteggio della prossima partita: del codice scritto, o a caso finché non è
-## abbastanza diverso dalla partita prima.
+## Il sorteggio della prossima partita, col codice già detto (o quello scritto dopo).
 func pick(monsters: Array[MonsterData]) -> ZonesConfig:
-	var called: String = code.strip_edges().to_upper()
+	var called: String = _next if code.is_empty() and not _next.is_empty() else _called()
+	_next = ""
 	var drawn: ZonesConfig = draw(called, monsters)
-	if called.is_empty():
-		for n: int in TRIES:
-			called = _new_code()
-			drawn = draw(called, monsters)
-			if fresh(drawn) >= mini(config.fresh_places, config.places.size() - drawn.strongholds.size()):
-				break
 	_last.clear()
 	for place: StrongholdData in drawn.strongholds:
 		_last.append(place.landmark)
 	return drawn
+
+
+# Il codice scritto, o uno a caso finché non è abbastanza diverso dalla partita prima
+# (i luoghi non dipendono dalla squadra).
+func _called() -> String:
+	if not code.strip_edges().is_empty():
+		return code.strip_edges().to_upper()
+	var called: String = ""
+	for n: int in TRIES:
+		called = _new_code()
+		var drawn: ZonesConfig = draw(called, [])
+		if fresh(drawn) >= mini(config.fresh_places, config.places.size() - drawn.strongholds.size()):
+			break
+	return called
 
 
 func _new_code() -> String:
@@ -81,8 +101,6 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	rng.seed = called.hash()
 	var guardians: Array[EnemyData] = config.guardians.duplicate()
 	_shuffle(guardians, rng)
-	var prizes: Array[ZonesPrizeData] = config.prizes.duplicate()
-	_shuffle(prizes, rng)
 	var drawn: ZonesConfig = config.duplicate()
 	drawn.code = called
 	drawn.start = config.starts[rng.randi() % config.starts.size()]
@@ -96,6 +114,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		taken.assign(Array(only_places).map(func(k: int) -> StrongholdData: return config.places[k]))
 	taken.sort_custom(func(a: StrongholdData, b: StrongholdData) -> bool: return drawn.start.distance_to(a.center) < drawn.start.distance_to(b.center))
 	_be_fair(guardians, monsters, rng, taken.size())
+	var prizes: Array[ZonesPrizeData] = _prizes(called, taken.size())
 	var places: Array[StrongholdData] = []
 	for k: int in taken.size():
 		var place: StrongholdData = taken[k].duplicate()
@@ -111,6 +130,24 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	if not with_relics:
 		drawn.relics = []
 	return drawn
+
+
+# I premi: la Cura, un posto in più per ognuno che la classe può ancora trovare, e gli
+# altri a caso. Con poche roccaforti, o senza classe, i primi che ci stanno.
+func _prizes(called: String, count: int) -> Array[ZonesPrizeData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (called + " premi").hash()
+	var found: Array[ZonesPrizeData] = config.prizes.filter(func(prize: ZonesPrizeData) -> bool: return prize.kind == ZonesPrizeData.Kind.CURE)
+	var seats: Array[ZonesPrizeData] = config.prizes.filter(func(prize: ZonesPrizeData) -> bool: return prize.kind == ZonesPrizeData.Kind.PLACE)
+	if not seats.is_empty() and reserve_config != null and _class != null:
+		for n: int in reserve_config.places_to_find(_class):
+			found.append(seats[0])
+	var others: Array[ZonesPrizeData] = config.prizes.filter(func(prize: ZonesPrizeData) -> bool: return not found.has(prize) and not seats.has(prize))
+	_shuffle(others, rng)
+	found.append_array(others)
+	found.resize(mini(count, found.size()))
+	_shuffle(found, rng)
+	return found
 
 
 # Un evento per atto, anche questi con un caso loro. Il raduno è di una linea che la

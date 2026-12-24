@@ -12,7 +12,7 @@ Oggi il patto fa perdere per sempre un mostro con la sua build. Con la riserva l
 
 ## 2. Le regole
 
-**Mostri in campo**
+**Mostri in campo** *(dal 2026-12-24 il danno di ogni mostro è uguale per tutte le classi, deciso da Davide: la colonna del danno non vale più)*
 
 | Classe | In campo | Danno di ogni mostro | In riserva | In tutto |
 | --- | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Oggi il patto fa perdere per sempre un mostro con la sua build. Con la riserva l
 | Cacciatore | 2 | ×1,5 | 2 | 4 |
 | Specialista | 4 | ×0,75 | 2 | 6 |
 
-- Il danno per il numero di mostri fa sempre 3, quindi le classi partono pari. Vale per attacchi base, mosse e duello **(scelta mia)**.
+- *(Superato il 2026-12-24.)* Il danno per il numero di mostri fa sempre 3, quindi le classi partono pari. Vale per attacchi base, mosse e duello **(scelta mia)**.
 - A inizio partita si scelgono i mostri in campo; la riserva parte vuota.
 - La coda del Focus resta di 3 tecniche per tutti **(scelta mia)**.
 

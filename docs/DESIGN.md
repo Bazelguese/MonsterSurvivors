@@ -496,15 +496,15 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 | Stratega | Squadra varia | +10 per ogni tecnica di un mostro diverso dal precedente, +15 extra se tutti e 3 i mostri colpiscono entro 2 s | L'ultima tecnica di una raffica con 3 mostri diversi fa +30% di danno | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
 | Cacciatore | Debolezze | +4 per ogni knockdown, +20 per un élite a terra | I nemici a terra restano giù 3,5 s invece di 2,5 | Elimina subito i nemici a terra sotto il 30% degli HP |
 
-**Mostri per classe** (approvato da Davide il 2026-12-21; numeri segnaposto; nel gioco dal passo R1): ogni classe porta in campo un numero suo di mostri, e il loro danno compensa.
+**Mostri per classe** (approvato da Davide il 2026-12-21; numeri segnaposto; nel gioco dal passo R1): ogni classe porta in campo un numero suo di mostri. **Ogni mostro fa lo stesso danno con tutte le classi** (Davide, 2026-12-24: prima il Cacciatore aveva ×1,5 e lo Specialista ×0,75).
 
-| Classe | In campo | Danno di ogni mostro | In riserva |
-| --- | --- | --- | --- |
-| Stratega | 3 | come sempre | 2 |
-| Cacciatore | 2 | ×1,5 | 2 |
-| Specialista | 4 | ×0,75 | 2 |
+| Classe | In campo | In riserva |
+| --- | --- | --- |
+| Stratega | 3 | 2 |
+| Cacciatore | 2 | 2 |
+| Specialista | 4 | 2 |
 
-Il danno vale per attacchi base, mosse, All-Out e duello col boss. La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`, `monster_damage_multiplier`). La riserva: vedi Orda, élite e patto, "La riserva".
+**Aperto:** che bonus danno le tre classi al posto del danno. Davide: "i bonus saranno altrove", "ci penso dopo". La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`). La riserva: vedi Orda, élite e patto, "La riserva".
 
 **Lo Specialista è da ripensare** con gli 8 elementi e le reazioni: un elemento solo non reagisce con sé stesso, quindi la serie dello stesso tipo rinuncia alle reazioni. Decisione aperta, da prendere prima del passo delle classi.
 
@@ -654,13 +654,13 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 - [ ] Come cambiano i PA con le classi, e se con 4 mostri i PA restano 3. Proposta di Claude, da confermare: lo Stratega ha 1 PA in più, solo per gli ordini.
 - [ ] Il domatore che sale di livello e impara passive legate ai suoi ordini (idea di Davide: Concentrati che cura anche i mostri).
 
-**Quanto dura e quanto è difficile.** Il boss di prova ha 2000 di vita: si vince di solito in 5-7 giri. Misurato con un finto giocatore che nel suo turno sceglie bene, 120 duelli per casella *(passo N6, 2026-12-23)*:
+**Quanto dura e quanto è difficile.** Il boss di prova ha 2000 di vita: si vince di solito in 5-6 giri con 3 o 4 mostri, in 8-9 con 2. Misurato con un finto giocatore che nel suo turno sceglie bene, 120 duelli per casella *(rifatto il 2026-12-24, col danno uguale per tutte le classi)*:
 
 | Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
 | --- | --- | --- | --- |
-| **2 mostri** (Cacciatore) | vince 18%, KO 2,7 | vince 78%, KO 1,5 | vince 98%, KO 0,9 |
-| **3 mostri** (Stratega) | vince 4%, KO 3,9 | vince 83%, KO 2,1 | vince 98%, KO 1,2 |
-| **4 mostri** (Specialista) | vince 16%, KO 4,7 | vince 86%, KO 2,9 | vince 100%, KO 1,1 |
+| **2 mostri** (Cacciatore) | vince 13%, KO 2,6 | vince 78%, KO 1,5 | vince 92%, KO 1,1 |
+| **3 mostri** (Stratega) | vince 8%, KO 3,8 | vince 80%, KO 2,4 | vince 99%, KO 1,1 |
+| **4 mostri** (Specialista) | vince 12%, KO 4,8 | vince 86%, KO 2,7 | vince 100%, KO 1,3 |
 
 "KO" è quante volte un mostro cade in media in un duello (chi viene rialzato può cadere di nuovo). Un mostro quasi pieno non cade quasi mai con un attacco solo, se qualcuno interviene. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
@@ -921,3 +921,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Proposte di Claude contenute nel progetto, da controllare e correggere se non vanno: mappa disegnata a mano e sempre uguale, non generata a caso; campo più raccolto, circa 140×140 invece di 200×200; i mostri della squadra raggiungono il loro posto con un salto, anche oltre il torrente (gli ostacoli contano per il domatore e per l'orda, poco per la squadra); chi è dietro una roccia si vede come sagoma; luce da sinistra e da dietro, con le pareti rivolte alla camera in penombra; nessuna regola nuova per i nemici lasciati indietro finché i numeri non dicono che serve; fino all'ultimo passo la partita vera resta quella di oggi.
 - **La raffica da guardare (Davide, 2026-12-23):** durante Focus, raffica e All-Out non si apre nessuna schermata, e nella raffica la camera è già sul bersaglio quando il colpo cade; vedi Sistema Focus, "Raffica, un colpo alla volta". Approvata da Davide ("Unisci la raffica"). I tempi sono segnaposto, in `data/config/time.tres` e `camera.tres`.
 - **Lo scheletro nuovo del duello (Davide, 2026-12-24):** 3 PA a round, gli stessi per mostri e ordini (l'All-Out non ne costa), chi prepara non chiude, reazioni come sono, guardia a metà forza per chi ha già agito, reazione del domatore se non ha dato ordini; vedi Il boss: duello a turni. Non ancora nel gioco.
+- **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì lo Specialista parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo").

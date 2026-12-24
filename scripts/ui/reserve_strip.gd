@@ -85,6 +85,13 @@ func on_room_changed(free: int, _next_monster: int) -> void:
 	_refresh()
 
 
+## Da collegare al segnale places_changed della riserva dove i posti possono
+## crescere: un posto libero può essere in campo, e qui non conta.
+func on_places_changed(_field_places: int, reserve_places: int, _more_field: bool, _more_reserve: bool) -> void:
+	_places = reserve_places
+	_refresh()
+
+
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
 ## da qui il colore di ogni mostro.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:

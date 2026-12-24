@@ -163,7 +163,7 @@ func _ready() -> void:
 	_in_squad.fill(false)
 	_build()
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
-	if class_known and _remembered.size() == roster.field_size(_remembered_class) and not _ask_again:
+	if class_known and _remembered.size() == _picks_for(_remembered_class) and not _ask_again:
 		# Run ricominciata con R: stessa squadra, niente schermata. Si aspetta
 		# un attimo, così tutti i sistemi della scena sono pronti a sentirlo.
 		_screen.visible = false
@@ -171,14 +171,20 @@ func _ready() -> void:
 		return
 	_open = true
 	_screen.visible = true
-	for index: int in _remembered:
-		if index < _in_squad.size():
-			_in_squad[index] = true
+	_recall()
+	_refresh(true)
+
+
+# Rimette la scelta dell'ultima volta (se adesso se ne scelgono meno, i primi).
+func _recall() -> void:
+	_in_squad.fill(false)
 	if _remembered_class >= 0 and _remembered_class < roster.classes.size():
 		_class = _remembered_class
+	for index: int in _remembered.slice(0, _field_size()):
+		if index < _in_squad.size():
+			_in_squad[index] = true
 	var picked: PackedInt32Array = _selected()
 	_current = picked[0] if not picked.is_empty() else -1
-	_refresh(true)
 
 
 func _input(event: InputEvent) -> void:
@@ -306,7 +312,30 @@ func _pick_class(index: int) -> void:
 
 # Quanti mostri si scelgono adesso, con la classe accesa.
 func _field_size() -> int:
-	return roster.field_size(_selected_class())
+	return _picks_for(_selected_class())
+
+
+# Quanti mostri si scelgono con la classe class_index (-1 = nessuna).
+func _picks_for(class_index: int) -> int:
+	return roster.field_size(class_index)
+
+
+# Le scritte che cambiano se se ne sceglie uno solo (ZonesSquadSelect): il
+# titolo, cosa scegliere, e il pulsante per andare avanti.
+func _title_text() -> String:
+	return "La squadra"
+
+
+func _task_text(size: int) -> String:
+	return "Scegli %d mostri" % size
+
+
+func _go_text() -> String:
+	return "Inizia la run"
+
+
+func _ready_text() -> String:
+	return "Tutto pronto. Premi Invio o il pulsante per iniziare."
 
 
 # Tiene _pick_order al passo coi pulsanti: via chi è uscito, in fondo chi è entrato.
@@ -360,6 +389,11 @@ func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 		chosen.append(roster.monsters[index])
 		passives.append(_picked_passive(index))
 		moves.append(moves_for(index))
+	_send(chosen, passives, moves)
+
+
+# La squadra è fatta: lo dice a tutti.
+func _send(chosen: Array[MonsterData], passives: Array[PassiveData], moves: Array) -> void:
 	start_moves_chosen.emit(moves)
 	passives_chosen.emit(passives)
 	squad_chosen.emit(chosen)
@@ -570,15 +604,15 @@ func _refresh(restart: bool = false) -> void:
 	var missing: PackedStringArray = _missing_moves(chosen)
 	var ready_to_go: bool = chosen.size() == size and class_ok and missing.is_empty()
 	if ready_to_go:
-		_status_text = "Tutto pronto. Premi Invio o il pulsante per iniziare."
+		_status_text = _ready_text()
 	elif chosen.size() == size and not missing.is_empty():
 		_status_text = "Scegli le mosse di %s." % ", ".join(missing)
 	elif chosen.size() == size:
 		_status_text = "Squadra pronta. Scegli la classe del domatore."
 	else:
 		_status_text = "Mostri scelti: %d di %d%s" % [chosen.size(), size, "" if class_ok else "  ·  manca la classe"]
-	_start.setup("Invio", "Inizia la run", "Mostri %d di %d%s" % [chosen.size(), size, " · " + roster.classes[_class].display_name if _class >= 0 and _class < roster.classes.size() else ""], GOLD, ready_to_go)
-	_header.announce("La squadra", "Scegli %d mostri%s · 1-8 i mostri · A / D quale guardi · Q E R F le sue mosse%s" % [size, "" if roster.classes.is_empty() else " e una classe", "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
+	_start.setup("Invio", _go_text(), "Mostri %d di %d%s" % [chosen.size(), size, " · " + roster.classes[_class].display_name if _class >= 0 and _class < roster.classes.size() else ""], GOLD, ready_to_go)
+	_header.announce(_title_text(), "%s%s · 1-8 i mostri · A / D quale guardi · Q E R F le sue mosse%s" % [_task_text(size), "" if roster.classes.is_empty() else " e una classe", "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
 	_show_poster(restart)
 	_texts.queue_redraw()
 
