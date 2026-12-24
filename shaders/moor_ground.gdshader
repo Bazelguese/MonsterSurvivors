@@ -200,6 +200,7 @@ void fragment() {
 	vec4 strange = vec4(0.0);
 	if (other > 0.0) {
 		strange = quarter_ground(p, k, grain, streak, burn);
+		strange.rgb *= mix(day_tint, vec3(1.0), strange.w);
 		c = mix(c, strange.rgb, other * (1.0 - f.x));
 		strange.w *= other * (1.0 - f.x);
 	}
@@ -216,6 +217,7 @@ void fragment() {
 	vec4 fresh = vec4(0.0);
 	if (g.x > 0.0) {
 		fresh = new_ground(p, k, grain);
+		fresh.rgb *= mix(day_tint, vec3(1.0), fresh.w);
 		c = mix(c, fresh.rgb, g.x * (1.0 - bare * 0.35));
 	}
 	c *= 0.94 + 0.12 * grain;
@@ -250,7 +252,7 @@ void fragment() {
 		vec2 slab = p * 0.9 + vec2(vnoise(p * 1.3), vnoise(p * 1.3 + 8.0)) * 0.9;
 		float crack = min(abs(fract(slab.x) - 0.5), abs(fract(slab.y + floor(slab.x + 0.5) * 0.5) - 0.5));
 		water = mix(water, mix(mud_deep * 0.6, path_color * 1.25, step(0.07, crack)), dry);
-		c = mix(c, water, step(d, pools[i].z));
+		c = mix(c, water * day_tint, step(d, pools[i].z));
 		c = mix(c, mix(path_color * 1.7, mud_deep * 0.7, mud), smoothstep(0.35, 0.2, abs(d - pools[i].z - 0.2)));
 	}
 	c += (free_bloom * 0.8 + 0.25) * f.y * 0.8;

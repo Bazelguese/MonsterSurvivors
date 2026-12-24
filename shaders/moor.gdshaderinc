@@ -13,6 +13,8 @@ uniform float half_side = 240.0;
 uniform float clock = 0.0;
 uniform float cloud_dark = 0.45;
 uniform vec3 fog_color : source_color = vec3(0.1);
+// L'ora del giorno (ZonesHourData.tint): per quanto si moltiplica chi ha un colore suo.
+uniform vec3 day_tint = vec3(1.0);
 uniform vec2 fog_span = vec2(30.0, 66.0);
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

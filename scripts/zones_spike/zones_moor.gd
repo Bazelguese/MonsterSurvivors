@@ -25,6 +25,8 @@ extends Node3D
 @export var standing_shapes: Array[Mesh] = []
 @export var boulder_shapes: Array[Mesh] = []
 @export var iron_shapes: Array[Mesh] = []
+## Il fondo oltre la mappa: ha il colore della foschia.
+@export var sky: Environment
 
 const SEED: int = 11
 ## Le piante stanno in riquadri che si ripetono: lato, quanti diversi, quante in ognuno.
@@ -217,6 +219,28 @@ func _tell_quarter() -> void:
 		material.set_shader_parameter(&"quarter_glow", quarter.glow)
 		material.set_shader_parameter(&"quarter_leaf_low", quarter.leaf_low)
 		material.set_shader_parameter(&"quarter_leaf_high", quarter.leaf_high)
+
+
+## Da collegare al segnale light_changed di ZonesDay: i colori dell'ora.
+func on_light_changed(look: ZonesHourData) -> void:
+	sky.background_color = look.fog
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"fog_color", look.fog)
+		material.set_shader_parameter(&"cloud_dark", look.cloud_dark)
+		material.set_shader_parameter(&"day_tint", look.tint_light())
+	for material: ShaderMaterial in [ground_material, plant_material, banner_material, reed_material]:
+		material.set_shader_parameter(&"free_low", look.free_low)
+		material.set_shader_parameter(&"free_high", look.free_high)
+	for field: StringName in [&"soil", &"grass_low", &"grass_high", &"path_color", &"free_bloom"]:
+		ground_material.set_shader_parameter(field, look.get(field))
+	for field: StringName in [&"leaf_low", &"leaf_high", &"flower"]:
+		plant_material.set_shader_parameter(field, look.get(field))
+	for material: ShaderMaterial in [plant_material, reed_material]:
+		material.set_shader_parameter(&"free_flower", look.free_bloom)
+	for material: ShaderMaterial in [rock_material, stone_material, wood_material, iron_material]:
+		material.set_shader_parameter(&"free_moss", look.free_high)
+	for material: ShaderMaterial in [rock_material, stone_material]:
+		material.set_shader_parameter(&"moss", look.moss)
 
 
 ## Da collegare al segnale storm_moved di ZonesStorm: l'ombra delle nuvole.

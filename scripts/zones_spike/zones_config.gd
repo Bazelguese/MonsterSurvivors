@@ -473,6 +473,15 @@ extends Resource
 @export var infested_levels: float = 1.0
 @export var infested_vein: float = 0.92
 
+@export_group("Il giorno che passa")
+## Le ore, dalla prima, e in quanti secondi una passa nell'altra.
+@export var hours: Array[ZonesHourData] = []
+@export var hour_seconds: float = 30.0
+## La luce della Luna rossa: ci passa sopra un velo rosso, quindi sotto serve una terra più
+## chiara e meno blu. In quanti secondi veri arriva.
+@export var moon_look: ZonesHourData
+@export var moon_seconds: float = 1.5
+
 @export_group("Sella")
 @export var mount_seconds: float = 0.5
 ## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).

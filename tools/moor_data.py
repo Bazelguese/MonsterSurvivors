@@ -430,6 +430,34 @@ color = Color({color}, 1)
 hint = "{hint}"
 cost = "{cost}"
 {shades}""")
+# Il giorno che passa (docs/PIANO_BRUGHIERA.md): da che secondo, i colori, le nuvole, la pioggerella e il bordo dell'orda.
+HOURS = [
+    ("iron", "Ferro", 0, dict(fog="1a2226", soil="191f20", grass_low="27332f", grass_high="475348", path_color="4b4d49", leaf_low="2a3a34", leaf_high="8b9474",
+                              flower="565a55", moss="3f5140", free_low="24443a", free_high="4f8056", free_bloom="e3a0c4"), (1, 1, 1), 0.5, 0.25, 1, 0),
+    ("rust", "Ruggine", 600, dict(fog="2c1f1e", soil="2b211d", grass_low="452f22", grass_high="704d2f", path_color="5b4a3a", leaf_low="4a3220", leaf_high="a06a34",
+                                  flower="6b3b2c", moss="6b4a24", free_low="33402a", free_high="6f7a38", free_bloom="d98bb0"), (1.1, 0.97, 0.9), 0.4, 0, 1, 0),
+    ("night", "Notte", 900, dict(fog="1c2a3c", soil="10151f", grass_low="1d2b3f", grass_high="35506b", path_color="3a4252", leaf_low="1a2b40", leaf_high="7d9ab0",
+                                 flower="44506a", moss="263a4a", free_low="17383f", free_high="2f7270", free_bloom="f0b4d8"), (0.8, 0.87, 1.0), 0.42, 0, 1.5, 0.25),
+    # La Luna rossa: non ha un'ora sua, la usa ZonesDay finché dura l'evento.
+    ("moon", "Luna rossa", 900, dict(fog="2a2328", soil="2a232b", grass_low="3d3540", grass_high="6a606b", path_color="5e5560", leaf_low="3a333e", leaf_high="b09fae",
+                                     flower="6b5560", moss="4a444e", free_low="2c3f3e", free_high="5a8078", free_bloom="f0b4d8"), (1.15, 1.0, 1.05), 0.4, 0, 1.3, 0.15),
+]
+for name, label, start, colors, tint, cloud, rain, wide, light in HOURS:
+    shades = "".join(f"{field} = Color({', '.join(str(round(int(tone[k:k + 2], 16) / 255, 4)) for k in (0, 2, 4))}, 1)\n" for field, tone in colors.items())
+    open(f"data/zones_spike/hour_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesHourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "{label}"
+from = {float(start)}
+{shades}tint = Color({", ".join(map(str, tint))}, 1)
+cloud_dark = {cloud}
+rain = {float(rain)}
+rim_wide = {float(wide)}
+rim_light = {float(light)}
+""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
@@ -440,6 +468,8 @@ links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/obstacle_{o[0]}.tres" id="o{k}"]' for k, o in enumerate(OBSTACLES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/quarter_{q[0]}.tres" id="q{k}"]' for k, q in enumerate(QUARTERS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/hour_{h[0]}.tres" id="h{k}"]' for k, h in enumerate(HOURS))
+hours = ", ".join(f'ExtResource("h{k}")' for k in range(len(HOURS) - 1))
 passages = ", ".join(f'ExtResource("y{k}")' for k in range(len(PASSAGES)))
 quarters = ", ".join(f'ExtResource("q{k}")' for k in range(len(QUARTERS)))
 areas = ", ".join("Rect2(%s)" % ", ".join(map(str, a)) for a in QUARTER_AREAS)
@@ -463,6 +493,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="11"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
@@ -489,5 +520,7 @@ plains = {spots(plains())}
 obstacle_kinds = Array[ExtResource("8")]([{obstacles}])
 quarter_kinds = Array[ExtResource("9")]([{quarters}])
 quarter_areas = Array[Rect2]([{areas}])
+hours = Array[ExtResource("11")]([{hours}])
+moon_look = ExtResource("h{len(HOURS) - 1}")
 """)
 print(rows.count("Vector4"), "colline")

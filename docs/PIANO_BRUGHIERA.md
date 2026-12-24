@@ -1,6 +1,6 @@
 # L'aspetto della brughiera
 
-*2026-12-22. Chiesto da Davide. Completa `docs/PIANO_ZONE.md`. **Deciso da Davide il 2026-12-22, dopo il video: tutte e tre le versioni, una dopo l'altra.** I minuti del cambio, i fiori gialli e i numeri sono proposte di Claude. Niente è costruito nel gioco: le versioni sono state provate in una copia a parte (materiale in `docs/prove/brughiera/`).*
+*2026-12-22. Chiesto da Davide. Completa `docs/PIANO_ZONE.md`. **Deciso da Davide il 2026-12-22, dopo il video: tutte e tre le versioni, una dopo l'altra.** I minuti del cambio, i fiori gialli e i numeri sono proposte di Claude. Prima provate in una copia a parte (materiale in `docs/prove/brughiera/`), dal 2026-12-24 sono nella brughiera.*
 
 Regole già decise da Davide che valgono qui: sfondi cupi e squadra sempre leggibile (2026-12-01); fulmine = brughiera sotto un temporale, pianura aperta di erica e rocce (2026-12-19).
 
@@ -50,7 +50,7 @@ I numeri dicono quanto un colore è lontano da quello del fondo: più alto = si 
 ## 4. In che ordine
 
 - **Prova 1:** terreno, erba, rocce e l'onda del verde, con il solo aspetto Ferro. La domanda di quella prova è un'altra, ma l'onda è il premio che si vede.
-- **Prova 3:** il temporale che attraversa la mappa, il giorno che passa.
+- **Prova 3:** il temporale che attraversa la mappa *(fatto, D1)*, il giorno che passa *(fatto il 2026-12-24, D11; i colori di oggi sono in `HOURS` di `tools/moor_data.py`: il rame è un po' meno acceso di quello scritto sotto)*.
 
 ## 5. Note per chi costruisce
 

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZonesHourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ferro"
+from = 0.0
+fog = Color(0.102, 0.1333, 0.149, 1)
+soil = Color(0.098, 0.1216, 0.1255, 1)
+grass_low = Color(0.1529, 0.2, 0.1843, 1)
+grass_high = Color(0.2784, 0.3255, 0.2824, 1)
+path_color = Color(0.2941, 0.302, 0.2863, 1)
+leaf_low = Color(0.1647, 0.2275, 0.2039, 1)
+leaf_high = Color(0.5451, 0.5804, 0.4549, 1)
+flower = Color(0.3373, 0.3529, 0.3333, 1)
+moss = Color(0.2471, 0.3176, 0.251, 1)
+free_low = Color(0.1412, 0.2667, 0.2275, 1)
+free_high = Color(0.3098, 0.502, 0.3373, 1)
+free_bloom = Color(0.8902, 0.6275, 0.7686, 1)
+tint = Color(1, 1, 1, 1)
+cloud_dark = 0.5
+rain = 0.25
+rim_wide = 1.0
+rim_light = 0.0

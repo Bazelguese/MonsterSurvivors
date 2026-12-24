@@ -13,6 +13,7 @@ uniform vec3 tamer = vec3(0.0);
 uniform vec2 clear_span = vec2(4.5, 11.0);
 uniform float strength = 0.0;
 uniform float clock = 0.0;
+uniform vec3 day_tint = vec3(1.0);
 uniform vec3 mist_dark : source_color = vec3(0.3, 0.36, 0.39);
 uniform vec3 mist_light : source_color = vec3(0.58, 0.65, 0.67);
 
@@ -31,5 +32,5 @@ void fragment() {
 	float d = distance(p, tamer.xz) + (banks - 0.5) * 5.0;
 	float thick = smoothstep(clear_span.x, clear_span.y, d);
 	float near = 0.22 * smoothstep(0.4, 0.8, banks);
-	COLOR = vec4(mix(mist_dark, mist_light, smoothstep(0.2, 0.8, banks)), max(thick * 0.95, near) * strength);
+	COLOR = vec4(mix(mist_dark, mist_light, smoothstep(0.2, 0.8, banks)) * day_tint, max(thick * 0.95, near) * strength);
 }

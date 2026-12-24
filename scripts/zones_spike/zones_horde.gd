@@ -1294,3 +1294,11 @@ func _wade() -> void:
 		if inside != (_muddy[i] == 1):
 			_muddy[i] = 1 if inside else 0
 			_speed[i] *= _mud_pace if inside else 1.0 / _mud_pace
+
+
+## Da collegare al segnale light_changed di ZonesDay: quando il terreno somiglia ai nemici, il
+## loro bordo lilla è più largo e più chiaro.
+func on_light_changed(look: ZonesHourData) -> void:
+	var style: CorruptionStyle = corruption.styles[corruption.chosen_style]
+	_material.set_shader_parameter(&"rim_width", style.rim_width * look.rim_wide)
+	_material.set_shader_parameter(&"rim_color", style.rim_color.lightened(look.rim_light))
