@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/figure_silhouette_test.gd" id="test"]
+[ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="map_scene"]
+[ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="monster_scene"]
+[ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="tamer_scene"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="monster_script"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="tartaruga"]
+[ext_resource type="Resource" path="res://data/enemies/earth.tres" id="enemy"]
+[ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="elite"]
+[ext_resource type="Shader" path="res://shaders/map_figure.gdshader" id="mask"]
+
+[node name="TestFigureSilhouette" type="Node3D"]
+script = ExtResource("test")
+map = ExtResource("map")
+camera_config = ExtResource("camera")
+monster_scene = ExtResource("monster_scene")
+tamer_scene = ExtResource("tamer_scene")
+monster_lines = Array[ExtResource("monster_script")]([ExtResource("furetto"), ExtResource("tartaruga")])
+enemy = ExtResource("enemy")
+elite = ExtResource("elite")
+mask_shader = ExtResource("mask")
+
+[node name="Map" parent="." instance=ExtResource("map_scene")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
