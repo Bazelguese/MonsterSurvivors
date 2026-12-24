@@ -4452,3 +4452,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Due cose nuove della brughiera, corrette per le mappe con ostacoli** (`squad.gd`; oggi la brughiera non ne ha, quindi lì non cambia niente): la medusa piccola, chiamata a correre oltre una roccia, saltava indietro verso il domatore; il lancio gratis di un cimelio poteva partire a metà di un salto, da dentro la roccia.
 - **Provato:** canyon 138 controlli, cinque volte su cinque; ostacoli 44, forno 23, brughiera gruppo per gruppo, Focus, colpi legati, riserva, HUD e duello: tutto come previsto.
 - **Aperto.** Quello di prima: il giudizio di Davide giocando e i punti [TUA] del documento delle scelte. Gigante, cimeli ed eventi su una mappa con ostacoli non sono mai stati giocati: una scena così non c'è ancora. Niente è stato guardato in foto dopo questa unione, e gli fps li dice Davide.
+
+## 2026-12-24 — Canyon: Davide prova K3a, sceglie K3b, e il piano di K3b
+
+- **K3a è nel ramo principale** (Davide: "Unisci la PR 105"). Giocando ha notato che i nemici attraversano gli ostacoli: è previsto, arriva con K4. I 737 nemici della sua foto erano il tasto F2 premuto tante volte, detto da lui.
+- **Ha scelto di fare prima K3b e poi K4**, e con le domande a scelta ha deciso: lo sguardo resta sul mostro quando la telecamera si alza; lo scatto col mouse si toglie senza toccare il contorno; sagome solo per domatore e mostri; il Focus riaperto subito dopo una raffica si sistema in K3b.
+- Ha detto che una funzione simile gli sembrava già nella brughiera. Cercato nel codice: lì non ci sono né la telecamera che sale sopra un ostacolo né le sagome; c'è la telecamera che si allontana in sella e inquadra il gigante, e le costruzioni tenute basse e di lato. Gli ho chiesto dove l'ha vista.
+- **Scritto il piano di K3b**, `docs/superpowers/plans/2026-12-24-canyon-k3b-telecamera-sagome.md`: sette compiti. La telecamera sta sopra una tabella nuova del forno, il "pavimento dell'occhio" (il tetto con una falda, così non ha gradini); le sagome compaiono dove qualcosa copre la figura e la tabella del tetto dice che è la mappa, così non serve toccare gli shader di nemici ed evocati.
+- Aperto: l'approvazione del piano; il giudizio di Davide sul resto di K3a (salto, distanze, le tre domande).
+
