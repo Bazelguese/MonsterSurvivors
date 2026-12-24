@@ -12,6 +12,8 @@ render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, dept
 //   ai piedi e ciò che sta a meno di una cella da una pietra; e una faccia di pietra rivolta
 //   proprio alla camera conta come sprite, e lì la sagoma manca;
 // - fra la figura e l'occhio il tetto supera la linea (map_covers).
+// Un pezzo di figura sotto il terreno è sepolto, non coperto: niente sagoma (is_buried). È la
+// metà di sotto di un mostro a terra, steso attorno ai suoi piedi.
 // Ciò che è trasparente non scrive la profondità: resta sopra per l'ordine di disegno
 // (FigureSilhouette.ALLY_PRIORITY). Una pianta o un osso davanti non sono mappa: lì niente
 // sagoma.
@@ -33,8 +35,9 @@ uniform float margin = 0.0;
 // Falso = spenta (per le prove).
 uniform bool shown = true;
 
-// Il punto della figura nel mondo, già avvicinato.
+// Il punto della figura nel mondo: già avvicinato, e dov'è davvero.
 varying vec3 spot;
+varying vec3 own_spot;
 
 // Quanti pixel lontano si guarda per sapere se una superficie è rivolta alla camera.
 const float FACING_STEP = 3.0;
@@ -49,6 +52,7 @@ void vertex() {
 	// e la profondità partono così dallo stesso punto.
 	vec3 origin = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float nearer = 1.0 - margin / max(-origin.z, margin * 2.0);
+	own_spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * nearer;
 	spot = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -58,8 +62,7 @@ void fragment() {
 	if (!shown || texture(sprite, UV).a < 0.5) {
 		discard;
 	}
-	if (!is_map(drawn(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX))
-			|| !map_covers(spot, CAMERA_POSITION_WORLD)) {
+	if (is_buried(own_spot) || !is_map(drawn(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX))) {
 		discard;
 	}
 	// Le distanze lungo lo sguardo, qui e nei quattro pixel attorno.
@@ -70,6 +73,10 @@ void fragment() {
 	vec2 beside = -vec2(drawn(SCREEN_UV - side, INV_PROJECTION_MATRIX, stay).z, drawn(SCREEN_UV + side, INV_PROJECTION_MATRIX, stay).z);
 	vec2 above = -vec2(drawn(SCREEN_UV - up, INV_PROJECTION_MATRIX, stay).z, drawn(SCREEN_UV + up, INV_PROJECTION_MATRIX, stay).z);
 	if (faces_eye(here, beside, above, here * 2.0 * up.y / abs(PROJECTION_MATRIX[1][1]))) {
+		discard;
+	}
+	// Per ultima la domanda che costa di più: la camminata sulla tabella del tetto.
+	if (!map_covers(spot, CAMERA_POSITION_WORLD)) {
 		discard;
 	}
 	ALBEDO = flat_color.rgb;

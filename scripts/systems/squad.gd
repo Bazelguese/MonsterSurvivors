@@ -355,6 +355,9 @@ const HUNT_STOP_SHARE: float = 0.5
 ## La forma della mappa: i mostri stanno dentro la linea su cui ci si ferma e girano
 ## attorno agli ostacoli (vuoto = ovunque).
 @export var map_shape: MapShape
+## L'aspetto della mappa: come si vede la sagoma dei mostri coperti da terreno e rocce
+## (vuoto = nessuna sagoma).
+@export var map_look: MapLook
 ## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
 @export var focus_glow: FocusGlowConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
@@ -4863,8 +4866,10 @@ func _apply_sprite(i: int) -> void:
 	if texture == null:
 		sprite.visible = false
 		body.visible = true
+		_apply_silhouette(body, null)
 		return
 	sprite.texture = texture
+	_apply_silhouette(sprite, texture)
 	sprite.offset = Vector2(0.0, texture.get_height() * 0.5)
 	sprite.pixel_size = _sprite_size(i) / texture.get_height() / monsters[i].radius
 	sprite.rotation_degrees = Vector3(-_current_tilt(), _camera_turn, 0.0)
@@ -4878,6 +4883,16 @@ func _apply_sprite(i: int) -> void:
 	_apply_rescue_glow(i, texture)
 	_apply_hunger_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
+
+
+# Dove terreno o rocce coprono un mostro, il suo corpo si vede come sagoma chiara: solo il
+# corpo, non ciò che gli è attaccato. Si rifà a ogni disegno nuovo; lo stesso corpo tiene
+# la sua sagoma. Senza map_look, o su una mappa senza tetto, non c'è.
+func _apply_silhouette(body: GeometryInstance3D, texture: Texture2D) -> void:
+	var silhouette: ShaderMaterial = body.material_overlay as ShaderMaterial
+	if silhouette == null:
+		silhouette = FigureSilhouette.make(map_shape, map_look)
+	FigureSilhouette.dress(body, silhouette, texture)
 
 
 # --- Sotto terra (talpa) -------------------------------------------------------

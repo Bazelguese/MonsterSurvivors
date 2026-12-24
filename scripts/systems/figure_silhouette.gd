@@ -24,12 +24,13 @@ const FACING_SLACK: float = 0.03
 
 
 ## La sagoma di un alleato, da dare a dress. Null, cioè niente sagoma, se manca l'aspetto o
-## se la mappa non ha il tetto.
+## se la mappa non ha le due tabelle di quote, tetto e terreno.
 static func make(shape: MapShape, look: MapLook) -> ShaderMaterial:
-	if shape == null or look == null or shape.roof_image == null or shape.cell <= 0.0:
+	if shape == null or look == null or shape.roof_image == null or shape.height_image == null \
+			or shape.cell <= 0.0:
 		return null
-	if Vector2i(shape.roof_image.get_size()) != shape.grid_size():
-		push_error("FigureSilhouette: il tetto di '%s' è di misura sbagliata." % shape.resource_path)
+	if Vector2i(shape.roof_image.get_size()) != shape.grid_size() or Vector2i(shape.height_image.get_size()) != shape.grid_size():
+		push_error("FigureSilhouette: il tetto o il terreno di '%s' è di misura sbagliata." % shape.resource_path)
 		return null
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
@@ -38,6 +39,8 @@ static func make(shape: MapShape, look: MapLook) -> ShaderMaterial:
 	material.set_shader_parameter(&"margin", look.silhouette_margin)
 	material.set_shader_parameter(&"roof_map", shape.roof_image)
 	material.set_shader_parameter(&"roof_range", Vector2(shape.roof_min, shape.roof_max))
+	material.set_shader_parameter(&"ground_map", shape.height_image)
+	material.set_shader_parameter(&"ground_range", Vector2(shape.height_min, shape.height_max))
 	material.set_shader_parameter(&"roof_origin", shape.rect.position)
 	material.set_shader_parameter(&"roof_cell", shape.cell)
 	material.set_shader_parameter(&"cover_samples", COVER_SAMPLES)

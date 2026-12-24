@@ -33,6 +33,9 @@ const SHOVE_SPEED: float = 16.0
 ## sta il nodo e ci si ferma al quadrato dell'arena; senza linea valgono il quadrato e gli
 ## ostacoli).
 @export var map_shape: MapShape
+## L'aspetto della mappa: come si vede la sagoma del domatore coperto da terreno e rocce
+## (vuoto = nessuna sagoma).
+@export var map_look: MapLook
 ## Come lampeggia quando viene colpito. Senza, non lampeggia.
 @export var anim_config: SpriteAnimConfig
 ## Ombra a terra. Senza, niente ombra.
@@ -89,6 +92,8 @@ func _ready() -> void:
 	_body_material = (_body.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 	_body_color = _body_material.albedo_color
 	_body.material_override = _body_material
+	# Coperto da terreno o rocce si vede come sagoma chiara.
+	FigureSilhouette.dress(_body, FigureSilhouette.make(map_shape, map_look), null)
 	if shade_config != null:
 		_build_shadow()
 	if map_shape != null:

@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/maps/canyon_shape.tres" id="shape"]
 [ext_resource type="PackedScene" path="res://scenes/map.tscn" id="map_scene"]
 [ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+[ext_resource type="Resource" path="res://data/maps/canyon_look.tres" id="look"]
 
 [node name="Main" instance=ExtResource("main")]
 
@@ -21,6 +22,7 @@ terrain = ExtResource("canyon")
 [node name="Tamer" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
+map_look = ExtResource("look")
 
 [node name="Horde" parent="."]
 terrain = ExtResource("canyon")
@@ -29,6 +31,7 @@ map_shape = ExtResource("shape")
 [node name="Squad" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
+map_look = ExtResource("look")
 
 [node name="Projectiles" parent="."]
 terrain = ExtResource("canyon")

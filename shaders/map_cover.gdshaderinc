@@ -5,6 +5,9 @@
 // roof_range.y. Due byte non si possono sfumare dalla scheda: si legge punto per punto.
 uniform sampler2D roof_map : filter_nearest, repeat_disable;
 uniform vec2 roof_range = vec2(0.0, 1.0);
+// Il terreno nudo, scritto allo stesso modo, fra ground_range.x e ground_range.y.
+uniform sampler2D ground_map : filter_nearest, repeat_disable;
+uniform vec2 ground_range = vec2(0.0, 1.0);
 // Da dove comincia la tabella (x, z), e il lato di una cella.
 uniform vec2 roof_origin = vec2(0.0);
 uniform float roof_cell = 1.0;
@@ -16,21 +19,36 @@ uniform float map_slack = 0.0;
 // dritta alla camera (tangente dell'angolo).
 uniform float facing_slack = 0.0;
 
-float roof_point(ivec2 at) {
-	vec2 bytes = floor(texelFetch(roof_map, at, 0).rg * 255.0 + 0.5);
-	return mix(roof_range.x, roof_range.y, (bytes.x * 256.0 + bytes.y) / 65535.0);
+// Una quota della tabella, fra 0 e 1.
+float table_point(sampler2D table, ivec2 at) {
+	vec2 bytes = floor(texelFetch(table, at, 0).rg * 255.0 + 0.5);
+	return (bytes.x * 256.0 + bytes.y) / 65535.0;
 }
 
-// La quota del tetto in un punto (x, z), mediata fra le quattro vicine; fuori dalla mappa
-// vale il bordo più vicino. Come MapShape.roof_at.
-float roof_at(vec2 p) {
-	ivec2 last = textureSize(roof_map, 0) - 1;
+// La quota di una tabella in un punto (x, z), fra 0 e 1, mediata fra le quattro vicine; fuori
+// dalla mappa vale il bordo più vicino.
+float table_at(sampler2D table, vec2 p) {
+	ivec2 last = textureSize(table, 0) - 1;
 	vec2 at = clamp((p - roof_origin) / roof_cell, vec2(0.0), vec2(last));
 	ivec2 from = ivec2(at);
 	ivec2 to = min(from + 1, last);
 	vec2 share = at - vec2(from);
-	return mix(mix(roof_point(from), roof_point(ivec2(to.x, from.y)), share.x),
-			mix(roof_point(ivec2(from.x, to.y)), roof_point(to), share.x), share.y);
+	return mix(mix(table_point(table, from), table_point(table, ivec2(to.x, from.y)), share.x),
+			mix(table_point(table, ivec2(from.x, to.y)), table_point(table, to), share.x), share.y);
+}
+
+// La quota del tetto, come MapShape.roof_at, e quella del terreno, come MapShape.height_at.
+float roof_at(vec2 p) {
+	return mix(roof_range.x, roof_range.y, table_at(roof_map, p));
+}
+
+float ground_at(vec2 p) {
+	return mix(ground_range.x, ground_range.y, table_at(ground_map, p));
+}
+
+// Vero se un punto sta sotto il terreno: è sepolto, non coperto.
+bool is_buried(vec3 at) {
+	return at.y < ground_at(at.xz);
 }
 
 // Vero se camminando da `point` verso `eye` il tetto supera la linea. Si guarda fino
