@@ -37,6 +37,7 @@ signal alarm_raised(target: int, amount: int)
 ## Le bande in marcia, per la mappa: dove, quanti (dei fuggiaschi, quanti ne mancano
 ## per fermarli), e che cosa sono (Kind).
 signal marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, kinds: PackedByteArray)
+signal told(what: String, more: String, color: Color)
 
 @export var config: ZonesConfig
 
@@ -48,6 +49,7 @@ const SPOT_TRIES: int = 14
 ## Quanto deve stare fuori dallo schermo chi arriva (unità).
 const VIEW_MARGIN: float = 2.5
 const MARCHERS_EVERY: float = 0.25
+const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
 
 
 ## Una banda in marcia.
@@ -67,6 +69,8 @@ class March:
 	## Fuggiaschi: quanti erano, e se aspettano ancora di partire.
 	var whole: int = 0
 	var waiting: bool = false
+	## Una colonna chiamata dalla campana: passa prima di qui (INF = no).
+	var detour: Vector2 = Vector2.INF
 
 
 var _started: bool = false
@@ -84,6 +88,9 @@ var _refill_left: float = 0.0
 var _column_left: float = 0.0
 var _next_band: int = FIRST_COLUMN
 var _guardians: int = 0  # guardiani in campo
+# Per roccaforte: i punti da cui l'orda può ancora arrivare, e la calma dopo la campana.
+var _gates: Array[PackedVector2Array] = []
+var _calm: PackedFloat32Array = PackedFloat32Array()
 var _marchers_left: float = 0.0
 
 
@@ -96,9 +103,11 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 	for place: StrongholdData in config.strongholds:
 		_armies.append(place.army)
+		_gates.append(place.gates)
 	_field.resize(_armies.size())
 	_freed.resize(_armies.size())
 	_attacks.resize(_armies.size())
+	_calm.resize(_armies.size())
 	for k: int in _armies.size():
 		for n: int in config.patrols_per_stronghold:
 			var march: March = March.new()
@@ -121,6 +130,8 @@ func _process(delta: float) -> void:
 	if _column_left <= 0.0:
 		_column_left += config.column_every
 		_send_column()
+	for k: int in _calm.size():
+		_calm[k] = maxf(_calm[k] - sim_delta, 0.0)
 	_refill_left -= sim_delta
 	if _refill_left <= 0.0:
 		_refill_left = config.refill_seconds
@@ -219,6 +230,48 @@ func on_escape_started(_index: int) -> void:
 			targets.append(march.place)
 	if not targets.is_empty():
 		fugitives_left.emit(targets)
+
+
+## Da ZonesTricks: la campana di questa roccaforte ne chiama tanti insieme, poi calma.
+func on_crowd_called(index: int) -> void:
+	var place: StrongholdData = config.strongholds[index]
+	var amount: int = mini(mini(_spare(index), place.trick.call_size), config.max_alive - _alive())
+	if amount <= 0:
+		told.emit("Non risponde nessuno", "L'esercito è quasi finito", BELL_COLOR)
+		return
+	_calm[index] = place.trick.calm
+	var posts: PackedVector2Array = PackedVector2Array()
+	for n: int in amount:
+		posts.append(_hidden_post(index))
+	band_wanted.emit(index, place.center, posts, place.element, config.element_share, _stage_two())
+	told.emit("%d in arrivo!" % amount, "Poi %d secondi di calma" % roundi(place.trick.calm), BELL_COLOR)
+
+
+## La campana di un luogo che non è nemico: la colonna più vicina passa di qui.
+func on_column_called(at: Vector2) -> void:
+	var best: March = null
+	for march: March in _marches:
+		if march.is_column and (best == null or march.center.distance_to(at) < best.center.distance_to(at)):
+			best = march
+	if best == null:
+		told.emit("Nessuna colonna in marcia", "Quando ce n'è una, la campana la chiama qui", BELL_COLOR)
+		return
+	best.detour = at
+	told.emit("La colonna ti ha sentito", "%d nemici vengono qui" % best.size, BELL_COLOR)
+
+
+## Da ZonesTricks: da dove può ancora uscire l'orda di una roccaforte.
+func on_gates_changed(index: int, gates: PackedVector2Array) -> void:
+	_gates[index] = gates
+
+
+## Un luogo che non è nemico ha colpito: chi ci marcia dentro, lontano dal domatore, paga.
+func on_place_passed(place: StrongholdData, toll: int) -> void:
+	for march: March in _marches.duplicate():
+		if march.is_column and march.field == 0 and place.depth(march.center) <= 0.0:
+			march.size -= toll
+			if march.size <= 0:
+				_marches.erase(march)
 
 
 ## Il numero di un esercito, quanti dei suoi sono in campo, quante roccaforti
@@ -359,12 +412,9 @@ func _refill(k: int) -> void:
 	var place: StrongholdData = config.strongholds[k]
 	if _freed[k] == 1 or place.depth(_tamer) > config.wake_distance:
 		return
-	var ready: int = _armies[k] - _field[k] - _kept_back()
-	for march: March in _marches:
-		if march.place == k and march.kind == Kind.PATROL:
-			ready -= march.size
-	var missing: int = mini(mini(ready, place.field - _field[k]), config.max_alive - _alive())
-	if missing <= 0:
+	var most: int = place.field if place.trick.crowd <= 0 else mini(place.field, place.trick.crowd)
+	var missing: int = mini(mini(_spare(k), most - _field[k]), config.max_alive - _alive())
+	if missing <= 0 or _calm[k] > 0.0:
 		return
 	var posts: PackedVector2Array = PackedVector2Array()
 	if _field[k] == 0 and _attacks[k] == 0:
@@ -378,8 +428,17 @@ func _refill(k: int) -> void:
 				posts.append(place.spread(_rng.randf() * TAU, _rng.randf()) * 0.95)
 	else:
 		for n: int in mini(missing, config.refill_amount):
-			posts.append(_hidden_post(place))
+			posts.append(_hidden_post(k))
 	band_wanted.emit(k, place.center, posts, place.element, config.element_share, _stage_two())
+
+
+# Quanti di un esercito possono ancora scendere in campo.
+func _spare(k: int) -> int:
+	var ready: int = _armies[k] - _field[k] - _kept_back()
+	for march: March in _marches:
+		if march.place == k and march.kind == Kind.PATROL:
+			ready -= march.size
+	return ready
 
 
 # Un punto a caso dentro un cerchio, distribuito in modo uguale.
@@ -388,11 +447,12 @@ func _somewhere(radius: float) -> Vector2:
 
 
 # Un posto della roccaforte da cui si arriva senza farsi vedere; se non se ne trovano, il più lontano.
-func _hidden_post(place: StrongholdData) -> Vector2:
+func _hidden_post(k: int) -> Vector2:
+	var place: StrongholdData = config.strongholds[k]
 	var best: Vector2 = Vector2.ZERO
 	var best_far: float = -1.0
 	for n: int in SPOT_TRIES:
-		var post: Vector2 = _arrival(place, float(n) / SPOT_TRIES)
+		var post: Vector2 = _arrival(k, float(n) / SPOT_TRIES)
 		var from_tamer: Vector2 = place.center + post - _tamer
 		if place.gates_in_sight or _view.size() < 3 or not Geometry2D.is_point_in_polygon(from_tamer, _view):
 			return post
@@ -404,13 +464,14 @@ func _hidden_post(place: StrongholdData) -> Vector2:
 
 # Da dove arriva uno: da ogni lato, o da uno dei punti del luogo. Se da lì lo si vedrebbe
 # nascere si prova via via più in là (back: 0-1), tranne dove è giusto vederlo.
-func _arrival(place: StrongholdData, back: float) -> Vector2:
-	if place.gates.is_empty():
+func _arrival(k: int, back: float) -> Vector2:
+	var place: StrongholdData = config.strongholds[k]
+	if _gates[k].is_empty():
 		return place.spread(_rng.randf() * TAU, _rng.randf()) * (1.0 + 4.0 / place.radius)
-	var gate: Vector2 = place.gates[_rng.randi() % place.gates.size()]
+	var gate: Vector2 = _gates[k][_rng.randi() % _gates[k].size()]
 	if not place.gates_in_sight:
 		gate += gate.normalized() * config.gate_back * back
-	return gate + _somewhere(config.gate_spread)
+	return gate + _somewhere(place.gate_spread)
 
 
 func _stage_two() -> float:
@@ -507,6 +568,11 @@ func _move_column(march: March, sim_delta: float) -> void:
 			_marches.erase(march)
 			band_ordered.emit(march.band, true)
 			return
+	if march.detour != Vector2.INF:
+		march.center = march.center.move_toward(march.detour, config.march_speed * sim_delta)
+		if march.center == march.detour:
+			march.detour = Vector2.INF
+		return
 	var place: StrongholdData = config.strongholds[march.place]
 	march.center = march.center.move_toward(place.center, config.march_speed * sim_delta)
 	if place.depth(march.center) > -place.radius * 0.4 and march.center.distance_to(place.center) > 4.0:

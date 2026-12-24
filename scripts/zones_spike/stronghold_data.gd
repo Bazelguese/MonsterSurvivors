@@ -19,6 +19,10 @@ enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST }
 ## può vedere uscire da lì (le pozze di fango) o deve arrivare da fuori dallo schermo.
 @export var gates: PackedVector2Array = PackedVector2Array()
 @export var gates_in_sight: bool = false
+## Quanto si sparpaglia chi arriva da un punto (poco = in fila).
+@export var gate_spread: float = 3.5
+## La cosa che succede solo qui.
+@export var trick: ZonesTrickData
 ## Quanti sono in tutto, e quanti al massimo stanno attorno al domatore.
 @export var army: int = 0
 @export var field: int = 0

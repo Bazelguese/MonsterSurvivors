@@ -70,9 +70,7 @@ extends Resource
 ## Quanti ne arrivano al massimo ogni volta, e ogni quanti secondi di gioco.
 @export var refill_seconds: float = 0.4
 @export var refill_amount: int = 14
-## Quanto si sparpaglia chi arriva da un punto fisso, e di quanto può nascere più in là
-## per non farsi vedere.
-@export var gate_spread: float = 3.5
+## Di quanto può nascere più in là, per non farsi vedere, chi arriva da un punto fisso.
 @export var gate_back: float = 12.0
 ## Usciti dal bordo, l'esercito insegue ancora per tante unità; poi torna al suo posto.
 @export var chase_beyond: float = 8.0

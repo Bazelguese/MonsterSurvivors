@@ -4236,6 +4236,33 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Da guardare giocando: il bot ha fermato solo 2 gruppi di fuggiaschi su 30, e così le ultime roccaforti arrivano a 1200-1600 nemici.
 - **Non c'è ancora** la cosa speciale di ogni luogo (fulmine, getti, campana, pala, ombra, fango che rallenta): è un pezzo a parte. Gli fps sul PC di Davide non sono misurati.
 
+## 2026-12-24 — La brughiera, prova 2, pezzo 2 (C2): la cosa speciale di ogni luogo
+
+- Chiesto da Davide ("Unisci e continua"); progetto in `docs/PIANO_LUOGHI.md`. Ogni luogo ha la sua, e la frase che la spiega si legge entrando:
+  - **Cerchio di pietre**: una tecnica che tocca una pietra riparte da quella di fronte, a metà danno. Nella mira si vede già da dove.
+  - **Quercia folgorata**: un fulmine ogni 20 secondi, con l'albero che si accende tre secondi prima.
+  - **Fonte calda**: le tre pozze eruttano a turno e chi c'è sopra vola.
+  - **Mulino spezzato**: la pala a terra gira e spinge via tutti.
+  - **Grande nido**: ogni 30 secondi l'ombra della madre spazza una striscia del campo.
+  - **Torre caduta**: 40 nemici al massimo finché non si suona la campana (E): ne arrivano 100, poi 10 secondi di calma.
+  - **Torbiera**: 60 nemici caduti attorno a una pozza la chiudono; l'ultima resta aperta. Il fango rallenta chi non vola.
+  - **Cresta di ferro**: i nemici arrivano in fila dalle due punte.
+- Regole rispettate: segno a terra almeno 2 secondi prima (arancio = colpisce anche te, verde = solo loro), poco danno al domatore (5-8), i mostri della squadra non li tocca. Un luogo libero colpisce solo i nemici; nei tre luoghi senza esercito succede lo stesso, e una colonna che ci passa perde qualcuno.
+- Scelte di Claude: tutti i numeri; dodici pietre invece di tredici (ognuna deve averne una di fronte); un'eco sola per tecnica; la campana di un luogo libero o vuoto chiama la colonna più vicina.
+- **Misure** (tre partite automatiche con 2, 3 e 4 mostri, nessun errore): la quarta roccaforte cade fra 7:49 e 8:58; i luoghi colpiscono 550-850 nemici a partita e tolgono al domatore 18-41 di vita in tutto. Alla Torre, con 2 mostri, chi suona la campana appena può la libera in 71 secondi, chi non la suona mai in 188.
+- Trovato provando: nella Torre senza campana si aspetta parecchio (2-3 battuti al secondo). È voluto dal progetto, ma va guardato giocando.
+- Aperto: il giudizio di Davide (ritmo di fulmine, getti, pala e ombra) e gli fps sul suo PC. I pezzi dopo aspettano il suo sì.
+
+## 2026-12-24 — La telecamera non resta più bloccata nella raffica
+
+- **Il difetto** (nel gioco vero, trovato facendo i controlli del canyon): chiuso il Focus, la telecamera poteva restare per sempre nella vista della raffica. Da lì il mouse non la girava più e le carte del level-up non si aprivano più (aspettano la fine della "scena", come l'evoluzione e il boss).
+- **La causa**: la telecamera si segnava ogni mossa confermata con la mira, ma la squadra può rifiutarla senza dirlo (mostro a terra, mostro ancora fermo per uno scatto o che riemerge, mossa in ricarica). Alla chiusura del Focus la telecamera aspettava un colpo che non sarebbe mai partito. Ora chi decide cosa c'è in coda è solo la squadra (`technique_queue_changed`): i punti di una conferma rifiutata si buttano.
+- **Altre due strade chiuse**, tutte e due verificate con la prova prima di correggerle: riaprire il Focus nel mezzo secondo scarso in cui la telecamera sta ancora tornando e confermare una mossa buona (la telecamera teneva l'ordine della coda di prima); e l'unica mossa in coda persa prima di partire, perché il suo mostro va a terra (ora la raffica finisce quando la coda è vuota, anche senza un lancio).
+- Scelta di Claude: nessun segnale nuovo. La squadra risponde prima che la telecamera riceva la conferma, quindi un "conferma rifiutata" arriverebbe troppo presto; la telecamera si regola sulla coda che la squadra le manda già.
+- **Prova nuova**: `scenes/tests/test_burst_exit.tscn` (sei casi coi tasti e col mouse nella partita vera, 18 controlli; `--only=normal|resurfacing|cooldown|tail|lost|down`). Sul gioco di prima ne sbagliava 11, ora nessuno. Una mossa normale dura come prima: 2,183 secondi dalla chiusura del Focus alla vista classica, prima e dopo.
+- Rilanciate: `test_free_camera`, `test_camera_turn` (si chiude con `--quit`, non `--quit-at-end`), `test_cut_in`, `test_card_facts`, `test_canyon_checks` (40), `test_link_focus`, il forno delle mappe (`--check`, 22): tutte bene, nessun `SCRIPT ERROR`. `test_burst_camera` passa senza schermo (9 + 4 + 4); con lo schermo finto, su questa macchina, sbaglia 7 controlli su 9 della parte "schermate", uguale anche senza la correzione: sono attese contate in secondi veri che scadono per la lentezza.
+- **Resta aperto** (difetto a parte, non corretto): di una conferma rifiutata restano anche l'area disegnata dalla mira (`AimPreview`) e la stella della costellazione (`FocusConstellation`), fino al prossimo cambio della coda; se intanto l'elenco delle mosse si accorcia, la mira scrive errori a ogni fotogramma (`aim_preview.gd`, `drawn_move`). Visto nei dati della prova, non guardato a schermo. E nel mezzo secondo dopo la raffica, se si riapre il Focus, la telecamera resta sull'ultimo colpo invece di andare sul mostro scelto: c'era già, non blocca niente.
+
 ## 2026-12-24 — HUD: i due spicchi negli angoli in basso
 
 - Davide, con un disegno sopra uno screenshot: due cerchi ai lati dello schermo, uno con vita del domatore e Focus, l'altro coi mostri di riserva. Risposte alle domande: domatore a destra, riserva a sinistra; al centro solo l'esperienza; a riserva vuota i due posti vuoti; forma da scegliere sugli esempi. Fra tre esempi (A spicchi ad archi, B sfere, C ventaglio): "Costruisci A".

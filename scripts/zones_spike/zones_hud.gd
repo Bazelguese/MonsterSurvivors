@@ -25,6 +25,10 @@ const BANNER_SIZE: Vector2 = Vector2(560.0, 84.0)
 const NEWS_TOP: float = 306.0
 const NEWS_SECONDS: float = 3.6
 const HINT_SECONDS: float = 12.0
+## Entrando in una roccaforte c'è anche la frase del luogo: resta di più.
+const ENTER_SECONDS: float = 6.0
+const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
+const BELL_HEIGHT: float = 1.0
 ## Il cartello di un luogo si vede da questa distanza (unità) e sta così in alto.
 const SIGN_FAR: float = 78.0
 const SIGN_HEIGHT: float = 7.5
@@ -75,6 +79,8 @@ var _boss_life: float = 0.0
 var _news: String = ""
 var _news_more: String = ""
 var _news_color: Color = Color.WHITE
+var _news_hint: String = ""
+var _bell_at: Vector2 = Vector2.INF
 var _news_left: float = 0.0
 var _hint_left: float = HINT_SECONDS
 
@@ -146,6 +152,8 @@ func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, k
 
 func on_stronghold_entered(index: int) -> void:
 	_tell(config.strongholds[index].display_name, "%d nemici · Premio: %s" % [_armies[index], config.strongholds[index].prize.display_name], config.strongholds[index].element.color)
+	_news_hint = config.strongholds[index].trick.hint
+	_news_left = ENTER_SECONDS
 
 
 func on_stronghold_freed(index: int) -> void:
@@ -203,6 +211,11 @@ func on_prize_prompt_changed(index: int) -> void:
 	_prize_near = index
 
 
+## Da ZonesTricks: la campana è a portata (INF = no).
+func on_bell_prompt_changed(at: Vector2) -> void:
+	_bell_at = at
+
+
 ## Da ZonesLair: la tana si è aperta, si può entrare adesso, quanta vita ha il boss.
 func on_lair_opened() -> void:
 	_lair_open = true
@@ -248,6 +261,7 @@ func _tell(what: String, more: String, color: Color) -> void:
 	_news = what
 	_news_more = more
 	_news_color = color
+	_news_hint = ""
 	_news_left = NEWS_SECONDS
 
 
@@ -308,6 +322,8 @@ func _draw_on(canvas: Control) -> void:
 	for k: int in _prizes.size():
 		if _prizes[k] == ZonesPrizes.State.LIT:
 			_draw_prize(canvas, camera, k)
+	if _bell_at != Vector2.INF:
+		_draw_bell(canvas, camera)
 	_draw_lair(canvas, camera, middle)
 	for k: int in _centers.size():
 		if _kinds[k] == ZonesWar.Kind.FUGITIVES:
@@ -319,6 +335,7 @@ func _draw_on(canvas: Control) -> void:
 		var size: int = ElectricUi.fit(ElectricUi.title_font(), _news, 54, canvas.size.x - 200.0, 2.0)
 		ElectricUi.say(canvas, Vector2(middle, NEWS_TOP), _news, size, ElectricUi.style().white, _news_color, 0.5, 2.0, alpha)
 		_small(canvas, Vector2(middle, NEWS_TOP + 42.0), _news_more, 26, Color(1.0, 1.0, 1.0, alpha))
+		_small(canvas, Vector2(middle, NEWS_TOP + 78.0), _news_hint, 26, Color(MOMENTUM_COLOR.lightened(0.3), alpha))
 	elif _hint_left > 0.0:
 		_small(canvas, Vector2(middle, NEWS_TOP), "1-%d  Sali su un mostro      M  Mappa" % _team_size, 28, Color(1.0, 1.0, 1.0, minf(_hint_left, 1.0)))
 
@@ -371,6 +388,18 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if _prize_near == k:
 		ElectricUi.key(canvas, spot + Vector2(-place.prize.display_name.length() * 8.0 - 26.0, -54.0), "E", place.prize.color, 36.0)
 		_small(canvas, spot + Vector2(0.0, -44.0), place.prize.display_name, 30, ElectricUi.style().white)
+
+
+# La campana a portata: il tasto e cosa fa.
+func _draw_bell(canvas: Control, camera: Camera3D) -> void:
+	var at: Vector3 = TerrainData.ground(terrain, _bell_at, BELL_HEIGHT)
+	if camera.is_position_behind(at):
+		return
+	var spot: Vector2 = camera.unproject_position(at)
+	# Mai sotto il cartello e gli annunci in alto.
+	spot.y = maxf(spot.y, NEWS_TOP + 140.0)
+	ElectricUi.key(canvas, spot + Vector2(-140.0, -10.0), "E", BELL_COLOR, 36.0)
+	_small(canvas, spot + Vector2(14.0, 0.0), "Suona la campana", 28, ElectricUi.style().white)
 
 
 # La tana: da lontano un cartello, da vicino la fascia in alto col tasto per entrare.

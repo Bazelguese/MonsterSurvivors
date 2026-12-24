@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/sounds/bell_toll.tres" id="strike_sound"]
+
+[resource]
+script = ExtResource("1")
+kind = 5
+hint = "Suona la campana con E: ne arrivano 100 insieme, poi 10 secondi di calma"
+color = Color(1, 0.82, 0.29, 1)
+spots = PackedVector2Array(9.000, 4.000)
+sizes = PackedFloat32Array(1.0)
+crowd = 40
+call_size = 100
+calm = 10.0
+reach = 3.0
+strike_sound = ExtResource("strike_sound")
