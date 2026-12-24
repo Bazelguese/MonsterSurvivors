@@ -26,15 +26,18 @@ signal roamer_born(id: int, errand: int)
 signal roamer_left(errand: int, share: float)
 signal roamer_gone(errand: int)
 
-## Gli eventi (ZonesEvents): quanti del gruppo sono andati a terra, uno per uno; chi aspetta il
-## patto del raduno; il guardiano a caccia è tornato a casa.
+## Gli eventi (ZonesEvents): quanti del gruppo sono andati a terra, uno per uno; chi, col patto,
+## arriva già cresciuto (raduno, Colosso; stage conta da 0); il guardiano a caccia è tornato a casa.
 signal host_beaten(total: int)
-signal captive_born(id: int)
+signal captive_born(id: int, stage: int)
 signal hunter_left(index: int)
-## La creatura rara: dov'è e quanta vita le resta; è sparita perché lontana; è a terra.
-signal rare_moved(at: Vector2, share: float)
-signal rare_left
-signal rare_fell(id: int)
+## Chi va per la sua strada (creatura rara, Colosso): dov'è e quanta vita gli resta; è sparito
+## perché lontano; è a terra.
+signal walker_moved(at: Vector2, share: float)
+signal walker_left
+signal walker_fell(id: int)
+## Per la telecamera: vicino al Colosso si allontana di tante volte.
+signal camera_widened(multiplier: float)
 
 @export var zones: ZonesConfig
 
@@ -48,6 +51,8 @@ const MOST_SEEDS: int = 12
 const AWAY: float = 20.0
 ## Chi aspetta il patto del raduno resta a terra un po' più di un élite.
 const CAPTIVE_SECONDS: float = 15.0
+## Il Colosso in marcia non lo sposta nessuno: si rinnova a ogni fotogramma.
+const HEAVY_SECONDS: float = 0.1
 ## La creatura rara: quanto resta a terra (chi la insegue in sella deve tornare indietro) e quanto è
 ## grande: è piccola, allo stadio 1.
 const RARE_SECONDS: float = 20.0
@@ -99,11 +104,17 @@ var _counted: PackedByteArray = PackedByteArray()
 var _charging: bool = false
 # Le creature del raduno: come i guardiani, ma allo stadio 2.
 var _captives: Dictionary[EnemyData, EnemyData] = {}
-# Le creature rare, una per linea: allo stadio 1 e senza attacchi; quella in campo (il numero, -1 =
-# nessuna) e dove corre.
+# Le creature rare, una per linea, allo stadio 1 e senza attacchi; e i Colossi, enormi. Chi dei due è
+# in strada (il numero, -1 = nessuno), dove va, quanto corre, e se la folla lo sposta.
 var _rares: Dictionary[EnemyData, EnemyData] = {}
-var _rare: int = -1
-var _rare_goal: Vector2 = Vector2.ZERO
+var _colossi: Dictionary[EnemyData, EnemyData] = {}
+var _walker: int = -1
+var _walker_goal: Vector2 = Vector2.ZERO
+var _walker_speed: float = 0.0
+var _walker_heavy: bool = false
+# Il Colosso in campo, in marcia o padrone di una roccaforte; se la camera si è allontanata per lui.
+var _colossus: int = -1
+var _wide: bool = false
 # I guardiani usciti a caccia (vero = torna a casa).
 var _hunting: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
@@ -135,6 +146,8 @@ func _ready() -> void:
 		rare.defeated_seconds = RARE_SECONDS
 		_rares[kind] = rare
 		kinds.append(rare)
+		_colossi[kind] = _new_colossus(kind)
+		kinds.append(_colossi[kind])
 	enemy_types = kinds
 	super()
 	_counted.resize(config.capacity)
@@ -146,6 +159,19 @@ func _ready() -> void:
 	_muddy.resize(config.capacity)
 	_trod.resize(config.capacity)
 	_woken.resize(config.capacity)
+
+
+# Il Colosso di una linea: enorme, pesta a terra attorno a sé, e a terra resta come chi aspetta il patto.
+func _new_colossus(kind: EnemyData) -> EnemyData:
+	var one: EnemyData = kind.duplicate()
+	one.display_name = "%s colosso" % kind.monster.name_at(2)
+	one.sprite_size = zones.colossus_size
+	one.radius = zones.colossus_radius
+	one.stagger_hits = zones.colossus_stagger
+	one.elite_telegraph_seconds = zones.colossus_warning
+	one.elite_attack_interval = zones.colossus_rest
+	one.defeated_seconds = CAPTIVE_SECONDS
+	return one
 
 
 ## Da ZonesDraw. Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
@@ -420,9 +446,9 @@ func _count_kill(i: int) -> void:
 		var errand: int = _roamers[_elite_id[i]]
 		_roamers.erase(_elite_id[i])
 		roamer_gone.emit(errand)
-	if _rare >= 0 and _elite_id[i] == _rare:
-		_rare = -1
-		rare_fell.emit(_elite_id[i])
+	if _walker >= 0 and _elite_id[i] == _walker:
+		_walker = -1
+		walker_fell.emit(_elite_id[i])
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
@@ -437,6 +463,7 @@ func _update_enemies(sim_delta: float) -> void:
 	super(sim_delta)
 	_burst_again(sim_delta)
 	_sow()
+	_watch_colossus()
 	if not _lost.is_empty():
 		var lost: Dictionary[int, int] = _lost
 		_lost = {}
@@ -470,8 +497,8 @@ func _guide_bands(sim_delta: float) -> void:
 				_guide_hunter(i, home)
 		elif band < 0 and _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
 			_guide_roamer(i, _elite_id[i])
-		elif band < 0 and _rare >= 0 and _elite_id[i] == _rare:
-			_guide_rare(i)
+		elif band < 0 and _walker >= 0 and _elite_id[i] == _walker:
+			_guide_walker(i)
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		if band == _host and _counted[i] == 0 and _state[i] == STATE_DOWNED:
@@ -622,7 +649,7 @@ func on_captive_wanted(kind: EnemyData) -> void:
 	var one: int = _elite_at(_captives[kind], at, 1.0)
 	if one < 0:
 		return
-	captive_born.emit(_elite_id[one])
+	captive_born.emit(_elite_id[one], 1)
 	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	_apply_damage(one, _hp[one] * 4.0, 0, false, 1.0, false)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
@@ -630,44 +657,92 @@ func on_captive_wanted(kind: EnemyData) -> void:
 
 ## Da ZonesEvents: la creatura rara è abbastanza vicina da vederla, con questa parte della sua vita.
 func on_rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -> void:
-	if _rare >= 0:
+	if _walker >= 0:
 		return
 	var i: int = _elite_at(_rares[kind], at, zones.rare_life)
 	if i < 0:
 		return
 	_hp[i] *= share
-	_rare = _elite_id[i]
-	_rare_goal = goal
+	_send_walker(i, goal, zones.rare_speed, false)
 
 
-## È uscita dalla mappa, o l'evento è finito.
-func on_rare_dismissed() -> void:
+## Da ZonesEvents: il Colosso è abbastanza vicino da vederlo. Finché marcia pesta e basta.
+func on_colossus_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -> void:
+	if _walker >= 0:
+		return
+	var stomps: Array[TechniqueData] = [zones.colossus_stomp]
+	_colossi[kind].elite_techniques = stomps
+	var i: int = _elite_at(_colossi[kind], at, zones.colossus_life)
+	if i < 0:
+		return
+	_hp[i] *= share
+	_send_walker(i, goal, zones.colossus_speed, true)
+	captive_born.emit(_elite_id[i], 2)
+
+
+## Da ZonesGuard: il Colosso chiuso nella roccaforte index esce, con la vita che gli restava. Qui
+## combatte come un guardiano: oltre a pestare usa le mosse della sua linea.
+func on_lord_wanted(index: int, kind: EnemyData, at: Vector2, share: float) -> void:
+	var moves: Array[TechniqueData] = kind.elite_techniques.duplicate()
+	moves.append(zones.colossus_stomp)
+	_colossi[kind].elite_techniques = moves
+	on_guardian_wanted(index, _colossi[kind], at, zones.colossus_life)
 	for i: int in _count:
-		if _rare >= 0 and _elite_id[i] == _rare:
-			_drop_rare(i)
+		if _elite_id[i] >= 0 and _hp[i] > 0.0 and _guardians.get(_elite_id[i], -1) == index:
+			_hp[i] *= share
+			_colossus = _elite_id[i]
+			captive_born.emit(_colossus, 2)
+
+
+# Da vicino la camera si allontana, finché è in piedi.
+func _watch_colossus() -> void:
+	var i: int = _elite_index(_colossus) if _colossus >= 0 else -1
+	var near: bool = i >= 0 and _hp[i] > 0.0 and _pos[i].distance_to(_tamer_pos) < zones.colossus_near
+	if near != _wide:
+		_wide = near
+		camera_widened.emit(zones.colossus_camera if near else 1.0)
+
+
+func _send_walker(i: int, goal: Vector2, speed: float, heavy: bool) -> void:
+	_walker_heavy = heavy
+	_walker = _elite_id[i]
+	_walker_goal = goal
+	_walker_speed = speed
+	if heavy:
+		_colossus = _walker
+
+
+## È arrivato in fondo alla strada, o l'evento è finito.
+func on_walker_dismissed() -> void:
+	for i: int in _count:
+		if _walker >= 0 and _elite_id[i] == _walker:
+			_drop_walker(i)
 			return
 
 
-# Corre dritta per la sua strada; se resta lontana dal domatore esce dagli array, e la porta avanti
+# Va dritto per la sua strada; se resta lontano dal domatore esce dagli array, e lo porta avanti
 # ZonesEvents.
-func _guide_rare(i: int) -> void:
+func _guide_walker(i: int) -> void:
 	if _hp[i] <= 0.0:
 		return
 	_guided[i] = 1
-	_guides[i] = _rare_goal
-	_speed[i] = zones.rare_speed
-	rare_moved.emit(_pos[i], _hp[i] / _kind_max_hp[_type[i]])
-	if _rare >= 0 and _pos[i].distance_to(_tamer_pos) > zones.elite_leave:
-		_drop_rare(i)
-		rare_left.emit()
+	_guides[i] = _walker_goal
+	_speed[i] = _walker_speed
+	if _walker_heavy:
+		# Si scansano gli altri (vedi _landed_elites).
+		_elite_holds[_walker] = HEAVY_SECONDS
+	walker_moved.emit(_pos[i], _hp[i] / _kind_max_hp[_type[i]])
+	if _walker >= 0 and _pos[i].distance_to(_tamer_pos) > zones.elite_leave:
+		_drop_walker(i)
+		walker_left.emit()
 
 
-func _drop_rare(i: int) -> void:
+func _drop_walker(i: int) -> void:
 	_hp[i] = 0.0
 	_dead_pending += 1
-	_removed_ids.append(_rare)
+	_removed_ids.append(_walker)
 	_removed_positions.append(_pos[i])
-	_rare = -1
+	_walker = -1
 
 
 ## Da ZonesGuard: questo guardiano nasce per dare la caccia; o torna a casa.

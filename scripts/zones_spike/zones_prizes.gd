@@ -89,6 +89,8 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 
 
 func on_guardian_settled(index: int) -> void:
+	if _states[index] != State.DARK:
+		return  # ripresa al Colosso: il premio è rimasto com'era
 	_set_state(index, State.LIT)
 	told.emit("Il premio è acceso: %s" % config.strongholds[index].prize.display_name, "Prendilo con E quando vuoi: resta lì", config.strongholds[index].prize.color)
 

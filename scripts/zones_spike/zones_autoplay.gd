@@ -70,6 +70,7 @@ var _lines: PackedStringArray = PackedStringArray()
 var _mount_wait: float = 0.0
 var _rare_meet: Vector2 = Vector2.ZERO
 var _rare_seconds: float = 0.0
+var _colossus_seconds: float = 0.0
 var _most_alive: int = 0
 var _trampled: int = 0
 var _alive_sum: float = 0.0
@@ -156,6 +157,8 @@ func _ready() -> void:
 			_event_every = arg.trim_prefix("--event-every=").to_float()
 		elif arg.begins_with("--rare-life="):
 			_war.config.rare_life = arg.trim_prefix("--rare-life=").to_float()
+		elif arg.begins_with("--colossus-life="):
+			_war.config.colossus_life = arg.trim_prefix("--colossus-life=").to_float()
 		elif arg.begins_with("--levels="):
 			_gift_levels = arg.trim_prefix("--levels=").to_int()
 		elif arg.begins_with("--event-only="):
@@ -185,6 +188,9 @@ func _ready() -> void:
 		if event.kind == ZonesEventData.Kind.RARE:
 			_log("CREATURA RARA  vita rimasta %.2f, vicina per %.0f s, livelli %s" % [_events._show.life, _rare_seconds, _monster_level.values()])
 			_rare_seconds = 0.0
+		elif event.kind == ZonesEventData.Kind.COLOSSUS:
+			_log("COLOSSO  vita rimasta %.2f, vicino per %.0f s, restavano %.0f s, livelli %s" % [_events._show.life, _colossus_seconds, _events._show.left, _monster_level.values()])
+			_colossus_seconds = 0.0
 		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
 	_obstacles.ground_changed.connect(func(index: int, ground: ZonesGroundData, _life: float) -> void: _log("OSTACOLO  %s: %s a %.0f s" % [_place(index).display_name, ground.display_name, _run_clock]))
 	_obstacles.pair_struck.connect(func(_at: Vector2, _radius: float, _element: TypeData, _attack: AttackInfo) -> void: _log("OSTACOLO  reazione della coppia"))
@@ -411,6 +417,8 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 				return usual
 			if not show.robbed:
 				return _tamer_pos
+	if show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer_pos.distance_to(show.at) < 20.0 and show.phase == ZonesEvents.Phase.RUNNING:
+		_colossus_seconds += delta * _sim_speed
 	_deal_wait -= delta
 	if _events._prompt and _deal_wait <= 0.0:
 		_deal_wait = 1.0
@@ -420,7 +428,7 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
 			_tap(KEY_1)
-	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM] and _tamer_pos.distance_to(show.at) < 14.0:
+	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM, ZonesEventData.Kind.COLOSSUS] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
 
@@ -455,6 +463,9 @@ func _same_event(drawn: ZonesConfig) -> void:
 		copy.act = act
 		same.append(copy)
 	drawn.events = same
+	if _event_only == ZonesEventData.Kind.COLOSSUS:
+		# Una libera subito, la più vicina: se no non esce.
+		_war._free.call_deferred(0)
 	if _event_only in [ZonesEventData.Kind.TRADER, ZonesEventData.Kind.THIEVES]:
 		for n: int in 2:
 			_relics.take.call_deferred(drawn.relics[n])

@@ -300,6 +300,7 @@ EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà
     ("thieves", 5, 1, "I ladri", "0.8, 0.56, 1", "Battine 16", "Il cimelio torna, e ne scegli un altro fra tre", "Resta spento fino a una roccaforte libera", 15, 60, 24, 24, 3.0, 0.0, 16),
     ("assault", 6, 1, "Assalto", "1, 0.52, 0.26", "Battine 200", "La roccaforte resta mezza vuota", "Rientrano stanchi: un quarto in meno", 20, 75, 0, 130, 5.0, 0.3, 200),
     ("fog", 9, 1, "Nebbia", "0.72, 0.84, 0.88", "Arriva al centro di una roccaforte", "Il guardiano esce subito, senza battaglia", "Passa", 20, 60, 0, 0, 0.0, 0.0, 1),
+    ("colossus", 11, 1, "Il Colosso", "1, 0.6, 0.42", "Mettilo a terra prima che arrivi", "Il patto con lui, già allo stadio 3", "La roccaforte ricade, con 300 nemici", 20, 90, 100, 100, 9.0, 0.4, 1),
     ("moon", 7, 2, "Luna rossa", "1, 0.27, 0.32", "Battine 200", "Il duello comincia con l'All-Out pieno", "Passa", 20, 60, 0, 0, 0.0, 1.0, 200),
     ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
 ]
@@ -391,6 +392,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
+[ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
 
@@ -408,6 +410,7 @@ relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
 pack_bite = ExtResource("bite")
+colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([{events}])
 plains = {spots(plains())}
 obstacle_kinds = Array[ExtResource("8")]([{obstacles}])

@@ -124,7 +124,9 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	var charging: bool = is_place and show.event.kind == ZonesEventData.Kind.CHARGE
 	var holding: bool = running and show.event.kind == ZonesEventData.Kind.ASSAULT
 	var stealing: bool = is_place and show.event.kind == ZonesEventData.Kind.THIEVES
-	_pillar_on = is_place and not (charging and running) and not (stealing and not running)
+	# Sul Colosso no: è lui che si vede.
+	var marching: bool = running and show.event.kind == ZonesEventData.Kind.COLOSSUS
+	_pillar_on = is_place and not (charging and running) and not (stealing and not running) and not marching
 	_ring_on = charging or holding
 	_trader_on = is_place and show.event.kind == ZonesEventData.Kind.TRADER
 	_share = show.left / show.total if running and show.event.kind == ZonesEventData.Kind.GUSHER else 1.0

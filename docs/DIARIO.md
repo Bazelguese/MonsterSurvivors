@@ -4488,3 +4488,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
 - **Prove**: gruppo nuovo `events_rare` (23), foto 68-70; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, radar (a tempo vero) e una partita automatica normale.
 - Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 4 (D4): il Colosso
+
+- Chiesto da Davide ("Unisci e fai il Colosso"). Dodicesimo evento, nel secondo atto: un élite enorme marcia con 100 nemici verso la roccaforte libera più vicina, circa 90 secondi. Senza roccaforti libere non esce.
+- **Deciso da Davide**: marcia e basta, ogni tanto pesta a terra; col patto la creatura arriva già allo stadio 3; se arriva, la roccaforte ricade con 300 nemici e lui ne è il guardiano, con la vita che gli è rimasta.
+- **Trovato e corretto dalle prove**: la folla della scorta lo teneva quasi fermo. Ora si scansano gli altri.
+- Vicino a lui la telecamera si allontana, se no la testa usciva dallo schermo.
+- **Misurato**: a livello 14 cade in 37-62 secondi, a livello 9 in 80-90 (due partite su quattro finite in tempo). Pochi casi.
+- Il mazzo del secondo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.
+- **Prove**: gruppo nuovo `events_colossus` (26), foto 71-73; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, telecamera, passaggio al duello e una partita automatica normale.
+- Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.

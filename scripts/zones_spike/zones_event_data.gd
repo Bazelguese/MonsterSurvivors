@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE, COLOSSUS }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
@@ -26,7 +26,7 @@ enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, 
 @export var goal: int = 0
 
 @export_group("Dal sorteggio")
-## Il raduno e la creatura rara: di che linea sono.
+## Il raduno, la creatura rara e il Colosso: di che linea sono.
 @export var line: EnemyData
 
 
@@ -35,9 +35,14 @@ func has_place() -> bool:
 	return not kind in [Kind.HUNT, Kind.ASSAULT, Kind.MOON, Kind.FOG]
 
 
+## Se è uno solo che va per la sua strada.
+func walks() -> bool:
+	return kind in [Kind.RARE, Kind.COLOSSUS]
+
+
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
 ## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
-## tre banchi di nebbia, una stella cadente.
+## tre banchi di nebbia, una stella cadente, un gigante dalle spalle larghe.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -90,6 +95,12 @@ func _parts() -> Array[PackedVector2Array]:
 			parts.append(star)
 			for tail: Vector2 in [Vector2(-0.12, 0.04), Vector2(0.04, 0.24)]:
 				parts.append(PackedVector2Array([tail + Vector2(0.05, -0.05), tail + Vector2(0.09, 0.03), tail + Vector2(-0.36, 0.3)]))
+		Kind.COLOSSUS:
+			parts.append(_disc(Vector2(0.0, -0.38), Vector2(0.15, 0.16)))
+			parts.append(PackedVector2Array([Vector2(-0.5, -0.16), Vector2(-0.3, -0.24), Vector2(0.3, -0.24), Vector2(0.5, -0.16), Vector2(0.24, 0.18), Vector2(-0.24, 0.18)]))
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.36, -0.08), Vector2(side * 0.52, -0.1), Vector2(side * 0.56, 0.3), Vector2(side * 0.38, 0.3)]))
+				parts.append(PackedVector2Array([Vector2(side * 0.05, 0.22), Vector2(side * 0.24, 0.22), Vector2(side * 0.3, 0.54), Vector2(side * 0.05, 0.54)]))
 	return parts
 
 
