@@ -84,7 +84,7 @@ Così anche un mostro ancora piccolo ha qualcosa che gli altri non sanno fare.
 
 ## 9. Come sono venuti Rovi e Rupe (C8, 2026-12-24)
 
-- **Come si rompono.** Nel Focus: la mossa di un mostro dell'elemento giusto che prende l'ostacolo (il segno dice cosa farebbe). Oppure **E** da vicino, se quel mostro è in campo o in riserva: chi è in riserva esce, lo rompe e torna.
+- **Come si rompono.** Nel Focus: la mossa di un mostro dell'elemento giusto che prende l'ostacolo (il segno dice cosa farebbe). Oppure **E** da vicino, se quel mostro è in riserva: esce, lo rompe e torna.
 - **Cosa si vede.** I due elementi sopra l'ostacolo, accesi se la squadra li ha; una freccia se è fuori dallo schermo; l'onda che cambia tutta l'arena; una targhetta sotto il nome della roccaforte. Sulla mappa grande (M) ostacolo ed elementi si leggono dall'inizio. Scelta del primo mostro, offerte e patto dicono "Rompe la Rupe: 2 sulla mappa".
 - **Il guardiano** ha la vita intera e il terreno non gli fa niente, come il domatore e i mostri della squadra.
 
@@ -93,4 +93,13 @@ Così anche un mostro ancora piccolo ha qualcosa che gli altri non sanno fare.
 - **La coppia non è nello stesso istante**: dopo la rottura ci sono 8 secondi per colpirlo con l'altro elemento. Scatta la reazione, raggio 14, una volta.
 - Chi è a terra non rompe niente. Liberata la roccaforte con l'ostacolo in piedi, l'ostacolo si secca e sparisce.
 - Il terreno nuovo ferisce poco: conta la vita tolta, uguale per i quattro.
-@@MISURA@@
+
+**Quanto si accorcia la battaglia** (misurato il 2026-12-24 con la partita automatica: prima roccaforte, stesso codice con l'ostacolo tolto e con l'ostacolo rotto all'ingresso, tempo del guardiano escluso). Il bot non misura quanto è facile per una persona, e fra due partite uguali il tempo può ballare di molto: conta la media.
+
+| Vita tolta | Senza ostacolo | Rotto subito | Più brevi |
+| --- | --- | --- | --- |
+| **25%** (oggi) | 69 s | 68 s | 9 su 12 |
+| 40% | 67 s | 61 s | 6 su 8 |
+| 50% | 67 s | 59 s | 7 su 8 |
+
+Col 25% quasi non si accorcia. *Spiegazione probabile di Claude, non provata a parte:* un nemico piccolo ha 10 di vita e gli attacchi base di furetto e talpa ne tolgono 5 e 6: con 7,5 servono comunque due colpi, con 5 ne basta uno. **Quanto togliere lo decide Davide**; il numero è `life_lost` in `OBSTACLES` di `tools/moor_data.py`.
