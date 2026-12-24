@@ -94,6 +94,8 @@ var _data: MonsterData
 var _from_stage: int = 0
 var _to_stage: int = 0
 var _how: String = ""
+# La passiva che si può tenere, scelta al patto con una creatura rara (null = nessuna).
+var _kept: PassiveData
 # Pagina della firma: la passiva scelta, le firme che non entrano (in ordine)
 # e le mosse scelte per lasciare il posto.
 var _signature_page: bool = false
@@ -237,6 +239,11 @@ func click_point(k: int) -> Vector2:
 	if k < 0:
 		return _back_button.get_global_rect().get_center()
 	return shown_choice_cards()[k].get_global_rect().get_center()
+
+
+## Da collegare al segnale keep_offered dell'evoluzione, che arriva prima di evolution_offered.
+func on_keep_offered(passive: PassiveData) -> void:
+	_kept = passive
 
 
 ## Da collegare al segnale evolution_offered dell'evoluzione.
@@ -389,6 +396,9 @@ func _show_passives(restart: bool = false) -> void:
 	_count = passives.size()
 	for k: int in passives.size():
 		_add_passive(k, passives[k].display_name, passives[k].description)
+	if _kept != null and not passives.is_empty():
+		_add_passive(_count, "Tieni %s" % _kept.display_name, _kept.description, "RESTA")
+		_count += 1
 	if passives.is_empty():
 		_add_passive(0, "Continua", "Questo stadio non ha passive.")
 	_passive_title.text = "Scegli la passiva del nuovo stadio"
@@ -398,7 +408,7 @@ func _show_passives(restart: bool = false) -> void:
 	_place_cards()
 	if _data != null:
 		_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details, restart)
-		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio · clic o tasti 1, 2" % [_data.name_at(_from_stage), _data.name_at(_to_stage)], restart)
+		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio%s · clic o tasti 1, 2%s" % [_data.name_at(_from_stage), _data.name_at(_to_stage), ", o tieni la sua" if _kept != null else "", ", 3" if _kept != null else ""], restart)
 
 
 # La pagina della firma: i posti sono pieni, quale mossa di catalogo lascia
@@ -467,9 +477,9 @@ func _fit_slots() -> void:
 
 
 # La fascia di una passiva: nome e cosa fa.
-func _add_passive(index: int, title: String, description: String) -> void:
+func _add_passive(index: int, title: String, description: String, tag: String = "PASSIVA") -> void:
 	var facts: ChoiceFacts = ChoiceFacts.new()
-	facts.tag = "PASSIVA"
+	facts.tag = tag
 	facts.who = _data.name_at(_to_stage) if _data != null else ""
 	facts.title = title
 	facts.sentence = description

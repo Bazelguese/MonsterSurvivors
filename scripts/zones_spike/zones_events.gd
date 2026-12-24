@@ -27,6 +27,10 @@ class Show:
 	var held: bool = false
 	## I ladri scappano col cimelio.
 	var robbed: bool = false
+	## La creatura rara: la sua strada (from uguale a to = nessuna) e quanta vita le resta.
+	var from: Vector2 = Vector2.ZERO
+	var to: Vector2 = Vector2.ZERO
+	var life: float = 1.0
 
 
 signal told(what: String, more: String, color: Color)
@@ -74,6 +78,9 @@ signal storm_called(at: Vector2, seconds: float)
 signal storm_released
 ## La nebbia è scesa, o si è alzata: per eserciti, guardiani, orda, radar e disegno.
 signal fog_changed(active: bool)
+## La creatura rara: è vicina, l'orda la metta in campo; se n'è andata.
+signal rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float)
+signal rare_dismissed
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 
@@ -91,6 +98,14 @@ const PLAIN_AWAY: float = 12.0
 const TRADER_CLEAR: float = 8.0
 const ROAD_STEP: float = 6.0
 const THIEF_LAIR: float = 70.0
+## La strada della creatura rara: quante se ne provano, ogni quanto si guarda se passa in un luogo
+## (e quanto alla larga deve starne), quanta ne vuole almeno prima e dopo il punto d'incontro, e
+## quanto vicino alla fine è uscita.
+const ROAD_TRIES: int = 60
+const ROAD_CLEAR: float = 4.0
+const ROAD_BEFORE: float = 130.0
+const ROAD_AFTER: float = 110.0
+const ROAD_END: float = 3.0
 
 var _phase: Phase = Phase.IDLE
 var _show: Show = Show.new()
@@ -122,6 +137,8 @@ var _pact_near: bool = false
 var _stolen: RelicData
 var _defeated: int = 0
 var _defeated_from: int = 0
+# La creatura rara è nell'orda (se no la porta avanti qui).
+var _rare_seen: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -315,6 +332,25 @@ func on_pact_accepted(id: int, _kind: EnemyData, _offer: PactOfferData, slot: in
 		stage_ensured.emit.call_deferred(slot)
 
 
+## Dall'orda: la creatura rara è qui, con questa vita; è troppo lontana per vederla; è a terra.
+func on_rare_moved(at: Vector2, share: float) -> void:
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.RARE:
+		_rare_seen = true
+		_show.at = at
+		_show.life = share
+
+
+func on_rare_left() -> void:
+	_rare_seen = false
+
+
+func on_rare_fell(_id: int) -> void:
+	_rare_seen = false
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.RARE:
+		_show.life = 0.0
+		_finish(true)
+
+
 ## Da ZonesGuard: il guardiano che era uscito a caccia è caduto.
 func on_hunter_fell(index: int) -> void:
 	told.emit("Il guardiano è caduto!", "%s: per %d secondi non lo difende nessuno" % [config.strongholds[index].display_name, roundi(config.empty_seconds)], WON_COLOR)
@@ -458,6 +494,9 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
 			told.emit("Sale la nebbia", "Avvicinati a %s: fra %d secondi non ti vedranno" % [_show.place, roundi(event.call_seconds)], event.color)
+		ZonesEventData.Kind.RARE:
+			_draw_road()
+			told.emit("Una creatura rara!", "%s passerà %s: tagliale la strada" % [event.line.monster.name_at(0), ZonesErrands.side_of(_tamer, _show.at)], event.color)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -524,6 +563,13 @@ func _run_call() -> void:
 				_begin()
 				fog_changed.emit(true)
 				told.emit("NEBBIA", "Ti vedono solo da vicino. Arriva al centro: %s" % _show.place, _show.event.color)
+		ZonesEventData.Kind.RARE:
+			if _show.left <= 0.0:
+				_begin()
+				_show.at = _show.from
+				_show.total = _show.from.distance_to(_show.to) / config.rare_speed
+				_show.left = _show.total
+				told.emit("Eccola!", "Arriva d%s: fra %d secondi è fuori dalla mappa" % [ZonesErrands.side_of(_tamer, _show.from), roundi(_show.total)], _show.event.color)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -540,6 +586,9 @@ func _run(sim_delta: float) -> void:
 	_show.held = _show.event.kind == ZonesEventData.Kind.HUNT and _inside == _target
 	if _show.held:
 		return
+	if _show.event.kind == ZonesEventData.Kind.RARE:
+		_run_rare(sim_delta)
+		return
 	_show.left -= sim_delta
 	if _show.event.kind == ZonesEventData.Kind.STORM and _inside == _target:
 		_show.count = 1
@@ -549,6 +598,17 @@ func _run(sim_delta: float) -> void:
 		_finish(false)
 	elif _show.left <= 0.0:
 		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG] and _show.count >= _show.goal)
+
+
+# Corre per la sua strada, vista o no: chi la rallenta o la stende guadagna tempo.
+func _run_rare(sim_delta: float) -> void:
+	if not _rare_seen:
+		_show.at = _show.at.move_toward(_show.to, config.rare_speed * sim_delta)
+		if _tamer.distance_to(_show.at) < config.elite_wake:
+			rare_wanted.emit(_show.event.line, _show.at, _show.to, _show.life)
+	_show.left = _show.at.distance_to(_show.to) / config.rare_speed
+	if _show.at.distance_to(_show.to) < ROAD_END:
+		_finish(false)
 
 
 ## Quanti livelli restano nel filone.
@@ -627,6 +687,12 @@ func _finish(won: bool, tells: bool = true) -> void:
 		ZonesEventData.Kind.FOG:
 			fog_changed.emit(false)
 			told.emit("La nebbia si alza", "Adesso ti vedono" if _inside >= 0 else "Le roccaforti vedono di nuovo lontano", event.color)
+		ZonesEventData.Kind.RARE:
+			if won:
+				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
+			else:
+				_dismiss_rare()
+				told.emit("La creatura rara se ne va", "È uscita dalla mappa", LOST_COLOR)
 	event_shown.emit(null)
 	event_changed.emit(false)
 	event_finished.emit(event, won)
@@ -685,12 +751,19 @@ func _halt() -> void:
 			storm_released.emit()
 		if _show.event.kind == ZonesEventData.Kind.FOG:
 			fog_changed.emit(false)
+		if _show.event.kind == ZonesEventData.Kind.RARE:
+			_dismiss_rare()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		_phase = Phase.IDLE
 		_check_prompt()
 		event_shown.emit(null)
 		event_changed.emit(false)
+
+
+func _dismiss_rare() -> void:
+	_rare_seen = false
+	rare_dismissed.emit()
 
 
 # --- I posti ------------------------------------------------------------------------------
@@ -781,6 +854,47 @@ func _roadside() -> Vector2:
 				best_far = far
 				best = spot
 	return best if good.is_empty() else good[_rng.randi() % good.size()]
+
+
+# La strada della creatura rara: dritta, da un bordo all'altro, e passa a una distanza giusta dal
+# domatore (lì è l'incontro). La migliore fra tante: fuori dai luoghi, lunga il giusto, con
+# abbastanza strada prima e dopo.
+func _draw_road() -> void:
+	var least: float = INF
+	for n: int in ROAD_TRIES:
+		var meet: Vector2 = _tamer + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(config.rare_near.x, config.rare_near.y)
+		if maxf(absf(meet.x), absf(meet.y)) > config.rare_edge:
+			continue
+		var way: Vector2 = Vector2.from_angle(_rng.randf() * TAU)
+		var from: Vector2 = _to_edge(meet, -way)
+		var to: Vector2 = _to_edge(meet, way)
+		var road: float = from.distance_to(to)
+		var fault: float = maxf(config.rare_road.x - road, 0.0) + maxf(road - config.rare_road.y, 0.0)
+		fault += maxf(ROAD_BEFORE - from.distance_to(meet), 0.0) + maxf(ROAD_AFTER - meet.distance_to(to), 0.0)
+		var steps: int = ceili(road / ROAD_STEP)
+		for k: int in steps + 1:
+			fault += ROAD_STEP * 2.0 if _in_the_way(from.lerp(to, float(k) / steps)) else 0.0
+		if fault < least:
+			least = fault
+			_show.at = meet
+			_show.from = from
+			_show.to = to
+
+
+func _to_edge(from: Vector2, way: Vector2) -> Vector2:
+	var far: float = INF
+	for axis: int in 2:
+		if absf(way[axis]) > 0.001:
+			far = minf(far, (config.rare_edge * signf(way[axis]) - from[axis]) / way[axis])
+	return from + way * far
+
+
+# Dove non si può inseguirla in sella: una roccaforte ancora in piedi, o la tana.
+func _in_the_way(spot: Vector2) -> bool:
+	for k: int in config.strongholds.size():
+		if (k >= _armies.size() or _armies[k] > 0) and config.strongholds[k].depth(spot) < ROAD_CLEAR:
+			return true
+	return spot.distance_to(config.lair) < config.lair_radius + ROAD_CLEAR
 
 
 func _in_a_place(spot: Vector2) -> bool:

@@ -40,6 +40,9 @@ const GUARDIAN_CIRCLE: float = 5.5
 ## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
 const PRIZE_FAR: float = 60.0
 const PRIZE_SHOW_SECONDS: float = 0.8
+const RARE_CHASE: float = 45.0
+const RARE_BESIDE: float = 10.0
+const RARE_LEAD: float = 25.0
 const MOUNT_FROM: float = 20.0
 ## Nella nebbia che arriva aspetta a tanto dal centro.
 const FOG_WAIT: float = 44.0
@@ -65,6 +68,8 @@ var _kills: int = 0
 var _kills_at: Dictionary[int, int] = {}
 var _lines: PackedStringArray = PackedStringArray()
 var _mount_wait: float = 0.0
+var _rare_meet: Vector2 = Vector2.ZERO
+var _rare_seconds: float = 0.0
 var _most_alive: int = 0
 var _trampled: int = 0
 var _alive_sum: float = 0.0
@@ -95,6 +100,7 @@ var _storm_under: float = 0.0
 var _storm_bolts: int = 0
 var _storm_hits: int = 0
 var _event_every: float = -1.0
+var _gift_levels: int = 0
 var _event_only: int = -1
 var _deal_wait: float = 0.0
 var _event_count: int = 0
@@ -148,6 +154,10 @@ func _ready() -> void:
 			_with_events = true
 		elif arg.begins_with("--event-every="):
 			_event_every = arg.trim_prefix("--event-every=").to_float()
+		elif arg.begins_with("--rare-life="):
+			_war.config.rare_life = arg.trim_prefix("--rare-life=").to_float()
+		elif arg.begins_with("--levels="):
+			_gift_levels = arg.trim_prefix("--levels=").to_int()
 		elif arg.begins_with("--event-only="):
 			_event_only = arg.trim_prefix("--event-only=").to_int()
 	$Main/ZonesStorm.under_changed.connect(func(active: bool) -> void:
@@ -172,6 +182,9 @@ func _ready() -> void:
 			_event_count = show.count)
 	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
 	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
+		if event.kind == ZonesEventData.Kind.RARE:
+			_log("CREATURA RARA  vita rimasta %.2f, vicina per %.0f s, livelli %s" % [_events._show.life, _rare_seconds, _monster_level.values()])
+			_rare_seconds = 0.0
 		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
 	_obstacles.ground_changed.connect(func(index: int, ground: ZonesGroundData, _life: float) -> void: _log("OSTACOLO  %s: %s a %.0f s" % [_place(index).display_name, ground.display_name, _run_clock]))
 	_obstacles.pair_struck.connect(func(_at: Vector2, _radius: float, _element: TypeData, _attack: AttackInfo) -> void: _log("OSTACOLO  reazione della coppia"))
@@ -254,6 +267,10 @@ func _walk(delta: float, can_move: bool) -> void:
 	if _giant.is_fighting():
 		_focus_every = 0.0 if _giant.is_open() else 1000.0
 	_real += delta * _time.sim_speed
+	if _gift_levels > 0:
+		# Per misurare un evento come lo troverebbe chi gioca da qualche minuto.
+		$Main/MonsterLevels.on_levels_shared(_gift_levels)
+		_gift_levels = 0
 	if not can_move:
 		_release_moves()
 		return
@@ -387,6 +404,8 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		ZonesEventData.Kind.ASSAULT:
 			# Resta dov'è, girando in tondo.
 			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+		ZonesEventData.Kind.RARE:
+			return _rare_goal(show, delta)
 		ZonesEventData.Kind.THIEVES:
 			if show.phase == ZonesEvents.Phase.CALLING:
 				return usual
@@ -404,6 +423,27 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
+
+
+# La creatura rara: aspetta in sella dove passa, girandoci attorno per tenere lo slancio, e quando
+# arriva le corre accanto.
+func _rare_goal(show: ZonesEvents.Show, delta: float) -> Vector2:
+	if _ride.mounted() < 0:
+		_mount_wait -= delta
+		if _mount_wait <= 0.0:
+			_mount_wait = MOUNT_EVERY
+			_tap(KEY_1)
+	if show.phase == ZonesEvents.Phase.CALLING:
+		_rare_meet = show.at
+	var far: float = _tamer_pos.distance_to(show.at)
+	if show.phase == ZonesEvents.Phase.RUNNING and far < RARE_BESIDE:
+		_rare_seconds += delta * _sim_speed
+	if show.phase == ZonesEvents.Phase.RUNNING and far < RARE_CHASE:
+		# Va dove sarà quando la raggiunge; accanto, le resta poco davanti.
+		return show.at + show.from.direction_to(show.to) * clampf(far, RARE_BESIDE * 0.6, RARE_LEAD)
+	if _tamer_pos.distance_to(_rare_meet) > 12.0:
+		return _rare_meet
+	return _rare_meet + Vector2.from_angle((_tamer_pos - _rare_meet).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 
 
 # Con --event-only=N: sempre lo stesso evento, per misurarlo; chi vuole un cimelio ne ha due.

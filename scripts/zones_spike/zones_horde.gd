@@ -31,6 +31,10 @@ signal roamer_gone(errand: int)
 signal host_beaten(total: int)
 signal captive_born(id: int)
 signal hunter_left(index: int)
+## La creatura rara: dov'è e quanta vita le resta; è sparita perché lontana; è a terra.
+signal rare_moved(at: Vector2, share: float)
+signal rare_left
+signal rare_fell(id: int)
 
 @export var zones: ZonesConfig
 
@@ -44,6 +48,10 @@ const MOST_SEEDS: int = 12
 const AWAY: float = 20.0
 ## Chi aspetta il patto del raduno resta a terra un po' più di un élite.
 const CAPTIVE_SECONDS: float = 15.0
+## La creatura rara: quanto resta a terra (chi la insegue in sella deve tornare indietro) e quanto è
+## grande: è piccola, allo stadio 1.
+const RARE_SECONDS: float = 20.0
+const RARE_SIZE: float = 2.2
 ## Quanto vicino a casa sparisce il guardiano che torna.
 const HOME_NEAR: float = 5.0
 
@@ -91,6 +99,11 @@ var _counted: PackedByteArray = PackedByteArray()
 var _charging: bool = false
 # Le creature del raduno: come i guardiani, ma allo stadio 2.
 var _captives: Dictionary[EnemyData, EnemyData] = {}
+# Le creature rare, una per linea: allo stadio 1 e senza attacchi; quella in campo (il numero, -1 =
+# nessuna) e dove corre.
+var _rares: Dictionary[EnemyData, EnemyData] = {}
+var _rare: int = -1
+var _rare_goal: Vector2 = Vector2.ZERO
 # I guardiani usciti a caccia (vero = torna a casa).
 var _hunting: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
@@ -112,6 +125,16 @@ func _ready() -> void:
 		captive.defeated_seconds = CAPTIVE_SECONDS
 		_captives[kind] = captive
 		kinds.append(captive)
+		var rare: EnemyData = kind.duplicate()
+		rare.display_name = "%s rara" % kind.monster.name_at(0)
+		rare.stage = 1
+		rare.sprite_size = RARE_SIZE
+		rare.attack_damage = 0.0
+		var none: Array[TechniqueData] = []
+		rare.elite_techniques = none
+		rare.defeated_seconds = RARE_SECONDS
+		_rares[kind] = rare
+		kinds.append(rare)
 	enemy_types = kinds
 	super()
 	_counted.resize(config.capacity)
@@ -397,6 +420,9 @@ func _count_kill(i: int) -> void:
 		var errand: int = _roamers[_elite_id[i]]
 		_roamers.erase(_elite_id[i])
 		roamer_gone.emit(errand)
+	if _rare >= 0 and _elite_id[i] == _rare:
+		_rare = -1
+		rare_fell.emit(_elite_id[i])
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
@@ -444,6 +470,8 @@ func _guide_bands(sim_delta: float) -> void:
 				_guide_hunter(i, home)
 		elif band < 0 and _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
 			_guide_roamer(i, _elite_id[i])
+		elif band < 0 and _rare >= 0 and _elite_id[i] == _rare:
+			_guide_rare(i)
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		if band == _host and _counted[i] == 0 and _state[i] == STATE_DOWNED:
@@ -598,6 +626,48 @@ func on_captive_wanted(kind: EnemyData) -> void:
 	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	_apply_damage(one, _hp[one] * 4.0, 0, false, 1.0, false)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+## Da ZonesEvents: la creatura rara è abbastanza vicina da vederla, con questa parte della sua vita.
+func on_rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -> void:
+	if _rare >= 0:
+		return
+	var i: int = _elite_at(_rares[kind], at, zones.rare_life)
+	if i < 0:
+		return
+	_hp[i] *= share
+	_rare = _elite_id[i]
+	_rare_goal = goal
+
+
+## È uscita dalla mappa, o l'evento è finito.
+func on_rare_dismissed() -> void:
+	for i: int in _count:
+		if _rare >= 0 and _elite_id[i] == _rare:
+			_drop_rare(i)
+			return
+
+
+# Corre dritta per la sua strada; se resta lontana dal domatore esce dagli array, e la porta avanti
+# ZonesEvents.
+func _guide_rare(i: int) -> void:
+	if _hp[i] <= 0.0:
+		return
+	_guided[i] = 1
+	_guides[i] = _rare_goal
+	_speed[i] = zones.rare_speed
+	rare_moved.emit(_pos[i], _hp[i] / _kind_max_hp[_type[i]])
+	if _rare >= 0 and _pos[i].distance_to(_tamer_pos) > zones.elite_leave:
+		_drop_rare(i)
+		rare_left.emit()
+
+
+func _drop_rare(i: int) -> void:
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_rare)
+	_removed_positions.append(_pos[i])
+	_rare = -1
 
 
 ## Da ZonesGuard: questo guardiano nasce per dare la caccia; o torna a casa.

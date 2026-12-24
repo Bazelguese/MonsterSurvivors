@@ -146,6 +146,8 @@ func _task() -> String:
 			if calling:
 				return "Avvicinati a %s" % _show.place
 			return "Batti il guardiano di %s" % _show.place if _show.count > 0 else "Arriva al centro: %s" % _show.place
+		ZonesEventData.Kind.RARE:
+			return "Passa %s: tagliale la strada" % _show.side if calling else "Mettila a terra! Vita %d%%" % ceili(_show.life * 100.0)
 	return "Raggiungi il campo %s" % _show.side
 
 

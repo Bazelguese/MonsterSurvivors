@@ -169,6 +169,7 @@ evolution_level = 5
 script = ExtResource("3")
 display_name = "Ritorno veloce"
 description = "Quando torna polipo per salvare il domatore, ricresce il doppio più in fretta."
+works_from_stage = 3
 effect = 23
 multiplier = 2.0
 
@@ -176,6 +177,7 @@ multiplier = 2.0
 script = ExtResource("3")
 display_name = "Abbraccio"
 description = "Quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessuno può colpirlo."
+works_from_stage = 3
 effect = 47
 seconds = 3.0
 
