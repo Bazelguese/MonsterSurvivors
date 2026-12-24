@@ -15,6 +15,9 @@ const FACING_SECONDS: float = 10.0
 const BURST_SECONDS: float = 15.0
 ## In quanto tempo la camera deve essere tornata alla vista di prima.
 const RETURN_SECONDS: float = 1.5
+## I colpi di mouse verso l'alto durante un ritorno (pixel, uno a fotogramma): prima uno
+## piccolo, poi uno che porta lo sguardo fino in fondo (tilt_min).
+const SWIPES: Array[float] = [-75.0, -3000.0]
 
 @onready var _look: CameraLook = $Main/CameraLook
 @onready var _rig: CameraRig = $Main/CameraRig
@@ -58,6 +61,7 @@ func _run() -> void:
 	_measure_turn()
 	await _style_checks()
 	await _focus_checks()
+	await _swipe_checks()
 	print("%d controlli, %d falliti" % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(1 if _failures > 0 else 0)
@@ -231,6 +235,95 @@ func _focus_checks() -> void:
 	_check("e chiusa la schermata il mouse gira ancora", _look.is_looking())
 
 
+# Tornando da Focus, mira e raffica un colpo di mouse verso l'alto non porta la camera
+# sotto la vista a cui sta tornando (Davide, 2026-12-24).
+func _swipe_checks() -> void:
+	await _still_checks()
+	# Da dove torna, e l'inclinazione che la camera ha lì.
+	var tilts: Dictionary[String, float] = {"Focus": _rig.config.focus_tilt_degrees, "mira": _rig.config.aim_tilt_degrees, "raffica": _rig.config.burst_tilt_degrees}
+	for from: String in tilts:
+		await _turn_to(130.0, _rig.free_config.tilt_max)
+		_time.on_focus_granted(1000.0)
+		await _key(KEY_SPACE)
+		await _key(KEY_2)
+		await _seconds(0.7)
+		var there: bool = _rig.mode() == CameraRig.Mode.FOCUS
+		if from != "Focus":
+			await _key(_aimed_key(1))
+			await _seconds(1.0)
+			there = there and _wheel.shown()["level"] == "aiming"
+		if from == "raffica":
+			var aim_at: Vector2 = _screen_at(_squad._world_positions[1]) + Vector2(140.0, -90.0)
+			await _pointer(aim_at)
+			await _button(MOUSE_BUTTON_LEFT, true, aim_at)
+			await _button(MOUSE_BUTTON_LEFT, false, aim_at)
+		_send_key(KEY_SPACE, true)
+		var burst: bool = false
+		var passed: float = 0.0
+		while passed < BURST_SECONDS and (_rig.mode() != CameraRig.Mode.CLASSIC or not _look.is_looking()):
+			await get_tree().process_frame
+			passed += get_process_delta_time()
+			burst = burst or _rig.mode() == CameraRig.Mode.BURST
+		_send_key(KEY_SPACE, false)
+		there = there and burst == (from == "raffica") and _rig.mode() == CameraRig.Mode.CLASSIC
+		await _swipe_check(from, there and absf(_rig._tilt - tilts[from]) < 1.0)
+
+
+# Il tasto della prima mossa pronta di quel mostro che si mira lontano (con una mossa
+# attorno a sé la camera resta quella del Focus).
+func _aimed_key(monster: int) -> Key:
+	var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+	var row: int = 0
+	for slot: int in _wheel._monster_techniques[monster]:
+		if _wheel._techniques[slot].attack_range > 0.0 and _wheel._is_available(slot):
+			break
+		row += 1
+	return keys[mini(row, keys.size() - 1)]
+
+
+func _swipe_check(from: String, there: bool) -> void:
+	var name_from: String = "tornando da " + from + ": "
+	var start: float = _rig._tilt
+	_check(name_from + "il ritorno comincia da lì", there, "%.1f verso %.1f" % [start, _rig._look_tilt])
+	var lowest: float = INF
+	var under: float = 0.0  # di quanto è scesa sotto il limite, al peggio
+	var pushed_up: bool = false
+	var limit: float = INF
+	var passed: float = 0.0
+	var step: int = 0
+	while passed < RETURN_SECONDS:
+		if step < SWIPES.size():
+			var before: float = _rig._tilt
+			_push_mouse(Vector2(0.0, SWIPES[step]))
+			limit = minf(before, _rig._look_tilt)
+			pushed_up = pushed_up or _rig._tilt > before
+			step += 1
+		else:
+			# Fra un fotogramma e l'altro va solo verso la vista a cui torna.
+			limit = minf(limit, _rig._look_tilt)
+		lowest = minf(lowest, _rig._tilt)
+		under = maxf(under, limit - _rig._tilt)
+		await get_tree().process_frame
+		passed += get_process_delta_time()
+	_check(name_from + "col mouse in su non scende sotto la vista a cui torna", under < 0.001, "minimo %.1f gradi, %.1f sotto il limite" % [lowest, under])
+	_check(name_from + "e il mouse in su non la alza", not pushed_up)
+	_check(name_from + "poi si ferma dove si è guardato", is_equal_approx(_rig._look_tilt, _rig.free_config.tilt_min) and is_equal_approx(_rig._tilt, _rig._look_tilt), str(_rig._tilt))
+
+
+# Ferma nella vista classica: il mouse risponde nello stesso istante, tutto intero.
+func _still_checks() -> void:
+	await _turn_to(130.0, 45.0)
+	var wrong: float = 0.0
+	var still: bool = _rig._tilt == _rig._look_tilt
+	for pixels: float in [-40.0, 60.0, -5.0, 3000.0, -3000.0]:
+		var wanted: float = clampf(_rig._look_tilt + pixels * _rig.free_config.tilt_per_pixel, _rig.free_config.tilt_min, _rig.free_config.tilt_max)
+		_push_mouse(Vector2(0.0, pixels))
+		wrong = maxf(wrong, maxf(absf(_rig._tilt - wanted), absf(-_rig.rotation_degrees.x - wanted)))
+		await _frames(1)
+		wrong = maxf(wrong, absf(_rig._tilt - wanted))
+	_check("ferma nella vista classica il mouse risponde subito", still and wrong < 0.001, "%.4f gradi" % wrong)
+
+
 # --- Aiuti ----------------------------------------------------------------------
 
 func _turn_to(turn: float, tilt: float) -> void:
@@ -296,11 +389,16 @@ func _late() -> void:
 
 
 func _move(pixels: Vector2) -> void:
+	_push_mouse(pixels)
+	await _frames(2)
+
+
+# Il mouse si muove adesso, senza aspettare il fotogramma dopo.
+func _push_mouse(pixels: Vector2) -> void:
 	var event: InputEventMouseMotion = InputEventMouseMotion.new()
 	event.relative = pixels
 	event.position = _view() * 0.5
 	get_viewport().push_input(event, true)
-	await _frames(2)
 
 
 func _pointer(at: Vector2) -> void:

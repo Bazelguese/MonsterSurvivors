@@ -18,6 +18,7 @@ draws_ground = false
 
 [node name="CameraRig" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="Tamer" parent="."]
 terrain = ExtResource("canyon")
