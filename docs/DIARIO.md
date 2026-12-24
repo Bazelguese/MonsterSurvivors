@@ -4344,3 +4344,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Partite automatiche** (sei, con gli eventi anticipati: prima di quando arriverebbero, quindi con una squadra meno cresciuta; in cinque il bot ci va, in una li ignora): nessun errore. Raduno sciolto 5 volte su 5 in 6-13 secondi; caccia vinta 3 su 3, in 15-34 secondi da quando il guardiano arriva; carica riuscita 3 su 3, con l'obiettivo raggiunto dopo 34-41 secondi. Il bot non misura quanto è difficile per una persona. **Non è successo in nessuna** che una roccaforte svuotata dalla caccia si liberasse nei 60 secondi: è provato solo dai controlli.
 - **Prove**: gruppi nuovi `events` (23), `events_hunt` (22), `events_charge` (25) e foto 46-49; rilanciati tutti gli altri gruppi della brughiera, `test_burst_exit` (37) e `test_evolution_screen` (27).
 - Aperto: il giudizio di Davide; il raduno sembra facile per quello che dà; gli fps sul suo PC, soprattutto nella carica. Tutti i numeri sono segnaposto (`EVENTS` in `tools/moor_data.py`, gruppo "Eventi" di `zones_config.gd`).
+
+## 2026-12-24 — Lo scheletro nuovo del duello, solo scritto nel design
+
+- Deciso da Davide: cinque regole per il duello (PA del domatore, chi prepara non chiude, reazioni come sono, guardia, reazione del domatore). Sono in `docs/DESIGN.md`, sezione "Il boss: duello a turni", con i punti da decidere. **Nessun codice cambiato.**
+- Le prove sono state fatte in una copia usa e getta, con un bot: non sono nel progetto.
+- Aperto: i punti da decidere; poi un piano a passi da approvare prima di toccare il codice.
