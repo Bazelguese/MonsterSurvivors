@@ -85,6 +85,24 @@ extends Resource
 @export var giant_crush: float = 60.0
 @export var giant_lift_height: float = 1.5
 @export var giant_shove: float = 4.0
+## La spazzata: da quanto a quanto lontano da lui, larga quanti gradi, quanto fa, l'area segnata.
+@export var giant_sweep: Vector2 = Vector2(4.5, 14.0)
+@export var giant_sweep_degrees: float = 180.0
+@export var giant_sweep_damage: float = 24.0
+@export var giant_sweep_warning: float = 1.9
+## La mossa della sua linea (BossData.line_move): quante volte più grande, quanto fa, l'avviso.
+@export var giant_line_scale: float = 3.2
+@export var giant_line_damage: float = 30.0
+@export var giant_line_warning: float = 1.4
+## La rabbia: a che parte della barra, quanto dura il ruggito; il secondo colpo di fila: quanto
+## ci mette la zampa a rialzarsi, e quanto è più corto l'avviso.
+@export var giant_rage_at: float = 0.5
+@export var giant_rage: float = 1.9
+@export var giant_second_lift: float = 0.35
+@export var giant_second_warning: float = 0.85
+## Se il tempo scade sbuca lui: quanto trema la terra prima, e quanto è largo lo scoppio.
+@export var giant_rise: float = 2.6
+@export var giant_rise_radius: float = 7.0
 ## Quanto è larga la zampa piantata, per chi la colpisce.
 @export var paw_radius: float = 2.6
 ## Alla zampa piantata i mostri le corrono addosso: a che distanza, e quanto in fretta.

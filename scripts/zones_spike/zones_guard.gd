@@ -80,6 +80,8 @@ var _duels: Dictionary[int, Vector2] = {}
 var _shown: Dictionary[int, bool] = {}
 var _war: bool = false
 var _wounds: Dictionary[int, float] = {}
+# È sbucato il gigante: nessun guardiano esce più. Chi è già a terra finisce il suo patto.
+var _over: bool = false
 
 
 func _process(delta: float) -> void:
@@ -90,6 +92,8 @@ func _process(delta: float) -> void:
 		guardian_fell.emit(index)
 	var sim_delta: float = delta * _sim_speed
 	for k: int in _states.size():
+		if _over and _states[k] != State.FALLEN:
+			continue
 		match _states[k]:
 			State.HOLDING:
 				if _inside == k and _armies[k] <= _full[k] * config.guardian_share:
@@ -166,6 +170,11 @@ func on_fog_changed(active: bool) -> void:
 ## Da ZonesWar: chi ha l'esercito fuori casa. Appena si entra, il guardiano esce da solo.
 func on_aways_changed(indexes: PackedInt32Array) -> void:
 	_away = indexes
+
+
+## Da ZonesGiant.
+func on_giant_surfaced(_center: Vector2) -> void:
+	_over = true
 
 
 ## Dall'orda: il guardiano di questa roccaforte è l'élite numero id.

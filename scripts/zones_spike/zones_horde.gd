@@ -65,6 +65,7 @@ const HOME_NEAR: float = 5.0
 ## guardiani si vanno addosso tante volte al secondo (in radianti), da tanto lontano, a questo passo.
 const CLASH_DEEP: float = 3.2
 const CLASH_TOSSED: int = 2
+const PANIC_SECONDS: float = 5.0
 const DUEL_BEAT: float = 4.0
 const DUEL_REACH: float = 2.6
 const DUEL_SPEED: float = 8.0
@@ -129,6 +130,8 @@ var _hunting: Dictionary[int, bool] = {}
 # I guardiani in guerra: dove si azzuffano.
 var _dueling: Dictionary[int, Vector2] = {}
 var _duel_time: float = 0.0
+# Sbuca il gigante: per quanto gli élite scappano ancora prima di sparire (-INF = non è successo).
+var _panic_left: float = -INF
 # Le bande che si fanno la guerra: i mostri della squadra non le mirano da soli.
 var _at_war: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
@@ -564,6 +567,7 @@ func _update_enemies(sim_delta: float) -> void:
 # Chi va al suo posto e chi dal domatore; chi è rimasto troppo lontano sparisce.
 func _guide_bands(sim_delta: float) -> void:
 	_duel_time += sim_delta
+	_panic_left -= sim_delta
 	var notice: float = zones.notice_distance * zones.notice_distance
 	var forget: float = zones.forget_distance * zones.forget_distance
 	var scatter: float = zones.scatter_distance * zones.scatter_distance
@@ -576,7 +580,9 @@ func _guide_bands(sim_delta: float) -> void:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
 		_spared[i] = 1 if _at_war.has(band) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
-		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
+		if band < 0 and _panic_left > -INF:
+			_flee_elite(i)
+		elif band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
 			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
 			var home: int = _guardians[_elite_id[i]]
 			# Nella nebbia il suo esercito non attacca, lui sì.
@@ -823,6 +829,44 @@ func on_field_cleared(but: int) -> void:
 			returned[_band[i]] = int(returned.get(_band[i], 0)) + 1
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+## Da ZonesGiant: il tempo è scaduto e sta per sbucare lui. Scappano tutti, anche gli élite; chi è
+## già a terra resta, per il patto. L'orda del gigante arriva dopo.
+func on_giant_surfaced(_center: Vector2) -> void:
+	for band: int in _centers.keys():
+		if band != ZonesGiant.BAND:
+			on_band_scattered(band)
+	_panic_left = PANIC_SECONDS
+	for i: int in _count:
+		if _elite_id[i] >= 0:
+			_scare(i)
+		elif _band[i] == ZonesGiant.BAND or _band[i] < 0:
+			# La sua orda lasciata nella tana, o chi non è di nessuno.
+			_hp[i] = 0.0
+			_dead_pending += 1
+			if _band[i] >= 0:
+				band_returned.emit(_band[i], 1)
+
+
+# Un élite che scappa: corre via, e quando è lontano o il tempo è passato non c'è più.
+func _flee_elite(i: int) -> void:
+	if _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or _elite_id[i] < 0:
+		return
+	_guided[i] = 1
+	_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY
+	_elite_holds[_elite_id[i]] = HEAVY_SECONDS
+	if _panic_left > 0.0 and _pos[i].distance_to(_tamer_pos) < zones.elite_leave:
+		return
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_elite_id[i])
+	_removed_positions.append(_pos[i])
+	_roamers.erase(_elite_id[i])
+	_hunting.erase(_guardians.get(_elite_id[i], -1))
+	_dueling.erase(_guardians.get(_elite_id[i], -1))
+	if _walker == _elite_id[i]:
+		_walker = -1
 
 
 ## La grande carica: i suoi cadono al primo travolgimento e fanno meno male.
@@ -1179,22 +1223,44 @@ func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, wa
 			continue
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(_pos[i], from, to)
 		var reach: float = radius + _radius[i]
-		if _pos[i].distance_squared_to(closest) > reach * reach:
-			continue
-		var elite: int = _elite_id[i]
-		if elite >= 0:
-			if _struck.get(elite, -1) == pass_id:
-				continue
-			_struck[elite] = pass_id
-		elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
-			continue
-		count += 1
-		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
-		if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
-			_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)
+		if _pos[i].distance_squared_to(closest) <= reach * reach and _strike_one(i, closest, damage, way, lift, pass_id):
+			count += 1
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 	if count > 0:
 		place_hit.emit(count)
+
+
+## Da ZonesGiant: come sopra, ma in un ventaglio attorno ad a verso b, vuoto fin da hole da a.
+func on_fan_struck(a: Vector2, b: Vector2, hole: float, degrees: float, damage: float, lift: float, pass_id: int) -> void:
+	var count: int = 0
+	var reach: float = a.distance_to(b)
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var from: Vector2 = _pos[i] - a
+		var far: float = from.length()
+		if far < hole or far > reach + _radius[i] or absf((b - a).angle_to(from)) > deg_to_rad(degrees) * 0.5:
+			continue
+		if _strike_one(i, a, damage, Vector2.ZERO, lift, pass_id):
+			count += 1
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if count > 0:
+		place_hit.emit(count)
+
+
+func _strike_one(i: int, closest: Vector2, damage: float, way: Vector2, lift: float, pass_id: int) -> bool:
+	var elite: int = _elite_id[i]
+	if elite >= 0:
+		if _struck.get(elite, -1) == pass_id:
+			return false
+		_struck[elite] = pass_id
+	elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
+		return false
+	_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
+	if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
+		_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)
+	return true
 
 
 ## Da collegare al segnale bolt_fallen di ZonesStorm: al centro (core) un colpo forte, attorno uno
