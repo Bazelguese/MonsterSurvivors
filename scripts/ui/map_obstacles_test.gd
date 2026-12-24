@@ -1,7 +1,8 @@
 extends Node
 ## Controlli del passo K3a di docs/PIANO_CANYON.md: le domande sugli ostacoli dentro la
 ## mappa (MapShape: is_free, nearest_free, stepped, reached, shot_end), rifatte qui a forza
-## bruta, e quelle sul bordo, che con l'indice dei pezzi rispondono come prima.
+## bruta, e quelle sul bordo, che con l'indice dei pezzi rispondono come prima. In più il
+## pavimento dell'occhio (eye_floor_at), del passo K3b.
 ## scenes/tests/test_map_obstacles.tscn, anche senza schermo. Con -- --quit-at-end si
 ## chiude da sola.
 
@@ -29,6 +30,10 @@ const DENSER_WAVE: float = 0.002
 const TIMES: int = 5
 const TIMED_POINTS: int = 2000
 const MOST_SLOWER: float = 2.0
+## Il pavimento dell'occhio si legge fino a tanto oltre il terreno.
+const PAST_EDGE: float = 5.0
+## Le tabelle della forma sono a 16 bit: due letture della stessa quota differiscono al più di tanto.
+const ROUNDING: float = 0.002
 
 var _shape: MapShape
 var _line: PackedVector2Array
@@ -51,6 +56,8 @@ func _ready() -> void:
 	_lone_rock()
 	_no_numbers()
 	_without_grid()
+	_eye_floor()
+	_no_eye_floor()
 	_same_as_before("il contorno del canyon")
 	_cost()
 	# Lo stesso con un bordo di pochi lati lunghi, dove una casella ne tocca quasi tutti.
@@ -514,6 +521,68 @@ static func _is_within_before(p: Vector2, line: PackedVector2Array) -> bool:
 			within = not within
 		from = to
 	return within
+
+
+# ---------------------------------------------------------------------------
+# Il pavimento dell'occhio
+
+
+# La tabella riletta qui dall'immagine, sulle sonde del tetto (metà stanno sulle rocce) e su
+# una griglia di punti che esce dalla mappa.
+func _eye_floor() -> void:
+	_check("il canyon ha il pavimento dell'occhio", _shape.has_eye_floor())
+	if not _shape.has_eye_floor():
+		return
+	var points: PackedVector2Array = _shape.roof_probe_points.duplicate()
+	points.append_array(_grid(_shape.rect.grow(PAST_EDGE), RULE_POINTS))
+	var image: Image = _shape.eye_floor_image.get_image()
+	var worst: float = 0.0
+	var under: float = 0.0
+	var raised: int = 0
+	for p: Vector2 in points:
+		var level: float = _shape.eye_floor_at(p)
+		worst = maxf(worst, absf(level - _eye_floor_by_hand(image, p)))
+		under = maxf(under, _shape.roof_at(p) - level)
+		raised += int(level > _shape.roof_at(p) + ROUNDING)
+	_check("eye_floor_at come l'immagine riletta a mano: %d punti, differenza al più %.4f" % [points.size(), worst],
+			points.size() > RULE_POINTS and worst <= ROUNDING)
+	_check("il pavimento dell'occhio non sta mai sotto il tetto (al più %.4f), e la falda lo alza (%d punti)" % [under, raised],
+			under <= ROUNDING and raised > 0)
+	var start: float = _shape.eye_floor_at(_shape.start) - _shape.height_at(_shape.start)
+	_check("alla partenza, lontano dalle rocce, è il terreno (differenza %.4f)" % start, absf(start) <= ROUNDING)
+
+
+# Senza immagine la risposta è il meglio che la forma sa, e non parte nessun errore (qui non
+# si può contare: si legge nel log).
+func _no_eye_floor() -> void:
+	var bare := MapShape.new()
+	_check("una forma senza immagini non ha il pavimento dell'occhio, e risponde 0",
+			not bare.has_eye_floor() and bare.eye_floor_at(Vector2(3.0, -4.0)) == 0.0)
+	var on_rock: Vector2 = _shape.roof_probe_points[0]
+	var roofed: MapShape = _shape.duplicate()
+	roofed.eye_floor_image = null
+	_check("senza la sua immagine il pavimento dell'occhio è il tetto",
+			not roofed.has_eye_floor() and roofed.eye_floor_at(on_rock) == _shape.roof_at(on_rock))
+	var ground: MapShape = roofed.duplicate()
+	ground.roof_image = null
+	_check("e senza nemmeno il tetto è il terreno",
+			not ground.has_eye_floor() and ground.eye_floor_at(on_rock) == _shape.height_at(on_rock)
+			and _shape.height_at(on_rock) < _shape.roof_at(on_rock))
+
+
+# Fuori mappa vale il punto più vicino del bordo; dentro, la media fra i quattro vicini.
+func _eye_floor_by_hand(image: Image, p: Vector2) -> float:
+	var at: Vector2 = (p.clamp(_shape.rect.position, _shape.rect.end) - _shape.rect.position) / _shape.cell
+	var corner := Vector2i(at.floor())
+	var level: float = 0.0
+	for away: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+		var share: Vector2 = Vector2.ONE - (at - Vector2(corner + away)).abs()
+		if share.x <= 0.0 or share.y <= 0.0:
+			continue
+		var pixel: Color = image.get_pixelv(corner + away)
+		var code: float = (pixel.r8 * 256 + pixel.g8) / 65535.0
+		level += lerpf(_shape.eye_floor_min, _shape.eye_floor_max, code) * share.x * share.y
+	return level
 
 
 # ---------------------------------------------------------------------------

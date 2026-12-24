@@ -4,8 +4,9 @@ Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
 (Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
 curve morbide, distanze, punti vietati, pendenze, regioni collegate, altezze
 in un punto, la linea dove ci si ferma, la griglia di dove si puo' stare, il
-tetto di terreno e rocce, luce cotta del rilievo, scrittura dei file per Godot
-(PNG delle altezze, PNG a tre canali e .tres).
+tetto di terreno e rocce, il pavimento dell'occhio della camera, luce cotta del
+rilievo, scrittura dei file per Godot (PNG delle altezze, PNG a tre canali e
+.tres).
 Le rocce sono in map_rocks.py.
 
 Assi: x cresce verso est, z verso sud (verso la camera). Le altezze sono una
@@ -424,6 +425,27 @@ def roof(build, rocks=None):
     return np.maximum(build.height, corners).astype(np.float32)
 
 
+def eye_floor(top, cell, fall):
+    """Il pavimento dell'occhio: `top` (il tetto) con una falda che attorno a ogni cosa alta
+    scende di `fall` per unita'. In ogni punto e' il massimo, su tutti i punti q, di
+    top[q] - fall * distanza(q, p): il conto esatto, non un'approssimazione. Percio' non sta
+    mai sotto `top`, e fra due punti non cambia mai piu' di `fall` per la loro distanza."""
+    # La tabella si fa scorrere di ogni passo possibile. Oltre `reach` celle anche il punto
+    # piu' alto, scendendo, e' gia' sotto il piu' basso.
+    reach = float(top.max() - top.min()) / (fall * cell)
+    rows, cols = top.shape
+    down, right = (min(int(reach), side - 1) for side in top.shape)
+    level = top.copy()
+    for dr in range(-down, down + 1):
+        for dc in range(-right, right + 1):
+            away = math.hypot(dr, dc)
+            if 0.0 < away <= reach:
+                here = level[max(dr, 0):rows + min(dr, 0), max(dc, 0):cols + min(dc, 0)]
+                there = top[max(-dr, 0):rows + min(-dr, 0), max(-dc, 0):cols + min(-dc, 0)]
+                np.maximum(here, there - top.dtype.type(fall * cell * away), out=here)
+    return level
+
+
 # ---------------------------------------------------------------------------
 # Misure
 
@@ -567,6 +589,18 @@ def write_height_png(path, height):
     pixels = np.dstack((code >> 8, code & 255, np.zeros_like(code))).astype(np.uint8)
     Image.fromarray(pixels).save(path)
     return low, high
+
+
+def read_height_png(path, low, high):
+    """Le altezze scritte da write_height_png, fra gli estremi che aveva restituito."""
+    with Image.open(path) as image:
+        pixels = np.array(image.convert("RGB")).astype(float)
+    return low + (pixels[..., 0] * 256 + pixels[..., 1]) * height_step(low, high)
+
+
+def height_step(low, high):
+    """Quanto vale uno scalino di quelle immagini: arrotondando si sbaglia al piu' di mezzo."""
+    return (high - low) / 65535
 
 
 def read_tres_numbers(path, name):
