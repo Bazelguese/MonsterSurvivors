@@ -12,6 +12,7 @@ const EXPECTED_CHECKS: int = (
 	29
 	+ CanyonChecksAim.CHECKS
 	+ CanyonChecksBlocks.CHECKS
+	+ CanyonChecksSquad.CHECKS
 	+ CanyonChecksThings.CHECKS
 	+ CanyonChecksShots.CHECKS
 )
@@ -101,6 +102,7 @@ func _run() -> void:
 	await CanyonChecksBorder.run(self)
 	await CanyonChecksAim.run(self)
 	await CanyonChecksBlocks.run(self)
+	await CanyonChecksSquad.run(self)
 	await CanyonChecksThings.run(self)
 	# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
 	await CanyonChecksShots.run(self)

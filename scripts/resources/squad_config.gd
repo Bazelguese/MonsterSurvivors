@@ -32,3 +32,13 @@ extends Resource
 ## steso su un fianco) e di che colore si tinge (più scuro e spento).
 @export var knocked_out_lean_degrees: float = 0.0
 @export var knocked_out_tint: Color = Color.WHITE
+
+@export_group("Ostacoli della mappa")
+## Un mostro che resta a più di obstacle_leap_gap dal suo posto (unità) per
+## obstacle_leap_wait_seconds di gioco, perché un ostacolo lo tiene lontano, lo
+## raggiunge con un salto ad arco: a che velocità e quanto in alto. Salta anche
+## chi si trova dove non può più stare (ha smesso di fluttuare sopra l'acqua).
+@export var obstacle_leap_wait_seconds: float = 0.0
+@export var obstacle_leap_gap: float = 0.0
+@export var obstacle_leap_speed: float = 0.0
+@export var obstacle_leap_height: float = 0.0
