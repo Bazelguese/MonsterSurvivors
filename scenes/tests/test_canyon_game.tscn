@@ -32,6 +32,7 @@ map_shape = ExtResource("shape")
 
 [node name="Projectiles" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="Pickups" parent="."]
 terrain = ExtResource("canyon")
