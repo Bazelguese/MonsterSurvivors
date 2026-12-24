@@ -367,6 +367,32 @@ count = {count}
 radius = {float(radius)}
 seconds = {float(seconds)}
 {'element = ExtResource("3")' + chr(10) if mark else ''}""")
+QUARTERS = [  # file, ZonesQuarterData.Kind, nome, colore, la regola, cosa costa, e i colori: terra, erba bassa, erba alta, quello che spicca, foglie scure, foglie chiare
+    ("bloom", 0, "Ginestra in fiore", "1, 0.86, 0.3", "Chi cade lascia fiori di Focus", "Le roccaforti lì hanno 200 nemici in più",
+     "0.115, 0.135, 0.085", "0.19, 0.225, 0.12", "0.33, 0.37, 0.17", "1, 0.82, 0.22", "0.2, 0.26, 0.13", "0.56, 0.6, 0.28"),
+    ("fire", 1, "Incendio", "1, 0.5, 0.2", "Il fuoco va col vento e brucia tutti", "Anche te e i tuoi mostri",
+     "0.085, 0.075, 0.072", "0.17, 0.135, 0.105", "0.32, 0.245, 0.15", "1, 0.45, 0.12", "0.2, 0.15, 0.1", "0.58, 0.44, 0.24"),
+    ("flood", 2, "Allagato", "0.45, 0.8, 1", "Il Fulmine salta da un nemico bagnato all'altro", "",
+     "0.06, 0.115, 0.13", "0.115, 0.2, 0.185", "0.22, 0.34, 0.28", "0.55, 0.84, 0.88", "0.12, 0.22, 0.2", "0.42, 0.6, 0.48"),
+    ("infested", 3, "Infestato", "0.95, 0.45, 0.62", "Le attività valgono doppio", "Fuori dalle roccaforti il doppio dei nemici",
+     "0.12, 0.085, 0.095", "0.205, 0.15, 0.155", "0.335, 0.265, 0.25", "0.85, 0.25, 0.42", "0.2, 0.13, 0.14", "0.56, 0.42, 0.4"),
+]
+# I quattro pezzi girano attorno alla Torre, che non è di nessuno: (x, z, larghezza, altezza).
+QUARTER_AREAS = [(30, -240, 210, 282), (-30, 42, 270, 198), (-240, -38, 210, 278), (-240, -240, 270, 202)]
+for name, kind, label, color, hint, cost, *tones in QUARTERS:
+    shades = "".join(f"{field} = Color({tone}, 1)\n" for field, tone in zip(("soil", "low", "high", "glow", "leaf_low", "leaf_high"), tones))
+    open(f"data/zones_spike/quarter_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesQuarterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+hint = "{hint}"
+cost = "{cost}"
+{shades}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
@@ -375,6 +401,9 @@ links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/obstacle_{o[0]}.tres" id="o{k}"]' for k, o in enumerate(OBSTACLES))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/quarter_{q[0]}.tres" id="q{k}"]' for k, q in enumerate(QUARTERS))
+quarters = ", ".join(f'ExtResource("q{k}")' for k in range(len(QUARTERS)))
+areas = ", ".join("Rect2(%s)" % ", ".join(map(str, a)) for a in QUARTER_AREAS)
 obstacles = ", ".join(f'ExtResource("o{k}")' for k in range(len(OBSTACLES)))
 events = ", ".join(f'ExtResource("v{k}")' for k in range(len(EVENTS)))
 relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
@@ -393,6 +422,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
@@ -416,5 +446,7 @@ colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([{events}])
 plains = {spots(plains())}
 obstacle_kinds = Array[ExtResource("8")]([{obstacles}])
+quarter_kinds = Array[ExtResource("9")]([{quarters}])
+quarter_areas = Array[Rect2]([{areas}])
 """)
 print(rows.count("Vector4"), "colline")

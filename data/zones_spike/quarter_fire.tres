@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesQuarterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+display_name = "Incendio"
+color = Color(1, 0.5, 0.2, 1)
+hint = "Il fuoco va col vento e brucia tutti"
+cost = "Anche te e i tuoi mostri"
+soil = Color(0.085, 0.075, 0.072, 1)
+low = Color(0.17, 0.135, 0.105, 1)
+high = Color(0.32, 0.245, 0.15, 1)
+glow = Color(1, 0.45, 0.12, 1)
+leaf_low = Color(0.2, 0.15, 0.1, 1)
+leaf_high = Color(0.58, 0.44, 0.24, 1)

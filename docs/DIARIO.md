@@ -4523,3 +4523,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d6.md`.
 - **Prove**: gruppo nuovo `events_war` (28), foto 77-79; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, colpi legati, élite, evocazioni, reclutamento, colline e una partita automatica normale.
 - Aperto: il giudizio di Davide (è troppo facile? lasciarli stare costa troppo poco?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 7 (D7): il quarto che cambia
+
+- Chiesto da Davide ("Unisci e fai i quattro quarti"). A ogni partita un quarto della mappa ha colori, piante e una regola suoi: Ginestra in fiore, Incendio, Allagato, Infestato.
+- **Deciso da Davide**: nell'infestato raddoppia il premio di ogni attività; l'incendio brucia anche i mostri della squadra. Cosa vuol dire "bagnati" nell'allagato l'ha lasciato decidere a Claude.
+- Si annuncia all'inizio con da che parte è; si vede sulla mappa grande (M), e quando si è dentro c'è una targhetta sotto il radar, che lampeggia se il fuoco arriva.
+- **Misurato** con la partita automatica (circa 50 secondi di gioco alla prima roccaforte, pochi casi: è un'indicazione). Il fuoco fa cadere da solo 72 e 124 nemici, fra un terzo e il 40% dei battuti; il domatore si scotta 5-8 volte, i mostri 3-25. Una sola prova per gli altri due: l'acqua passa da 247 a 307 battuti, i fiori ridanno 16 Focus.
+- All'inizio il fuoco toglieva 8 ai nemici: portato a 4 (nella stessa partita, da 109 a 72 caduti).
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
+- **Prove**: gruppi nuovi `quarter_bloom` (13), `quarter_fire` (14), `quarter_flood` (7), `quarter_infested` (10), foto 80-83; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, reazioni, tecniche delle linee, reclutamento, gemme, evocazioni e una partita automatica normale.
+- Aperto: il giudizio di Davide (il fuoco regala troppo? dà fastidio? i 200 nemici in più della ginestra valgono i fiori?). Poi il prossimo pezzo della prova 3.

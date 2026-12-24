@@ -48,6 +48,10 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm.gd" id="s_storm"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm_view.gd" id="s_storm_view"]
 [ext_resource type="Shader" path="res://shaders/moor_rain.gdshader" id="rain_shader"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter.gd" id="s_quarter"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/sounds/attack_fire.tres" id="burn"]
+[ext_resource type="Resource" path="res://data/sounds/moor_fire.tres" id="fire_near"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
 [ext_resource type="Shader" path="res://shaders/moor_fog.gdshader" id="fog_shader"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
@@ -303,6 +307,13 @@ rain_shader = ExtResource("rain_shader")
 script = ExtResource("s_fog_view")
 terrain = ExtResource("moor")
 fog_shader = ExtResource("fog_shader")
+
+[node name="ZonesQuarter" type="Node" parent="."]
+script = ExtResource("s_quarter")
+config = ExtResource("zones")
+element = ExtResource("fire")
+burn_sound = ExtResource("burn")
+near_sound = ExtResource("fire_near")
 
 [node name="DuelGate" parent="."]
 back_scene = "res://scenes/tests/test_zones_spike.tscn"
@@ -978,6 +989,26 @@ terrain = ExtResource("moor")
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesStormView" method="on_sim_speed_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesStormView" method="on_tamer_position_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesStormView" method="on_choosing_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesQuarter" method="on_run_drawn"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesQuarter" method="on_squad_chosen"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesQuarter" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesQuarter" method="on_tamer_position_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="ZonesQuarter" method="on_monster_positions_changed"]
+[connection signal="burrow_changed" from="Squad" to="ZonesQuarter" method="on_burrow_changed"]
+[connection signal="field_changed" from="Reserve" to="ZonesQuarter" method="on_field_changed"]
+[connection signal="run_ended" from="RunSystem" to="ZonesQuarter" method="on_run_ended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesQuarter" method="on_boss_requested"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesQuarter" method="on_arena_entered"]
+[connection signal="flames_moved" from="ZonesQuarter" to="Moor" method="on_flames_moved"]
+[connection signal="flames_burnt" from="ZonesQuarter" to="Horde" method="on_flames_burnt"]
+[connection signal="tamer_struck" from="ZonesQuarter" to="Tamer" method="take_damage"]
+[connection signal="monster_struck" from="ZonesQuarter" to="MonsterHealth" method="on_monster_struck"]
+[connection signal="inside_changed" from="ZonesQuarter" to="ZonesHud" method="on_quarter_inside_changed"]
+[connection signal="danger_changed" from="ZonesQuarter" to="ZonesHud" method="on_danger_changed"]
+[connection signal="told" from="ZonesQuarter" to="ZonesHud" method="on_told"]
+[connection signal="sound_wanted" from="ZonesQuarter" to="Sounds" method="play"]
+[connection signal="flower_wanted" from="Horde" to="Pickups" method="on_flower_wanted"]
+[connection signal="levels_shared" from="ZonesErrands" to="MonsterLevels" method="on_levels_shared"]
 [connection signal="fog_changed" from="ZonesEvents" to="ZonesWar" method="on_fog_changed"]
 [connection signal="fog_changed" from="ZonesEvents" to="ZonesGuard" method="on_fog_changed"]
 [connection signal="fog_changed" from="ZonesEvents" to="Horde" method="on_fog_changed"]

@@ -91,6 +91,8 @@ func _ready() -> void:
 		material.set_shader_parameter(&"half_side", arena.size * 0.5)
 		material.set_shader_parameter(&"storm", Vector4.ZERO)
 		material.set_shader_parameter(&"storm_flash", 0.0)
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"quarter_kind", -1)
 	roof.top_radius = 0.0
 	roof.bottom_radius = 1.0
 	roof.height = 1.0
@@ -137,6 +139,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_lay_rocks()
 	_plant_banners()
 	_tell_places()
+	_tell_quarter()
 
 
 func _process(delta: float) -> void:
@@ -173,6 +176,34 @@ func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -
 ## Quanto è cambiata l'arena di una roccaforte: fin dove è arrivata l'onda (per le prove).
 func changed_reach(index: int) -> float:
 	return _spread.get(index, 0.0)
+
+
+## Da collegare al segnale flames_moved di ZonesQuarter (null = niente più fuoco).
+func on_flames_moved(fire: ZonesFire) -> void:
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"fire_lines", fire.lines if fire != null else Vector3.ONE * -1000.0)
+		if fire != null:
+			material.set_shader_parameter(&"fire_road", Vector4(fire.way.x, fire.way.y, fire.from, fire.length))
+			material.set_shader_parameter(&"fire_look", Vector2(fire.depth, fire.quarter.chance))
+
+
+# Il quarto che cambia: solo terra e piante.
+func _tell_quarter() -> void:
+	var quarter: ZonesQuarterData = config.quarter
+	if quarter == null:
+		return
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"quarter_kind", quarter.kind)
+		# Dove è il bordo della mappa il quarto non finisce.
+		var far: float = arena.size
+		material.set_shader_parameter(&"quarter_area", Vector4(quarter.area.position.x if quarter.area.position.x > -ZonesQuarterData.EDGE else -far, quarter.area.position.y if quarter.area.position.y > -ZonesQuarterData.EDGE else -far,
+				quarter.area.end.x if quarter.area.end.x < ZonesQuarterData.EDGE else far, quarter.area.end.y if quarter.area.end.y < ZonesQuarterData.EDGE else far))
+		material.set_shader_parameter(&"quarter_soil", quarter.soil)
+		material.set_shader_parameter(&"quarter_low", quarter.low)
+		material.set_shader_parameter(&"quarter_high", quarter.high)
+		material.set_shader_parameter(&"quarter_glow", quarter.glow)
+		material.set_shader_parameter(&"quarter_leaf_low", quarter.leaf_low)
+		material.set_shader_parameter(&"quarter_leaf_high", quarter.leaf_high)
 
 
 ## Da collegare al segnale storm_moved di ZonesStorm: l'ombra delle nuvole.
