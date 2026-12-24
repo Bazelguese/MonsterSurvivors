@@ -4333,3 +4333,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: gruppo nuovo `relics` (48), `test_duel_relics` (53), `test_duel_hud -- --only=relics` (282), foto 44 e 45; rilanciati gli altri gruppi della brughiera e le prove di duello, camera, HUD e raffica.
 - **Una prova ballerina**: nel gruppo `war`, "entrati, attaccano" chiede più di 60 nemici vicini e ne trova 58-75 secondo il lancio: fallita una volta su undici. Senza queste modifiche 68-81 in sei lanci. Senza cimeli i conti dell'orda sono gli stessi di prima, quindi sembra il caso del combattimento; la soglia non è stata toccata.
 - Aperto: il giudizio di Davide, gli fps sul suo PC. Tutti i numeri sono segnaposto (`RELICS` in `tools/moor_data.py`).
+
+## 2026-12-24 — La brughiera, prova 2, pezzo 6 (C6): gli eventi a sorpresa
+
+- Chiesto da Davide ("Comincia gli eventi"). Un evento per atto, annunciato prima, con freccia, premio, prezzo e secondi a destra. Uno alla volta: aspettano guardiani, patti e scene.
+- **Raduno (5:00)**: 80 della stessa linea; mandati a terra 20, si fa il patto con uno già allo stadio 2. **La caccia (10:00)**: un guardiano esce e insegue; battuto, metà del suo esercito si disperde e per 60 secondi la roccaforte si libera senza guardiano. **La grande carica (15:00)**: un minuto in sella a slancio pieno in un campo aperto, 300 da travolgere (180 senza branco); riuscita, gli eserciti si dimezzano, o il gigante parte con 3 tacche se sono già tutti battuti.
+- Deciso da Davide: i 60 secondi e "solo senza guardiano", i 300 in un minuto, il gigante ferito. Le scelte di Claude sono in `docs/superpowers/plans/2026-12-24-brughiera-c6.md`.
+- **F10 fa arrivare subito il prossimo evento** (prova).
+- **Trovato provando e corretto**: nella carica, coi nemici tutti insieme, 300 si facevano in circa dieci secondi: ora arrivano a ondate. Il raduno poteva essere di un mostro già in squadra: ora è sempre di una linea che la squadra non ha.
+- **Partite automatiche** (sei, con gli eventi anticipati: prima di quando arriverebbero, quindi con una squadra meno cresciuta; in cinque il bot ci va, in una li ignora): nessun errore. Raduno sciolto 5 volte su 5 in 6-13 secondi; caccia vinta 3 su 3, in 15-34 secondi da quando il guardiano arriva; carica riuscita 3 su 3, con l'obiettivo raggiunto dopo 34-41 secondi. Il bot non misura quanto è difficile per una persona. **Non è successo in nessuna** che una roccaforte svuotata dalla caccia si liberasse nei 60 secondi: è provato solo dai controlli.
+- **Prove**: gruppi nuovi `events` (23), `events_hunt` (22), `events_charge` (25) e foto 46-49; rilanciati tutti gli altri gruppi della brughiera, `test_burst_exit` (37) e `test_evolution_screen` (27).
+- Aperto: il giudizio di Davide; il raduno sembra facile per quello che dà; gli fps sul suo PC, soprattutto nella carica. Tutti i numeri sono segnaposto (`EVENTS` in `tools/moor_data.py`, gruppo "Eventi" di `zones_config.gd`).

@@ -1865,9 +1865,10 @@ func _event_shots() -> void:
 		await _shot("eventi_7_carica")
 		await _frames(110)
 		await _shot("eventi_8_carica")
-		await _frames(500)
+		_events.current().count = 290
+		_horde._host_count = 290
 		_look(Vector2.DOWN)
-		await _frames(150)
+		await _frames(200)
 		await _shot("eventi_9_carica")
 		Input.action_release(&"move_up")
 	else:
