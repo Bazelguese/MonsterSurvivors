@@ -62,6 +62,8 @@ var _lost: Dictionary[int, int] = {}
 # Le bande che scappano (vero = ognuno per conto suo), e l'élite guardiano di chi è.
 var _fleeing: Dictionary[int, bool] = {}
 var _guardians: Dictionary[int, int] = {}
+# Quanto corre chi scappa, se la sua banda ha un passo suo (i ladri).
+var _paces: Dictionary[int, float] = {}
 # L'élite vagante di che attività è, dove sta il suo gruppo, e se combatte.
 var _roamers: Dictionary[int, int] = {}
 var _roam_at: Dictionary[int, Vector2] = {}
@@ -219,6 +221,49 @@ func on_band_scattered(band: int) -> void:
 	_fleeing[band] = true
 
 
+## Da ZonesWar: questa banda sta dietro al suo centro a questo passo, senza combattere (i ladri).
+func on_band_hurried(band: int, speed: float) -> void:
+	_paces[band] = speed
+	_fleeing[band] = false
+	for i: int in _count:
+		if _band[i] == band:
+			_scare(i)
+
+
+## Luna rossa: chi è in piedi cresce allo stadio 2 della sua linea, con la stessa parte di vita.
+## Chi arriva dopo nasce già così (ZonesWar).
+func on_moon_changed(active: bool) -> void:
+	if not active:
+		return
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _state[i] != STATE_NORMAL or _rise_left[i] > 0.0:
+			continue
+		var grown: int = _grown_kind(_type[i])
+		if grown < 0:
+			continue
+		var before: EnemyData = enemy_types[_type[i]]
+		var after: EnemyData = enemy_types[grown]
+		_hp[i] *= after.max_hp / before.max_hp
+		_radius[i] = after.radius
+		_speed[i] *= after.move_speed / before.move_speed
+		_attack_damage[i] *= after.attack_damage / maxf(before.attack_damage, 0.001)
+		_attack_interval[i] = after.attack_interval
+		_attack_windup[i] = after.attack_windup
+		_type[i] = grown
+		_flash_left[i] = _flash_seconds
+		_write_look(i)
+
+
+# La specie di stadio 2 della stessa creatura (-1 = non c'è, o lo è già).
+func _grown_kind(kind: int) -> int:
+	if enemy_types[kind].stage >= 2:
+		return -1
+	for other: int in _stage_two_kinds:
+		if enemy_types[other].monster == enemy_types[kind].monster:
+			return other
+	return -1
+
+
 ## Da collegare al segnale guardian_wanted di ZonesGuard: un élite nel mezzo della
 ## sua roccaforte. La vita massima è della specie: ogni guardiano ha la sua.
 func on_guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float) -> void:
@@ -296,7 +341,7 @@ func on_stone_woken(at: Vector2, radius: float, element: TypeData, attack: Attac
 
 # Scappa: corre forte e non fa più male a nessuno.
 func _scare(i: int) -> void:
-	_speed[i] = zones.flee_speed * CATCH_UP
+	_speed[i] = _paces.get(_band[i], zones.flee_speed) * CATCH_UP
 	_muddy[i] = 0
 	_attack_damage[i] = 0.0
 
@@ -566,6 +611,12 @@ func _guide_hunter(i: int, home: int) -> void:
 
 func on_relics_changed(owned: Array[RelicData]) -> void:
 	_relics = owned
+	if not _has(RelicData.Kind.GLASS):
+		# Perso (dato, o rubato): niente seconda volta.
+		_double = false
+		_again.clear()
+	if not _has(RelicData.Kind.SEED):
+		_seeds.clear()
 
 
 ## Vetro di fulmine: la prossima reazione scoppia due volte.

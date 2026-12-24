@@ -79,6 +79,15 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 
 **La grande carica** è il momento forte della partita *(confermato da Davide il 2026-12-22)*, quella da fare meglio di tutte: se ne funziona una sola, deve essere questa. Usa cose che ci sono già (creature evocate, camera della raffica, musica che si accende a strati). Se non si è salvato nessun branco si carica solo con la squadra, e i nemici sono 300: ne bastano 180 *(numero di Claude)*.
 
+**Come sono fatti i cinque della prova 2b** *(costruiti il 2026-12-24; dove il progetto non diceva un numero l'ha scelto Claude, da confermare)*
+
+- **Quale esce:** ogni atto ha il suo mazzo, mescolato dal codice, e ne esce uno solo. Quindi la grande carica non c'è in tutte le partite: può uscire la Luna rossa al suo posto.
+- **Il viandante:** sta su un sentiero. Si preme E, si sceglie quale cimelio dare (Esc = ci ripenso) e poi uno fra tre.
+- **Filone aperto:** vale 3 livelli a tutta la squadra e scende a zero in 40 secondi. Battuti 50 su 60, si prende quello che resta.
+- **I ladri:** sono 24, corrono un po' più di chi va a piedi e non fanno male. Vanno battuti 16.
+- **Assalto:** esce metà dell'esercito più vicino. Vanno battuti 200 in 75 secondi. Chi si allontana di 70 passi li fa rientrare.
+- **Luna rossa:** vanno battuti 200 in un minuto per avere l'All-Out pieno nel duello. L'esperienza doppia vale comunque.
+
 ## 4. Le vene: il boss perde un'arma
 
 Prima ogni vena toglieva l'8% di vita. Ora ognuna toglie una cosa che nel duello si sente. In ogni partita ce ne sono due, diverse, e si vede quali sono.

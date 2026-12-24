@@ -1,9 +1,9 @@
 class_name ZonesEventData
 extends Resource
-## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzo C6). I file sono in
-## data/zones_spike/event_*.tres; ZonesDraw ne sceglie uno per atto, le regole sono in ZonesEvents.
+## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
+## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
@@ -30,7 +30,13 @@ enum Kind { RALLY, HUNT, CHARGE }
 @export var line: EnemyData
 
 
-## Il simbolo: tre teste vicine, un occhio, tre punte in fila.
+## Se c'è un posto dove andare (gli altri vengono dal domatore, o sono dappertutto).
+func has_place() -> bool:
+	return not kind in [Kind.HUNT, Kind.ASSAULT, Kind.MOON]
+
+
+## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
+## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -47,6 +53,28 @@ func _parts() -> Array[PackedVector2Array]:
 		Kind.CHARGE:
 			for x: float in [-0.36, 0.0, 0.36]:
 				parts.append(PackedVector2Array([Vector2(x + 0.18, 0.0), Vector2(x - 0.14, -0.42), Vector2(x - 0.24, -0.42), Vector2(x - 0.04, 0.0), Vector2(x - 0.24, 0.42), Vector2(x - 0.14, 0.42)]))
+		Kind.TRADER:
+			parts.append(PackedVector2Array([Vector2(-0.5, 0.44), Vector2(0.36, -0.42), Vector2(0.46, -0.32), Vector2(-0.4, 0.54)]))
+			parts.append(_disc(Vector2(0.2, 0.08), Vector2(0.27, 0.31)))
+		Kind.GUSHER:
+			parts.append(PackedVector2Array([Vector2(-0.1, 0.4), Vector2(-0.08, -0.5), Vector2(0.08, -0.5), Vector2(0.1, 0.4)]))
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.14, 0.4), Vector2(side * 0.2, -0.14), Vector2(side * 0.42, -0.3), Vector2(side * 0.32, 0.02), Vector2(side * 0.28, 0.4)]))
+			parts.append(PackedVector2Array([Vector2(-0.48, 0.42), Vector2(0.48, 0.42), Vector2(0.4, 0.54), Vector2(-0.4, 0.54)]))
+		Kind.THIEVES:
+			for x: float in [-0.36, -0.12, 0.12, 0.36]:
+				parts.append(PackedVector2Array([Vector2(x - 0.09, 0.02), Vector2(x * 1.12 - 0.05, -0.44), Vector2(x * 1.12 + 0.05, -0.44), Vector2(x + 0.09, 0.02)]))
+			parts.append(PackedVector2Array([Vector2(-0.46, 0.08), Vector2(0.46, 0.08), Vector2(0.3, 0.5), Vector2(-0.3, 0.5)]))
+		Kind.ASSAULT:
+			for side: float in [-1.0, 1.0]:
+				parts.append(PackedVector2Array([Vector2(side * 0.08, 0.0), Vector2(side * 0.36, -0.32), Vector2(side * 0.36, -0.13), Vector2(side * 0.56, -0.13), Vector2(side * 0.56, 0.13), Vector2(side * 0.36, 0.13), Vector2(side * 0.36, 0.32)]))
+		Kind.MOON:
+			var crescent: PackedVector2Array = PackedVector2Array()
+			for n: int in 15:
+				crescent.append(Vector2(0.1, 0.0) + Vector2.from_angle(deg_to_rad(55.0 + 250.0 * n / 14.0)) * 0.5)
+			for n: int in 13:
+				crescent.append(Vector2(0.26, 0.0) + Vector2.from_angle(deg_to_rad(285.0 - 210.0 * n / 12.0)) * 0.4)
+			parts.append(crescent)
 	return parts
 
 

@@ -1,4 +1,4 @@
-# Disegna i 14 cimeli della brughiera (docs/PIANO_ZONE.md, sezione 3) in art/moor/relics/:
+# Disegna il viandante (art/moor/trader.png) e i 14 cimeli della brughiera (docs/PIANO_ZONE.md, sezione 3) in art/moor/relics/:
 # figure piene a toni piatti con luce da sinistra e contorno scuro, 256 px.
 # Dalla radice: python3 tools/moor_relics.py
 from PIL import Image, ImageDraw, ImageFilter
@@ -138,7 +138,28 @@ def horn(p):
     p.line([(48, 76), (110, 34), (178, 122)], 5, (206, 84, 74, 255))
 
 
+def trader(p):
+    """Incappucciato, lo zaino pieno sulle spalle, il bastone con la lanterna: guarda a sinistra."""
+    robe, light, dark, trim = (92, 70, 118, 255), (132, 106, 160, 255), (58, 44, 82, 255), (226, 150, 74, 255)
+    # Lo zaino, più alto della testa: coperta arrotolata, pentola, un rotolo di carta.
+    p.poly([(136, 70), (206, 62), (226, 104), (222, 178), (150, 186), (134, 130)], WOOD); p.poly([(136, 70), (160, 67), (162, 180), (150, 186), (134, 130)], WOOD_L)
+    p.oval(172, 58, 48, 17, (196, 74, 66, 255)); p.oval(172, 54, 44, 9, (232, 116, 92, 255)); p.oval(218, 58, 9, 15, (150, 48, 52, 255))
+    p.line([(196, 60), (214, 18)], 13, (236, 222, 184, 255)); p.oval(214, 18, 8, 8, (190, 168, 124, 255))
+    p.oval(220, 142, 17, 17, (112, 120, 136, 255)); p.oval(216, 138, 10, 10, (168, 176, 190, 255)); p.box(166, 116, 198, 146, WOOD_D, 5); p.box(176, 126, 188, 136, GOLD, 2)
+    # La veste, larga in basso, con l'orlo chiaro.
+    p.poly([(94, 92), (150, 92), (176, 170), (190, 236), (62, 236), (74, 170)], robe); p.poly([(94, 92), (112, 92), (98, 172), (92, 236), (62, 236), (74, 170)], light)
+    p.poly([(150, 92), (176, 170), (190, 236), (158, 236), (150, 170), (134, 100)], dark); p.poly([(63, 226), (188, 226), (190, 240), (60, 240)], trim)
+    p.poly([(78, 158), (174, 158), (177, 170), (75, 170)], trim); p.box(114, 154, 130, 175, GOLD_L, 3)
+    # Il cappuccio a punta, il viso nell'ombra con due occhi chiari.
+    p.poly([(84, 100), (80, 62), (102, 28), (150, 8), (142, 34), (156, 66), (156, 104), (120, 114)], robe); p.poly([(84, 100), (80, 62), (102, 28), (150, 8), (118, 40), (104, 104)], light)
+    p.oval(106, 74, 25, 28, trim); p.oval(104, 75, 20, 23, (30, 22, 46, 255)); p.oval(96, 74, 4.5, 6.5, (255, 232, 150, 255)); p.oval(113, 74, 4.5, 6.5, (255, 232, 150, 255))
+    # Il bastone col braccio, e la lanterna accesa.
+    p.line([(48, 240), (42, 60), (30, 44)], 10, WOOD_D); p.poly([(98, 116), (112, 140), (58, 152), (40, 146), (42, 132), (62, 132)], light); p.oval(46, 139, 11, 11, (236, 186, 146, 255))
+    p.line([(30, 44), (22, 54)], 5, WOOD_D); p.box(8, 56, 36, 62, (70, 62, 80, 255), 2); p.box(11, 62, 33, 92, (255, 206, 96, 255), 4); p.box(16, 68, 27, 88, (255, 246, 206, 255), 4); p.box(8, 92, 36, 98, (70, 62, 80, 255), 2)
+
+
 os.makedirs("art/moor/relics", exist_ok=True)
+pad = Pad(); trader(pad); pad.save("../trader")
 sheet = Image.new("RGBA", (7 * N, 2 * N), (58, 66, 84, 255))
 for k, make in enumerate((hourglass, comet, strings, mortar, glass, seed, whistle, chair, bell, saddle, staff, boots, banner, horn)):
     pad = Pad(); make(pad); pad.save(make.__name__)

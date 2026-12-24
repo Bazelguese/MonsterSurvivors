@@ -181,8 +181,9 @@ func _obstacles(called: String, count: int, monsters: Array[MonsterData]) -> Arr
 	return found
 
 
-# Un evento per atto, anche questi con un caso loro. Il raduno è di una linea che la
-# squadra non ha, e se si può nemmeno le roccaforti.
+# Gli eventi, atto per atto, ogni mazzo mescolato con un caso suo: uscirà il primo che ha
+# senso (ZonesEvents). Il raduno è di una linea che la squadra non ha, e se si può nemmeno
+# le roccaforti.
 func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[MonsterData]) -> Array[ZonesEventData]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (drawn.code + " eventi").hash()
@@ -195,11 +196,11 @@ func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[Mo
 	var found: Array[ZonesEventData] = []
 	for act: int in config.event_times.size():
 		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act)
-		if deck.is_empty():
-			continue
-		var event: ZonesEventData = deck[rng.randi() % deck.size()].duplicate()
-		event.line = lines[rng.randi() % lines.size()]
-		found.append(event)
+		_shuffle(deck, rng)
+		for kind: ZonesEventData in deck:
+			var event: ZonesEventData = kind.duplicate()
+			event.line = lines[rng.randi() % lines.size()]
+			found.append(event)
 	return found
 
 

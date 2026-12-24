@@ -59,6 +59,7 @@ const RELIC_DOWN: float = 100.0
 const RELIC_WIDTH: float = 430.0
 const RELIC_ROW: float = 104.0
 const RELIC_ICON: float = 68.0
+const OFF_COLOR: Color = Color(0.36, 0.36, 0.4, 0.8)
 
 
 class Sheet extends Control:
@@ -72,6 +73,7 @@ class Sheet extends Control:
 const LAIR_BANNER: float = 12.0
 
 var _relics: Array[RelicData] = []
+var _dimmed: Array[RelicData] = []
 var _sheet: Sheet
 var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
@@ -145,6 +147,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func on_relics_changed(owned: Array[RelicData]) -> void:
 	_relics = owned
+
+
+## I cimeli presi dai ladri: ancora sulla mappa, ma grigi.
+func on_relics_dimmed(lost: Array[RelicData]) -> void:
+	_dimmed = lost
 
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
@@ -662,15 +669,17 @@ func _draw_map(canvas: Control) -> void:
 
 # Dall'altro lato: i cimeli presi, con quello che fanno.
 func _draw_relics(canvas: Control, from: Vector2) -> void:
-	if _relics.is_empty():
+	var all: Array[RelicData] = _relics + _dimmed
+	if all.is_empty():
 		return
-	canvas.draw_rect(Rect2(from, Vector2(RELIC_WIDTH, 56.0 + _relics.size() * RELIC_ROW)), Color(0.05, 0.07, 0.08, 0.86))
+	canvas.draw_rect(Rect2(from, Vector2(RELIC_WIDTH, 56.0 + all.size() * RELIC_ROW)), Color(0.05, 0.07, 0.08, 0.86))
 	small(canvas, from + Vector2(20.0, 36.0), "Cimeli", 26, ElectricUi.style().white, 0.0)
-	for n: int in _relics.size():
+	for n: int in all.size():
 		var at: Vector2 = from + Vector2(14.0, 52.0 + n * RELIC_ROW)
-		canvas.draw_texture_rect(_relics[n].picture, Rect2(at + Vector2(0.0, 8.0), Vector2.ONE * RELIC_ICON), false)
-		small(canvas, at + Vector2(RELIC_ICON + 12.0, 26.0), _relics[n].display_name, 23, _relics[n].color.lightened(0.35), 0.0)
-		canvas.draw_multiline_string(ElectricUi.small_font(), at + Vector2(RELIC_ICON + 12.0, 49.0), _relics[n].sentence, HORIZONTAL_ALIGNMENT_LEFT, RELIC_WIDTH - RELIC_ICON - 40.0, 17, 4, ElectricUi.style().white)
+		var is_off: bool = n >= _relics.size()
+		canvas.draw_texture_rect(all[n].picture, Rect2(at + Vector2(0.0, 8.0), Vector2.ONE * RELIC_ICON), false, OFF_COLOR if is_off else Color.WHITE)
+		small(canvas, at + Vector2(RELIC_ICON + 12.0, 26.0), all[n].display_name, 23, Color(0.6, 0.6, 0.62) if is_off else all[n].color.lightened(0.35), 0.0)
+		canvas.draw_multiline_string(ElectricUi.small_font(), at + Vector2(RELIC_ICON + 12.0, 49.0), "Rubato: torna alla prossima roccaforte libera" if is_off else all[n].sentence, HORIZONTAL_ALIGNMENT_LEFT, RELIC_WIDTH - RELIC_ICON - 40.0, 17, 4, ElectricUi.style().white)
 
 
 # Accanto alla mappa: che cos'è ogni simbolo, cosa dà, quante ne restano.

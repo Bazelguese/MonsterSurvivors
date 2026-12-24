@@ -8,7 +8,13 @@ extends Node
 
 ## Mentre si sceglie il gioco è fermo.
 signal choice_changed(active: bool)
-signal relics_offered(offers: Array[RelicData], place: String)
+signal relics_offered(offers: Array[RelicData], from: String)
+## Il viandante: quale si dà fra quelli che si hanno; com'è finita; cosa hanno preso i ladri
+## (null = niente); quelli spenti, che si hanno ma non valgono.
+signal trade_offered(owned: Array[RelicData])
+signal trade_ended(how: ZonesEvents.Trade)
+signal relic_stolen(relic: RelicData)
+signal relics_dimmed(lost: Array[RelicData])
 ## Quelli presi, in ordine.
 signal relics_changed(owned: Array[RelicData])
 signal told(what: String, more: String, color: Color)
@@ -43,11 +49,19 @@ const STILL_SPEED: float = 0.4
 const LONGEST_STEP: float = 3.0
 ## Ogni quanta carica dell'All-Out si avvisa.
 const CHARGE_STEP: float = 0.5
+## Da dove viene un cimelio che non è di un guardiano.
+const TRADER: String = "Dal viandante"
+const THIEVES: String = "Dal sacco dei ladri"
 
 var owned: Array[RelicData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-# Le roccaforti il cui cimelio aspetta di essere scelto, e quello che si sta scegliendo.
-var _due: PackedInt32Array = PackedInt32Array()
+# Le scelte che aspettano, ognuna con da dove viene ("Bottino: ..."), e quella aperta.
+var _due: PackedStringArray = PackedStringArray()
+# Lo scambio col viandante è aperto; quello appena dato, che non torna fra i tre; quelli presi
+# dai ladri, spenti.
+var _trading: bool = false
+var _barred: RelicData
+var _lost: Array[RelicData] = []
 # Le roccaforti che hanno già dato il loro (il guardiano può cadere due volte: la caccia).
 var _given: Dictionary[int, bool] = {}
 var _wait: float = 0.0
@@ -85,7 +99,7 @@ var _wave_at: int = 0
 
 
 func _process(delta: float) -> void:
-	if not _due.is_empty() and _offers.is_empty() and not _over and not _choosing and not _scene:
+	if not _due.is_empty() and _offers.is_empty() and not _over and not _choosing and not _scene and not _trading:
 		_wait -= delta
 		if _wait <= 0.0:
 			_offer()
@@ -113,14 +127,14 @@ func _offer() -> void:
 		_due.remove_at(0)
 		return
 	choice_changed.emit(true)
-	relics_offered.emit(_offers, config.strongholds[_due[0]].display_name)
+	relics_offered.emit(_offers, _due[0])
 
 
 ## Le offerte di adesso: non prese, che possono servire, mai tutte della stessa famiglia.
 func pick() -> Array[RelicData]:
 	var bag: Array[RelicData] = []
 	for relic: RelicData in config.relics:
-		if not owned.has(relic) and can_serve(relic):
+		if not owned.has(relic) and not _lost.has(relic) and relic != _barred and can_serve(relic):
 			bag.append(relic)
 	for k: int in range(bag.size() - 1, 0, -1):
 		var other: int = _rng.randi() % (k + 1)
@@ -181,8 +195,93 @@ func on_relic_picked(index: int) -> void:
 	_offers = []
 	_due.remove_at(0)
 	_wait = config.relic_delay
+	_barred = null
 	choice_changed.emit(false)
 	take(relic)
+	if _trading:
+		_trading = false
+		trade_ended.emit(ZonesEvents.Trade.DONE)
+
+
+# --- Il viandante e i ladri ---------------------------------------------------------------
+
+## Dagli eventi: si apre lo scambio. Se non ha niente che serva, non si perde niente.
+func on_trade_wanted() -> void:
+	if _over or _choosing or owned.is_empty() or not _offers.is_empty():
+		return
+	if pick().is_empty():
+		trade_ended.emit(ZonesEvents.Trade.NOTHING)
+		return
+	_trading = true
+	choice_changed.emit(true)
+	trade_offered.emit(owned.duplicate())
+
+
+## Dalla schermata: quale si dà (-1 = ci si ripensa). Poi se ne sceglie un altro.
+func on_relic_given(index: int) -> void:
+	if not _trading:
+		return
+	if index < 0 or index >= owned.size():
+		_trading = false
+		choice_changed.emit(false)
+		trade_ended.emit(ZonesEvents.Trade.LEFT)
+		return
+	_barred = owned[index]
+	drop(_barred)
+	_due.insert(0, TRADER)
+	_offer()
+
+
+## Dagli eventi: i ladri ne prendono uno a caso.
+func on_theft_wanted() -> void:
+	if owned.is_empty():
+		relic_stolen.emit(null)
+		return
+	var relic: RelicData = owned[_rng.randi() % owned.size()]
+	_lost.append(relic)
+	drop(relic)
+	relics_dimmed.emit(_lost.duplicate())
+	relic_stolen.emit(relic)
+
+
+## Dagli eventi: ladri battuti. Il cimelio torna, e se ne sceglie un altro.
+func on_loot_won() -> void:
+	_find_lost()
+	_due.append(THIEVES)
+	_wait = config.relic_delay
+
+
+## Una roccaforte è libera: chi era spento torna a valere.
+func on_stronghold_freed(_index: int) -> void:
+	_find_lost()
+
+
+func _find_lost() -> void:
+	var back: Array[RelicData] = _lost
+	_lost = []
+	if back.is_empty():
+		return
+	relics_dimmed.emit(_lost.duplicate())
+	for relic: RelicData in back:
+		take(relic)
+
+
+## Un cimelio non c'è più: quello che cambiava torna com'era.
+func drop(relic: RelicData) -> void:
+	owned.erase(relic)
+	relics_changed.emit(owned.duplicate())
+	match relic.kind:
+		RelicData.Kind.HOURGLASS:
+			first_free_changed.emit(false)
+			regen_changed.emit(1.0)
+		RelicData.Kind.SADDLE:
+			rider_fights_changed.emit(false)
+		RelicData.Kind.STAFF:
+			_hasty = false
+			haste_changed.emit(1.0)
+		RelicData.Kind.CHAIR:
+			_bold = false
+			power_changed.emit(1.0)
 
 
 ## Il cimelio è preso: comincia a valere.
@@ -282,7 +381,7 @@ func on_guardian_settled(index: int) -> void:
 	if config.relics.is_empty() or _given.has(index):
 		return
 	_given[index] = true
-	_due.append(index)
+	_due.append("Bottino: %s" % config.strongholds[index].display_name)
 	_wait = config.relic_delay
 
 

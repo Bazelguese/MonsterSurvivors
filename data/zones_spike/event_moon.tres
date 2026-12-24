@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 7
+act = 2
+display_name = "Luna rossa"
+color = Color(1, 0.27, 0.32, 1)
+hint = "Battine 200"
+reward = "Il duello comincia con l'All-Out pieno"
+cost = "Passa"
+call_seconds = 20.0
+seconds = 60.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 1.0
+goal = 200

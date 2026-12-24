@@ -88,6 +88,8 @@ var _freed_goal: int = 99
 var _with_obstacles: bool = false
 var _with_events: bool = false
 var _event_every: float = -1.0
+var _event_only: int = -1
+var _deal_wait: float = 0.0
 var _event_count: int = 0
 
 
@@ -134,10 +136,14 @@ func _ready() -> void:
 			_with_events = true
 		elif arg.begins_with("--event-every="):
 			_event_every = arg.trim_prefix("--event-every=").to_float()
+		elif arg.begins_with("--event-only="):
+			_event_only = arg.trim_prefix("--event-only=").to_int()
 	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
 		if _event_every > 0.0:
 			for k: int in drawn.event_times.size():
-				drawn.event_times[k] = _event_every * (k + 1))
+				drawn.event_times[k] = _event_every * (k + 1)
+		if _event_only >= 0:
+			_same_event(drawn))
 	_events.event_shown.connect(func(show: ZonesEvents.Show) -> void:
 		if show != null and show.count / 50 > _event_count / 50:
 			_log("evento: %d a terra, restano %.0f s" % [show.count, show.left])
@@ -200,6 +206,7 @@ func _ready() -> void:
 		if active:
 			_choose_prize())
 	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
+	_relics.trade_offered.connect(func(owned: Array[RelicData]) -> void: _give_relic(owned))
 	_war.stronghold_freed.connect(_on_freed)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
@@ -345,14 +352,43 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		return _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	if show.event.kind == ZonesEventData.Kind.CHARGE and show.phase == ZonesEvents.Phase.RUNNING:
 		return show.at + Vector2.from_angle(show.left * 0.9) * (12.0 + 14.0 * absf(sin(show.left * 0.7)))
+	match show.event.kind:
+		ZonesEventData.Kind.MOON:
+			return usual
+		ZonesEventData.Kind.ASSAULT:
+			# Resta dov'è, girando in tondo.
+			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+		ZonesEventData.Kind.THIEVES:
+			if show.phase == ZonesEvents.Phase.CALLING:
+				return usual
+			if not show.robbed:
+				return _tamer_pos
+	_deal_wait -= delta
+	if _events._prompt and _deal_wait <= 0.0:
+		_deal_wait = 1.0
+		_tap(KEY_E)
 	if _tamer_pos.distance_to(show.at) > MOUNT_FROM and _ride.mounted() < 0:
 		_mount_wait -= delta
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
 			_tap(KEY_1)
-	if show.event.kind == ZonesEventData.Kind.RALLY and _tamer_pos.distance_to(show.at) < 14.0:
+	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
+
+
+# Con --event-only=N: sempre lo stesso evento, per misurarlo; chi vuole un cimelio ne ha due.
+func _same_event(drawn: ZonesConfig) -> void:
+	var one: ZonesEventData = drawn.events.filter(func(event: ZonesEventData) -> bool: return event.kind == _event_only)[0]
+	var same: Array[ZonesEventData] = []
+	for act: int in drawn.event_times.size():
+		var copy: ZonesEventData = one.duplicate()
+		copy.act = act
+		same.append(copy)
+	drawn.events = same
+	if _event_only in [ZonesEventData.Kind.TRADER, ZonesEventData.Kind.THIEVES]:
+		for n: int in 2:
+			_relics.take.call_deferred(drawn.relics[n])
 
 
 func _place(index: int) -> StrongholdData:
@@ -400,6 +436,15 @@ func _choose_relic(offers: Array[RelicData]) -> void:
 	while not _relics.offers().is_empty():
 		await _wait(PRIZE_SHOW_SECONDS)
 		if _relic_screen.is_open():
+			await _key(KEY_1)
+
+
+# Al viandante si dà il primo.
+func _give_relic(owned: Array[RelicData]) -> void:
+	_log("al viandante: %s" % owned[0].display_name)
+	while _relic_screen.is_giving():
+		await _wait(PRIZE_SHOW_SECONDS)
+		if _relic_screen.is_giving():
 			await _key(KEY_1)
 
 

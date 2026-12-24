@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 41, "relics": 48, "events": 23, "events_hunt": 22, "events_charge": 25, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 41, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -54,6 +54,7 @@ const MAX_STEP: float = 1.5
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
+@onready var _event_view: ZonesEventView = $Main/ZonesEventView
 @onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
 @onready var _obstacle_view: ZonesObstacleView = $Main/ZonesObstacleView
 @onready var _obstacle_hud: ZonesObstacleHud = $Main/ZonesObstacleHud
@@ -67,6 +68,7 @@ var _shots: String = ""
 var _part: int = 0
 var _checks: int = 0
 var _failures: int = 0
+var _heard: Array = []
 
 
 # Qui si parla d'altro: la squadra si sceglie intera, coi soliti tasti. Prima che la
@@ -99,11 +101,11 @@ func _run() -> void:
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
-	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53)) else OLD_PLACES
-	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and _part >= 46 and _part < 50)
-	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and _part >= 50)
+	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
+	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56))
+	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and _part >= 50 and _part < 56)
 	_draw.with_errands = _only in ["errands", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
-	_draw.with_relics = _only in ["relics", "events_hunt"] or (_only == "shots" and _part >= 44 and _part < 46)
+	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56))
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
@@ -1956,6 +1958,13 @@ func _relic_mark_checks() -> void:
 # Le cose speciali da guardare, un luogo per parte (24-30).
 # --- Gli eventi (C6) -------------------------------------------------------------------------
 
+func _event_of(kind: ZonesEventData.Kind) -> ZonesEventData:
+	for event: ZonesEventData in _config.events:
+		if event.kind == kind:
+			return event
+	return null
+
+
 # Parte subito l'evento di questo genere (come con F10).
 func _start_event(kind: ZonesEventData.Kind) -> void:
 	for k: int in _config.events.size():
@@ -1987,9 +1996,23 @@ func _events_checks() -> void:
 
 func _event_draw_checks() -> void:
 	var kinds: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.kind)
-	_check("tre eventi, uno per atto", kinds == [0, 1, 2] and _config.events.map(func(event: ZonesEventData) -> int: return event.act) == [0, 1, 2], str(kinds))
+	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
+	var all: Array = kinds.duplicate()
+	all.sort()
+	_check("otto eventi, tre mazzi: tre, tre e due", all == range(8) and acts == [0, 0, 0, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
-	_check("stesso codice, stesso raduno", again.events[0].line == _config.events[0].line, _config.events[0].line.display_name)
+	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
+	var firsts: Dictionary = {}
+	for n: int in 60:
+		var drawn: ZonesConfig = _draw.draw("MAZZ%02d" % n, _squad.monsters)
+		for k: int in [0, 3, 6]:
+			firsts[drawn.events[k].kind] = true
+	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 8, str(firsts.keys()))
+	# Qui si va avanti col raduno, poi la caccia.
+	for kind: ZonesEventData.Kind in [ZonesEventData.Kind.HUNT, ZonesEventData.Kind.RALLY]:
+		var first: ZonesEventData = _event_of(kind)
+		_config.events.erase(first)
+		_config.events.insert(0, first)
 	var clash: int = 0
 	for n: int in 60:
 		var drawn: ZonesConfig = _draw.draw("EVE%03d" % n, _squad.monsters)
@@ -2022,6 +2045,7 @@ func _event_clock_checks(told: PackedStringArray) -> void:
 	_check("fuori chiama il raduno, venti secondi prima", _events.phase() == ZonesEvents.Phase.CALLING and _events.current().event.kind == ZonesEventData.Kind.RALLY and _events.current().left > 19.0, "")
 	_check("dice da che parte e quanti sono", told.size() == 1 and told[0].begins_with("Raduno a "), str(told))
 	_check("le attività intanto non chiamano", _errands.calling() == -1, "")
+	_check("fatto il suo, quell'atto non ne chiama altri", _events.due() == null and _events._acted.has(0) and not _events._acted.has(1), "")
 	_check("si legge cosa fare, il premio e cosa costa", _event_hud.lines() == PackedStringArray(["Mandane a terra 20: 0 su 20", "Premio: Il patto con uno di loro, già allo stadio 2", "Se lo lasci: vanno a ingrossare un esercito"]), str(_event_hud.lines()))
 
 
@@ -2050,7 +2074,7 @@ func _rally_checks(told: PackedStringArray) -> void:
 	_check("a venti il raduno è sciolto", _events.phase() == ZonesEvents.Phase.IDLE and told.has("Raduno sciolto!"), str(told))
 	var lying: int = -1
 	for i: int in _horde._count:
-		if _horde._elite_id[i] >= 0:
+		if _horde._elite_id[i] == _events._captive and _events._captive >= 0:
 			lying = i
 	_check("uno resta a terra, allo stadio 2", lying >= 0 and _horde._elite_id[lying] == _events._captive and _horde.enemy_types[_horde._type[lying]].stage == 2 and _horde.enemy_types[_horde._type[lying]].monster == line.monster and _horde._defeat_left[lying] > 10.0, "")
 	_check("gli altri scappano", _war._host == null, "")
@@ -2160,7 +2184,7 @@ func _events_hunt_checks() -> void:
 		_guard.on_pact_declined(id)
 	await _frames(10)
 	_check("poi un minuto senza guardiano", _guard._empties.has(k) and _guard._empties[k] > 59.0 and _event_hud._empties.has(k), str(_guard._empties))
-	_check("il cimelio arriva subito, il premio no", _relics._due.has(k) or not _relics._offers.is_empty(), "")
+	_check("il cimelio arriva subito, il premio no", _relics._due.has("Bottino: %s" % _config.strongholds[k].display_name) or not _relics._offers.is_empty(), "")
 	await _close_relic()
 	_war.debug_set_army(k, floori(place.army * 0.2))
 	await _frames(5)
@@ -2168,7 +2192,7 @@ func _events_hunt_checks() -> void:
 	await _put(place.center + Vector2(6.0, 0.0))
 	await _frames(20)
 	_check("entrati, con pochi dentro è subito libera", _war.is_free(k) and _guardian() < 0 and _war._guardians == 0, "")
-	_check("si accende il premio, e nessun secondo cimelio", _prizes._states[k] == ZonesPrizes.State.LIT and not _relics._due.has(k) and _relics._offers.is_empty(), "")
+	_check("si accende il premio, e nessun secondo cimelio", _prizes._states[k] == ZonesPrizes.State.LIT and not _relics._due.has("Bottino: %s" % _config.strongholds[k].display_name) and _relics._offers.is_empty(), "")
 	# La terza: il tempo scade.
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.HUNT)
@@ -2225,6 +2249,388 @@ func _close_relic() -> void:
 	if not _relics._offers.is_empty():
 		_relics.on_relic_picked(0)
 	await _frames(10)
+
+
+# --- Gli altri cinque eventi (C9) -----------------------------------------------------------------
+
+func _listen() -> void:
+	_heard = []
+	_events.told.connect(func(what: String, _more: String, _color: Color) -> void: _heard.append(what))
+
+
+# Tanti del gruppo dell'evento cadono adesso, e l'orda se ne accorge.
+func _slay(count: int) -> void:
+	for i: int in _horde._count:
+		if count <= 0:
+			break
+		if _war._host != null and _horde._band[i] == _war._host.band and _horde._hp[i] > 0.0 and _horde._counted[i] == 0:
+			_wound_one(i)
+			count -= 1
+	await _frames(4)
+
+
+func _events_trader_checks() -> void:
+	_disarm()
+	_listen()
+	_relics._due.clear()
+	await _put(_config.start)
+	_take(RelicData.Kind.HOURGLASS)
+	_take(RelicData.Kind.SADDLE)
+	await _start_event(ZonesEventData.Kind.TRADER)
+	var show: ZonesEvents.Show = _events.current()
+	var at: Vector2 = show.at
+	var clear: float = INF
+	for place: StrongholdData in _config.places:
+		clear = minf(clear, place.depth(at))
+	var road: float = INF
+	for path: Vector4 in _config.paths:
+		road = minf(road, at.distance_to(Geometry2D.get_closest_point_to_segment(at, Vector2(path.x, path.y), Vector2(path.z, path.w))))
+	_check("il viandante è su un sentiero, fuori dai luoghi", road < 0.1 and clear > 5.0 and at.distance_to(_at()) > 40.0, "%.1f, %.0f, %.0f" % [road, clear, at.distance_to(_at())])
+	_check("dice da che parte", _heard.size() == 1 and (_heard[0] as String).begins_with("C'è un viandante a "), str(_heard))
+	_check("si vede già mentre chiama", _event_view._trader_on and _events.phase() == ZonesEvents.Phase.CALLING, "")
+	_check("da lontano niente tasto", not _events._prompt and _event_hud.lines()[0].begins_with("Raggiungilo a "), _event_hud.lines()[0])
+	await _put(at + Vector2(2.0, 0.0))
+	await _frames(6)
+	_check("da vicino si può parlargli", _events._prompt and _event_hud.lines()[0] == "Premi E per parlargli", "")
+	await _key(KEY_E)
+	await _frames(40)
+	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.ribbons().size() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	await _key(KEY_ESCAPE)
+	await _frames(6)
+	_check("Esc: ci si ripensa, e lui resta lì", not _relic_screen.is_open() and _relics.owned.size() == 2 and _events.phase() != ZonesEvents.Phase.IDLE and _time.sim_speed > 0.0, "")
+	await _key(KEY_E)
+	await _frames(40)
+	await _key(KEY_1)
+	await _frames(5)
+	_check("dato quello, se ne offrono altri tre", _relic_screen.is_open() and not _relic_screen.is_giving() and _relics.offers().size() == 3 and not _relics.offers().has(_relic(RelicData.Kind.HOURGLASS)) and not _relics.offers().has(_relic(RelicData.Kind.SADDLE)), "")
+	_check("la Clessidra data non vale più", not _time._first_free and _time._regen_share == 1.0 and not _relics.owns(RelicData.Kind.HOURGLASS), "")
+	var wanted: RelicData = _relics.offers()[0]
+	await _frames(40)
+	await _key(KEY_1)
+	await _frames(6)
+	_check("preso l'altro, il viandante ha finito", _relics.owned.size() == 2 and _relics.owned.has(wanted) and _events.phase() == ZonesEvents.Phase.IDLE and not _event_view._trader_on and _time.sim_speed > 0.0, "%s" % [_relics.owned.map(func(one: RelicData) -> String: return one.display_name)])
+	# Senza cimeli.
+	for one: RelicData in _relics.owned.duplicate():
+		_relics.drop(one)
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.TRADER)
+	_check("senza cimeli il premio è la cura", _event_hud.lines()[1] == "Premio: Non hai cimeli da dare: vi cura tutti", _event_hud.lines()[1])
+	await _put(_events.current().at + Vector2(2.0, 0.0))
+	await _frames(6)
+	_tamer.take_damage(20.0)
+	var hurt: int = _tamer.hp
+	await _key(KEY_E)
+	await _frames(6)
+	_check("e cura davvero", hurt < _tamer.data.max_hp and _tamer.hp == _tamer.data.max_hp and _heard.has("Tutti sani") and _events.phase() == ZonesEvents.Phase.IDLE, "%d" % hurt)
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.TRADER)
+	await _end_calling()
+	_check("finita la chiamata resta un altro minuto", _events.phase() == ZonesEvents.Phase.RUNNING and _events.current().left > 59.0, "")
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("poi se ne va, senza togliere niente", _events.phase() == ZonesEvents.Phase.IDLE and _heard.has("Il viandante se ne va"), "")
+
+
+# Quanti livelli ha in tutto la squadra, con le frazioni.
+func _all_levels() -> float:
+	var total: float = 0.0
+	for monster: int in _levels._level.size():
+		total += _levels.level_of(monster) + _levels._xp[monster] / _levels.needed_for(_levels.level_of(monster))
+	return total
+
+
+func _events_gusher_checks() -> void:
+	_disarm()
+	_listen()
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.GUSHER)
+	var show: ZonesEvents.Show = _events.current()
+	var at: Vector2 = show.at
+	_check("il filone vale tre livelli", _event_hud.lines()[1] == "Premio: 3 livelli a tutta la squadra", _event_hud.lines()[1])
+	await _put(at + Vector2(38.0, 0.0))
+	await _frames(20)
+	_check("attorno ce ne sono 60", _host_alive() == 60 and _events.phase() == ZonesEvents.Phase.CALLING, str(_host_alive()))
+	await _put(at + Vector2(12.0, 0.0))
+	await _frames(20)
+	_check("arrivati si apre, e attaccano", _events.phase() == ZonesEvents.Phase.RUNNING and _war._host.attacks and _heard.has("Il filone è aperto!"), "")
+	show.left = 20.0
+	await _frames(3)
+	_check("a metà tempo ne resta metà", absf(_events.gusher_left() - 1.5) < 0.02 and _event_hud.lines()[1] == "Premio: 1,5 livelli a tutta la squadra", _event_hud.lines()[1])
+	_check("e la colonna si è abbassata", _event_view._pillar.scale.y < 0.6 and _event_view._pillar.scale.y > 0.5, "%.2f" % _event_view._pillar.scale.y)
+	var before: float = _all_levels()
+	await _slay(49)
+	_check("con 49 non basta", _events.phase() == ZonesEvents.Phase.RUNNING and _events.current().count == 49, str(_events.current().count))
+	show.left = 20.0
+	await _slay(1)
+	var gained: float = (_all_levels() - before) / _levels._level.size()
+	_check("al cinquantesimo la squadra prende quello che resta", _events.phase() == ZonesEvents.Phase.IDLE and absf(gained - 1.5) < 0.05, "%.2f" % gained)
+	await _start_event(ZonesEventData.Kind.GUSHER)
+	await _end_calling()
+	_check("si apre anche se non ci si va", _events.phase() == ZonesEvents.Phase.RUNNING, "")
+	before = _all_levels()
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("e svuotato non dà niente", _events.phase() == ZonesEvents.Phase.IDLE and _all_levels() == before and _heard.has("Il filone si è svuotato"), "")
+	_check("dei suoi non resta nessun gruppo", _war._host == null, "")
+
+
+func _events_thieves_checks() -> void:
+	_disarm()
+	_listen()
+	_relics._due.clear()
+	await _put(_config.start)
+	var thieves: ZonesEventData = _event_of(ZonesEventData.Kind.THIEVES)
+	_check("senza cimeli i ladri non escono", _events.why_not(thieves) == "Non hai cimeli da rubare", _events.why_not(thieves))
+	_take(RelicData.Kind.HOURGLASS)
+	await _frames(3)
+	_check("con uno sì", _events.why_not(thieves) == "", "")
+	await _put(_config.lair + _config.lair.direction_to(_config.start) * 40.0)
+	_check("vicino alla tana no", _events.why_not(thieves) == "Sei troppo vicino alla tana", "")
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.THIEVES)
+	await _end_calling()
+	await _frames(6)
+	_check("sono 24, dalla parte della tana", _host_alive() == 24 and _war._host.center.distance_to(_at()) > 25.0, "%d a %.0f" % [_host_alive(), _war._host.center.distance_to(_at())])
+	var hp: int = _tamer.hp
+	await _until(func() -> bool: return _events.phase() == ZonesEvents.Phase.IDLE or _events.current().robbed)
+	await _frames(3)
+	_check("raggiungono il domatore e gli prendono il cimelio", _relics.owned.is_empty() and _events._stolen == _relic(RelicData.Kind.HOURGLASS), "")
+	_check("che non vale più, e sulla mappa è grigio", not _time._first_free and _hud._dimmed.size() == 1 and _hud._relics.is_empty(), "")
+	_check("non gli fanno male", _tamer.hp >= hp, "%d e %d" % [hp, _tamer.hp])
+	_check("si legge che scappano", _event_hud.lines()[0] == "Inseguili! Battine 16: 0 su 16", _event_hud.lines()[0])
+	var from: Vector2 = _war._host.center
+	await _frames(60)
+	var ran: float = from.distance_to(_war._host.center)
+	_check("corrono alla tana, più di chi va a piedi", ran > _tamer.data.move_speed and ran < 9.0 and _war._host.center.distance_to(_config.lair) < from.distance_to(_config.lair), "%.1f al secondo" % ran)
+	_check("e la freccia li segue", _events.current().at.distance_to(_war._host.center) < 0.5, "")
+	await _slay(16)
+	_check("battuti 16 il cimelio torna, e vale", _events.phase() == ZonesEvents.Phase.IDLE and _relics.owned.size() == 1 and _time._first_free and _hud._dimmed.is_empty(), str(_heard))
+	await _until(func() -> bool: return _relic_screen.is_open())
+	_check("e se ne sceglie un altro fra tre", _relics.offers().size() == 3 and not _relics.offers().has(_relic(RelicData.Kind.HOURGLASS)), "")
+	await _frames(40)
+	await _key(KEY_1)
+	await _frames(6)
+	_check("ora sono due", _relics.owned.size() == 2, "")
+	# Lasciati scappare.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.THIEVES)
+	await _end_calling()
+	await _until(func() -> bool: return _events.phase() == ZonesEvents.Phase.IDLE or _events.current().robbed)
+	var lost: RelicData = _events._stolen
+	_war._host.center = _config.lair + Vector2(3.0, 0.0)
+	await _until(func() -> bool: return _events.phase() == ZonesEvents.Phase.IDLE)
+	_check("arrivati alla tana, resta spento", _relics.owned.size() == 1 and _relics._lost == [lost] and _heard.has("Sono arrivati alla tana"), lost.display_name)
+	_check("e non può essere offerto", not _relics.pick().has(lost), "")
+	_war._free(0)
+	await _frames(5)
+	_check("con una roccaforte libera torna", _relics.owned.size() == 2 and _relics.owned.has(lost) and _relics._lost.is_empty(), "")
+
+
+func _events_assault_checks() -> void:
+	_disarm()
+	_listen()
+	await _put(_config.start)
+	var before: PackedInt32Array = _war._armies.duplicate()
+	await _start_event(ZonesEventData.Kind.ASSAULT)
+	var k: int = _events._target
+	var half: int = floori(before[k] * 0.5)
+	_check("metà dell'esercito più vicino esce", _war.army(k) == before[k] - half and _events.current().size == half, "%d di %d" % [half, before[k]])
+	_check("durante la chiamata non c'è ancora nessuno", _host_alive() == 0 and _events.phase() == ZonesEvents.Phase.CALLING and _event_hud.lines()[0] == "Preparati: arrivano da due lati", "")
+	await _end_calling()
+	await _frames(4)
+	var sides: Vector2i = Vector2i.ZERO
+	var axis: Vector2 = _at().direction_to(_config.strongholds[k].center)
+	var near: float = INF
+	for i: int in _horde._count:
+		if _horde._band[i] == _war._host.band:
+			sides += Vector2i(1, 0) if (_horde._pos[i] - _at()).dot(axis) > 0.0 else Vector2i(0, 1)
+			near = minf(near, _horde._pos[i].distance_to(_at()))
+	_check("arrivano da due lati opposti", sides == Vector2i(18, 18) and near > 24.0, "%s, %.0f" % [sides, near])
+	_check("e attaccano subito", _war._host.attacks and _event_view._ring_on, "")
+	await _frames(60 * 14)
+	_check("a ondate, mai più di 130 insieme", _host_alive() == 130, str(_host_alive()))
+	_check("si legge di restare nel cerchio", _event_hud.lines()[0] == "Resta nel cerchio: 0 su 200" and _event_view._ring_strength > 0.4, _event_hud.lines()[0])
+	await _slay(120)
+	await _frames(60 * 12)
+	_check("con 120 non basta, e ne arrivano altri", _events.phase() == ZonesEvents.Phase.RUNNING and _events.current().count == 120 and _host_alive() > 80, "%d, %d" % [_events.current().count, _host_alive()])
+	await _slay(80)
+	_check("battuti 200 la roccaforte resta mezza vuota", _events.phase() == ZonesEvents.Phase.IDLE and _heard.has("Assalto respinto!") and _war.army(k) == before[k] - half, str(_war.army(k)))
+	_check("gli altri si disperdono", _war._host == null, "")
+	# Via di corsa.
+	await _put(_config.start)
+	before = _war._armies.duplicate()
+	await _start_event(ZonesEventData.Kind.ASSAULT)
+	k = _events._target
+	await _end_calling()
+	await _frames(30)
+	await _slay(10)
+	await _put(_config.start + _config.start.direction_to(Vector2.ZERO) * 74.0)
+	await _frames(5)
+	_check("chi corre via li fa rientrare, stanchi", _events.phase() == ZonesEvents.Phase.IDLE and _war.army(k) == mini(before[k] - 10, ceili(before[k] * 0.75)), "%d di %d" % [_war.army(k), before[k]])
+	# Chi li tiene occupati quasi tutti e poi scappa.
+	await _put(_config.start)
+	before = _war._armies.duplicate()
+	await _start_event(ZonesEventData.Kind.ASSAULT)
+	k = _events._target
+	_check("se quello di prima è troppo piccolo ne esce un altro", before[k] >= 400, str(before[k]))
+	await _end_calling()
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("scaduto il tempo rientrano: un quarto in meno", _war.army(k) == ceili(before[k] * 0.75), "%d di %d" % [_war.army(k), before[k]])
+	await _start_event(ZonesEventData.Kind.ASSAULT)
+	k = _events._target
+	await _end_calling()
+	_war._free(k)
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("liberata nel frattempo, resta libera", _war.is_free(k) and _war.army(k) == 0, "")
+	for n: int in _war._armies.size():
+		_war.debug_set_army(n, 100)
+	_check("con gli eserciti piccoli non esce", _events.why_not(_event_of(ZonesEventData.Kind.ASSAULT)) == "Nessun esercito è abbastanza grande", "")
+
+
+func _events_moon_checks() -> void:
+	_disarm()
+	_listen()
+	var place: StrongholdData = _config.strongholds[0]
+	await _put(place.center + place.rim((_config.start - place.center).angle()) * 0.8)
+	await _frames(60)
+	_check("prima qualcuno è ancora piccolo", _small() > 20, "%d di %d" % [_small(), _living()])
+	await _start_event(ZonesEventData.Kind.MOON)
+	await _end_calling()
+	await _frames(5)
+	_check("con la luna rossa crescono quelli in campo", _small() == 0 and _living() > 30, "%d di %d" % [_small(), _living()])
+	await _frames(120)
+	_check("e chi arriva è già cresciuto", _small() == 0 and _war._stage_two() == 1.0, str(_small()))
+	_check("la luce è rossa", _event_view._veil.visible and _event_view._veil.color.g < 0.7, "")
+	# L'esperienza e la carica, coi conti veri.
+	var xp: float = _levels._xp[0]
+	var level: int = _levels.level_of(0)
+	_levels.on_enemies_defeated_by(PackedInt32Array([0]), [null], [null], PackedByteArray([0]), PackedByteArray([0]), PackedVector2Array([Vector2.ZERO]))
+	var gained: float = _levels._xp[0] - xp
+	_levels.on_xp_scaled(1.0)
+	xp = _levels._xp[0]
+	_levels.on_enemies_defeated_by(PackedInt32Array([0]), [null], [null], PackedByteArray([0]), PackedByteArray([0]), PackedVector2Array([Vector2.ZERO]))
+	var usual: float = _levels._xp[0] - xp
+	_levels.on_xp_scaled(2.0)
+	_check("esperienza doppia", usual > 0.0 and is_equal_approx(gained, usual * 2.0) and _levels.level_of(0) == level, "%.2f e %.2f" % [gained, usual])
+	_check("anche per il domatore, e la carica dell'All-Out", $Main/ProgressionSystem._xp_scale == 2.0 and _all_out._gain_scale == 2.0, "")
+	_all_out.charge = 0.0
+	_all_out._add_charge(10.0)
+	_check("dieci di carica diventano venti", is_equal_approx(_all_out.charge, 20.0), "%.1f" % _all_out.charge)
+	await _until_fallen(199)
+	_check("conta chi cade dappertutto", _events.current().count >= 199, str(_events.current().count))
+	await _until_fallen(200)
+	_check("a duecento il duello avrà l'All-Out pieno", _gate._all_out_gift and _gate.snapshot().all_out_charge == INF and _events.phase() == ZonesEvents.Phase.RUNNING, "")
+	_check("e si legge", _heard.has("All-Out pieno per il duello!") and _event_hud.lines()[0].begins_with("Fatto!"), _event_hud.lines()[0])
+	_events.current().left = 0.01
+	await _frames(120)
+	_check("tramontata, torna tutto come prima", _levels._xp_scale == 1.0 and _all_out._gain_scale == 1.0 and not _event_view._veil.visible and _war._stage_two() < 1.0, "")
+	_gate._all_out_gift = false
+	await _start_event(ZonesEventData.Kind.MOON)
+	await _end_calling()
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("ignorata passa, senza premio", not _gate._all_out_gift and _events.phase() == ZonesEvents.Phase.IDLE, "")
+	await _start_event(ZonesEventData.Kind.MOON)
+	await _end_calling()
+	_events.on_boss_requested(0.0)
+	await _frames(3)
+	_check("se arriva il boss la luna si spegne", _levels._xp_scale == 1.0 and not _war._moon, "")
+	_events._started = true
+	for n: int in _war._armies.size():
+		_war.debug_set_army(n, 0)
+	_check("con tutte libere non sorge", _events.why_not(_event_of(ZonesEventData.Kind.MOON)) == "Non ci sono più eserciti", "")
+
+
+# Quanti nemici comuni in campo sono ancora allo stadio 1.
+func _small() -> int:
+	var count: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._elite_id[i] < 0 and _horde._state[i] == Horde.STATE_NORMAL and _horde.enemy_types[_horde._type[i]].stage < 2:
+			count += 1
+	return count
+
+
+# Ne cadono, uno alla volta, finché l'evento ne conta tanti.
+func _until_fallen(wanted: int) -> void:
+	for n: int in 600:
+		if _events.current() == null or _events.current().count >= wanted:
+			return
+		for i: int in _horde._count:
+			if _horde._hp[i] > 0.0 and _horde._elite_id[i] < 0:
+				_wound_one(i)
+				break
+		await _frames(2)
+
+
+# Foto 56-60: una per evento.
+func _more_event_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	await _put(_config.start)
+	if _part == 56:
+		_take(RelicData.Kind.HOURGLASS)
+		_take(RelicData.Kind.SADDLE)
+		await _start_event(ZonesEventData.Kind.TRADER)
+		var at: Vector2 = _events.current().at
+		await _put(at + Vector2(1.0, 3.0))
+		_look(Vector2.UP)
+		await _frames(60)
+		await _still("eventi2_1_viandante")
+		await _key(KEY_E)
+		await _frames(60)
+		await _still("eventi2_2_quale_dai")
+		for one: RelicData in _config.relics.slice(5, 9):
+			_relics.owned.append(one)
+		_relic_screen.on_trade_offered(_relics.owned)
+		await _frames(60)
+		await _still("eventi2_3_tanti")
+	elif _part == 57:
+		await _start_event(ZonesEventData.Kind.GUSHER)
+		var at: Vector2 = _events.current().at
+		await _put(at + Vector2(0.0, 22.0))
+		_look(Vector2.UP)
+		await _frames(60)
+		await _still("eventi2_4_filone")
+		await _put(at + Vector2(0.0, 12.0))
+		await _frames(10)
+		_events.current().left = 16.0
+		await _frames(30)
+		await _still("eventi2_5_filone_basso")
+	elif _part == 58:
+		_take(RelicData.Kind.HOURGLASS)
+		_take(RelicData.Kind.SADDLE)
+		await _start_event(ZonesEventData.Kind.THIEVES)
+		_look(_at().direction_to(_config.lair))
+		await _end_calling()
+		await _frames(80)
+		await _still("eventi2_6_ladri")
+		await _until(func() -> bool: return _events.current().robbed)
+		await _frames(70)
+		await _still("eventi2_7_scappano")
+		await _key(KEY_M)
+		await _frames(20)
+		await _still("eventi2_8_mappa")
+	elif _part == 59:
+		await _start_event(ZonesEventData.Kind.ASSAULT)
+		_look(_at().direction_to(_events.current().at))
+		await _frames(20)
+		await _still("eventi2_9_assalto_chiama")
+		await _end_calling()
+		await _frames(260)
+		await _still("eventi2_10_assalto")
+		await _put(_events.current().at + _at().direction_to(_config.strongholds[_events._target].center) * 58.0)
+		await _frames(30)
+		await _still("eventi2_11_cerchio")
+	else:
+		var place: StrongholdData = _config.strongholds[0]
+		await _put(place.center + place.rim((_config.start - place.center).angle()) * 0.6)
+		_look(_at().direction_to(place.center))
+		await _start_event(ZonesEventData.Kind.MOON)
+		await _end_calling()
+		await _frames(140)
+		await _still("eventi2_12_luna")
 
 
 func _events_charge_checks() -> void:
@@ -2728,6 +3134,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 56:
+		await _more_event_shots()
+		return
 	if _part >= 50:
 		await _obstacle_shots()
 		return

@@ -61,6 +61,8 @@ var _clock: float = 0.0
 # questa raffica le cadute lungo i fili.
 var _queue_size: int = 0
 var _linked_charge: float = 0.0
+# Luna rossa: per quanto si moltiplica la carica.
+var _gain_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -122,6 +124,11 @@ func _refresh_squad() -> void:
 ## Da collegare al segnale charge_granted dei cimeli (mappa delle zone).
 func on_charge_granted(amount: float) -> void:
 	_add_charge(amount)
+
+
+## Da collegare al segnale xp_scaled degli eventi (mappa delle zone).
+func on_charge_scaled(factor: float) -> void:
+	_gain_scale = factor
 
 
 ## Da collegare al segnale base_damages_changed della squadra: il danno
@@ -247,7 +254,7 @@ func _add_charge(amount: float) -> void:
 	if _gather_left > 0.0:
 		return  # durante l'All-Out la carica non sale
 	var was_full: bool = charge >= config.charge_max
-	charge = minf(charge + amount, config.charge_max)
+	charge = minf(charge + amount * _gain_scale, config.charge_max)
 	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 	if not was_full and charge >= config.charge_max:
 		focus_granted.emit(config.focus_on_ready)

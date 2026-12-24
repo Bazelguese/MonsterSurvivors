@@ -1,7 +1,8 @@
 class_name ZonesEventHud
 extends CanvasLayer
-## Le scritte degli eventi (prova sulla brughiera, pezzo C6): a destra il riquadro con cosa fare,
-## premio, prezzo e tempo; la freccia; nella grande carica il numero grande in alto. Sotto,
+## Le scritte degli eventi (prova sulla brughiera, pezzi C6 e C9): a destra il riquadro con cosa fare,
+## premio, prezzo e tempo; la freccia; nella grande carica il numero grande in alto; il tasto
+## per parlare al viandante. Sotto,
 ## le roccaforti rimaste senza guardiano. Solo disegno: le regole sono di ZonesEvents.
 
 @export var config: ZonesConfig
@@ -21,6 +22,9 @@ const COUNT_SIZE: int = 104
 const TIME_BAR: Vector2 = Vector2(460.0, 10.0)
 const WON_COLOR: Color = Color(0.45, 0.92, 0.55)
 const PULSE_SECONDS: float = 0.18
+const TRADER_HEIGHT: float = 3.4
+## Il riquadro è storto: ogni riga più sotto è più corta di tanto.
+const LINE_SLANT: float = 17.0
 
 
 class Sheet:
@@ -41,6 +45,7 @@ var _focus: bool = false
 var _map_open: bool = false
 var _pulse: float = 0.0
 var _count: int = 0
+var _trader_near: bool = false
 
 
 func _ready() -> void:
@@ -69,6 +74,10 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	if now > _count:
 		_pulse = 1.0
 	_count = now
+
+
+func on_trader_prompt_changed(active: bool) -> void:
+	_trader_near = active
 
 
 func on_empties_changed(left: Dictionary[int, float]) -> void:
@@ -101,7 +110,7 @@ func on_map_toggled(is_open: bool) -> void:
 func lines() -> PackedStringArray:
 	if _show == null:
 		return PackedStringArray()
-	return PackedStringArray([_task(), "Premio: %s" % _show.reward, "Se lo lasci: %s" % _price()])
+	return PackedStringArray([_task(), "Premio: %s" % _reward(), "Se lo lasci: %s" % _price()])
 
 
 # --- Disegno ------------------------------------------------------------------------------
@@ -115,7 +124,29 @@ func _task() -> String:
 			if calling:
 				return "Arriva il guardiano di %s" % _show.place
 			return "Fermo: sei in casa sua" if _show.held else "Batti il guardiano di %s" % _show.place
+		ZonesEventData.Kind.TRADER:
+			return "Premi E per parlargli" if _trader_near else "Raggiungilo %s" % _show.side
+		ZonesEventData.Kind.GUSHER:
+			return "Raggiungilo %s" % _show.side if calling else "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal]
+		ZonesEventData.Kind.THIEVES:
+			if calling:
+				return "Arrivano: sono %d, e corrono" % _show.size
+			return ("Inseguili! Battine %d: %d su %d" if _show.robbed else "Fermali! Battine %d: %d su %d") % [_show.goal, _show.count, _show.goal]
+		ZonesEventData.Kind.ASSAULT:
+			return "Preparati: arrivano da due lati" if calling else "Resta nel cerchio: %d su %d" % [_show.count, _show.goal]
+		ZonesEventData.Kind.MOON:
+			if calling:
+				return "Preparati: ne andranno battuti %d" % _show.goal
+			return "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal] if _show.count < _show.goal else "Fatto! Esperienza ancora doppia"
 	return "Raggiungi il campo %s" % _show.side
+
+
+func _reward() -> String:
+	if _show.event.kind == ZonesEventData.Kind.GUSHER:
+		var left: float = config.gusher_levels * (_show.left / _show.total if _show.phase == ZonesEvents.Phase.RUNNING else 1.0)
+		var text: String = ZonesEvents.levels_text(left)
+		return "%s a tutta la squadra" % (text.left(1).to_lower() + text.substr(1))
+	return _show.reward
 
 
 func _price() -> String:
@@ -132,7 +163,7 @@ func _draw_on(canvas: Control) -> void:
 		return
 	var top: float = PANEL_AT.y
 	if _show != null:
-		if _show.event.kind == ZonesEventData.Kind.CHARGE and _show.phase == ZonesEvents.Phase.RUNNING:
+		if _show.phase == ZonesEvents.Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.CHARGE:
 			_draw_charge(canvas)
 		else:
 			_draw_panel(canvas, top)
@@ -154,7 +185,7 @@ func _draw_panel(canvas: Control, top: float) -> void:
 	_bar(canvas, Rect2(rect.position + Vector2(26.0, 66.0), Vector2(rect.size.x - 56.0, 8.0)), _show.left / _show.total, event.color)
 	var texts: PackedStringArray = lines()
 	for n: int in texts.size():
-		var size: int = ElectricUi.fit(ElectricUi.small_font(), texts[n], 25 if n == 0 else 21, rect.size.x - PAD * 2.0 - 14.0)
+		var size: int = ElectricUi.fit(ElectricUi.small_font(), texts[n], 25 if n == 0 else 21, rect.size.x - PAD * 2.0 - 14.0 - n * LINE_SLANT)
 		ZonesHud.small(canvas, rect.position + Vector2(PAD - n * 3.0, 102.0 + n * 30.0), texts[n], size, [white, event.color.lightened(0.6), Color(1.0, 0.75, 0.6)][n], 0.0)
 
 
@@ -176,16 +207,27 @@ func _bar(canvas: Control, rect: Rect2, share: float, color: Color) -> void:
 
 # La freccia verso il posto; da vicino il simbolo sopra. Il guardiano a caccia viene da sé.
 func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
-	if _show.event.kind == ZonesEventData.Kind.HUNT:
+	var stealing: bool = _show.event.kind == ZonesEventData.Kind.THIEVES
+	if not _show.event.has_place() or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
 	if _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, _show.at, _show.event.color)
+	if _trader_near:
+		_draw_trader(canvas, camera)
+		return
 	var at: Vector3 = TerrainData.ground(terrain, _show.at, SIGN_HEIGHT)
 	if camera.is_position_behind(at) or _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR:
 		return
 	var spot: Vector2 = camera.unproject_position(at)
 	if canvas.get_rect().grow(SIGN_SIZE).has_point(spot):
 		_show.event.draw_symbol(canvas, spot, SIGN_SIZE)
+
+
+# Il viandante a portata: il tasto.
+func _draw_trader(canvas: Control, camera: Camera3D) -> void:
+	var spot: Vector2 = camera.unproject_position(TerrainData.ground(terrain, _show.at, TRADER_HEIGHT))
+	ElectricUi.key(canvas, spot + Vector2(-52.0, -10.0), "E", _show.event.color, 36.0)
+	ZonesHud.small(canvas, spot + Vector2(22.0, 0.0), "Parla", 30, ElectricUi.style().white)
 
 
 # Una roccaforte senza guardiano: quanto resta, e quanti ne vanno ancora battuti dentro.
