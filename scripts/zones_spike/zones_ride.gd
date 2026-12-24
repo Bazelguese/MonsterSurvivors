@@ -48,6 +48,10 @@ var _wait: float = 0.0
 var _momentum: float = 0.0
 var _way: Vector2 = Vector2.ZERO
 var _still: float = 0.0
+# Il fango: quanto si va veloci adesso; e chi vola non lo sente.
+var _drag: float = 1.0
+var _squad: Array[MonsterData] = []
+var _stages: PackedInt32Array = PackedInt32Array()
 
 
 func _process(delta: float) -> void:
@@ -145,6 +149,23 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	dismount()
 
 
+## Da collegare al segnale tamer_slowed di ZonesTricks.
+func on_tamer_slowed(pace: float) -> void:
+	_drag = pace
+	_tell_pace()
+
+
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	for k: int in owner_slots.size():
+		if _squad.size() <= owner_slots[k]:
+			_squad.resize(owner_slots[k] + 1)
+		_squad[owner_slots[k]] = owners[k]
+
+
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_stages = stages
+
+
 ## Il mostro cavalcato e lo slancio di adesso (per le prove).
 func mounted() -> int:
 	return _mounted
@@ -190,7 +211,7 @@ func dismount() -> void:
 	_momentum = 0.0
 	mounted_changed.emit(-1)
 	momentum_changed.emit(0.0)
-	pace_changed.emit(1.0)
+	_tell_pace()
 	camera_pulled.emit(1.0)
 	seat_changed.emit(0.0)
 
@@ -215,5 +236,19 @@ func _ride(moved: Vector2, sim_delta: float) -> void:
 func _set_momentum(share: float) -> void:
 	_momentum = share
 	momentum_changed.emit(share)
-	pace_changed.emit(lerpf(config.ride_speed, config.gallop_speed, share) / _walk_speed)
+	_tell_pace()
 	camera_pulled.emit(1.0 + config.camera_pull * share)
+
+
+func _tell_pace() -> void:
+	if _mounted < 0:
+		pace_changed.emit(_drag)
+	else:
+		pace_changed.emit(lerpf(config.ride_speed, config.gallop_speed, _momentum) / _walk_speed * (1.0 if _floats(_mounted) else _drag))
+
+
+func _floats(monster: int) -> bool:
+	if monster >= _squad.size() or monster >= _stages.size() or _squad[monster] == null:
+		return false
+	var data: MonsterData = _squad[monster]
+	return data.floats if data.stages.is_empty() else data.stages[_stages[monster]].floats

@@ -4,7 +4,6 @@ extends RefCounted
 ## (docs/PIANO_LUOGHI.md): pietre, Quercia, pozze, torre caduta, lame di ferro, mulino,
 ## palude, nido. Le mette insieme con rocce, blocchi e travi; a disegnarle è ZonesMoor.
 
-const STANDING_STONES: int = 13
 const OAK_SIZE: float = 17.0
 ## I blocchi della torre e del mulino: larghi, alti, spessi. Quanti in un giro.
 const BLOCK: Vector3 = Vector3(1.9, 1.15, 1.1)
@@ -23,11 +22,11 @@ var rng: RandomNumberGenerator
 func build(place: StrongholdData) -> void:
 	match place.landmark:
 		StrongholdData.Landmark.STONES:
-			_stones(place.center)
+			_stones(place)
 		StrongholdData.Landmark.OAK:
 			_oak(place.center)
 		StrongholdData.Landmark.SPRINGS:
-			_springs(place.center)
+			_springs(place)
 		StrongholdData.Landmark.TOWER:
 			_tower(place.center)
 		StrongholdData.Landmark.RIDGE:
@@ -51,12 +50,13 @@ func _boulder(n: int) -> Mesh:
 	return moor.boulder_shapes[n % moor.boulder_shapes.size()]
 
 
-func _stones(center: Vector2) -> void:
-	for n: int in STANDING_STONES:
-		var turn: float = n * TAU / STANDING_STONES + 0.12
-		moor.rock(moor.standing_shapes[n % moor.standing_shapes.size()], center + Vector2.from_angle(turn) * 14.5, -turn + PI * 0.5 + rng.randf_range(-0.2, 0.2),
+# Dove stanno le pietre lo dice la cosa speciale del luogo: ognuna ha quella di fronte.
+func _stones(place: StrongholdData) -> void:
+	for n: int in place.trick.spots.size():
+		var turn: float = place.trick.spots[n].angle()
+		moor.rock(moor.standing_shapes[n % moor.standing_shapes.size()], place.center + place.trick.spots[n], -turn + PI * 0.5 + rng.randf_range(-0.2, 0.2),
 				Vector3(1.5, rng.randf_range(3.0, 4.2), 1.1), true)
-	moor.rock(_boulder(0), center, 0.3, Vector3(2.2, 1.2, 2.0))
+	moor.rock(_boulder(0), place.center, 0.3, Vector3(2.2, 1.2, 2.0))
 
 
 func _oak(center: Vector2) -> void:
@@ -65,10 +65,10 @@ func _oak(center: Vector2) -> void:
 		moor.rock(_boulder(n), center + Vector2.from_angle(n * 1.07) * rng.randf_range(3.6, 5.6), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.5, 1.0))
 
 
-func _springs(center: Vector2) -> void:
-	for n: int in 3:
-		var at: Vector2 = center + Vector2.from_angle(n * TAU / 3.0 + 0.5) * 8.5
-		var wide: float = [4.4, 3.6, 4.0][n]
+func _springs(place: StrongholdData) -> void:
+	for n: int in place.trick.spots.size():
+		var at: Vector2 = place.center + place.trick.spots[n]
+		var wide: float = place.trick.size_of(n)
 		moor.pool(at, wide, false)
 		for k: int in 9:
 			moor.rock(_boulder(n + k), at + Vector2.from_angle(k * TAU / 9.0 + rng.randf() * 0.4) * (wide + 0.7), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.4, 0.85))
@@ -149,14 +149,14 @@ func _mill(center: Vector2) -> void:
 	_ring_wall(foot, 4.6, 3.3, func(turn: float) -> int: return MILL_COURSES if cos(turn - 2.4) < 0.75 else 3)
 	var top: float = MILL_COURSES * BLOCK.y
 	moor.piece(moor.roof, foot + Vector2(0.3, 0.2), top + 1.5, Basis.from_euler(Vector3(0.12, 0.0, -0.1)).scaled_local(Vector3(4.6, 3.8, 4.6)), false)
-	# Il mozzo guarda il centro del luogo; tre pale restano, la quarta è a terra.
+	# Il mozzo guarda il centro del luogo; tre pale restano, la quarta gira a terra
+	# (ZonesTrickView).
 	var hub: Vector2 = foot + Vector2(0.0, 5.2)
 	moor.piece(moor.beam, foot + Vector2(0.0, 4.2), top - 1.6, Basis.IDENTITY.scaled_local(Vector3(0.7, 0.7, 3.4)), false)
 	for n: int in 4:
 		var turn: float = 0.42 + n * PI * 0.5
 		var out: Vector3 = Vector3(cos(turn), sin(turn), 0.0)
 		_blade(hub, top - 1.6, out, Vector3(-out.y, out.x, 0.0), 0.24 if n == 3 else 1.0)
-	_blade(center + Vector2(-13.0, -3.0), 0.3, Vector3(0.86, 0.04, -0.5), Vector3(0.5, 0.05, 0.86), 1.0)
 	for n: int in 9:
 		moor.piece(moor.beam, center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(7.0, 18.0), 0.1, Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, 0.0)).scaled_local(Vector3(0.3, 0.2, rng.randf_range(1.2, 2.8))), true)
 
@@ -182,10 +182,8 @@ func _blade(hub: Vector2, up: float, out: Vector3, side: Vector3, share: float) 
 
 # Quattro pozze di fango (da lì esce l'orda), alberi morti, canne e una passerella rotta.
 func _bog(place: StrongholdData) -> void:
-	for gate: Vector2 in place.gates:
-		moor.pool(place.center + gate, 4.2, true)
-	for extra: Vector3 in [Vector3(1.0, 21.0, 2.4), Vector3(-22.0, -2.0, 2.8)]:
-		moor.pool(place.center + Vector2(extra.x, extra.y), extra.z, true)
+	for n: int in place.trick.spots.size():
+		moor.pool(place.center + place.trick.spots[n], place.trick.size_of(n), true)
 	var reeds: Array[Array] = []
 	for gate: Vector2 in place.gates:
 		for n: int in 16:

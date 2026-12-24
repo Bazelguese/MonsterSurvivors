@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+hint = "Una tecnica che tocca una pietra riparte da quella di fronte"
+color = Color(0.5, 0.9, 1, 1)
+spots = PackedVector2Array(14.392, 1.767, 11.580, 8.726, 5.666, 13.347, -1.767, 14.392, -8.726, 11.580, -13.347, 5.666, -14.392, -1.767, -11.580, -8.726, -5.666, -13.347, 1.767, -14.392, 8.726, -11.580, 13.347, -5.666)
+sizes = PackedFloat32Array(0.8)
+echo_share = 0.5
