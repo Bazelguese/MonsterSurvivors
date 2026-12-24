@@ -504,9 +504,17 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 | Cacciatore | 2 | 2 |
 | Specialista | 4 | 2 |
 
-**Aperto:** che bonus danno le tre classi al posto del danno. Davide: "i bonus saranno altrove", "ci penso dopo". La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`). La riserva: vedi Orda, élite e patto, "La riserva".
+**Le classi nuove (approvate da Davide il 2026-12-24, non ancora nel gioco; progetto in `PIANO_CLASSI.md`).** Valgono al posto delle due tabelle qui sopra quando saranno costruite. La stessa idea vale nell'orda e nel duello:
 
-**Lo Specialista è da ripensare** con gli 8 elementi e le reazioni: un elemento solo non reagisce con sé stesso, quindi la serie dello stesso tipo rinuncia alle reazioni. Decisione aperta, da prendere prima del passo delle classi.
+| Classe | In campo | È brava a | Cosa premia |
+| --- | --- | --- | --- |
+| Cacciatore | 2 | Mettere a terra | Più danno ai nemici a terra |
+| Specialista | 3 | Dare il cambio | Più danno alla prima mossa di chi rientra dopo una pausa |
+| Stratega | 4 | Far lavorare i mostri insieme | Un colpo finale più forte per ogni mostro diverso che l'ha preparato |
+
+**Aperto:** come caricano l'All-Out le classi nuove, e il nome dello Specialista (Davide: si può cambiare). La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`). La riserva: vedi Orda, élite e patto, "La riserva".
+
+**Lo Specialista è stato ripensato** (Davide, 2026-12-24): non premia più lo stesso elemento, ma il cambio (tabella qui sopra). La serie descritta sotto resta nel gioco finché non si costruiscono le classi nuove.
 
 Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
 
@@ -634,7 +642,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
 **Lo scheletro nuovo del duello (deciso, non ancora nel gioco).** *Deciso da Davide il 2026-12-24, parlandone con Claude. **Il codice segue ancora le regole descritte qui sopra.** Dove le due versioni non vanno d'accordo, quella da costruire è questa: prima serve un piano a passi approvato da Davide. Vale lo scheletro, non i contenuti: mosse e numeri di oggi sono provvisori.*
 
-1. **I PA del domatore.** Il domatore ha 3 PA a round; far agire un mostro costa 1 PA. Ogni mostro agisce al massimo una volta a round (questo è già così). I mostri agiscono uno dopo l'altro dentro lo stesso round, come i turni di D&D, e il domatore li prepara attacco per attacco. Lo standard è 3 PA e 3 mostri; le classi possono cambiarlo.
+1. **I PA del domatore.** Il domatore ha 3 PA a round; far agire un mostro costa 1 PA. Ogni mostro agisce al massimo una volta a round (questo è già così). I mostri agiscono uno dopo l'altro dentro lo stesso round, come i turni di D&D, e il domatore li prepara attacco per attacco. **I PA sono 3 per tutte le classi, con qualsiasi numero di mostri** (Davide, 2026-12-24), e ogni mostro agisce una volta sola anche col Cacciatore, che ne ha 2: la sua terza azione può essere solo un ordine.
    - **Gli ordini usano gli stessi PA** (deciso da Davide il 2026-12-24): dare un ordine costa 1 PA, come far agire un mostro. Non sono più "in più rispetto alle azioni dei mostri": con 3 PA e 3 mostri, un ordine vuol dire che un mostro resta fermo. Perciò un ordine deve valere davvero un'azione.
    - **L'All-Out fa eccezione** (deciso da Davide il 2026-12-24: "è un attacco che tu carichi e poi ce l'hai, fine"): è il premio della barra piena, già pagato caricandola. Non costa PA, non toglie la reazione del domatore e si aggiunge al round: non fa più finire il turno, e i PA restano da spendere.
 2. **Chi prepara non chiude.** Una chiusura prende il suo bonus solo se a preparare è stato un altro mostro. Chi chiude su una preparazione sua fa il danno normale, senza bonus. Non è una meccanica in più: è il principio "uno prepara e l'altro incassa" fatto valere davvero.
@@ -651,7 +659,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 - [x] Se gli ordini usano gli stessi PA dei mostri o un'energia a parte: gli stessi PA (Davide, 2026-12-24). Nelle prove non era uscito un vincitore: è una scelta di design, perché un ordine deve costare una rinuncia.
 - [ ] Quanto deve valere ogni ordine ora che costa un'azione, a partire da Concentrati.
 - [ ] La guardia è il pezzo più debole: tenere fermo un mostro non rende mai chiaramente più che farlo agire. Provato e non aggiunto: chi fa la guardia prepara il round dopo.
-- [ ] Come cambiano i PA con le classi, e se con 4 mostri i PA restano 3. Proposta di Claude, da confermare: lo Stratega ha 1 PA in più, solo per gli ordini.
+- [x] Come cambiano i PA con le classi: non cambiano, sono 3 per tutte (Davide, 2026-12-24).
 - [ ] Il domatore che sale di livello e impara passive legate ai suoi ordini (idea di Davide: Concentrati che cura anche i mostri).
 
 **Quanto dura e quanto è difficile.** Il boss di prova ha 2000 di vita: si vince di solito in 5-6 giri con 3 o 4 mostri, in 8-9 con 2. Misurato con un finto giocatore che nel suo turno sceglie bene, 120 duelli per casella *(rifatto il 2026-12-24, col danno uguale per tutte le classi)*:
@@ -792,7 +800,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Le domande aperte del metodo delle mosse: sono in `MOSSE.md` (fra quali mosse si sceglie a inizio run, se le mosse firma occupano posti fissi, gli stati, i cataloghi). *Quelle del piano delle mosse hanno avuto risposta da Davide il 2026-12-04 (`PIANO_MOSSE.md`, "Risposte di Davide") e sono nel gioco; le scelte ancora da confermare sono in `PIANO_MOSSE.md`, "Da decidere con Davide".*
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
 - [x] Le reazioni della Corruzione: sono 7, tutte a doppio taglio (decise il 2026-12-03, vedi Reazioni; nel codice dal passo M34 delle mosse).
-- [ ] Come ripensare la classe Specialista con gli 8 elementi. Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
+- [x] Come ripensare la classe Specialista con gli 8 elementi: premia il cambio, non lo stesso elemento (Davide, 2026-12-24; vedi All-Out Attack e classi). *La domanda era:* Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
@@ -921,5 +929,6 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Proposte di Claude contenute nel progetto, da controllare e correggere se non vanno: mappa disegnata a mano e sempre uguale, non generata a caso; campo più raccolto, circa 140×140 invece di 200×200; i mostri della squadra raggiungono il loro posto con un salto, anche oltre il torrente (gli ostacoli contano per il domatore e per l'orda, poco per la squadra); chi è dietro una roccia si vede come sagoma; luce da sinistra e da dietro, con le pareti rivolte alla camera in penombra; nessuna regola nuova per i nemici lasciati indietro finché i numeri non dicono che serve; fino all'ultimo passo la partita vera resta quella di oggi.
 - **La raffica da guardare (Davide, 2026-12-23):** durante Focus, raffica e All-Out non si apre nessuna schermata, e nella raffica la camera è già sul bersaglio quando il colpo cade; vedi Sistema Focus, "Raffica, un colpo alla volta". Approvata da Davide ("Unisci la raffica"). I tempi sono segnaposto, in `data/config/time.tres` e `camera.tres`.
 - **Lo scheletro nuovo del duello (Davide, 2026-12-24):** 3 PA a round, gli stessi per mostri e ordini (l'All-Out non ne costa), chi prepara non chiude, reazioni come sono, guardia a metà forza per chi ha già agito, reazione del domatore se non ha dato ordini; vedi Il boss: duello a turni. Non ancora nel gioco.
+- **Il round e le tre classi (Davide, 2026-12-24, "Approvo il progetto"):** 3 azioni per tutte le classi, ogni mostro una volta sola a round. Cacciatore con 2 mostri (più danno a chi è a terra), Specialista con 3 (più danno a chi rientra), Stratega con 4 (colpo finale più forte se i compagni l'hanno preparato). Progetto, proposte di Claude e passi S1-S6 in `PIANO_CLASSI.md`. Non ancora nel gioco.
 - **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì lo Specialista parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo").
 - **Gli ostacoli della brughiera (Davide, 2026-12-22, "Sì, così reggono"; costruiti il 2026-12-24):** ogni roccaforte ha dentro un ostacolo della corruzione; lo rompe un mostro dell'elemento giusto, in campo o in riserva, e per tutta la battaglia l'arena cambia e i nemici normali hanno il 25% di vita in meno (confermato da Davide il 2026-12-24, viste le misure). Mai obbligatorio, e niente ingressi laterali. Per ora ci sono Rovi (Fuoco, Natura) e Rupe (Terra, Metallo). Regole e proposte di Claude in `docs/PIANO_OSTACOLI.md`.

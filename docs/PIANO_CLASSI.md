@@ -1,6 +1,6 @@
 # Il round del duello e le tre classi
 
-*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Aspetta il suo ok: niente è costruito.***
+*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"). Niente è ancora costruito**: il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
 
 Le scelte sono segnate così: **[Davide]** = decisa da lui; **[Proposta]** = di Claude, da correggere se non va. **I numeri sono tutti segnaposto**, e stanno nei file di dati.
 

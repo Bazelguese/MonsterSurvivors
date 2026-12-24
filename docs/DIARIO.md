@@ -4453,9 +4453,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Provato:** canyon 138 controlli, cinque volte su cinque; ostacoli 44, forno 23, brughiera gruppo per gruppo, Focus, colpi legati, riserva, HUD e duello: tutto come previsto.
 - **Aperto.** Quello di prima: il giudizio di Davide giocando e i punti [TUA] del documento delle scelte. Gigante, cimeli ed eventi su una mappa con ostacoli non sono mai stati giocati: una scena così non c'è ancora. Niente è stato guardato in foto dopo questa unione, e gli fps li dice Davide.
 
-## 2026-12-24 — Il round del duello e le tre classi: progetto scritto, da approvare
+## 2026-12-24 — Il round del duello e le tre classi: progetto approvato
 
 - Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
 - Riletto con Davide per capire se è profondo e ampliabile. Provata e scartata da lui l'idea che col Cacciatore un mostro agisca due volte: ogni mostro agisce una volta a round con tutte le classi, e la terza azione del Cacciatore è per il domatore. Nel progetto, come passi successivi proposti: pochi tipi di apertura comuni quando si rifanno le mosse, e boss che rompono l'abitudine.
-- Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Nessun codice cambiato**, e `DESIGN.md` si aggiorna solo col suo ok.
-- Aperto: l'ok di Davide; la reazione del domatore (si vede più avanti, detto da lui); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
+- Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Approvato da Davide lo stesso giorno**: decisioni scritte in `DESIGN.md`, piano di lavoro del primo passo in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`. **Nessun codice cambiato.**
+- Punto di partenza, misurato prima di toccare il codice: le 19 prove del duello passano tutte; scegliendo bene (40 duelli) si vince l'88% con 2 mostri in 8,1 giri, il 100% con 3 in 6,5 e il 100% con 4 in 4,8.
+- Aperto: il suo ok al piano di S1; la reazione del domatore (si vede più avanti, detto da lui); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
