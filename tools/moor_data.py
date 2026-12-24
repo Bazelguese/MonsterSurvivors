@@ -58,7 +58,7 @@ ROADS = [(STARTS[0], AT["tower"]), (STARTS[0], AT["stones"]), (STARTS[0], AT["oa
 ROADS.append(tuple((AT["ridge"][0] + p[0], AT["ridge"][1] + p[1]) for p in around((RIDGE_TURN, 33.0), (RIDGE_TURN + 180.0, 33.0))))
 # Il dosso della Cresta: colline basse in fila.
 RIDGE = [(AT["ridge"][0] + p[0], AT["ridge"][1] + p[1], 17.0, 2.6) for p in around(*[(RIDGE_TURN, -32.0 + 8.0 * k) for k in range(9)])]
-HILLS, SEED = 150, 41
+HILLS, SEED, ERRAND_SPOTS = 150, 41, 30
 MAX_STEEP = 0.26  # altezza / raggio: con questa la collina sale al massimo di 22 gradi
 
 
@@ -89,6 +89,26 @@ def hills():
                  and all(far(p, q) > (reach + q[2]) * 0.72 for q in found))
         if clear:
             found.append((p[0], p[1], reach, height))
+    return found
+
+
+def errand_spots():
+    """I posti delle attività: radure lontane da luoghi, tane, partenze e bordo, vicino ai sentieri."""
+    rng, found, lumps = random.Random(SEED + 1), [], RIDGE + hills()
+    # Sulla mappa grande, sopra e sotto ogni luogo ci sono nome e premio: lì niente simboli.
+    named = [(place[3], place[7][0] if place[7] else RADIUS) for place in PLACES]
+    for apart in (50.0, 44.0, 38.0, 36.0):
+        for _ in range(30000):
+            if len(found) == ERRAND_SPOTS:
+                return found
+            half = SIDE / 2 - 24.0
+            p = (rng.uniform(-half, half), rng.uniform(-half, half))
+            if (all(far(p, place[3]) > (place[7][0] if place[7] else RADIUS) + 23.0 for place in PLACES)
+                    and all(far(p, lair) > LAIR_RADIUS + 24.0 for lair in LAIRS) and all(far(p, start) > 30.0 for start in STARTS)
+                    and all(abs(p[0] - at[0]) > 62.0 or not wide - 2.0 < abs(p[1] - at[1]) < wide + 32.0 for at, wide in named)
+                    and 5.0 < min(to_road(p, road) for road in ROADS) < 60.0
+                    and all(far(p, hill) > hill[2] * 0.75 + 3.0 for hill in lumps) and all(far(p, q) > apart for q in found)):
+                found.append(p)
     return found
 
 
@@ -167,10 +187,37 @@ display_name = "{label}"
 color = Color({color}, 1)
 sentence = "{sentence}"
 """)
+ERRANDS = [  # file, ZonesErrandData.Kind, nome, colore, cosa fare, cosa dà, chiamata, quante, guardie, in campo, larghezza, da dove si accorgono
+    ("pack", 0, "Branco in fuga", "1, 0.86, 0.5", "Ferma chi lo insegue", "Il branco combatte con te finché cade", "Un branco è circondato", 3, 60, 45, 3.6, 17.0),
+    ("elite", 1, "Élite vagante", "1, 0.42, 0.34", "Buttalo a terra", "Il patto con lui", "Un élite vaga", 3, 30, 30, 5.0, 15.0),
+    ("vein", 2, "Vena della tana", "0.95, 0.3, 0.6", "Spaccala con le mosse", "Il boss perde un'arma", "Una vena della tana batte", 2, 100, 60, 10.0, 17.0),
+    ("stone", 3, "Pietra dormiente", "0.7, 0.85, 1", "Svegliala con una mossa di un altro elemento", "Una reazione enorme", "Una pietra dormiente brilla", 4, 40, 40, 7.5, 15.0),
+]
+for name, kind, label, color, hint, reward, call, copies, guards, field, spread, notice in ERRANDS:
+    open(f"data/zones_spike/errand_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+hint = "{hint}"
+reward = "{reward}"
+call = "{call}"
+copies = {copies}
+guards = {guards}
+field = {field}
+spread = {spread}
+notice = {notice}
+""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
+errands = ", ".join(f'ExtResource("e{k}")' for k in range(len(ERRANDS)))
 guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
 prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
 names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))
@@ -181,6 +228,8 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
+[ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
 
@@ -194,5 +243,8 @@ lair_radius = {LAIR_RADIUS}
 boss = ExtResource("boss")
 guardians = Array[ExtResource("3")]([{guards}])
 prizes = Array[ExtResource("4")]([{prizes}])
+errand_kinds = Array[ExtResource("5")]([{errands}])
+errand_spots = {spots(errand_spots())}
+pack_bite = ExtResource("bite")
 """)
 print(rows.count("Vector4"), "colline")

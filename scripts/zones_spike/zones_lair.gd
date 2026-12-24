@@ -36,6 +36,8 @@ var _choosing: bool = false
 var _scene: bool = false
 var _over: bool = false
 var _lit: int = 0
+# Quanta vita gli resta con la vena del cuore spezzata.
+var _heart: float = 1.0
 
 
 func _process(_delta: float) -> void:
@@ -57,7 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_asking = true
 		choice_changed.emit(true)
-		confirm_offered.emit(config.boss_life_at(_elapsed), config.boss_damage_at(_elapsed), config.strongholds.size() - _freed, _lit)
+		confirm_offered.emit(config.boss_life_at(_elapsed) * _heart, config.boss_damage_at(_elapsed), config.strongholds.size() - _freed, _lit)
 
 
 func is_open() -> bool:
@@ -106,6 +108,12 @@ func on_prize_states_changed(states: PackedByteArray) -> void:
 	_lit = states.count(ZonesPrizes.State.LIT)
 
 
+## Da ZonesErrands: la vena del cuore è spezzata.
+func on_heart_broken(life: float) -> void:
+	_heart *= life
+	_tell_strength()
+
+
 func on_pact_prompt_changed(elite_id: int) -> void:
 	_pact_near = elite_id >= 0
 
@@ -143,7 +151,7 @@ func _close() -> void:
 
 
 func _tell_strength() -> void:
-	strength_changed.emit(config.boss_life_at(_elapsed), config.boss_damage_at(_elapsed))
+	strength_changed.emit(config.boss_life_at(_elapsed) * _heart, config.boss_damage_at(_elapsed))
 
 
 static func _spoken(seconds: float) -> String:

@@ -6,14 +6,15 @@ extends Node
 ## --only=places a parte, perché vuole altre roccaforti: gli altri gruppi giocano sempre
 ## con Cerchio, Quercia e Fonte;
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
+## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 33, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 41, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -38,6 +39,9 @@ const MAX_STEP: float = 1.5
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
 @onready var _giant_view: ZonesGiantView = $Main/ZonesGiantView
 @onready var _giant_hud: ZonesGiantHud = $Main/ZonesGiantHud
+@onready var _errands: ZonesErrands = $Main/ZonesErrands
+@onready var _errand_hud: ZonesErrandHud = $Main/ZonesErrandHud
+@onready var _pack: ZonesPack = $Main/Summons
 @onready var _trick_view: ZonesTrickView = $Main/ZonesTrickView
 @onready var _run_system: RunSystem = $Main/RunSystem
 @onready var _gate: DuelGate = $Main/DuelGate
@@ -79,7 +83,8 @@ func _run() -> void:
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
-	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29)) else OLD_PLACES
+	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37)) else OLD_PLACES
+	_draw.with_errands = _only == "errands" or (_only == "shots" and _part >= 37)
 	await _frames(5)
 	for code: Key in START_KEYS:
 		await _key(code)
@@ -1297,6 +1302,226 @@ func _until(done: Callable) -> void:
 		await _frames(1)
 
 
+# --- Le attività --------------------------------------------------------------------------------
+
+func _errands_checks() -> void:
+	_errand_draw_checks()
+	_disarm()
+	var told: PackedStringArray = PackedStringArray()
+	_errands.told.connect(func(what: String, _more: String, _color: Color) -> void: told.append(what))
+	await _pack_checks(told)
+	await _vein_checks(told)
+	await _stone_checks(told)
+	await _roamer_checks(told)
+	await _call_checks(told)
+
+
+func _errand_draw_checks() -> void:
+	var counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+	for errand: ZonesErrandData in _config.errands:
+		counts[errand.kind] += 1
+	_check("dodici attività: tre branchi, tre élite, due vene, quattro pietre", counts == PackedInt32Array([3, 3, 2, 4]), str(counts))
+	var close: int = 0
+	var clash: int = 0
+	var shorts: int = 0
+	var kinds_near: float = INF
+	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
+	var same: bool = again.errands.size() == _config.errands.size()
+	for k: int in again.errands.size():
+		same = same and again.errands[k].at == _config.errands[k].at and again.errands[k].element == _config.errands[k].element
+	_check("stesso codice, stesse attività", same, _config.code)
+	for n: int in 100:
+		var drawn: ZonesConfig = _draw.draw("ATT%03d" % n, _squad.monsters)
+		var taken: Array = drawn.strongholds.map(func(place: StrongholdData) -> TypeData: return place.element)
+		for i: int in drawn.errands.size():
+			var one: ZonesErrandData = drawn.errands[i]
+			for place: StrongholdData in drawn.places:
+				close += 1 if place.center.distance_to(one.at) < place.radius + 20.0 else 0
+			for j: int in i:
+				kinds_near = minf(kinds_near, one.at.distance_to(drawn.errands[j].at))
+			if one.kind == ZonesErrandData.Kind.ELITE:
+				clash += 1 if one.element in taken else 0
+				shorts += 1 if one.stops.size() < 2 else 0
+	_check("in cento partite nessuna sta addosso a un luogo o a un'altra", close == 0 and kinds_near > 35.0, "%d, la più vicina a %.0f" % [close, kinds_near])
+	_check("gli élite vaganti sono di elementi che nessuna roccaforte ha, e hanno un giro", clash == 0 and shorts == 0, "%d e %d" % [clash, shorts])
+
+
+func _errand(kind: ZonesErrandData.Kind) -> int:
+	for k: int in _config.errands.size():
+		if _config.errands[k].kind == kind and not _errands.is_done(k):
+			return k
+	return -1
+
+
+# Quanti vivi ha in campo la guardia di un'attività.
+func _guards(k: int) -> int:
+	return _horde.band_alive(_war.guard_of(k).band) if _war.guard_of(k) != null else 0
+
+
+func _pack_checks(told: PackedStringArray) -> void:
+	var k: int = _errand(ZonesErrandData.Kind.PACK)
+	var at: Vector2 = _config.errands[k].at
+	_check("ogni branco ha sei creature, e non segue ancora nessuno", _pack.calm_spots(k).size() == 6 and _pack.fighting() == 0, "%d" % _pack.creature_count())
+	await _put(at + Vector2(34.0, 0.0))
+	await _frames(60)
+	var before: PackedVector2Array = _pack.calm_spots(k)
+	var chased: Vector2 = _war.guard_of(k).center
+	await _frames(90)
+	var now: PackedVector2Array = _pack.calm_spots(k)
+	_check("da lontano corre in cerchio con gli inseguitori dietro", before[0].distance_to(now[0]) > 4.0 and _war.guard_of(k).center.distance_to(chased) > 4.0 and now[0].distance_to(at) < 12.0, "%.1f" % before[0].distance_to(now[0]))
+	_check("gli inseguitori sono 60, 45 in campo", _war.guard_of(k).size == 60 and _guards(k) == 45, "%d e %d" % [_war.guard_of(k).size, _guards(k)])
+	await _put(at + Vector2(10.0, 0.0))
+	await _frames(30)
+	_check("arrivati lì se la prendono col domatore", _war.guard_of(k).attacks, "")
+	_check("in alto si legge cosa fare", _errand_hud.near() == k and _errand_hud.task_line(k) == "Ferma chi lo insegue: ancora 48", _errand_hud.task_line(k))
+	for n: int in 400:
+		if _errands.is_done(k):
+			break
+		_horde.on_trample_requested(_at(), Vector2.UP, 20.0, 100000.0, 0)
+		await _frames(10)
+	_check("fermati quattro su cinque il branco è salvo", _errands.is_done(k) and told.has("Il branco è salvo!") and _war.guard_of(k) == null, "")
+	_check("e combatte col domatore", _pack.fighting() == 6, str(_pack.fighting()))
+	await _put(at + Vector2(60.0, 0.0))
+	await _frames(150)
+	_check("gli tiene dietro anche se corre lontano", Array(_pack._pos).filter(func(spot: Vector2) -> bool: return spot.distance_to(_at()) < 13.0).size() == 6, str(Array(_pack._pos).map(func(spot: Vector2) -> int: return roundi(spot.distance_to(_at())))))
+	for i: int in _pack._bites.size():
+		if not _pack._calm.has(_pack._group[i]):
+			_pack._bites[i] = 2
+	_horde.on_band_wanted(70, _at(), _crowd(40, 5.0), null, 0.0, 0.0)
+	var alive: int = _horde.band_alive(70)
+	await _until(func() -> bool: return _pack.fighting() == 0)
+	_check("morde, e ogni morso gli costa vita: alla fine cade", _pack.fighting() == 0 and alive == 40, "")
+	await _frames(60)
+	_check("gli altri due branchi corrono ancora", _pack.creature_count() == 12, str(_pack.creature_count()))
+	_horde.on_trample_requested(_at(), Vector2.UP, 20.0, 100000.0, 0)
+
+
+func _vein_checks(told: PackedStringArray) -> void:
+	var life: float = _gate.snapshot().boss_life_multiplier
+	var ease_before: float = _gate.snapshot().ring_ease
+	for n: int in 2:
+		var k: int = _errand(ZonesErrandData.Kind.VEIN)
+		var errand: ZonesErrandData = _config.errands[k]
+		await _put(errand.at + Vector2(6.0, 0.0))
+		await _frames(30)
+		var move: TechniqueData = _hitter(false)
+		if n == 0:
+			_check("cento guardie, sessanta in campo", _war.guard_of(k).size == 100 and _guards(k) == 60, "%d" % _guards(k))
+			_time.shot_landed.emit(0, move, errand.at + Vector2(40.0, 0.0), errand.at + Vector2(40.0, 0.0), errand.at + Vector2(40.0, 0.0))
+			_check("una mossa lontana non la tocca", _errands._tasks[k].hits == 0, "")
+			_errands._techniques = [move]
+			_errands.on_aim_moved(0, errand.at, errand.at)
+			_check("mirando si legge che la prende", _errand_hud._aim == "Prende la vena: 1 su 6", _errand_hud._aim)
+			_errands.on_aim_moved(-1, Vector2.ZERO, Vector2.ZERO)
+			_check("smesso di mirare, più niente", _errand_hud._aim.is_empty(), "")
+		for hit: int in _config.vein_hits - 1:
+			_time.shot_landed.emit(0, move, errand.at, errand.at, errand.at)
+		if n == 0:
+			_check("cinque mosse non bastano", not _errands.is_done(k), "")
+		_time.shot_landed.emit(0, move, errand.at, errand.at, errand.at)
+		await _frames(3)
+		_check("la sesta spezza la %s" % errand.title().to_lower(), _errands.is_done(k) and told.has("%s spezzata!" % errand.title()) and _war.guard_of(k) == null, "")
+	_check("cuore: il boss ha il 15% di vita in meno", is_equal_approx(_gate.snapshot().boss_life_multiplier, life * 0.85), "%.3f -> %.3f" % [life, _gate.snapshot().boss_life_multiplier])
+	_check("occhi: nel duello gli anelli sono più lenti", ease_before == 1.0 and is_equal_approx(_gate.snapshot().ring_ease, _config.vein_ease), "%.2f" % _gate.snapshot().ring_ease)
+	_lair_screen.on_confirm_offered(0.6375, 0.85, 0, 0)
+	var facts: ChoiceFacts = _lair_screen.facts()[0]
+	_check("e la conferma della tana lo dice", str(facts.rows).contains("cuore e occhi"), str(facts.rows))
+	_lair_screen._open_seconds = 1.0
+	_lair_screen._pick(1)
+	await _frames(5)
+
+
+func _stone_checks(told: PackedStringArray) -> void:
+	var k: int = _errand(ZonesErrandData.Kind.STONE)
+	var errand: ZonesErrandData = _config.errands[k]
+	await _put(errand.at + Vector2(8.0, 0.0))
+	await _frames(40)
+	var same: TechniqueData = _hitter(false).duplicate()
+	same.type = errand.element
+	var other: TechniqueData = same.duplicate()
+	for one: EnemyData in _config.guardians:
+		if one.types[0] != errand.element:
+			other.type = one.types[0]
+			break
+	_errands._techniques = [same, other]
+	_errands.on_aim_moved(0, errand.at, errand.at)
+	_check("mirando con lo stesso elemento si legge che non si sveglia", not _errand_hud._aim_good and _errand_hud._aim.begins_with("Stesso elemento"), _errand_hud._aim)
+	_errands.on_aim_moved(1, errand.at, errand.at)
+	_check("con un altro, quale reazione farebbe", _errand_hud._aim_good and _errand_hud._aim.contains(_errands.reaction_of(errand.element, other.type).display_name), _errand_hud._aim)
+	_time.shot_landed.emit(0, same, errand.at, errand.at, errand.at)
+	_check("lo stesso elemento la lascia dormire", not _errands.is_done(k) and told.has("La pietra dorme ancora"), "")
+	var reacted: PackedInt32Array = PackedInt32Array([0])
+	_horde.reactions_triggered.connect(func(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void: reacted[0] += positions.size())
+	var near: int = 0
+	for i: int in _horde._count:
+		near += 1 if _horde._pos[i].distance_to(errand.at) <= _config.stone_radius else 0
+	_time.shot_landed.emit(0, other, errand.at, errand.at, errand.at)
+	await _frames(3)
+	_check("un altro la sveglia: la reazione prende tutti quelli attorno", _errands.is_done(k) and reacted[0] >= near * 0.8 and near >= 30, "%d su %d" % [reacted[0], near])
+	_time.shot_landed.emit(0, other, errand.at, errand.at, errand.at)
+	await _frames(2)
+	_check("una volta sola", _errands._touched(other, errand.at, errand.at, errand.at) == -1, "")
+	_horde.on_trample_requested(_at(), Vector2.UP, 20.0, 100000.0, 0)
+
+
+func _roamer_checks(told: PackedStringArray) -> void:
+	var k: int = _errand(ZonesErrandData.Kind.ELITE)
+	var task: ZonesErrands.Task = _errands._tasks[k]
+	var from: Vector2 = task.center
+	_check("camminava già da solo, prima che lo vedessimo", task.center.distance_to(task.errand.at) > 1.0 or task.step != 1 or task.stop != 1, "%.0f" % task.center.distance_to(task.errand.at))
+	await _put(task.center + Vector2(30.0, 0.0))
+	await _frames(40)
+	_check("da vicino c'è, coi suoi trenta", _guardian() >= 0 and task.is_out and _guards(k) == 30, "%d, %s, %d vivi" % [_guards(k), [_war.guard_of(k).size, _war.guard_of(k).field, _war.guard_of(k).center.distance_to(_at())] if _war.guard_of(k) != null else null, _war._alive()])
+	var i: int = _guardian()
+	_check("cammina coi suoi", i >= 0 and _horde._pos[i].distance_to(task.center) < 6.0 and not task.is_alerted, "")
+	_wound(_horde._kind_max_hp[_horde._type[i]] * 0.5)
+	await _put(task.center + Vector2(90.0, 0.0))
+	await _frames(20)
+	_check("lontano sparisce, e nessuno lo conta battuto", _guardian() < 0 and not task.is_done and _horde._elites_alive == 0, "")
+	_check("ma si ricorda le ferite", absf(task.life - 0.5) < 0.02, "%.2f" % task.life)
+	await _put(task.center + Vector2(10.0, 0.0))
+	await _frames(40)
+	_check("tornati lì, combatte ferito", _guardian() >= 0 and task.is_alerted and absf(_horde._hp[_guardian()] / _horde._kind_max_hp[_horde._type[_guardian()]] - 0.5) < 0.05, "")
+	var pact: PackedInt32Array = PackedInt32Array([0])
+	_horde.elite_defeated.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null, _e: Variant = null) -> void: pact[0] += 1)
+	_wound(100000.0)
+	await _frames(5)
+	_check("battuto: gli altri scappano, e si può fare il patto", task.is_done and told.has("Élite vagante battuto!") and _war.guard_of(k) == null and pact[0] == 1, "")
+	# Gli altri due, messi vicini, si azzuffano.
+	var one: int = _errand(ZonesErrandData.Kind.ELITE)
+	var other: int = -1
+	for n: int in _config.errands.size():
+		if n != one and _config.errands[n].kind == ZonesErrandData.Kind.ELITE and not _errands.is_done(n):
+			other = n
+	await _put(from + Vector2(200.0, 0.0) if from.x < 0.0 else from - Vector2(200.0, 0.0))
+	_errands._tasks[other].center = _errands._tasks[one].center + Vector2(16.0, 0.0)
+	_errands._tasks[one].is_alerted = false
+	_errands._tasks[other].is_alerted = false
+	await _until(func() -> bool: return _errands._tasks[one].rest > 0.0)
+	_check("due élite vicini si azzuffano: perdono vita, ma non muoiono", absf(_errands.life_of(one) - _config.brawl_floor) < 0.05 and absf(_errands.life_of(other) - _config.brawl_floor) < 0.05 and not _errands.is_done(one), "%.2f e %.2f" % [_errands.life_of(one), _errands.life_of(other)])
+
+
+func _call_checks(told: PackedStringArray) -> void:
+	var calls: PackedInt32Array = PackedInt32Array()
+	_errands.call_changed.connect(func(errand: int) -> void: calls.append(errand))
+	_errands._end_call()
+	calls.clear()
+	_errands._next_call = 0.05
+	await _frames(10)
+	var k: int = _errands.calling()
+	_check("una chiamata dice cosa e da che parte", k >= 0 and calls.size() == 1 and told[-1].begins_with(_config.errands[k].call) and told[-1].contains(" a "), told[-1])
+	_errands._next_call = 0.01
+	await _frames(10)
+	_check("mai due insieme", calls.size() == 1, str(calls))
+	_errands._call_left = 0.02
+	await _frames(5)
+	_check("scade da sola, e l'attività resta lì", _errands.calling() == -1 and not _errands.is_done(k), "")
+	_errands.on_arena_entered(-1)
+	_errands._next_call = 0.0
+	await _frames(10)
+	_check("nella tana del gigante non chiama più nessuno", _errands.calling() == -1, "")
+
+
 # --- Schermate -------------------------------------------------------------------------------
 
 # --part=0..5: una parte alla volta (con lo schermo finto sono lente: si lanciano insieme).
@@ -1356,6 +1581,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 37:
+		await _errand_shots()
+		return
 	if _part >= 31:
 		await _giant_shots()
 		return
@@ -1523,6 +1751,101 @@ func _shots_checks() -> void:
 		await _shot("liberata_onda")
 		await _frames(110)
 		await _shot("liberata")
+
+
+# 37 il branco, 38 salvo, 39 la vena, 40 la pietra, 41 la zuffa, 42 mappa e chiamata, 43 mirare nel Focus.
+func _errand_shots() -> void:
+	if _part != 38 and _part != 40:
+		_disarm()
+	var kind: ZonesErrandData.Kind = [0, 0, 2, 3, 1, 0, 2][_part - 37] as ZonesErrandData.Kind
+	var k: int = _errand(kind)
+	var at: Vector2 = _config.errands[k].at
+	_errands._next_call = 1000.0
+	if _part == 37:
+		_config.errands[k].notice = 1.0
+		await _put(at + Vector2(0.0, 6.0))
+		_look(Vector2.UP)
+		await _frames(100)
+		await _shot("branco_1_inseguito")
+		await _frames(50)
+		await _shot("branco_2_inseguito")
+	elif _part == 38:
+		await _put(at)
+		await _frames(20)
+		_horde.on_trample_requested(_at(), Vector2.UP, 5.0, 100000.0, 0)
+		_errands.on_guards_changed(k, 0)
+		await _frames(50)
+		await _shot("branco_3_salvo")
+		await _put(_config.strongholds[0].center)
+		await _frames(150)
+		await _shot("branco_4_combatte")
+	elif _part == 39:
+		await _put(at + Vector2(0.0, 7.0))
+		_look(Vector2.UP)
+		await _frames(60)
+		await _shot("vena_1")
+		for n: int in 3:
+			_errands._strike_vein(k)
+		await _frames(4)
+		await _shot("vena_2_colpita")
+		for n: int in 3:
+			_errands._strike_vein(k)
+		await _frames(25)
+		await _shot("vena_3_spezzata")
+	elif _part == 40:
+		_config.errands[k].notice = 1.0
+		await _put(at + Vector2(0.0, 7.0))
+		_look(Vector2.UP)
+		await _frames(50)
+		await _shot("pietra_1_dorme")
+		var other: TechniqueData = _hitter(false).duplicate()
+		for one: EnemyData in _config.guardians:
+			if one.types[0] != _config.errands[k].element:
+				other.type = one.types[0]
+				break
+		_errands._wake_stone(k, other)
+		await _frames(8)
+		await _shot("pietra_2_reazione")
+		await _frames(60)
+		await _shot("pietra_3_dopo")
+	elif _part == 41:
+		var other: int = -1
+		for n: int in _config.errands.size():
+			if n != k and _config.errands[n].kind == kind:
+				other = n
+		_config.errands[k].notice = 1.0
+		_config.errands[other].notice = 1.0
+		await _put(at + Vector2(0.0, 8.0))
+		_look(Vector2.UP)
+		await _frames(50)
+		await _shot("elite_1_vaga")
+		_errands._tasks[other].center = _errands._tasks[k].center + Vector2(9.0, 0.0)
+		await _put(_errands._tasks[k].center + Vector2(4.0, 9.0))
+		await _frames(200)
+		await _shot("elite_2_zuffa")
+	elif _part == 42:
+		_errands._next_call = 0.05
+		await _frames(50)
+		await _shot("chiamata")
+		await _key(KEY_M)
+		await _frames(5)
+		await _shot("chiamata_mappa")
+	else:
+		await _put(at + Vector2(0.0, 6.0))
+		_look(Vector2.UP)
+		await _frames(45)
+		_time.on_focus_granted(100.0)
+		await _key(KEY_SPACE)
+		await _frames(50)
+		await _key(KEY_1)
+		await _frames(10)
+		await _key(KEY_ENTER)
+		for n: int in 3:
+			var over: InputEventMouseMotion = InputEventMouseMotion.new()
+			over.position = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_moor.terrain, at))
+			Input.parse_input_event(over)
+			await _frames(20)
+		await _shot("vena_4_mira")
 
 
 # 31 il risveglio, 32 la zampata e l'apertura, 33 la caduta, 34 mirare nel Focus, 36 la zampa colpita.

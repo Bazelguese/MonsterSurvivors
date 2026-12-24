@@ -8,6 +8,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
 ## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
+## Con --errands va anche alle attività: a quelle più vicine della prossima roccaforte, e,
+## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
 @onready var _war: ZonesWar = $Main/ZonesWar
@@ -16,6 +18,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
+@onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -64,6 +67,11 @@ var _place_hurt: float = 0.0
 var _echoes: int = 0
 var _bells: int = 0
 var _dried: int = 0
+var _with_errands: bool = false
+var _errand: int = -1
+var _errand_from: Dictionary[int, float] = {}
+var _errands_done: int = 0
+var _last_errand: float = 0.0
 
 
 func _ready() -> void:
@@ -76,6 +84,16 @@ func _ready() -> void:
 			_lair_after = 0
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+		elif arg == "--errands":
+			_with_errands = true
+	_errands.finished.connect(func(errand: int) -> void:
+		_errands_done += 1
+		_last_errand = _run_clock
+		_log("ATTIVITÀ %s finita a %.0f s, in %.0f s" % [_war.config.errands[errand].title(), _run_clock, _run_clock - _errand_from.get(errand, _run_clock)]))
+	_errands.call_changed.connect(func(errand: int) -> void:
+		if errand >= 0:
+			_log("chiamata: %s a %.0f s" % [_war.config.errands[errand].title(), _run_clock]))
+	$Main/Summons.told.connect(func(what: String, _more: String, _color: Color) -> void: _log("%s a %.0f s" % [what, _run_clock]))
 	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
 		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
@@ -167,6 +185,23 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _tricks.can_ring() and _bell_wait <= 0.0:
 				_bell_wait = 1.0
 				_tap(KEY_E)
+	_errand = _wanted_errand() if _with_errands and _war._inside < 0 else -1
+	if _errand >= 0:
+		goal = _errands.spots()[_errand]
+		var far: float = _tamer_pos.distance_to(goal)
+		if far < 20.0:
+			if not _errand_from.has(_errand):
+				_errand_from[_errand] = _run_clock
+			if _war.config.errands[_errand].kind < ZonesErrandData.Kind.VEIN:
+				goal = _guardian_at if _guardian_at != Vector2.INF else goal
+				goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+			else:
+				goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * 3.5
+		elif far > MOUNT_FROM and _ride.mounted() < 0:
+			_mount_wait -= delta
+			if _mount_wait <= 0.0:
+				_mount_wait = MOUNT_EVERY
+				_tap(KEY_1)
 	var chased: ZonesWar.March = _chased()
 	if _war._inside < 0 and chased != null:
 		# Va dove saranno quando li raggiunge.
@@ -180,7 +215,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
 	var prize: int = _wanted_prize()
-	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0:
+	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0 and _errand < 0:
 		_log("l'orologio salta a %.0f s" % _skip_to)
 		$Main/RunSystem._elapsed = _skip_to
 		_skip_to = -1.0
@@ -190,7 +225,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		if _prizes._prompt == prize and _prize_wait <= 0.0:
 			_prize_wait = 1.0
 			_tap(KEY_E)
-	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after:
+	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after and _errand < 0:
 		goal = _war.config.lair
 		_lair_wait -= delta
 		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
@@ -233,6 +268,19 @@ func _next() -> int:
 	var best: int = -1
 	for k: int in _war.config.strongholds.size():
 		if not _war.is_free(k) and (best < 0 or _tamer_pos.distance_to(_place(k).center) < _tamer_pos.distance_to(_place(best).center)):
+			best = k
+	return best
+
+
+# L'attività dove andare: la più vicina, se è più vicina della prossima roccaforte (-1 = nessuna).
+func _wanted_errand() -> int:
+	if _errand >= 0 and not _errands.is_done(_errand):
+		return _errand
+	var best: int = -1
+	var spots: PackedVector2Array = _errands.spots()
+	var limit: float = INF if _next() < 0 else _tamer_pos.distance_to(_place(_next()).center) * 0.75
+	for k: int in spots.size():
+		if not _errands.is_done(k) and _tamer_pos.distance_to(spots[k]) < minf(limit, INF if best < 0 else _tamer_pos.distance_to(spots[best])):
 			best = k
 	return best
 
@@ -288,6 +336,7 @@ func _report() -> void:
 		_log("ROCCAFORTE  " + line)
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
+	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
 
 
@@ -295,6 +344,9 @@ func _report() -> void:
 func _aim_screen_point(slot: int) -> Vector2:
 	var paw: Vector2 = _giant.open_paw()
 	if paw == Vector2.INF:
+		if _errand >= 0 and _war.config.errands[_errand].kind >= ZonesErrandData.Kind.VEIN and _tamer_pos.distance_to(_errands.spots()[_errand]) < 12.0:
+			_aim_note = "sull'attività"
+			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _errands.spots()[_errand])).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
 		return super(slot)
 	_aim_note = "sulla zampa"
 	var on_screen: Vector2 = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, paw))

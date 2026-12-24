@@ -14,6 +14,7 @@ extends Resource
 @export var strongholds: Array[StrongholdData] = []
 @export var start: Vector2 = Vector2.ZERO
 @export var lair: Vector2 = Vector2.ZERO
+@export var errands: Array[ZonesErrandData] = []
 ## Quanto è larga la tana.
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
@@ -100,6 +101,50 @@ extends Resource
 @export var giant_camera_back: float = 0.4
 ## Quanto trema la camera a ogni colpo e alla caduta.
 @export var giant_shake: Vector2 = Vector2(0.45, 0.9)
+
+@export_group("Attività")
+## I tipi, e i posti fra cui si sorteggia.
+@export var errand_kinds: Array[ZonesErrandData] = []
+@export var errand_spots: PackedVector2Array = PackedVector2Array()
+## Quanto lontane fra loro, se si può; quelle dello stesso tipo di più.
+@export var errand_apart: Vector2 = Vector2(60.0, 110.0)
+## Le chiamate, in secondi di gioco: la prima, ogni quanto, quanto dura il segno; e quanto
+## lontano dev'essere un'attività perché valga la pena chiamare.
+@export var call_first: float = 45.0
+@export var call_every: float = 80.0
+@export var call_seconds: float = 45.0
+@export var call_beyond: float = 40.0
+## Quante guardie arrivano al massimo ogni volta a riempire i posti vuoti.
+@export var guard_refill: int = 6
+## Il branco: quante creature, quanti morsi dà ognuna prima di cadere, il cerchio in cui corre
+## e quanto forte; quanto dietro stanno gli inseguitori (gradi); quanta parte ne resta quando
+## gli altri scappano. Il morso è una mossa come quelle che evocano.
+@export var pack_size: int = 6
+@export var pack_bites: int = 60
+@export var pack_circle: float = 7.0
+@export var pack_speed: float = 5.0
+@export var pack_lag: float = 75.0
+@export_range(0.0, 1.0) var pack_left: float = 0.2
+@export var pack_bite: TechniqueData
+## L'élite vagante: a che distanza c'è davvero, a quale sparisce; da quanto vicino due si
+## cercano, e a quale si azzuffano; quanta vita al secondo perdono, fin dove, e la tregua dopo.
+@export var elite_wake: float = 46.0
+@export var elite_leave: float = 62.0
+@export var brawl_sees: float = 45.0
+@export var brawl_near: float = 5.0
+@export var brawl_loss: float = 0.03
+@export_range(0.0, 1.0) var brawl_floor: float = 0.4
+@export var brawl_rest: float = 90.0
+## La vena: quante mosse la spezzano, quanto è larga; quanta vita resta al boss col cuore
+## spezzato, e quanto più lenti sono gli anelli con gli occhi spezzati.
+@export var vein_hits: int = 6
+@export var vein_width: float = 2.0
+@export var vein_life: float = 0.85
+@export var vein_ease: float = 1.35
+## La pietra: quanto è larga, fin dove arriva la reazione, e quanto fa il colpo che la porta.
+@export var stone_width: float = 1.3
+@export var stone_radius: float = 14.0
+@export var stone_damage: float = 25.0
 
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.

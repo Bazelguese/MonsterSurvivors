@@ -20,6 +20,12 @@ signal place_hit(count: int)
 ## Il guardiano della roccaforte index è nato: è l'élite numero id.
 signal guardian_born(id: int, index: int)
 
+## L'élite vagante dell'attività errand è in campo; non c'è più (battuto, o sparito perché
+## lontano con questa parte della sua vita).
+signal roamer_born(id: int, errand: int)
+signal roamer_left(errand: int, share: float)
+signal roamer_gone(errand: int)
+
 @export var zones: ZonesConfig
 
 ## Di quanto chi viene travolto vola nel verso della corsa, oltre che di lato.
@@ -44,6 +50,10 @@ var _lost: Dictionary[int, int] = {}
 # Le bande che scappano (vero = ognuno per conto suo), e l'élite guardiano di chi è.
 var _fleeing: Dictionary[int, bool] = {}
 var _guardians: Dictionary[int, int] = {}
+# L'élite vagante di che attività è, dove sta il suo gruppo, e se combatte.
+var _roamers: Dictionary[int, int] = {}
+var _roam_at: Dictionary[int, Vector2] = {}
+var _roam_hunts: Dictionary[int, bool] = {}
 # Il fango attorno al domatore (x, z, raggio), quanto ci si va veloci, e chi ci sta dentro.
 var _mud: PackedVector3Array = PackedVector3Array()
 var _mud_pace: float = 1.0
@@ -151,23 +161,86 @@ func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Ar
 
 ## Da collegare al segnale band_scattered: ognuno scappa lontano dal domatore.
 func on_band_scattered(band: int) -> void:
+	if not _fleeing.has(band):
+		for i: int in _count:
+			if _band[i] == band:
+				_scare(i)
 	_fleeing[band] = true
 
 
 ## Da collegare al segnale guardian_wanted di ZonesGuard: un élite nel mezzo della
 ## sua roccaforte. La vita massima è della specie: ogni guardiano ha la sua.
 func on_guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float) -> void:
+	var i: int = _elite_at(kind, at, life)
+	if i >= 0:
+		_guardians[_elite_id[i]] = index
+		guardian_born.emit(_elite_id[i], index)
+
+
+# Un élite in questo punto, con la vita moltiplicata: il suo posto, o -1.
+func _elite_at(kind: EnemyData, at: Vector2, life: float) -> int:
 	var before: int = _count
 	_spots = PackedVector2Array([at])
 	on_elite_requested(kind)
 	_spots = PackedVector2Array()
 	if _count == before:
-		return
+		return -1
 	var i: int = _count - 1
 	_kind_max_hp[_type[i]] = kind.max_hp * life
 	_hp[i] = _kind_max_hp[_type[i]]
-	_guardians[_elite_id[i]] = index
-	guardian_born.emit(_elite_id[i], index)
+	return i
+
+
+## Da ZonesErrands: l'élite che vaga compare con questa parte della sua vita; dove va il
+## suo gruppo, e se combatte; in una zuffa la sua vita scende fin qui.
+func on_roamer_wanted(errand: int, kind: EnemyData, at: Vector2, life: float, share: float) -> void:
+	var i: int = _elite_at(kind, at, life)
+	if i < 0:
+		return
+	_hp[i] *= share
+	_roamers[_elite_id[i]] = errand
+	_roam_at[errand] = at
+	_roam_hunts[errand] = false
+	roamer_born.emit(_elite_id[i], errand)
+
+
+func on_roamer_moved(errand: int, center: Vector2, hunts: bool) -> void:
+	_roam_at[errand] = center
+	_roam_hunts[errand] = hunts
+
+
+func on_roamer_worn(errand: int, share: float) -> void:
+	for i: int in _count:
+		if _elite_id[i] >= 0 and _roamers.get(_elite_id[i], -1) == errand and _hp[i] > 0.0:
+			_hp[i] = minf(_hp[i], _kind_max_hp[_type[i]] * share)
+
+
+# Tiene dietro al suo gruppo l'élite vagante i; se è lontano sparisce, senza contare come
+# battuto: chi aspetta un élite (musica, vita dei mostri) sa che non c'è più.
+func _guide_roamer(i: int, id: int) -> void:
+	var errand: int = _roamers[id]
+	_guided[i] = 0 if _roam_hunts[errand] else 1
+	_guides[i] = _roam_at[errand]
+	if _hp[i] <= 0.0 or _pos[i].distance_to(_tamer_pos) < zones.elite_leave:
+		return
+	var share: float = _hp[i] / _kind_max_hp[_type[i]]
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_roamers.erase(id)
+	_removed_ids.append(id)
+	_removed_positions.append(_pos[i])
+	roamer_left.emit(errand, share)
+	roamer_gone.emit(errand)
+
+
+## Da ZonesErrands: la pietra si sveglia. Chi le sta attorno prende il suo segno, poi il
+## colpo della tecnica: scatta la reazione vera dei due elementi.
+func on_stone_woken(at: Vector2, radius: float, element: TypeData, attack: AttackInfo) -> void:
+	var mark: int = _type_index.get(element, 0)
+	for i: int in _count:
+		if _hp[i] > 0.0 and _pos[i].distance_to(at) <= radius + _radius[i]:
+			_set_mark(i, mark)
+	on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, radius, attack)
 
 
 # Scappa: corre forte e non fa più male a nessuno.
@@ -213,6 +286,10 @@ func _m34_copy(i: int, from: int) -> void:
 
 
 func _count_kill(i: int) -> void:
+	if _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
+		var errand: int = _roamers[_elite_id[i]]
+		_roamers.erase(_elite_id[i])
+		roamer_gone.emit(errand)
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	super(i)
@@ -247,6 +324,8 @@ func _guide_bands(sim_delta: float) -> void:
 			var home: int = _guardians[_elite_id[i]]
 			_guided[i] = 0 if _attacking.get(home, true) else 1
 			_guides[i] = zones.strongholds[home].center
+		elif band < 0 and _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
+			_guide_roamer(i, _elite_id[i])
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		var far: float = _pos[i].distance_squared_to(_tamer_pos)
