@@ -65,6 +65,7 @@ var _boss_life: float = 1.0
 var _focus_bonus: float = 0.0
 var _boss_damage: float = 1.0
 var _boss_floored: bool = false
+var _ring_ease: float = 1.0
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
@@ -187,6 +188,12 @@ func on_boss_floored() -> void:
 	_boss_floored = true
 
 
+## Da collegare al segnale eyes_broken delle attività (mappa delle zone): gli anelli del
+## duello si stringono più piano.
+func on_eyes_broken(ease_more: float) -> void:
+	_ring_ease = ease_more
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -244,6 +251,7 @@ func snapshot() -> DuelSetup:
 	setup.boss_life_multiplier = _boss_life
 	setup.boss_damage_multiplier = _boss_damage
 	setup.boss_starts_down = _boss_floored
+	setup.ring_ease = _ring_ease
 	setup.back_scene = back_scene
 	return setup
 

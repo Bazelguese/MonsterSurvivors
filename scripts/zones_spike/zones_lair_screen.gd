@@ -32,6 +32,9 @@ var _back: ChoiceMini
 var _ribbons: Array[ChoiceRibbon] = []
 var _portrait: Texture2D
 var _open_seconds: float = -1.0
+# Quanta vita gli resta con la vena del cuore spezzata, e se anche quella degli occhi lo è.
+var _heart: float = 1.0
+var _eyes: bool = false
 var _sentences: PackedStringArray = PackedStringArray()
 
 
@@ -90,6 +93,15 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 
 
+## Da ZonesErrands.
+func on_heart_broken(life: float) -> void:
+	_heart *= life
+
+
+func on_eyes_broken(_ease_more: float) -> void:
+	_eyes = true
+
+
 ## Da ZonesLair.
 func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int) -> void:
 	for ribbon: ChoiceRibbon in _ribbons:
@@ -102,12 +114,19 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	enter.title = "Entra adesso"
 	enter.add_row("Vita", "", str(roundi(config.boss.max_hp * life)))
 	enter.add_row("Forza dei colpi", "", "%d%%" % roundi(damage * 100.0))
+	var broken: PackedStringArray = PackedStringArray()
+	if _heart < 1.0:
+		broken.append("cuore")
+	if _eyes:
+		broken.append("occhi")
+	if not broken.is_empty():
+		enter.add_row("Vene spezzate", "", " e ".join(broken))
 	enter.sentence = _left_behind(standing, prizes_left)
 	var wait: ChoiceFacts = ChoiceFacts.new()
 	wait.tag = "Arriva da solo"
 	wait.who = "Boss alle %d:%02d" % [int(config.boss_grows.y) / 60, int(config.boss_grows.y) % 60]
 	wait.title = "Non ancora"
-	wait.add_row("Vita", "", str(roundi(config.boss.max_hp * config.boss_life.y)))
+	wait.add_row("Vita", "", str(roundi(config.boss.max_hp * config.boss_life.y * _heart)))
 	wait.add_row("Forza dei colpi", "", "%d%%" % roundi(config.boss_damage.y * 100.0))
 	wait.sentence = "La squadra può ancora crescere, ma dalle %d:%02d cresce anche lui." % [int(config.boss_grows.x) / 60, int(config.boss_grows.x) % 60]
 	_sentences = PackedStringArray(["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.", "La tana resta aperta: torna quando vuoi."])

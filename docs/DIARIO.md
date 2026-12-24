@@ -4304,6 +4304,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide, 2026-12-24, sul duello dopo il gigante: "Sembra un premio". Le tacche restano 10.
 - Aperto: gli fps sul PC di Davide, e se l'All-Out deve fare tacche (oggi no). Spazzata, mossa della linea, rabbia e sbucare alle 20:00 sono della prova 3.
 
+## 2026-12-24 — La brughiera, prova 2, pezzo 4 (C4): le quattro attività
+
+- Chiesto da Davide ("Unisci e fai le attività"). Fuori dalle roccaforti ora ci sono dodici cose da fare per partita, sorteggiate: **branco in fuga** (si fermano gli inseguitori e le sei creature combattono col domatore finché cadono), **élite vagante** (cammina fra tre posti coi suoi trenta; battuto, si fa il patto; se due si incontrano si azzuffano), **vena della tana** (una radice da spezzare con sei mosse: cuore = il boss ha il 15% di vita in meno, occhi = nel duello gli anelli si stringono più piano), **pietra dormiente** (si sveglia con una mossa di un altro elemento e fa la reazione di quella coppia a tutti quelli attorno).
+- Si vedono sulla mappa grande (M) coi loro simboli e una legenda; una alla volta chiamano ("Un branco è circondato a nord") con una freccia. Ignorarle non costa niente.
+- Scelte di Claude (in `docs/superpowers/plans/2026-12-24-brughiera-c4.md`): quante per tipo, le chiamate ogni 80 secondi, il branco che non entra nel duello, gli élite di un elemento che nessuna roccaforte ha, le sei mosse e il 15% della vena.
+- **Perché servivano**: nelle partite automatiche dalla quarta roccaforte (8-9 minuti) alle 20:00 non c'era più niente da fare. **Adesso**, in due partite automatiche intere fino alle 20:00, sono finite 9 attività con 3 roccaforti libere e 12 attività con 4 roccaforti libere: l'ultima a 19:58 e a 19:03. Un'attività dura 4-86 secondi; la vena di più (53-316) perché il bot mette in coda una mossa sola ogni mezzo minuto, e spesso è una cura.
+- Trovato provando e corretto: nel duello l'attacco speciale partiva troppo presto per lasciare spazio all'anello più lungo degli occhi spezzati (si allungava del 25% invece del 35%); alcuni élite restavano senza giro; la pietra e il suo scoppio erano troppo grandi; i nomi delle attività coprivano la mappa.
+- **Prove**: gruppo nuovo `errands` di `test_zones_checks` (41), gli altri gruppi, foto 37-43, `test_duel_interventions` (143, uno nuovo sugli anelli) e le altre prove del duello e della camera.
+- Aperto: il giudizio di Davide, gli fps sul suo PC. Il branco può fare poco contro gli élite: è un numero (`data/zones_spike/pack_bite.tres`).
+
 ## 2026-12-24 — La prova del canyon che falliva ogni tanto: era la prova, non la mira
 
 - **Il difetto.** `test_canyon_checks.tscn` sbagliava "mira dentro il campo: il punto di sempre" circa una volta su due (riprodotto: 7 lanci su 16, quattro insieme). Con una stampa sulla mira colpevole: era sempre la stessa, dal posto sul lato est, il terzo mostro, la sua mossa a cerchio. Quel mostro in certi lanci si trova **esattamente** sulla linea su cui ci si ferma (la squadra ce lo tiene quando il suo posto sarebbe fuori; dove si trova cambia da un lancio all'altro perché il combattimento tira a sorte).

@@ -38,16 +38,21 @@ signal alarm_raised(target: int, amount: int)
 ## per fermarli), e che cosa sono (Kind).
 signal marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, kinds: PackedByteArray)
 signal told(what: String, more: String, color: Color)
+## Le guardie delle attività (ZonesErrands): quante ne restano, e se combattono col domatore.
+signal guards_changed(errand: int, left: int)
+signal guards_alerted(errand: int, active: bool)
 
 @export var config: ZonesConfig
 
-enum Kind { PATROL, COLUMN, FUGITIVES, SCATTERED }
+enum Kind { PATROL, COLUMN, FUGITIVES, SCATTERED, GUARD }
 
 const FIRST_COLUMN: int = 100
 ## Quante volte si cerca un posto fuori dallo schermo prima di accontentarsi.
 const SPOT_TRIES: int = 14
 ## Quanto deve stare fuori dallo schermo chi arriva (unità).
 const VIEW_MARGIN: float = 2.5
+## Le guardie di rincalzo nascono fino a tanto oltre il loro posto.
+const GUARDS_BEYOND: float = 24.0
 const MARCHERS_EVERY: float = 0.25
 const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
 
@@ -56,7 +61,8 @@ const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
 class March:
 	var band: int = 0
 	var kind: Kind = Kind.PATROL
-	## La roccaforte di casa (pattuglia) o quella dove va (colonna, fuggiaschi).
+	## La roccaforte di casa (pattuglia), quella dove va (colonna, fuggiaschi) o
+	## l'attività di cui è la guardia.
 	var place: int = 0
 	var is_column: bool:
 		get:
@@ -117,6 +123,8 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 			march.angle = TAU * n / config.patrols_per_stronghold + k
 			march.center = _on_orbit(march)
 			_marches.append(march)
+	for k: int in config.errands.size():
+		_new_march(Kind.GUARD, k, config.errands[k].at).size = config.errands[k].guards
 	armies_changed.emit(_armies.duplicate())
 
 
@@ -137,6 +145,9 @@ func _process(delta: float) -> void:
 		_refill_left = config.refill_seconds
 		for k: int in _armies.size():
 			_refill(k)
+		for march: March in _marches:
+			if march.kind == Kind.GUARD and march.field > 0:
+				_refill_guard(march)
 	_marchers_left -= delta
 	if _marchers_left <= 0.0:
 		_marchers_left = MARCHERS_EVERY
@@ -201,6 +212,8 @@ func on_band_lost(band: int, amount: int) -> void:
 			fugitives_stopped.emit(march.place)
 		if march.size <= 0 or (march.kind == Kind.SCATTERED and march.field <= 0):
 			_marches.erase(march)
+		if march.kind == Kind.GUARD:
+			guards_changed.emit(march.place, maxi(march.size, 0))
 		if march.kind != Kind.PATROL:
 			return
 		place = march.place
@@ -277,6 +290,36 @@ func on_place_passed(place: StrongholdData, toll: int) -> void:
 			march.size -= toll
 			if march.size <= 0:
 				_marches.erase(march)
+
+
+## Da ZonesErrands: dove sta adesso il gruppo di guardia; non serve più, e si disperde.
+func on_guard_moved(errand: int, center: Vector2) -> void:
+	var march: March = guard_of(errand)
+	if march != null:
+		march.center = center
+
+
+func on_guards_dismissed(errand: int) -> void:
+	var march: March = guard_of(errand)
+	if march != null:
+		_scatter(march)
+
+
+## Un élite vagante è in campo, o non c'è più: conta fra i vivi.
+func on_roamer_born(_id: int, _errand: int) -> void:
+	_guardians += 1
+
+
+func on_roamer_gone(_errand: int) -> void:
+	_guardians -= 1
+
+
+## Le guardie di un'attività (null = non ce ne sono più).
+func guard_of(errand: int) -> March:
+	for march: March in _marches:
+		if march.kind == Kind.GUARD and march.place == errand:
+			return march
+	return null
 
 
 ## Il numero di un esercito, quanti dei suoi sono in campo, quante roccaforti
@@ -521,6 +564,9 @@ func _march(sim_delta: float) -> void:
 		if march.kind == Kind.FUGITIVES:
 			_run_away(march, far, sim_delta)
 			continue
+		if march.kind == Kind.GUARD:
+			_keep_watch(march, far)
+			continue
 		if march.field > 0 and not march.attacks and far < config.band_notice:
 			march.attacks = true
 			band_ordered.emit(march.band, true)
@@ -538,6 +584,40 @@ func _march(sim_delta: float) -> void:
 			band_moved.emit(march.band, march.center)
 		elif far < config.band_wake and _marches.has(march):
 			_wake(march)
+
+
+# Le guardie di un'attività: ferme attorno al posto, o dietro a chi lo dice ZonesErrands.
+func _keep_watch(march: March, far: float) -> void:
+	var now: bool = march.attacks
+	if march.field > 0 and far < config.errands[march.place].notice:
+		now = true
+	elif far > config.band_give_up or march.field <= 0:
+		now = false
+	if now != march.attacks:
+		march.attacks = now
+		band_ordered.emit(march.band, now)
+		guards_alerted.emit(march.place, now)
+	if march.field > 0:
+		band_moved.emit(march.band, march.center)
+	elif far < config.band_wake:
+		_wake(march)
+
+
+# I posti vuoti delle guardie, da dove non si vede.
+func _refill_guard(march: March) -> void:
+	var errand: ZonesErrandData = config.errands[march.place]
+	var missing: int = mini(mini(march.size, errand.field) - march.field, mini(config.guard_refill, config.max_alive - _alive()))
+	if missing <= 0:
+		return
+	var posts: PackedVector2Array = PackedVector2Array()
+	for n: int in missing:
+		var post: Vector2 = Vector2.ZERO
+		for k: int in SPOT_TRIES:
+			post = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(errand.spread, errand.spread + GUARDS_BEYOND * (k + 1.0) / SPOT_TRIES)
+			if _view.size() < 3 or not Geometry2D.is_point_in_polygon(march.center + post - _tamer, _view):
+				break
+		posts.append(post)
+	band_wanted.emit(march.band, march.center, posts, errand.element, config.element_share, _stage_two())
 
 
 # I fuggiaschi: fermi finché il patto non è deciso, poi dritti alla loro roccaforte.
@@ -594,7 +674,16 @@ func _move_column(march: March, sim_delta: float) -> void:
 # Una banda compare tutta insieme, ancora lontana.
 func _wake(march: March) -> void:
 	var amount: int = mini(march.size - march.field, config.max_alive - _alive())
+	if march.kind == Kind.GUARD:
+		amount = mini(amount, config.errands[march.place].field)
 	if amount <= 0:
+		return
+	if march.kind == Kind.GUARD:
+		var errand: ZonesErrandData = config.errands[march.place]
+		var around: PackedVector2Array = PackedVector2Array()
+		for n: int in amount:
+			around.append(Vector2.from_angle(_rng.randf() * TAU) * errand.spread * sqrt(_rng.randf_range(0.12, 1.0)))
+		band_wanted.emit(march.band, march.center, around, errand.element, config.element_share, _stage_two())
 		return
 	var place: StrongholdData = config.strongholds[march.place]
 	var way: Vector2 = march.center.direction_to(place.center) if march.is_column else Vector2.from_angle(march.angle + PI * 0.5)
@@ -631,7 +720,7 @@ func _tell_marchers() -> void:
 	var sizes: PackedInt32Array = PackedInt32Array()
 	var kinds: PackedByteArray = PackedByteArray()
 	for march: March in _marches:
-		if march.kind == Kind.SCATTERED:
+		if march.kind == Kind.SCATTERED or march.kind == Kind.GUARD:
 			continue
 		centers.append(march.center)
 		sizes.append(march.size if march.kind != Kind.FUGITIVES else march.size - floori(march.whole * (1.0 - config.caught_share)))

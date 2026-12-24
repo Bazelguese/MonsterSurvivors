@@ -20,5 +20,8 @@ extends Resource
 @export var boss_damage_multiplier: float = 1.0
 ## Il boss comincia già a terra (è appena caduto nella tana, mappa delle zone).
 @export var boss_starts_down: bool = false
+## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere
+## (la vena degli occhi, mappa delle zone; altrove 1).
+@export var ring_ease: float = 1.0
 ## La scena in cui si torna finito il duello (vuoto = quella di gioco).
 @export_file("*.tscn") var back_scene: String = ""

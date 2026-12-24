@@ -1534,6 +1534,9 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	var at: float = 0.0
 	for delay: float in delays:
 		at += delay
+		# Occhi spezzati: il colpo speciale lascia il tempo all'anello più lungo.
+		if _special_now and _setup.ring_ease > 1.0 and _impacts.is_empty():
+			at = maxf(at, _attack.ring_seconds * _setup.ring_ease)
 		_impacts.append(at)
 		_ring_shown.append(0)
 		_hits.append(_Hit.PENDING)
@@ -1597,9 +1600,9 @@ func _finish_attack() -> void:
 
 
 # Quanto è più facile difendersi adesso: più di 1 se il boss è frastornato o rallentato
-# (anelli che compaiono prima e finestre più larghe).
+# (anelli che compaiono prima e finestre più larghe), o se gli è stata spezzata una vena.
 func _ease() -> float:
-	return config.dazed_multiplier if (_dazed_now or _slowed_now) and config.dazed_multiplier > 0.0 else 1.0
+	return _setup.ring_ease * (config.dazed_multiplier if (_dazed_now or _slowed_now) and config.dazed_multiplier > 0.0 else 1.0)
 
 
 # Una pressione vale solo per il primo colpo non ancora concluso, e solo se
@@ -2094,7 +2097,7 @@ func _hurt_tamer(hit: int, damage: int) -> bool:
 		_stand_used = true
 		_stand_hit = hit
 		_stand_damage = damage
-		_stand_left = config.last_stand_seconds
+		_stand_left = config.last_stand_seconds * _setup.ring_ease
 		_ring_missed = false
 		_ring_open = true
 		_state = _State.LAST_STAND

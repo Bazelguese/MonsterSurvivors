@@ -728,6 +728,17 @@ func _check_special() -> void:
 	_duel.on_action_chosen(0)
 	_finish()
 	_same(_duel._tamer_hp, 87, "a tempo: un quarto del danno")
+	# Gli occhi spezzati nella brughiera (DuelSetup.ring_ease): anelli più lenti.
+	var plain: float = _last("tamer_ring_started")[1]
+	_low_boss()
+	_duel._setup.ring_ease = 1.35
+	_finish_turn_all()
+	_to_attack()
+	_ring = "press"
+	_duel.on_action_chosen(0)
+	_finish()
+	_check(absf(_last("tamer_ring_started")[1] / plain - 1.35) < 0.05 and _duel._tamer_hp == 87, "occhi spezzati: l'anello dura il 35%% in più (%.2f, prima %.2f)" % [_last("tamer_ring_started")[1], plain])
+	_duel._setup.ring_ease = 1.0
 	_low_boss()
 	_finish_turn_all()
 	_to_attack()
