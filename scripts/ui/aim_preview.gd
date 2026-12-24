@@ -150,8 +150,12 @@ var _planned: Dictionary = {}
 var _grown: Dictionary = {}
 # A quanti nemici arriva ognuna, fili compresi (slot -> numero; solo chi colpisce).
 var _reach: Dictionary = {}
-# Aree delle tecniche in coda (slot -> [a, b]).
+# Aree delle tecniche in coda (slot -> [a, b]). Si segnano alla conferma, ma cosa
+# è in coda lo dice solo la squadra (technique_queue_changed): l'area di una
+# conferma che lei rifiuta si butta subito (_forget_unqueued).
 var _queued: Dictionary = {}
+# La coda, come l'ha detta la squadra l'ultima volta.
+var _queue: PackedInt32Array = PackedInt32Array()
 # Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
 # da dove parte la stella che cade (schermo), quanto è caduta (0-1), quanto
 # è aperto il riquadro (0-1) e da quanto si mira (secondi).
@@ -183,6 +187,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_aiming()
 		aim_counted.emit(slot, counted.x, counted.y)
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
+		# Qui la squadra ha già risposto, in qualunque ordine sia collegata: se ha
+		# rifiutato la conferma (mostro a terra o ancora fermo per uno scatto, mossa
+		# in ricarica, coda piena) la mossa non è nella sua coda, e l'area si butta.
+		_forget_unqueued()
 		get_viewport().set_input_as_handled()
 
 
@@ -310,8 +318,15 @@ func on_technique_chosen(slot: int) -> void:
 
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue = slots.duplicate()
+	_forget_unqueued()
+
+
+# Delle aree segnate alla conferma restano solo quelle delle tecniche che la
+# squadra ha davvero in coda.
+func _forget_unqueued() -> void:
 	for slot: int in _queued.keys():
-		if not slots.has(slot):
+		if not _queue.has(slot):
 			_queued.erase(slot)
 
 

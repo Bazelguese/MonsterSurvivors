@@ -6,12 +6,22 @@ extends LinkFocusTest
 ## il mouse non la girava più e le carte del level-up non si aprivano più.
 ## Ogni caso gioca la sua situazione coi tasti e col mouse, poi controlla che la
 ## telecamera torni alla vista classica, che il mouse la giri e che le carte di un
-## level-up si aprano. Opzioni, dopo "--":
-##   --quit-at-end   fa i controlli e si chiude (codice 1 se qualcosa non va)
-##   --only=<caso>   un caso solo: normal, resurfacing, cooldown, tail, lost, down
+## level-up si aprano.
+## Controlla anche cosa resta a schermo di una mossa confermata (2026-12-24): la
+## stella della costellazione e l'area a terra della mira si devono vedere solo
+## per le mosse che la squadra ha davvero in coda, e cambiando le mosse subito
+## dopo una conferma rifiutata non deve comparire nessun errore di script.
+## Opzioni, dopo "--":
+##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
+##   --only=<caso>      un caso solo: normal, resurfacing, cooldown, tail, moves,
+##                      lost, down
+##   --shots=<cartella> con --quit-at-end: per ogni caso una foto col Focus aperto
+##                      dopo la conferma e una a telecamera tornata (serve uno
+##                      schermo, anche finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Va lanciata con --fixed-fps 60. Senza opzioni si gioca come sempre.
 
-const CASES: PackedStringArray = ["normal", "resurfacing", "cooldown", "tail", "lost", "down"]
+## "moves" sta prima di "lost" e "down", che lasciano a terra il lemure e il furetto.
+const CASES: PackedStringArray = ["normal", "resurfacing", "cooldown", "tail", "moves", "lost", "down"]
 const MOLE: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const BOULDER_TOSS: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 ## I posti in squadra coi tasti FOUR_KEYS: furetto, medusa, talpa, lemure.
@@ -25,11 +35,33 @@ const BIG_HIT: float = 1000000000.0
 const BACK_SECONDS: float = 8.0
 const CARDS_SECONDS: float = 4.0
 const WAIT_SECONDS: float = 6.0
-## Quanti controlli fa ogni caso: la situazione, la telecamera, le carte.
-const CHECKS_PER_CASE: int = 3
+## Quanti controlli fa ogni caso: la situazione, cosa si vede della coda, la
+## telecamera, le carte. In più, alla fine, uno solo sugli errori di script.
+const CHECKS_PER_CASE: int = 4
+const CHECKS_AT_END: int = 1
+
+
+## Tiene il conto degli errori di script che Godot scrive mentre la prova gira.
+class ScriptErrors extends Logger:
+	var count: int = 0
+	var first: String = ""
+	var _lock: Mutex = Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_SCRIPT:
+			return
+		_lock.lock()
+		count += 1
+		if first == "":
+			first = "%s (%s:%d, %s)" % [rationale if rationale != "" else code, file, line, function]
+		_lock.unlock()
+
 
 var _rig: CameraRig
 var _progression: ProgressionSystem
+var _constellation: FocusConstellation
+var _errors: ScriptErrors = ScriptErrors.new()
+var _case: String = ""  # il caso in corso (per il nome delle foto)
 var _real: float = 0.0
 var _modes: Array[int] = []  # le inquadrature per cui è passata la telecamera
 var _cards: bool = false  # le carte si sono aperte
@@ -66,6 +98,8 @@ func _run() -> void:
 	_no_evolution()
 	_rig = _game.get_node("CameraRig")
 	_progression = _game.get_node("ProgressionSystem")
+	_constellation = _game.get_node("FocusConstellation")
+	OS.add_logger(_errors)
 	_rig.view_mode_changed.connect(func(mode: int) -> void: _modes.append(mode))
 	_progression.level_up_changed.connect(func(active: bool) -> void:
 		if active:
@@ -74,10 +108,8 @@ func _run() -> void:
 		if not active:
 			_closed_at = _real)
 	_time.config.focus_max = 1000.0
-	# Le mosse si danno una volta sola. Cambiarle fra un caso e l'altro farebbe
-	# inciampare la mira: di una conferma rifiutata le resta l'area disegnata a
-	# terra (e alla costellazione la stella) fino al prossimo cambio della coda.
-	# È un difetto a parte, trovato il 2026-12-24 e non corretto qui.
+	# Le mosse si danno qui; le cambia solo il caso "moves", apposta: toglie alla
+	# talpa Boulder Toss, che ai casi dopo non serve.
 	_give(FERRET, [FLARE])
 	_give(MOLE_PLACE, [UNDERMINE, BOULDER_TOSS])
 	_give(LEMUR, [SKYBOLT])
@@ -87,9 +119,12 @@ func _run() -> void:
 	for case: String in CASES:
 		if only != "" and only != case:
 			continue
+		_case = case
 		await call("_case_" + case)
 		done += 1
-	_finish("L'uscita dalla raffica", done * CHECKS_PER_CASE)
+	OS.remove_logger(_errors)
+	_check(_errors.count == 0, "nessun errore di script in tutta la prova", "" if _errors.count == 0 else "%d, il primo: %s" % [_errors.count, _errors.first])
+	_finish("L'uscita dalla raffica", done * CHECKS_PER_CASE + CHECKS_AT_END)
 
 
 # --- I casi --------------------------------------------------------------------------
@@ -102,9 +137,13 @@ func _case_normal() -> void:
 	_click()
 	await _frames(2)
 	var queued: bool = _squad._queue_slots.size() == 1
+	var seen: bool = _only_queue_shown()
+	var seen_state: String = _state()
+	await _snap("focus")
 	await _close()
 	var launched: bool = await _within(func() -> bool: return _launches.size() == 1, WAIT_SECONDS)
 	_check(queued and launched and _modes.has(CameraRig.Mode.BURST), "una mossa normale: entra in coda, parte, e la telecamera passa per la raffica", _state())
+	_check(seen, "una mossa normale: finché è in coda si vedono la sua stella e la sua area a terra, e solo quelle", seen_state)
 	await _outcome("una mossa normale")
 	print("  dalla chiusura del Focus alla vista classica: %.3f s" % (_back_at - _closed_at))
 
@@ -126,6 +165,7 @@ func _case_resurfacing() -> void:
 	_click()
 	await _frames(2)
 	_check(mole and _time.focus_active and busy and _squad._queue_slots.is_empty(), "la talpa che riemerge: la mossa confermata non entra in coda", _state())
+	await _seen("la talpa che riemerge")
 	await _close()
 	await _outcome("la talpa che riemerge")
 
@@ -140,6 +180,7 @@ func _case_cooldown() -> void:
 	_aim.technique_confirmed.emit(slot, _at(4.0), _at(4.0))
 	await _frames(2)
 	_check(_time.focus_active and _squad._queue_slots.is_empty(), "una mossa in ricarica: la conferma non entra in coda", _state())
+	await _seen("una mossa in ricarica")
 	await _close()
 	await _outcome("una mossa in ricarica")
 
@@ -160,9 +201,29 @@ func _case_tail() -> void:
 	_click()
 	await _frames(2)
 	_check(_time.focus_active and in_burst and _squad._queue_slots.size() == 1, "il Focus riaperto in coda alla raffica: la mossa entra in coda con la telecamera ancora nella raffica", _state())
+	await _seen("il Focus riaperto in coda alla raffica")
 	await _close()
 	var launched: bool = await _within(func() -> bool: return _launches.size() == 2, WAIT_SECONDS)
 	await _outcome("il Focus riaperto in coda alla raffica", launched)
+
+
+# Una conferma rifiutata (la mossa è in ricarica quando arriva il clic) e subito
+# dopo l'elenco delle mosse si accorcia: la mossa rifiutata era l'ultima
+# dell'elenco, e il suo posto non c'è più. La mira non deve andarla a cercare.
+func _case_moves() -> void:
+	await _calm()
+	await _press_focus()
+	await _aim_at(SKYBOLT, _at(-4.0))
+	var slot: int = _slot(SKYBOLT)
+	var before: int = _squad._techniques.size()
+	_squad._cooldown_left[slot] = 5.0
+	_click()
+	_give(MOLE_PLACE, [UNDERMINE])
+	await _frames(3)
+	_check(slot == before - 1 and _time.focus_active and _squad._queue_slots.is_empty() and _squad._techniques.size() == before - 1, "le mosse cambiate dopo una conferma rifiutata: la conferma non entra in coda e l'elenco è più corto del posto che aveva", "posto %d, mosse %d → %d, %s" % [slot, before, _squad._techniques.size(), _state()])
+	await _seen("le mosse cambiate dopo una conferma rifiutata")
+	await _close()
+	await _outcome("le mosse cambiate dopo una conferma rifiutata")
 
 
 # L'unica mossa in coda si perde prima di partire: il suo mostro va a terra.
@@ -175,6 +236,7 @@ func _case_lost() -> void:
 	var charging: bool = await _within(func() -> bool: return _time._windup_left > 0.0, WAIT_SECONDS)
 	_strike(LEMUR)
 	_check(charging and _launches.is_empty() and _squad._queue_slots.is_empty() and _modes.has(CameraRig.Mode.BURST), "la mossa in coda si perde prima di partire: la coda si svuota senza nessun lancio", _state())
+	await _seen("la mossa persa prima di partire")
 	await _outcome("la mossa persa prima di partire")
 
 
@@ -190,6 +252,7 @@ func _case_down() -> void:
 	_click()
 	await _frames(2)
 	_check(_time.focus_active and aiming and _squad._is_down(FERRET) and _squad._queue_slots.is_empty(), "il mostro a terra mentre si mira: la mira resta aperta e la conferma non entra in coda", _state())
+	await _seen("il mostro a terra mentre si mira")
 	await _close()
 	await _outcome("il mostro a terra mentre si mira")
 
@@ -204,6 +267,7 @@ var _back_at: float = -1.0
 func _outcome(title: String, also: bool = true) -> void:
 	var back: bool = await _within(func() -> bool: return _rig.mode() == CameraRig.Mode.CLASSIC, BACK_SECONDS)
 	_back_at = _real
+	await _snap("dopo")
 	var state: String = _state()
 	var before: float = _rig.rotation_degrees.y
 	_rig.on_looked(Vector2(60.0, 0.0))
@@ -224,9 +288,31 @@ func _outcome(title: String, also: bool = true) -> void:
 		await _frames(5)
 
 
+# Di una mossa confermata la stella della costellazione e l'area a terra della
+# mira si vedono se la squadra l'ha in coda, e solo allora: né di più né di meno.
+func _only_queue_shown() -> bool:
+	var queue: Array = Array(_squad._queue_slots)
+	var areas: Array = _aim._queued.keys()
+	queue.sort()
+	areas.sort()
+	return _constellation.shown() == _squad._queue_slots and areas == queue
+
+
+# Il controllo di cosa si vede, col Focus ancora aperto; poi la foto, se chiesta.
+func _seen(title: String) -> void:
+	_check(_only_queue_shown(), "%s: si vedono la stella e l'area a terra delle mosse in coda, e solo quelle" % title, _state())
+	await _snap("focus")
+
+
+# Una foto del momento, se sono state chieste (--shots).
+func _snap(moment: String) -> void:
+	if _shots_folder() != "":
+		await _photo("%s_%s" % [_case, moment])
+
+
 # Lo stato di chi c'entra, da scrivere accanto a un controllo.
 func _state() -> String:
-	return "camera %d, punti ricordati %s, coda %s, burst_lock %s, scena %s, stelle %s, aree della mira %s" % [_rig.mode(), _rig._queued.keys(), _squad._queue_slots, _time._burst_lock, _time._scene, (_game.get_node("FocusConstellation") as FocusConstellation).shown(), _aim._queued.keys()]
+	return "camera %d, punti ricordati %s, coda %s, burst_lock %s, scena %s, stelle %s, aree della mira %s" % [_rig.mode(), _rig._queued.keys(), _squad._queue_slots, _time._burst_lock, _time._scene, _constellation.shown(), _aim._queued.keys()]
 
 
 # Aspetta che il gioco sia fermo e pronto per un caso nuovo: niente raffica, niente

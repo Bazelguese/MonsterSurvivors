@@ -49,7 +49,16 @@ var _strike_age: float = -1.0
 var _comet_from: Vector2 = Vector2.ZERO
 var _target: Dictionary = {}
 # Le stelle, nell'ordine della coda: slot della tecnica, punto (mondo), colore, età.
+# Solo quelle delle tecniche che la squadra ha davvero in coda.
 var _stars: Array[Dictionary] = []
+# La coda, come l'ha detta la squadra l'ultima volta.
+var _queue: PackedInt32Array = PackedInt32Array()
+# Le stelle delle conferme appena arrivate dalla mira (slot -> stella), finché la
+# squadra non dice se le ha messe in coda, e il fotogramma in cui sono arrivate.
+# La squadra risponde alla mira nello stesso momento, prima o dopo di qui secondo
+# l'ordine dei collegamenti: passato il fotogramma, la conferma è stata rifiutata.
+var _waiting: Dictionary = {}
+var _waiting_frame: int = -1
 
 
 func _ready() -> void:
@@ -115,29 +124,56 @@ func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector
 
 
 ## Da collegare al segnale technique_confirmed della mira: una stella nuova nel
-## punto mirato (per linee e coni la loro fine, per i cerchi il centro).
+## punto mirato (per linee e coni la loro fine, per i cerchi il centro). Si vede
+## solo se la squadra mette la tecnica in coda (technique_queue_changed): una
+## conferma che lei rifiuta non lascia niente.
 func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	if slot < 0 or slot >= _techniques.size():
 		return
 	var technique: TechniqueData = _techniques[slot]
 	var at: Vector2 = b if technique.shape == TechniqueData.Shape.LINE or technique.shape == TechniqueData.Shape.CONE else a
-	for star: Dictionary in _stars:
-		if star.slot == slot:
-			_stars.erase(star)
-			break
-	_stars.append({"slot": slot, "at": at, "color": ElectricUi.vivid(technique.type.color), "age": 0.0})
+	_forget_refused()
+	_waiting[slot] = {"slot": slot, "at": at, "color": ElectricUi.vivid(technique.type.color), "age": 0.0}
+	_waiting_frame = Engine.get_process_frames()
+	_place_stars()
 
 
 ## Da collegare al segnale technique_queue_changed della squadra: restano solo
-## le stelle delle tecniche ancora in coda, nell'ordine della coda.
+## le stelle delle tecniche in coda, nell'ordine della coda.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue = slots.duplicate()
+	_forget_refused()
+	_place_stars()
+
+
+# Le stelle sono quelle delle tecniche in coda, nel suo ordine: quelle che
+# c'erano già (una mossa già in coda la squadra non la riprende: la sua stella
+# resta dov'è) e quelle confermate adesso dalla mira.
+func _place_stars() -> void:
 	var kept: Array[Dictionary] = []
-	for slot: int in slots:
-		for star: Dictionary in _stars:
-			if star.slot == slot:
-				kept.append(star)
-				break
+	for slot: int in _queue:
+		var star: Dictionary = _star_of(slot)
+		if star.is_empty() and _waiting.has(slot):
+			star = _waiting[slot]
+			_waiting.erase(slot)
+		if not star.is_empty():
+			kept.append(star)
 	_stars = kept
+
+
+# Una conferma di un fotogramma prima che la squadra non ha messo in coda è
+# stata rifiutata: la sua stella non serve più.
+func _forget_refused() -> void:
+	if _waiting_frame != Engine.get_process_frames():
+		_waiting.clear()
+
+
+# La stella di una tecnica (vuoto = non ce l'ha).
+func _star_of(slot: int) -> Dictionary:
+	for star: Dictionary in _stars:
+		if star.slot == slot:
+			return star
+	return {}
 
 
 ## Per le prove: gli slot delle stelle, nell'ordine.
