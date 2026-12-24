@@ -11,18 +11,20 @@ extends RefCounted
 ## Vuole uno schermo.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 45
+const CHECKS: int = 51
 const LINES: String = "res://data/monsters/%s.tres"
 const ELITE: EnemyData = preload("res://data/enemies/earth_elite.tres")
 const MASK: Shader = preload("res://shaders/map_figure.gdshader")
 const MASK_COLOR: Color = Color(1.0, 0.0, 1.0)
 ## La squadra della prova: il primo ha l'ardore, il secondo all'ultimo stadio è largo in alto.
 const TEAM: Array[String] = ["furetto_mascherato", "lumaca_felce", "tartaruga_cyborg"]
-const NEWCOMER: String = "talpa_geode"
+const NEWCOMER: String = "colibri_vortice"
 const DIGGER: String = "talpa_geode"
 
 ## Quanti pixel deve avere una sagoma, o due figure una sull'altra, perché la prova dica qualcosa.
 const LEAST: int = 200
+## Lo stesso per chi davanti è basso (la capsula, un mostro a terra): ne copre appena un pezzo.
+const LOW_LEAST: int = 100
 ## Dove la figura è coperta, quanti pixel possono restare senza sagoma, in quota della figura.
 const MAX_BARE_SHARE: float = 0.01
 ## Quanti pixel possono cambiare fuori dalla parte coperta, in quota della figura: uno, isolato,
@@ -45,17 +47,26 @@ const THREAD: float = 0.1
 ## A che punto fra chi è coperto e la camera sta chi gli vola davanti: oltre la pietra.
 const IN_FLIGHT: float = 0.62
 const STONE_ROOM: float = 0.35
-## Quanti posti si guardano attorno a ogni unità di roccia, e quanti verso la camera (di
-## fianco, in profondità).
+## Quanti posti si guardano attorno a ogni unità di roccia, e verso la camera: fin dove di
+## fianco (unità), e quanti in profondità.
 const RING: int = 24
-const FRONTS := Vector2i(5, 11)
+const FRONTS_ASIDE: float = 1.0
+const FRONTS_DEEP: int = 11
 const TURNS: int = 16
-## La camera deve stare fuori dalla pietra, con questo spazio attorno e sopra (unità).
-const EYE_ROOM: float = 1.0
-const EYE_ABOVE: float = 1.7
+## Di quanto deve alzarsi la camera, almeno, nei casi in cui si alza (unità).
+const RISEN_LEAST: float = 0.3
+const RISEN_BY_HAND: float = 1.2
+## Il giro attorno a chi sta dietro la pietra, con la camera alzata: gradi a fotogramma, e quanti.
+const ORBIT_STEP: float = 1.5
+const ORBIT_FRAMES: int = 24
 ## I punti di una figura che si guardano per scegliere i posti (in larghezza, in alto).
 const BODY_POINTS: Vector2i = Vector2i(7, 9)
 const PLACES: int = 3
+## Per chi, da basso, copre poco: se ne provano di più.
+const LOW_PLACES: int = 8
+## Un mostro a terra è troppo basso per arrivare davanti alla sagoma sulla pietra: nella prova
+## sta su un rialzo alto così (unità), a ridosso della pietra.
+const LYING_LIFT: float = 0.8
 const APART: float = 0.8
 const REGION_ROOM: int = 40
 ## L'orda in campo aperto: quanti, ed entro quanto dal domatore.
@@ -87,6 +98,8 @@ class Drawing:
 	var tall: float = 1.6
 	var lean: float = 0.0  # quanto è piegata attorno ai piedi (radianti)
 	var flip: bool = false
+	## Si scartano i posti in cui, più largo di quanto il gioco gli chiede, entra nella pietra.
+	var stays_out: bool = false
 
 	## Vero se è piena in un punto, dai piedi: x a destra, y in alto (unità).
 	func is_solid(at: Vector2) -> bool:
@@ -123,6 +136,10 @@ var _shape: MapShape
 var _look: MapLook
 var _views: Array[View] = []
 var _loose: bool = false
+# Si cercano i posti in cui la camera, vicino alle rocce, si alza; o quelli in cui non si muove.
+var _risen: bool = false
+# Di quanto si alza comunque la camera, dove la mappa non basta ad alzarla (unità).
+var _forced_rise: float = 0.0
 var _shadows: Node3D  # le ombre dell'orda
 
 
@@ -175,6 +192,7 @@ func _run(test: CanyonGameTest) -> void:
 	await _absent_checks()
 	await _light_check()
 	_facing_check()
+	await _risen_checks()
 
 	_clear_horde()
 	for i: int in before.size():
@@ -194,6 +212,13 @@ func _run(test: CanyonGameTest) -> void:
 	for node: Node in modes:
 		node.process_mode = modes[node]
 	await test._seconds(0.5)
+	if not test._shots_folder.is_empty():
+		await _player_shots()
+		for i: int in before.size():
+			CanyonChecksSquad._put_line(_squad, i, before[i], 0)
+		test._put_tamer(_shape.start)
+		_rig._snap = true
+		await test._seconds(0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -245,7 +270,7 @@ func _covered_checks(view: View) -> void:
 			_stand(body, place.behind)
 			_aim(view, place.behind, place.turn)
 			var covered: MapChecksSilhouette.Covered = await _covered([body], "a_%s_%s_%s" % [who, rock, view.name])
-			_test._check("%s: %s dietro %s è una sagoma nel pezzo coperto" % [view.name, who, rock], _is_clean(covered), covered.told())
+			_test._check("%s: %s dietro %s è una sagoma nel pezzo coperto" % [view.name, who, rock], _is_clean(covered), _camera_told() + covered.told())
 
 
 # In campo aperto, tutti in mezzo all'orda vera.
@@ -292,23 +317,20 @@ func _front_checks() -> void:
 	for view: View in _views.slice(1):
 		await _front_check(view, "un élite", null)
 		await _front_check(view, "un compagno all'ultimo stadio", _squad._view_sprites[1])
-		await _front_check(view, "il domatore", _tamer._body, true)
+		await _front_check(view, "il domatore", _tamer._body, LOW_LEAST)
 
 
-# `low`: chi sta davanti è così basso che, dove il gioco lo lascia stare, non arriva mai a
-# coprire la sagoma sulla pietra: basta che copra il mostro. `stray`: quanti pixel suoi
-# possono prendere la sagoma, in quota.
-func _front_check(view: View, who: String, front: GeometryInstance3D, low: bool = false, stray: float = 0.0,
+# `least`: quanti pixel della sagoma deve coprire, in tutto. `stray`: quanti pixel suoi possono
+# prenderla, in quota.
+func _front_check(view: View, who: String, front: GeometryInstance3D, least: int = LEAST, stray: float = 0.0,
 		pose: Callable = Callable(), lean: float = 0.0, flip: bool = false) -> void:
 	var hidden: Sprite3D = _squad._view_sprites[2 if front != _tamer._body else 1]
 	var drawing: Drawing = _drawing(front) if front != null else _elite_drawing()
 	drawing.lean = lean
 	drawing.flip = flip
-	var met: int = 0  # dove copre il mostro
-	var shared: int = 0  # e lì il mostro è dietro la pietra
+	var shared: int = 0  # dove copre il mostro, e il mostro è dietro la pietra
 	var own: int = 0
 	var tinted: int = 0
-	var figure: int = 0
 	var stone: int = 0
 	var bare: int = 0
 	var tried: int = 0
@@ -320,6 +342,8 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, low: bool 
 			_stand(front, place.front)
 			if pose.is_valid():
 				pose.call()
+			if absf(lean) > 1.0:
+				_squad._views[1].global_position.y += LYING_LIFT
 			shown.append(front)
 		else:
 			_put_elite(place.front)
@@ -327,6 +351,7 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, low: bool 
 		var region: Rect2i = _region([hidden])
 		var whole: PackedByteArray = await _mask([hidden], false, region)
 		var seen: PackedByteArray = await _mask([hidden], true, region)
+		var past: PackedByteArray = await _mask([hidden], true, region, false, true)
 		_show(shown)
 		_silhouettes(false)
 		var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
@@ -346,28 +371,26 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, low: bool 
 		var image: Image = await _grab()
 		var with: PackedByteArray = image.get_region(region).get_data()
 		var here := Vector2i.ZERO
-		figure += whole.count(1)
 		for pixel: int in whole.size():
 			var differs: bool = _differs(plain, with, pixel)
 			if before[pixel] == 1:
 				own += 1
-				met += whole[pixel]
 				here.y += int(differs)
 				here.x += int(whole[pixel] == 1 and seen[pixel] == 0)
-			elif whole[pixel] == 1 and seen[pixel] == 0:
+			elif whole[pixel] == 1 and seen[pixel] == 0 and past[pixel] == 0:
 				stone += 1
 				bare += int(not differs)
 		_save(image, "c_davanti_%s_%d_%s" % [who, tried, view.name])
-		told.append("(%.1f, %.1f) %.0f gradi: %d di %d" % [place.behind.x, place.behind.y, place.turn, here.y, here.x])
+		told.append("(%.1f, %.1f) girata %.0f, alzata %.2f: %d di %d" % [place.behind.x, place.behind.y, place.turn, _rig._rise, here.y, here.x])
 		tried += 1
 		shared += here.x
 		tinted += here.y
 		if front == null:
 			_clear_horde()
 	_test._check("%s: %s davanti a una roccia non prende la sagoma di chi è dietro" % [view.name, who],
-			met >= LEAST and (low or shared >= LEAST) and tinted <= own * stray and bare <= figure * MAX_BARE_SHARE,
-			"%d posti, tinti %d dei suoi %d pixel; copre %d pixel del mostro, %d della sua sagoma; sulla pietra ne mancano %d su %d; %s" % [
-			tried, tinted, own, met, shared, bare, stone, "; ".join(told)])
+			shared >= least and tinted <= own * stray and stone >= mini(least, LEAST) and bare <= stone * MAX_BARE_SHARE,
+			"%d posti, tinti %d dei suoi %d pixel; copre %d pixel della sagoma; di fianco, sulla pietra, se ne vedono %d e ne mancano %d (%.2f%%); %s" % [
+			tried, tinted, own, shared, stone - bare, bare, 100.0 * bare / maxi(stone, 1), "; ".join(told)])
 
 
 # Piegato, specchiato, a terra: dietro la roccia la sagoma ha quella forma, e davanti niente.
@@ -393,7 +416,7 @@ func _pose_checks() -> void:
 		_test._check("un mostro %s dietro la roccia ha la sagoma di quella forma" % pose[0],
 				kept and _is_clean(covered, MAX_BURIED_SHARE if pose[0] == "a terra" else MAX_ASTRAY_SHARE),
 				"girato di %.0f gradi, tinta %s; %s" % [rad_to_deg(turned), sprite.modulate, covered.told()])
-		await _front_check(view, "un mostro %s" % pose[0], sprite, pose[0] == "a terra", MAX_STRAY_SHARE, pose[1], pose[2], pose[3])
+		await _front_check(view, "un mostro %s" % pose[0], sprite, LOW_LEAST if pose[0] == "a terra" else LEAST, MAX_STRAY_SHARE, pose[1], pose[2], pose[3])
 	# A terra è steso attorno ai piedi: metà del disegno sta sotto il terreno, e in campo
 	# aperto non deve uscirne niente.
 	var changed: int = 0
@@ -409,7 +432,7 @@ func _pose_checks() -> void:
 		_save(await _grab(), "d_a_terra_aperto_%s" % other.name)
 	_test._check("un mostro a terra in campo aperto non fa sagoma sotto il terreno", buried >= LEAST and changed == 0,
 			"%d pixel sepolti, %d di sagoma" % [buried, changed])
-	_rise()
+	_get_up()
 
 
 func _run_right() -> void:
@@ -428,7 +451,7 @@ func _knock_out() -> void:
 	_squad._lay_down(1)
 
 
-func _rise() -> void:
+func _get_up() -> void:
 	_squad.on_monster_revived(1, false)
 
 
@@ -456,18 +479,22 @@ func _attached_checks() -> void:
 	_squad._views[0].global_position += before - ardor.global_position
 	for what: String in things:
 		if things[what] == _squad._shadows[0]:
-			# L'ombra invece sta a terra, davanti alla pietra: la sagoma lì non ci arriva, e
-			# non deve cambiarla.
-			var ground: Place = _best(view, _drawing(hidden), -1, _drawing(front))
-			_stand(hidden, ground.behind)
-			_stand(front, ground.front)
-			_aim(view, ground.behind, ground.turn)
+			# L'ombra vera sta a terra, dove la sagoma sulla pietra non arriva mai: qui le si dà
+			# un terreno piatto a mezz'aria, sotto i piedi di chi vola.
+			var look: ShaderMaterial = _squad._shadows[0].material_override
+			_squad._views[0].global_position = before
+			TerrainData.teach(null, look)
+			look.set_shader_parameter(&"feet_height", before.y)
+			look.set_shader_parameter(&"ground_height", before.y)
 		for other: String in things:
 			things[other].visible = false
 		var lost: Vector3i = await _under(things[what], [front, hidden], "e_%s" % what)
 		_test._check("%s di un mostro davanti alla pietra resta sopra la sagoma di un altro" % what,
-				lost.x >= LEAST and lost.z <= lost.y * MAX_LOST_SHARE and (things[what] == _squad._shadows[0] or lost.y >= LEAST),
+				lost.x >= LEAST and lost.z <= lost.y * MAX_LOST_SHARE and lost.y >= LEAST,
 				"%d pixel, %d sopra la sagoma, persi %d" % [lost.x, lost.y, lost.z])
+	_put_line(0, TEAM[0], 2)
+	await _settle()
+	front = _squad._view_sprites[0]
 	# Il mostro coperto con tutto addosso: cambia solo dove il suo disegno è coperto.
 	place = _best(view, _drawing(front), -1)
 	_stand(front, place.behind)
@@ -564,7 +591,7 @@ func _changed_check(view: View, when: String, i: int, wanted: Texture2D, ready: 
 	var covered: MapChecksSilhouette.Covered = await _covered([sprite], "g_%s" % when)
 	_test._check("%s la sagoma ha la forma nuova" % when,
 			ready and sprite.texture == wanted and _silhouette(sprite) != null
-			and _silhouette(sprite).get_shader_parameter(&"sprite") == wanted and _is_clean(covered), covered.told())
+			and _silhouette(sprite).get_shader_parameter(&"sprite") == wanted and _is_clean(covered), _camera_told() + covered.told())
 
 
 # Sotto terra, fuori dal campo e in aria sopra una roccia: niente sagoma.
@@ -635,7 +662,7 @@ func _light_check() -> void:
 	var covered: MapChecksSilhouette.Covered = await _covered([sprite], "i_luce")
 	_squad.on_effect_lights_changed(PackedVector3Array(), PackedVector3Array())
 	_squad._light_sprite(0)
-	_test._check("la luce degli effetti accende il mostro e non la sagoma", lit and sprite.modulate == Color.WHITE and _is_clean(covered), covered.told())
+	_test._check("la luce degli effetti accende il mostro e non la sagoma", lit and sprite.modulate == Color.WHITE and _is_clean(covered), _camera_told() + covered.told())
 
 
 # Mentre la camera gira di scatto ogni sprite resta parallelo allo schermo: lo shader delle
@@ -651,10 +678,146 @@ func _facing_check() -> void:
 		for i: int in 3:
 			most = maxf(most, _squad._view_sprites[i].global_basis.z.angle_to(_rig.global_basis.z))
 		most = maxf(most, _horde._quad_basis.z.angle_to(_rig.global_basis.z))
-	_rise()
+	_get_up()
 	turned = absf(_rig._turn - turned)
 	_test._check("mentre la camera gira gli sprite restano rivolti a lei", turned > 90.0 and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
 			"girata di %.0f gradi, scarto massimo %.2f, lo shader ne tollera %.2f" % [turned, rad_to_deg(most), rad_to_deg(atan(FigureSilhouette.FACING_SLACK))])
+
+
+# Accanto alle rocce, da vicino, la camera si alza e si inclina di più: chi è dietro si vede
+# come sagoma, e chi è davanti non la prende, nemmeno girandogli attorno.
+func _risen_checks() -> void:
+	var view: View = _views[2]
+	_put_line(1, TEAM[1], 2)
+	await _settle()
+	_risen = true
+	for wall: bool in [true, false]:
+		var sprite: Sprite3D = _squad._view_sprites[0]
+		# Alla parete la camera si alza da sola; accanto ai massi, su questa mappa, mai quando
+		# il masso copre chi si guarda: da qui in poi la si alza a mano, come farebbe lei.
+		_forced_rise = 0.0 if wall else RISEN_BY_HAND
+		var place: Place = _best(view, _drawing(sprite), int(wall))
+		_stand(sprite, place.behind)
+		_aim(view, place.behind, place.turn)
+		var rock: String = "la parete" if wall else "un masso"
+		var covered: MapChecksSilhouette.Covered = await _covered([sprite], "l_alzata_%s" % rock)
+		_test._check("con la camera alzata: un mostro dietro %s è una sagoma nel pezzo coperto" % rock,
+				_rig._rise >= RISEN_LEAST and _is_clean(covered), _camera_told() + covered.told())
+	var alto := View.new("alzata", view.tilt, view.distance)
+	await _front_check(alto, "un élite", null)
+	await _front_check(alto, "un compagno all'ultimo stadio", _squad._view_sprites[1])
+	await _orbit_check(alto, "un élite", null)
+	await _orbit_check(alto, "un compagno all'ultimo stadio", _squad._view_sprites[1])
+	_forced_rise = 0.0
+	_risen = false
+
+
+func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
+	var hidden: Sprite3D = _squad._view_sprites[2]
+	var drawing: Drawing = _drawing(front) if front != null else _elite_drawing()
+	drawing.stays_out = true
+	var place: Place = _best(view, _drawing(hidden), -1, drawing)
+	_stand(hidden, place.behind)
+	var shown: Array[GeometryInstance3D] = [hidden]
+	if front != null:
+		_stand(front, place.front)
+		shown.append(front)
+	else:
+		_put_elite(place.front)
+	_aim(view, place.behind, place.turn - ORBIT_STEP * ORBIT_FRAMES * 0.5)
+	var lifted: int = 0
+	var most: float = 0.0
+	var tinted: int = 0
+	var own: int = 0
+	var drawn: int = 0
+	var worst: String = ""
+	for n: int in ORBIT_FRAMES:
+		# Come fa la camera a ogni fotogramma: gira, e la salita la segue con dolcezza.
+		_rig._turn += ORBIT_STEP
+		_rig._follow_rise(_rig._eye_at(Vector2.ZERO, view.tilt, _rig._turn, view.distance), 1.0 - exp(-_rig.free_config.roof_follow * FRAME))
+		_rig._rise = maxf(_rig._rise, _forced_rise)
+		_rig._apply()
+		for sprite: Sprite3D in _squad._view_sprites:
+			most = maxf(most, sprite.global_basis.z.angle_to(_rig.global_basis.z))
+		most = maxf(most, _horde._quad_basis.z.angle_to(_rig.global_basis.z))
+		_horde._update_enemies(0.0)
+		lifted += int(_rig._rise >= RISEN_LEAST)
+		# La sagoma non esce dal riquadro del mostro coperto.
+		var region: Rect2i = _region([hidden])
+		_show(shown)
+		_silhouettes(false)
+		var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
+		var before := PackedByteArray()
+		if front != null:
+			before = await _mask([front], true, region)
+			_show(shown)
+		else:
+			_horde.visible = false
+			var without: PackedByteArray = (await _grab()).get_region(region).get_data()
+			_horde.visible = true
+			before.resize(plain.size() / 3)
+			for pixel: int in before.size():
+				before[pixel] = int(_differs(plain, without, pixel))
+		_silhouettes(true)
+		var image: Image = await _grab()
+		var with: PackedByteArray = image.get_region(region).get_data()
+		var here: int = 0
+		for pixel: int in before.size():
+			own += before[pixel]
+			if _differs(plain, with, pixel):
+				drawn += 1
+				here += before[pixel]
+		tinted += here
+		if here > 0:
+			worst += " %d a %.0f gradi" % [here, _rig._turn]
+		if n % 8 == 4:
+			_save(image, "m_giro_%s_%d" % [who, n])
+	if front == null:
+		_clear_horde()
+	_test._check("girando con la camera alzata %s davanti alla pietra non prende la sagoma, e gli sprite restano rivolti a lei" % who,
+			lifted >= ORBIT_FRAMES / 2 and drawn >= LEAST and tinted == 0 and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
+			"%d fotogrammi, alzata in %d; %d pixel di sagoma, tinti %d dei suoi %d%s; scarto massimo %.2f gradi" % [
+			ORBIT_FRAMES, lifted, drawn, tinted, own, worst, rad_to_deg(most)])
+
+
+# Due foto come le vede il giocatore, col filtro e l'interfaccia (solo con --shots): un mostro
+# dietro la parete nel Focus vero, e nella carica di una raffica vera.
+func _player_shots() -> void:
+	CanyonChecksMoves._give(_squad, 0, "lemure", [CanyonChecksMoves.RAILSHOT])
+	await _settle()
+	var aim: AimPreview = _test.get_node(^"Main/AimPreview")
+	var slot: int = CanyonChecksMoves._slot(_squad, 0, CanyonChecksMoves.RAILSHOT)
+	var turn: float = _rig._look_turn
+	var charging: Array[bool] = [false]  # la carica vera, passata la presentazione
+	var note: Callable = func(active: bool) -> void: charging[0] = active
+	_test._time.windup_changed.connect(note)
+	for title: String in ["Focus", "raffica"]:
+		var place: Place = _best(_views[1 if title == "Focus" else 2], _drawing(_squad._view_sprites[0]), 1)
+		var away: Vector2 = CameraConfig.turn_ground(Vector2.UP, place.turn)
+		var beside: Vector2 = _shape.nearest_free(place.behind + away * 3.0 + away.orthogonal() * 2.0, false)
+		await CanyonChecksAim._open_with(_test, PackedVector2Array([place.behind, beside, beside + away]))
+		_rig._look_turn = place.turn
+		_rig.on_spotlight_changed(0, 0.0)
+		_rig._snap = true
+		await _test._seconds(1.0)
+		if title == "Focus":
+			_save(await _grab(), "z_filtro_Focus")
+			print("     foto col filtro, Focus: ", _camera_told())
+		elif await CanyonChecksAim._aim_at(_test, aim, slot, place.behind + away * CanyonChecksAim.WITHIN):
+			CanyonChecksAim._confirm(aim)
+		_squad.set_process(true)
+		await _test._key(KEY_SPACE)
+		var limit: float = _test._clock + CanyonChecksAim.BURST_LIMIT
+		var taken: bool = false
+		while (_test._time._burst_lock or _rig.mode() != CameraRig.Mode.CLASSIC) and _test._clock < limit:
+			await _test._frames(1)
+			if title == "raffica" and not taken and charging[0] and _rig._phase_time > 0.3:
+				taken = true
+				_save(await _grab(), "z_filtro_raffica")
+				print("     foto col filtro, raffica: ", _camera_told())
+		await _test._seconds(1.0)
+	_test._time.windup_changed.disconnect(note)
+	_rig._look_turn = turn
 
 
 func _run_one(i: int) -> void:
@@ -745,6 +908,7 @@ func _elite_drawing() -> Drawing:
 	var drawing := Drawing.new()
 	drawing.image = ELITE.draw_sprite().get_image()
 	drawing.tall = ELITE.sprite_size
+	drawing.stays_out = true
 	return drawing
 
 
@@ -756,8 +920,8 @@ func _best(view: View, own: Drawing, wall: int, other: Drawing = null) -> Place:
 
 
 # I posti dietro una roccia dove `own` è più coperto; con `other`, dove `other`, davanti alla
-# roccia, ne copre di più la sagoma. Tutti posti dove nel gioco si può stare, con la camera
-# fuori dalla pietra. `wall`: 1 solo le pareti, 0 solo i massi, -1 tutte le rocce.
+# roccia, ne copre di più la sagoma lasciandone vedere un pezzo di fianco. Tutti posti dove nel
+# gioco si può stare, con la camera ferma alla sua quota o, se _risen, alzata. `wall`: 1 solo le pareti, 0 solo i massi, -1 tutte le rocce.
 func _places(view: View, own: Drawing, other: Drawing, wall: int) -> Array[Place]:
 	# I punti pieni di chi sta dietro, rispetto ai piedi.
 	var body := PackedVector2Array()
@@ -766,6 +930,8 @@ func _places(view: View, own: Drawing, other: Drawing, wall: int) -> Array[Place
 		var at: Vector2 = (share * own.tall).rotated(own.lean)
 		if at.y > 0.0 and own.is_solid(at):
 			body.append(at)
+	var low: bool = other != null and (other.image == null or absf(other.lean) > 1.0)
+	var lying: bool = low and other.image != null
 	var found: Array[Place] = []
 	for rock: MapObstacle in _shape.obstacles:
 		if rock.kind != MapObstacle.Kind.ROCK or (wall >= 0 and int(_length(rock) >= WALL_LEAST) != wall):
@@ -774,10 +940,12 @@ func _places(view: View, own: Drawing, other: Drawing, wall: int) -> Array[Place
 			for n: int in TURNS:
 				var turn: float = 360.0 * n / TURNS
 				var feet := Vector3(behind.x, _shape.height_at(behind), behind.y)
-				var basis: Basis = CameraConfig.sprite_basis(view.tilt, turn)
-				var eye: Vector3 = feet + basis.z * view.distance
-				if not _is_eye_clear(eye):
+				var seen_from: Vector4 = _eye_of(view, feet, turn)
+				if (seen_from.w < RISEN_LEAST) if _risen else (seen_from.w > 0.0):
 					continue
+				var eye := Vector3(seen_from.x, seen_from.y, seen_from.z)
+				var back: Vector3 = eye - feet
+				var basis: Basis = CameraConfig.sprite_basis(rad_to_deg(atan2(back.y, Vector2(back.x, back.z).length())), turn)
 				var points: Array[Vector3] = []
 				var depths := PackedFloat32Array()
 				for point: Vector2 in body:
@@ -791,26 +959,45 @@ func _places(view: View, own: Drawing, other: Drawing, wall: int) -> Array[Place
 				if other == null:
 					found.append(Place.new(behind, behind, turn, points.size()))
 					continue
-				for front: Vector2 in _fronts(behind, turn):
-					var stands := Vector3(front.x, _shape.height_at(front), front.y)
+				for front: Vector2 in _fronts(behind, turn, 0.25 if low else 0.5, lying):
+					var stands := Vector3(front.x, _shape.height_at(front) + (LYING_LIFT if lying else 0.0), front.y)
 					var hits: int = 0
 					for k: int in points.size():
 						if (stands - points[k]).dot(basis.z) > depths[k] and _crosses(points[k], eye, stands, basis, other):
 							hits += 1
 					if hits > 0:
-						found.append(Place.new(behind, front, turn, hits))
+						# Chi arriva in alto coprirebbe tutto: ne deve restare fuori un pezzo.
+						found.append(Place.new(behind, front, turn, hits if low else mini(hits, points.size() - hits)))
 	found.sort_custom(func(a: Place, b: Place) -> bool: return a.hits > b.hits)
-	if found.is_empty() and not _loose:
-		# Con la pietra vera in mezzo non ce n'è: si guarda dove lo dice solo la tabella.
+	if low and not lying and not _loose and not _risen:
+		# Dove copre la pietra vera sono pochissimi: si guarda dove lo dice la tabella.
 		_loose = true
 		var others: Array[Place] = _places(view, own, other, wall)
 		_loose = false
 		return others
 	var chosen: Array[Place] = []
 	for place: Place in found:
-		if chosen.size() < PLACES and chosen.all(func(near: Place) -> bool: return near.behind.distance_to(place.behind) > APART):
+		if other != null and other.stays_out and chosen.size() < PLACES and _enters_stone(view, place, other):
+			continue
+		if chosen.size() < (LOW_PLACES if low and not lying else PLACES) and chosen.all(func(near: Place) -> bool: return near.behind.distance_to(place.behind) > APART):
 			chosen.append(place)
 	return chosen
+
+
+# Se il disegno di chi sta davanti entra nella pietra: una sua punta, dove la tocca, non si
+# distingue più da lei, e può prendere qualche pixel di sagoma.
+func _enters_stone(view: View, place: Place, other: Drawing) -> bool:
+	var feet := Vector3(place.behind.x, _shape.height_at(place.behind), place.behind.y)
+	var seen_from: Vector4 = _eye_of(view, feet, place.turn)
+	var back: Vector3 = Vector3(seen_from.x, seen_from.y, seen_from.z) - feet
+	var basis: Basis = CameraConfig.sprite_basis(rad_to_deg(atan2(back.y, Vector2(back.x, back.z).length())), place.turn)
+	var stands := Vector3(place.front.x, _shape.height_at(place.front), place.front.y)
+	for n: int in 400:
+		var point := Vector2((n % 20 + 0.5) / 20.0 - 0.5, (n / 20 + 0.5) / 20.0) * other.tall
+		var at: Vector3 = stands + basis.x * point.x + basis.y * point.y
+		if other.is_solid(point) and _is_stone(Vector2(at.x, at.z), at.y):
+			return true
+	return false
 
 
 # Se la linea da un punto all'occhio passa per il disegno di chi sta coi piedi in `stands`.
@@ -866,23 +1053,25 @@ func _around(rock: MapObstacle) -> PackedVector2Array:
 	return out
 
 
-# I posti liberi verso la camera, da vicino a più lontano, anche di fianco.
-func _fronts(behind: Vector2, turn: float) -> PackedVector2Array:
+# I posti liberi verso la camera, da vicino a più lontano, anche di fianco. Chi è steso (`lying`)
+# anche più vicino alla pietra di quanto il gioco permetta.
+func _fronts(behind: Vector2, turn: float, aside: float, lying: bool) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for n: int in FRONTS.x * FRONTS.y:
-		var step := Vector2((n % FRONTS.x - FRONTS.x / 2) * 0.5, 1.5 + (n / FRONTS.x) * 0.25)
+	var wide: int = 2 * roundi(FRONTS_ASIDE / aside) + 1
+	for n: int in wide * FRONTS_DEEP:
+		var step := Vector2((n % wide - wide / 2) * aside, 1.5 + (n / wide) * 0.25)
 		var at: Vector2 = behind + CameraConfig.turn_ground(step, turn)
-		if _shape.is_free(at, false):
+		if _shape.is_free(at, false) or (lying and _shape.roof_at(at) - _shape.height_at(at) < THREAD):
 			out.append(at)
 	return out
 
 
-func _is_eye_clear(eye: Vector3) -> bool:
-	for n: int in 9:
-		var beside := Vector2(n % 3 - 1, n / 3 - 1) * EYE_ROOM
-		if _shape.roof_at(Vector2(eye.x, eye.z) + beside) + EYE_ABOVE > eye.y:
-			return false
-	return true
+# Dove sta davvero l'occhio di una vista che guarda un punto, e di quanto si è alzato.
+func _eye_of(view: View, feet: Vector3, turn: float) -> Vector4:
+	var eye: Vector3 = feet + CameraConfig.sprite_basis(view.tilt, turn).z * view.distance
+	var rise: float = maxf(_shape.eye_floor_at(Vector2(eye.x, eye.z)) + _rig.free_config.ground_margin - eye.y, 0.0)
+	rise = maxf(rise, _forced_rise)
+	return Vector4(eye.x, eye.y + rise, eye.z, rise)
 
 
 static func _length(rock: MapObstacle) -> float:
@@ -918,8 +1107,15 @@ func _aim(view: View, at: Vector2, turn: float) -> void:
 	_rig._punch = 0.0
 	_rig._shake_left = 0.0
 	_rig._lift = _shape.height_at(at)
+	# La salita sopra le rocce scende solo in _process, che qui è fermo: si riparte da zero.
+	_rig._rise = _forced_rise
 	_rig._apply()
 	_horde._update_enemies(0.0)
+
+
+# Da dove guarda adesso: di quanto si è alzata, e l'inclinazione vera.
+func _camera_told() -> String:
+	return "[camera alzata di %.2f, inclinata di %.1f] " % [_rig._rise, _rig.eye_tilt()]
 
 
 func _grab() -> Image:
@@ -946,12 +1142,14 @@ func _region(bodies: Array[GeometryInstance3D]) -> Rect2i:
 
 # Dove stanno i corpi nel riquadro: 1 per pixel. Senza la mappa è tutta la figura, con la
 # mappa solo la parte che si vede; `with_ground` toglie le rocce e lascia il terreno. Senza
-# ciò che hanno attaccato.
-func _mask(bodies: Array[GeometryInstance3D], with_map: bool, region: Rect2i, with_ground: bool = false) -> PackedByteArray:
+# ciò che hanno attaccato. `by_margin`: la figura avvicinata all'occhio del margine delle sagome, e la mappa
+# senza piante; ciò che ne manca lo copre una pietra, da più lontano del margine.
+func _mask(bodies: Array[GeometryInstance3D], with_map: bool, region: Rect2i, with_ground: bool = false, by_margin: bool = false) -> PackedByteArray:
 	_show(bodies)
 	_silhouettes(false)
 	var away: Array[Node3D] = [_horde, _bars]
 	var own: Array[Material] = []
+	var places: Array[Transform3D] = []
 	for body: GeometryInstance3D in bodies:
 		var paint := ShaderMaterial.new()
 		paint.shader = MASK
@@ -959,12 +1157,19 @@ func _mask(bodies: Array[GeometryInstance3D], with_map: bool, region: Rect2i, wi
 		if body is Sprite3D:
 			paint.set_shader_parameter(&"sprite", (body as Sprite3D).texture)
 		own.append(body.material_override)
+		places.append(body.global_transform)
+		if by_margin:
+			var eye: Vector3 = _rig.global_position
+			var nearer: float = 1.0 - _look.silhouette_margin / (eye - body.global_position).dot(_rig.global_basis.z)
+			body.global_transform = Transform3D(body.global_basis.scaled(Vector3.ONE * nearer), eye + (body.global_position - eye) * nearer)
 		body.material_override = paint
 		for part: Node in body.get_children() + body.get_parent().get_children():
 			if part is Node3D and part != body:
 				away.append(part)
 	for label: Label3D in _squad._level_labels:
 		away.append(label)
+	if by_margin:
+		away.append(_test._props)
 	if with_ground:
 		for rocks: Node in _test._map.find_children("Rocks_*", "", true, false):
 			away.append(rocks)
@@ -978,6 +1183,8 @@ func _mask(bodies: Array[GeometryInstance3D], with_map: bool, region: Rect2i, wi
 		node.visible = true
 	for k: int in bodies.size():
 		bodies[k].material_override = own[k]
+		if by_margin:
+			bodies[k].global_transform = places[k]
 	var mask := PackedByteArray()
 	mask.resize(region.size.x * region.size.y)
 	for pixel: int in MapViewMeasure.void_pixels(image):
