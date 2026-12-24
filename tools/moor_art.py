@@ -110,3 +110,60 @@ while y>640: x+=random.choice((-1,1))*random.uniform(8,24)-1.5; y-=random.unifor
 od.line([(a*K,b*K) for a,b in bolt],fill=(150,255,0,255),width=17*K,joint='curve')
 od.line([(a*K,b*K) for a,b in bolt],fill=(255,255,0,255),width=7*K,joint='curve')
 oak.resize((N,N),Image.LANCZOS).save('art/moor/oak.png')
+
+# La zampa e il braccio del gigante (docs/PIANO_TANA.md): lo shader del boss ne fa una
+# sagoma viola, contano la forma e tre toni. La zampa è piantata, vista dal davanti: dita
+# larghe, artigli chiari in avanti; il polso esce in alto. Il braccio è steso da sinistra
+# (la spalla) a destra (il polso), col pelo che pende.
+random.seed(31)
+FUR=[(28,24,30,255),(58,50,60,255),(112,98,110,255)]
+def fur(d,pts,tone,grow=0):
+    """Una striscia di ciuffi lungo pts (x, y, raggio, verso in gradi)."""
+    for x,y,r,a in pts:
+        a=math.radians(a); nx,ny=math.cos(a+math.pi/2),math.sin(a+math.pi/2); r+=grow
+        tip=(x+math.cos(a)*r*1.9,y+math.sin(a)*r*1.9)
+        d.polygon([((x+nx*r)*K,(y+ny*r)*K),(tip[0]*K,tip[1]*K),((x-nx*r)*K,(y-ny*r)*K)],fill=tone)
+        d.ellipse(((x-r)*K,(y-r)*K,(x+r)*K,(y+r)*K),fill=tone)
+def paw():
+    im=Image.new('RGBA',(512*K,512*K),(0,0,0,0)); d=ImageDraw.Draw(im)
+    def oval(x,y,rx,ry,tone): d.ellipse(((x-rx)*K,(y-ry)*K,(x+rx)*K,(y+ry)*K),fill=tone)
+    sides=[(256+s*(78+k*3+random.uniform(-6,6)),56+k*20,16,90-s*random.uniform(28,52)) for k in range(10) for s in (-1,1)]
+    # In cima il polso finisce in un ciuffo: sotto ci entra il braccio.
+    sides+=[(256+k*13,58-abs(k)**1.5*-1.6,15,-90+k*7+random.uniform(-9,9)) for k in range(-7,8)]
+    def wrist(tone,grow):
+        d.polygon([((256-88-grow)*K,62*K),((256+88+grow)*K,62*K),((256+122+grow)*K,280*K),((256-122-grow)*K,280*K)],fill=tone); fur(d,sides,tone,grow)
+    wrist(FUR[0],7); oval(256,300,176,128,FUR[0])
+    toes=[(92,392,62),(172,424,70),(262,434,74),(350,422,70),(426,388,60)]
+    for x,y,r in toes: oval(x,y,r+8,r*.9+8,FUR[0])
+    wrist(FUR[1],0); oval(256,296,164,116,FUR[1])
+    for x,y,r in toes: oval(x,y,r,r*.86,FUR[1])
+    for x,y,r in toes: oval(x-r*.16,y-r*.3,r*.6,r*.36,FUR[2])
+    oval(236,250,104,52,FUR[2])
+    fur(d,[(146+k*20,206+abs(k-5)*5,15,96+random.uniform(-14,14)) for k in range(10)],FUR[1])
+    fur(d,[(196+k*30+(j%2)*14,92+j*40,9,90+random.uniform(-16,16)) for j in range(3) for k in range(4)],FUR[2])
+    for (x,y,r),lean in zip(toes,(-26,-13,0,13,26)):
+        for grow,tone in ((8,FUR[0]),(0,(226,206,196,255))):
+            w=r*.4+grow
+            d.polygon([((x-w)*K,(y+r*.12)*K),((x+w)*K,(y+r*.12)*K),((x+lean+grow*.2)*K,min(y+r*1.18+grow,508)*K)],fill=tone)
+    im.resize((512,512),Image.LANCZOS).save('art/moor/giant_paw.png')
+def arm():
+    """Piegato ad arco: la spalla in basso a sinistra, il gomito in alto, il polso in basso a destra."""
+    W,H=512,256
+    im=Image.new('RGBA',(W*K,H*K),(0,0,0,0)); d=ImageDraw.Draw(im)
+    def spot(t): return 56+t*(W-104), 178-math.sin(math.pi*t**.85)*92
+    def half(t): return 50-15*t+9*math.sin(math.pi*t)
+    def slope(t):
+        a,b=spot(max(t-.02,0)),spot(min(t+.02,1)); return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
+    steps=[k/60 for k in range(61)]
+    hang=[]; top=[]
+    for k in range(27):
+        t=k/26; x,y=spot(t); a=math.radians(slope(t)); h=half(t)
+        hang.append((x-math.sin(a)*h*.72,y+math.cos(a)*h*.72,h*.3,slope(t)+random.uniform(48,84)))
+        top.append((x+math.sin(a)*h*.78,y-math.cos(a)*h*.78,h*.24,slope(t)+random.uniform(-38,-10)))
+    for grow,tone in ((7,FUR[0]),(0,FUR[1])):
+        for t in steps:
+            x,y=spot(t); h=half(t)+grow; d.ellipse(((x-h)*K,(y-h)*K,(x+h)*K,(y+h)*K),fill=tone)
+        fur(d,hang,tone,grow); fur(d,top,tone,grow)
+    fur(d,[(spot(t)[0]+random.uniform(-6,6),spot(t)[1]-half(t)*.3+random.uniform(-9,9),half(t)*.17,slope(t)+random.uniform(8,34)) for t in [k/16 for k in range(1,16)]],FUR[2])
+    im.resize((W,H),Image.LANCZOS).save('art/moor/giant_arm.png')
+paw(); arm()

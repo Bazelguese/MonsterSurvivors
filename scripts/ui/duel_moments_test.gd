@@ -31,6 +31,7 @@ var _clock: float = 0.0
 var _pace: float = 1.0
 var _only: String = ""
 var _film: String = ""
+var _floored: bool = false  # il boss comincia a terra (dopo la tana della brughiera)
 ## Con --only=orders: un ordine solo (il suo genere) e quanti mostri (0 = tutti).
 var _kind: int = -1
 var _with: int = 0
@@ -60,6 +61,8 @@ func _ready() -> void:
 		await _check_ground_sheets()
 	if _part("entrance"):
 		await _check_entrance()
+	if _part("floored"):
+		await _check_floored()
 	if _part("closing"):
 		await _check_closing()
 	if _part("allout"):
@@ -702,6 +705,20 @@ func _slowest_until(what: String) -> float:
 	return least
 
 
+# Dopo la tana della brughiera: niente ruggito, il boss resta steso per tutto il primo turno.
+func _check_floored() -> void:
+	_floored = true
+	await _open(3, true)
+	var from: float = _clock
+	await _wait_for("choices_offered")
+	_check("già a terra: si legge, e non ruggisce", _args("title_shown")[0] == "È A TERRA!" and _count("boss_roared") == 0)
+	_check("già a terra: dura al massimo 3 secondi", _clock - from <= 3.0 + FRAME, "%.2f s" % (_clock - from))
+	await _pause(0.6)
+	_check("già a terra: quando si sceglie lo è ancora", _duel.get("_down") and _hud.state.is_choosing() and _cut().is_clear())
+	_check("già a terra: le caselle lo dicono una volta sola", _count("boss_downed") == 1)
+	_floored = false
+
+
 # --- Le foto ---
 
 func _film_all() -> void:
@@ -709,6 +726,11 @@ func _film_all() -> void:
 	if _part("entrance"):
 		await _open(3, true)
 		await _shoot("entrance", [0.12, 0.6, 1.12, 1.3, 1.7, 2.3, 3.0])
+	if _part("floored"):
+		_floored = true
+		await _open(3, true)
+		await _shoot("floored", [0.6, 1.4, 2.4, 3.6])
+		_floored = false
 	if _part("closing"):
 		await _open(3)
 		_mark_closing(1)
@@ -917,6 +939,7 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 
 func _squad(count: int) -> DuelSetup:
 	var setup: DuelSetup = SQUAD.duplicate(true) as DuelSetup
+	setup.boss_starts_down = _floored
 	var fighters: Array[DuelFighter] = []
 	for i: int in count:
 		var fighter: DuelFighter = SQUAD.fighters[i % SQUAD.fighters.size()].duplicate() as DuelFighter

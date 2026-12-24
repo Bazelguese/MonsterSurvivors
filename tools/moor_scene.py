@@ -16,7 +16,10 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Resource", "res://data/config/corruption.tres", "corruption"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
-    ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
+    ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
+    ("Shader", "res://shaders/duel_boss.gdshader", "boss_shader"), ("Texture2D", "res://art/moor/giant_paw.png", "paw"), ("Texture2D", "res://art/moor/giant_arm.png", "arm"),
+    ("Resource", "res://data/sounds/duel_stomp.tres", "stomp"), ("Resource", "res://data/sounds/duel_roar.tres", "roar"), ("Resource", "res://data/sounds/hit_weak.tres", "hit"),
+    ("Resource", "res://data/types/earth.tres", "earth"), ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
 ] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize", "wood", "iron", "shell", "dead", "reeds", "stone")] \
   + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 2, 3, 6, 9, 12, 13, 14, 15)]
 MORE = {  # che altro cambia nei nodi della partita
@@ -87,12 +90,70 @@ confirm_offered ZonesLair ZonesLairScreen on_confirm_offered
 entered ZonesLairScreen ZonesLair on_entered
 left ZonesLairScreen ZonesLair on_left
 choice_changed ZonesLairScreen Sounds on_squad_choice_changed
-boss_called ZonesLair RunSystem on_boss_called
+descended ZonesLair ZonesGiant on_descended
+descended ZonesLair ZonesHud on_descended
+brought ZonesLair Tamer on_start_drawn
+opened ZonesLair ZonesGiant on_lair_opened
+strength_changed ZonesLair ZonesGiant on_boss_strength_changed
 strength_changed ZonesLair DuelGate on_boss_strength_changed
 strength_changed ZonesLair ZonesHud on_boss_strength_changed
 opened ZonesLair ZonesLairView on_opened
 opened ZonesLair ZonesHud on_lair_opened
 prompt_changed ZonesLair ZonesHud on_lair_prompt_changed
+run_drawn ZonesDraw ZonesGiant on_run_drawn
+run_drawn ZonesDraw ZonesGiantView on_run_drawn
+run_drawn ZonesDraw ZonesGiantHud on_run_drawn
+position_changed Tamer ZonesGiant on_tamer_position_changed
+monster_positions_changed Squad ZonesGiant on_monster_positions_changed
+burrow_changed Squad ZonesGiant on_burrow_changed
+field_changed Reserve ZonesGiant on_field_changed
+sim_speed_changed TimeSystem ZonesGiant on_sim_speed_changed
+scene_changed TimeSystem ZonesGiant on_scene_changed
+shot_landed TimeSystem ZonesGiant on_shot_landed
+run_ended RunSystem ZonesGiant on_run_ended
+boss_requested RunSystem ZonesGiant on_boss_requested
+band_born Horde ZonesGiant on_band_born
+band_lost Horde ZonesGiant on_band_lost
+band_returned Horde ZonesGiant on_band_returned
+band_wanted ZonesGiant Horde on_band_wanted
+band_ordered ZonesGiant Horde on_band_ordered
+area_struck ZonesGiant Horde on_area_struck
+tamer_struck ZonesGiant Tamer take_damage
+focus_granted ZonesGiant TimeSystem on_focus_granted
+rush_called ZonesGiant Squad on_rush_called
+rush_called ZonesGiant CameraRig on_rush_called
+tamer_shoved ZonesGiant Tamer on_shoved
+fence_changed ZonesGiant Tamer on_fence_changed
+monster_struck ZonesGiant MonsterHealth on_monster_struck
+strike_shown ZonesGiant AttackEffects on_hit_area_shown
+sound_wanted ZonesGiant Sounds play
+shaken ZonesGiant CameraRig on_shaken
+camera_shared ZonesGiant CameraRig on_shared_changed
+clock_held ZonesGiant RunSystem on_clock_held
+arena_entered ZonesGiant ZonesRide on_stronghold_entered
+hostile_ground_changed ZonesGiant ZonesRide on_hostile_ground_changed
+arena_entered ZonesGiant ZonesWar on_arena_entered
+arena_entered ZonesGiant ZonesLairView on_arena_entered
+marks_changed ZonesGiant ZonesTricks on_giant_marks_changed
+boss_floored ZonesGiant DuelGate on_boss_floored
+boss_called ZonesGiant RunSystem on_boss_called
+phase_changed ZonesGiant ZonesGiantView on_phase_changed
+posed ZonesGiant ZonesGiantView on_posed
+paw_struck ZonesGiant ZonesGiantView on_paw_struck
+sim_speed_changed TimeSystem ZonesGiantView on_sim_speed_changed
+tilt_changed CameraRig ZonesGiantView on_tilt_changed
+turn_changed CameraRig ZonesGiantView on_turn_changed
+phase_changed ZonesGiant ZonesGiantHud on_phase_changed
+posed ZonesGiant ZonesGiantHud on_posed
+slammed ZonesGiant ZonesGiantHud on_slammed
+stagger_changed ZonesGiant ZonesGiantHud on_stagger_changed
+paw_struck ZonesGiant ZonesGiantHud on_paw_struck
+aim_told ZonesGiant ZonesGiantHud on_aim_told
+aim_moved AimPreview ZonesGiant on_aim_moved
+techniques_ready Squad ZonesGiant on_techniques_changed
+techniques_changed Squad ZonesGiant on_techniques_changed
+choosing_changed TimeSystem ZonesGiantHud on_choosing_changed
+focus_changed TimeSystem ZonesGiantHud on_focus_changed
 told ZonesLair ZonesHud on_told
 sim_speed_changed TimeSystem ZonesLairView on_sim_speed_changed
 squad_chosen SquadSelect ZonesWar on_squad_chosen
@@ -227,14 +288,18 @@ out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtRe
            'rock_material = ExtResource("rocks")\nplug_shapes = Array[Mesh]([ExtResource("rock13"), ExtResource("rock15"), ExtResource("rock14")])\n')
 out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtResource("s_trick_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
            'mark_material = ExtResource("mark")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
+out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\ncorruption = ExtResource("corruption")\n'
+           'boss_shader = ExtResource("boss_shader")\npaw_texture = ExtResource("paw")\narm_texture = ExtResource("arm")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="SquadSelect" parent="."]\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\nconfig = ExtResource("zones")\n'
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
                + ('corruption = ExtResource("corruption")\n' if script == "s_lair_screen" else "")
-               + ('chart = ExtResource("chart")\n' if script == "s_draw" else "")
+               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_giant") else "")
+               + ('terrain = ExtResource("moor")\n' if script == "s_giant_hud" else "")
+               + ('slam_type = ExtResource("earth")\nslam_sound = ExtResource("stomp")\nroar_sound = ExtResource("roar")\nhit_sound = ExtResource("hit")\n' if script == "s_giant" else "")
                + ('stats_config = ExtResource("stats")\nlinks_config = ExtResource("links")\n' if script == "s_prize_screen" else ""))
 for link in LINKS:
     signal, source, target, method = link.split()

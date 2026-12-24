@@ -1,7 +1,8 @@
 class_name ZonesLairView
 extends Node3D
-## La tana del boss (prova sulla brughiera): finché è chiusa tre massi tappano il varco;
-## quando si apre sprofondano e dentro si accende una colonna di luce. Solo disegno.
+## La tana del boss (prova sulla brughiera): una conca con un varco solo
+## (le rocce attorno sono di ZonesLandmarks). Finché è chiusa tre massi lo tappano; quando si apre sprofondano e dentro si
+## accende una colonna di luce; quando il gigante si sveglia i massi risalgono. Solo disegno.
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -13,11 +14,15 @@ const PLUG_SIZE: Vector3 = Vector3(3.6, 5.2, 3.0)
 const PLUG_STEP: float = 4.6
 const PLUG_DEPTH: float = 7.0
 const SINK_SECONDS: float = 1.8
+const CLOSE_SECONDS: float = 0.7
+## Quanto restano sotto i massi quando il varco si richiude: bassi, per non coprire la lotta.
+const SHUT_SHARE: float = 0.72
 const PILLAR_RADIUS: float = 2.4
 const PILLAR_HEIGHT: float = 16.0
 
 var _plugs: Array[MeshInstance3D] = []
 var _pillar: MeshInstance3D
+var _shut: bool = false
 var _is_open: bool = false
 var _share: float = 0.0
 var _clock: float = 0.0
@@ -56,6 +61,11 @@ func on_opened() -> void:
 	_is_open = true
 
 
+## Da ZonesGiant: il varco si chiude alle spalle del domatore.
+func on_arena_entered(_index: int) -> void:
+	_shut = true
+
+
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
@@ -64,8 +74,9 @@ func _process(delta: float) -> void:
 	if not _is_open:
 		return
 	_clock += delta * _sim_speed
-	if _share < 1.0:
-		_share = minf(_share + delta * _sim_speed / SINK_SECONDS, 1.0)
+	var before: float = _share
+	_share = move_toward(_share, SHUT_SHARE if _shut else 1.0, delta * _sim_speed / (CLOSE_SECONDS if _shut else SINK_SECONDS))
+	if _share != before:
 		_place()
 	var paint: ShaderMaterial = _pillar.material_override
 	paint.set_shader_parameter(&"clock", _clock)
@@ -80,4 +91,4 @@ func _place() -> void:
 		_plugs[n].basis = Basis(Vector3.UP, n * 1.9).scaled_local(PLUG_SIZE)
 		_plugs[n].position = TerrainData.ground(terrain, at, -PLUG_DEPTH * _share * _share)
 		_plugs[n].visible = _share < 1.0
-	_pillar.visible = _share > 0.0
+	_pillar.visible = _share > 0.0 and not _shut

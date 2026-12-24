@@ -11,6 +11,7 @@ extends Control
 ## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
 ## --boss-damage=X (quanta parte del suo danno fa il boss), --stage=N (lo stadio dei mostri), --moves=N (quante mosse),
 ## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
+## --floored (il boss comincia a terra, come dopo la tana della brughiera),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
 ## quasi pieni (almeno nove decimi della vita).
@@ -26,6 +27,7 @@ const STEP: float = 0.04
 const MAX_ROUNDS: int = 40
 
 var _duels: int = 60
+var _floored: bool = false
 var _boss_damage: float = 1.0
 var _stage: int = 3
 var _moves_each: int = 4
@@ -106,6 +108,8 @@ func _ready() -> void:
 			_way = arg.trim_prefix("--way=").to_int()
 		elif arg.begins_with("--ring="):
 			_ring_skill = arg.trim_prefix("--ring=").to_float()
+		elif arg == "--floored":
+			_floored = true
 		elif arg == "--no-orders":
 			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--only-order="):
@@ -321,6 +325,7 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 # possono avere), Focus e carica di fine partita.
 func _squad() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
+	setup.boss_starts_down = _floored
 	var pool: Array = Array(LINES)
 	pool.shuffle()
 	var fighters: Array[DuelFighter] = []

@@ -240,6 +240,8 @@ const ROUND_EDGE_ANGLE: float = PI / 3.0
 ## velocità ci corrono (unità al secondo).
 const GATHER_DISTANCE: float = 1.0
 const GATHER_SPEED: float = 45.0
+## Quanto stanno larghi fra loro sull'arco attorno al posto dove corrono (radianti).
+const RUSH_STEP: float = 0.8
 ## Con uno sprite, l'anello del secondo tipo sta a terra (altezza nella scala del mostro).
 const RING_GROUND_HEIGHT: float = 0.1
 ## Gli sprite guardano verso dove va il mostro: la direzione cambia solo se in un
@@ -1029,6 +1031,8 @@ func _process(delta: float) -> void:
 			# Sotto e sopra: lo Spuntone l'ha fatta uscire; resta ferma fuori un
 			# momento, poi torna sotto per spostarsi.
 			_emerge_left[i] = maxf(_emerge_left[i] - sim_delta, 0.0)
+		elif _rush_to.is_finite():
+			_update_rush(i, sim_delta)
 		elif _hunting[i] == 1 and _hunt_target[i].is_finite():
 			# La fame: molto affamato, esce dalla sua zona e insegue i nemici
 			# non corrotti, dovunque (il bersaglio lo dice l'orda).
@@ -1177,6 +1181,30 @@ signal saddle_changed(height: float)
 
 ## Il dorso, in parti dell'altezza dello sprite.
 const SADDLE_SHARE: float = 0.5
+# Dove corrono tutti, a che distanza si fermano e quanto in fretta (INF = nessun posto).
+var _rush_to: Vector2 = Vector2.INF
+var _rush_near: float = 0.0
+var _rush_speed: float = 0.0
+
+
+## Da collegare al segnale rush_called del gigante (prova della brughiera): i mostri
+## liberi corrono attorno a point e ci restano; INF = tornano a fare come sempre.
+func on_rush_called(point: Vector2, near: float, speed: float) -> void:
+	_rush_to = point
+	_rush_near = near
+	_rush_speed = speed
+
+
+# Ognuno al suo posto sull'arco dalla parte del domatore.
+func _update_rush(i: int, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	if _lure_left[i] > 0.0:
+		_end_lure(i, _world_positions[i])
+	var angle: float = (_tamer_pos - _rush_to).angle() + (_place_of(i) - (_field_size() - 1) * 0.5) * RUSH_STEP
+	var spot: Vector2 = _rush_to + Vector2.from_angle(angle) * _rush_near - _tamer_pos
+	_offsets[i] = _offsets[i].move_toward(spot, _rush_speed * sim_delta)
+
+
 # Il mostro che porta il domatore (-1 = nessuno).
 var _ridden: int = -1
 

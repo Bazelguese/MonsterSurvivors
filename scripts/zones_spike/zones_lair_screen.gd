@@ -3,7 +3,7 @@ extends CanvasLayer
 ## La conferma prima di entrare nella tana (prova sulla brughiera), nello stile delle
 ## altre schermate: a sinistra il poster del boss, a destra "Entra adesso" e "Non
 ## ancora", coi numeri del boss di adesso e di quando arriva da solo. Gira a tempo
-## reale; chi chiama il boss è ZonesLair.
+## reale; chi fa scendere dal gigante è ZonesLair.
 
 signal entered
 signal left
@@ -110,7 +110,7 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	wait.add_row("Vita", "", str(roundi(config.boss.max_hp * config.boss_life.y)))
 	wait.add_row("Forza dei colpi", "", "%d%%" % roundi(config.boss_damage.y * 100.0))
 	wait.sentence = "La squadra può ancora crescere, ma dalle %d:%02d cresce anche lui." % [int(config.boss_grows.x) / 60, int(config.boss_grows.x) % 60]
-	_sentences = PackedStringArray(["Il duello comincia subito, con la squadra com'è adesso.", "La tana resta aperta: torna quando vuoi."])
+	_sentences = PackedStringArray(["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.", "La tana resta aperta: torna quando vuoi."])
 	_add(0, ZonesLair.COLOR, enter)
 	_add(1, CALM, wait)
 	_header.announce("La tana del boss", "Entri? · clic o tasti 1-2", true, ChoiceHeader.NORMAL_SIZE, 190.0)

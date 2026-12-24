@@ -498,6 +498,13 @@ func start(setup: DuelSetup) -> void:
 	for i: int in _life.size():
 		_emit_line(i)
 	_moves.emit_waiting()
+	# Appena caduto nella tana: a terra per tutto il primo giro, poi si rialza.
+	if setup.boss_starts_down:
+		_down = true
+		_rises_on_own_turn = false
+		_stagger = _stagger_max
+		stagger_changed.emit(_stagger, _stagger_max)
+		boss_downed.emit(true)
 	# La scena può voler mostrare prima l'entrata del boss.
 	_wait_scene(_begin_player_turn)
 
@@ -958,7 +965,8 @@ func _begin_player_turn() -> void:
 	_start_queue.clear()
 	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
 	# Prima però arrivano gli scoppi in attesa, che lo prendono ancora a terra.
-	var rises: bool = _down and not _rises_on_own_turn
+	# Al primo giro no: se è già a terra (la tana della brughiera) ci resta.
+	var rises: bool = _down and not _rises_on_own_turn and _round > 1
 	if rises and _moves.bursts.is_empty():
 		_rise()
 		rises = false

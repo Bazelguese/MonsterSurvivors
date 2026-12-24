@@ -4,6 +4,7 @@ extends RefCounted
 ## (docs/PIANO_LUOGHI.md): pietre, Quercia, pozze, torre caduta, lame di ferro, mulino,
 ## palude, nido. Le mette insieme con rocce, blocchi e travi; a disegnarle è ZonesMoor.
 
+const LAIR_ROCKS: int = 26
 const OAK_SIZE: float = 17.0
 ## I blocchi della torre e del mulino: larghi, alti, spessi. Quanti in un giro.
 const BLOCK: Vector3 = Vector3(1.9, 1.15, 1.1)
@@ -42,8 +43,9 @@ func build(place: StrongholdData) -> void:
 ## La tana: un ferro di cavallo di massi enormi, aperto verso il centro della mappa.
 func lair(at: Vector2, radius: float) -> void:
 	var gap: float = at.direction_to(Vector2.ZERO).angle()
-	for n: int in 11:
-		moor.rock(_boulder(n), at + Vector2.from_angle(gap + lerpf(0.62, TAU - 0.62, n / 10.0)) * (radius + 1.5), rng.randf() * TAU, Vector3(3.4, rng.randf_range(3.6, 6.4), 3.4))
+	# Basse: dentro si combatte, e la camera guarda da sopra il cerchio.
+	for n: int in LAIR_ROCKS:
+		moor.rock(_boulder(n), at + Vector2.from_angle(gap + lerpf(0.33, TAU - 0.33, n / (LAIR_ROCKS - 1.0))) * (radius + 2.6), rng.randf() * TAU, Vector3(3.4, rng.randf_range(1.2, 2.0), 2.8))
 
 
 func _boulder(n: int) -> Mesh:

@@ -114,6 +114,8 @@ var _pact_near: bool = false
 var _choosing: bool = false
 var _scene: bool = false
 var _aim: Mark
+# I segni del gigante nella tana, che si disegnano insieme ai nostri.
+var _guests: Array = []
 var _echoed: Dictionary[TechniqueData, float] = {}
 
 
@@ -150,6 +152,8 @@ func _process(delta: float) -> void:
 	_check_mud()
 	if _aim != null:
 		marks.append(_aim)
+	for guest: Mark in _guests:
+		marks.append(guest)
 	if not marks.is_empty() or _drew:
 		marks_changed.emit(marks)
 	_drew = not marks.is_empty()
@@ -252,6 +256,11 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 	_aim.share = 1.0
 	_aim.is_echo = true
 	_aim.color = type.color if type != null else Color.WHITE
+
+
+## Da ZonesGiant.
+func on_giant_marks_changed(marks: Array) -> void:
+	_guests = marks
 
 
 ## Per le prove e la partita automatica.

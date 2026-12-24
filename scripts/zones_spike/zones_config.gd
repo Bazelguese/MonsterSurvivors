@@ -15,7 +15,7 @@ extends Resource
 @export var start: Vector2 = Vector2.ZERO
 @export var lair: Vector2 = Vector2.ZERO
 ## Quanto è larga la tana.
-@export var lair_radius: float = 10.0
+@export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
 @export var start_radius: float = 6.0
 
@@ -42,9 +42,9 @@ extends Resource
 @export var code: String = ""
 
 @export_group("Tana e boss")
-## Quante roccaforti libere aprono la tana, e da quanto vicino al centro si entra.
+## Quante roccaforti libere aprono la tana, e da quanto fuori dal bordo si può entrare.
 @export var lair_opens_at: int = 2
-@export var lair_reach: float = 7.0
+@export var lair_reach: float = 5.0
 @export var boss: BossData
 ## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
 ## vita e del suo danno ha all'inizio e alla fine.
@@ -53,6 +53,53 @@ extends Resource
 @export var boss_damage: Vector2 = Vector2(0.85, 1.0)
 ## Gli avvisi: quanti secondi prima che il boss arrivi da solo.
 @export var boss_warnings: PackedFloat32Array = PackedFloat32Array([300.0, 60.0, 10.0])
+
+@export_group("Il gigante")
+## Le tacche di Squilibrio che lo fanno cadere, quanto è alto, e quanto cammina veloce.
+@export var giant_stagger: int = 10
+@export var giant_size: float = 9.0
+@export var giant_walk: float = 2.4
+## Si avvicina finché il domatore è più lontano di così; fin dove arriva la zampa.
+@export var giant_near: float = 9.0
+@export var giant_reach: float = 13.0
+## I secondi di gioco: il risveglio, la calma fra un colpo e l'altro, l'area segnata, la
+## zampa piantata, la zampa che si rialza, la caduta.
+@export var giant_wake: float = 2.4
+@export var giant_calm: float = 1.8
+@export var giant_warning: float = 1.6
+@export var giant_open: float = 3.0
+@export var giant_lift: float = 0.7
+@export var giant_fall: float = 2.6
+## La zampata: quanto è largo il colpo, quanto fa al domatore e ai mostri, quanto ai nemici
+## (e quanto li fa volare), di quanto spinge via.
+@export var giant_radius: float = 6.5
+@export var giant_damage: float = 26.0
+## Quanto Focus dà ogni zampata schivata: senza, chi entra scarico aspetta minuti.
+@export var giant_dodge_focus: float = 15.0
+@export var giant_crush: float = 60.0
+@export var giant_lift_height: float = 1.5
+@export var giant_shove: float = 4.0
+## Quanto è larga la zampa piantata, per chi la colpisce.
+@export var paw_radius: float = 2.6
+## Alla zampa piantata i mostri le corrono addosso: a che distanza, e quanto in fretta.
+@export var paw_near: float = 3.6
+@export var paw_rush: float = 32.0
+## La sua ultima orda: quanti in tutto, quanti al massimo in campo, quanti ne arrivano ogni
+## tanti secondi, e da quanto lontano la si vede.
+@export var giant_army: int = 260
+@export var giant_field: int = 95
+@export var giant_refill: int = 6
+@export var giant_refill_every: float = 1.0
+@export var giant_seen_from: float = 60.0
+@export var giant_stage_two: float = 0.5
+## La camera che lo tiene dentro insieme al domatore: distanza, inclinazione, e di quanto
+## si guarda più in là, perché la testa ci stia; e alla caduta. Più sono lontani fra loro
+## (oltre giant_near) più la camera arretra.
+@export var giant_camera: Vector3 = Vector3(32.0, 36.0, 3.0)
+@export var giant_fall_camera: Vector3 = Vector3(20.0, 32.0, 1.5)
+@export var giant_camera_back: float = 0.4
+## Quanto trema la camera a ogni colpo e alla caduta.
+@export var giant_shake: Vector2 = Vector2(0.45, 0.9)
 
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.
