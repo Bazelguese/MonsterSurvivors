@@ -113,6 +113,15 @@ void fragment() {
 	c *= 0.94 + 0.12 * grain;
 	c *= mix(sun * sky_light(p, f.x), 1.1, fresh.w * g.x);
 	c += arena_glow * g.y * 0.9;
+	// Le gocce del temporale: anellini che si aprono e spariscono.
+	float wet = stormy(p);
+	if (wet > 0.05) {
+		vec2 drop = floor(p / 1.1);
+		float beat = clock * 1.6 + h21(drop) * 9.0;
+		float open = fract(beat);
+		float far = distance(p, (drop + 0.25 + 0.5 * vec2(h21(drop + floor(beat)), h21(drop + floor(beat) + 4.0))) * 1.1);
+		c += vec3(0.13, 0.16, 0.2) * wet * step(h21(drop + floor(beat) + 9.0), 0.4) * step(abs(far - open * 0.3), 0.05) * (1.0 - open);
+	}
 	// Le pozze calde: orlo chiaro, fondo scuro, anelli che si allargano.
 	for (int i = 0; i < 9; i++) {
 		if (distance(p, pools[i].xy) > pools[i].z + 2.0) { continue; }

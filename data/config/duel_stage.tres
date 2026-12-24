@@ -762,3 +762,4 @@ tired_breath = 0.055
 tired_pace = 2.1
 gesture_blend = 0.1
 tremble_speed = 55.0
+bolt_sheet = ExtResource("skybolt_hit")

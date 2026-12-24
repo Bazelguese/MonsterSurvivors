@@ -82,6 +82,8 @@ Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorar
 
 **Il temporale** attraversa la mappa in dieci minuti e torna indietro. Sotto le nuvole cadono fulmini segnati a terra, che colpiscono anche i nemici, e l'esperienza vale doppio.
 
+*Costruito il 2026-12-24 (pezzo D1).* Deciso da Davide: i nemici colpiti e rimasti in piedi sono **Carichi**, così le tecniche della squadra fanno reazione. Il resto sono scelte di Claude, in `docs/superpowers/plans/2026-12-24-brughiera-d1.md`: il cielo non è mai nell'inquadratura, quindi il temporale è ombra che corre a terra, pioggia e lampi; il fulmine è segnato 2,2 secondi prima, al domatore fa 6, ai mostri niente. La strada viene dal codice della partita, ed è scelta perché chi gira la mappa lo incontri sempre (misurato su 600 codici: circa due minuti a partita).
+
 ## 3. Il caso
 
 **Il principio.** Il sorteggio crea il problema, il giocatore trova la soluzione. Quindi ciò che conta si vede **prima** di scegliere: roccaforti, elementi, eserciti e premi sono sulla mappa dal primo secondo. Le sole sorprese sono gli eventi, annunciati 20 secondi prima.
@@ -150,7 +152,7 @@ Le prime tre e la quinta sono provate nella pagina con 20.000 sorteggi: mai viol
 | Domatore | Stivali del viandante | Correre carica l'All-Out | L'All-Out parte carico a metà |
 | Eserciti | Stendardo rubato | Ogni 100 battuti, un'onda manda a terra chi circonda | Un colpo di Squilibrio ogni due roccaforti libere |
 | Eserciti | Corno d'ambra | I branchi salvati restano fino al boss | Il branco colpisce a ogni giro |
-| Eserciti | Parafulmine | I fulmini seguono il domatore e colpiscono solo i nemici | Un fulmine sul boss ogni due giri *(aspetta il temporale, prova 3)* |
+| Eserciti | Parafulmine | Ogni tanto, dopo un'attesa lunga e a caso, un fulmine sui nemici vicini; sotto il temporale i fulmini colpiscono solo loro | Un fulmine sul boss ogni due giri |
 
 *Fatti il 2026-12-24 (C5). Con due mostri nel duello bastano due mosse o due elementi. Le altre scelte di Claude: `docs/superpowers/plans/2026-12-24-brughiera-c5.md`.*
 

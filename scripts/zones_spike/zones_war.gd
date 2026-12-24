@@ -427,6 +427,13 @@ func on_moon_changed(active: bool) -> void:
 	_moon = active
 
 
+## L'esercito di una roccaforte ancora in piedi si riduce a questa parte.
+func on_army_thinned(index: int, share: float) -> void:
+	if _freed[index] == 0:
+		_armies[index] = ceili(_armies[index] * share)
+		armies_changed.emit(_armies.duplicate())
+
+
 func on_armies_scaled(share: float) -> void:
 	for k: int in _armies.size():
 		if _freed[k] == 0:

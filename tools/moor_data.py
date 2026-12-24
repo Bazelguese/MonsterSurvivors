@@ -292,6 +292,7 @@ notice = {notice}
 """)
 EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà, a lasciarlo stare, chiamata, durata, quanti, in campo, larghezza, stadio 2, quanti ne servono
     ("rally", 0, 0, "Raduno", "0.55, 0.95, 0.75", "Mandane a terra 20", "Il patto con uno di loro, già allo stadio 2", "Vanno a ingrossare un esercito", 20, 60, 80, 80, 8.0, 0.35, 20),
+    ("storm", 8, 0, "Il temporale si ferma", "0.62, 0.74, 1", "Entra nella roccaforte", "Esperienza doppia, coi fulmini addosso", "Perde comunque il 30%", 20, 90, 0, 0, 0.0, 0.0, 1),
     ("hunt", 1, 1, "La caccia", "1, 0.36, 0.3", "Batti il guardiano che ti insegue", "La sua roccaforte resta senza guardiano", "Torna a casa, e là saranno in due", 20, 90, 0, 0, 0.0, 0.0, 1),
     ("trader", 3, 0, "Il viandante", "0.98, 0.7, 0.4", "Raggiungilo e premi E", "Dai un cimelio, ne scegli un altro fra tre", "Se ne va", 20, 60, 0, 0, 0.0, 0.0, 0),
     ("gusher", 4, 0, "Filone aperto", "1, 0.86, 0.36", "Battine 50", "L'esperienza che resta nel filone", "Si svuota", 20, 40, 60, 60, 8.0, 0.2, 50),
@@ -336,13 +337,15 @@ RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misur
     ("staff", 10, 3, "Bastone del pastore", "0.8, 0.68, 0.42", "Quando stai fermo, i mostri attaccano il 40% più in fretta.", "Dopo un intervento, la prima mossa del giro seguente fa il 40% di danno in più.", 0.4, 0.4, 0, 0, 0.25),
     ("boots", 11, 3, "Stivali del viandante", "0.9, 0.5, 0.34", "Correre carica l'All-Out, a piedi e in sella.", "L'All-Out parte carico almeno a metà.", 0.12, 0.5, 0, 0, 0),
     ("banner", 12, 4, "Stendardo rubato", "0.92, 0.36, 0.5", "Ogni 100 nemici battuti, un'onda manda a terra chi ti circonda.", "Quando il boss si rialza la prima volta ha già un colpo di Squilibrio ogni due roccaforti libere.", 0, 2, 100, 5.5, 0),
+    ("rod", 14, 4, "Parafulmine", "0.72, 0.84, 1", "Ogni tanto, quando vuole lui, cade un fulmine sui nemici. Sotto il temporale i fulmini colpiscono solo loro.", "Ogni due giri cade un fulmine sul boss, che resta Carico se non ha già un segno.", 45, 80, 2, 6, 0),
     ("horn", 13, 4, "Corno d'ambra", "1, 0.7, 0.26", "I branchi che hai salvato restano con te fino al boss.", "Il branco morde il boss a ogni giro.", 0, 4, 0, 0, 0),
 ]
 for name, kind, family, label, color, sentence, duel, amount, duel_amount, count, radius, seconds in RELICS:
+    mark = '\n[ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]' if name == "rod" else ""
     open(f"data/zones_spike/relic_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]{mark}
 
 [resource]
 script = ExtResource("1")
@@ -358,7 +361,7 @@ duel_amount = {float(duel_amount)}
 count = {count}
 radius = {float(radius)}
 seconds = {float(seconds)}
-""")
+{'element = ExtResource("3")' + chr(10) if mark else ''}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))

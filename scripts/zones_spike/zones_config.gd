@@ -299,6 +299,40 @@ extends Resource
 ## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
 @export var moon_gain: float = 2.0
 
+@export_group("Temporale")
+## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.
+@export var storm_path: Vector4 = Vector4.ZERO
+## Quanto sono larghe, in quanti secondi di gioco vanno da un capo all'altro (poi tornano),
+## a quanto dal centro della mappa stanno i capi, e quanto può passare di lato.
+@export var storm_radius: float = 60.0
+@export var storm_seconds: float = 600.0
+@export var storm_ends: float = 235.0
+@export var storm_aside: float = 130.0
+## Ogni quanti secondi cade un fulmine (da, a); ferme su una roccaforte, in quanta parte di quel tempo.
+@export var bolt_every: Vector2 = Vector2(4.0, 8.0)
+@export_range(0.1, 1.0) var bolt_hurry: float = 0.6
+## Quanti cadono proprio sul domatore; gli altri a questa distanza da lui (da, a).
+@export_range(0.0, 1.0) var bolt_on_tamer: float = 0.33
+@export var bolt_near: Vector2 = Vector2(5.0, 14.0)
+## Per quanto è segnato prima, quanto è largo il cerchio e quanto il centro; quanto fa al centro e
+## attorno ai nemici, e al domatore.
+@export var bolt_warning: float = 2.2
+@export var bolt_radius: float = 5.0
+@export var bolt_core: float = 2.4
+@export var bolt_damage: float = 30.0
+@export var bolt_edge: float = 4.0
+@export var bolt_tamer: float = 6.0
+## Per quanto si moltiplica l'esperienza sotto le nuvole.
+@export var storm_gain: float = 2.0
+## L'evento: quanta parte dell'esercito resta; quanto corrono le nuvole per tornare sulla loro strada.
+@export_range(0.0, 1.0) var storm_keeps: float = 0.7
+@export var storm_back: float = 14.0
+## Il Parafulmine: l'attesa a caso fra un fulmine e l'altro (secondi di gioco), per quanto è segnato, e
+## da quanto lontano può trovare i nemici.
+@export var rod_wait: Vector2 = Vector2(40.0, 120.0)
+@export var rod_warning: float = 1.0
+@export var rod_reach: float = 12.0
+
 @export_group("Sella")
 @export var mount_seconds: float = 0.5
 ## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).

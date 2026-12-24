@@ -794,6 +794,17 @@ func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, wa
 		place_hit.emit(count)
 
 
+## Da collegare al segnale bolt_fallen di ZonesStorm: al centro (core) un colpo forte, attorno uno
+## leggero; chi resta in piedi tiene il segno dell'elemento, pronto per una reazione.
+func on_bolt_fallen(at: Vector2, core: float, radius: float, damage: float, edge: float, element: TypeData, pass_id: int) -> void:
+	on_area_struck(at, at, core, damage, Vector2.ZERO, 0.0, pass_id)
+	on_area_struck(at, at, radius, edge, Vector2.ZERO, 0.0, pass_id)
+	var mark: int = _type_index.get(element, 0)
+	for i: int in _count:
+		if _hp[i] > 0.0 and _pos[i].distance_to(at) <= radius + _radius[i]:
+			_set_mark(i, mark)
+
+
 ## Da collegare al segnale mud_changed di ZonesTricks.
 func on_mud_changed(pools: PackedVector3Array, pace: float) -> void:
 	_mud = pools

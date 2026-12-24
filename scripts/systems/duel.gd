@@ -87,6 +87,9 @@ signal action_confirmed(fighter: int, choice: int, element: TypeData, hits_boss:
 ## Regia (G4): parte da solo un gruppo di effetti (creature, bruciatura, mosse
 ## che restano; colpi che tornano e cure): si vedono insieme, poi si va avanti.
 signal lone_moment_started
+## Regia: sul boss sta per cadere il fulmine del Parafulmine; il danno arriva appena la
+## scena è libera, con boss_state_damage.
+signal bolt_incoming(element: TypeData)
 ## Regia (G4): sta per scoppiare la mossa lanciata un giro fa dal mostro
 ## fighter; il colpo arriva appena la scena è libera, con action_resolved.
 signal burst_incoming(fighter: int, choice: int, element: TypeData)
@@ -1202,6 +1205,8 @@ func _begin_boss_turn() -> void:
 # La scena è passata al boss: se ci sono creature, prima si vedono arrivare.
 func _open_boss_turn() -> void:
 	_announce_strikes(_moves.boss_turn_strikes())
+	if _relics.bolt() != null:
+		bolt_incoming.emit(_relics.bolt().element)
 	_wait_scene(_play_lone_effects)
 
 
@@ -1218,10 +1223,24 @@ func _announce_strikes(items: Array[DuelMoves.Placed], how: Signal = strikes_inc
 	how.emit(moves, growths)
 
 
+# Il fulmine del Parafulmine: danno, e il suo segno se il boss non ne ha già uno. Falso = il
+# duello è finito qui.
+func _fall_bolt(rod: RelicData) -> bool:
+	hurt_boss(roundi(rod.duel_amount))
+	boss_state_damage.emit(DuelRelics.BOLT, roundi(rod.duel_amount))
+	emit_boss_hp()
+	if is_over():
+		return false
+	if _mark == null:
+		_set_mark(rod.element)
+	return true
+
+
 # Gli effetti che partono da soli, tutti insieme.
 func _play_lone_effects() -> void:
 	var bite: int = _relics.pack_damage()
-	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects() or bite > 0:
+	var rod: RelicData = _relics.bolt()
+	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects() or bite > 0 or rod != null:
 		lone_moment_started.emit()
 	if bite > 0:
 		hurt_boss(bite)
@@ -1229,6 +1248,8 @@ func _play_lone_effects() -> void:
 		emit_boss_hp()
 		if is_over():
 			return
+	if rod != null and not _fall_bolt(rod):
+		return
 	_moves.play_creatures()
 	if is_over():
 		return

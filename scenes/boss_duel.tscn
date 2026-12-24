@@ -148,6 +148,7 @@ music_on_start = false
 [connection signal="traps_incoming" from="DuelSystem" to="DuelStage" method="on_traps_incoming"]
 [connection signal="move_struck" from="DuelSystem" to="DuelStage" method="on_move_struck"]
 [connection signal="strikes_incoming" from="DuelSystem" to="DuelStage" method="on_strikes_incoming"]
+[connection signal="bolt_incoming" from="DuelSystem" to="DuelStage" method="on_bolt_incoming"]
 [connection signal="wounds_incoming" from="DuelSystem" to="DuelStage" method="on_wounds_incoming"]
 [connection signal="tilt_changed" from="DuelStage" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tamer_position_changed" from="DuelStage" to="AttackEffects" method="on_tamer_position_changed"]

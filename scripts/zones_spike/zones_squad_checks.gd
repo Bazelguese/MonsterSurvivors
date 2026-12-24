@@ -34,6 +34,7 @@ func _ready() -> void:
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
 	_draw.with_events = false
+	_draw.with_storm = false
 	_draw.with_errands = false
 	_select.squad_chosen.connect(func(_monsters: Array[MonsterData]) -> void: _starts += 1)
 	_run.call_deferred()

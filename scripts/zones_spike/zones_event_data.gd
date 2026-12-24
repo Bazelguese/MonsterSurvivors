@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
@@ -36,7 +36,7 @@ func has_place() -> bool:
 
 
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
-## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna.
+## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -75,6 +75,10 @@ func _parts() -> Array[PackedVector2Array]:
 			for n: int in 13:
 				crescent.append(Vector2(0.26, 0.0) + Vector2.from_angle(deg_to_rad(285.0 - 210.0 * n / 12.0)) * 0.4)
 			parts.append(crescent)
+		Kind.STORM:
+			for cloud: Vector3 in [Vector3(-0.24, -0.26, 0.2), Vector3(0.04, -0.36, 0.24), Vector3(0.3, -0.24, 0.18)]:
+				parts.append(_disc(Vector2(cloud.x, cloud.y), Vector2(cloud.z, cloud.z * 0.85)))
+			parts.append(PackedVector2Array([Vector2(0.02, -0.04), Vector2(-0.24, 0.24), Vector2(-0.04, 0.22), Vector2(-0.16, 0.56), Vector2(0.24, 0.12), Vector2(0.03, 0.14), Vector2(0.18, -0.04)]))
 	return parts
 
 

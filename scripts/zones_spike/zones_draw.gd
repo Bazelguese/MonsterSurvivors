@@ -26,6 +26,7 @@ signal start_drawn(at: Vector2)
 @export var with_relics: bool = true
 @export var with_events: bool = true
 @export var with_obstacles: bool = true
+@export var with_storm: bool = true
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -34,6 +35,13 @@ const TRIES: int = 40
 ## Quanto un élite vagante passa lontano dai luoghi, e quanti posti ha il suo giro.
 const ROUTE_CLEAR: float = 9.0
 const ROUTE_STOPS: int = 3
+## Il temporale: quante strade si provano, e quanti secondi deve stare sopra a un giocatore che va
+## da una roccaforte alla prossima (dalla più vicina), tanto per il viaggio e tanto per ognuna.
+const STORM_TRIES: int = 300
+const STORM_MEETS: Vector2 = Vector2(100.0, 260.0)
+const STORM_WALK: float = 45.0
+const STORM_STAY: float = 150.0
+const STORM_STEP: float = 5.0
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
 static var _last: PackedInt32Array = PackedInt32Array()
@@ -134,6 +142,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	drawn.strongholds = places
 	drawn.errands = _errands(drawn, guardians, monsters) if with_errands else ([] as Array[ZonesErrandData])
 	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
+	drawn.storm_path = _storm(drawn) if with_storm else Vector4.ZERO
 	if not with_relics:
 		drawn.relics = []
 	return drawn
@@ -195,13 +204,53 @@ func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[Mo
 		lines = guardians
 	var found: Array[ZonesEventData] = []
 	for act: int in config.event_times.size():
-		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act)
+		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act and (with_storm or event.kind != ZonesEventData.Kind.STORM))
 		_shuffle(deck, rng)
 		for kind: ZonesEventData in deck:
 			var event: ZonesEventData = kind.duplicate()
 			event.line = lines[rng.randi() % lines.size()]
 			found.append(event)
 	return found
+
+
+# La strada del temporale, da un lato all'altro della mappa: la prima a caso che un
+# giocatore qualunque incontra abbastanza, ma non troppo. Comincia dal capo più lontano dalla
+# partenza.
+func _storm(drawn: ZonesConfig) -> Vector4:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " temporale").hash()
+	var best: Vector4 = Vector4.ZERO
+	var most: float = -1.0
+	for n: int in STORM_TRIES:
+		var way: Vector2 = Vector2.from_angle(rng.randf() * TAU)
+		var middle: Vector2 = way.orthogonal() * rng.randf_range(-config.storm_aside, config.storm_aside)
+		var a: Vector2 = middle - way * config.storm_ends
+		var b: Vector2 = middle + way * config.storm_ends
+		var path: Vector4 = Vector4(a.x, a.y, b.x, b.y)
+		if a.distance_to(drawn.start) < b.distance_to(drawn.start):
+			path = Vector4(b.x, b.y, a.x, a.y)
+		var met: float = _seconds_under(drawn, path)
+		if met >= STORM_MEETS.x and met <= STORM_MEETS.y:
+			return path
+		if met > most and met <= STORM_MEETS.y:
+			most = met
+			best = path
+	return best
+
+
+# Quanti secondi quel giocatore passa sotto le nuvole, in tutta la partita.
+func _seconds_under(drawn: ZonesConfig, path: Vector4) -> float:
+	var under: float = 0.0
+	var clock: float = 0.0
+	var at: Vector2 = drawn.start
+	for place: StrongholdData in drawn.strongholds:
+		for n: int in roundi((STORM_WALK + STORM_STAY) / STORM_STEP):
+			var cloud: Vector2 = Vector2(path.x, path.y).lerp(Vector2(path.z, path.w), pingpong(clock / config.storm_seconds, 1.0))
+			if at.lerp(place.center, minf(n * STORM_STEP / STORM_WALK, 1.0)).distance_to(cloud) < config.storm_radius:
+				under += STORM_STEP
+			clock += STORM_STEP
+		at = place.center
+	return under
 
 
 # Le attività: posti a caso ma lontani fra loro, e cosa c'è in ognuno. Il generatore è un

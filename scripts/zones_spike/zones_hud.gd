@@ -59,6 +59,14 @@ const RELIC_DOWN: float = 100.0
 const RELIC_WIDTH: float = 430.0
 const RELIC_ROW: float = 104.0
 const RELIC_ICON: float = 68.0
+## Il temporale: il colore, il bordo a sbuffi sulla mappa, da quanto vicino è sul radar, e la
+## scritta sotto il radar mentre ci si sta sotto.
+const STORM_COLOR: Color = Color(0.62, 0.74, 1.0)
+const LAYER: int = 3
+const EVENT_ASIDE: float = 66.0
+const STORM_PUFFS: int = 11
+const STORM_RADAR: float = 90.0
+const STORM_TAG: Rect2 = Rect2(26.0, 306.0, 300.0, 40.0)
 const OFF_COLOR: Color = Color(0.36, 0.36, 0.4, 0.8)
 
 
@@ -109,6 +117,10 @@ var _news_more: String = ""
 var _news_color: Color = Color.WHITE
 var _news_hint: String = ""
 var _bell_at: Vector2 = Vector2.INF
+var _storm_at: Vector2 = Vector2.INF
+var _storm_radius: float = 0.0
+var _storm_strength: float = 0.0
+var _under_storm: bool = false
 var _obstacles: PackedByteArray = PackedByteArray()
 var _obstacle_keys: PackedByteArray = PackedByteArray()
 var _grounds: Dictionary[int, ZonesGroundData] = {}
@@ -117,6 +129,8 @@ var _hint_left: float = HINT_SECONDS
 
 
 func _ready() -> void:
+	# Sopra i veli del temporale e della luna rossa, che così non incupiscono le scritte.
+	layer = LAYER
 	_sheet = Sheet.new()
 	_sheet.hud = self
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -328,6 +342,16 @@ func on_told(what: String, more: String, color: Color) -> void:
 	_tell(what, more, color)
 
 
+func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
+	_storm_at = center
+	_storm_radius = radius
+	_storm_strength = strength
+
+
+func on_under_changed(active: bool) -> void:
+	_under_storm = active
+
+
 func on_momentum_changed(share: float) -> void:
 	_momentum = share
 
@@ -385,6 +409,10 @@ func _tell_radar() -> void:
 		spots.append(_event.at)
 		colors.append(_event.event.color)
 		sizes.append(0.95)
+	if _storm_strength > 0.0 and not _under_storm and _tamer.distance_to(_storm_at) < _storm_radius + STORM_RADAR:
+		spots.append(_storm_at)
+		colors.append(STORM_COLOR)
+		sizes.append(0.7)
 	landmarks_changed.emit(spots, colors, sizes)
 
 
@@ -435,6 +463,8 @@ func _draw_on(canvas: Control) -> void:
 			_draw_fugitives(canvas, camera, k)
 	if _mounted:
 		_draw_momentum(canvas, camera)
+	if _under_storm:
+		_draw_storm_tag(canvas)
 	if _news_left > 0.0:
 		var alpha: float = minf(_news_left / 0.5, 1.0)
 		var size: int = ElectricUi.fit(ElectricUi.title_font(), _news, 54, canvas.size.x - 200.0, 2.0)
@@ -640,6 +670,7 @@ func _draw_map(canvas: Control) -> void:
 		small(canvas, _kept_in(rect, at + Vector2(0.0, -tall - 12.0), place.display_name, 24), place.display_name, 24, color.lightened(0.4))
 		_draw_tag(canvas, _kept_in(rect, at + Vector2(0.0, tall + 28.0), place.prize.display_name + "   (preso)", 22), k, 22, _prizes[k] == ZonesPrizes.State.TAKEN)
 		_draw_obstacle(canvas, rect, at + Vector2(place.half_length() * zoom + 8.0, 0.0), k)
+	_draw_storm(canvas, rect, zoom)
 	var lair: Vector2 = middle + config.lair * zoom
 	canvas.draw_circle(lair, 15.0, _lair_color())
 	small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
@@ -653,9 +684,13 @@ func _draw_map(canvas: Control) -> void:
 			small(canvas, at + Vector2(18.0, 9.0), str(_sizes[k]), 24, white, 0.0)
 	if _event != null:
 		var at: Vector2 = middle + _event.at * zoom
+		# Sopra una roccaforte il segno sta di lato e senza nome, per non coprire i suoi.
+		if _event.event.kind == ZonesEventData.Kind.STORM:
+			at = (at + Vector2(-EVENT_ASIDE, 0.0)).clamp(rect.position + Vector2(EVENT_SIZE, EVENT_SIZE), rect.end)
 		canvas.draw_arc(at, EVENT_SIZE, 0.0, TAU, 40, _event.event.color, 4.0, true)
 		_event.event.draw_symbol(canvas, at, EVENT_SIZE)
-		small(canvas, _kept_in(rect, at + Vector2(0.0, EVENT_SIZE + 26.0), _event.event.display_name, 24), _event.event.display_name, 24, _event.event.color.lightened(0.4))
+		if _event.event.kind != ZonesEventData.Kind.STORM:
+			small(canvas, _kept_in(rect, at + Vector2(0.0, EVENT_SIZE + 26.0), _event.event.display_name, 24), _event.event.display_name, 24, _event.event.color.lightened(0.4))
 	# Chi sei: una freccia nel verso in cui guarda la camera.
 	var look: Vector3 = -get_viewport().get_camera_3d().global_basis.z
 	var way: Vector2 = Vector2(look.x, look.z).normalized()
@@ -665,6 +700,33 @@ func _draw_map(canvas: Control) -> void:
 	_draw_relics(canvas, rect.position + Vector2(-RELIC_WIDTH - 14.0, RELIC_DOWN))
 	small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)
 	small(canvas, rect.position + Vector2(16.0, 34.0), "Codice  %s" % config.code, 24, white, 0.0)
+
+
+# Le nuvole: una macchia a sbuffi, la strada che fanno e da che parte vanno.
+func _draw_storm(canvas: Control, rect: Rect2, zoom: float) -> void:
+	if _storm_strength <= 0.0:
+		return
+	var middle: Vector2 = rect.get_center()
+	var at: Vector2 = middle + _storm_at * zoom
+	var from: Vector2 = middle + Vector2(config.storm_path.x, config.storm_path.y) * zoom
+	var to: Vector2 = middle + Vector2(config.storm_path.z, config.storm_path.w) * zoom
+	canvas.draw_dashed_line(from, to, Color(STORM_COLOR, 0.35), 3.0, 12.0)
+	var cloud: PackedVector2Array = PackedVector2Array()
+	for n: int in STORM_PUFFS * 6:
+		var turn: float = TAU * n / (STORM_PUFFS * 6.0)
+		var spot: Vector2 = at + Vector2.from_angle(turn) * _storm_radius * zoom * (0.9 + 0.1 * absf(sin(turn * STORM_PUFFS * 0.5)))
+		cloud.append(spot.clamp(rect.position, rect.end))
+	canvas.draw_colored_polygon(cloud, Color(0.2, 0.26, 0.42, 0.5))
+	cloud.append(cloud[0])
+	canvas.draw_polyline(cloud, Color(STORM_COLOR, 0.8), 2.5, true)
+	var label: Vector2 = Vector2(at.x, clampf(at.y + _storm_radius * zoom * 0.62, rect.position.y + 60.0, rect.end.y - 14.0))
+	small(canvas, _kept_in(rect, label, "Temporale", 22), "Temporale", 22, STORM_COLOR.lightened(0.3))
+
+
+# Sotto il radar, finché si sta sotto le nuvole.
+func _draw_storm_tag(canvas: Control) -> void:
+	ElectricUi.panel(canvas, STORM_TAG, ElectricUi.dim(STORM_COLOR.darkened(0.35)), true, 0.9)
+	small(canvas, STORM_TAG.get_center() + Vector2(0.0, 9.0), "Temporale: esperienza x2", 23, ElectricUi.style().white)
 
 
 # Dall'altro lato: i cimeli presi, con quello che fanno.

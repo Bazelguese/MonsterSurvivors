@@ -4452,3 +4452,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Due cose nuove della brughiera, corrette per le mappe con ostacoli** (`squad.gd`; oggi la brughiera non ne ha, quindi lì non cambia niente): la medusa piccola, chiamata a correre oltre una roccia, saltava indietro verso il domatore; il lancio gratis di un cimelio poteva partire a metà di un salto, da dentro la roccia.
 - **Provato:** canyon 138 controlli, cinque volte su cinque; ostacoli 44, forno 23, brughiera gruppo per gruppo, Focus, colpi legati, riserva, HUD e duello: tutto come previsto.
 - **Aperto.** Quello di prima: il giudizio di Davide giocando e i punti [TUA] del documento delle scelte. Gigante, cimeli ed eventi su una mappa con ostacoli non sono mai stati giocati: una scena così non c'è ancora. Niente è stato guardato in foto dopo questa unione, e gli fps li dice Davide.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 1 (D1): il temporale
+
+- Chiesto da Davide ("Comincia la prova 3"). Le nuvole attraversano la mappa in dieci minuti e tornano: sotto piove, è buio, cadono fulmini segnati a terra 2 secondi prima, e l'esperienza vale doppio. Si vedono sulla mappa grande (M), con la strada che faranno.
+- **Deciso da Davide**: i nemici colpiti e rimasti in piedi sono Carichi, pronti per una reazione. Il **Parafulmine** (quindicesimo cimelio) vale dappertutto, ma con un'attesa lunga e a caso, "una cosa sentita quasi per fortuna": un fulmine ogni 40-120 secondi. Nel duello, uno sul boss ogni due giri.
+- Nono evento, nel primo atto: **Il temporale si ferma** su una roccaforte. L'esercito perde il 30%, e chi ci entra ha l'esperienza doppia per 90 secondi.
+- **Misurato**: con una strada qualunque una partita su quattro il temporale non lo incontrava mai. Ora la strada è scelta perché chi gira la mappa ci passi sotto almeno 100 secondi (600 codici: ne resta uno solo sotto, 80 secondi). Nelle partite automatiche dell'evento il domatore ha preso un fulmine su 12 e uno su 24. Col Parafulmine il duello di prova passa da 6,8 a 6,0 giri (30 duelli per parte: è un'indicazione).
+- Suoni nuovi dal forno: tuono lontano e pioggia. Claude non può ascoltarli: li giudica Davide.
+- Il mazzo del primo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d1.md`.
+- **Prove**: gruppi nuovi `storm` (29) ed `events_storm` (14), "Parafulmine" in `test_duel_relics` (71 in tutto), foto 61-64 e `test_duel_hud -- --moment=bolt3`; rilanciati tutti i gruppi della brughiera, squadra offerta, viaggio, ordini, interventi, vita dei mostri, tempi e passaggio al duello.
+- Aperto: il giudizio di Davide; gli fps sul suo PC sotto la pioggia. Poi il prossimo pezzo della prova 3.
