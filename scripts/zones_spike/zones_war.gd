@@ -20,6 +20,8 @@ signal stronghold_entered(index: int)
 signal stronghold_left(index: int)
 ## Il guardiano è caduto: la roccaforte è libera.
 signal stronghold_freed(index: int)
+## Il Colosso se l'è ripresa: ci sono tanti nemici.
+signal stronghold_retaken(index: int, size: int)
 ## Il domatore è su terra nemica (dentro una roccaforte non libera).
 signal hostile_ground_changed(hostile: bool)
 ## Una colonna parte dalla tana verso una roccaforte; è arrivata, e quanti erano.
@@ -107,6 +109,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _armies: PackedInt32Array = PackedInt32Array()
 var _field: PackedInt32Array = PackedInt32Array()
 var _freed: PackedByteArray = PackedByteArray()
+# Quanti erano in tutto, all'inizio o da quando è stata ripresa.
+var _full: PackedInt32Array = PackedInt32Array()
 var _attacks: PackedByteArray = PackedByteArray()
 var _marches: Array[March] = []
 var _inside: int = -1
@@ -146,6 +150,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 	for place: StrongholdData in config.strongholds:
 		_armies.append(place.army)
+		_full.append(place.army)
 		_gates.append(place.gates)
 	_field.resize(_armies.size())
 	_freed.resize(_armies.size())
@@ -284,7 +289,7 @@ func on_stronghold_emptied(index: int) -> void:
 func _free(index: int) -> void:
 	_freed[index] = 1
 	var left: int = _armies[index]
-	var many: bool = _surprised.has(index) and left > config.strongholds[index].army * config.guardian_share
+	var many: bool = _surprised.has(index) and left > _full[index] * config.guardian_share
 	if many:
 		left = ceili(left * config.fog_keeps)
 	_armies[index] = 0
@@ -429,6 +434,37 @@ func on_host_left(marches_on: bool) -> void:
 		return
 	march.kind = Kind.COLUMN
 	column_departed.emit(march.place, march.size)
+
+
+## Da ZonesEvents: la scorta sta attorno al Colosso.
+func on_host_led(center: Vector2) -> void:
+	if _host == null:
+		return
+	_host.center = center
+	if _host.field > 0:
+		band_moved.emit(_host.band, center)
+
+
+## Il Colosso è arrivato: la roccaforte è di nuovo nemica, e la sua scorta fa parte dell'esercito.
+func on_stronghold_seized(index: int, _kind: EnemyData, _life: float) -> void:
+	_freed[index] = 0
+	_surprised.erase(index)
+	_attacks[index] = 0
+	band_ordered.emit(index, false)
+	_calm[index] = 0.0
+	_field[index] = 0
+	_armies[index] = config.colossus_army
+	_full[index] = config.colossus_army
+	var march: March = _host
+	_host = null
+	host_set.emit(-1)
+	if march != null and _marches.has(march):
+		_marches.erase(march)
+		_field[index] = march.field
+		band_merged.emit(march.band, index)
+	armies_changed.emit(_armies.duplicate())
+	stronghold_retaken.emit(index, config.colossus_army)
+	_check_ground()
 
 
 func on_charge_changed(active: bool) -> void:

@@ -203,6 +203,12 @@ func on_stronghold_freed(index: int) -> void:
 			site.freed = true
 
 
+func on_stronghold_retaken(index: int, _size: int) -> void:
+	for site: Site in _sites:
+		if site.index == index:
+			site.freed = false
+
+
 func on_pact_prompt_changed(elite_id: int) -> void:
 	_pact_near = elite_id >= 0
 

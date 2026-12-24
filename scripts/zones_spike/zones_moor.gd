@@ -148,6 +148,9 @@ func _process(delta: float) -> void:
 		if _freeing[k] == 1 and _reach[k] < WAVE_END:
 			_reach[k] = grown(_reach[k], delta)
 			moved = true
+		elif _freeing[k] == 2 and _reach[k] > 0.0:
+			_reach[k] = maxf(_reach[k] - delta * WAVE_SPEED.y, 0.0)
+			moved = true
 	for k: int in _spread:
 		if _spread[k] < WAVE_END:
 			_spread[k] = grown(_spread[k], delta)
@@ -191,6 +194,12 @@ func on_flash_changed(light: float) -> void:
 ## Da collegare al segnale stronghold_freed di ZonesWar.
 func on_stronghold_freed(index: int) -> void:
 	_freeing[index] = 1
+
+
+## Da collegare al segnale stronghold_retaken di ZonesWar: il verde si ritira e gli stendardi tornano.
+func on_stronghold_retaken(index: int, _size: int) -> void:
+	_freeing[index] = 2
+	_reach[index] = minf(_reach[index], config.strongholds[index].half_length() * 1.5)
 
 
 ## Da collegare al segnale sim_speed_changed del Tempo: vento, acqua e nuvole.

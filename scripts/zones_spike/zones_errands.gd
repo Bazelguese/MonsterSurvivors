@@ -175,6 +175,10 @@ func on_stronghold_freed(_index: int) -> void:
 	_freed += 1
 
 
+func on_stronghold_retaken(_index: int, _size: int) -> void:
+	_freed -= 1
+
+
 func on_techniques_changed(techniques: Array[TechniqueData], _owners: Array[MonsterData], _slots: PackedInt32Array) -> void:
 	_techniques = techniques
 

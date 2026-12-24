@@ -25,6 +25,8 @@ signal hunter_wanted(index: int)
 signal hunter_fell(index: int)
 signal hunter_settled(index: int)
 signal hunter_recalled(index: int)
+## Per l'orda: esce il Colosso che si è ripreso questa roccaforte, con la vita che gli resta.
+signal lord_wanted(index: int, kind: EnemyData, at: Vector2, share: float)
 ## Uno dei guardiani non è più in campo, ma la roccaforte non è libera.
 signal guard_left(index: int)
 ## Caduto lui fuori casa, dentro sono rimasti in pochi: libera senza altri guardiani.
@@ -60,6 +62,10 @@ var _standing: Dictionary[int, int] = {}
 var _last: Dictionary[int, int] = {}
 var _empties: Dictionary[int, float] = {}
 var _fog: bool = false
+# Dove comanda il Colosso: di che linea è [EnemyData] e quanta vita gli resta. Quanti erano i nemici
+# di ogni roccaforte.
+var _lords: Dictionary[int, Array] = {}
+var _full: PackedInt32Array = PackedInt32Array()
 
 
 func _process(delta: float) -> void:
@@ -72,7 +78,7 @@ func _process(delta: float) -> void:
 	for k: int in _states.size():
 		match _states[k]:
 			State.HOLDING:
-				if _inside == k and _armies[k] <= config.strongholds[k].army * config.guardian_share:
+				if _inside == k and _armies[k] <= _full[k] * config.guardian_share:
 					_call(k)
 				elif _fog and _inside == k and _tamer.distance_to(config.strongholds[k].center) <= config.fog_heart:
 					guardian_surprised.emit(k)
@@ -96,6 +102,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_left.resize(config.strongholds.size())
 	for place: StrongholdData in config.strongholds:
 		_armies.append(place.army)
+		_full.append(place.army)
 	_tell_holding()
 
 
@@ -118,6 +125,16 @@ func on_stronghold_entered(index: int) -> void:
 func on_stronghold_left(index: int) -> void:
 	if _inside == index:
 		_inside = -1
+
+
+## Da ZonesEvents: il Colosso ci si è chiuso dentro. Aspetta come un guardiano, uno solo.
+func on_stronghold_seized(index: int, kind: EnemyData, life: float) -> void:
+	_lords[index] = [kind, life]
+	_doubled.erase(index)
+	_last.erase(index)
+	_states[index] = State.HOLDING
+	_full[index] = config.colossus_army
+	_tell_holding()
 
 
 ## Da ZonesEvents: nella nebbia basta arrivare al centro.
@@ -186,8 +203,10 @@ func _call(k: int) -> void:
 	_standing[k] = 2 if _doubled.has(k) else 1
 	for n: int in _standing[k]:
 		guardian_called.emit(k)
-	guardian_announced.emit(config.strongholds[k].guardian, config.guardian_seconds)
-	if _standing[k] > 1:
+	guardian_announced.emit(_lords[k][0] if _lords.has(k) else config.strongholds[k].guardian, config.guardian_seconds)
+	if _lords.has(k):
+		told.emit("Esce il Colosso!", "Con la vita che gli hai lasciato: %d%%" % ceili(_lords[k][1] * 100.0), config.strongholds[k].element.color)
+	elif _standing[k] > 1:
 		told.emit("Escono in due!", "La caccia non è riuscita: vanno battuti tutti e due", config.strongholds[k].element.color)
 	_tell_holding()
 
@@ -199,6 +218,12 @@ func _send(k: int) -> void:
 	if at.distance_to(_tamer) < CLEAR:
 		var way: Vector2 = _tamer.direction_to(at)
 		at = _tamer + (way if way != Vector2.ZERO else Vector2.UP) * CLEAR
+	if _lords.has(k):
+		var kind: EnemyData = _lords[k][0]
+		guardian_shown.emit(TechniqueData.Shape.CIRCLE, at, at, BURST_RADIUS, kind.types[0].color, TechniqueData.Vfx.SHOCKWAVE)
+		lord_wanted.emit(k, kind, at, _lords[k][1])
+		_lords.erase(k)
+		return
 	_show_up(k, place.guardian, at)
 	if _standing[k] > 1:
 		_show_up(k, _second(k), at + _tamer.direction_to(at).orthogonal() * PAIR_APART)
@@ -264,7 +289,7 @@ func _wait_empty(k: int, sim_delta: float) -> void:
 	if _left[k] == INF:
 		return
 	_left[k] -= sim_delta
-	if _inside == k and _armies[k] <= config.strongholds[k].army * config.guardian_share:
+	if _inside == k and _armies[k] <= _full[k] * config.guardian_share:
 		_empties.erase(k)
 		empties_changed.emit(_empties)
 		_states[k] = State.FALLEN
@@ -281,9 +306,10 @@ func _wait_empty(k: int, sim_delta: float) -> void:
 	empties_changed.emit(_empties)
 
 
+# Il Colosso non esce a caccia: chi cerca un guardiano in casa non conta il suo.
 func _tell_holding() -> void:
 	var indexes: PackedInt32Array = PackedInt32Array()
 	for k: int in _states.size():
-		if _states[k] == State.HOLDING:
+		if _states[k] == State.HOLDING and not _lords.has(k):
 			indexes.append(k)
 	holding_changed.emit(indexes)

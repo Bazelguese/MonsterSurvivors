@@ -304,6 +304,21 @@ extends Resource
 @export var rare_near: Vector2 = Vector2(35.0, 65.0)
 @export var rare_road: Vector2 = Vector2(360.0, 460.0)
 @export var rare_edge: float = 226.0
+## Il Colosso: quanto cammina, quanta vita ha rispetto a un élite, quanto è alto e quanto è largo,
+## quanti colpi reggono prima che vada in Squilibrio, da quanto prima si vede dove pesta, ogni
+## quanto e con che mossa; se arriva, quanti nemici rimette nella roccaforte.
+@export var colossus_speed: float = 1.6
+@export var colossus_life: float = 7.0
+@export var colossus_size: float = 6.0
+@export var colossus_radius: float = 1.4
+@export var colossus_stagger: int = 4
+@export var colossus_warning: float = 1.8
+@export var colossus_rest: float = 6.0
+@export var colossus_stomp: TechniqueData
+@export var colossus_army: int = 300
+## Da quanto vicino la camera si allontana per vederlo intero, e di quante volte.
+@export var colossus_near: float = 24.0
+@export var colossus_camera: float = 1.5
 ## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
 @export var moon_gain: float = 2.0
 ## La nebbia: da quanto vicino un nemico vede il domatore, a quanto lo perde, a quanto dal

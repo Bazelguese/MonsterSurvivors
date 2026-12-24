@@ -214,8 +214,8 @@ func info_rows() -> Array[PackedStringArray]:
 		return rows
 	rows.append(PackedStringArray(["STADIO", "%d → %d" % [_from_stage + 1, _to_stage + 1]]))
 	if stats_config != null and stats_config.evolution_jump > 0.0:
-		rows.append(PackedStringArray(["STATISTICHE", "+%d%%" % roundi(stats_config.evolution_jump * 100.0)]))
-	var signatures: Array[TechniqueData] = _data.stage_signature_moves(_to_stage)
+		rows.append(PackedStringArray(["STATISTICHE", "+%d%%" % roundi(stats_config.evolution_jump * (_to_stage - _from_stage) * 100.0)]))
+	var signatures: Array[TechniqueData] = _new_signatures()
 	if signatures.is_empty():
 		rows.append(PackedStringArray(["FIRMA NUOVA", "nessuna a questo stadio"]))
 	for technique: TechniqueData in signatures:
@@ -259,14 +259,14 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("Come: %s" % how)
 	# Arrivano solo le firme dello stadio (le altre mosse si imparano).
-	var signatures: Array[TechniqueData] = data.stage_signature_moves(to_stage)
+	var signatures: Array[TechniqueData] = _new_signatures()
 	if signatures.is_empty():
 		lines.append("Firma nuova: nessuna a questo stadio")
 	for technique: TechniqueData in signatures:
 		var element: TypeData = technique.element_in(data, to_stage)
 		lines.append("Firma nuova: %s (%s)" % [technique.display_name, element.display_name if element != null else "senza elemento"])
 	if stats_config != null and stats_config.evolution_jump > 0.0:
-		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * 100.0))
+		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * (to_stage - from_stage) * 100.0))
 	_lines.text = "\n".join(lines)
 	var restart: bool = not _open
 	_open = true
@@ -343,13 +343,21 @@ func _signatures_without_room() -> Array[TechniqueData]:
 		return list
 	var owned: Array[TechniqueData] = _owned_moves()
 	var free: int = squad_config.move_slots - owned.size()
-	for move: TechniqueData in _data.stage_signature_moves(_to_stage):
+	for move: TechniqueData in _new_signatures():
 		if owned.has(move):
 			continue
 		if free > 0:
 			free -= 1
 		else:
 			list.append(move)
+	return list
+
+
+# Le firme che arrivano: dello stadio nuovo, e di quelli saltati (il patto col Colosso).
+func _new_signatures() -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for stage: int in range(_from_stage + 1, _to_stage + 1):
+		list.append_array(_data.stage_signature_moves(stage))
 	return list
 
 

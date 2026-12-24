@@ -85,6 +85,8 @@ var _dimmed: Array[RelicData] = []
 var _sheet: Sheet
 var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
+# Quanti erano in tutto: a un quinto di questi esce il guardiano.
+var _full: PackedInt32Array = PackedInt32Array()
 var _pulse: PackedFloat32Array = PackedFloat32Array()
 var _freed: PackedByteArray = PackedByteArray()
 var _tamer: Vector2 = Vector2.ZERO
@@ -174,6 +176,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	for place: StrongholdData in config.strongholds:
 		_armies.append(place.army)
 		_most.append(place.army)
+		_full.append(place.army)
 	_freed.resize(_armies.size())
 	_pulse.resize(_armies.size())
 	_prizes.resize(_armies.size())
@@ -210,7 +213,8 @@ func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, k
 
 
 func on_stronghold_entered(index: int) -> void:
-	_tell(config.strongholds[index].display_name, "%d nemici · Premio: %s" % [_armies[index], config.strongholds[index].prize.display_name], config.strongholds[index].element.color)
+	var prize: String = "" if _prizes[index] != ZonesPrizes.State.DARK else " · Premio: %s" % config.strongholds[index].prize.display_name
+	_tell(config.strongholds[index].display_name, "%d nemici%s" % [_armies[index], prize], config.strongholds[index].element.color)
 	_news_hint = config.strongholds[index].trick.hint
 	_news_left = ENTER_SECONDS
 
@@ -220,12 +224,21 @@ func on_stronghold_freed(index: int) -> void:
 	var left: int = _freed.count(0)
 	_guarded.erase(index)
 	_escaping = false
-	var more: String = "Decidi il patto col guardiano: poi si accende il premio"
+	var more: String = "Decidi il patto col guardiano: poi si accende il premio" if _prizes[index] == ZonesPrizes.State.DARK else "È di nuovo tua"
 	if left == 0:
 		more = "Sono tutte libere: ti resta la tana del boss"
 	elif _freed.count(1) == config.lair_opens_at:
 		more = "La tana del boss si è aperta: entra quando vuoi (M per la mappa)"
 	_tell("%s: libera!" % config.strongholds[index].display_name, more, FREE_COLOR)
+	_tell_radar()
+
+
+## Da ZonesWar: il Colosso ci è arrivato.
+func on_stronghold_retaken(index: int, size: int) -> void:
+	_freed[index] = 0
+	_full[index] = size
+	_most[index] = size
+	_tell("%s è ricaduta!" % config.strongholds[index].display_name, "%d nemici, e il Colosso dentro. Il suo premio resta tuo" % size, FUGITIVE_COLOR)
 	_tell_radar()
 
 
@@ -509,13 +522,14 @@ func _draw_banner(canvas: Control, k: int, middle: float) -> void:
 	var color: Color = _color_of(k)
 	ElectricUi.panel(canvas, rect, ElectricUi.dim(color), true, 0.92)
 	ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(30.0, 48.0), place.display_name, 32, ElectricUi.style().white)
-	place.prize.draw_symbol(canvas, Vector2(rect.end.x - 156.0, rect.position.y + 36.0), 34.0)
+	if _prizes[k] == ZonesPrizes.State.DARK:
+		place.prize.draw_symbol(canvas, Vector2(rect.end.x - 156.0, rect.position.y + 36.0), 34.0)
 	var count: String = str(_armies[k])
 	ElectricUi.say(canvas, Vector2(rect.end.x - 34.0, rect.position.y + 53.0), count, 50 + int(8.0 * _pulse[k]), ElectricUi.style().white, color, 1.0)
 	var bar: Rect2 = Rect2(rect.position + Vector2(26.0, 64.0), Vector2(rect.size.x - 60.0, 9.0))
 	canvas.draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
 	# La tacca: lì esce il guardiano.
-	var mark: float = bar.position.x + bar.size.x * minf(place.army * config.guardian_share / maxf(_most[k], 1.0), 1.0)
+	var mark: float = bar.position.x + bar.size.x * minf(_full[k] * config.guardian_share / maxf(_most[k], 1.0), 1.0)
 	bar.size.x *= float(_armies[k]) / maxf(_most[k], 1.0)
 	canvas.draw_rect(bar, ElectricUi.vivid(color))
 	canvas.draw_rect(Rect2(mark - 2.0, bar.position.y - 4.0, 4.0, bar.size.y + 8.0), ElectricUi.style().white)
@@ -528,7 +542,7 @@ func _draw_banner(canvas: Control, k: int, middle: float) -> void:
 		small(canvas, tag.get_center() + Vector2(0.0, 8.0), tag_line(k), ElectricUi.fit(ElectricUi.small_font(), tag_line(k), 24, tag.size.x - 40.0), ElectricUi.style().white)
 		under = tag.end.y + 30.0
 	if _guarded.has(k):
-		small(canvas, Vector2(middle, under), "Batti il guardiano", 26, ElectricUi.style().white)
+		small(canvas, Vector2(middle, under), "Batti il guardiano" if _full[k] == place.army else "Batti il Colosso", 26, ElectricUi.style().white)
 
 
 # Il simbolo sopra un premio acceso, e il tasto se è a portata.

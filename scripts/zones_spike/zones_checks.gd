@@ -8,13 +8,13 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..73 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "storm", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "storm", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -638,6 +638,7 @@ func _prize_checks() -> void:
 
 
 func _light_up(index: int) -> void:
+	_prizes._states[index] = ZonesPrizes.State.DARK
 	_prizes.on_guardian_settled(index)
 	await _put(_prizes.spot(index))
 	await _frames(5)
@@ -1920,7 +1921,7 @@ func _event_shots() -> void:
 		await _put(at + Vector2(0.0, 7.0))
 		_lay_down(20)
 		await _frames(12)
-		await _put(_pact._bodies.get(_events._captive, at) + Vector2(0.0, 1.0))
+		await _put(_pact._bodies.get(_captive(), at) + Vector2(0.0, 1.0))
 		await _frames(30)
 		await _shot("eventi_3_patto")
 	elif _part == 47:
@@ -2060,6 +2061,11 @@ func _host_alive() -> int:
 	return _horde.band_alive(_war._host.band) if _war._host != null else 0
 
 
+# L'ultimo élite che col patto arriva già cresciuto (-1 = nessuno).
+func _captive() -> int:
+	return _events._grown.keys().back() if not _events._grown.is_empty() else -1
+
+
 func _events_checks() -> void:
 	_disarm()
 	var told: PackedStringArray = PackedStringArray()
@@ -2074,15 +2080,15 @@ func _event_draw_checks() -> void:
 	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
 	var all: Array = kinds.duplicate()
 	all.sort()
-	_check("dieci eventi, tre mazzi: quattro, quattro e due", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
+	_check("undici eventi, tre mazzi: quattro, cinque e due", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
 	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
 	var firsts: Dictionary = {}
 	for n: int in 60:
 		var drawn: ZonesConfig = _draw.draw("MAZZ%02d" % n, _squad.monsters)
-		for k: int in [0, 4, 8]:
+		for k: int in [0, 4, 9]:
 			firsts[drawn.events[k].kind] = true
-	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 10, str(firsts.keys()))
+	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 11, str(firsts.keys()))
 	# Qui si va avanti col raduno, poi la caccia.
 	for kind: ZonesEventData.Kind in [ZonesEventData.Kind.HUNT, ZonesEventData.Kind.RALLY]:
 		var first: ZonesEventData = _event_of(kind)
@@ -2149,13 +2155,13 @@ func _rally_checks(told: PackedStringArray) -> void:
 	_check("a venti il raduno è sciolto", _events.phase() == ZonesEvents.Phase.IDLE and told.has("Raduno sciolto!"), str(told))
 	var lying: int = -1
 	for i: int in _horde._count:
-		if _horde._elite_id[i] == _events._captive and _events._captive >= 0:
+		if _horde._elite_id[i] == _captive() and _captive() >= 0:
 			lying = i
-	_check("uno resta a terra, allo stadio 2", lying >= 0 and _horde._elite_id[lying] == _events._captive and _horde.enemy_types[_horde._type[lying]].stage == 2 and _horde.enemy_types[_horde._type[lying]].monster == line.monster and _horde._defeat_left[lying] > 10.0, "")
+	_check("uno resta a terra, allo stadio 2", lying >= 0 and _horde._elite_id[lying] == _captive() and _horde.enemy_types[_horde._type[lying]].stage == 2 and _horde.enemy_types[_horde._type[lying]].monster == line.monster and _horde._defeat_left[lying] > 10.0, "")
 	_check("gli altri scappano", _war._host == null, "")
-	await _put(_pact._bodies.get(_events._captive, Vector2.ZERO) + Vector2(1.0, 0.0))
+	await _put(_pact._bodies.get(_captive(), Vector2.ZERO) + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
-	_check("il patto si può fare", _pact._prompt_id == _events._captive and _events._captive >= 0, "%s, %s, %s, %.1f, %s" % [_pact._prompt_id, _events._captive, _pact._bodies, _pact._sim_speed, _pact._kinds.keys()])
+	_check("il patto si può fare", _pact._prompt_id == _captive() and _captive() >= 0, "%s, %s, %s, %.1f, %s" % [_pact._prompt_id, _captive(), _pact._bodies, _pact._sim_speed, _pact._kinds.keys()])
 	await _key(KEY_E)
 	await _frames(5)
 	_pact.on_offer_picked(0)
@@ -2842,6 +2848,10 @@ func _events_fog_checks() -> void:
 	var radar: Minimap = $Main/Minimap
 	var view: ZonesFogView = $Main/ZonesFogView
 	var event: ZonesEventData = _event_of(ZonesEventData.Kind.FOG)
+	# Dopo di lei la luna rossa, che può sempre uscire.
+	var moon: ZonesEventData = _event_of(ZonesEventData.Kind.MOON)
+	_config.events.erase(moon)
+	_config.events.insert(_config.events.find(event) + 1, moon)
 	var stones: StrongholdData = _config.strongholds[0]
 	_check("la nebbia è del secondo atto, e non sta in un punto", event != null and event.act == 1 and not event.has_place())
 	await _put(stones.center + Vector2(0.0, 2.0))
@@ -3082,7 +3092,7 @@ func _events_rare_checks() -> void:
 	await _until(func() -> bool: return _guardian() >= 0)
 	_events.on_boss_requested(0.0)
 	await _frames(5)
-	_check("se arriva il boss sparisce", _guardian() < 0 and _horde._rare == -1, "")
+	_check("se arriva il boss sparisce", _guardian() < 0 and _horde._walker == -1, "")
 
 
 # Se la firma nuova chiede un posto, lo si dà; poi le mosse da imparare.
@@ -3097,6 +3107,229 @@ func _finish_evolution() -> void:
 		_evolution_screen._pick(free[0])
 		await _frames(2)
 	await _close_learning()
+
+
+# --- Il Colosso (D4) -----------------------------------------------------------------------------
+
+func _colossus() -> EnemyData:
+	return _horde.enemy_types[_horde._type[_guardian()]] if _guardian() >= 0 else null
+
+
+# Il Colosso in marcia verso la roccaforte 0, appena libera; il domatore gli sta davanti.
+func _march_on(place: int) -> ZonesEvents.Show:
+	await _put(_config.strongholds[place].center)
+	if not _war.is_free(place):
+		_war._free(place)
+		_guard._states[place] = ZonesGuard.State.DONE
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.COLOSSUS)
+	return _events.current()
+
+
+func _events_colossus_checks() -> void:
+	_disarm()
+	_listen()
+	await _put(_config.start)
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.COLOSSUS)
+	_check("senza roccaforti libere non esce", _events.why_not(event) == "Non hai ancora roccaforti libere", _events.why_not(event))
+	_war._free(1)
+	await _frames(3)
+	_check("con una libera sì", _events.why_not(event) == "", _events.why_not(event))
+	var freed: int = _gate._freed
+	var show: ZonesEvents.Show = await _march_on(0)
+	var place: StrongholdData = _config.strongholds[0]
+	var target: int = _events._target
+	var near: int = 0 if _config.start.distance_to(place.center) < _config.start.distance_to(_config.strongholds[1].center) else 1
+	_check("va alla roccaforte libera più vicina, e lo dice", target == near and _heard.has("Arriva il Colosso!") and _hud._news_more.contains(_config.strongholds[near].display_name) and _event_hud.lines()[0] == "Va a %s: raggiungilo %s" % [show.place, show.side], _event_hud.lines()[0])
+	# La strada, verso ogni roccaforte.
+	var wrong: int = 0
+	for n: int in _config.places.size():
+		for lair: Vector2 in _config.lairs:
+			var kept: Vector2 = _config.lair
+			_config.lair = lair
+			_events._armies = _war._armies.duplicate()
+			for one: int in _config.strongholds.size():
+				if _config.strongholds[one].center == _config.places[n].center:
+					_events._armies[one] = 0
+			_events._draw_march(_config.places[n].center)
+			var road: float = show.from.distance_to(show.to)
+			var blocked: bool = false
+			for k: int in 60:
+				blocked = blocked or _events._in_the_way(show.from.lerp(show.to, k / 60.0))
+			if absf(road - _config.colossus_speed * event.seconds) > 25.0 or blocked or maxf(absf(show.from.x), absf(show.from.y)) > _config.rare_edge + 0.1:
+				wrong += 1
+			_config.lair = kept
+	_events._armies = _war._armies.duplicate()
+	_check("la strada dura il giusto, dentro la mappa e fuori dalle altre roccaforti", wrong <= 1, "%d sbagliate su %d" % [wrong, _config.places.size() * _config.lairs.size()])
+	_events._draw_march(_config.strongholds[target].center)
+	await _end_calling()
+	_check("parte: si sa quando arriva, con cento nemici", _events.phase() == ZonesEvents.Phase.RUNNING and absf(show.left - event.seconds) < 16.0 and _war._host != null and _war._host.size == 100 and _guardian() < 0, "%.0f s" % show.left)
+	# Vicino: è nell'orda, enorme, e cammina senza curarsi del domatore.
+	var way: Vector2 = show.from.direction_to(show.to)
+	await _put(show.at + way.orthogonal() * 22.0)
+	await _until(func() -> bool: return _guardian() >= 0 and _host_alive() > 0)
+	var i: int = _guardian()
+	var kind: EnemyData = _colossus()
+	_check("da vicino è nell'orda: enorme, allo stadio 3, pesta e basta", kind.stage == 3 and kind.monster == event.line.monster and kind.sprite_size >= 6.0 and kind.elite_techniques.size() == 1 and kind.elite_techniques[0] == _config.colossus_stomp and absf(_horde._hp[i] - 300.0 * _config.colossus_life) < 0.1, "%.0f" % _horde._hp[i])
+	_check("tutte le specie hanno il loro disegno", not _horde._kind_is_sprite.has(0), str(_horde._kind_is_sprite.count(0)))
+	var from: Vector2 = _horde._pos[i]
+	await _frames(180)
+	_check("va per la sua strada, piano", from.direction_to(_horde._pos[i]).dot(way) > 0.99 and absf(from.distance_to(_horde._pos[i]) - _config.colossus_speed * 3.0) < 1.0, "%.1f" % from.distance_to(_horde._pos[i]))
+	_check("la scorta gli sta attorno", _war._host.center.distance_to(_horde._pos[i]) < 1.0 and _host_alive() >= 60, "%d" % _host_alive())
+	await _put(_horde._pos[i] + way.orthogonal() * 12.0)
+	await _frames(30)
+	_check("da vicino la camera si allontana per vederlo intero", _rig._widen == _config.colossus_camera, "%.2f" % _rig._widen)
+	_check("la scorta attacca, lui no", _war._host.attacks and from.direction_to(_horde._pos[i]).dot(way) > 0.99, "")
+	# La pestata: segnata prima attorno a lui; chi esce in tempo non la prende.
+	var marked: Array[float] = []
+	var landed: Array[bool] = []
+	var attacks: EliteAttacks = $Main/EliteAttacks
+	attacks.attack_telegraphed.connect(func(_attack: int, _elite: int, move: TechniqueData, _shape: TechniqueData.Shape, at: PackedVector2Array, _b: PackedVector2Array, size: float, seconds: float) -> void:
+		if move == _config.colossus_stomp and at[0].distance_to(_horde._pos[_guardian()]) < 1.0 and is_equal_approx(seconds, _config.colossus_warning):
+			marked.append(size))
+	attacks.attack_landed.connect(func(_attack: int, _elite: int, _move: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit: bool) -> void: landed.append(hit))
+	for n: int in 600:
+		if not marked.is_empty():
+			break
+		await _put(_horde._pos[_guardian()] + way.orthogonal() * 4.0)
+	await _put(_horde._pos[_guardian()] + way.orthogonal() * 14.0)
+	await _until(func() -> bool: return not landed.is_empty())
+	_check("pesta attorno a sé: si vede prima, e chi esce non la prende", marked == [_config.colossus_stomp.radius] and landed == [false], "%s, %s" % [marked, landed])
+	# In Squilibrio si ferma.
+	i = _guardian()
+	_horde._stagger[i] = _config.colossus_stagger - 1
+	_horde._apply_damage(i, 1.0, _horde._kind_weak_bits[_horde._type[i]], true, 1.0, true)
+	from = _horde._pos[i]
+	var left: float = show.left
+	await _frames(60)
+	_check("al quarto colpo a segno va in Squilibrio e si ferma", _horde._state[i] == Horde.STATE_DOWNED and from.distance_to(_horde._pos[i]) < 0.2 and left - show.left < 0.2, "%.2f" % from.distance_to(_horde._pos[i]))
+	_wound(kind.max_hp * _config.colossus_life * 0.4)
+	await _frames(3)
+	var life: float = show.life
+	_check("si legge quanta vita ha", life > 0.4 and life < 0.65 and _event_hud.lines()[0] == "Mettilo a terra! Vita %d%%" % ceili(life * 100.0), _event_hud.lines()[0])
+	_check("e cosa si rischia", _event_hud.lines()[-1] == "Se lo lasci: %s ricade, con 300 nemici" % show.place, _event_hud.lines()[-1])
+	# Lontano continua; arriva.
+	await _put(_config.start)
+	await _frames(60)
+	_check("lontano marcia ancora, con la vita che aveva", _guardian() < 0 and absf(show.life - life) < 0.02 and show.at != show.from, "%.2f" % show.life)
+	_prizes._states[target] = ZonesPrizes.State.TAKEN
+	var ended: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: ended.append(won))
+	show.at = show.to - way * 5.0
+	await _until(func() -> bool: return not ended.is_empty())
+	await _frames(3)
+	place = _config.strongholds[target]
+	_check("arrivato, la roccaforte ricade con 300 nemici", ended == [false] and not _war.is_free(target) and _war.army(target) == 300 and _heard.has("Il Colosso è in marcia") and _hud.news() == "%s è ricaduta!" % place.display_name, _hud.news())
+	_check("tutti lo sanno: tana, duello, luoghi, eventi, mappa", _gate._freed == freed and _lair._freed == 1 and _events._freed.size() == 1 and _hud._freed[target] == 0 and _errands._freed == 1 and _moor._freeing[target] == 2 and not _tricks._sites.any(func(site: ZonesTricks.Site) -> bool: return site.index == target and site.freed), "%d, %d" % [_gate._freed, _lair._freed])
+	_check("lui non esce a caccia", not _events._holding.has(target) and _guard._states[target] == ZonesGuard.State.HOLDING, "")
+	# Riprenderla: i trecento, poi lui con la vita che gli era rimasta.
+	await _put(place.center)
+	await _frames(20)
+	_war.debug_set_army(target, 100)
+	await _frames(5)
+	var early: bool = _guard._states[target] == ZonesGuard.State.HOLDING
+	_war.debug_set_army(target, 60)
+	await _frames(int(_config.guardian_seconds * 60.0) + 40)
+	i = _guardian()
+	kind = _colossus()
+	_check("battuti i suoi esce lui, con la vita che gli restava", early and i >= 0 and kind.sprite_size >= 6.0 and absf(_horde._hp[i] / (300.0 * _config.colossus_life) - life) < 0.05 and kind.elite_techniques.size() > 1, "%.2f" % (_horde._hp[i] / (300.0 * _config.colossus_life) if i >= 0 else -1.0))
+	_wound(50000.0)
+	await _frames(20)
+	_check("battuto, è di nuovo libera e il premio resta preso", _war.is_free(target) and _gate._freed == freed + 1 and _lair._freed == 2, "")
+	# Il patto: direttamente allo stadio 3.
+	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
+	await _until(func() -> bool: return _pact._prompt_id >= 0)
+	await _key(KEY_E)
+	await _frames(25)
+	_pact_screen._pick(0)
+	await _frames(3)
+	if _pact._step == PactSystem.Step.REPLACEMENT:
+		_pact.on_slot_picked(0)
+	var slot: int = _pact._slot
+	if _pact._step == PactSystem.Step.MOVES:
+		_pact.on_moves_picked(_pact_screen.picked_moves())
+	await _until(func() -> bool: return _evolution._current == slot)
+	await _frames(3)
+	var line: MonsterData = _squad.monsters[slot]
+	var texts: PackedStringArray = _evolution_screen.shown_cards()
+	_check("col patto evolve subito, dallo stadio 1 al 3", line == event.line.monster and _evolution._current_to == 2 and texts.size() == 3 and texts[1].contains(line.passives_at(2)[0].display_name), str(texts))
+	_check("la schermata conta tutte e due le evoluzioni", str(_evolution_screen.info_rows()).contains("+%d%%" % roundi(_evolution_screen.stats_config.evolution_jump * 200.0)) and _evolution_screen._new_signatures().size() == line.stage_signature_moves(1).size() + line.stage_signature_moves(2).size(), str(_evolution_screen.info_rows()))
+	await _frames(30)
+	await _key(KEY_1)
+	await _frames(3)
+	await _finish_evolution()
+	var missing: int = 0
+	for stage: int in 3:
+		for move: TechniqueData in line.stage_signature_moves(stage):
+			missing += 0 if (_moves._moves[slot] as Array).has(move) else 1
+	_check("è allo stadio 3, con la passiva scelta e le sue firme", _squad_stage(slot) == 2 and _squad._passives[slot] == line.passives_at(2)[0] and missing == 0, "%d, mancano %d firme" % [_squad_stage(slot), missing])
+	_check("il premio non si è riacceso", _prizes.state_of(target) == ZonesPrizes.State.TAKEN, "")
+	# Battuto per strada.
+	await _until(func() -> bool: return _time.sim_speed == 1.0)
+	ended.clear()
+	show = await _march_on(target)
+	await _end_calling()
+	await _put(show.at + show.from.direction_to(show.to) * 20.0)
+	await _until(func() -> bool: return _guardian() >= 0)
+	_wound(50000.0)
+	await _frames(5)
+	_check("a terra per strada: la roccaforte è salva e la scorta scappa", ended == [true] and _war.is_free(target) and _war._host == null and _heard.has("Il Colosso è a terra!") and _events._grown.values().has(2), str(ended))
+
+
+# 71: il Colosso annunciato, sulla mappa, in marcia e quando pesta; 72: la roccaforte ricaduta; 73: il
+# salto allo stadio 3.
+func _colossus_shots() -> void:
+	var show: ZonesEvents.Show = await _march_on(0)
+	_look(_at().direction_to(show.at))
+	if _part == 71:
+		await _frames(170)
+		await _still("colosso_1_annuncio")
+		await _key(KEY_M)
+		await _frames(10)
+		await _still("colosso_2_mappa")
+		await _key(KEY_M)
+	await _end_calling()
+	var way: Vector2 = show.from.direction_to(show.to)
+	await _put(show.at + way * 14.0)
+	_look(-way)
+	await _until(func() -> bool: return _guardian() >= 0)
+	if _part == 71:
+		_wound(600.0)
+		await _frames(60)
+		await _still("colosso_3_marcia")
+		var marked: Array = []
+		($Main/EliteAttacks as EliteAttacks).attack_telegraphed.connect(func(_attack: int, _elite: int, _move: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void: marked.append(1))
+		for n: int in 600:
+			if not marked.is_empty():
+				break
+			await _put(_horde._pos[_guardian()] + way * 5.0)
+		await _frames(40)
+		await _still("colosso_4_pesta")
+	elif _part == 72:
+		await _put(_config.strongholds[0].center + Vector2(0.0, 30.0))
+		_look(Vector2.UP)
+		show.at = show.to - way * 0.5
+		await _frames(100)
+		await _still("colosso_5_ricaduta")
+		await _put(_config.strongholds[0].center)
+		_war.debug_set_army(0, 60)
+		await _frames(int(_config.guardian_seconds * 60.0) + 90)
+		await _still("colosso_6_padrone")
+	else:
+		_wound(50000.0)
+		await _frames(20)
+		await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
+		await _until(func() -> bool: return _pact._prompt_id >= 0)
+		await _still("colosso_7_a_terra")
+		await _key(KEY_E)
+		await _frames(30)
+		_pact_screen._pick(0)
+		await _frames(5)
+		if _pact._step == PactSystem.Step.MOVES:
+			_pact.on_moves_picked(_pact_screen.picked_moves())
+		await _until(func() -> bool: return _evolution._current >= 0)
+		await _frames(60)
+		await _still("colosso_8_stadio_3")
 
 
 # 68: la creatura rara annunciata, sulla mappa e mentre corre; 69: le sei passive; 70: tenerla
@@ -3825,6 +4058,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 71:
+		await _colossus_shots()
+		return
 	if _part >= 68:
 		await _rare_shots()
 		return

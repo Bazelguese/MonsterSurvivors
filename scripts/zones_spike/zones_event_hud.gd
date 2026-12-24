@@ -148,6 +148,8 @@ func _task() -> String:
 			return "Batti il guardiano di %s" % _show.place if _show.count > 0 else "Arriva al centro: %s" % _show.place
 		ZonesEventData.Kind.RARE:
 			return "Passa %s: tagliale la strada" % _show.side if calling else "Mettila a terra! Vita %d%%" % ceili(_show.life * 100.0)
+		ZonesEventData.Kind.COLOSSUS:
+			return "Va a %s: raggiungilo %s" % [_show.place, _show.side] if calling else "Mettilo a terra! Vita %d%%" % ceili(_show.life * 100.0)
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -162,6 +164,8 @@ func _reward() -> String:
 func _price() -> String:
 	if _show.event.kind == ZonesEventData.Kind.CHARGE and not Array(_armies).any(func(amount: int) -> bool: return amount > 0):
 		return "niente"
+	if _show.event.kind == ZonesEventData.Kind.COLOSSUS:
+		return "%s ricade, con %d nemici" % [_show.place, config.colossus_army]
 	return _show.event.cost.left(1).to_lower() + _show.event.cost.substr(1)
 
 
@@ -227,6 +231,8 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	if _trader_near:
 		_draw_trader(canvas, camera)
 		return
+	if _show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near:
+		return  # gli coprirebbe la faccia
 	var at: Vector3 = TerrainData.ground(terrain, _show.at, SIGN_HEIGHT)
 	if camera.is_position_behind(at) or _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR:
 		return

@@ -230,6 +230,10 @@ func on_stronghold_freed(_index: int) -> void:
 	_freed += 1
 
 
+func on_stronghold_retaken(_index: int, _size: int) -> void:
+	_freed -= 1
+
+
 func on_pack_changed(count: int) -> void:
 	_pack = count
 
