@@ -27,6 +27,8 @@ const WEDGE_TURNS: int = 3
 
 var _packs: Dictionary[int, SummonGroup] = {}
 var _calm: Dictionary[SummonGroup, bool] = {}
+# Quante creature aveva ogni branco (nel quarto infestato sono il doppio).
+var _born: Dictionary[SummonGroup, int] = {}
 # Quanti morsi può ancora dare ogni creatura (parallelo agli altri array; 0 = non è del branco).
 var _bites: PackedInt32Array = PackedInt32Array()
 var _told_count: int = 0
@@ -50,7 +52,7 @@ func on_pack_wanted(errand: int, monster: MonsterData, at: Vector2) -> void:
 	var stage: StageData = monster.stages[0] if not monster.stages.is_empty() else null
 	var technique: TechniqueData = zones.pack_bite.duplicate()
 	technique.type = monster.primary_type
-	technique.summon_count = zones.pack_size
+	technique.summon_count = zones.pack_size * (2 if zones.errands[errand].is_double else 1)
 	technique.summon_sprite = monster.sprite_at(0)
 	technique.summon_faces_right = stage.sprite_faces_right if stage != null and stage.sprite != null else monster.sprite_faces_right
 	var bite: AttackInfo = AttackInfo.new(technique.damage, technique.type)
@@ -62,10 +64,11 @@ func on_pack_wanted(errand: int, monster: MonsterData, at: Vector2) -> void:
 	group.color = COLOR
 	_packs[errand] = group
 	_calm[group] = true
+	_born[group] = technique.summon_count
 	for i: int in _pos.size():
 		if _group[i] == group:
 			_bites[i] = zones.pack_bites
-			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * CALM_SPREAD
+			_spot[i] = Vector2.from_angle(TAU * i / technique.summon_count) * CALM_SPREAD
 
 
 func on_pack_led(errand: int, at: Vector2) -> void:
@@ -82,7 +85,7 @@ func on_pack_freed(errand: int) -> void:
 	group.follows_tamer = true
 	for i: int in _pos.size():
 		if _group[i] == group:
-			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * group.radius * config.spawn_spread
+			_spot[i] = Vector2.from_angle(TAU * i / _born[group]) * group.radius * config.spawn_spread
 			summon_born.emit(_pos[i], group.size * config.puff_size, group.color)
 
 
@@ -94,7 +97,7 @@ func on_charge_changed(active: bool) -> void:
 		return
 	for i: int in _pos.size():
 		if _leads(i):
-			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * _group[i].radius * config.spawn_spread
+			_spot[i] = Vector2.from_angle(TAU * i / _born[_group[i]]) * _group[i].radius * config.spawn_spread
 
 
 func _leads(i: int) -> bool:
@@ -165,6 +168,7 @@ func clear() -> void:
 	_bites.clear()
 	_packs.clear()
 	_calm.clear()
+	_born.clear()
 	super()
 
 

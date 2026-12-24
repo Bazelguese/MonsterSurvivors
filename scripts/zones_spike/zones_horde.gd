@@ -30,6 +30,8 @@ signal roamer_gone(errand: int)
 ## arriva già cresciuto (raduno, Colosso; stage conta da 0); il guardiano a caccia è tornato a casa.
 signal host_beaten(total: int)
 signal captive_born(id: int, stage: int)
+## Dove la brughiera è in fiore, chi cade lascia un fiore (per Pickups).
+signal flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color)
 signal hunter_left(index: int)
 ## Chi va per la sua strada (creatura rara, Colosso): dov'è e quanta vita gli resta; è sparito
 ## perché lontano; è a terra.
@@ -138,6 +140,10 @@ var _tread_left: float = 0.0
 # La nebbia: chi ha visto il domatore (1), e chi è stato colpito e non lo perde più (2).
 var _fog: bool = false
 var _woken: PackedByteArray = PackedByteArray()
+# Il quarto che cambia: quanti ne sono caduti dall'ultimo fiore, e chi ha appena preso un colpo di
+# Fulmine coi piedi nell'acqua.
+var _petals: int = 0
+var _soaked: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -532,6 +538,7 @@ func _count_kill(i: int) -> void:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
 		_seeds.append(Vector3(_pos[i].x, _pos[i].y, _mark[i]))
+	_bloom(i)
 	super(i)
 
 
@@ -676,6 +683,77 @@ func _tread(sim_delta: float) -> void:
 	_hit_cause = KILL_HIT
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 	_slowed_now = slowed
+
+
+# --- Il quarto che cambia ------------------------------------------------------------------
+
+func _in_quarter(kind: ZonesQuarterData.Kind, at: Vector2) -> bool:
+	return zones.quarter != null and zones.quarter.kind == kind and zones.quarter.has(at)
+
+
+# In fiore: ogni tanti che cadono, un fiore dove è caduto l'ultimo.
+func _bloom(i: int) -> void:
+	if not _in_quarter(ZonesQuarterData.Kind.BLOOM, _pos[i]):
+		return
+	_petals += 1
+	if _petals >= zones.bloom_every:
+		_petals = 0
+		flower_wanted.emit(_pos[i], zones.bloom_focus, zones.bloom_seconds, zones.bloom_petals, Color.WHITE)
+
+
+## Da collegare al segnale flames_burnt di ZonesQuarter: chi sta fra le fiamme si scotta. Chi cade
+## qui conta come battuto dalla squadra; quelli delle passive del fuoco no.
+func on_flames_burnt(fire: ZonesFire) -> void:
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	_hit_cause = KILL_OVER_TIME
+	for i: int in _count:
+		if _hp[i] <= 0.0 or not fire.burns(_pos[i]):
+			continue
+		_hp[i] -= zones.fire_elite if _elite_id[i] >= 0 else zones.fire_enemy
+		if _hp[i] <= 0.0:
+			_count_kill(i)
+	_hit_cause = KILL_HIT
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
+	if _striking != null and _striking.element_state == TypeData.ElementState.CHARGED and _in_quarter(ZonesQuarterData.Kind.FLOOD, _pos[i]):
+		_soaked.append(i)
+	return super(i, damage, attack_bit, can_knock_down, downed_multiplier, staggers)
+
+
+# Allagato: un colpo di Fulmine corre nell'acqua da chi ha preso ai vicini, più debole; non fa
+# reagire e non lascia segni. Un attacco base salta meno di una mossa.
+func _spread_shock(attack: AttackInfo) -> void:
+	if _soaked.is_empty() or _striking != null:
+		return
+	var from: PackedInt32Array = _soaked
+	_soaked = PackedInt32Array()
+	if attack.damage <= 0.0:
+		return
+	var touched: Dictionary = {}
+	for i: int in from:
+		touched[i] = true
+	var links: PackedVector2Array = PackedVector2Array()
+	var downed: int = 0
+	_set_hitter(attack.source, attack.technique)
+	var last: int = from[from.size() - 1]
+	for n: int in (zones.flood_jumps if attack.technique != null else zones.flood_base_jumps):
+		var next: int = _next_in_chain(_pos[last], touched, zones.flood_reach * zones.flood_reach, false)
+		if next < 0 or not zones.quarter.has(_pos[next]):
+			break
+		touched[next] = true
+		links.append(_pos[last])
+		links.append(_pos[next])
+		if _apply_damage(next, attack.damage * zones.flood_share, _type_bit.get(attack.attack_type, 0), attack.can_knock_down, 1.0, false):
+			downed += 1
+		last = next
+	if not links.is_empty():
+		chain_struck.emit(links, attack.attack_type)
+	if downed > 0:
+		_report_knockdowns(downed)
+		enemies_knocked_down_by.emit(downed, attack.source)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
 
 
 # --- Gli eventi ---------------------------------------------------------------------------
@@ -914,6 +992,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_striking = attack.attack_type
 	super(shape, a, b, size, attack)
 	_striking = before
+	_spread_shock(attack)
 
 
 func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
@@ -921,6 +1000,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	_striking = attack.attack_type
 	var hit: bool = super(center, radius, attack)
 	_striking = before
+	_spread_shock(attack)
 	return hit
 
 

@@ -16,6 +16,8 @@ extends Resource
 @export var lair: Vector2 = Vector2.ZERO
 @export var errands: Array[ZonesErrandData] = []
 @export var events: Array[ZonesEventData] = []
+## Il quarto di mappa che è diverso (null = nessuno).
+@export var quarter: ZonesQuarterData
 ## Quanto è larga la tana.
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
@@ -398,6 +400,43 @@ extends Resource
 @export var rod_wait: Vector2 = Vector2(40.0, 120.0)
 @export var rod_warning: float = 1.0
 @export var rod_reach: float = 12.0
+
+@export_group("Il quarto che cambia")
+## Le quattro regole, e i quattro pezzi di mappa: girano attorno al centro, così ogni luogo sta
+## tutto da una parte.
+@export var quarter_kinds: Array[ZonesQuarterData] = []
+@export var quarter_areas: Array[Rect2] = []
+## Erica in fiore: ogni quanti a terra spunta un fiore, quanto Focus dà, quanto dura; quanti
+## nemici in più hanno le roccaforti lì dentro.
+@export var bloom_every: int = 5
+@export var bloom_focus: float = 4.0
+@export var bloom_seconds: float = 14.0
+@export var bloom_army: int = 200
+## Azzurri come il Focus, se no fra la ginestra non si vedono.
+@export var bloom_petals: Color = Color(0.5, 0.86, 1.0)
+## Incendio: quanto corrono le righe di fuoco e quanto sono spesse; ogni quanto scottano; quanto
+## fanno ai nemici, agli élite, al domatore e ai mostri.
+@export var fire_speed: float = 1.5
+@export var fire_depth: float = 4.0
+@export var fire_every: float = 0.5
+@export var fire_enemy: float = 4.0
+@export var fire_elite: float = 4.0
+@export var fire_tamer: float = 5.0
+@export var fire_monster: float = 6.0
+## Allagato: a quanti nemici salta una mossa di Fulmine, e un attacco base; fin dove, e con quanta
+## parte del danno.
+@export var flood_jumps: int = 6
+@export var flood_base_jumps: int = 2
+@export var flood_reach: float = 5.0
+@export_range(0.0, 1.0) var flood_share: float = 0.6
+## Infestato: per quanto si moltiplicano pattuglie e guardie delle attività, e quante al massimo
+## in campo; l'attività che vale doppio: dopo quanto scoppia ancora la pietra, i livelli con
+## l'élite, quanta vita resta al boss con una vena che non è quella del cuore.
+@export var infested_times: int = 2
+@export var infested_field: int = 90
+@export var infested_again: float = 0.7
+@export var infested_levels: float = 1.0
+@export var infested_vein: float = 0.92
 
 @export_group("Sella")
 @export var mount_seconds: float = 0.5

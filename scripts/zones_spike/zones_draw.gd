@@ -27,6 +27,11 @@ signal start_drawn(at: Vector2)
 @export var with_events: bool = true
 @export var with_obstacles: bool = true
 @export var with_storm: bool = true
+@export var with_quarter: bool = true
+## Per provare un quarto: la sua regola (ZonesQuarterData.Kind), o con --quarter=; -1 = a sorte.
+@export var only_quarter: int = -1
+## E in quale dei quattro pezzi di mappa.
+@export var only_area: int = -1
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -48,12 +53,19 @@ static var _last: PackedInt32Array = PackedInt32Array()
 # Il codice già detto, finché la partita non comincia.
 var _next: String = ""
 var _class: ClassData
+# Per misurarlo (--quarter-near): dove sta la prima roccaforte.
+var _quarter_near: bool = false
 
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--code="):
 			code = arg.trim_prefix("--code=")
+		elif arg.begins_with("--quarter="):
+			only_quarter = ["bloom", "fire", "flood", "infested"].find(arg.trim_prefix("--quarter="))
+			with_quarter = only_quarter >= 0
+		elif arg == "--quarter-near":
+			_quarter_near = true
 	_next = _called()
 	code_drawn.emit(_next)
 	if with_obstacles:
@@ -143,6 +155,9 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	drawn.errands = _errands(drawn, guardians, monsters) if with_errands else ([] as Array[ZonesErrandData])
 	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
 	drawn.storm_path = _storm(drawn) if with_storm else Vector4.ZERO
+	drawn.quarter = _quarter(drawn, monsters) if with_quarter else null
+	if drawn.quarter != null:
+		_change(drawn)
 	if not with_relics:
 		drawn.relics = []
 	return drawn
@@ -236,6 +251,58 @@ func _storm(drawn: ZonesConfig) -> Vector4:
 			most = met
 			best = path
 	return best
+
+
+# Il quarto che cambia: una regola a sorte, in un pezzo di mappa con almeno una roccaforte (e, se
+# è infestato, il più possibile di attività). L'allagato esce solo se la squadra ha il Fulmine: se
+# no non farebbe niente.
+func _quarter(drawn: ZonesConfig, monsters: Array[MonsterData]) -> ZonesQuarterData:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " quarto").hash()
+	var kinds: Array[ZonesQuarterData] = config.quarter_kinds.duplicate()
+	_shuffle(kinds, rng)
+	if only_quarter >= 0:
+		kinds = kinds.filter(func(one: ZonesQuarterData) -> bool: return one.kind == only_quarter)
+	elif not monsters.any(func(one: MonsterData) -> bool: return one != null and one.primary_type.element_state == TypeData.ElementState.CHARGED):
+		kinds = kinds.filter(func(one: ZonesQuarterData) -> bool: return one.kind != ZonesQuarterData.Kind.FLOOD)
+	var areas: Array[Rect2] = config.quarter_areas.duplicate()
+	_shuffle(areas, rng)
+	if only_area >= 0:
+		areas = [config.quarter_areas[only_area]]
+	elif _quarter_near:
+		var close: Array[Rect2] = areas.filter(func(area: Rect2) -> bool: return area.has_point(drawn.strongholds[0].center))
+		areas = close if not close.is_empty() else areas
+	if kinds.is_empty() or areas.is_empty():
+		return null
+	var quarter: ZonesQuarterData = kinds[0].duplicate()
+	quarter.wind = Vector2.RIGHT.rotated(rng.randi() % 4 * PI * 0.5).round()
+	quarter.chance = rng.randf() * TAU
+	var best: int = -1
+	for area: Rect2 in areas:
+		var one: ZonesQuarterData = quarter.duplicate()
+		one.area = area
+		if not drawn.strongholds.any(func(place: StrongholdData) -> bool: return one.has(place.center)):
+			continue
+		var worth: int = drawn.errands.filter(func(errand: ZonesErrandData) -> bool: return one.has(errand.at)).size() if quarter.kind == ZonesQuarterData.Kind.INFESTED else 0
+		if worth > best:
+			best = worth
+			quarter.area = area
+	return quarter if best >= 0 else null
+
+
+# Quello che il quarto cambia già prima di cominciare: gli eserciti nell'erica, le attività
+# nell'infestato.
+func _change(drawn: ZonesConfig) -> void:
+	if drawn.quarter.kind == ZonesQuarterData.Kind.BLOOM:
+		for place: StrongholdData in drawn.strongholds:
+			if drawn.quarter.has(place.center):
+				place.army += config.bloom_army
+	elif drawn.quarter.kind == ZonesQuarterData.Kind.INFESTED:
+		for errand: ZonesErrandData in drawn.errands:
+			if drawn.quarter.has(errand.at):
+				errand.is_double = true
+				errand.guards *= config.infested_times
+				errand.field = mini(errand.field * config.infested_times, config.infested_field)
 
 
 # Quanti secondi quel giocatore passa sotto le nuvole, in tutta la partita.

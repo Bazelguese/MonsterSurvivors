@@ -211,6 +211,17 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 			march.angle = TAU * n / config.patrols_per_stronghold + k
 			march.center = _on_orbit(march)
 			_marches.append(march)
+	# Dove è infestato attorno a una roccaforte gira il doppio delle pattuglie.
+	if config.quarter != null and config.quarter.kind == ZonesQuarterData.Kind.INFESTED:
+		for k: int in _armies.size():
+			if not config.quarter.has(config.strongholds[k].center):
+				continue
+			var more: int = config.patrols_per_stronghold * (config.infested_times - 1)
+			for n: int in more:
+				var march: March = _new_march(Kind.PATROL, k, Vector2.ZERO)
+				march.size = mini(config.patrol_size, _armies[k])
+				march.angle = TAU * (n + 0.5) / more + k
+				march.center = _on_orbit(march)
 	for k: int in config.errands.size():
 		_new_march(Kind.GUARD, k, config.errands[k].at).size = config.errands[k].guards
 	armies_changed.emit(_armies.duplicate())

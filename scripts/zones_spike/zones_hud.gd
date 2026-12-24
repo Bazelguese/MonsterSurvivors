@@ -126,6 +126,9 @@ var _storm_at: Vector2 = Vector2.INF
 var _storm_radius: float = 0.0
 var _storm_strength: float = 0.0
 var _under_storm: bool = false
+# Il quarto che cambia, finché ci si è dentro (null = fuori), e se il fuoco sta arrivando.
+var _quarter: ZonesQuarterData
+var _danger: bool = false
 var _obstacles: PackedByteArray = PackedByteArray()
 var _obstacle_keys: PackedByteArray = PackedByteArray()
 var _grounds: Dictionary[int, ZonesGroundData] = {}
@@ -385,6 +388,14 @@ func on_under_changed(active: bool) -> void:
 	_under_storm = active
 
 
+func on_quarter_inside_changed(quarter: ZonesQuarterData) -> void:
+	_quarter = quarter
+
+
+func on_danger_changed(active: bool) -> void:
+	_danger = active
+
+
 func on_momentum_changed(share: float) -> void:
 	_momentum = share
 
@@ -501,6 +512,8 @@ func _draw_on(canvas: Control) -> void:
 		_draw_momentum(canvas, camera)
 	if _under_storm:
 		_draw_storm_tag(canvas)
+	if _quarter != null:
+		_draw_quarter_tag(canvas)
 	if _news_left > 0.0:
 		var alpha: float = minf(_news_left / 0.5, 1.0)
 		var size: int = ElectricUi.fit(ElectricUi.title_font(), _news, 54, canvas.size.x - 200.0, 2.0)
@@ -688,6 +701,8 @@ func _draw_map(canvas: Control) -> void:
 	canvas.draw_rect(rect, Color(white, 0.7), false, 3.0)
 	for hill: Vector4 in terrain.hills:
 		canvas.draw_circle(middle + Vector2(hill.x, hill.y) * zoom, hill.z * zoom, Color(0.55, 0.65, 0.6, 0.1))
+	if config.quarter != null:
+		_draw_quarter(canvas, rect, zoom)
 	for road: Vector4 in config.paths:
 		canvas.draw_line(middle + Vector2(road.x, road.y) * zoom, middle + Vector2(road.z, road.w) * zoom, Color(0.6, 0.6, 0.55, 0.4), 5.0, true)
 	for place: StrongholdData in config.quiet_places():
@@ -778,6 +793,30 @@ func _draw_storm_tag(canvas: Control) -> void:
 	small(canvas, STORM_TAG.get_center() + Vector2(0.0, 9.0), "Temporale: esperienza x2", 23, ElectricUi.style().white)
 
 
+# Il quarto che cambia: il suo pezzo di mappa colorato; nell'angolo di fuori il nome e la regola.
+func _draw_quarter(canvas: Control, rect: Rect2, zoom: float) -> void:
+	var quarter: ZonesQuarterData = config.quarter
+	var area: Rect2 = Rect2(rect.get_center() + quarter.area.position * zoom, quarter.area.size * zoom).intersection(rect)
+	canvas.draw_rect(area, Color(quarter.color, 0.17))
+	canvas.draw_rect(area.grow(-1.5), Color(quarter.color, 0.65), false, 2.5)
+	var is_left: bool = area.get_center().x < rect.get_center().x
+	var at: Vector2 = Vector2(area.position.x + 16.0 if is_left else area.end.x - 16.0, area.position.y + 64.0 if area.get_center().y < rect.get_center().y else area.end.y - 38.0)
+	var side: float = 0.0 if is_left else 1.0
+	small(canvas, at, quarter.display_name, 26, quarter.color.lightened(0.35), side)
+	small(canvas, at + Vector2(0.0, 23.0), quarter.hint, ElectricUi.fit(ElectricUi.small_font(), quarter.hint, 18, area.size.x - 40.0), Color.WHITE, side)
+
+
+# Sotto il radar (e sotto il temporale), finché ci si è dentro; col fuoco vicino lampeggia.
+func _draw_quarter_tag(canvas: Control) -> void:
+	var rect: Rect2 = Rect2(STORM_TAG.position + Vector2(0.0, STORM_TAG.size.y + 8.0 if _under_storm else 0.0), STORM_TAG.size)
+	var text: String = "%s: il fuoco arriva!" % _quarter.display_name if _danger else _quarter.display_name
+	var ink: Color = ElectricUi.dim(_quarter.color.darkened(0.35))
+	if _danger:
+		ink = ink.lerp(Color(0.9, 0.2, 0.08), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012))
+	ElectricUi.panel(canvas, rect, ink, true, 0.9)
+	small(canvas, rect.get_center() + Vector2(0.0, 9.0), text, 23, ElectricUi.style().white)
+
+
 # Dall'altro lato: i cimeli presi, con quello che fanno.
 func _draw_relics(canvas: Control, from: Vector2) -> void:
 	var all: Array[RelicData] = _relics + _dimmed
@@ -835,6 +874,8 @@ func _draw_errand(canvas: Control, at: Vector2, k: int) -> void:
 	errand.draw_symbol(canvas, at, ERRAND_SIZE * (0.7 if is_done else 1.0), 0.3 if is_done else 1.0)
 	if is_done:
 		return
+	if errand.is_double:
+		small(canvas, at + Vector2(ERRAND_SIZE - 6.0, -ERRAND_SIZE * 0.5), "x2", 22, config.quarter.color.lightened(0.5), 0.0)
 	if errand.kind == ZonesErrandData.Kind.VEIN:
 		small(canvas, at + Vector2(0.0, ERRAND_SIZE + 6.0), errand.vein_name(), 18, errand.color.lightened(0.45))
 	if k == _call:

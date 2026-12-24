@@ -102,6 +102,12 @@ var _storm_from: float = INF
 var _storm_under: float = 0.0
 var _storm_bolts: int = 0
 var _storm_hits: int = 0
+# Il quarto che cambia: secondi dentro, Focus dai fiori, scottature di domatore e mostri, bruciati.
+var _quarter_seconds: float = 0.0
+var _quarter_from: float = INF
+var _flower_focus: float = 0.0
+var _burns: Vector3i = Vector3i.ZERO
+var _jumps: int = 0
 var _event_every: float = -1.0
 var _gift_levels: int = 0
 var _event_only: int = -1
@@ -174,7 +180,19 @@ func _ready() -> void:
 		_storm_bolts += 1
 		_log("TEMPORALE  fulmine a %.0f unità, a %.0f s" % [at.distance_to(_tamer_pos), _run_clock]))
 	$Main/ZonesStorm.tamer_struck.connect(func(_damage: float) -> void: _storm_hits += 1)
+	$Main/ZonesQuarter.inside_changed.connect(func(quarter: ZonesQuarterData) -> void:
+		if quarter == null and _quarter_from < INF:
+			_quarter_seconds += _run_clock - _quarter_from
+		_quarter_from = _run_clock if quarter != null else INF)
+	$Main/Pickups.focus_flower_collected.connect(func(amount: float) -> void: _flower_focus += amount)
+	$Main/ZonesQuarter.tamer_struck.connect(func(_damage: float) -> void: _burns.x += 1)
+	$Main/ZonesQuarter.monster_struck.connect(func(_who: int, _damage: float, _type: TypeData, _physical: bool) -> void: _burns.y += 1)
+	$Main/Horde.enemies_defeated_by.connect(func(_sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+		_burns.z += causes.count(Horde.KILL_OVER_TIME))
+	$Main/Horde.chain_struck.connect(func(links: PackedVector2Array, _type: TypeData) -> void: _jumps += links.size() / 2)
 	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
+		if drawn.quarter != null:
+			_log("QUARTO  %s %s: %s" % [drawn.quarter.display_name, drawn.quarter.side(), ", ".join(drawn.strongholds.filter(func(place: StrongholdData) -> bool: return drawn.quarter.has(place.center)).map(func(place: StrongholdData) -> String: return "%s (%d)" % [place.display_name, place.army]))])
 		if _event_every > 0.0:
 			for k: int in drawn.event_times.size():
 				drawn.event_times[k] = _event_every * (k + 1)
@@ -590,6 +608,7 @@ func _report() -> void:
 	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
 		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
 	_log("TEMPORALE  sotto %.0f s, fulmini %d, sul domatore %d" % [_storm_under + (_run_clock - _storm_from if _storm_from < INF else 0.0), _storm_bolts, _storm_hits])
+	_log("QUARTO  dentro %.0f s; Focus dai fiori %.0f; scottature: domatore %d, mostri %d; caduti nel tempo %d; salti del Fulmine %d" % [_quarter_seconds + (_run_clock - _quarter_from if _quarter_from < INF else 0.0), _flower_focus, _burns.x, _burns.y, _burns.z, _jumps])
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
 

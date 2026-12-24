@@ -36,6 +36,8 @@ signal rage_broken
 signal sleep_broken
 ## Una vena qualunque (per la conferma della tana).
 signal vein_broken(called: String)
+## Un élite vagante del quarto infestato: livelli a tutta la squadra.
+signal levels_shared(levels: float)
 signal strike_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
@@ -87,6 +89,8 @@ var _called: Dictionary[int, bool] = {}
 var _event: bool = false
 var _brawling: bool = false
 var _brawl_show: float = 0.0
+# Le pietre del quarto infestato scoppiano ancora: quale, con cosa, e fra quanto.
+var _again: Array[Array] = []
 
 
 func _process(delta: float) -> void:
@@ -103,6 +107,7 @@ func _process(delta: float) -> void:
 			ZonesErrandData.Kind.ELITE:
 				elites.append(k)
 	_walk_elites(elites, sim_delta)
+	_burst_again(sim_delta)
 	_update_call(sim_delta)
 	_tell_left -= sim_delta
 	if _tell_left <= 0.0:
@@ -227,7 +232,10 @@ func on_roamer_gone(errand: int) -> void:
 	if not _tasks[errand].is_out:
 		return
 	_tasks[errand].is_out = false
-	_finish(errand, "Élite vagante battuto!", "Avvicinati: puoi stringere il patto")
+	var is_double: bool = _tasks[errand].errand.is_double
+	_finish(errand, "Élite vagante battuto!", "Avvicinati: puoi stringere il patto%s" % (". E un livello a tutta la squadra" if is_double else ""))
+	if is_double:
+		levels_shared.emit(config.infested_levels)
 	guards_dismissed.emit(errand)
 
 
@@ -352,7 +360,8 @@ func _strike_vein(k: int) -> void:
 	sound_wanted.emit(hit_sound)
 	if task.hits < config.vein_hits:
 		return
-	_finish(k, "%s spezzata!" % task.errand.title(), "Il boss perde il %d%% della vita" % roundi((1.0 - config.vein_life) * 100.0) if task.errand.vein == ZonesErrandData.Vein.HEART else task.errand.gift())
+	var heart: float = config.vein_life * (config.vein_life if task.errand.is_double else 1.0)
+	_finish(k, "%s spezzata!" % task.errand.title(), "Il boss perde il %d%% della vita" % roundi((1.0 - heart) * 100.0) if task.errand.vein == ZonesErrandData.Vein.HEART else task.errand.gift())
 	guards_dismissed.emit(k)
 	strike_shown.emit(TechniqueData.Shape.CIRCLE, task.center, task.center, config.vein_width * 2.5, task.errand.color, TechniqueData.Vfx.SHOCKWAVE, null)
 	sound_wanted.emit(break_sound)
@@ -360,7 +369,7 @@ func _strike_vein(k: int) -> void:
 	vein_broken.emit(task.errand.vein_name())
 	match task.errand.vein:
 		ZonesErrandData.Vein.HEART:
-			heart_broken.emit(config.vein_life)
+			heart_broken.emit(heart)
 		ZonesErrandData.Vein.EYES:
 			eyes_broken.emit(config.vein_ease)
 		ZonesErrandData.Vein.SHELL:
@@ -369,6 +378,8 @@ func _strike_vein(k: int) -> void:
 			rage_broken.emit()
 		ZonesErrandData.Vein.SLEEP:
 			sleep_broken.emit()
+	if task.errand.is_double and task.errand.vein != ZonesErrandData.Vein.HEART:
+		heart_broken.emit(config.infested_vein)
 
 
 func _wake_stone(k: int, technique: TechniqueData) -> void:
@@ -380,9 +391,24 @@ func _wake_stone(k: int, technique: TechniqueData) -> void:
 	_finish(k, "%s!" % reaction.display_name, "La pietra si è svegliata: %s e %s" % [task.errand.element.display_name, technique.type.display_name])
 	var attack: AttackInfo = AttackInfo.new(config.stone_damage, technique.type, true)
 	attack.can_react = true
+	if task.errand.is_double:
+		_again.append([k, attack, config.infested_again])
+	_burst(k, attack)
+
+
+func _burst_again(sim_delta: float) -> void:
+	for n: int in range(_again.size() - 1, -1, -1):
+		_again[n][2] -= sim_delta
+		if _again[n][2] <= 0.0:
+			var item: Array = _again.pop_at(n)
+			_burst(item[0], item[1])
+
+
+func _burst(k: int, attack: AttackInfo) -> void:
+	var task: Task = _tasks[k]
 	stone_woken.emit(task.center, config.stone_radius, task.errand.element, attack)
 	# Fin dove arriva lo dicono le reazioni sui nemici: qui solo lo scoppio della pietra.
-	strike_shown.emit(TechniqueData.Shape.CIRCLE, task.center, task.center, config.stone_width * 2.5, technique.type.color, TechniqueData.Vfx.SHOCKWAVE, null)
+	strike_shown.emit(TechniqueData.Shape.CIRCLE, task.center, task.center, config.stone_width * 2.5, attack.attack_type.color, TechniqueData.Vfx.SHOCKWAVE, null)
 	sound_wanted.emit(break_sound)
 	shaken.emit(config.giant_shake.x)
 

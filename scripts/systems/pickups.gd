@@ -201,7 +201,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		var spot: Vector2 = center
 		if reaction.flower_count > 1:
 			spot += Vector2.from_angle(2.39996323 * k) * reaction.flower_spread * sqrt(float(k) / (reaction.flower_count - 1))
-		_add_flower(spot, reaction)
+		_add_flower(spot, reaction.element_a.color.lightened(0.35), reaction.element_b.color, reaction.flower_focus, reaction.flower_seconds)
 
 
 ## Dove sono i fiori a terra (per le prove: lettura sola).
@@ -212,7 +212,12 @@ func flower_positions() -> PackedVector2Array:
 	return points
 
 
-func _add_flower(spot: Vector2, reaction: ReactionData) -> void:
+## Un fiore che dà Focus fuori dalla Fioritura (la brughiera, dove è in fiore).
+func on_flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color) -> void:
+	_add_flower(spot, petals, heart, focus, seconds)
+
+
+func _add_flower(spot: Vector2, petal_color: Color, heart_color: Color, focus: float, seconds: float) -> void:
 	spot = _free_spot(spot)
 	if config.max_flowers > 0 and _flowers.size() >= config.max_flowers:
 		_remove_flower(0)
@@ -224,16 +229,16 @@ func _add_flower(spot: Vector2, reaction: ReactionData) -> void:
 	node.basis = TerrainData.lean(terrain, spot) * Basis(Vector3.UP, randf() * TAU)
 	var petals: MeshInstance3D = MeshInstance3D.new()
 	petals.mesh = _flower_mesh
-	petals.material_override = _flower_material(reaction.element_a.color.lightened(0.35))
+	petals.material_override = _flower_material(petal_color)
 	petals.position.y = 0.04
 	node.add_child(petals)
 	var heart: MeshInstance3D = MeshInstance3D.new()
 	heart.mesh = _flower_heart_mesh
-	heart.material_override = _flower_material(reaction.element_b.color)
+	heart.material_override = _flower_material(heart_color)
 	heart.position.y = 0.05
 	node.add_child(heart)
 	add_child(node)
-	_flowers.append([node, spot, reaction.flower_focus, reaction.flower_seconds])
+	_flowers.append([node, spot, focus, seconds])
 
 
 # I fiori: raccolti dal domatore che ci passa sopra (non a gioco fermo),

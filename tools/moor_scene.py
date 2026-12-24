@@ -25,6 +25,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"),
+    ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
     ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
@@ -588,6 +589,26 @@ flash_changed ZonesStormView Moor on_flash_changed
 sim_speed_changed TimeSystem ZonesStormView on_sim_speed_changed
 position_changed Tamer ZonesStormView on_tamer_position_changed
 choosing_changed TimeSystem ZonesStormView on_choosing_changed
+run_drawn ZonesDraw ZonesQuarter on_run_drawn
+squad_chosen SquadSelect ZonesQuarter on_squad_chosen
+sim_speed_changed TimeSystem ZonesQuarter on_sim_speed_changed
+position_changed Tamer ZonesQuarter on_tamer_position_changed
+monster_positions_changed Squad ZonesQuarter on_monster_positions_changed
+burrow_changed Squad ZonesQuarter on_burrow_changed
+field_changed Reserve ZonesQuarter on_field_changed
+run_ended RunSystem ZonesQuarter on_run_ended
+boss_requested RunSystem ZonesQuarter on_boss_requested
+arena_entered ZonesGiant ZonesQuarter on_arena_entered
+flames_moved ZonesQuarter Moor on_flames_moved
+flames_burnt ZonesQuarter Horde on_flames_burnt
+tamer_struck ZonesQuarter Tamer take_damage
+monster_struck ZonesQuarter MonsterHealth on_monster_struck
+inside_changed ZonesQuarter ZonesHud on_quarter_inside_changed
+danger_changed ZonesQuarter ZonesHud on_danger_changed
+told ZonesQuarter ZonesHud on_told
+sound_wanted ZonesQuarter Sounds play
+flower_wanted Horde Pickups on_flower_wanted
+levels_shared ZonesErrands MonsterLevels on_levels_shared
 fog_changed ZonesEvents ZonesWar on_fog_changed
 fog_changed ZonesEvents ZonesGuard on_fog_changed
 fog_changed ZonesEvents Horde on_fog_changed
@@ -679,6 +700,7 @@ out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResourc
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
+out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')

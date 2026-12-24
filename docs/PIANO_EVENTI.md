@@ -131,6 +131,8 @@ A ogni partita un quarto della brughiera è diverso. **È sempre la stessa terra
 | **Allagato** | Tutti sono bagnati: il Fulmine salta fra i nemici, e fra i tuoi no |
 | **Infestato** | Il doppio dei nemici fuori dalle roccaforti, e attività che valgono doppio |
 
+*Costruito il 2026-12-24 (pezzo D7). L'"Erica in fiore" nel gioco si chiama Ginestra in fiore, coi fiori gialli, per non confonderla con la terra liberata. Decisioni di Davide e scelte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.*
+
 ## 6. Cosa resta fuori, e perché
 
 - **Barra del morale.** Dynasty Warriors ci si regge, ma qui il numero degli eserciti dice già chi sta vincendo.
@@ -149,7 +151,7 @@ Le prove sono quelle di `PIANO_ZONE.md`; l'ok di oggi vale solo per la prima.
 | **1** | Nessun evento: eserciti, colonne, tana | Consumare un esercito diverte? |
 | **2a** | Un evento per atto: **Raduno, La caccia, La grande carica**. Vene del cuore e degli occhi | Aspetti il prossimo evento con voglia o con fastidio? |
 | **2b** | Il viandante, Filone aperto, I ladri, Assalto, Luna rossa. Le altre vene | Dopo cinque partite, sono state cinque partite diverse? |
-| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3), Colosso (fatto il 2026-12-24, pezzo D4), Ultimo schieramento (fatto il 2026-12-24, pezzo D5), Guerra fra corrotti (fatta il 2026-12-24, pezzo D6). Poi i quattro quarti | Cosa manca, cosa è di troppo? |
+| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3), Colosso (fatto il 2026-12-24, pezzo D4), Ultimo schieramento (fatto il 2026-12-24, pezzo D5), Guerra fra corrotti (fatta il 2026-12-24, pezzo D6), i quattro quarti (fatti il 2026-12-24, pezzo D7) | Cosa manca, cosa è di troppo? |
 
 **Come si giudica un evento.** Cinque partite. Se due volte su tre lo ignori, il premio è debole o disturba: si cambia una volta, poi si toglie. Meglio otto eventi belli che quattordici così così.
 

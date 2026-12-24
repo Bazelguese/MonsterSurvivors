@@ -11,6 +11,8 @@ const VEIN_NAMES: PackedStringArray = ["cuore", "occhi", "guscio", "collera", "s
 const VEIN_TITLES: PackedStringArray = ["Vena del cuore", "Vena degli occhi", "Vena del guscio", "Vena della collera", "Vena del sonno"]
 const VEIN_GIFTS: PackedStringArray = ["Il boss perde vita", "I colpi del boss avvisano più a lungo", "Il boss non resiste più %s",
 		"Sotto metà vita il boss non attacca di più", "Il boss dorme di più: nella tana e nel duello"]
+## Cosa si aggiunge al premio quando vale doppio.
+const DOUBLE_GIFTS: PackedStringArray = ["Il doppio delle creature", "e un livello a tutta la squadra", "e perde anche vita", "due volte"]
 
 @export var kind: Kind = Kind.PACK
 @export var display_name: String = ""
@@ -40,6 +42,8 @@ const VEIN_GIFTS: PackedStringArray = ["Il boss perde vita", "I colpi del boss a
 @export var vein: Vein = Vein.HEART
 ## Vena del guscio: l'elemento a cui il boss smette di resistere.
 @export var shell: TypeData
+## È nel quarto infestato: il premio vale doppio.
+@export var is_double: bool = false
 
 
 func title() -> String:
@@ -53,6 +57,16 @@ func title() -> String:
 
 ## Cosa dà, detto per esteso.
 func gift() -> String:
+	if not is_double:
+		return _gift()
+	if kind == Kind.VEIN and vein == Vein.HEART:
+		return "Il boss perde il doppio della vita"
+	if kind == Kind.PACK:
+		return "%s, e combatte con te" % DOUBLE_GIFTS[kind]
+	return "%s, %s" % [_gift(), DOUBLE_GIFTS[kind]]
+
+
+func _gift() -> String:
 	if kind == Kind.VEIN:
 		return VEIN_GIFTS[vein] % shell.to_name() if vein == Vein.SHELL else VEIN_GIFTS[vein]
 	return reward
