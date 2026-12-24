@@ -120,6 +120,9 @@ class March:
 	var waiting: bool = false
 	## Quanti ne porta se arriva: quelli che gli restano, ma almeno alarm_size (la nebbia).
 	var brings_all: bool = false
+	## Da che parte gira una pattuglia (1 o -1), e se la squadra ne ha già battuto qualcuno.
+	var turn: float = 1.0
+	var stung: bool = false
 	## Una colonna chiamata dalla campana: passa prima di qui (INF = no).
 	var detour: Vector2 = Vector2.INF
 	## Lo schieramento: il suo pezzo di cerchio attorno alla tana (angolo in mezzo, larghezza),
@@ -167,6 +170,9 @@ var _whole: int = 0
 var _wave_left: float = 0.0
 var _axis: float = 0.0  # da che parte arriva il primo lato
 var _moon: bool = false
+# I sentieri liberi; e se chi porta il domatore passa per uno di loro.
+var _free_roads: Array[Vector4] = []
+var _masked: bool = false
 # La nebbia: nessuna banda attacca tutta insieme; fra quanto la prossima imboscata; dove il
 # guardiano è stato sorpreso con l'esercito ancora intero.
 var _fog: bool = false
@@ -338,6 +344,7 @@ func on_band_lost(band: int, amount: int) -> void:
 	var march: March = _march_of(band)
 	if march != null:
 		march.size -= amount
+		march.stung = true
 		if march.kind == Kind.FUGITIVES and march.size <= march.whole * (1.0 - config.caught_share):
 			_scatter(march)
 			fugitives_stopped.emit(march.place)
@@ -921,7 +928,7 @@ func _march(sim_delta: float) -> void:
 		if march.kind == Kind.HOST:
 			_keep_host(march, far, sim_delta)
 			continue
-		if march.field > 0 and not march.attacks and far < config.band_notice and not _fog:
+		if march.field > 0 and not march.attacks and far < config.band_notice and not _fog and (march.stung or not _masked):
 			march.attacks = true
 			band_ordered.emit(march.band, true)
 		elif march.attacks and (far > config.band_give_up or march.field == 0):
@@ -932,12 +939,33 @@ func _march(sim_delta: float) -> void:
 		if march.is_column:
 			_move_column(march, sim_delta)
 		else:
-			march.angle += config.march_speed * sim_delta / config.patrol_orbit
+			march.angle += _patrol_turn(march) * config.march_speed * sim_delta / config.patrol_orbit
 			march.center = _on_orbit(march)
 		if march.field > 0:
 			band_moved.emit(march.band, march.center)
 		elif far < config.band_wake and _marches.has(march):
 			_wake(march)
+
+
+# Le pattuglie stanno alla larga dalle strade libere: davanti a una tornano indietro.
+func _patrol_turn(march: March) -> float:
+	for road: Vector4 in _free_roads:
+		if ZonesRoads.far_from(march.center, road) < config.road_keep:
+			var ahead: Vector2 = config.strongholds[march.place].center + Vector2.from_angle(march.angle + march.turn * 0.05) * config.patrol_orbit
+			if ZonesRoads.far_from(ahead, road) < ZonesRoads.far_from(march.center, road):
+				march.turn = -march.turn
+			break
+	return march.turn
+
+
+## Da ZonesRoads: i sentieri liberi.
+func on_roads_changed(roads: Array[Vector4]) -> void:
+	_free_roads = roads
+
+
+## Dalla sella: pattuglie e colonne prendono chi passa per uno di loro.
+func on_mask_changed(active: bool) -> void:
+	_masked = active
 
 
 # Le guardie di un'attività: ferme attorno al posto, o dietro a chi lo dice ZonesErrands.

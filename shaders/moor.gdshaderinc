@@ -9,6 +9,10 @@ uniform int place_count = 0;
 // Un sentiero: da (x, z) a (z, w).
 uniform vec4 roads[ROADS];
 uniform int road_count = 0;
+// I tratti liberi (ZonesRoads), e quanto sono già larghi.
+uniform vec4 green_roads[ROADS];
+uniform float green_wide[ROADS];
+uniform int green_count = 0;
 uniform float half_side = 240.0;
 uniform float clock = 0.0;
 uniform float cloud_dark = 0.45;
@@ -32,6 +36,13 @@ vec2 freed(vec2 p) {
 		if (places[k].w <= 0.0) { continue; }
 		float d = distance(p, places[k].xy) + ragged - places[k].w;
 		most = max(most, vec2(smoothstep(0.8, -0.8, d), smoothstep(1.6, 0.0, abs(d))));
+	}
+	// Una strada libera: verde, con la cresta solo mentre si allarga (sotto zero = ha finito).
+	for (int k = 0; k < green_count; k++) {
+		vec2 a = green_roads[k].xy; vec2 along = green_roads[k].zw - a;
+		float t = clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0);
+		float d = distance(p, a + along * t) + ragged - abs(green_wide[k]);
+		most = max(most, vec2(smoothstep(0.8, -0.8, d), green_wide[k] > 0.0 ? 0.35 * smoothstep(1.2, 0.0, abs(d)) : 0.0));
 	}
 	return most;
 }

@@ -62,6 +62,8 @@ var _sim_speed: float = 1.0
 var _tilt: float = 45.0
 var _turn: float = 0.0
 var _reach: PackedFloat32Array = PackedFloat32Array()
+# Le strade libere, e quanto è largo il loro verde.
+var _green: Dictionary[Vector4, float] = {}
 var _freeing: PackedByteArray = PackedByteArray()
 var _pools: Array[Vector4] = []
 # Le arene con l'ostacolo rotto: il terreno nuovo, e fin dove è arrivata l'onda.
@@ -163,6 +165,13 @@ func _process(delta: float) -> void:
 			moved = true
 	if moved:
 		_tell_places()
+	var widens: bool = false
+	for road: Vector4 in _green:
+		if _green[road] < config.road_half:
+			_green[road] = minf(_green[road] + delta * config.road_half / config.road_seconds, config.road_half)
+			widens = true
+	if widens:
+		_tell_roads()
 
 
 ## Un'onda che corre: parte piano e accelera.
@@ -275,6 +284,36 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+## Da collegare al segnale roads_changed di ZonesRoads: quelli nuovi diventano verdi piano piano.
+func on_roads_changed(roads: Array[Vector4]) -> void:
+	var before: Dictionary[Vector4, float] = _green
+	_green = {}
+	for road: Vector4 in roads:
+		_green[road] = before.get(road, 0.0)
+	_tell_roads()
+
+
+## Quanto è largo il verde di un tratto (per le prove).
+func green_of(road: Vector4) -> float:
+	return _green.get(road, 0.0)
+
+
+# Solo i più vicini al domatore, come posti e sentieri.
+func _tell_roads() -> void:
+	var near: Array[Vector4] = []
+	near.assign(_green.keys())
+	near.sort_custom(func(a: Vector4, b: Vector4) -> bool: return _to_road(_walker, a) < _to_road(_walker, b))
+	near.resize(mini(near.size(), NEAR_ROADS))
+	var wide: PackedFloat32Array = PackedFloat32Array()
+	for road: Vector4 in near:
+		wide.append(_green[road] if _green[road] < config.road_half else -config.road_half)
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"green_count", near.size())
+		if not near.is_empty():
+			material.set_shader_parameter(&"green_roads", near)
+			material.set_shader_parameter(&"green_wide", wide)
+
+
 func on_tilt_changed(tilt_degrees: float) -> void:
 	_tilt = tilt_degrees
 	_tell_view()
@@ -337,6 +376,7 @@ func _tell_places() -> void:
 		material.set_shader_parameter(&"place_count", NEAR_PLACES)
 		material.set_shader_parameter(&"roads", roads)
 		material.set_shader_parameter(&"road_count", NEAR_ROADS)
+	_tell_roads()
 	_tell_ground()
 
 

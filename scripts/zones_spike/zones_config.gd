@@ -505,6 +505,37 @@ extends Resource
 @export var fling_push: Vector2 = Vector2(2.5, 5.0)
 @export var fling_height: Vector2 = Vector2(0.9, 1.9)
 @export var fling_seconds: Vector2 = Vector2(0.42, 0.58)
+## Come corre ogni elemento.
+@export var gaits: Array[ZonesGaitData] = []
+
+@export_group("Strada")
+## Le strade libere: quanto sono larghe da ogni lato, in quanti secondi diventano verdi, e quanto
+## alla larga ne stanno le pattuglie.
+@export var road_half: float = 9.0
+@export var road_seconds: float = 4.0
+@export var road_keep: float = 28.0
+## Le creature che corrono accanto: quante, per quanto, dopo quanto ne tornano altre; da quanto
+## lontano arrivano, e quanto stanno larghe (la più vicina e la più lontana).
+@export var runner_count: int = 6
+@export var runner_seconds: float = 6.0
+@export var runner_rest: float = 25.0
+@export var runner_from: float = 19.0
+@export var runner_wide: Vector2 = Vector2(3.6, 7.0)
+## La scia di fiori: dopo quanto dall'inizio e ogni quanto, da quanto si deve galoppare; a che
+## distanza sta l'attività a cui porta, e in quanti gradi davanti.
+@export var trail_first: float = 20.0
+@export var trail_every: float = 45.0
+@export var trail_gallop: float = 0.8
+@export var trail_reach: Vector2 = Vector2(36.0, 95.0)
+@export var trail_degrees: float = 62.0
+## Dove comincia e a quanto dall'attività finisce, ogni quanto c'è un fiore, quanti al massimo.
+@export var trail_ahead: float = 13.0
+@export var trail_stop: float = 12.0
+@export var trail_step: float = 4.0
+@export var trail_most: int = 16
+@export var trail_focus: float = 2.0
+@export var trail_seconds: float = 40.0
+@export var trail_petals: Color = Color(1.0, 0.62, 0.86)
 
 
 ## I luoghi che questa volta non sono roccaforti (si riconoscono da cosa c'è in mezzo: le roccaforti sono copie).
@@ -520,6 +551,14 @@ func boss_life_at(elapsed: float) -> float:
 
 func boss_damage_at(elapsed: float) -> float:
 	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_damage.x, boss_damage.y), boss_damage.x, boss_damage.y)
+
+
+## Come corre un mostro di questo elemento (null = come tutti).
+func gait_of(element: TypeData) -> ZonesGaitData:
+	for gait: ZonesGaitData in gaits:
+		if gait.element == element:
+			return gait
+	return null
 
 
 ## Quanto è largo un gruppo di fuggiaschi: la nebbia ne fa scappare molti di più.
