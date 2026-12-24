@@ -4,7 +4,11 @@ extends CameraRig
 ## copiati da camera_rig.gd di prima (046d406b), dove guarda, i passaggi e dove mette l'occhio.
 ## Serve solo a CanyonChecksView, per controllare che senza la mappa la telecamera del gioco
 ## faccia ancora proprio questi conti. Chi cambia apposta uno di questi conti in camera_rig.gd
-## lo cambia anche qui. La fine della raffica è già quella nuova (il Focus riaperto, stesso passo).
+## lo cambia anche qui. Di nuovo rispetto ad allora ci sono, apposta, la fine della raffica (il
+## Focus riaperto, stesso passo) e quanto si allarga vicino al Colosso (_widen, brughiera).
+## Tutto il resto è ereditato, quindi un cambio lì il confronto NON lo vede: _frame,
+## _frame_shot, _target_turn, _travel_share, _shot_monster_now, _aimed_points, _set_mode,
+## _emit_ground_view e tutto ciò che ascolta i segnali (on_looked, on_spotlight_changed...).
 
 
 func _process(delta: float) -> void:
@@ -24,7 +28,7 @@ func _process(delta: float) -> void:
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
-	var target_distance: float = target[2] * (_pull if _mode == Mode.CLASSIC else 1.0)
+	var target_distance: float = target[2] * (_pull * _widen if _mode == Mode.CLASSIC else 1.0)
 	_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)
 	_shake_time += delta
 	if _shake_left > 0.0:

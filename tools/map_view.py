@@ -20,6 +20,8 @@ from map_core import height_at, read_tres_numbers
 CAMERA = "data/config/camera.tres"
 FREE_CAMERA = "data/config/free_camera.tres"
 RIG = "scripts/systems/camera_rig.gd"
+ZONES = "data/config/zones_round.tres"
+MOVES = "data/moves"
 PASSAGE_STEPS = 5  # le inclinazioni e distanze di mezzo, in ogni passaggio
 COMPASS = ("nord", "nord-ovest", "ovest", "sud-ovest", "sud", "sud-est", "est", "nord-est")
 
@@ -152,9 +154,39 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
         views += [swiped, *_passage(views[0], swiped, steps)]
     # Il Focus riaperto subito dopo la raffica: dall'ultimo colpo la camera va dritta sul mostro
     # scelto. Nel Focus lo sguardo e' libero, quindi lungo la strada si conta libero.
+    # Gli altri due passaggi possibili non hanno viste loro. Dalla raffica alla mira (46 gradi):
+    # alle stesse distanze sta sempre piu' in alto e piu' inclinata del mouse dopo la raffica e
+    # dopo la mira, che si guardano gia'. Dalla rincorsa al Focus non si va: se la mossa si perde
+    # prima di partire il Focus si riapre dopo focus_reopen_delay (0,9 s), quando la sosta della
+    # raffica (burst_hold_seconds, 0,55 s) e' finita e la camera e' gia' verso la vista normale.
     far = max((view for view in views if view.name == "raffica"), key=lambda view: view.distance)
     focus = next(view for view in views if view.name == "focus")
-    return views + _passage(replace(far, kept=0.0), focus, steps)
+    views += _passage(replace(far, kept=0.0), focus, steps)
+    # Il ritorno da un colpo caduto lontano dal domatore. Qui sopra chi si inquadra e il domatore
+    # sono nello stesso punto; nel gioco fra il colpo e lui ci puo' essere shot_reach, e la camera
+    # torna dritta dall'uno all'altro (kept: solo il colpo sta dentro la linea su cui ci si
+    # ferma), tagliando le rientranze del bordo. Il colpo sta di sbieco rispetto allo sguardo,
+    # nei quattro versi: e' dove l'occhio arriva piu' vicino alla roccia, e con le girate si
+    # fanno tutte le direzioni. Come sopra, senza e con il mouse alzato di colpo.
+    swiped = next(view for view in views if view.name == "mouse dopo la raffica")
+    slant = shot_reach(root) * math.sqrt(0.5)
+    for shot in (far, swiped):
+        for right, near in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            views += _passage(views[0], replace(shot, name=f"{shot.name} lontana", aside=shot.aside + slant * right,
+                                                back=shot.back + slant * near), steps)
+    return views
+
+
+def shot_reach(root: Path) -> float:
+    """Quanto puo' stare lontano dal domatore il centro di un colpo, al piu': la gittata piu'
+    lunga fra tutte le mosse (`attack_range` in data/moves), da un mostro che sta sul perimetro
+    della squadra (`perimeter_radius` in data/config/zones_round.tres). Per le linee e' piu' del
+    vero, perche' la camera ne guarda la meta'; le carte del level-up che allungano la gittata non sono
+    contate."""
+    moves = [path for path in sorted((root / MOVES).rglob("*.tres"))
+             if "\nattack_range = " in path.read_text(encoding="utf-8")]
+    return (max(read_tres_numbers(path, "attack_range")[0] for path in moves)
+            + read_tres_numbers(root / ZONES, "perimeter_radius")[0])
 
 
 def contour_views(root: Path, aspect: float, steps: int) -> list[View]:
