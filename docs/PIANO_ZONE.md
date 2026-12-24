@@ -115,7 +115,7 @@ Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica
 
 Il posto nuovo in campo si riempie subito dalla riserva, o resta vuoto se la riserva è vuota (e allora vale per la Sedia vuota).
 
-*Fatto (C7, 2026-12-24).* Davide: ogni classe può trovare un posto, e il danno per classe non c'è più. Per questo **nella brughiera lo Specialista parte con un posto solo in riserva** *(scelta di Claude, da confermare)*; nella partita normale ne ha ancora due.
+*Fatto (C7, 2026-12-24).* Davide: ogni classe può trovare un posto, e il danno per classe non c'è più. Per questo **nella brughiera lo Specialista parte con un posto solo in riserva** *(confermato da Davide il 2026-12-24)*; nella partita normale ne ha ancora due.
 
 **I caratteri.** Sciame (×1,5, fragili), Veterani (la metà, quasi tutti stadio 2), Di corsa (più veloci del domatore a piedi), Corazzati (a terra solo al secondo colpo), Due guardiani, Imboscata (sbucano attorno).
 
