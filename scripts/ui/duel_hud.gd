@@ -313,6 +313,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	# Tutto da capo: lo stato è uno nuovo, e lo sanno anche i pezzi.
 	state = DuelHudState.new()
 	state.setup = setup
+	state.sleepy = setup.boss_sleeps
 	state.boss = boss
 	state.entering = true
 	_popups.clear()
@@ -331,6 +332,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	_struck = true
 	state.side = side
 	state.round = round
+	state.sleeping = false
 	state.target = DuelHudState.NO_TARGET
 	_cinema = false
 	if side == DuelSystem.Side.PLAYER:
@@ -791,6 +793,15 @@ func on_boss_state_damage(kind: String, damage: int) -> void:
 func on_boss_attack_skipped() -> void:
 	state.target = DuelHudState.NO_TARGET
 	_add_popup("attacco perso!", WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.0, 32)
+	_changed()
+
+
+## Da collegare al segnale boss_slept del duello: la vena del sonno era spezzata.
+func on_boss_slept() -> void:
+	state.sleepy = false
+	state.sleeping = true
+	state.in_scene = true
+	_add_popup("DORME ANCORA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.085), 80)
 	_changed()
 
 

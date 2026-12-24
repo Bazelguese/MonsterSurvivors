@@ -195,6 +195,9 @@ const FRAME_SIDE: float = 1.35
 @export var down_fall: float = 0.3
 @export var down_seconds: float = 1.0
 @export var down_shake: float = 0.35
+## Il boss che dorme ancora (la vena del sonno, mappa delle zone): quanto dura e quanto si affloscia.
+@export var sleep_seconds: float = 1.4
+@export var sleep_shape: Vector2 = Vector2(1.07, 0.86)
 
 @export_group("Coreografie")
 ## La coreografia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,

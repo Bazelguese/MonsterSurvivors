@@ -48,6 +48,7 @@ const GIANT_CIRCLE: float = 8.0
 const PAW_KEEP: float = 1.5
 
 var _lair_after: int = 99
+var _sleepy: bool = false
 var _giant_focus: float = -1.0
 var _giant_from: float = 0.0
 var _slams: int = 0
@@ -117,6 +118,9 @@ func _ready() -> void:
 		elif arg.begins_with("--giant="):
 			_giant_focus = arg.trim_prefix("--giant=").to_float()
 			_lair_after = 0
+		elif arg == "--sleepy":
+			# Come se la vena del sonno fosse già spezzata.
+			_sleepy = true
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
 		elif arg == "--break" or arg.begins_with("--break="):
@@ -167,8 +171,11 @@ func _ready() -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
 		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
+	if _sleepy:
+		$Main/ZonesErrands.sleep_broken.emit()
 	_giant.phase_changed.connect(func(phase: ZonesGiant.Phase) -> void:
 		if phase == ZonesGiant.Phase.WAKING:
+			_log("si sveglia con %d tacche" % _giant.hits)
 			_giant_from = _real
 			if _giant_focus >= 0.0:
 				_time.on_focus_granted(_giant_focus - _time.focus)
@@ -228,7 +235,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		_tap(KEY_F7)
 	# Contro il gigante il Focus si tiene per la zampa piantata.
 	if _giant.is_fighting():
-		_focus_every = 0.0 if _giant.phase == ZonesGiant.Phase.STUCK else 1000.0
+		_focus_every = 0.0 if _giant.is_open() else 1000.0
 	_real += delta * _time.sim_speed
 	if not can_move:
 		_release_moves()
@@ -326,7 +333,7 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _giant._paw + out * (_war.config.giant_radius + PAW_KEEP)
 			if goal.distance_to(_war.config.lair) > _war.config.lair_radius - 1.5:
 				goal = _tamer_pos + _tamer_pos.direction_to(spot).orthogonal() * 5.0
-		elif _giant.phase == ZonesGiant.Phase.STUCK:
+		elif _giant.is_open():
 			goal = _tamer_pos
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]

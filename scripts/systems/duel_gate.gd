@@ -66,6 +66,9 @@ var _focus_bonus: float = 0.0
 var _boss_damage: float = 1.0
 var _boss_floored: bool = false
 var _ring_ease: float = 1.0
+var _boss_bare_to: TypeData
+var _boss_calm: bool = false
+var _boss_sleeps: bool = false
 var _relics: Array[RelicData] = []
 var _relic_mark: TypeData
 var _freed: int = 0
@@ -199,6 +202,20 @@ func on_eyes_broken(ease_more: float) -> void:
 	_ring_ease = ease_more
 
 
+## Da collegare ai segnali shell_broken, rage_broken e sleep_broken delle attività (mappa
+## delle zone): cosa perde il boss (DuelSetup).
+func on_shell_broken(element: TypeData) -> void:
+	_boss_bare_to = element
+
+
+func on_rage_broken() -> void:
+	_boss_calm = true
+
+
+func on_sleep_broken() -> void:
+	_boss_sleeps = true
+
+
 ## Da collegare ai segnali relics_changed dei cimeli, mark_chosen della conferma della
 ## tana, stronghold_freed della guerra e pack_changed dei branchi (mappa delle zone).
 func on_relics_changed(owned: Array[RelicData]) -> void:
@@ -282,6 +299,9 @@ func snapshot() -> DuelSetup:
 	setup.boss_damage_multiplier = _boss_damage
 	setup.boss_starts_down = _boss_floored
 	setup.ring_ease = _ring_ease
+	setup.boss_bare_to = _boss_bare_to
+	setup.boss_stays_calm = _boss_calm
+	setup.boss_sleeps = _boss_sleeps
 	setup.back_scene = back_scene
 	setup.relics = _relics
 	setup.relic_mark = _relic_mark

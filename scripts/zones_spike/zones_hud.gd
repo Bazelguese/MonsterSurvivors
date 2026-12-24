@@ -725,7 +725,7 @@ func _draw_errand(canvas: Control, at: Vector2, k: int) -> void:
 	if is_done:
 		return
 	if errand.kind == ZonesErrandData.Kind.VEIN:
-		small(canvas, at + Vector2(0.0, ERRAND_SIZE + 6.0), "cuore" if errand.vein == ZonesErrandData.Vein.HEART else "occhi", 18, errand.color.lightened(0.45))
+		small(canvas, at + Vector2(0.0, ERRAND_SIZE + 6.0), errand.vein_name(), 18, errand.color.lightened(0.45))
 	if k == _call:
 		canvas.draw_arc(at, ERRAND_SIZE, 0.0, TAU, 32, ElectricUi.style().white, 3.0, true)
 

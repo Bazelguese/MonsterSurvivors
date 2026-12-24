@@ -23,6 +23,12 @@ extends Resource
 ## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere
 ## (la vena degli occhi, mappa delle zone; altrove 1).
 @export var ring_ease: float = 1.0
+## Le altre vene spezzate: l'elemento a cui il boss non resiste più (vena del guscio), se
+## sotto metà vita resta agli attacchi di prima (collera), se salta il primo turno in cui
+## attaccherebbe (sonno).
+@export var boss_bare_to: TypeData
+@export var boss_stays_calm: bool = false
+@export var boss_sleeps: bool = false
 ## I cimeli presi nella mappa delle zone (DuelRelics), e quello che serve loro: il segno
 ## scelto per il boss, le roccaforti libere, le creature dei branchi salvati.
 @export var relics: Array[RelicData] = []
