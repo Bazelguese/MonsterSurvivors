@@ -30,7 +30,8 @@ const SHOVE_SPEED: float = 16.0
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
 ## La forma della mappa: dice da dove si parte e dove ci si ferma (vuoto = si parte da dove
-## sta il nodo e ci si ferma al quadrato dell'arena; senza linea vale solo la partenza).
+## sta il nodo e ci si ferma al quadrato dell'arena; senza linea valgono il quadrato e gli
+## ostacoli).
 @export var map_shape: MapShape
 ## Come lampeggia quando viene colpito. Senza, non lampeggia.
 @export var anim_config: SpriteAnimConfig
@@ -99,6 +100,8 @@ func _ready() -> void:
 
 ## Da collegare a chi decide da dove si comincia (il sorteggio della mappa delle zone).
 func on_start_drawn(at: Vector2) -> void:
+	if map_shape != null:
+		at = map_shape.nearest_free(at, false)
 	global_position = Vector3(at.x, global_position.y, at.y)
 	_stand_on_ground()
 	position_changed.emit(global_position)
@@ -157,20 +160,32 @@ func _process(delta: float) -> void:
 	var pushed: Vector2 = _shove.limit_length(SHOVE_SPEED * delta * _sim_speed)
 	_shove -= pushed
 	next += Vector3(pushed.x, 0.0, pushed.y)
-	if map_shape != null and not map_shape.stop_line().is_empty():
-		var at: Vector2 = map_shape.walked(Vector2(global_position.x, global_position.z), Vector2(next.x, next.z))
-		next.x = at.x
-		next.z = at.y
-	else:
-		var limit: float = arena.size * 0.5 - arena.edge_margin
-		next.x = clampf(next.x, -limit, limit)
-		next.z = clampf(next.z, -limit, limit)
+	var from := Vector2(global_position.x, global_position.z)
+	var at: Vector2 = _walked(from, Vector2(next.x, next.z))
 	if _fence_radius < INF:
-		var kept: Vector2 = _fence + (Vector2(next.x, next.z) - _fence).limit_length(_fence_radius)
-		next = Vector3(kept.x, next.y, kept.y)
-	global_position = next
+		at = _fence + (at - _fence).limit_length(_fence_radius)
+		if map_shape != null:
+			# Il cerchio lo riporta indietro, mai dentro un ostacolo.
+			at = _walked(from, at)
+	global_position = Vector3(at.x, next.y, at.y)
 	_stand_on_ground()
 	position_changed.emit(global_position)
+
+
+# Dove arriva un passo: si ferma contro bordo e ostacoli della mappa e ci scivola lungo. Senza
+# la linea del bordo ci si ferma al quadrato dell'arena.
+func _walked(from: Vector2, to: Vector2) -> Vector2:
+	# Una mappa senza niente che fermi vale come nessuna mappa.
+	var has_obstacles: bool = map_shape != null and not map_shape.obstacles.is_empty()
+	if has_obstacles and not map_shape.stop_line().is_empty():
+		return map_shape.stepped(from, to, false)
+	var limit: float = arena.size * 0.5 - arena.edge_margin
+	var inside: Vector2 = to.clampf(-limit, limit)
+	if not has_obstacles:
+		return inside
+	# Una roccia a cavallo del quadrato può far scivolare oltre: lì si resta dove si è.
+	var at: Vector2 = map_shape.stepped(from, inside, false).clampf(-limit, limit)
+	return at if map_shape.is_free(at, false) else from
 
 
 ## Da collegare al segnale turn_changed della camera: si cammina come si guarda.

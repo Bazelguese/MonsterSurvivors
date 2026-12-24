@@ -129,13 +129,14 @@ def split_rocks(build):
     return [o for o in rocks if span(o) > 8.0], [o for o in rocks if span(o) <= 8.0]
 
 
-def ford_passage(build, water, ford):
+def ford_passage(build, water, ford, rooms=None):
     """Quanto e' larga la strettoia di un guado: la distanza piu' corta fra
-    l'acqua che sta a monte e quella che sta a valle."""
-    reach = build.ford_width / 2 + 2 * water.radius
+    l'acqua che sta a monte e quella che sta a valle (con lo spazio di `rooms` in piu',
+    come in blocked_at)."""
+    reach = build.ford_width / 2 + 2 * (water.radius + (rooms or {}).get("water", 0.0))
     side = np.arange(-reach, reach + FORD_SAMPLE / 2, FORD_SAMPLE)
     x, z = np.meshgrid(ford[0] + side, ford[1] + side)
-    wet = blocked_at(build, {"water"}, x, z)
+    wet = blocked_at(build, {"water"}, x, z, rooms)
     labels, count = label_regions(wet)
     if count != 2:
         return 0.0
@@ -226,9 +227,17 @@ def check(build):
              f"larghi {', '.join(f'{gap:.2f}' for gap in gaps) or '-'} nel punto piu' stretto "
              f"(almeno {recipe.FORD_WIDTH:.0f}), roccia piu' vicina a {room:.1f} dal centro "
              f"(almeno {build.ford_width:.1f})")
+        passages = [ford_passage(build, water[0], ford, build.rooms) for ford in build.fords]
+        parts = [label_regions(~blocked_grid(build, kinds, build.rooms))[1] for kinds in (WALKER, FLOATER)]
+        note("stanza", parts == [1, 1] and min(passages, default=0.0) >= recipe.FORD_WALK_WIDTH,
+             f"tenendosi a {build.rooms['rock']} dalle rocce e a {build.rooms['water']} dall'acqua il campo resta "
+             f"in {parts[0]} pezzo/i per chi cammina e {parts[1]} per chi fluttua (1 e 1), e ai guadi il passaggio "
+             f"piu' stretto e' {', '.join(f'{passage:.2f}' for passage in passages) or '-'} "
+             f"(almeno {recipe.FORD_WALK_WIDTH:.0f})")
     else:
         note("torrente", False, f"{len(water)} ostacoli d'acqua (ne serve 1)")
         note("guadi", False, "nessun torrente, nessun guado")
+        note("stanza", False, "senza torrente non si misura")
 
     note("parete",
          len(walls) == 1 and 18 <= polyline_length(walls[0].points) + 2 * walls[0].radius <= 24
@@ -551,6 +560,8 @@ def write_shape(build, files, height_span, top, roof_span):
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
          ("ford_ramp", tres_number(build.water.ford_ramp)),
+         ("rock_room", tres_number(build.rooms["rock"])),
+         ("water_room", tres_number(build.rooms["water"])),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights)),
          ("roof_probe_points", tres_points(roof_points)),

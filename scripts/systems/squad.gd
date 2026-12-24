@@ -104,6 +104,10 @@ signal monster_names_changed(names: PackedStringArray)
 signal monster_sprites_changed(sprites: Array[Texture2D])
 ## Dove sono i mostri nel mondo, uno per slot (x = X, y = Z), a ogni frame.
 signal monster_positions_changed(positions: PackedVector2Array)
+## Chi fluttua (1) e chi cammina (0), uno per mostro dell'elenco, riserva
+## compresa: chi fluttua passa sopra l'acqua. Parte con la squadra e di nuovo
+## quando cambia chi è in campo o lo stadio di qualcuno.
+signal monster_floats_changed(floats: PackedByteArray)
 ## Secondi di ricarica che mancano a ogni tecnica (0 = pronta), stesso ordine.
 signal technique_cooldowns_changed(remaining: PackedFloat32Array)
 ## Le tecniche in coda, nell'ordine in cui partiranno (slot dell'elenco tecniche).
@@ -348,7 +352,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var shade_config: SpriteShadeConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
-## La forma della mappa: i mostri stanno dentro la linea su cui ci si ferma (vuoto = ovunque).
+## La forma della mappa: i mostri stanno dentro la linea su cui ci si ferma e girano
+## attorno agli ostacoli (vuoto = ovunque).
 @export var map_shape: MapShape
 ## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
 @export var focus_glow: FocusGlowConfig
@@ -472,11 +477,17 @@ var _hold_position: PackedVector2Array = PackedVector2Array()
 var _dashing: PackedByteArray = PackedByteArray()
 var _dash_target: PackedVector2Array = PackedVector2Array()
 var _dash_speed: PackedFloat32Array = PackedFloat32Array()
+# 1 = lo scatto passa sopra o sotto gli ostacoli della mappa (balzo, scavo, Riposte).
+var _carried_dash: PackedByteArray = PackedByteArray()
 # Balzi (LEAP_AND_BURN): da dove è partito e quanto in alto arriva (0 = scatto
 # a terra), e di quanto è sollevato adesso lo sprite.
 var _leap_from: PackedVector2Array = PackedVector2Array()
 var _leap_height: PackedFloat32Array = PackedFloat32Array()
 var _leap_lift: PackedFloat32Array = PackedFloat32Array()
+# L'arco del balzo in corso, deciso alla partenza (_begin_arc): la quota che tiene
+# passando sopra una roccia (0 = l'arco di sempre) e in che parte della strada ci sale.
+var _arc_peak: PackedFloat32Array = PackedFloat32Array()
+var _arc_rise: PackedFloat32Array = PackedFloat32Array()
 # Sotto terra (talpa): 1 = è sotto; 1 = lo scatto in corso è sotto terra
 # (Trivella); secondi che resta ancora fuori, fermo, dopo la Trivella.
 var _underground: PackedByteArray = PackedByteArray()
@@ -534,6 +545,15 @@ var _boosts: Array = []
 var _sit_leap: PackedByteArray = PackedByteArray()
 var _sit_from: PackedVector2Array = PackedVector2Array()
 var _sit_to: PackedVector2Array = PackedVector2Array()
+# Ostacoli della mappa: da quanti secondi di gioco il mostro è lontano dal suo
+# posto; 1 = lo sta raggiungendo con un salto, da dove a dove e quanta strada ha
+# già fatto. E dov'era il domatore al fotogramma prima.
+var _away_seconds: PackedFloat32Array = PackedFloat32Array()
+var _obstacle_leap: PackedByteArray = PackedByteArray()
+var _obstacle_leap_from: PackedVector2Array = PackedVector2Array()
+var _obstacle_leap_to: PackedVector2Array = PackedVector2Array()
+var _obstacle_leap_done: PackedFloat32Array = PackedFloat32Array()
+var _tamer_before: Vector2 = Vector2.ZERO
 # LURE_LIGHT (tartaruga, Luce esca): secondi di gioco che restano alla luce
 # accesa (0 = spenta) e dove si è fermata ad accenderla. Il cammino fra una
 # luce e l'altra lo conta _check_timer.
@@ -818,9 +838,12 @@ func _resize_memory(count: int) -> void:
 	_dashing.resize(count)
 	_dash_target.resize(count)
 	_dash_speed.resize(count)
+	_carried_dash.resize(count)
 	_leap_from.resize(count)
 	_leap_height.resize(count)
 	_leap_lift.resize(count)
+	_arc_peak.resize(count)
+	_arc_rise.resize(count)
 	_underground.resize(count)
 	_burrow_dash.resize(count)
 	_surface_left.resize(count)
@@ -839,6 +862,11 @@ func _resize_memory(count: int) -> void:
 	_sit_leap.resize(count)
 	_sit_from.resize(count)
 	_sit_to.resize(count)
+	_away_seconds.resize(count)
+	_obstacle_leap.resize(count)
+	_obstacle_leap_from.resize(count)
+	_obstacle_leap_to.resize(count)
+	_obstacle_leap_done.resize(count)
 	_lure_left.resize(count)
 	_lure_center.resize(count)
 	_dirt_anchor.resize(count)
@@ -850,6 +878,8 @@ func _resize_memory(count: int) -> void:
 func _setup() -> void:
 	var count: int = monsters.size()
 	_resize_memory(count)
+	if _has_roof():
+		map_shape.roofs()  # si leggono adesso, non al primo balzo
 	# Oggi tutti partono dallo stadio 1; l'evoluzione (passo 25) userà set_stage.
 	_stage.fill(0)
 	for i: int in count:
@@ -889,6 +919,8 @@ func _setup() -> void:
 	_hunt_target.fill(Vector2(INF, INF))
 	_formation.fill(0)
 	_sit_leap.fill(0)
+	_away_seconds.fill(0.0)
+	_obstacle_leap.fill(0)
 	_lure_left.fill(0.0)
 	_dirt_anchor.fill(Vector2(INF, INF))
 	_arriving.fill(0)
@@ -906,6 +938,7 @@ func _setup() -> void:
 	_emit_upgrades()
 	passives_changed.emit(_passives)
 	_emit_names()
+	_emit_floats()
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_emit_base_damages()
 	for m: int in monsters.size():
@@ -987,14 +1020,17 @@ func _process(delta: float) -> void:
 			# All-Out: tutti attorno al domatore, a cerchio; niente attacchi base intanto.
 			var spot: Vector2 = Vector2.from_angle(TAU * _place_of(i) / _field_size() - PI * 0.5) * GATHER_DISTANCE
 			_cancel_sit_leap(i)
+			_cancel_obstacle_leap(i)
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
-			var gathered: Vector2 = _inside(_tamer_pos + _offsets[i])
+			var gathered: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i))
 			_place_view(i, gathered)
 			_set_underground(i, false, gathered)
 			_animate(i, data, gathered - _world_positions[i], sim_delta)
 			_world_positions[i] = gathered
 			continue
 		var offset_before: Vector2 = _offsets[i]
+		# Anche nel fotogramma in cui atterra è ancora la mossa a portarlo.
+		var carried: bool = _is_carried(i)
 		if _held[i] == 1:
 			if _dashing[i] == 1:
 				# Scatto: percorre la linea fino in fondo, poi torna libero.
@@ -1003,9 +1039,12 @@ func _process(delta: float) -> void:
 					# Balzo: lo sprite sale e scende ad arco lungo la strada.
 					var total: float = _leap_from[i].distance_to(_dash_target[i])
 					var done: float = 1.0 - _hold_position[i].distance_to(_dash_target[i]) / total if total > 0.0 else 1.0
-					_leap_lift[i] = sin(PI * clampf(done, 0.0, 1.0)) * _leap_height[i]
+					_leap_lift[i] = _arc_lift(i, clampf(done, 0.0, 1.0), 1.0, _leap_height[i])
 				if _hold_position[i].distance_to(_dash_target[i]) <= ARRIVE_DISTANCE:
 					_dashing[i] = 0
+					if _has_obstacles():
+						# Proprio lì: quel poco che manca può essere ancora nell'acqua.
+						_hold_position[i] = _dash_target[i]
 					# Con altre tecniche in coda resta fermo dov'è arrivato.
 					_held[i] = 1 if _queued_count(i) > 0 else 0
 					_leap_height[i] = 0.0
@@ -1032,6 +1071,8 @@ func _process(delta: float) -> void:
 					_held[i] = 1 if _queued_count(i) > 0 else 0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
+		elif _obstacle_leap[i] == 1:
+			pass  # il suo posto l'aspetta finché non atterra
 		elif _emerge_left[i] > 0.0:
 			# Sotto e sopra: lo Spuntone l'ha fatta uscire; resta ferma fuori un
 			# momento, poi torna sotto per spostarsi.
@@ -1066,8 +1107,9 @@ func _process(delta: float) -> void:
 					_update_hop_beside(i, data, sim_delta)
 				MonsterData.Behavior.SIT_BESIDE:
 					_update_sit_beside(i, data, sim_delta)
-		# Il movimento va avanti per conto suo: solo il posto in cui sta è tenuto dentro.
-		var world: Vector2 = _inside(_tamer_pos + _offsets[i])
+		# Il movimento va avanti per conto suo: solo il posto in cui sta è tenuto
+		# dentro, e fuori dagli ostacoli.
+		var world: Vector2 = _shown_place(i, offset_before, carried, sim_delta)
 		_place_view(i, world)
 		_update_underground(i, offset_before, world, sim_delta)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
@@ -1079,6 +1121,7 @@ func _process(delta: float) -> void:
 		_update_base_attack(i, data, world, sim_delta)
 	_update_storms(sim_delta)
 	_update_dirt(sim_delta)
+	_tamer_before = _tamer_pos
 	monster_positions_changed.emit(_world_positions)
 
 
@@ -1177,6 +1220,152 @@ func _apply_shadow(i: int, texture: Texture2D) -> void:
 # Il posto più vicino a p in cui può stare un mostro.
 func _inside(p: Vector2) -> Vector2:
 	return map_shape.nearest_inside(p) if map_shape != null else p
+
+
+# --- Ostacoli della mappa --------------------------------------------------
+
+func _has_obstacles() -> bool:
+	return map_shape != null and not map_shape.obstacles.is_empty()
+
+
+# Se la mappa dice quanto sono alte le rocce (una fatta a mano può non dirlo).
+func _has_roof() -> bool:
+	return map_shape != null and map_shape.cell > 0.0 and map_shape.height_image != null and map_shape.roof_image != null
+
+
+# Il posto più vicino a p in cui può stare chi fluttua, o chi cammina.
+func _free_place(p: Vector2, floats: bool) -> Vector2:
+	return map_shape.nearest_free(p, floats) if _has_obstacles() else p
+
+
+# Se il mostro i è in aria o sotto terra per una mossa (o torna dal domatore con
+# Riposte), o nel balzo di chi sta seduto: gli ostacoli li passa.
+func _is_carried(i: int) -> bool:
+	return _sit_leap[i] == 1 or (_dashing[i] == 1 and _carried_dash[i] == 1)
+
+
+# Dove si vede il mostro i in questo fotogramma: va verso il suo posto da dov'era,
+# scivolando lungo gli ostacoli. Se il posto resta lontano lo raggiunge con un salto.
+func _shown_place(i: int, offset_before: Vector2, carried: bool, sim_delta: float) -> Vector2:
+	var place: Vector2 = _tamer_pos + _offsets[i]
+	if not _has_obstacles() or (carried and _obstacle_leap[i] == 0):
+		return _inside(place)
+	var at: Vector2 = _world_positions[i]
+	var floats: bool = _floats(i)
+	if _obstacle_leap[i] == 0:
+		if map_shape.is_free(at, floats):
+			# Rimasto indietro, recupera alla sua velocità e non di colpo.
+			var reach: float = _tamer_before.distance_to(_tamer_pos) + maxf(offset_before.distance_to(_offsets[i]), _move_speed(i) * sim_delta)
+			at = map_shape.stepped(at, at.move_toward(place, reach), floats)
+			if not _waited_too_long(i, at, sim_delta):
+				return at
+			_start_obstacle_leap(i, at, map_shape.nearest_free(_wanted_place(i), floats))
+		else:
+			# Qui non può più stare: fluttuava sopra l'acqua, o un balzo si è interrotto.
+			_start_obstacle_leap(i, at, map_shape.nearest_free(at, floats))
+	return _advance_obstacle_leap(i, sim_delta)
+
+
+# Il posto in cui il mostro i vorrebbe stare. Chi si muove nel mondo (HOP_BESIDE,
+# SIT_BESIDE) nello scostamento ha solo il prossimo passo; se corre dove è stato
+# chiamato (on_rush_called) il suo posto è lì, come per tutti.
+func _wanted_place(i: int) -> Vector2:
+	if _rush_to.is_finite():
+		return _tamer_pos + _offsets[i]
+	if _behavior(i) == MonsterData.Behavior.HOP_BESIDE or _behavior(i) == MonsterData.Behavior.SIT_BESIDE:
+		return _beside_tamer(i)
+	return _tamer_pos + _offsets[i]
+
+
+# Conta da quanto il mostro i, che si vede in at, è lontano dal suo posto. Vero
+# quando è ora di saltare; mai verso un punto accanto a dov'è già (il posto è
+# oltre il bordo, e più vicino di così non si può stare).
+func _waited_too_long(i: int, at: Vector2, sim_delta: float) -> bool:
+	var place: Vector2 = _wanted_place(i)
+	if _held[i] == 1 or at.distance_to(place) <= config.obstacle_leap_gap:
+		_away_seconds[i] = 0.0
+		return false
+	_away_seconds[i] += sim_delta
+	return _away_seconds[i] >= config.obstacle_leap_wait_seconds \
+			and map_shape.nearest_free(place, _floats(i)).distance_to(at) > config.obstacle_leap_gap
+
+
+func _start_obstacle_leap(i: int, from: Vector2, to: Vector2) -> void:
+	_obstacle_leap[i] = 1
+	_obstacle_leap_from[i] = from
+	_obstacle_leap_to[i] = to
+	_obstacle_leap_done[i] = 0.0
+	_begin_arc(i, from, to, config.obstacle_leap_height)
+	_away_seconds[i] = 0.0
+	# Con una mossa in coda la lancerà da dove atterra.
+	if _held[i] == 1 and _dashing[i] == 0:
+		_hold_position[i] = to
+
+
+# Il salto va avanti, ad arco; restituisce dov'è adesso.
+func _advance_obstacle_leap(i: int, sim_delta: float) -> Vector2:
+	var from: Vector2 = _obstacle_leap_from[i]
+	var to: Vector2 = _obstacle_leap_to[i]
+	var total: float = from.distance_to(to)
+	_obstacle_leap_done[i] += config.obstacle_leap_speed * sim_delta
+	# Una velocità nulla nei dati non lo lascia per aria: atterra subito.
+	if _obstacle_leap_done[i] >= total or config.obstacle_leap_speed <= 0.0:
+		_cancel_obstacle_leap(i)
+		if not _floats(i):
+			monster_stepped.emit(to)
+		return to
+	_leap_lift[i] = _arc_lift(i, _obstacle_leap_done[i], total, config.obstacle_leap_height)
+	return _inside(from.move_toward(to, _obstacle_leap_done[i]))
+
+
+# Finisce il salto (atterrato, a terra, raccolto per l'All-Out, in riserva, parte
+# con una mossa): lo sprite torna a terra. Dove sta lo decide chi chiama.
+func _cancel_obstacle_leap(i: int) -> void:
+	_away_seconds[i] = 0.0
+	if _obstacle_leap[i] == 0:
+		return
+	_obstacle_leap[i] = 0
+	_leap_lift[i] = 0.0
+	# La scia non passa sopra quello che ha saltato.
+	_trail_anchor[i] = Vector2(INF, INF)
+
+
+# L'arco di un balzo del mostro i da from a to, alto height: vale per il salto oltre un
+# ostacolo, per il balzo di chi sta seduto e per quello di una mossa. Si guarda una volta
+# sola, qui, cosa sporge dal terreno sulla strada: se c'è una roccia l'arco sale subito
+# sopra la sua cima e ci resta fin quasi all'arrivo.
+func _begin_arc(i: int, from: Vector2, to: Vector2, height: float) -> void:
+	_arc_peak[i] = 0.0
+	var tallest: float = _tallest_between(from, to)
+	if tallest <= 0.0:
+		return
+	_arc_peak[i] = maxf(height, tallest + config.obstacle_leap_clearance)
+	_arc_rise[i] = minf(config.obstacle_leap_rise / from.distance_to(to), 0.5)
+
+
+# Quanto è alto l'arco del mostro i dopo un tratto run della strada, lunga total.
+func _arc_lift(i: int, run: float, total: float, height: float) -> float:
+	if _arc_peak[i] <= 0.0:
+		return sin(PI * run / total) * height
+	var share: float = run / total
+	return smoothstep(0.0, _arc_rise[i], minf(share, 1.0 - share)) * _arc_peak[i]
+
+
+# Quanto sporge dal terreno, al massimo, la pietra fra due punti (diversi), sulla strada
+# che si vede. Acqua, terreno aperto e mappe senza tetto: niente.
+func _tallest_between(from: Vector2, to: Vector2) -> float:
+	if not _has_roof() or from == to:
+		return 0.0
+	var tallest: float = 0.0
+	for k: int in ceili(from.distance_to(to) / map_shape.cell) + 1:
+		var p: Vector2 = _inside(from.move_toward(to, k * map_shape.cell))
+		tallest = maxf(tallest, map_shape.roof_at(p) - map_shape.height_at(p))
+	return tallest
+
+
+# Da dove il mostro i lancerebbe una mossa: dov'è, o dove sta per atterrare.
+func _standing_at(i: int) -> Vector2:
+	return _obstacle_leap_to[i] if _obstacle_leap[i] == 1 else _world_positions[i]
 
 
 # --- In sella (prova della brughiera) -------------------------------------------
@@ -1280,7 +1469,7 @@ func _update_free_launch(sim_delta: float) -> void:
 		_free_launcher = -1
 		return
 	if _free_age < FREE_LAUNCH_AFTER or not _queue_slots.is_empty() or _launch_timer > 0.0 or _landing_wait > 0.0 or _launch_held \
-			or _held[m] == 1 or _arriving[m] == 1 or _gather_left > 0.0 or m == _ridden or horde == null:
+			or _held[m] == 1 or _arriving[m] == 1 or _gather_left > 0.0 or m == _ridden or _obstacle_leap[m] == 1 or horde == null:
 		return
 	var from: Vector2 = _world_positions[m]
 	var target: Vector2 = horde.nearest_enemy_position(from, FREE_LAUNCH_FAR)
@@ -1311,7 +1500,10 @@ func _reach_of(move: TechniqueData) -> float:
 
 
 # Il mostro cavalcato: dove sta il domatore, col saltello di chi corre.
+# Sugli ostacoli non può finire: cammina il domatore, che ci si ferma contro. Un salto
+# che stava facendo finisce qui.
 func _carry(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_obstacle_leap(i)
 	_offsets[i] = Vector2.ZERO
 	var step: Vector2 = _tamer_pos - _world_positions[i]
 	_place_view(i, _tamer_pos)
@@ -1428,7 +1620,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	_queue_b.append(b)
 	if repeat == 0:
 		_held[monster] = 1
-		_hold_position[monster] = _world_positions[monster]
+		_hold_position[monster] = _standing_at(monster)
 		_cancel_sit_leap(monster)
 	if links_config != null:
 		var place: int = gems.size() - 1
@@ -1607,6 +1799,11 @@ func _emit_upgrades() -> void:
 ## si raccoglie al centro per tanti secondi, poi ognuno torna nella sua zona.
 func on_gather_requested(seconds: float) -> void:
 	_gather_left = seconds
+	if not _has_obstacles():
+		return
+	# Un ostacolo può tenere un mostro lontano dal suo posto: corre da dove si vede.
+	for i: int in _offsets.size():
+		_offsets[i] = _world_positions[i] - _tamer_pos
 
 
 ## Da collegare al segnale run_ended del sistema Run: a run finita non si lancia più.
@@ -1632,12 +1829,14 @@ func on_monster_knocked_out(monster: int) -> void:
 		return
 	_grow_down(monster + 1)
 	_down[monster] = 1
-	_down_at[monster] = _world_positions[monster]
+	# Chi vola cade: a terra sta dove si cammina, così il domatore ci arriva.
+	_down_at[monster] = _free_place(_world_positions[monster], false)
 	_dashing[monster] = 0
 	_leap_height[monster] = 0.0
 	_leap_lift[monster] = 0.0
 	_surface_left[monster] = 0.0
 	_cancel_sit_leap(monster)
+	_cancel_obstacle_leap(monster)
 	_set_underground(monster, false, _down_at[monster])
 	if _lure_left[monster] > 0.0:
 		_end_lure(monster, _world_positions[monster])
@@ -1726,12 +1925,12 @@ func on_tamer_damaged(_amount: int) -> void:
 		return
 	for i: int in monsters.size():
 		var rush: PassiveData = _passive_with(i, PassiveData.Effect.MATERNAL_RUSH)
-		# Non se ha una tecnica in coda, sta già scattando o la squadra è raccolta (All-Out).
-		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1 or _is_down(i):
+		# Non se ha una tecnica in coda, sta già scattando o saltando, o la squadra è raccolta (All-Out).
+		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1 or _is_down(i) or _obstacle_leap[i] == 1:
 			continue
 		_passive_timer[i] = rush.interval
 		var from: Vector2 = _world_positions[i]
-		var to: Vector2 = _nearest_enemy
+		var to: Vector2 = _run_end(i, from, _nearest_enemy)
 		var attack: AttackInfo = AttackInfo.new(rush.damage * _stat_multiplier(i, MonsterData.Stat.POWER), monsters[i].primary_type, false)
 		attack.source = i
 		if from.distance_to(to) > ARRIVE_DISTANCE:
@@ -1892,6 +2091,7 @@ func set_stage(monster: int, stage: int) -> void:
 	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
 	_apply_sprite(monster)
 	_emit_names()
+	_emit_floats()
 	_refresh_monster(monster)
 	# Sotto e sopra: la carica c'è dallo stadio in cui va sotto terra.
 	if data.burrow_charge_max > 0.0:
@@ -2054,6 +2254,7 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
 	for m: int in monsters.size():
 		_refresh_monster(m)
+	_emit_floats()
 	_emit_rescue()
 
 
@@ -2075,6 +2276,7 @@ func _leave_field(monster: int) -> Vector2:
 	_leap_lift[monster] = 0.0
 	_hits_left[monster] = 0
 	_cancel_sit_leap(monster)
+	_cancel_obstacle_leap(monster)
 	if _lure_left[monster] > 0.0:
 		_lure_left[monster] = 0.0
 		lure_changed.emit(monster, false, _lure_center[monster], monsters[monster].lure_radius, 0.0, 0.0, _lure_color(monster))
@@ -2098,6 +2300,8 @@ func _leave_field(monster: int) -> Vector2:
 # Il mostro entra in campo nel punto at, com'era quando ne è uscito (anche a
 # terra), e di lì va al suo posto da solo.
 func _enter_field(monster: int, at: Vector2) -> void:
+	# Chi c'era poteva stare sopra l'acqua, o in volo.
+	at = _free_place(at, _floats(monster) and not _is_down(monster))
 	_world_positions[monster] = at
 	_offsets[monster] = at - _tamer_pos
 	_trail_anchor[monster] = Vector2(INF, INF)
@@ -2193,6 +2397,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	technique_cooldowns_changed.emit(_cooldown_left)
 	passives_changed.emit(_passives)
 	_emit_names()
+	_emit_floats()
 	_emit_base_damages()
 	if data.battery_sparks > 0 or old.battery_sparks > 0:
 		battery_changed.emit(monster, 0, data.battery_sparks)
@@ -2219,7 +2424,7 @@ func _arrive(monster: int, where: Vector2) -> void:
 	_arriving[monster] = 0
 	_arrive_left[monster] = 0.0
 	if where.is_finite():
-		where = _inside(where)
+		where = _free_place(where, _floats(monster))
 		_offsets[monster] = where - _tamer_pos
 		_world_positions[monster] = where
 		if _layout_ready:
@@ -2227,7 +2432,7 @@ func _arrive(monster: int, where: Vector2) -> void:
 	elif _layout_ready:
 		_start_behavior(monster, true)
 		if _behavior(monster) != MonsterData.Behavior.HOP_BESIDE and _behavior(monster) != MonsterData.Behavior.SIT_BESIDE:
-			_world_positions[monster] = _inside(_tamer_pos + _offsets[monster])
+			_world_positions[monster] = _free_place(_tamer_pos + _offsets[monster], _floats(monster))
 	var world: Vector2 = _world_positions[monster]
 	_place_view(monster, world)
 	_views[monster].visible = true
@@ -2496,6 +2701,8 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_emerge_left[monster] = 0.0
 	_formation[monster] = 0
 	_sit_leap[monster] = 0
+	_away_seconds[monster] = 0.0
+	_obstacle_leap[monster] = 0
 	_lure_left[monster] = 0.0
 	_dirt_anchor[monster] = Vector2(INF, INF)
 	_offsets[monster] = Vector2.ZERO
@@ -2681,7 +2888,7 @@ func _update_lure_light(i: int, data: MonsterData, sim_delta: float) -> void:
 	if _check_timer[i] <= 0.0 and data.lure_seconds > 0.0:
 		_check_timer[i] = data.lure_interval
 		_lure_left[i] = data.lure_seconds
-		_lure_center[i] = _inside(_tamer_pos + _offsets[i])
+		_lure_center[i] = _world_positions[i] if _has_obstacles() else _inside(_tamer_pos + _offsets[i])
 		lure_changed.emit(i, true, _lure_center[i], data.lure_radius, data.lure_pull_speed, data.lure_seconds, _lure_color(i))
 
 
@@ -2711,15 +2918,20 @@ func _lure_color(i: int) -> Color:
 	return element.color if element != null else Color.WHITE
 
 
+# HOP_BESIDE e SIT_BESIDE: a guard_distance dal domatore, dalla parte in cui si trova.
+func _beside_tamer(i: int) -> Vector2:
+	var from_tamer: Vector2 = _world_positions[i] - _tamer_pos
+	var side: Vector2 = from_tamer.normalized() if from_tamer.length_squared() > 0.0001 else Vector2.LEFT
+	return _tamer_pos + side * monsters[i].guard_distance
+
+
 # HOP_BESIDE: resta accanto al domatore, a guard_distance dalla parte in cui
 # si trova. Non lo segue in modo continuo: fra un balzo e l'altro sta ferma
 # nel mondo; quando il domatore la lascia indietro di più di hop_slack salta
 # verso il suo posto, un balzo di hop_seconds alla volta con hop_pause di pausa.
 func _update_hop_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 	var world: Vector2 = _world_positions[i]
-	var from_tamer: Vector2 = world - _tamer_pos
-	var side: Vector2 = from_tamer.normalized() if from_tamer.length_squared() > 0.0001 else Vector2.LEFT
-	var spot: Vector2 = _inside(_tamer_pos + side * data.guard_distance)
+	var spot: Vector2 = _free_place(_beside_tamer(i), _floats(i))
 	if _hop_left[i] > 0.0:
 		_hop_left[i] -= sim_delta
 		world = world.move_toward(spot, _move_speed(i) * sim_delta)
@@ -2745,7 +2957,7 @@ func _update_sit_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 		world = world.move_toward(_sit_to[i], speed * sim_delta)
 		var total: float = _sit_from[i].distance_to(_sit_to[i])
 		var done: float = 1.0 - world.distance_to(_sit_to[i]) / total if total > 0.0 else 1.0
-		_leap_lift[i] = sin(PI * clampf(done, 0.0, 1.0)) * data.leap_height
+		_leap_lift[i] = _arc_lift(i, clampf(done, 0.0, 1.0), 1.0, data.leap_height)
 		if world.distance_to(_sit_to[i]) <= ARRIVE_DISTANCE:
 			world = _sit_to[i]
 			_cancel_sit_leap(i)
@@ -2754,13 +2966,12 @@ func _update_sit_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 				monster_stepped.emit(world)
 	else:
 		_check_timer[i] -= sim_delta
-		var from_tamer: Vector2 = world - _tamer_pos
-		var side: Vector2 = from_tamer.normalized() if from_tamer.length_squared() > 0.0001 else Vector2.LEFT
-		var spot: Vector2 = _inside(_tamer_pos + side * data.guard_distance)
+		var spot: Vector2 = _free_place(_beside_tamer(i), _floats(i))
 		if _check_timer[i] <= 0.0 and world.distance_to(spot) > data.hop_slack:
 			_sit_leap[i] = 1
 			_sit_from[i] = world
 			_sit_to[i] = spot
+			_begin_arc(i, world, spot, data.leap_height)
 	_offsets[i] = world - _tamer_pos
 
 
@@ -2797,7 +3008,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if _passive_timer[i] > 0.0 and (_passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null or _passive_with(i, PassiveData.Effect.FORMATION) != null):
 		_passive_timer[i] -= sim_delta
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
-		_update_trail(i, data, origin)
+		if _obstacle_leap[i] == 0:
+			_update_trail(i, data, origin)
 		return
 	_update_hit_series(i, data, origin, sim_delta)
 	_attack_timer[i] -= sim_delta * _haste
@@ -3685,8 +3897,9 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.slot = slot
 		forecast.monster = monster
 		forecast.interval = config.launch_interval
-		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _world_positions[monster]
+		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _standing_at(monster)
 		forecast.opens_eyes = _opens_eyes(monster, move)
+		forecast.floats = _floats(monster)
 		forecast.area = _forecast_area(monster, move, place, charges, ardors)
 		move.forecast = forecast
 		moves.append(move)
@@ -3823,15 +4036,16 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, b, technique.dash_speed)
 		TechniqueData.Effect.LEAP_AND_BURN:
 			# Salta sul centro del cerchio mirato, ad arco.
-			_start_dash(monster, a, technique.dash_speed)
+			_start_dash(monster, a, technique.dash_speed, true)
 			_leap_from[monster] = origin
 			_leap_height[monster] = technique.leap_height
+			_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
 		TechniqueData.Effect.BURROW:
 			# Trivella: va sotto terra fino al centro del cerchio mirato.
-			_start_dash(monster, a, technique.dash_speed)
+			_start_dash(monster, a, technique.dash_speed, true)
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
-			_start_dash(monster, a, technique.dash_speed)
+			_start_dash(monster, a, technique.dash_speed, true)
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
 		TechniqueData.Effect.NEEDLE_STORM:
@@ -3910,9 +4124,12 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_refresh_technique(now)
 
 
-# I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro.
+# I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro,
+# tenuti nella mappa.
 func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
-	return LaunchForecast.launch_points(technique, _hold_position[monster], _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
+	var at: Vector2 = _hold_position[monster]
+	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
+	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
 
 
 # Occhi sulle strisce: se questa mossa (Third Eye) si apre tutto attorno.
@@ -3926,16 +4143,30 @@ static func _moves_monster(technique: TechniqueData) -> bool:
 
 
 # Scatto: il mostro resta "tenuto" ancora un attimo, il tempo di arrivare a
-# target (nel mondo) alla velocità data.
-func _start_dash(monster: int, target: Vector2, speed: float) -> void:
+# target (nel mondo) alla velocità data. Con carried passa sopra o sotto gli
+# ostacoli e atterra dove può stare; se no va dritto, e si ferma contro il primo.
+func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = false) -> void:
 	_cancel_sit_leap(monster)
+	if _obstacle_leap[monster] == 1:
+		_world_positions[monster] = _obstacle_leap_to[monster]
+		_cancel_obstacle_leap(monster)
 	_held[monster] = 1
 	_dashing[monster] = 1
 	_burrow_dash[monster] = 0
 	_formation[monster] = 0
 	_surface_left[monster] = 0.0
-	_dash_target[monster] = target
+	# Un ostacolo poteva tenerlo lontano dal suo posto: corre da dove si vede, se no
+	# lo sprite resta indietro per tutto lo scatto.
+	_offsets[monster] = _hold_position[monster] - _tamer_pos
+	_carried_dash[monster] = 1 if carried else 0
+	_arc_peak[monster] = 0.0
+	_dash_target[monster] = _free_place(target, _floats(monster)) if carried else _run_end(monster, _hold_position[monster], target)
 	_dash_speed[monster] = speed
+
+
+# Dove finisce una corsa dritta del mostro da from a to: contro il primo ostacolo.
+func _run_end(monster: int, from: Vector2, to: Vector2) -> Vector2:
+	return map_shape.reached(from, to, _floats(monster)) if _has_obstacles() else to
 
 
 # In formazione: l'alleato ally ha fatto uno scatto che arriva in arrival. Chi
@@ -3947,7 +4178,7 @@ func _start_formation(ally: int, arrival: Vector2) -> void:
 		return
 	for j: int in monsters.size():
 		var formation: PassiveData = _passive_with(j, PassiveData.Effect.FORMATION)
-		if j == ally or formation == null or _passive_timer[j] > 0.0 or _held[j] == 1:
+		if j == ally or formation == null or _passive_timer[j] > 0.0 or _held[j] == 1 or _obstacle_leap[j] == 1:
 			continue
 		var target: Vector2 = horde.nearest_enemy_position(arrival, formation.radius)
 		if not target.is_finite():
@@ -4339,6 +4570,13 @@ func _emit_names() -> void:
 	monster_sprites_changed.emit(sprites)
 
 
+func _emit_floats() -> void:
+	var floats: PackedByteArray = PackedByteArray()
+	for i: int in monsters.size():
+		floats.append(1 if _floats(i) else 0)
+	monster_floats_changed.emit(floats)
+
+
 func _emit_base_damages() -> void:
 	var damages: PackedFloat32Array = PackedFloat32Array()
 	var powers: PackedFloat32Array = PackedFloat32Array()
@@ -4392,6 +4630,9 @@ func _update_level_labels(delta: float) -> void:
 func _place_all() -> void:
 	for i: int in monsters.size():
 		_start_behavior(i, true)
+		if _has_obstacles():
+			_world_positions[i] = _free_place(_tamer_pos + _offsets[i], _floats(i))
+	_tamer_before = _tamer_pos
 
 
 # Prepara il movimento del mostro i. place = true: lo mette anche al suo posto
@@ -4449,7 +4690,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			if place:
 				_offsets[i] = Vector2(-data.guard_distance, 0.0)
 				# Si muove nel mondo, non insieme al domatore: parte già da qui.
-				_world_positions[i] = _inside(_tamer_pos + _offsets[i])
+				_world_positions[i] = _free_place(_tamer_pos + _offsets[i], _floats(i))
 
 
 # Un punto a un'altezza a caso sul lato sinistro o destro del Campo,
@@ -4526,8 +4767,8 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	var moving: bool = moved / sim_delta > anim_config.move_min_speed
 	_move_blend[i] = move_toward(_move_blend[i], 1.0 if moving else 0.0, sim_delta / anim_config.move_blend_seconds)
 	var blend: float = _move_blend[i]
-	# Chi fluttua e chi è in volo nel balzo da seduto non saltella.
-	if blend <= 0.0 or _floats(i) or _sit_leap[i] == 1:
+	# Chi fluttua e chi è in volo nel balzo da seduto, o sopra un ostacolo, non saltella.
+	if blend <= 0.0 or _floats(i) or _sit_leap[i] == 1 or _obstacle_leap[i] == 1:
 		_hop_phase[i] = 0.0
 	else:
 		var phase: float = _hop_phase[i] + moved / anim_config.hop_length
@@ -4643,9 +4884,14 @@ func _apply_sprite(i: int) -> void:
 
 # Decide se il mostro i è sotto terra in questo frame: durante la Trivella sì;
 # col movimento UNDERGROUND_EDGE, quando si sposta nella sua zona; fermo, o
-# tenuto fermo da una tecnica in coda, no. A gioco fermo resta com'è.
+# tenuto fermo da una tecnica in coda, no; in salto oltre un ostacolo nemmeno. A gioco
+# fermo resta com'è.
 func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_delta: float) -> void:
 	if sim_delta <= 0.0:
+		return
+	if _obstacle_leap[i] == 1:
+		# In aria sopra un ostacolo si vede, ma non è una riemersione: non vale niente.
+		_set_underground(i, false, world, true)
 		return
 	var under: bool = false
 	if _held[i] == 1:
@@ -4672,7 +4918,8 @@ func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_del
 
 # Manda il mostro i sotto terra o lo fa riemergere in world. Sotto terra non si
 # vede (solo la terra smossa). Riemersione: quando esce fa uno Spuntone attorno a sé.
-func _set_underground(i: int, under: bool, world: Vector2) -> void:
+# Con quiet esce e basta: né Spuntone, né un punto per l'obiettivo.
+func _set_underground(i: int, under: bool, world: Vector2, quiet: bool = false) -> void:
 	if under == (_underground[i] == 1):
 		return
 	_underground[i] = 1 if under else 0
@@ -4687,6 +4934,8 @@ func _set_underground(i: int, under: bool, world: Vector2) -> void:
 	if maximum > 0.0 and _burrow_charge_shown[i] != _burrow_charge[i]:
 		_burrow_charge_shown[i] = _burrow_charge[i]
 		burrow_charge_changed.emit(i, _burrow_charge[i], maximum)
+	if quiet:
+		return
 	if maximum > 0.0 and _burrow_charge[i] >= maximum and _burrow_full_counted[i] == 0 and not _run_over:
 		_burrow_full_counted[i] = 1
 		burrow_full_surfaced.emit(i)

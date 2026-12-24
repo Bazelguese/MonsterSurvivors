@@ -959,6 +959,12 @@ func strikes_at_launch() -> bool:
 	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP]
 
 
+## Se al lancio evoca creature nel punto mirato (il combattimento manda
+## summon_requested): una barriera viene prima.
+func summons_at_point() -> bool:
+	return summon_count > 0 and barrier_life <= 0.0
+
+
 ## Fra quanti secondi di gioco arriva il colpo di lancio, partendo da origin
 ## verso target: i salti e gli scavi quando il mostro arriva, gli scoppi a
 ## tempo quando finisce la miccia, gli altri subito (0). Sono i tempi che usa

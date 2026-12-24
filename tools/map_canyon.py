@@ -42,6 +42,11 @@ MAX_FIELD_OBSTACLE = 2.5  # l'ostacolo piu' alto dentro il campo
 MAX_DECOR = 0.4  # la decorazione piu' alta dentro il campo (non ferma nessuno)
 VIEW_CLEARANCE = 1.0  # quanto la camera sta sopra terreno e rocce che ha sotto, almeno
 FORD_WIDTH = 6.0  # quanto deve essere largo un guado, almeno
+# Quanto si tiene lontano chi cammina o fluttua, oltre lo spessore di roccia e acqua: la
+# pietra disegnata sporge dalla forma fino a mezza unita', e un mostro e' largo mezza unita'.
+WALK_ROOM_ROCK = 1.0
+WALK_ROOM_WATER = 0.3
+FORD_WALK_WIDTH = 4.0  # quanto deve restare largo un guado, tolto quello spazio, almeno
 START_CLEARANCE = 8.0  # spazio libero attorno alla partenza
 MIN_OPEN = 0.85  # quanta parte del campo deve restare libera
 SEED = 20261222  # il caso, sempre lo stesso: la mappa non cambia mai
@@ -942,7 +947,8 @@ def build():
 
     return MapBuild(name="canyon", rect=rect, cell=CELL, height=height,
                     obstacles=obstacles, start=START, fords=[GUADO_NORD, GUADO_SUD],
-                    ford_width=ford_width, rock_shapes=shapes, rocks=rocks, props=props,
+                    ford_width=ford_width, rooms={"rock": WALK_ROOM_ROCK, "water": WALK_ROOM_WATER},
+                    rock_shapes=shapes, rocks=rocks, props=props,
                     prop_sheet=sheet, prop_sway=[kind["sway"] for kind in PROP_KINDS],
                     prop_look={**PROP_LOOK, "shade_ceiling": SHADE_CEILING, **FOG},
                     prop_shadow_look={**PROP_SHADOW_LOOK, **FOG}, light=light, mask=mask,
