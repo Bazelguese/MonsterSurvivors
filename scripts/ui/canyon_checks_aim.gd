@@ -234,16 +234,16 @@ static func _aim_from(test: CanyonGameTest, aim: AimPreview, shape: MapShape, pl
 	await _close_focus(test)
 
 
-# Chiudere il Focus fa partire la raffica: finché dura non si riapre. Le mosse confermate a
-# mano mentre si ricaricano la squadra le rifiuta, ma la telecamera le aspetta lo stesso e
-# resta nella raffica, a guardare chi le ha lanciate e non chi mira: la si riporta indietro.
+# Chiudere il Focus fa partire la raffica; la telecamera torna da sola alla vista classica
+# un attimo dopo che è finita, e la si aspetta prima di riaprire il Focus.
 static func _close_focus(test: CanyonGameTest) -> void:
 	await test._key(KEY_SPACE)
 	var limit: float = test._clock + BURST_LIMIT
-	while test._time._burst_lock and test._clock < limit:
+	while (test._time._burst_lock or test._rig.mode() != CameraRig.Mode.CLASSIC) and test._clock < limit:
 		await test._frames(1)
-	test._rig._queued.clear()
-	test._rig._set_mode(CameraRig.Mode.CLASSIC)
+	if test._time._burst_lock or test._rig.mode() != CameraRig.Mode.CLASSIC:
+		test._check("chiuso il Focus la telecamera torna alla vista classica", false, "dopo %.0f secondi: vista %d, raffica %s, in coda %s"
+				% [BURST_LIMIT, test._rig.mode(), test._time._burst_lock, test._squad._queue_slots])
 
 
 # I mostri accanto al domatore, in fila verso il centro del campo: tutti dentro la linea e

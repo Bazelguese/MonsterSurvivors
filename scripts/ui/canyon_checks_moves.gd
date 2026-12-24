@@ -79,10 +79,6 @@ class Burst:
 
 static func run(test: CanyonGameTest) -> void:
 	RenderingServer.render_loop_enabled = false
-	# I controlli della mira possono lasciare la telecamera nella raffica.
-	test._rig._queued.clear()
-	test._rig._set_mode(CameraRig.Mode.CLASSIC)
-	test._rig._snap = true
 	await test._frames(2)
 	var squad: Squad = test._squad
 	var shape: MapShape = squad.map_shape

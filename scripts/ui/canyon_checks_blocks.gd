@@ -48,11 +48,6 @@ class Seen:
 
 static func run(test: CanyonGameTest) -> void:
 	RenderingServer.render_loop_enabled = false
-	# I controlli della mira confermano le mosse a mano, e la telecamera resta nella raffica:
-	# qui serve la vista classica, l'unica che gira col mouse, già ferma al suo posto.
-	test._rig._queued.clear()
-	test._rig._set_mode(CameraRig.Mode.CLASSIC)
-	test._rig._snap = true
 	await test._frames(2)
 	# Il domatore da solo, con la telecamera.
 	var modes: Dictionary[Node, Node.ProcessMode] = {}
