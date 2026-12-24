@@ -4,7 +4,8 @@ extends Node3D
 ## coni, centro per i cerchi), nell'ordine della coda; togliere una tecnica
 ## dalla coda o lanciarla toglie la sua stella. Una conferma che la squadra non
 ## mette in coda non lascia la stella, in qualunque ordine arrivino conferma e
-## coda (2026-12-24). Poi resta a schermo per guardarla.
+## coda (2026-12-24). Se la squadra rinumera le mosse con qualcosa in coda, ogni
+## stella segue la sua mossa. Poi resta a schermo per guardarla.
 ## Scena: scenes/tests/test_focus_constellation.tscn. Con -- --quit si chiude.
 
 @export var constellation: FocusConstellation
@@ -63,6 +64,22 @@ func _ready() -> void:
 	constellation.on_technique_queue_changed(PackedInt32Array([0, 1]))
 	constellation.on_technique_confirmed(1, Vector2(2, -1), Vector2(2, -1))
 	_check("la seconda si aggiunge in fondo, nell'ordine della coda", constellation.shown() == PackedInt32Array([0, 1]) and constellation._stars[1].at == Vector2(2, -1), str(constellation._stars))
+	constellation.on_technique_queue_changed(PackedInt32Array())
+	# La squadra toglie la prima mossa dell'elenco con le altre due in coda: scalano
+	# di posto. La coda coi numeri nuovi arriva prima dell'elenco nuovo, e in mezzo
+	# qualcuno può guardare le stelle.
+	constellation.on_technique_confirmed(1, Vector2(2, -1), Vector2(2, -1))
+	constellation.on_technique_confirmed(2, Vector2(1, 1), Vector2(3, 2))
+	constellation.on_technique_queue_changed(PackedInt32Array([1, 2]))
+	_check("due mosse in coda, ai posti 1 e 2", constellation.shown() == PackedInt32Array([1, 2]), str(constellation.shown()))
+	constellation.on_technique_queue_changed(PackedInt32Array([0, 1]))
+	constellation.shown()
+	var fewer: Array[TechniqueData] = [circle, cone]
+	var fewer_owners: Array[MonsterData] = [null, null]
+	constellation.on_techniques_ready(fewer, fewer_owners, PackedInt32Array([0, 1]))
+	_check("rinumerate le mosse, le stelle ci sono ancora, coi posti nuovi", constellation.shown() == PackedInt32Array([0, 1]), str(constellation.shown()))
+	_check("e ognuna è rimasta nel punto della sua mossa", constellation._stars.size() == 2 and constellation._stars[0].at == Vector2(2, -1) and constellation._stars[1].at == Vector2(3, 2), str(constellation._stars.map(func(star: Dictionary) -> Vector2: return star.at)))
+	constellation.on_techniques_ready(techniques, owners, PackedInt32Array([0, 0, 1]))
 	constellation.on_technique_queue_changed(PackedInt32Array())
 	print("Controlli: %d, sbagliati: %d" % [_checks, _failures.size()])
 	for failure: String in _failures:

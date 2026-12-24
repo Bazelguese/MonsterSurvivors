@@ -11,17 +11,21 @@ extends LinkFocusTest
 ## stella della costellazione e l'area a terra della mira si devono vedere solo
 ## per le mosse che la squadra ha davvero in coda, e cambiando le mosse subito
 ## dopo una conferma rifiutata non deve comparire nessun errore di script.
+## E quando la squadra rinumera le mosse con qualcosa in coda (una mossa tolta
+## a un mostro che viene prima nell'elenco), stella, area a terra e punti
+## della telecamera devono restare quelli della mossa in coda, nel suo punto:
+## nel Focus (renumber) e a raffica cominciata (renumber_burst).
 ## Opzioni, dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --only=<caso>      un caso solo: normal, resurfacing, cooldown, tail, moves,
-##                      lost, down
+##                      renumber, renumber_burst, lost, down
 ##   --shots=<cartella> con --quit-at-end: per ogni caso una foto col Focus aperto
 ##                      dopo la conferma e una a telecamera tornata (serve uno
 ##                      schermo, anche finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Va lanciata con --fixed-fps 60. Senza opzioni si gioca come sempre.
 
-## "moves" sta prima di "lost" e "down", che lasciano a terra il lemure e il furetto.
-const CASES: PackedStringArray = ["normal", "resurfacing", "cooldown", "tail", "moves", "lost", "down"]
+## "lost" e "down" stanno in fondo: lasciano a terra il lemure e il furetto.
+const CASES: PackedStringArray = ["normal", "resurfacing", "cooldown", "tail", "moves", "renumber", "renumber_burst", "lost", "down"]
 const MOLE: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const BOULDER_TOSS: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 ## I posti in squadra coi tasti FOUR_KEYS: furetto, medusa, talpa, lemure.
@@ -108,8 +112,9 @@ func _run() -> void:
 		if not active:
 			_closed_at = _real)
 	_time.config.focus_max = 1000.0
-	# Le mosse si danno qui; le cambia solo il caso "moves", apposta: toglie alla
-	# talpa Boulder Toss, che ai casi dopo non serve.
+	# Le mosse si danno qui; le cambiano solo "moves", apposta (toglie alla talpa
+	# Boulder Toss, che ai casi dopo non serve), e i due "renumber", che le
+	# ridanno uguali per farle scalare di posto.
 	_give(FERRET, [FLARE])
 	_give(MOLE_PLACE, [UNDERMINE, BOULDER_TOSS])
 	_give(LEMUR, [SKYBOLT])
@@ -226,6 +231,64 @@ func _case_moves() -> void:
 	await _outcome("le mosse cambiate dopo una conferma rifiutata")
 
 
+# Nel Focus, con una mossa in coda, la squadra rinumera le mosse: la mossa resta in
+# coda con un altro numero, e deve tenere la stella, l'area a terra e i punti della
+# telecamera, nel punto mirato.
+func _case_renumber() -> void:
+	await _calm()
+	_skybolt_last()
+	await _press_focus()
+	await _aim_at(SKYBOLT, _at(-4.0))
+	_click()
+	await _frames(2)
+	var before: PackedInt32Array = _squad._queue_slots.duplicate()
+	var aimed: Vector2 = _squad._queue_a[0] if _squad._queue_a.size() == 1 else Vector2.INF
+	_renumber()
+	await _frames(3)
+	var after: PackedInt32Array = _squad._queue_slots
+	var still: bool = after.size() == 1 and _squad._techniques[after[0]] == _live(SKYBOLT) and _squad._queue_a[0] == aimed
+	_check(before.size() == 1 and still and after[0] != before[0] and _time.focus_active, "le mosse rinumerate nel Focus: la mossa resta in coda, con un altro numero e lo stesso punto", "coda %s → %s, %s" % [before, after, _state()])
+	_check(_only_queue_shown() and _all_at(aimed), "le mosse rinumerate nel Focus: stella, area a terra e punti della telecamera restano i suoi, nel punto mirato", "punto %s, %s" % [aimed, _places()])
+	await _snap("focus")
+	await _close()
+	var launched: bool = await _within(func() -> bool: return _launches.size() == 1, WAIT_SECONDS)
+	await _outcome("le mosse rinumerate nel Focus", launched and _modes.has(CameraRig.Mode.BURST))
+
+
+# La stessa cosa a raffica cominciata: due mosse in coda, parte la prima, e prima
+# che parta la seconda la squadra rinumera. La seconda tiene stella e area finché
+# non parte, e la telecamera segue anche lei.
+func _case_renumber_burst() -> void:
+	await _calm()
+	_skybolt_last()
+	await _press_focus()
+	await _aim_at(FLARE, _at(4.0))
+	_click()
+	await _frames(2)
+	await _aim_at(SKYBOLT, _at(-4.0))
+	_click()
+	await _frames(2)
+	var queued: bool = _squad._queue_slots.size() == 2
+	await _close()
+	var first: bool = await _within(func() -> bool: return _launches.size() == 1, WAIT_SECONDS)
+	var followed: int = _rig._launched
+	var before: PackedInt32Array = _squad._queue_slots.duplicate()
+	var aimed: Vector2 = _squad._queue_a[0] if _squad._queue_a.size() == 1 else Vector2.INF
+	_renumber()
+	await _frames(2)
+	var after: PackedInt32Array = _squad._queue_slots
+	var still: bool = after.size() == 1 and _squad._techniques[after[0]] == _live(SKYBOLT) and _squad._queue_a[0] == aimed
+	_check(queued and first and before.size() == 1 and still and after[0] != before[0], "le mosse rinumerate nella raffica: la seconda mossa resta in coda, con un altro numero e lo stesso punto", "coda %s → %s, %s" % [before, after, _state()])
+	var stars: PackedInt32Array = _constellation.shown()
+	var areas: Array = _aim.queued_areas().keys()
+	_check(stars == after and areas == Array(after), "le mosse rinumerate nella raffica: la seconda tiene la stella e l'area a terra finché non parte", _state())
+	var second: bool = await _within(func() -> bool: return _launches.size() == 2, WAIT_SECONDS)
+	await _frames(2)
+	var both: bool = followed == 1 and _rig._launched == 2
+	print("  colpi seguiti dalla telecamera: %d dopo il primo, %d dopo il secondo" % [followed, _rig._launched])
+	await _outcome("le mosse rinumerate nella raffica", second and both)
+
+
 # L'unica mossa in coda si perde prima di partire: il suo mostro va a terra.
 func _case_lost() -> void:
 	await _calm()
@@ -292,10 +355,41 @@ func _outcome(title: String, also: bool = true) -> void:
 # mira si vedono se la squadra l'ha in coda, e solo allora: né di più né di meno.
 func _only_queue_shown() -> bool:
 	var queue: Array = Array(_squad._queue_slots)
-	var areas: Array = _aim._queued.keys()
+	var areas: Array = _aim.queued_areas().keys()
 	queue.sort()
 	areas.sort()
 	return _constellation.shown() == _squad._queue_slots and areas == queue
+
+
+# Mette Skybolt in fondo all'elenco delle mosse (la squadra toglie le mosse che si
+# ridanno a un mostro e le rimette in fondo): così la talpa viene prima di lei.
+func _skybolt_last() -> void:
+	_give(LEMUR, [SKYBOLT])
+
+
+# Fa scalare di posto le mosse che vengono dopo quelle della talpa: gliele ridà uguali.
+func _renumber() -> void:
+	var again: Array[TechniqueData] = []
+	for move: TechniqueData in [UNDERMINE, BOULDER_TOSS]:
+		if _slot(move) != -1:
+			again.append(move)
+	_give(MOLE_PLACE, again)
+
+
+# La stella, l'area a terra e i punti della telecamera della prima mossa in coda
+# sono nel punto mirato.
+func _all_at(aimed: Vector2) -> bool:
+	if _squad._queue_slots.is_empty() or _constellation._stars.is_empty():
+		return false
+	var slot: int = _squad._queue_slots[0]
+	var area: Array = _aim.queued_areas().get(slot, [])
+	var points: PackedVector2Array = _rig.queued_points().get(slot, PackedVector2Array())
+	return _constellation._stars[0].at == aimed and area.size() == 2 and area[0] == aimed and points.size() > 0 and points[0] == aimed
+
+
+# Dove stanno stella, area e punti, da scrivere accanto al controllo.
+func _places() -> String:
+	return "stelle %s, aree %s, punti della telecamera %s, %s" % [_constellation._stars.map(func(star: Dictionary) -> Vector2: return star.at), _aim.queued_areas(), _rig.queued_points(), _state()]
 
 
 # Il controllo di cosa si vede, col Focus ancora aperto; poi la foto, se chiesta.
@@ -312,7 +406,7 @@ func _snap(moment: String) -> void:
 
 # Lo stato di chi c'entra, da scrivere accanto a un controllo.
 func _state() -> String:
-	return "camera %d, punti ricordati %s, coda %s, burst_lock %s, scena %s, stelle %s, aree della mira %s" % [_rig.mode(), _rig._queued.keys(), _squad._queue_slots, _time._burst_lock, _time._scene, _constellation.shown(), _aim._queued.keys()]
+	return "camera %d, punti ricordati %s, coda %s, burst_lock %s, scena %s, stelle %s, aree della mira %s" % [_rig.mode(), _rig.queued_points().keys(), _squad._queue_slots, _time._burst_lock, _time._scene, _constellation.shown(), _aim.queued_areas().keys()]
 
 
 # Aspetta che il gioco sia fermo e pronto per un caso nuovo: niente raffica, niente
