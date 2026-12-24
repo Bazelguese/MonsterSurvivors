@@ -35,6 +35,7 @@ terrain = ExtResource("canyon")
 
 [node name="Pickups" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="AimPreview" parent="."]
 terrain = ExtResource("canyon")
@@ -91,12 +92,16 @@ terrain = ExtResource("canyon")
 
 [node name="Summons" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("canyon")
 
 [node name="LinkView" parent="."]
 terrain = ExtResource("canyon")
+
+[node name="CombatSystem" parent="."]
+map_shape = ExtResource("shape")
 
 [node name="SquadSelect" parent="."]
 canyon_game_scene = ""

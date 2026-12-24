@@ -191,6 +191,8 @@ const GRAB_TRACK_RADIUS: float = 0.5
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
 @export var horde: Horde
+## La mappa: trappole ed esche vanno su un punto libero (vuoto = dove capita, come sempre).
+@export var map_shape: MapShape
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -1510,13 +1512,21 @@ static func trap_spots(technique: TechniqueData, origin: Vector2, a: Vector2) ->
 	return spots
 
 
-# Posa una trappola della tecnica technique in center, col colpo attack. Una
-# tagliola: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
+# Dove si posa davvero una cosa che va raggiunta a piedi: il punto libero più
+# vicino della mappa (senza mappa, il punto stesso).
+func _free_spot(at: Vector2) -> Vector2:
+	return map_shape.nearest_free(at, false) if map_shape != null else at
+
+
+# Posa una trappola della tecnica technique in center (o nel punto libero più
+# vicino), col colpo attack. Una tagliola: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
 # sposta) per il suo stordimento. Una che scoppia (burst_radius, Puffball):
 # colpisce tutti quelli attorno, senza afferrare nessuno. Oltre il massimo
 # della tecnica sparisce la più vecchia. scale: di quanto era cresciuta la
 # mossa al lancio (colpi legati), per lo scoppio che arriva dopo.
 func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo, respawned: bool = false, scale: float = 1.0) -> void:
+	# Prima di tutto il resto: la trappola si disegna e si toglie per il suo punto.
+	center = _free_spot(center)
 	if technique.burst_radius <= 0.0:
 		attack.single_target = true
 		attack.stun_seconds = technique.stun_seconds
@@ -2482,7 +2492,7 @@ func _grow_trap(trap: Array) -> void:
 func _start_lures(technique: TechniqueData, attack: AttackInfo, origin: Vector2, a: Vector2) -> void:
 	var finale: AttackInfo = _state_only(attack) if technique.finale_state_radius > 0.0 else null
 	for point: Vector2 in technique.strike_points(origin, a, technique.radius):
-		_lures.append([point, technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color])
+		_lures.append([_free_spot(point), technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color])
 	_update_trap_lures()
 
 

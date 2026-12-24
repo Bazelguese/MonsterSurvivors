@@ -42,6 +42,8 @@ const SHADOW_STRIDE: int = 12
 const NO_ENEMY: Vector2 = Vector2(INF, INF)
 ## Un passo minimo di corsa sotto il quale la creatura non si gira.
 const TURN_MIN_STEP: float = 0.0005
+## Contro un ostacolo: se di un passo ne resta meno di questa parte, è ferma.
+const STOPPED_SHARE: float = 0.05
 
 @export var config: SummonsConfig
 ## Per l'inclinazione di partenza della camera (poi arriva da tilt_changed).
@@ -50,6 +52,9 @@ const TURN_MIN_STEP: float = 0.0005
 @export var shade_config: SpriteShadeConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## La mappa: le creature nascono su un punto libero e camminano fermandosi contro gli
+## ostacoli e scivolandoci lungo (vuoto = dove capita, come sempre).
+@export var map_shape: MapShape
 ## Per le funzioni di domanda (nearest_enemy_position, hit_first_enemy).
 @export var horde: Horde
 
@@ -311,8 +316,17 @@ func _update_creatures(sim_delta: float) -> void:
 		var moved: Vector2 = Vector2.ZERO
 		if distance > stop:
 			moved = to_goal / distance * minf(group.speed * sim_delta, distance - stop)
-			_pos[i] += moved
-			_hop[i] = fposmod(_hop[i] + sim_delta * config.hop_hz, 1.0)
+			var stopped: bool = false
+			if map_shape == null:
+				_pos[i] += moved
+			else:
+				# Cammina: acqua e rocce la fermano, e ci scivola lungo.
+				var wanted: float = moved.length()
+				var at: Vector2 = map_shape.stepped(_pos[i], _pos[i] + moved, false)
+				moved = at - _pos[i]
+				_pos[i] = at
+				stopped = moved.length() < wanted * STOPPED_SHARE
+			_hop[i] = 0.0 if stopped else fposmod(_hop[i] + sim_delta * config.hop_hz, 1.0)
 		else:
 			_hop[i] = 0.0
 		# Si gira verso dove corre (o verso la preda, da ferma).
@@ -364,8 +378,10 @@ func _bite(i: int, group: SummonGroup) -> bool:
 
 # Le creature non si ammucchiano: due troppo vicine della stessa evocazione
 # si scostano a metà per una (quelle di evocazioni diverse possono passarsi
-# sopra: costa meno, e non si vede quasi mai).
+# sopra: costa meno, e non si vede quasi mai). Con una mappa la spinta è un
+# passo come gli altri: finisce su un punto libero, mai oltre l'acqua.
 func _separate() -> void:
+	var before: PackedVector2Array = _pos.duplicate() if map_shape != null else PackedVector2Array()
 	var members: Dictionary = {}
 	for i: int in _pos.size():
 		if _gone[i] >= 0.0:
@@ -389,13 +405,18 @@ func _separate() -> void:
 				var push: Vector2 = (d / dist if dist > 0.0001 else Vector2.from_angle(float(i * 7 + j))) * (apart - dist) * 0.5
 				_pos[i] -= push
 				_pos[j] += push
+	for i: int in before.size():
+		if _pos[i] != before[i]:
+			_pos[i] = map_shape.stepped(before[i], _pos[i], false)
 
 
-# Una creatura nuova dell'evocazione group in at; a riposo sta in spot
-# (rispetto al centro della caccia).
+# Una creatura nuova dell'evocazione group in at (o nel punto libero più
+# vicino); a riposo sta in spot (rispetto al centro della caccia).
 func _spawn(group: SummonGroup, at: Vector2, spot: Vector2) -> void:
 	if _count_of(group.sprite) >= config.capacity:
 		return
+	if map_shape != null:
+		at = map_shape.nearest_free(at, false)
 	var i: int = _pos.size()
 	_group.append(group)
 	_pos.append(at)
