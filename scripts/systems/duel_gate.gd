@@ -70,6 +70,7 @@ var _relics: Array[RelicData] = []
 var _relic_mark: TypeData
 var _freed: int = 0
 var _pack: int = 0
+var _all_out_gift: bool = false
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
@@ -216,6 +217,12 @@ func on_pack_changed(count: int) -> void:
 	_pack = count
 
 
+## Da collegare al segnale all_out_gifted degli eventi (mappa delle zone): il duello
+## comincia con l'All-Out pieno.
+func on_all_out_gifted() -> void:
+	_all_out_gift = true
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -268,7 +275,8 @@ func snapshot() -> DuelSetup:
 	setup.tamer_max_hp = _tamer_max_hp
 	setup.focus = _focus
 	setup.focus_bonus = _focus_bonus
-	setup.all_out_charge = _charge
+	# Troppa: il duello la riporta al suo massimo.
+	setup.all_out_charge = INF if _all_out_gift else _charge
 	setup.tamer_class = _tamer_class
 	setup.boss_life_multiplier = _boss_life
 	setup.boss_damage_multiplier = _boss_damage

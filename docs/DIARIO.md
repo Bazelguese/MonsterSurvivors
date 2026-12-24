@@ -4417,6 +4417,25 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: `test_zones_squad` nuova (28, 29 e 27 controlli con le tre classi, più le foto); rilanciati tutti i gruppi della brughiera, il viaggio, riserva, patto, scelta della squadra, classi e le prove del duello che usano questi numeri.
 - Aperto: il giudizio di Davide; i bonus nuovi delle tre classi (ci pensa lui, poi Claude porta proposte); gli fps sul suo PC.
 
+## 2026-12-24 — La brughiera, prova 2, pezzo 8 (C8): gli ostacoli Rovi e Rupe
+
+- Chiesto da Davide ("Unisci e continua"); il progetto era già approvato ("Sì, così reggono"). Ogni roccaforte ha dentro un ostacolo: Rovi (Fuoco o Natura) o Rupe (Terra o Metallo). Lo rompe la mossa giusta nel Focus, oppure E da vicino con un mostro della riserva. L'arena cambia aspetto e i nemici normali perdono il 25% di vita. Con tutti e due gli elementi entro 8 secondi scatta la loro reazione.
+- Si legge cosa serve: sopra l'ostacolo, sulla mappa grande, nella scelta della squadra, nelle offerte e nel patto.
+- **Misurato: il 25% si sente poco.** Dodici coppie di partite automatiche: 69 secondi senza ostacolo, 68 con l'ostacolo rotto subito. Col 40% 67 contro 61, col 50% 67 contro 59 (otto coppie). Tabella in `docs/PIANO_OSTACOLI.md`, sezione 9. **Deciso da Davide, viste le misure: resta il 25%.**
+- Scelte di Claude, da confermare: tre ostacoli di un tipo e due dell'altro; gli 8 secondi della coppia; chi è a terra non rompe niente (stessa sezione).
+- **Prove**: gruppo nuovo `obstacles` (36) e foto 50-55; rilanciati tutti i gruppi della brughiera, il viaggio, squadra offerta (30, 31, 29), patto (31) e scelta della squadra (25).
+- Aperto: il giudizio di Davide; gli fps sul suo PC. Poi gli altri eventi.
+
+## 2026-12-24 — La brughiera, prova 2, pezzo 9 (C9): gli altri cinque eventi
+
+- Chiesto da Davide ("Unisci e continua"); il progetto era già approvato ("Sì, approvo gli eventi"). Nuovi: **Il viandante** e **Filone aperto** (dai 5:00), **I ladri** e **Assalto** (dai 10:00), **Luna rossa** (dai 15:00). Con quelli di prima sono otto: ne esce uno per atto, mescolati dal codice della partita.
+- Il viandante ha un disegno suo; il cimelio rubato diventa grigio sulla mappa; con la luna rossa lo schermo si tinge di rosso.
+- F10 li fa arrivare uno dopo l'altro, e se uno non può uscire dice perché (i ladri vogliono almeno un cimelio).
+- **Misurato con la partita automatica** (evento anticipato ai 2 minuti): riescono tutti. Il filone rende circa due livelli su tre. Assalto e Luna rossa erano troppo facili (120 e 100 battuti in 15-35 secondi): portati a 200, che si fanno in 20-35 secondi. I ladri si riprendono in 2-4 secondi dal furto, se la squadra è vicina.
+- Scelte di Claude, da confermare: tutte in `docs/PIANO_EVENTI.md`, sezione 3, sotto le tabelle. La più grossa: la grande carica non c'è in ogni partita, circa una su due.
+- **Prove**: gruppi nuovi `events_trader` (14), `events_gusher` (10), `events_thieves` (16), `events_assault` (14), `events_moon` (14) e foto 56-60; rilanciati tutti i gruppi della brughiera, squadra offerta, carte, gemme, classi, livelli dei mostri, cimeli nel duello e passaggio al duello.
+- Aperto: il giudizio di Davide; gli fps sul suo PC. Poi le tre vene che mancano (guscio, collera, sonno).
+
 ## 2026-12-24 — Canyon, K3a: unito il ramo principale una seconda volta
 
 - **Unito il ramo principale di oggi** (brughiera dal gigante alla squadra offerta, Focus con le mosse rifiutate o rinumerate, i due spicchi dell'HUD). I due lavori si incontravano in tre punti. *La mira* (`aim_preview.gd`): ricorda le aree per tecnica e tiene solo quelle che la squadra ha davvero in coda; da quelle, in ordine, sa da dove partirà la seconda mossa dello stesso mostro. Una mira che non può colpire nessuno si rifiuta prima di segnare qualsiasi cosa. *Il domatore* (`tamer.gd`): il cerchio della tana del gigante lo tiene dentro, ma mai dentro una roccia. *I controlli della mira*: lo stesso difetto era stato corretto due volte, ne resta una.

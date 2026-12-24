@@ -57,12 +57,16 @@ void fragment() {
 	vec3 low = mix(leaf_low, free_low, f.x);
 	vec3 high = mix(leaf_high, free_high, f.x);
 	vec3 leaf = mix(low, high, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint);
+	vec2 g = changed(feet) * (1.0 - f.x);
+	leaf = mix(leaf, mix(arena_dark, arena_light * 1.15, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint), g.x * 0.9);
 	vec3 bud = mix(flower, free_flower, f.x) * (0.45 + 0.6 * s.r);
+	bud = mix(bud, arena_glow * (0.4 + 0.6 * s.r), g.x);
 	vec3 c = mix(leaf, bud, step(0.5, s.g));
 	if (scattered < 0.5 && kind > 5.5 && kind < 6.5) { c = mix(vec3(0.16, 0.12, 0.13), cloth, step(0.5, s.g)) * (0.5 + 0.7 * s.r); }
 	c = mix(ink, c, smoothstep(0.15, 0.32, s.r));
 	c *= sky_light(feet, f.x);
 	c += (free_flower * 0.6 + 0.2) * f.y * 0.8;
+	c += arena_glow * g.y * 0.8;
 	c += flower * lit * (0.35 + 1.1 * step(0.55, vnoise(suv * vec2(16.0, 26.0) + floor(clock * 14.0) * 3.7)));
 	ALBEDO = aired(c, length(VERTEX), feet);
 	ALPHA = s.a;

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ZonesGroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rovi sani"
+sentence = "Pungono e rallentano i nemici"
+pattern = 1
+slow = 0.2
+sting = 0.25
+soil_dark = Color(0.13, 0.25, 0.13, 1)
+soil_light = Color(0.27, 0.45, 0.2, 1)
+glow = Color(0.75, 0.95, 0.4, 1)
+part_dark = Color(0.09, 0.2, 0.1, 1)
+part_mid = Color(0.2, 0.42, 0.19, 1)
+part_light = Color(0.48, 0.7, 0.3, 1)
+part_glow = 0.0
+part_size = 1.0

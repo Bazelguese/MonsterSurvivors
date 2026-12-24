@@ -95,6 +95,7 @@ var _scene: bool = false  # una scena da guardare è in corso: le carte aspettan
 var _offer: Array[CardData] = []
 var _rerolls_left: int = 0
 var _run_over: bool = false
+var _xp_scale: float = 1.0
 # La squadra, uno per slot, e gli elementi che ci sono.
 var _squad: Array[MonsterData] = []
 # Le mosse che ogni slot ha nei suoi posti (i file): i potenziamenti sono per
@@ -327,7 +328,12 @@ func on_enemies_defeated(total: int) -> void:
 	var gained: int = total - _defeated_seen
 	_defeated_seen = total
 	if gained > 0 and not _run_over:
-		_gain(gained * config.xp_per_enemy)
+		_gain(gained * config.xp_per_enemy * _xp_scale)
+
+
+## Da collegare al segnale xp_scaled degli eventi (mappa delle zone).
+func on_xp_scaled(factor: float) -> void:
+	_xp_scale = factor
 
 
 ## Da collegare al segnale card_picked della schermata delle carte.

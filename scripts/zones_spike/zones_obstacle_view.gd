@@ -1,0 +1,328 @@
+class_name ZonesObstacleView
+extends Node3D
+## Gli ostacoli della corruzione da vedere (prova sulla brughiera, C8): il groviglio di
+## rovi coi suoi cespugli sparsi in tutta l'arena, e la rupe inclinata sul bordo. Rotti,
+## crollano, e l'onda del terreno nuovo cambia i pezzi sparsi (il terreno lo colora
+## ZonesMoor). Anche il mostro che esce dalla riserva e torna. Solo disegno.
+
+@export var config: ZonesConfig
+@export var terrain: TerrainData
+@export var body_material: ShaderMaterial
+@export var light_material: ShaderMaterial
+@export var rock_shapes: Array[Mesh] = []
+@export var shard_shapes: Array[Mesh] = []
+
+## I pezzi sparsi: quanti, e quanto stanno lontani da ostacolo, premio e bordo.
+const PARTS: int = 26
+const PART_KEEP: float = 3.6
+const PART_EDGE: float = 1.5
+const TUFT_SIZE: Vector2 = Vector2(0.75, 1.15)
+const RUBBLE_SIZE: Vector2 = Vector2(0.28, 0.55)
+const SHARD_SIZE: Vector2 = Vector2(0.45, 0.85)
+## La rupe, un masso per riga: dove (a destra, in su, in fondo), misura, quanto pende.
+const CLIFF: Array[Array] = [
+	[Vector3(-0.9, 0.4, 0.3), Vector3(1.5, 1.5, 1.4), 0.1], [Vector3(1.0, 0.3, 0.5), Vector3(1.4, 1.2, 1.3), -0.15], [Vector3(0.0, 1.4, -0.2), Vector3(1.4, 1.6, 1.3), 0.3],
+	[Vector3(-0.9, 2.9, -0.3), Vector3(1.25, 1.35, 1.15), 0.5], [Vector3(-2.0, 4.1, -0.2), Vector3(1.0, 1.0, 1.0), 0.75], [Vector3(1.9, 0.1, -0.6), Vector3(0.8, 0.8, 0.8), -0.3]]
+const FALL_SECONDS: float = 0.7
+## Quanto resta alto il groviglio bruciato, e dove finiscono i massi crollati.
+const BURNT_HEIGHT: float = 0.4
+const FALL_FAR: float = 3.4
+const FADE_SECONDS: float = 1.6
+const TUBE_SIDES: int = 5
+const TUBE_STEPS: int = 8
+const BEAM_HEIGHT: float = 8.0
+const BEAM_STRENGTH: float = 0.5
+const HELPER_SIZE: float = 1.9
+const HELPER_HEIGHT: float = 2.6
+const HELPER_STAY: float = 0.15
+
+
+class Site:
+	var place: StrongholdData
+	var body: Node3D
+	var pieces: Array[MeshInstance3D] = []
+	var stands: Array[Transform3D] = []
+	var falls: Array[Transform3D] = []
+	var body_paint: ShaderMaterial
+	var parts: MultiMeshInstance3D
+	var parts_paint: ShaderMaterial
+	var beam: MeshInstance3D
+	var state: int = ZonesObstacles.State.STANDING
+	# Fin dove è arrivata l'onda, quanto è crollato (0-1), quanto resta (0-1).
+	var reach: float = 0.0
+	var fallen: float = 0.0
+	var left: float = 1.0
+
+
+var _sites: Array[Site] = []
+var _clock: float = 0.0
+var _sim_speed: float = 1.0
+var _view: Basis = Basis.IDENTITY
+var _tilt: float = 45.0
+var _turn: float = 0.0
+var _knot: ArrayMesh
+var _tuft: ArrayMesh
+# Il mostro uscito dalla riserva: da dove, dove, quanto ci mette, quanto è passato.
+var _helper: Sprite3D
+var _from: Vector2 = Vector2.ZERO
+var _to: Vector2 = Vector2.ZERO
+var _helper_seconds: float = 1.0
+var _helper_time: float = 1000.0
+
+
+func _ready() -> void:
+	_helper = Sprite3D.new()
+	_helper.visible = false
+	_helper.shaded = false
+	_helper.offset = Vector2(0.0, 0.0)
+	add_child(_helper)
+	_tell_view()
+
+
+# --- Collegamenti -----------------------------------------------------------------------
+
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	config = drawn
+	for site: Site in _sites:
+		site.body.queue_free()
+		site.parts.queue_free()
+		site.beam.queue_free()
+	_sites.clear()
+	for place: StrongholdData in config.strongholds:
+		if place.obstacle != null:
+			_build(place)
+
+
+func on_states_changed(states: PackedByteArray, _keys: PackedByteArray) -> void:
+	for site: Site in _sites:
+		site.state = states[config.strongholds.find(site.place)]
+
+
+func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
+	for site: Site in _sites:
+		if site.place != config.strongholds[index]:
+			continue
+		site.reach = 0.01
+		if ground.pattern == ZonesGroundData.Pattern.SHARDS:
+			_shape_parts(site, shard_shapes, SHARD_SIZE)
+		for paint: ShaderMaterial in [site.body_paint, site.parts_paint]:
+			paint.set_shader_parameter(&"after_dark", ground.part_dark)
+			paint.set_shader_parameter(&"after_mid", ground.part_mid)
+			paint.set_shader_parameter(&"after_light", ground.part_light)
+			paint.set_shader_parameter(&"after_tint", ground.glow)
+			paint.set_shader_parameter(&"lit", Vector2(1.0, ground.part_glow))
+		site.parts_paint.set_shader_parameter(&"sizes", Vector2(1.0 if site.place.obstacle.kind == ZonesObstacleData.Kind.BRAMBLES else 0.0, ground.part_size))
+		if ground.pattern == ZonesGroundData.Pattern.THORNS:
+			site.falls = site.stands  # i rovi guariti restano in piedi
+
+
+func on_helper_called(picture: Texture2D, from: Vector2, at: Vector2, seconds: float) -> void:
+	_helper.texture = picture
+	_helper.pixel_size = HELPER_SIZE / picture.get_height()
+	_from = from
+	_to = at
+	_helper_seconds = seconds
+	_helper_time = 0.0
+
+
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+func on_tilt_changed(tilt_degrees: float) -> void:
+	_tilt = tilt_degrees
+	_tell_view()
+
+
+func on_turn_changed(turn_degrees: float) -> void:
+	_turn = turn_degrees
+	_tell_view()
+
+
+## Per le prove: quanto è crollato, fin dove è arrivata l'onda, quanto resta.
+func look_of(index: int) -> Vector3:
+	return Vector3(_sites[index].fallen, _sites[index].reach, _sites[index].left)
+
+
+func _tell_view() -> void:
+	_view = CameraConfig.sprite_basis(_tilt, _turn)
+	if _helper != null:
+		_helper.basis = _view
+
+
+# --- Ogni fotogramma ----------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var sim_delta: float = delta * _sim_speed
+	_clock += sim_delta
+	for site: Site in _sites:
+		if site.reach > 0.0:
+			site.reach = ZonesMoor.grown(site.reach, delta)
+			site.fallen = minf(site.fallen + sim_delta / FALL_SECONDS, 1.0)
+		if site.state == ZonesObstacles.State.GONE:
+			site.left = maxf(site.left - sim_delta / FADE_SECONDS, 0.0)
+		site.body.visible = site.left > 0.0
+		site.parts.visible = site.left > 0.0
+		var at: Vector2 = site.place.obstacle_at()
+		for paint: ShaderMaterial in [site.body_paint, site.parts_paint]:
+			paint.set_shader_parameter(&"clock", _clock)
+			paint.set_shader_parameter(&"left", site.left)
+			paint.set_shader_parameter(&"wave", Vector3(at.x, at.y, site.reach))
+		# Cade accelerando, e i massi rotolano in fuori.
+		var fall: float = site.fallen * site.fallen
+		for k: int in site.pieces.size():
+			site.pieces[k].transform = site.stands[k].interpolate_with(site.falls[k], fall)
+		var beam: ShaderMaterial = site.beam.material_override
+		site.beam.visible = site.state <= ZonesObstacles.State.CALLED
+		beam.set_shader_parameter(&"clock", _clock)
+		beam.set_shader_parameter(&"strength", BEAM_STRENGTH)
+	_move_helper(sim_delta)
+
+
+# Va in un salto, colpisce, e torna indietro.
+func _move_helper(sim_delta: float) -> void:
+	_helper_time += sim_delta
+	var most: float = _helper_seconds * 2.0 + HELPER_STAY
+	_helper.visible = _helper_time < most
+	if not _helper.visible:
+		return
+	var share: float = clampf(_helper_time / _helper_seconds, 0.0, 1.0)
+	if _helper_time > _helper_seconds + HELPER_STAY:
+		share = clampf((most - _helper_time) / _helper_seconds, 0.0, 1.0)
+	var at: Vector2 = _from.lerp(_to, share)
+	_helper.position = TerrainData.ground(terrain, at, HELPER_SIZE * 0.5 + sin(share * PI) * HELPER_HEIGHT)
+	_helper.flip_h = (_to - _from).dot(Vector2(_view.x.x, _view.x.z)) * (1.0 if _helper_time <= _helper_seconds + HELPER_STAY else -1.0) < 0.0
+
+
+# --- Costruzione ---------------------------------------------------------------------------
+
+func _build(place: StrongholdData) -> void:
+	var site: Site = Site.new()
+	site.place = place
+	var at: Vector2 = place.obstacle_at()
+	site.body = Node3D.new()
+	site.body.position = TerrainData.ground(terrain, at, -0.1)
+	add_child(site.body)
+	site.body_paint = body_material.duplicate()
+	site.body_paint.set_shader_parameter(&"tint", place.obstacle.color)
+	site.parts_paint = site.body_paint.duplicate()
+	if place.obstacle.kind == ZonesObstacleData.Kind.BRAMBLES:
+		_add_piece(site, _knot_mesh(), Transform3D.IDENTITY, Transform3D(Basis.from_scale(Vector3(1.15, BURNT_HEIGHT, 1.15)), Vector3.ZERO))
+	else:
+		# Si sporge verso il centro dell'arena, e crolla da quella parte.
+		site.body.rotation.y = -(at - place.center).angle()
+		for k: int in CLIFF.size():
+			var spot: Vector3 = CLIFF[k][0]
+			var size: Vector3 = CLIFF[k][1]
+			var pose: Basis = Basis(Vector3.BACK, CLIFF[k][2]) * Basis(Vector3.UP, k * 1.7).scaled_local(size)
+			var far: Vector3 = Vector3(spot.x * 1.3 - spot.y * 0.95, 0.15, spot.z + (FALL_FAR if k % 2 == 0 else -FALL_FAR) * minf(spot.y / 4.0, 1.0))
+			_add_piece(site, rock_shapes[k % rock_shapes.size()], Transform3D(pose, spot), Transform3D(Basis(Vector3.BACK, 1.4 + k) * Basis(Vector3.UP, k * 1.7).scaled_local(size * 0.85), far))
+	site.parts = MultiMeshInstance3D.new()
+	site.parts.material_override = site.parts_paint
+	site.parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(site.parts)
+	if place.obstacle.kind == ZonesObstacleData.Kind.BRAMBLES:
+		_shape_parts(site, [_tuft_mesh()], TUFT_SIZE)
+	else:
+		_shape_parts(site, rock_shapes, RUBBLE_SIZE)
+		site.parts_paint.set_shader_parameter(&"sizes", Vector2(0.0, 1.0))
+	var shape: CylinderMesh = CylinderMesh.new()
+	shape.top_radius = 0.45
+	shape.bottom_radius = 0.45
+	shape.height = BEAM_HEIGHT
+	shape.cap_top = false
+	shape.cap_bottom = false
+	site.beam = MeshInstance3D.new()
+	site.beam.mesh = shape
+	site.beam.material_override = light_material.duplicate()
+	(site.beam.material_override as ShaderMaterial).set_shader_parameter(&"tint", place.obstacle.color)
+	site.beam.position = TerrainData.ground(terrain, at, BEAM_HEIGHT * 0.5 + 2.0)
+	add_child(site.beam)
+	_sites.append(site)
+
+
+func _add_piece(site: Site, shape: Mesh, stand: Transform3D, fall: Transform3D) -> void:
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.mesh = shape
+	piece.material_override = site.body_paint
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	site.body.add_child(piece)
+	site.pieces.append(piece)
+	site.stands.append(stand)
+	site.falls.append(fall)
+
+
+# I pezzi sparsi, sempre negli stessi posti per lo stesso luogo.
+func _shape_parts(site: Site, shapes: Array[Mesh], size: Vector2) -> void:
+	var place: StrongholdData = site.place
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = place.display_name.hash()
+	var spots: Array[Transform3D] = []
+	var tries: int = 0
+	while spots.size() < PARTS and tries < PARTS * 20:
+		tries += 1
+		var at: Vector2 = place.center + place.spread(rng.randf() * TAU, rng.randf())
+		if place.depth(at) > -PART_EDGE or at.distance_to(place.obstacle_at()) < PART_KEEP or at.distance_to(place.center + place.prize_spot) < PART_KEEP:
+			continue
+		if spots.any(func(one: Transform3D) -> bool: return Vector2(one.origin.x, one.origin.z).distance_to(at) < PART_KEEP):
+			continue
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * rng.randf_range(size.x, size.y)), TerrainData.ground(terrain, at, -0.05)))
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = shapes[rng.randi() % shapes.size()]
+	many.instance_count = spots.size()
+	for k: int in spots.size():
+		many.set_instance_transform(k, spots[k])
+	site.parts.multimesh = many
+
+
+# Il groviglio: rami spinosi che escono da terra, si arcuano e si intrecciano.
+func _knot_mesh() -> ArrayMesh:
+	if _knot == null:
+		_knot = _brambles(9, Vector2(1.5, 3.0), Vector2(1.6, 3.4), Vector2(0.34, 0.1), 0.42)
+	return _knot
+
+
+func _tuft_mesh() -> ArrayMesh:
+	if _tuft == null:
+		_tuft = _brambles(4, Vector2(0.5, 1.0), Vector2(0.7, 1.2), Vector2(0.13, 0.04), 0.24)
+	return _tuft
+
+
+# far: fin dove arriva un ramo; tall: quanto è alto; widths: spessore all'inizio e in punta;
+# thorn: quanto sono lunghe le spine.
+func _brambles(arms: int, far: Vector2, tall: Vector2, widths: Vector2, thorn: float) -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for arm: int in arms:
+		var way: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * arm / arms + 0.4 * sin(arm * 2.1))
+		var side: Vector3 = way.cross(Vector3.UP)
+		var out: float = lerpf(far.x, far.y, absf(sin(arm * 1.7)))
+		var up: float = lerpf(tall.x, tall.y, absf(cos(arm * 2.3)))
+		var spine: PackedVector3Array = PackedVector3Array()
+		for n: int in TUBE_STEPS:
+			var t: float = float(n) / (TUBE_STEPS - 1)
+			spine.append(way * lerpf(-out * 0.35, out, t) + side * sin(t * 5.0 + arm) * out * 0.28 + Vector3.UP * (sin(t * PI * 0.86) * up - 0.2))
+		var rings: Array[PackedVector3Array] = []
+		for n: int in TUBE_STEPS:
+			var along: Vector3 = (spine[mini(n + 1, TUBE_STEPS - 1)] - spine[maxi(n - 1, 0)]).normalized()
+			var across: Vector3 = along.cross(Vector3.FORWARD if absf(along.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+			var width: float = lerpf(widths.x, widths.y, float(n) / (TUBE_STEPS - 1))
+			var ring: PackedVector3Array = PackedVector3Array()
+			for s: int in TUBE_SIDES:
+				ring.append(spine[n] + across.rotated(along, TAU * s / TUBE_SIDES) * width)
+			rings.append(ring)
+			# Una spina per giro, ogni volta da un'altra parte.
+			var out_way: Vector3 = across.rotated(along, n * 2.4 + arm)
+			var foot: Vector3 = spine[n] + out_way * width * 0.7
+			var base: PackedVector3Array = PackedVector3Array([foot + along * thorn * 0.3, foot - along * thorn * 0.3 + along.cross(out_way) * thorn * 0.25, foot - along * thorn * 0.3 - along.cross(out_way) * thorn * 0.25])
+			for s: int in 3:
+				for corner: Vector3 in [base[s], base[(s + 1) % 3], foot + (out_way + along * 0.4) * thorn]:
+					tool.add_vertex(corner)
+		for n: int in rings.size() - 1:
+			for s: int in TUBE_SIDES:
+				var next: int = (s + 1) % TUBE_SIDES
+				for corner: Vector3 in [rings[n][s], rings[n + 1][s], rings[n][next], rings[n][next], rings[n + 1][s], rings[n + 1][next]]:
+					tool.add_vertex(corner)
+	tool.generate_normals()
+	return tool.commit()

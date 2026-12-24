@@ -61,6 +61,9 @@ var _turn: float = 0.0
 var _reach: PackedFloat32Array = PackedFloat32Array()
 var _freeing: PackedByteArray = PackedByteArray()
 var _pools: Array[Vector4] = []
+# Le arene con l'ostacolo rotto: il terreno nuovo, e fin dove è arrivata l'onda.
+var _grounds: Dictionary[int, ZonesGroundData] = {}
+var _spread: Dictionary[int, float] = {}
 var _walker: Vector2 = Vector2.ZERO
 var _told_at: Vector2 = Vector2.INF
 ## I pezzi delle costruzioni, di lato 1.
@@ -116,6 +119,9 @@ func _ready() -> void:
 	_plant_patches()
 	_pools.resize(POOLS)
 	ground_material.set_shader_parameter(&"pools", _pools)
+	# I materiali sono gli stessi da una partita all'altra.
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"arena_wave", Vector3.ZERO)
 	_tell_view()
 
 
@@ -137,10 +143,30 @@ func _process(delta: float) -> void:
 	var moved: bool = false
 	for k: int in _reach.size():
 		if _freeing[k] == 1 and _reach[k] < WAVE_END:
-			_reach[k] = minf(_reach[k] + delta * lerpf(WAVE_SPEED.x, WAVE_SPEED.y, minf(_reach[k] / 20.0, 1.0)), WAVE_END)
+			_reach[k] = grown(_reach[k], delta)
+			moved = true
+	for k: int in _spread:
+		if _spread[k] < WAVE_END:
+			_spread[k] = grown(_spread[k], delta)
 			moved = true
 	if moved:
 		_tell_places()
+
+
+## Un'onda che corre: parte piano e accelera.
+static func grown(reach: float, delta: float) -> float:
+	return minf(reach + delta * lerpf(WAVE_SPEED.x, WAVE_SPEED.y, minf(reach / 20.0, 1.0)), WAVE_END)
+
+
+## Da collegare al segnale ground_changed di ZonesObstacles: l'onda parte dall'ostacolo.
+func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
+	_grounds[index] = ground
+	_spread[index] = 0.01
+
+
+## Quanto è cambiata l'arena di una roccaforte: fin dove è arrivata l'onda (per le prove).
+func changed_reach(index: int) -> float:
+	return _spread.get(index, 0.0)
 
 
 ## Da collegare al segnale stronghold_freed di ZonesWar.
@@ -215,6 +241,27 @@ func _tell_places() -> void:
 		material.set_shader_parameter(&"place_count", NEAR_PLACES)
 		material.set_shader_parameter(&"roads", roads)
 		material.set_shader_parameter(&"road_count", NEAR_ROADS)
+	_tell_ground()
+
+
+# Di arene cambiate se ne disegna una sola, la più vicina: le altre sono nella nebbia.
+func _tell_ground() -> void:
+	var best: int = -1
+	for k: int in _grounds:
+		if best < 0 or config.strongholds[k].depth(_walker) < config.strongholds[best].depth(_walker):
+			best = k
+	if best < 0:
+		return
+	var place: StrongholdData = config.strongholds[best]
+	var from: Vector2 = place.obstacle_at()
+	for material: ShaderMaterial in [ground_material, plant_material]:
+		material.set_shader_parameter(&"arena_shape", Vector4(place.center.x, place.center.y, place.radius, place.half_width if place.half_width > 0.0 else place.radius))
+		material.set_shader_parameter(&"arena_turn", deg_to_rad(place.turn))
+		material.set_shader_parameter(&"arena_wave", Vector3(from.x, from.y, _spread[best]))
+		material.set_shader_parameter(&"arena_dark", _grounds[best].soil_dark)
+		material.set_shader_parameter(&"arena_light", _grounds[best].soil_light)
+		material.set_shader_parameter(&"arena_glow", _grounds[best].glow)
+	ground_material.set_shader_parameter(&"arena_pattern", _grounds[best].pattern)
 
 
 func _to_road(at: Vector2, road: Vector4) -> float:

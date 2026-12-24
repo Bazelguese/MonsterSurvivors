@@ -630,6 +630,8 @@ func _show_poster(restart: bool = false) -> void:
 		element_names.append(element.display_name)
 	var news: PackedStringArray = PackedStringArray([" / ".join(element_names), data.role, "zona: %s" % ZONE_NAMES[data.zone].to_lower()])
 	var details: PackedStringArray = PackedStringArray()
+	if _poster_note(data) != "":
+		details.append(_poster_note(data))
 	for technique: TechniqueData in data.signature_moves_at(0):
 		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
 		details.append("Firma ◆ %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""])
@@ -643,6 +645,11 @@ func _show_poster(restart: bool = false) -> void:
 		if TechniqueInfo.help_line(_duel_move) != "":
 			details.append(TechniqueInfo.help_line(_duel_move))
 	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
+
+
+# Una riga in più sul poster ("" = niente): dove la mappa ha cose che solo certi elementi aprono.
+func _poster_note(_data: MonsterData) -> String:
+	return ""
 
 
 # Il mostro che si guarda: quello sotto il mouse, o quello di cui si scelgono

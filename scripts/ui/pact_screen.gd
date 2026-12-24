@@ -124,6 +124,7 @@ var _refusals: int = 0
 # fascia di "chi lasci?" (prima il campo, posto per posto, poi la riserva).
 var _free: int = 0
 var _field_places: int = 0
+var _keys: Dictionary[TypeData, String] = {}
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _card_monsters: PackedInt32Array = PackedInt32Array()
@@ -245,6 +246,11 @@ func on_room_changed(free: int, _next_monster: int) -> void:
 func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = field
 	_reserve = reserve
+
+
+## Dove la mappa ha cose che solo certi elementi aprono (la brughiera): una riga per elemento.
+func on_keys_changed(notes: Dictionary[TypeData, String]) -> void:
+	_keys = notes
 
 
 ## Da collegare al segnale places_changed della riserva dove i posti possono
@@ -677,6 +683,9 @@ func _show_creature(goes: String, extra: String, restart: bool) -> void:
 	news.append("stadio 1")
 	news.append(goes)
 	var details: PackedStringArray = PackedStringArray()
+	for element: TypeData in (line.elements() if line != null else []):
+		if _keys.has(element):
+			details.append(_keys[element])
 	if line != null and _page == Page.OFFERS:
 		for move: TechniqueData in line.signature_moves_at(0):
 			var numbers: String = MoveChoice.numbers_line(move).to_lower()

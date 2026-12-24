@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 5
+act = 1
+display_name = "I ladri"
+color = Color(0.8, 0.56, 1, 1)
+hint = "Battine 16"
+reward = "Il cimelio torna, e ne scegli un altro fra tre"
+cost = "Resta spento fino a una roccaforte libera"
+call_seconds = 15.0
+seconds = 60.0
+size = 24
+field = 24
+spread = 3.0
+stage_two = 0.0
+goal = 16

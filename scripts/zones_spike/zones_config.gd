@@ -147,6 +147,20 @@ extends Resource
 @export var stone_radius: float = 14.0
 @export var stone_damage: float = 25.0
 
+@export_group("Ostacoli")
+## I tipi fra cui si sorteggia (data/zones_spike/obstacle_*.tres).
+@export var obstacle_kinds: Array[ZonesObstacleData] = []
+## Da quanto vicino si manda chi sta in riserva, e quanto ci mette ad arrivarci.
+@export var obstacle_reach: float = 5.5
+@export var helper_seconds: float = 0.6
+## Rotto da un elemento, per quanto l'altro può ancora colpirlo e far scattare la reazione
+## della coppia; quanto è larga e quanto fa il colpo che la porta.
+@export var pair_seconds: float = 8.0
+@export var pair_radius: float = 14.0
+@export var pair_damage: float = 25.0
+## Ogni quanto il terreno nuovo tocca chi ci sta sopra.
+@export var ground_every: float = 0.5
+
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.
 @export var element_share: float = 0.7
@@ -259,6 +273,29 @@ extends Resource
 @export_range(0.0, 1.0) var charge_keeps: float = 0.5
 @export var charge_notches: int = 3
 @export var charge_army: int = 150
+## Il viandante: da quanto vicino gli si parla.
+@export var trader_reach: float = 3.5
+## Il filone: quanti livelli a tutta la squadra ci sono dentro quando si apre, e da quanto
+## vicino si apre.
+@export var gusher_levels: float = 3.0
+@export var gusher_opens: float = 18.0
+## I ladri: quanto lontano compaiono, quanto corrono (quando arrivano, quando scappano), e a
+## quanto dal domatore prendono il cimelio.
+@export var thief_from: float = 38.0
+@export var thief_speed: Vector2 = Vector2(13.0, 7.0)
+@export var thief_reach: float = 2.2
+## L'assalto: quanta parte dell'esercito esce, quanta gliene resta al massimo se si scappa,
+## da quanto lontano arrivano, quanto larghi (gradi), quanti e ogni quanti secondi, e oltre
+## quale distanza rinunciano.
+@export_range(0.0, 1.0) var assault_share: float = 0.5
+@export_range(0.0, 1.0) var assault_keeps: float = 0.75
+@export var assault_from: float = 31.0
+@export var assault_wide: float = 34.0
+@export var assault_wave: int = 36
+@export var assault_wave_seconds: float = 3.0
+@export var assault_leave: float = 70.0
+## La luna rossa: per quanto si moltiplicano esperienza e carica dell'All-Out.
+@export var moon_gain: float = 2.0
 
 @export_group("Sella")
 @export var mount_seconds: float = 0.5

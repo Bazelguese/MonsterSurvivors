@@ -12,6 +12,10 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
 ## Con --events va anche agli eventi (senza, ci sono lo stesso ma li lascia stare);
 ## --event-every=S li fa arrivare dopo S, 2S e 3S secondi invece che a 5, 10 e 15 minuti.
+## Con --obstacles rompe gli ostacoli mirando, se può. Per misurare quanto si accorcia una
+## battaglia: --break rompe ogni ostacolo appena entra (il primo elemento; --break=1 il secondo),
+## --no-obstacles li toglie (senza, un colpo di passaggio può romperli), --life-lost=X prova
+## un'altra parte di vita tolta e --freed=N chiude dopo N roccaforti libere.
 ## Con --offers la squadra è quella offerta: il primo di --squad, poi sempre a caso.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
@@ -25,6 +29,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _events: ZonesEvents = $Main/ZonesEvents
+@onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -78,8 +83,13 @@ var _errand: int = -1
 var _errand_from: Dictionary[int, float] = {}
 var _errands_done: int = 0
 var _last_errand: float = 0.0
+var _break: int = -1
+var _freed_goal: int = 99
+var _with_obstacles: bool = false
 var _with_events: bool = false
 var _event_every: float = -1.0
+var _event_only: int = -1
+var _deal_wait: float = 0.0
 var _event_count: int = 0
 
 
@@ -109,16 +119,31 @@ func _ready() -> void:
 			_lair_after = 0
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+		elif arg == "--break" or arg.begins_with("--break="):
+			_break = arg.trim_prefix("--break").trim_prefix("=").to_int()
+		elif arg == "--no-obstacles":
+			($Main/ZonesDraw as ZonesDraw).with_obstacles = false
+		elif arg.begins_with("--life-lost="):
+			for kind: ZonesObstacleData in _war.config.obstacle_kinds:
+				kind.life_lost = arg.trim_prefix("--life-lost=").to_float()
+		elif arg.begins_with("--freed="):
+			_freed_goal = arg.trim_prefix("--freed=").to_int()
+		elif arg == "--obstacles":
+			_with_obstacles = true
 		elif arg == "--errands":
 			_with_errands = true
 		elif arg == "--events":
 			_with_events = true
 		elif arg.begins_with("--event-every="):
 			_event_every = arg.trim_prefix("--event-every=").to_float()
+		elif arg.begins_with("--event-only="):
+			_event_only = arg.trim_prefix("--event-only=").to_int()
 	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
 		if _event_every > 0.0:
 			for k: int in drawn.event_times.size():
-				drawn.event_times[k] = _event_every * (k + 1))
+				drawn.event_times[k] = _event_every * (k + 1)
+		if _event_only >= 0:
+			_same_event(drawn))
 	_events.event_shown.connect(func(show: ZonesEvents.Show) -> void:
 		if show != null and show.count / 50 > _event_count / 50:
 			_log("evento: %d a terra, restano %.0f s" % [show.count, show.left])
@@ -127,6 +152,8 @@ func _ready() -> void:
 	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
 	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
 		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
+	_obstacles.ground_changed.connect(func(index: int, ground: ZonesGroundData, _life: float) -> void: _log("OSTACOLO  %s: %s a %.0f s" % [_place(index).display_name, ground.display_name, _run_clock]))
+	_obstacles.pair_struck.connect(func(_at: Vector2, _radius: float, _element: TypeData, _attack: AttackInfo) -> void: _log("OSTACOLO  reazione della coppia"))
 	$Main/ZonesGuard.stronghold_emptied.connect(func(index: int) -> void: _log("%s svuotata: libera a %.0f s" % [_place(index).display_name, _run_clock]))
 	_errands.finished.connect(func(errand: int) -> void:
 		_errands_done += 1
@@ -179,6 +206,7 @@ func _ready() -> void:
 		if active:
 			_choose_prize())
 	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
+	_relics.trade_offered.connect(func(owned: Array[RelicData]) -> void: _give_relic(owned))
 	_war.stronghold_freed.connect(_on_freed)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
 		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
@@ -220,6 +248,11 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 		elif away <= 0.0:
 			goal = center + _place(_target).rim(from.angle() + CIRCLE_STEP) * CIRCLE_SHARE
+			if _wants_obstacle(_target):
+				goal = _place(_target).obstacle_at()
+				goal += goal.direction_to(center) * 5.0
+				if _obstacles.prompt() != "":
+					_tap(KEY_E)
 		elif away > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
@@ -319,14 +352,43 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		return _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	if show.event.kind == ZonesEventData.Kind.CHARGE and show.phase == ZonesEvents.Phase.RUNNING:
 		return show.at + Vector2.from_angle(show.left * 0.9) * (12.0 + 14.0 * absf(sin(show.left * 0.7)))
+	match show.event.kind:
+		ZonesEventData.Kind.MOON:
+			return usual
+		ZonesEventData.Kind.ASSAULT:
+			# Resta dov'è, girando in tondo.
+			return usual if show.phase == ZonesEvents.Phase.CALLING else show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+		ZonesEventData.Kind.THIEVES:
+			if show.phase == ZonesEvents.Phase.CALLING:
+				return usual
+			if not show.robbed:
+				return _tamer_pos
+	_deal_wait -= delta
+	if _events._prompt and _deal_wait <= 0.0:
+		_deal_wait = 1.0
+		_tap(KEY_E)
 	if _tamer_pos.distance_to(show.at) > MOUNT_FROM and _ride.mounted() < 0:
 		_mount_wait -= delta
 		if _mount_wait <= 0.0:
 			_mount_wait = MOUNT_EVERY
 			_tap(KEY_1)
-	if show.event.kind == ZonesEventData.Kind.RALLY and _tamer_pos.distance_to(show.at) < 14.0:
+	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
+
+
+# Con --event-only=N: sempre lo stesso evento, per misurarlo; chi vuole un cimelio ne ha due.
+func _same_event(drawn: ZonesConfig) -> void:
+	var one: ZonesEventData = drawn.events.filter(func(event: ZonesEventData) -> bool: return event.kind == _event_only)[0]
+	var same: Array[ZonesEventData] = []
+	for act: int in drawn.event_times.size():
+		var copy: ZonesEventData = one.duplicate()
+		copy.act = act
+		same.append(copy)
+	drawn.events = same
+	if _event_only in [ZonesEventData.Kind.TRADER, ZonesEventData.Kind.THIEVES]:
+		for n: int in 2:
+			_relics.take.call_deferred(drawn.relics[n])
 
 
 func _place(index: int) -> StrongholdData:
@@ -339,6 +401,11 @@ func _next() -> int:
 		if not _war.is_free(k) and (best < 0 or _tamer_pos.distance_to(_place(k).center) < _tamer_pos.distance_to(_place(best).center)):
 			best = k
 	return best
+
+
+# Con --obstacles: c'è ancora, e la squadra lo sa rompere.
+func _wants_obstacle(k: int) -> bool:
+	return _with_obstacles and _place(k).obstacle != null and _obstacles.state_of(k) == ZonesObstacles.State.STANDING and _obstacles.keys_of(k) > 0
 
 
 # L'attività dove andare: la più vicina, se è più vicina della prossima roccaforte (-1 = nessuna).
@@ -372,6 +439,15 @@ func _choose_relic(offers: Array[RelicData]) -> void:
 			await _key(KEY_1)
 
 
+# Al viandante si dà il primo.
+func _give_relic(owned: Array[RelicData]) -> void:
+	_log("al viandante: %s" % owned[0].display_name)
+	while _relic_screen.is_giving():
+		await _wait(PRIZE_SHOW_SECONDS)
+		if _relic_screen.is_giving():
+			await _key(KEY_1)
+
+
 # La scelta: il primo che si può, e la prima mossa.
 func _choose_prize() -> void:
 	while _prize_open:
@@ -398,6 +474,8 @@ func _on_entered(index: int) -> void:
 		_entered_at[index] = _run_clock
 		_army_at[index] = _war.army(index)
 		_kills_at[index] = _kills
+		if _break >= 0:
+			_obstacles.debug_break(index, _break)
 		_log("dentro %s a %.0f s: %d" % [_place(index).display_name, _run_clock, _war.army(index)])
 
 
@@ -406,6 +484,8 @@ func _on_freed(index: int) -> void:
 	var beaten: int = _kills - int(_kills_at.get(index, _kills))
 	_lines.append("%s: libera a %.0f s, in %.0f s, %d battuti (%.1f al secondo), livelli %s" % [_place(index).display_name, _run_clock, seconds, beaten, beaten / seconds, _monster_level.values()])
 	_log(_lines[-1])
+	if _war.freed_count() >= _freed_goal:
+		get_tree().quit()
 
 
 func _report() -> void:
@@ -422,6 +502,9 @@ func _report() -> void:
 func _aim_screen_point(slot: int) -> Vector2:
 	var paw: Vector2 = _giant.open_paw()
 	if paw == Vector2.INF:
+		if _war._inside >= 0 and _wants_obstacle(_war._inside) and _tamer_pos.distance_to(_place(_war._inside).obstacle_at()) < 12.0:
+			_aim_note = "sull'ostacolo"
+			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _place(_war._inside).obstacle_at())).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
 		if _errand >= 0 and _war.config.errands[_errand].kind >= ZonesErrandData.Kind.VEIN and _tamer_pos.distance_to(_errands.spots()[_errand]) < 12.0:
 			_aim_note = "sull'attività"
 			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _errands.spots()[_errand])).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
