@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "storm", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "storm", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -61,6 +61,8 @@ const MAX_STEP: float = 1.5
 @onready var _storm: ZonesStorm = $Main/ZonesStorm
 @onready var _storm_view: ZonesStormView = $Main/ZonesStormView
 @onready var _pact: PactSystem = $Main/PactSystem
+@onready var _pact_screen: PactScreen = $Main/PactScreen
+@onready var _evolution_screen: EvolutionScreen = $Main/EvolutionScreen
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
 @onready var _reserve: ReserveSystem = $Main/Reserve
 @onready var _config: ZonesConfig = _war.config
@@ -2072,15 +2074,15 @@ func _event_draw_checks() -> void:
 	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
 	var all: Array = kinds.duplicate()
 	all.sort()
-	_check("nove eventi, tre mazzi: tre, quattro e due", all == [0, 1, 2, 3, 4, 5, 6, 7, 9] and acts == [0, 0, 0, 1, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
+	_check("dieci eventi, tre mazzi: quattro, quattro e due", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
 	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
 	var firsts: Dictionary = {}
 	for n: int in 60:
 		var drawn: ZonesConfig = _draw.draw("MAZZ%02d" % n, _squad.monsters)
-		for k: int in [0, 3, 7]:
+		for k: int in [0, 4, 8]:
 			firsts[drawn.events[k].kind] = true
-	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 9, str(firsts.keys()))
+	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 10, str(firsts.keys()))
 	# Qui si va avanti col raduno, poi la caccia.
 	for kind: ZonesEventData.Kind in [ZonesEventData.Kind.HUNT, ZonesEventData.Kind.RALLY]:
 		var first: ZonesEventData = _event_of(kind)
@@ -2938,6 +2940,213 @@ func _events_fog_checks() -> void:
 	_check("senza guardiani in casa non scende", _events.why_not(event) == "Nessun guardiano aspetta in casa sua", _events.why_not(event))
 
 
+func _events_rare_checks() -> void:
+	_disarm()
+	_listen()
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.RARE)
+	var show: ZonesEvents.Show = _events.current()
+	var line: MonsterData = show.event.line.monster
+	_check("la chiamata dice chi è e da che parte passa", _heard.has("Una creatura rara!") and _event_hud.lines()[0] == "Passa %s: tagliale la strada" % show.side and not _squad.monsters.has(line), _event_hud.lines()[0])
+	# La strada, da tanti posti della mappa.
+	var short: int = 0
+	var blocked: int = 0
+	var wrong: int = 0
+	for n: int in 200:
+		_events._tamer = Vector2(randf_range(-200.0, 200.0), randf_range(-200.0, 200.0))
+		_events._draw_road()
+		var near: float = _events._tamer.distance_to(show.at)
+		var off: float = Geometry2D.get_closest_point_to_segment(show.at, show.from, show.to).distance_to(show.at)
+		if near < _config.rare_near.x - 0.1 or near > _config.rare_near.y + 0.1 or off > 0.1 or maxf(absf(show.from.x), absf(show.from.y)) < _config.rare_edge - 0.1:
+			wrong += 1
+		if show.from.distance_to(show.to) < _config.rare_road.x * 0.9:
+			short += 1
+		for k: int in 101:
+			if _events._in_the_way(show.from.lerp(show.to, k / 100.0)):
+				blocked += 1
+				break
+	_check("da ogni posto passa vicino, da un bordo all'altro", wrong == 0, str(wrong))
+	_check("la strada è lunga il giusto, e di rado passa in una roccaforte", short <= 10 and blocked <= 10, "%d corte, %d in un luogo, su 200" % [short, blocked])
+	_events._tamer = _config.start
+	_events._draw_road()
+	await _end_calling()
+	_check("parte dal bordo, e si sa quando esce", _events.phase() == ZonesEvents.Phase.RUNNING and show.at.distance_to(show.from) < 2.0 and show.left > 30.0 and show.left < 46.0 and _guardian() < 0, "%.1f s" % show.left)
+	# Vista: compare nell'orda, corre, non attacca, si ferma se la si ferma.
+	var way: Vector2 = show.from.direction_to(show.to)
+	await _put(show.at + way * 60.0 + way.orthogonal() * 12.0)
+	await _until(func() -> bool: return _guardian() >= 0)
+	var i: int = _guardian()
+	var kind: EnemyData = _horde.enemy_types[_horde._type[i]]
+	_check("da vicino è nell'orda: piccola, della sua linea, senza attacchi", kind.monster == line and kind.stage == 1 and kind.elite_techniques.is_empty() and _horde._attack_damage[i] == 0.0 and absf(_horde._hp[i] - 300.0 * _config.rare_life) < 0.1, "%.0f" % _horde._hp[i])
+	_check("tutte le specie hanno il loro disegno, comprese quelle degli eventi", not _horde._kind_is_sprite.has(0), str(_horde._kind_is_sprite.count(0)))
+	var from: Vector2 = _horde._pos[i]
+	await _frames(60)
+	_check("corre per la sua strada", absf(from.distance_to(_horde._pos[i]) - _config.rare_speed) < 1.0 and from.direction_to(_horde._pos[i]).dot(way) > 0.99 and _events.current().at.distance_to(_horde._pos[i]) < 1.0, "%.1f" % from.distance_to(_horde._pos[i]))
+	_wound(kind.max_hp * _config.rare_life * 0.5)
+	await _frames(3)
+	_check("si legge quanta vita ha", _event_hud.lines()[0] == "Mettila a terra! Vita 50%", _event_hud.lines()[0])
+	var left: float = show.left
+	_horde._status[i] |= Horde.STATUS_STUN
+	_horde._stun_left[i] = 1.5
+	await _frames(60)
+	_check("fermarla dà tempo", left - show.left < 0.2, "%.2f" % (left - show.left))
+	# Persa di vista: continua, con la vita che aveva.
+	var at: Vector2 = show.at
+	await _put(at - way * 90.0)
+	await _frames(60)
+	_check("lontana sparisce dall'orda ma corre ancora", _guardian() < 0 and at.distance_to(show.at) > 4.0 and show.at.distance_to(show.to) < at.distance_to(show.to) and not _pact._kinds.has(_horde._elite_serial - 1), "%.1f" % at.distance_to(show.at))
+	await _put(show.at + way * 20.0 + way.orthogonal() * 12.0)
+	await _until(func() -> bool: return _guardian() >= 0)
+	i = _guardian()
+	_check("ritrovata ha la vita di prima", absf(_horde._hp[i] / (300.0 * _config.rare_life) - 0.5) < 0.05, "%.2f" % (_horde._hp[i] / (300.0 * _config.rare_life)))
+	# Esce dalla mappa.
+	var ended: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: ended.append(won))
+	_horde._pos[i] = show.to - way * 4.0
+	await _put(show.to - way * 12.0)
+	await _until(func() -> bool: return not ended.is_empty())
+	await _frames(3)
+	_check("uscita dalla mappa se n'è andata", ended == [false] and _heard.has("La creatura rara se ne va") and _guardian() < 0 and _pact._prompt_id == -1, str(ended))
+	# Presa.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.RARE)
+	await _end_calling()
+	show = _events.current()
+	line = show.event.line.monster
+	await _put(show.at + show.from.direction_to(show.to) * 30.0)
+	await _until(func() -> bool: return _guardian() >= 0)
+	_wound(5000.0)
+	await _frames(5)
+	_check("messa a terra è presa", ended == [false, true] and _heard.has("%s è a terra!" % line.name_at(0)) and _events.phase() == ZonesEvents.Phase.IDLE, str(ended))
+	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
+	await _until(func() -> bool: return _pact._prompt_id >= 0)
+	await _key(KEY_E)
+	await _frames(25)
+	_pact_screen._pick(0)
+	await _frames(3)
+	_check("dopo il prezzo si sceglie la passiva, fra tutte e sei", _pact_screen.shown_page() == "passive" and _pact_screen.shown_ribbons().size() == 6 and _pact_screen.poster().shown_detail().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	await _key(KEY_ESCAPE)
+	var back: bool = _pact_screen.shown_page() == "offerte"
+	_pact_screen._pick(0)
+	await _frames(2)
+	var last: PassiveData = line.passives_at(2)[1]
+	await _key(KEY_6)
+	_check("Esc torna al prezzo, il 6 sceglie l'ultima", back and _pact._passive == last and _pact_screen.shown_page() in ["mostri", "mosse"], _pact_screen.shown_page())
+	await _key(KEY_ESCAPE)
+	var again: bool = _pact_screen.shown_page() == "passive"
+	await _key(KEY_6)
+	_check("e da lì si torna alla passiva", again and _pact._passive == last, "")
+	if _pact._step == PactSystem.Step.REPLACEMENT:
+		_pact.on_slot_picked(0)
+	var slot: int = _pact._slot
+	if _pact._step == PactSystem.Step.MOVES:
+		_pact.on_moves_picked(_pact_screen.picked_moves())
+	await _frames(5)
+	_check("arriva allo stadio 1 con quella passiva", _squad.monsters[slot] == line and _squad._passives[slot] == last and _squad_stage(slot) == 0, "%d" % slot)
+	# Le evoluzioni: la tiene, poi la cambia.
+	await _until(func() -> bool: return _time.sim_speed == 1.0)
+	_evolution._pending.append([slot, "prova", true])
+	await _until(func() -> bool: return _evolution._current == slot)
+	await _frames(3)
+	var texts: PackedStringArray = _evolution_screen.shown_cards()
+	_check("evolvendo c'è una voce in più: tenerla", texts.size() == 4 and texts[3].contains("Tieni %s" % last.display_name), str(texts))
+	await _frames(30)
+	await _key(KEY_3)
+	await _frames(3)
+	await _finish_evolution()
+	_check("tenuta, resta anche allo stadio 2", _squad_stage(slot) == 1 and _squad._passives[slot] == last, "%d" % _squad_stage(slot))
+	_evolution._pending.append([slot, "prova", true])
+	await _until(func() -> bool: return _evolution._current == slot)
+	await _frames(3)
+	texts = _evolution_screen.shown_cards()
+	_check("se è già fra quelle dello stadio non si ripete", texts.size() == 3, str(texts))
+	_evolution.on_passive_picked(0)
+	await _frames(3)
+	_check("presa un'altra, la sua è persa", _squad._passives[slot] == line.passives_at(2)[0] and not _evolution._kept.has(slot), "")
+	await _close_learning()
+	# Gli altri mostri evolvono come sempre.
+	var other: int = 1 if slot == 0 else 0
+	_evolution.on_stage_gifted(other)
+	await _until(func() -> bool: return _evolution._current == other)
+	await _frames(3)
+	_check("gli altri scelgono fra due, come sempre", _evolution_screen.shown_cards().size() == 3, str(_evolution_screen.shown_cards()))
+	_evolution.on_passive_picked(0)
+	await _frames(3)
+	await _close_learning()
+	# Il boss.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.RARE)
+	await _end_calling()
+	show = _events.current()
+	await _put(show.at + show.from.direction_to(show.to) * 30.0)
+	await _until(func() -> bool: return _guardian() >= 0)
+	_events.on_boss_requested(0.0)
+	await _frames(5)
+	_check("se arriva il boss sparisce", _guardian() < 0 and _horde._rare == -1, "")
+
+
+# Se la firma nuova chiede un posto, lo si dà; poi le mosse da imparare.
+func _finish_evolution() -> void:
+	for n: int in 6:
+		if _evolution._current < 0:
+			break
+		_evolution_screen._page_seconds = 1.0
+		var free: PackedInt32Array = _evolution_screen.signature_choices()
+		if free.is_empty():
+			break
+		_evolution_screen._pick(free[0])
+		await _frames(2)
+	await _close_learning()
+
+
+# 68: la creatura rara annunciata, sulla mappa e mentre corre; 69: le sei passive; 70: tenerla
+# evolvendo.
+func _rare_shots() -> void:
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.RARE)
+	var show: ZonesEvents.Show = _events.current()
+	_look(_at().direction_to(show.at))
+	if _part == 68:
+		await _frames(170)
+		await _still("rara_1_annuncio")
+		await _key(KEY_M)
+		await _frames(10)
+		await _still("rara_2_mappa")
+		await _key(KEY_M)
+	await _end_calling()
+	var way: Vector2 = show.from.direction_to(show.to)
+	await _put(show.at + way * 40.0 + way.orthogonal() * 5.0)
+	_look(-way)
+	await _until(func() -> bool: return _guardian() >= 0 and _horde._pos[_guardian()].distance_to(_at()) < 9.0)
+	if _part == 68:
+		_wound(80.0)
+		await _frames(45)
+		await _still("rara_3_corre")
+		return
+	_wound(5000.0)
+	await _frames(20)
+	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
+	await _until(func() -> bool: return _pact._prompt_id >= 0)
+	await _key(KEY_E)
+	await _frames(30)
+	_pact_screen._pick(0)
+	await _frames(60)
+	if _part == 69:
+		await _still("rara_4_passive")
+	await _key(KEY_6)
+	if _pact._step == PactSystem.Step.REPLACEMENT:
+		_pact.on_slot_picked(0)
+	var slot: int = _pact._slot
+	if _pact._step == PactSystem.Step.MOVES:
+		_pact.on_moves_picked(_pact_screen.picked_moves())
+	await _until(func() -> bool: return _time.sim_speed == 1.0)
+	_evolution._pending.append([slot, "prova", true])
+	await _until(func() -> bool: return _evolution._current == slot)
+	await _frames(70)
+	if _part == 70:
+		await _still("rara_5_tieni")
+
+
 # 65: la nebbia che sale, e scesa davanti a una roccaforte; 66: dentro, col guardiano; 67:
 # un'imboscata, il Focus e la mappa.
 func _fog_shots() -> void:
@@ -3616,6 +3825,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 68:
+		await _rare_shots()
+		return
 	if _part >= 65:
 		await _fog_shots()
 		return

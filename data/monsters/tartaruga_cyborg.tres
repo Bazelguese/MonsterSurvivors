@@ -172,6 +172,7 @@ bonus = 0.4
 script = ExtResource("3")
 display_name = "Pestone finale"
 description = "Quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo i nemici attorno."
+works_from_stage = 3
 effect = 42
 radius = 3.0
 stun_seconds = 1.2

@@ -697,6 +697,8 @@ func _draw_map(canvas: Control) -> void:
 		# Sopra una roccaforte il segno sta di lato e senza nome, per non coprire i suoi.
 		if _event.event.kind == ZonesEventData.Kind.STORM:
 			at = (at + Vector2(-EVENT_ASIDE, 0.0)).clamp(rect.position + Vector2(EVENT_SIZE, EVENT_SIZE), rect.end)
+		if _event.from != _event.to:
+			_draw_road(canvas, middle, zoom)
 		canvas.draw_arc(at, EVENT_SIZE, 0.0, TAU, 40, _event.event.color, 4.0, true)
 		_event.event.draw_symbol(canvas, at, EVENT_SIZE)
 		if _event.event.kind != ZonesEventData.Kind.STORM:
@@ -710,6 +712,16 @@ func _draw_map(canvas: Control) -> void:
 	_draw_relics(canvas, rect.position + Vector2(-RELIC_WIDTH - 14.0, RELIC_DOWN))
 	small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)
 	small(canvas, rect.position + Vector2(16.0, 34.0), "Codice  %s" % config.code, 24, white, 0.0)
+
+
+# La strada della creatura rara: tratteggiata, con la punta dove esce.
+func _draw_road(canvas: Control, middle: Vector2, zoom: float) -> void:
+	var from: Vector2 = middle + _event.from * zoom
+	var to: Vector2 = middle + _event.to * zoom
+	var way: Vector2 = from.direction_to(to)
+	var color: Color = _event.event.color
+	canvas.draw_dashed_line(from, to, Color(color, 0.85), 4.0, 14.0, true, true)
+	canvas.draw_colored_polygon(PackedVector2Array([to + way * 6.0, to - way * 18.0 + way.orthogonal() * 11.0, to - way * 18.0 - way.orthogonal() * 11.0]), color)
 
 
 # Le nuvole: una macchia a sbuffi, la strada che fanno e da che parte vanno.

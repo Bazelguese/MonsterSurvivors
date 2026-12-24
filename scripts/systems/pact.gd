@@ -29,6 +29,11 @@ signal replacement_asked(elite_id: int, kind: EnemyData, offer: PactOfferData)
 ## creatura (le sue firme dello stadio 1 ci sono da sole). Non parte se la
 ## creatura non ha mosse da scegliere.
 signal moves_asked(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int)
+## Solo per un élite di cui si sceglie la passiva (on_choice_granted): dopo l'offerta la
+## schermata chiede quale, fra tutte quelle della linea; poi quale si è scelta, subito prima di
+## pact_accepted.
+signal passives_asked(elite_id: int, kind: EnemyData, offer: PactOfferData, passives: Array[PassiveData])
+signal recruit_passive_chosen(elite_id: int, slot: int, passive: PassiveData)
 ## Le mosse d'inizio scelte per la creatura che arriva nello slot (nell'ordine
 ## del suo gruppo d'inizio). Parte subito prima di pact_accepted, e solo se
 ## c'era da sceglierle.
@@ -40,7 +45,7 @@ signal pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 ## Il giocatore ha rifiutato: l'élite resta a terra il tempo che gli resta.
 signal pact_declined(elite_id: int)
 
-enum Step { CLOSED, OFFERS, REPLACEMENT, MOVES }
+enum Step { CLOSED, OFFERS, REPLACEMENT, MOVES, PASSIVE }
 
 @export var config: PactConfig
 ## I posti delle mosse e quante se ne scelgono dal gruppo d'inizio (move_slots,
@@ -64,6 +69,9 @@ var _slot: int = -1
 # La riserva (R5): posti liberi, e il numero che avrebbe il mostro nuovo.
 var _free: int = 0
 var _next_monster: int = -1
+# Gli élite di cui si sceglie la passiva, e quella scelta.
+var _choices: Dictionary[int, bool] = {}
+var _passive: PassiveData
 
 
 func _process(_delta: float) -> void:
@@ -89,6 +97,7 @@ func on_elite_removed(id: int, _position: Vector2) -> void:
 	_kinds.erase(id)
 	_bodies.erase(id)
 	_done.erase(id)
+	_choices.erase(id)
 	if _open_id == id:
 		_close()
 	_refresh_prompt()
@@ -124,6 +133,11 @@ func on_view_mode_changed(mode: int) -> void:
 	_cinematic = mode != CameraRig.Mode.CLASSIC
 
 
+## Dalla brughiera: di questo élite si sceglie anche la passiva (la creatura rara).
+func on_choice_granted(id: int) -> void:
+	_choices[id] = true
+
+
 ## Da collegare al segnale room_changed della riserva: con un posto libero il
 ## mostro nuovo va lì e non si lascia nessuno.
 func on_room_changed(free: int, next_monster: int) -> void:
@@ -137,6 +151,38 @@ func on_offer_picked(index: int) -> void:
 	if _step != Step.OFFERS or index < 0 or index >= _offers.size():
 		return
 	_offer = _offers[index]
+	if _choices.has(_open_id):
+		_ask_passive()
+	else:
+		_ask_slot()
+
+
+func _ask_passive() -> void:
+	_passive = null
+	_step = Step.PASSIVE
+	passives_asked.emit(_open_id, _kinds[_open_id], _offer, passive_choices(_kinds[_open_id]))
+
+
+## Tutte le passive della linea di un élite, stadio per stadio.
+static func passive_choices(kind: EnemyData) -> Array[PassiveData]:
+	var list: Array[PassiveData] = []
+	for stage: int in kind.monster.stages.size():
+		list.append_array(kind.monster.passives_at(stage))
+	return list
+
+
+## Da collegare al segnale passive_picked della schermata.
+func on_passive_picked(index: int) -> void:
+	if _step != Step.PASSIVE:
+		return
+	var choices: Array[PassiveData] = passive_choices(_kinds[_open_id])
+	if index < 0 or index >= choices.size():
+		return
+	_passive = choices[index]
+	_ask_slot()
+
+
+func _ask_slot() -> void:
 	if _free > 0:
 		_take_slot(_next_monster)
 		return
@@ -153,9 +199,12 @@ func on_back_requested() -> void:
 		_step = Step.REPLACEMENT
 		replacement_asked.emit(_open_id, _kinds[_open_id], _offer)
 		return
-	if _step != Step.REPLACEMENT and _step != Step.MOVES:
+	if not _step in [Step.REPLACEMENT, Step.MOVES, Step.PASSIVE]:
 		return
 	_slot = -1
+	if _step != Step.PASSIVE and _choices.has(_open_id):
+		_ask_passive()
+		return
 	_offer = null
 	_step = Step.OFFERS
 	offers_shown.emit(_open_id, _kinds[_open_id], _offers)
@@ -244,6 +293,8 @@ func _accept(moves: Array[TechniqueData]) -> void:
 	var offer: PactOfferData = _offer
 	var slot: int = _slot
 	_done[id] = true
+	if _passive != null:
+		recruit_passive_chosen.emit(id, slot, _passive)
 	if not moves.is_empty():
 		recruit_moves_chosen.emit(id, slot, moves)
 	pact_accepted.emit(id, kind, offer, slot)
@@ -266,6 +317,7 @@ func _close() -> void:
 	_offers = []
 	_offer = null
 	_slot = -1
+	_passive = null
 	pact_changed.emit(false)
 	_refresh_prompt()
 

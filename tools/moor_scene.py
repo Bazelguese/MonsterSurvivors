@@ -595,6 +595,17 @@ fog_changed ZonesEvents ZonesHud on_fog_changed
 fog_changed ZonesEvents Minimap on_fog_changed
 fog_changed ZonesEvents ZonesFogView on_fog_changed
 event_shown ZonesEvents ZonesFogView on_event_shown
+rare_wanted ZonesEvents Horde on_rare_wanted
+rare_dismissed ZonesEvents Horde on_rare_dismissed
+rare_moved Horde ZonesEvents on_rare_moved
+rare_left Horde ZonesEvents on_rare_left
+rare_fell Horde ZonesEvents on_rare_fell
+rare_fell Horde PactSystem on_choice_granted
+passives_asked PactSystem PactScreen on_passives_asked
+passive_picked PactScreen PactSystem on_passive_picked
+recruit_passive_chosen PactSystem Squad on_recruit_passive_chosen
+recruit_passive_chosen PactSystem EvolutionSystem on_recruit_passive_chosen
+keep_offered EvolutionSystem EvolutionScreen on_keep_offered
 guardian_surprised ZonesGuard ZonesWar on_guardian_surprised
 sim_speed_changed TimeSystem ZonesFogView on_sim_speed_changed
 position_changed Tamer ZonesFogView on_tamer_position_changed

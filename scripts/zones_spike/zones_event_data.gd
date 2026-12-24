@@ -3,7 +3,7 @@ extends Resource
 ## Un evento a sorpresa della brughiera (docs/PIANO_EVENTI.md, pezzi C6 e C9). I file sono in
 ## data/zones_spike/event_*.tres; ZonesDraw mescola quelli di ogni atto, le regole sono in ZonesEvents.
 
-enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG }
+enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, FOG, RARE }
 
 @export var kind: Kind = Kind.RALLY
 ## 0, 1 o 2: quando arriva (event_times di ZonesConfig).
@@ -26,7 +26,7 @@ enum Kind { RALLY, HUNT, CHARGE, TRADER, GUSHER, THIEVES, ASSAULT, MOON, STORM, 
 @export var goal: int = 0
 
 @export_group("Dal sorteggio")
-## Il raduno: di che linea sono.
+## Il raduno e la creatura rara: di che linea sono.
 @export var line: EnemyData
 
 
@@ -37,7 +37,7 @@ func has_place() -> bool:
 
 ## Il simbolo: tre teste vicine, un occhio, tre punte in fila, un sacco sul bastone, uno
 ## zampillo, una mano che afferra, due frecce che si chiudono, una falce di luna, una saetta,
-## tre banchi di nebbia.
+## tre banchi di nebbia, una stella cadente.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size_px: float, alpha: float = 1.0) -> void:
 	ZonesErrandData.draw_parts(canvas, _parts(), color, spot, size_px, alpha)
 
@@ -83,6 +83,13 @@ func _parts() -> Array[PackedVector2Array]:
 		Kind.FOG:
 			for bank: Vector3 in [Vector3(-0.08, -0.32, 0.34), Vector3(0.08, 0.0, 0.44), Vector3(-0.06, 0.32, 0.36)]:
 				parts.append(_disc(Vector2(bank.x, bank.y), Vector2(bank.z, 0.1)))
+		Kind.RARE:
+			var star: PackedVector2Array = PackedVector2Array()
+			for n: int in 8:
+				star.append(Vector2(0.18, -0.12) + Vector2.from_angle(TAU * n / 8.0) * (0.4 if n % 2 == 0 else 0.14))
+			parts.append(star)
+			for tail: Vector2 in [Vector2(-0.12, 0.04), Vector2(0.04, 0.24)]:
+				parts.append(PackedVector2Array([tail + Vector2(0.05, -0.05), tail + Vector2(0.09, 0.03), tail + Vector2(-0.36, 0.3)]))
 	return parts
 
 

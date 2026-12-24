@@ -4453,6 +4453,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Provato:** canyon 138 controlli, cinque volte su cinque; ostacoli 44, forno 23, brughiera gruppo per gruppo, Focus, colpi legati, riserva, HUD e duello: tutto come previsto.
 - **Aperto.** Quello di prima: il giudizio di Davide giocando e i punti [TUA] del documento delle scelte. Gigante, cimeli ed eventi su una mappa con ostacoli non sono mai stati giocati: una scena così non c'è ancora. Niente è stato guardato in foto dopo questa unione, e gli fps li dice Davide.
 
+## 2026-12-24 — Il round del duello e le tre classi: progetto approvato
+
+- Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
+- Riletto con Davide per capire se è profondo e ampliabile. Provata e scartata da lui l'idea che col Cacciatore un mostro agisca due volte: ogni mostro agisce una volta a round con tutte le classi, e la terza azione del Cacciatore è per il domatore. Nel progetto, come passi successivi proposti: pochi tipi di apertura comuni quando si rifanno le mosse, e boss che rompono l'abitudine.
+- Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Approvato da Davide lo stesso giorno**: decisioni scritte in `DESIGN.md`, piano di lavoro del primo passo in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`. **Nessun codice cambiato.**
+- Punto di partenza, misurato prima di toccare il codice: le 19 prove del duello passano tutte; scegliendo bene (40 duelli) si vince l'88% con 2 mostri in 8,1 giri, il 100% con 3 in 6,5 e il 100% con 4 in 4,8.
+- Davide, vedendo il piano di S1: prima si progetta tutto il duello, poi si costruisce. Il piano di S1 resta pronto.
+- Aperto: la reazione del domatore (la prossima da decidere); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
+
 ## 2026-12-24 — La brughiera, prova 3, pezzo 1 (D1): il temporale
 
 - Chiesto da Davide ("Comincia la prova 3"). Le nuvole attraversano la mappa in dieci minuti e tornano: sotto piove, è buio, cadono fulmini segnati a terra 2 secondi prima, e l'esperienza vale doppio. Si vedono sulla mappa grande (M), con la strada che faranno.
@@ -4477,11 +4486,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: gruppo nuovo `events_fog` (20), foto 65-67; rilanciati tutti i gruppi della brughiera, viaggio, squadra offerta, radar, striscia dell'HUD e colline.
 - Aperto: il giudizio di Davide (è troppo forte? si vede abbastanza?), gli fps sul suo PC nella nebbia. Poi il prossimo pezzo della prova 3.
 
-## 2026-12-24 — Il round del duello e le tre classi: progetto approvato
+## 2026-12-24 — La brughiera, prova 3, pezzo 3 (D3): la Creatura rara
 
-- Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
-- Riletto con Davide per capire se è profondo e ampliabile. Provata e scartata da lui l'idea che col Cacciatore un mostro agisca due volte: ogni mostro agisce una volta a round con tutte le classi, e la terza azione del Cacciatore è per il domatore. Nel progetto, come passi successivi proposti: pochi tipi di apertura comuni quando si rifanno le mosse, e boss che rompono l'abitudine.
-- Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Approvato da Davide lo stesso giorno**: decisioni scritte in `DESIGN.md`, piano di lavoro del primo passo in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`. **Nessun codice cambiato.**
-- Punto di partenza, misurato prima di toccare il codice: le 19 prove del duello passano tutte; scegliendo bene (40 duelli) si vince l'88% con 2 mostri in 8,1 giri, il 100% con 3 in 6,5 e il 100% con 4 in 4,8.
-- Davide, vedendo il piano di S1: prima si progetta tutto il duello, poi si costruisce. Il piano di S1 resta pronto.
-- Aperto: la reazione del domatore (la prossima da decidere); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
+- Chiesto da Davide ("Unisci e fai la Creatura rara"). Undicesimo evento, nel primo atto. Venti secondi di avviso con la strada disegnata sulla mappa grande, poi una creatura di una linea che non hai attraversa la mappa in circa 43 secondi. Si raggiunge in sella.
+- **Deciso da Davide**: va messa a terra prima che esca; col patto la passiva si sceglie fra tutte e sei quelle della sua linea, e a ogni evoluzione può tenerla.
+- Sei passive hanno effetto solo dallo stadio 2 o 3 (parlano di mosse che prima non ci sono): si possono scegliere, e la schermata lo dice.
+- **Corretto un difetto che c'era già**: l'orda tiene al massimo 31 disegni, uno per specie, e quelle oltre il limite si vedevano come palle bianche. Capitava ad alcune creature del Raduno. Ora due specie con lo stesso disegno se lo dividono.
+- **Misurato**: andandole incontro in sella la partita automatica l'ha presa 7 volte su 8 a livello 7 e 3 su 4 a livello 3. Pochi casi: è un'indicazione.
+- Il mazzo del primo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
+- **Prove**: gruppo nuovo `events_rare` (23), foto 68-70; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, radar (a tempo vero) e una partita automatica normale.
+- Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.

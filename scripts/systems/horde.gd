@@ -752,11 +752,18 @@ func _ready() -> void:
 	layer_floats.resize(MAX_SPRITE_LAYERS + 1)
 	for data: EnemyData in enemy_types:
 		var texture: Texture2D = data.draw_sprite()
-		if texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
-			layer_floats[sprite_images.size()] = 1.0 if data.is_floating() else 0.0
+		# Due specie con lo stesso disegno se lo dividono: i posti nella pila sono pochi.
+		var floats: float = 1.0 if data.is_floating() else 0.0
+		var layer: int = sprite_textures.find(texture)
+		if layer >= 0 and layer_floats[layer] != floats:
+			layer = -1
+		if layer < 0 and texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			layer = sprite_images.size()
+			layer_floats[layer] = floats
 			sprite_images.append(_sprite_image(texture))
 			sprite_textures.append(texture)
-			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
+		if layer >= 0:
+			var code: float = (layer + 1) * SPRITE_LAYER_STEP
 			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
 			_type_colors.append(tint)
 			_ring_colors.append(tint)

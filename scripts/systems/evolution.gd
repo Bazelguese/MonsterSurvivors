@@ -42,6 +42,9 @@ signal evolution_changed(active: bool)
 ## la schermata mostra il cambio e le passive di to_stage. how dice come ci è
 ## arrivato, in parole.
 signal evolution_offered(monster: int, data: MonsterData, from_stage: int, to_stage: int, how: String)
+## Subito prima di evolution_offered: la passiva che questo mostro può tenersi al posto di una di
+## quelle nuove (null = nessuna, come sempre).
+signal keep_offered(passive: PassiveData)
 ## Scelta la passiva: la squadra porti il mostro monster allo stadio stage.
 signal stage_change_requested(monster: int, stage: int, passive: PassiveData)
 ## Il mostro monster è evoluto (per il registro di playtest e le prove).
@@ -80,6 +83,10 @@ var _pending: Array = []
 # prossimo stadio.
 var _regrowth: PackedFloat32Array = PackedFloat32Array()
 var _regrow_level: PackedInt32Array = PackedInt32Array()
+# La passiva scelta al patto con una creatura rara: resta finché non se ne prende un'altra. E
+# quella di chi sta per arrivare.
+var _kept: Dictionary[int, PassiveData] = {}
+var _arriving: Dictionary[int, PassiveData] = {}
 # L'evoluzione aperta adesso (-1 = nessuna).
 var _current: int = -1
 var _current_how: String = ""
@@ -118,6 +125,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 	_stage.fill(0)
 	_progress.fill(0)
 	_regrowth.fill(0.0)
+	_kept.clear()
 	_pending.clear()
 	for monster: int in _squad.size():
 		_check(monster)
@@ -129,7 +137,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 ## livello level. Le imprese e gli oggetti ripartono da zero (gli oggetti a
 ## terra del vecchio non servono più); se il livello basta, evolve subito,
 ## con le sue schermate una dopo l'altra.
-func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: PassiveData) -> void:
+func on_monster_replaced(monster: int, data: MonsterData, level: int, passive: PassiveData) -> void:
 	if monster < 0 or data == null:
 		return
 	_ensure_size(monster + 1)
@@ -140,6 +148,10 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	_level[monster] = maxi(level, 1)
 	_progress[monster] = 0
 	_regrowth[monster] = 0.0
+	_kept.erase(monster)
+	if passive != null and _arriving.get(monster) == passive:
+		_kept[monster] = passive
+	_arriving.erase(monster)
 	var k: int = 0
 	while k < _pending.size():
 		if _pending[k][0] == monster:
@@ -149,6 +161,12 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	items_cleared.emit(monster)
 	_check(monster)
 	_emit_progress(monster)
+
+
+## Da collegare al segnale recruit_passive_chosen del sistema Patto: chi arriva in questo slot
+## potrà tenersi la passiva scelta a ogni evoluzione.
+func on_recruit_passive_chosen(_elite_id: int, slot: int, passive: PassiveData) -> void:
+	_arriving[slot] = passive
 
 
 ## Da collegare al segnale level_changed dei Livelli dei mostri.
@@ -326,7 +344,8 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 
 
 ## Da collegare al segnale passive_picked della schermata dell'evoluzione:
-## la passiva scelta (index fra quelle del nuovo stadio). Il mostro evolve.
+## la passiva scelta (index fra quelle del nuovo stadio; uno in più = quella che si può tenere).
+## Il mostro evolve.
 func on_passive_picked(index: int) -> void:
 	if _current < 0:
 		return
@@ -338,6 +357,11 @@ func on_passive_picked(index: int) -> void:
 	var passive: PassiveData = null
 	if not passives.is_empty():
 		passive = passives[clampi(index, 0, passives.size() - 1)]
+	var kept: PassiveData = _keepable(monster, to_stage)
+	if kept != null and index >= passives.size():
+		passive = kept
+	if passive != _kept.get(monster):
+		_kept.erase(monster)
 	var had_items: bool = data.stages[to_stage].evolution == StageData.Evolution.ITEMS
 	_current = -1
 	_stage[monster] = to_stage
@@ -356,6 +380,12 @@ func on_passive_picked(index: int) -> void:
 	# Il prossimo stadio potrebbe essere già raggiunto (per esempio coi livelli).
 	_check(monster)
 	_emit_progress(monster)
+
+
+# La passiva da offrire in più: quella scelta al patto, se non è già fra quelle dello stadio.
+func _keepable(monster: int, to_stage: int) -> PassiveData:
+	var kept: PassiveData = _kept.get(monster)
+	return null if kept == null or _squad[monster].passives_at(to_stage).has(kept) else kept
 
 
 ## Il testo dell'HUD del mostro monster adesso (lo stesso di progress_changed).
@@ -413,6 +443,7 @@ func _try_start() -> void:
 	_current = monster
 	_current_how = entry[1]
 	evolution_changed.emit(true)
+	keep_offered.emit(_keepable(monster, _stage[monster] + 1))
 	evolution_offered.emit(monster, _squad[monster], _stage[monster], _stage[monster] + 1, _current_how)
 
 
