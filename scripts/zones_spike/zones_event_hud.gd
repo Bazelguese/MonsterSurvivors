@@ -142,6 +142,10 @@ func _task() -> String:
 			if calling:
 				return "Le nuvole corrono su %s" % _show.place
 			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 else "Entra a %s" % _show.place
+		ZonesEventData.Kind.FOG:
+			if calling:
+				return "Avvicinati a %s" % _show.place
+			return "Batti il guardiano di %s" % _show.place if _show.count > 0 else "Arriva al centro: %s" % _show.place
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -209,10 +213,12 @@ func _bar(canvas: Control, rect: Rect2, share: float, color: Color) -> void:
 	canvas.draw_rect(rect, ElectricUi.vivid(color))
 
 
-# La freccia verso il posto; da vicino il simbolo sopra. Il guardiano a caccia viene da sé.
+# La freccia verso il posto; da vicino il simbolo sopra. Il guardiano a caccia viene da sé;
+# la nebbia porta al centro di una roccaforte.
 func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	var stealing: bool = _show.event.kind == ZonesEventData.Kind.THIEVES
-	if not _show.event.has_place() or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
+	var fog: bool = _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0
+	if not (_show.event.has_place() or fog) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
 	if _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, _show.at, _show.event.color)

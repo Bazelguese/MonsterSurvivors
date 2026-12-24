@@ -31,7 +31,8 @@ signal band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Arr
 signal band_scattered(band: int)
 ## I fuggiaschi partono verso queste roccaforti; un gruppo è stato fermato; è arrivato,
 ## e la roccaforte ha tanti nemici in più.
-signal fugitives_left(targets: PackedInt32Array)
+## (each: quanti nemici porta ogni gruppo che arriva).
+signal fugitives_left(targets: PackedInt32Array, each: int)
 signal fugitives_stopped(target: int)
 signal alarm_raised(target: int, amount: int)
 ## Le bande in marcia, per la mappa: dove, quanti (dei fuggiaschi, quanti ne mancano
@@ -54,7 +55,7 @@ signal host_escaped
 
 @export var config: ZonesConfig
 
-enum Kind { PATROL, COLUMN, FUGITIVES, SCATTERED, GUARD, HOST }
+enum Kind { PATROL, COLUMN, FUGITIVES, SCATTERED, GUARD, HOST, AMBUSH }
 
 const FIRST_COLUMN: int = 100
 ## Quante volte si cerca un posto fuori dallo schermo prima di accontentarsi.
@@ -68,6 +69,9 @@ const HOST_WAKE: float = 14.0
 const HOST_BEYOND: float = 6.0
 const MARCHERS_EVERY: float = 0.25
 const COLUMN_COLOR: Color = Color(1.0, 0.62, 0.3)
+const FOG_COLOR: Color = Color(0.72, 0.84, 0.88)
+## Un'imboscata non esce a ridosso di una roccaforte nemica.
+const AMBUSH_CLEAR: float = 8.0
 const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
 
 
@@ -89,6 +93,8 @@ class March:
 	## Fuggiaschi: quanti erano, e se aspettano ancora di partire.
 	var whole: int = 0
 	var waiting: bool = false
+	## Quanti ne porta se arriva: quelli che gli restano, ma almeno alarm_size (la nebbia).
+	var brings_all: bool = false
 	## Una colonna chiamata dalla campana: passa prima di qui (INF = no).
 	var detour: Vector2 = Vector2.INF
 
@@ -124,6 +130,11 @@ var _whole: int = 0
 var _wave_left: float = 0.0
 var _axis: float = 0.0  # da che parte arriva il primo lato
 var _moon: bool = false
+# La nebbia: nessuna banda attacca tutta insieme; fra quanto la prossima imboscata; dove il
+# guardiano è stato sorpreso con l'esercito ancora intero.
+var _fog: bool = false
+var _ambush_left: float = 0.0
+var _surprised: Dictionary[int, bool] = {}
 
 
 func _ready() -> void:
@@ -163,6 +174,8 @@ func _process(delta: float) -> void:
 		return
 	_check_ground()
 	_march(sim_delta)
+	if _fog:
+		_run_ambush(sim_delta)
 	_column_left -= sim_delta
 	if _column_left <= 0.0:
 		_column_left += config.column_every
@@ -226,7 +239,7 @@ func on_band_born(band: int, amount: int) -> void:
 func on_band_returned(band: int, amount: int) -> void:
 	_change_field(band, -amount)
 	var march: March = _march_of(band)
-	if march != null and march.kind == Kind.SCATTERED and march.field <= 0:
+	if march != null and march.kind in [Kind.SCATTERED, Kind.AMBUSH] and march.field <= 0:
 		_marches.erase(march)
 
 
@@ -271,21 +284,26 @@ func on_stronghold_emptied(index: int) -> void:
 func _free(index: int) -> void:
 	_freed[index] = 1
 	var left: int = _armies[index]
+	var many: bool = _surprised.has(index) and left > config.strongholds[index].army * config.guardian_share
+	if many:
+		left = ceili(left * config.fog_keeps)
 	_armies[index] = 0
 	armies_changed.emit(_armies.duplicate())
-	_rout(index, left)
+	_rout(index, left, many)
 	stronghold_freed.emit(index)
 	_check_ground()
 
 
 func on_escape_started(_index: int) -> void:
 	var targets: PackedInt32Array = PackedInt32Array()
+	var each: int = 0
 	for march: March in _marches:
 		if march.kind == Kind.FUGITIVES and march.waiting:
 			march.waiting = false
 			targets.append(march.place)
+			each = maxi(each, _brought(march))
 	if not targets.is_empty():
-		fugitives_left.emit(targets)
+		fugitives_left.emit(targets, each)
 
 
 ## Da ZonesTricks: la campana di questa roccaforte ne chiama tanti insieme, poi calma.
@@ -427,6 +445,30 @@ func on_moon_changed(active: bool) -> void:
 	_moon = active
 
 
+## La nebbia: chi sta attaccando perde il domatore e torna al suo posto; quando si alza, chi
+## ce l'ha in casa lo vede (_check_ground).
+func on_fog_changed(active: bool) -> void:
+	_fog = active
+	_ambush_left = config.fog_ambush_every * 0.5
+	if not active:
+		return
+	for k: int in _attacks.size():
+		if _attacks[k] == 1:
+			_attacks[k] = 0
+			band_ordered.emit(k, false)
+	for march: March in _marches:
+		if march.attacks and not march.kind in [Kind.HOST, Kind.AMBUSH]:
+			march.attacks = false
+			band_ordered.emit(march.band, false)
+			if march.kind == Kind.GUARD:
+				guards_alerted.emit(march.place, false)
+
+
+## Da ZonesGuard: arrivati al guardiano senza consumare il suo esercito.
+func on_guardian_surprised(index: int) -> void:
+	_surprised[index] = true
+
+
 ## L'esercito di una roccaforte ancora in piedi si riduce a questa parte.
 func on_army_thinned(index: int, share: float) -> void:
 	if _freed[index] == 0:
@@ -499,7 +541,7 @@ func _check_ground() -> void:
 		var depth: float = place.depth(_tamer)
 		if _freed[k] == 0 and depth <= 0.0:
 			now = k
-		if _freed[k] == 0 and _attacks[k] == 0 and depth <= 0.0:
+		if _freed[k] == 0 and _attacks[k] == 0 and depth <= 0.0 and not _fog:
 			_attacks[k] = 1
 			band_ordered.emit(k, true)
 			_call_patrols(k)
@@ -536,7 +578,7 @@ func _kept_back() -> int:
 
 # I superstiti: un gruppo per ogni roccaforte rimasta, dalla parte in cui andrà. Se
 # era l'ultima, si disperdono.
-func _rout(index: int, left: int) -> void:
+func _rout(index: int, left: int, many: bool) -> void:
 	var home: StrongholdData = config.strongholds[index]
 	var groups: Array[March] = []
 	for k: int in _armies.size():
@@ -549,6 +591,7 @@ func _rout(index: int, left: int) -> void:
 		march.size = maxi(left / groups.size(), 1)
 		march.whole = march.size
 		march.waiting = true
+		march.brings_all = many
 	if groups.is_empty() and _field[index] > 0:
 		groups.append(_new_march(Kind.SCATTERED, -1, home.center))
 		groups[0].size = _field[index]
@@ -565,6 +608,10 @@ func _rout(index: int, left: int) -> void:
 				_marches.erase(march)
 		elif march.field < march.size:
 			_wake(march)
+
+
+func _brought(march: March) -> int:
+	return maxi(march.size, config.alarm_size) if march.brings_all else config.alarm_size
 
 
 # Fuori dal bordo, dalla parte in cui andranno.
@@ -598,7 +645,8 @@ func _refill(k: int) -> void:
 		return
 	var most: int = place.field if place.trick.crowd <= 0 else mini(place.field, place.trick.crowd)
 	var missing: int = mini(mini(_spare(k), most - _field[k]), config.max_alive - _alive())
-	if missing <= 0 or _calm[k] > 0.0:
+	# Nella nebbia nessuno chiama rinforzi.
+	if missing <= 0 or _calm[k] > 0.0 or (_fog and _field[k] > 0):
 		return
 	var posts: PackedVector2Array = PackedVector2Array()
 	if _field[k] == 0 and _attacks[k] == 0:
@@ -606,7 +654,7 @@ func _refill(k: int) -> void:
 		var front: float = (_tamer - place.center).angle()
 		var spread: float = deg_to_rad(config.front_degrees)
 		for n: int in missing:
-			if n < missing * config.front_share:
+			if n < missing * config.front_share and not _fog:
 				posts.append(place.rim(front + _rng.randf_range(-spread, spread)) * _rng.randf_range(0.6, 0.96))
 			else:
 				posts.append(place.spread(_rng.randf() * TAU, _rng.randf()) * 0.95)
@@ -695,7 +743,7 @@ func _on_orbit(march: March) -> Vector2:
 func _march(sim_delta: float) -> void:
 	for march: March in _marches.duplicate():
 		var far: float = march.center.distance_to(_tamer)
-		if march.kind == Kind.SCATTERED:
+		if march.kind in [Kind.SCATTERED, Kind.AMBUSH]:
 			continue
 		if march.kind == Kind.FUGITIVES:
 			_run_away(march, far, sim_delta)
@@ -706,7 +754,7 @@ func _march(sim_delta: float) -> void:
 		if march.kind == Kind.HOST:
 			_keep_host(march, far, sim_delta)
 			continue
-		if march.field > 0 and not march.attacks and far < config.band_notice:
+		if march.field > 0 and not march.attacks and far < config.band_notice and not _fog:
 			march.attacks = true
 			band_ordered.emit(march.band, true)
 		elif march.attacks and (far > config.band_give_up or march.field == 0):
@@ -728,7 +776,7 @@ func _march(sim_delta: float) -> void:
 # Le guardie di un'attività: ferme attorno al posto, o dietro a chi lo dice ZonesErrands.
 func _keep_watch(march: March, far: float) -> void:
 	var now: bool = march.attacks
-	if march.field > 0 and far < config.errands[march.place].notice:
+	if march.field > 0 and far < config.errands[march.place].notice and not _fog:
 		now = true
 	elif far > config.band_give_up or march.field <= 0:
 		now = false
@@ -791,6 +839,30 @@ func _run_assault(march: March, sim_delta: float) -> void:
 		_axis = (config.strongholds[march.place].center - _tamer).angle()
 		band_ordered.emit(march.band, true)
 	_fill_host(mini(config.assault_wave, mini(march.size, _event.field) - march.field))
+
+
+# Le imboscate della nebbia: solo in campo aperto, da una parte a caso, già all'attacco.
+func _run_ambush(sim_delta: float) -> void:
+	_ambush_left -= sim_delta
+	if _ambush_left > 0.0:
+		return
+	for k: int in _armies.size():
+		if _freed[k] == 0 and config.strongholds[k].depth(_tamer) < AMBUSH_CLEAR:
+			return
+	var amount: int = mini(config.fog_ambush, config.max_alive - _alive())
+	if amount <= 0:
+		return
+	_ambush_left = config.fog_ambush_every
+	var side: float = _rng.randf() * TAU
+	var posts: PackedVector2Array = PackedVector2Array()
+	for n: int in amount:
+		posts.append(Vector2.from_angle(side + deg_to_rad(config.fog_ambush_wide) * _rng.randf_range(-0.5, 0.5)) * (config.fog_ambush_from + _rng.randf() * 4.0))
+	var march: March = _new_march(Kind.AMBUSH, -1, _tamer)
+	march.size = amount
+	march.attacks = true
+	band_ordered.emit(march.band, true)
+	band_wanted.emit(march.band, march.center, posts, null, 0.0, _stage_two())
+	told.emit("Imboscata!", "Escono dalla nebbia in %d" % amount, FOG_COLOR)
 
 
 # La grande carica: un'ondata alla volta; il resto della brughiera aspetta.
@@ -857,12 +929,13 @@ func _run_away(march: March, far: float, sim_delta: float) -> void:
 		march.center = march.center.move_toward(place.center, config.flee_speed * sim_delta)
 		if place.depth(march.center) <= 0.0:
 			_marches.erase(march)
-			_armies[march.place] += config.alarm_size
+			var amount: int = _brought(march)
+			_armies[march.place] += amount
 			if march.field > 0:
 				_field[march.place] += march.field
 				band_merged.emit(march.band, march.place)
 			armies_changed.emit(_armies.duplicate())
-			alarm_raised.emit(march.place, config.alarm_size)
+			alarm_raised.emit(march.place, amount)
 			return
 	if march.field > 0:
 		band_moved.emit(march.band, march.center)
@@ -919,7 +992,7 @@ func _wake(march: March) -> void:
 			var along: float = _rng.randf_range(-config.column_spread.y, config.column_spread.y)
 			posts.append(way * along + way.orthogonal() * across)
 		else:
-			posts.append(_somewhere(config.fugitive_spread if march.kind == Kind.FUGITIVES else config.patrol_spread))
+			posts.append(_somewhere(config.crowd_spread(march.size) if march.kind == Kind.FUGITIVES else config.patrol_spread))
 	band_wanted.emit(march.band, march.center, posts, place.element, config.element_share, _stage_two())
 
 
@@ -945,7 +1018,7 @@ func _tell_marchers() -> void:
 	var sizes: PackedInt32Array = PackedInt32Array()
 	var kinds: PackedByteArray = PackedByteArray()
 	for march: March in _marches:
-		if march.kind in [Kind.SCATTERED, Kind.GUARD, Kind.HOST]:
+		if march.kind in [Kind.SCATTERED, Kind.GUARD, Kind.HOST, Kind.AMBUSH]:
 			continue
 		centers.append(march.center)
 		sizes.append(march.size if march.kind != Kind.FUGITIVES else march.size - floori(march.whole * (1.0 - config.caught_share)))

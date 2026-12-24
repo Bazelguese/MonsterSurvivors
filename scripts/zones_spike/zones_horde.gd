@@ -99,6 +99,9 @@ var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _weaker: Dictionary[int, float] = {}
 var _trod: PackedByteArray = PackedByteArray()
 var _tread_left: float = 0.0
+# La nebbia: chi ha visto il domatore (1), e chi è stato colpito e non lo perde più (2).
+var _fog: bool = false
+var _woken: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
@@ -119,6 +122,7 @@ func _ready() -> void:
 	_guides.resize(config.capacity)
 	_muddy.resize(config.capacity)
 	_trod.resize(config.capacity)
+	_woken.resize(config.capacity)
 
 
 ## Da ZonesDraw. Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
@@ -204,7 +208,7 @@ func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Ar
 			_dead_pending += 1
 			continue
 		_band[i] = bands[best]
-		_post[i] = Vector2.from_angle(taken[best] * 2.4) * zones.fugitive_spread * sqrt(float(taken[best]) / sizes[best])
+		_post[i] = Vector2.from_angle(taken[best] * 2.4) * zones.crowd_spread(sizes[best]) * sqrt(float(taken[best]) / sizes[best])
 		taken[best] += 1
 		_scare(i)
 	for k: int in bands.size():
@@ -371,6 +375,7 @@ func _m34_spawn(i: int) -> void:
 	_muddy[i] = 0
 	_counted[i] = 0
 	_trod[i] = 0
+	_woken[i] = 0
 
 
 func _m34_copy(i: int, from: int) -> void:
@@ -383,6 +388,7 @@ func _m34_copy(i: int, from: int) -> void:
 	_muddy[i] = _muddy[from]
 	_counted[i] = _counted[from]
 	_trod[i] = _trod[from]
+	_woken[i] = _woken[from]
 
 
 func _count_kill(i: int) -> void:
@@ -431,7 +437,8 @@ func _guide_bands(sim_delta: float) -> void:
 		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
 			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
 			var home: int = _guardians[_elite_id[i]]
-			_guided[i] = 0 if _attacking.get(home, true) else 1
+			# Nella nebbia il suo esercito non attacca, lui sì.
+			_guided[i] = 0 if _attacking.get(home, true) or (_fog and zones.strongholds[home].depth(_tamer_pos) <= zones.chase_beyond) else 1
 			_guides[i] = zones.strongholds[home].center
 			if _hunting.has(home):
 				_guide_hunter(i, home)
@@ -453,10 +460,27 @@ func _guide_bands(sim_delta: float) -> void:
 			_guided[i] = 1
 			_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY if scattered else _centers[band] + _post[i]
 			continue
-		_guided[i] = 0 if _attacking[band] or far < notice else 1
+		_guided[i] = 0 if _attacking[band] or (far < notice if not _fog else _sees(i, far)) else 1
 		_guides[i] = _centers[band] + _post[i]
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+## Da ZonesEvents: finché dura, ognuno vede il domatore solo da vicino.
+func on_fog_changed(active: bool) -> void:
+	_fog = active
+	_woken.fill(0)
+
+
+# Nella nebbia: chi l'ha visto lo insegue finché non lo perde; chi è colpito non lo perde.
+func _sees(i: int, far: float) -> bool:
+	if _flash_left[i] > 0.0:
+		_woken[i] = 2
+	elif _woken[i] == 0 and far < zones.fog_sight * zones.fog_sight:
+		_woken[i] = 1
+	elif _woken[i] == 1 and far > zones.fog_lose * zones.fog_lose:
+		_woken[i] = 0
+	return _woken[i] > 0
 
 
 # --- Gli ostacoli rotti -------------------------------------------------------------------
