@@ -63,7 +63,7 @@ Provato il 2026-12-22 in una copia a parte del progetto, con una messa in scena 
 ## 6. In che ordine
 
 - **Prova 1 (B5):** la tana è solo un posto: si preme E e parte il duello di oggi. La domanda di quella prova è un'altra (consumare un esercito diverte?).
-- **Prova 2:** il gigante con zampata e apertura. La domanda: *il duello dopo sembra un premio o una ripetizione?* Se è una ripetizione, si accorcia l'arena a 5 tacche.
+- **Prova 2:** il gigante con zampata e apertura. La domanda: *il duello dopo sembra un premio o una ripetizione?* Se è una ripetizione, si accorcia l'arena a 5 tacche. **Risposta di Davide, 2026-12-24: "Sembra un premio".** Resta a 10 tacche.
 - **Prova 3:** gli altri due colpi, la rabbia a metà barra, lo sbucare alle 20:00.
 
 ## 7. Note per chi costruisce

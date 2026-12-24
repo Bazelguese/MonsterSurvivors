@@ -4281,4 +4281,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Partite intere fino al duello** (due roccaforti, poi la tana), nessun errore. Lì la squadra è cresciuta e il gigante cade prima: con 3 mostri e Focus pieno 2 zampate e 14 secondi di gioco (42 veri, contando Focus e raffiche), con 2 mostri 7 zampate e 46 secondi (91 veri). Duelli vinti al giro 5 e al giro 12. Se a Davide sembra troppo corto si alza `giant_stagger` (le tacche) in `zones_config.gd`.
 - **Equilibrio del duello col boss a terra** (60 duelli per casella, 2 / 3 / 4 mostri): scegliendo bene si vince nel 100% dei casi (in un altro giro 95 / 98 / 100%), senza mai intervenire nel 30 / 13 / 18%. Quasi come prima: il vantaggio è un turno.
 - Trovato provando e corretto: nel duello il boss si rialzava prima del primo turno del giocatore.
-- Aperto: la domanda del progetto (il duello dopo sembra un premio o una ripetizione?), gli fps sul PC di Davide, e se l'All-Out deve fare tacche (oggi no). Spazzata, mossa della linea, rabbia e sbucare alle 20:00 sono della prova 3.
+- Giudizio di Davide, 2026-12-24, sul duello dopo il gigante: "Sembra un premio". Le tacche restano 10.
+- Aperto: gli fps sul PC di Davide, e se l'All-Out deve fare tacche (oggi no). Spazzata, mossa della linea, rabbia e sbucare alle 20:00 sono della prova 3.
