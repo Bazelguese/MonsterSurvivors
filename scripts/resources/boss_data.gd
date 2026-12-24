@@ -20,6 +20,8 @@ extends Resource
 @export var sprite_size: float = 0.0
 ## I suoi attacchi, nell'ordine in cui li usa (a giro).
 @export var attacks: Array[BossAttackData] = []
+## La mossa della sua linea che usa da gigante, nella tana (docs/PIANO_TANA.md, sezione 3).
+@export var line_move: TechniqueData
 ## L'attacco speciale, sempre sul domatore, che si vede arrivare un turno prima
 ## (docs/PIANO_INTERVENTI.md, sezione 3). Vuoto = non ne ha.
 @export var special: BossAttackData

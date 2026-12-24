@@ -308,6 +308,13 @@ func on_arena_entered(_index: int) -> void:
 			_scatter(march)
 
 
+## Da ZonesGiant: sbuca lui in mezzo alla brughiera, e davanti a lui scappano tutti.
+func on_giant_surfaced(_center: Vector2) -> void:
+	for march: March in _marches.duplicate():
+		if march.kind != Kind.SCATTERED:
+			_scatter(march)
+
+
 ## Dall'orda: quanti sono nati, caduti, o spariti perché lontani, banda per banda.
 func on_band_born(band: int, amount: int) -> void:
 	_change_field(band, amount)

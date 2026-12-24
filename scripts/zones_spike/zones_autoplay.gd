@@ -6,6 +6,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
 ## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --surface=S a S secondi l'orologio salta alle 20:00 e sbuca il gigante.
 ## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
 ## Con --errand-only=N va subito a tutte quelle del tipo N (ZonesErrandData.Kind; 4 = i passaggi).
@@ -66,6 +67,8 @@ var _caught: int = 0
 var _real: float = 0.0
 var _lair_wait: float = 0.0
 var _skip_to: float = -1.0
+# A questo secondo l'orologio salta a poco prima delle 20:00: sbuca il gigante.
+var _surface_at: float = -1.0
 var _target: int = -1
 var _entered_at: Dictionary[int, float] = {}
 var _army_at: Dictionary[int, int] = {}
@@ -148,6 +151,8 @@ func _ready() -> void:
 			_sleepy = true
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+		elif arg.begins_with("--surface="):
+			_surface_at = arg.trim_prefix("--surface=").to_float()
 		elif arg == "--break" or arg.begins_with("--break="):
 			_break = arg.trim_prefix("--break").trim_prefix("=").to_int()
 		elif arg == "--no-obstacles":
@@ -257,6 +262,11 @@ func _ready() -> void:
 			_log("mossa %s: %s, zampa a %.1f da chi lancia e a %.1f dal punto" % [move.display_name,
 					"a segno" if _giant.open_paw() != Vector2.INF and ZonesGiant.reaches(move, origin, a, b, _giant.open_paw(), _war.config.paw_radius) else ("non colpisce" if not move.strikes_at_launch() else ("zampa alzata" if _giant.open_paw() == Vector2.INF else "FUORI")),
 					origin.distance_to(_giant._paw), a.distance_to(_giant._paw)]))
+	_giant.blow_chosen.connect(func(blow: ZonesGiant.Blow, _from: Vector2, _to: Vector2, again: bool) -> void: _log("colpo: %s%s" % [ZonesGiant.Blow.keys()[blow], ", di fila" if again else ""]))
+	_giant.enraged.connect(func() -> void: _log("SI ARRABBIA"))
+	_giant.surfaced.connect(func(at: Vector2) -> void:
+		_log("SBUCA IL GIGANTE a %s, %d roccaforti libere" % [at.round(), _war.freed_count()])
+		_giant_from = _real)
 	_giant.stagger_changed.connect(func(hits: int, maximum: int) -> void: _log("tacche %d/%d, focus %.0f" % [hits, maximum, _focus]))
 	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
 		if active:
@@ -298,6 +308,9 @@ func _ready() -> void:
 
 func _walk(delta: float, can_move: bool) -> void:
 	_most_alive = maxi(_most_alive, _enemy_count)
+	if _surface_at >= 0.0 and _run_clock > _surface_at:
+		_surface_at = -1.0
+		$Main/RunSystem.on_clock_skipped(3.0)
 	if _giant_focus >= 0.0 and _giant.phase == ZonesGiant.Phase.HIDDEN and _run_clock > 1.0:
 		_tap(KEY_F7)
 	# Contro il gigante il Focus si tiene per la zampa piantata.
@@ -338,7 +351,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				_tap(KEY_1)
 		var bell: ZonesTricks.Site = _tricks.site_of(StrongholdData.Landmark.TOWER)
 		_bell_wait -= delta
-		if away <= 0.0 and bell.index == _target and bell.left <= 0.0 and _guardian_at == Vector2.INF:
+		if bell != null and away <= 0.0 and bell.index == _target and bell.left <= 0.0 and _guardian_at == Vector2.INF:
 			goal = bell.spot(0)
 			if _tricks.can_ring() and _bell_wait <= 0.0:
 				_bell_wait = 1.0
@@ -401,12 +414,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		var spot: Vector2 = _giant.spot()
 		goal = spot + Vector2.from_angle((_tamer_pos - spot).angle() + CIRCLE_STEP) * GIANT_CIRCLE
 		if _giant.phase == ZonesGiant.Phase.WARNING:
-			var out: Vector2 = _giant._paw.direction_to(_tamer_pos)
-			if out == Vector2.ZERO:
-				out = Vector2.RIGHT
-			goal = _giant._paw + out * (_war.config.giant_radius + PAW_KEEP)
-			if goal.distance_to(_war.config.lair) > _war.config.lair_radius - 1.5:
-				goal = _tamer_pos + _tamer_pos.direction_to(spot).orthogonal() * 5.0
+			goal = _giant_escape()
 		elif _giant.is_open():
 			goal = _tamer_pos
 	if _pact_target() >= 0:
@@ -632,6 +640,19 @@ func _report() -> void:
 	_log("QUARTO  dentro %.0f s; Focus dai fiori %.0f; scottature: domatore %d, mostri %d; caduti nel tempo %d; salti del Fulmine %d" % [_quarter_seconds + (_run_clock - _quarter_from if _quarter_from < INF else 0.0), _flower_focus, _burns.x, _burns.y, _burns.z, _jumps])
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
+
+
+# Il punto più vicino fuori dall'area che sta per colpire, senza uscire dalla battaglia.
+func _giant_escape() -> Vector2:
+	if not _giant.threatens(_tamer_pos):
+		return _tamer_pos
+	for far: int in range(1, 24):
+		for n: int in 24:
+			var at: Vector2 = _tamer_pos + Vector2.from_angle(TAU * n / 24.0) * far * 0.75
+			if at.distance_to(_giant._home) < _war.config.lair_radius - 1.5 and not _giant.threatens(at) \
+					and not _giant.threatens(_tamer_pos.move_toward(at, far * 0.75 + PAW_KEEP * 0.5)):
+				return at
+	return _giant._home
 
 
 # Con la zampa piantata si mira a lei; prima ci si tiene pronti.

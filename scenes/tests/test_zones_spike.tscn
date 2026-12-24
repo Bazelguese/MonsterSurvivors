@@ -230,6 +230,7 @@ environment = SubResource("sky")
 
 [node name="RunSystem" parent="."]
 wave = ExtResource("wave")
+boss_comes_out = true
 
 [node name="MonsterLevels" parent="."]
 config = ExtResource("levels")
@@ -409,6 +410,7 @@ config = ExtResource("zones")
 [node name="ZonesGiant" type="Node" parent="."]
 script = ExtResource("s_giant")
 config = ExtResource("zones")
+arena = ExtResource("arena")
 chart = ExtResource("chart")
 slam_type = ExtResource("earth")
 slam_sound = ExtResource("stomp")
@@ -579,6 +581,24 @@ config = ExtResource("zones")
 [connection signal="marks_changed" from="ZonesGiant" to="ZonesTricks" method="on_giant_marks_changed"]
 [connection signal="boss_floored" from="ZonesGiant" to="DuelGate" method="on_boss_floored"]
 [connection signal="boss_called" from="ZonesGiant" to="RunSystem" method="on_boss_called"]
+[connection signal="time_ran_out" from="RunSystem" to="ZonesGiant" method="on_time_ran_out"]
+[connection signal="clock_skipped" from="ZonesLair" to="RunSystem" method="on_clock_skipped"]
+[connection signal="fan_struck" from="ZonesGiant" to="Horde" method="on_fan_struck"]
+[connection signal="surfaced" from="ZonesGiant" to="Horde" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesTricks" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesWar" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesGuard" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesRelics" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesPrizes" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesHud" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesLair" method="on_giant_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesLairView" method="on_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesGiantView" method="on_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesGiantHud" method="on_surfaced"]
+[connection signal="blow_chosen" from="ZonesGiant" to="ZonesGiantView" method="on_blow_chosen"]
+[connection signal="blow_chosen" from="ZonesGiant" to="ZonesGiantHud" method="on_blow_chosen"]
+[connection signal="enraged" from="ZonesGiant" to="ZonesGiantView" method="on_enraged"]
+[connection signal="enraged" from="ZonesGiant" to="ZonesGiantHud" method="on_enraged"]
 [connection signal="phase_changed" from="ZonesGiant" to="ZonesGiantView" method="on_phase_changed"]
 [connection signal="posed" from="ZonesGiant" to="ZonesGiantView" method="on_posed"]
 [connection signal="paw_struck" from="ZonesGiant" to="ZonesGiantView" method="on_paw_struck"]

@@ -154,6 +154,24 @@ arena_entered ZonesGiant ZonesLairView on_arena_entered
 marks_changed ZonesGiant ZonesTricks on_giant_marks_changed
 boss_floored ZonesGiant DuelGate on_boss_floored
 boss_called ZonesGiant RunSystem on_boss_called
+time_ran_out RunSystem ZonesGiant on_time_ran_out
+clock_skipped ZonesLair RunSystem on_clock_skipped
+fan_struck ZonesGiant Horde on_fan_struck
+surfaced ZonesGiant Horde on_giant_surfaced
+surfaced ZonesGiant ZonesTricks on_giant_surfaced
+surfaced ZonesGiant ZonesWar on_giant_surfaced
+surfaced ZonesGiant ZonesGuard on_giant_surfaced
+surfaced ZonesGiant ZonesRelics on_giant_surfaced
+surfaced ZonesGiant ZonesPrizes on_giant_surfaced
+surfaced ZonesGiant ZonesHud on_giant_surfaced
+surfaced ZonesGiant ZonesLair on_giant_surfaced
+surfaced ZonesGiant ZonesLairView on_surfaced
+surfaced ZonesGiant ZonesGiantView on_surfaced
+surfaced ZonesGiant ZonesGiantHud on_surfaced
+blow_chosen ZonesGiant ZonesGiantView on_blow_chosen
+blow_chosen ZonesGiant ZonesGiantHud on_blow_chosen
+enraged ZonesGiant ZonesGiantView on_enraged
+enraged ZonesGiant ZonesGiantHud on_enraged
 phase_changed ZonesGiant ZonesGiantView on_phase_changed
 posed ZonesGiant ZonesGiantView on_posed
 paw_struck ZonesGiant ZonesGiantView on_paw_struck
@@ -749,7 +767,7 @@ out.append('[node name="Moor" type="Node3D" parent="." index="0"]\nscript = ExtR
 for name in grounded:
     out.append(f'[node name="{name}" parent="."]\nterrain = ExtResource("moor")\n' + MORE.get(name, ""))
 out.append('[node name="WorldEnvironment" parent="Arena" index="1"]\nenvironment = SubResource("sky")\n')
-out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\n')
+out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\nboss_comes_out = true\n')
 out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
 out.append('[node name="EvolutionSystem" parent="."]\nlevels_config = ExtResource("levels")\n')
 out.append('[node name="ZonesPrizeView" type="Node3D" parent="."]\nscript = ExtResource("s_prize_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
@@ -782,6 +800,7 @@ for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Nod
                + ('squad_config = ExtResource("squad_numbers")\nlinks_config = ExtResource("links")\n' if script == "s_offer_screen" else "")
                + ('reserve_config = ExtResource("reserve_numbers")\n' if script == "s_draw" else "")
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
+               + ('arena = ExtResource("arena")\n' if script == "s_giant" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
                + ('corruption = ExtResource("corruption")\n' if script == "s_lair_screen" else "")
                + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_offers", "s_offer_screen", "s_giant", "s_errands", "s_lair_screen", "s_obstacles") else "")

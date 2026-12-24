@@ -22,6 +22,8 @@ const SHOULDER: Vector2 = Vector2(0.12, 0.56)
 const RAISED: Vector2 = Vector2(0.52, 0.42)
 ## L'ultima parte dell'avviso, in cui la zampa cala.
 const DROP_FROM: float = 0.86
+## Dei colpi che passano, quanta di quell'ultima parte serve per toccare terra.
+const TOUCH: float = 0.35
 const ASLEEP_SHAPE: Vector2 = Vector2(1.12, 0.55)
 const FALLEN_SHAPE: Vector2 = Vector2(1.18, 0.42)
 const FLASH_SECONDS: float = 0.22
@@ -40,6 +42,15 @@ var _flash: float = 0.0
 # Da che parte guarda adesso (-1 = a sinistra dello schermo), con dolcezza.
 var _side: float = -1.0
 var _faces_right: bool = false
+# Il colpo di adesso: da dove parte e dove finisce la zampa; se è già arrabbiato; se sta
+# uscendo dalla terra invece di svegliarsi.
+var _blow: ZonesGiant.Blow = ZonesGiant.Blow.STOMP
+var _from: Vector2 = Vector2.ZERO
+var _to: Vector2 = Vector2.ZERO
+var _again: bool = false
+var _anger: float = 0.0
+var _angry: bool = false
+var _surfaced: bool = false
 
 
 func _ready() -> void:
@@ -60,9 +71,11 @@ func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
 	if not visible:
 		return
+	_anger = move_toward(_anger, 1.0 if _angry else 0.0, delta * _sim_speed)
 	for paint: ShaderMaterial in _paints:
 		paint.set_shader_parameter(&"anim_time", _clock)
 		paint.set_shader_parameter(&"flash", _flash * 0.8)
+		paint.set_shader_parameter(&"anger", _anger * (0.8 + 0.2 * sin(_clock * 5.0)))
 
 
 # --- Collegamenti -----------------------------------------------------------------------
@@ -84,7 +97,22 @@ func on_turn_changed(turn: float) -> void:
 
 
 func on_phase_changed(phase: ZonesGiant.Phase) -> void:
-	visible = phase != ZonesGiant.Phase.HIDDEN
+	visible = not phase in [ZonesGiant.Phase.HIDDEN, ZonesGiant.Phase.RISING]
+
+
+func on_blow_chosen(blow: ZonesGiant.Blow, from: Vector2, to: Vector2, again: bool) -> void:
+	_blow = blow
+	_from = from
+	_to = to
+	_again = again
+
+
+func on_enraged() -> void:
+	_angry = true
+
+
+func on_surfaced(_center: Vector2) -> void:
+	_surfaced = true
 
 
 func on_paw_struck(_at: Vector2, _notches: int, _weak: bool) -> void:
@@ -97,6 +125,7 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 	var feet: Vector3 = TerrainData.ground(terrain, at)
 	var target: Vector3 = TerrainData.ground(terrain, paw)
 	if phase == ZonesGiant.Phase.WARNING:
+		target = TerrainData.ground(terrain, _from)
 		_side = 1.0 if (target - feet).dot(upright.x) > 0.0 else -1.0
 	var shape: Vector2 = Vector2.ONE
 	var lean: float = 0.0
@@ -113,7 +142,17 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 			# Si alza di scatto, un po' più alto del dovuto, e trema mentre ruggisce.
 			var up: float = clampf(share * 2.4, 0.0, 1.0)
 			shape = ASLEEP_SHAPE.lerp(Vector2.ONE, ease(up, 0.3)) + Vector2(-0.05, 0.12) * sin(PI * clampf(share * 1.1, 0.0, 1.0))
+			if _surfaced:
+				# Esce dalla terra di scatto, per intero.
+				shape = Vector2.ONE + Vector2(-0.06, 0.12) * sin(PI * clampf(share * 1.6, 0.0, 1.0))
+				feet += Vector3.DOWN * config.giant_size * 0.95 * (1.0 - ease(up, 0.3))
 			feet += upright.x * sin(_clock * 55.0) * 0.1 * (1.0 - share)
+			shows_paw = false
+		ZonesGiant.Phase.RAGING:
+			# Si impenna e trema tutto.
+			var rears: float = sin(PI * clampf(share, 0.0, 1.0))
+			shape = Vector2(1.0 - 0.05 * rears, 1.0 + 0.16 * rears)
+			feet += upright.x * sin(_clock * 60.0) * 0.16 * rears
 			shows_paw = false
 		ZonesGiant.Phase.CALM:
 			shape += Vector2(-0.008, 0.018) * breath
@@ -124,6 +163,14 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 				paw_at = feet.lerp(raised, lifted)
 				lean = -_side * 5.0 * lifted
 				shape = Vector2(1.0 - 0.04 * lifted, 1.0 + 0.07 * lifted)
+			elif _blow != ZonesGiant.Blow.STOMP:
+				# Prima tocca terra dove comincia il colpo, poi ci passa sopra fino in fondo.
+				var run: float = (share - DROP_FROM) / (1.0 - DROP_FROM)
+				var swung: float = clampf((run - TOUCH) / (1.0 - TOUCH), 0.0, 1.0)
+				paw_at = raised.lerp(target, run / TOUCH) if run < TOUCH else TerrainData.ground(terrain, _swing(at, swung), 0.4 * sin(PI * swung))
+				_side = clampf((paw_at - feet).dot(upright.x) / 3.0, -1.0, 1.0)
+				lean = _side * 8.0
+				shape = Vector2(1.02, lerpf(1.05, 0.92, run))
 			else:
 				var down: float = pow((share - DROP_FROM) / (1.0 - DROP_FROM), 2.0)
 				paw_at = raised.lerp(target, down)
@@ -171,6 +218,14 @@ func shows_paw() -> bool:
 
 
 # --- Disegno ----------------------------------------------------------------------------
+
+# Dove passa la zampa: la spazzata gli gira attorno, la mossa della linea va dritta.
+func _swing(at: Vector2, share: float) -> Vector2:
+	if _blow != ZonesGiant.Blow.SWEEP:
+		return _from.lerp(_to, share)
+	var start: Vector2 = _from - at
+	return at + start.rotated(start.angle_to(_to - at) * share)
+
 
 # Il braccio: una striscia dalla spalla al polso, col lato largo verso la camera.
 func _stretch(from: Vector3, to: Vector3, upright: Basis) -> void:

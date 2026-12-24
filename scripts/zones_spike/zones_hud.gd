@@ -367,6 +367,11 @@ func on_descended() -> void:
 	_news_left = 0.0
 
 
+## Il tempo è scaduto ed è sbucato lui.
+func on_giant_surfaced(_center: Vector2) -> void:
+	on_descended()
+
+
 func on_lair_prompt_changed(active: bool) -> void:
 	_lair_near = active
 

@@ -4553,3 +4553,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: gruppo nuovo `passages` (39), foto 90-92, `--errand-only=4` e `--passage=...` nella partita automatica; rilanciati tutti i gruppi della brughiera, la squadra offerta, riserva, vita e KO dei mostri, carte, reclutamento, passaggio al duello, il forno delle mappe (che mancava dopo D8: a posto) e una partita automatica normale.
 - Nella partita automatica un mostro in più che sta via 16-20 secondi non ha creato errori; quanto pesi stare con uno in meno non è misurato.
 - Aperto: il giudizio di Davide (vale la pena mandarli? 15 secondi sono troppi? il masso fa abbastanza?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 10 (D10): il gigante, seconda parte
+
+- Chiesto da Davide ("Unisci e fai il gigante"), dal progetto approvato. Oltre alla zampata il gigante ha la spazzata (mezzo giro davanti: ci si salva sotto di lui o alle spalle) e la mossa della sua linea (Ravage in grande: ci si sposta di lato). A metà barra si arrabbia: due colpi di fila, e la zampa resta piantata solo dopo il secondo.
+- Alle 20:00 non parte più il duello da solo: il gigante sbuca dalla terra sotto il domatore, tutti gli altri scappano, un anello di massi chiude la battaglia. A forza piena.
+- **Misurato** con la partita automatica: cade in 35, 37, 41 e 52 secondi di gioco (80-110 veri col Focus; il progetto diceva 45-90, a occhio). Quattro partite sole.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d10.md`.
+- **Prove**: gruppi nuovi `blows` (21) e `surface` (20), foto 93-96, `--surface=S` nella partita automatica (nella roccaforte in battaglia, con attività, eventi e squadra offerta). Per provarlo in fretta: Maiusc+F7.
+- Aperto: il giudizio di Davide (i colpi si leggono? la rabbia è troppo? alle 20:00 fa effetto?). Le roccaforti che svelano il boss non ci sono ancora: servono almeno tre boss. Poi il prossimo pezzo della prova 3.

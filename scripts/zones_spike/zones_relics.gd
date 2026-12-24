@@ -402,6 +402,11 @@ func on_descended() -> void:
 	_over = true
 
 
+## Da ZonesGiant: è sbucato lui, non si sceglie più niente.
+func on_giant_surfaced(_center: Vector2) -> void:
+	_over = true
+
+
 func on_boss_requested(_at: float) -> void:
 	_over = true
 

@@ -8,13 +8,13 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..83 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..96 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -122,7 +122,7 @@ func _run() -> void:
 		_draw.only_quarter = _part - 80 if _only == "shots" else ["quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested"].find(_only)
 		_draw.with_errands = _only == "quarter_infested" or _part == 83
 	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56 and _part < 84))
-	if _only == "passages" or (_only == "shots" and _part >= 90):
+	if _only == "passages" or (_only == "shots" and _part >= 90 and _part < 93):
 		_draw.with_errands = true
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
@@ -836,8 +836,10 @@ func _lair_checks() -> void:
 	_run_system._over = false
 	_run_system.on_sim_speed_changed(1.0)
 	_run_system._elapsed = _run_system._duration - 0.05
+	var out: Array[int] = [0]
+	_run_system.time_ran_out.connect(func() -> void: out[0] += 1)
 	await _frames(15)
-	_check("a 20:00 il boss arriva comunque", asked.size() == 1 and is_equal_approx(asked[0], 1200.0), "%s" % [asked])
+	_check("a 20:00 il tempo scade una volta, e nessun duello senza il gigante", out[0] == 1 and asked.is_empty(), "%d, %s" % [out[0], asked])
 
 
 # --- Il gigante ----------------------------------------------------------------------------
@@ -938,9 +940,10 @@ func _giant_checks() -> void:
 	for m: int in _giant._monsters.size():
 		_giant._monsters[m] = _giant._paw
 	_giant.set_process(false)
+	var harm: float = [_config.giant_damage, _config.giant_sweep_damage, _config.giant_line_damage][_giant.blow()]
 	_giant._slam()
 	_giant.set_process(true)
-	_check("chi resta dentro la prende, senza apertura", hurt.size() == 1 and is_equal_approx(hurt[0], _config.giant_damage * _config.boss_damage.x) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
+	_check("chi resta dentro la prende, senza apertura", hurt.size() == 1 and is_equal_approx(hurt[0], harm * _config.boss_damage.x) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
 	_check("feriti anche i mostri nell'area", struck == PackedInt32Array([0, 1, 2]), "%s" % [struck])
 	# L'ultima tacca.
 	_check("mentre lo si affronta l'orologio è fermo", is_equal_approx(_run_system._elapsed, clock))
@@ -952,6 +955,229 @@ func _giant_checks() -> void:
 	_check("e poi chiama il duello, una volta", asked.size() == 1 and _giant.phase == ZonesGiant.Phase.DONE)
 	_floored_checks()
 	_check("che comincia col boss a terra", _gate.snapshot().boss_starts_down and not DuelSetup.new().boss_starts_down)
+
+
+# I tre colpi e la rabbia (D10).
+func _blows_checks() -> void:
+	_disarm()
+	var hurt: Array[float] = []
+	_giant.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	var granted: Array[float] = []
+	_giant.focus_granted.connect(func(amount: float) -> void: granted.append(amount))
+	var shown: Array = []
+	_giant.strike_shown.connect(func(_s: int, _a: Vector2, _b: Vector2, _size: float, _c: Color, _v: int, sheet: VfxSheet) -> void: shown.append(sheet))
+	var center: Vector2 = _config.lair
+	_lair._open_up()
+	_lair.on_entered()
+	await _put(center + Vector2(10.0, 0.0))
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	# La spazzata: mezzo giro davanti, salvo proprio sotto di lui.
+	await _next_blow(ZonesGiant.Blow.SWEEP)
+	var spot: Vector2 = _giant.spot()
+	var way: Vector2 = spot.direction_to(_at())
+	var mark: ZonesTricks.Mark = _tricks._guests[0]
+	_check("la spazzata segna mezzo giro davanti a lui, vuoto sotto", mark.shape == ZonesTricks.Shape.SECTOR and mark.size == 180.0 and mark.hole == _config.giant_sweep.x and mark.harms and absf(mark.sweep) == 1.0)
+	_check("e la riga dice come evitarla", _giant_hud.shown().contains("sotto") and _giant_hud.shown().contains("spalle"), _giant_hud.shown())
+	_check("davanti prende, sotto e alle spalle no", _giant.threatens(spot + way * 9.0) and _giant.threatens(spot + way.rotated(1.4) * 9.0) and not _giant.threatens(spot + way * 3.0) and not _giant.threatens(spot - way * 9.0))
+	_horde.on_band_wanted(ZonesGiant.BAND, Vector2.ZERO, PackedVector2Array([spot + way * 9.0, spot - way * 9.0, spot + way.rotated(1.2) * 8.0]), null, 0.0, 0.0)
+	await _frames(1)
+	var ones: PackedInt32Array = PackedInt32Array([_horde._count - 3, _horde._count - 2, _horde._count - 1])
+	var lives: Array = Array(ones).map(func(i: int) -> float: return _horde._hp[i])
+	_horde.on_fan_struck(spot, spot + way * _config.giant_sweep.y, _config.giant_sweep.x, 180.0, 1.0, 0.0, 77)
+	_check("l'orda la prende solo davanti", _horde._hp[ones[0]] < lives[0] and _horde._hp[ones[1]] == lives[1] and _horde._hp[ones[2]] < lives[2])
+	await _put(spot + way * 2.5)
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	_check("chi gli va sotto non si fa niente, e la zampa resta piantata di lato", hurt.is_empty() and granted.size() == 1 and _giant.phase == ZonesGiant.Phase.STUCK and absf(way.angle_to(_giant.open_paw() - spot)) > 1.0, "%s" % [hurt])
+	_check("nella tana, dove la si può colpire", _giant.open_paw().distance_to(center) < _config.lair_radius, "%.1f" % _giant.open_paw().distance_to(center))
+	# La mossa della sua linea.
+	var move: TechniqueData = _config.boss.line_move
+	_check("la mossa della linea è una dell'élite della stessa linea", move != null and load("res://data/enemies/corruption_elite.tres").elite_techniques.has(move))
+	await _put(_giant.spot() + Vector2(0.0, 9.0))
+	await _next_blow(ZonesGiant.Blow.LINE)
+	spot = _giant.spot()
+	way = spot.direction_to(_at())
+	mark = _tricks._guests[0]
+	_check("segna la stessa forma, più grande", mark.shape == ZonesTricks.Shape.STRIP and is_equal_approx(mark.size * 2.0, move.width * _config.giant_line_scale) and is_equal_approx(mark.a.distance_to(mark.b), move.attack_range * _config.giant_line_scale), "larga %.1f, lunga %.1f" % [mark.size * 2.0, mark.a.distance_to(mark.b)])
+	_check("e la riga ne dice il nome", _giant_hud.shown().contains(move.display_name) and _giant_hud.shown().contains("di lato"), _giant_hud.shown())
+	shown.clear()
+	await _put(spot + way * 6.0 + way.orthogonal() * (mark.size + 1.5))
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	_check("di lato non prende, e lascia la zampa", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK)
+	_check("col disegno della mossa", shown.has(move.vfx_sheet) and move.vfx_sheet != null)
+	# Presi: ognuno col suo danno.
+	for one: Array in [[ZonesGiant.Blow.SWEEP, _config.giant_sweep_damage], [ZonesGiant.Blow.LINE, _config.giant_line_damage]]:
+		hurt.clear()
+		await _put(_giant.spot() + Vector2(0.0, 8.0))
+		await _next_blow(one[0])
+		await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+		_check("%s presa: il suo danno, niente apertura" % ZonesGiant.Blow.keys()[one[0]].to_lower(), hurt.size() == 1 and is_equal_approx(hurt[0], one[1] * _giant._damage) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
+	# A turno, tutti e tre.
+	var seen: Array = []
+	_giant._next = 0
+	for n: int in 3:
+		_giant._at = _giant._home
+		_giant.on_tamer_position_changed(Vector3(_giant._at.x + 9.0, 0.0, _giant._at.y))
+		_giant._again = false
+		_giant._aim()
+		seen.append(_giant.blow())
+	_check("li usa tutti e tre, a turno", seen == [ZonesGiant.Blow.STOMP, ZonesGiant.Blow.SWEEP, ZonesGiant.Blow.LINE], "%s" % [seen])
+	_giant.on_tamer_position_changed(Vector3(_giant._at.x + 1.0, 0.0, _giant._at.y))
+	_giant._next = 1
+	_giant._aim()
+	_check("chi gli sta sotto non riceve una spazzata a vuoto", _giant.blow() != ZonesGiant.Blow.SWEEP and _giant.threatens(_giant._tamer))
+	var plain: BossData = _config.boss.duplicate()
+	plain.line_move = null
+	var own: ZonesConfig = _giant.config
+	_giant.config = own.duplicate()
+	_giant.config.boss = plain
+	_giant._set_blow(ZonesGiant.Blow.LINE)
+	_check("un boss senza mossa della linea pesta", _giant.blow() == ZonesGiant.Blow.STOMP)
+	_giant.config = own
+	# La rabbia.
+	await _put(center + Vector2(9.0, 0.0))
+	_giant._begin(ZonesGiant.Phase.STUCK, 0.05)
+	_giant.hits = ceili(_config.giant_stagger * _config.giant_rage_at)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.RAGING or _giant.phase == ZonesGiant.Phase.WARNING)
+	_check("a metà barra si arrabbia", _giant.phase == ZonesGiant.Phase.RAGING and _giant.is_angry() and _giant_hud.shown().contains("due colpi"), _giant_hud.shown())
+	granted.clear()
+	hurt.clear()
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+	await _dodge_giant()
+	_check("schivato il primo ne arriva un altro, senza apertura", _giant.phase == ZonesGiant.Phase.LIFTING and granted.size() == 1 and _giant_hud.shown().contains("un altro"), _giant_hud.shown())
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+	_check("la riga lo dice", _giant_hud.shown().contains("Ancora!"), _giant_hud.shown())
+	await _dodge_giant()
+	_check("schivato anche il secondo, la zampa resta piantata", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK and granted.size() == 2, "%s" % [hurt])
+	_giant._left = 0.05
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING or _giant.phase == ZonesGiant.Phase.RAGING)
+	_check("si arrabbia una volta sola", _giant.phase == ZonesGiant.Phase.WARNING)
+
+
+# Il prossimo colpo del gigante è questo, e sta per arrivare.
+func _next_blow(blow: ZonesGiant.Blow) -> void:
+	_giant._next = blow
+	_giant._begin(ZonesGiant.Phase.CALM, 0.05)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+	await _frames(2)
+
+
+# Il domatore passa dove il colpo non arriva, e lo si aspetta.
+func _dodge_giant() -> void:
+	var spot: Vector2 = _giant.spot()
+	for n: int in 16:
+		var at: Vector2 = spot + Vector2.from_angle(TAU * n / 16.0) * 9.0
+		if not _giant.threatens(at) and at.distance_to(_giant._home) < _config.lair_radius - 2.0:
+			await _put(at)
+			break
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	await _frames(1)
+
+
+# Alle 20:00 sbuca lui, in mezzo a una roccaforte in piena battaglia (D10).
+func _surface_checks() -> void:
+	_disarm()
+	var asked: Array[float] = []
+	_run_system.boss_requested.connect(func(at: float) -> void: asked.append(at))
+	var hurt: Array[float] = []
+	_giant.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	var place: StrongholdData = _config.strongholds[1]
+	await _put(place.center + Vector2(4.0, 0.0))
+	await _frames(90)
+	_guard._call(1)
+	_guard._left[1] = 0.05
+	await _until(func() -> bool: return Array(_horde._elite_id.slice(0, _horde._count)).any(func(id: int) -> bool: return id >= 0))
+	var before: int = _living()
+	var skip: InputEventKey = InputEventKey.new()
+	skip.physical_keycode = KEY_F7
+	skip.keycode = KEY_F7
+	skip.shift_pressed = true
+	skip.pressed = true
+	Input.parse_input_event(skip)
+	await _frames(3)
+	_check("Maiusc+F7 porta a dieci secondi dalla fine", _run_system._elapsed > 1188.0 and _run_system._elapsed < 1191.0 and _giant.phase == ZonesGiant.Phase.HIDDEN and asked.is_empty(), "%.1f" % _run_system._elapsed)
+	_run_system._elapsed = 1199.95
+	await _frames(6)
+	_check("a tempo scaduto la terra trema sotto il domatore, niente duello", _giant.phase == ZonesGiant.Phase.RISING and _giant._home.distance_to(_at()) < 1.0 and asked.is_empty(), _giant_hud.shown())
+	_check("lo dice, col cerchio da cui uscire", _giant_hud.shown().contains("trema") and _trick_view.shown() == 1 and _giant.threatens(_at()), _giant_hud.shown())
+	_check("lui ancora non si vede, la tana è spenta", not _giant_view.visible and _lair._over and not $Main/ZonesLairView._pillar.visible)
+	_check("si resta nella battaglia, un anello di massi la chiude", ($Main/ZonesLairView as ZonesLairView)._ring.size() > 20)
+	await _frames(30)
+	var fight: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._guided[i] == 0:
+			fight += 1
+	_check("chi c'era scappa, anche il guardiano", before > 50 and fight == 0 and _living() > 10, "%d prima, %d ancora addosso" % [before, fight])
+	await _put(_giant._home + Vector2(_config.giant_rise_radius + 3.0, 0.0))
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.RISING)
+	await _frames(3)
+	_check("esce dalla terra, e chi si è spostato non si fa niente", _giant.phase == ZonesGiant.Phase.WAKING and _giant_view.visible and hurt.is_empty())
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	await _frames(60 * 4)
+	var elites: int = 0
+	var army: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0:
+			elites += 1 if _horde._elite_id[i] >= 0 else 0
+			army += 1 if _horde._band[i] == ZonesGiant.BAND else 0
+	_check("dopo un po' il guardiano non c'è più, e ci sono i suoi", elites == 0 and army > 40, "%d élite, %d suoi" % [elites, army])
+	_prizes._states[1] = ZonesPrizes.State.LIT
+	_prizes._tamer = _prizes.spot(1)
+	_prizes._process(0.0)
+	_check("i premi rimasti non si prendono più", _prizes._prompt < 0)
+	_check("e nessun altro esce", _guard.state_of(1) != ZonesGuard.State.COMING and _events.phase() == ZonesEvents.Phase.IDLE)
+	await _put(_giant._home + Vector2(200.0, 0.0))
+	await _walk(Vector2.RIGHT, 5)
+	_check("dalla battaglia non si esce", _at().distance_to(_giant._home) <= _config.lair_radius, "a %.1f" % _at().distance_to(_giant._home))
+	_check("coi massi tutti fuori", _ring_up())
+	_check("l'orologio è fermo a 20:00", is_equal_approx(_run_system._elapsed, 1200.0) and _run_system._held)
+	var setup: DuelSetup = _gate.snapshot()
+	_check("il boss è a forza piena", is_equal_approx(setup.boss_life_multiplier, 1.0) and is_equal_approx(setup.boss_damage_multiplier, 1.0) and is_equal_approx(_giant._damage, 1.0))
+	_giant._begin(ZonesGiant.Phase.STUCK, 3.0)
+	_giant.hits = _config.giant_stagger - 1
+	_time.shot_landed.emit(0, _hitter(true), _giant._paw, _giant._paw, _giant._paw)
+	await _until(func() -> bool: return not asked.is_empty())
+	_check("caduto, si apre il duello con lui a terra, una volta", asked.size() == 1 and is_equal_approx(asked[0], 1200.0) and _gate.snapshot().boss_starts_down, "%s" % [asked])
+	_surface_alone_checks()
+
+
+func _ring_up() -> bool:
+	var view: ZonesLairView = $Main/ZonesLairView
+	return view._ring_share >= 1.0 and view._ring.all(func(rock: MeshInstance3D) -> bool: return rock.position.y > TerrainData.ground(view.terrain, Vector2(rock.position.x, rock.position.z)).y - 0.2)
+
+
+# Un gigante a parte: vicino al bordo, chi non si sposta, il sonno spezzato, chi è già sceso.
+func _surface_alone_checks() -> void:
+	var other: ZonesGiant = ZonesGiant.new()
+	other.chart = _giant.chart
+	other.slam_type = _giant.slam_type
+	other.arena = _giant.arena
+	add_child(other)
+	other.set_process(false)
+	other.on_run_drawn(_config)
+	other.on_sleep_broken()
+	var hurt: Array[float] = []
+	other.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	other.on_tamer_position_changed(Vector3(238.0, 0.0, -238.0))
+	other.on_time_ran_out()
+	var most: float = maxf(absf(other._home.x), absf(other._home.y)) + _config.lair_radius
+	_check("vicino al bordo la battaglia sta tutta nella mappa", most < 240.0 and other._at.distance_to(other._home) < _config.lair_radius, "%.0f" % most)
+	other.on_tamer_position_changed(Vector3(other._at.x, 0.0, other._at.y))
+	other._process(_config.giant_rise + 0.1)
+	_check("chi non si sposta viene colpito", hurt.size() == 1 and is_equal_approx(hurt[0], _config.giant_damage * other._damage), "%s" % [hurt])
+	other._process(_config.giant_wake + 0.1)
+	_check("sonno spezzato: uscito, resta intontito e si può colpire", other.phase == ZonesGiant.Phase.DOZING and other.is_open())
+	other._process(_config.giant_doze + 0.1)
+	_check("poi combatte", other.phase == ZonesGiant.Phase.CALM and other._home != _config.lair)
+	other.free()
+	var down: ZonesGiant = ZonesGiant.new()
+	add_child(down)
+	down.set_process(false)
+	down.on_run_drawn(_config)
+	down.on_lair_opened()
+	down.on_descended()
+	down.on_time_ran_out()
+	_check("se si è già scesi non sbuca", down.phase == ZonesGiant.Phase.CALLED and down._home == _config.lair)
+	down.free()
 
 
 # Il duello che comincia a terra: il primo turno è tutto del giocatore, poi si rialza.
@@ -5147,6 +5373,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 93:
+		await _blow_shots()
+		return
 	if _part >= 90:
 		await _passage_shots()
 		return
@@ -5516,6 +5745,57 @@ func _giant_shots() -> void:
 		await _shot("gigante_9_cade")
 		await _frames(100)
 		await _shot("gigante_10_caduto")
+
+
+# 93 la spazzata, 94 la mossa della linea, 95 la rabbia, 96 sbuca alle 20:00.
+func _blow_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	if _part == 96:
+		await _put(Vector2(60.0, 60.0))
+		_look(Vector2.UP)
+		_run_system._elapsed = 1199.95
+		await _frames(70)
+		await _still("gigante_20_trema")
+		await _put(_giant._home + Vector2(0.0, _config.giant_rise_radius + 3.0))
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WAKING)
+		await _frames(8)
+		await _still("gigante_21_esce")
+		await _frames(100)
+		await _still("gigante_22_uscito")
+		return
+	_lair._open_up()
+	_lair.on_entered()
+	await _put(_config.lair + Vector2(0.0, 11.0))
+	_look(Vector2.UP)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	await _frames(60)
+	if _part == 95:
+		_giant._begin(ZonesGiant.Phase.STUCK, 0.05)
+		_giant.hits = ceili(_config.giant_stagger * _config.giant_rage_at)
+		_giant.stagger_changed.emit(_giant.hits, _config.giant_stagger)
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.RAGING)
+		await _frames(55)
+		await _still("gigante_17_rabbia")
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _dodge_giant()
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _frames(40)
+		await _still("gigante_18_secondo")
+		return
+	var called: String = "gigante_11_spazzata" if _part == 93 else "gigante_14_linea"
+	await _next_blow(ZonesGiant.Blow.SWEEP if _part == 93 else ZonesGiant.Blow.LINE)
+	await _until(func() -> bool: return _giant._left < _giant._length * 0.4)
+	await _still(called + "_avviso")
+	var spot: Vector2 = _giant.spot()
+	await _put(spot + Vector2(0.0, 3.0) if _part == 93 else spot + Vector2(-6.0, 8.0))
+	await _until(func() -> bool: return _giant._left < _giant._length * 0.06)
+	await _still(called + "_passa")
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.STUCK)
+	await _frames(5)
+	await _still(called + "_colpo")
+	await _frames(50)
+	await _still(called + "_aperta")
 
 
 func _crowd(count: int, wide: float) -> PackedVector2Array:
