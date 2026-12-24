@@ -7,7 +7,7 @@ class_name CanyonChecksAim
 ## colpire nessuno non si conferma.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 22
+const CHECKS: int = 24
 ## Quanto un punto può scostarsi dalla linea ed esserci ancora sopra.
 const ON_LINE: float = 0.001
 ## Quanto sta dentro la linea il domatore, contro il bordo.
@@ -397,6 +397,7 @@ static func _obstacle_checks(test: CanyonGameTest, aim: AimPreview, shape: MapSh
 	await _refusal_checks(test, aim, shape, heard)
 	await _second_move_check(test, aim, shape, heard)
 	await _mid_leap_check(test, aim, shape, heard)
+	await _riposte_checks(test, aim, shape, heard)
 	heard.stop()
 	list.show()
 	for i: int in before.size():
@@ -580,11 +581,11 @@ static func _second_move_check(test: CanyonGameTest, aim: AimPreview, shape: Map
 			ran.all(1) and leapt.all(1), "dopo uno scatto %s, dopo un balzo %s, non puntate %d" % [ran.told(), leapt.told(), unaimed])
 
 
-# Falso se la telecamera non può puntare lì.
+# Falso se la telecamera non può puntare lì. Il domatore sta col mostro, o in tamer.
 static func _pair(test: CanyonGameTest, aim: AimPreview, shape: MapShape, heard: Heard, from: Vector2, first: TechniqueData, first_goal: Vector2,
-		goal: Vector2, seen: Tally) -> bool:
+		goal: Vector2, seen: Tally, tamer: Vector2 = Vector2.INF) -> bool:
 	var squad: Squad = test._squad
-	await _open_with(test, PackedVector2Array([from, from, from]))
+	await _open_with(test, PackedVector2Array([from, tamer if tamer.is_finite() else from, tamer if tamer.is_finite() else from]))
 	heard.clear()
 	var there: bool = await _aim_at(test, aim, CanyonChecksMoves._slot(squad, 0, first), first_goal)
 	if there:
@@ -641,6 +642,88 @@ static func _mid_leap_check(test: CanyonGameTest, aim: AimPreview, shape: MapSha
 				and heard.confirmed[0][1] == middle and shape.is_free(end, false),
 				"%s, atterra in %s: confermato %s, partito %s" % [middle, landing, end, heard.launched[0][2]])
 	test._check("a metà di un salto oltre un ostacolo lo scatto si mira dove finirà davvero", seen.all(1), seen.told())
+
+
+# Riposte e poi uno scatto, col domatore fermo e la telecamera girata in otto versi: lo scatto
+# correrà da accanto al domatore, e lì un ostacolo c'è mentre da dove si mira no. Riposte fa
+# crescere la mossa dopo coi colpi legati: allora si conferma il punto non allargato, e si
+# confronta il disegno col lancio; senza colpi legati i tre punti sono lo stesso.
+static func _riposte_checks(test: CanyonGameTest, aim: AimPreview, shape: MapShape, heard: Heard) -> void:
+	var squad: Squad = test._squad
+	CanyonChecksMoves._give(squad, 0, "furetto_mascherato", [CanyonChecksMoves.RIPOSTE, CanyonChecksMoves.BLAZE_TRAIL])
+	var links: LinksConfig = squad.links_config
+	var same := Tally.new()
+	var grown := Tally.new()
+	var gap: float = 0.0
+	var last: Array[Vector2] = []
+	for linked: bool in [false, true]:
+		squad.links_config = links if linked else null
+		aim.links_config = squad.links_config
+		for view: int in VIEWS:
+			test._rig._look_turn += 360.0 / VIEWS
+			var tried := Tally.new()
+			last = await _riposte_pair(test, aim, shape, heard, view, tried)
+			var there: bool = heard.confirmed.size() == 2 and heard.launched.size() == 2 and tried.tried == 1
+			if there and linked:
+				var end: Vector2 = heard.launched[1][2]
+				gap = maxf(gap, heard.drawn[1].distance_to(end))
+				grown.add(heard.drawn[1] == end and shape.is_free(end, false) and heard.launched[1][3].distance_to(last[2]) <= Squad.ARRIVE_DISTANCE + NEAR,
+						"verso %d: disegnato %s, partito %s da %s" % [view, heard.drawn[1], end, heard.launched[1][3]])
+			elif there:
+				gap = maxf(gap, maxf(heard.drawn[1].distance_to(heard.launched[1][2]), (heard.confirmed[1][2] as Vector2).distance_to(heard.launched[1][2])))
+				same.add(tried.good == 1 and gap == 0.0, "verso %d: %s" % [view, tried.told()])
+			else:
+				(grown if linked else same).add(false, "verso %d: %s" % [view, tried.told()])
+	squad.links_config = links
+	aim.links_config = links
+	test._check("dopo Riposte lo scatto si mira dove finirà davvero, in otto versi", same.all(VIEWS) and grown.all(VIEWS),
+			"scarto %.4f; %s; coi colpi legati %s" % [gap, same.told(), grown.told()])
+	var before: Array[Vector2] = last
+	if before.is_empty():
+		return
+	# Una mira che non ha mai sentito dov'è il domatore resta a dove si vede il mostro.
+	var lone := AimPreview.new()
+	lone.map_shape = shape
+	lone._techniques = squad._techniques
+	lone._owner_slots = aim._owner_slots
+	lone._monster_positions = PackedVector2Array([before[0]])
+	var first: int = CanyonChecksMoves._slot(squad, 0, CanyonChecksMoves.RIPOSTE)
+	var second: int = CanyonChecksMoves._slot(squad, 0, CanyonChecksMoves.BLAZE_TRAIL)
+	lone._queue = PackedInt32Array([first])
+	lone._queued = {first: [before[0], before[0]]}
+	var unknown: Vector2 = lone._launch_place(second)
+	lone.call(&"on_tamer_position_changed", TerrainData.ground(test._terrain, before[1]))
+	var known: Vector2 = lone._launch_place(second)
+	test._check("senza sapere dov'è il domatore la mira fa come prima, e quando lo sa no", unknown == before[0] and known.distance_to(before[2]) < NEAR,
+			"mostro in %s, senza %s, sapendolo %s, atterra in %s" % [before[0], unknown, known, before[2]])
+	lone.free()
+
+
+# La prima coppia che, con la telecamera girata così, si può puntare: [mostro, domatore, dove
+# atterra Riposte].
+static func _riposte_pair(test: CanyonGameTest, aim: AimPreview, shape: MapShape, heard: Heard, view: int, seen: Tally) -> Array[Vector2]:
+	var squad: Squad = test._squad
+	var reach: float = squad._techniques[CanyonChecksMoves._slot(squad, 0, CanyonChecksMoves.BLAZE_TRAIL)].attack_range
+	var spots: PackedVector2Array = CanyonChecksMoves._spots(shape)
+	for k: int in spots.size():
+		var spot: Vector2 = spots[(view + k) % spots.size()]
+		var tamer: Vector2 = shape.nearest_free(spot, false)
+		var from: Vector2 = CanyonChecksMoves._run_up(shape, spot, CanyonChecksMoves.LONG_RUN_UP, false)
+		from = shape.nearest_free(from + tamer.direction_to(spot).orthogonal() * CanyonChecksSquad.ENEMY_AWAY, false)
+		var landing: Vector2 = _beside(shape, from, tamer)
+		for way: int in CanyonChecksMoves.WAYS:
+			var goal: Vector2 = from + Vector2.from_angle(TAU * way / CanyonChecksMoves.WAYS) * reach
+			if CanyonChecksMoves._blocked_on(shape, from, goal, false) or shape.reached(landing, goal, false).distance_to(goal) <= MONSTER_GAP:
+				continue
+			if await _pair(test, aim, shape, heard, from, CanyonChecksMoves.RIPOSTE, tamer, goal, seen, tamer):
+				return [from, tamer, landing]
+			break
+	return []
+
+
+# Dove atterra Riposte partendo da from, contato a parte: accanto al domatore, dalla sua parte.
+static func _beside(shape: MapShape, from: Vector2, tamer: Vector2) -> Vector2:
+	return shape.nearest_free(tamer + tamer.direction_to(from) * CanyonChecksMoves.RIPOSTE.dash_land_distance, false)
 
 
 # Apre il Focus, pieno, coi tre mostri fermi ognuno in un suo punto.

@@ -128,6 +128,9 @@ var _queue: PackedInt32Array = PackedInt32Array()
 # Colpi legati: i mostri che lanceranno da un punto diverso da dove si vedono
 # (a metà di un salto oltre un ostacolo) -> quel punto.
 var _launch_from: Dictionary[int, Vector2] = {}
+# Dov'è il domatore, da quando qualcuno l'ha detto: serve a chi torna da lui.
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _tamer_known: bool = false
 var _chosen: int = -1
 var _mouse_position: Vector2 = Vector2.ZERO
 var _area_active: bool = false
@@ -270,7 +273,7 @@ func _kept(slot: int, move: TechniqueData, a: Vector2, b: Vector2) -> PackedVect
 
 # Da dove partirà il mostro di una mossa: dove si vede, o dove atterra se sta
 # saltando un ostacolo, e poi dove lo lasciano le sue mosse che in coda vengono
-# prima. (Riposte torna dal domatore, e la mira non sa dov'è: per lei resta fermo.)
+# prima. Riposte torna dal domatore: se la mira non sa dov'è, per lei il mostro resta fermo.
 func _launch_place(slot: int) -> Vector2:
 	var owner: int = _owner_slots[slot]
 	var at: Vector2 = _launch_from.get(owner, _monster_positions[owner])
@@ -281,7 +284,11 @@ func _launch_place(slot: int) -> Vector2:
 			continue
 		var move: TechniqueData = drawn_move(earlier)
 		var a: Vector2 = _queued[earlier][0]
-		var points: PackedVector2Array = LaunchForecast.kept(move, at, a, _drawn_end(earlier, a, _queued[earlier][1]), map_shape, _is_floating(earlier))
+		var points := PackedVector2Array([a, _drawn_end(earlier, a, _queued[earlier][1])])
+		if _tamer_known:
+			# Né Occhi sulle strisce né il lampo a catena spostano chi lancia.
+			points = LaunchForecast.launch_points(move, at, _tamer_pos, false, points[0], points[1], null)
+		points = LaunchForecast.kept(move, at, points[0], points[1], map_shape, _is_floating(earlier))
 		at = LaunchForecast.home_after(move, at, points[0], points[1])
 	return at
 
@@ -351,9 +358,18 @@ func on_monster_floats_changed(floats: PackedByteArray) -> void:
 	_floats = floats
 
 
+## Da collegare al segnale position_changed del domatore, dove c'è una mappa: dopo
+## Riposte la mira sa dove si ritrova il mostro. Senza collegamento fa come se restasse lì.
+func on_tamer_position_changed(position: Vector3) -> void:
+	_tamer_pos = Vector2(position.x, position.z)
+	_tamer_known = true
+
+
 ## Da collegare al segnale technique_chosen della ruota.
 func on_technique_chosen(slot: int) -> void:
 	_chosen = slot
+	# Chi stava saltando può essere atterrato: lo ridice la previsione.
+	_launch_from.clear()
 	_aim_ready = false
 	# Il cerchio parte dal mostro, la stella da sopra di lui.
 	_aim_age = 0.0

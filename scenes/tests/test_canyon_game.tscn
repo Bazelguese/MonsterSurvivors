@@ -111,4 +111,5 @@ canyon_game_scene = ""
 [connection signal="tilt_changed" from="CameraRig" to="Map/Props" method="on_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Map/Props" method="on_turn_changed"]
 [connection signal="monster_floats_changed" from="Squad" to="AimPreview" method="on_monster_floats_changed"]
+[connection signal="position_changed" from="Tamer" to="AimPreview" method="on_tamer_position_changed"]
 [connection signal="aim_blocked" from="AimPreview" to="Sounds" method="on_swap_refused" unbinds=1]
