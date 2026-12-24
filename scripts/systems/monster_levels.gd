@@ -26,6 +26,7 @@ signal leveled_up(monster: int, level: int)
 var _level: PackedInt32Array = PackedInt32Array()
 var _xp: PackedFloat32Array = PackedFloat32Array()
 var _run_over: bool = false
+var _xp_scale: float = 1.0
 ## Esperienza di uccisioni senza mostro (colpi senza autore):
 ## non va a nessuno. Si tiene il conto per le prove.
 var unassigned_xp: float = 0.0
@@ -77,7 +78,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 	var shared: float = 0.0  # la parte di tutti
 	for k: int in sources.size():
 		var source: int = sources[k]
-		var xp: float = config.xp_per_enemy
+		var xp: float = config.xp_per_enemy * _xp_scale
 		if k < kinds.size() and kinds[k] != null:
 			xp *= kinds[k].xp_worth
 		# Passo M33b, Filone: ucciso in una zona che vale di più.
@@ -217,6 +218,19 @@ func add_levels(monster: int, count: int) -> void:
 	_level[monster] += count
 	_xp[monster] = minf(_xp[monster], needed_for(_level[monster]) - 0.001)
 	_announce(monster, before)
+
+
+## Da collegare al segnale levels_shared degli eventi (mappa delle zone): tanti livelli a
+## tutta la squadra, riserva compresa; la parte che avanza è esperienza verso il prossimo.
+func on_levels_shared(levels: float) -> void:
+	for monster: int in _level.size():
+		add_levels(monster, floori(levels))
+		add_xp(monster, needed_for(_level[monster]) * fposmod(levels, 1.0))
+
+
+## Da collegare al segnale xp_scaled degli eventi: per quanto si moltiplica l'esperienza.
+func on_xp_scaled(factor: float) -> void:
+	_xp_scale = factor
 
 
 ## Il livello del mostro monster (1 se non c'è).

@@ -4372,3 +4372,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: tre ostacoli di un tipo e due dell'altro; gli 8 secondi della coppia; chi è a terra non rompe niente (stessa sezione).
 - **Prove**: gruppo nuovo `obstacles` (36) e foto 50-55; rilanciati tutti i gruppi della brughiera, il viaggio, squadra offerta (30, 31, 29), patto (31) e scelta della squadra (25).
 - Aperto: il giudizio di Davide; gli fps sul suo PC. Poi gli altri eventi.
+
+## 2026-12-24 — La brughiera, prova 2, pezzo 9 (C9): gli altri cinque eventi
+
+- Chiesto da Davide ("Unisci e continua"); il progetto era già approvato ("Sì, approvo gli eventi"). Nuovi: **Il viandante** e **Filone aperto** (dai 5:00), **I ladri** e **Assalto** (dai 10:00), **Luna rossa** (dai 15:00). Con quelli di prima sono otto: ne esce uno per atto, mescolati dal codice della partita.
+- Il viandante ha un disegno suo; il cimelio rubato diventa grigio sulla mappa; con la luna rossa lo schermo si tinge di rosso.
+- F10 li fa arrivare uno dopo l'altro, e se uno non può uscire dice perché (i ladri vogliono almeno un cimelio).
+- **Misurato con la partita automatica** (evento anticipato ai 2 minuti): riescono tutti. Il filone rende circa due livelli su tre. Assalto e Luna rossa erano troppo facili (120 e 100 battuti in 15-35 secondi): portati a 200, che si fanno in 20-35 secondi. I ladri si riprendono in 2-4 secondi dal furto, se la squadra è vicina.
+- Scelte di Claude, da confermare: tutte in `docs/PIANO_EVENTI.md`, sezione 3, sotto le tabelle. La più grossa: la grande carica non c'è in ogni partita, circa una su due.
+- **Prove**: gruppi nuovi `events_trader` (14), `events_gusher` (10), `events_thieves` (16), `events_assault` (14), `events_moon` (14) e foto 56-60; rilanciati tutti i gruppi della brughiera, squadra offerta, carte, gemme, classi, livelli dei mostri, cimeli nel duello e passaggio al duello.
+- Aperto: il giudizio di Davide; gli fps sul suo PC. Poi le tre vene che mancano (guscio, collera, sonno).

@@ -293,6 +293,11 @@ notice = {notice}
 EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà, a lasciarlo stare, chiamata, durata, quanti, in campo, larghezza, stadio 2, quanti ne servono
     ("rally", 0, 0, "Raduno", "0.55, 0.95, 0.75", "Mandane a terra 20", "Il patto con uno di loro, già allo stadio 2", "Vanno a ingrossare un esercito", 20, 60, 80, 80, 8.0, 0.35, 20),
     ("hunt", 1, 1, "La caccia", "1, 0.36, 0.3", "Batti il guardiano che ti insegue", "La sua roccaforte resta senza guardiano", "Torna a casa, e là saranno in due", 20, 90, 0, 0, 0.0, 0.0, 1),
+    ("trader", 3, 0, "Il viandante", "0.98, 0.7, 0.4", "Raggiungilo e premi E", "Dai un cimelio, ne scegli un altro fra tre", "Se ne va", 20, 60, 0, 0, 0.0, 0.0, 0),
+    ("gusher", 4, 0, "Filone aperto", "1, 0.86, 0.36", "Battine 50", "L'esperienza che resta nel filone", "Si svuota", 20, 40, 60, 60, 8.0, 0.2, 50),
+    ("thieves", 5, 1, "I ladri", "0.8, 0.56, 1", "Battine 16", "Il cimelio torna, e ne scegli un altro fra tre", "Resta spento fino a una roccaforte libera", 15, 60, 24, 24, 3.0, 0.0, 16),
+    ("assault", 6, 1, "Assalto", "1, 0.52, 0.26", "Battine 200", "La roccaforte resta mezza vuota", "Rientrano stanchi: un quarto in meno", 20, 75, 0, 130, 5.0, 0.3, 200),
+    ("moon", 7, 2, "Luna rossa", "1, 0.27, 0.32", "Battine 200", "Il duello comincia con l'All-Out pieno", "Passa", 20, 60, 0, 0, 0.0, 1.0, 200),
     ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
 ]
 for name, kind, act, label, color, hint, reward, cost, call, seconds, size, field, spread, two, goal in EVENTS:

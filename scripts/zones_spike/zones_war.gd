@@ -45,6 +45,12 @@ signal guards_alerted(errand: int, active: bool)
 ## tutte le altre bande spariscono.
 signal host_set(band: int)
 signal field_cleared(but: int)
+## I ladri e la luna rossa: chi è di questa banda corre così e non fa male; il gruppo si
+## muove, ha raggiunto il domatore, è arrivato alla tana.
+signal band_hurried(band: int, speed: float)
+signal host_moved(center: Vector2)
+signal host_reached
+signal host_escaped
 
 @export var config: ZonesConfig
 
@@ -111,6 +117,13 @@ var _marchers_left: float = 0.0
 var _event: ZonesEventData
 var _host: March
 var _charging: bool = false
+# I ladri scappano col cimelio; l'assalto è partito, e quanti erano nell'esercito prima.
+var _robbed: bool = false
+var _sent: bool = false
+var _whole: int = 0
+var _wave_left: float = 0.0
+var _axis: float = 0.0  # da che parte arriva il primo lato
+var _moon: bool = false
 
 
 func _ready() -> void:
@@ -361,7 +374,22 @@ func on_host_called(event: ZonesEventData, at: Vector2, size: int) -> void:
 	_event = event
 	_host = _new_march(Kind.HOST, -1, at)
 	_host.size = size
+	_robbed = false
+	_sent = false
 	host_set.emit(_host.band)
+	if event.kind == ZonesEventData.Kind.THIEVES:
+		band_hurried.emit(_host.band, config.thief_speed.x)
+	elif event.kind == ZonesEventData.Kind.ASSAULT:
+		_host.place = _nearest_standing(at)
+		_whole = _armies[_host.place]
+		_armies[_host.place] -= size
+		armies_changed.emit(_armies.duplicate())
+
+
+## L'assalto parte: le ondate arrivano da due lati opposti.
+func on_host_sent() -> void:
+	_sent = true
+	_wave_left = 0.0
 
 
 func on_host_left(marches_on: bool) -> void:
@@ -369,6 +397,13 @@ func on_host_left(marches_on: bool) -> void:
 	_host = null
 	host_set.emit(-1)
 	if march == null or not _marches.has(march):
+		return
+	if _event.kind == ZonesEventData.Kind.ASSAULT:
+		# Chi rientra torna nel numero, ma stanco; chi ha perso si disperde.
+		if marches_on and _freed[march.place] == 0:
+			_armies[march.place] = mini(_armies[march.place] + march.size, ceili(_whole * config.assault_keeps))
+			armies_changed.emit(_armies.duplicate())
+		_scatter(march)
 		return
 	march.place = _nearest_standing(march.center)
 	if not marches_on or march.place < 0:
@@ -385,6 +420,11 @@ func on_charge_changed(active: bool) -> void:
 		band_ordered.emit(_host.band, true)
 		_refill_left = config.charge_wave_seconds
 		_wave = ceili((_host.size - _host.field) / float(config.charge_waves))
+
+
+## Luna rossa: chi arriva è tutto allo stadio 2.
+func on_moon_changed(active: bool) -> void:
+	_moon = active
 
 
 func on_armies_scaled(share: float) -> void:
@@ -612,7 +652,7 @@ func _arrival(k: int, back: float) -> Vector2:
 
 
 func _stage_two() -> float:
-	return minf(config.stage_two_start + config.stage_two_per_freed * freed_count(), config.stage_two_max)
+	return 1.0 if _moon else minf(config.stage_two_start + config.stage_two_per_freed * freed_count(), config.stage_two_max)
 
 
 func _alive() -> int:
@@ -657,7 +697,7 @@ func _march(sim_delta: float) -> void:
 			_keep_watch(march, far)
 			continue
 		if march.kind == Kind.HOST:
-			_keep_host(march, far)
+			_keep_host(march, far, sim_delta)
 			continue
 		if march.field > 0 and not march.attacks and far < config.band_notice:
 			march.attacks = true
@@ -696,16 +736,54 @@ func _keep_watch(march: March, far: float) -> void:
 
 
 # Il gruppo di un evento: aspetta schierato, poi si accorge del domatore.
-func _keep_host(march: March, far: float) -> void:
+func _keep_host(march: March, far: float, sim_delta: float) -> void:
+	if _event.kind == ZonesEventData.Kind.THIEVES:
+		_run_thieves(march, far, sim_delta)
+		return
+	if _event.kind == ZonesEventData.Kind.ASSAULT:
+		_run_assault(march, sim_delta)
+		return
 	if march.field <= 0:
 		if far < config.band_wake + HOST_WAKE:
 			_fill_host(roundi(march.size * config.charge_first) if _event.kind == ZonesEventData.Kind.CHARGE else mini(march.size, _event.field))
-	elif not march.attacks and far < config.band_notice + _event.spread * 0.5 and _event.kind == ZonesEventData.Kind.RALLY:
+	elif not march.attacks and far < config.band_notice + _event.spread * 0.5 and _event.kind != ZonesEventData.Kind.CHARGE:
 		march.attacks = true
 		band_ordered.emit(march.band, true)
 	elif march.attacks and far > config.band_give_up:
 		march.attacks = false
 		band_ordered.emit(march.band, false)
+
+
+# I ladri: dritti al domatore, poi alla tana col cimelio.
+func _run_thieves(march: March, far: float, sim_delta: float) -> void:
+	if not _robbed and march.field > 0 and far < config.thief_reach:
+		_robbed = true
+		band_hurried.emit(march.band, config.thief_speed.y)
+		host_reached.emit()
+	march.center = march.center.move_toward(config.lair if _robbed else _tamer, (config.thief_speed.y if _robbed else config.thief_speed.x) * sim_delta)
+	if march.field > 0:
+		band_moved.emit(march.band, march.center)
+	elif far < config.band_wake + HOST_WAKE:
+		_fill_host(march.size)
+	host_moved.emit(march.center)
+	if _robbed and march.center.distance_to(config.lair) < 1.0:
+		host_escaped.emit()
+
+
+# L'assalto: ondate da due lati, finché ce n'è.
+func _run_assault(march: March, sim_delta: float) -> void:
+	if not _sent:
+		return
+	march.center = _tamer
+	_wave_left -= sim_delta
+	if _wave_left > 0.0:
+		return
+	_wave_left = config.assault_wave_seconds
+	if not march.attacks:
+		march.attacks = true
+		_axis = (config.strongholds[march.place].center - _tamer).angle()
+		band_ordered.emit(march.band, true)
+	_fill_host(mini(config.assault_wave, mini(march.size, _event.field) - march.field))
 
 
 # La grande carica: un'ondata alla volta; il resto della brughiera aspetta.
@@ -727,10 +805,20 @@ func _fill_host(wanted: int) -> void:
 		if _charging:
 			var turn: float = side + deg_to_rad(config.charge_wave_wide) * _rng.randf_range(-0.5, 0.5)
 			posts.append(Vector2.from_angle(turn) * (config.plain_radius + _rng.randf_range(-HOST_BEYOND, HOST_BEYOND)))
+		elif _event.kind == ZonesEventData.Kind.ASSAULT:
+			var turn: float = _axis + PI * (n % 2) + deg_to_rad(config.assault_wide) * _rng.randf_range(-0.5, 0.5)
+			posts.append(Vector2.from_angle(turn) * (config.assault_from + _rng.randf() * _event.spread))
 		else:
 			posts.append(Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf_range(0.02, 1.0)) * _event.spread)
-	var is_rally: bool = _event.kind == ZonesEventData.Kind.RALLY
-	band_wanted.emit(_host.band, _host.center, posts, _event.line.types[0] if is_rally else null, 1.0 if is_rally else 0.0, _event.stage_two)
+	var element: TypeData = null
+	var share: float = 0.0
+	if _event.kind == ZonesEventData.Kind.RALLY:
+		element = _event.line.types[0]
+		share = 1.0
+	elif _event.kind == ZonesEventData.Kind.ASSAULT:
+		element = config.strongholds[_host.place].element
+		share = config.element_share
+	band_wanted.emit(_host.band, _host.center, posts, element, share, _event.stage_two)
 
 
 # I posti vuoti delle guardie, da dove non si vede.

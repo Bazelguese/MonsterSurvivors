@@ -1,10 +1,12 @@
 class_name ZonesEvents
 extends Node
-## Il regista degli eventi a sorpresa (docs/PIANO_EVENTI.md, pezzo C6): uno per atto, annunciato
+## Il regista degli eventi a sorpresa (docs/PIANO_EVENTI.md, pezzi C6 e C9): uno per atto, annunciato
 ## prima, uno alla volta, mai durante un guardiano. Qui ci sono orologi, scelte dei posti e chi
 ## vince; i corrotti li tiene ZonesWar, il guardiano ZonesGuard, la corsa ZonesRide e ZonesPack.
 
 enum Phase { IDLE, CALLING, RUNNING }
+## Com'è finita col viandante.
+enum Trade { LEFT, DONE, NOTHING }
 
 
 ## Quello che c'è da far vedere adesso.
@@ -23,6 +25,8 @@ class Show:
 	var reward: String = ""
 	## Il tempo è fermo (la caccia, dentro casa sua).
 	var held: bool = false
+	## I ladri scappano col cimelio.
+	var robbed: bool = false
 
 
 signal told(what: String, more: String, color: Color)
@@ -33,6 +37,8 @@ signal event_finished(event: ZonesEventData, won: bool)
 ## Per ZonesWar: nasce il gruppo dell'evento; chi resta parte come una colonna, o si disperde.
 signal host_called(event: ZonesEventData, at: Vector2, size: int)
 signal host_left(marches_on: bool)
+## L'assalto parte: metà dell'esercito arriva da due lati.
+signal host_sent
 ## Per l'orda: uno di quelli a terra aspetta il patto; per l'evoluzione: è già allo stadio 2.
 signal captive_wanted(kind: EnemyData)
 signal stage_ensured(monster: int)
@@ -47,6 +53,21 @@ signal scene_held(active: bool)
 signal armies_scaled(share: float)
 signal army_grown(near: Vector2, amount: int)
 signal giant_wounded(notches: int)
+## Il viandante: è qui vicino e si può parlargli; si apre lo scambio; senza cimeli cura tutti.
+signal trader_prompt_changed(active: bool)
+signal trade_wanted
+signal tamer_healed(share: float)
+signal squad_healed
+## Il filone: tanti livelli a tutta la squadra.
+signal levels_shared(levels: float)
+## I ladri: si prendono un cimelio; battuti, torna indietro con un'altra scelta.
+signal theft_wanted
+signal loot_won
+## La luna rossa: per eserciti, orda e disegno; per quanto si moltiplicano esperienza e carica;
+## il duello comincerà con l'All-Out pieno.
+signal moon_changed(active: bool)
+signal gain_scaled(factor: float)
+signal all_out_gifted
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 
@@ -60,10 +81,16 @@ const LOST_COLOR: Color = Color(1.0, 0.62, 0.3)
 ## campo della carica (oltre al suo raggio).
 const APART: float = 22.0
 const PLAIN_AWAY: float = 12.0
+## Il viandante sta fuori dai luoghi almeno di tanto. I ladri vogliono la tana almeno a tanto.
+const TRADER_CLEAR: float = 8.0
+const ROAD_STEP: float = 6.0
+const THIEF_LAIR: float = 70.0
 
 var _phase: Phase = Phase.IDLE
 var _show: Show = Show.new()
+# Il prossimo di F10, e gli atti che hanno già avuto il loro.
 var _next: int = 0
+var _acted: Dictionary[int, bool] = {}
 var _hurried: bool = false
 var _waited: float = 0.0
 var _started: bool = false
@@ -81,6 +108,14 @@ var _armies: PackedInt32Array = PackedInt32Array()
 var _pack: int = 0
 var _target: int = -1
 var _captive: int = -1
+# I cimeli che si hanno; il viandante a portata di mano, e un patto lì vicino che passa prima;
+# i ladri l'hanno preso; quanti ne sono caduti in tutto, e quanti quando è nata la luna.
+var _relics: Array[RelicData] = []
+var _prompt: bool = false
+var _pact_near: bool = false
+var _stolen: RelicData
+var _defeated: int = 0
+var _defeated_from: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -93,7 +128,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_event") and _started and _phase == Phase.IDLE and not config.events.is_empty():
 		get_viewport().set_input_as_handled()
 		_next = _next % config.events.size()
-		_hurried = true
+		var why: String = why_not(config.events[_next])
+		if why.is_empty():
+			_hurried = true
+		else:
+			told.emit("%s non può uscire" % config.events[_next].display_name, why, LOST_COLOR)
+			_next += 1
+	elif _prompt and not _choosing and event.is_action_pressed(&"pact"):
+		get_viewport().set_input_as_handled()
+		_deal()
 
 
 func _process(delta: float) -> void:
@@ -108,6 +151,7 @@ func _process(delta: float) -> void:
 			_run_call()
 		Phase.RUNNING:
 			_run(sim_delta)
+	_check_prompt()
 	if _phase != Phase.IDLE:
 		_show.phase = _phase
 		_show.side = ZonesErrands.side_of(_tamer, _show.at)
@@ -119,6 +163,7 @@ func _process(delta: float) -> void:
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 	_next = 0
+	_acted.clear()
 
 
 func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
@@ -189,6 +234,62 @@ func on_host_beaten(total: int) -> void:
 			shaken.emit(config.giant_shake.x)
 		if total >= _show.size:
 			_finish(true)
+	elif _show.event.kind in [ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.THIEVES, ZonesEventData.Kind.ASSAULT] and total >= _show.goal:
+		_finish(true)
+
+
+## Dall'orda: tutti i battuti. La luna rossa li conta ovunque.
+func on_enemies_defeated(total: int) -> void:
+	_defeated = total
+	if _phase != Phase.RUNNING or _show.event.kind != ZonesEventData.Kind.MOON:
+		return
+	var before: int = _show.count
+	_show.count = total - _defeated_from
+	if before < _show.goal and _show.count >= _show.goal:
+		all_out_gifted.emit()
+		told.emit("All-Out pieno per il duello!", "Esperienza doppia ancora per %d secondi" % ceili(_show.left), WON_COLOR)
+
+
+func on_relics_changed(owned: Array[RelicData]) -> void:
+	_relics = owned
+
+
+func on_pact_prompt_changed(elite_id: int) -> void:
+	_pact_near = elite_id >= 0
+
+
+## Da ZonesRelics: com'è finita col viandante (Trade).
+func on_trade_ended(how: Trade) -> void:
+	if _phase == Phase.IDLE or _show.event.kind != ZonesEventData.Kind.TRADER or how == Trade.LEFT:
+		return
+	if how == Trade.NOTHING:
+		_cure("Non ha cimeli che ti servano: vi rimette in sesto")
+	_finish(true)
+
+
+## Da ZonesRelics: quale cimelio hanno preso i ladri (null = non ce n'erano).
+func on_relic_stolen(relic: RelicData) -> void:
+	_stolen = relic
+	if relic != null:
+		told.emit("Ti hanno rubato %s!" % relic.display_name, "Fermali prima della tana: battine %d" % maxi(_show.goal - _show.count, 1), LOST_COLOR)
+		sound_wanted.emit(call_sound)
+
+
+## Da ZonesWar: dov'è il gruppo dell'evento; ha raggiunto il domatore; è arrivato alla tana.
+func on_host_moved(center: Vector2) -> void:
+	if _phase == Phase.RUNNING:
+		_show.at = center
+
+
+func on_host_reached() -> void:
+	if _phase == Phase.RUNNING:
+		_show.robbed = true
+		theft_wanted.emit()
+
+
+func on_host_escaped() -> void:
+	if _phase == Phase.RUNNING:
+		_finish(false)
 
 
 ## Dall'orda: chi aspetta il patto del raduno. Il patto fatto: arriva già cresciuto.
@@ -239,7 +340,8 @@ func current() -> Show:
 
 # È ora? Aspetta la fine di un guardiano e delle scene; dentro una roccaforte un po' di meno.
 func _consider(sim_delta: float) -> void:
-	if _next >= config.events.size() or (not _hurried and _clock < config.event_times[config.events[_next].act]):
+	var event: ZonesEventData = config.events[_next] if _hurried else due()
+	if event == null:
 		return
 	if not _guarded.is_empty() or _busy or _choosing:
 		return
@@ -248,9 +350,38 @@ func _consider(sim_delta: float) -> void:
 		if _waited < config.event_patience:
 			return
 	_waited = 0.0
+	if _hurried:
+		_next += 1
 	_hurried = false
-	_next += 1
-	_call(config.events[_next - 1])
+	_acted[event.act] = true
+	_call(event)
+
+
+## L'evento che tocca adesso (null = nessuno): degli atti cominciati e senza ancora il loro, il
+## primo del mazzo che ha senso. Se non ne ha nessuno si aspetta.
+func due() -> ZonesEventData:
+	for event: ZonesEventData in config.events:
+		if not _acted.has(event.act) and _clock >= config.event_times[event.act] and why_not(event).is_empty():
+			return event
+	return null
+
+
+## Perché questo evento non può uscire adesso ("" = può).
+func why_not(event: ZonesEventData) -> String:
+	match event.kind:
+		ZonesEventData.Kind.HUNT:
+			return "" if _hunter_home() >= 0 else "Nessun guardiano può uscire a cercarti"
+		ZonesEventData.Kind.THIEVES:
+			if _relics.is_empty():
+				return "Non hai cimeli da rubare"
+			if _standing() == 0:
+				return "Non ci sono più roccaforti da liberare"
+			return "" if _tamer.distance_to(config.lair) > THIEF_LAIR else "Sei troppo vicino alla tana"
+		ZonesEventData.Kind.ASSAULT:
+			return "" if _besieger() >= 0 else "Nessun esercito è abbastanza grande"
+		ZonesEventData.Kind.MOON:
+			return "" if _standing() > 0 else "Non ci sono più eserciti"
+	return ""
 
 
 func _call(event: ZonesEventData) -> void:
@@ -261,6 +392,7 @@ func _call(event: ZonesEventData) -> void:
 	_show.goal = event.goal
 	_show.size = event.size
 	_show.reward = event.reward
+	_stolen = null
 	match event.kind:
 		ZonesEventData.Kind.RALLY:
 			_show.at = _rally_spot()
@@ -282,6 +414,28 @@ func _call(event: ZonesEventData) -> void:
 				_show.reward = "Il gigante parte ferito: %d tacche su %d" % [config.charge_notches, config.giant_stagger]
 			told.emit("La grande carica!", "%d corrotti %s%s" % [_show.size, ZonesErrands.side_of(_tamer, _show.at), ": il branco carica con te" if _pack > 0 else ""], event.color)
 			host_called.emit(event, _show.at, _show.size)
+		ZonesEventData.Kind.TRADER:
+			_show.at = _roadside()
+			if _relics.is_empty():
+				_show.reward = "Non hai cimeli da dare: vi cura tutti"
+			told.emit("C'è un viandante %s" % ZonesErrands.side_of(_tamer, _show.at), "Se ne va fra un minuto e mezzo", event.color)
+		ZonesEventData.Kind.GUSHER:
+			_show.at = _rally_spot()
+			told.emit("Si apre un filone %s" % ZonesErrands.side_of(_tamer, _show.at), "Esperienza che esce da terra, con %d corrotti in mezzo" % event.size, event.color)
+			host_called.emit(event, _show.at, _show.size)
+		ZonesEventData.Kind.THIEVES:
+			_show.at = _thieves_from()
+			told.emit("Arrivano i ladri", "Vogliono un tuo cimelio: sono %d, e corrono" % event.size, event.color)
+		ZonesEventData.Kind.ASSAULT:
+			_target = _besieger()
+			_show.at = config.strongholds[_target].center
+			_show.place = config.strongholds[_target].display_name
+			_show.size = floori(_armies[_target] * config.assault_share)
+			told.emit("Assalto da %s!" % _show.place, "Escono in %d: arrivano da due lati fra %d secondi" % [_show.size, roundi(event.call_seconds)], event.color)
+			host_called.emit(event, _show.at, _show.size)
+		ZonesEventData.Kind.MOON:
+			_show.at = _tamer
+			told.emit("Sorge la luna rossa", "Per un minuto saranno tutti cresciuti", event.color)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -311,6 +465,31 @@ func _run_call() -> void:
 				return
 			_begin()
 			hunt_called.emit(_target)
+		ZonesEventData.Kind.GUSHER:
+			if _show.left <= 0.0 or _tamer.distance_to(_show.at) < config.gusher_opens:
+				_begin()
+				told.emit("Il filone è aperto!", "Battine %d prima che si svuoti" % _show.goal, _show.event.color)
+		ZonesEventData.Kind.THIEVES:
+			if _show.left <= 0.0:
+				_begin()
+				_show.at = _thieves_from()
+				host_called.emit(_show.event, _show.at, _show.size)
+		ZonesEventData.Kind.ASSAULT:
+			if _show.left <= 0.0:
+				_begin()
+				_show.at = _tamer
+				host_sent.emit()
+				shaken.emit(config.giant_shake.x)
+				sound_wanted.emit(charge_sound)
+		ZonesEventData.Kind.MOON:
+			if _show.left <= 0.0:
+				_begin()
+				_defeated_from = _defeated
+				moon_changed.emit(true)
+				gain_scaled.emit(config.moon_gain)
+				told.emit("LUNA ROSSA", "Battine %d in un minuto" % _show.goal, _show.event.color)
+				sound_wanted.emit(charge_sound)
+				shaken.emit(config.giant_shake.x)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -328,8 +507,38 @@ func _run(sim_delta: float) -> void:
 	if _show.held:
 		return
 	_show.left -= sim_delta
-	if _show.left <= 0.0:
-		_finish(_show.event.kind == ZonesEventData.Kind.CHARGE and _show.count >= _show.goal)
+	if _show.event.kind == ZonesEventData.Kind.ASSAULT and _tamer.distance_to(_show.at) > config.assault_leave:
+		_finish(false)
+	elif _show.left <= 0.0:
+		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON] and _show.count >= _show.goal)
+
+
+## Quanti livelli restano nel filone.
+func gusher_left() -> float:
+	return config.gusher_levels * clampf(_show.left / _show.total, 0.0, 1.0)
+
+
+# Il viandante a portata di mano: un patto da stringere passa prima.
+func _check_prompt() -> void:
+	var now: bool = _phase != Phase.IDLE and _show.event.kind == ZonesEventData.Kind.TRADER and not _choosing and not _busy \
+			and not _pact_near and _tamer.distance_to(_show.at) <= config.trader_reach
+	if now != _prompt:
+		_prompt = now
+		trader_prompt_changed.emit(now)
+
+
+func _deal() -> void:
+	if _relics.is_empty():
+		_cure("Non hai cimeli da dargli: vi rimette in sesto")
+		_finish(true)
+	else:
+		trade_wanted.emit()
+
+
+func _cure(why: String) -> void:
+	tamer_healed.emit(1.0)
+	squad_healed.emit()
+	told.emit("Tutti sani", why, WON_COLOR)
 
 
 func _finish(won: bool, tells: bool = true) -> void:
@@ -351,9 +560,53 @@ func _finish(won: bool, tells: bool = true) -> void:
 				_end_charge()
 			host_left.emit(false)
 			_settle_charge(won)
+		ZonesEventData.Kind.TRADER:
+			if not won:
+				told.emit("Il viandante se ne va", "Ha ripreso la strada", LOST_COLOR)
+		ZonesEventData.Kind.GUSHER:
+			host_left.emit(false)
+			if won:
+				told.emit("Il filone è tuo!", "%s a tutta la squadra" % levels_text(gusher_left()), WON_COLOR)
+				levels_shared.emit(gusher_left())
+			else:
+				told.emit("Il filone si è svuotato", "Non è rimasto niente", LOST_COLOR)
+		ZonesEventData.Kind.THIEVES:
+			host_left.emit(false)
+			_settle_theft(won)
+		ZonesEventData.Kind.ASSAULT:
+			host_left.emit(not won)
+			if won:
+				told.emit("Assalto respinto!", "%s resta mezza vuota" % _show.place, WON_COLOR)
+			else:
+				told.emit("Rientrano a %s" % _show.place, "Sono stanchi: un quarto in meno", LOST_COLOR)
+		ZonesEventData.Kind.MOON:
+			if ran:
+				_end_moon()
+			told.emit("La luna rossa tramonta", "Il duello comincerà con l'All-Out pieno" if won else "Il duello comincerà come sempre", WON_COLOR if won else LOST_COLOR)
 	event_shown.emit(null)
 	event_changed.emit(false)
 	event_finished.emit(event, won)
+
+
+## "2,4 livelli", "un livello": come si scrive.
+static func levels_text(levels: float) -> String:
+	var text: String = ("%.1f" % levels).replace(".", ",").trim_suffix(",0")
+	return "Un livello" if text == "1" else "%s livelli" % text
+
+
+func _settle_theft(won: bool) -> void:
+	if won:
+		told.emit("Ladri presi!", "%s torna: scegline un altro" % _stolen.display_name if _stolen != null else "Avevano un cimelio: sceglilo", WON_COLOR)
+		loot_won.emit()
+	elif _stolen != null:
+		told.emit("Sono arrivati alla tana", "%s resta spento finché liberi una roccaforte" % _stolen.display_name, LOST_COLOR)
+	else:
+		told.emit("I ladri rinunciano", "Non hanno preso niente", LOST_COLOR)
+
+
+func _end_moon() -> void:
+	moon_changed.emit(false)
+	gain_scaled.emit(1.0)
 
 
 # Il premio o il prezzo della carica.
@@ -382,9 +635,12 @@ func _halt() -> void:
 	if _phase != Phase.IDLE:
 		if _show.event.kind == ZonesEventData.Kind.CHARGE and _phase == Phase.RUNNING:
 			_end_charge()
+		if _show.event.kind == ZonesEventData.Kind.MOON and _phase == Phase.RUNNING:
+			_end_moon()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		_phase = Phase.IDLE
+		_check_prompt()
 		event_shown.emit(null)
 		event_changed.emit(false)
 
@@ -405,6 +661,58 @@ func _hunter_home() -> int:
 		if k != _inside and (best < 0 or _tamer.distance_to(config.strongholds[k].center) < _tamer.distance_to(config.strongholds[best].center)):
 			best = k
 	return best
+
+
+# L'esercito più vicino che può mandarne fuori metà (-1 = nessuno): non quello di dove si è.
+func _besieger() -> int:
+	var best: int = -1
+	for k: int in _armies.size():
+		if k == _inside or _armies[k] * config.assault_share < _assault_goal():
+			continue
+		if best < 0 or _tamer.distance_to(config.strongholds[k].center) < _tamer.distance_to(config.strongholds[best].center):
+			best = k
+	return best
+
+
+func _assault_goal() -> int:
+	for event: ZonesEventData in config.events:
+		if event.kind == ZonesEventData.Kind.ASSAULT:
+			return event.goal
+	return 0
+
+
+# I ladri vengono dalla parte della tana, dove poi scapperanno.
+func _thieves_from() -> Vector2:
+	return _tamer + _tamer.direction_to(config.lair) * config.thief_from
+
+
+# Un punto su un sentiero, a una distanza giusta, fuori dai luoghi e lontano dalle attività.
+func _roadside() -> Vector2:
+	var good: PackedVector2Array = PackedVector2Array()
+	var best: Vector2 = _rally_spot()
+	var best_far: float = INF
+	for path: Vector4 in config.paths:
+		var from: Vector2 = Vector2(path.x, path.y)
+		var to: Vector2 = Vector2(path.z, path.w)
+		var steps: int = maxi(floori(from.distance_to(to) / ROAD_STEP), 1)
+		for n: int in range(1, steps):
+			var spot: Vector2 = from.lerp(to, float(n) / steps)
+			var far: float = _tamer.distance_to(spot)
+			if far < config.rally_near.x or not _is_clear(spot) or _in_a_place(spot):
+				continue
+			if far <= config.rally_near.y:
+				good.append(spot)
+			if far < best_far:
+				best_far = far
+				best = spot
+	return best if good.is_empty() else good[_rng.randi() % good.size()]
+
+
+func _in_a_place(spot: Vector2) -> bool:
+	for place: StrongholdData in config.places:
+		if place.depth(spot) < TRADER_CLEAR:
+			return true
+	return spot.distance_to(config.lair) < config.lair_radius + TRADER_CLEAR
 
 
 # Un posto libero a una distanza giusta; se non ce n'è, il più vicino oltre quella minima.
