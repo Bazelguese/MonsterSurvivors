@@ -44,6 +44,7 @@ const MAP_TOP: float = 182.0
 ## Il simbolo del premio: sopra la colonna accesa, e quanto è alto nei vari posti.
 const PRIZE_HEIGHT: float = 3.0
 const PRIZE_SIZE: float = 46.0
+const SIGN_MARGIN: float = 200.0
 const ERRAND_SIZE: float = 27.0
 const LEGEND_SIZE: Vector2 = Vector2(390.0, 336.0)
 
@@ -503,6 +504,8 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
 	if camera.is_position_behind(at):
 		return
 	var spot: Vector2 = camera.unproject_position(at)
+	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
+		return  # lontanissimo fuori dallo schermo i simboli non si riescono a disegnare
 	small(canvas, spot, place.display_name, 26, _color_of(k).lightened(0.35))
 	small(canvas, spot + Vector2(0.0, 32.0), "libera" if _freed[k] == 1 else str(_armies[k]), 30, ElectricUi.style().white)
 	if _prizes[k] == ZonesPrizes.State.DARK:
