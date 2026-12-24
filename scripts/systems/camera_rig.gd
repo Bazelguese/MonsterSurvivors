@@ -215,9 +215,10 @@ func on_looked(pixels: Vector2) -> void:
 		_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
 	# Subito, senza la dolcezza dei passaggi: la mano non deve sentire ritardo.
 	_turn += turned
-	# Tornando da un'altra vista però lo sguardo in su non la porta sotto la vista a cui
-	# torna, né sotto dov'era (Davide, 2026-12-24). Da ferma non cambia niente.
-	_tilt = maxf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt))
+	# Tornando da un'altra vista però il mouse non la porta oltre la vista a cui torna, né
+	# oltre dov'era: in su non più in basso, in giù non più in alto (Davide, 2026-12-24).
+	# Da ferma non cambia niente.
+	_tilt = clampf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt), maxf(_tilt, _look_tilt))
 	_apply()
 	if absf(_look_turn - _told_turn) >= free_config.view_step or absf(_look_tilt - _told_tilt) >= free_config.view_step:
 		_emit_ground_view()

@@ -51,10 +51,10 @@ RIG_FORMULAS = (
     "_shake = minf(_shake + count * config.shake_per_knockdown, config.shake_max)",
     "look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount",
     # on_looked: il mouse vale solo nella vista normale, e li' sposta l'inclinazione subito,
-    # anche a meta' di un ritorno, ma non sotto la vista a cui la camera torna (il mouse dopo
-    # la raffica, in game_views)
+    # anche a meta' di un ritorno, ma non oltre la vista a cui la camera torna: ne' sotto (il
+    # mouse dopo la raffica, in game_views) ne' sopra
     "if _mode != Mode.CLASSIC or free_config == null:",
-    "_tilt = maxf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt))",
+    "_tilt = clampf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt), maxf(_tilt, _look_tilt))",
     # _process e on_technique_launched: dopo l'ultimo colpo la raffica resta ferma per
     # finale_hold_seconds, e intanto colpo di camera e scossa si spengono
     "_finale_left = config.finale_hold_seconds",
