@@ -167,19 +167,25 @@ static func _aim_from(test: CanyonGameTest, aim: AimPreview, shape: MapShape, pl
 	await _close_focus(test)
 
 
-# Chiudere il Focus fa partire la raffica: finché dura non si riapre.
+# Chiudere il Focus fa partire la raffica: finché dura non si riapre. Le mosse confermate a
+# mano mentre si ricaricano la squadra le rifiuta, ma la telecamera le aspetta lo stesso e
+# resta nella raffica, a guardare chi le ha lanciate e non chi mira: la si riporta indietro.
 static func _close_focus(test: CanyonGameTest) -> void:
 	await test._key(KEY_SPACE)
 	var limit: float = test._clock + BURST_LIMIT
 	while test._time._burst_lock and test._clock < limit:
 		await test._frames(1)
+	test._rig._queued.clear()
+	test._rig._set_mode(CameraRig.Mode.CLASSIC)
 
 
 # I mostri accanto al domatore, in fila verso il centro del campo: tutti dentro la linea e
-# abbastanza vicini perché ogni mossa la passerebbe.
+# abbastanza vicini perché ogni mossa la passerebbe. Chi sta ancora saltando verso il campo
+# (i controlli del bordo portano il domatore lontano, fuori) smette, se no non si sposta.
 static func _gather(test: CanyonGameTest, shape: MapShape) -> void:
 	var tamer: Vector2 = test._flat(test._tamer.global_position)
 	for i: int in test._squad._offsets.size():
+		test._squad._cancel_obstacle_leap(i)
 		test._squad._offsets[i] = tamer.direction_to(shape.start) * MONSTER_GAP * i
 		test._squad._world_positions[i] = tamer + test._squad._offsets[i]
 
@@ -255,7 +261,10 @@ static func _empty_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape)
 	var marked: int = 0
 	var unready: int = 0
 	var alive: int = 0
-	for place: Vector2 in places(shape):
+	var spots: PackedVector2Array = places(shape)
+	# Da ogni posto si devono poter mirare tutte e due: quelle che mancano, e perché.
+	var missed: PackedStringArray = PackedStringArray()
+	for place: Vector2 in spots:
 		test._put_tamer(place)
 		test._time.on_focus_granted(test._time.config.focus_max)
 		await test._key(KEY_SPACE)
@@ -277,12 +286,15 @@ static func _empty_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape)
 			test._rig._snap = true
 			await test._frames(3)
 			aim.on_technique_chosen(slot)
-			if not _point_beyond(test, aim, shape, monster, -out):
+			var what: String = "%s da %s" % [aim._techniques[slot].display_name, monster]
+			if test._rig.mode() != CameraRig.Mode.FOCUS or not _point_beyond(test, aim, shape, monster, -out):
+				missed.append("%s: il cursore non va oltre il bordo (inquadratura %d)" % [what, test._rig.mode()])
 				aim.on_choice_cancelled()
 				continue
 			# La mira parla all'orda, l'orda risponde il fotogramma dopo.
 			await test._frames(3)
 			if aim._aim_a.distance_to(aim._aim_b) > AimPreview.NO_LENGTH:
+				missed.append("%s: lunga %.3f" % [what, aim._aim_a.distance_to(aim._aim_b)])
 				aim.on_choice_cancelled()
 				continue
 			tried[form] = tried.get(form, 0) + 1
@@ -295,11 +307,12 @@ static func _empty_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape)
 		await _close_focus(test)
 	aim.aim_counted.disconnect(keep)
 	list.show()
-	var shots: int = tried.get(TechniqueData.Shape.LINE, 0) + tried.get(TechniqueData.Shape.CONE, 0)
-	test._check("dal bordo dritto in fuori: linea e cono non prendono nessuno, e la mira lo dice", tried.size() == 2
-			and alive > 0 and unready == 0 and most == 0 and marked == 0 and told.size() == shots
+	var lines: int = tried.get(TechniqueData.Shape.LINE, 0)
+	var cones: int = tried.get(TechniqueData.Shape.CONE, 0)
+	test._check("dal bordo dritto in fuori: linea e cono non prendono nessuno, e la mira lo dice", lines == spots.size() and cones == spots.size()
+			and alive > 0 and unready == 0 and most == 0 and marked == 0 and told.size() == lines + cones
 			and told.all(func(counts: Vector2i) -> bool: return counts == Vector2i.ZERO),
-			"%s mire, %d nemici vivi; mostrati %d, segnati %d, mandati %s" % [tried.values(), alive, most, marked, told])
+			"%s mire, %d nemici vivi; mostrati %d, segnati %d, mandati %s; mancate: %d %s" % [[lines, cones], alive, most, marked, told, missed.size(), "; ".join(missed)])
 
 
 # Il lato di una linea più vicino a un punto.
