@@ -4587,3 +4587,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misurato** (partita automatica, stesso codice, 9000 fotogrammi, solo i conti): fotogrammi sopra i 16 ms da circa 115 a 43; 99 su 100 sotto 13,7 ms (erano 15,8).
 - **Non misurato:** il PC di Davide. Se scatta ancora serve sapere quando.
 - **Prove:** `test_shader_warmup.tscn` (6 controlli con lo schermo finto, 5 senza); `--frames` nella partita automatica della brughiera scrive ogni fotogramma lento e quando capita. Rilanciate le prove delle schermate.
+
+## 2026-12-24 — La brughiera è la partita vera
+
+- **Approvato da Davide** ("Approvo, fallo"): il gioco si apre sulla brughiera, che ora è `scenes/moor.tscn`. Il tasto V della schermata della squadra apre l'arena da 10 minuti (`scenes/main.tscn`, che resta la scena base); da canyon, vetrina e duello si torna alla brughiera, dal duello dell'arena all'arena. Regole e numeri non cambiano.
+- **Il comando V** stava sopra il titolo "Il primo mostro": ora è nella prima riga, a destra del canyon.
+- **Prove:** nuova `test_start_scene.tscn` (14 controlli coi tasti veri: partenza, andata e ritorno di tutti e quattro i comandi, duello dell'arena). Partite automatiche fino in fondo al duello con le tre classi: vedi sotto.
+- **Trovato:** il giocatore automatico non rispondeva alla scelta della mossa scordata dei passaggi e la partita di prova restava ferma lì (una persona sceglie normalmente). Corretto in `zones_autoplay.gd`.
+- **Partite automatiche:** Cacciatore, 20 minuti interi: vince il duello al giro 7, boss a 2000 di vita. Specialista, nella tana dopo quattro roccaforti: al giro 3, boss a 1462. Stratega: **la partita si è bloccata** a 7:05, dopo un All-Out (ciclo che non finisce): da trovare. Il giocatore automatico non muore mai, quindi non dicono quanto è difficile.
+- **Boss nuovi:** Davide ne ha scelti tre, Lombrico, Squalo e Sfinge. Progetto in `docs/PIANO_BOSS_SORTEGGIO.md`, da approvare.

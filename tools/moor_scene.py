@@ -1,4 +1,4 @@
-# Scrive la scena della prova sulla brughiera (scenes/tests/test_zones_spike.tscn):
+# Scrive la scena della prova sulla brughiera (scenes/moor.tscn):
 # eredita scenes/main.tscn e cambia solo dati, come test_canyon_game.tscn, da cui
 # prende l'elenco dei nodi col rilievo. Dalla radice: python3 tools/moor_scene.py
 import re
@@ -843,9 +843,9 @@ out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource(
 out.append('[node name="ZonesRoads" type="Node" parent="."]\nscript = ExtResource("s_roads")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResource("s_trail")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\n')
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
-out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
+out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
-out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
+out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
 for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "CanvasLayer", "s_passage_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'
                + ('config = ExtResource("zones")\n' if script not in ("s_offers", "s_offer_screen") else "")
@@ -867,5 +867,5 @@ for link in LINKS:
     signal, source, target, method = link.split()
     out.append(f'[connection signal="{signal}" from="{source}" to="{target}" method="{method}"]')
 out.append('\n[editable path="Arena"]')
-open("scenes/tests/test_zones_spike.tscn", "w").write("\n".join(out) + "\n")
+open("scenes/moor.tscn", "w").write("\n".join(out) + "\n")
 print(len(grounded), "nodi col rilievo")

@@ -292,10 +292,12 @@ func _ready() -> void:
 	_tricks.gates_changed.connect(func(_index: int, _gates: PackedVector2Array) -> void: _dried += 1)
 	_war.stronghold_entered.connect(_on_entered)
 	_prizes.prize_taken.connect(func(index: int, prize: ZonesPrizeData) -> void: _log("premio %s di %s preso a %.0f s, livelli %s" % [prize.display_name, _place(index).display_name, _run_clock, _monster_level.values()]))
-	_prizes.choice_changed.connect(func(active: bool) -> void:
-		_prize_open = active
-		if active:
-			_choose_prize())
+	# Anche il passaggio può chiedere quale mossa scordata riprendere.
+	for asker: Node in [_prizes, _passages]:
+		asker.connect(&"choice_changed", func(active: bool) -> void:
+			_prize_open = active
+			if active:
+				_choose_prize())
 	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
 	_relics.trade_offered.connect(func(owned: Array[RelicData]) -> void: _give_relic(owned))
 	_war.stronghold_freed.connect(_on_freed)

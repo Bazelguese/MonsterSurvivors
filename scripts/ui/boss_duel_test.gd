@@ -33,7 +33,7 @@ const BOT_THINK_SECONDS: float = 1.1
 ## "squad", che ha solo mosse da un colpo, così i loro numeri restano fermi.
 @export var play_squad: DuelSetup
 ## La scena a cui si torna con Esc.
-@export_file("*.tscn") var exit_scene: String = "res://scenes/main.tscn"
+@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
 
 var _duel: DuelSystem
 var _hud: DuelHud

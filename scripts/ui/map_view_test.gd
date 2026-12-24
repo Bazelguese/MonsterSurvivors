@@ -135,7 +135,7 @@ const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 @export var time_config: TimeConfig
 ## Dove si torna con Esc guardando a mano: la partita, da cui la vetrina si apre
 ## (schermata della squadra, tasto M). Vuoto = Esc non fa niente.
-@export_file("*.tscn") var exit_scene: String = "res://scenes/main.tscn"
+@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
 
 @onready var _terrain: MapTerrain = %Map
 @onready var _props: MapProps = %Map.get_node("Props")

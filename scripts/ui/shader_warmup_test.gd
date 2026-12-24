@@ -40,7 +40,7 @@ func _check_list() -> void:
 
 
 func _check_scenes() -> void:
-	for path: String in ["res://scenes/main.tscn", "res://scenes/tests/test_zones_spike.tscn"]:
+	for path: String in ["res://scenes/main.tscn", "res://scenes/moor.tscn"]:
 		var game: Node = (load(path) as PackedScene).instantiate()
 		var warmup: ShaderWarmup = game.get_node_or_null(^"ShaderWarmup") as ShaderWarmup
 		_check(warmup != null and warmup.config == CONFIG, "la preparazione c'è in %s" % path.get_file())

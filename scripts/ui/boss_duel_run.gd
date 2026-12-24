@@ -6,7 +6,7 @@ extends Node3D
 
 ## La squadra usata se la scena viene aperta da sola, senza una partita prima.
 @export var fallback_squad: DuelSetup
-@export_file("*.tscn") var game_scene: String = "res://scenes/main.tscn"
+@export_file("*.tscn") var game_scene: String = "res://scenes/moor.tscn"
 
 @onready var _duel: DuelSystem = $BossDuel/DuelSystem
 @onready var _hud: DuelHud = $BossDuel/Ui/DuelHud

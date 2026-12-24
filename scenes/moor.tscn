@@ -356,16 +356,15 @@ burn_sound = ExtResource("burn")
 near_sound = ExtResource("fire_near")
 
 [node name="DuelGate" parent="."]
-back_scene = "res://scenes/tests/test_zones_spike.tscn"
+back_scene = "res://scenes/moor.tscn"
 
 [node name="Reserve" parent="."]
 config = ExtResource("reserve_numbers")
 
 [node name="SquadSelect" parent="."]
 script = ExtResource("s_squad_select")
-map_view_scene = ""
-canyon_game_scene = ""
-moor_game_scene = ""
+other_game_scene = "res://scenes/main.tscn"
+other_game_text = "L'arena da 10 minuti"
 
 [node name="ZonesDraw" type="Node" parent="."]
 script = ExtResource("s_draw")

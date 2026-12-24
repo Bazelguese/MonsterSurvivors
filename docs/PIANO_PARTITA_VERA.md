@@ -1,6 +1,6 @@
 # La brughiera diventa la partita vera
 
-*2026-12-24. Davide l'ha provata e le piace ("Ho provato la brughiera e mi piace"); alla domanda sul suo ruolo ha scelto "Diventa la partita vera", con l'arena di oggi che resta raggiungibile da un tasto. Questo piano è di Claude e **aspetta il suo ok**.*
+*2026-12-24. Davide l'ha provata e le piace ("Ho provato la brughiera e mi piace"); alla domanda sul suo ruolo ha scelto "Diventa la partita vera", con l'arena di oggi che resta raggiungibile da un tasto. Piano di Claude, **approvato da Davide lo stesso giorno** ("Approvo, fallo"). P1 e P3 fatti il 2026-12-24; P2 in corso (un blocco trovato con lo Stratega).*
 
 ## Cosa cambia per chi gioca
 
@@ -14,7 +14,7 @@
 
 | Passo | Cosa si fa | Come si vede che va |
 | --- | --- | --- |
-| **P1** | La brughiera è la scena d'avvio; i quattro comandi della schermata della squadra; i ritorni da duello, vetrina e canyon | Si avvia il gioco e si è nella brughiera; da ogni prova si torna lì |
+| **P1** | La brughiera è la scena d'avvio; i quattro comandi della schermata della squadra; i ritorni da duello, vetrina e canyon | Si avvia il gioco e si è nella brughiera; da ogni prova si torna lì. Il duello dell'arena torna all'arena |
 | **P2** | Tre partite automatiche intere, una per classe, fino al duello | Nessun errore, il duello comincia con la squadra giusta |
 | **P3** | `DESIGN.md`: la partita dura 20 minuti, la scaletta nuova, l'arena diventa una prova. `CLAUDE.md` e diario | I documenti dicono quello che fa il gioco |
 
@@ -29,4 +29,5 @@
 - `run/main_scene` di `project.godot` passa alla scena della brughiera, che si sposta da `scenes/tests/test_zones_spike.tscn` a `scenes/moor.tscn` (la scrive `tools/moor_scene.py`; la usano `test_zones_*`, `back_scene`, `ZonesTrip`).
 - `scenes/main.tscn` **resta la scena base**, quella da cui la brughiera eredita: le prove sull'arena continuano a usarla e non si toccano.
 - I ritorni scritti nel codice: `game_scene` di `boss_duel_run.gd`, `exit_scene` di `boss_duel_test.gd` e `map_view_test.gd`, `GAME` di `canyon_game_test.gd`. L'elenco dei comandi lo controlla `squad_screen_test.gd`.
-- Il nome delle azioni (`open_moor_game`) può restare; il testo del comando no.
+- Il tasto V è l'azione `open_other_game`; dove porta e cosa c'è scritto stanno nei campi `other_game_scene` e `other_game_text` di `SquadSelect`.
+- Partenza e ritorni li prova `scenes/tests/test_start_scene.tscn`.

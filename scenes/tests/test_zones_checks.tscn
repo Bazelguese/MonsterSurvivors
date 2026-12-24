@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_checks.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/tests/test_zones_spike.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/moor.tscn" id="2"]
 
 [node name="TestZonesChecks" type="Node"]
 script = ExtResource("1")

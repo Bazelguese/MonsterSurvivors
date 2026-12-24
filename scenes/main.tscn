@@ -270,6 +270,7 @@ script = ExtResource("duel_gate")
 config = ExtResource("duel_config")
 move_upgrades = ExtResource("duel_move_upgrades")
 duel_scene = "res://scenes/boss_duel_run.tscn"
+back_scene = "res://scenes/main.tscn"
 
 [node name="DuelAnnounce" type="CanvasLayer" parent="."]
 script = ExtResource("duel_announce")
