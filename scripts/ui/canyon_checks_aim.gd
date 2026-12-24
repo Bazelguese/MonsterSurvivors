@@ -56,6 +56,7 @@ class Seen:
 	var worst_inner: float = 0.0
 	var worst_bare: float = 0.0
 	var borderless: int = 0
+	var strays := PackedStringArray()  # mire rifiutate che qualcuno lo prendevano
 
 
 ## Quello che la mira ha mandato e la squadra ha lanciato, in ordine.
@@ -146,9 +147,10 @@ static func run(test: CanyonGameTest) -> void:
 		wanted += spots.size() * VIEWS * int(_longest(aim, form) != -1)
 	# Se la telecamera è a ridosso del bordo e guarda dentro, oltre non si può puntare:
 	# può mancare qualche mira, mai un posto o un verso intero.
-	test._check("mira oltre il bordo: il punto confermato resta dentro", seen.shots == wanted and seen.places.size() == spots.size() and seen.views.size() == VIEWS
+	test._check("mira oltre il bordo: il punto confermato resta dentro", seen.strays.is_empty() and seen.shots == wanted and seen.places.size() == spots.size() and seen.views.size() == VIEWS
 			and seen.beyond > wanted * MOST and seen.stopped > wanted * MOST and seen.worst_out <= ON_LINE and seen.worst_gap < shape.cell,
-			"%d mire su %d, %d col cursore fuori, %d fermate; fuori %.4f, dalla linea %.4f" % [seen.shots, wanted, seen.beyond, seen.stopped, seen.worst_out, seen.worst_gap])
+			"%d mire su %d, %d col cursore fuori, %d fermate; fuori %.4f, dalla linea %.4f; rifiutate a torto %d %s" % [
+			seen.shots, wanted, seen.beyond, seen.stopped, seen.worst_out, seen.worst_gap, seen.strays.size(), "; ".join(seen.strays.slice(0, 3))])
 	test._check("linee e coni finiscono sul bordo, dritti e senza uscirne prima", seen.lines > 0
 			and seen.worst_end <= ON_LINE and seen.worst_path <= ON_LINE and seen.worst_bend <= ON_LINE,
 			"%d; fine %.4f, tratto %.4f, piega %.4f" % [seen.lines, seen.worst_end, seen.worst_path, seen.worst_bend])
@@ -189,8 +191,15 @@ static func _aim_from(test: CanyonGameTest, aim: AimPreview, shape: MapShape, pl
 		sent.assign([a, b])
 	aim.technique_confirmed.connect(keep)
 	# Un mostro finito proprio sulla linea che mira in fuori: la mira rifiuta, e si guarda
-	# il punto in cui si è fermata.
-	var refused: Callable = func(_slot: int) -> void: sent.assign([aim._aim_a, aim._aim_b])
+	# il punto in cui si è fermata. Solo una linea o un cono lunghi zero: ogni altro rifiuto è
+	# uno sbaglio.
+	var refused: Callable = func(slot: int) -> void:
+		var move: TechniqueData = aim._techniques[slot]
+		var is_long: bool = move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE
+		if is_long and aim._aim_a.distance_to(aim._aim_b) <= AimPreview.NO_LENGTH:
+			sent.assign([aim._aim_a, aim._aim_b])
+		else:
+			seen.strays.append("%s da %s a %s" % [move.display_name, aim._aim_a, aim._aim_b])
 	aim.aim_blocked.connect(refused)
 	for view: int in VIEWS:
 		test._rig._look_turn += 360.0 / VIEWS
@@ -363,7 +372,7 @@ static func _empty_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape)
 				continue
 			tried[form] = tried.get(form, 0) + 1
 			alive = test._horde._count
-			unready += int(not aim._area_active)  # il riquadro deve dire "0 colpiti"
+			unready += int(not _says_empty(aim))  # il riquadro deve dire "Niente da colpire qui"
 			most = maxi(most, aim._enemy_count + aim._weak_count + aim._resist_count + aim._reaction_count)
 			marked = maxi(marked, test._horde._aim_count + aim._weak_marks.size() + aim._resist_marks.size() + aim._elite_positions.size())
 			_confirm(aim)
@@ -376,7 +385,7 @@ static func _empty_check(test: CanyonGameTest, aim: AimPreview, shape: MapShape)
 	var cones: int = tried.get(TechniqueData.Shape.CONE, 0)
 	test._check("dal bordo dritto in fuori: linea e cono non prendono nessuno, e la mira lo dice", lines == spots.size() and cones == spots.size()
 			and alive > 0 and unready == 0 and most == 0 and marked == 0 and heard.blocked.size() == lines + cones and heard.counted == 0 and heard.confirmed.is_empty(),
-			"%s mire, %d nemici vivi; mostrati %d, segnati %d, rifiutate %d, confermate %d; mancate: %d %s" % [[lines, cones], alive, most, marked, heard.blocked.size(), heard.confirmed.size(), missed.size(), "; ".join(missed)])
+			"%s mire, %d nemici vivi; riquadri senza la scritta %d, mostrati %d, segnati %d, rifiutate %d, confermate %d; mancate: %d %s" % [[lines, cones], alive, unready, most, marked, heard.blocked.size(), heard.confirmed.size(), missed.size(), "; ".join(missed)])
 
 
 # --- Gli ostacoli (K3a) --------------------------------------------------------------
@@ -514,6 +523,11 @@ static func _refusal_checks(test: CanyonGameTest, aim: AimPreview, shape: MapSha
 	test._check("chiuso il Focus dopo un rifiuto: vista classica, coda vuota, Focus non speso", calm.all(1), calm.told())
 
 
+# Se il riquadro della mira dice che lì non si prende nessuno.
+static func _says_empty(aim: AimPreview) -> bool:
+	return aim.card_lines().any(func(line: Array) -> bool: return line[0] == EMPTY_WORDS)
+
+
 static func _refuse(test: CanyonGameTest, aim: AimPreview, heard: Heard, move: TechniqueData, at: Vector2, into: Vector2, away: Vector2,
 		refused: Tally, calm: Tally) -> void:
 	var squad: Squad = test._squad
@@ -524,7 +538,7 @@ static func _refuse(test: CanyonGameTest, aim: AimPreview, heard: Heard, move: T
 		var there: bool = await _aim_at(test, aim, slot, into)
 		var full: float = test._time.focus
 		_confirm(aim)
-		var said: bool = aim._chosen == slot and aim.card_lines().any(func(line: Array) -> bool: return line[0] == EMPTY_WORDS)
+		var said: bool = aim._chosen == slot and _says_empty(aim)
 		var right: bool = there and heard.blocked == PackedInt32Array([slot]) and heard.confirmed.is_empty() and heard.counted == 0 and said \
 				and test._time.focus == full and squad._queue_slots.is_empty()
 		var told: String = "%s da %s verso %s: rifiutate %s, confermate %s, scritto %s, coda %s" % [move.display_name, at, into, heard.blocked, heard.confirmed, said, squad._queue_slots]

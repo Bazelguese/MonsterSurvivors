@@ -360,8 +360,8 @@ func on_monster_floats_changed(floats: PackedByteArray) -> void:
 
 ## Da collegare al segnale position_changed del domatore, dove c'è una mappa: dopo
 ## Riposte la mira sa dove si ritrova il mostro. Senza collegamento fa come se restasse lì.
-func on_tamer_position_changed(position: Vector3) -> void:
-	_tamer_pos = Vector2(position.x, position.z)
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
 	_tamer_known = true
 
 
