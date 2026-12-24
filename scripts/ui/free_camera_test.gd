@@ -15,9 +15,9 @@ const FACING_SECONDS: float = 10.0
 const BURST_SECONDS: float = 15.0
 ## In quanto tempo la camera deve essere tornata alla vista di prima.
 const RETURN_SECONDS: float = 1.5
-## I colpi di mouse verso l'alto durante un ritorno (pixel, uno a fotogramma): prima uno
-## piccolo, poi uno che porta lo sguardo fino in fondo (tilt_min).
-const SWIPES: Array[float] = [-75.0, -3000.0]
+## I colpi di mouse durante un ritorno (pixel, uno a fotogramma), in su o in giù: prima uno
+## piccolo, poi uno che porta lo sguardo fino in fondo (tilt_min o tilt_max).
+const SWIPES: Array[float] = [75.0, 3000.0]
 
 @onready var _look: CameraLook = $Main/CameraLook
 @onready var _rig: CameraRig = $Main/CameraRig
@@ -61,7 +61,9 @@ func _run() -> void:
 	_measure_turn()
 	await _style_checks()
 	await _focus_checks()
-	await _swipe_checks()
+	await _still_checks()
+	await _swipe_checks(-1.0)
+	await _swipe_checks(1.0)
 	print("%d controlli, %d falliti" % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(1 if _failures > 0 else 0)
@@ -236,14 +238,18 @@ func _focus_checks() -> void:
 
 
 # Tornando da Focus, mira e raffica un colpo di mouse verso l'alto non porta la camera
-# sotto la vista a cui sta tornando (Davide, 2026-12-24).
-func _swipe_checks() -> void:
-	await _still_checks()
+# sotto la vista a cui sta tornando, e uno verso il basso non la porta sopra (Davide,
+# 2026-12-24). `way`: -1 = mouse in su, si guarda più lontano; 1 = mouse in giù.
+func _swipe_checks(way: float) -> void:
 	# Da dove torna, e l'inclinazione che la camera ha lì.
 	var tilts: Dictionary[String, float] = {"Focus": _rig.config.focus_tilt_degrees, "mira": _rig.config.aim_tilt_degrees, "raffica": _rig.config.burst_tilt_degrees}
 	for from: String in tilts:
-		await _turn_to(130.0, _rig.free_config.tilt_max)
+		# Si parte dallo sguardo opposto, così il mouse ha davanti tutta la sua corsa.
+		await _turn_to(130.0, _rig.free_config.tilt_max if way < 0.0 else _rig.free_config.tilt_min)
 		_time.on_focus_granted(1000.0)
+		# Le mosse del giro prima non devono mancare: si ricaricano tutte.
+		_squad._cooldown_left.fill(0.0)
+		_squad.technique_cooldowns_changed.emit(_squad._cooldown_left)
 		await _key(KEY_SPACE)
 		await _key(KEY_2)
 		await _seconds(0.7)
@@ -266,7 +272,7 @@ func _swipe_checks() -> void:
 			burst = burst or _rig.mode() == CameraRig.Mode.BURST
 		_send_key(KEY_SPACE, false)
 		there = there and burst == (from == "raffica") and _rig.mode() == CameraRig.Mode.CLASSIC
-		await _swipe_check(from, there and absf(_rig._tilt - tilts[from]) < 1.0)
+		await _swipe_check(from, way, there and absf(_rig._tilt - tilts[from]) < 1.0)
 
 
 # Il tasto della prima mossa pronta di quel mostro che si mira lontano (con una mossa
@@ -281,33 +287,39 @@ func _aimed_key(monster: int) -> Key:
 	return keys[mini(row, keys.size() - 1)]
 
 
-func _swipe_check(from: String, there: bool) -> void:
-	var name_from: String = "tornando da " + from + ": "
+func _swipe_check(from: String, way: float, there: bool) -> void:
+	var name_from: String = "tornando da " + from + (", mouse in su: " if way < 0.0 else ", mouse in giù: ")
+	var last: float = _rig.free_config.tilt_min if way < 0.0 else _rig.free_config.tilt_max
 	var start: float = _rig._tilt
 	_check(name_from + "il ritorno comincia da lì", there, "%.1f verso %.1f" % [start, _rig._look_tilt])
-	var lowest: float = INF
-	var under: float = 0.0  # di quanto è scesa sotto il limite, al peggio
-	var pushed_up: bool = false
+	var extreme: float = start
+	var over: float = 0.0  # di quanto ha passato il limite, al peggio
+	var pushed_back: bool = false
 	var limit: float = INF
 	var passed: float = 0.0
 	var step: int = 0
 	while passed < RETURN_SECONDS:
 		if step < SWIPES.size():
 			var before: float = _rig._tilt
-			_push_mouse(Vector2(0.0, SWIPES[step]))
-			limit = minf(before, _rig._look_tilt)
-			pushed_up = pushed_up or _rig._tilt > before
+			_push_mouse(Vector2(0.0, SWIPES[step] * way))
+			limit = _farther(before, _rig._look_tilt, way)
+			pushed_back = pushed_back or (_rig._tilt - before) * way < 0.0
 			step += 1
 		else:
 			# Fra un fotogramma e l'altro va solo verso la vista a cui torna.
-			limit = minf(limit, _rig._look_tilt)
-		lowest = minf(lowest, _rig._tilt)
-		under = maxf(under, limit - _rig._tilt)
+			limit = _farther(limit, _rig._look_tilt, way)
+		extreme = _farther(extreme, _rig._tilt, way)
+		over = maxf(over, (_rig._tilt - limit) * way)
 		await get_tree().process_frame
 		passed += get_process_delta_time()
-	_check(name_from + "col mouse in su non scende sotto la vista a cui torna", under < 0.001, "minimo %.1f gradi, %.1f sotto il limite" % [lowest, under])
-	_check(name_from + "e il mouse in su non la alza", not pushed_up)
-	_check(name_from + "poi si ferma dove si è guardato", is_equal_approx(_rig._look_tilt, _rig.free_config.tilt_min) and is_equal_approx(_rig._tilt, _rig._look_tilt), str(_rig._tilt))
+	_check(name_from + ("non scende sotto" if way < 0.0 else "non sale sopra") + " la vista a cui torna", over < 0.001, "%s %.1f gradi, %.1f oltre il limite" % ["minimo" if way < 0.0 else "massimo", extreme, absf(over)])
+	_check(name_from + ("non la alza" if way < 0.0 else "non la abbassa"), not pushed_back)
+	_check(name_from + "poi si ferma dove si è guardato", is_equal_approx(_rig._look_tilt, last) and is_equal_approx(_rig._tilt, last), str(_rig._tilt))
+
+
+# Delle due inclinazioni, quella più in là nel verso del mouse.
+func _farther(one: float, other: float, way: float) -> float:
+	return minf(one, other) if way < 0.0 else maxf(one, other)
 
 
 # Ferma nella vista classica: il mouse risponde nello stesso istante, tutto intero.

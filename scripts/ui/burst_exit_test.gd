@@ -15,17 +15,20 @@ extends LinkFocusTest
 ## a un mostro che viene prima nell'elenco), stella, area a terra e punti
 ## della telecamera devono restare quelli della mossa in coda, nel suo punto:
 ## nel Focus (renumber) e a raffica cominciata (renumber_burst).
+## E il Focus riaperto subito dopo la raffica (reopen): finita la raffica la
+## telecamera va sul mostro scelto, come in un Focus aperto con calma, anche se
+## intanto è già entrata in coda una mossa nuova.
 ## Opzioni, dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --only=<caso>      un caso solo: normal, resurfacing, cooldown, tail, moves,
-##                      renumber, renumber_burst, lost, down
+##                      renumber, renumber_burst, reopen, lost, down
 ##   --shots=<cartella> con --quit-at-end: per ogni caso una foto col Focus aperto
 ##                      dopo la conferma e una a telecamera tornata (serve uno
 ##                      schermo, anche finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Va lanciata con --fixed-fps 60. Senza opzioni si gioca come sempre.
 
 ## "lost" e "down" stanno in fondo: lasciano a terra il lemure e il furetto.
-const CASES: PackedStringArray = ["normal", "resurfacing", "cooldown", "tail", "moves", "renumber", "renumber_burst", "lost", "down"]
+const CASES: PackedStringArray = ["normal", "resurfacing", "cooldown", "tail", "moves", "renumber", "renumber_burst", "reopen", "lost", "down"]
 const MOLE: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const BOULDER_TOSS: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 ## I posti in squadra coi tasti FOUR_KEYS: furetto, medusa, talpa, lemure.
@@ -39,9 +42,17 @@ const BIG_HIT: float = 1000000000.0
 const BACK_SECONDS: float = 8.0
 const CARDS_SECONDS: float = 4.0
 const WAIT_SECONDS: float = 6.0
+## Il Focus riaperto: dopo quanti secondi da quando si può riaprire, entro quanto la
+## telecamera deve essere ferma sul mostro, e quanto può sbagliare (parti di schermo).
+const REOPENED: Array[float] = [0.1, 0.3, 0.5]
+const FRAMED_SECONDS: float = 1.5
+const FRAMED_NEAR: float = 0.01
+## Quanto la telecamera può stare indietro sul mostro, che nel Focus cammina piano (unità).
+const FRAMED_LAG: float = 0.1
 ## Quanti controlli fa ogni caso: la situazione, cosa si vede della coda, la
 ## telecamera, le carte. In più, alla fine, uno solo sugli errori di script.
 const CHECKS_PER_CASE: int = 4
+const CHECKS_OF: Dictionary[String, int] = {"reopen": 13}  # chi ne fa di più o di meno
 const CHECKS_AT_END: int = 1
 
 
@@ -120,16 +131,16 @@ func _run() -> void:
 	_give(LEMUR, [SKYBOLT])
 	print("L'uscita dalla raffica")
 	var only: String = _option("--only")
-	var done: int = 0
+	var expected: int = CHECKS_AT_END
 	for case: String in CASES:
 		if only != "" and only != case:
 			continue
 		_case = case
 		await call("_case_" + case)
-		done += 1
+		expected += CHECKS_OF.get(case, CHECKS_PER_CASE)
 	OS.remove_logger(_errors)
 	_check(_errors.count == 0, "nessun errore di script in tutta la prova", "" if _errors.count == 0 else "%d, il primo: %s" % [_errors.count, _errors.first])
-	_finish("L'uscita dalla raffica", done * CHECKS_PER_CASE + CHECKS_AT_END)
+	_finish("L'uscita dalla raffica", expected)
 
 
 # --- I casi --------------------------------------------------------------------------
@@ -291,6 +302,67 @@ func _case_renumber_burst() -> void:
 	await _outcome("le mosse rinumerate nella raffica", second and both)
 
 
+# Il Focus si riapre appena si può, con la telecamera ancora sull'ultimo colpo, e si
+# sceglie il lemure: finita la raffica la telecamera deve inquadrare lui.
+func _case_reopen() -> void:
+	# Come lo inquadra un Focus aperto con calma: è il termine di confronto.
+	await _calm()
+	await _press_focus()
+	await _key(KEY_4)
+	await _seconds_real(FRAMED_SECONDS)
+	var usual: Vector2 = _lemur_on_screen()
+	await _press_focus()
+	for after: float in REOPENED:
+		await _reopen(after)
+		var from: int = _rig.mode()
+		await _key(KEY_4)
+		await _seconds_real(FRAMED_SECONDS)
+		_check(_wheel._current == LEMUR and _in_focus_view(_rig.config.focus_tilt_degrees) and _lemur_on_screen().distance_to(usual) < FRAMED_NEAR,
+				"il Focus riaperto dopo %.1f s: la telecamera inquadra il mostro scelto, come sempre" % after, "era %d; %s, di solito %s; %s" % [from, _view_now(), usual, _state()])
+		# Una mossa da mirare lontano: la vista è quella della mira.
+		await _aim_soon(SKYBOLT, _at(-4.0))
+		await _seconds_real(FRAMED_SECONDS)
+		_check(_in_focus_view(_rig.config.aim_tilt_degrees), "il Focus riaperto dopo %.1f s: e mirando si allarga sulla gittata" % after, _view_now())
+		await _press_focus()
+	# La mossa nuova entra in coda prima che la raffica di prima sia finita di guardare: la
+	# telecamera va lo stesso sul mostro che adesso è scelto.
+	await _reopen(REOPENED[0])
+	await _aim_soon(SKYBOLT, _at(-4.0))
+	_click()
+	await _frames(2)
+	var early: bool = _rig.mode() == CameraRig.Mode.BURST and _squad._queue_slots.size() == 1
+	await _seconds_real(FRAMED_SECONDS)
+	_check(early and _time.focus_active and _in_focus_view(_rig.config.focus_tilt_degrees), "il Focus riaperto con una mossa già in coda: la telecamera va sul mostro scelto lo stesso", "%s; %s" % [_view_now(), _state()])
+	_modes.clear()
+	await _close()
+	var launched: bool = await _within(func() -> bool: return _launches.size() == 2, WAIT_SECONDS)
+	await _outcome("la mossa confermata nel Focus riaperto", launched and _modes.has(CameraRig.Mode.BURST))
+	# Riaperto e richiuso senza scegliere niente.
+	await _reopen(REOPENED[0])
+	await _frames(3)
+	await _press_focus()
+	await _outcome("il Focus riaperto e richiuso subito")
+	# Riaperto, guardato con la telecamera sul mostro, e richiuso.
+	await _reopen(REOPENED[1])
+	await _seconds_real(FRAMED_SECONDS)
+	var there: bool = _rig.mode() == CameraRig.Mode.FOCUS
+	await _press_focus()
+	await _outcome("il Focus riaperto e richiuso con calma", there)
+
+
+# Una raffica di un colpo del furetto, e il Focus riaperto tanti secondi dopo che si può.
+func _reopen(after: float) -> void:
+	await _calm()
+	await _press_focus()
+	await _aim_at(FLARE, _at(4.0))
+	_click()
+	await _close()
+	await _within(func() -> bool: return _launches.size() == 1, WAIT_SECONDS)
+	await _within(func() -> bool: return not _time._burst_lock, WAIT_SECONDS)
+	await _seconds_real(after)
+	await _press_focus()
+
+
 # L'unica mossa in coda si perde prima di partire: il suo mostro va a terra.
 func _case_lost() -> void:
 	await _calm()
@@ -325,6 +397,27 @@ func _case_down() -> void:
 # --- Gli attrezzi ---------------------------------------------------------------------
 
 var _back_at: float = -1.0
+
+
+# La telecamera è nella vista del Focus con quell'inclinazione, arrivata dove deve.
+func _in_focus_view(tilt: float) -> bool:
+	var target: Array = _rig._target()
+	return _time.focus_active and _rig.mode() == CameraRig.Mode.FOCUS and is_equal_approx(_rig._tilt, tilt) \
+			and _rig._offset.distance_to(target[0]) < FRAMED_LAG and absf(_rig._distance - (target[2] as float)) < 0.01
+
+
+func _lemur_on_screen() -> Vector2:
+	return _rig.unproject_position(TerrainData.ground(_rig.terrain, _squad._world_positions[LEMUR])) / _rig.get_viewport().get_visible_rect().size
+
+
+func _view_now() -> String:
+	return "vista %d, inclinata %.1f, lontana %.1f, il lemure in %s" % [_rig.mode(), _rig._tilt, _rig._distance, _lemur_on_screen()]
+
+
+func _seconds_real(seconds: float) -> void:
+	var until: float = _real + seconds
+	while _real < until:
+		await get_tree().process_frame
 
 
 # Dopo la chiusura del Focus: la telecamera torna, il mouse la gira, e le carte
