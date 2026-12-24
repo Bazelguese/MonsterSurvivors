@@ -35,15 +35,31 @@ uniform float margin = 0.0;
 // Falso = spenta (per le prove).
 uniform bool shown = true;
 
+// Quanti gradini ha la profondità (24 bit).
+const float DEPTH_STEPS = 16777216.0;
+
 // Il punto della figura nel mondo: già avvicinato, e dov'è davvero.
 varying vec3 spot;
 varying vec3 own_spot;
 
-// Quanti pixel lontano si guarda per sapere se una superficie è rivolta alla camera.
+// Quanti pixel lontano si guarda per sapere se una superficie è rivolta alla camera. Due
+// volte: a cavallo dello spigolo fra due facce di pietra la distanza a tre pixel può tornare
+// uguale per caso, e la sagoma si bucava in una fila di puntini.
 const float FACING_STEP = 3.0;
+const float FACING_STEP_NEAR = 2.0;
 
 vec3 drawn(vec2 uv, mat4 inv_projection, mat4 inv_view) {
 	return drawn_at(textureLod(depth_map, uv, 0.0).r, uv, inv_projection, inv_view);
+}
+
+// Le distanze lungo lo sguardo di ciò che è disegnato a `pixels` da un pixel: a sinistra e a
+// destra (xy), sotto e sopra (zw).
+vec4 around(float pixels, vec2 uv, vec2 screen, mat4 inv_projection) {
+	vec2 side = vec2(pixels / screen.x, 0.0);
+	vec2 up = vec2(0.0, pixels / screen.y);
+	mat4 stay = mat4(1.0);
+	return -vec4(drawn(uv - side, inv_projection, stay).z, drawn(uv + side, inv_projection, stay).z,
+			drawn(uv - up, inv_projection, stay).z, drawn(uv + up, inv_projection, stay).z);
 }
 
 void vertex() {
@@ -66,13 +82,15 @@ void fragment() {
 		discard;
 	}
 	// Le distanze lungo lo sguardo, qui e nei quattro pixel attorno.
-	vec2 side = vec2(FACING_STEP / VIEWPORT_SIZE.x, 0.0);
-	vec2 up = vec2(0.0, FACING_STEP / VIEWPORT_SIZE.y);
-	mat4 stay = mat4(1.0);
-	float here = -drawn(SCREEN_UV, INV_PROJECTION_MATRIX, stay).z;
-	vec2 beside = -vec2(drawn(SCREEN_UV - side, INV_PROJECTION_MATRIX, stay).z, drawn(SCREEN_UV + side, INV_PROJECTION_MATRIX, stay).z);
-	vec2 above = -vec2(drawn(SCREEN_UV - up, INV_PROJECTION_MATRIX, stay).z, drawn(SCREEN_UV + up, INV_PROJECTION_MATRIX, stay).z);
-	if (faces_eye(here, beside, above, here * 2.0 * up.y / abs(PROJECTION_MATRIX[1][1]))) {
+	float here = -drawn(SCREEN_UV, INV_PROJECTION_MATRIX, mat4(1.0)).z;
+	// Quanto distano due pixel vicini nel mondo, e il passo più piccolo che la profondità sa
+	// scrivere lì.
+	float reach = here * 2.0 / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
+	float grain = here * here * 2.0 / (abs(PROJECTION_MATRIX[3][2]) * DEPTH_STEPS);
+	vec4 far = around(FACING_STEP, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX);
+	vec4 close = around(FACING_STEP_NEAR, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX);
+	if ((faces_eye(here, far, reach * FACING_STEP, grain) && faces_eye(here, close, reach * FACING_STEP_NEAR, grain))
+			|| is_tip(here, around(1.0, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX), far, reach, grain)) {
 		discard;
 	}
 	// Per ultima la domanda che costa di più: la camminata sulla tabella del tetto.

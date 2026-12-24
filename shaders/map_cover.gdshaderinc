@@ -19,6 +19,10 @@ uniform float map_slack = 0.0;
 // dritta alla camera (tangente dell'angolo).
 uniform float facing_slack = 0.0;
 
+// Fra due pixel vicini, di tanto deve cambiare la distanza dall'occhio perché siano due cose
+// staccate (unità).
+const float TIP_JUMP = 0.35;
+
 // Una quota della tabella, fra 0 e 1.
 float table_point(sampler2D table, ivec2 at) {
 	vec2 bytes = floor(texelFetch(table, at, 0).rg * 255.0 + 0.5);
@@ -92,11 +96,23 @@ bool is_map(vec3 at) {
 // Vero se ciò che è disegnato in un pixel è un riquadro rivolto alla camera, com'è ogni
 // sprite del gioco: la sua distanza lungo lo sguardo non cambia né di fianco né in alto o in
 // basso. Una pietra pende quasi sempre in almeno uno dei due versi. `here` è la distanza nel
-// pixel, `beside` e `above` quelle dei due vicini (basta uno: vicino al bordo di uno sprite
-// l'altro è già fuori), `reach` quanto distano da lui nel mondo.
-bool faces_eye(float here, vec2 beside, vec2 above, float reach) {
-	vec2 across = abs(beside - here);
-	vec2 along = abs(above - here);
-	float most = reach * facing_slack;
-	return min(across.x, across.y) <= most && min(along.x, along.y) <= most;
+// pixel, `around` quelle dei vicini, sinistra e destra, sotto e sopra (basta uno per verso:
+// vicino al bordo di uno sprite l'altro è già fuori), `reach` quanto distano da lui nel mondo, `grain` l'arrotondamento delle
+// distanze.
+bool faces_eye(float here, vec4 around, float reach, float grain) {
+	vec4 off = abs(around - here);
+	float most = reach * facing_slack + grain;
+	return min(off.x, off.y) <= most && min(off.z, off.w) <= most;
+}
+
+// Vero per una punta di sprite troppo stretta per faces_eye: ognuno dei quattro pixel accanto
+// (`beside`, a `reach` nel mondo) o sta alla stessa distanza o è già un'altra cosa, un salto; e
+// un salto c'è entro i vicini più lontani (`around`). Su una pietra che pende un vicino almeno
+// è un poco più in là, senza salto.
+bool is_tip(float here, vec4 beside, vec4 around, float reach, float grain) {
+	vec4 off = abs(beside - here);
+	float most = reach * facing_slack + grain;
+	bool alone = (off.x <= most || off.x >= TIP_JUMP) && (off.y <= most || off.y >= TIP_JUMP)
+			&& (off.z <= most || off.z >= TIP_JUMP) && (off.w <= most || off.w >= TIP_JUMP);
+	return alone && any(greaterThanEqual(abs(around - here), vec4(TIP_JUMP)));
 }

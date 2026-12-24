@@ -19,8 +19,9 @@ const COVER_SAMPLES: int = 96
 ## (unità): lo scarto fra la tabella, letta a tratti, e i triangoli disegnati.
 const MAP_SLACK: float = 0.06
 ## Quanto può pendere rispetto allo schermo ciò che si vede per contare come uno sprite
-## rivolto alla camera (tangente: circa un grado e tre quarti).
-const FACING_SLACK: float = 0.03
+## rivolto alla camera (tangente: poco più di mezzo grado), oltre
+## all'arrotondamento della profondità. Più largo, e più facce di pietra perdono la sagoma.
+const FACING_SLACK: float = 0.01
 
 
 ## La sagoma di un alleato, da dare a dress. Null, cioè niente sagoma, se manca l'aspetto o
