@@ -461,7 +461,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_raise_barrier(technique, origin, a, size, attack, monster)
 		return
 	# Passo M25: le evocazioni, al posto del loro effetto (nessun colpo al lancio).
-	if technique.summon_count > 0:
+	if technique.summons_at_point():
 		summon_requested.emit(technique, attack, monster, origin, a, size)
 		return
 	# Passo M28: il prezzo in vita di Wither (Scambio) e Bloodlust.

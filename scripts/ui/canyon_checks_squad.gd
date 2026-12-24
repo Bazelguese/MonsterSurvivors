@@ -343,7 +343,7 @@ static func _carried_checks(test: CanyonGameTest, squad: Squad, shape: MapShape)
 			await _move_there(test, squad, from)
 			await _put_over(test, squad, i, from)
 			squad._hold_position[i] = from
-			squad._start_dash(i, to, 24.0)
+			squad._start_dash(i, to, 24.0, i < 2)
 			if i == 0:
 				squad._leap_from[i] = from
 				squad._leap_height[i] = 1.0

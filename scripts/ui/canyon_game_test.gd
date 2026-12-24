@@ -14,6 +14,7 @@ const EXPECTED_CHECKS: int = (
 	+ CanyonChecksBlocks.CHECKS
 	+ CanyonChecksSquad.CHECKS
 	+ CanyonChecksThings.CHECKS
+	+ CanyonChecksMoves.CHECKS
 	+ CanyonChecksShots.CHECKS
 )
 const GAME: String = "res://scenes/main.tscn"
@@ -104,6 +105,7 @@ func _run() -> void:
 	await CanyonChecksBlocks.run(self)
 	await CanyonChecksSquad.run(self)
 	await CanyonChecksThings.run(self)
+	await CanyonChecksMoves.run(self)
 	# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
 	await CanyonChecksShots.run(self)
 	if not _shots_folder.is_empty():

@@ -475,6 +475,8 @@ var _hold_position: PackedVector2Array = PackedVector2Array()
 var _dashing: PackedByteArray = PackedByteArray()
 var _dash_target: PackedVector2Array = PackedVector2Array()
 var _dash_speed: PackedFloat32Array = PackedFloat32Array()
+# 1 = lo scatto passa sopra o sotto gli ostacoli della mappa (balzo, scavo, Riposte).
+var _carried_dash: PackedByteArray = PackedByteArray()
 # Balzi (LEAP_AND_BURN): da dove è partito e quanto in alto arriva (0 = scatto
 # a terra), e di quanto è sollevato adesso lo sprite.
 var _leap_from: PackedVector2Array = PackedVector2Array()
@@ -828,6 +830,7 @@ func _resize_memory(count: int) -> void:
 	_dashing.resize(count)
 	_dash_target.resize(count)
 	_dash_speed.resize(count)
+	_carried_dash.resize(count)
 	_leap_from.resize(count)
 	_leap_height.resize(count)
 	_leap_lift.resize(count)
@@ -1207,10 +1210,10 @@ func _free_place(p: Vector2, floats: bool) -> Vector2:
 	return map_shape.nearest_free(p, floats) if _has_obstacles() else p
 
 
-# Se il mostro i è in aria o sotto terra per una mossa, o nel balzo di chi sta
-# seduto: gli ostacoli li passa.
+# Se il mostro i è in aria o sotto terra per una mossa (o torna dal domatore con
+# Riposte), o nel balzo di chi sta seduto: gli ostacoli li passa.
 func _is_carried(i: int) -> bool:
-	return _sit_leap[i] == 1 or (_dashing[i] == 1 and (_leap_height[i] > 0.0 or _burrow_dash[i] == 1))
+	return _sit_leap[i] == 1 or (_dashing[i] == 1 and _carried_dash[i] == 1)
 
 
 # Dove si vede il mostro i in questo fotogramma: va verso il suo posto da dov'era,
@@ -1714,7 +1717,7 @@ func on_tamer_damaged(_amount: int) -> void:
 			continue
 		_passive_timer[i] = rush.interval
 		var from: Vector2 = _world_positions[i]
-		var to: Vector2 = _nearest_enemy
+		var to: Vector2 = _run_end(i, from, _nearest_enemy)
 		var attack: AttackInfo = AttackInfo.new(rush.damage * _stat_multiplier(i, MonsterData.Stat.POWER), monsters[i].primary_type, false)
 		attack.source = i
 		if from.distance_to(to) > ARRIVE_DISTANCE:
@@ -3670,6 +3673,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.interval = config.launch_interval
 		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _standing_at(monster)
 		forecast.opens_eyes = _opens_eyes(monster, move)
+		forecast.floats = _floats(monster)
 		forecast.area = _forecast_area(monster, move, place, charges, ardors)
 		move.forecast = forecast
 		moves.append(move)
@@ -3806,15 +3810,15 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, b, technique.dash_speed)
 		TechniqueData.Effect.LEAP_AND_BURN:
 			# Salta sul centro del cerchio mirato, ad arco.
-			_start_dash(monster, a, technique.dash_speed)
+			_start_dash(monster, a, technique.dash_speed, true)
 			_leap_from[monster] = origin
 			_leap_height[monster] = technique.leap_height
 		TechniqueData.Effect.BURROW:
 			# Trivella: va sotto terra fino al centro del cerchio mirato.
-			_start_dash(monster, a, technique.dash_speed)
+			_start_dash(monster, a, technique.dash_speed, true)
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
-			_start_dash(monster, a, technique.dash_speed)
+			_start_dash(monster, a, technique.dash_speed, true)
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
 		TechniqueData.Effect.NEEDLE_STORM:
@@ -3893,9 +3897,12 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_refresh_technique(now)
 
 
-# I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro.
+# I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro,
+# tenuti nella mappa.
 func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
-	return LaunchForecast.launch_points(technique, _hold_position[monster], _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
+	var at: Vector2 = _hold_position[monster]
+	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
+	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
 
 
 # Occhi sulle strisce: se questa mossa (Third Eye) si apre tutto attorno.
@@ -3909,8 +3916,9 @@ static func _moves_monster(technique: TechniqueData) -> bool:
 
 
 # Scatto: il mostro resta "tenuto" ancora un attimo, il tempo di arrivare a
-# target (nel mondo) alla velocità data.
-func _start_dash(monster: int, target: Vector2, speed: float) -> void:
+# target (nel mondo) alla velocità data. Con carried passa sopra o sotto gli
+# ostacoli e atterra dove può stare; se no va dritto, e si ferma contro il primo.
+func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = false) -> void:
 	_cancel_sit_leap(monster)
 	if _obstacle_leap[monster] == 1:
 		_world_positions[monster] = _obstacle_leap_to[monster]
@@ -3920,8 +3928,17 @@ func _start_dash(monster: int, target: Vector2, speed: float) -> void:
 	_burrow_dash[monster] = 0
 	_formation[monster] = 0
 	_surface_left[monster] = 0.0
-	_dash_target[monster] = target
+	# Un ostacolo poteva tenerlo lontano dal suo posto: corre da dove si vede, se no
+	# lo sprite resta indietro per tutto lo scatto.
+	_offsets[monster] = _hold_position[monster] - _tamer_pos
+	_carried_dash[monster] = 1 if carried else 0
+	_dash_target[monster] = _free_place(target, _floats(monster)) if carried else _run_end(monster, _hold_position[monster], target)
 	_dash_speed[monster] = speed
+
+
+# Dove finisce una corsa dritta del mostro da from a to: contro il primo ostacolo.
+func _run_end(monster: int, from: Vector2, to: Vector2) -> Vector2:
+	return map_shape.reached(from, to, _floats(monster)) if _has_obstacles() else to
 
 
 # In formazione: l'alleato ally ha fatto uno scatto che arriva in arrival. Chi

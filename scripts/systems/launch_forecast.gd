@@ -15,6 +15,8 @@ var monster: int = -1
 var from: Vector2 = Vector2.ZERO
 ## Occhi sulle strisce: Third Eye si apre tutto attorno.
 var opens_eyes: bool = false
+## Se chi la lancia fluttua (passa sopra l'acqua): lo chiede kept.
+var floats: bool = false
 ## I numeri di fuori dalla raffica cambiati dalle alterazioni di Raffica.
 var outside: Dictionary = {}
 ## Quanto allargano l'area batteria, Ardore e Momento eroico, dopo i caratteri.
@@ -77,6 +79,31 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, all_
 					a = first
 					b = first
 	return PackedVector2Array([a, b])
+
+
+## I due punti veri di un lancio (quelli di launch_points), tenuti nella mappa: è
+## l'unico posto in cui sta scritto quali punti si tagliano. Il mostro è in _at, e
+## floats dice se fluttua. Con shape vuoto restano quelli dati.
+## Gli scatti si fermano contro gli ostacoli; chi salta, scava o torna dal domatore
+## atterra sul punto libero più vicino; quello che si posa sta dove si arriva a
+## piedi; le altre linee e i coni li ferma solo il bordo.
+static func kept(move: TechniqueData, _at: Vector2, a: Vector2, b: Vector2, shape: MapShape, floats: bool) -> PackedVector2Array:
+	if shape == null:
+		return PackedVector2Array([a, b])
+	var long_shape: bool = move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE
+	var landing: Vector2 = a
+	match move.effect:
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
+			return PackedVector2Array([a, shape.reached(a, b, floats)])
+		TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.DASH_TO_TAMER:
+			landing = shape.nearest_free(a, floats)
+		_:
+			# Un filo teso (Tripwire) è una linea: non si posa nel punto mirato.
+			if long_shape:
+				return PackedVector2Array([a, shape.clipped(a, b)])
+			if move.effect == TechniqueData.Effect.TRAP or move.effect == TechniqueData.Effect.DECOY or move.summons_at_point():
+				landing = shape.nearest_free(a, false)
+	return PackedVector2Array([landing, landing if b == a else b])
 
 
 ## Il punto mirato di un lancio (points = i suoi due punti veri): il centro delle
