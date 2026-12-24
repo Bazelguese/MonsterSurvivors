@@ -79,11 +79,13 @@ var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 var _spotlight: int = -1
 var _reach: float = 0.0
 var _monster_positions: PackedVector2Array = PackedVector2Array()
-# Coda: per ogni tecnica confermata, i punti da inquadrare nella raffica.
+# Coda: per ogni tecnica confermata, i punti da inquadrare nella raffica. La mira
+# li manda a ogni conferma, ma cosa è in coda lo dice solo la squadra
+# (technique_queue_changed): i punti di una conferma che lei rifiuta si buttano.
 var _techniques: Array[TechniqueData] = []
-var _queued: Dictionary = {}  # slot -> PackedVector2Array (mostro, a, b)
+var _queued: Dictionary = {}  # slot -> PackedVector2Array (a, b, mostro)
 var _queue_size: int = 0
-var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda, in ordine
+var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda della squadra, in ordine
 # Raffica, un colpo alla volta (Davide, 2026-12-04): i colpi fotografati alla
 # chiusura del Focus, nell'ordine in cui partono, con i punti da inquadrare
 # (mostro e area), il mostro che lancia, l'area da sola e lo spazio attorno;
@@ -112,6 +114,8 @@ var _shake: float = 0.0
 var _shake_left: float = 0.0
 var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
+# Quanto si allontana correndo in sella (solo la prova della brughiera).
+var _pull: float = 1.0
 # Dopo il colpo finale la camera torna alla vista classica con calma.
 var _returning: bool = false
 
@@ -130,8 +134,10 @@ func _process(delta: float) -> void:
 	if _mode == Mode.BURST:
 		_phase_time += delta
 		_landing = maxf(_landing - delta, 0.0)
-		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica.
-		if _queue_size == 0 and _strike and _landing <= 0.0:
+		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica. Vale
+		# anche se la coda si è svuotata senza un lancio (il mostro dell'ultima
+		# mossa è andato a terra prima di lanciarla): non c'è più niente da aspettare.
+		if _queue_size == 0 and _landing <= 0.0:
 			if _finale_left > 0.0:
 				_finale_left -= delta
 			else:
@@ -141,7 +147,7 @@ func _process(delta: float) -> void:
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
-	var target_distance: float = target[2]
+	var target_distance: float = target[2] * (_pull if _mode == Mode.CLASSIC else 1.0)
 	_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)
 	_shake_time += delta
 	if _shake_left > 0.0:
@@ -238,13 +244,20 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	_queue_left = slots.size()
-	if _mode != Mode.BURST:
-		_queue_order = slots.duplicate()
-	for slot: int in _queued.keys():
-		if not slots.has(slot):
-			_queued.erase(slot)
+	# Anche durante la raffica: il Focus si può riaprire prima che la camera sia
+	# tornata, e la coda nuova è quella che conta.
+	_queue_order = slots.duplicate()
+	_forget_unqueued()
 	if _mode == Mode.BURST and _queue_size == 0:
 		_hold_left = config.burst_hold_seconds
+
+
+# Dei punti ricordati alla conferma restano solo quelli delle tecniche che la
+# squadra ha davvero in coda.
+func _forget_unqueued() -> void:
+	for slot: int in _queued.keys():
+		if not _queue_order.has(slot):
+			_queued.erase(slot)
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: alla chiusura,
@@ -252,6 +265,10 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 func on_focus_changed(active: bool) -> void:
 	if active:
 		return
+	# Cosa c'è in coda lo decide la squadra: una conferma che lei ha rifiutato
+	# (mostro a terra o ancora fermo per uno scatto, mossa in ricarica) ha
+	# lasciato qui i suoi punti, ma non è un colpo da guardare.
+	_forget_unqueued()
 	if _queued.is_empty():
 		_set_mode(Mode.CLASSIC)
 		return
@@ -364,6 +381,12 @@ func on_enemies_knocked_down(count: int) -> void:
 ## L'inquadratura in cui si trova adesso (per le scene di prova).
 func mode() -> Mode:
 	return _mode
+
+
+## Da collegare al segnale camera_pulled della sella (prova della brughiera): nella
+## vista classica la camera sta così tante volte più lontana (1 = come sempre).
+func on_pull_changed(multiplier: float) -> void:
+	_pull = multiplier
 
 
 # --- Inquadrature -----------------------------------------------------------

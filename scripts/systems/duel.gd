@@ -269,6 +269,7 @@ var _boss_max_hp: int = 0
 var _tamer_hp: int = 0
 var _tamer_max_hp: int = 0
 var _focus: float = 0.0
+var _focus_max: float = 0.0
 ## Secondi che restano all'azione in corso.
 var _action_left: float = 0.0
 ## Quale attacco di boss.attacks tocca (a giro, da un turno all'altro).
@@ -421,12 +422,13 @@ func start(setup: DuelSetup) -> void:
 	_enraged = false
 	_attack_cursor = 0
 	_lockout_left = 0.0
-	_boss_max_hp = roundi(boss.max_hp)
+	_boss_max_hp = roundi(boss.max_hp * setup.boss_life_multiplier)
 	_boss_hp = _boss_max_hp
 	_tamer_max_hp = setup.tamer_max_hp
 	var entry_hp: int = ceili(_tamer_max_hp * config.entry_min_hp_fraction)
 	_tamer_hp = clampi(maxi(setup.tamer_hp, entry_hp), 0, _tamer_max_hp)
-	_focus = clampf(setup.focus, 0.0, config.focus_max)
+	_focus_max = config.focus_max + setup.focus_bonus
+	_focus = clampf(setup.focus, 0.0, _focus_max)
 	_stagger = 0
 	_stagger_max = boss.stagger_hits
 	_down = false
@@ -482,7 +484,7 @@ func start(setup: DuelSetup) -> void:
 		fighter_life_changed.emit(i, _life[i], _max_life[i])
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
-	focus_changed.emit(_focus, config.focus_max)
+	focus_changed.emit(_focus, _focus_max)
 	stagger_changed.emit(_stagger, _stagger_max)
 	mark_changed.emit(_mark)
 	_emit_status()
@@ -2445,7 +2447,7 @@ func _side_multiplier() -> float:
 
 # Quanto danno fa il boss (indebolito: meno; corrotto: di più).
 func _boss_dealt_multiplier() -> float:
-	var multiplier: float = 1.0
+	var multiplier: float = _setup.boss_damage_multiplier
 	if _states.has(TypeData.ElementState.WEAKENED):
 		multiplier *= _states.weakened_share
 	if _states.has(TypeData.ElementState.CORRUPTED):
@@ -2724,8 +2726,8 @@ func _emit_status() -> void:
 # --- Numeri ---
 
 func _add_focus(amount: float) -> void:
-	_focus = clampf(_focus + amount, 0.0, config.focus_max)
-	focus_changed.emit(_focus, config.focus_max)
+	_focus = clampf(_focus + amount, 0.0, _focus_max)
+	focus_changed.emit(_focus, _focus_max)
 
 
 func _charge_max() -> float:

@@ -1,0 +1,158 @@
+class_name ZonesConfig
+extends Resource
+## I numeri della prova sulla brughiera (docs/PIANO_ZONE.md). Il file vero è
+## data/config/zones_spike.tres.
+
+## La terra, sempre uguale: gli otto luoghi, da dove si può partire, dove può stare la
+## tana, e i sentieri (da x, z a x, z).
+@export var places: Array[StrongholdData] = []
+@export var starts: PackedVector2Array = PackedVector2Array()
+@export var lairs: PackedVector2Array = PackedVector2Array()
+@export var paths: Array[Vector4] = []
+## Questa partita, dal sorteggio (prima sono vuoti): le roccaforti, in ordine di distanza
+## dalla partenza, la partenza e la tana.
+@export var strongholds: Array[StrongholdData] = []
+@export var start: Vector2 = Vector2.ZERO
+@export var lair: Vector2 = Vector2.ZERO
+## Quanto è larga la tana.
+@export var lair_radius: float = 10.0
+## Il prato battuto da cui si parte.
+@export var start_radius: float = 6.0
+
+@export_group("Sorteggio e premi")
+## Dalla roccaforte più vicina alla partenza alla più lontana: quanti sono in tutto, e
+## quanti al massimo stanno attorno al domatore. Quanti numeri, tante roccaforti.
+@export var armies: PackedInt32Array = PackedInt32Array([600, 700, 800, 900, 1000])
+@export var fields: PackedInt32Array = PackedInt32Array([120, 155, 190, 225, 260])
+## Almeno tante roccaforti diverse dalla partita prima.
+@export var fresh_places: int = 2
+## Da qui escono i guardiani (e con loro l'elemento dei luoghi) e i premi.
+@export var guardians: Array[EnemyData] = []
+@export var prizes: Array[ZonesPrizeData] = []
+## Da quanto vicino si prende un premio, e quanti livelli dà l'Evoluzione se sono già
+## tutti all'ultimo stadio.
+@export var prize_reach: float = 3.0
+@export var spare_levels: int = 2
+## Quanto danno gli altri due premi: livelli a tutta la squadra, Focus massimo in più.
+@export var squad_levels: int = 2
+@export var focus_gift: float = 40.0
+## Quante mosse al massimo si propongono a un mostro.
+@export var prize_moves: int = 4
+## Il codice della partita sorteggiata (vuoto = non ancora).
+@export var code: String = ""
+
+@export_group("Tana e boss")
+## Quante roccaforti libere aprono la tana, e da quanto vicino al centro si entra.
+@export var lair_opens_at: int = 2
+@export var lair_reach: float = 7.0
+@export var boss: BossData
+## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
+## vita e del suo danno ha all'inizio e alla fine.
+@export var boss_grows: Vector2 = Vector2(480.0, 1200.0)
+@export var boss_life: Vector2 = Vector2(0.75, 1.0)
+@export var boss_damage: Vector2 = Vector2(0.85, 1.0)
+## Gli avvisi: quanti secondi prima che il boss arrivi da solo.
+@export var boss_warnings: PackedFloat32Array = PackedFloat32Array([300.0, 60.0, 10.0])
+
+@export_group("Eserciti")
+## La parte di nemici dell'elemento della roccaforte.
+@export var element_share: float = 0.7
+## La parte di stadio 2, e di quanto sale per ogni roccaforte libera.
+@export var stage_two_start: float = 0.1
+@export var stage_two_per_freed: float = 0.1
+@export var stage_two_max: float = 0.8
+## Mai più di tanti vivi in tutta la mappa.
+@export var max_alive: int = 300
+## A che distanza dal bordo di una roccaforte i suoi nemici compaiono, e a che
+## distanza dal domatore un nemico sparisce e torna nel numero.
+@export var wake_distance: float = 34.0
+@export var forget_distance: float = 100.0
+## Quanti ne arrivano al massimo ogni volta, e ogni quanti secondi di gioco.
+@export var refill_seconds: float = 0.4
+@export var refill_amount: int = 14
+## Di quanto può nascere più in là, per non farsi vedere, chi arriva da un punto fisso.
+@export var gate_back: float = 12.0
+## Usciti dal bordo, l'esercito insegue ancora per tante unità; poi torna al suo posto.
+@export var chase_beyond: float = 8.0
+## Un nemico fermo che ha il domatore così vicino lo attacca comunque.
+@export var notice_distance: float = 7.0
+## La parte dell'esercito schierata davanti, dalla parte da cui si arriva, e in
+## quanti gradi a destra e a sinistra.
+@export var front_share: float = 0.4
+@export var front_degrees: float = 24.0
+
+@export_group("Pattuglie e colonne")
+@export var patrols_per_stronghold: int = 2
+@export var patrol_size: int = 24
+## A quanto dal centro della sua roccaforte gira una pattuglia.
+@export var patrol_orbit: float = 52.0
+@export var column_every: float = 240.0
+@export var column_size: int = 150
+## Quanto vanno veloci in marcia, e quanto è largo il gruppo.
+@export var march_speed: float = 2.0
+@export var patrol_spread: float = 5.0
+@export var column_spread: Vector2 = Vector2(6.0, 16.0)
+## Compaiono quando il domatore è a questa distanza; attaccano e smettono a queste.
+@export var band_wake: float = 62.0
+@export var band_notice: float = 15.0
+@export var band_give_up: float = 34.0
+
+@export_group("Guardiano e fuggiaschi")
+## Esce quando dell'esercito di partenza resta questa parte, dopo tanti secondi.
+@export_range(0.0, 1.0) var guardian_share: float = 0.2
+@export var guardian_seconds: float = 2.5
+## Quanto si moltiplica la sua vita, secondo quante roccaforti sono già libere.
+@export var guardian_life: PackedFloat32Array = PackedFloat32Array([1.0, 1.4, 1.8, 2.2, 2.6])
+## Gli ultimi, tanti per ogni altra roccaforte da liberare, non scendono in campo: scapperanno.
+@export var fugitive_group: int = 24
+## Dove si radunano, oltre il bordo, e quanto è largo un gruppo.
+@export var gather_beyond: float = 10.0
+@export var fugitive_spread: float = 4.0
+## Partono tanti secondi dopo il patto; quanto corrono (in sella si fa 12, a piedi 6).
+@export var escape_delay: float = 3.0
+@export var flee_speed: float = 9.0
+## Presa questa parte del gruppo, gli altri si disperdono e l'allarme non arriva.
+@export_range(0.0, 1.0) var caught_share: float = 0.5
+## Quanti nemici in più ha la roccaforte in cui i fuggiaschi arrivano.
+@export var alarm_size: int = 150
+## Chi si disperde sparisce a questa distanza dal domatore.
+@export var scatter_distance: float = 45.0
+
+@export_group("Sella")
+@export var mount_seconds: float = 0.5
+## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).
+@export var ride_speed: float = 8.0
+@export var gallop_speed: float = 12.0
+@export var momentum_seconds: float = 3.0
+## Sotto questa velocità lo slancio si perde, dopo tanti secondi.
+@export var stop_speed: float = 2.0
+@export var stop_seconds: float = 0.15
+## Lo slancio che conta come pieno, e quanto si allontana la camera.
+@export_range(0.0, 1.0) var full_momentum: float = 0.95
+@export var camera_pull: float = 0.28
+## Chi si trova davanti a slancio pieno: raggio e danno.
+@export var trample_radius: float = 1.4
+@export var trample_damage: float = 6.0
+## L'onda della carica d'ingresso: quanto davanti cade e quanto è larga.
+@export var charge_ahead: float = 5.0
+@export var charge_radius: float = 8.0
+@export var charge_damage: float = 6.0
+## Il volo di chi viene travolto: quanto lontano, altezza e secondi (minimo e massimo).
+@export var fling_push: Vector2 = Vector2(2.5, 5.0)
+@export var fling_height: Vector2 = Vector2(0.9, 1.9)
+@export var fling_seconds: Vector2 = Vector2(0.42, 0.58)
+
+
+## I luoghi che questa volta non sono roccaforti (si riconoscono da cosa c'è in mezzo: le roccaforti sono copie).
+func quiet_places() -> Array[StrongholdData]:
+	return places.filter(func(place: StrongholdData) -> bool:
+		return not strongholds.any(func(taken: StrongholdData) -> bool: return taken.landmark == place.landmark))
+
+
+## Quanta parte della sua vita e del suo danno ha il boss a questo secondo di gioco.
+func boss_life_at(elapsed: float) -> float:
+	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_life.x, boss_life.y), boss_life.x, boss_life.y)
+
+
+func boss_damage_at(elapsed: float) -> float:
+	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_damage.x, boss_damage.y), boss_damage.x, boss_damage.y)

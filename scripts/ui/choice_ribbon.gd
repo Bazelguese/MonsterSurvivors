@@ -375,10 +375,11 @@ func _draw_ticket(tint: Color) -> void:
 		var row: PackedStringArray = facts.rows[0]
 		ElectricUi.write(self, Vector2(left, rect.position.y + 28.0), sentence_case(row[0]), 17, GREY, 0.0, 1.5)
 		var font: Font = ElectricUi.title_font()
-		var big: int = 58 if has_pips else 70
+		var base: float = bottom - (2.0 if has_pips else 12.0)
+		# Sulle fasce basse il numero si rimpicciolisce, per non salire sull'etichetta.
+		var big: int = mini(58 if has_pips else 70, int((base - rect.position.y - 34.0) / 0.74))
 		while big > 24 and _value_width(row, big) > right - left:
 			big -= 2
-		var base: float = bottom - (2.0 if has_pips else 12.0)
 		var x: float = left - 2.0
 		if row[1] != "":
 			var before: int = int(big * 0.68)

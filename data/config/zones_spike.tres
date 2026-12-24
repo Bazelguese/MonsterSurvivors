@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="ZonesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/zones_spike/stones.tres" id="p0"]
+[ext_resource type="Resource" path="res://data/zones_spike/oak.tres" id="p1"]
+[ext_resource type="Resource" path="res://data/zones_spike/springs.tres" id="p2"]
+[ext_resource type="Resource" path="res://data/zones_spike/tower.tres" id="p3"]
+[ext_resource type="Resource" path="res://data/zones_spike/ridge.tres" id="p4"]
+[ext_resource type="Resource" path="res://data/zones_spike/mill.tres" id="p5"]
+[ext_resource type="Resource" path="res://data/zones_spike/bog.tres" id="p6"]
+[ext_resource type="Resource" path="res://data/zones_spike/nest.tres" id="p7"]
+[ext_resource type="Resource" path="res://data/enemies/fire_elite.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/enemies/water_elite.tres" id="g1"]
+[ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="g2"]
+[ext_resource type="Resource" path="res://data/enemies/nature_elite.tres" id="g3"]
+[ext_resource type="Resource" path="res://data/enemies/air_elite.tres" id="g4"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_elite.tres" id="g5"]
+[ext_resource type="Resource" path="res://data/enemies/metal_elite.tres" id="g6"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="g7"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_cure.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_evolution.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_moves.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_levels.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_focus.tres" id="r4"]
+
+[resource]
+script = ExtResource("1")
+places = Array[ExtResource("2")]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6"), ExtResource("p7")])
+starts = PackedVector2Array(0, -75, 82, 18, 0, 86, -78, 22)
+lairs = PackedVector2Array(0, -179, -189, -184, 189, -184)
+paths = Array[Vector4]([Vector4(0, -75, 5, 10), Vector4(0, -75, -123, -91), Vector4(0, -75, 131, -83), Vector4(0, -75, 0, -179), Vector4(82, 18, 5, 10), Vector4(82, 18, 197, 8), Vector4(82, 18, 151, 106), Vector4(0, 86, 5, 10), Vector4(0, 86, 5, 161), Vector4(-78, 22, 5, 10), Vector4(-78, 22, -197, -3), Vector4(-78, 22, -144, 101), Vector4(-123, -91, -189, -184), Vector4(131, -83, 189, -184), Vector4(-123, -91, -197, -3), Vector4(-144, 101, 5, 161), Vector4(5, 161, 151, 106), Vector4(131, -83, 197, 8), Vector4(178, 87.1, 124, 124.9)])
+lair_radius = 10.0
+boss = ExtResource("boss")
+guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7")])
+prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])

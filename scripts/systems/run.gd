@@ -97,7 +97,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().reload_current_scene()
 	# Debug: va subito al boss, senza far passare il resto della partita
 	# (niente élite né ondate che scattano tutte insieme).
-	elif event.is_action_pressed(&"debug_boss") and ends_with_boss and _started and not _over and wave != null:
+	elif event.is_action_pressed(&"debug_boss"):
+		on_boss_called()
+
+
+## Subito al boss. Da collegare al segnale boss_called della tana (mappa delle zone).
+func on_boss_called() -> void:
+	if ends_with_boss and _started and not _over and wave != null:
 		_request_boss()
 
 

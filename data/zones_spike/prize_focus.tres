@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ZonesPrizeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 4
+display_name = "Focus +40"
+color = Color(0.74, 0.62, 1, 1)
+sentence = "Il Focus massimo sale di 40, anche nel duello."

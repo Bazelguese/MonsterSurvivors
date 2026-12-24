@@ -1,0 +1,239 @@
+extends "res://scripts/ui/autoplay_test.gd"
+## La partita automatica sulla brughiera (docs/PIANO_ZONE.md, prova 1): sale in
+## sella, va alla roccaforte più vicina ancora nemica, ci gira dentro finché è
+## libera, prende i fuggiaschi (con --pact dopo il patto) e passa alla prossima. Usa Focus, carte ed evoluzioni come la partita
+## automatica normale, con le stesse opzioni. In fondo scrive, per ogni
+## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
+## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
+## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
+## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
+
+@onready var _war: ZonesWar = $Main/ZonesWar
+@onready var _ride: ZonesRide = $Main/ZonesRide
+@onready var _prizes: ZonesPrizes = $Main/ZonesPrizes
+@onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
+@onready var _tricks: ZonesTricks = $Main/ZonesTricks
+@onready var _moor_horde: ZonesHorde = $Main/Horde
+
+## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
+const CIRCLE_SHARE: float = 0.5
+const CIRCLE_STEP: float = 0.5
+## Col guardiano in campo gira attorno a lui, a questa distanza.
+const GUARDIAN_CIRCLE: float = 5.5
+## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
+const PRIZE_FAR: float = 60.0
+const PRIZE_SHOW_SECONDS: float = 0.8
+const MOUNT_FROM: float = 20.0
+const MOUNT_EVERY: float = 1.0
+
+var _lair_after: int = 99
+var _lair_wait: float = 0.0
+var _skip_to: float = -1.0
+var _target: int = -1
+var _entered_at: Dictionary[int, float] = {}
+var _army_at: Dictionary[int, int] = {}
+var _kills: int = 0
+var _kills_at: Dictionary[int, int] = {}
+var _lines: PackedStringArray = PackedStringArray()
+var _mount_wait: float = 0.0
+var _most_alive: int = 0
+var _trampled: int = 0
+var _alive_sum: float = 0.0
+var _alive_time: float = 0.0
+var _guardian_at: Vector2 = Vector2.INF
+var _called_at: float = 0.0
+var _stopped: int = 0
+var _alarms: int = 0
+var _prize_wait: float = 0.0
+var _prize_open: bool = false
+var _bell_wait: float = 0.0
+var _place_hits: int = 0
+var _place_hurt: float = 0.0
+var _echoes: int = 0
+var _bells: int = 0
+var _dried: int = 0
+
+
+func _ready() -> void:
+	super()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--lair-after="):
+			_lair_after = int(arg.trim_prefix("--lair-after="))
+		elif arg.begins_with("--skip-to="):
+			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
+		var setup: DuelSetup = $Main/DuelGate.snapshot()
+		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
+				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
+	$Main/ZonesLair.choice_changed.connect(func(active: bool) -> void:
+		if active:
+			await _wait(PRIZE_SHOW_SECONDS)
+			await _key(KEY_1))
+	_moor_horde.band_lost.connect(func(_band: int, amount: int) -> void: _kills += amount)
+	_moor_horde.trampled.connect(func(count: int, _center: Vector2) -> void: _trampled += count)
+	_moor_horde.place_hit.connect(func(count: int) -> void: _place_hits += count)
+	_tricks.tamer_struck.connect(func(damage: float) -> void: _place_hurt += damage)
+	_tricks.echo_shown.connect(func(_from: Vector2, _to: Vector2, _color: Color) -> void: _echoes += 1)
+	_tricks.crowd_called.connect(func(_index: int) -> void: _bells += 1)
+	_tricks.gates_changed.connect(func(_index: int, _gates: PackedVector2Array) -> void: _dried += 1)
+	_war.stronghold_entered.connect(_on_entered)
+	_prizes.prize_taken.connect(func(index: int, prize: ZonesPrizeData) -> void: _log("premio %s di %s preso a %.0f s, livelli %s" % [prize.display_name, _place(index).display_name, _run_clock, _monster_level.values()]))
+	_prizes.choice_changed.connect(func(active: bool) -> void:
+		_prize_open = active
+		if active:
+			_choose_prize())
+	_war.stronghold_freed.connect(_on_freed)
+	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
+		_guardian_at = positions[0] if not positions.is_empty() else Vector2.INF)
+	$Main/ZonesGuard.guardian_called.connect(func(_index: int) -> void: _called_at = _run_clock)
+	$Main/ZonesGuard.guardian_fell.connect(func(index: int) -> void: _log("guardiano di %s: battuto in %.0f s" % [_place(index).display_name, _run_clock - _called_at]))
+	_war.fugitives_left.connect(func(targets: PackedInt32Array) -> void: _log("fuggiaschi: %d gruppi a %.0f s" % [targets.size(), _run_clock]))
+	_war.fugitives_stopped.connect(func(target: int) -> void:
+		_stopped += 1
+		_log("fuggiaschi per %s: fermati a %.0f s" % [_place(target).display_name, _run_clock]))
+	_war.alarm_raised.connect(func(target: int, _amount: int) -> void:
+		_alarms += 1
+		_log("fuggiaschi per %s: arrivati a %.0f s, ora %d" % [_place(target).display_name, _run_clock, _war.army(target)]))
+	_war.column_departed.connect(func(target: int, size: int) -> void: _log("colonna di %d verso %s a %.0f s" % [size, _place(target).display_name, _run_clock]))
+
+
+func _walk(delta: float, can_move: bool) -> void:
+	_most_alive = maxi(_most_alive, _enemy_count)
+	if not can_move:
+		_release_moves()
+		return
+	if _war._inside >= 0:
+		_alive_sum += _enemy_count * delta
+		_alive_time += delta
+	if _target < 0 or _war.is_free(_target):
+		_target = _next()
+	var goal: Vector2 = Vector2.ZERO
+	if _target >= 0:
+		var center: Vector2 = _place(_target).center
+		var from: Vector2 = _tamer_pos - center
+		var away: float = _place(_target).depth(_tamer_pos)
+		goal = center
+		if away <= 0.0 and _guardian_at != Vector2.INF:
+			goal = _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+		elif away <= 0.0:
+			goal = center + _place(_target).rim(from.angle() + CIRCLE_STEP) * CIRCLE_SHARE
+		elif away > MOUNT_FROM and _ride.mounted() < 0:
+			_mount_wait -= delta
+			if _mount_wait <= 0.0:
+				_mount_wait = MOUNT_EVERY
+				_tap(KEY_1)
+		var bell: ZonesTricks.Site = _tricks.site_of(StrongholdData.Landmark.TOWER)
+		_bell_wait -= delta
+		if away <= 0.0 and bell.index == _target and bell.left <= 0.0 and _guardian_at == Vector2.INF:
+			goal = bell.spot(0)
+			if _tricks.can_ring() and _bell_wait <= 0.0:
+				_bell_wait = 1.0
+				_tap(KEY_E)
+	var chased: ZonesWar.March = _chased()
+	if _war._inside < 0 and chased != null:
+		# Va dove saranno quando li raggiunge.
+		goal = chased.center
+		if not chased.waiting:
+			var ahead: float = minf(_tamer_pos.distance_to(chased.center) / _war.config.gallop_speed, 6.0)
+			goal += chased.center.direction_to(_place(chased.place).center) * _war.config.flee_speed * ahead
+		if _ride.mounted() < 0:
+			_mount_wait -= delta
+			if _mount_wait <= 0.0:
+				_mount_wait = MOUNT_EVERY
+				_tap(KEY_1)
+	var prize: int = _wanted_prize()
+	if _skip_to > _run_clock and _war.freed_count() == _war.config.strongholds.size() and prize < 0 and _pact_target() < 0:
+		_log("l'orologio salta a %.0f s" % _skip_to)
+		$Main/RunSystem._elapsed = _skip_to
+		_skip_to = -1.0
+	if _war._inside < 0 and prize >= 0:
+		goal = _prizes.spot(prize)
+		_prize_wait -= delta
+		if _prizes._prompt == prize and _prize_wait <= 0.0:
+			_prize_wait = 1.0
+			_tap(KEY_E)
+	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after:
+		goal = _war.config.lair
+		_lair_wait -= delta
+		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
+			_lair_wait = 1.0
+			_tap(KEY_E)
+	if _pact_target() >= 0:
+		goal = _defeated_bodies[_pact_target()]
+	var fallen: Array = _fallen_in_field()
+	if not fallen.is_empty() and fallen[0] < _positions.size():
+		goal = _positions[fallen[0]]
+	var way: Vector2 = CameraConfig.turn_ground(goal - _tamer_pos, -_tamer._view_turn)
+	# In diagonale solo se serve davvero: così si va dritti e lo slancio cresce.
+	var most: float = maxf(absf(way.x), absf(way.y))
+	_hold_key(KEY_D, way.x > maxf(0.3, most * 0.4))
+	_hold_key(KEY_A, way.x < -maxf(0.3, most * 0.4))
+	_hold_key(KEY_S, way.y > maxf(0.3, most * 0.4))
+	_hold_key(KEY_W, way.y < -maxf(0.3, most * 0.4))
+
+
+func _place(index: int) -> StrongholdData:
+	return _war.config.strongholds[index]
+
+
+func _next() -> int:
+	var best: int = -1
+	for k: int in _war.config.strongholds.size():
+		if not _war.is_free(k) and (best < 0 or _tamer_pos.distance_to(_place(k).center) < _tamer_pos.distance_to(_place(best).center)):
+			best = k
+	return best
+
+
+# Il premio acceso da andare a prendere (-1 = nessuno).
+func _wanted_prize() -> int:
+	for k: int in _war.config.strongholds.size():
+		if _prizes.state_of(k) == ZonesPrizes.State.LIT and _tamer_pos.distance_to(_prizes.spot(k)) < PRIZE_FAR:
+			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
+				return k
+	return -1
+
+
+# La scelta: il primo che si può, e la prima mossa.
+func _choose_prize() -> void:
+	while _prize_open:
+		await _wait(PRIZE_SHOW_SECONDS)
+		if _prize_screen.page() == ZonesPrizeScreen.Page.CLOSED:
+			continue
+		for k: int in _prize_screen.ribbons().size():
+			if _prize_screen.can_pick(k):
+				await _key(KEY_1 + k)
+				break
+
+
+# Il gruppo di fuggiaschi più vicino (null = nessuno).
+func _chased() -> ZonesWar.March:
+	var best: ZonesWar.March = null
+	for march: ZonesWar.March in _war.marches():
+		if march.kind == ZonesWar.Kind.FUGITIVES and (best == null or _tamer_pos.distance_to(march.center) < _tamer_pos.distance_to(best.center)):
+			best = march
+	return best
+
+
+func _on_entered(index: int) -> void:
+	if not _entered_at.has(index):
+		_entered_at[index] = _run_clock
+		_army_at[index] = _war.army(index)
+		_kills_at[index] = _kills
+		_log("dentro %s a %.0f s: %d" % [_place(index).display_name, _run_clock, _war.army(index)])
+
+
+func _on_freed(index: int) -> void:
+	var seconds: float = maxf(_run_clock - _entered_at.get(index, _run_clock), 0.1)
+	var beaten: int = _kills - int(_kills_at.get(index, _kills))
+	_lines.append("%s: libera a %.0f s, in %.0f s, %d battuti (%.1f al secondo), livelli %s" % [_place(index).display_name, _run_clock, seconds, beaten, beaten / seconds, _monster_level.values()])
+	_log(_lines[-1])
+
+
+func _report() -> void:
+	super()
+	for line: String in _lines:
+		_log("ROCCAFORTE  " + line)
+	_log("BRUGHIERA  battuti %d in %.0f s, travolti %d, al massimo %d vivi, in media %.0f dentro le roccaforti, fuggiaschi fermati %d e arrivati %d, eserciti %s" % [
+		_kills, _run_clock, _trampled, _most_alive, _alive_sum / maxf(_alive_time, 0.1), _stopped, _alarms, _war._armies])
+	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])

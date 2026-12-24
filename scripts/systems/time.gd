@@ -66,6 +66,7 @@ var _pact: bool = false
 var _duel: bool = false
 # Fermo per la proposta di una mossa da imparare (sistema Mosse).
 var _learning: bool = false
+var _prize: bool = false
 # Quante tecniche ci sono in coda (dalla squadra).
 var _queue_size: int = 0
 # Cut-in in corso: secondi veri che restano.
@@ -158,7 +159,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -233,6 +234,13 @@ func on_learning_changed(active: bool) -> void:
 	_refresh_speed()
 
 
+## Da collegare al segnale choice_changed dei premi delle roccaforti e della tana
+## (mappa delle zone; mai aperti insieme): mentre si sceglie il gioco è fermo.
+func on_prize_changed(active: bool) -> void:
+	_prize = active
+	_refresh_speed()
+
+
 ## Da collegare al segnale pact_accepted del sistema Patto: il costo "il
 ## Focus massimo scende" (FOCUS_MAX). La barra non supera il nuovo massimo.
 func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _slot: int) -> void:
@@ -240,6 +248,14 @@ func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _s
 		return
 	config.focus_max = maxf(config.focus_max - offer.amount, 0.0)
 	focus = minf(focus, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale focus_gifted dei premi delle roccaforti (mappa delle zone):
+## il Focus massimo sale, e la parte nuova è piena.
+func on_focus_gifted(amount: float) -> void:
+	config.focus_max += amount
+	focus = minf(focus + amount, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
@@ -519,7 +535,7 @@ func _update_scene(delta: float) -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize
 	if (stopped or focus_active) != _choosing:
 		_choosing = not _choosing
 		choosing_changed.emit(_choosing)

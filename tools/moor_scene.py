@@ -1,0 +1,244 @@
+# Scrive la scena della prova sulla brughiera (scenes/tests/test_zones_spike.tscn):
+# eredita scenes/main.tscn e cambia solo dati, come test_canyon_game.tscn, da cui
+# prende l'elenco dei nodi col rilievo. Dalla radice: python3 tools/moor_scene.py
+import re
+canyon = open("scenes/tests/test_canyon_game.tscn").read()
+grounded = re.findall(r'\[node name="(\w+)" parent="\."\]\nterrain =', canyon)
+EXT = [
+    ("PackedScene", "res://scenes/main.tscn", "main"), ("Resource", "res://data/terrain/moor.tres", "moor"),
+    ("Resource", "res://data/config/moor_arena.tres", "arena"), ("Resource", "res://data/config/zones_spike.tres", "zones"),
+    ("Resource", "res://data/config/zones_monster_levels.tres", "levels"), ("Resource", "res://data/waves/moor.tres", "wave"),
+    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
+    ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
+    ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
+    ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
+    ("Script", "res://scripts/zones_spike/zones_prize_view.gd", "s_prize_view"), ("Script", "res://scripts/zones_spike/zones_prize_screen.gd", "s_prize_screen"),
+    ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
+    ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Resource", "res://data/config/corruption.tres", "corruption"),
+    ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
+    ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
+] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize", "wood", "iron", "shell", "dead", "reeds", "stone")] \
+  + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 2, 3, 6, 9, 12, 13, 14, 15)]
+MORE = {  # che altro cambia nei nodi della partita
+    "Arena": 'config = ExtResource("arena")\nmesh = SubResource("ground_mesh")\n',
+    "Tamer": 'arena = ExtResource("arena")\n', "Minimap": 'arena = ExtResource("arena")\n',
+    "Horde": 'script = ExtResource("s_horde")\narena = ExtResource("arena")\nzones = ExtResource("zones")\n',
+}
+LINKS = """
+squad_chosen SquadSelect ZonesDraw on_squad_chosen
+run_drawn ZonesDraw Horde on_run_drawn
+run_drawn ZonesDraw Moor on_run_drawn
+run_drawn ZonesDraw ZonesLairView on_run_drawn
+start_drawn ZonesDraw Tamer on_start_drawn
+focus_gifted ZonesPrizes TimeSystem on_focus_gifted
+focus_gifted ZonesPrizes DuelGate on_focus_gifted
+run_drawn ZonesDraw ZonesGuard on_run_drawn
+run_drawn ZonesDraw ZonesHud on_run_drawn
+run_drawn ZonesDraw ZonesWar on_run_drawn
+run_drawn ZonesDraw ZonesPrizes on_run_drawn
+run_drawn ZonesDraw ZonesPrizeView on_run_drawn
+guardian_settled ZonesGuard ZonesPrizes on_guardian_settled
+position_changed Tamer ZonesPrizes on_tamer_position_changed
+hp_changed Tamer ZonesPrizes on_tamer_hp_changed
+choosing_changed TimeSystem ZonesPrizes on_choosing_changed
+scene_changed TimeSystem ZonesPrizes on_scene_changed
+prompt_changed PactSystem ZonesPrizes on_pact_prompt_changed
+techniques_ready Squad ZonesPrizes on_techniques_ready
+techniques_changed Squad ZonesPrizes on_techniques_ready
+monster_stages_changed Squad ZonesPrizes on_monster_stages_changed
+field_changed Reserve ZonesPrizes on_field_changed
+life_changed MonsterHealth ZonesPrizes on_life_changed
+gift_moves_listed MovesSystem ZonesPrizes on_gift_moves_listed
+move_learned MovesSystem ZonesPrizes on_move_learned
+learning_changed MovesSystem ZonesPrizes on_learning_changed
+choice_changed ZonesPrizes TimeSystem on_prize_changed
+stages_offered ZonesPrizes ZonesPrizeScreen on_stages_offered
+moves_offered ZonesPrizes ZonesPrizeScreen on_moves_offered
+monster_picked ZonesPrizeScreen ZonesPrizes on_monster_picked
+move_picked ZonesPrizeScreen ZonesPrizes on_move_picked
+left ZonesPrizeScreen ZonesPrizes on_choice_left
+choice_changed ZonesPrizeScreen Sounds on_squad_choice_changed
+choice_refused ZonesPrizeScreen Sounds on_squad_choice_refused
+moves_wanted ZonesPrizes MovesSystem on_gift_moves_wanted
+move_gifted ZonesPrizes MovesSystem on_move_gifted
+stage_gifted ZonesPrizes EvolutionSystem on_stage_gifted
+levels_gifted ZonesPrizes MonsterLevels add_levels
+tamer_healed ZonesPrizes Tamer on_heal_requested
+squad_healed ZonesPrizes MonsterHealth on_squad_healed
+prize_shown ZonesPrizes AttackEffects on_hit_area_shown
+states_changed ZonesPrizes ZonesPrizeView on_states_changed
+sim_speed_changed TimeSystem ZonesPrizeView on_sim_speed_changed
+states_changed ZonesPrizes ZonesHud on_prize_states_changed
+prompt_changed ZonesPrizes ZonesHud on_prize_prompt_changed
+told ZonesPrizes ZonesHud on_told
+run_drawn ZonesDraw ZonesLair on_run_drawn
+run_drawn ZonesDraw ZonesLairScreen on_run_drawn
+stronghold_freed ZonesWar ZonesLair on_stronghold_freed
+position_changed Tamer ZonesLair on_tamer_position_changed
+run_clock_changed RunSystem ZonesLair on_run_clock_changed
+states_changed ZonesPrizes ZonesLair on_prize_states_changed
+prompt_changed PactSystem ZonesLair on_pact_prompt_changed
+choosing_changed TimeSystem ZonesLair on_choosing_changed
+scene_changed TimeSystem ZonesLair on_scene_changed
+boss_requested RunSystem ZonesLair on_boss_requested
+run_ended RunSystem ZonesLair on_run_ended
+choice_changed ZonesLair TimeSystem on_prize_changed
+confirm_offered ZonesLair ZonesLairScreen on_confirm_offered
+entered ZonesLairScreen ZonesLair on_entered
+left ZonesLairScreen ZonesLair on_left
+choice_changed ZonesLairScreen Sounds on_squad_choice_changed
+boss_called ZonesLair RunSystem on_boss_called
+strength_changed ZonesLair DuelGate on_boss_strength_changed
+strength_changed ZonesLair ZonesHud on_boss_strength_changed
+opened ZonesLair ZonesLairView on_opened
+opened ZonesLair ZonesHud on_lair_opened
+prompt_changed ZonesLair ZonesHud on_lair_prompt_changed
+told ZonesLair ZonesHud on_told
+sim_speed_changed TimeSystem ZonesLairView on_sim_speed_changed
+squad_chosen SquadSelect ZonesWar on_squad_chosen
+run_drawn ZonesDraw ZonesTricks on_run_drawn
+squad_chosen SquadSelect ZonesTricks on_squad_chosen
+sim_speed_changed TimeSystem ZonesTricks on_sim_speed_changed
+position_changed Tamer ZonesTricks on_tamer_position_changed
+stronghold_freed ZonesWar ZonesTricks on_stronghold_freed
+prompt_changed PactSystem ZonesTricks on_pact_prompt_changed
+choosing_changed TimeSystem ZonesTricks on_choosing_changed
+scene_changed TimeSystem ZonesTricks on_scene_changed
+run_ended RunSystem ZonesTricks on_run_ended
+boss_requested RunSystem ZonesTricks on_boss_requested
+enemies_defeated_by Horde ZonesTricks on_enemies_defeated_by
+area_damage_requested CombatSystem ZonesTricks on_area_damage_requested
+aim_area_changed AimPreview ZonesTricks on_aim_area_changed
+area_struck ZonesTricks Horde on_area_struck
+echo_requested ZonesTricks Horde on_area_damage_requested
+mud_changed ZonesTricks Horde on_mud_changed
+tamer_struck ZonesTricks Tamer take_damage
+tamer_shoved ZonesTricks Tamer on_shoved
+tamer_slowed ZonesTricks ZonesRide on_tamer_slowed
+techniques_ready Squad ZonesRide on_techniques_ready
+techniques_changed Squad ZonesRide on_techniques_ready
+monster_stages_changed Squad ZonesRide on_monster_stages_changed
+place_passed ZonesTricks ZonesWar on_place_passed
+crowd_called ZonesTricks ZonesWar on_crowd_called
+column_called ZonesTricks ZonesWar on_column_called
+gates_changed ZonesTricks ZonesWar on_gates_changed
+strike_shown ZonesTricks AttackEffects on_hit_area_shown
+sound_wanted ZonesTricks Sounds play
+pool_changed ZonesTricks Moor on_pool_changed
+marks_changed ZonesTricks ZonesTrickView on_marks_changed
+charge_changed ZonesTricks ZonesTrickView on_charge_changed
+echo_shown ZonesTricks ZonesTrickView on_echo_shown
+blade_turned ZonesTricks ZonesTrickView on_blade_turned
+bell_rung ZonesTricks ZonesTrickView on_bell_rung
+sim_speed_changed TimeSystem ZonesTrickView on_sim_speed_changed
+bell_prompt_changed ZonesTricks ZonesHud on_bell_prompt_changed
+told ZonesTricks ZonesHud on_told
+told ZonesWar ZonesHud on_told
+squad_chosen SquadSelect ZonesRide on_squad_chosen
+squad_chosen SquadSelect ZonesHud on_squad_chosen
+sim_speed_changed TimeSystem Moor on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesWar on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesRide on_sim_speed_changed
+choosing_changed TimeSystem ZonesRide on_choosing_changed
+choosing_changed TimeSystem ZonesHud on_choosing_changed
+position_changed Tamer Moor on_tamer_position_changed
+position_changed Tamer ZonesWar on_tamer_position_changed
+position_changed Tamer ZonesRide on_tamer_position_changed
+position_changed Tamer ZonesHud on_tamer_position_changed
+ground_view_changed CameraRig ZonesWar on_ground_view_changed
+tilt_changed CameraRig Moor on_tilt_changed
+turn_changed CameraRig Moor on_turn_changed
+field_changed Reserve ZonesRide on_field_changed
+monster_knocked_out MonsterHealth ZonesRide on_monster_knocked_out
+monster_revived MonsterHealth ZonesRide on_monster_revived
+run_ended RunSystem ZonesWar on_run_ended
+run_ended RunSystem ZonesRide on_run_ended
+boss_requested RunSystem ZonesWar on_boss_requested
+band_wanted ZonesWar Horde on_band_wanted
+band_ordered ZonesWar Horde on_band_ordered
+band_moved ZonesWar Horde on_band_moved
+band_merged ZonesWar Horde on_band_merged
+band_born Horde ZonesWar on_band_born
+band_lost Horde ZonesWar on_band_lost
+band_returned Horde ZonesWar on_band_returned
+armies_changed ZonesWar ZonesHud on_armies_changed
+marchers_changed ZonesWar ZonesHud on_marchers_changed
+stronghold_entered ZonesWar ZonesHud on_stronghold_entered
+stronghold_entered ZonesWar ZonesRide on_stronghold_entered
+hostile_ground_changed ZonesWar ZonesRide on_hostile_ground_changed
+stronghold_freed ZonesWar ZonesHud on_stronghold_freed
+stronghold_freed ZonesWar Moor on_stronghold_freed
+column_departed ZonesWar ZonesHud on_column_departed
+column_arrived ZonesWar ZonesHud on_column_arrived
+sim_speed_changed TimeSystem ZonesGuard on_sim_speed_changed
+position_changed Tamer ZonesGuard on_tamer_position_changed
+armies_changed ZonesWar ZonesGuard on_armies_changed
+stronghold_entered ZonesWar ZonesGuard on_stronghold_entered
+stronghold_left ZonesWar ZonesGuard on_stronghold_left
+guardian_born Horde ZonesGuard on_guardian_born
+elite_defeated Horde ZonesGuard on_elite_defeated
+elite_removed Horde ZonesGuard on_elite_removed
+pact_accepted PactSystem ZonesGuard on_pact_accepted
+pact_declined PactSystem ZonesGuard on_pact_declined
+guardian_announced ZonesGuard Sounds on_elite_announced
+guardian_called ZonesGuard ZonesWar on_guardian_called
+guardian_called ZonesGuard ZonesHud on_guardian_called
+guardian_wanted ZonesGuard Horde on_guardian_wanted
+guardian_shown ZonesGuard AttackEffects on_hit_area_shown
+guardian_fell ZonesGuard ZonesWar on_guardian_fell
+escape_started ZonesGuard ZonesWar on_escape_started
+band_routed ZonesWar Horde on_band_routed
+band_scattered ZonesWar Horde on_band_scattered
+fugitives_left ZonesWar ZonesHud on_fugitives_left
+fugitives_stopped ZonesWar ZonesHud on_fugitives_stopped
+alarm_raised ZonesWar ZonesHud on_alarm_raised
+mounted_changed ZonesRide Squad on_mounted_changed
+mounted_changed ZonesRide ZonesHud on_mounted_changed
+momentum_changed ZonesRide ZonesHud on_momentum_changed
+pace_changed ZonesRide Tamer on_pace_changed
+seat_changed ZonesRide Tamer on_seat_changed
+camera_pulled ZonesRide CameraRig on_pull_changed
+trample_requested ZonesRide Horde on_trample_requested
+charge_shown ZonesRide AttackEffects on_hit_area_shown
+refused ZonesRide ZonesHud on_refused
+saddle_changed Squad ZonesRide on_saddle_changed
+landmarks_changed ZonesHud Minimap on_landmarks_changed
+""".strip().split("\n")
+out = ["[gd_scene format=3]\n"]
+out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
+out.append('\n[sub_resource type="PlaneMesh" id="ground_mesh"]\nresource_local_to_scene = true\nmaterial = ExtResource("ground")\n')
+out.append('[sub_resource type="Environment" id="sky"]\nbackground_mode = 1\nbackground_color = Color(0.102, 0.1333, 0.149, 1)\n'
+           'ambient_light_source = 2\nambient_light_color = Color(1, 1, 1, 1)\nambient_light_energy = 0.6\n')
+out.append('[node name="Main" instance=ExtResource("main")]\n')
+out.append('[node name="Moor" type="Node3D" parent="." index="0"]\nscript = ExtResource("s_moor")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
+           'arena = ExtResource("arena")\nground_material = ExtResource("ground")\nplant_material = ExtResource("plants")\n'
+           'banner_material = ExtResource("banners")\noak_material = ExtResource("oak")\nrock_material = ExtResource("rocks")\n'
+           + "".join(f'{n}_material = ExtResource("{m}")\n' for n, m in (("wood", "wood"), ("iron", "iron"), ("shell", "shell"), ("dead", "dead"), ("reed", "reeds"), ("stone", "stone"))) +
+           'standing_shapes = Array[Mesh]([ExtResource("rock1"), ExtResource("rock12"), ExtResource("rock6")])\n'
+           'boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])\niron_shapes = Array[Mesh]([ExtResource("rock2"), ExtResource("rock3")])\n')
+for name in grounded:
+    out.append(f'[node name="{name}" parent="."]\nterrain = ExtResource("moor")\n' + MORE.get(name, ""))
+out.append('[node name="WorldEnvironment" parent="Arena" index="1"]\nenvironment = SubResource("sky")\n')
+out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\n')
+out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
+out.append('[node name="EvolutionSystem" parent="."]\nlevels_config = ExtResource("levels")\n')
+out.append('[node name="ZonesPrizeView" type="Node3D" parent="."]\nscript = ExtResource("s_prize_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
+out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtResource("s_lair_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nlight_material = ExtResource("prize")\n'
+           'rock_material = ExtResource("rocks")\nplug_shapes = Array[Mesh]([ExtResource("rock13"), ExtResource("rock15"), ExtResource("rock14")])\n')
+out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtResource("s_trick_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
+           'mark_material = ExtResource("mark")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
+out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
+out.append('[node name="SquadSelect" parent="."]\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen")):
+    out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\nconfig = ExtResource("zones")\n'
+               + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
+               + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
+               + ('corruption = ExtResource("corruption")\n' if script == "s_lair_screen" else "")
+               + ('chart = ExtResource("chart")\n' if script == "s_draw" else "")
+               + ('stats_config = ExtResource("stats")\nlinks_config = ExtResource("links")\n' if script == "s_prize_screen" else ""))
+for link in LINKS:
+    signal, source, target, method = link.split()
+    out.append(f'[connection signal="{signal}" from="{source}" to="{target}" method="{method}"]')
+out.append('\n[editable path="Arena"]')
+open("scenes/tests/test_zones_spike.tscn", "w").write("\n".join(out) + "\n")
+print(len(grounded), "nodi col rilievo")

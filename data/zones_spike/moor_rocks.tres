@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/moor_rock.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/fog_color = Color(0.1020, 0.1333, 0.1490, 1)
+shader_parameter/cloud_dark = 0.5
+shader_parameter/rock_dark = Color(0.1255, 0.1490, 0.1686, 1)
+shader_parameter/rock_mid = Color(0.2627, 0.2980, 0.3216, 1)
+shader_parameter/rock_light = Color(0.5059, 0.5490, 0.5647, 1)
+shader_parameter/moss = Color(0.2471, 0.3176, 0.2510, 1)
+shader_parameter/free_moss = Color(0.3098, 0.5020, 0.3373, 1)

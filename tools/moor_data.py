@@ -1,0 +1,198 @@
+# Scrive i dati della brughiera (docs/PIANO_ZONE.md): le colline
+# (data/terrain/moor.tres), gli otto luoghi (data/zones_spike/) e i numeri
+# (data/config/zones_spike.tres, solo posti e premi: il resto sono i valori di
+# scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
+import math, random
+SIDE = 480.0
+RADIUS, LAIR_RADIUS = 29.0, 10.0
+
+
+def around(*spots):
+    """Punti dati come (gradi, distanza dal centro)."""
+    return [(math.cos(math.radians(a)) * far, math.sin(math.radians(a)) * far) for a, far in spots]
+
+
+RIDGE_TURN = -35.0  # da che parte è lunga la Cresta
+PLACES = [  # file, nome, che cosa c'è in mezzo, centro, dove si accende il premio, da dove arriva
+    # l'orda (vuoto = da ogni lato), se si vede uscire da lì, forma (mezza lunghezza, mezza
+    # larghezza; niente = un cerchio). Quali sono roccaforti, elemento, esercito, guardiano e
+    # premio li sorteggia ZonesDraw.
+    ("stones", "Cerchio di pietre", 0, (-123.0, -91.0), (5.6, 4.2), [], False, None),
+    ("oak", "Quercia folgorata", 1, (131.0, -83.0), (-7.6, 4.8), [], False, None),
+    ("springs", "Fonte calda", 2, (-144.0, 101.0), (0.0, 0.0), around((88.6, 25.0), (208.6, 25.0)), False, None),
+    ("tower", "Torre caduta", 3, (5.0, 10.0), (-6.0, 6.0), [], False, None),
+    ("ridge", "Cresta di ferro", 4, (151.0, 106.0), (0.0, 0.0), around((RIDGE_TURN, 35.0), (RIDGE_TURN + 180.0, 35.0)), False, (40.0, 13.0)),
+    ("mill", "Mulino spezzato", 5, (197.0, 8.0), (-7.0, 6.0), [], False, None),
+    ("bog", "Torbiera", 6, (-197.0, -3.0), (0.0, 0.0), around((45.0, 17.0), (135.0, 17.0), (225.0, 17.0), (315.0, 17.0)), True, None),
+    ("nest", "Grande nido", 7, (5.0, 161.0), (0.0, 0.0), [], False, None),
+]
+BOG_POOLS = [(x, y, 4.2) for x, y in around((45.0, 17.0), (135.0, 17.0), (225.0, 17.0), (315.0, 17.0))] + [(1.0, 21.0, 2.4), (-22.0, -2.0, 2.8)]
+SPREADS = {"ridge": 1.6}  # quanto si sparpaglia chi arriva da un punto (senza: 3.5)
+# La cosa speciale di ogni luogo (ZonesTrickData): genere, frase, colore dell'effetto, punti,
+# larghezze, e i numeri che servono a quel genere. I suoni sono in data/sounds/, i disegni in data/vfx/.
+TRICKS = {
+    "stones": (1, "Una tecnica che tocca una pietra riparte da quella di fronte", "0.5, 0.9, 1", around(*[(7.0 + 30.0 * n, 14.5) for n in range(12)]), [0.8],
+               dict(echo_share=0.5)),
+    "oak": (2, "Ogni 20 secondi cade un fulmine: porta l'orda sotto l'albero", "0.98, 0.85, 0.2", [(0.0, 0.0)], [12.0],
+            dict(every=20.0, warning=3.0, enemy_damage=30.0, tamer_damage=8.0, toll=10, sheet_size=5.0, sheet="thunder", warning_sound="elite_warning", strike_sound="technique_lightning")),
+    "springs": (2, "Le pozze eruttano a turno: chi c'è sopra vola", "0.25, 0.5, 0.95", around((28.6, 8.5), (148.6, 8.5), (268.6, 8.5)), [4.4, 3.6, 4.0],
+                dict(every=4.0, warning=2.0, enemy_damage=8.0, tamer_damage=5.0, lift=2.2, shove=3.0, toll=3, sheet_size=2.0, sheet="pillar", strike_sound="technique_water")),
+    "tower": (5, "Suona la campana con E: ne arrivano 100 insieme, poi 10 secondi di calma", "1, 0.82, 0.29", [(9.0, 4.0)], [1.0],
+              dict(crowd=40, call_size=100, calm=10.0, reach=3.0, strike_sound="bell_toll")),
+    "ridge": (0, "Arrivano in fila dalle due punte: usa i colpi in linea", "0.75, 0.78, 0.85", [], [1.0], {}),
+    "mill": (4, "La pala gira e spinge via tutti: camminale davanti", "0.8, 0.6, 0.4", [(0.0, 0.0)], [0.9, 21.0],
+             dict(speed=14.0, warning=2.0, enemy_damage=6.0, tamer_damage=5.0, lift=1.0, shove=4.0, toll=8)),
+    "bog": (6, "Batti i nemici attorno a una pozza e si chiude. Il fango rallenta chi non vola", "0.55, 0.42, 0.25", [p[:2] for p in BOG_POOLS], [p[2] for p in BOG_POOLS],
+            dict(kills_to_dry=60, kill_reach=10.0, mud_pace=0.55, strike_sound="technique_earth")),
+    "nest": (3, "Ogni 30 secondi passa la madre: la sua ombra spazza via tutti", "0.6, 0.85, 1", [(0.0, 0.0)], [6.0],
+             dict(every=30.0, warning=2.5, speed=15.0, enemy_damage=30.0, tamer_damage=8.0, lift=1.4, shove=4.0, toll=15, warning_sound="duel_roar", strike_sound="technique_air")),
+}
+STARTS = [(0.0, -75.0), (82.0, 18.0), (0.0, 86.0), (-78.0, 22.0)]
+LAIRS = [(0.0, -179.0), (-189.0, -184.0), (189.0, -184.0)]
+AT = {p[0]: p[3] for p in PLACES}
+ROADS = [(STARTS[0], AT["tower"]), (STARTS[0], AT["stones"]), (STARTS[0], AT["oak"]), (STARTS[0], LAIRS[0]),
+         (STARTS[1], AT["tower"]), (STARTS[1], AT["mill"]), (STARTS[1], AT["ridge"]), (STARTS[2], AT["tower"]), (STARTS[2], AT["nest"]),
+         (STARTS[3], AT["tower"]), (STARTS[3], AT["bog"]), (STARTS[3], AT["springs"]), (AT["stones"], LAIRS[1]), (AT["oak"], LAIRS[2]),
+         (AT["stones"], AT["bog"]), (AT["springs"], AT["nest"]), (AT["nest"], AT["ridge"]), (AT["oak"], AT["mill"])]
+# Il sentiero in cima alla Cresta, per tutta la sua lunghezza.
+ROADS.append(tuple((AT["ridge"][0] + p[0], AT["ridge"][1] + p[1]) for p in around((RIDGE_TURN, 33.0), (RIDGE_TURN + 180.0, 33.0))))
+# Il dosso della Cresta: colline basse in fila.
+RIDGE = [(AT["ridge"][0] + p[0], AT["ridge"][1] + p[1], 17.0, 2.6) for p in around(*[(RIDGE_TURN, -32.0 + 8.0 * k) for k in range(9)])]
+HILLS, SEED = 150, 41
+MAX_STEEP = 0.26  # altezza / raggio: con questa la collina sale al massimo di 22 gradi
+
+
+def far(p, q):
+    return math.hypot(p[0] - q[0], p[1] - q[1])
+
+
+def to_road(p, road):
+    """Distanza di p da un sentiero."""
+    (ax, ay), (bx, by) = road
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy)))
+    return far(p, (ax + dx * t, ay + dy * t))
+
+
+def hills():
+    rng, found = random.Random(SEED), []
+    for _ in range(60000):
+        if len(found) == HILLS:
+            break
+        reach = rng.uniform(9.0, 19.0)
+        half = SIDE / 2 - reach - 3.0
+        p = (rng.uniform(-half, half), rng.uniform(-half, half))
+        height = min(reach * rng.uniform(0.17, MAX_STEEP), 4.0)
+        clear = (all(far(p, place[3]) > (place[7][0] if place[7] else RADIUS) + reach + 1.0 for place in PLACES)
+                 and all(far(p, lair) > 24.0 + reach for lair in LAIRS) and all(far(p, start) > 9.0 + reach for start in STARTS)
+                 and all(to_road(p, road) > 5.0 + reach * 0.6 for road in ROADS)
+                 and all(far(p, q) > (reach + q[2]) * 0.72 for q in found))
+        if clear:
+            found.append((p[0], p[1], reach, height))
+    return found
+
+
+def number(v):
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+rows = ", ".join("Vector4(%s)" % ", ".join(number(v) for v in hill) for hill in RIDGE + hills())
+open("data/terrain/moor.tres", "w").write(f"""[gd_resource type="Resource" script_class="TerrainData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/terrain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = {SIDE}
+cell = 1.0
+hills = Array[Vector4]([{rows}])
+""")
+def spots(points):
+    return "PackedVector2Array(%s)" % ", ".join(f"{number(x)}, {number(y)}" for x, y in points)
+
+
+FOLDERS = {"sheet": "res://data/vfx/%s.tres", "warning_sound": "res://data/sounds/%s.tres", "strike_sound": "res://data/sounds/%s.tres"}
+for name, (kind, hint, color, points, sizes, numbers) in TRICKS.items():
+    files = [(key, FOLDERS[key] % numbers[key]) for key in FOLDERS if key in numbers]
+    links = "".join(f'\n[ext_resource type="Resource" path="{path}" id="{key}"]' for key, path in files)
+    values = "".join(f"\n{key} = " + (f'ExtResource("{key}")' if key in FOLDERS else str(v)) for key, v in numbers.items())
+    open(f"data/zones_spike/trick_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]{links}
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+hint = "{hint}"
+color = Color({color}, 1)
+spots = PackedVector2Array({", ".join(f"{x:.3f}, {y:.3f}" for x, y in points)})
+sizes = PackedFloat32Array({", ".join(str(v) for v in sizes)}){values}
+""")
+for name, label, landmark, center, spot, gates, sprout, half in PLACES:
+    open(f"data/zones_spike/{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="StrongholdData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/zones_spike/trick_{name}.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "{label}"
+landmark = {landmark}
+center = Vector2({number(center[0])}, {number(center[1])})
+radius = {half[0] if half else RADIUS}
+half_width = {half[1] if half else 0.0}
+turn = {RIDGE_TURN if half else 0.0}
+prize_spot = Vector2({number(spot[0])}, {number(spot[1])})
+gates = {spots(gates)}
+gates_in_sight = {str(sprout).lower()}
+gate_spread = {SPREADS.get(name, 3.5)}
+trick = ExtResource("2")
+""")
+PRIZES = [  # file, ZonesPrizeData.Kind, nome, colore, cosa fa
+    ("cure", 0, "Cura", "0.45, 0.92, 0.55", "Domatore e mostri tornano sani, riserva compresa. Chi è a terra si rialza."),
+    ("evolution", 1, "Evoluzione", "1, 0.8, 0.3", "Un mostro in campo sale di stadio subito."),
+    ("moves", 2, "Mosse scordate", "0.45, 0.78, 1", "Un mostro in campo impara una mossa rifiutata, lasciata o non ancora arrivata."),
+    ("levels", 3, "Due livelli", "1, 0.58, 0.32", "Tutta la squadra sale di due livelli, riserva compresa."),
+    ("focus", 4, "Focus +40", "0.74, 0.62, 1", "Il Focus massimo sale di 40, anche nel duello."),
+]
+for name, kind, label, color, sentence in PRIZES:
+    open(f"data/zones_spike/prize_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesPrizeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+sentence = "{sentence}"
+""")
+ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
+links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
+guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
+prizes = ", ".join(f'ExtResource("r{k}")' for k in range(len(PRIZES)))
+names = ", ".join(f'ExtResource("p{k}")' for k in range(len(PLACES)))
+paths = ", ".join("Vector4(%s)" % ", ".join(number(v) for v in a + b) for a, b in ROADS)
+open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
+{links}
+
+[resource]
+script = ExtResource("1")
+places = Array[ExtResource("2")]([{names}])
+starts = {spots(STARTS)}
+lairs = {spots(LAIRS)}
+paths = Array[Vector4]([{paths}])
+lair_radius = {LAIR_RADIUS}
+boss = ExtResource("boss")
+guardians = Array[ExtResource("3")]([{guards}])
+prizes = Array[ExtResource("4")]([{prizes}])
+""")
+print(rows.count("Vector4"), "colline")

@@ -113,9 +113,9 @@ func _row_of(order: DuelOrderData) -> Row:
 			if not duel.is_all_out_full():
 				row.reason = "carica %d / %d" % [floori(duel._charge), roundi(duel._charge_max())]
 		Kind.FOCUS:
-			var after: float = minf(duel._focus + order.amount, duel.config.focus_max)
+			var after: float = minf(duel._focus + order.amount, duel._focus_max)
 			row.effect = "Focus %d → %d" % [roundi(duel._focus), roundi(after)]
-			if duel._focus >= duel.config.focus_max:
+			if duel._focus >= duel._focus_max:
 				row.reason = "Focus già pieno"
 		Kind.RESCUE:
 			_fill_rescue(row)

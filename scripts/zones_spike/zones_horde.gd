@@ -1,0 +1,356 @@
+class_name ZonesHorde
+extends HordeLinks
+## L'orda della prova sulla brughiera (docs/PIANO_ZONE.md): ogni nemico può stare
+## in una banda (la guarnigione di una roccaforte, una pattuglia, una colonna).
+## Una banda nasce nei posti che le dice ZonesWar, sta schierata o marcia finché
+## non le si ordina di attaccare, e chi resta troppo lontano dal domatore sparisce
+## senza contare come battuto. Dice per ogni banda chi nasce, chi cade e chi torna.
+
+## Sono nati amount nemici della banda.
+signal band_born(band: int, amount: int)
+## Ne sono caduti amount (battuti dalla squadra), e ne sono spariti amount perché
+## lontani: questi non danno esperienza e tornano nel numero.
+signal band_lost(band: int, amount: int)
+signal band_returned(band: int, amount: int)
+## Travolti dalla sella: quanti, e dove.
+signal trampled(count: int, center: Vector2)
+## Colpiti da un luogo (ZonesTricks): quanti.
+signal place_hit(count: int)
+
+## Il guardiano della roccaforte index è nato: è l'élite numero id.
+signal guardian_born(id: int, index: int)
+
+@export var zones: ZonesConfig
+
+## Di quanto chi viene travolto vola nel verso della corsa, oltre che di lato.
+const ALONG: float = 0.9
+## Chi scappa corre un po' più del suo gruppo, per stargli dietro.
+const CATCH_UP: float = 1.15
+## Quanto lontano guarda chi si disperde.
+const AWAY: float = 20.0
+
+# Per nemico: la banda (-1 = nessuna) e il suo posto rispetto al centro della banda.
+var _band: PackedInt32Array = PackedInt32Array()
+var _post: PackedVector2Array = PackedVector2Array()
+# La velocità di chi è in volo, travolto (chi è sospeso il ciclo dell'orda lo tiene fermo).
+var _toss: PackedVector2Array = PackedVector2Array()
+# Per banda: il centro, e se attacca (1) o tiene il suo posto (0).
+var _centers: Dictionary[int, Vector2] = {}
+var _attacking: Dictionary[int, bool] = {}
+# Dove nascono i prossimi, e di che banda sono (mentre si crea un gruppo).
+var _spots: PackedVector2Array = PackedVector2Array()
+var _spawning: int = -1
+var _lost: Dictionary[int, int] = {}
+# Le bande che scappano (vero = ognuno per conto suo), e l'élite guardiano di chi è.
+var _fleeing: Dictionary[int, bool] = {}
+var _guardians: Dictionary[int, int] = {}
+# Il fango attorno al domatore (x, z, raggio), quanto ci si va veloci, e chi ci sta dentro.
+var _mud: PackedVector3Array = PackedVector3Array()
+var _mud_pace: float = 1.0
+var _muddy: PackedByteArray = PackedByteArray()
+# L'ultimo colpo di un luogo che ha preso ogni élite.
+var _struck: Dictionary[int, int] = {}
+
+
+func _ready() -> void:
+	super()
+	_band.resize(config.capacity)
+	_post.resize(config.capacity)
+	_toss.resize(config.capacity)
+	_guided.resize(config.capacity)
+	_guides.resize(config.capacity)
+	_muddy.resize(config.capacity)
+
+
+## Da ZonesDraw. Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
+func on_run_drawn(drawn: ZonesConfig) -> void:
+	zones = drawn
+	for k: int in zones.strongholds.size():
+		_centers[k] = zones.strongholds[k].center
+		_attacking[k] = false
+
+
+# --- Le bande -------------------------------------------------------------------------
+
+## Da collegare al segnale band_wanted di ZonesWar: nascono tanti nemici quanti
+## sono i posti (rispetto al centro della banda), e quello resta il posto di ognuno.
+func on_band_wanted(band: int, center: Vector2, posts: PackedVector2Array, element: TypeData, share: float, stage_two_share: float) -> void:
+	_centers[band] = center
+	if not _attacking.has(band):
+		_attacking[band] = false
+	_spots = posts.duplicate()
+	for k: int in _spots.size():
+		_spots[k] += center
+	_spawning = band
+	var before: int = _count
+	_spawn_many(posts.size(), -1, element, share, 1.0, stage_two_share)
+	for i: int in range(before, _count):
+		_post[i] = _pos[i] - center
+		if _fleeing.has(band):
+			_scare(i)
+	_spawning = -1
+	_spots = PackedVector2Array()
+	if _count > before:
+		band_born.emit(band, _count - before)
+
+
+## Da collegare al segnale band_ordered: attacca il domatore, o tiene il suo posto.
+func on_band_ordered(band: int, attacks: bool) -> void:
+	_attacking[band] = attacks
+
+
+## Da collegare al segnale band_moved: il centro di una banda in marcia.
+func on_band_moved(band: int, center: Vector2) -> void:
+	_centers[band] = center
+
+
+## Da collegare al segnale band_merged: chi è di una banda passa a un'altra.
+func on_band_merged(from: int, to: int) -> void:
+	for i: int in _count:
+		if _band[i] == from:
+			_band[i] = to
+			_post[i] += _centers.get(from, Vector2.ZERO) - _centers.get(to, Vector2.ZERO)
+			if _fleeing.has(from):
+				# Arrivato: torna a combattere come prima.
+				_speed[i] = enemy_types[_type[i]].move_speed
+				_muddy[i] = 0
+				_attack_damage[i] = enemy_types[_type[i]].attack_damage
+	_attacking.erase(from)
+	_fleeing.erase(from)
+
+
+## Da collegare al segnale band_routed: i superstiti di from smettono di combattere e
+## vanno al raduno più vicino che ha ancora posto; chi avanza sparisce.
+func on_band_routed(from: int, bands: PackedInt32Array, gathers: PackedVector2Array, sizes: PackedInt32Array) -> void:
+	var taken: PackedInt32Array = PackedInt32Array()
+	taken.resize(bands.size())
+	for k: int in bands.size():
+		_centers[bands[k]] = gathers[k]
+		_attacking[bands[k]] = false
+		_fleeing[bands[k]] = false
+	for i: int in _count:
+		if _band[i] != from or _hp[i] <= 0.0:
+			continue
+		var best: int = -1
+		for k: int in bands.size():
+			if taken[k] < sizes[k] and (best < 0 or _pos[i].distance_squared_to(gathers[k]) < _pos[i].distance_squared_to(gathers[best])):
+				best = k
+		if best < 0:
+			_band[i] = -1
+			_hp[i] = 0.0
+			_dead_pending += 1
+			continue
+		_band[i] = bands[best]
+		_post[i] = Vector2.from_angle(taken[best] * 2.4) * zones.fugitive_spread * sqrt(float(taken[best]) / sizes[best])
+		taken[best] += 1
+		_scare(i)
+	for k: int in bands.size():
+		if taken[k] > 0:
+			band_born.emit(bands[k], taken[k])
+
+
+## Da collegare al segnale band_scattered: ognuno scappa lontano dal domatore.
+func on_band_scattered(band: int) -> void:
+	_fleeing[band] = true
+
+
+## Da collegare al segnale guardian_wanted di ZonesGuard: un élite nel mezzo della
+## sua roccaforte. La vita massima è della specie: ogni guardiano ha la sua.
+func on_guardian_wanted(index: int, kind: EnemyData, at: Vector2, life: float) -> void:
+	var before: int = _count
+	_spots = PackedVector2Array([at])
+	on_elite_requested(kind)
+	_spots = PackedVector2Array()
+	if _count == before:
+		return
+	var i: int = _count - 1
+	_kind_max_hp[_type[i]] = kind.max_hp * life
+	_hp[i] = _kind_max_hp[_type[i]]
+	_guardians[_elite_id[i]] = index
+	guardian_born.emit(_elite_id[i], index)
+
+
+# Scappa: corre forte e non fa più male a nessuno.
+func _scare(i: int) -> void:
+	_speed[i] = zones.flee_speed * CATCH_UP
+	_muddy[i] = 0
+	_attack_damage[i] = 0.0
+
+
+## Quanti vivi ha una banda (per le prove).
+func band_alive(band: int) -> int:
+	var alive: int = 0
+	for i: int in _count:
+		if _band[i] == band and _hp[i] > 0.0:
+			alive += 1
+	return alive
+
+
+func _random_spawn_offset() -> Vector2:
+	if _spots.is_empty():
+		return super()
+	var spot: Vector2 = _spots[_spots.size() - 1]
+	_spots.remove_at(_spots.size() - 1)
+	return spot - _tamer_pos
+
+
+func _m34_spawn(i: int) -> void:
+	super(i)
+	_band[i] = _spawning
+	_toss[i] = Vector2.ZERO
+	_guided[i] = 0
+	_muddy[i] = 0
+
+
+func _m34_copy(i: int, from: int) -> void:
+	super(i, from)
+	_band[i] = _band[from]
+	_post[i] = _post[from]
+	_toss[i] = _toss[from]
+	_guided[i] = _guided[from]
+	_guides[i] = _guides[from]
+	_muddy[i] = _muddy[from]
+
+
+func _count_kill(i: int) -> void:
+	if _band[i] >= 0:
+		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
+	super(i)
+
+
+func _update_enemies(sim_delta: float) -> void:
+	_guide_bands(sim_delta)
+	_wade()
+	super(sim_delta)
+	if not _lost.is_empty():
+		var lost: Dictionary[int, int] = _lost
+		_lost = {}
+		for band: int in lost:
+			band_lost.emit(band, lost[band])
+
+
+# Chi va al suo posto e chi dal domatore; chi è rimasto troppo lontano sparisce.
+func _guide_bands(sim_delta: float) -> void:
+	var notice: float = zones.notice_distance * zones.notice_distance
+	var forget: float = zones.forget_distance * zones.forget_distance
+	var scatter: float = zones.scatter_distance * zones.scatter_distance
+	var returned: Dictionary[int, int] = {}
+	for i: int in _count:
+		if _toss[i] != Vector2.ZERO:
+			if _lift_left[i] > 0.0:
+				_pos[i] = _kept_inside(_pos[i] + _toss[i] * sim_delta, _radius[i])
+			else:
+				_toss[i] = Vector2.ZERO
+		var band: int = _band[i]
+		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
+			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
+			var home: int = _guardians[_elite_id[i]]
+			_guided[i] = 0 if _attacking.get(home, true) else 1
+			_guides[i] = zones.strongholds[home].center
+		if band < 0 or _hp[i] <= 0.0:
+			continue
+		var far: float = _pos[i].distance_squared_to(_tamer_pos)
+		var scattered: bool = _fleeing.get(band, false)
+		if far > (scatter if scattered else forget):
+			# Vita a zero senza passare da _count_kill: esce dagli array e basta.
+			_hp[i] = 0.0
+			_dead_pending += 1
+			returned[band] = int(returned.get(band, 0)) + 1
+			continue
+		if _fleeing.has(band):
+			_guided[i] = 1
+			_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY if scattered else _centers[band] + _post[i]
+			continue
+		_guided[i] = 0 if _attacking[band] or far < notice else 1
+		_guides[i] = _centers[band] + _post[i]
+	for band: int in returned:
+		band_returned.emit(band, returned[band])
+
+
+# --- Travolti dalla sella ---------------------------------------------------------------
+
+## Da collegare al segnale trample_requested della sella: i nemici comuni in piedi
+## dentro il cerchio prendono il colpo e volano via; ricadendo restano a terra.
+func on_trample_requested(center: Vector2, way: Vector2, radius: float, damage: float, source: int) -> void:
+	var count: int = 0
+	_set_hitter(source, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _state[i] == STATE_DOWNED or _lift_left[i] > 0.0:
+			continue
+		var reach: float = radius + _radius[i]
+		if _pos[i].distance_squared_to(center) > reach * reach:
+			continue
+		count += 1
+		# Chi scappa cade al primo colpo.
+		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
+		if _hp[i] > 0.0:
+			_hurl(i, (_pos[i] - center).normalized() + way * ALONG, 1.0, source)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if count > 0:
+		trampled.emit(count, center)
+
+
+# In volo verso away: più è alto lift, più va su e lontano.
+func _hurl(i: int, away: Vector2, lift: float, source: int) -> void:
+	_m33a_on = true
+	var seconds: float = randf_range(zones.fling_seconds.x, zones.fling_seconds.y) * sqrt(lift)
+	_toss[i] = away.normalized() * randf_range(zones.fling_push.x, zones.fling_push.y) * lift / seconds
+	_lift_left[i] = seconds
+	_lift_total[i] = seconds
+	_lift_rise[i] = seconds * 0.5
+	_lift_height[i] = randf_range(zones.fling_height.x, zones.fling_height.y) * lift
+	_lift_source[i] = source
+
+
+# --- I luoghi ---------------------------------------------------------------------------
+
+## Da collegare al segnale area_struck di ZonesTricks: chi sta entro radius dal segmento
+## prende il colpo, come da tutta la squadra. Chi non muore vola via (lift, 0 = resta
+## dov'è); chi è già in volo o a terra non lo riprende. Un élite lo prende una volta sola
+## per ogni pass_id, e non vola.
+func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, way: Vector2, lift: float, pass_id: int) -> void:
+	var count: int = 0
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(_pos[i], from, to)
+		var reach: float = radius + _radius[i]
+		if _pos[i].distance_squared_to(closest) > reach * reach:
+			continue
+		var elite: int = _elite_id[i]
+		if elite >= 0:
+			if _struck.get(elite, -1) == pass_id:
+				continue
+			_struck[elite] = pass_id
+		elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
+			continue
+		count += 1
+		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
+		if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
+			_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if count > 0:
+		place_hit.emit(count)
+
+
+## Da collegare al segnale mud_changed di ZonesTricks.
+func on_mud_changed(pools: PackedVector3Array, pace: float) -> void:
+	_mud = pools
+	_mud_pace = pace
+
+
+# Il fango rallenta chi ci cammina; chi vola no.
+func _wade() -> void:
+	if _mud.is_empty() and not _muddy.has(1):
+		return
+	for i: int in _count:
+		var inside: bool = false
+		for pool: Vector3 in _mud:
+			if _pos[i].distance_squared_to(Vector2(pool.x, pool.y)) < pool.z * pool.z:
+				var stage: StageData = enemy_types[_type[i]].stage_data()
+				inside = stage == null or not stage.floats
+				break
+		if inside != (_muddy[i] == 1):
+			_muddy[i] = 1 if inside else 0
+			_speed[i] *= _mud_pace if inside else 1.0 / _mud_pace

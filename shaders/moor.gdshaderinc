@@ -1,0 +1,58 @@
+// La brughiera (docs/PIANO_ZONE.md): quello che terreno, piante e
+// rocce hanno in comune. I posti, i sentieri e l'orologio li mette ZonesMoor.
+#include "res://shaders/terrain.gdshaderinc"
+const int PLACES = 5;
+const int ROADS = 10;
+// I posti e i sentieri più vicini al domatore. Un posto: x, z, raggio del prato battuto, fin dove è arrivata l'onda del verde.
+uniform vec4 places[PLACES];
+uniform int place_count = 0;
+// Un sentiero: da (x, z) a (z, w).
+uniform vec4 roads[ROADS];
+uniform int road_count = 0;
+uniform float half_side = 240.0;
+uniform float clock = 0.0;
+uniform float cloud_dark = 0.45;
+uniform vec3 fog_color : source_color = vec3(0.1);
+uniform vec2 fog_span = vec2(30.0, 66.0);
+
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoise(p * 4.7 + 1.7) * 0.15; }
+
+// Quanto il posto è libero (0-1), e la cresta dell'onda che avanza.
+vec2 freed(vec2 p) {
+	vec2 most = vec2(0.0);
+	float ragged = (vnoise(p * 0.7) - 0.5) * 3.0;
+	for (int k = 0; k < place_count; k++) {
+		if (places[k].w <= 0.0) { continue; }
+		float d = distance(p, places[k].xy) + ragged - places[k].w;
+		most = max(most, vec2(smoothstep(0.8, -0.8, d), smoothstep(1.6, 0.0, abs(d))));
+	}
+	return most;
+}
+// Quanto manca al bordo del sentiero più vicino e del prato battuto più vicino
+// (sotto zero = dentro). I sentieri serpeggiano.
+vec2 trodden(vec2 p) {
+	vec2 q = p + (vec2(vnoise(p * 0.03), vnoise(p * 0.03 + 9.0)) - 0.5) * 16.0;
+	float way = 1000.0;
+	for (int k = 0; k < road_count; k++) {
+		vec2 ab = roads[k].zw - roads[k].xy;
+		float at = clamp(dot(q - roads[k].xy, ab) / dot(ab, ab), 0.0, 1.0);
+		way = min(way, distance(q, roads[k].xy + ab * at));
+	}
+	float yard = 1000.0;
+	for (int k = 0; k < place_count; k++) { yard = min(yard, distance(p, places[k].xy) - places[k].z); }
+	return vec2(way - 1.7, yard);
+}
+float sky_light(vec2 p, float open) {
+	float c = fbm(p * 0.045 + vec2(clock * 0.16, clock * 0.05));
+	return mix(1.0 - cloud_dark * smoothstep(0.42, 0.56, c), 1.12, open * 0.7);
+}
+// La nebbia: con la distanza da chi guarda, e oltre il bordo della mappa.
+vec3 aired(vec3 c, float far, vec2 p) {
+	float out_there = max(abs(p.x), abs(p.y)) - half_side;
+	return mix(c, fog_color, max(smoothstep(fog_span.x, fog_span.y, far) * 0.9, smoothstep(0.0, 20.0, out_there)));
+}
