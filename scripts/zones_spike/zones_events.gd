@@ -130,9 +130,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Debug (F10): il prossimo evento, subito. Finiti, ricomincia dal primo.
-	if event.is_action_pressed(&"debug_event") and _started and _phase == Phase.IDLE and not config.events.is_empty():
+	# Debug (F10): il prossimo evento, subito. Finiti, ricomincia dal primo. Premuto mentre uno
+	# sta per arrivare, lo salta.
+	if event.is_action_pressed(&"debug_event") and _started and _phase != Phase.RUNNING and not config.events.is_empty():
 		get_viewport().set_input_as_handled()
+		_halt()
 		_next = _next % config.events.size()
 		var why: String = why_not(config.events[_next])
 		if why.is_empty():

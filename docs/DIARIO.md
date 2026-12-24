@@ -4473,5 +4473,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude, da confermare**: chi è colpito da lontano si sveglia; il guardiano sorpreso chiama solo sé stesso; sul radar restano tana, roccaforti e corpi del patto; nel Focus la nebbia si dirada, per poter mirare; un gruppo di fuggiaschi che arriva porta almeno 150 nemici, come sempre, o quanti sono se sono di più.
 - **Misurato** (4 partite automatiche): con la nebbia una roccaforte è caduta in 20 e in 32 secondi con meno di 100 battuti; senza, in 72-136 secondi con 500. In cambio si prende meno esperienza: circa 400 nemici in meno. Due casi sono pochi: è un'indicazione.
 - Il mazzo del secondo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
-- **Prove**: gruppo nuovo `events_fog` (19), foto 65-67; rilanciati tutti i gruppi della brughiera, viaggio, squadra offerta, radar, striscia dell'HUD e colline.
+- F10 premuto durante l'avviso di un evento lo salta: così si arriva in fretta a quello che si vuole provare.
+- **Prove**: gruppo nuovo `events_fog` (20), foto 65-67; rilanciati tutti i gruppi della brughiera, viaggio, squadra offerta, radar, striscia dell'HUD e colline.
 - Aperto: il giudizio di Davide (è troppo forte? si vede abbastanza?), gli fps sul suo PC nella nebbia. Poi il prossimo pezzo della prova 3.

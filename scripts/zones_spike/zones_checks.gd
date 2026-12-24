@@ -11,7 +11,7 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..23 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 19, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "storm", "obstacles", "rush"]
@@ -2849,6 +2849,12 @@ func _events_fog_checks() -> void:
 	await _start_event(ZonesEventData.Kind.FOG)
 	await _frames(60)
 	_check("la chiamata dice dove avvicinarsi", _heard.has("Sale la nebbia") and _event_hud.lines()[0] == "Avvicinati a %s" % stones.display_name, _event_hud.lines()[0])
+	await _key(KEY_F10)
+	await _frames(5)
+	var skipped: ZonesEvents.Show = _events.current()
+	_check("F10 durante l'avviso passa all'evento dopo", skipped != null and skipped.event.kind != ZonesEventData.Kind.FOG and _events.phase() == ZonesEvents.Phase.CALLING, "")
+	_events._halt()
+	await _start_event(ZonesEventData.Kind.FOG)
 	_events.current().left = 2.0
 	await _frames(60)
 	_check("e si vede già salire", view.share() > 0.1 and view.share() < 0.5, "%.2f" % view.share())
