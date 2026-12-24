@@ -1,10 +1,20 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_mix, depth_draw_never, depth_test_inverted, skip_vertex_transform;
 // La sagoma di domatore e mostri coperti dalla mappa, nella partita (passo K3b; la mette
-// FigureSilhouette). È la stessa figura di un colore solo, disegnata una seconda volta dove:
-// - qualcosa di già disegnato le sta davanti (depth_test_inverted), e
-// - fra lei e l'occhio c'è il terreno o una roccia (map_covers): un nemico, un evocato o
-//   un'altra figura davanti non la fanno comparire, senza che i loro shader sappiano niente.
+// FigureSilhouette). È la stessa figura di un colore solo, disegnata una seconda volta nei
+// pixel dove valgono tutte e tre:
+// - ciò che è già disegnato lì le sta davanti di più di `margin` (depth_test_inverted);
+// - ciò che è già disegnato lì è la mappa, terreno o roccia: lo dice la profondità. Non sta
+//   sopra il tetto (is_map) e non è un riquadro rivolto alla camera (faces_eye), com'è ogni
+//   sprite del gioco. Così non finisce sopra uno sprite opaco, di qualunque shader, che stia
+//   davanti alla roccia. Restano due errori possibili: su una figura che non è uno sprite
+//   (la capsula) i pixel sotto il tetto della tabella contano come mappa, cioè una striscia
+//   ai piedi e ciò che sta a meno di una cella da una pietra; e una faccia di pietra rivolta
+//   proprio alla camera conta come sprite, e lì la sagoma manca;
+// - fra la figura e l'occhio il tetto supera la linea (map_covers).
+// Ciò che è trasparente non scrive la profondità: resta sopra per l'ordine di disegno
+// (FigureSilhouette.ALLY_PRIORITY). Una pianta o un osso davanti non sono mappa: lì niente
+// sagoma.
 // Lo stencil lo usano solo le sagome: due una sull'altra non si sommano.
 // Di spalle non si disegna (cull_back): il retro della capsula sta dietro il suo davanti.
 stencil_mode read, write, compare_not_equal, 1;
@@ -13,6 +23,8 @@ stencil_mode read, write, compare_not_equal, 1;
 
 // Senza disegno (la capsula del domatore) la figura è tutta la sua forma.
 uniform sampler2D sprite : filter_linear_mipmap, repeat_disable, hint_default_white;
+// Ciò che è già disegnato, prima delle cose trasparenti.
+uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 // Il colore, e quanto copre ciò che ha sotto (alfa).
 uniform vec4 flat_color : source_color = vec4(1.0);
 // Di quanto ciò che copre deve stare più vicino alla camera della figura (unità): sotto,
@@ -23,6 +35,13 @@ uniform bool shown = true;
 
 // Il punto della figura nel mondo, già avvicinato.
 varying vec3 spot;
+
+// Quanti pixel lontano si guarda per sapere se una superficie è rivolta alla camera.
+const float FACING_STEP = 3.0;
+
+vec3 drawn(vec2 uv, mat4 inv_projection, mat4 inv_view) {
+	return drawn_at(textureLod(depth_map, uv, 0.0).r, uv, inv_projection, inv_view);
+}
 
 void vertex() {
 	// Come shaders/map_silhouette.gdshader: tutta la figura si avvicina alla camera, e sullo
@@ -36,7 +55,21 @@ void vertex() {
 
 void fragment() {
 	// Lo stesso taglio della figura.
-	if (!shown || texture(sprite, UV).a < 0.5 || !map_covers(spot, CAMERA_POSITION_WORLD)) {
+	if (!shown || texture(sprite, UV).a < 0.5) {
+		discard;
+	}
+	if (!is_map(drawn(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX))
+			|| !map_covers(spot, CAMERA_POSITION_WORLD)) {
+		discard;
+	}
+	// Le distanze lungo lo sguardo, qui e nei quattro pixel attorno.
+	vec2 side = vec2(FACING_STEP / VIEWPORT_SIZE.x, 0.0);
+	vec2 up = vec2(0.0, FACING_STEP / VIEWPORT_SIZE.y);
+	mat4 stay = mat4(1.0);
+	float here = -drawn(SCREEN_UV, INV_PROJECTION_MATRIX, stay).z;
+	vec2 beside = -vec2(drawn(SCREEN_UV - side, INV_PROJECTION_MATRIX, stay).z, drawn(SCREEN_UV + side, INV_PROJECTION_MATRIX, stay).z);
+	vec2 above = -vec2(drawn(SCREEN_UV - up, INV_PROJECTION_MATRIX, stay).z, drawn(SCREEN_UV + up, INV_PROJECTION_MATRIX, stay).z);
+	if (faces_eye(here, beside, above, here * 2.0 * up.y / abs(PROJECTION_MATRIX[1][1]))) {
 		discard;
 	}
 	ALBEDO = flat_color.rgb;

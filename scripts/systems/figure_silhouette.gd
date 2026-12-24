@@ -2,17 +2,25 @@ class_name FigureSilhouette
 extends RefCounted
 ## La sagoma di chi è coperto dalla mappa (docs/PIANO_CANYON.md, passo K3b): una seconda
 ## passata della stessa figura (material_overlay, shaders/figure_silhouette.gdshader), solo
-## dove le stanno davanti terreno o rocce. Colore, copertura e margine sono quelli della
+## nei pixel dove si vede il terreno o una roccia che le sta davanti; non sopra un'altra
+## figura davanti alla roccia (le eccezioni sono scritte nello shader). Colore, copertura e margine sono quelli della
 ## mappa (MapLook), il tetto è quello di MapShape. Un materiale per figura: porta il suo
 ## disegno.
 
 const SHADER: Shader = preload("res://shaders/figure_silhouette.gdshader")
-## La sagoma è dipinta sulla pietra che copre: viene prima di acqua e ombre (-1), effetti e
-## aloni (da 0 in su), che se stanno davanti alla pietra le restano sopra.
+## Prima di tutte le altre cose trasparenti: acqua e ombre (-1), effetti e aloni (da 0 in su),
+## se stanno davanti alla pietra, si disegnano dopo e le restano sopra. Le cose opache davanti
+## le esclude lo shader.
 const ALLY_PRIORITY: int = -3
 ## Quanti punti si guardano al massimo fra la figura e l'occhio (uno ogni mezza cella della
 ## tabella; più radi se non bastano).
 const COVER_SAMPLES: int = 96
+## Di quanto ciò che si vede può stare sopra il tetto della tabella ed essere ancora la mappa
+## (unità): lo scarto fra la tabella, letta a tratti, e i triangoli disegnati.
+const MAP_SLACK: float = 0.06
+## Quanto può pendere rispetto allo schermo ciò che si vede per contare come uno sprite
+## rivolto alla camera (tangente: circa un grado e tre quarti).
+const FACING_SLACK: float = 0.03
 
 
 ## La sagoma di un alleato, da dare a dress. Null, cioè niente sagoma, se manca l'aspetto o
@@ -33,6 +41,8 @@ static func make(shape: MapShape, look: MapLook) -> ShaderMaterial:
 	material.set_shader_parameter(&"roof_origin", shape.rect.position)
 	material.set_shader_parameter(&"roof_cell", shape.cell)
 	material.set_shader_parameter(&"cover_samples", COVER_SAMPLES)
+	material.set_shader_parameter(&"map_slack", MAP_SLACK)
+	material.set_shader_parameter(&"facing_slack", FACING_SLACK)
 	return material
 
 

@@ -10,6 +10,11 @@ uniform vec2 roof_origin = vec2(0.0);
 uniform float roof_cell = 1.0;
 // Quanti punti si guardano al massimo fra la figura e l'occhio.
 uniform int cover_samples = 1;
+// Di quanto una superficie disegnata può stare sopra il tetto ed essere ancora la mappa.
+uniform float map_slack = 0.0;
+// Quanto può pendere rispetto allo schermo una superficie per contare ancora come rivolta
+// dritta alla camera (tangente dell'angolo).
+uniform float facing_slack = 0.0;
 
 float roof_point(ivec2 at) {
 	vec2 bytes = floor(texelFetch(roof_map, at, 0).rg * 255.0 + 0.5);
@@ -44,4 +49,36 @@ bool map_covers(vec3 point, vec3 eye) {
 		}
 	}
 	return false;
+}
+
+// Il punto del mondo già disegnato in un pixel, dalla profondità letta lì. Nel renderer di
+// questo gioco (gl_compatibility) la profondità della scena va da 0 a 1 e quella delle
+// matrici da -1 a 1; negli altri è la stessa.
+vec3 drawn_at(float depth, vec2 uv, mat4 inv_projection, mat4 inv_view) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(uv, depth) * 2.0 - 1.0;
+#else
+	vec3 ndc = vec3(uv * 2.0 - 1.0, depth);
+#endif
+	vec4 seen = inv_projection * vec4(ndc, 1.0);
+	return (inv_view * vec4(seen.xyz / seen.w, 1.0)).xyz;
+}
+
+// Vero se un punto disegnato può essere la mappa: terreno e pietre non stanno mai sopra il
+// tetto. Una figura in piedi sì, tranne una striscia ai piedi alta map_slack e ciò che si
+// sporge a meno di una cella da una pietra, dove la tabella è più larga (vedi faces_eye).
+bool is_map(vec3 at) {
+	return at.y <= roof_at(at.xz) + map_slack;
+}
+
+// Vero se ciò che è disegnato in un pixel è un riquadro rivolto alla camera, com'è ogni
+// sprite del gioco: la sua distanza lungo lo sguardo non cambia né di fianco né in alto o in
+// basso. Una pietra pende quasi sempre in almeno uno dei due versi. `here` è la distanza nel
+// pixel, `beside` e `above` quelle dei due vicini (basta uno: vicino al bordo di uno sprite
+// l'altro è già fuori), `reach` quanto distano da lui nel mondo.
+bool faces_eye(float here, vec2 beside, vec2 above, float reach) {
+	vec2 across = abs(beside - here);
+	vec2 along = abs(above - here);
+	float most = reach * facing_slack;
+	return min(across.x, across.y) <= most && min(along.x, along.y) <= most;
 }

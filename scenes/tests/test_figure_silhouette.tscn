@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="monster_script"]
 [ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
 [ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="tartaruga"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="lumaca"]
 [ext_resource type="Resource" path="res://data/enemies/earth.tres" id="enemy"]
 [ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="elite"]
 [ext_resource type="Shader" path="res://shaders/map_figure.gdshader" id="mask"]
@@ -21,6 +22,7 @@ monster_scene = ExtResource("monster_scene")
 tamer_scene = ExtResource("tamer_scene")
 monster_lines = Array[ExtResource("monster_script")]([ExtResource("furetto"), ExtResource("tartaruga")])
 enemy = ExtResource("enemy")
+mate = ExtResource("lumaca")
 elite = ExtResource("elite")
 mask_shader = ExtResource("mask")
 

@@ -3,11 +3,12 @@ extends Node3D
 ## Controlli della sagoma di chi è coperto dalla mappa (FigureSilhouette), sul canyon vero:
 ## scenes/tests/test_figure_silhouette.tscn. Le figure sono fatte come nel gioco: lo
 ## Sprite3D di scenes/monster.tscn senza un materiale suo, la capsula illuminata di
-## scenes/tamer.tscn. Il nemico davanti è uno Sprite3D opaco: scarta i pixel vuoti, scrive
-## la profondità e non tocca lo stencil, come shaders/enemy_disc.gdshader.
+## scenes/tamer.tscn. Le figure davanti sono Sprite3D opachi: scartano i pixel vuoti, scrivono
+## la profondità e non toccano lo stencil, come shaders/enemy_disc.gdshader.
 ## Ogni caso si giudica su due foto, con la sagoma accesa e spenta, dalla vista classica e
 ## da vicino (la carica della raffica). Vuole uno schermo: senza, restano i controlli dei
-## dati. Opzioni: --quit-at-end, --shots=<cartella>.
+## dati. Opzioni: --quit-at-end, --shots=<cartella>, --only=alte (solo le figure alte
+## davanti a una roccia), --only=giro (una misura, non un controllo: circa 7 minuti).
 
 ## Quanti pixel deve avere una sagoma, o due figure una sull'altra, perché la prova dica qualcosa.
 const LEAST: int = 200
@@ -22,6 +23,10 @@ const MAX_ASTRAY: int = 0
 const HALF_SHARE: float = 0.25
 ## Il tetto letto dallo shader e quello di MapShape: lo scarto massimo (unità).
 const ROOF_NEAR: float = 0.002
+## Il punto rifatto dalla profondità: lo scarto sul terreno (un pixel guardato di sbieco) e
+## in cima a una roccia, dove la tabella è più larga e più alta della pietra (unità).
+const POINT_NEAR: float = 0.05
+const TOP_NEAR: float = 0.25
 const ROOF_POINTS: int = 256
 ## Una parete è un ostacolo di roccia lungo almeno così; gli altri sono massi.
 const WALL_LEAST: float = 6.0
@@ -43,6 +48,16 @@ const RAY_STEPS: int = 64
 ## Di quanto ci si sposta di fianco a un masso per spuntare a metà, e quante volte al massimo.
 const SIDE_STEP: float = 0.2
 const SIDE_STEPS: int = 20
+## Quante prove con una figura alta davanti alla roccia, in quante almeno deve coprire la
+## sagoma, e quanti punti del mostro si guardano per scegliere i posti (in larghezza, in alto).
+const TALL_PLACES: int = 6
+const TALL_LEAST: int = 3
+## Quanti dei pixel in cui lei copre la sagoma possono essere tinti, in quota: qualche pixel
+## isolato sul bordo del suo disegno.
+const MAX_TINTED_SHARE: float = 0.001
+const TALL_APART: float = 0.4
+const BODY_POINTS: Vector2i = Vector2i(7, 9)
+const ORBIT_STEP: int = 3
 const FRONT_STEPS: int = 6
 const SKY_ROOF: float = 10000.0
 const REGION_ROOM: int = 40
@@ -54,16 +69,22 @@ const MASK_COLOR: Color = Color(1.0, 0.0, 1.0)
 @export var tamer_scene: PackedScene
 @export var monster_lines: Array[MonsterData] = []
 @export var enemy: EnemyData
-## Un nemico alto, solo per la misura della sagoma sopra chi sta davanti alla parete.
+## Un nemico alto: davanti a una roccia ne spunta sopra.
 @export var elite: EnemyData
+## Un compagno all'ultimo stadio, dal disegno largo in alto: anche lui spunta sopra una roccia.
+@export var mate: MonsterData
 @export var mask_shader: Shader
 
 var _checks: int = 0
 var _failures: int = 0
 var _shots: String = ""
+var _only: String = ""
 var _monsters: Array[Node3D] = []
 var _tamer: Node3D
 var _enemy: Node3D
+var _elite: Node3D
+# Un compagno all'ultimo stadio, qui senza sagoma sua.
+var _mate: Node3D
 # Per ogni figura: il corpo che si disegna, il suo disegno (null = la capsula) e la sagoma.
 var _bodies: Dictionary[Node3D, GeometryInstance3D] = {}
 var _textures: Dictionary[Node3D, Texture2D] = {}
@@ -81,6 +102,8 @@ func _ready() -> void:
 		if argument.begins_with("--shots="):
 			_shots = argument.trim_prefix("--shots=")
 			DirAccess.make_dir_recursive_absolute(_shots)
+		elif argument.begins_with("--only="):
+			_only = argument.trim_prefix("--only=")
 	_check_data()
 	if DisplayServer.get_name() == "headless":
 		print("Senza schermo: le foto non si guardano (rilancia con xvfb-run).")
@@ -88,8 +111,17 @@ func _ready() -> void:
 		_map_view.on_sim_speed_changed(0.0)  # l'acqua e il vento fermi: le foto si confrontano
 		_build()
 		await _check_roof()
-		await _check_view("classica", camera_config.tilt_degrees, camera_config.distance)
-		await _check_view("da vicino", camera_config.windup_tilt_degrees, camera_config.windup_distance)
+		await _check_drawn()
+		if _only.is_empty():
+			await _check_view("classica", camera_config.tilt_degrees, camera_config.distance)
+			await _check_view("da vicino", camera_config.windup_tilt_degrees, camera_config.windup_distance)
+		if _only == "giro":
+			await _measure_orbit()
+			get_tree().quit()
+			return
+		await _check_tall("Focus", camera_config.focus_tilt_degrees, camera_config.focus_distance, _elite)
+		await _check_tall("da vicino", camera_config.windup_tilt_degrees, camera_config.windup_distance, _elite)
+		await _check_tall("da vicino", camera_config.windup_tilt_degrees, camera_config.windup_distance, _mate)
 	if _failures == 0:
 		print("Sagome delle figure: tutto come previsto (%d controlli)." % _checks)
 	else:
@@ -170,6 +202,153 @@ void fragment() {
 			ROOF_POINTS, worst, ROOF_NEAR], worst <= ROOF_NEAR)
 
 
+# Il punto del mondo già disegnato in un pixel, rifatto dalla profondità con lo stesso codice
+# della sagoma, contro quello che dice la mappa: sul terreno aperto e in cima alle rocce,
+# dalle tre viste. In più, nessun pixel della mappa sola deve sembrare "non mappa".
+func _check_drawn() -> void:
+	var material: ShaderMaterial = FigureSilhouette.make(map.shape, map.look)
+	if material == null:
+		return
+	var probe := ShaderMaterial.new()
+	probe.shader = Shader.new()
+	probe.shader.code = """shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, depth_test_disabled, depth_draw_never;
+#include "res://shaders/map_cover.gdshaderinc"
+uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
+uniform int axis;
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+void fragment() {
+	vec3 at = drawn_at(textureLod(depth_map, SCREEN_UV, 0.0).r, SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+	float value = axis < 3 ? at[axis] : (axis == 3 ? (at.y - roof_at(at.xz)) * 50.0 : (is_map(at) ? 1.0 : 0.0));
+	float whole = floor((clamp(value, -100.0, 100.0) + 100.0) / 200.0 * 65535.0 + 0.5);
+	ALBEDO = vec3(floor(whole / 256.0), mod(whole, 256.0), 0.0) / 255.0;
+}"""
+	for uniform: Dictionary in material.shader.get_shader_uniform_list():
+		if uniform["name"] in ["roof_map", "roof_range", "roof_origin", "roof_cell", "map_slack"]:
+			probe.set_shader_parameter(uniform["name"], material.get_shader_parameter(uniform["name"]))
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	quad.material = probe
+	var glass := MeshInstance3D.new()
+	glass.mesh = quad
+	glass.extra_cull_margin = 10000.0
+	add_child(glass)
+	_show_only([])
+	var props: Node3D = _map_view.get_node("Props") as Node3D
+	props.visible = false
+	var top: Vector2 = _level_top()
+	var ground_far: float = 0.0  # il punto rifatto contro quello vero, sul terreno
+	var ground_high: float = 0.0  # e la sola quota, contro height_at
+	var top_far: float = 0.0  # la quota sulle rocce contro roof_at
+	var grounds: int = 0
+	var tops: int = 0
+	var excess: float = -INF
+	var strange: int = 0
+	for view: Array in [[camera_config.tilt_degrees, camera_config.distance],
+			[camera_config.focus_tilt_degrees, camera_config.focus_distance],
+			[camera_config.windup_tilt_degrees, camera_config.windup_distance]]:
+		for center: Vector2 in [map.shape.start, top]:
+			_look(center, view[0], view[1], 0.0)
+			var maps: Array[Image] = []
+			for axis: int in 5:
+				probe.set_shader_parameter(&"axis", axis)
+				maps.append(await _grab())
+			for row: int in range(-4, 5):
+				for column: int in range(-4, 5):
+					var p: Vector2 = center + Vector2(column, row) * (0.4 if center != top else 0.1)
+					var on_rock: bool = map.shape.roof_at(p) - map.shape.height_at(p) > 1.0
+					var on_ground: bool = _is_flat(p)
+					var at := Vector3(p.x, map.shape.roof_at(p), p.y)
+					var pixel := Vector2i(_camera.unproject_position(at))
+					if not (on_rock or on_ground) or not Rect2i(Vector2i.ZERO, maps[0].get_size()).has_point(pixel):
+						continue
+					var rebuilt := Vector3(_read(maps[0], pixel), _read(maps[1], pixel), _read(maps[2], pixel))
+					if on_ground and center == map.shape.start:
+						grounds += 1
+						ground_far = maxf(ground_far, rebuilt.distance_to(at))
+						ground_high = maxf(ground_high, absf(rebuilt.y - map.shape.height_at(Vector2(rebuilt.x, rebuilt.z))))
+					elif on_rock and _is_level(p):
+						tops += 1
+						top_far = maxf(top_far, absf(rebuilt.y - map.shape.roof_at(Vector2(rebuilt.x, rebuilt.z))))
+			for y: int in range(0, maps[3].get_height(), 2):
+				for x: int in range(0, maps[3].get_width(), 2):
+					excess = maxf(excess, _read(maps[3], Vector2i(x, y)) / 50.0)
+					strange += int(_read(maps[4], Vector2i(x, y)) < 0.5)
+	_check("la profondità ridà il punto disegnato: %d punti di terreno, scarto massimo %.3f (al massimo %.2f), quota contro height_at %.3f; %d in cima al masso, quota contro roof_at %.3f (al massimo %.2f)" % [
+			grounds, ground_far, POINT_NEAR, ground_high, tops, top_far, TOP_NEAR],
+			grounds >= 100 and tops >= 10 and ground_far <= POINT_NEAR and ground_high <= POINT_NEAR and top_far <= TOP_NEAR)
+	_check("la mappa da sola non sta mai sopra il tetto: %d pixel no; il punto più alto sopra il tetto della tabella %.3f (tolleranza %.3f)" % [
+			strange, excess, material.get_shader_parameter(&"map_slack")], strange == 0)
+	# Quanto di un nemico in campo aperto sembra terreno: una striscia ai piedi.
+	for view: Array in [["classica", camera_config.tilt_degrees, camera_config.distance],
+			["da vicino", camera_config.windup_tilt_degrees, camera_config.windup_distance]]:
+		_look(map.shape.start, view[1], view[2], 0.0)
+		_stand(_enemy, map.shape.start)
+		glass.visible = false
+		var region: Rect2i = _region([_enemy])
+		var mask: PackedByteArray = await _mask([_enemy], true, region)
+		glass.visible = true
+		_show_only([_enemy])
+		var seen: Image = (await _grab()).get_region(region)
+		var feet: int = 0
+		var rows: Dictionary[int, bool] = {}
+		for pixel: int in mask.size():
+			var at := Vector2i(pixel % region.size.x, pixel / region.size.x)
+			if mask[pixel] == 1 and _read(seen, at) > 0.5:
+				feet += 1
+				rows[at.y] = true
+		print("     %s: ai piedi di un nemico %d pixel su %d non stanno sopra il tetto, in %d righe (li esclude faces_eye)" % [view[0], feet, mask.count(1), rows.size()])
+	_show_only([])
+	props.visible = true
+	glass.free()
+
+
+# Terreno senza rocce entro una cella.
+func _is_flat(p: Vector2) -> bool:
+	for side: Vector2 in [Vector2.ZERO, Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var at: Vector2 = p + side * map.shape.cell
+		if map.shape.roof_at(at) - map.shape.height_at(at) > ROOF_NEAR:
+			return false
+	return true
+
+
+# Un punto dove il tetto attorno è quasi in piano: la cima di una pietra, non il suo orlo.
+func _is_level(p: Vector2) -> bool:
+	for side: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		if absf(map.shape.roof_at(p + side * map.shape.cell) - map.shape.roof_at(p)) > 0.15:
+			return false
+	return true
+
+
+# Il punto più in piano in cima a una roccia: attorno a lui il tetto cambia meno.
+func _level_top() -> Vector2:
+	var best := Vector2.ZERO
+	var least: float = INF
+	for obstacle: MapObstacle in map.shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.ROCK:
+			continue
+		for point: Vector2 in obstacle.points:
+			for step: int in 25:
+				var p: Vector2 = point + Vector2(step % 5 - 2, step / 5 - 2) * map.shape.cell
+				if map.shape.roof_at(p) - map.shape.height_at(p) < 1.0:
+					continue
+				var change: float = 0.0
+				for turn: int in 8:
+					change = maxf(change, absf(map.shape.roof_at(p + Vector2.from_angle(turn * TAU / 8.0) * 0.8) - map.shape.roof_at(p)))
+				if change < least:
+					least = change
+					best = p
+	return best
+
+
+# Il numero scritto in un pixel dalla lente di _check_drawn.
+static func _read(image: Image, at: Vector2i) -> float:
+	var color: Color = image.get_pixelv(at)
+	return (color.r8 * 256 + color.g8) / 65535.0 * 200.0 - 100.0
+
+
 # ---------------------------------------------------------------------------
 # I casi, da una vista
 
@@ -235,9 +414,10 @@ func _check_view(view: String, tilt: float, distance: float) -> void:
 		_look(spot, tilt, distance, by.z)
 		_stand(monster, spot)
 		_stand(_enemy, spot + CameraConfig.turn_ground(ENEMY_BEFORE, by.z))
+		var meet: int = await _overlap(monster, _enemy, false)
 		var near_rock: MapChecksSilhouette.Covered = await _covered([monster], "c_%s_%s" % [where, view], [_enemy])
-		_check("%s: (c) un nemico davanti al mostro e %s, nessun pixel cambia: %s" % [view, where, near_rock.told()],
-				near_rock.seen == near_rock.whole and near_rock.changed == 0)
+		_check("%s: (c) un nemico davanti al mostro e %s (%d pixel uno sull'altro), nessun pixel cambia: %s" % [view, where, meet, near_rock.told()],
+				meet >= LEAST and near_rock.seen == near_rock.whole and near_rock.changed == 0)
 
 	# (d) Mezzo coperto da un masso: da dove è più coperto, di fianco, finché spunta a metà.
 	var half: MapChecksSilhouette.Covered = null
@@ -253,12 +433,11 @@ func _check_view(view: String, tilt: float, distance: float) -> void:
 	var bitten: int = await _lost([monster])
 	_check("%s: (d) il bordo è quello della pietra, non della tabella (%d pixel persi)" % [view, bitten], bitten == 0)
 
-	# La tabella del tetto è più larga della pietra. Da sola non si vede (il bordo lo fa la
-	# profondità), ma se lì davanti c'è anche un nemico la sagoma lo tinge in una striscia oltre
-	# la pietra. Il caso peggiore: qualcosa di pieno davanti a tutta la figura.
+	# La tabella del tetto è più larga della pietra: con qualcosa di pieno davanti a tutta la
+	# figura, la sagoma non deve sbordare oltre la pietra.
 	var strip: Vector2 = await _strip(monster)
-	_check("%s: (d) oltre la pietra, con un nemico davanti, la sagoma sborda di %.0f pixel (%.2f unità, al massimo una cella, %.2f)" % [
-			view, strip.x, strip.y, map.shape.cell], strip.y <= map.shape.cell)
+	_check("%s: (d) oltre la pietra, con un nemico davanti, la sagoma sborda di %.0f pixel (%.2f unità)" % [
+			view, strip.x, strip.y], strip.x == 0.0)
 
 	# (e) Due mostri coperti, uno sull'altro.
 	_look(hidden, tilt, distance, hidden_turn)
@@ -293,24 +472,188 @@ func _check_view(view: String, tilt: float, distance: float) -> void:
 	# parte della camera o dentro la pietra (l'orda oggi la attraversa: passo K4). Lì la mappa
 	# copre davvero il mostro, e la sagoma passa anche sopra il nemico: il caso peggiore.
 	_stand(_enemy, hidden + CameraConfig.turn_ground(ENEMY_BEFORE, hidden_turn))
-	print("     %s: tutti e due dietro la parete, il nemico davanti al mostro: la sagoma tinge %d dei suoi %d pixel" % (
-			[view] + await _tinted_enemy(monster, "g_nemico_dietro_%s" % view)))
+	var both_behind: Vector2i = await _tinted(monster, _enemy, "g_nemico_dietro_%s" % view)
+	print("     %s: tutti e due dietro la parete, il nemico davanti al mostro: la sagoma tinge %d dei suoi %d pixel" % [
+			view, both_behind.x, both_behind.y])
 	var front: Vector2 = _across(hidden, hidden_turn)
-	for kind: EnemyData in [enemy, elite]:
-		_draw(_bodies[_enemy] as Sprite3D, kind.draw_sprite(), kind.sprite_size)
-		_textures[_enemy] = kind.draw_sprite()
-		var worst: Array = [0, 0]
+	for figure: Node3D in [_enemy, _elite]:
 		for step: int in FRONT_STEPS:
 			var back: float = step * map.shape.cell
-			_stand(_enemy, front.move_toward(hidden, back))
-			var tinted: Array = await _tinted_enemy(monster, "g_nemico_%.1f_%d_%s" % [kind.sprite_size, step, view])
-			if tinted[0] > worst[0] or step == 0:
-				print("     %s: mostro dietro la parete, nemico alto %.1f davanti, %.1f dentro la pietra: la sagoma tinge %d dei suoi %d pixel" % [
-						view, kind.sprite_size, back, tinted[0], tinted[1]])
-				worst = tinted
-	_draw(_bodies[_enemy] as Sprite3D, enemy.draw_sprite(), enemy.sprite_size)
-	_textures[_enemy] = enemy.draw_sprite()
+			_stand(figure, front.move_toward(hidden, back))
+			var tinted: Vector2i = await _tinted(monster, figure, "g_dentro_%.1f_%d_%s" % [_size_of(figure), step, view])
+			print("     %s: figura alta %.1f, %.1f dentro la pietra: %s" % [view, _size_of(figure), back,
+					"non si vede, non misurato" if tinted.y == 0 else "la sagoma tinge %d dei suoi %d pixel" % [tinted.x, tinted.y]])
 	_show_only([])
+
+
+# Una figura alta in un posto libero davanti a una roccia, il mostro in un posto libero
+# dietro: la sagoma sta sulla pietra, mai sulla figura davanti. In più posti, quelli dove
+# la figura davanti copre di più.
+func _check_tall(view: String, tilt: float, distance: float, figure: Node3D) -> void:
+	var monster: Node3D = _monsters[0]
+	var tried: int = 0
+	var shared: int = 0
+	var tinted: int = 0
+	var bare: int = 0
+	var stone: int = 0
+	for place: Array in _tall_places(tilt, distance, figure):
+		_look(place[1], tilt, distance, place[3])
+		_stand(monster, place[1])
+		_stand(figure, place[2])
+		var region: Rect2i = _region([monster])
+		var whole: PackedByteArray = await _mask([monster], false, region)
+		var seen: PackedByteArray = await _mask([monster], true, region)
+		var front: PackedByteArray = await _mask([figure], true, region)
+		_show_only([monster, figure])
+		_silhouettes(false)
+		var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
+		_silhouettes(true)
+		var image: Image = await _grab()
+		_save(image, "i_alta_%.1f_%d_%s" % [_size_of(figure), tried, view])
+		var with: PackedByteArray = image.get_region(region).get_data()
+		var here := Vector2i.ZERO  # in comune, tinti
+		for pixel: int in whole.size():
+			if whole[pixel] == 0 or seen[pixel] == 1:
+				continue
+			var differs: bool = _differs(plain, with, pixel)
+			if front[pixel] == 1:
+				here += Vector2i(1, int(differs))
+			else:
+				stone += 1
+				bare += int(not differs)
+		print("     %s: figura alta %.1f in (%.1f, %.1f), mostro in (%.1f, %.1f), camera girata di %.0f: copre %d pixel della sagoma, tinti %d" % [
+				view, _size_of(figure), place[2].x, place[2].y, place[1].x, place[1].y, place[3], here.x, here.y])
+		tried += int(here.x >= LEAST)
+		shared += here.x
+		tinted += here.y
+	_check("%s: una figura alta %.1f davanti alla roccia, mostro dietro, in %d posti (almeno %d): la sagoma tinge %d dei %d pixel in cui lei gli sta davanti; sulla pietra ne mancano %d su %d" % [
+			view, _size_of(figure), tried, TALL_LEAST, tinted, shared, bare, stone],
+			tried >= TALL_LEAST and tinted <= shared * MAX_TINTED_SHARE and bare <= stone * MAX_BARE_SHARE)
+	_show_only([])
+
+
+# I posti dove `figure`, davanti a una roccia, copre di più la sagoma del mostro dietro:
+# [quanto, dietro, davanti, camera girata di]. Tutti posti liberi. Si guarda ogni roccia, un
+# punto ogni mezza unità, in sedici versi, con la figura davanti anche spostata di fianco;
+# contano i pixel pieni dei due disegni.
+func _tall_places(tilt: float, distance: float, figure: Node3D) -> Array[Array]:
+	var shape: MapShape = map.shape
+	var spots: Array[Vector3] = []  # x, z, metà spessore della roccia
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.ROCK:
+			continue
+		for i: int in obstacle.points.size() - 1:
+			var pieces: int = ceili(obstacle.points[i].distance_to(obstacle.points[i + 1]) / shape.cell)
+			for piece: int in pieces:
+				var on: Vector2 = obstacle.points[i].lerp(obstacle.points[i + 1], float(piece) / pieces)
+				spots.append(Vector3(on.x, on.y, obstacle.radius))
+	var size: float = _size_of(figure)
+	var own: float = _size_of(_monsters[0])
+	var drawing: Image = _textures[figure].get_image()
+	# I punti pieni del mostro, rispetto ai suoi piedi, coi suoi assi.
+	var body := PackedVector2Array()
+	for step: int in BODY_POINTS.x * BODY_POINTS.y:
+		var at := Vector2((step % BODY_POINTS.x + 0.5) / BODY_POINTS.x - 0.5, (step / BODY_POINTS.x + 0.5) / BODY_POINTS.y)
+		if _is_solid(_textures[_monsters[0]].get_image(), at):
+			body.append(at * own)
+	var found: Array[Array] = []
+	for spot: Vector3 in spots:
+		for sixteenth: int in 16:
+			var turn: float = sixteenth * 22.5
+			var on := Vector2(spot.x, spot.y)
+			var away: Vector2 = CameraConfig.turn_ground(Vector2.UP, turn) * spot.z
+			var behind: Vector2 = shape.nearest_free(on + away, false)
+			_look(behind, tilt, distance, turn)
+			var eye: Vector3 = _camera.global_position
+			if shape.roof_at(Vector2(eye.x, eye.z)) >= eye.y:
+				continue
+			var to_view: Transform3D = _camera.global_transform.affine_inverse()
+			for shift: int in range(-2, 3):
+				var aside: Vector2 = CameraConfig.turn_ground(Vector2.RIGHT, turn) * shift * 0.5
+				var front: Vector2 = shape.nearest_free(on - away + aside, false)
+				if shape.is_free(front.lerp(behind, 0.5), false):
+					continue  # la roccia non sta in mezzo
+				var feet: Vector3 = to_view * Vector3(front.x, shape.height_at(front), front.y)
+				var hits: int = 0
+				for point: Vector2 in body:
+					var at: Vector3 = (Vector3(behind.x, shape.height_at(behind), behind.y)
+							+ _camera.global_basis * Vector3(point.x, point.y, 0.0))
+					# Dove la linea verso l'occhio passa per il piano della figura davanti.
+					var seen: Vector3 = to_view * at
+					var there: Vector3 = (seen * (feet.z / seen.z) - feet) / size
+					if feet.z > seen.z and _is_solid(drawing, Vector2(there.x, there.y)) and _over(at, eye) > 0.0:
+						hits += 1
+				if hits > 0:
+					found.append([hits, behind, front, turn])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	# I primi, non due volte lo stesso posto.
+	var chosen: Array[Array] = []
+	for place: Array in found:
+		var is_new: bool = chosen.all(func(other: Array) -> bool:
+			return (other[1] as Vector2).distance_to(place[1]) > TALL_APART)
+		if is_new and chosen.size() < TALL_PLACES:
+			chosen.append(place)
+	print("     posti in cui una figura alta %.1f copre la sagoma, su tutte le rocce: %d su %d" % [
+			size, found.size(), spots.size() * 16 * 5])
+	return chosen
+
+
+# Vero se il disegno è pieno in un punto: x da -0,5 a 0,5 da sinistra, y da 0 (i piedi) a 1.
+static func _is_solid(drawing: Image, at: Vector2) -> bool:
+	var pixel: Vector2 = Vector2(at.x * drawing.get_height() + drawing.get_width() * 0.5, (1.0 - at.y) * drawing.get_height())
+	return Rect2(Vector2.ZERO, drawing.get_size()).has_point(pixel) and drawing.get_pixelv(Vector2i(pixel)).a >= 0.5
+
+
+# Una misura (--only=giro): girando la camera attorno a chi sta dietro la parete e il masso
+# più alto, quanta
+# sagoma si perde perché la pietra davanti è rivolta proprio alla camera (faces_eye).
+func _measure_orbit() -> void:
+	var monster: Node3D = _monsters[0]
+	for view: Array in [["Focus", camera_config.focus_tilt_degrees, camera_config.focus_distance],
+			["da vicino", camera_config.windup_tilt_degrees, camera_config.windup_distance]]:
+		var looks: int = 0
+		var holed: int = 0
+		var whole: int = 0
+		var lost: int = 0
+		var worst := Vector3.ZERO  # persi, su quanti, camera girata di
+		for obstacle: MapObstacle in map.shape.obstacles:
+			if obstacle != _rock(true) and obstacle != _rock(false):
+				continue
+			for degrees: int in range(0, 360, ORBIT_STEP):
+				var spot: Vector2 = map.shape.nearest_free(obstacle.points[obstacle.points.size() / 2]
+						+ CameraConfig.turn_ground(Vector2.UP, snappedf(degrees, 45.0)) * obstacle.radius, false)
+				_look(spot, view[1], view[2], degrees)
+				_stand(monster, spot)
+				if _over(monster.global_position, _camera.global_position) <= 0.0 and _over(monster.global_position + _camera.global_basis.y * 0.5, _camera.global_position) <= 0.0:
+					continue
+				_show_only([monster])
+				var region: Rect2i = _region([monster])
+				_silhouettes(false)
+				var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
+				_silhouettes(true)
+				var with: PackedByteArray = (await _grab()).get_region(region).get_data()
+				_materials[monster].set_shader_parameter(&"facing_slack", -1.0)
+				var full: PackedByteArray = (await _grab()).get_region(region).get_data()
+				_materials[monster].set_shader_parameter(&"facing_slack", FigureSilhouette.FACING_SLACK)
+				var drawn: int = 0
+				var gone: int = 0
+				for pixel: int in full.size() / 3:
+					if _differs(plain, full, pixel):
+						drawn += 1
+						gone += int(not _differs(plain, with, pixel))
+				looks += 1
+				whole += drawn
+				lost += gone
+				holed += int(gone > drawn * MAX_BARE_SHARE)
+				if gone > worst.x:
+					worst = Vector3(gone, drawn, degrees)
+		print("     GIRO %s: %d sguardi, in %d manca più dell'1%% della sagoma; in tutto %d pixel su %d; il peggiore %s" % [
+				view[0], looks, holed, lost, whole, worst])
+
+
+func _size_of(figure: Node3D) -> float:
+	var body: Sprite3D = _bodies[figure] as Sprite3D
+	return body.pixel_size * body.texture.get_height()
 
 
 func _is_clean(covered: MapChecksSilhouette.Covered) -> bool:
@@ -342,12 +685,28 @@ func _check_shine(view: String, monster: Node3D) -> void:
 			body.lerp(_camera.global_position, SHINE_AT))
 	_show_only([monster])
 	_silhouettes(false)
-	var plain: PackedInt32Array = MapViewMeasure.void_pixels(await _grab())
+	var plain_image: Image = await _grab()
+	var plain: PackedInt32Array = MapViewMeasure.void_pixels(plain_image)
 	_silhouettes(true)
 	var with: Image = await _grab()
 	_save(with, "h_luccichio_%s" % view)
-	_check("%s: ciò che brilla davanti alla pietra resta sopra la sagoma (%d pixel)" % [view, plain.size()],
-			plain.size() >= LEAST and MapViewMeasure.void_pixels(with) == plain)
+	# Attorno al riquadro la sagoma dev'esserci, e dietro di lui anche.
+	var drawn: int = 0
+	var before: PackedByteArray = plain_image.get_data()
+	var after: PackedByteArray = with.get_data()
+	for pixel: int in before.size() / 3:
+		drawn += int(_differs(before, after, pixel))
+	shine.visible = false
+	var behind: PackedByteArray = (await _grab()).get_data()
+	_silhouettes(false)
+	var bare: PackedByteArray = (await _grab()).get_data()
+	var hidden: int = 0
+	for pixel: int in plain:
+		hidden += int(_differs(behind, bare, pixel))
+	_silhouettes(true)
+	_check("%s: ciò che brilla davanti alla pietra resta sopra la sagoma (riquadro di %d pixel, %d con la sagoma dietro; attorno ne cambiano %d)" % [
+			view, plain.size(), hidden, drawn],
+			hidden >= LEAST and drawn >= LEAST and MapViewMeasure.void_pixels(with) == plain)
 	shine.queue_free()
 
 
@@ -376,17 +735,27 @@ func _build() -> void:
 	_tamer.name = "domatore"
 	_tamer.add_child(capsule)
 	_add(_tamer, capsule, null)
-	_enemy = Node3D.new()
-	var foe := Sprite3D.new()
-	foe.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	foe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	foe.modulate = Color(0.45, 0.3, 0.6)
-	_draw(foe, enemy.draw_sprite(), enemy.sprite_size)
-	_enemy.add_child(foe)
-	add_child(_enemy)
-	_bodies[_enemy] = foe
-	_textures[_enemy] = foe.texture
+	_enemy = _plain(enemy.draw_sprite(), enemy.sprite_size)
+	_elite = _plain(elite.draw_sprite(), elite.sprite_size)
+	var grown: StageData = mate.stages[-1]
+	_mate = _plain(grown.sprite, grown.sprite_size)
 	_show_only([])
+
+
+# Una figura opaca senza sagoma. Una per grandezza, mai ridisegnata: il riquadro di uno
+# Sprite3D (get_aabb) cambia solo al fotogramma dopo.
+func _plain(texture: Texture2D, size: float) -> Node3D:
+	var figure := Node3D.new()
+	var body := Sprite3D.new()
+	body.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.modulate = Color(0.45, 0.3, 0.6)
+	_draw(body, texture, size)
+	figure.add_child(body)
+	add_child(figure)
+	_bodies[figure] = body
+	_textures[figure] = texture
+	return figure
 
 
 func _draw(sprite: Sprite3D, texture: Texture2D, size: float) -> void:
@@ -521,8 +890,7 @@ func _covered(figures: Array[Node3D], title: String, before: Array[Node3D] = [])
 	var result := MapChecksSilhouette.Covered.new()
 	for pixel: int in whole.size():
 		var at: int = pixel * 3
-		var differs: bool = (plain[at] != with[at] or plain[at + 1] != with[at + 1]
-				or plain[at + 2] != with[at + 2])
+		var differs: bool = _differs(plain, with, pixel)
 		var is_covered: bool = whole[pixel] == 1 and seen[pixel] == 0
 		result.whole += whole[pixel]
 		result.seen += seen[pixel]
@@ -547,7 +915,7 @@ func _covered(figures: Array[Node3D], title: String, before: Array[Node3D] = [])
 		var far: PackedByteArray = with_image.get_data()
 		var other: PackedByteArray = plain_image.get_data()
 		for pixel: int in far.size() / 3:
-			if far[pixel * 3] != other[pixel * 3]:
+			if _differs(far, other, pixel):
 				result.changed += 1
 				result.astray += 1
 	return result
@@ -569,7 +937,7 @@ func _lost(figures: Array[Node3D]) -> int:
 		return 0
 	var count: int = 0
 	for pixel: int in with_table.size() / 3:
-		count += 1 if with_table[pixel * 3] != depth_only[pixel * 3] else 0
+		count += int(_differs(with_table, depth_only, pixel))
 	return count
 
 
@@ -591,14 +959,20 @@ func _most_hidden(wall: bool, tilt: float, distance: float) -> Vector3:
 				var eye: Vector3 = feet + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)
 				if shape.roof_at(Vector2(eye.x, eye.z)) >= eye.y:
 					continue
-				var over: float = 0.0
-				for step: int in RAY_STEPS:
-					var at: Vector3 = feet.lerp(eye, float(step) / RAY_STEPS)
-					over = maxf(over, shape.roof_at(Vector2(at.x, at.z)) - at.y)
+				var over: float = _over(feet, eye)
 				if over > most:
 					most = over
 					best = _at(spot, turn)
 	return best
+
+
+# Di quanto il tetto supera la linea da un punto all'occhio, al massimo.
+func _over(from: Vector3, eye: Vector3) -> float:
+	var over: float = -INF
+	for step: int in RAY_STEPS:
+		var at: Vector3 = from.lerp(eye, float(step) / RAY_STEPS)
+		over = maxf(over, map.shape.roof_at(Vector2(at.x, at.z)) - at.y)
+	return over
 
 
 # Il primo posto libero dall'altra parte della roccia, andando da `spot` verso la camera.
@@ -649,13 +1023,14 @@ func _at(spot: Vector2, turn: float) -> Vector3:
 	return Vector3(spot.x, spot.y, turn)
 
 
-# Quanti pixel del nemico che si vedono cambiano con la sagoma del mostro, e quanti ne ha.
-func _tinted_enemy(monster: Node3D, title: String) -> Array:
-	var region: Rect2i = _region([_enemy])
+# Quanti pixel di una figura davanti cambiano con la sagoma del mostro (x), e quanti se ne
+# vedono (y; 0 = fuori dallo schermo o coperta).
+func _tinted(monster: Node3D, figure: Node3D, title: String) -> Vector2i:
+	var region: Rect2i = _region([figure])
 	if not region.has_area():
-		return [0, 0]  # fuori dallo schermo
-	var mask: PackedByteArray = await _mask([_enemy], true, region)
-	_show_only([monster, _enemy])
+		return Vector2i.ZERO
+	var mask: PackedByteArray = await _mask([figure], true, region)
+	_show_only([monster, figure])
 	_silhouettes(false)
 	var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
 	_silhouettes(true)
@@ -664,9 +1039,14 @@ func _tinted_enemy(monster: Node3D, title: String) -> Array:
 	var with: PackedByteArray = with_image.get_region(region).get_data()
 	var tinted: int = 0
 	for pixel: int in mask.size():
-		if mask[pixel] == 1 and plain.slice(pixel * 3, pixel * 3 + 3) != with.slice(pixel * 3, pixel * 3 + 3):
-			tinted += 1
-	return [tinted, mask.count(1)]
+		tinted += int(mask[pixel] == 1 and _differs(plain, with, pixel))
+	return Vector2i(tinted, mask.count(1))
+
+
+# Vero se il pixel numero `pixel` è diverso nelle due immagini, in uno qualsiasi dei tre colori.
+static func _differs(one: PackedByteArray, other: PackedByteArray, pixel: int) -> bool:
+	var at: int = pixel * 3
+	return one[at] != other[at] or one[at + 1] != other[at + 1] or one[at + 2] != other[at + 2]
 
 
 # La roccia più lunga (la parete), o il masso più alto.
