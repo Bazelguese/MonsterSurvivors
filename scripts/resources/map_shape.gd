@@ -235,7 +235,13 @@ func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
 	if step.is_zero_approx() or not step.is_finite():
 		return at
 	# Mai più di un quarto dell'ostacolo più sottile: così non lo si scavalca.
-	var pieces: int = ceili(step.length() / minf(cell, ground.thinnest * 0.5))
+	var piece: float = ground.thinnest * 0.5
+	if cell > 0.0:
+		piece = minf(cell, piece)
+	# Né griglia né corpi: non c'è una misura, si fa un passo solo.
+	if not is_finite(piece):
+		return ground.nearest(to)
+	var pieces: int = ceili(step.length() / piece)
 	for i: int in pieces:
 		at = ground.nearest(at + step / pieces)
 	return at

@@ -50,6 +50,7 @@ func _ready() -> void:
 	_shots()
 	_lone_rock()
 	_no_numbers()
+	_without_grid()
 	_same_as_before("il contorno del canyon")
 	_cost()
 	# Lo stesso con un bordo di pochi lati lunghi, dove una casella ne tocca quasi tutti.
@@ -369,6 +370,48 @@ func _no_numbers() -> void:
 					or not _shape.is_free(_shape.stepped(p, _shape.start, floats), floats)
 					or not _shape.is_free(_shape.reached(_shape.start, p, floats), floats))
 	_check("un punto senza numero non è libero e non porta fuori nessuno (%d sbagliati)" % wrong, wrong == 0)
+
+
+# Una mappa fatta a mano, senza griglia (cell = 0): stepped va avanti lo stesso.
+func _without_grid() -> void:
+	var rock := MapObstacle.new()
+	rock.kind = MapObstacle.Kind.ROCK
+	rock.points = PackedVector2Array([Vector2(10.0, 0.0)])
+	rock.radius = 1.0
+	var lone := MapShape.new()
+	lone.rock_room = 1.0
+	lone.obstacles = [rock]
+	var straight: Vector2 = lone.stepped(Vector2.ZERO, Vector2(20.0, 0.0), false)
+	_check("senza griglia la roccia ferma (%s)" % straight, lone.is_free(straight, false)
+			and straight.distance_to(Vector2(8.0, 0.0)) <= NEAR)
+	var at := Vector2.ZERO
+	var aside: Vector2 = Vector2(1.0, 0.15).normalized() * STEP
+	var inside: int = 0
+	for i: int in 200:
+		at = lone.stepped(at, at + aside, false)
+		inside += int(not lone.is_free(at, false))
+	var once: Vector2 = lone.stepped(Vector2.ZERO, aside * 200.0, false)
+	_check("senza griglia di sbieco si scivola lungo la roccia (a passi %s, in uno %s, %d dentro)" % [at, once, inside],
+			inside == 0 and at.x > 11.0 and lone.is_free(once, false) and once.x > 11.0)
+	var plain := MapShape.new()
+	var wrong: int = 0
+	for pair: PackedVector2Array in [[Vector2.ZERO, Vector2(3.0, 4.0)], [Vector2(-7.3, 2.1), Vector2(400.7, -300.3)],
+			[Vector2(1000.1, 0.3), Vector2(0.7, 0.9)]]:
+		for floats: bool in [false, true]:
+			wrong += int(plain.stepped(pair[0], pair[1], floats) != pair[1])
+	_check("una mappa vuota e senza griglia porta dove si chiede (%d sbagliati)" % wrong, wrong == 0)
+	# Solo un bordo: nessuno spessore da cui prendere il pezzo, si fa un passo solo.
+	var border := MapObstacle.new()
+	border.kind = MapObstacle.Kind.BORDER
+	border.closed = true
+	border.radius = 1.0
+	border.points = PackedVector2Array([Vector2(-20.0, -20.0), Vector2(20.0, -20.0), Vector2(20.0, 20.0), Vector2(-20.0, 20.0)])
+	var fenced := MapShape.new()
+	fenced.obstacles = [border]
+	var near: Vector2 = fenced.stepped(Vector2.ZERO, Vector2(5.0, 3.0), false)
+	var far: Vector2 = fenced.stepped(Vector2.ZERO, Vector2(50.0, 3.0), false)
+	_check("senza griglia e col solo bordo si resta dentro (%s, %s)" % [near, far], near == Vector2(5.0, 3.0)
+			and fenced.is_free(far, false) and far.distance_to(Vector2(19.0, 3.0)) <= NEAR)
 
 
 # Le domande sul bordo danno gli stessi risultati di prima dell'indice, bit per bit.
