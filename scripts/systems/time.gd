@@ -94,6 +94,10 @@ var _held: bool = false  # l'ultimo launch_held_changed mandato
 # all'All-Out, quelli veri di riposo, e l'ultimo scene_changed mandato.
 var _camera_away: bool = false
 var _show_left: float = 0.0
+# Cimeli (mappa delle zone): la prima tecnica di ogni Focus è gratis; quanta parte
+# della ricarica da solo resta.
+var _first_free: bool = false
+var _regen_share: float = 1.0
 var _rest_left: float = 0.0
 var _scene: bool = false
 
@@ -147,7 +151,7 @@ func _process(delta: float) -> void:
 	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
 	# restare al rallentatore non riempie la barra.
 	var before: float = focus
-	focus = minf(focus + config.focus_regen_per_second * delta * sim_speed, config.focus_max)
+	focus = minf(focus + config.focus_regen_per_second * _regen_share * delta * sim_speed, config.focus_max)
 	if focus != before:
 		focus_amount_changed.emit(focus, config.focus_max)
 
@@ -259,6 +263,15 @@ func on_focus_gifted(amount: float) -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare ai segnali first_free_changed e regen_changed dei cimeli (mappa delle zone).
+func on_first_free_changed(active: bool) -> void:
+	_first_free = active
+
+
+func on_regen_changed(share: float) -> void:
+	_regen_share = share
+
+
 ## Da collegare al segnale card_applied della progressione: le carte del
 ## domatore che riguardano il Focus (massimo, ricarica).
 func on_card_applied(card: CardData) -> void:
@@ -288,7 +301,7 @@ func on_technique_queued(repeat: int = 0) -> void:
 	# era già gratis per conto suo, niente.
 	if _next_gifted and not _paid.is_empty():
 		_saved[_paid.size() - 1] = 0.0 if _next_free else cost
-	if _next_free or _next_gifted:
+	if _next_free or _next_gifted or (_first_free and _paid.is_empty()):
 		cost = 0.0
 	# Non si segna mai più di quello che si prende: se no, togliendola, tornerebbe
 	# Focus mai pagato.

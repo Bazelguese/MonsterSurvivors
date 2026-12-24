@@ -119,7 +119,13 @@ func _new_duel(fighters: Array, tamer_class: String = "stratega", types: Array[T
 	setup.focus = 50.0
 	setup.all_out_charge = charge
 	setup.tamer_class = _class(tamer_class) if not tamer_class.is_empty() else null
+	_fill(setup)
 	_duel.start(setup)
+
+
+# Per le prove che partono da questa (duel_relics_test.gd): il resto della fotografia.
+func _fill(_setup: DuelSetup) -> void:
+	pass
 
 
 func _record(...args: Array) -> void:

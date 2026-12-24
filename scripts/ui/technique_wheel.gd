@@ -859,6 +859,9 @@ func _cost_of(slot: int) -> float:
 	var place: int = _queue.find(slot)
 	if links_config != null and place != -1 and place < _paid.size():
 		return _paid[place]
+	# Cimeli (mappa delle zone): la prima della coda è gratis.
+	if _first_free and (place == 0 or _queue.is_empty()):
+		return 0.0
 	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
@@ -1557,6 +1560,12 @@ func _badge(at: Vector2, number: int, tint: Color) -> void:
 # Quanto costa adesso una tecnica, come lo dice il sistema Tempo (-1 = non
 # l'ha detto: vale quello del file).
 var _focus_cost: float = -1.0
+var _first_free: bool = false
+
+
+## Da collegare al segnale first_free_changed dei cimeli (mappa delle zone).
+func on_first_free_changed(active: bool) -> void:
+	_first_free = active
 
 
 ## Da collegare al segnale focus_cost_changed del sistema Tempo: con

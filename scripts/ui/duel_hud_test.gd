@@ -5,9 +5,10 @@ extends Node3D
 ## pezzi della schermata annotano ogni scritta che disegnano e dove. Poi che
 ## niente esca dallo schermo o copra gli occhi del boss, con 2, 3 e 4 mostri.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_hud.tscn -- --quit-at-end
-## --only=bars|roster|fan|moves|targets|orders|moments: solo quel gruppo.
+## --only=bars|roster|fan|moves|targets|orders|relics|moments: solo quel gruppo.
 ## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
 ## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
+## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
 ## Con --moment=wide2|wide3|wide4|pick2|pick3|pick4|six|who|full|boss|close
 ## --shot=<file> (e --who=N, chi agisce) fotografa quel momento: wide = la vista
 ## generale coi nomi, pick = addosso a chi agisce (serve lo schermo: xvfb-run).
@@ -51,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "moments": _check_moments}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -589,6 +590,40 @@ func _check_order_flow() -> void:
 	_all_inside("ordine col nome lungo")
 
 
+# --- I cimeli (mappa delle zone, DuelRelics) ---
+
+# Tutti i cimeli insieme, dopo un intervento: è la carta con più scritte.
+func _with_relics(count: int) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "stratega", "specialista"][count - 2], 100.0)
+	setup.relics = []
+	for file: String in DirAccess.get_files_at("res://data/zones_spike"):
+		if file.begins_with("relic_"):
+			setup.relics.append(load("res://data/zones_spike/" + file.trim_suffix(".remap")))
+	return setup
+
+
+func _check_relics() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		await _open(_with_relics(count))
+		var who: String = "cimeli, %d mostri" % count
+		_duel._relics._strong = true
+		_duel._relics._moves_done = mini(count, 3) - 1
+		_duel._relics._rung = true
+		_duel._actor = 0
+		_duel._offer()
+		await _go_near()
+		_press(&"move_down")
+		await _settle()
+		_reads("%s: la carta dice cosa cambia" % who, "cimelio: gratis, +40%, si ripete", "fan")
+		await _check_rows(who)
+		_check_places(who)
+		_all_inside(who)
+		_duel.relic_worked.emit(load("res://data/zones_spike/relic_mortar.tres"), "prova")
+		_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "Mortaio d'ossidiana: prova"))
+	_orders_on(false)
+
+
 # --- I momenti (passo 3) ---
 
 func _check_moments() -> void:
@@ -830,6 +865,22 @@ func _longest_type() -> TypeData:
 # "su chi?", boss pieno di stati, turno del boss, mossa che chiude.
 func _take_shots(moment: String, file: String) -> void:
 	_taking = true
+	if moment.begins_with("relic"):
+		_orders_on(true)
+		await _open(_with_relics(moment.right(1).to_int()))
+		_duel._relics._strong = true
+		_duel._relics._moves_done = mini(moment.right(1).to_int(), 3) - 1
+		_duel._relics._rung = true
+		_duel._actor = 0
+		_duel._offer()
+		await _go_near()
+		_press(&"move_down")
+		await _settle()
+		_hud.on_relic_worked(load("res://data/zones_spike/relic_glass.tres"), "scoppia due volte")
+		_hud.on_relic_worked(load("res://data/zones_spike/relic_strings.tres"), "+15 Focus")
+		await _settle(12)
+		get_viewport().get_texture().get_image().save_png(file)
+		return
 	if moment.begins_with("o"):
 		await _take_order(moment, file)
 		return

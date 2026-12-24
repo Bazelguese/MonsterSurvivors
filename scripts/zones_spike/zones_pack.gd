@@ -23,10 +23,16 @@ var _calm: Dictionary[SummonGroup, bool] = {}
 # Quanti morsi può ancora dare ogni creatura (parallelo agli altri array; 0 = non è del branco).
 var _bites: PackedInt32Array = PackedInt32Array()
 var _told_count: int = 0
+# Corno d'ambra: mordere non costa più vita.
+var _stays: bool = false
 
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	zones = drawn
+
+
+func on_relics_changed(owned: Array[RelicData]) -> void:
+	_stays = RelicData.find(owned, RelicData.Kind.HORN) != null
 
 
 func on_pack_wanted(errand: int, monster: MonsterData, at: Vector2) -> void:
@@ -121,7 +127,7 @@ func _find_prey(group: SummonGroup, at: Vector2) -> Vector2:
 func _bite(i: int, group: SummonGroup) -> bool:
 	if not super(i, group):
 		return false
-	if _bites[i] > 0:
+	if _bites[i] > 0 and not _stays:
 		_bites[i] -= 1
 		if _bites[i] == 0:
 			summon_born.emit(_pos[i], group.size * config.puff_size, group.color)
