@@ -233,6 +233,8 @@ music_on_start = false
 [connection signal="counter_incoming" from="DuelSystem" to="Ui/DuelHud" method="on_counter_incoming"]
 [connection signal="fighter_saved" from="DuelSystem" to="DuelStage" method="on_fighter_saved"]
 [connection signal="boss_enraged" from="DuelSystem" to="DuelStage" method="on_boss_enraged"]
+[connection signal="boss_slept" from="DuelSystem" to="DuelStage" method="on_boss_slept"]
+[connection signal="boss_slept" from="DuelSystem" to="Ui/DuelHud" method="on_boss_slept"]
 [connection signal="title_shown" from="DuelStage" to="Ui/DuelHud" method="on_title_shown"]
 [connection signal="interventions_offered" from="DuelSystem" to="Ui/DuelHud" method="on_interventions_offered"]
 [connection signal="interventions_offered" from="DuelSystem" to="DuelStage" method="on_interventions_offered"]

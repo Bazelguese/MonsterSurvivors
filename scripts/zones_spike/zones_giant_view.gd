@@ -106,7 +106,7 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 	var shows_paw: bool = true
 	var breath: float = sin(_clock * 1.6)
 	match phase:
-		ZonesGiant.Phase.ASLEEP, ZonesGiant.Phase.CALLED:
+		ZonesGiant.Phase.ASLEEP, ZonesGiant.Phase.CALLED, ZonesGiant.Phase.DOZING:
 			shape = ASLEEP_SHAPE + Vector2(-0.015, 0.035) * breath
 			shows_paw = false
 		ZonesGiant.Phase.WAKING:

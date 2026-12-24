@@ -67,6 +67,8 @@ extends Resource
 ## I secondi di gioco: il risveglio, la calma fra un colpo e l'altro, l'area segnata, la
 ## zampa piantata, la zampa che si rialza, la caduta.
 @export var giant_wake: float = 2.4
+## Con la vena del sonno spezzata: quanto dorme ancora dopo che si è entrati.
+@export var giant_doze: float = 5.0
 @export var giant_calm: float = 1.8
 @export var giant_warning: float = 1.6
 @export var giant_open: float = 3.0

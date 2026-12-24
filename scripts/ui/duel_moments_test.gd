@@ -485,6 +485,25 @@ func _check_rage() -> void:
 	_check("metà vita: si infuria una volta sola", _count("boss_enraged") == 0 and is_equal_approx(_rage(), 1.0))
 	_duel.start(_squad(3))
 	_check("duello nuovo: il cielo è quello di sempre", is_zero_approx(_rage()))
+	# Le vene spezzate della brughiera: senza collera, e il sonno.
+	var setup: DuelSetup = _squad(3)
+	setup.boss_stays_calm = true
+	setup.boss_sleeps = true
+	_duel.start(setup)
+	await _wait_for("choices_offered")
+	_events.clear()
+	_duel._end_player_turn()
+	await _wait_for("boss_slept")
+	_check("sonno: la scena e la scritta", _duel._scene_busy and _hud.state.sleeping and not _hud.state.sleepy, "")
+	await _finish_boss_turn()
+	_check("sonno: nessun attacco, e tocca di nuovo alla squadra", _count("boss_attack_started") == 0 and not _hud.state.sleeping, "")
+	_duel._boss_hp = roundi(_duel._boss_max_hp * CONFIG_DUEL.low_hp_fraction) - 1
+	_events.clear()
+	_duel._end_player_turn()
+	await _wait_for("boss_enraged")
+	_check("senza collera: ruggisce, ma dice due attacchi", "ancora 2 attacchi" in str(_args("title_shown")), str(_args("title_shown")))
+	await _finish_boss_turn()
+	_check("senza collera: ne fa due", _count("boss_attack_started") == CONFIG_DUEL.attacks_per_turn, "%d" % _count("boss_attack_started"))
 
 
 # Il resto del turno del boss, parando tutto, fino alla scelta.

@@ -48,7 +48,7 @@ I colpi feriscono anche i mostri nell'area, come fanno già élite e boss.
 
 - **Quando si entra.** Il danno dei colpi va dal 70% al 100%, come la vita nel duello. Le tacche sono sempre 10.
 - **Cosa si sa.** La seconda roccaforte dice le debolezze, la terza anche i suoi colpi (`PIANO_ZONE.md`, "Il boss").
-- **Le vene** (`PIANO_EVENTI.md`, sezione 4) si sentono anche qui: *degli occhi*, le aree restano segnate più a lungo; *del sonno*, dopo la carica dorme ancora un po' e le prime mosse contano tutte. Le altre valgono solo nel duello.
+- **Le vene** (`PIANO_EVENTI.md`, sezione 4) si sentono anche qui: *degli occhi*, le aree restano segnate più a lungo; *del sonno*, dopo la carica dorme ancora un po' e le prime mosse contano tutte. Le altre valgono solo nel duello. *(Nel gioco dal 2026-12-24, C10.)*
 - **Alle 20:00** il gigante sbuca dalla terra dove si trova il domatore. Stessa battaglia, a forza piena. Così non c'è un secondo finale da costruire, e aspettare non è una scorciatoia.
 
 ## 5. Cosa ha insegnato la prova

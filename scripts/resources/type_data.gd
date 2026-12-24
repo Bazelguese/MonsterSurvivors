@@ -29,3 +29,8 @@ extends Resource
 ## (Natura). CONFUSED: confuso (Aria). CHARGED: carico (Fulmine).
 ## ARMOR_BROKEN: armatura rotta (Metallo). CORRUPTED: corrotto (Corruzione).
 enum ElementState { NONE, BURN, SLOW, UNBALANCED, WEAKENED, CONFUSED, CHARGED, ARMOR_BROKEN, CORRUPTED }
+
+
+## Il nome con la preposizione davanti: "a Metallo", "ad Aria".
+func to_name() -> String:
+	return ("ad %s" if display_name.begins_with("A") else "a %s") % display_name

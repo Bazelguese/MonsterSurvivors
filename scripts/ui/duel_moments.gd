@@ -245,12 +245,23 @@ func downed() -> void:
 
 
 ## Metà vita: il boss ruggisce e dice cosa cambia.
-func enraged(attacks: int) -> void:
+func enraged(attacks: int, calm: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	stage.look(config.roar_shot, config.roar_look_seconds)
 	stage.flash_screen(config.threat_color)
-	roar("SI INFURIA!", "da adesso attacca %d volte a turno" % attacks, config.enraged_seconds)
+	roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds)
 	stage.occupy(config.enraged_seconds)
+
+
+## La vena del sonno: si affloscia, sbuffa e torna su. Niente attacchi.
+func slept() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var boss: DuelFigure = stage.boss_figure()
+	stage.look_close(config.close_seconds)
+	boss.settle(config.sleep_shape, config.sleep_seconds * 0.35)
+	stage.kick_ground(config.boss_at - config.line() * config.hit_before_boss * 0.5)
+	stage.later(config.sleep_seconds * 0.7, boss.settle.bind(Vector2.ONE, config.sleep_seconds * 0.3))
+	stage.occupy(config.sleep_seconds)
 
 
 # --- L'attacco speciale (docs/PIANO_INTERVENTI.md, sezione 3) ---

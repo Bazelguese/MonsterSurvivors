@@ -30,6 +30,12 @@ signal pack_freed(errand: int)
 ## Per il boss: quanta vita gli resta, e quanto più lenti sono gli anelli del duello.
 signal heart_broken(life: float)
 signal eyes_broken(ease_more: float)
+## Le altre vene: a cosa non resiste più, niente terzo attacco, un turno di sonno.
+signal shell_broken(element: TypeData)
+signal rage_broken
+signal sleep_broken
+## Una vena qualunque (per la conferma della tana).
+signal vein_broken(called: String)
 signal strike_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
@@ -342,16 +348,23 @@ func _strike_vein(k: int) -> void:
 	sound_wanted.emit(hit_sound)
 	if task.hits < config.vein_hits:
 		return
-	var is_heart: bool = task.errand.vein == ZonesErrandData.Vein.HEART
-	_finish(k, "%s spezzata!" % task.errand.title(), "Il boss perde il %d%% della vita" % roundi((1.0 - config.vein_life) * 100.0) if is_heart else "Nel duello gli anelli si stringono più piano")
+	_finish(k, "%s spezzata!" % task.errand.title(), "Il boss perde il %d%% della vita" % roundi((1.0 - config.vein_life) * 100.0) if task.errand.vein == ZonesErrandData.Vein.HEART else task.errand.gift())
 	guards_dismissed.emit(k)
 	strike_shown.emit(TechniqueData.Shape.CIRCLE, task.center, task.center, config.vein_width * 2.5, task.errand.color, TechniqueData.Vfx.SHOCKWAVE, null)
 	sound_wanted.emit(break_sound)
 	shaken.emit(config.giant_shake.x)
-	if is_heart:
-		heart_broken.emit(config.vein_life)
-	else:
-		eyes_broken.emit(config.vein_ease)
+	vein_broken.emit(task.errand.vein_name())
+	match task.errand.vein:
+		ZonesErrandData.Vein.HEART:
+			heart_broken.emit(config.vein_life)
+		ZonesErrandData.Vein.EYES:
+			eyes_broken.emit(config.vein_ease)
+		ZonesErrandData.Vein.SHELL:
+			shell_broken.emit(task.errand.shell)
+		ZonesErrandData.Vein.RAGE:
+			rage_broken.emit()
+		ZonesErrandData.Vein.SLEEP:
+			sleep_broken.emit()
 
 
 func _wake_stone(k: int, technique: TechniqueData) -> void:
