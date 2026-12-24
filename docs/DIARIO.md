@@ -4534,3 +4534,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
 - **Prove**: gruppi nuovi `quarter_bloom` (13), `quarter_fire` (14), `quarter_flood` (7), `quarter_infested` (10), foto 80-83; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, reazioni, tecniche delle linee, reclutamento, gemme, evocazioni e una partita automatica normale.
 - Aperto: il giudizio di Davide (il fuoco regala troppo? dà fastidio? i 200 nemici in più della ginestra valgono i fiori?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 8 (D8): Palude di miasmi e Pietra con l'occhio
+
+- Chiesto da Davide ("Comincia gli ostacoli"). Gli ultimi due ostacoli del progetto approvato: ora ogni partita li ha tutti e quattro, più uno doppio.
+- Palude: l'Acqua la lava (l'acqua ferisce i nemici), l'Aria spazza i miasmi (nemici che picchiano più piano, telecamera più lontana). Pietra con l'occhio: il Fulmine la sovraccarica (ogni 5 secondi una scossa attraversa l'arena), la Corruzione le fa cambiare padrone (uno sguardo che va e viene e toglie le forze). In tutti e due i casi -25% di vita ai nemici, come gli altri.
+- **Misurato** con la partita automatica (prima roccaforte, otto codici): 87 s senza ostacolo, 74 con l'acqua, 76 con la scossa, 91 con lo sguardo, 92 con l'aria. Tabella in `docs/PIANO_OSTACOLI.md`, sezione 10.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d8.md`.
+- **Prove**: gruppo `obstacles` a 44 controlli, foto 84-89, `--obstacle-kind=0..3` nella partita automatica; rilanciati tutti i gruppi della brughiera e la squadra offerta.
+- Aperto: il giudizio di Davide (aria e sguardo valgono gli altri due?). Poi i passaggi "Vai tu!" o un altro pezzo della prova 3.

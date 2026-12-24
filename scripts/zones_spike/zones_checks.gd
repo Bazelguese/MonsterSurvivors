@@ -11,7 +11,7 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..83 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 36, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -107,16 +107,18 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
-	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56))
+	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84))
 	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
-	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and _part >= 50 and _part < 56)
+	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84))
+	if _only == "shots" and _draw.with_obstacles:
+		_draw.config.obstacle_kinds = [_draw.config.obstacle_kinds[_shot_kind()]]
 	_draw.with_errands = _only in ["errands", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
-	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80)
+	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80 and _part < 84)
 	if _draw.with_quarter:
 		_draw.only_area = 3
 		_draw.only_quarter = _part - 80 if _only == "shots" else ["quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested"].find(_only)
 		_draw.with_errands = _only == "quarter_infested" or _part == 83
-	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56))
+	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56 and _part < 84))
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
 	if _only == "shots" and _part >= 61:
 		RenderingServer.render_loop_enabled = false
@@ -4118,6 +4120,7 @@ func _obstacle_draw_checks() -> void:
 	var wrong: int = 0
 	var fair: int = 0
 	var uneven: int = 0
+	var easy: int = 0
 	for n: int in 80:
 		var code: String = "OST%03d" % n
 		var squad: Array[MonsterData] = []
@@ -4125,15 +4128,18 @@ func _obstacle_draw_checks() -> void:
 			squad.append(($Main/SquadSelect as SquadSelect).roster.monsters[(n * 3 + k * (1 + n % 2)) % 8])
 		var drawn: ZonesConfig = _draw.draw(code, squad)
 		var kinds: Array = drawn.strongholds.map(func(place: StrongholdData) -> int: return place.obstacle.kind)
-		uneven += 0 if kinds.count(0) in [2, 3] else 1
+		var amounts: Array = range(4).map(func(kind: int) -> int: return kinds.count(kind))
+		uneven += 0 if amounts.min() == 1 and amounts.max() == 2 else 1
 		var opens: Callable = func(place: StrongholdData) -> bool: return squad.any(place.obstacle.opens_to)
 		if drawn.strongholds.any(opens) and not drawn.strongholds.slice(0, 2).any(opens):
 			fair += 1
+		easy += 1 if drawn.strongholds.all(opens) else 0
 		# Quanti per tipo non dipendono dalla squadra.
 		if _draw._obstacles(code, 5, []).count(_config.obstacle_kinds[0]) != kinds.count(0):
 			wrong += 1
 	_draw.only_places = all
-	_check("cinque ostacoli: tre di un tipo e due dell'altro", uneven == 0, str(uneven))
+	_check("cinque ostacoli: tutti e quattro i tipi, e uno doppio", uneven == 0, str(uneven))
+	_check("con tre mostri ce n'è sempre almeno uno che non si sa rompere", easy == 0, str(easy))
 	_check("se la squadra ne sa rompere uno, è fra le due roccaforti più vicine", fair == 0, str(fair))
 	_check("quanti per tipo lo dice solo il codice", wrong == 0, str(wrong))
 	var kinds_now: Array = _config.strongholds.map(func(place: StrongholdData) -> int: return place.obstacle.kind)
@@ -4229,7 +4235,7 @@ func _lives(band: int) -> Dictionary[int, float]:
 	return found
 
 
-# I quattro terreni, uno alla volta, su un gruppo fermo nella terza roccaforte.
+# Gli otto terreni, uno alla volta, su un gruppo fermo nella terza roccaforte.
 func _obstacle_ground_checks() -> void:
 	var place: StrongholdData = _config.strongholds[2]
 	await _put(place.center + Vector2(-60.0, 40.0))
@@ -4246,16 +4252,28 @@ func _obstacle_ground_checks() -> void:
 			for i: int in mine:
 				_horde._pos[i] = place.center + Vector2.from_angle(i) * 4.0
 			_horde._grounds[2] = ground
+			_horde._gazes[2] = _config.strongholds[2].obstacle_at().angle_to_point(place.center) + 0.3  # di lato: ne prende solo una parte
 			_horde._tread_left = 0.0
 			await _frames(3)
 			var burning: int = 0
 			var slowed: int = 0
 			var hurt: int = 0
 			var unbalanced: int = 0
+			var weak: int = 0
+			var seen: int = 0
 			for i: int in mine:
 				burning += 1 if _horde._status[i] & Horde.STATUS_BURN != 0 else 0
 				slowed += 1 if _horde._slow_left[i] > 0.0 else 0
 				unbalanced += 1 if _horde._status[i] & Horde.STATUS_UNBALANCED != 0 else 0
+				weak += 1 if _horde._status[i] & Horde.STATUS_WEAKENED != 0 and is_equal_approx(_horde._weaken_factor[i], 1.0 - ground.weaken) else 0
+				seen += 1 if absf(angle_difference(_config.strongholds[2].obstacle_at().angle_to_point(_horde._pos[i]), _horde._gazes[2])) < ground.gaze_width else 0
+			if ground.shock_every > 0.0:
+				var far: float = _config.strongholds[2].obstacle_at().distance_to(place.center)
+				_horde.on_shock_moved(2, far - 1.5, far + 1.5)
+				for i: int in mine:
+					var gap: float = absf(_horde._pos[i].distance_to(_config.strongholds[2].obstacle_at()) - far)
+					seen += 1 if gap < 1.5 and _horde._stun_left[i] > 0.0 else 0
+					seen -= 100 if gap > 1.6 and _horde._stun_left[i] > 0.0 else 0
 			await _frames(120)
 			for i: int in _horde._count:
 				hurt += 1 if _horde._band[i] == 2 and _horde._hp[i] < _horde.enemy_types[_horde._type[i]].max_hp else 0
@@ -4265,7 +4283,11 @@ func _obstacle_ground_checks() -> void:
 				ZonesGroundData.Pattern.THORNS: good = good and slowed == mine.size() and hurt > 0
 				ZonesGroundData.Pattern.RUBBLE: good = good and slowed == mine.size() and unbalanced == mine.size() and hurt == 0
 				ZonesGroundData.Pattern.SHARDS: good = good and slowed == 0 and burning == 0
-			_check("%s: %s" % [ground.display_name, ground.sentence.to_lower()], good, "%d: scottati %d, lenti %d, sbilanciati %d, feriti %d" % [mine.size(), burning, slowed, unbalanced, hurt])
+				ZonesGroundData.Pattern.WATER: good = good and slowed == 0 and weak == 0 and hurt > 0
+				ZonesGroundData.Pattern.WIND: good = good and weak == mine.size() and slowed == 0 and hurt == 0
+				ZonesGroundData.Pattern.CHARGED: good = good and seen > 0 and hurt > 0 and slowed == 0
+				ZonesGroundData.Pattern.GAZE: good = good and seen > 0 and seen < mine.size() and absi(weak - seen) <= 1 and weak == slowed  # uno può essere sull'orlo
+			_check("%s: %s" % [ground.display_name, ground.sentence.to_lower()], good, "%d: scottati %d, lenti %d, sbilanciati %d, deboli %d, presi %d, feriti %d" % [mine.size(), burning, slowed, unbalanced, weak, seen, hurt])
 	_horde._grounds.clear()
 	var hp: int = _tamer.hp
 	var life: PackedFloat32Array = _health._life.duplicate()
@@ -4277,6 +4299,55 @@ func _obstacle_ground_checks() -> void:
 		await _frames(1)
 	_check("al domatore e ai mostri il terreno non fa niente", _tamer.hp == hp and _health._life == life)
 	_horde._grounds.clear()
+	await _moving_ground_checks()
+
+
+# La scossa che riparte ogni tanto, lo sguardo che spazia, e la telecamera nell'aria pulita.
+func _moving_ground_checks() -> void:
+	var place: StrongholdData = _config.strongholds[2]
+	var kept: ZonesObstacleData = place.obstacle
+	var site: ZonesObstacles.Site = _obstacles._sites[2]
+	var shocks: Array[Vector2] = []
+	var gazes: Array[float] = []
+	var views: Array[float] = []
+	_obstacles.shock_moved.connect(func(_index: int, from: float, to: float) -> void: shocks.append(Vector2(from, to)))
+	_obstacles.gaze_moved.connect(func(_index: int, angle: float) -> void: gazes.append(angle))
+	_obstacles.view_opened.connect(func(multiplier: float) -> void: views.append(multiplier))
+	place.obstacle = _config.obstacle_kinds[3]
+	_obstacles.debug_break(2, 0)
+	var starts: int = 0
+	var gap: float = 0.0
+	for n: int in 620:
+		shocks.clear()
+		await _frames(1)
+		for step: Vector2 in shocks:
+			starts += 1 if step.x == 0.0 else 0
+			gap = maxf(gap, step.y - step.x)
+	_check("la scossa parte ogni 5 secondi e non salta nessuno", starts == 2 and gap < 0.5 and gazes.is_empty(), "%d in 10 secondi, passo %.2f" % [starts, gap])
+	site.state = ZonesObstacles.State.STANDING
+	site.age = 0.0
+	site.shock = 0.0
+	_obstacles.debug_break(2, 1)
+	await _frames(560)
+	var mid: float = place.obstacle_at().angle_to_point(place.center)
+	var sides: Array = gazes.map(func(angle: float) -> float: return angle_difference(mid, angle))
+	_check("lo sguardo va e viene su tutta l'arena", sides.min() < -1.25 and sides.max() > 1.25, "da %.2f a %.2f" % [sides.min(), sides.max()])
+	place.obstacle = _config.obstacle_kinds[2]
+	site.state = ZonesObstacles.State.STANDING
+	site.age = 0.0
+	views.clear()
+	_obstacles.debug_break(2, 1)
+	await _put(place.center)
+	await _frames(20)
+	await _put(place.center + Vector2(60.0, 0.0))
+	await _frames(20)
+	_check("nell'aria pulita si guarda da più lontano, fuori come sempre", views == [_config.obstacle_kinds[2].grounds[1].view, 1.0] and _rig._opened == 1.0, str(views))
+	_horde._grounds.clear()
+	_horde._gazes.clear()
+	place.obstacle = kept
+	site.state = ZonesObstacles.State.STANDING
+	site.by = -1
+	site.pair_left = 0.0
 
 
 # Chi sta in riserva: esce, rompe, torna. Chi è a terra no.
@@ -4324,13 +4395,14 @@ func _obstacle_reserve_checks() -> void:
 
 
 # 50-52: rovi alla Fonte o dove capita coi luoghi di prima; 53-55 coi nuovi. Prima, dopo coi due elementi.
+# 50-55 Rovi e Rupe (C8), 84-89 Palude e Occhio (D8).
+func _shot_kind() -> int:
+	return (_part - 50) % 2 if _part < 84 else 2 + ((_part - 84) / 2 if _part < 88 else _part - 88)
+
+
 func _obstacle_shots() -> void:
 	_disarm()
-	var kind: int = (_part - 50) % 2
-	var k: int = 0
-	for n: int in _config.strongholds.size():
-		if _config.strongholds[n].obstacle.kind == kind:
-			k = n
+	var k: int = 2
 	var place: StrongholdData = _config.strongholds[k]
 	var at: Vector2 = place.obstacle_at()
 	var way: Vector2 = place.center.direction_to(at)
@@ -4338,7 +4410,7 @@ func _obstacle_shots() -> void:
 	await _put(at - way * 8.5)
 	_look(way)
 	await _frames(150)
-	if _part >= 54:
+	if _part in [54, 55, 88, 89]:
 		# La schermata del Focus e la mappa grande.
 		await _key(KEY_M)
 		await _still("ostacolo_%d_mappa" % _part)
@@ -4353,11 +4425,25 @@ func _obstacle_shots() -> void:
 		await _still("ostacolo_%d_aiuto" % _part)
 		return
 	await _still("ostacolo_%d_1_prima" % _part)
-	_obstacles.debug_break(k, 0 if _part < 52 else 1)
-	await _frames(25)
-	await _still("ostacolo_%d_2_onda" % _part)
+	if _part >= 84:
+		await _put(at + way * 3.6)
+		await _frames(90)
+		await _still("ostacolo_%d_vicino" % _part)
+		_obstacles.debug_break(k, _part % 2)
+		await _frames(150)
+		await _still("ostacolo_%d_vicino_rotto" % _part)
+		await _put(at - way * 8.5)
+		await _frames(60)
+	else:
+		_obstacles.debug_break(k, 0 if _part < 52 else 1)
+		await _frames(25)
+		await _still("ostacolo_%d_2_onda" % _part)
 	await _frames(150)
 	await _still("ostacolo_%d_3_dopo" % _part)
+	if _part == 86:
+		while _obstacles._sites[k].shock < 9.0:
+			await _frames(1)
+		await _still("ostacolo_%d_scossa" % _part)
 	await _put(place.center)
 	_look(Vector2.UP)
 	await _frames(60)
@@ -4793,6 +4879,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 84:
+		await _obstacle_shots()
+		return
 	if _part >= 80:
 		await _quarter_shots()
 		return

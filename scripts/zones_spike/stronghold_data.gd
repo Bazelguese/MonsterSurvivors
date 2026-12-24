@@ -49,7 +49,7 @@ func depth(at: Vector2) -> float:
 
 ## Dove sta il suo ostacolo.
 func obstacle_at() -> Vector2:
-	return center + obstacle_spots[obstacle.kind]
+	return center + obstacle_spots[obstacle.kind % obstacle_spots.size()]
 
 
 ## Il punto del bordo da quella parte (radianti), rispetto al centro.

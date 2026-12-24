@@ -66,6 +66,7 @@ var _pools: Array[Vector4] = []
 var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _spread: Dictionary[int, float] = {}
 var _walker: Vector2 = Vector2.ZERO
+var _shown_arena: int = -1  # l'arena cambiata che si disegna
 var _told_at: Vector2 = Vector2.INF
 ## I pezzi delle costruzioni, di lato 1.
 var block: BoxMesh = BoxMesh.new()
@@ -171,6 +172,18 @@ static func grown(reach: float, delta: float) -> float:
 func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
 	_grounds[index] = ground
 	_spread[index] = 0.01
+
+
+## Da ZonesObstacles: fin dove è arrivata la scossa, e da che parte guarda lo sguardo. Si
+## vedono solo nell'arena disegnata adesso.
+func on_shock_moved(index: int, _from: float, to: float) -> void:
+	if index == _shown_arena:
+		ground_material.set_shader_parameter(&"arena_shock", to)
+
+
+func on_gaze_moved(index: int, angle: float) -> void:
+	if index == _shown_arena:
+		ground_material.set_shader_parameter(&"arena_gaze", Vector2(angle, _grounds[index].gaze_width))
 
 
 ## Quanto è cambiata l'arena di una roccaforte: fin dove è arrivata l'onda (per le prove).
@@ -311,6 +324,10 @@ func _tell_ground() -> void:
 			best = k
 	if best < 0:
 		return
+	if best != _shown_arena:
+		_shown_arena = best
+		ground_material.set_shader_parameter(&"arena_shock", 0.0)
+		ground_material.set_shader_parameter(&"arena_gaze", Vector2.ZERO)
 	var place: StrongholdData = config.strongholds[best]
 	var from: Vector2 = place.obstacle_at()
 	for material: ShaderMaterial in [ground_material, plant_material]:

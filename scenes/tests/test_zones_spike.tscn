@@ -48,6 +48,8 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm.gd" id="s_storm"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm_view.gd" id="s_storm_view"]
 [ext_resource type="Shader" path="res://shaders/moor_rain.gdshader" id="rain_shader"]
+[ext_resource type="Shader" path="res://shaders/moor_miasma.gdshader" id="mist_shader"]
+[ext_resource type="Shader" path="res://shaders/moor_eye.gdshader" id="eye_shader"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter.gd" id="s_quarter"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="fire"]
 [ext_resource type="Resource" path="res://data/sounds/attack_fire.tres" id="burn"]
@@ -285,6 +287,8 @@ script = ExtResource("s_obstacle_view")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 body_material = ExtResource("obstacle")
+mist_shader = ExtResource("mist_shader")
+eye_shader = ExtResource("eye_shader")
 light_material = ExtResource("prize")
 rock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])
 shard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])
@@ -946,8 +950,15 @@ terrain = ExtResource("moor")
 [connection signal="map_toggled" from="ZonesHud" to="ZonesObstacleHud" method="on_map_toggled"]
 [connection signal="ground_changed" from="ZonesObstacles" to="Horde" method="on_ground_changed"]
 [connection signal="ground_healed" from="ZonesObstacles" to="Horde" method="on_ground_healed"]
+[connection signal="shock_moved" from="ZonesObstacles" to="Horde" method="on_shock_moved"]
+[connection signal="gaze_moved" from="ZonesObstacles" to="Horde" method="on_gaze_moved"]
 [connection signal="ground_changed" from="ZonesObstacles" to="Moor" method="on_ground_changed"]
+[connection signal="shock_moved" from="ZonesObstacles" to="Moor" method="on_shock_moved"]
+[connection signal="gaze_moved" from="ZonesObstacles" to="Moor" method="on_gaze_moved"]
+[connection signal="view_opened" from="ZonesObstacles" to="CameraRig" method="on_opened_changed"]
 [connection signal="ground_changed" from="ZonesObstacles" to="ZonesObstacleView" method="on_ground_changed"]
+[connection signal="gaze_moved" from="ZonesObstacles" to="ZonesObstacleView" method="on_gaze_moved"]
+[connection signal="position_changed" from="Tamer" to="ZonesObstacleView" method="on_tamer_position_changed"]
 [connection signal="ground_changed" from="ZonesObstacles" to="ZonesHud" method="on_ground_changed"]
 [connection signal="ground_healed" from="ZonesObstacles" to="ZonesHud" method="on_ground_healed"]
 [connection signal="news_changed" from="ZonesHud" to="ZonesObstacleHud" method="on_news_changed"]

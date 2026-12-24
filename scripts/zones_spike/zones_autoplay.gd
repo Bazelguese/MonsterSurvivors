@@ -15,7 +15,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## Con --obstacles rompe gli ostacoli mirando, se può. Per misurare quanto si accorcia una
 ## battaglia: --break rompe ogni ostacolo appena entra (il primo elemento; --break=1 il secondo),
 ## --no-obstacles li toglie (senza, un colpo di passaggio può romperli), --life-lost=X prova
-## un'altra parte di vita tolta e --freed=N chiude dopo N roccaforti libere.
+## un'altra parte di vita tolta, --obstacle-kind=0..3 mette solo quel tipo (ZonesObstacleData.Kind)
+## e --freed=N chiude dopo N roccaforti libere.
 ## Con --offers la squadra è quella offerta: il primo di --squad, poi sempre a caso.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
@@ -153,6 +154,9 @@ func _ready() -> void:
 		elif arg.begins_with("--life-lost="):
 			for kind: ZonesObstacleData in _war.config.obstacle_kinds:
 				kind.life_lost = arg.trim_prefix("--life-lost=").to_float()
+		elif arg.begins_with("--obstacle-kind="):
+			var draw: ZonesDraw = $Main/ZonesDraw
+			draw.config.obstacle_kinds = [draw.config.obstacle_kinds[arg.trim_prefix("--obstacle-kind=").to_int()]]
 		elif arg.begins_with("--freed="):
 			_freed_goal = arg.trim_prefix("--freed=").to_int()
 		elif arg == "--obstacles":

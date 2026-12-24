@@ -134,6 +134,7 @@ var _at_war: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
 # Chi ci è già entrato una volta; quanto manca al prossimo passo.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
+var _gazes: Dictionary[int, float] = {}  # da che parte guarda l'occhio, per roccaforte
 var _weaker: Dictionary[int, float] = {}
 var _trod: PackedByteArray = PackedByteArray()
 var _tread_left: float = 0.0
@@ -642,9 +643,39 @@ func on_ground_changed(index: int, ground: ZonesGroundData, life_lost: float) ->
 			_flash_left[i] = _flash_seconds
 
 
+## Da ZonesObstacles: la scossa corre sull'arena e ferma per un attimo chi la incontra.
+func on_shock_moved(index: int, from: float, to: float) -> void:
+	var ground: ZonesGroundData = _grounds.get(index)
+	if ground == null or to <= from:
+		return
+	var place: StrongholdData = zones.strongholds[index]
+	var at: Vector2 = place.obstacle_at()
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	_hit_cause = KILL_OVER_TIME
+	for i: int in _count:
+		if _band[i] != index or _hp[i] <= 0.0 or _elite_id[i] >= 0:
+			continue
+		var far: float = _pos[i].distance_to(at)
+		if far < from or far >= to or place.depth(_pos[i]) > 0.0:
+			continue
+		_apply_statuses(i, 0.0, 0.0, ground.shock_stun)
+		_hp[i] -= ground.shock_damage
+		_flash_left[i] = _flash_seconds
+		if _hp[i] <= 0.0:
+			_count_kill(i)
+	_hit_cause = KILL_HIT
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+## Da ZonesObstacles: da che parte guarda l'occhio.
+func on_gaze_moved(index: int, angle: float) -> void:
+	_gazes[index] = angle
+
+
 ## La roccaforte è libera: la terra torna sana.
 func on_ground_healed(index: int) -> void:
 	_grounds.erase(index)
+	_gazes.erase(index)
 	_weaker.erase(index)
 
 
@@ -674,8 +705,19 @@ func _tread(sim_delta: float) -> void:
 				_unbalance_left[i] = maxf(_unbalance_left[i], ground.unbalance_seconds) if _status[i] & STATUS_UNBALANCED != 0 else ground.unbalance_seconds
 				_status[i] |= STATUS_UNBALANCED
 				_write_look(i)
+		if ground.gaze_width > 0.0 and (not _gazes.has(_band[i]) or absf(angle_difference(zones.strongholds[_band[i]].obstacle_at().angle_to_point(_pos[i]), _gazes[_band[i]])) > ground.gaze_width):
+			continue
 		if ground.slow > 0.0:
-			_apply_statuses(i, ground.slow, step * 1.5, 0.0)
+			_apply_statuses(i, ground.slow, ground.lasts, 0.0)
+		if ground.weaken > 0.0:
+			if _status[i] & STATUS_WEAKENED != 0:
+				_weaken_factor[i] = minf(_weaken_factor[i], 1.0 - ground.weaken)
+				_weaken_left[i] = maxf(_weaken_left[i], ground.lasts)
+			else:
+				_weaken_factor[i] = 1.0 - ground.weaken
+				_weaken_left[i] = ground.lasts
+				_status[i] |= STATUS_WEAKENED
+				_write_look(i)
 		if ground.sting > 0.0 and _freeze_left[i] <= 0.0 and (not ground.stings_runners_only or _vel[i].length_squared() > 0.25):
 			_hp[i] -= ground.sting * step
 			if _hp[i] <= 0.0:

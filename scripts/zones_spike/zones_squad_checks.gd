@@ -93,7 +93,7 @@ func _choose() -> void:
 	var tamer_class: ClassData = _select.roster.classes[_class]
 	_check("si parte dal primo mostro", _select.header().shown_title().to_lower() == "il primo mostro", _select.header().shown_title())
 	var note: String = ZonesObstacleData.note_for(_select._keys, _select.roster.monsters[_select._looked()])
-	_check("il poster dice quale ostacolo rompe, e quanti ce ne sono", _select._keys.size() == 4 and note.begins_with("Rompe") and _select._poster.shown_detail().begins_with(note), note)
+	_check("il poster dice quale ostacolo rompe, e quanti ce ne sono", _select._keys.size() == 8 and note.begins_with("Rompe") and _select._poster.shown_detail().begins_with(note), note)
 	await _shot("primo")
 	await _key(CLASS_KEYS[_class])
 	await _key(KEY_1)
@@ -227,6 +227,7 @@ func _places() -> void:
 		_check("tre e tre", _reserve._field.size() == 3 and _reserve._reserve.size() == 3)
 		await _frames(30)
 		await _shot("tre_e_tre")
+	($Main/ZonesObstacles as ZonesObstacles).on_stronghold_freed(2)
 	_prizes.on_guardian_settled(2)
 	await _stand(_prizes.spot(2))
 	await _key(KEY_E)
@@ -235,7 +236,9 @@ func _places() -> void:
 	_check("il gioco va avanti", $Main/TimeSystem.sim_speed == 1.0 and _reserve._field_places + _reserve._places == 6)
 
 
+# Come in partita: libera la roccaforte, l'ostacolo sparisce (se no E sarebbe per lui).
 func _open_prize(index: int) -> void:
+	($Main/ZonesObstacles as ZonesObstacles).on_stronghold_freed(index)
 	_prizes.on_guardian_settled(index)
 	await _stand(_prizes.spot(index))
 	await _key(KEY_E)
