@@ -4363,3 +4363,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Partite automatiche** (tre, una per classe, squadra offerta e patti accesi): nessun errore, tre roccaforti libere in ognuna (l'ultima fra 4:51 e 6:24). Il posto in più è stato preso dallo Stratega (a 1:22, da lì in 4 in campo) e dal Cacciatore (a 3:34); con lo Specialista non è uscito fra le prime tre roccaforti. Nessuna delle tre è arrivata al duello: la strada fino al duello la prova solo il viaggio (`--only=trip`).
 - **Prove**: `test_zones_squad` nuova (28, 29 e 27 controlli con le tre classi, più le foto); rilanciati tutti i gruppi della brughiera, il viaggio, riserva, patto, scelta della squadra, classi e le prove del duello che usano questi numeri.
 - Aperto: il giudizio di Davide; i bonus nuovi delle tre classi (ci pensa lui, poi Claude porta proposte); gli fps sul suo PC.
+
+## 2026-12-24 — La brughiera, prova 2, pezzo 8 (C8): gli ostacoli Rovi e Rupe
+
+- Chiesto da Davide ("Unisci e continua"); il progetto era già approvato ("Sì, così reggono"). Ogni roccaforte ha dentro un ostacolo: Rovi (Fuoco o Natura) o Rupe (Terra o Metallo). Lo rompe la mossa giusta nel Focus, oppure E da vicino con un mostro della riserva. L'arena cambia aspetto e i nemici normali perdono il 25% di vita. Con tutti e due gli elementi entro 8 secondi scatta la loro reazione.
+- Si legge cosa serve: sopra l'ostacolo, sulla mappa grande, nella scelta della squadra, nelle offerte e nel patto.
+- **Misurato: il 25% si sente poco.** Dodici coppie di partite automatiche: 69 secondi senza ostacolo, 68 con l'ostacolo rotto subito. Col 40% 67 contro 61, col 50% 67 contro 59 (otto coppie). Tabella in `docs/PIANO_OSTACOLI.md`, sezione 9. **Deciso da Davide, viste le misure: resta il 25%.**
+- Scelte di Claude, da confermare: tre ostacoli di un tipo e due dell'altro; gli 8 secondi della coppia; chi è a terra non rompe niente (stessa sezione).
+- **Prove**: gruppo nuovo `obstacles` (36) e foto 50-55; rilanciati tutti i gruppi della brughiera, il viaggio, squadra offerta (30, 31, 29), patto (31) e scelta della squadra (25).
+- Aperto: il giudizio di Davide; gli fps sul suo PC. Poi gli altri eventi.

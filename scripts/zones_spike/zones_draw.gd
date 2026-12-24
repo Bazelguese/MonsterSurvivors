@@ -7,6 +7,8 @@ extends Node
 
 ## Prima della squadra: il codice della prossima partita, per le creature offerte.
 signal code_drawn(code: String)
+## Sempre prima della squadra: cosa rompe ogni elemento, e quanti ce ne saranno sulla mappa.
+signal keys_drawn(notes: Dictionary[TypeData, String])
 signal run_drawn(drawn: ZonesConfig)
 ## Subito dopo: dove comincia il domatore.
 signal start_drawn(at: Vector2)
@@ -23,6 +25,7 @@ signal start_drawn(at: Vector2)
 @export var with_errands: bool = true
 @export var with_relics: bool = true
 @export var with_events: bool = true
+@export var with_obstacles: bool = true
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -45,6 +48,8 @@ func _ready() -> void:
 			code = arg.trim_prefix("--code=")
 	_next = _called()
 	code_drawn.emit(_next)
+	if with_obstacles:
+		keys_drawn.emit(ZonesObstacleData.notes(_obstacles(_next, mini(config.armies.size(), config.places.size()), [])))
 
 
 func on_class_chosen(tamer_class: ClassData) -> void:
@@ -115,6 +120,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	taken.sort_custom(func(a: StrongholdData, b: StrongholdData) -> bool: return drawn.start.distance_to(a.center) < drawn.start.distance_to(b.center))
 	_be_fair(guardians, monsters, rng, taken.size())
 	var prizes: Array[ZonesPrizeData] = _prizes(called, taken.size())
+	var obstacles: Array[ZonesObstacleData] = _obstacles(called, taken.size(), monsters)
 	var places: Array[StrongholdData] = []
 	for k: int in taken.size():
 		var place: StrongholdData = taken[k].duplicate()
@@ -123,6 +129,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		place.guardian = guardians[k]
 		place.element = guardians[k].types[0]
 		place.prize = prizes[k % prizes.size()]
+		place.obstacle = obstacles[k] if with_obstacles else null
 		places.append(place)
 	drawn.strongholds = places
 	drawn.errands = _errands(drawn, guardians) if with_errands else ([] as Array[ZonesErrandData])
@@ -147,6 +154,30 @@ func _prizes(called: String, count: int) -> Array[ZonesPrizeData]:
 	found.append_array(others)
 	found.resize(mini(count, found.size()))
 	_shuffle(found, rng)
+	return found
+
+
+# Gli ostacoli, uno per roccaforte: tutti i tipi, poi si ricomincia. Quanti di ogni tipo lo
+# dice solo il codice (si legge prima di fare la squadra); se la squadra ne sa rompere uno,
+# una delle due roccaforti più vicine (le prime) ce l'ha.
+func _obstacles(called: String, count: int, monsters: Array[MonsterData]) -> Array[ZonesObstacleData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (called + " ostacoli").hash()
+	var kinds: Array[ZonesObstacleData] = config.obstacle_kinds.duplicate()
+	_shuffle(kinds, rng)
+	var found: Array[ZonesObstacleData] = []
+	for k: int in count:
+		found.append(kinds[k % kinds.size()])
+	_shuffle(found, rng)
+	var open: Callable = func(obstacle: ZonesObstacleData) -> bool: return monsters.any(obstacle.opens_to)
+	if count > 2 and not open.call(found[0]) and not open.call(found[1]):
+		for k: int in range(2, count):
+			if open.call(found[k]):
+				var here: int = rng.randi() % 2
+				var kept: ZonesObstacleData = found[here]
+				found[here] = found[k]
+				found[k] = kept
+				break
 	return found
 
 

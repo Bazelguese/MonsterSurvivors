@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 [ext_resource type="Resource" path="res://data/zones_spike/stones.tres" id="p0"]
@@ -52,6 +53,8 @@
 [ext_resource type="Resource" path="res://data/zones_spike/event_rally.tres" id="v0"]
 [ext_resource type="Resource" path="res://data/zones_spike/event_hunt.tres" id="v1"]
 [ext_resource type="Resource" path="res://data/zones_spike/event_charge.tres" id="v2"]
+[ext_resource type="Resource" path="res://data/zones_spike/obstacle_brambles.tres" id="o0"]
+[ext_resource type="Resource" path="res://data/zones_spike/obstacle_cliff.tres" id="o1"]
 
 [resource]
 script = ExtResource("1")
@@ -69,3 +72,4 @@ errand_spots = PackedVector2Array(197.5, -70.6, -6.2, -123.7, -114.4, -164.2, -7
 pack_bite = ExtResource("bite")
 event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2")])
 plains = PackedVector2Array(12, -78, -72, 24, 108, 30, -6, 84, -72, 144, -66, -192, 120, 192, 72, 132, -48, -84, 72, -24, -132, 30, 102, -150, -192, 156, 54, 72, -114, 192, 192, 192, -192, -114)
+obstacle_kinds = Array[ExtResource("8")]([ExtResource("o0"), ExtResource("o1")])

@@ -33,6 +33,25 @@ vec2 freed(vec2 p) {
 	}
 	return most;
 }
+// L'arena cambiata più vicina (un ostacolo rotto): centro, mezza lunghezza e mezza larghezza;
+// quanto è girata; da dove parte l'onda e fin dove è arrivata; i colori della terra nuova.
+uniform vec4 arena_shape = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float arena_turn = 0.0;
+uniform vec3 arena_wave = vec3(0.0);
+uniform vec3 arena_dark : source_color;
+uniform vec3 arena_light : source_color;
+uniform vec3 arena_glow : source_color;
+// Quanto qui la terra è cambiata (0-1), e la cresta dell'onda.
+vec2 changed(vec2 p) {
+	if (arena_wave.z <= 0.0) { return vec2(0.0); }
+	vec2 q = p - arena_shape.xy;
+	q = vec2(q.x * cos(arena_turn) + q.y * sin(arena_turn), q.y * cos(arena_turn) - q.x * sin(arena_turn));
+	float ragged = (vnoise(p * 0.8) - 0.5) * 2.4;
+	float edge = (length(q / arena_shape.zw) - 1.0) * min(arena_shape.z, arena_shape.w) + ragged + 0.6;
+	float d = distance(p, arena_wave.xy) + ragged - arena_wave.z;
+	float inside = smoothstep(0.5, -0.5, edge);
+	return vec2(inside * smoothstep(0.8, -0.8, d), inside * smoothstep(1.4, 0.0, abs(d)));
+}
 // Quanto manca al bordo del sentiero più vicino e del prato battuto più vicino
 // (sotto zero = dentro). I sentieri serpeggiano.
 vec2 trodden(vec2 p) {

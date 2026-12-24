@@ -12,6 +12,10 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
 ## Con --events va anche agli eventi (senza, ci sono lo stesso ma li lascia stare);
 ## --event-every=S li fa arrivare dopo S, 2S e 3S secondi invece che a 5, 10 e 15 minuti.
+## Con --obstacles rompe gli ostacoli mirando, se può. Per misurare quanto si accorcia una
+## battaglia: --break rompe ogni ostacolo appena entra (il primo elemento; --break=1 il secondo),
+## --no-obstacles li toglie (senza, un colpo di passaggio può romperli), --life-lost=X prova
+## un'altra parte di vita tolta e --freed=N chiude dopo N roccaforti libere.
 ## Con --offers la squadra è quella offerta: il primo di --squad, poi sempre a caso.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
@@ -25,6 +29,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _events: ZonesEvents = $Main/ZonesEvents
+@onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -78,6 +83,9 @@ var _errand: int = -1
 var _errand_from: Dictionary[int, float] = {}
 var _errands_done: int = 0
 var _last_errand: float = 0.0
+var _break: int = -1
+var _freed_goal: int = 99
+var _with_obstacles: bool = false
 var _with_events: bool = false
 var _event_every: float = -1.0
 var _event_count: int = 0
@@ -109,6 +117,17 @@ func _ready() -> void:
 			_lair_after = 0
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
+		elif arg == "--break" or arg.begins_with("--break="):
+			_break = arg.trim_prefix("--break").trim_prefix("=").to_int()
+		elif arg == "--no-obstacles":
+			($Main/ZonesDraw as ZonesDraw).with_obstacles = false
+		elif arg.begins_with("--life-lost="):
+			for kind: ZonesObstacleData in _war.config.obstacle_kinds:
+				kind.life_lost = arg.trim_prefix("--life-lost=").to_float()
+		elif arg.begins_with("--freed="):
+			_freed_goal = arg.trim_prefix("--freed=").to_int()
+		elif arg == "--obstacles":
+			_with_obstacles = true
 		elif arg == "--errands":
 			_with_errands = true
 		elif arg == "--events":
@@ -127,6 +146,8 @@ func _ready() -> void:
 	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
 	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
 		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
+	_obstacles.ground_changed.connect(func(index: int, ground: ZonesGroundData, _life: float) -> void: _log("OSTACOLO  %s: %s a %.0f s" % [_place(index).display_name, ground.display_name, _run_clock]))
+	_obstacles.pair_struck.connect(func(_at: Vector2, _radius: float, _element: TypeData, _attack: AttackInfo) -> void: _log("OSTACOLO  reazione della coppia"))
 	$Main/ZonesGuard.stronghold_emptied.connect(func(index: int) -> void: _log("%s svuotata: libera a %.0f s" % [_place(index).display_name, _run_clock]))
 	_errands.finished.connect(func(errand: int) -> void:
 		_errands_done += 1
@@ -220,6 +241,11 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 		elif away <= 0.0:
 			goal = center + _place(_target).rim(from.angle() + CIRCLE_STEP) * CIRCLE_SHARE
+			if _wants_obstacle(_target):
+				goal = _place(_target).obstacle_at()
+				goal += goal.direction_to(center) * 5.0
+				if _obstacles.prompt() != "":
+					_tap(KEY_E)
 		elif away > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
@@ -341,6 +367,11 @@ func _next() -> int:
 	return best
 
 
+# Con --obstacles: c'è ancora, e la squadra lo sa rompere.
+func _wants_obstacle(k: int) -> bool:
+	return _with_obstacles and _place(k).obstacle != null and _obstacles.state_of(k) == ZonesObstacles.State.STANDING and _obstacles.keys_of(k) > 0
+
+
 # L'attività dove andare: la più vicina, se è più vicina della prossima roccaforte (-1 = nessuna).
 func _wanted_errand() -> int:
 	if _errand >= 0 and not _errands.is_done(_errand):
@@ -398,6 +429,8 @@ func _on_entered(index: int) -> void:
 		_entered_at[index] = _run_clock
 		_army_at[index] = _war.army(index)
 		_kills_at[index] = _kills
+		if _break >= 0:
+			_obstacles.debug_break(index, _break)
 		_log("dentro %s a %.0f s: %d" % [_place(index).display_name, _run_clock, _war.army(index)])
 
 
@@ -406,6 +439,8 @@ func _on_freed(index: int) -> void:
 	var beaten: int = _kills - int(_kills_at.get(index, _kills))
 	_lines.append("%s: libera a %.0f s, in %.0f s, %d battuti (%.1f al secondo), livelli %s" % [_place(index).display_name, _run_clock, seconds, beaten, beaten / seconds, _monster_level.values()])
 	_log(_lines[-1])
+	if _war.freed_count() >= _freed_goal:
+		get_tree().quit()
 
 
 func _report() -> void:
@@ -422,6 +457,9 @@ func _report() -> void:
 func _aim_screen_point(slot: int) -> Vector2:
 	var paw: Vector2 = _giant.open_paw()
 	if paw == Vector2.INF:
+		if _war._inside >= 0 and _wants_obstacle(_war._inside) and _tamer_pos.distance_to(_place(_war._inside).obstacle_at()) < 12.0:
+			_aim_note = "sull'ostacolo"
+			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _place(_war._inside).obstacle_at())).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
 		if _errand >= 0 and _war.config.errands[_errand].kind >= ZonesErrandData.Kind.VEIN and _tamer_pos.distance_to(_errands.spots()[_errand]) < 12.0:
 			_aim_note = "sull'attività"
 			return get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, _errands.spots()[_errand])).clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)

@@ -41,6 +41,10 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_squad_select.gd" id="s_squad_select"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_offers.gd" id="s_offers"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_offer_screen.gd" id="s_offer_screen"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacles.gd" id="s_obstacles"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_hud.gd" id="s_obstacle_hud"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_view.gd" id="s_obstacle_view"]
+[ext_resource type="Material" path="res://data/zones_spike/moor_obstacle.tres" id="obstacle"]
 [ext_resource type="Resource" path="res://data/config/zones_reserve.tres" id="reserve_numbers"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="squad_numbers"]
@@ -259,6 +263,15 @@ config = ExtResource("zones")
 terrain = ExtResource("moor")
 material = ExtResource("prize")
 
+[node name="ZonesObstacleView" type="Node3D" parent="."]
+script = ExtResource("s_obstacle_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+body_material = ExtResource("obstacle")
+light_material = ExtResource("prize")
+rock_shapes = Array[Mesh]([ExtResource("rock6"), ExtResource("rock2"), ExtResource("rock3")])
+shard_shapes = Array[Mesh]([ExtResource("rock12"), ExtResource("rock9")])
+
 [node name="DuelGate" parent="."]
 back_scene = "res://scenes/tests/test_zones_spike.tscn"
 
@@ -375,6 +388,17 @@ script = ExtResource("s_offer_screen")
 squad_config = ExtResource("squad_numbers")
 links_config = ExtResource("links")
 chart = ExtResource("chart")
+
+[node name="ZonesObstacles" type="Node" parent="."]
+script = ExtResource("s_obstacles")
+config = ExtResource("zones")
+chart = ExtResource("chart")
+break_sound = ExtResource("break")
+
+[node name="ZonesObstacleHud" type="CanvasLayer" parent="."]
+script = ExtResource("s_obstacle_hud")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
 
 [connection signal="class_chosen" from="SquadSelect" to="ZonesDraw" method="on_class_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
@@ -808,5 +832,56 @@ chart = ExtResource("chart")
 [connection signal="places_offered" from="ZonesPrizes" to="ZonesPrizeScreen" method="on_places_offered"]
 [connection signal="place_picked" from="ZonesPrizeScreen" to="ZonesPrizes" method="on_place_picked"]
 [connection signal="place_gifted" from="ZonesPrizes" to="Reserve" method="on_place_gifted"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesObstacleView" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesObstacleHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesObstacles" method="on_run_drawn"]
+[connection signal="keys_drawn" from="ZonesDraw" to="SquadSelect" method="on_keys_changed"]
+[connection signal="keys_drawn" from="ZonesDraw" to="ZonesOfferScreen" method="on_keys_changed"]
+[connection signal="keys_changed" from="ZonesObstacles" to="PactScreen" method="on_keys_changed"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesObstacles" method="on_squad_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="ZonesObstacleHud" method="on_squad_chosen"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesObstacles" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesObstacleView" method="on_sim_speed_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesObstacles" method="on_choosing_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesObstacleHud" method="on_choosing_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesObstacleHud" method="on_focus_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesObstacles" method="on_scene_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesObstacles" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesObstacleHud" method="on_tamer_position_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="ZonesObstacleView" method="on_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="ZonesObstacleView" method="on_turn_changed"]
+[connection signal="techniques_ready" from="Squad" to="ZonesObstacles" method="on_techniques_changed"]
+[connection signal="techniques_changed" from="Squad" to="ZonesObstacles" method="on_techniques_changed"]
+[connection signal="monster_stages_changed" from="Squad" to="ZonesObstacles" method="on_monster_stages_changed"]
+[connection signal="field_changed" from="Reserve" to="ZonesObstacles" method="on_field_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesObstacles" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ZonesObstacles" method="on_monster_revived"]
+[connection signal="prompt_changed" from="PactSystem" to="ZonesObstacles" method="on_pact_prompt_changed"]
+[connection signal="shot_landed" from="TimeSystem" to="ZonesObstacles" method="on_shot_landed"]
+[connection signal="aim_moved" from="AimPreview" to="ZonesObstacles" method="on_aim_moved"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesObstacles" method="on_stronghold_freed"]
+[connection signal="run_ended" from="RunSystem" to="ZonesObstacles" method="on_run_ended"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesObstacles" method="on_boss_requested"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesObstacles" method="on_arena_entered"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesObstacleHud" method="on_arena_entered"]
+[connection signal="map_toggled" from="ZonesHud" to="ZonesObstacleHud" method="on_map_toggled"]
+[connection signal="ground_changed" from="ZonesObstacles" to="Horde" method="on_ground_changed"]
+[connection signal="ground_healed" from="ZonesObstacles" to="Horde" method="on_ground_healed"]
+[connection signal="ground_changed" from="ZonesObstacles" to="Moor" method="on_ground_changed"]
+[connection signal="ground_changed" from="ZonesObstacles" to="ZonesObstacleView" method="on_ground_changed"]
+[connection signal="ground_changed" from="ZonesObstacles" to="ZonesHud" method="on_ground_changed"]
+[connection signal="ground_healed" from="ZonesObstacles" to="ZonesHud" method="on_ground_healed"]
+[connection signal="news_changed" from="ZonesHud" to="ZonesObstacleHud" method="on_news_changed"]
+[connection signal="pair_struck" from="ZonesObstacles" to="Horde" method="on_stone_woken"]
+[connection signal="helper_called" from="ZonesObstacles" to="ZonesObstacleView" method="on_helper_called"]
+[connection signal="states_changed" from="ZonesObstacles" to="ZonesObstacleView" method="on_states_changed"]
+[connection signal="states_changed" from="ZonesObstacles" to="ZonesObstacleHud" method="on_states_changed"]
+[connection signal="states_changed" from="ZonesObstacles" to="ZonesHud" method="on_obstacles_changed"]
+[connection signal="prompt_changed" from="ZonesObstacles" to="ZonesObstacleHud" method="on_prompt_changed"]
+[connection signal="aim_told" from="ZonesObstacles" to="ZonesObstacleHud" method="on_aim_told"]
+[connection signal="told" from="ZonesObstacles" to="ZonesHud" method="on_told"]
+[connection signal="strike_shown" from="ZonesObstacles" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="sound_wanted" from="ZonesObstacles" to="Sounds" method="play"]
+[connection signal="shaken" from="ZonesObstacles" to="CameraRig" method="on_shaken"]
 
 [editable path="Arena"]

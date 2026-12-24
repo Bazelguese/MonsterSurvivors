@@ -91,6 +91,12 @@ var _charging: bool = false
 var _captives: Dictionary[EnemyData, EnemyData] = {}
 # I guardiani usciti a caccia (vero = torna a casa).
 var _hunting: Dictionary[int, bool] = {}
+# Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
+# Chi ci è già entrato una volta; quanto manca al prossimo passo.
+var _grounds: Dictionary[int, ZonesGroundData] = {}
+var _weaker: Dictionary[int, float] = {}
+var _trod: PackedByteArray = PackedByteArray()
+var _tread_left: float = 0.0
 
 
 func _ready() -> void:
@@ -110,6 +116,7 @@ func _ready() -> void:
 	_guided.resize(config.capacity)
 	_guides.resize(config.capacity)
 	_muddy.resize(config.capacity)
+	_trod.resize(config.capacity)
 
 
 ## Da ZonesDraw. Le roccaforti ci sono da subito: una banda può arrivarci prima del domatore.
@@ -136,6 +143,7 @@ func on_band_wanted(band: int, center: Vector2, posts: PackedVector2Array, eleme
 	_spawn_many(posts.size(), -1, element, share, 1.0, stage_two_share)
 	for i: int in range(before, _count):
 		_post[i] = _pos[i] - center
+		_hp[i] *= _weaker.get(band, 1.0)
 		if _fleeing.has(band):
 			_scare(i)
 		elif _charging and band == _host:
@@ -162,6 +170,7 @@ func on_band_merged(from: int, to: int) -> void:
 		if _band[i] == from:
 			_band[i] = to
 			_post[i] += _centers.get(from, Vector2.ZERO) - _centers.get(to, Vector2.ZERO)
+			_hp[i] *= _weaker.get(to, 1.0)
 			if _fleeing.has(from):
 				# Arrivato: torna a combattere come prima.
 				_speed[i] = enemy_types[_type[i]].move_speed
@@ -316,6 +325,7 @@ func _m34_spawn(i: int) -> void:
 	_guided[i] = 0
 	_muddy[i] = 0
 	_counted[i] = 0
+	_trod[i] = 0
 
 
 func _m34_copy(i: int, from: int) -> void:
@@ -327,6 +337,7 @@ func _m34_copy(i: int, from: int) -> void:
 	_guides[i] = _guides[from]
 	_muddy[i] = _muddy[from]
 	_counted[i] = _counted[from]
+	_trod[i] = _trod[from]
 
 
 func _count_kill(i: int) -> void:
@@ -345,6 +356,7 @@ func _count_kill(i: int) -> void:
 func _update_enemies(sim_delta: float) -> void:
 	_guide_bands(sim_delta)
 	_wade()
+	_tread(sim_delta)
 	super(sim_delta)
 	_burst_again(sim_delta)
 	_sow()
@@ -400,6 +412,63 @@ func _guide_bands(sim_delta: float) -> void:
 		_guides[i] = _centers[band] + _post[i]
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+# --- Gli ostacoli rotti -------------------------------------------------------------------
+
+## Da ZonesObstacles: l'arena della roccaforte index è cambiata. I suoi nemici normali perdono
+## subito quella parte di vita, e chi deve ancora arrivare nasce senza.
+func on_ground_changed(index: int, ground: ZonesGroundData, life_lost: float) -> void:
+	_grounds[index] = ground
+	_weaker[index] = 1.0 - life_lost
+	_tread_left = 0.0
+	for i: int in _count:
+		if _band[i] == index and _hp[i] > 0.0:
+			_hp[i] *= 1.0 - life_lost
+			_flash_left[i] = _flash_seconds
+
+
+## La roccaforte è libera: la terra torna sana.
+func on_ground_healed(index: int) -> void:
+	_grounds.erase(index)
+	_weaker.erase(index)
+
+
+# Il terreno nuovo tocca solo i nemici di quella roccaforte che ci stanno sopra, mai gli
+# élite. Chi cade qui conta come battuto dalla squadra. Il rallentamento non conta per gli
+# obiettivi dei mostri: non è merito loro.
+func _tread(sim_delta: float) -> void:
+	if _grounds.is_empty():
+		return
+	_tread_left -= sim_delta
+	if _tread_left > 0.0:
+		return
+	var step: float = zones.ground_every
+	_tread_left += step
+	var slowed: int = _slowed_now
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	_hit_cause = KILL_OVER_TIME
+	for i: int in _count:
+		var ground: ZonesGroundData = _grounds.get(_band[i]) if _band[i] >= 0 else null
+		if ground == null or _hp[i] <= 0.0 or _elite_id[i] >= 0 or zones.strongholds[_band[i]].depth(_pos[i]) > 0.0:
+			continue
+		if _trod[i] == 0:
+			_trod[i] = 1
+			if ground.burn_seconds > 0.0:
+				_apply_burn(i, ground.burn_damage, ground.burn_seconds, false)
+			if ground.unbalance_seconds > 0.0:
+				_unbalance_left[i] = maxf(_unbalance_left[i], ground.unbalance_seconds) if _status[i] & STATUS_UNBALANCED != 0 else ground.unbalance_seconds
+				_status[i] |= STATUS_UNBALANCED
+				_write_look(i)
+		if ground.slow > 0.0:
+			_apply_statuses(i, ground.slow, step * 1.5, 0.0)
+		if ground.sting > 0.0 and _freeze_left[i] <= 0.0 and (not ground.stings_runners_only or _vel[i].length_squared() > 0.25):
+			_hp[i] -= ground.sting * step
+			if _hp[i] <= 0.0:
+				_count_kill(i)
+	_hit_cause = KILL_HIT
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	_slowed_now = slowed
 
 
 # --- Gli eventi ---------------------------------------------------------------------------

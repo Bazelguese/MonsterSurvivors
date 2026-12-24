@@ -15,6 +15,8 @@ uniform vec3 pool_deep : source_color;
 uniform vec3 pool_light : source_color;
 uniform vec3 mud_deep : source_color;
 uniform vec3 mud_light : source_color;
+// Com'è fatta la terra dell'arena cambiata (ZonesGroundData.Pattern): 0 braci, 1 rovi sani, 2 macerie, 3 schegge.
+uniform int arena_pattern = 0;
 varying vec3 wp;
 varying float sun;
 
@@ -27,6 +29,59 @@ void vertex() {
 	wp.y += here;
 	vec2 s = vec2(ground_at(p + vec2(e, 0)) - ground_at(p - vec2(e, 0)), ground_at(p + vec2(0, e)) - ground_at(p - vec2(0, e))) / (2.0 * e);
 	sun = clamp(1.0 + dot(s, normalize(vec2(1.0, 0.6))) * 1.5, 0.5, 1.6);
+}
+
+// Quanto manca all'orlo della pietra più vicina, e un numero suo.
+vec2 pebbles(vec2 p) {
+	vec2 cell = floor(p);
+	float first = 9.0;
+	float second = 9.0;
+	float who = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 near = cell + vec2(float(x), float(y));
+			float d = distance(p, near + 0.15 + 0.7 * vec2(h21(near + 0.5), h21(near + 7.5)));
+			if (d < first) { second = first; first = d; who = h21(near + 3.5); } else { second = min(second, d); }
+		}
+	}
+	return vec2(second - first, who);
+}
+// La terra nuova: colore, e in w quanto brilla da sola (non la scurisce la nuvola).
+vec4 new_ground(vec2 p, float k, float grain) {
+	vec3 c = mix(arena_dark, arena_light, smoothstep(0.36, 0.4, k) * 0.45 + smoothstep(0.52, 0.55, k) * 0.45);
+	if (arena_pattern == 0) {
+		// Crepe di brace che respirano, e qualche tizzone.
+		float vein = abs(vnoise(p * 0.75 + vec2(vnoise(p * 1.7), vnoise(p * 1.7 + 4.0)) * 0.8) - 0.5);
+		float heat = 0.55 + 0.45 * sin(clock * 1.7 + vnoise(p * 0.35) * 14.0);
+		float hot = smoothstep(0.05, 0.02, vein) * step(0.45, vnoise(p * 0.3 + 30.0));
+		hot = max(hot, step(0.985, grain) * step(0.4, heat));
+		return vec4(mix(mix(c, arena_dark * 0.5, smoothstep(0.12, 0.05, vein)), arena_glow * (0.6 + 0.7 * heat), hot), hot);
+	}
+	if (arena_pattern == 1) {
+		// Tralci che si intrecciano, con le foglie chiare.
+		float stem = min(abs(vnoise(p * 0.55 + 12.0) - 0.5), abs(vnoise(p * vec2(0.8, 0.5) + 50.0) - 0.5));
+		c = mix(c, arena_dark * 0.75, smoothstep(0.045, 0.03, stem));
+		c = mix(c, arena_glow * 0.85, smoothstep(0.022, 0.012, stem) * 0.6);
+		return vec4(mix(c, arena_glow, step(0.965, grain) * smoothstep(0.12, 0.05, stem)), 0.0);
+	}
+	if (arena_pattern == 2) {
+		// Pietre spaccate di ogni misura.
+		vec2 stone = pebbles(p * 0.95);
+		vec2 grit = pebbles(p * 2.6 + 9.0);
+		c = mix(c, arena_light * (0.62 + 0.55 * stone.y), step(0.35, stone.y) * step(0.12, stone.x));
+		c = mix(c, arena_light * (0.7 + 0.5 * grit.y), step(0.72, grit.y) * step(0.2, grit.x));
+		return vec4(mix(c, arena_dark * 0.7, step(0.35, stone.y) * step(stone.x, 0.1)), 0.0);
+	}
+	// Schegge appuntite che luccicano a turno.
+	vec2 q = p * 1.25;
+	vec2 cell = floor(q);
+	vec2 in_cell = fract(q) - 0.5;
+	float turn = h21(cell + 2.0) * 6.283;
+	in_cell = vec2(in_cell.x * cos(turn) + in_cell.y * sin(turn), in_cell.y * cos(turn) - in_cell.x * sin(turn));
+	float blade = step(abs(in_cell.y), (0.42 - in_cell.x) * 0.24) * step(-0.36, in_cell.x) * step(0.45, h21(cell + 5.0));
+	float glint = step(0.93, sin(clock * 1.3 + h21(cell) * 40.0));
+	c = mix(c, mix(arena_light * 1.25, arena_glow, step(0.0, in_cell.y) * 0.6), blade);
+	return vec4(mix(c, vec3(1.0), blade * glint * 0.8), blade * glint);
 }
 
 void fragment() {
@@ -48,8 +103,16 @@ void fragment() {
 	vec2 worn = trodden(p) + (m - 0.5) * 2.6;
 	float bare = max(smoothstep(0.0, -0.5, worn.x), smoothstep(0.5, -0.3, worn.y));
 	c = mix(c, path_color * (0.88 + 0.22 * step(0.5, streak) - 0.12 * step(0.9, grain)), bare * 0.9);
+	// L'arena di un ostacolo rotto; quando la roccaforte è libera il verde se la riprende.
+	vec2 g = changed(p) * (1.0 - f.x);
+	vec4 fresh = vec4(0.0);
+	if (g.x > 0.0) {
+		fresh = new_ground(p, k, grain);
+		c = mix(c, fresh.rgb, g.x * (1.0 - bare * 0.35));
+	}
 	c *= 0.94 + 0.12 * grain;
-	c *= sun * sky_light(p, f.x);
+	c *= mix(sun * sky_light(p, f.x), 1.1, fresh.w * g.x);
+	c += arena_glow * g.y * 0.9;
 	// Le pozze calde: orlo chiaro, fondo scuro, anelli che si allargano.
 	for (int i = 0; i < 9; i++) {
 		if (distance(p, pools[i].xy) > pools[i].z + 2.0) { continue; }
