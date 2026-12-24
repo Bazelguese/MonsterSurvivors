@@ -48,6 +48,8 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm.gd" id="s_storm"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_storm_view.gd" id="s_storm_view"]
 [ext_resource type="Shader" path="res://shaders/moor_rain.gdshader" id="rain_shader"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
+[ext_resource type="Shader" path="res://shaders/moor_fog.gdshader" id="fog_shader"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
 [ext_resource type="Resource" path="res://data/vfx/thunder.tres" id="bolt_sheet"]
 [ext_resource type="Resource" path="res://data/sounds/attack_lightning.tres" id="bolt_warning"]
@@ -296,6 +298,11 @@ rain_sound = ExtResource("storm_rain")
 [node name="ZonesStormView" type="Node" parent="."]
 script = ExtResource("s_storm_view")
 rain_shader = ExtResource("rain_shader")
+
+[node name="ZonesFogView" type="Node" parent="."]
+script = ExtResource("s_fog_view")
+terrain = ExtResource("moor")
+fog_shader = ExtResource("fog_shader")
 
 [node name="DuelGate" parent="."]
 back_scene = "res://scenes/tests/test_zones_spike.tscn"
@@ -971,5 +978,16 @@ terrain = ExtResource("moor")
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesStormView" method="on_sim_speed_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesStormView" method="on_tamer_position_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesStormView" method="on_choosing_changed"]
+[connection signal="fog_changed" from="ZonesEvents" to="ZonesWar" method="on_fog_changed"]
+[connection signal="fog_changed" from="ZonesEvents" to="ZonesGuard" method="on_fog_changed"]
+[connection signal="fog_changed" from="ZonesEvents" to="Horde" method="on_fog_changed"]
+[connection signal="fog_changed" from="ZonesEvents" to="ZonesHud" method="on_fog_changed"]
+[connection signal="fog_changed" from="ZonesEvents" to="Minimap" method="on_fog_changed"]
+[connection signal="fog_changed" from="ZonesEvents" to="ZonesFogView" method="on_fog_changed"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesFogView" method="on_event_shown"]
+[connection signal="guardian_surprised" from="ZonesGuard" to="ZonesWar" method="on_guardian_surprised"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesFogView" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesFogView" method="on_tamer_position_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesFogView" method="on_focus_changed"]
 
 [editable path="Arena"]

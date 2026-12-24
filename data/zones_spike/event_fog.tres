@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 9
+act = 1
+display_name = "Nebbia"
+color = Color(0.72, 0.84, 0.88, 1)
+hint = "Arriva al centro di una roccaforte"
+reward = "Il guardiano esce subito, senza battaglia"
+cost = "Passa"
+call_seconds = 20.0
+seconds = 60.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 1

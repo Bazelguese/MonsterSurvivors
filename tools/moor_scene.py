@@ -25,6 +25,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"),
+    ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
     ("Resource", "res://data/config/zones_reserve.tres", "reserve_numbers"), ("Resource", "res://data/config/roster.tres", "roster"), ("Resource", "res://data/config/squad.tres", "squad_numbers"),
@@ -587,6 +588,17 @@ flash_changed ZonesStormView Moor on_flash_changed
 sim_speed_changed TimeSystem ZonesStormView on_sim_speed_changed
 position_changed Tamer ZonesStormView on_tamer_position_changed
 choosing_changed TimeSystem ZonesStormView on_choosing_changed
+fog_changed ZonesEvents ZonesWar on_fog_changed
+fog_changed ZonesEvents ZonesGuard on_fog_changed
+fog_changed ZonesEvents Horde on_fog_changed
+fog_changed ZonesEvents ZonesHud on_fog_changed
+fog_changed ZonesEvents Minimap on_fog_changed
+fog_changed ZonesEvents ZonesFogView on_fog_changed
+event_shown ZonesEvents ZonesFogView on_event_shown
+guardian_surprised ZonesGuard ZonesWar on_guardian_surprised
+sim_speed_changed TimeSystem ZonesFogView on_sim_speed_changed
+position_changed Tamer ZonesFogView on_tamer_position_changed
+focus_changed TimeSystem ZonesFogView on_focus_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -621,6 +633,7 @@ out.append('[node name="ZonesObstacleView" type="Node3D" parent="."]\nscript = E
 out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResource("s_storm")\nconfig = ExtResource("zones")\nelement = ExtResource("lightning")\nsheet = ExtResource("bolt_sheet")\n'
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
+out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')

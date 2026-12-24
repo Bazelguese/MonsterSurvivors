@@ -107,6 +107,7 @@ var _map_open: bool = false
 var _errands_done: PackedByteArray = PackedByteArray()
 var _errand_spots: PackedVector2Array = PackedVector2Array()
 var _call: int = -1
+var _fog: bool = false
 var _event: ZonesEvents.Show
 var _lair_open: bool = false
 var _lair_near: bool = false
@@ -244,12 +245,12 @@ func on_guardian_called(index: int) -> void:
 	_tell("Esce il guardiano!", "%s: battilo e la roccaforte è libera" % (stage.display_name if stage != null else place.guardian.display_name), place.element.color)
 
 
-func on_fugitives_left(targets: PackedInt32Array) -> void:
+func on_fugitives_left(targets: PackedInt32Array, each: int) -> void:
 	_escaping = true
 	var names: PackedStringArray = PackedStringArray()
 	for target: int in targets:
 		names.append(config.strongholds[target].display_name)
-	_tell("I superstiti scappano!", "Prendili in sella (1-%d), o portano +%d nemici: %s" % [_team_size, config.alarm_size, ", ".join(names)], FUGITIVE_COLOR)
+	_tell("I superstiti scappano!", "Prendili in sella (1-%d), o portano +%d nemici: %s" % [_team_size, each, ", ".join(names)], FUGITIVE_COLOR)
 
 
 func on_fugitives_stopped(target: int) -> void:
@@ -310,6 +311,12 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 	_event = show
 	if changed:
 		_tell_radar()
+
+
+## Nella nebbia il radar mostra solo tana e roccaforti.
+func on_fog_changed(active: bool) -> void:
+	_fog = active
+	_tell_radar()
 
 
 ## Da ZonesTricks: la campana è a portata (INF = no).
@@ -394,6 +401,9 @@ func _tell_radar() -> void:
 		spots.append(config.strongholds[k].center)
 		colors.append(_color_of(k))
 		sizes.append(0.8)
+	if _fog:
+		landmarks_changed.emit(spots, colors, sizes)
+		return
 	for k: int in _centers.size():
 		if _kinds[k] != ZonesWar.Kind.PATROL:
 			spots.append(_centers[k])
