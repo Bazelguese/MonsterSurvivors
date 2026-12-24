@@ -39,6 +39,7 @@ const TEAM_MARGIN: float = 26.0
 var _page: Page = Page.CLOSED
 var _open_seconds: float = 0.0
 var _monsters: Array[MonsterData] = []
+var _keys: Dictionary[TypeData, String] = {}
 var _passives: Array[PassiveData] = []
 var _monster: MonsterData
 var _choices: Array[TechniqueData] = []
@@ -142,6 +143,11 @@ func on_offered(monsters: Array[MonsterData], passives: Array[PassiveData], team
 	_show_team(team, places)
 	_place()
 	_light(0, opening)
+
+
+## Da ZonesDraw: cosa rompe ogni elemento, e quanti ostacoli così ci saranno sulla mappa.
+func on_keys_changed(notes: Dictionary[TypeData, String]) -> void:
+	_keys = notes
 
 
 ## Da ZonesOffers: le mosse d'inizio di quella presa.
@@ -273,7 +279,8 @@ func _light(index: int, restart: bool = false) -> void:
 	var line: MonsterData = _monsters[index]
 	var names: PackedStringArray = PackedStringArray(line.start_move_choices().map(func(move: TechniqueData) -> String: return move.display_name))
 	var signatures: PackedStringArray = PackedStringArray(line.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name))
-	_show(line, "%s\n%sPoi scegli %d mosse fra: %s." % [_matchups(line), "Firma: %s. " % ", ".join(signatures) if not signatures.is_empty() else "",
+	var note: String = ZonesObstacleData.note_for(_keys, line)
+	_show(line, "%s%s\n%sPoi scegli %d mosse fra: %s." % [note + "\n" if note != "" else "", _matchups(line), "Firma: %s. " % ", ".join(signatures) if not signatures.is_empty() else "",
 			line.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count), ", ".join(names)], restart)
 
 

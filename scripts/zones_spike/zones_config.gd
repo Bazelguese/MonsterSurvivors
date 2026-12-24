@@ -147,6 +147,20 @@ extends Resource
 @export var stone_radius: float = 14.0
 @export var stone_damage: float = 25.0
 
+@export_group("Ostacoli")
+## I tipi fra cui si sorteggia (data/zones_spike/obstacle_*.tres).
+@export var obstacle_kinds: Array[ZonesObstacleData] = []
+## Da quanto vicino si manda chi sta in riserva, e quanto ci mette ad arrivarci.
+@export var obstacle_reach: float = 5.5
+@export var helper_seconds: float = 0.6
+## Rotto da un elemento, per quanto l'altro può ancora colpirlo e far scattare la reazione
+## della coppia; quanto è larga e quanto fa il colpo che la porta.
+@export var pair_seconds: float = 8.0
+@export var pair_radius: float = 14.0
+@export var pair_damage: float = 25.0
+## Ogni quanto il terreno nuovo tocca chi ci sta sopra.
+@export var ground_every: float = 0.5
+
 @export_group("Eserciti")
 ## La parte di nemici dell'elemento della roccaforte.
 @export var element_share: float = 0.7

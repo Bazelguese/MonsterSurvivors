@@ -16,3 +16,4 @@ gates = PackedVector2Array(28.7, -20.1, -28.7, 20.1)
 gates_in_sight = false
 gate_spread = 1.6
 trick = ExtResource("2")
+obstacle_spots = PackedVector2Array(13.1, -7.4, -5, 13.8)

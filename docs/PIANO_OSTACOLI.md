@@ -1,6 +1,6 @@
 # Gli ostacoli che aprono i mostri
 
-*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. La costruzione aspetta l'ok alle prove. Niente è costruito.*
+*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. **Rovi e Rupe sono costruiti (2026-12-24, prova 2, pezzo C8)**: come sono venuti e le scelte di Claude sono nella sezione 9. Palude, Pietra e i passaggi della sezione 4 sono della prova 3.*
 
 ## 1. Cosa insegnano gli altri
 
@@ -81,3 +81,16 @@ Così anche un mostro ancora piccolo ha qualcosa che gli altri non sanno fare.
 - Gli effetti a terra seguono le regole già decise: niente di gigante, il bordo segnato e pochi accenti; il grosso lo fa il colore del terreno. Rallentamenti, tagli e scosse partono dagli stati che ci sono già.
 - Chi vola si legge da `floats` nei dati del mostro (sezione 4).
 - Il 25% è un segnaposto: si sceglie nella prova 2, misurando quanto si accorcia la battaglia.
+
+## 9. Come sono venuti Rovi e Rupe (C8, 2026-12-24)
+
+- **Come si rompono.** Nel Focus: la mossa di un mostro dell'elemento giusto che prende l'ostacolo (il segno dice cosa farebbe). Oppure **E** da vicino, se quel mostro è in campo o in riserva: chi è in riserva esce, lo rompe e torna.
+- **Cosa si vede.** I due elementi sopra l'ostacolo, accesi se la squadra li ha; una freccia se è fuori dallo schermo; l'onda che cambia tutta l'arena; una targhetta sotto il nome della roccaforte. Sulla mappa grande (M) ostacolo ed elementi si leggono dall'inizio. Scelta del primo mostro, offerte e patto dicono "Rompe la Rupe: 2 sulla mappa".
+- **Il guardiano** ha la vita intera e il terreno non gli fa niente, come il domatore e i mostri della squadra.
+
+*Scelte di Claude, da confermare:*
+- **Tre di un tipo e due dell'altro** su cinque roccaforti. Se la squadra di partenza ne sa rompere uno, è in una delle due più vicine. "In almeno una delle cinque no" (sezione 5) vale solo quando la squadra ne rompe un tipo solo: con due tipi non si può garantire.
+- **La coppia non è nello stesso istante**: dopo la rottura ci sono 8 secondi per colpirlo con l'altro elemento. Scatta la reazione, raggio 14, una volta.
+- Chi è a terra non rompe niente. Liberata la roccaforte con l'ostacolo in piedi, l'ostacolo si secca e sparisce.
+- Il terreno nuovo ferisce poco: conta la vita tolta, uguale per i quattro.
+@@MISURA@@

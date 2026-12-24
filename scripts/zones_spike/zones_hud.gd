@@ -7,6 +7,8 @@ extends CanvasLayer
 
 ## Per il radar: tana, roccaforti e colonne (dove, colore, grandezza).
 signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray, sizes: PackedFloat32Array)
+## C'è un annuncio grande in alto (ZonesObstacleHud non ci scrive sopra).
+signal news_changed(active: bool)
 signal map_toggled(is_open: bool)
 
 @export var config: ZonesConfig
@@ -24,6 +26,8 @@ const MOMENTUM_COLOR: Color = Color(1.0, 0.82, 0.29)
 const BANNER_TOP: float = 150.0
 const BANNER_SIZE: Vector2 = Vector2(560.0, 84.0)
 const NEWS_TOP: float = 306.0
+## Sotto il cartello: com'è cambiata l'arena.
+const TAG_SIZE: Vector2 = Vector2(430.0, 38.0)
 const NEWS_SECONDS: float = 3.6
 const HINT_SECONDS: float = 12.0
 ## Entrando in una roccaforte c'è anche la frase del luogo: resta di più.
@@ -40,6 +44,8 @@ const ARROW_SIZE: float = 0.7
 const GROUP_HEIGHT: float = 3.4
 ## La mappa grande sta fra la barra dell'All-Out e le caselle dei mostri.
 const MAP_SIDE: float = 710.0
+## Quanto spazio prende un ostacolo di fianco alla sua roccaforte.
+const OBSTACLE_ROOM: float = 92.0
 const MAP_TOP: float = 182.0
 ## Il simbolo del premio: sopra la colonna accesa, e quanto è alto nei vari posti.
 const PRIZE_HEIGHT: float = 3.0
@@ -101,6 +107,9 @@ var _news_more: String = ""
 var _news_color: Color = Color.WHITE
 var _news_hint: String = ""
 var _bell_at: Vector2 = Vector2.INF
+var _obstacles: PackedByteArray = PackedByteArray()
+var _obstacle_keys: PackedByteArray = PackedByteArray()
+var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _news_left: float = 0.0
 var _hint_left: float = HINT_SECONDS
 
@@ -114,7 +123,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_news_left = maxf(_news_left - delta, 0.0)
+	if _news_left > 0.0:
+		_news_left = maxf(_news_left - delta, 0.0)
+		if _news_left <= 0.0:
+			news_changed.emit(false)
 	if _playing:
 		_hint_left = maxf(_hint_left - delta, 0.0)
 	for k: int in _pulse.size():
@@ -242,6 +254,25 @@ func on_errand_states_changed(done: PackedByteArray) -> void:
 	_tell_radar()
 
 
+## Da ZonesObstacles: come sta ogni ostacolo, e quali dei suoi elementi ha la squadra.
+func on_obstacles_changed(states: PackedByteArray, keys: PackedByteArray) -> void:
+	_obstacles = states
+	_obstacle_keys = keys
+
+
+func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
+	_grounds[index] = ground
+
+
+func on_ground_healed(index: int) -> void:
+	_grounds.erase(index)
+
+
+## Per le prove: la targhetta sotto il cartello di una roccaforte ("" = niente).
+func tag_line(k: int) -> String:
+	return "" if not _grounds.has(k) else "%s · nemici -%d%% di vita" % [_grounds[k].display_name, roundi(config.strongholds[k].obstacle.life_lost * 100.0)]
+
+
 func on_errand_spots_changed(spots: PackedVector2Array) -> void:
 	_errand_spots = spots
 	_tell_radar()
@@ -319,6 +350,7 @@ func _tell(what: String, more: String, color: Color) -> void:
 	_news_color = color
 	_news_hint = ""
 	_news_left = NEWS_SECONDS
+	news_changed.emit(true)
 
 
 func _tell_radar() -> void:
@@ -440,8 +472,16 @@ func _draw_banner(canvas: Control, k: int, middle: float) -> void:
 	bar.size.x *= float(_armies[k]) / maxf(_most[k], 1.0)
 	canvas.draw_rect(bar, ElectricUi.vivid(color))
 	canvas.draw_rect(Rect2(mark - 2.0, bar.position.y - 4.0, 4.0, bar.size.y + 8.0), ElectricUi.style().white)
-	if _guarded.has(k) and _news_left <= 0.0:
-		small(canvas, Vector2(middle, rect.end.y + 28.0), "Batti il guardiano", 26, ElectricUi.style().white)
+	if _news_left > 0.0:
+		return
+	var under: float = rect.end.y + 28.0
+	if _grounds.has(k):
+		var tag: Rect2 = Rect2(Vector2(middle - TAG_SIZE.x * 0.5, rect.end.y + 4.0), TAG_SIZE)
+		ElectricUi.panel(canvas, tag, ElectricUi.dim(_grounds[k].glow.darkened(0.2)), false, 0.9)
+		small(canvas, tag.get_center() + Vector2(0.0, 8.0), tag_line(k), ElectricUi.fit(ElectricUi.small_font(), tag_line(k), 24, tag.size.x - 40.0), ElectricUi.style().white)
+		under = tag.end.y + 30.0
+	if _guarded.has(k):
+		small(canvas, Vector2(middle, under), "Batti il guardiano", 26, ElectricUi.style().white)
 
 
 # Il simbolo sopra un premio acceso, e il tasto se è a portata.
@@ -592,6 +632,7 @@ func _draw_map(canvas: Control) -> void:
 		# Il nome sopra e il premio sotto, senza uscire dalla mappa.
 		small(canvas, _kept_in(rect, at + Vector2(0.0, -tall - 12.0), place.display_name, 24), place.display_name, 24, color.lightened(0.4))
 		_draw_tag(canvas, _kept_in(rect, at + Vector2(0.0, tall + 28.0), place.prize.display_name + "   (preso)", 22), k, 22, _prizes[k] == ZonesPrizes.State.TAKEN)
+		_draw_obstacle(canvas, rect, at + Vector2(place.half_length() * zoom + 8.0, 0.0), k)
 	var lair: Vector2 = middle + config.lair * zoom
 	canvas.draw_circle(lair, 15.0, _lair_color())
 	small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
@@ -648,6 +689,23 @@ func _draw_legend(canvas: Control, from: Vector2) -> void:
 		kind.draw_symbol(canvas, at, ERRAND_SIZE * 1.2, alpha)
 		small(canvas, at + Vector2(30.0, 2.0), "%s: %d" % [kind.display_name, left], 23, Color(kind.color.lightened(0.4), alpha), 0.0)
 		small(canvas, at + Vector2(27.0, 27.0), kind.reward, ElectricUi.fit(ElectricUi.small_font(), kind.reward, 19, LEGEND_SIZE.x - 100.0), Color(1.0, 1.0, 1.0, alpha), 0.0)
+
+
+# L'ostacolo di una roccaforte sulla mappa, di fianco: simbolo e i due elementi che lo
+# rompono (accesi quelli che la squadra ha); rotto, resta spento.
+func _draw_obstacle(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
+	if k >= _obstacles.size() or _obstacles[k] == ZonesObstacles.State.GONE:
+		return
+	var obstacle: ZonesObstacleData = config.strongholds[k].obstacle
+	if at.x + OBSTACLE_ROOM > rect.end.x:
+		at.x = 2.0 * (rect.get_center().x + config.strongholds[k].center.x * MAP_SIDE / arena.size) - at.x - OBSTACLE_ROOM
+	var is_up: bool = _obstacles[k] <= ZonesObstacles.State.CALLED
+	obstacle.draw_symbol(canvas, at + Vector2(12.0, 0.0), 24.0, 1.0 if is_up else 0.35)
+	if not is_up:
+		return
+	for n: int in 2:
+		var ink: Color = obstacle.elements[n].color.lightened(0.35) if _obstacle_keys[k] & (1 << n) != 0 else Color(0.62, 0.64, 0.68)
+		small(canvas, at + Vector2(28.0, -4.0 + n * 20.0), obstacle.elements[n].display_name, 19, ink, 0.0)
 
 
 # Un'attività sulla mappa: il simbolo; finita, resta spenta. Quella che chiama ha un cerchio.

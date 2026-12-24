@@ -90,6 +90,8 @@ func _rules() -> void:
 func _choose() -> void:
 	var tamer_class: ClassData = _select.roster.classes[_class]
 	_check("si parte dal primo mostro", _select.header().shown_title().to_lower() == "il primo mostro", _select.header().shown_title())
+	var note: String = ZonesObstacleData.note_for(_select._keys, _select.roster.monsters[_select._looked()])
+	_check("il poster dice quale ostacolo rompe, e quanti ce ne sono", _select._keys.size() == 4 and note.begins_with("Rompe") and _select._poster.shown_detail().begins_with(note), note)
 	await _shot("primo")
 	await _key(CLASS_KEYS[_class])
 	await _key(KEY_1)
@@ -100,6 +102,13 @@ func _choose() -> void:
 	var first: Array[MonsterData] = _screen.monsters().duplicate()
 	_check("poi arrivano tre offerte, e la partita aspetta", _screen.page() == ZonesOfferScreen.Page.OFFERS and first.size() == 3 and _starts == 0 and _screen.team_tiles().size() == tamer_class.field_monsters)
 	_check("le scritte stanno nelle fasce", _texts_fit(), _misfits())
+	var lines: int = 0
+	for k: int in 3:
+		_screen._light(k)
+		var told: String = ZonesObstacleData.note_for(_select._keys, first[k])
+		lines += 1 if (told == "" or told in _screen._poster.shown_detail()) and ("Rompe" in _screen._poster.shown_detail()) == (told != "") else 0
+	_screen._light(0)
+	_check("anche per ogni offerta", lines == 3, str(lines))
 	await _shot("offerte")
 	await _key(KEY_ESCAPE)
 	await _frames(3)

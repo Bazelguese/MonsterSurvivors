@@ -11,6 +11,18 @@ signal first_chosen(monster: MonsterData, passive: PassiveData, moves: Array[Tec
 @export var offers: bool = true
 
 var _picked_class: int = -1
+var _keys: Dictionary[TypeData, String] = {}
+
+
+## Da ZonesDraw: cosa rompe ogni elemento, e quanti ostacoli così ci saranno sulla mappa.
+func on_keys_changed(notes: Dictionary[TypeData, String]) -> void:
+	_keys = notes
+	if is_node_ready() and _open:
+		_refresh()
+
+
+func _poster_note(data: MonsterData) -> String:
+	return ZonesObstacleData.note_for(_keys, data)
 
 
 func _picks_for(class_index: int) -> int:

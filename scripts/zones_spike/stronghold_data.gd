@@ -32,6 +32,10 @@ enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST }
 ## Il premio, e dove si accende rispetto al centro.
 @export var prize: ZonesPrizeData
 @export var prize_spot: Vector2 = Vector2.ZERO
+## L'ostacolo della corruzione (dal sorteggio), e dove può stare ogni tipo (nell'ordine di
+## ZonesObstacleData.Kind), rispetto al centro: lontano dalla cosa speciale del luogo.
+@export var obstacle: ZonesObstacleData
+@export var obstacle_spots: PackedVector2Array = PackedVector2Array()
 
 
 ## Quanto manca al bordo da questo punto (sotto zero = dentro).
@@ -41,6 +45,11 @@ func depth(at: Vector2) -> float:
 		return from.length() - radius
 	var share: float = (from.rotated(-deg_to_rad(turn)) / Vector2(radius, half_width)).length()
 	return from.length() * (1.0 - 1.0 / share) if share > 0.001 else -half_width
+
+
+## Dove sta il suo ostacolo.
+func obstacle_at() -> Vector2:
+	return center + obstacle_spots[obstacle.kind]
 
 
 ## Il punto del bordo da quella parte (radianti), rispetto al centro.
@@ -59,3 +68,8 @@ func spread(angle: float, share: float) -> Vector2:
 ## Quanto è alto sulla mappa, dal centro in su.
 func half_height() -> float:
 	return radius if half_width <= 0.0 else Vector2(radius * sin(deg_to_rad(turn)), half_width * cos(deg_to_rad(turn))).length()
+
+
+## Quanto è largo sulla mappa, dal centro verso est.
+func half_length() -> float:
+	return radius if half_width <= 0.0 else Vector2(radius * cos(deg_to_rad(turn)), half_width * sin(deg_to_rad(turn))).length()
