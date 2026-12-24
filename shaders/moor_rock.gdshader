@@ -32,7 +32,7 @@ void fragment() {
 	vec2 cellp = floor(vec2(wp.x + wp.z, wp.y) * 10.0) / 10.0;
 	float l = dot(n, normalize(vec3(-0.55, 0.75, -0.1))) + (vnoise(cellp * 1.6) - 0.5) * 0.35;
 	vec3 c = mix(rock_dark, rock_mid, smoothstep(0.08, 0.14, l));
-	c = mix(c, rock_light, smoothstep(0.58, 0.64, l));
+	c = mix(c, rock_light, smoothstep(0.58, 0.64, l)) * day_tint;
 	vec2 f = freed(wp.xz);
 	float up = n.y + (vnoise(cellp * 2.5) - 0.5) * 0.7;
 	c = mix(c, mix(moss, free_moss, f.x), smoothstep(0.62, 0.7, up) * 0.8);

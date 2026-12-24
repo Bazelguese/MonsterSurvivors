@@ -27,7 +27,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
-    ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
+    ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
     ("Resource", "res://data/config/zones_reserve.tres", "reserve_numbers"), ("Resource", "res://data/config/roster.tres", "roster"), ("Resource", "res://data/config/squad.tres", "squad_numbers"),
@@ -496,6 +496,7 @@ enemies_defeated Horde ZonesEvents on_enemies_defeated
 moon_changed ZonesEvents ZonesWar on_moon_changed
 moon_changed ZonesEvents Horde on_moon_changed
 moon_changed ZonesEvents ZonesEventView on_moon_changed
+moon_changed ZonesEvents ZonesDay on_moon_changed
 gain_scaled ZonesEvents ZonesStorm on_gain_scaled
 gain_scaled ZonesStorm MonsterLevels on_xp_scaled
 gain_scaled ZonesStorm ProgressionSystem on_xp_scaled
@@ -751,6 +752,14 @@ moves_wanted ZonesPassages MovesSystem on_gift_moves_wanted
 choice_changed ZonesPassages TimeSystem on_prize_changed
 moves_offered ZonesPassages ZonesPrizeScreen on_moves_offered
 move_gifted ZonesPassages MovesSystem on_move_gifted
+run_clock_changed RunSystem ZonesDay on_run_clock_changed
+sim_speed_changed TimeSystem ZonesDay on_sim_speed_changed
+light_changed ZonesDay Moor on_light_changed
+light_changed ZonesDay Horde on_light_changed
+light_changed ZonesDay ZonesErrandView on_light_changed
+light_changed ZonesDay ZonesObstacleView on_light_changed
+light_changed ZonesDay ZonesStormView on_light_changed
+light_changed ZonesDay ZonesFogView on_light_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -763,7 +772,7 @@ out.append('[node name="Moor" type="Node3D" parent="." index="0"]\nscript = ExtR
            'banner_material = ExtResource("banners")\noak_material = ExtResource("oak")\nrock_material = ExtResource("rocks")\n'
            + "".join(f'{n}_material = ExtResource("{m}")\n' for n, m in (("wood", "wood"), ("iron", "iron"), ("shell", "shell"), ("dead", "dead"), ("reed", "reeds"), ("stone", "stone"))) +
            'standing_shapes = Array[Mesh]([ExtResource("rock1"), ExtResource("rock12"), ExtResource("rock6")])\n'
-           'boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])\niron_shapes = Array[Mesh]([ExtResource("rock2"), ExtResource("rock3")])\n')
+           'boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])\niron_shapes = Array[Mesh]([ExtResource("rock2"), ExtResource("rock3")])\nsky = SubResource("sky")\n')
 for name in grounded:
     out.append(f'[node name="{name}" parent="."]\nterrain = ExtResource("moor")\n' + MORE.get(name, ""))
 out.append('[node name="WorldEnvironment" parent="Arena" index="1"]\nenvironment = SubResource("sky")\n')
@@ -789,6 +798,7 @@ out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResourc
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
+out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource("s_day")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')

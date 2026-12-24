@@ -58,6 +58,7 @@
 [ext_resource type="Resource" path="res://data/sounds/attack_fire.tres" id="burn"]
 [ext_resource type="Resource" path="res://data/sounds/moor_fire.tres" id="fire_near"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_day.gd" id="s_day"]
 [ext_resource type="Shader" path="res://shaders/moor_fog.gdshader" id="fog_shader"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
 [ext_resource type="Resource" path="res://data/vfx/thunder.tres" id="bolt_sheet"]
@@ -134,6 +135,7 @@ stone_material = ExtResource("stone")
 standing_shapes = Array[Mesh]([ExtResource("rock1"), ExtResource("rock12"), ExtResource("rock6")])
 boulder_shapes = Array[Mesh]([ExtResource("rock15"), ExtResource("rock13"), ExtResource("rock14"), ExtResource("rock9")])
 iron_shapes = Array[Mesh]([ExtResource("rock2"), ExtResource("rock3")])
+sky = SubResource("sky")
 
 [node name="Arena" parent="."]
 terrain = ExtResource("moor")
@@ -330,6 +332,10 @@ rain_shader = ExtResource("rain_shader")
 script = ExtResource("s_fog_view")
 terrain = ExtResource("moor")
 fog_shader = ExtResource("fog_shader")
+
+[node name="ZonesDay" type="Node" parent="."]
+script = ExtResource("s_day")
+config = ExtResource("zones")
 
 [node name="ZonesQuarter" type="Node" parent="."]
 script = ExtResource("s_quarter")
@@ -923,6 +929,7 @@ config = ExtResource("zones")
 [connection signal="moon_changed" from="ZonesEvents" to="ZonesWar" method="on_moon_changed"]
 [connection signal="moon_changed" from="ZonesEvents" to="Horde" method="on_moon_changed"]
 [connection signal="moon_changed" from="ZonesEvents" to="ZonesEventView" method="on_moon_changed"]
+[connection signal="moon_changed" from="ZonesEvents" to="ZonesDay" method="on_moon_changed"]
 [connection signal="gain_scaled" from="ZonesEvents" to="ZonesStorm" method="on_gain_scaled"]
 [connection signal="gain_scaled" from="ZonesStorm" to="MonsterLevels" method="on_xp_scaled"]
 [connection signal="gain_scaled" from="ZonesStorm" to="ProgressionSystem" method="on_xp_scaled"]
@@ -1178,5 +1185,13 @@ config = ExtResource("zones")
 [connection signal="choice_changed" from="ZonesPassages" to="TimeSystem" method="on_prize_changed"]
 [connection signal="moves_offered" from="ZonesPassages" to="ZonesPrizeScreen" method="on_moves_offered"]
 [connection signal="move_gifted" from="ZonesPassages" to="MovesSystem" method="on_move_gifted"]
+[connection signal="run_clock_changed" from="RunSystem" to="ZonesDay" method="on_run_clock_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesDay" method="on_sim_speed_changed"]
+[connection signal="light_changed" from="ZonesDay" to="Moor" method="on_light_changed"]
+[connection signal="light_changed" from="ZonesDay" to="Horde" method="on_light_changed"]
+[connection signal="light_changed" from="ZonesDay" to="ZonesErrandView" method="on_light_changed"]
+[connection signal="light_changed" from="ZonesDay" to="ZonesObstacleView" method="on_light_changed"]
+[connection signal="light_changed" from="ZonesDay" to="ZonesStormView" method="on_light_changed"]
+[connection signal="light_changed" from="ZonesDay" to="ZonesFogView" method="on_light_changed"]
 
 [editable path="Arena"]

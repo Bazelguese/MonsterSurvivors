@@ -86,3 +86,8 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 ## Quanta ce n'è (0-1), per le prove.
 func share() -> float:
 	return _share
+
+
+## Da collegare al segnale light_changed di ZonesDay: la nebbia prende la luce dell'ora.
+func on_light_changed(look: ZonesHourData) -> void:
+	_paint.set_shader_parameter(&"day_tint", Vector3(look.tint.r, look.tint.g, look.tint.b))

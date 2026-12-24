@@ -32,6 +32,7 @@ var _since: float = INF
 var _clock: float = 0.0
 var _sim_speed: float = 1.0
 var _hidden: bool = false
+var _drizzle: float = 0.0
 
 
 func _ready() -> void:
@@ -67,9 +68,10 @@ func _process(delta: float) -> void:
 	var share: float = 0.0 if _hidden else _share
 	_veil.visible = share > 0.0
 	_veil.color = Color.WHITE.lerp(GLOOM, share * (1.0 - light))
-	_rain.visible = share > 0.0
+	var rain: float = 0.0 if _hidden else maxf(_drizzle, share * RAIN_STRENGTH)
+	_rain.visible = rain > 0.0
 	_paint.set_shader_parameter(&"clock", _clock)
-	_paint.set_shader_parameter(&"strength", share * RAIN_STRENGTH)
+	_paint.set_shader_parameter(&"strength", rain)
 	_paint.set_shader_parameter(&"screen", _rain.size)
 	_light.visible = light > 0.0 and not _hidden
 	_light.color = Color(0.86, 0.92, 1.0, light * FLASH_LIGHT)
@@ -85,6 +87,11 @@ func on_tamer_position_changed(at: Vector3) -> void:
 
 func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
 	_share = strength * smoothstep(radius + 2.0, radius - EDGE, center.distance_to(_tamer)) if strength > 0.0 else 0.0
+
+
+## Da collegare al segnale light_changed di ZonesDay: la pioggerella di quest'ora.
+func on_light_changed(look: ZonesHourData) -> void:
+	_drizzle = look.rain
 
 
 ## I lampi troppo vicini si saltano: mai uno sfarfallio.

@@ -11,10 +11,10 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..96 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -63,6 +63,7 @@ const MAX_STEP: float = 1.5
 @onready var _obstacle_hud: ZonesObstacleHud = $Main/ZonesObstacleHud
 @onready var _storm: ZonesStorm = $Main/ZonesStorm
 @onready var _storm_view: ZonesStormView = $Main/ZonesStormView
+@onready var _day: ZonesDay = $Main/ZonesDay
 @onready var _quarter: ZonesQuarter = $Main/ZonesQuarter
 @onready var _pact: PactSystem = $Main/PactSystem
 @onready var _pact_screen: PactScreen = $Main/PactScreen
@@ -133,6 +134,10 @@ func _run() -> void:
 		await _key(code)
 	await _frames(5)
 	_config = _war.config
+	# --hour=0|1|2: la luce di quell'ora, per qualunque foto.
+	var hour: int = int(_option("--hour=", 0.0))
+	if hour > 0:
+		_day._ahead = _config.hours[hour].from + _config.hour_seconds
 	var wanted: int = 0
 	for group: String in EXPECTED:
 		if _only == group or (_only.is_empty() and not group in APART):
@@ -4690,6 +4695,72 @@ func _still(called: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
+# --- Il giorno che passa (D11) ------------------------------------------------------------------
+
+# Porta l'orologio lì e aspetta che la luce lo segua.
+func _clock_to(seconds: float) -> void:
+	_run_system._elapsed = seconds
+	_run_system._last_whole_second = -1
+	await _frames(3)
+
+
+func _day_checks() -> void:
+	_disarm()
+	var iron: ZonesHourData = _config.hours[0]
+	var rust: ZonesHourData = _config.hours[1]
+	var night: ZonesHourData = _config.hours[2]
+	var grass: Callable = func() -> Color: return _moor.ground_material.get_shader_parameter(&"grass_high")
+	var rim: Callable = func() -> float: return _horde._material.get_shader_parameter(&"rim_width")
+	var usual: float = _horde.corruption.styles[_horde.corruption.chosen_style].rim_width
+	_check("si parte col Ferro, e pioviggina", _day.shown() == iron and grass.call() == iron.grass_high and _storm_view._rain.visible and rim.call() == usual)
+	_check("tre ore: 0:00, 10:00 e 15:00", _config.hours.map(func(hour: ZonesHourData) -> float: return hour.from) == [0.0, 600.0, 900.0])
+	await _clock_to(598.0)
+	_check("a 9:58 è ancora Ferro", _day.shown() == iron)
+	await _clock_to(615.0)
+	_check("a 10:15 è a metà strada", grass.call().is_equal_approx(iron.grass_high.lerp(rust.grass_high, 0.5)) or absf(grass.call().r - iron.grass_high.lerp(rust.grass_high, 0.5).r) < 0.02, str(grass.call()))
+	# Piano piano: da un decimo di secondo all'altro nessuno se ne accorge.
+	var jump: float = 0.0
+	for k: int in 300:
+		var a: ZonesHourData = _day.look_at(600.0 + k * 0.1)
+		var b: ZonesHourData = _day.look_at(600.1 + k * 0.1)
+		jump = maxf(jump, maxf(absf(a.leaf_high.r - b.leaf_high.r), maxf(absf(a.grass_high.g - b.grass_high.g), absf(a.fog.b - b.fog.b))))
+	_check("il cambio non fa scatti", jump * 255.0 < 1.0, "%.2f su 255" % (jump * 255.0))
+	await _clock_to(700.0)
+	_check("poi è Ruggine: terra, piante, rocce, cielo e foschia", _day.shown() == rust and grass.call() == rust.grass_high and _moor.plant_material.get_shader_parameter(&"leaf_high") == rust.leaf_high
+			and _moor.stone_material.get_shader_parameter(&"day_tint") == rust.tint_light() and _moor.sky.background_color == rust.fog
+			and ($Main/ZonesErrandView as ZonesErrandView).body_material.get_shader_parameter(&"fog_color") == rust.fog and _obstacle_view.body_material.get_shader_parameter(&"fog_color") == rust.fog)
+	_check("non pioviggina più", not _storm_view._rain.visible)
+	await _clock_to(950.0)
+	_check("dalle 15:30 è Notte, e l'orda ha il bordo più largo", _day.shown() == night and rim.call() > usual * 1.2)
+	_run_system.on_clock_held(true)
+	var stopped: float = _run_system._elapsed
+	await _frames(150)
+	_check("se l'orologio è fermo (il gigante) la luce non va avanti", _day._time <= stopped + 1.0, "%.1f, orologio a %.1f" % [_day._time, stopped])
+	_run_system.on_clock_held(false)
+	# La Luna rossa.
+	await _clock_to(950.0)
+	_day.on_moon_changed(true)
+	await _frames(100)
+	_check("con la Luna rossa la terra ha la sua luce", _day.shown() == _config.moon_look and grass.call().r > night.grass_high.r * 1.5)
+	_day.on_moon_changed(false)
+	await _frames(100)
+	_check("e poi torna la notte", _day.shown() == night)
+	# Il tasto per provare: l'ora dopo, senza toccare l'orologio e senza chiamare eventi.
+	await _clock_to(5.0)
+	_check("all'inizio di un'altra partita si torna al Ferro", _day.shown() == iron and grass.call() == iron.grass_high)
+	var press: InputEventKey = InputEventKey.new()
+	press.physical_keycode = KEY_F10
+	press.shift_pressed = true
+	press.pressed = true
+	# Il cambio qui dura un secondo: quello vero è controllato sopra.
+	var seconds: float = _day.config.hour_seconds
+	_day.config.hour_seconds = 1.0
+	Input.parse_input_event(press)
+	await _frames(130)
+	_check("Maiusc+F10: arriva l'ora dopo, e l'orologio resta suo", _day.shown() == rust and _run_system._elapsed < 60.0 and not _events._hurried, "%.0f" % _run_system._elapsed)
+	_day.config.hour_seconds = seconds
+
+
 # --- I passaggi "Vai tu!" (D9) ------------------------------------------------------------------
 
 # Il passaggio numero n della partita, con dentro quel premio e senza guardie addosso.
@@ -4772,7 +4843,7 @@ func _passages_checks() -> void:
 	await _key(KEY_E)
 	var gone: int = _passages.away()
 	_passages.on_boss_requested(0.0)
-	_check("chiamato il boss, chi è via torna subito", gone >= 0 and _passages.away() < 0 and (_reserve._field.has(gone) or _reserve._reserve.has(gone)), "")
+	_check("chiamato il boss, chi è via torna subito", gone >= 0 and _passages.away() < 0 and (_reserve._field.has(gone) or _reserve._reserve.has(gone)), "partito %d, sceglie %s, a %.1f" % [gone, _passages._choosing, _at().distance_to(_config.errands[hole].at)])
 
 
 func _passage_draw_checks() -> void:
@@ -4916,8 +4987,11 @@ func _forgotten_checks() -> void:
 	await _frames(20)
 	_check("con Esc si prende una carta al suo posto", cards[0] == 1 and _screen.page() == ZonesPrizeScreen.Page.CLOSED, "%d" % cards[0])
 	await _frames(60)
-	await _key(KEY_1)
-	await _frames(60)
+	# La carta è a caso, e qualcuna chiede ancora qualcosa: si sceglie finché non è chiuso tutto.
+	for k: int in 6:
+		if _passages._choosing:
+			await _key(KEY_1)
+			await _frames(60)
 
 
 # Foto 90-92: un tipo per una (cunicolo, masso, sporgenza): da vicino, e mentre succede.
@@ -5373,6 +5447,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 97:
+		await _hour_shots()
+		return
 	if _part >= 93:
 		await _blow_shots()
 		return
@@ -5748,6 +5825,31 @@ func _giant_shots() -> void:
 
 
 # 93 la spazzata, 94 la mossa della linea, 95 la rabbia, 96 sbuca alle 20:00.
+# Le tre ore del giorno: un gruppo di nemici in campo aperto, la roccaforte nemica, e liberata.
+func _hour_shots() -> void:
+	_disarm()
+	var hour: int = _part - 97
+	_day._ahead = _config.hours[hour].from + _config.hour_seconds if hour > 0 else 0.0
+	var spot: Vector2 = _config.start.lerp(_config.strongholds[0].center, 0.45)
+	await _put(spot)
+	_look(Vector2.UP)
+	_horde.on_band_wanted(75, spot + Vector2(0.0, -9.0), _crowd(40, 7.0), null, 0.0, 0.0)
+	_horde.on_band_ordered(75, false)
+	await _frames(60)
+	await _still("ora_%d_campo" % hour)
+	var place: StrongholdData = _config.strongholds[0]
+	await _put(place.center + place.rim((spot - place.center).angle()) * 0.8)
+	_look(_at().direction_to(place.center))
+	await _frames(80)
+	await _still("ora_%d_nemica" % hour)
+	_moor._freeing[0] = 1
+	_moor._reach[0] = ZonesMoor.WAVE_END - 1.0
+	_horde.on_band_ordered(0, false)
+	await _put(place.center + Vector2(0.0, 6.0))
+	await _frames(80)
+	await _still("ora_%d_libera" % hour)
+
+
 func _blow_shots() -> void:
 	_disarm()
 	RenderingServer.render_loop_enabled = false

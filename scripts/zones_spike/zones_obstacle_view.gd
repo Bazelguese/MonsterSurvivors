@@ -543,3 +543,12 @@ func _brambles(arms: int, far: Vector2, tall: Vector2, widths: Vector2, thorn: f
 					tool.add_vertex(corner)
 	tool.generate_normals()
 	return tool.commit()
+
+
+## Da collegare al segnale light_changed di ZonesDay: la foschia lontana.
+func on_light_changed(look: ZonesHourData) -> void:
+	body_material.set_shader_parameter(&"fog_color", look.fog)
+	for site: Site in _sites:
+		for part: GeometryInstance3D in [site.mist, site.eye]:
+			if part != null:
+				(part.material_override as ShaderMaterial).set_shader_parameter(&"fog_color", look.fog)

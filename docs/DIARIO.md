@@ -4562,3 +4562,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d10.md`.
 - **Prove**: gruppi nuovi `blows` (21) e `surface` (20), foto 93-96, `--surface=S` nella partita automatica (nella roccaforte in battaglia, con attività, eventi e squadra offerta). Per provarlo in fretta: Maiusc+F7.
 - Aperto: il giudizio di Davide (i colpi si leggono? la rabbia è troppo? alle 20:00 fa effetto?). Le roccaforti che svelano il boss non ci sono ancora: servono almeno tre boss. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 11 (D11): il giorno che passa
+
+- Chiesto da Davide ("Comincia il giorno"), dal progetto approvato. La luce della brughiera cambia con l'orologio: Ferro (grigio verde, pioggerella) fino a 10:00, Ruggine (rame di fine giornata) fino a 15:00, poi Notte. Ogni cambio dura 30 secondi. Cambiano solo i colori.
+- Sistemati i due punti lasciati aperti dal progetto: il rame è un po' meno acceso, perché i mostri di Terra si stacchino, e di notte l'orda ha il bordo lilla più largo e più chiaro. In più, trovato guardando le foto: la Luna rossa di notte diventava quasi nera, ora ha una luce sua.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d11.md`.
+- **Prove**: gruppo nuovo `day` (13), foto 97-99 e `--hour=1|2` per fare qualunque foto con la luce di quell'ora. Per provarlo in fretta: Maiusc+F10.
+- Aperto: il giudizio di Davide (di notte si legge tutto? il rame piace anche così?). Resta la strada (`docs/PIANO_STRADA.md`): le creature che corrono accanto, e tre cose previste per la prova 2 e mai costruite, cioè le otto andature, la scia di fiori e le strade libere fra due posti liberati. Il boss a sorteggio aspetta almeno tre boss.
