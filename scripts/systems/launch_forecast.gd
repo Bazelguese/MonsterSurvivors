@@ -82,19 +82,21 @@ static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, all_
 
 
 ## I due punti veri di un lancio (quelli di launch_points), tenuti nella mappa: è
-## l'unico posto in cui sta scritto quali punti si tagliano. Il mostro è in _at, e
-## floats dice se fluttua. Con shape vuoto restano quelli dati.
-## Gli scatti si fermano contro gli ostacoli; chi salta, scava o torna dal domatore
+## l'unico posto in cui sta scritto quali punti si tagliano. Il mostro parte da at,
+## che dopo un'altra mossa in coda non è più a, e floats dice se fluttua. Con shape
+## vuoto restano quelli dati.
+## Uno scatto finisce dove si ferma il mostro, sulla strada che fa davvero (da at a b);
+## se at non è libero si parte dal punto libero più vicino. Chi salta, scava o torna dal domatore
 ## atterra sul punto libero più vicino; quello che si posa sta dove si arriva a
 ## piedi; le altre linee e i coni li ferma solo il bordo.
-static func kept(move: TechniqueData, _at: Vector2, a: Vector2, b: Vector2, shape: MapShape, floats: bool) -> PackedVector2Array:
+static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape: MapShape, floats: bool) -> PackedVector2Array:
 	if shape == null:
 		return PackedVector2Array([a, b])
 	var long_shape: bool = move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE
 	var landing: Vector2 = a
 	match move.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
-			return PackedVector2Array([a, shape.reached(a, b, floats)])
+			return PackedVector2Array([a, shape.reached(at, b, floats)])
 		TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.DASH_TO_TAMER:
 			landing = shape.nearest_free(a, floats)
 		_:

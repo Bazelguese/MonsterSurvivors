@@ -8,7 +8,7 @@ extends RefCounted
 ## CanyonChecksSquad.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 18
+const CHECKS: int = 26
 const MOVES: String = "res://data/moves"
 const TEST_MOVES: String = "test"
 const MOVE_COUNT: int = 90
@@ -35,6 +35,12 @@ const LONG_RUN_UP: float = 5.0
 ## dopo l'arrivo si guarda che il mostro non salti ancora.
 const BURST_LIMIT: float = 5.0
 const AFTER_FRAMES: int = 10
+## Quanto uno scatto già tagliato può essere ritoccato da chi lo fa partire: niente.
+const SAME: float = 0.001
+## In quante direzioni si cerca il secondo scatto, e quanto lontano deve restare il punto
+## mirato da quello d'arrivo, perché il cerchio della previsione non li prenda tutti e due.
+const WAYS: int = 72
+const APART: float = 6.0
 ## Tanti legati da far crescere Valanga fino al suo massimo.
 const MANY_LINKED: int = 50
 
@@ -45,7 +51,23 @@ class Shot:
 	var a: Vector2
 	var b: Vector2
 	var stood: Vector2
+	var target: Vector2  # dove la squadra lo fa correre
 	var grown: bool
+
+
+## Due mosse in coda dello stesso mostro, la seconda uno scatto: cosa si è visto.
+class Pairs:
+	var tried: int = 0
+	var agreed: int = 0  # fine detta, corsa, arrivo e primo ostacolo sono lo stesso punto
+	var foreseen: int = 0  # e la previsione mette lì la terza mossa
+	var uncut: int = 0  # scatti che nessun ostacolo doveva fermare
+	var worst := PackedStringArray()
+
+	func good() -> bool:
+		return tried > 0 and agreed == tried and foreseen == tried
+
+	func told() -> String:
+		return "%d coppie, %d d'accordo, %d previste, %d mai fermate %s" % [tried, agreed, foreseen, uncut, "; ".join(worst)]
 
 
 ## Com'è andata una raffica: i lanci e dove è arrivato il mostro che si guarda.
@@ -73,6 +95,7 @@ static func run(test: CanyonGameTest) -> void:
 	var before: Array[MonsterData] = squad.monsters.slice(0, 3)
 	var links: LinksConfig = squad.links_config
 	var linked: int = squad._linked
+	squad._linked = 0
 	var heard: Array[Dictionary] = _mute(squad)
 	# Senza colpi legati i punti sono quelli mirati; li accende chi li prova.
 	squad.links_config = null
@@ -85,14 +108,18 @@ static func run(test: CanyonGameTest) -> void:
 	await _over_check(test, squad, shape)
 	squad.links_config = links
 	await _stretched_check(test, squad, shape)
-	squad._linked = linked
 	await _forecast_check(test, squad, shape)
+	await _after_leap_checks(test, squad, shape)
+	await _after_dash_check(test, squad, shape)
+	await _mid_leap_check(test, squad, shape)
 	squad.links_config = null
 	await _formation_check(test, squad, shape)
 	await _rush_checks(test, squad, shape)
 	_every_move_check(test)
 	_lone_rock_check(test, shape)
+	_lone_border_check(test, squad, shape)
 	squad.links_config = links
+	squad._linked = linked
 	for link: Dictionary in heard:
 		(link["signal"] as Signal).connect(link["callable"], link["flags"])
 	squad.on_threat_updated(false, Vector2.INF, PackedInt32Array([0, 0, 0, 0]), Vector2.INF, Vector2.INF)
@@ -263,6 +290,7 @@ static func _over_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> 
 # Un cono e una linea che i colpi legati allungano, mirati contro il bordo.
 static func _stretched_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
 	_give(squad, 0, "lemure", [SPORE_BURST, RAILSHOT])
+	squad._linked = MANY_LINKED
 	var good: int = 0
 	var longer: int = 0
 	var out: float = 0.0
@@ -280,6 +308,7 @@ static func _stretched_check(test: CanyonGameTest, squad: Squad, shape: MapShape
 			longer += int(done.shots[k].grown)
 			out = maxf(out, end.distance_to(shape.nearest_inside(end)))
 			good += int(end.distance_to(aims[k][2]) < NEAR and end.distance_to(aims[k][1]) > NEAR)
+	squad._linked = 0
 	test._check("una linea o un cono allungati contro il bordo non lo passano", not spots.is_empty() and longer == spots.size() * 2
 			and good == longer and out <= MapShape.ON_LINE, "%d su %d, fuori %.4f" % [good, longer, out])
 
@@ -330,6 +359,127 @@ static func _forecast_check(test: CanyonGameTest, squad: Squad, shape: MapShape)
 	squad.link_forecast_changed.disconnect(pass_on)
 	test._check("la previsione dei colpi legati ferma lo scatto dove si ferma davvero", tried > 0 and good == tried and asked.size() == 1 and asked[0].floats,
 			"%d su %d, ultima %s" % [good, tried, told])
+
+
+# Prima un balzo di là dall'ostacolo, poi uno scatto mirato lungo la riva di qua: corre da
+# dove è atterrato, e lì si ferma. A chi fluttua l'acqua non fa niente, la roccia sì.
+static func _after_leap_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	for line: String in ["furetto_mascherato", "colibri_vortice"]:
+		_give(squad, 0, line, [FLECHE, FLASH_STEP, STATIC_PULSE])
+		var floats: bool = squad._floats(0)
+		var water := Pairs.new()
+		var rock := Pairs.new()
+		for spot: Vector2 in _spots(shape):
+			var from: Vector2 = _run_up(shape, spot, RUN_UP, false)
+			var way: Vector2 = from.direction_to(spot)
+			var landing: Vector2 = shape.nearest_free(spot + way * CanyonChecksSquad.ENEMY_AWAY, false)
+			for side: float in [-1.0, 1.0]:
+				var goal: Vector2 = from + way.orthogonal() * side * FLASH_STEP.attack_range
+				if _blocked_on(shape, from, goal, false) or not _blocked_on(shape, landing, goal, false):
+					continue
+				await _pair(test, squad, shape, from, [[FLECHE, landing, landing], [FLASH_STEP, from, goal]], landing, rock if _is_rock(shape, spot) else water)
+		var who: String = "chi fluttua" if floats else "chi cammina"
+		test._check("balzo oltre l'acqua, poi scatto lungo la riva di qua (%s): fine, arrivo e previsione d'accordo" % who,
+				water.good() and water.uncut == (water.tried if floats else 0), water.told())
+		test._check("balzo oltre la roccia, poi scatto di qua (%s): lo stesso" % who, rock.good() and rock.uncut < rock.tried, rock.told())
+
+
+# Prima uno scatto fermato da un ostacolo, poi uno che dal punto di prima avrebbe la strada
+# libera, e da dove il mostro si è fermato no.
+static func _after_dash_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	_give(squad, 0, "lemure", [FLASH_STEP, BLAZE_TRAIL, STATIC_PULSE])
+	var seen := Pairs.new()
+	for spot: Vector2 in _spots(shape):
+		var from: Vector2 = _run_up(shape, spot, LONG_RUN_UP, false)
+		var first: Vector2 = from + from.direction_to(spot) * FLASH_STEP.attack_range
+		var stop: Vector2 = shape.reached(from, first, false)
+		if stop.distance_to(first) < NEAR:
+			continue
+		# Mai una strada che l'ostacolo lo sfiora appena: guardando a passi non si vede.
+		for k: int in WAYS:
+			var goal: Vector2 = from + Vector2.from_angle(TAU * k / WAYS) * BLAZE_TRAIL.attack_range
+			var end: Vector2 = shape.reached(stop, goal, false)
+			if _blocked_on(shape, from, goal, false) or end.distance_to(goal) < APART or not _ends_the_way(shape, stop, goal, end, false):
+				continue
+			await _pair(test, squad, shape, from, [[FLASH_STEP, from, first], [BLAZE_TRAIL, from, goal]], stop, seen)
+			break
+	test._check("scatto fermato, poi un altro che da lì trova un ostacolo: fine, arrivo e previsione d'accordo", seen.good() and seen.uncut == 0, seen.told())
+
+
+# Una coppia: la fa partire davvero, poi chiede la previsione con una terza mossa attorno al
+# mostro, con due nemici dove è arrivato. stands: da dove deve partire la seconda.
+static func _pair(test: CanyonGameTest, squad: Squad, shape: MapShape, from: Vector2, aims: Array[Array], stands: Vector2, seen: Pairs) -> void:
+	seen.tried += 1
+	var goal: Vector2 = aims[1][2]
+	var floats: bool = squad._floats(0)
+	test._horde._count = 0
+	var done: Burst = await _launch_from(test, squad, 0, from, aims)
+	if done.shots.size() != 2:
+		seen.worst.append("partite %d mosse" % done.shots.size())
+		return
+	var last: Shot = done.shots[1]
+	var free_way: bool = not _blocked_on(shape, last.origin, goal, floats)
+	seen.uncut += int(free_way)
+	var right: bool = last.origin.distance_to(stands) <= Squad.ARRIVE_DISTANCE + NEAR and last.b.distance_to(last.target) < SAME \
+			and done.arrival.distance_to(last.b) <= Squad.ARRIVE_DISTANCE + NEAR and shape.is_free(done.arrival, floats) and last.a == aims[1][1] \
+			and (last.b.distance_to(goal) < NEAR if free_way else _ends_the_way(shape, last.origin, goal, last.b, floats))
+	seen.agreed += int(right)
+	var aside: Vector2 = Vector2.RIGHT * STATIC_PULSE.radius * 0.4
+	var reach: PackedInt32Array = await _foresee(test, squad, from, aims, PackedVector2Array([done.arrival + aside, done.arrival - aside]))
+	var foreseen: bool = reach.size() == 3 and reach[2] == 2
+	seen.foreseen += int(foreseen)
+	if not right or not foreseen:
+		seen.worst.append("detto %s, corre a %s, arriva in %s, previsti %s" % [last.b, last.target, done.arrival, reach])
+
+
+# Quanti ne prenderebbe ogni mossa di queste, più Static Pulse per ultima.
+static func _foresee(test: CanyonGameTest, squad: Squad, from: Vector2, aims: Array[Array], enemies: PackedVector2Array) -> PackedInt32Array:
+	var horde: HordeLinks = test._horde as HordeLinks
+	var told: Array[PackedInt32Array] = []
+	var keep: Callable = func(reach: PackedInt32Array, _broken: PackedByteArray, _scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
+		told.append(reach)
+	await _stand(test, squad, 0, from)
+	CanyonChecksThings._enemies_at(horde, enemies)
+	horde.link_preview_changed.connect(keep)
+	squad.link_forecast_changed.connect(horde.on_link_preview_requested)
+	squad._cooldown_left.fill(0.0)
+	squad.on_focus_changed(true)
+	for aim: Array in aims:
+		squad.on_technique_confirmed(_slot(squad, 0, aim[0]), aim[1], aim[2])
+	squad.on_link_forecast_requested(_slot(squad, 0, STATIC_PULSE), from, from)
+	for aim: Array in aims:
+		squad.on_unqueue_requested()
+	squad.on_focus_changed(false)
+	squad.link_forecast_changed.disconnect(horde.on_link_preview_requested)
+	horde.link_preview_changed.disconnect(keep)
+	horde._count = 0
+	return told[0] if told.size() == 1 else PackedInt32Array()
+
+
+# Uno scatto confermato a metà del salto oltre un ostacolo: parte da dove il salto atterra.
+static func _mid_leap_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	_give(squad, 0, "lemure", [BLAZE_TRAIL])
+	var tried: int = 0
+	var good: int = 0
+	var worst := PackedStringArray()
+	for spot: Vector2 in _spots(shape):
+		var here: Vector2 = shape.nearest_free(spot, false)
+		var landing: Vector2 = shape.nearest_free(spot + here.direction_to(spot) * CanyonChecksSquad.ENEMY_AWAY, false)
+		var middle: Vector2 = (here + landing) * 0.5
+		var goal: Vector2 = middle + landing.direction_to(here) * BLAZE_TRAIL.attack_range
+		if not _blocked_on(shape, landing, goal, false):
+			continue
+		tried += 1
+		var done: Burst = await _launch_from(test, squad, 0, landing, [[BLAZE_TRAIL, middle, goal]], Vector2.INF, -1, here)
+		if done.shots.size() != 1:
+			continue
+		var shot: Shot = done.shots[0]
+		var right: bool = shot.origin.distance_to(landing) < NEAR and shot.b.distance_to(shot.target) < SAME \
+				and _ends_the_way(shape, landing, goal, shot.b, false) and done.arrival.distance_to(shot.b) <= Squad.ARRIVE_DISTANCE + NEAR and shape.is_free(done.arrival, false)
+		good += int(right)
+		if not right:
+			worst.append("detto %s, corre a %s, arriva in %s" % [shot.b, shot.target, done.arrival])
+	test._check("uno scatto confermato a metà di un salto finisce dove la squadra lo ferma davvero", tried > 0 and good == tried, "%d su %d %s" % [good, tried, "; ".join(worst)])
 
 
 # Un alleato scatta, e chi ha In formazione lo segue verso un nemico dentro un ostacolo.
@@ -427,6 +577,29 @@ static func _lone_rock_check(test: CanyonGameTest, shape: MapShape) -> void:
 	for move: TechniqueData in [RAILSHOT, SPORE_BURST, TRIPWIRE] as Array[TechniqueData]:
 		right = right and LaunchForecast.kept(move, from, from, beyond, lone, false) == PackedVector2Array([from, beyond])
 	test._check("salti e trappole ne escono, linee e coni ci passano sopra", right)
+	# Il mostro sta dentro la roccia (non dovrebbe succedere): si parte dal punto libero lì accanto.
+	var stuck: PackedVector2Array = LaunchForecast.kept(FLASH_STEP, inside, from, from, lone, false)
+	var through: PackedVector2Array = LaunchForecast.kept(FLASH_STEP, inside, from, beyond, lone, false)
+	test._check("anche se il mostro sta dentro la roccia lo scatto finisce in un punto libero", stuck[1] == from
+			and through[1].distance_to(Vector2(0.2, edge)) < NEAR and lone.is_free(through[1], false), "%s %s" % [stuck, through])
+
+
+# Una mappa col bordo e nient'altro: gli scatti che non passano dal lancio si fermano lì.
+static func _lone_border_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	var fence := MapShape.new()
+	fence.cell = shape.cell
+	fence.obstacles = shape.obstacles.filter(func(obstacle: MapObstacle) -> bool: return obstacle.kind == MapObstacle.Kind.BORDER)
+	squad.map_shape = fence
+	var out: float = 0.0
+	var ran: int = 0
+	var spots: PackedVector2Array = CanyonChecksAim.places(shape)
+	for from: Vector2 in spots:
+		var edge: Vector2 = MapShape.nearest_on(from, shape.stop_line())
+		var end: Vector2 = squad._run_end(0, from, edge + from.direction_to(edge) * CanyonChecksSquad.ENEMY_AWAY)
+		out = maxf(out, end.distance_to(edge))
+		ran += int(end.distance_to(from) > NEAR)
+	squad.map_shape = shape
+	test._check("con una mappa di solo bordo In formazione e Fare materno si fermano lì", fence.obstacles.size() == 1 and ran == spots.size() and out < NEAR, "%d corse, scarto %.4f" % [ran, out])
 
 
 # --- Aiuti ------------------------------------------------------------------------
@@ -467,9 +640,13 @@ static func _stand(test: CanyonGameTest, squad: Squad, i: int, at: Vector2) -> v
 # Mette in coda le mosse del mostro i ([mossa, a, b]) nel Focus, lo chiude e aspetta che
 # siano partite tutte e che il mostro watched (se non detto, lui) si sia fermato.
 static func _launch_from(test: CanyonGameTest, squad: Squad, i: int, from: Vector2, aims: Array[Array],
-		tamer: Vector2 = Vector2.INF, watched: int = -1) -> Burst:
+		tamer: Vector2 = Vector2.INF, watched: int = -1, leapt_from: Vector2 = Vector2.INF) -> Burst:
 	var done := Burst.new()
 	await _stand(test, squad, i, from)
+	if leapt_from.is_finite():
+		# A metà del salto oltre un ostacolo, che atterra in from.
+		squad._start_obstacle_leap(i, leapt_from, from)
+		squad._world_positions[i] = (leapt_from + from) * 0.5
 	if tamer.is_finite():
 		test._put_tamer(tamer)
 	if watched != -1:
@@ -481,12 +658,12 @@ static func _launch_from(test: CanyonGameTest, squad: Squad, i: int, from: Vecto
 		shot.a = a
 		shot.b = b
 		shot.stood = squad._world_positions[i]
+		shot.target = squad._dash_target[i]
 		shot.grown = technique.launch_growth > 1.0
 		done.shots.append(shot)
 	squad.technique_launched.connect(keep)
 	squad._cooldown_left.fill(0.0)
 	squad._launch_held = false
-	squad._linked = MANY_LINKED
 	squad.on_focus_changed(true)
 	for aim: Array in aims:
 		squad.on_technique_confirmed(_slot(squad, i, aim[0]), aim[1], aim[2])
@@ -541,6 +718,11 @@ static func _stops_at_first(shape: MapShape, from: Vector2, goal: Vector2, end: 
 	var way: Vector2 = from.direction_to(goal)
 	return end.distance_to(goal) > NEAR and absf((end - from).cross(way)) < NEAR and not _blocked_on(shape, from, end, floats) \
 			and not shape.is_free(end + way * NEAR, floats)
+
+
+# Come _stops_at_first, ma chi è già contro l'ostacolo può anche non muoversi.
+static func _ends_the_way(shape: MapShape, from: Vector2, goal: Vector2, end: Vector2, floats: bool) -> bool:
+	return _stops_at_first(shape, from, goal, end, floats) or (end.distance_to(from) < NEAR and not shape.is_free(from.move_toward(goal, NEAR), floats))
 
 
 static func _passive_of(line: String, effect: PassiveData.Effect) -> PassiveData:
