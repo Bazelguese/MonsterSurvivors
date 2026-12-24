@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ZonesGaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+element = ExtResource("2")
+display_name = "Onda"
+hint = "chi travolge resta bagnato"
+factor = 1.0
+damage = 0.0
+reach = 0.0
+every = 0.0
+seconds = 0.0

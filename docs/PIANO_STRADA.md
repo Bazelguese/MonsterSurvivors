@@ -1,6 +1,6 @@
 # La strada fra i luoghi
 
-*2026-12-22. Chiesto da Davide ("Sì, la strada"). Completa `docs/PIANO_ZONE.md`. **Approvata da Davide il 2026-12-22**, dopo aver visto un video di prova ("Sì, approvo la strada"). I numeri sono segnaposto. Niente è costruito.*
+*2026-12-22. Chiesto da Davide ("Sì, la strada"). Completa `docs/PIANO_ZONE.md`. **Approvata da Davide il 2026-12-22**, dopo aver visto un video di prova ("Sì, approvo la strada"). I numeri sono segnaposto. **Costruita**, tranne la musica che sale con lo slancio: sella, slancio, pattuglie e fuggiaschi nella prova 1; andature, scia di fiori, strade libere e creature accanto il 2026-12-24 (passo D12, scelte in `docs/superpowers/plans/2026-12-24-brughiera-d12.md`).*
 
 ## 1. Prima i conti: la strada è corta
 

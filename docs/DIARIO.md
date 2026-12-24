@@ -4570,3 +4570,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d11.md`.
 - **Prove**: gruppo nuovo `day` (13), foto 97-99 e `--hour=1|2` per fare qualunque foto con la luce di quell'ora. Per provarlo in fretta: Maiusc+F10.
 - Aperto: il giudizio di Davide (di notte si legge tutto? il rame piace anche così?). Resta la strada (`docs/PIANO_STRADA.md`): le creature che corrono accanto, e tre cose previste per la prova 2 e mai costruite, cioè le otto andature, la scia di fiori e le strade libere fra due posti liberati. Il boss a sorteggio aspetta almeno tre boss.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 12 (D12): la strada
+
+- Chiesto da Davide ("Unisci e fai la strada"), dal progetto approvato. A slancio pieno ogni mostro corre a modo suo: otto andature, una per elemento, senza tasti in più. Fra due roccaforti liberate la strada torna verde: lo slancio è pieno da subito, le pattuglie girano alla larga e ogni tanto sei creature sane corrono accanto. Al galoppo, ogni tanto, una fila di fiori porta a un'attività vicina.
+- Aggiunta anche una regola del progetto rimasta indietro: sbattere contro un élite fa perdere lo slancio.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d12.md`.
+- **Prove**: gruppi nuovi `gaits` (20) e `road` (17), foto 100-108; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
+- **Misurato**: attraversando un gruppo di 70 nemici la talpa ne travolge 41, gli altri 24.
+- Aperto: il giudizio di Davide (le otto andature si sentono? il tasso è troppo comodo? la strada verde piace?). Del progetto della strada manca solo la musica che sale con lo slancio. Il boss a sorteggio, e le roccaforti che lo svelano, aspettano almeno tre boss.

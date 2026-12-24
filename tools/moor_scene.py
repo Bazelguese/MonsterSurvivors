@@ -27,7 +27,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
-    ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
+    ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Script", "res://scripts/zones_spike/zones_roads.gd", "s_roads"), ("Script", "res://scripts/zones_spike/zones_trail.gd", "s_trail"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
     ("Resource", "res://data/config/zones_reserve.tres", "reserve_numbers"), ("Resource", "res://data/config/roster.tres", "roster"), ("Resource", "res://data/config/squad.tres", "squad_numbers"),
@@ -760,6 +760,47 @@ light_changed ZonesDay ZonesErrandView on_light_changed
 light_changed ZonesDay ZonesObstacleView on_light_changed
 light_changed ZonesDay ZonesStormView on_light_changed
 light_changed ZonesDay ZonesFogView on_light_changed
+run_drawn ZonesDraw ZonesRoads on_run_drawn
+run_drawn ZonesDraw ZonesTrail on_run_drawn
+stronghold_freed ZonesWar ZonesRoads on_stronghold_freed
+stronghold_freed ZonesWar ZonesTrail on_stronghold_freed
+stronghold_retaken ZonesWar ZonesRoads on_stronghold_retaken
+stronghold_retaken ZonesWar ZonesTrail on_stronghold_retaken
+position_changed Tamer ZonesRoads on_tamer_position_changed
+position_changed Tamer ZonesTrail on_tamer_position_changed
+momentum_changed ZonesRide ZonesRoads on_momentum_changed
+momentum_changed ZonesRide ZonesTrail on_momentum_changed
+sim_speed_changed TimeSystem ZonesRoads on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesTrail on_sim_speed_changed
+event_changed ZonesEvents ZonesRoads on_event_changed
+event_changed ZonesEvents ZonesTrail on_event_changed
+arena_entered ZonesGiant ZonesRoads on_arena_entered
+arena_entered ZonesGiant ZonesTrail on_arena_entered
+spots_changed ZonesErrands ZonesTrail on_spots_changed
+states_changed ZonesErrands ZonesTrail on_states_changed
+fits_changed ZonesPassages ZonesTrail on_fits_changed
+fugitives_left ZonesWar ZonesTrail on_fugitives_left
+fugitives_stopped ZonesWar ZonesTrail on_fugitives_stopped
+alarm_raised ZonesWar ZonesTrail on_alarm_raised
+flower_wanted ZonesTrail Pickups on_flower_wanted
+roads_changed ZonesRoads Moor on_roads_changed
+roads_changed ZonesRoads ZonesHud on_roads_changed
+roads_changed ZonesRoads ZonesWar on_roads_changed
+free_road_changed ZonesRoads ZonesRide on_free_road_changed
+runners_wanted ZonesRoads Summons on_runners_wanted
+runners_dismissed ZonesRoads Summons on_runners_dismissed
+told ZonesRoads ZonesHud on_told
+gait_changed ZonesRide Horde on_gait_changed
+gait_changed ZonesRide ZonesHud on_gait_changed
+trail_dropped ZonesRide CombatSystem on_trail_dropped
+sparks_requested ZonesRide Horde on_sparks_requested
+sparked Horde AttackEffects on_chain_struck
+dust_raised ZonesRide AttackEffects on_summon_born
+focus_flower_collected Pickups ZonesRide on_flower_collected
+focus_doubled ZonesRide TimeSystem on_focus_granted
+mask_changed ZonesRide ZonesWar on_mask_changed
+trampled Horde ZonesRide on_trampled
+elite_bumped Horde ZonesRide on_elite_bumped
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -799,6 +840,8 @@ out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResourc
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
 out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource("s_day")\nconfig = ExtResource("zones")\n')
+out.append('[node name="ZonesRoads" type="Node" parent="."]\nscript = ExtResource("s_roads")\nconfig = ExtResource("zones")\n')
+out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResource("s_trail")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\n')
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')

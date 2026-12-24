@@ -14,6 +14,9 @@ signal band_lost(band: int, amount: int)
 signal band_returned(band: int, amount: int)
 ## Travolti dalla sella: quanti, e dove.
 signal trampled(count: int, center: Vector2)
+## La sella è andata addosso a un élite: è caduto, o ha tenuto. Le scosse ai lati, a coppie di punti.
+signal elite_bumped(fell: bool)
+signal sparked(links: PackedVector2Array, element: TypeData)
 ## Colpiti da un luogo (ZonesTricks): quanti.
 signal place_hit(count: int)
 
@@ -148,6 +151,10 @@ var _woken: PackedByteArray = PackedByteArray()
 # Fulmine coi piedi nell'acqua.
 var _petals: int = 0
 var _soaked: PackedInt32Array = PackedInt32Array()
+# Come corre chi porta il domatore, e quando ogni élite può ricadere (secondi di gioco).
+var _gait: ZonesGaitData
+var _rammed: Dictionary[int, float] = {}
+var _ride_time: float = 0.0
 
 
 func _ready() -> void:
@@ -547,6 +554,7 @@ func _count_kill(i: int) -> void:
 
 
 func _update_enemies(sim_delta: float) -> void:
+	_ride_time += sim_delta
 	_guide_bands(sim_delta)
 	_wade()
 	_tread(sim_delta)
@@ -1180,6 +1188,9 @@ func on_wave_wanted(center: Vector2, radius: float) -> void:
 ## dentro il cerchio prendono il colpo e volano via; ricadendo restano a terra.
 func on_trample_requested(center: Vector2, way: Vector2, radius: float, damage: float, source: int) -> void:
 	var count: int = 0
+	var soak: int = _type_index.get(_gait.element, 0) if source >= 0 and _gait != null and _gait.kind == ZonesGaitData.Kind.SOAK else 0
+	if source >= 0:
+		_bump(center)
 	_set_hitter(source, null)
 	for i: int in _count:
 		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _state[i] == STATE_DOWNED or _lift_left[i] > 0.0:
@@ -1191,10 +1202,65 @@ func on_trample_requested(center: Vector2, way: Vector2, radius: float, damage: 
 		# Chi scappa cade al primo colpo.
 		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) or (_charging and _band[i] == _host) else damage, 0, false, 1.0, false)
 		if _hp[i] > 0.0:
+			_set_mark(i, soak)
 			_hurl(i, (_pos[i] - center).normalized() + way * ALONG, 1.0, source)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 	if count > 0:
 		trampled.emit(count, center)
+
+
+## Da collegare al segnale gait_changed della sella.
+func on_gait_changed(gait: ZonesGaitData) -> void:
+	_gait = gait
+
+
+# La sella contro un élite: chi corre come un ariete lo butta a terra, gli altri ci sbattono.
+# Il Colosso no: è troppo grosso, e nessuno ci sbatte (gli si passa fra i piedi).
+func _bump(center: Vector2) -> void:
+	for i: int in _count:
+		var id: int = _elite_id[i]
+		if id < 0 or _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or id == _colossus or (id == _walker and _walker_heavy) or _pos[i].distance_to(center) > zones.trample_radius + _radius[i]:
+			continue
+		var rams: bool = _gait != null and _gait.kind == ZonesGaitData.Kind.RAM
+		if rams and _ride_time < _rammed.get(id, 0.0):
+			continue  # l'ha appena buttato giù: gli passa accanto
+		if rams:
+			_rammed[id] = _ride_time + _gait.seconds
+			_state[i] = STATE_DOWNED
+			_down_left[i] = _knockdown_seconds
+			_down_age[i] = 0.0
+			_rise_left[i] = 0.0
+			_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
+			_write_look(i)
+			elite_knocked_down.emit(id, _pos[i])
+		elite_bumped.emit(rams)
+		return
+
+
+## Da collegare al segnale sparks_requested della sella: il più vicino da ogni lato prende la scossa.
+func on_sparks_requested(at: Vector2, way: Vector2, gait: ZonesGaitData, source: int) -> void:
+	var near: PackedInt32Array = PackedInt32Array([-1, -1])
+	var far: PackedFloat32Array = PackedFloat32Array([gait.reach, gait.reach])
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var side: int = 0 if way.cross(_pos[i] - at) < 0.0 else 1
+		var d: float = _pos[i].distance_to(at) - _radius[i]
+		if d < far[side]:
+			far[side] = d
+			near[side] = i
+	var links: PackedVector2Array = PackedVector2Array()
+	_set_hitter(source, null)
+	for i: int in near:
+		if i < 0:
+			continue
+		links.append_array([at, _pos[i]])
+		_apply_damage(i, gait.damage, 0, false, 1.0, false)
+		if _hp[i] > 0.0:
+			_set_mark(i, _type_index.get(gait.element, 0))
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if not links.is_empty():
+		sparked.emit(links, gait.element)
 
 
 # In volo verso away: più è alto lift, più va su e lontano.

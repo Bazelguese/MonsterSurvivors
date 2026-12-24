@@ -458,6 +458,37 @@ rain = {float(rain)}
 rim_wide = {float(wide)}
 rim_light = {float(light)}
 """)
+# Come corre ogni elemento (docs/PIANO_STRADA.md, sezione 4): file dell'elemento, ZonesGaitData.Kind, nome,
+# cosa fa, quante volte, danno, quanto arriva, ogni quanto, quanto dura, il disegno.
+GAITS = [
+    ("fire", 0, "Scia di fiamme", "a slancio pieno lascia fuoco dietro di sé", 1, 5, 1.3, 0.5, 2.5, ""),
+    ("water", 1, "Onda", "chi travolge resta bagnato", 1, 0, 0, 0, 0, ""),
+    ("earth", 2, "Aratro", "travolge largo il doppio", 2, 0, 0, 0, 0, ""),
+    ("nature", 3, "Fiori", "i fiori raccolti danno il doppio di Focus", 2, 0, 0, 0, 0, ""),
+    ("air", 4, "Vento", "arriva a slancio pieno in un secondo", 1, 0, 0, 0, 1, ""),
+    ("lightning", 5, "Scosse", "colpisce chi passa ai lati", 1, 10, 5.5, 0.35, 0, ""),
+    ("metal", 6, "Ariete", "butta a terra anche gli élite", 1, 0, 0, 0, 6, ""),
+    ("corruption", 7, "Uno di loro", "le pattuglie non ti attaccano, finché non ne travolgi", 1, 0, 0, 0, 10, ""),
+]
+for name, kind, label, hint, factor, damage, reach, every, seconds, sheet in GAITS:
+    more = f'\n[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="3"]' if sheet else ""
+    open(f"data/zones_spike/gait_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesGaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/{name}.tres" id="2"]{more}
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+element = ExtResource("2")
+display_name = "{label}"
+hint = "{hint}"
+factor = {float(factor)}
+damage = {float(damage)}
+reach = {float(reach)}
+every = {float(every)}
+seconds = {float(seconds)}
+{'sheet = ExtResource("3")' + chr(10) if sheet else ''}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
@@ -469,6 +500,8 @@ links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/obstacle_{o[0]}.tres" id="o{k}"]' for k, o in enumerate(OBSTACLES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/quarter_{q[0]}.tres" id="q{k}"]' for k, q in enumerate(QUARTERS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/hour_{h[0]}.tres" id="h{k}"]' for k, h in enumerate(HOURS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/gait_{g[0]}.tres" id="a{k}"]' for k, g in enumerate(GAITS))
+gaits = ", ".join(f'ExtResource("a{k}")' for k in range(len(GAITS)))
 hours = ", ".join(f'ExtResource("h{k}")' for k in range(len(HOURS) - 1))
 passages = ", ".join(f'ExtResource("y{k}")' for k in range(len(PASSAGES)))
 quarters = ", ".join(f'ExtResource("q{k}")' for k in range(len(QUARTERS)))
@@ -494,6 +527,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="12"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
@@ -513,6 +547,7 @@ relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
 passage_kinds = Array[ExtResource("10")]([{passages}])
+gaits = Array[ExtResource("12")]([{gaits}])
 pack_bite = ExtResource("bite")
 colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([{events}])

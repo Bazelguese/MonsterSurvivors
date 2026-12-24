@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="12"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
@@ -85,6 +86,14 @@
 [ext_resource type="Resource" path="res://data/zones_spike/hour_rust.tres" id="h1"]
 [ext_resource type="Resource" path="res://data/zones_spike/hour_night.tres" id="h2"]
 [ext_resource type="Resource" path="res://data/zones_spike/hour_moon.tres" id="h3"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_fire.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_water.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_earth.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_nature.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_air.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_lightning.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_metal.tres" id="a6"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_corruption.tres" id="a7"]
 
 [resource]
 script = ExtResource("1")
@@ -100,6 +109,7 @@ relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResou
 errand_kinds = Array[ExtResource("5")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4")])
 errand_spots = PackedVector2Array(197.5, -70.6, -6.2, -123.7, -114.4, -164.2, -79.4, 108.8, -56.4, -147.9, -82.8, 172.4, 203.2, -138.9, -49.6, 33.1, 71, -73.4, -42.2, -88.3, 66.8, -15.1, -110.2, -10.7, 142.8, 20.7, 52.8, -204.4, 86.2, 115.3, 82.3, 55, -27.8, 99.8, 142.9, -178.6, -198.6, 110.7, 55.4, 174.3, -181.8, -105.4, 215.8, 94.6, 49.5, -121.3, 132.1, 179.2, 33.9, 99.6, -40.5, -201.4, -131, 36.8, -60.7, -39.7, -214.1, -64.2, -144.6, -200.3)
 passage_kinds = Array[ExtResource("10")]([ExtResource("y0"), ExtResource("y1"), ExtResource("y2")])
+gaits = Array[ExtResource("12")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
 pack_bite = ExtResource("bite")
 colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7"), ExtResource("v8"), ExtResource("v9"), ExtResource("v10"), ExtResource("v11"), ExtResource("v12"), ExtResource("v13")])
