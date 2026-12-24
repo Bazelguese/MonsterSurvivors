@@ -12,7 +12,7 @@ Oggi il patto fa perdere per sempre un mostro con la sua build. Con la riserva l
 
 ## 2. Le regole
 
-**Mostri in campo**
+**Mostri in campo** *(dal 2026-12-24 il danno di ogni mostro è uguale per tutte le classi, deciso da Davide: la colonna del danno non vale più)*
 
 | Classe | In campo | Danno di ogni mostro | In riserva | In tutto |
 | --- | --- | --- | --- | --- |
