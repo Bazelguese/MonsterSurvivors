@@ -9,7 +9,11 @@ class_name CanyonGameTest
 
 ## Quanti controlli ci sono: se uno script si interrompe a metà, ne mancano.
 const EXPECTED_CHECKS: int = (
-	29 + CanyonChecksAim.CHECKS + CanyonChecksBlocks.CHECKS + CanyonChecksShots.CHECKS
+	29
+	+ CanyonChecksAim.CHECKS
+	+ CanyonChecksBlocks.CHECKS
+	+ CanyonChecksThings.CHECKS
+	+ CanyonChecksShots.CHECKS
 )
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
@@ -97,6 +101,7 @@ func _run() -> void:
 	await CanyonChecksBorder.run(self)
 	await CanyonChecksAim.run(self)
 	await CanyonChecksBlocks.run(self)
+	await CanyonChecksThings.run(self)
 	# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
 	await CanyonChecksShots.run(self)
 	if not _shots_folder.is_empty():
