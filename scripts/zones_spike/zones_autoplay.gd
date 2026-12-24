@@ -10,6 +10,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
 ## Con --errands va anche alle attività: a quelle più vicine della prossima roccaforte, e,
 ## quando sono tutte libere, a quelle che restano. Scrive quanto ci mette a ognuna.
+## Con --events va anche agli eventi (senza, ci sono lo stesso ma li lascia stare);
+## --event-every=S li fa arrivare dopo S, 2S e 3S secondi invece che a 5, 10 e 15 minuti.
 ## tools/godot.sh --headless --fixed-fps 30 --path . scenes/tests/test_zones_autoplay.tscn -- --seconds=600 --quit-at-end
 
 @onready var _war: ZonesWar = $Main/ZonesWar
@@ -21,6 +23,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _relics: ZonesRelics = $Main/ZonesRelics
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
+@onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _moor_horde: ZonesHorde = $Main/Horde
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
@@ -74,6 +77,9 @@ var _errand: int = -1
 var _errand_from: Dictionary[int, float] = {}
 var _errands_done: int = 0
 var _last_errand: float = 0.0
+var _with_events: bool = false
+var _event_every: float = -1.0
+var _event_count: int = 0
 
 
 func _ready() -> void:
@@ -88,6 +94,23 @@ func _ready() -> void:
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
 		elif arg == "--errands":
 			_with_errands = true
+		elif arg == "--events":
+			_with_events = true
+		elif arg.begins_with("--event-every="):
+			_event_every = arg.trim_prefix("--event-every=").to_float()
+	$Main/ZonesDraw.run_drawn.connect(func(drawn: ZonesConfig) -> void:
+		if _event_every > 0.0:
+			for k: int in drawn.event_times.size():
+				drawn.event_times[k] = _event_every * (k + 1))
+	_events.event_shown.connect(func(show: ZonesEvents.Show) -> void:
+		if show != null and show.count / 50 > _event_count / 50:
+			_log("evento: %d a terra, restano %.0f s" % [show.count, show.left])
+		if show != null:
+			_event_count = show.count)
+	_events.told.connect(func(what: String, more: String, _color: Color) -> void: _log("EVENTO  %s (%s) a %.0f s" % [what, more, _run_clock]))
+	_events.event_finished.connect(func(event: ZonesEventData, won: bool) -> void:
+		_log("EVENTO  %s: %s, a terra %d, domatore al %d%%, eserciti %s" % [event.display_name, "riuscito" if won else "lasciato", _event_count, roundi(_hp_fraction * 100.0), _war._armies]))
+	$Main/ZonesGuard.stronghold_emptied.connect(func(index: int) -> void: _log("%s svuotata: libera a %.0f s" % [_place(index).display_name, _run_clock]))
 	_errands.finished.connect(func(errand: int) -> void:
 		_errands_done += 1
 		_last_errand = _run_clock
@@ -238,6 +261,8 @@ func _walk(delta: float, can_move: bool) -> void:
 		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
 			_lair_wait = 1.0
 			_tap(KEY_E)
+	if _with_events and _events.current() != null:
+		goal = _event_goal(goal, delta)
 	if _giant.phase == ZonesGiant.Phase.CALLED:
 		goal = _war.config.lair
 	elif _giant.is_fighting():
@@ -265,6 +290,26 @@ func _walk(delta: float, can_move: bool) -> void:
 	_hold_key(KEY_A, way.x < -maxf(0.3, most * 0.4))
 	_hold_key(KEY_S, way.y > maxf(0.3, most * 0.4))
 	_hold_key(KEY_W, way.y < -maxf(0.3, most * 0.4))
+
+
+# Dove andare per l'evento: al raduno ci gira dentro, dal guardiano a caccia attorno, nella
+# carica avanti e indietro nel campo.
+func _event_goal(usual: Vector2, delta: float) -> Vector2:
+	var show: ZonesEvents.Show = _events.current()
+	if show.event.kind == ZonesEventData.Kind.HUNT:
+		if show.phase != ZonesEvents.Phase.RUNNING or _guardian_at == Vector2.INF or _tamer_pos.distance_to(_guardian_at) > 25.0:
+			return usual
+		return _guardian_at + Vector2.from_angle((_tamer_pos - _guardian_at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+	if show.event.kind == ZonesEventData.Kind.CHARGE and show.phase == ZonesEvents.Phase.RUNNING:
+		return show.at + Vector2.from_angle(show.left * 0.9) * (12.0 + 14.0 * absf(sin(show.left * 0.7)))
+	if _tamer_pos.distance_to(show.at) > MOUNT_FROM and _ride.mounted() < 0:
+		_mount_wait -= delta
+		if _mount_wait <= 0.0:
+			_mount_wait = MOUNT_EVERY
+			_tap(KEY_1)
+	if show.event.kind == ZonesEventData.Kind.RALLY and _tamer_pos.distance_to(show.at) < 14.0:
+		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
+	return show.at
 
 
 func _place(index: int) -> StrongholdData:

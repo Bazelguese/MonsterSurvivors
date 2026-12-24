@@ -100,6 +100,7 @@ var _first_free: bool = false
 var _regen_share: float = 1.0
 var _rest_left: float = 0.0
 var _scene: bool = false
+var _scene_held: bool = false
 
 
 func _ready() -> void:
@@ -531,11 +532,17 @@ func _set_held(held: bool) -> void:
 		launch_held_changed.emit(held)
 
 
+## La grande carica (mappa delle zone): le schermate che si aprono da sole aspettano.
+func on_scene_held(active: bool) -> void:
+	_scene_held = active
+	_update_scene(0.0)
+
+
 # Se c'è una scena da guardare. Comincia subito; finisce dopo un attimo di riposo
 # con la camera tornata, così le schermate non cadono addosso all'ultimo colpo.
 func _update_scene(delta: float) -> void:
 	_show_left = maxf(_show_left - delta * sim_speed, 0.0)
-	if focus_active or _burst_lock or _camera_away or _show_left > 0.0:
+	if focus_active or _burst_lock or _camera_away or _scene_held or _show_left > 0.0:
 		_rest_left = config.scene_rest_seconds
 	else:
 		_rest_left -= delta

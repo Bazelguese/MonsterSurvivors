@@ -265,6 +265,12 @@ func on_shot_landed(_slot: int, technique: TechniqueData, origin: Vector2, a: Ve
 		_fall()
 
 
+## Da ZonesEvents: la grande carica l'ha già ferito.
+func on_wounded(notches: int) -> void:
+	hits = mini(hits + notches, config.giant_stagger - 1)
+	stagger_changed.emit(hits, config.giant_stagger)
+
+
 ## Questa mossa prende un cerchio largo width attorno a point? Conta la sua area, anche se
 ## colpisce un attimo dopo (aghi, creature, trappole). Chi non fa male a nessuno (scudi,
 ## barriere, potenziamenti, esche) no.

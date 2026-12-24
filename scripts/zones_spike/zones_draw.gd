@@ -19,6 +19,7 @@ signal start_drawn(at: Vector2)
 ## Solo per le prove che parlano d'altro: niente attività.
 @export var with_errands: bool = true
 @export var with_relics: bool = true
+@export var with_events: bool = true
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -106,9 +107,32 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		places.append(place)
 	drawn.strongholds = places
 	drawn.errands = _errands(drawn, guardians) if with_errands else ([] as Array[ZonesErrandData])
+	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
 	if not with_relics:
 		drawn.relics = []
 	return drawn
+
+
+# Un evento per atto, anche questi con un caso loro. Il raduno è di una linea che la
+# squadra non ha, e se si può nemmeno le roccaforti.
+func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[MonsterData]) -> Array[ZonesEventData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " eventi").hash()
+	var lines: Array[EnemyData] = guardians.filter(func(kind: EnemyData) -> bool: return not monsters.has(kind.monster))
+	var spare: Array[EnemyData] = lines.filter(func(kind: EnemyData) -> bool: return guardians.find(kind) >= drawn.strongholds.size())
+	if not spare.is_empty():
+		lines = spare
+	elif lines.is_empty():
+		lines = guardians
+	var found: Array[ZonesEventData] = []
+	for act: int in config.event_times.size():
+		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act)
+		if deck.is_empty():
+			continue
+		var event: ZonesEventData = deck[rng.randi() % deck.size()].duplicate()
+		event.line = lines[rng.randi() % lines.size()]
+		found.append(event)
+	return found
 
 
 # Le attività: posti a caso ma lontani fra loro, e cosa c'è in ognuno. Il generatore è un

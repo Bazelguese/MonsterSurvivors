@@ -57,8 +57,13 @@ func shade() -> Color:
 
 ## Il simbolo: tre punte in corsa, corona, radice, pietra in piedi. size: quanto è alto, in pixel.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size: float, alpha: float = 1.0) -> void:
-	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85 * alpha), size * 0.1], [Color(shade().lightened(0.2), alpha), 0.0]]:
-		for part: PackedVector2Array in _parts():
+	draw_parts(canvas, _parts(), shade(), spot, size, alpha)
+
+
+## Un simbolo fatto di questi pezzi, col bordo scuro (anche per ZonesEventData).
+static func draw_parts(canvas: CanvasItem, parts: Array[PackedVector2Array], ink_color: Color, spot: Vector2, size: float, alpha: float) -> void:
+	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85 * alpha), size * 0.1], [Color(ink_color.lightened(0.2), alpha), 0.0]]:
+		for part: PackedVector2Array in parts:
 			var shape: PackedVector2Array = PackedVector2Array()
 			for corner: Vector2 in part:
 				shape.append(spot + corner * size)

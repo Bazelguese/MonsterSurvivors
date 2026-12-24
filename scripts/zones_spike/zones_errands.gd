@@ -78,6 +78,7 @@ var _call: int = -1
 var _call_left: float = 0.0
 var _next_call: float = 0.0
 var _called: Dictionary[int, bool] = {}
+var _event: bool = false
 var _brawling: bool = false
 var _brawl_show: float = 0.0
 
@@ -185,6 +186,13 @@ func on_arena_entered(_index: int) -> void:
 	_stop()
 
 
+## Da ZonesEvents: durante un evento qui non chiama nessuno.
+func on_event_changed(active: bool) -> void:
+	_event = active
+	if active:
+		_end_call()
+
+
 ## Da ZonesWar.
 func on_guards_alerted(errand: int, active: bool) -> void:
 	_tasks[errand].is_alerted = active
@@ -277,8 +285,8 @@ func _walk_elites(elites: Array[int], sim_delta: float) -> void:
 	var fights: bool = one >= 0 and best <= config.brawl_near
 	if fights != _brawling:
 		_brawling = fights
-		if fights and _call < 0 and not _inside and _tamer.distance_to(_tasks[one].center) > CALL_REACHED:
-			told.emit("Due élite si azzuffano %s" % _side(_tasks[one].center), "Arriva adesso: sono già feriti", _tasks[one].errand.color)
+		if fights and _call < 0 and not _event and not _inside and _tamer.distance_to(_tasks[one].center) > CALL_REACHED:
+			told.emit("Due élite si azzuffano %s" % side_of(_tamer, _tasks[one].center), "Arriva adesso: sono già feriti", _tasks[one].errand.color)
 	if fights:
 		_brawl(one, other, sim_delta)
 	for k: int in elites:
@@ -404,7 +412,7 @@ func _update_call(sim_delta: float) -> void:
 			_end_call()
 		return
 	_next_call -= sim_delta
-	if _next_call > 0.0 or _inside:
+	if _next_call > 0.0 or _inside or _event:
 		return
 	var best: int = -1
 	for k: int in _tasks.size():
@@ -418,7 +426,7 @@ func _update_call(sim_delta: float) -> void:
 	_call_left = config.call_seconds
 	_called[best] = true
 	var errand: ZonesErrandData = _tasks[best].errand
-	told.emit("%s %s" % [errand.call, _side(_tasks[best].center)], errand.gift(), errand.shade())
+	told.emit("%s %s" % [errand.call, side_of(_tamer, _tasks[best].center)], errand.gift(), errand.shade())
 	call_changed.emit(best)
 
 
@@ -430,5 +438,5 @@ func _end_call() -> void:
 
 
 # Da che parte è, guardando la mappa: il nord è in alto.
-func _side(at: Vector2) -> String:
-	return SIDES[posmod(roundi(_tamer.angle_to_point(at) / (TAU / 8.0)), 8)]
+static func side_of(from: Vector2, at: Vector2) -> String:
+	return SIDES[posmod(roundi(from.angle_to_point(at) / (TAU / 8.0)), 8)]

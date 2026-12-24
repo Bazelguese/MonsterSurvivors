@@ -15,6 +15,7 @@ extends Resource
 @export var start: Vector2 = Vector2.ZERO
 @export var lair: Vector2 = Vector2.ZERO
 @export var errands: Array[ZonesErrandData] = []
+@export var events: Array[ZonesEventData] = []
 ## Quanto è larga la tana.
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
@@ -218,6 +219,46 @@ extends Resource
 @export var relic_same_family: int = 2
 ## Dopo quanto dal patto si apre la scelta.
 @export var relic_delay: float = 0.8
+
+@export_group("Eventi")
+## Tutti quelli che possono uscire, e quando comincia ogni atto (secondi di gioco).
+@export var event_kinds: Array[ZonesEventData] = []
+@export var event_times: PackedFloat32Array = PackedFloat32Array([300.0, 600.0, 900.0])
+## Se si è dentro una roccaforte l'evento aspetta, ma non più di così.
+@export var event_patience: float = 90.0
+## Quanto lontano dal domatore è il raduno, se si può.
+@export var rally_near: Vector2 = Vector2(45.0, 120.0)
+## La caccia: da quanto lontano arriva, quanto corre (vicino, lontano) e fra quali distanze.
+@export var hunt_from: float = 34.0
+@export var hunt_speed: Vector2 = Vector2(3.2, 11.0)
+@export var hunt_range: Vector2 = Vector2(9.0, 32.0)
+## Battuto lui: quanta parte dell'esercito resta, e per quanto la roccaforte è senza guardiano.
+@export_range(0.0, 1.0) var hunt_keeps: float = 0.5
+@export var empty_seconds: float = 60.0
+## La grande carica: i campi aperti fra cui si sceglie, quanto sono larghi, quanto dentro
+## il bordo si parte.
+@export var plains: PackedVector2Array = PackedVector2Array()
+@export var plain_radius: float = 40.0
+@export var charge_reach: float = 5.0
+## Senza branchi salvati: quanti sono, e quanti ne servono.
+@export var charge_alone: Vector2i = Vector2i(300, 180)
+## Quanti sono già schierati (il resto arriva a ondate, dal lato opposto al domatore): in
+## quante ondate, ogni quanti secondi, e quanto larghe sul bordo (gradi).
+@export_range(0.0, 1.0) var charge_first: float = 0.3
+@export var charge_waves: int = 9
+@export var charge_wave_seconds: float = 5.0
+@export var charge_wave_wide: float = 110.0
+## Quanto è largo il travolgimento del domatore e di ogni creatura del branco; quanto si
+## allontana la camera; quanto fanno male i corrotti.
+@export var charge_trample: float = 3.6
+@export var charge_pack_trample: float = 1.8
+@export var charge_camera: float = 1.75
+@export_range(0.0, 1.0) var charge_hurt: float = 0.25
+## Riuscita: quanta parte resta degli eserciti, o con quante tacche parte il gigante. Persa:
+## di quanto cresce un esercito.
+@export_range(0.0, 1.0) var charge_keeps: float = 0.5
+@export var charge_notches: int = 3
+@export var charge_army: int = 150
 
 @export_group("Sella")
 @export var mount_seconds: float = 0.5

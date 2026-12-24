@@ -43,6 +43,7 @@ var _playing: bool = false
 var _choosing: bool = false
 var _focus: bool = false
 var _map_open: bool = false
+var _charging: bool = false
 var _aim: String = ""
 var _aim_good: bool = false
 
@@ -107,6 +108,11 @@ func on_aim_told(_at: Vector2, text: String, good: bool) -> void:
 	_aim_good = good
 
 
+## Da ZonesEvents: nella grande carica in alto c'è il numero.
+func on_charge_changed(active: bool) -> void:
+	_charging = active
+
+
 func on_tamer_position_changed(at: Vector3) -> void:
 	_tamer = Vector2(at.x, at.z)
 
@@ -156,7 +162,7 @@ func _draw_on(canvas: Control) -> void:
 	if _focus:
 		_draw_aim(canvas)
 		return
-	if _choosing or _map_open:
+	if _choosing or _map_open or _charging:
 		return
 	var close: int = near()
 	for k: int in _spots.size():

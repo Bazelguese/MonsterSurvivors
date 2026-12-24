@@ -48,6 +48,8 @@ var owned: Array[RelicData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 # Le roccaforti il cui cimelio aspetta di essere scelto, e quello che si sta scegliendo.
 var _due: PackedInt32Array = PackedInt32Array()
+# Le roccaforti che hanno già dato il loro (il guardiano può cadere due volte: la caccia).
+var _given: Dictionary[int, bool] = {}
 var _wait: float = 0.0
 var _offers: Array[RelicData] = []
 var _choosing: bool = false
@@ -277,8 +279,9 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 
 ## Il patto col guardiano è deciso.
 func on_guardian_settled(index: int) -> void:
-	if config.relics.is_empty():
+	if config.relics.is_empty() or _given.has(index):
 		return
+	_given[index] = true
 	_due.append(index)
 	_wait = config.relic_delay
 
