@@ -22,6 +22,9 @@ const BOUNCE_CLEARANCE: float = 0.7
 @export var terrain: TerrainData
 ## L'orda a cui chiedere se un proiettile ha toccato un nemico.
 @export var horde: Horde
+## La forma della mappa: rocce e bordo fermano i proiettili, l'acqua no (vuoto = non li
+## ferma niente).
+@export var map_shape: MapShape
 
 @onready var _sprites: MultiMeshInstance3D = %Sprites
 
@@ -105,8 +108,17 @@ func _process(delta: float) -> void:
 		var steps: int = maxi(ceili(move / max_step), 1)
 		var step: Vector2 = _dir[i] * (move / steps)
 		var hit: bool = false
+		var blocked: bool = false
 		for s: int in steps:
-			_pos[i] += step
+			var next: Vector2 = _pos[i] + step
+			# Roccia e bordo lo fermano anche quando non può colpire, e senza rimbalzo.
+			if map_shape != null:
+				var end: Vector2 = map_shape.shot_end(_pos[i], next)
+				if end != next:
+					_pos[i] = end
+					blocked = true
+					break
+			_pos[i] = next
 			if can_hit and horde != null and horde.hit_first_enemy(_pos[i], config.radius, _attack[i]):
 				hit = true
 				break
@@ -120,7 +132,7 @@ func _process(delta: float) -> void:
 				_range_left[i] = _bounce_range[i] + BOUNCE_CLEARANCE
 				_blind_left[i] = BOUNCE_CLEARANCE
 				hit = false
-		if hit or _range_left[i] <= 0.0:
+		if hit or blocked or _range_left[i] <= 0.0:
 			_release(i)  # al posto i arriva un altro proiettile: non si avanza
 		else:
 			i += 1
