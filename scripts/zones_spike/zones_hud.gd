@@ -46,6 +46,7 @@ const PRIZE_HEIGHT: float = 3.0
 const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
 const ERRAND_SIZE: float = 27.0
+const EVENT_SIZE: float = 38.0
 const LEGEND_SIZE: Vector2 = Vector2(390.0, 336.0)
 ## I cimeli, dall'altro lato, sotto il radar: di quanto più in basso, larghezza, altezza di ognuno, lato del disegno.
 const RELIC_DOWN: float = 100.0
@@ -90,6 +91,7 @@ var _map_open: bool = false
 var _errands_done: PackedByteArray = PackedByteArray()
 var _errand_spots: PackedVector2Array = PackedVector2Array()
 var _call: int = -1
+var _event: ZonesEvents.Show
 var _lair_open: bool = false
 var _lair_near: bool = false
 var _descended: bool = false
@@ -250,6 +252,14 @@ func on_call_changed(errand: int) -> void:
 	_tell_radar()
 
 
+## Da ZonesEvents: dov'è l'evento, per radar e mappa.
+func on_event_shown(show: ZonesEvents.Show) -> void:
+	var changed: bool = (show == null) != (_event == null)
+	_event = show
+	if changed:
+		_tell_radar()
+
+
 ## Da ZonesTricks: la campana è a portata (INF = no).
 func on_bell_prompt_changed(at: Vector2) -> void:
 	_bell_at = at
@@ -332,6 +342,10 @@ func _tell_radar() -> void:
 			spots.append(_errand_spots[k])
 			colors.append(config.errands[k].shade())
 			sizes.append(0.7 if k == _call else 0.45)
+	if _event != null:
+		spots.append(_event.at)
+		colors.append(_event.event.color)
+		sizes.append(0.95)
 	landmarks_changed.emit(spots, colors, sizes)
 
 
@@ -589,6 +603,11 @@ func _draw_map(canvas: Control) -> void:
 		canvas.draw_circle(at, 6.0 if _kinds[k] == ZonesWar.Kind.PATROL else 11.0, _marcher_color(k))
 		if _kinds[k] != ZonesWar.Kind.PATROL:
 			small(canvas, at + Vector2(18.0, 9.0), str(_sizes[k]), 24, white, 0.0)
+	if _event != null:
+		var at: Vector2 = middle + _event.at * zoom
+		canvas.draw_arc(at, EVENT_SIZE, 0.0, TAU, 40, _event.event.color, 4.0, true)
+		_event.event.draw_symbol(canvas, at, EVENT_SIZE)
+		small(canvas, _kept_in(rect, at + Vector2(0.0, EVENT_SIZE + 26.0), _event.event.display_name, 24), _event.event.display_name, 24, _event.event.color.lightened(0.4))
 	# Chi sei: una freccia nel verso in cui guarda la camera.
 	var look: Vector3 = -get_viewport().get_camera_3d().global_basis.z
 	var way: Vector2 = Vector2(look.x, look.z).normalized()

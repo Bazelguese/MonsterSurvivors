@@ -8,6 +8,8 @@ extends SummonSystem
 ## Quante creature dei branchi salvati combattono ancora.
 signal pack_changed(count: int)
 signal told(what: String, more: String, color: Color)
+## La grande carica: chi sta davanti a una creatura del branco vola via, come con la sella.
+signal trample_requested(center: Vector2, way: Vector2, radius: float, damage: float, source: int)
 
 @export var zones: ZonesConfig
 
@@ -17,6 +19,11 @@ const CALM_HURRY: float = 1.6
 const CATCH_UP: float = 1.5
 ## Fin dove stanno attorno a chi le guida.
 const CALM_SPREAD: float = 1.5
+## Il cuneo della carica: quanto più indietro e più in fuori sta ogni fila, quanto corrono per
+## tenere il posto, e ogni quanti fotogrammi travolge ognuna.
+const WEDGE: Vector2 = Vector2(1.5, 1.35)
+const WEDGE_SPEED: float = 26.0
+const WEDGE_TURNS: int = 3
 
 var _packs: Dictionary[int, SummonGroup] = {}
 var _calm: Dictionary[SummonGroup, bool] = {}
@@ -25,6 +32,10 @@ var _bites: PackedInt32Array = PackedInt32Array()
 var _told_count: int = 0
 # Corno d'ambra: mordere non costa più vita.
 var _stays: bool = false
+var _charging: bool = false
+var _way: Vector2 = Vector2.UP
+var _before: Vector2 = Vector2.ZERO
+var _turn: int = 0
 
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
@@ -75,6 +86,41 @@ func on_pack_freed(errand: int) -> void:
 			summon_born.emit(_pos[i], group.size * config.puff_size, group.color)
 
 
+## Da ZonesEvents: nella grande carica il branco corre a cuneo dietro al domatore.
+func on_charge_changed(active: bool) -> void:
+	_charging = active
+	if active:
+		_before = _tamer_pos
+		return
+	for i: int in _pos.size():
+		if _leads(i):
+			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * _group[i].radius * config.spawn_spread
+
+
+func _leads(i: int) -> bool:
+	return _bites[i] > 0 and _gone[i] < 0.0 and not _calm.has(_group[i])
+
+
+# Ognuno al suo posto nel cuneo; un terzo per volta travolge chi ha davanti.
+func _charge() -> void:
+	var moved: Vector2 = _tamer_pos - _before
+	_before = _tamer_pos
+	if moved.length() > TURN_MIN_STEP:
+		_way = moved.normalized()
+	_turn = (_turn + 1) % WEDGE_TURNS
+	var n: int = 0
+	for i: int in _pos.size():
+		if not _leads(i):
+			continue
+		var row: float = floorf(n * 0.5) + 1.0
+		_spot[i] = -_way * row * WEDGE.x + _way.orthogonal() * (1.0 if n % 2 == 0 else -1.0) * row * WEDGE.y
+		_target[i] = NO_ENEMY
+		_group[i].speed = WEDGE_SPEED
+		if n % WEDGE_TURNS == _turn and moved != Vector2.ZERO:
+			trample_requested.emit(_pos[i], _way, zones.charge_pack_trample, zones.trample_damage, AttackInfo.SOURCE_SQUAD)
+		n += 1
+
+
 ## Quante creature dei branchi salvati combattono ancora.
 func fighting() -> int:
 	var count: int = 0
@@ -102,6 +148,8 @@ func step(sim_delta: float) -> void:
 	for group: SummonGroup in behind:
 		var pace: float = zones.pack_speed * CALM_HURRY if _calm.has(group) else group.technique.summon_speed
 		group.speed = maxf(pace, (behind[group] - group.radius * 0.5) * CATCH_UP)
+	if _charging and sim_delta > 0.0:
+		_charge()
 	super(sim_delta)
 	for group: SummonGroup in behind:
 		if not group.ended and _alive_in(group) == 0:
@@ -121,7 +169,7 @@ func clear() -> void:
 
 
 func _find_prey(group: SummonGroup, at: Vector2) -> Vector2:
-	return NO_ENEMY if _calm.has(group) else super(group, at)
+	return NO_ENEMY if _calm.has(group) or _charging else super(group, at)
 
 
 func _bite(i: int, group: SummonGroup) -> bool:

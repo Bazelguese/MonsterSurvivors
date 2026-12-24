@@ -59,6 +59,7 @@ ROADS.append(tuple((AT["ridge"][0] + p[0], AT["ridge"][1] + p[1]) for p in aroun
 # Il dosso della Cresta: colline basse in fila.
 RIDGE = [(AT["ridge"][0] + p[0], AT["ridge"][1] + p[1], 17.0, 2.6) for p in around(*[(RIDGE_TURN, -32.0 + 8.0 * k) for k in range(9)])]
 HILLS, SEED, ERRAND_SPOTS = 150, 41, 30
+PLAIN = 40.0  # quanto è largo il campo della grande carica (plain_radius di ZonesConfig)
 MAX_STEEP = 0.26  # altezza / raggio: con questa la collina sale al massimo di 22 gradi
 
 
@@ -109,6 +110,20 @@ def errand_spots():
                     and 5.0 < min(to_road(p, road) for road in ROADS) < 60.0
                     and all(far(p, hill) > hill[2] * 0.75 + 3.0 for hill in lumps) and all(far(p, q) > apart for q in found)):
                 found.append(p)
+    return found
+
+
+def plains():
+    """I campi della grande carica: larghi, lontani da luoghi, tane e bordo, dove il terreno è più piano."""
+    lumps, found = RIDGE + hills(), []
+    half = int(SIDE / 2 - PLAIN - 8)
+    spots = [(float(x), float(y)) for x in range(-half, half + 1, 6) for y in range(-half, half + 1, 6)]
+    spots = [p for p in spots if all(far(p, place[3]) > (place[7][0] if place[7] else RADIUS) + PLAIN + 3.0 for place in PLACES)
+             and all(far(p, lair) > LAIR_RADIUS + PLAIN + 3.0 for lair in LAIRS)]
+    spots.sort(key=lambda p: sum(hill[3] * max(0.0, PLAIN + hill[2] - far(p, hill)) for hill in lumps))
+    for p in spots:
+        if all(far(p, q) > 60.0 for q in found):
+            found.append(p)
     return found
 
 
@@ -212,6 +227,33 @@ field = {field}
 spread = {spread}
 notice = {notice}
 """)
+EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà, a lasciarlo stare, chiamata, durata, quanti, in campo, larghezza, stadio 2, quanti ne servono
+    ("rally", 0, 0, "Raduno", "0.55, 0.95, 0.75", "Mandane a terra 20", "Il patto con uno di loro, già allo stadio 2", "Vanno a ingrossare un esercito", 20, 60, 80, 80, 8.0, 0.35, 20),
+    ("hunt", 1, 1, "La caccia", "1, 0.36, 0.3", "Batti il guardiano che ti insegue", "La sua roccaforte resta senza guardiano", "Torna a casa, e là saranno in due", 20, 90, 0, 0, 0.0, 0.0, 1),
+    ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
+]
+for name, kind, act, label, color, hint, reward, cost, call, seconds, size, field, spread, two, goal in EVENTS:
+    open(f"data/zones_spike/event_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+act = {act}
+display_name = "{label}"
+color = Color({color}, 1)
+hint = "{hint}"
+reward = "{reward}"
+cost = "{cost}"
+call_seconds = {call}.0
+seconds = {seconds}.0
+size = {size}
+field = {field}
+spread = {spread}
+stage_two = {two}
+goal = {goal}
+""")
 RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misura, misura nel duello, quanti, raggio, secondi (docs/PIANO_ZONE.md, sezione 3)
     ("hourglass", 0, 0, "Clessidra crepata", "0.98, 0.78, 0.36", "La prima mossa di ogni Focus è gratis, ma il Focus non si ricarica più da solo.", "La prima mossa di ogni giro è gratis, ma non arriva Focus a inizio giro.", 0, 0, 0, 0, 0),
     ("comet", 1, 0, "Coda di cometa", "0.55, 0.8, 1", "La terza mossa di una raffica, se colpisce, si ripete a metà danno.", "La terza mossa del giro si ripete a metà danno. In due mostri, la seconda.", 0.5, 0.5, 3, 0, 0.5),
@@ -255,6 +297,8 @@ links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
+events = ", ".join(f'ExtResource("v{k}")' for k in range(len(EVENTS)))
 relics = ", ".join(f'ExtResource("c{k}")' for k in range(len(RELICS)))
 errands = ", ".join(f'ExtResource("e{k}")' for k in range(len(ERRANDS)))
 guards = ", ".join(f'ExtResource("g{k}")' for k in range(len(ELEMENTS)))
@@ -269,6 +313,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 {links}
@@ -287,5 +332,7 @@ relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
 pack_bite = ExtResource("bite")
+event_kinds = Array[ExtResource("7")]([{events}])
+plains = {spots(plains())}
 """)
 print(rows.count("Vector4"), "colline")
