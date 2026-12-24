@@ -332,6 +332,14 @@ extends Resource
 @export var fog_ambush_every: float = 13.0
 @export var fog_ambush_from: float = 11.0
 @export var fog_ambush_wide: float = 70.0
+## L'ultimo schieramento: in quanti secondi un esercito va dalla roccaforte alla tana (e torna), a
+## che passo corre chi si vede uscire, da quanto a quanto oltre il bordo della tana stanno le file,
+## quanti in tutto in campo, e da quanto vicino alle file attaccano.
+@export var muster_seconds: float = 15.0
+@export var muster_run: float = 7.0
+@export var muster_ring: Vector2 = Vector2(6.0, 15.0)
+@export var muster_field: int = 240
+@export var muster_notice: float = 9.0
 
 @export_group("Temporale")
 ## La strada delle nuvole, da (x, y) a (z, w): la sorteggia ZonesDraw; tutta a zero = non c'è.

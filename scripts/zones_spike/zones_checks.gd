@@ -8,13 +8,13 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..73 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..76 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "storm": 29, "obstacles": 36, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "storm", "obstacles", "rush"]
+const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "storm", "obstacles", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -2080,7 +2080,7 @@ func _event_draw_checks() -> void:
 	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
 	var all: Array = kinds.duplicate()
 	all.sort()
-	_check("undici eventi, tre mazzi: quattro, cinque e due", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2], "%s, %s" % [kinds, acts])
+	_check("dodici eventi, tre mazzi: quattro, cinque e tre", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12] and acts == [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
 	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
 	var firsts: Dictionary = {}
@@ -2088,7 +2088,7 @@ func _event_draw_checks() -> void:
 		var drawn: ZonesConfig = _draw.draw("MAZZ%02d" % n, _squad.monsters)
 		for k: int in [0, 4, 9]:
 			firsts[drawn.events[k].kind] = true
-	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 11, str(firsts.keys()))
+	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 12, str(firsts.keys()))
 	# Qui si va avanti col raduno, poi la caccia.
 	for kind: ZonesEventData.Kind in [ZonesEventData.Kind.HUNT, ZonesEventData.Kind.RALLY]:
 		var first: ZonesEventData = _event_of(kind)
@@ -3126,6 +3126,153 @@ func _march_on(place: int) -> ZonesEvents.Show:
 	return _events.current()
 
 
+# Quelli che si vedono correre via da una roccaforte.
+func _leavers(k: int) -> Array[ZonesWar.March]:
+	return _war.marches().filter(func(march: ZonesWar.March) -> bool: return march.kind == ZonesWar.Kind.LEAVERS and march.place == k)
+
+
+func _events_muster_checks() -> void:
+	_disarm()
+	_listen()
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.MUSTER)
+	var finished: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: finished.append(won))
+	var home: StrongholdData = _config.strongholds[0]
+	_check("è del terzo atto, dura due minuti, non sta in un punto", event != null and event.act == 2 and event.seconds == 120.0 and not event.has_place())
+	await _put(home.center + Vector2(0.0, 4.0))
+	await _frames(90)
+	var crowd: int = _war.in_field(0)
+	await _start_event(ZonesEventData.Kind.MUSTER)
+	await _frames(30)
+	_check("la chiamata dice dove avvicinarsi, e nessuno si è mosso", _heard.has("L'ultimo schieramento") and _event_hud.lines()[0] == "Avvicinati a %s" % home.display_name and _war._away.count(1) == 0 and crowd > 40, _event_hud.lines()[0])
+	var army: int = _war.army(0)
+	await _end_calling()
+	await _frames(10)
+	var gone: Array[ZonesWar.March] = _leavers(0)
+	_check("escono tutti: ogni esercito è fuori casa, col suo numero", _war._away.count(1) == 3 and _war.army(0) == army and _war.in_field(0) == 0 and _heard.has("Escono tutti!"), "%d da %d" % [_war.army(0), army])
+	var hurt: float = 0.0
+	var fighting: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._elite_id[i] < 0:
+			hurt = maxf(hurt, _horde._attack_damage[i])
+			fighting += 1 if _horde._guided[i] == 0 else 0
+	_check("chi si vede corre via e non fa più male", not gone.is_empty() and _horde.band_alive(gone[0].band) > 30 and fighting == 0 and hurt == 0.0, "%d, %.1f" % [fighting, hurt])
+	_check("il guardiano esce subito, da solo", _guard.state_of(0) == ZonesGuard.State.COMING)
+	await _frames(3)
+	_check("e si legge", _hud.army_text(0) == "vuota" and _event_hud.lines()[0] == "Batti il guardiano di %s" % home.display_name, "%s, %s" % [_hud.army_text(0), _event_hud.lines()[0]])
+	# Abbattuti mentre escono: contano.
+	army = _war.army(0)
+	var slain: int = 0
+	for i: int in _horde._count:
+		if slain < 5 and _horde._band[i] == gone[0].band and _horde._hp[i] > 0.0:
+			_wound_one(i)
+			slain += 1
+	await _frames(3)
+	_check("chi cade mentre esce conta", _war.army(0) == army - 5, "%d da %d" % [_war.army(0), army])
+	var there: Vector2 = Vector2.ZERO
+	var many: int = 0
+	for i: int in _horde._count:
+		if _horde._band[i] == gone[0].band and _horde._hp[i] > 0.0:
+			there += _horde._pos[i]
+			many += 1
+	there /= maxf(many, 1.0)
+	await _frames(240)
+	var after: Vector2 = Vector2.ZERO
+	many = 0
+	for i: int in _horde._count:
+		if _horde._band[i] == gone[0].band and _horde._hp[i] > 0.0:
+			after += _horde._pos[i]
+			many += 1
+	after /= maxf(many, 1.0)
+	_check("vanno dalla parte della tana", there.direction_to(after).dot(there.direction_to(_config.lair)) > 0.9 and there.distance_to(after) > 15.0, "%.1f" % there.distance_to(after))
+	await _frames(420)
+	var near: int = 0
+	for i: int in _horde._count:
+		near += 1 if _horde._hp[i] > 0.0 and _horde._elite_id[i] < 0 and home.depth(_horde._pos[i]) < 5.0 else 0
+	_check("dentro resta solo lui, e ti attacca", near == 0 and _guardian() >= 0 and _horde._guided[_guardian()] == 0, "%d attorno" % near)
+	await _frames(300)
+	var ranks: Array[ZonesWar.March] = _war.marches().filter(func(march: ZonesWar.March) -> bool: return march.kind == ZonesWar.Kind.RANKS)
+	var placed: int = 0
+	for march: ZonesWar.March in ranks:
+		var far: float = march.center.distance_to(_config.lair)
+		placed += 1 if far > _config.lair_radius and far < _config.lair_radius + _config.muster_ring.y else 0
+	_check("i tre eserciti sono attorno alla tana, uno per parte, e si vedono sulla mappa", ranks.size() == 3 and placed == 3 and ranks[0].center.distance_to(ranks[1].center) > 30.0 and _hud._kinds.count(ZonesWar.Kind.RANKS) == 3 and _hud._kinds.count(ZonesWar.Kind.PATROL) == 0, "%d" % placed)
+	# Caduto lui, l'esercito che è alla tana: metà si perde, metà scappa da lì.
+	army = _war.army(0)
+	_wound(50000.0)
+	await _frames(5)
+	var fled: int = 0
+	var close: int = 0
+	for march: ZonesWar.March in _runners():
+		fled += march.size
+		close += 1 if march.center.distance_to(_config.lair) < 60.0 else 0
+	_check("caduto lui è libera: metà si perde, metà scappa, e parte dalla tana", _war.is_free(0) and _runners().size() == 2 and close == 2 and absi(fled - army / 2) <= 2, "%d da %d" % [fled, army])
+	_check("davanti alla tana ne restano due, e l'evento conta", _war._away.count(1) == 2 and _war._ranks_of(0) == null and _events.current() != null and _events.current().count == 1)
+	_check("e manda alla prossima", _events._target != 0 and _event_hud.lines()[0] == "Entra a %s: è vuota" % _config.strongholds[_events._target].display_name, _event_hud.lines()[0])
+	_guard.on_pact_declined(_horde._guardians.keys()[0])
+	# La tana: le file.
+	for march: ZonesWar.March in _runners():
+		_war._marches.erase(march)
+	var way: Vector2 = _config.lair.direction_to(_config.start)
+	await _put(_config.lair + way * 80.0)
+	await _frames(90)
+	var standing: int = 0
+	var inside: int = 0
+	fighting = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0:
+			var far: float = _horde._pos[i].distance_to(_config.lair)
+			standing += 1
+			inside += 1 if far > _config.lair_radius + _config.muster_ring.x - 2.5 and far < _config.lair_radius + _config.muster_ring.y + 2.5 else 0
+			fighting += 1 if _horde._guided[i] == 0 else 0
+	_check("da lontano si vedono già schierati, a file, fermi", standing > 110 and inside > standing * 0.95 and fighting == 0, "%d, %d nelle file, %d svegli" % [standing, inside, fighting])
+	await _put(_config.lair + way * (_config.lair_radius + _config.muster_ring.y + 5.0))
+	await _frames(60)
+	var band: int = _war._ranks_of(1).band
+	_check("da vicino attaccano tutti insieme, e non sono mai troppi", _war._ranks_fight and _awake(band) == _horde.band_alive(band) and _awake(band) > 40 and _war._alive() <= _config.max_alive, "%d svegli, %d vivi" % [_awake(band), _war._alive()])
+	army = _war.army(1)
+	slain = 0
+	for i: int in _horde._count:
+		if slain < 20 and _horde._band[i] == band and _horde._hp[i] > 0.0:
+			_wound_one(i)
+			slain += 1
+	await _frames(3)
+	_check("chi cade qui conta per il suo esercito", _war.army(1) == army - 20, "%d da %d" % [_war.army(1), army])
+	await _frames(120)
+	_check("e i rincalzi arrivano", _horde.band_alive(band) == floori(_config.muster_field / 3.0), "%d" % _horde.band_alive(band))
+	# Il tempo finisce: tornano.
+	_events.current().left = 0.01
+	await _frames(20)
+	_check("finito il tempo rientrano, e chi si vede corre a casa", finished == [true] and _heard.has("Gli eserciti rientrano") and _war._ranks_of(1).home_bound and _awake(band) == 0 and _leavers(1).size() == 1 and _war._away.count(1) == 2, "%s" % [finished])
+	await _put(_config.start)
+	await _frames(int(_config.muster_seconds * 60.0) + 5)
+	_check("dopo un quarto di minuto sono a casa", _war._away.count(1) == 0 and _war._ranks_of(1) == null and _hud.army_text(1) == str(_war.army(1)), _hud.army_text(1))
+	await _put(_config.strongholds[1].center + Vector2(0.0, 4.0))
+	await _frames(90)
+	_check("e la roccaforte ti attacca come prima", _war.in_field(1) > 40 and _awake(1) == _horde.band_alive(1) and _guard.state_of(1) == ZonesGuard.State.HOLDING, "%d" % _awake(1))
+	# Lasciato stare; e se arriva il boss.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.MUSTER)
+	await _end_calling()
+	_events.current().left = 0.01
+	await _frames(5)
+	_check("ignorato passa, anche se erano ancora in viaggio", finished == [true, false] and _war._ranks_of(1).home_bound, "%s" % [finished])
+	await _frames(int(_config.muster_seconds * 60.0) + 30)
+	await _start_event(ZonesEventData.Kind.MUSTER)
+	await _end_calling()
+	await _frames(int(_config.muster_seconds * 60.0) + 10)
+	await _put(_config.lair + way * 60.0)
+	await _frames(40)
+	_war.on_arena_entered(-1)
+	var scared: bool = _war.marches().all(func(march: ZonesWar.March) -> bool: return march.kind != ZonesWar.Kind.RANKS)
+	_check("quando si sveglia il gigante lo schieramento scappa", scared and _living() > 40, "")
+	_events.on_boss_requested(0.0)
+	_check("e l'evento si chiude", _events.phase() == ZonesEvents.Phase.IDLE)
+	_guard._states.fill(ZonesGuard.State.DONE)
+	_guard._tell_holding()
+	_check("senza guardiani in casa non esce", _events.why_not(event) == "Nessun guardiano resterebbe in casa sua", _events.why_not(event))
+
+
 func _events_colossus_checks() -> void:
 	_disarm()
 	_listen()
@@ -3274,6 +3421,43 @@ func _events_colossus_checks() -> void:
 	_wound(50000.0)
 	await _frames(5)
 	_check("a terra per strada: la roccaforte è salva e la scorta scappa", ended == [true] and _war.is_free(target) and _war._host == null and _heard.has("Il Colosso è a terra!") and _events._grown.values().has(2), str(ended))
+
+
+# 74: gli eserciti escono, e il guardiano da solo; 75: la mappa; 76: le file davanti alla tana.
+func _muster_shots() -> void:
+	var place: StrongholdData = _config.strongholds[0]
+	if _part == 74:
+		await _put(place.center + Vector2(0.0, 6.0))
+		_look(place.center.direction_to(_config.lair))
+		await _frames(120)
+		await _start_event(ZonesEventData.Kind.MUSTER)
+		await _frames(150)
+		await _still("schieramento_1_annuncio")
+		await _end_calling()
+		await _frames(40)
+		await _still("schieramento_2_escono")
+		await _frames(int(_config.guardian_seconds * 60.0) + 260)
+		await _still("schieramento_3_da_solo")
+		return
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.MUSTER)
+	await _end_calling()
+	await _frames(int(_config.muster_seconds * 60.0) + 60)
+	if _part == 75:
+		await _key(KEY_M)
+		await _frames(10)
+		await _still("schieramento_4_mappa")
+		return
+	var way: Vector2 = _config.lair.direction_to(_config.start)
+	await _put(_config.lair + way * 85.0)
+	await _frames(60)
+	await _put(_config.lair + way * (_config.lair_radius + _config.muster_ring.y + 11.0))
+	_look(-way)
+	await _frames(40)
+	await _still("schieramento_5_file")
+	await _put(_config.lair + way * (_config.lair_radius + _config.muster_ring.y + 6.0))
+	await _frames(100)
+	await _still("schieramento_6_attacco")
 
 
 # 71: il Colosso annunciato, sulla mappa, in marcia e quando pesta; 72: la roccaforte ricaduta; 73: il
@@ -4058,6 +4242,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 74:
+		await _muster_shots()
+		return
 	if _part >= 71:
 		await _colossus_shots()
 		return

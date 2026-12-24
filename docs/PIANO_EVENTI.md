@@ -73,7 +73,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 | Evento | Cosa succede | Se riesci | Se lasci stare | Lavoro |
 | --- | --- | --- | --- | --- |
 | **La grande carica** | I branchi salvati si radunano in un punto. Quando arrivi, parte la carica: tu in sella davanti, 500 corrotti in campo aperto, la camera che si allontana. Un minuto per travolgerne **300**, col numero grande a schermo *(Davide, 2026-12-24)* | Tutti gli eserciti rimasti si dimezzano. Se sono già tutti battuti, **il gigante della tana parte ferito**: 3 tacche su 10 *(Davide, 2026-12-24)* | Un esercito cresce di 150 | grande |
-| **L'ultimo schieramento** | Tutti gli eserciti escono e si mettono davanti alla tana | Le roccaforti restano vuote: si raccolgono i premi senza battaglia | Tornano dentro dopo due minuti. Chi entra nella tana deve passarci in mezzo | medio |
+| **L'ultimo schieramento** | Tutti gli eserciti escono e si mettono davanti alla tana | Le roccaforti restano vuote: dentro c'è solo il guardiano, che esce subito. Battuto lui è libera, con premio, cimelio e patto; metà del suo esercito si perde e metà scappa verso le altre *(Davide, 2026-12-24)* | Tornano dentro dopo due minuti. Chi entra nella tana deve passarci in mezzo | medio, fatto (D5) |
 | **Guerra fra corrotti** | Due roccaforti si attaccano a metà strada | Aspetti, poi colpisci chi resta: tutti e due gli eserciti a metà, e i due guardiani già feriti | Il vincitore prende i superstiti dell'altro | medio |
 | **Luna rossa** | Per un minuto sono tutti stadio 2. Esperienza doppia, All-Out che si carica il doppio | Un livello o due, e l'All-Out pieno per il duello | Passa | piccolo |
 
@@ -149,7 +149,7 @@ Le prove sono quelle di `PIANO_ZONE.md`; l'ok di oggi vale solo per la prima.
 | **1** | Nessun evento: eserciti, colonne, tana | Consumare un esercito diverte? |
 | **2a** | Un evento per atto: **Raduno, La caccia, La grande carica**. Vene del cuore e degli occhi | Aspetti il prossimo evento con voglia o con fastidio? |
 | **2b** | Il viandante, Filone aperto, I ladri, Assalto, Luna rossa. Le altre vene | Dopo cinque partite, sono state cinque partite diverse? |
-| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3), Colosso (fatto il 2026-12-24, pezzo D4). Poi Ultimo schieramento, Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
+| **3** | Col temporale: Il temporale si ferma (fatto il 2026-12-24, pezzo D1), Nebbia (fatta il 2026-12-24, pezzo D2), Creatura rara (fatta il 2026-12-24, pezzo D3), Colosso (fatto il 2026-12-24, pezzo D4), Ultimo schieramento (fatto il 2026-12-24, pezzo D5). Poi Guerra fra corrotti, i quattro quarti | Cosa manca, cosa è di troppo? |
 
 **Come si giudica un evento.** Cinque partite. Se due volte su tre lo ignori, il premio è debole o disturba: si cambia una volta, poi si toglie. Meglio otto eventi belli che quattordici così così.
 

@@ -31,6 +31,8 @@ class Show:
 	var from: Vector2 = Vector2.ZERO
 	var to: Vector2 = Vector2.ZERO
 	var life: float = 1.0
+	## L'ultimo schieramento: il guardiano di questa roccaforte è già uscito.
+	var fighting: bool = false
 
 
 signal told(what: String, more: String, color: Color)
@@ -80,6 +82,8 @@ signal storm_called(at: Vector2, seconds: float)
 signal storm_released
 ## La nebbia è scesa, o si è alzata: per eserciti, guardiani, orda, radar e disegno.
 signal fog_changed(active: bool)
+## L'ultimo schieramento: gli eserciti escono e vanno alla tana, o tornano a casa.
+signal muster_changed(active: bool)
 ## La creatura rara e il Colosso: sono vicini, l'orda li metta in campo; se ne sono andati. La
 ## scorta del Colosso gli sta attorno; è arrivato, e si riprende questa roccaforte.
 signal rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float)
@@ -255,6 +259,8 @@ func on_guardian_settled(index: int) -> void:
 
 func on_stronghold_freed(index: int) -> void:
 	_freed[index] = true
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.MUSTER:
+		_show.count += 1
 
 
 func on_stronghold_retaken(index: int, _size: int) -> void:
@@ -455,6 +461,8 @@ func why_not(event: ZonesEventData) -> String:
 			return "" if _standing() > 0 else "Non ci sono più eserciti"
 		ZonesEventData.Kind.FOG:
 			return "" if not _holding.is_empty() else "Nessun guardiano aspetta in casa sua"
+		ZonesEventData.Kind.MUSTER:
+			return "" if not _holding.is_empty() else "Nessun guardiano resterebbe in casa sua"
 		ZonesEventData.Kind.COLOSSUS:
 			return "" if not _freed.is_empty() else "Non hai ancora roccaforti libere"
 	return ""
@@ -529,6 +537,9 @@ func _call(event: ZonesEventData) -> void:
 			_show.place = config.strongholds[_target].display_name
 			_draw_march(config.strongholds[_target].center)
 			told.emit("Arriva il Colosso!", "Marcia su %s con %d nemici: è %s" % [_show.place, _show.size, ZonesErrands.side_of(_tamer, _show.at)], event.color)
+		ZonesEventData.Kind.MUSTER:
+			_aim_fog(_closest_holding())
+			told.emit("L'ultimo schieramento", "Fra %d secondi escono tutti gli eserciti" % roundi(event.call_seconds), event.color)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -611,6 +622,14 @@ func _run_call() -> void:
 				told.emit("Il Colosso è in marcia", "Fra %d secondi è a %s" % [roundi(_show.total), _show.place], _show.event.color)
 				shaken.emit(config.giant_shake.x)
 				sound_wanted.emit(charge_sound)
+		ZonesEventData.Kind.MUSTER:
+			_aim_fog(_closest_holding())
+			if _show.left <= 0.0:
+				_begin()
+				muster_changed.emit(true)
+				told.emit("Escono tutti!", "Le roccaforti sono vuote per %s: dentro c'è solo il guardiano" % ("due minuti" if _show.left == 120.0 else "%d secondi" % roundi(_show.left)), _show.event.color)
+				sound_wanted.emit(charge_sound)
+				shaken.emit(config.giant_shake.x)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -635,10 +654,15 @@ func _run(sim_delta: float) -> void:
 		_show.count = 1
 	if _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0:
 		_aim_fog(_closest_holding())
+	if _show.event.kind == ZonesEventData.Kind.MUSTER:
+		_aim_muster()
+		if _standing() == 0:
+			_finish(true)
+			return
 	if _show.event.kind == ZonesEventData.Kind.ASSAULT and _tamer.distance_to(_show.at) > config.assault_leave:
 		_finish(false)
 	elif _show.left <= 0.0:
-		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG] and _show.count >= _show.goal)
+		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and _show.count >= _show.goal)
 
 
 # Va per la sua strada, vista o no: chi la rallenta o la stende guadagna tempo.
@@ -732,6 +756,11 @@ func _finish(won: bool, tells: bool = true) -> void:
 		ZonesEventData.Kind.FOG:
 			fog_changed.emit(false)
 			told.emit("La nebbia si alza", "Adesso ti vedono" if _inside >= 0 else "Le roccaforti vedono di nuovo lontano", event.color)
+		ZonesEventData.Kind.MUSTER:
+			if ran:
+				muster_changed.emit(false)
+			if _standing() > 0:
+				told.emit("Gli eserciti rientrano", "Fra %d secondi le roccaforti sono di nuovo piene" % roundi(config.muster_seconds), LOST_COLOR)
 		ZonesEventData.Kind.RARE:
 			if won:
 				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
@@ -804,6 +833,8 @@ func _halt() -> void:
 			storm_released.emit()
 		if _show.event.kind == ZonesEventData.Kind.FOG:
 			fog_changed.emit(false)
+		if _show.event.kind == ZonesEventData.Kind.MUSTER and _phase == Phase.RUNNING:
+			muster_changed.emit(false)
 		if _show.event.walks():
 			_dismiss_walker()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
@@ -855,7 +886,18 @@ func _closest_freed() -> int:
 	return best
 
 
-# La nebbia porta qui (-1 = resta dov'era).
+# L'ultimo schieramento porta al guardiano già uscito, o al prossimo che aspetta.
+func _aim_muster() -> void:
+	_show.fighting = false
+	for k: int in _guarded:
+		if not _freed.has(k):
+			_aim_fog(k)
+			_show.fighting = true
+			return
+	_aim_fog(_closest_holding())
+
+
+# La nebbia (e l'ultimo schieramento) porta qui (-1 = resta dov'era).
 func _aim_fog(index: int) -> void:
 	if index < 0:
 		return

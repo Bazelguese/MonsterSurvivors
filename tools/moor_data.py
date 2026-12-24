@@ -302,6 +302,7 @@ EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà
     ("fog", 9, 1, "Nebbia", "0.72, 0.84, 0.88", "Arriva al centro di una roccaforte", "Il guardiano esce subito, senza battaglia", "Passa", 20, 60, 0, 0, 0.0, 0.0, 1),
     ("colossus", 11, 1, "Il Colosso", "1, 0.6, 0.42", "Mettilo a terra prima che arrivi", "Il patto con lui, già allo stadio 3", "La roccaforte ricade, con 300 nemici", 20, 90, 100, 100, 9.0, 0.4, 1),
     ("moon", 7, 2, "Luna rossa", "1, 0.27, 0.32", "Battine 200", "Il duello comincia con l'All-Out pieno", "Passa", 20, 60, 0, 0, 0.0, 1.0, 200),
+    ("muster", 12, 2, "L'ultimo schieramento", "0.96, 0.5, 0.5", "Entra in una roccaforte vuota", "Il guardiano è da solo, senza esercito", "Dopo due minuti tornano dentro", 20, 120, 0, 0, 0.0, 0.0, 1),
     ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
 ]
 for name, kind, act, label, color, hint, reward, cost, call, seconds, size, field, spread, two, goal in EVENTS:
