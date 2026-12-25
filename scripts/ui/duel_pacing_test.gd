@@ -7,7 +7,8 @@ extends Node
 
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
-const BOSS: BossData = preload("res://data/bosses/rampasso.tres")
+## Con --boss=<nome> un altro boss.
+var _boss: BossData = DuelGate.practice_boss if DuelGate.practice_boss != null else preload("res://data/bosses/rampasso.tres")
 const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const STEP: float = 0.01
@@ -52,7 +53,7 @@ func _open(busy_for: Dictionary, boss_hp: float = 0.0, start: bool = true) -> vo
 	_duel = DuelSystem.new()
 	_duel.config = CONFIG
 	_duel.chart = CHART
-	_duel.boss = BOSS.duplicate() as BossData
+	_duel.boss = _boss.duplicate() as BossData
 	if boss_hp > 0.0:
 		_duel.boss.max_hp = boss_hp
 	_duel.all_out = ALL_OUT
@@ -201,7 +202,7 @@ func _check_restart() -> void:
 	_check("e la prima azione non eredita l'attesa", _times("action_resolved").size() == 1)
 	_open({"action_resolved": 0.9}, 1.0)
 	_duel.on_action_chosen(0)
-	_duel.boss = BOSS
+	_duel.boss = _boss
 	_events.clear()
 	_busy_for = {}
 	_duel.start(SQUAD)

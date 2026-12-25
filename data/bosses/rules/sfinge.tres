@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BossRuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_rule_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+display_name = "L'enigma"
+text = "comincia il giro con l'elemento che ti chiede: Squilibrio +1."
+count = 1
+amount = 0.0

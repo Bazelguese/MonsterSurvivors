@@ -90,6 +90,8 @@ var xp: float = 0.0
 var _defeated_seen: int = 0
 # Livelli già raggiunti di cui manca ancora la scelta della carta.
 var _pending_levels: int = 0
+# Quante delle scelte che aspettano sono carte regalate, senza un livello.
+var _gifted: int = 0
 var _choosing: bool = false
 var _scene: bool = false  # una scena da guardare è in corso: le carte aspettano
 var _offer: Array[CardData] = []
@@ -336,6 +338,16 @@ func on_xp_scaled(factor: float) -> void:
 	_xp_scale = factor
 
 
+## Una carta regalata (i passaggi della brughiera): si sceglie come a un livello, senza salire,
+## e il patto della rinuncia non se la prende.
+func on_card_gifted() -> void:
+	if _run_over:
+		return
+	_gifted += 1
+	_pending_levels += 1
+	_open_if_pending()
+
+
 ## Da collegare al segnale card_picked della schermata delle carte.
 func on_card_picked(index: int) -> void:
 	if not _choosing or index < 0 or index >= _offer.size():
@@ -352,6 +364,7 @@ func on_card_picked(index: int) -> void:
 	card_applied.emit(chosen)
 	cards_resolved.emit(chosen, discarded)
 	_pending_levels -= 1
+	_gifted = mini(_gifted, _pending_levels)
 	if _pending_levels > 0:
 		_offer_cards([])
 	else:
@@ -394,10 +407,10 @@ func _gain(amount: float) -> void:
 # Apre la scelta delle carte se ci sono livelli da scegliere e niente la blocca.
 func _open_if_pending() -> void:
 	# Patto della rinuncia: i prossimi livelli passano senza carte.
-	while _skips_left > 0 and _pending_levels > 0 and not _choosing and not _run_over:
+	while _skips_left > 0 and _pending_levels > _gifted and not _choosing and not _run_over:
 		_skips_left -= 1
 		_pending_levels -= 1
-		level_up_skipped.emit(level - _pending_levels, _skip_reason)
+		level_up_skipped.emit(level - _pending_levels + _gifted, _skip_reason)
 	if _pending_levels > 0 and not _choosing and not _held_by_evolution and not _scene and not _run_over:
 		_choosing = true
 		level_up_changed.emit(true)
@@ -416,6 +429,7 @@ func _announce_offer() -> void:
 	if _offer.is_empty():
 		# Nessuna carta possibile: il livello sale lo stesso, senza scelta.
 		_pending_levels = 0
+		_gifted = 0
 		_choosing = false
 		level_up_changed.emit(false)
 		return
@@ -424,7 +438,7 @@ func _announce_offer() -> void:
 		targets.append(_target_text(offered))
 		offered.facts = facts_of(offered)
 	# Il livello della proposta: l'ultimo raggiunto meno quelli ancora da scegliere dopo.
-	cards_offered.emit(level - _pending_levels + 1, _offer, targets, _rerolls_left)
+	cards_offered.emit(level - maxi(_pending_levels - _gifted, 1) + 1, _offer, targets, _rerolls_left)
 
 
 

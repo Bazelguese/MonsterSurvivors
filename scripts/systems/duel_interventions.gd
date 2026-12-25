@@ -339,6 +339,11 @@ func predict(made: Plan) -> Outcome:
 	var walls: float = moves.barrier_life()
 	var soaks: PackedFloat32Array = soak.duplicate()
 	var whole: bool = duel.has_shield(who)
+	# L'attacco che prende tutti: chi altro, e chi di loro ha lo scudo intero.
+	var swept: PackedInt32Array = duel._rule.swept(who)
+	var covered: Dictionary[int, bool] = {}
+	for other: int in swept:
+		covered[other] = duel.has_shield(other)
 	var cushion: float = duel._relics.cushion() if who == 0 else 1.0
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.SHIELD:
@@ -354,6 +359,14 @@ func predict(made: Plan) -> Outcome:
 		if lost_hits.has(hit):
 			continue
 		out.hits += 1
+		for other: int in swept:
+			if covered[other]:
+				covered[other] = false
+				continue
+			var blow: float = duel._rule.swept_damage(other)
+			var kept: float = minf(soaks[other], blow)
+			soaks[other] -= kept
+			_lose(out, left, other, blow - kept, false)
 		if whole:
 			whole = false
 			continue

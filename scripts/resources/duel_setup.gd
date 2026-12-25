@@ -3,6 +3,8 @@ extends Resource
 ## La "fotografia" della squadra che la partita consegna al duello col boss.
 ## Nel passo D1 è scritta a mano in data/duel/.
 
+## Contro chi (vuoto = il boss della scena del duello).
+@export var boss: BossData
 @export var fighters: Array[DuelFighter] = []
 @export var tamer_hp: int = 0
 @export var tamer_max_hp: int = 0
@@ -20,6 +22,8 @@ extends Resource
 @export var boss_damage_multiplier: float = 1.0
 ## Il boss comincia già a terra (è appena caduto nella tana, mappa delle zone).
 @export var boss_starts_down: bool = false
+## Quanti colpi di Squilibrio ha già preso, appena è in piedi (le roccaforti liberate).
+@export var boss_notches: int = 0
 ## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere
 ## (la vena degli occhi, mappa delle zone; altrove 1).
 @export var ring_ease: float = 1.0

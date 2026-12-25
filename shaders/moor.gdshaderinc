@@ -9,10 +9,16 @@ uniform int place_count = 0;
 // Un sentiero: da (x, z) a (z, w).
 uniform vec4 roads[ROADS];
 uniform int road_count = 0;
+// I tratti liberi (ZonesRoads), e quanto sono già larghi.
+uniform vec4 green_roads[ROADS];
+uniform float green_wide[ROADS];
+uniform int green_count = 0;
 uniform float half_side = 240.0;
 uniform float clock = 0.0;
 uniform float cloud_dark = 0.45;
 uniform vec3 fog_color : source_color = vec3(0.1);
+// L'ora del giorno (ZonesHourData.tint): per quanto si moltiplica chi ha un colore suo.
+uniform vec3 day_tint = vec3(1.0);
 uniform vec2 fog_span = vec2(30.0, 66.0);
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -30,6 +36,13 @@ vec2 freed(vec2 p) {
 		if (places[k].w <= 0.0) { continue; }
 		float d = distance(p, places[k].xy) + ragged - places[k].w;
 		most = max(most, vec2(smoothstep(0.8, -0.8, d), smoothstep(1.6, 0.0, abs(d))));
+	}
+	// Una strada libera: verde, con la cresta solo mentre si allarga (sotto zero = ha finito).
+	for (int k = 0; k < green_count; k++) {
+		vec2 a = green_roads[k].xy; vec2 along = green_roads[k].zw - a;
+		float t = clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0);
+		float d = distance(p, a + along * t) + ragged - abs(green_wide[k]);
+		most = max(most, vec2(smoothstep(0.8, -0.8, d), green_wide[k] > 0.0 ? 0.35 * smoothstep(1.2, 0.0, abs(d)) : 0.0));
 	}
 	return most;
 }
@@ -51,6 +64,49 @@ vec2 changed(vec2 p) {
 	float d = distance(p, arena_wave.xy) + ragged - arena_wave.z;
 	float inside = smoothstep(0.5, -0.5, edge);
 	return vec2(inside * smoothstep(0.8, -0.8, d), inside * smoothstep(1.4, 0.0, abs(d)));
+}
+// Il quarto che cambia (ZonesQuarterData): la regola (0 fiori, 1 fuoco, 2 acqua, 3 infestato, sotto
+// zero nessuno), il suo rettangolo (x, z da; x, z a) e i colori di terra, erba e foglie.
+uniform int quarter_kind = -1;
+uniform vec4 quarter_area = vec4(0.0);
+uniform vec3 quarter_soil : source_color;
+uniform vec3 quarter_low : source_color;
+uniform vec3 quarter_high : source_color;
+uniform vec3 quarter_glow : source_color;
+uniform vec3 quarter_leaf_low : source_color;
+uniform vec3 quarter_leaf_high : source_color;
+// Il fuoco: verso (x, z), da dove si conta la strada, quanto è lunga; fin dove è arrivata ogni riga;
+// quanto sono spesse, e il numero a caso dei varchi. Gli stessi conti di ZonesFire.
+uniform vec4 fire_road = vec4(1.0, 0.0, 0.0, 1.0);
+uniform vec3 fire_lines = vec3(-1000.0);
+uniform vec2 fire_look = vec2(4.0, 0.0);
+float quarter_depth(vec2 p) {
+	return min(min(p.x - quarter_area.x, quarter_area.z - p.x), min(p.y - quarter_area.y, quarter_area.w - p.y));
+}
+// Quanto qui è il quarto che cambia (0-1): il bordo è a macchie.
+float quarter_at(vec2 p) {
+	if (quarter_kind < 0) { return 0.0; }
+	float d = quarter_depth(p);
+	if (d < -9.0) { return 0.0; }
+	return smoothstep(-0.8, 0.8, d + (vnoise(p * 0.16) - 0.5) * 9.0 + (vnoise(p * 0.8 + 5.0) - 0.5) * 3.0);
+}
+// Il fuoco qui: quanto brucia (1 sul fronte, meno dietro), quanto è vicino a chi l'aspetta, e
+// quanto è nero dove è appena passato.
+vec3 flames(vec2 p) {
+	vec3 most = vec3(0.0);
+	if (quarter_kind != 1 || quarter_depth(p) < 3.0) { return most; }
+	float u = dot(p, fire_road.xy) - fire_road.z;
+	float s = dot(p, abs(fire_road.yx));
+	for (int k = 0; k < 3; k++) {
+		float n = float(k);
+		float d = u - (fire_lines[k] + 5.0 * sin(s * 0.045 + fire_look.y + n * 2.0) + 1.5 * sin(s * 0.21 + fire_look.y * 3.0));
+		float fuel = sin(s * 0.09 + fire_look.y + n * 2.1) + sin(s * 0.037 + fire_look.y * 1.7 + n * 4.0) + 0.55;
+		if (fuel <= 0.0) { continue; }
+		if (d <= 0.0 && d > -fire_look.x) { most.x = max(most.x, 1.0 + 0.55 * d / fire_look.x); }
+		if (d > 0.0 && d < 4.0) { most.y = max(most.y, 1.0 - d / 4.0); }
+		if (d <= -fire_look.x * 0.6) { most.z = max(most.z, smoothstep(-46.0, -14.0, d) * smoothstep(0.0, 0.25, fuel)); }
+	}
+	return most;
 }
 // Quanto manca al bordo del sentiero più vicino e del prato battuto più vicino
 // (sotto zero = dentro). I sentieri serpeggiano.

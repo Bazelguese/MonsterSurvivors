@@ -48,7 +48,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 		child.queue_free()
 	_marks.clear()
 	for k: int in config.errands.size():
-		if config.errands[k].kind >= ZonesErrandData.Kind.VEIN:
+		if config.errands[k].kind in [ZonesErrandData.Kind.VEIN, ZonesErrandData.Kind.STONE]:
 			_build(k)
 
 
@@ -181,3 +181,8 @@ func _shadow(at: Vector2, radius: float) -> MeshInstance3D:
 	stain.material_override = paint
 	stain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return stain
+
+
+## Da collegare al segnale light_changed di ZonesDay: la foschia lontana.
+func on_light_changed(look: ZonesHourData) -> void:
+	body_material.set_shader_parameter(&"fog_color", look.fog)

@@ -18,9 +18,11 @@ Le evoluzioni sono entrate nel design il 2026-12-02 (vedi I mostri); in quale fa
 
 ## Core loop
 
-Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP. Il boss non si affronta nell'arena: a 10:00 l'orda sparisce e parte un **duello a turni** in una schermata a parte (deciso da Davide il 2026-12-19; vedi Il boss: duello a turni).
+*Dal 2026-12-24 la partita è la brughiera (deciso da Davide: "Diventa la partita vera"). Il progetto intero è in `PIANO_ZONE.md`; l'arena da 10 minuti di prima resta come prova.*
 
-- **Inizio:** il giocatore sceglie una classe di domatore, i mostri del roster che la classe porta in campo (2, 3 o 4: vedi All-Out Attack e classi, "Mostri per classe") e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
+Una run dura fino a 20 minuti in una mappa grande, la **brughiera**, e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP. A ogni partita ci sono cinque roccaforti nemiche, ognuna col suo esercito e il suo guardiano: si liberano nell'ordine che si vuole, e ognuna dà un premio, un cimelio e un patto. Con due libere la tana del boss si apre e **si sceglie quando entrarci**: prima si entra, più il boss è debole. Nella tana si affronta il gigante, poi parte un **duello a turni** in una schermata a parte (vedi Il boss: duello a turni). A 20:00 il gigante esce da solo e sbuca sotto il domatore.
+
+- **Inizio:** il giocatore sceglie il primo mostro, con la sua passiva e le mosse d'inizio, e una classe di domatore. Gli altri mostri che la classe porta in campo (vedi All-Out Attack e classi, "Mostri per classe") gli vengono **offerti**, tre alla volta. Nella partita si reclutano gli altri, fino a sei.
 - **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
 - **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide, dal Focus.
 - **I mostri hanno vita** (decisa da Davide il 2026-12-19; prima, dal 2026-12-02, non ne avevano): li colpiscono solo élite e boss, mai i nemici normali. Se sono KO tutti e tre, la partita è persa. Vedi I mostri, "Vita dei mostri".
@@ -29,11 +31,13 @@ Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battend
 
 | Minuto | Cosa succede |
 | --- | --- |
-| 0-2 | Ondate di un solo tipo, poche e lente: il giocatore impara il Focus |
-| 2-5 | Ondate a tipo dominante che cambia ogni 60 s |
-| 3, 5, 7, 9 | Un élite per volta, reclutabile con un patto |
-| 9-10 | Ondata mista ad alta densità |
-| 10 | L'orda sparisce: duello a turni col boss a doppio tipo |
+| 0-5 | La prima roccaforte, col suo guardiano da reclutare |
+| 5, 10, 15 | Un evento a sorpresa per volta, diverso a ogni partita |
+| Da due roccaforti libere | La tana è aperta: si entra quando si vuole |
+| 10 e 15 | Cambia la luce: Ruggine, poi Notte |
+| 20 | Il gigante sbuca dalla terra, poi il duello col boss |
+
+**L'arena da 10 minuti** (tasto V nella schermata della squadra) serve per provare in fretta mostri e mosse: ondate a tipo dominante, un élite ai minuti 3, 5, 7 e 9, a 10:00 il duello. Dove questo documento parla di "minuto 10" parla di lei; nella brughiera il duello arriva dopo il gigante.
 
 Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knockdown) → Focus → raffica di tecniche in coda → carica e lancio dell'All-Out Attack → di nuovo caos.
 
@@ -670,6 +674,16 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **3 mostri** (Stratega) | vince 8%, KO 3,8 | vince 80%, KO 2,4 | vince 99%, KO 1,1 |
 | **4 mostri** (Specialista) | vince 12%, KO 4,8 | vince 86%, KO 2,7 | vince 100%, KO 1,3 |
 
+*Contro i quattro boss, ognuno con la sua regola (2026-12-25, 60 duelli per casella; duelli vinti intervenendo a caso / scegliendo bene; boss a 2000 di vita, in piedi all'inizio):*
+
+| Squadra | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| **2 mostri** | 78% / 88% | 77% / 85% | 83% / 97% | 67% / 92% |
+| **3 mostri** | 82% / 100% | 70% / 92% | 82% / 98% | 72% / 97% |
+| **4 mostri** | 90% / 100% | 73% / 87% | 85% / 100% | 85% / 100% |
+
+*Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
+
 "KO" è quante volte un mostro cade in media in un duello (chi viene rialzato può cadere di nuovo). Un mostro quasi pieno non cade quasi mai con un attacco solo, se qualcuno interviene. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
 **La regia.** *Progetto approvato da Davide il 2026-12-22 (`PIANO_REGIA_DUELLO.md`, passi G1-G6). Durate e misure sono segnaposto, in `data/config/duel_stage.tres` e `duel_hud.tres`.* Il duello è una scena, non un elenco di numeri: guardando un fotogramma si deve capire chi agisce, chi è il bersaglio e quanto è lontano il boss.
@@ -931,5 +945,12 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Lo scheletro nuovo del duello (Davide, 2026-12-24):** 3 PA a round, gli stessi per mostri e ordini (l'All-Out non ne costa), chi prepara non chiude, reazioni come sono, guardia a metà forza per chi ha già agito, reazione del domatore se non ha dato ordini; vedi Il boss: duello a turni. Non ancora nel gioco.
 - **Il round e le tre classi (Davide, 2026-12-24, "Approvo il progetto"):** 3 azioni per tutte le classi, ogni mostro una volta sola a round. Cacciatore con 2 mostri (più danno a chi è a terra), Specialista con 3 (più danno a chi rientra), Stratega con 4 (colpo finale più forte se i compagni l'hanno preparato). Progetto, proposte di Claude e passi S1-S6 in `PIANO_CLASSI.md`. Non ancora nel gioco.
 - **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì lo Specialista parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo").
-- **Gli ostacoli della brughiera (Davide, 2026-12-22, "Sì, così reggono"; costruiti il 2026-12-24):** ogni roccaforte ha dentro un ostacolo della corruzione; lo rompe un mostro dell'elemento giusto, in campo o in riserva, e per tutta la battaglia l'arena cambia e i nemici normali hanno il 25% di vita in meno (confermato da Davide il 2026-12-24, viste le misure). Mai obbligatorio, e niente ingressi laterali. Per ora ci sono Rovi (Fuoco, Natura) e Rupe (Terra, Metallo). Regole e proposte di Claude in `docs/PIANO_OSTACOLI.md`.
+- **Gli ostacoli della brughiera (Davide, 2026-12-22, "Sì, così reggono"; costruiti il 2026-12-24):** ogni roccaforte ha dentro un ostacolo della corruzione; lo rompe un mostro dell'elemento giusto, in campo o in riserva, e per tutta la battaglia l'arena cambia e i nemici normali hanno il 25% di vita in meno (confermato da Davide il 2026-12-24, viste le misure). Mai obbligatorio, e niente ingressi laterali. I quattro tipi: Rovi (Fuoco, Natura), Rupe (Terra, Metallo), Palude di miasmi (Acqua, Aria) e Pietra con l'occhio (Fulmine, Corruzione); ogni partita li ha tutti, più uno doppio. Regole e proposte di Claude in `docs/PIANO_OSTACOLI.md`.
 - **La creatura rara della brughiera (Davide, 2026-12-24):** è un evento del primo atto; attraversa la mappa di corsa e va messa a terra prima che esca ("Metterla a terra"). Il premio è il patto con la passiva a scelta fra tutte e sei quelle della sua linea, anche dello stadio 3, e a ogni evoluzione può tenerla ("Una fra tutte e 6, resta"). Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
+- **Il Colosso della brughiera (Davide, 2026-12-24):** è un evento del secondo atto, un élite enorme che marcia con 100 nemici verso una roccaforte libera. "Marcia e basta": non insegue il domatore, cammina e ogni tanto pesta a terra attorno a sé; mandarlo in Squilibrio lo ferma; la scorta invece attacca. Il premio è il patto, e la creatura "arriva allo stadio 3", con una passiva di quello stadio a scelta fra due. Se arriva, la roccaforte ricade con 300 nemici e lui ne è il guardiano, con la vita che gli è rimasta: per riprenderla bisogna "batterli e battere lui", e il patto si può ancora fare. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.
+- **L'ultimo schieramento della brughiera (Davide, 2026-12-24):** è un evento del terzo atto; per due minuti tutti gli eserciti escono e si mettono davanti alla tana. I guardiani "restano, da soli": si entra nella roccaforte vuota, il guardiano esce subito senza esercito e battuto lui è libera, con premio, cimelio e patto come sempre. Dell'esercito di una roccaforte liberata così "metà si perde, metà scappa" e rinforza le altre, come nella Nebbia. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d5.md`.
+- **La guerra fra corrotti della brughiera (Davide, 2026-12-24):** è un evento del terzo atto; due roccaforti si attaccano a metà strada. Se il domatore entra nella mischia "ti attaccano tutti e due": smettono di combattersi e si girano contro di lui, e più si aspetta meno se ne trovano. I due guardiani stanno "in mezzo, si azzuffano": si vedono combattere, poi tornano a casa feriti e lì si ritrovano con la vita che gli è rimasta. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d6.md`.
+- **Il quarto che cambia della brughiera (Davide, 2026-12-24):** a ogni partita un quarto della mappa ha colori, piante e una regola diversi (Ginestra in fiore, Incendio, Allagato, Infestato). Nell'infestato raddoppia "il premio di ognuna" delle attività. L'incendio brucia "anche i mostri": è un'eccezione alla regola che li feriscono solo élite e boss, vale solo lì, e ci possono andare a terra. Cosa vuol dire "bagnati" nell'allagato l'ha lasciato decidere a Claude. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
+- **I passaggi "Vai tu!" della brughiera (Davide, 2026-12-24):** due per partita, in giro per la mappa. Un mostro adatto (piccolo, grosso, o che vola) va da solo e torna dopo 15 secondi con una cura, una carta o una mossa scordata. Se più mostri possono andare, parte prima chi è in riserva. Se ne è andato uno del campo e gli altri cadono tutti, torna di corsa: niente premio, il passaggio resta lì, la partita va avanti. Dettagli in `docs/PIANO_OSTACOLI.md`, sezioni 4 e 11.
+- **La brughiera è la partita vera (Davide, 2026-12-24):** "Ho provato la brughiera e mi piace". Il gioco si apre lì; l'arena da 10 minuti resta come prova, dal tasto V. Per la musica del galoppo "al momento non mi interessa". Piano in `docs/PIANO_PARTITA_VERA.md`.
+- **Tre boss nuovi (Davide, 2026-12-24):** oltre a Rampasso, **Lombrico** (Fulmine e Terra), **Squalo** (Metallo e Acqua) e **Sfinge** (Terra e Aria), ognuno con la creatura del terzo stadio della sua linea. A ogni partita se ne incontra uno. Progetto in `PIANO_BOSS_SORTEGGIO.md`, approvato da Davide il 2026-12-25 ("Approvo i boss"): sorteggio dal codice della partita, le roccaforti lo svelano, una regola a testa. Dal 2026-12-25 il sorteggio è nel gioco ("Sì, fai il sorteggio"): nella brughiera ne esce uno per partita, mai uno a cui né il primo mostro né i cinque guardiani siano superefficaci. Dallo stesso giorno ognuno ha la sua regola ("Sì, fai le regole"): il Lombrico si carica, lo Squalo resta piantato, la Sfinge fa l'enigma; Rampasso non ne ha.

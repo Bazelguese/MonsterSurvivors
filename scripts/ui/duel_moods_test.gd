@@ -286,7 +286,7 @@ func _check_joy() -> void:
 		elif _hud.state.is_choosing():
 			_press(&"pick_1" if weak.is_empty() else &"ui_cancel")
 	_check("nel duello vero: dopo una debolezza si salta", joyful or weak.is_empty(), str(weak))
-	_check("nel duello vero: una debolezza c'è stata", not weak.is_empty())
+	_check("nel duello vero: una debolezza c'è stata", not weak.is_empty() or DuelGate.practice_boss != null)
 	_config.threat_strength = 1.0
 
 

@@ -301,7 +301,7 @@ func special_flies(attack: BossAttackData, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var tamer: DuelFigure = stage.figure_of(DuelStage.TAMER)
 	if attack.hit_sheet != null:
-		stage.later(maxf(seconds - config.lead_of_sheet(attack.hit_sheet), 0.0), stage.show_sheet.bind(attack.hit_sheet, tamer.home, tamer.side * config.special_size, attack.type.color))
+		stage.later(maxf(seconds - config.lead_of_sheet(attack.hit_sheet), 0.0), stage.show_boss_blow.bind(attack.hit_sheet, tamer, tamer.side * config.special_size, attack.type.color))
 	stage.later(seconds, stage.flash_screen.bind(config.threat_color))
 
 

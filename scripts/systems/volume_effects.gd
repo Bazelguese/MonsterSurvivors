@@ -45,6 +45,7 @@ const LAYER_LASTS: int = 1
 const LAYER_FOLLOWS: int = 2
 const LAYER_FLIES: int = 4
 const LAYER_SPANS: int = 8
+const LAYER_MIRRORED: int = 16
 ## Un pezzo che vola sparisce a scacchi nell'ultima parte della sua vita.
 const FLIER_FADE: float = 0.25
 ## A che passi va avanti advance(), in secondi.
@@ -114,6 +115,9 @@ var _l_duration: PackedFloat32Array = PackedFloat32Array()
 var _l_row: PackedInt32Array = PackedInt32Array()
 var _l_phase: PackedFloat32Array = PackedFloat32Array()  # sfasamento della parte che si ripete
 var _l_offset: PackedVector2Array = PackedVector2Array()  # dove sta rispetto al centro dell'effetto
+## Gli effetti che partono adesso sono visti allo specchio (i colpi del boss del duello, che
+## arrivano da destra).
+var _mirrored: bool = false
 var _l_flags: PackedByteArray = PackedByteArray()  # 1 = resta (usa inizio, giro, chiusura), 2 = segue il domatore
 var _l_dir: PackedVector2Array = PackedVector2Array()  # verso dove guarda (fogli stesi a terra)
 var _l_across: PackedFloat32Array = PackedFloat32Array()  # ingrandimento di traverso (in lungo è _l_scale)
@@ -350,6 +354,12 @@ func _set_view() -> void:
 	_view = CameraConfig.sprite_basis(_view_tilt, _view_turn)
 
 
+## Da collegare al segnale mirror_changed di DuelStage: gli effetti che partono da qui in
+## poi si vedono allo specchio.
+func on_mirror_changed(mirrored: bool) -> void:
+	_mirrored = mirrored
+
+
 ## Da collegare al segnale volume_strength_changed di AttackEffects: quanta
 ## forza hanno gli effetti che partono da qui in poi (1 = piena). Sotto 1 sono
 ## più sobri: i fogli si diradano a scacchi, partono meno cose che volano
@@ -394,11 +404,13 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	var scale: float = size / volume.radius
 	if across <= 0.0:
 		across = scale
+	if _mirrored:
+		direction = -direction
 	var sideways: Vector2 = Vector2(-direction.y, direction.x)
 	var row: int = config.ramps.row_of(color)
 	var lasting: bool = seconds > 0.0
 	var lasts: float = seconds
-	var flags: int = (1 if lasting else 0) | (2 if follow else 0)
+	var flags: int = (1 if lasting else 0) | (2 if follow else 0) | (LAYER_MIRRORED if _mirrored else 0)
 	var strength: float = _strength
 	_adding_shown = strength
 	if volume.ground != null:
@@ -679,7 +691,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			y_axis = axes[1]
 			z_axis = axes[2]
 		if not sheet.flat:
-			x_axis = view.x
+			x_axis = -view.x if _l_flags[k] & LAYER_MIRRORED != 0 else view.x
 			y_axis = view.y
 			z_axis = view.z
 			# Un foglio che resta tutto sopra terra sta al suo posto, mai più lontano.

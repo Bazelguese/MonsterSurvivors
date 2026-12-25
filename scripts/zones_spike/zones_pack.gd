@@ -25,8 +25,18 @@ const WEDGE: Vector2 = Vector2(1.5, 1.35)
 const WEDGE_SPEED: float = 26.0
 const WEDGE_TURNS: int = 3
 
+## Le creature di una strada libera: quanto corrono in più per arrivare al loro posto (per unità
+## di ritardo), quanto davanti a dietro si sparpagliano, quanto si allargano andandosene, e per
+## quanti secondi si vedono ancora.
+const RUN_CATCH: float = 2.2
+const RUN_LONG: Vector2 = Vector2(-3.0, 4.0)
+const RUN_APART: float = 24.0
+const RUN_GOODBYE: float = 1.6
+
 var _packs: Dictionary[int, SummonGroup] = {}
 var _calm: Dictionary[SummonGroup, bool] = {}
+# Quante creature aveva ogni branco (nel quarto infestato sono il doppio).
+var _born: Dictionary[SummonGroup, int] = {}
 # Quanti morsi può ancora dare ogni creatura (parallelo agli altri array; 0 = non è del branco).
 var _bites: PackedInt32Array = PackedInt32Array()
 var _told_count: int = 0
@@ -36,6 +46,14 @@ var _charging: bool = false
 var _way: Vector2 = Vector2.UP
 var _before: Vector2 = Vector2.ZERO
 var _turn: int = 0
+# Le creature accanto: il gruppo, i posti (x = quanto avanti, y = quanto di lato), la loro
+# direzione e la velocità del domatore; quanto manca a chi se ne sta andando.
+var _runners: SummonGroup
+var _places: PackedVector2Array = PackedVector2Array()
+var _run_way: Vector2 = Vector2.UP
+var _run_speed: float = 0.0
+var _run_before: Vector2 = Vector2.ZERO
+var _goodbye: float = 0.0
 
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
@@ -50,7 +68,7 @@ func on_pack_wanted(errand: int, monster: MonsterData, at: Vector2) -> void:
 	var stage: StageData = monster.stages[0] if not monster.stages.is_empty() else null
 	var technique: TechniqueData = zones.pack_bite.duplicate()
 	technique.type = monster.primary_type
-	technique.summon_count = zones.pack_size
+	technique.summon_count = zones.pack_size * (2 if zones.errands[errand].is_double else 1)
 	technique.summon_sprite = monster.sprite_at(0)
 	technique.summon_faces_right = stage.sprite_faces_right if stage != null and stage.sprite != null else monster.sprite_faces_right
 	var bite: AttackInfo = AttackInfo.new(technique.damage, technique.type)
@@ -62,10 +80,11 @@ func on_pack_wanted(errand: int, monster: MonsterData, at: Vector2) -> void:
 	group.color = COLOR
 	_packs[errand] = group
 	_calm[group] = true
+	_born[group] = technique.summon_count
 	for i: int in _pos.size():
 		if _group[i] == group:
 			_bites[i] = zones.pack_bites
-			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * CALM_SPREAD
+			_spot[i] = Vector2.from_angle(TAU * i / technique.summon_count) * CALM_SPREAD
 
 
 func on_pack_led(errand: int, at: Vector2) -> void:
@@ -82,7 +101,7 @@ func on_pack_freed(errand: int) -> void:
 	group.follows_tamer = true
 	for i: int in _pos.size():
 		if _group[i] == group:
-			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * group.radius * config.spawn_spread
+			_spot[i] = Vector2.from_angle(TAU * i / _born[group]) * group.radius * config.spawn_spread
 			summon_born.emit(_pos[i], group.size * config.puff_size, group.color)
 
 
@@ -94,7 +113,7 @@ func on_charge_changed(active: bool) -> void:
 		return
 	for i: int in _pos.size():
 		if _leads(i):
-			_spot[i] = Vector2.from_angle(TAU * i / zones.pack_size) * _group[i].radius * config.spawn_spread
+			_spot[i] = Vector2.from_angle(TAU * i / _born[_group[i]]) * _group[i].radius * config.spawn_spread
 
 
 func _leads(i: int) -> bool:
@@ -119,6 +138,78 @@ func _charge() -> void:
 		if n % WEDGE_TURNS == _turn and moved != Vector2.ZERO:
 			trample_requested.emit(_pos[i], _way, zones.charge_pack_trample, zones.trample_damage, AttackInfo.SOURCE_SQUAD)
 		n += 1
+
+
+## Da ZonesRoads: creature sane di questa linea arrivano da dietro e corrono accanto. Non combattono.
+func on_runners_wanted(monster: MonsterData) -> void:
+	if _runners != null:
+		return
+	var stage: StageData = monster.stages[0] if not monster.stages.is_empty() else null
+	var technique: TechniqueData = zones.pack_bite.duplicate()
+	technique.type = monster.primary_type
+	technique.summon_count = zones.runner_count
+	technique.summon_sprite = monster.sprite_at(0)
+	technique.summon_faces_right = stage.sprite_faces_right if stage != null and stage.sprite != null else monster.sprite_faces_right
+	on_summon_requested(technique, AttackInfo.new(), AttackInfo.SOURCE_NONE, _tamer_pos, _tamer_pos, technique.radius)
+	_runners = _groups[-1]
+	_runners.color = COLOR
+	_calm[_runners] = true
+	_goodbye = 0.0
+	_places.clear()
+	var n: int = 0
+	for i: int in _pos.size():
+		if _group[i] != _runners:
+			continue
+		var side: float = 1.0 if n % 2 == 0 else -1.0
+		var share: float = float(n) / maxi(zones.runner_count - 1, 1)
+		_places.append(Vector2(lerpf(RUN_LONG.y, RUN_LONG.x, share), side * lerpf(zones.runner_wide.x, zones.runner_wide.y, fposmod(n * 0.38, 1.0))))
+		_pos[i] = _tamer_pos + (-_run_way + _run_way.orthogonal() * side * 0.9).normalized() * (zones.runner_from + n)
+		n += 1
+
+
+func on_runners_dismissed() -> void:
+	if _runners != null and _goodbye <= 0.0:
+		_goodbye = RUN_GOODBYE
+
+
+## Dove sono le creature che corrono accanto (per le prove).
+func runner_spots() -> PackedVector2Array:
+	var found: PackedVector2Array = PackedVector2Array()
+	for i: int in _pos.size():
+		if _runners != null and _group[i] == _runners and _gone[i] < 0.0:
+			found.append(_pos[i])
+	return found
+
+
+# Ognuna al suo posto accanto al domatore; quando se ne vanno si aprono a ventaglio.
+func _run_beside(sim_delta: float) -> void:
+	var moved: Vector2 = _tamer_pos - _run_before
+	_run_before = _tamer_pos
+	if sim_delta > 0.0 and moved.length() > TURN_MIN_STEP:
+		_run_way = (_run_way + moved.normalized() * 0.15).normalized() if _run_way.dot(moved) > -0.9 * moved.length() else moved.normalized()
+		_run_speed = moved.length() / sim_delta
+	if _runners == null:
+		return
+	if _goodbye > 0.0:
+		_goodbye -= sim_delta
+		if _goodbye <= 0.0:
+			_runners.ended = true
+			_calm.erase(_runners)
+			_runners = null
+			return
+	var n: int = 0
+	var behind: float = 0.0
+	for i: int in _pos.size():
+		if _group[i] != _runners:
+			continue
+		var place: Vector2 = _places[n]
+		if _goodbye > 0.0:
+			place += Vector2(0.4, signf(place.y)) * RUN_APART * (1.0 - _goodbye / RUN_GOODBYE)
+		_spot[i] = _run_way * (place.x + _run_speed / RUN_CATCH) + _run_way.orthogonal() * place.y
+		behind = maxf(behind, _pos[i].distance_to(_tamer_pos + _spot[i]))
+		n += 1
+	_runners.home = _tamer_pos
+	_runners.speed = maxf(behind * RUN_CATCH, 2.0)
 
 
 ## Quante creature dei branchi salvati combattono ancora.
@@ -150,6 +241,7 @@ func step(sim_delta: float) -> void:
 		group.speed = maxf(pace, (behind[group] - group.radius * 0.5) * CATCH_UP)
 	if _charging and sim_delta > 0.0:
 		_charge()
+	_run_beside(sim_delta)
 	super(sim_delta)
 	for group: SummonGroup in behind:
 		if not group.ended and _alive_in(group) == 0:
@@ -165,6 +257,8 @@ func clear() -> void:
 	_bites.clear()
 	_packs.clear()
 	_calm.clear()
+	_born.clear()
+	_runners = null
 	super()
 
 

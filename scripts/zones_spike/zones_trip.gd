@@ -5,7 +5,7 @@ extends Node
 ## forza di partenza, si esce e ci si ritrova nella brughiera con lo stesso primo mostro. Sta alla
 ## radice, così resta viva quando le scene cambiano: lo lancia ZonesChecks (--only=trip).
 
-const MOOR: String = "res://scenes/tests/test_zones_spike.tscn"
+const MOOR: String = "res://scenes/moor.tscn"
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_ENTER]
 ## Chi segue, due volte: la prima delle tre, con le mosse già segnate.
 const OFFER_KEYS: Array[Key] = [KEY_1, KEY_ENTER]

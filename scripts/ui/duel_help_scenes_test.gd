@@ -9,7 +9,8 @@ extends "res://scripts/ui/duel_help_test.gd"
 ## Con --film=<cartella> --names=fire/flare,... [--who=1 --on=0] fotografa gli
 ## interventi di quelle mosse in cinque momenti: chi interviene e chi è il bersaglio
 ## (-1 = il domatore). Con --movie, insieme a --write-movie, li gioca uno dopo
-## l'altro senza foto, per farne un video. "special" e "special_help" sono l'attacco speciale. Serve lo
+## l'altro senza foto, per farne un video. "special" e "special_help" sono l'attacco speciale,
+## "attack0" ... "attack3" gli attacchi del boss senza interventi (--boss=<nome>). Serve lo
 ## schermo (xvfb-run).
 
 const Style = DuelIntervention.Style
@@ -192,7 +193,7 @@ func _view_of(count: int, on: int, stage: int) -> void:
 	# Come alla conferma: chi è puntato non si ritrae più.
 	_stage.moods().relax()
 	await _settle(20)
-	var boss: Rect2 = _boss_head()
+	var boss: Rect2 = _box(_stage.boss_figure())
 	var eyes: Rect2 = _boss_eyes()
 	_check("%s: gli occhi del boss sono nello schermo" % called, SCREEN.encloses(eyes), str(eyes))
 	for part: String in ["boss", "chips"]:
@@ -386,7 +387,8 @@ func _film_one(folder: String, title: String, who: int, on: int) -> void:
 	var setup: DuelSetup = _squad(maxi(who, on) + 1 if maxi(who, on) > 1 else 3)
 	var special: bool = title.begins_with("special")
 	RenderingServer.render_loop_enabled = _movie and special
-	if not special:
+	var plain: bool = title.begins_with("attack")
+	if not special and not plain:
 		setup.fighters[who].moves = [load("res://data/moves/%s.tres" % title) as TechniqueData] as Array[TechniqueData]
 	await _open(setup)
 	var file: String = folder.path_join(title.replace("/", "_"))
@@ -398,6 +400,8 @@ func _film_one(folder: String, title: String, who: int, on: int) -> void:
 			await _snap("%s_w%d" % [file, k])
 		await _to_help()
 	else:
+		if plain:
+			_duel.set("_attack_cursor", title.right(1).to_int())
 		if on < 0:
 			_duel.set("_boss_attack_count", CONFIG.tamer_target_every - 1)
 		await _to_help()
@@ -422,7 +426,7 @@ func _film_one(folder: String, title: String, who: int, on: int) -> void:
 			log_of["hit"] = 2)
 	_duel.boss_attack_finished.connect(func() -> void: log_of["over"] = 34)
 	_duel.intervention_struck.connect(func(_f: int, _c: int, _e: TypeData, _d: int, _m: int) -> void: log_of["over"] = 6)
-	_press(&"pick_1" if special and not title.ends_with("help") else &"pick_2")
+	_press(&"pick_1" if plain or special and not title.ends_with("help") else &"pick_2")
 	await _settle(15)
 	await _snap(file + "_0")
 	var taken: Array[String] = []

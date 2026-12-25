@@ -70,6 +70,10 @@ FREE_CAMERA = ROOT / "data/config/free_camera.tres"
 SPRITE_SHADE = ROOT / "data/config/sprite_shade.tres"
 SHADOW_REACH = read_tres_numbers(SPRITE_SHADE, "shadow_reach")  # di quanto si sposta un'ombra (x, z) per unita' di altezza
 EYE_MARGIN = read_tres_numbers(FREE_CAMERA, "ground_margin")[0]  # quanto sopra: come nel gioco
+# Il pavimento dell'occhio (MapShape.eye_floor_at): il tetto, con una falda che attorno a ogni
+# cosa alta scende di tanto per unita'. Le rocce hanno i fianchi quasi dritti: senza falda la
+# camera che ci gira attorno salirebbe a scatti. E' la stessa della vetrina (MapViewCamera.FALL).
+EYE_FLOOR_FALL = 2.0
 VIEW_STEP = 1.0  # ogni quanto si prova, lungo il bordo
 VIEW_DIRECTIONS = 36  # e in quante direzioni
 SCREENS = ((1920, 1080), (2560, 1080), (1280, 1024))  # su che schermi si cerca la fine del mondo

@@ -11,9 +11,12 @@ extends Control
 ## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
 ## --boss-damage=X (quanta parte del suo danno fa il boss), --stage=N (lo stadio dei mostri), --moves=N (quante mosse),
 ## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
-## --floored (il boss comincia a terra, come dopo la tana della brughiera),
+## --floored (il boss comincia a terra, come dopo la tana della brughiera), --notches=N (con
+## tanti colpi di Squilibrio già presi, le roccaforti liberate),
 ## --veins=shell:nature,rage,sleep,eyes,heart (le vene spezzate della brughiera),
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
+## --setup=<file.tres> (una squadra vera, salvata da test_zones_autoplay con --save-setup;
+## --life=X le dà un boss con X volte la vita),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
 ## quasi pieni (almeno nove decimi della vita).
@@ -21,7 +24,8 @@ extends Control
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
 const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
-const BOSS: BossData = preload("res://data/bosses/rampasso.tres")
+## Con --boss=<nome> un altro boss.
+var _boss: BossData = DuelGate.practice_boss if DuelGate.practice_boss != null else preload("res://data/bosses/rampasso.tres")
 ## La classe di chi ha in campo 2, 3 o 4 mostri: decide il suo ordine.
 const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/stratega.tres"), preload("res://data/classes/specialista.tres")]
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
@@ -30,13 +34,16 @@ const MAX_ROUNDS: int = 40
 
 var _duels: int = 60
 var _floored: bool = false
+var _notches: int = 0
+var _saved: DuelSetup
+var _life: float = 1.0
 var _veins: PackedStringArray = PackedStringArray()
 var _relics: Array[RelicData] = []
 var _boss_damage: float = 1.0
 var _stage: int = 3
 var _moves_each: int = 4
 var _power: float = 2.0
-var _boss_hp: float = BOSS.max_hp
+var _boss_hp: float = _boss.max_hp
 var _duel: DuelSystem
 ## L'ultima offerta.
 var _fighter: int = 0
@@ -45,6 +52,7 @@ var _usable: PackedByteArray = []
 var _costs: PackedFloat32Array = []
 var _matchups: PackedInt32Array = []
 var _best_matchup: int = 0
+var _elements: Array[TypeData] = []
 var _roles: PackedInt32Array = []
 var _closes: PackedByteArray = []
 var _targets: PackedByteArray = []
@@ -119,6 +127,13 @@ func _ready() -> void:
 			_veins = arg.trim_prefix("--veins=").split(",")
 		elif arg == "--floored":
 			_floored = true
+		elif arg.begins_with("--setup="):
+			_saved = load(arg.trim_prefix("--setup="))
+			_count = _saved.fighters.size()
+		elif arg.begins_with("--life="):
+			_life = arg.trim_prefix("--life=").to_float()
+		elif arg.begins_with("--notches="):
+			_notches = int(arg.trim_prefix("--notches="))
 		elif arg == "--no-orders":
 			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--only-order="):
@@ -199,7 +214,7 @@ func _spread(values: PackedInt32Array) -> String:
 func _play(way: int) -> bool:
 	if _duel != null:
 		_duel.free()
-	var boss: BossData = BOSS.duplicate() as BossData
+	var boss: BossData = _boss.duplicate() as BossData
 	boss.max_hp = _boss_hp
 	if _special_share >= 0.0:
 		boss.special = boss.special.duplicate() as BossAttackData
@@ -215,9 +230,10 @@ func _play(way: int) -> bool:
 	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
 		_roles = roles
 		_closes = closes)
-	_duel.choices_offered.connect(func(fighter: int, names: PackedStringArray, _e: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, usable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
+	_duel.choices_offered.connect(func(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, usable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
 		_fighter = fighter
 		_names = names
+		_elements = elements
 		_damages = damages
 		_costs = costs
 		_matchups = matchups
@@ -333,8 +349,15 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 # Linee a caso, allo stadio 3, con le loro mosse (quelle che nel gioco
 # possono avere), Focus e carica di fine partita.
 func _squad() -> DuelSetup:
+	if _saved != null:
+		var real: DuelSetup = _saved.duplicate() as DuelSetup
+		real.boss = null
+		real.boss_life_multiplier *= _life
+		real.boss_damage_multiplier *= _boss_damage
+		return real
 	var setup: DuelSetup = DuelSetup.new()
 	setup.boss_starts_down = _floored
+	setup.boss_notches = _notches
 	for vein: String in _veins:
 		match vein.get_slice(":", 0):
 			"shell":
@@ -481,6 +504,9 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 					score += 35.0
 				elif _roles[choice] == DuelMoveData.Role.CLOSE:
 					score -= 15.0
+				# L'enigma della Sfinge: la carta giusta lo dice.
+				if not _duel._rule.boost_text(_elements[choice]).is_empty():
+					score += 40.0
 			if score > best:
 				best = score
 				out = Vector3i(_fighter, choice, roundi(_costs[choice]))
@@ -501,7 +527,7 @@ func _class_kind() -> DuelOrderData.Kind:
 
 
 func _class() -> ClassData:
-	return CLASSES[clampi(_count, 2, 4) - 2]
+	return _saved.tamer_class if _saved != null else CLASSES[clampi(_count, 2, 4) - 2]
 
 
 func _target() -> int:

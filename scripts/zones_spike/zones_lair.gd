@@ -18,10 +18,14 @@ signal confirm_offered(life: float, damage: float, standing: int, prizes_left: i
 signal descended
 ## Solo per provare (F7): il domatore davanti alla tana, già aperta.
 signal brought(at: Vector2)
+## Solo per provare (Maiusc+F7): mancano pochi secondi allo scadere del tempo.
+signal clock_skipped(left: float)
 signal strength_changed(life: float, damage: float)
 
 @export var config: ZonesConfig
 
+## Con Maiusc+F7 l'orologio salta qui, prima della fine.
+const SKIP_LEAVES: float = 11.0
 const COLOR: Color = Color(0.95, 0.3, 0.6)
 
 var _freed: int = 0
@@ -52,6 +56,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Debug: la prima volta davanti alla tana aperta; una volta scesi, F7 va al duello.
 	if event.is_action_pressed(&"debug_boss") and not _over and not _asking and not _choosing and not _scene and not config.code.is_empty():
 		get_viewport().set_input_as_handled()
+		if (event as InputEventKey).shift_pressed:
+			clock_skipped.emit(SKIP_LEAVES)
+			return
 		_open_up()
 		brought.emit(config.lair + config.lair.direction_to(Vector2.ZERO) * (config.lair_radius + config.lair_reach * 0.9))
 		return
@@ -79,6 +86,16 @@ func on_stronghold_freed(_index: int) -> void:
 		_open_up()
 
 
+## Da ZonesGiant: è sbucato lui, qui non si entra più.
+func on_giant_surfaced(_center: Vector2) -> void:
+	_over = true
+
+
+## Ripresa dal Colosso: la tana, se è aperta, resta aperta.
+func on_stronghold_retaken(_index: int, _size: int) -> void:
+	_freed -= 1
+
+
 func _open_up() -> void:
 	if not _open:
 		_open = true
@@ -98,7 +115,7 @@ func on_run_clock_changed(elapsed: float, duration: float) -> void:
 	if _over:
 		return
 	if grows:
-		told.emit("Il boss comincia a crescere", "Fino a ora aveva il %d%% della sua vita" % roundi(config.boss_life.x * 100.0), COLOR)
+		told.emit("Il boss comincia a crescere", "Fino a ora aveva il %d%% della sua vita" % roundi(config.boss_life.x / config.boss_life.y * 100.0), COLOR)
 	for warning: float in config.boss_warnings:
 		if before > warning and _left <= warning and before != INF:
 			told.emit("Il boss arriva tra %s" % _spoken(warning), "Ti trova ovunque tu sia, con tutta la sua forza", COLOR)

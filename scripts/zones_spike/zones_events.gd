@@ -27,10 +27,19 @@ class Show:
 	var held: bool = false
 	## I ladri scappano col cimelio.
 	var robbed: bool = false
-	## La creatura rara: la sua strada (from uguale a to = nessuna) e quanta vita le resta.
+	## Creatura rara e Colosso: la strada (from uguale a to = nessuna) e quanta vita resta.
 	var from: Vector2 = Vector2.ZERO
 	var to: Vector2 = Vector2.ZERO
 	var life: float = 1.0
+	## L'ultimo schieramento: il guardiano di questa roccaforte è già uscito.
+	var fighting: bool = false
+	## Quanti ne erano già caduti quando hanno cominciato: quelli non li fanno arrabbiare.
+	var before: int = 0
+	## La guerra fra corrotti: le due roccaforti, quanti ne restano fuori casa (fighting: si
+	## combattono ancora), e quanto è vicino il domatore.
+	var rivals: Vector2i = Vector2i(-1, -1)
+	var fielded: Vector2i = Vector2i.ZERO
+	var close: bool = false
 
 
 signal told(what: String, more: String, color: Color)
@@ -43,9 +52,11 @@ signal host_called(event: ZonesEventData, at: Vector2, size: int)
 signal host_left(marches_on: bool)
 ## L'assalto parte: metà dell'esercito arriva da due lati.
 signal host_sent
-## Per l'orda: uno di quelli a terra aspetta il patto; per l'evoluzione: è già allo stadio 2.
+## Per l'orda: uno di quelli a terra aspetta il patto; per l'evoluzione: arriva già a questo stadio
+## (da 0). Per il patto: di questo élite si sceglie anche la passiva.
 signal captive_wanted(kind: EnemyData)
-signal stage_ensured(monster: int)
+signal choice_granted(id: int)
+signal stage_ensured(monster: int, stage: int, how: String)
 ## Per ZonesGuard: il guardiano di questa roccaforte esce a cercare il domatore, o torna a casa.
 signal hunt_called(index: int)
 signal hunt_ended(index: int)
@@ -78,9 +89,23 @@ signal storm_called(at: Vector2, seconds: float)
 signal storm_released
 ## La nebbia è scesa, o si è alzata: per eserciti, guardiani, orda, radar e disegno.
 signal fog_changed(active: bool)
-## La creatura rara: è vicina, l'orda la metta in campo; se n'è andata.
+## L'ultimo schieramento: gli eserciti escono e vanno alla tana, o tornano a casa.
+signal muster_changed(active: bool)
+## La guerra fra corrotti: questi due escono, e in tanti secondi sono qui; si combattono da tanto
+## (0-1); smettono; è finita (winner: chi si prende i superstiti di loser; -1 = nessuno).
+signal war_called(rivals: Vector2i, at: Vector2, seconds: float)
+signal war_worn(share: float)
+signal war_broken
+signal war_ended(won: bool, winner: int, loser: int)
+## La camera si allontana di tante volte, per guardarla.
+signal camera_widened(multiplier: float)
+## La creatura rara e il Colosso: sono vicini, l'orda li metta in campo; se ne sono andati. La
+## scorta del Colosso gli sta attorno; è arrivato, e si riprende questa roccaforte.
 signal rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float)
-signal rare_dismissed
+signal colossus_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float)
+signal walker_dismissed
+signal host_led(center: Vector2)
+signal stronghold_seized(index: int, kind: EnemyData, life: float)
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 
@@ -106,6 +131,20 @@ const ROAD_CLEAR: float = 4.0
 const ROAD_BEFORE: float = 130.0
 const ROAD_AFTER: float = 110.0
 const ROAD_END: float = 3.0
+## La strada del Colosso: quante direzioni si provano, e quanto pesa allontanarsi dalla tana (per
+## radiante).
+const MARCH_TRIES: int = 48
+const MARCH_ASIDE: float = 8.0
+## Il posto della guerra: quanto alla larga dai luoghi, quanti se ne provano e ogni quanto; quanto
+## pesa la distanza fra le due roccaforti rispetto a quella dal domatore; e quanto più in là di
+## dove vedrebbero il domatore gli si dice di stare.
+const WAR_CLEAR: float = 26.0
+const WAR_TRIES: int = 31
+const WAR_STEP: float = 6.0
+const WAR_APART: float = 0.5
+const WAR_CLOSE: float = 5.0
+## Come arriva chi stringe il patto già cresciuto, per stadio.
+const GROWN: Dictionary[int, String] = {1: "dal raduno", 2: "patto col Colosso"}
 
 var _phase: Phase = Phase.IDLE
 var _show: Show = Show.new()
@@ -128,7 +167,9 @@ var _holding: PackedInt32Array = PackedInt32Array()
 var _armies: PackedInt32Array = PackedInt32Array()
 var _pack: int = 0
 var _target: int = -1
-var _captive: int = -1
+# Di quali élite il patto porta un mostro già cresciuto, e a che stadio; le roccaforti libere.
+var _grown: Dictionary[int, int] = {}
+var _freed: Dictionary[int, bool] = {}
 # I cimeli che si hanno; il viandante a portata di mano, e un patto lì vicino che passa prima;
 # i ladri l'hanno preso; quanti ne sono caduti in tutto, e quanti quando è nata la luna.
 var _relics: Array[RelicData] = []
@@ -137,8 +178,9 @@ var _pact_near: bool = false
 var _stolen: RelicData
 var _defeated: int = 0
 var _defeated_from: int = 0
-# La creatura rara è nell'orda (se no la porta avanti qui).
-var _rare_seen: bool = false
+# La creatura rara o il Colosso sono nell'orda (se no li porta avanti qui).
+var _walker_seen: bool = false
+var _wide: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -149,7 +191,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Debug (F10): il prossimo evento, subito. Finiti, ricomincia dal primo. Premuto mentre uno
 	# sta per arrivare, lo salta.
-	if event.is_action_pressed(&"debug_event") and _started and _phase != Phase.RUNNING and not config.events.is_empty():
+	if event.is_action_pressed(&"debug_event") and not (event as InputEventKey).shift_pressed and _started and _phase != Phase.RUNNING and not config.events.is_empty():
 		get_viewport().set_input_as_handled()
 		_halt()
 		_next = _next % config.events.size()
@@ -239,6 +281,16 @@ func on_guardian_settled(index: int) -> void:
 	_guarded.erase(index)
 
 
+func on_stronghold_freed(index: int) -> void:
+	_freed[index] = true
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.MUSTER:
+		_show.count += 1
+
+
+func on_stronghold_retaken(index: int, _size: int) -> void:
+	_freed.erase(index)
+
+
 func on_holding_changed(indexes: PackedInt32Array) -> void:
 	_holding = indexes
 
@@ -264,6 +316,16 @@ func on_host_beaten(total: int) -> void:
 			_finish(true)
 	elif _show.event.kind in [ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.THIEVES, ZonesEventData.Kind.ASSAULT] and total >= _show.goal:
 		_finish(true)
+
+
+## Da ZonesWar: la guerra fra corrotti, quanti ne restano fuori casa e quanti ne ha battuti la squadra.
+func on_warriors_changed(left: Vector2i) -> void:
+	_show.fielded = left
+
+
+func on_warriors_beaten(total: int) -> void:
+	if _show != null and _show.event.kind == ZonesEventData.Kind.WAR:
+		_show.count = total
 
 
 ## Dall'orda: tutti i battuti. La luna rossa li conta ovunque.
@@ -320,33 +382,36 @@ func on_host_escaped() -> void:
 		_finish(false)
 
 
-## Dall'orda: chi aspetta il patto del raduno. Il patto fatto: arriva già cresciuto.
-func on_captive_born(id: int) -> void:
-	_captive = id
+## Dall'orda: chi, col patto, arriva già cresciuto. Il patto fatto: lo si dice all'evoluzione.
+func on_captive_born(id: int, stage: int) -> void:
+	_grown[id] = stage
 
 
 func on_pact_accepted(id: int, _kind: EnemyData, _offer: PactOfferData, slot: int) -> void:
-	if id == _captive:
-		_captive = -1
+	if _grown.has(id):
 		# Un attimo dopo: prima il mostro nuovo prende il suo posto in squadra.
-		stage_ensured.emit.call_deferred(slot)
+		stage_ensured.emit.call_deferred(slot, _grown[id], GROWN[_grown[id]])
+		_grown.erase(id)
 
 
-## Dall'orda: la creatura rara è qui, con questa vita; è troppo lontana per vederla; è a terra.
-func on_rare_moved(at: Vector2, share: float) -> void:
-	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.RARE:
-		_rare_seen = true
+## Dall'orda: la creatura rara (o il Colosso) è qui, con questa vita; è troppo lontana per vederla;
+## è a terra.
+func on_walker_moved(at: Vector2, share: float) -> void:
+	if _phase == Phase.RUNNING and _show.event.walks():
+		_walker_seen = true
 		_show.at = at
 		_show.life = share
 
 
-func on_rare_left() -> void:
-	_rare_seen = false
+func on_walker_left() -> void:
+	_walker_seen = false
 
 
-func on_rare_fell(_id: int) -> void:
-	_rare_seen = false
-	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.RARE:
+func on_walker_fell(id: int) -> void:
+	_walker_seen = false
+	if _phase == Phase.RUNNING and _show.event.walks():
+		if _show.event.kind == ZonesEventData.Kind.RARE:
+			choice_granted.emit(id)
 		_show.life = 0.0
 		_finish(true)
 
@@ -430,6 +495,12 @@ func why_not(event: ZonesEventData) -> String:
 			return "" if _standing() > 0 else "Non ci sono più eserciti"
 		ZonesEventData.Kind.FOG:
 			return "" if not _holding.is_empty() else "Nessun guardiano aspetta in casa sua"
+		ZonesEventData.Kind.MUSTER:
+			return "" if not _holding.is_empty() else "Nessun guardiano resterebbe in casa sua"
+		ZonesEventData.Kind.WAR:
+			return "" if _find_rivals().x >= 0 else "Non ci sono due eserciti abbastanza grandi, col guardiano in casa"
+		ZonesEventData.Kind.COLOSSUS:
+			return "" if not _freed.is_empty() else "Non hai ancora roccaforti libere"
 	return ""
 
 
@@ -497,6 +568,21 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.RARE:
 			_draw_road()
 			told.emit("Una creatura rara!", "%s passerà %s: tagliale la strada" % [event.line.monster.name_at(0), ZonesErrands.side_of(_tamer, _show.at)], event.color)
+		ZonesEventData.Kind.COLOSSUS:
+			_target = _closest_freed()
+			_show.place = config.strongholds[_target].display_name
+			_draw_march(config.strongholds[_target].center)
+			told.emit("Arriva il Colosso!", "Marcia su %s con %d nemici: è %s" % [_show.place, _show.size, ZonesErrands.side_of(_tamer, _show.at)], event.color)
+		ZonesEventData.Kind.MUSTER:
+			_aim_fog(_closest_holding())
+			told.emit("L'ultimo schieramento", "Fra %d secondi escono tutti gli eserciti" % roundi(event.call_seconds), event.color)
+		ZonesEventData.Kind.WAR:
+			_show.rivals = _find_rivals()
+			if _show.rivals.x < 0:
+				return  # un guardiano non è ancora tornato a casa: niente guerra
+			_show.at = _war_spot(_show.rivals)
+			told.emit("Guerra fra corrotti", "%s contro %s: si scontrano %s" % [_name_of(_show.rivals.x), _name_of(_show.rivals.y), ZonesErrands.side_of(_tamer, _show.at)], event.color)
+			war_called.emit(_show.rivals, _show.at, event.call_seconds)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -570,6 +656,33 @@ func _run_call() -> void:
 				_show.total = _show.from.distance_to(_show.to) / config.rare_speed
 				_show.left = _show.total
 				told.emit("Eccola!", "Arriva d%s: fra %d secondi è fuori dalla mappa" % [ZonesErrands.side_of(_tamer, _show.from), roundi(_show.total)], _show.event.color)
+		ZonesEventData.Kind.COLOSSUS:
+			if _show.left <= 0.0:
+				_begin()
+				_show.total = _show.from.distance_to(_show.to) / config.colossus_speed
+				_show.left = _show.total
+				host_called.emit(_show.event, _show.at, _show.size)
+				told.emit("Il Colosso è in marcia", "Fra %d secondi è a %s" % [roundi(_show.total), _show.place], _show.event.color)
+				shaken.emit(config.giant_shake.x)
+				sound_wanted.emit(charge_sound)
+		ZonesEventData.Kind.MUSTER:
+			_aim_fog(_closest_holding())
+			if _show.left <= 0.0:
+				_begin()
+				muster_changed.emit(true)
+				told.emit("Escono tutti!", "Le roccaforti sono vuote per %s: dentro c'è solo il guardiano" % ("due minuti" if _show.left == 120.0 else "%d secondi" % roundi(_show.left)), _show.event.color)
+				sound_wanted.emit(charge_sound)
+				shaken.emit(config.giant_shake.x)
+		ZonesEventData.Kind.WAR:
+			_show.close = _tamer.distance_to(_show.at) < config.war_notice + WAR_CLOSE
+			if _show.left <= 0.0:
+				_begin()
+				_show.fighting = true
+				_show.before = _show.count
+				war_worn.emit(0.0)
+				told.emit("Si scontrano!", "Più aspetti, meno ne restano. Se ti vedono smettono", _show.event.color)
+				sound_wanted.emit(charge_sound)
+				shaken.emit(config.giant_shake.x)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -586,27 +699,74 @@ func _run(sim_delta: float) -> void:
 	_show.held = _show.event.kind == ZonesEventData.Kind.HUNT and _inside == _target
 	if _show.held:
 		return
-	if _show.event.kind == ZonesEventData.Kind.RARE:
-		_run_rare(sim_delta)
+	if _show.event.walks():
+		_run_walker(sim_delta)
 		return
 	_show.left -= sim_delta
+	if _show.event.kind == ZonesEventData.Kind.WAR:
+		_run_war()
+		return
 	if _show.event.kind == ZonesEventData.Kind.STORM and _inside == _target:
 		_show.count = 1
 	if _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0:
 		_aim_fog(_closest_holding())
+	if _show.event.kind == ZonesEventData.Kind.MUSTER:
+		_aim_muster()
+		if _standing() == 0:
+			_finish(true)
+			return
 	if _show.event.kind == ZonesEventData.Kind.ASSAULT and _tamer.distance_to(_show.at) > config.assault_leave:
 		_finish(false)
 	elif _show.left <= 0.0:
-		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG] and _show.count >= _show.goal)
+		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and _show.count >= _show.goal)
 
 
-# Corre per la sua strada, vista o no: chi la rallenta o la stende guadagna tempo.
-func _run_rare(sim_delta: float) -> void:
-	if not _rare_seen:
-		_show.at = _show.at.move_toward(_show.to, config.rare_speed * sim_delta)
+# La guerra: si aspetta che si consumino; poi, o appena vedono il domatore, si colpisce chi resta.
+func _run_war() -> void:
+	var far: float = _tamer.distance_to(_show.at)
+	_show.close = far < config.war_notice + WAR_CLOSE
+	if not _show.fighting:
+		if _show.count >= _show.goal:
+			_finish(true)
+		elif _show.left <= 0.0:
+			_finish(false)
+		return
+	war_worn.emit(clampf(1.0 - _show.left / _show.total, 0.0, 1.0))
+	var seen: bool = far < config.war_notice or _show.count - _show.before >= config.war_anger
+	_widen(not seen and _show.left > 0.0 and far < config.war_watch)
+	if not seen and _show.left > 0.0:
+		return
+	_show.fighting = false
+	war_broken.emit()
+	_show.total = config.war_after
+	_show.left = config.war_after
+	_show.goal = mini(_show.goal, _show.fielded.x + _show.fielded.y)
+	var how: String = "Restano in %d: battine %d in %d secondi" % [_show.fielded.x + _show.fielded.y, _show.goal, roundi(config.war_after)]
+	told.emit("Ti hanno visto!" if seen else "Sono allo stremo", how, _show.event.color)
+	sound_wanted.emit(call_sound)
+
+
+func _widen(wide: bool) -> void:
+	if wide != _wide:
+		_wide = wide
+		camera_widened.emit(config.war_camera if wide else 1.0)
+
+
+func _name_of(k: int) -> String:
+	return config.strongholds[k].display_name
+
+
+# Va per la sua strada, vista o no: chi la rallenta o la stende guadagna tempo.
+func _run_walker(sim_delta: float) -> void:
+	var is_rare: bool = _show.event.kind == ZonesEventData.Kind.RARE
+	var speed: float = config.rare_speed if is_rare else config.colossus_speed
+	if not _walker_seen:
+		_show.at = _show.at.move_toward(_show.to, speed * sim_delta)
 		if _tamer.distance_to(_show.at) < config.elite_wake:
-			rare_wanted.emit(_show.event.line, _show.at, _show.to, _show.life)
-	_show.left = _show.at.distance_to(_show.to) / config.rare_speed
+			(rare_wanted if is_rare else colossus_wanted).emit(_show.event.line, _show.at, _show.to, _show.life)
+	if not is_rare:
+		host_led.emit(_show.at)
+	_show.left = _show.at.distance_to(_show.to) / speed
 	if _show.at.distance_to(_show.to) < ROAD_END:
 		_finish(false)
 
@@ -687,15 +847,45 @@ func _finish(won: bool, tells: bool = true) -> void:
 		ZonesEventData.Kind.FOG:
 			fog_changed.emit(false)
 			told.emit("La nebbia si alza", "Adesso ti vedono" if _inside >= 0 else "Le roccaforti vedono di nuovo lontano", event.color)
+		ZonesEventData.Kind.MUSTER:
+			if ran:
+				muster_changed.emit(false)
+			if _standing() > 0:
+				told.emit("Gli eserciti rientrano", "Fra %d secondi le roccaforti sono di nuovo piene" % roundi(config.muster_seconds), LOST_COLOR)
+		ZonesEventData.Kind.WAR:
+			_end_war(won)
 		ZonesEventData.Kind.RARE:
 			if won:
 				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
 			else:
-				_dismiss_rare()
+				_dismiss_walker()
 				told.emit("La creatura rara se ne va", "È uscita dalla mappa", LOST_COLOR)
+		ZonesEventData.Kind.COLOSSUS:
+			if won:
+				host_left.emit(false)
+				told.emit("Il Colosso è a terra!", "Stringi il patto: arriva già allo stadio 3", WON_COLOR)
+			else:
+				_dismiss_walker()
+				stronghold_seized.emit(_target, event.line, _show.life)
+				shaken.emit(config.giant_shake.x)
 	event_shown.emit(null)
 	event_changed.emit(false)
 	event_finished.emit(event, won)
+
+
+# Chi resta torna a casa. Lasciati stare, chi ne ha di più si prende gli altri.
+func _end_war(won: bool) -> void:
+	var rivals: Vector2i = _show.rivals
+	if won:
+		war_ended.emit(true, -1, -1)
+		told.emit("Hanno perso tutti e due!", "%s: %d. %s: %d. I guardiani sono feriti" % [_name_of(rivals.x), _armies[rivals.x], _name_of(rivals.y), _armies[rivals.y]], WON_COLOR)
+		return
+	var first: bool = _show.fielded.x >= _show.fielded.y
+	var winner: int = rivals.x if first else rivals.y
+	var loser: int = rivals.y if first else rivals.x
+	var taken: int = _show.fielded.y if first else _show.fielded.x
+	war_ended.emit(false, winner, loser)
+	told.emit("Ha vinto %s" % _name_of(winner), "Si prende i %d superstiti di %s" % [taken, _name_of(loser)], LOST_COLOR)
 
 
 ## "2,4 livelli", "un livello": come si scrive.
@@ -751,8 +941,14 @@ func _halt() -> void:
 			storm_released.emit()
 		if _show.event.kind == ZonesEventData.Kind.FOG:
 			fog_changed.emit(false)
-		if _show.event.kind == ZonesEventData.Kind.RARE:
-			_dismiss_rare()
+		if _show.event.kind == ZonesEventData.Kind.MUSTER and _phase == Phase.RUNNING:
+			muster_changed.emit(false)
+		if _show.event.kind == ZonesEventData.Kind.WAR:
+			_widen(false)
+			war_broken.emit()
+			war_ended.emit(false, -1, -1)
+		if _show.event.walks():
+			_dismiss_walker()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		_phase = Phase.IDLE
@@ -761,9 +957,9 @@ func _halt() -> void:
 		event_changed.emit(false)
 
 
-func _dismiss_rare() -> void:
-	_rare_seen = false
-	rare_dismissed.emit()
+func _dismiss_walker() -> void:
+	_walker_seen = false
+	walker_dismissed.emit()
 
 
 # --- I posti ------------------------------------------------------------------------------
@@ -773,6 +969,36 @@ func _standing() -> int:
 	for amount: int in _armies:
 		count += 1 if amount > 0 else 0
 	return count
+
+
+# Chi si fa la guerra: due roccaforti col guardiano in casa e abbastanza nemici, che si scontrino
+# non troppo lontano dal domatore ((-1, -1) = non ci sono).
+func _find_rivals() -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_far: float = INF
+	for i: int in _holding:
+		for j: int in _holding:
+			if i >= j or i == _inside or j == _inside or mini(_armies[i], _armies[j]) < config.war_least:
+				continue
+			var one: Vector2 = config.strongholds[i].center
+			var other: Vector2 = config.strongholds[j].center
+			var far: float = _tamer.distance_to(one.lerp(other, 0.5)) + one.distance_to(other) * WAR_APART
+			if far < best_far:
+				best_far = far
+				best = Vector2i(i, j)
+	return best
+
+
+# A metà strada, o lì di lato se in mezzo c'è un luogo.
+func _war_spot(rivals: Vector2i) -> Vector2:
+	var one: Vector2 = config.strongholds[rivals.x].center
+	var other: Vector2 = config.strongholds[rivals.y].center
+	var middle: Vector2 = one.lerp(other, 0.5)
+	for n: int in WAR_TRIES:
+		var spot: Vector2 = middle + one.direction_to(other).orthogonal() * WAR_STEP * ceilf(n * 0.5) * (1.0 if n % 2 == 0 else -1.0)
+		if spot.distance_to(config.lair) > config.lair_radius + WAR_CLEAR and config.places.all(func(place: StrongholdData) -> bool: return place.depth(spot) > WAR_CLEAR):
+			return spot
+	return middle
 
 
 # Il guardiano più vicino che aspetta ancora in casa sua (-1 = nessuno).
@@ -793,7 +1019,27 @@ func _closest_holding() -> int:
 	return best
 
 
-# La nebbia porta qui (-1 = resta dov'era).
+# La roccaforte libera più vicina, dove marcia il Colosso.
+func _closest_freed() -> int:
+	var best: int = -1
+	for k: int in _freed:
+		if best < 0 or _tamer.distance_to(config.strongholds[k].center) < _tamer.distance_to(config.strongholds[best].center):
+			best = k
+	return best
+
+
+# L'ultimo schieramento porta al guardiano già uscito, o al prossimo che aspetta.
+func _aim_muster() -> void:
+	_show.fighting = false
+	for k: int in _guarded:
+		if not _freed.has(k):
+			_aim_fog(k)
+			_show.fighting = true
+			return
+	_aim_fog(_closest_holding())
+
+
+# La nebbia (e l'ultimo schieramento) porta qui (-1 = resta dov'era).
 func _aim_fog(index: int) -> void:
 	if index < 0:
 		return
@@ -879,6 +1125,27 @@ func _draw_road() -> void:
 			_show.at = meet
 			_show.from = from
 			_show.to = to
+
+
+# La strada del Colosso fino a questo punto: lunga quanto dura l'evento, meglio se dalla parte della
+# tana, dentro la mappa e fuori dalle roccaforti ancora in piedi.
+func _draw_march(goal: Vector2) -> void:
+	var home: float = (config.lair - goal).angle()
+	var road: float = config.colossus_speed * _show.event.seconds
+	var least: float = INF
+	for n: int in MARCH_TRIES:
+		var angle: float = home + TAU * n / MARCH_TRIES
+		var from: Vector2 = goal + Vector2.from_angle(angle) * road
+		var fault: float = absf(angle_difference(home, angle)) * MARCH_ASIDE
+		fault += maxf(maxf(absf(from.x), absf(from.y)) - config.rare_edge, 0.0) * ROAD_STEP
+		var steps: int = ceili(road / ROAD_STEP)
+		for k: int in steps + 1:
+			fault += ROAD_STEP * 2.0 if _in_the_way(from.lerp(goal, float(k) / steps)) else 0.0
+		if fault < least:
+			least = fault
+			_show.from = from.clamp(Vector2.ONE * -config.rare_edge, Vector2.ONE * config.rare_edge)
+	_show.at = _show.from
+	_show.to = goal
 
 
 func _to_edge(from: Vector2, way: Vector2) -> Vector2:

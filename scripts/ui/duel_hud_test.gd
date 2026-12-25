@@ -52,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "moments": _check_moments}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -87,6 +87,8 @@ func _open(setup: DuelSetup) -> void:
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.set_process(false)
@@ -629,7 +631,56 @@ func _check_relics() -> void:
 			_reads("%s: vene spezzate" % who, note, "chips")
 		_all_inside("%s: vene spezzate" % who)
 		_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "Mortaio d'ossidiana: prova"))
+		_duel.boss_shaken.emit(2)
+		_check("%s: quanto è già scosso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "GIÀ SCOSSO: Squilibrio +2"))
 	_orders_on(false)
+
+
+# La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
+func _check_rules() -> void:
+	var before: BossData = DuelGate.practice_boss
+	_orders_on(true)
+	for boss: String in ["lombrico", "squalo", "sfinge"]:
+		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
+		for count: int in [2, 3, 4]:
+			await _open(_squad(count))
+			var who: String = "%s, %d mostri" % [boss, count]
+			_hud._changed()
+			await _settle()
+			for note: String in _duel._rule.notes():
+				_reads("%s: la sua regola" % who, note, "chips")
+			_all_inside(who)
+			_check_places(who)
+			match boss:
+				"lombrico":
+					_duel._rule.charge = 3
+					_duel._rule.emit()
+					await _settle()
+					_reads("%s: carico" % who, "CARICO: colpirà tutti", "chips")
+					_all_inside("%s: carico" % who)
+					_hud.on_fighter_swept(count - 1, 12)
+					_check("%s: quanto prende ognuno" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "-12"))
+				"squalo":
+					_duel._rule.stuck_round = _duel._round
+					_duel._rule.emit()
+					await _settle()
+					_reads("%s: piantato" % who, "PIANTATO: un attacco in meno", "chips")
+				"sfinge":
+					await _go_near()
+					for choice: int in range(1, _hud.state.names.size()):
+						if _hud.state.elements[choice] != null:
+							_duel._rule.riddle = _hud.state.elements[choice]
+							_duel._offer()
+							for k: int in choice:
+								_press(&"move_down")
+							break
+					await _settle()
+					_reads("%s: la carta giusta lo dice" % who, "enigma +1", "fan")
+					_all_inside("%s: enigma" % who)
+			_duel.boss_rule_worked.emit(DuelBossRule.Event.FULL, "prova", null)
+			_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "prova"))
+	_orders_on(false)
+	DuelGate.practice_boss = before
 
 
 # --- I momenti (passo 3) ---
@@ -853,16 +904,18 @@ func _all_inside(when: String) -> void:
 # Vero se il rettangolo tocca la testa del boss (la metà alta del suo disegno,
 # dove stanno gli occhi), con la camera com'è adesso.
 func _covers_eyes(rect: Rect2) -> bool:
-	return rect.intersects(_head())
+	return _head().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
 
 
-func _head() -> Rect2:
-	var boss: DuelFigure = _stage.get("_boss")
-	var camera: Camera3D = _stage.get("_camera")
-	var half: Vector2 = (boss.mesh as QuadMesh).size * 0.42
-	var a: Vector2 = camera.unproject_position(boss.global_transform * Vector3(-half.x, half.y, 0.0))
-	var b: Vector2 = camera.unproject_position(boss.global_transform * Vector3(half.x, 0.0, 0.0))
-	return Rect2(a, b - a).abs()
+func _head() -> Array[Rect2]:
+	var boss: DuelFigure = _stage.boss_figure()
+	var side: Vector2 = (boss.mesh as QuadMesh).size
+	var out: Array[Rect2] = []
+	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
+		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
+		out.append(Rect2(a, b - a).abs())
+	return out
 
 
 func _longest_type() -> TypeData:
@@ -871,6 +924,14 @@ func _longest_type() -> TypeData:
 
 # Un momento della schermata, fotografato: scelta con 2, 3 o 4 mostri, sei voci,
 # "su chi?", boss pieno di stati, turno del boss, mossa che chiude.
+func _save(file: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for k: int in 2:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(file)
+	RenderingServer.render_loop_enabled = false
+
+
 func _take_shots(moment: String, file: String) -> void:
 	_taking = true
 	if moment.begins_with("relic"):
@@ -888,6 +949,21 @@ func _take_shots(moment: String, file: String) -> void:
 		_hud.on_relic_worked(load("res://data/zones_spike/relic_strings.tres"), "+15 Focus")
 		await _settle(12)
 		get_viewport().get_texture().get_image().save_png(file)
+		return
+	if moment.begins_with("rule") or moment.begins_with("stuck"):
+		# La regola del boss scritto con --boss=: la scelta, o piantato.
+		await _open(_squad(moment.right(1).to_int()))
+		if _duel._rule.riddle != null:
+			_duel._rule.riddle = _duel._choice_element(_duel._setup.fighters[0], 1)
+			_duel._rule.emit()
+			_duel._offer()
+			await _go_near()
+			_press(&"move_down")
+		await _settle(60)
+		if moment.begins_with("stuck"):
+			_duel._rule.attack_over(true)
+			await _settle(60)
+		await _save(file)
 		return
 	if moment.begins_with("bolt"):
 		# Il fulmine del Parafulmine: subito, dal disegno al danno.

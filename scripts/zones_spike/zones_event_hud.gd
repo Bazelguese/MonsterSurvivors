@@ -148,6 +148,18 @@ func _task() -> String:
 			return "Batti il guardiano di %s" % _show.place if _show.count > 0 else "Arriva al centro: %s" % _show.place
 		ZonesEventData.Kind.RARE:
 			return "Passa %s: tagliale la strada" % _show.side if calling else "Mettila a terra! Vita %d%%" % ceili(_show.life * 100.0)
+		ZonesEventData.Kind.COLOSSUS:
+			return "Va a %s: raggiungilo %s" % [_show.place, _show.side] if calling else "Mettilo a terra! Vita %d%%" % ceili(_show.life * 100.0)
+		ZonesEventData.Kind.MUSTER:
+			if calling:
+				return "Avvicinati a %s" % _show.place
+			return ("Batti il guardiano di %s" if _show.fighting else "Entra a %s: è vuota") % _show.place
+		ZonesEventData.Kind.WAR:
+			if not calling and not _show.fighting:
+				return "Colpisci chi resta: %d su %d" % [_show.count, _show.goal]
+			if _show.close:
+				return "Allontanati, o ti vedono"
+			return "Avvicinati %s, senza farti vedere" % _show.side if calling else "Aspetta: ne restano %d contro %d" % [_show.fielded.x, _show.fielded.y]
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -156,12 +168,16 @@ func _reward() -> String:
 		var left: float = config.gusher_levels * (_show.left / _show.total if _show.phase == ZonesEvents.Phase.RUNNING else 1.0)
 		var text: String = ZonesEvents.levels_text(left)
 		return "%s a tutta la squadra" % (text.left(1).to_lower() + text.substr(1))
+	if _show.event.kind == ZonesEventData.Kind.WAR and _show.phase == ZonesEvents.Phase.RUNNING and not _show.fighting:
+		return "Hanno %d e %d nemici, guardiani feriti" % [_armies[_show.rivals.x], _armies[_show.rivals.y]]
 	return _show.reward
 
 
 func _price() -> String:
 	if _show.event.kind == ZonesEventData.Kind.CHARGE and not Array(_armies).any(func(amount: int) -> bool: return amount > 0):
 		return "niente"
+	if _show.event.kind == ZonesEventData.Kind.COLOSSUS:
+		return "%s ricade, con %d nemici" % [_show.place, config.colossus_army]
 	return _show.event.cost.left(1).to_lower() + _show.event.cost.substr(1)
 
 
@@ -216,17 +232,20 @@ func _bar(canvas: Control, rect: Rect2, share: float, color: Color) -> void:
 
 
 # La freccia verso il posto; da vicino il simbolo sopra. Il guardiano a caccia viene da sé;
-# la nebbia porta al centro di una roccaforte.
+# la nebbia e l'ultimo schieramento portano a una roccaforte.
 func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	var stealing: bool = _show.event.kind == ZonesEventData.Kind.THIEVES
-	var fog: bool = _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0
-	if not (_show.event.has_place() or fog) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
+	var leads: bool = _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0
+	leads = leads or (_show.event.kind == ZonesEventData.Kind.MUSTER and not _show.fighting)
+	if not (_show.event.has_place() or leads) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
 	if _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, _show.at, _show.event.color)
 	if _trader_near:
 		_draw_trader(canvas, camera)
 		return
+	if _show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near:
+		return  # gli coprirebbe la faccia
 	var at: Vector3 = TerrainData.ground(terrain, _show.at, SIGN_HEIGHT)
 	if camera.is_position_behind(at) or _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR:
 		return

@@ -355,6 +355,9 @@ const HUNT_STOP_SHARE: float = 0.5
 ## La forma della mappa: i mostri stanno dentro la linea su cui ci si ferma e girano
 ## attorno agli ostacoli (vuoto = ovunque).
 @export var map_shape: MapShape
+## L'aspetto della mappa: come si vede la sagoma dei mostri coperti da terreno e rocce
+## (vuoto = nessuna sagoma).
+@export var map_look: MapLook
 ## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
 @export var focus_glow: FocusGlowConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
@@ -363,6 +366,7 @@ const HUNT_STOP_SHARE: float = 0.5
 ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
 @export var links_config: LinksConfig
 
+var _silhouettes_shown: bool = true
 var _views: Array[Node3D] = []
 var _view_sprites: Array[Sprite3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
@@ -2246,14 +2250,16 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 	if not _is_set_up or before.is_empty():
 		return
 	var changed: bool = false
-	for place: int in mini(field.size(), before.size()):
-		if before[place] != field[place]:
-			_enter_field(field[place], _leave_field(before[place]))
+	var comes: Array = Array(field).filter(func(monster: int) -> bool: return not before.has(monster))
+	for leaving: int in before:
+		if not field.has(leaving):
+			var at: Vector2 = _leave_field(leaving)
+			if not comes.is_empty():
+				_enter_field(comes.pop_front(), at)
 			changed = true
-	# Un posto in più (premio della brughiera): chi era in riserva compare accanto
-	# al domatore; un reclutato appena arrivato aspetta il suo élite, come sempre.
-	for place: int in range(before.size(), field.size()):
-		var entering: int = field[place]
+	# Uno in più (un posto nuovo, o chi era andato via da solo) compare accanto al
+	# domatore; un reclutato appena arrivato aspetta il suo élite, come sempre.
+	for entering: int in comes:
 		if entering == _joining:
 			_arriving[entering] = 1
 			_arrive_left[entering] = config.recruit_arrival_max_seconds if config != null else 0.0
@@ -4874,8 +4880,10 @@ func _apply_sprite(i: int) -> void:
 	if texture == null:
 		sprite.visible = false
 		body.visible = true
+		_apply_silhouette(body, null)
 		return
 	sprite.texture = texture
+	_apply_silhouette(sprite, texture)
 	sprite.offset = Vector2(0.0, texture.get_height() * 0.5)
 	sprite.pixel_size = _sprite_size(i) / texture.get_height() / monsters[i].radius
 	sprite.rotation_degrees = Vector3(-_current_tilt(), _camera_turn, 0.0)
@@ -4889,6 +4897,28 @@ func _apply_sprite(i: int) -> void:
 	_apply_rescue_glow(i, texture)
 	_apply_hunger_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
+
+
+# Dove terreno o rocce coprono un mostro, il suo corpo si vede come sagoma chiara: solo il
+# corpo, non ciò che gli è attaccato. Si rifà a ogni disegno nuovo; lo stesso corpo tiene
+# la sua sagoma. Senza map_look, su una mappa senza tetto o spente col tasto, non c'è.
+func _apply_silhouette(body: GeometryInstance3D, texture: Texture2D) -> void:
+	var silhouette: ShaderMaterial = body.material_overlay as ShaderMaterial
+	if silhouette == null and _silhouettes_shown:
+		silhouette = FigureSilhouette.make(map_shape, map_look)
+	FigureSilhouette.dress(body, silhouette if _silhouettes_shown else null, texture)
+
+
+## Da collegare al segnale silhouettes_toggled di SilhouetteKey (partita nel canyon): toglie o
+## rimette le sagome a tutti, anche a chi è in riserva.
+func on_silhouettes_toggled(shown: bool) -> void:
+	_silhouettes_shown = shown
+	for i: int in _views.size():
+		var texture: Texture2D = _sprite(i)
+		if texture != null:
+			_apply_silhouette(_view_sprites[i], texture)
+		else:
+			_apply_silhouette(_views[i].get_node(^"Body") as MeshInstance3D, null)
 
 
 # --- Sotto terra (talpa) -------------------------------------------------------

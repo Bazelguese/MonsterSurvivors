@@ -78,7 +78,7 @@ Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorar
 
 **Gli ostacoli** *(idea di Davide, 2026-12-22)*. Ogni roccaforte ha dentro un ostacolo della corruzione. Un mostro dell'elemento giusto lo distrugge: l'arena cambia per tutta la battaglia e i nemici hanno il 25% di vita in meno. Senza, si combatte a vita piena. Tutto in **`docs/PIANO_OSTACOLI.md`**.
 
-**"Vai tu!"** Un mostro entra da solo in un passaggio e torna dopo 15 secondi col premio. Dalla riserva non costa niente, dal campo si combatte con uno in meno.
+**"Vai tu!"** Un mostro entra da solo in un passaggio e torna dopo 15 secondi col premio. Dalla riserva non costa niente, dal campo si combatte con uno in meno. Costruito il 2026-12-24 (D9): parte prima chi è in riserva, e se gli altri in campo cadono tutti chi è via torna di corsa, senza premio (decisioni di Davide).
 
 **Il temporale** attraversa la mappa in dieci minuti e torna indietro. Sotto le nuvole cadono fulmini segnati a terra, che colpiscono anche i nemici, e l'esperienza vale doppio.
 
@@ -158,7 +158,7 @@ Le prime tre e la quinta sono provate nella pagina con 20.000 sorteggi: mai viol
 
 **Gli eventi.** Tre a partita, uno per atto: un'occasione attorno a 5:00, una minaccia attorno a 10:00, un grande momento attorno a 15:00. I 14 eventi, le vene, il quarto di mappa che cambia e la ricerca sono in **`docs/PIANO_EVENTI.md`**.
 
-**Il boss.** Ogni roccaforte lo svela: primo elemento; secondo elemento (e quindi le debolezze, proprio quando la tana si apre); attacchi e loro ordine; poi un colpo di Squilibrio già fatto, e un altro. Oggi il boss è uno: il sorteggio parte quando sono almeno tre, cioè con le linee a due elementi. Svelarlo funziona già con uno.
+**Il boss.** Ogni roccaforte lo svela: primo elemento; secondo elemento (e quindi le debolezze, proprio quando la tana si apre); attacchi e loro ordine; poi un colpo di Squilibrio già fatto, e un altro. Oggi il boss è uno: il sorteggio parte quando sono almeno tre, cioè con le linee a due elementi. Svelarlo funziona già con uno. *(2026-12-24: Davide ha scelto gli altri tre, progetto in `PIANO_BOSS_SORTEGGIO.md`.)*
 
 ## 4. La crescita va rifatta
 

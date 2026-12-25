@@ -2,7 +2,7 @@ class_name ZonesDraw
 extends Node
 ## Il sorteggio della prova sulla brughiera (docs/PIANO_ZONE.md, sezione 3): dal codice
 ## della partita decide tutto prima che si cominci, cioè quali luoghi sono roccaforti,
-## partenza, tana, elemento, guardiano e premio, e le attività sparse; manda agli altri la loro copia dei numeri. Ha un generatore
+## partenza, tana e chi ci sta dentro, elemento, guardiano e premio, e le attività sparse; manda agli altri la loro copia dei numeri. Ha un generatore
 ## suo: con lo stesso codice e la stessa squadra esce la stessa mappa.
 
 ## Prima della squadra: il codice della prossima partita, per le creature offerte.
@@ -12,6 +12,8 @@ signal keys_drawn(notes: Dictionary[TypeData, String])
 signal run_drawn(drawn: ZonesConfig)
 ## Subito dopo: dove comincia il domatore.
 signal start_drawn(at: Vector2)
+## E chi c'è nella tana.
+signal boss_drawn(boss: BossData)
 
 @export var config: ZonesConfig
 @export var chart: TypeChart
@@ -27,6 +29,15 @@ signal start_drawn(at: Vector2)
 @export var with_events: bool = true
 @export var with_obstacles: bool = true
 @export var with_storm: bool = true
+@export var with_quarter: bool = true
+## Per provarne uno: questo boss, o quello di --boss=<nome del file in data/bosses/> (vuoto = a sorte).
+@export var only_boss: BossData
+## Per provare un quarto: la sua regola (ZonesQuarterData.Kind), o con --quarter=; -1 = a sorte.
+@export var only_quarter: int = -1
+## Per le prove: il primo dei due passaggi è di questo tipo (ZonesPassageData.Kind; -1 = a caso).
+@export var only_passage: int = -1
+## E in quale dei quattro pezzi di mappa.
+@export var only_area: int = -1
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -45,15 +56,28 @@ const STORM_STEP: float = 5.0
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
 static var _last: PackedInt32Array = PackedInt32Array()
+# E il suo boss.
+static var _last_boss: BossData
 # Il codice già detto, finché la partita non comincia.
 var _next: String = ""
 var _class: ClassData
+# Per misurarlo (--quarter-near): dove sta la prima roccaforte.
+var _quarter_near: bool = false
 
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--code="):
 			code = arg.trim_prefix("--code=")
+		elif arg.begins_with("--quarter="):
+			only_quarter = ["bloom", "fire", "flood", "infested"].find(arg.trim_prefix("--quarter="))
+			with_quarter = only_quarter >= 0
+		elif arg.begins_with("--passage="):
+			only_passage = ["tunnel", "boulder", "ledge"].find(arg.trim_prefix("--passage="))
+		elif arg.begins_with("--boss="):
+			only_boss = load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss=")) as BossData
+		elif arg == "--quarter-near":
+			_quarter_near = true
 	_next = _called()
 	code_drawn.emit(_next)
 	if with_obstacles:
@@ -68,6 +92,7 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	var drawn: ZonesConfig = pick(monsters)
 	print("Brughiera, codice della partita: %s" % drawn.code)
 	run_drawn.emit(drawn)
+	boss_drawn.emit(drawn.boss)
 	start_drawn.emit(drawn.start)
 
 
@@ -79,17 +104,20 @@ func pick(monsters: Array[MonsterData]) -> ZonesConfig:
 	_last.clear()
 	for place: StrongholdData in drawn.strongholds:
 		_last.append(place.landmark)
+	_last_boss = drawn.boss
 	return drawn
 
 
 # Il codice scritto, o uno a caso finché non è abbastanza diverso dalla partita prima
-# (i luoghi non dipendono dalla squadra).
+# (i luoghi non dipendono dalla squadra; il boss di prima dev'essere l'ultima scelta).
 func _called() -> String:
 	if not code.strip_edges().is_empty():
 		return code.strip_edges().to_upper()
 	var called: String = ""
 	for n: int in TRIES:
 		called = _new_code()
+		while _last_boss in config.bosses and only_boss == null and _boss_order(called).back() != _last_boss:
+			called = _new_code()
 		var drawn: ZonesConfig = draw(called, [])
 		if fresh(drawn) >= mini(config.fresh_places, config.places.size() - drawn.strongholds.size()):
 			break
@@ -140,12 +168,37 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		place.obstacle = obstacles[k] if with_obstacles else null
 		places.append(place)
 	drawn.strongholds = places
+	drawn.boss = only_boss if only_boss != null else _boss(called, monsters, guardians.slice(0, places.size()))
 	drawn.errands = _errands(drawn, guardians, monsters) if with_errands else ([] as Array[ZonesErrandData])
 	drawn.events = _events(drawn, guardians, monsters) if with_events else ([] as Array[ZonesEventData])
 	drawn.storm_path = _storm(drawn) if with_storm else Vector4.ZERO
+	drawn.quarter = _quarter(drawn, monsters) if with_quarter else null
+	if drawn.quarter != null:
+		_change(drawn)
 	if not with_relics:
 		drawn.relics = []
 	return drawn
+
+
+# Chi c'è nella tana: il primo, nell'ordine di questo codice, a cui è superefficace il primo
+# mostro o uno dei guardiani che si possono reclutare; se non c'è, il primo e basta.
+func _boss(called: String, monsters: Array[MonsterData], guardians: Array[EnemyData]) -> BossData:
+	var ours: Array = guardians.map(func(one: EnemyData) -> TypeData: return one.types[0])
+	if not monsters.is_empty() and monsters[0] != null:
+		ours.append(monsters[0].primary_type)
+	var order: Array[BossData] = _boss_order(called)
+	for boss: BossData in order:
+		if ours.any(func(element: TypeData) -> bool: return chart.hits_weakness(element, boss.types)):
+			return boss
+	return order[0]
+
+
+func _boss_order(called: String) -> Array[BossData]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (called + " boss").hash()
+	var order: Array[BossData] = config.bosses.duplicate()
+	_shuffle(order, rng)
+	return order
 
 
 # I premi: la Cura, un posto in più per ognuno che la classe può ancora trovare, e gli
@@ -238,6 +291,58 @@ func _storm(drawn: ZonesConfig) -> Vector4:
 	return best
 
 
+# Il quarto che cambia: una regola a sorte, in un pezzo di mappa con almeno una roccaforte (e, se
+# è infestato, il più possibile di attività). L'allagato esce solo se la squadra ha il Fulmine: se
+# no non farebbe niente.
+func _quarter(drawn: ZonesConfig, monsters: Array[MonsterData]) -> ZonesQuarterData:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " quarto").hash()
+	var kinds: Array[ZonesQuarterData] = config.quarter_kinds.duplicate()
+	_shuffle(kinds, rng)
+	if only_quarter >= 0:
+		kinds = kinds.filter(func(one: ZonesQuarterData) -> bool: return one.kind == only_quarter)
+	elif not monsters.any(func(one: MonsterData) -> bool: return one != null and one.primary_type.element_state == TypeData.ElementState.CHARGED):
+		kinds = kinds.filter(func(one: ZonesQuarterData) -> bool: return one.kind != ZonesQuarterData.Kind.FLOOD)
+	var areas: Array[Rect2] = config.quarter_areas.duplicate()
+	_shuffle(areas, rng)
+	if only_area >= 0:
+		areas = [config.quarter_areas[only_area]]
+	elif _quarter_near:
+		var close: Array[Rect2] = areas.filter(func(area: Rect2) -> bool: return area.has_point(drawn.strongholds[0].center))
+		areas = close if not close.is_empty() else areas
+	if kinds.is_empty() or areas.is_empty():
+		return null
+	var quarter: ZonesQuarterData = kinds[0].duplicate()
+	quarter.wind = Vector2.RIGHT.rotated(rng.randi() % 4 * PI * 0.5).round()
+	quarter.chance = rng.randf() * TAU
+	var best: int = -1
+	for area: Rect2 in areas:
+		var one: ZonesQuarterData = quarter.duplicate()
+		one.area = area
+		if not drawn.strongholds.any(func(place: StrongholdData) -> bool: return one.has(place.center)):
+			continue
+		var worth: int = drawn.errands.filter(func(errand: ZonesErrandData) -> bool: return one.has(errand.at)).size() if quarter.kind == ZonesQuarterData.Kind.INFESTED else 0
+		if worth > best:
+			best = worth
+			quarter.area = area
+	return quarter if best >= 0 else null
+
+
+# Quello che il quarto cambia già prima di cominciare: gli eserciti nell'erica, le attività
+# nell'infestato.
+func _change(drawn: ZonesConfig) -> void:
+	if drawn.quarter.kind == ZonesQuarterData.Kind.BLOOM:
+		for place: StrongholdData in drawn.strongholds:
+			if drawn.quarter.has(place.center):
+				place.army += config.bloom_army
+	elif drawn.quarter.kind == ZonesQuarterData.Kind.INFESTED:
+		for errand: ZonesErrandData in drawn.errands:
+			if drawn.quarter.has(errand.at):
+				errand.is_double = true
+				errand.guards *= config.infested_times
+				errand.field = mini(errand.field * config.infested_times, config.infested_field)
+
+
 # Quanti secondi quel giocatore passa sotto le nuvole, in tutta la partita.
 func _seconds_under(drawn: ZonesConfig, path: Vector4) -> float:
 	var under: float = 0.0
@@ -268,9 +373,14 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 	_shuffle(stones, rng)
 	var veins: Array = range(ZonesErrandData.Vein.size())
 	_shuffle(veins, rng)
-	var shell: TypeData = _shell(monsters, rng)
+	var shell: TypeData = _shell(drawn.boss, monsters, rng)
 	if shell == null:
 		veins.erase(ZonesErrandData.Vein.SHELL)
+	var luck: RandomNumberGenerator = RandomNumberGenerator.new()
+	luck.seed = (drawn.code + " passaggi").hash()
+	var passages: Array[ZonesPassageData] = _passages(monsters, luck)
+	var gifts: Array = range(ZonesErrandData.Gift.size())
+	_shuffle(gifts, luck)
 	var found: Array[ZonesErrandData] = []
 	for kind: ZonesErrandData in config.errand_kinds:
 		for n: int in kind.copies:
@@ -288,10 +398,13 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 					errand.element = errand.elite.types[0]
 				ZonesErrandData.Kind.VEIN:
 					errand.vein = veins[n % veins.size()]
-					errand.element = config.boss.types[0]
+					errand.element = drawn.boss.types[0]
 					errand.shell = shell
 				ZonesErrandData.Kind.STONE:
 					errand.element = stones[n % stones.size()].types[0]
+				ZonesErrandData.Kind.PASSAGE:
+					_fill_passage(errand, passages[n % passages.size()], gifts[n % gifts.size()])
+					errand.element = beasts[n % beasts.size()].types[0]
 			found.append(errand)
 	var shared: Vector2 = Vector2.INF
 	for errand: ZonesErrandData in found:
@@ -302,10 +415,36 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 	return found
 
 
+# I passaggi, a caso; ma uno dei primi due la squadra di partenza (tutti allo stadio 1) lo sa fare.
+func _passages(monsters: Array[MonsterData], rng: RandomNumberGenerator) -> Array[ZonesPassageData]:
+	var kinds: Array[ZonesPassageData] = config.passage_kinds.duplicate()
+	_shuffle(kinds, rng)
+	var open: Callable = func(kind: ZonesPassageData) -> bool: return monsters.any(func(one: MonsterData) -> bool: return kind.fits(one, 0))
+	if kinds.size() > 2 and not open.call(kinds[0]) and not open.call(kinds[1]):
+		var here: int = rng.randi() % 2
+		var kept: ZonesPassageData = kinds[here]
+		kinds[here] = kinds[2]
+		kinds[2] = kept
+	if only_passage >= 0:
+		kinds.sort_custom(func(a: ZonesPassageData, b: ZonesPassageData) -> bool: return a.kind == only_passage and b.kind != only_passage)
+	return kinds
+
+
+func _fill_passage(errand: ZonesErrandData, passage: ZonesPassageData, gift: int) -> void:
+	errand.passage = passage
+	errand.display_name = passage.display_name
+	errand.hint = passage.who
+	errand.call = passage.call
+	errand.color = passage.color
+	errand.guards = passage.guards
+	errand.field = passage.guards
+	errand.hidden = gift as ZonesErrandData.Gift
+
+
 # La vena del guscio: una delle resistenze del boss, se si può a un elemento di chi c'è in
 # squadra (null = non ne ha).
-func _shell(monsters: Array[MonsterData], rng: RandomNumberGenerator) -> TypeData:
-	var shells: Array[TypeData] = chart.shell_of(config.boss.types)
+func _shell(boss: BossData, monsters: Array[MonsterData], rng: RandomNumberGenerator) -> TypeData:
+	var shells: Array[TypeData] = chart.shell_of(boss.types)
 	var useful: Array[TypeData] = shells.filter(func(element: TypeData) -> bool: return monsters.any(func(one: MonsterData) -> bool: return one != null and one.primary_type == element))
 	if not useful.is_empty():
 		shells = useful

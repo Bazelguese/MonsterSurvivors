@@ -90,6 +90,8 @@ var _arriving: Dictionary[int, PassiveData] = {}
 # L'evoluzione aperta adesso (-1 = nessuna).
 var _current: int = -1
 var _current_how: String = ""
+# A che stadio porta: di solito il prossimo.
+var _current_to: int = 0
 var _focus_active: bool = false
 var _scene: bool = false
 var _queue_busy: bool = false
@@ -304,14 +306,15 @@ func on_stage_gifted(monster: int) -> void:
 		_emit_progress(monster)
 
 
-## Il patto di un raduno (mappa delle zone): il mostro nuovo arriva già allo stadio 2.
-func on_stage_ensured(monster: int) -> void:
-	if _run_over or _stage[monster] > 0 or _next_stage(monster) == null:
+## Il patto di un raduno o col Colosso (mappa delle zone): il mostro nuovo arriva già allo stadio
+## stage (da 0), con una schermata sola. Vale anche se è andato in riserva.
+func on_stage_ensured(monster: int, stage: int, how: String) -> void:
+	if _run_over or _stage[monster] >= stage or _next_stage(monster) == null:
 		return
-	for item: Array in _pending:
-		if item[0] == monster:
-			return
-	_pending.append([monster, "dal raduno", true])  # anche se è andato in riserva
+	for k: int in range(_pending.size() - 1, -1, -1):
+		if _pending[k][0] == monster:
+			_pending.remove_at(k)
+	_pending.append([monster, how, true, mini(stage, _squad[monster].stages.size() - 1)])
 	_emit_progress(monster)
 
 
@@ -352,7 +355,7 @@ func on_passive_picked(index: int) -> void:
 	var monster: int = _current
 	var data: MonsterData = _squad[monster]
 	var from_stage: int = _stage[monster]
-	var to_stage: int = from_stage + 1
+	var to_stage: int = _current_to
 	var passives: Array[PassiveData] = data.passives_at(to_stage)
 	var passive: PassiveData = null
 	if not passives.is_empty():
@@ -362,7 +365,7 @@ func on_passive_picked(index: int) -> void:
 		passive = kept
 	if passive != _kept.get(monster):
 		_kept.erase(monster)
-	var had_items: bool = data.stages[to_stage].evolution == StageData.Evolution.ITEMS
+	var had_items: bool = data.stages[from_stage + 1].evolution == StageData.Evolution.ITEMS
 	_current = -1
 	_stage[monster] = to_stage
 	_progress[monster] = 0
@@ -442,9 +445,10 @@ func _try_start() -> void:
 		return
 	_current = monster
 	_current_how = entry[1]
+	_current_to = entry[3] if entry.size() > 3 else _stage[monster] + 1
 	evolution_changed.emit(true)
-	keep_offered.emit(_keepable(monster, _stage[monster] + 1))
-	evolution_offered.emit(monster, _squad[monster], _stage[monster], _stage[monster] + 1, _current_how)
+	keep_offered.emit(_keepable(monster, _current_to))
+	evolution_offered.emit(monster, _squad[monster], _stage[monster], _current_to, _current_how)
 
 
 # Se il mostro è arrivato alla condizione del prossimo stadio, si mette in

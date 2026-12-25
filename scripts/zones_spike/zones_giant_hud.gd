@@ -18,6 +18,7 @@ const STRUCK_HEIGHT: float = 4.0
 const EMPTY: Color = Color(0.13, 0.1, 0.17, 0.92)
 const FULL: Color = Color(1.0, 0.82, 0.29)
 const DANGER: Color = Color(1.0, 0.55, 0.15)
+const RAGE: Color = Color(1.0, 0.25, 0.25)
 const OPEN: Color = Color(0.45, 0.95, 0.55)
 const PULSE_SPEED: float = 3.0
 
@@ -39,6 +40,10 @@ var _pulse: float = 0.0
 var _choosing: bool = false
 var _focus: bool = false
 var _missed: bool = true
+var _blow: ZonesGiant.Blow = ZonesGiant.Blow.STOMP
+var _again: bool = false
+var _angry: bool = false
+var _surfaced: bool = false
 var _aim: int = 0
 var _aim_at: Vector3 = Vector3.ZERO
 var _struck: String = ""
@@ -75,6 +80,19 @@ func on_posed(_what: ZonesGiant.Phase, share: float, _at: Vector2, _paw: Vector2
 	_share = share
 
 
+func on_blow_chosen(blow: ZonesGiant.Blow, _from: Vector2, _to: Vector2, again: bool) -> void:
+	_blow = blow
+	_again = again
+
+
+func on_enraged() -> void:
+	_angry = true
+
+
+func on_surfaced(_center: Vector2) -> void:
+	_surfaced = true
+
+
 func on_slammed(at: Vector2, hit_tamer: bool) -> void:
 	_missed = not hit_tamer
 	if _missed:
@@ -102,7 +120,7 @@ func on_aim_told(at: Vector2, notches: int, _weak: bool) -> void:
 func aim_line() -> String:
 	if not _focus or _aim <= 0:
 		return ""
-	return "Prende %s: +%d %s" % ["il gigante" if _phase == ZonesGiant.Phase.DOZING else "la zampa", _aim, "tacca" if _aim == 1 else "tacche"]
+	return "Prende %s: +%d %s" % ["il gigante" if _phase == ZonesGiant.Phase.DOZING else config.boss.lair_part(), _aim, "tacca" if _aim == 1 else "tacche"]
 
 
 func _float(what: String, at: Vector2) -> void:
@@ -129,19 +147,42 @@ func line() -> String:
 	match _phase:
 		ZonesGiant.Phase.CALLED:
 			return "Entra nella tana: dorme ancora"
+		ZonesGiant.Phase.RISING:
+			return "La terra trema: esci dal cerchio!"
 		ZonesGiant.Phase.DOZING:
-			return "Dorme ancora: colpiscilo con le mosse!"
+			return "È intontito: colpiscilo con le mosse!" if _surfaced else "Dorme ancora: colpiscilo con le mosse!"
 		ZonesGiant.Phase.WAKING:
-			return "Si sveglia! Fallo cadere: %d tacche" % _most
+			return "%s Fallo cadere: %d tacche" % ["È uscito lui!" if _surfaced else "Si sveglia!", _most]
+		ZonesGiant.Phase.RAGING:
+			return "Si arrabbia: due colpi di fila!"
 		ZonesGiant.Phase.WARNING:
-			return "Esci dal cerchio!"
+			return ("Ancora! " if _again else "") + _dodge()
 		ZonesGiant.Phase.STUCK:
-			return "Zampa piantata: colpiscila con le mosse!"
+			return "%s: colpiscila con le mosse!" % _planted()
 		ZonesGiant.Phase.LIFTING:
-			return "Mancata: la zampa si libera" if _missed else "Ti ha preso: niente apertura"
+			if _angry and not _again:
+				return "Ne arriva subito un altro!"
+			return "Mancata: %s si libera" % config.boss.lair_part() if _missed else "Ti ha preso: niente apertura"
 		ZonesGiant.Phase.FALLING:
 			return "Cade!"
-	return "Fagli mancare il colpo"
+	return "Fagli mancare i due colpi" if _angry else "Fagli mancare il colpo"
+
+
+# Come si evita il colpo che sta per arrivare.
+func _dodge() -> String:
+	if _blow == ZonesGiant.Blow.SWEEP:
+		return "Spazzata: vagli sotto, o alle spalle!"
+	if _blow == ZonesGiant.Blow.LINE:
+		var round: bool = not config.boss.line_move.shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE]
+		return "%s: %s!" % [config.boss.line_move.display_name, "esci dal cerchio" if round else "spostati di lato"]
+	return "%s: esci dal cerchio!" % (config.boss.lair.blow if config.boss.lair != null else "Zampata")
+
+
+# "Zampa piantata", "Testa piantata": la parte senza articolo.
+func _planted() -> String:
+	var part: String = config.boss.lair_part()
+	part = part.trim_prefix("la ").trim_prefix("l'")
+	return "%s piantata" % (part.left(1).to_upper() + part.substr(1))
 
 
 # --- Disegno ----------------------------------------------------------------------------
@@ -164,7 +205,7 @@ func _draw_on(canvas: Control) -> void:
 	ElectricUi.letters(canvas, ElectricUi.body_font(), Vector2(left, BAR_TOP + 34.0), config.boss.display_name, 28, ElectricUi.style().white)
 	_draw_notches(canvas, Vector2(left - 6.0, BAR_TOP + 46.0))
 	var color: Color = ElectricUi.style().white
-	if _phase == ZonesGiant.Phase.WARNING:
+	if _phase in [ZonesGiant.Phase.WARNING, ZonesGiant.Phase.RISING, ZonesGiant.Phase.RAGING]:
 		color = DANGER
 	elif _phase == ZonesGiant.Phase.STUCK or _phase == ZonesGiant.Phase.DOZING:
 		color = OPEN
@@ -189,6 +230,9 @@ func _draw_focus(canvas: Control) -> void:
 
 
 func _draw_notches(canvas: Control, from: Vector2) -> void:
+	# Il segno di metà barra: da lì in poi si arrabbia.
+	var half: float = from.x + ceilf(_most * config.giant_rage_at) * (NOTCH.x + NOTCH_GAP) - NOTCH_GAP * 0.5
+	canvas.draw_rect(Rect2(half - 1.5, from.y - 5.0, 3.0, NOTCH.y + 10.0), RAGE if _angry else ElectricUi.style().white)
 	for k: int in _most:
 		var box: Rect2 = Rect2(from + Vector2(k * (NOTCH.x + NOTCH_GAP), 0.0), NOTCH)
 		var lit: bool = k < _hits

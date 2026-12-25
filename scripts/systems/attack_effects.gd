@@ -51,6 +51,8 @@ const STRIDE: int = 16
 ## tecnica che si sta mirando, ripetuto e mezzo trasparente, a tempo reale).
 @export var ghost: bool = false
 
+# I prossimi effetti restano della misura chiesta, anche piccola (i colpi del boss del duello).
+var _exact: bool = false
 var _sheets: Array[VfxSheet] = []
 # Per ogni foglio, il suo posto in _sheets.
 var _index: Dictionary[VfxSheet, int] = {}
@@ -666,6 +668,12 @@ func on_aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2) 
 		volumes_advanced.emit(_ghost_age)
 
 
+## Da collegare al segnale mirror_changed di DuelStage: i colpi del boss del duello vanno su un
+## mostro, e restano della misura chiesta anche sotto quella minima.
+func on_exact_changed(exact: bool) -> void:
+	_exact = exact
+
+
 ## Toglie subito tutti gli effetti in corso (serve alla galleria di prova).
 func clear() -> void:
 	_active = 0
@@ -787,7 +795,7 @@ func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: 
 	if volume != null and (not ghost or _ghost_volumes):
 		_ghost_running = ghost
 		# Qui "delay" è negativo (l'effetto parte più tardi): al sistema a volume va in positivo.
-		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay, Vector2.RIGHT, 0.0)
+		volume_requested.emit(volume, center, radius if _exact else maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay, Vector2.RIGHT, 0.0)
 		return
 	_flat_circle(sheet, center, radius, color, seconds, follow, delay)
 

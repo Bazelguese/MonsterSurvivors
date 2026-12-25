@@ -4453,6 +4453,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Provato:** canyon 138 controlli, cinque volte su cinque; ostacoli 44, forno 23, brughiera gruppo per gruppo, Focus, colpi legati, riserva, HUD e duello: tutto come previsto.
 - **Aperto.** Quello di prima: il giudizio di Davide giocando e i punti [TUA] del documento delle scelte. Gigante, cimeli ed eventi su una mappa con ostacoli non sono mai stati giocati: una scena così non c'è ancora. Niente è stato guardato in foto dopo questa unione, e gli fps li dice Davide.
 
+## 2026-12-24 — Canyon: Davide prova K3a, sceglie K3b, e il piano di K3b
+
+- **K3a è nel ramo principale** (Davide: "Unisci la PR 105"). Giocando ha notato che i nemici attraversano gli ostacoli: è previsto, arriva con K4. I 737 nemici della sua foto erano il tasto F2 premuto tante volte, detto da lui.
+- **Ha scelto di fare prima K3b e poi K4**, e con le domande a scelta ha deciso: lo sguardo resta sul mostro quando la telecamera si alza; lo scatto col mouse si toglie senza toccare il contorno; sagome solo per domatore e mostri; il Focus riaperto subito dopo una raffica si sistema in K3b.
+- Ha detto che una funzione simile gli sembrava già nella brughiera. Cercato nel codice: lì non ci sono né la telecamera che sale sopra un ostacolo né le sagome; c'è la telecamera che si allontana in sella e inquadra il gigante, e le costruzioni tenute basse e di lato. Gli ho chiesto dove l'ha vista.
+- **Scritto il piano di K3b**, `docs/superpowers/plans/2026-12-24-canyon-k3b-telecamera-sagome.md`: sette compiti. La telecamera sta sopra una tabella nuova del forno, il "pavimento dell'occhio" (il tetto con una falda, così non ha gradini); le sagome compaiono dove qualcosa copre la figura e la tabella del tetto dice che è la mappa, così non serve toccare gli shader di nemici ed evocati.
+- **Davide ha approvato il piano lo stesso giorno** ("Approvo il piano K3b"), con le sue sette proposte. Si costruisce un compito alla volta, ognuno col suo revisore.
+- Aperto: il giudizio di Davide sul resto di K3a (salto, distanze, le tre domande).
+
 ## 2026-12-24 — Il round del duello e le tre classi: progetto approvato
 
 - Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
@@ -4497,3 +4506,198 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
 - **Prove**: gruppo nuovo `events_rare` (23), foto 68-70; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, radar (a tempo vero) e una partita automatica normale.
 - Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 4 (D4): il Colosso
+
+- Chiesto da Davide ("Unisci e fai il Colosso"). Dodicesimo evento, nel secondo atto: un élite enorme marcia con 100 nemici verso la roccaforte libera più vicina, circa 90 secondi. Senza roccaforti libere non esce.
+- **Deciso da Davide**: marcia e basta, ogni tanto pesta a terra; col patto la creatura arriva già allo stadio 3; se arriva, la roccaforte ricade con 300 nemici e lui ne è il guardiano, con la vita che gli è rimasta.
+- **Trovato e corretto dalle prove**: la folla della scorta lo teneva quasi fermo. Ora si scansano gli altri.
+- Vicino a lui la telecamera si allontana, se no la testa usciva dallo schermo.
+- **Misurato**: a livello 14 cade in 37-62 secondi, a livello 9 in 80-90 (due partite su quattro finite in tempo). Pochi casi.
+- Il mazzo del secondo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.
+- **Prove**: gruppo nuovo `events_colossus` (26), foto 71-73; rilanciati tutti i gruppi della brughiera, squadra offerta, patto, reclutamento, riserva, evoluzione, élite, colpi legati, telecamera, passaggio al duello e una partita automatica normale.
+- Aperto: il giudizio di Davide. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 5 (D5): l'ultimo schieramento
+
+- Chiesto da Davide ("Comincia l'Ultimo schieramento"). Tredicesimo evento, nel terzo atto: per due minuti tutti gli eserciti escono e si mettono a file attorno alla tana; le roccaforti restano vuote.
+- **Deciso da Davide**: i guardiani restano da soli ed escono appena si entra; dell'esercito di una roccaforte liberata così metà si perde e metà scappa verso le altre.
+- Sulla mappa grande il segno di Nebbia e Ultimo schieramento sta di lato alla roccaforte, come quello del temporale: prima copriva il numero.
+- **Misurato**: in tre partite automatiche a livello 10, nei due minuti sono cadute 2 o 3 roccaforti. Pochi casi: è un'indicazione.
+- Il mazzo del terzo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d5.md`.
+- **Prove**: gruppo nuovo `events_muster` (24), foto 74-76; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
+- Il controllo del gigante "i mostri le corrono addosso" ogni tanto fallisce per un decimo (4,1 contro 4,0): succede anche sul ramo principale, 1 volta su 6. Non è stato toccato; se fallisce si rilancia.
+- Aperto: il giudizio di Davide (è troppo generoso?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 6 (D6): la guerra fra corrotti
+
+- Chiesto da Davide ("Sì procedi"). Quattordicesimo evento, nel terzo atto: due eserciti escono, si scontrano a metà strada per un minuto e si consumano a vicenda.
+- **Deciso da Davide**: se si entra nella mischia attaccano tutti e due il domatore, e più si aspetta meno ne restano; i guardiani si azzuffano in mezzo e tornano a casa feriti.
+- **Trovati e corretti dalle prove**: i mostri della squadra tiravano da soli e facevano finire la guerra appena si arrivava (ora aspettano); i nemici battuti durante la marcia contavano come un attacco; ogni tanto un guardiano restava incastrato fra i suoi e non tornava più a casa.
+- **Misurato**: riuscito 8 volte su 8 nella partita automatica a livello 10. Sembra facile. Pochi casi: è un'indicazione.
+- Il mazzo del terzo atto ha un evento in più, quindi lo stesso codice può dare eventi diversi da prima.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d6.md`.
+- **Prove**: gruppo nuovo `events_war` (28), foto 77-79; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, colpi legati, élite, evocazioni, reclutamento, colline e una partita automatica normale.
+- Aperto: il giudizio di Davide (è troppo facile? lasciarli stare costa troppo poco?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 7 (D7): il quarto che cambia
+
+- Chiesto da Davide ("Unisci e fai i quattro quarti"). A ogni partita un quarto della mappa ha colori, piante e una regola suoi: Ginestra in fiore, Incendio, Allagato, Infestato.
+- **Deciso da Davide**: nell'infestato raddoppia il premio di ogni attività; l'incendio brucia anche i mostri della squadra. Cosa vuol dire "bagnati" nell'allagato l'ha lasciato decidere a Claude.
+- Si annuncia all'inizio con da che parte è; si vede sulla mappa grande (M), e quando si è dentro c'è una targhetta sotto il radar, che lampeggia se il fuoco arriva.
+- **Misurato** con la partita automatica (circa 50 secondi di gioco alla prima roccaforte, pochi casi: è un'indicazione). Il fuoco fa cadere da solo 72 e 124 nemici, fra un terzo e il 40% dei battuti; il domatore si scotta 5-8 volte, i mostri 3-25. Una sola prova per gli altri due: l'acqua passa da 247 a 307 battuti, i fiori ridanno 16 Focus.
+- All'inizio il fuoco toglieva 8 ai nemici: portato a 4 (nella stessa partita, da 109 a 72 caduti).
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
+- **Prove**: gruppi nuovi `quarter_bloom` (13), `quarter_fire` (14), `quarter_flood` (7), `quarter_infested` (10), foto 80-83; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello, la squadra offerta, reazioni, tecniche delle linee, reclutamento, gemme, evocazioni e una partita automatica normale.
+- Aperto: il giudizio di Davide (il fuoco regala troppo? dà fastidio? i 200 nemici in più della ginestra valgono i fiori?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — Canyon, K3b: la telecamera sopra le rocce e le sagome
+
+- **Fatto tutto il passo K3b** (piano approvato da Davide lo stesso giorno), in sette compiti, ognuno col suo revisore. Si prova dal gioco: tasto N nella schermata della squadra. **Davide non l'ha ancora provato.**
+- **La telecamera non entra più nelle pietre** (solo nel canyon). Accanto a una roccia si alza quanto basta e si inclina di più, così il mostro resta dov'era sullo schermo. Nella foto con la parete, prima l'occhio passava a 0,16 dalla cima della pietra, che riempiva lo schermo; adesso sta a 1,5 e si vede il mostro. Mira e raffica non guardano oltre il bordo.
+- **Il forno scrive una tabella in più**, il "pavimento dell'occhio": l'altezza di terreno e rocce con uno scivolo dolce attorno, così la telecamera sale e scende senza gradini. Il contorno del canyon è identico. I controlli del forno sono 24, guardano da 93 viste per schermo e durano circa 4 minuti; una sfornata intera, 4 e mezzo, ha riscritto tutti i file identici.
+- **Le sagome**: domatore e mostri della squadra, nel pezzo coperto da terreno o rocce, si vedono come forma chiara. Chi sta davanti alla pietra non si tinge. Non ce l'hanno le creature evocate (deciso da Davide) né, per ora, i nemici (K4).
+- **Trovato e corretto strada facendo**: un mostro a terra faceva uscire dal terreno la sagoma della sua metà sepolta. E un controllo delle sagome (l'élite davanti a una roccia) ogni tanto falliva per 4 pixel: l'élite veniva fotografato a un punto diverso del respiro. Ora la posa la decide il controllo, e lo shader riconosce meglio le punte sottili.
+- **Su tutte le mappe, il mouse mentre la telecamera torna** da raffica, Focus o mira non la porta più oltre la vista a cui sta tornando. Misurato col colpo di mouse più forte: in su prima scendeva fino a 23 gradi, ora si ferma a 35; in giù saliva fino a 62, ora si ferma a 50. **Deciso da Davide**: il verso in basso prima del piano ("Toglilo"), quello in alto dopo ("Togli anche quello").
+- **Su tutte le mappe, il Focus riaperto subito dopo una raffica** ora va sul mostro scelto, dopo aver finito di guardare l'ultimo colpo (al più poco meno di mezzo secondo).
+- **Quanto costa** (su questa macchina, che non ha una scheda video): telecamera, con chi la ascolta, da 0,132 a 0,140 millesimi di secondo a fotogramma (media di tre partite automatiche di un minuto, con e senza la mappa; in quelle partite però la telecamera non si è mai dovuta alzare: è il costo di guardare la mappa, non di salire. Il suo conto da solo, da 11 a 15 milionesimi in campo aperto, e da circa 10 a 14 girando da vicino accanto alla parete); sagome, stessa partita con circa 190 nemici a blocchi di 20 fotogrammi con e senza, da 315 a 321 millesimi in media, il 2% in più. Gli fps veri li dice Davide: le tre misure da fare sono in fondo al documento delle scelte.
+- **Prove**: partita nel canyon 207 controlli, due volte; le sagome da sole 47; le domande della mappa 51; la telecamera col mouse 94; il Focus riaperto 17; la partita automatica nel canyon, "Nessuno dentro: 0 sbagliati"; la vetrina 50. Rilanciate anche telecamera, terreno, raffica, colpi legati, riserva, HUD, squadra, evoluzione, KO, duello, una partita automatica normale e tutti i gruppi di controlli della brughiera di allora (fino al quarto che cambia), il viaggio fino al duello e la squadra offerta; non le foto della brughiera.
+- Una prova che misura il tempo vero (`test_map_obstacles`, "walked: col contorno infittito") è fallita una volta mentre la macchina faceva altro; rilanciata, è passata.
+- **Visto per strada, non del canyon**: nella brughiera il gruppo `events_muster` (l'ultimo schieramento) una volta su tre ha scritto 39 errori di script (`_guide_bands` in `zones_horde.gd`, una banda che non c'è più in `_attacking`), anche se i suoi controlli passano. Quel file non è stato toccato qui.
+- **"Come provarla" rifatto**: il primo punto mandava al masso più basso, dove la sagoma non si vede. Ora porta al masso alto in alto a sinistra (W e A per circa 9 secondi), e ogni passo è stato fatto coi tasti e il mouse e guardato in foto.
+- Scelte di Claude, quelle da decidere e come provarla: `docs/superpowers/plans/2026-12-24-canyon-k3b-scelte-di-claude.md`.
+- **Resta aperto**: il giudizio di Davide giocando (sagome da vicino, telecamera che si alza, attesa del Focus riaperto), gli fps con le sagome sul suo PC, e quello che mancava da K3a (salto dei mostri, distanze, le tre domande). I controlli delle sagome nel canyon vanno divisi in gruppi prima di K4: la prova intera dura 25-30 minuti. Nel canyon non si è trovato un posto in cui la telecamera si alza da sola mentre qualcuno sta davanti alla pietra: in alcuni controlli è alzata a mano.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 8 (D8): Palude di miasmi e Pietra con l'occhio
+
+- Chiesto da Davide ("Comincia gli ostacoli"). Gli ultimi due ostacoli del progetto approvato: ora ogni partita li ha tutti e quattro, più uno doppio.
+- Palude: l'Acqua la lava (l'acqua ferisce i nemici), l'Aria spazza i miasmi (nemici che picchiano più piano, telecamera più lontana). Pietra con l'occhio: il Fulmine la sovraccarica (ogni 5 secondi una scossa attraversa l'arena), la Corruzione le fa cambiare padrone (uno sguardo che va e viene e toglie le forze). In tutti e due i casi -25% di vita ai nemici, come gli altri.
+- **Misurato** con la partita automatica (prima roccaforte, otto codici): 87 s senza ostacolo, 74 con l'acqua, 76 con la scossa, 91 con lo sguardo, 92 con l'aria. Tabella in `docs/PIANO_OSTACOLI.md`, sezione 10.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d8.md`.
+- **Prove**: gruppo `obstacles` a 44 controlli, foto 84-89, `--obstacle-kind=0..3` nella partita automatica; rilanciati tutti i gruppi della brughiera e la squadra offerta.
+- Aperto: il giudizio di Davide (aria e sguardo valgono gli altri due?). Poi i passaggi "Vai tu!" o un altro pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 9 (D9): i passaggi "Vai tu!"
+
+- Chiesto da Davide ("Unisci e fai i passaggi"), dal progetto approvato. Due per partita: un cunicolo per chi è piccolo (o la talpa), un masso in bilico per chi è grosso (o la tartaruga), una sporgenza per chi vola. Con E il mostro va da solo e torna dopo 15 secondi con una cura, una carta o una mossa scordata. Il masso rotola a valle sui nemici.
+- Decisioni di Davide: parte prima chi è in riserva; se gli altri in campo cadono tutti, chi è via torna di corsa, senza premio, e la partita va avanti.
+- Per farlo, la riserva sa tenere il posto a un mostro che è via, e la squadra regge un campo che si accorcia. Nel gioco normale non cambia niente.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d9.md`.
+- **Prove**: gruppo nuovo `passages` (39), foto 90-92, `--errand-only=4` e `--passage=...` nella partita automatica; rilanciati tutti i gruppi della brughiera, la squadra offerta, riserva, vita e KO dei mostri, carte, reclutamento, passaggio al duello, il forno delle mappe (che mancava dopo D8: a posto) e una partita automatica normale.
+- Nella partita automatica un mostro in più che sta via 16-20 secondi non ha creato errori; quanto pesi stare con uno in meno non è misurato.
+- Aperto: il giudizio di Davide (vale la pena mandarli? 15 secondi sono troppi? il masso fa abbastanza?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 10 (D10): il gigante, seconda parte
+
+- Chiesto da Davide ("Unisci e fai il gigante"), dal progetto approvato. Oltre alla zampata il gigante ha la spazzata (mezzo giro davanti: ci si salva sotto di lui o alle spalle) e la mossa della sua linea (Ravage in grande: ci si sposta di lato). A metà barra si arrabbia: due colpi di fila, e la zampa resta piantata solo dopo il secondo.
+- Alle 20:00 non parte più il duello da solo: il gigante sbuca dalla terra sotto il domatore, tutti gli altri scappano, un anello di massi chiude la battaglia. A forza piena.
+- **Misurato** con la partita automatica: cade in 35, 37, 41 e 52 secondi di gioco (80-110 veri col Focus; il progetto diceva 45-90, a occhio). Quattro partite sole.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d10.md`.
+- **Prove**: gruppi nuovi `blows` (21) e `surface` (20), foto 93-96, `--surface=S` nella partita automatica (nella roccaforte in battaglia, con attività, eventi e squadra offerta). Per provarlo in fretta: Maiusc+F7.
+- Aperto: il giudizio di Davide (i colpi si leggono? la rabbia è troppo? alle 20:00 fa effetto?). Le roccaforti che svelano il boss non ci sono ancora: servono almeno tre boss. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 11 (D11): il giorno che passa
+
+- Chiesto da Davide ("Comincia il giorno"), dal progetto approvato. La luce della brughiera cambia con l'orologio: Ferro (grigio verde, pioggerella) fino a 10:00, Ruggine (rame di fine giornata) fino a 15:00, poi Notte. Ogni cambio dura 30 secondi. Cambiano solo i colori.
+- Sistemati i due punti lasciati aperti dal progetto: il rame è un po' meno acceso, perché i mostri di Terra si stacchino, e di notte l'orda ha il bordo lilla più largo e più chiaro. In più, trovato guardando le foto: la Luna rossa di notte diventava quasi nera, ora ha una luce sua.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d11.md`.
+- **Prove**: gruppo nuovo `day` (13), foto 97-99 e `--hour=1|2` per fare qualunque foto con la luce di quell'ora. Per provarlo in fretta: Maiusc+F10.
+- Aperto: il giudizio di Davide (di notte si legge tutto? il rame piace anche così?). Resta la strada (`docs/PIANO_STRADA.md`): le creature che corrono accanto, e tre cose previste per la prova 2 e mai costruite, cioè le otto andature, la scia di fiori e le strade libere fra due posti liberati. Il boss a sorteggio aspetta almeno tre boss.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 12 (D12): la strada
+
+- Chiesto da Davide ("Unisci e fai la strada"), dal progetto approvato. A slancio pieno ogni mostro corre a modo suo: otto andature, una per elemento, senza tasti in più. Fra due roccaforti liberate la strada torna verde: lo slancio è pieno da subito, le pattuglie girano alla larga e ogni tanto sei creature sane corrono accanto. Al galoppo, ogni tanto, una fila di fiori porta a un'attività vicina.
+- Aggiunta anche una regola del progetto rimasta indietro: sbattere contro un élite fa perdere lo slancio.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d12.md`.
+- **Prove**: gruppi nuovi `gaits` (20) e `road` (17), foto 100-108; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
+- **Misurato**: attraversando un gruppo di 70 nemici la talpa ne travolge 41, gli altri 24.
+- Aperto: il giudizio di Davide (le otto andature si sentono? il tasso è troppo comodo? la strada verde piace?). Del progetto della strada manca solo la musica che sale con lo slancio. Il boss a sorteggio, e le roccaforti che lo svelano, aspettano almeno tre boss.
+
+## 2026-12-24 — La brughiera piace; gli scatti
+
+- **Giudizio di Davide:** "Ho provato la brughiera e mi piace, per la musica al momento non mi interessa". Alle domande a scelta: la brughiera "Diventa la partita vera" (piano da approvare in `docs/PIANO_PARTITA_VERA.md`), sul suo PC "Scatta ogni tanto", e il lavoro dopo è "Altri due boss".
+- **Due cause trovate e tolte.** 1) La scheda video prepara ogni effetto la prima volta che lo mostra, e il gioco si ferma lì: qui, da installazione nuova, 440 e 206 ms in piena partita, spariti alla seconda. Ora si preparano tutti mentre si sceglie la squadra (`ShaderWarmup`, elenco in `data/config/shader_warmup.tres`): la prima volta dopo un aggiornamento quella schermata può andare a scatti per qualche secondo. 2) Le scritte misuravano ogni lettera da capo a ogni fotogramma, e nel Focus costava quanto l'orda: ora si misura una volta sola.
+- **Misurato** (partita automatica, stesso codice, 9000 fotogrammi, solo i conti): fotogrammi sopra i 16 ms da circa 115 a 43; 99 su 100 sotto 13,7 ms (erano 15,8).
+- **Non misurato:** il PC di Davide. Se scatta ancora serve sapere quando.
+- **Prove:** `test_shader_warmup.tscn` (6 controlli con lo schermo finto, 5 senza); `--frames` nella partita automatica della brughiera scrive ogni fotogramma lento e quando capita. Rilanciate le prove delle schermate.
+
+## 2026-12-24 — La brughiera è la partita vera
+
+- **Approvato da Davide** ("Approvo, fallo"): il gioco si apre sulla brughiera, che ora è `scenes/moor.tscn`. Il tasto V della schermata della squadra apre l'arena da 10 minuti (`scenes/main.tscn`, che resta la scena base); da canyon, vetrina e duello si torna alla brughiera, dal duello dell'arena all'arena. Regole e numeri non cambiano.
+- **Il comando V** stava sopra il titolo "Il primo mostro": ora è nella prima riga, a destra del canyon.
+- **Prove:** nuova `test_start_scene.tscn` (14 controlli coi tasti veri: partenza, andata e ritorno di tutti e quattro i comandi, duello dell'arena). Partite automatiche fino in fondo al duello con le tre classi: vedi sotto.
+- **Trovato:** il giocatore automatico non rispondeva alla scelta della mossa scordata dei passaggi e la partita di prova restava ferma lì (una persona sceglie normalmente). Corretto in `zones_autoplay.gd`.
+- **Partite automatiche:** Cacciatore, 20 minuti interi: vince il duello al giro 7, boss a 2000 di vita. Specialista, nella tana dopo quattro roccaforti: al giro 3, boss a 1462. Stratega: vince al giro 2, boss a 1840. Nessun errore di script. Il giocatore automatico non muore mai, quindi non dicono quanto è difficile.
+- **Trovato, vero anche per chi gioca:** col premio Evoluzione, se in campo erano già tutti all'ultimo stadio e chi poteva crescere era in riserva, si apriva una schermata dove non si poteva scegliere nessuno (se ne usciva solo con Esc). Ora non si apre: dice "In campo sono già tutti all'ultimo stadio" e il premio resta acceso. Due partite automatiche si erano fermate proprio prima di prendere quel premio: la causa è dedotta dal registro e dal codice, e la prova nuova la riproduce (`--only=prize`, ora 21).
+- **Frecce a terra** (fuggiaschi e attività): viste di taglio davano un errore di disegno e per un attimo sparivano. Ora sono due triangoli.
+- **Boss nuovi:** Davide ne ha scelti tre, Lombrico, Squalo e Sfinge. Progetto in `docs/PIANO_BOSS_SORTEGGIO.md`, da approvare.
+
+## 2026-12-25 — Boss a sorteggio, passo S1: Lombrico, Squalo e Sfinge
+
+- Davide ha approvato `docs/PIANO_BOSS_SORTEGGIO.md` ("Approvo i boss").
+- Fatto: i tre boss come dati, scritti da `tools/boss_data.py` (quattro attacchi, uno speciale, la mossa della linea, come si muovono nella tana). Lo Squalo sta sospeso, ed è stato raddrizzato perché era disegnato in picchiata (`art/bosses/`); la testa a martello ha un bordo di luce suo, nella sagoma non si leggeva.
+- Si provano dal duello di prova (tasto B): **Tab cambia boss**.
+- Gli attacchi normali dei boss nuovi hanno un disegno addosso a chi li prende: gli stessi delle mosse, visti allo specchio e in scala col mostro.
+- Nella tana non hanno la zampa a parte: vanno loro sul bersaglio. Il Lombrico scava e sbuca lì sotto, lo Squalo piomba, la Sfinge salta; resta piantata la testa, l'incudine o la zampa, e la riga lo dice. Le regole del gigante non cambiano. Nella partita si vedranno col passo S2.
+- Trovato e corretto: l'occhio "nel mirino" non si aggiornava dopo l'ultima azione del turno, quindi ogni tanto il boss attaccava un altro mostro. Capitava anche con Rampasso.
+- Equilibrio, solo indicativo (40 duelli a caso, 3 mostri, interventi a caso): vinti Rampasso 83%, Lombrico 75%, Squalo 78%, Sfinge 65%, in 6-7 giri. Si rimisura al passo S3, con le regole di ognuno.
+- Prove: `test_bosses.tscn` (82), e tutte quelle del duello e del gigante anche con `--boss=<nome>`.
+- Aperto: il giudizio di Davide sui tre boss, poi S2 (sorteggio e roccaforti che lo svelano).
+
+## 2026-12-25 — Boss a sorteggio, passo S2: il sorteggio e le roccaforti che lo svelano
+
+- Davide: "Sì, fai il sorteggio".
+- Fatto: nella brughiera il boss lo sceglie il codice della partita, fra i quattro. Sempre uno a cui il primo mostro o un guardiano da reclutare è superefficace; non due volte di fila, se un altro va bene.
+- Le roccaforti lo svelano: primo elemento, poi chi è e a cosa è debole (si apre la tana), poi gli attacchi; quarta e quinta gli danno un colpo di Squilibrio già preso a testa. Si legge sotto l'annuncio della roccaforte libera, sulla mappa grande (riquadro "Il boss", con cosa svela la prossima) e sulla conferma della tana.
+- L'arena da 10 minuti tiene Rampasso.
+- Prova: `test_zones_checks.tscn -- --only=boss` (14), foto `--part=112..114`; cimeli del duello 77.
+- Aperto: il giudizio di Davide; poi S3 (la regola di ognuno e l'equilibrio), dopo aver guardato a che punto è il duello nuovo (PR 126).
+- Partite automatiche fino al duello, nessun errore: Stratega (2 roccaforti, Lombrico) vinto al giro 3; Specialista (3, Rampasso) vinto al giro 2; Cacciatore (5, Lombrico, due colpi di Squilibrio) vinto al giro 3; Stratega (5, Squalo) vinto al giro 1.
+- Equilibrio indicativo (40 duelli, 3 mostri, boss a terra all'inizio): Rampasso 88% vinti, Squalo 85%, Lombrico 80%, Sfinge 58%; coi due colpi di Squilibrio quasi uguale. Con una squadra cresciuta nella partita il duello finisce anche al 2° o 3° giro: già notato nelle partite di prima, da guardare in S3 insieme alla Sfinge.
+
+## 2026-12-25 — Boss a sorteggio, passo S3: la regola di ognuno, e l'equilibrio
+
+- Davide: "Sì, fai le regole".
+- Fatto: Lombrico **si carica** (alla terza carica un attacco prende tutta la squadra; a terra si scarica), Squalo **resta piantato** (dopo l'attacco speciale, un attacco in meno il giro dopo), Sfinge **l'enigma** (comincia con l'elemento che chiede: un colpo di Squilibrio in più). Rampasso senza regola. Si leggono accanto al boss nel duello, sulla carta giusta ("enigma +1"), sulla mappa grande dalla terza roccaforte e sulla conferma della tana.
+- Il Lombrico carico si vede: la camera si allarga e il colpo arriva addosso a tutti; la carta di chi interviene dice quanto prenderà ognuno. Lo Squalo piantato resta con la testa a terra.
+- Equilibrio: Lombrico e Sfinge erano più duri. Fanno un po' meno male, e la Sfinge cade dopo 4 colpi di Squilibrio invece di 5. Tabella in `docs/DESIGN.md`.
+- **Nella brughiera il boss ha più vita** (2250 all'inizio, 3000 alle 20:00; prima 1500 e 2000): con una squadra vera cadeva in 2-3 giri.
+- Trovato e corretto: l'enigma contava il costo delle mosse del mostro sbagliato; i foglietti della regola coprivano gli occhi di Lombrico e Sfinge con 4 mostri.
+- Prove: `test_duel_boss_rules.tscn` (44), `test_duel_hud -- --only=rules`, tutte quelle di scena del duello coi quattro boss, 45 gruppi della brughiera.
+- Partite automatiche fino al duello coi numeri nuovi: Specialista contro il Lombrico (2 roccaforti) e Stratega contro la Sfinge (3 roccaforti), vinte tutte e due al giro 5. Nessun errore.
+- Unito il ramo principale (canyon, K3b): lo shader delle sagome è ora fra quelli preparati prima della partita.
+- Aperto: il giudizio di Davide; una squadra senza rimedi contro il suo boss resta in difficoltà.
+
+## 2026-12-25 — Canyon, K3b: le correzioni dell'ultima revisione
+
+- Davide: "Finisci la revisione". Un revisore ha riletto tutto K3b insieme; qui le correzioni. **Davide non l'ha ancora provato.**
+- **Accanto a una roccia un colpo non fa più saltare la telecamera.** Quando l'ultimo colpo si abbatteva da vicino, in un solo fotogramma saliva fino a 1,5 e si inclinava di 13 gradi. Ora lo scatto in avanti lì è più debole, quanto basta per non salire, e il tremolio va solo di lato: può avvicinare l'occhio alla pietra, mai portarcelo dentro (ne restano almeno 0,23; misurato 0,3). I controlli di prima non lo vedevano perché mettevano chi lancia sempre alla stessa distanza dalla roccia: ora la distanza va da 2 a 7.
+- **F11, solo nella partita nel canyon, spegne e riaccende le sagome.** Senza, le misure degli fps chieste a Davide non dicevano quanto costano: la copia in più della scheda video c'è anche quando nessuno è coperto. Ora le misure sono quattro, la prima con le sagome spente.
+- **La copia ferma della telecamera di prima era rimasta indietro**: le mancava l'allargamento nell'aria pulita, arrivato dalla brughiera, e il confronto non se ne accorgeva. Aggiunto, e il confronto ora lo prova. A K4 la copia si toglie.
+- La tolleranza dello shader che riconosce le punte sottili (`tip_jump`) resta 0,2, con le misure scritte accanto: con 0,15 sparirebbero uno o due pixel in un posto noto, ma le sagome si bucherebbero di più.
+- Corretta la misura del trattino chiaro sull'élite: 19 pixel nella vista normale, 37 nel Focus, 39 da vicino, 72 con la telecamera alzata a mano; può capitare in ogni vista. Corretto anche quanto saliva la telecamera col mouse in giù: 61 gradi misurati, non 62.
+- **Prove**: partita nel canyon 215 controlli, due volte, circa 28 minuti l'una; forno 25 controlli (nuovo: la scossa sta nel margine), 4-5 minuti, sfornata vera identica; telecamera col mouse 94; il Focus riaperto 17; le domande della mappa 51; le sagome da sole 47, con gli stessi pixel di prima; raffica, terreno, partite automatiche e i gruppi della brughiera che muovono la telecamera.
+- **Resta per K4**: dividere in gruppi i controlli delle sagome, togliere la copia ferma, decidere per l'orda fra il segno (stencil) e la profondità, e il trattino dell'élite. Per la mappa grande: su pareti inclinate di 40-60 gradi il modo in cui lo shader riconosce gli sprite va rifatto.
+- **Difetto noto, lasciato dall'ultimo ricontrollo** (non c'è stato un secondo giro di correzioni): lo scatto in avanti accorciato accanto a una roccia (`_apply` di `camera_rig.gd`) può arrivare in ritardo o tornare indietro in un fotogramma mentre la telecamera sta ancora viaggiando: su 3168 colpi provati accanto alle rocce, 114 volte in avanti (al peggio 0,97 unità) e 29 indietro (1,08). Altezza e inclinazione restano nei limiti; il controllo nuovo non misura la distanza, quindi non lo vede. Da correggere all'inizio di K4 (addolcire la parte applicata, o non farla ricrescere dentro lo stesso colpo, e misurare il passo della distanza). Due inesattezze minori nei testi: i piedi del mostro si spostano al più di 18 pixel, non 17 (misurato 17,6); il commento a `canyon_checks_view.gd:35` attribuisce al viaggio anche i 2,35 gradi, che vengono dallo scatto.
+- **Trovato per strada, non del canyon**: il gruppo `events_muster` della brughiera passa i suoi 24 controlli ma scrive 39 errori di script (`ZonesHorde._guide_bands`, `_attacking[band]`) in circa una corsa su otto, anche sul ramo principale da solo (4 su 30 a 4a016a71).
+- **Aperto**: il giudizio di Davide giocando e i suoi quattro numeri (`docs/superpowers/plans/2026-12-24-canyon-k3b-scelte-di-claude.md`, "Le quattro misure").
+
+## 2026-12-25 — Brughiera: l'errore nascosto dell'ultimo schieramento
+
+- **Il difetto.** Il gruppo `events_muster` passava i suoi 24 controlli ma, circa una volta su otto, scriveva 39 errori di script (`ZonesHorde._guide_bands`, `_attacking[band]`). Riprodotto qui: 2 lanci su 24.
+- **La causa, in due casi della stessa cosa.** Quando una banda si unisce a un'altra (`band_merged`) l'orda dava per scontato che quella di partenza fosse finita e che di quella d'arrivo sapesse già tutto. Era vero finché si univano solo le pattuglie alla banda di casa; con l'ultimo schieramento (D5) non più. (1) Chi è in vista esce dalla banda di casa della sua roccaforte, e l'orda ne buttava l'ordine; se poi rientrava a casa (evento finito) trovava la banda senza ordine: un errore a ogni fotogramma finché non arrivava un rincalzo. Nella prova capitava solo quando un nemico restava per caso entro 100 unità dal domatore (era a 99,3). (2) Trovato cercando: chi viene seguito fino alla tana si unisce alle "file", che se non hanno ancora nessuno in campo l'orda non conosce (né centro né ordine). Con più nemici della parte di quell'esercito l'errore non smetteva più (500 in pochi secondi nella misura). **Giocando poteva succedere**: a ogni errore l'orda smetteva di guidare, per quel fotogramma, i nemici che vengono dopo nell'elenco, e non contava chi spariva perché lontano.
+- **La correzione.** L'orda non butta più l'ordine di una banda di casa (`on_band_merged`); gli eserciti, allo schieramento, dicono all'orda che la banda di casa non attacca (come già tenevano scritto per sé), e prima di unire qualcuno alle file dicono dove stanno e cosa fanno (`_muster` e `_run_off` di `zones_war.gd`). Nessuna lettura "con un valore di riserva": se una banda resta senza ordine l'errore si vede.
+- **Perché non passi più in silenzio.** Ogni lancio di `test_zones_checks` conta gli errori di script e ha un controllo in più in fondo, "nessun errore di script in tutta la prova" (`ScriptErrors`, `scripts/ui/script_errors.gd`, lo stesso contatore che aveva già la prova dell'uscita dalla raffica, ora in un file solo). Nel gruppo due controlli nuovi che fanno succedere i due casi ogni volta, non per caso: chi esce e rientra a casa; chi viene seguito fino alla tana. `events_muster` passa da 24 a 26 (27 con quello degli errori).
+- **Prove**: senza la correzione il gruppo fallisce 4 volte su 4 (e senza la sola parte delle file, sempre); con la correzione 30 lanci di fila, 0 errori di script, 27 controlli su 27. Gli altri 39 gruppi della brughiera, uno per uno, col controllo nuovo (compresi `war`, `guard`, `events`, `events_hunt`, `events_assault`, `events_thieves`, `giant`): tutti passano, nessuno aveva errori di script nascosti. Una partita automatica di 7 minuti con soli schieramenti (`--events --event-only=12`): 0 errori di script. `test_burst_exit -- --only=normal`: passa col contatore spostato.
+- **Trovato per strada, non corretto** (non c'entra con le bande): in quella partita automatica 7 righe "Invalid polygon data, triangulation failed" dal simbolo di un premio acceso (`ZonesHud._draw_prize` → `ZonesPrizeData.draw_symbol`). Succede quando il premio, visto dalla telecamera, finisce lontanissimo fuori dallo schermo: rifatto a parte anche sul codice di prima, disegnando il simbolo a centomila pixel e oltre. Non è un errore di script, quindi il controllo nuovo non lo conta. Da decidere con Davide se correggerlo.
+- **Aperto**: non sono stati rilanciati `--only=trip`, `rush` e `shots` (il primo va per un'altra strada, gli altri due non hanno controlli o vogliono lo schermo).
+
+## 2026-12-25 — Brughiera: il simbolo del premio fuori dallo schermo
+
+- Davide: "Correggi il simbolo". Era il difetto trovato per strada qui sopra: con un premio acceso, girando la telecamera, il motore scriveva "Invalid polygon data, triangulation failed".
+- **La causa.** Il simbolo si disegna sopra il premio, nel punto dello schermo in cui la telecamera lo vede. Quando il premio le sta quasi di fianco quel punto finisce a centinaia di migliaia di pixel, e lì i conti del disegno non hanno più precisione (misurato: da circa 100 mila pixel in su, in diagonale). Tutti gli altri cartelli (roccaforti, attività, eventi, ostacoli) controllavano già che il punto fosse sullo schermo; quello del premio no.
+- **La correzione**: lo stesso controllo anche per il premio (`_draw_prize` di `zones_hud.gd`). Sullo schermo, o fino a 200 pixel fuori, si vede come prima (guardato nella foto 8, `premio_vicino`).
+- **Perché non passi più in silenzio**: il controllo in fondo a ogni lancio ora conta anche gli errori del motore, non solo quelli di script ("nessun errore in tutta la prova, di script o del motore"), e nel gruppo `prize` un controllo nuovo disegna tutti e sei i premi visti quasi di fianco. `prize` passa da 20 a 21.
+- **Prove**: senza la correzione il controllo nuovo fallisce (49 errori del motore), con la correzione passa; tutti i 40 gruppi rilanciati col controllo più severo.

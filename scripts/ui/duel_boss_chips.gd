@@ -19,6 +19,8 @@ func _paint() -> void:
 	if not state.special_name.is_empty():
 		chips.append({"text": "SI CARICA: %s" % state.special_name, "color": WARM})
 		chips.append({"text": "sul domatore · atterralo e lo perde", "color": WARM})
+	for text: String in state.rule_notes:
+		chips.append({"text": text, "color": ElectricUi.vivid(state.riddle.color if state.riddle != null else state.boss.types[0].color), "alone": true})
 	for text: String in state.boss_notes():
 		var marked: bool = state.mark != null and text.begins_with("segno")
 		chips.append({"text": text, "color": ElectricUi.vivid(state.mark.color) if marked else GOLD})
@@ -55,13 +57,14 @@ func _arrange(chips: Array[Dictionary], text_size: int) -> float:
 	for chip: Dictionary in chips:
 		var title: bool = (chip["color"] as Color).a <= 0.0
 		var width: float = minf(ElectricUi.text_width(ElectricUi.small_font(), chip["text"], text_size, 0.5) + PAD, config.chips_width)
-		# "in campo" apre una riga nuova, e la chiude.
-		if x < config.chips_corner.x and (title or x - width < left):
+		# "in campo" e la regola del boss stanno ognuno su una riga sua.
+		var alone: bool = title or chip.get("alone", false)
+		if x < config.chips_corner.x and (alone or x - width < left):
 			x = config.chips_corner.x
 			y += height + 5.0
 		chip["rect"] = Rect2(x - width, y, width, height)
 		x -= width + GAP
-		if title:
+		if alone:
 			x = config.chips_corner.x
 			y += height + 5.0
 	return y + (height if x < config.chips_corner.x else 0.0)

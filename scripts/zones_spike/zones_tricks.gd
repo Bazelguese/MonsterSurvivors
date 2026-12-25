@@ -66,6 +66,9 @@ class Mark:
 	var a: Vector2 = Vector2.ZERO
 	var b: Vector2 = Vector2.ZERO
 	var size: float = 1.0
+	## SECTOR: vuoto fin qui dalla punta; e da che parte si riempie (±1, 0 = non si riempie).
+	var hole: float = 0.0
+	var sweep: float = 0.0
 	var share: float = 0.0
 	var harms: bool = false
 	## Da dove ripartirebbe la tecnica che si sta mirando: ha il colore del suo elemento.
@@ -203,6 +206,12 @@ func on_stronghold_freed(index: int) -> void:
 			site.freed = true
 
 
+func on_stronghold_retaken(index: int, _size: int) -> void:
+	for site: Site in _sites:
+		if site.index == index:
+			site.freed = false
+
+
 func on_pact_prompt_changed(elite_id: int) -> void:
 	_pact_near = elite_id >= 0
 
@@ -263,6 +272,13 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 ## Da ZonesGiant.
 func on_giant_marks_changed(marks: Array) -> void:
 	_guests = marks
+
+
+## Da ZonesGiant: è sbucato qui in mezzo; le cose speciali dei luoghi si fermano.
+func on_giant_surfaced(_center: Vector2) -> void:
+	_sites.clear()
+	_aim = null
+	mud_changed.emit(PackedVector3Array(), 1.0)
 
 
 ## Da ZonesStorm.

@@ -45,6 +45,11 @@ var down: bool = false
 var skips_turn: bool = false
 ## La vena del sonno: deve ancora saltare un turno; e se lo sta saltando.
 var sleepy: bool = false
+## La regola del boss: come sta, e l'elemento dell'enigma (null = nessuno).
+var rule_notes: PackedStringArray = PackedStringArray()
+var riddle: TypeData
+## L'attacco in corso colpisce tutti i mostri.
+var sweeping: bool = false
 var sleeping: bool = false
 var mark: TypeData
 var boss_states: PackedStringArray = PackedStringArray()
@@ -375,6 +380,8 @@ func attack_line() -> String:
 	if attack_hits <= 0 or target == NO_TARGET:
 		return ""
 	var line: String = "%s %s" % ["un colpo" if attack_hits == 1 else "%d colpi" % attack_hits, "sul domatore" if target < 0 else "su %s" % fighter_name(target)]
+	if sweeping:
+		line += " e su tutti i mostri" if target < 0 else " e sugli altri mostri"
 	return line + " · poi SPAZIO a tempo" if attack_special else line
 
 

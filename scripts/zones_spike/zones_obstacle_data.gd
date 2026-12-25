@@ -4,7 +4,7 @@ extends Resource
 ## roccaforte, protegge l'orda, e lo rompe un mostro di uno dei suoi due elementi. I file
 ## sono in data/zones_spike/obstacle_*.tres; il posto lo dice il luogo (obstacle_spots).
 
-enum Kind { BRAMBLES, CLIFF }
+enum Kind { BRAMBLES, CLIFF, MARSH, EYE }
 
 @export var kind: Kind = Kind.BRAMBLES
 @export var display_name: String = ""
@@ -59,7 +59,7 @@ static func note_for(said: Dictionary[TypeData, String], monster: MonsterData) -
 	return ""
 
 
-## Il simbolo (tre spine, o una rupe inclinata). size: quanto è alto, in pixel.
+## Il simbolo (tre spine, una rupe inclinata, una pozza che bolle, un occhio). size: quanto è alto, in pixel.
 func draw_symbol(canvas: CanvasItem, spot: Vector2, size: float, alpha: float = 1.0) -> void:
 	var parts: Array[PackedVector2Array] = []
 	if kind == Kind.BRAMBLES:
@@ -68,7 +68,26 @@ func draw_symbol(canvas: CanvasItem, spot: Vector2, size: float, alpha: float = 
 			for corner: Vector2 in [Vector2(-0.13, 0.45), Vector2(-0.1, 0.1), Vector2(-0.26, 0.02), Vector2(-0.07, -0.06), Vector2(0.0, -0.55), Vector2(0.07, -0.2), Vector2(0.26, -0.26), Vector2(0.1, 0.0), Vector2(0.13, 0.45)]:
 				part.append((corner - Vector2(0.0, 0.45)).rotated(turn) + Vector2(0.0, 0.45))
 			parts.append(part)
+	elif kind == Kind.MARSH:
+		parts = [_round(Vector2(0.0, 0.34), Vector2(0.54, 0.16)), _round(Vector2(-0.24, -0.06), Vector2(0.2, 0.2)), _round(Vector2(0.2, -0.3), Vector2(0.15, 0.15)), _round(Vector2(0.3, 0.05), Vector2(0.09, 0.09))]
+	elif kind == Kind.EYE:
+		# Due palpebre e la pupilla.
+		for side: float in [-1.0, 1.0]:
+			var lid: PackedVector2Array = PackedVector2Array()
+			for n: int in 9:
+				lid.append(Vector2(lerpf(-0.56, 0.56, n / 8.0), side * 0.42 * sin(PI * n / 8.0)))
+			for n: int in range(7, 0, -1):
+				lid.append(Vector2(lerpf(-0.56, 0.56, n / 8.0), side * (0.42 * sin(PI * n / 8.0) - 0.13 * sin(PI * n / 8.0) - 0.03)))
+			parts.append(lid)
+		parts.append(_round(Vector2.ZERO, Vector2(0.11, 0.2)))
 	else:
 		parts = [PackedVector2Array([Vector2(-0.5, 0.48), Vector2(-0.34, 0.0), Vector2(-0.12, -0.5), Vector2(0.42, -0.42), Vector2(0.2, -0.12), Vector2(0.24, 0.48)]),
 				PackedVector2Array([Vector2(0.3, 0.48), Vector2(0.34, 0.24), Vector2(0.52, 0.28), Vector2(0.54, 0.48)])]
 	ZonesErrandData.draw_parts(canvas, parts, color, spot, size, alpha)
+
+
+static func _round(at: Vector2, half: Vector2) -> PackedVector2Array:
+	var part: PackedVector2Array = PackedVector2Array()
+	for n: int in 12:
+		part.append(at + Vector2.from_angle(TAU * n / 12.0) * half)
+	return part

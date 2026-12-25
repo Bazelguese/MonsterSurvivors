@@ -30,6 +30,9 @@ signal run_ended(survived: bool, elapsed: float)
 ## ends_with_boss): niente più nemici né orologio; la vittoria o la sconfitta
 ## le decide il duello.
 signal boss_requested(elapsed: float)
+## Il tempo è scaduto, ma il boss si fa vivo sulla mappa prima del duello (boss_comes_out): il
+## duello comincia quando arriva on_boss_called.
+signal time_ran_out
 
 ## Le ondate di questa run. Vuoto = nessuna run, solo il tasto R.
 @export var wave: WaveData
@@ -39,6 +42,8 @@ signal boss_requested(elapsed: float)
 ## Se a tempo scaduto la partita chiede il duello col boss invece di finire
 ## con la vittoria (docs/PIANO_BOSS.md). Acceso solo nella scena di gioco.
 @export var ends_with_boss: bool = false
+## Se a tempo scaduto il boss sbuca prima sulla mappa (mappa delle zone).
+@export var boss_comes_out: bool = false
 
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
@@ -87,7 +92,10 @@ func _process(delta: float) -> void:
 	_spawn(sim_delta)
 	# Una raffica in corso si guarda fino in fondo, poi finisce la partita.
 	if _elapsed >= _duration and not _scene:
-		if ends_with_boss:
+		if ends_with_boss and boss_comes_out:
+			_held = true
+			time_ran_out.emit()
+		elif ends_with_boss:
 			_request_boss()
 		else:
 			_end(true)
@@ -112,6 +120,11 @@ func on_boss_called() -> void:
 ## affronta il tempo non scade.
 func on_clock_held(held: bool) -> void:
 	_held = held
+
+
+## Solo per provare: l'orologio salta a tanti secondi dalla fine.
+func on_clock_skipped(left: float) -> void:
+	_elapsed = maxf(_elapsed, _duration - left)
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.

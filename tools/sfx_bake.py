@@ -945,7 +945,17 @@ def storm_rain():
     return finish((sheet * 0.5 + body * 0.5 + crackle(t, 60, 933, 0.003) * 0.25) * np.sin(ramp * np.pi / 2), fade=0.05)
 
 
+def moor_fire():
+    """Brughiera, l'incendio: cinque secondi di fuoco che scoppietta, che si alza e si spegne
+    piano, cosi' due copie si sfumano una nell'altra."""
+    t = seconds(5.5)
+    roar = lowpass(noise(t.size, 941), 700.0) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.7 * t))
+    ramp = np.clip(np.minimum(t, t[-1] - t) / 1.0, 0.0, 1.0)
+    return finish((roar * 0.7 + crackle(t, 26, 942, 0.005) * 0.7) * np.sin(ramp * np.pi / 2), fade=0.05)
+
+
 SOUNDS = {
+    "moor_fire": moor_fire,
     "bell_toll": bell_toll,
     "thunder_far": thunder_far,
     "storm_rain": storm_rain,
