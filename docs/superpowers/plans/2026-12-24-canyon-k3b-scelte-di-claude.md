@@ -81,15 +81,18 @@ D. SCELTE TECNICHE INTERNE
 
 10. La telecamera non misura le rocce una per una: legge una tabella nuova che esce dal forno della mappa, "il
     pavimento dell'occhio". È l'altezza di terreno e rocce, con uno scivolo dolce tutto attorno a ogni pietra: così
-    sale e scende senza gradini. Costo: una tabella in più per ogni mappa, e il forno ora ci mette quasi 3 minuti.
+    sale e scende senza gradini. Costo: una tabella in più per ogni mappa, e il forno ora ci mette quattro minuti e mezzo.
 
 11. Il contorno del canyon è identico: ogni immagine di prima è uscita uguale dal forno. Per tenerlo fermo il
     forno disegna ancora con la vista bassa del vecchio scatto del mouse, anche se il gioco non la fa più.
     Costo: le grandi pareti restano 3 unità più lontane del necessario.
 
-12. Mirando e nella raffica la telecamera non guarda mai oltre il bordo del campo. Fa eccezione il viaggio di
-    ritorno dalla raffica: per circa mezzo secondo il centro dello schermo può passare il bordo di 0,6, perché
-    taglia dritto una rientranza. Il forno ha controllato che da lì non si vede la fine del mondo.
+12. Mirando e nella raffica la telecamera non guarda mai oltre il bordo del campo. Fanno eccezione i
+    passaggi da una vista all'altra, soprattutto il ritorno dalla raffica: per un attimo il centro dello schermo può
+    passare il bordo, perché taglia dritto una rientranza. Di solito è poco (al più 0,6); con un colpo caduto
+    lontanissimo da te, nel posto peggiore, 5 unità. Il forno ha controllato che da lì non si vede la fine del mondo e
+    che l'occhio non entra nella roccia. Non conta le carte che allungano la gittata: con tre carte resta un po'
+    meno margine, ma sempre fuori dalla pietra.
     Costo: niente che si noti.
 
 13. La metà di un mostro a terra che sta sotto il terreno non fa sagoma. Senza questa regola, da ogni mostro
