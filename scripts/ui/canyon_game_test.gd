@@ -12,7 +12,11 @@ class_name CanyonGameTest
 const BASE: String = "base"
 ## I controlli del gruppo di base.
 const BASE_CHECKS: int = 14
+const GROUP_FOLDER: String = "res://scripts/ui"
 const GROUP_FILE: String = "canyon_checks_"
+## L'orologio e la scaletta di RunSystem: ciò che torna all'inizio dopo ogni gruppo.
+const RUN_CLOCK: Array[StringName] = [&"_elapsed", &"_last_whole_second", &"_spawn_budget", &"_segment", &"_segment_end",
+		&"_element", &"_next_element", &"_next_announced", &"_next_picked", &"_next_elite", &"_elite_announced", &"_elite_kind"]
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
@@ -71,6 +75,9 @@ func _ready() -> void:
 	for asked: String in _only:
 		if asked not in group_names():
 			_check("il gruppo «%s» esiste" % asked, false, "i gruppi sono: %s" % ", ".join(group_names()))
+	for file: String in DirAccess.get_files_at(GROUP_FOLDER):
+		if file.begins_with(GROUP_FILE) and file.get_extension() == "gd" and file.get_basename().trim_prefix(GROUP_FILE) not in group_names():
+			_check("il file %s è fra i gruppi" % file, false, "manca in _files()")
 	if _failures > 0:
 		set_process(false)
 		_finish()
@@ -167,7 +174,24 @@ func _group(title: String, wanted: int, checks: Callable) -> void:
 	if done != wanted:
 		_failures += 1
 		print("[NO] il gruppo %s ne doveva fare %d" % [title, wanted])
+	var left: String = _left_wrong()
+	if not left.is_empty():
+		_failures += 1
+		print("[NO] il gruppo %s lascia %s" % [title, left])
 	_leave_as_found()
+
+
+# Ciò che un gruppo non può lasciare a quello dopo, e che non si rimette a posto da qui: lo
+# sanno anche Tempo e squadra. Vuoto se va bene.
+func _left_wrong() -> String:
+	var run: RunSystem = $Main/RunSystem
+	if run._over:
+		return "la partita finita"
+	if _time.focus_active:
+		return "il Focus aperto"
+	if run._sim_speed != _time.config.normal_speed:
+		return "il gioco a velocità %.2f" % run._sim_speed
+	return ""
 
 
 # Sceglie la squadra e fa cominciare la partita, e si segna com'è.
@@ -176,10 +200,8 @@ func _start_game() -> void:
 	for code: Key in START_KEYS:
 		await _key(code)
 	_found_look = Vector2(_rig._look_turn, _rig._look_tilt)
-	var run: RunSystem = $Main/RunSystem
-	for property: Dictionary in run.get_property_list():
-		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			_found_run[property["name"]] = run.get(property["name"])
+	for property: StringName in RUN_CLOCK:
+		_found_run[property] = $Main/RunSystem.get(property)
 
 
 # Domatore alla partenza, telecamera dietro di lui, nessun nemico, e l'orologio della partita
@@ -195,14 +217,21 @@ func _leave_as_found() -> void:
 		$Main/RunSystem.set(property, _found_run[property])
 
 
-# Toglie tutti i nemici; di un élite vivo lo dice, come quando sparisce in partita.
+# Toglie tutti i nemici. Di ogni élite, vivo o a terra, lo dice, come quando sparisce in
+# partita: se no il patto lo aspetta e i conti dell'orda restano sbagliati.
 func _empty_horde() -> void:
+	var gone: Dictionary[int, Vector2] = {}
 	for i: int in _horde._count:
-		if _horde._elite_id[i] >= 0 and _horde._hp[i] > 0.0:
-			_horde._elites_alive -= 1
-			_horde.elite_removed.emit(_horde._elite_id[i], _horde._pos[i])
+		if _horde._elite_id[i] < 0:
+			continue
+		gone[_horde._elite_id[i]] = _horde._pos[i]
+		_horde._elites_alive -= 1
+		_horde._lying_elites -= int(_horde._defeat_left[i] > 0.0)
 	_horde._count = 0
 	_horde._grid = _horde._new_grid()
+	_horde.enemy_count_changed.emit(0)
+	for id: int in gone:
+		_horde.elite_removed.emit(id, gone[id])
 
 
 func _base_checks() -> void:

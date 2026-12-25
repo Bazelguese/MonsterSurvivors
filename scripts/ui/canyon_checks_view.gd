@@ -7,7 +7,7 @@ extends RefCounted
 ## uguali: accanto a quella vera una gemella che non si alza mai dice dove starebbe. In fondo
 ## la telecamera della partita, con una raffica vera accanto alla parete e nel Focus.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 21
 const FRAME: float = 1.0 / 60.0
 const VIEWS: int = 8

@@ -61,7 +61,8 @@ const FAILED_ROOM: float = 0.1
 const FAILED_SPECKS: int = 2
 const SEED: int = 6
 ## A che punto è il vento della mappa (secondi della sua acqua): piega le piante, che coprono
-## qualche pixel. Quello che aveva, a questi controlli, un giro intero.
+## qualche pixel. Andrebbe bene qualunque momento fisso: questo è quello che un giro intero
+## aveva già, così le righe stampate restano quelle di prima.
 const WIND_MOMENT: float = 44.2667
 ## Quanti pixel di un compagno piegato o steso davanti possono prendere la sagoma, in quota:
 ## punte del suo disegno più strette di tre pixel, dove lo shader non lo riconosce.
