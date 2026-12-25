@@ -158,7 +158,7 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 
 **L'equilibrio.** Si misura con tanti duelli automatici con 2, 3 e 4 mostri. Obiettivi **[Proposta]**: scegliendo bene si vince circa 9 volte su 10 con tutte e tre le classi, in 5-9 giri. Si ritoccano vita e colpi del boss, non le regole. I 2 mostri del Cacciatore vanno guardati per primi: nelle prove dello scheletro scritte in `DESIGN.md` ci sono solo 3 e 4.
 
-**Misurato a S3 (2026-12-25), contro i quattro boss** (tabelle in `DESIGN.md`, "Quanto dura e quanto è difficile"): scegliendo bene si vince l'86-99% con 2 mostri, il 93-98% con 3, l'83-100% con 4, in 8-9, 7 e 6 giri. Il boss colpisce i mostri meno forte di prima (2, 6 e 14 volte, erano 3, 7 e 14): con 2 mostri agiscono sempre tutti, quindi aiutano sempre a metà. La vita del boss non è cambiata. Il più duro è il Lombrico.
+**Misurato a S3 (2026-12-25), contro i quattro boss** (tabelle in `DESIGN.md`, "Quanto dura e quanto è difficile"): scegliendo bene si vince l'86-99% con 2 mostri, il 93-98% con 3, l'83-100% con 4, in 8-9, 7 e 6 giri. Il boss colpisce i mostri meno forte di prima (2, 6 e 14 volte, erano 3, 7 e 14): con 2 mostri di solito agiscono tutti e due, quindi aiutano a metà. La vita del boss non è cambiata. Il più duro è il Lombrico.
 
 **Quattro cose da controllare con le misure** *(1 e 3 controllate a S3: con un mostro solo in piedi il Cacciatore vince ancora 7-9 volte su 10, e tenere fermo un mostro vale quanto farlo agire con 3, meno con 2 e 4; 2 e 4 aspettano le regole di classe)*:
 

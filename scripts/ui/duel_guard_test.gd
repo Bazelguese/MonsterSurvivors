@@ -15,9 +15,11 @@ func _ready() -> void:
 			_only = arg.trim_prefix("--only=")
 	_group("Dati", _check_guard_data)
 	_group("Pezzi", _check_halves)
-	_group("Conti", _check_forecasts)
+	_group("Conti", _check_half_forecasts)
 	_group("Restano", _check_lasting)
 	_group("Giro", _check_who_acted)
+	_group("Ultimo punto", _check_last_point)
+	_group("Passare", _check_pass_text)
 	_group("Spenta", _check_guard_off)
 	print("La guardia: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
@@ -90,6 +92,20 @@ func _check_halves() -> void:
 	_same([_plan(false).damage, _plan(true).damage], [27, 14], "con Overclock prima: 18 x 1,5, e metà")
 
 
+	# La carta avverte solo se c'è qualcosa che si dimezza.
+	for case: Array in [["corruption/bloodlust", 2, false], ["corruption/bloodlust", 0, true], ["nature/sproutlings", 2, false], ["fire/flame_lance", 2, true], ["body/battering_ram", 2, true], ["water/hot_spring", 2, true], ["corruption/blight", 2, true]]:
+		_case(case[0], case[1])
+		_duel._acted[0] = 1
+		_same(_duel._help.rows(0)[1].halved, case[2], "\"Metà forza\" su %s, bersaglio %d" % [case[0], case[1]])
+
+
+# Tutte le mosse a metà: quello che la carta promette è quello che succede.
+func _check_half_forecasts() -> void:
+	_case("fire/flare")
+	_same(_duel._help.plan_of(0, 1).factor, 0.5, "i conti che seguono sono davvero a metà")
+	_check_forecasts()
+
+
 func _check_lasting() -> void:
 	# Tiene la forza di chi l'ha fatto, anche se il prossimo è fermo.
 	_case("water/ripple")
@@ -107,6 +123,44 @@ func _check_lasting() -> void:
 	_same(_duel._moves.placed[0].power, 0.5, "quello che lascia sul boss fa metà danno")
 
 
+# Chi si rialza grazie a un intervento si rialza anche se aveva pochissima vita.
+func _check_last_point() -> void:
+	for acted: int in [0, 1]:
+		for life: float in [1.0, 2.0, 3.0, 40.0]:
+			_case("water/ebb_tide")
+			_duel._acted[0] = acted
+			_duel._life[1] = life
+			_duel._help._life_at_start = life
+			var said: DuelInterventions.Outcome = _duel._help.predict(_duel._help.plan_of(0, 1))
+			_help_with(0, 1)
+			var who: String = "Ebb Tide %s su un mostro con %d di vita" % ["a metà" if acted == 1 else "piena", roundi(life)]
+			_check(said.falls.is_empty() and not _duel.is_fighter_down(1), "%s: lo rialza, come promesso" % who)
+			_same(_life(1), said.heals.get(2, 0), "%s: con la vita promessa" % who)
+
+
+# "Passa al boss" promette l'aiuto a forza piena solo se servirà a qualcosa.
+func _check_pass_text() -> void:
+	var promise: String = "Chi è rimasto fermo aiuta a forza piena"
+	var open: Callable = func() -> void:
+		_new_duel([_fighter(TALPA, ["fire/flare"], 2), _fighter(TARTARUGA, ["fire/flare"])])
+	var told: Callable = func() -> bool: return _duel._orders.rows()[-1].text.contains(promise)
+	open.call()
+	_check(told.call(), "un mostro fermo che potrà aiutare: lo dice")
+	_duel._acted[0] = 1
+	_duel._under[1] = 1
+	_check(not told.call(), "resta fermo solo chi è sottoterra: niente promesse")
+	open.call()
+	_duel._down = true
+	_check(not told.call(), "boss a terra, salta il turno: niente promesse")
+	_duel._rises_on_own_turn = true
+	_check(told.call(), "se si rialza in tempo per attaccare: lo dice")
+	open.call()
+	_duel._sleepy = true
+	_check(not told.call(), "boss che dormirà: niente promesse")
+	_new_duel([_fighter(TALPA), _fighter(LEMURE)])
+	_check(not told.call(), "nessuno ha mosse per intervenire: niente promesse")
+
+
 func _check_who_acted() -> void:
 	_new_duel([_fighter(TALPA, ["fire/flame_lance"], 2), _fighter(TARTARUGA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])])
 	var told: Array = []
@@ -120,6 +174,13 @@ func _check_who_acted() -> void:
 	_to_attack()
 	_same(told.back(), PackedFloat32Array([1.0, 0.5, 1.0]), "nel giro dopo si riparte: conta chi ha agito in quello")
 	_moved = PackedByteArray([1, 0, 0])
+	# Rialzato con Soccorri e rimasto fermo: aiuta a forza piena.
+	_finish_turn()
+	_duel._acted[2] = 1
+	_duel._life[2] = 0.0
+	_duel._fighter_down[2] = 1
+	_duel.rescue_fighter(2)
+	_same(_duel.help_factor(2), 1.0, "rialzato e fermo: forza piena")
 	# L'All-Out non è un'azione dei mostri.
 	_finish_turn()
 	_duel._charge = _duel._charge_max()

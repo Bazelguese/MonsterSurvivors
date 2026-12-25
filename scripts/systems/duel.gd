@@ -1936,6 +1936,11 @@ func _init_fighters(setup: DuelSetup) -> void:
 			_life[i] = minf(fighter.life, _max_life[i])
 
 
+## Vero se nel suo turno il boss attaccherà (a terra o addormentato lo salta).
+func boss_will_attack() -> bool:
+	return (not _down or _rises_on_own_turn) and not _sleepy
+
+
 # Vero se il boss può mirare il mostro: in piedi e non sottoterra.
 func _targetable(fighter: int) -> bool:
 	return fighter >= 0 and fighter < _under.size() and not is_fighter_down(fighter) and _under[fighter] == 0
@@ -2402,6 +2407,9 @@ func pay_fighter_life(i: int, amount: float) -> void:
 ## La marea: il bersaglio riprende amount di vita; se era caduto con questo
 ## attacco si rialza.
 func turn_back(target: int, amount: float) -> void:
+	# Chi è caduto si rialza sempre, almeno con un punto.
+	if target > 0 and is_fighter_down(target - 1):
+		amount = maxf(amount, 1.0)
 	if amount < 1.0:
 		return
 	if target == 0:
@@ -2467,7 +2475,7 @@ func _emit_threat() -> void:
 	if not config.interventions:
 		return
 	var target: int = -1
-	if (not _down or _rises_on_own_turn) and not _sleepy:
+	if boss_will_attack():
 		target = 0 if _special_warned else _next_target(true) + 1
 	if target != _threat:
 		_threat = target

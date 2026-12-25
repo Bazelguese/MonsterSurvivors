@@ -119,7 +119,7 @@ func _pass_text() -> String:
 			text = "Nessuna azione rimasta."
 		1:
 			text = "Resta 1 azione: si perde."
-	if duel.config.guard_on() and duel.config.interventions and not _to_act().is_empty():
+	if duel.config.guard_on() and duel.config.interventions and duel.boss_will_attack() and Array(_to_act()).any(duel._help.is_able):
 		text += " Chi è rimasto fermo aiuta a forza piena contro il boss."
 	return text
 

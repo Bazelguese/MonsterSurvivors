@@ -167,7 +167,7 @@ func _check_guard() -> void:
 				while _hud.state.cursor != row:
 					_press(&"move_down")
 				await _settle(12)
-				_check("%s, voce %d: la frase avverte solo chi ha agito" % [label, row], _joined().contains("Metàforza.") == (i == 0), _joined())
+				_check("%s, voce %d: la frase avverte solo chi ha agito" % [label, row], _joined().contains("Metàforza.") == _rows[row].halved and (i == 0 or not _rows[row].halved), _joined())
 				_read_card("%s, voce %d" % [label, row], row)
 				_all_inside(label)
 				_check_places(label)
@@ -180,6 +180,7 @@ func _check_guard() -> void:
 	# Le frasi più lunghe, a metà forza.
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
+	var read: int = 0
 	for start: int in range(0, files.size(), 4):
 		var setup: DuelSetup = _squad(2)
 		for i: int in 2:
@@ -192,13 +193,15 @@ func _check_guard() -> void:
 		_duel._acted[0] = 1
 		_duel._end_player_turn()
 		if not await _to_help() or _hud.state.fighter != 0:
+			_check("mosse da %d: si arriva a scegliere col primo mostro" % start, false)
 			continue
 		for row: int in range(1, _rows.size()):
 			while _hud.state.cursor != row:
 				_press(&"move_down")
 			await _settle(9)
-			_check("%s a metà" % _hud.state.names[row], _rows[row].halved)
+			read += 1
 			_read_card("%s a metà" % _hud.state.names[row], row)
+	_check("lette tutte le mosse a metà", read == files.size(), str(read))
 	CONFIG.set(&"orders", false)
 
 
