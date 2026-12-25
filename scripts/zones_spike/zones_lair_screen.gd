@@ -12,7 +12,6 @@ signal choice_changed(added: bool)
 signal mark_chosen(element: TypeData)
 
 @export var config: ZonesConfig
-@export var corruption: CorruptionConfig
 @export var chart: TypeChart
 
 const CARDS_AT: Vector2 = Vector2(-230.0, 250.0)
@@ -33,7 +32,8 @@ var _header: ChoiceHeader
 var _cards: Control
 var _back: ChoiceMini
 var _ribbons: Array[ChoiceRibbon] = []
-var _portrait: Texture2D
+# Quello che si sa del boss.
+var _sight: ZonesReveal.Sight = ZonesReveal.Sight.new()
 var _open_seconds: float = -1.0
 # Quanta vita gli resta con la vena del cuore spezzata, e i nomi di quelle spezzate.
 var _heart: float = 1.0
@@ -109,6 +109,11 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 
 
+## Da ZonesReveal.
+func on_sight_changed(sight: ZonesReveal.Sight) -> void:
+	_sight = sight
+
+
 ## Da ZonesErrands.
 func on_heart_broken(life: float) -> void:
 	_heart *= life
@@ -172,7 +177,10 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	enter.add_row("Vita", "", str(roundi(config.boss.max_hp * life)))
 	enter.add_row("Forza dei colpi", "", "%d%%" % roundi(damage * 100.0))
 	if not _veins.is_empty():
-		enter.add_row("Vene spezzate", "", _listed(_veins))
+		enter.add_row("Vene", "", ZonesReveal.listed(Array(_veins)))
+	enter.add_row("Debole a", "", _sight.weak_names())
+	if _sight.notches > 0:
+		enter.add_row("Squilibrio", "", "già preso %d" % _sight.notches)
 	enter.sentence = _left_behind(standing, prizes_left)
 	var wait: ChoiceFacts = ChoiceFacts.new()
 	wait.tag = "Arriva da solo"
@@ -190,10 +198,6 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	_screen.visible = true
 	_place()
 	_light(0, true)
-
-
-static func _listed(names: PackedStringArray) -> String:
-	return names[0] if names.size() == 1 else "%s e %s" % [", ".join(names.slice(0, -1)), names[-1]]
 
 
 static func _left_behind(standing: int, prizes_left: int) -> String:
@@ -228,9 +232,7 @@ func _place() -> void:
 func _light(index: int, restart: bool = false) -> void:
 	for k: int in _ribbons.size():
 		_ribbons[k].lit = k == index
-	if _portrait == null:
-		_portrait = _corrupted(config.boss.monster.sprite_at(config.boss.stage - 1))
-	_poster.show_choice(ZonesLair.COLOR.darkened(0.25), _portrait, PackedColorArray(), config.boss.display_name, "Ti aspetta nella tana", _sentences[index], restart)
+	_poster.show_choice(ZonesLair.COLOR.darkened(0.25), _sight.portrait, PackedColorArray(), _sight.display_name, _sight.element_names(), _sentences[index], restart)
 
 
 func _pick(index: int) -> void:
@@ -250,31 +252,6 @@ func _pick(index: int) -> void:
 		entered.emit()
 	else:
 		left.emit()
-
-
-# Il boss com'è nell'orda: sagoma nei tre viola e occhi rossi, dagli stessi dati.
-func _corrupted(sprite: Texture2D) -> Texture2D:
-	var from: Image = sprite.get_image()
-	if from.is_compressed():
-		from.decompress()
-	from.convert(Image.FORMAT_RGBA8)
-	var soft: Image = from.duplicate()
-	soft.resize(24, 24, Image.INTERPOLATE_LANCZOS)
-	soft.resize(from.get_width(), from.get_height(), Image.INTERPOLATE_CUBIC)
-	var eyes: Image = corruption.eye_mask(sprite)
-	eyes.resize(from.get_width(), from.get_height(), Image.INTERPOLATE_BILINEAR)
-	var tones: PackedColorArray = corruption.horde_tones
-	for y: int in from.get_height():
-		for x: int in from.get_width():
-			var alpha: float = from.get_pixel(x, y).a
-			if alpha > 0.0:
-				var light: float = clampf(soft.get_pixel(x, y).get_luminance() * 1.6, 0.0, 1.0) * (tones.size() - 1)
-				var low: int = mini(int(light), tones.size() - 2)
-				var color: Color = tones[low].lerp(tones[low + 1], light - low)
-				var eye: float = eyes.get_pixel(x, y).r
-				color = color.lerp(corruption.eye_color.lerp(corruption.eye_hot_color, eye * eye * 0.5), clampf(eye * 1.6, 0.0, 1.0))
-				from.set_pixel(x, y, Color(color, alpha))
-	return ImageTexture.create_from_image(from)
 
 
 # Pieno fin sopra la striscia dei mostri, che resta accesa: dice come sta la squadra.

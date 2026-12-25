@@ -128,6 +128,8 @@ signal linger_ticked(damage: int, element: TypeData, move: TechniqueData)
 signal boss_enraged(attacks: int)
 ## La vena del sonno spezzata (mappa delle zone): salta il primo turno in cui attaccherebbe.
 signal boss_slept
+## È in piedi con dei colpi di Squilibrio già presi (le roccaforti liberate).
+signal boss_shaken(notches: int)
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
@@ -299,6 +301,8 @@ var _lockout_left: float = 0.0
 ## Squilibrio: colpi presi e quanti ne servono.
 var _stagger: int = 0
 var _stagger_max: int = 0
+# Colpi di Squilibrio già presi da dargli appena è in piedi.
+var _notches: int = 0
 var _down: bool = false
 ## Se è a terra: vero = caduto nel suo turno, si rialza quando tocca di nuovo
 ## a lui; falso = caduto nel turno del giocatore, salta il suo turno e si
@@ -443,6 +447,7 @@ func start(setup: DuelSetup) -> void:
 	_focus = clampf(setup.focus, 0.0, _focus_max)
 	_stagger = 0
 	_stagger_max = boss.stagger_hits
+	_notches = setup.boss_notches
 	_down = false
 	_mark = null
 	_vulnerable_until_round = 0
@@ -2756,9 +2761,14 @@ func _rise() -> void:
 	_give_notches()
 
 
-# Stendardo rubato: qualche colpo di Squilibrio già fatto.
+# Qualche colpo di Squilibrio già fatto: lo Stendardo rubato e le roccaforti liberate.
 func _give_notches() -> void:
 	var notches: int = _relics.take_notches(_stagger_max)
+	var more: int = clampi(_notches, 0, maxi(_stagger_max - 1 - notches, 0))
+	_notches = 0
+	if more > 0:
+		boss_shaken.emit(more)
+	notches += more
 	if notches > 0:
 		_stagger = notches
 		stagger_changed.emit(_stagger, _stagger_max)

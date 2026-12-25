@@ -796,6 +796,11 @@ func on_boss_attack_skipped() -> void:
 	_changed()
 
 
+## Da collegare al segnale boss_shaken del duello: le roccaforti liberate lo hanno scosso.
+func on_boss_shaken(notches: int) -> void:
+	_add_popup("GIÀ SCOSSO: Squilibrio +%d" % notches, WEAK_COLOR, _boss_popup + Vector2(0.0, 0.085), 50)
+
+
 ## Da collegare al segnale boss_slept del duello: la vena del sonno era spezzata.
 func on_boss_slept() -> void:
 	state.sleepy = false

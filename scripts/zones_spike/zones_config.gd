@@ -49,7 +49,12 @@ extends Resource
 ## Quante roccaforti libere aprono la tana, e da quanto fuori dal bordo si può entrare.
 @export var lair_opens_at: int = 2
 @export var lair_reach: float = 5.0
+## Chi ci può stare dentro (docs/PIANO_BOSS_SORTEGGIO.md), e chi c'è in questa partita
+## (vuoto prima del sorteggio).
+@export var bosses: Array[BossData] = []
 @export var boss: BossData
+## Oltre queste roccaforti libere, ognuna gli dà un colpo di Squilibrio già preso.
+@export var boss_shaken_after: int = 3
 ## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
 ## vita e del suo danno ha all'inizio e alla fine.
 @export var boss_grows: Vector2 = Vector2(480.0, 1200.0)

@@ -342,6 +342,23 @@ func _check_banner() -> void:
 	_end_round()
 	_check(not _duel._down, "poi si rialza")
 	_same(_told("Stendardo rubato"), 1, "e ha già le sue tacche")
+	# Le roccaforti liberate: anche senza cimeli, e insieme allo Stendardo.
+	_with_relics([], 3, [], func(setup: DuelSetup) -> void: setup.boss_notches = 2)
+	_same(_duel._stagger, 2, "quarta e quinta roccaforte: due tacche")
+	_same(_count("boss_shaken"), 1, "e lo si legge")
+	_with_relics([], 3, [], func(setup: DuelSetup) -> void:
+		setup.boss_notches = 2
+		setup.boss_starts_down = true)
+	_same(_count("boss_shaken"), 0, "finché è a terra no")
+	for k: int in 3:
+		_act(k, 0)
+	_end_round()
+	_same(_count("boss_shaken"), 1, "appena si rialza sì")
+	_with_relics(["banner"], 3, [], func(setup: DuelSetup) -> void:
+		setup.relic_freed = 5
+		setup.boss_notches = 9)
+	_same(_duel._stagger, _duel._stagger_max - 1, "tutte insieme non lo fanno cadere da sole")
+	_check(not _duel._down, "resta in piedi")
 
 
 func _check_horn() -> void:

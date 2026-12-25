@@ -58,6 +58,11 @@ var _moves: ZonesGiantMoves
 
 
 func _ready() -> void:
+	visible = false
+
+
+# Il corpo di chi è uscito in questa partita.
+func _dress() -> void:
 	var stage: int = config.boss.stage - 1
 	var sprite: Texture2D = config.boss.monster.sprite_at(stage)
 	_faces_right = config.boss.monster.stages[stage].sprite_faces_right if not config.boss.monster.stages.is_empty() else false
@@ -71,7 +76,6 @@ func _ready() -> void:
 	_paw = _part(Vector2.ONE * PAW_SIZE, Vector3(0.0, PAW_SIZE * 0.5, 0.0), _paint(paw_texture, blank))
 	for wide: float in [config.giant_size * 0.72, PAW_SIZE]:
 		_shadows.append(_shadow(wide))
-	visible = false
 
 
 func _process(delta: float) -> void:
@@ -90,6 +94,7 @@ func _process(delta: float) -> void:
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
+	_dress()
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:

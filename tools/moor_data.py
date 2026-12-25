@@ -27,6 +27,7 @@ PLACES = [  # file, nome, che cosa c'è in mezzo, centro, dove si accende il pre
     ("nest", "Grande nido", 7, (5.0, 161.0), (0.0, 0.0), [], False, None),
 ]
 BOG_POOLS = [(x, y, 4.2) for x, y in around((45.0, 17.0), (135.0, 17.0), (225.0, 17.0), (315.0, 17.0))] + [(1.0, 21.0, 2.4), (-22.0, -2.0, 2.8)]
+BOSSES = ["rampasso", "lombrico", "squalo", "sfinge"]  # chi ci può essere nella tana (docs/PIANO_BOSS_SORTEGGIO.md)
 SPREADS = {"ridge": 1.6}  # quanto si sparpaglia chi arriva da un punto (senza: 3.5)
 # La cosa speciale di ogni luogo (ZonesTrickData): genere, frase, colore dell'effetto, punti,
 # larghezze, e i numeri che servono a quel genere. I suoni sono in data/sounds/, i disegni in data/vfx/.
@@ -530,7 +531,8 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="12"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
-[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="13"]
+{chr(10).join(f'[ext_resource type="Resource" path="res://data/bosses/{name}.tres" id="boss_{name}"]' for name in BOSSES)}
 {links}
 
 [resource]
@@ -540,7 +542,7 @@ starts = {spots(STARTS)}
 lairs = {spots(LAIRS)}
 paths = Array[Vector4]([{paths}])
 lair_radius = {LAIR_RADIUS}
-boss = ExtResource("boss")
+bosses = Array[ExtResource("13")]([{", ".join(f'ExtResource("boss_{name}")' for name in BOSSES)}])
 guardians = Array[ExtResource("3")]([{guards}])
 prizes = Array[ExtResource("4")]([{prizes}])
 relics = Array[ExtResource("6")]([{relics}])

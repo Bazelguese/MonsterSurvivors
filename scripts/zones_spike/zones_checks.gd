@@ -8,14 +8,15 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..111 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..114 salva le schermate da guardare;
+## --only=boss chi c'è nella tana e come le roccaforti lo svelano.
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 21, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 21, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 14, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "boss", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -85,9 +86,8 @@ var _heard: Array = []
 # schermata si prepari.
 func _enter_tree() -> void:
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--boss="):
-			($Main/ZonesDraw as ZonesDraw).config.boss = load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss="))
+	# E nella tana c'è sempre Rampasso, o quello di --boss= (lo legge ZonesDraw).
+	($Main/ZonesDraw as ZonesDraw).only_boss = preload("res://data/bosses/rampasso.tres")
 
 
 func _ready() -> void:
@@ -115,12 +115,14 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
+	if _only == "shots" and _part >= 112:
+		_draw.only_places = PackedInt32Array([0, 1, 2, 4, 5])
 	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84))
 	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
 	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84 and _part < 90))
 	if _only == "shots" and _draw.with_obstacles:
 		_draw.config.obstacle_kinds = [_draw.config.obstacle_kinds[_shot_kind()]]
-	_draw.with_errands = _only in ["errands", "passages", "road", "events", "events_charge", "rush"] or (_only == "shots" and _part == 102) or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
+	_draw.with_errands = (_only == "shots" and _part >= 112) or _only in ["boss", "errands", "passages", "road", "events", "events_charge", "rush"] or (_only == "shots" and _part == 102) or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
 	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80 and _part < 84)
 	if _draw.with_quarter:
 		_draw.only_area = 3
@@ -5814,6 +5816,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 112:
+		await _sight_shots()
+		return
 	if _part >= 109:
 		await _boss_shots()
 		return
@@ -6286,6 +6291,101 @@ func _hour_shots() -> void:
 	await _put(place.center + Vector2(0.0, 6.0))
 	await _frames(80)
 	await _still("ora_%d_libera" % hour)
+
+
+# --- Chi c'è nella tana -----------------------------------------------------------------------
+
+func _boss_checks() -> void:
+	_disarm()
+	var rampasso: BossData = _draw.only_boss
+	var squad: Array[MonsterData] = _squad.monsters.duplicate()
+	var before: ZonesConfig = _draw.draw("PROVA2", squad)
+	_draw.only_boss = null
+	var free: ZonesConfig = _draw.draw("PROVA2", squad)
+	_check("il boss non cambia i luoghi di un codice", _told(before) == _told(free) and _spots(before) == _spots(free))
+	_draw.only_places = PackedInt32Array()
+	var counts: Dictionary[BossData, int] = {}
+	var changed: int = 0
+	var hopeless: int = 0
+	var odd: int = 0
+	for n: int in 400:
+		var first: MonsterData = _roster()[n % _roster().size()]
+		var drawn: ZonesConfig = _draw.draw("B%d" % n, [first])
+		counts[drawn.boss] = counts.get(drawn.boss, 0) + 1
+		changed += 1 if n % 10 == 0 and _draw.draw("B%d" % n, [first]).boss != drawn.boss else 0
+		hopeless += 0 if _has_answer(drawn, first, drawn.boss) else 1
+		for errand: ZonesErrandData in drawn.errands:
+			if errand.kind == ZonesErrandData.Kind.VEIN and (errand.element != drawn.boss.types[0] or not _draw.chart.shell_of(drawn.boss.types).has(errand.shell)):
+				odd += 1
+	var told: String = ", ".join(counts.keys().map(func(boss: BossData) -> String: return "%s %d" % [boss.display_name, counts[boss]]))
+	_check("escono tutti e quattro, nessuno di rado", counts.size() == 4 and counts.values().min() >= 50, told)
+	_check("stesso codice e stesso primo mostro, stesso boss", changed == 0)
+	_check("c'è sempre chi gli è superefficace: il primo mostro o un guardiano", hopeless == 0, "%d su 400" % hopeless)
+	_check("le vene sono del boss uscito", odd == 0, "%d sbagliate" % odd)
+	_draw.code = ""
+	var last: BossData = null
+	var again: int = 0
+	for n: int in 80:
+		var drawn: ZonesConfig = _draw.pick(squad)
+		var others: bool = _draw.config.bosses.any(func(boss: BossData) -> bool: return boss != last and _has_answer(drawn, squad[0], boss))
+		again += 1 if drawn.boss == last and others else 0
+		last = drawn.boss
+	_check("mai lo stesso boss due volte di fila, se un altro ha rimedio", again == 0, "%d su 80" % again)
+	_draw.only_boss = rampasso
+	_draw.only_places = OLD_PLACES
+	# Le roccaforti lo svelano.
+	var reveal: ZonesReveal = $Main/ZonesReveal
+	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _hud._sight.display_name == "???" and _hud._sight.portrait == null and _hud._sight.elements.is_empty() and _hud._sight.next == "il suo primo elemento", _hud._sight.next)
+	_check("ma il duello sa già contro chi si combatte", _gate.snapshot().boss == _config.boss and _gate.snapshot().boss_notches == 0)
+	_war.stronghold_freed.emit(0)
+	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Il boss: un suo elemento è %s" % _config.boss.types[0].display_name and _hud._sight.elements.size() == 1 and _hud._sight.display_name == "???", _hud.hint())
+	_war.stronghold_freed.emit(1)
+	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Il boss è %s: %s, debole a" % [_config.boss.display_name, _hud._sight.element_names()]) and _hud._sight.portrait != null and not _hud._sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
+	_war.stronghold_retaken.emit(1, 200)
+	var line: String = _hud.hint()
+	_war.stronghold_freed.emit(1)
+	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _hud._sight.display_name == _config.boss.display_name, line)
+	_war.stronghold_freed.emit(2)
+	_check("la terza dice i suoi attacchi", _hud._sight.attacks.size() == _config.boss.attacks.size() and _hud._sight.special == _config.boss.special.display_name and _hud._sight.notches == 0, ", ".join(_hud._sight.attacks))
+	reveal.on_stronghold_freed(3)
+	var one: int = _gate.snapshot().boss_notches
+	reveal.on_stronghold_freed(4)
+	_check("quarta e quinta: comincia con un colpo di Squilibrio, poi due", one == 1 and _gate.snapshot().boss_notches == 2 and _hud.hint() == "Il boss avrà già preso 2 colpi di Squilibrio", _hud.hint())
+	_lair_screen.on_confirm_offered(0.75, 0.85, 0, 0)
+	var rows: String = str(_lair_screen.facts()[0].rows)
+	_lair_screen._pick(1)
+	_check("la conferma della tana dice debolezze e Squilibrio", rows.contains(_hud._sight.weak_names()) and rows.contains("già preso 2"), rows)
+
+
+# Se il primo mostro o uno dei guardiani gli è superefficace.
+func _has_answer(drawn: ZonesConfig, first: MonsterData, boss: BossData) -> bool:
+	return _draw.chart.hits_weakness(first.primary_type, boss.types) or drawn.strongholds.any(func(place: StrongholdData) -> bool: return _draw.chart.hits_weakness(place.guardian.types[0], boss.types))
+
+
+func _spots(drawn: ZonesConfig) -> Array:
+	return drawn.errands.map(func(errand: ZonesErrandData) -> Vector2: return errand.at)
+
+
+# 112-114: la mappa grande con zero, due e cinque roccaforti libere; con l'ultima anche la conferma.
+func _sight_shots() -> void:
+	RenderingServer.render_loop_enabled = false
+	_disarm()
+	var count: int = [0, 2, 5][_part - 112]
+	for k: int in count:
+		_war.stronghold_freed.emit(k)
+	await _frames(10)
+	if count > 0:
+		await _still("boss_annuncio_%d" % count)
+	await _key(KEY_M)
+	await _frames(5)
+	await _still("boss_mappa_%d" % count)
+	await _key(KEY_M)
+	if count > 0:
+		for vein: String in ["cuore", "guscio (Metallo)"]:
+			_lair_screen.on_vein_broken(vein)
+		_lair.confirm_offered.emit(0.75, 0.85, 5 - count, 0)
+		await _frames(60)
+		await _still("boss_conferma_%d" % count)
 
 
 func _boss_shots() -> void:
