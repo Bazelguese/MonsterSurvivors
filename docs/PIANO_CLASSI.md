@@ -1,6 +1,6 @@
 # Il round del duello e le tre classi
 
-*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1 e S2 ("Vai con S2") sono fatti il 2026-12-25; S3 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
+*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1, S2 ("Vai con S2") e S3 ("Vai con S3") sono fatti il 2026-12-25; ora giudica Davide, e S4 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
 
 Le scelte sono segnate così: **[Davide]** = decisa da lui; **[Proposta]** = di Claude, da correggere se non va. **I numeri sono tutti segnaposto**, e stanno nei file di dati.
 
@@ -48,13 +48,15 @@ Oggi nel duello agiscono tutti, sempre, e scegliere la classe cambia poco. Vogli
 - "Metà" vuol dire metà dei numeri: danno tolto, danno fatto, cura, scudo. Gli effetti che ci sono o non ci sono (non può andare KO, un colpo perso, uno stato) restano interi **[Proposta]**.
 - L'All-Out non conta come azione dei mostri: non toglie la guardia **[Proposta]**.
 
+**Com'è costruita S3 (2026-12-25).** La metà è un numero, `acted_help_share` di `duel.tres` (1 = guardia spenta). Quando si sceglie chi interviene si legge accanto al nome ("è rimasto fermo: a forza piena", "ha già agito: a metà forza"), nelle caselle dei mostri ("forza piena") e sulla carta ("Metà forza."); i numeri di come finirà sono già quelli veri. "Passa al boss" ricorda che chi è rimasto fermo aiuta a forza piena.
+
 **Com'è costruito S2 (2026-12-25).** I tre stati sono **spiazzato**, **distratto** e **logorato** (file in `data/duel_openings/`). Chi lascia e chi vuole cosa sta in `tools/duel_openings.py`, che scrive il campo `opening` delle mosse e misura quanto si aiutano le squadre. Con quattro mosse a caso allo stadio 3, una coppia che si apre c'è nel 94% delle squadre da 2, nel 99% da 3 e nel 100% da 4; allo stadio 1 nel 76%, 96% e 99%. Unfurl e Blow a Fuse, che vivevano solo delle loro tacche, partono da 26 di danno invece di 10 e 12 **[Proposta]**.
 
 **Cosa dice la carta.** Chi prepara nomina le chiusure dei compagni che apre: solo quelle che si potranno pagare, o, se nessuna, quanto Focus mancherà ("apre Flèche, ma poi mancano 35 Focus"). Chi chiude dice quale stato aspetta, e quando nessuno può più prepararlo ("nessun compagno può più lasciarlo spiazzato").
 
-**Le tacche dei mostri (Davide, 2026-12-25: "i rombi restano se nessuno ha preparato").** Una chiusura non preparata fa il danno normale e non spende niente; preparata, fa il colpo forte e spende tutto. Da guardare a S3: quanti rombi si hanno non cambia più quanto è forte la chiusura (il +60% è uguale per tutte), quindi spenderli resta solo un prezzo. E la fame del tasso, che a 5 scopre il domatore, si sazia solo con una Ravage preparata.
+**Le tacche dei mostri (Davide, 2026-12-25: "i rombi restano se nessuno ha preparato").** Una chiusura non preparata fa il danno normale e non spende niente; preparata, fa il colpo forte e spende tutto. Da guardare quando si rifanno le mosse: quanti rombi si hanno non cambia più quanto è forte la chiusura (il +60% è uguale per tutte), quindi spenderli resta solo un prezzo. E la fame del tasso, che a 5 scopre il domatore, si sazia solo con una Ravage preparata.
 
-**Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre il 62% delle chiusure (85% con 3 mostri, 88% con 4) e un duello su cinque finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
+**Misurato a S3: la combinazione rende poco.** Chi la cerca sempre e chi quasi mai vincono uguale e negli stessi giri, con 2, 3 e 4 mostri (differenze sotto il giro): una mossa che prepara fa meno danno, e il +60% ripaga solo quello. Provato +100%: chi la cerca finisce circa mezzo giro prima. Il numero non è stato toccato: lo decide Davide, o si rivede con le mosse rifatte. Con 2 mostri si apre il 50-60% delle chiusure (80% con 3, quasi 90% con 4) e un duello su quattro finisce senza nemmeno una.
 
 ## 3. Le tre classi
 
@@ -144,7 +146,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 | --- | --- | --- |
 | **S1** (fatto il 2026-12-25) | Le tre azioni: ordini che costano, All-Out gratis, chiudere il round quando si vuole | I tre segni si spengono; con 4 mostri uno resta fuori |
 | **S2** (fatto il 2026-12-25) | Chi prepara non chiude | Si accende "CHIUDE!" solo dopo un compagno |
-| **S3** | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
+| **S3** (fatto il 2026-12-25) | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
 | **S4** | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
 | **S5** | Le classi nel duello | Tre duelli diversi |
 | **S6** | Prova generale, partita normale e brughiera; `DESIGN.md` aggiornato | Tutto insieme |
@@ -156,7 +158,9 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 
 **L'equilibrio.** Si misura con tanti duelli automatici con 2, 3 e 4 mostri. Obiettivi **[Proposta]**: scegliendo bene si vince circa 9 volte su 10 con tutte e tre le classi, in 5-9 giri. Si ritoccano vita e colpi del boss, non le regole. I 2 mostri del Cacciatore vanno guardati per primi: nelle prove dello scheletro scritte in `DESIGN.md` ci sono solo 3 e 4.
 
-**Quattro cose da controllare con le misure:**
+**Misurato a S3 (2026-12-25), contro i quattro boss** (tabelle in `DESIGN.md`, "Quanto dura e quanto è difficile"): scegliendo bene si vince l'86-99% con 2 mostri, il 93-98% con 3, l'83-100% con 4, in 8-9, 7 e 6 giri. Il boss colpisce i mostri meno forte di prima (2, 6 e 14 volte, erano 3, 7 e 14): con 2 mostri agiscono sempre tutti, quindi aiutano sempre a metà. La vita del boss non è cambiata. Il più duro è il Lombrico.
+
+**Quattro cose da controllare con le misure** *(1 e 3 controllate a S3: con un mostro solo in piedi il Cacciatore vince ancora 7-9 volte su 10, e tenere fermo un mostro vale quanto farlo agire con 3, meno con 2 e 4; 2 e 4 aspettano le regole di classe)*:
 
 1. **Il Cacciatore con un mostro solo in piedi** non può chiudere, perché nessuno prepara per lui. Se da lì non si recupera mai, serve un rimedio.
 2. **Lo Specialista** non deve fare sempre "un ordine e due mostri".

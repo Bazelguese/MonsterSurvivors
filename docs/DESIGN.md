@@ -664,25 +664,25 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 - [ ] Cosa fa di preciso la reazione del domatore, e che rapporto ha col tasto a tempo (ultima salvezza e attacco speciale).
 - [x] Se gli ordini usano gli stessi PA dei mostri o un'energia a parte: gli stessi PA (Davide, 2026-12-24). Nelle prove non era uscito un vincitore: è una scelta di design, perché un ordine deve costare una rinuncia.
 - [ ] Quanto deve valere ogni ordine ora che costa un'azione, a partire da Concentrati.
-- [ ] La guardia è il pezzo più debole: tenere fermo un mostro non rende mai chiaramente più che farlo agire. Provato e non aggiunto: chi fa la guardia prepara il round dopo.
+- [ ] La guardia è il pezzo più debole: tenere fermo un mostro non rende mai chiaramente più che farlo agire. Provato e non aggiunto: chi fa la guardia prepara il round dopo. *Rimisurato il 2026-12-25 nel gioco vero: con 3 mostri, tenerne fermo uno a ogni round vale come farlo agire (98% e 98%); con 2 è molto peggio (65% contro 96%).*
 - [x] Come cambiano i PA con le classi: non cambiano, sono 3 per tutte (Davide, 2026-12-24).
 - [ ] Il domatore che sale di livello e impara passive legate ai suoi ordini (idea di Davide: Concentrati che cura anche i mostri).
 
-**Quanto dura e quanto è difficile.** Il boss di prova ha 2000 di vita: si vince di solito in 5-6 giri con 3 o 4 mostri, in 8-9 con 2. Misurato con un finto giocatore che nel suo turno sceglie bene, 120 duelli per casella *(rifatto il 2026-12-24, col danno uguale per tutte le classi)*:
+**Quanto dura e quanto è difficile.** Il boss di prova ha 2000 di vita: si vince di solito in 5-7 giri con 3 o 4 mostri, in 8-9 con 2. Misurato con un finto giocatore che nel suo turno sceglie bene, 60-80 duelli per casella *(rifatto il 2026-12-25 col round nuovo: tre azioni, chi prepara non chiude, guardia; il boss colpisce i mostri 2, 6 e 14 volte più forte del domatore con 2, 3 e 4 in campo, prima 3, 7 e 14)*:
 
 | Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
 | --- | --- | --- | --- |
-| **2 mostri** (Cacciatore) | vince 13%, KO 2,6 | vince 78%, KO 1,5 | vince 92%, KO 1,1 |
-| **3 mostri** (Stratega) | vince 8%, KO 3,8 | vince 80%, KO 2,4 | vince 99%, KO 1,1 |
-| **4 mostri** (Specialista) | vince 12%, KO 4,8 | vince 86%, KO 2,7 | vince 100%, KO 1,3 |
+| **2 mostri** (Cacciatore) | vince 23%, KO 1,7 | vince 92%, KO 0,8 | vince 99%, KO 0,7 |
+| **3 mostri** (Stratega) | vince 18%, KO 3,6 | vince 77%, KO 2,4 | vince 98%, KO 1,3 |
+| **4 mostri** (Specialista) | vince 15%, KO 4,7 | vince 77%, KO 3,3 | vince 100%, KO 1,8 |
 
-*Contro i quattro boss, ognuno con la sua regola (2026-12-25, 60 duelli per casella; duelli vinti intervenendo a caso / scegliendo bene; boss a 2000 di vita, in piedi all'inizio):*
+*Contro i quattro boss, ognuno con la sua regola (2026-12-25, 60-80 duelli per casella; duelli vinti intervenendo a caso / scegliendo bene; boss a 2000 di vita, in piedi all'inizio):*
 
 | Squadra | Rampasso | Lombrico | Squalo | Sfinge |
 | --- | --- | --- | --- | --- |
-| **2 mostri** | 78% / 88% | 77% / 85% | 83% / 97% | 67% / 92% |
-| **3 mostri** | 82% / 100% | 70% / 92% | 82% / 98% | 72% / 97% |
-| **4 mostri** | 90% / 100% | 73% / 87% | 85% / 100% | 85% / 100% |
+| **2 mostri** | 92% / 99% | 72% / 86% | 78% / 96% | 87% / 90% |
+| **3 mostri** | 77% / 98% | 68% / 93% | 80% / 96% | 77% / 96% |
+| **4 mostri** | 77% / 100% | 72% / 83% | 68% / 97% | 82% / 98% |
 
 *Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
 
@@ -944,7 +944,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - La mappa è un file di dati che ogni sistema riceve e legge, non un sistema a cui fare domande (Davide, 2026-12-22).
 - Proposte di Claude contenute nel progetto, da controllare e correggere se non vanno: mappa disegnata a mano e sempre uguale, non generata a caso; campo più raccolto, circa 140×140 invece di 200×200; i mostri della squadra raggiungono il loro posto con un salto, anche oltre il torrente (gli ostacoli contano per il domatore e per l'orda, poco per la squadra); chi è dietro una roccia si vede come sagoma; luce da sinistra e da dietro, con le pareti rivolte alla camera in penombra; nessuna regola nuova per i nemici lasciati indietro finché i numeri non dicono che serve; fino all'ultimo passo la partita vera resta quella di oggi.
 - **La raffica da guardare (Davide, 2026-12-23):** durante Focus, raffica e All-Out non si apre nessuna schermata, e nella raffica la camera è già sul bersaglio quando il colpo cade; vedi Sistema Focus, "Raffica, un colpo alla volta". Approvata da Davide ("Unisci la raffica"). I tempi sono segnaposto, in `data/config/time.tres` e `camera.tres`.
-- **Lo scheletro nuovo del duello (Davide, 2026-12-24):** 3 PA a round, gli stessi per mostri e ordini (l'All-Out non ne costa), chi prepara non chiude, reazioni come sono, guardia a metà forza per chi ha già agito, reazione del domatore se non ha dato ordini; vedi Il boss: duello a turni. Nel gioco dal 2026-12-25 le tre azioni e "chi prepara non chiude"; il resto no.
+- **Lo scheletro nuovo del duello (Davide, 2026-12-24):** 3 PA a round, gli stessi per mostri e ordini (l'All-Out non ne costa), chi prepara non chiude, reazioni come sono, guardia a metà forza per chi ha già agito, reazione del domatore se non ha dato ordini; vedi Il boss: duello a turni. Nel gioco dal 2026-12-25 le tre azioni, "chi prepara non chiude" e la guardia; la reazione del domatore no.
 - **Il round e le tre classi (Davide, 2026-12-24, "Approvo il progetto"):** 3 azioni per tutte le classi, ogni mostro una volta sola a round. Cacciatore con 2 mostri (più danno a chi è a terra), Specialista con 3 (più danno a chi rientra), Stratega con 4 (colpo finale più forte se i compagni l'hanno preparato). Progetto, proposte di Claude e passi S1-S6 in `PIANO_CLASSI.md`. Non ancora nel gioco.
 - **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì lo Specialista parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo").
 - **Gli ostacoli della brughiera (Davide, 2026-12-22, "Sì, così reggono"; costruiti il 2026-12-24):** ogni roccaforte ha dentro un ostacolo della corruzione; lo rompe un mostro dell'elemento giusto, in campo o in riserva, e per tutta la battaglia l'arena cambia e i nemici normali hanno il 25% di vita in meno (confermato da Davide il 2026-12-24, viste le misure). Mai obbligatorio, e niente ingressi laterali. I quattro tipi: Rovi (Fuoco, Natura), Rupe (Terra, Metallo), Palude di miasmi (Acqua, Aria) e Pietra con l'occhio (Fulmine, Corruzione); ogni partita li ha tutti, più uno doppio. Regole e proposte di Claude in `docs/PIANO_OSTACOLI.md`.
