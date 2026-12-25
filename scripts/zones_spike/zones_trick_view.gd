@@ -143,6 +143,8 @@ func _lay(view: MeshInstance3D, mark: ZonesTricks.Mark) -> void:
 	paint.set_shader_parameter(&"a", mark.a)
 	paint.set_shader_parameter(&"b", mark.b)
 	paint.set_shader_parameter(&"size", mark.size)
+	paint.set_shader_parameter(&"hole", mark.hole)
+	paint.set_shader_parameter(&"sweep", mark.sweep)
 	paint.set_shader_parameter(&"share", mark.share)
 	paint.set_shader_parameter(&"tint", mark.color if mark.is_echo else (DANGER if mark.harms else SAFE))
 	paint.set_shader_parameter(&"clock", _clock)

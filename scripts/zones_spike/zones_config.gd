@@ -85,6 +85,24 @@ extends Resource
 @export var giant_crush: float = 60.0
 @export var giant_lift_height: float = 1.5
 @export var giant_shove: float = 4.0
+## La spazzata: da quanto a quanto lontano da lui, larga quanti gradi, quanto fa, l'area segnata.
+@export var giant_sweep: Vector2 = Vector2(4.5, 14.0)
+@export var giant_sweep_degrees: float = 180.0
+@export var giant_sweep_damage: float = 24.0
+@export var giant_sweep_warning: float = 1.9
+## La mossa della sua linea (BossData.line_move): quante volte più grande, quanto fa, l'avviso.
+@export var giant_line_scale: float = 3.2
+@export var giant_line_damage: float = 30.0
+@export var giant_line_warning: float = 1.4
+## La rabbia: a che parte della barra, quanto dura il ruggito; il secondo colpo di fila: quanto
+## ci mette la zampa a rialzarsi, e quanto è più corto l'avviso.
+@export var giant_rage_at: float = 0.5
+@export var giant_rage: float = 1.9
+@export var giant_second_lift: float = 0.35
+@export var giant_second_warning: float = 0.85
+## Se il tempo scade sbuca lui: quanto trema la terra prima, e quanto è largo lo scoppio.
+@export var giant_rise: float = 2.6
+@export var giant_rise_radius: float = 7.0
 ## Quanto è larga la zampa piantata, per chi la colpisce.
 @export var paw_radius: float = 2.6
 ## Alla zampa piantata i mostri le corrono addosso: a che distanza, e quanto in fretta.
@@ -150,6 +168,23 @@ extends Resource
 @export var stone_width: float = 1.3
 @export var stone_radius: float = 14.0
 @export var stone_damage: float = 25.0
+
+@export_group("Passaggi")
+## I tipi (data/zones_spike/passage_*.tres). Da quanto vicino si manda un mostro, quanti secondi
+## di gioco sta via, e quanto corre per arrivarci.
+@export var passage_kinds: Array[ZonesPassageData] = []
+@export var passage_reach: float = 5.0
+@export var passage_seconds: float = 15.0
+@export var passage_run: float = 9.0
+## Il masso: dopo quanti secondi parte, quanto corre, quanto lontano arriva, quanto è largo,
+## quanto fa ai nemici e quanto li alza; e a che distanza stanno quelli che ci sono sotto.
+@export var boulder_wait: float = 2.5
+@export var boulder_speed: float = 15.0
+@export var boulder_far: float = 34.0
+@export var boulder_width: float = 2.8
+@export var boulder_damage: float = 14.0
+@export var boulder_lift: float = 1.0
+@export var boulder_guards_at: float = 17.0
 
 @export_group("Ostacoli")
 ## I tipi fra cui si sorteggia (data/zones_spike/obstacle_*.tres).
@@ -438,6 +473,15 @@ extends Resource
 @export var infested_levels: float = 1.0
 @export var infested_vein: float = 0.92
 
+@export_group("Il giorno che passa")
+## Le ore, dalla prima, e in quanti secondi una passa nell'altra.
+@export var hours: Array[ZonesHourData] = []
+@export var hour_seconds: float = 30.0
+## La luce della Luna rossa: ci passa sopra un velo rosso, quindi sotto serve una terra più
+## chiara e meno blu. In quanti secondi veri arriva.
+@export var moon_look: ZonesHourData
+@export var moon_seconds: float = 1.5
+
 @export_group("Sella")
 @export var mount_seconds: float = 0.5
 ## Le velocità in sella (unità al secondo di gioco, col domatore a 6 a piedi).
@@ -461,6 +505,37 @@ extends Resource
 @export var fling_push: Vector2 = Vector2(2.5, 5.0)
 @export var fling_height: Vector2 = Vector2(0.9, 1.9)
 @export var fling_seconds: Vector2 = Vector2(0.42, 0.58)
+## Come corre ogni elemento.
+@export var gaits: Array[ZonesGaitData] = []
+
+@export_group("Strada")
+## Le strade libere: quanto sono larghe da ogni lato, in quanti secondi diventano verdi, e quanto
+## alla larga ne stanno le pattuglie.
+@export var road_half: float = 9.0
+@export var road_seconds: float = 4.0
+@export var road_keep: float = 28.0
+## Le creature che corrono accanto: quante, per quanto, dopo quanto ne tornano altre; da quanto
+## lontano arrivano, e quanto stanno larghe (la più vicina e la più lontana).
+@export var runner_count: int = 6
+@export var runner_seconds: float = 6.0
+@export var runner_rest: float = 25.0
+@export var runner_from: float = 19.0
+@export var runner_wide: Vector2 = Vector2(3.6, 7.0)
+## La scia di fiori: dopo quanto dall'inizio e ogni quanto, da quanto si deve galoppare; a che
+## distanza sta l'attività a cui porta, e in quanti gradi davanti.
+@export var trail_first: float = 20.0
+@export var trail_every: float = 45.0
+@export var trail_gallop: float = 0.8
+@export var trail_reach: Vector2 = Vector2(36.0, 95.0)
+@export var trail_degrees: float = 62.0
+## Dove comincia e a quanto dall'attività finisce, ogni quanto c'è un fiore, quanti al massimo.
+@export var trail_ahead: float = 13.0
+@export var trail_stop: float = 12.0
+@export var trail_step: float = 4.0
+@export var trail_most: int = 16
+@export var trail_focus: float = 2.0
+@export var trail_seconds: float = 40.0
+@export var trail_petals: Color = Color(1.0, 0.62, 0.86)
 
 
 ## I luoghi che questa volta non sono roccaforti (si riconoscono da cosa c'è in mezzo: le roccaforti sono copie).
@@ -476,6 +551,14 @@ func boss_life_at(elapsed: float) -> float:
 
 func boss_damage_at(elapsed: float) -> float:
 	return clampf(remap(elapsed, boss_grows.x, boss_grows.y, boss_damage.x, boss_damage.y), boss_damage.x, boss_damage.y)
+
+
+## Come corre un mostro di questo elemento (null = come tutti).
+func gait_of(element: TypeData) -> ZonesGaitData:
+	for gait: ZonesGaitData in gaits:
+		if gait.element == element:
+			return gait
+	return null
 
 
 ## Quanto è largo un gruppo di fuggiaschi: la nebbia ne fa scappare molti di più.

@@ -1,6 +1,6 @@
 # Gli ostacoli che aprono i mostri
 
-*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. **Rovi e Rupe sono costruiti (2026-12-24, prova 2, pezzo C8)**: come sono venuti e le scelte di Claude sono nella sezione 9. Palude, Pietra e i passaggi della sezione 4 sono della prova 3.*
+*2026-12-22. Idea di Davide: "degli ostacoli alla Monster Sanctuary, dove si distruggono a seconda del tipo o del mostro che si ha". **Seconda versione, stesso giorno:** gli ingressi laterali non reggevano (Davide); ora l'ostacolo sta dentro l'arena e, rotto, la cambia e toglie vita all'orda (idea sua). Completa `docs/PIANO_ZONE.md`. **Gli ostacoli così gli vanno bene** ("Sì, così reggono", 2026-12-22); i numeri e i passaggi della sezione 4 sono proposte di Claude. **Rovi e Rupe sono costruiti (2026-12-24, prova 2, pezzo C8)**: come sono venuti e le scelte di Claude sono nella sezione 9. **Palude e Pietra con l'occhio sono costruiti (2026-12-24, prova 3, pezzo D8)**: sezione 10. **I passaggi della sezione 4 sono costruiti (2026-12-24, prova 3, pezzo D9)**: sezione 11.*
 
 ## 1. Cosa insegnano gli altri
 
@@ -103,3 +103,29 @@ Così anche un mostro ancora piccolo ha qualcosa che gli altri non sanno fare.
 | 50% | 67 s | 59 s | 7 su 8 |
 
 Col 25% quasi non si accorcia. *Spiegazione probabile di Claude, non provata a parte:* un nemico piccolo ha 10 di vita e gli attacchi base di furetto e talpa ne tolgono 5 e 6: con 7,5 servono comunque due colpi, con 5 ne basta uno. **Deciso da Davide il 2026-12-24, viste queste misure: resta il 25%.** Il numero è `life_lost` in `OBSTACLES` di `tools/moor_data.py`.
+
+## 10. Come sono venuti Palude e Pietra con l'occhio (D8, 2026-12-24)
+
+- **Si rompono e si leggono come gli altri due** (sezione 9). In partita ci sono sempre tutti e quattro, più uno doppio.
+- **Cosa si vede prima.** La Palude: vesciche che fumano attorno a una pozza, e miasmi gialli bassi in tutta l'arena. La Pietra: ritta, con un occhio rosso che segue il domatore.
+- **Cosa si vede dopo.** Acqua limpida; erba pettinata dal vento; terra nera con le vene accese e l'anello della scossa che corre; lo spicchio di luce che va e viene dall'occhio diventato rosa.
+- I numeri e le scelte di Claude sono in `docs/superpowers/plans/2026-12-24-brughiera-d8.md`.
+
+**Quanto si accorcia la battaglia** (partita automatica, prima roccaforte, otto codici, ostacolo rotto all'ingresso; stesse cautele della sezione 9). Senza ostacolo: 87 s in media.
+
+| Terreno | Rotto subito | Più brevi |
+| --- | --- | --- |
+| Acqua pulita | 74 s | 6 su 8 |
+| Campo carico | 76 s | 5 su 8 |
+| Sguardo voltato | 91 s | 3 su 8 |
+| Aria pulita | 92 s | 2 su 8 |
+
+Con aria e sguardo la battaglia non si accorcia: lì il vantaggio è che i nemici picchiano più piano. Quanto si senta giocando non è misurato.
+
+## 11. Come sono venuti i passaggi "Vai tu!" (D9, 2026-12-24)
+
+- **Decisioni di Davide:** parte prima chi è in riserva; se gli altri in campo cadono tutti, chi è via torna di corsa, senza premio, e il passaggio resta lì.
+- **Due per partita**, diversi, con dentro cose diverse. Uno lo sa sempre fare la squadra di partenza.
+- **Come si usa:** da vicino, **E**. In basso si legge chi va e cosa c'è dentro, o chi servirebbe. A sinistra si legge fra quanto torna.
+- **Cosa si vede:** il cunicolo è una buca nera fra i sassi; il masso sta su una punta, coi nemici sotto; la sporgenza è uno sperone con un nido in cima. Il mostro ci corre dentro (o ci vola) e poi ne riesce.
+- I numeri e le scelte di Claude sono in `docs/superpowers/plans/2026-12-24-brughiera-d9.md`.

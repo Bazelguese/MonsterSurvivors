@@ -17,12 +17,20 @@ const SINK_SECONDS: float = 1.8
 const CLOSE_SECONDS: float = 0.7
 ## Quanto restano sotto i massi quando il varco si richiude: bassi, per non coprire la lotta.
 const SHUT_SHARE: float = 0.72
+## L'anello dove sbuca il gigante: quanti massi, quanto ci mettono a uscire.
+const RING_ROCKS: int = 34
+const RING_SECONDS: float = 1.6
+const RING_SIZE: Vector3 = Vector3(3.4, 2.3, 2.6)
 const PILLAR_RADIUS: float = 2.4
 const PILLAR_HEIGHT: float = 16.0
 
 var _plugs: Array[MeshInstance3D] = []
 var _pillar: MeshInstance3D
 var _shut: bool = false
+# Dove è sbucato il gigante: un anello di massi chiude la battaglia.
+var _ring: Array[MeshInstance3D] = []
+var _ring_center: Vector2 = Vector2.ZERO
+var _ring_share: float = 0.0
 var _is_open: bool = false
 var _share: float = 0.0
 var _clock: float = 0.0
@@ -66,11 +74,28 @@ func on_arena_entered(_index: int) -> void:
 	_shut = true
 
 
+## Da ZonesGiant: sbuca qui. I massi salgono tutto attorno, bassi, e la tana si spegne.
+func on_surfaced(center: Vector2) -> void:
+	_ring_center = center
+	_pillar.visible = false
+	for n: int in RING_ROCKS:
+		var rock: MeshInstance3D = MeshInstance3D.new()
+		rock.mesh = plug_shapes[n % plug_shapes.size()]
+		rock.material_override = rock_material
+		rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rock)
+		_ring.append(rock)
+	_raise_ring()
+
+
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
 func _process(delta: float) -> void:
+	if not _ring.is_empty() and _ring_share < 1.0:
+		_ring_share = move_toward(_ring_share, 1.0, delta * _sim_speed / RING_SECONDS)
+		_raise_ring()
 	if not _is_open:
 		return
 	_clock += delta * _sim_speed
@@ -81,6 +106,15 @@ func _process(delta: float) -> void:
 	var paint: ShaderMaterial = _pillar.material_override
 	paint.set_shader_parameter(&"clock", _clock)
 	paint.set_shader_parameter(&"strength", _share)
+
+
+func _raise_ring() -> void:
+	for n: int in _ring.size():
+		var angle: float = TAU * n / _ring.size()
+		var at: Vector2 = _ring_center + Vector2.from_angle(angle) * (config.lair_radius + 0.6 + 0.9 * sin(n * 2.7))
+		var up: float = clampf(_ring_share * 1.6 - 0.6 * absf(sin(n * 1.7)), 0.0, 1.0)
+		_ring[n].basis = Basis(Vector3.UP, n * 1.9).scaled_local(RING_SIZE * (0.8 + 0.35 * absf(sin(n * 3.1))))
+		_ring[n].position = TerrainData.ground(terrain, at, -RING_SIZE.y * 1.6 * (1.0 - ease(up, 0.4)))
 
 
 # I massi stanno nel varco, dalla parte del centro della mappa.

@@ -8,13 +8,13 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..83 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..108 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 36, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -56,10 +56,14 @@ const MAX_STEP: float = 1.5
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
 @onready var _event_view: ZonesEventView = $Main/ZonesEventView
 @onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
+@onready var _passages: ZonesPassages = $Main/ZonesPassages
+@onready var _passage_hud: ZonesPassageHud = $Main/ZonesPassageHud
+@onready var _passage_view: ZonesPassageView = $Main/ZonesPassageView
 @onready var _obstacle_view: ZonesObstacleView = $Main/ZonesObstacleView
 @onready var _obstacle_hud: ZonesObstacleHud = $Main/ZonesObstacleHud
 @onready var _storm: ZonesStorm = $Main/ZonesStorm
 @onready var _storm_view: ZonesStormView = $Main/ZonesStormView
+@onready var _day: ZonesDay = $Main/ZonesDay
 @onready var _quarter: ZonesQuarter = $Main/ZonesQuarter
 @onready var _pact: PactSystem = $Main/PactSystem
 @onready var _pact_screen: PactScreen = $Main/PactScreen
@@ -107,16 +111,21 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	_draw.code = "PROVA2"
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
-	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56))
+	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84))
 	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
-	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and _part >= 50 and _part < 56)
-	_draw.with_errands = _only in ["errands", "events", "events_charge", "rush"] or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
-	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80)
+	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84 and _part < 90))
+	if _only == "shots" and _draw.with_obstacles:
+		_draw.config.obstacle_kinds = [_draw.config.obstacle_kinds[_shot_kind()]]
+	_draw.with_errands = _only in ["errands", "passages", "road", "events", "events_charge", "rush"] or (_only == "shots" and _part == 102) or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
+	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80 and _part < 84)
 	if _draw.with_quarter:
 		_draw.only_area = 3
 		_draw.only_quarter = _part - 80 if _only == "shots" else ["quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested"].find(_only)
 		_draw.with_errands = _only == "quarter_infested" or _part == 83
-	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56))
+	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56 and _part < 84))
+	if _only == "passages" or (_only == "shots" and _part >= 90 and _part < 93):
+		_draw.with_errands = true
+		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
 	if _only == "shots" and _part >= 61:
 		RenderingServer.render_loop_enabled = false
@@ -125,6 +134,10 @@ func _run() -> void:
 		await _key(code)
 	await _frames(5)
 	_config = _war.config
+	# --hour=0|1|2: la luce di quell'ora, per qualunque foto.
+	var hour: int = int(_option("--hour=", 0.0))
+	if hour > 0:
+		_day._ahead = _config.hours[hour].from + _config.hour_seconds
 	var wanted: int = 0
 	for group: String in EXPECTED:
 		if _only == group or (_only.is_empty() and not group in APART):
@@ -828,8 +841,10 @@ func _lair_checks() -> void:
 	_run_system._over = false
 	_run_system.on_sim_speed_changed(1.0)
 	_run_system._elapsed = _run_system._duration - 0.05
+	var out: Array[int] = [0]
+	_run_system.time_ran_out.connect(func() -> void: out[0] += 1)
 	await _frames(15)
-	_check("a 20:00 il boss arriva comunque", asked.size() == 1 and is_equal_approx(asked[0], 1200.0), "%s" % [asked])
+	_check("a 20:00 il tempo scade una volta, e nessun duello senza il gigante", out[0] == 1 and asked.is_empty(), "%d, %s" % [out[0], asked])
 
 
 # --- Il gigante ----------------------------------------------------------------------------
@@ -930,9 +945,10 @@ func _giant_checks() -> void:
 	for m: int in _giant._monsters.size():
 		_giant._monsters[m] = _giant._paw
 	_giant.set_process(false)
+	var harm: float = [_config.giant_damage, _config.giant_sweep_damage, _config.giant_line_damage][_giant.blow()]
 	_giant._slam()
 	_giant.set_process(true)
-	_check("chi resta dentro la prende, senza apertura", hurt.size() == 1 and is_equal_approx(hurt[0], _config.giant_damage * _config.boss_damage.x) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
+	_check("chi resta dentro la prende, senza apertura", hurt.size() == 1 and is_equal_approx(hurt[0], harm * _config.boss_damage.x) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
 	_check("feriti anche i mostri nell'area", struck == PackedInt32Array([0, 1, 2]), "%s" % [struck])
 	# L'ultima tacca.
 	_check("mentre lo si affronta l'orologio è fermo", is_equal_approx(_run_system._elapsed, clock))
@@ -944,6 +960,229 @@ func _giant_checks() -> void:
 	_check("e poi chiama il duello, una volta", asked.size() == 1 and _giant.phase == ZonesGiant.Phase.DONE)
 	_floored_checks()
 	_check("che comincia col boss a terra", _gate.snapshot().boss_starts_down and not DuelSetup.new().boss_starts_down)
+
+
+# I tre colpi e la rabbia (D10).
+func _blows_checks() -> void:
+	_disarm()
+	var hurt: Array[float] = []
+	_giant.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	var granted: Array[float] = []
+	_giant.focus_granted.connect(func(amount: float) -> void: granted.append(amount))
+	var shown: Array = []
+	_giant.strike_shown.connect(func(_s: int, _a: Vector2, _b: Vector2, _size: float, _c: Color, _v: int, sheet: VfxSheet) -> void: shown.append(sheet))
+	var center: Vector2 = _config.lair
+	_lair._open_up()
+	_lair.on_entered()
+	await _put(center + Vector2(10.0, 0.0))
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	# La spazzata: mezzo giro davanti, salvo proprio sotto di lui.
+	await _next_blow(ZonesGiant.Blow.SWEEP)
+	var spot: Vector2 = _giant.spot()
+	var way: Vector2 = spot.direction_to(_at())
+	var mark: ZonesTricks.Mark = _tricks._guests[0]
+	_check("la spazzata segna mezzo giro davanti a lui, vuoto sotto", mark.shape == ZonesTricks.Shape.SECTOR and mark.size == 180.0 and mark.hole == _config.giant_sweep.x and mark.harms and absf(mark.sweep) == 1.0)
+	_check("e la riga dice come evitarla", _giant_hud.shown().contains("sotto") and _giant_hud.shown().contains("spalle"), _giant_hud.shown())
+	_check("davanti prende, sotto e alle spalle no", _giant.threatens(spot + way * 9.0) and _giant.threatens(spot + way.rotated(1.4) * 9.0) and not _giant.threatens(spot + way * 3.0) and not _giant.threatens(spot - way * 9.0))
+	_horde.on_band_wanted(ZonesGiant.BAND, Vector2.ZERO, PackedVector2Array([spot + way * 9.0, spot - way * 9.0, spot + way.rotated(1.2) * 8.0]), null, 0.0, 0.0)
+	await _frames(1)
+	var ones: PackedInt32Array = PackedInt32Array([_horde._count - 3, _horde._count - 2, _horde._count - 1])
+	var lives: Array = Array(ones).map(func(i: int) -> float: return _horde._hp[i])
+	_horde.on_fan_struck(spot, spot + way * _config.giant_sweep.y, _config.giant_sweep.x, 180.0, 1.0, 0.0, 77)
+	_check("l'orda la prende solo davanti", _horde._hp[ones[0]] < lives[0] and _horde._hp[ones[1]] == lives[1] and _horde._hp[ones[2]] < lives[2])
+	await _put(spot + way * 2.5)
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	_check("chi gli va sotto non si fa niente, e la zampa resta piantata di lato", hurt.is_empty() and granted.size() == 1 and _giant.phase == ZonesGiant.Phase.STUCK and absf(way.angle_to(_giant.open_paw() - spot)) > 1.0, "%s" % [hurt])
+	_check("nella tana, dove la si può colpire", _giant.open_paw().distance_to(center) < _config.lair_radius, "%.1f" % _giant.open_paw().distance_to(center))
+	# La mossa della sua linea.
+	var move: TechniqueData = _config.boss.line_move
+	_check("la mossa della linea è una dell'élite della stessa linea", move != null and load("res://data/enemies/corruption_elite.tres").elite_techniques.has(move))
+	await _put(_giant.spot() + Vector2(0.0, 9.0))
+	await _next_blow(ZonesGiant.Blow.LINE)
+	spot = _giant.spot()
+	way = spot.direction_to(_at())
+	mark = _tricks._guests[0]
+	_check("segna la stessa forma, più grande", mark.shape == ZonesTricks.Shape.STRIP and is_equal_approx(mark.size * 2.0, move.width * _config.giant_line_scale) and is_equal_approx(mark.a.distance_to(mark.b), move.attack_range * _config.giant_line_scale), "larga %.1f, lunga %.1f" % [mark.size * 2.0, mark.a.distance_to(mark.b)])
+	_check("e la riga ne dice il nome", _giant_hud.shown().contains(move.display_name) and _giant_hud.shown().contains("di lato"), _giant_hud.shown())
+	shown.clear()
+	await _put(spot + way * 6.0 + way.orthogonal() * (mark.size + 1.5))
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	_check("di lato non prende, e lascia la zampa", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK)
+	_check("col disegno della mossa", shown.has(move.vfx_sheet) and move.vfx_sheet != null)
+	# Presi: ognuno col suo danno.
+	for one: Array in [[ZonesGiant.Blow.SWEEP, _config.giant_sweep_damage], [ZonesGiant.Blow.LINE, _config.giant_line_damage]]:
+		hurt.clear()
+		await _put(_giant.spot() + Vector2(0.0, 8.0))
+		await _next_blow(one[0])
+		await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+		_check("%s presa: il suo danno, niente apertura" % ZonesGiant.Blow.keys()[one[0]].to_lower(), hurt.size() == 1 and is_equal_approx(hurt[0], one[1] * _giant._damage) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
+	# A turno, tutti e tre.
+	var seen: Array = []
+	_giant._next = 0
+	for n: int in 3:
+		_giant._at = _giant._home
+		_giant.on_tamer_position_changed(Vector3(_giant._at.x + 9.0, 0.0, _giant._at.y))
+		_giant._again = false
+		_giant._aim()
+		seen.append(_giant.blow())
+	_check("li usa tutti e tre, a turno", seen == [ZonesGiant.Blow.STOMP, ZonesGiant.Blow.SWEEP, ZonesGiant.Blow.LINE], "%s" % [seen])
+	_giant.on_tamer_position_changed(Vector3(_giant._at.x + 1.0, 0.0, _giant._at.y))
+	_giant._next = 1
+	_giant._aim()
+	_check("chi gli sta sotto non riceve una spazzata a vuoto", _giant.blow() != ZonesGiant.Blow.SWEEP and _giant.threatens(_giant._tamer))
+	var plain: BossData = _config.boss.duplicate()
+	plain.line_move = null
+	var own: ZonesConfig = _giant.config
+	_giant.config = own.duplicate()
+	_giant.config.boss = plain
+	_giant._set_blow(ZonesGiant.Blow.LINE)
+	_check("un boss senza mossa della linea pesta", _giant.blow() == ZonesGiant.Blow.STOMP)
+	_giant.config = own
+	# La rabbia.
+	await _put(center + Vector2(9.0, 0.0))
+	_giant._begin(ZonesGiant.Phase.STUCK, 0.05)
+	_giant.hits = ceili(_config.giant_stagger * _config.giant_rage_at)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.RAGING or _giant.phase == ZonesGiant.Phase.WARNING)
+	_check("a metà barra si arrabbia", _giant.phase == ZonesGiant.Phase.RAGING and _giant.is_angry() and _giant_hud.shown().contains("due colpi"), _giant_hud.shown())
+	granted.clear()
+	hurt.clear()
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+	await _dodge_giant()
+	_check("schivato il primo ne arriva un altro, senza apertura", _giant.phase == ZonesGiant.Phase.LIFTING and granted.size() == 1 and _giant_hud.shown().contains("un altro"), _giant_hud.shown())
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+	_check("la riga lo dice", _giant_hud.shown().contains("Ancora!"), _giant_hud.shown())
+	await _dodge_giant()
+	_check("schivato anche il secondo, la zampa resta piantata", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK and granted.size() == 2, "%s" % [hurt])
+	_giant._left = 0.05
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING or _giant.phase == ZonesGiant.Phase.RAGING)
+	_check("si arrabbia una volta sola", _giant.phase == ZonesGiant.Phase.WARNING)
+
+
+# Il prossimo colpo del gigante è questo, e sta per arrivare.
+func _next_blow(blow: ZonesGiant.Blow) -> void:
+	_giant._next = blow
+	_giant._begin(ZonesGiant.Phase.CALM, 0.05)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+	await _frames(2)
+
+
+# Il domatore passa dove il colpo non arriva, e lo si aspetta.
+func _dodge_giant() -> void:
+	var spot: Vector2 = _giant.spot()
+	for n: int in 16:
+		var at: Vector2 = spot + Vector2.from_angle(TAU * n / 16.0) * 9.0
+		if not _giant.threatens(at) and at.distance_to(_giant._home) < _config.lair_radius - 2.0:
+			await _put(at)
+			break
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	await _frames(1)
+
+
+# Alle 20:00 sbuca lui, in mezzo a una roccaforte in piena battaglia (D10).
+func _surface_checks() -> void:
+	_disarm()
+	var asked: Array[float] = []
+	_run_system.boss_requested.connect(func(at: float) -> void: asked.append(at))
+	var hurt: Array[float] = []
+	_giant.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	var place: StrongholdData = _config.strongholds[1]
+	await _put(place.center + Vector2(4.0, 0.0))
+	await _frames(90)
+	_guard._call(1)
+	_guard._left[1] = 0.05
+	await _until(func() -> bool: return Array(_horde._elite_id.slice(0, _horde._count)).any(func(id: int) -> bool: return id >= 0))
+	var before: int = _living()
+	var skip: InputEventKey = InputEventKey.new()
+	skip.physical_keycode = KEY_F7
+	skip.keycode = KEY_F7
+	skip.shift_pressed = true
+	skip.pressed = true
+	Input.parse_input_event(skip)
+	await _frames(3)
+	_check("Maiusc+F7 porta a dieci secondi dalla fine", _run_system._elapsed > 1188.0 and _run_system._elapsed < 1191.0 and _giant.phase == ZonesGiant.Phase.HIDDEN and asked.is_empty(), "%.1f" % _run_system._elapsed)
+	_run_system._elapsed = 1199.95
+	await _frames(6)
+	_check("a tempo scaduto la terra trema sotto il domatore, niente duello", _giant.phase == ZonesGiant.Phase.RISING and _giant._home.distance_to(_at()) < 1.0 and asked.is_empty(), _giant_hud.shown())
+	_check("lo dice, col cerchio da cui uscire", _giant_hud.shown().contains("trema") and _trick_view.shown() == 1 and _giant.threatens(_at()), _giant_hud.shown())
+	_check("lui ancora non si vede, la tana è spenta", not _giant_view.visible and _lair._over and not $Main/ZonesLairView._pillar.visible)
+	_check("si resta nella battaglia, un anello di massi la chiude", ($Main/ZonesLairView as ZonesLairView)._ring.size() > 20)
+	await _frames(30)
+	var fight: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._guided[i] == 0:
+			fight += 1
+	_check("chi c'era scappa, anche il guardiano", before > 50 and fight == 0 and _living() > 10, "%d prima, %d ancora addosso" % [before, fight])
+	await _put(_giant._home + Vector2(_config.giant_rise_radius + 3.0, 0.0))
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.RISING)
+	await _frames(3)
+	_check("esce dalla terra, e chi si è spostato non si fa niente", _giant.phase == ZonesGiant.Phase.WAKING and _giant_view.visible and hurt.is_empty())
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	await _frames(60 * 4)
+	var elites: int = 0
+	var army: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0:
+			elites += 1 if _horde._elite_id[i] >= 0 else 0
+			army += 1 if _horde._band[i] == ZonesGiant.BAND else 0
+	_check("dopo un po' il guardiano non c'è più, e ci sono i suoi", elites == 0 and army > 40, "%d élite, %d suoi" % [elites, army])
+	_prizes._states[1] = ZonesPrizes.State.LIT
+	_prizes._tamer = _prizes.spot(1)
+	_prizes._process(0.0)
+	_check("i premi rimasti non si prendono più", _prizes._prompt < 0)
+	_check("e nessun altro esce", _guard.state_of(1) != ZonesGuard.State.COMING and _events.phase() == ZonesEvents.Phase.IDLE)
+	await _put(_giant._home + Vector2(200.0, 0.0))
+	await _walk(Vector2.RIGHT, 5)
+	_check("dalla battaglia non si esce", _at().distance_to(_giant._home) <= _config.lair_radius, "a %.1f" % _at().distance_to(_giant._home))
+	_check("coi massi tutti fuori", _ring_up())
+	_check("l'orologio è fermo a 20:00", is_equal_approx(_run_system._elapsed, 1200.0) and _run_system._held)
+	var setup: DuelSetup = _gate.snapshot()
+	_check("il boss è a forza piena", is_equal_approx(setup.boss_life_multiplier, 1.0) and is_equal_approx(setup.boss_damage_multiplier, 1.0) and is_equal_approx(_giant._damage, 1.0))
+	_giant._begin(ZonesGiant.Phase.STUCK, 3.0)
+	_giant.hits = _config.giant_stagger - 1
+	_time.shot_landed.emit(0, _hitter(true), _giant._paw, _giant._paw, _giant._paw)
+	await _until(func() -> bool: return not asked.is_empty())
+	_check("caduto, si apre il duello con lui a terra, una volta", asked.size() == 1 and is_equal_approx(asked[0], 1200.0) and _gate.snapshot().boss_starts_down, "%s" % [asked])
+	_surface_alone_checks()
+
+
+func _ring_up() -> bool:
+	var view: ZonesLairView = $Main/ZonesLairView
+	return view._ring_share >= 1.0 and view._ring.all(func(rock: MeshInstance3D) -> bool: return rock.position.y > TerrainData.ground(view.terrain, Vector2(rock.position.x, rock.position.z)).y - 0.2)
+
+
+# Un gigante a parte: vicino al bordo, chi non si sposta, il sonno spezzato, chi è già sceso.
+func _surface_alone_checks() -> void:
+	var other: ZonesGiant = ZonesGiant.new()
+	other.chart = _giant.chart
+	other.slam_type = _giant.slam_type
+	other.arena = _giant.arena
+	add_child(other)
+	other.set_process(false)
+	other.on_run_drawn(_config)
+	other.on_sleep_broken()
+	var hurt: Array[float] = []
+	other.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	other.on_tamer_position_changed(Vector3(238.0, 0.0, -238.0))
+	other.on_time_ran_out()
+	var most: float = maxf(absf(other._home.x), absf(other._home.y)) + _config.lair_radius
+	_check("vicino al bordo la battaglia sta tutta nella mappa", most < 240.0 and other._at.distance_to(other._home) < _config.lair_radius, "%.0f" % most)
+	other.on_tamer_position_changed(Vector3(other._at.x, 0.0, other._at.y))
+	other._process(_config.giant_rise + 0.1)
+	_check("chi non si sposta viene colpito", hurt.size() == 1 and is_equal_approx(hurt[0], _config.giant_damage * other._damage), "%s" % [hurt])
+	other._process(_config.giant_wake + 0.1)
+	_check("sonno spezzato: uscito, resta intontito e si può colpire", other.phase == ZonesGiant.Phase.DOZING and other.is_open())
+	other._process(_config.giant_doze + 0.1)
+	_check("poi combatte", other.phase == ZonesGiant.Phase.CALM and other._home != _config.lair)
+	other.free()
+	var down: ZonesGiant = ZonesGiant.new()
+	add_child(down)
+	down.set_process(false)
+	down.on_run_drawn(_config)
+	down.on_lair_opened()
+	down.on_descended()
+	down.on_time_ran_out()
+	_check("se si è già scesi non sbuca", down.phase == ZonesGiant.Phase.CALLED and down._home == _config.lair)
+	down.free()
 
 
 # Il duello che comincia a terra: il primo turno è tutto del giocatore, poi si rialza.
@@ -1386,10 +1625,10 @@ func _errands_checks() -> void:
 
 
 func _errand_draw_checks() -> void:
-	var counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+	var counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 	for errand: ZonesErrandData in _config.errands:
 		counts[errand.kind] += 1
-	_check("dodici attività: tre branchi, tre élite, due vene, quattro pietre", counts == PackedInt32Array([3, 3, 2, 4]), str(counts))
+	_check("quattordici attività: tre branchi, tre élite, due vene, quattro pietre, due passaggi", counts == PackedInt32Array([3, 3, 2, 4, 2]), str(counts))
 	var close: int = 0
 	var clash: int = 0
 	var shorts: int = 0
@@ -4118,6 +4357,7 @@ func _obstacle_draw_checks() -> void:
 	var wrong: int = 0
 	var fair: int = 0
 	var uneven: int = 0
+	var easy: int = 0
 	for n: int in 80:
 		var code: String = "OST%03d" % n
 		var squad: Array[MonsterData] = []
@@ -4125,15 +4365,18 @@ func _obstacle_draw_checks() -> void:
 			squad.append(($Main/SquadSelect as SquadSelect).roster.monsters[(n * 3 + k * (1 + n % 2)) % 8])
 		var drawn: ZonesConfig = _draw.draw(code, squad)
 		var kinds: Array = drawn.strongholds.map(func(place: StrongholdData) -> int: return place.obstacle.kind)
-		uneven += 0 if kinds.count(0) in [2, 3] else 1
+		var amounts: Array = range(4).map(func(kind: int) -> int: return kinds.count(kind))
+		uneven += 0 if amounts.min() == 1 and amounts.max() == 2 else 1
 		var opens: Callable = func(place: StrongholdData) -> bool: return squad.any(place.obstacle.opens_to)
 		if drawn.strongholds.any(opens) and not drawn.strongholds.slice(0, 2).any(opens):
 			fair += 1
+		easy += 1 if drawn.strongholds.all(opens) else 0
 		# Quanti per tipo non dipendono dalla squadra.
 		if _draw._obstacles(code, 5, []).count(_config.obstacle_kinds[0]) != kinds.count(0):
 			wrong += 1
 	_draw.only_places = all
-	_check("cinque ostacoli: tre di un tipo e due dell'altro", uneven == 0, str(uneven))
+	_check("cinque ostacoli: tutti e quattro i tipi, e uno doppio", uneven == 0, str(uneven))
+	_check("con tre mostri ce n'è sempre almeno uno che non si sa rompere", easy == 0, str(easy))
 	_check("se la squadra ne sa rompere uno, è fra le due roccaforti più vicine", fair == 0, str(fair))
 	_check("quanti per tipo lo dice solo il codice", wrong == 0, str(wrong))
 	var kinds_now: Array = _config.strongholds.map(func(place: StrongholdData) -> int: return place.obstacle.kind)
@@ -4229,7 +4472,7 @@ func _lives(band: int) -> Dictionary[int, float]:
 	return found
 
 
-# I quattro terreni, uno alla volta, su un gruppo fermo nella terza roccaforte.
+# Gli otto terreni, uno alla volta, su un gruppo fermo nella terza roccaforte.
 func _obstacle_ground_checks() -> void:
 	var place: StrongholdData = _config.strongholds[2]
 	await _put(place.center + Vector2(-60.0, 40.0))
@@ -4246,16 +4489,28 @@ func _obstacle_ground_checks() -> void:
 			for i: int in mine:
 				_horde._pos[i] = place.center + Vector2.from_angle(i) * 4.0
 			_horde._grounds[2] = ground
+			_horde._gazes[2] = _config.strongholds[2].obstacle_at().angle_to_point(place.center) + 0.3  # di lato: ne prende solo una parte
 			_horde._tread_left = 0.0
 			await _frames(3)
 			var burning: int = 0
 			var slowed: int = 0
 			var hurt: int = 0
 			var unbalanced: int = 0
+			var weak: int = 0
+			var seen: int = 0
 			for i: int in mine:
 				burning += 1 if _horde._status[i] & Horde.STATUS_BURN != 0 else 0
 				slowed += 1 if _horde._slow_left[i] > 0.0 else 0
 				unbalanced += 1 if _horde._status[i] & Horde.STATUS_UNBALANCED != 0 else 0
+				weak += 1 if _horde._status[i] & Horde.STATUS_WEAKENED != 0 and is_equal_approx(_horde._weaken_factor[i], 1.0 - ground.weaken) else 0
+				seen += 1 if absf(angle_difference(_config.strongholds[2].obstacle_at().angle_to_point(_horde._pos[i]), _horde._gazes[2])) < ground.gaze_width else 0
+			if ground.shock_every > 0.0:
+				var far: float = _config.strongholds[2].obstacle_at().distance_to(place.center)
+				_horde.on_shock_moved(2, far - 1.5, far + 1.5)
+				for i: int in mine:
+					var gap: float = absf(_horde._pos[i].distance_to(_config.strongholds[2].obstacle_at()) - far)
+					seen += 1 if gap < 1.5 and _horde._stun_left[i] > 0.0 else 0
+					seen -= 100 if gap > 1.6 and _horde._stun_left[i] > 0.0 else 0
 			await _frames(120)
 			for i: int in _horde._count:
 				hurt += 1 if _horde._band[i] == 2 and _horde._hp[i] < _horde.enemy_types[_horde._type[i]].max_hp else 0
@@ -4265,7 +4520,11 @@ func _obstacle_ground_checks() -> void:
 				ZonesGroundData.Pattern.THORNS: good = good and slowed == mine.size() and hurt > 0
 				ZonesGroundData.Pattern.RUBBLE: good = good and slowed == mine.size() and unbalanced == mine.size() and hurt == 0
 				ZonesGroundData.Pattern.SHARDS: good = good and slowed == 0 and burning == 0
-			_check("%s: %s" % [ground.display_name, ground.sentence.to_lower()], good, "%d: scottati %d, lenti %d, sbilanciati %d, feriti %d" % [mine.size(), burning, slowed, unbalanced, hurt])
+				ZonesGroundData.Pattern.WATER: good = good and slowed == 0 and weak == 0 and hurt > 0
+				ZonesGroundData.Pattern.WIND: good = good and weak == mine.size() and slowed == 0 and hurt == 0
+				ZonesGroundData.Pattern.CHARGED: good = good and seen > 0 and hurt > 0 and slowed == 0
+				ZonesGroundData.Pattern.GAZE: good = good and seen > 0 and seen < mine.size() and absi(weak - seen) <= 1 and weak == slowed  # uno può essere sull'orlo
+			_check("%s: %s" % [ground.display_name, ground.sentence.to_lower()], good, "%d: scottati %d, lenti %d, sbilanciati %d, deboli %d, presi %d, feriti %d" % [mine.size(), burning, slowed, unbalanced, weak, seen, hurt])
 	_horde._grounds.clear()
 	var hp: int = _tamer.hp
 	var life: PackedFloat32Array = _health._life.duplicate()
@@ -4277,6 +4536,55 @@ func _obstacle_ground_checks() -> void:
 		await _frames(1)
 	_check("al domatore e ai mostri il terreno non fa niente", _tamer.hp == hp and _health._life == life)
 	_horde._grounds.clear()
+	await _moving_ground_checks()
+
+
+# La scossa che riparte ogni tanto, lo sguardo che spazia, e la telecamera nell'aria pulita.
+func _moving_ground_checks() -> void:
+	var place: StrongholdData = _config.strongholds[2]
+	var kept: ZonesObstacleData = place.obstacle
+	var site: ZonesObstacles.Site = _obstacles._sites[2]
+	var shocks: Array[Vector2] = []
+	var gazes: Array[float] = []
+	var views: Array[float] = []
+	_obstacles.shock_moved.connect(func(_index: int, from: float, to: float) -> void: shocks.append(Vector2(from, to)))
+	_obstacles.gaze_moved.connect(func(_index: int, angle: float) -> void: gazes.append(angle))
+	_obstacles.view_opened.connect(func(multiplier: float) -> void: views.append(multiplier))
+	place.obstacle = _config.obstacle_kinds[3]
+	_obstacles.debug_break(2, 0)
+	var starts: int = 0
+	var gap: float = 0.0
+	for n: int in 620:
+		shocks.clear()
+		await _frames(1)
+		for step: Vector2 in shocks:
+			starts += 1 if step.x == 0.0 else 0
+			gap = maxf(gap, step.y - step.x)
+	_check("la scossa parte ogni 5 secondi e non salta nessuno", starts == 2 and gap < 0.5 and gazes.is_empty(), "%d in 10 secondi, passo %.2f" % [starts, gap])
+	site.state = ZonesObstacles.State.STANDING
+	site.age = 0.0
+	site.shock = 0.0
+	_obstacles.debug_break(2, 1)
+	await _frames(560)
+	var mid: float = place.obstacle_at().angle_to_point(place.center)
+	var sides: Array = gazes.map(func(angle: float) -> float: return angle_difference(mid, angle))
+	_check("lo sguardo va e viene su tutta l'arena", sides.min() < -1.25 and sides.max() > 1.25, "da %.2f a %.2f" % [sides.min(), sides.max()])
+	place.obstacle = _config.obstacle_kinds[2]
+	site.state = ZonesObstacles.State.STANDING
+	site.age = 0.0
+	views.clear()
+	_obstacles.debug_break(2, 1)
+	await _put(place.center)
+	await _frames(20)
+	await _put(place.center + Vector2(60.0, 0.0))
+	await _frames(20)
+	_check("nell'aria pulita si guarda da più lontano, fuori come sempre", views == [_config.obstacle_kinds[2].grounds[1].view, 1.0] and _rig._opened == 1.0, str(views))
+	_horde._grounds.clear()
+	_horde._gazes.clear()
+	place.obstacle = kept
+	site.state = ZonesObstacles.State.STANDING
+	site.by = -1
+	site.pair_left = 0.0
 
 
 # Chi sta in riserva: esce, rompe, torna. Chi è a terra no.
@@ -4324,13 +4632,14 @@ func _obstacle_reserve_checks() -> void:
 
 
 # 50-52: rovi alla Fonte o dove capita coi luoghi di prima; 53-55 coi nuovi. Prima, dopo coi due elementi.
+# 50-55 Rovi e Rupe (C8), 84-89 Palude e Occhio (D8).
+func _shot_kind() -> int:
+	return (_part - 50) % 2 if _part < 84 else 2 + ((_part - 84) / 2 if _part < 88 else _part - 88)
+
+
 func _obstacle_shots() -> void:
 	_disarm()
-	var kind: int = (_part - 50) % 2
-	var k: int = 0
-	for n: int in _config.strongholds.size():
-		if _config.strongholds[n].obstacle.kind == kind:
-			k = n
+	var k: int = 2
 	var place: StrongholdData = _config.strongholds[k]
 	var at: Vector2 = place.obstacle_at()
 	var way: Vector2 = place.center.direction_to(at)
@@ -4338,7 +4647,7 @@ func _obstacle_shots() -> void:
 	await _put(at - way * 8.5)
 	_look(way)
 	await _frames(150)
-	if _part >= 54:
+	if _part in [54, 55, 88, 89]:
 		# La schermata del Focus e la mappa grande.
 		await _key(KEY_M)
 		await _still("ostacolo_%d_mappa" % _part)
@@ -4353,11 +4662,25 @@ func _obstacle_shots() -> void:
 		await _still("ostacolo_%d_aiuto" % _part)
 		return
 	await _still("ostacolo_%d_1_prima" % _part)
-	_obstacles.debug_break(k, 0 if _part < 52 else 1)
-	await _frames(25)
-	await _still("ostacolo_%d_2_onda" % _part)
+	if _part >= 84:
+		await _put(at + way * 3.6)
+		await _frames(90)
+		await _still("ostacolo_%d_vicino" % _part)
+		_obstacles.debug_break(k, _part % 2)
+		await _frames(150)
+		await _still("ostacolo_%d_vicino_rotto" % _part)
+		await _put(at - way * 8.5)
+		await _frames(60)
+	else:
+		_obstacles.debug_break(k, 0 if _part < 52 else 1)
+		await _frames(25)
+		await _still("ostacolo_%d_2_onda" % _part)
 	await _frames(150)
 	await _still("ostacolo_%d_3_dopo" % _part)
+	if _part == 86:
+		while _obstacles._sites[k].shock < 9.0:
+			await _frames(1)
+		await _still("ostacolo_%d_scossa" % _part)
 	await _put(place.center)
 	_look(Vector2.UP)
 	await _frames(60)
@@ -4370,6 +4693,677 @@ func _still(called: String) -> void:
 	await _frames(3)
 	await _shot(called)
 	RenderingServer.render_loop_enabled = false
+
+
+# --- La strada (D12) ----------------------------------------------------------------------------
+
+# Sale su un mostro di questa linea, già a slancio pieno.
+func _ride_as(line: String, full: bool = true, way: Vector2 = Vector2.LEFT) -> void:
+	if _ride.mounted() >= 0:
+		_ride.dismount()
+	_ride._squad = _ride._squad.duplicate()
+	_ride._squad[0] = load("res://data/monsters/%s.tres" % line)
+	await _mount(KEY_1)
+	if full:
+		await _full(way)
+
+
+# Da fermi lo slancio torna a zero: prima qualche passo.
+func _full(way: Vector2) -> void:
+	await _walk(way, 4)
+	_ride._set_momentum(1.0)
+
+
+# Un gruppo in campo aperto, da quella parte; e tutti via, prima del prossimo.
+func _bunch(way: Vector2, posts: PackedVector2Array) -> void:
+	_sweep()
+	_horde.on_band_wanted(70, _at() + way, posts, null, 0.0, 0.0)
+
+
+func _sweep() -> void:
+	for i: int in _horde._count:
+		if _horde._elite_id[i] < 0:
+			_horde._hp[i] = 0.0
+
+
+func _signed(element: TypeData) -> int:
+	var found: int = 0
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0 and _horde._mark[i] == _horde._type_index[element]:
+			found += 1
+	return found
+
+
+func _gaits_checks() -> void:
+	_disarm()
+	_check("ogni elemento ha la sua andatura", _config.gaits.size() == 8 and _config.guardians.all(func(kind: EnemyData) -> bool: return _config.gait_of(kind.monster.primary_type) != null))
+	var hit: Array[int] = [0]
+	_horde.trampled.connect(func(count: int, _center: Vector2) -> void: hit[0] += count)
+	var trails: Array = []
+	_ride.trail_dropped.connect(func(a: Vector2, b: Vector2, _w: float, _i: AttackInfo, _e: float, _s: float) -> void: trails.append(a.distance_to(b)))
+	await _put(Vector2(60.0, 60.0))
+	# Il furetto: la scia dietro, che scotta chi ci passa.
+	await _ride_as("furetto_mascherato", false)
+	_check("appena in sella si legge cosa fa", _hud.gait_line() == "Scia di fiamme: a slancio pieno lascia fuoco dietro di sé", _hud.gait_line())
+	await _walk(Vector2.LEFT, 60)
+	_check("prima dello slancio pieno niente fiamme", trails.is_empty())
+	await _full(Vector2.LEFT)
+	await _walk(Vector2.LEFT, 60)
+	_check("al galoppo una scia intera", trails.size() >= 2 and trails.all(func(far: float) -> bool: return far < 6.0), "%d pezzi" % trails.size())
+	var behind: Vector2 = _at() + Vector2(8.0, 0.0)
+	_sweep()
+	_horde.on_band_wanted(70, behind, _crowd(6, 0.8), null, 0.0, 0.0)
+	await _frames(2)
+	var life: float = _life_in(70)
+	await _walk(Vector2.LEFT, 50)
+	_check("e chi ci passa sopra si scotta", _life_in(70) < life, "%.0f -> %.0f" % [life, _life_in(70)])
+	# La medusa: bagnati, ma solo con lei.
+	var wet: TypeData = load("res://data/types/water.tres")
+	for line: String in ["medusa_ciclope", "colibri_vortice"]:
+		await _put(Vector2(60.0, 60.0))
+		await _ride_as(line)
+		_bunch(Vector2(-7.0, 0.0), _crowd(8, 1.0))
+		_toughen()
+		await _walk(Vector2.LEFT, 50)
+		_check("con la medusa chi è travolto resta bagnato" if line == "medusa_ciclope" else "con gli altri no", _signed(wet) >= 6 if line == "medusa_ciclope" else _signed(wet) == 0, "%d" % _signed(wet))
+	# La talpa: una fila più larga. Due file ai lati, fuori dalla portata degli altri.
+	var rows: PackedVector2Array = PackedVector2Array()
+	for n: int in 6:
+		rows.append(Vector2(n * 0.9, 2.6 if n % 2 == 0 else -2.6))
+	var taken: Array[int] = []
+	for line: String in ["talpa_geode", "medusa_ciclope"]:
+		await _put(Vector2(60.0, 60.0))
+		await _ride_as(line)
+		_bunch(Vector2(-9.0, 0.0), rows)
+		for i: int in _horde._count:
+			_horde._speed[i] = 0.0
+		hit[0] = 0
+		await _walk(Vector2.LEFT, 40)
+		taken.append(hit[0])
+	_check("la talpa travolge largo il doppio", taken[0] >= 4 and taken[1] <= 1, "%d contro %d" % [taken[0], taken[1]])
+	# Quanto conta in un gruppo vero, attraversato una volta sola.
+	var swept: Array[int] = []
+	for line: String in ["talpa_geode", "medusa_ciclope"]:
+		await _put(Vector2(60.0, 60.0))
+		await _ride_as(line)
+		_bunch(Vector2(-13.0, 0.0), _crowd(70, 8.0))
+		hit[0] = 0
+		await _walk(Vector2.LEFT, 110)
+		swept.append(hit[0])
+	_check("in un gruppo di 70 ne prende di più, ma non tutti", swept[0] > swept[1] * 1.3 and swept[0] < 60, "%d contro %d" % swept)
+	# La lumaca: i fiori danno il doppio, solo al galoppo.
+	var focus: Array[float] = [0.0]
+	_ride.focus_doubled.connect(func(amount: float) -> void: focus[0] += amount)
+	await _put(Vector2(60.0, 60.0))
+	await _ride_as("lumaca_felce", false)
+	_ride.on_flower_collected(4.0)
+	var slow: float = focus[0]
+	await _full(Vector2.LEFT)
+	_time.focus = 0.0
+	($Main/Pickups as Pickups).on_flower_wanted(_at() + Vector2(-4.0, 0.0), 4.0, 10.0, Color.WHITE, Color.WHITE)
+	await _walk(Vector2.LEFT, 40)
+	_check("con la lumaca un fiore vale doppio, al galoppo", slow == 0.0 and focus[0] == 4.0 and _time.focus >= 8.0, "+%.0f, Focus %.1f" % [focus[0], _time.focus])
+	# Il colibrì.
+	await _put(Vector2(60.0, 60.0))
+	await _ride_as("colibri_vortice", false)
+	await _walk(Vector2.LEFT, 63)
+	var quick: float = _ride.momentum()
+	await _ride_as("tasso_occhi", false)
+	await _walk(Vector2.LEFT, 63)
+	_check("il colibrì dopo un secondo è a slancio pieno, gli altri a un terzo", quick >= 1.0 and _ride.momentum() < 0.45, "%.2f e %.2f" % [quick, _ride.momentum()])
+	# Il lemure: le scosse ai lati.
+	var links: Array[int] = [0]
+	_horde.sparked.connect(func(pairs: PackedVector2Array, _element: TypeData) -> void: links[0] += pairs.size() / 2)
+	await _put(Vector2(60.0, 60.0))
+	await _ride_as("lemure")
+	var sides: PackedVector2Array = PackedVector2Array()
+	for n: int in 12:
+		sides.append(Vector2(n * -1.2, 4.2 if n % 2 == 0 else -4.2))
+	_bunch(Vector2(-6.0, 0.0), sides)
+	_toughen()
+	hit[0] = 0
+	await _walk(Vector2.LEFT, 60)
+	_check("il lemure prende chi passa ai lati, senza toccarlo", links[0] >= 4 and _signed(load("res://data/types/lightning.tres")) >= 3, "%d scosse, %d travolti" % [links[0], hit[0]])
+	await _ram_checks()
+	await _mask_checks()
+
+
+func _life_in(band: int) -> float:
+	var total: float = 0.0
+	for i: int in _horde._count:
+		if _horde._band[i] == band and _horde._hp[i] > 0.0:
+			total += _horde._hp[i]
+	return total
+
+
+# Vita da vendere: qui si guarda cosa resta addosso, non chi cade.
+func _toughen() -> void:
+	for i: int in _horde._count:
+		if _horde._hp[i] > 0.0:
+			_horde._hp[i] = 1000.0
+
+
+# La tartaruga butta giù un élite e passa; gli altri ci sbattono e perdono lo slancio.
+func _ram_checks() -> void:
+	var downs: Array[int] = [0]
+	_horde.elite_knocked_down.connect(func(_id: int, _at: Vector2) -> void: downs[0] += 1)
+	_sweep()
+	for line: String in ["tartaruga_cyborg", "medusa_ciclope"]:
+		await _put(Vector2(60.0, 60.0))
+		await _ride_as(line)
+		var one: int = _horde._elite_at(_config.guardians[0], _at() + Vector2(-8.0, 0.0), 1.0)
+		var id: int = _horde._elite_id[one]
+		downs[0] = 0
+		var lowest: float = 1.0
+		for k: int in 50:
+			await _walk(Vector2.LEFT, 1)
+			lowest = minf(lowest, _ride.momentum())
+		if line == "tartaruga_cyborg":
+			_check("la tartaruga butta a terra un élite e non rallenta", downs[0] == 1 and lowest >= 1.0, "%d a terra, slancio %.2f" % [downs[0], lowest])
+			var i: int = _horde._elite_index(id)
+			_check("ma non lo batte, e non lo ributta giù subito", i >= 0 and _horde._hp[i] > 0.0 and _horde._rammed.get(id, 0.0) > _horde._ride_time)
+		else:
+			_check("gli altri ci sbattono: lo slancio riparte da zero", downs[0] == 0 and lowest < 0.1, "%d a terra, slancio %.2f" % [downs[0], lowest])
+		_horde._apply_damage(_horde._elite_index(id), 1000000.0, 0, false, 1.0, false)
+		await _frames(5)
+
+
+# Il tasso: una pattuglia lo lascia passare finché non ne travolge.
+func _mask_checks() -> void:
+	_sweep()
+	await _frames(5)
+	for line: String in ["tasso_occhi", "medusa_ciclope"]:
+		# A 12 passi da dove gira la pattuglia della prima roccaforte.
+		await _put(_config.strongholds[0].center + Vector2.LEFT * (_config.patrol_orbit + 12.0))
+		await _ride_as(line, false)
+		var march: ZonesWar.March = _patrol_here(Vector2(12.0, 0.0))
+		await _frames(20)
+		_check("una pattuglia non attacca chi è in sella al tasso" if line == "tasso_occhi" else "gli altri sì", march.attacks == (line != "tasso_occhi"), "%.0f di distanza" % march.center.distance_to(_at()))
+		if line == "tasso_occhi":
+			_ride.on_trampled(1, _at())
+			await _frames(3)
+			_check("travolto uno, lo riconoscono", march.attacks)
+			march.attacks = false
+			await _frames(int(_ride.gait().seconds * 60.0) + 5)
+			march.attacks = false
+			await _frames(5)
+			_check("e dopo dieci secondi se ne scordano", not march.attacks)
+			march.stung = true
+			await _frames(3)
+			_check("ma chi è già stato colpito no", march.attacks)
+		_war._marches.erase(march)
+		_sweep()
+		await _frames(3)
+
+
+# Una pattuglia ferma da quella parte del domatore.
+func _patrol_here(way: Vector2) -> ZonesWar.March:
+	var march: ZonesWar.March = ZonesWar.March.new()
+	march.kind = ZonesWar.Kind.PATROL
+	march.place = 0
+	march.band = 90
+	march.size = 10
+	march.field = 10
+	march.angle = (_at() + way - _config.strongholds[0].center).angle()
+	march.center = _at() + way
+	_war._marches.append(march)
+	return march
+
+
+func _road_checks() -> void:
+	_disarm()
+	var roads: ZonesRoads = $Main/ZonesRoads
+	var trail: ZonesTrail = $Main/ZonesTrail
+	_check("all'inizio nessuna strada è libera", roads.roads().is_empty())
+	_war._free(0)
+	await _frames(3)
+	_check("con un posto solo nemmeno", roads.roads().is_empty())
+	_war._free(1)
+	await _frames(3)
+	var links: Array[Vector4] = roads.roads()
+	_check("fra due posti liberi sì", not links.is_empty() and _joined(links, _config.strongholds[0].center, _config.strongholds[1].center), "%d tratti" % links.size())
+	var clear: bool = links.all(func(road: Vector4) -> bool:
+		for n: int in 41:
+			if _config.strongholds[2].depth(Vector2(road.x, road.y).lerp(Vector2(road.z, road.w), n / 40.0)) < 0.0:
+				return false
+		return true)
+	_check("senza passare da quello nemico", clear)
+	_check("sulla mappa grande si vede", _hud._free_roads == links)
+	await _frames(int(_config.road_seconds * 60.0) + 10)
+	_check("l'erba torna verde, piano piano", _moor.green_of(links[0]) == _config.road_half and _moor.ground_material.get_shader_parameter(&"green_count") == links.size())
+	# In sella: pieno da subito, e le creature accanto.
+	var road: Vector4 = links[0]
+	var from: Vector2 = Vector2(road.x, road.y)
+	var to: Vector2 = Vector2(road.z, road.w)
+	# Si parte dal terzo del tratto più lontano dalle roccaforti: lì non si è in casa di nessuno.
+	await _put(from.lerp(to, 0.35))
+	await _ride_as("medusa_ciclope", false)
+	var way: Vector2 = from.direction_to(to)
+	await _walk(way, 4)
+	_check("in sella lo slancio è pieno da subito", _ride.momentum() >= 1.0, "%.2f" % _ride.momentum())
+	var near: Array[int] = [0]
+	var closest: float = INF
+	for k: int in 55:
+		await _walk(way, 3)
+		var beside: int = 0
+		for spot: Vector2 in _pack.runner_spots():
+			closest = minf(closest, spot.distance_to(_at()))
+			if spot.distance_to(_at()) < 10.0:
+				beside += 1
+		near[0] = maxi(near[0], beside)
+	_check("creature sane corrono accanto, senza stare addosso", near[0] == _config.runner_count and closest > 1.5, "%d, la più vicina a %.1f" % [near[0], closest])
+	_check("sono di un posto liberato, e non combattono", _config.strongholds[0].guardian.monster.primary_type != null and _pack.fighting() == 0 if _pack.has_method("fighting") else _pack._calm.has(_pack._runners))
+	Input.action_release(&"move_up")
+	await _frames(int(6.0 * 60.0))
+	_check("fermandosi se ne vanno", _pack.runner_spots().is_empty() and _pack._runners == null)
+	# Le pattuglie ci girano alla larga.
+	var middle: Vector2 = from.lerp(to, 0.5)
+	await _put(_config.start)
+	var march: ZonesWar.March = ZonesWar.March.new()
+	march.kind = ZonesWar.Kind.PATROL
+	march.place = 2
+	march.band = 91
+	march.size = 10
+	_war._marches.append(march)
+	var worst: float = INF
+	var home: Vector2 = _config.strongholds[2].center
+	_war._free_roads = [Vector4(home.x + 30.0, home.y, home.x + 90.0, home.y)]
+	march.angle = 1.2
+	march.turn = -1.0
+	for k: int in 1200:
+		await _frames(1)
+		worst = minf(worst, ZonesRoads.far_from(march.center, _war._free_roads[0]))
+	_check("una pattuglia davanti alla strada torna indietro", worst > _config.road_keep - 3.0, "mai sotto %.1f" % worst)
+	_war._marches.erase(march)
+	_war.stronghold_retaken.emit(1, 100)
+	await _frames(3)
+	_check("se il nemico riprende un posto la strada non c'è più", roads.roads().is_empty() and _moor.ground_material.get_shader_parameter(&"green_count") == 0, str(middle))
+	await _trail_checks(trail)
+
+
+# I tratti uniscono i due posti?
+func _joined(links: Array[Vector4], a: Vector2, b: Vector2) -> bool:
+	var reached: Array[Vector2] = [a.round()]
+	for again: int in links.size():
+		for road: Vector4 in links:
+			var one: Vector2 = Vector2(road.x, road.y).round()
+			var two: Vector2 = Vector2(road.z, road.w).round()
+			if reached.has(one) != reached.has(two):
+				reached.append(two if reached.has(one) else one)
+	return reached.has(b.round())
+
+
+func _trail_checks(trail: ZonesTrail) -> void:
+	var spots: PackedVector2Array = PackedVector2Array()
+	trail.flower_wanted.connect(func(spot: Vector2, _focus: float, _seconds: float, _p: Color, _h: Color) -> void: spots.append(spot))
+	# Un posto da cui un'attività è davanti, alla distanza giusta.
+	var goal: int = -1
+	var stand: Vector2 = Vector2.ZERO
+	var way: Vector2 = Vector2.ZERO
+	for k: int in trail._spots.size():
+		if trail._done[k] == 1 or _config.errands[k].passage != null:
+			continue
+		for n: int in 16:
+			var side: Vector2 = Vector2.from_angle(n * TAU / 16.0)
+			var at: Vector2 = trail._spots[k] - side * 55.0
+			if goal < 0 and maxf(absf(at.x), absf(at.y)) < 220.0 and not trail.flowers(at, side, trail._spots[k]).is_empty():
+				goal = k
+				stand = at
+				way = side
+	await _put(stand)
+	await _ride_as("medusa_ciclope", true, way)
+	trail._wait = 0.0
+	trail._busy = true
+	await _walk(way, 60)
+	_check("durante un evento la scia di fiori non spunta", spots.is_empty())
+	await _put(stand)
+	await _full(way)
+	trail._way = way
+	trail._busy = false
+	await _walk(way, 70)
+	_check("al galoppo spunta una fila di fiori", spots.size() >= 3 and spots.size() <= _config.trail_most, "%d fiori" % spots.size())
+	if spots.is_empty():
+		return
+	var ends: float = INF
+	for spot: Vector2 in trail._spots:
+		ends = minf(ends, spots[-1].distance_to(spot))
+	_check("che comincia davanti e finisce a un'attività", spots[0].distance_to(_at()) < 30.0 and absf(ends - _config.trail_stop) < 1.5, "a %.1f" % ends)
+	var gap: float = 0.0
+	for n: int in range(1, spots.size()):
+		gap = maxf(gap, spots[n].distance_to(spots[n - 1]))
+	_check("un fiore dopo l'altro, senza buchi", gap < 14.0, "%.1f" % gap)
+	_check("la prossima non arriva subito", trail._wait > 30.0, "%.0f" % trail._wait)
+	Input.action_release(&"move_up")
+
+
+# --- Il giorno che passa (D11) ------------------------------------------------------------------
+
+# Porta l'orologio lì e aspetta che la luce lo segua.
+func _clock_to(seconds: float) -> void:
+	_run_system._elapsed = seconds
+	_run_system._last_whole_second = -1
+	await _frames(3)
+
+
+func _day_checks() -> void:
+	_disarm()
+	var iron: ZonesHourData = _config.hours[0]
+	var rust: ZonesHourData = _config.hours[1]
+	var night: ZonesHourData = _config.hours[2]
+	var grass: Callable = func() -> Color: return _moor.ground_material.get_shader_parameter(&"grass_high")
+	var rim: Callable = func() -> float: return _horde._material.get_shader_parameter(&"rim_width")
+	var usual: float = _horde.corruption.styles[_horde.corruption.chosen_style].rim_width
+	_check("si parte col Ferro, e pioviggina", _day.shown() == iron and grass.call() == iron.grass_high and _storm_view._rain.visible and rim.call() == usual)
+	_check("tre ore: 0:00, 10:00 e 15:00", _config.hours.map(func(hour: ZonesHourData) -> float: return hour.from) == [0.0, 600.0, 900.0])
+	await _clock_to(598.0)
+	_check("a 9:58 è ancora Ferro", _day.shown() == iron)
+	await _clock_to(615.0)
+	_check("a 10:15 è a metà strada", grass.call().is_equal_approx(iron.grass_high.lerp(rust.grass_high, 0.5)) or absf(grass.call().r - iron.grass_high.lerp(rust.grass_high, 0.5).r) < 0.02, str(grass.call()))
+	# Piano piano: da un decimo di secondo all'altro nessuno se ne accorge.
+	var jump: float = 0.0
+	for k: int in 300:
+		var a: ZonesHourData = _day.look_at(600.0 + k * 0.1)
+		var b: ZonesHourData = _day.look_at(600.1 + k * 0.1)
+		jump = maxf(jump, maxf(absf(a.leaf_high.r - b.leaf_high.r), maxf(absf(a.grass_high.g - b.grass_high.g), absf(a.fog.b - b.fog.b))))
+	_check("il cambio non fa scatti", jump * 255.0 < 1.0, "%.2f su 255" % (jump * 255.0))
+	await _clock_to(700.0)
+	_check("poi è Ruggine: terra, piante, rocce, cielo e foschia", _day.shown() == rust and grass.call() == rust.grass_high and _moor.plant_material.get_shader_parameter(&"leaf_high") == rust.leaf_high
+			and _moor.stone_material.get_shader_parameter(&"day_tint") == rust.tint_light() and _moor.sky.background_color == rust.fog
+			and ($Main/ZonesErrandView as ZonesErrandView).body_material.get_shader_parameter(&"fog_color") == rust.fog and _obstacle_view.body_material.get_shader_parameter(&"fog_color") == rust.fog)
+	_check("non pioviggina più", not _storm_view._rain.visible)
+	await _clock_to(950.0)
+	_check("dalle 15:30 è Notte, e l'orda ha il bordo più largo", _day.shown() == night and rim.call() > usual * 1.2)
+	_run_system.on_clock_held(true)
+	var stopped: float = _run_system._elapsed
+	await _frames(150)
+	_check("se l'orologio è fermo (il gigante) la luce non va avanti", _day._time <= stopped + 1.0, "%.1f, orologio a %.1f" % [_day._time, stopped])
+	_run_system.on_clock_held(false)
+	# La Luna rossa.
+	await _clock_to(950.0)
+	_day.on_moon_changed(true)
+	await _frames(100)
+	_check("con la Luna rossa la terra ha la sua luce", _day.shown() == _config.moon_look and grass.call().r > night.grass_high.r * 1.5)
+	_day.on_moon_changed(false)
+	await _frames(100)
+	_check("e poi torna la notte", _day.shown() == night)
+	# Il tasto per provare: l'ora dopo, senza toccare l'orologio e senza chiamare eventi.
+	await _clock_to(5.0)
+	_check("all'inizio di un'altra partita si torna al Ferro", _day.shown() == iron and grass.call() == iron.grass_high)
+	var press: InputEventKey = InputEventKey.new()
+	press.physical_keycode = KEY_F10
+	press.shift_pressed = true
+	press.pressed = true
+	# Il cambio qui dura un secondo: quello vero è controllato sopra.
+	var seconds: float = _day.config.hour_seconds
+	_day.config.hour_seconds = 1.0
+	Input.parse_input_event(press)
+	await _frames(130)
+	_check("Maiusc+F10: arriva l'ora dopo, e l'orologio resta suo", _day.shown() == rust and _run_system._elapsed < 60.0 and not _events._hurried, "%.0f" % _run_system._elapsed)
+	_day.config.hour_seconds = seconds
+
+
+# --- I passaggi "Vai tu!" (D9) ------------------------------------------------------------------
+
+# Il passaggio numero n della partita, con dentro quel premio e senza guardie addosso.
+func _passage(n: int, gift: ZonesErrandData.Gift) -> int:
+	var found: int = -1
+	for k: int in _config.errands.size():
+		if _config.errands[k].passage != null:
+			found += 1
+			if found == n:
+				_config.errands[k].hidden = gift
+				return k
+	return -1
+
+
+func _passages_checks() -> void:
+	_disarm()
+	_passage_draw_checks()
+	var told: PackedStringArray = PackedStringArray()
+	_passages.told.connect(func(what: String, _more: String, _color: Color) -> void: told.append(what))
+	var rooms: Array[int] = [0]
+	_reserve.room_changed.connect(func(room: int, _count: int) -> void: rooms[0] = room)
+	_reserve._announce()
+	var room: int = rooms[0]
+	# Il secondo diventa un cunicolo: ci passano tutti e tre (stadio 1).
+	var hole: int = _passage(1, ZonesErrandData.Gift.CARD)
+	_config.errands[hole].passage = _config.passage_kinds[ZonesPassageData.Kind.TUNNEL]
+	_config.errands[hole].display_name = "Cunicolo"
+	var rock: int = _passage(0, ZonesErrandData.Gift.CURE)
+	await _put(_config.errands[hole].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	_check("vicino si legge chi va e quanto costa", _passage_hud.prompt_line() == "Vai tu, %s! (15 secondi fuori dal campo)" % _passages._name_of(0) and _passage_hud.more_line() == "Cunicolo: una carta a scelta", _passage_hud.more_line())
+	_config.errands[hole].is_double = true
+	# Una copia: qui si finge che uno sia cresciuto, senza farlo crescere davvero.
+	_passages._stages = _passages._stages.duplicate()
+	await _key(KEY_E)
+	_check("con E parte: in campo restano in due", _passages.away() == 0 and _reserve._field == PackedInt32Array([1, 2]), str(_reserve._field))
+	await _frames(5)
+	_check("lui non si vede più nella squadra, si vede correre", not _squad._views[0].visible and _squad._views[1].visible and _passage_view._hero.visible, "")
+	_check("il suo posto non è libero per un patto", rooms[0] == room, "%d e %d" % [rooms[0], room])
+	_check("se si va dal boss c'è anche lui", _gate.snapshot().fighters.size() == 3, "%d" % _gate.snapshot().fighters.size())
+	await _frames(80)
+	_check("arrivato, sparisce; si legge fra quanto torna", not _passage_view._hero.visible and _passage_hud.back_line().contains("torna fra"), _passage_hud.back_line())
+	_check("lì intanto non c'è altro da fare", _passage_hud.prompt_line().is_empty(), _passage_hud.prompt_line())
+	await _key(KEY_E)
+	_check("un altro intanto non ci va", _passages.away() == 0 and not _passages.can_send(hole), "")
+	var progression: ProgressionSystem = $Main/ProgressionSystem
+	var level: int = progression.level
+	var grown: Array[int] = [0]
+	_errands.levels_shared.connect(func(amount: int) -> void: grown[0] += amount)
+	await _until(func() -> bool: return _passages.away() < 0)
+	_check("dopo 15 secondi torna al suo posto", _reserve._field == PackedInt32Array([0, 1, 2]) and _squad._views[0].visible, str(_reserve._field))
+	_check("il passaggio è finito, e nel quarto infestato dà anche un livello", _errands.is_done(hole) and grown[0] == _config.infested_levels, "%d" % grown[0])
+	await _until(func() -> bool: return progression._choosing)
+	_check("si sceglie una carta senza salire di livello", progression._choosing and progression.level == level, "livello %d" % progression.level)
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+	_check("scelta una, si torna a giocare", not progression._choosing and progression._pending_levels == 0 and progression._gifted == 0, "")
+	# Il masso: qui nessuno è grosso.
+	await _put(_config.errands[rock].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	_check("se nessuno ci riesce lo dice", _passage_hud.prompt_line() == "Nessuno dei tuoi ci riesce" and not _passages.can_send(rock), _passage_hud.prompt_line())
+	await _key(KEY_E)
+	_check("e E non fa niente", _passages.away() < 0, "")
+	_passages._stages[1] = 2
+	await _frames(20)
+	told.clear()
+	_tamer.on_heal_requested(1.0)
+	await _key(KEY_E)
+	_check("tutti sani: la cura si tiene per dopo", _passages.away() < 0 and told.has("State già tutti bene"), str(told))
+	await _comes_back_checks(rock, told)
+	await _boulder_checks(rock)
+	await _reserve_goes_checks(hole)
+	await _forgotten_checks()
+	# Il boss chiama mentre uno è via.
+	_errands._tasks[hole].is_done = false
+	_passages._done[hole] = 0
+	await _put(_config.errands[hole].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	await _key(KEY_E)
+	var gone: int = _passages.away()
+	_passages.on_boss_requested(0.0)
+	_check("chiamato il boss, chi è via torna subito", gone >= 0 and _passages.away() < 0 and (_reserve._field.has(gone) or _reserve._reserve.has(gone)), "partito %d, sceglie %s, a %.1f" % [gone, _passages._choosing, _at().distance_to(_config.errands[hole].at)])
+
+
+func _passage_draw_checks() -> void:
+	var wrong: int = 0
+	var shut: int = 0
+	var bad_ways: int = 0
+	var seen: Dictionary[int, int] = {}
+	_draw.only_passage = -1
+	for n: int in 100:
+		var drawn: ZonesConfig = _draw.draw("PAS%03d" % n, _squad.monsters)
+		var two: Array = drawn.errands.filter(func(errand: ZonesErrandData) -> bool: return errand.passage != null)
+		wrong += 0 if two.size() == 2 and two[0].passage != two[1].passage and two[0].hidden != two[1].hidden else 1
+		shut += 0 if two.any(func(errand: ZonesErrandData) -> bool: return _squad.monsters.any(func(one: MonsterData) -> bool: return errand.passage.fits(one, 0))) else 1
+		for errand: ZonesErrandData in two:
+			seen[errand.passage.kind] = seen.get(errand.passage.kind, 0) + 1
+			if errand.passage.kind == ZonesPassageData.Kind.BOULDER:
+				var end: Vector2 = errand.at + _passages._downhill(errand.at) * _config.boulder_far
+				bad_ways += 0 if maxf(absf(end.x), absf(end.y)) < 240.0 and _passages._is_clear(errand.at, end) else 1
+	_check("in cento partite sempre due passaggi, diversi, con dentro cose diverse", wrong == 0 and seen.size() == 3, str(seen))
+	_check("e uno la squadra di partenza lo sa fare", shut == 0, "%d no" % shut)
+	_check("il masso non finisce mai in un luogo, nella tana o fuori", bad_ways == 0, "%d" % bad_ways)
+	var roster: RosterData = load("res://data/config/roster.tres")
+	var able: Array = []
+	for passage: ZonesPassageData in _config.passage_kinds:
+		var who: PackedStringArray = PackedStringArray()
+		for one: MonsterData in roster.monsters:
+			for stage: int in 3:
+				if passage.fits(one, stage):
+					who.append("%s%d" % [one.resource_path.get_file().left(4), stage + 1])
+		able.append(who)
+	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == 10 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
+	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == 10 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
+	_check("sporgenza: colibrì, e la medusa dallo stadio 2", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3"]) , str(able[2]))
+
+
+# Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.
+func _comes_back_checks(rock: int, told: PackedStringArray) -> void:
+	var ends: Array[int] = [0]
+	_health.all_knocked_out.connect(func() -> void: ends[0] += 1)
+	_tamer.take_damage(5.0)
+	await _frames(3)
+	await _key(KEY_E)
+	_check("col domatore ferito parte", _passages.away() == 1, "%d" % _passages.away())
+	for monster: int in [0, 2]:
+		_health.on_monster_struck(monster, 100000.0, null, true)
+	await _frames(3)
+	_check("caduti gli altri torna di corsa, e la partita va avanti", _passages.away() < 0 and _reserve._field == PackedInt32Array([0, 1, 2]) and ends[0] == 0 and Array(told).any(func(line: String) -> bool: return line.contains("torna di corsa")), str(told))
+	_check("il premio resta lì", not _errands.is_done(rock) and _tamer.hp < _tamer.data.max_hp, "")
+	await _frames(20)
+	_check("e l'ultimo in piedi non si può mandare", _passage_hud.prompt_line().contains("è l'ultimo in campo") and not _passages.can_send(rock), _passage_hud.prompt_line())
+	_health.on_squad_healed()
+	await _frames(5)
+
+
+func _boulder_checks(rock: int) -> void:
+	var errand: ZonesErrandData = _config.errands[rock]
+	var way: Vector2 = _passages.way_of(rock)
+	await _put(errand.at - way * 3.0)
+	_tamer.take_damage(5.0)
+	await _frames(30)
+	var march: ZonesWar.March = _war.guard_of(rock)
+	_check("sotto al masso c'è un gruppo di nemici", _guards(rock) == errand.field and march.center.distance_to(errand.at + way * _config.boulder_guards_at) < 0.1, "%d" % _guards(rock))
+	var hit: Array[int] = [0]
+	_horde.place_hit.connect(func(count: int) -> void: hit[0] += count)
+	var healed: Array[int] = [0]
+	_passages.tamer_healed.connect(func(_share: float) -> void: healed[0] += 1)
+	var spots: PackedVector2Array = PackedVector2Array()
+	_passages.boulder_moved.connect(func(_errand_index: int, at: Vector2, _rolling: bool) -> void: spots.append(at))
+	await _key(KEY_E)
+	_check("lo spinge il più grosso", _passages.away() == 1, "")
+	await _until(func() -> bool: return _passages._fallen.has(rock) and _passages._rolling < 0)
+	_check("il masso rotola a valle e li travolge", hit[0] > errand.field / 3 and not spots.is_empty() and spots[-1].distance_to(errand.at + way * _config.boulder_far) < 0.1, "%d colpiti" % hit[0])
+	await _until(func() -> bool: return _passages.away() < 0)
+	await _frames(5)
+	_check("poi torna, e cura tutti", healed[0] == 1 and _tamer.hp == _tamer.data.max_hp and _errands.is_done(rock), "")
+
+
+# Con qualcuno adatto in riserva va lui, e in campo non cambia niente.
+func _reserve_goes_checks(hole: int) -> void:
+	_passages._stages[1] = 0
+	await _key(KEY_F8)
+	await _frames(30)
+	var spare: int = _reserve._reserve[0]
+	_passages._stages[spare] = 0
+	_errands._tasks[hole].is_done = false
+	_passages._done[hole] = 0
+	_config.errands[hole].is_double = false
+	await _put(_config.errands[hole].at + Vector2(0.0, 3.0))
+	await _frames(20)
+	_check("chi è in riserva va per primo", _passage_hud.prompt_line().contains("(dalla riserva)") and _passages.helper_for(hole) == spare, _passage_hud.prompt_line())
+	await _key(KEY_E)
+	_check("in campo restano in tre", _passages.away() == spare and _reserve._field == PackedInt32Array([0, 1, 2]) and not _reserve._reserve.has(spare), "")
+	_reserve.on_swap_requested(0, spare)
+	await _frames(3)
+	_check("chi è via non si può scambiare", _reserve._field == PackedInt32Array([0, 1, 2]), str(_reserve._field))
+	for monster: int in 3:
+		if monster < 2:
+			_health._knock_out(monster)
+	_check("dalla riserva non torna di corsa", _passages.away() == spare, "")
+	_health.on_squad_healed()
+	await _until(func() -> bool: return _passages.away() < 0)
+	_check("e torna in riserva", _reserve._reserve.has(spare), str(_reserve._reserve))
+	await _until(func() -> bool: return ($Main/ProgressionSystem as ProgressionSystem)._choosing)
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+
+
+func _forgotten_checks() -> void:
+	var cards: Array[int] = [0]
+	_passages.card_gifted.connect(func() -> void: cards[0] += 1)
+	for monster: int in _moves._refused.size():
+		_moves._refused[monster].clear()
+		_moves._left_behind[monster].clear()
+	_passages._give_move()
+	_check("se nessuno ha scordato mosse, c'è una carta", cards[0] == 1 and _screen.page() == ZonesPrizeScreen.Page.CLOSED, "%d" % cards[0])
+	await _frames(60)
+	await _key(KEY_1)
+	await _frames(60)
+	var move: TechniqueData = _squad.monsters[0].level_move_entries()[-1].move
+	_moves._refused[0].append(move)
+	_passages._give_move()
+	await _frames(40)
+	_check("se no si apre la scelta di chi la riprende", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.can_pick(0) and not _screen.can_pick(1), "")
+	var learned: Array = []
+	_moves.move_learned.connect(func(monster: int, one: TechniqueData, _old: TechniqueData) -> void: learned.append([monster, one]))
+	await _key(KEY_1)
+	await _frames(40)
+	await _key(KEY_1)
+	await _frames(10)
+	_check("e quella mossa si impara, o si chiede quale lascia", learned.has([0, move]) or not _moves._current.is_empty(), "%s" % [learned])
+	if not _moves._current.is_empty():
+		_moves.on_refuse_chosen()
+		await _frames(10)
+	_moves._refused[0].append(move)
+	_moves._moves[0].erase(move)
+	cards[0] = 0
+	_passages._give_move()
+	await _frames(40)
+	await _key(KEY_ESCAPE)
+	await _frames(20)
+	_check("con Esc si prende una carta al suo posto", cards[0] == 1 and _screen.page() == ZonesPrizeScreen.Page.CLOSED, "%d" % cards[0])
+	await _frames(60)
+	# La carta è a caso, e qualcuna chiede ancora qualcosa: si sceglie finché non è chiuso tutto.
+	for k: int in 6:
+		if _passages._choosing:
+			await _key(KEY_1)
+			await _frames(60)
+
+
+# Foto 90-92: un tipo per una (cunicolo, masso, sporgenza): da vicino, e mentre succede.
+func _passage_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	var k: int = _passage(0, ZonesErrandData.Gift.CARD)
+	var errand: ZonesErrandData = _config.errands[k]
+	var called: String = ["cunicolo", "masso", "sporgenza"][_part - 90]
+	var way: Vector2 = _passages.way_of(k) if _part == 91 else Vector2.UP
+	await _put(errand.at - way * 4.6)
+	_look(way.rotated(1.0) if _part != 91 else way.rotated(0.75))
+	_passages._stages = _passages._stages.duplicate()
+	_passages._stages[1] = 2 if _part == 91 else 1
+	_config.errands[k].notice = 1.0
+	await _frames(50)
+	await _still("passaggio_%s_1" % called)
+	await _key(KEY_E)
+	await _frames(18)
+	await _still("passaggio_%s_2" % called)
+	if _part == 91:
+		await _until(func() -> bool: return _passages._rolled > 14.0)
+		await _still("passaggio_masso_3")
+		await _until(func() -> bool: return _passages._rolling < 0)
+		await _still("passaggio_masso_4")
+	else:
+		await _frames(60)
+		await _still("passaggio_%s_3" % called)
+	if _part == 90:
+		await _key(KEY_M)
+		await _still("passaggio_mappa")
 
 
 # --- Il quarto che cambia (D7) ------------------------------------------------------------------
@@ -4637,7 +5631,8 @@ func _quarter_infested_checks() -> void:
 		var errand: ZonesErrandData = _config.errands[k]
 		doubled += 1 if errand.is_double else 0
 		wrong += 0 if errand.is_double == quarter.has(errand.at) else 1
-		wrong += 0 if errand.guards == _config.errand_kinds[errand.kind].guards * (2 if errand.is_double else 1) else 1
+		var usual: int = _config.errand_kinds[errand.kind].guards if errand.passage == null else errand.passage.guards
+		wrong += 0 if errand.guards == usual * (2 if errand.is_double else 1) else 1
 	_check("le attività lì dentro valgono doppio, con il doppio delle guardie", wrong == 0 and doubled > 0, "%d doppie" % doubled)
 	# In cento partite ce n'è sempre almeno una.
 	_draw.only_area = -1
@@ -4793,6 +5788,21 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 100:
+		await _road_shots()
+		return
+	if _part >= 97:
+		await _hour_shots()
+		return
+	if _part >= 93:
+		await _blow_shots()
+		return
+	if _part >= 90:
+		await _passage_shots()
+		return
+	if _part >= 84:
+		await _obstacle_shots()
+		return
 	if _part >= 80:
 		await _quarter_shots()
 		return
@@ -5156,6 +6166,148 @@ func _giant_shots() -> void:
 		await _shot("gigante_9_cade")
 		await _frames(100)
 		await _shot("gigante_10_caduto")
+
+
+# 93 la spazzata, 94 la mossa della linea, 95 la rabbia, 96 sbuca alle 20:00.
+# Le tre ore del giorno: un gruppo di nemici in campo aperto, la roccaforte nemica, e liberata.
+# 100 la strada verde e chi corre accanto, 101 la stessa sulla mappa grande, 102 la scia di fiori,
+# 103-108 le andature che si vedono.
+func _road_shots() -> void:
+	_disarm()
+	if _part == 102:
+		await _flower_shots()
+		return
+	if _part >= 103:
+		await _gait_shots(["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lemure", "tartaruga_cyborg", "tasso_occhi"][_part - 103])
+		return
+	_war._free(0)
+	_war._free(1)
+	await _frames(3)
+	var road: Vector4 = ($Main/ZonesRoads as ZonesRoads).roads()[0]
+	var from: Vector2 = Vector2(road.x, road.y)
+	var way: Vector2 = from.direction_to(Vector2(road.z, road.w))
+	await _put(from.lerp(Vector2(road.z, road.w), 0.3))
+	await _frames(90)
+	_look(way)
+	await _still("strada_1_verde_a_meta")
+	await _frames(200)
+	if _part == 101:
+		await _key(KEY_M)
+		await _frames(5)
+		await _still("strada_4_mappa")
+		return
+	await _mount(KEY_1)
+	await _walk(way, 100)
+	await _walk(way, 1)
+	await _still("strada_2_creature")
+	await _walk(way, 45)
+	await _still("strada_3_creature")
+
+
+func _flower_shots() -> void:
+	var trail: ZonesTrail = $Main/ZonesTrail
+	for k: int in trail._spots.size():
+		for n: int in 16:
+			var side: Vector2 = Vector2.from_angle(n * TAU / 16.0)
+			var at: Vector2 = trail._spots[k] - side * 55.0
+			if _config.errands[k].passage == null and maxf(absf(at.x), absf(at.y)) < 220.0 and not trail.flowers(at, side, trail._spots[k]).is_empty():
+				await _put(at)
+				await _mount(KEY_1)
+				trail._wait = 0.0
+				await _full(side.rotated(0.5))
+				await _walk(side.rotated(0.5), 62)
+				_look(side)
+				await _still("fiori_1")
+				await _walk(side, 40)
+				await _still("fiori_2")
+				return
+
+
+func _gait_shots(line: String) -> void:
+	await _put(Vector2(60.0, 60.0))
+	await _ride_as(line, false)
+	await _still("andatura_%s_1" % line)
+	await _full(Vector2.LEFT)
+	_horde.on_band_wanted(70, _at() + Vector2(-13.0, 0.0), _crowd(70, 8.0), null, 0.0, 0.0)
+	if line == "tartaruga_cyborg":
+		_horde._elite_at(_config.guardians[0], _at() + Vector2(-9.0, 0.0), 1.0)
+	for n: int in 3:
+		await _walk(Vector2.LEFT, 24)
+		await _still("andatura_%s_%d" % [line, n + 2])
+
+
+func _hour_shots() -> void:
+	_disarm()
+	var hour: int = _part - 97
+	_day._ahead = _config.hours[hour].from + _config.hour_seconds if hour > 0 else 0.0
+	var spot: Vector2 = _config.start.lerp(_config.strongholds[0].center, 0.45)
+	await _put(spot)
+	_look(Vector2.UP)
+	_horde.on_band_wanted(75, spot + Vector2(0.0, -9.0), _crowd(40, 7.0), null, 0.0, 0.0)
+	_horde.on_band_ordered(75, false)
+	await _frames(60)
+	await _still("ora_%d_campo" % hour)
+	var place: StrongholdData = _config.strongholds[0]
+	await _put(place.center + place.rim((spot - place.center).angle()) * 0.8)
+	_look(_at().direction_to(place.center))
+	await _frames(80)
+	await _still("ora_%d_nemica" % hour)
+	_moor._freeing[0] = 1
+	_moor._reach[0] = ZonesMoor.WAVE_END - 1.0
+	_horde.on_band_ordered(0, false)
+	await _put(place.center + Vector2(0.0, 6.0))
+	await _frames(80)
+	await _still("ora_%d_libera" % hour)
+
+
+func _blow_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	if _part == 96:
+		await _put(Vector2(60.0, 60.0))
+		_look(Vector2.UP)
+		_run_system._elapsed = 1199.95
+		await _frames(70)
+		await _still("gigante_20_trema")
+		await _put(_giant._home + Vector2(0.0, _config.giant_rise_radius + 3.0))
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WAKING)
+		await _frames(8)
+		await _still("gigante_21_esce")
+		await _frames(100)
+		await _still("gigante_22_uscito")
+		return
+	_lair._open_up()
+	_lair.on_entered()
+	await _put(_config.lair + Vector2(0.0, 11.0))
+	_look(Vector2.UP)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	await _frames(60)
+	if _part == 95:
+		_giant._begin(ZonesGiant.Phase.STUCK, 0.05)
+		_giant.hits = ceili(_config.giant_stagger * _config.giant_rage_at)
+		_giant.stagger_changed.emit(_giant.hits, _config.giant_stagger)
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.RAGING)
+		await _frames(55)
+		await _still("gigante_17_rabbia")
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _dodge_giant()
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _frames(40)
+		await _still("gigante_18_secondo")
+		return
+	var called: String = "gigante_11_spazzata" if _part == 93 else "gigante_14_linea"
+	await _next_blow(ZonesGiant.Blow.SWEEP if _part == 93 else ZonesGiant.Blow.LINE)
+	await _until(func() -> bool: return _giant._left < _giant._length * 0.4)
+	await _still(called + "_avviso")
+	var spot: Vector2 = _giant.spot()
+	await _put(spot + Vector2(0.0, 3.0) if _part == 93 else spot + Vector2(-6.0, 8.0))
+	await _until(func() -> bool: return _giant._left < _giant._length * 0.06)
+	await _still(called + "_passa")
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.STUCK)
+	await _frames(5)
+	await _still(called + "_colpo")
+	await _frames(50)
+	await _still(called + "_aperta")
 
 
 func _crowd(count: int, wide: float) -> PackedVector2Array:

@@ -71,9 +71,11 @@ void fragment() {
 	vec3 low = mix(leaf_low, free_low, f.x);
 	vec3 high = mix(leaf_high, free_high, f.x);
 	vec3 leaf = mix(low, high, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint);
+	// Solo le piante sparse hanno i colori dell'ora: canne e alberi hanno i loro.
+	if (scattered < 0.5) { leaf *= mix(day_tint, vec3(1.0), f.x); }
 	vec2 g = changed(feet) * (1.0 - f.x);
-	leaf = mix(leaf, mix(quarter_leaf_low, quarter_leaf_high, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint), other);
-	leaf = mix(leaf, mix(arena_dark, arena_light * 1.15, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint), g.x * 0.9);
+	leaf = mix(leaf, mix(quarter_leaf_low, quarter_leaf_high, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint) * day_tint, other);
+	leaf = mix(leaf, mix(arena_dark, arena_light * 1.15, clamp((s.r - 0.4) / 0.6, 0.0, 1.0)) * (0.85 + 0.3 * tint) * day_tint, g.x * 0.9);
 	vec3 bud = mix(flower, free_flower, f.x) * (0.45 + 0.6 * s.r);
 	bud = mix(bud, quarter_glow * (0.45 + 0.6 * s.r) * (quarter_kind == 2 ? 0.6 : 1.0), other);
 	bud = mix(bud, arena_glow * (0.4 + 0.6 * s.r), g.x);

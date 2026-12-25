@@ -47,7 +47,7 @@ TRICKS = {
     "nest": (3, "Ogni 30 secondi passa la madre: la sua ombra spazza via tutti", "0.6, 0.85, 1", [(0.0, 0.0)], [6.0],
              dict(every=30.0, warning=2.5, speed=15.0, enemy_damage=30.0, tamer_damage=8.0, lift=1.4, shove=4.0, toll=15, warning_sound="duel_roar", strike_sound="technique_air")),
 }
-# Dove può stare l'ostacolo di ogni luogo: i Rovi fra i nemici, la Rupe verso il bordo; tutti
+# Dove può stare l'ostacolo di ogni luogo: Rovi e Palude fra i nemici, Rupe e Occhio verso il bordo; tutti
 # e due lontani da premio, cosa speciale e punti da cui arriva l'orda.
 OBSTACLE_SPOTS = {
     "stones": around((200.0, 9.5), (285.0, 22.5)), "oak": around((60.0, 17.0), (320.0, 22.5)), "springs": around((328.6, 15.0), (328.6, 22.5)),
@@ -63,10 +63,20 @@ GROUNDS = {  # nome, cosa fa, Pattern, numeri (ZonesGroundData), terra scura, te
                "0.24, 0.2, 0.16", "0.5, 0.42, 0.31", "0.75, 0.55, 0.25", ("0.2, 0.17, 0.15", "0.42, 0.36, 0.28", "0.68, 0.6, 0.46"), 0.0, 1.0),
     "shards": ("Campo di schegge", "Chi corre si taglia", 3, dict(sting=0.5, stings_runners_only="true"),
                "0.17, 0.19, 0.22", "0.36, 0.4, 0.45", "0.88, 0.95, 1", ("0.16, 0.18, 0.22", "0.42, 0.46, 0.53", "0.85, 0.9, 0.97"), 0.15, 1.0),
+    "clearwater": ("Acqua pulita", "Ai corrotti fa male", 4, dict(sting=0.4),
+                   "0.07, 0.24, 0.31", "0.16, 0.44, 0.5", "0.72, 0.96, 1", ("0.1, 0.25, 0.3", "0.3, 0.55, 0.58", "0.56, 0.8, 0.8"), 0.0, 0.55),
+    "windswept": ("Aria pulita", "I nemici picchiano più piano, e si vede più lontano", 5, dict(weaken=0.35, view=1.18),
+                  "0.23, 0.31, 0.24", "0.47, 0.57, 0.42", "0.86, 0.98, 0.95", ("0.17, 0.24, 0.2", "0.38, 0.47, 0.37", "0.7, 0.78, 0.62"), 0.0, 0.5),
+    "charged": ("Campo carico", "Ogni 5 secondi una scossa corre sul campo", 6, dict(shock_every=5.0, shock_speed=15.0, shock_damage=2.0, shock_stun=0.5),
+                "0.13, 0.12, 0.19", "0.27, 0.26, 0.34", "1, 0.9, 0.35", ("0.12, 0.11, 0.17", "0.3, 0.28, 0.36", "0.72, 0.7, 0.62"), 1.0, 1.0),
+    "gazed": ("Sguardo voltato", "Chi finisce nello sguardo perde le forze", 7, dict(gaze_width=0.3, gaze_swing=1.3, gaze_seconds=9.0, slow=0.5, weaken=0.5, sting=1.5, lasts=1.5),
+              "0.17, 0.09, 0.17", "0.34, 0.2, 0.32", "1, 0.55, 0.85", ("0.15, 0.09, 0.15", "0.35, 0.22, 0.34", "0.7, 0.48, 0.64"), 0.9, 1.0),
 }
 OBSTACLES = [  # file, ZonesObstacleData.Kind, nome, con l'articolo, quando cade, elementi, terreni, colore, larghezza
     ("brambles", 0, "Rovi corrotti", "i Rovi", ("I Rovi bruciano!", "I Rovi sono guariti!"), ("fire", "nature"), ("embers", "thorns"), "0.8, 0.42, 0.72", 2.8),
     ("cliff", 1, "Rupe pericolante", "la Rupe", ("La Rupe è crollata!", "La Rupe è in schegge!"), ("earth", "metal"), ("rubble", "shards"), "0.72, 0.62, 0.78", 3.0),
+    ("marsh", 2, "Palude di miasmi", "la Palude", ("La Palude è lavata!", "I miasmi sono spazzati!"), ("water", "air"), ("clearwater", "windswept"), "0.7, 0.8, 0.3", 3.0),
+    ("eye", 3, "Pietra con l'occhio", "l'Occhio", ("L'Occhio si sovraccarica!", "L'Occhio cambia padrone!"), ("lightning", "corruption"), ("charged", "gazed"), "0.95, 0.3, 0.32", 2.6),
 ]
 STARTS = [(0.0, -75.0), (82.0, 18.0), (0.0, 86.0), (-78.0, 22.0)]
 LAIRS = [(0.0, -179.0), (-189.0, -184.0), (189.0, -184.0)]
@@ -270,7 +280,34 @@ ERRANDS = [  # file, ZonesErrandData.Kind, nome, colore, cosa fare, cosa dà, ch
     ("elite", 1, "Élite vagante", "1, 0.42, 0.34", "Buttalo a terra", "Il patto con lui", "Un élite vaga", 3, 30, 30, 5.0, 15.0),
     ("vein", 2, "Vena della tana", "0.95, 0.3, 0.6", "Spaccala con le mosse", "Il boss perde un'arma", "Una vena della tana batte", 2, 100, 60, 10.0, 17.0),
     ("stone", 3, "Pietra dormiente", "0.7, 0.85, 1", "Svegliala con una mossa di un altro elemento", "Una reazione enorme", "Una pietra dormiente brilla", 4, 40, 40, 7.5, 15.0),
+    ("passage", 4, "Vai tu!", "0.72, 0.95, 0.62", "Mandaci un mostro adatto", "Una cura, una carta o una mossa", "C'è un passaggio", 2, 0, 0, 4.5, 11.0),
 ]
+PASSAGES = [  # file, ZonesPassageData.Kind, nome, colore, chi ci riesce, in due parole, chiamata, stadi (da, a), vola, sempre, nemici
+    ("tunnel", 0, "Cunicolo", "0.95, 0.75, 0.5", "Ci passa chi è piccolo: stadio 1, o la linea della talpa", "Piccoli", "C'è un cunicolo", 0, 0, False, "talpa_geode", 0),
+    ("boulder", 1, "Masso in bilico", "0.8, 0.85, 0.95", "Lo spinge chi è grosso: stadio 3, o la linea della tartaruga", "Grossi", "C'è un masso in bilico", 2, 2, False, "tartaruga_cyborg", 40),
+    ("ledge", 2, "Sporgenza", "0.65, 0.95, 0.95", "Ci arriva chi vola o galleggia: colibrì, medusa cresciuta", "Chi vola", "C'è una sporgenza", 0, 2, True, "", 0),
+]
+for name, kind, label, color, who, short, call, first, last, wings, always, guards in PASSAGES:
+    line = f'[ext_resource type="Resource" path="res://data/monsters/{always}.tres" id="m"]\n' if always else ""
+    open(f"data/zones_spike/passage_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesPassageData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
+{line}
+[resource]
+script = ExtResource("1")
+kind = {kind}
+display_name = "{label}"
+color = Color({color}, 1)
+who = "{who}"
+short_who = "{short}"
+call = "{call}"
+from_stage = {first}
+to_stage = {last}
+needs_wings = {str(wings).lower()}
+always = Array[ExtResource("2")]([{'ExtResource("m")' if always else ""}])
+guards = {guards}
+""")
 for name, kind, label, color, hint, reward, call, copies, guards, field, spread, notice in ERRANDS:
     open(f"data/zones_spike/errand_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
 
@@ -393,15 +430,80 @@ color = Color({color}, 1)
 hint = "{hint}"
 cost = "{cost}"
 {shades}""")
+# Il giorno che passa (docs/PIANO_BRUGHIERA.md): da che secondo, i colori, le nuvole, la pioggerella e il bordo dell'orda.
+HOURS = [
+    ("iron", "Ferro", 0, dict(fog="1a2226", soil="191f20", grass_low="27332f", grass_high="475348", path_color="4b4d49", leaf_low="2a3a34", leaf_high="8b9474",
+                              flower="565a55", moss="3f5140", free_low="24443a", free_high="4f8056", free_bloom="e3a0c4"), (1, 1, 1), 0.5, 0.25, 1, 0),
+    ("rust", "Ruggine", 600, dict(fog="2c1f1e", soil="2b211d", grass_low="452f22", grass_high="704d2f", path_color="5b4a3a", leaf_low="4a3220", leaf_high="a06a34",
+                                  flower="6b3b2c", moss="6b4a24", free_low="33402a", free_high="6f7a38", free_bloom="d98bb0"), (1.1, 0.97, 0.9), 0.4, 0, 1, 0),
+    ("night", "Notte", 900, dict(fog="1c2a3c", soil="10151f", grass_low="1d2b3f", grass_high="35506b", path_color="3a4252", leaf_low="1a2b40", leaf_high="7d9ab0",
+                                 flower="44506a", moss="263a4a", free_low="17383f", free_high="2f7270", free_bloom="f0b4d8"), (0.8, 0.87, 1.0), 0.42, 0, 1.5, 0.25),
+    # La Luna rossa: non ha un'ora sua, la usa ZonesDay finché dura l'evento.
+    ("moon", "Luna rossa", 900, dict(fog="2a2328", soil="2a232b", grass_low="3d3540", grass_high="6a606b", path_color="5e5560", leaf_low="3a333e", leaf_high="b09fae",
+                                     flower="6b5560", moss="4a444e", free_low="2c3f3e", free_high="5a8078", free_bloom="f0b4d8"), (1.15, 1.0, 1.05), 0.4, 0, 1.3, 0.15),
+]
+for name, label, start, colors, tint, cloud, rain, wide, light in HOURS:
+    shades = "".join(f"{field} = Color({', '.join(str(round(int(tone[k:k + 2], 16) / 255, 4)) for k in (0, 2, 4))}, 1)\n" for field, tone in colors.items())
+    open(f"data/zones_spike/hour_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesHourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "{label}"
+from = {float(start)}
+{shades}tint = Color({", ".join(map(str, tint))}, 1)
+cloud_dark = {cloud}
+rain = {float(rain)}
+rim_wide = {float(wide)}
+rim_light = {float(light)}
+""")
+# Come corre ogni elemento (docs/PIANO_STRADA.md, sezione 4): file dell'elemento, ZonesGaitData.Kind, nome,
+# cosa fa, quante volte, danno, quanto arriva, ogni quanto, quanto dura, il disegno.
+GAITS = [
+    ("fire", 0, "Scia di fiamme", "a slancio pieno lascia fuoco dietro di sé", 1, 5, 1.3, 0.5, 2.5, ""),
+    ("water", 1, "Onda", "chi travolge resta bagnato", 1, 0, 0, 0, 0, ""),
+    ("earth", 2, "Aratro", "travolge largo il doppio", 2, 0, 0, 0, 0, ""),
+    ("nature", 3, "Fiori", "i fiori raccolti danno il doppio di Focus", 2, 0, 0, 0, 0, ""),
+    ("air", 4, "Vento", "arriva a slancio pieno in un secondo", 1, 0, 0, 0, 1, ""),
+    ("lightning", 5, "Scosse", "colpisce chi passa ai lati", 1, 10, 5.5, 0.35, 0, ""),
+    ("metal", 6, "Ariete", "butta a terra anche gli élite", 1, 0, 0, 0, 6, ""),
+    ("corruption", 7, "Uno di loro", "le pattuglie non ti attaccano, finché non ne travolgi", 1, 0, 0, 0, 10, ""),
+]
+for name, kind, label, hint, factor, damage, reach, every, seconds, sheet in GAITS:
+    more = f'\n[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="3"]' if sheet else ""
+    open(f"data/zones_spike/gait_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="ZonesGaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/{name}.tres" id="2"]{more}
+
+[resource]
+script = ExtResource("1")
+kind = {kind}
+element = ExtResource("2")
+display_name = "{label}"
+hint = "{hint}"
+factor = {float(factor)}
+damage = {float(damage)}
+reach = {float(reach)}
+every = {float(every)}
+seconds = {float(seconds)}
+{'sheet = ExtResource("3")' + chr(10) if sheet else ''}""")
 ELEMENTS = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 links = "\n".join(f'[ext_resource type="Resource" path="res://data/zones_spike/{p[0]}.tres" id="p{k}"]' for k, p in enumerate(PLACES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/enemies/{e}_elite.tres" id="g{k}"]' for k, e in enumerate(ELEMENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/prize_{p[0]}.tres" id="r{k}"]' for k, p in enumerate(PRIZES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/errand_{p[0]}.tres" id="e{k}"]' for k, p in enumerate(ERRANDS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/passage_{p[0]}.tres" id="y{k}"]' for k, p in enumerate(PASSAGES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/relic_{r[0]}.tres" id="c{k}"]' for k, r in enumerate(RELICS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/event_{e[0]}.tres" id="v{k}"]' for k, e in enumerate(EVENTS))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/obstacle_{o[0]}.tres" id="o{k}"]' for k, o in enumerate(OBSTACLES))
 links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/quarter_{q[0]}.tres" id="q{k}"]' for k, q in enumerate(QUARTERS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/hour_{h[0]}.tres" id="h{k}"]' for k, h in enumerate(HOURS))
+links += "".join(f'\n[ext_resource type="Resource" path="res://data/zones_spike/gait_{g[0]}.tres" id="a{k}"]' for k, g in enumerate(GAITS))
+gaits = ", ".join(f'ExtResource("a{k}")' for k in range(len(GAITS)))
+hours = ", ".join(f'ExtResource("h{k}")' for k in range(len(HOURS) - 1))
+passages = ", ".join(f'ExtResource("y{k}")' for k in range(len(PASSAGES)))
 quarters = ", ".join(f'ExtResource("q{k}")' for k in range(len(QUARTERS)))
 areas = ", ".join("Rect2(%s)" % ", ".join(map(str, a)) for a in QUARTER_AREAS)
 obstacles = ", ".join(f'ExtResource("o{k}")' for k in range(len(OBSTACLES)))
@@ -423,6 +525,9 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="12"]
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
@@ -441,6 +546,8 @@ prizes = Array[ExtResource("4")]([{prizes}])
 relics = Array[ExtResource("6")]([{relics}])
 errand_kinds = Array[ExtResource("5")]([{errands}])
 errand_spots = {spots(errand_spots())}
+passage_kinds = Array[ExtResource("10")]([{passages}])
+gaits = Array[ExtResource("12")]([{gaits}])
 pack_bite = ExtResource("bite")
 colossus_stomp = ExtResource("stomp")
 event_kinds = Array[ExtResource("7")]([{events}])
@@ -448,5 +555,7 @@ plains = {spots(plains())}
 obstacle_kinds = Array[ExtResource("8")]([{obstacles}])
 quarter_kinds = Array[ExtResource("9")]([{quarters}])
 quarter_areas = Array[Rect2]([{areas}])
+hours = Array[ExtResource("11")]([{hours}])
+moon_look = ExtResource("h{len(HOURS) - 1}")
 """)
 print(rows.count("Vector4"), "colline")

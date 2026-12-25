@@ -5,7 +5,7 @@ extends Resource
 ## I file sono in data/zones_spike/ground_*.tres. Il domatore e la squadra non ci perdono niente.
 
 ## Come è disegnata la terra (vedi moor_ground.gdshader).
-enum Pattern { EMBERS, THORNS, RUBBLE, SHARDS }
+enum Pattern { EMBERS, THORNS, RUBBLE, SHARDS, WATER, WIND, CHARGED, GAZE }
 
 @export var display_name: String = ""
 ## Cosa fa ai nemici, da leggere.
@@ -21,6 +21,27 @@ enum Pattern { EMBERS, THORNS, RUBBLE, SHARDS }
 @export_range(0.0, 1.0) var slow: float = 0.0
 @export var sting: float = 0.0
 @export var stings_runners_only: bool = false
+## Finché ci sta: quanto danno in meno fa (0-1). E per quanto dura ogni rallentamento o
+## debolezza, contando da quando ne esce.
+@export_range(0.0, 1.0) var weaken: float = 0.0
+@export var lasts: float = 0.75
+
+@export_group("Che si muove da solo")
+## La scossa: ogni quanti secondi parte dall'ostacolo (0 = mai), quanto corre, quanto fa a chi
+## la incontra e per quanto lo ferma.
+@export var shock_every: float = 0.0
+@export var shock_speed: float = 15.0
+@export var shock_damage: float = 0.0
+@export var shock_stun: float = 0.0
+## Lo sguardo (0 = non c'è): mezza larghezza e quanto spazia da una parte e dall'altra, in
+## radianti, e in quanti secondi va e torna. Rallentare, indebolire e pungere valgono solo lì.
+@export var gaze_width: float = 0.0
+@export var gaze_swing: float = 1.3
+@export var gaze_seconds: float = 9.0
+
+@export_group("Al domatore")
+## Quanto più da lontano guarda la telecamera finché lui è nell'arena (1 = come sempre).
+@export var view: float = 1.0
 
 @export_group("Colori")
 @export var soil_dark: Color = Color.BLACK

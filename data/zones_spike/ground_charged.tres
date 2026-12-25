@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZonesGroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Campo carico"
+sentence = "Ogni 5 secondi una scossa corre sul campo"
+pattern = 6
+shock_every = 5.0
+shock_speed = 15.0
+shock_damage = 2.0
+shock_stun = 0.5
+soil_dark = Color(0.13, 0.12, 0.19, 1)
+soil_light = Color(0.27, 0.26, 0.34, 1)
+glow = Color(1, 0.9, 0.35, 1)
+part_dark = Color(0.12, 0.11, 0.17, 1)
+part_mid = Color(0.3, 0.28, 0.36, 1)
+part_light = Color(0.72, 0.7, 0.62, 1)
+part_glow = 1.0
+part_size = 1.0

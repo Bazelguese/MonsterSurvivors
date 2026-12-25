@@ -18,6 +18,15 @@ signal momentum_changed(share: float)
 signal trample_requested(center: Vector2, way: Vector2, radius: float, damage: float, source: int)
 ## La carica d'ingresso, nella forma che AttackEffects sa disegnare: un cerchio.
 signal charge_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
+## Come corre il mostro che lo porta (null = a piedi). Per l'orda e la schermata.
+signal gait_changed(gait: ZonesGaitData)
+## Le andature: un pezzo di scia di fiamme, una scossa ai lati, la terra che si alza, il Focus in più
+## di un fiore, e se pattuglie e colonne lo prendono per uno di loro.
+signal trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, sting_seconds: float, seconds: float)
+signal sparks_requested(at: Vector2, way: Vector2, gait: ZonesGaitData, source: int)
+signal dust_raised(at: Vector2, radius: float, color: Color)
+signal focus_doubled(amount: float)
+signal mask_changed(active: bool)
 ## Il tasto non ha funzionato, e perché.
 signal refused(reason: String)
 
@@ -29,6 +38,13 @@ const PLACES: int = 4
 const CHARGE_COLOR: Color = Color(1.0, 0.86, 0.5)
 ## Oltre quale cambio di direzione (coseno) lo slancio si perde.
 const TURN_BACK: float = -0.2
+## La terra che si alza ai lati (PLOW): ogni quanto, quanto è larga, di che colore.
+const DUST_EVERY: float = 0.16
+const DUST_RADIUS: float = 0.75
+const DUST_COLOR: Color = Color(0.72, 0.56, 0.38)
+## Una scia si interrompe se da un pezzo all'altro c'è più di così (quante volte il passo).
+const TRAIL_JUMP: float = 2.0
+const TRAIL_STEP: float = 4.5
 ## Quanto spazio davanti al domatore si guarda per travolgere (unità).
 const REACH_AHEAD: float = 0.9
 
@@ -54,6 +70,13 @@ var _squad: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 # La grande carica: sempre in sella e sempre a slancio pieno.
 var _charging: bool = false
+var _gait: ZonesGaitData
+var _gait_wait: float = 0.0
+var _anchor: Vector2 = Vector2.INF
+# Su una strada libera; quanto manca prima che lo riprendano per uno di loro; se adesso lo è.
+var _free_road: bool = false
+var _known_left: float = 0.0
+var _masked: bool = false
 
 
 func _process(delta: float) -> void:
@@ -73,6 +96,8 @@ func _process(delta: float) -> void:
 		_mount_any()
 	if _mounted >= 0:
 		_ride(moved, sim_delta)
+	_known_left = maxf(_known_left - sim_delta, 0.0)
+	_tell_mask()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -179,6 +204,35 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_stages = stages
 
 
+## Da ZonesRoads: su una strada libera lo slancio è pieno da subito.
+func on_free_road_changed(active: bool) -> void:
+	_free_road = active
+
+
+## Dall'orda: ne ha travolti tanti (chi lo prendeva per uno di loro lo riconosce).
+func on_trampled(_count: int, _center: Vector2) -> void:
+	if _gait != null and _gait.kind == ZonesGaitData.Kind.MASK:
+		_known_left = _gait.seconds
+		_tell_mask()
+
+
+## Dall'orda: è andato addosso a un élite, che è caduto o no. Se resta in piedi si perde lo slancio.
+func on_elite_bumped(fell: bool) -> void:
+	if _mounted >= 0 and not fell and not _charging and _momentum > 0.0:
+		_set_momentum(0.0)
+
+
+## Un fiore raccolto al galoppo.
+func on_flower_collected(amount: float) -> void:
+	if _gallops_like(ZonesGaitData.Kind.BLOOM):
+		focus_doubled.emit(amount * (_gait.factor - 1.0))
+
+
+## Come corre chi lo porta (per le prove).
+func gait() -> ZonesGaitData:
+	return _gait
+
+
 ## Il mostro cavalcato e lo slancio di adesso (per le prove).
 func mounted() -> int:
 	return _mounted
@@ -226,8 +280,14 @@ func _mount_any() -> void:
 func _mount(monster: int) -> void:
 	_mounted = monster
 	_still = 0.0
+	_gait = config.gait_of(_squad[monster].primary_type) if monster < _squad.size() and _squad[monster] != null else null
+	_gait_wait = 0.0
+	_anchor = Vector2.INF
+	_known_left = 0.0
 	mounted_changed.emit(monster)
+	gait_changed.emit(_gait)
 	_set_momentum(0.0)
+	_tell_mask()
 
 
 func dismount() -> void:
@@ -236,7 +296,10 @@ func dismount() -> void:
 		return
 	_mounted = -1
 	_momentum = 0.0
+	_gait = null
 	mounted_changed.emit(-1)
+	gait_changed.emit(null)
+	_tell_mask()
 	momentum_changed.emit(0.0)
 	_tell_pace()
 	camera_pulled.emit(1.0)
@@ -255,9 +318,53 @@ func _ride(moved: Vector2, sim_delta: float) -> void:
 	if not _charging and _way.dot(way) < TURN_BACK:
 		_set_momentum(0.0)
 	_way = way
-	_set_momentum(minf(_momentum + sim_delta / config.momentum_seconds, 1.0))
+	var fill: float = _gait.seconds if _gait != null and _gait.kind == ZonesGaitData.Kind.SWIFT else config.momentum_seconds
+	_set_momentum(1.0 if _free_road else minf(_momentum + sim_delta / fill, 1.0))
 	if _momentum >= config.full_momentum:
-		trample_requested.emit(_tamer + way * REACH_AHEAD, way, config.charge_trample if _charging else config.trample_radius, config.trample_damage, _mounted)
+		_gallop(way, sim_delta)
+		# La grande carica travolge già larghissimo: lì la talpa non raddoppia.
+		var wide: float = config.charge_trample if _charging else config.trample_radius * (_gait.factor if _gallops_like(ZonesGaitData.Kind.PLOW) else 1.0)
+		trample_requested.emit(_tamer + way * REACH_AHEAD, way, wide, config.trample_damage, _mounted)
+	else:
+		_anchor = Vector2.INF
+
+
+func _gallops_like(kind: ZonesGaitData.Kind) -> bool:
+	return _gait != null and _gait.kind == kind and _momentum >= config.full_momentum
+
+
+# Quello che si lascia dietro, o ai lati, chi corre a slancio pieno.
+func _gallop(way: Vector2, sim_delta: float) -> void:
+	if _gait == null:
+		return
+	_gait_wait -= sim_delta
+	match _gait.kind:
+		ZonesGaitData.Kind.FLAMES:
+			var gone: float = _tamer.distance_to(_anchor) if _anchor.is_finite() else INF
+			if gone > TRAIL_STEP * TRAIL_JUMP:
+				_anchor = _tamer
+			elif gone >= TRAIL_STEP:
+				var flame: AttackInfo = AttackInfo.new(_gait.damage, _gait.element)
+				flame.source = _mounted
+				flame.vfx_sheet = _gait.sheet
+				trail_dropped.emit(_anchor, _tamer, _gait.reach, flame, _gait.every, _gait.seconds)
+				_anchor = _tamer
+		ZonesGaitData.Kind.SPARKS:
+			if _gait_wait <= 0.0:
+				_gait_wait = _gait.every
+				sparks_requested.emit(_tamer, way, _gait, _mounted)
+		ZonesGaitData.Kind.PLOW:
+			if _gait_wait <= 0.0:
+				_gait_wait = DUST_EVERY
+				for side: float in [-1.0, 1.0]:
+					dust_raised.emit(_tamer + way.orthogonal() * side * config.trample_radius * _gait.factor * 0.7, DUST_RADIUS, DUST_COLOR)
+
+
+func _tell_mask() -> void:
+	var now: bool = _gait != null and _gait.kind == ZonesGaitData.Kind.MASK and _known_left <= 0.0
+	if now != _masked:
+		_masked = now
+		mask_changed.emit(now)
 
 
 func _set_momentum(share: float) -> void:

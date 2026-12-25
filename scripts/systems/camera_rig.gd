@@ -130,6 +130,7 @@ var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
 var _pull: float = 1.0
 var _widen: float = 1.0
+var _opened: float = 1.0
 # Chi si tiene dentro insieme al domatore, da quanto lontano e quanto inclinati (il
 # gigante nella tana, prova della brughiera; INF = nessuno).
 var _shared: Vector2 = Vector2.INF
@@ -168,7 +169,7 @@ func _process(delta: float) -> void:
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
-	var target_distance: float = target[2] * (_pull * _widen if _mode == Mode.CLASSIC else 1.0)
+	var target_distance: float = target[2] * (_pull * _widen * _opened if _mode == Mode.CLASSIC else 1.0)
 	_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)
 	_shake_time += delta
 	if _shake_left > 0.0:
@@ -452,6 +453,12 @@ func on_pull_changed(multiplier: float) -> void:
 ## sommano. Vicino al Colosso, per vederlo intero.
 func on_widened_changed(multiplier: float) -> void:
 	_widen = multiplier
+
+
+## Da collegare al segnale view_opened degli ostacoli della brughiera: nell'aria pulita si
+## guarda da più lontano. Si somma agli altri due.
+func on_opened_changed(multiplier: float) -> void:
+	_opened = multiplier
 
 
 ## Da collegare al segnale camera_shared del gigante (prova della brughiera): nella vista

@@ -15,6 +15,8 @@ uniform float mirrored = 1.0;
 uniform float flash = 0.0;
 // Quanto si è dissolto (il boss vinto): a scacchi di pixel, gli occhi per ultimi.
 uniform float dissolve = 0.0;
+// Quanto è arrabbiato (0-1): si arrossa. Lo usa il gigante della brughiera.
+uniform float anger = 0.0;
 
 #include "res://shaders/corruption.gdshaderinc"
 #include "res://shaders/duel_light.gdshaderinc"
@@ -38,6 +40,7 @@ void fragment() {
 	float back = clamp(texel.a - texture(sprites, vec3(uv + vec2(0.006, -0.011), 0.0)).a, 0.0, 1.0);
 	float front = clamp(texel.a - texture(sprites, vec3(uv + vec2(-0.02, 0.006), 0.0)).a, 0.0, 1.0);
 	color += moon_color * back * 0.6 + glow * (front * 1.6 + texel.rgb * 0.5 + 0.12) * (1.0 - eyes);
+	color = mix(color, color * vec3(1.0, 0.42, 0.42) + vec3(0.05, 0.0, 0.0), anger * (1.0 - eyes));
 	ALBEDO = mix(color, vec3(1.0), clamp(flash, 0.0, 1.0));
 	ALPHA = texel.a;
 	if (dissolve > 0.0) {

@@ -9,6 +9,8 @@ uniform int form = 0;
 uniform vec2 a = vec2(0.0);
 uniform vec2 b = vec2(0.0);
 uniform float size = 1.0;
+uniform float hole = 0.0;  // lo spicchio è vuoto fin qui dalla punta
+uniform float sweep = 0.0;  // e si riempie girando da questa parte (0 = non si riempie)
 uniform float share = 0.0;
 uniform vec3 tint : source_color = vec3(1.0, 0.6, 0.2);
 varying vec3 wp;
@@ -37,7 +39,8 @@ void fragment() {
 	} else if (form == 2) {
 		float half_angle = radians(size) * 0.5;
 		edge = max((abs(atan(q.y, q.x)) - half_angle) * length(q), length(q) - distance(a, b));
-		filled = edge;
+		edge = max(edge, hole - length(q));
+		filled = sweep == 0.0 ? edge : (atan(q.y, q.x) * sweep + half_angle) - half_angle * 2.0 * share;
 	} else {
 		// Corpo, coda aperta e due ali che battono, tirate indietro sulle punte.
 		float side = abs(q.y) / size;

@@ -37,6 +37,7 @@ const BELL_HEIGHT: float = 1.0
 ## Il cartello di un luogo si vede da questa distanza (unità) e sta così in alto.
 const SIGN_FAR: float = 78.0
 const SIGN_HEIGHT: float = 7.5
+const GAIT_SECONDS: float = 3.5
 const RING_RADIUS: float = 1.5
 ## Le frecce verso i fuggiaschi: a quanto dal domatore, e quanto sono grandi.
 const ARROW_FAR: float = 3.4
@@ -53,7 +54,7 @@ const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
 const ERRAND_SIZE: float = 27.0
 const EVENT_SIZE: float = 38.0
-const LEGEND_SIZE: Vector2 = Vector2(390.0, 336.0)
+const LEGEND_SIZE: Vector2 = Vector2(390.0, 408.0)
 ## I cimeli, dall'altro lato, sotto il radar: di quanto più in basso, larghezza, altezza di ognuno, lato del disegno.
 const RELIC_DOWN: float = 100.0
 const RELIC_WIDTH: float = 430.0
@@ -99,6 +100,9 @@ var _guarded: Dictionary[int, bool] = {}
 var _escaping: bool = false  # i superstiti corrono già: le frecce si vedono
 var _momentum: float = 0.0
 var _mounted: bool = false
+var _gait: ZonesGaitData
+var _gait_left: float = 0.0
+var _free_roads: Array[Vector4] = []
 var _team_size: int = 3
 var _playing: bool = false
 var _busy: bool = false
@@ -107,6 +111,7 @@ var _prize_near: int = -1
 var _map_open: bool = false
 # Le attività: quali sono finite, dove sono, quella che chiama.
 var _errands_done: PackedByteArray = PackedByteArray()
+var _fits: PackedByteArray = PackedByteArray()
 var _errand_spots: PackedVector2Array = PackedVector2Array()
 var _call: int = -1
 var _fog: bool = false
@@ -153,6 +158,8 @@ func _process(delta: float) -> void:
 			news_changed.emit(false)
 	if _playing:
 		_hint_left = maxf(_hint_left - delta, 0.0)
+	if not _busy:
+		_gait_left = maxf(_gait_left - delta, 0.0)
 	for k: int in _pulse.size():
 		_pulse[k] = maxf(_pulse[k] - delta * 5.0, 0.0)
 	_sheet.queue_redraw()
@@ -366,12 +373,22 @@ func on_descended() -> void:
 	_news_left = 0.0
 
 
+## Il tempo è scaduto ed è sbucato lui.
+func on_giant_surfaced(_center: Vector2) -> void:
+	on_descended()
+
+
 func on_lair_prompt_changed(active: bool) -> void:
 	_lair_near = active
 
 
 func on_boss_strength_changed(life: float, _damage: float) -> void:
 	_boss_life = life
+
+
+## Da ZonesPassages: i passaggi che la squadra sa fare.
+func on_fits_changed(fits: PackedByteArray) -> void:
+	_fits = fits
 
 
 func on_told(what: String, more: String, color: Color) -> void:
@@ -402,6 +419,21 @@ func on_momentum_changed(share: float) -> void:
 
 func on_mounted_changed(monster: int) -> void:
 	_mounted = monster >= 0
+
+
+## Come corre il mostro in sella: si legge per un attimo, appena si sale.
+func on_gait_changed(gait: ZonesGaitData) -> void:
+	_gait = gait
+	_gait_left = GAIT_SECONDS if gait != null else 0.0
+
+
+func on_roads_changed(roads: Array[Vector4]) -> void:
+	_free_roads = roads
+
+
+## Per le prove: cosa si legge appena saliti.
+func gait_line() -> String:
+	return "%s: %s" % [_gait.display_name, _gait.hint] if _gait != null and _gait_left > 0.0 else ""
 
 
 func on_refused(reason: String) -> void:
@@ -520,6 +552,8 @@ func _draw_on(canvas: Control) -> void:
 		ElectricUi.say(canvas, Vector2(middle, NEWS_TOP), _news, size, ElectricUi.style().white, _news_color, 0.5, 2.0, alpha)
 		small(canvas, Vector2(middle, NEWS_TOP + 42.0), _news_more, 26, Color(1.0, 1.0, 1.0, alpha))
 		small(canvas, Vector2(middle, NEWS_TOP + 78.0), _news_hint, 26, Color(MOMENTUM_COLOR.lightened(0.3), alpha))
+	elif not gait_line().is_empty():
+		small(canvas, Vector2(middle, NEWS_TOP), gait_line(), 28, Color(_gait.element.color.lightened(0.45), minf(_gait_left / 0.5, 1.0)))
 	elif _hint_left > 0.0:
 		small(canvas, Vector2(middle, NEWS_TOP), "1-%d  Sali su un mostro      M  Mappa" % _team_size, 28, Color(1.0, 1.0, 1.0, minf(_hint_left, 1.0)))
 
@@ -688,7 +722,7 @@ func _draw_momentum(canvas: Control, camera: Camera3D) -> void:
 	canvas.draw_polyline(ring, Color(0.0, 0.0, 0.0, 0.45), 7.0, true)
 	if _momentum > 0.01:
 		var arc: PackedVector2Array = ElectricUi.ground_arc(camera, _tamer, RING_RADIUS, -PI * 0.5, _momentum, terrain)
-		ElectricUi.trace(canvas, arc, MOMENTUM_COLOR if full else ElectricUi.style().white, 6.0 if full else 4.0)
+		ElectricUi.trace(canvas, arc, (_gait.element.color.lightened(0.25) if _gait != null else MOMENTUM_COLOR) if full else ElectricUi.style().white, 6.0 if full else 4.0)
 
 
 # La mappa grande: tutta la brughiera, coi numeri. Il gioco non si ferma.
@@ -704,7 +738,7 @@ func _draw_map(canvas: Control) -> void:
 	if config.quarter != null:
 		_draw_quarter(canvas, rect, zoom)
 	for road: Vector4 in config.paths:
-		canvas.draw_line(middle + Vector2(road.x, road.y) * zoom, middle + Vector2(road.z, road.w) * zoom, Color(0.6, 0.6, 0.55, 0.4), 5.0, true)
+		canvas.draw_line(middle + Vector2(road.x, road.y) * zoom, middle + Vector2(road.z, road.w) * zoom, Color(FREE_COLOR, 0.8) if _free_roads.has(road) else Color(0.6, 0.6, 0.55, 0.4), 5.0, true)
 	for place: StrongholdData in config.quiet_places():
 		_draw_shape(canvas, middle + place.center * zoom, zoom, place, Color(QUIET_COLOR, 0.45))
 		small(canvas, middle + place.center * zoom + Vector2(0.0, 8.0), place.display_name, 20, QUIET_COLOR)
@@ -727,7 +761,7 @@ func _draw_map(canvas: Control) -> void:
 	small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
 	small(canvas, lair + Vector2(0.0, 72.0), _lair_state(), 22, white)
 	for k: int in _errand_spots.size():
-		_draw_errand(canvas, middle + _errand_spots[k] * zoom, k)
+		_draw_errand(canvas, rect, middle + _errand_spots[k] * zoom, k)
 	for k: int in _centers.size():
 		var at: Vector2 = middle + _centers[k] * zoom
 		canvas.draw_circle(at, 6.0 if _kinds[k] == ZonesWar.Kind.PATROL else 11.0, _marcher_color(k))
@@ -868,7 +902,7 @@ func _draw_obstacle(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
 
 
 # Un'attività sulla mappa: il simbolo; finita, resta spenta. Quella che chiama ha un cerchio.
-func _draw_errand(canvas: Control, at: Vector2, k: int) -> void:
+func _draw_errand(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
 	var errand: ZonesErrandData = config.errands[k]
 	var is_done: bool = _errands_done[k] == 1
 	errand.draw_symbol(canvas, at, ERRAND_SIZE * (0.7 if is_done else 1.0), 0.3 if is_done else 1.0)
@@ -878,6 +912,11 @@ func _draw_errand(canvas: Control, at: Vector2, k: int) -> void:
 		small(canvas, at + Vector2(ERRAND_SIZE - 6.0, -ERRAND_SIZE * 0.5), "x2", 22, config.quarter.color.lightened(0.5), 0.0)
 	if errand.kind == ZonesErrandData.Kind.VEIN:
 		small(canvas, at + Vector2(0.0, ERRAND_SIZE + 6.0), errand.vein_name(), 18, errand.color.lightened(0.45))
+	elif errand.passage != null:
+		# Chi serve (acceso se c'è), e cosa c'è dentro.
+		var can: bool = k < _fits.size() and _fits[k] == 1
+		var line: String = "%s: %s" % [errand.passage.short_who, ZonesErrandData.GIFT_SHORT[errand.hidden]]
+		small(canvas, _kept_in(rect, at + Vector2(0.0, ERRAND_SIZE + 6.0), line, 18), line, 18, errand.color.lightened(0.45) if can else QUIET_COLOR)
 	if k == _call:
 		canvas.draw_arc(at, ERRAND_SIZE, 0.0, TAU, 32, ElectricUi.style().white, 3.0, true)
 

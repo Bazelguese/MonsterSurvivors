@@ -14,6 +14,9 @@ signal band_lost(band: int, amount: int)
 signal band_returned(band: int, amount: int)
 ## Travolti dalla sella: quanti, e dove.
 signal trampled(count: int, center: Vector2)
+## La sella è andata addosso a un élite: è caduto, o ha tenuto. Le scosse ai lati, a coppie di punti.
+signal elite_bumped(fell: bool)
+signal sparked(links: PackedVector2Array, element: TypeData)
 ## Colpiti da un luogo (ZonesTricks): quanti.
 signal place_hit(count: int)
 
@@ -65,6 +68,7 @@ const HOME_NEAR: float = 5.0
 ## guardiani si vanno addosso tante volte al secondo (in radianti), da tanto lontano, a questo passo.
 const CLASH_DEEP: float = 3.2
 const CLASH_TOSSED: int = 2
+const PANIC_SECONDS: float = 5.0
 const DUEL_BEAT: float = 4.0
 const DUEL_REACH: float = 2.6
 const DUEL_SPEED: float = 8.0
@@ -129,11 +133,14 @@ var _hunting: Dictionary[int, bool] = {}
 # I guardiani in guerra: dove si azzuffano.
 var _dueling: Dictionary[int, Vector2] = {}
 var _duel_time: float = 0.0
+# Sbuca il gigante: per quanto gli élite scappano ancora prima di sparire (-INF = non è successo).
+var _panic_left: float = -INF
 # Le bande che si fanno la guerra: i mostri della squadra non le mirano da soli.
 var _at_war: Dictionary[int, bool] = {}
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
 # Chi ci è già entrato una volta; quanto manca al prossimo passo.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
+var _gazes: Dictionary[int, float] = {}  # da che parte guarda l'occhio, per roccaforte
 var _weaker: Dictionary[int, float] = {}
 var _trod: PackedByteArray = PackedByteArray()
 var _tread_left: float = 0.0
@@ -144,6 +151,10 @@ var _woken: PackedByteArray = PackedByteArray()
 # Fulmine coi piedi nell'acqua.
 var _petals: int = 0
 var _soaked: PackedInt32Array = PackedInt32Array()
+# Come corre chi porta il domatore, e quando ogni élite può ricadere (secondi di gioco).
+var _gait: ZonesGaitData
+var _rammed: Dictionary[int, float] = {}
+var _ride_time: float = 0.0
 
 
 func _ready() -> void:
@@ -543,6 +554,7 @@ func _count_kill(i: int) -> void:
 
 
 func _update_enemies(sim_delta: float) -> void:
+	_ride_time += sim_delta
 	_guide_bands(sim_delta)
 	_wade()
 	_tread(sim_delta)
@@ -563,6 +575,7 @@ func _update_enemies(sim_delta: float) -> void:
 # Chi va al suo posto e chi dal domatore; chi è rimasto troppo lontano sparisce.
 func _guide_bands(sim_delta: float) -> void:
 	_duel_time += sim_delta
+	_panic_left -= sim_delta
 	var notice: float = zones.notice_distance * zones.notice_distance
 	var forget: float = zones.forget_distance * zones.forget_distance
 	var scatter: float = zones.scatter_distance * zones.scatter_distance
@@ -575,7 +588,9 @@ func _guide_bands(sim_delta: float) -> void:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
 		_spared[i] = 1 if _at_war.has(band) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
-		if band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
+		if band < 0 and _panic_left > -INF:
+			_flee_elite(i)
+		elif band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
 			# Il guardiano: se il domatore esce, torna in mezzo al suo luogo.
 			var home: int = _guardians[_elite_id[i]]
 			# Nella nebbia il suo esercito non attacca, lui sì.
@@ -642,9 +657,39 @@ func on_ground_changed(index: int, ground: ZonesGroundData, life_lost: float) ->
 			_flash_left[i] = _flash_seconds
 
 
+## Da ZonesObstacles: la scossa corre sull'arena e ferma per un attimo chi la incontra.
+func on_shock_moved(index: int, from: float, to: float) -> void:
+	var ground: ZonesGroundData = _grounds.get(index)
+	if ground == null or to <= from:
+		return
+	var place: StrongholdData = zones.strongholds[index]
+	var at: Vector2 = place.obstacle_at()
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	_hit_cause = KILL_OVER_TIME
+	for i: int in _count:
+		if _band[i] != index or _hp[i] <= 0.0 or _elite_id[i] >= 0:
+			continue
+		var far: float = _pos[i].distance_to(at)
+		if far < from or far >= to or place.depth(_pos[i]) > 0.0:
+			continue
+		_apply_statuses(i, 0.0, 0.0, ground.shock_stun)
+		_hp[i] -= ground.shock_damage
+		_flash_left[i] = _flash_seconds
+		if _hp[i] <= 0.0:
+			_count_kill(i)
+	_hit_cause = KILL_HIT
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+## Da ZonesObstacles: da che parte guarda l'occhio.
+func on_gaze_moved(index: int, angle: float) -> void:
+	_gazes[index] = angle
+
+
 ## La roccaforte è libera: la terra torna sana.
 func on_ground_healed(index: int) -> void:
 	_grounds.erase(index)
+	_gazes.erase(index)
 	_weaker.erase(index)
 
 
@@ -674,8 +719,19 @@ func _tread(sim_delta: float) -> void:
 				_unbalance_left[i] = maxf(_unbalance_left[i], ground.unbalance_seconds) if _status[i] & STATUS_UNBALANCED != 0 else ground.unbalance_seconds
 				_status[i] |= STATUS_UNBALANCED
 				_write_look(i)
+		if ground.gaze_width > 0.0 and (not _gazes.has(_band[i]) or absf(angle_difference(zones.strongholds[_band[i]].obstacle_at().angle_to_point(_pos[i]), _gazes[_band[i]])) > ground.gaze_width):
+			continue
 		if ground.slow > 0.0:
-			_apply_statuses(i, ground.slow, step * 1.5, 0.0)
+			_apply_statuses(i, ground.slow, ground.lasts, 0.0)
+		if ground.weaken > 0.0:
+			if _status[i] & STATUS_WEAKENED != 0:
+				_weaken_factor[i] = minf(_weaken_factor[i], 1.0 - ground.weaken)
+				_weaken_left[i] = maxf(_weaken_left[i], ground.lasts)
+			else:
+				_weaken_factor[i] = 1.0 - ground.weaken
+				_weaken_left[i] = ground.lasts
+				_status[i] |= STATUS_WEAKENED
+				_write_look(i)
 		if ground.sting > 0.0 and _freeze_left[i] <= 0.0 and (not ground.stings_runners_only or _vel[i].length_squared() > 0.25):
 			_hp[i] -= ground.sting * step
 			if _hp[i] <= 0.0:
@@ -781,6 +837,44 @@ func on_field_cleared(but: int) -> void:
 			returned[_band[i]] = int(returned.get(_band[i], 0)) + 1
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+## Da ZonesGiant: il tempo è scaduto e sta per sbucare lui. Scappano tutti, anche gli élite; chi è
+## già a terra resta, per il patto. L'orda del gigante arriva dopo.
+func on_giant_surfaced(_center: Vector2) -> void:
+	for band: int in _centers.keys():
+		if band != ZonesGiant.BAND:
+			on_band_scattered(band)
+	_panic_left = PANIC_SECONDS
+	for i: int in _count:
+		if _elite_id[i] >= 0:
+			_scare(i)
+		elif _band[i] == ZonesGiant.BAND or _band[i] < 0:
+			# La sua orda lasciata nella tana, o chi non è di nessuno.
+			_hp[i] = 0.0
+			_dead_pending += 1
+			if _band[i] >= 0:
+				band_returned.emit(_band[i], 1)
+
+
+# Un élite che scappa: corre via, e quando è lontano o il tempo è passato non c'è più.
+func _flee_elite(i: int) -> void:
+	if _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or _elite_id[i] < 0:
+		return
+	_guided[i] = 1
+	_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY
+	_elite_holds[_elite_id[i]] = HEAVY_SECONDS
+	if _panic_left > 0.0 and _pos[i].distance_to(_tamer_pos) < zones.elite_leave:
+		return
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_elite_id[i])
+	_removed_positions.append(_pos[i])
+	_roamers.erase(_elite_id[i])
+	_hunting.erase(_guardians.get(_elite_id[i], -1))
+	_dueling.erase(_guardians.get(_elite_id[i], -1))
+	if _walker == _elite_id[i]:
+		_walker = -1
 
 
 ## La grande carica: i suoi cadono al primo travolgimento e fanno meno male.
@@ -1094,6 +1188,9 @@ func on_wave_wanted(center: Vector2, radius: float) -> void:
 ## dentro il cerchio prendono il colpo e volano via; ricadendo restano a terra.
 func on_trample_requested(center: Vector2, way: Vector2, radius: float, damage: float, source: int) -> void:
 	var count: int = 0
+	var soak: int = _type_index.get(_gait.element, 0) if source >= 0 and _gait != null and _gait.kind == ZonesGaitData.Kind.SOAK else 0
+	if source >= 0:
+		_bump(center)
 	_set_hitter(source, null)
 	for i: int in _count:
 		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _state[i] == STATE_DOWNED or _lift_left[i] > 0.0:
@@ -1105,10 +1202,65 @@ func on_trample_requested(center: Vector2, way: Vector2, radius: float, damage: 
 		# Chi scappa cade al primo colpo.
 		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) or (_charging and _band[i] == _host) else damage, 0, false, 1.0, false)
 		if _hp[i] > 0.0:
+			_set_mark(i, soak)
 			_hurl(i, (_pos[i] - center).normalized() + way * ALONG, 1.0, source)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 	if count > 0:
 		trampled.emit(count, center)
+
+
+## Da collegare al segnale gait_changed della sella.
+func on_gait_changed(gait: ZonesGaitData) -> void:
+	_gait = gait
+
+
+# La sella contro un élite: chi corre come un ariete lo butta a terra, gli altri ci sbattono.
+# Il Colosso no: è troppo grosso, e nessuno ci sbatte (gli si passa fra i piedi).
+func _bump(center: Vector2) -> void:
+	for i: int in _count:
+		var id: int = _elite_id[i]
+		if id < 0 or _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or id == _colossus or (id == _walker and _walker_heavy) or _pos[i].distance_to(center) > zones.trample_radius + _radius[i]:
+			continue
+		var rams: bool = _gait != null and _gait.kind == ZonesGaitData.Kind.RAM
+		if rams and _ride_time < _rammed.get(id, 0.0):
+			continue  # l'ha appena buttato giù: gli passa accanto
+		if rams:
+			_rammed[id] = _ride_time + _gait.seconds
+			_state[i] = STATE_DOWNED
+			_down_left[i] = _knockdown_seconds
+			_down_age[i] = 0.0
+			_rise_left[i] = 0.0
+			_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
+			_write_look(i)
+			elite_knocked_down.emit(id, _pos[i])
+		elite_bumped.emit(rams)
+		return
+
+
+## Da collegare al segnale sparks_requested della sella: il più vicino da ogni lato prende la scossa.
+func on_sparks_requested(at: Vector2, way: Vector2, gait: ZonesGaitData, source: int) -> void:
+	var near: PackedInt32Array = PackedInt32Array([-1, -1])
+	var far: PackedFloat32Array = PackedFloat32Array([gait.reach, gait.reach])
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var side: int = 0 if way.cross(_pos[i] - at) < 0.0 else 1
+		var d: float = _pos[i].distance_to(at) - _radius[i]
+		if d < far[side]:
+			far[side] = d
+			near[side] = i
+	var links: PackedVector2Array = PackedVector2Array()
+	_set_hitter(source, null)
+	for i: int in near:
+		if i < 0:
+			continue
+		links.append_array([at, _pos[i]])
+		_apply_damage(i, gait.damage, 0, false, 1.0, false)
+		if _hp[i] > 0.0:
+			_set_mark(i, _type_index.get(gait.element, 0))
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if not links.is_empty():
+		sparked.emit(links, gait.element)
 
 
 # In volo verso away: più è alto lift, più va su e lontano.
@@ -1137,22 +1289,44 @@ func on_area_struck(from: Vector2, to: Vector2, radius: float, damage: float, wa
 			continue
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(_pos[i], from, to)
 		var reach: float = radius + _radius[i]
-		if _pos[i].distance_squared_to(closest) > reach * reach:
-			continue
-		var elite: int = _elite_id[i]
-		if elite >= 0:
-			if _struck.get(elite, -1) == pass_id:
-				continue
-			_struck[elite] = pass_id
-		elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
-			continue
-		count += 1
-		_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
-		if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
-			_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)
+		if _pos[i].distance_squared_to(closest) <= reach * reach and _strike_one(i, closest, damage, way, lift, pass_id):
+			count += 1
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 	if count > 0:
 		place_hit.emit(count)
+
+
+## Da ZonesGiant: come sopra, ma in un ventaglio attorno ad a verso b, vuoto fin da hole da a.
+func on_fan_struck(a: Vector2, b: Vector2, hole: float, degrees: float, damage: float, lift: float, pass_id: int) -> void:
+	var count: int = 0
+	var reach: float = a.distance_to(b)
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var from: Vector2 = _pos[i] - a
+		var far: float = from.length()
+		if far < hole or far > reach + _radius[i] or absf((b - a).angle_to(from)) > deg_to_rad(degrees) * 0.5:
+			continue
+		if _strike_one(i, a, damage, Vector2.ZERO, lift, pass_id):
+			count += 1
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if count > 0:
+		place_hit.emit(count)
+
+
+func _strike_one(i: int, closest: Vector2, damage: float, way: Vector2, lift: float, pass_id: int) -> bool:
+	var elite: int = _elite_id[i]
+	if elite >= 0:
+		if _struck.get(elite, -1) == pass_id:
+			return false
+		_struck[elite] = pass_id
+	elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
+		return false
+	_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
+	if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
+		_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)
+	return true
 
 
 ## Da collegare al segnale bolt_fallen di ZonesStorm: al centro (core) un colpo forte, attorno uno
@@ -1186,3 +1360,11 @@ func _wade() -> void:
 		if inside != (_muddy[i] == 1):
 			_muddy[i] = 1 if inside else 0
 			_speed[i] *= _mud_pace if inside else 1.0 / _mud_pace
+
+
+## Da collegare al segnale light_changed di ZonesDay: quando il terreno somiglia ai nemici, il
+## loro bordo lilla è più largo e più chiaro.
+func on_light_changed(look: ZonesHourData) -> void:
+	var style: CorruptionStyle = corruption.styles[corruption.chosen_style]
+	_material.set_shader_parameter(&"rim_width", style.rim_width * look.rim_wide)
+	_material.set_shader_parameter(&"rim_color", style.rim_color.lightened(look.rim_light))

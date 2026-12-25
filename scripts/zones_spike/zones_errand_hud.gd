@@ -168,7 +168,8 @@ func _draw_on(canvas: Control) -> void:
 	for k: int in _spots.size():
 		if _done[k] == 0:
 			_draw_sign(canvas, camera, k, k == close)
-	if close >= 0 and not _under_banner():
+	# A portata di un passaggio scrive ZonesPassageHud, in basso: qui coprirebbe il posto.
+	if close >= 0 and not _under_banner() and (config.errands[close].passage == null or _tamer.distance_to(_spots[close]) > config.passage_reach):
 		_draw_banner(canvas, close)
 	if _call >= 0:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, _spots[_call], config.errands[_call].shade())

@@ -4560,3 +4560,48 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **"Come provarla" rifatto**: il primo punto mandava al masso più basso, dove la sagoma non si vede. Ora porta al masso alto in alto a sinistra (W e A per circa 9 secondi), e ogni passo è stato fatto coi tasti e il mouse e guardato in foto.
 - Scelte di Claude, quelle da decidere e come provarla: `docs/superpowers/plans/2026-12-24-canyon-k3b-scelte-di-claude.md`.
 - **Resta aperto**: il giudizio di Davide giocando (sagome da vicino, telecamera che si alza, attesa del Focus riaperto), gli fps con le sagome sul suo PC, e quello che mancava da K3a (salto dei mostri, distanze, le tre domande). I controlli delle sagome nel canyon vanno divisi in gruppi prima di K4: la prova intera dura 25-30 minuti. Nel canyon non si è trovato un posto in cui la telecamera si alza da sola mentre qualcuno sta davanti alla pietra: in alcuni controlli è alzata a mano.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 8 (D8): Palude di miasmi e Pietra con l'occhio
+
+- Chiesto da Davide ("Comincia gli ostacoli"). Gli ultimi due ostacoli del progetto approvato: ora ogni partita li ha tutti e quattro, più uno doppio.
+- Palude: l'Acqua la lava (l'acqua ferisce i nemici), l'Aria spazza i miasmi (nemici che picchiano più piano, telecamera più lontana). Pietra con l'occhio: il Fulmine la sovraccarica (ogni 5 secondi una scossa attraversa l'arena), la Corruzione le fa cambiare padrone (uno sguardo che va e viene e toglie le forze). In tutti e due i casi -25% di vita ai nemici, come gli altri.
+- **Misurato** con la partita automatica (prima roccaforte, otto codici): 87 s senza ostacolo, 74 con l'acqua, 76 con la scossa, 91 con lo sguardo, 92 con l'aria. Tabella in `docs/PIANO_OSTACOLI.md`, sezione 10.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d8.md`.
+- **Prove**: gruppo `obstacles` a 44 controlli, foto 84-89, `--obstacle-kind=0..3` nella partita automatica; rilanciati tutti i gruppi della brughiera e la squadra offerta.
+- Aperto: il giudizio di Davide (aria e sguardo valgono gli altri due?). Poi i passaggi "Vai tu!" o un altro pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 9 (D9): i passaggi "Vai tu!"
+
+- Chiesto da Davide ("Unisci e fai i passaggi"), dal progetto approvato. Due per partita: un cunicolo per chi è piccolo (o la talpa), un masso in bilico per chi è grosso (o la tartaruga), una sporgenza per chi vola. Con E il mostro va da solo e torna dopo 15 secondi con una cura, una carta o una mossa scordata. Il masso rotola a valle sui nemici.
+- Decisioni di Davide: parte prima chi è in riserva; se gli altri in campo cadono tutti, chi è via torna di corsa, senza premio, e la partita va avanti.
+- Per farlo, la riserva sa tenere il posto a un mostro che è via, e la squadra regge un campo che si accorcia. Nel gioco normale non cambia niente.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d9.md`.
+- **Prove**: gruppo nuovo `passages` (39), foto 90-92, `--errand-only=4` e `--passage=...` nella partita automatica; rilanciati tutti i gruppi della brughiera, la squadra offerta, riserva, vita e KO dei mostri, carte, reclutamento, passaggio al duello, il forno delle mappe (che mancava dopo D8: a posto) e una partita automatica normale.
+- Nella partita automatica un mostro in più che sta via 16-20 secondi non ha creato errori; quanto pesi stare con uno in meno non è misurato.
+- Aperto: il giudizio di Davide (vale la pena mandarli? 15 secondi sono troppi? il masso fa abbastanza?). Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 10 (D10): il gigante, seconda parte
+
+- Chiesto da Davide ("Unisci e fai il gigante"), dal progetto approvato. Oltre alla zampata il gigante ha la spazzata (mezzo giro davanti: ci si salva sotto di lui o alle spalle) e la mossa della sua linea (Ravage in grande: ci si sposta di lato). A metà barra si arrabbia: due colpi di fila, e la zampa resta piantata solo dopo il secondo.
+- Alle 20:00 non parte più il duello da solo: il gigante sbuca dalla terra sotto il domatore, tutti gli altri scappano, un anello di massi chiude la battaglia. A forza piena.
+- **Misurato** con la partita automatica: cade in 35, 37, 41 e 52 secondi di gioco (80-110 veri col Focus; il progetto diceva 45-90, a occhio). Quattro partite sole.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d10.md`.
+- **Prove**: gruppi nuovi `blows` (21) e `surface` (20), foto 93-96, `--surface=S` nella partita automatica (nella roccaforte in battaglia, con attività, eventi e squadra offerta). Per provarlo in fretta: Maiusc+F7.
+- Aperto: il giudizio di Davide (i colpi si leggono? la rabbia è troppo? alle 20:00 fa effetto?). Le roccaforti che svelano il boss non ci sono ancora: servono almeno tre boss. Poi il prossimo pezzo della prova 3.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 11 (D11): il giorno che passa
+
+- Chiesto da Davide ("Comincia il giorno"), dal progetto approvato. La luce della brughiera cambia con l'orologio: Ferro (grigio verde, pioggerella) fino a 10:00, Ruggine (rame di fine giornata) fino a 15:00, poi Notte. Ogni cambio dura 30 secondi. Cambiano solo i colori.
+- Sistemati i due punti lasciati aperti dal progetto: il rame è un po' meno acceso, perché i mostri di Terra si stacchino, e di notte l'orda ha il bordo lilla più largo e più chiaro. In più, trovato guardando le foto: la Luna rossa di notte diventava quasi nera, ora ha una luce sua.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d11.md`.
+- **Prove**: gruppo nuovo `day` (13), foto 97-99 e `--hour=1|2` per fare qualunque foto con la luce di quell'ora. Per provarlo in fretta: Maiusc+F10.
+- Aperto: il giudizio di Davide (di notte si legge tutto? il rame piace anche così?). Resta la strada (`docs/PIANO_STRADA.md`): le creature che corrono accanto, e tre cose previste per la prova 2 e mai costruite, cioè le otto andature, la scia di fiori e le strade libere fra due posti liberati. Il boss a sorteggio aspetta almeno tre boss.
+
+## 2026-12-24 — La brughiera, prova 3, pezzo 12 (D12): la strada
+
+- Chiesto da Davide ("Unisci e fai la strada"), dal progetto approvato. A slancio pieno ogni mostro corre a modo suo: otto andature, una per elemento, senza tasti in più. Fra due roccaforti liberate la strada torna verde: lo slancio è pieno da subito, le pattuglie girano alla larga e ogni tanto sei creature sane corrono accanto. Al galoppo, ogni tanto, una fila di fiori porta a un'attività vicina.
+- Aggiunta anche una regola del progetto rimasta indietro: sbattere contro un élite fa perdere lo slancio.
+- Scelte di Claude, da confermare: in `docs/superpowers/plans/2026-12-24-brughiera-d12.md`.
+- **Prove**: gruppi nuovi `gaits` (20) e `road` (17), foto 100-108; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
+- **Misurato**: attraversando un gruppo di 70 nemici la talpa ne travolge 41, gli altri 24.
+- Aperto: il giudizio di Davide (le otto andature si sentono? il tasso è troppo comodo? la strada verde piace?). Del progetto della strada manca solo la musica che sale con lo slancio. Il boss a sorteggio, e le roccaforti che lo svelano, aspettano almeno tre boss.

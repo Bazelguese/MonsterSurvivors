@@ -25,6 +25,8 @@ extends Node3D
 @export var standing_shapes: Array[Mesh] = []
 @export var boulder_shapes: Array[Mesh] = []
 @export var iron_shapes: Array[Mesh] = []
+## Il fondo oltre la mappa: ha il colore della foschia.
+@export var sky: Environment
 
 const SEED: int = 11
 ## Le piante stanno in riquadri che si ripetono: lato, quanti diversi, quante in ognuno.
@@ -60,12 +62,15 @@ var _sim_speed: float = 1.0
 var _tilt: float = 45.0
 var _turn: float = 0.0
 var _reach: PackedFloat32Array = PackedFloat32Array()
+# Le strade libere, e quanto è largo il loro verde.
+var _green: Dictionary[Vector4, float] = {}
 var _freeing: PackedByteArray = PackedByteArray()
 var _pools: Array[Vector4] = []
 # Le arene con l'ostacolo rotto: il terreno nuovo, e fin dove è arrivata l'onda.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _spread: Dictionary[int, float] = {}
 var _walker: Vector2 = Vector2.ZERO
+var _shown_arena: int = -1  # l'arena cambiata che si disegna
 var _told_at: Vector2 = Vector2.INF
 ## I pezzi delle costruzioni, di lato 1.
 var block: BoxMesh = BoxMesh.new()
@@ -160,6 +165,13 @@ func _process(delta: float) -> void:
 			moved = true
 	if moved:
 		_tell_places()
+	var widens: bool = false
+	for road: Vector4 in _green:
+		if _green[road] < config.road_half:
+			_green[road] = minf(_green[road] + delta * config.road_half / config.road_seconds, config.road_half)
+			widens = true
+	if widens:
+		_tell_roads()
 
 
 ## Un'onda che corre: parte piano e accelera.
@@ -171,6 +183,18 @@ static func grown(reach: float, delta: float) -> float:
 func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
 	_grounds[index] = ground
 	_spread[index] = 0.01
+
+
+## Da ZonesObstacles: fin dove è arrivata la scossa, e da che parte guarda lo sguardo. Si
+## vedono solo nell'arena disegnata adesso.
+func on_shock_moved(index: int, _from: float, to: float) -> void:
+	if index == _shown_arena:
+		ground_material.set_shader_parameter(&"arena_shock", to)
+
+
+func on_gaze_moved(index: int, angle: float) -> void:
+	if index == _shown_arena:
+		ground_material.set_shader_parameter(&"arena_gaze", Vector2(angle, _grounds[index].gaze_width))
 
 
 ## Quanto è cambiata l'arena di una roccaforte: fin dove è arrivata l'onda (per le prove).
@@ -206,6 +230,28 @@ func _tell_quarter() -> void:
 		material.set_shader_parameter(&"quarter_leaf_high", quarter.leaf_high)
 
 
+## Da collegare al segnale light_changed di ZonesDay: i colori dell'ora.
+func on_light_changed(look: ZonesHourData) -> void:
+	sky.background_color = look.fog
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"fog_color", look.fog)
+		material.set_shader_parameter(&"cloud_dark", look.cloud_dark)
+		material.set_shader_parameter(&"day_tint", look.tint_light())
+	for material: ShaderMaterial in [ground_material, plant_material, banner_material, reed_material]:
+		material.set_shader_parameter(&"free_low", look.free_low)
+		material.set_shader_parameter(&"free_high", look.free_high)
+	for field: StringName in [&"soil", &"grass_low", &"grass_high", &"path_color", &"free_bloom"]:
+		ground_material.set_shader_parameter(field, look.get(field))
+	for field: StringName in [&"leaf_low", &"leaf_high", &"flower"]:
+		plant_material.set_shader_parameter(field, look.get(field))
+	for material: ShaderMaterial in [plant_material, reed_material]:
+		material.set_shader_parameter(&"free_flower", look.free_bloom)
+	for material: ShaderMaterial in [rock_material, stone_material, wood_material, iron_material]:
+		material.set_shader_parameter(&"free_moss", look.free_high)
+	for material: ShaderMaterial in [rock_material, stone_material]:
+		material.set_shader_parameter(&"moss", look.moss)
+
+
 ## Da collegare al segnale storm_moved di ZonesStorm: l'ombra delle nuvole.
 func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
 	var at: Vector4 = Vector4(center.x, center.y, radius, strength) if strength > 0.0 else Vector4.ZERO
@@ -236,6 +282,36 @@ func on_stronghold_retaken(index: int, _size: int) -> void:
 ## Da collegare al segnale sim_speed_changed del Tempo: vento, acqua e nuvole.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale roads_changed di ZonesRoads: quelli nuovi diventano verdi piano piano.
+func on_roads_changed(roads: Array[Vector4]) -> void:
+	var before: Dictionary[Vector4, float] = _green
+	_green = {}
+	for road: Vector4 in roads:
+		_green[road] = before.get(road, 0.0)
+	_tell_roads()
+
+
+## Quanto è largo il verde di un tratto (per le prove).
+func green_of(road: Vector4) -> float:
+	return _green.get(road, 0.0)
+
+
+# Solo i più vicini al domatore, come posti e sentieri.
+func _tell_roads() -> void:
+	var near: Array[Vector4] = []
+	near.assign(_green.keys())
+	near.sort_custom(func(a: Vector4, b: Vector4) -> bool: return _to_road(_walker, a) < _to_road(_walker, b))
+	near.resize(mini(near.size(), NEAR_ROADS))
+	var wide: PackedFloat32Array = PackedFloat32Array()
+	for road: Vector4 in near:
+		wide.append(_green[road] if _green[road] < config.road_half else -config.road_half)
+	for material: ShaderMaterial in _materials:
+		material.set_shader_parameter(&"green_count", near.size())
+		if not near.is_empty():
+			material.set_shader_parameter(&"green_roads", near)
+			material.set_shader_parameter(&"green_wide", wide)
 
 
 func on_tilt_changed(tilt_degrees: float) -> void:
@@ -300,6 +376,7 @@ func _tell_places() -> void:
 		material.set_shader_parameter(&"place_count", NEAR_PLACES)
 		material.set_shader_parameter(&"roads", roads)
 		material.set_shader_parameter(&"road_count", NEAR_ROADS)
+	_tell_roads()
 	_tell_ground()
 
 
@@ -311,6 +388,10 @@ func _tell_ground() -> void:
 			best = k
 	if best < 0:
 		return
+	if best != _shown_arena:
+		_shown_arena = best
+		ground_material.set_shader_parameter(&"arena_shock", 0.0)
+		ground_material.set_shader_parameter(&"arena_gaze", Vector2.ZERO)
 	var place: StrongholdData = config.strongholds[best]
 	var from: Vector2 = place.obstacle_at()
 	for material: ShaderMaterial in [ground_material, plant_material]:

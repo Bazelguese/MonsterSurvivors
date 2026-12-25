@@ -30,6 +30,8 @@ signal start_drawn(at: Vector2)
 @export var with_quarter: bool = true
 ## Per provare un quarto: la sua regola (ZonesQuarterData.Kind), o con --quarter=; -1 = a sorte.
 @export var only_quarter: int = -1
+## Per le prove: il primo dei due passaggi è di questo tipo (ZonesPassageData.Kind; -1 = a caso).
+@export var only_passage: int = -1
 ## E in quale dei quattro pezzi di mappa.
 @export var only_area: int = -1
 
@@ -64,6 +66,8 @@ func _ready() -> void:
 		elif arg.begins_with("--quarter="):
 			only_quarter = ["bloom", "fire", "flood", "infested"].find(arg.trim_prefix("--quarter="))
 			with_quarter = only_quarter >= 0
+		elif arg.begins_with("--passage="):
+			only_passage = ["tunnel", "boulder", "ledge"].find(arg.trim_prefix("--passage="))
 		elif arg == "--quarter-near":
 			_quarter_near = true
 	_next = _called()
@@ -338,6 +342,11 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 	var shell: TypeData = _shell(monsters, rng)
 	if shell == null:
 		veins.erase(ZonesErrandData.Vein.SHELL)
+	var luck: RandomNumberGenerator = RandomNumberGenerator.new()
+	luck.seed = (drawn.code + " passaggi").hash()
+	var passages: Array[ZonesPassageData] = _passages(monsters, luck)
+	var gifts: Array = range(ZonesErrandData.Gift.size())
+	_shuffle(gifts, luck)
 	var found: Array[ZonesErrandData] = []
 	for kind: ZonesErrandData in config.errand_kinds:
 		for n: int in kind.copies:
@@ -359,6 +368,9 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 					errand.shell = shell
 				ZonesErrandData.Kind.STONE:
 					errand.element = stones[n % stones.size()].types[0]
+				ZonesErrandData.Kind.PASSAGE:
+					_fill_passage(errand, passages[n % passages.size()], gifts[n % gifts.size()])
+					errand.element = beasts[n % beasts.size()].types[0]
 			found.append(errand)
 	var shared: Vector2 = Vector2.INF
 	for errand: ZonesErrandData in found:
@@ -367,6 +379,32 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 			if shared == Vector2.INF and errand.stops.size() > 1:
 				shared = errand.stops[1]
 	return found
+
+
+# I passaggi, a caso; ma uno dei primi due la squadra di partenza (tutti allo stadio 1) lo sa fare.
+func _passages(monsters: Array[MonsterData], rng: RandomNumberGenerator) -> Array[ZonesPassageData]:
+	var kinds: Array[ZonesPassageData] = config.passage_kinds.duplicate()
+	_shuffle(kinds, rng)
+	var open: Callable = func(kind: ZonesPassageData) -> bool: return monsters.any(func(one: MonsterData) -> bool: return kind.fits(one, 0))
+	if kinds.size() > 2 and not open.call(kinds[0]) and not open.call(kinds[1]):
+		var here: int = rng.randi() % 2
+		var kept: ZonesPassageData = kinds[here]
+		kinds[here] = kinds[2]
+		kinds[2] = kept
+	if only_passage >= 0:
+		kinds.sort_custom(func(a: ZonesPassageData, b: ZonesPassageData) -> bool: return a.kind == only_passage and b.kind != only_passage)
+	return kinds
+
+
+func _fill_passage(errand: ZonesErrandData, passage: ZonesPassageData, gift: int) -> void:
+	errand.passage = passage
+	errand.display_name = passage.display_name
+	errand.hint = passage.who
+	errand.call = passage.call
+	errand.color = passage.color
+	errand.guards = passage.guards
+	errand.field = passage.guards
+	errand.hidden = gift as ZonesErrandData.Gift
 
 
 # La vena del guscio: una delle resistenze del boss, se si può a un elemento di chi c'è in

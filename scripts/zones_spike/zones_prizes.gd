@@ -54,10 +54,12 @@ var _places: Array = [0, 0, false, false]
 var _hurt: Dictionary[int, bool] = {}
 var _tamer_hurt: bool = false
 
+var _over: bool = false
+
 
 func _process(_delta: float) -> void:
 	var now: int = -1
-	if not _choosing and not _scene and not _pact_near and _open < 0 and _teaching.is_empty():
+	if not _over and not _choosing and not _scene and not _pact_near and _open < 0 and _teaching.is_empty():
 		for k: int in _states.size():
 			if _states[k] == State.LIT and _tamer.distance_to(spot(k)) <= config.prize_reach:
 				now = k
@@ -70,6 +72,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _prompt >= 0 and event.is_action_pressed(&"pact"):
 		get_viewport().set_input_as_handled()
 		_use(_prompt)
+
+
+## Da ZonesGiant: è sbucato lui, i premi rimasti restano indietro.
+func on_giant_surfaced(_center: Vector2) -> void:
+	_over = true
 
 
 ## Dove si accende il premio di una roccaforte.
@@ -150,6 +157,8 @@ func on_monster_picked(monster: int) -> void:
 
 
 func on_move_picked(monster: int, move: TechniqueData) -> void:
+	if _open < 0:
+		return  # era per un passaggio (ZonesPassages)
 	_teaching = [_close(), monster, move]
 	move_gifted.emit(monster, move)
 
@@ -170,7 +179,8 @@ func on_place_picked(in_field: bool) -> void:
 
 
 func on_choice_left() -> void:
-	_close()
+	if _open >= 0:
+		_close()
 
 
 ## Da MovesSystem: l'elenco per la schermata; imparata, il premio è preso; se si chiude
