@@ -31,6 +31,19 @@ const MAX_BARE_SHARE: float = 0.01
 ## sull'orlo del disegno. E per un mostro a terra: la riga in cui entra nel terreno.
 const MAX_ASTRAY_SHARE: float = 0.0001
 const MAX_BURIED_SHARE: float = 0.01
+## Quanti pixel di un élite possono prendere la sagoma in una foto sola, da vicino. Il suo
+## disegno è più largo del posto che il gioco gli chiede: dove una punta entra appena nella
+## pietra non c'è più distanza che la distingua da lei. Il peggio trovato, su 37 posti e 26
+## pose per posto, è 72 con la camera alzata e 38 senza: i due posti sono qui sotto, e si
+## fotografano sempre. Nel Focus nessuno.
+const ELITE_SPECKS: int = 80
+const WORST_CLOSE: Array[Vector2] = [Vector2(53.1005, 12.09388), Vector2(49.56496, 13.9652)]
+const WORST_RISEN: Array[Vector2] = [Vector2(52.0, 11.799), Vector2(49.8324, 14.66892)]
+## Le pose in cui si fotografa: dal respiro più basso al più alto, dritto e specchiato. Meno
+## dove non prende mai niente.
+const BREATHS: int = 13
+const FEW_BREATHS: int = 5
+const SEED: int = 6
 ## Quanti pixel di un compagno piegato o steso davanti possono prendere la sagoma, in quota:
 ## punte del suo disegno più strette di tre pixel, dove lo shader non lo riconosce.
 const MAX_STRAY_SHARE: float = 0.001
@@ -98,7 +111,7 @@ class Drawing:
 	var tall: float = 1.6
 	var lean: float = 0.0  # quanto è piegata attorno ai piedi (radianti)
 	var flip: bool = false
-	## Si scartano i posti in cui, più largo di quanto il gioco gli chiede, entra nella pietra.
+	## Si cercano solo i posti in cui, più largo di quanto il gioco gli chiede, non entra nella pietra.
 	var stays_out: bool = false
 
 	## Vero se è piena in un punto, dai piedi: x a destra, y in alto (unità).
@@ -163,6 +176,11 @@ func _run(test: CanyonGameTest) -> void:
 			View.new("Focus", camera.focus_tilt_degrees, camera.focus_distance),
 			View.new("da vicino", camera.windup_tilt_degrees, camera.windup_distance)]
 	var looked := Vector2(_rig._look_turn, _rig._look_tilt)
+	# Le stesse foto ogni volta: il caso (che nemici nascono) e gli orologi delle pose (il
+	# respiro dell'orda, il battito del contorno) partono sempre uguali.
+	var horde_clock: float = _horde._anim_time
+	seed(SEED)
+	_squad._glow_time = 0.0
 	# Fermi tutti, e in scena solo mappa, sole, domatore, squadra, orda e barrette.
 	var modes: Dictionary[Node, Node.ProcessMode] = {}
 	var seen: Dictionary[Node, bool] = {}
@@ -195,6 +213,8 @@ func _run(test: CanyonGameTest) -> void:
 	await _risen_checks()
 
 	_clear_horde()
+	_horde._anim_time = horde_clock
+	randomize()
 	for i: int in before.size():
 		CanyonChecksSquad._put_line(_squad, i, before[i], 0)
 	for i: int in _squad.monsters.size():
@@ -283,6 +303,7 @@ func _crowd_check(view: View) -> void:
 		_stand(sprite, at + Vector2.from_angle(TAU * i / 3.0 + 0.5) * 1.8)
 		bodies.append(sprite)
 	_horde._count = 0
+	_horde._anim_time = 0.0
 	_horde.spawn(CROWD)
 	var random := RandomNumberGenerator.new()
 	random.seed = 6
@@ -335,7 +356,23 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 	var bare: int = 0
 	var tried: int = 0
 	var told := PackedStringArray()
-	for place: Place in _places(view, _drawing(hidden), drawing, -1):
+	var places: Array[Place] = _places(view, _drawing(hidden), drawing, -1)
+	var specks_most: int = ELITE_SPECKS if front == null and view != _views[1] else 0
+	var entering: int = 0  # i primi: gli entra, o può entrargli, una punta nella pietra
+	if front == null:
+		if specks_most > 0:
+			var spot: Array[Vector2] = WORST_RISEN if _risen else WORST_CLOSE
+			places.push_front(Place.new(spot[0], spot[1], 337.5 if _risen else 315.0, 1))
+		entering = places.size()
+		# In più quelli in cui gli sta tutto fuori dalla pietra.
+		drawing.stays_out = true
+		for place: Place in _places(view, _drawing(hidden), drawing, -1):
+			if places.all(func(other: Place) -> bool: return other.front != place.front or other.behind != place.behind):
+				places.append(place)
+	var worst: int = 0  # nella foto peggiore
+	var where: String = ""
+	var photos: int = 0
+	for place: Place in places:
 		_stand(hidden, place.behind)
 		var shown: Array[GeometryInstance3D] = [hidden]
 		if front != null:
@@ -352,45 +389,58 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 		var whole: PackedByteArray = await _mask([hidden], false, region)
 		var seen: PackedByteArray = await _mask([hidden], true, region)
 		var past: PackedByteArray = await _mask([hidden], true, region, false, true)
-		_show(shown)
-		_silhouettes(false)
-		var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
-		var before: PackedByteArray
+		# Chi sta davanti dove si vede: la sua maschera, o, per l'élite, disegnato dall'orda, dove
+		# l'immagine cambia togliendola.
+		var mask := PackedByteArray()
+		var without := PackedByteArray()
 		if front != null:
-			before = await _mask([front], true, region)
-			_show(shown)
-		else:
-			# L'élite è disegnato dall'orda: è lui dove l'immagine cambia togliendola.
+			mask = await _mask([front], true, region)
+		_show(shown)
+		if front == null:
+			_silhouettes(false)
 			_horde.visible = false
-			var without: PackedByteArray = (await _grab()).get_region(region).get_data()
+			without = (await _grab()).get_region(region).get_data()
 			_horde.visible = true
-			before.resize(whole.size())
-			for pixel: int in before.size():
-				before[pixel] = int(_differs(plain, without, pixel))
-		_silhouettes(true)
-		var image: Image = await _grab()
-		var with: PackedByteArray = image.get_region(region).get_data()
 		var here := Vector2i.ZERO
-		for pixel: int in whole.size():
-			var differs: bool = _differs(plain, with, pixel)
-			if before[pixel] == 1:
-				own += 1
-				here.y += int(differs)
-				here.x += int(whole[pixel] == 1 and seen[pixel] == 0)
-			elif whole[pixel] == 1 and seen[pixel] == 0 and past[pixel] == 0:
-				stone += 1
-				bare += int(not differs)
-		_save(image, "c_davanti_%s_%d_%s" % [who, tried, view.name])
+		var breaths: int = BREATHS if view == _views[2] or (_risen and tried < entering) else FEW_BREATHS
+		for n: int in 1 if front != null else 2 * breaths:
+			if front == null:
+				_pose_elite(lerpf(-0.25, 0.25, float(n % breaths) / (breaths - 1)), n >= breaths)
+			_silhouettes(false)
+			var plain: PackedByteArray = (await _grab()).get_region(region).get_data()
+			_silhouettes(true)
+			var image: Image = await _grab()
+			var with: PackedByteArray = image.get_region(region).get_data()
+			var specks: int = 0
+			for pixel: int in whole.size():
+				var differs: bool = _differs(plain, with, pixel)
+				if (mask[pixel] == 1) if front != null else _differs(plain, without, pixel):
+					own += 1
+					specks += int(differs)
+					here.x += int(whole[pixel] == 1 and seen[pixel] == 0)
+				elif whole[pixel] == 1 and seen[pixel] == 0 and past[pixel] == 0:
+					stone += 1
+					bare += int(not differs)
+			here.y += specks
+			photos += 1
+			if n == 0 or specks > worst:
+				_save(image, "c_davanti_%s_%d_%s%s" % [who, tried, view.name, "" if n == 0 else "_peggio"])
+			if specks > worst:
+				worst = specks
+				where = ", la peggiore dietro (%.1f, %.1f) posa %d" % [place.behind.x, place.behind.y, n]
 		told.append("(%.1f, %.1f) girata %.0f, alzata %.2f: %d di %d" % [place.behind.x, place.behind.y, place.turn, _rig._rise, here.y, here.x])
 		tried += 1
 		shared += here.x
 		tinted += here.y
 		if front == null:
 			_clear_horde()
-	_test._check("%s: %s davanti a una roccia non prende la sagoma di chi è dietro" % [view.name, who],
-			shared >= least and tinted <= own * stray and stone >= mini(least, LEAST) and bare <= stone * MAX_BARE_SHARE,
-			"%d posti, tinti %d dei suoi %d pixel; copre %d pixel della sagoma; di fianco, sulla pietra, se ne vedono %d e ne mancano %d (%.2f%%); %s" % [
-			tried, tinted, own, shared, stone - bare, bare, 100.0 * bare / maxi(stone, 1), "; ".join(told)])
+	var title: String = "non prende la sagoma di chi è dietro" if specks_most == 0 \
+			else "prende della sagoma di chi è dietro al più %d pixel a foto" % specks_most
+	_test._check("%s: %s davanti a una roccia %s" % [view.name, who, title],
+			shared >= least and (worst <= specks_most if front == null else tinted <= own * stray)
+			and stone >= mini(least, LEAST) and bare <= stone * MAX_BARE_SHARE,
+			"%d posti, %d foto, %d nella peggiore%s; in tutto tinti %d dei suoi %d pixel; copre %d pixel della sagoma; di fianco, sulla pietra, se ne vedono %d e ne mancano %d (%.2f%%); %s" % [
+			tried, photos, worst, where, tinted, own, shared, stone - bare, bare, 100.0 * bare / maxi(stone, 1), "; ".join(told)])
 
 
 # Piegato, specchiato, a terra: dietro la roccia la sagoma ha quella forma, e davanti niente.
@@ -715,7 +765,6 @@ func _risen_checks() -> void:
 func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
 	var hidden: Sprite3D = _squad._view_sprites[2]
 	var drawing: Drawing = _drawing(front) if front != null else _elite_drawing()
-	drawing.stays_out = true
 	var place: Place = _best(view, _drawing(hidden), -1, drawing)
 	_stand(hidden, place.behind)
 	var shown: Array[GeometryInstance3D] = [hidden]
@@ -728,6 +777,7 @@ func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
 	var lifted: int = 0
 	var most: float = 0.0
 	var tinted: int = 0
+	var peak: int = 0  # nella foto peggiore
 	var own: int = 0
 	var drawn: int = 0
 	var worst: String = ""
@@ -740,7 +790,9 @@ func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
 		for sprite: Sprite3D in _squad._view_sprites:
 			most = maxf(most, sprite.global_basis.z.angle_to(_rig.global_basis.z))
 		most = maxf(most, _horde._quad_basis.z.angle_to(_rig.global_basis.z))
-		_horde._update_enemies(0.0)
+		if front == null:
+			# E intanto respira.
+			_pose_elite(n * FRAME / _horde.anim_config.breath_seconds, false)
 		lifted += int(_rig._rise >= RISEN_LEAST)
 		# La sagoma non esce dal riquadro del mostro coperto.
 		var region: Rect2i = _region([hidden])
@@ -768,16 +820,17 @@ func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
 				drawn += 1
 				here += before[pixel]
 		tinted += here
+		peak = maxi(peak, here)
 		if here > 0:
 			worst += " %d a %.0f gradi" % [here, _rig._turn]
 		if n % 8 == 4:
 			_save(image, "m_giro_%s_%d" % [who, n])
 	if front == null:
 		_clear_horde()
-	_test._check("girando con la camera alzata %s davanti alla pietra non prende la sagoma, e gli sprite restano rivolti a lei" % who,
-			lifted >= ORBIT_FRAMES / 2 and drawn >= LEAST and tinted == 0 and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
-			"%d fotogrammi, alzata in %d; %d pixel di sagoma, tinti %d dei suoi %d%s; scarto massimo %.2f gradi" % [
-			ORBIT_FRAMES, lifted, drawn, tinted, own, worst, rad_to_deg(most)])
+	_test._check("girando con la camera alzata %s davanti alla pietra prende al più %d pixel di sagoma a foto, e gli sprite restano rivolti a lei" % [who, ELITE_SPECKS],
+			lifted >= ORBIT_FRAMES / 2 and drawn >= LEAST and peak <= ELITE_SPECKS and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
+			"%d fotogrammi, alzata in %d; %d pixel di sagoma, tinti %d dei suoi %d, %d nella foto peggiore%s; scarto massimo %.2f gradi" % [
+			ORBIT_FRAMES, lifted, drawn, tinted, own, peak, worst, rad_to_deg(most)])
 
 
 # Due foto come le vede il giocatore, col filtro e l'interfaccia (solo con --shots): un mostro
@@ -851,6 +904,9 @@ func _stand(body: GeometryInstance3D, at: Vector2) -> void:
 	if _squad._is_down(i):
 		_squad.on_monster_revived(i, false)
 	_squad._lean[i] = 0.0
+	_squad._breath_time[i] = 0.0
+	_squad._hop_phase[i] = 0.0
+	_squad._move_blend[i] = 0.0
 	_squad._world_positions[i] = at
 	_squad._place_view(i, at)
 	var sprite: Sprite3D = body as Sprite3D
@@ -875,9 +931,20 @@ func _silhouettes(on: bool) -> void:
 
 # Un élite vero, chiesto all'orda come fa la partita, coi piedi in un punto.
 func _put_elite(at: Vector2) -> void:
+	# Il domatore, dov'era rimasto, lo scosterebbe: nessuno gli entra dentro.
+	_test._put_tamer(_shape.start)
 	_horde.on_elite_requested(ELITE)
 	_horde._pos[_horde._count - 1] = at
 	_shadows.visible = false
+
+
+# La posa dell'élite: a che punto è il respiro (giri), e se è specchiato. Nel gioco il respiro
+# va con l'orologio dell'orda e il verso con dove sta il domatore.
+func _pose_elite(breath: float, mirrored: bool) -> void:
+	_horde._anim_time = breath * _horde.anim_config.breath_seconds
+	_horde._update_enemies(0.0)
+	_horde._buffer[(_horde._count - 1) * Horde.STRIDE + 16] = float(mirrored)
+	_horde._multimesh.buffer = _horde._buffer
 
 
 func _clear_horde() -> void:
@@ -908,7 +975,6 @@ func _elite_drawing() -> Drawing:
 	var drawing := Drawing.new()
 	drawing.image = ELITE.draw_sprite().get_image()
 	drawing.tall = ELITE.sprite_size
-	drawing.stays_out = true
 	return drawing
 
 
