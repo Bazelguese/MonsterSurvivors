@@ -11,7 +11,7 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..108 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -78,11 +78,14 @@ var _part: int = 0
 var _checks: int = 0
 var _failures: int = 0
 var _heard: Array = []
+# Gli errori di script di tutto il lancio: non fermano la scena, quindi si contano.
+var _errors: ScriptErrors = ScriptErrors.new()
 
 
 # Qui si parla d'altro: la squadra si sceglie intera, coi soliti tasti. Prima che la
 # schermata si prepari.
 func _enter_tree() -> void:
+	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
 
 
@@ -145,6 +148,9 @@ func _run() -> void:
 			await call("_%s_checks" % group)
 	if _checks != wanted:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, wanted])
+	# Uno in più in ogni lancio, oltre a quelli del gruppo.
+	OS.remove_logger(_errors)
+	_check("nessun errore di script in tutta la prova", _errors.count == 0, _errors.told())
 	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
 	if "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit(1 if _failures > 0 else 0)
@@ -3376,6 +3382,15 @@ func _leavers(k: int) -> Array[ZonesWar.March]:
 	return _war.marches().filter(func(march: ZonesWar.March) -> bool: return march.kind == ZonesWar.Kind.LEAVERS and march.place == k)
 
 
+# Quanto è lontano dal centro il posto più lontano di una banda.
+func _widest(band: int, center: Vector2) -> float:
+	var wide: float = 0.0
+	for i: int in _horde._count:
+		if _horde._band[i] == band and _horde._hp[i] > 0.0:
+			wide = maxf(wide, _horde._guides[i].distance_to(center))
+	return wide
+
+
 func _events_muster_checks() -> void:
 	_disarm()
 	_listen()
@@ -3495,13 +3510,56 @@ func _events_muster_checks() -> void:
 	await _put(_config.strongholds[1].center + Vector2(0.0, 4.0))
 	await _frames(90)
 	_check("e la roccaforte ti attacca come prima", _war.in_field(1) > 40 and _awake(1) == _horde.band_alive(1) and _guard.state_of(1) == ZonesGuard.State.HOLDING, "%d" % _awake(1))
-	# Lasciato stare; e se arriva il boss.
-	await _put(_config.start)
+	# Lasciato stare, con quelli di casa ancora in vista: escono dalla loro banda e ci rientrano.
+	# Si guarda da fuori, dalla parte della tana: entrando uscirebbe il guardiano.
+	var oak: StrongholdData = _config.strongholds[1]
+	var lead: Vector2 = oak.center.direction_to(_config.lair)
+	var outside: Vector2 = oak.center + lead * (oak.radius + 18.0)
+	await _put(outside)
+	await _frames(90)
+	var seen: int = _horde.band_alive(1)
 	await _start_event(ZonesEventData.Kind.MUSTER)
 	await _end_calling()
 	_events.current().left = 0.01
 	await _frames(5)
 	_check("ignorato passa, anche se erano ancora in viaggio", finished == [true, false] and _war._ranks_of(1).home_bound, "%s" % [finished])
+	await _frames(int(_config.muster_seconds * 60.0) + 30)
+	# Dopo il rientro arrivano anche i rincalzi di sempre: in casa sono almeno quanti erano usciti.
+	_check("chi era uscito rientra nella banda di casa, e resta fermo", seen > 40 and _horde.band_alive(1) >= seen and _war.in_field(1) == _horde.band_alive(1) and _leavers(1).is_empty() and _awake(1) == 0, "%d usciti, %d in casa, %d svegli" % [seen, _horde.band_alive(1), _awake(1)])
+	# Seguiti fino alla tana: si mettono con le file, anche se lì non si è ancora visto nessuno.
+	await _start_event(ZonesEventData.Kind.MUSTER)
+	await _end_calling()
+	await _frames(5)
+	var files: ZonesWar.March = _war._ranks_of(1)
+	var walkers: ZonesWar.March = _leavers(1)[0]
+	var wide: float = _widest(walkers.band, walkers.center)
+	var walking: int = 0
+	var bands: PackedInt32Array = [files.band]
+	for march: ZonesWar.March in _leavers(1):
+		walking += march.field
+		bands.append(march.band)
+	# Passando accanto al domatore qualcuno cade, e chi resta troppo indietro sparisce: non arrivano.
+	var fallen: Array[int] = [0]
+	var count_out: Callable = func(band: int, amount: int) -> void:
+		if band in bands:
+			fallen[0] += amount
+	_horde.band_lost.connect(count_out)
+	_horde.band_returned.connect(count_out)
+	for n: int in 1500:
+		if _leavers(1).is_empty():
+			break
+		var behind: Vector2 = walkers.center - lead * 30.0
+		await _put(behind if oak.depth(behind) > 2.0 else outside)
+	await _frames(30)
+	# Se ne arrivano meno della loro parte le file si riempiono coi loro rincalzi, ai posti delle file.
+	for post: Vector2 in files.posts:
+		wide = maxf(wide, post.length())
+	var apart: float = _widest(files.band, files.center)
+	_check("seguiti fino alla tana si mettono con le file, attorno al loro centro", walking > 40 and _leavers(1).is_empty() and files.field >= walking - fallen[0] and _horde.band_alive(files.band) == files.field and files.field > 40 and apart <= wide + 0.5, "%d in cammino, %d persi, %d nelle file, larghi %.1f su %.1f" % [walking, fallen[0], files.field, apart, wide])
+	_events.current().left = 0.01
+	await _frames(5)
+	# E se arriva il boss.
+	await _put(_config.start)
 	await _frames(int(_config.muster_seconds * 60.0) + 30)
 	await _start_event(ZonesEventData.Kind.MUSTER)
 	await _end_calling()
