@@ -4,7 +4,7 @@
 
 **Dal 2026-12-23 ogni mossa ha anche un intervento**, cioè quello che fa quando è il boss ad attaccare: tabelle in `docs/PIANO_INTERVENTI.md`, sezione 4. Le mosse che parlavano di parate sono già tradotte nelle tabelle qui sotto.
 
-**Dal 2026-12-25 le mosse che chiudono non guardano più la condizione scritta nelle tabelle qui sotto** ("+60% se ha l'armatura rotta", "+11 per tacca"): prendono tutte lo stesso +60%, solo se un altro mostro ha lasciato il boss come lo vogliono (`docs/PIANO_CLASSI.md`, sezione 2; quale stato, in `tools/duel_openings.py`). Quello che le tabelle dicono che consumano lo consumano ancora. Unfurl e Blow a Fuse partono da 26 di danno invece di 10 e 12 (`closing_damage`). Fanno eccezione Ebb Tide e Wither. Le condizioni restano nei dati e valgono solo con l'interruttore `preparations` di `duel.tres` spento, come fanno le prove delle tabelle.
+**Dal 2026-12-25 le mosse che chiudono non guardano più la condizione scritta nelle tabelle qui sotto** ("+60% se ha l'armatura rotta", "+11 per tacca"): prendono tutte lo stesso +60%, solo se un altro mostro ha lasciato il boss come lo vogliono (`docs/PIANO_CLASSI.md`, sezione 2; quale stato, in `tools/duel_openings.py`). Quello che le tabelle dicono che consumano lo consumano solo quando chiudono davvero. Unfurl e Blow a Fuse partono da 26 di danno invece di 10 e 12 (`closing_damage`). Fanno eccezione Ebb Tide e Wither. Le condizioni restano nei dati e valgono solo con l'interruttore `preparations` di `duel.tres` spento, come fanno le prove delle tabelle.
 
 Le scelte sono segnate così:
 

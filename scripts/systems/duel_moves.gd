@@ -188,7 +188,8 @@ func _can_be_helped(fighter: int) -> bool:
 
 
 # Una chiusura che aspetta un compagno: il bonus uguale per tutte al posto delle
-# sue condizioni, che dicono solo cosa consuma.
+# sue condizioni, che dicono solo cosa consuma. Non preparata non consuma niente
+# (Davide, 2026-12-25).
 func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: TypeData, opened: bool, parts: PackedStringArray) -> void:
 	var gain: String = "+%d%%" % roundi(duel.config.closing_bonus * 100.0)
 	cast.closes = opened
@@ -202,7 +203,7 @@ func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: Typ
 		var number: int = count_of(bonus, fighter, element)
 		if bonus.only_tells():
 			parts.append(bonus.text_on.format({"n": number}) if number >= bonus.at_least else bonus.text_off)
-		elif bonus.consumes and number >= bonus.at_least:
+		elif opened and bonus.consumes and number >= bonus.at_least:
 			cast.active.append(bonus)
 			parts.append(_spending_text(bonus, fighter, number))
 

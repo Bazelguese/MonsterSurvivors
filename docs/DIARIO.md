@@ -4736,7 +4736,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude da confermare: i tre stati e chi li lascia o li vuole (tabella in `tools/duel_openings.py`); Unfurl e Blow a Fuse partono da 26 di danno; la preparazione non si consuma; Powder Keg tiene quella di quando è stata posata.
 - Misure (scegliendo bene e cercando la combinazione, Rampasso, 120 duelli): 2 mostri 93% in 8,4 giri, 51% delle chiusure aperte; 3 mostri 99% in 6,3, 85%; 4 mostri 100% in 5,7, 93%. Con gli altri tre boss (60 duelli) da 82% a 100%; il più duro è Lombrico con 2 mostri.
 - Trovato da una rilettura a parte e corretto: la carta prometteva "apre Flèche" anche quando poi il Focus non bastava (più di metà delle volte), e una chiusura chiedeva l'aiuto di un compagno anche quando nessuno poteva più darlo.
-- **Da decidere con Davide:** le chiusure spendono ancora le tacche dei mostri senza farci più danno (numeri in `docs/PIANO_CLASSI.md`).
+- **Deciso da Davide subito dopo:** se nessuno ha preparato, una mossa che chiude fa il danno normale e i rombi del mostro restano. Per coerenza (scelta di Claude) restano anche gli stati del boss e l'amo. Le frasi delle 11 mosse lo dicono ("Quando chiude consuma...").
 - Non corretto: una mossa che adesso non servirebbe a niente (Hot Spring con tutti sani) resta spenta anche se preparerebbe; si vede quando si rifanno le mosse. Restano i tre difetti già scritti sotto S1.
 - Prove: tutte quelle del duello, quelle di scena con tutti e quattro i boss, le schermate della partita che scrivono le mosse; due duelli giocati coi tasti.
 - Aperto: il giudizio di Davide; poi S3, guardia ed equilibrio.

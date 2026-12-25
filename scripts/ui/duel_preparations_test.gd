@@ -194,6 +194,20 @@ func _check_promises() -> void:
 
 
 func _check_spending() -> void:
+	# Senza preparazione la mossa non spende niente (Davide, 2026-12-25).
+	for path: String in ["ravage", "fleche", "heartpiercer", "unfurl", "blow_a_fuse", "fault_line", "undermine"]:
+		var owner: String = {"ravage": TASSO, "fleche": FURETTO, "heartpiercer": COLIBRI, "unfurl": LUMACA, "blow_a_fuse": LEMURE}.get(path, TALPA)
+		for ready: bool in [false, true]:
+			var state: String = (load("res://data/moves/signatures/%s.tres" % path) as TechniqueData).duel.opening.display_name
+			_new_duel([_fighter(owner, 2, ["signatures/" + path]), _fighter(TARTARUGA, 1, [_role(PREPARE, state)])], 100.0)
+			_duel._lines.gain(0, 3)
+			var before: int = _duel._lines.value(0)
+			if ready:
+				_use(1, 1)
+			_row(0)
+			_check(before > 0 and _notes[1].contains("spende") == ready, "%s, preparata %s: la carta dice \"spende\" solo se è vero — %s" % [path, ready, _notes[1]])
+			_use(0, 1)
+			_check(_duel._lines.value(0) == 0 if ready else _duel._lines.value(0) >= before, "%s, preparata %s: tacche da %d a %d" % [path, ready, before, _duel._lines.value(0)])
 	# La fame del tasso si azzera, ma non aggiunge più danno.
 	_new_duel([_fighter(TASSO, 2, ["signatures/ravage"]), _fighter(LEMURE, 1, [_role(PREPARE, "distratto")])], 100.0)
 	_duel._lines.gain(0, 3)
@@ -207,9 +221,16 @@ func _check_spending() -> void:
 	_new_duel([_fighter(COLIBRI, 2, ["air/downdraft"]), _fighter(LEMURE, 1, [_role(PREPARE, "distratto")])], 100.0)
 	_states().apply(S.CONFUSED, 2)
 	_row(0)
-	_check(_notes[1].contains("consuma: confuso") and _closes[1] == 0 and _damages[1] == 50, "Downdraft: il confuso non basta più, ma lo consuma — %s" % _notes[1])
+	_check(not _notes[1].contains("consuma") and _closes[1] == 0 and _damages[1] == 50, "Downdraft: il confuso non basta più — %s" % _notes[1])
 	_use(0, 1)
-	_check(not _states().has(S.CONFUSED), "Downdraft consuma il confuso")
+	_check(_states().has(S.CONFUSED), "e senza preparazione resta")
+	_new_duel([_fighter(COLIBRI, 2, ["air/downdraft"]), _fighter(LEMURE, 1, [_role(PREPARE, "distratto")])], 100.0)
+	_states().apply(S.CONFUSED, 2)
+	_use(1, 1)
+	_row(0)
+	_check(_notes[1].contains("consuma: confuso") and _closes[1] == 1, "Downdraft preparata: chiude, e consuma il confuso — %s" % _notes[1])
+	_use(0, 1)
+	_check(not _states().has(S.CONFUSED), "Downdraft preparata consuma il confuso")
 	# Ebb Tide e Wither guardano ancora la loro condizione.
 	_new_duel([_fighter(TASSO, 1, ["corruption/wither"]), _fighter(MEDUSA, 1, ["water/ebb_tide"])], 100.0)
 	_states().apply(S.CORRUPTED)
