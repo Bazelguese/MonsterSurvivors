@@ -48,7 +48,7 @@ const DESCENT: int = 40
 const RANDOM_FRAMES: int = 4000
 const SEED: int = 7
 ## Le situazioni che devono capitare in quei confronti (_situations).
-const SITUATIONS: int = 11
+const SITUATIONS: int = 12
 ## Il margine dal terreno con cui si prova la telecamera di sempre.
 const WIDE_MARGIN: float = 4.0
 ## In campo aperto: a tanto dalle rocce e dal bordo.
@@ -513,6 +513,8 @@ static func _happen(rig: CameraRig, what: int, at: Vector2, way: Vector2, share:
 			rig.on_shaken(share)
 		22:
 			rig.on_widened_changed(1.0 + share)
+		23:
+			rig.on_opened_changed(1.0 + share)
 
 
 # In che situazioni è adesso una telecamera (SITUATIONS in tutto).
@@ -525,6 +527,8 @@ static func _situations(rig: CameraRig) -> PackedStringArray:
 				out.append("in sella")
 			if rig._widen != 1.0 and rig._shared == Vector2.INF:
 				out.append("vicino al Colosso")
+			if rig._opened != 1.0 and rig._shared == Vector2.INF:
+				out.append("nell'aria pulita")
 		CameraRig.Mode.FOCUS:
 			out.append("mira" if rig._reach > 0.0 else "Focus")
 		CameraRig.Mode.BURST:
