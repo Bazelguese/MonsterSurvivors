@@ -507,6 +507,7 @@ func _check_preparations() -> void:
 		_duel._end_player_turn()
 		await _settle()
 		_check("%s: nel turno del boss è finito tutto" % who, not _seen("l'ha spiazzato") and not _seen("spiazzato, per questo giro"))
+	await _check_long_promises()
 	# Tutti e tre gli stati insieme, con lo stato pieno: niente si copre.
 	await _open(_with_openings(4))
 	_fill_all()
@@ -518,6 +519,42 @@ func _check_preparations() -> void:
 	_apart("chips")
 	_check("i foglietti non coprono gli occhi del boss", not _covers_eyes(_hud.part_rects()["chips"]), str(_hud.part_rects()["chips"]))
 	_orders_on(false)
+
+
+# Ogni mossa che prepara, con poco Focus e tante chiusure da aprire ("apre X e
+# altre 5, ma poi mancano 35 Focus"): la frase si legge intera, senza coprirsi.
+func _check_long_promises() -> void:
+	var prepare: Array[TechniqueData] = []
+	var closing: Array[TechniqueData] = []
+	for folder: String in DirAccess.get_directories_at("res://data/moves"):
+		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
+			var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file]) as TechniqueData
+			if move != null and move.duel != null and move.duel.role == DuelMoveData.Role.PREPARE:
+				prepare.append(move)
+			elif move != null and move.duel != null and move.duel.closes_with_companion():
+				closing.append(move)
+	closing.sort_custom(func(a: TechniqueData, b: TechniqueData) -> bool: return a.display_name.length() > b.display_name.length())
+	var bad: PackedStringArray = PackedStringArray()
+	var short: int = 0
+	for from: int in range(0, prepare.size(), 6):
+		var setup: DuelSetup = _squad(4)
+		setup.focus = 41.0
+		setup.fighters[0].moves = prepare.slice(from, from + 6)
+		for i: int in range(1, 4):
+			setup.fighters[i].moves = closing.slice((i - 1) * 6, i * 6)
+		await _open(setup)
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		for row: int in range(1, setup.fighters[0].moves.size() + 1):
+			while _hud.state.cursor != row:
+				_press(&"move_down")
+			await _settle()
+			var note: String = _hud.state.note_text(row)
+			short += int(note.contains("ma poi manc"))
+			if not _joined("fan").contains(_flat(note)):
+				bad.append("%s: %s" % [_hud.state.names[row], note])
+			_apart("fan", _hud.state.names[row])
+	_check("le promesse lunghe si leggono intere (%d dicono quanto Focus mancherà)" % short, bad.is_empty() and short > 5, " | ".join(bad))
 
 
 # --- Gli ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, passo O2) ---

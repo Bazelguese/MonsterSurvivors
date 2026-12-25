@@ -554,12 +554,8 @@ func _worth_of_preparing(choice: int, budget: float) -> float:
 	if not CONFIG.preparations:
 		return 35.0
 	var move: DuelMoveData = _duel._version(_duel._setup.fighters[_fighter], choice)
-	for i: int in _count:
-		var fighter: DuelFighter = _duel._setup.fighters[i]
-		for k: int in range(1, fighter.moves.size() + 1):
-			if _duel._moves.opens(_fighter, move).has(fighter.moves[k - 1].display_name) and _duel._choice_cost(fighter, k) <= budget - _costs[choice]:
-				return _combo_worth
-	return 20.0
+	var prices: Array = _duel._moves.opens(_fighter, move).values()
+	return _combo_worth if prices.any(func(price: float) -> bool: return price <= budget - _costs[choice]) else 20.0
 
 
 # Vero se un compagno che deve ancora agire potrebbe aprire questa chiusura.

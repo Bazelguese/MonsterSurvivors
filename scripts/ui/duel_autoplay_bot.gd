@@ -277,8 +277,8 @@ func _choose() -> void:
 		if _affordable[j] != 1:
 			continue
 		var score: int = 10 * (_matchups[j] if j < _matchups.size() else 0) - (_roles[j] if j < _roles.size() else 0)
-		# Chi apre la chiusura di un compagno lo dice sulla carta.
-		if j < _notes.size() and _notes[j].contains("apre "):
+		# Chi apre la chiusura di un compagno lo dice sulla carta ("riapre" è di Rend).
+		if j < _notes.size() and (" " + _notes[j]).contains(" apre ") and not _notes[j].contains("ma poi manc"):
 			score += 15
 		if score > best_score:
 			best_score = score

@@ -127,9 +127,10 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 
 
 ## Le mosse dei compagni che questa aprirebbe adesso: di chi può ancora agire
-## dopo, che non riposano e non sono già aperte. Il Focus non conta.
-func opens(fighter: int, data: DuelMoveData) -> PackedStringArray:
-	var out: PackedStringArray = PackedStringArray()
+## dopo, che non riposano e non sono già aperte. Per ogni nome, il Focus che
+## costerebbe dopo questa mossa (il Focus che c'è non conta).
+func opens(fighter: int, data: DuelMoveData) -> Dictionary[String, float]:
+	var out: Dictionary[String, float] = {}
 	if not duel.config.preparations or data.role != DuelMoveData.Role.PREPARE or data.opening == null or not duel.has_actions(2):
 		return out
 	for i: int in duel._setup.fighters.size():
@@ -139,16 +140,51 @@ func opens(fighter: int, data: DuelMoveData) -> PackedStringArray:
 		for k: int in moves.size():
 			var other: DuelMoveData = version_of(moves[k])
 			if other != null and waits_companion(other) and other.opening == data.opening and not is_opened(i, other) and not duel.is_resting(i, k + 1):
-				out.append(moves[k].display_name)
+				var title: String = moves[k].display_name
+				out[title] = minf(out.get(title, INF), duel.cost_with(i, other, _discount_after(fighter, data)))
 	return out
 
 
+# Lo sconto che trova chi agisce dopo questa mossa.
+func _discount_after(fighter: int, data: DuelMoveData) -> float:
+	var lasting: float = discount if discount_until >= states.round else 0.0
+	var next: float = 0.0
+	for effect: DuelMoveEffect in data.effects:
+		if _reaches_stage(effect, fighter):
+			if effect.kind == Kind.DISCOUNT:
+				lasting = effect.amount
+			elif effect.kind == Kind.NEXT_DISCOUNT:
+				next = effect.amount
+	return lasting + next
+
+
 # "apre Flèche", "apre Flèche e Railshot", "apre Flèche e altre 2" ("" = niente).
-func _opens_text(fighter: int, data: DuelMoveData) -> String:
-	var names: PackedStringArray = opens(fighter, data)
-	if names.size() < 2:
-		return "apre %s" % names[0] if names.size() == 1 else ""
-	return "apre %s e %s" % [names[0], names[1] if names.size() == 2 else "altre %d" % (names.size() - 1)]
+# Nomina quelle che si potranno pagare; se nessuna, dice quanto Focus mancherà.
+func _opens_text(fighter: int, data: DuelMoveData, focus_left: float) -> String:
+	var costs: Dictionary[String, float] = opens(fighter, data)
+	if costs.is_empty():
+		return ""
+	var names: Array = costs.keys().filter(func(title: String) -> bool: return costs[title] <= focus_left)
+	var short: int = 0
+	if names.is_empty():
+		names = costs.keys()
+		short = ceili((costs.values().min() as float) - focus_left)
+	var text: String = "apre %s" % names[0]
+	if names.size() > 1:
+		text += " e %s" % (names[1] if names.size() == 2 else "altre %d" % (names.size() - 1))
+	if short > 0:
+		text += ", ma poi %s Focus" % ("manca 1" if short == 1 else "mancano %d" % short)
+	return text
+
+
+# Vero se in questo giro un compagno può ancora agire prima di fighter.
+func _can_be_helped(fighter: int) -> bool:
+	if not duel.has_actions(2):
+		return false
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and duel._can_act(i):
+			return true
+	return false
 
 
 # Una chiusura che aspetta un compagno: il bonus uguale per tutte al posto delle
@@ -158,6 +194,8 @@ func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: Typ
 	cast.closes = opened
 	if opened:
 		parts.append("%s: è %s" % [gain, data.opening.display_name])
+	elif data.opening != null and not _can_be_helped(fighter):
+		parts.append("nessun compagno può più lasciarlo %s" % data.opening.display_name)
 	elif data.opening != null:
 		parts.append("%s se un compagno lo lascia %s" % [gain, data.opening.display_name])
 	for bonus: DuelMoveBonus in data.bonuses:
@@ -264,10 +302,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, opened: bool = is_o
 			multiplier += duel.config.closing_bonus
 		_forecast_opened(cast, data, fighter, element, opened, parts)
 		own_conditions = []
-	else:
-		var opens_text: String = _opens_text(fighter, data)
-		if not opens_text.is_empty():
-			parts.append(opens_text)
+	var before: int = parts.size()
 	for bonus: DuelMoveBonus in own_conditions:
 		var number: int = count_of(bonus, fighter, element)
 		if number < bonus.at_least:
@@ -286,6 +321,10 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, opened: bool = is_o
 			cast.closes = true
 		if not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
+	# Dopo le condizioni, che possono ridare Focus.
+	var opens_text: String = _opens_text(fighter, data, duel._focus - duel._choice_cost(duel._setup.fighters[fighter], choice) + cast.focus_back)
+	if not opens_text.is_empty():
+		parts.insert(before, opens_text)
 	if data.boss_life_share > 0.0:
 		cast.hits = 1
 		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share())

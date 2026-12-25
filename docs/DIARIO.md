@@ -4727,3 +4727,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: tutte quelle del duello, quelle di scena anche con Lombrico, Squalo e Sfinge; tana e viaggio della brughiera; due duelli giocati coi tasti.
 - **Trovati per strada, c'erano già prima, non corretti:** con la Sfinge una carta con quattro segni insieme ha le scritte troppo piccole (`test_duel_hud`); con Lombrico e Sfinge, ricominciando con R, resta un bagliore della scena di prima (`test_duel_acts`). Il controllo "i mostri le corrono addosso" del gigante è fallito una volta su tre, poi 0 su 12 sul codice di prima: da tenere d'occhio.
 - Aperto: il giudizio di Davide; poi S2, chi prepara non chiude.
+
+## 2026-12-25 — Duello, passo S2: chi prepara non chiude
+
+- Davide: "Vai con S2".
+- Fatto: una mossa che prepara lascia il boss, fino a fine giro, spiazzato, distratto o logorato; una che chiude fa +60% solo se un altro mostro l'ha lasciato nello stato che vuole lei. Le condizioni di prima delle chiusure non danno più danno (restano Ebb Tide e Wither).
+- Si vede: la carta di chi prepara dice quali chiusure apre e, se non le si potrà pagare, quanto Focus mancherà; quella di chi chiude dice cosa aspetta e si accende; sopra la casella di chi ha preparato c'è "l'ha spiazzato"; fra i foglietti del boss "spiazzato, per questo giro".
+- Scelte di Claude da confermare: i tre stati e chi li lascia o li vuole (tabella in `tools/duel_openings.py`); Unfurl e Blow a Fuse partono da 26 di danno; la preparazione non si consuma; Powder Keg tiene quella di quando è stata posata.
+- Misure (scegliendo bene e cercando la combinazione, Rampasso, 120 duelli): 2 mostri 95% in 8,3 giri, 64% delle chiusure aperte; 3 mostri 100% in 6,1, 83%; 4 mostri 100% in 5,6, 90%. Con gli altri tre boss (60 duelli) da 82% a 100%; il più duro è Lombrico con 2 mostri.
+- Trovato da una rilettura a parte e corretto: la carta prometteva "apre Flèche" anche quando poi il Focus non bastava (più di metà delle volte), e una chiusura chiedeva l'aiuto di un compagno anche quando nessuno poteva più darlo.
+- **Da decidere con Davide:** le chiusure spendono ancora le tacche dei mostri senza farci più danno (numeri in `docs/PIANO_CLASSI.md`).
+- Non corretto: una mossa che adesso non servirebbe a niente (Hot Spring con tutti sani) resta spenta anche se preparerebbe; si vede quando si rifanno le mosse. Restano i tre difetti già scritti sotto S1.
+- Prove: tutte quelle del duello, quelle di scena con tutti e quattro i boss, le schermate della partita che scrivono le mosse; due duelli giocati coi tasti.
+- Aperto: il giudizio di Davide; poi S3, guardia ed equilibrio.

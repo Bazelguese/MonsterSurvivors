@@ -1,6 +1,6 @@
 # Il round del duello e le tre classi
 
-*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1 è fatto il 2026-12-25 e aspetta il suo giudizio; S2 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
+*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1 e S2 ("Vai con S2") sono fatti il 2026-12-25; S3 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
 
 Le scelte sono segnate così: **[Davide]** = decisa da lui; **[Proposta]** = di Claude, da correggere se non va. **I numeri sono tutti segnaposto**, e stanno nei file di dati.
 
@@ -49,6 +49,10 @@ Oggi nel duello agiscono tutti, sempre, e scegliere la classe cambia poco. Vogli
 - L'All-Out non conta come azione dei mostri: non toglie la guardia **[Proposta]**.
 
 **Com'è costruito S2 (2026-12-25).** I tre stati sono **spiazzato**, **distratto** e **logorato** (file in `data/duel_openings/`). Chi lascia e chi vuole cosa sta in `tools/duel_openings.py`, che scrive il campo `opening` delle mosse e misura quanto si aiutano le squadre. Con quattro mosse a caso allo stadio 3, una coppia che si apre c'è nel 94% delle squadre da 2, nel 99% da 3 e nel 100% da 4; allo stadio 1 nel 76%, 96% e 99%. Unfurl e Blow a Fuse, che vivevano solo delle loro tacche, partono da 26 di danno invece di 10 e 12 **[Proposta]**.
+
+**Cosa dice la carta.** Chi prepara nomina le chiusure dei compagni che apre: solo quelle che si potranno pagare, o, se nessuna, quanto Focus mancherà ("apre Flèche, ma poi mancano 35 Focus"). Chi chiude dice quale stato aspetta, e quando nessuno può più prepararlo ("nessun compagno può più lasciarlo spiazzato").
+
+**Da decidere con Davide: le tacche dei mostri.** Una chiusura spende ancora le tacche (ardore, carica, battito, rovi, fame) e gli stati che contava prima, ma non ci guadagna più danno, nemmeno quando non è aperta. Con 5 tacche e nessuno che prepara, prima e dopo S2: Flèche 124 e 52, Heartpiercer 90 e 40, Unfurl 75 e 26, Fault Line 64 e 24. Con la talpa caricarsi e poi usare Fault Line è proprio un errore: l'attacco base farebbe quasi lo stesso, gratis. Così era scritto nel progetto; si vede solo giocando.
 
 **Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre il 64% delle chiusure (83% con 3 mostri, 90% con 4) e circa un duello su cinque finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
 

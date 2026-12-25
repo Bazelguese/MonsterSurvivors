@@ -2956,11 +2956,15 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	var data: DuelMoveData = _version(fighter, choice)
 	if _orders.pays_for(data) or _relics.pays():
 		return 0.0
+	return cost_with(_actor, data, _moves.discount_now())
+
+
+## Quanto costa la mossa data al mostro who con questo sconto, se non la paga nessuno.
+func cost_with(who: int, data: DuelMoveData, discount: float) -> float:
 	var cost: float = config.move_focus_cost
 	if data != null and data.weight < config.weight_costs.size():
 		cost = config.weight_costs[data.weight]
-	cost -= _help.cheaper[_actor]
-	return maxf(cost - _moves.discount_now(), 0.0)
+	return maxf(cost - _help.cheaper[who] - discount, 0.0)
 
 
 func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:

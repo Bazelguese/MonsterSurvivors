@@ -25,6 +25,7 @@ func _ready() -> void:
 			_only = arg.trim_prefix("--only=")
 	_group("Dati", _check_data)
 	_group("Regola", _check_rule)
+	_group("Promesse", _check_promises)
 	_group("Consuma", _check_spending)
 	_group("Ritardo", _check_delayed)
 	_group("Tutte", _check_every_closing)
@@ -140,6 +141,56 @@ func _check_rule() -> void:
 	_duel._rest[Vector2i(2, 1)] = 5
 	_row(1)
 	_check(not _notes[1].contains("apre"), "una chiusura che riposa non si promette")
+
+
+# La carta non promette quello che poi non si può fare.
+func _check_promises() -> void:
+	var heavy: TechniqueData = _role(CLOSES, "spiazzato", "Cara")
+	heavy.duel.weight = DuelMoveData.Weight.HEAVY
+	var light: TechniqueData = _role(CLOSES, "spiazzato", "Leggera")
+	light.duel.weight = DuelMoveData.Weight.LIGHT
+	var first: TechniqueData = _role(PREPARE, "spiazzato", "Prima")
+	first.duel.weight = DuelMoveData.Weight.LIGHT
+	var paid: float = CONFIG.weight_costs[DuelMoveData.Weight.LIGHT]
+	var dear: float = CONFIG.weight_costs[DuelMoveData.Weight.HEAVY]
+	var squad: Callable = func(closes: Array) -> Array: return [_fighter(LEMURE, 1, [first]), _fighter(TALPA, 1, closes)]
+	_new_duel(squad.call([heavy]), paid + dear)
+	_row(0)
+	_check(_notes[1].contains("apre Cara") and not _notes[1].contains("mancano"), "il Focus basta per tutte e due: promessa semplice — %s" % _notes[1])
+	_new_duel(squad.call([heavy]), paid + dear - 7.0)
+	_row(0)
+	_check(_notes[1].contains("apre Cara, ma poi mancano 7 Focus"), "il Focus non basta: la carta dice quanto manca — %s" % _notes[1])
+	_use(0, 1)
+	_row(1)
+	_check(_notes[1].contains("mancano 7 Focus"), "ed è quello che manca davvero — %s" % _notes[1])
+	_new_duel(squad.call([heavy, light]), paid * 2.0)
+	_row(0)
+	_check(_notes[1].contains("apre Leggera") and not _notes[1].contains("altre") and not _notes[1].contains("Cara"), "fra due, nomina quella che si può pagare — %s" % _notes[1])
+	# Lo sconto dell'ordine o della mossa stessa conta.
+	var cheap: DuelMoveEffect = DuelMoveEffect.new()
+	cheap.kind = DuelMoveEffect.Kind.NEXT_DISCOUNT
+	cheap.amount = 7.0
+	first.duel.effects = [cheap] as Array[DuelMoveEffect]
+	_new_duel(squad.call([heavy]), paid + dear - 7.0)
+	_row(0)
+	_check(_notes[1].contains("apre Cara") and not _notes[1].contains("mancano"), "lo sconto che dà la mossa è contato — %s" % _notes[1])
+	first.duel.effects = [] as Array[DuelMoveEffect]
+	# La stessa mossa su due compagni si nomina una volta.
+	_new_duel([_fighter(LEMURE, 1, [first]), _fighter(TALPA, 1, [light]), _fighter(COLIBRI, 1, [light])])
+	_row(0)
+	_check(_notes[1].contains("apre Leggera") and not _notes[1].contains(" e "), "due compagni con la stessa mossa: un nome solo — %s" % _notes[1])
+	# Nessuno può più preparare: la chiusura non lo promette.
+	var none: String = "nessun compagno può più lasciarlo spiazzato"
+	_new_duel(squad.call([light]))
+	_row(1)
+	_check(not _notes[1].contains(none), "finché un compagno può agire la carta lo chiede")
+	_use(0, 0)
+	_row(1)
+	_check(_notes[1].contains(none) and not _notes[1].contains("se un compagno"), "il compagno ha già agito: la carta lo dice — %s" % _notes[1])
+	_new_duel(squad.call([light]))
+	_duel._fighter_down[0] = 1
+	_row(1)
+	_check(_notes[1].contains(none), "resta un mostro solo: la carta lo dice — %s" % _notes[1])
 
 
 func _check_spending() -> void:
