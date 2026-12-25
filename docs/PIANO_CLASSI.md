@@ -153,6 +153,8 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 3. **Fermo o attivo:** tenere fermo un mostro apposta non deve rendere più che farlo agire.
 4. **Lo Stratega:** due preparazioni e una chiusura non devono essere sempre meglio, né sempre peggio, di una e due.
 
+**Cosa è cambiato intorno, dal ramo principale (2026-12-25):** la brughiera è la partita vera e il boss si sorteggia fra quattro, ognuno con la sua regola (`PIANO_BOSS_SORTEGGIO.md`). Il punto "boss che rompono l'abitudine" è quindi cominciato. Prima di costruire: l'enigma della Sfinge parla della "prima mossa del giro" (un ordine o l'All-Out non contano), l'attacco a tre cariche del Lombrico colpisce tutta la squadra (la reazione dello Specialista protegge solo dal colpo pieno), e i numeri di partenza dell'equilibrio nel piano di S1 vanno rimisurati contro i quattro boss. I passi S1-S3 dei boss non sono gli S1-S6 di questo progetto.
+
 ## 7. Aperto
 
 - [ ] La reazione del domatore: **una diversa per ogni classe [Davide, 2026-12-24]**, una volta per turno del boss, solo nei round senza ordini. **Ogni reazione è un'abilità col suo effetto: non c'è una regola comune su cosa succede dopo [Davide, 2026-12-25]**; una può solo difendere, un'altra può lasciare qualcosa per il round dopo. Esempi di Claude, da decidere uno per uno: Cacciatore, chi interviene contrattacca e spinge il boss verso terra; Specialista, un altro mostro prende il posto di quello puntato (anche se ha già agito); Stratega, due mostri sullo stesso attacco. Nessun tasto a tempo in più **[Proposta]**. Da decidere: se ogni classe ne ha una sola o ne impara altre.
