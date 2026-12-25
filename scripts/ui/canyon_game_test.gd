@@ -204,10 +204,13 @@ func _start_game() -> void:
 		_found_run[property] = $Main/RunSystem.get(property)
 
 
-# Domatore alla partenza, telecamera dietro di lui, nessun nemico, e l'orologio della partita
+# Domatore alla partenza, telecamera dietro di lui, nessun nemico né scritta, e l'orologio della partita
 # al suo inizio: così non arrivano élite, né il boss, a seconda di quali gruppi sono già passati.
 func _leave_as_found() -> void:
 	_empty_horde()
+	# Le scritte coi nomi e i livelli dei mostri coprirebbero le foto del gruppo dopo.
+	_squad._level_label_left.fill(0.0)
+	_squad._update_level_labels(0.0)
 	_put_tamer(_terrain.shape.start)
 	_rig._look_turn = _found_look.x
 	_rig._look_tilt = _found_look.y
