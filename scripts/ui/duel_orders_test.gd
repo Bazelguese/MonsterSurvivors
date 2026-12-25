@@ -316,7 +316,7 @@ func _check_actions() -> void:
 	_next_round()
 	_same(_last("actions_changed"), [3, 3], "il round dopo tornano tre")
 	# Chiudere prima: il domatore ha sempre "Passa al boss".
-	_same(_rows()[-1].text, "Restano 3 azioni: si perdono.", "passare dice cosa si perde")
+	_same(_rows()[-1].text, "Restano 3 azioni: si perdono. Chi è rimasto fermo aiuta a forza piena contro il boss.", "passare dice cosa si perde")
 	_act(0, 0)
 	_act(1, 0)
 	_same(_rows()[-1].text, "Resta 1 azione: si perde.", "e lo dice anche con una sola")

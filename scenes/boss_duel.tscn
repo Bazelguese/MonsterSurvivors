@@ -249,6 +249,7 @@ music_on_start = false
 [connection signal="title_shown" from="DuelStage" to="Ui/DuelHud" method="on_title_shown"]
 [connection signal="interventions_offered" from="DuelSystem" to="Ui/DuelHud" method="on_interventions_offered"]
 [connection signal="interventions_offered" from="DuelSystem" to="DuelStage" method="on_interventions_offered"]
+[connection signal="help_strength_changed" from="DuelSystem" to="Ui/DuelHud" method="on_help_strength_changed"]
 [connection signal="interveners_changed" from="DuelSystem" to="Ui/DuelHud" method="on_interveners_changed"]
 [connection signal="intervention_confirmed" from="DuelSystem" to="Ui/DuelHud" method="on_intervention_confirmed"]
 [connection signal="intervention_confirmed" from="DuelSystem" to="DuelStage" method="on_intervention_confirmed"]

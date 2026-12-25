@@ -351,6 +351,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	else:
 		state.clear_choice()
 	state.helped = PackedByteArray()
+	state.help_factors = PackedFloat32Array()
 	_changed()
 
 
@@ -514,6 +515,12 @@ func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) 
 	state.closes = PackedByteArray()
 	state.attack_hits = rows[0].outcome.hits
 	state.cursor = maxi(state.affordable.find(1, 1), 0)
+	_changed()
+
+
+## Da collegare al segnale help_strength_changed del duello.
+func on_help_strength_changed(factors: PackedFloat32Array) -> void:
+	state.help_factors = factors
 	_changed()
 
 

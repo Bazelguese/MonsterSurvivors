@@ -302,7 +302,7 @@ func _paint_help(row: int, top: float, right: float, color: Color) -> void:
 	for sign: DuelHudState.Sign in state.signs_of(row):
 		if sign != DuelHudState.Sign.BLOCKED:
 			x += _title(Vector2(x, top + 72.0), "sul boss: %s" % state.sign_text(row, sign, true), 20, INK) + 14.0
-	_paint_note(help.text, Vector2(CARD_LEFT - 2.0, top + 98.0), right - CARD_LEFT - 6.0, 2)
+	_paint_note(state.help_text(row), Vector2(CARD_LEFT - 2.0, top + 98.0), right - CARD_LEFT - 6.0, 2)
 	var tag_x: float = CARD_LEFT - 8.0
 	if not state.is_usable(row):
 		_tag(Vector2(tag_x, top + 134.0), state.sign_text(row, DuelHudState.Sign.BLOCKED, true), GREY, TAG_SIZE)

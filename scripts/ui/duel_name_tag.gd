@@ -49,7 +49,13 @@ func _paint() -> void:
 	var line: Array = state.line_of(state.fighter)
 	var y: float = 46.0
 	if state.helping:
-		_title(Vector2(0.0, y), "interviene?", 28, GOLD, 0.0, INK)
+		var asked: float = _title(Vector2(0.0, y), "interviene?", 28, GOLD, 0.0, INK)
+		var strength: String = state.help_strength_text()
+		if not strength.is_empty():
+			var at: float = asked + 18.0
+			var size_of: int = ElectricUi.fit(ElectricUi.small_font(), strength, 21, config.name_width - at, 0.5, 15)
+			_slab(Rect2(at - 9.0, y - 22.0, ElectricUi.text_width(ElectricUi.small_font(), strength, size_of, 0.5) + 18.0, 29.0), Color(INK, 0.85), 6.0)
+			_small(Vector2(at, y - 1.0), strength, size_of, GOLD if state.helps_fully(state.fighter) else CREAM, 0.0, INK)
 		y += 38.0
 	elif state.ordering:
 		_title(Vector2(0.0, y), "che ordine dà?", 28, GOLD, 0.0, INK)

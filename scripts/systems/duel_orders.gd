@@ -113,12 +113,15 @@ func rows() -> Array[Row]:
 func _pass_text() -> String:
 	if not duel.config.counts_actions():
 		return "Nessun ordine: il turno finisce qui."
+	var text: String = "Restano %d azioni: si perdono." % duel._actions_left
 	match duel._actions_left:
 		0:
-			return "Nessuna azione rimasta."
+			text = "Nessuna azione rimasta."
 		1:
-			return "Resta 1 azione: si perde."
-	return "Restano %d azioni: si perdono." % duel._actions_left
+			text = "Resta 1 azione: si perde."
+	if duel.config.guard_on() and duel.config.interventions and not _to_act().is_empty():
+		text += " Chi è rimasto fermo aiuta a forza piena contro il boss."
+	return text
 
 
 func _row_of(order: DuelOrderData) -> Row:

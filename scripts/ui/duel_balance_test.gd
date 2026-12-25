@@ -17,6 +17,7 @@ extends Control
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --setup=<file.tres> (una squadra vera, salvata da test_zones_autoplay con --save-setup;
 ## --life=X le dà un boss con X volte la vita),
+## --rest=N (N mostri fermi apposta a ogni giro, per misurare la guardia),
 ## --combo=X (quanto il bot cerca di aprire le chiusure dei compagni, di norma 130),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
@@ -64,6 +65,12 @@ var _never_opened: int = 0
 ## Quanto il bot tiene a preparare per un compagno (--combo=X: 20 = come una
 ## preparazione qualunque; di più = cerca sempre la combinazione).
 var _combo_worth: float = 130.0
+## Mostri tenuti fermi apposta a ogni giro (--rest=N), per vedere se conviene.
+var _rest: int = 0
+## Duelli in cui è rimasto in piedi un mostro solo, e quanti vinti lo stesso.
+var _left_alone: int = 0
+var _alone_won: int = 0
+var _was_alone: bool = false
 var _targets: PackedByteArray = []
 var _hp: int = 0
 var _action_hp: int = 0
@@ -143,6 +150,8 @@ func _ready() -> void:
 			_life = arg.trim_prefix("--life=").to_float()
 		elif arg.begins_with("--notches="):
 			_notches = int(arg.trim_prefix("--notches="))
+		elif arg.begins_with("--rest="):
+			_rest = arg.trim_prefix("--rest=").to_int()
 		elif arg.begins_with("--combo="):
 			_combo_worth = arg.trim_prefix("--combo=").to_float()
 		elif arg == "--no-orders":
@@ -177,6 +186,7 @@ func _ready() -> void:
 	print("Ordini dati: %s" % str(_orders_of))
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
+	print("Rimasti con un mostro solo: %d duelli, vinti lo stesso %d%%" % [_left_alone, roundi(100.0 * _alone_won / maxi(_left_alone, 1))])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
@@ -267,6 +277,7 @@ func _play(way: int) -> bool:
 			_life_before.append(_duel.fighter_life(k) / _duel.fighter_max_life(k)))
 	_duel.fighter_knocked_out.connect(func(fighter: int) -> void:
 		_knocked_out += 1
+		_was_alone = _was_alone or range(_count).filter(func(k: int) -> bool: return not _duel.is_fighter_down(k)).size() == 1
 		_felled_at_once += int(fighter < _life_before.size() and _life_before[fighter] >= 0.9))
 	_duel.choice_boosts_offered.connect(func(texts: PackedStringArray) -> void: _boosts = texts.duplicate())
 	_duel.action_confirmed.connect(func(who: int, choice: int, _e: TypeData, _h: bool) -> void:
@@ -285,6 +296,7 @@ func _play(way: int) -> bool:
 			var title: String = moves[choice - 1].display_name
 			_best_of[title] = maxi(_best_of.get(title, 0) as int, damage))
 	_opened_now = 0
+	_was_alone = false
 	_duel.start(_squad())
 	var guard: int = 0
 	while not _duel.is_over() and _duel._round <= MAX_ROUNDS:
@@ -304,6 +316,8 @@ func _play(way: int) -> bool:
 			_:
 				_tick()
 	_never_opened += int(_opened_now == 0)
+	_left_alone += int(_was_alone)
+	_alone_won += int(_was_alone and _duel._boss_hp <= 0)
 	return _duel._boss_hp <= 0
 
 
@@ -487,6 +501,9 @@ func _choose() -> void:
 		return
 	if _give([DuelOrderData.Kind.RESCUE]):
 		return
+	if _rests_now():
+		_pass()
+		return
 	var pick: Vector3i = _best_pick(_duel._focus)
 	# "Stesso elemento" paga la mossa: serve anche quando il Focus non basta.
 	var spare: bool = _spare()
@@ -506,6 +523,20 @@ func _choose() -> void:
 	var title: String = _names[pick.y]
 	_uses_of[title] = (_uses_of.get(title, 0) as int) + 1
 	_duel.on_action_chosen(pick.y)
+
+
+# Con --rest=N: hanno agito tutti quelli in piedi meno N (almeno uno agisce).
+func _rests_now() -> bool:
+	if _rest <= 0:
+		return false
+	var standing: int = range(_count).filter(func(k: int) -> bool: return not _duel.is_fighter_down(k)).size()
+	return _duel._acted.count(1) >= maxi(standing - _rest, 1)
+
+
+# Un ordine se serve, se no il turno passa al boss.
+func _pass() -> void:
+	if not _give([DuelOrderData.Kind.FOCUS]):
+		_duel._end_player_turn()
 
 
 # Vero se l'ordine di classe, dato adesso, lo userebbe la mossa che sta per fare.

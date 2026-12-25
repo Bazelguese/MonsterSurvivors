@@ -75,6 +75,8 @@ var helping: bool = false
 var help_rows: Array[DuelInterventions.Row] = []
 ## Chi è già intervenuto in questo turno del boss (1 = sì).
 var helped: PackedByteArray = PackedByteArray()
+## A che forza aiuta ogni mostro (1 = piena); vuoto se la guardia è spenta.
+var help_factors: PackedFloat32Array = PackedFloat32Array()
 ## Gli scudi che assorbono (0 = domatore, i+1 = mostro i).
 var soaks: Dictionary = {}
 ## Chi riceverà il primo attacco del boss (0 = domatore, i+1; -1 = nessuno).
@@ -404,6 +406,25 @@ func style_text(style: int) -> String:
 	return DuelIntervention.STYLE_NAMES[style] if style >= 0 else ""
 
 
+## Cosa fa l'intervento della voce; "Metà forza" se chi interviene ha già agito, perché
+## i numeri della frase sono quelli a forza piena.
+func help_text(row: int) -> String:
+	var help: DuelInterventions.Row = help_rows[row]
+	return "Metà forza. %s" % help.text if help.halved else help.text
+
+
+## Vero se il mostro è rimasto fermo, può intervenire e lo fa a forza piena.
+func helps_fully(index: int) -> bool:
+	return side == DuelSystem.Side.BOSS and index < help_factors.size() and help_factors[index] >= 1.0 and index < can_act.size() and can_act[index] == 1
+
+
+## Come interviene il mostro che si guarda ("" se la guardia è spenta).
+func help_strength_text() -> String:
+	if not helping or fighter >= help_factors.size():
+		return ""
+	return "è rimasto fermo: a forza piena" if help_factors[fighter] >= 1.0 else "ha già agito: a metà forza"
+
+
 ## Vero se il mostro è già intervenuto in questo turno del boss.
 func has_helped(index: int) -> bool:
 	return side == DuelSystem.Side.BOSS and index < helped.size() and helped[index] == 1 and not knocked.has(index)
@@ -445,7 +466,7 @@ func note_text(row: int) -> String:
 	if targeting:
 		return _target_note(row)
 	if helping:
-		return help_rows[row].text
+		return help_text(row)
 	if ordering:
 		return order_rows[row].text
 	return notes[row].trim_prefix(CLOSES_PREFIX) if row < notes.size() else ""
