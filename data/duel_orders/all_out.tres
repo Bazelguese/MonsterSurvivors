@@ -6,4 +6,4 @@
 script = ExtResource("1")
 display_name = "All-Out"
 kind = 0
-text = "Attacca tutta la squadra insieme, poi tocca al boss. Serve la carica piena."
+text = "Attacca tutta la squadra insieme. Non costa azioni. Serve la carica piena."

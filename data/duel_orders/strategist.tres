@@ -8,4 +8,5 @@ display_name = "Tutti insieme"
 kind = 4
 text = "Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa il {n}% di danno in più."
 amount = 0.5
+needs_everyone = true
 active_text = "Tutti insieme"

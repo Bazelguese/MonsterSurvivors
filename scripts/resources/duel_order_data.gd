@@ -5,7 +5,7 @@ extends Resource
 ## data/duel_orders/: quelli di tutti sono elencati in data/config/duel.tres,
 ## quello di una classe sta nel campo duel_order della classe.
 
-## Che regola segue. ALL_OUT: tutta la squadra colpisce e il turno finisce.
+## Che regola segue. ALL_OUT: tutta la squadra colpisce, e non costa azioni.
 ## FOCUS: ridà amount Focus. RESCUE: rialza un mostro KO, che può agire.
 ## WEAK_NOTCHES: la prossima mossa sulla debolezza riempie amount tacche in più.
 ## LAST_BOOST: se agiscono tutti, l'ultima mossa fa amount danno in più (0.3 =
@@ -20,6 +20,9 @@ enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT }
 @export var amount: float = 0.0
 ## La mossa che lo usa non costa Focus.
 @export var free_move: bool = false
+## Chiede che agiscano tutti i mostri in piedi: contando le azioni non si offre
+## (con 4 mostri e 3 azioni sarebbe impossibile).
+@export var needs_everyone: bool = false
 ## Quante volte per duello (0 = sempre).
 @export var uses_per_duel: int = 0
 ## La scritta vicino alla casella del domatore finché l'ordine è attivo.

@@ -1,6 +1,7 @@
 extends Control
 ## Prova degli ordini del domatore nel duello (docs/PIANO_ORDINI_DOMATORE.md,
-## passo O2): scenes/tests/test_duel_orders.tscn. Sistema vero, senza scena.
+## passo O2) e delle tre azioni a round (docs/PIANO_CLASSI.md, passo S1):
+## scenes/tests/test_duel_orders.tscn. Sistema vero, senza scena.
 ## Gioca da sola: nel pannello Output un "[ok]" o "[NO]" per controllo.
 ## Opzioni dopo "--": --quit-at-end, --only=<inizio del nome di un gruppo>.
 
@@ -18,6 +19,8 @@ var _failed: int = 0
 var _only: String = ""
 var _duel: DuelSystem
 var _events: Dictionary = {}
+## Azioni a round dei duelli di prova (0 = non si contano, come prima di S1).
+var _actions: int = 3
 var _fire: TypeData = load("res://data/types/fire.tres")
 var _water: TypeData = load("res://data/types/water.tres")
 var _corruption: TypeData = load("res://data/types/corruption.tres")
@@ -29,12 +32,15 @@ func _ready() -> void:
 			_only = arg.trim_prefix("--only=")
 	_group("Dati", _check_data)
 	_group("Giro", _check_round)
+	_group("Azioni", _check_actions)
 	_group("Focus", _check_focus)
 	_group("Soccorri", _check_rescue)
 	_group("All-Out", _check_all_out)
 	_group("Debole", _check_weak)
-	_group("Insieme", _check_together)
-	_group("Elemento", _check_same_element)
+	_group("Insieme", _with_actions.bind(0, _check_together))
+	# Con una quarta azione tre mostri e un ordine stanno nello stesso round.
+	_group("Elemento", _with_actions.bind(4, _check_same_element))
+	_group("Senza conto", _with_actions.bind(0, _check_uncounted))
 	_group("Spento", _check_off)
 	print("Ordini del domatore: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
@@ -103,6 +109,7 @@ func _new_duel(fighters: Array, tamer_class: String = "stratega", types: Array[T
 	_duel.chart = load("res://data/types/chart.tres")
 	_duel.boss = boss
 	_duel.all_out = load("res://data/config/all_out.tres")
+	_duel.config.actions_per_round = _actions
 	if tweak.is_valid():
 		tweak.call(_duel.config)
 	add_child(_duel)
@@ -228,11 +235,15 @@ func _check_data() -> void:
 		var own: DuelOrderData = _class(CLASSES[k]).duel_order
 		_check(own != null and own.kind == kinds[k] and own.amount > 0.0 and not own.active_text.is_empty(), "%s: ha il suo ordine" % CLASSES[k])
 		_new_duel([_fighter(TALPA), _fighter(LEMURE)], CLASSES[k])
-		_same(_rows().map(func(row: DuelOrders.Row) -> String: return row.title), ["All-Out", own.display_name, "Concentrati", "Soccorri"], "%s: le voci" % CLASSES[k])
+		_same(_rows().map(func(row: DuelOrders.Row) -> String: return row.title), ["All-Out", "Concentrati", "Soccorri", DuelOrders.PASS_TITLE] if own.needs_everyone else ["All-Out", own.display_name, "Concentrati", "Soccorri", DuelOrders.PASS_TITLE], "%s: le voci" % CLASSES[k])
 		for row: DuelOrders.Row in _rows():
-			_check(not row.text.is_empty() and not row.text.contains("{") and (not row.usable or row.damage > 0 or not row.effect.is_empty()), "%s: %s dice cosa fa e cosa succederà" % [CLASSES[k], row.title])
+			_check(not row.text.is_empty() and not row.text.contains("{") and (row.order == null or not row.usable or row.damage > 0 or not row.effect.is_empty()), "%s: %s dice cosa fa e cosa succederà" % [CLASSES[k], row.title])
+		for row: DuelOrders.Row in _rows():
+			if row.order != null:
+				_check(row.text.contains("Non costa azioni") if row.order.kind == Kind.ALL_OUT else row.text.contains("Costa 1 azione"), "%s: %s dice quanto costa" % [CLASSES[k], row.title])
+	_same(config.actions_per_round, 3, "nel gioco le azioni a round sono")
 	_new_duel([_fighter(TALPA)], "")
-	_check(_index(Kind.LAST_BOOST) == 1, "squadra senza classe: l'ordine dello Stratega")
+	_check(_index(Kind.LAST_BOOST) == -1, "contando le azioni, un ordine che chiede a tutti di agire non c'è")
 
 
 func _check_round() -> void:
@@ -251,7 +262,7 @@ func _check_round() -> void:
 		_check(_duel._state == State.CHOOSING and _duel._actor == 0, "%d mostri: e poi torna al primo" % count)
 		_duel.on_fighter_selected(-1)
 		_check(_duel._state == State.ORDERING, "%d mostri: A torna indietro sul domatore" % count)
-	# Un ordine in mezzo non toglie l'azione a nessuno.
+	# Un ordine in mezzo costa un'azione, e poi tocca a chi era scelto.
 	_new_duel([_fighter(TALPA), _fighter(LEMURE), _fighter(MEDUSA)])
 	_act(0, 0)
 	_duel.on_fighter_picked(2)
@@ -260,26 +271,25 @@ func _check_round() -> void:
 	_order(Kind.FOCUS)
 	_check(_duel._state == State.CHOOSING and _duel._actor == 2, "dopo l'ordine tocca ancora a chi era scelto")
 	_check(_duel._charge == charge and _duel._mark == mark, "l'ordine non riempie la carica e non tocca il segno")
-	_same(_last("who_can_act_changed")[0], PackedByteArray([0, 1, 1, 0]), "restano i due mostri, il domatore ha dato il suo ordine")
-	_duel.on_fighter_picked(_tamer())
-	_check(_duel._state == State.CHOOSING, "un solo ordine per giro: il domatore non si può più scegliere")
-	_act(1, 0)
+	_same(_last("who_can_act_changed")[0], PackedByteArray([0, 1, 1, 1]), "restano i due mostri, e il domatore si può ancora scegliere (per passare)")
+	_same(_row(Kind.FOCUS).reason, "un ordine a round", "un solo ordine a round, e si dice")
 	_act(2, 0)
-	_same(_turn(), DuelSystem.Side.BOSS, "ordine dato e mostri finiti: tocca al boss")
+	_same(_turn(), DuelSystem.Side.BOSS, "un ordine e due mostri: il terzo resta fuori")
 	_same(_count("orders_offered"), 1, "nel turno del boss niente ordini")
 	_next_round()
 	_check(_duel._orders.can_order(), "il giro dopo l'ordine torna")
-	# Mostri finiti, ordine non dato: aspetta il domatore.
-	for k: int in 3:
-		_act(k, 0)
-	_check(_duel._state == State.ORDERING and _turn() == DuelSystem.Side.PLAYER, "mostri finiti senza ordine: il turno non passa da solo")
+	# Azioni rimaste e nessuno che possa agire: tocca al domatore.
+	_new_duel([_fighter(TALPA), _fighter(LEMURE)])
+	_act(0, 0)
+	_act(1, 0)
+	_check(_duel._state == State.ORDERING and _turn() == DuelSystem.Side.PLAYER, "due mostri, un'azione rimasta: tocca al domatore")
 	var rows: Array[DuelOrders.Row] = _rows()
 	_check(rows[-1].order == null and rows[-1].title == DuelOrders.PASS_TITLE and rows[-1].usable, "in fondo c'è \"Passa al boss\"")
 	_duel.on_action_chosen(rows.size() - 1)
 	_same(_turn(), DuelSystem.Side.BOSS, "\"Passa al boss\" passa")
 	_next_round()
-	for k: int in 3:
-		_act(k, 0)
+	_act(0, 0)
+	_act(1, 0)
 	_duel._focus = 10.0
 	_order(Kind.FOCUS)
 	_same(_turn(), DuelSystem.Side.BOSS, "ordine dato per ultimo: poi tocca al boss")
@@ -288,6 +298,116 @@ func _check_round() -> void:
 	_duel._focus = _duel.config.focus_max
 	_act(0, 0)
 	_same(_turn(), DuelSystem.Side.BOSS, "nessun ordine utile: tocca al boss da solo")
+
+
+# Le tre azioni a round (docs/PIANO_CLASSI.md, sezione 2).
+func _check_actions() -> void:
+	var four: Callable = func() -> Array: return [_fighter(TALPA), _fighter(LEMURE), _fighter(MEDUSA), _fighter(LUMACA)]
+	var three: Callable = func() -> Array: return four.call().slice(0, 3)
+	_new_duel(four.call())
+	_same(_last("actions_changed"), [3, 3], "si parte con tre azioni")
+	_check(not _duel.is_last_action(0), "la prima mossa non è l'ultima")
+	_act(0, 0)
+	_act(1, 0)
+	_same(_last("actions_changed"), [1, 3], "dopo due mostri ne resta una")
+	_check(_duel.is_last_action(2), "con un'azione sola la mossa è l'ultima, anche se altri potrebbero agire")
+	_act(2, 0)
+	_same(_turn(), DuelSystem.Side.BOSS, "azioni finite: tocca al boss anche se il quarto non ha agito")
+	_next_round()
+	_same(_last("actions_changed"), [3, 3], "il round dopo tornano tre")
+	# Chiudere prima: il domatore ha sempre "Passa al boss".
+	_same(_rows()[-1].text, "Restano 3 azioni: si perdono.", "passare dice cosa si perde")
+	_act(0, 0)
+	_act(1, 0)
+	_same(_rows()[-1].text, "Resta 1 azione: si perde.", "e lo dice anche con una sola")
+	_duel.on_fighter_picked(_tamer())
+	_duel.on_action_chosen(_rows().size() - 1)
+	_settle()
+	_same(_turn(), DuelSystem.Side.BOSS, "si può chiudere prima, con azioni avanzate")
+	# L'All-Out non costa niente.
+	_new_duel(three.call(), "stratega", [], 100.0)
+	_act(0, 0)
+	_duel.on_fighter_picked(2)
+	_duel.on_all_out_chosen()
+	_settle()
+	_same(_count("all_out_resolved"), 1, "All-Out lanciato a metà round")
+	_same(_last("actions_changed"), [2, 3], "l'All-Out non costa azioni")
+	_check(_duel._can_act(1) and _duel._can_act(2) and not _duel._can_act(0), "e non toglie il turno a nessuno")
+	_check(not _duel._orders.given and _row(Kind.FOCUS).usable, "né l'ordine")
+	_check(_duel._state == State.CHOOSING and _turn() == DuelSystem.Side.PLAYER and _duel._actor == 2, "si continua a scegliere, da chi era scelto")
+	_order(Kind.FOCUS)
+	_duel._charge = 100.0
+	_duel.on_all_out_chosen()
+	_settle()
+	_same(_count("all_out_resolved"), 2, "e si può lanciare anche dopo un ordine")
+	# Azioni finite, e la terza mossa riempie l'All-Out: si aspetta.
+	var full: Callable = func() -> void:
+		_new_duel(four.call(), "stratega", [], 100.0)
+		for k: int in 3:
+			_act(k, 0)
+	full.call()
+	_check(_duel._state == State.ORDERING and _turn() == DuelSystem.Side.PLAYER and _row(Kind.ALL_OUT).usable, "azioni finite e All-Out pronto: si aspetta")
+	_same(_row(Kind.FOCUS).reason, "azioni finite", "gli ordini no")
+	_same((_last("who_can_act_changed")[0] as PackedByteArray), PackedByteArray([0, 0, 0, DuelSystem.NO_ACTIONS, 1]), "il quarto mostro è fermo, non ha agito")
+	_same(_rows()[-1].text, "Nessuna azione rimasta.", "passare non fa perdere niente")
+	_duel.on_fighter_picked(3)
+	_check(_duel._state == State.ORDERING, "il quarto non si può scegliere")
+	_order(Kind.ALL_OUT)
+	_check(_count("all_out_resolved") == 1 and _turn() == DuelSystem.Side.BOSS, "lanciato l'All-Out tocca al boss da solo")
+	full.call()
+	_duel.on_action_chosen(_rows().size() - 1)
+	_check(_turn() == DuelSystem.Side.BOSS and _duel._charge == 100.0, "passando, la carica resta")
+	# Soccorri con l'ultima azione: si rialza ma non agisce.
+	_new_duel(three.call())
+	_act(0, 0)
+	_kill(2)
+	_check(not _row(Kind.RESCUE).effect.contains("non agisce"), "Soccorri con due azioni: %s" % _row(Kind.RESCUE).effect)
+	_act(1, 0)
+	_check(_row(Kind.RESCUE).effect.ends_with(", ma in questo round non agisce"), "Soccorri con l'ultima azione lo dice: %s" % _row(Kind.RESCUE).effect)
+	_order(Kind.RESCUE)
+	_check(not _duel.is_fighter_down(2) and _turn() == DuelSystem.Side.BOSS, "si rialza, e tocca al boss")
+	# Un ordine che aspetta una mossa, con un'azione sola, non serve.
+	var weak: Array[TypeData] = [_fire]
+	var waits: Dictionary[String, Kind] = {"cacciatore": Kind.WEAK_NOTCHES, "specialista": Kind.SAME_ELEMENT}
+	for title: String in waits:
+		_new_duel([_fighter(TALPA), _fighter(LEMURE), _fighter(MEDUSA, [_strike(_water)])], title, weak)
+		_act(0, 0)
+		_check(_row(waits[title]).usable, "%s: con due azioni il suo ordine serve" % title)
+		_act(1, 0)
+		_same(_row(waits[title]).reason, "serve un'azione anche per la mossa", "%s: da solo no" % title)
+	# Battuto dall'All-Out a metà round.
+	_new_duel(three.call(), "stratega", [], 100.0)
+	_act(0, 0)
+	_duel._boss_hp = 1
+	var offers: int = _count("choices_offered")
+	_duel.on_all_out_chosen()
+	_settle()
+	for k: int in 100:
+		_duel.advance(STEP)
+	_check(_duel.is_over() and _count("choices_offered") == offers and _count("orders_offered") == 0, "vinto con l'All-Out: nessuna scelta dopo")
+
+
+func _with_actions(actions: int, checks: Callable) -> void:
+	_actions = actions
+	checks.call()
+	_actions = 3
+
+
+# Le regole di prima di S1 (actions_per_round a 0): un ordine in più rispetto ai
+# mostri, e l'All-Out chiude il turno.
+func _check_uncounted() -> void:
+	_new_duel([_fighter(TALPA), _fighter(LEMURE), _fighter(MEDUSA), _fighter(LUMACA)])
+	_same(_last("actions_changed"), [0, 0], "le azioni non si contano")
+	_order(Kind.FOCUS)
+	_duel.on_fighter_picked(_tamer())
+	_check(_duel._state == State.CHOOSING, "un solo ordine per giro: il domatore non si può più scegliere")
+	for k: int in 4:
+		_check(_turn() == DuelSystem.Side.PLAYER, "il mostro %d agisce" % (k + 1))
+		_act(k, 0)
+	_same(_turn(), DuelSystem.Side.BOSS, "ordine dato e mostri finiti: tocca al boss")
+	_new_duel([_fighter(TALPA), _fighter(LEMURE)], "stratega", [], 100.0)
+	_order(Kind.ALL_OUT)
+	_same(_turn(), DuelSystem.Side.BOSS, "l'All-Out chiude il turno")
 
 
 func _check_focus() -> void:
@@ -310,7 +430,6 @@ func _check_rescue() -> void:
 	var row: DuelOrders.Row = _row(Kind.RESCUE)
 	_check(row.usable and row.aim == 2 and row.effect == "%s in piedi con 25 di vita" % _duel._orders._name(1), "la carta dice chi e con quanta vita: %s" % row.effect)
 	_act(0, 0)
-	_act(2, 0)
 	_order(Kind.RESCUE)
 	_check(not _duel.is_fighter_down(1) and _duel.fighter_life(1) == 25.0, "si rialza con un quarto della vita")
 	_check(_duel._state == State.CHOOSING and _duel._actor == 1, "e può agire subito")
@@ -347,7 +466,7 @@ func _check_all_out() -> void:
 	var told: int = _row(Kind.ALL_OUT).damage
 	_order(Kind.ALL_OUT)
 	_same(_last("all_out_resolved")[0], told, "fa il danno scritto sulla carta")
-	_same(_turn(), DuelSystem.Side.BOSS, "poi il turno finisce")
+	_same(_turn(), DuelSystem.Side.PLAYER, "il turno continua")
 	_same(_duel._charge, 0.0, "la carica è spesa")
 	_new_duel([_fighter(TALPA), _fighter(LEMURE)], "stratega", [], 100.0)
 	_duel.on_all_out_chosen()
@@ -358,16 +477,6 @@ func _check_all_out() -> void:
 	_duel.on_all_out_chosen()
 	_settle()
 	_same(_count("all_out_resolved"), 1, "e da quella del domatore")
-	_new_duel([_fighter(TALPA), _fighter(LEMURE)], "stratega", [], 100.0)
-	_order(Kind.FOCUS)
-	_duel.on_all_out_chosen()
-	_check(_count("all_out_incoming") == 0 and _duel._state == State.CHOOSING, "ordine già dato: l'All-Out aspetta")
-	_act(0, 0)
-	_act(1, 0)
-	_next_round()
-	_duel.on_all_out_chosen()
-	_settle()
-	_same(_count("all_out_resolved"), 1, "il giro dopo parte")
 
 
 func _check_weak() -> void:

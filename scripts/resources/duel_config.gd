@@ -196,10 +196,14 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 
 @export_group("Ordini del domatore")
 ## Acceso nel gioco (docs/PIANO_ORDINI_DOMATORE.md): nel turno del giocatore il
-## domatore dà un ordine per giro, in più rispetto alle azioni dei mostri.
+## domatore dà un ordine per giro.
 ## Spento = il domatore non agisce e l'All-Out non usa l'ordine, come prima: lo
 ## spengono le prove di allora.
 @export var orders: bool = true
+## Quante azioni ha il domatore a round (docs/PIANO_CLASSI.md, sezione 2): far
+## agire un mostro o dare un ordine ne costa una, l'All-Out niente. 0 = non si
+## contano: agiscono tutti, l'ordine è in più e l'All-Out chiude il turno.
+@export var actions_per_round: int = 0
 ## Quanto si aspetta dopo un ordine prima di tornare a scegliere.
 @export var order_pause: float = 0.15
 ## Gli ordini di tutti, in fila; quello della classe va al secondo posto.
@@ -263,3 +267,8 @@ func family_of(move: TechniqueData) -> Family:
 	if move.gesture != TechniqueData.Gesture.NONE:
 		return gesture_families[move.gesture] if move.gesture >= 0 and move.gesture < gesture_families.size() else Family.STRIKE
 	return effect_families[move.effect] if move.effect >= 0 and move.effect < effect_families.size() else Family.STRIKE
+
+
+## Vero se nel turno del giocatore si contano le azioni.
+func counts_actions() -> bool:
+	return orders and actions_per_round > 0
