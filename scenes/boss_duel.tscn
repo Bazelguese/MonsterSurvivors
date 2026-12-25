@@ -158,6 +158,7 @@ music_on_start = false
 [connection signal="front_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_front_anchor_changed"]
 [connection signal="menu_root_changed" from="DuelStage" to="Ui/DuelHud" method="on_menu_root_changed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="mirror_changed" from="DuelStage" to="VolumeEffects" method="on_mirror_changed"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
 [connection signal="tilt_changed" from="DuelStage" to="VolumeEffects" method="on_camera_tilt_changed"]
 [connection signal="tamer_position_changed" from="DuelStage" to="VolumeEffects" method="on_tamer_position_changed"]

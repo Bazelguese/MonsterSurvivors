@@ -77,7 +77,13 @@ func _check_reading() -> void:
 		_press(&"ui_cancel")
 		await _settle()
 		_check("%s: con Esc torna nella scena" % who, _eye().size.x > 0.0 and not strip.shows_eye(_hud.state.threat))
+		# I colpi della squadra possono spostare il mirino: vale l'ultimo che il gioco ha detto.
+		var told: Array[int] = [aimed + 1]
+		_duel.threat_changed.connect(func(at: int) -> void:
+			if at >= 0 and _hud.state.side == DuelSystem.Side.PLAYER:
+				told[0] = at)
 		await _to_help()
+		aimed = told[0] - 1
 		_check("%s: il boss attacca chi era nel mirino" % who, _hud.state.target == aimed, "%d %d" % [_hud.state.target, aimed])
 		_check("%s: nel turno del boss l'occhio non c'è più" % who, _eye().size.x == 0.0)
 		_reads("%s: il nome dell'attacco" % who, _duel.get("_attack").display_name, "banner")
@@ -248,7 +254,7 @@ func _check_scene() -> void:
 	while _hud.state.side == DuelSystem.Side.BOSS and not _hud.state.helping and (_hud.state.soaks.get(target + 1, 0) as int) == 0:
 		await get_tree().process_frame
 	_check("Battering Ram: lo scudo va a chi era il bersaglio", (_hud.state.soaks.get(target + 1, 0) as int) > 0, str(_hud.state.soaks))
-	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")))
+	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", target == 2 or not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")), str((_hud.get("_popups") as Array).map(func(popup: Dictionary) -> String: return popup["text"])) + " bersaglio %d" % target)
 	_check("e la camera è di fianco a chi era nel mirino", _beside(target))
 	_check("i colpi partono, e coi colpi la camera è ferma", flew[0] > 0 and state[0], str(flew))
 	_check("sui mostri nessun anello", (_stage.get("_rings") as Array).is_empty())

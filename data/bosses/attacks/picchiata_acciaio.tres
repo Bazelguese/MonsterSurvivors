@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
-[ext_resource type="Resource" path="res://data/vfx/boulder_hit.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/coup_hit.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Picchiata a incudine"
+display_name = "Picchiata d'acciaio"
 type = ExtResource("2")
 hit_sheet = ExtResource("3")
 tamer_life_share = 0.5

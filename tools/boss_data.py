@@ -19,12 +19,12 @@ ATTACKS = [
     ("frustata", "Frustata", "lightning", True, 14, [0.9], 0.8, "whip_hit"),
     ("scosse", "Scosse a raffica", "lightning", False, 5, [0.8, 0.45, 0.45], 0.7, "forked_hit"),
     ("crollo", "Crollo", "earth", True, 14, [1.3], 1.0, "pound_hit"),
-    ("morso_pietra", "Morso di pietra", "earth", True, 14, [0.8], 0.7, "vise_hit"),
+    ("morso_pietra", "Morso di pietra", "earth", True, 14, [0.8], 0.7, "maw_hit"),
     # Squalo
     ("testata", "Testata", "metal", True, 14, [0.8], 0.7, "ram_hit"),
     ("getti", "Getti incrociati", "water", False, 7, [0.9, 0.55], 0.7, "water_jet_hit"),
     ("pinnata", "Pinnata", "water", True, 14, [0.9], 0.8, "wave_hit"),
-    ("maglio", "Maglio", "metal", True, 14, [1.3], 1.0, "coup_hit"),
+    ("maglio", "Maglio", "metal", True, 14, [1.3], 1.0, "pound_hit"),
     # Sfinge
     ("artigliata", "Artigliata", "earth", True, 14, [0.8], 0.7, "rend_hit"),
     ("raffica_sabbia", "Raffica di sabbia", "air", False, 5, [0.9, 0.45, 0.45], 0.7, "sirocco_hit"),
@@ -34,7 +34,7 @@ ATTACKS = [
 # (file, nome, elemento, fisico, disegno): sul domatore, metà della sua vita, come le Fauci.
 SPECIALS = [
     ("fulmine_fossile", "Fulmine fossile", "lightning", False, "skybolt_hit"),
-    ("picchiata_incudine", "Picchiata a incudine", "metal", True, "boulder_hit"),
+    ("picchiata_acciaio", "Picchiata d'acciaio", "metal", True, "coup_hit"),
     ("tempesta_deserto", "Tempesta del deserto", "air", False, "dust_devil_hit"),
 ]
 # (file, nome, disegno, elementi, altezza, quanto sta sospeso, attacchi, speciale, mossa della linea)
@@ -42,7 +42,7 @@ BOSSES = [
     ("lombrico", "Lombrico corrotto", "lombrico_3", ["lightning", "earth"], 6.4, 0.0,
      ["frustata", "scosse", "crollo", "morso_pietra"], "fulmine_fossile", "lightning/skybolt"),
     ("squalo", "Squalo corrotto", "squalo_3", ["metal", "water"], 6.6, 0.8,
-     ["testata", "getti", "pinnata", "maglio"], "picchiata_incudine", "water/rogue_wave"),
+     ["testata", "getti", "pinnata", "maglio"], "picchiata_acciaio", "water/rogue_wave"),
     ("sfinge", "Sfinge corrotta", "sfinge_3", ["earth", "air"], 6.2, 0.0,
      ["artigliata", "raffica_sabbia", "colpo_ala", "sguardo_pietra"], "tempesta_deserto", "air/dust_devil"),
 ]

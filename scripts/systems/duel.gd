@@ -1194,6 +1194,8 @@ func _end_player_turn() -> void:
 		mark_changed.emit(_mark)
 	_lines.end_player_turn()
 	_states.expire_marks()
+	# L'ultima azione può aver spostato la rabbia del boss su un altro.
+	_emit_threat()
 	_begin_boss_turn()
 
 

@@ -169,6 +169,9 @@ func _check_choice() -> void:
 	var off: float = 0.0
 	for figure: DuelFigure in [_stage.figure_of(0), _stage.figure_of(-1), _stage.get("_boss")]:
 		var foot: Vector3 = figure.global_transform * Vector3(0.0, -figure.side * 0.5, 0.0)
+		# Chi sta sospeso ondeggia: si guarda solo che stia sopra il suo posto.
+		if figure.hover > 0.0:
+			foot.y = figure.home.y
 		off = maxf(off, foot.distance_to(figure.home))
 	_check("con la camera che gira tutti restano coi piedi a terra", off < NEAR, "%.3f" % off)
 

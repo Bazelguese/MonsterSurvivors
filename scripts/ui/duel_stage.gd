@@ -32,6 +32,9 @@ signal technique_shown(slot: int, technique: TechniqueData, origin: Vector2, a: 
 ## hit_area_shown del combattimento. Serve alle mosse che nella partita si
 ## disegnano dopo il lancio (atterraggi, trappole che scattano, cristalli).
 signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
+## Prima e dopo il disegno di un colpo del boss: va visto allo specchio, perché i disegni
+## nascono per colpire da sinistra a destra.
+signal mirror_changed(mirrored: bool)
 ## Un colpo è arrivato sul boss: stessi argomenti di enemies_hit dell'orda.
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Un lampo su tutto lo schermo (al massimo uno ogni flash_gap secondi): quanto
@@ -1169,6 +1172,13 @@ func show_sheet(sheet: VfxSheet, spot: Vector3, size: float, color: Color) -> vo
 	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
 
 
+## Il disegno di un colpo del boss addosso a una figura.
+func show_boss_blow(sheet: VfxSheet, figure: DuelFigure, size: float, color: Color) -> void:
+	mirror_changed.emit(true)
+	show_sheet(sheet, figure.home, size, color)
+	mirror_changed.emit(false)
+
+
 ## Scudo, bolla o cura attorno a una figura (sheet null = niente).
 func wear(who: int, sheet: VfxSheet, color: Color) -> void:
 	if sheet != null:
@@ -1402,7 +1412,7 @@ func _draws_blow() -> bool:
 # Il colpo del boss addosso a chi lo prende.
 func _draw_blow(attack: BossAttackData) -> void:
 	var figure: DuelFigure = figure_of(_target)
-	show_sheet(attack.hit_sheet, figure.home, maxf(figure.side, _numbers.blow_least) * _numbers.blow_size, attack.type.color)
+	show_boss_blow(attack.hit_sheet, figure, maxf(figure.side, _numbers.blow_least) * _numbers.blow_size, attack.type.color)
 
 
 # Un colpo parte dal boss e arriva sul bersaglio fra seconds secondi.

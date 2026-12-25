@@ -11,7 +11,7 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/getti.tres" id="a1"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/pinnata.tres" id="a2"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/maglio.tres" id="a3"]
-[ext_resource type="Resource" path="res://data/bosses/attacks/picchiata_incudine.tres" id="s"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/picchiata_acciaio.tres" id="s"]
 [ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m"]
 
 [resource]
