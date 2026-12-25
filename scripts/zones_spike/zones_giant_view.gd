@@ -2,7 +2,8 @@ class_name ZonesGiantView
 extends Node3D
 ## Il gigante, da vedere (docs/PIANO_TANA.md): il boss del duello alto nove unità, con lo
 ## stesso shader (corrotto, occhi sempre rossi), e una zampa a parte che arriva fin dove
-## colpisce, legata alla spalla da un braccio. Solo disegno: cosa fa lo dice ZonesGiant.
+## colpisce, legata alla spalla da un braccio. Un boss coi suoi BossLairData va invece lui
+## sul bersaglio (ZonesGiantMoves), senza zampa. Solo disegno: cosa fa lo dice ZonesGiant.
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -51,6 +52,9 @@ var _again: bool = false
 var _anger: float = 0.0
 var _angry: bool = false
 var _surfaced: bool = false
+var _was_right: bool = false
+# Chi va lui sul bersaglio (null = resta dov'è e usa la zampa).
+var _moves: ZonesGiantMoves
 
 
 func _ready() -> void:
@@ -60,6 +64,10 @@ func _ready() -> void:
 	var blank: Image = Image.create_empty(8, 8, true, Image.FORMAT_L8)
 	_arm = _part(Vector2.ONE, Vector3.ZERO, _paint(arm_texture, blank))
 	_body = _part(Vector2.ONE * config.giant_size, Vector3(0.0, config.giant_size * 0.5, 0.0), _paint(sprite, corruption.eye_mask(sprite)))
+	if config.boss.front_shape != null:
+		_paints[1].set_shader_parameter(&"front_shape", config.boss.front_shape)
+	if config.boss.lair != null:
+		_moves = ZonesGiantMoves.new(config.boss.lair, config.giant_size)
 	_paw = _part(Vector2.ONE * PAW_SIZE, Vector3(0.0, PAW_SIZE * 0.5, 0.0), _paint(paw_texture, blank))
 	for wide: float in [config.giant_size * 0.72, PAW_SIZE]:
 		_shadows.append(_shadow(wide))
@@ -97,6 +105,8 @@ func on_turn_changed(turn: float) -> void:
 
 
 func on_phase_changed(phase: ZonesGiant.Phase) -> void:
+	if _moves != null:
+		_moves.begin()
 	visible = not phase in [ZonesGiant.Phase.HIDDEN, ZonesGiant.Phase.RISING]
 
 
@@ -127,6 +137,8 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 	if phase == ZonesGiant.Phase.WARNING:
 		target = TerrainData.ground(terrain, _from)
 		_side = 1.0 if (target - feet).dot(upright.x) > 0.0 else -1.0
+	if _moves != null and phase == ZonesGiant.Phase.WARNING:
+		_face(at, upright)
 	var shape: Vector2 = Vector2.ONE
 	var lean: float = 0.0
 	# Dove sta la zampa: a terra sul bersaglio, o alzata accanto alla spalla.
@@ -168,7 +180,8 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 				var run: float = (share - DROP_FROM) / (1.0 - DROP_FROM)
 				var swung: float = clampf((run - TOUCH) / (1.0 - TOUCH), 0.0, 1.0)
 				paw_at = raised.lerp(target, run / TOUCH) if run < TOUCH else TerrainData.ground(terrain, _swing(at, swung), 0.4 * sin(PI * swung))
-				_side = clampf((paw_at - feet).dot(upright.x) / 3.0, -1.0, 1.0)
+				if _moves == null:
+					_side = clampf((paw_at - feet).dot(upright.x) / 3.0, -1.0, 1.0)
 				lean = _side * 8.0
 				shape = Vector2(1.02, lerpf(1.05, 0.92, run))
 			else:
@@ -191,11 +204,17 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 			shape = Vector2.ONE.lerp(FALLEN_SHAPE, fallen * fallen)
 			lean = _side * 14.0 * sin(PI * fallen)
 			shows_paw = false
+	if _moves != null:
+		shows_paw = false
+		_move_body(phase, share, at, paw, feet, shape, lean, upright)
+		feet = _moves.feet
+		shape = _moves.shape
+		lean = _moves.lean
 	var tipped: Basis = upright * Basis(Vector3.BACK, -deg_to_rad(lean))
 	_body.transform = Transform3D(tipped.scaled_local(Vector3(shape.x, shape.y, 1.0)), feet)
 	var right: bool = _side > 0.0
 	_paints[1].set_shader_parameter(&"mirrored", 1.0 if right == _faces_right else -1.0)
-	_shadows[0].position = TerrainData.ground(terrain, at, 0.07)
+	_shadows[0].position = TerrainData.ground(terrain, at if _moves == null else Vector2(feet.x, feet.z), 0.07)
 	_paw.visible = shows_paw
 	_arm.visible = shows_paw
 	_shadows[1].visible = shows_paw
@@ -213,11 +232,47 @@ func middle() -> Vector3:
 	return _body.position + _body.basis.y * config.giant_size * 0.5
 
 
+## Dov'è adesso, nel mondo, la parte che colpisce (per le prove).
+func strikes_at() -> Vector3:
+	if _moves == null:
+		return _paw.position
+	var touch: Vector2 = config.boss.lair.touch
+	return _body.transform * Vector3((1.0 if _side > 0.0 else -1.0) * touch.x * config.giant_size, touch.y * config.giant_size, 0.0)
+
+
 func shows_paw() -> bool:
 	return visible and _paw.visible
 
 
 # --- Disegno ----------------------------------------------------------------------------
+
+# Chi va lui sul bersaglio guarda dove va: verso il punto, o lungo la strada del colpo. Se va
+# quasi dritto verso la camera (o via), resta girato com'era.
+func _face(at: Vector2, upright: Basis) -> void:
+	var way: Vector2 = _from - at if _blow == ZonesGiant.Blow.STOMP or _from.is_equal_approx(_to) else _to - _from
+	var across: float = Vector3(way.x, 0.0, way.y).dot(upright.x)
+	_side = signf(across) if absf(across) > 0.5 else (1.0 if _was_right else -1.0)
+	_was_right = _side > 0.0
+
+
+# Chi va lui sul bersaglio: le pose da fermo sono le stesse, il resto lo dice ZonesGiantMoves.
+func _move_body(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2, feet: Vector3, shape: Vector2, lean: float, upright: Basis) -> void:
+	match phase:
+		ZonesGiant.Phase.WARNING:
+			var swung: float = clampf(((share - DROP_FROM) / (1.0 - DROP_FROM) - TOUCH) / (1.0 - TOUCH), 0.0, 1.0)
+			var stomps: bool = _blow == ZonesGiant.Blow.STOMP
+			var start: Vector3 = TerrainData.ground(terrain, paw if stomps else _from)
+			_moves.warn(share, DROP_FROM, start, start if stomps else TerrainData.ground(terrain, _swing(at, swung)), _side, upright)
+		ZonesGiant.Phase.STUCK:
+			_moves.stuck(TerrainData.ground(terrain, paw), sin(_clock * 9.0) * share, _side, upright)
+		ZonesGiant.Phase.LIFTING:
+			_moves.back_home(share, feet)
+		ZonesGiant.Phase.FALLING, ZonesGiant.Phase.DONE:
+			var fallen: float = clampf(share * 4.0, 0.0, 1.0) if phase == ZonesGiant.Phase.FALLING else 1.0
+			_moves.fall(TerrainData.ground(terrain, Vector2(_moves.feet.x, _moves.feet.z)), fallen, shape, lean)
+		_:
+			var sleeps: bool = phase in [ZonesGiant.Phase.ASLEEP, ZonesGiant.Phase.CALLED, ZonesGiant.Phase.DOZING]
+			_moves.rest(feet, shape, lean, 0.0 if sleeps else (share if phase == ZonesGiant.Phase.WAKING else 1.0))
 
 # Dove passa la zampa: la spazzata gli gira attorno, la mossa della linea va dritta.
 func _swing(at: Vector2, share: float) -> Vector2:

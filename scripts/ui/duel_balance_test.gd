@@ -21,7 +21,8 @@ extends Control
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
 const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
-const BOSS: BossData = preload("res://data/bosses/rampasso.tres")
+## Con --boss=<nome> un altro boss.
+var _boss: BossData = DuelGate.practice_boss if DuelGate.practice_boss != null else preload("res://data/bosses/rampasso.tres")
 ## La classe di chi ha in campo 2, 3 o 4 mostri: decide il suo ordine.
 const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/stratega.tres"), preload("res://data/classes/specialista.tres")]
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
@@ -36,7 +37,7 @@ var _boss_damage: float = 1.0
 var _stage: int = 3
 var _moves_each: int = 4
 var _power: float = 2.0
-var _boss_hp: float = BOSS.max_hp
+var _boss_hp: float = _boss.max_hp
 var _duel: DuelSystem
 ## L'ultima offerta.
 var _fighter: int = 0
@@ -199,7 +200,7 @@ func _spread(values: PackedInt32Array) -> String:
 func _play(way: int) -> bool:
 	if _duel != null:
 		_duel.free()
-	var boss: BossData = BOSS.duplicate() as BossData
+	var boss: BossData = _boss.duplicate() as BossData
 	boss.max_hp = _boss_hp
 	if _special_share >= 0.0:
 		boss.special = boss.special.duplicate() as BossAttackData

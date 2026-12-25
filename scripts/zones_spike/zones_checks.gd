@@ -8,7 +8,8 @@ extends Node
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..108 salva le schermate da guardare.
+## --only=shots --shots=<cartella> --part=0..111 salva le schermate da guardare.
+## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 21, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
@@ -84,6 +85,9 @@ var _heard: Array = []
 # schermata si prepari.
 func _enter_tree() -> void:
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--boss="):
+			($Main/ZonesDraw as ZonesDraw).config.boss = load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss="))
 
 
 func _ready() -> void:
@@ -911,7 +915,9 @@ func _giant_checks() -> void:
 	_check("chi esce dall'area non si fa niente, e prende Focus", hurt.is_empty() and is_equal_approx(granted[0], _config.giant_dodge_focus), "%s" % [granted])
 	_check("e la zampa resta piantata dov'era l'area", _giant.phase == ZonesGiant.Phase.STUCK and _giant.open_paw() == aimed)
 	await _frames(2)
-	_check("si vede la zampa, e la riga dice di colpirla", _giant_view.shows_paw() and _giant_hud.shown().contains("Zampa piantata"), _giant_hud.shown())
+	var part: String = _config.boss.lair_part().trim_prefix("la ").trim_prefix("l'").capitalize()
+	var off: float = Vector2(_giant_view.strikes_at().x, _giant_view.strikes_at().z).distance_to(aimed)
+	_check("la parte che colpisce è lì, e la riga dice di colpirla", _giant_view.shows_paw() == (_config.boss.lair == null) and off < 1.0 and _giant_hud.shown().contains(part + " piantata"), "%s, a %.2f" % [_giant_hud.shown(), off])
 	# Le tacche: una per mossa, due con la debolezza, niente da chi non la prende.
 	var plain: TechniqueData = _hitter(false)
 	var strong: TechniqueData = _hitter(true)
@@ -941,7 +947,7 @@ func _giant_checks() -> void:
 	var said: String = _giant_hud.aim_line()
 	_giant.on_aim_moved(0, aimed + Vector2(60.0, 0.0), aimed + Vector2(60.0, 0.0))
 	_giant._techniques = own
-	_check("mirando dice se prende la zampa", said == "Prende la zampa: +2 tacche" and _giant_hud.aim_line() == "", said)
+	_check("mirando dice se prende la zampa", said == "Prende %s: +2 tacche" % _config.boss.lair_part() and _giant_hud.aim_line() == "", said)
 	_giant_hud.on_focus_changed(false)
 	_check("a raffica in corso la zampa aspetta", _giant.phase == ZonesGiant.Phase.STUCK)
 	_giant._scene = false
@@ -1005,19 +1011,30 @@ func _blows_checks() -> void:
 	_check("nella tana, dove la si può colpire", _giant.open_paw().distance_to(center) < _config.lair_radius, "%.1f" % _giant.open_paw().distance_to(center))
 	# La mossa della sua linea.
 	var move: TechniqueData = _config.boss.line_move
-	_check("la mossa della linea è una dell'élite della stessa linea", move != null and load("res://data/enemies/corruption_elite.tres").elite_techniques.has(move))
+	if _config.boss.lair == null:
+		_check("la mossa della linea è una dell'élite della stessa linea", move != null and load("res://data/enemies/corruption_elite.tres").elite_techniques.has(move))
+	else:
+		_check("la mossa della linea è di uno dei suoi elementi", _config.boss.types.has(move.type))
 	await _put(_giant.spot() + Vector2(0.0, 9.0))
 	await _next_blow(ZonesGiant.Blow.LINE)
 	spot = _giant.spot()
 	way = spot.direction_to(_at())
 	mark = _tricks._guests[0]
-	_check("segna la stessa forma, più grande", mark.shape == ZonesTricks.Shape.STRIP and is_equal_approx(mark.size * 2.0, move.width * _config.giant_line_scale) and is_equal_approx(mark.a.distance_to(mark.b), move.attack_range * _config.giant_line_scale), "larga %.1f, lunga %.1f" % [mark.size * 2.0, mark.a.distance_to(mark.b)])
-	_check("e la riga ne dice il nome", _giant_hud.shown().contains(move.display_name) and _giant_hud.shown().contains("di lato"), _giant_hud.shown())
+	var strip: bool = move.shape == TechniqueData.Shape.LINE
+	var fan: bool = move.shape == TechniqueData.Shape.CONE
+	var long: bool = is_equal_approx(mark.a.distance_to(mark.b), move.attack_range * _config.giant_line_scale)
+	var same: bool = is_equal_approx(mark.size, move.radius * _config.giant_line_scale)
+	if strip:
+		same = mark.shape == ZonesTricks.Shape.STRIP and is_equal_approx(mark.size * 2.0, move.width * _config.giant_line_scale) and long
+	elif fan:
+		same = mark.shape == ZonesTricks.Shape.SECTOR and is_equal_approx(mark.size, move.angle_degrees) and long
+	_check("segna la stessa forma, più grande", same, "larga %.1f, lunga %.1f" % [mark.size * 2.0, mark.a.distance_to(mark.b)])
+	_check("e la riga ne dice il nome", _giant_hud.shown().contains(move.display_name) and _giant_hud.shown().contains("di lato" if strip or fan else "cerchio"), _giant_hud.shown())
 	shown.clear()
 	await _put(spot + way * 6.0 + way.orthogonal() * (mark.size + 1.5))
 	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
 	_check("di lato non prende, e lascia la zampa", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK)
-	_check("col disegno della mossa", shown.has(move.vfx_sheet) and move.vfx_sheet != null)
+	_check("col disegno della mossa", shown.size() == 2 and shown[0] == _config.boss.line_sheet() and (shown[0] != null or move.vfx != TechniqueData.Vfx.AUTO))
 	# Presi: ognuno col suo danno.
 	for one: Array in [[ZonesGiant.Blow.SWEEP, _config.giant_sweep_damage], [ZonesGiant.Blow.LINE, _config.giant_line_damage]]:
 		hurt.clear()
@@ -5797,6 +5814,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 109:
+		await _boss_shots()
+		return
 	if _part >= 100:
 		await _road_shots()
 		return
@@ -6177,7 +6197,6 @@ func _giant_shots() -> void:
 		await _shot("gigante_10_caduto")
 
 
-# 93 la spazzata, 94 la mossa della linea, 95 la rabbia, 96 sbuca alle 20:00.
 # Le tre ore del giorno: un gruppo di nemici in campo aperto, la roccaforte nemica, e liberata.
 # 100 la strada verde e chi corre accanto, 101 la stessa sulla mappa grande, 102 la scia di fiori,
 # 103-108 le andature che si vedono.
@@ -6269,6 +6288,36 @@ func _hour_shots() -> void:
 	await _still("ora_%d_libera" % hour)
 
 
+func _boss_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	_lair._open_up()
+	_lair.on_entered()
+	await _put(_config.lair + Vector2(0.0, 11.0))
+	_look(Vector2.UP)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	await _frames(60)
+	var called: String = "tana_%s_%d" % [_config.boss.resource_path.get_file().get_basename(), _part - 109]
+	await _next_blow([ZonesGiant.Blow.STOMP, ZonesGiant.Blow.SWEEP, ZonesGiant.Blow.LINE][_part - 109])
+	for share: float in [0.25, 0.5, 0.78, 0.94]:
+		await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING or 1.0 - _giant._left / _giant._length >= share)
+		await _still("%s_%d" % [called, roundi(share * 100.0)])
+		if share == 0.5:
+			for n: int in 16:
+				var at: Vector2 = _giant.spot() + Vector2.from_angle(PI * 0.5 + TAU * n / 16.0) * 13.0
+				if not _giant.threatens(at):
+					await _put(at)
+					break
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.STUCK)
+	await _frames(8)
+	await _still(called + "_w")
+	await _frames(37)
+	await _still(called + "_x")
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.LIFTING and _giant._left < _giant._length * 0.5)
+	await _still(called + "_y")
+
+
+# 93 la spazzata, 94 la mossa della linea, 95 la rabbia, 96 sbuca alle 20:00.
 func _blow_shots() -> void:
 	_disarm()
 	RenderingServer.render_loop_enabled = false

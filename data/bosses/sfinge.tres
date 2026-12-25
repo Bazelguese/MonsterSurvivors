@@ -12,6 +12,18 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/sguardo_pietra.tres" id="a3"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/tempesta_deserto.tres" id="s"]
 [ext_resource type="Resource" path="res://data/moves/air/dust_devil.tres" id="m"]
+[ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
+[ext_resource type="Resource" path="res://data/vfx/vortex.tres" id="ls"]
+
+[sub_resource type="Resource" id="lair"]
+script = ExtResource("l")
+way = 2
+part = "la zampa"
+blow = "Balzo"
+touch = Vector2(0.28, 0.03)
+lean = 14.0
+hover = 0.0
+line_sheet = ExtResource("ls")
 
 [resource]
 script = ExtResource("1")
@@ -25,4 +37,5 @@ stagger_growth = 1
 sprite_size = 6.2
 attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
 line_move = ExtResource("m")
+lair = SubResource("lair")
 special = ExtResource("s")

@@ -12,6 +12,16 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/morso_pietra.tres" id="a3"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/fulmine_fossile.tres" id="s"]
 [ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="m"]
+[ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
+
+[sub_resource type="Resource" id="lair"]
+script = ExtResource("l")
+way = 0
+part = "la testa"
+blow = "Sbuca da sotto"
+touch = Vector2(0.35, 0.66)
+lean = 75.0
+hover = 0.0
 
 [resource]
 script = ExtResource("1")
@@ -25,4 +35,5 @@ stagger_growth = 1
 sprite_size = 6.4
 attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
 line_move = ExtResource("m")
+lair = SubResource("lair")
 special = ExtResource("s")

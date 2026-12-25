@@ -58,6 +58,17 @@ FRONTS = {
 WATCHING = {"squalo": 2.4}
 
 
+# Come si muove nella tana (BossLairData): 0 scava, 1 piomba, 2 salta; la parte che resta
+# piantata, il nome del colpo, dov'è quella parte nello sprite (davanti al centro, sopra i
+# piedi, in parti dell'altezza), di quanti gradi si china, quanto sta sospeso.
+LAIRS = {
+    "lombrico": (0, "la testa", "Sbuca da sotto", (0.35, 0.66), 75.0, 0.0),
+    "squalo": (1, "l'incudine", "Picchiata", (0.2, 0.2), 30.0, 1.4),
+    "sfinge": (2, "la zampa", "Balzo", (0.28, 0.03), 14.0, 0.0),
+}
+# Il disegno della mossa della linea nella tana, per chi nella partita non ne ha uno.
+LINE_SHEETS = {"sfinge": "vortex"}
+
 # Chi va raddrizzato: di quanti gradi girare lo sprite (in senso orario) e dove ha gli occhi
 # nello sprite da 256 (x, y, raggio). Lo Squalo è disegnato in picchiata, con la testa in
 # basso: nel duello finirebbe sotto il menu.
@@ -144,12 +155,18 @@ def main():
         for k, one in enumerate(attacks):
             text += ext("Resource", "%s/attacks/%s.tres" % (OUT, one), "a%d" % k)
         text += ext("Resource", "%s/attacks/%s.tres" % (OUT, special), "s") + ext("Resource", "data/moves/%s.tres" % line, "m")
+        way, part, blow, touch, lean, floats = LAIRS[name]
+        text += ext("Script", "scripts/resources/boss_lair_data.gd", "l")
+        if name in LINE_SHEETS:
+            text += ext("Resource", "data/vfx/%s.tres" % LINE_SHEETS[name], "ls")
+        text += '\n[sub_resource type="Resource" id="lair"]\nscript = ExtResource("l")\nway = %d\npart = "%s"\nblow = "%s"\ntouch = Vector2(%s, %s)\nlean = %s\nhover = %s\n' % (way, part, blow, *touch, lean, floats)
+        text += 'line_sheet = ExtResource("ls")\n' if name in LINE_SHEETS else ""
         text += '\n[resource]\nscript = ExtResource("1")\ndisplay_name = "%s"\nmonster = ExtResource("2")\nstage = 3\n' % title
         text += 'types = Array[ExtResource("3")]([%s])\n' % ", ".join('ExtResource("t%d")' % k for k in range(len(types)))
         text += "max_hp = 2000.0\nstagger_hits = 5\nstagger_growth = 1\nsprite_size = %s\n" % size + ("hover = %s\nhover_watching = %s\n" % (hover, WATCHING[name]) if name in WATCHING else "")
         text += 'front_shape = ExtResource("f")\n' if name in FRONTS else ""
         text += 'attacks = Array[ExtResource("4")]([%s])\n' % ", ".join('ExtResource("a%d")' % k for k in range(len(attacks)))
-        text += 'line_move = ExtResource("m")\nspecial = ExtResource("s")\n'
+        text += 'line_move = ExtResource("m")\nlair = SubResource("lair")\nspecial = ExtResource("s")\n'
         write("%s/%s.tres" % (OUT, name), text)
 
 

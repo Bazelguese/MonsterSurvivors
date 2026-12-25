@@ -13,6 +13,16 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/maglio.tres" id="a3"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/picchiata_acciaio.tres" id="s"]
 [ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m"]
+[ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
+
+[sub_resource type="Resource" id="lair"]
+script = ExtResource("l")
+way = 1
+part = "l'incudine"
+blow = "Picchiata"
+touch = Vector2(0.2, 0.2)
+lean = 30.0
+hover = 1.4
 
 [resource]
 script = ExtResource("1")
@@ -29,4 +39,5 @@ hover_watching = 2.4
 front_shape = ExtResource("f")
 attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
 line_move = ExtResource("m")
+lair = SubResource("lair")
 special = ExtResource("s")

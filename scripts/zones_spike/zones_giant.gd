@@ -627,7 +627,7 @@ func _strike() -> void:
 		_:
 			area_struck.emit(_a, _a, _size, config.giant_crush, Vector2.ZERO, config.giant_lift_height, _pass)
 	if move != null:
-		strike_shown.emit(_shape, _a, _b, _size, config.boss.types[0].color, move.vfx, move.vfx_sheet)
+		strike_shown.emit(_shape, _a, _b, _size, move.type.color, move.vfx, config.boss.line_sheet())
 		strike_shown.emit(TechniqueData.Shape.CIRCLE, _paw, _paw, config.paw_radius, slam_type.color, TechniqueData.Vfx.CRACKS, null)
 	elif _blow == Blow.SWEEP:
 		var middle: Vector2 = (_b - _a).normalized() * (_hole + _a.distance_to(_b)) * 0.5

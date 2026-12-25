@@ -30,6 +30,18 @@ extends Resource
 @export var attacks: Array[BossAttackData] = []
 ## La mossa della sua linea che usa da gigante, nella tana (docs/PIANO_TANA.md, sezione 3).
 @export var line_move: TechniqueData
+## Come si muove da gigante (vuoto = resta dov'è e colpisce con una zampa a parte).
+@export var lair: BossLairData
 ## L'attacco speciale, sempre sul domatore, che si vede arrivare un turno prima
 ## (docs/PIANO_INTERVENTI.md, sezione 3). Vuoto = non ne ha.
 @export var special: BossAttackData
+
+
+## Il disegno della mossa della linea nella tana.
+func line_sheet() -> VfxSheet:
+	return lair.line_sheet if lair != null and lair.line_sheet != null else line_move.vfx_sheet
+
+
+## Come si chiama la parte che resta piantata nella tana ("la zampa").
+func lair_part() -> String:
+	return lair.part if lair != null else "la zampa"
