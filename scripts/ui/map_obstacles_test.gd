@@ -6,6 +6,8 @@ extends Node
 ## scenes/tests/test_map_obstacles.tscn, anche senza schermo. Con -- --quit-at-end si
 ## chiude da sola.
 
+## Quanti sono i controlli: se uno script si interrompe a metà, ne mancano.
+const EXPECTED_CHECKS: int = 51
 const SHAPE: String = "res://data/maps/canyon_shape.tres"
 const RULE_POINTS: int = 20000
 const BLOCKED_POINTS: int = 2000
@@ -72,12 +74,14 @@ func _ready() -> void:
 	_shape.obstacles = [square]
 	_line = _shape.stop_line()
 	_same_as_before("un bordo di %d lati" % (_line.size() - 1))
-	if _failures == 0:
+	if _failures == 0 and _checks == EXPECTED_CHECKS:
 		print("Ostacoli della mappa: tutto come previsto (%d controlli)." % _checks)
+	elif _failures == 0:
+		print("Ostacoli della mappa: non va: fatti %d controlli su %d." % [_checks, EXPECTED_CHECKS])
 	else:
 		print("Ostacoli della mappa: %d controlli, %d falliti." % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
-		get_tree().quit(1 if _failures > 0 else 0)
+		get_tree().quit(0 if _failures == 0 and _checks == EXPECTED_CHECKS else 1)
 
 
 # ---------------------------------------------------------------------------
