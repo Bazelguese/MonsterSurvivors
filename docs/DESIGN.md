@@ -685,7 +685,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **3 mostri** | 77% / 98% | 68% / 93% | 80% / 96% | 77% / 96% |
 | **4 mostri** | 77% / 100% | 72% / 83% | 68% / 97% | 82% / 98% |
 
-*Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
+*Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Rimisurato il 2026-12-25 col round nuovo, con tre squadre vere entrate a 2 roccaforti: 4-7 giri, e 11 casi su 12 vinti dal 90% in su. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
 
 "KO" è quante volte un mostro cade in media in un duello (chi viene rialzato può cadere di nuovo). Un mostro quasi pieno non cade quasi mai con un attacco solo, se qualcuno interviene. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 

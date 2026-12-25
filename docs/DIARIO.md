@@ -4740,3 +4740,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Non corretto: una mossa che adesso non servirebbe a niente (Hot Spring con tutti sani) resta spenta anche se preparerebbe; si vede quando si rifanno le mosse. Restano i tre difetti già scritti sotto S1.
 - Prove: tutte quelle del duello, quelle di scena con tutti e quattro i boss, le schermate della partita che scrivono le mosse; due duelli giocati coi tasti.
 - Aperto: il giudizio di Davide; poi S3, guardia ed equilibrio.
+
+## 2026-12-25 — Duello, passo S3: la guardia e l'equilibrio
+
+- Davide: "Vai con S3".
+- Fatto: nel turno del boss un mostro che nel giro è rimasto fermo interviene a forza piena, uno che ha già agito a metà. Si dimezzano danno tolto, danno fatto, cure e scudi; restano interi un KO evitato, i colpi persi, gli stati, il Focus e i prezzi. L'All-Out non toglie la guardia.
+- Si vede: accanto al nome ("è rimasto fermo: a forza piena" o "ha già agito: a metà forza"), nelle caselle ("forza piena"), sulla carta ("Metà forza.", solo se qualcosa si dimezza). "Passa al boss" ricorda che chi è rimasto fermo aiuta a forza piena, ma solo se il boss attaccherà e se quel mostro può intervenire.
+- Equilibrio: il boss colpisce i mostri 2, 6 e 14 volte più forte del domatore con 2, 3 e 4 in campo (prima 3, 7 e 14). La sua vita non è cambiata. Scegliendo bene, contro i quattro boss si vince l'86-99% con 2 mostri, il 93-98% con 3, l'83-100% con 4, in 8-9, 7 e 6 giri.
+- Fermo o attivo: con 3 mostri, tenerne fermo uno a ogni giro vale come farlo agire (98% e 98%); con 2 è molto peggio (65% contro 96%); con 4, tenerne fermi due vince l'89% contro il 98%. Con un mostro solo rimasto in piedi si vince ancora 7-9 volte su 10 con 2 mostri: nessun rimedio.
+- **Trovato misurando, non toccato:** cercare "uno prepara, l'altro chiude" non fa vincere prima, con qualunque numero di mostri. Il +60% ripaga solo il danno in meno di chi prepara. A +100% si risparmia circa mezzo giro. Lo decide Davide.
+- Brughiera (tre squadre vere entrate nella tana con 2 roccaforti, da 3 a 4 mostri, contro i quattro boss): 11 casi su 12 si vincono dal 90% in su, in 4-7 giri; la vita del boss resta com'è. **L'eccezione:** Mascardo, Tessonasso, Ciclomeda e Lampuro contro il Lombrico, 4%. Non è la guardia (senza è uguale), è la regola di S2: spegnendola si vince il 92%. Da riguardare con le mosse rifatte.
+- Trovato da una rilettura a parte e corretto: "Passa al boss" prometteva l'aiuto anche col boss a terra o con fermo solo chi è sottoterra; Ebb Tide a metà non rialzava chi aveva 1-3 di vita, pur promettendolo; "Metà forza." compariva anche su carte dove niente si dimezza.
+- Prove: la guardia (`test_duel_guard`), la schermata (`test_duel_help -- --only=guard`), tutte quelle del duello coi quattro boss, le schermate della partita.
+- Aperto: il giudizio di Davide sul round intero (S1-S3); poi S4, le classi nella partita.

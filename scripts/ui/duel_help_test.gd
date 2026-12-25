@@ -172,7 +172,8 @@ func _check_guard() -> void:
 				_all_inside(label)
 				_check_places(label)
 			_press(&"move_right")
-			await _settle()
+			# Finché la telecamera non è arrivata sul mostro nuovo.
+			await _settle(SETTLE * 2)
 		var full: int = 0
 		for line: Dictionary in _hud.shown_texts("squad"):
 			full += int((line["text"] as String).contains("forza piena"))
