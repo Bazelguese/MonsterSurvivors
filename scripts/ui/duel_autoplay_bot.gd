@@ -62,6 +62,9 @@ var _orders: PackedStringArray = PackedStringArray()
 var _roles: PackedInt32Array = PackedInt32Array()
 var _closes: PackedByteArray = PackedByteArray()
 var _can_act: int = 0
+## Le azioni che restano nel round, su quante (0 = non si contano).
+var _actions_left: int = 0
+var _actions_total: int = 0
 var _looked: int = 0
 ## Dopo un "Indietro" dalla lista dei bersagli: la prossima scelta è l'attacco base.
 var _force_base: bool = false
@@ -126,6 +129,9 @@ func _hook(duel: DuelSystem) -> void:
 		var count: int = _duel.fighter_count()
 		_can_act = can_act.slice(0, count).count(1)
 		_can_order = can_act.size() > count and can_act[count] == 1)
+	_duel.actions_changed.connect(func(left: int, total: int) -> void:
+		_actions_left = left
+		_actions_total = total)
 	_duel.orders_offered.connect(func(rows: Array[DuelOrders.Row]) -> void:
 		_order_rows = rows
 		_choose_at = _elapsed + THINK_SECONDS)
@@ -234,8 +240,8 @@ func _on_targets_offered(_fighter: int, _choice: int, _names_now: PackedStringAr
 
 
 func _choose() -> void:
-	# L'All-Out è l'ordine del giro: se è già dato, aspetta.
-	if _charge_full and (_can_order or not _duel.config.orders):
+	# L'All-Out è gratis; se non si contano le azioni è l'ordine del giro, e aspetta.
+	if _charge_full and (_can_order or _actions_total > 0 or not _duel.config.orders):
 		_tap(KEY_Q)
 		return
 	if not _order_rows.is_empty():
@@ -286,7 +292,8 @@ func _choose_order() -> void:
 	var best: int = 0
 	for k: int in _order_rows.size():
 		var row: DuelOrders.Row = _order_rows[k]
-		if not row.usable:
+		# Si passa al boss solo quando i mostri hanno finito.
+		if not row.usable or (row.order == null and _can_act > 0):
 			continue
 		var score: int = 1
 		if row.order != null:
@@ -296,7 +303,7 @@ func _choose_order() -> void:
 				DuelOrderData.Kind.FOCUS:
 					score = 4 if _duel._focus < 30.0 else (2 if _can_act == 0 else 0)
 				_:
-					score = 3
+					score = 3 if _actions_total == 0 or _actions_left > _can_act else 0
 		if score > best:
 			best = score
 			pick = k

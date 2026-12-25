@@ -440,8 +440,21 @@ func _give(kinds: Array[DuelOrderData.Kind]) -> bool:
 	return false
 
 
+# Vero se c'è un'azione che nessun mostro userebbe (o se non si contano).
+func _spare() -> bool:
+	if not CONFIG.counts_actions():
+		return true
+	var ready: int = 0
+	for i: int in _count:
+		ready += int(_duel._acted[i] == 0 and not _duel.is_fighter_down(i))
+	return _duel._actions_left > ready
+
+
 # I mostri hanno finito: un ordine se serve, altrimenti si passa.
 func _order() -> void:
+	if _duel.is_all_out_full() and CONFIG.counts_actions():
+		_duel.on_all_out_chosen()
+		return
 	if not _give([DuelOrderData.Kind.ALL_OUT, DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.FOCUS]):
 		_duel.on_action_chosen(_duel._orders.rows().size() - 1)
 
@@ -450,16 +463,17 @@ func _order() -> void:
 # poi spende il Focus, preparando chi può preparare.
 # L'ordine di classe lo dà quando sa di usarlo; se non serve, si concentra.
 func _choose() -> void:
-	if _duel.is_all_out_full() and not _duel._orders.given:
+	if _duel.is_all_out_full() and (CONFIG.counts_actions() or not _duel._orders.given):
 		_duel.on_all_out_chosen()
 		return
 	if _give([DuelOrderData.Kind.RESCUE]):
 		return
 	var pick: Vector3i = _best_pick(_duel._focus)
 	# "Stesso elemento" paga la mossa: serve anche quando il Focus non basta.
-	if _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
+	var spare: bool = _spare()
+	if spare and _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
 		return
-	if _class_pays(pick) and _give([_class_kind()]):
+	if spare and _class_pays(pick) and _give([_class_kind()]):
 		return
 	if _duel._focus < 25.0 and _give([DuelOrderData.Kind.FOCUS]):
 		return
