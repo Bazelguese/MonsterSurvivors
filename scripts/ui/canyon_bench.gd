@@ -1,0 +1,213 @@
+extends Node
+## Quanto costa il giro dell'orda (Horde._update_enemies) nella partita del canyon, con tanti
+## nemici in campo: è il metro dei compiti del passo K4a (docs/PIANO_CANYON.md).
+## scenes/tests/test_canyon_bench.tscn, senza schermo e con --fixed-fps 60. Opzioni, dopo --:
+##   --count=N       quanti nemici tenere in campo (300; al massimo la capienza dell'orda)
+##   --seconds=S     per quanti secondi di gioco si misura (10), dopo 2 di assestamento
+##   --lean=0|1      1: il domatore fermo contro il torrente, e i nemici tutti dall'altra riva
+##   --quit-at-end   alla fine si chiude
+## Come misura: spegne il giro dell'orda (set_process) e lo fa lei, a ogni fotogramma, con gli
+## stessi passi di Horde._process e l'orologio attorno al solo _update_enemies. Nell'orda non
+## c'è niente per la prova. Le ondate sono staccate: chi cade lo rimpiazza lei.
+
+const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const SETTLE_SECONDS: float = 2.0
+const RUN_SEED: int = 20261225
+## Contro il torrente: nemici per unità quadrata sull'altra riva, e il posto del domatore
+## lontano almeno tanto dal bordo.
+const CROWD: float = 1.0
+const FROM_BORDER: float = 20.0
+const PLACE_TRIES: int = 1000
+
+@onready var _horde: Horde = $Main/Horde
+@onready var _tamer: Tamer = $Main/Tamer
+@onready var _shape: MapShape = _horde.map_shape
+
+var _count: int = 300
+var _seconds: float = 10.0
+var _lean: bool = false
+var _driving: bool = false
+var _measuring: bool = false
+var _clock: float = 0.0
+var _dice := RandomNumberGenerator.new()
+# Millisecondi di ogni fotogramma misurato: il giro dei nemici, e tutto il resto dell'orda.
+var _update_ms := PackedFloat64Array()
+var _rest_ms := PackedFloat64Array()
+var _least_alive: int = 1 << 30
+var _born_again: int = 0
+# Contro il torrente: un punto della sua mezzeria e il verso dell'altra riva.
+var _stream := PackedVector2Array()
+var _middle: Vector2
+var _across: Vector2
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--count="):
+			_count = clampi(arg.trim_prefix("--count=").to_int(), 1, _horde.config.capacity)
+		elif arg.begins_with("--seconds="):
+			_seconds = maxf(arg.trim_prefix("--seconds=").to_float(), 1.0)
+		elif arg.begins_with("--lean="):
+			_lean = arg.trim_prefix("--lean=") == "1"
+	seed(RUN_SEED)
+	_dice.seed = RUN_SEED
+	_run.call_deferred()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if not _driving:
+		return
+	_refill()
+	var began: int = Time.get_ticks_usec()
+	_horde._update_enemies(delta * _horde._sim_speed)
+	var middle: int = Time.get_ticks_usec()
+	_horde._update_magnets(delta * _horde._sim_speed)
+	_horde._update_burst_view(delta)
+	if _horde.radar != null:
+		_horde._update_radar(delta)
+	var end: int = Time.get_ticks_usec()
+	if _measuring:
+		_update_ms.append((middle - began) / 1000.0)
+		_rest_ms.append((end - middle) / 1000.0)
+		_least_alive = mini(_least_alive, _horde._count)
+
+
+func _run() -> void:
+	# Il domatore non cade, nessuna schermata di livello si apre, le ondate non aggiungono nessuno.
+	_tamer.hp_changed.connect(func(hp: int, max_hp: int) -> void:
+		if hp < max_hp * 0.6:
+			_tamer.on_heal_requested.call_deferred(1.0))
+	for system: Node in [$Main/ProgressionSystem, $Main/MonsterLevels]:
+		_unplug(system, [&"enemies_defeated", &"enemies_defeated_by"])
+	_unplug(_horde, [&"spawn_requested", &"elite_requested"])
+	await _wait(0.1)
+	for code: Key in START_KEYS:
+		await _key(code)
+	if _lean:
+		_find_bank()
+	await _wait(0.5)
+	_horde.set_process(false)
+	_horde._count = 0
+	_driving = true
+	await _wait(SETTLE_SECONDS)
+	_born_again = 0
+	var before: int = _across_count()
+	_measuring = true
+	await _wait(_seconds)
+	_measuring = false
+	_report(before)
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit()
+
+
+# Rimette in campo chi manca, dalla porta dell'orda. Contro il torrente chi nasce va poi
+# spostato sull'altra riva.
+func _refill() -> void:
+	var before: int = _horde._count
+	if before >= _count:
+		return
+	_horde.spawn(_count - before)
+	_born_again += _horde._count - before
+	if _lean:
+		for i: int in range(before, _horde._count):
+			_horde._pos[i] = _other_bank()
+
+
+# Il punto del torrente più lontano dai guadi (e abbastanza dal bordo): lì il domatore si
+# appoggia alla riva.
+func _find_bank() -> void:
+	var farthest: float = -INF
+	for obstacle: MapObstacle in _shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.WATER:
+			continue
+		for i: int in range(1, obstacle.points.size() - 1):
+			var p: Vector2 = obstacle.points[i]
+			var away: float = INF
+			for ford: Vector2 in _shape.fords:
+				away = minf(away, p.distance_to(ford))
+			if (_shape.is_outside(p) or MapShape.nearest_on(p, _shape.stop_line()).distance_to(p) < FROM_BORDER
+					or away <= farthest):
+				continue
+			farthest = away
+			_stream = obstacle.points
+			_middle = p
+			_across = obstacle.points[i - 1].direction_to(obstacle.points[i + 1]).orthogonal()
+	# Il domatore dalla parte della partenza.
+	if _crossings(_shape.start, _middle - _across * FROM_BORDER) % 2 == 1:
+		_across = -_across
+	var at: Vector2 = _shape.reached(_middle - _across * FROM_BORDER * 0.5, _middle, false)
+	_tamer.global_position = TerrainData.ground(_tamer.terrain, at)
+	_tamer._stand_on_ground()
+	_tamer.position_changed.emit(_tamer.global_position)
+	print("Contro il torrente: domatore in %s, il guado più vicino a %.0f" % [at, farthest])
+
+
+# Un punto libero a caso oltre il torrente, in un mezzo cerchio grande quanto serve alla folla.
+func _other_bank() -> Vector2:
+	var reach: float = sqrt(_count / CROWD * 2.0 / PI)
+	for k: int in PLACE_TRIES:
+		var p: Vector2 = _middle + _across.rotated(_dice.randf_range(-PI, PI) * 0.5) * reach * sqrt(_dice.randf())
+		if _shape.is_free(p, false) and _crossings(p, _middle - _across * FROM_BORDER * 0.5) % 2 == 1:
+			return p
+	push_error("Prova del canyon: non trovo posto sull'altra riva.")
+	return _middle
+
+
+# Quante volte un tratto attraversa la mezzeria del torrente: dispari = le due rive.
+func _crossings(from: Vector2, to: Vector2) -> int:
+	var count: int = 0
+	for i: int in _stream.size() - 1:
+		count += int(Geometry2D.segment_intersects_segment(from, to, _stream[i], _stream[i + 1]) != null)
+	return count
+
+
+# Quanti nemici sono ancora sull'altra riva (0 se il domatore non è contro il torrente).
+func _across_count() -> int:
+	var count: int = 0
+	for i: int in _horde._count if _lean else 0:
+		count += _crossings(_horde._pos[i], _horde._tamer_pos) % 2
+	return count
+
+
+func _report(across_before: int) -> void:
+	var where: String = "contro il torrente" if _lean else "alla partenza"
+	print("Orda nel canyon, domatore %s: %d nemici chiesti, da %d a %d vivi, %d rinati, %d fotogrammi" % [
+			where, _count, _least_alive, _horde._count, _born_again, _update_ms.size()])
+	print("     velocità del gioco alla fine %.2f; sull'altra riva %d all'inizio della misura e %d alla fine" % [
+			_horde._sim_speed, across_before, _across_count()])
+	print("     _update_enemies: %s" % _summary(_update_ms))
+	print("     il resto dell'orda: %s" % _summary(_rest_ms))
+
+
+func _summary(times: PackedFloat64Array) -> String:
+	var sorted: PackedFloat64Array = times.duplicate()
+	sorted.sort()
+	var total: float = 0.0
+	for time: float in sorted:
+		total += time
+	return "media %.3f ms, mediana %.3f, 95 su 100 sotto %.3f, il peggiore %.3f" % [total / sorted.size(),
+			sorted[sorted.size() / 2], sorted[int((sorted.size() - 1) * 0.95)], sorted[-1]]
+
+
+func _unplug(node: Node, signals: Array[StringName]) -> void:
+	for link: Dictionary in node.get_incoming_connections():
+		var from: Signal = link["signal"]
+		if from.get_name() in signals:
+			from.disconnect(link["callable"])
+
+
+func _wait(seconds: float) -> void:
+	var end: float = _clock + seconds
+	while _clock < end:
+		await get_tree().process_frame
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(0.05)
