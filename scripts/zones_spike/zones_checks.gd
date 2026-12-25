@@ -11,7 +11,7 @@ extends Node
 ## --only=shots --shots=<cartella> --part=0..108 salva le schermate da guardare.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 20, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 21, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -78,7 +78,7 @@ var _part: int = 0
 var _checks: int = 0
 var _failures: int = 0
 var _heard: Array = []
-# Gli errori di script di tutto il lancio: non fermano la scena, quindi si contano.
+# Gli errori di tutto il lancio, di script e del motore: non fermano la scena, quindi si contano.
 var _errors: ScriptErrors = ScriptErrors.new()
 
 
@@ -150,7 +150,7 @@ func _run() -> void:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, wanted])
 	# Uno in più in ogni lancio, oltre a quelli del gruppo.
 	OS.remove_logger(_errors)
-	_check("nessun errore di script in tutta la prova", _errors.count == 0, _errors.told())
+	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
 	if "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit(1 if _failures > 0 else 0)
@@ -541,6 +541,47 @@ func _prize_of(kind: ZonesPrizeData.Kind) -> ZonesPrizeData:
 
 # --- I premi --------------------------------------------------------------------------------------
 
+# Un foglio su cui far disegnare un pezzo dell'HUD con una telecamera scelta dalla prova.
+class Easel extends Control:
+	var paint: Callable
+
+	func _draw() -> void:
+		paint.call(self)
+
+
+# Il premio acceso visto quasi di fianco, come capita girando la telecamera: sullo schermo finisce
+# a centinaia di migliaia di pixel, dove un simbolo non si riesce a disegnare (da 100 mila in su, e
+# solo in diagonale: per questo la telecamera sta di lato e più in basso). Tutti i premi, a distanze
+# che in partita ci sono (60 unità di lato, 40 sotto, davanti da 0,2 a poco più del minimo).
+func _prize_aside_check() -> void:
+	var home: StrongholdData = _config.strongholds[0]
+	var lit: Vector3 = TerrainData.ground(_hud.terrain, home.center + home.prize_spot, ZonesHud.PRIZE_HEIGHT)
+	var mine: ZonesPrizeData = home.prize
+	var side: Camera3D = Camera3D.new()
+	add_child(side)
+	var easel: Easel = Easel.new()
+	easel.size = get_viewport().get_visible_rect().size
+	var away: PackedFloat32Array = PackedFloat32Array()
+	easel.paint = func(canvas: Control) -> void:
+		for kind: ZonesPrizeData.Kind in ZonesPrizeData.Kind.values():
+			home.prize = _prize_of(kind)
+			for depth: float in [0.2, 0.1, 0.06]:
+				side.global_position = lit + Vector3(60.0, -40.0, depth)
+				if not side.is_position_behind(lit):
+					away.append(side.unproject_position(lit).length())
+				_hud._draw_prize(canvas, side, 0)
+		home.prize = mine
+	var before: int = _errors.engine
+	add_child(easel)
+	await _frames(3)
+	var nearest: float = 0.0
+	for far: float in away:
+		nearest = far if nearest == 0.0 else minf(nearest, far)
+	_check("un premio acceso lontanissimo fuori dallo schermo non rompe il disegno", away.size() == 3 * ZonesPrizeData.Kind.size() and nearest > 1e5 and _errors.engine == before, "da %.0f pixel in su, %s" % [nearest, _errors.told_all()])
+	easel.queue_free()
+	side.queue_free()
+
+
 func _prize_checks() -> void:
 	_disarm()
 	var kinds: Array[ZonesPrizeData.Kind] = [ZonesPrizeData.Kind.CURE, ZonesPrizeData.Kind.EVOLUTION, ZonesPrizeData.Kind.MOVES]
@@ -557,6 +598,7 @@ func _prize_checks() -> void:
 	_guard.on_pact_declined(_horde._guardians.keys()[0])
 	await _frames(2)
 	_check("deciso il patto si accende", _prizes.state_of(0) == ZonesPrizes.State.LIT and _hud.news() == "Il premio è acceso: Cura", _hud.news())
+	await _prize_aside_check()
 	# Il corpo del guardiano chiede ancora E: prima se ne va.
 	_horde.elite_removed.emit(_horde._guardians.keys()[0], Vector2.ZERO, 0.0) if _prizes._pact_near else null
 	_prizes.on_pact_prompt_changed(-1)
