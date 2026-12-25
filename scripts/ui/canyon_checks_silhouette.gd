@@ -11,7 +11,7 @@ extends RefCounted
 ## Vuole uno schermo.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 55
+const CHECKS: int = 57
 const LINES: String = "res://data/monsters/%s.tres"
 const ELITE: EnemyData = preload("res://data/enemies/earth_elite.tres")
 const MASK: Shader = preload("res://shaders/map_figure.gdshader")
@@ -50,10 +50,14 @@ const SLIVER_MORE: int = 1
 ## dove non prende mai niente.
 const BREATHS: int = 13
 const FEW_BREATHS: int = 5
-## E sempre anche questo: da vicino e specchiato, a un posto, la pietra sta a 0,18 dietro una
-## punta del disegno, meno del salto che lo shader chiede (TIP_JUMP), e due pixel prendono la
-## sagoma. In un respiro intero succede in 4 pose su 194, uno o due pixel; nelle altre zero.
+## E sempre anche questo respiro: da vicino e specchiato, in un posto solo (chi è dietro), la
+## pietra sta a 0,18 dietro una punta del disegno, meno del salto che lo shader chiede (tip_jump),
+## e due pixel prendono la sagoma. In un respiro intero succede in 4 pose su 194, uno o due pixel.
+## In ogni altro posto, vista o verso il limite è zero anche a questo respiro.
 const FAILED_BREATH: float = 43.0 / 64.0
+const FAILED_VIEW: String = "da vicino"
+const FAILED_SPOT: Vector2 = Vector2(-47.4, -19.3)
+const FAILED_ROOM: float = 0.1
 const FAILED_SPECKS: int = 2
 const SEED: int = 6
 ## Quanti pixel di un compagno piegato o steso davanti possono prendere la sagoma, in quota:
@@ -222,6 +226,7 @@ func _run(test: CanyonGameTest) -> void:
 	await _absent_checks()
 	await _light_check()
 	_facing_check()
+	await _switch_check()
 	await _risen_checks()
 
 	_clear_horde()
@@ -399,6 +404,7 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 	var beyond: int = 0  # foto oltre il limite
 	var where: String = ""
 	var photos: int = 0
+	var known_photos: int = 0
 	for place: Place in places:
 		_stand(hidden, place.behind)
 		var shown: Array[GeometryInstance3D] = [hidden]
@@ -451,7 +457,9 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 					bare += int(not differs)
 			here.y += specks
 			photos += 1
-			beyond += int(specks > (maxi(most, FAILED_SPECKS) if front == null and n % (breaths + 1) == breaths else most))
+			var known: bool = front == null and view.name == FAILED_VIEW and n == 2 * breaths + 1 and place.behind.distance_to(FAILED_SPOT) < FAILED_ROOM
+			known_photos += int(known)
+			beyond += int(specks > (maxi(most, FAILED_SPECKS) if known else most))
 			if n == 0 or specks > worst:
 				_save(image, "c_davanti_%s_%d_%s%s" % [who, tried, view.name, "" if n == 0 else "_peggio"])
 			if specks > worst:
@@ -463,7 +471,7 @@ func _front_check(view: View, who: String, front: GeometryInstance3D, least: int
 		tinted += here.y
 		if front == null:
 			_clear_horde()
-	var title: String = "non prende la sagoma di chi è dietro%s" % ("" if front != null else " (al più %d pixel nella posa nota)" % FAILED_SPECKS) if most == 0 \
+	var title: String = "non prende la sagoma di chi è dietro%s" % ("" if known_photos == 0 else " (al più %d pixel nella posa nota)" % FAILED_SPECKS) if most == 0 \
 			else "prende della sagoma di chi è dietro al più %d pixel a foto" % most
 	_test._check("%s: %s davanti a una roccia %s" % [view.name, who, title],
 			shared >= least and (beyond == 0 if front == null else tinted <= own * stray)
@@ -763,6 +771,57 @@ func _facing_check() -> void:
 			"girata di %.0f gradi, scarto massimo %.2f, lo shader ne tollera %.2f" % [turned, rad_to_deg(most), rad_to_deg(atan(FigureSilhouette.FACING_SLACK))])
 
 
+# Col tasto di debug le sagome si spengono e tornano uguali; chi cambia disegno, o entra in campo,
+# mentre sono spente resta senza.
+func _switch_check() -> void:
+	var view: View = _views[2]
+	_put_line(0, TEAM[0], 0)
+	await _settle()
+	var sprite: Sprite3D = _squad._view_sprites[0]
+	var place: Place = _best(view, _drawing(sprite), 1)
+	_stand(sprite, place.behind)
+	_aim(view, place.behind, place.turn)
+	_show([sprite])
+	var there: int = await _tinted()
+	var before: Image = await _grab()
+	await _press_switch()
+	var off: Image = await _grab()
+	var bare: bool = _tamer._body.material_overlay == null and _squad._view_sprites.all(func(other: Sprite3D) -> bool: return other.material_overlay == null)
+	var hidden: int = _count_different(before, off)
+	var left: int = await _tinted()
+	await _press_switch()
+	var again: int = await _tinted()
+	var same: int = _count_different(before, await _grab())
+	_test._check("col tasto le sagome si spengono, e tornano uguali", there >= LEAST and bare and hidden == there and left == 0 and again == there and same == 0,
+			"%d pixel; spente: ne cambiano %d, di sagoma ne restano %d; riaccese %d, diversi %d" % [there, hidden, left, again, same])
+	await _press_switch()
+	_squad.on_stage_change_requested(0, 1, null)
+	await _settle()
+	var kept: bool = _squad._view_sprites[0].texture == _squad.monsters[0].stages[1].sprite and _squad._view_sprites[0].material_overlay == null
+	_put_line(1, NEWCOMER, 0)
+	kept = kept and _squad._view_sprites[1].material_overlay == null
+	_stand(sprite, place.behind)
+	_aim(view, place.behind, place.turn)
+	_show([sprite])
+	left = await _tinted()
+	await _press_switch()
+	var back: int = await _tinted()
+	_test._check("chi cambia disegno mentre sono spente resta senza, e la sagoma nuova arriva riaccendendole",
+			kept and left == 0 and back >= LEAST and _silhouette(sprite) != null and _silhouette(sprite).get_shader_parameter(&"sprite") == sprite.texture,
+			"%d pixel, poi %d" % [left, back])
+	_put_line(0, TEAM[0], 1)
+	await _settle()
+
+
+# Il tasto vero (F11): il nodo che lo ascolta qui è fermo come tutti, e si risveglia per lui.
+func _press_switch() -> void:
+	var key: Node = _test.get_node(^"Main/SilhouetteKey")
+	key.process_mode = Node.PROCESS_MODE_INHERIT
+	await _test._key(KEY_F11)
+	key.process_mode = Node.PROCESS_MODE_DISABLED
+	await _settle()
+
+
 # Accanto alle rocce, da vicino, la camera si alza e si inclina di più: chi è dietro si vede
 # come sagoma, e chi è davanti non la prende, nemmeno girandogli attorno.
 func _risen_checks() -> void:
@@ -854,7 +913,7 @@ func _orbit_check(view: View, who: String, front: GeometryInstance3D) -> void:
 			_save(image, "m_giro_%s_%d" % [who, n])
 	if front == null:
 		_clear_horde()
-	_test._check("girando con la camera alzata %s davanti alla pietra non prende la sagoma, e gli sprite restano rivolti a lei" % who,
+	_test._check("girando con la camera alzata nessun pixel di %s diventa sagoma, anche se non sempre la copre, e gli sprite restano rivolti a lei" % who,
 			lifted >= ORBIT_FRAMES / 2 and drawn >= LEAST and tinted == 0 and tan(most) < FigureSilhouette.FACING_SLACK * 0.5,
 			"%d fotogrammi, alzata in %d; %d pixel di sagoma, tinti %d dei suoi %d%s; scarto massimo %.2f gradi" % [
 			ORBIT_FRAMES, lifted, drawn, tinted, own, worst, rad_to_deg(most)])

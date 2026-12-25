@@ -20,10 +20,15 @@ uniform float map_slack = 0.0;
 uniform float facing_slack = 0.0;
 
 // Fra due pixel vicini, di tanto deve cambiare la distanza dall'occhio perché siano due cose
-// staccate (unità). Misurato: più è grande, più prendono la tinta le punte di un pixel di chi ha la
-// pietra subito dietro (con 0,35 di più, con 0,2 ancora qualcuna, a 0,18); ma con 0,1 la sagoma
-// si buca (217 pixel persi da vicino, attorno a tutte le rocce).
-const float TIP_JUMP = 0.2;
+// staccate (unità). Più è piccolo, più la sagoma si buca; più è grande, più prendono la tinta le
+// punte di un pixel di chi ha la pietra subito dietro. Pixel di sagoma persi attorno a tutte le
+// rocce, nella vista da vicino (giro largo, 1113228 pixel / giro fitto, 8956963):
+//   0,35: 1 / 5      0,2: 1 / 21     0,18: 1 / 41    0,15: 4 / 50
+//   0,14: 42 / 53    0,13: 85 / 55   0,12: 142 / 65  0,1: 217 / 169
+// (dalla vista classica e da 26 di distanza: 0 a ogni valore). Con 0,2 resta un posto noto in cui
+// una punta prende 1 o 2 pixel, in 4 pose su 194: con 0,15 sparirebbero, al prezzo dei buchi qui
+// sopra.
+uniform float tip_jump = 0.2;
 
 // Una quota della tabella, fra 0 e 1.
 float table_point(sampler2D table, ivec2 at) {
@@ -114,7 +119,7 @@ bool faces_eye(float here, vec4 around, float reach, float grain) {
 bool is_tip(float here, vec4 beside, vec4 around, float reach, float grain) {
 	vec4 off = abs(beside - here);
 	float most = reach * facing_slack + grain;
-	bool alone = (off.x <= most || off.x >= TIP_JUMP) && (off.y <= most || off.y >= TIP_JUMP)
-			&& (off.z <= most || off.z >= TIP_JUMP) && (off.w <= most || off.w >= TIP_JUMP);
-	return alone && any(greaterThanEqual(abs(around - here), vec4(TIP_JUMP)));
+	bool alone = (off.x <= most || off.x >= tip_jump) && (off.y <= most || off.y >= tip_jump)
+			&& (off.z <= most || off.z >= tip_jump) && (off.w <= most || off.w >= tip_jump);
+	return alone && any(greaterThanEqual(abs(around - here), vec4(tip_jump)));
 }

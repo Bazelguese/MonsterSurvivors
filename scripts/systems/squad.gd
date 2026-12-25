@@ -366,6 +366,7 @@ const HUNT_STOP_SHARE: float = 0.5
 ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
 @export var links_config: LinksConfig
 
+var _silhouettes_shown: bool = true
 var _views: Array[Node3D] = []
 var _view_sprites: Array[Sprite3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
@@ -4900,12 +4901,24 @@ func _apply_sprite(i: int) -> void:
 
 # Dove terreno o rocce coprono un mostro, il suo corpo si vede come sagoma chiara: solo il
 # corpo, non ciò che gli è attaccato. Si rifà a ogni disegno nuovo; lo stesso corpo tiene
-# la sua sagoma. Senza map_look, o su una mappa senza tetto, non c'è.
+# la sua sagoma. Senza map_look, su una mappa senza tetto o spente col tasto, non c'è.
 func _apply_silhouette(body: GeometryInstance3D, texture: Texture2D) -> void:
 	var silhouette: ShaderMaterial = body.material_overlay as ShaderMaterial
-	if silhouette == null:
+	if silhouette == null and _silhouettes_shown:
 		silhouette = FigureSilhouette.make(map_shape, map_look)
-	FigureSilhouette.dress(body, silhouette, texture)
+	FigureSilhouette.dress(body, silhouette if _silhouettes_shown else null, texture)
+
+
+## Da collegare al segnale silhouettes_toggled di SilhouetteKey (partita nel canyon): toglie o
+## rimette le sagome a tutti, anche a chi è in riserva.
+func on_silhouettes_toggled(shown: bool) -> void:
+	_silhouettes_shown = shown
+	for i: int in _views.size():
+		var texture: Texture2D = _sprite(i)
+		if texture != null:
+			_apply_silhouette(_view_sprites[i], texture)
+		else:
+			_apply_silhouette(_views[i].get_node(^"Body") as MeshInstance3D, null)
 
 
 # --- Sotto terra (talpa) -------------------------------------------------------

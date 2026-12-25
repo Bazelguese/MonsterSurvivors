@@ -78,18 +78,19 @@ void fragment() {
 	if (!shown || texture(sprite, UV).a < 0.5) {
 		discard;
 	}
-	if (is_buried(own_spot) || !is_map(drawn(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX))) {
+	float depth = textureLod(depth_map, SCREEN_UV, 0.0).r;
+	if (is_buried(own_spot) || !is_map(drawn_at(depth, SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX))) {
 		discard;
 	}
-	// Le distanze lungo lo sguardo, qui e nei quattro pixel attorno.
-	float here = -drawn(SCREEN_UV, INV_PROJECTION_MATRIX, mat4(1.0)).z;
+	// Le distanze lungo lo sguardo, qui e nei pixel attorno: i più vicini solo se servono.
+	float here = -drawn_at(depth, SCREEN_UV, INV_PROJECTION_MATRIX, mat4(1.0)).z;
 	// Quanto distano due pixel vicini nel mondo, e il passo più piccolo che la profondità sa
 	// scrivere lì.
 	float reach = here * 2.0 / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
 	float grain = here * here * 2.0 / (abs(PROJECTION_MATRIX[3][2]) * DEPTH_STEPS);
 	vec4 far = around(FACING_STEP, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX);
-	vec4 close = around(FACING_STEP_NEAR, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX);
-	if ((faces_eye(here, far, reach * FACING_STEP, grain) && faces_eye(here, close, reach * FACING_STEP_NEAR, grain))
+	if ((faces_eye(here, far, reach * FACING_STEP, grain)
+			&& faces_eye(here, around(FACING_STEP_NEAR, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX), reach * FACING_STEP_NEAR, grain))
 			|| is_tip(here, around(1.0, SCREEN_UV, VIEWPORT_SIZE, INV_PROJECTION_MATRIX), far, reach, grain)) {
 		discard;
 	}
