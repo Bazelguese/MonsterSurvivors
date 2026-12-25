@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/shader_warmup_config.gd" id="1"]
 [ext_resource type="Shader" path="res://shaders/enemy_disc.gdshader" id="enemy_disc"]
 [ext_resource type="Shader" path="res://shaders/enemy_shadow.gdshader" id="enemy_shadow"]
+[ext_resource type="Shader" path="res://shaders/figure_silhouette.gdshader" id="figure_silhouette"]
 [ext_resource type="Shader" path="res://shaders/ground_decal.gdshader" id="ground_decal"]
 [ext_resource type="Shader" path="res://shaders/ground_grid.gdshader" id="ground_grid"]
 [ext_resource type="Shader" path="res://shaders/hd2d_filter.gdshader" id="hd2d_filter"]
@@ -74,5 +75,5 @@ texture_filter = 1
 
 [resource]
 script = ExtResource("1")
-shaders = Array[Shader]([ExtResource("enemy_disc"), ExtResource("enemy_shadow"), ExtResource("ground_decal"), ExtResource("ground_grid"), ExtResource("hd2d_filter"), ExtResource("moor_errand"), ExtResource("moor_eye"), ExtResource("moor_fog"), ExtResource("moor_ground"), ExtResource("moor_mark"), ExtResource("moor_miasma"), ExtResource("moor_obstacle"), ExtResource("moor_plant"), ExtResource("moor_prize"), ExtResource("moor_rain"), ExtResource("moor_rock"), ExtResource("sprite_glow"), ExtResource("sprite_shadow"), ExtResource("sticker_outline"), ExtResource("summon_sprite"), ExtResource("vfx_flat"), ExtResource("vfx_overlay"), ExtResource("vfx_particle"), ExtResource("vfx_shadow"), ExtResource("vfx_upright")])
+shaders = Array[Shader]([ExtResource("enemy_disc"), ExtResource("enemy_shadow"), ExtResource("figure_silhouette"), ExtResource("ground_decal"), ExtResource("ground_grid"), ExtResource("hd2d_filter"), ExtResource("moor_errand"), ExtResource("moor_eye"), ExtResource("moor_fog"), ExtResource("moor_ground"), ExtResource("moor_mark"), ExtResource("moor_miasma"), ExtResource("moor_obstacle"), ExtResource("moor_plant"), ExtResource("moor_prize"), ExtResource("moor_rain"), ExtResource("moor_rock"), ExtResource("sprite_glow"), ExtResource("sprite_shadow"), ExtResource("sticker_outline"), ExtResource("summon_sprite"), ExtResource("vfx_flat"), ExtResource("vfx_overlay"), ExtResource("vfx_particle"), ExtResource("vfx_shadow"), ExtResource("vfx_upright")])
 materials = Array[Material]([SubResource("plain_1"), SubResource("plain_2"), SubResource("plain_3"), SubResource("plain_4"), SubResource("plain_5"), SubResource("plain_6"), SubResource("plain_7"), SubResource("plain_8"), SubResource("plain_9")])

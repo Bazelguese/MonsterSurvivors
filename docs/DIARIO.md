@@ -4657,6 +4657,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Nella brughiera il boss ha più vita** (2250 all'inizio, 3000 alle 20:00; prima 1500 e 2000): con una squadra vera cadeva in 2-3 giri.
 - Trovato e corretto: l'enigma contava il costo delle mosse del mostro sbagliato; i foglietti della regola coprivano gli occhi di Lombrico e Sfinge con 4 mostri.
 - Prove: `test_duel_boss_rules.tscn` (44), `test_duel_hud -- --only=rules`, tutte quelle di scena del duello coi quattro boss, 45 gruppi della brughiera.
+- Partite automatiche fino al duello coi numeri nuovi: Specialista contro il Lombrico (2 roccaforti) e Stratega contro la Sfinge (3 roccaforti), vinte tutte e due al giro 5. Nessun errore.
+- Unito il ramo principale (canyon, K3b): lo shader delle sagome è ora fra quelli preparati prima della partita.
 - Aperto: il giudizio di Davide; una squadra senza rimedi contro il suo boss resta in difficoltà.
 
 ## 2026-12-25 — Canyon, K3b: le correzioni dell'ultima revisione
