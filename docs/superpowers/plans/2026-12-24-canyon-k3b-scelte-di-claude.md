@@ -72,6 +72,12 @@ B. LA TELECAMERA NEL CANYON
    debole, a volte niente: prima la faceva saltare in su e inclinare di colpo, fino a 13 gradi in un fotogramma. Il
    tremolio può portarla un po' più vicina alla pietra, mai dentro.
    Costo: accanto a una roccia il primo piano è un po' più dall'alto, e il colpo finale spinge meno.  [TUA]
+   Difetto rimasto, trovato dall'ultimo ricontrollo e non ancora corretto: mentre la telecamera sta ancora
+   viaggiando verso il colpo, quello scatto più debole può arrivare in ritardo o tornare indietro di colpo, avanti
+   o indietro di circa una unità in un solo fotogramma. Misurato su 3168 colpi accanto alle rocce: 114 volte in
+   avanti (al peggio 0,97) e 29 indietro (al peggio 1,08). Capita dentro il tremolio del colpo, ed è grande più o
+   meno quanto lo scatto normale. Altezza e inclinazione restano nei limiti. Da correggere all'inizio di K4, o
+   prima se lo noti giocando.  [TUA]
 
 7. La mappa grande in verticale. La stessa regola regge anche una parete alta 8: l'ho provata con una parete finta. Ma lì
    la vista arriva a 66 gradi, quasi dall'alto. Nel canyon non succede.
