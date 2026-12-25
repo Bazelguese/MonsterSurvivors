@@ -87,6 +87,8 @@ func _open(setup: DuelSetup) -> void:
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.set_process(false)
@@ -853,16 +855,18 @@ func _all_inside(when: String) -> void:
 # Vero se il rettangolo tocca la testa del boss (la metà alta del suo disegno,
 # dove stanno gli occhi), con la camera com'è adesso.
 func _covers_eyes(rect: Rect2) -> bool:
-	return rect.intersects(_head())
+	return _head().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
 
 
-func _head() -> Rect2:
-	var boss: DuelFigure = _stage.get("_boss")
-	var camera: Camera3D = _stage.get("_camera")
-	var half: Vector2 = (boss.mesh as QuadMesh).size * 0.42
-	var a: Vector2 = camera.unproject_position(boss.global_transform * Vector3(-half.x, half.y, 0.0))
-	var b: Vector2 = camera.unproject_position(boss.global_transform * Vector3(half.x, 0.0, 0.0))
-	return Rect2(a, b - a).abs()
+func _head() -> Array[Rect2]:
+	var boss: DuelFigure = _stage.boss_figure()
+	var side: Vector2 = (boss.mesh as QuadMesh).size
+	var out: Array[Rect2] = []
+	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
+		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
+		out.append(Rect2(a, b - a).abs())
+	return out
 
 
 func _longest_type() -> TypeData:

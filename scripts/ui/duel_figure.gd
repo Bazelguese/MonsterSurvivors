@@ -20,6 +20,8 @@ const FLASH: Color = Color(2.2, 2.2, 2.2)
 var home: Vector3 = Vector3.ZERO
 ## Quanto è alta (il lato del suo quadrato).
 var side: float = 1.0
+## Quanto sta sospesa da terra (0 = appoggia i piedi): a terra non più.
+var hover: float = 0.0
 ## Quanto corrono i suoi movimenti (1 = normale).
 var speed: float = 1.0:
 	set(value):
@@ -71,6 +73,8 @@ var _config: DuelStageConfig
 var _view: Basis = Basis.IDENTITY
 ## A che punto è del respiro (secondi): ognuna parte da un punto suo.
 var _breath: float = 0.0
+var _hover_to: float = 0.0
+var _hover_pace: float = 0.0
 var _shadow: MeshInstance3D
 var _tweens: Array[Tween] = []
 var _motion: Tween
@@ -133,11 +137,20 @@ func face(tilt: float, turn: float) -> void:
 	pose()
 
 
+## Va a stare a quest'altezza da terra in tanti secondi.
+func fly_to(height: float, seconds: float) -> void:
+	_hover_to = height
+	_hover_pace = absf(height - hover) / seconds if seconds > 0.0 else 0.0
+	if seconds <= 0.0:
+		hover = height
+
+
 func _process(delta: float) -> void:
 	advance(delta)
 
 
 func advance(delta: float) -> void:
+	hover = move_toward(hover, _hover_to, _hover_pace * delta)
 	_breath += delta * speed * lerpf(1.0, _config.tired_pace, tired)
 	_feel(delta * speed)
 	pose()
@@ -159,17 +172,27 @@ func pose() -> void:
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
+			feet + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
 func middle() -> Vector3:
-	return home + _view.y * (side * 0.5 * rest_squash.y)
+	return home + _view.y * (side * 0.5 * rest_squash.y) + Vector3.UP * hover * _afloat()
 
 
 ## In cima alla figura, al suo posto.
 func top() -> Vector3:
-	return home + _view.y * (side * rest_squash.y)
+	return home + _view.y * (side * rest_squash.y) + Vector3.UP * hover * _afloat()
+
+
+# Quanto riesce a stare sospesa: schiacciata a terra, o caduta, niente.
+func _afloat() -> float:
+	return smoothstep(0.5, 1.0, rest_squash.y) * (1.0 - fallen) * (1.0 - depth)
+
+
+# Sospesa, ondeggia piano: due respiri per ogni su e giù.
+func _hovering() -> float:
+	return hover * _afloat() * (1.0 + _config.hover_sway * sin(_breath * PI / maxf(_config.breath_seconds, 0.1))) if hover > 0.0 else 0.0
 
 
 # --- Umori ---

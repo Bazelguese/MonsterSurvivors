@@ -18,6 +18,14 @@ extends Resource
 @export var stagger_growth: int = 0
 ## Altezza dello sprite, in unità.
 @export var sprite_size: float = 0.0
+## Quanto sta sospeso da terra, in unità (0 = ci appoggia i piedi).
+@export var hover: float = 0.0
+## E mentre, da vicino, si sceglie cosa fare: si alza a guardare e poi scende a combattere
+## (0 = resta com'è). Serve a chi ha gli occhi in basso, che il menu coprirebbe.
+@export var hover_watching: float = 0.0
+## La parte del corpo che sta davanti, bianca su nero, nello stesso riquadro dello sprite:
+## nella sagoma corrotta non si leggerebbe (vuoto = non serve).
+@export var front_shape: Texture2D
 ## I suoi attacchi, nell'ordine in cui li usa (a giro).
 @export var attacks: Array[BossAttackData] = []
 ## La mossa della sua linea che usa da gigante, nella tana (docs/PIANO_TANA.md, sezione 3).

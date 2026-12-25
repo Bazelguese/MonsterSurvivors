@@ -99,6 +99,8 @@ func _open(count: int, life: float = 0.0) -> void:
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.set_process(false)
@@ -142,7 +144,7 @@ func _check_size(count: int) -> void:
 	# fuori. Chi colpisce, arrivato dal boss, e il boss si vedono interi.
 	for shot: Array in [["colpo", config.strike_shot], ["boss a terra", config.crowd_shot if count > 3 else config.close_shot]]:
 		_look(shot[1])
-		var struck: Rect2 = _on_screen(_stage.get("_boss"), 0.42)
+		var struck: Rect2 = _on_screen(_stage.get("_boss"), 0.42).intersection(_boss_body())
 		_check("%s, %s: il boss resta nello schermo" % [who, shot[0]], Rect2(Vector2.ZERO, SCREEN).encloses(struck), str(struck))
 		for i: int in count:
 			_stand(i)
@@ -201,7 +203,7 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 	_stage.call("_emit_front_anchor")
 	var sprites: Array[DuelFigure] = _stage.get("_fighters")
 	_check("%s: nessuno ha cambiato posto" % who, _stage.speaker() == front and Array(_stage.config.places(count)) == sprites.map(func(figure: DuelFigure) -> Vector3: return figure.home))
-	var boss: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
+	var boss: Rect2 = _boss_body()
 	var plate: Rect2 = _hud.part_rects()["boss"]
 	var panel: Rect2 = _hud.part_rects()["squad"]
 	_check("%s: la targa in alto non copre la testa del boss" % who, plate.size.y > 0.0 and not plate.intersects(boss), "%s, boss %s" % [plate, boss])
@@ -212,9 +214,8 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 	_check("%s: ed è grande" % who, mine.size.y > SCREEN.y * TALL_ENOUGH, "%.0f pixel" % mine.size.y)
 	_check("%s: il boss è alla sua destra, staccato" % who, boss.get_center().x - mine.get_center().x >= BOSS_APART, "%.0f pixel" % (boss.get_center().x - mine.get_center().x))
 	_check("%s: la targa del boss non lo copre" % who, not plate.intersects(mine), str(mine))
-	# Gli occhi stanno in alto a sinistra nel disegno.
-	var eyes: Rect2 = Rect2(boss.position + Vector2(boss.size.x * 0.1, 0.0), boss.size * Vector2(0.5, 0.35))
-	_check("%s: chi ha la parola non copre gli occhi del boss" % who, not mine.intersects(eyes), "%s su %s" % [mine, eyes])
+	var eyes: Array[Rect2] = _boss_eyes()
+	_check("%s: chi ha la parola non copre gli occhi del boss" % who, not _covers(mine, eyes), "%s su %s" % [mine, eyes])
 	var camera: Camera3D = _stage.get("_camera")
 	for i: int in range(-1, count):
 		if i == front or not _stage.is_seen(i):
@@ -224,7 +225,7 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 		if camera.is_position_behind(other.global_position) or not screen.intersects(body):
 			continue
 		var called: String = "il domatore" if i < 0 else "il mostro %d" % (i + 1)
-		_check("%s: %s non copre gli occhi del boss" % [who, called], not body.intersects(eyes), "%s su %s" % [body, eyes])
+		_check("%s: %s non copre gli occhi del boss" % [who, called], not _covers(body, eyes), "%s su %s" % [body, eyes])
 		var before: bool = camera.global_position.distance_to(other.global_position) < camera.global_position.distance_to(_stage.figure_of(front).global_position)
 		_check("%s: %s non gli sta davanti" % [who, called], not before or not body.has_point(mine.get_center()), "%s, lui %s" % [body, mine])
 		_check("%s: %s non è attaccato alla camera" % [who, called], camera.global_position.distance_to(other.global_position) > NEAR_CAMERA, "%.1f" % camera.global_position.distance_to(other.global_position))
@@ -233,7 +234,7 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 		_check("%s: il ventaglio non lo copre" % who, not _hud.config.fan_room.intersects(mine), str(mine))
 		_check("%s: il nome non lo copre" % who, not _name_box().has_point(mine.get_center()), "%s su %s" % [_name_box(), mine])
 		_check("%s: il nome sta sopra la striscia della squadra" % who, _name_box().end.y <= _hud.config.squad_corner.y, "%.0f" % _name_box().end.y)
-		_check("%s: il ventaglio non copre gli occhi del boss" % who, not _hud.config.fan_room.intersects(eyes), str(eyes))
+		_check("%s: il ventaglio non copre gli occhi del boss" % who, not _covers(_hud.config.fan_room, eyes), str(eyes))
 
 
 # La vista generale: si vedono tutti, nessuno copre un altro o gli occhi del boss,
@@ -243,15 +244,15 @@ func _check_wide(count: int) -> void:
 	for chosen: int in count:
 		_look(_stage.config.leaning(_stage.place_of(chosen)))
 		var who: String = "%d mostri, generale sul %d" % [count, chosen + 1]
-		var boss: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
-		var eyes: Rect2 = Rect2(boss.position + Vector2(boss.size.x * 0.1, 0.0), boss.size * Vector2(0.5, 0.35))
+		var boss: Rect2 = _boss_body()
+		var eyes: Array[Rect2] = _boss_eyes()
 		_check("%s: il boss è tutto nello schermo" % who, Rect2(Vector2.ZERO, SCREEN).encloses(boss), str(boss))
-		_check("%s: la targa non copre la testa del boss" % who, not (_hud.part_rects()["boss"] as Rect2).intersects(eyes), str(eyes))
+		_check("%s: la targa non copre la testa del boss" % who, not _covers((_hud.part_rects()["boss"] as Rect2), eyes), str(eyes))
 		for i: int in range(-1, count):
 			var body: Rect2 = _body(i)
 			var called: String = "il domatore" if i < 0 else "il mostro %d" % (i + 1)
 			_check("%s: %s è nello schermo" % [who, called], Rect2(Vector2.ZERO, SCREEN).encloses(body), str(body))
-			_check("%s: %s non copre gli occhi del boss" % [who, called], not body.intersects(eyes), str(body))
+			_check("%s: %s non copre gli occhi del boss" % [who, called], not _covers(body, eyes), str(body))
 			_check("%s: i nomi non coprono %s" % [who, called], not _hud.part_rects()["roster"].has_point(body.get_center()), str(body))
 			for k: int in range(i + 1, count):
 				var other: Rect2 = _body(k)
@@ -412,6 +413,26 @@ func _on_screen(sprite: MeshInstance3D, share: float = 0.42) -> Rect2:
 	var a: Vector2 = camera.unproject_position(sprite.global_transform * Vector3(-half.x, half.y, 0.0))
 	var b: Vector2 = camera.unproject_position(sprite.global_transform * Vector3(half.x, -half.y, 0.0))
 	return Rect2(a, b - a).abs()
+
+
+# Il boss sullo schermo, senza il vuoto che il suo disegno ha sopra e sotto.
+func _boss_body() -> Rect2:
+	var square: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
+	var drawn: Rect2 = _stage.body_box()
+	return Rect2(square.position + Vector2(0.0, square.size.y * drawn.position.y), square.size * Vector2(1.0, drawn.size.y))
+
+
+# I suoi occhi: a sinistra nel disegno, in alto o in basso secondo la creatura.
+func _boss_eyes() -> Array[Rect2]:
+	var square: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
+	var out: Array[Rect2] = []
+	for box: Rect2 in _stage.eyes_boxes(Rect2(0.1, 0.0, 0.5, 0.35)):
+		out.append(Rect2(square.position + square.size * box.position, square.size * box.size))
+	return out
+
+
+func _covers(rect: Rect2, eyes: Array[Rect2]) -> bool:
+	return eyes.any(func(eye: Rect2) -> bool: return rect.intersects(eye))
 
 
 # Dove sta il nome di chi ha la parola, con tacche e scritta sotto.

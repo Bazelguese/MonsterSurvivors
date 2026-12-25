@@ -13,6 +13,9 @@ extends Node
 static var pending: DuelSetup
 ## La classe scelta per il duello di prova (tasto B nella scelta della squadra).
 static var practice_class: ClassData
+## Il boss del duello di prova, e quello di ogni altra prova se si scrive --boss=<nome del
+## file in data/bosses/> (vuoto = quello della scena).
+static var practice_boss: BossData = _asked_boss()
 
 @export var config: DuelConfig
 ## Per sapere quanto vale un potenziamento del danno di una mossa.
@@ -336,3 +339,10 @@ func _damage_factor(k: int) -> float:
 		if kind.id == DAMAGE_UPGRADE:
 			return 1.0 + kind.step * times
 	return 1.0
+
+
+static func _asked_boss() -> BossData:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--boss="):
+			return load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss=")) as BossData
+	return null

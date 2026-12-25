@@ -175,6 +175,13 @@ func attack_starts(seconds: float) -> void:
 			_wear(_taker)
 
 
+
+## Il colpo del boss arriva intero addosso a qualcuno: nessuno lo devia, lo incrocia o
+## ci mette un muro, e la mossa di chi aiuta non si disegna lì.
+func lands_whole() -> bool:
+	return _helper == NOBODY or _data.style == Style.RESCUES or (_data.takes() and _taker == _helper and _data.scene != DuelIntervention.Scene.ON_TARGET)
+
+
 ## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce.
 func hit_flies(bolt: int, seconds: float) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:

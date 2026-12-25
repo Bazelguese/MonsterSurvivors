@@ -932,6 +932,8 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.boss = _duel.boss.duplicate() as BossData

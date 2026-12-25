@@ -63,7 +63,7 @@ func _check_reading() -> void:
 		await _open(_squad(count))
 		var who: String = "%d mostri" % count
 		_check("%s: nel tuo turno l'occhio è sopra chi è nel mirino" % who, _eye().size.x > 0.0 and SCREEN.encloses(_eye()), str(_eye()))
-		_check("%s: l'occhio non copre quelli del boss" % who, not _eye().intersects(_boss_head()), "%s %s" % [_eye(), _boss_head()])
+		_check("%s: l'occhio non copre quelli del boss" % who, not _on_boss_eyes(_eye()), "%s %s" % [_eye(), _boss_head()])
 		_reads("%s: nel mirino" % who, "nel mirino", "squad")
 		var aimed: int = _hud.state.threat - 1
 		# Da vicino a un altro: l'occhio passa nella casella di chi è nel mirino.
@@ -171,7 +171,7 @@ func _check_places(who: String) -> void:
 	for part: String in ["squad", "meters", "chips", "name", "banner"]:
 		_check("%s: il ventaglio non tocca \"%s\"" % [who, part], not rects["fan"].intersects(rects[part]), "%s %s" % [rects["fan"], rects[part]])
 	for part: String in ["fan", "name", "boss", "chips", "banner"]:
-		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not rects[part].intersects(_boss_head()), "%s %s" % [rects[part], _boss_head()])
+		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not _on_boss_eyes(rects[part]), "%s %s" % [rects[part], _boss_head()])
 	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s %s" % [rects["name"], rects["squad"]])
 	for named: Dictionary in _hud.shown_texts("name"):
 		for cell: Dictionary in _hud.shown_texts("squad"):
@@ -403,6 +403,8 @@ func _open(setup: DuelSetup) -> void:
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
@@ -483,13 +485,20 @@ func _all_inside(when: String) -> void:
 	_check("%s: tutte le scritte sono nello schermo e leggibili" % when, wrong.is_empty(), " | ".join(wrong))
 
 
+func _on_boss_eyes(rect: Rect2) -> bool:
+	return _boss_head().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
+
+
 # La metà alta del boss, dove ha gli occhi, com'è adesso sullo schermo.
-func _boss_head() -> Rect2:
+func _boss_head() -> Array[Rect2]:
 	var boss: DuelFigure = _stage.boss_figure()
-	var half: Vector2 = (boss.mesh as QuadMesh).size * 0.42
-	var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(-half.x, half.y, 0.0))
-	var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(half.x, 0.0, 0.0))
-	return Rect2(a, b - a).abs()
+	var side: Vector2 = (boss.mesh as QuadMesh).size
+	var out: Array[Rect2] = []
+	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
+		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
+		out.append(Rect2(a, b - a).abs())
+	return out
 
 
 func _take_shot(moment: String, file: String) -> void:

@@ -61,6 +61,8 @@ func _open(count: int, stage: int = 3, targets: int = 0) -> void:
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_events.clear()
 	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "turn_changed", "boss_target_changed", "boss_preparing", "boss_attack_started", "hit_incoming", "hit_resolved", "boss_attack_finished", "fighter_knocked_out", "duel_ended"]:

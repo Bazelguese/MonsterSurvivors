@@ -192,7 +192,7 @@ func _view_of(count: int, on: int, stage: int) -> void:
 	# Come alla conferma: chi è puntato non si ritrae più.
 	_stage.moods().relax()
 	await _settle(20)
-	var boss: Rect2 = _boss_head()
+	var boss: Rect2 = _box(_stage.boss_figure())
 	var eyes: Rect2 = _boss_eyes()
 	_check("%s: gli occhi del boss sono nello schermo" % called, SCREEN.encloses(eyes), str(eyes))
 	for part: String in ["boss", "chips"]:

@@ -26,6 +26,10 @@
 [ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="s21"]
 [ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="s22"]
 [ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="s23"]
+[ext_resource type="Texture2D" uid="uid://bvx2xpa0bultv" path="res://art/sprites/lombrico_3.png" id="s24"]
+[ext_resource type="Texture2D" uid="uid://h3shtreggekw" path="res://art/sprites/squalo_3.png" id="s25"]
+[ext_resource type="Texture2D" uid="uid://ddlnb86bvt4u8" path="res://art/sprites/sfinge_3.png" id="s26"]
+[ext_resource type="Texture2D" path="res://art/bosses/squalo.png" id="s27"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
@@ -154,6 +158,26 @@ script = ExtResource("2")
 sprite = ExtResource("s23")
 eyes = PackedVector3Array(0.234, 0.113, 0.025, 0.271, 0.214, 0.02, 0.354, 0.199, 0.018, 0.44, 0.199, 0.018)
 
+[sub_resource type="Resource" id="e24"]
+script = ExtResource("2")
+sprite = ExtResource("s24")
+eyes = PackedVector3Array(0.209, 0.252, 0.023, 0.102, 0.252, 0.018)
+
+[sub_resource type="Resource" id="e25"]
+script = ExtResource("2")
+sprite = ExtResource("s25")
+eyes = PackedVector3Array(0.363, 0.828, 0.023, 0.046, 0.762, 0.018)
+
+[sub_resource type="Resource" id="e26"]
+script = ExtResource("2")
+sprite = ExtResource("s26")
+eyes = PackedVector3Array(0.172, 0.323, 0.031, 0.064, 0.309, 0.021)
+
+[sub_resource type="Resource" id="e27"]
+script = ExtResource("2")
+sprite = ExtResource("s27")
+eyes = PackedVector3Array(0.289, 0.751, 0.022, 0.043, 0.580, 0.016)
+
 [resource]
 script = ExtResource("1")
-sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23")])
+sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27")])

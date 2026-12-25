@@ -423,6 +423,8 @@ func _process(delta: float) -> void:
 ## Fa partire il duello con questa squadra (anche da capo).
 func start(setup: DuelSetup) -> void:
 	_setup = setup
+	if setup.boss != null:
+		boss = setup.boss
 	_round = 1
 	_state = _State.IDLE
 	_scene_busy = false

@@ -402,6 +402,11 @@ const FRAME_SIDE: float = 1.35
 @export_range(0.0, 1.0, 0.05) var special_dark: float = 0.75
 @export var special_bolt: float = 2.4
 @export var special_size: float = 0.75
+## Il disegno di un attacco normale, in volte chi lo prende, e la misura minima di chi lo prende.
+@export var blow_size: float = 0.7
+@export var blow_least: float = 2.0
+## Chi sta sospeso ondeggia di questa parte della sua altezza da terra.
+@export var hover_sway: float = 0.3
 @export var special_shake: float = 0.4
 @export var special_after: float = 0.5
 

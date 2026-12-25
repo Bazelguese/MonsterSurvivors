@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/sprites/sfinge_3.png" id="2"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="t1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sfinge corrotta"
+primary_type = ExtResource("t0")
+secondary_type = ExtResource("t1")
+sprite = ExtResource("2")
+sprite_size = 6.2
