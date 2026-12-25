@@ -6,6 +6,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
 ## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --save-setup=<file.tres> salva la squadra con cui arriva al boss, per
+## test_duel_balance.tscn -- --setup=<file.tres>.
 ## Con --surface=S a S secondi l'orologio salta alle 20:00 e sbuca il gigante.
 ## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
@@ -120,6 +122,11 @@ var _gift_levels: int = 0
 var _event_only: int = -1
 var _deal_wait: float = 0.0
 var _event_count: int = 0
+# Gli scatti (--frames): quando è cominciato il fotogramma, quanti nodi c'erano, le durate di tutti.
+var _frame_from: int = 0
+var _frame_nodes: int = 0
+var _frame_times: PackedFloat32Array = PackedFloat32Array()
+const SLOW_FRAME_MS: float = 16.0
 
 
 func _enter_tree() -> void:
@@ -149,6 +156,8 @@ func _ready() -> void:
 		elif arg == "--sleepy":
 			# Come se la vena del sonno fosse già spezzata.
 			_sleepy = true
+		elif arg == "--frames":
+			get_tree().process_frame.connect(_watch_frame)
 		elif arg.begins_with("--skip-to="):
 			_skip_to = arg.trim_prefix("--skip-to=").to_float()
 		elif arg.begins_with("--surface="):
@@ -241,7 +250,10 @@ func _ready() -> void:
 	$Main/Summons.told.connect(func(what: String, _more: String, _color: Color) -> void: _log("%s a %.0f s" % [what, _run_clock]))
 	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
-		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--save-setup="):
+				ResourceSaver.save(setup, arg.trim_prefix("--save-setup="))
+		_log("AL BOSS a %.0f s: %s, Squilibrio già preso %d, vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss.display_name, setup.boss_notches, setup.boss_life_multiplier, setup.boss_damage_multiplier,
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
 	if _sleepy:
 		$Main/ZonesErrands.sleep_broken.emit()
@@ -285,10 +297,12 @@ func _ready() -> void:
 	_tricks.gates_changed.connect(func(_index: int, _gates: PackedVector2Array) -> void: _dried += 1)
 	_war.stronghold_entered.connect(_on_entered)
 	_prizes.prize_taken.connect(func(index: int, prize: ZonesPrizeData) -> void: _log("premio %s di %s preso a %.0f s, livelli %s" % [prize.display_name, _place(index).display_name, _run_clock, _monster_level.values()]))
-	_prizes.choice_changed.connect(func(active: bool) -> void:
-		_prize_open = active
-		if active:
-			_choose_prize())
+	# Anche il passaggio può chiedere quale mossa scordata riprendere.
+	for asker: Node in [_prizes, _passages]:
+		asker.connect(&"choice_changed", func(active: bool) -> void:
+			_prize_open = active
+			if active:
+				_choose_prize())
 	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
 	_relics.trade_offered.connect(func(owned: Array[RelicData]) -> void: _give_relic(owned))
 	_war.stronghold_freed.connect(_on_freed)
@@ -398,6 +412,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		_prize_wait -= delta
 		if _prizes._prompt == prize and _prize_wait <= 0.0:
 			_prize_wait = 1.0
+			_prize_tries[prize] = _prize_tries.get(prize, 0) + 1
 			_tap(KEY_E)
 	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after and _errand < 0:
 		goal = _war.config.lair
@@ -563,10 +578,17 @@ func _is_worth(errand: int) -> bool:
 	return not _errands.is_done(errand) and (_war.config.errands[errand].passage == null or _passages.can_send(errand))
 
 
+# Quante volte si è provato a prendere ogni premio: se non serve a nessuno si lascia lì.
+const PRIZE_TRIES: int = 4
+var _prize_tries: Dictionary[int, int] = {}
+
+
 # Il premio acceso da andare a prendere (-1 = nessuno).
 func _wanted_prize() -> int:
 	for k: int in _war.config.strongholds.size():
 		if _prizes.state_of(k) == ZonesPrizes.State.LIT and _tamer_pos.distance_to(_prizes.spot(k)) < PRIZE_FAR:
+			if _prize_tries.get(k, 0) >= PRIZE_TRIES:
+				continue
 			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
 				return k
 	return -1
@@ -669,3 +691,20 @@ func _aim_screen_point(slot: int) -> Vector2:
 	_aim_note = "sulla zampa"
 	var on_screen: Vector2 = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, paw))
 	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
+
+
+# Quanto è durato davvero ogni fotogramma (solo i conti: senza schermo non si disegna).
+func _watch_frame() -> void:
+	var now: int = Time.get_ticks_usec()
+	var nodes: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	if _frame_from > 0:
+		var took: float = (now - _frame_from) / 1000.0
+		_frame_times.append(took)
+		if took > SLOW_FRAME_MS:
+			print("SCATTO  %.1f ms a %.1f s: nemici %d, nodi %+d (%d)" % [took, _run_clock, _enemy_count, nodes - _frame_nodes, nodes])
+		if _frame_times.size() % 3000 == 0:
+			var sorted: PackedFloat32Array = _frame_times.duplicate()
+			sorted.sort()
+			print("FOTOGRAMMI  %d: metà sotto %.1f ms, 99 su 100 sotto %.1f, il peggiore %.1f" % [sorted.size(), sorted[sorted.size() / 2], sorted[sorted.size() * 99 / 100], sorted[-1]])
+	_frame_from = now
+	_frame_nodes = nodes

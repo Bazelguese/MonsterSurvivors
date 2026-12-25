@@ -163,6 +163,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export_range(0.0, 1.0, 0.05) var revive_life_share: float = 0.0
 
 @export_group("Interventi")
+## La regola propria di ogni boss (BossRuleData). Spento = tutti come Rampasso, senza.
+@export var boss_rules: bool = true
 ## Acceso nel gioco (docs/PIANO_INTERVENTI.md): nel turno del boss un mostro
 ## interviene con una sua mossa, senza tasti a tempo. Spento = la difesa di
 ## prima (parate, schivate, contrattacco), che usano solo le prove di allora.

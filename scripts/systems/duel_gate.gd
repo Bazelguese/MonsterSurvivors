@@ -13,6 +13,9 @@ extends Node
 static var pending: DuelSetup
 ## La classe scelta per il duello di prova (tasto B nella scelta della squadra).
 static var practice_class: ClassData
+## Il boss del duello di prova, e quello di ogni altra prova se si scrive --boss=<nome del
+## file in data/bosses/> (vuoto = quello della scena).
+static var practice_boss: BossData = _asked_boss()
 
 @export var config: DuelConfig
 ## Per sapere quanto vale un potenziamento del danno di una mossa.
@@ -74,6 +77,8 @@ var _boss_life: float = 1.0
 var _focus_bonus: float = 0.0
 var _boss_damage: float = 1.0
 var _boss_floored: bool = false
+var _boss: BossData
+var _boss_notches: int = 0
 var _ring_ease: float = 1.0
 var _boss_bare_to: TypeData
 var _boss_calm: bool = false
@@ -199,6 +204,16 @@ func on_boss_strength_changed(life: float, damage: float) -> void:
 	_boss_damage = damage
 
 
+## Da collegare ai segnali boss_drawn del sorteggio e notches_changed di quello che si sa del
+## boss (mappa delle zone): contro chi, e quanti colpi di Squilibrio ha già preso.
+func on_boss_drawn(boss: BossData) -> void:
+	_boss = boss
+
+
+func on_boss_notches_changed(count: int) -> void:
+	_boss_notches = count
+
+
 ## Da collegare al segnale boss_floored del gigante (mappa delle zone): il duello
 ## comincia col boss a terra.
 func on_boss_floored() -> void:
@@ -313,6 +328,8 @@ func snapshot() -> DuelSetup:
 	setup.boss_life_multiplier = _boss_life
 	setup.boss_damage_multiplier = _boss_damage
 	setup.boss_starts_down = _boss_floored
+	setup.boss = _boss
+	setup.boss_notches = _boss_notches
 	setup.ring_ease = _ring_ease
 	setup.boss_bare_to = _boss_bare_to
 	setup.boss_stays_calm = _boss_calm
@@ -336,3 +353,10 @@ func _damage_factor(k: int) -> float:
 		if kind.id == DAMAGE_UPGRADE:
 			return 1.0 + kind.step * times
 	return 1.0
+
+
+static func _asked_boss() -> BossData:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--boss="):
+			return load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss=")) as BossData
+	return null

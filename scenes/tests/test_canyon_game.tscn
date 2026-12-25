@@ -109,6 +109,9 @@ terrain = ExtResource("canyon")
 [node name="CombatSystem" parent="."]
 map_shape = ExtResource("shape")
 
+[node name="DuelGate" parent="."]
+back_scene = "res://scenes/moor.tscn"
+
 [node name="SquadSelect" parent="."]
 canyon_game_scene = ""
 

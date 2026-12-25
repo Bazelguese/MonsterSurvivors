@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="ShaderWarmupConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/shader_warmup_config.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/enemy_disc.gdshader" id="enemy_disc"]
+[ext_resource type="Shader" path="res://shaders/enemy_shadow.gdshader" id="enemy_shadow"]
+[ext_resource type="Shader" path="res://shaders/figure_silhouette.gdshader" id="figure_silhouette"]
+[ext_resource type="Shader" path="res://shaders/ground_decal.gdshader" id="ground_decal"]
+[ext_resource type="Shader" path="res://shaders/ground_grid.gdshader" id="ground_grid"]
+[ext_resource type="Shader" path="res://shaders/hd2d_filter.gdshader" id="hd2d_filter"]
+[ext_resource type="Shader" path="res://shaders/moor_errand.gdshader" id="moor_errand"]
+[ext_resource type="Shader" path="res://shaders/moor_eye.gdshader" id="moor_eye"]
+[ext_resource type="Shader" path="res://shaders/moor_fog.gdshader" id="moor_fog"]
+[ext_resource type="Shader" path="res://shaders/moor_ground.gdshader" id="moor_ground"]
+[ext_resource type="Shader" path="res://shaders/moor_mark.gdshader" id="moor_mark"]
+[ext_resource type="Shader" path="res://shaders/moor_miasma.gdshader" id="moor_miasma"]
+[ext_resource type="Shader" path="res://shaders/moor_obstacle.gdshader" id="moor_obstacle"]
+[ext_resource type="Shader" path="res://shaders/moor_plant.gdshader" id="moor_plant"]
+[ext_resource type="Shader" path="res://shaders/moor_prize.gdshader" id="moor_prize"]
+[ext_resource type="Shader" path="res://shaders/moor_rain.gdshader" id="moor_rain"]
+[ext_resource type="Shader" path="res://shaders/moor_rock.gdshader" id="moor_rock"]
+[ext_resource type="Shader" path="res://shaders/sprite_glow.gdshader" id="sprite_glow"]
+[ext_resource type="Shader" path="res://shaders/sprite_shadow.gdshader" id="sprite_shadow"]
+[ext_resource type="Shader" path="res://shaders/sticker_outline.gdshader" id="sticker_outline"]
+[ext_resource type="Shader" path="res://shaders/summon_sprite.gdshader" id="summon_sprite"]
+[ext_resource type="Shader" path="res://shaders/vfx_flat.gdshader" id="vfx_flat"]
+[ext_resource type="Shader" path="res://shaders/vfx_overlay.gdshader" id="vfx_overlay"]
+[ext_resource type="Shader" path="res://shaders/vfx_particle.gdshader" id="vfx_particle"]
+[ext_resource type="Shader" path="res://shaders/vfx_shadow.gdshader" id="vfx_shadow"]
+[ext_resource type="Shader" path="res://shaders/vfx_upright.gdshader" id="vfx_upright"]
+
+[sub_resource type="StandardMaterial3D" id="plain_1"]
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="plain_2"]
+shading_mode = 0
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="plain_3"]
+shading_mode = 1
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="plain_4"]
+shading_mode = 0
+transparency = 1
+
+[sub_resource type="StandardMaterial3D" id="plain_5"]
+shading_mode = 0
+transparency = 1
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="plain_6"]
+shading_mode = 0
+transparency = 1
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="plain_7"]
+shading_mode = 0
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="plain_8"]
+shading_mode = 0
+transparency = 1
+no_depth_test = true
+cull_mode = 2
+texture_filter = 1
+
+[sub_resource type="StandardMaterial3D" id="plain_9"]
+shading_mode = 0
+transparency = 1
+cull_mode = 2
+texture_filter = 1
+
+[resource]
+script = ExtResource("1")
+shaders = Array[Shader]([ExtResource("enemy_disc"), ExtResource("enemy_shadow"), ExtResource("figure_silhouette"), ExtResource("ground_decal"), ExtResource("ground_grid"), ExtResource("hd2d_filter"), ExtResource("moor_errand"), ExtResource("moor_eye"), ExtResource("moor_fog"), ExtResource("moor_ground"), ExtResource("moor_mark"), ExtResource("moor_miasma"), ExtResource("moor_obstacle"), ExtResource("moor_plant"), ExtResource("moor_prize"), ExtResource("moor_rain"), ExtResource("moor_rock"), ExtResource("sprite_glow"), ExtResource("sprite_shadow"), ExtResource("sticker_outline"), ExtResource("summon_sprite"), ExtResource("vfx_flat"), ExtResource("vfx_overlay"), ExtResource("vfx_particle"), ExtResource("vfx_shadow"), ExtResource("vfx_upright")])
+materials = Array[Material]([SubResource("plain_1"), SubResource("plain_2"), SubResource("plain_3"), SubResource("plain_4"), SubResource("plain_5"), SubResource("plain_6"), SubResource("plain_7"), SubResource("plain_8"), SubResource("plain_9")])

@@ -1,4 +1,4 @@
-# Scrive la scena della prova sulla brughiera (scenes/tests/test_zones_spike.tscn):
+# Scrive la scena della prova sulla brughiera (scenes/moor.tscn):
 # eredita scenes/main.tscn e cambia solo dati, come test_canyon_game.tscn, da cui
 # prende l'elenco dei nodi col rilievo. Dalla radice: python3 tools/moor_scene.py
 import re
@@ -14,7 +14,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
     ("Script", "res://scripts/zones_spike/zones_prize_view.gd", "s_prize_view"), ("Script", "res://scripts/zones_spike/zones_prize_screen.gd", "s_prize_screen"),
     ("Script", "res://scripts/zones_spike/zones_lair.gd", "s_lair"), ("Script", "res://scripts/zones_spike/zones_lair_view.gd", "s_lair_view"),
-    ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Resource", "res://data/config/corruption.tres", "corruption"),
+    ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"), ("Resource", "res://data/config/corruption.tres", "corruption"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
@@ -801,6 +801,15 @@ focus_doubled ZonesRide TimeSystem on_focus_granted
 mask_changed ZonesRide ZonesWar on_mask_changed
 trampled Horde ZonesRide on_trampled
 elite_bumped Horde ZonesRide on_elite_bumped
+boss_drawn ZonesDraw DuelGate on_boss_drawn
+sight_changed ZonesReveal ZonesHud on_sight_changed
+sight_changed ZonesReveal ZonesLairScreen on_sight_changed
+revealed ZonesReveal ZonesHud on_revealed
+notches_changed ZonesReveal DuelGate on_boss_notches_changed
+run_drawn ZonesDraw ZonesReveal on_run_drawn
+stronghold_freed ZonesWar ZonesReveal on_stronghold_freed
+stronghold_retaken ZonesWar ZonesReveal on_stronghold_retaken
+opened ZonesLair ZonesReveal on_lair_opened
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -843,10 +852,10 @@ out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource(
 out.append('[node name="ZonesRoads" type="Node" parent="."]\nscript = ExtResource("s_roads")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResource("s_trail")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\n')
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
-out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/tests/test_zones_spike.tscn"\n')
+out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
-out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nmap_view_scene = ""\ncanyon_game_scene = ""\nmoor_game_scene = ""\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "CanvasLayer", "s_passage_hud")):
+out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "CanvasLayer", "s_passage_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'
                + ('config = ExtResource("zones")\n' if script not in ("s_offers", "s_offer_screen") else "")
                + ('roster = ExtResource("roster")\n' if script == "s_offers" else "")
@@ -855,8 +864,8 @@ for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Nod
                + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
                + ('arena = ExtResource("arena")\n' if script == "s_giant" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
-               + ('corruption = ExtResource("corruption")\n' if script == "s_lair_screen" else "")
-               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_offers", "s_offer_screen", "s_giant", "s_errands", "s_lair_screen", "s_obstacles") else "")
+               + ('corruption = ExtResource("corruption")\n' if script == "s_reveal" else "")
+               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_offers", "s_offer_screen", "s_giant", "s_errands", "s_lair_screen", "s_reveal", "s_obstacles") else "")
                + ('terrain = ExtResource("moor")\n' if script in ("s_giant_hud", "s_errand_hud", "s_event_hud", "s_obstacle_hud") else "")
                + ('call_sound = ExtResource("warning")\ncharge_sound = ExtResource("roar")\n' if script == "s_events" else "")
                + ('slam_type = ExtResource("earth")\nslam_sound = ExtResource("stomp")\nroar_sound = ExtResource("roar")\nhit_sound = ExtResource("hit")\n' if script == "s_giant" else "")
@@ -867,5 +876,5 @@ for link in LINKS:
     signal, source, target, method = link.split()
     out.append(f'[connection signal="{signal}" from="{source}" to="{target}" method="{method}"]')
 out.append('\n[editable path="Arena"]')
-open("scenes/tests/test_zones_spike.tscn", "w").write("\n".join(out) + "\n")
+open("scenes/moor.tscn", "w").write("\n".join(out) + "\n")
 print(len(grounded), "nodi col rilievo")

@@ -115,7 +115,7 @@ func on_run_clock_changed(elapsed: float, duration: float) -> void:
 	if _over:
 		return
 	if grows:
-		told.emit("Il boss comincia a crescere", "Fino a ora aveva il %d%% della sua vita" % roundi(config.boss_life.x * 100.0), COLOR)
+		told.emit("Il boss comincia a crescere", "Fino a ora aveva il %d%% della sua vita" % roundi(config.boss_life.x / config.boss_life.y * 100.0), COLOR)
 	for warning: float in config.boss_warnings:
 		if before > warning and _left <= warning and before != INF:
 			told.emit("Il boss arriva tra %s" % _spoken(warning), "Ti trova ovunque tu sia, con tutta la sua forza", COLOR)

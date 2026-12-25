@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair.gd" id="s_lair"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_view.gd" id="s_lair_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_screen.gd" id="s_lair_screen"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_reveal.gd" id="s_reveal"]
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_tricks.gd" id="s_tricks"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_view.gd" id="s_trick_view"]
@@ -356,16 +357,15 @@ burn_sound = ExtResource("burn")
 near_sound = ExtResource("fire_near")
 
 [node name="DuelGate" parent="."]
-back_scene = "res://scenes/tests/test_zones_spike.tscn"
+back_scene = "res://scenes/moor.tscn"
 
 [node name="Reserve" parent="."]
 config = ExtResource("reserve_numbers")
 
 [node name="SquadSelect" parent="."]
 script = ExtResource("s_squad_select")
-map_view_scene = ""
-canyon_game_scene = ""
-moor_game_scene = ""
+other_game_scene = "res://scenes/main.tscn"
+other_game_text = "L'arena da 10 minuti"
 
 [node name="ZonesDraw" type="Node" parent="."]
 script = ExtResource("s_draw")
@@ -412,6 +412,11 @@ config = ExtResource("zones")
 
 [node name="ZonesLairScreen" type="CanvasLayer" parent="."]
 script = ExtResource("s_lair_screen")
+config = ExtResource("zones")
+chart = ExtResource("chart")
+
+[node name="ZonesReveal" type="Node" parent="."]
+script = ExtResource("s_reveal")
 config = ExtResource("zones")
 corruption = ExtResource("corruption")
 chart = ExtResource("chart")
@@ -1245,5 +1250,14 @@ config = ExtResource("zones")
 [connection signal="mask_changed" from="ZonesRide" to="ZonesWar" method="on_mask_changed"]
 [connection signal="trampled" from="Horde" to="ZonesRide" method="on_trampled"]
 [connection signal="elite_bumped" from="Horde" to="ZonesRide" method="on_elite_bumped"]
+[connection signal="boss_drawn" from="ZonesDraw" to="DuelGate" method="on_boss_drawn"]
+[connection signal="sight_changed" from="ZonesReveal" to="ZonesHud" method="on_sight_changed"]
+[connection signal="sight_changed" from="ZonesReveal" to="ZonesLairScreen" method="on_sight_changed"]
+[connection signal="revealed" from="ZonesReveal" to="ZonesHud" method="on_revealed"]
+[connection signal="notches_changed" from="ZonesReveal" to="DuelGate" method="on_boss_notches_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesReveal" method="on_run_drawn"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesReveal" method="on_stronghold_freed"]
+[connection signal="stronghold_retaken" from="ZonesWar" to="ZonesReveal" method="on_stronghold_retaken"]
+[connection signal="opened" from="ZonesLair" to="ZonesReveal" method="on_lair_opened"]
 
 [editable path="Arena"]

@@ -18,10 +18,32 @@ extends Resource
 @export var stagger_growth: int = 0
 ## Altezza dello sprite, in unità.
 @export var sprite_size: float = 0.0
+## Quanto sta sospeso da terra, in unità (0 = ci appoggia i piedi).
+@export var hover: float = 0.0
+## E mentre, da vicino, si sceglie cosa fare: si alza a guardare e poi scende a combattere
+## (0 = resta com'è). Serve a chi ha gli occhi in basso, che il menu coprirebbe.
+@export var hover_watching: float = 0.0
+## La parte del corpo che sta davanti, bianca su nero, nello stesso riquadro dello sprite:
+## nella sagoma corrotta non si leggerebbe (vuoto = non serve).
+@export var front_shape: Texture2D
 ## I suoi attacchi, nell'ordine in cui li usa (a giro).
 @export var attacks: Array[BossAttackData] = []
 ## La mossa della sua linea che usa da gigante, nella tana (docs/PIANO_TANA.md, sezione 3).
 @export var line_move: TechniqueData
+## Come si muove da gigante (vuoto = resta dov'è e colpisce con una zampa a parte).
+@export var lair: BossLairData
 ## L'attacco speciale, sempre sul domatore, che si vede arrivare un turno prima
 ## (docs/PIANO_INTERVENTI.md, sezione 3). Vuoto = non ne ha.
 @export var special: BossAttackData
+## La sua regola (docs/PIANO_BOSS_SORTEGGIO.md, sezione 2). Vuoto = non ne ha.
+@export var rule: BossRuleData
+
+
+## Il disegno della mossa della linea nella tana.
+func line_sheet() -> VfxSheet:
+	return lair.line_sheet if lair != null and lair.line_sheet != null else line_move.vfx_sheet
+
+
+## Come si chiama la parte che resta piantata nella tana ("la zampa").
+func lair_part() -> String:
+	return lair.part if lair != null else "la zampa"

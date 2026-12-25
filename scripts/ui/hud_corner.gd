@@ -65,7 +65,7 @@ static func curved(canvas: CanvasItem, font: Font, side: Hand, size: Vector2, r:
 	var along: float = -width * 0.5
 	for k: int in value.length():
 		var letter: String = value[k]
-		var letter_width: float = font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		var letter_width: float = ElectricUi.letter_width(font, letter, text_size)
 		# Da sinistra a destra: a sinistra i gradi scendono, a destra salgono.
 		var turn: float = rad_to_deg((along + letter_width * 0.5) / r)
 		var degrees: float = middle - turn if side == Hand.LEFT else middle + turn

@@ -120,7 +120,7 @@ func on_aim_told(at: Vector2, notches: int, _weak: bool) -> void:
 func aim_line() -> String:
 	if not _focus or _aim <= 0:
 		return ""
-	return "Prende %s: +%d %s" % ["il gigante" if _phase == ZonesGiant.Phase.DOZING else "la zampa", _aim, "tacca" if _aim == 1 else "tacche"]
+	return "Prende %s: +%d %s" % ["il gigante" if _phase == ZonesGiant.Phase.DOZING else config.boss.lair_part(), _aim, "tacca" if _aim == 1 else "tacche"]
 
 
 func _float(what: String, at: Vector2) -> void:
@@ -158,11 +158,11 @@ func line() -> String:
 		ZonesGiant.Phase.WARNING:
 			return ("Ancora! " if _again else "") + _dodge()
 		ZonesGiant.Phase.STUCK:
-			return "Zampa piantata: colpiscila con le mosse!"
+			return "%s: colpiscila con le mosse!" % _planted()
 		ZonesGiant.Phase.LIFTING:
 			if _angry and not _again:
 				return "Ne arriva subito un altro!"
-			return "Mancata: la zampa si libera" if _missed else "Ti ha preso: niente apertura"
+			return "Mancata: %s si libera" % config.boss.lair_part() if _missed else "Ti ha preso: niente apertura"
 		ZonesGiant.Phase.FALLING:
 			return "Cade!"
 	return "Fagli mancare i due colpi" if _angry else "Fagli mancare il colpo"
@@ -175,7 +175,14 @@ func _dodge() -> String:
 	if _blow == ZonesGiant.Blow.LINE:
 		var round: bool = not config.boss.line_move.shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE]
 		return "%s: %s!" % [config.boss.line_move.display_name, "esci dal cerchio" if round else "spostati di lato"]
-	return "Zampata: esci dal cerchio!"
+	return "%s: esci dal cerchio!" % (config.boss.lair.blow if config.boss.lair != null else "Zampata")
+
+
+# "Zampa piantata", "Testa piantata": la parte senza articolo.
+func _planted() -> String:
+	var part: String = config.boss.lair_part()
+	part = part.trim_prefix("la ").trim_prefix("l'")
+	return "%s piantata" % (part.left(1).to_upper() + part.substr(1))
 
 
 # --- Disegno ----------------------------------------------------------------------------
