@@ -40,6 +40,12 @@ const BUCKET_PIECES: float = 2.0
 @export var roof_image: Texture2D
 @export var roof_min: float = 0.0
 @export var roof_max: float = 0.0
+## Il pavimento dell'occhio, per la telecamera: il tetto con una falda che attorno a ogni cosa
+## alta scende piano, così la quota non ha gradini. Scritto come height_image, fra
+## eye_floor_min e eye_floor_max.
+@export var eye_floor_image: Texture2D
+@export var eye_floor_min: float = 0.0
+@export var eye_floor_max: float = 0.0
 ## Dove si può stare, un byte per ognuna delle altezze: 0 = sì, 1 = oltre la linea su cui
 ## ci si ferma. 2 (roccia) e 3 (acqua) sono riservati: il forno per ora non li scrive.
 @export var walk_image: Texture2D
@@ -66,6 +72,7 @@ const BUCKET_PIECES: float = 2.0
 
 var _heights: PackedFloat32Array = PackedFloat32Array()
 var _roofs: PackedFloat32Array = PackedFloat32Array()
+var _eye_floors: PackedFloat32Array = PackedFloat32Array()
 # La linea su cui ci si ferma, il suo riquadro e la griglia di dove si può stare. Possono
 # essere vuote davvero: a parte, se sono già state lette.
 var _line: PackedVector2Array = PackedVector2Array()
@@ -111,6 +118,24 @@ func height_at(p: Vector2) -> float:
 ## più vicino.
 func roof_at(p: Vector2) -> float:
 	return _read_table(roofs(), p)
+
+
+## Vero se la mappa ha il pavimento dell'occhio. Non legge nessuna immagine.
+func has_eye_floor() -> bool:
+	return eye_floor_image != null
+
+
+## La quota sopra cui la telecamera deve stare in un punto (x, z), margine escluso. Fuori
+## mappa vale il bordo più vicino. Senza la sua immagine (has_eye_floor falso) vale il tetto;
+## senza nemmeno quello il terreno; senza niente 0.
+func eye_floor_at(p: Vector2) -> float:
+	if has_eye_floor():
+		if _eye_floors.is_empty():
+			_eye_floors = _decode_table(eye_floor_image, eye_floor_min, eye_floor_max, "del pavimento dell'occhio")
+		return _read_table(_eye_floors, p)
+	if roof_image != null:
+		return roof_at(p)
+	return height_at(p) if height_image != null else 0.0
 
 
 ## La linea su cui si ferma chi cammina: dentro il bordo, a un raggio da lui. È chiusa (il

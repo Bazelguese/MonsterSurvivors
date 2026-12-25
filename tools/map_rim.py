@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from map_core import noise, smoothstep, soft_steps
-from map_view import game_views
+from map_view import contour_views
 
 
 @dataclass
@@ -48,11 +48,11 @@ class Site:
 # BORDER_RADIUS piu' in la'), le quote sono del mondo dove non e' detto altro.
 CEILING_STEPS = 23  # in quante tappe si guarda ogni passaggio fra due viste, per fare il limite
 CEILING_SLACK = 0.1  # il terreno resta questo tanto sotto il limite...
-# ...e questo, da queste distanze in poi. Li' passa l'occhio che torna dalla raffica, e chi
-# muove il mouse di scatto in quel momento lo porta piu' in basso di ogni vista normale (lo
-# scatto dopo la raffica, in tools/map_view.py): la roccia gli resta sotto con questo spazio
-# in piu' del margine, cosi' non dipende da come la camera del gioco trattera' quel caso. Per
-# questo da qui in la' la parete a gradoni quasi smette di salire.
+# ...e questo, da queste distanze in poi. Li' passa l'occhio che torna dalla raffica, e fino
+# al 2026-12-24 chi muoveva il mouse di scatto in quel momento lo portava piu' in basso di
+# ogni vista normale: il gioco non lo fa piu', ma il contorno approvato resta fatto cosi'
+# (contour_views, in tools/map_view.py). La roccia gli resta sotto con questo spazio in piu'
+# del margine: per questo da qui in la' la parete a gradoni quasi smette di salire.
 FAR_SLACK, FAR_SLACK_FROM = 1.5, (15.0, 16.0)
 
 # Chi disegna il terreno (shaders/map_terrain.gdshader) tratta in due modi diversi la roccia
@@ -185,9 +185,10 @@ LIP_ROCK_HEIGHT = 1.5
 
 
 def ceiling_views(root, screens):
-    """Le viste con cui si calcola fin dove puo' salire la roccia: quelle del gioco su ogni
-    schermo (larghezza, altezza), coi passaggi fitti. `root` e' la cartella del gioco."""
-    return [view for wide, tall in screens for view in game_views(root, wide / tall, CEILING_STEPS)]
+    """Le viste con cui si calcola fin dove puo' salire la roccia: quelle su cui il contorno e'
+    stato approvato (contour_views, in map_view.py) su ogni schermo (larghezza, altezza), coi
+    passaggi fitti. `root` e' la cartella del gioco."""
+    return [view for wide, tall in screens for view in contour_views(root, wide / tall, CEILING_STEPS)]
 
 
 def tube_depth(x, z, tube):

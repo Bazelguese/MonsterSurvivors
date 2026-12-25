@@ -10,7 +10,7 @@ Le girate sono quelle di camera_rig.gd: 0 guarda a nord, 90 a ovest, 180 a sud.
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +20,8 @@ from map_core import height_at, read_tres_numbers
 CAMERA = "data/config/camera.tres"
 FREE_CAMERA = "data/config/free_camera.tres"
 RIG = "scripts/systems/camera_rig.gd"
+ZONES = "data/config/zones_round.tres"
+MOVES = "data/moves"
 PASSAGE_STEPS = 5  # le inclinazioni e distanze di mezzo, in ogni passaggio
 COMPASS = ("nord", "nord-ovest", "ovest", "sud-ovest", "sud", "sud-est", "est", "nord-est")
 
@@ -38,7 +40,10 @@ RIG_FORMULAS = (
     "config.windup_distance * (1.0 - config.windup_push * push)",
     # on_technique_launched e _apply: il colpo di camera accorcia la distanza che c'e'
     "_punch = config.finale_punch if finale else config.punch",
-    "CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))",
+    # (tutto, o accanto a una roccia una parte: qui si conta sempre tutto)
+    "var punch: float = _punch",
+    "punch = _fitting_punch()",
+    "CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))",
     # Dove guarda, rispetto a chi inquadra. _target: il Focus guarda un po' alla destra
     # dello schermo, secondo quanto e' larga
     "var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()",
@@ -51,21 +56,45 @@ RIG_FORMULAS = (
     "_shake = minf(_shake + count * config.shake_per_knockdown, config.shake_max)",
     "look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount",
     # on_looked: il mouse vale solo nella vista normale, e li' sposta l'inclinazione subito,
-    # anche a meta' di un ritorno (lo scatto dopo la raffica, in game_views)
+    # anche a meta' di un ritorno, ma non oltre la vista a cui la camera torna: ne' sotto (il
+    # mouse dopo la raffica, in game_views) ne' sopra
     "if _mode != Mode.CLASSIC or free_config == null:",
-    "_tilt += _look_tilt - before",
+    "_tilt = clampf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt), maxf(_tilt, _look_tilt))",
     # _process e on_technique_launched: dopo l'ultimo colpo la raffica resta ferma per
     # finale_hold_seconds, e intanto colpo di camera e scossa si spengono
     "_finale_left = config.finale_hold_seconds",
     "if _finale_left > 0.0:",
     "_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)",
     "_shake_left = config.shake_seconds * (2.0 if finale else 1.0)",
+    # _process: finita la raffica la camera torna alla vista normale, o va a quella del Focus se
+    # intanto e' stato riaperto (il passaggio dalla raffica al Focus, in game_views)
+    "if (_queue_size == 0 or _spotlight != -1) and _landing <= 0.0:",
+    "_set_mode(Mode.CLASSIC if _spotlight == -1 else Mode.FOCUS)",
     # _process: punto guardato, inclinazione e distanza vanno verso la vista nuova tutti con
     # la stessa parte (share) a ogni fotogramma. Per questo un passaggio fra due viste e' una
     # linea dritta dall'una all'altra, e game_views lo guarda a tappe uguali
     "_offset = _offset.lerp(target_offset, share)",
     "_tilt = lerpf(_tilt, target_tilt, share)",
     "_distance = lerpf(_distance, target_distance, share)",
+    # _target, _burst_target e _held: mira, raffica e rincorsa non guardano oltre la linea su cui
+    # ci si ferma (View.kept, looked_at)
+    "return [_held(framed[0] - _tamer), config.aim_tilt_degrees, framed[1]]",
+    "var close_view: Array = [_held(subject - _tamer), config.windup_tilt_degrees, close_distance]",
+    "var wide_view: Array = [_held(wide[0] - _tamer), config.burst_tilt_degrees, wide[1]]",
+    "return [_held((close_view[0] as Vector2).lerp(wide_view[0], share)),",
+    "var inside: Vector2 = map_shape.nearest_inside(at)",
+    # _eye_at, _least_rise, _follow_rise e _apply: l'occhio sta sempre sopra il pavimento dell'occhio
+    # piu' ground_margin (scossa esclusa: quella usa una parte del margine, controllo "scossa"),
+    # la salita va con dolcezza ma non e' mai meno di cosi', e da lassu' guarda lo stesso punto
+    # (i controlli "occhio fuori" e "mondo chiuso")
+    "return maxf(map_shape.eye_floor_at(Vector2(eye.x, eye.z)) + free_config.ground_margin - eye.y, 0.0)",
+    "return Vector3(at.x, _lift, at.y) + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)",
+    "_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance)",
+    "_rise = lerpf(_rise, wanted, share)",
+    "_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - punch))))",
+    "global_position.y += _rise",
+    "_eye_tilt = rad_to_deg(atan2(above.y, Vector2(above.x, above.z).length()))",
+    "rotation_degrees = Vector3(-_eye_tilt, _turn, 0.0)",
 )
 
 
@@ -87,10 +116,14 @@ class View:
     aside: float = 0.0
     back: float = 0.0
     shake: float = 0.0
+    # Mira, raffica e rincorsa: quel punto non passa la linea su cui ci si ferma. In un
+    # passaggio e' la parte di strada gia' fatta verso di loro; 0 = lo sguardo e' libero.
+    kept: float = 0.0
 
     @property
     def height(self):
-        """Quanto sta l'occhio sopra il terreno guardato, prima che il gioco lo alzi."""
+        """Quanto sta l'occhio sopra il terreno guardato, prima che il gioco lo alzi sopra il
+        pavimento dell'occhio (camera_rig.gd, _apply)."""
         return self.distance * math.sin(math.radians(self.tilt))
 
     def __str__(self):
@@ -113,6 +146,83 @@ def framing_back(tilt, distance, fov, bands):
 def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -> list[View]:
     """Tutte le viste del gioco su uno schermo largo `aspect` volte la sua altezza, agli
     estremi che possono raggiungere, e i passaggi, ognuno in `steps` tappe."""
+    # Il mouse dopo la raffica, il Focus o la mira. Finita la raffica (o chiuso il Focus) la
+    # camera torna alla vista normale, e intanto il mouse vale di nuovo: on_looked sposta
+    # l'inclinazione subito. Chi alza lo sguardo di colpo fino in fondo si trova con
+    # l'inclinazione normale piu' bassa mentre la distanza e' ancora quella di prima; piu' giu'
+    # il gioco non lo lascia andare.
+    lowest = read_tres_numbers(root / FREE_CAMERA, "tilt_min")[0]
+    views = _views(root, aspect, steps, "mouse dopo la raffica", lowest)
+    for after in [view for view in views if view.name in ("focus", "mira")]:
+        swiped = replace(after, name=f"mouse dopo {after.name}", tilt=lowest)
+        views += [swiped, *_passage(views[0], swiped, steps)]
+    # Il Focus riaperto subito dopo la raffica: dall'ultimo colpo la camera va dritta sul mostro
+    # scelto. Nel Focus lo sguardo e' libero, quindi lungo la strada si conta libero.
+    # Altri tre passaggi possibili non hanno viste loro. Dalla vista normale alla mira la camera si
+    # fa piu' inclinata e piu' vicina: provato col mostro a 9 dal domatore, l'occhio resta almeno
+    # 4,66 sopra la roccia, contro 1,5 di margine. Dalla raffica alla mira (46 gradi):
+    # alle stesse distanze sta sempre piu' in alto e piu' inclinata del mouse dopo la raffica e
+    # dopo la mira, che si guardano gia'. Dalla rincorsa al Focus non si va: se la mossa si perde
+    # prima di partire il Focus si riapre dopo focus_reopen_delay (0,9 s), quando la sosta della
+    # raffica (burst_hold_seconds, 0,55 s) e' finita e la camera e' gia' verso la vista normale.
+    far = max((view for view in views if view.name == "raffica"), key=lambda view: view.distance)
+    focus = next(view for view in views if view.name == "focus")
+    views += _passage(replace(far, kept=0.0), focus, steps)
+    # Il ritorno da un colpo caduto lontano dal domatore. Qui sopra chi si inquadra e il domatore
+    # sono nello stesso punto; nel gioco fra il colpo e lui ci puo' essere shot_reach, e la camera
+    # torna dritta dall'uno all'altro (kept: solo il colpo sta dentro la linea su cui ci si
+    # ferma), tagliando le rientranze del bordo. Il colpo sta di sbieco rispetto allo sguardo,
+    # nei quattro versi: e' dove l'occhio arriva piu' vicino alla roccia, e con le girate si
+    # fanno tutte le direzioni. Come sopra, senza e con il mouse alzato di colpo.
+    swiped = next(view for view in views if view.name == "mouse dopo la raffica")
+    reach, move = shot_reach(root)
+    slant = reach * math.sqrt(0.5)
+    for shot in (far, swiped):
+        for right, near in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            views += _passage(views[0], replace(shot, name=f"{shot.name} lontana con {move}", aside=shot.aside + slant * right,
+                                                back=shot.back + slant * near), steps)
+    return views
+
+
+def largest_shake(root: Path) -> float:
+    """La scossa piu' forte (unita'), lungo ognuno dei due assi del mondo."""
+    return max(read_tres_numbers(root / CAMERA, name)[0] for name in ("shake", "finale_shake", "shake_max"))
+
+
+def shot_reach(root: Path) -> tuple[float, str]:
+    """Quanto puo' stare lontano dal domatore il centro di un colpo, al piu': la gittata piu'
+    lunga fra tutte le mosse (`attack_range` in data/moves), da un mostro che sta sul perimetro
+    della squadra (`perimeter_radius` in data/config/zones_round.tres). Per le linee e' piu' del
+    vero, perche' la camera ne guarda la meta'. Dice anche di quale mossa e' e la sua gittata: finisce
+    nel nome delle viste, cosi' se una mossa nuova fa fallire un controllo si legge quale.
+    Le carte del level-up che allungano la gittata non sono contate. Misurato: con la carta "Gittata"
+    presa tre volte si arriva a 31,4, e nelle viste di sbieco qui sopra il margine peggiore scende a
+    1,30 contro 1,5, con nessun occhio dentro la roccia e nessuno sguardo che esce dalla mappa; e nel
+    gioco li' la camera si alza da sola."""
+    moves = [path for path in sorted((root / MOVES).rglob("*.tres"))
+             if "\nattack_range = " in path.read_text(encoding="utf-8")]
+    longest, move = max((read_tres_numbers(path, "attack_range")[0], path.stem) for path in moves)
+    return longest + read_tres_numbers(root / ZONES, "perimeter_radius")[0], f"{move}, gittata {longest:g}"
+
+
+def contour_views(root: Path, aspect: float, steps: int) -> list[View]:
+    """Le viste che danno forma al contorno (map_rim.py, ceiling_views): quelle del gioco, ma
+    col vecchio "scatto dopo la raffica" al posto del mouse di oggi. Fino al 2026-12-24 un
+    colpo di mouse sul ritorno toglieva all'inclinazione della raffica tutta la corsa del
+    mouse, e la portava piu' in basso di ogni vista normale. Il gioco non lo fa piu' e i
+    controlli non lo guardano, ma qui resta apposta: Davide ha approvato il contorno fatto con
+    queste viste, e senza lo scatto alla prossima sfornata le grandi pareti verrebbero piu'
+    vicine di circa 3 unita'."""
+    free = lambda name: read_tres_numbers(root / FREE_CAMERA, name)[0]
+    burst = read_tres_numbers(root / CAMERA, "burst_tilt_degrees")[0]
+    views = _views(root, aspect, steps, "scatto dopo la raffica", burst - (free("tilt_max") - free("tilt_min")))
+    # E il punto guardato libero di passare il bordo, com'era allora.
+    return [replace(view, kept=0.0) for view in views]
+
+
+def _views(root, aspect, steps, swipe, swipe_tilt):
+    """Le viste e i passaggi. `swipe` e `swipe_tilt` sono nome e inclinazione della vista di chi
+    alza lo sguardo di colpo mentre la camera torna dalla raffica."""
     rig_text = (root / RIG).read_text(encoding="utf-8")
     rig = " ".join(rig_text.split())
     lost = [formula for formula in RIG_FORMULAS if formula not in rig]
@@ -127,16 +237,16 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
     # Il colpo di camera piu' forte (di quanto si accorcia la distanza, in parti) e la
     # scossa piu' forte.
     punch = max(camera("punch"), camera("finale_punch"))
-    shake = max(camera("shake"), camera("finale_shake"), camera("shake_max"))
+    shake = largest_shake(root)
 
     def framed(name, tilt, distance, shake=0.0, closer=0.0):
         """Mira o raffica; il colpo di camera (`closer`) avvicina senza spostare lo sguardo."""
         return View(name, tilt, distance * (1.0 - closer), fov,
-                    back=framing_back(tilt, distance, fov, bands), shake=shake)
+                    back=framing_back(tilt, distance, fov, bands), shake=shake, kept=1.0)
 
     def windup(distance):
         return View("rincorsa", camera("windup_tilt_degrees"), distance, fov,
-                    back=-float(lift.group(1)), shake=shake)
+                    back=-float(lift.group(1)), shake=shake, kept=1.0)
 
     low = View("normale", free("tilt_min"), normal, fov)
     width = 2.0 * near * math.tan(math.radians(fov) / 2) * aspect
@@ -153,17 +263,13 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
         # La rincorsa: da dove comincia a dove arriva, finita la spinta e col colpo finale.
         far_windup, windup(start * (1.0 - camera("windup_push")) * (1.0 - punch)),
     ]
-    # Lo scatto dopo la raffica. Finita la raffica la camera torna alla vista normale, e
-    # intanto il mouse vale di nuovo: on_looked aggiunge all'inclinazione che si vede, subito,
-    # tutto lo spostamento del mouse. Chi guardava dall'alto (tilt_max) e alza lo sguardo di
-    # colpo fino in fondo (tilt_min) si trova per un attimo con l'inclinazione della raffica
-    # meno tutta quella corsa, piu' bassa di ogni vista normale, mentre la distanza e' ancora
-    # quella lunga della raffica. Di li' torna alla vista piu' bassa come in ogni passaggio.
-    # Quel che resta del colpo di camera e della scossa dell'ultimo colpo, dopo la sosta sul
-    # finale, conta ancora (oggi niente: la sosta e' piu' lunga).
+    # Chi muove il mouse di colpo mentre la camera torna dalla raffica: di li' torna alla vista
+    # piu' bassa come in ogni passaggio. Quel che resta del colpo di camera e della scossa
+    # dell'ultimo colpo, dopo la sosta sul finale, conta ancora (oggi niente: la sosta e' piu'
+    # lunga).
     held = camera("finale_hold_seconds")
     left = max(camera("finale_punch") - camera("punch_recovery") * held, 0.0)
-    flick = framed("scatto dopo la raffica", burst - (free("tilt_max") - low.tilt), camera("burst_max_distance"),
+    flick = framed(swipe, swipe_tilt, camera("burst_max_distance"),
                    shake if 2.0 * camera("shake_seconds") > held else 0.0, left)
     flick.back = far_burst.back  # il punto guardato e' ancora quello della raffica
     views.append(flick)
@@ -173,19 +279,33 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
     # oltre la vista normale: li' e' la strada piu' bassa che l'occhio fa. La scossa resta
     # intera: cosi' valgono anche per il viaggio dalla rincorsa alla raffica, piu' alto.
     for other in (far_windup, focus, far_burst, flick):
-        for step in range(1, steps + 1):
-            between = lambda one, two: one + (two - one) * step / (steps + 1)
-            views.append(View(f"fra normale e {other.name}", between(low.tilt, other.tilt),
-                              between(low.distance, other.distance), fov, between(0.0, other.aside),
-                              between(0.0, other.back), other.shake))
+        views += _passage(low, other, steps)
     return views
 
 
-def looked_at(subjects, view: View, turn_deg: float) -> np.ndarray:
-    """Il punto guardato, quando si inquadra chi sta in ognuno dei punti [n, 2] (x, z)."""
+def _passage(low, other, steps):
+    """Il passaggio dalla vista `low` (di solito la normale) a un'altra, in `steps` tappe."""
+    views = []
+    for step in range(1, steps + 1):
+        between = lambda one, two: one + (two - one) * step / (steps + 1)
+        views.append(View(f"fra {low.name} e {other.name}", between(low.tilt, other.tilt),
+                          between(low.distance, other.distance), low.fov, between(low.aside, other.aside),
+                          between(low.back, other.back), max(low.shake, other.shake),
+                          between(low.kept, other.kept)))
+    return views
+
+
+def looked_at(subjects, view: View, turn_deg: float, inside=None) -> np.ndarray:
+    """Il punto guardato, quando si inquadra chi sta in ognuno dei punti [n, 2] (x, z).
+    `inside` porta sulla linea su cui ci si ferma i punti che la passano, come fa il gioco
+    (_held, in camera_rig.gd); senza, lo sguardo e' libero."""
     turn = math.radians(turn_deg)
     right, toward = np.array((math.cos(turn), -math.sin(turn))), np.array((math.sin(turn), math.cos(turn)))
-    return subjects + right * view.aside + toward * view.back
+    away = right * view.aside + toward * view.back
+    if inside is None or not view.kept:
+        return subjects + away
+    # In un passaggio si va dritti verso il punto dove la vista si fermera'.
+    return subjects + (inside(subjects + away / view.kept) - subjects) * view.kept
 
 
 def turn_name(turn_deg):
@@ -194,8 +314,8 @@ def turn_name(turn_deg):
 
 
 def eye(look_at_xz, ground_y, view: View, turn_deg: float) -> np.ndarray:
-    """Dove sta l'occhio, nel mondo (come camera_rig.gd, _apply). Con piu' punti guardati
-    (due tabelle x e z, e le loro quote) una riga per ognuno."""
+    """Dove sta l'occhio, nel mondo, se niente lo alza (come camera_rig.gd, _eye_at). Con piu'
+    punti guardati (due tabelle x e z, e le loro quote) una riga per ognuno."""
     tilt, turn = math.radians(view.tilt), math.radians(turn_deg)
     x, z = look_at_xz
     back = view.distance * math.cos(tilt)
