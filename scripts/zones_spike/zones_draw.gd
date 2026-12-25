@@ -116,7 +116,7 @@ func _called() -> String:
 	var called: String = ""
 	for n: int in TRIES:
 		called = _new_code()
-		while _last_boss != null and only_boss == null and _boss_order(called).back() != _last_boss:
+		while _last_boss in config.bosses and only_boss == null and _boss_order(called).back() != _last_boss:
 			called = _new_code()
 		var drawn: ZonesConfig = draw(called, [])
 		if fresh(drawn) >= mini(config.fresh_places, config.places.size() - drawn.strongholds.size()):
