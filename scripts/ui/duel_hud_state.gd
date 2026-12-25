@@ -185,6 +185,11 @@ func is_order_given() -> bool:
 	return side == DuelSystem.Side.PLAYER and can_act.size() > fighter_count() and can_act[fighter_count()] == 0
 
 
+## Vero se la voce row è "Passa al boss" e un mostro potrebbe ancora agire.
+func wastes_round(row: int) -> bool:
+	return ordering and not targeting and row < order_rows.size() and order_rows[row].order == null and can_act.slice(0, fighter_count()).has(1)
+
+
 ## Cosa può ancora fare il domatore, sotto il suo nome nella vista generale.
 func actions_text() -> String:
 	if actions_total == 0:

@@ -222,7 +222,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if pick < state.names.size():
 				state.cursor = pick
 				_changed()
-				_choose(pick)
+				# Buttare via un giro vuole Invio: il numero ci porta solo il cursore.
+				if state.wastes_round(pick):
+					row_watched.emit(pick)
+				else:
+					_choose(pick)
 			return
 	if down != 0:
 		state.cursor = posmod(state.cursor + down, state.names.size())
@@ -430,6 +434,9 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 	_blank_rows()
 	state.closes = PackedByteArray()
 	state.cursor = maxi(state.affordable.find(1), 0)
+	# Su "Passa al boss" non si parte finché un mostro può agire.
+	if state.wastes_round(state.cursor):
+		state.cursor = 0
 	_changed()
 
 

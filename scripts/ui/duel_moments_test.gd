@@ -939,7 +939,8 @@ func _check_orders() -> void:
 	var texts: PackedStringArray = _args("choice_boosts_offered")[0]
 	var with_order: int = -1
 	for k: int in texts.size():
-		if not texts[k].is_empty():
+		# Con la Sfinge anche "enigma +1" sta fra queste scritte.
+		if texts[k].contains("ordine"):
 			with_order = k
 	_check("dopo l'ordine una mossa ne approfitta", with_order > 0, str(texts))
 	_events.clear()

@@ -50,6 +50,8 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 
 ## 4. Gli ordini del domatore
 
+*(Dal 2026-12-25 vale il passo S1 di `PIANO_CLASSI.md`: un ordine costa una delle 3 azioni del giro, l'All-Out niente.)*
+
 **Un ordine per giro, in più rispetto alle azioni dei mostri.** Si dà quando si vuole: prima, in mezzo o dopo.
 
 | Ordine | Cosa fa | Numero di partenza |

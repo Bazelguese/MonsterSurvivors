@@ -596,6 +596,7 @@ func _check_order_flow() -> void:
 	_wait_offer()
 	await _settle()
 	_check("dopo l'All-Out si sceglie ancora chi agisce, senza bande", _hud.state.picks_who() and _hud.bands() == 0.0 and _hud.state.actions_left == 3)
+	await _check_pass_by_mistake()
 	# I due mostri hanno finito e un'azione resta: tocca al domatore, che può passare.
 	await _open(_with_class(2, "cacciatore"))
 	for k: int in 2:
@@ -629,6 +630,40 @@ func _check_order_flow() -> void:
 	await _settle(3)
 	_reads("Stesso elemento: quale", _longest_type().display_name, "squad")
 	_all_inside("ordine col nome lungo")
+
+
+# Finché un mostro può agire il giro non si butta via premendo due volte lo
+# stesso tasto: "Passa al boss" va scelto apposta.
+func _check_pass_by_mistake() -> void:
+	for count: int in [2, 3, 4]:
+		var who: String = "%d mostri, tasti premuti due volte" % count
+		await _open(_with_class(count, ["cacciatore", "stratega", "specialista"][count - 2]))
+		# Focus pieno, nessuno a terra, carica a metà: per lo Stratega nessun ordine serve.
+		_duel._focus = _duel._focus_max
+		_duel.on_fighter_picked(count)
+		await _go_near()
+		_check("%s: il cursore non parte da \"Passa al boss\"" % who, _hud.state.order_rows[_hud.state.cursor].order != null, _hud.state.names[_hud.state.cursor])
+		var last: int = _hud.state.names.size() - 1
+		_press(DuelHud.PICK_ACTIONS[last])
+		_check("%s: il numero ci porta solo il cursore" % who, _hud.state.cursor == last and _hud.state.side == DuelSystem.Side.PLAYER and _duel._actions_left == 3)
+		_press(&"ui_cancel")
+		_press(&"focus_accept")
+		await _settle(3)
+	# Dato un ordine, si torna dal domatore: Invio non passa.
+	await _open(_with_class(3, "stratega"))
+	_duel._focus = 40.0
+	_duel.on_fighter_picked(3)
+	_duel.on_action_chosen(_hud.state.names.find("Concentrati"))
+	_wait_offer()
+	_duel.on_fighter_picked(3)
+	await _go_near()
+	_press(&"focus_accept")
+	_check("ordine già dato: Invio dal domatore non butta il giro", _hud.state.side == DuelSystem.Side.PLAYER and _duel._actions_left == 2, "%d" % _duel._actions_left)
+	# Scelto apposta, si passa.
+	for k: int in _hud.state.names.size() - 1 - _hud.state.cursor:
+		_press(&"move_down")
+	_press(&"focus_accept")
+	_check("scelto apposta con Invio, si passa al boss", _hud.state.side == DuelSystem.Side.BOSS)
 
 
 # --- I cimeli (mappa delle zone, DuelRelics) ---

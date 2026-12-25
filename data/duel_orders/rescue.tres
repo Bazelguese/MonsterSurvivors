@@ -6,5 +6,5 @@
 script = ExtResource("1")
 display_name = "Soccorri"
 kind = 2
-text = "Rialza un mostro a terra, che può agire subito. Una volta per duello. Costa 1 azione."
+text = "Rialza un mostro a terra: può agire subito, se resta un'azione. Una volta per duello. Costa 1 azione."
 uses_per_duel = 1
