@@ -4619,3 +4619,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - L'arena da 10 minuti tiene Rampasso.
 - Prova: `test_zones_checks.tscn -- --only=boss` (14), foto `--part=112..114`; cimeli del duello 77.
 - Aperto: il giudizio di Davide; poi S3 (la regola di ognuno e l'equilibrio), dopo aver guardato a che punto è il duello nuovo (PR 126).
+- Partite automatiche fino al duello, nessun errore: Stratega (2 roccaforti, Lombrico) vinto al giro 3; Specialista (3, Rampasso) vinto al giro 2; Cacciatore (5, Lombrico, due colpi di Squilibrio) vinto al giro 3; Stratega (5, Squalo) vinto al giro 1.
+- Equilibrio indicativo (40 duelli, 3 mostri, boss a terra all'inizio): Rampasso 88% vinti, Squalo 85%, Lombrico 80%, Sfinge 58%; coi due colpi di Squilibrio quasi uguale. Con una squadra cresciuta nella partita il duello finisce anche al 2° o 3° giro: già notato nelle partite di prima, da guardare in S3 insieme alla Sfinge.
