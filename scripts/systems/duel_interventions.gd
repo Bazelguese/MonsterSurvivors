@@ -69,6 +69,8 @@ class Row:
 	var usable: bool = true
 	## Perché non si può usare.
 	var reason: String = ""
+	## Chi interviene ha già agito nel round: vale la metà.
+	var halved: bool = false
 	var outcome: Outcome
 
 
@@ -185,6 +187,7 @@ func rows(fighter: int) -> Array[Row]:
 		row.element = made.element
 		row.style = made.data.style
 		row.text = made.data.text
+		row.halved = duel.help_factor(fighter) < 1.0
 		row.reason = blocked(made)
 		row.usable = row.reason.is_empty()
 		row.outcome = predict(made)
@@ -209,7 +212,7 @@ func plan_of(fighter: int, choice: int) -> Plan:
 	made.move = duel._setup.fighters[fighter].moves[choice - 1]
 	made.element = made.move.type if made.move.type != null else duel._setup.fighters[fighter].monster.primary_type
 	made.data = of_move(made.move)
-	made.factor = next_factor
+	made.factor = next_factor * duel.help_factor(fighter)
 	var special: bool = duel.is_special()
 	for part: DuelInterventionPart in made.data.parts:
 		if duel.fighter_stage(fighter) < part.from_stage:

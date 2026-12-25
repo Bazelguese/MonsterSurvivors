@@ -262,6 +262,9 @@ signal interventions_offered(fighter: int, rows: Array[DuelInterventions.Row])
 ## Chi può intervenire su questo attacco (1 = sì), chi l'ha già fatto in questo
 ## turno del boss, e chi è scelto adesso (-1 = nessuno).
 signal interveners_changed(can: PackedByteArray, done: PackedByteArray, current: int)
+## A che forza aiuta ogni mostro in questo turno del boss (1 = piena, meno = ha già
+## agito nel round), prima della scelta. Non parte se la guardia è spenta.
+signal help_strength_changed(factors: PackedFloat32Array)
 ## Deciso: interviene fighter con la mossa choice (-1 e 0 = si incassa), per il
 ## bersaglio target (0 = domatore, i+1 = mostro i). style: DuelIntervention.Style.
 signal intervention_confirmed(fighter: int, choice: int, style: int, element: TypeData, target: int)
@@ -2043,12 +2046,19 @@ func _offer_help() -> void:
 	interventions_offered.emit(_helper, _help.rows(_helper))
 
 
+## Quanto vale l'intervento del mostro: di meno se nel round ha già agito.
+func help_factor(fighter: int) -> float:
+	return config.acted_help_share if config.guard_on() and _acted[fighter] == 1 else 1.0
+
+
 func _emit_interveners() -> void:
 	var can: PackedByteArray = PackedByteArray()
 	var done: PackedByteArray = PackedByteArray()
 	for i: int in _setup.fighters.size():
 		can.append(1 if _help.can(i) else 0)
 		done.append(1 if _help.done.has(i) else 0)
+	if config.guard_on():
+		help_strength_changed.emit(PackedFloat32Array(range(_setup.fighters.size()).map(help_factor)))
 	interveners_changed.emit(can, done, _helper)
 
 

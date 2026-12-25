@@ -211,6 +211,12 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## La classe di una squadra che non la dice.
 @export var default_class: ClassData
 
+@export_group("Guardia")
+## Quanto vale l'intervento di chi in questo round ha già agito (docs/PIANO_CLASSI.md,
+## sezione 2): danno tolto, danno fatto, cure e scudi. Chi è rimasto fermo aiuta
+## a forza piena. 1 = la guardia è spenta.
+@export var acted_help_share: float = 1.0
+
 @export_group("Preparazioni")
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): una mossa che
 ## chiude prende closing_bonus solo se nel round un altro mostro ha lasciato il
@@ -276,6 +282,11 @@ func family_of(move: TechniqueData) -> Family:
 	if move.gesture != TechniqueData.Gesture.NONE:
 		return gesture_families[move.gesture] if move.gesture >= 0 and move.gesture < gesture_families.size() else Family.STRIKE
 	return effect_families[move.effect] if move.effect >= 0 and move.effect < effect_families.size() else Family.STRIKE
+
+
+## Vero se chi ha già agito aiuta di meno.
+func guard_on() -> bool:
+	return counts_actions() and acted_help_share < 1.0
 
 
 ## Vero se nel turno del giocatore si contano le azioni.
