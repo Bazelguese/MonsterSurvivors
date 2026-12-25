@@ -56,22 +56,6 @@ const CHECKS_OF: Dictionary[String, int] = {"reopen": 16}  # chi ne fa di più o
 const CHECKS_AT_END: int = 1
 
 
-## Tiene il conto degli errori di script che Godot scrive mentre la prova gira.
-class ScriptErrors extends Logger:
-	var count: int = 0
-	var first: String = ""
-	var _lock: Mutex = Mutex.new()
-
-	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type != ERROR_TYPE_SCRIPT:
-			return
-		_lock.lock()
-		count += 1
-		if first == "":
-			first = "%s (%s:%d, %s)" % [rationale if rationale != "" else code, file, line, function]
-		_lock.unlock()
-
-
 var _rig: CameraRig
 var _progression: ProgressionSystem
 var _constellation: FocusConstellation
@@ -139,7 +123,7 @@ func _run() -> void:
 		await call("_case_" + case)
 		expected += CHECKS_OF.get(case, CHECKS_PER_CASE)
 	OS.remove_logger(_errors)
-	_check(_errors.count == 0, "nessun errore di script in tutta la prova", "" if _errors.count == 0 else "%d, il primo: %s" % [_errors.count, _errors.first])
+	_check(_errors.count == 0, "nessun errore di script in tutta la prova", _errors.told())
 	_finish("L'uscita dalla raffica", expected)
 
 

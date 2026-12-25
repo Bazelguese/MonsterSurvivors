@@ -1199,7 +1199,9 @@ func _muster() -> void:
 		_away[k] = 1
 		_send_leavers(k, k, home.center, _field[k], false)
 		_field[k] = 0
+		# Chi rientrerà in casa non attacca finché non si entra di nuovo: va detto anche all'orda.
 		_attacks[k] = 0
+		band_ordered.emit(k, false)
 		for march: March in _marches.duplicate():
 			if march.kind == Kind.PATROL and march.place == k:
 				_send_leavers(march.band, k, march.center, march.field, false)
@@ -1242,6 +1244,9 @@ func _run_off(march: March, sim_delta: float) -> void:
 		_settle_in(march)
 	elif ranks != null and ranks.center == to:
 		ranks.field += march.field
+		# Le file possono non avere ancora nessuno in campo: l'orda non sa dove stanno né cosa fanno.
+		band_moved.emit(ranks.band, ranks.center)
+		band_ordered.emit(ranks.band, _ranks_fight)
 		band_merged.emit(march.band, ranks.band)
 	else:
 		_scatter(march)

@@ -611,6 +611,8 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if _tamer.distance_to(place.center) > SIGN_FAR or camera.is_position_behind(at):
 		return
 	var spot: Vector2 = camera.unproject_position(at)
+	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
+		return  # come per i cartelli: lontanissimo fuori dallo schermo il simbolo non si riesce a disegnare
 	place.prize.draw_symbol(canvas, spot, PRIZE_SIZE)
 	if _prize_near == k:
 		ElectricUi.key(canvas, spot + Vector2(-place.prize.display_name.length() * 8.0 - 26.0, -54.0), "E", place.prize.color, 36.0)
