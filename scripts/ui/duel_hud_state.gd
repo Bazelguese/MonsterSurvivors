@@ -89,6 +89,11 @@ var ordering: bool = false
 var order_rows: Array[DuelOrders.Row] = []
 ## L'ordine che aspetta la sua mossa ("" = nessuno).
 var order_text: String = ""
+## Vero se in questo turno del giocatore l'ordine è già stato dato.
+var order_done: bool = false
+## Le azioni che restano nel round, su quante (total 0 = non si contano).
+var actions_left: int = 0
+var actions_total: int = 0
 ## Cosa dà l'ordine attivo a ogni voce ("" = niente).
 var boosts: PackedStringArray = PackedStringArray()
 
@@ -158,7 +163,9 @@ func idle_reason(index: int) -> String:
 		return ""
 	if index == fighter_count():
 		return "ordine dato"
-	return "a terra" if knocked.has(index) else "ha agito"
+	if knocked.has(index):
+		return "a terra"
+	return "azioni finite" if index < can_act.size() and can_act[index] == DuelSystem.NO_ACTIONS else "ha agito"
 
 
 ## Quante voci ha la lista di chi agisce: i mostri, e il domatore se dà ordini.
@@ -173,7 +180,18 @@ func is_tamer_picked() -> bool:
 
 ## Vero se in questo turno del giocatore l'ordine è già stato dato.
 func is_order_given() -> bool:
+	if actions_total > 0:
+		return side == DuelSystem.Side.PLAYER and order_done
 	return side == DuelSystem.Side.PLAYER and can_act.size() > fighter_count() and can_act[fighter_count()] == 0
+
+
+## Cosa può ancora fare il domatore, sotto il suo nome nella vista generale.
+func actions_text() -> String:
+	if actions_total == 0:
+		return "un ordine per giro, in più"
+	if actions_left == 0:
+		return "azioni finite"
+	return "%s, %s" % ["1 azione" if actions_left == 1 else "%d azioni" % actions_left, "ordine dato" if order_done else "un ordine a round"]
 
 
 ## Il meglio che promettono le mosse di chi è scelto: [testo, colore].
@@ -219,6 +237,11 @@ func is_playing() -> bool:
 
 func is_all_out_ready() -> bool:
 	return charge_max > 0.0 and charge >= charge_max
+
+
+## Carico, e nessun ordine già dato lo fa aspettare (contando le azioni non succede).
+func can_launch_all_out() -> bool:
+	return is_all_out_ready() and (actions_total > 0 or not is_order_given())
 
 
 func fighter_count() -> int:

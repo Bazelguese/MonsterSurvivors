@@ -184,6 +184,7 @@ music_on_start = false
 [connection signal="fighter_stage_changed" from="DuelSystem" to="DuelStage" method="on_fighter_stage_changed"]
 [connection signal="choice_marks_offered" from="DuelSystem" to="Ui/DuelHud" method="on_choice_marks_offered"]
 [connection signal="who_can_act_changed" from="DuelSystem" to="Ui/DuelHud" method="on_who_can_act_changed"]
+[connection signal="actions_changed" from="DuelSystem" to="Ui/DuelHud" method="on_actions_changed"]
 [connection signal="fighter_line_changed" from="DuelSystem" to="Ui/DuelHud" method="on_fighter_line_changed"]
 [connection signal="waiting_changed" from="DuelSystem" to="Ui/DuelHud" method="on_waiting_changed"]
 [connection signal="move_closed" from="DuelSystem" to="Ui/DuelHud" method="on_move_closed"]

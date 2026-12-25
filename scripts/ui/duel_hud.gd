@@ -338,6 +338,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	state.target = DuelHudState.NO_TARGET
 	_cinema = false
 	if side == DuelSystem.Side.PLAYER:
+		state.order_done = false
 		state.attack_name = ""
 		state.can_act = PackedByteArray()
 		state.fighter = -1
@@ -435,6 +436,7 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 ## Da collegare al segnale order_given del duello: il domatore parla.
 func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
 	_struck = false
+	state.order_done = true
 	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, ORDER_POPUP, 58, On.NOBODY)
 	_rescuing = order.kind == DuelOrderData.Kind.RESCUE
 	for row: DuelOrders.Row in state.order_rows:
@@ -596,6 +598,13 @@ func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 ## Da collegare al segnale who_can_act_changed del duello.
 func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
 	state.can_act = can_act
+	_changed()
+
+
+## Da collegare al segnale actions_changed del duello.
+func on_actions_changed(left: int, total: int) -> void:
+	state.actions_left = left
+	state.actions_total = total
 	_changed()
 
 

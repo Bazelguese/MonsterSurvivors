@@ -478,8 +478,18 @@ func _check_orders() -> void:
 		_press(&"move_left")
 		await _settle()
 		_check("%s: A dal primo mostro va al domatore" % who, _hud.state.is_tamer_picked() and _hud.state.picks_who())
-		for text: String in ["Domatore", str(count + 1), "un ordine per giro", "scegli l'ordine", "ALL-OUT!"]:
+		for text: String in ["Domatore", str(count + 1), "3 azioni, un ordine a round", "scegli l'ordine", "ALL-OUT!"]:
 			_reads("%s, generale" % who, text, "roster")
+		_reads("%s: le azioni vicino al domatore" % who, "azioni", "squad")
+		_check("%s: tre segni accesi" % who, _hud.state.actions_left == 3 and _hud.state.actions_total == 3)
+		_hud.on_barrier_changed(37)
+		_hud.on_shield_changed(true)
+		await _settle(3)
+		_reads("%s: la barriera si legge lo stesso" % who, "barriera 37", "squad")
+		_all_inside("%s, con la barriera" % who)
+		_apart("squad", "%s, con la barriera" % who)
+		_hud.on_barrier_changed(0)
+		_hud.on_shield_changed(false)
 		for k: int in count:
 			_reads("%s, generale: nome %d" % [who, k + 1], setup.fighters[k].monster.name_at(2), "roster")
 		_all_inside(who)
@@ -532,36 +542,63 @@ func _check_order_rows(who: String) -> void:
 
 
 func _check_order_flow() -> void:
-	# Stratega con tre mostri: ordine attivo, cartellino, All-Out che aspetta.
-	await _open(_with_class(3, "stratega", 100.0))
+	# Specialista con tre mostri: ordine attivo, cartellino, All-Out ancora pronto.
+	await _open(_with_class(3, "specialista", 100.0))
 	_reads("carica piena: Q lancia", "Q: LANCIA", "meters")
 	_press(&"pick_4")
 	_check("il numero dopo l'ultimo mostro va addosso al domatore", _hud.state.is_tamer_picked() and _hud.state.picks_what())
 	_press(&"ui_cancel")
 	_check("Esc: si torna a vedere tutti", _hud.state.picks_who())
-	_press(&"focus_accept")
+	# Prima agisce un mostro: "Stesso elemento" passa il suo.
+	_duel.on_fighter_picked(0)
+	_duel.on_action_chosen(1)
+	_wait_offer()
+	_press(&"pick_4")
 	_press(&"pick_2")
 	await _settle(3)
 	_check("dato l'ordine, il ventaglio non c'è più", _hud.shown_texts("fan").is_empty())
 	_wait_offer()
 	await _settle()
-	_check("poi si sceglie ancora un mostro, nella vista generale", _hud.state.picks_who() and _hud.state.fighter == 0)
-	_reads("l'ordine attivo si legge vicino al domatore", "Tutti insieme", "squad")
-	_reads("nella lista il domatore ha dato il suo ordine", "ordine dato", "roster")
-	_reads("l'All-Out aspetta", "al prossimo giro", "meters")
-	_check("e Q non è più promesso", not _seen("Q: LANCIA"))
+	_check("poi si sceglie ancora un mostro, nella vista generale", _hud.state.picks_who() and _hud.state.fighter == 1)
+	_reads("l'ordine attivo si legge vicino al domatore", "Stesso elemento", "squad")
+	_check("dopo un ordine Q resta promesso", _seen("Q: LANCIA"))
 	_all_inside("ordine attivo")
-	for k: int in 2:
-		_duel.on_fighter_picked(k)
-		_duel.on_action_chosen(1)
-		_wait_offer()
+	_press(&"move_left")
+	await _settle()
+	_check("il domatore si può ancora scegliere", _hud.state.is_tamer_picked())
+	_reads("l'ultima azione, e l'ordine è dato", "1 azione, ordine dato", "roster")
+	_apart("squad", "ordine attivo")
+	_press(&"move_right")
 	await _go_near()
-	_reads("l'ultima mossa dice il bonus", "ordine: +50%", "fan")
+	_reads("la mossa dice cosa le dà l'ordine", "ordine: gratis, +20%", "fan")
 	await _check_rows("con l'ordine")
 	_check_places("con l'ordine")
-	# I mostri hanno finito e l'ordine no: tocca al domatore, che può passare.
-	await _open(_with_class(3, "specialista"))
+	# Quattro mostri: tre hanno agito e l'All-Out è pronto. Il quarto è fermo.
+	await _open(_with_class(4, "stratega", 100.0))
 	for k: int in 3:
+		_duel.on_fighter_picked(k)
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	await _settle()
+	_reads("il quarto non ha agito, e si dice perché è fermo", "azioni finite", "roster")
+	_reads("gli altri sì", "ha agito", "roster")
+	_check("e il quarto non è segnato come se avesse agito", not _hud.state.has_acted(3) and _hud.state.has_acted(2))
+	_check("i tre segni sono spenti", _hud.state.actions_left == 0 and _hud.state.actions_total == 3)
+	_all_inside("azioni finite")
+	_apart("roster", "azioni finite")
+	await _go_near()
+	_reads("si può passare", "Passa al boss", "fan")
+	await _check_order_rows("azioni finite")
+	_check_places("azioni finite")
+	# L'All-Out di mezzo lascia scegliere ancora.
+	await _open(_with_class(4, "stratega", 100.0))
+	_press(&"all_out")
+	_wait_offer()
+	await _settle()
+	_check("dopo l'All-Out si sceglie ancora chi agisce, senza bande", _hud.state.picks_who() and _hud.bands() == 0.0 and _hud.state.actions_left == 3)
+	# I due mostri hanno finito e un'azione resta: tocca al domatore, che può passare.
+	await _open(_with_class(2, "cacciatore"))
+	for k: int in 2:
 		_duel.on_fighter_picked(k)
 		_duel.on_action_chosen(0)
 		_wait_offer()
@@ -572,11 +609,13 @@ func _check_order_flow() -> void:
 	await _check_order_rows("mostri finiti")
 	_check_places("mostri finiti")
 	# Due a terra: si sceglie chi rialzare.
+	await _open(_with_class(3, "specialista"))
 	_duel._fighter_down[0] = 1
 	_duel._fighter_down[2] = 1
 	_hud.on_fighter_knocked_out(0)
 	_hud.on_fighter_knocked_out(2)
 	_duel._offer_orders()
+	await _go_near()
 	var rescue: int = _hud.state.names.find("Soccorri")
 	_duel.on_action_chosen(rescue)
 	await _settle()
