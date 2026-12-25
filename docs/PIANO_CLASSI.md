@@ -157,7 +157,7 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 
 ## 7. Aperto
 
-- [ ] La reazione del domatore: **una diversa per ogni classe [Davide, 2026-12-24]**, una volta per turno del boss, solo nei round senza ordini. **Ogni reazione è un'abilità col suo effetto: non c'è una regola comune su cosa succede dopo [Davide, 2026-12-25]**; una può solo difendere, un'altra può lasciare qualcosa per il round dopo. Esempi di Claude, da decidere uno per uno: Cacciatore, chi interviene contrattacca e spinge il boss verso terra; Specialista, un altro mostro prende il posto di quello puntato (anche se ha già agito); Stratega, due mostri sullo stesso attacco. Nessun tasto a tempo in più **[Proposta]**. Da decidere: se ogni classe ne ha una sola o ne impara altre.
+- [ ] La reazione del domatore: **una diversa per ogni classe [Davide, 2026-12-24]**, una volta per turno del boss, solo nei round senza ordini. **Ogni reazione è un'abilità col suo effetto: non c'è una regola comune su cosa succede dopo [Davide, 2026-12-25]**; una può solo difendere, un'altra può lasciare qualcosa per il round dopo. Esempi di Claude, da decidere uno per uno: Cacciatore, chi interviene contrattacca e spinge il boss verso terra; Specialista, un altro mostro prende il posto di quello puntato (anche se ha già agito); Stratega, due mostri sullo stesso attacco. Nessun tasto a tempo in più **[Proposta]**. **Ogni classe parte con la sua e il domatore ne impara altre salendo di livello [Davide, 2026-12-25]**; se ne usa una per turno del boss. Da decidere: come si imparano.
 - [ ] Il nome nuovo dello Specialista.
 - [ ] Carica e All-Out delle classi, in particolare dello Specialista.
 - [ ] Quanto deve valere ogni ordine, ora che costa un'azione.
