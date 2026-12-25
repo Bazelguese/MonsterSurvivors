@@ -6,6 +6,8 @@ extends RefCounted
 ## Li chiama canyon_game_test.gd. Dentro o fuori si giudica sulla linea esatta, mai con la
 ## sola griglia: per l'orda si perdona la misura della griglia.
 
+## Quanti sono: li somma expected() di canyon_game_test.gd.
+const CHECKS: int = 15
 ## Le spinte del domatore: gli otto versi dello schermo, ognuno con la camera girata di più,
 ## dalla parte che li sparge tutto attorno (dall'altra guarderebbero quasi tutti a nord-est).
 const PUSH_SECONDS: float = 40.0

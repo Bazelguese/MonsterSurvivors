@@ -5,21 +5,14 @@ class_name CanyonGameTest
 ## La scena si gioca dal gioco: tasto N nella schermata della squadra.
 ## Si lancia da scenes/tests/test_canyon_checks.tscn, con --fixed-fps 60 e uno schermo.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le schermate
-## (cinque posti, dalla vista classica e nel Focus).
+## (cinque posti, dalla vista classica e nel Focus; le fa il gruppo di base).
+## --only=<gruppo>[,<gruppo>] fa solo quei gruppi. Un gruppo è un file canyon_checks_<nome>.gd,
+## più "base", i controlli di questo file; nomi e ordine li dice group_names().
 
-## Quanti controlli ci sono: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = (
-	29
-	+ CanyonChecksAim.CHECKS
-	+ CanyonChecksBlocks.CHECKS
-	+ CanyonChecksSquad.CHECKS
-	+ CanyonChecksThings.CHECKS
-	+ CanyonChecksMoves.CHECKS
-	+ CanyonChecksLeaps.CHECKS
-	+ CanyonChecksView.CHECKS
-	+ CanyonChecksSilhouette.CHECKS
-	+ CanyonChecksShots.CHECKS
-)
+const BASE: String = "base"
+## I controlli del gruppo di base.
+const BASE_CHECKS: int = 14
+const GROUP_FILE: String = "canyon_checks_"
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
@@ -47,6 +40,11 @@ const FEW: int = 30
 var _checks: int = 0
 var _failures: int = 0
 var _shots_folder: String = ""
+# I gruppi chiesti con --only (vuoto = tutti).
+var _only: PackedStringArray = PackedStringArray()
+# Com'erano la vista del giocatore e l'orologio della partita prima dei controlli.
+var _found_look: Vector2
+var _found_run: Dictionary[StringName, Variant] = {}
 # Secondi veri passati, e secondi visti dall'acqua.
 var _clock: float = 0.0
 var _water_clock: float = 0.0
@@ -62,13 +60,65 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_shots_folder = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--only"):
+			_only = arg.trim_prefix("--only=").split(",")
 	# Senza scena, o senza mappa, si dice e ci si chiude: non si resta appesi.
 	if _map == null or _terrain == null:
 		set_process(false)
 		_check("la partita ha il terreno e la mappa", false)
 		_finish()
 		return
+	for asked: String in _only:
+		if asked not in group_names():
+			_check("il gruppo «%s» esiste" % asked, false, "i gruppi sono: %s" % ", ".join(group_names()))
+	if _failures > 0:
+		set_process(false)
+		_finish()
+		return
 	_run.call_deferred()
+
+
+## I file dei controlli, nell'ordine in cui si fanno. Per aggiungere un gruppo basta metterlo
+## qui: serve un `const CHECKS` e una `static func run(test: CanyonGameTest)`.
+static func _files() -> Array[GDScript]:
+	return [
+		CanyonChecksBorder,
+		CanyonChecksAim,
+		CanyonChecksBlocks,
+		CanyonChecksSquad,
+		CanyonChecksThings,
+		CanyonChecksMoves,
+		CanyonChecksLeaps,
+		CanyonChecksView,
+		CanyonChecksSilhouette,
+		# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
+		CanyonChecksShots,
+	]
+
+
+static func _name_of(file: GDScript) -> String:
+	return file.resource_path.get_file().get_basename().trim_prefix(GROUP_FILE)
+
+
+static func _checks_in(file: GDScript) -> int:
+	return file.get_script_constant_map()[&"CHECKS"]
+
+
+static func group_names() -> PackedStringArray:
+	var names := PackedStringArray([BASE])
+	for file: GDScript in _files():
+		names.append(_name_of(file))
+	return names
+
+
+## Quanti controlli fanno quei gruppi (nessuno = tutti): se uno script si interrompe a metà,
+## ne mancano.
+static func expected(groups: PackedStringArray) -> int:
+	var count: int = BASE_CHECKS if groups.is_empty() or BASE in groups else 0
+	for file: GDScript in _files():
+		if groups.is_empty() or _name_of(file) in groups:
+			count += _checks_in(file)
+	return count
 
 
 func _process(delta: float) -> void:
@@ -93,29 +143,77 @@ func _run() -> void:
 		for link: Dictionary in system.get_incoming_connections():
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
+	var has_base: bool = _only.is_empty() or BASE in _only
+	if has_base:
+		await _group(BASE, BASE_CHECKS, _base_checks)
+	else:
+		await _start_game()
+	for file: GDScript in _files():
+		if _only.is_empty() or _name_of(file) in _only:
+			await _group(_name_of(file), _checks_in(file), Callable(file, &"run").bind(self))
+	if has_base and not _shots_folder.is_empty():
+		await _take_shots()
+	_finish()
+
+
+# Fa un gruppo, conta i suoi controlli e lascia la scena com'era: ognuno può girare da solo, o
+# dopo qualunque altro.
+func _group(title: String, wanted: int, checks: Callable) -> void:
+	var before: int = _checks
+	var since: int = Time.get_ticks_msec()
+	await checks.call()
+	var done: int = _checks - before
+	print("--- gruppo %s: %d controlli su %d, %.0f secondi" % [title, done, wanted, (Time.get_ticks_msec() - since) / 1000.0])
+	if done != wanted:
+		_failures += 1
+		print("[NO] il gruppo %s ne doveva fare %d" % [title, wanted])
+	_leave_as_found()
+
+
+# Sceglie la squadra e fa cominciare la partita, e si segna com'è.
+func _start_game() -> void:
+	await _frames(5)
+	for code: Key in START_KEYS:
+		await _key(code)
+	_found_look = Vector2(_rig._look_turn, _rig._look_tilt)
+	var run: RunSystem = $Main/RunSystem
+	for property: Dictionary in run.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			_found_run[property["name"]] = run.get(property["name"])
+
+
+# Domatore alla partenza, telecamera dietro di lui, nessun nemico, e l'orologio della partita
+# al suo inizio: così non arrivano élite, né il boss, a seconda di quali gruppi sono già passati.
+func _leave_as_found() -> void:
+	_empty_horde()
+	_put_tamer(_terrain.shape.start)
+	_rig._look_turn = _found_look.x
+	_rig._look_tilt = _found_look.y
+	_rig._offset = Vector2.ZERO
+	_rig._snap = true
+	for property: StringName in _found_run:
+		$Main/RunSystem.set(property, _found_run[property])
+
+
+# Toglie tutti i nemici; di un élite vivo lo dice, come quando sparisce in partita.
+func _empty_horde() -> void:
+	for i: int in _horde._count:
+		if _horde._elite_id[i] >= 0 and _horde._hp[i] > 0.0:
+			_horde._elites_alive -= 1
+			_horde.elite_removed.emit(_horde._elite_id[i], _horde._pos[i])
+	_horde._count = 0
+	_horde._grid = _horde._new_grid()
+
+
+func _base_checks() -> void:
 	_terrain_checks()
 	_ground_checks()
 	_start_checks()
 	_game_checks()
-	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await _start_game()
 	await _play_checks()
 	await _water_checks()
 	await _turn_checks()
-	await CanyonChecksBorder.run(self)
-	await CanyonChecksAim.run(self)
-	await CanyonChecksBlocks.run(self)
-	await CanyonChecksSquad.run(self)
-	await CanyonChecksThings.run(self)
-	await CanyonChecksMoves.run(self)
-	await CanyonChecksView.run(self)
-	await CanyonChecksSilhouette.run(self)
-	# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
-	await CanyonChecksShots.run(self)
-	if not _shots_folder.is_empty():
-		await _take_shots()
-	_finish()
 
 
 # Tutti sullo stesso terreno, quello di una mappa.
@@ -279,11 +377,11 @@ func _check(what: String, ok: bool, detail: String = "") -> void:
 
 
 func _finish() -> void:
-	var ok: bool = _failures == 0 and _checks == EXPECTED_CHECKS
+	var ok: bool = _failures == 0 and _checks == expected(_only)
 	if ok:
 		print("Canyon nel gioco: tutto come previsto (%d controlli)." % _checks)
 	elif _failures == 0:
-		print("Canyon nel gioco: non va: fatti %d controlli su %d." % [_checks, EXPECTED_CHECKS])
+		print("Canyon nel gioco: non va: fatti %d controlli su %d." % [_checks, expected(_only)])
 	else:
 		print("Canyon nel gioco: %d controlli, %d falliti." % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):

@@ -10,7 +10,7 @@ extends RefCounted
 ## della partita è nascosto finché durano questi controlli, e con loro effetti e oggetti.
 ## Vuole uno schermo.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 57
 const LINES: String = "res://data/monsters/%s.tres"
 const ELITE: EnemyData = preload("res://data/enemies/earth_elite.tres")
@@ -60,6 +60,9 @@ const FAILED_SPOT: Vector2 = Vector2(-47.4, -19.3)
 const FAILED_ROOM: float = 0.1
 const FAILED_SPECKS: int = 2
 const SEED: int = 6
+## A che punto è il vento della mappa (secondi della sua acqua): piega le piante, che coprono
+## qualche pixel. Quello che aveva, a questi controlli, un giro intero.
+const WIND_MOMENT: float = 44.2667
 ## Quanti pixel di un compagno piegato o steso davanti possono prendere la sagoma, in quota:
 ## punte del suo disegno più strette di tre pixel, dove lo shader non lo riconosce.
 const MAX_STRAY_SHARE: float = 0.001
@@ -123,6 +126,7 @@ class View:
 
 ## Il disegno di una figura per scegliere i posti: null = la capsula del domatore.
 class Drawing:
+	var texture: Texture2D = null
 	var image: Image = null
 	var tall: float = 1.6
 	var lean: float = 0.0  # quanto è piegata attorno ai piedi (radianti)
@@ -140,6 +144,10 @@ class Drawing:
 		var pixel := Vector2(own.x * image.get_height() + image.get_width() * 0.5, (1.0 - own.y) * image.get_height())
 		return Rect2(Vector2.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(Vector2i(pixel)).a >= 0.5
 
+	func use(drawn: Texture2D) -> void:
+		texture = drawn
+		image = drawn.get_image()
+
 
 ## Chi è coperto, chi gli sta davanti (se c'è), e di quanto è girata la camera.
 class Place:
@@ -153,6 +161,16 @@ class Place:
 		front = before
 		turn = turned
 		hits = count
+
+
+## Un posto dietro una roccia dove lei copre un pezzo di una figura, visto da una camera.
+class Hidden:
+	var behind: Vector2
+	var turn: float
+	var eye: Vector3
+	var basis: Basis  # degli sprite, da lì
+	var points := PackedVector3Array()  # i punti coperti della figura
+	var depths := PackedFloat32Array()  # quanto stanno dietro la pietra, verso la camera
 
 
 var _test: CanyonGameTest
@@ -170,6 +188,10 @@ var _risen: bool = false
 # Di quanto si alza comunque la camera, dove la mappa non basta ad alzarla (unità).
 var _forced_rise: float = 0.0
 var _shadows: Node3D  # le ombre dell'orda
+# I posti coperti già cercati (Array[Hidden]), per roccia, vista e disegno: dipendono solo da
+# questi, dalla mappa e da come si alza la camera. E i posti attorno a ogni roccia.
+var _known_hidden: Dictionary[Array, Array] = {}
+var _known_around: Dictionary[int, PackedVector2Array] = {}
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -193,10 +215,12 @@ func _run(test: CanyonGameTest) -> void:
 			View.new("da vicino", camera.windup_tilt_degrees, camera.windup_distance)]
 	var looked := Vector2(_rig._look_turn, _rig._look_tilt)
 	# Le stesse foto ogni volta: il caso (che nemici nascono) e gli orologi delle pose (il
-	# respiro dell'orda, il battito del contorno) partono sempre uguali.
+	# respiro dell'orda, il battito del contorno, il vento) partono sempre uguali.
 	var horde_clock: float = _horde._anim_time
+	var wind: float = test._map.water_time()
 	seed(SEED)
 	_squad._glow_time = 0.0
+	test._map.set_water_time(WIND_MOMENT)
 	# Fermi tutti, e in scena solo mappa, sole, domatore, squadra, orda e barrette.
 	var modes: Dictionary[Node, Node.ProcessMode] = {}
 	var seen: Dictionary[Node, bool] = {}
@@ -231,6 +255,7 @@ func _run(test: CanyonGameTest) -> void:
 
 	_clear_horde()
 	_horde._anim_time = horde_clock
+	test._map.set_water_time(wind)
 	randomize()
 	for i: int in before.size():
 		CanyonChecksSquad._put_line(_squad, i, before[i], 0)
@@ -1034,12 +1059,7 @@ func _pose_elite(breath: float, mirrored: bool) -> void:
 
 
 func _clear_horde() -> void:
-	for i: int in _horde._count:
-		if _horde._elite_id[i] >= 0 and _horde._hp[i] > 0.0:
-			_horde._elites_alive -= 1
-			_horde.elite_removed.emit(_horde._elite_id[i], _horde._pos[i])
-	_horde._count = 0
-	_horde._grid = _horde._new_grid()
+	_test._empty_horde()
 	_horde._update_enemies(0.0)
 	_shadows.visible = true
 
@@ -1052,14 +1072,14 @@ func _drawing(body: GeometryInstance3D) -> Drawing:
 	var drawing := Drawing.new()
 	if body is Sprite3D:
 		var i: int = _squad._view_sprites.find(body)
-		drawing.image = (body as Sprite3D).texture.get_image()
+		drawing.use((body as Sprite3D).texture)
 		drawing.tall = _squad._sprite_size(i)
 	return drawing
 
 
 func _elite_drawing() -> Drawing:
 	var drawing := Drawing.new()
-	drawing.image = ELITE.draw_sprite().get_image()
+	drawing.use(ELITE.draw_sprite())
 	drawing.tall = ELITE.sprite_size
 	return drawing
 
@@ -1075,51 +1095,26 @@ func _best(view: View, own: Drawing, wall: int, other: Drawing = null) -> Place:
 # roccia, ne copre di più la sagoma lasciandone vedere un pezzo di fianco. Tutti posti dove nel
 # gioco si può stare, con la camera ferma alla sua quota o, se _risen, alzata. `wall`: 1 solo le pareti, 0 solo i massi, -1 tutte le rocce.
 func _places(view: View, own: Drawing, other: Drawing, wall: int) -> Array[Place]:
-	# I punti pieni di chi sta dietro, rispetto ai piedi.
-	var body := PackedVector2Array()
-	for step: int in BODY_POINTS.x * BODY_POINTS.y:
-		var share := Vector2((step % BODY_POINTS.x + 0.5) / BODY_POINTS.x - 0.5, (step / BODY_POINTS.x + 0.5) / BODY_POINTS.y)
-		var at: Vector2 = (share * own.tall).rotated(own.lean)
-		if at.y > 0.0 and own.is_solid(at):
-			body.append(at)
 	var low: bool = other != null and (other.image == null or absf(other.lean) > 1.0)
 	var lying: bool = low and other.image != null
 	var found: Array[Place] = []
-	for rock: MapObstacle in _shape.obstacles:
+	for k: int in _shape.obstacles.size():
+		var rock: MapObstacle = _shape.obstacles[k]
 		if rock.kind != MapObstacle.Kind.ROCK or (wall >= 0 and int(_length(rock) >= WALL_LEAST) != wall):
 			continue
-		for behind: Vector2 in _around(rock):
-			for n: int in TURNS:
-				var turn: float = 360.0 * n / TURNS
-				var feet := Vector3(behind.x, _shape.height_at(behind), behind.y)
-				var seen_from: Vector4 = _eye_of(view, feet, turn)
-				if (seen_from.w < RISEN_LEAST) if _risen else (seen_from.w > 0.0):
-					continue
-				var eye := Vector3(seen_from.x, seen_from.y, seen_from.z)
-				var back: Vector3 = eye - feet
-				var basis: Basis = CameraConfig.sprite_basis(rad_to_deg(atan2(back.y, Vector2(back.x, back.z).length())), turn)
-				var points: Array[Vector3] = []
-				var depths := PackedFloat32Array()
-				for point: Vector2 in body:
-					var at: Vector3 = feet + basis.x * point.x + (Vector3.UP if own.image == null else basis.y) * point.y
-					var depth: float = _stone_depth(at, eye)
-					if depth < INF:
-						points.append(at)
-						depths.append(depth * basis.z.dot(at.direction_to(eye)))
-				if points.is_empty():
-					continue
-				if other == null:
-					found.append(Place.new(behind, behind, turn, points.size()))
-					continue
-				for front: Vector2 in _fronts(behind, turn, 0.25 if low else 0.5, lying):
-					var stands := Vector3(front.x, _shape.height_at(front) + (LYING_LIFT if lying else 0.0), front.y)
-					var hits: int = 0
-					for k: int in points.size():
-						if (stands - points[k]).dot(basis.z) > depths[k] and _crosses(points[k], eye, stands, basis, other):
-							hits += 1
-					if hits > 0:
-						# Chi arriva in alto coprirebbe tutto: ne deve restare fuori un pezzo.
-						found.append(Place.new(behind, front, turn, hits if low else mini(hits, points.size() - hits)))
+		for spot: Hidden in _hidden_behind(k, view, own):
+			if other == null:
+				found.append(Place.new(spot.behind, spot.behind, spot.turn, spot.points.size()))
+				continue
+			for front: Vector2 in _fronts(spot.behind, spot.turn, 0.25 if low else 0.5, lying):
+				var stands := Vector3(front.x, _shape.height_at(front) + (LYING_LIFT if lying else 0.0), front.y)
+				var hits: int = 0
+				for n: int in spot.points.size():
+					if (stands - spot.points[n]).dot(spot.basis.z) > spot.depths[n] and _crosses(spot.points[n], spot.eye, stands, spot.basis, other):
+						hits += 1
+				if hits > 0:
+					# Chi arriva in alto coprirebbe tutto: ne deve restare fuori un pezzo.
+					found.append(Place.new(spot.behind, front, spot.turn, hits if low else mini(hits, spot.points.size() - hits)))
 	found.sort_custom(func(a: Place, b: Place) -> bool: return a.hits > b.hits)
 	if low and not lying and not _loose and not _risen:
 		# Dove copre la pietra vera sono pochissimi: si guarda dove lo dice la tabella.
@@ -1134,6 +1129,46 @@ func _places(view: View, own: Drawing, other: Drawing, wall: int) -> Array[Place
 		if chosen.size() < (LOW_PLACES if low and not lying else PLACES) and chosen.all(func(near: Place) -> bool: return near.behind.distance_to(place.behind) > APART):
 			chosen.append(place)
 	return chosen
+
+
+# I posti dietro la roccia numero `k` dove copre un pezzo di `own`, cercati una volta sola.
+func _hidden_behind(k: int, view: View, own: Drawing) -> Array[Hidden]:
+	var key: Array = [k, view.tilt, view.distance, own.texture, own.tall, own.lean, own.flip, _loose, _risen, _forced_rise]
+	if _known_hidden.has(key):
+		return _known_hidden[key]
+	# I punti pieni di chi sta dietro, rispetto ai piedi.
+	var body := PackedVector2Array()
+	for step: int in BODY_POINTS.x * BODY_POINTS.y:
+		var share := Vector2((step % BODY_POINTS.x + 0.5) / BODY_POINTS.x - 0.5, (step / BODY_POINTS.x + 0.5) / BODY_POINTS.y)
+		var at: Vector2 = (share * own.tall).rotated(own.lean)
+		if at.y > 0.0 and own.is_solid(at):
+			body.append(at)
+	if not _known_around.has(k):
+		_known_around[k] = _around(_shape.obstacles[k])
+	var spots: Array[Hidden] = []
+	for behind: Vector2 in _known_around[k]:
+		for n: int in TURNS:
+			var turn: float = 360.0 * n / TURNS
+			var feet := Vector3(behind.x, _shape.height_at(behind), behind.y)
+			var seen_from: Vector4 = _eye_of(view, feet, turn)
+			if (seen_from.w < RISEN_LEAST) if _risen else (seen_from.w > 0.0):
+				continue
+			var spot := Hidden.new()
+			spot.behind = behind
+			spot.turn = turn
+			spot.eye = Vector3(seen_from.x, seen_from.y, seen_from.z)
+			var back: Vector3 = spot.eye - feet
+			spot.basis = CameraConfig.sprite_basis(rad_to_deg(atan2(back.y, Vector2(back.x, back.z).length())), turn)
+			for point: Vector2 in body:
+				var at: Vector3 = feet + spot.basis.x * point.x + (Vector3.UP if own.image == null else spot.basis.y) * point.y
+				var depth: float = _stone_depth(at, spot.eye)
+				if depth < INF:
+					spot.points.append(at)
+					spot.depths.append(depth * spot.basis.z.dot(at.direction_to(spot.eye)))
+			if not spot.points.is_empty():
+				spots.append(spot)
+	_known_hidden[key] = spots
+	return spots
 
 
 # Se il disegno di chi sta davanti entra nella pietra: una sua punta, dove la tocca, non si

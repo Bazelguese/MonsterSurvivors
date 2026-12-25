@@ -5,7 +5,7 @@ extends RefCounted
 ## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata. Posti e misure si
 ## chiedono alla mappa; la distanza dagli ostacoli è rifatta qui, sulla loro forma.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 12
 ## Quanto un punto può sembrare dentro un ostacolo per l'arrotondamento, e a quanto dal suo
 ## limite ci si dice appoggiati (unità).
