@@ -4692,3 +4692,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **La correzione**: lo stesso controllo anche per il premio (`_draw_prize` di `zones_hud.gd`). Sullo schermo, o fino a 200 pixel fuori, si vede come prima (guardato nella foto 8, `premio_vicino`).
 - **Perché non passi più in silenzio**: il controllo in fondo a ogni lancio ora conta anche gli errori del motore, non solo quelli di script ("nessun errore in tutta la prova, di script o del motore"), e nel gruppo `prize` un controllo nuovo disegna tutti e sei i premi visti quasi di fianco. `prize` passa da 20 a 21.
 - **Prove**: senza la correzione il controllo nuovo fallisce (49 errori del motore), con la correzione passa; tutti i 40 gruppi rilanciati col controllo più severo.
+
+## 2026-12-25 — I boss vanno bene
+
+- PR 140 unita da Davide ("Unisci la PR 140"). Gli avevo chiesto com'era andata coi boss, se il duello con più vita era giusto e se gli scatti erano spariti: ha risposto "Vanno bene".
+- Chiuso: boss a sorteggio (S1-S3). Sugli scatti la risposta non dice niente di preciso: se ricompaiono si cerca con `test_zones_autoplay -- --frames`.
+- Aperto: cosa fare dopo, lo sceglie lui.
