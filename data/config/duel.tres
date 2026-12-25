@@ -214,6 +214,7 @@ tamer_target_every = 4
 attacks_lost_with_ko = 1
 orders = true
 actions_per_round = 3
+closing_bonus = 0.6
 tamer_orders = Array[ExtResource("o_script")]([ExtResource("o_all_out"), ExtResource("o_concentrate"), ExtResource("o_rescue")])
 default_class = ExtResource("o_class")
 tamer_window_seconds = 0.2

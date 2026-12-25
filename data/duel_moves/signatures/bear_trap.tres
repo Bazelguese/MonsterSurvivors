@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/trap_snap.tres" id="snap"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -38,6 +39,7 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_pa
 script = ExtResource("1")
 weight = 1
 role = 0
+opening = ExtResource("opening")
 act = 5
 text = "Trappola: al prossimo attacco lo ferma, gli rompe l'armatura e lo tiene all'amo. All'amo attacca solo la tartaruga."
 note = "al prossimo attacco: {a}, lo ferma e lo aggancia"

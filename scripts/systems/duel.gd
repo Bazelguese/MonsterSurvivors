@@ -234,6 +234,11 @@ signal order_active_changed(text: String)
 ## Per ogni voce che sta per essere offerta (arriva prima di choices_offered):
 ## cosa le dà l'ordine attivo ("" = niente).
 signal choice_boosts_offered(texts: PackedStringArray)
+## Prima di choices_offered: per ogni voce lo stato comune che lascia (chi
+## prepara) o che vuole (chi chiude); null = nessuno.
+signal choice_openings_offered(openings: Array[DuelOpeningData])
+## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
+signal preparations_changed(openings: Array[DuelOpeningData])
 ## A chi serve ogni voce che sta per essere offerta, mosse o bersagli (arriva prima
 ## di choices_offered e di support_targets_offered): AIM_BOSS, AIM_SQUAD, o un
 ## bersaglio (0 = il domatore, i+1 = il mostro i). La scena ci porta la camera.
@@ -540,6 +545,7 @@ func start(setup: DuelSetup) -> void:
 	barrier_changed.emit(0)
 	order_active_changed.emit("")
 	_refill_actions()
+	_moves.clear_preparations()
 	_rule.emit()
 	for i: int in _life.size():
 		_emit_line(i)
@@ -1142,8 +1148,8 @@ func _is_waiting(fighter: int) -> bool:
 
 
 ## Vero se resta almeno un'azione (o se non si contano).
-func has_actions() -> bool:
-	return _actions_left > 0 or not config.counts_actions()
+func has_actions(count: int = 1) -> bool:
+	return _actions_left >= count or not config.counts_actions()
 
 
 ## Un mostro ha agito, o il domatore ha dato un ordine.
@@ -1208,6 +1214,7 @@ func _offer() -> void:
 	var closes: PackedByteArray = PackedByteArray()
 	var aims: PackedInt32Array = PackedInt32Array()
 	var boosts: PackedStringArray = PackedStringArray()
+	var openings: Array[DuelOpeningData] = []
 	for choice: int in _choice_count(_actor):
 		var element: TypeData = _choice_element(fighter, choice)
 		var hits_boss: bool = _choice_hits_boss(fighter, choice)
@@ -1233,12 +1240,14 @@ func _offer() -> void:
 			texts.append(_rule.boost_text(element))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
 		aims.append(_aim_of(fighter, choice))
+		openings.append(data.opening if data != null and config.preparations else null)
 		closes.append(1 if usable and cast != null and cast.closes else 0)
 	_emit_who_can_act(_actor)
 	_emit_threat()
 	choice_aims_offered.emit(aims)
 	choice_marks_offered.emit(roles, closes)
 	choice_boosts_offered.emit(boosts)
+	choice_openings_offered.emit(openings)
 	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions, notes)
 
 
@@ -1253,6 +1262,7 @@ func _emit_who_can_act(current: int) -> void:
 
 func _end_player_turn() -> void:
 	_orders.end_turn()
+	_moves.clear_preparations()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
 	if _mark != null and _round >= _mark_until_round:
 		_mark = null

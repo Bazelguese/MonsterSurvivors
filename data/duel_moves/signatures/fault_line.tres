@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/fault_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -38,8 +39,9 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_pa
 script = ExtResource("1")
 weight = 1
 role = 2
+opening = ExtResource("opening")
 act = 3
-text = "Spende la carica presa sottoterra: più ne hai, più fa male."
+text = "Spacca la terra sotto il boss e spende la carica presa sottoterra."
 damage = 24.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 intervention = SubResource("iv")

@@ -211,6 +211,15 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## La classe di una squadra che non la dice.
 @export var default_class: ClassData
 
+@export_group("Preparazioni")
+## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): una mossa che
+## chiude prende closing_bonus solo se nel round un altro mostro ha lasciato il
+## boss nello stato che vuole. Spento = ogni chiusura guarda le sue condizioni.
+@export var preparations: bool = true
+## Danno in più di una chiusura aperta da un compagno (0.6 = +60%), a parte dal
+## tetto dei bonus aperti.
+@export var closing_bonus: float = 0.0
+
 @export_group("Tasto a tempo sul domatore")
 ## Riesce se si preme quando al colpo mancano al massimo questi secondi.
 @export var tamer_window_seconds: float = 0.0
