@@ -264,6 +264,10 @@ func _offer_stages(prize: ZonesPrizeData) -> void:
 		_levels = config.spare_levels
 		for monster: int in _squad.size():
 			blocked[monster] = "In riserva" if ReserveSystem.is_out(_field, monster) else ""
+	if not blocked.has(""):
+		_close()
+		told.emit("In campo sono già tutti all'ultimo stadio", "Porta in campo chi può crescere: il premio resta acceso", prize.color)
+		return
 	stages_offered.emit(prize, _squad, _stages, blocked, _levels)
 
 

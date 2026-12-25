@@ -9,7 +9,8 @@ extends Resource
 @export var type: TypeData
 ## Vita dei mostri (V9): colpo fisico (lo para la Difesa) o magico (la Difesa magica).
 @export var physical: bool = true
-## Il disegno del colpo addosso al bersaglio (vuoto = solo la sua luce).
+## Il disegno del colpo addosso al bersaglio (vuoto = solo la sua luce):
+## si vede se il colpo arriva intero, non se un intervento lo ferma o lo devia.
 @export var hit_sheet: VfxSheet
 ## Danno di ogni colpo che va a segno.
 @export var damage_per_hit: float = 0.0

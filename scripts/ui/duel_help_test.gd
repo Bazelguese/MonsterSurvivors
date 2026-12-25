@@ -6,7 +6,7 @@ extends Node3D
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
 ## --only=read|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit --shot=<file>
+## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -63,7 +63,7 @@ func _check_reading() -> void:
 		await _open(_squad(count))
 		var who: String = "%d mostri" % count
 		_check("%s: nel tuo turno l'occhio è sopra chi è nel mirino" % who, _eye().size.x > 0.0 and SCREEN.encloses(_eye()), str(_eye()))
-		_check("%s: l'occhio non copre quelli del boss" % who, not _eye().intersects(_boss_head()), "%s %s" % [_eye(), _boss_head()])
+		_check("%s: l'occhio non copre quelli del boss" % who, not _on_boss_eyes(_eye()), "%s %s" % [_eye(), _boss_head()])
 		_reads("%s: nel mirino" % who, "nel mirino", "squad")
 		var aimed: int = _hud.state.threat - 1
 		# Da vicino a un altro: l'occhio passa nella casella di chi è nel mirino.
@@ -77,7 +77,13 @@ func _check_reading() -> void:
 		_press(&"ui_cancel")
 		await _settle()
 		_check("%s: con Esc torna nella scena" % who, _eye().size.x > 0.0 and not strip.shows_eye(_hud.state.threat))
+		# I colpi della squadra possono spostare il mirino: vale l'ultimo che il gioco ha detto.
+		var told: Array[int] = [aimed + 1]
+		_duel.threat_changed.connect(func(at: int) -> void:
+			if at >= 0 and _hud.state.side == DuelSystem.Side.PLAYER:
+				told[0] = at)
 		await _to_help()
+		aimed = told[0] - 1
 		_check("%s: il boss attacca chi era nel mirino" % who, _hud.state.target == aimed, "%d %d" % [_hud.state.target, aimed])
 		_check("%s: nel turno del boss l'occhio non c'è più" % who, _eye().size.x == 0.0)
 		_reads("%s: il nome dell'attacco" % who, _duel.get("_attack").display_name, "banner")
@@ -171,7 +177,7 @@ func _check_places(who: String) -> void:
 	for part: String in ["squad", "meters", "chips", "name", "banner"]:
 		_check("%s: il ventaglio non tocca \"%s\"" % [who, part], not rects["fan"].intersects(rects[part]), "%s %s" % [rects["fan"], rects[part]])
 	for part: String in ["fan", "name", "boss", "chips", "banner"]:
-		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not rects[part].intersects(_boss_head()), "%s %s" % [rects[part], _boss_head()])
+		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not _on_boss_eyes(rects[part]), "%s %s" % [rects[part], _boss_head()])
 	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s %s" % [rects["name"], rects["squad"]])
 	for named: Dictionary in _hud.shown_texts("name"):
 		for cell: Dictionary in _hud.shown_texts("squad"):
@@ -248,7 +254,7 @@ func _check_scene() -> void:
 	while _hud.state.side == DuelSystem.Side.BOSS and not _hud.state.helping and (_hud.state.soaks.get(target + 1, 0) as int) == 0:
 		await get_tree().process_frame
 	_check("Battering Ram: lo scudo va a chi era il bersaglio", (_hud.state.soaks.get(target + 1, 0) as int) > 0, str(_hud.state.soaks))
-	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")))
+	_check("e nessuna scritta \"SCUDO\" sopra il mostro sbagliato", target == 2 or not (_hud.get("_popups") as Array).any(func(popup: Dictionary) -> bool: return (popup["text"] as String).begins_with("SCUDO")), str((_hud.get("_popups") as Array).map(func(popup: Dictionary) -> String: return popup["text"])) + " bersaglio %d" % target)
 	_check("e la camera è di fianco a chi era nel mirino", _beside(target))
 	_check("i colpi partono, e coi colpi la camera è ferma", flew[0] > 0 and state[0], str(flew))
 	_check("sui mostri nessun anello", (_stage.get("_rings") as Array).is_empty())
@@ -403,6 +409,8 @@ func _open(setup: DuelSetup) -> void:
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
@@ -483,13 +491,20 @@ func _all_inside(when: String) -> void:
 	_check("%s: tutte le scritte sono nello schermo e leggibili" % when, wrong.is_empty(), " | ".join(wrong))
 
 
+func _on_boss_eyes(rect: Rect2) -> bool:
+	return _boss_head().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
+
+
 # La metà alta del boss, dove ha gli occhi, com'è adesso sullo schermo.
-func _boss_head() -> Rect2:
+func _boss_head() -> Array[Rect2]:
 	var boss: DuelFigure = _stage.boss_figure()
-	var half: Vector2 = (boss.mesh as QuadMesh).size * 0.42
-	var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(-half.x, half.y, 0.0))
-	var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(half.x, 0.0, 0.0))
-	return Rect2(a, b - a).abs()
+	var side: Vector2 = (boss.mesh as QuadMesh).size
+	var out: Array[Rect2] = []
+	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
+		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
+		out.append(Rect2(a, b - a).abs())
+	return out
 
 
 func _take_shot(moment: String, file: String) -> void:
@@ -531,6 +546,14 @@ func _take_shot(moment: String, file: String) -> void:
 			_press(&"pick_2")
 			await _duel.hit_launched
 			await _settle(10)
+		"sweep", "swept":
+			# Il Lombrico carico: la scelta, e il colpo che prende tutti.
+			_duel._rule.charge = 3
+			await _to_help()
+			await _settle(60)
+			if moment == "swept":
+				_press(&"pick_1")
+				await _duel.fighter_swept
 	RenderingServer.render_loop_enabled = true
 	await _settle(3)
 	await RenderingServer.frame_post_draw

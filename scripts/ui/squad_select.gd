@@ -83,8 +83,8 @@ const MAP_VIEW_TOP: float = 116.0
 ## Il comando della partita nel canyon sta sopra gli altri: accanto a loro
 ## toccherebbe il titolo, e una riga più sotto la frase sotto il titolo.
 const CANYON_GAME_TOP: float = 6.0
-## Il comando della prova sulla brughiera sta a destra della vetrina.
-const MOOR_GAME_GAP: float = 22.0
+## Il comando dell'altra partita sta a destra di quello del canyon, sopra il titolo.
+const OTHER_GAME_GAP: float = 22.0
 const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
 
 @export var roster: RosterData
@@ -101,8 +101,10 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## comando o col tasto N: è un'altra scena, con la sua schermata della squadra.
 ## Vuoto = niente comando.
 @export_file("*.tscn") var canyon_game_scene: String = ""
-## La prova sulla brughiera (docs/PIANO_ZONE.md), col tasto V. Vuoto = niente comando.
-@export_file("*.tscn") var moor_game_scene: String = ""
+## L'altra partita, col tasto V: dalla brughiera l'arena da 10 minuti, dall'arena e dal
+## canyon la brughiera. Vuoto = niente comando.
+@export_file("*.tscn") var other_game_scene: String = ""
+@export var other_game_text: String = ""
 
 ## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
 ## intera. Vuoto: i testi di sempre.
@@ -152,7 +154,7 @@ var _start: ChoiceButton
 var _boss_duel: ChoiceMini
 var _map_view: ChoiceMini
 var _canyon_game: ChoiceMini
-var _moor_game: ChoiceMini
+var _other_game: ChoiceMini
 var _status_text: String = ""
 var _loadout_head: String = ""
 
@@ -220,9 +222,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_canyon_game()
 		return
-	if event.is_action_pressed(&"open_moor_game") and not moor_game_scene.is_empty():
+	if event.is_action_pressed(&"open_other_game") and not other_game_scene.is_empty():
 		get_viewport().set_input_as_handled()
-		_open_moor_game()
+		_open_other_game()
 		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
@@ -246,27 +248,27 @@ func _open_boss_duel() -> void:
 
 # Lascia la partita e apre la vetrina della mappa.
 func _open_map_view() -> void:
-	if map_view_scene.is_empty():
-		return
-	_open = false
-	get_tree().change_scene_to_file(map_view_scene)
+	_leave_for(map_view_scene)
 
 
 # Lascia questa partita e apre quella di prova nel canyon, che chiede di nuovo la
 # squadra; lì C torna alla schermata della squadra, sempre nel canyon.
 func _open_canyon_game() -> void:
-	if canyon_game_scene.is_empty():
-		return
-	_open = false
-	get_tree().change_scene_to_file(canyon_game_scene)
+	_leave_for(canyon_game_scene)
 
 
-# Lascia questa partita e apre quella di prova sulla brughiera (come il canyon).
-func _open_moor_game() -> void:
-	if moor_game_scene.is_empty():
+# Lascia questa partita e apre l'altra: brughiera o arena.
+func _open_other_game() -> void:
+	_leave_for(other_game_scene)
+
+
+# Dove si arriva (o al ritorno) la squadra si sceglie di nuovo.
+func _leave_for(scene: String) -> void:
+	if scene.is_empty():
 		return
 	_open = false
-	get_tree().change_scene_to_file(moor_game_scene)
+	_ask_again = true
+	get_tree().change_scene_to_file(scene)
 
 
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
@@ -534,7 +536,7 @@ func roster_tiles() -> Array[ChoiceTile]:
 ## mappa, partita nel canyon, prova della brughiera) che si vedono, e la scena che ognuno apre.
 func commands() -> Array[ChoiceMini]:
 	var list: Array[ChoiceMini] = []
-	for mini: ChoiceMini in [_boss_duel, _map_view, _canyon_game, _moor_game]:
+	for mini: ChoiceMini in [_boss_duel, _map_view, _canyon_game, _other_game]:
 		if mini.visible:
 			list.append(mini)
 	return list
@@ -542,7 +544,7 @@ func commands() -> Array[ChoiceMini]:
 
 func command_scenes() -> PackedStringArray:
 	var list: PackedStringArray = PackedStringArray()
-	for scene: String in [boss_duel_scene, map_view_scene, canyon_game_scene, moor_game_scene]:
+	for scene: String in [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene]:
 		if not scene.is_empty():
 			list.append(scene)
 	return list
@@ -858,11 +860,11 @@ func _build() -> void:
 	_canyon_game.visible = not canyon_game_scene.is_empty()
 	_canyon_game.pressed.connect(_open_canyon_game)
 	_screen.add_child(_canyon_game)
-	_moor_game = ChoiceMini.new()
-	_moor_game.setup("V", "Prova la brughiera")
-	_moor_game.visible = not moor_game_scene.is_empty()
-	_moor_game.pressed.connect(_open_moor_game)
-	_screen.add_child(_moor_game)
+	_other_game = ChoiceMini.new()
+	_other_game.setup("V", other_game_text)
+	_other_game.visible = not other_game_scene.is_empty()
+	_other_game.pressed.connect(_open_other_game)
+	_screen.add_child(_other_game)
 	_screen.resized.connect(_place)
 	_place()
 
@@ -880,7 +882,7 @@ func _place() -> void:
 	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
 	_map_view.position = Vector2(_left_at(MAP_VIEW_TOP + ChoiceMini.HEIGHT), MAP_VIEW_TOP)
 	_canyon_game.position = Vector2(_left_at(CANYON_GAME_TOP + ChoiceMini.HEIGHT), CANYON_GAME_TOP)
-	_moor_game.position = Vector2(_map_view.position.x + _map_view.size.x + MOOR_GAME_GAP, MAP_VIEW_TOP)
+	_other_game.position = Vector2(_canyon_game.position.x + _canyon_game.size.x + OTHER_GAME_GAP, CANYON_GAME_TOP)
 	if _open:
 		_build_loadout()
 

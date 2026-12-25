@@ -110,9 +110,11 @@ func _commands_ok() -> bool:
 	var header: ChoiceHeader = _select.header()
 	var title_left: float = view.x * 0.5 + ChoiceHeader.RIGHT - ElectricUi.text_width(ElectricUi.title_font(), header.shown_title(), SquadSelect.HEADER_SIZE, 3.0)
 	var hint_top: float = ChoiceHeader.TITLE_BASE + (SquadSelect.HEADER_SIZE - ChoiceHeader.NORMAL_SIZE) * 0.66 + ChoiceHeader.HINT_BELOW - ChoiceHeader.HINT_SIZE
+	# La prima riga di comandi sta sopra il titolo: lì può allargarsi.
+	var title_top: float = ChoiceHeader.TITLE_BASE + (SquadSelect.HEADER_SIZE - ChoiceHeader.NORMAL_SIZE) * 0.66 - SquadSelect.HEADER_SIZE * 0.75
 	for k: int in minis.size():
 		var box: Rect2 = minis[k].get_global_rect()
-		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > title_left or box.end.y > hint_top:
+		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > view.x or (box.end.x > title_left and box.end.y > title_top) or box.end.y > hint_top:
 			return false
 		for other: int in range(k + 1, minis.size()):
 			if box.intersects(minis[other].get_global_rect()):
@@ -142,7 +144,7 @@ func _check_all() -> void:
 	var keys: PackedStringArray = PackedStringArray()
 	for mini: ChoiceMini in _select.commands():
 		keys.append(mini.key_text)
-	_check(keys == PackedStringArray(["B", "M", "N", "V"]) and _select.map_view_scene.ends_with("test_map_view.tscn") and _select.canyon_game_scene.ends_with("test_canyon_game.tscn") and InputMap.has_action(&"open_map_view") and InputMap.has_action(&"open_canyon_game") and _select.moor_game_scene.ends_with("test_zones_spike.tscn") and InputMap.has_action(&"open_moor_game") and _commands_ok(), "in alto i comandi %s (duello di prova, vetrina del canyon, partita nel canyon, prova della brughiera): si leggono, non si coprono, e le loro scene esistono" % ", ".join(keys))
+	_check(keys == PackedStringArray(["B", "M", "N", "V"]) and _select.map_view_scene.ends_with("test_map_view.tscn") and _select.canyon_game_scene.ends_with("test_canyon_game.tscn") and InputMap.has_action(&"open_map_view") and InputMap.has_action(&"open_canyon_game") and _select.other_game_scene.ends_with("/moor.tscn") and InputMap.has_action(&"open_other_game") and _commands_ok(), "in alto i comandi %s (duello di prova, vetrina del canyon, partita nel canyon, la brughiera): si leggono, non si coprono, e le loro scene esistono" % ", ".join(keys))
 	# All'apertura: niente scelto.
 	_check(header.shown_title() == "La squadra" and header.shown_hint().begins_with("Scegli ") and tiles.size() == roster.monsters.size() and _fit(tiles) and _lit(tiles).is_empty(), "in alto \"%s\"; %d caselle di mostri dentro lo schermo, nessuna accesa" % [header.shown_title(), tiles.size()])
 	_check(tiles[0].key_text == "1" and tiles[0].title == roster.monsters[0].name_at(0) and tiles[0].picture == roster.monsters[0].sprite_at(0) and poster.shown_name() == roster.monsters[0].name_at(0), "ogni casella ha tasto, faccina e nome; il poster mostra il primo (%s)" % poster.shown_name())

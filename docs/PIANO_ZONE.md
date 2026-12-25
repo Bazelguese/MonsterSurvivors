@@ -158,7 +158,7 @@ Le prime tre e la quinta sono provate nella pagina con 20.000 sorteggi: mai viol
 
 **Gli eventi.** Tre a partita, uno per atto: un'occasione attorno a 5:00, una minaccia attorno a 10:00, un grande momento attorno a 15:00. I 14 eventi, le vene, il quarto di mappa che cambia e la ricerca sono in **`docs/PIANO_EVENTI.md`**.
 
-**Il boss.** Ogni roccaforte lo svela: primo elemento; secondo elemento (e quindi le debolezze, proprio quando la tana si apre); attacchi e loro ordine; poi un colpo di Squilibrio già fatto, e un altro. Oggi il boss è uno: il sorteggio parte quando sono almeno tre, cioè con le linee a due elementi. Svelarlo funziona già con uno.
+**Il boss.** Ogni roccaforte lo svela: primo elemento; secondo elemento (e quindi le debolezze, proprio quando la tana si apre); attacchi e loro ordine; poi un colpo di Squilibrio già fatto, e un altro. Oggi il boss è uno: il sorteggio parte quando sono almeno tre, cioè con le linee a due elementi. Svelarlo funziona già con uno. *(2026-12-24: Davide ha scelto gli altri tre, progetto in `PIANO_BOSS_SORTEGGIO.md`.)*
 
 ## 4. La crescita va rifatta
 

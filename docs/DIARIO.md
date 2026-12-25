@@ -4606,6 +4606,61 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misurato**: attraversando un gruppo di 70 nemici la talpa ne travolge 41, gli altri 24.
 - Aperto: il giudizio di Davide (le otto andature si sentono? il tasso è troppo comodo? la strada verde piace?). Del progetto della strada manca solo la musica che sale con lo slancio. Il boss a sorteggio, e le roccaforti che lo svelano, aspettano almeno tre boss.
 
+## 2026-12-24 — La brughiera piace; gli scatti
+
+- **Giudizio di Davide:** "Ho provato la brughiera e mi piace, per la musica al momento non mi interessa". Alle domande a scelta: la brughiera "Diventa la partita vera" (piano da approvare in `docs/PIANO_PARTITA_VERA.md`), sul suo PC "Scatta ogni tanto", e il lavoro dopo è "Altri due boss".
+- **Due cause trovate e tolte.** 1) La scheda video prepara ogni effetto la prima volta che lo mostra, e il gioco si ferma lì: qui, da installazione nuova, 440 e 206 ms in piena partita, spariti alla seconda. Ora si preparano tutti mentre si sceglie la squadra (`ShaderWarmup`, elenco in `data/config/shader_warmup.tres`): la prima volta dopo un aggiornamento quella schermata può andare a scatti per qualche secondo. 2) Le scritte misuravano ogni lettera da capo a ogni fotogramma, e nel Focus costava quanto l'orda: ora si misura una volta sola.
+- **Misurato** (partita automatica, stesso codice, 9000 fotogrammi, solo i conti): fotogrammi sopra i 16 ms da circa 115 a 43; 99 su 100 sotto 13,7 ms (erano 15,8).
+- **Non misurato:** il PC di Davide. Se scatta ancora serve sapere quando.
+- **Prove:** `test_shader_warmup.tscn` (6 controlli con lo schermo finto, 5 senza); `--frames` nella partita automatica della brughiera scrive ogni fotogramma lento e quando capita. Rilanciate le prove delle schermate.
+
+## 2026-12-24 — La brughiera è la partita vera
+
+- **Approvato da Davide** ("Approvo, fallo"): il gioco si apre sulla brughiera, che ora è `scenes/moor.tscn`. Il tasto V della schermata della squadra apre l'arena da 10 minuti (`scenes/main.tscn`, che resta la scena base); da canyon, vetrina e duello si torna alla brughiera, dal duello dell'arena all'arena. Regole e numeri non cambiano.
+- **Il comando V** stava sopra il titolo "Il primo mostro": ora è nella prima riga, a destra del canyon.
+- **Prove:** nuova `test_start_scene.tscn` (14 controlli coi tasti veri: partenza, andata e ritorno di tutti e quattro i comandi, duello dell'arena). Partite automatiche fino in fondo al duello con le tre classi: vedi sotto.
+- **Trovato:** il giocatore automatico non rispondeva alla scelta della mossa scordata dei passaggi e la partita di prova restava ferma lì (una persona sceglie normalmente). Corretto in `zones_autoplay.gd`.
+- **Partite automatiche:** Cacciatore, 20 minuti interi: vince il duello al giro 7, boss a 2000 di vita. Specialista, nella tana dopo quattro roccaforti: al giro 3, boss a 1462. Stratega: vince al giro 2, boss a 1840. Nessun errore di script. Il giocatore automatico non muore mai, quindi non dicono quanto è difficile.
+- **Trovato, vero anche per chi gioca:** col premio Evoluzione, se in campo erano già tutti all'ultimo stadio e chi poteva crescere era in riserva, si apriva una schermata dove non si poteva scegliere nessuno (se ne usciva solo con Esc). Ora non si apre: dice "In campo sono già tutti all'ultimo stadio" e il premio resta acceso. Due partite automatiche si erano fermate proprio prima di prendere quel premio: la causa è dedotta dal registro e dal codice, e la prova nuova la riproduce (`--only=prize`, ora 21).
+- **Frecce a terra** (fuggiaschi e attività): viste di taglio davano un errore di disegno e per un attimo sparivano. Ora sono due triangoli.
+- **Boss nuovi:** Davide ne ha scelti tre, Lombrico, Squalo e Sfinge. Progetto in `docs/PIANO_BOSS_SORTEGGIO.md`, da approvare.
+
+## 2026-12-25 — Boss a sorteggio, passo S1: Lombrico, Squalo e Sfinge
+
+- Davide ha approvato `docs/PIANO_BOSS_SORTEGGIO.md` ("Approvo i boss").
+- Fatto: i tre boss come dati, scritti da `tools/boss_data.py` (quattro attacchi, uno speciale, la mossa della linea, come si muovono nella tana). Lo Squalo sta sospeso, ed è stato raddrizzato perché era disegnato in picchiata (`art/bosses/`); la testa a martello ha un bordo di luce suo, nella sagoma non si leggeva.
+- Si provano dal duello di prova (tasto B): **Tab cambia boss**.
+- Gli attacchi normali dei boss nuovi hanno un disegno addosso a chi li prende: gli stessi delle mosse, visti allo specchio e in scala col mostro.
+- Nella tana non hanno la zampa a parte: vanno loro sul bersaglio. Il Lombrico scava e sbuca lì sotto, lo Squalo piomba, la Sfinge salta; resta piantata la testa, l'incudine o la zampa, e la riga lo dice. Le regole del gigante non cambiano. Nella partita si vedranno col passo S2.
+- Trovato e corretto: l'occhio "nel mirino" non si aggiornava dopo l'ultima azione del turno, quindi ogni tanto il boss attaccava un altro mostro. Capitava anche con Rampasso.
+- Equilibrio, solo indicativo (40 duelli a caso, 3 mostri, interventi a caso): vinti Rampasso 83%, Lombrico 75%, Squalo 78%, Sfinge 65%, in 6-7 giri. Si rimisura al passo S3, con le regole di ognuno.
+- Prove: `test_bosses.tscn` (82), e tutte quelle del duello e del gigante anche con `--boss=<nome>`.
+- Aperto: il giudizio di Davide sui tre boss, poi S2 (sorteggio e roccaforti che lo svelano).
+
+## 2026-12-25 — Boss a sorteggio, passo S2: il sorteggio e le roccaforti che lo svelano
+
+- Davide: "Sì, fai il sorteggio".
+- Fatto: nella brughiera il boss lo sceglie il codice della partita, fra i quattro. Sempre uno a cui il primo mostro o un guardiano da reclutare è superefficace; non due volte di fila, se un altro va bene.
+- Le roccaforti lo svelano: primo elemento, poi chi è e a cosa è debole (si apre la tana), poi gli attacchi; quarta e quinta gli danno un colpo di Squilibrio già preso a testa. Si legge sotto l'annuncio della roccaforte libera, sulla mappa grande (riquadro "Il boss", con cosa svela la prossima) e sulla conferma della tana.
+- L'arena da 10 minuti tiene Rampasso.
+- Prova: `test_zones_checks.tscn -- --only=boss` (14), foto `--part=112..114`; cimeli del duello 77.
+- Aperto: il giudizio di Davide; poi S3 (la regola di ognuno e l'equilibrio), dopo aver guardato a che punto è il duello nuovo (PR 126).
+- Partite automatiche fino al duello, nessun errore: Stratega (2 roccaforti, Lombrico) vinto al giro 3; Specialista (3, Rampasso) vinto al giro 2; Cacciatore (5, Lombrico, due colpi di Squilibrio) vinto al giro 3; Stratega (5, Squalo) vinto al giro 1.
+- Equilibrio indicativo (40 duelli, 3 mostri, boss a terra all'inizio): Rampasso 88% vinti, Squalo 85%, Lombrico 80%, Sfinge 58%; coi due colpi di Squilibrio quasi uguale. Con una squadra cresciuta nella partita il duello finisce anche al 2° o 3° giro: già notato nelle partite di prima, da guardare in S3 insieme alla Sfinge.
+
+## 2026-12-25 — Boss a sorteggio, passo S3: la regola di ognuno, e l'equilibrio
+
+- Davide: "Sì, fai le regole".
+- Fatto: Lombrico **si carica** (alla terza carica un attacco prende tutta la squadra; a terra si scarica), Squalo **resta piantato** (dopo l'attacco speciale, un attacco in meno il giro dopo), Sfinge **l'enigma** (comincia con l'elemento che chiede: un colpo di Squilibrio in più). Rampasso senza regola. Si leggono accanto al boss nel duello, sulla carta giusta ("enigma +1"), sulla mappa grande dalla terza roccaforte e sulla conferma della tana.
+- Il Lombrico carico si vede: la camera si allarga e il colpo arriva addosso a tutti; la carta di chi interviene dice quanto prenderà ognuno. Lo Squalo piantato resta con la testa a terra.
+- Equilibrio: Lombrico e Sfinge erano più duri. Fanno un po' meno male, e la Sfinge cade dopo 4 colpi di Squilibrio invece di 5. Tabella in `docs/DESIGN.md`.
+- **Nella brughiera il boss ha più vita** (2250 all'inizio, 3000 alle 20:00; prima 1500 e 2000): con una squadra vera cadeva in 2-3 giri.
+- Trovato e corretto: l'enigma contava il costo delle mosse del mostro sbagliato; i foglietti della regola coprivano gli occhi di Lombrico e Sfinge con 4 mostri.
+- Prove: `test_duel_boss_rules.tscn` (44), `test_duel_hud -- --only=rules`, tutte quelle di scena del duello coi quattro boss, 45 gruppi della brughiera.
+- Partite automatiche fino al duello coi numeri nuovi: Specialista contro il Lombrico (2 roccaforti) e Stratega contro la Sfinge (3 roccaforti), vinte tutte e due al giro 5. Nessun errore.
+- Unito il ramo principale (canyon, K3b): lo shader delle sagome è ora fra quelli preparati prima della partita.
+- Aperto: il giudizio di Davide; una squadra senza rimedi contro il suo boss resta in difficoltà.
+
 ## 2026-12-25 — Canyon, K3b: le correzioni dell'ultima revisione
 
 - Davide: "Finisci la revisione". Un revisore ha riletto tutto K3b insieme; qui le correzioni. **Davide non l'ha ancora provato.**

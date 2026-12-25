@@ -49,11 +49,17 @@ extends Resource
 ## Quante roccaforti libere aprono la tana, e da quanto fuori dal bordo si può entrare.
 @export var lair_opens_at: int = 2
 @export var lair_reach: float = 5.0
+## Chi ci può stare dentro (docs/PIANO_BOSS_SORTEGGIO.md), e chi c'è in questa partita
+## (vuoto prima del sorteggio).
+@export var bosses: Array[BossData] = []
 @export var boss: BossData
-## Il boss cresce da questo secondo a quest'altro (di gioco); quanta parte della sua
-## vita e del suo danno ha all'inizio e alla fine.
+## Oltre queste roccaforti libere, ognuna gli dà un colpo di Squilibrio già preso.
+@export var boss_shaken_after: int = 3
+## Il boss cresce da questo secondo a quest'altro (di gioco); quante volte la vita del duello
+## di prova e che parte del danno ha all'inizio e alla fine. La vita è di più perché qui la
+## squadra arriva molto cresciuta (misurato con squadre vere, --setup di test_duel_balance).
 @export var boss_grows: Vector2 = Vector2(480.0, 1200.0)
-@export var boss_life: Vector2 = Vector2(0.75, 1.0)
+@export var boss_life: Vector2 = Vector2(1.125, 1.5)
 @export var boss_damage: Vector2 = Vector2(0.85, 1.0)
 ## Gli avvisi: quanti secondi prima che il boss arrivi da solo.
 @export var boss_warnings: PackedFloat32Array = PackedFloat32Array([300.0, 60.0, 10.0])

@@ -15,6 +15,7 @@ const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const KEG: TechniqueData = preload("res://data/moves/fire/powder_keg.tres")
 const CALTROPS: TechniqueData = preload("res://data/moves/metal/caltrops.tres")
+const RAMPASSO: BossData = preload("res://data/bosses/rampasso.tres")
 const CONFIG_DUEL: DuelConfig = preload("res://data/config/duel.tres")
 const NEAR: float = 0.03
 const FRAME: float = 0.035
@@ -468,6 +469,8 @@ func _check_rage() -> void:
 	_check("e nella scelta torna quello di sempre", is_zero_approx(_rage()) and _count("boss_enraged") == 0, "%.2f" % _rage())
 	# Il colpo che lo porta sotto metà vita.
 	_duel._boss_hp = roundi(_duel._boss_max_hp * CONFIG_DUEL.low_hp_fraction) - 1
+	# Le parate di prima non devono farlo cadere a metà (la Sfinge regge meno colpi).
+	_duel._stagger = 0
 	_events.clear()
 	_duel._end_player_turn()
 	await _wait_for("boss_enraged")
@@ -648,7 +651,9 @@ func _play_whole(count: int, hurried: bool) -> void:
 				if _duel._state == DuelSystem._State.CHOOSING:
 					_duel.on_action_chosen(0)
 		elif _duel._state == DuelSystem._State.TARGETING:
-			_duel.on_support_target_chosen(0)
+			# Il primo a cui serve davvero.
+			var usable: PackedByteArray = _events.filter(func(event: Array) -> bool: return event[0] == "support_targets_offered")[-1][2][3]
+			_duel.on_support_target_chosen(maxi(usable.find(1), 0))
 		elif _duel._state == DuelSystem._State.BOSS_ATTACK:
 			var hit: int = _duel._hits.find(DuelSystem._Hit.PENDING)
 			if hit >= 0 and _duel._impacts[hit] - _duel._attack_time < 0.03 and not left.has(hit):
@@ -932,10 +937,19 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	_scene = DUEL_SCENE.instantiate() as Node3D
 	add_child(_scene)
 	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
+	# Qui si guarda la scena, non le debolezze: la squadra della prova è fatta per Rampasso, e
+	# parate e KO vogliono un attacco da tre colpi.
+	_duel.boss.types = RAMPASSO.types
+	if not _duel.boss.attacks.any(func(attack: BossAttackData) -> bool: return attack.hit_delays.size() == 3):
+		_duel.boss.attacks = _duel.boss.attacks.duplicate()
+		_duel.boss.attacks[1] = _duel.boss.attacks[1].duplicate() as BossAttackData
+		_duel.boss.attacks[1].hit_delays = RAMPASSO.attacks[1].hit_delays
 	if change.is_valid():
 		change.call()
 	_events.clear()

@@ -68,6 +68,9 @@ const EVENT_ASIDE: float = 66.0
 const STORM_PUFFS: int = 11
 const STORM_RADAR: float = 90.0
 const STORM_TAG: Rect2 = Rect2(26.0, 306.0, 300.0, 40.0)
+## Quello che si sa del boss, sotto la legenda: altezza del riquadro, lato del ritratto.
+const SIGHT_TALL: float = 312.0
+const SIGHT_ICON: float = 104.0
 const OFF_COLOR: Color = Color(0.36, 0.36, 0.4, 0.8)
 
 
@@ -122,6 +125,7 @@ var _lair_open: bool = false
 var _lair_near: bool = false
 var _descended: bool = false
 var _boss_life: float = 0.0
+var _sight: ZonesReveal.Sight = ZonesReveal.Sight.new()
 var _news: String = ""
 var _news_more: String = ""
 var _news_color: Color = Color.WHITE
@@ -384,6 +388,22 @@ func on_lair_prompt_changed(active: bool) -> void:
 
 func on_boss_strength_changed(life: float, _damage: float) -> void:
 	_boss_life = life
+
+
+## Da ZonesReveal: quello che si sa del boss, e cosa ha svelato la roccaforte appena libera
+## (sotto il suo annuncio).
+func on_sight_changed(sight: ZonesReveal.Sight) -> void:
+	_sight = sight
+
+
+func on_revealed(line: String) -> void:
+	_news_hint = line
+	_news_left = ENTER_SECONDS
+
+
+## Per le prove: la riga sotto l'annuncio.
+func hint() -> String:
+	return _news_hint if _news_left > 0.0 else ""
 
 
 ## Da ZonesPassages: i passaggi che la squadra sa fare.
@@ -675,7 +695,9 @@ static func arrow(canvas: Control, camera: Camera3D, land: TerrainData, tamer: V
 		if camera.is_position_behind(at):
 			return
 		shape.append(camera.unproject_position(at))
-	canvas.draw_colored_polygon(shape, color)
+	# Due triangoli: vista di taglio la freccia si schiaccia, e come poligono non si disegnerebbe.
+	for half: PackedVector2Array in [PackedVector2Array([shape[0], shape[1], shape[2]]), PackedVector2Array([shape[0], shape[2], shape[3]])]:
+		canvas.draw_primitive(half, PackedColorArray([color, color, color]), PackedVector2Array())
 	shape.append(shape[0])
 	canvas.draw_polyline(shape, Color(0.0, 0.0, 0.0, 0.7), 3.0, true)
 
@@ -760,7 +782,7 @@ func _draw_map(canvas: Control) -> void:
 	_draw_storm(canvas, rect, zoom)
 	var lair: Vector2 = middle + config.lair * zoom
 	canvas.draw_circle(lair, 15.0, _lair_color())
-	small(canvas, lair + Vector2(0.0, 44.0), "Tana del boss", 24, _lair_color().lightened(0.5))
+	small(canvas, lair + Vector2(0.0, 44.0), "Tana: %s" % _sight.display_name, 24, _lair_color().lightened(0.5))
 	small(canvas, lair + Vector2(0.0, 72.0), _lair_state(), 22, white)
 	for k: int in _errand_spots.size():
 		_draw_errand(canvas, rect, middle + _errand_spots[k] * zoom, k)
@@ -787,6 +809,7 @@ func _draw_map(canvas: Control) -> void:
 	var me: Vector2 = middle + _tamer * zoom
 	canvas.draw_colored_polygon(PackedVector2Array([me + way * 17.0, me - way * 10.0 + way.orthogonal() * 10.0, me - way * 10.0 - way.orthogonal() * 10.0]), white)
 	_draw_legend(canvas, rect.position + Vector2(MAP_SIDE + 14.0, 0.0))
+	_draw_sight(canvas, rect.position + Vector2(MAP_SIDE + 14.0, LEGEND_SIZE.y + 14.0))
 	_draw_relics(canvas, rect.position + Vector2(-RELIC_WIDTH - 14.0, RELIC_DOWN))
 	small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)
 	small(canvas, rect.position + Vector2(16.0, 34.0), "Codice  %s" % config.code, 24, white, 0.0)
@@ -884,6 +907,41 @@ func _draw_legend(canvas: Control, from: Vector2) -> void:
 		kind.draw_symbol(canvas, at, ERRAND_SIZE * 1.2, alpha)
 		small(canvas, at + Vector2(30.0, 2.0), "%s: %d" % [kind.display_name, left], 23, Color(kind.color.lightened(0.4), alpha), 0.0)
 		small(canvas, at + Vector2(27.0, 27.0), kind.reward, ElectricUi.fit(ElectricUi.small_font(), kind.reward, 19, LEGEND_SIZE.x - 100.0), Color(1.0, 1.0, 1.0, alpha), 0.0)
+
+
+# Sotto la legenda: chi c'è nella tana, per quello che se ne sa, e cosa svela la prossima
+# roccaforte.
+func _draw_sight(canvas: Control, from: Vector2) -> void:
+	var white: Color = ElectricUi.style().white
+	var wide: float = LEGEND_SIZE.x
+	canvas.draw_rect(Rect2(from, Vector2(wide, SIGHT_TALL)), Color(0.05, 0.07, 0.08, 0.86))
+	small(canvas, from + Vector2(20.0, 34.0), "Il boss", 26, LAIR_COLOR.lightened(0.45), 0.0)
+	var icon: Rect2 = Rect2(from + Vector2(14.0, 46.0), Vector2.ONE * SIGHT_ICON)
+	if _sight.portrait != null:
+		canvas.draw_texture_rect(_sight.portrait, icon, false)
+	else:
+		canvas.draw_rect(icon.grow(-8.0), Color(LAIR_COLOR, 0.18))
+		small(canvas, icon.get_center() + Vector2(0.0, 20.0), "?", 58, LAIR_COLOR.lightened(0.3))
+	var left: float = icon.end.x + 12.0
+	var room: float = from.x + wide - left - 14.0
+	small(canvas, Vector2(left, from.y + 72.0), _sight.display_name, ElectricUi.fit(ElectricUi.small_font(), _sight.display_name, 25, room), white, 0.0)
+	var x: float = left
+	for element: TypeData in _sight.elements:
+		small(canvas, Vector2(x, from.y + 99.0), element.display_name, 21, element.color.lightened(0.4), 0.0)
+		x += ElectricUi.text_width(ElectricUi.small_font(), element.display_name, 21, 0.6) + 16.0
+	if not _sight.weak_to.is_empty():
+		var weak: String = "Debole a %s" % _sight.weak_names()
+		small(canvas, Vector2(left, from.y + 126.0), weak, ElectricUi.fit(ElectricUi.small_font(), weak, 20, room), MOMENTUM_COLOR.lightened(0.3), 0.0)
+	if _sight.notches > 0:
+		var shaken: String = "Squilibrio già preso: %d" % _sight.notches
+		small(canvas, Vector2(left, from.y + 150.0), shaken, ElectricUi.fit(ElectricUi.small_font(), shaken, 20, room), FREE_COLOR.lightened(0.3), 0.0)
+	if not _sight.attacks.is_empty():
+		if not _sight.rule.is_empty():
+			canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0), "%s: %s" % [_sight.rule, _sight.rule_text], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 2, LAIR_COLOR.lightened(0.45))
+		canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0 if _sight.rule.is_empty() else 228.0), "Attacchi: %s. Speciale: %s" % [", ".join(_sight.attacks), _sight.special], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 3, white)
+	if not _sight.next.is_empty():
+		var next: String = "Prossima roccaforte: %s" % _sight.next
+		small(canvas, from + Vector2(18.0, SIGHT_TALL - 16.0), next, ElectricUi.fit(ElectricUi.small_font(), next, 19, wide - 36.0), QUIET_COLOR.lightened(0.3), 0.0)
 
 
 # L'ostacolo di una roccaforte sulla mappa, di fianco: simbolo e i due elementi che lo

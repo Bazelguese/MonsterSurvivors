@@ -76,11 +76,38 @@ static func _italic(path: String, weight: int) -> Font:
 	return variation
 
 
+# Quanto è larga ogni lettera già misurata: carattere e grandezza -> lettera -> larghezza.
+# Misurarle a ogni fotogramma costava quanto l'orda (visto col profilatore il 2026-12-24).
+static var _widths: Dictionary[int, Dictionary] = {}
+
+
+static func _letter_widths(font: Font, size: int) -> Dictionary:
+	var id: int = font.get_instance_id()
+	if not _widths.has(id):
+		_widths[id] = {}
+	var sizes: Dictionary = _widths[id]
+	if not sizes.has(size):
+		sizes[size] = {}
+	return sizes[size]
+
+
+## Quanto è larga una lettera (la misura si fa una volta sola).
+static func letter_width(font: Font, letter: String, size: int) -> float:
+	return _measure(font, _letter_widths(font, size), letter, size)
+
+
+static func _measure(font: Font, known: Dictionary, letter: String, size: int) -> float:
+	if not known.has(letter):
+		known[letter] = font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return known[letter]
+
+
 ## Larghezza di un testo con spaziatura in più tra le lettere.
 static func text_width(font: Font, value: String, size: int, tracking: float = 0.0) -> float:
+	var known: Dictionary = _letter_widths(font, size)
 	var width: float = 0.0
-	for k: int in value.length():
-		width += font.get_string_size(value[k], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + tracking
+	for letter: String in value:
+		width += (known[letter] if known.has(letter) else _measure(font, known, letter, size)) + tracking
 	return maxf(width - tracking, 0.0)
 
 
@@ -98,13 +125,13 @@ static func letters(canvas: CanvasItem, font: Font, at: Vector2, value: String, 
 		tracking: float = 0.0, align: float = 0.0, outline: int = 0) -> float:
 	var width: float = text_width(font, value, size, tracking)
 	var x: float = at.x - width * align
-	for k: int in value.length():
-		var letter: String = value[k]
+	var known: Dictionary = _letter_widths(font, size)
+	for letter: String in value:
 		if outline > 0:
 			canvas.draw_string_outline(font, Vector2(x, at.y), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, color)
 		else:
 			canvas.draw_string(font, Vector2(x, at.y), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-		x += font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + tracking
+		x += known[letter] + tracking
 	return width
 
 

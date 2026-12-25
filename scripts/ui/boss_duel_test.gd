@@ -3,7 +3,7 @@ extends Node3D
 ## scenes/tests/test_boss_duel.tscn.
 ## Senza opzioni si gioca: squadra fissa (data/duel/prova_famiglie.tres) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
-## D o Shift schiva, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
+## D o Shift schiva, Tab cambia boss, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
 ## nella schermata della squadra, pulsante o tasto B.
 ## Opzioni (dopo "--"):
 ##   --check         niente partita: i controlli automatici. Nel pannello
@@ -28,12 +28,17 @@ const BLIND_BOT_ROUNDS: int = 14
 ## video si vede la lista.
 const BOT_THINK_SECONDS: float = 1.1
 
+## Dove sta il comando che cambia boss.
+const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
+
 @export var squad: DuelSetup
 ## La squadra con cui si gioca (tutte le famiglie di mosse); i controlli usano
 ## "squad", che ha solo mosse da un colpo, così i loro numeri restano fermi.
 @export var play_squad: DuelSetup
+## I boss fra cui si gira con Tab, giocando.
+@export var bosses: Array[BossData] = []
 ## La scena a cui si torna con Esc.
-@export_file("*.tscn") var exit_scene: String = "res://scenes/main.tscn"
+@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
 
 var _duel: DuelSystem
 var _hud: DuelHud
@@ -88,6 +93,8 @@ func _ready() -> void:
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", not _check_mode)
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
 	_hud = find_child("DuelHud", true, false) as DuelHud
+	if not _check_mode and DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
 	_boss = _duel.boss
 	_full = roundi(_boss.max_hp)
 	_listen()
@@ -100,6 +107,7 @@ func _ready() -> void:
 		_finish()
 		return
 	_bot_reset()
+	_show_next_boss()
 	# Con la classe scelta nella schermata della squadra (null = quella di riserva).
 	var played: DuelSetup = (play_squad if play_squad != null else squad).duplicate() as DuelSetup
 	if DuelGate.practice_class != null:
@@ -115,6 +123,37 @@ func _process(delta: float) -> void:
 		_bot_quit_left -= delta
 		if _bot_quit_left <= 0.0:
 			get_tree().quit(0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _check_mode and event.is_action_pressed(&"hud_details"):
+		get_viewport().set_input_as_handled()
+		change_boss()
+
+
+## Il duello ricomincia contro il boss dopo; lo ricorda anche chi torna qui dal gioco.
+func change_boss() -> void:
+	DuelGate.practice_boss = _next_boss()
+	get_tree().reload_current_scene()
+
+
+func _next_boss() -> BossData:
+	return bosses[(bosses.find(_boss) + 1) % bosses.size()]
+
+
+# Sotto il giro, in alto a sinistra: il tasto e chi viene dopo.
+func _show_next_boss() -> void:
+	if bosses.size() < 2:
+		return
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 61
+	add_child(layer)
+	var next: ChoiceMini = ChoiceMini.new()
+	next.name = "NextBoss"
+	next.setup("Tab", "Cambia boss: %s" % _next_boss().display_name)
+	next.position = NEXT_BOSS_AT
+	next.pressed.connect(change_boss)
+	layer.add_child(next)
 
 
 func _on_exit_requested() -> void:
