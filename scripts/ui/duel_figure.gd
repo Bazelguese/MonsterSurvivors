@@ -43,6 +43,8 @@ var depth: float = 0.0
 var knock: Vector3 = Vector3.ZERO
 ## Come incassa un colpo disegnato per lei: piega (gradi) e forma in più.
 var bend: float = 0.0
+## Quanto sta piegata finché non cambia (gradi): il boss con la testa piantata a terra.
+var rest_bend: float = 0.0
 var crush: Vector2 = Vector2.ONE
 ## La forma a riposo: il boss a terra resta schiacciato.
 var rest_squash: Vector2 = Vector2.ONE
@@ -167,7 +169,7 @@ func pose() -> void:
 	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, wary * able)
 	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w)
 	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
-	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + mood.z))
+	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
@@ -409,6 +411,11 @@ func bounce() -> void:
 ## Cambia la forma a riposo: il boss che va a terra, si rialza o svanisce.
 func settle(shape: Vector2, seconds: float) -> void:
 	_run().tween_property(self, ^"rest_squash", shape, seconds).set_trans(Tween.TRANS_BACK if shape.y > 0.2 else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if shape.y > 0.2 else Tween.EASE_IN)
+
+
+## Resta piegata di tanti gradi (0 = dritta).
+func stoop(degrees: float, seconds: float) -> void:
+	_run().tween_property(self, ^"rest_bend", degrees, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func fall() -> void:

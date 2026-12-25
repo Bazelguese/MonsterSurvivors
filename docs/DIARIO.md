@@ -4621,3 +4621,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide; poi S3 (la regola di ognuno e l'equilibrio), dopo aver guardato a che punto è il duello nuovo (PR 126).
 - Partite automatiche fino al duello, nessun errore: Stratega (2 roccaforti, Lombrico) vinto al giro 3; Specialista (3, Rampasso) vinto al giro 2; Cacciatore (5, Lombrico, due colpi di Squilibrio) vinto al giro 3; Stratega (5, Squalo) vinto al giro 1.
 - Equilibrio indicativo (40 duelli, 3 mostri, boss a terra all'inizio): Rampasso 88% vinti, Squalo 85%, Lombrico 80%, Sfinge 58%; coi due colpi di Squilibrio quasi uguale. Con una squadra cresciuta nella partita il duello finisce anche al 2° o 3° giro: già notato nelle partite di prima, da guardare in S3 insieme alla Sfinge.
+
+## 2026-12-25 — Boss a sorteggio, passo S3: la regola di ognuno, e l'equilibrio
+
+- Davide: "Sì, fai le regole".
+- Fatto: Lombrico **si carica** (alla terza carica un attacco prende tutta la squadra; a terra si scarica), Squalo **resta piantato** (dopo l'attacco speciale, un attacco in meno il giro dopo), Sfinge **l'enigma** (comincia con l'elemento che chiede: un colpo di Squilibrio in più). Rampasso senza regola. Si leggono accanto al boss nel duello, sulla carta giusta ("enigma +1"), sulla mappa grande dalla terza roccaforte e sulla conferma della tana.
+- Il Lombrico carico si vede: la camera si allarga e il colpo arriva addosso a tutti; la carta di chi interviene dice quanto prenderà ognuno. Lo Squalo piantato resta con la testa a terra.
+- Equilibrio: Lombrico e Sfinge erano più duri. Fanno un po' meno male, e la Sfinge cade dopo 4 colpi di Squilibrio invece di 5. Tabella in `docs/DESIGN.md`.
+- **Nella brughiera il boss ha più vita** (2250 all'inizio, 3000 alle 20:00; prima 1500 e 2000): con una squadra vera cadeva in 2-3 giri.
+- Trovato e corretto: l'enigma contava il costo delle mosse del mostro sbagliato; i foglietti della regola coprivano gli occhi di Lombrico e Sfinge con 4 mostri.
+- Prove: `test_duel_boss_rules.tscn` (44), `test_duel_hud -- --only=rules`, tutte quelle di scena del duello coi quattro boss, 45 gruppi della brughiera.
+- Aperto: il giudizio di Davide; una squadra senza rimedi contro il suo boss resta in difficoltà.

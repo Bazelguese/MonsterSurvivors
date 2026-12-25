@@ -208,6 +208,9 @@ var _last_flash: float = -INF
 var _shake_waiting: float = 0.0
 ## Il boss è sotto metà vita: il cielo resta rosso.
 var _enraged: bool = false
+## La regola del boss: è piantato a terra; l'attacco in corso prende tutti.
+var _planted: bool = false
+var _sweeping: bool = false
 ## L'ultimo colpo dell'attacco in corso è stato parato.
 var _parried_last: bool = false
 var _eyes: Tween
@@ -536,7 +539,7 @@ func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
 	_alone = who
 	_aside = aside
 	if _boss_data.hover_watching > 0.0:
-		_boss.fly_to(_boss_data.hover if who == EVERYONE else _boss_data.hover_watching, seconds)
+		_boss.fly_to((0.0 if _planted else _boss_data.hover) if who == EVERYONE else _boss_data.hover_watching, seconds)
 	for i: int in range(TAMER, _fighters.size()):
 		figure_of(i).appear(is_seen(i), seconds)
 		if _mounds.has(i):
@@ -997,6 +1000,10 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 # Il boss va a terra (sdraiato e schiacciato) o si rialza.
 func on_boss_downed(down: bool) -> void:
 	_moods.boss_down(down)
+	if _planted:
+		_planted = false
+		_boss.stoop(0.0, _numbers.dim_seconds)
+		_boss.fly_to(_boss_data.hover, _numbers.dim_seconds)
 	# Entra già a terra: ci sta da subito, senza la scena della caduta.
 	var enters: bool = down and _moments.is_entering()
 	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, 0.01 if enters else _numbers.dim_seconds)
@@ -1244,6 +1251,38 @@ func on_boss_enraged(attacks: int) -> void:
 	_moments.enraged(attacks, _setup.boss_stays_calm)
 
 
+## Da collegare al segnale boss_rule_worked del duello: la regola del boss si vede addosso a lui.
+func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
+	var color: Color = element.color if element != null else _numbers.threat_color
+	_sweeping = event == DuelBossRule.Event.SWEEPS
+	match event:
+		DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS:
+			_sparks.flash(DuelSparks.Kind.DRAW, _boss.middle(), color, _boss.side * 1.7, _numbers.dim_seconds)
+			_boss.shake(_numbers.boss_shake, 0.0)
+		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
+			_planted = event == DuelBossRule.Event.STUCK
+			_boss.fly_to(0.0 if _planted else _boss_data.hover, _numbers.dim_seconds)
+			_boss.settle(_numbers.planted_shape if _planted else Vector2.ONE, _numbers.dim_seconds)
+			_boss.stoop(_numbers.planted_bend if _planted else 0.0, _numbers.dim_seconds)
+			if _planted:
+				kick_ground(_boss.home)
+		DuelBossRule.Event.FAILED:
+			pass
+		_:
+			_sparks.flash(DuelSparks.Kind.RING, _boss.middle(), color, _boss.side * 0.9, 0.45)
+
+
+## Da collegare al segnale fighter_swept del duello: l'attacco che prende tutti.
+func on_fighter_swept(fighter: int, damage: int) -> void:
+	var figure: DuelFigure = _fighters[fighter]
+	if damage <= 0:
+		_burst(figure.middle(), SHIELD_COLOR, 1.2, 0.0)
+		return
+	figure.flash(0.0, TAKEN_COLOR)
+	figure.shake(_numbers.boss_shake, 0.0)
+	figure.recoil(-_numbers.line() * _numbers.recoil_distance)
+
+
 ## Da collegare al segnale boss_slept del duello: ciondola, e il turno passa.
 func on_boss_slept() -> void:
 	_moments.slept()
@@ -1252,6 +1291,7 @@ func on_boss_slept() -> void:
 ## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.
 ## Il cerchio rosso va sotto al bersaglio, un mostro o il domatore.
 func on_boss_target_changed(fighter: int) -> void:
+	_sweeping = false
 	_trap_open = false
 	_target = fighter if fighter < _fighters.size() else TAMER
 	_give_floor(_target)
@@ -1344,16 +1384,20 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
-	var shot: DuelShot = shot_on(_numbers.defense_shot, _target)
+	var shot: DuelShot = _numbers.wide_shot if _sweeping else shot_on(_numbers.defense_shot, _target)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
-	look(shot, seconds, _target)
+	look(shot, seconds, EVERYONE if _sweeping else _target)
 	occupy(seconds)
 
 
 ## La camera va dove si vedranno i colpi su aimed: dentro ci sono lui, chi lo aiuta
 ## (partner) e il boss, uno accanto all'altro.
 func show_blow(aimed: int, partner: int, seconds: float) -> void:
+	# Un colpo che prende tutti si vede con tutti nell'inquadratura.
+	if _sweeping:
+		look(_numbers.wide_shot, seconds)
+		return
 	var shot: DuelShot = blow_on(aimed)
 	look(shot, seconds, aimed, partner)
 	# Chi spunterebbe appena dal bordo si fa da parte.
@@ -1401,7 +1445,15 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	if _is_special(_attack):
 		_moments.special_flies(_attack, seconds)
 	elif _draws_blow():
-		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack))
+		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, _target))
+
+
+## Da collegare al segnale sweep_launched del duello: il colpo che prende tutti.
+func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
+	if _attack == null or _attack.hit_sheet == null:
+		return
+	for i: int in fighters:
+		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, i))
 
 
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
@@ -1410,8 +1462,8 @@ func _draws_blow() -> bool:
 
 
 # Il colpo del boss addosso a chi lo prende.
-func _draw_blow(attack: BossAttackData) -> void:
-	var figure: DuelFigure = figure_of(_target)
+func _draw_blow(attack: BossAttackData, who: int) -> void:
+	var figure: DuelFigure = figure_of(who)
 	show_boss_blow(attack.hit_sheet, figure, maxf(figure.side, _numbers.blow_least) * _numbers.blow_size, attack.type.color)
 
 

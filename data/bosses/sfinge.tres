@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/sguardo_pietra.tres" id="a3"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/tempesta_deserto.tres" id="s"]
 [ext_resource type="Resource" path="res://data/moves/air/dust_devil.tres" id="m"]
+[ext_resource type="Resource" path="res://data/bosses/rules/sfinge.tres" id="r"]
 [ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
 [ext_resource type="Resource" path="res://data/vfx/vortex.tres" id="ls"]
 
@@ -32,10 +33,11 @@ monster = ExtResource("2")
 stage = 3
 types = Array[ExtResource("3")]([ExtResource("t0"), ExtResource("t1")])
 max_hp = 2000.0
-stagger_hits = 5
+stagger_hits = 4
 stagger_growth = 1
 sprite_size = 6.2
 attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
 line_move = ExtResource("m")
 lair = SubResource("lair")
 special = ExtResource("s")
+rule = ExtResource("r")

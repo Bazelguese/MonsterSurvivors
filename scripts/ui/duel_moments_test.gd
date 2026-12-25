@@ -469,6 +469,8 @@ func _check_rage() -> void:
 	_check("e nella scelta torna quello di sempre", is_zero_approx(_rage()) and _count("boss_enraged") == 0, "%.2f" % _rage())
 	# Il colpo che lo porta sotto metà vita.
 	_duel._boss_hp = roundi(_duel._boss_max_hp * CONFIG_DUEL.low_hp_fraction) - 1
+	# Le parate di prima non devono farlo cadere a metà (la Sfinge regge meno colpi).
+	_duel._stagger = 0
 	_events.clear()
 	_duel._end_player_turn()
 	await _wait_for("boss_enraged")

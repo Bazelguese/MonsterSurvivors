@@ -130,6 +130,13 @@ signal boss_enraged(attacks: int)
 signal boss_slept
 ## È in piedi con dei colpi di Squilibrio già presi (le roccaforti liberate).
 signal boss_shaken(notches: int)
+## La regola del boss (DuelBossRule): come sta, in una o due righe (element = l'enigma, o
+## null); quando succede qualcosa; un mostro colpito dall'attacco che prende tutti.
+signal boss_rule_changed(notes: PackedStringArray, element: TypeData)
+signal boss_rule_worked(event: int, text: String, element: TypeData)
+signal fighter_swept(fighter: int, damage: int)
+## Lo stesso colpo parte anche verso questi mostri, e arriva fra seconds secondi.
+signal sweep_launched(fighters: PackedInt32Array, seconds: float)
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
@@ -303,6 +310,8 @@ var _stagger: int = 0
 var _stagger_max: int = 0
 # Colpi di Squilibrio già presi da dargli appena è in piedi.
 var _notches: int = 0
+# La sua regola (senza, non cambia niente).
+var _rule: DuelBossRule
 var _down: bool = false
 ## Se è a terra: vero = caduto nel suo turno, si rialza quando tocca di nuovo
 ## a lui; falso = caduto nel turno del giocatore, salta il suo turno e si
@@ -466,6 +475,7 @@ func start(setup: DuelSetup) -> void:
 	_orders = DuelOrders.new(self, setup.tamer_class)
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
+	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
 	_charge = maxf(_charge, _relics.least_charge(_charge_max()))
 	_ordering = false
 	_pending_order = null
@@ -519,6 +529,7 @@ func start(setup: DuelSetup) -> void:
 	_emit_states()
 	barrier_changed.emit(0)
 	order_active_changed.emit("")
+	_rule.emit()
 	for i: int in _life.size():
 		_emit_line(i)
 	_moves.emit_waiting()
@@ -759,6 +770,8 @@ func _perform(choice: int, target: int) -> void:
 		_moves.run(_actor, choice, target)
 	else:
 		_family_move(fighter, choice, target)
+	if choice > 0 and not is_over():
+		_rule.move_done(_choice_element(fighter, choice))
 
 
 # Finita un'azione: la mossa doppia riparte, poi l'attacco base gratis (uno al
@@ -1030,6 +1043,7 @@ func _next_at_start() -> void:
 		_lines.begin_round()
 	_emit_states()
 	_moves.emit_waiting()
+	_rule.begin_turn()
 	_offer_or_pass()
 
 
@@ -1171,6 +1185,8 @@ func _offer() -> void:
 		if data != null:
 			texts.append(_orders.boost_text(_actor, fighter.moves[choice - 1], data))
 			texts.append(_relics.boost_text(data, _orders.pays_for(data)))
+		if choice > 0:
+			texts.append(_rule.boost_text(element))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
 		aims.append(_aim_of(fighter, choice))
 		closes.append(1 if usable and cast != null and cast.closes else 0)
@@ -1333,6 +1349,8 @@ func _launch_attacks() -> void:
 	# Contro la valanga: con un mostro a terra il boss fa un attacco in meno.
 	if config.interventions and _fighter_down.has(1):
 		_attacks_left = maxi(_attacks_left - config.attacks_lost_with_ko, 1)
+	if _rule.fewer_attacks() > 0:
+		_attacks_left = maxi(_attacks_left - _rule.fewer_attacks(), 1)
 	# Stordito o terrorizzato: salta un attacco (uno per turno, mai due turni di fila).
 	if _states.is_waiting(DuelStates.STUNNED):
 		if lose_attack():
@@ -1358,6 +1376,7 @@ func _end_boss_turn() -> void:
 	_slowed_now = false
 	_ring_rush = 1.0
 	_help.end_boss_turn()
+	_rule.boss_turn_over()
 	if _vulnerable_until_round > 0 and _round >= _vulnerable_until_round:
 		_vulnerable_until_round = 0
 		_emit_status()
@@ -1593,6 +1612,7 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	_ring_open = false
 	_landed = false
 	boss_target_changed.emit(_target)
+	_rule.attack_begins(_special_now)
 	# Confuso (V10): metà dei colpi di questo attacco, arrotondata per eccesso
 	# (il primo, il terzo...), colpisce lui: anche un attacco da un colpo solo.
 	var confused: bool = not _special_now and _states.act(TypeData.ElementState.CONFUSED)
@@ -2034,6 +2054,11 @@ func _advance_hits() -> void:
 			_ring_shown[hit] = 1
 			var color: Color = _attack.type.color if _attack.type != null else Color.WHITE
 			hit_launched.emit(hit, maxf(left, 0.0), color)
+			if _rule.sweeping and not _help.is_lost(hit):
+				var others: PackedInt32Array = PackedInt32Array()
+				for other: int in _rule.swept(_target + 1):
+					others.append(other - 1)
+				sweep_launched.emit(others, maxf(left, 0.0))
 			if _special_now:
 				_ring_open = true
 				tamer_ring_started.emit(Ring.SPECIAL, maxf(left, 0.0), color)
@@ -2098,6 +2123,8 @@ func _take_with_help(hit: int) -> void:
 		if not _help.is_lost(hit):
 			_after_hit()
 		return
+	if not _sweep():
+		return
 	var target: int = _target + 1
 	if _target >= 0 and is_fighter_down(_target):
 		hit_resolved.emit(hit, Defense.TAKEN, 0)
@@ -2110,6 +2137,22 @@ func _take_with_help(hit: int) -> void:
 		return
 	var full: int = hit_size(target, _help.share_of(_help.plan))
 	_land_hit(hit, full)
+
+
+# L'attacco che prende tutti: lo stesso colpo, più piccolo, su chi non è il bersaglio.
+# Falso = il duello è finito qui.
+func _sweep() -> bool:
+	for other: int in _rule.swept(_target + 1):
+		if has_shield(other):
+			_break_shield(other)
+			fighter_swept.emit(other - 1, 0)
+			continue
+		var damage: int = _help.absorb(other, _rule.swept_damage(other))
+		fighter_swept.emit(other - 1, damage)
+		_drain(other - 1, damage, false)
+		if is_over():
+			return false
+	return true
 
 
 func _break_shield(target: int) -> void:
@@ -2316,6 +2359,7 @@ func _finish_with_help() -> void:
 	if _taunt_now != null and _taunt_now.heal > 0.0 and _taunter >= 0 and not is_fighter_down(_taunter):
 		heal_all(_taunt_now.heal)
 	_taunt_now = null
+	_rule.attack_over(_special_now)
 	_special_now = false
 	if _help.has_ending():
 		intervention_ending.emit(_help.plan.fighter, _help.plan.choice, _help.plan.element)
@@ -2746,6 +2790,7 @@ func _add_stagger() -> void:
 	_rises_on_own_turn = _state == _State.BOSS_ATTACK or _state == _State.BOSS_GAP
 	if _rises_on_own_turn:
 		_attacks_left = 0
+	_rule.fell()
 	boss_downed.emit(true)
 	_lose_special()
 	_add_focus(config.focus_per_knockdown)

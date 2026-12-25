@@ -9,6 +9,6 @@ script = ExtResource("1")
 display_name = "Morso di pietra"
 type = ExtResource("2")
 hit_sheet = ExtResource("3")
-damage_per_hit = 14.0
+damage_per_hit = 12.0
 hit_delays = PackedFloat32Array(0.8)
 ring_seconds = 0.7

@@ -13,23 +13,24 @@ ART = "art/bosses"
 HEAD = '[gd_resource type="Resource" script_class="%s" format=3]\n\n'
 
 # (file, nome, elemento, fisico, danno a colpo, ritmo, anello, disegno del colpo)
-# Ogni attacco fa in tutto 14-15 danni, come quelli di Rampasso.
+# Ogni attacco fa in tutto 14-15 danni, come quelli di Rampasso; 12-14 per Lombrico e Sfinge, che
+# hanno la regola più dura (misurato con test_duel_balance.tscn).
 ATTACKS = [
     # Lombrico
-    ("frustata", "Frustata", "lightning", True, 14, [0.9], 0.8, "whip_hit"),
-    ("scosse", "Scosse a raffica", "lightning", False, 5, [0.8, 0.45, 0.45], 0.7, "forked_hit"),
-    ("crollo", "Crollo", "earth", True, 14, [1.3], 1.0, "pound_hit"),
-    ("morso_pietra", "Morso di pietra", "earth", True, 14, [0.8], 0.7, "maw_hit"),
+    ("frustata", "Frustata", "lightning", True, 12, [0.9], 0.8, "whip_hit"),
+    ("scosse", "Scosse a raffica", "lightning", False, 4.5, [0.8, 0.45, 0.45], 0.7, "forked_hit"),
+    ("crollo", "Crollo", "earth", True, 12, [1.3], 1.0, "pound_hit"),
+    ("morso_pietra", "Morso di pietra", "earth", True, 12, [0.8], 0.7, "maw_hit"),
     # Squalo
     ("testata", "Testata", "metal", True, 14, [0.8], 0.7, "ram_hit"),
     ("getti", "Getti incrociati", "water", False, 7, [0.9, 0.55], 0.7, "water_jet_hit"),
     ("pinnata", "Pinnata", "water", True, 14, [0.9], 0.8, "wave_hit"),
     ("maglio", "Maglio", "metal", True, 14, [1.3], 1.0, "pound_hit"),
     # Sfinge
-    ("artigliata", "Artigliata", "earth", True, 14, [0.8], 0.7, "rend_hit"),
-    ("raffica_sabbia", "Raffica di sabbia", "air", False, 5, [0.9, 0.45, 0.45], 0.7, "sirocco_hit"),
-    ("colpo_ala", "Colpo d'ala", "air", True, 14, [1.0], 0.8, "buffet_hit"),
-    ("sguardo_pietra", "Sguardo di pietra", "earth", False, 14, [1.3], 1.0, "eye_beam_hit"),
+    ("artigliata", "Artigliata", "earth", True, 12, [0.8], 0.7, "rend_hit"),
+    ("raffica_sabbia", "Raffica di sabbia", "air", False, 4.5, [0.9, 0.45, 0.45], 0.7, "sirocco_hit"),
+    ("colpo_ala", "Colpo d'ala", "air", True, 12, [1.0], 0.8, "buffet_hit"),
+    ("sguardo_pietra", "Sguardo di pietra", "earth", False, 12, [1.3], 1.0, "eye_beam_hit"),
 ]
 # (file, nome, elemento, fisico, disegno): sul domatore, metà della sua vita, come le Fauci.
 SPECIALS = [
@@ -46,6 +47,17 @@ BOSSES = [
     ("sfinge", "Sfinge corrotta", "sfinge_3", ["earth", "air"], 6.2, 0.0,
      ["artigliata", "raffica_sabbia", "colpo_ala", "sguardo_pietra"], "tempesta_deserto", "air/dust_devil"),
 ]
+
+# I colpi di Squilibrio per metterlo a terra, dove non sono 5: la Sfinge vive del suo enigma.
+STAGGER = {"sfinge": 4}
+
+# La regola di ognuno (BossRuleData): genere (0 si carica, 1 resta piantato, 2 l'enigma), nome,
+# frase, quanti, quanta parte del colpo prende chi non è il bersaglio.
+RULES = {
+    "lombrico": (0, "Si carica", "una carica a giro; a tre, il suo attacco prende tutti i mostri. A terra si scarica.", 3, 0.35),
+    "squalo": (1, "Resta piantato", "dopo l'attacco speciale, il giro dopo ne fa uno in meno.", 1, 0.0),
+    "sfinge": (2, "L'enigma", "comincia il giro con l'elemento che ti chiede: Squilibrio +1.", 1, 0.0),
+}
 
 # La parte che sta davanti al corpo (BossData.front_shape), a punti nello sprite da 256.
 FRONTS = {
@@ -144,6 +156,9 @@ def main():
         text += '\n[resource]\nscript = ExtResource("1")\ndisplay_name = "%s"\nprimary_type = ExtResource("t0")\nsecondary_type = ExtResource("t1")\n' % title
         text += 'sprite = ExtResource("2")\nsprite_size = %s\n' % size + ("floats = true\n" if hover > 0 else "")
         write("%s/creatures/%s.tres" % (OUT, name), text)
+        kind, title_of_rule, sentence, count, amount = RULES[name]
+        write("%s/rules/%s.tres" % (OUT, name), HEAD % "BossRuleData" + ext("Script", "scripts/resources/boss_rule_data.gd", "1")
+              + '\n[resource]\nscript = ExtResource("1")\nkind = %d\ndisplay_name = "%s"\ntext = "%s"\ncount = %d\namount = %s\n' % (kind, title_of_rule, sentence, count, amount))
 
         text = HEAD % "BossData" + ext("Script", "scripts/resources/boss_data.gd", "1")
         text += ext("Resource", "%s/creatures/%s.tres" % (OUT, name), "2")
@@ -155,6 +170,7 @@ def main():
         for k, one in enumerate(attacks):
             text += ext("Resource", "%s/attacks/%s.tres" % (OUT, one), "a%d" % k)
         text += ext("Resource", "%s/attacks/%s.tres" % (OUT, special), "s") + ext("Resource", "data/moves/%s.tres" % line, "m")
+        text += ext("Resource", "%s/rules/%s.tres" % (OUT, name), "r")
         way, part, blow, touch, lean, floats = LAIRS[name]
         text += ext("Script", "scripts/resources/boss_lair_data.gd", "l")
         if name in LINE_SHEETS:
@@ -163,10 +179,10 @@ def main():
         text += 'line_sheet = ExtResource("ls")\n' if name in LINE_SHEETS else ""
         text += '\n[resource]\nscript = ExtResource("1")\ndisplay_name = "%s"\nmonster = ExtResource("2")\nstage = 3\n' % title
         text += 'types = Array[ExtResource("3")]([%s])\n' % ", ".join('ExtResource("t%d")' % k for k in range(len(types)))
-        text += "max_hp = 2000.0\nstagger_hits = 5\nstagger_growth = 1\nsprite_size = %s\n" % size + ("hover = %s\nhover_watching = %s\n" % (hover, WATCHING[name]) if name in WATCHING else "")
+        text += "max_hp = 2000.0\nstagger_hits = %d\nstagger_growth = 1\nsprite_size = %s\n" % (STAGGER.get(name, 5), size) + ("hover = %s\nhover_watching = %s\n" % (hover, WATCHING[name]) if name in WATCHING else "")
         text += 'front_shape = ExtResource("f")\n' if name in FRONTS else ""
         text += 'attacks = Array[ExtResource("4")]([%s])\n' % ", ".join('ExtResource("a%d")' % k for k in range(len(attacks)))
-        text += 'line_move = ExtResource("m")\nlair = SubResource("lair")\nspecial = ExtResource("s")\n'
+        text += 'line_move = ExtResource("m")\nlair = SubResource("lair")\nspecial = ExtResource("s")\nrule = ExtResource("r")\n'
         write("%s/%s.tres" % (OUT, name), text)
 
 

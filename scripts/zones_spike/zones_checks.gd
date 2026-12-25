@@ -13,7 +13,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 21, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 14, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 21, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 24, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "boss", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -821,7 +821,7 @@ func _lair_checks() -> void:
 	await _frames(3)
 	_check("E chiede conferma e ferma il gioco", _lair_screen.is_open() and _time.sim_speed == 0.0 and asked.is_empty())
 	var facts: Array = _lair_screen.facts()
-	_check("la conferma dice il boss di adesso e delle 20:00", facts[0].rows[0][2] == "1500" and facts[0].rows[1][2] == "85%" and facts[1].rows[0][2] == "2000" and facts[1].who == "Boss alle 20:00", facts[0].summary())
+	_check("la conferma dice il boss di adesso e delle 20:00", facts[0].rows[0][2] == "2250" and facts[0].rows[1][2] == "85%" and facts[1].rows[0][2] == "3000" and facts[1].who == "Boss alle 20:00", facts[0].summary())
 	_check("e cosa si lascia indietro", facts[0].sentence == "Lasci indietro una roccaforte da liberare.", facts[0].sentence)
 	_check("con i premi accesi lo dice", ZonesLairScreen._left_behind(1, 2) == "Lasci indietro una roccaforte da liberare e 2 premi accesi." and ZonesLairScreen._left_behind(0, 0).begins_with("Niente"))
 	await _frames(25)
@@ -834,7 +834,7 @@ func _lair_checks() -> void:
 		_lair.on_run_clock_changed(at, 1200.0)
 		var setup: DuelSetup = _gate.snapshot()
 		strengths.append(Vector2(setup.boss_life_multiplier, setup.boss_damage_multiplier))
-	_check("il boss cresce da 8:00 a 20:00", strengths[0].is_equal_approx(Vector2(0.75, 0.85)) and strengths[1].is_equal_approx(Vector2(0.75, 0.85)) and strengths[2].is_equal_approx(Vector2(0.875, 0.925)) and strengths[3].is_equal_approx(Vector2.ONE), "%s" % [strengths])
+	_check("il boss cresce da 8:00 a 20:00", strengths[0].is_equal_approx(Vector2(1.125, 0.85)) and strengths[1].is_equal_approx(Vector2(1.125, 0.85)) and strengths[2].is_equal_approx(Vector2(1.3125, 0.925)) and strengths[3].is_equal_approx(Vector2(1.5, 1.0)), "%s" % [strengths])
 	var heard: PackedStringArray = PackedStringArray()
 	_lair.told.connect(func(what: String, _more: String, _color: Color) -> void: heard.append(what))
 	_lair._elapsed = 470.0
@@ -1164,7 +1164,7 @@ func _surface_checks() -> void:
 	_check("coi massi tutti fuori", _ring_up())
 	_check("l'orologio è fermo a 20:00", is_equal_approx(_run_system._elapsed, 1200.0) and _run_system._held)
 	var setup: DuelSetup = _gate.snapshot()
-	_check("il boss è a forza piena", is_equal_approx(setup.boss_life_multiplier, 1.0) and is_equal_approx(setup.boss_damage_multiplier, 1.0) and is_equal_approx(_giant._damage, 1.0))
+	_check("il boss è a forza piena", is_equal_approx(setup.boss_life_multiplier, _config.boss_life.y) and is_equal_approx(setup.boss_damage_multiplier, 1.0) and is_equal_approx(_giant._damage, 1.0))
 	_giant._begin(ZonesGiant.Phase.STUCK, 3.0)
 	_giant.hits = _config.giant_stagger - 1
 	_time.shot_landed.emit(0, _hitter(true), _giant._paw, _giant._paw, _giant._paw)
@@ -6347,11 +6347,12 @@ func _boss_checks() -> void:
 	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _hud._sight.display_name == _config.boss.display_name, line)
 	_war.stronghold_freed.emit(2)
 	_check("la terza dice i suoi attacchi", _hud._sight.attacks.size() == _config.boss.attacks.size() and _hud._sight.special == _config.boss.special.display_name and _hud._sight.notches == 0, ", ".join(_hud._sight.attacks))
+	_check("e la sua regola, se ne ha una", _hud._sight.rule == (_config.boss.rule.display_name if _config.boss.rule != null else "") and (_config.boss.rule == null or _hud.hint().contains(_hud._sight.rule)), _hud.hint())
 	reveal.on_stronghold_freed(3)
 	var one: int = _gate.snapshot().boss_notches
 	reveal.on_stronghold_freed(4)
 	_check("quarta e quinta: comincia con un colpo di Squilibrio, poi due", one == 1 and _gate.snapshot().boss_notches == 2 and _hud.hint() == "Il boss avrà già preso 2 colpi di Squilibrio", _hud.hint())
-	_lair_screen.on_confirm_offered(0.75, 0.85, 0, 0)
+	_lair_screen.on_confirm_offered(1.125, 0.85, 0, 0)
 	var rows: String = str(_lair_screen.facts()[0].rows)
 	_lair_screen._pick(1)
 	_check("la conferma della tana dice debolezze e Squilibrio", rows.contains(_hud._sight.weak_names()) and rows.contains("già preso 2"), rows)
@@ -6383,7 +6384,7 @@ func _sight_shots() -> void:
 	if count > 0:
 		for vein: String in ["cuore", "guscio (Metallo)"]:
 			_lair_screen.on_vein_broken(vein)
-		_lair.confirm_offered.emit(0.75, 0.85, 5 - count, 0)
+		_lair.confirm_offered.emit(1.125, 0.85, 5 - count, 0)
 		await _frames(60)
 		await _still("boss_conferma_%d" % count)
 

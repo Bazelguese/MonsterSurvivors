@@ -52,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "moments": _check_moments}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -636,6 +636,53 @@ func _check_relics() -> void:
 	_orders_on(false)
 
 
+# La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
+func _check_rules() -> void:
+	var before: BossData = DuelGate.practice_boss
+	_orders_on(true)
+	for boss: String in ["lombrico", "squalo", "sfinge"]:
+		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
+		for count: int in [2, 3, 4]:
+			await _open(_squad(count))
+			var who: String = "%s, %d mostri" % [boss, count]
+			_hud._changed()
+			await _settle()
+			for note: String in _duel._rule.notes():
+				_reads("%s: la sua regola" % who, note, "chips")
+			_all_inside(who)
+			_check_places(who)
+			match boss:
+				"lombrico":
+					_duel._rule.charge = 3
+					_duel._rule.emit()
+					await _settle()
+					_reads("%s: carico" % who, "CARICO: colpirà tutti", "chips")
+					_all_inside("%s: carico" % who)
+					_hud.on_fighter_swept(count - 1, 12)
+					_check("%s: quanto prende ognuno" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "-12"))
+				"squalo":
+					_duel._rule.stuck_round = _duel._round
+					_duel._rule.emit()
+					await _settle()
+					_reads("%s: piantato" % who, "PIANTATO: un attacco in meno", "chips")
+				"sfinge":
+					await _go_near()
+					for choice: int in range(1, _hud.state.names.size()):
+						if _hud.state.elements[choice] != null:
+							_duel._rule.riddle = _hud.state.elements[choice]
+							_duel._offer()
+							for k: int in choice:
+								_press(&"move_down")
+							break
+					await _settle()
+					_reads("%s: la carta giusta lo dice" % who, "enigma +1", "fan")
+					_all_inside("%s: enigma" % who)
+			_duel.boss_rule_worked.emit(DuelBossRule.Event.FULL, "prova", null)
+			_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "prova"))
+	_orders_on(false)
+	DuelGate.practice_boss = before
+
+
 # --- I momenti (passo 3) ---
 
 func _check_moments() -> void:
@@ -877,6 +924,14 @@ func _longest_type() -> TypeData:
 
 # Un momento della schermata, fotografato: scelta con 2, 3 o 4 mostri, sei voci,
 # "su chi?", boss pieno di stati, turno del boss, mossa che chiude.
+func _save(file: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for k: int in 2:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(file)
+	RenderingServer.render_loop_enabled = false
+
+
 func _take_shots(moment: String, file: String) -> void:
 	_taking = true
 	if moment.begins_with("relic"):
@@ -894,6 +949,21 @@ func _take_shots(moment: String, file: String) -> void:
 		_hud.on_relic_worked(load("res://data/zones_spike/relic_strings.tres"), "+15 Focus")
 		await _settle(12)
 		get_viewport().get_texture().get_image().save_png(file)
+		return
+	if moment.begins_with("rule") or moment.begins_with("stuck"):
+		# La regola del boss scritto con --boss=: la scelta, o piantato.
+		await _open(_squad(moment.right(1).to_int()))
+		if _duel._rule.riddle != null:
+			_duel._rule.riddle = _duel._choice_element(_duel._setup.fighters[0], 1)
+			_duel._rule.emit()
+			_duel._offer()
+			await _go_near()
+			_press(&"move_down")
+		await _settle(60)
+		if moment.begins_with("stuck"):
+			_duel._rule.attack_over(true)
+			await _settle(60)
+		await _save(file)
 		return
 	if moment.begins_with("bolt"):
 		# Il fulmine del Parafulmine: subito, dal disegno al danno.

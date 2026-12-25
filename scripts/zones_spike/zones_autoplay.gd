@@ -6,6 +6,8 @@ extends "res://scripts/ui/autoplay_test.gd"
 ## roccaforte, quanto ci ha messo e quanti ne ha battuti al secondo.
 ## Con --lair-after=N, libere N roccaforti va alla tana ed entra (con --duel si gioca
 ## anche il duello): scrive quanto è forte la squadra e quanto il boss.
+## Con --save-setup=<file.tres> salva la squadra con cui arriva al boss, per
+## test_duel_balance.tscn -- --setup=<file.tres>.
 ## Con --surface=S a S secondi l'orologio salta alle 20:00 e sbuca il gigante.
 ## Con --giant=F si va subito dal gigante, con F di Focus: scrive quanto dura.
 ## Con --skip-to=S, quando sono tutte libere l'orologio salta a S secondi.
@@ -248,6 +250,9 @@ func _ready() -> void:
 	$Main/Summons.told.connect(func(what: String, _more: String, _color: Color) -> void: _log("%s a %.0f s" % [what, _run_clock]))
 	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--save-setup="):
+				ResourceSaver.save(setup, arg.trim_prefix("--save-setup="))
 		_log("AL BOSS a %.0f s: %s, Squilibrio già preso %d, vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss.display_name, setup.boss_notches, setup.boss_life_multiplier, setup.boss_damage_multiplier,
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
 	if _sleepy:

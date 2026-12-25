@@ -69,7 +69,7 @@ const STORM_PUFFS: int = 11
 const STORM_RADAR: float = 90.0
 const STORM_TAG: Rect2 = Rect2(26.0, 306.0, 300.0, 40.0)
 ## Quello che si sa del boss, sotto la legenda: altezza del riquadro, lato del ritratto.
-const SIGHT_TALL: float = 288.0
+const SIGHT_TALL: float = 312.0
 const SIGHT_ICON: float = 104.0
 const OFF_COLOR: Color = Color(0.36, 0.36, 0.4, 0.8)
 
@@ -936,7 +936,9 @@ func _draw_sight(canvas: Control, from: Vector2) -> void:
 		var shaken: String = "Squilibrio già preso: %d" % _sight.notches
 		small(canvas, Vector2(left, from.y + 150.0), shaken, ElectricUi.fit(ElectricUi.small_font(), shaken, 20, room), FREE_COLOR.lightened(0.3), 0.0)
 	if not _sight.attacks.is_empty():
-		canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0), "Attacchi: %s. Speciale: %s" % [", ".join(_sight.attacks), _sight.special], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 3, white)
+		if not _sight.rule.is_empty():
+			canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0), "%s: %s" % [_sight.rule, _sight.rule_text], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 2, LAIR_COLOR.lightened(0.45))
+		canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0 if _sight.rule.is_empty() else 228.0), "Attacchi: %s. Speciale: %s" % [", ".join(_sight.attacks), _sight.special], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 3, white)
 	if not _sight.next.is_empty():
 		var next: String = "Prossima roccaforte: %s" % _sight.next
 		small(canvas, from + Vector2(18.0, SIGHT_TALL - 16.0), next, ElectricUi.fit(ElectricUi.small_font(), next, 19, wide - 36.0), QUIET_COLOR.lightened(0.3), 0.0)

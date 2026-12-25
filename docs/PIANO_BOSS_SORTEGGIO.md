@@ -1,6 +1,6 @@
 # Quattro boss, uno per partita
 
-*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1 e S2 sono fatti** (2026-12-25; S2 dopo il suo "Sì, fai il sorteggio"); manca S3.*
+*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1, S2 e S3 sono fatti** (2026-12-25; S2 dopo il suo "Sì, fai il sorteggio", S3 dopo "Sì, fai le regole"): resta il suo giudizio giocando.*
 
 **Già deciso da Davide:** il boss si sorteggia a ogni partita (2026-12-22), e ogni roccaforte liberata lo svela un po' (`PIANO_ZONE.md`, approvato).
 
@@ -29,6 +29,13 @@ Stessi conti e stesso duello. Cambiano gli attacchi, il gigante nella tana e **u
 
 Rampasso resta com'è, senza regola: è il più semplice.
 
+*Come sono fatte (passo S3; i dettagli e i numeri sono scelte di Claude):*
+
+- **Si carica.** La carica sale quando tocca a te, quindi con tre cariche hai ancora un turno per metterlo a terra. Poi il primo attacco non speciale prende tutti: il bersaglio il colpo intero, ogni altro mostro il 35%. Lo scudo di un mostro ferma la sua parte. La carta di chi interviene dice quanto prenderà ognuno.
+- **Resta piantato.** Se cade prima di fare lo speciale, non resta piantato. Fa sempre almeno un attacco.
+- **L'enigma.** Chiede solo elementi di mosse che puoi fare in quel momento, e non due volte di fila lo stesso. L'attacco base non conta come risposta. La carta giusta porta scritto "enigma +1". Sbagliare non costa niente.
+- **La Sfinge cade dopo 4 colpi di Squilibrio invece di 5**, e gli attacchi di Lombrico e Sfinge fanno un po' meno male di quelli degli altri due: senza, erano più dure delle altre.
+
 ## 3. Il sorteggio
 
 - Uno dei quattro, deciso dal codice della partita: stesso codice e stessa squadra, stesso boss.
@@ -53,7 +60,7 @@ Le prime tre servono a **scegliere chi reclutare**; le ultime due premiano chi l
 - Quello che si è scoperto **non si dimentica**: se il Colosso riprende una roccaforte, il boss resta svelato e i colpi di Squilibrio restano.
 - Le **vene** hanno attorno nemici del primo elemento del boss, e quella del guscio nomina una sua resistenza: chi le cerca può indovinare chi è prima di liberare niente. È voluto.
 - I colpi di Squilibrio della quarta e quinta roccaforte arrivano **quando si rialza** (il duello comincia con lui a terra), e si sommano allo Stendardo rubato, ma da soli non lo fanno mai cadere.
-- La terza svela gli attacchi; la regola di ognuno si aggiunge lì col passo S3.
+- La terza svela gli attacchi; e la regola di ognuno (passo S3).
 - Con pochi codici (circa 2 su 100) l'unico boss con un rimedio è quello appena affrontato: allora può ripetersi.
 
 ## 5. I passi

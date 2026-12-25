@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/morso_pietra.tres" id="a3"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/fulmine_fossile.tres" id="s"]
 [ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="m"]
+[ext_resource type="Resource" path="res://data/bosses/rules/lombrico.tres" id="r"]
 [ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
 
 [sub_resource type="Resource" id="lair"]
@@ -37,3 +38,4 @@ attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtReso
 line_move = ExtResource("m")
 lair = SubResource("lair")
 special = ExtResource("s")
+rule = ExtResource("r")

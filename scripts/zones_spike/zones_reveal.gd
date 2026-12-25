@@ -20,7 +20,7 @@ const FOR_ELEMENT: int = 1
 const FOR_NAME: int = 2
 const FOR_ATTACKS: int = 3
 ## Cosa svela la prossima.
-const NEXT: PackedStringArray = ["il suo primo elemento", "chi è e a cosa è debole", "i suoi attacchi"]
+const NEXT: PackedStringArray = ["il suo primo elemento", "chi è e a cosa è debole", "la sua regola e i suoi attacchi"]
 const PORTRAIT_SIDE: int = 256
 
 
@@ -32,6 +32,9 @@ class Sight:
 	var weak_to: Array[TypeData] = []
 	var attacks: PackedStringArray = PackedStringArray()
 	var special: String = ""
+	## Il nome e la frase della sua regola nel duello ("" = non si sa, o non ne ha).
+	var rule: String = ""
+	var rule_text: String = ""
 	var notches: int = 0
 	## Cosa svela la prossima roccaforte ("" = niente più).
 	var next: String = ""
@@ -93,6 +96,9 @@ func sight() -> Sight:
 			var hits: int = attack.hit_delays.size()
 			found.attacks.append(attack.display_name if hits <= 1 else "%s (%d colpi)" % [attack.display_name, hits])
 		found.special = boss.special.display_name if boss.special != null else ""
+		if boss.rule != null:
+			found.rule = boss.rule.display_name
+			found.rule_text = boss.rule.text
 	found.notches = notches_for(_most)
 	if known < config.strongholds.size():
 		found.next = NEXT[known] if known < NEXT.size() else _shaken_text(notches_for(known + 1))
@@ -117,7 +123,9 @@ func _line(now: Sight) -> String:
 		FOR_NAME:
 			return "Il boss è %s: %s, debole %s" % [now.display_name, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
 		FOR_ATTACKS:
-			return "Ora conosci gli attacchi del boss (M per la mappa)"
+			if now.rule.is_empty():
+				return "Nessuna regola speciale; ora conosci i suoi attacchi (M per la mappa)"
+			return "La regola del boss: \"%s\" (M per la mappa)" % now.rule
 	return "Il boss avrà %s" % _shaken_text(now.notches)
 
 

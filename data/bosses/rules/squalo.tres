@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BossRuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_rule_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+display_name = "Resta piantato"
+text = "dopo l'attacco speciale, il giro dopo ne fa uno in meno."
+count = 1
+amount = 0.0

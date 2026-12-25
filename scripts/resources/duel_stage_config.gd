@@ -197,6 +197,10 @@ const FRAME_SIDE: float = 1.35
 @export var down_shake: float = 0.35
 ## Il boss che dorme ancora (la vena del sonno, mappa delle zone): quanto dura e quanto si affloscia.
 @export var sleep_seconds: float = 1.4
+## Il boss che resta piantato dopo l'attacco speciale: largo e alto quanto.
+@export var planted_shape: Vector2 = Vector2(1.0, 0.94)
+## E di quanti gradi si piega, con la testa nel terreno.
+@export var planted_bend: float = 24.0
 @export var sleep_shape: Vector2 = Vector2(1.07, 0.86)
 
 @export_group("Coreografie")

@@ -37,6 +37,8 @@ signal exit_requested
 ## NOBODY = resta dov'è.
 enum On { BOSS, TAMER, TARGET, NOBODY }
 
+## La regola del boss, sopra le altre scritte sul boss.
+const RULE_POPUP_OFFSET: Vector2 = Vector2(0.0, -0.13)
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -801,6 +803,32 @@ func on_boss_shaken(notches: int) -> void:
 	_add_popup("GIÀ SCOSSO: Squilibrio +%d" % notches, WEAK_COLOR, _boss_popup + Vector2(0.0, 0.085), 50)
 
 
+## Da collegare al segnale boss_rule_changed del duello: come sta la regola del boss.
+func on_boss_rule_changed(notes: PackedStringArray, element: TypeData) -> void:
+	state.rule_notes = notes
+	state.riddle = element
+	_changed()
+
+
+## Da collegare al segnale boss_rule_worked del duello.
+func on_boss_rule_worked(event: int, text: String, element: TypeData) -> void:
+	if event == DuelBossRule.Event.SWEEPS:
+		state.sweeping = true
+		_changed()
+	if text.is_empty():
+		return
+	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK]
+	_add_popup(text, _element_color(element) if element != null else WHITE, _boss_popup + RULE_POPUP_OFFSET, 64 if loud else 42)
+
+
+## Da collegare al segnale fighter_swept del duello: il colpo che prende tutti. I numeri
+## stanno sulle caselle, perché la camera guarda il bersaglio.
+func on_fighter_swept(fighter: int, damage: int) -> void:
+	var cell: Rect2 = cell_rects()[fighter]
+	var at: Vector2 = Vector2(cell.get_center().x, cell.position.y - 18.0) / size
+	_add_popup("-%d" % damage if damage > 0 else "PARATO", TAKEN_COLOR if damage > 0 else SHIELD_COLOR, at, 42, On.NOBODY)
+
+
 ## Da collegare al segnale boss_slept del duello: la vena del sonno era spezzata.
 func on_boss_slept() -> void:
 	state.sleepy = false
@@ -813,6 +841,7 @@ func on_boss_slept() -> void:
 ## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =
 ## il domatore) è il bersaglio dell'attacco che parte.
 func on_boss_target_changed(fighter: int) -> void:
+	state.sweeping = false
 	state.target = fighter
 	state.in_scene = false
 	_cinema = false

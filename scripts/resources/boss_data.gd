@@ -35,6 +35,8 @@ extends Resource
 ## L'attacco speciale, sempre sul domatore, che si vede arrivare un turno prima
 ## (docs/PIANO_INTERVENTI.md, sezione 3). Vuoto = non ne ha.
 @export var special: BossAttackData
+## La sua regola (docs/PIANO_BOSS_SORTEGGIO.md, sezione 2). Vuoto = non ne ha.
+@export var rule: BossRuleData
 
 
 ## Il disegno della mossa della linea nella tana.

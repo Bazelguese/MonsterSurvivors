@@ -188,6 +188,8 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	wait.title = "Non ancora"
 	wait.add_row("Vita", "", str(roundi(config.boss.max_hp * config.boss_life.y * _heart)))
 	wait.add_row("Forza dei colpi", "", "%d%%" % roundi(config.boss_damage.y * 100.0))
+	if not _sight.rule.is_empty():
+		enter.add_row("Regola", "", _sight.rule)
 	wait.sentence = "La squadra può ancora crescere, ma dalle %d:%02d cresce anche lui." % [int(config.boss_grows.x) / 60, int(config.boss_grows.x) % 60]
 	_sentences = PackedStringArray(["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.", "La tana resta aperta: torna quando vuoi."])
 	_add(0, ZonesLair.COLOR, enter)

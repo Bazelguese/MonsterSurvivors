@@ -6,7 +6,7 @@ extends Node3D
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
 ## --only=read|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit --shot=<file>
+## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -546,6 +546,14 @@ func _take_shot(moment: String, file: String) -> void:
 			_press(&"pick_2")
 			await _duel.hit_launched
 			await _settle(10)
+		"sweep", "swept":
+			# Il Lombrico carico: la scelta, e il colpo che prende tutti.
+			_duel._rule.charge = 3
+			await _to_help()
+			await _settle(60)
+			if moment == "swept":
+				_press(&"pick_1")
+				await _duel.fighter_swept
 	RenderingServer.render_loop_enabled = true
 	await _settle(3)
 	await RenderingServer.frame_post_draw
