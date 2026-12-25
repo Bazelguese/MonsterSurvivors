@@ -51,7 +51,7 @@ A. LE SAGOME
    Costo: un piccolo difetto in un caso preciso. Se lo vedi, dimmi se ti dà fastidio.  [TUA]
 
    Da sapere: nella vista normale poche rocce sono alte abbastanza da coprire una figura. Le sagome le vedrai
-   soprattutto nel Focus e nella raffica, o stando proprio dietro la parete e i massi più alti.
+   soprattutto nel Focus e nella raffica, o stando proprio dietro la parete e la punta dei massi alti; dietro il masso in basso, verso il guado, quasi mai.
    Le creature evocate e i nemici non hanno sagoma: le prime per tua scelta, i secondi arrivano con K4.
 
 
@@ -111,7 +111,9 @@ D. SCELTE TECNICHE INTERNE
     cui si alza da sola mentre qualcuno sta davanti alla pietra.
 
 16. Quanto costa la telecamera: niente che si senta. In una partita automatica, con tutto ciò che gira insieme a lei,
-    0,14 millesimi di secondo a fotogramma invece di 0,13 (un fotogramma a 60 fps ne dura 16,7).
+    0,14 millesimi di secondo a fotogramma invece di 0,13 (un fotogramma a 60 fps ne dura 16,7). In quelle partite la
+    telecamera non si è mai dovuta alzare. Il solo conto della telecamera, girando da vicino accanto alla parete,
+    costa quanto in campo aperto: circa 14 milionesimi di secondo.
 
 
 E. ANCORA APERTO DA K3a
@@ -130,20 +132,23 @@ E. ANCORA APERTO DA K3a
 
 1. Apri il progetto in Godot e premi **F5**.
 2. Nella schermata della squadra premi **N** ("Prova la partita nel canyon"). Si riapre una schermata uguale: è quella del canyon.
-3. Scegli la classe e i mostri e premi **Invio**.
-4. Dove andare: il masso più comodo è in basso, a circa 6 secondi dalla partenza (**S** e un po' di **D**). La parete bassa è oltre il torrente, in alto a destra: si passa dal guado seguendo la riva verso il basso.
+3. Per ritrovare quello che scrivo qui sotto premi **X** (classe Stratega), poi **1**, **2**, **3** (Scintillo il furetto, Gocciolo la medusa, Ciottolo la talpa) e **Invio**. Gocciolo ti sta quasi sempre attaccato, a destra: è quello comodo da nascondere.
+4. **Dove andare: il masso alto in alto a sinistra.** Senza toccare il mouse tieni premuti **W** e **A** insieme per circa 9 secondi. Dopo 7 lo vedi in alto a sinistra: una punta alta con pietre più basse a destra, e il torrente oltre, a destra. Gli passi accanto e finisci appena sopra di lui. Poi, a colpetti di **A** e **S**, mettiti proprio sopra la punta alta, contro la pietra. Se ti sposti troppo in là scivoli via: torna su con **W** e riprova.
+   Il masso in basso, verso il guado, non va bene: è il più basso di tutti e non ti copre.
+
+Tutto quello che c'è in questa tabella l'ho fatto coi tasti e col mouse in una partita vera, e l'ho guardato in foto.
 
 | Cosa fare | Cosa dovresti vedere |
 |---|---|
-| Senza girare la telecamera, cammina verso il masso in basso finché ti fermi contro la pietra | Il pezzo di te coperto dalla roccia si vede come una sagoma chiara, il resto è normale |
-| Gira attorno al masso, o gira la telecamera col mouse | La sagoma segue il bordo della pietra; quando niente ti copre sparisce |
-| Fai passare i mostri dietro la parete bassa | Lo stesso per loro |
-| Guarda i nemici davanti alla roccia mentre un tuo mostro è dietro | Sui nemici non deve comparire niente di chiaro |
-| Con un mostro dietro la roccia apri il Focus (**Spazio**) e scegli lui | Da vicino la sua forma chiara si vede sulla pietra |
-| Dagli una mossa, conferma col clic, chiudi con **Spazio** | Nel primo piano la telecamera non entra nella pietra: se serve si alza e guarda più dall'alto, col mostro al centro |
-| Fai lo stesso con la telecamera dalla parte della roccia e il mostro libero davanti | La pietra non copre lo schermo |
-| Appena finita la raffica dai un colpo di mouse in su, e un'altra volta in giù | La telecamera non scende e non sale più del solito |
-| Appena finita la raffica riapri subito il Focus | Dopo un attimo la telecamera va sul mostro scelto |
+| Fermo dietro la punta alta | La testa e il busto restano bianchi; il pezzo di sotto, coperto dalla pietra, è una sagoma grigio chiaro tagliata sul bordo della roccia |
+| Muovi il mouse in su: la telecamera si abbassa | La pietra ti copre di più, e la sagoma ti arriva fino a metà del corpo o più |
+| Muovi il mouse un poco a destra | Anche Gocciolo finisce dietro la pietra: di lui resta quasi solo la forma chiara, con la punta dei capelli azzurra |
+| Resta lì e aspetta i nemici, o premi **F2** per farne arrivare 100 | Quelli davanti alla roccia restano viola come sempre; di chiaro ci siete solo tu e Gocciolo, sulla pietra |
+| Con Gocciolo dietro la pietra apri il Focus (**Spazio**) e premi **2** per scegliere lui | Da più vicino, nel buio: la tua sagoma azzurrina sulla roccia, e la sua, intera o a metà. Se si vede tutto a colori, esci con **Spazio**, gira ancora un poco a destra e riprova |
+| Sempre nel Focus: **Q** (Transfix, la sua prima mossa), punta col mouse, clic, poi **Spazio** | Nel primo piano la pietra riempie mezzo schermo e Gocciolo è una forma piatta chiara sulla roccia; tu, accanto, lo stesso. È il punto 3 |
+| Rimetti la telecamera com'era all'inizio (il torrente in alto a destra), vai in su con **W** per meno di mezzo secondo, così che tu e Gocciolo siate liberi e la pietra resti sotto di voi. Aspetta che Transfix sia di nuovo pronta, poi di nuovo **Spazio**, **2**, **Q**, clic, **Spazio** | Adesso la telecamera sta sopra la pietra: si alza un poco, e Gocciolo si vede intero, a colori. Della roccia resta al più un pezzo in basso |
+| Appena la raffica finisce e la telecamera torna indietro, dai un colpo di mouse in su | La telecamera va dritta alla vista bassa, senza tuffarsi sotto. Vale anche in giù (questo l'ho misurato coi controlli, non fotografato): non sale più del solito |
+| Fai un'altra raffica e, appena finisce, riapri subito il Focus (**Spazio**, poi **2**) | Per un attimo resta sull'ultimo colpo, poi va su Gocciolo |
 
 **Le tre misure (punto 1).** Ti chiedo gli fps, che si leggono con **F1**.
 
@@ -151,8 +156,8 @@ E. ANCORA APERTO DA K3a
 2. Nella partita del canyon premi **F2** tre volte: ogni volta arrivano 100 nemici.
 3. Scrivimi tre numeri:
    - **a)** in mezzo al campo, senza rocce davanti a nessuno;
-   - **b)** fermo dietro il masso o la parete, con te o un mostro coperto, vista normale;
-   - **c)** nel Focus, scelto un mostro che sta dietro la roccia.
+   - **b)** fermo dietro la punta del masso alto, col mouse in su, tu e Gocciolo coperti, vista normale;
+   - **c)** da lì nel Focus (**Spazio**, **2**), con Gocciolo dietro la pietra.
 
 Se b e c sono vicini ad a, le sagome vanno bene così.
 
