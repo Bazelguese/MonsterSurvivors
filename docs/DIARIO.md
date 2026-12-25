@@ -4723,4 +4723,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - L'All-Out si lancia anche a metà giro, e dopo si continua a scegliere.
 - Misure (Rampasso, 40 duelli scegliendo bene, prima → dopo): 2 mostri 88% in 8,1 giri → 95% in 8,1; 3 mostri 100% in 6,5 → 100% in 6,4; 4 mostri 100% in 4,8 → 100% in 5,9. Numeri del boss non toccati: l'equilibrio è S3, contro tutti e quattro i boss.
 - **Da sapere:** "Tutti insieme" dello Stratega per ora non c'è, perché tre mostri e un ordine farebbero 4 azioni: gli restano gli ordini di tutti. Si rifà con le classi (S5).
+- Trovato da una rilettura a parte e corretto: con Invio due volte (o lo stesso numero) si buttava via il giro, perché il cursore partiva su "Passa al boss". Ora, finché un mostro può agire, quella voce va scelta apposta e confermata con Invio.
+- Prove: tutte quelle del duello, quelle di scena anche con Lombrico, Squalo e Sfinge; tana e viaggio della brughiera; due duelli giocati coi tasti.
+- **Trovati per strada, c'erano già prima, non corretti:** con la Sfinge una carta con quattro segni insieme ha le scritte troppo piccole (`test_duel_hud`); con Lombrico e Sfinge, ricominciando con R, resta un bagliore della scena di prima (`test_duel_acts`). Il controllo "i mostri le corrono addosso" del gigante è fallito una volta su tre, poi 0 su 12 sul codice di prima: da tenere d'occhio.
 - Aperto: il giudizio di Davide; poi S2, chi prepara non chiude.
