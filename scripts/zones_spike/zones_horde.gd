@@ -249,7 +249,8 @@ func on_band_moved(band: int, center: Vector2) -> void:
 	_centers[band] = center
 
 
-## Da collegare al segnale band_merged: chi è di una banda passa a un'altra.
+## Da collegare al segnale band_merged: chi è di una banda passa a un'altra. Di quella in cui
+## arrivano l'orda deve già sapere centro e ordine (band_moved, band_ordered).
 func on_band_merged(from: int, to: int) -> void:
 	for i: int in _count:
 		if _band[i] == from:
@@ -258,7 +259,10 @@ func on_band_merged(from: int, to: int) -> void:
 			_hp[i] *= _weaker.get(to, 1.0)
 			if _fleeing.has(from):
 				_calm(i)
-	_attacking.erase(from)
+	# Una banda in marcia finisce qui. Quella di casa di una roccaforte no: ci si nasce e ci si
+	# rientra ancora, e il suo ordine deve restare.
+	if from >= zones.strongholds.size():
+		_attacking.erase(from)
 	_fleeing.erase(from)
 	_at_war.erase(from)
 
