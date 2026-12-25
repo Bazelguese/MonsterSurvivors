@@ -4605,3 +4605,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: gruppi nuovi `gaits` (20) e `road` (17), foto 100-108; rilanciati tutti i gruppi della brughiera, il viaggio fino al duello e la squadra offerta.
 - **Misurato**: attraversando un gruppo di 70 nemici la talpa ne travolge 41, gli altri 24.
 - Aperto: il giudizio di Davide (le otto andature si sentono? il tasso è troppo comodo? la strada verde piace?). Del progetto della strada manca solo la musica che sale con lo slancio. Il boss a sorteggio, e le roccaforti che lo svelano, aspettano almeno tre boss.
+
+## 2026-12-25 — Canyon, K3b: le correzioni dell'ultima revisione
+
+- Davide: "Finisci la revisione". Un revisore ha riletto tutto K3b insieme; qui le correzioni. **Davide non l'ha ancora provato.**
+- **Accanto a una roccia un colpo non fa più saltare la telecamera.** Quando l'ultimo colpo si abbatteva da vicino, in un solo fotogramma saliva fino a 1,5 e si inclinava di 13 gradi. Ora lo scatto in avanti lì è più debole, quanto basta per non salire, e il tremolio va solo di lato: può avvicinare l'occhio alla pietra, mai portarcelo dentro (ne restano almeno 0,23; misurato 0,3). I controlli di prima non lo vedevano perché mettevano chi lancia sempre alla stessa distanza dalla roccia: ora la distanza va da 2 a 7.
+- **F11, solo nella partita nel canyon, spegne e riaccende le sagome.** Senza, le misure degli fps chieste a Davide non dicevano quanto costano: la copia in più della scheda video c'è anche quando nessuno è coperto. Ora le misure sono quattro, la prima con le sagome spente.
+- **La copia ferma della telecamera di prima era rimasta indietro**: le mancava l'allargamento nell'aria pulita, arrivato dalla brughiera, e il confronto non se ne accorgeva. Aggiunto, e il confronto ora lo prova. A K4 la copia si toglie.
+- La tolleranza dello shader che riconosce le punte sottili (`tip_jump`) resta 0,2, con le misure scritte accanto: con 0,15 sparirebbero uno o due pixel in un posto noto, ma le sagome si bucherebbero di più.
+- Corretta la misura del trattino chiaro sull'élite: 19 pixel nella vista normale, 37 nel Focus, 39 da vicino, 72 con la telecamera alzata a mano; può capitare in ogni vista. Corretto anche quanto saliva la telecamera col mouse in giù: 61 gradi misurati, non 62.
+- **Prove**: partita nel canyon 215 controlli, due volte, circa 28 minuti l'una; forno 25 controlli (nuovo: la scossa sta nel margine), 4-5 minuti, sfornata vera identica; telecamera col mouse 94; il Focus riaperto 17; le domande della mappa 51; le sagome da sole 47, con gli stessi pixel di prima; raffica, terreno, partite automatiche e i gruppi della brughiera che muovono la telecamera.
+- **Resta per K4**: dividere in gruppi i controlli delle sagome, togliere la copia ferma, decidere per l'orda fra il segno (stencil) e la profondità, e il trattino dell'élite. Per la mappa grande: su pareti inclinate di 40-60 gradi il modo in cui lo shader riconosce gli sprite va rifatto.
+- **Aperto**: il giudizio di Davide giocando e i suoi quattro numeri (`docs/superpowers/plans/2026-12-24-canyon-k3b-scelte-di-claude.md`, "Le quattro misure").
