@@ -1,6 +1,6 @@
 # Quattro boss, uno per partita
 
-*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude e **aspetta il suo ok**.*
+*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1 è fatto** (2026-12-25) e aspetta che lui guardi i tre boss; S2 e S3 no.*
 
 **Già deciso da Davide:** il boss si sorteggia a ogni partita (2026-12-22), e ogni roccaforte liberata lo svela un po' (`PIANO_ZONE.md`, approvato).
 
@@ -24,7 +24,7 @@ Stessi conti e stesso duello. Cambiano gli attacchi, il gigante nella tana e **u
 | **La sua regola** | **Si carica.** Ogni giro prende una scarica nel vetro; alla terza il suo attacco prende tutta la squadra. Metterlo a terra lo scarica. | **Resta piantato.** Dopo l'attacco speciale la testa a incudine resta nel terreno: il giro dopo fa un attacco in meno. | **L'enigma.** A inizio giro mostra un elemento della tua squadra: se la prima mossa è di quell'elemento, prende un colpo di Squilibrio in più. |
 | **Cosa ti chiede** | Farlo cadere in fretta | Reggere il colpo grosso, poi approfittarne | Cambiare chi comincia |
 | **Attacchi** | Frustata, Scosse a raffica (3 colpi), Crollo, Morso di pietra | Testata, Getti incrociati (2 colpi), Pinnata, Maglio | Artigliata, Raffica di sabbia (3 colpi), Colpo d'ala, Sguardo di pietra |
-| **Attacco speciale** | Fulmine fossile | Picchiata a incudine | Tempesta del deserto |
+| **Attacco speciale** | Fulmine fossile | Picchiata d'acciaio | Tempesta del deserto |
 | **Nella tana** | Sbuca da sotto; resta giù la testa. Mossa: Skybolt | Piomba dall'alto; resta giù l'incudine. Mossa: Rogue Wave | Salta e atterra; resta giù la zampa. Mossa: Dust Devil |
 
 Rampasso resta com'è, senza regola: è il più semplice.

@@ -74,6 +74,15 @@ func _check_tab(names: Dictionary[String, bool]) -> void:
 		RenderingServer.render_loop_enabled = false
 		for n: int in FRAMES if not _shots.is_empty() else 10:
 			await get_tree().process_frame
+		if not _shots.is_empty():
+			# Salta l'entrata: nella foto c'è la scelta, con tutta la schermata.
+			for down: bool in [true, false]:
+				var skip: InputEventAction = InputEventAction.new()
+				skip.action = &"focus_accept"
+				skip.pressed = down
+				Input.parse_input_event(skip)
+			for n: int in FRAMES:
+				await get_tree().process_frame
 		var boss: BossData = get_tree().current_scene.get("_boss")
 		seen.append(boss.display_name)
 		if not _shots.is_empty():

@@ -4598,3 +4598,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato, vero anche per chi gioca:** col premio Evoluzione, se in campo erano già tutti all'ultimo stadio e chi poteva crescere era in riserva, si apriva una schermata dove non si poteva scegliere nessuno (se ne usciva solo con Esc). Ora non si apre: dice "In campo sono già tutti all'ultimo stadio" e il premio resta acceso. Due partite automatiche si erano fermate proprio prima di prendere quel premio: la causa è dedotta dal registro e dal codice, e la prova nuova la riproduce (`--only=prize`, ora 21).
 - **Frecce a terra** (fuggiaschi e attività): viste di taglio davano un errore di disegno e per un attimo sparivano. Ora sono due triangoli.
 - **Boss nuovi:** Davide ne ha scelti tre, Lombrico, Squalo e Sfinge. Progetto in `docs/PIANO_BOSS_SORTEGGIO.md`, da approvare.
+
+## 2026-12-25 — Boss a sorteggio, passo S1: Lombrico, Squalo e Sfinge
+
+- Davide ha approvato `docs/PIANO_BOSS_SORTEGGIO.md` ("Approvo i boss").
+- Fatto: i tre boss come dati, scritti da `tools/boss_data.py` (quattro attacchi, uno speciale, la mossa della linea, come si muovono nella tana). Lo Squalo sta sospeso, ed è stato raddrizzato perché era disegnato in picchiata (`art/bosses/`); la testa a martello ha un bordo di luce suo, nella sagoma non si leggeva.
+- Si provano dal duello di prova (tasto B): **Tab cambia boss**.
+- Gli attacchi normali dei boss nuovi hanno un disegno addosso a chi li prende: gli stessi delle mosse, visti allo specchio e in scala col mostro.
+- Nella tana non hanno la zampa a parte: vanno loro sul bersaglio. Il Lombrico scava e sbuca lì sotto, lo Squalo piomba, la Sfinge salta; resta piantata la testa, l'incudine o la zampa, e la riga lo dice. Le regole del gigante non cambiano. Nella partita si vedranno col passo S2.
+- Trovato e corretto: l'occhio "nel mirino" non si aggiornava dopo l'ultima azione del turno, quindi ogni tanto il boss attaccava un altro mostro. Capitava anche con Rampasso.
+- Equilibrio, solo indicativo (40 duelli a caso, 3 mostri, interventi a caso): vinti Rampasso 83%, Lombrico 75%, Squalo 78%, Sfinge 65%, in 6-7 giri. Si rimisura al passo S3, con le regole di ognuno.
+- Prove: `test_bosses.tscn` (82), e tutte quelle del duello e del gigante anche con `--boss=<nome>`.
+- Aperto: il giudizio di Davide sui tre boss, poi S2 (sorteggio e roccaforti che lo svelano).
