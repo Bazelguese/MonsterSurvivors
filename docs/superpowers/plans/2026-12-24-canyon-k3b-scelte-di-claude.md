@@ -43,9 +43,12 @@ A. LE SAGOME
    contano solo terreno e rocce. Sono cose basse (0,4 al massimo).
    Costo: un buco a forma di cespuglio, raro.  [TUA]
 
-5. Un élite che entra col disegno dentro la pietra prende qualche puntino chiaro (9 pixel su 197760, nel caso
-   misurato). I nemici oggi attraversano le rocce, quindi può capitare spesso finché non c'è K4.
-   Costo: qualche puntino.
+5. Un trattino chiaro sull'élite. Se un élite è schiacciato contro una roccia tanto che il suo disegno ci entra, e
+   dietro quella roccia è nascosto un tuo mostro, sull'élite può comparire una lineetta chiara di pochi pixel, nel
+   punto in cui entra nella pietra. Va e viene col suo respiro. Si vede di più da vicino.
+   Misure provvisorie: 38 pixel in tutto nel posto peggiore trovato, 72 con la telecamera alzata a mano.
+   Sparisce con K4, quando i nemici si fermeranno alle rocce.
+   Costo: un piccolo difetto in un caso preciso. Se lo vedi, dimmi se ti dà fastidio.  [TUA]
 
    Da sapere: nella vista normale poche rocce sono alte abbastanza da coprire una figura. Le sagome le vedrai
    soprattutto nel Focus e nella raffica, o stando proprio dietro la parete e i massi più alti.
@@ -67,8 +70,9 @@ B. LA TELECAMERA NEL CANYON
 C. LA TELECAMERA SU TUTTE LE MAPPE (anche colline e brughiera)
 
 8. Il mouse mentre la telecamera torna da una raffica o dal Focus. Prima un colpo di mouse la portava per un attimo
-   troppo in basso (fino a 23 gradi, tornando dal Focus) o troppo in alto (fino a 62, tornando dalla raffica). Ora si ferma alla vista a cui sta tornando,
-   che va da 35 a 50. Il verso in basso l'avevi deciso subito; per quello in alto hai detto "Togli anche quello".
+   troppo in basso (fino a 23 gradi, tornando dal Focus) o troppo in alto (fino a 62, tornando dalla raffica).
+   Ora si ferma alla vista a cui sta tornando, che va da 35 a 50. Il verso in basso l'avevi deciso subito; per quello
+   in alto hai detto "Togli anche quello".
    A telecamera ferma il mouse risponde come prima.
    Costo: durante il ritorno, se muovi il mouse nel verso che lei ha già finito, per un attimo non fa niente.  [TUA]
 
@@ -102,8 +106,8 @@ D. SCELTE TECNICHE INTERNE
     con una copia della telecamera vecchia, fotogramma per fotogramma. Costo: chi la cambia apposta deve
     cambiare anche la copia.
 
-15. I controlli automatici del canyon sono lunghi: circa @@CANMIN@@ minuti. Quelli delle sagome vanno divisi in gruppi
-    prima di K4. In tre di quei controlli la telecamera è alzata a mano, perché nel canyon non ho trovato un posto in
+15. I controlli automatici del canyon sono lunghi: circa 25-30 minuti, su un limite di 40. Quelli delle sagome vanno
+    divisi in gruppi prima di K4. In alcuni di quei controlli la telecamera è alzata a mano, perché nel canyon non ho trovato un posto in
     cui si alza da sola mentre qualcuno sta davanti alla pietra.
 
 16. Quanto costa la telecamera: niente che si senta. In una partita automatica, con tutto ciò che gira insieme a lei,
