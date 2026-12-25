@@ -54,7 +54,7 @@ Oggi nel duello agiscono tutti, sempre, e scegliere la classe cambia poco. Vogli
 
 **Da decidere con Davide: le tacche dei mostri.** Una chiusura spende ancora le tacche (ardore, carica, battito, rovi, fame) e gli stati che contava prima, ma non ci guadagna più danno, nemmeno quando non è aperta. Con 5 tacche e nessuno che prepara, prima e dopo S2: Flèche 124 e 52, Heartpiercer 90 e 40, Unfurl 75 e 26, Fault Line 64 e 24. Con la talpa caricarsi e poi usare Fault Line è proprio un errore: l'attacco base farebbe quasi lo stesso, gratis. Così era scritto nel progetto; si vede solo giocando.
 
-**Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre il 64% delle chiusure (83% con 3 mostri, 90% con 4) e circa un duello su cinque finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
+**Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre circa metà delle chiusure (51%; 85% con 3 mostri, 93% con 4) e un duello su quattro finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
 
 ## 3. Le tre classi
 
