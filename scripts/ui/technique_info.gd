@@ -323,6 +323,9 @@ static func duel_line(technique: TechniqueData) -> String:
 	if data == null or data.text.is_empty():
 		return ""
 	var line: String = "%s: %s" % [DUEL_PREFIX, data.text]
+	# Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2).
+	if DUEL_CONFIG.preparations and data.opening != null:
+		line = "%s · %s" % [line.trim_suffix("."), ("chiude se un compagno lo lascia %s" if data.closes_with_companion() else "lo lascia %s") % data.opening.display_name]
 	# Come aiuta quando è il boss ad attaccare (docs/PIANO_INTERVENTI.md).
 	if DUEL_CONFIG.interventions and data.intervention != null:
 		line = "%s · se attacca il boss: %s" % [line.trim_suffix("."), data.intervention.style_name().to_lower()]

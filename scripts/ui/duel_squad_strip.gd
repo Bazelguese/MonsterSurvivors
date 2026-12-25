@@ -136,7 +136,11 @@ func _paint_monster(i: int) -> void:
 		tags.append(["scudo", SHIELD])
 	if state.dug.get(i, false):
 		tags.append(["sotto terra", Color(0.85, 0.66, 0.36)])
-	if acted:
+	# Chi ha preparato lo dice al posto di "ha agito".
+	var opening: DuelOpeningData = state.prepared_by(i)
+	if opening != null and state.side == DuelSystem.Side.PLAYER:
+		tags.append([opening.done_text, opening.color])
+	elif acted:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
 	_add_help_tags(tags, i + 1)
 	_tags(at, tags)

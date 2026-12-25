@@ -97,6 +97,12 @@ var actions_total: int = 0
 ## Cosa dà l'ordine attivo a ogni voce ("" = niente).
 var boosts: PackedStringArray = PackedStringArray()
 
+# --- Preparazioni (docs/PIANO_CLASSI.md, sezione 2) ---
+## Lo stato comune che ogni voce lascia, o che vuole (null = nessuno).
+var openings: Array[DuelOpeningData] = []
+## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
+var prepared: Array[DuelOpeningData] = []
+
 # --- Il domatore e la squadra ---
 var tamer_hp: int = 0
 var tamer_max_hp: int = 1
@@ -533,7 +539,24 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 func role_text(row: int) -> String:
 	if targeting or helping or ordering or row >= roles.size() or roles[row] < 0 or roles[row] >= ROLE_NAMES.size():
 		return ""
-	return ROLE_NAMES[roles[row]]
+	var role: String = ROLE_NAMES[roles[row]]
+	if row >= openings.size() or openings[row] == null:
+		return role
+	return ("%s se è %s" if roles[row] == DuelMoveData.Role.CLOSE else "%s: %s") % [role, openings[row].display_name]
+
+
+## Come il mostro index ha lasciato il boss in questo round (null = non ha preparato).
+func prepared_by(index: int) -> DuelOpeningData:
+	return prepared[index] if index >= 0 and index < prepared.size() else null
+
+
+## Gli stati comuni in cui è il boss adesso, una volta ognuno.
+func boss_openings() -> Array[DuelOpeningData]:
+	var out: Array[DuelOpeningData] = []
+	for opening: DuelOpeningData in prepared:
+		if opening != null and not out.has(opening):
+			out.append(opening)
+	return out
 
 
 ## Le tacche del mostro: [nome, tacche, massimo] (vuoto se non ne ha).

@@ -48,6 +48,10 @@ Oggi nel duello agiscono tutti, sempre, e scegliere la classe cambia poco. Vogli
 - "Metà" vuol dire metà dei numeri: danno tolto, danno fatto, cura, scudo. Gli effetti che ci sono o non ci sono (non può andare KO, un colpo perso, uno stato) restano interi **[Proposta]**.
 - L'All-Out non conta come azione dei mostri: non toglie la guardia **[Proposta]**.
 
+**Com'è costruito S2 (2026-12-25).** I tre stati sono **spiazzato**, **distratto** e **logorato** (file in `data/duel_openings/`). Chi lascia e chi vuole cosa sta in `tools/duel_openings.py`, che scrive il campo `opening` delle mosse e misura quanto si aiutano le squadre. Con quattro mosse a caso allo stadio 3, una coppia che si apre c'è nel 94% delle squadre da 2, nel 99% da 3 e nel 100% da 4; allo stadio 1 nel 76%, 96% e 99%. Unfurl e Blow a Fuse, che vivevano solo delle loro tacche, partono da 26 di danno invece di 10 e 12 **[Proposta]**.
+
+**Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre il 64% delle chiusure (83% con 3 mostri, 90% con 4) e circa un duello su cinque finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
+
 ## 3. Le tre classi
 
 La classe decide **fra quanti mostri si dividono le tre azioni**, e in cosa la squadra è più brava. Nell'orda è lo stesso conto: la raffica del Focus ha tre posti.
@@ -135,7 +139,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 | Passo | Cosa si fa | Cosa si vede |
 | --- | --- | --- |
 | **S1** (fatto il 2026-12-25) | Le tre azioni: ordini che costano, All-Out gratis, chiudere il round quando si vuole | I tre segni si spengono; con 4 mostri uno resta fuori |
-| **S2** | Chi prepara non chiude | Si accende "CHIUDE!" solo dopo un compagno |
+| **S2** (fatto il 2026-12-25) | Chi prepara non chiude | Si accende "CHIUDE!" solo dopo un compagno |
 | **S3** | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
 | **S4** | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
 | **S5** | Le classi nel duello | Tre duelli diversi |

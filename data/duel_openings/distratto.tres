@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "distratto"
+done_text = "l'ha distratto"
 color = Color(0.66, 0.78, 1, 1)

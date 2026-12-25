@@ -17,6 +17,7 @@ extends Control
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --setup=<file.tres> (una squadra vera, salvata da test_zones_autoplay con --save-setup;
 ## --life=X le dà un boss con X volte la vita),
+## --combo=X (quanto il bot cerca di aprire le chiusure dei compagni, di norma 130),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
 ## quasi pieni (almeno nove decimi della vita).
@@ -55,6 +56,14 @@ var _best_matchup: int = 0
 var _elements: Array[TypeData] = []
 var _roles: PackedInt32Array = []
 var _closes: PackedByteArray = []
+## Le chiusure giocate, quante aperte da un compagno, e i duelli senza.
+var _closings: int = 0
+var _opened_closings: int = 0
+var _opened_now: int = 0
+var _never_opened: int = 0
+## Quanto il bot tiene a preparare per un compagno (--combo=X: 20 = come una
+## preparazione qualunque; di più = cerca sempre la combinazione).
+var _combo_worth: float = 130.0
 var _targets: PackedByteArray = []
 var _hp: int = 0
 var _action_hp: int = 0
@@ -134,6 +143,8 @@ func _ready() -> void:
 			_life = arg.trim_prefix("--life=").to_float()
 		elif arg.begins_with("--notches="):
 			_notches = int(arg.trim_prefix("--notches="))
+		elif arg.begins_with("--combo="):
+			_combo_worth = arg.trim_prefix("--combo=").to_float()
 		elif arg == "--no-orders":
 			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--only-order="):
@@ -165,6 +176,7 @@ func _ready() -> void:
 	_print_helps()
 	print("Ordini dati: %s" % str(_orders_of))
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
+	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
@@ -257,8 +269,13 @@ func _play(way: int) -> bool:
 		_knocked_out += 1
 		_felled_at_once += int(fighter < _life_before.size() and _life_before[fighter] >= 0.9))
 	_duel.choice_boosts_offered.connect(func(texts: PackedStringArray) -> void: _boosts = texts.duplicate())
-	_duel.action_confirmed.connect(func(_f: int, choice: int, _e: TypeData, _h: bool) -> void:
+	_duel.action_confirmed.connect(func(who: int, choice: int, _e: TypeData, _h: bool) -> void:
 		_actions += 1
+		var data: DuelMoveData = _duel._version(_duel._setup.fighters[who], choice)
+		if data != null and data.closes_with_companion():
+			_closings += 1
+			_opened_closings += int(_duel._moves.is_opened(who, data))
+			_opened_now += int(_duel._moves.is_opened(who, data))
 		_bases += 1 if choice == 0 else 0
 		if choice < _boosts.size() and not _boosts[choice].is_empty():
 			_paid += 1)
@@ -267,6 +284,7 @@ func _play(way: int) -> bool:
 		if choice > 0 and choice <= moves.size():
 			var title: String = moves[choice - 1].display_name
 			_best_of[title] = maxi(_best_of.get(title, 0) as int, damage))
+	_opened_now = 0
 	_duel.start(_squad())
 	var guard: int = 0
 	while not _duel.is_over() and _duel._round <= MAX_ROUNDS:
@@ -285,6 +303,7 @@ func _play(way: int) -> bool:
 				_duel.on_support_target_chosen(_target())
 			_:
 				_tick()
+	_never_opened += int(_opened_now == 0)
 	return _duel._boss_hp <= 0
 
 
@@ -515,9 +534,10 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				if _closes[choice] == 1:
 					score += 60.0
 				elif _roles[choice] == DuelMoveData.Role.PREPARE:
-					score += 35.0
+					score += _worth_of_preparing(choice, budget)
 				elif _roles[choice] == DuelMoveData.Role.CLOSE:
-					score -= 15.0
+					# Prima si guarda se un compagno può ancora aprirla.
+					score -= 45.0 if _can_be_opened(choice) else 15.0
 				# L'enigma della Sfinge: la carta giusta lo dice.
 				if not _duel._rule.boost_text(_elements[choice]).is_empty():
 					score += 40.0
@@ -527,6 +547,34 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				_best_matchup = _matchups[choice]
 		_next_monster()
 	return out
+
+
+# Chi prepara vale di più se apre la chiusura di un compagno che la può pagare.
+func _worth_of_preparing(choice: int, budget: float) -> float:
+	if not CONFIG.preparations:
+		return 35.0
+	var move: DuelMoveData = _duel._version(_duel._setup.fighters[_fighter], choice)
+	for i: int in _count:
+		var fighter: DuelFighter = _duel._setup.fighters[i]
+		for k: int in range(1, fighter.moves.size() + 1):
+			if _duel._moves.opens(_fighter, move).has(fighter.moves[k - 1].display_name) and _duel._choice_cost(fighter, k) <= budget - _costs[choice]:
+				return _combo_worth
+	return 20.0
+
+
+# Vero se un compagno che deve ancora agire potrebbe aprire questa chiusura.
+func _can_be_opened(choice: int) -> bool:
+	if not CONFIG.preparations or not _duel.has_actions(2):
+		return false
+	var wanted: DuelMoveData = _duel._version(_duel._setup.fighters[_fighter], choice)
+	for i: int in _count:
+		if i == _fighter or not _duel._can_act(i):
+			continue
+		for k: int in range(1, _duel._setup.fighters[i].moves.size() + 1):
+			var data: DuelMoveData = _duel._version(_duel._setup.fighters[i], k)
+			if data != null and data.role == DuelMoveData.Role.PREPARE and data.opening == wanted.opening and not _duel.is_resting(i, k):
+				return true
+	return false
 
 
 # Il prossimo mostro che deve agire, saltando il domatore.

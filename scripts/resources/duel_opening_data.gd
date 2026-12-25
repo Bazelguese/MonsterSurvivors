@@ -7,4 +7,6 @@ extends Resource
 
 ## Com'è il boss: "lo lascia spiazzato".
 @export var display_name: String = ""
+## Nella casella di chi l'ha fatto: "l'ha spiazzato".
+@export var done_text: String = ""
 @export var color: Color = Color.WHITE

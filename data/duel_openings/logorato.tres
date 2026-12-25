@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "logorato"
+done_text = "l'ha logorato"
 color = Color(0.95, 0.52, 0.66, 1)

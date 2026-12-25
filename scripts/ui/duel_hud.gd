@@ -470,6 +470,17 @@ func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 	_paid = ""
 
 
+## Da collegare al segnale choice_openings_offered del duello.
+func on_choice_openings_offered(openings: Array[DuelOpeningData]) -> void:
+	state.openings = openings
+
+
+## Da collegare al segnale preparations_changed del duello.
+func on_preparations_changed(openings: Array[DuelOpeningData]) -> void:
+	state.prepared = openings
+	_changed()
+
+
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
 
 ## Da collegare al segnale interventions_offered del duello: il ventaglio è

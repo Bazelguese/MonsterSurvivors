@@ -61,6 +61,7 @@ var _orders: PackedStringArray = PackedStringArray()
 ## Ruoli e righe accese dell'ultima offerta, chi può agire, chi è già stato guardato.
 var _roles: PackedInt32Array = PackedInt32Array()
 var _closes: PackedByteArray = PackedByteArray()
+var _notes: PackedStringArray = PackedStringArray()
 var _can_act: int = 0
 ## Le azioni che restano nel round, su quante (0 = non si contano).
 var _actions_left: int = 0
@@ -225,8 +226,9 @@ func _go_near() -> void:
 		_tap(KEY_ENTER)
 
 
-func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
+func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, notes: PackedStringArray) -> void:
 	_offers += 1
+	_notes = notes
 	_names = names
 	_matchups = matchups
 	_affordable = affordable
@@ -275,6 +277,9 @@ func _choose() -> void:
 		if _affordable[j] != 1:
 			continue
 		var score: int = 10 * (_matchups[j] if j < _matchups.size() else 0) - (_roles[j] if j < _roles.size() else 0)
+		# Chi apre la chiusura di un compagno lo dice sulla carta.
+		if j < _notes.size() and _notes[j].contains("apre "):
+			score += 15
 		if score > best_score:
 			best_score = score
 			best = j

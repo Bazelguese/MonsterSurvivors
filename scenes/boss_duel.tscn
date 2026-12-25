@@ -288,3 +288,5 @@ music_on_start = false
 [connection signal="choice_boosts_offered" from="DuelSystem" to="DuelStage" method="on_choice_boosts_offered"]
 [connection signal="order_active_changed" from="DuelSystem" to="Ui/DuelHud" method="on_order_active_changed"]
 [connection signal="choice_boosts_offered" from="DuelSystem" to="Ui/DuelHud" method="on_choice_boosts_offered"]
+[connection signal="choice_openings_offered" from="DuelSystem" to="Ui/DuelHud" method="on_choice_openings_offered"]
+[connection signal="preparations_changed" from="DuelSystem" to="Ui/DuelHud" method="on_preparations_changed"]

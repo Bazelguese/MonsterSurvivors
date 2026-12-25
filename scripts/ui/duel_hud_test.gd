@@ -52,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "moments": _check_moments}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -452,6 +452,72 @@ func _check_targets() -> void:
 	_hud.target_chosen.connect(func(target: int) -> void: chosen.append(target))
 	_press(&"pick_5")
 	_check("su chi: il tasto 5 sceglie il quinto", chosen == [4], str(chosen))
+
+
+# --- Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2) ---
+
+const PREPARING: Array[Array] = [["signatures/maelstrom", "signatures/transfix"], ["signatures/fleche", "fire/blaze_trail"], ["signatures/clamp_down", "metal/bayonet_charge", "metal/railshot"], ["signatures/undermine", "earth/tremor"]]
+
+
+func _with_openings(count: int) -> DuelSetup:
+	var setup: DuelSetup = _squad(count)
+	for i: int in count:
+		var moves: Array[TechniqueData] = []
+		for path: String in PREPARING[i]:
+			moves.append(load("res://data/moves/%s.tres" % path) as TechniqueData)
+		setup.fighters[i].moves = moves
+	setup.focus = 100.0
+	return setup
+
+
+# Il mostro who usa la voce choice, e la scelta torna.
+func _acts(who: int, choice: int) -> void:
+	_duel.on_fighter_picked(who)
+	_duel.on_action_chosen(choice)
+	_wait_offer()
+	await _settle()
+
+
+func _check_preparations() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "preparazioni, %d mostri" % count
+		await _open(_with_openings(count))
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		_reads("%s: cosa lascia" % who, "prepara: spiazzato", "fan")
+		_check("%s: cosa apre" % who, _joined("fan").contains(_flat("apre Flèche")), _joined("fan"))
+		_check_places(who)
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		_reads("%s: cosa vuole" % who, "chiude se è spiazzato", "fan")
+		_check("%s: cosa serve" % who, _joined("fan").contains(_flat("+60% se un compagno lo lascia spiazzato")), _joined("fan"))
+		_check("%s: non è ancora accesa" % who, not _hud.state.is_lit(1))
+		await _acts(0, 1)
+		_reads("%s: chi ha preparato" % who, "l'ha spiazzato", "squad")
+		_reads("%s: com'è il boss" % who, "spiazzato, per questo giro", "chips")
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		_reads("%s: si accende" % who, "CHIUDE!", "fan")
+		_check("%s: e dice perché" % who, _joined("fan").contains(_flat("+60%: è spiazzato")), _joined("fan"))
+		_check_places(who)
+		_all_inside(who)
+		_apart("squad", who)
+		_apart("chips", who)
+		_duel._end_player_turn()
+		await _settle()
+		_check("%s: nel turno del boss è finito tutto" % who, not _seen("l'ha spiazzato") and not _seen("spiazzato, per questo giro"))
+	# Tutti e tre gli stati insieme, con lo stato pieno: niente si copre.
+	await _open(_with_openings(4))
+	_fill_all()
+	_hud.on_preparations_changed([load("res://data/duel_openings/spiazzato.tres"), load("res://data/duel_openings/distratto.tres"), load("res://data/duel_openings/logorato.tres"), null] as Array[DuelOpeningData])
+	await _settle()
+	for text: String in ["spiazzato, per questo giro", "distratto, per questo giro", "logorato, per questo giro"]:
+		_reads("tutto acceso", text, "chips")
+	_all_inside("tutto acceso, con le preparazioni")
+	_apart("chips")
+	_check("i foglietti non coprono gli occhi del boss", not _covers_eyes(_hud.part_rects()["chips"]), str(_hud.part_rects()["chips"]))
+	_orders_on(false)
 
 
 # --- Gli ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, passo O2) ---
@@ -1037,6 +1103,20 @@ func _take_shots(moment: String, file: String) -> void:
 		if moment.begins_with("stuck"):
 			_duel._rule.attack_over(true)
 			await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("prep") or moment.begins_with("open"):
+		# prep3: la carta di chi prepara; open3: quella che un compagno ha aperto.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		await _open(_with_openings(moment.right(1).to_int()))
+		_duel.on_fighter_picked(0)
+		if moment.begins_with("open"):
+			await _acts(0, 1)
+			_duel.on_fighter_picked(1)
+		await _settle(60)
+		await _go_near()
+		await _settle(60)
 		await _save(file)
 		return
 	if moment.begins_with("bolt"):
