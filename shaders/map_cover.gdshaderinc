@@ -21,7 +21,7 @@ uniform float facing_slack = 0.0;
 
 // Fra due pixel vicini, di tanto deve cambiare la distanza dall'occhio perché siano due cose
 // staccate (unità).
-const float TIP_JUMP = 0.35;
+const float TIP_JUMP = 0.2;
 
 // Una quota della tabella, fra 0 e 1.
 float table_point(sampler2D table, ivec2 at) {
