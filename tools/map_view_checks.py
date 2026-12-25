@@ -13,7 +13,9 @@ import numpy as np
 from map_core import (
     eye_floor, height_at, nearest_on_line, of_kind, polygon_depth, rim_rocks, roof, spot_name, stop_line,
 )
-from map_view import CameraChanged, World, eye, game_views, looked_at, screen_rays, turn_name
+from map_view import (
+    CameraChanged, World, eye, game_views, largest_shake, looked_at, screen_rays, turn_name,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -137,6 +139,20 @@ def check_eye(build, recipe):
     return not any(bad.values()) and bool(rocks), (
         f"{missing}{sum(count.values())} prove ({told}), contro terreno e {len(rocks)} rocce del bordo "
         f"(non parete bassa e massi); " + "; ".join(lines))
+
+
+def check_shake(build, recipe):
+    """La scossa di un colpo non porta l'occhio nella roccia. Il gioco tiene l'occhio fermo
+    EYE_MARGIN sopra il pavimento dell'occhio e lascia che il tremolio vada solo di lato
+    (camera_rig.gd, _apply); il pavimento sale al piu' di EYE_FLOOR_FALL per unita', quindi quello
+    che la scossa puo' togliere al margine e' falda per scossa. La scossa muove i due assi insieme
+    (seno su uno, coseno a un'altra velocita' sull'altro): in diagonale vale radice di due."""
+    shake, fall, margin = largest_shake(ROOT), recipe.EYE_FLOOR_FALL, recipe.EYE_MARGIN
+    used = fall * shake * math.sqrt(2.0)
+    return used < margin, (
+        f"falda del pavimento dell'occhio {fall:g} (EYE_FLOOR_FALL) x scossa piu' forte {shake:g} per asse "
+        f"(camera.tres, {shake * math.sqrt(2.0):.3f} in diagonale) = {used:.2f}, deve stare sotto il margine "
+        f"{margin:g} (ground_margin, free_camera.tres): sopra la roccia ne restano almeno {margin - used:.2f}")
 
 
 def check_closed_world(build, recipe):

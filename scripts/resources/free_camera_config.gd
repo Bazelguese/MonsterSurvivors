@@ -22,5 +22,6 @@ extends Resource
 @export var height_follow: float = 0.0
 ## Quanto sta almeno sopra il terreno, e sopra le rocce di una mappa, in unità.
 @export var ground_margin: float = 0.0
-## Quanto in fretta si alza e si abbassa quando passa sopra le rocce di una mappa (al secondo).
+## Quanto in fretta si alza e si abbassa quando passa sopra le rocce di una mappa (al secondo);
+## 0 o meno = subito, senza dolcezza.
 @export var roof_follow: float = 0.0

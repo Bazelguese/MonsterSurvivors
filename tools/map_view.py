@@ -40,7 +40,10 @@ RIG_FORMULAS = (
     "config.windup_distance * (1.0 - config.windup_push * push)",
     # on_technique_launched e _apply: il colpo di camera accorcia la distanza che c'e'
     "_punch = config.finale_punch if finale else config.punch",
-    "CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))",
+    # (tutto, o accanto a una roccia una parte: qui si conta sempre tutto)
+    "var punch: float = _punch",
+    "punch = _fitting_punch()",
+    "CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))",
     # Dove guarda, rispetto a chi inquadra. _target: il Focus guarda un po' alla destra
     # dello schermo, secondo quanto e' larga
     "var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()",
@@ -81,13 +84,14 @@ RIG_FORMULAS = (
     "return [_held((close_view[0] as Vector2).lerp(wide_view[0], share)),",
     "var inside: Vector2 = map_shape.nearest_inside(at)",
     # _eye_at, _least_rise, _follow_rise e _apply: l'occhio sta sempre sopra il pavimento dell'occhio
-    # piu' ground_margin, la salita va con dolcezza ma non e' mai meno di cosi', e da lassu'
-    # guarda lo stesso punto (i controlli "occhio fuori" e "mondo chiuso")
+    # piu' ground_margin (scossa esclusa: quella usa una parte del margine, controllo "scossa"),
+    # la salita va con dolcezza ma non e' mai meno di cosi', e da lassu' guarda lo stesso punto
+    # (i controlli "occhio fuori" e "mondo chiuso")
     "return maxf(map_shape.eye_floor_at(Vector2(eye.x, eye.z)) + free_config.ground_margin - eye.y, 0.0)",
     "return Vector3(at.x, _lift, at.y) + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)",
     "_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance)",
     "_rise = lerpf(_rise, wanted, share)",
-    "_rise = maxf(_rise, _least_rise(global_position))",
+    "_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - punch))))",
     "global_position.y += _rise",
     "_eye_tilt = rad_to_deg(atan2(above.y, Vector2(above.x, above.z).length()))",
     "rotation_degrees = Vector3(-_eye_tilt, _turn, 0.0)",
@@ -154,7 +158,9 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
         views += [swiped, *_passage(views[0], swiped, steps)]
     # Il Focus riaperto subito dopo la raffica: dall'ultimo colpo la camera va dritta sul mostro
     # scelto. Nel Focus lo sguardo e' libero, quindi lungo la strada si conta libero.
-    # Gli altri due passaggi possibili non hanno viste loro. Dalla raffica alla mira (46 gradi):
+    # Altri tre passaggi possibili non hanno viste loro. Dalla vista normale alla mira la camera si
+    # fa piu' inclinata e piu' vicina: provato col mostro a 9 dal domatore, l'occhio resta almeno
+    # 4,66 sopra la roccia, contro 1,5 di margine. Dalla raffica alla mira (46 gradi):
     # alle stesse distanze sta sempre piu' in alto e piu' inclinata del mouse dopo la raffica e
     # dopo la mira, che si guardano gia'. Dalla rincorsa al Focus non si va: se la mossa si perde
     # prima di partire il Focus si riapre dopo focus_reopen_delay (0,9 s), quando la sosta della
@@ -169,24 +175,34 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
     # nei quattro versi: e' dove l'occhio arriva piu' vicino alla roccia, e con le girate si
     # fanno tutte le direzioni. Come sopra, senza e con il mouse alzato di colpo.
     swiped = next(view for view in views if view.name == "mouse dopo la raffica")
-    slant = shot_reach(root) * math.sqrt(0.5)
+    reach, move = shot_reach(root)
+    slant = reach * math.sqrt(0.5)
     for shot in (far, swiped):
         for right, near in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-            views += _passage(views[0], replace(shot, name=f"{shot.name} lontana", aside=shot.aside + slant * right,
+            views += _passage(views[0], replace(shot, name=f"{shot.name} lontana con {move}", aside=shot.aside + slant * right,
                                                 back=shot.back + slant * near), steps)
     return views
 
 
-def shot_reach(root: Path) -> float:
+def largest_shake(root: Path) -> float:
+    """La scossa piu' forte (unita'), lungo ognuno dei due assi del mondo."""
+    return max(read_tres_numbers(root / CAMERA, name)[0] for name in ("shake", "finale_shake", "shake_max"))
+
+
+def shot_reach(root: Path) -> tuple[float, str]:
     """Quanto puo' stare lontano dal domatore il centro di un colpo, al piu': la gittata piu'
     lunga fra tutte le mosse (`attack_range` in data/moves), da un mostro che sta sul perimetro
     della squadra (`perimeter_radius` in data/config/zones_round.tres). Per le linee e' piu' del
-    vero, perche' la camera ne guarda la meta'; le carte del level-up che allungano la gittata non sono
-    contate."""
+    vero, perche' la camera ne guarda la meta'. Dice anche di quale mossa e' e la sua gittata: finisce
+    nel nome delle viste, cosi' se una mossa nuova fa fallire un controllo si legge quale.
+    Le carte del level-up che allungano la gittata non sono contate. Misurato: con la carta "Gittata"
+    presa tre volte si arriva a 31,4, e nelle viste di sbieco qui sopra il margine peggiore scende a
+    1,30 contro 1,5, con nessun occhio dentro la roccia e nessuno sguardo che esce dalla mappa; e nel
+    gioco li' la camera si alza da sola."""
     moves = [path for path in sorted((root / MOVES).rglob("*.tres"))
              if "\nattack_range = " in path.read_text(encoding="utf-8")]
-    return (max(read_tres_numbers(path, "attack_range")[0] for path in moves)
-            + read_tres_numbers(root / ZONES, "perimeter_radius")[0])
+    longest, move = max((read_tres_numbers(path, "attack_range")[0], path.stem) for path in moves)
+    return longest + read_tres_numbers(root / ZONES, "perimeter_radius")[0], f"{move}, gittata {longest:g}"
 
 
 def contour_views(root: Path, aspect: float, steps: int) -> list[View]:
@@ -221,7 +237,7 @@ def _views(root, aspect, steps, swipe, swipe_tilt):
     # Il colpo di camera piu' forte (di quanto si accorcia la distanza, in parti) e la
     # scossa piu' forte.
     punch = max(camera("punch"), camera("finale_punch"))
-    shake = max(camera("shake"), camera("finale_shake"), camera("shake_max"))
+    shake = largest_shake(root)
 
     def framed(name, tilt, distance, shake=0.0, closer=0.0):
         """Mira o raffica; il colpo di camera (`closer`) avvicina senza spostare lo sguardo."""

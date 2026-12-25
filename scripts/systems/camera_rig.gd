@@ -56,6 +56,10 @@ const FIT_STEP: float = 0.25
 ## la camera guarda dietro i suoi piedi per avere il corpo al centro.
 const WINDUP_PAD: float = 1.0
 const WINDUP_LIFT: float = 0.6
+## Accanto a una roccia, quanto dello scatto di un colpo ci sta: si prova una parte per volta
+## (quota della distanza), poi si stringe a metà tante volte.
+const PUNCH_STEP: float = 0.02
+const PUNCH_HALVINGS: int = 6
 
 @export var config: CameraConfig
 ## La telecamera girata dal giocatore; vuoto = la camera di prima, fissa a nord.
@@ -198,7 +202,7 @@ func _process(delta: float) -> void:
 	if terrain != null and free_config != null:
 		_lift = lerpf(_lift, terrain.height_at(_tamer + _offset), 1.0 if cut else 1.0 - exp(-free_config.height_follow * delta))
 	if _stays_above_rocks():
-		_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance), 1.0 if cut else 1.0 - exp(-free_config.roof_follow * delta))
+		_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance), 1.0 if cut or free_config.roof_follow <= 0.0 else 1.0 - exp(-free_config.roof_follow * delta))
 	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
@@ -437,8 +441,8 @@ func mode() -> Mode:
 	return _mode
 
 
-## L'inclinazione vera, dall'occhio al punto guardato: più di quella della vista quando la
-## camera si è alzata sopra una roccia.
+## Per le prove: l'inclinazione vera, dall'occhio al punto guardato, più di quella della vista
+## quando la camera si è alzata sopra una roccia. Chi disegna ascolta tilt_changed.
 func eye_tilt() -> float:
 	return _eye_tilt
 
@@ -666,7 +670,8 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 
 
 # Mira e raffica non guardano oltre la linea su cui ci si ferma (dove la mappa ne ha una).
-# `offset` è rispetto al domatore, e se va già bene torna proprio quello.
+# `offset` è rispetto al domatore, e se va già bene torna proprio quello. Vale solo dove la camera
+# sta sopra le rocce: una mappa col bordo ma senza il pavimento dell'occhio resta com'era, apposta.
 func _held(offset: Vector2) -> Vector2:
 	if not _stays_above_rocks():
 		return offset
@@ -717,6 +722,25 @@ func _follow_rise(eye: Vector3, share: float) -> void:
 		_rise = wanted
 
 
+# Lo scatto del colpo non la fa alzare: ne passa solo la parte che non chiede più salita di
+# quella che c'è già. Si parte da ferma e si va avanti fino al primo punto che non va, così
+# mentre lo scatto si spegne quella parte non salta.
+func _fitting_punch() -> float:
+	var fits: float = 0.0
+	while fits < _punch:
+		var next: float = minf(fits + PUNCH_STEP, _punch)
+		if _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - next))) > _rise:
+			for n: int in PUNCH_HALVINGS:
+				var middle: float = (fits + next) * 0.5
+				if _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - middle))) > _rise:
+					next = middle
+				else:
+					fits = middle
+			return fits
+		fits = next
+	return _punch
+
+
 func _apply() -> void:
 	var look: Vector3 = Vector3(_tamer.x + _offset.x, _lift, _tamer.y + _offset.y)
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
@@ -724,12 +748,18 @@ func _apply() -> void:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
 		var amount: float = _shake * minf(fade, 1.0)
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
-	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
+	var punch: float = _punch
+	if _punch > 0.0 and _stays_above_rocks():
+		_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance)))
+		punch = _fitting_punch()
+	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))
 	# Sopra le rocce si alza e si inclina di più. L'inclinazione vera parte qui sotto, insieme
 	# alla rotazione: chi disegna sprite non deve restare indietro nemmeno di un fotogramma.
 	_eye_tilt = _tilt
 	if _stays_above_rocks():
-		_rise = maxf(_rise, _least_rise(global_position))
+		# Il minimo vale per l'occhio senza la scossa: il tremolio resta di lato e usa una parte
+		# del margine, mai tutto (lo controlla il forno delle mappe, check_shake).
+		_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - punch))))
 		if _rise > 0.0:
 			global_position.y += _rise
 			var above: Vector3 = global_position - look

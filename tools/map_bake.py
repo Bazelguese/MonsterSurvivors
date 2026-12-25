@@ -78,7 +78,7 @@ from map_core import (
     tres_color, tres_number, tres_points, walk_grid, window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
 from map_rocks import check_rim, place_points, shape_vertices, stretches, write_rock_obj
-from map_view_checks import check_closed_world, check_eye
+from map_view_checks import check_closed_world, check_eye, check_shake
 
 ROOT = Path(__file__).resolve().parent.parent
 RECIPES = {"canyon": map_canyon}
@@ -269,7 +269,7 @@ def check(build):
         note("sud", False, "manca il bordo")
         note("pareti", False, "manca il bordo")
 
-    for name, result in (("occhio fuori", check_eye), ("mondo chiuso", check_closed_world),
+    for name, result in (("occhio fuori", check_eye), ("scossa", check_shake), ("mondo chiuso", check_closed_world),
                          ("orlo sud", check_rim)):
         note(name, *result(build, recipe))
 
