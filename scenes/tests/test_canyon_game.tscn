@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/maps/canyon_shape.tres" id="shape"]
 [ext_resource type="PackedScene" path="res://scenes/map.tscn" id="map_scene"]
 [ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
+[ext_resource type="Resource" path="res://data/maps/canyon_look.tres" id="look"]
+[ext_resource type="Script" path="res://scripts/ui/silhouette_key.gd" id="silhouette_key"]
 
 [node name="Main" instance=ExtResource("main")]
 
@@ -17,10 +19,12 @@ draws_ground = false
 
 [node name="CameraRig" parent="."]
 terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
 
 [node name="Tamer" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
+map_look = ExtResource("look")
 
 [node name="Horde" parent="."]
 terrain = ExtResource("canyon")
@@ -29,6 +33,7 @@ map_shape = ExtResource("shape")
 [node name="Squad" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
+map_look = ExtResource("look")
 
 [node name="Projectiles" parent="."]
 terrain = ExtResource("canyon")
@@ -110,9 +115,14 @@ back_scene = "res://scenes/moor.tscn"
 [node name="SquadSelect" parent="."]
 canyon_game_scene = ""
 
+[node name="SilhouetteKey" type="Node" parent="."]
+script = ExtResource("silhouette_key")
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Map" method="on_sim_speed_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Map/Props" method="on_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Map/Props" method="on_turn_changed"]
 [connection signal="monster_floats_changed" from="Squad" to="AimPreview" method="on_monster_floats_changed"]
 [connection signal="position_changed" from="Tamer" to="AimPreview" method="on_tamer_position_changed"]
 [connection signal="aim_blocked" from="AimPreview" to="Sounds" method="on_swap_refused" unbinds=1]
+[connection signal="silhouettes_toggled" from="SilhouetteKey" to="Squad" method="on_silhouettes_toggled"]
+[connection signal="silhouettes_toggled" from="SilhouetteKey" to="Tamer" method="on_silhouettes_toggled"]
