@@ -54,7 +54,7 @@ Oggi nel duello agiscono tutti, sempre, e scegliere la classe cambia poco. Vogli
 
 **Le tacche dei mostri (Davide, 2026-12-25: "i rombi restano se nessuno ha preparato").** Una chiusura non preparata fa il danno normale e non spende niente; preparata, fa il colpo forte e spende tutto. Da guardare a S3: quanti rombi si hanno non cambia più quanto è forte la chiusura (il +60% è uguale per tutte), quindi spenderli resta solo un prezzo. E la fame del tasso, che a 5 scopre il domatore, si sazia solo con una Ravage preparata.
 
-**Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre circa metà delle chiusure (51%; 85% con 3 mostri, 93% con 4) e un duello su quattro finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
+**Da guardare a S3: il Cacciatore.** Con 2 mostri, cercando sempre la combinazione, si apre il 62% delle chiusure (85% con 3 mostri, 88% con 4) e un duello su cinque finisce senza nemmeno una. E cercarla non fa vincere prima: preparare e chiudere rende poco più di due attacchi qualunque.
 
 ## 3. Le tre classi
 
