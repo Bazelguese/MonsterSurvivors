@@ -37,7 +37,9 @@ Oggi nel duello agiscono tutti, sempre, e scegliere la classe cambia poco. Vogli
 
 **Chi prepara non chiude [Davide].** Una mossa che chiude prende il bonus solo se in quel round ha preparato **un altro** mostro.
 
-- **Qualsiasi** preparazione di un compagno apre **qualsiasi** chiusura **[Proposta]**. È così che lo scheletro è già stato provato, e permette di costruire le regole prima di rifare le mosse.
+- **Una chiusura vuole la preparazione giusta [Davide, 2026-12-25]**, non una qualsiasi. Una preparazione lascia il boss in uno di pochi stati, circa tre, non legati a un elemento, così qualunque mostro può aiutarne un altro; ogni chiusura ne vuole uno **[Proposta]**. Quali sono, più avanti.
+- Con lo Stratega la prima preparazione deve essere quella giusta; quelle in più contano qualunque sia il loro stato **[Proposta]**: se no, con quattro mostri, il suo colpo enorme non riuscirebbe quasi mai.
+- Quando si costruisce S2 ogni mossa di oggi riceve uno stato provvisorio, assegnato da Claude, che si cambia nei dati. *(Le misure fatte sullo scheletro usavano "qualsiasi apre qualsiasi": vanno rifatte.)*
 - La preparazione vale fino alla fine del round, e la prima chiusura non la consuma: una preparazione può aprirne due **[Proposta]**. Da un round all'altro il ponte restano le reazioni **[Davide]**.
 - Finché le mosse sono quelle provvisorie, tutte le chiusure che fanno danno prendono **lo stesso bonus** (+60%), al posto delle condizioni che hanno oggi **[Proposta]**. Quello che oggi consumano (tacche, stati) continuano a consumarlo.
 
@@ -141,7 +143,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 
 Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore che sale di livello, e le due cose che danno più profondità **[Proposta]**:
 
-- **Le mosse, con pochi tipi di apertura comuni a tutti.** Con "ogni preparazione apre ogni chiusura" conta poco *chi* prepara. Rifacendo le mosse, una preparazione lascia uno di pochi stati (per esempio sbilanciato, scoperto, marchiato) e una chiusura ne vuole uno preciso. Le aperture non sono legate a un elemento, così le può fare qualunque compagno. Il conto di S2 va scritto già pensando a questo.
+- **Le mosse rifatte sugli stati comuni** (per esempio sbilanciato, scoperto, marchiato). La regola è decisa (sezione 2) e si costruisce a S2 con stati provvisori; qui si rifanno i contenuti.
 - **Boss che rompono l'abitudine.** Uno che punisce chi sta fermo, uno che si rialza subito, uno che cancella le preparazioni. Un boss solo si impara e poi si gioca sempre uguale.
 
 **L'equilibrio.** Si misura con tanti duelli automatici con 2, 3 e 4 mostri. Obiettivi **[Proposta]**: scegliendo bene si vince circa 9 volte su 10 con tutte e tre le classi, in 5-9 giri. Si ritoccano vita e colpi del boss, non le regole. I 2 mostri del Cacciatore vanno guardati per primi: nelle prove dello scheletro scritte in `DESIGN.md` ci sono solo 3 e 4.
@@ -157,7 +159,7 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 
 ## 7. Aperto
 
-**Prima la struttura, poi il dettaglio [Davide, 2026-12-25]:** reazioni, ordini e mosse uno per uno si decidono in un secondo momento. Adesso si chiude solo come funziona il duello nel suo insieme.
+**Prima la struttura, poi il dettaglio [Davide, 2026-12-25]:** reazioni, ordini e mosse uno per uno si decidono in un secondo momento. Adesso si chiude solo come funziona il duello nel suo insieme. **Le scelte grandi sono tutte prese (2026-12-25); la struttura intera aspetta il suo ok.**
 
 - [ ] La reazione del domatore: **una diversa per ogni classe [Davide, 2026-12-24]**, una volta per turno del boss, solo nei round senza ordini. **Ogni reazione è un'abilità col suo effetto: non c'è una regola comune su cosa succede dopo [Davide, 2026-12-25]**; una può solo difendere, un'altra può lasciare qualcosa per il round dopo. Esempi di Claude, da decidere uno per uno: Cacciatore, chi interviene contrattacca e spinge il boss verso terra; Specialista, un altro mostro prende il posto di quello puntato (anche se ha già agito); Stratega, due mostri sullo stesso attacco. Nessun tasto a tempo in più **[Proposta]**. **Ogni classe parte con la sua e il domatore ne impara altre salendo di livello [Davide, 2026-12-25]**; se ne usa una per turno del boss. **Si imparano a livelli fissi del giocatore [Davide, 2026-12-25]**: a quei livelli, al posto delle solite carte, si sceglie una reazione fra tre; per esempio 5, 10 e 15 **[Proposta]**. **Quelle da imparare sono miste: alcune comuni a tutte le classi, altre solo di una [Davide, 2026-12-25]**; fra le tre offerte almeno una è della propria classe **[Proposta]**. La struttura è chiusa; quali sono le reazioni, una per una, si decide più avanti.
 - [ ] Il nome nuovo dello Specialista.
@@ -165,7 +167,9 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 - [ ] *(Dettaglio, più avanti)* Cosa fa di preciso l'All-Out di ognuna, e come si carica.
 - [x] **Gli ordini crescono come le reazioni [Davide, 2026-12-25]:** ogni classe parte con un ordine suo più uno o due comuni; ai livelli fissi del giocatore si sceglie una cosa fra tre, ordini e reazioni nuove insieme **[Proposta]**.
 - [ ] *(Dettaglio, più avanti)* Quali sono gli ordini e quanto vale ognuno, ora che costa un'azione.
-- [ ] Le mosse rifatte sulle regole nuove: chi prepara deve servire a tutti.
+- [x] **Una chiusura vuole la preparazione giusta [Davide, 2026-12-25]** (sezione 2).
+- [ ] *(Dettaglio, più avanti)* Quali sono gli stati, e le mosse rifatte su quelli.
+- [ ] **Da controllare a S2 e S3:** una squadra i cui mostri non si combinano, soprattutto i 2 del Cacciatore. Se capita spesso, le offerte della squadra e delle mosse devono tenerne conto.
 
 ## 8. Per chi lo costruisce
 

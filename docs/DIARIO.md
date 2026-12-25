@@ -4701,3 +4701,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **La correzione**: lo stesso controllo anche per il premio (`_draw_prize` di `zones_hud.gd`). Sullo schermo, o fino a 200 pixel fuori, si vede come prima (guardato nella foto 8, `premio_vicino`).
 - **Perché non passi più in silenzio**: il controllo in fondo a ogni lancio ora conta anche gli errori del motore, non solo quelli di script ("nessun errore in tutta la prova, di script o del motore"), e nel gruppo `prize` un controllo nuovo disegna tutti e sei i premi visti quasi di fianco. `prize` passa da 20 a 21.
 - **Prove**: senza la correzione il controllo nuovo fallisce (49 errori del motore), con la correzione passa; tutti i 40 gruppi rilanciati col controllo più severo.
+
+## 2026-12-25 — Il duello nel suo insieme: la struttura, decisa con Davide
+
+- Deciso da Davide, una domanda alla volta: ogni reazione del domatore è un'abilità col suo effetto, senza regola comune; ogni classe parte con la sua e ne impara altre a livelli fissi, in parte comuni e in parte di una classe sola; gli ordini crescono allo stesso modo; ogni classe ha il suo All-Out anche nel duello; una mossa che chiude vuole la preparazione giusta, non una qualsiasi.
+- Prima la struttura, poi il dettaglio: reazioni, ordini, All-Out e mosse uno per uno vengono dopo. Tutto in `docs/PIANO_CLASSI.md`. **Nessun codice cambiato.**
+- Guardati i quattro boss arrivati intanto nel gioco: la struttura regge, le misure sulla difficoltà vanno rifatte contro tutti e quattro.
+- Aperto: l'ok di Davide sulla struttura intera; poi il primo passo, le tre azioni.
