@@ -631,6 +631,8 @@ func _check_relics() -> void:
 			_reads("%s: vene spezzate" % who, note, "chips")
 		_all_inside("%s: vene spezzate" % who)
 		_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "Mortaio d'ossidiana: prova"))
+		_duel.boss_shaken.emit(2)
+		_check("%s: quanto è già scosso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "GIÀ SCOSSO: Squilibrio +2"))
 	_orders_on(false)
 
 

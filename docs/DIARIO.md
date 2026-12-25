@@ -4610,3 +4610,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Equilibrio, solo indicativo (40 duelli a caso, 3 mostri, interventi a caso): vinti Rampasso 83%, Lombrico 75%, Squalo 78%, Sfinge 65%, in 6-7 giri. Si rimisura al passo S3, con le regole di ognuno.
 - Prove: `test_bosses.tscn` (82), e tutte quelle del duello e del gigante anche con `--boss=<nome>`.
 - Aperto: il giudizio di Davide sui tre boss, poi S2 (sorteggio e roccaforti che lo svelano).
+
+## 2026-12-25 — Boss a sorteggio, passo S2: il sorteggio e le roccaforti che lo svelano
+
+- Davide: "Sì, fai il sorteggio".
+- Fatto: nella brughiera il boss lo sceglie il codice della partita, fra i quattro. Sempre uno a cui il primo mostro o un guardiano da reclutare è superefficace; non due volte di fila, se un altro va bene.
+- Le roccaforti lo svelano: primo elemento, poi chi è e a cosa è debole (si apre la tana), poi gli attacchi; quarta e quinta gli danno un colpo di Squilibrio già preso a testa. Si legge sotto l'annuncio della roccaforte libera, sulla mappa grande (riquadro "Il boss", con cosa svela la prossima) e sulla conferma della tana.
+- L'arena da 10 minuti tiene Rampasso.
+- Prova: `test_zones_checks.tscn -- --only=boss` (14), foto `--part=112..114`; cimeli del duello 77.
+- Aperto: il giudizio di Davide; poi S3 (la regola di ognuno e l'equilibrio), dopo aver guardato a che punto è il duello nuovo (PR 126).

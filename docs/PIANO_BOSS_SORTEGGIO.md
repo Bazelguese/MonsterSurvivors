@@ -1,6 +1,6 @@
 # Quattro boss, uno per partita
 
-*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1 è fatto** (2026-12-25) e aspetta che lui guardi i tre boss; S2 e S3 no.*
+*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1 e S2 sono fatti** (2026-12-25; S2 dopo il suo "Sì, fai il sorteggio"); manca S3.*
 
 **Già deciso da Davide:** il boss si sorteggia a ogni partita (2026-12-22), e ogni roccaforte liberata lo svela un po' (`PIANO_ZONE.md`, approvato).
 
@@ -48,6 +48,13 @@ All'inizio la tana sulla mappa dice "???".
 | Quinta | Un altro |
 
 Le prime tre servono a **scegliere chi reclutare**; le ultime due premiano chi libera tutto. Quello che si sa sta sulla mappa grande (M) e sulla schermata della tana.
+
+**Com'è stato costruito (scelte di Claude, da confermare):**
+- Quello che si è scoperto **non si dimentica**: se il Colosso riprende una roccaforte, il boss resta svelato e i colpi di Squilibrio restano.
+- Le **vene** hanno attorno nemici del primo elemento del boss, e quella del guscio nomina una sua resistenza: chi le cerca può indovinare chi è prima di liberare niente. È voluto.
+- I colpi di Squilibrio della quarta e quinta roccaforte arrivano **quando si rialza** (il duello comincia con lui a terra), e si sommano allo Stendardo rubato, ma da soli non lo fanno mai cadere.
+- La terza svela gli attacchi; la regola di ognuno si aggiunge lì col passo S3.
+- Con pochi codici (circa 2 su 100) l'unico boss con un rimedio è quello appena affrontato: allora può ripetersi.
 
 ## 5. I passi
 

@@ -11,7 +11,8 @@ extends Control
 ## --class-order=X, --focus-order=X (quanto dà l'ordine: amount dei suoi dati),
 ## --boss-damage=X (quanta parte del suo danno fa il boss), --stage=N (lo stadio dei mostri), --moves=N (quante mosse),
 ## --hit=X (quanto più forte il boss colpisce i mostri, con questa squadra),
-## --floored (il boss comincia a terra, come dopo la tana della brughiera),
+## --floored (il boss comincia a terra, come dopo la tana della brughiera), --notches=N (con
+## tanti colpi di Squilibrio già presi, le roccaforti liberate),
 ## --veins=shell:nature,rage,sleep,eyes,heart (le vene spezzate della brughiera),
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
@@ -31,6 +32,7 @@ const MAX_ROUNDS: int = 40
 
 var _duels: int = 60
 var _floored: bool = false
+var _notches: int = 0
 var _veins: PackedStringArray = PackedStringArray()
 var _relics: Array[RelicData] = []
 var _boss_damage: float = 1.0
@@ -120,6 +122,8 @@ func _ready() -> void:
 			_veins = arg.trim_prefix("--veins=").split(",")
 		elif arg == "--floored":
 			_floored = true
+		elif arg.begins_with("--notches="):
+			_notches = int(arg.trim_prefix("--notches="))
 		elif arg == "--no-orders":
 			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--only-order="):
@@ -336,6 +340,7 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 func _squad() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	setup.boss_starts_down = _floored
+	setup.boss_notches = _notches
 	for vein: String in _veins:
 		match vein.get_slice(":", 0):
 			"shell":

@@ -248,7 +248,7 @@ func _ready() -> void:
 	$Main/Summons.told.connect(func(what: String, _more: String, _color: Color) -> void: _log("%s a %.0f s" % [what, _run_clock]))
 	$Main/RunSystem.boss_requested.connect(func(elapsed: float) -> void:
 		var setup: DuelSetup = $Main/DuelGate.snapshot()
-		_log("AL BOSS a %.0f s: vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss_life_multiplier, setup.boss_damage_multiplier,
+		_log("AL BOSS a %.0f s: %s, Squilibrio già preso %d, vita x%.2f, danno x%.2f; squadra %s" % [elapsed, setup.boss.display_name, setup.boss_notches, setup.boss_life_multiplier, setup.boss_damage_multiplier,
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
 	if _sleepy:
 		$Main/ZonesErrands.sleep_broken.emit()
