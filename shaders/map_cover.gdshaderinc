@@ -20,7 +20,9 @@ uniform float map_slack = 0.0;
 uniform float facing_slack = 0.0;
 
 // Fra due pixel vicini, di tanto deve cambiare la distanza dall'occhio perché siano due cose
-// staccate (unità).
+// staccate (unità). Misurato: più è grande, più prendono la tinta le punte di un pixel di chi ha la
+// pietra subito dietro (con 0,35 di più, con 0,2 ancora qualcuna, a 0,18); ma con 0,1 la sagoma
+// si buca (217 pixel persi da vicino, attorno a tutte le rocce).
 const float TIP_JUMP = 0.2;
 
 // Una quota della tabella, fra 0 e 1.
