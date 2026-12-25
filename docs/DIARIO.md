@@ -4708,3 +4708,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prima la struttura, poi il dettaglio: reazioni, ordini, All-Out e mosse uno per uno vengono dopo. Tutto in `docs/PIANO_CLASSI.md`. **Nessun codice cambiato.**
 - Guardati i quattro boss arrivati intanto nel gioco: la struttura regge, le misure sulla difficoltà vanno rifatte contro tutti e quattro.
 - Aperto: l'ok di Davide sulla struttura intera; poi il primo passo, le tre azioni.
+
+## 2026-12-25 — Duello, passo S1: tre azioni a giro
+
+- Davide: "Approvo, costruisci".
+- Fatto: nel duello col boss si hanno 3 azioni a giro. Un mostro che agisce o un ordine ne costa una, l'All-Out niente, e il giro si chiude quando si vuole. Con 4 mostri uno resta fuori; con 2 la terza azione è un ordine. Le azioni che restano sono tre rombi nella casella del domatore.
+- Un ordine che non servirebbe a niente (con l'ultima azione, se aspetta una mossa) non si può dare e dice perché. "Soccorri" con l'ultima azione rialza, ma la carta avvisa che il mostro non agirà.
+- L'All-Out si lancia anche a metà giro, e dopo si continua a scegliere.
+- Misure (Rampasso, 40 duelli scegliendo bene, prima → dopo): 2 mostri 88% in 8,1 giri → 95% in 8,1; 3 mostri 100% in 6,5 → 100% in 6,4; 4 mostri 100% in 4,8 → 100% in 5,9. Numeri del boss non toccati: l'equilibrio è S3, contro tutti e quattro i boss.
+- **Da sapere:** "Tutti insieme" dello Stratega per ora non c'è, perché tre mostri e un ordine farebbero 4 azioni: gli restano gli ordini di tutti. Si rifà con le classi (S5).
+- Aperto: il giudizio di Davide; poi S2, chi prepara non chiude.

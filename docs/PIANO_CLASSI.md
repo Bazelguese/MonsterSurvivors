@@ -1,6 +1,6 @@
 # Il round del duello e le tre classi
 
-*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"). Niente è ancora costruito, e per ora non si costruisce: prima si progetta tutto il duello, a cominciare dalla reazione del domatore (chiesto da Davide lo stesso giorno)**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
+*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1 è fatto il 2026-12-25 e aspetta il suo giudizio; S2 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
 
 Le scelte sono segnate così: **[Davide]** = decisa da lui; **[Proposta]** = di Claude, da correggere se non va. **I numeri sono tutti segnaposto**, e stanno nei file di dati.
 
@@ -134,7 +134,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 
 | Passo | Cosa si fa | Cosa si vede |
 | --- | --- | --- |
-| **S1** | Le tre azioni: ordini che costano, All-Out gratis, chiudere il round quando si vuole | I tre segni si spengono; con 4 mostri uno resta fuori |
+| **S1** (fatto il 2026-12-25) | Le tre azioni: ordini che costano, All-Out gratis, chiudere il round quando si vuole | I tre segni si spengono; con 4 mostri uno resta fuori |
 | **S2** | Chi prepara non chiude | Si accende "CHIUDE!" solo dopo un compagno |
 | **S3** | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
 | **S4** | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
