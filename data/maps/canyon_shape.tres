@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://art/maps/canyon/roof.png" id="roof"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/eye_floor.png" id="eye_floor"]
 [ext_resource type="Texture2D" path="res://art/maps/canyon/walk.png" id="walk"]
+[ext_resource type="Texture2D" path="res://art/maps/canyon/routes.png" id="routes"]
 
 [sub_resource type="Resource" id="obstacle_1"]
 script = ExtResource("obstacle")
@@ -95,6 +96,8 @@ eye_floor_image = ExtResource("eye_floor")
 eye_floor_min = -12.16
 eye_floor_max = 35.122
 walk_image = ExtResource("walk")
+route_image = ExtResource("routes")
+route_side = 1.0
 obstacles = Array[ExtResource("obstacle")]([SubResource("obstacle_1"), SubResource("obstacle_2"), SubResource("obstacle_3"), SubResource("obstacle_4"), SubResource("obstacle_5"), SubResource("obstacle_6"), SubResource("obstacle_7"), SubResource("obstacle_8")])
 fords = PackedVector2Array(-31.0, -27.0, 25.0, 27.0)
 ford_width = 8.16

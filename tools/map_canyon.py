@@ -47,6 +47,10 @@ FORD_WIDTH = 6.0  # quanto deve essere largo un guado, almeno
 WALK_ROOM_ROCK = 1.0
 WALK_ROOM_WATER = 0.3
 FORD_WALK_WIDTH = 4.0  # quanto deve restare largo un guado, tolto quello spazio, almeno
+# La griglia delle strade, su cui l'orda cerca la via: il lato di una casella (a 2 unita' il
+# campo si spezza in due) e quante caselle in fila devono restare aperte in un guado.
+ROUTE_CELL = 1.0
+FORD_ROUTE_CELLS = 3
 START_CLEARANCE = 8.0  # spazio libero attorno alla partenza
 MIN_OPEN = 0.85  # quanta parte del campo deve restare libera
 SEED = 20261222  # il caso, sempre lo stesso: la mappa non cambia mai
@@ -952,6 +956,7 @@ def build():
     return MapBuild(name="canyon", rect=rect, cell=CELL, height=height,
                     obstacles=obstacles, start=START, fords=[GUADO_NORD, GUADO_SUD],
                     ford_width=ford_width, rooms={"rock": WALK_ROOM_ROCK, "water": WALK_ROOM_WATER},
+                    route_cell=ROUTE_CELL,
                     rock_shapes=shapes, rocks=rocks, props=props,
                     prop_sheet=sheet, prop_sway=[kind["sway"] for kind in PROP_KINDS],
                     prop_look={**PROP_LOOK, "shade_ceiling": SHADE_CEILING, **FOG},
