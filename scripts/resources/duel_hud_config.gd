@@ -133,6 +133,19 @@ extends Resource
 @export var alarm_call_gap: float = 24.0
 ## Di quanto salgono i tasti in basso, per non finire sui denti.
 @export var alarm_keys_lift: float = 34.0
+## Il riquadro di chi è nel mirino: grandezza, quanto sta sotto al titolo, quanto
+## pende, quanto è di sbieco il taglio a destra, quanto è grande il muso (in altezze
+## del riquadro), i numeri, di quanti pixel trema, e il salto del numero che cambia.
+@export var prey_size: Vector2 = Vector2(560.0, 236.0)
+@export var prey_gap: float = 32.0
+@export var prey_turn: float = -2.5
+@export var prey_cut: float = 46.0
+@export var prey_face: float = 2.0
+@export var prey_number_size: int = 104
+@export var prey_shiver: float = 6.0
+@export var prey_pop_seconds: float = 0.2
+## Dove ha la testa il domatore nel suo disegno (tamer_face, 0-1).
+@export var prey_tamer_eyes: Vector2 = Vector2(0.45, 0.3)
 ## I denti: quanto sporgono, quanto sono larghi, il filo rosso; il morso con cui
 ## se ne vanno.
 @export var teeth_height: float = 34.0

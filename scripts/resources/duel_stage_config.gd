@@ -458,6 +458,14 @@ const FRAME_SIDE: float = 1.35
 @export var alarm_back: float = 0.35
 ## Mentre si sceglie ringhia ogni tanti secondi (fra il primo e il secondo).
 @export var alarm_growl: Vector2 = Vector2(5.0, 8.0)
+## Chi può intervenire si tende: quanto (0 = no), in quanti secondi, quanto si
+## fa avanti (unità), si piega (gradi), si schiaccia, e trema (parte dell'altezza).
+@export_range(0.0, 2.0, 0.05) var ready_strength: float = 1.0
+@export var ready_seconds: float = 0.25
+@export var ready_step: float = 0.25
+@export var ready_bend: float = 8.0
+@export var ready_shape: Vector2 = Vector2(1.07, 0.92)
+@export var ready_tremble: float = 0.004
 
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.

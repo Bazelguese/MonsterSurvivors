@@ -60,6 +60,10 @@ var rest_squash: Vector2 = Vector2.ONE
 ## stanca e quanto si ritrae (0-1), adesso e dove sta andando; il gesto in corso.
 var tired: float = 0.0
 var wary: float = 0.0
+## Quanto è tesa, pronta a scattare (DuelAlarm): va col tempo vero.
+var poised: float = 0.0
+var _poised_wanted: float = 0.0
+var _poised_time: float = 0.0
 var _tired_wanted: float = 0.0
 var _wary_wanted: float = 0.0
 var _gesture: DuelGesture
@@ -162,6 +166,8 @@ func advance(delta: float) -> void:
 	hover = move_toward(hover, _hover_to, _hover_pace * delta)
 	_breath += delta * speed * drag * lerpf(1.0, _config.tired_pace, tired)
 	_feel(delta * speed * drag)
+	poised = lerpf(poised, _poised_wanted, 1.0 - exp(-delta * speed * 3.0 / maxf(_config.ready_seconds, 0.01)))
+	_poised_time += delta
 	pose()
 
 
@@ -173,7 +179,7 @@ func pose() -> void:
 	var able: float = (1.0 - fallen) * (1.0 - depth)
 	var mood: Vector4 = _mood() * able
 	var step: Vector3 = _mood_step() * able
-	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, wary * able)
+	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) * Vector2.ONE.lerp(_config.ready_shape, poised * able)
 	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
 	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
 	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
@@ -250,6 +256,16 @@ func cower(amount: float) -> void:
 	_wary_wanted = amount
 
 
+## Si tende in avanti quanto amount, e resta così finché non le si dice 0.
+func brace(amount: float) -> void:
+	_poised_wanted = amount
+
+
+# Chi è pronto a scattare non si ritrae.
+func _fear() -> float:
+	return wary * (1.0 - minf(poised, 1.0))
+
+
 func _feel(delta: float) -> void:
 	tired = move_toward(tired, _tired_wanted, delta / maxf(_config.tired_seconds, 0.01))
 	wary = lerpf(wary, _wary_wanted, 1.0 - exp(-delta * 3.0 / maxf(_config.wary_seconds, 0.01)))
@@ -263,7 +279,7 @@ func _feel(delta: float) -> void:
 # La posa in più: x non si usa, y = da terra, z = gradi sullo schermo, w = allungo.
 func _mood() -> Vector4:
 	var facing: float = _side_of(_config.line())
-	var out: Vector4 = Vector4(0.0, 0.0, (_config.tired_bend * tired - _config.wary_bend * wary) * facing, 0.0)
+	var out: Vector4 = Vector4(0.0, 0.0, (_config.tired_bend * tired - _config.wary_bend * _fear() + _config.ready_bend * poised) * facing, 0.0)
 	if _gesture != null:
 		out += _turned(_gesture.sample(_gesture_time) * _gesture_strength, _gesture_way)
 	if _left > 0.0:
@@ -273,7 +289,8 @@ func _mood() -> Vector4:
 
 # Dove la portano gli umori, sul terreno, e il tremito.
 func _mood_step() -> Vector3:
-	var out: Vector3 = -_config.line() * _config.wary_step * wary
+	var out: Vector3 = _config.line() * (_config.ready_step * poised - _config.wary_step * _fear())
+	out += _view.x * sin(_poised_time * _config.tremble_speed) * _config.ready_tremble * poised * side
 	if _gesture != null:
 		out += _gesture_way * _gesture.sample(_gesture_time).x * _gesture_strength * side
 		var share: float = _gesture_time / maxf(_gesture.seconds(), 0.01)

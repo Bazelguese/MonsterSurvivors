@@ -4813,3 +4813,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude:** la camera gira attorno al mostro perché gli occhi del boss non finiscano sotto il titolo; i tasti in basso salgono un po' per non stare sui denti; anche col boss piantato (la sua regola) l'allarme c'è, ma lui non si muove. Tremolio, lampo e rosso sono tre numeri a parte.
 - **Prove:** `test_duel_alarm` ha due gruppi nuovi (`skin`, `stuck`); in `test_duel_help` ci sono titolo e domanda, e gli occhi del boss sono misurati uno per uno invece che come una fascia. Rilanciate quelle del duello, coi quattro boss.
 - **Aperto:** il giudizio di Davide (si distingue? mette ansia o dà fastidio?); poi A3, i mostri che reagiscono.
+
+## 2026-12-26 — Allarme, passo A3: i mostri reagiscono
+
+- Davide: "Vai con A3".
+- **Fatto:** sotto al titolo c'è il riquadro di chi sta per essere colpito: il suo muso che trema, il nome e la vita che perderebbe. Il numero segue la voce del menu: se la mossa lo salva diventa 0, lui si calma e il riquadro passa dal rosso al suo colore. Se il colpo è mortale c'è scritto "ANDREBBE KO". Se tocca al domatore c'è lui; se il Lombrico carico prende tutti ci sono tutti. Chi può intervenire si abbassa e si tende in avanti; con A / D si tende quello nuovo.
+- **Scelte di Claude:** il riquadro che cambia colore quando il bersaglio è salvo; se è il bersaglio stesso a poter intervenire si tende invece di ritrarsi.
+- **Prove:** due gruppi nuovi in `test_duel_alarm` (`prey`, `ready`); `test_duel_help` controlla il riquadro per ogni voce, con tutti e quattro i boss. Rilanciate quelle del duello.
+- **Aperto:** il giudizio di Davide; poi A4, il suono, l'attacco speciale sul nero e la prova generale.

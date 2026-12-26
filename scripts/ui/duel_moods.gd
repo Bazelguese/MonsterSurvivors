@@ -30,6 +30,8 @@ var _hops: Array[Dictionary] = []
 var _hop: DuelGesture
 ## Chi si ritrae davanti all'attacco (EVERYONE = nessuno).
 var _wary: int = DuelStage.EVERYONE
+## Chi è teso, pronto a intervenire (EVERYONE = nessuno).
+var _braced: int = DuelStage.EVERYONE
 var _down: bool = false
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -48,6 +50,7 @@ func rest() -> void:
 	_joy_of = DuelStage.EVERYONE
 	_hops.clear()
 	_wary = DuelStage.EVERYONE
+	_braced = DuelStage.EVERYONE
 	_down = false
 
 
@@ -168,9 +171,22 @@ func shrink(who: int) -> void:
 
 
 func relax() -> void:
+	brace(DuelStage.EVERYONE)
 	if _wary != DuelStage.EVERYONE:
 		stage.figure_of(_wary).cower(0.0)
 	_wary = DuelStage.EVERYONE
+
+
+## Può intervenire: si abbassa e si tende in avanti, pronto a scattare, finché la
+## parola non passa a un altro. Chi è anche nel mirino smette di ritrarsi.
+func brace(who: int) -> void:
+	if who == _braced:
+		return
+	if _braced != DuelStage.EVERYONE:
+		stage.figure_of(_braced).brace(0.0)
+	_braced = who
+	if who != DuelStage.EVERYONE:
+		stage.figure_of(who).brace(stage.numbers().ready_strength)
 
 
 ## Un sussulto: il boss lo ha appena puntato, o minacciato.

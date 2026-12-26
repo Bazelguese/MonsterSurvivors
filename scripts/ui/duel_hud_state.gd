@@ -45,6 +45,9 @@ var alarm_strong: bool = false
 ## (lungo al massimo 1).
 var pulse: float = 0.0
 var jolt: Vector2 = Vector2.ZERO
+## Chi prenderà i colpi: {who (0 = domatore, i+1 = mostro i), face, mirrored, eyes,
+## color}, come lo dà la scena.
+var prey: Array[Dictionary] = []
 
 # --- Il boss ---
 var boss_hp: int = 0

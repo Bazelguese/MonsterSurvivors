@@ -58,6 +58,11 @@ func _paint() -> void:
 		_small(Vector2.ZERO, state.attack_line(), 25, color.lightened(0.35))
 
 
+## Fin dove arrivano le scritte dell'allarme.
+func alarm_bottom() -> float:
+	return config.alarm_at.y + (config.alarm_title_size * 0.88 if state.alarm_strong else 0.0) + 102.0
+
+
 # "RAMPASSO ATTACCA!", con sotto il nome dell'attacco, quanti colpi e su chi.
 func _paint_alarm() -> void:
 	var who: String = state.boss.short_name().to_upper()

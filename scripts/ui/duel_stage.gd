@@ -69,6 +69,9 @@ signal boss_growled
 ## Il boss attacca e si sceglie chi interviene: la schermata cambia pelle, e
 ## torna com'era quando si è scelto. strong = è il primo attacco del turno.
 signal alarm_changed(on: bool, strong: bool)
+## Subito prima dell'allarme: chi prenderà i colpi, col muso da mostrare (vedi
+## face_of; who = 0 il domatore, che ha solo quello, i+1 il mostro i).
+signal prey_changed(faces: Array[Dictionary])
 signal boss_stomped
 
 ## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
@@ -1427,6 +1430,8 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 		_raise_alarm()
 	_helping = true
 	_give_floor(fighter)
+	if _alarmed:
+		_moods.brace(fighter)
 	_dim_waiting(_numbers.dim_seconds)
 	_aim.point_at(place_of(_target))
 	_aim.light(_numbers.threat_color, 1.0, 0.0)
@@ -1438,10 +1443,23 @@ func _raise_alarm() -> void:
 	if not _numbers.alarm:
 		return
 	_alarmed = true
+	prey_changed.emit(_prey())
 	alarm_changed.emit(true, _first_alarm)
 	if _first_alarm and _numbers.alarm_flash.a > 0.0 and _may_flash():
 		screen_flashed.emit(_numbers.alarm_flash)
 	_first_alarm = false
+
+
+# Il bersaglio, e se il colpo prende tutti anche gli altri mostri in piedi.
+func _prey() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for who: int in standing():
+		if who != _target and not (_sweeping and who != TAMER and can_move(who)):
+			continue
+		var one: Dictionary = face_of(who) if who != TAMER else {}
+		one["who"] = who + 1
+		out.append(one)
+	return out
 
 
 func _lower_alarm() -> void:

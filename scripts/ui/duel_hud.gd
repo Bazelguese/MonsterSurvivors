@@ -135,13 +135,17 @@ func _ready() -> void:
 	_add_part("roster", DuelRoster.new())
 	_add_part("squad", DuelSquadStrip.new())
 	_add_part("meters", DuelMeters.new())
-	_add_part("banner", DuelBanner.new())
+	var banner: DuelBanner = DuelBanner.new()
+	_add_part("banner", banner)
+	var prey: DuelAlarmPrey = DuelAlarmPrey.new()
+	prey.banner = banner
+	_add_part("prey", prey)
 	var call: DuelAlarmCall = DuelAlarmCall.new()
 	call.fan = tail.fan
 	_add_part("call", call)
 	for title: String in ["fan", "tail"]:
 		_parts[title].sway = config.alarm_menu_shake
-	for title: String in ["banner", "call"]:
+	for title: String in ["banner", "prey", "call"]:
 		_parts[title].sway = config.alarm_title_shake
 	_top = Control.new()
 	_top.name = "Top"
@@ -216,6 +220,19 @@ func on_alarm_changed(on: bool, strong: bool) -> void:
 	state.alarm_strong = strong
 	_alarm_age = 0.0
 	_next_jolt = 0.0
+	_changed()
+
+
+## Da collegare al segnale prey_changed della scena: i musi di chi prenderà i colpi
+## (quello del domatore lo sa la schermata).
+func on_prey_changed(faces: Array[Dictionary]) -> void:
+	for one: Dictionary in faces:
+		if one["who"] == 0:
+			one["face"] = config.tamer_face
+			one["eyes"] = config.prey_tamer_eyes
+			one["mirrored"] = false
+			one["color"] = DuelHudState.TAMER_COLOR
+	state.prey = faces
 	_changed()
 
 

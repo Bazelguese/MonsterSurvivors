@@ -3,7 +3,7 @@ extends "res://scripts/ui/duel_help_test.gd"
 ## boss scatta e il tempo rallenta, si avvicina senza arrivare mai, alla conferma
 ## colpisce e poi torna al suo posto; il duello non dura di più.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_alarm.tscn -- --quit-at-end
-## --only=rush|hit|turn|skin|stuck|off|time|end: solo quel gruppo. --boss=lombrico|squalo|sfinge.
+## --only=rush|hit|turn|skin|stuck|prey|ready|off|time|end: solo quel gruppo. --boss=lombrico|squalo|sfinge.
 ## --film=<cartella>: i fotogrammi di un attacco intero (serve lo schermo: xvfb-run;
 ## --count=2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore, --second il
 ## secondo attacco del turno, --frames=N quanti fotogrammi).
@@ -25,7 +25,7 @@ func _ready() -> void:
 			await _film(arg.trim_prefix("--film="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "skin": _check_skin, "stuck": _check_stuck, "off": _check_off, "time": _check_time, "end": _check_end}
+	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "skin": _check_skin, "stuck": _check_stuck, "prey": _check_prey, "ready": _check_ready, "off": _check_off, "time": _check_time, "end": _check_end}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -220,7 +220,7 @@ func _veil() -> float:
 
 # Non resta niente dell'allarme.
 func _is_plain() -> bool:
-	return _teeth() == 0.0 and _veil() == 0.0 and _hud.state.jolt == Vector2.ZERO and _part("fan").position == Vector2.ZERO and _hud.shown_texts("call").is_empty() and not _seen("ATTACCA!")
+	return _teeth() == 0.0 and _veil() == 0.0 and _hud.state.jolt == Vector2.ZERO and _part("fan").position == Vector2.ZERO and _hud.shown_texts("call").is_empty() and _part("prey").modulate.a == 0.0 and range(-1, _duel._setup.fighters.size()).all(func(who: int) -> bool: return _stage.figure_of(who).poised < 0.05) and not _seen("ATTACCA!")
 
 
 func _check_skin() -> void:
@@ -285,6 +285,70 @@ func _size_of(text: String) -> float:
 		if line["text"] == text:
 			return line["size"]
 	return 0.0
+
+
+# Il riquadro di chi è nel mirino: il numero segue la voce, e lui si calma se non
+# gli succede niente.
+func _check_prey() -> void:
+	var numbers: DuelHudConfig = _hud_config()
+	var prey: DuelAlarmPrey
+	for count: int in [2, 3, 4]:
+		for on: int in range(-1, count):
+			await _reach(count, on)
+			await _settle(30)
+			prey = _part("prey") as DuelAlarmPrey
+			var who: String = "%d mostri, su %d" % [count, on]
+			_check("%s: nel riquadro c'è solo lui" % who, _hud.state.prey.size() == 1 and _hud.state.prey[0]["who"] == on + 1 and _hud.state.prey[0]["face"] != null)
+			var seen: Dictionary[int, bool] = {}
+			for step: int in _rows.size():
+				_press(&"move_down")
+				await _settle(14)
+				var loss: int = _rows[_hud.state.cursor].outcome.losses.get(on + 1, 0)
+				seen[loss] = true
+				_check("%s: il numero è quello della voce %d" % [who, _hud.state.cursor], _seen("−%d" % loss if loss > 0 else "0", "prey"))
+				_check("%s: trema solo se gli fa male" % who, (prey.shiver(0) != Vector2.ZERO) == (loss > 0))
+			_check("%s: e cambia con la voce" % who, seen.size() > 1, str(seen.keys()))
+			numbers.alarm_force = 0.0
+			_check("%s: tremolio a zero, resta fermo" % who, prey.shiver(0) == Vector2.ZERO)
+			numbers.alarm_force = 1.0
+			_press(&"pick_1")
+			await _settle(20)
+			_check("%s: scelto, il riquadro sparisce" % who, prey.modulate.a == 0.0)
+	# Un colpo mortale lo dice.
+	await _reach(3, 0)
+	_duel._life[0] = 5.0
+	_duel._offer_help()
+	while _hud.state.cursor != 0:
+		_press(&"move_up")
+	await _settle(20)
+	_check("un colpo mortale lo dice", _seen("ANDREBBE KO", "prey"))
+	# L'attacco che prende tutti.
+	await _open(_squad(4))
+	_duel._rule.sweeping = true
+	_stage.set(&"_sweeping", true)
+	_check("se il colpo prende tutti ci sono tutti i mostri", (_stage.call("_prey") as Array).size() >= 4)
+
+
+# Chi può intervenire è teso; gli altri no.
+func _check_ready() -> void:
+	for count: int in [2, 3, 4]:
+		await _reach(count, 0)
+		for k: int in count:
+			await _settle(40)
+			var who: String = "%d mostri, tocca al %d" % [count, _helper]
+			var figure: DuelFigure = _stage.figure_of(_helper)
+			_check("%s: è teso" % who, figure.poised > 0.95, "%.2f" % figure.poised)
+			_check("%s: e gli altri no" % who, range(-1, count).all(func(other: int) -> bool: return other == _helper or _stage.figure_of(other).poised < 0.05))
+			_check("%s: non ha lasciato il suo posto" % who, figure.home.distance_to(_stage.own_place(_helper)) < 0.02 and figure.feet.distance_to(figure.home) < 0.02, "%s %s %s" % [figure.home, _stage.own_place(_helper), figure.feet])
+			_press(&"move_right")
+		_press(&"pick_2")
+		await _settle(60)
+		_check("%d mostri: scelto, nessuno resta teso" % count, range(-1, count).all(func(other: int) -> bool: return _stage.figure_of(other).poised < 0.02))
+	_config.ready_strength = 0.0
+	await _reach(3, 0)
+	await _settle(40)
+	_check("a zero resta com'era", _stage.figure_of(_helper).poised == 0.0)
+	_config.ready_strength = 1.0
 
 
 # Il boss che la sua regola tiene piantato: l'allarme c'è, lui non si muove.
@@ -396,9 +460,12 @@ func _film(folder: String) -> void:
 		if arg.begins_with("--frames="):
 			many = int(arg.trim_prefix("--frames="))
 	for k: int in many:
-		if k == 90:
+		# Scorre due voci, poi passa agli altri mostri: il riquadro cambia numero.
+		if k in [50, 75]:
+			_press(&"move_down")
+		if k in [100, 140]:
 			_press(&"move_right")
-		if k == 140:
+		if k == 200:
 			_press(&"pick_2")
 		if k % 2 == 0:
 			await RenderingServer.frame_post_draw

@@ -238,8 +238,21 @@ func _check_rows(who: String) -> void:
 		for target: int in end.losses:
 			if end.losses[target] > 0:
 				_reads("%s: la perdita di %s" % [label, state.target_name(target)], "andrebbe KO" if end.falls.has(target) and target > 0 else "−%d" % end.losses[target], "squad")
+		# E nel riquadro, per chi è nel mirino.
+		_read_prey(label, end)
 		_all_inside(label)
 		_check_places(label)
+
+
+# Il riquadro dell'allarme: chi è nel mirino e quanto perde con questa voce.
+func _read_prey(label: String, end: DuelInterventions.Outcome) -> void:
+	_check("%s: il riquadro è su chi è nel mirino" % label, _hud.state.prey.any(func(one: Dictionary) -> bool: return one["who"] == _hud.state.target + 1))
+	for one: Dictionary in _hud.state.prey:
+		var loss: int = end.losses.get(one["who"], 0)
+		_reads("%s: nel riquadro c'è %s" % [label, _hud.state.target_name(one["who"])], _hud.state.target_name(one["who"]), "prey")
+		_reads("%s: e quanto perde" % label, "−%d" % loss if loss > 0 else "0", "prey")
+		if end.falls.has(one["who"]):
+			_check("%s: e che andrebbe KO" % label, _seen("ANDREBBE KO", "prey") or _seen("KO", "prey") or _seen("CADREBBE", "prey"))
 
 
 func _read_card(label: String, row: int) -> void:
@@ -261,18 +274,20 @@ func _read_card(label: String, row: int) -> void:
 
 func _check_places(who: String) -> void:
 	var rects: Dictionary[String, Rect2] = _hud.part_rects()
-	for part: String in ["squad", "meters", "chips", "name", "banner", "call"]:
+	for part: String in ["squad", "meters", "chips", "name", "banner", "prey", "call"]:
 		_check("%s: il ventaglio non tocca \"%s\"" % [who, part], not rects["fan"].intersects(rects[part]), "%s %s" % [rects["fan"], rects[part]])
-	for part: String in ["squad", "meters", "chips", "name", "banner", "boss"]:
+	for part: String in ["squad", "meters", "chips", "name", "banner", "prey", "boss"]:
 		_check("%s: \"Chi lo ferma?\" non tocca \"%s\"" % [who, part], not rects["call"].intersects(rects[part]), "%s %s" % [rects["call"], rects[part]])
-	for part: String in ["fan", "name", "boss", "chips", "banner", "call"]:
+	for part: String in ["squad", "name", "banner", "boss"]:
+		_check("%s: il riquadro di chi è nel mirino non tocca \"%s\"" % [who, part], not rects["prey"].grow(-4.0).intersects(rects[part]), "%s %s" % [rects["prey"], rects[part]])
+	for part: String in ["fan", "name", "boss", "chips", "banner", "prey", "call"]:
 		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not _on_boss_eyes(rects[part]), "%s %s" % [rects[part], _eyes_now()])
 	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s %s" % [rects["name"], rects["squad"]])
 	for named: Dictionary in _hud.shown_texts("name"):
 		for cell: Dictionary in _hud.shown_texts("squad"):
 			if (named["rect"] as Rect2).grow(-3.0).intersects(cell["rect"]):
 				_check("%s: \"%s\" non è coperto da \"%s\"" % [who, named["text"], cell["text"]], false, "%s %s" % [named["rect"], cell["rect"]])
-	for part: String in ["fan", "squad", "name", "banner"]:
+	for part: String in ["fan", "squad", "name", "banner", "prey"]:
 		var texts: Array[Dictionary] = _hud.shown_texts(part)
 		for a: int in texts.size():
 			for b: int in range(a + 1, texts.size()):
