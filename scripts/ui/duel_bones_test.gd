@@ -1,6 +1,6 @@
 extends Node3D
 ## Prova dei mostri con lo scheletro nel duello vero (docs/PIANO_SCHELETRI.md, passi SK2 e SK3):
-## i tre stadi di una linea insieme, davanti al boss (--line=furetto|talpa|tartaruga|tasso; senza, il furetto). Controlla che ogni momento abbia il suo
+## i tre stadi di una linea insieme, davanti al boss (--line=furetto|talpa|tartaruga|tasso|medusa|colibri; senza, il furetto). Controlla che ogni momento abbia il suo
 ## movimento, che il colpo arrivi quando arrivava col disegno intero, che restino a terra coi KO,
 ## che il cambio di stadio e l'interruttore (F6) cambino corpo.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va);
@@ -16,13 +16,19 @@ const LINES: Dictionary = {
 	"talpa": [preload("res://data/monsters/talpa_geode.tres"), "talpa_geode"],
 	"tartaruga": [preload("res://data/monsters/tartaruga_cyborg.tres"), "tartaruga"],
 	"tasso": [preload("res://data/monsters/tasso_occhi.tres"), "tasso"],
+	"medusa": [preload("res://data/monsters/medusa_ciclope.tres"), "medusa_ciclope"],
+	"colibri": [preload("res://data/monsters/colibri_vortice.tres"), "colibri_vortice"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {
 	"talpa": ["body/flurry", "signatures/undermine", "earth/boulder_toss", "signatures/fault_line"],
 	"tartaruga": ["body/chomp", "signatures/clamp_down", "metal/railshot", "signatures/bear_trap"],
 	"tasso": ["body/chomp", "signatures/ravage", "body/rend", "corruption/shadow_brood"],
+	"medusa": ["body/eye_beam", "signatures/transfix", "water/downpour", "body/evil_eye"],
+	"colibri": ["body/feather_dart", "signatures/heartpiercer", "signatures/wing_frenzy", "air/dust_devil"],
 }
+## Una linea che le ossa non le ha ancora.
+const NO_BONES: MonsterData = preload("res://data/monsters/lemure.tres")
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Una mossa per coreografia, e il movimento che le tocca.
 const MOVES: Dictionary = {
@@ -106,6 +112,9 @@ func _check_wearing() -> void:
 	_stage.on_bones_toggled()
 	_check("interruttore acceso: tutti con le ossa", range(3).all(func(i: int) -> bool: return _figure(i).body != null and _figure(i).layers == 0))
 	var plain: DuelSetup = SQUAD.duplicate() as DuelSetup
+	plain.fighters = plain.fighters.duplicate()
+	plain.fighters[0] = plain.fighters[0].duplicate() as DuelFighter
+	plain.fighters[0].monster = NO_BONES
 	await _open_with(plain)
 	_check("chi non ha lo scheletro resta col disegno", _figure(0).body == null and _figure(0).layers == 1 and _figure(1).body != null)
 
@@ -203,6 +212,15 @@ func _check_down() -> void:
 
 func _check_stage() -> void:
 	await _open([1, 2, 3])
+	# La medusa che salva torna allo stadio 1 a metà di un attacco: quel corpo dev'essere già in memoria.
+	if _monster.rescue_from_stage > 0:
+		await _open([3, 3, 3])
+		var spare: Array = _stage.get("_spare_bones")
+		_check("chi può tornare allo stadio 1 ha pronto anche quel corpo", spare.size() == 3 and spare.all(func(rig: RigData) -> bool: return rig == _monster.rig_at(0)))
+		_stage.on_fighter_stage_changed(0, 1)
+		await _pause(0.1)
+		_check("e quando ci torna lo indossa, voltato verso il boss", _figure(0).body.data == _monster.rig_at(0) and _looks_at_boss(_figure(0)))
+		await _open([1, 2, 3])
 	_stage.on_fighter_stage_changed(0, 2)
 	await _pause(0.1)
 	_check("cambio di stadio: cambia corpo", _figure(0).body.data == _monster.rig_at(1) and is_equal_approx(_figure(0).body.global_basis.y.length(), _figure(0).side))

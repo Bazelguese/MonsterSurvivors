@@ -239,7 +239,8 @@ func _make_mesh() -> ArrayMesh:
 	for point: Vector3 in data.points:
 		places.append(_place(_flip(Vector2(point.x, point.y)), point.z))
 		normals.append(Vector3.BACK)
-		whole.append(Vector2(point.x, point.y) / data.picture_size)
+		var at: Vector2 = Vector2(point.x, point.y) / data.picture_size
+		whole.append(Vector2(1.0 - at.x, at.y) if data.flipped else at)
 	arrays[Mesh.ARRAY_VERTEX] = places
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = data.uvs
@@ -316,7 +317,7 @@ func _stand_bone(i: int, extra: float) -> void:
 	elif data.bone_names[i].begins_with("show"):
 		_size[i] = Vector2.ONE
 	elif data.bone_names[i].begins_with("lid"):
-		_size[i] = Vector2(1.0, clampf(longer, SHUT, 1.0))
+		_size[i] = Vector2(1.0 + _pose[c + WIDE], clampf(longer, SHUT, 1.0))
 	elif data.bone_names[i] == "flame":
 		_size[i] = Vector2(1.0 + longer, 1.0)
 	else:

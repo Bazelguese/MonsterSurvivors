@@ -75,6 +75,7 @@ class Part:
         self.grow = GROW
         self.outlined = True
         self.keeps = False    # il suo contorno resta suo (occhi, denti, bocca)
+        self.ink_reach = None # quanto contorno si prende attorno (None = quello della ricetta)
         self.like = None      # quali dei suoi colori usare per la parte nascosta
 
     def reach(self, *shapes, **how):
@@ -219,7 +220,7 @@ def settle(owner, whole):
     return owner
 
 
-def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0):
+def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False):
     """Mette insieme disegno vero e parti nascoste. Da fermo si vede proprio il disegno: ogni suo
     pixel e' di un pezzo solo, e il nuovo sta soltanto dove qualcosa davanti lo copre.
     Il contorno fra due pezzi va a quello davanti; quello dietro continua sotto, coi suoi colori,
@@ -241,7 +242,7 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0):
     owner[line] = -1
     for k in shown:
         if parts[k].real is not None and not parts[k].keeps:
-            owner[line & near_to(owner == k, reach)] = k
+            owner[line & near_to(owner == k, parts[k].ink_reach or reach)] = k
     # (scritti in ordine: quello davanti passa per ultimo e vince)
     owner = settle(owner, whole)
     # Un mozzicone di contorno che sporge da un pezzo e' la riga di quello dietro: torna a lui.
@@ -268,6 +269,8 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0):
     owner = settle(owner, whole)
     if spur > 0:
         owner = share_spurs(parts, owner, line, ink, spur)
+    if tidy:
+        owner = sweep_up(parts, owner, line)
     images = []
     for k, part in enumerate(parts):
         if hidden(part.name):
@@ -281,6 +284,30 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0):
             back[..., 3] *= near_to(skin, spur)
         images.append(over(back, mine))
     return images, alone
+
+
+def sweep_up(parts, owner, line):
+    """L'ultima passata sulle briciole di contorno: chi e' sottile o staccato va al corpo del pezzo piu' vicino,
+    tutto insieme (settle, un pixel per volta, fra due pezzi alla pari farebbe righe alterne)."""
+    owner, cores, loose = owner.copy(), {}, np.zeros_like(line)
+    for k in range(len(parts)):
+        mine = owner == k
+        if parts[k].real is None or parts[k].keeps or not mine.any():
+            continue
+        core = ~spread(~mine, 1.5 * RES)
+        big = [patch for patch in patches(core) if patch.sum() > ISLAND]
+        if not big:
+            continue
+        cores[k] = np.any(big, 0)
+        loose |= mine & line & ~near_to(cores[k], 1.5 + 0.7)
+    for wide in np.arange(1.0, 14.0, 1.0):
+        for k in sorted(cores, reverse=True):
+            taken = loose & near_to(cores[k], wide)
+            owner[taken] = k
+            loose &= ~taken
+        if not loose.any():
+            break
+    return owner
 
 
 def share_spurs(parts, owner, line, ink, spur):
@@ -473,7 +500,7 @@ class Weights:
 def bake(recipe, preview=None):
     src = load_source(recipe.PICTURE)
     parts = recipe.build_parts(src)
-    images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0))
+    images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0), getattr(recipe, "TIDY", False))
     images = [bleed(i) for i in images]
     boxes = [box_of(i) for i in images]
     # I pezzi in fila nell'atlante, dal piu' alto.
@@ -565,6 +592,10 @@ def nums(values, digits=4):
 
 def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
     index = {b[0]: i for i, b in enumerate(recipe.BONES)}
+    # Chi e' disegnato rivolto a destra: ossa e punti allo specchio, cosi' "avanti" vale come per tutti.
+    flipped = getattr(recipe, "FLIPPED", False)
+    side = lambda x: SIZE - x if flipped else x
+    verts = [side(v) if k % 3 == 0 else v for k, v in enumerate(verts)]
     # Le tracce delle ossa che questo mostro non ha non servono.
     known = lambda track: track.split(".")[0] in index or track.split(".")[0] + "3" in index
     names = ", ".join(f'"{b[0]}"' for b in recipe.BONES)
@@ -574,7 +605,7 @@ def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
              'script = ExtResource("1")', 'atlas = ExtResource("2")', f"picture_size = {float(SIZE)}",
              f"bone_names = PackedStringArray({names})",
              f"bone_parents = PackedInt32Array({nums([index[b[1]] if b[1] else -1 for b in recipe.BONES])})",
-             f"bone_pivots = PackedVector2Array({nums([float(v) for b in recipe.BONES for p in b[2:4] for v in p])})",
+             f"bone_pivots = PackedVector2Array({nums([float(v) for b in recipe.BONES for p in b[2:4] for v in (side(p[0]), p[1])])})",
              f"legs = PackedInt32Array({nums([v for a, b, c, way in recipe.LEGS for v in (index[a], index[b], index[c], way)])})",
              f"loose = PackedFloat32Array({nums([float(v) for b in recipe.LOOSE for v in (index[b[0]], *b[1:])])})",
              f"points = PackedVector3Array({nums([float(v) for v in verts], 2)})", f"uvs = PackedVector2Array({nums(uvs, 5)})",
@@ -586,6 +617,8 @@ def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
         extra = f'"beats": PackedFloat32Array({nums([float(v) for v in clip["beats"]], 3)}), ' if "beats" in clip else ""
         text.append(f'"{name}": {{"seconds": {clip["seconds"]}, "loop": {str(clip["loop"]).lower()}, "stride": {float(clip.get("stride", 0.0)):.2f}, {extra}"tracks": {{{tracks}}}}}')
     lines.append("roles = {" + ", ".join(f'"{role}": "{name}"' for role, name in recipe.ROLES.items()) + "}")
+    if flipped:
+        lines.append("flipped = true")
     lines.append(f"floats = {str(getattr(recipe, 'FLOATS', False)).lower()}")
     lines.append("clips = {" + ",\n".join(text) + "}")
     target = ROOT / f"data/rig/{recipe.NAME}.tres"

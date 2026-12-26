@@ -131,6 +131,8 @@ var _root: Node3D
 var _setup: DuelSetup
 ## I mostri con lo scheletro si muovono con le ossa.
 var _bones: bool = true
+## Gli scheletri che potrebbero servire a duello aperto: tenuti qui restano in memoria.
+var _spare_bones: Array[RigData] = []
 var _camera: DuelCamera
 var _front: DuelFront
 var _sparks: DuelSparks
@@ -414,12 +416,16 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_tamer.dress(setup.tamer_class, _numbers.tamer_height, _numbers.tamer_at, _numbers)
 	_places = _numbers.places(setup.fighters.size()).duplicate()
 	_stages.clear()
+	_spare_bones.clear()
 	for i: int in mini(setup.fighters.size(), _places.size()):
 		var fighter: DuelFighter = setup.fighters[i]
 		var stage: int = fighter.stage - 1
 		_stages.append(fighter.stage)
 		_fighters.append(_add_figure("Fighter%d" % i, fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not _faces_right(fighter.monster, stage), RigFigure.new()))
 		_wear_bones(i)
+		# Chi salvandosi torna allo stadio 1 (la medusa) avrà pronto anche quel corpo: caricarlo a metà scena farebbe uno scatto.
+		if fighter.monster.rescue_from_stage > 0 and stage > 0:
+			_spare_bones.append(fighter.monster.rig_at(0))
 	var boss_stage: int = boss.stage - 1
 	_boss = _add_figure("Boss", boss.monster.sprite_at(boss_stage), boss.sprite_size, _numbers.boss_at, _faces_right(boss.monster, boss_stage))
 	_boss.fly_to(boss.hover, 0.0)

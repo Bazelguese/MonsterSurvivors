@@ -4,7 +4,7 @@ extends Node3D
 ## (DuelFigure nel duello; quando si sposta, il saltello o il galleggiamento della partita). A
 ## destra le ossa.
 ## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
-## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso); --tour il giro da
+## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso, 14 Gocciolo, 15 Efirella, 16 Piumetea, 17 Spillino, 18 Tifoclo); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
@@ -29,6 +29,11 @@ const CAST: Array[Dictionary] = [
 	{"name": "Demonasso", "rig": preload("res://data/rig/tasso_1.tres"), "picture": preload("res://art/sprites/tasso_occhi_1.png"), "pace": 1.2, "tall": 1.1},
 	{"name": "Tessonasso", "rig": preload("res://data/rig/tasso_2.tres"), "picture": preload("res://art/sprites/tasso_occhi_2.png"), "pace": 1.1, "tall": 1.6},
 	{"name": "Rampasso", "rig": preload("res://data/rig/tasso_3.tres"), "picture": preload("res://art/sprites/tasso_occhi_3.png"), "pace": 1.0, "tall": 2.2},
+	{"name": "Gocciolo", "rig": preload("res://data/rig/medusa_ciclope_1.tres"), "picture": preload("res://art/sprites/medusa_ciclope_1.png"), "pace": 1.1, "tall": 1.1},
+	{"name": "Efirella", "rig": preload("res://data/rig/medusa_ciclope_2.tres"), "picture": preload("res://art/sprites/medusa_ciclope_2.png"), "pace": 1.0, "tall": 1.6},
+	{"name": "Piumetea", "rig": preload("res://data/rig/colibri_vortice_1.tres"), "picture": preload("res://art/sprites/colibri_vortice_1.png"), "pace": 1.1, "tall": 1.1},
+	{"name": "Spillino", "rig": preload("res://data/rig/colibri_vortice_2.tres"), "picture": preload("res://art/sprites/colibri_vortice_2.png"), "pace": 1.0, "tall": 1.6},
+	{"name": "Tifoclo", "rig": preload("res://data/rig/colibri_vortice_3.tres"), "picture": preload("res://art/sprites/colibri_vortice_3.png"), "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall"]
@@ -130,14 +135,11 @@ func _cast(who: int) -> void:
 		_new.queue_free()
 	_old = DuelFigure.new()
 	add_child(_old)
-	_old.setup(_picture, SIDE, _middle, true, STAGE)
+	_old.setup(_picture, SIDE, _middle, not _rig.flipped, STAGE)
 	_new = RigFigure.new()
 	add_child(_new)
-	_new.setup(_picture, SIDE, _middle, true, STAGE)
-	_new.wear(_rig, _picture, true)
-	if _rig.floats:
-		for figure: DuelFigure in [_old, _new]:
-			figure.fly_to(ANIM.float_height * SIDE, 0.0)
+	_new.setup(_picture, SIDE, _middle, not _rig.flipped, STAGE)
+	_new.wear(_rig, _picture, not _rig.flipped)
 	_look()
 	_start(Move.STAND)
 
@@ -211,7 +213,7 @@ func _start(move: Move) -> void:
 	_new.lift = 0.0
 	_put()
 	_new.turn_round(true)
-	_old.show_sprite(_picture, SIDE, true)
+	_old.show_sprite(_picture, SIDE, not _rig.flipped)
 	match move:
 		Move.GO, Move.RUN:
 			var clip: StringName = _new.move_name(ROLES[move])
@@ -257,7 +259,7 @@ func _travel(delta: float) -> void:
 		_along = track * _way
 		_way = -_way
 		_new.turn_round(_way > 0.0)
-		_old.show_sprite(_picture, SIDE, _way > 0.0)
+		_old.show_sprite(_picture, SIDE, (_way > 0.0) != _rig.flipped)
 	_put()
 	if _rig.floats:
 		return
@@ -462,8 +464,7 @@ func _check_all() -> void:
 		_check("%s: nessun osso rotto" % clip, not broken)
 		if not _rig.legs.is_empty():
 			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
-		var floor_at: float = -ANIM.float_height * _rig.picture_size if _rig.floats else -UNDER_ROOM
-		_check("%s: niente finisce sotto terra" % clip, lowest > floor_at, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, floor_at])
+		_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
 	body.play(_new.move_name("stand"), 0.0)
 	var began: int = Time.get_ticks_usec()
 	var worst: float = 0.0

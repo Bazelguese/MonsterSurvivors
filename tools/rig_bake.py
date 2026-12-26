@@ -10,7 +10,8 @@ import sys
 
 import rig_core
 
-RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciottolo", "drusore", "ferruga", "elmuga", "fortezzuga", "demonasso", "tessonasso", "rampasso"]
+RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciottolo", "drusore", "ferruga", "elmuga", "fortezzuga", "demonasso", "tessonasso", "rampasso",
+           "efirella", "gocciolo", "piumetea", "spillino", "tifoclo"]
 
 
 def main():

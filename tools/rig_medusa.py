@@ -1,11 +1,12 @@
-"""PROVA: ricetta di Ciclomeda, la medusa-ciclope (stadio 3). La campana che si stringe e si
+"""Ricetta di Ciclomeda, la medusa-ciclope (stadio 3). La campana che si stringe e si
 allarga coi suoi quattro lembi, l'occhio che guarda in giro, dieci tentacoli a tre ossa che
 arrivano sempre un po' dopo. Si sforna con python3 tools/rig_bake.py medusa."""
 
 import numpy as np
 
+import rig_jelly
 from rig_core import RES, Part, creep, ellipse, grid, poly_mask, segment_distance, spread, step, wipe
-from rig_moves import cycle, keys, wave
+from rig_jelly import ROLES
 
 NAME = "medusa_ciclope_3"
 PICTURE = "medusa_ciclope_3"
@@ -40,11 +41,10 @@ BONES = [
     ("rim3", "bell", (156, 130), (158, 166)),
     ("rim4", "bell", (182, 98), (226, 114)),
     ("eye", "bell", (101, 93), (101, 70)),
-    ("lid", "bell", (108, 40), (108, 138)),
+    ("lid", "bell", (108, 46), (108, 138)),
 ]
 for _name, (_line, _, _) in TENTACLES.items():
     BONES += [(f"{_name}a", "body", _line[0], _line[1]), (f"{_name}b", f"{_name}a", _line[1], _line[2]), (f"{_name}c", f"{_name}b", _line[2], _line[3])]
-ROLES = {"stand": "fermo", "go": "nuota", "hit": "frusta", "hurt": "colpito"}
 FLOATS = True
 LEGS = []
 LOOSE = [(f"{t}{k}", much, spring, brake) for t in TENTACLES for k, much, spring, brake in (("a", 0.2, 80.0, 9.0), ("b", 0.5, 55.0, 7.0), ("c", 0.9, 38.0, 5.5))]
@@ -123,99 +123,5 @@ def weigh(part, w):
         w.chain(part.bones, 3.0)
 
 
-def arms(a, b, c, shift=0.0):
-    """Le tracce dei tentacoli: tre funzioni (nome, posto da 0 a 1 da sinistra) -> valori."""
-    order = sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0])
-    t = {}
-    for at, name in enumerate(order):
-        place = at / (len(order) - 1)
-        for bone, f in zip("abc", (a, b, c)):
-            t[f"{name}{bone}.giro"] = f(at, place)
-    return t
-
-
-def pulse(p):
-    """La spinta della campana: si chiude in fretta, si riapre piano."""
-    return np.sin(np.pi * min(p / 0.36, 1.0)) if p < 0.36 else -0.45 * np.sin(np.pi * (p - 0.36) / 0.64)
-
-
-def beat(s, amount, late=0.0, times=1, middle=0.0):
-    return cycle(s, lambda p: middle + amount * pulse((p * times - late) % 1.0))
-
-
-def idle():
-    s = 3.2
-    k = lambda *p: keys(s, p)
-    c = lambda f: cycle(s, f)
-    blink = k((0, 0), (1.98, 0), (2.06, 1), (2.12, 1), (2.26, 0), (2.9, 0), (2.97, 1), (3.0, 1), (3.1, 0), (s, 0))
-    t = {
-        "body.y": c(wave(2.5, 0.3, 2)), "body.giro": c(wave(1.6, 0.1, 1)),
-        "bell.lungo": beat(s, 0.030, 0.0, 2), "bell.largo": beat(s, -0.030, 0.0, 2),
-        "rim1.giro": beat(s, 7, 0.06, 2), "rim4.giro": beat(s, -7, 0.06, 2), "rim2.giro": beat(s, 6, 0.1, 2), "rim3.giro": beat(s, -6, 0.1, 2),
-        # Guarda indietro, poi in su, poi torna davanti; e sbatte la palpebra.
-        "eye.x": k((0, 0), (0.7, 0), (0.82, -23), (1.35, -23), (1.46, -12), (1.9, -12), (2.1, 4), (2.7, 4), (2.9, 0), (s, 0)),
-        "eye.y": k((0, 0), (0.7, 0), (0.82, 2), (1.35, 2), (1.46, 9), (1.9, 9), (2.1, -2), (2.7, -2), (2.9, 0), (s, 0)),
-        "lid.lungo": blink,
-    }
-    t.update(arms(lambda i, u: c(wave(3.5, u * 0.5, 1)), lambda i, u: c(wave(6.5, u * 0.5 + 0.14, 1)), lambda i, u: c(wave(10.0, u * 0.5 + 0.28, 1))))
-    return {"seconds": s, "loop": True, "tracks": t}
-
-
-def swim():
-    """A ogni spinta la campana si stringe, il corpo sale in avanti e i tentacoli si stirano dietro."""
-    s = 1.0
-    t = {
-        "body.y": beat(s, 9, 0.10, 1, 1.0), "body.x": beat(s, 5, 0.08), "body.giro": beat(s, 5, 0.05, 1, 13.0),
-        "bell.lungo": beat(s, 0.11, 0.0), "bell.largo": beat(s, -0.10, 0.0),
-        "rim1.giro": beat(s, 20, 0.05), "rim4.giro": beat(s, -20, 0.05), "rim2.giro": beat(s, 17, 0.09), "rim3.giro": beat(s, -17, 0.09),
-        "eye.x": cycle(s, lambda p: 4.0), "eye.y": cycle(s, lambda p: -3.0),
-    }
-    t.update(arms(lambda i, u: beat(s, 9 - 13 * u, 0.12, 1, 14 - 10 * u), lambda i, u: beat(s, 13 - 15 * u, 0.22, 1, 12 - 9 * u), lambda i, u: beat(s, 17 - 14 * u, 0.33, 1, 8 - 5 * u)))
-    return {"seconds": s, "loop": True, "stride": 62.0, "tracks": t}
-
-
-def lash():
-    """Si tira su e indietro coi tentacoli arrotolati, l'occhio si stringe, poi frusta in avanti due volte."""
-    s = 1.4
-    k = lambda *p: keys(s, p)
-    t = {
-        "body.x": k((0, 0), (0.32, -15), (0.44, -17), (0.56, 12), (0.9, 8), (1.2, -2), (s, 0)),
-        "body.y": k((0, 0), (0.32, 13), (0.44, 15), (0.56, -4), (0.72, 5), (0.82, -2), (1.2, 2), (s, 0)),
-        "body.giro": k((0, 0), (0.34, -13), (0.44, -15), (0.56, 15), (0.7, 4), (0.8, 15), (1.2, -2), (s, 0)),
-        "bell.lungo": k((0, 0), (0.4, -0.08), (0.52, 0.16), (0.62, -0.04), (0.8, 0.08), (1.1, 0), (s, 0)),
-        "bell.largo": k((0, 0), (0.4, 0.08), (0.52, -0.12), (0.62, 0.04), (0.8, -0.06), (1.1, 0), (s, 0)),
-        "rim1.giro": k((0, 0), (0.4, -16), (0.55, 18), (0.7, -4), (0.82, 14), (1.1, 0), (s, 0)), "rim4.giro": k((0, 0), (0.4, 12), (0.55, -22), (0.7, 4), (0.82, -14), (1.1, 0), (s, 0)),
-        "rim2.giro": k((0, 0), (0.4, 10), (0.56, -18), (0.7, 2), (0.82, -14), (1.1, 0), (s, 0)), "rim3.giro": k((0, 0), (0.4, 10), (0.56, -20), (0.7, 2), (0.82, -14), (1.1, 0), (s, 0)),
-        "eye.x": k((0, 0), (0.2, 5), (1.0, 5), (1.2, 0), (s, 0)), "eye.y": k((0, 0), (0.2, -4), (1.0, -4), (1.2, 0), (s, 0)),
-        "lid.lungo": k((0, 0), (0.18, 0.36), (0.46, 0.38), (0.56, 0.1), (0.7, 0.3), (0.95, 0.25), (1.15, 0), (s, 0)),
-    }
-
-    def whip(back, front, late):
-        def f(i, u):
-            d = late + 0.012 * (i % 3)
-            # Quelli dietro devono fare piu' strada per arrivare davanti.
-            more = 1.0 + 0.55 * u
-            return k((0, 0), (0.3 + d, back), (0.42 + d * 0.5, back * 1.1), (0.55 + d, -front * more), (0.69 + d, -front * more * 0.35), (0.81 + d, -front * more * 0.9), (1.14 + d, 5), (s, 0))
-        return f
-    t.update(arms(whip(16, 26, 0.0), whip(24, 24, 0.025), whip(30, 22, 0.05)))
-    return {"seconds": s, "loop": False, "beats": (0.44, 0.56, 0.94, 1.28, 0.10, 0.10), "tracks": t}
-
-
-def hurt():
-    s = 0.7
-    k = lambda *p: keys(s, p)
-    t = {
-        "body.x": k((0, 0), (0.07, -12), (0.25, -8), (0.5, 1), (s, 0)), "body.y": k((0, 0), (0.08, -7), (0.24, 5), (0.45, -1), (s, 0)),
-        "body.giro": k((0, 0), (0.07, -12), (0.25, 4), (0.45, -2), (s, 0)),
-        "bell.lungo": k((0, 0), (0.06, -0.17), (0.17, 0.13), (0.3, -0.06), (0.44, 0.03), (s, 0)), "bell.largo": k((0, 0), (0.06, 0.13), (0.17, -0.10), (0.3, 0.05), (0.44, -0.02), (s, 0)),
-        "rim1.giro": k((0, 0), (0.06, -24), (0.2, 14), (0.36, -6), (s, 0)), "rim4.giro": k((0, 0), (0.06, 24), (0.2, -14), (0.36, 6), (s, 0)),
-        "rim2.giro": k((0, 0), (0.07, -16), (0.22, 12), (0.4, -4), (s, 0)), "rim3.giro": k((0, 0), (0.07, 16), (0.22, -12), (0.4, 4), (s, 0)),
-        "eye.x": k((0, 0), (0.05, -10), (0.12, 5), (0.2, -6), (0.3, 0), (s, 0)), "lid.lungo": k((0, 0), (0.05, 0.95), (0.3, 0.95), (0.44, 0), (s, 0)),
-    }
-    flare = lambda much, late: lambda i, u: k((0, 0), (0.07 + late, much * (2 * u - 1) * 1.3 - 4), (0.24 + late, -much * (2 * u - 1) * 0.6), (0.42 + late, 3), (s, 0))
-    t.update(arms(flare(20, 0.0), flare(24, 0.02), flare(26, 0.045)))
-    return {"seconds": s, "loop": False, "tracks": t}
-
-
 def clips():
-    return {"fermo": idle(), "nuota": swim(), "frusta": lash(), "colpito": hurt()}
+    return rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=46.0)

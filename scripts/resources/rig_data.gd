@@ -25,6 +25,8 @@ extends Resource
 ## Quale movimento per ogni momento: stand, go, run (fermo e in cammino), hit, leap, cast, place,
 ## call, help (le coreografie del duello), hurt, dodge, hop, fall, rise. Chi non ne ha uno usa gli altri.
 @export var roles: Dictionary
+## Il disegno guarda a destra: le ossa sono scritte allo specchio, col muso a sinistra come tutte.
+@export var flipped: bool = false
 ## Sta sospeso da terra.
 @export var floats: bool = false
 ## nome -> {seconds, loop, stride (pixel a ciclo), beats, tracks: {"osso.canale": valori a passo costante}}.

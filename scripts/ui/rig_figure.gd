@@ -34,7 +34,7 @@ func wear(rig: RigData, picture: Texture2D, mirrored: bool) -> void:
 	if rig == null:
 		pose()
 		return
-	_faces_left = not mirrored
+	_faces_left = mirrored == rig.flipped
 	_skin = ShaderMaterial.new()
 	_skin.shader = RIG_SHADER
 	for what: StringName in [&"tint", &"flash_color", &"flash", &"gone", &"lights", &"light_colors"]:
@@ -66,7 +66,7 @@ func wear(rig: RigData, picture: Texture2D, mirrored: bool) -> void:
 ## Da che parte guarda (vero = a destra).
 func turn_round(right: bool) -> void:
 	_faces_left = not right
-	_skin.set_shader_parameter(&"flip", right)
+	_skin.set_shader_parameter(&"flip", right != body.data.flipped)
 	pose()
 
 
