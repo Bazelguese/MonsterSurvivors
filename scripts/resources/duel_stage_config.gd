@@ -92,6 +92,10 @@ const FRAME_SIDE: float = 1.35
 ## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
 ## suo look_at si conta da lui).
 @export var victory_shot: DuelShot
+## Vinto: prima da vicino sul domatore che volta le spalle al boss, per win_seconds; poi victory_shot.
+@export var win_shot: DuelShot
+@export var win_seconds: float = 1.45
+@export var win_look_seconds: float = 0.4
 @export var defeat_shot: DuelShot
 
 @export_group("Movimenti della camera")
@@ -690,7 +694,7 @@ func order_seconds_of(kind: DuelOrderData.Kind) -> float:
 
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, alarm_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, victory_shot, defeat_shot]
+	return [wide_shot, choice_shot, alarm_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, win_shot, victory_shot, defeat_shot]
 
 
 ## Tutte le inquadrature che si vedranno davvero, anche quelle portate

@@ -29,4 +29,6 @@ Nella corsa il piede a terra non pattina; fermo, i piedi non si muovono mentre i
 
 **Correzione dopo il quinto giudizio (2026-12-26, "la mantella rimane tesa all'altezza delle gambe, è ridicolo" e, sui fianchi, "non scende in maniera naturale"):** sciarpa a posto; il cappotto ora ha un peso, scende dritto dalla cintura e in corsa va indietro seguendo le gambe.
 
-**Passo A2 (2026-12-26, "Cappotto ok, fai A2"):** ordine, colpito, caduta e sella rifatti; ordine e colpo anche in corsa e in sella con la sola parte alta, girandosi fino a 80 gradi. La caduta si vede anche a partita persa. Resta il giudizio di Davide.
+**Passo A2 (2026-12-26, "Cappotto ok, fai A2"):** ordine, colpito, caduta e sella rifatti; ordine e colpo anche in corsa e in sella con la sola parte alta, girandosi fino a 80 gradi. La caduta si vede anche a partita persa. Approvato ("Gesti ok, fai A3").
+
+**Passo A3 (2026-12-26):** nel duello una guardia sua, col suo gesto; una vittoria sua (scuote il guantone, volta le spalle al boss), ripresa da vicino prima di allargare sulla squadra. Il piano A1-A3 è finito: resta il giudizio di Davide.

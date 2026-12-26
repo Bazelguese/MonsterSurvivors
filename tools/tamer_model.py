@@ -825,7 +825,7 @@ def checks(m, clips):
     area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
     say(area.min() > 1e-8, "nessun triangolo vuoto")
     say(m.uv.min() >= 0 and m.uv.max() <= 1, "tessuto dentro il foglio (usate %d righe su %d)" % (m.used, m.atlas))
-    say(set(clips) == set(CLIPS), "gli otto movimenti ci sono")
+    say(set(clips) == set(CLIPS), "i %d movimenti ci sono" % len(CLIPS))
     for name, (poses, loop) in clips.items():
         first, last = m.posed(poses[0]), m.posed(poses[-1])
         if loop:
@@ -837,11 +837,11 @@ def checks(m, clips):
         say(max(steps) < .45, "%s: nessun salto fra un fotogramma e l'altro (al più %.2f)" % (name, max(steps)))
     slide = max(foot_slide(m, side) for side in "LR")
     say(slide < .6, "corsa: il piede a terra non pattina (al più %.2f unità al secondo)" % slide)
-    for name in ("idle", "glance"):
+    for name in ("idle", "glance", "guard", "ready", "after"):
         body = [m.posed(q) for q in clips[name][0]]
         shoes = np.isin(m.joints[:, 0], [m.index("footL"), m.index("footR")]) & (m.amounts[:, 0] > .9)
         moved = np.abs(np.array(body) - body[0]).max(axis=(0, 2))
-        say(moved[shoes].max() < .004 and moved[SOLID(m)].max() > .10, "%s: i piedi restano piantati (%.3f), il corpo no (%.2f)" % (name, moved[shoes].max(), moved[SOLID(m)].max()))
+        say(moved[shoes].max() < .004 and moved[SOLID(m)].max() > (.04 if name == "after" else .10), "%s: i piedi restano piantati (%.3f), il corpo no (%.2f)" % (name, moved[shoes].max(), moved[SOLID(m)].max()))
     say(m.posed(clips["idle"][0][0])[:, 1].max() < 1.95, "alto %.2f" % m.posed(clips["idle"][0][0])[:, 1].max())
     return bad
 

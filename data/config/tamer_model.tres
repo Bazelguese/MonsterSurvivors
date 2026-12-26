@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-looping = Array[StringName]([&"idle", &"run", &"ride"])
+looping = Array[StringName]([&"idle", &"run", &"ride", &"guard", &"after"])
 passing = Array[StringName]([&"order", &"hit", &"stop", &"glance"])
 run_speed = 6.0
 run_slowest = 0.55

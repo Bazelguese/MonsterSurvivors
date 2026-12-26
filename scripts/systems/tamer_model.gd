@@ -23,6 +23,12 @@ const DOWN: StringName = &"down"
 ## La frenata dopo una corsa, e il gesto che fa ogni tanto da fermo.
 const STOP: StringName = &"stop"
 const GLANCE: StringName = &"glance"
+## Nel duello: in guardia davanti al boss e il gesto che fa lì ogni tanto (config.resting, config.gesture); la
+## vittoria e come resta dopo.
+const GUARD: StringName = &"guard"
+const READY: StringName = &"ready"
+const WIN: StringName = &"win"
+const AFTER: StringName = &"after"
 const LIGHT_CUTS: int = 8
 ## Le ossa che si muovono quando il gesto lo fa solo la parte alta: il braccio destro continua la corsa.
 const UPPER: Array[String] = ["spine", "chest", "neck", "head", "armL", "foreL", "handL"]
@@ -51,6 +57,7 @@ var _ran_for: float = 0.0
 var _rested_for: float = 0.0
 var _next_glance: float = INF
 var _skeleton: Skeleton3D
+var _won: bool = false
 var _upper: PackedInt32Array = PackedInt32Array()
 ## Il gesto della parte alta mentre le gambe corrono o stringono la sella: quale (vuoto = nessuno), a che
 ## punto è, quanta forza ha adesso e quanta può averne, verso dove (zero = dove va).
@@ -83,7 +90,8 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	for id: StringName in config.looping:
 		_player.get_animation(id).loop_mode = Animation.LOOP_LINEAR
 	_dress()
-	_player.play(IDLE)
+	_won = false
+	_player.play(resting())
 	_player.advance(0.0)
 	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_upper.clear()
@@ -178,7 +186,7 @@ func give_order(way: Vector2 = Vector2.ZERO) -> void:
 ## Il gesto di quando sta fermo da un po'.
 func glance() -> void:
 	if can_gesture():
-		_play(GLANCE, config.blend_seconds)
+		_play(config.gesture, config.blend_seconds)
 		_wait_glance()
 
 
@@ -222,7 +230,20 @@ func fall() -> void:
 ## Di nuovo in piedi, da qualunque movimento.
 func stand() -> void:
 	_over = &""
-	_player.play(IDLE, config.blend_seconds)
+	_won = false
+	_player.play(resting(), maxf(config.blend_seconds, config.settle_seconds))
+
+
+## Ha vinto: il suo gesto, poi resta così finché qualcuno non chiama stand.
+func win() -> void:
+	_over = &""
+	_won = true
+	_play(WIN, config.blend_seconds)
+
+
+## Come sta da fermo: in guardia nella partita, davanti al boss nel duello, o dopo aver vinto.
+func resting() -> StringName:
+	return AFTER if _won else config.resting
 
 
 func movements() -> PackedStringArray:
@@ -270,11 +291,16 @@ func can_gesture() -> bool:
 # Un ordine o un colpo si finiscono, se non riparte; a terra si resta finché qualcuno non lo rialza.
 func _is_busy() -> bool:
 	var now: StringName = current_movement()
-	return now == DOWN or (now in config.passing and _player.is_playing() and can_gesture())
+	if now == DOWN:
+		return true
+	if not (now in config.passing and _player.is_playing() and can_gesture()):
+		return false
+	# Un gesto finisce nella posa della partita: chi sta fermo in un altro modo ci torna un po' prima della fine.
+	return now == WIN or _player.current_animation_length - _player.current_animation_position > config.settle_seconds
 
 
 func _go_on() -> void:
-	var wanted: StringName = IDLE
+	var wanted: StringName = resting()
 	if _seated:
 		wanted = RIDE
 	elif _speed > config.still_speed:
@@ -282,16 +308,16 @@ func _go_on() -> void:
 	var now: StringName = current_movement()
 	if now == wanted:
 		return
-	if now in [ORDER, HIT] and _player.is_playing() and wanted != IDLE:
+	if now in [ORDER, HIT] and _player.is_playing() and wanted != resting():
 		# Riparte a metà di un gesto: lo finisce con la parte alta.
 		var at: float = _player.current_animation_position
 		_start_over(now, 1.0 if now == ORDER else config.over_hit, Vector2.from_angle(PI * 0.5 - _facing) if now == ORDER else Vector2.ZERO)
 		_over_at = at
 		_over_share = _over_most
-	if wanted == IDLE and now == RUN and _ran_for >= config.brake_after_seconds:
+	if wanted == resting() and now == RUN and _ran_for >= config.brake_after_seconds:
 		_player.play(STOP, config.brake_blend_seconds)
 	else:
-		_player.play(wanted, config.blend_seconds)
+		_player.play(wanted, maxf(config.blend_seconds, config.settle_seconds) if wanted == resting() else config.blend_seconds)
 	_ran_for = 0.0
 	if wanted == RUN:
 		_player.seek(_player.get_animation(RUN).length * config.run_start)
@@ -363,8 +389,8 @@ func _bend(step: float) -> void:
 
 # Il gesto comincia quando il movimento da fermo ricomincia il giro: lì la posa è la stessa.
 func _glance_sometimes(step: float) -> void:
-	if current_movement() != IDLE:
-		if current_movement() != GLANCE:
+	if _won or current_movement() != config.resting:
+		if current_movement() != config.gesture:
 			_rested_for = 0.0
 		return
 	_rested_for += step

@@ -9,6 +9,7 @@ extends "res://scripts/ui/corruption_test.gd"
 ## (-- --moves=3 un pezzo solo): da registrare con --write-movie.
 
 # L'ultima serve solo a filmare.
+const DUEL_CONFIG: TamerModelConfig = preload("res://data/config/tamer_model_duel.tres")
 const VIEWS: Array[float] = [18.5, 11.0, 5.2, 3.7]
 const VIEW_NAMES: Array[String] = ["come nel gioco", "come nel Focus", "da vicino"]
 const OUTLINE_NAMES: Array[String] = ["nessuno", "chiaro", "scuro"]
@@ -384,7 +385,7 @@ func _check() -> void:
 
 func _check_model(part: int) -> void:
 	var names: PackedStringArray = _tamer.movements()
-	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "stop", "glance"]:
+	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "stop", "glance", "guard", "ready", "win", "after"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
 	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2900, "triangoli nel gioco: %d (al massimo 2900)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
@@ -640,11 +641,19 @@ func _check_coat(look: int) -> void:
 	for way: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:
 		acts.append([Vector2(0.0, 6.0), 80, 0.0, way])
 	acts.append([&"ride", 60])
+	# Come nel duello: la guardia, il suo gesto, la vittoria e come resta.
+	for id: StringName in [&"guard", &"ready", &"win"] as Array[StringName]:
+		acts.append([id, 200 if id == &"win" else 130])
+	var usual: TamerModelConfig = _tamer.config
 	for act: Array in acts:
+		_tamer.config = DUEL_CONFIG if act[0] is StringName and act[0] in [&"guard", &"ready", &"win"] else usual
 		_tamer.on_seat_changed(act[0] is StringName and act[0] == &"ride", 0.0)
 		clips[0].fold = FOLD if act[0] is StringName and act[0] in [&"down", &"ride"] else 0.0
 		if act[0] is StringName:
-			_tamer._play(act[0], 0.1)
+			if act[0] == &"win":
+				_tamer.win()
+			else:
+				_tamer._play(act[0], 0.1)
 		if act.size() > 3:
 			_tamer._hit_rest = 0.0
 			if act[3] == Vector2.ZERO:
@@ -667,6 +676,7 @@ func _check_coat(look: int) -> void:
 				if found > worst[c]:
 					worst[c] = found
 					where[c] = "; %s, passo %d: %s" % [act[0], k, clips[c].spots[0]]
+	_tamer.config = usual
 	_tamer.on_seat_changed(false, 0.0)
 	_tamer.stand()
 	for c: int in clips.size():

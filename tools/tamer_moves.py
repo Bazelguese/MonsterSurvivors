@@ -514,6 +514,92 @@ def ride(t):
                       cloth=(30, 50, 14)))
 
 
+# --- Nel duello --------------------------------------------------------------------------------
+# Lì ha un nemico solo: lo sguardo non lo lascia mai. Più basso, il guantone alzato davanti, l'altra mano
+# indietro. In ogni posa i giri di bacino, busto, collo e testa fanno zero: guarda il boss.
+FACING = GUARD.but(hips=(-.010, .826, -.020), hips_turn=(3, -30, 0), spine=(4, 7, 0), chest=(1, 9, 0), neck=(3, 6, 0), head=(3, 8, 0),
+                   footL=(.150, .200, 0, 6, 0), footR=(-.165, -.185, -5, 40, 0), armL=(38, 4, 66, 26, 12), armR=(-20, 10, 40, 6, 14), tails=(-12,))
+FACING_SECONDS = 5.0
+
+
+def facing_body(t):
+    a = t * 2 * np.pi
+    breath, late = np.sin(2 * a), np.sin(2 * a - .8)
+    # Il peso va piano verso il boss e torna, il guantone lo segue un attimo dopo: lo misura.
+    rock, after = np.sin(a), np.sin(a - .7)
+    return FACING.plus(hips=(.010 * rock, -.006 * breath - .010 * rock ** 2, .032 * rock), hips_turn=(1.2 * rock, -3 * rock, 0),
+                       spine=(.8 * breath, 1 * rock, 0), chest=(-2.4 * breath, 2 * after, .8 * rock), neck=(1.0 * breath - .8 * rock, 1 * rock - 1 * after, 0),
+                       head=(.8 * late - .6 * rock, 1 * rock - 1 * after, -1.2 * after),
+                       armL=(5 * after + 1.6 * breath, 1.5 * breath, 5 * after + 2 * late, 2 * after, 4 * late), armR=(-3 * after + 1.4 * late, 1.6 * breath, 3 * late, 0, 3 * late))
+
+
+def facing(t):
+    return solve(facing_body(t))
+
+
+READY_SECONDS = 2.2
+
+
+def ready(t):
+    """Ogni tanto, nel duello: si stringe il guantone con uno strattone e si abbassa un po'. Gli occhi
+    restano sul boss."""
+    b = facing_body(0)
+    hold = curve(t, [(0, 0), (.26, 1), (.62, 1), (1, 0)])
+    grip = curve(t, [(0, 0), (.06, 0), (.30, 1), (.55, 1), (.78, 0), (1, 0)])
+    tug = curve(t, [(0, 0), (.36, 0), (.44, 1), (.56, 0), (1, 0)])
+    b = b.plus(hips=(0, -.022 * hold - .010 * tug, -.012 * hold), hips_turn=(1.5 * hold, 4 * hold - 3 * tug, 0), spine=(2 * hold, 1 * hold, 0),
+               chest=(2 * hold - 2 * tug, 5 * hold - 6 * tug, 2 * tug), neck=(-1 * hold, -4 * hold + 4 * tug, 0), head=(-1 * hold, -6 * hold + 5 * tug, 0),
+               armL=(-6 * hold - 5 * tug, 6 * hold, 22 * hold - 8 * tug, 4 * hold, 8 * tug))
+    return solve(b.but(reach=(grip,)))
+
+
+# --- Ha vinto ------------------------------------------------------------------------------------
+# Si volta di spalle a quello che resta del boss, da questa parte (la telecamera è alla sua destra).
+AWAY = -58
+AFTER = GUARD.but(hips=(.015, .886, .010), hips_turn=(-1, AWAY, -2), spine=(0, -5, 1), chest=(-5, -9, 1), neck=(5, -14, 0), head=(9, -22, -2),
+                  footL=(.110, -.030, 0, AWAY + 14, 0), footR=(-.120, .115, 0, -AWAY + 16, 0), armL=(2, 8, 18, 14, 8), armR=(-5, 6, 16, 6, 10), tails=(-10,))
+AFTER_SECONDS = 5.6
+
+
+def after_body(t):
+    a = t * 2 * np.pi
+    breath, late, sway = np.sin(2 * a), np.sin(2 * a - .8), np.sin(a)
+    return AFTER.plus(hips=(.012 * sway, -.004 * breath, .004 * sway), hips_turn=(0, 1.0 * sway, -.8 * sway), spine=(.8 * breath, 0, .8 * sway),
+                      chest=(-2.6 * breath, 0, .4 * sway), neck=(1.4 * breath, 1.5 * sway, 0), head=(.9 * late, 2.5 * sway, 0),
+                      armL=(1.6 * breath, 1.6 * breath, 2 * late, 0, 2 * late), armR=(1.4 * late, 1.6 * breath, 2 * late, 0, 3 * late))
+
+
+def after(t):
+    return solve(after_body(t))
+
+
+WIN_SECONDS = 2.4
+
+
+def win(t):
+    """Vinto: guarda il boss sparire, si raddrizza, scuote via il colpo dal guantone con un gesto secco e
+    gli volta le spalle. Lo sguardo passa per ultimo. Non esulta: lo sapeva."""
+    s = t * WIN_SECONDS
+    start = facing_body(0)
+    tall = FACING.but(hips=(0, .872, .010), hips_turn=(0, -20, 0), spine=(0, 5, 0), chest=(-4, 6, 0), neck=(5, 4, 0), head=(7, 5, 0),
+                      footL=(.140, .150, 0, 8, 0), footR=(-.150, -.120, 0, 36, 0), armL=(30, 6, 78, 34, 10), armR=(-8, 8, 24, 6, 12))
+    lift = tall.but(hips_turn=(-1, -15, 0), chest=(-6, 12, 1), neck=(6, -1, 0), head=(8, 3, 0), armL=(26, 12, 104, 48, 14))
+    flick = tall.but(hips=(.005, .862, .020), hips_turn=(2, -28, -1), spine=(2, 2, 0), chest=(0, 0, -2), neck=(4, 12, 0), head=(6, 13, 0), armL=(14, -20, 6, -6, -14))
+    leave = AFTER.but(hips_turn=(0, -44, -1), chest=(-3, -4, 0), neck=(4, 14, 0), head=(8, 26, 0), armL=(8, -4, 12, 4, 0))
+    b = through(s, [(0, start), (.42, tall), (.72, lift), (.86, flick), (1.02, flick.plus(armL=(-2, 2, 4, 2, 6))), (1.52, leave), (2.10, after_body(0)), (WIN_SECONDS, after_body(0))])
+    step = lambda a, z, high: high * np.sin(np.pi * np.clip((s - a) / (z - a), 0, 1))
+    b["footR"][4] = step(1.04, 1.36, .055)
+    b["footL"][4] = step(1.36, 1.70, .050)
+    # Un piede alla volta: chi non è alzato resta dov'è.
+    for side, a, z in (("R", 1.04, 1.36), ("L", 1.36, 1.70)):
+        k = smooth(a, z, s)
+        early = through(min(s, 1.02), [(0, start), (.42, tall), (1.02, tall)])["foot" + side]
+        lift_ = b["foot" + side][4]
+        b["foot" + side] = early + (AFTER["foot" + side] - early) * k
+        b["foot" + side][4] = lift_
+    return solve(b)
+
+
 LATE = np.sin(.9)
 
 
@@ -528,4 +614,6 @@ def portrait_pose():
 # nome: (funzione, secondi, si ripete, va appoggiato a terra)
 CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SECONDS, False, False), "run": (run, RUN_SECONDS, True, False),
          "stop": (stop, STOP_SECONDS, False, False), "order": (order, ORDER_SECONDS, False, False), "hit": (hit, HIT_SECONDS, False, False),
-         "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False)}
+         "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False),
+         "guard": (facing, FACING_SECONDS, True, False), "ready": (ready, READY_SECONDS, False, False), "win": (win, WIN_SECONDS, False, False),
+         "after": (after, AFTER_SECONDS, True, False)}

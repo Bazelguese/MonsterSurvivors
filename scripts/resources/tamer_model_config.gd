@@ -9,6 +9,11 @@ extends Resource
 @export var looping: Array[StringName] = []
 ## Quelli che, finiti, lasciano il posto a fermo o corsa ("a terra" no: ci resta).
 @export var passing: Array[StringName] = []
+## Come sta da fermo e il gesto che fa ogni tanto (nel duello sono altri), e quanti secondi prima della fine
+## di un gesto comincia a tornarci.
+@export var resting: StringName = &"idle"
+@export var gesture: StringName = &"glance"
+@export var settle_seconds: float = 0.0
 ## La corsa è disegnata per questa velocità: più piano, passi più lenti.
 @export var run_speed: float = 6.0
 @export var run_slowest: float = 0.55

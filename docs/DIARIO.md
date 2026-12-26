@@ -4920,4 +4920,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova:** vetrina 60 controlli (15 nuovi), ora in quattro parti da lanciare insieme (`--part=0..3`); partita 28. In ginocchio e in sella la coscia esce dalla piega dell'anca: lì, e solo in quei due movimenti, il conto dei buchi non guarda (guardato da vicino: non si vede).
 - **Prove finali:** 85 lanci senza sbagli (duello, partita con le tre classi, sella, riepilogo, vetrina); sagome nel canyon 71 su 71, lanciate col cappotto nuovo e prima dei gesti di A2.
 - **Si vede ancora:** quando cade, il lampo e il numero dell'ultimo colpo restano fermi su di lui, perché il tempo del gioco è fermo.
-- **Aperto:** il giudizio di Davide, poi A3 (duello: guardia da vicino e una vittoria sua; oggi per la vittoria usa l'ordine).
+- **Giudizio di Davide:** "Gesti ok, fai A3".
+
+## 2026-12-26 — Domatore, animazioni: il duello (passo A3)
+
+- **Guardia:** davanti al boss sta più basso, il guantone alzato davanti e l'altra mano indietro; il peso va piano verso il boss e torna, gli occhi non lo lasciano mai. Prima usava la guardia della partita, che passa in rassegna il campo e nel duello guardava altrove. Ogni 7-13 secondi si stringe il guantone con uno strattone.
+- **Vittoria:** prima rifaceva l'ordine. Ora si raddrizza mentre il boss sparisce, scuote il guantone con un gesto secco e gli volta le spalle; poi resta così. Non esulta.
+- **Camera:** nella prima prova il gesto finiva prima che la camera arrivasse, e lui era piccolo. Ora la camera gli va addosso per un secondo e mezzo, poi si allarga sulla squadra che salta. La scena della vittoria dura 3,95 secondi (prima 2,8).
+- **Prova:** duello del domatore 33 controlli, vetrina 67 (cappotto e sciarpa anche coi movimenti nuovi: zero buchi), scena della vittoria con un controllo in più. Le 85 prove complete sono in corso mentre scrivo.
+- **Aperto:** il giudizio di Davide. Il piano delle animazioni A1-A3 è finito.
