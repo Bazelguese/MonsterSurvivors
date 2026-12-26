@@ -4878,3 +4878,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: Campanella, Seme testardo e Coda di cometa sono modelli 3D della stessa mano del domatore (forno nuovo `tools/relic_model.py`) e girano sul poster della schermata della scelta. Nella mappa grande c'è la loro foto nuova; gli altri 12 tengono l'icona di prima. Vetrina accanto al domatore: `scenes/tests/test_relic_models.tscn` (Invio apre la scelta vera).
 - Verificato: 18 controlli della vetrina, 49 dei cimeli nella brughiera, il domatore in vetrina, partita e duello, gli shader preparati. Il domatore risfornato è identico. Un difetto trovato e corretto: la cometa, girando, toccava il bordo del riquadro.
 - Aperto: il giudizio di Davide (sembrano dello stesso mondo?), poi R2 (gli altri 12) e R3 (l'altare).
+
+## 2026-12-26 — I cimeli in 3D, passo R2: gli altri dodici
+
+- Davide, sui tre di prova: "Sì, fai gli altri 12".
+- Fatto: tutti e 15 i cimeli sono modelli 3D e girano sul poster della scelta; sulla mappa grande ci sono le loro foto. Due hanno cambiato colore, come da progetto: Tre corde da lilla a oro pallido, Mortaio da viola a verde bottiglia. Le ricette del forno sono divise una famiglia per file.
+- Verificato: vetrina 42 controlli, cimeli nella brughiera 49, nel duello 77, shader 5; i tre approvati sono rimasti identici e una seconda sfornata dà gli stessi file. Guardati nel motore uno per uno, sul poster, accanto al domatore e in piccolo a 68 pixel.
+- Aperto: il giudizio di Davide, poi R3 (l'altare).

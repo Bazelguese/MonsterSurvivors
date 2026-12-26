@@ -1,15 +1,19 @@
 [gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/mortar.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/relics/mortar_photo.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/relics/mortar.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/relics/mortar_cloth.png" id="5"]
 
 [resource]
 script = ExtResource("1")
 kind = 3
 family = 1
 display_name = "Mortaio d'ossidiana"
-color = Color(0.62, 0.5, 0.78, 1)
+color = Color(0.3, 0.66, 0.48, 1)
 picture = ExtResource("2")
+model = ExtResource("4")
+cloth = ExtResource("5")
 sentence = "Dopo una reazione resta il segno del secondo elemento, pronto per un'altra."
 duel_sentence = "Dopo una reazione il boss tiene il segno del secondo elemento."
 amount = 0.0

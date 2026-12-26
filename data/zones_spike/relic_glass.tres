@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/glass.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/relics/glass_photo.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/relics/glass.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/relics/glass_cloth.png" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +12,8 @@ family = 1
 display_name = "Vetro di fulmine"
 color = Color(0.6, 0.95, 0.95, 1)
 picture = ExtResource("2")
+model = ExtResource("4")
+cloth = ExtResource("5")
 sentence = "La prima reazione dopo ogni Focus scoppia due volte."
 duel_sentence = "La prima reazione di ogni giro scoppia due volte."
 amount = 0.0

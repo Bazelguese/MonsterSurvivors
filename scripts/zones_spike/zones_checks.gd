@@ -1964,7 +1964,7 @@ func _take(kind: RelicData.Kind) -> RelicData:
 
 
 func _relic_draw_checks() -> void:
-	_check("quindici cimeli, ognuno col suo disegno e le due frasi", _config.relics.size() == 15 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
+	_check("quindici cimeli, ognuno col suo modello, la foto e le due frasi", _config.relics.size() == 15 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and one.model != null and one.cloth != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
 	var wrong: int = 0
 	var seen: Dictionary = {}
 	for n: int in 200:

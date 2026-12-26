@@ -1,13 +1,12 @@
 extends "res://scripts/ui/tamer_model_test.gd"
-## Vetrina dei cimeli in 3D (passo R1): i tre di prova sospesi attorno al domatore, con la folla,
-## il terreno e la telecamera del gioco, e la vera schermata della scelta. Estende la vetrina del
+## Vetrina dei 15 cimeli in 3D (passi R1 e R2): tre alla volta sospesi attorno al domatore, con la
+## folla, il terreno e la telecamera del gioco, e la vera schermata della scelta. Estende la vetrina del
 ## domatore: stessi tasti (WASD, Q/E, Z/X, F, O, H, T).
-## Invio apre la schermata della scelta; 1-3 o clic scelgono e si torna qui.
+## N passa ai tre dopo; Invio apre la schermata della scelta con quei tre; 1-3 o clic scelgono e
+## si torna qui.
 ## Prove: -- --check --quit-at-end (con xvfb-run); -- --shots=<cartella>.
 
 @export var relics: Array[RelicData] = []
-## Due che il modello non ce l'hanno ancora: mostrano la loro foto.
-@export var plain: Array[RelicData] = []
 
 # Dove stanno, visti dalla telecamera (destra, verso chi guarda), e a che altezza.
 const SPOTS: Array[Vector2] = [Vector2(-1.3, 0.35), Vector2(1.15, 0.35), Vector2(2.35, 0.35)]
@@ -17,10 +16,11 @@ const MOST_TRIANGLES: int = 800
 @onready var _screen: ZonesRelicScreen = $ZonesRelicScreen
 
 var _models: Array[RelicModel] = []
+var _page: int = 0
 
 
 func _ready() -> void:
-	for k: int in relics.size():
+	for k: int in SPOTS.size():
 		var model: RelicModel = RelicModel.new()
 		model.raised = HEIGHTS[k]
 		add_child(model)
@@ -32,11 +32,24 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
-		_screen.on_relics_offered(relics, "La vetrina")
+		_screen.on_relics_offered(_three(), "La vetrina")
 		return
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_N:
+		_turn_page(_page + 1)
 	super(event)
 	for model: RelicModel in _models:
 		model.on_sim_speed_changed(SLOW if _slow else 1.0)
+
+
+# I tre di questa pagina.
+func _three() -> Array[RelicData]:
+	return relics.slice(_page * SPOTS.size(), (_page + 1) * SPOTS.size())
+
+
+func _turn_page(page: int) -> void:
+	_page = page % (relics.size() / SPOTS.size())
+	for k: int in _models.size():
+		_models[k].wear(_three()[k])
 
 
 func _follow() -> void:
@@ -47,28 +60,30 @@ func _follow() -> void:
 
 
 func _tell() -> void:
-	_help.text = "I cimeli in 3D    INVIO apre la scelta vera, 1-3 o clic scelgono\nWASD cammina    Q / E gira la telecamera    Z / X la inclina    F distanza: %s\nO folla    H filtro    T tempo %s" % [
-			VIEW_NAMES[_view], "lento" if _slow else "normale"]
+	_help.text = "I cimeli in 3D: %s\nN i tre dopo    INVIO apre la scelta vera, 1-3 o clic scelgono\nWASD cammina    Q / E gira la telecamera    Z / X la inclina    F distanza: %s\nO folla    H filtro    T tempo %s" % [
+			", ".join(_three().map(func(one: RelicData) -> String: return one.display_name)), VIEW_NAMES[_view], "lento" if _slow else "normale"]
 
 
 # --- Foto ---------------------------------------------------------------------------------------
 func _take_shots(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	_help.visible = false
-	for model: RelicModel in _models:
-		model.hold(20.0)
-	for shot: Array in [["vicino", 0.0, 14.0, 2, false], ["focus", 0.0, 38.0, 1, true], ["gioco", 0.0, 45.0, 0, true]]:
-		await _pose(["", &"idle", 0.0, Vector2(0.35, 1.0), shot[1], shot[2], shot[3], shot[4]])
-		get_viewport().get_texture().get_image().save_png(folder.path_join("%s.png" % shot[0]))
-	_screen.on_relics_offered(relics, "La vetrina")
-	await _wait(1.0)
-	for k: int in relics.size():
-		for ribbon: ChoiceRibbon in _screen.ribbons():
-			ribbon.mouse_exited.emit()
-		_screen.ribbons()[k].mouse_entered.emit()
-		await _wait(1.3)
-		await _drawn()
-		get_viewport().get_texture().get_image().save_png(folder.path_join("scelta_%d.png" % (k + 1)))
+	for page: int in relics.size() / SPOTS.size():
+		_turn_page(page)
+		for model: RelicModel in _models:
+			model.hold(20.0)
+		for shot: Array in [["vicino", 0.0, 14.0, 2, false], ["gioco", 0.0, 45.0, 0, true]]:
+			await _pose(["", &"idle", 0.0, Vector2(0.35, 1.0), shot[1], shot[2], shot[3], shot[4]])
+			get_viewport().get_texture().get_image().save_png(folder.path_join("%s_%d.png" % [shot[0], page + 1]))
+		_screen.on_relics_offered(_three(), "La vetrina")
+		for k: int in SPOTS.size():
+			for ribbon: ChoiceRibbon in _screen.ribbons():
+				ribbon.mouse_exited.emit()
+			_screen.ribbons()[k].mouse_entered.emit()
+			await _wait(1.5)
+			await _drawn()
+			get_viewport().get_texture().get_image().save_png(folder.path_join("scelta_%d_%d.png" % [page + 1, k + 1]))
+		_screen._pick(0)
 	get_tree().quit()
 
 
@@ -77,8 +92,11 @@ func _check() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
 	_photo = true
-	for k: int in relics.size():
-		_expect(relics[k].model != null and relics[k].cloth != null and _models[k].triangles() <= MOST_TRIANGLES, "%s: modello e tessuto, %d triangoli (al massimo %d)" % [relics[k].display_name, _models[k].triangles(), MOST_TRIANGLES])
+	for page: int in relics.size() / SPOTS.size():
+		_turn_page(page)
+		for k: int in _models.size():
+			var one: RelicData = _three()[k]
+			_expect(one.model != null and one.cloth != null and _models[k].triangles() <= MOST_TRIANGLES, "%s: modello e tessuto, %d triangoli (al massimo %d)" % [one.display_name, _models[k].triangles(), MOST_TRIANGLES])
 	# Nel mondo va col tempo del gioco.
 	var before: float = _models[0].turned()
 	await _wait(0.3)
@@ -100,14 +118,17 @@ func _check() -> void:
 func _check_screen() -> void:
 	var view: RelicView = _screen.view()
 	_expect(not view.is_running(), "a schermata chiusa non si disegna niente")
-	var offers: Array[RelicData] = [relics[0], plain[0], relics[2]]
+	# Uno senza modello: oggi ce l'hanno tutti, ma un cimelio nuovo può nascere senza.
+	var plain: RelicData = relics[1].duplicate()
+	plain.model = null
+	var offers: Array[RelicData] = [relics[0], plain, relics[2]]
 	_screen.on_relics_offered(offers, "La prova")
 	_expect(_screen.poster().shown_picture() == view.get_texture() and view.is_running(), "sul poster c'è il cimelio che gira")
 	var before: float = view.model().turned()
 	await _wait(0.5)
 	_expect(absf(view.model().turned() - before) > 5.0, "e gira anche col gioco fermo")
 	_screen.ribbons()[1].mouse_entered.emit()
-	_expect(_screen.poster().shown_picture() == plain[0].picture and not view.is_running(), "chi non ha il modello mostra la sua foto")
+	_expect(_screen.poster().shown_picture() == plain.picture and not view.is_running(), "chi non ha il modello mostra la sua foto")
 	_screen.ribbons()[2].mouse_entered.emit()
 	_expect(_screen.poster().shown_picture() == view.get_texture() and view.is_running() and _screen.poster().shown_name() == relics[2].display_name, "e tornando su uno col modello si rivede lui")
 	await _wait(1.0)
@@ -117,7 +138,7 @@ func _check_screen() -> void:
 	await _press(KEY_1)
 	_expect(not _screen.is_open() and not view.is_running(), "scelto uno, si smette di disegnare")
 	# Il viandante: più di tre, e ci si ripensa.
-	var owned: Array[RelicData] = relics + plain
+	var owned: Array[RelicData] = relics.slice(0, 5)
 	_screen.on_trade_offered(owned)
 	_expect(_screen.ribbons().size() == 5 and view.is_running(), "dal viandante, con cinque cimeli, gira lo stesso")
 	await _wait(0.5)

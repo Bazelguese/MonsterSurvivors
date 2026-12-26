@@ -369,8 +369,8 @@ goal = {goal}
 RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misura, misura nel duello, quanti, raggio, secondi (docs/PIANO_ZONE.md, sezione 3)
     ("hourglass", 0, 0, "Clessidra crepata", "0.98, 0.78, 0.36", "La prima mossa di ogni Focus è gratis, ma il Focus non si ricarica più da solo.", "La prima mossa di ogni giro è gratis, ma non arriva Focus a inizio giro.", 0, 0, 0, 0, 0),
     ("comet", 1, 0, "Coda di cometa", "0.55, 0.8, 1", "La terza mossa di una raffica, se colpisce, si ripete a metà danno.", "La terza mossa del giro si ripete a metà danno. In due mostri, la seconda.", 0.5, 0.5, 3, 0, 0.5),
-    ("strings", 2, 0, "Tre corde", "0.8, 0.62, 1", "Una raffica con tre elementi diversi ridà 30 Focus.", "Un giro con tre elementi diversi ridà 15 Focus. In due mostri ne bastano due.", 30, 15, 3, 0, 0),
-    ("mortar", 3, 1, "Mortaio d'ossidiana", "0.62, 0.5, 0.78", "Dopo una reazione resta il segno del secondo elemento, pronto per un'altra.", "Dopo una reazione il boss tiene il segno del secondo elemento.", 0, 0, 0, 0, 0),
+    ("strings", 2, 0, "Tre corde", "0.94, 0.86, 0.58", "Una raffica con tre elementi diversi ridà 30 Focus.", "Un giro con tre elementi diversi ridà 15 Focus. In due mostri ne bastano due.", 30, 15, 3, 0, 0),
+    ("mortar", 3, 1, "Mortaio d'ossidiana", "0.3, 0.66, 0.48", "Dopo una reazione resta il segno del secondo elemento, pronto per un'altra.", "Dopo una reazione il boss tiene il segno del secondo elemento.", 0, 0, 0, 0, 0),
     ("glass", 4, 1, "Vetro di fulmine", "0.6, 0.95, 0.95", "La prima reazione dopo ogni Focus scoppia due volte.", "La prima reazione di ogni giro scoppia due volte.", 0, 2, 0, 2.5, 0.4),
     ("seed", 5, 1, "Seme testardo", "0.62, 0.9, 0.42", "Chi cade con un segno addosso lo passa ai tre nemici più vicini.", "Il boss comincia col segno che scegli tu, all'entrata della tana.", 0, 0, 3, 5, 0),
     ("whistle", 6, 2, "Fischietto d'osso", "0.95, 0.9, 0.78", "Chi entra dalla riserva lancia subito una sua mossa, gratis.", "La prima mossa del duello è gratis.", 0, 0, 0, 0, 0),
