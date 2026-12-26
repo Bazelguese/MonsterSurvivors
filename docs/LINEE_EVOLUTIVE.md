@@ -2034,7 +2034,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche la coda e le macchie a fulmine | Detonazione |
+| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
 | 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
@@ -2137,13 +2137,15 @@ adult fire electric cheetah monster, big muscular body with broad chest and heav
 
 **Terza prova: la via di mezzo.** I muscoli si dicono con il corpo vero del ghepardo: **petto profondo e vita stretta**, zampe lunghe coi muscoli segnati, testa piccola e tonda: atletico, non massiccio. Le macchie: **poche, piccole, nere, a zig-zag**, senza giallo dentro; cerchi, icone e macchie fitte nei `--no`. Riferimento: **la prima prova** (quella snella in piedi), non la seconda.
 
+**Aggiunta di Davide (2026-12-26), prima di generare la terza prova:** **la punta della coda e le sciabole a forma di saetta**, gialle a zig-zag. Il Fulmine prende così lacrime, sciabole, punta della coda e macchie. Rischio da guardare: Raichu ha la coda che finisce in un fulmine; qui la coda è lunga, maculata e alzata ad arco, e solo la punta è una saetta.
+
 **Stadio 3, terza prova** (riferimento: la prima prova)
 
 ```text
-adult fire electric cheetah monster, lean athletic muscular body, deep chest and narrow waist, long legs with defined muscles, small round head, sparse small black zigzag spots on its red-orange fur, long mane of orange flames flowing from the back of its head down to the middle of its back, two long saber fangs hanging from its upper jaw, two yellow lightning bolt tear marks running from its eyes, long thin tail curled up high with its end crackling with yellow electricity, standing tall and proud on four legs, head held high, cream belly, sharp eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, golden fur, tan fur, yellow fur, yellow spots, round spots, circles, icons, dense spots, big head, heavy body, bulky, lion, bear, blue, purple, pink, green, grey, mane around the face, mane on the chest, stripes, wings, cloud, sitting, running, crouching --sref [LINK_STILE]
+adult fire electric cheetah monster, lean athletic muscular body, deep chest and narrow waist, long legs with defined muscles, small round head, sparse small black zigzag spots on its red-orange fur, long mane of orange flames flowing from the back of its head down to the middle of its back, two long saber fangs shaped like jagged yellow lightning bolts hanging from its upper jaw, two yellow lightning bolt tear marks running from its eyes, long thin tail curled up high, the tip of its tail is a jagged yellow lightning bolt, standing tall and proud on four legs, head held high, cream belly, sharp eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, golden fur, tan fur, yellow fur, yellow spots, round spots, circles, icons, dense spots, big head, heavy body, bulky, lion, bear, blue, purple, pink, green, grey, mane around the face, mane on the chest, stripes, wings, cloud, sitting, running, crouching --sref [LINK_STILE]
 ```
 
-**Cosa guardare:** si riconosce un ghepardo (testa piccola, zampe lunghe, vita stretta)? È più robusto dello stadio 2 senza essere massiccio? Le macchie sono poche, nere, a zig-zag, senza giallo dentro? La criniera lunga sulla schiena resta come nella seconda prova?
+**Cosa guardare:** le sciabole e la punta della coda sono saette gialle a zig-zag? Si riconosce un ghepardo (testa piccola, zampe lunghe, vita stretta)? È più robusto dello stadio 2 senza essere massiccio? Le macchie sono poche, nere, a zig-zag, senza giallo dentro? La criniera lunga sulla schiena resta come nella seconda prova?
 
 ---
 
