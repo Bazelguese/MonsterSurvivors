@@ -5101,3 +5101,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
 - Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
 - Aperto: se la tabella dei tipi va bene.
+- 2026-12-26 — Registro del domatore: i mostri delle 8 linee del gioco si muovono col loro scheletro (movimento "fermo" del duello, 24 animazioni registrate da Godot e salvate come WebP che si ripetono; colori veri, senza luna né bordo del duello). Gli scheletri sono nella PR 153, non ancora unita: il registratore sta in `tools/dex_idle/` (Godot lo salta) e `dex_mostri.py --idle-project <checkout>` lo copia e lo lancia lì. Artifact aggiornato.
