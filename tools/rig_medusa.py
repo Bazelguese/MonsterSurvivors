@@ -4,7 +4,7 @@ arrivano sempre un po' dopo. Si sforna con python3 tools/rig_bake.py medusa."""
 
 import numpy as np
 
-from rig_core import Part, ellipse, grid, poly_mask, segment_distance, step, wipe
+from rig_core import RES, Part, creep, ellipse, grid, poly_mask, segment_distance, spread, step, wipe
 from rig_moves import cycle, keys, wave
 
 NAME = "medusa_ciclope_3"
@@ -40,7 +40,7 @@ BONES = [
     ("rim3", "bell", (156, 130), (158, 166)),
     ("rim4", "bell", (182, 98), (226, 114)),
     ("eye", "bell", (101, 93), (101, 70)),
-    ("lid", "bell", (110, 46), (110, 134)),
+    ("lid", "bell", (108, 40), (108, 138)),
 ]
 for _name, (_line, _, _) in TENTACLES.items():
     BONES += [(f"{_name}a", "body", _line[0], _line[1]), (f"{_name}b", f"{_name}a", _line[1], _line[2]), (f"{_name}c", f"{_name}b", _line[2], _line[3])]
@@ -74,20 +74,34 @@ def build_parts(src):
         part.stroke(line[2:], wide * 2 - 7.0, color)
         part.take_mask(src, (owner == k) & below)
         parts.append(part)
-    bell = Part("bell", ["bell", "rim1", "rim2", "rim3", "rim4"], BLOCK, INK)
-    bell.take(src, BELL, [EYE])
-    bell.fill(ellipse(101, 93, 36, 33), SCLERA)
-    parts.append(bell)
-    eye = Part("eye", ["eye"], BLOCK, INK)
+    # L'occhio sta dietro la campana, che ha un buco: iride e palpebra non escono mai dal bordo.
+    hole = eye_hole(src)
+    white = Part("white", ["bell"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
+    white.fill(ellipse(109, 91, 65, 51), SCLERA)
+    white.take_mask(src, hole & (poly_mask(EYE) <= 0.5))
+    parts.append(white)
+    eye = Part("eye", ["eye"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
     eye.take(src, EYE)
     parts.append(eye)
     lid = Part("lid", ["lid"], BLOCK, INK)
-    lid.fill(ellipse(110, 91, 54, 43), LID_DARK)
-    lid.fill(ellipse(110, 80, 50, 32), NAVY)
-    lid.fill(ellipse(112, 62, 30, 9), MID)
-    lid.stroke(ellipse(110, 91, 50, 39, 24, 0.08 * np.pi, 0.92 * np.pi), 6.0, DEEP)
+    lid.fill(ellipse(108, 90, 65, 50), LID_DARK)
+    lid.fill(ellipse(108, 80, 63, 44), NAVY)
+    lid.fill(ellipse(110, 62, 34, 9), MID)
+    lid.stroke(ellipse(108, 90, 63, 48, 30, 0.02 * np.pi, 0.98 * np.pi), 5.0, DEEP)
     parts.append(lid)
+    bell = Part("bell", ["bell", "rim1", "rim2", "rim3", "rim4"], BLOCK, INK).reach(outlined=False, grow=2.5)
+    bell.take_mask(src, (poly_mask(BELL) > 0.5) & ~hole)
+    parts.append(bell)
     return parts
+
+
+def eye_hole(src):
+    """Dove si vede l'occhio: l'azzurro chiaro attorno all'iride, iride compresa."""
+    room = poly_mask(ellipse(110, 91, 62, 48)) > 0.5
+    light = room & (src[..., 2] > 0.80) & (src[..., 1] > 0.5)
+    start = poly_mask(ellipse(101, 93, 30, 28)) > 0.5
+    # Un pixel piu' largo: il filo chiaro del bordo resta dietro, col bianco.
+    return spread(creep(start, light, 60 * RES) | start | (poly_mask(EYE) > 0.5), RES)
 
 
 EYE = [(70, 86), (74, 77), (80, 68), (88, 64), (111, 64), (120, 70), (129, 80), (132.5, 86), (132.5, 100), (127, 111), (118, 118.5), (111, 122), (94, 122), (84, 117), (74, 108), (70, 100)]

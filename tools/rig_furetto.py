@@ -15,7 +15,6 @@ INK = (3, 13, 11)
 RED = (172, 40, 36)
 RED_DARK = (126, 32, 32)
 LEG = (69, 28, 29)
-LEG_FAR = (52, 21, 24)
 BEIGE = (174, 149, 126)
 MASK = (255, 42, 34)
 MASK_DARK = (92, 20, 22)
@@ -68,7 +67,7 @@ def build_parts(src):
     tail = Part("tail", ["tail1", "tail2", "tail3", "tail4"], 0.0, INK)
     tail.fill(curve([(182, 186), (166, 190), (157, 204), (164, 220), (184, 229)]), BEIGE, 5.0, False)
     tail.fill([(166, 192), (184, 188), (184, 204), (166, 204)], (250, 234, 207))
-    tail.take(src, [(178, 178), (256, 178), (256, 240), (179, 240), (178, 226), (178, 200)])
+    tail.take(src, [(172, 178), (256, 178), (256, 240), (176, 240), (175, 226), (172, 200)])
     parts.append(tail)
 
     # --- Zampa dietro lontana: quasi tutta nascosta nel disegno. E' la copia di
@@ -84,6 +83,7 @@ def build_parts(src):
     far[..., :3] = lum * np.array([0.50, 0.52, 0.60])
     hf = Part("hind_far", ["hf1", "hf2", "hf3"], 0.0, INK)
     hf.under = far
+    hf.take(src, [(94, 207), (145, 207), (145, 240), (94, 240)])   # i pezzetti che nel disegno si vedono
     parts.append(hf)
 
     # --- Zampa davanti lontana: la coscia continua sotto il petto.
@@ -94,7 +94,7 @@ def build_parts(src):
     parts.append(ff)
 
     # --- Busto e collo: la pancia continua dietro le zampe vicine, il collo sotto la testa.
-    body = Part("body", ["hips", "chest", "neck", "head"], 0.0, INK)
+    body = Part("body", ["hips", "chest", "neck", "head"], 0.0, INK).reach(grow=3.5)
     belly = curve([(60, 183), (70, 193), (84, 201), (97, 206), (116, 209), (136, 209), (156, 208), (168, 202), (174, 190), (172, 178)])
     body.fill([(58, 176), (100, 164), (160, 166)] + belly[::-1], RED_DARK)
     body.fill([(98, 176), (110, 168), (168, 168), (172, 190), (150, 194), (128, 190), (104, 196)], RED)
@@ -106,6 +106,7 @@ def build_parts(src):
     body.stroke([(110.5, 146), (109.5, 119)], 5.0)
     chin = [(40, 146), (50, 141.5), (62, 142.5), (76, 140), (90, 135), (99, 128), (105, 119), (107, 108), (107, 101), (130, 101)]
     body.take(src, chin + [(200, 150), (178, 184), (174.5, 184), (171, 178), (165, 173), (118, 173), (112, 175), (103, 182), (96, 190), (98, 206), (86, 204), (76, 198), (66, 190), (58, 182), (44, 180), (36, 150)])
+    body.take(src, [(112, 172), (165, 172), (171, 178), (171, 211), (100, 211), (100, 184)])   # la pancia fra le due zampe
     parts.append(body)
 
     # --- Zampa dietro vicina, con la coscia.
@@ -121,17 +122,17 @@ def build_parts(src):
 
     # --- Bocca: l'interno si allunga fra labbro e mandibola; coi denti di sopra.
     lip = [(11, 124), (20, 127.5), (28, 128), (36, 130.5), (47, 132.5), (54, 133)]
-    mouth = Part("mouth", ["head", "jaw"], 0.0, INK)
+    mouth = Part("mouth", ["head", "jaw"], 0.0, INK).reach(keeps=True)
     mouth.fill([(12, 122), (22, 124), (36, 126), (54, 129), (54, 137), (44, 139), (26, 137), (14, 131)], MOUTH, 3.0)
     mouth.fill([(24, 134), (36, 132), (46, 135), (40, 138), (28, 137)], TONGUE)
     parts.append(mouth)
-    fangs = Part("fangs", ["head"], 0.0, INK)
+    fangs = Part("fangs", ["head"], 0.0, INK).reach(keeps=True)
     fangs.fill([(18, 124), (24, 125), (21.5, 136)], TOOTH)
     fangs.fill([(36, 127), (43, 129), (38.5, 140)], TOOTH)
     fangs.fill([(27, 126), (31, 126), (29, 131)], TOOTH)
     parts.append(fangs)
 
-    jaw = Part("jaw", ["jaw"], 0.0, INK)
+    jaw = Part("jaw", ["jaw"], 0.0, INK).reach(keeps=True)
     under = [(x, y) for x, y in lip]
     jaw.fill([(14, 125), (30, 126), (56, 130), (56, 139), (30, 139), (17, 132)], MUZZLE)
     jaw.take(src, under + [(56, 136), (54, 146), (30, 146), (6, 134), (6, 124)])

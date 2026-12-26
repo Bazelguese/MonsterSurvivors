@@ -5,7 +5,7 @@ Si sforna con python3 tools/rig_bake.py talpa."""
 
 import numpy as np
 
-from rig_core import Part, poly_mask, segment_distance, step, wipe
+from rig_core import RES, Part, cut, moved, over, poly_mask, segment_distance, smooth_shape, step, wipe
 from rig_moves import cycle, keys, paw, square, wave
 
 NAME = "talpa_geode_2"
@@ -13,14 +13,6 @@ PICTURE = "talpa_geode_2"
 BLOCK = 2.0
 
 INK = (15, 13, 11)
-FUR = (90, 71, 44)
-FUR_LIGHT = (130, 112, 82)
-FUR_DARK = (70, 56, 34)
-ROCK = (100, 84, 78)
-STEEL = (156, 136, 128)
-STEEL_LIGHT = (226, 212, 204)
-STEEL_DARK = (100, 84, 78)
-SEAM = (44, 18, 18)
 
 BONES = [
     ("body", None, (160, 186), (130, 170)),
@@ -48,9 +40,9 @@ BONES = [
     ("hn1", "hips", (208, 166), (226, 192)),
     ("hn2", "hn1", (226, 192), (224, 212)),
     ("hn3", "hn2", (224, 212), (200, 230)),
-    ("hf1", "body", (168, 170), (172, 192)),
-    ("hf2", "hf1", (172, 192), (168, 210)),
-    ("hf3", "hf2", (168, 210), (156, 218)),
+    ("hf1", "body", (146, 158), (160, 180)),
+    ("hf2", "hf1", (160, 180), (158, 200)),
+    ("hf3", "hf2", (158, 200), (134, 214)),
 ]
 ROLES = {"stand": "fermo", "go": "cammina", "hit": "trapana", "hurt": "colpito"}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
@@ -58,9 +50,9 @@ LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn
 LOOSE = [(c, 0.10, 520.0, 20.0) for c in ("c1", "c2", "c3", "c4", "c5", "c6")] + [("ruff", 0.35, 170.0, 13.0), ("crest", 0.35, 190.0, 13.0)]
 
 DRILL = [(0, 168), (0, 146), (30, 128), (42, 125), (60, 125), (65, 132), (67, 158), (62, 166), (40, 166)]
-HEAD = [(65, 168), (67, 158), (65, 132), (60, 125), (41, 125), (37, 116), (37, 99), (44, 96), (50, 97), (50, 82), (60, 79), (66, 82), (75, 66),
-        (84, 62), (86, 88), (90, 88), (112, 69), (121, 67), (121.5, 103), (128, 98), (143, 98), (143, 118), (137, 122), (127, 126), (134, 128),
-        (143, 135), (143, 141), (126, 142), (126, 158), (106, 159), (105, 178), (101, 184), (96, 180), (84, 166), (70, 171), (58, 171), (50, 178), (41, 178), (41, 164)]
+HEAD = [(65, 163), (67, 158), (65, 132), (60, 125), (41, 125), (37, 116), (37, 99), (44, 96), (50, 97), (50, 82), (60, 79), (66, 82), (75, 66),
+        (82, 65), (84, 62), (86, 88), (90, 88), (112, 69), (121, 67), (121.5, 103), (128, 98), (143, 98), (143, 118), (137, 122), (127, 126), (134, 128),
+        (143, 135), (143, 141), (126, 142), (125, 158), (107, 159), (104, 160), (103, 180), (98, 181), (90, 170), (83, 162), (74, 168), (57, 170), (57, 163)]
 CRYSTALS = {
     "c1": [(78, 72), (80, 40), (96, 9), (106, 18), (118, 40), (113, 64), (98, 65), (88, 73)],
     "c2": [(112, 66), (116, 44), (134, 21), (143, 27), (141, 44), (134, 62), (130, 78), (122, 77)],
@@ -71,23 +63,27 @@ CRYSTALS = {
 }
 
 
-def spinning(shift):
-    """La trivella che gira: gli stessi colori, con le scanalature a spirale spostate."""
-    part = Part("show_" + "abc"[shift], ["show_" + "abc"[shift]], BLOCK, INK)
-    tip, top, low = np.array([4.0, 153.0]), np.array([63.0, 126.0]), np.array([64.0, 163.0])
-    edge = lambda side, u: (tip[0] + (side[0] - tip[0]) * u, tip[1] + (side[1] - tip[1]) * u ** 0.72)
-    rim = [edge(top, u) for u in np.linspace(0, 1, 9)] + [(67, 144)] + [edge(low, u) for u in np.linspace(1, 0, 9)]
-    part.fill(rim, STEEL, 5.0)
-    for k in range(-1, 5):
-        u = (k + shift / 3.0) / 4.0
-        cut = lambda v: min(max(v, 0.04), 0.97)
-        a, b = edge(top, cut(u + 0.02)), edge(low, cut(u + 0.26))
-        c, d = edge(low, cut(u + 0.40)), edge(top, cut(u + 0.14))
-        if u < 0.97 and u + 0.4 > 0.05:
-            part.fill([a, b, c, d], STEEL_DARK)
-            part.stroke([a, b], 2.6, SEAM)
-            part.stroke([edge(top, cut(u + 0.19)), tuple((np.array(edge(top, cut(u + 0.19))) + np.array(edge(low, cut(u + 0.45)))) / 2)], 2.6, STEEL_LIGHT)
-    part.stroke(rim, 5.0)
+def spinning(src, turn):
+    """La trivella che gira: gli anelli del disegno vero scorrono verso la punta, la sagoma no."""
+    real = cut(src, DRILL)
+    solid = real[..., 3] > 0.5
+    # Dove cadono gli anelli, dalla base alla punta (pixel dello sprite).
+    marks_x, marks_q = [4, 26, 47, 66], [3.0, 2.0, 1.0, 0.0]
+    columns = np.nonzero(solid.any(0))[0]
+    top = {c: np.nonzero(solid[:, c])[0].min() for c in columns}
+    low = {c: np.nonzero(solid[:, c])[0].max() for c in columns}
+    out = np.zeros_like(src)
+    for c in columns:
+        q = np.interp((c + 0.5) / RES, marks_x, marks_q) - turn / 3.0
+        if q < 0:
+            q += 1.0
+        there = int(np.clip(np.interp(q, marks_q[::-1], marks_x[::-1]) * RES, columns[0], 60 * RES))
+        rows = np.arange(top[c], low[c] + 1)
+        share = (rows - top[c]) / max(low[c] - top[c], 1)
+        out[rows, c] = real[np.round(top[there] + share * (low[there] - top[there])).astype(int), there]
+    part = Part("show_" + "abc"[turn], ["show_" + "abc"[turn]], BLOCK, INK)
+    part.fill([(56, 127), (70, 130), (72, 145), (70, 160), (56, 163)], INK)   # la base, che sta sotto la testa
+    part.under = out
     return part
 
 
@@ -95,45 +91,60 @@ def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     wipe(src, [(204, 56), (209, 56), (209, 62), (204, 62)])
     parts = []
-    # --- Zampa dietro lontana: si vede solo il piede, la coscia continua sotto la pancia.
+    fn_hole = [(121, 143), (134, 142), (138, 152), (147, 155), (158, 153), (160, 174), (164, 186), (164, 200), (159, 214), (155, 224), (157, 240), (157, 256), (80, 256), (84, 236), (103, 204), (118, 191)]
+    hn_hole = [(180.5, 162), (200, 150), (213, 150), (222, 164), (256, 172), (256, 256), (190, 256), (192, 212), (200, 206), (186, 196), (180.5, 182)]
+
+    # --- Zampa dietro lontana: e' la copia di quella vicina, in ombra; nel disegno se ne vede solo il tallone.
     hf = new("hind_far", ["hf1", "hf2", "hf3"])
-    hf.fill([(154, 164), (184, 164), (181, 200), (178, 218), (152, 218), (157, 196)], FUR_DARK, 5.0)
+    hf.under = moved(cut(src, hn_hole), -68, -16, (0.62, 0.62, 0.66))
     hf.take(src, [(150, 224), (156, 214), (164, 203), (166, 188), (182, 188), (182, 222)])
     parts.append(hf)
+
+    # --- Petto e pancia: pelo scuro, dietro a tutto il resto.
+    chest = new("belly", ["chest", "body", "hips"])
+    chest.reach(smooth_shape([(43, 150), (43, 172), (56, 180), (84, 187), (118, 191), (152, 191), (184, 188), (206, 176), (206, 140), (120, 120), (60, 126)]), shade=0.9)
+    chest.take(src, [(40, 160), (57, 161), (57, 172), (50, 181), (40, 183)])
+    chest.take(src, [(74, 170), (83, 162), (90, 170), (98, 181), (104, 181), (105, 159), (119, 159), (122, 192), (90, 190), (82, 182)])
+    chest.take(src, [(156, 156), (184, 156), (184, 190), (160, 190)])
+    parts.append(chest)
+
     # --- Zampa davanti lontana: la spalla sale sotto il collare.
     ff = new("front_far", ["ff1", "ff2", "ff3"])
-    ff.fill([(50, 180), (58, 160), (80, 152), (98, 160), (92, 190), (74, 204), (44, 204)], FUR, 5.0)
-    ff.take(src, [(8, 236), (8, 214), (30, 200), (40, 178), (50, 178), (58, 171), (70, 171), (84, 172), (94, 184), (94, 192), (84, 206), (76, 222), (66, 236)])
+    ff.take(src, [(8, 236), (8, 214), (30, 200), (42, 182), (50, 178), (58, 171), (74, 170), (84, 174), (94, 184), (94, 192), (84, 206), (76, 222), (66, 236)])
     parts.append(ff)
 
-    # --- Busto: pietra e cristalli; sotto la testa e le zampe si completa.
+    # --- La criniera di dietro: una copia in ombra del pelo della testa, a mezza strada fra testa e petto.
+    mane = new("mane", ["head", "chest"])
+    mane.under = moved(cut(src, HEAD), 14, 8, (0.70, 0.68, 0.68))
+    parts.append(mane)
+
+    # --- Busto: pietra e cristalli.
     body = new("body", ["body"])
-    body.fill([(70, 152), (74, 112), (92, 82), (124, 72), (160, 90), (200, 110), (222, 130), (222, 160), (186, 186), (120, 188), (84, 176)], FUR_DARK, 5.0)
-    body.fill([(96, 90), (124, 78), (150, 100), (150, 150), (112, 150), (92, 118)], ROCK)
-    # La roccia dietro la cresta: senza, quando la testa si abbassa si vede il cielo.
-    body.fill([(78, 100), (80, 78), (84, 66), (98, 64), (112, 72), (112, 100)], ROCK)
-    body.stroke([(120, 187), (150, 190), (182, 187)], 5.0)
-    body.fill([(116, 150), (222, 150), (212, 168), (184, 183), (120, 184)], FUR_DARK)
-    fn_hole = [(121, 143), (138, 141), (146, 151), (158, 153), (160, 174), (168, 190), (164, 256), (80, 256), (84, 236), (103, 204), (118, 191)]
-    hn_hole = [(180.5, 162), (200, 150), (213, 150), (222, 164), (256, 172), (256, 256), (190, 256), (192, 212), (200, 206), (186, 196), (180.5, 182)]
+    body.reach(smooth_shape([(82, 58), (82, 80), (94, 92), (104, 108), (110, 126), (122, 146), (150, 158), (186, 164), (222, 160), (226, 120), (180, 90), (120, 64)]),
+               like=lambda c: c[..., 0] - c[..., 2] < 0.13)
+    # Sotto la testa le rocce continuano: sono copie di quelle vere del fianco, piu' in ombra.
+    stones = cut(src, [(146, 122), (160, 118), (172, 124), (184, 111), (203, 116), (206, 100), (222, 104), (230, 140), (226, 160), (206, 152), (176, 158), (158, 150), (146, 138)])
+    stones[..., 3] *= stones[..., 0] - stones[..., 2] < 0.2      # senza lo spigolo del cristallo
+    body.under = over(moved(stones, -36, -2, (0.74, 0.74, 0.76)), moved(stones, -64, -32, (0.86, 0.86, 0.88)))
     body.take(src, [(84, 60), (76, 72), (78, 40), (96, 6), (112, 20), (122, 30), (134, 18), (146, 24), (172, 0), (184, 0), (194, 34), (208, 34), (210, 52), (230, 52),
-                    (226, 86), (234, 150), (226, 168), (180, 186), (180, 190), (164, 188), (120, 194), (92, 188), (82, 170), (96, 160)], [HEAD, fn_hole, hn_hole, DRILL])
+                    (226, 86), (234, 150), (226, 168), (206, 158), (184, 160), (156, 160), (146, 154), (134, 146), (126, 140), (118, 100), (84, 88)], [HEAD, DRILL])
     parts.append(body)
 
     hn = new("hind_near", ["hn1", "hn2", "hn3"])
+    hn.reach(smooth_shape([(181, 176), (184, 158), (196, 146), (212, 146), (224, 158), (226, 180), (204, 194)]))
     hn.take(src, hn_hole)
     parts.append(hn)
     fn = new("front_near", ["fn1", "fn2", "fn3"])
-    fn.fill([(120, 150), (130, 134), (150, 138), (158, 152), (150, 170), (122, 170)], FUR, 0.0)
+    fn.reach(smooth_shape([(118, 176), (117, 160), (122, 146), (133, 139), (144, 146), (142, 168)]))
     fn.take(src, fn_hole)
     parts.append(fn)
 
-    # --- Trivella (e i suoi ricambi), poi la testa sopra il suo attacco.
+    # --- Trivella (e i suoi giri), poi la testa sopra il suo attacco.
     drill = new("drill", ["drill"])
-    drill.fill([(56, 128), (68, 130), (70, 158), (56, 162)], INK)
+    drill.reach([(56, 126), (71, 129), (73, 145), (71, 161), (56, 164)])
     drill.take(src, DRILL)
     parts.append(drill)
-    parts += [spinning(k) for k in range(3)]
+    parts += [spinning(src, k) for k in range(3)]
     head = new("head", ["head", "ruff", "crest"])
     head.take(src, HEAD)
     parts.append(head)
@@ -151,6 +162,11 @@ def weigh(part, w):
             near = inside(shape, w.p)
             w.w *= (1 - near)[:, None]
             w.add(name, near)
+    elif part.name == "belly":
+        back, front = step(166, 200, x), step(136, 100, x)
+        w.put("hips", back).put("chest", front).put("body", np.maximum(1 - back - front, 0.0))
+    elif part.name == "mane":
+        w.put("head", np.full(len(x), 0.5)).put("chest", np.full(len(x), 0.5))
     elif part.name == "head":
         ruff = step(118, 138, x) * 0.8
         crest = step(92, 72, y) * 0.8 * (1 - ruff)
@@ -204,7 +220,7 @@ def drill():
     s = 1.4
     k = lambda *p: keys(s, p)
     on, off = 0.16, 1.02
-    push = [(0.56, 12), (0.61, 17), (0.66, 13), (0.71, 18), (0.76, 14), (0.81, 19), (0.86, 15), (0.9, 18)]
+    push = [(0.56, 8), (0.61, 12), (0.66, 9), (0.71, 13), (0.76, 9), (0.81, 13), (0.86, 10), (0.9, 12)]
     t = {
         "body.x": k((0, 0), (0.34, -14), (0.44, -15), (0.56, 16), (0.9, 18), (1.2, -2), (s, 0)),
         "body.y": k((0, 0), (0.34, -7), (0.44, -8), (0.5, 9), (0.57, -3), (0.9, -4), (1.2, 1), (s, 0)),

@@ -66,6 +66,20 @@ class Part:
         self.img = None
         self.under = None     # fondo nuovo gia' pronto (una copia di pezzi veri)
         self.real = None
+        self.shapes = []      # fin dove continua sotto gli altri pezzi
+        self.shade = 0.8      # quanto si scurisce ogni 10 pixel la' sotto
+        self.line = 4.0       # grossezza del contorno nuovo
+        self.grow = GROW
+        self.outlined = True
+        self.keeps = False    # il suo contorno resta suo (occhi, denti, bocca)
+        self.like = None      # quali dei suoi colori usare per la parte nascosta
+
+    def reach(self, *shapes, **how):
+        """Fin dove il pezzo continua, nascosto, sotto quelli davanti."""
+        self.shapes += shapes
+        for name, value in how.items():
+            setattr(self, name, value)
+        return self
 
     def _draw(self):
         if self.img is None:
@@ -123,35 +137,206 @@ def over(under, top):
     return out
 
 
+INK_MAX = 0.2        # sotto questa luce un pixel e' contorno
+INK_REACH = 4.3      # quanto contorno attorno a se' si prende il pezzo davanti, in pixel dello sprite
+CRUMB = 1.0          # mezza larghezza sotto cui un pezzetto e' una briciola
+STUB = 2.6           # mezza larghezza di un mozzicone di contorno
+ISLAND = 60          # sotto quest'area un pezzetto staccato va al vicino
+GROW = 7.0           # di quanto ogni pezzo continua, sempre, sotto quelli che lo coprono
+
+
+def spread(mask, radius):
+    """Allarga una maschera di tanti pixel, in tondo."""
+    out, r = mask.copy(), int(np.ceil(radius))
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if (dx or dy) and dx * dx + dy * dy <= radius * radius + 0.5:
+                a = mask[max(-dy, 0):mask.shape[0] - max(dy, 0), max(-dx, 0):mask.shape[1] - max(dx, 0)]
+                out[max(dy, 0):mask.shape[0] + min(dy, 0), max(dx, 0):mask.shape[1] + min(dx, 0)] |= a
+    return out
+
+
+def creep(start, through, steps):
+    """Si allarga passo passo, solo dove si puo' passare."""
+    out = start.copy()
+    for _ in range(steps):
+        wide = out.copy()
+        wide[1:] |= out[:-1]
+        wide[:-1] |= out[1:]
+        wide[:, 1:] |= out[:, :-1]
+        wide[:, :-1] |= out[:, 1:]
+        out = out | (wide & through)
+    return out
+
+
+def near_to(mask, radius):
+    """Chi sta entro tanti pixel dello sprite da una maschera (un pixel ogni tre: basta e va svelto)."""
+    wide = spread(mask[1::3, 1::3], radius * RES / 3)
+    return np.repeat(np.repeat(wide, 3, 0), 3, 1)[:SIDE, :SIDE]
+
+
+def patches(mask):
+    """Le macchie staccate di una maschera, dalla piu' grande."""
+    small, out = mask[1::3, 1::3].copy(), []
+    while small.any():
+        seed = np.zeros_like(small)
+        seed[tuple(np.argwhere(small)[0])] = True
+        size = 0
+        while seed.sum() != size:
+            size = int(seed.sum())
+            seed = creep(seed, small, 20)
+        small &= ~seed
+        out.append(seed)
+    out.sort(key=lambda patch: -int(patch.sum()))
+    return [np.repeat(np.repeat(patch, 3, 0), 3, 1)[:SIDE, :SIDE] & mask for patch in out]
+
+
+def settle(owner, whole):
+    """I pixel senza pezzo vanno al pezzo piu' vicino."""
+    owner = owner.copy()
+    for _ in range(80):
+        if not (whole & (owner < 0)).any():
+            break
+        for sy, sx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            near = np.roll(owner, (sy, sx), (0, 1))
+            owner = np.where((owner < 0) & whole & (near >= 0), near, owner)
+    return owner
+
+
 def assemble(parts, src):
-    """Mette insieme fondo nuovo e disegno vero, in modo che da fermo si veda proprio il disegno:
-    il nuovo non esce dalla sagoma e non copre i pezzi che gli stanno dietro; un pixel del
-    disegno che nessuno ha preso va al pezzo piu' vicino."""
+    """Mette insieme disegno vero e parti nascoste. Da fermo si vede proprio il disegno: ogni suo
+    pixel e' di un pezzo solo, e il nuovo sta soltanto dove qualcosa davanti lo copre.
+    Il contorno fra due pezzi va a quello davanti; quello dietro continua sotto, coi suoi colori,
+    e finisce con un contorno suo: cosi' quando il pezzo davanti si sposta non resta un buco,
+    ne' un bordo tagliato, ne' una riga nera di un altro."""
     shown = [k for k, part in enumerate(parts) if not hidden(part.name)]
     whole = src[..., 3] > 0.5
+    ink = whole & (src[..., :3].max(-1) < INK_MAX)
     owner = np.full(whole.shape, -1)
     for k in shown:
         if parts[k].real is not None:
             owner[parts[k].real[..., 3] > 0.5] = k
-    alone = whole & (owner < 0)
-    count = int(alone.sum())
-    given = owner.copy()
-    for _ in range(40):
-        for sy, sx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            near = np.roll(given, (sy, sx), (0, 1))
-            given = np.where((given < 0) & whole & (near >= 0), near, given)
+    alone = int((whole & (owner < 0)).sum())
+    owner = settle(owner, whole)
+    # Il contorno: va al pezzo piu' avanti fra quelli che ha li' accanto, qualunque cosa dica il
+    # taglio della ricetta (che passa a meta' della riga nera). Lontano da tutti, al piu' vicino.
+    kept = np.isin(owner, [k for k in shown if parts[k].keeps])
+    line = ink & ~kept
+    owner[line] = -1
+    for k in shown:
+        if parts[k].real is not None and not parts[k].keeps:
+            owner[line & near_to(owner == k, INK_REACH)] = k
+    # (scritti in ordine: quello davanti passa per ultimo e vince)
+    owner = settle(owner, whole)
+    # Un mozzicone di contorno che sporge da un pezzo e' la riga di quello dietro: torna a lui.
+    before = owner.copy()
+    for k in shown:
+        if parts[k].real is None or parts[k].keeps:
+            continue
+        mine = before == k
+        stub = mine & line & ~near_to(~spread(~mine, STUB * RES), STUB + 0.6)
+        for j in shown:
+            if j != k and parts[j].real is not None and not parts[j].keeps:
+                owner[stub & near_to((before == j) & ~ink, INK_REACH + 1.0)] = j
+    # Le briciole: pezzetti staccati o schegge sottili vanno al vicino.
+    for k in shown:
+        if parts[k].real is None or parts[k].keeps:
+            continue
+        mine = owner == k
+        core = ~spread(~mine, CRUMB * RES)
+        if core.any():
+            owner[mine & ~near_to(core, CRUMB + 0.7)] = -1
+        for patch in patches(owner == k)[1:]:
+            if patch.sum() < ISLAND * RES * RES:
+                owner[patch] = -1
+    owner = settle(owner, whole)
     images = []
     for k, part in enumerate(parts):
-        base = part.painted()
         if hidden(part.name):
-            images.append(base)
+            images.append(part.painted())
             continue
-        base[..., 3] *= whole & (owner != -1) & (owner >= k)
-        real = part.real if part.real is not None else np.zeros_like(src)
-        gift = src.copy()
-        gift[..., 3] *= alone & (given == k)
-        images.append(over(base, over(real, gift)))
-    return images, count
+        mine = src.copy()
+        mine[..., 3] *= owner == k
+        images.append(over(complete(part, mine, ink, whole & (owner > k)), mine))
+    return images, alone
+
+
+def complete(part, mine, ink, room):
+    """La parte nascosta di un pezzo, dentro room (dove qualcosa lo copre)."""
+    side = int(RES * (part.block or 1.0))
+    n = SIDE // side
+    big = lambda grid: np.repeat(np.repeat(grid, side, 0), side, 1)
+    small = lambda image: image[:n * side, :n * side].reshape(n, side, n, side, *image.shape[2:]).mean((1, 3))
+    mask = mine[..., 3] > 0.5
+    have, open_ = small(mask.astype(np.float32)), small(room.astype(np.float32)) > 0.02
+    drawn = part.painted()
+    extra = small(drawn[..., 3]) > 0.5
+    want = extra.copy()
+    for shape in part.shapes:
+        want |= small(poly_mask(shape)) > 0.5
+    if have.max() > 0 and part.grow > 0:
+        # Solo oltre i tagli: dove il pezzo ha gia' il suo contorno e' finito davvero.
+        cuts = (small((mask & ~ink).astype(np.float32)) > 0.3) & spread(open_, 1.0)
+        want |= spread(cuts, part.grow * RES / side)
+    want &= open_
+    # Via le punte sottili: resta solo cio' che e' largo almeno quanto un contorno.
+    # Prima si chiudono le fessure, se no ci nascerebbe dentro un contorno.
+    full = want | (have > 0.5)
+    full |= ~spread(~spread(full, 2.3), 2.3) & open_
+    core = ~spread(~full, 1.5)
+    want = full & open_ & spread(core, 2.3)
+    if not want.any():
+        return np.zeros_like(mine)
+    color = np.zeros((n, n, 3), np.float32)
+    # I colori: ogni quadretto nuovo e' lo specchio di uno vero, oltre il taglio piu' vicino.
+    good = mask & ~ink
+    if part.like is not None:
+        good &= part.like(mine[..., :3])
+    weight = small(good.astype(np.float32))
+    known = weight > 0.3
+    if known.any():
+        tone = small(mine[..., :3] * good[..., None]) / np.maximum(weight, 1e-6)[..., None]
+        ky, kx = np.nonzero(known)
+        for y, x in zip(*np.nonzero(want & ~extra)):
+            far = (ky - y) ** 2 + (kx - x) ** 2
+            at = far.argmin()
+            my, mx = 2 * ky[at] - y, 2 * kx[at] - x
+            real = 0 <= my < n and 0 <= mx < n and known[my, mx]
+            color[y, x] = (tone[my, mx] if real else tone[ky[at], kx[at]]) * part.shade ** min(np.sqrt(far[at]) * side / RES / 10.0, 2.0)
+    if extra.any():
+        color[extra] = small(drawn[..., :3] * drawn[..., 3:])[extra] / small(drawn[..., 3])[extra][:, None]
+    # Il contorno, dove il pezzo finisce davvero.
+    if part.outlined:
+        rim = want & spread(~want & (have < 0.05), part.line * RES / side)
+        color[rim] = np.array(part.ink) / 255.0
+    out = np.zeros_like(mine)
+    out[:n * side, :n * side, :3] = big(color)
+    out[:n * side, :n * side, 3] = big(want.astype(np.float32))
+    out[..., 3] *= room
+    return out
+
+
+def smooth_shape(points, count=10):
+    """Una forma chiusa coi bordi tondi, che passa dai punti."""
+    ring = list(points)
+    return curve(ring + ring[:3], count)[count:(len(ring) + 1) * count + 1]
+
+
+def moved(img, dx, dy, tint=(1.0, 1.0, 1.0)):
+    """Una copia del disegno, spostata (pixel dello sprite) e scurita."""
+    out = np.zeros_like(img)
+    dx, dy = int(round(dx * RES)), int(round(dy * RES))
+    a = img[max(-dy, 0):SIDE - max(dy, 0), max(-dx, 0):SIDE - max(dx, 0)]
+    out[max(dy, 0):SIDE + min(dy, 0), max(dx, 0):SIDE + min(dx, 0)] = a
+    out[..., :3] *= np.array(tint)
+    return out
+
+
+def cut(img, points):
+    """Solo il pezzo del disegno dentro una forma."""
+    out = img.copy()
+    out[..., 3] *= poly_mask(points) > 0.5
+    return out
 
 
 def rotated(img, center, degrees):

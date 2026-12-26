@@ -7,7 +7,8 @@ extends Node3D
 ## furetto); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
 ## Opzioni dopo "--": --who=N il mostro (0 furetto, 1 talpa, 2 medusa, 3 lumaca); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo); --check controlla e si chiude;
-## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa).
+## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
+## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
 
 enum Move { STAND, GO, HIT, HURT, RUN }
 
@@ -442,6 +443,13 @@ func _shoot_sheets(folder: String) -> void:
 			only = arg.get_slice("=", 1)
 	_show_bones = OS.get_cmdline_user_args().has("--bones")
 	(_title.get_parent() as CanvasLayer).visible = false
+	var big: bool = OS.get_cmdline_user_args().has("--big")
+	if OS.get_cmdline_user_args().has("--plain"):
+		_scenery.visible = false
+		_camera.environment = Environment.new()
+		_camera.environment.background_mode = Environment.BG_COLOR
+		_camera.environment.background_color = Color(0.1, 0.9, 0.2)
+		_new.body.shadow_view.visible = false
 	_old.visible = false
 	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
 		figure.set_process(false)
@@ -458,7 +466,9 @@ func _shoot_sheets(folder: String) -> void:
 				_new.body.move_on(seconds / 30.0)
 			_new.body.clip_time = 0.0
 		var sheet: Image
-		var count: int = 12
+		var count: int = 6 if big else 12
+		var size: Vector2i = Vector2i(900, 720) if big else Vector2i(500, 400)
+		var across: int = 3 if big else 4
 		for i: int in count:
 			var view: Basis = CameraConfig.sprite_basis(6.0, STAGE.choice_shot.turn)
 			_camera.fov = 30.0
@@ -470,10 +480,10 @@ func _shoot_sheets(folder: String) -> void:
 			var shot: Image = get_viewport().get_texture().get_image()
 			var wide: int = shot.get_height() * 5 / 4
 			shot = shot.get_region(Rect2i((shot.get_width() - wide) / 2, 0, wide, shot.get_height()))
-			shot.resize(500, 400)
+			shot.resize(size.x, size.y)
 			if sheet == null:
-				sheet = Image.create(2000, 1200, false, shot.get_format())
-			sheet.blit_rect(shot, Rect2i(0, 0, 500, 400), Vector2i((i % 4) * 500, (i / 4) * 400))
+				sheet = Image.create(size.x * across, size.y * count / across, false, shot.get_format())
+			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(i % across, i / across) * size)
 			for sub: int in 4:
 				_new.body.move_on(seconds / count / 4.0 * 0.999)
 			_new.pose()

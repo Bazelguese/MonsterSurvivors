@@ -1,6 +1,6 @@
 # Gli scheletri: i mostri si muovono davvero
 
-*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, si aspetta il suo giudizio. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, corretto dopo il suo primo giudizio ("molto bello, ma ci sono zone vuote e squadrate"); si aspetta il secondo. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. A cosa serve
 
@@ -100,7 +100,7 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 ## 7. Come è fatto, in breve
 
 - **Una ricetta per disegno** nel forno (`tools/`): dove si taglia, dove stanno le ossa, quanto è pesante. Il forno scrive `art/rig/` e `data/rig/`; i movimenti stanno per gruppo. Per cambiare un movimento si cambia la ricetta.
-- **Le parti nascoste** (interno della bocca, attacchi delle zampe, palpebre) le disegna il forno coi colori del mostro. Ogni taglio va guardato ingrandito.
+- **Le parti nascoste** (interno della bocca, attacchi delle zampe, palpebre) le disegna il forno coi colori del mostro. Ogni taglio va guardato ingrandito. **Mai zone vuote o squadrate** (Davide, 2026-12-26, dopo il primo video di SK1): ogni pezzo continua sotto quelli che lo coprono con parti vere del disegno (copiate, specchiate, in ombra) e finisce col suo contorno; gli occhi stanno dietro il bordo, con la palpebra in mezzo. Il controllo da fermo non basta: prima di consegnare un mostro si fanno i fogli in movimento su sfondo verde (`test_rig.tscn -- --who=N --sheet=<cartella> --plain --big`) e si passano a `python3 tools/rig_holes.py <fogli>`, che elenca buchi, pezzetti staccati e schegge.
 - **Nel duello** la figura con le ossa è una `DuelFigure` come le altre. Il regista continua a chiedere le stesse cose (`strike`, `leap`, `cast`, `recoil`, `fall`...): risponde il corpo invece dell'immagine. Posti, camera e momento del colpo restano quelli.
 - **Il collegamento è un dato** dello stadio del mostro; vuoto = come oggi. Un interruttore spegne tutte le ossa, per confrontare.
 - **Nella partita** è più delicato: sopra ogni mostro ci sono altri strati che seguono il disegno (contorno, ardore, battito, fame, scavo, salvataggio, sagoma nel canyon, ombra). Vanno portati tutti sulle ossa: per questo viene dopo.

@@ -4,7 +4,7 @@ occhi sui gambi arrivano dopo. Si sforna con python3 tools/rig_bake.py lumaca.""
 
 import numpy as np
 
-from rig_core import Part, ellipse, poly_mask, rotated, step, wipe
+from rig_core import RES, SIDE, Part, creep, cut, ellipse, grid, poly_mask, smooth_shape, spread, step, wipe
 from rig_moves import cycle, keys, paw, wave
 
 NAME = "lumaca_felce_1"
@@ -12,14 +12,10 @@ PICTURE = "lumaca_felce_1"
 BLOCK = 2.0
 
 INK = (30, 34, 4)
-TEAL = (64, 96, 76)
 TEAL_DARK = (36, 62, 52)
-LEAF = (160, 210, 66)
-LEAF_DARK = (102, 146, 70)
-FERN = (112, 154, 46)
-FERN_DARK = (76, 112, 32)
 CREAM = (250, 228, 184)
 SKIN = (78, 122, 68)
+SKIN_LIGHT = (112, 158, 82)
 
 BONES = [
     ("body", None, (130, 214), (100, 200)),
@@ -69,9 +65,7 @@ def build_parts(src):
     parts = []
     # --- Corpo: una striscia sola, sotto la foglia e il guscio.
     slab = new("slab", ["s1", "s2", "s3", "s4", "s5"])
-    low = [(32, 226), (48, 230), (80, 234), (100, 238), (136, 236), (150, 231), (180, 229), (206, 224), (212, 216)]
-    slab.fill([(34, 206), (60, 196), (200, 196), (212, 214)] + low[::-1], TEAL)
-    slab.stroke(low, 5.0)
+    slab.reach(smooth_shape([(32, 214), (48, 202), (80, 200), (120, 204), (160, 200), (196, 198), (214, 206), (206, 224), (150, 232), (100, 238), (48, 230)]), shade=0.94)
     slab.take(src, [(26, 256), (30, 214), (42, 205), (60, 208), (100, 222), (138, 222), (168, 200), (236, 198), (236, 214), (214, 224), (214, 256)], list(FEET.values()) + [LEAVES, SHELL])
     parts.append(slab)
     for name, shape in FEET.items():
@@ -80,19 +74,12 @@ def build_parts(src):
         parts.append(foot)
     # --- Guscio: la parte sotto la foglia si rifa' con quella opposta, girata.
     shell = new("shell", ["shell", "coil"])
-    shell.fill(ellipse(187, 135, 62, 63), FERN_DARK, 5.0)
-    real = src.copy()
-    real[..., 3] *= poly_mask(SHELL) > 0.5
-    # Piu' scura: nel disegno il basso del guscio e' in ombra.
-    real[..., :3] *= np.array([0.70, 0.76, 0.70])
-    shell.under = rotated(real, (187, 135), 180.0)
+    shell.under = whole_shell(src)
     shell.take(src, SHELL)
     parts.append(shell)
     # --- Foglia: continua dietro ai gambi e agli occhi.
     leaf = new("leaf", ["leaf", "tip", "back"])
-    leaf.fill([(30, 188), (52, 184), (66, 172), (106, 158), (112, 190), (90, 206), (40, 204)], LEAF, 0.0)
-    leaf.stroke([(27, 186), (46, 184), (60, 170), (84, 168), (109, 150)], 5.0)
-    leaf.fill([(60, 178), (104, 160), (108, 180), (70, 190)], LEAF_DARK)
+    leaf.reach(smooth_shape([(24, 188), (44, 180), (60, 170), (84, 162), (112, 146), (124, 170), (96, 204), (44, 206)]), shade=0.94)
     leaf.take(src, LEAVES, [EYE_NEAR, STALK_NEAR, STALK_FAR, EYE_FAR])
     parts.append(leaf)
     # --- Occhi sui gambi; pupille e palpebre a parte.
@@ -106,18 +93,51 @@ def build_parts(src):
         neck.stroke([(root[0], root[1] - 4), (end[0], end[1] - 8)], 9.0, SKIN)
         neck.take(src, shape, [top])
         parts.append(neck)
-        eye = new(ball, [ball])
-        eye.fill(ellipse(cx, cy, rx - 2, ry - 2), CREAM)
-        eye.take(src, top, [hole])
-        parts.append(eye)
-        dot = new(pupil, [pupil])
+        # L'occhio ha un buco: dietro ci stanno il bianco, la pupilla e la palpebra.
+        hole_mask = pale(src, top, (cx, cy, rx, ry))
+        back = new("white_" + ball, [ball]).reach(outlined=False, grow=2.5, keeps=True)
+        back.fill(ellipse(cx, cy, rx + 6, ry + 5), CREAM)
+        back.take_mask(src, hole_mask & (poly_mask(hole) <= 0.5))
+        parts.append(back)
+        dot = new(pupil, [pupil]).reach(outlined=False, grow=2.5, keeps=True)
         dot.take(src, hole)
         parts.append(dot)
         shut = new(lid, [lid])
-        shut.fill(ellipse(cx, cy, rx, ry), SKIN)
-        shut.stroke(ellipse(cx, cy, rx - 2, ry - 2, 20, 0.12 * np.pi, 0.88 * np.pi), 4.0, TEAL_DARK)
+        shut.fill(ellipse(cx, cy, rx + 7, ry + 2), TEAL_DARK)
+        shut.fill(ellipse(cx, cy - 4, rx + 6, ry), SKIN)
+        shut.fill(ellipse(cx, cy - ry * 0.55, rx * 0.5, ry * 0.2), SKIN_LIGHT)
         parts.append(shut)
+        eye = new(ball, [ball])
+        eye.take(src, top)
+        eye.real[..., 3] *= ~hole_mask
+        parts.append(eye)
     return parts
+
+
+def pale(src, top, ball):
+    """Il bianco dell'occhio, pupilla compresa: parte dal centro e si allarga sul chiaro."""
+    cx, cy, rx, ry = ball
+    light = (poly_mask(top) > 0.5) & (src[..., 0] > 0.66) & (src[..., 2] > 0.42)
+    start = poly_mask(ellipse(cx - 1, cy, rx * 0.55, ry * 0.6)) > 0.5
+    return spread(creep(start, light, 40 * RES) | start, RES)
+
+
+def whole_shell(src):
+    """Il guscio intero: dove la foglia lo copre, ogni punto prende il colore di quello alla
+    stessa distanza dal centro, specchiato oltre il bordo coperto. Le due meta' si mescolano a ciuffi."""
+    real = cut(src, SHELL)
+    x, y = grid()
+    dx, dy = x - 187, y - 135
+    far, angle = np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx)) % 360
+    first, last = 68.0, 196.0     # l'arco coperto, in gradi (in giu' e' 90)
+    tuft = (np.sin(far * 0.9) + np.sin(far * 0.37 + 2.0)) * 9.0
+    side = angle + tuft < (first + last) / 2 - 10
+    there = np.radians(np.where(side, 2 * first - angle, 2 * last - angle))
+    px = np.clip(((187 + far * np.cos(there)) * RES).astype(int), 0, SIDE - 1)
+    py = np.clip(((135 + far * np.sin(there)) * RES).astype(int), 0, SIDE - 1)
+    out = real[py, px]
+    out[..., 3] *= (angle > first - 6) & (angle < last + 6)
+    return out
 
 
 def slab_weights(w, share=1.0):
