@@ -250,57 +250,9 @@
    }
   ]
  },
- "axolotl_2": {
-  "clear": [
-   {
-    "max_dist": 20
-   }
-  ],
-  "colors": [
-   {
-    "sat": [
-     0,
-     0.14
-    ],
-    "val": [
-     0.45,
-     0.92
-    ],
-    "box": [
-     0.1,
-     0.6,
-     0.95,
-     0.85
-    ],
-    "erase": true
-   }
-  ]
- },
+ "axolotl_2": {},
  "axolotl_3": {
-  "clear": [
-   {
-    "max_dist": 20
-   }
-  ],
-  "colors": [
-   {
-    "sat": [
-     0,
-     0.14
-    ],
-    "val": [
-     0.45,
-     0.92
-    ],
-    "box": [
-     0.1,
-     0.6,
-     0.95,
-     0.85
-    ],
-    "erase": true
-   }
-  ]
+  "stage_scale": 1.45
  },
  "cavalluccio_1": {
   "clear": [

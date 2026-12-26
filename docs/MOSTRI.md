@@ -712,7 +712,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 19 (stadio 1 pipistrellino appollaiato, a
 
 ## 20. Corruzione → Acqua — Axolotl (bozza, 2026-12-26)
 
-> **Da riscrivere** (2026-12-26): Davide ha deciso di rifare il disegno come Xolotl, il dio dei mostri nascosto nell'axolotl (`LINEE_EVOLUTIVE.md`, sezione 20; lo stadio 1 resta). La scheda qui sotto è del disegno vecchio; si riscrive con gli sprite nuovi.
+> **Da riscrivere** (2026-12-26): Davide ha rifatto gli stadi 2 e 3 (`LINEE_EVOLUTIVE.md`, sezione 20): branchie e coda d'acqua, ghigno coi denti allo stadio 3, senza il cane di Xolotl. La scheda qui sotto va ricontrollata coi disegni nuovi (le zampe di scorta non si vedono più).
 
 > Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
 

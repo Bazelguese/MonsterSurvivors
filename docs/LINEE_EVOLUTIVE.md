@@ -616,6 +616,13 @@ Davide: "mi piacciono molto ma li sento distanti dallo stile di gioco". Rispetto
 
 **Rifatti (2026-12-26):** Davide ha generato i nuovi stadi 2 e 3 nello stile dello stadio 1 (quadretti grossi, contorno spesso, pochi colori), sostituiti a `furetto_mascherato_2..3`. Correzioni: ombre grigio-azzurre del pelo crema portate al beige caldo. **Da sapere:** lo stadio 2 nuovo ha quasi la stessa sagoma dello stadio 1 (stessa posa, stesse proporzioni; cambiano il ciuffo e la coda di fuoco); quello di prima era molto più lungo. Da decidere con Davide se rifarlo più lungo, con lo stadio 2 vecchio come riferimento e lo stadio 1 come `--sref`.
 
+
+**Stadio 2 lungo (Davide, 2026-12-26):** si rifà lo stadio 2 col corpo lungo di prima, nello stile nuovo. Riferimento: **lo stadio 2 vecchio** (quello lungo, nella storia di git e su Midjourney), per la sagoma; `--sref`: **lo stadio 1**, per lo stile. Restano (regola 14) il ciuffo di fuoco, la maschera di fuoco, il petto crema, il pelo rosso scuro, le zampe marrone scuro, metà coda in fiamme.
+
+```text
+young fire ferret monster, very long stretched slim ferret body three times longer than it is tall, low to the ground, only four short legs, dark red fur with a cream chest and dark brown legs, a wild tuft of fire on its head, a mask of fire around its big eyes, the back half of its long tail on fire, alert, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, grey, extra legs, six legs, short body, sitting, fine details, soft shading, painterly, thin outline --sref [LINK_FURETTO_1]
+```
+
 ---
 
 # Secondo giro: mostri a doppio elemento
@@ -1465,6 +1472,16 @@ adult corrupted water axolotl monster, a proud dog head with tall pointed ears a
 ```
 
 **Cosa guardare nei risultati:** è ancora la stessa creatura dello stadio 1 (rosa, occhi tondi, sorriso)? Allo stadio 2 ci sono le orecchie da cane e le branchie d'acqua? Allo stadio 3 la testa è da cane fiero, con la corona di branchie e la coda d'acqua? Niente viola, niente ornamenti, niente pelo?
+
+
+### Forme scelte (2026-12-26)
+
+Davide ha generato due immagini e le tiene **così come sono** ("l'axotol va bene così com'è"): **senza il cane** di Xolotl. Il mito resta come racconto (il dio che si nasconde nell'axolotl e non si fa vedere del tutto); nello sprite la Corruzione si legge dal **ghigno** che cresce: sorriso carino allo stadio 1, bocca chiusa e occhi neri allo stadio 2, un ghigno pieno di denti allo stadio 3.
+
+- **Stadio 1:** quello di prima (`axolotl_1`).
+- **Stadio 2:** branchie fatte di rametti d'acqua blu, coda con la pinna d'acqua, rosa acceso (`axolotl_2`, nuovo).
+- **Stadio 3:** una corona enorme di branchie d'acqua che scorre, coda tutta d'acqua, ghigno coi denti (`axolotl_3`, nuovo). Grandezza 1,45.
+- Niente correzioni di colore: il rosa dei tre stadi è già vicino. Tolte le vecchie correzioni degli stadi 2 e 3, fatte per le immagini di prima.
 
 ---
 
