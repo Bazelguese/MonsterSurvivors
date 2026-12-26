@@ -4785,7 +4785,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-26 — Duello, passo S6: la prova generale
 
 - Davide, dopo aver provato le tre classi: "Si sente, vai con S6". I premi delle classi restano quelli.
-- Fatto: nove partite intere giocate da un bot fino al boss, nell'arena e nella brughiera, con le tre classi. Poi le squadre vere arrivate al boss, rigiocate contro tutti e quattro: si vince in 4-7 giri. Tabella in `PIANO_CLASSI.md`.
+- Fatto: nove partite intere giocate da un bot fino al boss, nell'arena e nella brughiera, con le tre classi. Poi le squadre vere arrivate al boss, rigiocate contro tutti e quattro: in 23 casi su 24 si vince dal 90% in su, in 4-9 giri. Tabella in `PIANO_CLASSI.md`.
 - **L'eccezione:** un Cacciatore con due soli mostri che non battono nessun elemento della Sfinge vince una volta su due, in 19 giri. Dipende dalle mosse: si riguarda quando si rifanno.
 - Corretti: con quattro segni insieme sulla carta di una mossa le scritte erano troppo piccole; certi disegni finivano lontanissimo fuori dallo schermo e il motore scriveva errori (niente di visibile). Il bagliore che "restava" dopo R con Lombrico e Sfinge era un falso allarme della prova: è l'annuncio della loro regola nella scena nuova.
 - **Da decidere:** nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente.

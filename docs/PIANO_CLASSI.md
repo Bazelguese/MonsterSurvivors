@@ -198,6 +198,7 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 | --- | --- | --- | --- | --- | --- |
 | Cacciatore, 2 roccaforti | 2 | 100%, 6,0 | 100%, 7,1 | 100%, 6,0 | **50%, 19,1** |
 | Specialista, 2 roccaforti | 4 | 100%, 4,0 | 100%, 5,0 | 100%, 4,0 | 100%, 6,0 |
+| Stratega, 2 roccaforti | 4 | 100%, 6,6 | 90%, 9,0 | 100%, 7,6 | 100%, 8,1 |
 | Cacciatore, 4 roccaforti | 4 | 100%, 4,0 | 100%, 4,0 | 100%, 4,0 | 100%, 5,0 |
 | Specialista, 4 roccaforti | 4 | 100%, 5,0 | 100%, 4,0 | 100%, 5,2 | 100%, 4,1 |
 | Stratega, 4 roccaforti | 4 | 100%, 4,0 | 100%, 4,0 | 100%, 4,0 | 100%, 4,3 |
