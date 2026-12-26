@@ -2035,7 +2035,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
-| 34 | Rana che medita (approvata, 2026-12-26) | Acqua → Aria | stadio 3 | la palmatura di mani e piedi | Risacca |
+| 34 | Rana che medita (approvata, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (eccezione di Davide; prima la palmatura) | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
@@ -2236,6 +2236,24 @@ adult water air frog monster, wide flowing veils of pale sky-blue wind with swir
 ```
 
 - **Sprite degli stadi 1 e 2** (`rana_1`, `rana_2`): lo stadio 2 è uscito dipinto, non in pixel art, e con le ombre rosa su gola e pancia (rosa = Corruzione): ombre portate al grigio-blu e immagine ridotta a quadretti (`pixelate`, 120 celle), come la formica 2. Lo stadio 2 ha ancora la coda lunga da girino: va bene, è la rana appena trasformata.
+
+### Lo stadio 3 rifatto (Davide, 2026-12-26)
+
+La prova coi veli di vento sulle zampe non va: "è uguale ma con le ali sulle braccia". Davide: **la rana deve diventare più grossa, più Buddha, e il vento deve manifestarsi attorno a lei o in lei**. Scelta di Davide fra tre: **anelli di vento che le girano attorno** al corpo, inclinati, con un vortice sotto che la tiene sospesa. Scartati il vento che sale dalle spalle come un'aura e il vento dentro la pancia (vicino al corpo-contenitore già bocciato).
+
+- **L'Aria non prende più una parte del corpo** ma le gira attorno: eccezione voluta da Davide alla regola "una parte sola". La palmatura torna normale.
+- **Più grossa e più Buddha:** corpo enorme e pesante, pancia enorme, faccia larga con un sorriso calmo, gozzo grande, mani sulla pancia; il bozzo in testa più grande. Allo stadio 2 è una rana seduta, allo stadio 3 una figura larga e pesante sospesa dentro un'orbita di vento.
+- **Sagoma da nera:** una grossa forma tonda e larga dentro due o tre anelli inclinati: diversa dallo stadio 2 anche senza colore.
+- **Parole:** solo quelle già passate (niente "meditation", "cross-legged", "puffed-up", "pouch", "levitating"); niente "toad", che era nel primo prompt bloccato. "halo" tolto dai `--no`, perché potrebbe frenare gli anelli.
+- **Come si genera:** **senza riferimenti**: col riferimento dello stadio 2 Midjourney rifà la stessa rana.
+
+**Stadio 3, rifatto** (senza riferimenti)
+
+```text
+adult water air frog monster, huge heavy round body, enormous round belly, wide fat face with a gentle smile, two tilted rings of pale sky-blue wind circling around its body, a swirl of wind under it, floating in the air, sitting with crossed legs in a calm pose, wide webbed hands resting on its belly, big round throat sac under its chin, a big round bump on top of its head, a small round dot on its forehead, bumpy dark blue body, pale cream belly, calm open eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, white, grey, purple, pink, yellow, green, red, orange, spiral belly, flower, wings, feathers, cloud, ground, veils, slim body, long tail --sref [LINK_STILE]
+```
+
+**Cosa guardare:** è molto più grossa e larga dello stadio 2, con la pancia enorme e il sorriso calmo? Gli anelli di vento le girano attorno (non sono ali né veli sulle braccia)? Il bozzo in testa e il puntino sulla fronte ci sono? Gli occhi sono aperti?
 
 ---
 
