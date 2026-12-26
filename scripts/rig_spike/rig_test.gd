@@ -16,7 +16,7 @@ const STAGE: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const ANIM: SpriteAnimConfig = preload("res://data/config/sprite_anim.tres")
 ## I mostri della prova. pace = quanto corre il passo visto da vicino; tall = quanto e' alto nella partita.
 const CAST: Array[Dictionary] = [
-	{"name": "Spillino", "rig": preload("res://data/rig/furetto_1.tres"), "picture": preload("res://art/sprites/furetto_mascherato_1.png"), "pace": 1.35, "tall": 1.1},
+	{"name": "Scintillo", "rig": preload("res://data/rig/furetto_1.tres"), "picture": preload("res://art/sprites/furetto_mascherato_1.png"), "pace": 1.35, "tall": 1.1},
 	{"name": "Scavino", "rig": preload("res://data/rig/talpa_geode_2.tres"), "picture": preload("res://art/sprites/talpa_geode_2.png"), "pace": 1.1, "tall": 1.6},
 	{"name": "Ciclomeda", "rig": preload("res://data/rig/medusa_ciclope_3.tres"), "picture": preload("res://art/sprites/medusa_ciclope_3.png"), "pace": 1.0, "tall": 2.2},
 	{"name": "Germolo", "rig": preload("res://data/rig/lumaca_felce_1.tres"), "picture": preload("res://art/sprites/lumaca_felce_1.png"), "pace": 1.1, "tall": 1.1},
@@ -289,7 +289,7 @@ func _look() -> void:
 func _tell() -> void:
 	_title.text = "%s: %s" % [CAST[_who]["name"], NAMES[_move]] + ("  (al rallentatore)" if _slow else "")
 	if _tour_step < 0:
-		_title.text += "\nTab altro mostro   1-4 movimenti (5 corre, solo Spillino)   O ossa   T lento   F distanza   G giro"
+		_title.text += "\nTab altro mostro   1-4 movimenti (5 corre, solo Scintillo)   O ossa   T lento   F distanza   G giro"
 	for i: int in 2:
 		var figure: DuelFigure = [_old, _new][i]
 		var label: Label = _title.get_parent().get_child(i + 1) as Label

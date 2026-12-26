@@ -18,7 +18,7 @@ Parole di Davide (2026-12-26): animare i mostri "quasi da dargli uno scheletro e
 
 ## 2. La decisione che viene prima: i disegni
 
-**I disegni giusti non sono nel gioco.** Stanno nel ramo `claude/kind-mayer-bw7ono` ("Linee evolutive mostri", aggiornato da Davide il 2026-12-26), mai unito al ramo principale. La prima versione di questo piano guardava quelli vecchi; Davide: "stai ancora guardando i disegni sbagliati".
+**I disegni giusti ora sono nel gioco** (entrati nel ramo principale il 2026-12-26 con le PR 154 e 156, dopo la scrittura di questo piano). Stavano nel ramo `claude/kind-mayer-bw7ono` ("Linee evolutive mostri", aggiornato da Davide il 2026-12-26). La prima versione di questo piano guardava quelli vecchi; Davide: "stai ancora guardando i disegni sbagliati".
 
 Delle 8 linee del gioco, lì **15 disegni su 24 sono diversi**:
 
@@ -26,7 +26,7 @@ Delle 8 linee del gioco, lì **15 disegni su 24 sono diversi**:
 - **Colori o ritocchi, 11:** Ciottolo, Drusore, Efirella, Uncinella, Selvalla, Piumetea, Ferruga, Elmuga, Fortezzuga, Tessonasso, Rampasso.
 - **Uguali, 9.** Fra questi Scintillo, quindi la prova resta valida, e i tre di SK1.
 
-**Prima di SK2 i disegni nuovi devono entrare nel ramo principale**, con gli occhi rossi segnati di nuovo (`data/config/eyes.tres`, già rifatto in quel ramo). Cambia l'aspetto di mostri e nemici in tutto il gioco: si fa col sì di Davide.
+**La condizione per cominciare SK2 è soddisfatta:** i disegni nuovi delle 8 linee e i loro occhi rossi (`data/config/eyes.tres`) sono nel ramo principale dal 2026-12-26.
 
 **Uno scheletro vale per un disegno solo.** Se cambia la **forma**, taglio e ossa si rifanno. Se cambiano **solo i colori** basta risfornare.
 
