@@ -137,9 +137,7 @@ func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vecto
 	if _model == null or hp <= 0:
 		return
 	var way: Vector2 = b - Vector2(global_position.x, global_position.z)
-	if way.length() > 0.5 and _model.can_gesture():
-		_model.face(way)
-	_model.give_order()
+	_model.give_order(way if way.length() > 0.5 else Vector2.ZERO)
 
 
 ## Da collegare al segnale gather_requested dell'All-Out.
@@ -309,7 +307,7 @@ func _seat_model(height: float) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
-	if _model != null:
+	if _model != null and hp > 0:
 		_model.on_sim_speed_changed(sim_speed)
 
 
@@ -364,6 +362,8 @@ func take_damage(amount: float) -> void:
 	if hp == 0:
 		if _model != null:
 			_model.fall()
+			# La partita finisce e il tempo del gioco si ferma: la caduta va col tempo vero, se no non si vede.
+			_model.on_sim_speed_changed(1.0)
 		died.emit()
 
 
