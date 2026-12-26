@@ -1202,6 +1202,15 @@ adult metal water hammerhead shark monster diving straight down head first with 
 adult metal water hammerhead shark monster swimming forward horizontally with its head tilted slightly down ready to strike, a huge steel anvil head pushed forward on a thick steel hydraulic piston, a giant sickle-shaped steel dorsal fin, two big jet thrusters behind the eyes blasting powerful blue water jets backwards, fierce eyes at both ends of the head, armored riveted steel plates with blue glowing seams, blue belly, large heavy body, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, yellow, purple, pink, rust, fire, flames, legs, vertical pose, diving straight down, upside down --sref [LINK_STILE]
 ```
 
+
+**Niente pistone, pinne lunghe (Davide, 2026-12-26):** "togli quella roba dalla testa, allungagli le pinne, falle tipo quella caudale". Via il pistone: l'incudine torna attaccata al corpo, enorme. In più **tutte le pinne lunghe e a falce come la pinna della coda**: le pettorali allungate all'indietro come lame, la dorsale altissima a falce, la caudale a mezzaluna grande. La sagoma resta orizzontale ma si allarga e si appuntisce: da nero diventa una freccia con le lame, diversa dallo stadio 2 tozzo. Restano (regola 14) i reattori dietro gli occhi coi getti blu, le piastre rivettate, le giunture blu, la pancia blu, gli occhi alle punte della testa.
+
+**Stadio 3, pinne a falce** (senza riferimenti)
+
+```text
+adult metal water hammerhead shark monster swimming forward horizontally, a huge massive steel anvil head, very long swept-back sickle-shaped steel pectoral fins like blades, a giant tall sickle-shaped steel dorsal fin, a big crescent-shaped steel tail fin, all its fins long and curved like the tail fin, two big jet thrusters behind the eyes blasting powerful blue water jets backwards, fierce eyes at both ends of the head, armored riveted steel plates with blue glowing seams, blue belly, large heavy body, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, yellow, purple, pink, rust, fire, flames, legs, piston, rod, long neck, vertical pose, diving straight down, upside down --sref [LINK_STILE]
+```
+
 ---
 
 ## Il terzo giro: il secondo elemento arriva evolvendo (2026-12-04)
