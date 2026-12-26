@@ -209,6 +209,8 @@ const LYING_LIFT: float = 0.5
 ## Quanto è alto, in quota del suo riquadro, il corpo di uno sprite sdraiato
 ## (serve al segno sopra l'élite sconfitto).
 const LYING_HEIGHT: float = 0.6
+## Quante volte al massimo si aggiusta il posto di chi si stende accanto a un ostacolo.
+const LYING_TRIES: int = 4
 ## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
 ## Uno per elemento (DESIGN.md, "Stati"), più stordito e terrorizzato delle
 ## mosse di controllo.
@@ -382,6 +384,10 @@ var _defeat_left: PackedFloat32Array = PackedFloat32Array()
 # 1 = élite sconfitto col patto fatto: si sta purificando (_defeat_left conta
 # i secondi che restano della purificazione) e poi sparisce in una luce.
 var _purifying: PackedByteArray = PackedByteArray()
+# Chi è caduto dove non può stare è già nel posto giusto, ma il disegno ci scivola (_bring_down):
+# da dove (x e z dai piedi, y quanto è alto), e i secondi di gioco che mancano.
+var _slide_from: PackedVector3Array = PackedVector3Array()
+var _slide_left: PackedFloat32Array = PackedFloat32Array()
 # Quanti nemici ha terrorizzato il colpo che si sta applicando (vedi _strike).
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
@@ -540,8 +546,8 @@ var _purified_heights: PackedFloat32Array = PackedFloat32Array()
 var _float_height: float = 0.0
 # Balzi e cariche degli élite (Balzo fiammante, Carica d'acciaio): numero
 # dell'élite -> [da, a, secondi di attesa, secondi di viaggio, secondi fatti,
-# altezza dell'arco]. L'élite aspetta fermo la prima parte dell'area segnata,
-# poi va fino al punto del colpo e ci arriva quando il colpo parte.
+# altezza dell'arco, cosa ha da scavalcare (LeapArc.plan)]. L'élite aspetta fermo la prima
+# parte dell'area segnata, poi va fino al punto del colpo e ci arriva quando il colpo parte.
 var _elite_moves: Dictionary = {}
 ## Élite appena arrivati con un balzo o una carica: numero dell'élite ->
 ## secondi di gioco in cui la folla non li sposta (elite_landing_hold).
@@ -695,6 +701,8 @@ func _ready() -> void:
 	_prey_hits.resize(config.capacity)
 	_stagger.resize(config.capacity)
 	_elite_id.resize(config.capacity)
+	_slide_from.resize(config.capacity)
+	_slide_left.resize(config.capacity)
 	_defeat_left.resize(config.capacity)
 	_purifying.resize(config.capacity)
 	_pulled_serial.resize(config.capacity)
@@ -1575,6 +1583,9 @@ func _begin_defeat(i: int) -> void:
 		if _fell_positions.size() < config.hit_reports_per_frame:
 			_fell_positions.append(_pos[i])
 			_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
+	# Sulla mappa il corpo finisce dove il domatore arriva a piedi: il patto si può fare sempre.
+	_bring_down(i, _elite_lift(i))
+	_defeat_positions[-1] = _pos[i]
 	_write_look(i)
 
 
@@ -1610,6 +1621,58 @@ func _is_defeated_elite(i: int) -> bool:
 func _lying_center(i: int) -> Vector2:
 	var half: float = _kind_draw_half[_type[i]]
 	return _pos[i] + Vector2(half if _fall_right[i] == 1 else -half, 0.0)
+
+
+# L'élite i non è più in volo, o il nemico i è steso, dove magari non può stare (sopra una roccia,
+# o sull'acqua): da adesso sta nel punto giusto più vicino, e il disegno ci scivola dalla quota lift
+# nel tempo della caduta. Senza una mappa con gli ostacoli resta dov'è.
+func _bring_down(i: int, lift: float) -> void:
+	var shape: MapShape = _obstacles()
+	if shape == null:
+		return
+	var from: Vector2 = _pos[i]
+	var to: Vector2 = _lying_place(i, shape) if _state[i] == STATE_DOWNED else shape.nearest_free(from, _floats(i))
+	_pos[i] = to
+	# Se scivolava già, riparte da dove si vede.
+	var shown: Vector3 = _slide(i) + Vector3(from.x - to.x, lift, from.y - to.y)
+	if shown != Vector3.ZERO:
+		_slide_from[i] = shown
+		_slide_left[i] = _fall_seconds
+
+
+# Dove si stende il nemico i: coi piedi e col corpo, che è spostato di mezzo disegno, su terra dove
+# si cammina. Si aggiusta prima il corpo e poi i piedi, qualche volta; se in due non ci stanno, di un
+# élite battuto conta il corpo (è lì che si fa il patto), degli altri i piedi (da lì si rialzano).
+func _lying_place(i: int, shape: MapShape) -> Vector2:
+	var side: Vector2 = _lying_center(i) - _pos[i]
+	var body: Vector2 = _pos[i] + side
+	for k: int in LYING_TRIES:
+		body = shape.nearest_free(body, false)
+		if shape.is_free(body - side, false):
+			return body - side
+		body = shape.nearest_free(body - side, false) + side
+	return shape.nearest_free(body, false) - side if _is_defeated_elite(i) else body - side
+
+
+# Di quanto il disegno del nemico i è ancora lontano da dove sta (x, quota, z): di lato a passo
+# uguale, e giù sempre più svelto.
+func _slide(i: int) -> Vector3:
+	if _slide_left[i] <= 0.0 or _fall_seconds <= 0.0:
+		return Vector3.ZERO
+	var left: float = _slide_left[i] / _fall_seconds
+	return Vector3(_slide_from[i].x * left, _slide_from[i].y * left * (2.0 - left), _slide_from[i].z * left)
+
+
+# Sposta il disegno già scritto del nemico i di quanto gli manca, un fotogramma dopo: di lato sul
+# terreno, e in alto lungo il cartoncino.
+func _draw_slide(i: int, sim_delta: float) -> void:
+	_slide_left[i] = maxf(_slide_left[i] - sim_delta, 0.0)
+	var away: Vector3 = _slide(i)
+	var offset: Vector3 = Vector3(away.x, 0.0, away.z) + _quad_basis.y * away.y
+	var b: int = i * STRIDE
+	_buffer[b + 3] += offset.x
+	_buffer[b + 7] += offset.y
+	_buffer[b + 11] += offset.z
 
 
 # Chi sta colpendo adesso (vedi _hit_source): un colpo normale.
@@ -2627,13 +2690,15 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	# Balzo e carica: l'élite va fino al punto del colpo (il centro del
 	# cerchio del balzo, la fine della linea della carica), alla velocità
 	# della tecnica, e ci arriva quando il colpo parte; dopo resta lì.
-	if technique != null and technique.dash_speed > 0.0 and not a.is_empty() \
-			and technique.effect in [TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN]:
+	if technique != null and not a.is_empty() and EliteAttacks.moves_elite(technique):
 		var leap: bool = technique.effect == TechniqueData.Effect.LEAP_AND_BURN
 		var to: Vector2 = a[0] if leap else b[0]
 		var travel: float = minf(_pos[i].distance_to(to) / technique.dash_speed, seconds)
 		if travel > 0.0:
-			_elite_moves[elite] = [_pos[i], to, seconds - travel, travel, 0.0, technique.leap_height if leap else 0.0]
+			var arc := PackedFloat32Array()
+			if leap:
+				arc = LeapArc.plan(map_shape, _pos[i], to, config.obstacle_leap_clearance, config.obstacle_leap_rise)
+			_elite_moves[elite] = [_pos[i], to, seconds - travel, travel, 0.0, technique.leap_height if leap else 0.0, arc]
 
 
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
@@ -2655,12 +2720,19 @@ func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData,
 
 
 ## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna
-## libero; se stava saltando o caricando si ferma dov'è (e torna a terra).
+## libero; se stava saltando o caricando si ferma dov'è (e torna a terra, dove può stare).
 func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
-	_elite_moves.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		_pin_left[i] = 0.0
+		_break_off(i)
+	_elite_moves.erase(elite)
+
+
+# Il balzo o la carica dell'élite i si interrompe: se era già partito torna a terra da lì.
+func _break_off(i: int) -> void:
+	if _elite_moves.has(_elite_id[i]) and _elite_moves[_elite_id[i]][2] <= 0.0:
+		_bring_down(i, _elite_lift(i))
 
 
 # Balzi e cariche degli élite (vedi _elite_moves): passata l'attesa, l'élite
@@ -2671,6 +2743,8 @@ func _move_elites(sim_delta: float) -> void:
 	for elite: int in _elite_moves.keys():
 		var i: int = _elite_index(elite)
 		if i == -1 or _state[i] == STATE_DOWNED:
+			if i != -1:
+				_break_off(i)
 			_elite_moves.erase(elite)
 			continue
 		var move: Array = _elite_moves[elite]
@@ -2680,6 +2754,8 @@ func _move_elites(sim_delta: float) -> void:
 		move[4] = minf(move[4] - minf(move[2], 0.0), move[3])
 		move[2] = 0.0
 		_pos[i] = (move[0] as Vector2).lerp(move[1], move[4] / move[3])
+		if map_shape != null:
+			_pos[i] = map_shape.nearest_inside(_pos[i])  # il bordo può rientrare fra i due punti
 		_knock[i] = Vector2.ZERO
 
 
@@ -2704,7 +2780,7 @@ func _elite_lift(i: int) -> float:
 	var move: Array = _elite_moves[_elite_id[i]]
 	if move[5] <= 0.0 or move[2] > 0.0:
 		return 0.0
-	return sin(PI * clampf(move[4] / move[3], 0.0, 1.0)) * move[5]
+	return LeapArc.lift(move[6], clampf(move[4] / move[3], 0.0, 1.0), 1.0, move[5])
 
 
 # Dove sta nell'orda l'élite con questo numero (-1 se non c'è più).
@@ -3069,6 +3145,9 @@ func _update_enemies(sim_delta: float) -> void:
 						_hit_cause = KILL_OVER_TIME
 						_count_kill(i)
 						_hit_cause = KILL_HIT
+						# Un élite battuto qui è già dove si stende: da adesso niente lo sposta.
+						if obstacles != null and _is_defeated_elite(i):
+							continue
 				if _burn_left[i] <= 0.0:
 					kept &= ~STATUS_BURN
 					if _hp[i] > 0.0:
@@ -3367,9 +3446,10 @@ func _update_enemies(sim_delta: float) -> void:
 				var step_sq: float = _step_from[i].distance_squared_to(p)
 				var clear: bool = p.x >= marks_left and p.x <= marks_right and p.y >= marks_top and p.y <= marks_bottom \
 						and marks[int((p.y - marks_top) / marks_cell + 0.5) * marks_cols + int((p.x - marks_left) / marks_cell + 0.5)] == 0
-				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i))) \
+				# Chi è a terra non fluttua: sta dove si cammina.
+				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i) and not downed)) \
 						and not _is_airborne(i):
-					var floats: bool = _floats(i)
+					var floats: bool = _floats(i) and not downed
 					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
 					# per chi è respinto (si guarda quanta strada ha perso), quello svelto per gli altri.
 					# Chi è lanciato più in là si ferma prima, alla lunghezza che si giudica con una
@@ -3377,7 +3457,13 @@ func _update_enemies(sim_delta: float) -> void:
 					# mucchio in un angolo si lancerebbe da solo sempre più lontano, e ognuno costa.
 					var from: Vector2 = _step_from[i]
 					var kept: Vector2
-					if _knock[i] != Vector2.ZERO:
+					if downed and _floats(i) and not obstacles.is_free(from, false):
+						# Appena caduto sull'acqua: va a riva, e il contraccolpo finisce lì.
+						_knock[i] = Vector2.ZERO
+						_pos[i] = from
+						_bring_down(i, 0.0)
+						kept = _pos[i]
+					elif _knock[i] != Vector2.ZERO:
 						kept = obstacles.nearest_free(from + (p - from).limit_length(short_step), floats)
 					else:
 						kept = obstacles.pushed_free(from, from + (p - from).limit_length(thrown_step), floats)
@@ -3448,6 +3534,8 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_lying(i, p, 1.0, sin(PI * (fall - 1.0) * 2.0) * _fall_hop * 0.3)
 			else:
 				_write_lying(i, p, 1.0, 0.0)
+			if _slide_left[i] > 0.0:
+				_draw_slide(i, sim_delta)
 		elif _rise_left[i] > 0.0:
 			# Si rialza di scatto, con un saltello.
 			var rise: float = maxf(_rise_left[i] - sim_delta, 0.0)
@@ -3463,6 +3551,8 @@ func _update_enemies(sim_delta: float) -> void:
 			var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i)
 			_buffer[b + 7] = _quad_basis.y.y * high
 			_buffer[b + 11] = p.y + up_z * high
+			if _slide_left[i] > 0.0:
+				_draw_slide(i, sim_delta)
 		else:
 			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
 		# Passo M33a: sollevato dalla Corrente ascensionale (l'ombra lo segue).
@@ -4755,6 +4845,7 @@ func _m34_ready(capacity: int) -> void:
 
 
 func _m34_spawn(i: int) -> void:
+	_slide_left[i] = 0.0
 	_freeze_left[i] = 0.0
 	_flay_left[i] = 0.0
 	_flay_share[i] = 0.0
@@ -4768,6 +4859,8 @@ func _m34_spawn(i: int) -> void:
 
 
 func _m34_copy(i: int, from: int) -> void:
+	_slide_from[i] = _slide_from[from]
+	_slide_left[i] = _slide_left[from]
 	_freeze_left[i] = _freeze_left[from]
 	_flay_left[i] = _flay_left[from]
 	_flay_share[i] = _flay_share[from]

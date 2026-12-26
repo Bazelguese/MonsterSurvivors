@@ -23,3 +23,5 @@ field_reach = 48.0
 field_cells_per_frame = 500
 birth_tries = 12
 birth_detour = 1.5
+obstacle_leap_clearance = 0.5
+obstacle_leap_rise = 1.0

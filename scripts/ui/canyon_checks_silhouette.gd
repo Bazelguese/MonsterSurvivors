@@ -750,7 +750,7 @@ func _absent_checks() -> void:
 		_squad._place_view(0, at)
 		_squad._animate(0, _squad.monsters[0], at - last, FRAME)
 		last = at
-		if CanyonChecksLeaps.on_rock(_shape, at) and _squad._leap_lift[0] >= _squad._arc_peak[0] * 0.99:
+		if CanyonChecksLeaps.on_rock(_shape, at) and _squad._leap_lift[0] >= _squad._arc_lift(0, 1.0, 2.0, _squad.config.obstacle_leap_height) * 0.99:
 			least = mini(least, (await _mask([sprite], true, _region([sprite]))).count(1))
 			_show([sprite])
 			tinted += await _tinted()

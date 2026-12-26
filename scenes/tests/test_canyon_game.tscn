@@ -84,6 +84,9 @@ terrain = ExtResource("canyon")
 [node name="MonsterBars" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="EliteAttacks" parent="."]
+map_shape = ExtResource("shape")
+
 [node name="EliteTelegraphs" parent="."]
 terrain = ExtResource("canyon")
 

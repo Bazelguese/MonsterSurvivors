@@ -61,3 +61,7 @@ extends Resource
 @export var birth_tries: int = 0
 ## Quanto può essere lunga al massimo la strada da lì al domatore, in volte la linea retta.
 @export var birth_detour: float = 0.0
+## Il balzo di un élite sopra una roccia, come quelli della squadra: di quanto passa sopra la sua
+## cima, e in quanta strada sale fin lassù e ne riscende (unità).
+@export var obstacle_leap_clearance: float = 0.0
+@export var obstacle_leap_rise: float = 0.0

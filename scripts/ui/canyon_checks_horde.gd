@@ -409,7 +409,7 @@ static func _flying_check(test: CanyonGameTest, shape: MapShape) -> void:
 	horde._pos[0] = jump.from
 	horde._attack_damage[0] = 0.0
 	horde._pin_left[0] = INF
-	horde._elite_moves[horde._elite_id[0]] = [jump.from, jump.target, 0.0, FLIGHT_SECONDS, 0.0, 1.0]
+	horde._elite_moves[horde._elite_id[0]] = [jump.from, jump.target, 0.0, FLIGHT_SECONDS, 0.0, 1.0, PackedFloat32Array()]
 	var off: float = 0.0
 	var over: int = 0
 	for frame: int in roundi(FLIGHT_SECONDS / STEP):
