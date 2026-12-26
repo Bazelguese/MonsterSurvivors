@@ -2339,6 +2339,15 @@ adult corrupted earth vulture monster, a very long straight flat pointed beak of
 
 **Cosa guardare nei risultati:** a ogni stadio le ossa aumentano (accessori, poi spallacci e collare, poi armatura completa)? Le ossa sono bianche agli stadi 1 e 2 e ocra allo stadio 3? Il becco cresce fino a diventare lungo, dritto e appuntito? Il rosa (petto, faccia, occhi) resta in tutti e tre? Niente teschio sulla faccia, niente metallo, niente viola?
 
+### Forme generate (2026-12-26)
+
+Generate da Davide coi prompt qui sopra. Concept in `art/concept/gipeto_1..3.png`, sprite in `art/sprites/gipeto_1..3.png`.
+
+- **Stadio 1:** pulcino grigio scuro col petto e la faccia rosa, un osso fra le piume della testa e uno alla zampa.
+- **Stadio 2:** giovane in piedi con spallacci e collare di costole bianchi, petto rosa, un osso in testa, l'anello d'osso alla zampa, ali semiaperte.
+- **Stadio 3:** armatura d'ossa ocra su petto, spalle e zampe, una cresta di ossa appuntite sulla testa, il becco lunghissimo d'osso ocra (curvo come una sciabola più che dritto), ali aperte grigio-brune.
+- **Correzioni** (`tools/sprite_retouch.json`): stadio 1, il rosa lilla (vicino al viola dell'orda) portato al rosa dello stadio 2; stadi 2 e 3, tolti i puntini chiari di sfondo rimasti chiusi fra le penne. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
+
 ---
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
