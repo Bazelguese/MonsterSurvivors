@@ -11,7 +11,7 @@ import sys
 import rig_core
 
 RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciottolo", "drusore", "ferruga", "elmuga", "fortezzuga", "demonasso", "tessonasso", "rampasso",
-           "efirella", "gocciolo", "piumetea", "spillino", "tifoclo"]
+           "efirella", "gocciolo", "piumetea", "spillino", "tifoclo", "uncinella", "selvalla", "voltino", "ampero", "lampuro"]
 
 
 def main():

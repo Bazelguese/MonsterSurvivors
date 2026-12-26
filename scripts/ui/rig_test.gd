@@ -4,7 +4,7 @@ extends Node3D
 ## (DuelFigure nel duello; quando si sposta, il saltello o il galleggiamento della partita). A
 ## destra le ossa.
 ## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
-## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso, 14 Gocciolo, 15 Efirella, 16 Piumetea, 17 Spillino, 18 Tifoclo); --tour il giro da
+## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso, 14 Gocciolo, 15 Efirella, 16 Piumetea, 17 Spillino, 18 Tifoclo, 19 Uncinella, 20 Selvalla, 21 Voltino, 22 Ampero, 23 Lampuro); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
@@ -34,6 +34,8 @@ const CAST: Array[Dictionary] = [
 	{"name": "Piumetea", "rig": preload("res://data/rig/colibri_vortice_1.tres"), "picture": preload("res://art/sprites/colibri_vortice_1.png"), "pace": 1.1, "tall": 1.1},
 	{"name": "Spillino", "rig": preload("res://data/rig/colibri_vortice_2.tres"), "picture": preload("res://art/sprites/colibri_vortice_2.png"), "pace": 1.0, "tall": 1.6},
 	{"name": "Tifoclo", "rig": preload("res://data/rig/colibri_vortice_3.tres"), "picture": preload("res://art/sprites/colibri_vortice_3.png"), "pace": 1.0, "tall": 2.2},
+	{"name": "Uncinella", "rig": preload("res://data/rig/lumaca_felce_2.tres"), "picture": preload("res://art/sprites/lumaca_felce_2.png"), "pace": 1.1, "tall": 1.6},
+	{"name": "Selvalla", "rig": preload("res://data/rig/lumaca_felce_3.tres"), "picture": preload("res://art/sprites/lumaca_felce_3.png"), "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall"]

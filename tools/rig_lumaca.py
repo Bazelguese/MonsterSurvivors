@@ -1,11 +1,12 @@
-"""PROVA: ricetta di Germolo, la lumaca-felce (stadio 1). Il corpo striscia a onda sui suoi
+"""Ricetta di Germolo, la lumaca-felce (stadio 1). Il corpo striscia a onda sui suoi
 piedini a foglia, il guscio di felce dondola sulla base e gira su se' stesso, la foglia e gli
 occhi sui gambi arrivano dopo. Si sforna con python3 tools/rig_bake.py lumaca."""
 
 import numpy as np
 
-from rig_core import RES, SIDE, Part, creep, cut, ellipse, grid, poly_mask, smooth_shape, spread, step, wipe
-from rig_moves import cycle, keys, paw, wave
+import rig_snail
+from rig_core import RES, SIDE, Part, cut, grid, smooth_shape, step, wipe
+from rig_moves import keys
 
 NAME = "lumaca_felce_1"
 PICTURE = "lumaca_felce_1"
@@ -41,8 +42,9 @@ BONES = [
     ("lid_far", "ef", (24, 118), (24, 158)),
     ("lid_near", "en", (80, 129), (80, 175)),
 ]
-ROLES = {"stand": "fermo", "go": "striscia", "hit": "guscio", "hurt": "colpito"}
+ROLES = {**rig_snail.ROLES, "hit": "guscio"}
 LEGS = []
+MARKS = (48, 95, 145, 192)
 LOOSE = [("kf", 0.5, 110.0, 8.0), ("ef", 0.6, 130.0, 9.0), ("kn", 0.4, 130.0, 9.0), ("en", 0.6, 120.0, 8.0),
          ("tip", 0.6, 90.0, 7.0), ("back", 0.5, 110.0, 8.0), ("s5", 0.6, 80.0, 7.0)]
 
@@ -83,43 +85,11 @@ def build_parts(src):
     leaf.take(src, LEAVES, [EYE_NEAR, STALK_NEAR, STALK_FAR, EYE_FAR])
     parts.append(leaf)
     # --- Occhi sui gambi; pupille e palpebre a parte.
-    for stalk, ball, shape, top, pupil, hole, lid, (cx, cy, rx, ry) in (
-            ("kf", "ef", STALK_FAR, EYE_FAR, "pf", [(16.5, 146.5), (16.5, 139), (22, 139), (22, 135), (26.5, 135), (26.5, 146.5)], "lid_far", (24, 138, 16.0, 20.5)),
-            ("kn", "en", STALK_NEAR, EYE_NEAR, "pn", [(77.5, 157), (77.5, 150), (80, 146.5), (87.5, 146.5), (87.5, 154), (84, 157)], "lid_near", (80, 152, 22.5, 23.0))):
-        neck = new(stalk, [stalk, ball])
-        b = {n[0]: n for n in BONES}
-        root, end = b[stalk][2], b[stalk][3]
-        neck.stroke([(root[0], root[1] - 4), (end[0], end[1] - 8)], 17.0)
-        neck.stroke([(root[0], root[1] - 4), (end[0], end[1] - 8)], 9.0, SKIN)
-        neck.take(src, shape, [top])
-        parts.append(neck)
-        # L'occhio ha un buco: dietro ci stanno il bianco, la pupilla e la palpebra.
-        hole_mask = pale(src, top, (cx, cy, rx, ry))
-        back = new("white_" + ball, [ball]).reach(outlined=False, grow=2.5, keeps=True)
-        back.fill(ellipse(cx, cy, rx + 6, ry + 5), CREAM)
-        back.take_mask(src, hole_mask & (poly_mask(hole) <= 0.5))
-        parts.append(back)
-        dot = new(pupil, [pupil]).reach(outlined=False, grow=2.5, keeps=True)
-        dot.take(src, hole)
-        parts.append(dot)
-        shut = new(lid, [lid])
-        shut.fill(ellipse(cx, cy, rx + 7, ry + 2), TEAL_DARK)
-        shut.fill(ellipse(cx, cy - 4, rx + 6, ry), SKIN)
-        shut.fill(ellipse(cx, cy - ry * 0.55, rx * 0.5, ry * 0.2), SKIN_LIGHT)
-        parts.append(shut)
-        eye = new(ball, [ball])
-        eye.take(src, top)
-        eye.real[..., 3] *= ~hole_mask
-        parts.append(eye)
+    parts += rig_snail.eyes(src, BONES, BLOCK, INK, (
+        ("kf", "ef", STALK_FAR, EYE_FAR, "pf", [(16.5, 146.5), (16.5, 139), (22, 139), (22, 135), (26.5, 135), (26.5, 146.5)], "lid_far", (24, 138, 16.0, 20.5), 17.0),
+        ("kn", "en", STALK_NEAR, EYE_NEAR, "pn", [(77.5, 157), (77.5, 150), (80, 146.5), (87.5, 146.5), (87.5, 154), (84, 157)], "lid_near", (80, 152, 22.5, 23.0), 17.0)),
+        SKIN, TEAL_DARK, SKIN, SKIN_LIGHT, CREAM)
     return parts
-
-
-def pale(src, top, ball):
-    """Il bianco dell'occhio, pupilla compresa: parte dal centro e si allarga sul chiaro."""
-    cx, cy, rx, ry = ball
-    light = (poly_mask(top) > 0.5) & (src[..., 0] > 0.66) & (src[..., 2] > 0.42)
-    start = poly_mask(ellipse(cx - 1, cy, rx * 0.55, ry * 0.6)) > 0.5
-    return spread(creep(start, light, 40 * RES) | start, RES)
 
 
 def whole_shell(src):
@@ -140,25 +110,17 @@ def whole_shell(src):
     return out
 
 
-def slab_weights(w, share=1.0):
-    marks = [("s1", 48), ("s2", 95), ("s3", 145), ("s4", 192)]
-    value = np.stack([np.exp(-((w.x - at) / 26.0) ** 2) for _, at in marks], 1) + 1e-6
-    value /= value.sum(1, keepdims=True)
-    for k, (name, _) in enumerate(marks):
-        w.add(name, value[:, k] * share)
-
-
 def weigh(part, w):
     x, y = w.x, w.y
     if part.name == "slab":
         end = step(206, 220, x)
-        slab_weights(w, 1 - end)
+        rig_snail.slab_weights(w, MARKS, 1 - end)
         w.add("s5", end)
     elif part.name in FEET:
         top = {"f1": (208, 220), "f2": (222, 236), "f3": (206, 222)}[part.name]
         down = step(*top, y)
         w.add(part.name, down)
-        slab_weights(w, 1 - down)
+        rig_snail.slab_weights(w, MARKS, 1 - down)
     elif part.name == "shell":
         w.put("coil", np.ones(len(x)))
     elif part.name == "leaf":
@@ -168,42 +130,14 @@ def weigh(part, w):
         w.chain(part.bones, 2.0)
 
 
-def idle():
-    s = 3.4
-    k = lambda *p: keys(s, p)
-    c = lambda f: cycle(s, f)
-    return {"seconds": s, "loop": True, "tracks": {
-        "body.y": c(wave(0.7, 0.3, 2)), "leaf.y": c(wave(1.1, 0.3, 2)), "leaf.giro": c(wave(0.9, 0.4, 2)), "leaf.lungo": c(wave(0.02, 0.3, 2)),
-        "shell.giro": c(wave(1.8, 0.2, 1)), "coil.giro": c(wave(3.0, 0.3, 1)), "coil.lungo": c(wave(0.014, 0.35, 2)), "coil.largo": c(wave(0.012, 0.35, 2)),
-        "tip.giro": c(wave(5, 0.1, 2)), "back.giro": c(wave(4, 0.3, 2)), "s5.giro": c(wave(5, 0.0, 1)),
-        # Un occhio si allunga a guardare lontano, l'altro lo segue in ritardo; sbattono uno per volta.
-        "kf.lungo": k((0, 0), (0.9, 0), (1.25, 0.55), (2.1, 0.5), (2.5, -0.1), (2.8, 0), (s, 0)), "kf.giro": k((0, 0), (0.6, -5), (1.3, 10), (2.1, 8), (2.6, -4), (s, 0)),
-        "ef.giro": k((0, 0), (0.6, 4), (1.3, -8), (2.1, -6), (2.6, 3), (s, 0)),
-        "kn.giro": k((0, 0), (0.7, 4), (1.5, -6), (2.3, 7), (2.9, 2), (s, 0)), "kn.lungo": k((0, 0), (1.4, 0.05), (1.75, 0.4), (2.3, 0.35), (2.7, 0), (s, 0)),
-        "pf.x": k((0, 0), (0.95, 0), (1.05, 4), (2.2, 4), (2.35, -5), (2.8, -5), (2.95, 0), (s, 0)), "pf.y": k((0, 0), (0.95, 0), (1.05, 5), (2.2, 5), (2.35, 0), (s, 0)),
-        "pn.x": k((0, 0), (0.5, 0), (0.6, -7), (1.3, -7), (1.42, 8), (2.4, 8), (2.55, 0), (s, 0)), "pn.y": k((0, 0), (1.3, 0), (1.42, 6), (2.4, 6), (2.55, 0), (s, 0)),
-        "lid_far.lungo": k((0, 0), (0.42, 0), (0.5, 1), (0.55, 1), (0.68, 0), (2.5, 0), (2.58, 1), (2.63, 1), (2.75, 0), (s, 0)),
-        "lid_near.lungo": k((0, 0), (0.55, 0), (0.63, 1), (0.68, 1), (0.8, 0), (2.62, 0), (2.7, 1), (2.75, 1), (2.88, 0), (s, 0)),
-    }}
+def plant(whip, curl, open_):
+    """Il guscio: dondola sulla base, gira su se' stesso e si gonfia."""
+    late = rig_snail.late
+    return {"shell.giro": 0.62 * whip, "shell.x": 0.26 * whip, "shell.y": 0.07 * np.abs(whip), "coil.giro": 1.6 * curl, "coil.lungo": 0.10 * open_, "coil.largo": 0.08 * open_,
+            "tip.giro": late(0.30 * whip, 0.05) + 5.0 * open_, "back.giro": late(-0.22 * whip, 0.05)}
 
 
-def crawl():
-    """Un'onda parte dalla coda e arriva davanti; i piedini si alzano dove passa."""
-    s = 0.95
-    c = lambda f: cycle(s, f)
-    t = {
-        "body.y": c(wave(1.2, 0.1, 2, 1.0)), "body.giro": c(wave(1.4, 0.05, 1)),
-        "s1.y": c(wave(4.6, 0.70, 1, 0.5)), "s2.y": c(wave(4.4, 0.45, 1, 0.5)), "s3.y": c(wave(4.4, 0.20, 1, 0.5)), "s4.y": c(wave(4.6, 0.95, 1, 0.5)),
-        "s1.x": c(wave(6.0, 0.95)), "s2.x": c(wave(4.0, 0.70)), "s3.x": c(wave(4.0, 0.45)), "s4.x": c(wave(6.0, 0.20)), "s5.giro": c(wave(9, 0.0, 1)),
-        "shell.giro": c(wave(8.0, 0.10, 1, -2.0)), "shell.y": c(wave(2.4, 0.3, 2)), "coil.giro": c(wave(4.0, 0.25, 1)),
-        "leaf.giro": c(wave(2.5, 0.55, 1)), "leaf.y": c(wave(1.6, 0.6, 2)), "leaf.x": c(wave(5.0, 0.8, 1, 1.0)), "tip.giro": c(wave(8, 0.75, 1)), "back.giro": c(wave(6, 0.35, 1)),
-        "kf.giro": c(wave(10, 0.05, 1, 5.0)), "ef.giro": c(wave(-5, 0.12, 1, -2.0)), "kn.giro": c(wave(9, 0.45, 1, 4.0)), "en.giro": c(wave(-4, 0.52, 1, -2.0)),
-        "kf.lungo": c(wave(0.10, 0.3, 2)), "kn.lungo": c(wave(0.12, 0.55, 2)), "pf.x": c(lambda p: 4.0), "pn.x": c(lambda p: 6.0),
-    }
-    for name, start in (("f3", 0.0), ("f2", 0.33), ("f1", 0.66)):
-        for what, values in paw(s, start, 0.62, 24.0, 6.0, 9.0).items():
-            t[f"{name}.{what}"] = values
-    return {"seconds": s, "loop": True, "stride": 24.0 / 0.62, "tracks": t}
+SNAIL = rig_snail.Snail(plant, wilt=(-13.0, -14.0, -0.9))
 
 
 def slam():
@@ -229,23 +163,7 @@ def slam():
     }}
 
 
-def hurt():
-    s = 0.72
-    k = lambda *p: keys(s, p)
-    return {"seconds": s, "loop": False, "tracks": {
-        "body.x": k((0, 0), (0.07, -9), (0.24, -6), (0.5, 1), (s, 0)), "body.y": k((0, 0), (0.08, -3), (0.2, 2), (0.4, 0), (s, 0)), "body.giro": k((0, 0), (0.07, -6), (0.24, 2), (0.46, 0), (s, 0)),
-        # Gli occhi spariscono dentro di colpo e tornano fuori piano.
-        "kf.lungo": k((0, 0), (0.07, -0.72), (0.34, -0.66), (0.56, 0.16), (s, 0)), "kn.lungo": k((0, 0), (0.08, -0.62), (0.38, -0.58), (0.6, 0.14), (s, 0)),
-        "ef.y": k((0, 0), (0.07, -9), (0.34, -8), (0.54, 0), (s, 0)), "en.y": k((0, 0), (0.08, -10), (0.38, -9), (0.58, 0), (s, 0)),
-        "kf.giro": k((0, 0), (0.07, -16), (0.3, -8), (0.55, 5), (s, 0)), "kn.giro": k((0, 0), (0.07, -14), (0.3, -8), (0.58, 5), (s, 0)),
-        "lid_far.lungo": k((0, 0), (0.05, 1), (0.42, 1), (0.54, 0), (s, 0)), "lid_near.lungo": k((0, 0), (0.05, 1), (0.46, 1), (0.6, 0), (s, 0)),
-        "shell.giro": k((0, 0), (0.08, -13), (0.22, 8), (0.36, -4), (0.5, 2), (s, 0)), "coil.giro": k((0, 0), (0.09, -16), (0.24, 10), (0.4, -5), (s, 0)),
-        "coil.lungo": k((0, 0), (0.06, -0.09), (0.16, 0.06), (0.28, -0.03), (0.4, 0), (s, 0)), "coil.largo": k((0, 0), (0.06, 0.07), (0.16, -0.05), (0.28, 0.02), (0.4, 0), (s, 0)),
-        "leaf.giro": k((0, 0), (0.08, -7), (0.22, 5), (0.4, -2), (s, 0)), "tip.giro": k((0, 0), (0.1, 22), (0.26, -14), (0.42, 6), (s, 0)), "back.giro": k((0, 0), (0.1, -16), (0.26, 10), (0.42, -4), (s, 0)),
-        "s1.x": k((0, 0), (0.08, -7), (0.3, -3), (0.5, 0), (s, 0)), "s4.x": k((0, 0), (0.08, 5), (0.3, 2), (0.5, 0), (s, 0)), "s5.giro": k((0, 0), (0.1, 18), (0.28, -8), (0.45, 0), (s, 0)),
-        "f1.y": k((0, 0), (0.07, 6), (0.18, 0), (s, 0)), "f1.x": k((0, 0), (0.07, -3), (0.18, -6), (0.4, -6), (0.55, 0), (s, 0)),
-    }}
-
-
 def clips():
-    return {"fermo": idle(), "striscia": crawl(), "guscio": slam(), "colpito": hurt()}
+    made = rig_snail.clips(SNAIL, slam())
+    made["guscio"] = made.pop("frusta")
+    return made
