@@ -265,6 +265,8 @@ signal interveners_changed(can: PackedByteArray, done: PackedByteArray, current:
 ## A che forza aiuta ogni mostro in questo turno del boss (1 = piena, meno = ha già
 ## agito nel round), prima della scelta. Non parte se la guardia è spenta.
 signal help_strength_changed(factors: PackedFloat32Array)
+## Chi rientra dopo un round fermo: il danno in più di ogni mostro (0 = niente).
+signal returning_changed(bonuses: PackedFloat32Array)
 ## Deciso: interviene fighter con la mossa choice (-1 e 0 = si incassa), per il
 ## bersaglio target (0 = domatore, i+1 = mostro i). style: DuelIntervention.Style.
 signal intervention_confirmed(fighter: int, choice: int, style: int, element: TypeData, target: int)
@@ -425,6 +427,8 @@ var _help: DuelInterventions
 ## aspetta il bersaglio.
 var _orders: DuelOrders
 var _relics: DuelRelics
+## La classe del domatore: chi rientra, e quanto valgono le sue regole.
+var _class: DuelClass
 var _ordering: bool = false
 var _pending_order: DuelOrders.Row
 var _helper: int = -1
@@ -491,6 +495,7 @@ func start(setup: DuelSetup) -> void:
 	_lines = DuelLines.new()
 	_moves = DuelMoves.new(self, _states, _lines)
 	_orders = DuelOrders.new(self, setup.tamer_class)
+	_class = DuelClass.new(self, setup.tamer_class)
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
@@ -812,6 +817,7 @@ func _next_in_action() -> void:
 		_confirm(0, _base_attack.bind(true))
 		return
 	if _actor < _acted.size():
+		_class.action_done(_actor)
 		_acted[_actor] = 1
 		spend_action()
 		var fighter: DuelFighter = _setup.fighters[_actor]
@@ -1044,6 +1050,7 @@ func _begin_player_turn() -> void:
 		rises = false
 	_orders.begin_turn()
 	_relics.begin_turn()
+	_class.begin_turn()
 	turn_changed.emit(Side.PLAYER, _round)
 	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
@@ -1265,6 +1272,7 @@ func _emit_who_can_act(current: int) -> void:
 
 func _end_player_turn() -> void:
 	_orders.end_turn()
+	_class.end_turn()
 	_moves.clear_preparations()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
 	if _mark != null and _round >= _mark_until_round:
@@ -2021,6 +2029,7 @@ func _fall_if_empty(i: int) -> void:
 		return
 	_fighter_down[i] = 1
 	_help.drop_soak(i + 1)
+	_class.fell(i)
 	fighter_knocked_out.emit(i)
 	if not _fighter_down.has(0):
 		_end(false)
@@ -2791,8 +2800,15 @@ func _flurry_hits(move: TechniqueData) -> int:
 # La nota della riga; se manca il Focus dice prima quanto, e non promette di chiudere.
 func _row_note(fighter: DuelFighter, choice: int, cast: DuelMoves.Cast) -> String:
 	var note: String = _choice_note(fighter, choice, cast)
+	if is_resting(_actor, choice) or not _wasted_reason(fighter, choice).is_empty():
+		return note
+	if choice == 0 or (cast != null and cast.gains):
+		var parts: PackedStringArray = _class.why(_actor, true, choice == 0 or cast.each > 0 and not _version(fighter, choice).delayed)
+		if not note.is_empty():
+			parts.insert(0, note)
+		note = " · ".join(parts)
 	var missing: int = ceili(_choice_cost(fighter, choice) - _focus)
-	if missing <= 0 or is_resting(_actor, choice) or not _wasted_reason(fighter, choice).is_empty():
+	if missing <= 0:
 		return note
 	var text: String = "manca 1 Focus" if missing == 1 else "mancano %d Focus" % missing
 	note = note.trim_prefix("CHIUDE! ")
@@ -2997,7 +3013,8 @@ func _choice_damage(fighter: DuelFighter, choice: int) -> int:
 	if _is_dig(fighter, choice):
 		return 0
 	if choice == 0:
-		return _damage(config.base_attack_damage, fighter.power_multiplier * _lines.base_multiplier(_actor) * _help.turn_multiplier(_actor), element)
+		var power_now: float = fighter.power_multiplier * _lines.base_multiplier(_actor) * _help.turn_multiplier(_actor)
+		return _damage(config.base_attack_damage, power_now * (1.0 + _class.return_bonus(_actor)) * _class.downed_multiplier(), element)
 	# I potenziamenti sul danno presi in partita valgono in proporzione.
 	var power: float = fighter.power_multiplier * _move_factor(fighter, choice)
 	match _choice_family(fighter, choice):

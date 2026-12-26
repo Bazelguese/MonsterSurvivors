@@ -42,13 +42,22 @@ class Placed:
 	var armed_from: int = 0
 	## Barriere: vita che resta.
 	var life: float = 0.0
-	## Mosse in ritardo: un compagno l'aveva aperta quando è stata posata.
-	var opened: bool = false
+	## Mosse in ritardo: com'era il lancio.
+	var launch: Launch
 
 
 	## Di quanti gradi è cresciuta finora (0 = non cresce, o non ancora).
 	func growth() -> int:
 		return ticks if kind == Kind.LINGER and effect.step > 0.0 else 0
+
+
+## Quello che una mossa si porta dal momento del lancio, anche se colpisce dopo.
+class Launch:
+	## Un compagno l'ha aperta, e quanti altri hanno preparato (li conta la classe).
+	var opened: bool = false
+	var partners: int = 0
+	## Chi la lancia rientra: danno in più (0.4 = +40%).
+	var returning: float = 0.0
 
 
 ## Quello che una voce farebbe adesso.
@@ -64,6 +73,8 @@ class Cast:
 	var closes: bool = false
 	var active: Array[DuelMoveBonus] = []
 	var note: String = ""
+	## Il colpo, o quello che lascia, cresce coi bonus della classe.
+	var gains: bool = false
 
 
 var duel: DuelSystem
@@ -126,10 +137,21 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 	return false
 
 
+## Com'è il lancio della mossa adesso.
+func launch_now(fighter: int, data: DuelMoveData) -> Launch:
+	var launch: Launch = Launch.new()
+	launch.opened = is_opened(fighter, data)
+	launch.returning = duel._class.return_bonus(fighter)
+	if launch.opened and duel._class.partner_step() > 0.0:
+		launch.partners = duel._class.extra_preparations(fighter)
+	return launch
+
+
 ## Le mosse dei compagni che questa aprirebbe adesso: di chi può ancora agire
 ## dopo, che non riposano e non sono già aperte. Per ogni nome, il Focus che
-## costerebbe dopo questa mossa (il Focus che c'è non conta).
-func opens(fighter: int, data: DuelMoveData) -> Dictionary[String, float]:
+## costerebbe dopo questa mossa (il Focus che c'è non conta). already = quelle
+## già aperte, che una classe rinforza.
+func opens(fighter: int, data: DuelMoveData, already: bool = false) -> Dictionary[String, float]:
 	var out: Dictionary[String, float] = {}
 	if not duel.config.preparations or data.role != DuelMoveData.Role.PREPARE or data.opening == null or not duel.has_actions(2):
 		return out
@@ -139,7 +161,7 @@ func opens(fighter: int, data: DuelMoveData) -> Dictionary[String, float]:
 		var moves: Array[TechniqueData] = duel._setup.fighters[i].moves
 		for k: int in moves.size():
 			var other: DuelMoveData = version_of(moves[k])
-			if other != null and waits_companion(other) and other.opening == data.opening and not is_opened(i, other) and not duel.is_resting(i, k + 1):
+			if other != null and waits_companion(other) and (already or other.opening == data.opening) and is_opened(i, other) == already and not duel.is_resting(i, k + 1):
 				var title: String = moves[k].display_name
 				out[title] = minf(out.get(title, INF), duel.cost_with(i, other, _discount_after(fighter, data)))
 	return out
@@ -160,8 +182,13 @@ func _discount_after(fighter: int, data: DuelMoveData) -> float:
 
 # "apre Flèche", "apre Flèche e Railshot", "apre Flèche e altre 2" ("" = niente).
 # Nomina quelle che si potranno pagare; se nessuna, dice quanto Focus mancherà.
+# Se non ne apre, con lo Stratega dice quali già aperte rinforza.
 func _opens_text(fighter: int, data: DuelMoveData, focus_left: float) -> String:
 	var costs: Dictionary[String, float] = opens(fighter, data)
+	var verb: String = "apre"
+	if costs.is_empty() and duel._class.partner_step() > 0.0 and prepared[fighter] == null:
+		costs = opens(fighter, data, true)
+		verb = "rinforza"
 	if costs.is_empty():
 		return ""
 	var names: Array = costs.keys().filter(func(title: String) -> bool: return costs[title] <= focus_left)
@@ -169,7 +196,7 @@ func _opens_text(fighter: int, data: DuelMoveData, focus_left: float) -> String:
 	if names.is_empty():
 		names = costs.keys()
 		short = ceili((costs.values().min() as float) - focus_left)
-	var text: String = "apre %s" % names[0]
+	var text: String = "%s %s" % [verb, names[0]]
 	if names.size() > 1:
 		text += " e %s" % (names[1] if names.size() == 2 else "altre %d" % (names.size() - 1))
 	if short > 0:
@@ -187,14 +214,36 @@ func _can_be_helped(fighter: int) -> bool:
 	return false
 
 
+# Vero se prima di fighter un altro compagno può ancora preparare (con le azioni
+# che restano, e una mossa che non riposa).
+func _can_grow(fighter: int) -> bool:
+	if not duel.has_actions(2):
+		return false
+	for i: int in duel._setup.fighters.size():
+		if i == fighter or prepared[i] != null or not duel._can_act(i):
+			continue
+		var moves: Array[TechniqueData] = duel._setup.fighters[i].moves
+		for k: int in moves.size():
+			var other: DuelMoveData = version_of(moves[k])
+			if other != null and other.role == DuelMoveData.Role.PREPARE and other.opening != null and not duel.is_resting(i, k + 1):
+				return true
+	return false
+
+
 # Una chiusura che aspetta un compagno: il bonus uguale per tutte al posto delle
 # sue condizioni, che dicono solo cosa consuma. Non preparata non consuma niente
 # (Davide, 2026-12-25).
-func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: TypeData, opened: bool, parts: PackedStringArray) -> void:
-	var gain: String = "+%d%%" % roundi(duel.config.closing_bonus * 100.0)
+func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: TypeData, launch: Launch, parts: PackedStringArray) -> void:
+	var opened: bool = launch.opened
+	var step: float = duel._class.partner_step()
+	var bonus_now: float = duel.config.closing_bonus + step * launch.partners
+	var gain: String = ClassData.percent(bonus_now)
 	cast.closes = opened
 	if opened:
-		parts.append("%s: è %s" % [gain, data.opening.display_name])
+		var text: String = "%s: è %s" % [gain, data.opening.display_name] if launch.partners == 0 else "%s: %d preparazioni" % [gain, launch.partners + 1]
+		if step > 0.0 and data.boss_life_share <= 0.0 and _can_grow(fighter):
+			text += ", %s se prepara un altro" % ClassData.percent(bonus_now + step)
+		parts.append(text)
 	elif data.opening != null and not _can_be_helped(fighter):
 		parts.append("nessun compagno può più lasciarlo %s" % data.opening.display_name)
 	elif data.opening != null:
@@ -280,9 +329,9 @@ func count_of(bonus: DuelMoveBonus, fighter: int, element: TypeData) -> int:
 	return mini(number, bonus.maximum) if bonus.maximum > 0 else number
 
 
-## Cosa farebbe adesso la mossa move (voce choice) del mostro fighter. opened =
-## un compagno l'ha aperta.
-func forecast(fighter: int, choice: int, data: DuelMoveData, opened: bool = is_opened(fighter, data)) -> Cast:
+## Cosa farebbe adesso la mossa move (voce choice) del mostro fighter. launch =
+## com'era il lancio, se è già partita.
+func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = launch_now(fighter, data)) -> Cast:
 	var cast: Cast = Cast.new()
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
 	var element: TypeData = duel._orders.element_of(move, data)
@@ -299,9 +348,9 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, opened: bool = is_o
 	if waits_companion(data):
 		if data.closing_damage > 0.0:
 			base = data.closing_damage
-		if opened:
-			multiplier += duel.config.closing_bonus
-		_forecast_opened(cast, data, fighter, element, opened, parts)
+		if launch.opened:
+			multiplier += duel.config.closing_bonus + duel._class.partner_step() * launch.partners
+		_forecast_opened(cast, data, fighter, element, launch, parts)
 		own_conditions = []
 	var before: int = parts.size()
 	for bonus: DuelMoveBonus in own_conditions:
@@ -331,10 +380,11 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, opened: bool = is_o
 		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share())
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice), element, data.pierces, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data))
+		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning), element, data.pierces, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data))
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
+	cast.gains = cast.strikes and data.boss_life_share <= 0.0 or data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.damage > 0.0 and _reaches_stage(effect, fighter))
 	var own_note: String = _format_note(data, fighter, choice, move.type)
 	if not own_note.is_empty():
 		parts.append(own_note)
@@ -367,16 +417,17 @@ func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeDa
 	var keys: PackedStringArray = PackedStringArray(["a", "b"])
 	for effect: DuelMoveEffect in data.effects:
 		if effect.damage > 0.0 and not keys.is_empty() and _reaches_stage(effect, fighter):
-			values[keys[0]] = damage_now(effect.damage, power_of(fighter, choice), element)
+			values[keys[0]] = damage_now(effect.damage, power_of(fighter, choice) * (1.0 + duel._class.return_bonus(fighter)), element)
 			keys.remove_at(0)
 	var text: String = data.guard_note if duel.on_guard() and not data.guard_note.is_empty() else data.note
 	return text.format(values)
 
 
 ## Il danno sul boss com'è adesso: debolezza (e resistenza, se non trapassa)
-## e bonus aperti sommati. ordered = quello che dà l'ordine del domatore.
+## e bonus aperti sommati; a parte, quello che dà la classe col boss a terra.
+## ordered = quello che dà l'ordine del domatore.
 func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false, ordered: float = 0.0) -> int:
-	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed, true, true, ordered)))
+	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed, true, true, ordered)) * duel._class.downed_multiplier())
 
 
 func type_multiplier(element: TypeData, pierces: bool = false) -> float:
@@ -521,11 +572,11 @@ func run(fighter: int, choice: int, target: int) -> void:
 	if data.delayed:
 		var burst: Placed = _place(null, fighter, choice)
 		burst.move = move
-		burst.opened = is_opened(fighter, data)
+		burst.launch = launch_now(fighter, data)
 		bursts.append(burst)
 		duel.support_resolved.emit(fighter, choice, DuelConfig.Family.LINGER)
 	elif data.strikes():
-		strike(fighter, choice, data, is_opened(fighter, data))
+		strike(fighter, choice, data, launch_now(fighter, data))
 	else:
 		_announce_close(fighter, choice, forecast(fighter, choice, data))
 		duel.support_resolved.emit(fighter, choice, _support_family(data))
@@ -543,10 +594,10 @@ func run(fighter: int, choice: int, target: int) -> void:
 
 ## Il colpo di una mossa: danno, scariche, bonus consumati, segno e reazione,
 ## Squilibrio, stato. Vale anche per gli scoppi in ritardo.
-func strike(fighter: int, choice: int, data: DuelMoveData, opened: bool = false) -> void:
+func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> void:
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
 	var element: TypeData = duel._orders.element_of(move, data)
-	var cast: Cast = forecast(fighter, choice, data, opened)
+	var cast: Cast = forecast(fighter, choice, data, launch)
 	var state: int = element.element_state if element != null else 0
 	var corrupts: bool = state == TypeData.ElementState.CORRUPTED
 	var matchup: int = duel._matchup(element)
@@ -656,7 +707,7 @@ func _place(effect: DuelMoveEffect, fighter: int, choice: int) -> Placed:
 	item.choice = choice
 	item.move = duel._setup.fighters[fighter].moves[choice - 1]
 	item.element = item.move.type
-	item.power = power_of(fighter, choice)
+	item.power = power_of(fighter, choice) * (1.0 + duel._class.return_bonus(fighter))
 	if effect != null:
 		item.effect = effect
 		item.kind = effect.kind
@@ -750,7 +801,7 @@ func heals() -> Array[Placed]:
 
 ## Uno scoppio in ritardo: vale come una mossa.
 func burst(item: Placed) -> void:
-	strike(item.owner, item.choice, version_of(item.move), item.opened)
+	strike(item.owner, item.choice, version_of(item.move), item.launch)
 
 
 ## Un colpo che torna. Vero se si è visto qualcosa (allora serve una pausa).

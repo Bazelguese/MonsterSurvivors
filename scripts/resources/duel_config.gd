@@ -226,6 +226,11 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## tetto dei bonus aperti.
 @export var closing_bonus: float = 0.0
 
+@export_group("Classi")
+## Valgono le regole della classe del domatore (docs/PIANO_CLASSI.md, sezione 3;
+## i numeri stanno in ClassData). Spento = ogni classe ha solo il suo ordine.
+@export var class_rules: bool = true
+
 @export_group("Tasto a tempo sul domatore")
 ## Riesce se si preme quando al colpo mancano al massimo questi secondi.
 @export var tamer_window_seconds: float = 0.0

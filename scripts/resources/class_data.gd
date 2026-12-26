@@ -9,7 +9,7 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 
 @export var display_name: String = ""
 @export var kind: Kind = Kind.SPECIALIST
-## Le tre righe che si leggono nella schermata di scelta.
+## Le righe che si leggono nella schermata di scelta (con duel_text).
 @export var charge_text: String = ""
 @export var bonus_text: String = ""
 @export var all_out_text: String = ""
@@ -27,6 +27,14 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export_group("Duello col boss")
 ## L'ordine che solo questa classe può dare (docs/PIANO_ORDINI_DOMATORE.md).
 @export var duel_order: DuelOrderData
+## Cosa sa fare nel duello, per la schermata di scelta (docs/PIANO_CLASSI.md, 3).
+@export var duel_text: String = ""
+## Danno in più di mosse e attacchi base col boss a terra (0.5 = +50%).
+@export var duel_downed_bonus: float = 0.0
+## Danno in più di chi nel round prima è rimasto fermo. Uno solo per round.
+@export var duel_return_bonus: float = 0.0
+## Danno in più di una chiusura aperta, per ogni altro compagno che ha preparato.
+@export var duel_partner_bonus: float = 0.0
 
 @export_group("Specialista")
 ## Danno in più della prima mossa di chi ha saltato la raffica prima, o entra
