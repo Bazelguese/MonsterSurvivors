@@ -2034,7 +2034,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
+| 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
 | 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
@@ -2043,7 +2043,7 @@ Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più c
 
 ---
 
-## 33. Fuoco → Fulmine — Ghepardo (approvata da Davide, 2026-12-26)
+## 33. Fuoco → Fulmine — Ghepardo (fatta, 2026-12-26)
 
 ### L'idea: il fuoco che impara la fretta
 
@@ -2154,6 +2154,15 @@ adult fire electric cheetah monster, lean athletic muscular body, deep chest and
 ```text
 thick long red-orange tail with small black zigzag spots curled up high, its pale tip shaped like a single jagged yellow lightning bolt, soft glowing yellow sparks around the tip, pixel art monster sprite, thick dark outline, flat saturated colors, plain light grey background --no text, shadow, purple, crown of sparks, ring of lightning --sref [LINK_STILE]
 ```
+
+### Forme scelte (2026-12-26)
+
+Generate da Davide. Concept in `art/concept/ghepardo_1..3.png`, sprite in `art/sprites/ghepardo_1..3.png`.
+
+- **Stadio 1:** il cucciolo con la cresta di fiamme alta dalla testa alla coda, col prompt dello stadio 1.
+- **Stadio 2:** l'immagine in piena corsa, uscita col prompt scritto per lo stadio 3: cresta corta sulla nuca, lacrime-fulmine che corrono sul collo.
+- **Stadio 3:** la terza prova, in piedi e fiero, con le sciabole a saetta, le macchie nere a zig-zag e la criniera lunga sulla schiena; la coda rifatta da Davide nell'editor di Midjourney, con la punta a saetta.
+- **Correzioni** (`tools/sprite_retouch.json`): stadio 1, bianco degli occhi e ombre della pancia da lilla a grigio caldo; stadi 2 e 3, ombre di pancia e zampe da grigio-verde e grigio-azzurro a bruno rossiccio (grigio e azzurro sono di Metallo e Acqua); stadio 3, tolti gli aloni gialli sfumati attorno alla punta della coda (cancellazione con `away`, che lascia stare la saetta). Grandezze: stadio 1 a 0,55 e stadio 3 a 1,45, come la formica.
 
 ---
 
