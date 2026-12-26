@@ -2077,6 +2077,32 @@ Scelte da Davide fra le immagini generate ("io voglio usare loro"); concept in `
 - **Occhi rossi:** Davide il 2026-12-07: "mi va bene che l'occhio sia rosso nei casi del fuoco". Da tenere presente: gli occhi rossi sono anche il segno dei nemici corrotti.
 - **Sagome:** da nere lo stadio 1 e il 2 si somigliano (palla con la coda a ventaglio); il 2 si distingue per le scie di vapore. Lo stadio 3 è diverso da tutti e due.
 
+### Stadi 2 e 3 rifatti (Davide, 2026-12-26)
+
+**Perché.** Davide: "deve cambiare bene sia di forma che enfatizzare la cosa degli aculei". Negli sprite i tre stadi sono la stessa palla con la coda a ventaglio, della stessa grandezza: cambiano solo colore e fiamme (la nota "Sagome" qui sopra lo diceva già per l'1 e il 2).
+
+**Cosa cambia (scelto da Davide): come la scheda, si gonfia un po' per stadio e gli aculei si alzano con lui.** Lo stadio 1 resta. **Un adattamento:** lo stadio 1 scelto è già una palla (non il pesciolino sgonfio della scheda), quindi lo stadio 2 "gonfio solo davanti" sembrerebbe sgonfiarsi. Al suo posto:
+
+- **Stadio 2:** **più grande**, palla gonfia con gli **aculei lunghi e rizzati** dappertutto, ognuno con una **fiammella in punta**; la coda a ventaglio grande resta (il tratto della linea).
+- **Stadio 3:** **enorme**, una palla perfetta con gli **aculei lunghissimi tutto intorno come raggi**, ognuno una lingua di fuoco; la coda diventa piccola. Da nero: un sole. Restano la boccuccia e la codina (l'equilibrio buffo della scheda).
+- **Gli aculei crescono a ogni stadio:** corti e bianchi (1), lunghi con la fiammella (2), lunghissimi e tutti di fuoco (3).
+- **Si aggiunge, non si toglie** (regola 14): dallo stadio 2 di prima restano pelle blu scuro, occhi rossi arrabbiati (Davide: "mi va bene che l'occhio sia rosso nei casi del fuoco"), le due scie di vapore, la boccuccia, le pinnette; dallo stadio 3 di prima restano gli aculei di fuoco, la pelle blu, la coda piccola, gli occhi feroci. Cambia solo la forma del 3: niente più metà di dietro da pesce.
+- **Come si genera:** senza riferimenti (la sagoma deve cambiare); `--sref`: lo stadio 1 del pesce palla.
+
+**Stadio 2, rifatto** (senza riferimenti; `--sref`: lo stadio 1 del pesce palla)
+
+```text
+young water fire pufferfish monster, bigger puffed-up round fish, long sharp spikes standing straight up all over its body, each spike tipped with a small bright orange flame, two thin wisps of steam rising from its back, smooth deep blue skin, big wide fan-shaped tail fin, small fins, angry glowing red eyes, tiny puckered mouth, floating, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, short spikes, flat spikes, naval mine, metal, fine details, soft shading, painterly, thin outline --sref [LINK_PESCEPALLA_1]
+```
+
+**Stadio 3, rifatto** (senza riferimenti; `--sref`: lo stadio 1 del pesce palla)
+
+```text
+adult water fire pufferfish monster, huge perfectly round puffed-up fish, much bigger than before, very long spikes radiating all around its body like rays, every spike is a long tongue of red and orange flame pointing outward, smooth deep blue skin between the flames, a small fan-shaped tail fin poking out behind, small fins, fierce eyes, tiny puckered mouth, floating, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, steam, smoke, naval mine, metal, long fish body, short spikes, fine details, soft shading, painterly, thin outline --sref [LINK_PESCEPALLA_1]
+```
+
+**Cosa guardare:** in fila, i tre stadi crescono di grandezza e gli aculei si allungano (corti, lunghi con la fiammella, raggi di fuoco)? Lo stadio 2 ha ancora la coda grande? Lo stadio 3, da nero, è una palla coi raggi? La pelle resta blu e il fuoco sta solo negli aculei? Non sembra una mina?
+
 ---
 
 ## 27. Fuoco → Natura — Upupa (fatta, 2026-12-07)
