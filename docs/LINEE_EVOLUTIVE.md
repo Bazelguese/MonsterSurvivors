@@ -1890,7 +1890,7 @@ Idea di Davide ("e se l'ispirazione fosse più verso Ganesha? l'acqua potrebbe d
 | **Cosa cambia e perché** | — | Viene vestito: fascia, panno, zanne e il segno del terzo occhio, scolpiti nell'argilla (le statue di Ganesha hanno vestiti e segni modellati nell'argilla) | L'argilla torna all'acqua e non si scioglie: le stesse parti diventano d'acqua e crescono (il panno si allunga fino a terra, le zanne si allungano, l'occhio si apre) |
 | **Acqua** | — | — | Vestiti e decorazioni, due zanne a trivella e un terzo occhio in fronte, tutti d'acqua (il seggio: due prove, vedi sotto) |
 
-- **Tratto che sporge:** le orecchie enormi e tonde, larghe quanto il corpo, in tutti e tre gli stadi.
+- **Tratto che sporge:** le orecchie enormi e tonde, larghe quanto il corpo, allo stadio 1. **Cambiato da Davide il 2026-12-26:** le orecchie si rimpiccioliscono fino a sparire mentre si apre il terzo occhio (vedi "Stadi 2 e 3 rifatti").
 - **Argilla:** ocra-marrone liscia (la Terra), con lievi segni di pressione delle mani: è stato modellato. Non arancio terracotta, che è del Fuoco.
 - **Postura:** in piedi su due zampe in tutti e tre gli stadi (Davide, 2026-12-07: lo stadio 1 è uscito in piedi e va bene così); cresce in altezza e in mole.
 - **Lo stadio 2 prepara il 3** (idea di Claude, approvata da Davide il 2026-12-07): vestiti, zanne e terzo occhio ci sono già, ma d'argilla, corti e rigidi; allo stadio 3 diventano d'acqua. La forma resta, cambia la materia, come la lana dell'agnello (linea 17).
@@ -1964,6 +1964,10 @@ adult earth water elephant monster, enormous and massive, much bigger and heavie
 **Stadi 2 e 3 nuovi (2026-12-26):** generati da Davide, al posto dei vecchi `elefante_2` ed `elefante_3`.
 - **Stadio 2:** un bestione d'argilla in piedi, spalle enormi, braccia lunghe, pancia tonda, zanne corte, panno in vita, proboscide alzata. Cresce davvero rispetto allo stadio 1. Era grigio-oliva: lo script lo porta al marrone (`set_hue` 20, più saturo), le zanne chiare non si toccano. **Rispetto al prompt mancano** le orecchie enormi (il tratto della linea), la fascia sul petto e la fessura in fronte; i pixel sono più grossi degli altri due.
 - **Stadio 3:** enorme, seduto a gambe incrociate sul seggio d'acqua a onde arricciate, terzo occhio d'acqua acceso, zanne d'acqua a ricciolo, vestiti d'acqua con la fascia e il panno, pancia d'argilla ben visibile. Marrone portato alla tinta dello stadio 1 come il 2. Anche qui **le orecchie enormi quasi non si vedono**. Grandezza 1,45.
+
+**Le orecchie che spariscono (idea di Davide, 2026-12-26).** Davide: "facciamo che si rimpiccioliscono le orecchie fino a sparire perché sbuca un altro occhio, come se per acquisire un senso ne avesse perso un altro". Stadio 1 orecchie enormi, stadio 2 orecchie più piccole e tonde, stadio 3 niente orecchie e il terzo occhio d'acqua aperto. Si lega anche al vero: l'elefante usa le grandi orecchie soprattutto per disperdere il calore, e una creatura che torna all'acqua non ne ha più bisogno. Il tratto della linea non sono più le orecchie in tutti gli stadi, ma il **passaggio dalle orecchie all'occhio**.
+
+**Stadio 2, seconda immagine (2026-12-26):** la stessa di prima con due orecchie tonde di media grandezza aggiunte da Davide con l'editor; sostituisce quella senza orecchie. Stesso ritocco del colore. Facoltativo: la fessura chiusa in fronte (l'occhio che sta per spuntare) non c'è; si può aggiungere con l'editor (`a closed carved slit in the middle of its forehead`). Lo stadio 3 resta com'è: le orecchie che non si vedono ora sono volute.
 
 ---
 
