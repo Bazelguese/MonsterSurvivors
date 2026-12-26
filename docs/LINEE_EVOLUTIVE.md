@@ -2038,7 +2038,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
 | 34 | Rana che medita (fatta, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (i veli chiesti non sono usciti) | Risacca |
 | 35 | Gipeto armato d'ossa (fatta, 2026-12-26) | Corruzione → Terra | stadio 3 | l'armatura d'ossa (ocra) | Spolpato |
-| 36 | Bruco di ferro (approvata, 2026-12-26) | Natura → Metallo | stadio 2 | il guscio della crisalide; allo stadio 3 corazza, lame, mandibole e ali | Innesto |
+| 36 | Bruco di ferro (fatta, 2026-12-26) | Natura → Metallo | stadio 2 | il guscio della crisalide; allo stadio 3 corazza, lame, mandibole e ali | Innesto |
 
 Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
 
@@ -2350,7 +2350,7 @@ Generate da Davide coi prompt qui sopra. Concept in `art/concept/gipeto_1..3.png
 
 ---
 
-## 36. Natura → Metallo — Bruco di ferro (approvata da Davide, 2026-12-26)
+## 36. Natura → Metallo — Bruco di ferro (fatta, 2026-12-26)
 
 ### L'idea: il bruco che si chiude nel metallo ed esce guerriero
 
@@ -2399,7 +2399,7 @@ adult nature metal warrior insect monster, standing upright on four back legs, t
 
 **Cosa guardare nei risultati:** il corno c'è in tutti e tre? Lo stadio 1 è un bruco tondo e verde (non lungo e sottile)? Lo stadio 2 è una crisalide ritta di metallo a specchio, con gli occhi, le ali in rilievo e un po' di verde? Lo stadio 3 è in piedi, tozzo e corazzato, con lame, mandibole, ali chiuse e il verde sotto la corazza? Niente rosso, niente pinze?
 
-### Forme generate (2026-12-26)
+### Forme scelte (2026-12-26)
 
 Generate da Davide coi prompt qui sopra. Concept in `art/concept/bruco_1..3.png`, sprite in `art/sprites/bruco_1..3.png`.
 
