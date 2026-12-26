@@ -1961,6 +1961,10 @@ adult earth water elephant monster, enormous and massive, much bigger and heavie
 
 **Cosa guardare:** messi in fila, i tre stadi crescono (piccolo, robusto, enorme)? Lo stadio 2 è nello stile dello stadio 1, con gli occhi calmi? Lo stadio 3 è seduto sul seggio d'acqua a petali, con la pancia d'argilla che si vede? Ci sono terzo occhio e zanne d'acqua? L'argilla è marrone, non arancio?
 
+**Stadi 2 e 3 nuovi (2026-12-26):** generati da Davide, al posto dei vecchi `elefante_2` ed `elefante_3`.
+- **Stadio 2:** un bestione d'argilla in piedi, spalle enormi, braccia lunghe, pancia tonda, zanne corte, panno in vita, proboscide alzata. Cresce davvero rispetto allo stadio 1. Era grigio-oliva: lo script lo porta al marrone (`set_hue` 20, più saturo), le zanne chiare non si toccano. **Rispetto al prompt mancano** le orecchie enormi (il tratto della linea), la fascia sul petto e la fessura in fronte; i pixel sono più grossi degli altri due.
+- **Stadio 3:** enorme, seduto a gambe incrociate sul seggio d'acqua a onde arricciate, terzo occhio d'acqua acceso, zanne d'acqua a ricciolo, vestiti d'acqua con la fascia e il panno, pancia d'argilla ben visibile. Marrone portato alla tinta dello stadio 1 come il 2. Anche qui **le orecchie enormi quasi non si vedono**. Grandezza 1,45.
+
 ---
 
 ## 26a. Acqua → Fuoco — Ippopotamo a pelo d'acqua (idea approvata da Davide, 2026-12-07)
