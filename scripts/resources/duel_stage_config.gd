@@ -335,6 +335,32 @@ const FRAME_SIDE: float = 1.35
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
 
+## Un colpo fatto col corpo (boss in 3D): di quanto la mano sta verso la camera rispetto a chi la prende
+## (parte del suo lato: davanti, se no lo sprite la coprirebbe), quanto dura il fermo d'impatto, quanto
+## trema tutto alla fine.
+@export var hand_front: float = 0.22
+@export var hand_freeze: float = 0.07
+@export var hand_shake: float = 0.3
+
+@export_group("La presa")
+## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna
+## indietro e quanto ci mette.
+@export var grab_times: Vector4 = Vector4(1.3, 0.8, 3.35, 0.35)
+## Da vicino: quanto è lontana, quanto guarda in giù, quanto gira rispetto all'inquadratura dei colpi, e
+## cosa guarda (unità davanti ai suoi occhi, e sopra).
+@export var grab_distance: float = 3.9
+@export var grab_tilt: float = -4.0
+## Da quanti gradi di lato, al massimo, si guarda il suo volto.
+@export var grab_side: float = 20.0
+@export var grab_aim: Vector2 = Vector2(1.25, -0.4)
+## Quanto chi è in mano sta davanti alle dita (verso la camera) e sopra, in unità.
+@export var grab_show: Vector2 = Vector2(0.6, 0.25)
+## Chi interviene si muove tanti secondi prima dello schianto.
+@export var grab_help_before: float = 1.0
+## Ogni quanto si dibatte chi è in mano, e quanto ci mette a tornare al suo posto se lo liberano.
+@export var grab_struggle_seconds: float = 0.36
+@export var grab_freed_seconds: float = 0.35
+
 @export_group("Schermata viva")
 ## Il ventaglio nasce così avanti ai piedi di chi agisce (parte della sua altezza).
 @export var menu_from: float = 0.42

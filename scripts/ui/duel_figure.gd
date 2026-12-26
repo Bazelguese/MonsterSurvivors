@@ -63,6 +63,9 @@ var rest_squash: Vector2 = Vector2.ONE
 ## stanca e quanto si ritrae (0-1), adesso e dove sta andando; il gesto in corso.
 var tired: float = 0.0
 var wary: float = 0.0
+## In mano a qualcuno (la presa del boss): quanto l'ha portata lontano dal suo posto, e quanto la stringe.
+var carried: Vector3 = Vector3.ZERO
+var squeezed: Vector2 = Vector2.ONE
 ## Quanto è tesa, pronta a scattare (DuelAlarm): va col tempo vero.
 var poised: float = 0.0
 var _poised_wanted: float = 0.0
@@ -198,13 +201,13 @@ func pose() -> void:
 	var step: Vector3 = _mood_step() * able
 	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) * Vector2.ONE.lerp(_config.ready_shape, poised * able)
 	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
-	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
+	var size: Vector2 = squash * swell * crush * squeezed * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
 	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
+			feet + rush + knock + carried + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
@@ -497,6 +500,25 @@ func shake(amount: float, delay: float) -> void:
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
 	motion.tween_method(func(share: float) -> void: jolt = amount * (1.0 - share) * sin(share * _config.jolt_beats * TAU), 0.0, 1.0, _config.jolt_seconds)
+
+
+## Quanto è piatta (1 = uno sprite, 0 = un corpo vero, che le dita girano attorno).
+func thinness() -> float:
+	return 1.0
+
+
+## Si dibatte nella mano che la tiene.
+func struggle() -> void:
+	shake(side * 0.05, 0.0)
+
+
+## Lasciata andare: torna al suo posto in seconds secondi, saltando se hops.
+func let_down(seconds: float, hops: bool) -> void:
+	var from: Vector3 = carried
+	var tight: Vector2 = squeezed
+	_run().tween_method(func(share: float) -> void:
+		carried = from * (1.0 - share) + Vector3.UP * (side * 1.6 * share * (1.0 - share) if hops else 0.0)
+		squeezed = tight.lerp(Vector2.ONE, share), 0.0, 1.0, seconds)
 
 
 ## Il contraccolpo: la spinta del colpo preso, e ritorno. Si somma a quello che

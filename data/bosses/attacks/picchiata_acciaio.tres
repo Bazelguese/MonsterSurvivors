@@ -12,3 +12,4 @@ hit_sheet = ExtResource("3")
 tamer_life_share = 0.5
 hit_delays = PackedFloat32Array(1.6)
 ring_seconds = 1.3
+both_hands = true

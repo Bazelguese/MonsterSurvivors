@@ -234,6 +234,8 @@ var _threat_told: bool = true
 var _charged: bool = false
 ## Vero se la sua regola l'ha caricato: il prossimo colpo prende tutti.
 var _loaded: bool = false
+## La presa del boss in 3D.
+var _grab: DuelGrab = DuelGrab.new(self)
 ## L'attacco del boss in corso, o l'ultimo.
 var _attack: BossAttackData
 
@@ -253,6 +255,7 @@ func _process(delta: float) -> void:
 		_alarm.advance(delta * _speed)
 	if not _bolts.is_empty():
 		_pull_bolts()
+	_grab.advance(delta * _speed)
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -1324,6 +1327,9 @@ func on_fighter_swept(fighter: int, damage: int) -> void:
 		_burst(figure.middle(), SHIELD_COLOR, 1.2, 0.0)
 		return
 	figure.flash(0.0, TAKEN_COLOR)
+	if _boss.hits_by_hand():
+		_boss.hand_lands(figure, not _knocked_out.has(fighter))
+		return
 	figure.shake(_numbers.boss_shake, 0.0)
 	figure.recoil(-_numbers.line() * _numbers.recoil_distance)
 
@@ -1374,16 +1380,39 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 		if impacts.is_empty() and ease > 1.0:
 			seconds = maxf(seconds, attack.ring_seconds * ease)
 		impacts.append(seconds)
-	_boss.attack(attack, _blow_spot(), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping)
-	_help_scenes.attack_starts(seconds)
+	_boss.set_prey(figure_of(_target))
+	_boss.attack(attack, _blow_spot(attack), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping)
+	var grabs: bool = attack != null and _boss.seizes()
+	if grabs:
+		_grab.begin(_target, _camera.aim())
+	_help_scenes.attack_starts(seconds, maxf(seconds - _numbers.grab_help_before, 0.0) if grabs else 0.0)
 
 
-# Dove arriva la mano del boss: un po' prima di chi la prende.
-func _blow_spot() -> Vector3:
+# Dove arriva la mano del boss: addosso a chi la prende, dalla parte della camera (se no lo sprite la
+# coprirebbe), con l'altezza del suo corpo; o un po' prima, contro quello che la ferma.
+func _blow_spot(attack: BossAttackData = _attack) -> Vector3:
 	var spot: Vector3 = _help_scenes.blow_spot(_target)
+	if attack != null and attack.gesture != BossAttackData.Gesture.CAST and _help_scenes.lands_whole():
+		var front: Vector3 = _camera.aim().view().z * Vector3(1.0, 0.0, 1.0)
+		return spot + front.normalized() * figure_of(_target).side * _numbers.hand_front + Vector3.UP * (figure_of(_target).middle().y - spot.y)
 	var back: Vector3 = boss_place() - spot
 	back.y = 0.0
 	return spot + back.normalized() * figure_of(_target).side * _numbers.hand_before
+
+
+## Dov'è la mano che colpisce.
+func hand_point() -> Vector3:
+	return _boss.throws_from(0) if _boss.hits_by_hand() else hit_point()
+
+
+## Un'altra inquadratura anche se la camera è ferma per i colpi in arrivo, e poi di nuovo ferma: solo
+## per la presa, che ha il tempo di farla.
+func look_through_hold(shot: DuelShot, seconds: float, star: int) -> void:
+	_camera.release()
+	look(shot, seconds, star)
+	later(seconds + 0.02, func() -> void:
+		if _grab.is_holding() and _camera.aim() == shot:
+			_camera.hold())
 
 
 # Vero se è l'attacco speciale del boss.
@@ -1393,6 +1422,7 @@ func _is_special(attack: BossAttackData) -> bool:
 
 ## Da collegare al segnale boss_attack_finished del duello.
 func on_boss_attack_finished() -> void:
+	_grab.drop()
 	_camera.release()
 	_emit_anchors()
 	light_eyes(1.0, _numbers.dim_seconds)
@@ -1542,6 +1572,8 @@ func refresh_target() -> void:
 ## Da collegare al segnale hit_launched del duello: un colpo in volo, senza anello.
 func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	_bolts[hit] = _throw_bolt(seconds, color, _numbers.special_bolt if _is_special(_attack) else 1.0)
+	if _boss.hits_by_hand():
+		_sparks.hide_bolt(_bolts[hit])
 	_help_scenes.hit_flies(_bolts[hit], seconds)
 	_pull_bolts()
 	if _is_special(_attack):
@@ -1552,7 +1584,7 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 
 ## Da collegare al segnale sweep_launched del duello: il colpo che prende tutti.
 func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
-	if _attack == null or _attack.hit_sheet == null:
+	if _attack == null or _attack.hit_sheet == null or _boss.hits_by_hand():
 		return
 	for i: int in fighters:
 		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, i))
@@ -1568,7 +1600,7 @@ func _pull_bolts() -> void:
 
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
 func _draws_blow() -> bool:
-	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole()
+	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand()
 
 
 # Il colpo del boss addosso a chi lo prende.
@@ -1727,6 +1759,10 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 		_boss.blow_stopped()
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
+	var by_hand: bool = _boss.hits_by_hand()
+	if by_hand:
+		var whole: bool = _help_scenes.lands_whole() and not result in [DuelSystem.Defense.PARRIED, DuelSystem.Defense.DODGED, DuelSystem.Defense.LOST]
+		_grab.lands(not whole)
 	match result:
 		DuelSystem.Defense.PARRIED:
 			_burst(figure.middle(), PARRY_COLOR, 1.3, 0.0)
@@ -1741,7 +1777,17 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			if stands:
 				figure.lunge(-_numbers.line() * _numbers.dodge_step, _numbers.dodge_seconds.x, _numbers.dodge_seconds.y)
 		_:
-			if not _draws_blow():
+			if by_hand and _help_scenes.lands_whole():
+				# Il colpo è la mano: lui incassa come vuole il gesto, e saltano schegge.
+				_shake_waiting = maxf(_shake_waiting, _numbers.hand_shake)
+				if stands:
+					figure.flash(0.0, TAKEN_COLOR)
+				_boss.hand_lands(figure, stands)
+				# Mai prima di un altro colpo: la mano resterebbe indietro.
+				if _bolts.is_empty() and not _boss.strikes_again():
+					freeze(_numbers.hand_freeze)
+				return
+			if not _draws_blow() and not by_hand:
 				_burst(figure.middle(), TAKEN_COLOR, 1.0, 0.0)
 			# Coi colpi in arrivo la camera non trema: la scossa arriva alla fine.
 			_shake_waiting = maxf(_shake_waiting, _numbers.hurt_shake)

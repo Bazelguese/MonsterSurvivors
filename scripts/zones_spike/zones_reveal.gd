@@ -107,7 +107,7 @@ func sight() -> Sight:
 		found.elements = boss.types
 		found.weak_to = chart.elements().filter(func(one: TypeData) -> bool: return chart.hits_weakness(one, boss.types))
 	if known >= FOR_ATTACKS:
-		for attack: BossAttackData in boss.attacks:
+		for attack: BossAttackData in boss.attack_list():
 			var hits: int = attack.hit_delays.size()
 			found.attacks.append(attack.display_name if hits <= 1 else "%s (%d colpi)" % [attack.display_name, hits])
 		found.special = boss.special.display_name if boss.special != null else ""

@@ -190,6 +190,51 @@ func blow_moves(_at: Vector3) -> void:
 	pass
 
 
+## Vero se l'attacco in corso lo fa col suo corpo: allora niente luce in volo né disegno del colpo,
+## si vede la mano che arriva.
+func hits_by_hand() -> bool:
+	return false
+
+
+## La sua mano è arrivata addosso a figure (alive falso = è appena caduta: non reagisce più).
+func hand_lands(_figure: DuelFigure, _alive: bool) -> void:
+	pass
+
+
+## Si muove prima di tutti gli altri: chi ha in mano la segue senza restare indietro.
+func moves_first(_on: bool) -> void:
+	pass
+
+
+## Vero se in questo attacco deve ancora colpire.
+func strikes_again() -> bool:
+	return false
+
+
+## Vero se l'attacco in corso è la presa.
+func seizes() -> bool:
+	return false
+
+
+## Chi afferrerà la presa: si dice prima di attack.
+func set_prey(_figure: DuelFigure) -> void:
+	pass
+
+
+## Dov'è la mano che tiene qualcuno (INF = non tiene nessuno), e quanto lo stringe.
+func holding() -> Vector3:
+	return Vector3.INF
+
+
+func grip_shape() -> Vector2:
+	return Vector2.ONE
+
+
+## Dove guarda, in piano.
+func face_way() -> Vector3:
+	return -_config.line()
+
+
 ## Un colpo è stato fermato prima di arrivare.
 func blow_stopped() -> void:
 	pass

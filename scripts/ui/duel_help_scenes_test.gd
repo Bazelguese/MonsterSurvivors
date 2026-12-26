@@ -356,7 +356,9 @@ func _check_special() -> void:
 		if hits[0] > 1:
 			break
 	_check("mentre l'anello si stringe la camera è ferma", still)
-	_check("il disegno del colpo si chiude una volta sola", drawn[0] == 1, str(drawn[0]))
+	# Il corpo in 3D colpisce con la mano: nessun disegno, a meno che non tiri da lontano.
+	var sheets: int = 0 if _stage.boss_figure().hits_by_hand() else 1
+	_check("il disegno del colpo si chiude una volta sola (con la mano, mai)", drawn[0] == sheets, str(drawn[0]))
 	await _settle(150)
 	_check("poi il cielo torna chiaro", is_zero_approx(scenery.dark()), str(scenery.dark()))
 

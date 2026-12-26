@@ -152,9 +152,13 @@ func _runs() -> bool:
 
 # --- I colpi ---
 
-## Il boss attacca: seconds = quanto manca all'ultimo colpo.
-func attack_starts(seconds: float) -> void:
+## Il boss attacca: seconds = quanto manca all'ultimo colpo, wait = quanto si aspetta prima di muoversi
+## (la presa è lunga: chi aiuta arriva allo schianto).
+func attack_starts(seconds: float, wait: float = 0.0) -> void:
 	if _helper == NOBODY:
+		return
+	if wait > 0.0:
+		stage.later(wait, attack_starts.bind(seconds - wait))
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)
@@ -226,7 +230,12 @@ func hit_flies(bolt: int, seconds: float) -> void:
 		push = _aside(target)
 	stage.sparks().bend(bolt, push, along, config.weak_bolt)
 	var meets: float = seconds * DuelSparks.time_at(along)
-	stage.later(meets, _meet.bind(stage.sparks().point_of(bolt, along)))
+	if stage.boss_figure().hits_by_hand():
+		# Si incontrano dove arriva la mano, quando arriva.
+		meets = maxf(seconds - 0.05, 0.0)
+		stage.later(meets, func() -> void: _meet(stage.hand_point()))
+	else:
+		stage.later(meets, _meet.bind(stage.sparks().point_of(bolt, along)))
 	if _away.has(_helper):
 		# Chi è corso incontro al boss salta sul colpo.
 		stage.later(maxf(meets - config.cross_hop_seconds * 0.5, 0.0), _jump_at)
@@ -287,7 +296,7 @@ func _meet(at: Vector3) -> void:
 
 ## Un colpo è arrivato: quello deviato continua oltre il bersaglio.
 func hit_lands(color: Color) -> void:
-	if _helper == NOBODY or _data.style != Style.DEFLECTS:
+	if _helper == NOBODY or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand():
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)

@@ -46,6 +46,11 @@ static var bodies: bool = OS.get_cmdline_user_args().has("--body")
 @export var rule: BossRuleData
 
 
+## I suoi attacchi di adesso, a giro: quelli della creatura, più quelli che ha solo il suo corpo.
+func attack_list() -> Array[BossAttackData]:
+	return attacks + shown_body().attacks if shown_body() != null else attacks
+
+
 ## Il corpo con cui si vede adesso (null = lo sprite).
 func shown_body() -> BossBodyData:
 	return body if bodies else null

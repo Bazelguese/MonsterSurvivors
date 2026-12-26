@@ -436,7 +436,9 @@ func _check_parry() -> void:
 	await _open(3)
 	await _attack("PPT")
 	await _pause(0.3)
-	_check("ultimo colpo preso: nessun rallentatore, niente PARATA grande", _slowest() >= 1.0 and _popup_sizes("PARATA!").max() <= 40, "%.2f" % _slowest())
+	# La mano del corpo in 3D, quando arriva, ferma tutto un attimo: è un colpo secco, non il rallentatore.
+	var stopped: bool = _stage.boss_figure().hits_by_hand() and is_equal_approx(_slowest(), _stage.config.hit_stop_pace)
+	_check("ultimo colpo preso: nessun rallentatore, niente PARATA grande", (_slowest() >= 1.0 or stopped) and _popup_sizes("PARATA!").max() <= 40, "%.2f" % _slowest())
 	# Senza attese il contrattacco è immediato e il ritmo resta quello.
 	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
 	await _attack("PPP")

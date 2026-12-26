@@ -41,6 +41,7 @@ class Spark:
 	var thin: float = 1.0
 	## Quanto è lontano dall'inizio della sua strada chi lo sta tirando (pull).
 	var pulled: Vector3 = Vector3.ZERO
+	var unseen: bool = false
 
 
 ## Quanto corrono (1 = normale).
@@ -169,6 +170,14 @@ func clear() -> void:
 		_off(spark)
 
 
+## Il colpo id fa la sua strada senza farsi vedere: si vede la mano di chi lo dà.
+func hide_bolt(id: int) -> void:
+	var spark: Spark = _find(id)
+	if spark != null:
+		spark.unseen = true
+		spark.node.visible = false
+
+
 ## Quanti sono in uso, anche quelli rimandati.
 func alive() -> int:
 	return _sparks.filter(func(spark: Spark) -> bool: return spark.on).size()
@@ -208,6 +217,7 @@ func _take(kind: Kind, color: Color, size: float, seconds: float, delay: float) 
 	spark.gate = 1.0
 	spark.push = Vector3.ZERO
 	spark.pulled = Vector3.ZERO
+	spark.unseen = false
 	spark.thin = 1.0
 	spark.node.visible = false
 	var material: ShaderMaterial = spark.node.material_override as ShaderMaterial
@@ -245,6 +255,8 @@ func _bent(spark: Spark, along: float) -> float:
 
 
 func _show(spark: Spark) -> void:
+	if spark.unseen:
+		return
 	var share: float = clampf(spark.age / spark.seconds, 0.0, 1.0)
 	var node: MeshInstance3D = spark.node
 	if spark.kind == Kind.COMET:

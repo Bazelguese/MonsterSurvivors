@@ -9,6 +9,8 @@ extends Node3D
 ## Il momento grosso di un movimento (config.strike_at): il colpo arriva, il corpo tocca terra, la
 ## faccia si apre. at = dove, nel mondo.
 signal landed(id: StringName, at: Vector3)
+## Nella presa: la mano si è chiusa su chi c'era.
+signal gripped()
 
 @export var config: BossModelConfig
 @export var shade_config: SpriteShadeConfig
@@ -31,10 +33,14 @@ const DOWNED: StringName = &"downed"
 const RISE: StringName = &"rise"
 const SPLIT: StringName = &"split"
 const DIE: StringName = &"die"
-## I tre colpi da vicino: ognuno con la mano sinistra (L) o destra (R).
+## I tre colpi da vicino: ognuno con la mano sinistra (L) o destra (R); schiaccia e afferra anche
+## con tutte e due (BOTH).
 const SLAM: String = "slam"
 const SWEEP: String = "sweep"
 const SNAP: String = "snap"
+const BOTH: String = "B"
+## La presa: afferra, si porta al volto chi ha preso, lo guarda, lo schianta (L o R).
+const GRAB: String = "grab"
 ## Gli ossi che dicono dove sono gli occhi, e le due metà del volto.
 const EYE_BONES: PackedStringArray = ["eyeL", "eyeR"]
 const FACE_BONES: PackedStringArray = ["maskL", "maskR"]
@@ -60,7 +66,7 @@ var _open_places: Array[Vector3] = []
 ## Chi colpisce o indica, nel mondo, e la mano portata fuori posto nel fotogramma prima.
 var _target: Vector3 = Vector3.ZERO
 var _has_target: bool = false
-var _moved_hand: String = ""
+var _moved_hands: PackedStringArray = PackedStringArray()
 var _down: bool = false
 var _pinned: bool = false
 ## Quanto resta accesa la massa anche se non fa niente (0-1): si sta caricando.
@@ -74,6 +80,7 @@ var _at: float = 0.0
 ## Da quanto si muove: la luce della massa va e viene con questo.
 var _clock: float = 0.0
 var _has_landed: bool = false
+var _has_gripped: bool = false
 var _next_twitch: float = INF
 ## La polvere in cui si disfa la massa quando è vinto, e da che secondo del movimento è cominciata
 ## la sua fine.
@@ -130,6 +137,9 @@ func advance(seconds: float) -> void:
 	_move_on(seconds)
 	_finish_pose()
 	var id: StringName = current_movement()
+	if not _has_gripped and config.grip_at.has(id) and _at >= config.grip_at[id] - 0.001:
+		_has_gripped = true
+		gripped.emit()
 	if not _has_landed and config.strike_at.has(id) and _at >= config.strike_at[id] - 0.001:
 		_has_landed = true
 		landed.emit(id, strike_point())
@@ -169,7 +179,7 @@ func side_of(target: Vector3) -> String:
 	return "L" if to_local(target).x > 0.0 else "R"
 
 
-## Colpisce da vicino: kind = SLAM, SWEEP o SNAP, con la mano side ("L", "R"; vuoto = quella dalla
+## Colpisce da vicino: kind = SLAM, SWEEP o SNAP, con la mano side ("L", "R", BOTH; vuoto = quella dalla
 ## parte del bersaglio). La mano arriva fra seconds secondi (0 = quando le viene). Dice tra quanti.
 func strike(kind: String, target: Vector3, seconds: float = 0.0, side: String = "") -> float:
 	var id: StringName = StringName(kind + (side if not side.is_empty() else side_of(target)))
@@ -202,6 +212,16 @@ func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
 	_target = target
 	_has_target = true
 	return seconds
+
+
+## Vero mentre tiene qualcuno in mano: da quando lo afferra a poco dopo che l'ha schiantato.
+func is_gripping() -> bool:
+	return _has_gripped and config.grip_at.has(current_movement()) and _at < config.strike_at[current_movement()] + 0.4
+
+
+## La mano che sta colpendo ("FL", "FR", "FB"), vuoto = nessuna.
+func striking_arm() -> String:
+	return config.strike_hand.get(current_movement(), "")
 
 
 ## Il bersaglio del colpo in corso si è spostato.
@@ -354,8 +374,10 @@ func strike_point() -> Vector3:
 	return palm(config.strike_hand[id])
 
 
-## Il centro di una mano ("FL", "FR"...), nel mondo.
+## Il centro di una mano ("FL", "FR"...; "FB" = in mezzo alle due grandi), nel mondo.
 func palm(arm: String) -> Vector3:
+	if arm.ends_with(BOTH):
+		return (palm("FL") + palm("FR")) * 0.5
 	var hand: Transform3D = _skeleton.get_bone_global_pose(_bones["hand" + arm])
 	var fingers: Vector3 = _skeleton.get_bone_global_pose(_bones["f%s1a" % arm]).origin
 	return _skeleton.global_transform * fingers.lerp(hand.origin, 0.2)
@@ -416,17 +438,23 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 		_player.seek(0.0)
 	_at = 0.0
 	_has_landed = false
+	_has_gripped = false
 
 
 # Quello che il movimento non sa: la mano sul bersaglio vero, il volto aperto, la massa accesa.
 func _finish_pose() -> void:
 	if _face_open and current_movement() != SPLIT:
+		# Chi apre la maschera per guardare, se l'ha già aperta la richiude e la riapre.
+		var share: float = 1.0 - clampf(_news(GLOW_BONE).x, 0.0, 1.0)
 		for k: int in FACE_BONES.size():
-			_skeleton.set_bone_pose_rotation(_bones[FACE_BONES[k]], _open_turns[k])
-			_skeleton.set_bone_pose_position(_bones[FACE_BONES[k]], _open_places[k])
+			var rest: Transform3D = _skeleton.get_bone_rest(_bones[FACE_BONES[k]])
+			_skeleton.set_bone_pose_rotation(_bones[FACE_BONES[k]], rest.basis.get_rotation_quaternion().slerp(_open_turns[k], share))
+			_skeleton.set_bone_pose_position(_bones[FACE_BONES[k]], rest.origin.lerp(_open_places[k], share))
 	var weight: float = _news(AIM_BONE).y
-	if _has_target and weight > 0.001 and config.strike_hand.has(current_movement()):
-		_reach(config.strike_hand[current_movement()], weight)
+	if _has_target and maxf(weight, _news(AIM_BONE).x) > 0.001 and config.strike_hand.has(current_movement()):
+		var arm: String = config.strike_hand[current_movement()]
+		for each: String in ["FL", "FR"] if arm.ends_with(BOTH) else [arm]:
+			_reach(each, weight)
 	paint(&"cage_glow", maxf(maxf(glow(), ember), config.cage_rest * (0.8 + 0.2 * sin(_clock * TAU / config.cage_rest_seconds))) * config.cage_glow)
 	var gone: float = cage_gone()
 	paint(&"cage_gone", gone)
@@ -455,6 +483,9 @@ func _reach(arm: String, weight: float) -> void:
 		_put_hand(arm, shoulder + turn * (wrist - shoulder), Basis(turn))
 		return
 	var to: Vector3 = wrist + (there - planned) * weight
+	# La mano che cala cresce, attorno al suo centro e non al polso.
+	var grown: float = lerpf(1.0, config.grip_grow if config.grip_at.has(current_movement()) else config.strike_grow, maxf(weight, _news(AIM_BONE).x))
+	to -= (_skeleton.get_bone_global_pose(_bones["f%s1a" % arm]).origin - wrist) * Vector3(0.8, 0.0, 0.8) * (grown - 1.0)
 	if _bounced < config.bounce_seconds:
 		# Su e indietro, di colpo, poi ricade.
 		var share: float = _bounced / config.bounce_seconds
@@ -470,6 +501,7 @@ func _reach(arm: String, weight: float) -> void:
 		to = Vector3(shoulder.x + flat.x, to.y, shoulder.z + flat.z)
 	var before: Vector2 = Vector2(wrist.x - shoulder.x, wrist.z - shoulder.z)
 	_put_hand(arm, to, Basis(Vector3.UP, -before.angle_to(Vector2(flat.x, flat.z))))
+	_skeleton.set_bone_pose_scale(_bones["hand" + arm], Vector3.ONE * grown)
 
 
 # Due ossa che tengono la loro misura, il gomito dalla parte in cui già era: è lo stesso conto di
@@ -504,17 +536,17 @@ func _put_hand(arm: String, wrist: Vector3, turn: Basis) -> void:
 		if k > 0:
 			_skeleton.set_bone_pose_position(ids[k], _skeleton.get_bone_rest(ids[k]).origin * pull)
 		parent = bases[k]
-	_moved_hand = arm
+	_moved_hands.append(arm)
 
 
 # Il braccio portato fuori posto torna della sua misura: il resto lo rimette il movimento.
 func _let_go() -> void:
-	if _moved_hand.is_empty():
-		return
-	for part: String in ["fore", "hand"]:
-		var id: int = _bones[part + _moved_hand]
-		_skeleton.set_bone_pose_position(id, _skeleton.get_bone_rest(id).origin)
-	_moved_hand = ""
+	for arm: String in _moved_hands:
+		for part: String in ["fore", "hand"]:
+			var id: int = _bones[part + arm]
+			_skeleton.set_bone_pose_position(id, _skeleton.get_bone_rest(id).origin)
+			_skeleton.set_bone_pose_scale(id, Vector3.ONE)
+	_moved_hands.clear()
 
 
 func _length(bone: String) -> float:

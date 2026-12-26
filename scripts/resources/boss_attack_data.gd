@@ -4,8 +4,9 @@ extends Resource
 ## schivare o parare a tempo. Un file .tres per attacco in data/bosses/attacks/.
 
 ## Come colpisce chi ha un corpo in 3D: una mano enorme schiaccia, spazza o si chiude come una mascella;
-## da lontano indica, e il colpo parte dalla massa nella gabbia.
-enum Gesture { SLAM, SWEEP, SNAP, CAST }
+## da lontano indica, e il colpo parte dalla massa nella gabbia. La presa: afferra, si porta al volto chi
+## ha preso, lo guarda e lo schianta a terra dov'era (il colpo è lo schianto).
+enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB }
 
 @export var display_name: String = ""
 ## Per colore e suono, e (vita dei mostri, V9) per debolezze e resistenze del
@@ -29,3 +30,5 @@ enum Gesture { SLAM, SWEEP, SNAP, CAST }
 @export var ring_seconds: float = 0.0
 ## Il gesto con cui lo fa.
 @export var gesture: Gesture = Gesture.SLAM
+## Con tutte e due le mani grandi (solo chi schiaccia o si chiude).
+@export var both_hands: bool = false

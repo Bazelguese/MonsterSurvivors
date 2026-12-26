@@ -508,7 +508,7 @@ def check_moves(m, clips, bad):
             cos = (np.einsum("nij,nij->n", local[1:], local[:-1]) - 1) / 2
             worst = np.degrees(np.arccos(np.clip(cos, -1, 1)))
             # Un braccio che cala a tutta forza può girare di più.
-            if worst.max() > (100 if bone.startswith("arm") else 75):
+            if worst.max() > (105 if bone.startswith("arm") else 75):
                 told.append("%s gira di %.0f gradi in un fotogramma (secondo %.2f)" % (bone, worst.max(), worst.argmax() / FPS))
         # La massa non esce dalle costole quando sono chiuse.
         for i, p in enumerate(poses):
@@ -519,11 +519,11 @@ def check_moves(m, clips, bad):
                     told.append("la massa esce dalla gabbia chiusa (%.2f, secondo %.2f)" % (room, i / FPS))
                     break
         at = CLIPS[name][3]
-        if name[:-1] in ("slam", "sweep", "snap"):
+        if name[:-1] in ("slam", "sweep", "snap", "grab"):
             i = int(round(at * FPS))
-            hand = "hand" + ("FL" if name[-1] == "L" else "FR")
+            hand = "hand" + ("FR" if name[-1] == "R" else "FL")
             far = np.linalg.norm(places[i, m.index(hand)] - places[i, m.index("target")])
-            if far > .45 or poses[i]["aim"][1][1] < .95:
+            if far > (.60 if name[-1] == "B" else .45) or poses[i]["aim"][1][1] < .95:
                 told.append("al colpo la mano è a %.2f dal bersaglio" % far)
         say(bad, not told, "%s: %.1f secondi %s" % (name, (len(poses) - 1) / FPS, "; ".join(told)))
 

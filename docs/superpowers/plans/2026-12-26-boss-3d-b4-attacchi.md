@@ -24,3 +24,15 @@ Progetto: `docs/superpowers/specs/2026-12-26-boss-3d-design.md`. B3 approvato da
 **Da guardare in particolare:** due colpi a 0,35 s; il bersaglio che cambia a metà (qualcuno si mette in mezzo); il boss che va a terra o il duello che finisce durante un attacco; il boss confuso che si colpisce da solo; l'allarme spento; da piantato.
 
 **Prove:** scena nuova `test_duel_boss_attacks` (la mano batte entro 0,05 s dal colpo in tutti gli attacchi e i bersagli, con 2, 3 e 4 mostri) e in `test_boss_model`; le prove del duello col corpo spento (uguali) e acceso; `test_duel_help_scenes -- --only=views` e `test_duel_alarm -- --only=rush` con `--body` a zero; `test_duel_balance` uguale a prima.
+
+## Seconda versione (chiesta da Davide il 2026-12-26)
+
+| Pezzo | Dove |
+|---|---|
+| I colpi da vicino senza disegni: mano addosso, vittima schiacciata, spazzata, stretta | `DuelBoss.hits_by_hand`, `hand_lands`; `victims` di `BossBodyData`; `DuelStage._blow_spot` |
+| Schegge in 3D | `DuelRubble`, `shaders/duel_rubble.gdshader` |
+| Due mani insieme | `slamB`, `snapB` nel forno; `both_hands` di `BossAttackData` |
+| La presa | `grabL`, `grabR` nel forno; `Gesture.GRAB`, `presa.tres`; `DuelGrab`; `BossModel.gripped` |
+| Gli attacchi del corpo oltre a quelli della creatura | `BossBodyData.attacks`, `BossData.attack_list()` |
+
+Prove in più: `test_duel_boss_attacks -- --only=hand` e `--only=grab`.

@@ -33,8 +33,12 @@ strike_at = Dictionary[StringName, float]({
 &"cast": 1.0667,
 &"die": 3.3,
 &"fall": 0.8,
+&"grabL": 4.0,
+&"grabR": 4.0,
+&"slamB": 0.9667,
 &"slamL": 0.9667,
 &"slamR": 0.9667,
+&"snapB": 0.8,
 &"snapL": 0.8,
 &"snapR": 0.8,
 &"split": 1.1667,
@@ -44,13 +48,23 @@ strike_at = Dictionary[StringName, float]({
 strike_hand = Dictionary[StringName, String]({
 &"cast": "SR",
 &"point": "SR",
+&"grabL": "FL",
+&"grabR": "FR",
+&"slamB": "FB",
 &"slamL": "FL",
 &"slamR": "FR",
+&"snapB": "FB",
 &"snapL": "FL",
 &"snapR": "FR",
 &"sweepL": "FL",
 &"sweepR": "FR"
 })
+grip_at = Dictionary[StringName, float]({
+&"grabL": 0.8,
+&"grabR": 0.8
+})
+strike_grow = 1.7
+grip_grow = 1.35
 strike_tail = 0.25
 load_rate_most = 2.2
 bounce = Vector2(0.45, 0.6)

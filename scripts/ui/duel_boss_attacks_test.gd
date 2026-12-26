@@ -3,15 +3,17 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
 ## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
-## --only=times|alarm|stop|rules|breaks: solo quel gruppo. --part=1/4: un pezzo di times.
+## --only=times|alarm|stop|rules|hand|grab|breaks: solo quel gruppo. --part=1/4: un pezzo di times.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
 
-const ATTACKS: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
+const ATTACKS: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
 const Gesture = BossAttackData.Gesture
 ## Tre fotogrammi.
 const LATE: float = 0.051
+## Nella presa lui si muove prima degli altri (DuelBoss.moves_first): un fotogramma in più.
+const LATE_GRAB: float = LATE + 0.0167
 
 var _clock: float = 0.0
 
@@ -42,7 +44,7 @@ func _ready() -> void:
 			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "breaks": _check_breaks}
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -144,8 +146,8 @@ func _time_one(file: String, count: int, on: int) -> void:
 	var gaps: PackedFloat32Array = PackedFloat32Array()
 	for k: int in many:
 		gaps.append(seen.hits[k] - seen.lands[k] - (0.0 if melee else attack.ring_seconds * 0.5))
-	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else "il colpo scatta dalla gabbia a metà volo"], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= LATE), str(gaps))
-	var named: String = ["slam", "sweep", "snap", "cast"][attack.gesture]
+	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else "il colpo scatta dalla gabbia a metà volo"], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
+	var named: String = ["slam", "sweep", "snap", "cast", "grab"][attack.gesture]
 	_check("%s: è il suo gesto" % called, seen.moves.all(func(id: StringName) -> bool: return String(id).begins_with(named)), str(seen.moves))
 	if melee:
 		var swaps: bool = true
@@ -221,7 +223,8 @@ func _check_rules() -> void:
 	seen = _watch()
 	_press(&"pick_1")
 	await _play_out(seen)
-	_check("piantato: colpisce lo stesso, a tempo", seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= LATE, "%s %s" % [seen.hits, seen.lands])
+	var late: float = LATE_GRAB if seen.moves.size() == 1 and String(seen.moves[0]).begins_with("grab") else LATE
+	_check("piantato: colpisce lo stesso, a tempo", seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= late, "%s %s" % [seen.hits, seen.lands])
 	_stage.on_boss_rule_worked(DuelBossRule.Event.FREED, "", null)
 	await _settle(10)
 	_check("poi si libera", not _model().is_pinned() and _model().current_movement() != BossModel.STUCK, _model().current_movement())
@@ -239,6 +242,99 @@ func _check_rules() -> void:
 	_check("speciale in arrivo: la massa si accende", _model().ember > 0.5)
 	_stage.on_special_warned(null, false)
 	_check("speciale passato: si spegne", _model().ember == 0.0)
+
+
+# --- Colpisce lui, non un disegno ---
+
+func _check_hand() -> void:
+	for file: String in ATTACKS:
+		var attack: BossAttackData = _attack_of(file)
+		var by_hand: bool = attack.gesture != Gesture.CAST
+		await _reach_with(attack, 3, 1)
+		await _settle(30)
+		var sheets: Array[int] = [0]
+		_stage.mirror_changed.connect(func(on: bool) -> void: sheets[0] += int(on))
+		var seen: Seen = _watch()
+		var bolts: int = 0
+		var chips: int = 0
+		var far: float = INF
+		var moved: float = 0.0
+		var after: int = 0
+		var figure: DuelFigure = _stage.figure_of(1)
+		_press(&"pick_1")
+		for k: int in 600:
+			await get_tree().process_frame
+			for spark: DuelSparks.Spark in _stage.sparks().get("_sparks"):
+				bolts += int(spark.node.visible and spark.kind == DuelSparks.Kind.COMET)
+			chips = maxi(chips, _body().rubble().flying())
+			moved = maxf(moved, figure.knock.length() + (Vector2.ONE - figure.crush).length())
+			# L'ultimo colpo si vede dopo che l'attacco è già finito.
+			after += int(seen.over[0])
+			if after > 25:
+				break
+		for at: Vector3 in seen.places:
+			far = minf(far, Vector2(at.x - figure.home.x, at.z - figure.home.z).length())
+		_check("%s: %s" % [attack.display_name, "niente luce in volo né disegno del colpo" if by_hand else "da lontano la luce c'è"], (bolts == 0 and sheets[0] == 0) if by_hand else bolts > 0, "%d luci, %d disegni" % [bolts, sheets[0]])
+		if by_hand:
+			_check("%s: la mano gli arriva addosso" % attack.display_name, far < figure.side, "%.2f su %.2f" % [far, figure.side])
+			_check("%s: lui incassa, e saltano schegge" % attack.display_name, moved > 0.3 and chips > 0, "%.2f, %d" % [moved, chips])
+
+
+# --- La presa ---
+
+func _check_grab() -> void:
+	for on: int in [-1, 0, 1, 2]:
+		for pick: int in [1, 2, 3]:
+			await _grab_one(on, pick, false)
+	await _grab_one(1, 1, true)
+
+
+func _grab_one(on: int, pick: int, face_open: bool) -> void:
+	var called: String = "presa su %d, scelta %d%s" % [on, pick, ", volto già aperto" if face_open else ""]
+	await _reach_with(_attack_of("presa"), 3, on)
+	if face_open:
+		_model().split()
+		await _settle(170)
+	await _settle(30)
+	var shut: float = _model().face_gap()
+	var seen: Seen = _watch()
+	_press(StringName("pick_%d" % pick))
+	var held: DuelFigure = null
+	var highest: float = 0.0
+	var off: float = 0.0
+	var off_at: int = 0
+	var face: Vector2 = Vector2(INF, 0.0)
+	var nearest: float = INF
+	var apart: float = 0.0
+	var seen_face: bool = false
+	for k: int in 900:
+		await get_tree().process_frame
+		if _stage.get("_grab").is_holding():
+			if held == null:
+				held = _stage.get("_grab").get("_victim")
+			highest = maxf(highest, held.carried.y)
+			# A terra no: lui non va sotto il suolo, la mano sì.
+			if held.carried.y > 0.5:
+				var gap: float = (held.middle() + held.carried).distance_to(_model().palm(_model().striking_arm()))
+				if gap > off:
+					off = gap
+					off_at = k
+			face = Vector2(minf(face.x, _model().face_gap()), maxf(face.y, _model().face_gap()))
+			if _stage.camera().global_position.distance_to(_body().eyes_point()) < nearest:
+				var at: Vector2 = _stage.camera().unproject_position(_body().eyes_point())
+				apart = absf(at.x - _stage.camera().unproject_position(held.middle() + held.carried).x)
+				seen_face = SCREEN.has_point(at)
+			nearest = minf(nearest, _stage.camera().global_position.distance_to(_body().eyes_point()))
+		if seen.over[0]:
+			break
+	_check("%s: qualcuno finisce nella sua mano, in alto" % called, held != null and highest > 1.5, "%.2f" % highest)
+	_check("%s: e ci resta" % called, off < 1.2, "%.2f al fotogramma %d" % [off, off_at])
+	_check("%s: apre e chiude la maschera" % called, face.y - face.x > 0.1, "%s, prima %.2f" % [face, shut])
+	_check("%s: la camera va a vedere" % called, nearest < 7.0, "%.1f" % nearest)
+	_check("%s: e chi ha in mano non gli copre il volto" % called, seen_face and apart > 200.0, "%.0f" % apart)
+	_check("%s: un colpo solo" % called, seen.hits.size() == 1 and seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= LATE_GRAB, "%s %s" % [seen.hits, seen.lands])
+	await _settle(60)
+	_check("%s: poi torna al suo posto" % called, held != null and held.carried.length() < 0.01 and held.squeezed.is_equal_approx(Vector2.ONE) and not _stage.get("_grab").is_holding(), str(held.carried) if held != null else "")
 
 
 func _until_helping() -> void:
@@ -323,10 +419,9 @@ func _reach_mode(file: String, count: int, on: int, mode: String) -> void:
 
 # Attacco, quanti mostri, su chi, cosa si sceglie, come.
 const TOUR: Array[Array] = [
-	["zampata", 3, 0, 1, ""], ["colpo_ala", 3, 1, 1, ""],
-	["morsi", 4, 3, 1, ""], ["raffica_sabbia", 3, -1, 1, ""],
-	["maglio", 3, -1, 3, ""], ["crollo", 4, 1, 1, "all"],
-	["zampata", 3, 2, 1, "stuck"], ["fauci", 3, -1, 1, "special"],
+	["presa", 3, 1, 1, ""], ["zampata", 3, 0, 1, ""], ["colpo_ala", 3, 1, 1, ""], ["morsi", 4, 3, 1, ""],
+	["presa", 3, -1, 1, ""], ["crollo", 3, 2, 1, ""], ["maglio", 3, -1, 3, ""], ["fauci", 3, -1, 1, "special"],
+	["presa", 3, 0, 3, ""],
 ]
 
 

@@ -18,6 +18,15 @@ extends Resource
 @export var hit_rest_seconds: float = 0.4
 
 @export_group("I suoi attacchi")
+## Quelli che ha solo lui, dopo quelli della creatura che c'è nei numeri.
+@export var attacks: Array[BossAttackData] = []
+## Come incassa chi viene colpito, per ogni gesto (vuoto = come sempre).
+@export var victims: Array[DuelReaction] = []
+## Le schegge che saltano da terra: quante per un colpo, di che colore.
+@export var rubble_count: int = 16
+@export var rubble_color: Color = Color(0.3, 0.22, 0.45)
+## La presa: quanto si stringe chi è in mano.
+@export var squeeze: Vector2 = Vector2(0.8, 1.08)
 ## A che altezza arriva la mano, per ogni gesto (BossAttackData.Gesture).
 @export var blow_heights: PackedFloat32Array = PackedFloat32Array()
 ## Quanto resta giù una mano prima che parta l'altra, in una raffica.

@@ -1426,7 +1426,7 @@ func _launch_attacks() -> void:
 			boss_attack_skipped.emit()
 		_states.act(DuelStates.STUNNED)
 		_emit_states()
-	if _attacks_left <= 0 or boss.attacks.is_empty():
+	if _attacks_left <= 0 or boss.attack_list().is_empty():
 		_end_boss_turn()
 		return
 	_dazed_now = _dazed
@@ -1634,7 +1634,7 @@ func _end(won: bool) -> void:
 func _begin_attack() -> void:
 	# L'attacco speciale prende il posto del primo del turno.
 	_special_now = _special_due()
-	_attack = boss.special if _special_now else boss.attacks[_attack_cursor % boss.attacks.size()]
+	_attack = boss.special if _special_now else boss.attack_list()[_attack_cursor % boss.attack_list().size()]
 	_attack_index = _attacks_done
 	_attacks_left -= 1
 	# Il prossimo attacco può aver perso l'ultimo colpo (mai l'unico).

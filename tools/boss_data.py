@@ -43,6 +43,8 @@ SPECIALS = [
     ("picchiata_acciaio", "Picchiata d'acciaio", "metal", True, "coup_hit", "slam"),
     ("tempesta_deserto", "Tempesta del deserto", "air", False, "dust_devil_hit", "cast"),
 ]
+# Quelli che il corpo in 3D fa con tutte e due le mani.
+BOTH_HANDS = ["crollo", "picchiata_acciaio"]
 # (file, nome, disegno, elementi, altezza, quanto sta sospeso, attacchi, speciale, mossa della linea)
 BOSSES = [
     ("lombrico", "Lombrico corrotto", "lombrico_3", ["lightning", "earth"], 6.4, 0.0,
@@ -143,6 +145,8 @@ def attack(name, title, element, physical, sheet, gesture, numbers):
     text += 'hit_sheet = ExtResource("3")\n' + numbers
     if GESTURES.index(gesture):
         text += "gesture = %d\n" % GESTURES.index(gesture)
+    if name in BOTH_HANDS:
+        text += "both_hands = true\n"
     write("%s/attacks/%s.tres" % (OUT, name), text)
 
 

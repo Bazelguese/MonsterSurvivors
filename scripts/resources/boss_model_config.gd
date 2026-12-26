@@ -36,6 +36,12 @@ extends Resource
 ## Dopo quanti secondi succede la cosa grossa di ogni movimento: il colpo arriva, il corpo tocca
 ## terra, la faccia si apre. Vengono da tools/boss_moves.py (lo controlla la vetrina).
 @export var strike_at: Dictionary[StringName, float] = {}
+## Nella presa, il secondo in cui la mano si chiude.
+@export var grip_at: Dictionary[StringName, float] = {}
+## Quanto cresce una mano grande mentre cala.
+@export var strike_grow: float = 1.7
+## Nella presa meno, se no coprirebbe chi tiene.
+@export var grip_grow: float = 1.35
 ## Un colpo a tempo: gli ultimi secondi vanno sempre alla sua velocità, e prima carica al massimo
 ## tante volte più svelto.
 @export var strike_tail: float = 0.25

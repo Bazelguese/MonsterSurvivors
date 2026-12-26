@@ -5118,3 +5118,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Sistemati i due casi trovati in B3 in cui un cartellino gli copriva gli occhi.
 - Scelte di Claude: quale gesto fa ogni attacco (tabella in `tools/boss_data.py`); il colpo che prende tutti è sempre una spazzata; quando si carica la massa resta accesa.
 - Aperto: il giudizio di Davide. Il nome "Zampata" resta nella tana, che è B5.
+
+## 2026-12-26 — Il boss in 3D, passo B4, seconda versione: colpi veri e la presa
+
+- Davide, dopo il primo video: "non voglio effetti pixelati così sugli attacchi fisici, cioè al massimo come particellari o effetti in più, ma l'animazione vera deve essere fatta col modello"; e poi: "voglio anche un attacco presa brutale, dove afferra un mostro tuo, lo stringe (magari anche il domatore stesso) e poi con violenza lo schiaccia a terra da dove lo ha preso ma prima magari lo guarda in maniera inquietante e apre e chiude la maschera".
+- Fatto, i colpi da vicino: via la luce in volo, l'anello e il disegno. Il corpo si butta in avanti, la mano arriva davvero addosso, e chi la prende viene schiacciato, spazzato via o stretto; saltano schegge in 3D. Crollo, Picchiata d'acciaio e Fauci dell'abisso si fanno con due mani.
+- Fatto, la presa: afferra, stringe, porta al volto, piega la testa, apre e chiude la maschera, alza e schianta. Funziona su mostri e domatore; se qualcuno la ferma la mano si apre e lui ricade al suo posto.
+- Corretto strada facendo: nella Finta il terzo colpo restava indietro, e la spazzata si fermava prima del bersaglio.
+- Scelte di Claude: la presa è un quinto attacco nel giro, con 14 danni come la Manata; col corpo spento non esiste. I colpi da lontano tengono i loro disegni. Nessun suono nuovo.
+- Misurato con 60 duelli per ognuno dei tre modi di giocare, con 2, 3 e 4 mostri: la difficoltà resta quella (scegliendo bene si vince il 98-100%, prima il 97-98%). Col corpo spento il duello è identico a prima.
+- Aperto: il giudizio di Davide.

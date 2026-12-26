@@ -15,7 +15,7 @@ const LOOM_LOOKS: int = 6
 ## Quanto dura al massimo la sua fine.
 const LONGEST: float = 6.0
 ## Il colpo che fa ogni gesto (CAST non ha la mano).
-const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP}
+const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB}
 
 var _body: BossBodyData
 ## Dove sta il corpo: segue la posa, ma dritto nel mondo e non girato verso la camera.
@@ -36,6 +36,10 @@ var _sides: PackedStringArray = PackedStringArray()
 var _attack_time: float = 0.0
 var _blow_at: Vector3 = Vector3.ZERO
 var _kind: BossAttackData.Gesture = BossAttackData.Gesture.SLAM
+## Chi afferra la presa, il colore dell'attacco, le schegge che fa saltare.
+var _prey: DuelFigure
+var _chip_tint: Color = Color.WHITE
+var _rubble: DuelRubble
 
 
 ## Un colpo dell'attacco: quando comincia, quando arriva, con che mano.
@@ -75,6 +79,9 @@ func dress(boss: BossData, corruption: CorruptionConfig, _shader: Shader, config
 		for eye: Vector3 in _model.eyes():
 			_loom_eyes.append(eye - home)
 	_model.reset()
+	_model.gripped.connect(_on_gripped)
+	_rubble = DuelRubble.new()
+	add_child(_rubble)
 
 
 func model() -> BossModel:
@@ -95,6 +102,8 @@ func advance(delta: float) -> void:
 	_since_hit += delta * speed
 	_attack_time += delta * speed
 	_model.on_sim_speed_changed(speed * drag)
+	_rubble.speed = speed * drag
+	_rubble.advance(delta)
 	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
 		_strike(_blows.pop_front())
 
@@ -280,8 +289,10 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	_blow_at = at
 	if attack == null or _model.is_down() or _model.is_dying():
 		return
-	_kind = BossAttackData.Gesture.SWEEP if all else attack.gesture
-	var side: String = _model.side_of(at)
+	# La presa resta una presa anche se prende tutti: gli altri li butta giù lo schianto.
+	_kind = BossAttackData.Gesture.SWEEP if all and attack.gesture != BossAttackData.Gesture.GRAB else attack.gesture
+	_chip_tint = attack.type.color if attack.type != null else Color.WHITE
+	var side: String = BossModel.BOTH if attack.both_hands and not all else _model.side_of(at)
 	var free_at: float = 0.0
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
@@ -291,7 +302,8 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 		_blows.append(blow)
 		_sides.append(side)
 		free_at = blow.lands + _body.blow_hold
-		side = "R" if side == "L" else "L"
+		if side != BossModel.BOTH:
+			side = "R" if side == "L" else "L"
 
 
 func _strike(blow: Blow) -> void:
@@ -303,13 +315,75 @@ func _strike(blow: Blow) -> void:
 
 
 # Il punto che la mano deve toccare: a terra se schiaccia, a mezza altezza se spazza o afferra.
+# Chi è lì e non ha niente davanti lo prende in mezzo al corpo (l'altezza di _blow_at).
 func _landing() -> Vector3:
-	return Vector3(_blow_at.x, _body.blow_heights[_kind], _blow_at.z)
+	if _kind == BossAttackData.Gesture.GRAB and _prey != null and not _model.is_gripping():
+		return _prey.middle()
+	var aims_body: bool = _blow_at.y > 0.0 and _kind in [BossAttackData.Gesture.SWEEP, BossAttackData.Gesture.SNAP]
+	return Vector3(_blow_at.x, _blow_at.y if aims_body else _body.blow_heights[_kind], _blow_at.z)
+
+
+# Ce l'ha in mano: da adesso il bersaglio è dove lo schianterà.
+func _on_gripped() -> void:
+	if _prey != null:
+		_rubble.burst(_prey.home, _body.rubble_count / 3, Vector3.ZERO, _body.rubble_color, _chip_tint)
+	# La mano si stacca da lì solo quando comincia ad alzarsi.
+	_run().tween_callback(func() -> void:
+		if _model.is_gripping():
+			_model.retarget(_landing())).set_delay(1.2)
+
+
+func hits_by_hand() -> bool:
+	return STRIKES.has(_kind)
+
+
+func moves_first(on: bool) -> void:
+	_model.process_priority = -1 if on else 0
+
+
+func strikes_again() -> bool:
+	return not _blows.is_empty()
+
+
+func seizes() -> bool:
+	return _kind == BossAttackData.Gesture.GRAB
+
+
+func set_prey(figure: DuelFigure) -> void:
+	_prey = figure
+
+
+func holding() -> Vector3:
+	return _model.palm(_model.striking_arm()) if _model.is_gripping() else Vector3.INF
+
+
+func grip_shape() -> Vector2:
+	return _body.squeeze
+
+
+# Chi la prende incassa come vuole il gesto: schiacciato, sbattuto via, stretto.
+func hand_lands(figure: DuelFigure, alive: bool) -> void:
+	var way: Vector3 = Vector3.ZERO
+	match _kind:
+		BossAttackData.Gesture.SWEEP:
+			# Dalla parte opposta a quella da cui arriva la mano, e un po' via da lui.
+			var across: Vector3 = _facing.x * (-1.0 if _model.striking_arm() == "FL" else 1.0)
+			way = (across + _facing.z * 0.6 + Vector3.UP * 0.45).normalized()
+		BossAttackData.Gesture.SNAP:
+			way = (Vector3.UP * 0.8 - _facing.z * 0.6).normalized()
+	if alive and _kind < _body.victims.size() and _body.victims[_kind] != null:
+		figure.react(_body.victims[_kind], way, 1.0, -signf(way.dot(_view.x)) if way.dot(_view.x) != 0.0 else 1.0)
+	var many: int = _body.rubble_count * (2 if _kind == BossAttackData.Gesture.GRAB or _sides.has(BossModel.BOTH) else 1)
+	_rubble.burst(figure.home, many, way * Vector3(1.0, 0.0, 1.0), _body.rubble_color, _chip_tint)
+
+
+func rubble() -> DuelRubble:
+	return _rubble
 
 
 func blow_moves(at: Vector3) -> void:
 	_blow_at = at
-	if _model.is_striking():
+	if _model.is_striking() and not (seizes() and not _model.is_gripping()):
 		_model.retarget(_landing())
 
 

@@ -278,7 +278,7 @@ class Look:
     def __init__(self):
         self.hips, self.hips_turn, self.chest, self.neck, self.head = (np.zeros(3) for _ in range(5))
         self.mass, self.mass_turn, self.ring = (np.zeros(3) for _ in range(3))
-        self.face = self.cage = self.rattle = self.aim = self.glow = 0.0
+        self.face = self.cage = self.rattle = self.aim = self.glow = self.grip = 0.0
         self.target = V(0, 0, 2)
         self.hands = {k: Hand(k) for k in ARMS}
 
@@ -290,7 +290,7 @@ def build(m, look):
     p.turn("neck", rot(*look.neck)).turn("head", rot(*look.head)).turn("ring", rot(*look.ring))
     p.open_face(look.face).open_cage(look.cage, look.rattle)
     p.move("cage", HUNCH @ look.mass).turn("cage", rot(*look.mass_turn))
-    p.move("aim", V(0, look.aim, 0)).move("glow", V(0, look.glow, 0)).move("target", look.target)
+    p.move("aim", V(look.grip, look.aim, 0)).move("glow", V(look.face, look.glow, 0)).move("target", look.target)
     rs, os_ = m.globals_of(p)
     s = m.index("spine")
     for k, h in look.hands.items():
@@ -364,6 +364,7 @@ def dangle(m, poses, loop, wind):
 # Quando colpiscono, o succede la cosa grossa: sempre su un fotogramma intero. Li legge anche il
 # gioco, da data/config/boss_model.tres (lo controlla la vetrina).
 SLAM_AT, SWEEP_AT, SNAP_AT, CAST_AT, FALL_AT, SPLIT_AT, DIE_AT = (n / FPS for n in (29, 26, 24, 32, 24, 35, 99))
+GRAB_AT = 4.0       # qui lo schianta; lo afferra a SNAP_AT (config.grip_at)
 
 
 # --- I movimenti -------------------------------------------------------------------------------
@@ -463,10 +464,10 @@ def slam(side):
         home = h.at
         a.target = V(s * .38, .10, 2.45)
         on = a.target + V(-s * .02, .06, -.22)
-        a.hips = key(t, (0, (0, 0, 0)), (.52, (-s * .07, .10, -.17)), (.83, (-s * .08, .13, -.20)), (hit, (s * .05, -.12, .46), "in"), (1.35, (s * .05, -.10, .44)), (2.0, (0, 0, 0)))
-        a.hips_turn = key(t, (0, (0, 0, 0)), (.52, (-9, s * 11, s * 3)), (.83, (-11, s * 14, s * 4)), (hit, (17, -s * 13, -s * 4), "in"), (1.35, (16, -s * 12, -s * 4)), (2.0, (0, 0, 0)))
+        a.hips = key(t, (0, (0, 0, 0)), (.52, (-s * .07, .10, -.17)), (.83, (-s * .08, .13, -.20)), (hit, (s * .06, -.12, .70), "in"), (1.35, (s * .06, -.10, .67)), (2.0, (0, 0, 0)))
+        a.hips_turn = key(t, (0, (0, 0, 0)), (.52, (-9, s * 11, s * 3)), (.83, (-11, s * 14, s * 4)), (hit, (25, -s * 15, -s * 5), "in"), (1.35, (24, -s * 14, -s * 5)), (2.0, (0, 0, 0)))
         a.chest = key(t, (0, 0), (.52, -7), (.83, -9), (hit, 11, "in"), (1.35, 10), (2.0, 0)) * V(1, 0, 0)
-        a.head = key(t, (0, (2, 3, 11)), (.5, (12, -s * 9, s * 12)), (.83, (14, -s * 11, s * 17)), (hit, (-20, s * 9, -s * 4), "in"), (1.35, (-17, s * 8, -s * 9)), (2.0, (2, 3, 11)))
+        a.head = key(t, (0, (2, 3, 11)), (.5, (12, -s * 9, s * 12)), (.83, (14, -s * 11, s * 17)), (hit, (-29, s * 9, -s * 4), "in"), (1.35, (-26, s * 8, -s * 9)), (2.0, (2, 3, 11)))
         h.at = key(t, (0, home), (.20, home + V(s * .10, .75, -.05), "in"), (.52, (s * .84, 2.98, .50), "out"), (.83, (s * .78, 3.16, .36)), (hit, on, "in"), (1.35, on),
                    (1.58, (s * .50, .60, 1.55)), (1.95, home))
         h.way = key(t, (0, h.way), (.52, (s * .05, .20, 1)), (.83, (s * .05, .40, 1)), (hit, (s * .06, -.10, 1), "in"), (1.35, (s * .06, -.10, 1)), (1.58, (0, -.7, .8)), (1.95, h.way))
@@ -506,8 +507,8 @@ def sweep(side):
         h.elbow = elbow * (1 - mix) + (V(s * np.sin(angle + .35) * .9, 2.1, np.cos(angle + .35) * .8)) * mix
         h.curl(key(t, (0, 0), (.45, -.75), (begins, -.9), (hit, -.35), (1.2, .15), (1.9, 0)))
         h.spread = float(key(t, (0, h.spread), (.45, 1.8), (1.2, 1.6), (1.9, h.spread)))
-        yaw = key(t, (0, 0), (.48, 15), (begins, 19), (ends, -20, "whip"), (1.14, -23, "out"), (1.95, 0))
-        a.hips = key(t, (0, (0, 0, 0)), (.48, (s * .05, -.03, -.10)), (begins, (s * .06, -.05, -.12)), (ends, (-s * .03, -.12, .30), "whip"), (1.95, (0, 0, 0)))
+        yaw = key(t, (0, 0), (.48, 15), (begins, 24), (ends, -27, "whip"), (1.14, -30, "out"), (1.95, 0))
+        a.hips = key(t, (0, (0, 0, 0)), (.48, (s * .05, -.03, -.10)), (begins, (s * .06, -.05, -.12)), (hit, (0, -.15, .60), "in"), (ends, (-s * .05, -.17, .66), "out"), (1.95, (0, 0, 0)))
         a.hips_turn = V(float(key(t, (0, 0), (begins, 2), (ends, 13, "whip"), (1.95, 0))), s * yaw, s * yaw * .25)
         a.chest = V(3, s * yaw * .5, 0) * smooth(0, .3, t) * (1 - smooth(1.4, 1.95, t))
         a.head = key(t, (0, (2, 3, 11)), (.5, (8, -s * 20, s * 14)), (begins, (9, -s * 24, s * 18)), (ends, (-8, s * 20, -s * 16), "whip"), (1.3, (-6, s * 16, -s * 12)), (1.95, (2, 3, 11)))
@@ -554,14 +555,85 @@ def snap(side):
         h.elbow = key(t, (0, elbow), (.42, (s * 1.3, 1.9, -.5)), (.68, (s * 1.35, 1.95, -.6)), (hit, (s * .9, 2.1, .7), "in"), (1.3, (s * .9, 2.1, .6)), (1.9, elbow))
         h.curl(key(t, (0, 0), (.42, -1), (hit - .03, -1), (hit + .05, .85, "in"), (1.30, .9), (1.45, .2), (1.9, 0)))
         h.spread = float(key(t, (0, h.spread), (.42, 1.9), (hit, 1.7), (.9, .7), (1.9, h.spread)))
-        a.hips = key(t, (0, (0, 0, 0)), (.42, (0, -.08, -.14)), (.68, (0, -.11, -.19)), (hit, (s * .04, -.04, .44), "in"), (1.3, (s * .04, -.02, .30)), (1.9, (0, 0, 0))) + V(.02, .01, .01) * tug
-        a.hips_turn = key(t, (0, (0, 0, 0)), (.42, (3, s * 9, 0)), (.68, (4, s * 12, 0)), (hit, (13, -s * 12, 0), "in"), (1.3, (6, -s * 8, 0)), (1.9, (0, 0, 0))) + V(0, 3, 2) * tug
+        a.hips = key(t, (0, (0, 0, 0)), (.42, (0, -.08, -.14)), (.68, (0, -.11, -.19)), (hit, (s * .04, -.10, .68), "in"), (1.3, (s * .04, -.04, .42)), (1.9, (0, 0, 0))) + V(.02, .01, .01) * tug
+        a.hips_turn = key(t, (0, (0, 0, 0)), (.42, (3, s * 9, 0)), (.68, (4, s * 12, 0)), (hit, (20, -s * 14, 0), "in"), (1.3, (9, -s * 9, 0)), (1.9, (0, 0, 0))) + V(0, 3, 2) * tug
         a.chest = key(t, (0, 0), (.68, -4), (hit, 8, "in"), (1.3, 2), (1.9, 0)) * V(1, 0, 0)
-        a.head = key(t, (0, (2, 3, 11)), (.42, (4, -s * 6, -s * 16)), (.68, (4, -s * 7, -s * 22)), (hit, (-13, s * 8, s * 6), "in"), (1.3, (-8, s * 6, s * 10)), (1.9, (2, 3, 11))) + V(4, 6, 8) * tug
+        a.head = key(t, (0, (2, 3, 11)), (.42, (4, -s * 6, -s * 16)), (.68, (4, -s * 7, -s * 22)), (hit, (-22, s * 8, s * 6), "in"), (1.3, (-8, s * 6, s * 10)), (1.9, (2, 3, 11))) + V(4, 6, 8) * tug
         a.aim = float(key(t, (.5, 0), (hit, 1, "in"), (1.3, 1), (1.6, 0)))
         a.cage = .03
         a.rattle = .07 * abs(ring(t - hit, 7, 5))
         a.mass = V(0, 0, .05) * smooth(.6, hit, t) * (1 - smooth(1.3, 1.8, t))
+        return a
+    return go
+
+
+def both(kind):
+    """Lo stesso colpo con tutte e due le mani grandi, ai due lati del bersaglio: il corpo resta sulle altre due."""
+    left, right = kind("L"), kind("R")
+
+    def go(t):
+        a, b = left(t), right(t)
+        for part in ("hips", "hips_turn", "chest", "head", "mass"):
+            setattr(a, part, (getattr(a, part) + getattr(b, part)) / 2)
+        a.head = a.head + V(0, 3, 11) * (1 - smooth(0, .4, t))
+        a.hands["FR"] = b.hands["FR"]
+        a.target = (a.target + b.target) / 2
+        return a
+    return go
+
+
+def maw(t):
+    """La mascella: le due mani arrivano dai lati, palmo contro palmo, e si chiudono."""
+    a, hit = both(snap)(t), SNAP_AT
+    shut = key(t, (.30, 0), (.60, 1), (1.30, 1), (1.65, 0))
+    for s, k in ((1, "FL"), (-1, "FR")):
+        h = a.hands[k]
+        wide = a.target + key(t, (.30, (s * 1.25, .60, -.70)), (.68, (s * 1.45, .75, -.75)), (hit, (s * .20, .05, -.24), "in"), (1.30, (s * .20, .12, -.30)))
+        h.at = h.at * (1 - shut) + wide * shut
+        h.up = h.up * (1 - shut) + V(s, .25, 0) * shut
+    return a
+
+
+def grab(side):
+    """La presa: afferra, stringe, se lo porta davanti al volto, lo guarda piegando la testa, apre e
+    chiude la maschera, lo alza e lo schianta a terra dov'era."""
+    s, k = flank(side)
+    took, up_at, high, hit = SNAP_AT, 1.35, 3.72, GRAB_AT
+
+    def go(t):
+        a = snap(side)(min(t, took))
+        h, calm = a.hands[k], Hand(k)
+        catch, floor = h.at if t <= took else V(s * .30, .84, 2.21), V(s * .36, .29, 2.23)
+        face = V(s * .50, 1.34, 1.02)
+        a.target = V(s * .30, .72, 2.45) if t < 2.5 else V(s * .38, .10, 2.45)
+        squeeze = smooth(took, 1.0, t) * (1 - smooth(4.55, 4.75, t))
+        tremble = shiver(t * .6, 1) * smooth(took, 1.0, t) * (1 - smooth(1.5, 1.8, t))
+        gaze = smooth(2.0, 2.35, t) * (1 - smooth(3.30, 3.50, t))
+        if t > took:
+            h.at = key(t, (took, catch), (up_at, catch + V(0, .06, -.06)), (2.10, face), (3.36, face + V(-s * .03, .05, -.06)), (high, (s * .62, 2.95, .55), "out"),
+                       (hit, floor, "in"), (4.62, floor), (4.85, (s * .5, .6, 1.5)), (5.2, calm.at)) + V(.05, .04, .03) * tremble + .012 * shiver(t) * gaze
+            h.way = key(t, (took, (0, -.10, 1)), (up_at, (0, 0, 1)), (2.10, (-s * .80, .10, .60)), (3.36, (-s * .85, .10, .52)), (high, (s * .05, .40, 1)), (hit, (s * .05, -.10, 1), "in"), (4.62, (s * .05, -.10, 1)), (5.2, calm.way))
+            h.up = key(t, (took, (-s * .13, 1, 0)), (2.10, (0, 1, -.15)), (3.36, (0, 1, -.15)), (high, (0, .9, -.25)), (hit, (0, 1, .1), "in"), (5.2, calm.up))
+            h.elbow = key(t, (took, (s * .9, 2.1, .7)), (2.10, (s * 1.45, 1.75, .35)), (3.36, (s * 1.5, 1.8, .3)), (high, (s * 1.35, 1.8, -.3)), (hit, (s * 1.6, 1.9, .5), "in"), (4.62, (s * 1.6, 1.9, .5)), (5.2, calm.elbow))
+            h.curl(key(t, (took, .30), (1.0, .85), (1.3, .72), (2.7, .80), (hit, .45), (4.55, .40), (4.75, -.2), (5.2, 0)))
+            h.spread = float(key(t, (took, 1.7), (1.0, 1.0), (4.6, 1.2), (5.2, calm.spread)))
+        look, back = smooth(took, 1.0, t), 1 - smooth(4.6, 5.2, t)
+        a.hips = key(t, (took, a.hips), (up_at, (s * .04, -.06, .50)), (2.10, (0, .02, .02)), (3.36, (0, .02, .10)), (high, (-s * .08, .13, -.20)), (hit, (s * .06, -.04, .70), "in"), (4.62, (s * .06, -.03, .67)), (5.2, (0, 0, 0)))
+        a.hips_turn = key(t, (took, a.hips_turn), (up_at, (14, -s * 11, 0)), (2.10, (0, -s * 2, 0)), (3.36, (7, -s * 2, 0)), (high, (-11, s * 14, s * 4)), (hit, (25, -s * 15, -s * 5), "in"), (4.62, (24, -s * 14, -s * 5)), (5.2, (0, 0, 0)))
+        a.chest = key(t, (took, a.chest), (2.10, (2, 0, 0)), (3.36, (7, 0, 0)), (high, (-9, 0, 0)), (hit, (11, 0, 0), "in"), (4.62, (10, 0, 0)), (5.2, (0, 0, 0)))
+        # Lo studia: la testa si piega piano da una parte, poi di scatto dall'altra, e lì si apre.
+        a.head = key(t, (took, a.head), (up_at, (-12, s * 7, s * 6)), (2.05, (4, s * 6, 4)), (2.50, (8, s * 9, s * 30)), (2.58, (8, s * 7, -s * 24), "in"), (3.30, (12, s * 8, -s * 27)), (high, (14, -s * 11, s * 17)),
+                     (hit, (-29, s * 9, -s * 4), "in"), (4.62, (-26, s * 8, -s * 9)), (5.2, (2, 3, 11)))
+        a.neck = key(t, (1.8, (0, 0, 0)), (2.4, (7, 0, 0)), (3.30, (12, 0, 0)), (high, (0, 0, 0))) * V(1, 1, 1)
+        a.face = float(key(t, (2.62, 0), (2.98, 1, "out"), (3.20, .92), (3.28, 0, "in")))
+        a.glow = .75 * float(key(t, (2.55, 0), (2.95, 1), (3.22, 1), (3.45, 0)))
+        a.mass = V(0, 0, .06) * gaze + .010 * shiver(t) * gaze
+        a.mass_turn = V(0, 0, 0)
+        a.cage = .03
+        a.rattle = .06 * abs(ring(t - took, 7, 5)) + .05 * abs(ring(t - 3.28, 9, 9))
+        a.aim = float(key(t, (.5, 0), (took, 1, "in"), (up_at, 1), (1.75, 0), (high, 0), (hit, 1, "in"), (4.62, 1), (4.85, 0)))
+        a.grip = float(key(t, (.5, 0), (took, 1, "in"), (4.62, 1), (4.85, 0)))
+        struck(a, t, hit)
         return a
     return go
 
@@ -847,7 +919,8 @@ def die(t):
 CLIPS = {
     "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point, 2.3, False, None),
     "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
-    "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "cast": (cast, 2.1, False, CAST_AT), "stuck": (stuck, 3.0, True, None),
+    "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "slamB": (both(slam), 2.0, False, SLAM_AT), "snapB": (maw, 1.9, False, SNAP_AT), "grabL": (grab("L"), 5.2, False, GRAB_AT), "grabR": (grab("R"), 5.2, False, GRAB_AT),
+    "cast": (cast, 2.1, False, CAST_AT), "stuck": (stuck, 3.0, True, None),
     "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), "hit": (hit, .95, False, None),
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
 }
