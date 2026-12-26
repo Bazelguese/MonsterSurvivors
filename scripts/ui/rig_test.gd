@@ -5,7 +5,7 @@ extends Node3D
 ## destra le ossa.
 ## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
 ## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso); --tour il giro da
-## solo (da registrare; --from=N --to=M solo un pezzo); --check controlla e si chiude;
+## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
 
@@ -51,6 +51,8 @@ const TOUR: Array[Array] = [[Move.STAND, 4.2, false, false], [Move.GO, 6.0, fals
 	[Move.HIT, 4.6, false, false], [Move.HIT, 7.0, true, false], [Move.HURT, 2.7, false, false],
 	[Move.GO, 4.0, false, true], [Move.HIT, 7.0, true, true], [Move.LEAP, 4.6, false, false], [Move.CAST, 3.8, false, false], [Move.PLACE, 3.8, false, false],
 	[Move.CALL, 3.8, false, false], [Move.HELP, 3.8, false, false], [Move.DODGE, 2.6, false, false], [Move.HOP, 2.6, false, false], [Move.FALL, 4.2, false, false]]
+const SHORT: Array[Array] = [[Move.STAND, 1.4, false, false], [Move.GO, 2.2, false, false], [Move.HIT, 2.2, false, false], [Move.LEAP, 2.0, false, false],
+	[Move.CAST, 1.6, false, false], [Move.CALL, 1.7, false, false], [Move.FALL, 2.7, false, false]]
 
 var _who: int = 0
 var _rig: RigData
@@ -397,17 +399,21 @@ func _start_tour() -> void:
 
 func _next_in_tour() -> void:
 	_tour_step = maxi(_tour_step + 1, _option("--from=", 0))
-	if _tour_step >= mini(TOUR.size(), _option("--to=", TOUR.size())):
+	if _tour_step >= mini(_steps().size(), _option("--to=", _steps().size())):
 		if OS.get_cmdline_user_args().has("--tour"):
 			get_tree().quit()
 			return
 		_tour_step = 0
-	var step: Array = TOUR[_tour_step]
+	var step: Array = _steps()[_tour_step]
 	_tour_left = step[1]
 	_slow = step[2]
 	_show_bones = step[3]
 	_far_view = step.size() > 4
 	_start(step[0])
+
+
+func _steps() -> Array[Array]:
+	return SHORT if OS.get_cmdline_user_args().has("--short") else TOUR
 
 
 # --- Prove ---
