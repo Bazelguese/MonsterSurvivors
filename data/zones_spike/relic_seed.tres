@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/seed.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/relics/seed_photo.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/relics/seed.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/relics/seed_cloth.png" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +12,8 @@ family = 1
 display_name = "Seme testardo"
 color = Color(0.62, 0.9, 0.42, 1)
 picture = ExtResource("2")
+model = ExtResource("4")
+cloth = ExtResource("5")
 sentence = "Chi cade con un segno addosso lo passa ai tre nemici più vicini."
 duel_sentence = "Il boss comincia col segno che scegli tu, all'entrata della tana."
 amount = 0.0

@@ -2,7 +2,7 @@
 # (data/terrain/moor.tres), gli otto luoghi (data/zones_spike/) e i numeri
 # (data/config/zones_spike.tres, solo posti e premi: il resto sono i valori di
 # scripts/zones_spike/zones_config.gd). Dalla radice: python3 tools/moor_data.py
-import math, random
+import math, os, random
 SIDE = 480.0
 RADIUS, LAIR_RADIUS = 29.0, 22.0
 
@@ -385,10 +385,16 @@ RELICS = [  # file, Kind, Family, nome, colore, nella partita, nel duello, misur
 ]
 for name, kind, family, label, color, sentence, duel, amount, duel_amount, count, radius, seconds in RELICS:
     mark = '\n[ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]' if name == "rod" else ""
+    # Chi ha già il suo modello in 3D (tools/relic_model.py) ha anche la foto nuova.
+    baked = os.path.exists(f"art/relics/{name}.glb")
+    photo = f"art/relics/{name}_photo.png" if baked else f"art/moor/relics/{name}.png"
+    if baked:
+        mark += f'\n[ext_resource type="PackedScene" path="res://art/relics/{name}.glb" id="4"]\n[ext_resource type="Texture2D" path="res://art/relics/{name}_cloth.png" id="5"]'
+    shape = 'model = ExtResource("4")\ncloth = ExtResource("5")\n' if baked else ""
     open(f"data/zones_spike/relic_{name}.tres", "w").write(f"""[gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/{name}.png" id="2"]{mark}
+[ext_resource type="Texture2D" path="res://{photo}" id="2"]{mark}
 
 [resource]
 script = ExtResource("1")
@@ -397,14 +403,14 @@ family = {family}
 display_name = "{label}"
 color = Color({color}, 1)
 picture = ExtResource("2")
-sentence = "{sentence}"
+{shape}sentence = "{sentence}"
 duel_sentence = "{duel}"
 amount = {float(amount)}
 duel_amount = {float(duel_amount)}
 count = {count}
 radius = {float(radius)}
 seconds = {float(seconds)}
-{'element = ExtResource("3")' + chr(10) if mark else ''}""")
+{'element = ExtResource("3")' + chr(10) if name == "rod" else ''}""")
 QUARTERS = [  # file, ZonesQuarterData.Kind, nome, colore, la regola, cosa costa, e i colori: terra, erba bassa, erba alta, quello che spicca, foglie scure, foglie chiare
     ("bloom", 0, "Ginestra in fiore", "1, 0.86, 0.3", "Chi cade lascia fiori di Focus", "Le roccaforti lì hanno 200 nemici in più",
      "0.115, 0.135, 0.085", "0.19, 0.225, 0.12", "0.33, 0.37, 0.17", "1, 0.82, 0.22", "0.2, 0.26, 0.13", "0.56, 0.6, 0.28"),

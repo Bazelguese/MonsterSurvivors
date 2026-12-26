@@ -60,3 +60,19 @@ extends Resource
 @export var outline_color: Color = Color.BLACK
 ## In pixel dello schermo; 0 = niente contorno.
 @export_range(0.0, 6.0, 0.1) var outline_pixels: float = 0.0
+
+
+## Dà la sua luce a un materiale con lo shader tamer_model: la usano anche i cimeli in 3D, che
+## devono sembrare dello stesso mondo.
+func light_up(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"light_from", light_from)
+	material.set_shader_parameter(&"tone_dark", tone_dark)
+	material.set_shader_parameter(&"tone_middle", tone_middle)
+	material.set_shader_parameter(&"tone_light", tone_light)
+	material.set_shader_parameter(&"step_low", step_low)
+	material.set_shader_parameter(&"step_high", step_high)
+	material.set_shader_parameter(&"step_soft", step_soft)
+	material.set_shader_parameter(&"rim_direction", rim_direction)
+	material.set_shader_parameter(&"rim_color", rim_color)
+	material.set_shader_parameter(&"rim_strength", rim_strength)
+	material.set_shader_parameter(&"rim_from", rim_from)

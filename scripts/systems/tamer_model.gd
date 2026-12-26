@@ -231,17 +231,7 @@ func _dress() -> void:
 	_body = ShaderMaterial.new()
 	_body.shader = body_shader
 	_body.set_shader_parameter(&"cloth", cloth)
-	_body.set_shader_parameter(&"light_from", config.light_from)
-	_body.set_shader_parameter(&"tone_dark", config.tone_dark)
-	_body.set_shader_parameter(&"tone_middle", config.tone_middle)
-	_body.set_shader_parameter(&"tone_light", config.tone_light)
-	_body.set_shader_parameter(&"step_low", config.step_low)
-	_body.set_shader_parameter(&"step_high", config.step_high)
-	_body.set_shader_parameter(&"step_soft", config.step_soft)
-	_body.set_shader_parameter(&"rim_direction", config.rim_direction)
-	_body.set_shader_parameter(&"rim_color", config.rim_color)
-	_body.set_shader_parameter(&"rim_strength", config.rim_strength)
-	_body.set_shader_parameter(&"rim_from", config.rim_from)
+	config.light_up(_body)
 	_body.set_shader_parameter(&"hit_color", config.hit_color)
 	set_outline(config.outline_color, config.outline_pixels)
 	_mesh.material_override = _body

@@ -4872,3 +4872,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato guardandolo dal basso:** il sotto della tesa del cappello non si vedeva (facce al rovescio, il forno le girava da solo) e a terra il cappotto restava gonfio come una scatola. Corretti tutti e due nel forno, con un controllo in più: cambia anche la caduta nella partita.
 - Prove: `test_duel_tamer.tscn`, 31 su 31; 66 lanci delle altre prove del duello, anche con gli altri tre boss e con 2, 3 e 4 mostri; quelle del domatore nella partita con le tre classi; ordini, All-Out, entrata e vittoria guardati fotogramma per fotogramma. Tolte le due sagome vecchie.
 - Aperto: giudizio di Davide giocando e fps sul suo PC, nella partita e nel duello.
+
+## 2026-12-26 — I cimeli in 3D, passo R1: tre di prova
+
+- Fatto: Campanella, Seme testardo e Coda di cometa sono modelli 3D della stessa mano del domatore (forno nuovo `tools/relic_model.py`) e girano sul poster della schermata della scelta. Nella mappa grande c'è la loro foto nuova; gli altri 12 tengono l'icona di prima. Vetrina accanto al domatore: `scenes/tests/test_relic_models.tscn` (Invio apre la scelta vera).
+- Verificato: 18 controlli della vetrina, 49 dei cimeli nella brughiera, il domatore in vetrina, partita e duello, gli shader preparati. Il domatore risfornato è identico. Un difetto trovato e corretto: la cometa, girando, toccava il bordo del riquadro.
+- Aperto: il giudizio di Davide (sembrano dello stesso mondo?), poi R2 (gli altri 12) e R3 (l'altare).
