@@ -5174,3 +5174,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aggiunto da Claude: la mano che sta per colpire si accende di rosso, perché sul fondo scuro dell'allarme non si vedeva.
 - Regole e numeri del duello non toccati.
 - Aperto: il giudizio di Davide; poi B5, la tana.
+
+## 2026-12-26: il boss in 3D, passo B5: la tana
+
+- Deciso da Davide: B4 va bene ("Attacchi ok, fai B5").
+- Fatto: nella brughiera il gigante della tana è "L'ultimo domatore". Dorme accucciato, si sveglia di scatto, cammina sulle quattro mani, corre davanti al punto da colpire e ci cala la mano, che resta piantata lì. Alle 20:00 sbuca da terra: prima le mani, poi lui. A metà barra urla e la massa si accende.
+- Fatto: la terra si spacca in lastre 3D attorno alla mano, senza disegni in pixel.
+- Aggiunto da Claude: la mano rossa sta per colpire, la mano verde è da colpire. Il colpo col cerchio si chiama "Manata".
+- Il corpo è acceso in tutta la partita, arena e duello compresi. Nel duello di prova Tab cambia elementi e attacchi.
+- Dove, quando e quanto forte colpisce non è cambiato.
+- Aperto: il giudizio di Davide e gli fps sul suo PC; poi B6, la prova generale.

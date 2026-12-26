@@ -27,8 +27,15 @@ const CAST: StringName = &"cast"
 const RUN: StringName = &"run"
 const LOOM: StringName = &"loom"
 const HIT: StringName = &"hit"
-## La mano destra incastrata a terra: ci resta finché non lo si libera (pin).
+## La mano destra incastrata a terra: ci resta finché non lo si libera (pin). Nella tana anche la sinistra.
 const STUCK: StringName = &"stuck"
+const STUCK_LEFT: StringName = &"stuckL"
+## Nella tana: dorme, si sveglia, cammina piano, si impenna e urla, esce dalla terra.
+const ASLEEP: StringName = &"asleep"
+const WAKE: StringName = &"wake"
+const WALK: StringName = &"walk"
+const ROAR: StringName = &"roar"
+const EMERGE: StringName = &"emerge"
 const FALL: StringName = &"fall"
 const DOWNED: StringName = &"downed"
 const RISE: StringName = &"rise"
@@ -88,6 +95,8 @@ var _poised: StringName = &""
 ## Quanto è accesa la mano che minaccia (0-1), e quale (L, R o B).
 var _menace: float = 0.0
 var _menacing: String = ""
+## Con che colore si accende la mano piantata (nero = per niente): nella tana dice che è da colpire.
+var open_color: Color = Color.BLACK
 ## Quanto resta accesa la massa anche se non fa niente (0-1): si sta caricando.
 var ember: float = 0.0
 ## A che velocità carica il colpo, e fino a che secondo: da lì in poi va alla sua.
@@ -111,6 +120,9 @@ class Fist:
 ## Per ogni mano grande davanti: i suoi pugni, e com'è girata quando è di piatto.
 var _fists: Dictionary[String, Array] = {"FL": [], "FR": []}
 var _flat_turns: Dictionary[String, Basis] = {}
+## Vero se la mano va proprio sul punto dato, qualunque strada faccia il gesto: nella tana, dove il corpo
+## le si mette davanti da solo.
+var exact: bool = false
 ## Vero se le sue braccia si allungano di più: l'attacco ne prende più d'uno.
 var far_reach: bool = false
 ## La presa in corso: verso chi guarda si gira la mano (nel mondo), quanto è grande e quanto è larga.
@@ -342,12 +354,29 @@ func is_pinned() -> bool:
 	return _pinned
 
 
+## Resta con la mano side ("L" o "R") incastrata a terra in quel punto.
+func hold_down(side: String, target: Vector3) -> void:
+	_poised = &""
+	_start(STUCK_LEFT if side == "L" else STUCK)
+	_target = target
+	_has_target = true
+
+
 ## Corre alla velocità data (nel mondo, al secondo; meno di zero = indietreggia).
 func run(speed: float) -> void:
+	_stride(RUN, speed / config.run_speed)
+
+
+## Lo stesso, piano: una mano alla volta.
+func walk(speed: float) -> void:
+	_stride(WALK, speed / config.walk_speed)
+
+
+func _stride(id: StringName, rate: float) -> void:
 	_poised = &""
-	if current_movement() != RUN:
-		play(RUN)
-	_player.speed_scale = speed / (config.run_speed * scale.x)
+	if current_movement() != id:
+		play(id)
+	_player.speed_scale = rate / scale.x
 
 
 ## Le braccia cedono e resta a terra, finché non si chiama rise.
@@ -516,6 +545,11 @@ func paint(what: StringName, value: Variant) -> void:
 	_paint.set_shader_parameter(what, value)
 
 
+## Il rilievo su cui sta: l'ombra ci si posa sopra.
+func teach(terrain: TerrainData) -> void:
+	TerrainData.teach(terrain, _shadow)
+
+
 ## Un numero dello shader dell'ombra.
 func shade(what: StringName, value: Variant) -> void:
 	_shadow.set_shader_parameter(what, value)
@@ -579,6 +613,11 @@ func _light_menace(delta: float) -> void:
 	var waits: bool = is_poised() and id == String(_poised)
 	var arm: String = config.strike_hand.get(StringName(id.trim_prefix(READY)), "")
 	var on: bool = arm.begins_with("F") and (waits or (_menace > 0.0 and is_striking() and not _has_landed and not _has_gripped))
+	if open_color != Color.BLACK:
+		var stuck: bool = _has_target and id in [String(STUCK), String(STUCK_LEFT)]
+		if stuck or on:
+			paint(&"menace_color", Vector3(open_color.r, open_color.g, open_color.b) if stuck else config.menace_color * config.menace_strength)
+		on = on or stuck
 	if on:
 		_menacing = arm.right(1)
 	_menace = move_toward(_menace, 1.0 if on else 0.0, delta / maxf(config.menace_seconds, 0.01))
@@ -602,6 +641,11 @@ func _reach(arm: String, weight: float) -> void:
 		_put_hand(arm, shoulder + turn * (wrist - shoulder), Basis(turn))
 		return
 	var to: Vector3 = wrist + (there - planned) * weight
+	if exact and not config.grip_at.has(current_movement()):
+		# Le nocche sul punto: il polso sta dietro, dalla parte della spalla.
+		var knuckles: Vector3 = _skeleton.get_bone_global_pose(_bones["f%s1a" % arm]).origin - wrist
+		var turned: float = Vector2(there.x - shoulder.x, there.z - shoulder.z).angle_to(Vector2(wrist.x - shoulder.x, wrist.z - shoulder.z))
+		to = wrist.lerp(there - Basis(Vector3.UP, turned) * (knuckles * Vector3(0.8, 0.0, 0.8)) + Vector3.UP * config.wrist_height, weight)
 	# La mano che cala cresce, attorno al suo centro e non al polso.
 	var holds: bool = config.grip_at.has(current_movement())
 	var grown: float = lerpf(1.0, _hold_size if holds else (config.pound_grow if String(current_movement()).begins_with(POUND) else config.strike_grow), maxf(weight, _news(AIM_BONE).x))

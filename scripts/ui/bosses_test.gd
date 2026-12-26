@@ -62,14 +62,14 @@ func _weaknesses(boss: BossData) -> int:
 	return found
 
 
-# Tab nel duello di prova: un boss alla volta, per secondo chi ha il corpo in 3D, e dopo l'ultimo si ricomincia.
+# Tab nel duello di prova: un boss alla volta, e dopo l'ultimo si ricomincia.
 func _check_tab(names: Dictionary[String, bool]) -> void:
 	get_tree().root.add_child.call_deferred((load(DUEL) as PackedScene).instantiate())
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().current_scene = get_tree().root.get_child(-1)
 	var seen: PackedStringArray = PackedStringArray()
-	for k: int in names.size() + 2:
+	for k: int in names.size() + 1:
 		# Con uno schermo si disegna solo il fotogramma della foto.
 		RenderingServer.render_loop_enabled = false
 		for n: int in FRAMES if not _shots.is_empty() else 10:
@@ -84,7 +84,7 @@ func _check_tab(names: Dictionary[String, bool]) -> void:
 			for n: int in FRAMES:
 				await get_tree().process_frame
 		var boss: BossData = get_tree().current_scene.get("_boss")
-		seen.append(boss.title())
+		seen.append(boss.display_name)
 		if not _shots.is_empty():
 			RenderingServer.force_draw()
 			get_viewport().get_texture().get_image().save_png("%s/boss_%d.png" % [_shots, k])
@@ -95,7 +95,7 @@ func _check_tab(names: Dictionary[String, bool]) -> void:
 		Input.parse_input_event(tab)
 		await get_tree().process_frame
 		await get_tree().process_frame
-	_check("Tab li fa vedere tutti e poi ricomincia", names.keys().all(func(who: String) -> bool: return seen.has(who)) and seen[1] == (load("res://data/bosses/rampasso.tres") as BossData).body.display_name and seen[0] == seen[-1], str(seen))
+	_check("Tab li fa vedere tutti e poi ricomincia", names.keys().all(func(who: String) -> bool: return seen.has(who)) and seen[0] == seen[-1], str(seen))
 
 
 func _check(what: String, ok: bool, detail: String = "") -> void:

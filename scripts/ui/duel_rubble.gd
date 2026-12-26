@@ -21,6 +21,9 @@ class Chip:
 
 ## Quanto corrono (1 = normale).
 var speed: float = 1.0
+## A che quota rimbalzano, e quanto sono più grosse e più lontane del solito.
+var ground: float = 0.0
+var grain: float = 1.0
 
 var _chips: Array[Chip] = []
 var _next: int = 0
@@ -57,12 +60,13 @@ func burst(at: Vector3, count: int, push: Vector3, color: Color, tint: Color) ->
 		var chip: Chip = _chips[_next]
 		var around: float = _dice.randf() * TAU
 		var out: Vector3 = Vector3(cos(around), 0.0, sin(around))
-		chip.at = Vector3(at.x, 0.1, at.z) + out * _dice.randf_range(0.2, 0.9)
+		chip.at = Vector3(at.x, ground + 0.1, at.z) + out * _dice.randf_range(0.2, 0.9) * grain
 		chip.way = out * _dice.randf_range(1.2, 4.2) + push * _dice.randf_range(2.0, 6.0) + Vector3.UP * _dice.randf_range(2.5, 7.5)
+		chip.way *= sqrt(grain)
 		chip.axis = Vector3(_dice.randf_range(-1.0, 1.0), _dice.randf_range(-1.0, 1.0), 0.4).normalized()
 		chip.turn = _dice.randf() * TAU
 		chip.spin = _dice.randf_range(-14.0, 14.0)
-		chip.size = _dice.randf_range(0.06, 0.19)
+		chip.size = _dice.randf_range(0.06, 0.19) * grain
 		chip.left = _dice.randf_range(0.7, 1.2)
 		multimesh.set_instance_color(_next, tint if k % 4 == 0 else color * _dice.randf_range(0.8, 1.3))
 		_next = (_next + 1) % MOST
@@ -88,8 +92,8 @@ func advance(delta: float) -> void:
 		chip.way.y -= GRAVITY * delta
 		chip.at += chip.way * delta
 		chip.turn += chip.spin * delta
-		if chip.at.y < chip.size * 0.4 and chip.way.y < 0.0:
-			chip.at.y = chip.size * 0.4
+		if chip.at.y < ground + chip.size * 0.4 and chip.way.y < 0.0:
+			chip.at.y = ground + chip.size * 0.4
 			chip.way = Vector3(chip.way.x * 0.5, -chip.way.y * BOUNCE, chip.way.z * 0.5)
 			chip.spin *= 0.5
 		var shown: float = chip.size * smoothstep(0.0, 0.25, chip.left)

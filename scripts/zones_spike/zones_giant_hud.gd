@@ -200,7 +200,7 @@ func _dodge() -> String:
 	if _blow == ZonesGiant.Blow.LINE:
 		var round: bool = not config.boss.line_move.shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE]
 		return "%s: %s!" % [config.boss.line_move.display_name, "esci dal cerchio" if round else "spostati di lato"]
-	return "%s: esci dal cerchio!" % (config.boss.lair.blow if config.boss.lair != null else "Zampata")
+	return "%s: esci dal cerchio!" % config.boss.lair_blow()
 
 
 # "Zampa piantata", "Testa piantata": la parte senza articolo.

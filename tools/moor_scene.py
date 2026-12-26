@@ -174,7 +174,9 @@ blow_chosen ZonesGiant ZonesGiantView on_blow_chosen
 blow_chosen ZonesGiant ZonesGiantHud on_blow_chosen
 enraged ZonesGiant ZonesGiantView on_enraged
 enraged ZonesGiant ZonesGiantHud on_enraged
+phase_timed ZonesGiant ZonesGiantView on_phase_timed
 phase_changed ZonesGiant ZonesGiantView on_phase_changed
+position_changed Tamer ZonesGiantView on_tamer_position_changed
 posed ZonesGiant ZonesGiantView on_posed
 paw_struck ZonesGiant ZonesGiantView on_paw_struck
 sim_speed_changed TimeSystem ZonesGiantView on_sim_speed_changed

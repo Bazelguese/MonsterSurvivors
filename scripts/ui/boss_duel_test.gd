@@ -142,18 +142,17 @@ func change_boss() -> void:
 
 
 func _pass_on() -> void:
-	var with_body: bool = _next_has_body()
 	_boss = _next_boss()
-	BossData.bodies = with_body
 
 
-# Dopo il primo viene chi ha già il corpo in 3D, coi numeri del primo; poi gli altri.
 func _next_boss() -> BossData:
-	return _boss if _next_has_body() else bosses[(bosses.find(_boss) + 1) % bosses.size()]
+	return bosses[(bosses.find(_boss) + 1) % bosses.size()]
 
 
-func _next_has_body() -> bool:
-	return not BossData.bodies and bosses.find(_boss) == 0
+# Chi ha lo stesso corpo si riconosce dagli elementi.
+func _next_text() -> String:
+	var next: BossData = _next_boss()
+	return "Cambia elementi: %s" % next.elements_text() if next.title() == _boss.title() else "Cambia boss: %s" % next.title()
 
 
 # Sotto il giro, in alto a sinistra: il tasto e chi viene dopo.
@@ -165,7 +164,7 @@ func _show_next_boss() -> void:
 	add_child(layer)
 	var next: ChoiceMini = ChoiceMini.new()
 	next.name = "NextBoss"
-	next.setup("Tab", "Cambia boss: %s" % (_next_boss().body.display_name if _next_has_body() else _next_boss().display_name))
+	next.setup("Tab", _next_text())
 	next.position = NEXT_BOSS_AT
 	next.pressed.connect(change_boss)
 	layer.add_child(next)
@@ -173,8 +172,6 @@ func _show_next_boss() -> void:
 
 func _on_exit_requested() -> void:
 	_exits += 1
-	# La partita vera resta coi boss di sempre.
-	BossData.bodies = false
 	if not _check_mode and not exit_scene.is_empty():
 		get_tree().change_scene_to_file(exit_scene)
 
@@ -382,19 +379,20 @@ func _auto_target() -> void:
 # Il giro di Tab: ognuno una volta, chi ha il corpo compreso, e poi da capo.
 func _check_next() -> void:
 	var first: BossData = _boss
-	var bodies: bool = BossData.bodies
-	BossData.bodies = false
 	_boss = bosses[0]
-	var seen: PackedStringArray = PackedStringArray()
-	for k: int in bosses.size() + 1:
-		seen.append(_boss.title())
+	var seen: Array[BossData] = []
+	var said: PackedStringArray = PackedStringArray()
+	for k: int in bosses.size():
+		if not seen.has(_boss):
+			seen.append(_boss)
+		said.append(_next_text())
 		_pass_on()
-	var once: Dictionary[String, bool] = {}
-	for title: String in seen:
-		once[title] = true
-	_check(once.size() == bosses.size() + 1 and seen[1] == bosses[0].body.display_name and _boss == bosses[0] and not BossData.bodies, "Tab: ogni boss una volta, chi ha il corpo per secondo, poi da capo (%s)" % ", ".join(seen))
+	_check(seen.size() == bosses.size() and _boss == bosses[0], "Tab: ogni boss una volta, poi da capo (%d)" % seen.size())
+	var clear: bool = true
+	for k: int in said.size():
+		clear = clear and not said.slice(k + 1).has(said[k])
+	_check(clear, "Tab: la scritta dice cosa cambia (%s)" % ", ".join(said))
 	_boss = first
-	BossData.bodies = bodies
 
 
 func _run_checks() -> void:
@@ -1349,8 +1347,12 @@ func _check_direction() -> void:
 	await get_tree().create_timer(0.2).timeout
 	var boss_sprite: MeshInstance3D = stage.get("_boss") as MeshInstance3D
 	var material: ShaderMaterial = boss_sprite.material_override as ShaderMaterial
-	_check(material != null and material.get_shader_parameter("corruption_on") == true, "regia: il boss ha lo shader della corruzione")
-	_check(material != null and material.get_shader_parameter("eye_masks") != null, "regia: il boss ha la maschera degli occhi rossi")
+	if _boss.shown_body() != null:
+		var body: DuelBossBody = stage.call("boss_figure") as DuelBossBody
+		_check(body != null and body.model().is_visible_in_tree(), "regia: il boss ha il suo corpo in 3D")
+	else:
+		_check(material != null and material.get_shader_parameter("corruption_on") == true, "regia: il boss ha lo shader della corruzione")
+		_check(material != null and material.get_shader_parameter("eye_masks") != null, "regia: il boss ha la maschera degli occhi rossi")
 	_check(not anchors.is_empty() and anchors[-1][0].x > 0.5 and anchors[-1][1].x < 0.5 and anchors[-1][0].y > 0.0 and anchors[-1][0].y < 1.0, "regia: la scena dice all'interfaccia dove sono boss (a destra) e domatore (a sinistra): %s" % [anchors[-1] if not anchors.is_empty() else []])
 	# Una mossa col suo colpo per il duello lo mostra addosso al boss; il
 	# disegno della partita non parte.

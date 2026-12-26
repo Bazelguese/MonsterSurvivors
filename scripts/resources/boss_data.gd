@@ -3,10 +3,9 @@ extends Resource
 ## Il boss del duello: una creatura di una linea, corrotta e più grande, con
 ## due elementi. Un file .tres per boss in data/bosses/.
 
-## Vero se i boss si vedono col loro corpo in 3D. Resta spento, e la partita com'era, finché non ce
-## l'hanno anche mentre attaccano e nella tana (passi B4 e B5 del progetto "boss in 3D"). Lo accende
-## il duello di prova, e ogni prova lanciata con --body.
-static var bodies: bool = OS.get_cmdline_user_args().has("--body")
+## Vero se i boss si vedono col loro corpo in 3D, dappertutto. Una prova lanciata con --sprites usa
+## ancora le creature di prima.
+static var bodies: bool = not OS.get_cmdline_user_args().has("--sprites")
 
 @export var display_name: String = ""
 ## Il suo corpo in 3D (vuoto = lo sprite della creatura).
@@ -78,4 +77,14 @@ func line_sheet() -> VfxSheet:
 
 ## Come si chiama la parte che resta piantata nella tana ("la zampa").
 func lair_part() -> String:
-	return lair.part if lair != null else "la zampa"
+	return shown_body().lair_part if shown_body() != null else lair.part if lair != null else "la zampa"
+
+
+## I suoi elementi, a parole: con lo stesso corpo per tutti sono quello che cambia da un boss all'altro.
+func elements_text() -> String:
+	return " e ".join(types.map(func(type: TypeData) -> String: return type.display_name))
+
+
+## Come si chiama nella tana il colpo col cerchio.
+func lair_blow() -> String:
+	return shown_body().lair_blow if shown_body() != null else lair.blow if lair != null else "Zampata"

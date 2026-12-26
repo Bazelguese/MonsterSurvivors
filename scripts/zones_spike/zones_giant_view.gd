@@ -55,6 +55,8 @@ var _surfaced: bool = false
 var _was_right: bool = false
 # Chi va lui sul bersaglio (null = resta dov'è e usa la zampa).
 var _moves: ZonesGiantMoves
+# Il suo corpo in 3D (null = lo sprite): allora fa tutto lui.
+var _giant_body: ZonesGiantBody
 
 
 func _ready() -> void:
@@ -63,6 +65,11 @@ func _ready() -> void:
 
 # Il corpo di chi è uscito in questa partita.
 func _dress() -> void:
+	if config.boss.shown_body() != null:
+		_giant_body = ZonesGiantBody.new()
+		add_child(_giant_body)
+		_giant_body.dress(config.boss.shown_body(), config, terrain)
+		return
 	var stage: int = config.boss.stage - 1
 	var sprite: Texture2D = config.boss.monster.sprite_at(stage)
 	_faces_right = config.boss.monster.stages[stage].sprite_faces_right if not config.boss.monster.stages.is_empty() else false
@@ -81,7 +88,7 @@ func _dress() -> void:
 func _process(delta: float) -> void:
 	_clock += delta * _sim_speed
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
-	if not visible:
+	if not visible or _giant_body != null:
 		return
 	_anger = move_toward(_anger, 1.0 if _angry else 0.0, delta * _sim_speed)
 	for paint: ShaderMaterial in _paints:
@@ -99,6 +106,19 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+	if _giant_body != null:
+		_giant_body.on_sim_speed_changed(sim_speed)
+
+
+func on_tamer_position_changed(at: Vector3) -> void:
+	if _giant_body != null:
+		_giant_body.on_tamer_position_changed(at)
+
+
+## Da ZonesGiant, subito prima di on_phase_changed.
+func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
+	if _giant_body != null:
+		_giant_body.on_phase_timed(phase, seconds)
 
 
 func on_tilt_changed(tilt: float) -> void:
@@ -120,22 +140,33 @@ func on_blow_chosen(blow: ZonesGiant.Blow, from: Vector2, to: Vector2, again: bo
 	_from = from
 	_to = to
 	_again = again
+	if _giant_body != null:
+		_giant_body.on_blow_chosen(blow, from, to)
 
 
 func on_enraged() -> void:
 	_angry = true
+	if _giant_body != null:
+		_giant_body.on_enraged()
 
 
 func on_surfaced(_center: Vector2) -> void:
 	_surfaced = true
+	if _giant_body != null:
+		_giant_body.on_surfaced()
 
 
 func on_paw_struck(_at: Vector2, _notches: int, _weak: bool) -> void:
 	_flash = 1.0
+	if _giant_body != null:
+		_giant_body.on_paw_struck()
 
 
 ## Da ZonesGiant: la posa di questo momento.
 func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) -> void:
+	if _giant_body != null:
+		_giant_body.on_posed(at)
+		return
 	var upright: Basis = CameraConfig.sprite_basis(_tilt, _turn)
 	var feet: Vector3 = TerrainData.ground(terrain, at)
 	var target: Vector3 = TerrainData.ground(terrain, paw)
@@ -232,6 +263,11 @@ func on_posed(phase: ZonesGiant.Phase, share: float, at: Vector2, paw: Vector2) 
 	_stretch(shoulder, paw_at + upright * Vector3(0.0, WRIST, 0.25), upright)
 
 
+## Il suo corpo in 3D (per le prove).
+func body() -> ZonesGiantBody:
+	return _giant_body
+
+
 ## Dov'è il petto del gigante nel mondo, e se la zampa si vede (per le prove).
 func middle() -> Vector3:
 	return _body.position + _body.basis.y * config.giant_size * 0.5
@@ -239,6 +275,8 @@ func middle() -> Vector3:
 
 ## Dov'è adesso, nel mondo, la parte che colpisce (per le prove).
 func strikes_at() -> Vector3:
+	if _giant_body != null:
+		return _giant_body.strikes_at()
 	if _moves == null:
 		return _paw.position
 	var touch: Vector2 = config.boss.lair.touch
@@ -246,7 +284,7 @@ func strikes_at() -> Vector3:
 
 
 func shows_paw() -> bool:
-	return visible and _paw.visible
+	return visible and _paw != null and _paw.visible
 
 
 # --- Disegno ----------------------------------------------------------------------------

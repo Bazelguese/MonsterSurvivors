@@ -24,7 +24,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from boss_moves import (ARMS, BIG, between, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, THICK, bones, build, finger_points, fists, held, in_head,
+from boss_moves import (ARMS, EMERGE_AT, BIG, between, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, THICK, bones, build, finger_points, fists, held, in_head,
                         make_clips, mask_point, unit)
 from model_core import Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb
 
@@ -491,6 +491,8 @@ def check_moves(m, clips, bad):
     mass, spine, cage = m.pos[points_of(m, "mass")], m.index("spine"), m.index("cage")
     for name, (poses, loop) in clips.items():
         told = []
+        if name == "emerge":
+            poses = poses[int(EMERGE_AT * FPS):]        # prima è sotto terra: non si vede
         places = np.array([m.globals_of(p)[1] for p in poses])
         turns = np.array([m.globals_of(p)[0] for p in poses])
         lows = [m.posed(p)[~soft][:, 1].min() for p in poses[::2]]

@@ -16,6 +16,8 @@ enum Phase { HIDDEN, ASLEEP, CALLED, RISING, DOZING, WAKING, CALM, WARNING, STUC
 enum Blow { STOMP, SWEEP, LINE }
 
 signal phase_changed(phase: Phase)
+## Subito prima: quanto durerà la fase, in secondi di gioco.
+signal phase_timed(phase: Phase, seconds: float)
 ## Ogni fotogramma finché c'è: dov'è, dove mira o sta la zampa, a che punto è la fase (0-1).
 signal posed(phase: Phase, share: float, at: Vector2, paw: Vector2)
 ## Sta per tirare questo colpo: la zampa va da from a to (la spazzata girandogli attorno). again:
@@ -416,6 +418,7 @@ func _begin(next: Phase, seconds: float) -> void:
 	phase = next
 	_length = maxf(seconds, 0.01)
 	_left = _length
+	phase_timed.emit(next, _length)
 	phase_changed.emit(next)
 	rush_called.emit(_paw if is_open() else Vector2.INF, config.paw_near, config.paw_rush)
 
@@ -459,7 +462,7 @@ func _burst_out() -> void:
 	_hurt_monsters(config.giant_damage * _damage)
 	area_struck.emit(_at, _at, _size, config.giant_crush, Vector2.ZERO, config.giant_lift_height, _pass)
 	strike_shown.emit(TechniqueData.Shape.CIRCLE, _at, _at, _size * 1.4, slam_type.color, TechniqueData.Vfx.SHOCKWAVE, null)
-	strike_shown.emit(TechniqueData.Shape.CIRCLE, _at, _at, _size, slam_type.color, TechniqueData.Vfx.CRACKS, null)
+	_show_cracks(_shape, _at, _at, _size)
 	sound_wanted.emit(slam_sound)
 	sound_wanted.emit(roar_sound)
 	shaken.emit(config.giant_shake.y)
@@ -627,15 +630,23 @@ func _strike() -> void:
 		_:
 			area_struck.emit(_a, _a, _size, config.giant_crush, Vector2.ZERO, config.giant_lift_height, _pass)
 	if move != null:
-		strike_shown.emit(_shape, _a, _b, _size, move.type.color, move.vfx, config.boss.line_sheet())
-		strike_shown.emit(TechniqueData.Shape.CIRCLE, _paw, _paw, config.paw_radius, slam_type.color, TechniqueData.Vfx.CRACKS, null)
+		# Un colpo dato con la mano, col corpo in 3D, lo fa il modello e basta (deciso da Davide).
+		if config.boss.shown_body() == null or not move.is_physical():
+			strike_shown.emit(_shape, _a, _b, _size, move.type.color, move.vfx, config.boss.line_sheet())
+		_show_cracks(TechniqueData.Shape.CIRCLE, _paw, _paw, config.paw_radius)
 	elif _blow == Blow.SWEEP:
 		var middle: Vector2 = (_b - _a).normalized() * (_hole + _a.distance_to(_b)) * 0.5
 		for n: int in SWEEP_CRACKS:
 			var at: Vector2 = _a + middle.rotated(deg_to_rad(_size) * ((n + 0.5) / SWEEP_CRACKS - 0.5))
-			strike_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _a.distance_to(_b) * CRACK_SHARE, slam_type.color, TechniqueData.Vfx.CRACKS, null)
+			_show_cracks(TechniqueData.Shape.CIRCLE, at, at, _a.distance_to(_b) * CRACK_SHARE)
 	else:
-		strike_shown.emit(_shape, _a, _b, _size, slam_type.color, TechniqueData.Vfx.CRACKS, null)
+		_show_cracks(_shape, _a, _b, _size)
+
+
+# Le crepe disegnate. Chi ha il corpo in 3D la terra la spacca davvero (ZonesGiantCrater).
+func _show_cracks(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if config.boss.shown_body() == null:
+		strike_shown.emit(shape, a, b, size, slam_type.color, TechniqueData.Vfx.CRACKS, null)
 
 
 # Cade: l'onda stende chi resta della sua orda.

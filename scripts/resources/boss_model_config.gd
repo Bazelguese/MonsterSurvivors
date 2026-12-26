@@ -78,6 +78,10 @@ extends Resource
 @export var point_degrees: float = 60.0
 ## La velocità del suolo a cui la corsa è fatta, a grandezza 1.
 @export var run_speed: float = 5.625
+## E quella del passo lento, nella tana.
+@export var walk_speed: float = 0.6
+## Nella tana, quanto sta sopra il punto colpito il polso della mano a terra (a grandezza 1).
+@export var wrist_height: float = 0.06
 ## Ogni quanti secondi, aspettando, fa uno scatto: da, a.
 @export var twitch_every: Vector2 = Vector2(6.0, 12.0)
 

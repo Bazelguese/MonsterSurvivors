@@ -472,7 +472,7 @@ func _check_body() -> void:
 
 # Ogni movimento, un fotogramma alla volta: le mani d'appoggio non strisciano e niente va sotto terra.
 func _check_moves() -> void:
-	const ALL: PackedStringArray = ["idle", "twitch", "point", "slamL", "slamR", "poundL", "poundR", "sweepL", "sweepR", "snapL", "snapR", "slamB", "snapB", "grabL", "grabR", "cast", "run", "loom", "hit", "fall", "downed", "rise", "split", "die", "stuck"]
+	const ALL: PackedStringArray = ["idle", "twitch", "point", "slamL", "slamR", "poundL", "poundR", "sweepL", "sweepR", "snapL", "snapR", "slamB", "snapB", "grabL", "grabR", "cast", "run", "loom", "hit", "fall", "downed", "rise", "split", "die", "stuck", "stuckL", "asleep", "wake", "walk", "roar", "emerge"]
 	const STILL: PackedStringArray = ["idle", "twitch", "point", "cast", "hit", "split"]
 	var here: PackedStringArray = _boss.movements()
 	for id: String in ALL:
@@ -488,7 +488,9 @@ func _check_moves() -> void:
 			_boss.advance(1.0 / 30.0)
 			var hands: PackedVector3Array = _hands()
 			for h: int in hands.size():
-				low = minf(low, hands[h].y / _boss.config.size)
+				# Uscendo da terra, prima del momento forte sono ancora sotto.
+				if id != BossModel.EMERGE or k / 30.0 > _boss.config.strike_at[BossModel.EMERGE]:
+					low = minf(low, hands[h].y / _boss.config.size)
 				slid = maxf(slid, hands[h].distance_to(rest[h]) / _boss.config.size)
 		_check("%s: nessuna mano va sotto terra" % id, low > 0.03, "%.2f" % low)
 		if id in STILL:

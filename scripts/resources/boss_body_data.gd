@@ -45,6 +45,40 @@ extends Resource
 ## Quanto resta accesa la massa mentre si carica (0-1).
 @export_range(0.0, 1.0, 0.05) var charged_glow: float = 0.7
 
+@export_group("Nella tana")
+## La parte che resta piantata, con l'articolo (al femminile, come le frasi), e come si chiama il
+## colpo col cerchio.
+@export var lair_part: String = "la mano"
+@export var lair_blow: String = "Manata"
+## Il colpo della sua linea: con che gesto lo fa.
+@export var lair_line_gesture: BossAttackData.Gesture = BossAttackData.Gesture.POUND
+## A che distanza dal punto colpito gli sta comodo il corpo (unità, da - a) e di quanti gradi il punto
+## sta dalla parte della mano.
+@export var lair_stand: Vector2 = Vector2(7.6, 10.2)
+@export var lair_side_degrees: float = 9.0
+## Per arrivarci: a che velocità corre al massimo, e che parte dell'avviso può usare.
+@export var lair_run: float = 24.0
+@export_range(0.1, 0.9, 0.05) var lair_run_share: float = 0.4
+## Da che velocità in su corre invece di camminare, e quanti gradi gira al secondo.
+@export var lair_run_from: float = 6.0
+@export var lair_turn: float = 150.0
+## Quanto prima del colpo la mano comincia a calare: prima resta alzata, accesa.
+@export var lair_swing_seconds: float = 0.85
+## La spazzata: quanto dura da quando la mano tocca terra a quando si ferma, e di quanto si gira il corpo.
+@export var lair_sweep_seconds: float = 0.1667
+@export var lair_sweep_degrees: float = 55.0
+## Quanto resta accesa la massa dopo che si è arrabbiato (0-1).
+@export_range(0.0, 1.0, 0.05) var lair_rage_glow: float = 0.55
+## La mano che colpisce cresce tanto, e quando è piantata prende questo colore: è da colpire.
+@export var lair_hand_grow: float = 2.1
+@export var lair_open_color: Color = Color(0.1, 0.3, 0.13)
+## La terra che si spacca: schegge, lastre attorno alla mano (quante, a che distanza e quanto alte in
+## unità), di che colore.
+@export var lair_rubble_count: int = 26
+@export var lair_slabs: int = 13
+@export var lair_crater: Vector2 = Vector2(2.9, 1.3)
+@export var lair_ground_color: Color = Color(0.17, 0.155, 0.135)
+
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
 @export var end_seconds: float = 5.9
