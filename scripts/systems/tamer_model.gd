@@ -248,6 +248,11 @@ func _build_light() -> void:
 	set_feet_light(config.feet_light, config.feet_light_radius, config.feet_light_softness)
 
 
+## La luce a terra (per le prove, che la tolgono quando contano i pixel del corpo).
+func feet_light() -> MeshInstance3D:
+	return _light_mesh
+
+
 func set_feet_light(color: Color, radius: float, softness: float) -> void:
 	_light_mesh.visible = radius > 0.0
 	var quad := PlaneMesh.new()
