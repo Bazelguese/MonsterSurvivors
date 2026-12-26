@@ -603,3 +603,265 @@ Le schede 10-16 le ha scritte Claude tutte insieme su richiesta di Davide, e Dav
 - **Due icone sui nemici** (il presagio della falena e il seme del leone) e le icone dell'enigma: da disegnare.
 - **Il lombrico** usa la regola "la parte cambia elemento evolvendo": il corpo è di Terra, poi di Fulmine allo stadio 3.
 - **La tabella delle parti** in `MOSSE.md` (Catalogo del corpo) è aggiornata con le linee del secondo giro (2026-12-04).
+
+---
+
+# Il terzo giro: il secondo elemento arriva evolvendo
+
+Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 17-24: **nascono con un elemento e prendono il secondo evolvendo** (il primo resta quello dell'attacco base). Quando arriva il secondo elemento si apre anche il suo catalogo (`DESIGN.md`, I mostri): nelle liste qui sotto le mosse del secondo elemento hanno accanto lo stadio da cui si possono imparare. Schede scritte da Claude il 2026-12-26 come bozza, a gruppi, su richiesta di Davide (prima il terzo giro, poi il quarto, poi il quinto): **da approvare**.
+
+| Elementi | Linea | Nomi (stadi 1, 2, 3) | Zona | Ruolo |
+| --- | --- | --- | --- | --- |
+| Fuoco → Terra (stadio 3) | Agnello-pomice | Batuffoco, Falovello, Pomicorno | Attorno | Il montone di guardia |
+| Terra → Metallo (stadio 2) | Scorpione-calamita | Sassorpio, Magnetorpio, Scavatorpio | Campo | La zavorra |
+| Metallo → Corruzione (stadio 3) | Pipistrello dalle dita di metallo | Pipiferro, Aquilaccio, Facciala | Campo | Il ghermitore |
+| Corruzione → Acqua (stadio 2) | Axolotl | Rosetto, Branchiolo, Eternotl | Attorno | Il bambino che non cresce |
+| Acqua → Natura (stadio 2) | Cavalluccio marino | Galoppino, Frondimare, Algiardino | Perimetro | La sentinella dai due occhi |
+| Natura → Fulmine (stadio 2) | Cervo | Muschietto, Cervolto, Ramofolgore | Perimetro | Il re del bosco |
+| Fulmine → Aria (stadio 2) | Scoiattolo volante | Scossetto, Planello, Cumulone | Campo | Il batuffolo carico |
+| Aria → Fuoco (stadio 3) | Clamidosauro | Collarino, Sventolo, Solecorsa | Perimetro | Lo spauracchio del bordo |
+
+## 17. Fuoco → Terra — Agnello-pomice (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 17 (stadio 1 agnello tondo con la lana di fiamme; stadio 2 pecora col vello a falò, corna a ricciolo color crema, muso e zampe neri; stadio 3 montone fiero, vello di pomice ocra-grigia con crepe arancio, corna e zoccoli di fuoco). Il racconto: un batuffolo che scalda, un falò che cammina, il fuoco che si è fatto pietra ma brucia ancora sotto.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Batuffoco** (stadio 1, da "batuffolo" + "fuoco"), **Falovello** (stadio 2, da "falò" + "vello"), **Pomicorno** (stadio 3, da "pomice" + "corno"). Da ricercare uno per uno |
+| Elementi | **Fuoco** (primo: l'attacco base); **Terra** dallo stadio 3, quando la lana diventa pomice |
+| Ruolo e zona | **Attorno. Il montone di guardia:** si mette fra il domatore e il nemico più vicino e lo respinge a cornate; la lana scotta chi gli arriva addosso |
+| Movimento | **Stadio 1:** trotterella attorno al domatore, incerto, a saltelli. **Stadio 2:** si pianta fra il domatore e il nemico più vicino. **Stadio 3:** come lo stadio 2, ma la cornata parte da più lontano |
+| Attacco base | **Cornata:** una carica corta contro il nemico più vicino al domatore, poi torna al suo posto. Fuoco, danno medio, poca portata |
+| Meccanica | **Il vello:** la lana ricresce col tempo, come quella di una pecora vera (si vede: il vello si gonfia), più in fretta quando ci sono nemici vicino al domatore. **Più vello, più grande e forte la Cornata.** Le firme lo **tosano**: lo spendono tutto e la lana riparte da zero. La scelta del giocatore: un montone gonfio che respinge forte, o un vello speso subito per un colpo grande |
+| Stato | Ogni tecnica lascia lo stato del suo elemento: la **bruciatura che cresce** (Fuoco) o, dallo stadio 3, lo **sbilanciato** (Terra) |
+| Firma 1 (stadio 1) | **Fleece Burst** (*Lana che scoppia*; Fuoco, dalla lana di fiamme): senza mira; il vello esplode in fiocchi di fuoco tutt'attorno a lui. Danno ad area e **bruciatura**; più vello, più grande l'area. **Spende tutto il vello** |
+| Firma 2 (stadio 3) | **Pumice Ram** (*Ariete di pomice*; Terra, dal vello di pomice e dalle corna): si mira una linea; carica a testa bassa lungo la linea e travolge chi incontra: danno e **sbilanciato**. Dove si ferma, il vello perde schegge di pomice che restano a terra per qualche secondo e sbilanciano chi ci passa. Più vello, più lunga la carica; **non spende il vello**. Diversa da Rolling Stone (un masso che rotola da solo): qui corre lui, e torna al domatore |
+| Parti del corpo | **Corpo e guscio** (tutti gli stadi; **Fuoco** agli stadi 1 e 2, il vello di fiamme; **Terra** allo stadio 3, il vello di pomice: la parte cambia elemento evolvendo, come il lombrico). Le **corna** (dallo stadio 2) non sono una parte del catalogo: per ora contano come corpo (cariche e cornate); vedi "cosa resta aperto". Gli zoccoli non sono artigli |
+| Mosse che può imparare | Ha Fleece Burst dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Pumice Ram ne prende uno. Sta vicino al domatore: mosse corte, che respingono. **Gruppo d'inizio** (se ne scelgono 2): **Hot Breath** (cono corto, Fuoco), **Flare** (colpo su un punto, Fuoco), **Fan the Flames** (cono, Fuoco), **Bodyguard** (corpo, Fuoco: fa da scudo al domatore). **A livello:** 3 **Hot Hop** (salta, colpisce e torna) · 6 **Lava Flow** (linea che resta: un muro di fuoco davanti al domatore) · 9 **Wildfire** (area che resta, Fuoco) · 12 **Tremor** (onda attorno a sé, Terra; dallo stadio 3). **Da obiettivo:** tosare il vello pieno 10 volte → **Powder Keg** · dallo stadio 3, sbilanciare 100 nemici → **Standing Stones** (l'anello di pietre attorno al domatore). **Fuori:** Flame Lance e Boulder Toss (colpi lontani: lui sta vicino), Blaze Trail (uno scatto lungo che lo porterebbe via dal domatore), Battering Ram (la carica è già la sua firma, Pumice Ram), Crystal Shower e Sinkhole (aree lontane) |
+| Passiva stadio 1 | **Lana folta:** il vello ricresce il doppio più in fretta quando un nemico è a contatto col domatore |
+| Passiva stadio 1 | **Lana che scotta** (schema "danno a chi sta vicino o tocca"): i nemici che lo toccano prendono la bruciatura |
+| Passiva stadio 2 | **Falò:** col vello pieno, la Cornata lascia la bruciatura (le passive possono dare stati) |
+| Passiva stadio 2 | **Tosatura leggera:** dopo Fleece Burst il vello riparte da un terzo invece che da zero |
+| Passiva stadio 3 | **Brace sotto la pietra:** i nemici sbilanciati vicino a lui prendono anche la bruciatura: il fuoco brucia ancora sotto la pomice |
+| Passiva stadio 3 | **Corna di fuoco** (schema "ogni N colpi, uno più forte"): ogni quinta Cornata lascia lo sbilanciato |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** (le cornate) e **Area** (Fleece Burst) |
+| Evoluzione | **Stadio 2** (il batuffolo diventa un falò): tosare il vello pieno 5 volte, oppure comunque al livello 6 (riserva). **Stadio 3** (il fuoco si raffredda in pietra): dopo il livello 10, passare 40 secondi senza usare mosse di Fuoco, oppure comunque al livello 12 (riserva). È una **scelta del giocatore**: per farlo diventare pietra deve farlo raffreddare |
+
+## 18. Terra → Metallo — Scorpione-calamita (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 18 (stadio 1 scorpione di pietra col masso sul dorso; stadio 2 coperto di cubi d'acciaio incastrati nella roccia color rame, coda che finisce in un grappolo di cubi; stadio 3 megamacchina dal corpo enorme e squadrato, chele lunghe di cubi e roccia, palla chiodata gigante in fondo alla coda). Il racconto: un sasso con le chele, comincia ad attirare il metallo, si è tirato addosso tutta la miniera.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Sassorpio** (stadio 1, da "sasso" + "scorpione"), **Magnetorpio** (stadio 2, da "magnete"), **Scavatorpio** (stadio 3, da "escavatore", la macchina delle miniere). Da ricercare uno per uno |
+| Elementi | **Terra** (primo: l'attacco base); **Metallo** dallo stadio 2, quando comincia ad attirare i cubi |
+| Ruolo e zona | **Campo. La zavorra:** avanza piano nell'orda e si carica addosso i pezzi dei nemici che cadono; più è carico, più è lento e più picchia forte |
+| Movimento | **Stadio 1:** cammina piano verso il gruppo di nemici più vicino. **Stadio 2:** più lento quando è carico. **Stadio 3:** avanza dritto come una macchina, schiacciando quello che ha davanti; la zavorra lo rallenta meno (vedi le passive) |
+| Attacco base | **Pungiglione di pietra:** la coda colpisce un punto davanti a lui, sul nemico più vicino. Terra, danno medio, portata corta |
+| Meccanica | **La zavorra:** ogni nemico eliminato vicino a lui lascia un frammento (sasso, poi cubo di metallo) che gli vola addosso e resta attaccato, fino a un massimo (per esempio 3, 8, 15 stadio per stadio). **Più zavorra, più danno e più lento.** Le firme la lanciano o la usano. La scelta del giocatore: uno scorpione pesante e forte, o leggero e veloce dopo averla spesa |
+| Stato | Lo **sbilanciato** (Terra) o, dallo stadio 2, l'**armatura rotta** (Metallo) |
+| Firma 1 (stadio 1) | **Ballast Drop** (*Getto di zavorra*; Terra, dal masso sul dorso): si mira un punto vicino; scuote via tutta la zavorra, che piomba su quel punto: colpo ad area e **sbilanciato**. Più zavorra, più grande e forte. **Spende tutta la zavorra** |
+| Firma 2 (stadio 2) | **Lodestone** (*Calamita*; Metallo, dai cubi d'acciaio): per qualche secondo i cubi si magnetizzano e **tirano verso di lui** i nemici attorno, rompendo loro l'armatura (**armatura rotta**). Più zavorra, più largo il richiamo; **non la spende**. Diverso da Undertow (Acqua: un risucchio d'un colpo): dura qualche secondo e i nemici arrivano piano |
+| Parti del corpo | **Artigli e zampe** (le chele; **Terra** allo stadio 1, **Metallo** dallo stadio 2, coperte di cubi). **Coda** (**Terra** allo stadio 1, **Metallo** dallo stadio 2: il grappolo di cubi, poi la palla chiodata). **Corpo e guscio** (**Terra** agli stadi 1 e 2, la roccia; **Metallo** allo stadio 3, le lastre rivettate). Le parti cambiano elemento evolvendo, come il lombrico |
+| Mosse che può imparare | Ha Ballast Drop dallo stadio 1 e Lodestone dallo stadio 2: tutti e due i posti delle firme sono presi presto, le altre due mosse sono quelle d'inizio. Sta nell'orda: mosse corte, pesanti. **Gruppo d'inizio** (se ne scelgono 2): **Boulder Toss** (colpo su un punto, Terra), **Tremor** (onda attorno a sé, Terra), **Rend** (artigli, Terra), **Whiplash** (coda, Terra). **A livello:** 3 **Rolling Stone** (linea, Terra) · 6 **Railshot** (linea lunga, Metallo; dallo stadio 2) · 9 **Tail Sweep** (coda) · 12 **Hedgehog** (barriera attorno a lui, Metallo). **Da obiettivo:** riempire la zavorra 10 volte → **Upheaval** · rompere l'armatura a 150 nemici → **Coup de Grâce** · tirare 300 nemici con Lodestone → **Caltrops**. **Fuori:** Rampart, Standing Stones, Ironclad e Parry (proteggono il domatore: lui sta nell'orda), Bayonet Charge (uno scatto: è lento), Crystal Shower (pioggia lontana) |
+| Passiva stadio 1 | **Calamita naturale:** raccoglie anche i frammenti dei nemici eliminati dal resto della squadra, purché vicini |
+| Passiva stadio 1 | **Peso massimo:** con la zavorra piena, il Pungiglione di pietra lascia lo sbilanciato |
+| Passiva stadio 2 | **Ferro chiama ferro** (schema "più danno ai nemici in uno stato"): fa più danno ai nemici con l'armatura rotta |
+| Passiva stadio 2 | **Schegge:** quando spende la zavorra, i cubi rimbalzano e colpiscono tre nemici vicini |
+| Passiva stadio 3 | **Palla chiodata** (schema "ogni N colpi, uno più forte"): ogni quinto Pungiglione la palla in fondo alla coda colpisce ad area |
+| Passiva stadio 3 | **Megamacchina:** la zavorra non lo rallenta più |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
+| Evoluzione | **Stadio 2** (comincia ad attirare il metallo): raccogliere 100 frammenti, oppure comunque al livello 6 (riserva). **Stadio 3** (si tira addosso la miniera): rompere l'armatura a 150 nemici con Lodestone, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+## 19. Metallo → Corruzione — Pipistrello dalle dita di metallo (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 19 (stadio 1 pipistrellino appollaiato, ali chiuse con le dita d'acciaio; stadio 2 in volo ad ali aperte, dita d'acciaio che tendono la pelle; stadio 3 ali enormi a brandelli, rosa acceso: ad ali aperte è una faccia, le ali sono gli occhi e le gambe aperte una bocca con due zanne d'acciaio). L'ala del pipistrello è una mano. Il racconto: un cucciolo con le dita di ferro, un aquilone d'acciaio, una faccia mostruosa.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Pipiferro** (stadio 1, da "pipistrello" + "ferro"), **Aquilaccio** (stadio 2, da "aquilone" + "acciaio"), **Facciala** (stadio 3, da "faccia" + "ala"). Da ricercare uno per uno |
+| Elementi | **Metallo** (primo: l'attacco base); **Corruzione** dallo stadio 3, quando le ali diventano la faccia |
+| Ruolo e zona | **Campo. Il ghermitore:** vola sopra il campo, afferra i nemici con gli artigli d'acciaio e li porta via dal domatore |
+| Movimento | **Stadio 1:** svolazza basso a scatti corti, da un appiglio all'altro. **Stadio 2:** plana in cerchi larghi sopra il campo. **Stadio 3:** plana ad ali spalancate, cerchi ancora più larghi |
+| Attacco base | **Graffio d'acciaio:** una picchiata sul nemico più vicino, che graffia con le dita d'acciaio e risale. Metallo, poco danno |
+| Meccanica | **La preda:** ogni tanto afferra un nemico normale (mai élite né boss) vicino al domatore e lo tiene negli artigli; finché lo tiene vola più piano, e dopo qualche secondo lo lascia cadere da solo lontano, verso il bordo. Quante prede può tenere lo dice il disegno: 1, poi 2, poi 3. Le firme decidono cosa farne. La scelta del giocatore: lasciarlo portare via i nemici dal domatore, o usarli come proiettili |
+| Stato | L'**armatura rotta** (Metallo) o, dallo stadio 3, il **corrotto** (Corruzione) |
+| Firma 1 (stadio 1) | **Talon Drop** (*Caduta dagli artigli*; Metallo, dalle dita d'acciaio): si mira un punto; lascia cadere lì da in alto **tutte le prede**: colpo ad area e **armatura rotta** a chi sta attorno. Più prede, più forte. Senza prede è solo una picchiata sul punto |
+| Firma 2 (stadio 3) | **Grim Visage** (*Faccia truce*; Corruzione, dalle ali che fanno la faccia): apre le ali e mostra la faccia: i nemici in un cono grande davanti a lui sono **terrorizzati** e **corrotti**. Le prede che tiene finiscono nella "bocca" delle zampe: danno enorme. Diversa da Third Eye del tasso (terrorizza e basta): corrompe, e divora le prede |
+| Parti del corpo | **Ali** (tutti gli stadi; **Metallo** agli stadi 1 e 2, le dita d'acciaio; **Corruzione** allo stadio 3, le ali rosa della faccia). **Artigli e zampe** (tutti gli stadi; **Metallo**, gli artigli d'acciaio, anche allo stadio 3 quando fanno le zanne). Niente morso: la "bocca" sono le zampe |
+| Mosse che può imparare | Ha Talon Drop dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Grim Visage ne prende uno. Vola sopra il campo: mosse dall'alto e in picchiata. **Gruppo d'inizio** (se ne scelgono 2): **Railshot** (linea lunga, Metallo), **Can Opener** (Metallo: prepara l'armatura rotta), **Wing Buffet** (ali, Metallo), **Flurry** (artigli, Metallo). **A livello:** 3 **Caltrops** (trappola, Metallo: li semina dall'alto) · 6 **Tripwire** (trappola, Metallo) · 9 **Coup de Grâce** (colpo singolo forte, Metallo) · 12 **Miasma** (cono, Corruzione; dallo stadio 3). **Da obiettivo:** portare via 150 nemici → **Bayonet Charge** (la picchiata in linea) · far cadere 3 prede insieme 15 volte → **Rend** · dallo stadio 3, terrorizzare 100 nemici → **Shadow Brood** (lo sciame). **Fuori:** Hedgehog, Ironclad, Parry e Bodyguard (lo terrebbero fermo o col domatore), Feather Dart (ali di pelle, non di piume), Blight e False Idol (lo terrebbero su un punto), Evil Eye ed Eye Beam (gli occhi della faccia sono ali, non occhi) |
+| Passiva stadio 1 | **Presa salda:** tiene le prede il doppio del tempo prima di lasciarle cadere |
+| Passiva stadio 1 | **Strappo:** quando afferra un nemico gli rompe l'armatura |
+| Passiva stadio 2 | **Aquilone:** planando con le prede non rallenta |
+| Passiva stadio 2 | **Volo radente** (schema "ogni X secondi un effetto attorno a sé"): ogni X secondi un battito d'ali spinge via i nemici sotto di lui |
+| Passiva stadio 3 | **Brandelli:** dopo Grim Visage, le prede lasciate cadere corrompono i nemici dove atterrano |
+| Passiva stadio 3 | **Bocca affamata** (schema "più danno ai nemici in uno stato"): fa più danno ai nemici terrorizzati |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 3 · Ricarica 3 · Area 2 · Portata 3 · Velocità di movimento 5 |
+| Profilo di crescita | Cresce soprattutto in **Velocità di movimento** e **Potenza** |
+| Evoluzione | **Stadio 2** (spicca il volo): portare via 50 nemici, oppure comunque al livello 6 (riserva). **Stadio 3** (le ali diventano una faccia): far cadere 3 prede insieme con Talon Drop 10 volte, oppure comunque al livello 12 (riserva). **Evolve da solo**. Le grandezze degli stadi sono diverse dalle altre linee (`LINEE_EVOLUTIVE.md`, sezione 19: 0,8, 2,1 e 2,5 nel gioco) |
+
+## 20. Corruzione → Acqua — Axolotl (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 20 (stadio 1 axolotl rosa acceso con sei zampe e un sorriso largo; stadio 2 più lungo, branchie di rivoli d'acqua blu; stadio 3 otto zampe, corona di branchie d'acqua, coda d'acqua). L'axolotl vero non fa la metamorfosi e **rigenera le zampe**. Il racconto: carino ma qualcosa non torna, ricorda l'acqua, il bambino che non è mai cresciuto e non ne ha bisogno.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Rosetto** (stadio 1, da "rosa"), **Branchiolo** (stadio 2, da "branchie"), **Eternotl** (stadio 3, da "eterno" + "axolotl": il bambino che non cresce mai). Da ricercare uno per uno |
+| Elementi | **Corruzione** (primo: l'attacco base); **Acqua** dallo stadio 2, con le branchie d'acqua |
+| Ruolo e zona | **Attorno. Il bambino che non cresce:** sta col domatore, lo difende con le sue parti di scorta e, dallo stadio 2, lo cura. La rigenerazione è l'Acqua del design: "ricordando la forma che aveva" |
+| Movimento | **Stadio 1:** zampetta basso attorno al domatore. **Stadio 2:** striscia ondeggiando. **Stadio 3:** come lo stadio 2, più lento sotto la corona di branchie |
+| Attacco base | **Risucchio:** aspira verso di sé il nemico più vicino, di poco, e lo morde. Corruzione, danno medio, portata corta. Come ogni mostro di Corruzione non torna su un nemico già corrotto se ne ha altri |
+| Meccanica | **Le zampe di scorta:** ha zampe in più (si contano sullo sprite: 2 allo stadio 1 e 2, 4 allo stadio 3). Le firme le staccano; **ricrescono da sole**, piano, come all'axolotl vero. La scelta del giocatore: staccarle ora, o tenerle per curare di più dopo |
+| Stato | Il **corrotto** (Corruzione) o, dallo stadio 2, il **rallentato** (Acqua) |
+| Firma 1 (stadio 1) | **Spare Limb** (*Zampa di scorta*; Corruzione, dalle zampe in più): **stacca una zampa**, che diventa una piccola creatura rosa deforme: corre verso i nemici vicini al domatore, li morde e li **corrompe** per qualche secondo, poi si scioglie. Usa la propria deformità invece di subirla |
+| Firma 2 (stadio 2) | **Gill Tide** (*Marea delle branchie*; Acqua, dalle branchie d'acqua): le branchie si aprono e un'onda passa sotto il domatore: lo **cura di più per ogni zampa che manca** all'axolotl, e **tutte le zampe ricrescono subito**; i nemici attorno al domatore sono **rallentati**. Insieme a Spare Limb: staccare prima, curare di più dopo |
+| Parti del corpo | **Morso** (tutti gli stadi; **Corruzione**: la bocca larga dal sorriso). **Artigli e zampe** (tutti gli stadi; **Corruzione**: le zampette rosa). **Coda** (**Corruzione** agli stadi 1 e 2; **Acqua** allo stadio 3, la coda d'acqua). **Tentacoli e appendici** (dallo stadio 2; **Acqua**: le branchie) |
+| Mosse che può imparare | Ha Spare Limb dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 2 Gill Tide ne prende uno. Sta col domatore: mosse vicine e di protezione. **Gruppo d'inizio** (se ne scelgono 2): **Miasma** (cono, Corruzione), **Contagion** (catena, Corruzione), **Chomp** (morso, Corruzione), **Tail Sweep** (coda, Corruzione). **A livello:** 3 **Blight** (area che resta, Corruzione) · 6 **Ripple** (onda attorno a sé, Acqua; dallo stadio 2) · 9 **Bubble Guard** (protezione, Acqua) · 12 **Grapple** (branchie, Acqua: tira un nemico vicino a sé). **Da obiettivo:** staccare 50 zampe → **Shadow Brood** · curare il domatore per un totale grande con Gill Tide → **Ebb Tide** · corrompere 150 nemici → **Wither**. **Fuori:** Rogue Wave e Water Jet (spingono o colpiscono lontano), Downpour (pioggia lontana), False Idol (attira altrove), Bloodlust e Borrowed Time (per tenerlo sul curare e corrompere) |
+| Passiva stadio 1 | **Ricrescita:** le zampe ricrescono il doppio più in fretta |
+| Passiva stadio 1 | **Sorriso storto** (schema "più danno ai nemici in uno stato"): il Risucchio fa più danno ai nemici corrotti |
+| Passiva stadio 2 | **Branchie d'acqua:** ogni mossa d'Acqua che usa fa ricrescere una zampa |
+| Passiva stadio 2 | **Pelle che ricorda** (schema "lo stato o il segno dura di più"): il rallentato che lascia dura di più |
+| Passiva stadio 3 | **Otto zampe:** con tutte le zampe, le creature di Spare Limb durano il doppio |
+| Passiva stadio 3 | **Eterno bambino:** quando il domatore scende sotto metà vita, tutte le zampe ricrescono subito (al massimo una volta ogni X secondi) |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 3 · Ricarica 4 · Area 3 · Portata 2 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Ricarica** (le firme) e **Potenza** |
+| Evoluzione | **Stadio 2** (ricorda l'acqua): staccare 20 zampe, oppure comunque al livello 6 (riserva). **Stadio 3** (il bambino che non cresce): l'axolotl vero non fa la metamorfosi, quindi **decide il giocatore**: dopo aver curato il domatore con Gill Tide 10 volte, l'evoluzione la fa partire lui quando vuole; riserva al livello 14 |
+
+## 21. Acqua → Natura — Cavalluccio marino (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 21 (stadio 1 cavalluccio blu piccolo, coda arricciata; stadio 2 coperto di fronde verdi; stadio 3 un'alga in fiore a forma di cavalluccio, fiorellini azzurri e bianchi, musetto e occhi blu). Il racconto: un cavalluccio curioso, si traveste da alga, è diventato il giardino in cui si nascondeva. Un fatto vero in più: i cavallucci muovono **gli occhi uno indipendente dall'altro**.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Galoppino** (stadio 1, il cavallino che galoppa in acqua), **Frondimare** (stadio 2, da "fronde" + "mare"), **Algiardino** (stadio 3, da "alga" + "giardino"). Da ricercare uno per uno |
+| Elementi | **Acqua** (primo: l'attacco base); **Natura** dallo stadio 2, con le fronde |
+| Ruolo e zona | **Perimetro. La sentinella dai due occhi:** ancorato con la coda sul bordo, guarda due lati insieme e colpisce due bersagli alla volta |
+| Movimento | **Stadio 1:** ondeggia sul posto, ancorato con la coda; ogni tanto si sposta piano lungo il bordo. **Stadio 2:** come lo stadio 1, più lento. **Stadio 3:** resta piantato come un'alga; si ripianta ogni tanto dove l'orda entra |
+| Attacco base | **Due schizzi:** spara due schizzi d'acqua dal muso a due nemici **diversi**, uno per occhio. Acqua, poco danno, portata lunga |
+| Meccanica | **I due occhi:** ogni occhio sceglie il suo bersaglio. Le firme mirano **due punti**: il primo dove punta il cursore, il secondo lo sceglie l'altro occhio da solo (l'élite più vicino, altrimenti il nemico più vicino al domatore). La scelta del giocatore: dove mandare un occhio, sapendo dove andrà l'altro |
+| Stato | Il **rallentato** (Acqua) o, dallo stadio 2, l'**indebolito** (Natura) |
+| Firma 1 (stadio 1) | **Snout Shot** (*Getto dal muso*; Acqua, dal muso a tubo): mira a linea; un getto rapido trapassa la fila verso il cursore e **rallenta**; intanto un secondo getto parte da solo verso il bersaglio dell'altro occhio |
+| Firma 2 (stadio 2) | **Drifting Garden** (*Giardino alla deriva*; Natura, dalle fronde): si mira un punto; semina un ciuffo d'alghe lì e un altro dove guarda l'altro occhio: due aree che restano qualche secondo e **indeboliscono** chi ci passa. Diverse da Fairy Ring (un cerchio solo, lungo): due, più corte, lontane fra loro |
+| Parti del corpo | **Occhi** (tutti gli stadi; **Acqua**: gli occhi blu, anche allo stadio 3). **Coda** (**Acqua** allo stadio 1; **Natura** dallo stadio 2, coperta di fronde). **Tentacoli e appendici** (dallo stadio 2; **Natura**: le fronde che fluttuano). Niente morso: il muso è un tubo |
+| Mosse che può imparare | Ha Snout Shot dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 2 Drifting Garden ne prende uno. Sta sul bordo: mosse che arrivano lontano. **Gruppo d'inizio** (se ne scelgono 2): **Water Jet** (linea lunga, Acqua), **Sea Spray** (cono, Acqua), **Evil Eye** (occhi, Acqua), **Downpour** (pioggia, Acqua). **A livello:** 3 **Eye Beam** (occhi, Acqua) · 6 **Spore Burst** (cono, Natura; dallo stadio 2) · 9 **Tangle** (fronde, Natura; dallo stadio 2) · 12 **Fairy Ring** (area che resta, Natura). **Da obiettivo:** colpire due nemici diversi con i Due schizzi 300 volte → **Rogue Wave** · indebolire 150 nemici → **Sproutlings**. **Fuori:** Bubble Guard, Hot Spring ed Ebb Tide (proteggono il domatore: lui è lontano), Undertow e Ripple (attorno a sé: sul bordo servono poco), Honeypot e Flytrap (lo terrebbero su un punto vicino) |
+| Passiva stadio 1 | **Occhio vigile:** se c'è un élite in campo, uno dei Due schizzi va sempre su di lui |
+| Passiva stadio 1 | **Coda a ricciolo:** quando sta fermo da più di qualche secondo si aggrappa col ricciolo della coda e i Due schizzi partono più spesso |
+| Passiva stadio 2 | **Alghe lunghe** (schema "lo stato o il segno dura di più"): l'indebolito che lascia dura di più |
+| Passiva stadio 2 | **Impigliato:** un nemico indebolito preso da tutti e due gli schizzi insieme resta fermo un attimo (stordito) |
+| Passiva stadio 3 | **Nidiata** (schema "ogni X secondi un effetto attorno a sé"): ogni X secondi nascono tre cavallucci minuscoli che sparano uno schizzo ciascuno e spariscono (il cavalluccio maschio vero partorisce i piccoli) |
+| Passiva stadio 3 | **Giardino vivo:** le aree di Drifting Garden si spostano piano verso i nemici più vicini |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Portata** |
+| Evoluzione | **Stadio 2** (si traveste da alga): colpire due nemici diversi con i Due schizzi 200 volte, oppure comunque al livello 6 (riserva). **Stadio 3** (diventa il giardino): indebolire 150 nemici, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+## 22. Natura → Fulmine — Cervo (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 22 (stadio 1 cerbiatto verde muschio con due bottoni di corna coperti di muschio; stadio 2 cervo giovane con le corna a saetta gialle e segni gialli sul petto; stadio 3 cervo grande, corna di fulmini ramificati col muschio che pende). Le corna del cervo vero crescono coperte di velluto e ogni anno cadono e ricrescono. Il racconto: un cucciolo nel sottobosco, le corna crescono, il velluto cade e si vede cosa c'era sotto.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Muschietto** (stadio 1, da "muschio"), **Cervolto** (stadio 2, da "cervo" + "volt"), **Ramofolgore** (stadio 3, da "ramo" + "folgore": le corna ramificate). Da ricercare uno per uno |
+| Elementi | **Natura** (primo: l'attacco base); **Fulmine** dallo stadio 2, con le corna a saetta |
+| Ruolo e zona | **Perimetro. Il re del bosco:** sta sul bordo, fiero; le sue corna crescono e scaricano fulmini che saltano da un nemico all'altro |
+| Movimento | **Stadio 1:** cammina incerto lungo il bordo e si ferma spesso. **Stadio 2:** trotta veloce lungo il bordo verso il lato con più nemici. **Stadio 3:** si ferma dove l'orda entra e resta fermo, fiero, finché le corna non cadono |
+| Attacco base | **Spore:** lancia un ciuffo di spore di muschio sul nemico più vicino, a distanza. Natura, poco danno |
+| Meccanica | **Le corna che ricrescono:** le corna crescono col tempo e mettono punte (si vede sullo sprite con una luce sulle punte; per esempio fino a 2, 5, 8 stadio per stadio). Le firme le **fanno cadere**: più punte, più forte il colpo; poi ricrescono da zero. La scelta del giocatore: aspettare un palco grande o farle cadere subito |
+| Stato | L'**indebolito** (Natura) o, dallo stadio 2, il **carico** (Fulmine) |
+| Firma 1 (stadio 1) | **Velvet Rub** (*Sfregare il velluto*; Natura, dalle corna coperte di muschio): senza mira; sfrega le corna e una nube di spore esce tutto attorno a lui: i nemici vicini sono **indeboliti**, e le corna mettono subito due punte |
+| Firma 2 (stadio 2) | **Shedding Bolt** (*Fulmine della muta*; Fulmine, dalle corna a saetta): si mira un nemico; le corna cadono e diventano un fulmine che salta di nemico in nemico, **una volta per ogni punta**, e lascia il **carico**. **Fa cadere le corna**, che ricrescono da zero. Diverso da Forked Lightning (salti fissi): i salti li decide il palco |
+| Parti del corpo | **Artigli e zampe** (tutti gli stadi; **Natura**: zampe e zoccoli). Le **corna** (tutti gli stadi; **Natura** allo stadio 1, coperte di muschio; **Fulmine** dallo stadio 2) non sono una parte del catalogo: vedi "cosa resta aperto". Niente coda e niente morso |
+| Mosse che può imparare | Ha Velvet Rub dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 2 Shedding Bolt ne prende uno. Sta sul bordo: mosse lontane e ad area. **Gruppo d'inizio** (se ne scelgono 2): **Thorn Volley** (cono, Natura), **Spore Burst** (cono, Natura), **Fairy Ring** (area che resta, Natura: i funghi del sottobosco), **Flurry** (zampe, Natura). **A livello:** 3 **Bloom** (onda attorno a sé, Natura) · 6 **Skybolt** (colpo su un punto, Fulmine; dallo stadio 2) · 9 **Static Pulse** (onda attorno a sé, Fulmine) · 12 **Thunderhead** (pioggia, Fulmine). **Da obiettivo:** far cadere le corna con almeno 5 punte 10 volte → **Ball Lightning** · indebolire 150 nemici → **Sproutlings**. **Fuori:** Forked Lightning (lo fa già la sua firma), Flash Step (uno scatto lungo: sta fermo e fiero), Honeypot e Flytrap (lo terrebbero vicino), Quick Charge e Overclock (potenziamenti della squadra: lui è un mostro da danno) |
+| Passiva stadio 1 | **Velluto:** le corna crescono più in fretta quando non usa mosse da qualche secondo |
+| Passiva stadio 1 | **Sottobosco** (schema "lo stato o il segno dura di più"): l'indebolito che lascia dura di più |
+| Passiva stadio 2 | **Corna cariche:** ogni punta in più fa durare di più il carico lasciato da Shedding Bolt |
+| Passiva stadio 2 | **Bramito** (schema "ogni X secondi un effetto attorno a sé"): ogni X secondi bramisce e i nemici vicini restano fermi un attimo (storditi) |
+| Passiva stadio 3 | **Palco reale:** le corna arrivano a 3 punte in più del normale |
+| Passiva stadio 3 | **Muschio che pende:** quando le corna cadono, il muschio resta a terra dove era: un piccolo cerchio che indebolisce |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 3 · Ricarica 3 · Area 4 · Portata 3 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Potenza** |
+| Evoluzione | **Stadio 2** (le corna crescono): portare le corna al massimo 5 volte, oppure comunque al livello 6 (riserva). **Stadio 3** (il velluto cade): far saltare Shedding Bolt su 300 nemici in tutto, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+## 23. Fulmine → Aria — Scoiattolo volante (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 23 (stadio 1 scoiattolo tondo seduto, pelo grigio temporale tutto ritto con scintille gialle, coda gonfia; stadio 2 ritto sulle zampe dietro con la membrana di nuvola azzurrina aperta come un mantello; stadio 3 dentro un nuvolone azzurrino con piccoli fulmini). Il racconto: un batuffolo carico di scosse, il primo volo, porta il temporale con sé.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Scossetto** (stadio 1, da "scossa"), **Planello** (stadio 2, da "planare"), **Cumulone** (stadio 3, da "cumulonembo", la nuvola del temporale). Da ricercare uno per uno |
+| Elementi | **Fulmine** (primo: l'attacco base); **Aria** dallo stadio 2, con la membrana di nuvola |
+| Ruolo e zona | **Campo. Il batuffolo carico:** corre in mezzo all'orda e strofinandosi contro i nemici si carica di elettricità statica, poi la scarica |
+| Movimento | **Stadio 1:** corre a zig-zag fra i nemici. **Stadio 2:** plana da un punto all'altro del campo. **Stadio 3:** vola dentro la nuvola sopra il campo, più lento ma sempre sopra l'orda |
+| Attacco base | **Scossa:** una scintilla sul nemico più vicino. Fulmine, poco danno, ricarica breve |
+| Meccanica | **Il pelo carico:** passando in mezzo ai nemici il pelo si carica strofinando (si vede: il pelo si rizza e scintilla). Pieno, il prossimo attacco base salta a catena su più nemici. Le firme lo scaricano o lo ricaricano. La scelta del giocatore: tenerlo nell'orda per caricarlo, o scaricarlo quando serve. Diverso dalla batteria del lemure (si carica con l'attacco base) e dagli anelli del lombrico (coi passi del domatore): si carica toccando i nemici |
+| Stato | Il **carico** (Fulmine) o, dallo stadio 2, il **confuso** (Aria) |
+| Firma 1 (stadio 1) | **Hair Trigger** (*Grilletto sensibile*; Fulmine, dal pelo ritto): senza mira; il pelo si scarica tutto in una volta: scintille saltano sui nemici attorno, tanti più quanto più era carico; lasciano il **carico**. **Spende tutto il pelo** |
+| Firma 2 (stadio 2) | **Updraft Glide** (*Planata sulla corrente*; Aria, dalla membrana di nuvola): si mira una linea; plana lungo la linea su una corrente d'aria: i nemici sotto di lui sono **confusi**, e il pelo si ricarica un po' per ogni nemico sorvolato. Diverso da Slipstream (scatto che confonde): plana più lento e si ricarica |
+| Parti del corpo | **Coda** (tutti gli stadi; **Fulmine**: la coda gonfia di scintille). **Artigli e zampe** (tutti gli stadi; **Fulmine**). **Ali** (dallo stadio 2; **Aria**: la membrana di nuvola fa da ali) |
+| Mosse che può imparare | Ha Hair Trigger dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 2 Updraft Glide ne prende uno. Sta nell'orda: mosse attorno a sé e scatti. **Gruppo d'inizio** (se ne scelgono 2): **Skybolt** (colpo su un punto, Fulmine), **Static Pulse** (onda attorno a sé, Fulmine), **Flash Step** (scatto, Fulmine), **Whiplash** (coda, Fulmine). **A livello:** 3 **Ball Lightning** (colpo su un punto, Fulmine) · 6 **Slipstream** (scatto, Aria; dallo stadio 2) · 9 **Wing Buffet** (ali, Aria; dallo stadio 2) · 12 **Thunderhead** (pioggia, Fulmine: il temporale che porta con sé). **Da obiettivo:** riempire il pelo 20 volte → **Forked Lightning** · confondere 150 nemici → **Dust Devil** · dallo stadio 3, sorvolare 500 nemici → **Second Wind**. **Fuori:** Quick Charge e Overclock (potenziamenti da lontano), Fleetfoot (corre il domatore, non lui), Downdraft e Needlestorm (colpi singoli: lui colpisce in tanti), Feather Dart (membrana, non piume) |
+| Passiva stadio 1 | **Pelo elettrico** (schema "danno a chi sta vicino o tocca"): i nemici che tocca passando prendono il carico |
+| Passiva stadio 1 | **Batuffolo:** il pelo si carica piano anche quando non tocca nessuno |
+| Passiva stadio 2 | **Mantello di nuvola:** planando, il pelo non si scarica mai |
+| Passiva stadio 2 | **Scintille nel vento** (schema "lo stato o il segno dura di più"): il confuso che lascia dura di più |
+| Passiva stadio 3 | **Porta il temporale:** ogni volta che il pelo si riempie, dalla nuvola cadono tre piccoli fulmini sui nemici sotto di lui |
+| Passiva stadio 3 | **Cavalca il vento:** dopo Updraft Glide la squadra si muove più in fretta per qualche secondo |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 2 · Velocità di movimento 5 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Velocità di movimento** |
+| Evoluzione | **Stadio 2** (il primo volo): riempire il pelo 10 volte, oppure comunque al livello 6 (riserva). **Stadio 3** (porta il temporale): sorvolare 300 nemici con Updraft Glide, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+## 24. Aria → Fuoco — Clamidosauro (bozza, 2026-12-26)
+
+> Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 24 (stadio 1 lucertolina azzurrina a quattro zampe, collare chiuso; stadio 2 si alza col collare aperto come un ventaglio e vortici di vento; stadio 3 corre ritta, il collare è un anello di fiamme). Il clamidosauro vero apre il collare di colpo per spaventare e scappa correndo sulle zampe dietro. Il racconto: timida, si fa grande e soffia, corre col sole attorno alla testa.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Collarino** (stadio 1, il collare chiuso), **Sventolo** (stadio 2, da "sventolare"), **Solecorsa** (stadio 3, da "sole" + "corsa": corre col sole attorno alla testa). Da ricercare uno per uno |
+| Elementi | **Aria** (primo: l'attacco base); **Fuoco** dallo stadio 3, quando il collare prende fuoco |
+| Ruolo e zona | **Perimetro. Lo spauracchio del bordo:** corre lungo il bordo e, dove l'orda entra, apre il collare e la respinge |
+| Movimento | **Stadio 1:** corre a quattro zampe lungo il bordo, verso il lato con più nemici. **Stadio 2:** si ferma e si alza quando apre il collare. **Stadio 3:** corre sulle zampe dietro, veloce |
+| Attacco base | **Folata:** un colpo di vento corto davanti a sé; col collare aperto diventa un cono largo. Aria, poco danno |
+| Meccanica | **Il collare:** chiuso, corre veloce e la Folata è stretta; aperto, sta fermo e la Folata diventa un cono largo che spinge indietro. Il collare si apre da solo quando tanti nemici gli arrivano vicino, e si richiude dopo qualche secondo. Le firme lo aprono a comando. La scelta del giocatore: quando farlo fermare e allargarsi |
+| Stato | Il **confuso** (Aria) o, dallo stadio 3, la **bruciatura che cresce** (Fuoco) |
+| Firma 1 (stadio 1) | **Frill Fright** (*Lo spavento del collare*; Aria, dal collare): apre il collare di colpo: i nemici in un cono davanti a lui sono **terrorizzati** e spinti indietro; il collare resta aperto qualche secondo |
+| Firma 2 (stadio 3) | **Corona Dash** (*Corsa della corona*; Fuoco, dal collare di fiamme): corre sulle zampe dietro in un giro completo attorno al domatore; dietro di sé lascia un **anello di fuoco** che resta qualche secondo e dà la **bruciatura** a chi lo attraversa. Diversa da Blaze Trail (una scia dritta): è un anello, e lo protegge |
+| Parti del corpo | **Coda** (tutti gli stadi; **Aria**). **Artigli e zampe** (tutti gli stadi; **Aria**). Il **collare** non è una parte del catalogo: per ora conta come **ali** (fa vento), **Aria** agli stadi 1 e 2, **Fuoco** allo stadio 3; vedi "cosa resta aperto" |
+| Mosse che può imparare | Ha Frill Fright dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Corona Dash ne prende uno. Sta sul bordo: coni e linee. **Gruppo d'inizio** (se ne scelgono 2): **Headwind** (cono che respinge, Aria), **Sirocco** (cono che confonde, Aria), **Wind Shear** (linea lunga, Aria), **Whiplash** (coda, Aria). **A livello:** 3 **Slipstream** (scatto, Aria) · 6 **Wing Buffet** (collare come ali, Aria) · 9 **Dust Devil** (risucchio, Aria) · 12 **Hot Breath** (cono, Fuoco; dallo stadio 3). **Da obiettivo:** terrorizzare 150 nemici con Frill Fright → **Downdraft** · dallo stadio 3, bruciare 150 nemici → **Fan the Flames** · dallo stadio 3, tenere il collare aperto 60 secondi in tutto → **Wildfire**. **Fuori:** Fleetfoot e Second Wind (potenziamenti: lui respinge), Needlestorm (colpi singoli), Feather Dart (squame, non piume), Hot Hop e Powder Keg (salti e colpi lontani dal bordo) |
+| Passiva stadio 1 | **Timido:** il collare si apre da solo più spesso, anche con pochi nemici vicini |
+| Passiva stadio 1 | **Vento in faccia** (schema "più danno ai nemici in uno stato"): fa più danno ai nemici terrorizzati |
+| Passiva stadio 2 | **Ventaglio largo:** col collare aperto il cono della Folata è il doppio più largo |
+| Passiva stadio 2 | **Raffica** (schema "ogni X secondi un effetto attorno a sé"): ogni X secondi una folata attorno a lui spinge via i nemici vicini |
+| Passiva stadio 3 | **Sole in testa:** col collare aperto, i nemici nel cono della Folata prendono la bruciatura |
+| Passiva stadio 3 | **Corsa ritta:** col collare chiuso corre il doppio più veloce |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 3 · Ricarica 3 · Area 4 · Portata 3 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Area** (i coni) e **Velocità di movimento** |
+| Evoluzione | **Stadio 2** (si fa grande e soffia): terrorizzare 50 nemici con Frill Fright, oppure comunque al livello 6 (riserva). **Stadio 3** (il collare prende fuoco): tenere il collare aperto 60 secondi in tutto con almeno 5 nemici davanti, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+## Il terzo giro: cosa resta aperto (2026-12-26)
+
+Note sulle bozze 17-24, da tenere presenti quando Davide le legge:
+
+- **Le meccaniche:** il vello (agnello), la zavorra (scorpione), la preda (pipistrello), le zampe di scorta (axolotl), i due occhi (cavalluccio), le corna che ricrescono (cervo), il pelo carico (scoiattolo), il collare (clamidosauro). Quattro si caricano e si spendono (vello, zavorra, corna, pelo): restano diverse nel modo di caricarsi (col tempo e coi nemici vicini al domatore, coi nemici eliminati, col tempo, toccando l'orda) e la zavorra in più rallenta. Le altre quattro sono nuove nel roster: tenere un nemico, staccarsi un pezzo, mirare due punti, aprirsi e fermarsi.
+- **Le zone:** con queste 8 il roster di 24 sarebbe Campo 9, Attorno 7, Perimetro 8.
+- **Parti del corpo nuove:** le **corna** (agnello dallo stadio 2, cervo) e il **collare** (clamidosauro) non sono nel catalogo del corpo (`MOSSE.md`). Per ora contano come la parte più vicina (corna come corpo, collare come ali). Da decidere con Davide se aggiungerle, con le loro 2 mosse.
+- **Le parti che cambiano elemento evolvendo** (la regola del lombrico): vello dell'agnello, chele, coda e corpo dello scorpione, ali del pipistrello, coda dell'axolotl, coda del cavalluccio, corna del cervo, collare del clamidosauro.
+- **Le mosse del secondo elemento** si imparano solo da quando arriva: nelle liste hanno accanto lo stadio.
+- **Due evoluzioni a scelta del giocatore:** l'agnello (deve raffreddarsi, senza mosse di Fuoco) e l'axolotl (non fa la metamorfosi: la fa partire il giocatore).
+- **Le firme** (16 nomi nuovi in inglese) e i **24 nomi dei mostri**: non cercati; vanno controllati nei wiki dei quattro giochi, che da qui non si aprono.
+- **Codice nuovo:** il vello, la zavorra (con la lentezza), afferrare e portare un nemico, creature che nascono da una firma (Spare Limb), mirare due punti, le corna con le punte, la carica toccando i nemici, il collare aperto e chiuso, l'anello di fuoco attorno al domatore.
