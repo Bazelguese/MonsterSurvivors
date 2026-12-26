@@ -8,7 +8,7 @@ extends RefCounted
 ## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 24
+const CHECKS: int = 26
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -75,6 +75,12 @@ const QUEUE_TAMER: float = 12.0
 const QUEUE_SECONDS: float = 40.0
 const QUEUE_PASSED: float = 0.9
 const QUEUE_NEAR: float = 6.0
+## Il giro di un guado: il domatore fermo tutto attorno, ogni tanti gradi, a queste distanze; e da
+## dove parte chi va da lui, in cerchio dentro il guado e sulle due rive, ognuno per conto suo.
+const ROUND_AT: Array[float] = [8.0, 12.0]
+const ROUND_DEGREES: int = 3
+const ROUND_STARTS: Array[float] = [0.0, 2.0, 7.0]
+const ROUND_ROAD: float = 60.0
 ## Il mucchio accanto a un ostacolo: a quanto va un fotogramma e quanti nello stesso punto,
 ## abbastanza da lanciarli più lontano di quanto l'ostacolo è largo; e per quanto poco si
 ## guarda, meno di quanto ci vuole a fare il giro.
@@ -133,7 +139,8 @@ class Roads:
 	func center(i: int) -> Vector2:
 		return corner + Vector2(i % size.x + 0.5, i / size.x + 0.5)
 
-	func to(goal: Vector2) -> void:
+	## Le strade fino a `goal`, cercate fino a tanta lunghezza.
+	func to(goal: Vector2, longest: float = INF) -> void:
 		lengths.resize(open.size())
 		lengths.fill(INF)
 		var queue := PackedInt32Array()
@@ -149,6 +156,8 @@ class Roads:
 		while at < queue.size():
 			var i: int = queue[at]
 			at += 1
+			if lengths[i] > longest:
+				continue
 			for y: int in range(-1, 2):
 				for x: int in range(-1, 2):
 					var column: int = i % size.x + x
@@ -207,7 +216,10 @@ static func run(test: CanyonGameTest) -> void:
 	await test._frames(1)
 	_leaning_check(test, shape)
 	_jump_check(test, shape)
+	var roads := Roads.new(shape, false)
 	for ford: int in shape.fords.size():
+		await test._frames(1)
+		_round_check(test, shape, roads, ford)
 		await test._frames(1)
 		_queue_check(test, shape, ford)
 	_pile_checks(test, shape)
@@ -622,7 +634,7 @@ static func _leaning_check(test: CanyonGameTest, shape: MapShape) -> void:
 			for frame: int in roundi(STILL_SECONDS / STEP):
 				horde._process(STEP)
 			for i: int in horde._count:
-				if horde._pos[i].distance_to(before[i]) < STILL and not _has_reached(horde, i):
+				if horde._pos[i].distance_to(before[i]) < STILL and not _has_reached(horde, i) and not _is_in_queue(horde, i):
 					still += 1
 					where.append("%s verso %s" % [horde._pos[i], bank])
 			before = horde._pos.slice(0, horde._count)
@@ -674,6 +686,61 @@ static func _jump_check(test: CanyonGameTest, shape: MapShape) -> void:
 	test._check("se il domatore si sposta di colpo nessuno segue la strada di prima", was_ready and old == 0
 			and longest * STEP <= JUMP_AWAY_SECONDS and horde._field.is_ready(),
 			"%d col passo di prima; chi si allontana di più lo fa per %.2f secondi" % [old, longest * STEP])
+
+
+# Il domatore fermo attorno a un guado, in ogni direzione: da dentro il guado e dalle due rive
+# arrivano tutti, giudicati da dove sono davvero. Vanno da soli: non si urtano, così nessuno è
+# liberato dagli spintoni di un altro.
+static func _round_check(test: CanyonGameTest, shape: MapShape, roads: Roads, which: int) -> void:
+	var horde: Horde = test._horde
+	var ford: Vector2 = shape.fords[which]
+	var separation: float = horde.config.separation_strength
+	horde.config.separation_strength = 0.0
+	var starts: Array[Vector2] = []
+	for away: float in ROUND_STARTS:
+		for k: int in DIRECTIONS if away > 0.0 else 1:
+			var p: Vector2 = ford + Vector2.from_angle(TAU * k / DIRECTIONS) * away
+			if shape.is_free(p, false):
+				starts.append(p)
+	var goals: int = 0
+	var sent: int = 0
+	var arrived: int = 0
+	var worst: float = 0.0
+	var stopped := PackedStringArray()
+	for away: float in ROUND_AT:
+		for degrees: int in range(0, 360, ROUND_DEGREES):
+			var goal: Vector2 = ford + Vector2.from_angle(deg_to_rad(degrees)) * away
+			if not shape.is_free(goal, false):
+				continue
+			goals += 1
+			roads.to(goal, ROUND_ROAD)
+			_send(horde, goal, starts, false)
+			for k: int in ROAD_STEPS:
+				horde._advance_field()
+			var limits := PackedFloat32Array()
+			var longest: float = 0.0
+			for i: int in horde._count:
+				limits.append(LATE * roads.from(starts[i]) / horde._speed[i])
+				longest = maxf(longest, limits[i])
+			sent += horde._count
+			var there := PackedByteArray()
+			there.resize(horde._count)
+			var clock: float = 0.0
+			while is_finite(longest) and clock <= longest and there.has(0):
+				horde._process(STEP)
+				clock += STEP
+				for i: int in horde._count:
+					if there[i] == 0 and clock <= limits[i] and _has_reached(horde, i):
+						there[i] = 1
+						worst = maxf(worst, clock / limits[i] * LATE)
+			arrived += there.count(1)
+			if there.has(0):
+				var i: int = there.find(0)
+				stopped.append("%d° a %.0f: %d (uno in %s)" % [degrees, away, there.count(0), horde._pos[i]])
+	horde.config.separation_strength = separation
+	test._check("attorno al guado %d, ovunque stia il domatore, arrivano tutti" % (which + 1), goals > 0 and starts.size() > DIRECTIONS
+			and arrived == sent, "%d posti, %d su %d, il più lento in %.2f volte la strada più corta; fermi: %s" % [
+			goals, arrived, sent, worst, ", ".join(stopped)])
 
 
 # Tutti sull'altra riva, domatore oltre il guado: passano, e la fila non si ferma mai. Chi
@@ -936,6 +1003,15 @@ static func _send(horde: Horde, tamer: Vector2, starts: Array[Vector2], floats: 
 		horde._pos[i] = starts[i]
 		horde._hp[i] = TOUGH
 		horde._attack_damage[i] = 0.0
+
+
+# Vero se ne tocca un altro che sta più vicino al domatore: aspetta il suo turno.
+static func _is_in_queue(horde: Horde, i: int) -> bool:
+	for j: int in horde._count:
+		if j != i and horde._pos[j].distance_to(horde._tamer_pos) < horde._pos[i].distance_to(horde._tamer_pos) \
+				and horde._pos[j].distance_to(horde._pos[i]) < horde._radius[i] + horde._radius[j] + AGAINST:
+			return true
+	return false
 
 
 static func _has_reached(horde: Horde, i: int) -> bool:

@@ -14,7 +14,8 @@ const SLANTED: int = 14
 const GO_STRAIGHT: int = -1
 const LOST: int = -(1 << 30)
 const UNKNOWN: int = 1 << 30
-## In `next`, per una casella chiusa: WAY_OUT meno la casella accanto da cui se ne esce.
+## In `next`, per una casella chiusa o segnata: WAY_OUT meno la prossima. Lì si guarda anche da
+## dove si parte (vedi _careful).
 const WAY_OUT: int = -2
 ## Quanto dev'essere sgombra la linea verso il domatore perché una casella lo veda (0-1): sotto,
 ## c'è un ostacolo a meno di una o due caselle dalla linea.
@@ -24,13 +25,20 @@ const TAKEN: Array[int] = [64, 128]
 ## Le caselle chiuse a meno di tanto dal domatore (come i costi): di lì si va dritti da lui, che
 ## può stare appoggiato a una riva, in una casella chiusa.
 const BESIDE: int = 20
-## In una casella della finestra: al suo centro la mappa ha un segno (MapShape.marks)
-## che conta per chi cammina, o per chi fluttua.
+## In una casella della finestra già presa: la mappa ci ha un segno (MapShape.marks) che conta per
+## chi cammina, o per chi fluttua. Può esserci dentro un punto vietato, anche se al centro si sta.
 const MARKED: Array[int] = [16, 32]
+const KNOWN: int = 1
 ## Se fra due caselle vicine si passa lo dicono i punti che dividono il tratto in tante parti; e
-## chiederlo dura come guardare tante caselle.
+## chiederlo dura come guardare tante caselle: con la domanda esatta, coi soli segni, o quando la
+## risposta c'è già.
 const PASSAGE_PARTS: int = 8
 const PASSAGE_CELLS: int = 6
+const LINE_PARTS: int = 4
+const CLEAN_CELLS: int = 2
+const REREAD_CELLS: int = 1
+## E guardare per la prima volta i segni di una casella.
+const MARKS_CELLS: int = 4
 ## Per quanti giri attorno a un domatore in una casella chiusa si cerca da dove partire.
 const SEED_RINGS: int = 3
 
@@ -78,6 +86,10 @@ var _slice_usec: int = 0
 # Se fra due caselle aperte e vicine si passa davvero: uno spigolo più sottile di una casella
 # può stare fra i due centri. Si chiede alla forma una volta sola, e solo dove c'è un segno.
 var _passages: Dictionary[int, bool] = {}
+# Quante caselle vale ciò che si è chiesto per l'ultima casella segnata.
+var _asked: int = 0
+# Per ogni casella della mappa, i bit di MARKED; si guardano la prima volta che serve (KNOWN).
+var _marked: PackedByteArray = PackedByteArray()
 
 
 ## La mappa (con le strade), quanto lontano dal domatore si cerca, in unità, e quante caselle
@@ -95,6 +107,8 @@ func setup(shape: MapShape, reach: float, cells_per_frame: int) -> void:
 		for x: int in [-1, 0, 1]:
 			_steps[y * _side + x + _side + 1] = Vector2(x, y).normalized()
 	_passages.clear()
+	_marked.clear()
+	_marked.resize(shape.routes().size())
 	_done = null
 	_running = null
 	_spare = [Tables.new(), Tables.new()]
@@ -134,27 +148,56 @@ func heading(p: Vector2, floats: bool) -> Vector2:
 	var next: int = _done.nexts[int(floats)][int(at.y) * _side + int(at.x)]
 	if next == GO_STRAIGHT:
 		return Vector2.ZERO
-	if next == LOST:
-		return _back_on_road(at, int(floats))
-	# Da una casella chiusa si esce verso il centro di quella accanto, che è libero di sicuro.
 	if next < GO_STRAIGHT:
-		next = WAY_OUT - next
-		return at.direction_to(Vector2(next % _side + 0.5, next / _side + 0.5))
-	# Da una aperta si va nel verso della prossima, senza tirare al suo centro: contro uno
-	# spigolo più piccolo di una casella ci si scivola, invece di restarci piantati.
+		return _careful(p, at, WAY_OUT - next, int(floats))
 	return _steps[next - (int(at.y) * _side + int(at.x)) + _side + 1]
 
 
-# In fondo a un cuneo così stretto che le caselle attorno sono chiuse anche loro: verso quella di
-# cui si sa la strada. Zero se non ce n'è nessuna.
-func _back_on_road(at: Vector2, kind: int) -> Vector2:
+# In una casella segnata, o chiusa, lui e il centro possono stare da due parti di uno spigolo o di
+# una lingua d'acqua. Si va verso il centro della prossima (`next`) se da dove è lui ci si arriva
+# dritti; se no verso quello, fra i nove attorno, da cui la strada è più corta e ci si arriva. Se
+# non ce n'è nessuno, verso la più comoda di cui si sa la strada; zero se non se ne sa niente.
+func _careful(p: Vector2, at: Vector2, next: int, kind: int) -> Vector2:
+	var costs: PackedInt32Array = _done.costs[kind]
 	var cell: int = int(at.y) * _side + int(at.x)
-	var best: int = cell
+	var around: Array[int] = []
+	if next < _side * _side:
+		# Prima il verso della griglia, che tiene ognuno nella sua corsia invece di metterli in fila.
+		var step: Vector2 = _steps[next - cell + _side + 1]
+		if _done.nexts[kind][cell] != LOST and _is_line_free(p, p + step / _per_unit, kind):
+			return step
+		if _is_line_free(p, _center(next), kind):
+			return p.direction_to(_center(next))
+		around.append(next)
 	for y: int in [-_side, 0, _side]:
 		for x: int in [-1, 0, 1]:
-			if _done.costs[kind][cell + y + x] < _done.costs[kind][best]:
-				best = cell + y + x
-	return Vector2.ZERO if best == cell else at.direction_to(Vector2(best % _side + 0.5, best / _side + 0.5))
+			if cell + y + x != next and costs[cell + y + x] != UNKNOWN:
+				around.append(cell + y + x)
+	around.sort_custom(func(a: int, b: int) -> bool: return costs[a] < costs[b] or (costs[a] == costs[b] and a < b))
+	for other: int in around:
+		if other != next and _is_line_free(p, _center(other), kind):
+			return p.direction_to(_center(other))
+	return p.direction_to(_center(around[0])) if not around.is_empty() and around[0] != cell else Vector2.ZERO
+
+
+# Il centro di una casella della finestra che si legge.
+func _center(cell: int) -> Vector2:
+	return _done.corner + Vector2(cell % _side + 0.5, cell / _side + 0.5) / _per_unit
+
+
+# Vero se da `from`, che è libero, si arriva dritti in un punto. Qualche punto del tratto basta
+# quasi sempre a dire di no, o che lì attorno non c'è niente; se no decide la domanda esatta: una
+# lingua d'acqua può essere più sottile di quanto distano due punti.
+func _is_line_free(from: Vector2, to: Vector2, kind: int) -> bool:
+	var floats: bool = kind == 1
+	var near: bool = false
+	for k: int in range(LINE_PARTS, 0, -1):
+		var at: Vector2 = from.lerp(to, float(k) / LINE_PARTS)
+		if _shape.blocks(at, floats):
+			near = true
+			if not _shape.is_free(at, floats):
+				return false
+	return not near or _shape.reached(from, to, floats) == to
 
 
 ## La domanda di tutti insieme, che costa molto meno di heading e way: per ognuno dei primi
@@ -287,6 +330,7 @@ func _seed(kind: int) -> void:
 			break
 	# Da qui in poi la sua casella non fa ombra.
 	_cells[root] &= ~shut
+	_cells[root] |= TAKEN[kind]
 
 
 func _shut_bit() -> int:
@@ -307,6 +351,30 @@ func _late_first(first: int, second: int) -> bool:
 	return (first < 0 or cost[cell] <= cost[first]) and (second < 0 or cost[cell] <= cost[second])
 
 
+# Guarda i segni in una casella della mappa, orli compresi. Senza segni (la griglia non sa
+# niente) sono tutte segnate.
+func _read_marks(index: int) -> int:
+	var marks: PackedByteArray = _shape.marks()
+	var found: int = KNOWN
+	if marks.is_empty():
+		found |= MARKED[0] | MARKED[1]
+	else:
+		var size: Vector2i = _shape.grid_size()
+		var columns: int = _shape.route_size().x
+		var wide: float = _shape.route_cell() / _shape.cell
+		var left: int = roundi(index % columns * wide)
+		var top: int = roundi(index / columns * wide)
+		var count: int = mini(roundi(wide), size.x - 1 - left) + 1
+		for row: int in range(top, mini(top + roundi(wide), size.y - 1) + 1):
+			var from: int = row * size.x + left
+			for column: int in count:
+				var mark: int = marks[from + column]
+				if mark != 0:
+					found |= MARKED[0] | (0 if mark == MapShape.NEAR_WATER else MARKED[1])
+	_marked[index] = found
+	return found
+
+
 # Quanto costa andare da una casella a una delle otto attorno.
 func _step(c: int, n: int) -> int:
 	return STRAIGHT if absi(n - c) == 1 or absi(n - c) == _side else SLANTED
@@ -324,11 +392,19 @@ func _passes(c: int, n: int) -> bool:
 	var key: int = (_shape.route_index(from) * 9 + (absi(down) + 1) * 3 + across * down + (absi(across) if down == 0 else 0) + 1) * 2 + _kind
 	if not _passages.has(key):
 		var to: Vector2 = from + Vector2(across, down) * (1.0 if first == c else -1.0) / _per_unit
+		# Se i segni coprono tutto il tratto (una casella è due celle) e non ce n'è nessuno, si passa.
+		var floats: bool = _kind == 1
+		if _shape.route_cell() <= _shape.cell * 2.0 and not _shape.blocks((from + to) * 0.5, floats) \
+				and not _shape.blocks(from, floats) and not _shape.blocks(to, floats):
+			_passages[key] = true
+			_asked += CLEAN_CELLS
+			return true
 		var free: bool = true
 		for k: int in range(1, PASSAGE_PARTS):
 			var at: Vector2 = from.lerp(to, float(k) / PASSAGE_PARTS)
 			free = free and (not _shape.blocks(at, _kind == 1) or _shape.is_free(at, _kind == 1))
 		_passages[key] = free
+		_asked += PASSAGE_CELLS
 	return _passages[key]
 
 
@@ -369,15 +445,17 @@ func _search() -> void:
 	var slanted: PackedInt32Array = _slanted
 	var queue_at: int = _queue_at
 	var slanted_at: int = _slanted_at
-	# Dai numeri di una casella della finestra alla cella dei segni.
+	# Dai numeri di una casella della finestra a quella della mappa.
+	var known: PackedByteArray = _marked
+	var root: int = middle * side + middle
+	var columns: int = _shape.route_size().x
+	var top: int = _running.goal_cell.y - middle
+	var west_side: int = _running.goal_cell.x - middle
+	var first: int = top * columns + west_side
+	# I segni, se una casella ne ha tre per lato.
 	var marks: PackedByteArray = _shape.marks()
-	var has_marks: bool = not marks.is_empty()
 	var marks_cols: int = _shape.grid_size().x
-	# Per chi cammina conta ogni segno, per chi fluttua non quello dell'acqua.
-	var unmarked: int = MapShape.NEAR_WATER if _kind == 1 else 0
-	var per_cell: float = 1.0 / (_per_unit * _shape.cell)
-	var marks_left: float = (_running.corner.x - _shape.rect.position.x) / _shape.cell + per_cell * 0.5 + 0.5
-	var marks_top: float = (_running.corner.y - _shape.rect.position.y) / _shape.cell + per_cell * 0.5 + 0.5
+	var quick: bool = not marks.is_empty() and is_equal_approx(_shape.route_cell(), _shape.cell * 2.0)
 	var late: PackedInt32Array = _late
 	while left > 0:
 		var c: int
@@ -405,15 +483,22 @@ func _search() -> void:
 		var parent: int = next[c]
 		var column: int = c % side
 		var row: int = c / side
-		if has_marks:
-			var mark: int = marks[int(marks_top + row * per_cell) * marks_cols + int(marks_left + column * per_cell)]
-			if mark != 0 and mark != unmarked:
-				cells[c] |= marked
+		var sign: int = known[first + row * columns + column]
+		if sign == 0:
+			# Quasi sempre non c'è niente: con tre letture si vedono tutti e nove i segni.
+			var at: int = (top + row) * 2 * marks_cols + (west_side + column) * 2
+			if quick and at + marks_cols * 2 + 4 <= marks.size() and (marks.decode_u32(at) | marks.decode_u32(at + marks_cols)
+					| marks.decode_u32(at + marks_cols * 2)) & 0xFFFFFF == 0:
+				sign = KNOWN
+				known[first + row * columns + column] = KNOWN
+			else:
+				sign = _read_marks(first + row * columns + column)
+				left -= MARKS_CELLS
+		if sign & marked != 0:
+			if c != root:
+				cells[c] |= marked  # la casella del domatore non fa ombra
 			if parent >= 0:
-				mark = marks[int(marks_top + (row + parent / side) * 0.5 * per_cell) * marks_cols
-						+ int(marks_left + (column + parent % side) * 0.5 * per_cell)]
-			if parent >= 0 and ((mark != 0 and mark != unmarked) or (cells[c] | cells[parent]) & marked != 0):
-				var asked: int = _passages.size()
+				_asked = REREAD_CELLS
 				var passes: bool = _passes(c, parent)
 				if not passes:
 					# Torna in attesa col costo dell'altra strada; se non ce n'è ancora una, ci si
@@ -424,11 +509,13 @@ func _search() -> void:
 					cells[c] &= ~taken
 					if parent != GO_STRAIGHT:
 						_late.append(c)
-				left -= (_passages.size() - asked) * PASSAGE_CELLS
+				left -= _asked
 				if not passes:
 					continue
 		# Il domatore si vede da qui? Lo dicono le due caselle da cui passa la linea verso di
-		# lui, già prese, ognuna per quanto la linea le è vicina.
+		# lui, già prese, ognuna per quanto la linea le è vicina. Una casella segnata non fa
+		# vedere niente: una lingua d'acqua o uno spigolo più sottili di una casella bastano a
+		# fermare chi va dritto, e lui non parte dal centro.
 		var x: int = column - middle
 		var y: int = row - middle
 		var sees: bool = true
@@ -436,7 +523,7 @@ func _search() -> void:
 			var by_x: int = signi(x)
 			var by_y: int = signi(y) * side
 			var clear: float = 0.0
-			if (cells[c - by_x] | cells[c - by_y] | cells[c - by_x - by_y]) & shut == 0 or x == 0 or y == 0:
+			if (cells[c] | cells[c - by_x] | cells[c - by_y] | cells[c - by_x - by_y]) & (shut | marked) == 0:
 				var wide: int = absi(x)
 				var deep: int = absi(y)
 				if wide >= deep:
@@ -447,6 +534,8 @@ func _search() -> void:
 			sees = clear >= CLEAR
 			if sees:
 				next[c] = GO_STRAIGHT
+			elif sign & marked != 0 and next[c] >= 0:
+				next[c] = WAY_OUT - next[c]
 		# Le quattro accanto.
 		var from: int = GO_STRAIGHT if cost[c] < BESIDE else WAY_OUT - c
 		var here: int = cost[c] + STRAIGHT
