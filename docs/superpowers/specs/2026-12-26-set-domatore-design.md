@@ -1,0 +1,63 @@
+# I set del domatore
+
+**Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
+
+**Stato: proposta, da approvare.** `[D]` = deciso da Davide, `[P]` = proposta di Claude.
+
+## Cosa si vuole
+- `[D]` Cambiare cappello, guanti e vestito, e vederli addosso al domatore.
+- `[D]` Adesso contano solo i set: tanti e bellissimi. Gli effetti dopo.
+- `[D]` Una parte dell'equipaggiamento resta fra le partite e si sblocca con le imprese; un'altra si trova in partita e sono oggetti nuovi, a parte dai cimeli.
+
+## Fuori da questo progetto
+Effetti, imprese, ritrovamenti in partita, salvataggio. Si progettano quando i set ci sono.
+
+## Regole di stile
+- `[D]` Il domatore resta la figura cupa del gioco: niente toni vivi, contorno scuro o occhi grandi.
+- `[P]` Ogni set si riconosce **dalla sola sagoma**, anche da lontano in mezzo all'orda: ogni testa ha una forma che nessun'altra ha.
+- `[P]` Base quasi nera e sporca, **un solo colore** per set e al massimo un punto che brilla.
+- Mai viola (è l'orda), mai rosa acceso (è la Corruzione), occhi mai rossi.
+- `[P]` La sciarpa resta sempre, con ogni set: è la firma del domatore. Prende il colore della classe, perché la testa non dirà più quale classe si gioca.
+- Niente copiato da personaggi esistenti.
+
+## I set `[P]`
+Tre pezzi ciascuno, mescolabili fra loro: con questi dodici più quello di oggi, 13 x 13 x 13 = 2197 aspetti.
+
+| # | Set | Testa | Mani | Vestito | Colore |
+|---|---|---|---|---|---|
+| 1 | **Corvo** (Aria) | maschera a becco lungo, cappello piatto | guanti con artigli di penna | mantello di piume nere a strati | azzurro cenere |
+| 2 | **Palombaro** (Acqua) | elmo tondo d'ottone con gli oblò, luce fioca dentro | guantoni di gomma con gli anelli | tuta cerata pesante, piombi sul petto | verderame |
+| 3 | **Cervo** (Natura) | teschio di cervo con le corna | mani fasciate di radici | pelliccia e muschio sulle spalle, orlo di foglie morte | verde muschio |
+| 4 | **Fornaciaio** (Fuoco) | maschera di ferro con una fessura che arde | guanti da forgia fino al gomito | grembiule di cuoio bruciato, crepe di brace | brace |
+| 5 | **Minatore** (Terra) | elmetto ammaccato con la lampada accesa, fazzoletto sul viso | nocche di pietra | giacca corta, corde e picchetti | ocra |
+| 6 | **Tempestaio** (Fulmine) | cappuccio con un'asta di rame e un anello | guanti con bobine | impermeabile con fili di rame cuciti | giallo spento |
+| 7 | **Ferrovecchio** (Metallo) | elmo da cavaliere arrugginito, senza cimiero | guanti d'arme | piastre legate sopra il cappotto a brandelli | ruggine |
+| 8 | **Risanato** (Corruzione) | maschera bianca spaccata, dietro c'è solo buio | bende fino alle dita | tonaca chiara strappata, cuciture ovunque | bianco osso |
+| 9 | **Apicoltore** | cappello a tesa con il velo fitto | guanti di tela lunghi | camicione chiuso, affumicatore alla cintura | miele |
+| 10 | **Spaventapasseri** | testa di sacco cucita, cappello di paglia | paglia che esce dai polsi | giacca rattoppata, corda in vita | paglia |
+| 11 | **Campanaro** | cappuccio a punta, viso coperto da una lastra | guanti con campanelle | mantella lunga con campane all'orlo | bronzo |
+| 12 | **Re senza regno** | corona spezzata su capelli lunghi | un guanto ricco, l'altra mano nuda | manto regale consumato, collo di pelliccia | oro vecchio |
+
+I primi otto seguono gli elementi del gioco, gli ultimi quattro sono personaggi della brughiera. Nomi segnaposto.
+
+## Come si costruisce
+1. **Corpo diviso in pezzi sullo stesso scheletro. Scelto.** Corpo, testa, mani e vestito sono modelli separati che si muovono con le stesse ossa. Ogni pezzo nuovo va con tutti gli altri e con tutte le animazioni.
+2. Un modello intero per ogni combinazione: sarebbero più di duemila file.
+3. Solo colori e tessuti diversi sul corpo di oggi: veloce, ma le sagome resterebbero tutte uguali, e il punto sono proprio quelle.
+
+A chi costruisce:
+- Il forno (`tools/tamer_model.py`) scrive un file per pezzo; un set è un file di dati, un pezzo nuovo non chiede codice nel gioco.
+- Un vestito ha forma sua ma usa le stesse 32 ossa del cappotto, così gambe, vento e peso funzionano già. Uno corto usa solo le file in alto.
+- Corna, becco, asta e campane sono rigidi, attaccati alla testa o all'orlo.
+- Il ritratto di caselle e allarme nasce dai pezzi indossati, non da un'immagine fissa per classe.
+- Quello che oggi veste la classe diventa il suo set di partenza: chi non cambia niente vede il gioco di adesso.
+
+## Passi (dopo ognuno video e giudizio di Davide)
+- **V1. Il camerino e i primi tre set:** Corvo, Palombaro, Cervo, cioè tre sagome lontanissime fra loro. Una scena di prova dove si cambia ogni pezzo con un tasto, si gira attorno al domatore e lo si vede fermo, in corsa, mentre ordina e in mezzo all'orda.
+- **V2.** Fornaciaio, Minatore, Tempestaio.
+- **V3.** Ferrovecchio, Risanato, Apicoltore.
+- **V4.** Spaventapasseri, Campanaro, Re senza regno.
+- **V5.** I set nel gioco vero: si scelgono prima di partire, si vedono nella brughiera e nel duello.
+
+## Controlli
+Per ogni pezzo: niente gambe che bucano il vestito e niente braccia nella sciarpa in tutti i movimenti; ogni testa e ogni paio di guanti con ogni vestito, senza buchi al collo e ai polsi; sagome tutte diverse alla distanza della partita; dodici nemici attorno e si trova ancora; fps misurati.
