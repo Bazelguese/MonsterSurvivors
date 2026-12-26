@@ -46,4 +46,5 @@ Al massimo 2500 triangoli; niente triangoli storti, facce al rovescio o pesi sba
 
 ## T2, nella partita (2026-12-26, "Sì, una per classe")
 Davide tiene tutte e tre le teste, una per classe: Cacciatore cappello, Specialista capo scoperto, Stratega cappuccio (abbinamenti proposti da Claude). Il corpo è lo stesso. Se per la storia siano tre persone o una sola vestita in tre modi è ancora da decidere.
-Scelte di Claude, da giudicare giocando: la luce da lanterna ai piedi; il gesto dell'ordine a ogni mossa della raffica e all'All-Out; in sella è grande il 70%; il cerchio dello slancio è più largo, perché non gli passi sul petto.
+La luce ai piedi è la lanterna (Davide, 2026-12-26: "Tieni la lanterna"; scartati niente e il disco dei mostri).
+Scelte di Claude, da giudicare giocando: il gesto dell'ordine a ogni mossa della raffica e all'All-Out; in sella è grande il 70%; il cerchio dello slancio è più largo, perché non gli passi sul petto.
