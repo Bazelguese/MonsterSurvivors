@@ -2,7 +2,7 @@
 
 Lo usa tools/tamer_model.py, che li sforna. Il carattere è serio e minaccioso, "come se provasse
 ad avere la situazione sotto controllo" (Davide, 2026-12-26, dopo aver visto "teso e pronto", che
-sembrava intimorito): dritto, spalle aperte, mento basso, si muove piano; la corsa è bassa e veloce.
+sembrava intimorito): dritto, spalle aperte, mento basso, si muove piano; la corsa è decisa, col busto avanti.
 
 Fermo, gesto, corsa e frenata sono scritti come `Body`: dove sta il bacino, dove poggia ogni piede,
 come sono messi busto e braccia. Gambe e mani le trova il calcolo (`solve`), così un piede a terra
@@ -311,11 +311,14 @@ def glance(t):
     return solve(b.but(reach=(grip,)))
 
 
-# --- Corsa: bassa e veloce --------------------------------------------------------------------
+# --- Corsa: decisa e veloce --------------------------------------------------------------------
+# Il piede atterra quasi sotto di lui e spinge dietro, il busto è avanti, i gomiti sono chiusi e la
+# falcata è corta. Con la gamba che si allunga in avanti e il busto dritto sembrava un cartone
+# ("la pantera rosa", Davide, 2026-12-26).
 RUN_SPEED = 6.0             # la stessa di run_speed in data/config/tamer_model.tres
-RUN_SECONDS = 16 / 30
-GROUND_SHARE = .26          # quanta parte del giro un piede resta a terra
-LAND = .34                  # quanto davanti al bacino tocca
+RUN_SECONDS = 14 / 30
+GROUND_SHARE = .28          # quanta parte del giro un piede resta a terra
+LAND = .22                  # quanto davanti al bacino tocca
 
 
 def run_foot(t):
@@ -325,10 +328,11 @@ def run_foot(t):
     leave = LAND - pace * GROUND_SHARE
     if t <= GROUND_SHARE:
         k = t / GROUND_SHARE
-        # Prende terra di tacco e pianta, poi il tallone si alza e la punta spinge.
-        return np.array((LAND - pace * t, 7 * (1 - smooth(0, .22, k)) - 52 * smooth(.42, 1.0, k), 0))
-    keys = [(0, (LAND, 7, 0)), (.04, (LAND - pace * .04, 2, 0)), (GROUND_SHARE - .04, (leave + pace * .04, -38, 0)), (GROUND_SHARE, (leave, -52, 0)),
-            (.36, (leave - .14, -84, .20)), (.50, (-.34, -92, .38)), (.64, (.06, -46, .33)), (.80, (.44, -4, .22)), (.92, (.46, 10, .085))]
+        # Prende terra di pianta, poi il tallone si alza e la punta spinge.
+        return np.array((LAND - pace * t, 3 * (1 - smooth(0, .20, k)) - 56 * smooth(.40, 1.0, k), 0))
+    # Il tallone sale dietro, il ginocchio passa avanti con lo stinco che pende, il piede torna giù.
+    keys = [(0, (LAND, 3, 0)), (.04, (LAND - pace * .04, 1, 0)), (GROUND_SHARE - .04, (leave + pace * .04, -42, 0)), (GROUND_SHARE, (leave, -56, 0)),
+            (.38, (leave + .02, -96, .26)), (.52, (-.30, -104, .46)), (.66, (.02, -62, .42)), (.80, (.27, -16, .26)), (.91, (.30, 4, .10))]
     return spline(t, keys, 1.0)
 
 
@@ -337,17 +341,17 @@ def run_body(t):
     # Il più basso a metà appoggio, il più alto a metà volo.
     beat = np.cos(2 * (a - 2 * np.pi * GROUND_SHARE / 2))
     step = np.cos(a - .25)      # +1: gamba sinistra avanti
-    late = np.cos(a - .75)
+    late = np.cos(a - .60)
     feet = {}
     for side, phase in (("L", 0), ("R", .5)):
         z, pitch, lift = run_foot(t + phase)
-        feet["foot" + side] = ((.075 if side == "L" else -.075), z, pitch, 3, lift)
-    return Body(hips=(-.018 * np.sin(a + .6), .800 - .036 * beat, 0), hips_turn=(15 - 2 * beat, -11 * step, 4 * np.sin(a + .6)),
-                spine=(8 + 2 * beat, 9 * step, -2 * np.sin(a + .6)), chest=(5 + 2 * beat, 17 * late, -2 * np.sin(a + .6)),
-                neck=(-9, -7 * late, 0), head=(-10 - 2 * beat, -8 * late, 0),
-                # Le braccia spingono tutte e due; il guantone è più pesante e si muove meno. Mai davanti al
-                # petto come uno scudo: sembra che si ripari.
-                armL=(8 - 40 * step, 12, 74 - 14 * step, 12, 6), armR=(-6 + 52 * step, 12, 82 + 20 * step, 8, 6),
+        feet["foot" + side] = ((.065 if side == "L" else -.065), z, pitch, 2, lift)
+    return Body(hips=(-.010 * np.sin(a + .6), .832 - .024 * beat, 0), hips_turn=(16 - 1.5 * beat, -9 * step, 2.5 * np.sin(a + .6)),
+                spine=(13 + 1.5 * beat, 7 * step, -1.5 * np.sin(a + .6)), chest=(9 + 1.5 * beat, 14 * late, -1 * np.sin(a + .6)),
+                # La testa sta ferma e guarda dove va: è il corpo che le si muove sotto.
+                neck=(-14, -5 * late, 0), head=(-14 - 1.5 * beat, -7 * late, 0),
+                # Gomiti chiusi, le braccia spingono vicino ai fianchi; il guantone pesa e si muove meno.
+                armL=(-17 - 30 * step, 15, 88 - 12 * step, 18, 14), armR=(-20 + 36 * step, 15, 90 + 14 * step, 18, 14),
                 cloth=(17, 6, 4), tails=(0,), reach=(0,), **feet)
 
 
