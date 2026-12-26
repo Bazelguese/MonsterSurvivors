@@ -2035,7 +2035,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
-| 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
+| 34 | Rana che medita (approvata, 2026-12-26) | Acqua → Aria | stadio 3 | la palmatura di mani e piedi | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
@@ -2163,6 +2163,61 @@ Generate da Davide. Concept in `art/concept/ghepardo_1..3.png`, sprite in `art/s
 - **Stadio 2:** l'immagine in piena corsa, uscita col prompt scritto per lo stadio 3: cresta corta sulla nuca, lacrime-fulmine che corrono sul collo.
 - **Stadio 3:** la terza prova, in piedi e fiero, con le sciabole a saetta, le macchie nere a zig-zag e la criniera lunga sulla schiena; la coda rifatta da Davide nell'editor di Midjourney, con la punta a saetta.
 - **Correzioni** (`tools/sprite_retouch.json`): stadio 1, bianco degli occhi e ombre della pancia da lilla a grigio caldo; stadi 2 e 3, ombre di pancia e zampe da grigio-verde e grigio-azzurro a bruno rossiccio (grigio e azzurro sono di Metallo e Acqua); stadio 3, tolti gli aloni gialli sfumati attorno alla punta della coda (cancellazione con `away`, che lascia stare la saetta). Grandezze: stadio 1 a 0,55 e stadio 3 a 1,45, come la formica.
+
+---
+
+## 34. Acqua → Aria — Rana che medita (approvata da Davide, 2026-12-26)
+
+### L'idea: la rana che medita finché si alza nel vento
+
+Idea di Davide (2026-12-26) sulla rana volante proposta da Claude: **ispirata al Buddha**, una rana che **levita**, un po' buddhista, col **gozzo da rospo**. Scartate le altre due proposte (libellula e pinguino: sarebbero stati il quinto insetto e il quinto uccello).
+
+**Da dove viene la logica.** Tre cose vere:
+
+- **La rana volante di Wallace:** depone le uova in un nido di schiuma sui rami sopra l'acqua; quando il nido si sfalda, i girini cadono in acqua. Da adulta si lancia dai rami e plana aprendo le zampe palmate come vele ([AmphibiaWeb](https://amphibiaweb.org/species/4524), [Animal Diversity Web](https://animaldiversity.org/accounts/Rhacophorus_nigropalmatus)). È il passaggio dall'acqua all'aria.
+- **La rana zen di Sengai:** il monaco zen Sengai (1750-1837) dipinse una rana seduta in meditazione con la scritta "Se meditando si diventasse Buddha…": la rana sta già seduta come in zazen ([Daruma Museum](https://darumamuseumgallery.blogspot.jp/2007/10/sengai-gibon.html)). Le traduzioni dell'iscrizione non concordano del tutto; il senso della battuta sì.
+- **Il gozzo:** il sacco vocale si gonfia d'aria e fa risuonare il canto, che arriva molto più lontano ([Wikipedia](https://en.wikipedia.org/wiki/Vocal_sac)).
+
+L'**Acqua** è il girino e la pelle della rana (Acqua, la memoria); meditando, la rana si alza: la pelle fra le dita, quella con cui la rana volante vera plana, diventa **veli di vento** su cui resta sospesa (Aria, ciò che passa).
+
+Scelte di Davide (2026-12-26): l'Aria prende **la palmatura delle zampe**; i tratti del Buddha sono **pancia tonda, bozzo in cima alla testa, puntino sulla fronte** (niente vesti né oggetti: solo il corpo); lo stadio 1 è un **girino**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il girino caduto in acqua | La rana seduta che medita | La rana sospesa nel vento |
+| **Il corpo** | Girino tondo blu, testa enorme, coda lunga ondulata, due zampette dietro che spuntano; già un bozzetto sulla testa | Rana tozza da rospo, pelle a bozzi, pancia grande e tonda, gozzo gonfio sotto il mento, seduta a gambe incrociate con le mani palmate sulle ginocchia; bozzo in cima alla testa, puntino sulla fronte; della coda resta un moncherino | La stessa posa, sollevata da terra; più grande, il gozzo più gonfio; la pelle fra le dita di mani e piedi si allunga in veli larghi di vento |
+| **Sagoma da nera** | Una goccia con la coda | Una pera seduta, larga in basso, col gozzo | Una pera seduta con quattro veli larghi che si aprono ai lati: un rombo |
+| **Cosa cambia e perché** | — | Il girino diventa rana (la metamorfosi vera) e si siede come la rana di Sengai | Meditando si alza: la pelle palmata con cui la rana volante vera plana diventa vento |
+| **Aria** | — | — | La palmatura di mani e piedi |
+
+- **Tratto che sporge:** allo stadio 1 la coda lunga; agli stadi 2 e 3 il gozzo e le mani palmate larghe (i veli allo stadio 3).
+- **Il secondo elemento:** una parte sola, la palmatura, allo stadio 3.
+- **Postura:** dal girino che nuota alla rana seduta, poi seduta e sospesa: sempre più in alto, mai indietro. La sospensione si legge dai veli e da un piccolo vortice sotto; lo script appoggia comunque lo sprite in basso.
+- **Occhi:** aperti e calmi, mai chiusi né socchiusi come nelle statue (regola 10: niente pose addormentate). Nei `--no` anche "half-closed eyes".
+- **Colori:** pelle blu (Acqua), pancia crema col contorno scuro; i veli di vento azzurrino chiaro con righe di vento, col contorno scuro (lo sfondo è grigio chiaro). Acqua e Aria hanno colori vicini: i veli si devono leggere dalla forma (sbuffi e righe che girano), non solo dal colore. L'azzurrino è nei `--no` fino allo stadio 3.
+- **Rispetto:** è una rana ispirata alla meditazione, non una statua del Buddha: niente vesti, collane, fiori di loto, aureole (anche nei `--no`).
+- **Somiglianze:** **Poliwag**, il girino dei Pokémon con la spirale sulla pancia: qui niente spirale (nei `--no`). **Croagunk e Toxicroak**, rane con le sacche gonfie sulle guance: qui un gozzo solo sotto il mento, e la posa seduta. **Politoed e Seismitoad** (rane e rospi coi bozzi): da controllare la sagoma seduta. I rospi saggi che meditano esistono anche in altri giochi e cartoni: la nostra si distingue per i veli di vento e il girino. Fra le nostre linee: l'axolotl (linea 20) è un anfibio, ma con le branchie e in piedi.
+- **Come si generano:** stadio 1 e stadio 2 senza riferimenti (solo `--sref`): la sagoma cambia tutta. **Stadio 3 con lo stadio 2 come riferimento** (Edit Model): la posa è la stessa, cambiano grandezza, sospensione e veli.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water tadpole monster, long wavy tail, round blue body, oversized round head, big round eyes, a tiny bump on top of its head, two tiny back legs just starting to grow, pale cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, light blue, sky blue, white, grey, purple, pink, yellow, green, red, orange, spiral belly, arms, wings, wind --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water frog monster, big puffed-up throat pouch under its chin, sitting cross-legged in a calm meditation pose, big round belly, wide webbed hands resting on its knees, big webbed feet, a round bump on top of its head, a small round dot on its forehead, bumpy toad skin, blue skin, pale cream belly, short tail stump, calm open eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, light blue, sky blue, white, grey, purple, pink, yellow, green, red, orange, spiral belly, robe, clothes, necklace, beads, lotus flower, lily pad, halo, wings, wind --sref [LINK_STILE]
+```
+
+**Stadio 3** (riferimento: lo stadio 2)
+
+```text
+adult water air frog monster, levitating in the air in a cross-legged meditation pose, the webbing between its fingers and toes stretched out into wide flowing veils of pale sky-blue wind with swirling lines, big puffed-up throat pouch under its chin, big round belly, a round bump on top of its head, a small round dot on its forehead, bumpy toad skin, dark blue skin, pale cream belly, calm open eyes, a small swirl of wind under it, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, white, grey, purple, pink, yellow, green, red, orange, spiral belly, robe, clothes, necklace, beads, lotus flower, lily pad, halo, wings, feathers, cloud, sitting on the ground --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** lo stadio 1 è un girino (non una rana) con la coda lunga e gli occhi grandi? Allo stadio 2 è seduta a gambe incrociate, col gozzo gonfio, la pancia tonda, il bozzo in testa e il puntino sulla fronte, e gli occhi aperti? Allo stadio 3 la posa è la stessa ma sospesa, e i veli escono dalle dita di mani e piedi, larghi e con le righe di vento? L'azzurrino sta solo nei veli? Niente vesti, collane, fiori, aureole; niente spirale sulla pancia?
 
 ---
 
