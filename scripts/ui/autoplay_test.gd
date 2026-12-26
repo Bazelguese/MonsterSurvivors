@@ -75,6 +75,8 @@ extends Node
 ##                                         finché basta il Focus
 ##   --rest                                a ogni raffica lascia fermo un mostro,
 ##                                         a turno: come si gioca lo Specialista
+##   --downed=0.5                          il danno in più del Cacciatore a chi è a
+##                                         terra, per misurarlo
 ##   --pact                                fa il patto con ogni élite sconfitto
 ##   --pact-offer=2                        quale offerta (1-3); senza, a caso
 ##                                         (con un posto in riserva non si
@@ -476,6 +478,8 @@ func _read_args() -> void:
 			_focus_every = maxf(arg.trim_prefix("--focus-every=").to_float(), 1.0)
 		elif arg == "--rest":
 			_rest = true
+		elif arg.begins_with("--downed="):
+			(preload("res://data/classes/cacciatore.tres") as ClassData).downed_damage_bonus = arg.trim_prefix("--downed=").to_float()
 		elif arg.begins_with("--burst="):
 			_burst = maxi(arg.trim_prefix("--burst=").to_int(), 0)
 		elif arg.begins_with("--crowd="):
