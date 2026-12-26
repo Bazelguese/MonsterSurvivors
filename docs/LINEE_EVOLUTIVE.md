@@ -2034,7 +2034,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche la coda | Detonazione |
+| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche la coda e le macchie a fulmine | Detonazione |
 | 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
@@ -2118,6 +2118,20 @@ adult fire electric cheetah monster, long flowing mane of orange flames from the
 ```
 
 **Cosa guardare nei risultati:** è in piedi, alto e fiero, con la testa alta? La criniera di fuoco parte dalla nuca e scende lunga sulla schiena, senza girare attorno al muso? Le sciabole si vedono sotto il muso? Ci sono le lacrime-fulmine e la punta della coda che crepita di giallo, senza che la coda sia a forma di fulmine? Il pelo è rosso-arancio a macchie come negli stadi 1 e 2?
+
+**Prima prova dello stadio 3 (Davide, 2026-12-26):** "mi piace ma mi sembra ancora poco": è lo stadio 2 messo in piedi. Della prima prova vanno bene posa fiera, sciabole, lacrime e coda che crepita; la criniera è uscita corta e non lunga sulla schiena. Davide chiede: **più muscoloso**, e **le macchie nere a forma di fulmine**. Così il Fulmine si legge anche dalla forma (regola 9 di `STUDIO_MONSTER_DESIGN.md`) e prende anche le macchie: terza parte, voluta da Davide.
+
+- **Sagoma:** dal corpo snello dello stadio 2 a un corpo grosso, petto largo, spalle pesanti e zampe spesse: lo stadio 3 si distingue dal 2 già da nero.
+- **Le macchie:** fulmini piccoli e separati, neri, non strisce lunghe (le strisce sarebbero tigre, cioè Raikou).
+- **Come si genera:** con l'Edit Model e **la prima prova come riferimento**, così restano posa, sciabole e coda che a Davide piacciono. Se cambia troppo poco (corpo ancora snello, macchie tonde), si rifà senza riferimenti.
+
+**Stadio 3, seconda prova** (riferimento: la prima prova)
+
+```text
+adult fire electric cheetah monster, big muscular body with broad chest and heavy shoulders, thick powerful legs, black spots shaped like small lightning bolts all over its red-orange fur, huge long mane of orange flames flowing from the back of its head down to the middle of its back, two long saber fangs hanging from its upper jaw, two yellow lightning bolt tear marks running from its eyes, long tail curled up high with its end crackling with yellow electricity, standing tall and proud on four legs, head held high, cream belly, sharp eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, golden fur, tan fur, yellow fur, round spots, blue, purple, pink, green, grey, mane around the face, mane on the chest, stripes, thin legs, skinny body, wings, cloud, sitting, running, crouching --sref [LINK_STILE]
+```
+
+**Cosa guardare:** da nero è più grosso dello stadio 2 (petto, spalle, zampe)? Le macchie sono fulmini piccoli e neri, non tonde e non strisce? La criniera scende lunga sulla schiena? Restano posa fiera, sciabole, lacrime e punta della coda gialla?
 
 ---
 
