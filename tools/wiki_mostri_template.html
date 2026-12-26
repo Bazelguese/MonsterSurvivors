@@ -1,4 +1,5 @@
 <title>Bestiario delle linee</title>
+<meta name="claude:search" content="Bestiario delle linee evolutive di un gioco di mostri in pixel art: una scheda per ogni linea con i tre stadi disegnati, gli elementi, la zona, le mosse, le passive e le statistiche. Pagina scura con un anello delle zone e un indice a schede. Simile a un Pokédex o a una wiki di mostri.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -45,6 +46,7 @@ h1{font-size:clamp(34px,5vw,52px);color:var(--gold)}
 .badge{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:4px;margin-left:6px}
 .badge.ok{background:#1f4a35;color:#bff0d2}
 .badge.draft{background:#5a3a12;color:#ffd99a}
+.badge.todo{background:#2c2a3a;color:#c9c4e8;border:1px dashed #6c6694}
 .idx h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
 .icard{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 8px;background:var(--bg2);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:8px;text-decoration:none;color:var(--ink);text-align:center}
@@ -123,10 +125,10 @@ h5{font-size:15px;margin:0 0 6px;color:var(--gold)}
 <div class="band hero"><div class="wrap first">
  <div>
   <h1>Bestiario delle linee</h1>
-  <p class="lead">Tutte le 16 linee evolutive di Monster Survivors, una scheda per linea: come sono fatte, che ruolo hanno, cosa sanno fare e cosa possono imparare. Tutto è preso dalle schede di <code>docs/MOSTRI.md</code> al 4 dicembre 2026; i numeri sono segnaposto.</p>
+  <p class="lead">Tutte le {{NL}} linee evolutive di Monster Survivors, una per ogni combinazione di elementi: come sono fatte, che ruolo hanno, cosa sanno fare e cosa possono imparare. Le schede sono prese da <code>docs/MOSTRI.md</code>, gli sprite da <code>art/sprites/</code> ({{DATE}}); i numeri sono segnaposto.</p>
   <div class="figs">
-   <div class="fig"><b>16</b><span>linee, 48 forme</span></div>
-   <div class="fig"><b>{{ND}}</b><span>schede decise con Davide</span></div>
+   <div class="fig"><b>{{NL}}</b><span>linee, {{NF}} forme</span></div>
+   <div class="fig"><b>{{ND}}</b><span>schede decise con Davide · {{NB}} bozze · {{NT}} da scrivere</span></div>
    <div class="fig"><b>8</b><span>elementi; dalla 9 in poi, due per linea</span></div>
   </div>
   <p class="small">Zone: {{ZONES}}. Clicca un mostro nell'anello per aprire la sua scheda. Attorno = vicino al domatore; Campo = in mezzo all'orda; Perimetro = sul bordo, dove entra l'orda.</p>
@@ -137,7 +139,7 @@ h5{font-size:15px;margin:0 0 6px;color:var(--gold)}
 
 <div class="band idx" id="indice"><div class="wrap">
  <h2>Indice</h2>
- <p class="small">Le 8 linee a un elemento (1-8), poi il secondo giro a due elementi (9-16). Lo sprite è lo stadio 3.</p>
+ <p class="small">Le 8 linee a un elemento (1-8); il secondo giro, con due elementi dalla nascita (9-16); poi le linee che prendono il secondo elemento evolvendo (17-36: il terzo, quarto e quinto giro). Lo sprite è lo stadio 3.</p>
  <div class="grid">{{CARDS}}</div>
 </div></div>
 
