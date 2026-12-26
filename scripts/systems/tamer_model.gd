@@ -20,6 +20,7 @@ const ORDER: StringName = &"order"
 const HIT: StringName = &"hit"
 const DOWN: StringName = &"down"
 
+var _model: Node
 var _player: AnimationPlayer
 var _mesh: MeshInstance3D
 var _body: ShaderMaterial
@@ -33,10 +34,19 @@ var _flash: float = 0.0
 
 
 func _ready() -> void:
-	var model: Node = model_scene.instantiate()
-	add_child(model)
-	_mesh = model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	_player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	wear(model_scene, cloth)
+
+
+## Mette un altro aspetto (stesso scheletro, stessi movimenti).
+func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
+	if _model != null:
+		_model.queue_free()
+		remove_child(_model)
+	cloth = new_cloth
+	_model = new_model.instantiate()
+	add_child(_model)
+	_mesh = _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_player = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo diamo noi, così in Focus rallenta con tutto il resto.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for id: StringName in config.looping:
@@ -176,6 +186,8 @@ func _dress() -> void:
 	_body.set_shader_parameter(&"tone_light", config.tone_light)
 	_body.set_shader_parameter(&"step_low", config.step_low)
 	_body.set_shader_parameter(&"step_high", config.step_high)
+	_body.set_shader_parameter(&"step_soft", config.step_soft)
+	_body.set_shader_parameter(&"rim_direction", config.rim_direction)
 	_body.set_shader_parameter(&"rim_color", config.rim_color)
 	_body.set_shader_parameter(&"rim_strength", config.rim_strength)
 	_body.set_shader_parameter(&"rim_from", config.rim_from)

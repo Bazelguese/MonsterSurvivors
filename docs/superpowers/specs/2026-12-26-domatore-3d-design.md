@@ -40,3 +40,6 @@ Gioco vero, duello e sprite dei mostri non si toccano in T1.
 
 ## Controlli di T1
 Al massimo 2500 triangoli; niente triangoli storti, facce al rovescio o pesi sbagliati; i sei movimenti ci sono e i tre che si ripetono (fermo, corsa, sella) si chiudono senza scatto; piedi mai sotto terra; due sfornate danno file identici; nessun errore di shader con lo schermo finto.
+
+## Cambiato dopo il primo giudizio di Davide (2026-12-26)
+"Ancora molto cartoonoso", i capelli non piacciono, "l'elemento 3d cupo del gioco". Vale al posto di quanto scritto sopra su aspetto e luce: stoffa quasi nera, sporca e strappata; viso scavato; un solo colore, la sciarpa ocra spenta; ombra morbida e luce fredda sul bordo, niente contorno. Tre aspetti da cui sceglierne uno: cappuccio, cappello, capo scoperto.

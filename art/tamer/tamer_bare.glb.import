@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://yyo2g0vchvk3"
-path="res://.godot/imported/tamer.glb-958afed4123f75c077ecd5a4f55b9299.scn"
+uid="uid://y1kr6mohi2tr"
+path="res://.godot/imported/tamer_bare.glb-09c6118ff72cc32ce3fb3ff2eba4a1c4.scn"
 
 [deps]
 
-source_file="res://art/tamer/tamer.glb"
-dest_files=["res://.godot/imported/tamer.glb-958afed4123f75c077ecd5a4f55b9299.scn"]
+source_file="res://art/tamer/tamer_bare.glb"
+dest_files=["res://.godot/imported/tamer_bare.glb-09c6118ff72cc32ce3fb3ff2eba4a1c4.scn"]
 
 [params]
 

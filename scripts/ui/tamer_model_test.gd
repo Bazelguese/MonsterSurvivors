@@ -3,13 +3,16 @@ extends "res://scripts/ui/corruption_test.gd"
 ## corrotti, col terreno, il filtro e la telecamera del gioco. Folla e mostri sono quelli della
 ## vetrina della corruzione, che questa scena estende. Il gioco vero non usa ancora il modello.
 ## WASD cammina; 1-6 i movimenti; Q/E gira la telecamera, Z/X la inclina; F più vicino o più
-## lontano; B il contorno; O la folla; H il filtro; T il tempo lento.
+## lontano; V l'aspetto; B il contorno; O la folla; H il filtro; T il tempo lento.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per gli shader); -- --shots=<cartella>;
 ## -- --tour il giro automatico, da registrare con --write-movie.
 
 const VIEWS: Array[float] = [18.5, 11.0, 5.2]
 const VIEW_NAMES: Array[String] = ["come nel gioco", "come nel Focus", "da vicino"]
-const OUTLINE_NAMES: Array[String] = ["scuro", "chiaro", "nessuno"]
+const OUTLINE_NAMES: Array[String] = ["nessuno", "chiaro", "scuro"]
+const OUTLINE_PIXELS: float = 1.5
+const LOOKS: Array[String] = ["hood", "hat", "bare"]
+const LOOK_NAMES: Array[String] = ["A cappuccio", "B cappello", "C capo scoperto"]
 const LIGHT_OUTLINE: Color = Color(1.0, 0.97, 0.88)
 const WALK_SPEED: float = 6.0
 const SLOW: float = 0.1
@@ -25,6 +28,7 @@ var _turn: float = 0.0
 var _tilt: float = 45.0
 var _view: int = 0
 var _outline: int = 0
+var _look: int = 0
 var _slow: bool = false
 var _running_still: bool = false
 var _riding: bool = false
@@ -94,6 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_movement(key.physical_keycode - KEY_1)
 		KEY_F:
 			_view = (_view + 1) % VIEWS.size()
+		KEY_V:
+			_wear((_look + 1) % LOOKS.size())
 		KEY_B:
 			_outline = (_outline + 1) % OUTLINE_NAMES.size()
 			_apply_outline()
@@ -159,6 +165,13 @@ func _follow() -> void:
 	_camera.position = aim + _basis.z * VIEWS[_view]
 
 
+func _wear(look: int) -> void:
+	_look = look
+	var path: String = "res://art/tamer/tamer_%s" % LOOKS[look]
+	_tamer.wear(load(path + ".glb") as PackedScene, load(path + ".png") as Texture2D)
+	_apply_outline()
+
+
 func _show_crowd(shown: bool) -> void:
 	for node: Node3D in _enemies:
 		node.visible = shown
@@ -167,16 +180,16 @@ func _show_crowd(shown: bool) -> void:
 func _apply_outline() -> void:
 	match _outline:
 		0:
-			_tamer.set_outline(_tamer.config.outline_color, _tamer.config.outline_pixels)
+			_tamer.set_outline(_tamer.config.outline_color, 0.0)
 		1:
-			_tamer.set_outline(LIGHT_OUTLINE, _tamer.config.outline_pixels)
+			_tamer.set_outline(LIGHT_OUTLINE, OUTLINE_PIXELS)
 		2:
-			_tamer.set_outline(LIGHT_OUTLINE, 0.0)
+			_tamer.set_outline(_tamer.config.outline_color, OUTLINE_PIXELS)
 
 
 func _tell() -> void:
-	_help.text = "Il domatore in 3D\nWASD cammina    %s\nQ / E gira la telecamera    Z / X la inclina    F distanza: %s\nB contorno: %s    O folla    H filtro    T tempo %s" % [
-			"    ".join(MOVES), VIEW_NAMES[_view], OUTLINE_NAMES[_outline], "lento" if _slow else "normale"]
+	_help.text = "Il domatore in 3D    V aspetto: %s\nWASD cammina    %s\nQ / E gira la telecamera    Z / X la inclina    F distanza: %s\nB contorno: %s    O folla    H filtro    T tempo %s" % [
+			LOOK_NAMES[_look], "    ".join(MOVES), VIEW_NAMES[_view], OUTLINE_NAMES[_outline], "lento" if _slow else "normale"]
 
 
 # --- Foto ---------------------------------------------------------------------------------------
@@ -193,17 +206,11 @@ const SHOTS: Array[Array] = [
 func _take_shots(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	_help.visible = false
-	for shot: Array in SHOTS:
-		await _pose(shot)
-		get_viewport().get_texture().get_image().save_png(folder.path_join(String(shot[0]) + ".png"))
-		if String(shot[0]) == "gioco" or String(shot[0]) == "vicino":
-			for k: int in [1, 2]:
-				_outline = k
-				_apply_outline()
-				await _drawn()
-				get_viewport().get_texture().get_image().save_png(folder.path_join("%s_contorno_%s.png" % [shot[0], OUTLINE_NAMES[k]]))
-			_outline = 0
-			_apply_outline()
+	for look: int in LOOKS.size():
+		_wear(look)
+		for shot: Array in SHOTS:
+			await _pose(shot)
+			get_viewport().get_texture().get_image().save_png(folder.path_join("%s_%s.png" % [LOOKS[look], shot[0]]))
 	get_tree().quit()
 
 
@@ -229,19 +236,24 @@ func _drawn() -> void:
 
 
 # --- Il giro da filmare --------------------------------------------------------------------------
-# Secondi, movimento (come i tasti, da 0), vista, inclinazione, giro della telecamera al secondo,
+# Aspetto, secondi, movimento (come i tasti, da 0), vista, inclinazione, giro della telecamera al secondo,
 # folla, verso di lui (zero = come sta).
 const TOUR: Array[Array] = [
-	[4.0, 0, 2, 16.0, 90.0, false, Vector2(0.4, 1.0)], [3.0, 1, 2, 16.0, 55.0, false, Vector2(1.0, 0.4)], [1.7, 2, 2, 16.0, 0.0, false, Vector2(0.7, 0.9)],
-	[1.2, 3, 2, 16.0, 0.0, false, Vector2.ZERO], [2.0, 4, 2, 24.0, 0.0, false, Vector2(1.0, 0.5)], [3.0, 5, 2, 18.0, 30.0, false, Vector2(1.0, 0.5)],
-	[2.5, 0, 1, 38.0, 10.0, true, Vector2(0.4, 1.0)], [6.0, 1, 0, 45.0, 12.0, true, Vector2(1.0, 0.3)],
+	[0, 4.0, 0, 2, 14.0, 90.0, false, Vector2(0.4, 1.0)], [0, 3.0, 1, 2, 14.0, 55.0, false, Vector2(1.0, 0.4)], [0, 1.6, 2, 2, 14.0, 0.0, false, Vector2(0.7, 0.9)],
+	[1, 4.0, 0, 2, 14.0, 90.0, false, Vector2(0.4, 1.0)], [1, 3.0, 1, 2, 14.0, 55.0, false, Vector2(1.0, 0.4)], [1, 1.6, 2, 2, 14.0, 0.0, false, Vector2(0.7, 0.9)],
+	[2, 4.0, 0, 2, 14.0, 90.0, false, Vector2(0.4, 1.0)], [2, 3.0, 1, 2, 14.0, 55.0, false, Vector2(1.0, 0.4)], [2, 1.6, 2, 2, 14.0, 0.0, false, Vector2(0.7, 0.9)],
+	[0, 3.0, 1, 0, 45.0, 0.0, true, Vector2(1.0, 0.3)], [1, 3.0, 1, 0, 45.0, 0.0, true, Vector2(1.0, 0.3)], [2, 3.0, 1, 0, 45.0, 0.0, true, Vector2(1.0, 0.3)],
 ]
 
 
 func _tour() -> void:
-	_help.visible = false
 	_photo = true
-	for part: Array in TOUR:
+	_help.add_theme_font_size_override(&"font_size", 40)
+	for step: Array in TOUR:
+		if step[0] != _look or _help.text.length() > 30:
+			_wear(step[0])
+			_help.text = LOOK_NAMES[_look]
+		var part: Array = step.slice(1)
 		_show_movement(part[1])
 		_view = part[2]
 		_tilt = part[3]
@@ -290,6 +302,11 @@ func _check() -> void:
 	for wanted: String in ["idle", "run", "order", "hit", "down", "ride"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
 	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2500, "triangoli nel gioco: %d (al massimo 2500)" % _tamer.triangles())
+	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
+	for look: int in LOOKS.size():
+		_wear(look)
+		_expect(_tamer.movements() == names and _tamer.triangles() <= 2500, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
+	_wear(0)
 	# Il movimento segue quello che fa.
 	_tamer.on_moved(Vector2(6.0, 0.0))
 	_photo = true

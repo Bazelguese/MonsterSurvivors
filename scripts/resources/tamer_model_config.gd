@@ -23,16 +23,19 @@ extends Resource
 @export_group("Luce")
 ## Da dove arriva, vista da chi guarda: x destra, y alto, z verso la camera.
 @export var light_from: Vector3 = Vector3(-0.45, 0.75, 0.5)
-## Tre toni netti: colore di ognuno e dove si passa al successivo (0-1).
+## Tre toni: colore di ognuno, dove si passa al successivo (0-1) e quanto è
+## morbido il passaggio (poco = cartone animato).
 @export var tone_dark: Color = Color.WHITE
 @export var tone_middle: Color = Color.WHITE
 @export var tone_light: Color = Color.WHITE
 @export_range(0.0, 1.0, 0.01) var step_low: float = 0.4
 @export_range(0.0, 1.0, 0.01) var step_high: float = 0.7
+@export_range(0.01, 0.5, 0.01) var step_soft: float = 0.02
 ## Luce di bordo: il filo chiaro che stacca la figura dal fondo.
 @export var rim_color: Color = Color.WHITE
-@export_range(0.0, 1.0, 0.01) var rim_strength: float = 0.0
+@export_range(0.0, 2.0, 0.01) var rim_strength: float = 0.0
 @export_range(0.0, 1.0, 0.01) var rim_from: float = 0.7
+@export var rim_direction: Vector3 = Vector3(0.5, 0.8, -0.2)
 @export var hit_color: Color = Color.WHITE
 @export var hit_flash_seconds: float = 0.12
 

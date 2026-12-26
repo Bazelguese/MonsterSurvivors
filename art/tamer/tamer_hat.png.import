@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chd3eeqow3j01"
-path="res://.godot/imported/tamer.png-2d7c3634b18db08ac2394ab4571b334a.ctex"
+uid="uid://vkpjf51c35y4"
+path="res://.godot/imported/tamer_hat.png-da0da9eaf39ae34fecb5188f4f6007ca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/tamer/tamer.png"
-dest_files=["res://.godot/imported/tamer.png-2d7c3634b18db08ac2394ab4571b334a.ctex"]
+source_file="res://art/tamer/tamer_hat.png"
+dest_files=["res://.godot/imported/tamer_hat.png-da0da9eaf39ae34fecb5188f4f6007ca.ctex"]
 
 [params]
 
@@ -31,7 +31,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false

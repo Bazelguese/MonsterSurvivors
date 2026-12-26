@@ -4801,3 +4801,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: 21 controlli del forno e 19 della vetrina con lo schermo finto, tutti a posto; due sfornate danno file identici.
 - **La partita non è cambiata:** il domatore è ancora la capsula.
 - Aperto: il giudizio di Davide sull'aspetto e sul contorno (scuro, chiaro o nessuno, tasto B). Poi T2 (nella partita) e T3 (nel duello), col suo ok. Gli fps sul suo PC si misurano in T2.
+
+## 2026-12-26 — Il domatore in 3D, T1: rifatto cupo, tre aspetti fra cui scegliere
+
+- Davide: "Bello ma mi sembra ancora molto cartoonoso e i capelli non mi piacciono, il domatore vorrei che fosse l'elemento 3d cupo del gioco in un certo senso".
+- Fatto: proporzioni da adulto, viso scavato e occhi piccoli, stoffa quasi nera, sporca e con l'orlo strappato, sciarpa ocra spenta come unico colore. Via il contorno e i tre toni netti (erano loro a fare cartone animato): ombra morbida e un filo di luce fredda sul bordo.
+- **Tre aspetti, stesso corpo e stessi movimenti:** A cappuccio (si vedono solo gli occhi ambra), B cappello a tesa larga, C capo scoperto, capelli neri bagnati e cicatrice. Tasto V nella vetrina. Scegliere A o B vuol dire anche "figura anonima", C "un volto": è la domanda aperta di `AMBIENTAZIONE.md`.
+- Prove: forno senza errori sui tre aspetti, vetrina 22 su 22 con lo schermo finto, due sfornate identiche.
+- **Trovato:** alla distanza del gioco, così scuro, si stacca meno dal terreno: lo tiene la sciarpa. Col contorno chiaro (tasto B) si vede meglio.
+- Aperto: quale aspetto resta (gli altri due si tolgono) e come farlo trovare subito a schermo.

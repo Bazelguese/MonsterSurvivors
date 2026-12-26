@@ -1,9 +1,13 @@
 """Il domatore in 3D, low-poly: la ricetta (docs/superpowers/specs/2026-12-26-domatore-3d-design.md).
 
-    python3 tools/tamer_model.py                     sforna art/tamer/tamer.glb e tamer.png
+    python3 tools/tamer_model.py                     sforna i tre aspetti in art/tamer/
+    python3 tools/tamer_model.py --look hood         uno solo: hood, hat o bare
     python3 tools/tamer_model.py --preview <file>    anche un foglio di foto da guardare
     python3 tools/tamer_model.py --check             solo i controlli
 
+È la figura cupa del gioco (Davide, 2026-12-26): persona vera e non pupazzo, stoffa quasi nera,
+sporca e strappata, un solo colore acceso. I tre aspetti cambiano solo la testa e le spalle; ne
+resterà uno, quello che sceglie Davide.
 Forme, tessuto e movimenti si cambiano qui e si risforna: i file scritti non si ritoccano a
 mano. Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra è +X.
 """
@@ -24,17 +28,24 @@ DENSITY = 86.0       # pixel di tessuto per unità di gioco
 FPS = 24
 MAX_TRIANGLES = 2500
 
+# Cappuccio, cappello, capo scoperto.
+LOOKS = ("hood", "hat", "bare")
+LOOK = "hood"
+
 # --- Colori: dal più scuro al più chiaro. Niente viola né rosa. ------------------------------
-COAT = hexes("2f3b4a 5b6a78 8f999c c9c5b6 ebe4d0 fffaea")
-LINING = hexes("35190a 6b3a10 a5681a d2962c")
-SCARF = hexes("6a3208 b06810 e8a21a ffc832 ffe884")
-PANTS = hexes("0a0e18 151c2c 232e42 384860 566a84")
-LEATHER = hexes("1a0e0a 3a2016 643a24 94603a c8935c")
-SHIRT = hexes("0e1518 1d2b30 32484c 527070")
-SKIN = hexes("6e3826 ad6644 dd9c6e f6c898 ffe2bc")
-HAIR = hexes("070a14 121a2e 22304e 3c5480 6c92bc")
-BRASS = hexes("3b2a12 8a6424 d4a83e fff0b0")
-INK = np.array([14, 14, 22], float)
+COAT = hexes("060708 0e1012 191c1f 282d30 3d4447 5c6464")
+MUD = hexes("080706 14110e 221d18 342c24 4a3f33")
+LINING = hexes("0c0605 1e0d09 39180f 5a2817")
+SCARF = hexes("1f1004 4a2a0a 804f10 b0761c cf9c3a")
+PANTS = hexes("07080a 101316 1b2024 2b3136 40474b")
+LEATHER = hexes("090605 160f0b 291c15 432f23 664b37")
+SHIRT = hexes("0a0c0c 161b1b 252c2b 3a4341")
+SKIN = hexes("1c1512 43342c 75604f a68e78 c9b49a")
+HAIR = hexes("050506 0d0e11 191b20 2c3037 4b5259")
+BRASS = hexes("1f170b 4a3818 85682e b99a56")
+INK = np.array([8, 8, 10], float)
+# Questo colore si accende da solo nell'ombra (il gioco non lo scurisce).
+EMBER = np.array([255, 190, 84], float)
 
 # --- Lo scheletro ----------------------------------------------------------------------------
 ARM = np.array([0.60, -0.80, 0.0])
@@ -149,8 +160,22 @@ def build():
     coat(m)
     sleeves(m)
     scarf(m)
-    head(m)
+    neck(m)
+    if LOOK == "hood":
+        face(m)
+        hood(m)
+        mantle(m)
+    elif LOOK == "hat":
+        face(m)
+        hat(m)
+        collar(m)
+    else:
+        face(m)
+        ears(m)
+        hair(m)
+        collar(m)
     m.finish()
+    m.solid = None
     return m
 
 
@@ -166,8 +191,10 @@ def box(m, center, half, weights, paint, turn=0.0, density=1.0):
 # Il cappotto: due metà che si toccano sulla schiena fino alla vita, poi uno spacco. Righe:
 # quota, larghezza, profondità, centro in z, apertura davanti (gradi), spacco dietro (gradi).
 COAT_ROWS = [(1.415, .080, .078, -.012, 34, 0), (1.402, .140, .098, -.010, 28, 0), (1.366, .212, .112, -.006, 24, 0), (1.23, .196, .134, -.002, 22, 0),
-             (1.09, .162, .120, 0, 24, 0), (0.98, .160, .126, 0, 28, 0), (0.84, .206, .172, -.006, 34, 1.5), (0.66, .258, .228, -.016, 40, 5), (0.46, .306, .284, -.028, 46, 8), (0.31, .336, .318, -.036, 49, 10)]
-COAT_COLUMNS = 7
+             (1.09, .162, .120, 0, 24, 0), (0.98, .160, .126, 0, 28, 0), (0.84, .206, .172, -.006, 34, 1.5), (0.66, .258, .228, -.016, 40, 5), (0.44, .300, .280, -.028, 44, 8), (0.21, .336, .322, -.038, 47, 10)]
+COAT_COLUMNS = 9
+# Quanto manca all'orlo, colonna per colonna: strappato, diverso fra destra e sinistra.
+TORN = {True: (.02, .10, .00, .07, .13, .03, .09, .00, .06), False: (.08, .00, .06, .12, .02, .10, .01, .08, .03)}
 
 
 def coat_point(row, t, left, inset=0.0):
@@ -179,7 +206,7 @@ def coat_point(row, t, left, inset=0.0):
     x = rx * wave * np.abs(s) ** .86
     z = cz + rz * wave * np.sign(c) * np.abs(c) ** .92
     if y < 0.5:
-        y = y + 0.022 * np.cos(t * np.pi * 5.0) - 0.05 * t * smooth(0.5, 0.3, y)
+        y = y + TORN[left][int(round(t * (COAT_COLUMNS - 1)))] * smooth(0.42, 0.22, y) - 0.03 * t * smooth(0.5, 0.3, y)
     return np.array((x if left else -x, y, z))
 
 
@@ -315,7 +342,7 @@ def scarf(m):
         m.sheet(prefix, rows, weigh, True, paint="tailcloth")
 
 
-HEAD_SCALE = 1.20
+HEAD_SCALE = 1.06
 
 
 def grown(p):
@@ -323,13 +350,16 @@ def grown(p):
     return (np.asarray(p, float) - base) * HEAD_SCALE + base
 
 
-def head(m):
-    neck = [ring((0, 1.50, -.012), .052, .055, 8), ring((0, 1.36, -.012), .062, .062, 8)]
-    m.sheet("neck", neck, lambda r, c: {"neck": 1} if r else {"head": 1}, True, density=.6, paint="skin")
+def neck(m):
+    rows = [ring((0, 1.50, -.012), .052, .055, 8), ring((0, 1.36, -.012), .062, .062, 8)]
+    m.sheet("neck", rows, lambda r, c: {"neck": 1} if r else {"head": 1}, True, density=.6, paint="skin")
+
+
+def face(m):
     # Il viso: metà giro per livello (dal davanti alla nuca), poi specchiato. Angolo, raggio.
     levels = [(1.728, .030, .038, -.012, 0), (1.708, .064, .076, -.010, 0), (1.670, .086, .100, -.006, .000), (1.630, .090, .106, -.004, .004),
-              (1.606, .088, .103, -.004, -.004), (1.582, .086, .102, -.003, .012), (1.556, .082, .100, -.001, .026), (1.544, .080, .099, 0, .008),
-              (1.518, .072, .096, .002, .010), (1.490, .058, .090, .006, .008), (1.468, .036, .070, .012, 0)]
+              (1.606, .088, .103, -.004, -.004), (1.582, .083, .100, -.003, .014), (1.552, .076, .097, -.001, .027), (1.540, .074, .096, 0, .009),
+              (1.514, .066, .093, .002, .010), (1.490, .058, .090, .006, .008), (1.468, .036, .070, .012, 0)]
     n = 14
     rows = []
     for y, rx, rz, cz, nose in levels:
@@ -339,53 +369,122 @@ def head(m):
         pts[n // 2, 2] += nose
         rows.append(grown(pts))
     m.sheet("face", rows, lambda r, c: {"head": 1}, True, density=2.2, paint="face")
+
+
+def ears(m):
     for s in (1, -1):
         ear = grown([[(.084 * s, 1.612, .000), (.106 * s, 1.618, -.020), (.084 * s, 1.606, -.030)], [(.084 * s, 1.556, .006), (.094 * s, 1.560, -.010), (.084 * s, 1.556, -.022)]])
         m.sheet("ear", ear, lambda r, c: {"head": 1}, False, s < 0, density=1.6, paint="skin")
-    hair(m)
+
+
+def hood(m):
+    """Il cappuccio: archi dalla fronte alla nuca, fondo, col bordo che sporge sul viso."""
+    arches = [(.128, 1.605, .096, .138, .060), (.096, 1.608, .114, .152, .034), (.010, 1.612, .125, .158, .0), (-.075, 1.616, .116, .148, .0), (-.145, 1.612, .072, .098, .0), (-.185, 1.580, .012, .024, .0)]
+    angles = np.radians([-140, -105, -70, -35, 0, 35, 70, 105, 140])
+    outer, inner = [], []
+    for k, (z, y, rx, ry, over) in enumerate(arches):
+        for into, shrink in ((outer, 0.0), (inner, .012)):
+            line = []
+            peak = 1 + .10 * np.exp(-(angles / .5) ** 2)
+            for a, p in zip(angles, peak):
+                line.append(((rx - shrink) * np.sin(a), y + (ry - shrink) * p * np.cos(a), z + over * np.cos(a) - .02 * (abs(a) > 2)))
+            # In basso si allarga sulle spalle.
+            fall = 1 - k / (len(arches) - 1) * .35
+            wide = (.150 - shrink) * fall + .015
+            low = [(-wide, 1.400, z * .72 - .015), (wide, 1.400, z * .72 - .015)]
+            into.append([low[0]] + line + [low[1]])
+
+    def weigh(r, c):
+        y = outer[r][c][1]
+        t = float(smooth(1.41, 1.56, y))
+        return {"head": t, "chest": (1 - t) * .6, "neck": (1 - t) * .4}
+
+    m.sheet("hood", outer, weigh, False, True, paint="hood")
+    m.sheet("hoodin", inner[:3], weigh, False, False, density=.6, paint="dark")
+    m.sheet("hoodrim", [outer[0], inner[0]], weigh, False, False, paint="hoodrim")
+
+
+def mantle(m):
+    """La mantellina strappata sulle spalle, sotto il cappuccio."""
+    n = 13
+    levels = [(1.430, .105, .100, -.008), (1.392, .190, .132, -.008), (1.325, .262, .160, -.010), (1.215, .290, .186, -.014), (1.110, .300, .204, -.020)]
+    torn = (.03, .10, .0, .07, .02, .11, .03, .0, .08, .02, .10, .01, .06)
+    ts = np.linspace(20, 340, n)
+    rows = []
+    for k, (y, rx, rz, cz) in enumerate(levels):
+        a = np.radians(ts)
+        wave = 1 + (.05 * np.cos(np.arange(n) * 2.4) if k >= 3 else 0)
+        drop = np.array(torn) if k == 4 else np.zeros(n)
+        rows.append(np.stack([rx * wave * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .8, y + drop, cz + rz * wave * np.cos(a)], 1))
+    rows = np.array(rows)
+
+    def weigh(r, c):
+        x = rows[r, c, 0]
+        pull = .52 * float(smooth(.10, .26, abs(x))) * float(smooth(1.42, 1.33, levels[r][0]))
+        return {"chest": 1 - pull, "arm" + ("L" if x > 0 else "R"): pull}
+
+    m.sheet("mantle", rows, weigh, False, False, paint="mantle")
+    m.sheet("mantlein", rows[1:, ::2] * (.965, 1, .965), lambda r, c: weigh(r + 1, c * 2), False, True, density=.6, paint="lining")
+
+
+def hat(m):
+    """Il cappello a tesa larga, consumato: la tesa cade davanti e nasconde gli occhi."""
+    n = 12
+    a = np.arange(n) * 2 * np.pi / n + np.pi
+    s, c = np.sin(a), np.cos(a)
+    bent = .012 * np.cos(np.arange(n) * 2.7)
+
+    def turn(rx, rz, y, front, side):
+        # front: quanto scende davanti e dietro; side: quanto si alza ai lati.
+        return grown(np.stack([rx * s, y - front * np.abs(c) ** 1.5 * (np.where(c > 0, 1, .6)) + side * np.abs(s) ** 2, -.012 + rz * c], 1))
+
+    crown = [turn(.004, .030, 1.800, 0, 0), turn(.052, .078, 1.812, .010, 0), turn(.078, .098, 1.790, .006, 0), turn(.101, .118, 1.668, 0, 0)]
+    m.sheet("crown", crown, lambda r, c: {"head": 1}, True, paint="hat")
+    brim = [turn(.100, .117, 1.672, 0, 0), turn(.175, .195, 1.666, .022, .006), turn(.250, .262, 1.655, .052, .034) + np.stack([bent * 0, bent, bent * 0], 1)]
+    under = [brim[2] - (0, .012, 0), turn(.172, .192, 1.655, .022, .006), turn(.094, .110, 1.656, 0, 0)]
+    m.sheet("brim", brim, lambda r, c: {"head": 1}, True, paint="hat")
+    m.sheet("under", [brim[2]] + under, lambda r, c: {"head": 1}, True, density=.8, paint="dark")
+    band = [turn(.098, .1155, 1.704, 0, 0), turn(.1045, .1215, 1.672, 0, 0)]
+    m.sheet("band", band, lambda r, c: {"head": 1}, True, paint="band")
+    # Sotto, capelli corti e neri: solo la nuca.
+    nape = [grown(ring((0, y, -.018), rx, rz, 8)) * (1, 1, 1) - (0, 0, back) for y, rx, rz, back in ((1.665, .092, .102, .010), (1.585, .088, .096, .016), (1.525, .070, .078, .022))]
+    m.sheet("nape", nape, lambda r, c: {"head": 1}, True, density=.8, paint="hair")
+
+
+def collar(m):
+    """Il bavero alto, aperto davanti: chiude il collo da dietro."""
+    for side in "LR":
+        s = 1 if side == "L" else -1
+        a = np.radians(np.linspace(52, 180, 6))
+        rows = [np.stack([s * rx * np.sin(a), y - drop * np.cos(a), cz + rz * np.cos(a)], 1)
+                for y, rx, rz, cz, drop in ((1.545, .196, .176, -.030, .045), (1.480, .188, .166, -.026, .030), (1.392, .150, .118, -.012, 0))]
+        rows = np.array(rows)
+        m.sheet("collar" + side, rows, lambda r, c: {"chest": .8, "neck": .2}, False, side == "R", paint="collar")
+        m.sheet("collarin" + side, rows * (.95, 1, .95), lambda r, c: {"chest": .8, "neck": .2}, False, side == "L", density=.7, paint="lining")
 
 
 def hair(m):
-    n = 10
+    """Neri, lunghi, bagnati: tirati indietro, con due ciocche cadute sul viso."""
+    n = 12
     cap = []
-    for y, rx, rz, cz, front in ((1.768, .018, .022, -.020, 0), (1.752, .064, .074, -.018, 0), (1.708, .094, .108, -.016, 0), (1.655, .101, .114, -.016, .0), (1.590, .099, .108, -.020, .055), (1.530, .080, .090, -.024, .12)):
+    for y, rx, rz, cz, front in ((1.760, .018, .026, -.018, 0), (1.748, .064, .082, -.016, 0), (1.706, .094, .113, -.012, .004), (1.660, .100, .117, -.014, .030), (1.590, .098, .110, -.024, .095), (1.500, .088, .100, -.036, .15), (1.420, .082, .084, -.062, .17)):
         a = np.arange(n) * 2 * np.pi / n + np.pi
         s, c = np.sin(a), np.cos(a)
-        z = cz + rz * c
-        # Davanti la calotta si ferma alla fronte: più in basso rientra nel viso.
-        z = np.where(c > .1, z - front * c, z)
-        rows_x = rx * s * np.where(c > .55, .92, 1)
-        cap.append(grown(np.stack([rows_x, np.full(n, y) + (.030 if y < 1.6 else 0) * np.clip(c, 0, 1), z], 1)))
-    m.sheet("cap", cap, lambda r, c: {"head": 1}, True, density=1.3, paint="hair")
-    # Le ciocche: lame a tre punte di sezione. (radice, direzione, lunghezza, larghezza, piega in giù)
-    locks = [
-        # Il ciuffo davanti: tutto da una parte, sull'occhio destro.
-        ((.050, 1.738, .062), (.52, -.40, .72), .120, .034, .42), ((.016, 1.746, .074), (.10, -.30, .92), .118, .036, .62), ((-.022, 1.744, .074), (-.34, -.34, .84), .150, .042, .50),
-        ((-.060, 1.728, .056), (-.70, -.42, .54), .150, .040, .44), ((.078, 1.712, .036), (.80, -.50, .34), .112, .034, .40),
-        # Le tempie.
-        ((.092, 1.668, .004), (.66, -.72, .10), .112, .032, .16), ((-.092, 1.672, .002), (-.68, -.70, .08), .118, .032, .16),
-        # Sopra e dietro: pettinati all'indietro dal vento.
-        ((.044, 1.758, .012), (.34, .44, -.83), .150, .044, .10), ((-.030, 1.764, .022), (-.18, .52, -.84), .170, .046, .08), ((.006, 1.766, -.030), (.08, .34, -.94), .180, .048, .06),
-        ((.080, 1.722, -.036), (.62, .16, -.77), .150, .042, .10), ((-.078, 1.726, -.032), (-.64, .20, -.74), .160, .044, .10),
-        ((.040, 1.712, -.104), (.32, -.04, -.95), .160, .048, .10), ((-.040, 1.700, -.108), (-.34, -.10, -.93), .165, .050, .08),
-        ((.066, 1.640, -.096), (.52, -.44, -.73), .130, .042, .04), ((-.066, 1.636, -.094), (-.52, -.46, -.72), .130, .042, .04)]
-    for root, way, size, wide, bend in locks:
-        root = grown(root)
-        way = np.array(way) / np.linalg.norm(way)
-        size, wide = size * HEAD_SCALE, wide * HEAD_SCALE
-        out = root - grown((0, 1.655, -.015))
-        out /= np.linalg.norm(out)
-        side = np.cross(way, out)
-        side /= np.linalg.norm(side)
-        up = np.cross(side, way)
-        up *= np.sign(up @ out) or 1
+        z = np.where(c > .1, cz + rz * c - front * c, cz + rz * c)
+        cap.append(grown(np.stack([rx * s * np.where(c > .4, .90, 1), np.full(n, y), z], 1)))
+    levels = [r[:, 1].mean() for r in cap]
+    m.sheet("cap", cap, lambda r, c: {"head": 1} if levels[r] > 1.52 else {"head": .4, "neck": .3, "chest": .3}, True, density=1.3, paint="hair")
+    # Le ciocche: strisce sottili che seguono il viso (dalla fronte alla guancia).
+    for path, wide in ((((.020, 1.728, .086), (.056, 1.678, .104), (.074, 1.610, .088), (.074, 1.530, .078), (.064, 1.460, .088)), .017),
+                       (((-.030, 1.726, .082), (-.066, 1.672, .092), (-.083, 1.600, .070), (-.082, 1.520, .062), (-.074, 1.450, .076)), .020)):
+        path = grown(np.array(path))
         rows = []
-        for t, k in ((-.15, .80), (.30, 1.0), (.70, .60), (1.0, 0.0)):
-            c = root + way * size * t + np.array((0, -1, 0)) * bend * size * max(t, 0) ** 2
-            rows.append([c + up * wide * .42 * k, c - side * wide * k, c - up * wide * .22 * k, c + side * wide * k])
-        rows = np.array(rows)
-        turn = np.cross(rows[1, 1] - rows[1, 0], way) @ up
-        m.sheet("lock", rows, lambda r, c: {"head": 1}, True, turn < 0, density=1.1, paint="hair")
+        for k, p in enumerate(path):
+            k_wide = wide * (1.0, 1.15, 1.0, .75, .05)[k if k < len(path) - 1 else 4]
+            out = (p - (0, p[1], -.01)) / np.linalg.norm(p - (0, p[1], -.01))
+            side = np.cross((0, 1, 0), out)
+            rows.append([p + side * k_wide, p + out * .010, p - side * k_wide, p - out * .004])
+        m.sheet("strand", rows, lambda r, c: {"head": 1}, True, density=1.3, paint="hair")
 
 
 # --- Il tessuto ------------------------------------------------------------------------------
@@ -403,7 +502,10 @@ def paint(m):
         t["lit"] = 0.50 + 0.26 * t["n"][:, 1] + 0.05 * t["n"][:, 2]
         t["dark"] = 0.35 + 0.65 * np.clip(t["ao"] * 1.12, 0, 1)
         img[rows, cols] = PAINTERS[part["paint"]](t)
-    return np.clip(np.round(img), 0, 255).astype(np.uint8)
+    img = np.clip(np.round(img), 0, 255).astype(np.uint8)
+    # Il quarto canale: 255 = prende luce come tutto, 128 = brilla da solo (gli occhi).
+    glow = (img == EMBER).all(axis=2)
+    return np.dstack([img, np.where(glow, 128, 255).astype(np.uint8)])
 
 
 def folds(p, along, seed, sharp=2.2):
@@ -420,6 +522,22 @@ def shade(t, scale, value, dither=.55):
     return ramp(scale, value * t["dark"], t["rows"], t["cols"], dither)
 
 
+def wear(t):
+    """Macchie e consumo, da 0 a 1: rovinano la stoffa senza un disegno."""
+    p = t["p"]
+    return np.clip(noise(p * 6.5, 201) * .6 + noise(p * 21, 202) * .4 - .42, 0, .5) * 2
+
+
+def grime(t, base):
+    """Il fango che sale dall'orlo, a chiazze."""
+    p, y = t["p"], t["p"][:, 1]
+    up = .20 + .34 * noise(p * (5, 1.5, 5), 211) + .08 * noise(p * 24, 212)
+    k = smooth(up + .16, up - .16, y)
+    mud = shade(t, MUD, .30 + t["lit"] * .45 + noise(p * 15, 213) * .34)
+    # Niente bordo netto: le chiazze si diradano salendo.
+    return np.where((k > .12 + .76 * noise(p * 42, 214))[:, None], mud, base)
+
+
 def line(color, base, mask, k=1.0):
     out = base.copy()
     out[mask] = out[mask] * (1 - k) + np.asarray(color, float) * k
@@ -433,13 +551,8 @@ def paint_coat(t):
     pull = folds(p, np.array((6, 9, 6)), 11)
     k = smooth(1.08, .92, y)
     v = .36 + t["lit"] * .74 + (fall * k * .92 + pull * (1 - k) * .52)
-    v += .10 * smooth(.9, 1.3, y) - .20 * smooth(.55, .30, y)
-    out = shade(t, COAT, v)
-    edge = (1 - t["v"]) * t["h"]
-    front = t["u"] * t["w"] if t["name"] == "coatL" else (1 - t["u"]) * t["w"]
-    # Il fregio ocra lungo l'orlo e l'apertura.
-    trim = ((edge > .030) & (edge < .056)) | ((front > .020) & (front < .040) & (y < 1.12))
-    out = np.where(trim[:, None], shade(t, SCARF, .30 + t["lit"] * .55 + fall * .5), out)
+    v += .08 * smooth(.9, 1.3, y) - wear(t) * .30
+    out = grime(t, shade(t, COAT, v))
     # Le cuciture: centro schiena, spalla.
     seam = (np.abs(p[:, 0]) < .007) & (p[:, 2] < 0) & (y > .86) & (y < 1.36)
     out = line(COAT[1], out, seam, .7)
@@ -456,12 +569,12 @@ def paint_coat(t):
         r = np.hypot(dx - cx, dy)
         hole = (np.abs(dx) < .02) & (dy * over < 0)
         on = back & (np.abs(r - .054) < .0125) & ~hole
-        out = np.where(on[:, None], shade(t, SCARF, .42 + t["lit"] * .55), out)
+        out = np.where(on[:, None], shade(t, BRASS, .46 + t["lit"] * .55 - wear(t) * .8), out)
     for cx, over in ((-.034, 1), (.034, -1)):
         r = np.hypot(dx - cx, dy)
         on = back & (np.abs(r - .054) < .0125) & (np.abs(dx) < .02) & (dy * over < 0)
         other = np.abs(np.hypot(dx + cx, dy) - .054) < .0125
-        out = np.where((on & ~other)[:, None], shade(t, SCARF, .42 + t["lit"] * .55), out)
+        out = np.where((on & ~other)[:, None], shade(t, BRASS, .46 + t["lit"] * .55 - wear(t) * .8), out)
     # Le tasche: una riga con la sua ombra.
     pocket = (np.abs(y - (.855 - np.abs(p[:, 0]) * .25)) < .009) & (np.abs(p[:, 0]) > .13) & (p[:, 2] > -.06) & (p[:, 2] < .12)
     return line(COAT[1], out, pocket, .85)
@@ -479,9 +592,25 @@ def paint_plain(scale, base, amount, along, seed):
 
 
 def paint_lapel(t):
-    out = shade(t, COAT, .42 + t["lit"] * .7)
+    out = shade(t, COAT, .46 + t["lit"] * .7 - wear(t) * .3)
     side = t["u"] if t["name"] == "lapelL" else 1 - t["u"]
-    return np.where((side > .80)[:, None] | (t["v"] > .94)[:, None], shade(t, SCARF, .45 + t["lit"] * .4), out)
+    return np.where((side > .86)[:, None], shade(t, COAT, .75 + t["lit"] * .5), out)
+
+
+def paint_cloth(t):
+    """Cappuccio, mantellina, bavero, cappello: la stoffa del cappotto, con l'orlo consumato."""
+    p = t["p"]
+    along = np.array((10, 2.5, 10)) if t["name"] == "mantle" else np.array((7, 7, 7))
+    v = .30 + t["lit"] * .80 + folds(p, along, 23) * .62 - wear(t) * .34
+    if t["name"] == "brim":
+        v -= .22  # guarda tutta in su: senza, prende troppa luce
+    edge = (1 - t["v"]) * t["h"] if t["name"] in ("mantle", "brim") else t["v"] * t["h"]
+    v += .30 * (edge < .014) * (noise(p * 30, 231) > .40)
+    return shade(t, COAT, v)
+
+
+def paint_band(t):
+    return shade(t, SCARF, .30 + t["lit"] * .5 - wear(t) * .5)
 
 
 def paint_sleeve(t):
@@ -489,14 +618,14 @@ def paint_sleeve(t):
     # Al gomito la stoffa si ammucchia.
     crush = folds(np.stack([t["p"][:, 0] * 4, d * 26, t["p"][:, 2] * 7], 1), np.ones(3), 31)
     near = np.exp(-((d - .30) / .11) ** 2)
-    v = .30 + t["lit"] * .78 + crush * (.40 + .50 * near)
+    v = .32 + t["lit"] * .78 + crush * (.40 + .50 * near) - wear(t) * .32
     out = shade(t, COAT, v)
     return line(COAT[1], out, np.abs(d - .062) < .006, .55)
 
 
 def paint_cuff(t):
     out = shade(t, COAT, .40 + t["lit"] * .75)
-    return np.where(((t["v"] > .36) & (t["v"] < .52))[:, None], shade(t, SCARF, .4 + t["lit"] * .5), out)
+    return out
 
 
 def paint_pants(t):
@@ -514,7 +643,7 @@ def leather(t, seed, base=.30):
 
 def paint_boot(t):
     y = t["p"][:, 1]
-    v = leather(t, 51)
+    v = leather(t, 51, .22)
     out = shade(t, LEATHER, v + .18 * (y > .395))
     for at in (.33, .20):
         d = np.abs(y - at)
@@ -526,7 +655,7 @@ def paint_boot(t):
 
 def paint_foot(t):
     y = t["p"][:, 1]
-    out = shade(t, LEATHER, leather(t, 55, .40) + .16 * (t["p"][:, 2] > .10))
+    out = shade(t, LEATHER, leather(t, 55, .22) + .16 * (t["p"][:, 2] > .10))
     out = line(LEATHER[0], out, y < .026)
     return line(LEATHER[3], out, (np.abs(y - .034) < .007), .5)
 
@@ -573,7 +702,7 @@ def paint_gauntlet(t):
     around = np.mod(t["u"] * 8, 1)
     out = line(BRASS[2], out, (np.abs(d - .052) < .009) & (np.abs(around - .5) < .16))
     stitch = (np.abs(d - .085) < .005) & (np.mod(t["u"] * t["w"], .030) < .017)
-    return line(SCARF[3], out, stitch, .9)
+    return line(LEATHER[4], out, stitch, .7)
 
 
 def paint_glove(scale, base):
@@ -593,13 +722,13 @@ def paint_scarf(t):
     # Pieghe che girano col collo, un po' in diagonale.
     wrap = noise(np.stack([np.sin(a) * 1.7, np.cos(a) * 1.7, p[:, 1] * 34 + a * .9], 1), 101)
     f = np.abs(wrap - .5) * 2
-    return shade(t, SCARF, .40 + t["lit"] * .62 + (f ** .5 - .62) * .85, .4)
+    return shade(t, SCARF, .36 + t["lit"] * .62 + (f ** .5 - .62) * .85 - wear(t) * .55, .4)
 
 
 def paint_tail(t):
     p = t["p"]
     f = folds(np.stack([t["u"] * 5.0, t["v"] * 2.2, np.zeros(len(p))], 1), np.ones(3), 111)
-    out = shade(t, SCARF, .46 + t["lit"] * .5 + f * .55 - .10 * t["v"])
+    out = shade(t, SCARF, .44 + t["lit"] * .5 + f * .55 - .34 * t["v"] - wear(t) * .55)
     d = (1 - t["v"]) * t["h"]
     for at in (.085, .125):
         out = line(SCARF[0], out, np.abs(d - at) < .010, .85)
@@ -612,55 +741,60 @@ def paint_skin(t):
 
 def paint_hair(t):
     p = t["p"]
-    if t["name"] == "lock":
-        x, along = t["u"] * 14, t["v"]
-    else:
-        x, along = t["u"] * 40, t["v"]
-    strand = noise(np.stack([x, along * 1.6, p[:, 0] * 9], 1), 121)
-    shine = np.exp(-((p[:, 1] - 1.752) / .035) ** 2) * .34
-    v = .08 + t["lit"] * .48 + (strand - .5) * .95 + shine + .22 * along * (t["name"] == "lock")
-    return shade(t, HAIR, v, .28)
+    x = t["u"] * (9 if t["name"] == "strand" else 54)
+    strand = noise(np.stack([x, t["v"] * 1.3, p[:, 0] * 6], 1), 121)
+    # Bagnati: righe di luce strette, il resto nero.
+    v = .10 + t["lit"] * .42 + (strand - .5) * 1.0
+    return shade(t, HAIR, v, .3)
+
+
+def paint_dark(t):
+    return shade(t, HAIR, .10 + t["lit"] * .25)
 
 
 def paint_face(t):
     base = np.array((0, 1.452, -.005))
     q = (t["p"] - base) / HEAD_SCALE + base
     x, y, z = q[:, 0], q[:, 1], q[:, 2]
-    v = .40 + t["lit"] * .62
-    v -= .20 * smooth(1.655, 1.70, y)                      # l'ombra dei capelli sulla fronte
-    v -= .20 * np.exp(-((y - 1.612) / .012) ** 2) * smooth(.012, .020, np.abs(x)) * smooth(.066, .054, np.abs(x)) * (z > 0)   # l'orbita
-    v += .16 * np.exp(-(x / .008) ** 2) * (y > 1.55) * (y < 1.61)        # il dorso del naso
-    v -= .18 * np.exp(-((np.abs(x) - .016) / .007) ** 2) * (y > 1.545) * (y < 1.60)
-    v -= .10 * smooth(.05, .085, np.abs(x))
-    out = ramp(SKIN, v * (.55 + .45 * t["dark"]), t["rows"], t["cols"], .35)
-    front = z > .02
     ax = np.abs(x)
-    # Gli occhi: taglio affilato, iride ambra, luce bianca. Mai rossi.
-    lid = 1.6060 + (ax - .018) * .22
-    low = 1.5865 + (ax - .036) * .20
-    eye = front & (ax > .015) & (ax < .055) & (y < lid) & (y > low)
-    out = line((238, 236, 226), out, eye)
-    iris = eye & (np.abs(ax - .033) < .0105)
-    out = line((176, 100, 16), out, iris)
-    out = line((255, 196, 60), out, iris & (y < 1.5925))
-    out = line(INK, out, eye & (np.abs(ax - .033) < .0045) & (y > 1.5875))
-    out = line((255, 255, 255), out, eye & (np.abs(x - np.sign(x) * .033 + .0065) < .0030) & (np.abs(y - 1.6000) < .0032))
-    out = line(INK, out, front & (ax > .012) & (ax < .060) & (np.abs(y - lid - .0010) < .0032))
-    out = line(SKIN[0], out, front & (ax > .022) & (ax < .050) & (np.abs(y - low + .0018) < .0020), .55)
-    # Le sopracciglia: decise, più basse verso il naso, staccate dall'occhio.
-    brow = 1.6275 + (ax - .014) * .26 - np.maximum(ax - .046, 0) * .7
-    out = line(HAIR[1], out, front & (ax > .013) & (ax < .062) & (np.abs(y - brow) < .0042))
-    # Un graffio sulla guancia sinistra: ricordo di una creatura.
-    for k in range(2):
-        cut = front & (x > .040) & (x < .072) & (np.abs(y - (1.571 - k * .012) + (x - .056) * .5) < .0024)
-        out = line(SKIN[1], out, cut, .9)
-    return out
+    front = z > .02
+    # Un viso scavato: orbite, zigomi, tempie; la luce resta su fronte e naso.
+    v = .34 + t["lit"] * .60 + (noise(q * 60, 141) - .5) * .16
+    v -= .62 * np.exp(-((y - 1.600) / .017) ** 2 - ((ax - .034) / .024) ** 2) * front
+    v += .20 * np.exp(-((y - 1.572) / .010) ** 2 - ((ax - .056) / .018) ** 2) * front
+    v -= .46 * smooth(1.566, 1.535, y) * smooth(.024, .050, ax)
+    v -= .24 * smooth(.060, .088, ax)
+    v += .20 * np.exp(-(x / .007) ** 2) * (y > 1.55) * (y < 1.615)
+    v -= .28 * np.exp(-((ax - .015) / .007) ** 2) * (y > 1.545) * (y < 1.590)
+    shadow = {"hood": .20, "hat": .62, "bare": .92}[LOOK]
+    v *= shadow
+    out = ramp(SKIN, v * (.50 + .50 * t["dark"]), t["rows"], t["cols"], .5)
+    # Occhi piccoli e socchiusi: una fessura chiara, l'iride ambra. Mai rossi, mai spalancati.
+    lid = 1.6010 + (ax - .020) * .10
+    low = 1.5935 + (ax - .034) * .06
+    slit = front & (ax > .021) & (ax < .048) & (y < lid) & (y > low)
+    iris = slit & (np.abs(ax - .034) < .0062)
+    if LOOK == "hood":
+        # Nel buio del cappuccio si vedono solo loro.
+        return line(EMBER, out, front & (ax > .022) & (ax < .046) & (np.abs(y - 1.5975 - (ax - .034) * .22) < .0040))
+    out = line((132, 122, 106), out, slit)
+    out = line((214, 150, 62), out, iris)
+    out = line(INK, out, front & (ax > .018) & (ax < .051) & (np.abs(y - lid - .0015) < .0024))
+    brow = 1.6150 + (ax - .014) * .20 - np.maximum(ax - .044, 0) * .7
+    out = line(HAIR[1], out, front & (ax > .013) & (ax < .056) & (np.abs(y - brow) < .0036), .85)
+    # La cicatrice: dalla fronte alla guancia, attraverso l'occhio sinistro.
+    scar = front & (y > 1.548) & (y < 1.660) & (np.abs(x - .036 - (1.600 - y) * .20) < .0022) & ~slit
+    out = line(SKIN[4] * shadow, out, scar, .7)
+    # La barba di qualche giorno.
+    stubble = front & (y < 1.556) & (noise(q * 160, 142) > .52)
+    return line(SKIN[0], out, stubble, .45)
 
 
-PAINTERS = dict(pants=paint_pants, boot=paint_boot, foot=paint_foot, sole=lambda t: np.tile(LEATHER[0], (len(t["u"]), 1)), toe=lambda t: shade(t, LEATHER, .52 + t["lit"] * .4), shirt=paint_shirt, belt=paint_belt,
-                buckle=paint_buckle, pouch=paint_pouch, coatL=paint_coat, coatR=paint_coat, lining=paint_lining, rim=lambda t: shade(t, COAT, .55 + t["lit"] * .5),
+PAINTERS = dict(pants=paint_pants, boot=paint_boot, foot=paint_foot, sole=lambda t: np.tile(LEATHER[0], (len(t["u"]), 1)), toe=lambda t: shade(t, LEATHER, .36 + t["lit"] * .36), shirt=paint_shirt, belt=paint_belt,
+                buckle=paint_buckle, pouch=paint_pouch, coatL=paint_coat, coatR=paint_coat, lining=paint_lining, rim=lambda t: grime(t, shade(t, COAT, .60 + t["lit"] * .5)),
                 lapel=paint_lapel, sleeve=paint_sleeve, cuff=paint_cuff, gauntlet=paint_gauntlet, gloveL=paint_glove(LEATHER, .30),
-                gloveR=paint_glove(PANTS, .34), scarf=paint_scarf, tailcloth=paint_tail, skin=paint_skin, face=paint_face, hair=paint_hair)
+                gloveR=paint_glove(PANTS, .34), scarf=paint_scarf, tailcloth=paint_tail, skin=paint_skin, face=paint_face, hair=paint_hair, dark=paint_dark, hood=paint_cloth, mantle=paint_cloth, collar=paint_cloth, hat=paint_cloth, band=paint_band,
+                hoodrim=lambda t: shade(t, COAT, .62 + t["lit"] * .5 - wear(t) * .4))
 
 
 # --- I movimenti -----------------------------------------------------------------------------
@@ -727,7 +861,7 @@ def idle(t):
     b = np.sin(t * 2 * np.pi)
     late = np.sin(t * 2 * np.pi - .9)
     p = stance(Pose())
-    p.turn("chest", -1.4 * b).turn("neck", 2 + .8 * b).turn("head", 1.0 * late - 2, 4 + 2 * late)
+    p.turn("chest", -1.4 * b).turn("neck", 7 + .8 * b).turn("head", 1.0 * late + 4, 4 + 2 * late)
     p.arm("L", 6 + 1.5 * b, 8 + 1.5 * b, 34 + 2 * b, 6, 8).arm("R", -4 + 1.5 * b, 13 + 1.5 * b, 22 + 2 * b, 0, 10)
     p.cloth(3 + 1.6 * late, -2 - 1.0 * late, 2 + .8 * b)
     return p.tails(9, 5, t * 2 * np.pi, 5)
@@ -843,15 +977,15 @@ def pose_at(m, name, t):
     return p
 
 
-_solid = {}
+LOOSE = ("coat", "lining", "rim", "tail", "short", "mantle", "hood", "brim", "under", "strand", "cap", "collar")
 
 
 def SOLID(m):
-    """I punti che toccano terra: tutto tranne stoffa che pende e capelli."""
-    if id(m) not in _solid:
-        loose = {k for k, p in enumerate(m.parts) if p["name"].startswith(("coat", "lining", "rim", "tail", "short", "lock"))}
-        _solid[id(m)] = np.array([q not in loose for q in m.part_of])
-    return _solid[id(m)]
+    """I punti che toccano terra: tutto tranne la stoffa che pende."""
+    if m.solid is None:
+        loose = {k for k, p in enumerate(m.parts) if p["name"].startswith(LOOSE)}
+        m.solid = np.array([q not in loose for q in m.part_of])
+    return m.solid
 
 
 def bake_clips(m):
@@ -899,32 +1033,42 @@ def sheet_of(m, texture, path):
     Image.fromarray(np.concatenate(rows, 0)).save(path)
 
 
-def main():
-    args = argparse.ArgumentParser()
-    args.add_argument("--preview")
-    args.add_argument("--check", action="store_true")
-    args = args.parse_args()
+def make(look, args):
+    global LOOK
+    LOOK = look
+    print("--- %s" % look)
     m = build()
     clips = bake_clips(m)
     bad = checks(m, clips)
     if args.check and not args.preview:
-        sys.exit(1 if bad else 0)
+        return not bad
     texture = paint(m)
     if args.preview:
-        sheet_of(m, texture, args.preview)
-        Image.fromarray(texture).resize((1024, 1024), 0).save(os.path.splitext(args.preview)[0] + "_tessuto.png")
-    if bad:
-        sys.exit("Un controllo non passa: non scrivo niente.")
-    if args.check:
-        return
+        name, end = os.path.splitext(args.preview)
+        sheet_of(m, texture, "%s_%s%s" % (name, look, end))
+        Image.fromarray(texture[:, :, :3]).resize((1024, 1024), 0).save("%s_%s_tessuto%s" % (name, look, end))
+    if bad or args.check:
+        return not bad
     os.makedirs(OUT, exist_ok=True)
     data = io.BytesIO()
     Image.fromarray(texture).save(data, "PNG")
-    with open(os.path.join(OUT, "tamer.png"), "wb") as f:
+    with open(os.path.join(OUT, "tamer_%s.png" % look), "wb") as f:
         f.write(data.getvalue())
-    path = os.path.join(OUT, "tamer.glb")
+    path = os.path.join(OUT, "tamer_%s.glb" % look)
     write_glb(path, m, data.getvalue(), clips, FPS)
-    print("Scritti art/tamer/tamer.glb e tamer.png, impronta %s" % hashlib.sha256(open(path, "rb").read()).hexdigest()[:12])
+    print("Scritti art/tamer/tamer_%s.glb e .png, impronta %s" % (look, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
+    return True
+
+
+def main():
+    args = argparse.ArgumentParser()
+    args.add_argument("--look", choices=LOOKS)
+    args.add_argument("--preview")
+    args.add_argument("--check", action="store_true")
+    args = args.parse_args()
+    good = [make(look, args) for look in ([args.look] if args.look else LOOKS)]
+    if not all(good):
+        sys.exit("Un controllo non passa: quell'aspetto non è stato scritto.")
 
 
 if __name__ == "__main__":
