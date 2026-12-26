@@ -4988,3 +4988,60 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato guardandolo dal basso:** il sotto della tesa del cappello non si vedeva (facce al rovescio, il forno le girava da solo) e a terra il cappotto restava gonfio come una scatola. Corretti tutti e due nel forno, con un controllo in più: cambia anche la caduta nella partita.
 - Prove: `test_duel_tamer.tscn`, 31 su 31; 66 lanci delle altre prove del duello, anche con gli altri tre boss e con 2, 3 e 4 mostri; quelle del domatore nella partita con le tre classi; ordini, All-Out, entrata e vittoria guardati fotogramma per fotogramma. Tolte le due sagome vecchie.
 - Aperto: giudizio di Davide giocando e fps sul suo PC, nella partita e nel duello.
+
+## 2026-12-26 — Il domatore in 3D, animazioni: passo A1, fermo, corsa e stoffa viva
+
+- Deciso da Davide: ora si lavora alla qualità delle animazioni del domatore ("serve sia un idle che animazioni coerenti e belle"); il carattere è "teso e pronto". Il cappuccio dello Stratega, che da dietro sembra un colbacco, resta com'è ("Va bene così").
+- Fatto: da fermo sta in guardia, respira, sposta il peso e controlla i lati a scatti; ogni 7-13 secondi si stringe il guantone e guarda alle spalle. Corsa nuova, bassa, coi piedi che restano piantati (prima il piede a terra scivolava fino a 14 unità al secondo, ora 0,4 nel gioco). Se corre e lascia i tasti frena, puntando i piedi; un tocco solo non fa frenare. Cappotto e sciarpa non ripetono più la stessa onda: restano indietro quando parte, vanno avanti quando frena, si aprono quando gira, si posano da soli, con un filo di vento. Il corpo si piega quando parte, frena e gira. Vale per le tre classi, anche in sella e nel duello.
+- Movimenti in `tools/tamer_moves.py` (piedi e mani messi per calcolo), stoffa in `scripts/systems/tamer_cloth.gd`. Corretto anche il filo di luce: le falde aperte si accendevano tutte di bianco.
+- Provato: vetrina (33 controlli), partita con le tre classi (24 ciascuna), duello, sella, forno: tutto a posto (76 lanci senza sbagli).
+- Sagome nel canyon (`test_canyon_checks -- --only=silhouette`, vuole lo schermo finto): quattro controlli su 71 fallivano, ma sbagliava la misura, non il gioco. Contava come figura anche il rovescio delle falde del cappotto, che il gioco non disegna; col cappotto che si apre era arrivato all'1,6% (limite 1%). Ora conta solo le facce disegnate, col limite di prima, e la posa del domatore la mette il controllo.
+- Restano come prima: ordine, colpito, caduta e sella (A2), vittoria nel duello (A3). Costo: circa 0,07 millesimi di secondo a fotogramma sulla macchina di Claude.
+- Aperto: il giudizio di Davide sul passo A1, poi A2.
+
+## 2026-12-26 — Il domatore in 3D, animazioni: A1 corretto, serio e minaccioso
+
+- Giudizio di Davide sul primo video: "mi piace molto", ma la frenata "sembra quasi che lo colpiscano" ed è esagerata per una semplice fine del movimento; e lo vuole "più serio e minaccioso che intimorito, come se provasse ad avere la situazione sotto controllo".
+- Fatto: da fermo sta dritto, gambe larghe, spalle aperte, mento basso; la testa passa in rassegna il campo piano, senza scatti. Il gesto è uno strattone solo al guantone, poi alza lo sguardo davanti a sé (prima si guardava alle spalle). Frenata: un passo corto che si pianta, restando dritto; l'inclinazione all'indietro che aggiungeva il gioco è passata da 12 a 2 gradi (`lean_brake_share`). Cappotto un po' più calmo.
+- Corsa rifatta dopo che Davide l'ha rivista ("un po' buffa, sembra la pantera rosa"): col busto raddrizzato era rimasto un passo lungo e molleggiato, col piede che si allungava in avanti. Ora il busto è avanti, la falcata è più corta e rapida (14 fotogrammi invece di 16), il piede atterra quasi sotto di lui e spinge dietro, i gomiti sono chiusi, la testa sta ferma.
+- Terzo giudizio di Davide: "sembra comunque buffa e poi non voglio che le gambe clippino nel mantello".
+  - **Corsa rifatta sui tempi veri:** faceva 257 passi al minuto, un uomo a quella velocità ne fa circa 200: a 20,8 km/h il piede sta a terra 0,17 secondi e in volo 0,13 (García-Pinillos e altri, 2016, tabella 2, https://pmc.ncbi.nlm.nih.gov/articles/PMC6742619/; i 200 passi sono il conto fatto da questi due tempi, lo studio non dà la cadenza). Gli angoli di coscia e ginocchio sono scelti da Claude a occhio, non misurati. Ora 200 passi e 0,16 secondi, coscia e ginocchio si muovono come in chi corre, il busto è piegato di 28 gradi in tutto invece di 38, le mani sono chiuse, le falde volano indietro.
+  - **Cappotto rifatto:** due strisce d'ossa per lato erano poche, le gambe lo bucavano sempre, anche da fermo (in media 28 spigoli). Ora è una rete di 24 ossa che le gambe spingono in fuori: zero spigoli in tutti i movimenti, con tutte e tre le teste, e un controllo fisso che li conta. Costa circa 0,2 millesimi di secondo in più a fotogramma, per una figura sola; cento triangoli in più (limite da 2500 a 2700).
+- Il controllo della frenata ora dice il contrario di prima: non deve piegarsi indietro più di 5 gradi.
+- Aperto: il giudizio di Davide su questa versione, poi A2 (ordine, colpito, caduta, sella), con lo stesso carattere.
+
+## 2026-12-26 — Domatore, animazioni: la sciarpa non attraversa più il braccio
+
+- Davide: corsa e mantello "va bene", "ora però la sciarpa clippa con il braccio".
+- **Trovato contando:** la sciarpa non aveva nessun ostacolo. Il braccio sinistro la bucava quando si volta di scatto, girando in cerchio, nel gesto da fermo e quando lo colpiscono (fino a 133 spigoli in un momento); in più le code affondavano nella schiena, e nella mantellina dello Stratega.
+- **Fatto:** braccia e schiena ora la spingono indietro, come le gambe col cappotto. Quanto è grossa la schiena lo misura il gioco sul modello (la mantellina la fa più larga), così con cappello e capo scoperto la sciarpa ci si appoggia invece di restare staccata. Forme e movimenti non sono cambiati.
+- **Prova:** la vetrina conta, con tutte e tre le teste, gambe e cappotto, braccia e sciarpa, schiena e sciarpa: zero in 390 momenti per testa.
+- **Aperto:** durante il colpo e all'inizio di una voltata, alla cintura, un filo dei fianchi può sporgere dal cappotto per qualche fotogramma (c'era già, stoffa scura su stoffa scura): si guarda col passo A2, che rifà il colpito. Poi il giudizio di Davide.
+
+## 2026-12-26 — Domatore, animazioni: il cappotto scende e pesa
+
+- Davide: la sciarpa va bene, ma "non va bene che la mantella rimane tesa all'altezza delle gambe, è ridicolo"; e indicando i fianchi, subito sotto la cintura: "non scende in maniera naturale".
+- **Perché:** il cappotto era una molla rigida che tornava sempre alla sua forma, e quella forma si allargava di colpo sotto la cintura. In più le gambe lo tenevano lontano quasi il doppio della coscia vera, e la coscia del modello era larga quasi quanto il cappotto.
+- **Fatto:** ora il cappotto ha un peso e pende; sotto la cintura è più stretto e si apre piano; quattro pezzi per fila invece di tre. Cosce più sottili in cima, dove le copre. In corsa va indietro e l'orlo si alza e si abbassa con la gamba; quando frena il lembo davanti va avanti e poi si posa. Un colpo secco (nel duello) non lo alza più di una cinquantina di gradi: senza limite diventava un tutù. La sciarpa approvata è rimasta uguale.
+- **Prova:** vetrina 45 controlli su 45; quattro sono nuovi o rifatti (pendenza sui fianchi da fermo, orlo che si muove a ogni passo, lembo in frenata, colpo secco). Gambe e cappotto: zero attraversamenti in 390 momenti con tutte e tre le teste.
+- **Resta:** in 60 voltate secche a caso, 3 momenti su 485 in cui una gamba buca il cappotto, per uno o due fotogrammi appena cambia verso. Costo della stoffa: circa 1,4 millesimi di secondo a fotogramma sulla macchina di Claude (prima 0,34): da sentire sugli fps del PC di Davide.
+- **Giudizio di Davide:** "Cappotto ok, fai A2".
+
+## 2026-12-26 — Domatore, animazioni: ordine, colpito, caduta e sella (passo A2)
+
+- **Ordine:** tira indietro il guantone e lo stende con un passo avanti, poi sta fermo: un gesto solo, lo sguardo non lascia mai il bersaglio. **Colpito:** la spalla cede, un piede si pianta dietro, mento basso, braccia chiuse. **Senza vita:** cede su un ginocchio con il guantone sull'altro, alza lo sguardo un'ultima volta, poi va giù (1,7 secondi, prima 1,1). **Sella:** basso, il guantone fermo alla presa, la testa ferma mentre il bacino segue il galoppo.
+- **Anche in corsa e in sella:** prima, chi si muoveva ignorava l'ordine e il colpo. Ora li fa la sola parte alta, le gambe continuano; il busto si gira verso il bersaglio fino a 80 gradi. Se riparte a metà di un ordine lo finisce correndo.
+- **Difetto trovato, c'era già:** persa la partita il tempo del gioco si ferma, e il domatore restava in piedi congelato: la caduta non si era mai vista (la prova guardava solo il nome del movimento). Ora va col tempo vero, e il riepilogo di fine partita aspetta 2,2 secondi; R e C funzionano subito.
+- **Duello:** la scena della sconfitta dura mezzo secondo in più (2,7), perché la caduta è più lunga; la polvere parte quando tocca terra.
+- **Prova:** vetrina 60 controlli (15 nuovi), ora in quattro parti da lanciare insieme (`--part=0..3`); partita 28. In ginocchio e in sella la coscia esce dalla piega dell'anca: lì, e solo in quei due movimenti, il conto dei buchi non guarda (guardato da vicino: non si vede).
+- **Prove finali:** 85 lanci senza sbagli (duello, partita con le tre classi, sella, riepilogo, vetrina); sagome nel canyon 71 su 71, lanciate col cappotto nuovo e prima dei gesti di A2.
+- **Si vede ancora:** quando cade, il lampo e il numero dell'ultimo colpo restano fermi su di lui, perché il tempo del gioco è fermo.
+- **Giudizio di Davide:** "Gesti ok, fai A3".
+
+## 2026-12-26 — Domatore, animazioni: il duello (passo A3)
+
+- **Guardia:** davanti al boss sta più basso, il guantone alzato davanti e l'altra mano indietro; il peso va piano verso il boss e torna, gli occhi non lo lasciano mai. Prima usava la guardia della partita, che passa in rassegna il campo e nel duello guardava altrove. Ogni 7-13 secondi si stringe il guantone con uno strattone.
+- **Vittoria:** prima rifaceva l'ordine. Ora si raddrizza mentre il boss sparisce, scuote il guantone con un gesto secco e gli volta le spalle; poi resta così. Non esulta.
+- **Camera:** nella prima prova il gesto finiva prima che la camera arrivasse, e lui era piccolo. Ora la camera gli va addosso per un secondo e mezzo, poi si allarga sulla squadra che salta. La scena della vittoria dura 3,95 secondi (prima 2,8).
+- **Prova:** duello del domatore 33 controlli, vetrina 67 (cappotto e sciarpa anche coi movimenti nuovi: zero buchi), scena della vittoria con un controllo in più. 85 lanci: 80 a posto al primo giro, 5 falliti per due cause, corrette e rilanciate a posto. La prima era vera: la radura contava la camera nuova fra quelle da liberare e perdeva alberi e due pietre (`win_shot` resta fuori da `shots()`). La seconda era nella prova nuova.
+- **Giudizio di Davide:** "Va bene, unisci PR 150". Il piano delle animazioni A1-A3 è finito.

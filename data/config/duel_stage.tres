@@ -364,6 +364,15 @@ turn = -17.7
 fov = 40.0
 roll = 4.0
 
+[sub_resource type="Resource" id="win"]
+script = ExtResource("shot")
+look_at = Vector3(-6.2, 1.5, 2.35)
+distance = 4.1
+tilt = -1.0
+turn = 24.0
+fov = 42.0
+roll = -3.0
+
 [sub_resource type="Resource" id="victory"]
 script = ExtResource("shot")
 look_at = Vector3(-4.7, 1.55, -0.6)
@@ -459,7 +468,7 @@ tamer_scene = ExtResource("tamer")
 tamer_size = 1.18
 tamer_height = 2.25
 tamer_give = 0.35
-tamer_fall_seconds = 0.88
+tamer_fall_seconds = 1.38
 wide_shot = SubResource("wide")
 choice_shot = SubResource("choice")
 confirm_shot = SubResource("confirm")
@@ -744,9 +753,12 @@ attack_rage = 0.45
 rage_seconds = 0.5
 enraged_seconds = 1.3
 victory_shot = SubResource("victory")
+win_shot = SubResource("win")
+win_seconds = 1.45
+win_look_seconds = 0.4
 defeat_shot = SubResource("defeat")
-finale_times = Vector3(0.5, 1.2, 1.1)
-defeat_seconds = 2.2
+finale_times = Vector3(0.5, 1.2, 2.25)
+defeat_seconds = 2.7
 threats = Array[ExtResource("gesture")]([SubResource("threat_lean"), SubResource("threat_stomp"), SubResource("threat_growl")])
 threat_strength = 1.0
 threat_first = 2.5

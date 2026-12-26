@@ -47,7 +47,10 @@ void fragment() {
 	float glows = 1.0 - step(0.75, paint.a);
 	vec3 color = paint.rgb * mix(tone, vec3(1.0), glows);
 	vec3 moon = normalize((VIEW_MATRIX * vec4(moon_direction, 0.0)).xyz);
-	float edge = smoothstep(rim_from, 1.0, 1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0));
+	// Come in tamer_model: una falda di faccia non è un bordo.
+	vec3 flat_n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	float edge = min(1.0 - min(abs(dot(n, normalize(VIEW))), 1.0), 1.3 - abs(dot(flat_n, normalize(VIEW))));
+	edge = smoothstep(rim_from, 1.0, edge);
 	float moonlit = clamp(dot(n, moon) * 1.4, 0.0, 1.0);
 	// Il filo prende un po' del colore della stoffa, se no una falda vista di taglio diventa bianca.
 	color += (rim_color * rim_strength * moonlit * edge * (0.3 + paint.rgb * 1.4) + glow * (0.25 + paint.rgb * 2.0) * (0.3 + 0.7 * edge)) * (1.0 - glows);

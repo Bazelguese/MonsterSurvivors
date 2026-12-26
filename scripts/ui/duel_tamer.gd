@@ -51,6 +51,11 @@ func rest() -> void:
 		_model.stand()
 
 
+## Ha vinto: si raddrizza e volta le spalle a quello che resta del boss.
+func win() -> void:
+	_model.win()
+
+
 func paint(what: StringName, value: Variant) -> void:
 	if _model != null:
 		_model.paint(what, value)

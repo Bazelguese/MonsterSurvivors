@@ -966,6 +966,11 @@ func order() -> void:
 	_tamer.order()
 
 
+## Il domatore ha vinto.
+func tamer_wins() -> void:
+	_tamer.win()
+
+
 ## Il domatore abbassa la mano.
 func rest_tamer() -> void:
 	_tamer.rest()
