@@ -5,7 +5,8 @@ class_name CanyonGameTest
 ## La scena si gioca dal gioco: tasto N nella schermata della squadra.
 ## Si lancia da scenes/tests/test_canyon_checks.tscn, con --fixed-fps 60 e uno schermo.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le schermate
-## (cinque posti, dalla vista classica e nel Focus).
+## (cinque posti, dalla vista classica e nel Focus). --only=silhouette (o border, aim, blocks,
+## squad, things, moves, view, shots) fa un gruppo solo: così si lanciano insieme.
 
 ## Quanti controlli ci sono: se uno script si interrompe a metà, ne mancano.
 const EXPECTED_CHECKS: int = (
@@ -47,6 +48,7 @@ const FEW: int = 30
 var _checks: int = 0
 var _failures: int = 0
 var _shots_folder: String = ""
+var _only: String = ""
 # Secondi veri passati, e secondi visti dall'acqua.
 var _clock: float = 0.0
 var _water_clock: float = 0.0
@@ -62,6 +64,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_shots_folder = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=")
 	# Senza scena, o senza mappa, si dice e ci si chiude: non si resta appesi.
 	if _map == null or _terrain == null:
 		set_process(false)
@@ -103,19 +107,32 @@ func _run() -> void:
 	await _play_checks()
 	await _water_checks()
 	await _turn_checks()
-	await CanyonChecksBorder.run(self)
-	await CanyonChecksAim.run(self)
-	await CanyonChecksBlocks.run(self)
-	await CanyonChecksSquad.run(self)
-	await CanyonChecksThings.run(self)
-	await CanyonChecksMoves.run(self)
-	await CanyonChecksView.run(self)
-	await CanyonChecksSilhouette.run(self)
+	if _wants("border"):
+		await CanyonChecksBorder.run(self)
+	if _wants("aim"):
+		await CanyonChecksAim.run(self)
+	if _wants("blocks"):
+		await CanyonChecksBlocks.run(self)
+	if _wants("squad"):
+		await CanyonChecksSquad.run(self)
+	if _wants("things"):
+		await CanyonChecksThings.run(self)
+	if _wants("moves"):
+		await CanyonChecksMoves.run(self)
+	if _wants("view"):
+		await CanyonChecksView.run(self)
+	if _wants("silhouette"):
+		await CanyonChecksSilhouette.run(self)
 	# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.
-	await CanyonChecksShots.run(self)
+	if _wants("shots"):
+		await CanyonChecksShots.run(self)
 	if not _shots_folder.is_empty():
 		await _take_shots()
 	_finish()
+
+
+func _wants(group: String) -> bool:
+	return _only.is_empty() or _only == group
 
 
 # Tutti sullo stesso terreno, quello di una mappa.
@@ -279,7 +296,7 @@ func _check(what: String, ok: bool, detail: String = "") -> void:
 
 
 func _finish() -> void:
-	var ok: bool = _failures == 0 and _checks == EXPECTED_CHECKS
+	var ok: bool = _failures == 0 and (_checks == EXPECTED_CHECKS or not _only.is_empty())
 	if ok:
 		print("Canyon nel gioco: tutto come previsto (%d controlli)." % _checks)
 	elif _failures == 0:

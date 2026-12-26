@@ -41,7 +41,12 @@ const SHOVE_SPEED: float = 16.0
 ## Ombra a terra. Senza, niente ombra.
 @export var shade_config: SpriteShadeConfig
 
+## Il domatore in 3D (scenes/tamer_model.tscn). Vuoto = la capsula bianca.
+@export var model_scene: PackedScene
+
 @onready var _body: MeshInstance3D = $Body
+
+var _model: TamerModel
 
 var hp: int = 0
 var _sim_speed: float = 1.0
@@ -70,6 +75,7 @@ var _clock: float = 0.0
 var _shadow_look: ShaderMaterial
 var _loss_times: PackedFloat32Array = PackedFloat32Array()
 var _loss_amounts: PackedInt32Array = PackedInt32Array()
+var _silhouetted: bool = true
 var _view_turn: float = 0.0  # quanto è girata la camera (gradi)
 # In sella (prova della brughiera): quante volte più veloce, e quanto è alzato da terra.
 var _pace: float = 1.0
@@ -88,13 +94,20 @@ func _ready() -> void:
 	# Una copia per questa run: le carte di level-up la cambiano senza toccare il file.
 	data = data.duplicate() as TamerData
 	hp = data.max_hp
-	# Un materiale tutto suo, per farlo lampeggiare quando viene colpito.
-	_body_material = (_body.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
-	_body_color = _body_material.albedo_color
-	_body.material_override = _body_material
+	if model_scene != null:
+		_body.queue_free()
+		_model = model_scene.instantiate() as TamerModel
+		add_child(_model)
+		_model.set_terrain(terrain)
+		_body = _model.body()
+	else:
+		# Un materiale tutto suo, per farlo lampeggiare quando viene colpito.
+		_body_material = (_body.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		_body_color = _body_material.albedo_color
+		_body.material_override = _body_material
 	# Coperto da terreno o rocce si vede come sagoma chiara.
 	on_silhouettes_toggled(true)
-	if shade_config != null:
+	if shade_config != null and _model == null:
 		_build_shadow()
 	if map_shape != null:
 		global_position = Vector3(map_shape.start.x, global_position.y, map_shape.start.y)
@@ -106,7 +119,33 @@ func _ready() -> void:
 ## Da collegare al segnale silhouettes_toggled di SilhouetteKey (partita nel canyon): toglie o
 ## rimette la sagoma.
 func on_silhouettes_toggled(shown: bool) -> void:
+	_silhouetted = shown
 	FigureSilhouette.dress(_body, FigureSilhouette.make(map_shape, map_look) if shown else null, null)
+
+
+## Da collegare al segnale class_chosen della schermata di scelta: ogni classe ha la sua testa.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	if _model == null or tamer_class == null or tamer_class.tamer_model == null:
+		return
+	_model.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	_body = _model.body()
+	on_silhouettes_toggled(_silhouetted)
+
+
+## Da collegare al segnale technique_launched della Squadra: indica dove va il colpo.
+func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, b: Vector2) -> void:
+	if _model == null or hp <= 0:
+		return
+	var way: Vector2 = b - Vector2(global_position.x, global_position.z)
+	if way.length() > 0.5 and _model.can_gesture():
+		_model.face(way)
+	_model.give_order()
+
+
+## Da collegare al segnale gather_requested dell'All-Out.
+func on_all_out_gather_requested(_seconds: float) -> void:
+	if _model != null and hp > 0:
+		_model.give_order()
 
 
 ## Da collegare a chi decide da dove si comincia (il sorteggio della mappa delle zone).
@@ -157,13 +196,23 @@ func _process(delta: float) -> void:
 	_clock += delta * _sim_speed
 	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
 		_update_tint()
+	var before: Vector3 = global_position
+	var walks: bool = _move(delta)
+	if _model != null and delta * _sim_speed > 0.0:
+		var moved: Vector3 = (global_position - before) / (delta * _sim_speed)
+		# Spinto, non cammina: resta girato com'era.
+		_model.on_moved(Vector2(moved.x, moved.z) if walks else Vector2.ZERO)
+
+
+# Un passo. Vero se cammina da sé.
+func _move(delta: float) -> bool:
 	if hp <= 0:
-		return  # KO: non si muove più
+		return false  # KO: non si muove più
 	if _focus_active:
-		return  # in Focus il domatore sta fermo: il rallentamento non è una schivata gratis
+		return false  # in Focus il domatore sta fermo: il rallentamento non è una schivata gratis
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if input == Vector2.ZERO and _shove == Vector2.ZERO:
-		return
+		return false
 	# Sullo schermo "su" è lontano dalla camera: -Z, girato come guarda lei.
 	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
@@ -181,6 +230,7 @@ func _process(delta: float) -> void:
 	global_position = Vector3(at.x, next.y, at.y)
 	_stand_on_ground()
 	position_changed.emit(global_position)
+	return input != Vector2.ZERO and _shove == Vector2.ZERO
 
 
 # Dove arriva un passo: si ferma contro bordo e ostacoli della mappa e ci scivola lungo. Senza
@@ -226,6 +276,9 @@ func on_fence_changed(center: Vector2, radius: float) -> void:
 ## Da collegare al segnale seat_changed della sella: il corpo sta così in alto, sopra
 ## il mostro. È solo da vedere: la sua posizione resta quella a terra.
 func on_seat_changed(height: float) -> void:
+	if _model != null:
+		_seat_model(height)
+		return
 	_body.position.y += height - _seat
 	_seat = height
 	var riding: bool = height > 0.0
@@ -238,14 +291,35 @@ func on_seat_changed(height: float) -> void:
 		shadow.visible = height <= 0.0
 
 
+## Quanto è alto da terra il dorso su cui sta (0 = a piedi; per le prove).
+func seat_height() -> float:
+	return _seat
+
+
+# Il bacino sul dorso, e un po' dietro il disegno del mostro.
+func _seat_model(height: float) -> void:
+	_seat = height
+	var riding: bool = height > 0.0
+	var raised: float = height - _model.config.seated_hips * _model.config.seated_size if riding else 0.0
+	var back: Vector2 = CameraConfig.turn_ground(Vector2.UP, _view_turn) * _model.config.seated_back if riding else Vector2.ZERO
+	_model.position = Vector3(back.x, raised, back.y)
+	_model.on_seat_changed(riding, raised)
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+	if _model != null:
+		_model.on_sim_speed_changed(sim_speed)
 
 
 # Il colore del corpo: verso quello dell'abbraccio finché dura, col lampo
 # del colpo sopra; tornato bianco, smette di cambiarlo.
 func _update_tint() -> void:
+	_tinted = _flash_left > 0.0 or _embrace_left > 0.0
+	if _model != null:
+		_model.tint(anim_config.tamer_embrace_color if _embrace_left > 0.0 and anim_config != null else Color.TRANSPARENT)
+		return
 	var color: Color = _body_color
 	if _embrace_left > 0.0 and anim_config != null:
 		var embrace: Color = anim_config.tamer_embrace_color
@@ -253,7 +327,6 @@ func _update_tint() -> void:
 	if _flash_left > 0.0 and anim_config != null and anim_config.hit_flash_seconds > 0.0:
 		color = color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
 	_body_material.albedo_color = color
-	_tinted = _flash_left > 0.0 or _embrace_left > 0.0
 
 
 ## Da collegare al segnale tamer_hit dell'orda (e a quello degli attacchi
@@ -287,10 +360,19 @@ func take_damage(amount: float) -> void:
 	hp = maxi(hp - whole, 0)
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
+	_flinch()
+	if hp == 0:
+		if _model != null:
+			_model.fall()
+		died.emit()
+
+
+# Si vede che ha preso un colpo: il lampo, e il modello in 3D si piega.
+func _flinch() -> void:
 	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
 		_flash_left = anim_config.hit_flash_seconds
-	if hp == 0:
-		died.emit()
+	if _model != null:
+		_model.on_hit()
 
 
 # Salvato dalla medusa: invece di morire resta con la quota di HP che lei
@@ -305,8 +387,7 @@ func _rescue(whole: int) -> void:
 	_embrace_left = _rescue_embrace_seconds
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
-	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
-		_flash_left = anim_config.hit_flash_seconds
+	_flinch()
 	_update_tint()
 	rescued.emit(rescuer)
 
@@ -447,8 +528,7 @@ func on_life_cost_requested(fraction: float) -> void:
 	hp -= paid
 	hp_changed.emit(hp, data.max_hp)
 	life_paid.emit(paid)
-	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
-		_flash_left = anim_config.hit_flash_seconds
+	_flinch()
 # --- Passo M27: Metallo -----------------------------------------------------------
 
 # Quanto è rallentato dalla corazza (Ironclad col suo Scambio; 0 = niente).

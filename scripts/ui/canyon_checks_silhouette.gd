@@ -1320,6 +1320,8 @@ func _mask(bodies: Array[GeometryInstance3D], with_map: bool, region: Rect2i, wi
 				away.append(part)
 	for label: Label3D in _squad._level_labels:
 		away.append(label)
+	# La luce ai piedi del domatore passa sopra le suole.
+	away.append(_tamer._model.feet_light())
 	if by_margin:
 		away.append(_test._props)
 	if with_ground:

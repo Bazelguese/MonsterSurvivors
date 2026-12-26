@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/duel_orders/strategist.tres" id="order"]
+[ext_resource type="PackedScene" path="res://art/tamer/tamer_hood.glb" id="model"]
+[ext_resource type="Texture2D" path="res://art/tamer/tamer_hood.png" id="cloth"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +12,8 @@ kind = 1
 charge_text = "Carica: +10 se cambia mostro, +15 se lanciano 3 mostri diversi in 2 s"
 bonus_text = "Nell'orda: l'ultima mossa della raffica fa +15% per ogni altro mostro che ha lanciato"
 all_out_text = "All-Out: colpisce ogni nemico sulla debolezza, se la squadra ce l'ha"
+tamer_model = ExtResource("model")
+tamer_cloth = ExtResource("cloth")
 field_monsters = 4
 monster_damage_multiplier = 1.0
 reserve_monsters = 2

@@ -4835,3 +4835,31 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Il controllo "l'ultimo colpo ha il finale" di `test_sounds` falliva perché la prova annunciava solo la partenza del colpo, mentre dal 23 dicembre il boato suona quando il colpo si abbatte (`shot_landed` del Tempo). Il gioco era giusto e non è stato toccato: in 54 raffiche complete di partite automatiche, fra arena e brughiera, un finale solo ogni volta, all'impatto anche con le mosse lente.
 - Corretta la prova, con due controlli in più (niente finale finché l'ultimo colpo non arriva; il collegamento Tempo → Suoni nella scena di gioco): 283, tutti a posto. Niente resta aperto.
+
+## 2026-12-26 — Il domatore in 3D, passo T1: modello, movimenti e vetrina
+
+- Davide ha chiesto un modello 3D per il domatore, poi: "deve essere come quei video che ti ho mandato, qualcosa di figo in lowpoly". Riguardati i reel: tantin_studio (DhFIVckhHHW, DgzBAKmBZGu: cappotto lungo, un colore forte, retino), saldiidii (DhVglRgIrTb: il cappotto ha ossa sue, fodera di un altro colore), sabiartrin (DgXF-jXAXLq: piani semplici, pieghe dipinte, ciocche a lama), retromesh (DhBwafYxVJu: poche facce bastano da lontano), a_iwaac (DfwB4AXNdaB) e puck_psx (DhEmJB9sSW8: pittura a pixel sul modello). Presa la tecnica, non i personaggi. Audio non ascoltato.
+- Fatto: `tools/tamer_model.py` (con gli attrezzi in `tools/model_core.py`) sforna modello, tessuto e sei movimenti in `art/tamer/`: 2500 triangoli, tessuto 384x384 a pixel. Niente Blender: è un forno come quelli di effetti, suoni e mappe. Il corpo nel gioco è `TamerModel`.
+- **Trovato guardandolo nel motore:** capelli, stivali e sciarpa avevano le facce al rovescio, e il filtro del gioco bruciava il bianco del cappotto. Corretti; il forno ora controlla il verso delle facce.
+- **Scelte di Claude, da confermare:** cappotto bianco con fregi ocra, fodera ruggine, sciarpa gialla fin sotto il naso, guantone da falconiere a sinistra, capelli blu notte, occhi ambra, graffio sulla guancia, due anelli intrecciati sulla schiena (il legame).
+- Prove: 21 controlli del forno e 19 della vetrina con lo schermo finto, tutti a posto; due sfornate danno file identici.
+- **La partita non è cambiata:** il domatore è ancora la capsula.
+- Aperto: il giudizio di Davide sull'aspetto e sul contorno (scuro, chiaro o nessuno, tasto B). Poi T2 (nella partita) e T3 (nel duello), col suo ok. Gli fps sul suo PC si misurano in T2.
+
+## 2026-12-26 — Il domatore in 3D, T1: rifatto cupo, tre aspetti fra cui scegliere
+
+- Davide: "Bello ma mi sembra ancora molto cartoonoso e i capelli non mi piacciono, il domatore vorrei che fosse l'elemento 3d cupo del gioco in un certo senso".
+- Fatto: proporzioni da adulto, viso scavato e occhi piccoli, stoffa quasi nera, sporca e con l'orlo strappato, sciarpa ocra spenta come unico colore. Via il contorno e i tre toni netti (erano loro a fare cartone animato): ombra morbida e un filo di luce fredda sul bordo.
+- **Tre aspetti, stesso corpo e stessi movimenti:** A cappuccio (si vedono solo gli occhi ambra), B cappello a tesa larga, C capo scoperto, capelli neri bagnati e cicatrice. Tasto V nella vetrina. Scegliere A o B vuol dire anche "figura anonima", C "un volto": è la domanda aperta di `AMBIENTAZIONE.md`.
+- Prove: forno senza errori sui tre aspetti, vetrina 22 su 22 con lo schermo finto, due sfornate identiche.
+- **Trovato:** alla distanza del gioco, così scuro, si stacca meno dal terreno: lo tiene la sciarpa. Col contorno chiaro (tasto B) si vede meglio.
+- Aperto: quale aspetto resta (gli altri due si tolgono) e come farlo trovare subito a schermo.
+
+## 2026-12-26 — Il domatore in 3D, T2: nella partita, una testa per classe
+
+- Davide: "Mi piacciono molto tutti e 3", poi "Sì, una per classe". Cacciatore cappello, Specialista capo scoperto, Stratega cappuccio.
+- Fatto: nella brughiera, nell'arena e nel canyon il modello è al posto della capsula. Corre e si gira dove va, indica quando parte una mossa o l'All-Out, si piega se colpito, cade, va in sella con una gamba per lato. L'ombra segue le colline.
+- Per farlo trovare subito a schermo ha una **luce da lanterna ai piedi** (provati anche niente e il disco come i mostri). In sella il cerchio dello slancio è più largo, perché gli passava sul petto.
+- Prove: `test_tamer_game.tscn`, 23 su 23 con tutte e tre le classi; vetrina 22 su 22; brughiera, sella, regole delle classi, KO, raffica e passaggio al duello; canyon tutti e nove i gruppi. Lì sei controlli della sagoma contavano la luce ai piedi come figura: ora la tolgono mentre misurano.
+- **Deciso da Davide, guardando il confronto: "Tieni la lanterna".**
+- Aperto: giudizio di Davide giocando (misura, gesto dell'ordine) e fps sul suo PC. Poi T3, il duello, dove c'è ancora la sagoma, col suo ok.
