@@ -899,6 +899,9 @@ adult fire metal beetle monster flying in the air, its hard dark steel wing cove
 
 **Cosa guardare:** è in volo, con le elitre spalancate di lato (non aperte davanti come due ante)? Il giglio ha i petali a punta? Le zampe sono sei e raccolte? Si vedono ancora i sensori arancio e le antenne? Da nero è diverso dallo stadio 2?
 
+
+**Stadio 3 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `scarabeo_3`. Elitre spalancate di lato, ali di metallo rovente, un grande giglio di fuoco a petali appuntiti, sensori arancio e antenne: da nero è largo e diverso dallo stadio 2. **Le zampe sono ancora più di sei** e penzolano: non è proprio in volo. Grandezza 1,45.
+
 ---
 
 ## 13. Natura / Corruzione — Coniglio dalla maschera (fatta)
@@ -1255,6 +1258,16 @@ adult fire earth ram monster, two enormous curled horns made of cracked brown st
 ```
 
 **Cosa guardare nei risultati:** è pixel art col contorno spesso come le altre linee? Il ciuffo di fuoco e la testa bassa ci sono in tutti e tre? Le corna crescono a ogni stadio e diventano di pietra solo allo stadio 3? La faccia ha carattere (imbronciata, arrabbiata, testarda)? Niente barba bianca (Arsox)?
+
+
+### Forme scelte del montone (2026-12-26)
+
+Generate da Davide coi prompt qui sopra, al posto delle vecchie `agnello_1..3` (le vecchie restano nella storia di git). Pixel art col contorno spesso come le altre linee.
+
+- **Stadio 1:** agnellino di lana rossa col ciuffo di fuoco sulla fronte, i bozzi neri delle corna, faccia nera imbronciata.
+- **Stadio 2:** montone a metà carica con la criniera di fuoco sulla testa e le corna arricciate. **Le corna sono già marroni** (il marrone è della Terra, che arriva allo stadio 3): da decidere con Davide se tenerle così.
+- **Stadio 3:** montone enorme a testa bassa con le corna di pietra marrone e la brace nelle crepe, il ciuffo di fuoco fra le corna.
+- **Correzioni** (`tools/sprite_retouch.json`): stadio 1, lana rosa corallo portata al rosso ruggine degli stadi 2 e 3; stadio 2, fiamme giallo-lime (il giallo è del Fulmine) portate all'arancio. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
 
 ---
 

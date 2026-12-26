@@ -78,11 +78,7 @@
   ]
  },
  "scarabeo_3": {
-  "clear": [
-   {
-    "max_dist": 20
-   }
-  ]
+  "stage_scale": 1.45
  },
  "coniglio_3": {
   "clear": [
@@ -1080,9 +1076,21 @@
   "stage_scale": 1.6
  },
  "agnello_2": {
-  "clear": [
+  "colors": [
    {
-    "max_dist": 20
+    "hue": [
+     50,
+     90
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "set_hue": 32
    }
   ]
  },
@@ -3374,5 +3382,49 @@
    }
   ],
   "stage_scale": 1.45
+ },
+ "agnello_1": {
+  "colors": [
+   {
+    "hue": [
+     325,
+     16
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "set_hue": 8,
+    "val_mul": 0.8
+   }
+  ],
+  "stage_scale": 0.55
+ },
+ "agnello_3": {
+  "stage_scale": 1.45
+ },
+ "furetto_mascherato_3": {
+  "colors": [
+   {
+    "hue": [
+     175,
+     250
+    ],
+    "sat": [
+     0.02,
+     0.4
+    ],
+    "val": [
+     0.45,
+     1
+    ],
+    "set_hue": 35,
+    "set_sat": 0.18
+   }
+  ]
  }
 }
