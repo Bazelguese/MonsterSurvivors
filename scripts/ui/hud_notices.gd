@@ -35,8 +35,6 @@ var _queue: Array[HudMessage] = []
 var _now: HudMessage
 var _elapsed: float = 0.0
 var _hurry: bool = false
-## Con la mappa grande aperta il gioco va avanti: gli avvisi aspettano, i pericoli no.
-var only_dangers: bool = false
 # Dove sta ogni avviso e da quanto c'è, per farlo entrare e scivolare.
 var _tops: Dictionary[StringName, float] = {}
 var _ages: Dictionary[StringName, float] = {}
@@ -143,8 +141,6 @@ func _names() -> Array[StringName]:
 			names.append(who)
 		else:
 			calm.push_front(who)
-	if only_dangers:
-		return names.slice(0, MOST)
 	if _now != null:
 		names.append(TURN)
 	names.append_array(calm)

@@ -7,10 +7,9 @@ extends CanvasLayer
 
 ## La pausa è aperta: il gioco si ferma. Da collegare al Tempo.
 signal menu_changed(active: bool)
-## Il menu copre lo schermo: l'interfaccia della partita si toglie (HudCurtain). Con la mappa
-## aperta dalla pausa è falso.
+## Il menu, o la mappa, copre lo schermo: l'interfaccia della partita si toglie (HudCurtain).
 signal menu_shown_changed(shown: bool)
-## La mappa va aperta o chiusa (ZonesHud).
+## La mappa va aperta o chiusa (ZonesMap, che finché è aperta tiene per sé tasti e mouse).
 signal map_wanted(active: bool)
 signal setting_wanted(id: StringName, value: int)
 signal defaults_wanted
@@ -67,6 +66,8 @@ var _over: bool = false
 ## Cosa si sta per confermare, e se la domanda è arrivata da R o C (il no torna a giocare).
 var _asked: StringName = &""
 var _asked_in_play: bool = false
+## La mappa è stata aperta giocando, con M: richiusa, si torna a giocare.
+var _map_in_play: bool = false
 var _values: Dictionary[StringName, int] = {}
 var _class_name: String = ""
 var _elapsed: float = 0.0
@@ -99,7 +100,7 @@ func _process(delta: float) -> void:
 
 # Mentre è aperta nessun tasto e nessun clic arriva al gioco.
 func _input(event: InputEvent) -> void:
-	if _page == Page.NONE:
+	if _page == Page.NONE or _page == Page.MAP:
 		return
 	if event is InputEventMouseMotion:
 		_on_mouse_moved((event as InputEventMouseMotion).position)
@@ -110,9 +111,6 @@ func _input(event: InputEvent) -> void:
 		_on_click(event as InputEventMouseButton)
 	elif event.is_action_pressed(&"pause_menu"):
 		back()
-	elif _page == Page.MAP:
-		if event.is_action_pressed(&"open_map_view"):
-			back()
 	elif event.is_action_pressed(&"move_up", true) or event.is_action_pressed(&"ui_up", true):
 		_move(-1)
 	elif event.is_action_pressed(&"move_down", true) or event.is_action_pressed(&"ui_down", true):
@@ -136,6 +134,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_begin()
 		_show(Page.ROOT)
 		chosen.emit()
+	elif _page == Page.NONE and _allowed and has_map and event.is_action_pressed(&"open_map_view"):
+		get_viewport().set_input_as_handled()
+		_begin()
+		_show_map(true)
 
 
 # --- Collegamenti ------------------------------------------------------------------------
@@ -219,8 +221,10 @@ func back() -> void:
 			_show(Page.QUIT, _asked)
 		Page.MAP:
 			map_wanted.emit(false)
-			menu_shown_changed.emit(true)
-			_show(Page.ROOT, MAP)
+			if _map_in_play:
+				_end()
+			else:
+				_show(Page.ROOT, MAP)
 
 
 # --- Le pagine -----------------------------------------------------------------------------
@@ -294,10 +298,10 @@ func _setting_row(setting: SettingData) -> MenuRow:
 	return MenuRow.of(setting.id, setting.display_name, setting.value_text(now), setting.share(now))
 
 
-func _show_map() -> void:
+func _show_map(in_play: bool = false) -> void:
 	_page = Page.MAP
+	_map_in_play = in_play
 	_stage.close()
-	menu_shown_changed.emit(false)
 	map_wanted.emit(true)
 	chosen.emit()
 
@@ -378,7 +382,7 @@ func _is_locked(setting: SettingData) -> bool:
 
 
 func _on_mouse_moved(at: Vector2) -> void:
-	if _page == Page.MAP or _rows.is_empty():
+	if _rows.is_empty():
 		return
 	if _dragging:
 		_pour(at)
@@ -398,7 +402,7 @@ func _on_click(click: InputEventMouseButton) -> void:
 	if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
 		back()
 		return
-	if click.button_index != MOUSE_BUTTON_LEFT or _page == Page.MAP:
+	if click.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_dragging = false
 	var under: int = _stage.strip_at(click.position)

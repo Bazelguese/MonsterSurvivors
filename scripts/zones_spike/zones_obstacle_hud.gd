@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Le scritte degli ostacoli (docs/PIANO_OSTACOLI.md): sopra ognuno i due elementi che lo
 ## rompono, accesi se la squadra li ha; la freccia quando si è nell'arena e non si vede; e nel
 ## Focus cosa farebbe la mossa. Il tasto E, se chi serve sta in riserva, lo manda alla zona del
-## tasto. Solo disegno; la mappa grande e il terreno cambiato sono di ZonesHud.
+## tasto. Solo disegno; la mappa è di ZonesMap, il terreno cambiato di ZonesHud.
 
 ## Per le zone dello schermo di gioco (Hud).
 signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
@@ -38,7 +38,6 @@ var _tamer: Vector2 = Vector2.ZERO
 var _playing: bool = false
 var _choosing: bool = false
 var _focus: bool = false
-var _map_open: bool = false
 var _aim: String = ""
 var _aim_good: bool = false
 
@@ -103,10 +102,6 @@ func on_focus_changed(active: bool) -> void:
 	layer = LAYER if active else SIGNS
 
 
-func on_map_toggled(is_open: bool) -> void:
-	_map_open = is_open
-
-
 # --- Per le prove -------------------------------------------------------------------------
 
 ## Cosa si legge mirando a un ostacolo ("" = niente).
@@ -131,7 +126,7 @@ func _draw_on(canvas: Control) -> void:
 		if not _aim.is_empty():
 			ElectricUi.say(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - ZonesErrandHud.AIM_UP), _aim, 36, ZonesErrandHud.FULL if _aim_good else ZonesErrandHud.REFUSED, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, 1.0)
 		return
-	if _choosing or _map_open:
+	if _choosing:
 		return
 	var here: int = _inside()
 	for k: int in _states.size():

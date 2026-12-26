@@ -68,8 +68,3 @@ func on_choosing_changed(active: bool) -> void:
 	elif not _seen:
 		_seen = true
 		on_style_changed(_hold)
-
-
-## Da collegare al segnale map_toggled di ZonesHud: con la mappa grande aperta si toglie.
-func on_map_toggled(is_open: bool) -> void:
-	visible = not is_open

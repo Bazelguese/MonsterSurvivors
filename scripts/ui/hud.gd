@@ -128,7 +128,6 @@ var _notices: HudNotices
 var _prompt: HudPrompt
 var _conditions: HudConditions
 var _choosing: bool = false
-var _map_open: bool = false
 var _class_label: Label
 var _clock_total: Label
 var _xp_bar: ProgressBar
@@ -253,7 +252,7 @@ func _process(delta: float) -> void:
 	if _strip_dirty:
 		_refresh_strip()
 	_board.modulate.a = move_toward(_board.modulate.a, 0.0 if _choosing or _run_over else 1.0, step)
-	if _playing() and not _choosing and not _map_open:
+	if _playing() and not _choosing:
 		_notices.run(delta)
 	if _wave_next != null:
 		# Il conto alla rovescia segue il tempo di gioco, come l'orologio della run.
@@ -1427,13 +1426,6 @@ func on_message_told(zone: HudMessage.Zone, source: StringName, message: HudMess
 func on_choosing_changed(active: bool) -> void:
 	_choosing = active
 
-
-## Con la mappa grande aperta restano il centro e i pericoli; gli altri avvisi aspettano.
-func on_map_toggled(is_open: bool) -> void:
-	_map_open = is_open
-	_notices.only_dangers = is_open
-	for other: HudPiece in [_prompt, _conditions, _all_out]:
-		other.visible = not is_open
 
 
 ## Il pezzo di una zona.

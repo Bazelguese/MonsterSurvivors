@@ -8,7 +8,7 @@ extends Node
 ##   --tour             il giro dei menu, da registrare con --write-movie <file>.avi --fixed-fps 30
 ## Va lanciata con --fixed-fps 60.
 
-const EXPECTED: int = 67
+const EXPECTED: int = 68
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SAVED: String = "user://opzioni_prova.cfg"
 
@@ -20,7 +20,7 @@ const SAVED: String = "user://opzioni_prova.cfg"
 @onready var _pause: PauseMenu = $Main/PauseMenu
 @onready var _settings: SettingsSystem = $Main/Settings
 @onready var _hud: Hud = $Main/Hud
-@onready var _zones_hud: ZonesHud = $Main/ZonesHud
+@onready var _map: ZonesMap = $Main/ZonesMap
 @onready var _select: SquadSelect = $Main/SquadSelect
 
 var _shots: String = ""
@@ -154,14 +154,14 @@ func _walk_pages() -> void:
 	await _photo("2_pausa_mappa")
 	await _key(KEY_ENTER)
 	await _frames(40)
-	_check(_zones_hud.is_map_open() and _time.sim_speed == 0.0 and not _hud_away() and not _pause.stage().is_running(), "Mappa: la mappa, col gioco fermo")
+	_check(_map.is_open() and _time.sim_speed == 0.0 and _hud_away() and not _pause.stage().is_running(), "Mappa: la mappa, col gioco fermo")
 	await _photo("3_mappa")
 	await _key(KEY_ESCAPE)
-	_check(not _zones_hud.is_map_open() and _pause.page() == PauseMenu.Page.ROOT and _pause.chosen_row().id == PauseMenu.MAP, "Esc torna alla pausa, sulla voce di prima")
+	_check(not _map.is_open() and _pause.page() == PauseMenu.Page.ROOT and _pause.chosen_row().id == PauseMenu.MAP, "Esc torna alla pausa, sulla voce di prima")
 	await _frames(40)
 	_check(_pause.visible and _pause._fade == 1.0 and _pause.stage().is_running() and _pause.stage()._shown == 1.0 and _lit().is_empty(), "e la pausa si rivede tutta")
 	await _key(KEY_M)
-	_check(_zones_hud.is_map_open(), "M dalla pausa apre la mappa")
+	_check(_map.is_open(), "M dalla pausa apre la mappa")
 	await _key(KEY_M)
 	_check(_pause.page() == PauseMenu.Page.ROOT, "e la richiude")
 	await _key(KEY_W)
@@ -369,8 +369,9 @@ func _not_now() -> void:
 	_check(_pause.page() == PauseMenu.Page.NONE and _restarts == 1, "con le carte aperte né pausa né R")
 	_time.on_level_up_changed(false)
 	await _key(KEY_M)
+	_check(_map.is_open() and _time.sim_speed == 0.0, "M giocando apre la mappa, e il gioco si ferma")
 	await _key(KEY_ESCAPE)
-	_check(not _zones_hud.is_map_open() and _pause.page() == PauseMenu.Page.NONE, "con la mappa aperta Esc chiude prima lei")
+	_check(not _map.is_open() and _pause.page() == PauseMenu.Page.NONE and _time.sim_speed == 1.0, "aperta giocando con M, Esc la chiude e si gioca")
 	_run_system._end(false)
 	await _frames(3)
 	await _key(KEY_R)

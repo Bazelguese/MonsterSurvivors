@@ -5132,3 +5132,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide giocando; schermo intero e volumi vanno provati sul suo PC, qui non c'è una finestra vera né si può ascoltare. Il prossimo è I3, la mappa, col suo ok.
 - Corretto anche un errore vecchio della mappa grande: quando il temporale stava tutto fuori dal bordo il disegno falliva.
 
+
+## 2026-12-26 — Interfaccia, passo I3: la mappa
+
+- Giudizio di Davide su I2: "Va bene, fai I3".
+- Fatto: la mappa è un plastico della brughiera, come nel bozzetto 5. Luoghi e terra sono fotografati dalla brughiera vera da un forno nuovo (`tools/moor_map.py`). Occhi rossi dove c'è un esercito, verde dove è libero, filo ocra sulle strade libere, il domatore dove sei e da che parte guardi. A destra tutto quello che si sa di ciò che si guarda, compreso chi della squadra rompe l'ostacolo. WASD sposta lo sguardo, Tab passa a eventi e attività e poi ai cimeli, mouse ovunque, M o Esc richiude. Le informazioni della mappa vecchia ci sono tutte.
+- È cambiato: con la mappa aperta il gioco è fermo, anche aprendola con M (prima andava avanti). M non fa niente dove non si può mettere in pausa.
+- Come è fatto: `CLAUDE.md`, "La mappa"; piano in `docs/superpowers/plans/2026-12-26-interfaccia-i3-mappa.md`, con le scelte di Claude.
+- Trovato dalle prove e corretto: un altare era scritto nei luoghi sbagliati; un segnale non combaciava quando un mostro si rialzava (ora la prova li conta tutti prima).
+- Verificato: la prova nuova (50 controlli; i nomi su 400 partite non si coprono mai), i 43 gruppi della brughiera, pausa con le tre classi, zone dello schermo, squadra, telecamera, raffica, duello e una partita automatica di due minuti. `test_card_facts` sbaglia ogni tanto un controllo (la rimescolata col tasto 4), una volta su dodici, anche senza queste modifiche: c'era già.
+- Aperto: il giudizio di Davide giocando. Il prossimo è I4, la squadra, col suo ok.

@@ -1,12 +1,13 @@
 class_name ZonesEventHud
 extends CanvasLayer
 ## Le scritte degli eventi (docs/PIANO_EVENTI.md). Un evento lontano sta fra gli avvisi, coi
-## suoi secondi; quando ci si è dentro passa al centro; con la mappa grande aperta si legge
-## tutto lì sopra. Fra gli avvisi anche le roccaforti rimaste senza guardiano. Qui si
+## suoi secondi; quando ci si è dentro passa al centro; sulla mappa si legge tutto (event_told). Fra gli avvisi anche le roccaforti rimaste senza guardiano. Qui si
 ## disegnano solo la freccia e il simbolo sul posto. Le regole sono di ZonesEvents.
 
 ## Per le zone dello schermo di gioco (Hud).
 signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
+## Per la mappa: cosa fare, cosa dà, cosa costa lasciarlo stare (vuoto = nessun evento).
+signal event_told(lines: PackedStringArray)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -33,7 +34,6 @@ var _armies: PackedInt32Array = PackedInt32Array()
 var _tamer: Vector2 = Vector2.ZERO
 var _choosing: bool = false
 var _focus: bool = false
-var _map_open: bool = false
 # Per quanto ancora l'avviso dice anche premio e costo.
 var _open_left: float = 0.0
 var _told_empties: Array[int] = []
@@ -52,7 +52,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if visible and not _choosing and not _focus and not _map_open:
+	if visible and not _choosing and not _focus:
 		_open_left = maxf(_open_left - delta, 0.0)
 	_speak()
 	_sheet.queue_redraw()
@@ -95,10 +95,6 @@ func on_focus_changed(active: bool) -> void:
 	layer = LAYER if active else SIGNS
 
 
-func on_map_toggled(is_open: bool) -> void:
-	_map_open = is_open
-
-
 # --- Per le prove -------------------------------------------------------------------------
 
 ## Le righe del riquadro: cosa fare, cosa dà, cosa costa lasciarlo stare.
@@ -124,7 +120,7 @@ func _speak() -> void:
 	var here: bool = is_here()
 	message_told.emit(HudMessage.Zone.NOTICE, &"event", _notice_message() if _show != null and not here else null)
 	message_told.emit(HudMessage.Zone.CENTER, &"event", _center_message() if here else null)
-	message_told.emit(HudMessage.Zone.CENTER, &"event_map", _map_message() if _show != null and _map_open else null)
+	event_told.emit(lines())
 	var talk: HudMessage = null
 	if _show != null and _trader_near:
 		talk = HudMessage.say("Parla col viandante")
@@ -174,16 +170,6 @@ func _center_message() -> HudMessage:
 		message.value = "%d s" % ceili(_show.left)
 		return message
 	message.line += " · %d secondi" % ceili(_show.left)
-	return message
-
-
-func _map_message() -> HudMessage:
-	var texts: PackedStringArray = lines()
-	var message: HudMessage = _message(texts[0])
-	message.rank = HudMessage.Rank.MAP
-	message.value = "%d s" % ceili(_show.left)
-	message.share = _show.left / maxf(_show.total, 0.001)
-	message.more.append("%s · %s" % [texts[1], texts[2]])
 	return message
 
 
@@ -266,7 +252,7 @@ func _price() -> String:
 
 func _draw_on(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or _choosing or _focus or _map_open:
+	if camera == null or _choosing or _focus:
 		return
 	if _show != null and not (_show.phase == ZonesEvents.Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.CHARGE):
 		_draw_pointer(canvas, camera)

@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 22, "game": 27, "texts": 7}
+const EXPECTED: Dictionary[String, int] = {"pieces": 22, "game": 26, "texts": 7}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -17,6 +17,7 @@ const EVENTS_DIR: String = "res://data/zones_spike/"
 @onready var _time: TimeSystem = $Main/TimeSystem
 @onready var _war: ZonesWar = $Main/ZonesWar
 @onready var _zones_hud: ZonesHud = $Main/ZonesHud
+@onready var _map: ZonesMap = $Main/ZonesMap
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
 @onready var _errand_hud: ZonesErrandHud = $Main/ZonesErrandHud
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
@@ -234,25 +235,24 @@ func _group_game() -> void:
 	_event_hud.on_event_shown(null)
 	await _frames(3)
 	_check(_center.shown().title == place.display_name and not _has(show.event.display_name), "finito, torna la roccaforte", _center.shown().title)
-	# La mappa grande: gli avvisi aspettano, e l'evento si legge tutto.
+	# La mappa: il gioco è fermo e gli avvisi aspettano.
 	_event_hud.on_event_shown(show)
+	_map.on_event_shown(show)
 	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Aspetta"))
 	await _frames(2)
+	await _key(KEY_M)
 	var elapsed: float = _notices._elapsed
-	await _key(KEY_M)
-	elapsed = _notices._elapsed
 	await _frames(60)
-	_check(_zones_hud.is_map_open() and _notices.shown().is_empty() and not _hud.all_out_badge().is_visible_in_tree() and is_equal_approx(_notices._elapsed, elapsed), "con la mappa aperta gli avvisi aspettano", [_notices._elapsed, elapsed])
-	_check(_center.shown().rows()[1].contains("Se lo lasci"), "e dell'evento si rilegge tutto", _center.shown().rows())
-	var danger: HudMessage = HudMessage.say("Attenzione")
-	danger.danger = true
-	_tell(HudMessage.Zone.NOTICE, &"t_danger", danger)
-	_check(_titles() == PackedStringArray(["Attenzione"]) and _notices.is_visible_in_tree(), "un pericolo si legge anche con la mappa aperta", _titles())
-	_tell(HudMessage.Zone.NOTICE, &"t_danger", null)
+	_check(_map.is_open() and not _hud.visible and is_equal_approx(_notices._elapsed, elapsed), "con la mappa aperta gli avvisi aspettano", [_notices._elapsed, elapsed])
+	var told: String = _map.looked().told()
+	for thing: ZonesMapThing in _map.things():
+		told = thing.told() if thing.look == ZonesMapThing.Look.EVENT else told
+	_check(told.contains("Se lo lasci"), "e dell'evento lì si rilegge tutto", told)
 	await _key(KEY_M)
-	await _frames(5)
+	await _frames(20)
 	_check(_has("Aspetta") and _hud.all_out_badge().is_visible_in_tree() and _notices._elapsed > elapsed, "chiusa, riprendono")
 	_event_hud.on_event_shown(null)
+	_map.on_event_shown(null)
 	# Il Focus: la fila si ferma.
 	_time.focus = _time.config.focus_max
 	await _press(&"focus")
@@ -316,9 +316,8 @@ func _group_texts() -> void:
 			_event_hud._open_left = 1.0
 			_measure(HudNotices.sizes(_event_hud._notice_message()), show.event.display_name, small)
 			_measure(_center.sizes(_event_hud._center_message()), show.event.display_name + " (centro)", small)
-			_measure(_center.sizes(_event_hud._map_message()), show.event.display_name + " (mappa)", small)
 	_event_hud._show = null
-	_check(small.is_empty(), "gli eventi si leggono, lontani, vicini e sulla mappa", small)
+	_check(small.is_empty(), "gli eventi si leggono, lontani e vicini", small)
 	small.clear()
 	for k: int in _errand_hud.config.errands.size():
 		_measure(_center.sizes(_errand_hud._errand_message(k)), _errand_hud.config.errands[k].title(), small)
@@ -412,7 +411,7 @@ func _photograph() -> void:
 	_zones_hud._descended = false
 	_event_hud.on_event_shown(show)
 	await _key(KEY_M)
-	await _frames(10)
+	await _frames(20)
 	await _photo("7_mappa")
 	await _key(KEY_M)
 	_event_hud.on_event_shown(null)
@@ -427,7 +426,7 @@ func _fill(cards: int) -> void:
 	for n: int in cards:
 		strip.append(HudStrip.Card.new())
 	_hud._strip.set_cards(strip)
-	var event: HudMessage = _ranked("La guerra fra corrotti", HudMessage.Rank.MAP)
+	var event: HudMessage = _ranked("La guerra fra corrotti", HudMessage.Rank.EVENT)
 	event.value = "200"
 	event.label = "su 300"
 	event.share = 0.6

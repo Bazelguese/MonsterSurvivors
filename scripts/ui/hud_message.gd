@@ -6,8 +6,8 @@ extends RefCounted
 
 ## In alto al centro, sotto l'orologio, sopra le caselle dei mostri, sotto il radar.
 enum Zone { CENTER, NOTICE, PROMPT, CONDITION }
-## Al centro vince il più alto. MAP: quello che si vuole leggere con la mappa grande aperta.
-enum Rank { LAIR, ERRAND, PLACE, FOE, EVENT, GIANT, MAP }
+## Al centro vince il più alto.
+enum Rank { LAIR, ERRAND, PLACE, FOE, EVENT, GIANT }
 
 var rank: int = Rank.LAIR
 var title: String = ""

@@ -1,8 +1,7 @@
 class_name ZonesHud
 extends CanvasLayer
 ## Le scritte della brughiera (docs/PIANO_ZONE.md): nome e numero sopra ogni roccaforte,
-## lo slancio come un arco attorno al domatore, i luoghi sul radar e la mappa grande col
-## tasto M. Quello che va nelle zone dello schermo (la roccaforte vicina, la tana, gli
+## lo slancio come un arco attorno al domatore e i luoghi sul radar (la mappa è ZonesMap). Quello che va nelle zone dello schermo (la roccaforte vicina, la tana, gli
 ## annunci, i tasti, temporale e quarto) lo manda all'Hud con message_told. Riceve tutto dai
 ## segnali; gira a tempo reale.
 
@@ -10,11 +9,9 @@ extends CanvasLayer
 signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray, sizes: PackedFloat32Array)
 ## Per le zone dello schermo di gioco (Hud).
 signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
-signal map_toggled(is_open: bool)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
-@export var arena: ArenaConfig
 
 const FREE_COLOR: Color = Color(0.45, 0.92, 0.55)
 const LAIR_COLOR: Color = Color(0.86, 0.16, 0.5)
@@ -36,36 +33,15 @@ const RING_RADIUS: float = 2.4
 const ARROW_FAR: float = 3.4
 const ARROW_SIZE: float = 0.7
 const GROUP_HEIGHT: float = 3.4
-## La mappa grande sta fra la barra dell'All-Out e le caselle dei mostri.
-const MAP_SIDE: float = 710.0
-## Quanto spazio prende un ostacolo di fianco alla sua roccaforte.
-const OBSTACLE_ROOM: float = 92.0
-const MAP_TOP: float = 198.0
 ## Il simbolo del premio: sopra la colonna accesa, e quanto è alto nei vari posti.
 const PRIZE_HEIGHT: float = 3.0
 const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
-## Il segno di un altare sulla mappa grande.
-const ALTAR_SIZE: float = 24.0
-const ERRAND_SIZE: float = 27.0
-const EVENT_SIZE: float = 38.0
-const LEGEND_SIZE: Vector2 = Vector2(390.0, 408.0)
-## I cimeli, dall'altro lato, sotto il radar: di quanto più in basso, larghezza, altezza di ognuno, lato del disegno.
-const RELIC_DOWN: float = 120.0
-const RELIC_WIDTH: float = 430.0
-const RELIC_ROW: float = 101.0
-const RELIC_ICON: float = 68.0
 ## Il temporale: il colore, il bordo a sbuffi sulla mappa, da quanto vicino è sul radar, e la
 ## scritta sotto il radar mentre ci si sta sotto.
 const STORM_COLOR: Color = Color(0.62, 0.74, 1.0)
 const LAYER: int = 3
-const EVENT_ASIDE: float = 66.0
-const STORM_PUFFS: int = 11
 const STORM_RADAR: float = 90.0
-## Quello che si sa del boss, sotto la legenda: altezza del riquadro, lato del ritratto.
-const SIGHT_TALL: float = 312.0
-const SIGHT_ICON: float = 104.0
-const OFF_COLOR: Color = Color(0.36, 0.36, 0.4, 0.8)
 
 
 class Sheet extends Control:
@@ -78,8 +54,6 @@ class Sheet extends Control:
 ## Da quanto fuori dal bordo la tana ha la sua fascia in alto.
 const LAIR_BANNER: float = 12.0
 
-var _relics: Array[RelicData] = []
-var _dimmed: Array[RelicData] = []
 var _sheet: Sheet
 var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
@@ -98,7 +72,6 @@ var _momentum: float = 0.0
 var _mounted: bool = false
 var _gait: ZonesGaitData
 var _gait_left: float = 0.0
-var _free_roads: Array[Vector4] = []
 var _team_size: int = 3
 var _playing: bool = false
 var _busy: bool = false
@@ -107,11 +80,8 @@ var _prizes: PackedByteArray = PackedByteArray()
 var _prize_near: int = -1
 var _altars: Array[ZonesAltars.Altar] = []
 var _altar_near: int = -1
-var _map_open: bool = false
-var _map_in_menu: bool = false  # aperta dalla pausa, col gioco fermo
 # Le attività: quali sono finite, dove sono, quella che chiama.
 var _errands_done: PackedByteArray = PackedByteArray()
-var _fits: PackedByteArray = PackedByteArray()
 var _errand_spots: PackedVector2Array = PackedVector2Array()
 var _call: int = -1
 var _fog: bool = false
@@ -122,7 +92,6 @@ var _lair_open: bool = false
 var _lair_near: bool = false
 var _descended: bool = false
 var _boss_life: float = 0.0
-var _sight: ZonesReveal.Sight = ZonesReveal.Sight.new()
 var _news: String = ""
 var _news_more: String = ""
 var _news_hint: String = ""
@@ -134,8 +103,6 @@ var _under_storm: bool = false
 # Il quarto che cambia, finché ci si è dentro (null = fuori), e se il fuoco sta arrivando.
 var _quarter: ZonesQuarterData
 var _danger: bool = false
-var _obstacles: PackedByteArray = PackedByteArray()
-var _obstacle_keys: PackedByteArray = PackedByteArray()
 var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _news_left: float = 0.0
 var _hint_left: float = HudPiece.CONFIG.start_seconds
@@ -170,35 +137,7 @@ func _process(delta: float) -> void:
 	_sheet.queue_redraw()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _playing and event.is_action_pressed(&"open_map_view"):
-		_map_open = not _map_open
-		map_toggled.emit(_map_open)
-		get_viewport().set_input_as_handled()
-	elif _map_open and event.is_action_pressed(&"pause_menu"):
-		# Esc chiude prima la mappa; la pausa si apre col prossimo.
-		_map_open = false
-		map_toggled.emit(false)
-		get_viewport().set_input_as_handled()
-
-
-## Da collegare al segnale map_wanted della pausa.
-func on_map_wanted(active: bool) -> void:
-	_map_in_menu = active
-	_map_open = active
-	map_toggled.emit(active)
-
-
 # --- Collegamenti -----------------------------------------------------------------------
-
-func on_relics_changed(owned: Array[RelicData]) -> void:
-	_relics = owned
-
-
-## I cimeli presi dai ladri: ancora sulla mappa, ma grigi.
-func on_relics_dimmed(lost: Array[RelicData]) -> void:
-	_dimmed = lost
-
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
@@ -336,12 +275,6 @@ func on_errand_states_changed(done: PackedByteArray) -> void:
 	_tell_radar()
 
 
-## Da ZonesObstacles: come sta ogni ostacolo, e quali dei suoi elementi ha la squadra.
-func on_obstacles_changed(states: PackedByteArray, keys: PackedByteArray) -> void:
-	_obstacles = states
-	_obstacle_keys = keys
-
-
 func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -> void:
 	_grounds[index] = ground
 
@@ -422,12 +355,6 @@ func on_boss_strength_changed(life: float, _damage: float) -> void:
 	_boss_life = life
 
 
-## Da ZonesReveal: quello che si sa del boss, e cosa ha svelato la roccaforte appena libera
-## (sotto il suo annuncio).
-func on_sight_changed(sight: ZonesReveal.Sight) -> void:
-	_sight = sight
-
-
 func on_revealed(line: String) -> void:
 	_news_hint = line
 	_news_left = ENTER_SECONDS
@@ -437,11 +364,6 @@ func on_revealed(line: String) -> void:
 ## Per le prove: la riga sotto l'annuncio.
 func hint() -> String:
 	return _news_hint if _news_left > 0.0 else ""
-
-
-## Da ZonesPassages: i passaggi che la squadra sa fare.
-func on_fits_changed(fits: PackedByteArray) -> void:
-	_fits = fits
 
 
 func on_told(what: String, more: String, color: Color) -> void:
@@ -480,10 +402,6 @@ func on_gait_changed(gait: ZonesGaitData) -> void:
 	_gait_left = GAIT_SECONDS if gait != null else 0.0
 
 
-func on_roads_changed(roads: Array[Vector4]) -> void:
-	_free_roads = roads
-
-
 ## Per le prove: cosa si legge appena saliti.
 func gait_line() -> String:
 	return "%s: %s" % [_gait.display_name, _gait.hint] if _gait != null and _gait_left > 0.0 else ""
@@ -496,10 +414,6 @@ func on_refused(reason: String) -> void:
 ## Per le prove: l'ultimo annuncio mandato, finché vale (quando si legge lo decide HudNotices).
 func news() -> String:
 	return _news if _news_left > 0.0 else ""
-
-
-func is_map_open() -> bool:
-	return _map_open
 
 
 # --- Disegno --------------------------------------------------------------------------------
@@ -665,10 +579,7 @@ func _marcher_color(k: int) -> Color:
 
 func _draw_on(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or not _playing or (_busy and not _map_in_menu):
-		return
-	if _map_open:
-		_draw_map(canvas)
+	if camera == null or not _playing or _busy:
 		return
 	var near: int = _nearest()
 	for k: int in config.strongholds.size():
@@ -714,22 +625,6 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
 		return  # come per i cartelli: lontanissimo fuori dallo schermo il simbolo non si riesce a disegnare
 	place.prize.draw_symbol(canvas, spot, PRIZE_SIZE)
-
-
-# Il segno di un altare: la pietra spaccata, e la luce sopra.
-static func draw_altar_mark(canvas: CanvasItem, at: Vector2, size: float) -> void:
-	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85), size * 0.16], [ZonesAltars.COLOR, 0.0]]:
-		for part: PackedVector2Array in [
-				PackedVector2Array([Vector2(-0.8, 0.8), Vector2(-0.66, -0.05), Vector2(0.02, -0.05), Vector2(0.24, 0.8)]),
-				PackedVector2Array([Vector2(0.46, 0.8), Vector2(0.24, 0.05), Vector2(0.7, 0.05), Vector2(0.86, 0.8)]),
-				PackedVector2Array([Vector2(0.0, -1.0), Vector2(0.3, -0.62), Vector2(0.0, -0.24), Vector2(-0.3, -0.62)])]:
-			var shape: PackedVector2Array = PackedVector2Array()
-			for corner: Vector2 in part:
-				shape.append(at + corner * size)
-			canvas.draw_colored_polygon(shape, ink[0])
-			if ink[1] > 0.0:
-				shape.append(shape[0])
-				canvas.draw_polyline(shape, ink[0], ink[1] * 2.0)
 
 
 # La tana, da lontano: da vicino la dice il centro.
@@ -802,13 +697,12 @@ func _draw_quiet(canvas: Control, camera: Camera3D, place: StrongholdData) -> vo
 
 
 # Il premio di una roccaforte: simbolo e nome, in fila e centrati.
-func _draw_tag(canvas: Control, at: Vector2, k: int, size: int, taken: bool = false) -> void:
+func _draw_tag(canvas: Control, at: Vector2, k: int, size: int) -> void:
 	var prize: ZonesPrizeData = config.strongholds[k].prize
-	var text: String = "%s%s" % [prize.display_name, " (preso)" if taken else ""]
+	var text: String = prize.display_name
 	var wide: float = ElectricUi.text_width(ElectricUi.small_font(), text, size, 0.6)
-	var alpha: float = 0.6 if taken else 1.0
-	prize.draw_symbol(canvas, at + Vector2(-wide * 0.5 - 6.0, -size * 0.32), size, alpha)
-	small(canvas, at + Vector2(size * 0.5 + 6.0, 0.0), text, size, Color(prize.color.lightened(0.4), alpha))
+	prize.draw_symbol(canvas, at + Vector2(-wide * 0.5 - 6.0, -size * 0.32), size)
+	small(canvas, at + Vector2(size * 0.5 + 6.0, 0.0), text, size, prize.color.lightened(0.4))
 
 
 # Lo slancio: un arco attorno al domatore che si chiude; pieno, si accende.
@@ -819,246 +713,3 @@ func _draw_momentum(canvas: Control, camera: Camera3D) -> void:
 	if _momentum > 0.01:
 		var arc: PackedVector2Array = ElectricUi.ground_arc(camera, _tamer, RING_RADIUS, -PI * 0.5, _momentum, terrain)
 		ElectricUi.trace(canvas, arc, (_gait.element.color.lightened(0.25) if _gait != null else MOMENTUM_COLOR) if full else ElectricUi.style().white, 6.0 if full else 4.0)
-
-
-# La mappa grande: tutta la brughiera, coi numeri. Il gioco non si ferma.
-func _draw_map(canvas: Control) -> void:
-	var white: Color = ElectricUi.style().white
-	var rect: Rect2 = Rect2(Vector2((canvas.size.x - MAP_SIDE) * 0.5, MAP_TOP), Vector2.ONE * MAP_SIDE)
-	var zoom: float = MAP_SIDE / arena.size
-	var middle: Vector2 = rect.get_center()
-	canvas.draw_rect(rect, Color(0.05, 0.07, 0.08, 0.86))
-	canvas.draw_rect(rect, Color(white, 0.7), false, 3.0)
-	for hill: Vector4 in terrain.hills:
-		canvas.draw_circle(middle + Vector2(hill.x, hill.y) * zoom, hill.z * zoom, Color(0.55, 0.65, 0.6, 0.1))
-	if config.quarter != null:
-		_draw_quarter(canvas, rect, zoom)
-	for road: Vector4 in config.paths:
-		canvas.draw_line(middle + Vector2(road.x, road.y) * zoom, middle + Vector2(road.z, road.w) * zoom, Color(FREE_COLOR, 0.8) if _free_roads.has(road) else Color(0.6, 0.6, 0.55, 0.4), 5.0, true)
-	for place: StrongholdData in config.quiet_places():
-		_draw_shape(canvas, middle + place.center * zoom, zoom, place, Color(QUIET_COLOR, 0.45))
-		small(canvas, middle + place.center * zoom + Vector2(0.0, 8.0), place.display_name, 20, QUIET_COLOR)
-	for k: int in config.strongholds.size():
-		var place: StrongholdData = config.strongholds[k]
-		var at: Vector2 = middle + place.center * zoom
-		var color: Color = _color_of(k)
-		_draw_shape(canvas, at, zoom, place, color)
-		var tall: float = place.half_height() * zoom
-		small(canvas, at + Vector2(0.0, 6.0), army_text(k), 34, white)
-		if _freed[k] == 0:
-			small(canvas, at + Vector2(0.0, 27.0), place.element.display_name, 18, color.lightened(0.5))
-		# Il nome sopra e il premio sotto, senza uscire dalla mappa.
-		small(canvas, _kept_in(rect, at + Vector2(0.0, -tall - 12.0), place.display_name, 24), place.display_name, 24, color.lightened(0.4))
-		_draw_tag(canvas, _kept_in(rect, at + Vector2(0.0, tall + 28.0), place.prize.display_name + "   (preso)", 22), k, 22, _prizes[k] == ZonesPrizes.State.TAKEN)
-		_draw_obstacle(canvas, rect, at + Vector2(place.half_length() * zoom + 8.0, 0.0), k)
-	_draw_storm(canvas, rect, zoom)
-	var lair: Vector2 = middle + config.lair * zoom
-	canvas.draw_circle(lair, 15.0, _lair_color())
-	small(canvas, lair + Vector2(0.0, 44.0), "Tana: %s" % _sight.display_name, 24, _lair_color().lightened(0.5))
-	small(canvas, lair + Vector2(0.0, 72.0), _lair_state(), 22, white)
-	for altar: ZonesAltars.Altar in _altars:
-		if ZonesAltars.is_unused(altar):
-			draw_altar_mark(canvas, middle + altar.at * zoom, ALTAR_SIZE)
-	for k: int in _errand_spots.size():
-		_draw_errand(canvas, rect, middle + _errand_spots[k] * zoom, k)
-	for k: int in _centers.size():
-		var at: Vector2 = middle + _centers[k] * zoom
-		canvas.draw_circle(at, 6.0 if _kinds[k] == ZonesWar.Kind.PATROL else 11.0, _marcher_color(k))
-		if _kinds[k] != ZonesWar.Kind.PATROL:
-			small(canvas, at + Vector2(18.0, 9.0), str(_sizes[k]), 24, white, 0.0)
-	if _event != null:
-		var at: Vector2 = middle + _event.at * zoom
-		# Sopra una roccaforte il segno sta di lato e senza nome, per non coprire i suoi.
-		var aside: bool = _event.event.kind in [ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER]
-		if aside:
-			at = (at + Vector2(-EVENT_ASIDE, 0.0)).clamp(rect.position + Vector2(EVENT_SIZE, EVENT_SIZE), rect.end)
-		if _event.from != _event.to:
-			_draw_road(canvas, middle, zoom)
-		canvas.draw_arc(at, EVENT_SIZE, 0.0, TAU, 40, _event.event.color, 4.0, true)
-		_event.event.draw_symbol(canvas, at, EVENT_SIZE)
-		if not aside:
-			small(canvas, _kept_in(rect, at + Vector2(0.0, EVENT_SIZE + 26.0), _event.event.display_name, 24), _event.event.display_name, 24, _event.event.color.lightened(0.4))
-	# Chi sei: una freccia nel verso in cui guarda la camera.
-	var look: Vector3 = -get_viewport().get_camera_3d().global_basis.z
-	var way: Vector2 = Vector2(look.x, look.z).normalized()
-	var me: Vector2 = middle + _tamer * zoom
-	canvas.draw_colored_polygon(PackedVector2Array([me + way * 17.0, me - way * 10.0 + way.orthogonal() * 10.0, me - way * 10.0 - way.orthogonal() * 10.0]), white)
-	_draw_legend(canvas, rect.position + Vector2(MAP_SIDE + 14.0, 0.0))
-	_draw_sight(canvas, rect.position + Vector2(MAP_SIDE + 14.0, LEGEND_SIZE.y + 14.0))
-	_draw_relics(canvas, rect.position + Vector2(-RELIC_WIDTH - 14.0, RELIC_DOWN))
-	small(canvas, rect.position + Vector2(MAP_SIDE - 16.0, 34.0), "M  Chiudi", 24, white, 1.0)
-	small(canvas, rect.position + Vector2(16.0, 34.0), "Codice  %s" % config.code, 24, white, 0.0)
-
-
-# La strada della creatura rara: tratteggiata, con la punta dove esce.
-func _draw_road(canvas: Control, middle: Vector2, zoom: float) -> void:
-	var from: Vector2 = middle + _event.from * zoom
-	var to: Vector2 = middle + _event.to * zoom
-	var way: Vector2 = from.direction_to(to)
-	var color: Color = _event.event.color
-	canvas.draw_dashed_line(from, to, Color(color, 0.85), 4.0, 14.0, true, true)
-	canvas.draw_colored_polygon(PackedVector2Array([to + way * 6.0, to - way * 18.0 + way.orthogonal() * 11.0, to - way * 18.0 - way.orthogonal() * 11.0]), color)
-
-
-# Le nuvole: una macchia a sbuffi, la strada che fanno e da che parte vanno.
-func _draw_storm(canvas: Control, rect: Rect2, zoom: float) -> void:
-	if _storm_strength <= 0.0:
-		return
-	var middle: Vector2 = rect.get_center()
-	var at: Vector2 = middle + _storm_at * zoom
-	var from: Vector2 = middle + Vector2(config.storm_path.x, config.storm_path.y) * zoom
-	var to: Vector2 = middle + Vector2(config.storm_path.z, config.storm_path.w) * zoom
-	canvas.draw_dashed_line(from, to, Color(STORM_COLOR, 0.35), 3.0, 12.0)
-	var cloud: PackedVector2Array = PackedVector2Array()
-	for n: int in STORM_PUFFS * 6:
-		var turn: float = TAU * n / (STORM_PUFFS * 6.0)
-		var spot: Vector2 = at + Vector2.from_angle(turn) * _storm_radius * zoom * (0.9 + 0.1 * absf(sin(turn * STORM_PUFFS * 0.5)))
-		cloud.append(spot)
-	# Si disegna solo il pezzo dentro la mappa: quando entra o esce può non essercene.
-	var sheet: PackedVector2Array = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-	for piece: PackedVector2Array in Geometry2D.intersect_polygons(cloud, sheet):
-		canvas.draw_colored_polygon(piece, Color(0.2, 0.26, 0.42, 0.5))
-		piece.append(piece[0])
-		canvas.draw_polyline(piece, Color(STORM_COLOR, 0.8), 2.5, true)
-	var label: Vector2 = Vector2(at.x, clampf(at.y + _storm_radius * zoom * 0.62, rect.position.y + 60.0, rect.end.y - 14.0))
-	small(canvas, _kept_in(rect, label, "Temporale", 22), "Temporale", 22, STORM_COLOR.lightened(0.3))
-
-
-# Il quarto che cambia: il suo pezzo di mappa colorato; nell'angolo di fuori il nome e la regola.
-func _draw_quarter(canvas: Control, rect: Rect2, zoom: float) -> void:
-	var quarter: ZonesQuarterData = config.quarter
-	var area: Rect2 = Rect2(rect.get_center() + quarter.area.position * zoom, quarter.area.size * zoom).intersection(rect)
-	canvas.draw_rect(area, Color(quarter.color, 0.17))
-	canvas.draw_rect(area.grow(-1.5), Color(quarter.color, 0.65), false, 2.5)
-	var is_left: bool = area.get_center().x < rect.get_center().x
-	var at: Vector2 = Vector2(area.position.x + 16.0 if is_left else area.end.x - 16.0, area.position.y + 64.0 if area.get_center().y < rect.get_center().y else area.end.y - 38.0)
-	var side: float = 0.0 if is_left else 1.0
-	small(canvas, at, quarter.display_name, 26, quarter.color.lightened(0.35), side)
-	small(canvas, at + Vector2(0.0, 23.0), quarter.hint, ElectricUi.fit(ElectricUi.small_font(), quarter.hint, 18, area.size.x - 40.0), Color.WHITE, side)
-
-
-# Dall'altro lato: i cimeli presi, con quello che fanno.
-func _draw_relics(canvas: Control, from: Vector2) -> void:
-	var all: Array[RelicData] = _relics + _dimmed
-	var waiting: int = ZonesAltars.left(_altars)
-	if all.is_empty() and waiting == 0:
-		return
-	canvas.draw_rect(Rect2(from, Vector2(RELIC_WIDTH, 56.0 + all.size() * RELIC_ROW)), Color(0.05, 0.07, 0.08, 0.86))
-	small(canvas, from + Vector2(20.0, 36.0), "Cimeli", 26, ElectricUi.style().white, 0.0)
-	if waiting > 0:
-		draw_altar_mark(canvas, from + Vector2(136.0, 28.0), 15.0)
-		small(canvas, from + Vector2(162.0, 36.0), altar_line(waiting), 21, ZonesAltars.COLOR, 0.0)
-	for n: int in all.size():
-		var at: Vector2 = from + Vector2(14.0, 52.0 + n * RELIC_ROW)
-		var is_off: bool = n >= _relics.size()
-		canvas.draw_texture_rect(all[n].picture, Rect2(at + Vector2(0.0, 8.0), Vector2.ONE * RELIC_ICON), false, OFF_COLOR if is_off else Color.WHITE)
-		small(canvas, at + Vector2(RELIC_ICON + 12.0, 26.0), all[n].display_name, 23, Color(0.6, 0.6, 0.62) if is_off else all[n].color.lightened(0.35), 0.0)
-		canvas.draw_multiline_string(ElectricUi.small_font(), at + Vector2(RELIC_ICON + 12.0, 49.0), "Rubato: torna alla prossima roccaforte libera" if is_off else all[n].sentence, HORIZONTAL_ALIGNMENT_LEFT, RELIC_WIDTH - RELIC_ICON - 40.0, 17, 4, ElectricUi.style().white)
-
-
-## Quanti altari aspettano, sulla mappa grande.
-static func altar_line(waiting: int) -> String:
-	return "un altare ti aspetta" if waiting == 1 else "%d altari ti aspettano" % waiting
-
-
-# Accanto alla mappa: che cos'è ogni simbolo, cosa dà, quante ne restano.
-func _draw_legend(canvas: Control, from: Vector2) -> void:
-	if _errands_done.is_empty():
-		return
-	canvas.draw_rect(Rect2(from, LEGEND_SIZE), Color(0.05, 0.07, 0.08, 0.86))
-	small(canvas, from + Vector2(20.0, 36.0), "Attività", 26, ElectricUi.style().white, 0.0)
-	for n: int in config.errand_kinds.size():
-		var kind: ZonesErrandData = config.errand_kinds[n]
-		var left: int = 0
-		for k: int in _errands_done.size():
-			left += 1 if config.errands[k].kind == kind.kind and _errands_done[k] == 0 else 0
-		var at: Vector2 = from + Vector2(36.0, 78.0 + n * 72.0)
-		var alpha: float = 1.0 if left > 0 else 0.4
-		kind.draw_symbol(canvas, at, ERRAND_SIZE * 1.2, alpha)
-		small(canvas, at + Vector2(30.0, 2.0), "%s: %d" % [kind.display_name, left], 23, Color(kind.color.lightened(0.4), alpha), 0.0)
-		small(canvas, at + Vector2(27.0, 27.0), kind.reward, ElectricUi.fit(ElectricUi.small_font(), kind.reward, 19, LEGEND_SIZE.x - 100.0), Color(1.0, 1.0, 1.0, alpha), 0.0)
-
-
-# Sotto la legenda: chi c'è nella tana, per quello che se ne sa, e cosa svela la prossima
-# roccaforte.
-func _draw_sight(canvas: Control, from: Vector2) -> void:
-	var white: Color = ElectricUi.style().white
-	var wide: float = LEGEND_SIZE.x
-	canvas.draw_rect(Rect2(from, Vector2(wide, SIGHT_TALL)), Color(0.05, 0.07, 0.08, 0.86))
-	small(canvas, from + Vector2(20.0, 34.0), "Il boss", 26, LAIR_COLOR.lightened(0.45), 0.0)
-	var icon: Rect2 = Rect2(from + Vector2(14.0, 46.0), Vector2.ONE * SIGHT_ICON)
-	if _sight.portrait != null:
-		canvas.draw_texture_rect(_sight.portrait, icon, false)
-	else:
-		canvas.draw_rect(icon.grow(-8.0), Color(LAIR_COLOR, 0.18))
-		small(canvas, icon.get_center() + Vector2(0.0, 20.0), "?", 58, LAIR_COLOR.lightened(0.3))
-	var left: float = icon.end.x + 12.0
-	var room: float = from.x + wide - left - 14.0
-	small(canvas, Vector2(left, from.y + 72.0), _sight.display_name, ElectricUi.fit(ElectricUi.small_font(), _sight.display_name, 25, room), white, 0.0)
-	var x: float = left
-	for element: TypeData in _sight.elements:
-		small(canvas, Vector2(x, from.y + 99.0), element.display_name, 21, element.color.lightened(0.4), 0.0)
-		x += ElectricUi.text_width(ElectricUi.small_font(), element.display_name, 21, 0.6) + 16.0
-	if not _sight.weak_to.is_empty():
-		var weak: String = "Debole a %s" % _sight.weak_names()
-		small(canvas, Vector2(left, from.y + 126.0), weak, ElectricUi.fit(ElectricUi.small_font(), weak, 20, room), MOMENTUM_COLOR.lightened(0.3), 0.0)
-	if _sight.notches > 0:
-		var shaken: String = "Squilibrio già preso: %d" % _sight.notches
-		small(canvas, Vector2(left, from.y + 150.0), shaken, ElectricUi.fit(ElectricUi.small_font(), shaken, 20, room), FREE_COLOR.lightened(0.3), 0.0)
-	if not _sight.attacks.is_empty():
-		if not _sight.rule.is_empty():
-			canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0), "%s: %s" % [_sight.rule, _sight.rule_text], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 2, LAIR_COLOR.lightened(0.45))
-		canvas.draw_multiline_string(ElectricUi.small_font(), from + Vector2(18.0, 180.0 if _sight.rule.is_empty() else 228.0), "Attacchi: %s. Speciale: %s" % [", ".join(_sight.attacks), _sight.special], HORIZONTAL_ALIGNMENT_LEFT, wide - 34.0, 18, 3, white)
-	if not _sight.next.is_empty():
-		var next: String = "Prossima roccaforte: %s" % _sight.next
-		small(canvas, from + Vector2(18.0, SIGHT_TALL - 16.0), next, ElectricUi.fit(ElectricUi.small_font(), next, 19, wide - 36.0), QUIET_COLOR.lightened(0.3), 0.0)
-
-
-# L'ostacolo di una roccaforte sulla mappa, di fianco: simbolo e i due elementi che lo
-# rompono (accesi quelli che la squadra ha); rotto, resta spento.
-func _draw_obstacle(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
-	if k >= _obstacles.size() or _obstacles[k] == ZonesObstacles.State.GONE:
-		return
-	var obstacle: ZonesObstacleData = config.strongholds[k].obstacle
-	if at.x + OBSTACLE_ROOM > rect.end.x:
-		at.x = 2.0 * (rect.get_center().x + config.strongholds[k].center.x * MAP_SIDE / arena.size) - at.x - OBSTACLE_ROOM
-	var is_up: bool = _obstacles[k] <= ZonesObstacles.State.CALLED
-	obstacle.draw_symbol(canvas, at + Vector2(12.0, 0.0), 24.0, 1.0 if is_up else 0.35)
-	if not is_up:
-		return
-	for n: int in 2:
-		var ink: Color = obstacle.elements[n].color.lightened(0.35) if _obstacle_keys[k] & (1 << n) != 0 else Color(0.62, 0.64, 0.68)
-		small(canvas, at + Vector2(28.0, -4.0 + n * 20.0), obstacle.elements[n].display_name, 19, ink, 0.0)
-
-
-# Un'attività sulla mappa: il simbolo; finita, resta spenta. Quella che chiama ha un cerchio.
-func _draw_errand(canvas: Control, rect: Rect2, at: Vector2, k: int) -> void:
-	var errand: ZonesErrandData = config.errands[k]
-	var is_done: bool = _errands_done[k] == 1
-	errand.draw_symbol(canvas, at, ERRAND_SIZE * (0.7 if is_done else 1.0), 0.3 if is_done else 1.0)
-	if is_done:
-		return
-	if errand.is_double:
-		small(canvas, at + Vector2(ERRAND_SIZE - 6.0, -ERRAND_SIZE * 0.5), "x2", 22, config.quarter.color.lightened(0.5), 0.0)
-	if errand.kind == ZonesErrandData.Kind.VEIN:
-		small(canvas, at + Vector2(0.0, ERRAND_SIZE + 6.0), errand.vein_name(), 18, errand.color.lightened(0.45))
-	elif errand.passage != null:
-		# Chi serve (acceso se c'è), e cosa c'è dentro.
-		var can: bool = k < _fits.size() and _fits[k] == 1
-		var line: String = "%s: %s" % [errand.passage.short_who, ZonesErrandData.GIFT_SHORT[errand.hidden]]
-		small(canvas, _kept_in(rect, at + Vector2(0.0, ERRAND_SIZE + 6.0), line, 18), line, 18, errand.color.lightened(0.45) if can else QUIET_COLOR)
-	if k == _call:
-		canvas.draw_arc(at, ERRAND_SIZE, 0.0, TAU, 32, ElectricUi.style().white, 3.0, true)
-
-
-func _kept_in(rect: Rect2, at: Vector2, text: String, size: int) -> Vector2:
-	var half: float = ElectricUi.text_width(ElectricUi.small_font(), text, size, 0.6) * 0.5 + 12.0
-	return Vector2(clampf(at.x, rect.position.x + half, rect.end.x - half), at.y)
-
-
-func _draw_shape(canvas: Control, at: Vector2, zoom: float, place: StrongholdData, color: Color) -> void:
-	var line: PackedVector2Array = PackedVector2Array()
-	for n: int in 49:
-		line.append(at + place.rim(n * TAU / 48.0) * zoom)
-	canvas.draw_colored_polygon(line.slice(0, 48), Color(color, color.a * 0.28))
-	canvas.draw_polyline(line, color, 3.0, true)
