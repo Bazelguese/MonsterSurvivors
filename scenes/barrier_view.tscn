@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/barrier_view.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/barrier_view.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="3"]
+
+[node name="BarrierView" type="Node3D"]
+script = ExtResource("1")
+config = ExtResource("2")
+camera_config = ExtResource("3")

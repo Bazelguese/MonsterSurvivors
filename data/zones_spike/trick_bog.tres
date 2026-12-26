@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/sounds/technique_earth.tres" id="strike_sound"]
+
+[resource]
+script = ExtResource("1")
+kind = 6
+hint = "Batti i nemici attorno a una pozza e si chiude. Il fango rallenta chi non vola"
+color = Color(0.55, 0.42, 0.25, 1)
+spots = PackedVector2Array(12.021, 12.021, -12.021, 12.021, -12.021, -12.021, 12.021, -12.021, 1.000, 21.000, -22.000, -2.000)
+sizes = PackedFloat32Array(4.2, 4.2, 4.2, 4.2, 2.4, 2.8)
+kills_to_dry = 60
+kill_reach = 10.0
+mud_pace = 0.55
+strike_sound = ExtResource("strike_sound")

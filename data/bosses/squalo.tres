@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/bosses/creatures/squalo.tres" id="2"]
+[ext_resource type="Texture2D" path="res://art/bosses/squalo_front.png" id="f"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/testata.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/getti.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/pinnata.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/maglio.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/picchiata_acciaio.tres" id="s"]
+[ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m"]
+[ext_resource type="Resource" path="res://data/bosses/rules/squalo.tres" id="r"]
+[ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
+
+[sub_resource type="Resource" id="lair"]
+script = ExtResource("l")
+way = 1
+part = "l'incudine"
+blow = "Picchiata"
+touch = Vector2(0.2, 0.2)
+lean = 30.0
+hover = 1.4
+
+[resource]
+script = ExtResource("1")
+display_name = "Squalo corrotto"
+monster = ExtResource("2")
+stage = 3
+types = Array[ExtResource("3")]([ExtResource("t0"), ExtResource("t1")])
+max_hp = 2000.0
+stagger_hits = 5
+stagger_growth = 1
+sprite_size = 6.6
+hover = 0.8
+hover_watching = 2.4
+front_shape = ExtResource("f")
+attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
+line_move = ExtResource("m")
+lair = SubResource("lair")
+special = ExtResource("s")
+rule = ExtResource("r")

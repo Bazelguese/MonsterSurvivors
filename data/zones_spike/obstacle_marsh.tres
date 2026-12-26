@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesObstacleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_clearwater.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_windswept.tres" id="g1"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+display_name = "Palude di miasmi"
+named = "la Palude"
+fallen = PackedStringArray("La Palude è lavata!", "I miasmi sono spazzati!")
+elements = Array[ExtResource("2")]([ExtResource("t0"), ExtResource("t1")])
+grounds = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1")])
+color = Color(0.7, 0.8, 0.3, 1)
+width = 3.0

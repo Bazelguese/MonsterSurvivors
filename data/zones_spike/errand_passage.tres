@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 4
+display_name = "Vai tu!"
+color = Color(0.72, 0.95, 0.62, 1)
+hint = "Mandaci un mostro adatto"
+reward = "Una cura, una carta o una mossa"
+call = "C'è un passaggio"
+copies = 2
+guards = 0
+field = 0
+spread = 4.5
+notice = 11.0

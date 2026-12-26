@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Incendio vasto"
-description = "Incendio: le fiamme arrivano il 50% più lontano"
+description = "Incendio: le fiamme saltano il 50% più lontano"
 kind = 1
 reaction = ExtResource("2")
 property = &"radius"

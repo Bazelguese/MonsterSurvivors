@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/moor_plant.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/oak.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/sheet = ExtResource("2")
+shader_parameter/sheet_cells = Vector2(1, 1)
+shader_parameter/fog_color = Color(0.1020, 0.1333, 0.1490, 1)
+shader_parameter/cloud_dark = 0.5
+shader_parameter/free_low = Color(0.2275, 0.2275, 0.2039, 1)
+shader_parameter/free_high = Color(0.5451, 0.5608, 0.4863, 1)
+shader_parameter/leaf_low = Color(0.1098, 0.1333, 0.1490, 1)
+shader_parameter/leaf_high = Color(0.3490, 0.3882, 0.4157, 1)
+shader_parameter/flower = Color(1.0000, 0.9412, 0.6275, 1)
+shader_parameter/free_flower = Color(0.7216, 1.0000, 0.7843, 1)
+shader_parameter/scattered = 0.0
+shader_parameter/wind = 0.03

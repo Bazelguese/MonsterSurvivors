@@ -4,8 +4,8 @@ extends CanvasLayer
 ## colpi con un autore scelto (come farebbero squadra, combattimento e
 ## All-Out), e controlla che l'esperienza vada al mostro giusto: colpo finale
 ## normale (anche su nemici corrotti), reazione (al mostro della tecnica che
-## l'ha fatta scattare), bruciatura e sanguinamento (a chi li ha messi, anche
-## se dopo colpisce un altro), All-Out (divisa fra i tre), colpo che vola
+## l'ha fatta scattare), bruciatura (a chi l'ha messa, anche se dopo colpisce
+## un altro), scarica del carico (a chi l'ha caricato), All-Out (divisa fra i tre), colpo che vola
 ## (al mostro che l'ha sparato).
 ## Seconda parte, con la squadra vera (furetto, talpa, tartaruga): fa salire
 ## i mostri di livello e misura prima e dopo danno, ricarica, area e portata,
@@ -24,8 +24,8 @@ const TOLERANCE: float = 0.01
 ## Raggio dei colpi di prova: prende tutti i nemici in campo.
 const EVERYWHERE: float = 1000.0
 
-enum Phase { WAIT, HIT, REACTION, BURN, BLEED, ALL_OUT, SHOT, GROWTH, FREE, DONE }
-const PHASE_NAMES: PackedStringArray = ["attesa", "colpo finale", "reazione", "bruciatura", "sanguinamento", "All-Out", "colpo che vola", "crescita delle statistiche", "partita libera", "fatto"]
+enum Phase { WAIT, HIT, REACTION, BURN, CHARGE, ALL_OUT, SHOT, GROWTH, FREE, DONE }
+const PHASE_NAMES: PackedStringArray = ["attesa", "colpo finale", "reazione", "bruciatura", "scarica del carico", "All-Out", "colpo che vola", "crescita delle statistiche", "partita libera", "fatto"]
 
 ## I tre mostri della seconda parte (in quest'ordine: slot 0, 1, 2).
 @export var squad_monsters: Array[MonsterData] = []
@@ -37,7 +37,8 @@ const PHASE_NAMES: PackedStringArray = ["attesa", "colpo finale", "reazione", "b
 ## I numeri della crescita (gli stessi della squadra).
 @export var stats_config: MonsterStatsConfig
 ## Reazione di prova: il segno del primo elemento e la tecnica del secondo
-## (Fuoco e Natura: Incendio, che fa danno).
+## (Fuoco e Fulmine: Detonazione, che fa danno subito; dal passo M32
+## Incendio brucia e basta).
 @export var reaction_mark: TypeData
 @export var reaction_trigger: TypeData
 ## L'elemento della Corruzione (per il segno dei corrotti).
@@ -157,8 +158,8 @@ func _process(delta: float) -> void:
 			_run_reaction()
 		Phase.BURN:
 			_run_burn()
-		Phase.BLEED:
-			_run_bleed()
+		Phase.CHARGE:
+			_run_charge()
 		Phase.ALL_OUT:
 			_run_all_out()
 		Phase.SHOT:
@@ -182,29 +183,33 @@ func _start(phase: Phase) -> void:
 		_wait = 0.2
 
 
-# Colpo finale normale del mostro 0, su nemici col segno della Corruzione.
+# Colpo finale normale del mostro 0, su nemici corrotti (lo stato, col segno
+# della Corruzione: dal passo M19 il solo segno non basta).
 func _run_hit() -> void:
 	match _step:
 		0:
-			_hit(0.0, corruption, AttackInfo.SOURCE_NONE)
+			var taint: AttackInfo = _attack(0.0, corruption, AttackInfo.SOURCE_NONE)
+			taint.corrupt_seconds = corruption.state_seconds
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, EVERYWHERE, taint)
 			_hit(EVERYWHERE, null, 0)
 			_next(0.3)
 		1:
 			_expect_kills("colpo finale", 0, Horde.KILL_HIT, null)
 			var all_corrupted: bool = _kills.all(func(kill: Array) -> bool: return kill[3] == 1)
 			var right_kind: bool = _kills.all(func(kill: Array) -> bool: return kill[2] == horde.enemy_types[0])
-			_expect(all_corrupted, "colpo finale: i nemici col segno della Corruzione non risultano corrotti")
+			_expect(all_corrupted, "colpo finale: i nemici corrotti non risultano corrotti")
 			_expect(right_kind, "colpo finale: la specie dei nemici sconfitti è sbagliata")
 			_expect_xp_gain("colpo finale", [group_size, 0, 0])
 			_start(Phase.REACTION)
 
 
-# Reazione: il segno di Fuoco lo mette il mostro 2, la tecnica di Natura del
-# mostro 1 fa scattare Incendio, che uccide. L'esperienza è del mostro 1.
+# Reazione: il segno di Fuoco lo mette il mostro 2, la tecnica di Fulmine del
+# mostro 1 fa scattare Detonazione, il cui scoppio uccide. L'esperienza è del
+# mostro 1.
 func _run_reaction() -> void:
 	match _step:
 		0:
-			_hit(enemy_hp - 5.0, null, AttackInfo.SOURCE_NONE)
+			_hit(enemy_hp - 3.0, null, AttackInfo.SOURCE_NONE)
 			_hit(0.0, reaction_mark, 2)
 			var trigger: AttackInfo = _attack(0.5, reaction_trigger, 1)
 			trigger.can_react = true
@@ -234,26 +239,28 @@ func _run_burn() -> void:
 		2:
 			_expect_kills("bruciatura", 2, Horde.KILL_OVER_TIME, _token_techniques[2])
 			_expect_xp_gain("bruciatura", [0, 0, group_size])
-			_start(Phase.BLEED)
+			_start(Phase.CHARGE)
 
 
-# Sanguinamento forte del mostro 1 e bruciatura più debole del mostro 2: il
-# colpo finale è di chi fa più danno nel tempo, il mostro 1.
-func _run_bleed() -> void:
+# Carico: il mostro 1 carica tutti (lasciandoli con 1 di vita), il mostro 2
+# li colpisce senza ucciderli e fa scattare le scariche, che uccidono: il
+# colpo finale è di chi li aveva caricati, il mostro 1 (KILL_STATE).
+func _run_charge() -> void:
 	match _step:
 		0:
-			var bleed: AttackInfo = _attack(0.0, null, 1)
-			bleed.bleed_damage_per_second = 15.0
-			bleed.bleed_seconds = 10.0
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, EVERYWHERE, bleed)
-			var burn: AttackInfo = _attack(0.0, null, 2)
-			burn.burn_damage_per_second = 4.0
-			burn.burn_seconds = 10.0
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, EVERYWHERE, burn)
-			_next(enemy_hp / 19.0 + 0.5)
+			_hit(enemy_hp - 1.0, null, AttackInfo.SOURCE_NONE)
+			var charge: AttackInfo = _attack(0.0, null, 1)
+			charge.leaves_mark = false
+			charge.charge_seconds = 10.0
+			charge.technique = _token_techniques[1]
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, EVERYWHERE, charge)
+			_next(0.3)
 		1:
-			_expect_kills("sanguinamento", 1, Horde.KILL_OVER_TIME, null)
-			_expect_xp_gain("sanguinamento", [0, group_size, 0])
+			_hit(0.5, null, 2)
+			_next(0.3)
+		2:
+			_expect_kills("scarica del carico", 1, Horde.KILL_STATE, _token_techniques[1])
+			_expect_xp_gain("scarica del carico", [0, group_size, 0])
 			_start(Phase.ALL_OUT)
 
 
@@ -325,7 +332,7 @@ func _run_growth() -> void:
 
 
 # Per ogni mostro: [danno dell'attacco base, ricarica, misura dell'area e
-# gittata della sua prima tecnica].
+# gittata della sua prima tecnica con area e gittata].
 func _measure() -> Array:
 	var values: Array = []
 	for monster: int in 3:
@@ -546,11 +553,21 @@ func _total_xp_all() -> PackedFloat32Array:
 	return totals
 
 
+# La prima tecnica del mostro che ha sia un'area sia una gittata (le misure
+# della crescita); dal passo M4 la prima del furetto è la firma Riposte, che
+# torna dal domatore e non ha né l'una né l'altra. Senza: la prima che ha.
 func _first_technique(monster: int) -> TechniqueData:
+	var first: TechniqueData = null
 	for slot: int in _techniques.size():
-		if _owner_slots[slot] == monster:
-			return _techniques[slot]
-	return null
+		if _owner_slots[slot] != monster:
+			continue
+		var technique: TechniqueData = _techniques[slot]
+		if first == null:
+			first = technique
+		var area: float = technique.radius if technique.shape == TechniqueData.Shape.CIRCLE else (technique.width if technique.shape == TechniqueData.Shape.LINE else technique.angle_degrees)
+		if area > 0.0 and technique.attack_range > 0.0:
+			return technique
+	return first
 
 
 func _press(action: StringName) -> void:

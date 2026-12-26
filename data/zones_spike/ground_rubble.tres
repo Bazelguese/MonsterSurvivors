@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ZonesGroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Campo di macerie"
+sentence = "I nemici arrivano ammaccati, e vanno piano"
+pattern = 2
+slow = 0.3
+unbalance_seconds = 4.0
+soil_dark = Color(0.24, 0.2, 0.16, 1)
+soil_light = Color(0.5, 0.42, 0.31, 1)
+glow = Color(0.75, 0.55, 0.25, 1)
+part_dark = Color(0.2, 0.17, 0.15, 1)
+part_mid = Color(0.42, 0.36, 0.28, 1)
+part_light = Color(0.68, 0.6, 0.46, 1)
+part_glow = 0.0
+part_size = 1.0

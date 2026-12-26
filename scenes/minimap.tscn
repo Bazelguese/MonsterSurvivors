@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/minimap.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/arena.tres" id="3"]
+
+[node name="Minimap" type="CanvasLayer"]
+layer = 49
+script = ExtResource("1")
+config = ExtResource("2")
+arena = ExtResource("3")

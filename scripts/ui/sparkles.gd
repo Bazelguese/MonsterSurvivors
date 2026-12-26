@@ -11,6 +11,8 @@ extends CanvasLayer
 ## Numeri in data/config/sparkles.tres.
 
 @export var config: SparklesConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 @onready var _canvas: Control = %Canvas
 
@@ -141,6 +143,9 @@ func _draw() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	# Solo quello che è sullo schermo o appena fuori: un punto lontanissimo dà
+	# triangoli che Godot non sa disegnare ("triangulation failed").
+	var screen: Rect2 = get_viewport().get_visible_rect().grow(config.flash_radius * 2.0)
 	if _visible > 0.0:
 		for k: int in _motes.size():
 			var mote: Vector3 = _motes[k]
@@ -148,11 +153,13 @@ func _draw() -> void:
 			var sway: float = 0.0
 			if _style != null:
 				sway = sin(age * TAU * _style.sway_hz + _phase[k]) * _style.sway
-			var world: Vector3 = Vector3(_center.x + mote.x + sway, mote.y, _center.y + mote.z)
+			var world: Vector3 = TerrainData.ground(terrain, _center + Vector2(mote.x + sway, mote.z), mote.y)
 			if camera.is_position_behind(world):
 				continue
 			var life: float = age / _lifetime()
 			var at: Vector2 = camera.unproject_position(world)
+			if not at.is_finite() or not screen.has_point(at):
+				continue
 			if _style == null:
 				# Si accende, brilla tremolando, si spegne.
 				var glow: float = sin(PI * life) * (0.6 + 0.4 * sin(age * 9.0 + k * 1.7)) * _visible
@@ -161,7 +168,12 @@ func _draw() -> void:
 				_draw_mote(at, k, age, life)
 	for k: int in _flash_at.size():
 		var t: float = _flash_age[k] / config.flash_seconds
-		var center: Vector2 = camera.unproject_position(Vector3(_flash_at[k].x, 0.3, _flash_at[k].y))
+		var flash_world: Vector3 = TerrainData.ground(terrain, _flash_at[k], 0.3)
+		if camera.is_position_behind(flash_world):
+			continue
+		var center: Vector2 = camera.unproject_position(flash_world)
+		if not center.is_finite() or not screen.has_point(center):
+			continue
 		_flash(center, t, _flash_color[k])
 
 

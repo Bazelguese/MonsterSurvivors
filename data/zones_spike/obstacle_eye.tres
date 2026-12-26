@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesObstacleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_charged.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_gazed.tres" id="g1"]
+
+[resource]
+script = ExtResource("1")
+kind = 3
+display_name = "Pietra con l'occhio"
+named = "l'Occhio"
+fallen = PackedStringArray("L'Occhio si sovraccarica!", "L'Occhio cambia padrone!")
+elements = Array[ExtResource("2")]([ExtResource("t0"), ExtResource("t1")])
+grounds = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1")])
+color = Color(0.95, 0.3, 0.32, 1)
+width = 2.6

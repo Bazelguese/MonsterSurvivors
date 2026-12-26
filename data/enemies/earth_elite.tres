@@ -5,8 +5,8 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="3"]
 [ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
-[ext_resource type="Resource" path="res://data/techniques/trivella.tres" id="elite_tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/pioggia_di_cristalli.tres" id="elite_tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/undermine.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/moves/earth/crystal_shower.tres" id="elite_tech_2"]
 
 [resource]
 script = ExtResource("1")

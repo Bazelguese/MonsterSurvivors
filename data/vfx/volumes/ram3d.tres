@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/ram3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 8.0
+flier_starts = PackedVector3Array(0, 0.625, 0)
+flier_velocities = PackedVector3Array(0, 0, 0)
+flier_lives = PackedFloat32Array(0)
+flier_delays = PackedFloat32Array(0)
+flier_sizes = PackedFloat32Array(1)
+flier_phases = PackedFloat32Array(0)
+flier_spans = true
+flier_drag = 0.0
+flier_shadow = 6.0
+kinds = PackedInt32Array(6, 6, 6, 6, 6, 6, 6, 6, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(2.99, 0.1875, -0.375, 3.768, 0.1875, 0.375, 1.157, 0.1875, 0.375, 6.925, 0.1875, -0.375, 3.94, 0.1875, 0.375, 7.276, 0.1875, 0.375, 7.533, 0.1875, 0.375, 5.835, 0.1875, 0.375, 5.809, 0.125, 0.2216, 7.266, 0.125, 0.01565, 7.857, 0.125, -0.3121, 6.267, 0.125, -0.07881, 4.518, 0.125, 0.2308)
+velocities = PackedVector3Array(1.382, 0.5809, -2.488, 1.852, 0.3443, 2.809, 1.724, 0.3672, 2.702, 1.682, 0.434, -1.889, 2.468, 0.4106, 2.301, 1.893, 0.5327, 2.39, 1.243, 0.3647, 1.513, 1.962, 0.2518, 2.065, 2.261, 5.641, -2.447, 1.671, 5.165, 1.76, 1.868, 3.769, -1.963, 2.045, 5.685, 3.082, 2.272, 5.757, -1.693)
+lives = PackedFloat32Array(0.2832, 0.3848, 0.3548, 0.2941, 0.3808, 0.3284, 0.3378, 0.3508, 0.317, 0.3443, 0.4146, 0.3039, 0.3341)
+sizes = PackedFloat32Array(2.688, 2.554, 2.838, 2.899, 2.556, 2.821, 3.189, 2.441, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 4, 5, 4, 4, 6)
+delays = PackedFloat32Array(0.07474, 0.0942, 0.02893, 0.1731, 0.09851, 0.1819, 0.1883, 0.1459, 0.1452, 0.1816, 0.1964, 0.1567, 0.113)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2)

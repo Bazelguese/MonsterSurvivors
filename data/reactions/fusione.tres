@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fusione"
+description = "I nemici vicini restano saldati fra loro: un blocco unico, lento, che si muove insieme."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+radius = 2.0
+fuse_seconds = 4.0
+fuse_speed_multiplier = 0.4

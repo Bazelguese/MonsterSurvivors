@@ -1,0 +1,63 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/map_water.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/period = 120.0
+shader_parameter/shore_lift = 0.2
+shader_parameter/shore_from = 0.04
+shader_parameter/shore_wobble = 0.14
+shader_parameter/shore_wobble_length = 1.7
+shader_parameter/shore_line = 0.05
+shader_parameter/lap = 0.45
+shader_parameter/lap_length = 3.1
+shader_parameter/lap_seconds = 2.4
+shader_parameter/core_width = 1.05
+shader_parameter/core_wobble = 0.55
+shader_parameter/core_wobble_length = 3.6
+shader_parameter/core_wave = 0.07
+shader_parameter/core_wave_length = 2.3
+shader_parameter/core_wave_seconds = 1.5
+shader_parameter/core_round = 0.6
+shader_parameter/deep_cover = 0.97
+shader_parameter/ford_cover = 0.52
+shader_parameter/flow_speed = 1.9
+shader_parameter/streak_life = 2.4
+shader_parameter/streak_cell = Vector2(6.6, 0.42)
+shader_parameter/streak_share = 0.8
+shader_parameter/streak_length = 2.0
+shader_parameter/streak_width = 0.05
+shader_parameter/streak_bend = 0.12
+shader_parameter/band_width = 0.12
+shader_parameter/streak_shore = 0.45
+shader_parameter/ford_streak = 0.6
+shader_parameter/lip_width = 0.1
+shader_parameter/lip_wobble = 0.3
+shader_parameter/lip_wobble_length = 1.1
+shader_parameter/lip_gap = 0.3
+shader_parameter/ring_from = 0.08
+shader_parameter/ring_gap = 0.03
+shader_parameter/ring_reach = 0.13
+shader_parameter/ring_seconds = 1.6
+shader_parameter/ring_line = 0.03
+shader_parameter/ring_tone = 0.7
+shader_parameter/wake_length = 0.3
+shader_parameter/wake_stretch = 3.0
+shader_parameter/fall_lift = 1.4
+shader_parameter/fall_loosen = 2.2
+shader_parameter/fall_half_width = 1.8
+shader_parameter/fall_core_gap = 0.7
+shader_parameter/fall_speed = 5.0
+shader_parameter/fall_life = 0.8
+shader_parameter/fall_cell = Vector2(6.0, 0.12)
+shader_parameter/fall_share = 1.0
+shader_parameter/fall_length = 2.6
+shader_parameter/fall_width = 0.1
+shader_parameter/froth_wobble = 0.2
+shader_parameter/gravel_cell = 0.5
+shader_parameter/gravel_share = 0.55
+shader_parameter/gravel_size = 0.085
+shader_parameter/fog_start = 26.0
+shader_parameter/fog_top = -3.0
+shader_parameter/fog_depth_gain = 14.0

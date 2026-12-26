@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BossAttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/buffet_hit.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Colpo d'ala"
+type = ExtResource("2")
+hit_sheet = ExtResource("3")
+damage_per_hit = 12.0
+hit_delays = PackedFloat32Array(1.0)
+ring_seconds = 0.8

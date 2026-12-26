@@ -2,25 +2,24 @@
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/third_eye.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="tech_2"]
 
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_2.tres" id="t2"]
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_3.tres" id="t3"]
-[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
-display_name = "Fame"
-description = "Fa ancora più danno ai nemici corrotti."
+display_name = "Stomaco senza fondo"
+description = "La fame sale il doppio più in fretta."
 effect = 15
-bonus = 0.3
+multiplier = 2.0
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
@@ -29,13 +28,21 @@ description = "I nemici terrorizzati prendono più danno dai suoi graffi."
 effect = 16
 bonus = 0.4
 
+[sub_resource type="Resource" id="sig_stage_1_1"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_1")
+
+[sub_resource type="Resource" id="sig_stage_1_2"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_2")
+
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Demonasso"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 1
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
@@ -45,8 +52,12 @@ description = "Ogni nemico corrotto che uccide gli dà graffi più veloci per qu
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
-display_name = "Sangue cattivo"
-description = "I nemici che sanguinano per l'Artigliata diventano anche corrotti."
+display_name = "Bava corrotta"
+description = "Molto affamato, i nemici che graffia restano corrotti il doppio del tempo."
+
+[sub_resource type="Resource" id="sig_stage_2_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t2")
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -55,7 +66,7 @@ sprite = ExtResource("7")
 sprite_size = 1.6
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 1
-techniques = Array[ExtResource("4")]([ExtResource("t2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 2
 evolution_feat = 5
 evolution_count = 4
@@ -67,8 +78,12 @@ description = "Ogni quattro graffi, il quinto è un morso enorme ad area."
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
-display_name = "Ruggito"
-description = "Ogni tanto ruggisce e terrorizza i nemici vicini."
+display_name = "Occhi sulle strisce"
+description = "Third Eye si apre tutto attorno a lui."
+
+[sub_resource type="Resource" id="sig_stage_3_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t3")
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -77,7 +92,7 @@ sprite = ExtResource("8")
 sprite_size = 2.2
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 1
-techniques = Array[ExtResource("4")]([ExtResource("t3")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 2
 evolution_feat = 6
 evolution_count = 3
@@ -102,7 +117,6 @@ base_attack_hits = 4
 base_hit_gap = 0.1
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 4
 attack_speed = 5
 cooldown = 3

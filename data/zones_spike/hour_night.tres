@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZonesHourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Notte"
+from = 900.0
+fog = Color(0.1098, 0.1647, 0.2353, 1)
+soil = Color(0.0627, 0.0824, 0.1216, 1)
+grass_low = Color(0.1137, 0.1686, 0.2471, 1)
+grass_high = Color(0.2078, 0.3137, 0.4196, 1)
+path_color = Color(0.2275, 0.2588, 0.3216, 1)
+leaf_low = Color(0.102, 0.1686, 0.251, 1)
+leaf_high = Color(0.4902, 0.6039, 0.6902, 1)
+flower = Color(0.2667, 0.3137, 0.4157, 1)
+moss = Color(0.149, 0.2275, 0.2902, 1)
+free_low = Color(0.0902, 0.2196, 0.2471, 1)
+free_high = Color(0.1843, 0.4471, 0.4392, 1)
+free_bloom = Color(0.9412, 0.7059, 0.8471, 1)
+tint = Color(0.8, 0.87, 1.0, 1)
+cloud_dark = 0.42
+rain = 0.0
+rim_wide = 1.5
+rim_light = 0.25

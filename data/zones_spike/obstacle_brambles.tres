@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesObstacleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_embers.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_thorns.tres" id="g1"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+display_name = "Rovi corrotti"
+named = "i Rovi"
+fallen = PackedStringArray("I Rovi bruciano!", "I Rovi sono guariti!")
+elements = Array[ExtResource("2")]([ExtResource("t0"), ExtResource("t1")])
+grounds = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1")])
+color = Color(0.8, 0.42, 0.72, 1)
+width = 2.8

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Calamita"
+description = "Il nemico diventa un magnete: i colpi dei mostri che gli passano vicino curvano su di lui."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+magnet_seconds = 5.0
+magnet_radius = 3.5
+magnet_turn_degrees = 720.0

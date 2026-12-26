@@ -84,6 +84,13 @@ extends Resource
 @export var waves_volume: VfxVolume
 @export var beam_volume: VfxVolume
 
+@export_group("Gerarchia")
+## Quanta forza hanno gli effetti degli attacchi base rispetto a quelli delle
+## tecniche (1 = uguali). Sotto 1 i fogli si diradano a scacchi, partono meno
+## cose che volano e fanno meno luce: partono di continuo e non devono
+## coprire i mostri né gridare quanto una tecnica scelta in Focus.
+@export_range(0.1, 1.0, 0.05) var base_attack_strength: float = 1.0
+
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0
@@ -91,6 +98,9 @@ extends Resource
 @export var dash_width: float = 0.0
 ## Raggio dello scudo e del potenziamento attorno al domatore, in unità.
 @export var tamer_ring_radius: float = 0.0
+## Powder Keg (passo M20): quanto è grande la miccia accesa dove scoppierà,
+## rispetto al raggio dello scoppio.
+@export var fuse_flame_scale: float = 0.0
 ## Nebbia: quanti sbuffi dentro il cono.
 @export var mist_puffs: int = 0
 ## Striscia che brucia: ogni fuoco copre questa quota della larghezza.
@@ -126,6 +136,20 @@ extends Resource
 @export var reaction_min_radius: float = 0.0
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
+## L'anello di una catena (il colpo che salta da un nemico al vicino) ha un
+## disegno per elemento: per ogni tipo di chain_types, il foglio allo stesso
+## posto in chain_sheets (deve stare nella libreria). Gli altri elementi usano
+## il getto.
+@export var chain_types: Array[TypeData] = []
+@export var chain_sheets: Array[VfxSheet] = []
+
+@export_group("Patto")
+## L'élite purificato (patto di reclutamento) sparisce in questa luce con le
+## scintille, del colore dell'elemento più vicino a purify_color, su un
+## cerchio di raggio purify_radius.
+@export var purify_volume: VfxVolume
+@export var purify_color: Color = Color(1.0, 0.9, 0.5)
+@export var purify_radius: float = 1.0
 
 @export_group("Fantasma della mira")
 ## Il fantasma: mentre si mira una tecnica in Focus, il suo effetto si ripete
@@ -141,3 +165,10 @@ extends Resource
 ## secondi veri passano fra uno e l'altro.
 @export var ghost_bolts: int = 5
 @export var ghost_bolt_gap: float = 0.15
+
+@export_group("Raffica")
+## Durante la carica di un colpo della raffica il gioco è fermo e gli effetti
+## già partiti restano congelati a metà: quelli entro tante unità dal mostro
+## che sta per lanciare si nascondono, così il protagonista si vede (deciso da
+## Davide il 2026-12-04). Finita la carica ricompaiono e finiscono. 0 = mai.
+@export_range(0.0, 20.0, 0.1) var windup_clear_radius: float = 0.0

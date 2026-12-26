@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/saddle.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 9
+family = 3
+display_name = "Sella di nuvola"
+color = Color(0.78, 0.88, 1, 1)
+picture = ExtResource("2")
+sentence = "Il mostro che cavalchi continua ad attaccare."
+duel_sentence = "Il primo colpo che prendi in ogni turno del boss fa metà danno."
+amount = 0.0
+duel_amount = 0.5
+count = 0
+radius = 0.0
+seconds = 0.0

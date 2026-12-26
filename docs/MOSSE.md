@@ -6,6 +6,10 @@ Scritto il 2026-12-03 dopo le decisioni di Davide (il percorso è nel diario). Q
 
 Il codice per ora non cambia: è un prototipo, e i file delle tecniche (`data/techniques/`) hanno già i campi fissi che servono. Le 8 schede di `MOSTRI.md` sono state fatte con la regola di prima (4 tecniche fisse, una per stadio): le loro firme sono decise (sezione 7), ma le schede vanno ancora riscritte con questo metodo.
 
+**Ogni mossa ha anche una versione da duello** (Davide, 2026-12-21/22), per il boss: sono in `MOSSE_DUELLO.md`. Una mossa nuova va pensata in tutti e due i modi.
+
+**Ogni mossa ha anche un carattere** per i colpi legati (Davide, 2026-12-22): sezione 10.
+
 Dove c'è scritto **proposta** è una mia idea da rivedere con Davide, non una decisione.
 
 ---
@@ -95,6 +99,7 @@ Ogni mossa, firma o di catalogo, si scrive con gli stessi campi, invece che a pa
 | Stato | Al massimo uno, con la durata |
 | Danno · Gittata · Area · Ricarica · Durata | Su una scala da 1 a 5 (3 = media), come le statistiche dei mostri; i numeri veri si ricavano quando la mossa entra nel gioco. Le statistiche del mostro li moltiplicano (`DESIGN.md`) |
 | Potenziamenti | Cosa possono cambiare le carte (sezione 5) |
+| Carattere | Uno dei 12, per i colpi legati (sezione 10) |
 | Note | Da dove nasce (per le firme: cosa si vede sullo sprite) |
 
 Esempio, con una mossa che c'è già nel codice (i numeri sono quelli veri di `data/techniques/scatto_di_volpe.tres`, al posto della scala da 1 a 5):
@@ -215,7 +220,7 @@ Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Meta
 - Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, Maelstrom...) si ferma lì e non la attraversa.
 - **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
 
-Nel codice serve tutto nuovo: oggi l'orda va dritta verso il domatore (o verso un'esca o un gorgo) e non conosce ostacoli.
+Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene il combattimento (vita e durata) e le passa all'orda come dati, che le usa come ostacoli nel suo ciclo; le disegna BarrierView. Standing Stones non è ancora scritta (non è in nessuna lista delle 8 linee). Fermano solo i corpi dei nemici: colpi, onde, anelli che si allargano e aree le attraversano; spinte, risucchi e ritiri si fermano contro.
 
 #### Natura (approvato da Davide il 2026-12-03)
 
@@ -551,17 +556,18 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Grapple | Risucchio | **Scambio:** afferra due nemici, ma li trascina meno |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
-### Le quote delle carte di un mostro (Davide, 2026-12-04)
+### Le quote delle carte di un mostro (Davide, 2026-12-04; con le gemme dal 2026-12-22)
 
 Le carte di un mostro sono il 60% delle carte del level-up (`DESIGN.md`, Level-up). Dentro quel 60% (numeri segnaposto):
 
 | Genere | Quota |
 | --- | --- |
 | Mossa nuova (una della lista della linea che il mostro non ha) | 15% |
-| Potenziamento di una mossa che ha | 30% |
-| Statistica | 25% |
+| Potenziamento di una mossa che ha | 25% |
+| Statistica | 15% |
 | +1 livello | 15% |
-| Esperienza | 15% |
+| Esperienza | 10% |
+| Gemma su una mossa che ha (`DESIGN.md`, "I colpi legati") | 20% |
 
 La mossa nuova ha una quota bassa perché le mosse arrivano già col livello e con gli obiettivi: la carta serve ad anticiparne una. Esce solo se nella lista resta una mossa che il mostro non ha; **esce anche coi 4 posti pieni**: prenderla vuol dire sostituire una mossa di catalogo (altrimenti la tartaruga, che parte coi posti pieni, non la vedrebbe mai).
 
@@ -581,7 +587,7 @@ Al posto delle "4 tecniche, una per stadio", la scheda in `MOSTRI.md` dirà:
 
 Decise da Davide il 2026-12-03, rivedendo una per una le 32 tecniche delle schede di `MOSTRI.md`. Le tecniche che non sono firme vanno nei cataloghi. Le schede di `MOSTRI.md` non sono ancora state riscritte.
 
-**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice le tecniche hanno ancora i nomi italiani.
+**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice i nomi inglesi ci sono dal passo M2 del piano delle mosse (2026-12-04): i file sono in `data/moves/` (firme in `signatures/`, catalogo di ogni elemento nella sua cartella, catalogo del corpo in `body/`). Le due firme nuove del lemure, Blow a Fuse e Stormcatcher, ci sono dal passo M11.
 
 | Linea | Firma 1 | Firma 2 | Ai cataloghi |
 | --- | --- | --- | --- |
@@ -648,6 +654,48 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 
 ---
 
+## 10. Il carattere di ogni mossa
+
+Dal 2026-12-23 ogni mossa ha anche un **carattere fisso**, che dice cosa fa ai colpi legati secondo il posto in coda (progetto approvato da Davide il 2026-12-22). Le regole dei fili, i numeri dei caratteri e le gemme sono in `DESIGN.md`, Sistema Focus, "I colpi legati"; qui c'è solo quale mossa ha quale carattere. **Una mossa nuova deve averne uno** (campo `character` del suo file).
+
+Come si sceglie:
+
+- non deve contraddire i potenziamenti della mossa: una che può avere "se è la prima, dura il doppio" non prende un carattere da ultima;
+- le mosse fra cui un mostro sceglie all'inizio hanno caratteri diversi fra loro;
+- una mossa che non colpisce può avere solo Spalla, Chiusura, Perno o Linfa, che funzionano lo stesso.
+
+| Carattere | Quando vale | Mosse |
+| --- | --- | --- |
+| **Apripista** (8) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Wing Buffet |
+| **Ancora** (7) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Thunderhead, Transfix |
+| **Spalla** (12) | se ne ha una dopo | Bloodlust, Can Opener, Fan the Flames, Overclock, Puffball, Quick Charge, Rampart, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
+| **Perno** (7) | se è in mezzo | Bear Trap, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
+| **Valanga** (8) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stormcatcher |
+| **Linfa** (7) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Unfurl, Wither |
+| **Miccia** (5) | se non è la prima | Contagion, Flurry, Forked Lightning, Whiplash, Wildfire |
+| **Chiusura** (9) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
+| **Detonatore** (6) | se è l'ultima | Blow a Fuse, Feather Dart, Grave Burst, Powder Keg, Skybolt, Upheaval |
+| **Raccolto** (6) | se è l'ultima | Clamp Down, Coup de Grâce, Flare, Ripple, Static Pulse, Wind Shear |
+| **Gancio** (8) | sempre | Battering Ram, Bayonet Charge, Flame Lance, Flèche, Slipstream, Thorn Volley, Undermine, Water Jet |
+| **Domino** (7) | sempre | Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
+
+La stessa cosa mossa per mossa, un catalogo alla volta:
+
+| Catalogo | Mosse e carattere |
+| --- | --- |
+| Fuoco | Blaze Trail: Valanga · Fan the Flames: Spalla · Flame Lance: Gancio · Flare: Raccolto · Hot Breath: Apripista · Lava Flow: Chiusura · Powder Keg: Detonatore · Wildfire: Miccia |
+| Acqua | Bubble Guard: Linfa · Downpour: Apripista · Ebb Tide: Chiusura · Hot Spring: Linfa · Ripple: Raccolto · Rogue Wave: Domino · Sea Spray: Spalla · Water Jet: Gancio |
+| Terra | Boulder Toss: Valanga · Crystal Shower: Ancora · Ground Pound: Chiusura · Rampart: Spalla · Sinkhole: Perno · Tremor: Domino · Upheaval: Detonatore |
+| Natura | Bramble Patch: Ancora · Fairy Ring: Valanga · Flytrap: Linfa · Honeypot: Perno · Puffball: Spalla · Spore Burst: Apripista · Sproutlings: Chiusura · Thorn Volley: Gancio |
+| Aria | Downdraft: Domino · Dust Devil: Perno · Headwind: Ancora · Needlestorm: Chiusura · Second Wind: Spalla · Sirocco: Apripista · Slipstream: Gancio · Wind Shear: Raccolto |
+| Fulmine | Ball Lightning: Valanga · Flash Step: Apripista · Forked Lightning: Miccia · Overclock: Spalla · Quick Charge: Spalla · Skybolt: Detonatore · Static Pulse: Raccolto · Thunderhead: Ancora |
+| Metallo | Bayonet Charge: Gancio · Caltrops: Ancora · Can Opener: Spalla · Coup de Grâce: Raccolto · Hedgehog: Perno · Ironclad: Linfa · Railshot: Valanga · Tripwire: Chiusura |
+| Corruzione | Blight: Valanga · Bloodlust: Spalla · Contagion: Miccia · Grave Burst: Detonatore · Miasma: Apripista · Shadow Brood: Chiusura · Wither: Linfa |
+| Corpo | Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
+| Firme | Bear Trap: Perno · Blow a Fuse: Detonatore · Clamp Down: Raccolto · Fault Line: Domino · Flèche: Gancio · Frond Fan: Apripista · Heartpiercer: Chiusura · Maelstrom: Perno · Ravage: Valanga · Riposte: Spalla · Stormcatcher: Valanga · Third Eye: Spalla · Transfix: Ancora · Undermine: Gancio · Unfurl: Linfa · Wing Frenzy: Spalla |
+
+---
+
 ## Domande aperte
 
 - [x] Le 2 mosse di inizio run: dal gruppo d'inizio della linea (3-4 mosse, nella scheda) (2026-12-03).
@@ -660,7 +708,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [x] Le reazioni: riscritte, tutte le 28 coppie (`DESIGN.md`, Reazioni).
 - [x] Gli schemi delle passive: al massimo due per linea (sezione 9; 2026-12-04).
 - [x] Sistemate le passive di medusa, tasso e furetto, che andavano oltre la regola degli schemi (sezione 9; 2026-12-04).
-- [x] Le quote delle carte di un mostro: mossa nuova 15%, potenziamento 30%, statistica 25%, +1 livello 15%, esperienza 15%; al massimo 3 tipi di potenziamento per mossa, ognuno più volte (sezione 5; 2026-12-04).
+- [x] Le quote delle carte di un mostro: mossa nuova 15%, potenziamento 25%, statistica 15%, +1 livello 15%, esperienza 10%, gemma 20% (cambiate il 2026-12-22 per le gemme); al massimo 3 tipi di potenziamento per mossa, ognuno più volte (sezione 5; 2026-12-04).
 - [x] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa: 3, segnaposto (sezione 5; 2026-12-04).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).

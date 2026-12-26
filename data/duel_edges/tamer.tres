@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DuelEdge" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_edge.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+side = PackedVector2Array(0, 0, -0.02, 0.55, 0.06, 1, 0.26, 0.72, 0.5, 0.46, 0.74, 0.7, 0.98, 0.94, 1.02, 0.5, 1, 0)
+tip = PackedVector2Array(0, 0, -0.05, 1, 0.5, 0.5, 1.05, 0.95, 1, 0)
+rim = PackedVector2Array()
+side_depth = 50.0
+tip_depth = 30.0
+rim_depth = 0.0
+rim_step = 100.0
+sway = 0.12
+pace = 0.6
+ripple = 0.5

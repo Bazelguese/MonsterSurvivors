@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 3
+display_name = "Pietra dormiente"
+color = Color(0.7, 0.85, 1, 1)
+hint = "Svegliala con una mossa di un altro elemento"
+reward = "Una reazione enorme"
+call = "Una pietra dormiente brilla"
+copies = 4
+guards = 40
+field = 40
+spread = 7.5
+notice = 15.0

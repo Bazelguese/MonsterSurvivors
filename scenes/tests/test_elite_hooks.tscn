@@ -25,6 +25,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="debug"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 
 [node name="TestEliteHooks" type="Node3D"]
 script = ExtResource("script")
@@ -65,6 +66,8 @@ horde = NodePath("../Horde")
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
+[node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
@@ -89,6 +92,7 @@ horde = NodePath("../Horde")
 [connection signal="techniques_changed" from="Squad" to="CombatSystem" method="on_techniques_ready"]
 [connection signal="techniques_ready" from="Squad" to="EvolutionSystem" method="on_techniques_ready"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
 [connection signal="techniques_changed" from="Squad" to="Hud" method="on_techniques_ready"]
 [connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]
 [connection signal="monster_names_changed" from="Squad" to="AimPreview" method="on_monster_names_changed"]
@@ -101,6 +105,7 @@ horde = NodePath("../Horde")
 [connection signal="progress_changed" from="EvolutionSystem" to="Hud" method="on_evolution_progress_changed"]
 [connection signal="elite_spawned" from="Horde" to="EliteAttacks" method="on_elite_spawned"]
 [connection signal="elites_changed" from="Horde" to="EliteAttacks" method="on_elites_changed"]
+[connection signal="elites_dealt_changed" from="Horde" to="EliteAttacks" method="on_elites_dealt_changed"]
 [connection signal="elites_changed" from="Horde" to="EliteBars" method="on_elites_changed"]
 [connection signal="attack_telegraphed" from="EliteAttacks" to="Horde" method="on_elite_attack_telegraphed"]
 [connection signal="attack_landed" from="EliteAttacks" to="Horde" method="on_elite_attack_landed"]
@@ -121,3 +126,15 @@ horde = NodePath("../Horde")
 [connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
 [connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
 [connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="turn_changed" from="CameraRig" to="CombatZones" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="EliteBars" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Horde" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Squad" method="on_camera_turn_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="techniques_ready" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="technique_confirmed" from="AimPreview" to="FocusConstellation" method="on_technique_confirmed"]
+[connection signal="technique_queue_changed" from="Squad" to="FocusConstellation" method="on_technique_queue_changed"]
+[connection signal="monster_names_changed" from="Squad" to="FocusConstellation" method="on_monster_names_changed"]
+[connection signal="shot_framed" from="CameraRig" to="FocusConstellation" method="on_shot_framed"]
+[connection signal="technique_launched" from="Squad" to="FocusConstellation" method="on_technique_launched"]

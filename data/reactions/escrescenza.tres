@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Escrescenza"
+description = "Una zona di escrescenze che crescono e feriscono sempre di più chi ci sta dentro. Ferisce anche il domatore, se ci passa."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+area_seconds = 6.0
+area_radius = 2.5
+area_tick_seconds = 0.5
+area_damage_per_second = 6.0
+area_color_element = ExtResource("2")
+area_vfx = 4
+area_damage_growth = 2.0
+area_tamer_damage_per_second = 4.0

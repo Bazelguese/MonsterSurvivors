@@ -26,6 +26,8 @@ extends Node3D
 ## (x, z del mondo) e fin dove arriva (0 = spenta); glows = il suo colore già
 ## moltiplicato per la forza del momento.
 signal lights_changed(spots: PackedVector3Array, glows: PackedVector3Array)
+## L'ultimo effetto in corso è finito (per chi li fa ripartire: l'anteprima della mira).
+signal finished
 
 enum Kind { SPARK, EMBER, FIRE, SMOKE, GRIT, STAR, DUST }
 
@@ -43,8 +45,13 @@ const LAYER_LASTS: int = 1
 const LAYER_FOLLOWS: int = 2
 const LAYER_FLIES: int = 4
 const LAYER_SPANS: int = 8
+const LAYER_MIRRORED: int = 16
 ## Un pezzo che vola sparisce a scacchi nell'ultima parte della sua vita.
 const FLIER_FADE: float = 0.25
+## A che passi va avanti advance(), in secondi.
+const ADVANCE_STEP: float = 1.0 / 30.0
+## Per scegliere quali cose che volano saltare in un effetto più sobrio, sparse lungo l'elenco.
+const GOLDEN: float = 0.618034
 ## Quante luci di effetti possono essere accese insieme (quante ne leggono gli shader).
 const LIGHTS: int = 8
 ## Il gradino della scala dell'elemento con cui si colora la luce.
@@ -84,6 +91,13 @@ const MIN_TILT_SIN: float = 0.17
 @export var config: VolumeEffectsConfig
 ## Per l'inclinazione di partenza della camera (poi arriva da tilt_changed).
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
+## Di quanto si alzano verso chi guarda i fogli stesi a terra, in gradi (0 =
+## stesi del tutto). Serve al duello, dove la camera è quasi raso terra.
+@export_range(0.0, 45.0, 1.0, "degrees") var flat_rise: float = 0.0
+## In quante parti si divide un'ombra per lato, per piegarsi sul pendio.
+const SHADOW_CUTS: int = 5
 
 # I fogli di tutti gli effetti, ognuno col suo MultiMesh.
 var _sheets: Array[VfxSheet] = []
@@ -101,6 +115,9 @@ var _l_duration: PackedFloat32Array = PackedFloat32Array()
 var _l_row: PackedInt32Array = PackedInt32Array()
 var _l_phase: PackedFloat32Array = PackedFloat32Array()  # sfasamento della parte che si ripete
 var _l_offset: PackedVector2Array = PackedVector2Array()  # dove sta rispetto al centro dell'effetto
+## Gli effetti che partono adesso sono visti allo specchio (i colpi del boss del duello, che
+## arrivano da destra).
+var _mirrored: bool = false
 var _l_flags: PackedByteArray = PackedByteArray()  # 1 = resta (usa inizio, giro, chiusura), 2 = segue il domatore
 var _l_dir: PackedVector2Array = PackedVector2Array()  # verso dove guarda (fogli stesi a terra)
 var _l_across: PackedFloat32Array = PackedFloat32Array()  # ingrandimento di traverso (in lungo è _l_scale)
@@ -109,6 +126,7 @@ var _l_lift: PackedFloat32Array = PackedFloat32Array()
 var _l_vel: PackedVector3Array = PackedVector3Array()
 var _l_drag: PackedFloat32Array = PackedFloat32Array()
 var _l_shadow: PackedFloat32Array = PackedFloat32Array()
+var _l_shown: PackedFloat32Array = PackedFloat32Array()  # quanto si vede (1 = tutto; sotto, diradato a scacchi)
 var _layers: int = 0
 var _layer_capacity: int = 0
 
@@ -124,6 +142,7 @@ var _p_look: PackedInt32Array = PackedInt32Array()  # riga dell'elemento + 16 pe
 var _p_step: PackedInt32Array = PackedInt32Array()
 var _p_flags: PackedInt32Array = PackedInt32Array()
 var _p_delay: PackedFloat32Array = PackedFloat32Array()
+var _p_shown: PackedFloat32Array = PackedFloat32Array()  # quanto si vede (1 = tutta; sotto, diradata a scacchi)
 var _particles: int = 0
 # Gli effetti in corso: quale, dove, quanto grande, di che colore, da quanto
 # (sotto 0 = non ancora partito) e per quanto.
@@ -137,6 +156,7 @@ var _e_follow: PackedByteArray = PackedByteArray()
 var _e_next: PackedFloat32Array = PackedFloat32Array()  # quando ripartono le cose che volano (-1 = mai)
 var _e_dir: PackedVector2Array = PackedVector2Array()
 var _e_across: PackedFloat32Array = PackedFloat32Array()
+var _e_strength: PackedFloat32Array = PackedFloat32Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Le luci accese: dove, fin dove, colore, forza, da quanto e per quanto.
 var _g_spot: PackedVector3Array = PackedVector3Array()
@@ -155,9 +175,23 @@ var _shadow_mesh: MultiMesh
 var _shadow_buffer: PackedFloat32Array = PackedFloat32Array()
 # Quante ombre ha già scritto chi disegna i pezzi che volano (le altre vengono dopo).
 var _flier_shadows: int = 0
+# Quanto si vedono i fogli dell'effetto che si sta facendo partire (vedi play).
+var _adding_shown: float = 1.0
+# La forza degli effetti che partono da qui in poi (vedi on_strength_changed).
+var _strength: float = 1.0
+# Dentro advance(): si fanno i conti ma non si ridisegna né si avvisa delle luci.
+var _quiet: bool = false
 var _sim_speed: float = 1.0
 # Da che parte guarda la camera: fogli in piedi e cose che volano la seguono.
 var _view: Basis = Basis.IDENTITY
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+# Carica della raffica: se è in corso e dov'è il mostro che sta per lanciare.
+var _windup: bool = false
+var _windup_subject: Vector2 = Vector2.ZERO
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
 
 
 func _ready() -> void:
@@ -170,7 +204,10 @@ func _ready() -> void:
 				_sheets.append(sheet)
 	_sheet_counts.resize(_sheets.size())
 	for sheet: VfxSheet in _sheets:
-		var multimesh: MultiMesh = _new_multimesh(sheet.material(config.ramps, config.brightness), config.layer_pool, false)
+		var material: ShaderMaterial = sheet.material(config.ramps, config.brightness)
+		var multimesh: MultiMesh = _new_multimesh(material, config.layer_pool, false)
+		if sheet.flat:
+			TerrainData.bend_sheet(terrain, multimesh.mesh as QuadMesh, material)
 		_sheet_meshes.append(multimesh)
 		var buffer: PackedFloat32Array = PackedFloat32Array()
 		buffer.resize(config.layer_pool * SHEET_STRIDE)
@@ -191,6 +228,7 @@ func _ready() -> void:
 	_l_vel.resize(_layer_capacity)
 	_l_drag.resize(_layer_capacity)
 	_l_shadow.resize(_layer_capacity)
+	_l_shown.resize(_layer_capacity)
 	_e_volume.resize(config.effect_pool)
 	_e_pos.resize(config.effect_pool)
 	_e_scale.resize(config.effect_pool)
@@ -201,6 +239,7 @@ func _ready() -> void:
 	_e_next.resize(config.effect_pool)
 	_e_dir.resize(config.effect_pool)
 	_e_across.resize(config.effect_pool)
+	_e_strength.resize(config.effect_pool)
 	_g_spot.resize(LIGHTS)
 	_g_color.resize(LIGHTS)
 	_g_strength.resize(LIGHTS)
@@ -220,6 +259,7 @@ func _ready() -> void:
 	_p_step.resize(pool)
 	_p_flags.resize(pool)
 	_p_delay.resize(pool)
+	_p_shown.resize(pool)
 	var flying: ShaderMaterial = ShaderMaterial.new()
 	flying.shader = load("res://shaders/vfx_particle.gdshader") as Shader
 	flying.set_shader_parameter(&"ramps", config.ramps.shader_ramps())
@@ -230,11 +270,33 @@ func _ready() -> void:
 	var shade: ShaderMaterial = ShaderMaterial.new()
 	shade.shader = load("res://shaders/vfx_shadow.gdshader") as Shader
 	_shadow_mesh = _new_multimesh(shade, pool, true)
+	if terrain != null:
+		TerrainData.teach(terrain, flying)
+		TerrainData.teach(terrain, shade)
+		(_shadow_mesh.mesh as QuadMesh).subdivide_width = SHADOW_CUTS
 	_shadow_buffer.resize(pool * STRIDE)
 
 
 func _process(delta: float) -> void:
-	var sim_delta: float = delta * _sim_speed
+	_step(delta * _sim_speed)
+
+
+## Manda avanti di "seconds" tutto quello che è in corso, subito. Serve
+## all'anteprima della mira: quando il cursore si sposta l'effetto riparte nel
+## posto nuovo dallo stesso punto dell'animazione.
+func advance(seconds: float) -> void:
+	_quiet = true
+	var left: float = seconds
+	while left > 0.0:
+		var step: float = minf(left, ADVANCE_STEP)
+		_step(step)
+		left -= step
+	_quiet = false
+
+
+# Un passo di tutti gli effetti, lungo sim_delta secondi di gioco.
+func _step(sim_delta: float) -> void:
+	var had: bool = _effects > 0
 	var e: int = 0
 	while e < _effects:
 		_e_age[e] += sim_delta
@@ -250,6 +312,7 @@ func _process(delta: float) -> void:
 			_e_next[e] = _e_next[_effects]
 			_e_dir[e] = _e_dir[_effects]
 			_e_across[e] = _e_across[_effects]
+			_e_strength[e] = _e_strength[_effects]
 			_e_volume[_effects] = null
 			continue
 		if _e_follow[e] == 1:
@@ -259,12 +322,14 @@ func _process(delta: float) -> void:
 		if _e_next[e] >= 0.0 and _e_age[e] >= _e_next[e]:
 			var volume: VfxVolume = _e_volume[e]
 			if _e_age[e] < _e_duration[e] - volume.repeat_seconds:
-				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0)
+				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0, _e_strength[e])
 			_e_next[e] += volume.repeat_seconds
 		e += 1
 	_update_lights(sim_delta)
 	_update_layers(sim_delta, _view)
 	_update_particles(sim_delta, _view)
+	if had and _effects == 0:
+		finished.emit()
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -275,7 +340,32 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Da collegare al segnale tilt_changed della camera: la camera del gioco non
 ## ruota, cambia solo inclinazione, e tutto resta rivolto verso di lei.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
-	_view = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+	_view_tilt = tilt_degrees
+	_set_view()
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e gli sprite con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_view()
+
+
+func _set_view() -> void:
+	_view = CameraConfig.sprite_basis(_view_tilt, _view_turn)
+
+
+## Da collegare al segnale mirror_changed di DuelStage: gli effetti che partono da qui in
+## poi si vedono allo specchio.
+func on_mirror_changed(mirrored: bool) -> void:
+	_mirrored = mirrored
+
+
+## Da collegare al segnale volume_strength_changed di AttackEffects: quanta
+## forza hanno gli effetti che partono da qui in poi (1 = piena). Sotto 1 sono
+## più sobri: i fogli si diradano a scacchi, partono meno cose che volano
+## (diradate anche loro) e fanno meno ombra e meno luce.
+func on_strength_changed(strength: float) -> void:
+	_strength = clampf(strength, 0.0, 1.0)
 
 
 ## Solo per le scene di prova con una camera che gira (OrbitCamera): da che
@@ -307,17 +397,22 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## direction: per coni e linee, verso dove va (da "at", la punta o l'inizio);
 ## "size" è allora la lunghezza. across: quanto è allargato di traverso
 ## rispetto a com'è disegnato (0 = quanto in lungo).
+## La forza con cui parte è quella detta per ultima a on_strength_changed.
 func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0, direction: Vector2 = Vector2.RIGHT, across: float = 0.0) -> void:
 	if _effects >= config.effect_pool:
 		return  # troppi insieme: questo si perde, non si crea niente di nuovo
 	var scale: float = size / volume.radius
 	if across <= 0.0:
 		across = scale
+	if _mirrored:
+		direction = -direction
 	var sideways: Vector2 = Vector2(-direction.y, direction.x)
 	var row: int = config.ramps.row_of(color)
 	var lasting: bool = seconds > 0.0
 	var lasts: float = seconds
-	var flags: int = (1 if lasting else 0) | (2 if follow else 0)
+	var flags: int = (1 if lasting else 0) | (2 if follow else 0) | (LAYER_MIRRORED if _mirrored else 0)
+	var strength: float = _strength
+	_adding_shown = strength
 	if volume.ground != null:
 		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
 	if volume.body != null:
@@ -333,7 +428,7 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
 	if not repeats:
-		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay))
+		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay, strength))
 	var e: int = _effects
 	_effects += 1
 	_e_volume[e] = volume
@@ -346,8 +441,9 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	_e_next[e] = 0.0 if repeats else -1.0
 	_e_dir[e] = direction
 	_e_across[e] = across
+	_e_strength[e] = strength
 	if volume.light_strength > 0.0:
-		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume)
+		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume, strength)
 
 
 # Mette in corso un foglio (a terra o in piedi). Risponde per quanto dura.
@@ -375,6 +471,7 @@ func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, acr
 	_l_vel[l] = Vector3.ZERO
 	_l_drag[l] = 0.0
 	_l_shadow[l] = 0.0
+	_l_shown[l] = _adding_shown
 	return duration
 
 
@@ -417,13 +514,17 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 # z di traverso. Qui si girano nella direzione dell'effetto; altezza e
 # grandezza seguono l'ingrandimento di traverso (un effetto più lungo non deve
 # fare scintille più grosse).
-func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float) -> float:
+# share: quante ne partono (1 = tutte); le altre si saltano, sempre le stesse,
+# e quelle che partono si vedono diradate a scacchi della stessa quota.
+func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float, share: float = 1.0) -> float:
 	var lasts: float = 0.0
 	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
 	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
 	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
 	var up: Vector3 = Vector3.UP * across
 	for k: int in volume.kinds.size():
+		if share < 1.0 and fposmod(k * GOLDEN, 1.0) >= share:
+			continue
 		if _particles >= config.particle_pool:
 			break  # pool esaurito: il resto si perde, non si crea niente di nuovo
 		var i: int = _particles
@@ -441,6 +542,7 @@ func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, directio
 		_p_step[i] = volume.steps[k]
 		_p_flags[i] = volume.flags[k]
 		_p_delay[i] = volume.delays[k] + delay
+		_p_shown[i] = share
 		# Una palla di fuoco che diventa fumo dura ancora un po' (vedi _update_particles).
 		lasts = maxf(lasts, delay + volume.delays[k] + volume.lives[k] + (SMOKE_SECONDS_MAX if volume.flags[k] & FLAG_SMOKES != 0 else 0.0))
 	return lasts
@@ -465,7 +567,7 @@ func _frame(sheet: VfxSheet, age: float, duration: float, phase: float, lasting:
 
 
 # Accende la luce di un effetto: prende il posto libero o quello più vicino a spegnersi.
-func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume) -> void:
+func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume, strength: float) -> void:
 	var slot: int = 0
 	var least: float = INF
 	for k: int in LIGHTS:
@@ -475,7 +577,7 @@ func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume) -> v
 			slot = k
 	_g_spot[slot] = Vector3(at.x, at.y, reach)
 	_g_color[slot] = Vector3(color.r, color.g, color.b)
-	_g_strength[slot] = volume.light_strength
+	_g_strength[slot] = volume.light_strength * strength
 	_g_age[slot] = -volume.light_delay
 	_g_seconds[slot] = volume.light_seconds
 
@@ -494,7 +596,7 @@ func _update_lights(sim_delta: float) -> void:
 				glow = _g_strength[k] * left * left
 		_g_spots_out[k] = _g_spot[k] if glow > 0.0 else Vector3.ZERO
 		_g_glows_out[k] = _g_color[k] * glow
-	if any or _g_lit:
+	if (any or _g_lit) and not _quiet:
 		lights_changed.emit(_g_spots_out, _g_glows_out)
 	_g_lit = any
 
@@ -547,6 +649,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			_l_vel[l] = _l_vel[_layers]
 			_l_drag[l] = _l_drag[_layers]
 			_l_shadow[l] = _l_shadow[_layers]
+			_l_shown[l] = _l_shown[_layers]
 		else:
 			if _l_flags[l] & LAYER_FOLLOWS != 0:
 				_l_pos[l] = _tamer_pos + _l_offset[l]
@@ -566,6 +669,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 	for k: int in _layers:
 		if _l_age[k] < 0.0:
 			continue  # non ancora partito
+		if _hidden_at(_l_pos[k]):
+			continue  # congelato vicino a chi sta per lanciare
 		var s: int = _l_sheet[k]
 		var slot: int = _sheet_counts[s]
 		if slot >= config.layer_pool:
@@ -580,20 +685,42 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		var y_axis: Vector3 = Vector3(_l_dir[k].y, 0.0, -_l_dir[k].x)
 		var z_axis: Vector3 = Vector3.UP
 		var nearer: float = 0.0
+		if sheet.flat and flat_rise > 0.0:
+			var axes: Array[Vector3] = _raised(sheet, [x_axis, y_axis, z_axis], view, Vector2(sheet.frame_size.x * unit, sheet.frame_size.y * unit_across))
+			x_axis = axes[0]
+			y_axis = axes[1]
+			z_axis = axes[2]
 		if not sheet.flat:
-			x_axis = view.x
+			x_axis = -view.x if _l_flags[k] & LAYER_MIRRORED != 0 else view.x
 			y_axis = view.y
 			z_axis = view.z
-			nearer = (sheet.frame_size.y - sheet.origin.y) * unit_across * nearer_per_unit
+			# Un foglio che resta tutto sopra terra sta al suo posto, mai più lontano.
+			nearer = maxf(sheet.frame_size.y - sheet.origin.y, 0.0) * unit_across * nearer_per_unit
+			if terrain != null:
+				nearer = TerrainData.nearer(terrain, _l_pos[k], (sheet.frame_size.y - sheet.origin.y) * unit_across, view)
+		# La quota del terreno sotto il suo punto (i fogli stesi li alza lo shader).
+		var ground: float = 0.0
+		if terrain != null:
+			ground = GroundShapes.HILL_LIFT if sheet.flat else terrain.height_at(_l_pos[k])
 		var flies: bool = _l_flags[k] & LAYER_FLIES != 0
 		var frame: float = 0.0
-		var shown: float = 1.0
+		var shown: float = _l_shown[k]
 		if flies:
 			# Steso lungo il verso in cui va (o lungo il colpo, se sta fermo), col
 			# lato largo girato verso la camera e mai capovolto.
 			var aim: Vector3 = _l_vel[k]
 			if aim.length_squared() < 0.0001:
 				aim = Vector3(_l_dir[k].x, 0.0, _l_dir[k].y)
+			if terrain != null and _l_flags[k] & LAYER_SPANS != 0:
+				# Lungo quanto il colpo: va dal terreno di qui a quello in fondo,
+				# e se in mezzo c'è una gobba le passa sopra.
+				var span: Vector2 = _l_dir[k] * (sheet.radius * _l_scale[k])
+				var far: float = terrain.height_at(_l_pos[k] + span)
+				aim = Vector3(span.x, far - ground, span.y)
+				var hump: float = 0.0
+				for part: float in [0.25, 0.5, 0.75]:
+					hump = maxf(hump, terrain.height_at(_l_pos[k] + span * part) - lerpf(ground, far, part))
+				ground += hump
 			x_axis = aim.normalized()
 			y_axis = view.z.cross(x_axis)
 			y_axis = y_axis.normalized() if y_axis.length_squared() > 0.0001 else view.y
@@ -603,6 +730,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			# Se la sua parte bassa finirebbe sotto il pavimento, conta come più vicino.
 			var below: float = (sheet.frame_size.y - sheet.origin.y) * unit_across * y_axis.y - _l_lift[k]
 			nearer = maxf(below, 0.0) / maxf(y_axis.y, MIN_TILT_SIN) * nearer_per_unit
+			if terrain != null:
+				nearer = TerrainData.nearer(terrain, _l_pos[k], maxf(below, 0.0) / maxf(y_axis.y, MIN_TILT_SIN), view)
 			var faint: float = 1.0 - _l_lift[k] / config.shadow_height
 			var on_ground: Vector2 = Vector2(x_axis.x, x_axis.z)
 			if _l_flags[k] & LAYER_SPANS != 0:
@@ -611,22 +740,24 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 					# L'ombra: una striscia a terra sotto tutta la sua lunghezza, che si dirada verso la fine.
 					var reach: Vector2 = on_ground * (sheet.radius * _l_scale[k])
 					_write_shadow(_flier_shadows, _l_pos[k].x + reach.x * 0.5, _l_pos[k].y + reach.y * 0.5, reach, Vector2(-on_ground.y, on_ground.x) * (_l_shadow[k] * unit_across),
-							Vector2(sheet.radius * sheet.pixels_per_unit, _l_shadow[k]), SHADOW_DENSITY * faint * minf((1.0 - _l_age[k] / _l_duration[k]) * 2.0, 1.0))
+							Vector2(sheet.radius * sheet.pixels_per_unit, _l_shadow[k]), SHADOW_DENSITY * faint * shown * minf((1.0 - _l_age[k] / _l_duration[k]) * 2.0, 1.0))
 					_flier_shadows += 1
 			else:
 				frame = fposmod(floorf((_l_age[k] + _l_phase[k]) * sheet.fps), sheet.frame_count)
-				shown = minf((1.0 - _l_age[k] / _l_duration[k]) / FLIER_FADE, 1.0)
+				shown *= minf((1.0 - _l_age[k] / _l_duration[k]) / FLIER_FADE, 1.0)
 				if _l_shadow[k] > 0.0 and faint > 0.0 and _flier_shadows < config.particle_pool:
 					var wide: float = _l_shadow[k] * unit_across
 					_write_shadow(_flier_shadows, _l_pos[k].x, _l_pos[k].y, Vector2(wide, 0.0), Vector2(0.0, -wide), Vector2(_l_shadow[k], _l_shadow[k]), SHADOW_DENSITY * faint * shown)
 					_flier_shadows += 1
 		else:
 			frame = _frame(sheet, _l_age[k], _l_duration[k], _l_phase[k], _l_flags[k] & LAYER_LASTS != 0)
-		var center: Vector3 = Vector3(_l_pos[k].x, GroundShapes.HEIGHT + _l_lift[k], _l_pos[k].y) \
+		var center: Vector3 = Vector3(_l_pos[k].x, GroundShapes.HEIGHT + _l_lift[k] + ground, _l_pos[k].y) \
 				+ x_axis * ((sheet.frame_size.x * 0.5 - sheet.origin.x) * unit) \
 				+ y_axis * ((sheet.origin.y - sheet.frame_size.y * 0.5) * unit_across)
 		var wide: float = sheet.frame_size.x * unit
 		var tall: float = sheet.frame_size.y * unit_across
+		if sheet.flat and not flies:
+			center.y += GroundShapes.raised_center([x_axis, y_axis, z_axis], Vector2(wide, tall))
 		var buffer: PackedFloat32Array = _sheet_buffers[s]
 		var b: int = slot * SHEET_STRIDE
 		buffer[b] = x_axis.x * wide
@@ -646,10 +777,18 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		buffer[b + 14] = shown
 		buffer[b + 15] = nearer
 		_sheet_buffers[s] = buffer
+	if _quiet:
+		return
 	for s: int in _sheets.size():
 		_sheet_meshes[s].visible_instance_count = _sheet_counts[s]
 		if _sheet_counts[s] > 0:
 			_sheet_meshes[s].buffer = _sheet_buffers[s]
+
+
+# Un foglio steso alzato verso chi guarda: uno tondo attorno all'orizzontale
+# dello schermo, uno lungo quanto il colpo attorno a sé stesso.
+func _raised(sheet: VfxSheet, axes: Array[Vector3], view: Basis, size: Vector2) -> Array[Vector3]:
+	return GroundShapes.raised(axes, view, flat_rise, Vector3.ZERO if sheet.is_centered() else axes[0], (maxf(size.x, size.y) if sheet.is_centered() else size.y) * 0.5)
 
 
 # Fa volare scintille, sassi, fuoco e fumo, e ne riscrive i riquadri e le ombre.
@@ -693,6 +832,7 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 				_p_step[i] = _p_step[last]
 				_p_flags[i] = _p_flags[last]
 				_p_delay[i] = _p_delay[last]
+				_p_shown[i] = _p_shown[last]
 				continue
 		_p_life[i] = life
 		var v: Vector3 = _p_vel[i]
@@ -730,6 +870,9 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 				v = Vector3(v.x * 0.3, 0.0, v.z * 0.3)
 		_p_vel[i] = v
 		_p_pos[i] = p
+		if _hidden_at(Vector2(p.x, p.z)):
+			i += 1
+			continue  # congelato vicino a chi sta per lanciare
 		# --- il riquadro, girato verso la camera ---
 		var left: float = life / _p_max[i]
 		var pixel: float = _p_pixel[i]
@@ -786,7 +929,7 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 		_particle_buffer[b + 12] = wide
 		_particle_buffer[b + 13] = tall
 		_particle_buffer[b + 14] = 0.0
-		_particle_buffer[b + 15] = 1.0
+		_particle_buffer[b + 15] = _p_shown[i]
 		_particle_buffer[b + 16] = float(kind)
 		_particle_buffer[b + 17] = float(_p_look[i])
 		_particle_buffer[b + 18] = left
@@ -798,6 +941,8 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 					SHADOW_DENSITY * (1.0 - maxf(p.y, 0.0) / config.shadow_height) * minf(1.0, left * 3.0))
 			shadows += 1
 		i += 1
+	if _quiet:
+		return
 	_particle_mesh.visible_instance_count = drawn
 	if drawn > 0:
 		_particle_mesh.buffer = _particle_buffer
@@ -831,3 +976,21 @@ func _write_shadow(slot: int, x: float, z: float, long: Vector2, wide: Vector2, 
 	_shadow_buffer[s + 17] = 0.0
 	_shadow_buffer[s + 18] = 0.0
 	_shadow_buffer[s + 19] = 0.0
+
+## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
+## di un colpo della raffica gli effetti vicini a chi sta per lanciare si
+## nascondono (sono congelati a metà e lo coprirebbero).
+func on_windup_changed(active: bool) -> void:
+	_windup = active
+
+
+## Da collegare al segnale shot_framed della camera: durante la carica dice
+## dov'è il mostro che sta per lanciare (un punto solo).
+func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
+	if points.size() == 1:
+		_windup_subject = points[0]
+
+
+# Se un effetto in quel punto va nascosto adesso (carica della raffica).
+func _hidden_at(at: Vector2) -> bool:
+	return _windup and config.windup_clear_radius > 0.0 and at.distance_squared_to(_windup_subject) < config.windup_clear_radius * config.windup_clear_radius

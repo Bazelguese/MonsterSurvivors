@@ -31,10 +31,24 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var floats: bool = false
 ## Come si muove nella sua zona a questo stadio.
 @export var behavior: MonsterData.Behavior = MonsterData.Behavior.GUARD
-## Le tecniche che arrivano con questo stadio (2 allo stadio 1, poi una).
-@export var techniques: Array[TechniqueData] = []
 ## Le 2 passive fra cui si sceglie a questo stadio.
 @export var passives: Array[PassiveData] = []
+## Le firme che si sbloccano a questo stadio (0, 1 o 2; MOSTRI.md): arrivano
+## nei posti del mostro (sistema Squadra) a inizio run (stadio 1) o quando
+## evolve, e non si tolgono più. Una riga senza file è una firma che manca:
+## il gioco la salta.
+@export var signatures: Array[MoveEntry] = []
+## Le parti del corpo che il mostro ha a questo stadio, col loro elemento.
+@export var body_parts: Array[BodyPartData] = []
+## Ardore (furetto): dove sta la maschera nel disegno di questo stadio, come
+## quota della larghezza (da sinistra) e dell'altezza (dall'alto), col disegno
+## che guarda dalla sua parte. Lì si accende il bagliore dell'ardore.
+## (0, 0) = nessun bagliore.
+@export var ardor_glow_point: Vector2 = Vector2.ZERO
+## Fame (tasso, passo M17): dove stanno gli occhi nel disegno di questo
+## stadio, come ardor_glow_point. Lì si accende il bagliore della fame.
+## (0, 0) = nessun bagliore.
+@export var hunger_glow_point: Vector2 = Vector2.ZERO
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE

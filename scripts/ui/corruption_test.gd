@@ -94,6 +94,9 @@ var _crowd_pos: PackedVector2Array = PackedVector2Array()
 var _crowd_layer: PackedInt32Array = PackedInt32Array()
 var _crowd_speed: PackedFloat32Array = PackedFloat32Array()
 var _title: Label
+# Verso dove cammina la folla (la vetrina del domatore in 3D, che estende questa, lo sposta).
+var _crowd_center: Vector2 = Vector2.ZERO
+var _squad_views: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -402,12 +405,12 @@ func _update_crowd(delta: float) -> void:
 	var first: int = roster.monsters.size() * STAGES
 	for k: int in crowd_size:
 		var p: Vector2 = _crowd_pos[k]
-		var to_center: Vector2 = -p
+		var to_center: Vector2 = _crowd_center - p
 		var walking: bool = to_center.length() > crowd_stop_radius
 		if walking:
 			p += to_center.normalized() * _crowd_speed[k] * delta
 		elif _rng.randf() < delta * 0.3:
-			p = _random_crowd_spot(true)
+			p = _crowd_center + _random_crowd_spot(true)
 		_crowd_pos[k] = p
 		var layer: int = _crowd_layer[k]
 		_write_enemy(_multimesh, first + k, p, layer, to_center.x > 0.0, 1.0 if walking else 0.0, _layer_size[layer] * crowd_scale)
@@ -483,6 +486,7 @@ func _build_squad() -> void:
 		sprite.visible = true
 		view.position = Vector3(squad_spots[k].x, 0.0, squad_spots[k].y)
 		add_child(view)
+		_squad_views.append(view)
 
 
 func _make_sprite(texture: Texture2D, size: float, faces_right: bool) -> Sprite3D:

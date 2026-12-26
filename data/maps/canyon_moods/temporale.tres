@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MapMood" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/map_mood.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+label = "temporale"
+fog_density = 0.04
+sky_color = Color(0.1216, 0.1373, 0.149, 1.0)
+fog_color = Color(0.2353, 0.2627, 0.2784, 1.0)
+light_color = Color(0.2863, 0.3059, 0.3059, 1.0)
+mid_color = Color(0.2039, 0.2235, 0.2196, 1.0)
+shade_color = Color(0.1686, 0.1843, 0.2, 1.0)
+rim_color = Color(0.4941, 0.5412, 0.5255, 1.0)
+water_color = Color(0.1961, 0.2706, 0.2824, 1.0)
+water_deep_color = Color(0.1137, 0.1608, 0.1765, 1.0)
+water_foam_color = Color(0.451, 0.5098, 0.502, 1.0)

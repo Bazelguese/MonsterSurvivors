@@ -22,6 +22,18 @@ extends Resource
 ## Il lampo bianco all'entrata (0 = niente).
 @export_range(0.0, 1.0, 0.01) var entry_flash: float = 0.35
 
+@export_group("Banda dell'entrata (veste Elettrico)")
+## Una banda diagonale del colore del mostro attraversa lo schermo con la scritta
+## FOCUS, insieme all'onda (deciso da Davide il 2026-12-19). Durata (secondi),
+## altezza della banda e grandezza della scritta.
+@export_range(0.1, 3.0, 0.01) var entry_band_seconds: float = 1.1
+@export_range(20.0, 400.0, 1.0) var entry_band_height: float = 130.0
+@export_range(10, 300, 1) var entry_band_text_size: int = 150
+## Dove passa la banda: quota dell'altezza dello schermo (0 in alto, 1 in basso).
+@export_range(0.0, 1.0, 0.01) var entry_band_height_share: float = 0.78
+## Quante righe veloci bianche corrono attorno alla banda.
+@export_range(0, 40, 1) var entry_band_streaks: int = 8
+
 @export_group("Scritte sui colpi")
 ## Per quanti secondi dopo un colpo si contano colpiti, nemici a terra e reazioni.
 @export_range(0.05, 2.0, 0.01) var count_window: float = 0.3

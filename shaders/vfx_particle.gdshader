@@ -3,11 +3,15 @@ shader_type spatial;
 // istanza è un riquadro girato verso la camera, disegnato qui a pixel grossi.
 // Non sfumano: i pixel cadono via a scacchi, e scrivono la profondità, così
 // mostri ed effetti si coprono a vicenda nel modo giusto.
-// Colore d'istanza: r, g = larghezza e altezza del riquadro in pixel.
+// Colore d'istanza: r, g = larghezza e altezza del riquadro in pixel; a = quanto
+// si vede (1 = tutta; sotto, i pixel cadono via a scacchi: effetti più sobri).
 // Dato extra: r = che cosa è, g = riga della scala dell'elemento più 16 per
 // quale scala (0 elemento, 1 neutra, 2 fuoco vero), b = quanta vita gli
 // resta (da 1 a 0), a = gradino della scala.
 render_mode unshaded, cull_disabled, shadows_disabled;
+
+// Le quote delle cose che volano sono contate dal terreno sotto di loro.
+#include "res://shaders/terrain.gdshaderinc"
 
 uniform vec3 ramps[72] : source_color;
 uniform vec3 grey[8] : source_color;
@@ -29,6 +33,9 @@ varying vec4 look;
 void vertex() {
 	info = COLOR;
 	look = INSTANCE_CUSTOM;
+	if (terrain_size > 0.0) {
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(0.0, ground_at(MODEL_MATRIX[3].xz), 0.0, 0.0)).xyz;
+	}
 }
 
 void fragment() {
@@ -102,6 +109,10 @@ void fragment() {
 			discard;
 		}
 		step_index = 7 - int(max(abs(p.x), abs(p.y)));
+	}
+	// Le cose di un pixel solo restano: diradate sparirebbero del tutto.
+	if (dims.x * dims.y > 1.5) {
+		alpha *= info.a;
 	}
 	if (alpha <= BAYER[(int(cell.y) & 3) * 4 + (int(cell.x) & 3)]) {
 		discard;

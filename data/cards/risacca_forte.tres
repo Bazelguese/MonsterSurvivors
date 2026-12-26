@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/risacca.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Risacca forte"
+description = "Risacca: la tecnica che torna fa il 50% di danno in più"
+kind = 1
+reaction = ExtResource("2")
+property = &"echo_damage_share"
+multiplier = 1.5
+add = 0.0

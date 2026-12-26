@@ -7,6 +7,10 @@
 [resource]
 script = ExtResource("1")
 display_name = "Fioritura"
+description = "Spuntano fiori a terra; il domatore che ci passa sopra raccoglie Focus."
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-heal_fraction = 0.01
+flower_count = 3
+flower_spread = 1.5
+flower_focus = 8.0
+flower_seconds = 8.0

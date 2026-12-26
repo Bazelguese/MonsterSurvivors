@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/banner.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 12
+family = 4
+display_name = "Stendardo rubato"
+color = Color(0.92, 0.36, 0.5, 1)
+picture = ExtResource("2")
+sentence = "Ogni 100 nemici battuti, un'onda manda a terra chi ti circonda."
+duel_sentence = "Quando il boss si rialza la prima volta ha già un colpo di Squilibrio ogni due roccaforti libere."
+amount = 0.0
+duel_amount = 2.0
+count = 100
+radius = 5.5
+seconds = 0.0

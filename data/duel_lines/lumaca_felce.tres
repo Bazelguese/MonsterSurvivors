@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="move_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/frond_fan.tres" id="move_2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "rovi"
+gain_base_attack = 1
+gain_per_round = 1
+gain_needs_one = true
+tick_damage = 3.0
+moves = Array[ExtResource("2")]([ExtResource("move_1"), ExtResource("move_2")])
+move_gains = PackedInt32Array(2, 3)

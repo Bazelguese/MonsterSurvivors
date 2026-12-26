@@ -1,33 +1,49 @@
 class_name CameraRig
 extends Camera3D
-## La camera. Non ruota mai in orizzontale. Ha tre inquadrature:
+## La camera. Con free_config la gira il giocatore col mouse, tutto attorno al
+## domatore (deciso da Davide il 2026-12-22): Focus e raffica tengono l'angolo
+## in cui si stava guardando. Senza free_config (scene di prova) nel gioco
+## normale non ruota, e nel Focus e nella raffica gira da sola a destra e
+## sinistra (2026-12-04). Lo dice con turn_changed. Ha tre inquadrature:
 ## - classica: segue il domatore dall'alto;
 ## - Focus: si avvicina e si abbassa sul mostro scelto nella ruota (lasciando
 ##   la destra alla ruota); mentre si mira si allontana quanto basta per far
 ##   vedere la gittata;
 ## - raffica: alla chiusura del Focus segue i colpi uno alla volta (deciso da
 ##   Davide il 2026-12-04): durante la carica di ogni colpo primo piano basso
-##   sul mostro che sta per lanciare; al lancio corre lungo la mossa fino
-##   all'area (FOLLOW) o stacca netto sull'area (CUT); dopo l'ultimo colpo
-##   torna classica.
+##   sul mostro che sta per lanciare; poi corre lungo la mossa fino all'area,
+##   dove arriva quando il colpo cade (FOLLOW, 2026-12-23), o stacca netto
+##   sull'area al lancio (CUT); dopo l'ultimo colpo torna classica, o va sul
+##   mostro scelto se intanto il Focus è stato riaperto.
 ## I passaggi girano a tempo reale (non rallentano col Focus). Quando
 ## l'inclinazione cambia lo dice a tutti quelli che disegnano sprite, perché
 ## li tengano rivolti alla camera.
+## Su una mappa col pavimento dell'occhio (map_shape) vicino a una roccia si alza e
+## si inclina di più, così guarda lo stesso punto senza entrare nella pietra (Davide,
+## 2026-12-24).
 ## I numeri sono in data/config/camera.tres.
 
 ## Gli angoli del terreno inquadrato, relativi al punto guardato (x = X, y = Z),
-## in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra.
+## in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra dello
+## schermo. A camera girata sono girati anche loro.
 ## È sempre la vista classica: l'orda la usa per far nascere i nemici fuori
 ## dallo schermo, e non deve farli nascere vicino quando la camera si avvicina.
 signal ground_view_changed(corners: PackedVector2Array)
-## L'inclinazione della camera è cambiata (gradi verso il basso).
+## L'inclinazione della camera è cambiata (gradi verso il basso): quella vera, anche
+## quando si è alzata sopra una roccia.
 signal tilt_changed(tilt_degrees: float)
+## La camera è girata a destra o sinistra (gradi; 0 = come la vista classica).
+## Chi disegna sprite li gira allo stesso modo (CameraConfig.sprite_basis).
+signal turn_changed(turn_degrees: float)
 ## L'inquadratura è cambiata (Mode: classica, Focus, raffica).
 signal view_mode_changed(mode: int)
 ## Nella raffica, il colpo che la camera inquadra adesso: i suoi punti (dove
 ## colpisce e il mostro che lancia) e quanto spazio occupa l'area attorno;
 ## vuoto quando la raffica è finita. Per scurire il resto (2026-12-04).
 signal shot_framed(points: PackedVector2Array, pad: float)
+## Durante la carica di un colpo lontano: i secondi veri in più che servono alla
+## camera per arrivare dove cadrà. Il gioco resta fermo fino ad allora.
+signal travel_requested(seconds: float)
 
 enum Mode { CLASSIC, FOCUS, BURST }
 
@@ -40,8 +56,18 @@ const FIT_STEP: float = 0.25
 ## la camera guarda dietro i suoi piedi per avere il corpo al centro.
 const WINDUP_PAD: float = 1.0
 const WINDUP_LIFT: float = 0.6
+## Accanto a una roccia, quanto dello scatto di un colpo ci sta: si prova una parte per volta
+## (quota della distanza), poi si stringe a metà tante volte.
+const PUNCH_STEP: float = 0.02
+const PUNCH_HALVINGS: int = 6
 
 @export var config: CameraConfig
+## La telecamera girata dal giocatore; vuoto = la camera di prima, fissa a nord.
+@export var free_config: FreeCameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
+## La mappa con le sue rocce. Vuota, o senza il pavimento dell'occhio = conta solo il terreno.
+@export var map_shape: MapShape
 
 var _mode: Mode = Mode.CLASSIC
 var _tamer: Vector2 = Vector2.ZERO
@@ -50,21 +76,38 @@ var _offset: Vector2 = Vector2.ZERO
 var _tilt: float = 0.0
 var _distance: float = 0.0
 var _sent_tilt: float = -1.0
+var _turn: float = 0.0  # gradi a destra o sinistra
+var _sent_turn: float = 0.0
+# La vista classica scelta dal giocatore, e l'ultima detta all'orda.
+var _look_turn: float = 0.0
+var _look_tilt: float = 0.0
+var _told_turn: float = 0.0
+var _told_tilt: float = 0.0
+var _lift: float = 0.0  # quota del terreno guardato, seguita con dolcezza
+# Di quanto si è alzata per stare sopra le rocce, e l'inclinazione con cui da lì guarda
+# lo stesso punto (_tilt resta quella della vista).
+var _rise: float = 0.0
+var _eye_tilt: float = 0.0
+var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 
 # Focus: il mostro in risalto e quanto terreno serve vedergli attorno.
 var _spotlight: int = -1
 var _reach: float = 0.0
 var _monster_positions: PackedVector2Array = PackedVector2Array()
-# Coda: per ogni tecnica confermata, i punti da inquadrare nella raffica.
+# Coda: per ogni tecnica confermata, i punti da inquadrare nella raffica. La mira
+# li manda a ogni conferma, ma cosa è in coda lo dice solo la squadra
+# (technique_queue_changed): i punti di una conferma che lei rifiuta si buttano.
 var _techniques: Array[TechniqueData] = []
-var _queued: Dictionary = {}  # slot -> PackedVector2Array (mostro, a, b)
+# La chiave è la tecnica, non il suo posto nell'elenco: quando la squadra toglie
+# delle mosse le altre scalano di posto, e la coda arriva coi numeri nuovi.
+var _queued: Dictionary = {}  # tecnica -> PackedVector2Array (a, b, mostro)
 var _queue_size: int = 0
-var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda, in ordine
+var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda della squadra, in ordine
 # Raffica, un colpo alla volta (Davide, 2026-12-04): i colpi fotografati alla
 # chiusura del Focus, nell'ordine in cui partono, con i punti da inquadrare
 # (mostro e area), il mostro che lancia, l'area da sola e lo spazio attorno;
 # quello inquadrato adesso; se è in carica o già partito, e da quanto.
-var _shots: PackedInt32Array = PackedInt32Array()
+var _shots: Array[TechniqueData] = []
 var _shot_points: Array[PackedVector2Array] = []
 var _shot_monsters: PackedVector2Array = PackedVector2Array()
 var _shot_areas: Array[PackedVector2Array] = []
@@ -72,6 +115,8 @@ var _shot_pads: PackedFloat32Array = PackedFloat32Array()
 var _shot_index: int = 0
 var _strike: bool = false  # false = carica (primo piano), true = colpo partito
 var _phase_time: float = 0.0
+var _lead: float = 0.0  # di quanto la camera parte prima del colpo (0 = al lancio)
+var _landing: float = 0.0  # un colpo lento ancora in volo: quanto manca, circa
 var _launched: int = 0  # colpi già partiti in questa raffica
 var _snap: bool = false  # al prossimo fotogramma la camera salta senza passaggio
 var _finale_left: float = 0.0
@@ -86,13 +131,23 @@ var _shake: float = 0.0
 var _shake_left: float = 0.0
 var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
+# Quanto si allontana correndo in sella (solo la prova della brughiera).
+var _pull: float = 1.0
+var _widen: float = 1.0
+var _opened: float = 1.0
+# Chi si tiene dentro insieme al domatore, da quanto lontano e quanto inclinati (il
+# gigante nella tana, prova della brughiera; INF = nessuno).
+var _shared: Vector2 = Vector2.INF
+var _shared_view: Vector3 = Vector3.ZERO
+var _also: Vector2 = Vector2.INF
 # Dopo il colpo finale la camera torna alla vista classica con calma.
 var _returning: bool = false
 
 
 func _ready() -> void:
 	fov = config.fov_degrees
-	_tilt = config.tilt_degrees
+	_look_tilt = free_config.tilt_start if free_config != null else config.tilt_degrees
+	_tilt = _look_tilt
 	_distance = config.distance
 	get_viewport().size_changed.connect(_emit_ground_view)
 	_emit_ground_view()
@@ -102,31 +157,41 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _mode == Mode.BURST:
 		_phase_time += delta
-		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica.
-		if _queue_size == 0 and _strike:
+		_landing = maxf(_landing - delta, 0.0)
+		# Dopo l'ultimo colpo: si resta sul finale, poi si torna classica. Vale
+		# anche se la coda si è svuotata senza un lancio (il mostro dell'ultima
+		# mossa è andato a terra prima di lanciarla): non c'è più niente da aspettare.
+		# Un mostro in risalto vuol dire che il Focus è già stato riaperto: la coda è
+		# di quello nuovo, e finita la sosta si va su quel mostro (Davide, 2026-12-24).
+		if (_queue_size == 0 or _spotlight != -1) and _landing <= 0.0:
 			if _finale_left > 0.0:
 				_finale_left -= delta
 			else:
 				_hold_left -= delta
 				if _hold_left <= 0.0:
-					_set_mode(Mode.CLASSIC)
+					_set_mode(Mode.CLASSIC if _spotlight == -1 else Mode.FOCUS)
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
-	var target_distance: float = target[2]
+	var target_distance: float = target[2] * (_pull * _widen * _opened if _mode == Mode.CLASSIC else 1.0)
 	_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)
 	_shake_time += delta
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
 	var speed: float = config.return_speed if _returning else config.transition_speed
-	if _mode == Mode.BURST and _strike and config.burst_style == CameraConfig.BurstStyle.FOLLOW:
+	if _mode == Mode.BURST and _travel_share() > 0.0 and config.burst_style == CameraConfig.BurstStyle.FOLLOW:
 		speed = config.follow_speed
 	var share: float = 1.0 - exp(-speed * delta)
+	var cut: bool = _snap
 	if _snap:
 		share = 1.0
 		_snap = false
 	_offset = _offset.lerp(target_offset, share)
 	_tilt = lerpf(_tilt, target_tilt, share)
+	var target_turn: float = _target_turn()
+	_turn = lerpf(_turn, target_turn, share)
+	if absf(_turn - target_turn) < SNAP_DEGREES:
+		_turn = target_turn
 	_distance = lerpf(_distance, target_distance, share)
 	if _offset.distance_to(target_offset) < SNAP_DISTANCE:
 		_offset = target_offset
@@ -134,9 +199,35 @@ func _process(delta: float) -> void:
 		_tilt = target_tilt
 	if absf(_distance - target_distance) < SNAP_DISTANCE:
 		_distance = target_distance
-	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt:
+	if terrain != null and free_config != null:
+		_lift = lerpf(_lift, terrain.height_at(_tamer + _offset), 1.0 if cut else 1.0 - exp(-free_config.height_follow * delta))
+	if _stays_above_rocks():
+		_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance), 1.0 if cut or free_config.roof_follow <= 0.0 else 1.0 - exp(-free_config.roof_follow * delta))
+	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
+
+
+## Da collegare al segnale looked di CameraLook: il mouse si è mosso di tanti
+## pixel. A destra si guarda a destra, in su si guarda più lontano. Vale solo
+## nella vista classica.
+func on_looked(pixels: Vector2) -> void:
+	if _mode != Mode.CLASSIC or free_config == null:
+		return
+	var turned: float = -pixels.x * free_config.turn_per_pixel
+	var before: float = _look_tilt
+	_look_turn += turned
+	if _shared == Vector2.INF:
+		_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
+	# Subito, senza la dolcezza dei passaggi: la mano non deve sentire ritardo.
+	_turn += turned
+	# Tornando da un'altra vista però il mouse non la porta oltre la vista a cui torna, né
+	# oltre dov'era: in su non più in basso, in giù non più in alto (Davide, 2026-12-24).
+	# Da ferma non cambia niente.
+	_tilt = clampf(_tilt + _look_tilt - before, minf(_tilt, _look_tilt), maxf(_tilt, _look_tilt))
+	_apply()
+	if absf(_look_turn - _told_turn) >= free_config.view_step or absf(_look_tilt - _told_tilt) >= free_config.view_step:
+		_emit_ground_view()
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -150,6 +241,7 @@ func follow_target(target_position: Vector3) -> void:
 func on_spotlight_changed(monster: int, reach: float) -> void:
 	_spotlight = monster
 	_reach = reach
+	# La raffica si guarda fino in fondo: poi è _process ad andare sul mostro scelto.
 	if _mode == Mode.BURST:
 		return
 	_set_mode(Mode.FOCUS if monster != -1 else Mode.CLASSIC)
@@ -178,20 +270,52 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# conferma la lista è già passata al mostro dopo).
 	if slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
 		points.append(_monster_positions[_owner_slots[slot]])
-	_queued[slot] = points
+	if slot >= 0 and slot < _techniques.size():
+		_queued[_techniques[slot]] = points
 
 
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	_queue_left = slots.size()
-	if _mode != Mode.BURST:
-		_queue_order = slots.duplicate()
-	for slot: int in _queued.keys():
-		if not slots.has(slot):
-			_queued.erase(slot)
+	# Anche durante la raffica: il Focus si può riaprire prima che la camera sia
+	# tornata, e la coda nuova è quella che conta.
+	# I punti delle conferme rifiutate si buttano alla chiusura del Focus, non qui:
+	# se la squadra ha appena rinumerato le mosse, l'elenco nuovo arriva dopo.
+	_queue_order = slots.duplicate()
 	if _mode == Mode.BURST and _queue_size == 0:
 		_hold_left = config.burst_hold_seconds
+
+
+# Dei punti ricordati alla conferma restano solo quelli delle tecniche che la
+# squadra ha davvero in coda.
+func _forget_unqueued() -> void:
+	var kept: Dictionary = {}
+	for slot: int in _queue_order:
+		var move: TechniqueData = _move_at(slot)
+		if _queued.has(move):
+			kept[move] = _queued[move]
+	_queued = kept
+
+
+# La tecnica che sta in quel posto dell'elenco (null se non c'è).
+func _move_at(slot: int) -> TechniqueData:
+	return _techniques[slot] if slot >= 0 and slot < _techniques.size() else null
+
+
+# Quale colpo della raffica è la tecnica di quel posto (-1 = nessuno).
+func _shot_of(slot: int) -> int:
+	var move: TechniqueData = _move_at(slot)
+	return _shots.find(move) if move != null else -1
+
+
+## Per le prove: i punti ricordati per le tecniche in coda (slot -> punti).
+func queued_points() -> Dictionary:
+	var out: Dictionary = {}
+	for slot: int in _queue_order:
+		if _queued.has(_move_at(slot)):
+			out[slot] = _queued[_move_at(slot)]
+	return out
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: alla chiusura,
@@ -199,32 +323,37 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 func on_focus_changed(active: bool) -> void:
 	if active:
 		return
+	# Cosa c'è in coda lo decide la squadra: una conferma che lei ha rifiutato
+	# (mostro a terra o ancora fermo per uno scatto, mossa in ricarica) ha
+	# lasciato qui i suoi punti, ma non è un colpo da guardare.
+	_forget_unqueued()
 	if _queued.is_empty():
 		_set_mode(Mode.CLASSIC)
 		return
 	_set_mode(Mode.BURST)
-	_shots = PackedInt32Array()
+	_shots = []
 	_shot_points.clear()
 	_shot_monsters = PackedVector2Array()
 	_shot_areas.clear()
 	_shot_pads = PackedFloat32Array()
 	for slot: int in _queue_order:
-		if not _queued.has(slot):
+		var move: TechniqueData = _move_at(slot)
+		if not _queued.has(move):
 			continue
-		var points: PackedVector2Array = _queued[slot]
-		_shots.append(slot)
+		# L'ultimo punto è il mostro. Quello che si inquadra si rifà coi punti
+		# veri a ogni carica e a ogni lancio (_frame_shot).
+		var points: PackedVector2Array = _queued[move]
+		_shots.append(move)
 		_shot_points.append(points)
-		# L'ultimo punto è il mostro; l'area sono gli altri (per le tecniche
-		# senza mira anche il mostro, che sta accanto al domatore).
 		_shot_monsters.append(points[-1])
-		var area: PackedVector2Array = points.duplicate()
-		if area.size() > 1 and _techniques[slot].shape != TechniqueData.Shape.NO_AIM:
-			area.remove_at(area.size() - 1)
-		_shot_areas.append(area)
-		_shot_pads.append(_area_size(slot))
+		_shot_areas.append(points)
+		_shot_pads.append(0.0)
+		_frame_shot(_shots.size() - 1, move, points[-1], points[0], points[mini(1, points.size() - 1)])
 	_shot_index = 0
 	_strike = false
 	_phase_time = 0.0
+	_lead = 0.0
+	_landing = 0.0
 	_launched = 0
 	_finale_left = 0.0
 	_hold_left = config.burst_hold_seconds
@@ -239,26 +368,58 @@ func on_windup_changed(active: bool) -> void:
 	_shot_index = mini(_launched, _shots.size() - 1)
 	_strike = false
 	_phase_time = 0.0
+	_lead = 0.0
 	_snap = config.burst_style == CameraConfig.BurstStyle.CUT
 	_send_spot()
 
 
+## Da collegare al segnale next_shot_aimed della squadra, che arriva subito dopo
+## l'inizio della carica: i punti veri del colpo. Se cadrà lontano la camera parte
+## prima, e chiede il tempo che le serve; un colpo lento quel tempo lo dà da sé.
+func on_next_shot_aimed(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	var index: int = _shot_of(slot)
+	if _mode != Mode.BURST or _strike or index == -1:
+		return
+	_shot_index = index
+	_frame_shot(index, technique, origin, a, b)
+	if config.burst_style != CameraConfig.BurstStyle.FOLLOW:
+		return
+	var farthest: float = 0.0
+	for p: Vector2 in _shot_areas[index]:
+		farthest = maxf(farthest, p.distance_to(origin))
+	var wanted: float = config.travel_seconds * minf(farthest / config.travel_full_distance, 1.0)
+	_lead = maxf(wanted - technique.landing_seconds(origin, a), 0.0)
+	if _lead > 0.0:
+		travel_requested.emit(_lead)
+
+
 ## Da collegare al segnale technique_launched della squadra: nella raffica la
 ## camera resta un attimo sul colpo appena partito, poi passa al prossimo.
-func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	if _mode != Mode.BURST:
 		return
-	var index: int = _shots.find(slot)
+	var index: int = _shot_of(slot)
 	if index == -1:
 		return
 	_shot_index = index
 	_launched += 1
 	_launch_from = _shot_monster_now()
 	_strike = true
+	# Il viaggio cominciato durante la carica continua da dov'era.
 	_phase_time = 0.0
+	_landing = technique.landing_seconds(origin, a)
+	# Coi numeri di questo lancio: coi colpi legati può essere cresciuta.
+	_frame_shot(index, technique, origin, a, b)
 	_snap = config.burst_style == CameraConfig.BurstStyle.CUT
 	_send_spot()
-	# Scatto in avanti e scossa; l'ultimo colpo (coda vuota) li ha più forti.
+
+
+## Da collegare al segnale shot_landed del sistema Tempo: il colpo si abbatte.
+## Scatto in avanti e scossa; l'ultimo colpo (coda vuota) li ha più forti.
+func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if _mode != Mode.BURST:
+		return
+	_landing = 0.0
 	var finale: bool = _queue_left == 0
 	_punch = config.finale_punch if finale else config.punch
 	_shake = config.finale_shake if finale else config.shake
@@ -280,6 +441,55 @@ func mode() -> Mode:
 	return _mode
 
 
+## Per le prove: l'inclinazione vera, dall'occhio al punto guardato, più di quella della vista
+## quando la camera si è alzata sopra una roccia. Chi disegna ascolta tilt_changed.
+func eye_tilt() -> float:
+	return _eye_tilt
+
+
+## Da collegare al segnale camera_pulled della sella (prova della brughiera): nella
+## vista classica la camera sta così tante volte più lontana (1 = come sempre).
+func on_pull_changed(multiplier: float) -> void:
+	_pull = multiplier
+
+
+## Da collegare al segnale camera_widened dell'orda della brughiera: come sopra, e i due si
+## sommano. Vicino al Colosso, per vederlo intero.
+func on_widened_changed(multiplier: float) -> void:
+	_widen = multiplier
+
+
+## Da collegare al segnale view_opened degli ostacoli della brughiera: nell'aria pulita si
+## guarda da più lontano. Si somma agli altri due.
+func on_opened_changed(multiplier: float) -> void:
+	_opened = multiplier
+
+
+## Da collegare al segnale camera_shared del gigante (prova della brughiera): nella vista
+## classica la camera guarda a metà strada fra il domatore e point, da view.x di distanza
+## inclinata di view.y gradi e view.z più in là verso il fondo dello schermo; il mouse la gira ancora attorno. INF = come sempre.
+func on_shared_changed(point: Vector2, view: Vector3) -> void:
+	_shared = point
+	_shared_view = view
+
+
+## Da collegare al segnale rush_called del gigante: mentre si mira nel Focus la camera tiene
+## dentro anche point (la zampa piantata). INF = solo il mostro, come sempre.
+func on_rush_called(point: Vector2, _near: float, _speed: float) -> void:
+	_also = point
+
+
+func _aimed_points(subject: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([subject]) if _also == Vector2.INF else PackedVector2Array([subject, _also])
+
+
+## Da collegare al segnale shaken del gigante: la terra trema.
+func on_shaken(amount: float) -> void:
+	if amount >= _shake or _shake_left <= 0.0:
+		_shake = amount
+		_shake_left = config.shake_seconds * 2.0
+
+
 # --- Inquadrature -----------------------------------------------------------
 
 # [dove guarda rispetto al domatore, inclinazione, distanza] per il modo attuale.
@@ -290,16 +500,18 @@ func _target() -> Array:
 				var subject: Vector2 = _monster_positions[_spotlight]
 				if _reach > 0.0:
 					var pad: float = _reach + config.aim_margin
-					var framed: Array = _frame(PackedVector2Array([subject]), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
-					return [framed[0] - _tamer, config.aim_tilt_degrees, framed[1]]
+					var framed: Array = _frame(_aimed_points(subject), pad, config.aim_tilt_degrees, config.focus_distance, config.aim_max_distance)
+					return [_held(framed[0] - _tamer), config.aim_tilt_degrees, framed[1]]
 				# Il mostro a sinistra, la ruota a destra: si guarda un po' più a destra.
 				var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()
-				var look: Vector2 = subject + Vector2.RIGHT * width * (0.5 - config.focus_subject_screen_x)
+				var look: Vector2 = subject + CameraConfig.turn_ground(Vector2.RIGHT, _target_turn()) * width * (0.5 - config.focus_subject_screen_x)
 				return [look - _tamer, config.focus_tilt_degrees, config.focus_distance]
 		Mode.BURST:
 			if _shot_index < _shots.size():
 				return _burst_target()
-	return [Vector2.ZERO, config.tilt_degrees, config.distance]
+	if _shared != Vector2.INF:
+		return [(_shared - _tamer) * 0.5 + CameraConfig.turn_ground(Vector2.UP, _turn) * _shared_view.z, _shared_view.y, _shared_view.x]
+	return [Vector2.ZERO, _look_tilt, config.distance]
 
 
 # La raffica: in carica il primo piano sul mostro, che si avvicina ancora un
@@ -310,16 +522,25 @@ func _burst_target() -> Array:
 	# La camera guarda proprio il mostro (un po' dietro i piedi, così al centro
 	# dello schermo c'è il corpo): da vicino e da basso, centrare l'area nel
 	# terreno visto lo spingerebbe in cima allo schermo.
-	var subject: Vector2 = _shot_monster_now() + Vector2(0.0, -WINDUP_LIFT)
-	var close_view: Array = [subject - _tamer, config.windup_tilt_degrees, close_distance]
-	if not _strike:
+	var subject: Vector2 = _shot_monster_now() + CameraConfig.turn_ground(Vector2(0.0, -WINDUP_LIFT), _look_turn)
+	var close_view: Array = [_held(subject - _tamer), config.windup_tilt_degrees, close_distance]
+	var travel: float = _travel_share()
+	if travel <= 0.0:
 		return close_view
 	var wide: Array = _frame(_shot_areas[_shot_index], _shot_pads[_shot_index] + config.burst_margin, config.burst_tilt_degrees, config.focus_distance, config.burst_max_distance)
-	var wide_view: Array = [wide[0] - _tamer, config.burst_tilt_degrees, wide[1]]
+	var wide_view: Array = [_held(wide[0] - _tamer), config.burst_tilt_degrees, wide[1]]
 	if config.burst_style == CameraConfig.BurstStyle.CUT:
 		return wide_view
-	var share: float = smoothstep(0.0, 1.0, _phase_time / config.follow_seconds)
-	return [(close_view[0] as Vector2).lerp(wide_view[0], share), lerpf(close_view[1], wide_view[1], share), lerpf(close_view[2], wide_view[2], share)]
+	var share: float = smoothstep(0.0, 1.0, travel)
+	return [_held((close_view[0] as Vector2).lerp(wide_view[0], share)), lerpf(close_view[1], wide_view[1], share), lerpf(close_view[2], wide_view[2], share)]
+
+
+# A che punto è il viaggio dal mostro all'area (0 = primo piano, 1 = arrivata):
+# comincia al lancio o, se il colpo cade lontano, _lead secondi prima.
+func _travel_share() -> float:
+	if _lead > 0.0:
+		return 1.0 if _strike else clampf((_phase_time - config.windup_push_seconds) / _lead, 0.0, 1.0)
+	return clampf(_phase_time / config.follow_seconds, 0.001, 1.0) if _strike else 0.0
 
 
 # Dov'è adesso il mostro del colpo inquadrato: in carica la sua posizione di
@@ -327,8 +548,8 @@ func _burst_target() -> Array:
 func _shot_monster_now() -> Vector2:
 	if _strike:
 		return _launch_from
-	var slot: int = _shots[_shot_index]
-	if slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
+	var slot: int = _techniques.find(_shots[_shot_index])
+	if slot >= 0 and slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
 		return _monster_positions[_owner_slots[slot]]
 	return _shot_monsters[_shot_index]
 
@@ -345,13 +566,52 @@ func _send_spot() -> void:
 		shot_framed.emit(PackedVector2Array([_shot_monster_now()]), WINDUP_PAD)
 
 
+# Di quanti gradi deve essere girata la camera adesso. Se la gira il giocatore,
+# sempre dove guardava lui. Altrimenti: 0 nella vista classica;
+# nel Focus verso il lato del mostro scelto; nella raffica attorno al mostro
+# durante la carica (un colpo da un lato, il dopo dall'altro), e meno alla fine
+# del viaggio verso l'area.
+func _target_turn() -> float:
+	if not is_nan(_forced_turn):
+		return _forced_turn
+	if free_config != null:
+		return _look_turn
+	match _mode:
+		Mode.FOCUS:
+			if _spotlight >= 0 and _spotlight < _monster_positions.size():
+				var side: float = 1.0 if _monster_positions[_spotlight].x >= _tamer.x else -1.0
+				return side * config.focus_turn_degrees
+		Mode.BURST:
+			if _shot_index < _shots.size():
+				var full: float = config.burst_turn_degrees * (1.0 if _shot_index % 2 == 0 else -1.0)
+				var travel: float = _travel_share()
+				if travel <= 0.0:
+					var push: float = smoothstep(0.0, 1.0, _phase_time / maxf(config.windup_push_seconds, 0.01))
+					return full * lerpf(0.5, 1.0, push)
+				var share: float = smoothstep(0.0, 1.0, travel)
+				return full * lerpf(1.0, config.burst_turn_keep, share)
+	return 0.0
+
+
+## Solo per le scene di prova: tiene la camera girata di tanti gradi in ogni
+## inquadratura (NAN = torna alla regia normale).
+func force_turn(degrees: float) -> void:
+	_forced_turn = degrees
+
+
 # La distanza più corta (tra min e max) da cui, con quell'inclinazione, si
 # vedono tutti i punti con pad unità di spazio attorno, e dove guardare
 # perché stiano al centro: [punto guardato, distanza].
 func _frame(points: PackedVector2Array, pad: float, tilt: float, min_distance: float, max_distance: float) -> Array:
-	var low: Vector2 = points[0]
-	var high: Vector2 = points[0]
+	# Si lavora come se la camera non fosse girata: i punti si girano al
+	# contrario, e alla fine si rigira il punto guardato.
+	var turn: float = _target_turn()
+	var turned: PackedVector2Array = PackedVector2Array()
 	for p: Vector2 in points:
+		turned.append(CameraConfig.turn_ground(p, -turn))
+	var low: Vector2 = turned[0]
+	var high: Vector2 = turned[0]
+	for p: Vector2 in turned:
 		low = low.min(p)
 		high = high.max(p)
 	low -= Vector2.ONE * pad
@@ -372,22 +632,52 @@ func _frame(points: PackedVector2Array, pad: float, tilt: float, min_distance: f
 		var half_width: float = lerpf(far.x, near.x, row)
 		var width_fits: bool = (high.x - low.x) * 0.5 <= half_width
 		if (depth_fits and width_fits) or dist >= max_distance:
-			return [Vector2(middle_x, look_z), minf(dist, max_distance)]
+			return [CameraConfig.turn_ground(Vector2(middle_x, look_z), turn), minf(dist, max_distance)]
 		dist += FIT_STEP
-	return [Vector2(middle_x, (low.y + high.y) * 0.5), max_distance]
+	return [CameraConfig.turn_ground(Vector2(middle_x, (low.y + high.y) * 0.5), turn), max_distance]
 
 
-# Quanto è grande l'area di una tecnica attorno ai suoi punti.
-func _area_size(slot: int) -> float:
-	if slot >= _techniques.size():
-		return 0.0
-	var technique: TechniqueData = _techniques[slot]
+# Cosa inquadrare di un colpo: i punti dove colpisce (coi loro bordi per i coni,
+# le linee del ventaglio, i colpi del triangolo) e lo spazio che occupa attorno.
+func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	var points: PackedVector2Array = PackedVector2Array([a])
+	var pad: float = technique.radius
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
-			return technique.radius
+			points = technique.strike_points(origin, a, technique.radius)
 		TechniqueData.Shape.LINE:
-			return technique.width * 0.5
-	return 0.0
+			points = technique.line_pieces(a, b, technique.width)
+			pad = technique.width * 0.5
+		TechniqueData.Shape.CONE:
+			var half: float = deg_to_rad(minf(technique.angle_degrees * 0.5, 90.0))
+			points = PackedVector2Array([a, b, a + (b - a).rotated(half), a + (b - a).rotated(-half)])
+			pad = 0.0
+		TechniqueData.Shape.NO_AIM:
+			if technique.effect == TechniqueData.Effect.CHAIN:
+				# Il lampo corre dal mostro al primo nemico, e di lì salta agli altri.
+				points = PackedVector2Array([origin, a])
+				pad = technique.chain_range * 0.5
+			elif technique.effect == TechniqueData.Effect.HEAL_AND_SCALD:
+				points = PackedVector2Array([_tamer])
+			elif not technique.strikes_at_launch():
+				# Scudi, cure, potenziamenti: il domatore e chi li lancia.
+				points = PackedVector2Array([_tamer, origin])
+	_shot_areas[index] = points
+	_shot_pads[index] = pad
+	# Per chi scurisce il resto conta il tratto dal mostro al colpo, senza i bordi.
+	_shot_points[index] = (points if technique.shape == TechniqueData.Shape.NO_AIM else PackedVector2Array([a, b])) + PackedVector2Array([origin])
+	_shot_monsters[index] = origin
+
+
+# Mira e raffica non guardano oltre la linea su cui ci si ferma (dove la mappa ne ha una).
+# `offset` è rispetto al domatore, e se va già bene torna proprio quello. Vale solo dove la camera
+# sta sopra le rocce: una mappa col bordo ma senza il pavimento dell'occhio resta com'era, apposta.
+func _held(offset: Vector2) -> Vector2:
+	if not _stays_above_rocks():
+		return offset
+	var at: Vector2 = _tamer + offset
+	var inside: Vector2 = map_shape.nearest_inside(at)
+	return offset if inside == at else inside - _tamer
 
 
 func _aspect() -> float:
@@ -406,28 +696,93 @@ func _set_mode(mode: Mode) -> void:
 	view_mode_changed.emit(mode)
 
 
+# --- Sopra le rocce ---------------------------------------------------------
+
+func _stays_above_rocks() -> bool:
+	return map_shape != null and free_config != null and map_shape.has_eye_floor()
+
+
+# Dove starebbe l'occhio di una vista, se niente lo alzasse.
+func _eye_at(offset: Vector2, tilt: float, turn: float, distance: float) -> Vector3:
+	var at: Vector2 = _tamer + offset
+	return Vector3(at.x, _lift, at.y) + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)
+
+
+# Di quanto va alzato almeno un occhio che sta lì (0 = va bene dov'è).
+func _least_rise(eye: Vector3) -> float:
+	return maxf(map_shape.eye_floor_at(Vector2(eye.x, eye.z)) + free_config.ground_margin - eye.y, 0.0)
+
+
+# La salita va con dolcezza verso quella che serve dove la vista sta andando: comincia prima
+# di arrivare sulla roccia e finisce dopo. Il minimo di adesso lo tiene _apply.
+func _follow_rise(eye: Vector3, share: float) -> void:
+	var wanted: float = _least_rise(eye)
+	_rise = lerpf(_rise, wanted, share)
+	if absf(_rise - wanted) < SNAP_DISTANCE:
+		_rise = wanted
+
+
+# Lo scatto del colpo non la fa alzare: ne passa solo la parte che non chiede più salita di
+# quella che c'è già. Si parte da ferma e si va avanti fino al primo punto che non va, così
+# mentre lo scatto si spegne quella parte non salta.
+func _fitting_punch() -> float:
+	var fits: float = 0.0
+	while fits < _punch:
+		var next: float = minf(fits + PUNCH_STEP, _punch)
+		if _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - next))) > _rise:
+			for n: int in PUNCH_HALVINGS:
+				var middle: float = (fits + next) * 0.5
+				if _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - middle))) > _rise:
+					next = middle
+				else:
+					fits = middle
+			return fits
+		fits = next
+	return _punch
+
+
 func _apply() -> void:
-	var look: Vector3 = Vector3(_tamer.x + _offset.x, 0.0, _tamer.y + _offset.y)
+	var look: Vector3 = Vector3(_tamer.x + _offset.x, _lift, _tamer.y + _offset.y)
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
 		var amount: float = _shake * minf(fade, 1.0)
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
-	global_position = look + CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
-	rotation_degrees = Vector3(-_tilt, 0.0, 0.0)
-	if absf(_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
-		_sent_tilt = _tilt
-		tilt_changed.emit(_tilt)
+	var punch: float = _punch
+	if _punch > 0.0 and _stays_above_rocks():
+		_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance)))
+		punch = _fitting_punch()
+	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))
+	# Sopra le rocce si alza e si inclina di più. L'inclinazione vera parte qui sotto, insieme
+	# alla rotazione: chi disegna sprite non deve restare indietro nemmeno di un fotogramma.
+	_eye_tilt = _tilt
+	if _stays_above_rocks():
+		# Il minimo vale per l'occhio senza la scossa: il tremolio resta di lato e usa una parte
+		# del margine, mai tutto (lo controlla il forno delle mappe, check_shake).
+		_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance * (1.0 - punch))))
+		if _rise > 0.0:
+			global_position.y += _rise
+			var above: Vector3 = global_position - look
+			_eye_tilt = rad_to_deg(atan2(above.y, Vector2(above.x, above.z).length()))
+	elif terrain != null and free_config != null:
+		global_position.y = maxf(global_position.y, terrain.height_at(Vector2(global_position.x, global_position.z)) + free_config.ground_margin)
+	rotation_degrees = Vector3(-_eye_tilt, _turn, 0.0)
+	if absf(_eye_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
+		_sent_tilt = _eye_tilt
+		tilt_changed.emit(_eye_tilt)
+	if absf(_turn - _sent_turn) >= SNAP_DEGREES * 0.5:
+		_sent_turn = _turn
+		turn_changed.emit(_turn)
 
 
-# La vista classica: la camera non ruota e resta alla stessa altezza, quindi il
-# terreno inquadrato ha sempre la stessa forma e si sposta col domatore.
+# Il terreno inquadrato nella vista classica, attorno al domatore, con la camera
+# girata e inclinata come vuole il giocatore.
 func _emit_ground_view() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = size.x / size.y
-	ground_view_changed.emit(PackedVector2Array([
-		config.ground_point(Vector2(0.0, 0.0), aspect),
-		config.ground_point(Vector2(1.0, 0.0), aspect),
-		config.ground_point(Vector2(1.0, 1.0), aspect),
-		config.ground_point(Vector2(0.0, 1.0), aspect),
-	]))
+	_told_turn = _look_turn
+	_told_tilt = _look_tilt
+	var corners: PackedVector2Array = PackedVector2Array()
+	for uv: Vector2 in [Vector2.ZERO, Vector2(1.0, 0.0), Vector2.ONE, Vector2(0.0, 1.0)]:
+		corners.append(CameraConfig.turn_ground(config.ground_point_for(uv, aspect, _look_tilt, config.distance), _look_turn))
+	ground_view_changed.emit(corners)

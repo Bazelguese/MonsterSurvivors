@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Folgorite"
+description = "Il fulmine si ferma nella terra e diventa un pilastro di vetro che per qualche secondo colpisce da solo i nemici vicini."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+area_seconds = 4.0
+area_radius = 2.5
+area_tick_seconds = 0.5
+area_damage_per_second = 6.0
+area_color_element = ExtResource("3")
+area_vfx = 4

@@ -1,0 +1,361 @@
+extends "res://scripts/ui/corruption_test.gd"
+## Vetrina del domatore in 3D (passo T1): lui accanto a tre mostri e in mezzo a una folla di
+## corrotti, col terreno, il filtro e la telecamera del gioco. Folla e mostri sono quelli della
+## vetrina della corruzione, che questa scena estende. Il gioco vero non usa ancora il modello.
+## WASD cammina; 1-6 i movimenti; Q/E gira la telecamera, Z/X la inclina; F più vicino o più
+## lontano; V l'aspetto; B il contorno; O la folla; H il filtro; T il tempo lento.
+## Prove: -- --check --quit-at-end (con xvfb-run, per gli shader); -- --shots=<cartella>;
+## -- --tour il giro automatico, da registrare con --write-movie.
+
+const VIEWS: Array[float] = [18.5, 11.0, 5.2]
+const VIEW_NAMES: Array[String] = ["come nel gioco", "come nel Focus", "da vicino"]
+const OUTLINE_NAMES: Array[String] = ["nessuno", "chiaro", "scuro"]
+const OUTLINE_PIXELS: float = 1.5
+const LOOKS: Array[String] = ["hood", "hat", "bare"]
+const LOOK_NAMES: Array[String] = ["A cappuccio", "B cappello", "C capo scoperto"]
+const LIGHT_OUTLINE: Color = Color(1.0, 0.97, 0.88)
+const WALK_SPEED: float = 6.0
+const SLOW: float = 0.1
+const MOVES: Array[String] = ["1 fermo", "2 corsa", "3 ordine", "4 colpito", "5 a terra", "6 in sella"]
+# La cavalcatura è un disegno piatto: sta un filo dietro di lui, se no gli taglia le gambe.
+const MOUNT_BEHIND: float = 0.35
+const SEAT_HEIGHT: float = 0.45
+
+@onready var _tamer: TamerModel = %TamerModel
+
+var _camera: Camera3D
+var _turn: float = 0.0
+var _tilt: float = 45.0
+var _view: int = 0
+var _outline: int = 0
+var _look: int = 0
+var _slow: bool = false
+var _running_still: bool = false
+var _riding: bool = false
+var _fallen: bool = false
+var _mount: Sprite3D
+var _help: Label
+var _enemies: Array[Node3D] = []
+var _photo: bool = false
+
+
+func _ready() -> void:
+	_rng.seed = 7
+	_tilt = camera_config.tilt_degrees
+	_style = corruption.chosen_style
+	_basis = CameraConfig.sprite_basis(_tilt, _turn)
+	_camera = Camera3D.new()
+	_camera.fov = camera_config.fov_degrees
+	_camera.current = true
+	add_child(_camera)
+	_build_stack()
+	_build_enemies()
+	corruption.apply(_material, _style)
+	for child: Node in get_children():
+		if child is MultiMeshInstance3D:
+			_enemies.append(child)
+	_build_squad()
+	var stage: StageData = roster.monsters[squad_lines[0]].stages[2]
+	_mount = _make_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right)
+	_mount.visible = false
+	add_child(_mount)
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 3
+	add_child(layer)
+	_help = _label(layer, Vector2(24.0, 16.0), 22)
+	_tamer.face_now(Vector2(0.35, 1.0))
+	_follow()
+	_tell()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			_take_shots.call_deferred(arg.get_slice("=", 1))
+		elif arg == "--tour":
+			_tour.call_deferred()
+		elif arg == "--check":
+			_check.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if _photo:
+		return
+	var step: float = delta * (SLOW if _slow else 1.0)
+	_anim_time += step
+	for material: ShaderMaterial in _timed:
+		material.set_shader_parameter(&"anim_time", _anim_time)
+	_turn += (float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))) * 110.0 * delta
+	_tilt = clampf(_tilt + (float(Input.is_physical_key_pressed(KEY_X)) - float(Input.is_physical_key_pressed(KEY_Z))) * 40.0 * delta, 12.0, 60.0)
+	_walk(step)
+	_follow()
+	_update_crowd(step)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			_show_movement(key.physical_keycode - KEY_1)
+		KEY_F:
+			_view = (_view + 1) % VIEWS.size()
+		KEY_V:
+			_wear((_look + 1) % LOOKS.size())
+		KEY_B:
+			_outline = (_outline + 1) % OUTLINE_NAMES.size()
+			_apply_outline()
+		KEY_O:
+			_show_crowd(not _enemies[0].visible)
+		KEY_H:
+			var filter: CanvasLayer = $Hd2dFilter as CanvasLayer
+			filter.visible = not filter.visible
+		KEY_T:
+			_slow = not _slow
+			_tamer.on_sim_speed_changed(SLOW if _slow else 1.0)
+	_tell()
+
+
+func _show_movement(index: int) -> void:
+	_running_still = index == 1
+	_riding = index == 5
+	_mount.visible = _riding
+	_tamer.on_seat_changed(_riding, SEAT_HEIGHT if _riding else 0.0)
+	if index != 4 and _fallen:
+		_tamer.stand()
+	_fallen = index == 4
+	match index:
+		2:
+			_tamer.give_order()
+		3:
+			_tamer.on_hit()
+		4:
+			_tamer.fall()
+
+
+func _walk(step: float) -> void:
+	var keys: Vector2 = Vector2(
+			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))).limit_length()
+	if _fallen:
+		return
+	var velocity: Vector2 = CameraConfig.turn_ground(keys, _turn) * WALK_SPEED
+	if velocity != Vector2.ZERO:
+		_running_still = false
+		_tamer.position += Vector3(velocity.x, 0.0, velocity.y) * step
+	elif _running_still:
+		velocity = Vector2(sin(_tamer.rotation.y), cos(_tamer.rotation.y)) * WALK_SPEED
+	_tamer.on_moved(velocity)
+
+
+# Telecamera, mostri e folla stanno attorno a lui; gli sprite guardano sempre la telecamera.
+func _follow() -> void:
+	_basis = CameraConfig.sprite_basis(_tilt, _turn)
+	var ground: Vector2 = Vector2(_tamer.position.x, _tamer.position.z)
+	_tamer.position.y = SEAT_HEIGHT if _riding else 0.0
+	_mount.basis = _basis
+	_mount.position = Vector3(ground.x, 0.0, ground.y) - _basis.z * MOUNT_BEHIND
+	_crowd_center = ground
+	_material.set_shader_parameter(&"tamer_position", ground)
+	for k: int in _squad_views.size():
+		var spot: Vector2 = CameraConfig.turn_ground(squad_spots[k], _turn)
+		_squad_views[k].position = Vector3(ground.x + spot.x, 0.0, ground.y + spot.y)
+		(_squad_views[k].get_node("Sprite") as Sprite3D).basis = _basis
+	# Da vicino si guarda il petto, da lontano i piedi come nel gioco.
+	var aim: Vector3 = Vector3(ground.x, 0.95 if _view == 2 else 0.4 * _view, ground.y)
+	_camera.basis = _basis
+	_camera.position = aim + _basis.z * VIEWS[_view]
+
+
+func _wear(look: int) -> void:
+	_look = look
+	var path: String = "res://art/tamer/tamer_%s" % LOOKS[look]
+	_tamer.wear(load(path + ".glb") as PackedScene, load(path + ".png") as Texture2D)
+	_apply_outline()
+
+
+func _show_crowd(shown: bool) -> void:
+	for node: Node3D in _enemies:
+		node.visible = shown
+
+
+func _apply_outline() -> void:
+	match _outline:
+		0:
+			_tamer.set_outline(_tamer.config.outline_color, 0.0)
+		1:
+			_tamer.set_outline(LIGHT_OUTLINE, OUTLINE_PIXELS)
+		2:
+			_tamer.set_outline(_tamer.config.outline_color, OUTLINE_PIXELS)
+
+
+func _tell() -> void:
+	_help.text = "Il domatore in 3D    V aspetto: %s\nWASD cammina    %s\nQ / E gira la telecamera    Z / X la inclina    F distanza: %s\nB contorno: %s    O folla    H filtro    T tempo %s" % [
+			LOOK_NAMES[_look], "    ".join(MOVES), VIEW_NAMES[_view], OUTLINE_NAMES[_outline], "lento" if _slow else "normale"]
+
+
+# --- Foto ---------------------------------------------------------------------------------------
+# Nome, movimento, momento, verso di lui, giro e inclinazione della telecamera, vista, folla.
+const SHOTS: Array[Array] = [
+	["gioco", &"idle", 0.0, Vector2(0.35, 1.0), 0.0, 45.0, 0, true], ["gioco_corsa", &"run", 0.23, Vector2(1.0, 0.25), 0.0, 45.0, 0, true],
+	["focus", &"order", 0.55, Vector2(0.8, 0.7), 0.0, 38.0, 1, true], ["vicino", &"idle", 0.0, Vector2(0.45, 1.0), 0.0, 14.0, 2, false],
+	["vicino_dietro", &"idle", 0.0, Vector2(-0.5, -1.0), 0.0, 14.0, 2, false], ["vicino_corsa", &"run", 0.23, Vector2(1.0, 0.45), 0.0, 14.0, 2, false],
+	["vicino_ordine", &"order", 0.5, Vector2(1.0, 0.8), 0.0, 14.0, 2, false], ["vicino_colpito", &"hit", 0.3, Vector2(0.8, 0.8), 0.0, 14.0, 2, false],
+	["vicino_terra", &"down", 1.0, Vector2(0.9, 0.5), 0.0, 24.0, 2, false], ["vicino_sella", &"ride", 0.2, Vector2(1.0, 0.5), 0.0, 14.0, 2, false],
+]
+
+
+func _take_shots(folder: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	_help.visible = false
+	for look: int in LOOKS.size():
+		_wear(look)
+		for shot: Array in SHOTS:
+			await _pose(shot)
+			get_viewport().get_texture().get_image().save_png(folder.path_join("%s_%s.png" % [LOOKS[look], shot[0]]))
+	get_tree().quit()
+
+
+func _pose(shot: Array) -> void:
+	_photo = true
+	_riding = shot[1] == &"ride"
+	_mount.visible = _riding
+	_tamer.on_seat_changed(_riding, SEAT_HEIGHT if _riding else 0.0)
+	_tamer.hold(shot[1], shot[2])
+	_tamer.face_now(shot[3])
+	_turn = shot[4]
+	_tilt = shot[5]
+	_view = shot[6]
+	_show_crowd(shot[7])
+	_follow()
+	_update_crowd(0.0)
+	await _drawn()
+
+
+func _drawn() -> void:
+	for k: int in 2:
+		await RenderingServer.frame_post_draw
+
+
+# --- Il giro da filmare --------------------------------------------------------------------------
+# Aspetto, secondi, movimento (come i tasti, da 0), vista, inclinazione, giro della telecamera al secondo,
+# folla, verso di lui (zero = come sta).
+const TOUR: Array[Array] = [
+	[0, 4.0, 0, 2, 14.0, 90.0, false, Vector2(0.4, 1.0)], [0, 3.0, 1, 2, 14.0, 55.0, false, Vector2(1.0, 0.4)], [0, 1.6, 2, 2, 14.0, 0.0, false, Vector2(0.7, 0.9)],
+	[1, 4.0, 0, 2, 14.0, 90.0, false, Vector2(0.4, 1.0)], [1, 3.0, 1, 2, 14.0, 55.0, false, Vector2(1.0, 0.4)], [1, 1.6, 2, 2, 14.0, 0.0, false, Vector2(0.7, 0.9)],
+	[2, 4.0, 0, 2, 14.0, 90.0, false, Vector2(0.4, 1.0)], [2, 3.0, 1, 2, 14.0, 55.0, false, Vector2(1.0, 0.4)], [2, 1.6, 2, 2, 14.0, 0.0, false, Vector2(0.7, 0.9)],
+	[0, 3.0, 1, 0, 45.0, 0.0, true, Vector2(1.0, 0.3)], [1, 3.0, 1, 0, 45.0, 0.0, true, Vector2(1.0, 0.3)], [2, 3.0, 1, 0, 45.0, 0.0, true, Vector2(1.0, 0.3)],
+]
+
+
+func _tour() -> void:
+	_photo = true
+	_help.add_theme_font_size_override(&"font_size", 40)
+	for step: Array in TOUR:
+		if step[0] != _look or _help.text.length() > 30:
+			_wear(step[0])
+			_help.text = LOOK_NAMES[_look]
+		var part: Array = step.slice(1)
+		_show_movement(part[1])
+		_view = part[2]
+		_tilt = part[3]
+		if part[4] == 0.0 or part[1] == 0:
+			_turn = 0.0
+		_show_crowd(part[5])
+		if part[6] != Vector2.ZERO:
+			_tamer.face_now(part[6])
+		var left: float = part[0]
+		while left > 0.0:
+			await get_tree().process_frame
+			var delta: float = get_process_delta_time()
+			left -= delta
+			_anim_time += delta
+			for material: ShaderMaterial in _timed:
+				material.set_shader_parameter(&"anim_time", _anim_time)
+			_turn += float(part[4]) * delta
+			if part[1] == 1:
+				# Corre in cerchio, così si vede da ogni parte e si vede che si gira.
+				var way: Vector2 = Vector2.from_angle((float(part[0]) - left) * 1.1 + 0.3)
+				_tamer.position += Vector3(way.x, 0.0, way.y) * WALK_SPEED * delta
+				_tamer.on_moved(way * WALK_SPEED)
+			else:
+				_tamer.on_moved(Vector2.ZERO)
+			_follow()
+			_update_crowd(delta)
+	get_tree().quit()
+
+
+# --- Controlli ----------------------------------------------------------------------------------
+var _wrong: int = 0
+var _done: int = 0
+
+
+func _expect(right: bool, what: String) -> void:
+	_done += 1
+	if not right:
+		_wrong += 1
+	print("%s %s" % ["[ok]" if right else "[NO]", what])
+
+
+func _check() -> void:
+	var errors: ScriptErrors = ScriptErrors.new()
+	OS.add_logger(errors)
+	var names: PackedStringArray = _tamer.movements()
+	for wanted: String in ["idle", "run", "order", "hit", "down", "ride"]:
+		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
+	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2500, "triangoli nel gioco: %d (al massimo 2500)" % _tamer.triangles())
+	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
+	for look: int in LOOKS.size():
+		_wear(look)
+		_expect(_tamer.movements() == names and _tamer.triangles() <= 2500, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
+	_wear(0)
+	# Il movimento segue quello che fa.
+	_tamer.on_moved(Vector2(6.0, 0.0))
+	_photo = true
+	await _wait(0.5)
+	_expect(_tamer.current_movement() == &"run", "se cammina corre")
+	_expect(absf(angle_difference(_tamer.rotation.y, PI * 0.5)) < 0.02, "si è girato verso dove va")
+	_tamer.on_moved(Vector2.ZERO)
+	await _wait(0.3)
+	_expect(_tamer.current_movement() == &"idle", "se si ferma torna fermo")
+	_tamer.on_hit()
+	await _wait(0.1)
+	_expect(_tamer.current_movement() == &"hit", "colpito")
+	await _wait(0.8)
+	_expect(_tamer.current_movement() == &"idle", "dopo il colpo torna fermo")
+	_tamer.fall()
+	await _wait(1.8)
+	_expect(_tamer.current_movement() == &"down", "a terra ci resta")
+	_tamer.stand()
+	await _wait(0.2)
+	_expect(_tamer.current_movement() == &"idle", "si rialza")
+	if DisplayServer.get_name() != "headless":
+		await _check_picture()
+	OS.remove_logger(errors)
+	_expect(errors.count + errors.engine == 0, "nessun errore in tutta la prova %s" % errors.told_all())
+	print("Domatore in 3D: %d sbagliati su %d" % [_wrong, _done])
+	if "--quit-at-end" in OS.get_cmdline_user_args():
+		get_tree().quit(1 if _wrong > 0 else 0)
+
+
+# Si vede davvero, da ogni parte: quanti pixel cambiano fra con lui e senza di lui.
+func _check_picture() -> void:
+	($Hd2dFilter as CanvasLayer).visible = false
+	($Sparkles as CanvasLayer).visible = false
+	for view: Node3D in _squad_views:
+		view.visible = false
+	for turn: int in [0, 90, 180, 270]:
+		await _pose(["", &"idle", 0.0, Vector2(0.0, 1.0), float(turn), 45.0, 0, false])
+		var there: Image = get_viewport().get_texture().get_image()
+		_tamer.visible = false
+		await _drawn()
+		var gone: Image = get_viewport().get_texture().get_image()
+		_tamer.visible = true
+		var changed: int = 0
+		for y: int in range(300, 700, 2):
+			for x: int in range(760, 1160, 2):
+				if there.get_pixel(x, y) != gone.get_pixel(x, y):
+					changed += 1
+		_expect(changed > 1200, "si vede con la telecamera girata di %d gradi (%d punti)" % [turn, changed])
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout

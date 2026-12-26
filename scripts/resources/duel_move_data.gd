@@ -1,0 +1,143 @@
+class_name DuelMoveData
+extends Resource
+## La versione di una mossa nel duello col boss (docs/MOSSE_DUELLO.md): cosa
+## fa quando la si lancia lì, fatta di pezzi comuni. Sta nel campo "duel" di
+## TechniqueData; i file sono in data/duel_moves/. Una mossa senza versione usa
+## la sua famiglia (DuelConfig.family_of).
+
+## Quanto pesa: decide il costo (data/config/duel.tres). La pesante, dopo
+## l'uso, riposa un giro.
+enum Weight { LIGHT, MEDIUM, HEAVY }
+## Cosa fa nel piano del giocatore: prepara, spinge o chiude.
+enum Role { PREPARE, PUSH, CLOSE }
+## Come si vede (docs/PIANO_REGIA_DUELLO.md, sezione 5): quella del suo gesto;
+## corre dal boss; vola e gli cade sopra; il colpo attraversa il campo; cade dal
+## cielo; mette qualcosa a terra; luce su chi la riceve.
+enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
+## Come il boss incassa il suo hit_sheet: spinto via; strattonato verso la
+## squadra; stretto ai fianchi; girato di qua e di là; schiacciato a terra; le
+## gambe gli mancano; scosso da una scarica.
+enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
+
+@export var weight: Weight = Weight.LIGHT
+@export var role: Role = Role.PUSH
+## Lo stato comune: chi prepara lascia il boss così fino a fine round, chi chiude
+## vuole che ce lo lasci un compagno. La scrive tools/duel_openings.py.
+@export var opening: DuelOpeningData
+## La coreografia, se non è quella del gesto (le firme, senza gesto, la dicono sempre).
+@export var act: Act = Act.BY_GESTURE
+## La frase "Nel duello: ..." che si legge in partita quando si sceglie la mossa.
+@export_multiline var text: String = ""
+## In più nella riga della lista, dopo le frasi dei bonus. {a} e {b}: il danno
+## di adesso del primo e del secondo effetto che fa danno; {burn} e {burn2}:
+## gli strati di bruciatura di adesso e dopo la mossa.
+@export var note: String = ""
+## Al posto di note quando il boss è in guardia: per le mosse che fanno perdere
+## un attacco. Vuoto = resta note.
+@export var guard_note: String = ""
+
+## Il disegno di quando scatta da sola, in scala col boss (le trappole). Quando
+## morde lo dice sheet_leads di data/config/duel_stage.tres.
+@export var trigger_sheet: VfxSheet
+
+## Il colpo disegnato per il duello, in scala col boss: al posto del disegno della
+## partita, addosso a lui. Quando batte lo dice sheet_leads. Vuoto = il disegno
+## della partita. Lo collega tools/link_duel_hits.py.
+@export var hit_sheet: VfxSheet
+## Il disegno dei turni dopo il lancio, per una mossa che resta o torna. Vuoto =
+## si rivede hit_sheet.
+@export var again_sheet: VfxSheet
+## Il disegno del lancio di una mossa che scoppia dopo (delayed): hit_sheet parte
+## solo allo scoppio.
+@export var lay_sheet: VfxSheet
+## Il disegno di quando risponde in mezzo all'attacco del boss (i triboli che
+## pungono, la risposta a un colpo). Corto: gli anelli intanto corrono.
+@export var answer_sheet: VfxSheet
+@export var reaction: Reaction = Reaction.PUSH
+## I colpi dopo il primo dentro il disegno: a quanti secondi dal primo.
+@export var hit_beats: PackedFloat32Array = PackedFloat32Array()
+
+@export_group("Colpo")
+## Danno di partenza di ogni colpo (0 = la mossa non colpisce).
+@export var damage: float = 0.0
+## Per una mossa che chiude coi compagni, al posto di damage: serve a quelle
+## che senza le condizioni di prima farebbero quasi niente (0 = resta damage).
+@export var closing_damage: float = 0.0
+@export var hits: int = 1
+## Salta da uno stato all'altro: un colpo per ogni stato diverso del boss,
+## entro i limiti di duel.tres (hits non conta).
+@export var chain: bool = false
+## Al posto di damage: questa parte della vita massima del boss. Non contano
+## Potenza, debolezza e bonus.
+@export_range(0.0, 1.0, 0.01) var boss_life_share: float = 0.0
+## Trapassa: la resistenza del boss non conta.
+@export var pierces: bool = false
+## Spinta: colpi di Squilibrio in più, anche senza debolezza.
+@export var push: int = 0
+## Il colpo arriva all'inizio del turno dopo, con le condizioni di allora.
+@export var delayed: bool = false
+
+@export_group("Stato")
+## Lascia lo stato del suo elemento (solo se colpisce).
+@export var leaves_state: bool = true
+## Quanti strati, cariche, turni o usi ne mette.
+@export var state_amount: int = 1
+## Raddoppia gli strati che ci sono (almeno state_amount in più).
+@export var state_doubles: bool = false
+## Un giro in più (bruciatura e carico: uno strato o una carica in più).
+@export var state_longer: bool = false
+## Giri in più oltre alla durata normale (indebolito, armatura rotta, corrotto).
+@export var state_extra_rounds: int = 0
+## Più forte del normale: indebolito = la parte di danno che fa il boss;
+## armatura rotta = danno in più (0.5 = +50%). 0 = i numeri di duel.tres.
+@export var state_strength: float = 0.0
+## Il corrotto non finisce più.
+@export var state_endless: bool = false
+## Riporta il corrotto alla durata normale, anche se non finiva più.
+@export var state_resets: bool = false
+
+@export_group("Condizioni ed effetti")
+@export var bonuses: Array[DuelMoveBonus] = []
+@export var effects: Array[DuelMoveEffect] = []
+
+@export_group("Nel turno del boss")
+## Il secondo uso della mossa: come aiuta chi il boss sta per colpire. Vuoto =
+## quello di riserva (duel.tres).
+@export var intervention: DuelIntervention
+
+
+## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
+func strikes() -> bool:
+	return damage > 0.0 or boss_life_share > 0.0
+
+
+## Vero se la sua chiusura può aprirla un compagno: chiude, colpisce, e non
+## toglie una parte fissa della vita (che non si moltiplica).
+func closes_with_companion() -> bool:
+	return role == Role.CLOSE and damage > 0.0 and boss_life_share <= 0.0
+
+
+## Vero se chiede su chi va (scudo, cura, protezione).
+func needs_target() -> bool:
+	for effect: DuelMoveEffect in effects:
+		if effect.needs_target():
+			return true
+	return false
+
+
+## Vero se non tocca il boss ed è tutta per la squadra.
+func serves_squad() -> bool:
+	return not strikes() and not effects.is_empty() and effects.all(func(effect: DuelMoveEffect) -> bool: return effect.for_squad())
+
+
+## Il primo effetto di questo tipo, o null.
+func effect_of(kind: DuelMoveEffect.Kind) -> DuelMoveEffect:
+	for effect: DuelMoveEffect in effects:
+		if effect.kind == kind:
+			return effect
+	return null
+
+
+## La mossa si posa adesso e colpisce il giro dopo: la scena grande è di allora.
+static func strikes_later(move: TechniqueData) -> bool:
+	return move != null and move.duel != null and move.duel.delayed

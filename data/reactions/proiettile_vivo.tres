@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Proiettile vivo"
+description = "Viene scagliato in linea, lontano dal colpo, e travolge tutti quelli che incontra (gli élite volano meno). Se passa sul domatore, colpisce anche lui."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+fling_distance = 8.0
+fling_elite_distance = 3.0
+fling_damage = 15.0
+fling_push = 1.0
+fling_tamer_damage = 8.0

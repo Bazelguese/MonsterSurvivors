@@ -18,8 +18,13 @@ const BOUNCE_CLEARANCE: float = 0.7
 
 @export var config: ProjectileConfig
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## L'orda a cui chiedere se un proiettile ha toccato un nemico.
 @export var horde: Horde
+## La forma della mappa: rocce e bordo fermano i proiettili, l'acqua no (vuoto = non li
+## ferma niente).
+@export var map_shape: MapShape
 
 @onready var _sprites: MultiMeshInstance3D = %Sprites
 
@@ -41,6 +46,12 @@ var _active: int = 0
 var _multimesh: MultiMesh
 var _buffer: PackedFloat32Array = PackedFloat32Array()
 var _up: Vector3 = Vector3.UP  # il "su" degli sprite, inclinato come la camera
+var _right: Vector3 = Vector3.RIGHT  # la "destra" degli sprite, girata come la camera
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
 var _anim_time: float = 0.0  # secondi di gioco passati, per far tremolare la coda
 var _sim_speed: float = 1.0
 
@@ -56,8 +67,9 @@ func _ready() -> void:
 	_blind_left.resize(config.pool_size)
 	_row.resize(config.pool_size)
 	_buffer.resize(config.pool_size * STRIDE)
-	# Sprite rivolti alla camera fissa: stessa inclinazione, nessun billboard.
-	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
+	# Sprite rivolti alla camera: stessa inclinazione e rotazione, nessun billboard.
+	_view_tilt = camera_config.tilt_degrees
+	_set_view()
 	_multimesh = _sprites.multimesh
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -87,14 +99,26 @@ func _process(delta: float) -> void:
 			if distance > 0.001:
 				_dir[i] = to_target / distance
 			can_hit = distance <= move + HOMING_HIT_DISTANCE
+		# Passo M33b, Calamita: vicino a un nemico-magnete curva su di lui.
+		if not _magnet_pos.is_empty() and _steer_to_magnet(i, sim_delta):
+			can_hit = true
 		if _blind_left[i] > 0.0:
 			_blind_left[i] -= move
 			can_hit = false
 		var steps: int = maxi(ceili(move / max_step), 1)
 		var step: Vector2 = _dir[i] * (move / steps)
 		var hit: bool = false
+		var blocked: bool = false
 		for s: int in steps:
-			_pos[i] += step
+			var next: Vector2 = _pos[i] + step
+			# Roccia e bordo lo fermano anche quando non può colpire, e senza rimbalzo.
+			if map_shape != null:
+				var end: Vector2 = map_shape.shot_end(_pos[i], next)
+				if end != next:
+					_pos[i] = end
+					blocked = true
+					break
+			_pos[i] = next
 			if can_hit and horde != null and horde.hit_first_enemy(_pos[i], config.radius, _attack[i]):
 				hit = true
 				break
@@ -108,7 +132,7 @@ func _process(delta: float) -> void:
 				_range_left[i] = _bounce_range[i] + BOUNCE_CLEARANCE
 				_blind_left[i] = BOUNCE_CLEARANCE
 				hit = false
-		if hit or _range_left[i] <= 0.0:
+		if hit or blocked or _range_left[i] <= 0.0:
 			_release(i)  # al posto i arriva un altro proiettile: non si avanza
 		else:
 			i += 1
@@ -166,11 +190,17 @@ func _write_sprites() -> void:
 	var frame: float = floorf(_anim_time * sheet.fps)
 	for i: int in _active:
 		# La direzione a terra, vista sul piano dello sprite.
-		var seen: Vector2 = Vector2(_dir[i].x, _dir[i].y * _up.z)
+		var ground: Vector3 = Vector3(_dir[i].x, 0.0, _dir[i].y)
+		var floor_y: float = 0.0
+		if terrain != null:
+			# Vola alla stessa altezza dal terreno: sale e scende col pendio.
+			floor_y = terrain.height_at(_pos[i])
+			ground.y = (terrain.height_at(_pos[i] + _dir[i] * 0.5) - floor_y) * 2.0
+		var seen: Vector2 = Vector2(ground.dot(_right), ground.dot(_up))
 		seen = seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT
-		var x_axis: Vector3 = Vector3.RIGHT * seen.x + _up * seen.y
-		var y_axis: Vector3 = Vector3.RIGHT * -seen.y + _up * seen.x
-		var center: Vector3 = Vector3(_pos[i].x, config.flight_height, _pos[i].y) + x_axis * back
+		var x_axis: Vector3 = _right * seen.x + _up * seen.y
+		var y_axis: Vector3 = _right * -seen.y + _up * seen.x
+		var center: Vector3 = Vector3(_pos[i].x, config.flight_height + floor_y, _pos[i].y) + x_axis * back
 		var b: int = i * STRIDE
 		_buffer[b] = x_axis.x * wide
 		_buffer[b + 1] = y_axis.x * tall
@@ -211,4 +241,56 @@ func _release(i: int) -> void:
 ## Da collegare al segnale tilt_changed della camera: gli sprite restano
 ## rivolti alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
-	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y
+	_view_tilt = tilt_degrees
+	_set_view()
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e gli sprite con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_view()
+
+
+func _set_view() -> void:
+	var view: Basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
+	_right = view.x
+	_up = view.y
+
+
+# --- Passo M33b: Calamita ---------------------------------------------------------
+
+# I nemici-magnete di adesso (dall'orda): dove sono, entro che raggio
+# attirano, quanti gradi al secondo di gioco fanno girare al massimo.
+var _magnet_pos: PackedVector2Array = PackedVector2Array()
+var _magnet_radius: PackedFloat32Array = PackedFloat32Array()
+var _magnet_turn: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale magnets_changed dell'orda (Calamita, Fulmine +
+## Metallo): i proiettili dei mostri che passano vicino a un magnete curvano
+## su di lui.
+func on_magnets_changed(positions: PackedVector2Array, radii: PackedFloat32Array, turn_degrees: PackedFloat32Array) -> void:
+	_magnet_pos = positions
+	_magnet_radius = radii
+	_magnet_turn = turn_degrees
+
+
+# Il proiettile i, se è entro il raggio di un magnete (il più vicino), gira
+# verso di lui di quanto può in sim_delta secondi di gioco. Risponde se c'era
+# un magnete (allora il proiettile può colpire, anche se insegue).
+func _steer_to_magnet(i: int, sim_delta: float) -> bool:
+	var best: int = -1
+	var best_sq: float = INF
+	for k: int in _magnet_pos.size():
+		var dist_sq: float = _pos[i].distance_squared_to(_magnet_pos[k])
+		if dist_sq <= _magnet_radius[k] * _magnet_radius[k] and dist_sq < best_sq:
+			best = k
+			best_sq = dist_sq
+	if best == -1:
+		return false
+	var to_magnet: Vector2 = _magnet_pos[best] - _pos[i]
+	if to_magnet.length_squared() > 0.000001:
+		var turn: float = _dir[i].angle_to(to_magnet)
+		var most: float = deg_to_rad(_magnet_turn[best]) * sim_delta
+		_dir[i] = _dir[i].rotated(clampf(turn, -most, most)).normalized()
+	return true

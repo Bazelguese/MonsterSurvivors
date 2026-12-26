@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 3
+act = 0
+display_name = "Il viandante"
+color = Color(0.98, 0.7, 0.4, 1)
+hint = "Raggiungilo e premi E"
+reward = "Dai un cimelio, ne scegli un altro fra tre"
+cost = "Se ne va"
+call_seconds = 20.0
+seconds = 60.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 0

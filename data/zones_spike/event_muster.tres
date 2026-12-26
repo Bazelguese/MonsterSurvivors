@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 12
+act = 2
+display_name = "L'ultimo schieramento"
+color = Color(0.96, 0.5, 0.5, 1)
+hint = "Entra in una roccaforte vuota"
+reward = "Il guardiano è da solo, senza esercito"
+cost = "Dopo due minuti tornano dentro"
+call_seconds = 20.0
+seconds = 120.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 1

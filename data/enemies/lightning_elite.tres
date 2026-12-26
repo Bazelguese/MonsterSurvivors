@@ -5,8 +5,8 @@
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]
 [ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
-[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="elite_tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/temporale.tres" id="elite_tech_2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/moves/lightning/thunderhead.tres" id="elite_tech_2"]
 
 [resource]
 script = ExtResource("1")

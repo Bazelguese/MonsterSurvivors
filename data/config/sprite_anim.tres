@@ -16,6 +16,7 @@ attack_pop_seconds = 0.28
 hit_flash_seconds = 0.3
 hit_squash = 0.3
 tamer_hit_color = Color(1, 0.2, 0.2, 1)
+tamer_embrace_color = Color(0.35, 0.65, 1, 0.65)
 lunge_distance = 0.55
 attack_jump_height = 0.45
 enemy_lunge_distance = 0.3

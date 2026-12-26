@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/bell.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 8
+family = 2
+display_name = "Campanella"
+color = Color(1, 0.84, 0.4, 1)
+picture = ExtResource("2")
+sentence = "Quando un mostro va a terra, gli altri hanno subito pronte tutte le mosse."
+duel_sentence = "Quando un mostro va a terra, la mossa seguente è gratis."
+amount = 0.0
+duel_amount = 0.0
+count = 0
+radius = 0.0
+seconds = 0.0

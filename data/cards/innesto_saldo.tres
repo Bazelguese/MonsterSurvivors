@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/innesto.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Innesto saldo"
+description = "Innesto: combatte per la squadra il 50% in più"
+kind = 1
+reaction = ExtResource("2")
+property = &"graft_seconds"
+multiplier = 1.5
+add = 0.0

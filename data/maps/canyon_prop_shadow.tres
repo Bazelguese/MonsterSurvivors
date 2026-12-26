@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/map_prop_shadow.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/shade_share = 0.4
+shader_parameter/fog_start = 26.0
+shader_parameter/fog_top = -3.0
+shader_parameter/fog_depth_gain = 14.0

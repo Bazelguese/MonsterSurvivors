@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+display_name = "Vena della tana"
+color = Color(0.95, 0.3, 0.6, 1)
+hint = "Spaccala con le mosse"
+reward = "Il boss perde un'arma"
+call = "Una vena della tana batte"
+copies = 2
+guards = 100
+field = 60
+spread = 10.0
+notice = 17.0

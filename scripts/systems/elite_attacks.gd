@@ -5,12 +5,16 @@ extends Node
 ## con l'area segnata a terra un attimo prima, così si può schivare (deciso da
 ## Davide il 2026-12-03).
 ## Ogni elite_attack_interval secondi di gioco l'élite sceglie la prossima
-## tecnica che arriva fino al domatore e la mira verso di lui (o verso dove
+## tecnica che arriva fino al domatore (a turno, ma salta quella che da lì non
+## ci arriva: tocca a lei la volta dopo) e la mira verso di lui (o verso dove
 ## sta andando): l'area resta segnata per elite_telegraph_seconds, poi il colpo
 ## parte e fa danno al domatore solo se è ancora dentro. I colpi degli élite
 ## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
 ## all'orda. A terra, stordito, terrorizzato o morto, l'élite non attacca, e il
 ## colpo che stava caricando si perde.
+## Vita dei mostri (passo V3): il colpo ferisce anche i mostri della squadra
+## che sono dentro l'area quando parte (non la talpa sotto terra); il danno lo
+## toglie MonsterHealth (segnale monster_struck).
 ## L'élite vive negli array dell'orda: qui si sa di lui solo dai segnali
 ## (elite_spawned, elites_changed). Tutto scorre in secondi di gioco (sim_speed).
 
@@ -30,6 +34,15 @@ signal attack_cancelled(attack: int, elite: int)
 ## Il colpo ha preso il domatore: da collegare a take_damage del domatore,
 ## come il tamer_hit dell'orda.
 signal tamer_hit(damage: float)
+## Vita dei mostri (passo V3): il colpo ha preso un mostro della squadra che
+## era dentro l'area. damage: prima di debolezze e difese (le fa MonsterHealth);
+## attack_type: l'elemento della mossa; physical: se lo para la Difesa.
+## Da collegare a on_monster_struck di MonsterHealth.
+signal monster_struck(monster: int, damage: float, attack_type: TypeData, physical: bool)
+## Vita dei mostri (passo V4): l'attacco "attack" ha come bersaglio il mostro
+## "monster" (active vero quando l'area viene segnata, falso quando il colpo
+## parte o si perde). Per il segno sopra la sua testa (TargetMarks).
+signal monster_targeted(monster: int, attack: int, active: bool)
 
 @export var config: EliteAttacksConfig
 ## Per non mirare troppo lontano: la velocità stimata del domatore non supera
@@ -40,6 +53,16 @@ var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _last_tamer_pos: Vector2 = Vector2.ZERO
 var _tamer_velocity: Vector2 = Vector2.ZERO
+## Dove sono i mostri della squadra, e chi è sotto terra (la talpa: lì sotto i
+## colpi degli élite non la prendono).
+var _monster_pos: PackedVector2Array = PackedVector2Array()
+var _underground: Dictionary = {}
+## Chi è a terra (KO): non si mira (lo dice MonsterHealth).
+var _knocked_out: Dictionary = {}
+## Per stimare dove sta andando ogni mostro (come per il domatore).
+var _last_monster_pos: PackedVector2Array = PackedVector2Array()
+var _monster_velocity: PackedVector2Array = PackedVector2Array()
+var _positions_sim_delta: float = 0.0
 var _attack_serial: int = 0
 ## numero dell'élite -> stato (vedi _new_state).
 var _elites: Dictionary = {}
@@ -53,6 +76,7 @@ func _process(delta: float) -> void:
 		if tamer_data != null:
 			_tamer_velocity = _tamer_velocity.limit_length(tamer_data.move_speed)
 	_last_tamer_pos = _tamer_pos
+	_positions_sim_delta += sim_delta
 	for id: int in _elites.keys():
 		var state: Dictionary = _elites[id]
 		var kind: EnemyData = state["kind"]
@@ -79,6 +103,56 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
 
 
+## Da collegare al segnale monster_positions_changed della Squadra.
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	# Dove sta andando ogni mostro, dal tempo di gioco passato dall'ultima volta.
+	_monster_velocity.resize(positions.size())
+	for m: int in positions.size():
+		if m < _last_monster_pos.size() and _positions_sim_delta > 0.0:
+			_monster_velocity[m] = (positions[m] - _last_monster_pos[m]) / _positions_sim_delta
+		else:
+			_monster_velocity[m] = Vector2.ZERO
+	_last_monster_pos = positions
+	_positions_sim_delta = 0.0
+	_monster_pos = positions
+
+
+## Da collegare ai segnali monster_knocked_out e monster_revived di
+## MonsterHealth: un mostro a terra non si sceglie come bersaglio.
+func on_monster_knocked_out(monster: int) -> void:
+	_knocked_out[monster] = true
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_knocked_out.erase(monster)
+
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+
+
+## Da collegare al segnale elite_damaged_by dell'orda: quanto danno ogni
+## mostro ha fatto a ogni élite (per scegliere chi mirare).
+func on_elite_damaged_by(id: int, source: int, amount: float) -> void:
+	if not _elites.has(id) or source < 0:
+		return
+	var dealt_by: Dictionary = _elites[id]["dealt_by"]
+	dealt_by[source] = (dealt_by.get(source, 0.0) as float) + amount
+
+
+## Da collegare al segnale burrow_changed della Squadra.
+func on_burrow_changed(monster: int, underground: bool, _position: Vector2) -> void:
+	if underground:
+		_underground[monster] = true
+	else:
+		_underground.erase(monster)
+
+
 ## Da collegare al segnale elite_spawned dell'orda.
 func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
 	if kind.elite_techniques.is_empty():
@@ -87,7 +161,8 @@ func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
 		"kind": kind,
 		"pos": at,
 		"downed": false,
-		"held": false,  # stordito o terrorizzato
+		"held": false,  # stordito, terrorizzato o confuso
+		"dealt": 1.0,  # quanto vale il suo danno (corrotto: di più; indebolito: di meno)
 		"cooldown": kind.elite_attack_interval,
 		"next": 0,  # la prossima tecnica da provare, a turno
 		"attack": -1,  # l'attacco in carica (-1 = nessuno)
@@ -97,6 +172,9 @@ func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
 		"b": PackedVector2Array(),
 		"size": 0.0,
 		"left": 0.0,
+		"dealt_by": {},  # mostro -> danno che gli ha fatto (vita dei mostri, V4)
+		"count": 0,  # attacchi partiti finora (per "uno su tre")
+		"target": -1,  # il mostro mirato dall'attacco in carica (-1 = il domatore)
 	}
 
 
@@ -118,7 +196,7 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hp
 			_cancel(id, state)
 			state["cooldown"] = (state["kind"] as EnemyData).elite_attack_interval
 		state["downed"] = down
-		# Stordito o terrorizzato: come a terra, il colpo in carica si perde e,
+		# Stordito, terrorizzato o confuso: come a terra, il colpo in carica si perde e,
 		# quando torna libero, aspetta di nuovo un giro intero.
 		var stopped: bool = held[n] == 1
 		if stopped and not state["held"]:
@@ -131,6 +209,14 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hp
 			_elites.erase(id)
 
 
+## Da collegare al segnale elites_dealt_changed dell'orda: quanto vale il
+## danno di ogni élite per i suoi stati (corrotto, indebolito).
+func on_elites_dealt_changed(ids: PackedInt32Array, multipliers: PackedFloat32Array) -> void:
+	for n: int in ids.size():
+		if _elites.has(ids[n]):
+			_elites[ids[n]]["dealt"] = multipliers[n]
+
+
 ## Quanti attacchi sono in carica adesso (per le scene di prova).
 func charging_count() -> int:
 	var count: int = 0
@@ -140,26 +226,68 @@ func charging_count() -> int:
 	return count
 
 
-# Sceglie la prossima tecnica (a turno) che arriva fino al domatore e la mira.
-# Se nessuna ci arriva, riprova al prossimo frame.
+# Sceglie la prossima tecnica (a turno) che arriva fino al bersaglio e la
+# mira. Il bersaglio è il domatore; un attacco su monster_target_every è il
+# mostro che ha fatto più danno all'élite (vita dei mostri, V4): se nessun
+# mostro gliene ha fatto, o nessuna tecnica arriva fino a lui, l'élite attacca
+# il domatore e riprova col mostro all'attacco dopo. Se nessuna tecnica
+# arriva al domatore, riprova al prossimo frame.
 func _try_attack(id: int, state: Dictionary, kind: EnemyData) -> void:
+	var every: int = config.monster_target_every if config != null else 0
+	if every > 0 and (state["count"] as int) % every == every - 1:
+		var monster: int = _strongest_attacker(state)
+		if monster >= 0:
+			var lead: Vector2 = _monster_velocity[monster] if monster < _monster_velocity.size() else Vector2.ZERO
+			if _start_attack(id, state, kind, _monster_pos[monster], lead, monster):
+				return
+		# Niente mostro da mirare: attacca il domatore, e il prossimo resta del mostro.
+		if _start_attack(id, state, kind, _tamer_pos, _tamer_velocity, -1):
+			state["count"] = (state["count"] as int) - 1
+		return
+	_start_attack(id, state, kind, _tamer_pos, _tamer_velocity, -1)
+
+
+# Prova a far partire un attacco verso "target" (che si muove a "velocity"):
+# falso se nessuna tecnica ci arriva. monster: il mostro mirato (-1 = il domatore).
+func _start_attack(id: int, state: Dictionary, kind: EnemyData, target: Vector2, velocity: Vector2, monster: int) -> bool:
 	var techniques: Array[TechniqueData] = kind.elite_techniques
 	var from: Vector2 = state["pos"]
-	var distance: float = from.distance_to(_tamer_pos)
+	var distance: float = from.distance_to(target)
 	for step: int in techniques.size():
 		var index: int = (state["next"] + step) % techniques.size()
 		var technique: TechniqueData = techniques[index]
 		if technique == null or distance > _reach(technique):
 			continue
 		state["next"] = index + 1
-		var aim: Vector2 = _tamer_pos + _tamer_velocity * kind.elite_aim_lead_seconds
+		var aim: Vector2 = target + velocity * kind.elite_aim_lead_seconds
 		_aim(state, technique, from, aim)
 		_attack_serial += 1
 		state["attack"] = _attack_serial
 		state["technique"] = technique
 		state["left"] = kind.elite_telegraph_seconds
+		state["count"] = (state["count"] as int) + 1
+		state["target"] = monster
 		attack_telegraphed.emit(state["attack"], id, technique, state["shape"], state["a"], state["b"], state["size"], kind.elite_telegraph_seconds)
-		return
+		if monster >= 0:
+			monster_targeted.emit(monster, state["attack"], true)
+		return true
+	return false
+
+
+# Il mostro che ha fatto più danno a questo élite, fra quelli che si possono
+# mirare (non a terra, non sotto terra). -1 se nessuno gliene ha fatto.
+func _strongest_attacker(state: Dictionary) -> int:
+	var best: int = -1
+	var best_damage: float = 0.0
+	var dealt_by: Dictionary = state["dealt_by"]
+	for monster: int in dealt_by:
+		if monster >= _monster_pos.size() or _knocked_out.has(monster) or _underground.has(monster) or ReserveSystem.is_out(_field, monster):
+			continue
+		var amount: float = dealt_by[monster]
+		if amount > best_damage:
+			best_damage = amount
+			best = monster
+	return best
 
 
 # Fin dove arriva una tecnica dall'élite: oltre, non la usa.
@@ -167,7 +295,7 @@ static func _reach(technique: TechniqueData) -> float:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE, TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			return technique.attack_range
-	# Senza mira: il cerchio attorno all'élite (Temporale: quello in cui cadono i fulmini).
+	# Senza mira: il cerchio attorno all'élite (Thunderhead: quello in cui cadono i fulmini).
 	return technique.radius
 
 
@@ -192,7 +320,7 @@ func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vecto
 			size = technique.angle_degrees
 		_:
 			# Cerchi: sul punto mirato (non oltre la gittata) o, senza mira,
-			# attorno all'élite. Il Temporale cade attorno al domatore.
+			# attorno all'élite. Thunderhead cade attorno al domatore.
 			var center: Vector2 = from + toward.limit_length(technique.attack_range)
 			if shape == TechniqueData.Shape.NO_AIM:
 				center = aim if technique.effect == TechniqueData.Effect.BOLT_RAIN else from
@@ -224,10 +352,21 @@ func _land(id: int, state: Dictionary) -> void:
 	var attack: int = state["attack"]
 	state["attack"] = -1
 	state["cooldown"] = kind.elite_attack_interval
+	_end_target(state, attack)
 	var color: Color = config.strike_element.color if config.strike_element != null else Color.WHITE
 	attack_landed.emit(attack, id, state["technique"], state["shape"], state["a"], state["b"], state["size"], color, hit)
+	var damage: float = kind.elite_attack_damage * (state["dealt"] as float)
 	if hit:
-		tamer_hit.emit(kind.elite_attack_damage)
+		tamer_hit.emit(damage)
+	# Vita dei mostri: anche i mostri dentro l'area prendono il colpo.
+	var technique: TechniqueData = state["technique"]
+	for m: int in _monster_pos.size():
+		if ReserveSystem.is_out(_field, m):
+			continue
+		if _underground.has(m):
+			continue
+		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]):
+			monster_struck.emit(m, damage, technique.type, technique.is_physical())
 
 
 func _cancel(id: int, state: Dictionary) -> void:
@@ -235,7 +374,16 @@ func _cancel(id: int, state: Dictionary) -> void:
 		return
 	var attack: int = state["attack"]
 	state["attack"] = -1
+	_end_target(state, attack)
 	attack_cancelled.emit(attack, id)
+
+
+# L'attacco è partito o si è perso: il mostro mirato non lo è più.
+func _end_target(state: Dictionary, attack: int) -> void:
+	var monster: int = state["target"]
+	state["target"] = -1
+	if monster >= 0:
+		monster_targeted.emit(monster, attack, false)
 
 
 ## Vero se il punto è dentro almeno una delle aree (stesse regole dei colpi

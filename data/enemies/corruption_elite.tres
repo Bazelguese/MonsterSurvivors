@@ -5,8 +5,8 @@
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="3"]
 [ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
-[ext_resource type="Resource" path="res://data/techniques/artigliata.tres" id="elite_tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/raggio_dal_sottosuolo.tres" id="elite_tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/moves/corruption/grave_burst.tres" id="elite_tech_2"]
 
 [resource]
 script = ExtResource("1")

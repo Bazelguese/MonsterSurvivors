@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 6
+act = 1
+display_name = "Assalto"
+color = Color(1, 0.52, 0.26, 1)
+hint = "Battine 200"
+reward = "La roccaforte resta mezza vuota"
+cost = "Rientrano stanchi: un quarto in meno"
+call_seconds = 20.0
+seconds = 75.0
+size = 0
+field = 130
+spread = 5.0
+stage_two = 0.3
+goal = 200

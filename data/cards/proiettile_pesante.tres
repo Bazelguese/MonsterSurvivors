@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/proiettile_vivo.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Proiettile pesante"
+description = "Proiettile vivo: chi viene travolto prende il 50% di danno in più"
+kind = 1
+reaction = ExtResource("2")
+property = &"fling_damage"
+multiplier = 1.5
+add = 0.0

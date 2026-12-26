@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+act = 1
+display_name = "La caccia"
+color = Color(1, 0.36, 0.3, 1)
+hint = "Batti il guardiano che ti insegue"
+reward = "La sua roccaforte resta senza guardiano"
+cost = "Torna a casa, e là saranno in due"
+call_seconds = 20.0
+seconds = 90.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 1

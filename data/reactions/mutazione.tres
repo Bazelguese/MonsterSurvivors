@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mutazione"
+description = "Muta finché non muore: diventa più grande e colpisce il domatore più forte; quando muore esplode, e chi gli sta attorno perde una parte della sua vita massima (gli élite meno)."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+mutation_burst_radius = 2.5
+mutation_burst_max_hp_share = 0.25
+mutation_burst_elite_max_hp_share = 0.05
+mutation_growth = 0.4
+mutation_dealt_bonus = 0.5

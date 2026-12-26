@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PactConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/pact_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/pact_offer_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/pact/patto_del_sangue.tres" id="3"]
+[ext_resource type="Resource" path="res://data/pact/patto_della_rinuncia.tres" id="4"]
+[ext_resource type="Resource" path="res://data/pact/patto_puro.tres" id="5"]
+[ext_resource type="Resource" path="res://data/pact/patto_della_mente.tres" id="6"]
+[ext_resource type="Resource" path="res://data/pact/patto_del_compagno.tres" id="7"]
+[ext_resource type="Resource" path="res://data/pact/patto_della_furia.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+radius = 1.8
+offer_count = 3
+offers = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])

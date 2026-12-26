@@ -41,6 +41,8 @@ La Corruzione può essere anche di un alleato. Attenzione: il rosa della Corruzi
 
 ## Stile visivo
 
+**Style bible (bozza del 2026-12-04, da approvare da Davide):** le regole comuni ai 24 disegni delle 8 linee, dove gli sprite di oggi le rompono, i 24 prompt nuovi per Midjourney e la prova di coerenza per il gate della fase 3 sono in `STYLE_BIBLE.md`.
+
 ### Mostri: riferimento Coromon
 
 Riferimento indicato da Davide: *Coromon* (TRAGsoft, 2022). Pixel art in stile Game Boy Advance rimodernata: colori vivaci, contorni forti, molte animazioni. I mostri da 64×64 previsti dal design sono la misura tipica dei mostri in battaglia dei giochi di quell'epoca, quindi lo stile si sposa con le regole che ci sono già.
@@ -64,7 +66,7 @@ Deciso da Davide il 2026-12-02: **le versioni corrotte le fa uno shader** sugli 
 - La versione corrotta è riconoscibile per forza come la stessa creatura (è la stessa immagine), così gli élite si leggono e il patto ha senso.
 - Lo shader rende la creatura viola e **ne copre le fattezze** (deciso da Davide il 2026-12-02): resta la sagoma, faccia, occhi e colori sono coperti dalla corruzione. *(Il 2026-12-02 restava anche un dettaglio del colore dell'elemento: tolto da Davide il 2026-12-03, vedi sotto.)* Le idee "per la versione corrotta" scritte linea per linea in `LINEE_EVOLUTIVE.md` restano spunti per gli effetti.
 - **Solo viola e occhi rossi** (deciso da Davide il 2026-12-03): sui nemici non resta nessun colore dell'elemento. La creatura è una sagoma viola, coperta da un velo uniforme che si muove piano dentro (una macchia più scura che scivola e vene lilla che pulsano, senza mai scoprire il mostro), con un bordo lilla che prende luce. L'elemento del nemico si riconosce dall'icona sopra di lui e dall'ondata. Scelta fra cinque prove (A, B, C, D, E): è la E.
-- **Gli occhi dei nemici sono SEMPRE rossi** (deciso da Davide il 2026-12-03): in tutti gli stadi, anche élite e boss; nessuna opzione li spegne o ne cambia il colore. Gli occhi di ogni sprite sono segnati a mano in `data/config/eyes.tres`.
+- **Gli occhi dei nemici sono SEMPRE rossi** (deciso da Davide il 2026-12-03): in tutti gli stadi, anche élite e boss; nessuna opzione li spegne o ne cambia il colore. Gli occhi di ogni sprite sono segnati a mano in `data/config/eyes.tres`. Unica eccezione (Davide, 2026-12-04): si spengono mentre un élite si purifica col patto e torna alleato.
 - **L'orda usa tutti e tre gli stadi** di ogni linea (deciso da Davide il 2026-12-02). *Precisato il 2026-12-03: l'orda normale usa gli stadi 1 e 2, e andando avanti nella run cresce la parte di stadio 2; lo stadio 3 resta per élite e boss.*
 - Gli sprite corrotti delle prime prove (furetto, medusa, talpa) sono usciti dal gioco il 2026-12-03, quando lo shader è entrato nell'orda; i file restano in `art/sprites/`.
 

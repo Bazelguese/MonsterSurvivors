@@ -54,6 +54,12 @@ var _last_shot: PackedFloat32Array = PackedFloat32Array([-INF, -INF, -INF])
 var _series_now: PackedInt32Array = PackedInt32Array([0, 0, 0])  # colpi dell'attacco a più colpi in corso
 var _series_sizes: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 var _min_gap: PackedFloat32Array = PackedFloat32Array([INF, INF, INF])  # fra due colpi della stessa raffica
+# Il colpo più in anticipo rispetto alla distanza attesa in quel momento (la
+# Velocità d'attacco e, per il colibrì, il battito: passo M13): quanto prima,
+# la distanza vista e quella attesa.
+var _gap_margin: PackedFloat32Array = PackedFloat32Array([INF, INF, INF])
+var _gap_seen: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+var _gap_expected: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 var _sizes: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])  # misura dell'area (raggio, larghezza...)
 var _lengths: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])  # lunghezza di getti e coni
 var _slow_ok: PackedByteArray = PackedByteArray([1, 1, 1])  # i colpi ad area rallentano come dicono i dati
@@ -183,6 +189,15 @@ func _count_shot(k: int) -> void:
 	if gap < BURST_SPLIT_SECONDS:
 		_series_now[k] += 1
 		_min_gap[k] = minf(_min_gap[k], gap)
+		# La distanza più corta possibile adesso: dentro una raffica il battito
+		# del colibrì sale (gli aghi a segno), quindi quella di adesso è la più
+		# corta fra i due colpi.
+		var beat: float = squad._heartbeat_speed(k, MonsterData.Stat.ATTACK_SPEED)
+		var expected: float = _monsters[k].base_hit_gap / (_multiplier(k, MonsterData.Stat.ATTACK_SPEED) * beat)
+		if gap - expected < _gap_margin[k]:
+			_gap_margin[k] = gap - expected
+			_gap_seen[k] = gap
+			_gap_expected[k] = expected
 	else:
 		if _series_now[k] > 0:
 			_series_sizes[k].append(_series_now[k])
@@ -259,10 +274,13 @@ func _report() -> void:
 					elif size > data.base_attack_hits:
 						too_many += 1
 				var gap: float = data.base_hit_gap / speed
-				print("  attacchi da %d colpi: %d su %d; distanza minima fra due colpi %.3f s (attesa %.3f)." % [data.base_attack_hits, full, _series_sizes[k].size(), _min_gap[k], gap])
+				print("  attacchi da %d colpi: %d su %d; distanza minima fra due colpi %.3f s (attesa %.3f senza battito); il colpo più in anticipo: %.3f s, atteso %.3f col battito di quel momento." % [data.base_attack_hits, full, _series_sizes[k].size(), _min_gap[k], gap, _gap_seen[k], _gap_expected[k]])
 				if full == 0 or too_many > 0:
 					problems.append("%s non fa attacchi da %d colpi (%s)." % [who, data.base_attack_hits, str(_series_sizes[k])])
-				if _min_gap[k] < gap - TOLERANCE:
+				if _gap_margin[k] < -TOLERANCE:
+					problems.append("%s: colpi troppo vicini (%.3f s invece di %.3f)." % [who, _gap_seen[k], _gap_expected[k]])
+				# Senza battito (tutti tranne il colibrì) la distanza è sempre quella.
+				if data.heartbeat_max <= 0.0 and _min_gap[k] < gap - TOLERANCE:
 					problems.append("%s: colpi troppo vicini (%.3f s invece di %.3f)." % [who, _min_gap[k], gap])
 				if data.base_attack_kind == MonsterData.BaseAttack.CLAWS and not is_equal_approx(_sizes[k], data.base_attack_radius * area):
 					problems.append("%s: graffio di raggio %.2f invece di %.2f." % [who, _sizes[k], data.base_attack_radius * area])

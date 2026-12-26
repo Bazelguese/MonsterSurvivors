@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/bosses/creatures/lombrico.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/frustata.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/scosse.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/crollo.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/morso_pietra.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/fulmine_fossile.tres" id="s"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="m"]
+[ext_resource type="Resource" path="res://data/bosses/rules/lombrico.tres" id="r"]
+[ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
+
+[sub_resource type="Resource" id="lair"]
+script = ExtResource("l")
+way = 0
+part = "la testa"
+blow = "Sbuca da sotto"
+touch = Vector2(0.35, 0.66)
+lean = 75.0
+hover = 0.0
+
+[resource]
+script = ExtResource("1")
+display_name = "Lombrico corrotto"
+monster = ExtResource("2")
+stage = 3
+types = Array[ExtResource("3")]([ExtResource("t0"), ExtResource("t1")])
+max_hp = 2000.0
+stagger_hits = 5
+stagger_growth = 1
+sprite_size = 6.4
+attacks = Array[ExtResource("4")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
+line_move = ExtResource("m")
+lair = SubResource("lair")
+special = ExtResource("s")
+rule = ExtResource("r")

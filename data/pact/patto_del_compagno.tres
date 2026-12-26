@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PactOfferData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/pact_offer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Patto del compagno"
+cost_text = "Un altro mostro della squadra perde 2 livelli."
+effect = 4
+amount = 2.0

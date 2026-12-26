@@ -23,6 +23,8 @@ signal focus_granted(amount: float)
 signal class_status_changed(text: String)
 
 @export var config: AllOutConfig
+## Colpi legati: il tetto della carica dalle cadute lungo i fili.
+@export var links_config: LinksConfig
 
 var charge: float = 0.0
 var _sim_speed: float = 1.0
@@ -39,16 +41,24 @@ var _class: ClassData
 # Di chi è ogni tecnica, e gli elementi dei mostri della squadra.
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_types: Array[TypeData] = []
-var _monster_count: int = 0
+var _owners: Array[MonsterData] = []
+var _base_damages: PackedFloat32Array = PackedFloat32Array()
+
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
 # Quanto vale la carica presa dopo l'ultima tecnica lanciata (Inchino: 2).
 var _active_multiplier: float = 1.0
-# Specialista: elemento e lunghezza della serie in corso.
-var _series_type: TypeData
-var _series_step: int = 0
 # Stratega: chi ha lanciato l'ultima tecnica, e quando ha lanciato ognuno.
 var _last_owner: int = -1
 var _last_launch: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
+# Colpi legati: quante tecniche sono in coda, e quanta carica hanno già dato in
+# questa raffica le cadute lungo i fili.
+var _queue_size: int = 0
+var _linked_charge: float = 0.0
+# Luna rossa: per quanto si moltiplica la carica.
+var _gain_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -75,27 +85,58 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
 ## c'è in squadra, per gli elementi.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
-	var seen: Array[MonsterData] = []
-	_squad_types.clear()
+	_owners = owners
 	_owner_slots = owner_slots
-	for data: MonsterData in owners:
-		if seen.has(data):
+	_refresh_squad()
+
+
+## Da collegare al segnale field_changed della riserva: contano solo i mostri
+## in campo.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	_refresh_squad()
+	_sum_base_damage()
+
+
+func _refresh_squad() -> void:
+	var team: PackedInt32Array = PackedInt32Array()
+	var highest: int = 0
+	_squad_types.clear()
+	for k: int in _owners.size():
+		var monster: int = _owner_slots[k]
+		highest = maxi(highest, monster + 1)
+		if team.has(monster) or ReserveSystem.is_out(_field, monster):
 			continue
-		seen.append(data)
-		for element: TypeData in data.elements():
+		team.append(monster)
+		for element: TypeData in _owners[k].elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
-	_monster_count = seen.size()
-	_last_launch.resize(_monster_count)
+	_last_launch.resize(highest)
 	_last_launch.fill(-INF)
+
+
+## Da collegare al segnale charge_granted dei cimeli (mappa delle zone).
+func on_charge_granted(amount: float) -> void:
+	_add_charge(amount)
+
+
+## Da collegare al segnale xp_scaled degli eventi (mappa delle zone).
+func on_charge_scaled(factor: float) -> void:
+	_gain_scale = factor
 
 
 ## Da collegare al segnale base_damages_changed della squadra: il danno
 ## dell'attacco base di ogni mostro, già con la Potenza.
 func on_base_damages_changed(damages: PackedFloat32Array) -> void:
+	_base_damages = damages
+	_sum_base_damage()
+
+
+func _sum_base_damage() -> void:
 	_squad_base_damage = 0.0
-	for damage: float in damages:
-		_squad_base_damage += damage
+	for monster: int in _base_damages.size():
+		if not ReserveSystem.is_out(_field, monster):
+			_squad_base_damage += _base_damages[monster]
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.
@@ -111,6 +152,16 @@ func on_enemies_knocked_down(count: int) -> void:
 		_add_charge(_class.charge_per_knockdown * count * _active_multiplier)
 
 
+## Da collegare al segnale linked_knocked_down dell'orda: chi cade lungo i fili
+## carica come gli altri, ma con un massimo per raffica.
+func on_linked_knocked_down(count: int) -> void:
+	if links_config == null or _class == null or _class.kind != ClassData.Kind.HUNTER or _gather_left > 0.0:
+		return
+	var gain: float = minf(_class.charge_per_knockdown * count * _active_multiplier, links_config.linked_charge_max - _linked_charge)
+	_linked_charge += gain
+	_add_charge(gain)
+
+
 ## Da collegare al segnale elite_knocked_down dell'orda: per il Cacciatore un
 ## élite a terra carica più di un nemico comune.
 func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
@@ -120,21 +171,14 @@ func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
 
 ## Da collegare al segnale technique_launched della squadra: una tecnica
 ## carica secondo la regola della classe.
-func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	var gain: float = 0.0
 	if _class == null:
 		gain = config.charge_per_technique
 	else:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
-				# Stesso elemento della precedente: la serie sale. Altrimenti riparte.
-				if technique.type == _series_type:
-					_series_step = mini(_series_step + 1, _class.series_charge.size())
-				else:
-					_series_type = technique.type
-					_series_step = 1
-				if _series_step > 0:
-					gain = _class.series_charge[_series_step - 1]
+				gain = config.charge_per_technique
 			ClassData.Kind.STRATEGIST:
 				var who: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
 				if who != _last_owner:
@@ -142,21 +186,31 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 				_last_owner = who
 				if who >= 0 and who < _last_launch.size():
 					_last_launch[who] = _clock
-					# Hanno lanciato tutti, e da poco? Premio, e il conto riparte.
-					var oldest: float = _clock
-					for moment: float in _last_launch:
-						oldest = minf(oldest, moment)
-					if _clock - oldest <= _class.all_monsters_window_seconds:
-						gain += _class.all_monsters_bonus_charge
+					# Hanno lanciato abbastanza mostri diversi, e da poco? Premio, e il conto riparte.
+					var recent: int = 0
+					for monster: int in _last_launch.size():
+						if not ReserveSystem.is_out(_field, monster) and _clock - _last_launch[monster] <= _class.different_monsters_window_seconds:
+							recent += 1
+					if recent >= _class.different_monsters_count:
+						gain += _class.different_monsters_charge
 						_last_launch.fill(-INF)
 			ClassData.Kind.HUNTER:
 				pass  # carica solo con i knockdown
 	gain *= _next_multiplier
 	_active_multiplier = _next_multiplier
-	# L'Inchino prepara il raddoppio per la tecnica dopo; ogni altra lo consuma.
-	_next_multiplier = technique.allout_charge_multiplier if technique.effect == TechniqueData.Effect.ALLOUT_BOOST else 1.0
+	# L'Inchino (che preparava il raddoppio per la tecnica dopo) non c'è più
+	# dal passo M21: ogni tecnica consuma il raddoppio, se c'era.
+	_next_multiplier = 1.0
 	_add_charge(gain)
-	_emit_class_status()
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: il costo "la
+## carica dell'All-Out torna a zero" (ALL_OUT_RESET).
+func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _slot: int) -> void:
+	if offer == null or offer.effect != PactOfferData.Effect.ALL_OUT_RESET:
+		return
+	charge = 0.0
+	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -165,9 +219,16 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: a Focus aperto
-## l'All-Out non si lancia.
+## l'All-Out non si lancia. Chiuso con una coda comincia una raffica nuova.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
+	if not active and _queue_size > 0:
+		_linked_charge = 0.0
+
+
+## Da collegare al segnale technique_queue_changed della squadra.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue_size = slots.size()
 
 
 ## Da collegare al segnale run_ended del sistema Run.
@@ -179,7 +240,7 @@ func _add_charge(amount: float) -> void:
 	if _gather_left > 0.0:
 		return  # durante l'All-Out la carica non sale
 	var was_full: bool = charge >= config.charge_max
-	charge = minf(charge + amount, config.charge_max)
+	charge = minf(charge + amount * _gain_scale, config.charge_max)
 	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 	if not was_full and charge >= config.charge_max:
 		focus_granted.emit(config.focus_on_ready)
@@ -203,10 +264,7 @@ func _hit() -> void:
 	if _class != null:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
-				# Prende l'elemento della serie e manda a terra chi gli è debole.
-				if _series_type != null:
-					attack.attack_type = _series_type
-					attack.can_knock_down = true
+				pass  # quello normale
 			ClassData.Kind.STRATEGIST:
 				attack.weakness_pool = _squad_types
 			ClassData.Kind.HUNTER:
@@ -218,12 +276,6 @@ func _hit() -> void:
 	all_out_hit.emit()
 
 
-# Una riga per l'HUD: classe e, per lo Specialista, a che punto è la serie.
+# La classe, per l'HUD.
 func _emit_class_status() -> void:
-	if _class == null:
-		class_status_changed.emit("")
-		return
-	var text: String = _class.display_name
-	if _class.kind == ClassData.Kind.SPECIALIST and _series_type != null:
-		text += "  ·  serie di %s: %d" % [_series_type.display_name, _series_step]
-	class_status_changed.emit(text)
+	class_status_changed.emit(_class.display_name if _class != null else "")

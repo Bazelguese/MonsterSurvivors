@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RelicData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/moor/relics/staff.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 10
+family = 3
+display_name = "Bastone del pastore"
+color = Color(0.8, 0.68, 0.42, 1)
+picture = ExtResource("2")
+sentence = "Quando stai fermo, i mostri attaccano il 40% più in fretta."
+duel_sentence = "Dopo un intervento, la prima mossa del giro seguente fa il 40% di danno in più."
+amount = 0.4
+duel_amount = 0.4
+count = 0
+radius = 0.0
+seconds = 0.25

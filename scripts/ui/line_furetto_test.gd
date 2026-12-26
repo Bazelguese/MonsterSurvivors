@@ -2,10 +2,16 @@ extends CanvasLayer
 ## Scena di prova del passo 26a: gli stadi 2 e 3 della linea del furetto
 ## (Scintillo → Mascardo → Fioretto). Squadra: furetto, medusa, talpa.
 ## Porta il furetto allo stadio 2 e poi al 3 come fa l'evoluzione (il segnale
-## della scelta della passiva arriva alla Squadra: on_stage_change_requested),
-## lancia le due tecniche nuove (Frustata di coda, Balzo fiammante) e prova le
-## 4 passive nuove (Impeto ardente, Fiamma purificatrice, Momento eroico,
-## Punizione), misurando senza e con. Ogni controllo nel pannello Output:
+## della scelta della passiva arriva alla Squadra: on_stage_change_requested).
+## Dal passo M4 (quattro posti) allo stadio 2 non arriva niente e allo stadio 3
+## arriva la firma Flèche; Tail Sweep il furetto la impara (lista a livello),
+## quindi la prova gliela dà a inizio run (set_start_moves, con Blaze Trail).
+## Lancia Tail Sweep e Flèche e prova le
+## 4 passive nuove (Brace viva, Fiamma purificatrice, Momento eroico,
+## Punizione), misurando senza e con. Dal passo M12 il furetto ha l'ardore:
+## i danni attesi delle sue tecniche tengono conto di quanto valeva l'ardore
+## al lancio (technique_ardor_used della squadra); l'ardore lo prova da vicino
+## test_furetto_ardore. Brace viva ha preso il posto di Impeto ardente. Ogni controllo nel pannello Output:
 ## "[ok]" oppure "[NO]". Alla fine: "Furetto stadi 2-3: tutto come previsto"
 ## oppure l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
 ##
@@ -34,6 +40,11 @@ const PROBE_BURN_SECONDS: float = 0.5
 const PROBE_TARGETS: int = 5
 const PROBE_MIN_DISTANCE: float = 5.0
 const PROBE_SPACING: float = 3.0
+## Le mosse che la prova usa (i file).
+const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
+const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
+const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
+const FLECHE: TechniqueData = preload("res://data/moves/signatures/fleche.tres")
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -74,6 +85,7 @@ var _thrusts: Array = []  # stoccate del furetto: [tempo, lunghezza, danno]
 var _burn_ends: Array = []  # [tempo, posizione, vita massima, morto, autore]
 var _blasts: Array = []  # [tempo, posizione, misura, danno, autore]
 var _hits: Array = []  # numeri del danno: [tempo, quanto]
+var _ardor_used: Dictionary = {}  # slot -> [danno x, area x] dell'ultimo lancio
 
 
 func _ready() -> void:
@@ -100,6 +112,8 @@ func _ready() -> void:
 	squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
 	squad.passives_changed.connect(func(passives: Array[PassiveData]) -> void: _passives = passives.duplicate())
 	squad.technique_launched.connect(_on_technique_launched)
+	squad.technique_ardor_used.connect(func(slot: int, damage_multiplier: float, area_multiplier: float) -> void:
+		_ardor_used[slot] = [damage_multiplier, area_multiplier])
 	squad.base_area_attack_fired.connect(_on_base_area_attack_fired)
 	combat.area_damage_requested.connect(_on_area_damage_requested)
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
@@ -107,6 +121,8 @@ func _ready() -> void:
 	horde.enemies_hit.connect(_on_enemies_hit)
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio del furetto: Blaze Trail e Tail Sweep (vedi sopra).
+	squad.set_start_moves(FERRET, [BLAZE_TRAIL, TAIL_SWEEP] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2)
 	_spawn_left = spawn_every
@@ -136,20 +152,23 @@ func _run() -> void:
 	var stage_3: StageData = _data.stages[2]
 
 	_current = "stadio 2"
+	var start: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, TAIL_SWEEP]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	print("Stadio 2: %s" % stage_2.display_name)
 	await _evolve(1, stage_2.passives[0])
-	var tail: int = _slot_of(FERRET, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, tail != -1 and _slot_of(FERRET, 3) == -1 and _techniques[tail].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[tail].display_name if tail != -1 else "nessuna"))
+	var tail: int = _slot_of_move(FERRET, TAIL_SWEEP)
+	_check("stadio 2", "nessuna mossa nuova (Tail Sweep non arriva più con lo stadio): %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > FERRET and _names[FERRET] == stage_2.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_tail_whip(tail)
-	await _test_fiery_momentum(stage_2.passives[0])
+	await _test_live_ember(stage_2.passives[0])
 	await _test_eternal_burn(stage_2.passives[1])
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
 	await _evolve(2, stage_3.passives[0])
-	var leap: int = _slot_of(FERRET, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, leap != -1 and _techniques[leap].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[leap].display_name if leap != -1 else "nessuna"))
+	var leap: int = _slot_of_move(FERRET, FLECHE)
+	var full: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, TAIL_SWEEP, FLECHE]
+	_check("stadio 3", "arriva la firma Flèche nel quarto posto: %s" % _names_of(full), _has_moves(FERRET, full) and _data.stage_signature_moves(2) == ([FLECHE] as Array[TechniqueData]), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > FERRET and _names[FERRET] == stage_3.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_leap(leap)
 	await _test_heroic_moment(stage_3.passives[0])
@@ -183,7 +202,7 @@ func _evolve(stage: int, passive: PassiveData) -> void:
 func _show_pose() -> void:
 	squad.on_stage_change_requested(FERRET, 1, _data.stages[1].passives[0])
 	squad.on_stage_change_requested(FERRET, 2, _data.stages[2].passives[0])
-	var slot: int = _slot_of(FERRET, 2 if _pose == 1 else 3)
+	var slot: int = _slot_of_move(FERRET, TAIL_SWEEP if _pose == 1 else FLECHE)
 	_current = "posa: %s" % _techniques[slot].display_name
 	await _wait(3.0)
 	while true:
@@ -220,6 +239,11 @@ func _test_tail_whip(slot: int) -> void:
 	freeze.leaves_mark = false
 	freeze.stun_seconds = FREEZE_SECONDS
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _positions[FERRET], _positions[FERRET], FREEZE_RADIUS, freeze)
+	# L'ardore (passo M12) a zero: con l'ardore alto la Frustata e la sua
+	# bruciatura uccidono i bersagli di prova (30 HP) prima che la bruciatura
+	# scada, e il controllo delle bruciature finite non avrebbe niente da
+	# contare. Quanto l'ardore alza il danno lo prova test_furetto_ardore.
+	squad._set_ardor(FERRET, 0.0)
 	_cast(slot)
 	await _wait(0.05)
 	var launch: Array = _launches.get(slot, [])
@@ -229,16 +253,21 @@ func _test_tail_whip(slot: int) -> void:
 	if hit.is_empty():
 		return
 	var attack: AttackInfo = hit[0]
+	var ardor: Array = _ardor_used.get(slot, [1.0, 1.0])
 	_check("Frustata di coda", "cerchio attorno al furetto, raggio %.2f (base %.2f per l'Area)" % [technique.radius, source.radius], hit[2] == TechniqueData.Shape.CIRCLE and (hit[3] as Vector2).distance_to(origin) < 0.01 and _near(hit[1], technique.radius), "forma %d, centro a %.2f, raggio %.2f" % [hit[2], (hit[3] as Vector2).distance_to(origin), hit[1]])
-	_check("Frustata di coda", "danno %.2f, Fuoco" % technique.damage, _near(attack.damage, technique.damage) and attack.attack_type == source.type, "danno %.2f" % attack.damage)
+	_check("Frustata di coda", "l'ardore la potenzia: danno x%.2f, area uguale" % ardor[0], _ardor_used.has(slot) and ardor[0] >= 1.0 and is_equal_approx(ardor[1], 1.0), "danno x%.2f, area x%.2f" % [ardor[0], ardor[1]])
+	_check("Frustata di coda", "danno %.2f (x%.2f dall'ardore), Fuoco" % [technique.damage * ardor[0], ardor[0]], _near(attack.damage, technique.damage * ardor[0]) and attack.attack_type == source.type, "danno %.2f" % attack.damage)
 	_check("Frustata di coda", "respinge di %.1f" % technique.knockback_distance, _near(attack.knockback, technique.knockback_distance) and attack.knockback > 0.0, "spinta %.2f" % attack.knockback)
-	_check("Frustata di coda", "brucia: %.2f al secondo per %.1f s" % [technique.burn_damage_per_second, technique.burn_seconds], attack.burn_seconds > 0.0 and _near(attack.burn_seconds, source.burn_seconds) and _near(attack.burn_damage_per_second, technique.burn_damage_per_second), "%.2f per %.2f s" % [attack.burn_damage_per_second, attack.burn_seconds])
+	# Dal passo M19 la mossa del corpo lascia lo stato dell'elemento della coda
+	# (il Fuoco, per il furetto) coi numeri del Fuoco: il file non ne ha di suoi.
+	var burn_for: float = source.burn_seconds if source.burn_seconds > 0.0 else technique.type.state_seconds
+	_check("Frustata di coda", "brucia (lo stato della coda di Fuoco): %.2f al secondo per %.1f s" % [technique.burn_damage_per_second * ardor[0], burn_for], attack.burn_seconds > 0.0 and _near(attack.burn_seconds, burn_for) and _near(attack.burn_damage_per_second, technique.burn_damage_per_second * ardor[0]) and technique.burn_damage_per_second > 0.0, "%.2f per %.2f s" % [attack.burn_damage_per_second, attack.burn_seconds])
 	await _wait(0.4)
 	var after: int = _count_near(origin, technique.radius)
 	_check("Frustata di coda", "fa spazio: meno della metà dei nemici restano nel cerchio", before >= 4 and after * 2 <= before, "prima %d, dopo 0,4 s %d" % [before, after])
-	await _wait(technique.burn_seconds + 0.5)
+	await _wait(burn_for + 0.5)
 	var ended: int = _burn_ends_by(FERRET, start, false).size()
-	_check("Frustata di coda", "le bruciature messe sui nemici finiscono dopo %.1f s" % technique.burn_seconds, ended >= 1, "%d bruciature del furetto finite" % ended)
+	_check("Frustata di coda", "le bruciature messe sui nemici finiscono dopo %.1f s" % burn_for, ended >= 1, "%d bruciature del furetto finite" % ended)
 
 
 # Balzo fiammante: si mira un cerchio, il furetto ci salta sopra ad arco e,
@@ -273,13 +302,18 @@ func _test_leap(slot: int) -> void:
 	var target: Vector2 = launch[2]
 	var flight: float = origin.distance_to(target) / technique.dash_speed
 	var attack: AttackInfo = hit[0]
+	# Flèche consuma l'ardore: danno e area crescono con quanto era acceso.
+	var ardor: Array = _ardor_used.get(slot, [1.0, 1.0])
+	var radius: float = technique.radius * ardor[1]
+	var damage: float = technique.damage * ardor[0]
+	_check("Balzo fiammante", "consuma l'ardore: danno x%.2f e area x%.2f" % [ardor[0], ardor[1]], _ardor_used.has(slot) and ardor[0] >= 1.0 and ardor[1] >= 1.0, "ardore adesso %.2f" % squad.ardor_of(FERRET))
 	var took: float = hit[4] - launch[0]
 	_check("Balzo fiammante", "il colpo arriva all'atterraggio, dopo %.2f s di volo (%.1f unità a %.1f al secondo)" % [flight, origin.distance_to(target), technique.dash_speed], absf(took - flight) <= LEAP_TIME_TOLERANCE, "dopo %.3f s" % took)
 	_check("Balzo fiammante", "salto fino al punto mirato, entro la gittata %.2f" % technique.attack_range, origin.distance_to(target) <= technique.attack_range + 0.01 and (hit[3] as Vector2).distance_to(target) < 0.01, "gittata usata %.2f, centro del colpo a %.2f dal punto" % [origin.distance_to(target), (hit[3] as Vector2).distance_to(target)])
 	_check("Balzo fiammante", "quando arriva il colpo, il furetto è sul punto", landed_at.distance_to(target) < 0.3, "a %.2f dal punto" % landed_at.distance_to(target))
 	_check("Balzo fiammante", "sale ad arco fino a circa %.1f" % source.leap_height, top > source.leap_height * 0.8 and top <= source.leap_height + 0.01, "più in alto: %.2f" % top)
-	_check("Balzo fiammante", "cerchio di raggio %.2f, danno %.2f, Fuoco" % [technique.radius, technique.damage], hit[2] == TechniqueData.Shape.CIRCLE and _near(hit[1], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type, "raggio %.2f, danno %.2f" % [hit[1], attack.damage])
-	_check("Balzo fiammante", "brucia: %.2f al secondo per %.1f s" % [technique.burn_damage_per_second, technique.burn_seconds], _near(attack.burn_seconds, source.burn_seconds) and _near(attack.burn_damage_per_second, technique.burn_damage_per_second), "%.2f per %.2f s" % [attack.burn_damage_per_second, attack.burn_seconds])
+	_check("Balzo fiammante", "cerchio di raggio %.2f, danno %.2f (base %.2f e %.2f), Fuoco" % [radius, damage, technique.radius, technique.damage], hit[2] == TechniqueData.Shape.CIRCLE and _near(hit[1], radius) and _near(attack.damage, damage) and attack.attack_type == source.type, "raggio %.2f, danno %.2f" % [hit[1], attack.damage])
+	_check("Balzo fiammante", "brucia: %.2f al secondo per %.1f s" % [technique.burn_damage_per_second * ardor[0], technique.burn_seconds], _near(attack.burn_seconds, source.burn_seconds) and _near(attack.burn_damage_per_second, technique.burn_damage_per_second * ardor[0]), "%.2f per %.2f s" % [attack.burn_damage_per_second, attack.burn_seconds])
 	await _wait(technique.duration + 0.6)
 	var spans: Array = _tick_spans(source, start, TechniqueData.Shape.CIRCLE)
 	var ok: bool = spans.size() == 1 and absf(spans[0][0] - flight - technique.duration) <= TIME_TOLERANCE and (spans[0][1] as Vector2).distance_to(target) < 0.01
@@ -288,56 +322,27 @@ func _test_leap(slot: int) -> void:
 
 # --- Le passive dello stadio 2 ------------------------------------------------
 
-# Impeto ardente: dopo una sua tecnica che scatta, o che colpisce col Fuoco, la
-# prossima stoccata ha più danno e più portata; quella dopo torna normale.
-func _test_fiery_momentum(p: PassiveData) -> void:
+# Brace viva (al posto di Impeto ardente): scelta la passiva l'ardore sale
+# almeno a metà e non scende più sotto; tolta, si spegne del tutto. Quanto si
+# spegne da fermo lo prova test_furetto_ardore, coi nemici messi a mano.
+func _test_live_ember(p: PassiveData) -> void:
 	_current = p.display_name
-	var whip: int = _slot_of(FERRET, 2)
-	var dash: int = _slot_of(FERRET, 0)
+	var half: float = _data.ardor_max * p.floor_fraction
+	squad.set_passive(FERRET, null)
+	squad._set_ardor(FERRET, 0.0)
+	_check(p.display_name, "senza la passiva l'ardore può andare a zero", is_zero_approx(squad.ardor_of(FERRET)), "ardore %.2f" % squad.ardor_of(FERRET))
 	squad.set_passive(FERRET, p)
-	# Le stoccate normali, prima di ogni tecnica.
-	var from: int = _thrusts.size()
-	await _wait(2.5)
-	var plain: Array = _thrusts.slice(from)
-	if plain.is_empty():
-		_check(p.display_name, "stoccate normali", false, "nessuna stoccata in 2,5 s")
-		return
-	var length: float = plain[0][1]
-	var damage: float = plain[0][2]
-	var same: bool = true
-	for thrust: Array in plain:
-		same = same and _near(thrust[1], length) and _near(thrust[2], damage)
-	_check(p.display_name, "senza tecniche le stoccate sono tutte uguali (lunghe %.2f, danno %.2f)" % [length, damage], same and plain.size() >= 2, "%d stoccate" % plain.size())
-	for with: bool in [true, false]:
-		squad.set_passive(FERRET, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		var cases: Array = [whip, dash] if with else [whip]
-		for slot: int in cases:
-			await _wait_ready([slot])
-			# Che sia già partita la stoccata potenziata di una tecnica di prima.
-			await _wait(1.0)
-			var mark: int = _thrusts.size()
-			_cast(slot)
-			var waited: float = 0.0
-			while waited < 6.0 and _thrusts_after(mark, slot).size() < 2:
-				await _wait(0.1)
-				waited += 0.1
-			var after: Array = _thrusts_after(mark, slot)
-			var what: String = "%s (%s), %s" % [_techniques[slot].display_name, "scatto" if slot == dash else "colpo diretto di Fuoco", tag]
-			if after.size() < 2:
-				_check(p.display_name, what, false, "solo %d stoccate dopo il lancio" % after.size())
-				continue
-			var scale: float = 1.0 + p.bonus if with else 1.0
-			var reach: float = 1.0 + p.reach_bonus if with else 1.0
-			_check(p.display_name, "%s: la prima stoccata dopo è lunga %.2f e fa %.2f" % [what, length * reach, damage * scale], _near(after[0][1], length * reach) and _near(after[0][2], damage * scale), "lunga %.2f, danno %.2f" % [after[0][1], after[0][2]])
-			_check(p.display_name, "%s: la seconda torna normale" % what, _near(after[1][1], length) and _near(after[1][2], damage), "lunga %.2f, danno %.2f" % [after[1][1], after[1][2]])
+	_check(p.display_name, "scelta la passiva sale subito a metà (%.1f su %.0f)" % [half, _data.ardor_max], squad.ardor_of(FERRET) >= half - 0.001 and half > 0.0, "ardore %.2f" % squad.ardor_of(FERRET))
+	squad._set_ardor(FERRET, 0.0)
+	_check(p.display_name, "con la passiva non scende sotto metà", is_equal_approx(squad.ardor_of(FERRET), half), "ardore %.2f" % squad.ardor_of(FERRET))
+	squad.set_passive(FERRET, null)
 
 
 # Fiamma purificatrice: la bruciatura del furetto non scade più; senza la
 # passiva scade dopo i suoi secondi.
 func _test_eternal_burn(p: PassiveData) -> void:
 	_current = p.display_name
-	var slot: int = _slot_of(FERRET, 0)
+	var slot: int = _slot_of_move(FERRET, BLAZE_TRAIL)
 	var technique: TechniqueData = _techniques[slot]
 	for with: bool in [false, true]:
 		squad.set_passive(FERRET, p if with else null)
@@ -378,7 +383,7 @@ func _test_eternal_burn(p: PassiveData) -> void:
 # l'area più grande; prima della raffica, o senza la passiva, no.
 func _test_heroic_moment(p: PassiveData) -> void:
 	_current = p.display_name
-	var own: int = _slot_of(FERRET, 2)  # Frustata di coda: area attorno a lui
+	var own: int = _slot_of_move(FERRET, TAIL_SWEEP)  # area attorno a lui
 	var medusa: int = _slot_of(1, 0)
 	var mole: int = _slot_of(2, 0)
 	var technique: TechniqueData = _techniques[own]
@@ -391,8 +396,9 @@ func _test_heroic_moment(p: PassiveData) -> void:
 		var hits: Dictionary = await _focus_round(order)
 		var what: String = "%s, %s della raffica" % ["con la passiva" if with else "senza", "terza" if third else "prima"]
 		var bonus: bool = with and third
-		var damage: float = technique.damage * (1.0 + p.bonus if bonus else 1.0)
-		var radius: float = technique.radius * (1.0 + p.area_bonus if bonus else 1.0)
+		var ardor: Array = _ardor_used.get(own, [1.0, 1.0])
+		var damage: float = technique.damage * ardor[0] * (1.0 + p.bonus if bonus else 1.0)
+		var radius: float = technique.radius * ardor[1] * (1.0 + p.area_bonus if bonus else 1.0)
 		var hit: Array = hits.get(own, [])
 		var ok: bool = not hit.is_empty() and _near((hit[0] as AttackInfo).damage, damage) and _near(hit[1], radius)
 		_check(p.display_name, "%s: %s fa %.2f con raggio %.2f" % [what, technique.display_name, damage, radius], ok, "lanciata: %s" % ("no" if hit.is_empty() else "%.2f, raggio %.2f" % [(hit[0] as AttackInfo).damage, hit[1]]))
@@ -406,7 +412,7 @@ func _test_heroic_moment(p: PassiveData) -> void:
 # vita massima. Le bruciature degli altri, o senza la passiva, niente.
 func _test_punishment(p: PassiveData) -> void:
 	_current = p.display_name
-	var line: int = _slot_of(FERRET, 0)
+	var line: int = _slot_of_move(FERRET, BLAZE_TRAIL)
 	var technique: TechniqueData = _techniques[line]
 	squad.set_passive(FERRET, p)
 	# Una bruciatura senza autore attorno al domatore, che non è del furetto:
@@ -506,8 +512,10 @@ func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector
 
 func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	if attack.technique == null:
-		# Punizione: il colpo del mostro, senza tecnica e senza elemento.
-		if attack.source >= 0 and attack.attack_type == null and shape == TechniqueData.Shape.CIRCLE:
+		# Punizione: il colpo del mostro, senza tecnica, elemento né segno, con
+		# danno (le aree delle reazioni, dal passo M32, o non fanno danno o
+		# contano come colpo vero: leaves_mark).
+		if attack.source >= 0 and attack.attack_type == null and not attack.leaves_mark and attack.damage > 0.0 and shape == TechniqueData.Shape.CIRCLE:
 			_blasts.append([_time, a, size, attack.damage, attack.source])
 		return
 	if attack.can_react:
@@ -692,3 +700,38 @@ func _slot_of(m: int, index: int) -> int:
 				return slot
 			seen += 1
 	return -1
+
+
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
+	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

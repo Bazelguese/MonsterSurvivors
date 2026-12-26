@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+display_name = "Branco in fuga"
+color = Color(1, 0.86, 0.5, 1)
+hint = "Ferma chi lo insegue"
+reward = "Il branco combatte con te finché cade"
+call = "Un branco è circondato"
+copies = 3
+guards = 60
+field = 45
+spread = 3.6
+notice = 17.0

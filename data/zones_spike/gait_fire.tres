@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ZonesGaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+element = ExtResource("2")
+display_name = "Scia di fiamme"
+hint = "a slancio pieno lascia fuoco dietro di sé"
+factor = 1.0
+damage = 5.0
+reach = 1.3
+every = 0.5
+seconds = 2.5

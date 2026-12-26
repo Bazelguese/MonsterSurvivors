@@ -13,6 +13,12 @@ extends CanvasLayer
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Lemure stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la prova gli dà a inizio run Quick Charge e
+## Thunderhead (set_start_moves). Dal passo M11 ci sono le sue firme: parte
+## con Blow a Fuse, allo stadio 2 non arriva niente, allo stadio 3 arriva
+## Stormcatcher; Occhio della tempesta è legata alla batteria piena (non più
+## a Thunderhead). Le firme e la batteria si provano a fondo in
+## test_lemure_battery.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), che i colpi non uccidono;
@@ -37,6 +43,13 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## I mostri della squadra.
 const LEMURE: int = 0
+## Le mosse che la prova usa (i file).
+const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
+const THUNDERHEAD: TechniqueData = preload("res://data/moves/lightning/thunderhead.tres")
+const BLOW_A_FUSE: TechniqueData = preload("res://data/moves/signatures/blow_a_fuse.tres")
+const STORMCATCHER: TechniqueData = preload("res://data/moves/signatures/stormcatcher.tres")
+const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
+const FAULT_LINE: TechniqueData = preload("res://data/moves/signatures/fault_line.tres")
 const FURETTO: int = 1
 const TALPA: int = 2
 ## Il raggio dei nemici di prova (nei dati della scena).
@@ -49,6 +62,9 @@ const STORM_MIN_IN_AREA: int = 12
 const FUR_MIN_NEAR: int = 6
 ## Un punto "è lì" se dista meno di tanto (unità).
 const SAME_POINT: float = 0.1
+## Thunderhead cade attorno al lemure: il combattimento sa dov'è dal segnale
+## della squadra, che può essere di un frame prima (mentre salta) (unità).
+const LEMURE_SAME_SPOT: float = 0.6
 ## Gli HP del domatore durante le prove.
 const TAMER_HP: int = 100000
 ## Un colpo che uccide di sicuro (nessun autore).
@@ -97,7 +113,7 @@ var _area_hits: Array = []  # dal combattimento: [tempo, forma, a, misura, colpo
 var _base_areas: Array = []  # dalla squadra: [tempo, forma, a, misura, colpo, frame, dov'era il lemure]
 var _shots: Array = []  # colpi che volano del lemure: [tempo, frame]
 var _boost_events: Array = []  # [tempo, frame, mostro, statistica, moltiplicatore]
-var _bolts: Array = []  # [tempo, frame, punto, su un nemico, centro, raggio, domatore]
+var _bolts: Array = []  # [tempo, frame, punto, su un nemico, centro, raggio, domatore, lemure]
 var _fills: Array = []  # batteria piena del lemure: [tempo, frame]
 var _steps: Array = []  # polvere dei passi: [tempo, frame, punto]
 var _reported: Array = []  # [frame, punto, danno] dall'orda
@@ -146,7 +162,7 @@ func _ready() -> void:
 	combat.area_damage_requested.connect(func(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, attack: AttackInfo) -> void:
 		_area_hits.append([_time, shape, a, size, attack, Engine.get_process_frames()]))
 	combat.bolt_fell.connect(func(point: Vector2, on_enemy: bool, center: Vector2, radius: float) -> void:
-		_bolts.append([_time, Engine.get_process_frames(), point, on_enemy, center, radius, _tamer_pos]))
+		_bolts.append([_time, Engine.get_process_frames(), point, on_enemy, center, radius, _tamer_pos, squad._world_positions[LEMURE]]))
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_hit.connect(_on_enemies_hit)
 	evolution.evolution_offered.connect(func(_monster: int, _monster_data: MonsterData, _from: int, _to: int, how: String) -> void:
@@ -157,6 +173,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio del lemure: Quick Charge e Thunderhead (vedi sopra).
+	squad.set_start_moves(LEMURE, [QUICK_CHARGE, THUNDERHEAD] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, 0)
 	_spawn_left = spawn_every
@@ -189,6 +207,8 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "gira attorno al domatore (ORBIT)", squad._behavior(LEMURE) == MonsterData.Behavior.ORBIT, "movimento %d" % squad._behavior(LEMURE))
+	var start: Array[TechniqueData] = [BLOW_A_FUSE, QUICK_CHARGE, THUNDERHEAD]
+	_check("stadio 1", "parte con %s (la firma Blow a Fuse e le 2 mosse date)" % _names_of(start), _has_moves(LEMURE, start) and _data.signature_moves_at(0) == ([BLOW_A_FUSE] as Array[TechniqueData]), "mosse: %s" % _moves_text(LEMURE))
 	var feat_text: String = "Evolve: Batteria piena 0/%d  ·  o Liv. %d" % [stage_2.evolution_count, stage_2.fallback_level]
 	_check("stadio 1", "l'HUD mostra l'impresa: %s" % feat_text, evolution.progress_text(LEMURE) == feat_text, evolution.progress_text(LEMURE))
 
@@ -197,8 +217,8 @@ func _run() -> void:
 	await _test_battery_feat(stage_2)
 	await _evolve(1, 0)
 	_check("stadio 2", "evolve con l'impresa (batteria piena %d volte), non con la riserva" % stage_2.evolution_count, _offered_how == "impresa: batteria piena %d" % stage_2.evolution_count, _offered_how)
-	var spark: int = _slot_of(LEMURE, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, spark != -1 and _slot_of(LEMURE, 3) == -1 and _techniques[spark].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[spark].display_name if spark != -1 else "nessuna"))
+	var spark: int = _slot_of_move(LEMURE, QUICK_CHARGE)
+	_check("stadio 2", "nessuna mossa nuova (nessuna firma allo stadio 2): %s" % _names_of(start), _has_moves(LEMURE, start) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(LEMURE))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > LEMURE and _names[LEMURE] == stage_2.display_name, "nome: %s" % (_names[LEMURE] if _names.size() > LEMURE else "?"))
 	_check("stadio 2", "gira ancora attorno al domatore (ORBIT)", squad._behavior(LEMURE) == MonsterData.Behavior.ORBIT, "movimento %d" % squad._behavior(LEMURE))
 	var all_out_text: String = "Evolve: All-Out dal Liv. %d" % stage_3.evolution_level
@@ -215,8 +235,10 @@ func _run() -> void:
 	squad.set_passive(LEMURE, null)
 	await _test_all_out_trigger(stage_3)
 	await _evolve(2, 0)
-	var storm: int = _slot_of(LEMURE, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, storm != -1 and _techniques[storm].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[storm].display_name if storm != -1 else "nessuna"))
+	var storm: int = _slot_of_move(LEMURE, THUNDERHEAD)
+	var with_storm: Array[TechniqueData] = start.duplicate()
+	with_storm.append(STORMCATCHER)
+	_check("stadio 3", "arriva la firma Stormcatcher nel quarto posto: %s" % _names_of(with_storm), _has_moves(LEMURE, with_storm) and _data.stage_signature_moves(2) == ([STORMCATCHER] as Array[TechniqueData]), "mosse: %s" % _moves_text(LEMURE))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > LEMURE and _names[LEMURE] == stage_3.display_name, "nome: %s" % (_names[LEMURE] if _names.size() > LEMURE else "?"))
 	_check("stadio 3", "si siede accanto al domatore (SIT_BESIDE)", squad._behavior(LEMURE) == MonsterData.Behavior.SIT_BESIDE, "movimento %d" % squad._behavior(LEMURE))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(LEMURE) == "", evolution.progress_text(LEMURE))
@@ -289,7 +311,7 @@ func _show_pose() -> void:
 		squad.set_passive(LEMURE, null)
 	# Un po' di attesa: i nemici arrivano vicino al domatore (si vedono a schermo).
 	await _wait(5.0)
-	var slot: int = _slot_of(LEMURE, 3 if _pose == 2 else 2)
+	var slot: int = _slot_of_move(LEMURE, THUNDERHEAD if _pose == 2 else QUICK_CHARGE)
 	match _pose:
 		1, 2:
 			_current = "posa: %s" % _techniques[slot].display_name
@@ -345,13 +367,14 @@ func _fill_battery() -> int:
 	return _fills[_fills.size() - 1][1] if _fills.size() > before else -1
 
 
-# --- Scintilla a tutti ----------------------------------------------------------
+# --- Quick Charge ----------------------------------------------------------------
 
-# Senza mira: per duration secondi tutti i mostri (lui compreso) attaccano
-# boost_multiplier volte più in fretta e le ricariche delle loro tecniche
-# scorrono recharge_speed volte più in fretta; poi tutto torna com'era.
+# Senza mira: per duration secondi le ricariche delle tecniche di tutti i
+# mostri (lui compreso) scorrono recharge_speed volte più in fretta; poi tutto
+# torna com'era. Dal passo M2 solo le ricariche: nessuno attacca o si muove
+# più in fretta (quello è di Second Wind, dell'Aria).
 func _test_spark(slot: int) -> void:
-	var group: String = "Scintilla a tutti"
+	var group: String = "Quick Charge"
 	_current = group
 	squad.set_passive(LEMURE, null)
 	var technique: TechniqueData = _techniques[slot]
@@ -360,8 +383,10 @@ func _test_spark(slot: int) -> void:
 	await _wait_free([LEMURE, FURETTO, TALPA])
 	await _wait_crowd_around(_tamer_pos, 4.0, FUR_MIN_NEAR)
 	var before: Array = _stats(stat)
-	var flame: int = _slot_of(FURETTO, 0)
-	var rock: int = _slot_of(TALPA, 0)
+	var attack_before: Array = _stats(MonsterData.Stat.ATTACK_SPEED)
+	var move_before: Array = _stats(MonsterData.Stat.MOVE_SPEED)
+	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
+	var rock: int = _slot_of_move(TALPA, FAULT_LINE)
 	_ready_now(slot)
 	_cast(slot)
 	await _wait(0.1)
@@ -369,13 +394,11 @@ func _test_spark(slot: int) -> void:
 	_check(group, "parte senza mira, dal lemure", not launch.is_empty() and (launch[2] as Vector2).distance_to(launch[1]) < 0.001, "")
 	if launch.is_empty():
 		return
-	var during: Array = _stats(stat)
-	var ratios: Array = []
-	for m: int in 3:
-		ratios.append(during[m] / before[m])
-	var detail: String = "lemure x%.3f, furetto x%.3f, talpa x%.3f" % ratios
-	_check(group, "tutti e tre (lui compreso) attaccano x%.1f più in fretta (%s)" % [source.boost_multiplier, MonsterData.STAT_NAMES[stat]], stat == MonsterData.Stat.ATTACK_SPEED and _near(ratios[0], source.boost_multiplier) and _near(ratios[1], source.boost_multiplier) and _near(ratios[2], source.boost_multiplier), detail)
-	var started: Array = _boost_events.filter(func(e: Array) -> bool: return e[1] == launch[4] and e[3] == stat and _near(e[4], source.boost_multiplier))
+	var attack_during: Array = _stats(MonsterData.Stat.ATTACK_SPEED)
+	var move_during: Array = _stats(MonsterData.Stat.MOVE_SPEED)
+	var detail: String = "attacco x%.3f, x%.3f, x%.3f; movimento x%.3f, x%.3f, x%.3f" % [attack_during[0] / attack_before[0], attack_during[1] / attack_before[1], attack_during[2] / attack_before[2], move_during[0] / move_before[0], move_during[1] / move_before[1], move_during[2] / move_before[2]]
+	_check(group, "solo le ricariche: nessuno dei tre attacca o si muove più in fretta", is_equal_approx(source.boost_multiplier, 1.0) and is_equal_approx(source.second_boost_multiplier, 1.0) and _same_stats(attack_during, attack_before) and _same_stats(move_during, move_before), detail)
+	var started: Array = _boost_events.filter(func(e: Array) -> bool: return e[1] == launch[4] and e[3] == stat and _near(e[4], 1.0))
 	_check(group, "la squadra lo avvisa per tutti e tre nel frame del lancio", started.size() == 3, "%d avvisi" % started.size())
 	# Le ricariche: tre tecniche in ricarica (una per mostro), misurate per 1 s.
 	var measured: Array = [slot, flame, rock]
@@ -404,7 +427,7 @@ func _test_spark(slot: int) -> void:
 		gaps.append(shots[n][0] - shots[n - 1][0])
 	gaps.sort()
 	var median: float = gaps[gaps.size() / 2] if not gaps.is_empty() else -1.0
-	_check(group, "mentre dura la scintilla del lemure parte ogni %.2f s (prima ogni %.2f s)" % [expected_gap, _data.base_attack_interval / before[LEMURE]], gaps.size() >= 3 and absf(median - expected_gap) <= expected_gap * 0.1 + 0.04, "%d intervalli, mediana %.3f s" % [gaps.size(), median])
+	_check(group, "mentre dura la scintilla del lemure parte ogni %.2f s, come prima (%.2f s)" % [expected_gap, _data.base_attack_interval / attack_before[LEMURE]], gaps.size() >= 3 and absf(median - expected_gap) <= expected_gap * 0.1 + 0.04 and _near(expected_gap, _data.base_attack_interval / attack_before[LEMURE]), "%d intervalli, mediana %.3f s" % [gaps.size(), median])
 	var ended: Array = _boost_events.filter(func(e: Array) -> bool: return e[0] > launch[0] and e[3] == stat and _near(e[4], 1.0))
 	var end_ok: bool = ended.size() == 3
 	for e: Array in ended:
@@ -431,7 +454,7 @@ func _test_spark(slot: int) -> void:
 # fanno +bonus di danno (la loro Potenza) per seconds secondi; il lemure no.
 # Senza la passiva non cambia niente.
 func _test_shared_charge(p: PassiveData) -> void:
-	var flame: int = _slot_of(FURETTO, 0)
+	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
 	for with: bool in [false, true]:
 		var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 		_current = group
@@ -618,25 +641,26 @@ func _test_sitting() -> void:
 	_check(group, "il domatore si ferma: si risiede accanto a lui", not last[4] and (last[2] as Vector2).distance_to(last[3]) <= guard + slack + 0.01, "a %.2f" % (last[2] as Vector2).distance_to(last[3]))
 
 
-# --- Temporale ------------------------------------------------------------------
+# --- Thunderhead -----------------------------------------------------------------
 
-# Nemici fermi attorno al domatore: per duration secondi cadono hits fulmini,
+# Nemici fermi attorno al lemure: per duration secondi cadono hits fulmini,
 # uno ogni duration / hits (il primo subito), ognuno su un nemico dentro il
-# cerchio di raggio radius attorno al domatore, a caso; ogni fulmine colpisce
-# un piccolo cerchio. Solo il primo fa reagire.
+# cerchio di raggio radius attorno al lemure (dal passo M2, come nel
+# catalogo; prima attorno al domatore), a caso; ogni fulmine colpisce un
+# piccolo cerchio. Solo il primo fa reagire.
 func _test_bolt_rain(slot: int) -> void:
-	var group: String = "Temporale"
+	var group: String = "Thunderhead"
 	_current = group
 	squad.set_passive(LEMURE, null)
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
 	var area: float = squad._stat_multiplier(LEMURE, MonsterData.Stat.AREA)
-	await _wait_crowd_around(_tamer_pos, technique.radius * 0.8, STORM_MIN_IN_AREA)
+	await _wait_crowd_around(squad._world_positions[LEMURE], technique.radius * 0.8, STORM_MIN_IN_AREA)
 	_spawning = false
 	_freeze()
 	await _wait_free([LEMURE])
 	await _wait(0.3)
-	var in_area: int = _enemies_within(_tamer_pos, technique.radius).size()
+	var in_area: int = _enemies_within(squad._world_positions[LEMURE], technique.radius).size()
 	var start: float = _time
 	_ready_now(slot)
 	_cast(slot)
@@ -651,18 +675,18 @@ func _test_bolt_rain(slot: int) -> void:
 	var interval: float = technique.duration / technique.hits
 	var span: float = bolts[bolts.size() - 1][0] - bolts[0][0]
 	_check(group, "cadono %d fulmini in %.1f s (uno ogni %.2f s), il primo subito" % [technique.hits, technique.duration, interval], bolts.size() == technique.hits and bolts[0][1] == launch[4] and absf(span - interval * (technique.hits - 1)) <= TIME_TOLERANCE, "%d fulmini in %.2f s, il primo %d frame dopo il lancio" % [bolts.size(), span, bolts[0][1] - launch[4]])
-	_check(group, "cerchio attorno al domatore di raggio %.2f (base %.1f per l'Area), fulmini di raggio %.2f (base %.1f per l'Area)" % [technique.radius, source.radius, technique.hit_radius, source.hit_radius], _near(technique.radius, source.radius * area) and _near(technique.hit_radius, source.hit_radius * area), "")
+	_check(group, "cerchio attorno al lemure di raggio %.2f (base %.1f per l'Area), fulmini di raggio %.2f (base %.1f per l'Area)" % [technique.radius, source.radius, technique.hit_radius, source.hit_radius], _near(technique.radius, source.radius * area) and _near(technique.hit_radius, source.hit_radius * area), "")
 	var inside_ok: bool = true
 	var points: PackedVector2Array = PackedVector2Array()
 	for b: Array in bolts:
 		var point: Vector2 = b[2]
-		inside_ok = inside_ok and b[3] and (b[4] as Vector2).distance_to(b[6]) < 0.001 and point.distance_to(b[4]) <= technique.radius + 0.001 and _near(b[5], technique.radius)
+		inside_ok = inside_ok and b[3] and (b[4] as Vector2).distance_to(b[7]) <= LEMURE_SAME_SPOT and point.distance_to(b[4]) <= technique.radius + 0.001 and _near(b[5], technique.radius)
 		var known: bool = false
 		for q: Vector2 in points:
 			known = known or q.distance_to(point) < SAME_POINT
 		if not known:
 			points.append(point)
-	_check(group, "ognuno cade su un nemico dentro il cerchio attorno al domatore (nel cerchio ce n'erano %d)" % in_area, inside_ok and in_area >= STORM_MIN_IN_AREA, "")
+	_check(group, "ognuno cade su un nemico dentro il cerchio attorno al lemure (nel cerchio ce n'erano %d)" % in_area, inside_ok and in_area >= STORM_MIN_IN_AREA, "")
 	_check(group, "a caso: su nemici diversi (non sempre lo stesso)", points.size() >= 3, "%d nemici diversi" % points.size())
 	var hits: Array = _area_hits.filter(func(h: Array) -> bool: return h[0] >= start and (h[4] as AttackInfo).technique == technique)
 	var hits_ok: bool = hits.size() == bolts.size()
@@ -673,7 +697,7 @@ func _test_bolt_rain(slot: int) -> void:
 		hits_ok = hits_ok and h[5] == bolts[k][1] and h[1] == TechniqueData.Shape.CIRCLE and (h[2] as Vector2).distance_to(bolts[k][2]) < 0.001 and _near(h[3], technique.hit_radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == LEMURE and attack.can_knock_down
 		if attack.can_react:
 			reacting += 1
-	_check(group, "ogni fulmine: un cerchio di %.2f di Fulmine del lemure col Temporale, può mandare a terra; solo il primo fa reagire" % technique.damage, hits_ok and reacting == 1 and (hits[0][4] as AttackInfo).can_react, "%d colpi, %d fanno reagire" % [hits.size(), reacting])
+	_check(group, "ogni fulmine: un cerchio di %.2f di Fulmine del lemure con Thunderhead, può mandare a terra; solo il primo fa reagire" % technique.damage, hits_ok and reacting == 1 and (hits[0][4] as AttackInfo).can_react, "%d colpi, %d fanno reagire" % [hits.size(), reacting])
 	var felt_ok: bool = true
 	for b: Array in bolts:
 		var felt: Array = _reported.filter(func(r: Array) -> bool: return (r[0] == b[1] or r[0] == b[1] + 1) and _near(r[2], technique.damage) and (r[1] as Vector2).distance_to(b[2]) <= technique.hit_radius + ENEMY_RADIUS + 0.01)
@@ -684,9 +708,10 @@ func _test_bolt_rain(slot: int) -> void:
 
 
 # Senza nemici, e col domatore che cammina: i fulmini cadono lo stesso, a caso
-# nel cerchio attorno a dov'è il domatore in quel momento (lo segue).
+# nel cerchio attorno a dov'è il lemure in quel momento (lo segue, mentre lui
+# va dietro al domatore a balzi).
 func _test_bolt_rain_empty(slot: int) -> void:
-	var group: String = "Temporale senza nemici, col domatore che cammina"
+	var group: String = "Thunderhead senza nemici, col domatore che cammina"
 	_current = group
 	var technique: TechniqueData = _techniques[slot]
 	_spawning = false
@@ -704,52 +729,67 @@ func _test_bolt_rain_empty(slot: int) -> void:
 	var ok: bool = bolts.size() == technique.hits
 	var points: PackedVector2Array = PackedVector2Array()
 	for b: Array in bolts:
-		ok = ok and not b[3] and (b[4] as Vector2).distance_to(b[6]) < 0.001 and (b[2] as Vector2).distance_to(b[4]) <= technique.radius + 0.001
+		ok = ok and not b[3] and (b[4] as Vector2).distance_to(b[7]) <= LEMURE_SAME_SPOT and (b[2] as Vector2).distance_to(b[4]) <= technique.radius + 0.001
 		points.append(b[2])
 	var spread: float = 0.0
 	for q: Vector2 in points:
 		spread = maxf(spread, q.distance_to(points[0]))
 	var moved: float = (bolts[bolts.size() - 1][4] as Vector2).distance_to(bolts[0][4]) if not bolts.is_empty() else 0.0
-	_check(group, "cadono tutti e %d, a caso nel cerchio attorno al domatore" % technique.hits, ok and spread > 1.0, "%d fulmini, sparsi fino a %.2f" % [bolts.size(), spread])
-	_check(group, "il cerchio segue il domatore (si è spostato di %.1f)" % moved, moved > technique.duration * tamer.data.move_speed * 0.7 and _tamer_pos.distance_to(walk_from) > 1.0, "")
+	var walked: float = _tamer_pos.distance_to(walk_from)
+	_check(group, "cadono tutti e %d, a caso nel cerchio attorno al lemure" % technique.hits, ok and spread > 1.0, "%d fulmini, sparsi fino a %.2f" % [bolts.size(), spread])
+	_check(group, "il cerchio segue il lemure, che segue il domatore (si è spostato di %.1f, il domatore di %.1f)" % [moved, walked], moved > walked * 0.5 and walked > technique.duration * tamer.data.move_speed * 0.7, "")
 	_spawning = true
 	horde.spawn(spawn_amount * 2, 0)
 
 
 # --- Occhio della tempesta ----------------------------------------------------------
 
-# Mentre dura il Temporale, furetto e talpa attaccano +bonus più in fretta; il
-# lemure no. Finito, tutto torna com'era. Senza la passiva non cambia niente.
+# Dal passo M11 la passiva è legata alla batteria piena, non più a Thunderhead:
+# Thunderhead non fa attaccare più in fretta nessuno. Con la passiva la
+# batteria piena (con la scintilla vera) resta piena e furetto e talpa
+# attaccano +bonus più in fretta (il lemure no), finché Blow a Fuse non la
+# svuota; allora tutto torna com'era. Senza la passiva la batteria piena si
+# svuota subito e nessuno attacca più in fretta.
 func _test_storm_eye(slot: int, p: PassiveData, with: bool) -> void:
 	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
 	squad.set_passive(LEMURE, p if with else null)
 	var technique: TechniqueData = _techniques[slot]
+	var stat: MonsterData.Stat = MonsterData.Stat.ATTACK_SPEED
 	await _wait_free([LEMURE])
 	await _wait(0.3)
-	var stat: MonsterData.Stat = MonsterData.Stat.ATTACK_SPEED
 	var before: Array = _stats(stat)
 	_ready_now(slot)
 	_cast(slot)
 	await _wait(0.2)
 	var launch: Array = _launches.get(slot, [])
 	if launch.is_empty():
-		_check(group, "il Temporale parte", false, "")
+		_check(group, "Thunderhead parte", false, "")
 		return
-	var during: Array = _stats(stat)
 	var started: Array = _boost_events.filter(func(e: Array) -> bool: return e[1] == launch[4] and e[3] == stat)
+	_check(group, "Thunderhead non fa attaccare più in fretta nessuno (la passiva non è più sua)", _same_stats(_stats(stat), before) and started.is_empty(), "%d avvisi" % started.size())
+	await _wait(technique.duration)
+	var fills: int = _fills.size()
+	var frame: int = await _fill_battery()
+	await _wait(0.1)
+	var during: Array = _stats(stat)
 	var detail: String = "lemure x%.3f, furetto x%.3f, talpa x%.3f" % [during[0] / before[0], during[1] / before[1], during[2] / before[2]]
+	var at_fill: Array = _boost_events.filter(func(e: Array) -> bool: return e[1] == frame and e[3] == stat)
 	if not with:
-		_check(group, "durante il Temporale nessuno attacca più in fretta", _same_stats(during, before) and started.is_empty(), detail)
-		await _wait(technique.duration)
+		_check(group, "la batteria piena si svuota subito e nessuno attacca più in fretta", frame != -1 and squad._battery[LEMURE] < _data.battery_sparks and _same_stats(during, before) and at_fill.is_empty(), detail + ", batteria %d/%d" % [squad._battery[LEMURE], _data.battery_sparks])
 		return
-	_check(group, "durante il Temporale furetto e talpa attaccano +%.0f%% più in fretta, il lemure no" % (p.bonus * 100.0), _near(during[0], before[0]) and _near(during[1], before[1] * (1.0 + p.bonus)) and _near(during[2], before[2] * (1.0 + p.bonus)) and started.size() == 2, detail + ", %d avvisi" % started.size())
-	await _wait(technique.duration + 0.2)
-	var ended: Array = _boost_events.filter(func(e: Array) -> bool: return e[0] > launch[0] and e[3] == stat and _near(e[4], 1.0))
-	var end_ok: bool = ended.size() == 2
-	for e: Array in ended:
-		end_ok = end_ok and absf(e[0] - launch[0] - technique.duration) <= TIME_TOLERANCE
-	_check(group, "finito il Temporale (%.1f s) torna tutto com'era" % technique.duration, end_ok and _same_stats(_stats(stat), before), "%d fine" % ended.size())
+	_check(group, "la batteria piena resta piena; nel frame in cui si riempie furetto e talpa attaccano +%.0f%% più in fretta, il lemure no" % (p.bonus * 100.0), frame != -1 and squad._battery[LEMURE] == _data.battery_sparks and _near(during[0], before[0]) and _near(during[1], before[1] * (1.0 + p.bonus)) and _near(during[2], before[2] * (1.0 + p.bonus)) and at_fill.size() == 2, detail + ", %d avvisi" % at_fill.size())
+	# Le scintille vere continuano, ma la batteria resta piena e il potenziamento non scade.
+	await _wait(3.0)
+	_check(group, "3 s dopo è ancora piena (senza riempirsi di nuovo) e furetto e talpa sono ancora più veloci", squad._battery[LEMURE] == _data.battery_sparks and _fills.size() == fills + 1 and _same_stats(_stats(stat), during), "batteria %d/%d, riempita %d volte" % [squad._battery[LEMURE], _data.battery_sparks, _fills.size() - fills])
+	var fuse: int = _slot_of_move(LEMURE, BLOW_A_FUSE)
+	await _wait_free([LEMURE])
+	_ready_now(fuse)
+	_cast(fuse)
+	await _wait(0.2)
+	var fuse_launch: Array = _launches.get(fuse, [])
+	var ended: Array = _boost_events.filter(func(e: Array) -> bool: return not fuse_launch.is_empty() and e[1] == fuse_launch[4] and e[3] == stat and _near(e[4], 1.0))
+	_check(group, "Blow a Fuse la svuota: nel frame del lancio furetto e talpa tornano come prima", not fuse_launch.is_empty() and squad._battery[LEMURE] < _data.battery_sparks and ended.size() == 2 and _same_stats(_stats(stat), before), "batteria %d/%d, %d fine" % [squad._battery[LEMURE], _data.battery_sparks, ended.size()])
 
 
 # --- Scarico continuo -------------------------------------------------------------
@@ -804,16 +844,18 @@ func _test_discharge(p: PassiveData, with: bool) -> void:
 func _test_cards(spark: int, storm: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var longer: CardData = load("res://data/cards/scintilla_lunga.tres") as CardData
-	var thick: CardData = load("res://data/cards/temporale_fitto.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [longer.display_name, thick.display_name], progression.cards.has(longer) and progression.cards.has(thick), "")
-	_check(group, "%s è di Scintilla a tutti, %s del Temporale" % [longer.display_name, thick.display_name], longer.technique == _techniques[spark].source_file() and thick.technique == _techniques[storm].source_file(), "")
+	var longer: CardData = CardData.technique_card(load("res://data/moves/lightning/quick_charge.tres") as TechniqueData, &"duration", 1.5, 0.0, "Scintilla lunga")
+	var thick: CardData = CardData.technique_card(load("res://data/moves/lightning/thunderhead.tres") as TechniqueData, &"hits", 1.0, 5.0, "Temporale fitto")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [longer.display_name, thick.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
+	_check(group, "%s è di Quick Charge, %s di Thunderhead" % [longer.display_name, thick.display_name], longer.technique == _techniques[spark].source_file() and thick.technique == _techniques[storm].source_file(), "")
 	var duration_before: float = _techniques[spark].duration
 	var hits_before: int = _techniques[storm].hits
 	squad.on_card_applied(longer)
 	squad.on_card_applied(thick)
-	_check(group, "%s: Scintilla a tutti dura %.1f → %.1f s" % [longer.display_name, duration_before, duration_before * longer.multiplier], _near(_techniques[spark].duration, duration_before * longer.multiplier), "%.2f" % _techniques[spark].duration)
-	_check(group, "%s: fulmini del Temporale %d → %d" % [thick.display_name, hits_before, hits_before + int(thick.add)], _techniques[storm].hits == hits_before + int(thick.add), "%d" % _techniques[storm].hits)
+	_check(group, "%s: Quick Charge dura %.1f → %.1f s" % [longer.display_name, duration_before, duration_before * longer.multiplier], _near(_techniques[spark].duration, duration_before * longer.multiplier), "%.2f" % _techniques[spark].duration)
+	_check(group, "%s: fulmini di Thunderhead %d → %d" % [thick.display_name, hits_before, hits_before + int(thick.add)], _techniques[storm].hits == hits_before + int(thick.add), "%d" % _techniques[storm].hits)
 
 
 # --- Segnali registrati --------------------------------------------------------
@@ -931,12 +973,36 @@ func _cast(slot: int) -> void:
 	squad.on_technique_confirmed(slot, origin, origin)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ZonesPrizeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 5
+display_name = "Un posto in più"
+color = Color(1, 0.62, 0.78, 1)
+sentence = "Un mostro in più con te: in campo o in riserva, lo decidi tu."

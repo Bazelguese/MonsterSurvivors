@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ReserveConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reserve_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+swap_focus_cost = 25.0
+swap_recharge_seconds = 20.0

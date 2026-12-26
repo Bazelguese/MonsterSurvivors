@@ -11,6 +11,8 @@ extends Node3D
 ## gioco: in Focus rallenta come tutto il resto.
 
 @export var config: EliteAttacksConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -93,20 +95,20 @@ func _draw_area(area: Dictionary) -> void:
 		var edge: PackedVector2Array
 		match area["shape"]:
 			TechniqueData.Shape.LINE:
-				GroundShapes.strip(_mesh, a[k], b[k], size, color, config.telegraph_base_alpha, 0.0)
+				GroundShapes.strip(_mesh, a[k], b[k], size, color, config.telegraph_base_alpha, 0.0, terrain)
 				if progress > 0.0:
-					GroundShapes.strip(_mesh, a[k], a[k].lerp(b[k], progress), size, color, config.telegraph_fill_alpha, 0.0)
+					GroundShapes.strip(_mesh, a[k], a[k].lerp(b[k], progress), size, color, config.telegraph_fill_alpha, 0.0, terrain)
 				edge = GroundShapes.strip_points(a[k], b[k], size)
 			TechniqueData.Shape.CONE:
 				var reach: float = a[k].distance_to(b[k])
 				var direction: Vector2 = (b[k] - a[k]).normalized()
-				GroundShapes.sector(_mesh, a[k], direction, reach, size, color, config.telegraph_base_alpha, 0.0)
+				GroundShapes.sector(_mesh, a[k], direction, reach, size, color, config.telegraph_base_alpha, 0.0, terrain)
 				if progress > 0.0:
-					GroundShapes.sector(_mesh, a[k], direction, reach * progress, size, color, config.telegraph_fill_alpha, 0.0)
+					GroundShapes.sector(_mesh, a[k], direction, reach * progress, size, color, config.telegraph_fill_alpha, 0.0, terrain)
 				edge = GroundShapes.sector_points(a[k], direction, reach, size)
 			_:
-				GroundShapes.circle(_mesh, a[k], size, color, config.telegraph_base_alpha, 0.0)
+				GroundShapes.circle(_mesh, a[k], size, color, config.telegraph_base_alpha, 0.0, terrain)
 				if progress > 0.0:
-					GroundShapes.circle(_mesh, a[k], size * progress, color, config.telegraph_fill_alpha, 0.0)
+					GroundShapes.circle(_mesh, a[k], size * progress, color, config.telegraph_fill_alpha, 0.0, terrain)
 				edge = GroundShapes.circle_points(a[k], size)
-		GroundShapes.band(_mesh, edge, true, config.telegraph_border_width, Color(color.lerp(Color.WHITE, 0.25), border))
+		GroundShapes.band(_mesh, edge, true, config.telegraph_border_width, Color(color.lerp(Color.WHITE, 0.25), border), terrain)

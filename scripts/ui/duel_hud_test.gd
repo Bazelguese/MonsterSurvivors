@@ -1,0 +1,1517 @@
+extends Node3D
+## Prova della schermata del duello (docs/PIANO_REGIA_DUELLO.md, passo G3).
+## Controlla che ogni informazione dell'elenco in
+## docs/superpowers/plans/2026-12-22-regia-duello-g3.md si legga davvero: i
+## pezzi della schermata annotano ogni scritta che disegnano e dove. Poi che
+## niente esca dallo schermo o copra gli occhi del boss, con 2, 3 e 4 mostri.
+##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_hud.tscn -- --quit-at-end
+## --only=bars|roster|fan|moves|targets|orders|relics|moments: solo quel gruppo.
+## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
+## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
+## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
+## Con --moment=wide2|wide3|wide4|pick2|pick3|pick4|six|who|full|boss|close
+## --shot=<file> (e --who=N, chi agisce) fotografa quel momento: wide = la vista
+## generale coi nomi, pick = addosso a chi agisce (serve lo schermo: xvfb-run).
+
+const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
+const SQUAD: DuelSetup = preload("res://data/duel/prova_squadra.tres")
+const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
+const SCREEN: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
+const STEP: float = 0.02
+## Fotogrammi dopo cui i pezzi hanno finito di aprirsi.
+const SETTLE: int = 45
+const SMALLEST: float = 15.0
+const STATES: PackedStringArray = ["bruciatura ×3", "corazza rotta", "rallentato (2)", "avvelenato ×2", "accecato"]
+const WAITING: PackedStringArray = ["Fuoco di Sant'Elmo ×2 (3)", "Forked Lightning: scoppia al prossimo turno", "Fan the Flames: armata ×2", "all'amo", "scoperto ×2"]
+
+var _scene: Node3D
+var _duel: DuelSystem
+var _stage: DuelStage
+var _hud: DuelHud
+var _offer: Array = []
+var _marks: Array = []
+var _taking: bool = false
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _ready() -> void:
+	# Qui si prova la difesa di prima (parate e schivate); gli interventi li prova test_duel_interventions.
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
+	(load("res://data/config/duel.tres") as DuelConfig).orders = false
+	# Niente entrata del boss: la guarda test_duel_moments.
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	var moment: String = "pick3"
+	var only: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--moment="):
+			moment = arg.trim_prefix("--moment=")
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+		if arg.begins_with("--shot="):
+			await _take_shots(moment, arg.trim_prefix("--shot="))
+			get_tree().quit()
+			return
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments, "real": _check_real}
+	for title: String in groups:
+		if only.is_empty() or only == title:
+			await groups[title].call()
+	print("Schermata del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+func _squad(count: int) -> DuelSetup:
+	var setup: DuelSetup = SQUAD.duplicate(true) as DuelSetup
+	var fighters: Array[DuelFighter] = []
+	for i: int in count:
+		var fighter: DuelFighter = SQUAD.fighters[i % SQUAD.fighters.size()].duplicate() as DuelFighter
+		if i >= SQUAD.fighters.size():
+			fighter.monster = FOURTH
+		fighter.stage = 3
+		fighters.append(fighter)
+	# Per fotografare i bordi degli altri elementi: --with=medusa,lumaca,...
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--with="):
+			var files: PackedStringArray = arg.trim_prefix("--with=").split(",")
+			for i: int in mini(count, files.size()):
+				fighters[i].monster = load("res://data/monsters/%s.tres" % files[i]) as MonsterData
+	setup.fighters = fighters
+	return setup
+
+
+func _open(setup: DuelSetup) -> void:
+	if _scene != null:
+		_scene.queue_free()
+		await get_tree().process_frame
+	_scene = DUEL_SCENE.instantiate() as Node3D
+	add_child(_scene)
+	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	if DuelGate.practice_boss != null:
+		_duel.boss = DuelGate.practice_boss
+	_stage = _scene.get_node(^"DuelStage") as DuelStage
+	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
+	_duel.set_process(false)
+	_duel.waits_for_scene = false
+	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void: _marks = [roles, closes])
+	_duel.choices_offered.connect(func(f: int, n: PackedStringArray, e: Array[TypeData], c: PackedFloat32Array, d: PackedInt32Array, m: PackedInt32Array, a: PackedByteArray, r: PackedStringArray, no: PackedStringArray) -> void: _offer = [f, n, e, c, d, m, a, r, no])
+	_duel.start(setup)
+	await _settle()
+
+
+func _settle(frames: int = SETTLE) -> void:
+	# Una foto si fa a pochi fotogrammi al secondo (--fixed-fps 15): ne bastano meno.
+	for k: int in (ceili(frames / 4.0) if _taking else frames):
+		await get_tree().process_frame
+
+
+# --- Barre, targa, squadra (passo 1) ---
+
+func _check_bars() -> void:
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _squad(count)
+		await _open(setup)
+		var who: String = "%d mostri" % count
+		var boss: BossData = _duel.boss
+		_reads("%s: nome del boss" % who, boss.display_name)
+		_reads("%s: vita del boss" % who, "%d / %d" % [roundi(boss.max_hp), roundi(boss.max_hp)])
+		_reads("%s: Squilibrio" % who, "Squilibrio")
+		for type: TypeData in boss.types:
+			_reads("%s: elemento del boss" % who, type.display_name)
+		_reads("%s: giro" % who, "Giro 1")
+		_reads("%s: domatore" % who, "Domatore")
+		_reads("%s: vita del domatore" % who, "100 / 100")
+		_reads("%s: Focus" % who, "Focus")
+		_reads("%s: All-Out" % who, "60 / 100")
+		for key: String in ["A / D", "INVIO", "Q", "ESC", "esci"]:
+			_reads("%s, vista generale: tasto %s" % [who, key], key, "meters")
+		await _go_near()
+		for key: String in ["A / D", "W / S", "INVIO", "1-", "Q", "ESC", "vedi tutti"]:
+			_reads("%s, da vicino: tasto %s" % [who, key], key, "meters")
+		for i: int in count:
+			var fighter: DuelFighter = setup.fighters[i]
+			_reads("%s: nome del mostro %d" % [who, i + 1], fighter.monster.name_at(2), "squad")
+			_hud.on_fighter_life_changed(i, 41.0 + i, 90.0)
+			_hud.on_fighter_line_changed(i, "tacca%d" % i, 2, 5)
+		await _settle(3)
+		for i: int in count:
+			_reads("%s: vita del mostro %d" % [who, i + 1], "%d / 90" % (41 + i), "squad")
+			_reads("%s: contatore del mostro %d" % [who, i + 1], "tacca%d" % i, "squad")
+		var cells: Array[Rect2] = _hud.cell_rects()
+		_check("%s: una casella per mostro e una per il domatore" % who, cells.size() == count + 1, str(cells.size()))
+		for i: int in cells.size():
+			_check("%s: la casella %d è nello schermo" % [who, i + 1], SCREEN.encloses(cells[i]), str(cells[i]))
+			for k: int in range(i + 1, cells.size()):
+				_check("%s: le caselle %d e %d non si toccano" % [who, i + 1, k + 1], not cells[i].intersects(cells[k]))
+		_check("%s: la squadra non tocca Focus e All-Out" % who, not _hud.part_rects()["squad"].intersects(_hud.part_rects()["meters"]), str(_hud.part_rects()))
+		_all_inside(who)
+	# Tutto quello che può succedere a squadra, domatore e boss.
+	_fill_squad()
+	await _settle(3)
+	_reads("scudo di un mostro", "scudo", "squad")
+	_reads("sottoterra", "sotto", "squad")
+	_reads("KO", "KO", "squad")
+	_reads("ha già agito", "ha agito", "squad")
+	_reads("scudo del domatore", "annulla un colpo", "squad")
+	_reads("barriera", "barriera 37", "squad")
+	_reads("squadra potenziata", "squadra potenziata", "squad")
+	_reads("Focus coi numeri", "63 / 120")
+	_reads("All-Out pieno", "LANCIA")
+	_check("Squilibrio: due tacche piene su sette", _hud.state.stagger == 2 and _hud.state.stagger_max == 7)
+	_all_inside("tutto acceso")
+	# Boss a terra; segno, stati e cose in attesa: ci sono tutti, sopra il ventaglio.
+	var states: PackedStringArray = STATES
+	var waiting: PackedStringArray = WAITING
+	_fill_boss()
+	await _settle(3)
+	_reads("boss a terra", "A TERRA", "boss")
+	_reads("segno", "segno: %s" % _longest_type().display_name, "chips")
+	for what: String in states + waiting + PackedStringArray(["vulnerabile", "brucia (2)", "frastornato", "resta (3)", "in campo"]):
+		_reads("boss: %s" % what, what, "chips")
+	_all_inside("boss pieno di stati")
+	var column: Rect2 = Rect2(_hud.config.chips_corner - Vector2(_hud.config.chips_width, 0.0), Vector2(_hud.config.chips_width, SCREEN.size.y))
+	for line: Dictionary in _hud.shown_texts("chips"):
+		_check("il foglietto \"%s\" sta nella sua colonna" % line["text"], column.encloses(line["rect"]), str(line["rect"]))
+	_apart("squad")
+	var chips: Rect2 = _hud.part_rects()["chips"]
+	_check("i foglietti del boss restano sopra il ventaglio", chips.end.y <= _hud.config.fan_room.position.y, str(chips))
+	_check("i foglietti del boss non coprono i suoi occhi", not _covers_eyes(chips), "%s, testa %s" % [chips, _head()])
+	_check("la targa del boss non copre i suoi occhi", not _covers_eyes(_hud.part_rects()["boss"]))
+	# Il turno del boss.
+	_hud.on_turn_changed(DuelSystem.Side.BOSS, 4)
+	await _settle(3)
+	_reads("il boss a terra salta il turno", "salta il turno")
+	_check("il boss salta il turno: nessuno è segnato come bersaglio", not _seen("bersaglio", "squad"))
+	_hud.on_boss_downed(false)
+	_hud.on_boss_target_changed(0)
+	_hud.on_boss_attack_started(_duel.boss.attacks[0], 0)
+	await _settle(3)
+	_reads("nome dell'attacco", _duel.boss.attacks[0].display_name)
+	_reads("bersaglio", "bersaglio", "squad")
+	for key: String in ["SPAZIO", "parata", "ricarica il Focus", "D / SHIFT", "schivata", "ESC"]:
+		_reads("turno del boss: %s" % key, key)
+	_all_inside("turno del boss")
+
+
+# Dalla vista generale si va addosso a chi è scelto, col tasto vero.
+func _go_near() -> void:
+	if _hud.state.picks_who():
+		_press(&"focus_accept")
+	await _settle()
+
+
+# --- La vista generale: chi agisce (docs/PIANO_ORDINI_DOMATORE.md, passo O1) ---
+
+func _check_roster() -> void:
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _squad(count)
+		await _open(setup)
+		var who: String = "generale, %d mostri" % count
+		_check("%s: niente ventaglio né nome da vicino" % who, _hud.shown_texts("fan").is_empty() and _hud.shown_texts("name").is_empty())
+		for i: int in count:
+			_hud.on_fighter_line_changed(i, "tacche", 3, 5)
+			while _hud.state.fighter != i:
+				_press(&"move_right")
+			await _settle()
+			var label: String = "%s, sul %d" % [who, i + 1]
+			for k: int in count:
+				_reads("%s: nome %d" % [label, k + 1], setup.fighters[k].monster.name_at(2), "roster")
+				_reads("%s: numero %d" % [label, k + 1], str(k + 1), "roster")
+			_reads("%s: le sue tacche" % label, "tacche", "roster")
+			_reads("%s: il tasto per scegliere" % label, "INVIO", "roster")
+			for promise: Array in _hud.state.promises():
+				_reads("%s: cosa promette" % label, promise[0], "roster")
+			_all_inside(label)
+			_apart("roster", label)
+			var rects: Dictionary[String, Rect2] = _hud.part_rects()
+			_check("%s: i nomi sono nello schermo" % label, SCREEN.encloses(rects["roster"]), str(rects["roster"]))
+			for part: String in ["squad", "meters", "chips", "boss"]:
+				_check("%s: i nomi non toccano \"%s\"" % [label, part], not rects["roster"].intersects(rects[part]), "%s, %s" % [rects["roster"], rects[part]])
+			_check("%s: i nomi non coprono gli occhi del boss" % label, not _covers_eyes(rects["roster"]), "%s, testa %s" % [rects["roster"], _head()])
+			# Nessuno della squadra finisce sotto ai nomi, né fuori dallo schermo.
+			for k: int in range(-1, count):
+				var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
+				_check("%s: %s si vede" % [label, "il domatore" if k < 0 else "il mostro %d" % (k + 1)], _stage.is_seen(k) and SCREEN.has_point(at) and not rects["roster"].has_point(at), str(at))
+	# Le mosse promettono cose diverse: le più belle si leggono già da qui.
+	_give_six()
+	await _settle(3)
+	for promise: String in ["può CHIUDERE!", "reazione", "DEBOLE!"]:
+		_reads("generale: %s" % promise, promise, "roster")
+	_all_inside("generale, con le promesse")
+	# Chi non può agire è grigio, e si dice perché.
+	_duel.on_action_chosen(0)
+	_wait_offer()
+	_hud.on_fighter_knocked_out(2)
+	_hud.on_who_can_act_changed(PackedByteArray([1, 1, 0, 0]), 0)
+	await _settle()
+	_check("dopo un'azione si torna alla vista generale", _hud.state.picks_who())
+	_reads("generale: chi ha agito", "ha agito", "roster")
+	_reads("generale: chi è a terra", "a terra", "roster")
+	# I tasti: Invio entra, Esc torna; il numero entra proprio su quel mostro.
+	await _open(_squad(4))
+	var left: Array[int] = []
+	_hud.exit_requested.connect(func() -> void: left.append(1))
+	_press(&"focus_accept")
+	_check("Invio: si va addosso", _hud.state.picks_what() and left.is_empty())
+	_press(&"move_right")
+	_check("A / D da vicino: si passa a un altro, restando vicini", _hud.state.picks_what() and _hud.state.fighter == 1, str(_hud.state.fighter))
+	_press(&"ui_cancel")
+	_check("Esc da vicino: si torna a vedere tutti, senza uscire", _hud.state.picks_who() and left.is_empty())
+	_press(&"pick_4")
+	_check("il numero 4: addosso al quarto", _hud.state.picks_what() and _hud.state.fighter == 3, str(_hud.state.fighter))
+	_press(&"ui_cancel")
+	_press(&"move_down")
+	_check("S nella vista generale: il prossimo", _hud.state.picks_who() and _hud.state.fighter == 0, str(_hud.state.fighter))
+	_press(&"focus_accept")
+	var targets: Array[int] = []
+	_hud.target_chosen.connect(func(target: int) -> void: targets.append(target))
+	_hud.on_support_targets_offered(0, 1, PackedStringArray(["Domatore", "Ciclomeda", "Indietro"]), PackedByteArray([1, 1, 1]))
+	_press(&"ui_cancel")
+	_check("Esc su \"su chi?\": indietro", targets == [2] and left.is_empty(), str(targets))
+	_hud.on_choices_offered.callv(_offer)
+	_press(&"ui_cancel")
+	_press(&"ui_cancel")
+	_check("Esc dalla vista generale: si esce", left == [1], str(left))
+
+
+# --- Il ventaglio e il nome da vicino (passo 2) ---
+
+func _check_fan() -> void:
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _squad(count)
+		await _open(setup)
+		await _go_near()
+		for i: int in count:
+			var who: String = "%d mostri, tocca al %d" % [count, i + 1]
+			_hud.on_fighter_line_changed(i, "tacche", 3, 5)
+			while _hud.state.fighter != i:
+				_press(&"move_right")
+			await _settle()
+			_reads("%s: nome ai piedi" % who, setup.fighters[i].monster.name_at(2), "name")
+			_reads("%s: contatore ai piedi" % who, "tacche", "name")
+			_reads("%s: chi altro può agire" % who, "fai agire", "name")
+			await _check_rows(who)
+			_check_places(who)
+	# Sei voci, con ogni segno possibile.
+	_give_six()
+	await _settle()
+	var wanted: Array[int] = [DuelHudState.Sign.WEAK, DuelHudState.Sign.CLOSES, DuelHudState.Sign.REACTION, DuelHudState.Sign.REST, DuelHudState.Sign.FOCUS, DuelHudState.Sign.RESIST]
+	for row: int in 6:
+		_check("segno della voce %d: il più importante" % (row + 1), _hud.state.sign_of(row) == wanted[row], str(_hud.state.sign_of(row)))
+	await _check_rows("sei voci")
+	_check_places("sei voci")
+	# Quattro segni insieme sulla stessa voce, con la reazione dal nome più lungo.
+	_hud.on_choice_boosts_offered(PackedStringArray(["", "enigma +1", "", "", "", ""]))
+	_hud.state.reactions[1] = "Corrente ascensionale"
+	_hud.state.matchups[1] = 1
+	await _settle()
+	_check("quattro segni: ci sono tutti", _hud.state.signs_of(1).size() == 4, str(_hud.state.signs_of(1)))
+	await _check_rows("quattro segni")
+	_give_six()
+	await _settle()
+	# In fretta: due passi giù e subito il tasto 6, a ventaglio che si muove.
+	var chosen: Array[int] = []
+	_hud.action_chosen.connect(func(choice: int) -> void: chosen.append(choice))
+	_press(&"move_down")
+	_press(&"move_down")
+	_press(&"pick_6")
+	_press(&"move_up")
+	_press(&"focus_accept")
+	_check("i tasti lanciano la voce col loro numero, Invio quella col cursore", chosen == [5, 4], str(chosen))
+	# Senza scena: nome e ventaglio stanno comunque dove si leggono.
+	var lone: DuelHud = DuelHud.new()
+	lone.config = _hud.config
+	add_child(lone)
+	lone.size = SCREEN.size
+	lone.on_duel_started(_squad(3), _duel.boss)
+	lone.on_choices_offered(0, _offer[1], _offer[2], _offer[3], _offer[4], _offer[5], _offer[6], _offer[7], _offer[8])
+	lone._set_overview(false)
+	await _settle()
+	var fan: Rect2 = lone.part_rects()["fan"]
+	_check("senza scena: il ventaglio si vede tutto", SCREEN.encloses(fan) and fan.size.x > 400.0, str(fan))
+	lone.queue_free()
+
+
+func _give_six() -> void:
+	var water: TypeData = load("res://data/types/water.tres") as TypeData
+	var six: Array[TypeData] = [water, water, water, water, water, water]
+	_hud.on_focus_changed(20.0, 100.0)
+	_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0, 1]), PackedByteArray([0, 1, 0, 0, 0, 0]))
+	_hud.on_choices_offered(3, PackedStringArray(["Attacco base", "Forked Lightning", "Fan the Flames", "Mossa stanca", "Mossa cara", "Scava"]), six,
+			PackedFloat32Array([0.0, 15.0, 15.0, 10.0, 40.0, 0.0]), PackedInt32Array([27, 135, 44, 32, 0, 0]), PackedInt32Array([1, 1, 1, 0, 0, -1]),
+			PackedByteArray([1, 1, 1, 0, 0, 1]), PackedStringArray(["", "Corrente ascensionale", "Vapore", "", "", ""]),
+			PackedStringArray(["+6 Focus", "CHIUDE! x2 sul boss a terra · consuma il segno", "scoperto: +50% alla mossa di un altro · vale per 2 mosse", DuelSystem.REST_NOTE, "mancano 20 Focus · annulla un colpo su chi scegli", "+2 carica · il boss non può mirarla"]))
+
+
+# Ogni voce: numero, nome, danno e costo si leggono sempre; col cursore sopra
+# anche elemento, ruolo, tutti i segni e la nota intera.
+func _check_rows(who: String) -> void:
+	var state: DuelHudState = _hud.state
+	var count: int = state.names.size()
+	for row: int in count:
+		_reads("%s, voce %d: numero" % [who, row + 1], str(row + 1), "fan")
+		_reads("%s, voce %d: nome" % [who, row + 1], state.names[row], "fan")
+		if state.damages[row] > 0:
+			_reads("%s, voce %d: danno" % [who, row + 1], str(state.damages[row]), "fan")
+		_reads("%s, voce %d: costo" % [who, row + 1], state.cost_text(row), "fan")
+		if row != state.cursor and state.sign_of(row) != DuelHudState.Sign.NONE:
+			_reads("%s, voce %d: segno" % [who, row + 1], state.sign_text(row, state.sign_of(row), false), "fan")
+	for step: int in count:
+		_press(&"move_down")
+		await _settle(12)
+		var row: int = state.cursor
+		var label: String = "%s, sulla voce %d" % [who, row + 1]
+		_reads("%s: elemento" % label, state.element_label(row), "fan")
+		if state.role_text(row) != "" and not state.is_lit(row):
+			_reads("%s: ruolo" % label, state.role_text(row), "fan")
+		for sign: DuelHudState.Sign in state.signs_of(row):
+			# La reazione può perdere la parola "reazione:", mai il nome.
+			_reads("%s: segno" % label, state.reactions[row] if sign == DuelHudState.Sign.REACTION else state.sign_text(row, sign, true), "fan")
+		_check("%s: la nota si legge intera" % label, _has_note(row), "%s in %s" % [state.note_text(row), _joined("fan")])
+		_all_inside(label)
+		var card: Rect2 = _fan().row_rect(row)
+		for line: Dictionary in _hud.shown_texts("fan"):
+			if line.get("row", -1) == row:
+				_check("%s: \"%s\" sta dentro la voce" % [label, line["text"]], card.grow(6.0).encloses(line["rect"]), "%s in %s" % [line["rect"], card])
+
+
+# Il ventaglio sta sotto gli occhi del boss, sopra la squadra, a destra di chi è
+# in punta; le voci non si coprono; il nome non finisce sul ventaglio.
+func _check_places(who: String) -> void:
+	var rects: Dictionary[String, Rect2] = _hud.part_rects()
+	_check("%s: il ventaglio è nello schermo" % who, SCREEN.encloses(rects["fan"]), str(rects["fan"]))
+	for part: String in ["fan", "name", "boss", "chips", "banner"]:
+		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not _covers_eyes(rects[part]), "%s, testa %s" % [rects[part], _head()])
+	for part: String in ["squad", "meters", "chips", "name"]:
+		_check("%s: il ventaglio non tocca \"%s\"" % [who, part], not rects["fan"].intersects(rects[part]), "%s, %s" % [rects["fan"], rects[part]])
+	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s, %s" % [rects["name"], rects["squad"]])
+	var front: DuelFigure = _stage.figure_of(_hud.state.fighter)
+	var middle: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(front.middle())
+	_check("%s: chi ha la parola non è coperto" % who, not rects["fan"].has_point(middle) and not rects["name"].has_point(middle), str(middle))
+	_apart("fan", who)
+
+
+# Le scritte di un pezzo non si coprono fra loro.
+func _apart(part: String, who: String = "tutto acceso") -> void:
+	var texts: Array[Dictionary] = _hud.shown_texts(part)
+	for a: int in texts.size():
+		for b: int in range(a + 1, texts.size()):
+			if (texts[a]["rect"] as Rect2).grow(-3.0).intersects((texts[b]["rect"] as Rect2).grow(-3.0)):
+				_check("%s: \"%s\" e \"%s\" non si coprono" % [who, texts[a]["text"], texts[b]["text"]], false, "%s %s" % [texts[a]["rect"], texts[b]["rect"]])
+
+
+# Le mosse vere, tutte: nome e nota stanno nella carta e si leggono.
+func _check_all_moves() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	_check("ci sono tutte le mosse", files.size() >= 90, str(files.size()))
+	for start: int in range(0, files.size(), 12):
+		var setup: DuelSetup = _squad(3)
+		for i: int in 3:
+			var some: Array[TechniqueData] = []
+			for k: int in 4:
+				if start + i * 4 + k < files.size():
+					some.append(load(files[start + i * 4 + k]) as TechniqueData)
+			setup.fighters[i].moves = some
+		await _open(setup)
+		await _go_near()
+		_hud.on_mark_changed(_longest_type())
+		for i: int in 3:
+			while _hud.state.fighter != i:
+				_press(&"move_right")
+			# Il ventaglio nuovo esce dai piedi del mostro: si legge quando è al suo posto.
+			await _settle(20)
+			for step: int in _hud.state.names.size():
+				_press(&"move_down")
+				await _settle(10)
+				var row: int = _hud.state.cursor
+				var title: String = "%s: " % _hud.state.names[row]
+				var small: Array[Dictionary] = _hud.shown_texts("fan").filter(func(line: Dictionary) -> bool: return (line["size"] as float) < SMALLEST or (line.get("row", -1) == row and not _fan().row_rect(row).grow(6.0).encloses(line["rect"])))
+				_check(title + "si legge intera nella sua carta", small.is_empty() and _has_note(row), str(small) + _hud.state.note_text(row))
+
+
+func _moves_in(folder: String, out: PackedStringArray) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		if file.trim_suffix(".remap").ends_with(".tres") and load(folder.path_join(file.trim_suffix(".remap"))) is TechniqueData:
+			out.append(folder.path_join(file.trim_suffix(".remap")))
+	for under: String in DirAccess.get_directories_at(folder):
+		_moves_in(folder.path_join(under), out)
+
+
+# "Su chi?": lo stesso ventaglio coi bersagli.
+func _check_targets() -> void:
+	await _open(_squad(4))
+	await _go_near()
+	_hud.on_tamer_hp_changed(40, 100)
+	_hud.on_fighter_life_changed(0, 12.0, 90.0)
+	_hud.on_fighter_life_changed(1, 90.0, 90.0)
+	_hud.on_support_targets_offered(0, 1, PackedStringArray(["Domatore", "Ciclomeda", "Fioretto", "Fortezzuga (KO)", "Lampuro", "Indietro"]), PackedByteArray([1, 1, 0, 1, 1, 1]))
+	await _settle()
+	_reads("su chi: la domanda", "su chi?", "name")
+	_reads("su chi: con quale mossa", _offer[1][1], "name")
+	for name_now: String in ["Domatore", "Ciclomeda", "Fioretto", "Fortezzuga (KO)", "Lampuro", "Indietro"]:
+		_reads("su chi: %s" % name_now, name_now, "fan")
+	_check("su chi: niente danni né costi", not _joined("fan").contains("danno") and not _joined("fan").contains("gratis"), _joined("fan"))
+	_reads("su chi: la vita di chi si guarda", "vita 40 / 100", "fan")
+	_press(&"move_down")
+	_press(&"move_down")
+	await _settle(12)
+	_reads("su chi: perché non si può", "non gli serve", "fan")
+	_check_places("su chi")
+	var chosen: Array[int] = []
+	_hud.target_chosen.connect(func(target: int) -> void: chosen.append(target))
+	_press(&"pick_5")
+	_check("su chi: il tasto 5 sceglie il quinto", chosen == [4], str(chosen))
+
+
+# --- Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2) ---
+
+const PREPARING: Array[Array] = [["signatures/maelstrom", "signatures/transfix"], ["signatures/fleche", "fire/blaze_trail"], ["signatures/clamp_down", "metal/bayonet_charge", "metal/railshot"], ["signatures/undermine", "earth/tremor"]]
+
+
+func _with_openings(count: int) -> DuelSetup:
+	var setup: DuelSetup = _squad(count)
+	for i: int in count:
+		var moves: Array[TechniqueData] = []
+		for path: String in PREPARING[i]:
+			moves.append(load("res://data/moves/%s.tres" % path) as TechniqueData)
+		setup.fighters[i].moves = moves
+	setup.focus = 100.0
+	return setup
+
+
+# Il mostro who usa la voce choice, e la scelta torna.
+func _acts(who: int, choice: int) -> void:
+	_duel.on_fighter_picked(who)
+	_duel.on_action_chosen(choice)
+	_wait_offer()
+	await _settle()
+
+
+func _check_preparations() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "preparazioni, %d mostri" % count
+		await _open(_with_openings(count))
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		_reads("%s: cosa lascia" % who, "prepara: spiazzato", "fan")
+		_check("%s: cosa apre" % who, _joined("fan").contains(_flat("apre Flèche")), _joined("fan"))
+		_check_places(who)
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		_reads("%s: cosa vuole" % who, "chiude se è spiazzato", "fan")
+		_check("%s: cosa serve" % who, _joined("fan").contains(_flat("+60% se un compagno lo lascia spiazzato")), _joined("fan"))
+		_check("%s: non è ancora accesa" % who, not _hud.state.is_lit(1))
+		await _acts(0, 1)
+		_reads("%s: chi ha preparato" % who, "l'ha spiazzato", "squad")
+		_reads("%s: com'è il boss" % who, "spiazzato, per questo giro", "chips")
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		_reads("%s: si accende" % who, "CHIUDE!", "fan")
+		_check("%s: e dice perché" % who, _joined("fan").contains(_flat("+60%: è spiazzato")), _joined("fan"))
+		_check_places(who)
+		_all_inside(who)
+		_apart("squad", who)
+		_apart("chips", who)
+		_duel._end_player_turn()
+		await _settle()
+		_check("%s: nel turno del boss è finito tutto" % who, not _seen("l'ha spiazzato") and not _seen("spiazzato, per questo giro"))
+	await _check_long_promises()
+	# Tutti e tre gli stati insieme, con lo stato pieno: niente si copre.
+	await _open(_with_openings(4))
+	_fill_all()
+	_hud.on_preparations_changed([load("res://data/duel_openings/spiazzato.tres"), load("res://data/duel_openings/distratto.tres"), load("res://data/duel_openings/logorato.tres"), null] as Array[DuelOpeningData])
+	await _settle()
+	for text: String in ["spiazzato, per questo giro", "distratto, per questo giro", "logorato, per questo giro"]:
+		_reads("tutto acceso", text, "chips")
+	_all_inside("tutto acceso, con le preparazioni")
+	_apart("chips")
+	_check("i foglietti non coprono gli occhi del boss", not _covers_eyes(_hud.part_rects()["chips"]), str(_hud.part_rects()["chips"]))
+	_orders_on(false)
+
+
+# --- Le classi (docs/PIANO_CLASSI.md, sezioni 3 e 4) ---
+
+func _of_class(count: int, title: String) -> DuelSetup:
+	var setup: DuelSetup = _with_openings(count)
+	setup.tamer_class = load("res://data/classes/%s.tres" % title) as ClassData
+	return setup
+
+
+# Il giocatore passa, il boss gioca, e si torna a scegliere.
+func _whole_round() -> void:
+	var round: int = _duel._round
+	_duel._end_player_turn()
+	var guard: int = 0
+	while not (_duel._state == DuelSystem._State.CHOOSING and _duel._round > round) and not _duel.is_over() and guard < 6000:
+		_duel.advance(0.05)
+		guard += 1
+	await _settle()
+
+
+func _floors_boss() -> void:
+	_duel._down = true
+	_duel._rises_on_own_turn = false
+	_duel.boss_downed.emit(true)
+	_duel._offer()
+
+
+func _check_classes() -> void:
+	_orders_on(true)
+	# Cacciatore: il boss a terra.
+	for count: int in [2, 4]:
+		var hunter: String = "Cacciatore, %d mostri" % count
+		await _open(_of_class(count, "cacciatore"))
+		_check("%s: in piedi non si promette niente" % hunter, not _seen("+50%"))
+		_floors_boss()
+		await _settle()
+		_reads("%s: la targa del boss" % hunter, "A TERRA! +50%", "boss")
+		await _go_near()
+		_check("%s: la carta dice perché" % hunter, _joined("fan").contains(_flat("a terra: +50%")), _joined("fan"))
+		_all_inside(hunter)
+		_apart("boss", hunter)
+	await _open(_of_class(3, "specialista"))
+	_floors_boss()
+	await _settle()
+	_check("con le altre classi la targa dice solo A TERRA!", _seen("A TERRA!") and not _seen("+50%"))
+	# Specialista: chi rientra.
+	for count: int in [2, 3, 4]:
+		var who: String = "Specialista, %d mostri" % count
+		await _open(_of_class(count, "specialista"))
+		_check("%s: al primo giro non rientra nessuno" % who, not _seen("RIENTRA"))
+		await _acts(0, 0)
+		_press(&"move_left")
+		while not _hud.state.is_tamer_picked():
+			_press(&"move_right")
+		await _go_near()
+		while _hud.state.order_rows[_hud.state.cursor].order != null:
+			_press(&"move_down")
+			await _settle(3)
+		await _settle()
+		_check("%s: \"Passa al boss\" dice che uno rientra" % who, _joined("fan").contains(_flat("rientra a +40%")), _joined("fan"))
+		_check_places(who)
+		await _whole_round()
+		_check("%s: rientra chi è rimasto fermo" % who, _hud.shown_texts("squad").filter(func(line: Dictionary) -> bool: return line["text"] == "RIENTRA +40%").size() == count - 1, _joined("squad"))
+		_all_inside(who)
+		_apart("squad", who)
+		_duel.on_fighter_picked(1)
+		await _settle()
+		_reads("%s, vista generale" % who, "RIENTRA +40%", "roster")
+		_apart("roster", who)
+		await _go_near()
+		_reads("%s, accanto al nome" % who, "RIENTRA +40%", "name")
+		_check("%s: la carta dice perché" % who, _joined("fan").contains(_flat("rientra: +40%")), _joined("fan"))
+		_check_places(who)
+		_apart("name", who)
+		_hud.on_actions_changed(0, 3)
+		await _settle(3)
+		_check("%s: finite le azioni non lo promette più" % who, not _seen("RIENTRA"))
+		_hud.on_actions_changed(3, 3)
+		await _acts(1, 0)
+		_check("%s: preso da uno, agli altri sparisce" % who, not _seen("RIENTRA"))
+	# Stratega: le preparazioni in più.
+	await _open(_of_class(4, "stratega"))
+	await _acts(0, 1)
+	_duel.on_fighter_picked(2)
+	await _go_near()
+	_check("Stratega: la chiusura dice che può crescere", _joined("fan").contains(_flat("+60%: è spiazzato, +180% se prepara un altro")), _joined("fan"))
+	_check_places("Stratega, una preparazione")
+	_duel.on_fighter_picked(3)
+	await _go_near()
+	while _hud.state.cursor != 2:
+		_press(&"move_down")
+	await _settle()
+	_check("Stratega: chi prepara dice cosa rinforza", _joined("fan").contains(_flat("rinforza")), _joined("fan"))
+	await _acts(3, 2)
+	_duel.on_fighter_picked(1)
+	await _go_near()
+	_check("Stratega: due preparazioni", _joined("fan").contains(_flat("+180%: 2 preparazioni")), _joined("fan"))
+	_check_places("Stratega, due preparazioni")
+	_all_inside("Stratega, due preparazioni")
+	await _check_class_notes()
+	_orders_on(false)
+
+
+# Le note più lunghe: ogni mossa di chi rientra, e col boss a terra.
+func _check_class_notes() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	var bad: PackedStringArray = PackedStringArray()
+	var told: int = 0
+	for title: String in ["specialista", "cacciatore"]:
+		for start: int in range(0, files.size(), 12):
+			var setup: DuelSetup = _of_class(3, title)
+			for i: int in 3:
+				var some: Array[TechniqueData] = []
+				for k: int in 4:
+					if start + i * 4 + k < files.size():
+						some.append(load(files[start + i * 4 + k]) as TechniqueData)
+				setup.fighters[i].moves = some
+			await _open(setup)
+			if title == "specialista":
+				await _whole_round()
+			else:
+				_floors_boss()
+			for i: int in 3:
+				_duel.on_fighter_picked(i)
+				await _go_near()
+				await _settle(20)
+				for step: int in _hud.state.names.size():
+					_press(&"move_down")
+					await _settle(8)
+					var row: int = _hud.state.cursor
+					var note: String = _hud.state.note_text(row)
+					told += int(note.contains("rientra: ") or note.contains("a terra: "))
+					var tight: Array[Dictionary] = _hud.shown_texts("fan").filter(func(line: Dictionary) -> bool: return line.get("row", -1) == row and ((line["size"] as float) < SMALLEST or not _fan().row_rect(row).grow(6.0).encloses(line["rect"])))
+					if (not note.is_empty() and not _joined("fan").contains(_flat(note))) or not tight.is_empty():
+						bad.append("%s: %s %s" % [_hud.state.names[row], note, tight])
+	# Stratega: ogni chiusura già aperta, che può ancora crescere.
+	for path: String in files:
+		var move: TechniqueData = load(path) as TechniqueData
+		if move.duel == null or not move.duel.closes_with_companion():
+			continue
+		var setup: DuelSetup = _of_class(4, "stratega")
+		setup.fighters[0].moves = [move] as Array[TechniqueData]
+		await _open(setup)
+		_duel._moves.prepared[1] = move.duel.opening
+		_duel._acted[1] = 1
+		_duel.on_fighter_picked(0)
+		_duel._offer()
+		await _go_near()
+		while _hud.state.cursor != 1:
+			_press(&"move_down")
+		await _settle()
+		var note: String = _hud.state.note_text(1)
+		told += 1
+		if not note.contains("se prepara un altro") or not _joined("fan").contains(_flat(note)):
+			bad.append("%s: %s" % [move.display_name, note])
+	_check("le note coi bonus di classe si leggono intere (%d)" % told, bad.is_empty() and told > 100, " | ".join(bad))
+
+
+# Ogni mossa che prepara, con poco Focus e tante chiusure da aprire ("apre X e
+# altre 5, ma poi mancano 35 Focus"): la frase si legge intera, senza coprirsi.
+func _check_long_promises() -> void:
+	var prepare: Array[TechniqueData] = []
+	var closing: Array[TechniqueData] = []
+	for folder: String in DirAccess.get_directories_at("res://data/moves"):
+		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
+			var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file]) as TechniqueData
+			if move != null and move.duel != null and move.duel.role == DuelMoveData.Role.PREPARE:
+				prepare.append(move)
+			elif move != null and move.duel != null and move.duel.closes_with_companion():
+				closing.append(move)
+	closing.sort_custom(func(a: TechniqueData, b: TechniqueData) -> bool: return a.display_name.length() > b.display_name.length())
+	var bad: PackedStringArray = PackedStringArray()
+	var short: int = 0
+	for from: int in range(0, prepare.size(), 6):
+		var setup: DuelSetup = _squad(4)
+		setup.focus = 41.0
+		setup.fighters[0].moves = prepare.slice(from, from + 6)
+		for i: int in range(1, 4):
+			setup.fighters[i].moves = closing.slice((i - 1) * 6, i * 6)
+		await _open(setup)
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		for row: int in range(1, setup.fighters[0].moves.size() + 1):
+			while _hud.state.cursor != row:
+				_press(&"move_down")
+			await _settle()
+			var note: String = _hud.state.note_text(row)
+			short += int(note.contains("ma poi manc"))
+			if not _joined("fan").contains(_flat(note)):
+				bad.append("%s: %s" % [_hud.state.names[row], note])
+			_apart("fan", _hud.state.names[row])
+	_check("le promesse lunghe si leggono intere (%d dicono quanto Focus mancherà)" % short, bad.is_empty() and short > 5, " | ".join(bad))
+
+
+# --- Gli ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, passo O2) ---
+
+func _orders_on(on: bool) -> void:
+	(load("res://data/config/duel.tres") as DuelConfig).orders = on
+
+
+func _with_class(count: int, title: String, charge: float = 60.0) -> DuelSetup:
+	var setup: DuelSetup = _squad(count)
+	setup.tamer_class = load("res://data/classes/%s.tres" % title) as ClassData
+	setup.focus = 75.0
+	setup.all_out_charge = charge
+	return setup
+
+
+func _check_orders() -> void:
+	_orders_on(true)
+	var classes: PackedStringArray = PackedStringArray(["cacciatore", "specialista", "stratega"])
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _with_class(count, classes[count - 2], 100.0)
+		await _open(setup)
+		var who: String = "ordini, %d mostri" % count
+		_press(&"move_left")
+		await _settle()
+		_check("%s: A dal primo mostro va al domatore" % who, _hud.state.is_tamer_picked() and _hud.state.picks_who())
+		for text: String in ["Domatore", str(count + 1), "3 azioni, un ordine a round", "scegli l'ordine", "ALL-OUT!"]:
+			_reads("%s, generale" % who, text, "roster")
+		_reads("%s: le azioni vicino al domatore" % who, "azioni", "squad")
+		_check("%s: tre segni accesi" % who, _hud.state.actions_left == 3 and _hud.state.actions_total == 3)
+		_hud.on_barrier_changed(37)
+		_hud.on_shield_changed(true)
+		await _settle(3)
+		_reads("%s: la barriera si legge lo stesso" % who, "barriera 37", "squad")
+		_all_inside("%s, con la barriera" % who)
+		_apart("squad", "%s, con la barriera" % who)
+		_hud.on_barrier_changed(0)
+		_hud.on_shield_changed(false)
+		for k: int in count:
+			_reads("%s, generale: nome %d" % [who, k + 1], setup.fighters[k].monster.name_at(2), "roster")
+		_all_inside(who)
+		_apart("roster", who)
+		for i: int in count + 1:
+			while _hud.state.fighter != i:
+				_press(&"move_right")
+			await _settle()
+			var label: String = "%s, generale, sul %d" % [who, i + 1]
+			var rects: Dictionary[String, Rect2] = _hud.part_rects()
+			_check("%s: i nomi sono nello schermo e non coprono gli occhi" % label, SCREEN.encloses(rects["roster"]) and not _covers_eyes(rects["roster"]), "%s, testa %s" % [rects["roster"], _head()])
+			for part: String in ["squad", "meters", "chips", "boss"]:
+				_check("%s: i nomi non toccano \"%s\"" % [label, part], not rects["roster"].intersects(rects[part]), "%s, %s" % [rects["roster"], rects[part]])
+			for k: int in range(-1, count):
+				var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
+				_check("%s: si vede %d" % [label, k], SCREEN.has_point(at) and not rects["roster"].has_point(at), str(at))
+		await _go_near()
+		_check("%s: la camera va dal domatore" % who, _stage.speaker() == DuelStage.TAMER and (_stage.get("_camera") as DuelCamera).aim() == _stage.config.order_shot)
+		# Nessuno sparisce quando si usa il domatore (Davide, 2026-12-23).
+		var near: Dictionary[String, Rect2] = _hud.part_rects()
+		for k: int in range(-1, count):
+			var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
+			_check("%s: da vicino si vede %d" % [who, k], _stage.is_seen(k) and SCREEN.has_point(at) and not near["fan"].has_point(at), str(at))
+		_check("%s: gli occhi del boss sono liberi" % who, near.values().all(func(rect: Rect2) -> bool: return not _covers_eyes(rect)), str(_head()))
+		for text: String in ["Domatore", "che ordine dà?", "fai agire"]:
+			_reads("%s, da vicino" % who, text, "name")
+		_reads("%s: il tasto degli ordini" % who, "che ordine", "meters")
+		await _check_order_rows(who)
+		_check_places(who)
+	await _check_order_flow()
+	_orders_on(false)
+
+
+# Ogni voce, col cursore sopra: cosa fa, cosa succederà o perché non si può.
+func _check_order_rows(who: String) -> void:
+	for row: int in _hud.state.names.size():
+		while _hud.state.cursor != row:
+			_press(&"move_down")
+		await _settle(12)
+		var order: DuelOrders.Row = _hud.state.order_rows[row]
+		var label: String = "%s, %s" % [who, order.title]
+		_reads("%s: nome" % label, order.title, "fan")
+		_check("%s: la frase intera" % label, _joined("fan").contains(_flat(order.text)), _joined("fan"))
+		if order.usable and order.order != null:
+			_check("%s: cosa succederà" % label, _seen(order.effect if order.damage == 0 else str(order.damage), "fan"), order.effect)
+		elif not order.usable:
+			_reads("%s: perché no" % label, order.reason, "fan")
+		_all_inside(label)
+		_apart("fan", label)
+
+
+func _check_order_flow() -> void:
+	# Specialista con tre mostri: ordine attivo, cartellino, All-Out ancora pronto.
+	await _open(_with_class(3, "specialista", 100.0))
+	_reads("carica piena: Q lancia", "Q: LANCIA", "meters")
+	_press(&"pick_4")
+	_check("il numero dopo l'ultimo mostro va addosso al domatore", _hud.state.is_tamer_picked() and _hud.state.picks_what())
+	_press(&"ui_cancel")
+	_check("Esc: si torna a vedere tutti", _hud.state.picks_who())
+	# Prima agisce un mostro: "Stesso elemento" passa il suo.
+	_duel.on_fighter_picked(0)
+	_duel.on_action_chosen(1)
+	_wait_offer()
+	_press(&"pick_4")
+	_press(&"pick_2")
+	await _settle(3)
+	_check("dato l'ordine, il ventaglio non c'è più", _hud.shown_texts("fan").is_empty())
+	_wait_offer()
+	await _settle()
+	_check("poi si sceglie ancora un mostro, nella vista generale", _hud.state.picks_who() and _hud.state.fighter == 1)
+	_reads("l'ordine attivo si legge vicino al domatore", "Stesso elemento", "squad")
+	_check("dopo un ordine Q resta promesso", _seen("Q: LANCIA"))
+	_all_inside("ordine attivo")
+	_press(&"move_left")
+	await _settle()
+	_check("il domatore si può ancora scegliere", _hud.state.is_tamer_picked())
+	_reads("l'ultima azione, e l'ordine è dato", "1 azione, ordine dato", "roster")
+	_apart("squad", "ordine attivo")
+	_press(&"move_right")
+	await _go_near()
+	_reads("la mossa dice cosa le dà l'ordine", "ordine: gratis, +20%", "fan")
+	await _check_rows("con l'ordine")
+	_check_places("con l'ordine")
+	# Quattro mostri: tre hanno agito e l'All-Out è pronto. Il quarto è fermo.
+	await _open(_with_class(4, "stratega", 100.0))
+	for k: int in 3:
+		_duel.on_fighter_picked(k)
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	await _settle()
+	_reads("il quarto non ha agito, e si dice perché è fermo", "azioni finite", "roster")
+	_reads("gli altri sì", "ha agito", "roster")
+	_check("e il quarto non è segnato come se avesse agito", not _hud.state.has_acted(3) and _hud.state.has_acted(2))
+	_check("i tre segni sono spenti", _hud.state.actions_left == 0 and _hud.state.actions_total == 3)
+	_all_inside("azioni finite")
+	_apart("roster", "azioni finite")
+	await _go_near()
+	_reads("si può passare", "Passa al boss", "fan")
+	await _check_order_rows("azioni finite")
+	_check_places("azioni finite")
+	# L'All-Out di mezzo lascia scegliere ancora.
+	await _open(_with_class(4, "stratega", 100.0))
+	_press(&"all_out")
+	_wait_offer()
+	await _settle()
+	_check("dopo l'All-Out si sceglie ancora chi agisce, senza bande", _hud.state.picks_who() and _hud.bands() == 0.0 and _hud.state.actions_left == 3)
+	await _check_pass_by_mistake()
+	# I due mostri hanno finito e un'azione resta: tocca al domatore, che può passare.
+	await _open(_with_class(2, "cacciatore"))
+	for k: int in 2:
+		_duel.on_fighter_picked(k)
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	await _settle()
+	_check("finiti i mostri, il cursore è sul domatore", _hud.state.is_tamer_picked() and _hud.state.picks_who())
+	await _go_near()
+	_reads("si può passare", "Passa al boss", "fan")
+	await _check_order_rows("mostri finiti")
+	_check_places("mostri finiti")
+	# Due a terra: si sceglie chi rialzare.
+	await _open(_with_class(3, "specialista"))
+	_duel._fighter_down[0] = 1
+	_duel._fighter_down[2] = 1
+	_hud.on_fighter_knocked_out(0)
+	_hud.on_fighter_knocked_out(2)
+	_duel._offer_orders()
+	await _go_near()
+	var rescue: int = _hud.state.names.find("Soccorri")
+	_duel.on_action_chosen(rescue)
+	await _settle()
+	_reads("Soccorri: la domanda", "chi rialzi?", "name")
+	_reads("Soccorri: con quanta vita", "si rialza con", "fan")
+	_check_places("chi rialzi")
+	_press(&"ui_cancel")
+	_check("Esc: si torna agli ordini", _hud.state.is_tamer_picked() and not _hud.state.targeting and _hud.state.ordering)
+	# L'elemento che passa può avere un nome lungo.
+	_hud.on_order_active_changed("Stesso elemento: %s" % _longest_type().display_name)
+	await _settle(3)
+	_reads("Stesso elemento: quale", _longest_type().display_name, "squad")
+	_all_inside("ordine col nome lungo")
+
+
+# Finché un mostro può agire il giro non si butta via premendo due volte lo
+# stesso tasto: "Passa al boss" va scelto apposta.
+func _check_pass_by_mistake() -> void:
+	for count: int in [2, 3, 4]:
+		var who: String = "%d mostri, tasti premuti due volte" % count
+		await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		# Focus pieno, nessuno a terra, carica a metà: per lo Stratega nessun ordine serve.
+		_duel._focus = _duel._focus_max
+		_duel.on_fighter_picked(count)
+		await _go_near()
+		_check("%s: il cursore non parte da \"Passa al boss\"" % who, _hud.state.order_rows[_hud.state.cursor].order != null, _hud.state.names[_hud.state.cursor])
+		var last: int = _hud.state.names.size() - 1
+		_press(DuelHud.PICK_ACTIONS[last])
+		_check("%s: il numero ci porta solo il cursore" % who, _hud.state.cursor == last and _hud.state.side == DuelSystem.Side.PLAYER and _duel._actions_left == 3)
+		_press(&"ui_cancel")
+		_press(&"focus_accept")
+		await _settle(3)
+	# Dato un ordine, si torna dal domatore: Invio non passa.
+	await _open(_with_class(3, "stratega"))
+	_duel._focus = 40.0
+	_duel.on_fighter_picked(3)
+	_duel.on_action_chosen(_hud.state.names.find("Concentrati"))
+	_wait_offer()
+	_duel.on_fighter_picked(3)
+	await _go_near()
+	_press(&"focus_accept")
+	_check("ordine già dato: Invio dal domatore non butta il giro", _hud.state.side == DuelSystem.Side.PLAYER and _duel._actions_left == 2, "%d" % _duel._actions_left)
+	# Scelto apposta, si passa.
+	for k: int in _hud.state.names.size() - 1 - _hud.state.cursor:
+		_press(&"move_down")
+	_press(&"focus_accept")
+	_check("scelto apposta con Invio, si passa al boss", _hud.state.side == DuelSystem.Side.BOSS)
+
+
+# --- I cimeli (mappa delle zone, DuelRelics) ---
+
+# Tutti i cimeli insieme, dopo un intervento: è la carta con più scritte.
+func _with_relics(count: int) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0)
+	setup.relics = []
+	for file: String in DirAccess.get_files_at("res://data/zones_spike"):
+		if file.begins_with("relic_"):
+			setup.relics.append(load("res://data/zones_spike/" + file.trim_suffix(".remap")))
+	return setup
+
+
+func _check_relics() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		await _open(_with_relics(count))
+		var who: String = "cimeli, %d mostri" % count
+		_duel._relics._strong = true
+		_duel._relics._moves_done = mini(count, 3) - 1
+		_duel._relics._rung = true
+		_duel._actor = 0
+		_duel._offer()
+		await _go_near()
+		_press(&"move_down")
+		await _settle()
+		_reads("%s: la carta dice cosa cambia" % who, "cimelio: gratis, +40%, si ripete", "fan")
+		await _check_rows(who)
+		_check_places(who)
+		_all_inside(who)
+		_duel.relic_worked.emit(load("res://data/zones_spike/relic_mortar.tres"), "prova")
+		_hud.state.setup.boss_bare_to = load("res://data/types/metal.tres")
+		_hud.state.setup.boss_stays_calm = true
+		_hud.state.sleepy = true
+		_hud._changed()
+		await _settle()
+		for note: String in ["dorme: salta un turno", "non resiste a Metallo", "senza collera"]:
+			_reads("%s: vene spezzate" % who, note, "chips")
+		_all_inside("%s: vene spezzate" % who)
+		_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "Mortaio d'ossidiana: prova"))
+		_duel.boss_shaken.emit(2)
+		_check("%s: quanto è già scosso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "GIÀ SCOSSO: Squilibrio +2"))
+	_orders_on(false)
+
+
+# La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
+func _check_rules() -> void:
+	var before: BossData = DuelGate.practice_boss
+	_orders_on(true)
+	for boss: String in ["lombrico", "squalo", "sfinge"]:
+		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
+		for count: int in [2, 3, 4]:
+			await _open(_squad(count))
+			var who: String = "%s, %d mostri" % [boss, count]
+			_hud._changed()
+			await _settle()
+			for note: String in _duel._rule.notes():
+				_reads("%s: la sua regola" % who, note, "chips")
+			_all_inside(who)
+			_check_places(who)
+			match boss:
+				"lombrico":
+					_duel._rule.charge = 3
+					_duel._rule.emit()
+					await _settle()
+					_reads("%s: carico" % who, "CARICO: colpirà tutti", "chips")
+					_all_inside("%s: carico" % who)
+					_hud.on_fighter_swept(count - 1, 12)
+					_check("%s: quanto prende ognuno" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "-12"))
+				"squalo":
+					_duel._rule.stuck_round = _duel._round
+					_duel._rule.emit()
+					await _settle()
+					_reads("%s: piantato" % who, "PIANTATO: un attacco in meno", "chips")
+				"sfinge":
+					await _go_near()
+					for choice: int in range(1, _hud.state.names.size()):
+						if _hud.state.elements[choice] != null:
+							_duel._rule.riddle = _hud.state.elements[choice]
+							_duel._offer()
+							for k: int in choice:
+								_press(&"move_down")
+							break
+					await _settle()
+					_reads("%s: la carta giusta lo dice" % who, "enigma +1", "fan")
+					_all_inside("%s: enigma" % who)
+			_duel.boss_rule_worked.emit(DuelBossRule.Event.FULL, "prova", null)
+			_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "prova"))
+	_orders_on(false)
+	DuelGate.practice_boss = before
+
+
+# --- I momenti (passo 3) ---
+
+func _check_moments() -> void:
+	await _open(_squad(3))
+	var names: PackedStringArray = PackedStringArray()
+	for i: int in 3:
+		names.append(_hud.state.fighter_name(i))
+	# Una mossa qualunque: restano vita del boss e squadra, niente bande.
+	_duel.on_action_chosen(0)
+	await _settle()
+	_check("mentre la mossa si gioca il ventaglio e il nome non ci sono", _hud.shown_texts("fan").is_empty() and _hud.shown_texts("name").is_empty())
+	for part: String in ["chips", "banner"]:
+		_check("mentre la mossa si gioca \"%s\" non c'è" % part, _hud.shown_texts(part).is_empty())
+	_check("mentre la mossa si gioca niente Focus e All-Out", not _seen("Focus") and not _seen("All-Out"))
+	_reads("durante la mossa: vita del boss", "/ %d" % roundi(_duel.boss.max_hp), "boss")
+	for i: int in 3:
+		_reads("durante la mossa: %s" % names[i], names[i], "squad")
+	_reads("durante la mossa: come andare più in fretta", "più veloce", "meters")
+	_check("un colpo qualunque: niente bande", _hud.bands() == 0.0, str(_hud.bands()))
+	_check("i tasti delle voci, a ventaglio chiuso, non lanciano niente", _picks_nothing())
+	# Tocca al prossimo: torna tutto.
+	_wait_offer()
+	await _settle()
+	_reads("poi tornano i nomi", names[1], "roster")
+	await _go_near()
+	_reads("e da vicino il ventaglio", _hud.state.names[0], "fan")
+	_reads("e il Focus", "Focus", "meters")
+	# Una mossa che chiude: le bande, fino alla scelta dopo.
+	_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0]), PackedByteArray([0, 1, 0, 0, 0]))
+	_duel.on_action_chosen(1)
+	await _settle()
+	_check("una mossa che chiude: bande", _hud.bands() == 1.0, str(_hud.bands()))
+	# Le scritte del colpo salgono, ma non finiscono sulla targa del boss.
+	await _settle(90)  # quelle del colpo di prima se ne vanno
+	_hud.on_anchors_changed(Vector2(0.61, 0.2), Vector2(0.3, 0.5))
+	_hud.on_action_resolved(0, 1, null, 28, 1)
+	_hud.on_move_closed(0, 1, "CHIUDE! x2 sul boss a terra")
+	for k: int in 6:
+		await _settle(10)
+		var written: Array[Rect2] = _hud.popup_rects()
+		for a: int in written.size():
+			_check("la scritta %d non copre la targa (%d)" % [a + 1, k], not written[a].intersects(_hud.part_rects()["boss"]) and SCREEN.encloses(written[a]), str(written[a]))
+			for b: int in range(a + 1, written.size()):
+				_check("le scritte %d e %d non si coprono (%d)" % [a + 1, b + 1, k], not written[a].intersects(written[b]), "%s %s" % [written[a], written[b]])
+	_wait_offer()
+	await _settle()
+	_check("alla scelta dopo le bande non ci sono più", _hud.bands() == 0.0, str(_hud.bands()))
+	_hud.on_counter_resolved(0, null, 40, 0)
+	await _settle()
+	_check("contrattacco: bande", _hud.bands() == 1.0)
+	_hud.on_boss_target_changed(-1)
+	await _settle()
+	_check("l'attacco dopo comincia senza bande", _hud.bands() == 0.0)
+	# All-Out, e R prima che sia finito: si ricomincia puliti.
+	_hud.on_shield_changed(true)
+	_hud.on_mark_changed(_longest_type())
+	_hud.on_fighter_knocked_out(1)
+	_hud.on_all_out_resolved(300)
+	await _settle()
+	_check("All-Out: bande, e il ventaglio sparisce", _hud.bands() == 1.0 and _hud.shown_texts("fan").is_empty() and _hud.shown_texts("roster").is_empty())
+	_duel.start(_squad(3))
+	await _settle()
+	_check("R a metà: niente bande", _hud.bands() == 0.0)
+	_check("R a metà: niente scudo, segno o KO di prima", not _seen("annulla un colpo") and not _seen("segno") and not _seen("KO"))
+	_reads("R a metà: i nomi ci sono", names[0], "roster")
+	# Il turno del boss, giocato davvero.
+	for k: int in 3:
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	for k: int in 4000:
+		if _hud.state.attack_name != "":
+			break
+		_duel.advance(STEP)
+	await _settle()
+	_reads("turno del boss: nome dell'attacco", _hud.state.attack_name, "banner")
+	_reads("turno del boss: Focus", "Focus", "meters")
+	_check("turno del boss: nessuno risulta \"ha agito\"", not _seen("ha agito", "squad"))
+	await _check_stale()
+	# Fine: niente ventaglio, tasti per ricominciare e uscire.
+	_hud.on_duel_ended(true)
+	await _settle()
+	_reads("fine: ricomincia", "ricomincia", "meters")
+	_check("fine: niente ventaglio né turno", _hud.shown_texts("fan").is_empty() and _hud.shown_texts("banner").is_empty())
+
+
+# Fra un turno e l'altro non resta scritto quello del turno prima.
+func _check_stale() -> void:
+	# Cade nel suo turno, mentre attacca: si rialza al prossimo, e attacca.
+	_hud.on_boss_target_changed(1)
+	_hud.on_boss_downed(true)
+	_hud.on_turn_changed(DuelSystem.Side.PLAYER, 5)
+	_hud.on_who_can_act_changed(PackedByteArray([0, 0, 0]), 2)
+	await _settle(3)
+	_reads("chi ha agito si legge", "ha agito", "squad")
+	_hud.on_turn_changed(DuelSystem.Side.BOSS, 5)
+	await _settle(3)
+	_check("caduto nel suo turno: non si dice che salta il prossimo", not _seen("salta il turno"))
+	_check("comincia il turno del boss: ancora nessun bersaglio", not _seen("bersaglio", "squad"))
+	_hud.on_boss_downed(false)
+	_hud.on_boss_target_changed(-1)
+	_hud.on_boss_attack_started(_duel.boss.attacks[0], 0)
+	await _settle(3)
+	_reads("il domatore è il bersaglio", "bersaglio", "squad")
+	_hud.on_boss_attack_skipped()
+	await _settle(3)
+	_check("attacco perso: nessun bersaglio", not _seen("bersaglio", "squad"))
+	_hud.on_turn_changed(DuelSystem.Side.PLAYER, 6)
+	await _settle(3)
+	_check("comincia il tuo turno: nessuno risulta aver già agito", not _seen("ha agito", "squad"))
+	_check("comincia il tuo turno: nessuno è ancora di turno", _hud.state.fighter == -1)
+	# Cade nel turno del giocatore: il prossimo lo salta davvero.
+	_hud.on_boss_downed(true)
+	_hud.on_turn_changed(DuelSystem.Side.BOSS, 6)
+	await _settle(3)
+	_reads("caduto nel tuo turno: salta il suo", "salta il turno")
+
+
+func _wait_offer() -> void:
+	_offer = []
+	for k: int in 400:
+		if not _offer.is_empty() or _hud.state.side == DuelSystem.Side.BOSS:
+			return
+		_duel.advance(STEP)
+
+
+func _picks_nothing() -> bool:
+	var chosen: Array[int] = []
+	var note: Callable = func(choice: int) -> void: chosen.append(choice)
+	_hud.action_chosen.connect(note)
+	_press(&"pick_1")
+	_press(&"focus_accept")
+	_hud.action_chosen.disconnect(note)
+	return chosen.is_empty()
+
+
+# --- Aiuti ---
+
+func _fill_all() -> void:
+	_fill_squad()
+	_fill_boss()
+
+
+func _fill_squad() -> void:
+	_hud.on_fighter_shield_changed(0, true)
+	_hud.on_fighter_dug(1, true)
+	_hud.on_choices_offered.callv(_offer)
+	_hud.on_fighter_knocked_out(2)
+	_hud.on_who_can_act_changed(PackedByteArray([0, 1, 0, 1]), 1)
+	_hud.on_shield_changed(true)
+	_hud.on_barrier_changed(37)
+	_hud.on_boost_changed(true)
+	_hud.on_focus_changed(63.0, 120.0)
+	_hud.on_all_out_changed(100.0, 100.0)
+	_hud.on_stagger_changed(2, 7)
+
+
+func _fill_boss() -> void:
+	_hud.on_boss_downed(true)
+	_hud.on_mark_changed(_longest_type())
+	_hud.on_boss_status_changed(true, 2, true)
+	_hud.on_linger_changed(3)
+	_hud.on_boss_states_changed(STATES)
+	_hud.on_waiting_changed(WAITING)
+
+
+func _fan() -> DuelFan:
+	return _hud.get_node(^"Fan") as DuelFan
+
+
+func _press(action: StringName) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	_hud._unhandled_input(event)
+
+
+# Le scritte di un pezzo di fila, senza spazi: così una nota andata a capo si
+# riconosce intera.
+func _joined(part: String) -> String:
+	var out: String = ""
+	for line: Dictionary in _hud.shown_texts(part):
+		out += _flat(line["text"])
+	return out
+
+
+func _has_note(row: int) -> bool:
+	var note: String = _flat(_hud.state.note_text(row))
+	return note.is_empty() or _joined("fan").contains(note)
+
+
+func _flat(text: String) -> String:
+	return text.replace(" ", "")
+
+
+# Vero se la scritta si legge, in un pezzo o in tutta la schermata.
+func _seen(what: String, part: String = "") -> bool:
+	for line: Dictionary in _hud.shown_texts(part):
+		if (line["text"] as String).contains(what):
+			return true
+	return false
+
+
+func _reads(label: String, what: String, part: String = "") -> void:
+	var lines: PackedStringArray = PackedStringArray()
+	for line: Dictionary in _hud.shown_texts(part):
+		lines.append(line["text"])
+	_check("si legge: %s (\"%s\")" % [label, what], _seen(what, part), " | ".join(lines))
+
+
+# Ogni scritta è dentro lo schermo e abbastanza grande.
+func _all_inside(when: String) -> void:
+	var wrong: PackedStringArray = PackedStringArray()
+	for line: Dictionary in _hud.shown_texts():
+		if not SCREEN.encloses(line["rect"]) or (line["size"] as float) < SMALLEST:
+			wrong.append("%s %s a %.0f" % [line["text"], line["rect"], line["size"]])
+	_check("%s: tutte le scritte sono nello schermo e leggibili" % when, wrong.is_empty() and not _hud.shown_texts().is_empty(), " | ".join(wrong))
+
+
+# Vero se il rettangolo tocca la testa del boss (la metà alta del suo disegno,
+# dove stanno gli occhi), con la camera com'è adesso.
+func _covers_eyes(rect: Rect2) -> bool:
+	return _head().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
+
+
+func _head() -> Array[Rect2]:
+	var boss: DuelFigure = _stage.boss_figure()
+	var side: Vector2 = (boss.mesh as QuadMesh).size
+	var out: Array[Rect2] = []
+	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
+		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
+		out.append(Rect2(a, b - a).abs())
+	return out
+
+
+func _longest_type() -> TypeData:
+	return load("res://data/types/corruption.tres") as TypeData
+
+
+# Un momento della schermata, fotografato: scelta con 2, 3 o 4 mostri, sei voci,
+# "su chi?", boss pieno di stati, turno del boss, mossa che chiude.
+func _save(file: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for k: int in 2:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(file)
+	RenderingServer.render_loop_enabled = false
+
+
+func _take_shots(moment: String, file: String) -> void:
+	_taking = true
+	if moment.begins_with("relic"):
+		_orders_on(true)
+		await _open(_with_relics(moment.right(1).to_int()))
+		_duel._relics._strong = true
+		_duel._relics._moves_done = mini(moment.right(1).to_int(), 3) - 1
+		_duel._relics._rung = true
+		_duel._actor = 0
+		_duel._offer()
+		await _go_near()
+		_press(&"move_down")
+		await _settle()
+		_hud.on_relic_worked(load("res://data/zones_spike/relic_glass.tres"), "scoppia due volte")
+		_hud.on_relic_worked(load("res://data/zones_spike/relic_strings.tres"), "+15 Focus")
+		await _settle(12)
+		get_viewport().get_texture().get_image().save_png(file)
+		return
+	if moment.begins_with("rule") or moment.begins_with("stuck"):
+		# La regola del boss scritto con --boss=: la scelta, o piantato.
+		await _open(_squad(moment.right(1).to_int()))
+		if _duel._rule.riddle != null:
+			_duel._rule.riddle = _duel._choice_element(_duel._setup.fighters[0], 1)
+			_duel._rule.emit()
+			_duel._offer()
+			await _go_near()
+			_press(&"move_down")
+		await _settle(60)
+		if moment.begins_with("stuck"):
+			_duel._rule.attack_over(true)
+			await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("prep") or moment.begins_with("open"):
+		# prep3: la carta di chi prepara; open3: quella che un compagno ha aperto.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		await _open(_with_openings(moment.right(1).to_int()))
+		_duel.on_fighter_picked(0)
+		if moment.begins_with("open"):
+			await _acts(0, 1)
+			_duel.on_fighter_picked(1)
+		await _settle(60)
+		await _go_near()
+		await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("class"):
+		# class2: Cacciatore col boss a terra; class3 e class3near: Specialista, chi
+		# rientra; class4: Stratega, due preparazioni.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		var count: int = moment.substr(5, 1).to_int()
+		await _open(_of_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		if count == 2:
+			_floors_boss()
+		elif count == 3:
+			await _acts(0, 1)
+			await _whole_round()
+			_duel.on_fighter_picked(1)
+		else:
+			await _acts(0, 1)
+			await _acts(3, 2)
+			_duel.on_fighter_picked(1)
+		await _settle(60)
+		if moment != "class3":
+			await _go_near()
+			await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("bolt"):
+		# Il fulmine del Parafulmine: subito, dal disegno al danno.
+		var struck: DuelSetup = _squad(moment.right(1).to_int())
+		var rod: RelicData = load("res://data/zones_spike/relic_rod.tres")
+		struck.relics = [rod]
+		await _open(struck)
+		await _settle(60)
+		_stage.on_bolt_incoming(rod.element)
+		await _settle(16)
+		_duel._fall_bolt(rod)
+		await _settle(8)
+		get_viewport().get_texture().get_image().save_png(file)
+		return
+	if moment.begins_with("vein") or moment.begins_with("sleep"):
+		# Le vene spezzate della brughiera: i foglietti, e il turno che salta.
+		var setup: DuelSetup = _squad(moment.right(1).to_int())
+		setup.boss_bare_to = load("res://data/types/metal.tres")
+		setup.boss_stays_calm = true
+		setup.boss_sleeps = true
+		await _open(setup)
+		if moment.begins_with("sleep"):
+			_duel.waits_for_scene = true
+			_duel.set_process(true)
+			_duel._end_player_turn()
+			for k: int in 120:
+				await get_tree().process_frame
+				if _hud.state.sleeping:
+					break
+			for k: int in 8:
+				await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(file)
+		return
+	if moment.begins_with("o"):
+		await _take_order(moment, file)
+		return
+	await _open(_squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("pick") or moment.begins_with("wide") else 4))
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--who="):
+			_duel.on_fighter_picked(arg.trim_prefix("--who=").to_int())
+	if moment not in ["boss", "close"] and not moment.begins_with("wide"):
+		await _go_near()
+	_duel.set_process(true)
+	_duel.waits_for_scene = true
+	match moment:
+		"six":
+			_give_six()
+		"who":
+			_hud.on_tamer_hp_changed(40, 100)
+			_hud.on_support_targets_offered(0, 4, PackedStringArray(["Domatore", "Ciclomeda", "Fioretto", "Fortezzuga (KO)", "Lampuro", "Indietro"]), PackedByteArray([1, 1, 0, 1, 1, 1]))
+		"full":
+			_fill_all()
+		"boss":
+			_duel.set_process(false)
+			_hud.on_turn_changed(DuelSystem.Side.BOSS, 2)
+			_stage.on_side_changed(DuelSystem.Side.BOSS, 2)
+			_stage.on_boss_target_changed(1)
+			_hud.on_boss_target_changed(1)
+			_stage.on_boss_preparing(null, 0)
+			await _settle(20)
+			_hud.on_boss_attack_started(_duel.boss.attacks[0], 0)
+			_stage.on_hit_incoming(0, 2.0, Color.RED)
+		"close":
+			_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0]), PackedByteArray([0, 1, 0, 0, 0]))
+			_duel.on_action_chosen(1)
+			_hud.on_move_closed(0, 1, "CHIUDE! x2 sul boss a terra")
+	await _settle(16)
+	get_viewport().get_texture().get_image().save_png(file)
+
+
+func _take_order(moment: String, file: String) -> void:
+	_orders_on(true)
+	var count: int = moment.right(1).to_int()
+	await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0 if count == 3 and moment != "olast3" else 60.0))
+	match moment.left(-1):
+		"olast":
+			for k: int in count:
+				_duel.on_fighter_picked(k)
+				_duel.on_action_chosen(0)
+				_wait_offer()
+		"oboost":
+			_duel.on_fighter_picked(count)
+			_duel.on_action_chosen(1)
+			_wait_offer()
+			for k: int in count - 1:
+				_duel.on_fighter_picked(k)
+				_duel.on_action_chosen(1)
+				_wait_offer()
+		"ogive":
+			_duel.waits_for_scene = true
+			_duel.set_process(true)
+			_duel.on_fighter_picked(count)
+			await _settle(60)
+			await _go_near()
+			await _settle(60)
+			_duel.on_action_chosen(1)
+			await _settle(20)
+			get_viewport().get_texture().get_image().save_png(file)
+			return
+		"orescue":
+			for k: int in [0, 2]:
+				_duel._fighter_down[k] = 1
+				_hud.on_fighter_knocked_out(k)
+				_stage.on_fighter_knocked_out(k)
+			_duel._offer_orders()
+			_duel.on_action_chosen(3)
+		_:
+			_duel.on_fighter_picked(count)
+	if moment.begins_with("owide"):
+		await _settle(90)
+	else:
+		await _settle(60)
+		await _go_near()
+	await _settle(40)
+	get_viewport().get_texture().get_image().save_png(file)
+
+
+func _check(what: String, ok: bool, detail: String = "") -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok or detail == "" else " — " + detail.left(400)])
+
+
+# --- Squadre vere (S6) ---
+
+# --only=real --setup=<file.tres>,...: squadre salvate da test_zones_autoplay con
+# --save-setup, con cimeli, vene, livelli e boss di quella partita. Un round intero: ogni
+# carta di ogni mostro si legge, anche dopo che gli altri hanno agito. --shots=<cartella>.
+func _check_real() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	var folder: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--setup="):
+			files = arg.trim_prefix("--setup=").split(",")
+		if arg.begins_with("--shots="):
+			folder = arg.trim_prefix("--shots=")
+	if files.is_empty():
+		return
+	_orders_on(true)
+	if not folder.is_empty():
+		RenderingServer.render_loop_enabled = false
+	for file: String in files:
+		var called: String = file.get_file().get_basename()
+		var setup: DuelSetup = load(file) as DuelSetup
+		if DuelGate.practice_boss != null:
+			setup.boss = DuelGate.practice_boss
+		await _open(setup)
+		_all_inside("%s, vista generale" % called)
+		if not folder.is_empty():
+			await _save("%s/%s_tutti.png" % [folder, called])
+		for k: int in setup.fighters.size():
+			if not _duel._can_act(k):
+				continue
+			_duel.on_fighter_picked(k)
+			await _settle()
+			await _go_near()
+			var who: String = "%s, %s" % [called, setup.fighters[k].monster.name_at(setup.fighters[k].stage - 1)]
+			await _check_rows(who)
+			# Col boss steso (dopo il gigante) il riquadro della testa è molto più largo dei suoi
+			# occhi e finisce sotto il ventaglio: lì si guarda la foto.
+			if not _duel._down:
+				_check_places(who)
+			if not folder.is_empty():
+				await _save("%s/%s_%d.png" % [folder, called, k])
+			_duel.on_action_chosen(1 if _hud.state.is_usable(1) else 0)
+			_wait_offer()
+			await _settle()
+	_orders_on(false)

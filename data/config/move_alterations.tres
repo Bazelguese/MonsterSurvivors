@@ -1,0 +1,720 @@
+[gd_resource type="Resource" script_class="MoveAlterationsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_alterations_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="3"]
+
+[sub_resource type="Resource" id="g_point_strike_shape_0"]
+script = ExtResource("3")
+property = &"split_strikes"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_point_strike_shape_1"]
+script = ExtResource("3")
+property = &"split_spread"
+mode = 3
+amount = 1.3
+
+[sub_resource type="Resource" id="g_point_strike_shape_2"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 0.6
+
+[sub_resource type="Resource" id="g_point_strike_shape"]
+script = ExtResource("2")
+id = &"point_strike_shape"
+family = 0
+short_name = "tre colpi a triangolo"
+text = "Tre colpi più piccoli a triangolo attorno al punto."
+gesture = 1
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_point_strike_shape_0"), SubResource("g_point_strike_shape_1"), SubResource("g_point_strike_shape_2")])
+
+[sub_resource type="Resource" id="g_point_strike_burst_0"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_point_strike_burst"]
+script = ExtResource("2")
+id = &"point_strike_burst"
+family = 5
+short_name = "area doppia in raffica"
+text = "Se nella raffica c'è un'altra tecnica {element}, area doppia."
+gesture = 1
+in_game = true
+burst = 4
+changes = Array[ExtResource("3")]([SubResource("g_point_strike_burst_0")])
+
+[sub_resource type="Resource" id="g_leap_shape_0"]
+script = ExtResource("3")
+property = &"landing_ring"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_leap_shape_1"]
+script = ExtResource("3")
+property = &"ring_seconds"
+mode = 3
+amount = 0.6
+
+[sub_resource type="Resource" id="g_leap_shape"]
+script = ExtResource("2")
+id = &"leap_shape"
+family = 0
+short_name = "atterraggio ad anello"
+text = "L'atterraggio diventa un anello che si allarga."
+gesture = 2
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_leap_shape_0"), SubResource("g_leap_shape_1")])
+
+[sub_resource type="Resource" id="g_leap_trade_0"]
+script = ExtResource("3")
+property = &"attack_range"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_leap_trade_1"]
+script = ExtResource("3")
+property = &"cooldown"
+mode = 0
+amount = 1.5
+
+[sub_resource type="Resource" id="g_leap_trade"]
+script = ExtResource("2")
+id = &"leap_trade"
+family = 4
+short_name = "salto doppio"
+text = "Salta lontano il doppio, ma la ricarica è più lunga (+50%)."
+gesture = 2
+in_game = true
+changes = Array[ExtResource("3")]([SubResource("g_leap_trade_0"), SubResource("g_leap_trade_1")])
+
+[sub_resource type="Resource" id="g_dash_trail_0"]
+script = ExtResource("3")
+property = &"trail_seconds"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_dash_trail"]
+script = ExtResource("2")
+id = &"dash_trail"
+family = 3
+short_name = "scia dell'elemento"
+text = "Lascia lo stato dell'elemento lungo il percorso."
+gesture = 3
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_dash_trail_0")])
+
+[sub_resource type="Resource" id="g_dash_burst_0"]
+script = ExtResource("3")
+property = &"damage"
+mode = 0
+amount = 1.25
+
+[sub_resource type="Resource" id="g_dash_burst_1"]
+script = ExtResource("3")
+property = &"damage_per_second"
+mode = 0
+amount = 1.25
+
+[sub_resource type="Resource" id="g_dash_burst"]
+script = ExtResource("2")
+id = &"dash_burst"
+family = 5
+short_name = "più danno in raffica"
+text = "Più danno per ogni altra tecnica della raffica (+25% ognuna)."
+gesture = 3
+in_game = true
+burst = 3
+changes = Array[ExtResource("3")]([SubResource("g_dash_burst_0"), SubResource("g_dash_burst_1")])
+
+[sub_resource type="Resource" id="g_long_line_shape_0"]
+script = ExtResource("3")
+property = &"fan_lines"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_long_line_shape_1"]
+script = ExtResource("3")
+property = &"fan_degrees"
+mode = 3
+amount = 40.0
+
+[sub_resource type="Resource" id="g_long_line_shape_2"]
+script = ExtResource("3")
+property = &"attack_range"
+mode = 0
+amount = 0.7
+
+[sub_resource type="Resource" id="g_long_line_shape"]
+script = ExtResource("2")
+id = &"long_line_shape"
+family = 0
+short_name = "tre linee a ventaglio"
+text = "Tre linee a ventaglio, più corte."
+gesture = 4
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_long_line_shape_0"), SubResource("g_long_line_shape_1"), SubResource("g_long_line_shape_2")])
+
+[sub_resource type="Resource" id="g_long_line_burst_0"]
+script = ExtResource("3")
+property = &"width"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_long_line_burst"]
+script = ExtResource("2")
+id = &"long_line_burst"
+family = 5
+short_name = "larga il doppio da ultima"
+text = "Se è l'ultima della raffica, è larga il doppio."
+gesture = 4
+in_game = true
+burst = 2
+changes = Array[ExtResource("3")]([SubResource("g_long_line_burst_0")])
+
+[sub_resource type="Resource" id="g_cone_shape_0"]
+script = ExtResource("3")
+property = &"shape"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_cone_shape_1"]
+script = ExtResource("3")
+property = &"radius"
+mode = 4
+amount = 0.6
+from = &"attack_range"
+
+[sub_resource type="Resource" id="g_cone_shape"]
+script = ExtResource("2")
+id = &"cone_shape"
+family = 0
+short_name = "cerchio attorno a sé"
+text = "Diventa un cerchio attorno al mostro, più corto."
+gesture = 5
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_cone_shape_0"), SubResource("g_cone_shape_1")])
+
+[sub_resource type="Resource" id="g_cone_burst_0"]
+script = ExtResource("3")
+property = &"attack_range"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_cone_burst"]
+script = ExtResource("2")
+id = &"cone_burst"
+family = 5
+short_name = "lungo il doppio da prima"
+text = "Se è la prima della raffica, è lungo il doppio."
+gesture = 5
+in_game = true
+burst = 1
+changes = Array[ExtResource("3")]([SubResource("g_cone_burst_0")])
+
+[sub_resource type="Resource" id="g_ring_shape_0"]
+script = ExtResource("3")
+property = &"from_tamer"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_ring_shape"]
+script = ExtResource("2")
+id = &"ring_shape"
+family = 0
+short_name = "parte dal domatore"
+text = "Parte dal domatore invece che dal mostro."
+gesture = 6
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_ring_shape_0")])
+
+[sub_resource type="Resource" id="g_ring_burst_0"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_ring_burst"]
+script = ExtResource("2")
+id = &"ring_burst"
+family = 5
+short_name = "anello doppio da ultima"
+text = "Se è l'ultima della raffica, l'anello è grande il doppio."
+gesture = 6
+in_game = true
+burst = 2
+changes = Array[ExtResource("3")]([SubResource("g_ring_burst_0")])
+
+[sub_resource type="Resource" id="g_single_strike_shape_0"]
+script = ExtResource("3")
+property = &"second_target"
+mode = 3
+amount = 0.5
+
+[sub_resource type="Resource" id="g_single_strike_shape"]
+script = ExtResource("2")
+id = &"single_strike_shape"
+family = 0
+short_name = "anche un secondo nemico"
+text = "Colpisce anche un secondo nemico, con metà danno."
+gesture = 7
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_single_strike_shape_0")])
+
+[sub_resource type="Resource" id="g_single_strike_finale_0"]
+script = ExtResource("3")
+property = &"kill_recharge"
+mode = 3
+amount = 0.5
+
+[sub_resource type="Resource" id="g_single_strike_finale"]
+script = ExtResource("2")
+id = &"single_strike_finale"
+family = 2
+short_name = "se uccide, ricarica a metà"
+text = "Se uccide, la ricarica si dimezza."
+gesture = 7
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_single_strike_finale_0")])
+
+[sub_resource type="Resource" id="g_lingering_shape_0"]
+script = ExtResource("3")
+property = &"follows_caster"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_lingering_shape"]
+script = ExtResource("2")
+id = &"lingering_shape"
+family = 0
+short_name = "segue il mostro"
+text = "Segue il mostro che l'ha creata."
+gesture = 8
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_lingering_shape_0")])
+
+[sub_resource type="Resource" id="g_lingering_trade_0"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_lingering_trade_1"]
+script = ExtResource("3")
+property = &"width"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_lingering_trade_2"]
+script = ExtResource("3")
+property = &"duration"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="g_lingering_trade"]
+script = ExtResource("2")
+id = &"lingering_trade"
+family = 4
+short_name = "doppia ma breve"
+text = "Grande il doppio, ma dura metà."
+gesture = 8
+in_game = true
+changes = Array[ExtResource("3")]([SubResource("g_lingering_trade_0"), SubResource("g_lingering_trade_1"), SubResource("g_lingering_trade_2")])
+
+[sub_resource type="Resource" id="g_rain_shape_0"]
+script = ExtResource("3")
+property = &"follows_tamer"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_rain_shape"]
+script = ExtResource("2")
+id = &"rain_shape"
+family = 0
+short_name = "segue il domatore"
+text = "Segue il domatore."
+gesture = 9
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_rain_shape_0")])
+
+[sub_resource type="Resource" id="g_rain_burst_0"]
+script = ExtResource("3")
+property = &"duration"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_rain_burst_1"]
+script = ExtResource("3")
+property = &"hits"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_rain_burst"]
+script = ExtResource("2")
+id = &"rain_burst"
+family = 5
+short_name = "dura il doppio da prima"
+text = "Se è la prima della raffica, dura il doppio."
+gesture = 9
+in_game = true
+burst = 1
+changes = Array[ExtResource("3")]([SubResource("g_rain_burst_0"), SubResource("g_rain_burst_1")])
+
+[sub_resource type="Resource" id="g_chain_shape_0"]
+script = ExtResource("3")
+property = &"chain_split"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_chain_shape"]
+script = ExtResource("2")
+id = &"chain_shape"
+family = 0
+short_name = "due catene"
+text = "Al primo salto si divide in due catene."
+gesture = 10
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_chain_shape_0")])
+
+[sub_resource type="Resource" id="g_chain_burst_0"]
+script = ExtResource("3")
+property = &"chain_jumps"
+mode = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="g_chain_burst"]
+script = ExtResource("2")
+id = &"chain_burst"
+family = 5
+short_name = "salti in più in raffica"
+text = "Un salto in più per ogni altra tecnica della raffica."
+gesture = 10
+in_game = true
+burst = 3
+changes = Array[ExtResource("3")]([SubResource("g_chain_burst_0")])
+
+[sub_resource type="Resource" id="g_pull_finale_0"]
+script = ExtResource("3")
+property = &"pull_burst"
+mode = 3
+amount = 1.5
+
+[sub_resource type="Resource" id="g_pull_finale_1"]
+script = ExtResource("3")
+property = &"pull_burst_radius"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_pull_finale"]
+script = ExtResource("2")
+id = &"pull_finale"
+family = 2
+short_name = "scoppio al centro"
+text = "Alla fine scoppia e ferisce chi sta al centro."
+gesture = 11
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_pull_finale_0"), SubResource("g_pull_finale_1")])
+
+[sub_resource type="Resource" id="g_pull_trade_0"]
+script = ExtResource("3")
+property = &"pull_speed"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_pull_trade_1"]
+script = ExtResource("3")
+property = &"duration"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="g_pull_trade"]
+script = ExtResource("2")
+id = &"pull_trade"
+family = 4
+short_name = "più forte e breve"
+text = "Trascina il doppio più forte, ma dura metà."
+gesture = 11
+in_game = true
+changes = Array[ExtResource("3")]([SubResource("g_pull_trade_0"), SubResource("g_pull_trade_1")])
+
+[sub_resource type="Resource" id="g_trap_shape_0"]
+script = ExtResource("3")
+property = &"split_strikes"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_trap_shape_1"]
+script = ExtResource("3")
+property = &"split_spread"
+mode = 3
+amount = 1.3
+
+[sub_resource type="Resource" id="g_trap_shape_2"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 0.6
+
+[sub_resource type="Resource" id="g_trap_shape_3"]
+script = ExtResource("3")
+property = &"burst_radius"
+mode = 0
+amount = 0.6
+
+[sub_resource type="Resource" id="g_trap_shape_4"]
+script = ExtResource("3")
+property = &"max_active"
+mode = 0
+amount = 3.0
+
+[sub_resource type="Resource" id="g_trap_shape"]
+script = ExtResource("2")
+id = &"trap_shape"
+family = 0
+short_name = "tre trappole"
+text = "Tre trappole più piccole invece di una."
+gesture = 12
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_trap_shape_0"), SubResource("g_trap_shape_1"), SubResource("g_trap_shape_2"), SubResource("g_trap_shape_3"), SubResource("g_trap_shape_4")])
+
+[sub_resource type="Resource" id="g_trap_trade_0"]
+script = ExtResource("3")
+property = &"trap_catches_all"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_trap_trade_1"]
+script = ExtResource("3")
+property = &"damage"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="g_trap_trade"]
+script = ExtResource("2")
+id = &"trap_trade"
+family = 4
+short_name = "scatta su tutti"
+text = "Scatta su tutti quelli vicini, non solo sul primo, ma con meno danno."
+gesture = 12
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_trap_trade_0"), SubResource("g_trap_trade_1")])
+
+[sub_resource type="Resource" id="g_lure_shape_0"]
+script = ExtResource("3")
+property = &"split_strikes"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_lure_shape_1"]
+script = ExtResource("3")
+property = &"split_spread"
+mode = 3
+amount = 0.8
+
+[sub_resource type="Resource" id="g_lure_shape_2"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 0.6
+
+[sub_resource type="Resource" id="g_lure_shape"]
+script = ExtResource("2")
+id = &"lure_shape"
+family = 0
+short_name = "due esche"
+text = "Due esche più deboli in due punti."
+gesture = 13
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_lure_shape_0"), SubResource("g_lure_shape_1"), SubResource("g_lure_shape_2")])
+
+[sub_resource type="Resource" id="g_lure_finale_0"]
+script = ExtResource("3")
+property = &"finale_state_radius"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_lure_finale"]
+script = ExtResource("2")
+id = &"lure_finale"
+family = 2
+short_name = "scoppia sparendo"
+text = "Quando sparisce scoppia e lascia lo stato dell'elemento a chi ha attirato."
+gesture = 13
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_lure_finale_0")])
+
+[sub_resource type="Resource" id="g_guard_finale_0"]
+script = ExtResource("3")
+property = &"finale_state_radius"
+mode = 3
+amount = 3.5
+
+[sub_resource type="Resource" id="g_guard_finale"]
+script = ExtResource("2")
+id = &"guard_finale"
+family = 2
+short_name = "lascia lo stato"
+text = "Quando finisce lascia lo stato dell'elemento ai nemici vicini."
+gesture = 14
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_guard_finale_0")])
+
+[sub_resource type="Resource" id="g_guard_trade_0"]
+script = ExtResource("3")
+property = &"duration"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_guard_trade_1"]
+script = ExtResource("3")
+property = &"guard_share"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="g_guard_trade"]
+script = ExtResource("2")
+id = &"guard_trade"
+family = 4
+short_name = "lunga ma a metà"
+text = "Dura il doppio, ma protegge metà."
+gesture = 14
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_guard_trade_0"), SubResource("g_guard_trade_1")])
+
+[sub_resource type="Resource" id="g_boost_shape_0"]
+script = ExtResource("3")
+property = &"duration"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="g_boost_shape"]
+script = ExtResource("2")
+id = &"boost_shape"
+family = 0
+short_name = "per tutta la squadra"
+text = "Vale per tutta la squadra invece che per un mostro, ma dura metà (se vale già per tutti, come quelle nel gioco: dura il doppio)."
+gesture = 15
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_boost_shape_0")])
+
+[sub_resource type="Resource" id="g_boost_burst_0"]
+script = ExtResource("3")
+property = &"boost_multiplier"
+mode = 2
+amount = 1.5
+
+[sub_resource type="Resource" id="g_boost_burst_1"]
+script = ExtResource("3")
+property = &"second_boost_multiplier"
+mode = 2
+amount = 1.5
+
+[sub_resource type="Resource" id="g_boost_burst_2"]
+script = ExtResource("3")
+property = &"recharge_speed"
+mode = 2
+amount = 1.5
+
+[sub_resource type="Resource" id="g_boost_burst_3"]
+script = ExtResource("3")
+property = &"overclock_count"
+mode = 0
+amount = 1.5
+
+[sub_resource type="Resource" id="g_boost_burst"]
+script = ExtResource("2")
+id = &"boost_burst"
+family = 5
+short_name = "più forte da prima"
+text = "Se è la prima della raffica, è più forte (+50%)."
+gesture = 15
+in_game = true
+burst = 1
+changes = Array[ExtResource("3")]([SubResource("g_boost_burst_0"), SubResource("g_boost_burst_1"), SubResource("g_boost_burst_2"), SubResource("g_boost_burst_3")])
+
+[sub_resource type="Resource" id="g_summon_shape_0"]
+script = ExtResource("3")
+property = &"summon_big"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_summon_shape"]
+script = ExtResource("2")
+id = &"summon_shape"
+family = 0
+short_name = "una creatura grande"
+text = "Una creatura grande invece di tante piccole."
+gesture = 16
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_summon_shape_0")])
+
+[sub_resource type="Resource" id="g_summon_finale_0"]
+script = ExtResource("3")
+property = &"summon_burst"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_summon_finale_1"]
+script = ExtResource("3")
+property = &"summon_burst_size"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_summon_finale"]
+script = ExtResource("2")
+id = &"summon_finale"
+family = 2
+short_name = "scoppiano sparendo"
+text = "Quando una creatura sparisce, scoppia."
+gesture = 16
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_summon_finale_0"), SubResource("g_summon_finale_1")])
+
+[sub_resource type="Resource" id="g_barrier_shape_0"]
+script = ExtResource("3")
+property = &"barrier_ring"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_barrier_shape"]
+script = ExtResource("2")
+id = &"barrier_shape"
+family = 0
+short_name = "il muro diventa un anello"
+text = "Il muro diventa un anello e l'anello un muro."
+gesture = 17
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_barrier_shape_0")])
+
+[sub_resource type="Resource" id="g_barrier_finale_0"]
+script = ExtResource("3")
+property = &"barrier_burst"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_barrier_finale_1"]
+script = ExtResource("3")
+property = &"barrier_burst_reach"
+mode = 3
+amount = 0.8
+
+[sub_resource type="Resource" id="g_barrier_finale"]
+script = ExtResource("2")
+id = &"barrier_finale"
+family = 2
+short_name = "scoppia rompendosi"
+text = "Quando si rompe scoppia e ferisce chi la colpiva."
+gesture = 17
+in_game = false
+changes = Array[ExtResource("3")]([SubResource("g_barrier_finale_0"), SubResource("g_barrier_finale_1")])
+
+[resource]
+script = ExtResource("1")
+gesture_alterations = Array[ExtResource("2")]([SubResource("g_point_strike_shape"), SubResource("g_point_strike_burst"), SubResource("g_leap_shape"), SubResource("g_leap_trade"), SubResource("g_dash_trail"), SubResource("g_dash_burst"), SubResource("g_long_line_shape"), SubResource("g_long_line_burst"), SubResource("g_cone_shape"), SubResource("g_cone_burst"), SubResource("g_ring_shape"), SubResource("g_ring_burst"), SubResource("g_single_strike_shape"), SubResource("g_single_strike_finale"), SubResource("g_lingering_shape"), SubResource("g_lingering_trade"), SubResource("g_rain_shape"), SubResource("g_rain_burst"), SubResource("g_chain_shape"), SubResource("g_chain_burst"), SubResource("g_pull_finale"), SubResource("g_pull_trade"), SubResource("g_trap_shape"), SubResource("g_trap_trade"), SubResource("g_lure_shape"), SubResource("g_lure_finale"), SubResource("g_guard_finale"), SubResource("g_guard_trade"), SubResource("g_boost_shape"), SubResource("g_boost_burst"), SubResource("g_summon_shape"), SubResource("g_summon_finale"), SubResource("g_barrier_shape"), SubResource("g_barrier_finale")])
+family_names = PackedStringArray("Forma", "Stato più forte", "Finale", "Scia", "Scambio", "Raffica")
+family_colors = PackedColorArray(0.95, 0.95, 0.95, 1, 1, 0.45, 0.85, 1, 1, 0.75, 0.2, 1, 0.3, 0.9, 0.8, 1, 1, 0.55, 0.1, 1, 0.55, 1, 1, 1)

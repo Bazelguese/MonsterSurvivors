@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rigoglio"
+description = "Le aree, le trappole e le evocazioni della squadra lì vicino ricominciano da capo, con la durata piena."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+renew_radius = 4.0

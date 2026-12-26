@@ -7,3 +7,4 @@ script = ExtResource("1")
 xp_per_enemy = 1.0
 first_level_xp = 15.0
 xp_growth_per_level = 8.0
+reserve_xp_share = 0.5

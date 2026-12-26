@@ -7,7 +7,9 @@
 [resource]
 script = ExtResource("1")
 display_name = "Incendio"
+description = "Le fiamme saltano ai nemici vicini: lui e chi gli sta attorno bruciano (una bruciatura che non fa crescere quella che c'è)."
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-radius = 1.5
-damage = 6.0
+radius = 2.0
+burn_damage_per_second = 4.0
+burn_seconds = 3.0

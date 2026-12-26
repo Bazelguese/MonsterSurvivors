@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/pillar.tres" id="sheet"]
+[ext_resource type="Resource" path="res://data/sounds/technique_water.tres" id="strike_sound"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+hint = "Le pozze eruttano a turno: chi c'è sopra vola"
+color = Color(0.25, 0.5, 0.95, 1)
+spots = PackedVector2Array(7.463, 4.069, -7.255, 4.429, -0.208, -8.497)
+sizes = PackedFloat32Array(4.4, 3.6, 4.0)
+every = 4.0
+warning = 2.0
+enemy_damage = 8.0
+tamer_damage = 5.0
+lift = 2.2
+shove = 3.0
+toll = 3
+sheet_size = 2.0
+sheet = ExtResource("sheet")
+strike_sound = ExtResource("strike_sound")

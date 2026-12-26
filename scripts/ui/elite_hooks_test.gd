@@ -68,8 +68,8 @@ var _pose: int = 0
 var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _chart: TypeChart = load("res://data/types/chart.tres")
-var _heart: TechniqueData = load("res://data/techniques/colpo_al_cuore.tres")
-var _rock: TechniqueData = load("res://data/techniques/sasso_lanciato.tres")
+var _heart: TechniqueData = load("res://data/moves/signatures/heartpiercer.tres")
+var _rock: TechniqueData = load("res://data/moves/earth/boulder_toss.tres")
 var _horde_config: HordeConfig = load("res://data/config/horde.tres")
 
 # Tempo di gioco (la prova è la radice: passa prima dei sistemi).

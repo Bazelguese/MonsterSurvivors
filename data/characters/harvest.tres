@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MoveCharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 10
+when = 5
+display_name = "Raccolto"
+when_text = "se è l'ultima"
+text = "ogni nemico che muore ridà Focus"

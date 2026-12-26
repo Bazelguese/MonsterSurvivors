@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+act = 2
+display_name = "La grande carica"
+color = Color(1, 0.8, 0.25, 1)
+hint = "Travolgi i corrotti"
+reward = "Gli eserciti rimasti si dimezzano"
+cost = "Un esercito cresce di 150"
+call_seconds = 75.0
+seconds = 60.0
+size = 500
+field = 230
+spread = 34.0
+stage_two = 0.3
+goal = 300

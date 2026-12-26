@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ZonesGroundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sguardo voltato"
+sentence = "Chi finisce nello sguardo perde le forze"
+pattern = 7
+gaze_width = 0.3
+gaze_swing = 1.3
+gaze_seconds = 9.0
+slow = 0.5
+weaken = 0.5
+sting = 1.5
+lasts = 1.5
+soil_dark = Color(0.17, 0.09, 0.17, 1)
+soil_light = Color(0.34, 0.2, 0.32, 1)
+glow = Color(1, 0.55, 0.85, 1)
+part_dark = Color(0.15, 0.09, 0.15, 1)
+part_mid = Color(0.35, 0.22, 0.34, 1)
+part_light = Color(0.7, 0.48, 0.64, 1)
+part_glow = 0.9
+part_size = 1.0

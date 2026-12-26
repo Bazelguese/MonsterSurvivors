@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/thorn3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 6.0
+flier_starts = PackedVector3Array(0.4619, 0.6047, -0.1913, 0.483, 0.6711, -0.1294, 0.4957, 0.7199, -0.06526, 0.5, 0.685, 0, 0.4957, 0.7429, 0.06526, 0.483, 0.5131, 0.1294, 0.4619, 0.5481, 0.1913)
+flier_velocities = PackedVector3Array(22.42, 0.03928, -9.287, 24.33, -0.3146, -6.52, 24.77, -0.071, -3.261, 25.96, 0.4995, 0, 23.52, -0.1647, 3.097, 24.11, 0.4355, 6.46, 23.11, -0.3645, 9.572)
+flier_lives = PackedFloat32Array(0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4)
+flier_delays = PackedFloat32Array(0.01192, 0.06491, 0.04138, 0.06227, 0.048, 0.003284, 0.05128)
+flier_sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1)
+flier_phases = PackedFloat32Array(0.1241, 0.1326, 0.01928, 0.1367, 0.1184, 0.01181, 0.009837)
+flier_spans = false
+flier_drag = 4.0
+flier_shadow = 4.0
+kinds = PackedInt32Array()
+starts = PackedVector3Array()
+velocities = PackedVector3Array()
+lives = PackedFloat32Array()
+sizes = PackedFloat32Array()
+ramps = PackedInt32Array()
+steps = PackedInt32Array()
+delays = PackedFloat32Array()
+flags = PackedInt32Array()

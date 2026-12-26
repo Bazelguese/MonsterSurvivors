@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ZonesTrickData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/sounds/duel_roar.tres" id="warning_sound"]
+[ext_resource type="Resource" path="res://data/sounds/technique_air.tres" id="strike_sound"]
+
+[resource]
+script = ExtResource("1")
+kind = 3
+hint = "Ogni 30 secondi passa la madre: la sua ombra spazza via tutti"
+color = Color(0.6, 0.85, 1, 1)
+spots = PackedVector2Array(0.000, 0.000)
+sizes = PackedFloat32Array(6.0)
+every = 30.0
+warning = 2.5
+speed = 15.0
+enemy_damage = 30.0
+tamer_damage = 8.0
+lift = 1.4
+shove = 4.0
+toll = 15
+warning_sound = ExtResource("warning_sound")
+strike_sound = ExtResource("strike_sound")

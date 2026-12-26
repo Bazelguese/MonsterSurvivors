@@ -15,6 +15,10 @@ signal item_collected(monster: int)
 signal items_changed(positions: PackedVector2Array, monsters: PackedInt32Array)
 
 @export var config: PickupsConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
+## La mappa: oggetti e fiori vanno su un punto libero (vuoto = dove capita, come sempre).
+@export var map_shape: MapShape
 
 var _nodes: Array[Node3D] = []
 var _crystals: Array[MeshInstance3D] = []
@@ -41,6 +45,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_flowers(delta * _sim_speed)  # Passo M33b: Fioritura
 	if _nodes.is_empty():
 		return
 	var sim_delta: float = delta * _sim_speed
@@ -64,15 +69,18 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale item_drop_requested dell'evoluzione: un oggetto
-## cade a terra dov'era il nemico (x = X, y = Z).
+## cade a terra dov'era il nemico (x = X, y = Z), o nel punto libero più vicino.
 func on_item_drop_requested(position: Vector2, monster: int, color: Color) -> void:
+	position = _free_spot(position)
 	if config.max_items > 0 and _nodes.size() >= config.max_items:
 		_remove(0)
 	var node: Node3D = Node3D.new()
-	node.position = Vector3(position.x, 0.0, position.y)
+	node.position = TerrainData.ground(terrain, position)
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	ring.mesh = _ring_mesh
 	ring.material_override = _ring_material
+	# L'anello si posa sul pendio, il cristallo resta dritto.
+	ring.basis = TerrainData.lean(terrain, position)
 	ring.position.y = 0.02
 	node.add_child(ring)
 	var crystal: MeshInstance3D = MeshInstance3D.new()
@@ -122,6 +130,12 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+# Dove il domatore può arrivare a prenderlo: il punto libero più vicino della
+# mappa (senza mappa, il punto stesso).
+func _free_spot(at: Vector2) -> Vector2:
+	return map_shape.nearest_free(at, false) if map_shape != null else at
+
+
 func _remove(k: int) -> void:
 	_nodes[k].queue_free()
 	_nodes.remove_at(k)
@@ -155,5 +169,136 @@ static func _build_crystal_mesh(size: float) -> ArrayMesh:
 		tool.add_vertex(bottom)
 		tool.add_vertex(a)
 		tool.add_vertex(b)
+	tool.generate_normals()
+	return tool.commit()
+
+
+# --- Passo M33b: i fiori della Fioritura -----------------------------------------
+
+## Fioritura (Acqua + Natura): il domatore è passato sopra un fiore e
+## raccoglie amount di Focus (TimeSystem.on_focus_granted).
+signal focus_flower_collected(amount: float)
+
+# I fiori a terra, uno per voce: [nodo, dove (x = X, y = Z), Focus che dà,
+# secondi di gioco che restano].
+var _flowers: Array = []
+var _flower_mesh: ArrayMesh
+var _flower_heart_mesh: ArrayMesh
+
+
+## Da collegare al segnale reactions_triggered dell'orda: con la Fioritura
+## spuntano fiori a terra attorno a chi ha reagito (al centro del gruppo, su
+## una spirale larga flower_spread). Oltre il massimo sparisce il più vecchio.
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if reaction.flower_count <= 0 or reaction.flower_seconds <= 0.0 or positions.is_empty():
+		return
+	var center: Vector2 = Vector2.ZERO
+	for point: Vector2 in positions:
+		center += point
+	center /= positions.size()
+	for k: int in reaction.flower_count:
+		# Il primo al centro, gli altri su una spirale (angolo d'oro) fino al bordo.
+		var spot: Vector2 = center
+		if reaction.flower_count > 1:
+			spot += Vector2.from_angle(2.39996323 * k) * reaction.flower_spread * sqrt(float(k) / (reaction.flower_count - 1))
+		_add_flower(spot, reaction.element_a.color.lightened(0.35), reaction.element_b.color, reaction.flower_focus, reaction.flower_seconds)
+
+
+## Dove sono i fiori a terra (per le prove: lettura sola).
+func flower_positions() -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for flower: Array in _flowers:
+		points.append(flower[1])
+	return points
+
+
+## Un fiore che dà Focus fuori dalla Fioritura (la brughiera, dove è in fiore).
+func on_flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color) -> void:
+	_add_flower(spot, petals, heart, focus, seconds)
+
+
+func _add_flower(spot: Vector2, petal_color: Color, heart_color: Color, focus: float, seconds: float) -> void:
+	spot = _free_spot(spot)
+	if config.max_flowers > 0 and _flowers.size() >= config.max_flowers:
+		_remove_flower(0)
+	if _flower_mesh == null:
+		_flower_mesh = _build_flower_mesh(config.flower_size, false)
+		_flower_heart_mesh = _build_flower_mesh(config.flower_size, true)
+	var node: Node3D = Node3D.new()
+	node.position = TerrainData.ground(terrain, spot)
+	node.basis = TerrainData.lean(terrain, spot) * Basis(Vector3.UP, randf() * TAU)
+	var petals: MeshInstance3D = MeshInstance3D.new()
+	petals.mesh = _flower_mesh
+	petals.material_override = _flower_material(petal_color)
+	petals.position.y = 0.04
+	node.add_child(petals)
+	var heart: MeshInstance3D = MeshInstance3D.new()
+	heart.mesh = _flower_heart_mesh
+	heart.material_override = _flower_material(heart_color)
+	heart.position.y = 0.05
+	node.add_child(heart)
+	add_child(node)
+	_flowers.append([node, spot, focus, seconds])
+
+
+# I fiori: raccolti dal domatore che ci passa sopra (non a gioco fermo),
+# appassiti col tempo di gioco; intanto girano piano.
+func _update_flowers(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _flowers.size():
+		var flower: Array = _flowers[k]
+		if _sim_speed > 0.0 and (flower[1] as Vector2).distance_to(_tamer_pos) <= config.pickup_radius:
+			var amount: float = flower[2]
+			_remove_flower(k)
+			focus_flower_collected.emit(amount)
+			continue
+		flower[3] = float(flower[3]) - sim_delta
+		if float(flower[3]) <= 0.0:
+			_remove_flower(k)
+			continue
+		(flower[0] as Node3D).rotate_object_local(Vector3.UP, deg_to_rad(config.flower_spin_degrees_per_second) * sim_delta)
+		k += 1
+
+
+func _remove_flower(k: int) -> void:
+	(_flowers[k][0] as Node3D).queue_free()
+	_flowers.remove_at(k)
+
+
+static func _flower_material(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 0.5
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+# Un fiore steso a terra: cinque petali a punta attorno al centro (heart =
+# false), oppure il cuore, un pentagono piccolo (heart = true). Facce piatte
+# verso l'alto, si leggono bene dalla camera inclinata.
+static func _build_flower_mesh(size: float, heart: bool) -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var reach: float = size * 0.5
+	for k: int in 5:
+		var angle: float = TAU * k / 5.0
+		if heart:
+			var a: Vector3 = Vector3(cos(angle), 0.0, sin(angle)) * reach * 0.3
+			var b: Vector3 = Vector3(cos(angle + TAU / 5.0), 0.0, sin(angle + TAU / 5.0)) * reach * 0.3
+			tool.add_vertex(Vector3.ZERO)
+			tool.add_vertex(b)
+			tool.add_vertex(a)
+			continue
+		var tip: Vector3 = Vector3(cos(angle), 0.0, sin(angle)) * reach
+		var left: Vector3 = Vector3(cos(angle - 0.45), 0.0, sin(angle - 0.45)) * reach * 0.55
+		var right: Vector3 = Vector3(cos(angle + 0.45), 0.0, sin(angle + 0.45)) * reach * 0.55
+		tool.add_vertex(Vector3.ZERO)
+		tool.add_vertex(right)
+		tool.add_vertex(left)
+		tool.add_vertex(left)
+		tool.add_vertex(right)
+		tool.add_vertex(tip)
 	tool.generate_normals()
 	return tool.commit()

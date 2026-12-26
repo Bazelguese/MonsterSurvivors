@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/electric_ui_test.gd" id="1"]
+
+[node name="TestElectricUi" type="Node3D"]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.6, 0.8, 0, -0.8, 0.6, 0, 7, 2.5)
+fov = 50.0
+
+[node name="Layer" type="CanvasLayer" parent="."]
+
+[node name="Gallery" type="Control" parent="Layer" node_paths=PackedStringArray("camera")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+camera = NodePath("../../Camera3D")

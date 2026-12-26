@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SummonsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/summons_config.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bxoagvlksowue" path="res://art/sprites/leone_1.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://3mtwv33xqsw5" path="res://art/sprites/falena_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+capacity = 64
+sprites = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+retarget_seconds = 0.25
+home_slack = 0.5
+spawn_spread = 0.35
+separation = 0.5
+contact = 0.8
+hop_height = 0.12
+hop_hz = 3.0
+pop_seconds = 0.2
+bite_glow = 1.8
+bite_flash_seconds = 0.12
+outline_width = 0.025
+margin = 0.04
+puff_size = 0.6

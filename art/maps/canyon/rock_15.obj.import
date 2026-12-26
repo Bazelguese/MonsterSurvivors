@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bi6j20k8y2qr7"
+path="res://.godot/imported/rock_15.obj-c3747e93367e7b32740f366ec22422fb.mesh"
+
+[deps]
+
+files=["res://.godot/imported/rock_15.obj-c3747e93367e7b32740f366ec22422fb.mesh"]
+
+source_file="res://art/maps/canyon/rock_15.obj"
+dest_files=["res://.godot/imported/rock_15.obj-c3747e93367e7b32740f366ec22422fb.mesh", "res://.godot/imported/rock_15.obj-c3747e93367e7b32740f366ec22422fb.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=true

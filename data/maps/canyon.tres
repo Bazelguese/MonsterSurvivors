@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MapData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/map_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/maps/canyon_shape.tres" id="shape"]
+[ext_resource type="Resource" path="res://data/maps/canyon_look.tres" id="look"]
+[ext_resource type="Resource" path="res://data/maps/canyon_limits.tres" id="limits"]
+
+[resource]
+script = ExtResource("script")
+label = "canyon"
+shape = ExtResource("shape")
+look = ExtResource("look")
+limits = ExtResource("limits")

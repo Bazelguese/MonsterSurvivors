@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/moor_errand.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/fog_color = Color(0.1020, 0.1333, 0.1490, 1)
+shader_parameter/dark = Color(0.1490, 0.0980, 0.1490, 1)
+shader_parameter/mid = Color(0.3137, 0.1843, 0.2824, 1)
+shader_parameter/light = Color(0.5294, 0.3412, 0.4549, 1)

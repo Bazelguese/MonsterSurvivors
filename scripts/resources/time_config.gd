@@ -16,6 +16,10 @@ extends Resource
 @export var focus_regen_per_second: float = 0.0
 ## Focus speso per ogni tecnica confermata.
 @export var focus_cost_per_technique: float = 0.0
+## Sequenze (deciso da Davide il 2026-12-05): ogni tecnica in più dello stesso
+## mostro nella stessa coda costa questo Focus in più per ogni sua tecnica già
+## in coda (seconda +10, terza +20). Segnaposto.
+@export_range(0.0, 100.0, 0.5) var focus_cost_repeat: float = 0.0
 ## Focus ricaricato da ogni knockdown di un nemico comune.
 @export var focus_per_knockdown: float = 0.0
 ## Focus ricaricato da ogni knockdown di un élite (invece di quello sopra).
@@ -43,3 +47,14 @@ extends Resource
 ## squad.tres deve essere appena più lungo del ralenti (hit_stop_seconds per
 ## hit_stop_speed), così il colpo dopo non parte durante il ralenti.
 @export_range(0.0, 2.0, 0.01) var windup_seconds: float = 0.0
+## Un colpo lento (salto, scavo, miccia) ha il suo ralenti quando arriva, non
+## quando parte: lo si aspetta al massimo per tanti secondi di gioco.
+@export_range(0.0, 5.0, 0.05) var impact_wait_max: float = 1.0
+
+@export_group("Schermate che aspettano")
+## Le schermate che fermano il gioco (carte, evoluzione, boss) non si aprono nel
+## Focus, nella raffica e nell'All-Out (Davide, 2026-12-23): dopo che la camera è
+## tornata alla vista classica passano ancora tanti secondi veri.
+@export_range(0.0, 3.0, 0.05) var scene_rest_seconds: float = 0.0
+## Quanto resta in scena l'All-Out dopo il colpo (secondi di gioco).
+@export_range(0.0, 5.0, 0.05) var all_out_show_seconds: float = 0.0

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/tentacle3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 4.0
+flier_starts = PackedVector3Array(0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0)
+flier_velocities = PackedVector3Array(0.05804, 0, -0.02318, 0.0625, 0, 0, 0.05804, 0, 0.02318)
+flier_lives = PackedFloat32Array(0, 0, 0)
+flier_delays = PackedFloat32Array(0, 0, 0)
+flier_sizes = PackedFloat32Array(0.92, 1, 0.92)
+flier_phases = PackedFloat32Array(0, 0, 0)
+flier_spans = true
+flier_drag = 0.0
+flier_shadow = 4.0
+kinds = PackedInt32Array()
+starts = PackedVector3Array()
+velocities = PackedVector3Array()
+lives = PackedFloat32Array()
+sizes = PackedFloat32Array()
+ramps = PackedInt32Array()
+steps = PackedInt32Array()
+delays = PackedFloat32Array()
+flags = PackedInt32Array()

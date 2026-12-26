@@ -36,6 +36,10 @@ const POSE_NEAR: float = 6.0
 const POSE_WAIT_LIMIT: float = 15.0
 ## Secondi veri dopo cui un élite che non arriva conta come errore.
 const ARRIVAL_TIMEOUT: float = 120.0
+## Fine della run: l'élite in più arriva tanti secondi dopo la fine, e per
+## quanti secondi veri si guarda che l'annuncio resti spento.
+const LATE_ELITE_AFTER_END: float = 2.0
+const END_WATCH_SECONDS: float = 1.0
 
 @onready var _run: RunSystem = $RunSystem
 @onready var _time: TimeSystem = $TimeSystem
@@ -70,6 +74,11 @@ var _down_watch: int = -1
 var _down_time: float = 0.0
 var _down_measured: float = -1.0
 var _down_last_delta: float = 0.0
+# Dopo l'ultimo arrivo l'orologio della run si ferma (così la run non finisce
+# da sola mentre si prova lo Squilibrio), finché non lo riavvia la prova della
+# fine della run.
+var _hold_run: bool = false
+var _run_ended: Array = []  # [vinta, orologio]
 
 
 func _ready() -> void:
@@ -86,6 +95,7 @@ func _ready() -> void:
 	# Dopo tutti gli altri (anche l'HUD), così si legge quello che mostra.
 	_run.elite_announced.connect(_after_elite_announced, CONNECT_DEFERRED)
 	_run.elite_requested.connect(func(kind: EnemyData) -> void: _requested.append([kind, _clock, _wave_element]))
+	_run.run_ended.connect(func(survived: bool, elapsed: float) -> void: _run_ended.append([survived, elapsed]))
 	_horde.elite_spawned.connect(func(id: int, kind: EnemyData, _p: Vector2) -> void: _spawned.append([id, kind]))
 	_horde.elites_changed.connect(_on_elites_changed)
 	_horde.elite_knocked_down.connect(func(_id: int, _p: Vector2) -> void: _elite_knocks += 1)
@@ -105,6 +115,8 @@ func _process(delta: float) -> void:
 	var speed: float = _fast if _fast <= 1.0 else minf(_fast, MAX_RUN_STEP / maxf(delta, 0.0001))
 	if _pose > 0 and _clock >= 170.0:
 		speed = 1.0  # in posa, l'annuncio si guarda col tempo vero
+	if _hold_run:
+		speed = 0.0
 	_run.on_sim_speed_changed(speed)
 
 
@@ -138,11 +150,13 @@ func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hp
 func _play() -> void:
 	await _frames(2)
 	await _arrivals()
+	_hold_run = true
 	if _spawned.is_empty():
 		_finish()
 		return
 	await _stagger_test()
 	await _never_random()
+	await _run_end_test()
 	_finish()
 
 
@@ -292,6 +306,37 @@ func _stagger_test() -> void:
 	var focus_gain: float = _time.focus - focus_before
 	await _frames(1)
 	_check(group, "il terzo lo rimanda a terra, Focus di nuovo +25", _elites[id]["downed"] and _elite_knocks == 2 and _near(focus_gain, 25.0), "a terra %s, Focus +%.2f" % [_elites[id]["downed"], focus_gain])
+
+
+# La run finisce nei secondi dell'annuncio, prima che l'élite arrivi:
+# l'annuncio si spegne e non torna, e l'élite non arriva. Solo qui la
+# scaletta ha un élite in più, 2 s dopo la fine della run (che finisce a
+# 10:00 con la vittoria, mentre l'annuncio è acceso).
+func _run_end_test() -> void:
+	var group: String = "fine della run"
+	var wave: WaveData = _run.wave
+	var end: float = wave.total_seconds()
+	var times: PackedFloat32Array = wave.elite_seconds
+	var extra: float = end + LATE_ELITE_AFTER_END
+	times.append(extra)
+	wave.elite_seconds = times
+	var announced_before: int = _announced.size()
+	var requested_before: int = _requested.size()
+	_hold_run = false
+	var waited: float = 0.0
+	var seen: String = ""  # l'annuncio a schermo nell'ultimo frame prima della fine
+	while _run_ended.is_empty() and waited < ARRIVAL_TIMEOUT:
+		seen = _hud.elite_announcement()
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	_check(group, "l'élite in più è annunciato prima della fine (a %.0f s)" % (extra - wave.elite_announce_seconds), _announced.size() == announced_before + 1 and String(_announced.back()[3]).contains("ÉLITE IN ARRIVO"), "%d annunci nuovi" % (_announced.size() - announced_before))
+	_check(group, "la run finisce (vinta a %.0f s) mentre l'annuncio è acceso" % end, _run_ended.size() == 1 and _run_ended[0][0] and seen.contains("ÉLITE IN ARRIVO"), "%s, a schermo \"%s\"" % [_run_ended, seen])
+	await _frames(1)
+	_check(group, "finita la run, l'annuncio dell'élite si spegne", _hud.elite_announcement() == "", "\"%s\"" % _hud.elite_announcement())
+	await _seconds(END_WATCH_SECONDS)
+	_check(group, "e non torna, e l'élite non arriva", _hud.elite_announcement() == "" and _requested.size() == requested_before and _hud.elite_warning() == "", "\"%s\", %d élite nuovi" % [_hud.elite_announcement(), _requested.size() - requested_before])
+	times.remove_at(times.size() - 1)
+	wave.elite_seconds = times
 
 
 # Gli élite non nascono mai a caso con l'orda.

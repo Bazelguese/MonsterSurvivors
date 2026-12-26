@@ -19,3 +19,12 @@ extends Resource
 @export var spin_degrees_per_second: float = 0.0
 ## Il cerchio chiaro a terra sotto l'oggetto: raggio in unità.
 @export var ground_ring_radius: float = 0.0
+
+@export_group("Passo M33b: i fiori della Fioritura")
+## Quanti fiori possono stare a terra insieme: con uno in più sparisce il più
+## vecchio. Quanto Focus dà ognuno e quanto restano lo dice la reazione.
+@export var max_flowers: int = 0
+## Grandezza di un fiore (unità, da una punta di petalo all'altra) e quanto
+## gira su sé stesso (gradi al secondo di gioco).
+@export var flower_size: float = 0.0
+@export var flower_spin_degrees_per_second: float = 0.0

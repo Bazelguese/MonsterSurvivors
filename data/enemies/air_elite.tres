@@ -5,8 +5,8 @@
 [ext_resource type="Resource" path="res://data/types/air.tres" id="3"]
 [ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
-[ext_resource type="Resource" path="res://data/techniques/piuma_tagliente.tres" id="elite_tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/colpo_al_cuore.tres" id="elite_tech_2"]
+[ext_resource type="Resource" path="res://data/moves/body/feather_dart.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/heartpiercer.tres" id="elite_tech_2"]
 
 [resource]
 script = ExtResource("1")

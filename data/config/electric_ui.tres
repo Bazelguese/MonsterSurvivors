@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ElectricUiStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/electric_ui_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_font = "res://art/fonts/teko/Teko-Variable.ttf"
+title_weight = 700
+body_weight = 600
+small_font = "res://art/fonts/rajdhani/Rajdhani-Bold.ttf"
+italic_slant = 0.22
+white = Color(0.99, 0.98, 0.95, 1)
+black = Color(0.05, 0.05, 0.07, 1)
+steel = Color(0.74, 0.84, 0.96, 1)
+min_saturation = 0.55
+dark_ink_above = 0.62
+dim_saturation = 0.75
+dim_value = 0.72
+skew_share = 0.35
+skew_max = 80.0
+glow_wide = 22.0
+glow_wide_alpha = 0.12
+glow_near = 10.0
+glow_near_alpha = 0.25
+top_light = 0.25
+bottom_shade = 0.1
+note_edge = 6.0
+line_glow_wide = 6.0
+line_glow_near = 2.5
+line_core_light = 0.6
+star_point = 2.4
+star_waist = 0.5
+text_glow_wide = 0.3
+text_glow_near = 0.14

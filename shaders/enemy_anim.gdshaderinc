@@ -10,6 +10,8 @@
 // I numeri dell'animazione arrivano da data/config/sprite_anim.tres.
 uniform float anim_time = 0.0;
 uniform vec2 tamer_position = vec2(0.0);
+// La destra dello schermo sul terreno (x, z): gira con la camera.
+uniform vec2 view_right = vec2(1.0, 0.0);
 uniform float breath_amount = 0.0;
 uniform float breath_seconds = 1.0;
 uniform float hop_length = 1.0;
@@ -59,7 +61,7 @@ vec3 enemy_pose(vec3 posed, vec4 tint, vec4 custom, mat4 model, int which) {
 	vec2 to_tamer = tamer_position - origin.xz;
 	float far = length(to_tamer);
 	vec2 toward = far > 0.001 ? to_tamer / far : vec2(1.0, 0.0);
-	float side = toward.x >= 0.0 ? 1.0 : -1.0;
+	float side = dot(toward, view_right) >= 0.0 ? 1.0 : -1.0;
 	float floats = layer_floats[int(floor(tint.a * POSE_LAYERS_SCALE + 0.5)) - 1];
 	float grounded = 1.0 - floats;
 	float step_phase = fract(far / hop_length);

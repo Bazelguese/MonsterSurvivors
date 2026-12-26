@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 13
+act = 2
+display_name = "Guerra fra corrotti"
+color = Color(1, 0.52, 0.72, 1)
+hint = "Aspetta, poi colpisci chi resta"
+reward = "Due eserciti a metà, due guardiani feriti"
+cost = "Chi vince prende i superstiti dell'altro"
+call_seconds = 25.0
+seconds = 60.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 80

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ZonesGaitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = 5
+element = ExtResource("2")
+display_name = "Scosse"
+hint = "colpisce chi passa ai lati"
+factor = 1.0
+damage = 10.0
+reach = 5.5
+every = 0.35
+seconds = 0.0

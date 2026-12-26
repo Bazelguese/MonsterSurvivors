@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "carica"
+from_stage = 2
+base_damage_per_notch = 0.2
+dig_gain = 3
+dig_name = "Scava"

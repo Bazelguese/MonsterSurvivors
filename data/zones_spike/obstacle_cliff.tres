@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesObstacleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_ground_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_rubble.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/zones_spike/ground_shards.tres" id="g1"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+display_name = "Rupe pericolante"
+named = "la Rupe"
+fallen = PackedStringArray("La Rupe è crollata!", "La Rupe è in schegge!")
+elements = Array[ExtResource("2")]([ExtResource("t0"), ExtResource("t1")])
+grounds = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1")])
+color = Color(0.72, 0.62, 0.78, 1)
+width = 3.0

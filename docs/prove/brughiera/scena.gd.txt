@@ -1,0 +1,270 @@
+# --- La brughiera -----------------------------------------------------------------------
+
+const LOOKS: Dictionary = {
+	"1": {"name": "Ruggine", "line": "Erba secca color rame, luce bassa di fine giornata.",
+		"soil": Color("2b211d"), "low": Color("4a3221"), "high": Color("7d5228"), "path": Color("5b4a3a"),
+		"leaf_low": Color("4d321d"), "leaf_high": Color("a86c2e"), "flower": Color("6b3b2c"), "fog": Color("2c1f1e"),
+		"rock": [Color("2a2527"), Color("51484a"), Color("8f7f74")], "moss": Color("6b4a24"), "rain": 0, "cloud": 0.4,
+		"fl": Color("33402a"), "fh": Color("6f7a38"), "bloom": Color("d98bb0"), "tag": Color("b5672a")},
+	"2": {"name": "Ferro", "line": "Verde spento e paglia grigia, sotto la pioggia.",
+		"soil": Color("191f20"), "low": Color("27332f"), "high": Color("475348"), "path": Color("4b4d49"),
+		"leaf_low": Color("2a3a34"), "leaf_high": Color("8b9474"), "flower": Color("565a55"), "fog": Color("1a2226"),
+		"rock": [Color("20262b"), Color("434c52"), Color("818c90")], "moss": Color("3f5140"), "rain": 150, "cloud": 0.5,
+		"fl": Color("24443a"), "fh": Color("4f8056"), "bloom": Color("e3a0c4"), "tag": Color("4b7a78")},
+	"3": {"name": "Notte", "line": "Buio blu, erba argentata dalla luna.",
+		"soil": Color("10151f"), "low": Color("1d2b3f"), "high": Color("35506b"), "path": Color("3a4252"),
+		"leaf_low": Color("1a2b40"), "leaf_high": Color("7d9ab0"), "flower": Color("44506a"), "fog": Color("1c2a3c"),
+		"rock": [Color("151b28"), Color("333f54"), Color("8193ab")], "moss": Color("263a4a"), "rain": 45, "cloud": 0.42,
+		"fl": Color("17383f"), "fh": Color("2f7270"), "bloom": Color("f0b4d8"), "tag": Color("3a5fa8")},
+}
+const COURT: Vector2 = Vector2(4.0, -3.0)
+var look_id: String = "1"
+var moor_mats: Array[ShaderMaterial] = []
+var plant_mat: ShaderMaterial
+var flash_now: float = 0.0
+var free_r: float = 0.0
+var freed_on: bool = false
+
+
+func _setup_g() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--look="):
+			look_id = a.trim_prefix("--look=")
+	pos = Vector2(-33.0, 8.0)
+	dir = Vector2(1.0, -0.27).normalized()
+	pal("tartaruga_cyborg", 2, 1.7, METAL, "1", "Tartaruga")
+	pal("furetto_mascherato", 3, 2.5, FIRE, "2", "Furetto")
+	pal("talpa_geode", 2, 1.6, EARTH, "3", "Talpa")
+	place_pals([Vector2(-3.4, -1.2), Vector2.ZERO, Vector2(-3.9, 1.4)])
+	rig.force_turn(-20.0)
+	rig.config.distance = 23.0
+	rig._look_tilt = 36.0
+	mount(1)
+	speed = 11.0
+	slancio = 0.8
+	end_at = 11.0
+	build_moor()
+
+
+func paint(m: ShaderMaterial) -> ShaderMaterial:
+	var k: Dictionary = LOOKS[look_id]
+	TerrainData.teach(terrain, m)
+	m.set_shader_parameter(&"free_at", COURT)
+	m.set_shader_parameter(&"fog_color", k.fog)
+	m.set_shader_parameter(&"cloud_dark", k.cloud)
+	m.set_shader_parameter(&"free_low", k.fl)
+	m.set_shader_parameter(&"free_high", k.fh)
+	m.set_shader_parameter(&"free_bloom", k.bloom)
+	m.set_shader_parameter(&"free_flower", k.bloom)
+	m.set_shader_parameter(&"free_moss", k.fh)
+	moor_mats.append(m)
+	return m
+
+
+func build_moor() -> void:
+	var k: Dictionary = LOOKS[look_id]
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var gm: ShaderMaterial = ShaderMaterial.new()
+	gm.shader = load("res://shaders/moor_ground.gdshader")
+	paint(gm)
+	for q: Array in [["soil", k.soil], ["grass_low", k.low], ["grass_high", k.high], ["path_color", k.path]]:
+		gm.set_shader_parameter(q[0], q[1])
+	gm.set_shader_parameter(&"road", Vector4(-60.0, 15.5, COURT.x - 6.0, COURT.y + 2.6))
+	gm.set_shader_parameter(&"court", Vector3(COURT.x, COURT.y, 8.6))
+	for v: Node in main.get_node("Arena").get_children():
+		if v is MeshInstance3D:
+			(v as MeshInstance3D).material_override = gm
+	# Le piante.
+	plant_mat = ShaderMaterial.new()
+	plant_mat.shader = load("res://shaders/moor_plant.gdshader")
+	paint(plant_mat)
+	plant_mat.set_shader_parameter(&"sheet", load("res://art/moor/plants.png"))
+	plant_mat.set_shader_parameter(&"leaf_low", k.leaf_low)
+	plant_mat.set_shader_parameter(&"leaf_high", k.leaf_high)
+	plant_mat.set_shader_parameter(&"flower", k.flower)
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = 3
+	noise.frequency = 0.07
+	var road_a: Vector2 = Vector2(-60.0, 15.5)
+	var road_b: Vector2 = COURT + Vector2(-6.0, 2.6)
+	var spots: Array = []
+	for n: int in 9000:
+		var p: Vector2 = Vector2(rng.randf_range(-48.0, 34.0), rng.randf_range(-42.0, 24.0))
+		var way: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, road_a, road_b))
+		var yard: float = p.distance_to(COURT)
+		var thick: float = noise.get_noise_2d(p.x, p.y) * 1.4 + 0.38
+		if way < 1.9 or yard < 8.4 or rng.randf() > thick:
+			continue
+		var r: float = rng.randf()
+		var cell: int = 4
+		var size: float = rng.randf_range(1.0, 1.4)
+		if r < 0.24:
+			cell = 0
+			size = rng.randf_range(1.2, 1.7)
+		elif r < 0.42:
+			cell = 1
+			size = rng.randf_range(1.2, 1.6)
+		elif r < 0.66 and thick > 0.45:
+			cell = 2 + rng.randi() % 2
+			size = rng.randf_range(1.2, 1.7)
+		elif r < 0.70:
+			cell = 5
+			size = rng.randf_range(1.2, 1.6)
+		elif r > 0.997:
+			cell = 7
+			size = rng.randf_range(3.0, 4.2)
+		spots.append([p, cell, size])
+	for n: int in 13:
+		var a: float = rng.randf() * TAU
+		spots.append([COURT + Vector2.from_angle(a) * rng.randf_range(9.0, 15.0), 6, rng.randf_range(2.0, 2.6)])
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = spots.size()
+	for i: int in spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(spots[i][0].x, 0.0, spots[i][0].y)))
+		mm.set_instance_custom_data(i, Color(spots[i][1], spots[i][2], float(rng.randi() % 2), rng.randf()))
+	mm.custom_aabb = AABB(Vector3(-100, -5, -100), Vector3(200, 20, 200))
+	var view: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	view.multimesh = mm
+	view.material_override = plant_mat
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	main.add_child(view)
+	# Il Cerchio di pietre, e massi sparsi.
+	for n: int in 9:
+		var a: float = n * TAU / 9.0 + 0.32
+		if absf(angle_difference(a, 2.75)) < 0.3:
+			continue
+		stone([1, 12, 6, 9][n % 4], COURT + Vector2.from_angle(a) * 8.2, -a + rng.randf_range(-0.3, 0.3), Vector3(0.95, rng.randf_range(1.9, 2.5), 0.8), 1.0)
+	stone(15, COURT + Vector2(0.3, -0.6), 0.3, Vector3(1.5, 1.0, 1.4), 0.0)
+	for n: int in 34:
+		var p: Vector2 = Vector2(rng.randf_range(-46.0, 32.0), rng.randf_range(-38.0, 20.0))
+		if p.distance_to(COURT) < 12.0 or p.distance_to(Geometry2D.get_closest_point_to_segment(p, road_a, road_b)) < 3.6:
+			continue
+		var b: float = rng.randf_range(0.8, 1.7)
+		for j: int in rng.randi_range(1, 3):
+			stone([13, 14, 15, 9][rng.randi() % 4], p + Vector2(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.4, 1.4)) * minf(j, 1.0), rng.randf() * TAU, Vector3.ONE * b * (1.0 if j == 0 else 0.6), 0.0)
+
+
+var rock_mats: Dictionary = {}
+
+func stone(shape: int, p: Vector2, turn: float, size: Vector3, standing: float) -> void:
+	var k: Dictionary = LOOKS[look_id]
+	if not rock_mats.has(standing):
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://shaders/moor_rock.gdshader")
+		paint(m)
+		m.set_shader_parameter(&"rock_dark", k.rock[0])
+		m.set_shader_parameter(&"rock_mid", k.rock[1])
+		m.set_shader_parameter(&"rock_light", k.rock[2])
+		m.set_shader_parameter(&"moss", k.moss)
+		m.set_shader_parameter(&"standing", standing)
+		rock_mats[standing] = m
+	var v: MeshInstance3D = MeshInstance3D.new()
+	v.mesh = load("res://art/moor/rock_%d.obj" % shape)
+	v.material_override = rock_mats[standing]
+	v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	v.transform = Transform3D(Basis(Vector3.UP, turn).scaled_local(size), TerrainData.ground(terrain, p, 0.0))
+	main.add_child(v)
+	# L'ombra: la sagoma stesa a terra, dalla parte delle ombre degli sprite.
+	var flat: PackedVector2Array = PackedVector2Array()
+	for q: Vector3 in v.mesh.get_faces():
+		var w: Vector3 = v.transform.basis * q
+		if w.y > -0.1:
+			flat.append(Vector2(w.x, w.z) + Vector2(0.62, 0.36) * w.y)
+	var hull: PackedVector2Array = Geometry2D.convex_hull(flat)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in hull.size() - 1:
+		for h: Vector2 in [Vector2(0.4, 0.2), hull[i], hull[i + 1]]:
+			st.add_vertex(TerrainData.ground(terrain, p + h, 0.06))
+	var sh: MeshInstance3D = MeshInstance3D.new()
+	sh.mesh = st.commit()
+	var sm: StandardMaterial3D = StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sm.albedo_color = Color(0.0, 0.0, 0.03, 0.42)
+	sm.render_priority = -1
+	sh.material_override = sm
+	main.add_child(sh)
+
+
+func _step_g(d: float) -> void:
+	if at(0.05):
+		for i: int in enemies(COURT, 11.0, 120, 0.3):
+			horde._speed[i] = 0.5
+	if mounted >= 0:
+		ride(d)
+		if not charged and pos.distance_to(COURT) < 10.5:
+			charge()
+	if charged:
+		speed = move_toward(speed, 0.0, d * 45.0)
+		var k: float = t - done["charge"]
+		if once(k, 0.55):
+			unmount()
+			for i: int in horde._count:
+				horde._speed[i] = 1.5
+		if k > 0.9 and k < 4.2:
+			fight(d)
+			pos += (COURT + Vector2(-2.4, 1.8) - pos).limit_length(1.0) * d * 2.0
+		if once(k, 1.5):
+			mark(COURT + Vector2(3.0, 1.6), 2.6, 1.1)
+		if once(k, 2.6):
+			areas.clear()
+			bolt(COURT + Vector2(3.0, 1.6))
+		if once(k, 4.2):
+			freed_on = true
+			boom(COURT, 7.0, Color("f0b4d8"))
+			for i: int in horde._count:
+				if horde._hp[i] > 0.0:
+					horde._apply_damage(i, horde._hp[i] * 3.0, 0, false, 1.0, false)
+			end_at = t + 4.2
+	if at(1.1):
+		flash_now = 0.55
+	if at(1.32):
+		flash_now = 0.8
+	if freed_on:
+		free_r += d * lerpf(9.0, 24.0, minf(free_r / 20.0, 1.0))
+		rig.force_turn(rig._turn + d * 5.0)
+	flash_now = maxf(flash_now - d * (0.6 + flash_now * 4.0), 0.0)
+	var view: Basis = CameraConfig.sprite_basis(rig._tilt, rig._turn)
+	plant_mat.set_shader_parameter(&"cam_right", view.x)
+	plant_mat.set_shader_parameter(&"cam_up", view.y)
+	plant_mat.set_shader_parameter(&"walker", pos)
+	for m: ShaderMaterial in moor_mats:
+		m.set_shader_parameter(&"clock", t)
+		m.set_shader_parameter(&"walker_at", TerrainData.ground(terrain, pos, 0.9))
+		m.set_shader_parameter(&"flash", flash_now)
+		m.set_shader_parameter(&"free_reach", free_r)
+
+
+func bolt(p: Vector2) -> void:
+	flash_now = 1.0
+	vol.play(load("res://data/vfx/volumes/thunder3d.tres"), p, 3.2, Color(1.0, 0.9, 0.35))
+	snd.on_all_out_hit()
+	rig._punch = 0.2
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(p) < 2.8:
+			fling(i, p, 1.2, 40.0)
+
+
+func _draw_moor_ui() -> void:
+	var rain: int = LOOKS[look_id].rain
+	var c: Color = Color(0.75, 0.85, 1.0, 0.2 * (1.0 - clampf(free_r / 30.0, 0.0, 1.0)))
+	for n: int in rain:
+		var speed_y: float = 2300.0 + (n % 7) * 160.0
+		var y: float = fmod(n * 397.0 + t * speed_y, 1300.0) - 110.0
+		var x: float = fmod(n * 211.7 + floorf((n * 397.0 + t * speed_y) / 1300.0) * 137.0, 2200.0) - 100.0 - y * 0.18
+		ui.draw_line(Vector2(x, y), Vector2(x - 13.0, y + 72.0), c, 2.5)
+	for a: Array in areas:
+		var f: float = clampf((t - a[2]) / a[3], 0.05, 1.0)
+		ui.draw_colored_polygon(_ground_shape(a[0], a[1]), Color(1.0, 0.85, 0.2, 0.16))
+		ui.draw_colored_polygon(_ground_shape(a[0], a[1] * f), Color(1.0, 0.85, 0.2, 0.25))
+		var edge: PackedVector2Array = _ground_shape(a[0], a[1])
+		edge.append(edge[0])
+		ui.draw_polyline(edge, Color(1.0, 0.92, 0.45), 5.0, true)
+
+

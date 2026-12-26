@@ -7,6 +7,12 @@
 [resource]
 script = ExtResource("1")
 display_name = "Radici"
+description = "Il nemico diventa un albero per qualche secondo: non si muove e blocca il passaggio; quando torna libero ha perso una parte della vita massima."
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-stun_seconds = 2.0
+area_color_element = ExtResource("3")
+tree_seconds = 3.0
+tree_elite_multiplier = 0.5
+tree_max_hp_share = 0.15
+tree_elite_max_hp_share = 0.05
+tree_view_radius = 0.8

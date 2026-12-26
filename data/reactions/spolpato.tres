@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Spolpato"
+description = "Per qualche secondo è fragile: ogni colpo gli toglie in più una parte della vita massima (gli élite meno). Ma intanto corre velocissimo."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+flay_seconds = 5.0
+flay_max_hp_share_per_hit = 0.04
+flay_elite_max_hp_share_per_hit = 0.01
+flay_haste = 1.0

@@ -6,3 +6,7 @@
 script = ExtResource("1")
 display_name = "Fuoco"
 color = Color(0.9, 0.25, 0.2, 1)
+gestures = Array[int]([1, 2, 3, 4, 5, 8])
+element_state = 1
+state_seconds = 3.0
+state_amount = 3.0

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PactOfferData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/pact_offer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Patto del sangue"
+cost_text = "Cedi il 20% degli HP massimi per il resto della run."
+effect = 0
+amount = 0.2

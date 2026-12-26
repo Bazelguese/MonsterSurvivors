@@ -17,16 +17,33 @@ extends Resource
 @export var reaction_share: float = 0.0
 @export var tamer_share: float = 0.0
 ## Dentro la quota delle carte di un mostro, quanto spesso esce ogni genere
-## (le quattro quote fanno 1): tecnica, statistica, +1 livello, esperienza.
-@export var monster_technique_share: float = 0.0
+## (le cinque quote fanno 1; MOSSE.md, sezione 5): mossa nuova, potenziamento
+## di una mossa, statistica, +1 livello, esperienza. Un genere che non ha
+## carte possibili (per esempio il potenziamento quando tutte le mosse della
+## squadra hanno già tutti i loro potenziamenti) non esce, e gli altri escono
+## di più in proporzione.
+@export var monster_new_move_share: float = 0.0
+@export var monster_upgrade_share: float = 0.0
 @export var monster_stat_share: float = 0.0
+## Se la carta statistica può far crescere anche Vita, Difesa e Difesa magica.
+## Spento finché la vita dei mostri non è nel gioco (piano della vita dei
+## mostri, passo V5): prima quelle carte non farebbero niente.
+@export var life_stats_in_cards: bool = false
 @export var monster_level_share: float = 0.0
 @export var monster_xp_share: float = 0.0
 ## Carte +1 livello ed esperienza: il mostro più indietro esce più spesso.
 ## Ogni livello di distacco dal più alto della squadra aggiunge questo al suo
 ## peso (che parte da 1): con 0.25, 4 livelli indietro = il doppio.
 @export var behind_weight_per_level: float = 0.0
-## Quante carte di tecnica può ricevere al massimo un mostro.
-@export var max_cards_per_monster: int = 0
 ## Tutte le carte del gioco.
 @export var cards: Array[CardData] = []
+
+## Le stesse quote dentro le carte di un mostro quando i colpi legati sono
+## accesi e c'è anche la carta gemma (le sei fanno 1): al posto di quelle sopra.
+@export_group("Con le gemme")
+@export var gem_new_move_share: float = 0.0
+@export var gem_upgrade_share: float = 0.0
+@export var gem_stat_share: float = 0.0
+@export var gem_level_share: float = 0.0
+@export var gem_xp_share: float = 0.0
+@export var monster_gem_share: float = 0.0

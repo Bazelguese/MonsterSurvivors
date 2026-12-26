@@ -36,3 +36,10 @@ extends Resource
 @export var shadow_height: float = 1.0
 ## Altezza minima (unità) a cui si disegnano le cose che volano: un filo sopra il terreno.
 @export var floor_height: float = 0.0
+
+@export_group("Raffica")
+## Durante la carica di un colpo della raffica il gioco è fermo e gli effetti
+## già partiti restano congelati a metà: quelli entro tante unità dal mostro
+## che sta per lanciare si nascondono, così il protagonista si vede (deciso da
+## Davide il 2026-12-04). Finita la carica ricompaiono e finiscono. 0 = mai.
+@export_range(0.0, 20.0, 0.1) var windup_clear_radius: float = 0.0

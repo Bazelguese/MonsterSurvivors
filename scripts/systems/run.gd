@@ -26,16 +26,29 @@ signal elite_requested(kind: EnemyData)
 signal run_clock_changed(elapsed: float, duration: float)
 ## La run è finita. survived = true: tempo scaduto; false: domatore KO.
 signal run_ended(survived: bool, elapsed: float)
+## Il tempo è scaduto e la partita finisce col duello col boss (vedi
+## ends_with_boss): niente più nemici né orologio; la vittoria o la sconfitta
+## le decide il duello.
+signal boss_requested(elapsed: float)
+## Il tempo è scaduto, ma il boss si fa vivo sulla mappa prima del duello (boss_comes_out): il
+## duello comincia quando arriva on_boss_called.
+signal time_ran_out
 
 ## Le ondate di questa run. Vuoto = nessuna run, solo il tasto R.
 @export var wave: WaveData
 ## Se aspettare la schermata di scelta della squadra prima di far partire
 ## l'orologio e le ondate.
 @export var wait_for_squad: bool = false
+## Se a tempo scaduto la partita chiede il duello col boss invece di finire
+## con la vittoria (docs/PIANO_BOSS.md). Acceso solo nella scena di gioco.
+@export var ends_with_boss: bool = false
+## Se a tempo scaduto il boss sbuca prima sulla mappa (mappa delle zone).
+@export var boss_comes_out: bool = false
 
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
 var _over: bool = false
+var _scene: bool = false  # Focus, raffica o All-Out in corso
 var _alive: int = 0
 var _spawn_budget: float = 0.0
 var _last_whole_second: int = -1
@@ -55,6 +68,7 @@ var _next_elite: int = 0
 var _elite_announced: bool = false
 var _elite_kind: EnemyData
 var _duration: float = 0.0
+var _held: bool = false  # l'orologio è fermo (il gigante nella tana)
 
 
 func _ready() -> void:
@@ -64,7 +78,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if wave == null or _over or not _started:
+	if wave == null or _over or not _started or _held:
 		return
 	var sim_delta: float = delta * _sim_speed
 	_elapsed = minf(_elapsed + sim_delta, _duration)
@@ -76,13 +90,41 @@ func _process(delta: float) -> void:
 	if not wave.elite_seconds.is_empty():
 		_update_elites()
 	_spawn(sim_delta)
-	if _elapsed >= _duration:
-		_end(true)
+	# Una raffica in corso si guarda fino in fondo, poi finisce la partita.
+	if _elapsed >= _duration and not _scene:
+		if ends_with_boss and boss_comes_out:
+			_held = true
+			time_ran_out.emit()
+		elif ends_with_boss:
+			_request_boss()
+		else:
+			_end(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		get_tree().reload_current_scene()
+	# Debug: va subito al boss, senza far passare il resto della partita
+	# (niente élite né ondate che scattano tutte insieme).
+	elif event.is_action_pressed(&"debug_boss"):
+		on_boss_called()
+
+
+## Subito al boss. Da collegare al segnale boss_called della tana (mappa delle zone).
+func on_boss_called() -> void:
+	if ends_with_boss and _started and not _over and wave != null:
+		_request_boss()
+
+
+## Da collegare al segnale clock_held del gigante (mappa delle zone): mentre lo si
+## affronta il tempo non scade.
+func on_clock_held(held: bool) -> void:
+	_held = held
+
+
+## Solo per provare: l'orologio salta a tanti secondi dalla fine.
+func on_clock_skipped(left: float) -> void:
+	_elapsed = maxf(_elapsed, _duration - left)
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.
@@ -95,6 +137,12 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+## Da collegare al segnale scene_changed del sistema Tempo: il boss (o la
+## vittoria) aspetta che la scena sia finita.
+func on_scene_changed(active: bool) -> void:
+	_scene = active
+
+
 ## Da collegare al segnale enemy_count_changed dell'orda.
 func on_enemy_count_changed(count: int) -> void:
 	_alive = count
@@ -102,6 +150,13 @@ func on_enemy_count_changed(count: int) -> void:
 
 ## Da collegare al segnale died del domatore.
 func on_tamer_died() -> void:
+	if wave != null:
+		_end(false)
+
+
+## Vita dei mostri (V5): tutti i mostri a terra, la partita è persa (deciso
+## da Davide). Da collegare al segnale all_knocked_out di MonsterHealth.
+func on_all_monsters_knocked_out() -> void:
 	if wave != null:
 		_end(false)
 
@@ -205,6 +260,21 @@ func _spawn(sim_delta: float) -> void:
 	if amount > 0:
 		_alive += amount
 		spawn_requested.emit(amount, _element, share, speed_multiplier, stage_two_share)
+
+
+## Da collegare al segnale duel_skipped del passaggio al duello: niente
+## duello, la partita finisce con la vittoria come prima.
+func on_duel_skipped() -> void:
+	_over = false
+	_end(true)
+
+
+# La partita si ferma e chiede il duello col boss: vittoria o sconfitta le
+# decide il duello.
+func _request_boss() -> void:
+	_over = true
+	run_clock_changed.emit(_elapsed, _duration)
+	boss_requested.emit(_elapsed)
 
 
 func _end(survived: bool) -> void:
