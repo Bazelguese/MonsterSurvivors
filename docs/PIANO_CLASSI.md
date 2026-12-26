@@ -145,7 +145,7 @@ Ogni mostro fa lo stesso danno con tutte le classi **[Davide]**, quindi lo Strat
 - Si vince l'89-100% con tutte e tre le classi, contro tutti e quattro i boss, in 8-9 giri (Cacciatore), 6-7 (Specialista), 6 (Stratega). Per arrivarci il boss colpisce i mostri un po' meno: 1,7 volte con 2 mostri (era 2) e 12 con 4 (era 14).
 - **Stratega, le due strade.** Chiudere appena si può o cercare sempre la doppia preparazione rende quasi uguale: 5,9 contro 6,2 giri con squadre a caso, 7,0 contro 7,8 con la squadra di prova. La doppia costa circa 90 Focus, quindi si fa una volta ogni tre giri circa.
 - **Specialista.** Far riposare uno a ogni round o farli agire tutti rende uguale: 95% e 97% di duelli vinti, 6,3 e 6,4 giri.
-- **Da guardare.** Per il finto giocatore il premio della classe è una parte piccola del danno del duello: 2-4% col Cacciatore, 3-4% con lo Specialista (11% se fa riposare sempre uno), 1-2% con lo Stratega (7-9% se mette da parte il Focus). Il motivo: il boss è a terra per una mossa su dieci, e due preparazioni costano molto. I numeri dei premi non sono stati toccati: li decide Davide.
+- **Da guardare.** Per il finto giocatore il premio della classe è una parte piccola del danno del duello: 2-4% col Cacciatore, 3-4% con lo Specialista (11% se fa riposare sempre uno), 1-2% con lo Stratega (7-9% se mette da parte il Focus). Sono stime un po' basse: non contano trappole, cose che restano e colpi che tornano. Il motivo: il boss è a terra per una mossa su dieci, e due preparazioni costano molto. I numeri dei premi non sono stati toccati: li decide Davide.
 
 ## 4. Cosa si vede
 

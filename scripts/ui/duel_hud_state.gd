@@ -576,7 +576,7 @@ func role_text(row: int) -> String:
 
 ## "RIENTRA +40%" se il mostro index rientra e può ancora agire ("" = no).
 func return_text(index: int) -> String:
-	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended:
+	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended or (actions_total > 0 and actions_left <= 0):
 		return ""
 	return ClassData.return_text(returning[index])
 

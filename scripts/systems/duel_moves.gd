@@ -58,6 +58,8 @@ class Launch:
 	var partners: int = 0
 	## Chi la lancia rientra: danno in più (0.4 = +40%).
 	var returning: float = 0.0
+	## La mossa sta colpendo: le sue parole dicono cosa fa, non cosa potrebbe.
+	var landing: bool = false
 
 
 ## Quello che una voce farebbe adesso.
@@ -239,9 +241,12 @@ func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: Typ
 	var bonus_now: float = duel.config.closing_bonus + step * launch.partners
 	var gain: String = ClassData.percent(bonus_now)
 	cast.closes = opened
+	# Chi ha già preparato in un altro modo conterà, quando arriva la giusta.
+	if not opened:
+		gain = ClassData.percent(duel.config.closing_bonus + step * duel._class.preparations(fighter))
 	if opened:
 		var text: String = "%s: è %s" % [gain, data.opening.display_name] if launch.partners == 0 else "%s: %d preparazioni" % [gain, launch.partners + 1]
-		if step > 0.0 and data.boss_life_share <= 0.0 and _can_grow(fighter):
+		if step > 0.0 and not launch.landing and data.boss_life_share <= 0.0 and _can_grow(fighter):
 			text += ", %s se prepara un altro" % ClassData.percent(bonus_now + step)
 		parts.append(text)
 	elif data.opening != null and not _can_be_helped(fighter):
@@ -409,6 +414,8 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 	return cast
 
 
+# I numeri di quello che la mossa lascia: arriva quando il boss, se adesso è a
+# terra, si è rialzato (solo il primo colpo di chi resta può trovarcelo ancora).
 func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeData) -> String:
 	var values: Dictionary = {}
 	var burn: int = states.count(TypeData.ElementState.BURN)
@@ -417,7 +424,7 @@ func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeDa
 	var keys: PackedStringArray = PackedStringArray(["a", "b"])
 	for effect: DuelMoveEffect in data.effects:
 		if effect.damage > 0.0 and not keys.is_empty() and _reaches_stage(effect, fighter):
-			values[keys[0]] = damage_now(effect.damage, power_of(fighter, choice) * (1.0 + duel._class.return_bonus(fighter)), element)
+			values[keys[0]] = damage_now(effect.damage, power_of(fighter, choice) * (1.0 + duel._class.return_bonus(fighter)), element, false, false, 0.0, false)
 			keys.remove_at(0)
 	var text: String = data.guard_note if duel.on_guard() and not data.guard_note.is_empty() else data.note
 	return text.format(values)
@@ -425,9 +432,9 @@ func _format_note(data: DuelMoveData, fighter: int, choice: int, element: TypeDa
 
 ## Il danno sul boss com'è adesso: debolezza (e resistenza, se non trapassa)
 ## e bonus aperti sommati; a parte, quello che dà la classe col boss a terra.
-## ordered = quello che dà l'ordine del domatore.
-func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false, ordered: float = 0.0) -> int:
-	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed, true, true, ordered)) * duel._class.downed_multiplier())
+## ordered = quello che dà l'ordine del domatore; downed = conta il boss a terra.
+func damage_now(base: float, power: float, element: TypeData, pierces: bool = false, exposed: bool = false, ordered: float = 0.0, downed: bool = true) -> int:
+	return roundi(base * power * type_multiplier(element, pierces) * (1.0 + open_bonus(exposed, true, downed, ordered)) * (duel._class.downed_multiplier() if downed else 1.0))
 
 
 func type_multiplier(element: TypeData, pierces: bool = false) -> float:
@@ -597,6 +604,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> void:
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
 	var element: TypeData = duel._orders.element_of(move, data)
+	launch.landing = true
 	var cast: Cast = forecast(fighter, choice, data, launch)
 	var state: int = element.element_state if element != null else 0
 	var corrupts: bool = state == TypeData.ElementState.CORRUPTED

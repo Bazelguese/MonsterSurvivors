@@ -25,6 +25,9 @@ func _ready() -> void:
 	_group("Riposo", _check_rests)
 	_group("Stratega", _check_strategist)
 	_group("Ritardo", _check_class_delayed)
+	_group("Boss", _check_boss_turn)
+	_group("Terra", _check_left_when_down)
+	_group("Annuncio", _check_close_text)
 	_group("Tutte", _check_every_move)
 	_group("Spento", _check_class_off)
 	_group("Prova", _check_practice)
@@ -319,6 +322,62 @@ func _check_class_delayed() -> void:
 
 
 # Le mosse vere: la carta dice sempre il danno che farà.
+# Nel turno del boss il premio di chi rientra non c'è: quello che lascia un
+# intervento vale come con le altre classi, e il premio resta per dopo.
+func _check_boss_turn() -> void:
+	for path: String in ["body/feather_dart", "corruption/blight", "lightning/thunderhead"]:
+		var powers: PackedFloat32Array = PackedFloat32Array()
+		for tamer: ClassData in [HUNTER, SPECIALIST]:
+			_class_duel(tamer, [_fighter(TALPA, 1, [path]), _fighter(LEMURE)])
+			_duel._end_player_turn()
+			var effect: DuelMoveEffect
+			for part: DuelInterventionPart in (load("res://data/moves/%s.tres" % path) as TechniqueData).duel.intervention.parts:
+				effect = part.effect if part.effect != null else effect
+			_duel._moves.place_from(effect, 0, 1, 0, 1.0)
+			powers.append((_duel._moves.placed.back() as DuelMoves.Placed).power)
+		_check(is_equal_approx(powers[0], powers[1]), "%s da un intervento: senza il +40%% (%s)" % [path, powers])
+	_class_duel(SPECIALIST, _trio())
+	_pass_round()
+	_same(_returning(), [0.4, 0.4, 0.4], "e nel round dopo il premio c'è")
+
+
+# Una mossa posata col boss a terra lavora quando si è rialzato: la carta lo sa.
+func _check_left_when_down() -> void:
+	for kind: DuelMoveEffect.Kind in [DuelMoveEffect.Kind.TRAP, DuelMoveEffect.Kind.RETURN]:
+		var left: TechniqueData = _hit(20.0, "Lascia")
+		left.duel.effects = [_effect(kind, {"damage": 10.0, "turns": 2, "count": 1})] as Array[DuelMoveEffect]
+		left.duel.note = "poi {a}"
+		_class_duel(HUNTER, [_fighter(TALPA, 1, [left]), _fighter(LEMURE)])
+		_floor_boss()
+		_row(0)
+		_check(_damages[1] == 45 and _notes[1].contains("poi 10"), "a terra: il colpo cresce, quello che arriva dopo no — %d, %s" % [_damages[1], _notes[1]])
+
+
+# "se prepara un altro" è un consiglio della carta: a colpo dato non si dice più.
+func _check_close_text() -> void:
+	_class_duel(STRATEGIST, [_fighter(TALPA, 1, [_role(CLOSES, "spiazzato", "Chiusura")]), _fighter(LEMURE, 1, [_role(PREPARE, "spiazzato")]), _fighter(COLIBRI, 1, [_role(PREPARE, "distratto")])])
+	_use(1, 1)
+	_row(0)
+	_check(_notes[1].contains("se prepara un altro"), "la carta lo dice")
+	_events.clear()
+	_use(0, 1)
+	var told: String = (_all("move_closed")[0] as Array)[2]
+	_check(told.contains("+60%") and not told.contains("se prepara"), "l'annuncio no — %s" % told)
+	# Uno scoppio in ritardo, coi mostri di nuovo pronti.
+	_class_duel(STRATEGIST, [_fighter(FURETTO, 1, ["fire/powder_keg"]), _fighter(LEMURE, 1, [_role(PREPARE, "logorato")]), _fighter(TALPA, 1, [_role(PREPARE, "distratto")])])
+	_use(1, 1)
+	_use(0, 1)
+	_events.clear()
+	_pass_round()
+	told = (_all("move_closed")[0] as Array)[2]
+	_check(not told.contains("se prepara"), "nemmeno per uno scoppio in ritardo — %s" % told)
+	# Prima la sbagliata: chi chiude sa già quanto varrà quella giusta.
+	_class_duel(STRATEGIST, [_fighter(TALPA, 1, [_role(CLOSES, "spiazzato", "Chiusura")]), _fighter(LEMURE, 1, [_role(PREPARE, "spiazzato")]), _fighter(COLIBRI, 1, [_role(PREPARE, "distratto")])])
+	_use(2, 1)
+	_row(0)
+	_check(_notes[1].contains("+180% se un compagno lo lascia spiazzato"), "prima la sbagliata: la giusta varrà +180%% — %s" % _notes[1])
+
+
 func _check_every_move() -> void:
 	var wrong: PackedStringArray = PackedStringArray()
 	var tried: int = 0

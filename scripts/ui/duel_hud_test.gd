@@ -594,6 +594,10 @@ func _check_classes() -> void:
 		_check("%s: la carta dice perché" % who, _joined("fan").contains(_flat("rientra: +40%")), _joined("fan"))
 		_check_places(who)
 		_apart("name", who)
+		_hud.on_actions_changed(0, 3)
+		await _settle(3)
+		_check("%s: finite le azioni non lo promette più" % who, not _seen("RIENTRA"))
+		_hud.on_actions_changed(3, 3)
 		await _acts(1, 0)
 		_check("%s: preso da uno, agli altri sparisce" % who, not _seen("RIENTRA"))
 	# Stratega: le preparazioni in più.

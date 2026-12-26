@@ -38,6 +38,8 @@ func begin_turn() -> void:
 func end_turn() -> void:
 	for i: int in _rested.size():
 		_rested[i] = 1 if _is_resting(i) else 0
+	# Il premio è per il round dopo: nel turno del boss gli interventi non lo hanno.
+	_taken = true
 
 
 ## Quanto varrà il rientro di chi è fermo adesso, se si passa al boss (0 = niente).
@@ -89,11 +91,16 @@ func downed_multiplier() -> float:
 
 ## Quanti compagni hanno preparato oltre a quello che apre la chiusura.
 func extra_preparations(fighter: int) -> int:
+	return maxi(preparations(fighter) - 1, 0)
+
+
+## Quanti compagni hanno preparato in questo round, in qualunque modo.
+func preparations(fighter: int) -> int:
 	var others: int = 0
 	var prepared: Array[DuelOpeningData] = duel._moves.prepared
 	for i: int in prepared.size():
 		others += int(i != fighter and prepared[i] != null)
-	return maxi(others - 1, 0)
+	return others
 
 
 ## Quanto vale ogni preparazione in più (0 = la classe non le conta).
