@@ -1,0 +1,81 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:G;src:url(gg.woff2)}@font-face{font-family:R;src:url(raj.ttf)}
+*{margin:0;box-sizing:border-box}body{width:1920px;height:1080px;overflow:hidden;background:#07090c;position:relative;font:600 25px/1.28 R;color:#eadfc8}
+.a{position:absolute}.g{font-family:G;font-weight:700;line-height:.86}.full{inset:0;width:1920px;height:1080px}
+.o{color:#f0982c}.d{color:#a69f92}.keys{left:64px;bottom:34px;font-size:22px;color:#b8b0a2}.keys{text-shadow:0 0 5px #000,0 0 9px #000}.keys b{color:#f0982c;margin-left:30px}.keys b:first-child{margin-left:0}
+img{image-rendering:auto}.px{image-rendering:pixelated}
+</style><body><script>
+const DATA="{\"Cerchio di pietre\":[494.123626708984,384.511932373047],\"Cresta di ferro\":[1036.39697265625,703.156372070312],\"Fonte calda\":[356.480834960938,693.519287109375],\"Grande nido\":[683.124267578125,815.91650390625],\"Mulino spezzato\":[1126.52160644531,530.311645507812],\"Quercia folgorata\":[985.299743652344,395.389739990234],\"Torbiera\":[302.624938964844,512.82275390625],\"Torre caduta\":[721.374938964844,533.529235839844],\"paths\":[[728.79638671875,406.415283203125,721.374938964844,533.529235839844],[728.79638671875,406.415283203125,494.123626708984,384.511932373047],[728.79638671875,406.415283203125,985.299743652344,395.389739990234],[728.79638671875,406.415283203125,747.55224609375,273.816314697266],[883.417358398438,546.518371582031,721.374938964844,533.529235839844],[883.417358398438,546.518371582031,1126.52160644531,530.311645507812],[883.417358398438,546.518371582031,1036.39697265625,703.156372070312],[692.195068359375,665.176513671875,721.374938964844,533.529235839844],[692.195068359375,665.176513671875,683.124267578125,815.91650390625],[541.507080078125,553.085021972656,721.374938964844,533.529235839844],[541.507080078125,553.085021972656,302.624938964844,512.82275390625],[541.507080078125,553.085021972656,356.480834960938,693.519287109375],[494.123626708984,384.511932373047,409.423156738281,267.981292724609],[985.299743652344,395.389739990234,1087.33215332031,267.981292724609],[494.123626708984,384.511932373047,302.624938964844,512.82275390625],[356.480834960938,693.519287109375,683.124267578125,815.91650390625],[683.124267578125,815.91650390625,1036.39697265625,703.156372070312],[985.299743652344,395.389739990234,1126.52160644531,530.311645507812],[1096.31945800781,667.2265625,974.158752441406,740.474670410156]],\"start\":[728.79638671875,406.415283203125],\"tana\":[747.55224609375,273.816314697266]}\n",CEN={"cerchio_di_pietre": [364, 325, 715], "cresta_di_ferro": [507, 430, 1025], "fonte_calda": [277, 162, 545], "grande_nido": [298, 225, 587], "mulino_spezzato": [348, 340, 704], "quercia_folgorata": [235, 301, 462], "tana": [517, 343, 1014], "torbiera": [476, 283, 978], "torre_caduta": [390, 306, 779]};const n=+new URLSearchParams(location.search).get('n')||1,B=document.body;let h='';
+const E={Fuoco:'#f0503a',Acqua:'#4f8dff',Terra:'#c99a4e',Natura:'#5fbf4a',Aria:'#a6e0ee',Fulmine:'#ffd83a',Metallo:'#b6bec9',Corruzione:'#f272c4'};
+const keys=t=>`<div class="a keys">${t}</div>`;
+// tratto di stoffa: la firma comune, sotto a chi stai guardando
+const cloth=(x,y,w,ht=16,r=-1.5)=>{let p=`M0 ${ht*.2}`;for(let i=1;i<=12;i++)p+=`L${w*i/12} ${ht*(.12+.1*Math.sin(i*2.3))}`;p+=`l9 3l-12 4l15 3l-13 3L${w} ${ht*.95}`;for(let i=11;i>=0;i--)p+=`L${w*i/12} ${ht*(.86+.1*Math.sin(i*1.7))}`;return `<svg class=a style="left:${x}px;top:${y}px;transform:rotate(${r}deg);overflow:visible" width=${w} height=${ht}><path d="${p}Z" fill="#d9801c"/><path d="M0 ${ht*.75}L${w} ${ht*.72}" stroke="#7c3c0c" stroke-width=3 stroke-dasharray="14 5 6 7"/></svg>`};
+if(n<=2){
+ h+=`<img class="a full" src=campo.jpg style="filter:grayscale(.75) brightness(.85) contrast(1.1)"><div class="a full" style="background:radial-gradient(ellipse at 30% 55%,rgba(10,20,24,.25),rgba(5,9,13,.86) 75%)"></div>`;
+ h+=`<img class="a full" src=${n==1?'scarf_0':'options'}.png style="filter:drop-shadow(14px 18px 0 rgba(0,0,0,.45))">`;
+ h+=n==1?keys('<b>W S</b> scegli <b>INVIO</b> apri <b>ESC</b> torna a giocare'):keys('<b>W S</b> scegli <b>A D</b> tingi o scolora <b>R</b> rimetti tutto com’era <b>ESC</b> indietro');
+}
+if(n==3){
+ const P=JSON.parse(DATA);const at=k=>P[k];
+ h+=`<div class="a full" style="background:radial-gradient(ellipse at 38% 48%,#1a2224,#07090b 72%)"></div><div class="a full" style="filter:drop-shadow(0 34px 0 #15100e) drop-shadow(0 20px 26px #000)"><img class="a full" src=tavolo_0.png style="filter:brightness(1) saturate(.8) blur(1.3px)"></div>`;
+ h+=`<div class="a full" style="background:radial-gradient(ellipse at 36% 52%,rgba(255,170,80,.10),rgba(0,0,0,.0) 45%,rgba(4,6,8,.55) 80%)"></div>`;
+ const road=(a,b,on)=>{const[m,k]=[at(a),at(b)],cx=(m[0]+k[0])/2+14,cy=(m[1]+k[1])/2+16;return on?`<path d="M${m}Q${cx} ${cy} ${k}" stroke="#40200a" stroke-width=11 fill=none /><path d="M${m}Q${cx} ${cy} ${k}" stroke="#e08a22" stroke-width=6 fill=none /><path d="M${m}Q${cx} ${cy} ${k}" stroke="#8a4510" stroke-width=6 stroke-dasharray="3 9" fill=none />`:`<path d="M${m}Q${cx} ${cy} ${k}" stroke="#c9c0ad" stroke-width=3 stroke-dasharray="4 11" opacity=.5 fill=none />`};
+ h+=`<svg class="a full">${road('start','Quercia folgorata',1)}${road('start','Torre caduta',1)}${road('start','Cerchio di pietre',0)}${road('start','tana',0)}${road('Torre caduta','Fonte calda',0)}${road('Torre caduta','Cresta di ferro',0)}</svg>`;
+ const C={cerchio_di_pietre:[364,325,715],cresta_di_ferro:0,fonte_calda:0,quercia_folgorata:0,torre_caduta:0,tana:0};
+ const mini=(f,k,s,free,sel)=>{const[x,y]=at(k),c=CEN[f];return `<img class="a" src=mini_${f}.png style="left:${x-c[0]*s}px;top:${y-c[1]*s-(sel?26:0)}px;width:${c[2]*s}px;filter:${free?'brightness(1.18) saturate(1.25)':'brightness(.86) saturate(.75)'} drop-shadow(0 ${sel?36:10}px ${sel?14:5}px rgba(0,0,0,.75))">`};
+ const eyes=(k,m,dy=0)=>{const[x,y]=at(k);let r='',q=7;for(let i=0;i<m;i++){q=(q*73+41)%997;const a=q%360*Math.PI/180,d=22+q%46;const X=x+Math.cos(a)*d*1.15,Y=y+Math.sin(a)*d*.55+dy;r+=`<g fill="#ff2a3a"><circle cx=${X} cy=${Y} r=8 fill="#23102c"/><circle cx=${X-3.4} cy=${Y-1} r=2.3 /><circle cx=${X+3.4} cy=${Y-1} r=2.3 /></g>`}return r};
+ h+=mini('tana','tana',.24)+mini('cerchio_di_pietre','Cerchio di pietre',.27)+mini('quercia_folgorata','Quercia folgorata',.33,1)+mini('torre_caduta','Torre caduta',.27,1)+mini('cresta_di_ferro','Cresta di ferro',.26)+`<svg class="a full"><ellipse cx=${at('Fonte calda')[0]} cy=${at('Fonte calda')[1]+6} rx=172 ry=100 fill=none stroke=#40200a stroke-width=15 /><ellipse cx=${at('Fonte calda')[0]} cy=${at('Fonte calda')[1]+6} rx=172 ry=100 fill=none stroke=#e08a22 stroke-width=9 /><ellipse cx=${at('Fonte calda')[0]} cy=${at('Fonte calda')[1]+6} rx=172 ry=100 fill=none stroke=#8a4510 stroke-width=9 stroke-dasharray="3 11" /></svg>`+mini('fonte_calda','Fonte calda',.5,0,1);
+ h+=`<svg class="a full">${eyes('Cerchio di pietre',11)}${eyes('Cresta di ferro',14)}${eyes('Fonte calda',9,-18)}`;
+ // ciò che resta in giro: segni d'osso piantati nella terra
+ const G={branco:'<path d="M-9 6L-3-7L2 6zM1 6L7-7L12 6z"/>',elite:'<path d="M-9-7L-4-1L0-9L4-1L9-7L7 7H-7z"/>',vena:'<path d="M0-10L7 0L0 10L-7 0z"/>',pietra:'<path d="M-7 8V-4Q0-13 7-4V8z"/>',vai:'<path d="M-3-10H3V-1H9L0 9L-9-1H-3z"/>'};
+ const mark=(g,x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#efe3c6" stroke="#120e0c" stroke-width=3 paint-order="stroke">${G[g]}</g>`;
+ [['branco',590,640],['branco',930,300],['elite',860,650],['vena',330,400],['vena',905,860],['pietra',600,300],['pietra',560,860],['pietra',1000,560],['vai',760,720]].forEach(m=>h+=mark(m[0],m[1],m[2],1.05));
+ const[fx,fy]=at('Fonte calda');h+=`</svg>`;
+ h+=`<img class=a src=dom.png style="left:${at('start')[0]-36}px;top:${at('start')[1]-52}px;width:70px;filter:brightness(1.5) drop-shadow(0 6px 3px #000)">`;
+ const nm=(k,dx,dy,t,s=33)=>`<div class="a g" style="left:${at(k)[0]+dx-200}px;top:${at(k)[1]+dy}px;width:400px;text-align:center;font-size:${s}px;text-shadow:0 0 6px #000,0 3px 0 #000,0 0 14px #000">${t}</div>`;
+ h+=nm('tana',0,-122,'La tana')+nm('Cerchio di pietre',-10,54,'Cerchio di pietre')+nm('Quercia folgorata',30,52,'Quercia folgorata')+nm('Torre caduta',0,54,'Torre caduta')+nm('Cresta di ferro',10,60,'Cresta di ferro');
+ h+=`<div class=a style="left:1330px;top:250px;width:530px"><div class=g style="font-size:112px">Fonte<br>calda</div></div>`+`<div class=a style="left:${at('tana')[0]-130}px;top:${at('tana')[1]-80}px;width:260px;height:150px;background:radial-gradient(ellipse,rgba(242,60,170,.55),transparent 62%);mix-blend-mode:screen"></div>`+cloth(1326,452,330,17)+
+ `<div class=a style="left:1330px;top:492px;width:520px;font-size:28px"><div style="font-size:36px;line-height:1.1"><span style="color:${E.Acqua}">Acqua</span>, 640 nemici</div>
+ <p style="margin-top:18px">Se la liberi, un mostro si evolve subito.</p><p style="margin-top:14px">I rovi chiudono il centro: li aprono <span style="color:${E.Fuoco}">Fuoco</span> e <span style="color:${E.Metallo}">Metallo</span>. Fioretto può.</p><p style="margin-top:14px" class=d>Attento alle pozze: ogni tanto traboccano.</p></div>`;
+ const row=(g,t,y)=>`<svg class=a style="left:1330px;top:${y}px;overflow:visible" width=30 height=30><g transform="translate(13 15)" fill="#efe3c6">${G[g]}</g></svg><div class=a style="left:1374px;top:${y-2}px;font-size:23px;color:#cfc5b2">${t}</div>`;
+ h+=row('branco','2 branchi in fuga',812)+row('elite','1 élite vagante',846)+row('vena','2 vene da spezzare',880)+row('pietra','3 pietre dormienti',914)+row('vai','1 passaggio «Vai tu!»',948);
+ h+=`<div class="a d" style="right:60px;top:48px;font-size:23px;text-align:right">12:40 alla fine<br>Partita MTQ7RA</div>`;
+ h+=`<svg class="a full"><path d="M${fx+150} ${fy-62}C${fx+420} ${fy-190} 1080 600 1312 470" stroke="#d9801c" stroke-width=4 fill=none opacity=.0 /></svg>`;
+ h+=keys('<b>W A S D</b> sposta lo sguardo <b>TAB</b> eventi e attività <b>ESC</b> indietro');
+}
+if(n==4){const TX=[770,1030,515],TY=[262,296,340];
+ h+=`<img class="a full" src=camp_c.png><div class="a full" style="background:linear-gradient(90deg,transparent 52%,rgba(14,6,26,.80) 74%,rgba(10,4,20,.93))"></div>`;
+ h+=`<div class="a g" style="left:1230px;top:120px;font-size:150px">Fioretto</div>`+cloth(1226,252,470,19)+`<div class=a style="left:1234px;top:292px;font-size:30px"><span style="color:${E.Fuoco}">Fuoco</span>, livello 12. Vita 98 su 98</div>`;
+ const mv=(y,t,el,s,no)=>`<div class=a style="left:1234px;top:${y}px;width:620px"><div class=g style="font-size:47px;color:${el}">${t}<span class=a style="right:0;top:12px;font:600 27px R;color:#eadfc8">${no}</span></div><div style="font-size:23px;color:#cbbfd2;margin-top:4px">${s}</div></div>`;
+ h+=mv(372,'Riposte','#fff1dc','Risponde a chi attacca il domatore','danno 10, ogni 10 s')+mv(468,'Flèche','#fff1dc','Attraversa la fila e lascia fuoco dietro','danno 18, ogni 11 s')+mv(564,'Blaze Trail','#fff1dc','Una scia che brucia chi la calpesta','danno 12, ogni 7 s')+mv(660,'Flame Lance','#fff1dc','Una stoccata lunga, dritta','danno 10, ogni 6 s');
+ h+=`<div class=a style="left:1234px;top:776px;width:620px;font-size:25px"><span class=o>Momento eroico.</span> Se la sua mossa è la terza della raffica fa più danno e prende più area.<div style="margin-top:16px;color:#cbbfd2">Imparerà Wildfire: 21 su 30 nemici morti mentre bruciano.</div></div>`;
+ const tag=(x,y,t,s,o=1)=>`<div class=a style="left:${x-150}px;top:${y}px;width:300px;text-align:center;opacity:${o};text-shadow:0 2px 0 #1a0820,0 0 10px #1a0820"><span class=g style="font-size:38px">${t}</span><br><span style="font-size:21px">${s}</span></div>`;
+ h+=tag(TX[0],TY[0],'Scavino','Terra, 9')+tag(TX[1],TY[1],'Efirella','Acqua, 10')+tag(TX[2],TY[2],'Voltino','in riserva',.8);
+ h+=keys('<b>A D</b> chi guardi <b>ESC</b> indietro');
+}
+if(n==5){
+ h+=`<img class="a full" src=moon_bone.png style="transform:translate(-270px,-60px) scale(1.3);transform-origin:50% 40%"><div class="a full" style="background:linear-gradient(0deg,rgba(5,9,13,.95),transparent 17%),linear-gradient(90deg,transparent 64%,rgba(6,11,16,.7) 72%)"></div>`;
+ const cord=(x,y0,y1,on,cut)=>`<path d="M${x} ${y0}Q${x+5} ${(y0+y1)/2} ${x} ${y1}" stroke="${on?'#c9741a':'#11161c'}" stroke-width=${on?7:5} fill=none />`+(cut?`<path d="M${x} ${y1}l-7 16M${x} ${y1}l1 20M${x} ${y1}l8 14" stroke="#11161c" stroke-width=4 />`:`<circle cx=${x} cy=${y1} r=9 fill="none" stroke="${on?'#c9741a':'#11161c'}" stroke-width=5 />`);
+ h+=`<svg class="a full">${cord(250,110,330)}${cord(505,120,520)}${cord(925,130,262,1)}</svg><img class="a full px" src=branch.png><svg class="a full" style="opacity:.9">${cord(1215,262,420,1,1).replaceAll('#c9741a','#8a5a2a').replaceAll('#11161c','#8a5a2a')}${cord(1474,236,350,1,1).replaceAll('#c9741a','#8a5a2a').replaceAll('#11161c','#8a5a2a')}</svg>`;
+ const rel=(f,x,y,w,b=1)=>`<img class=a src=rel_${f}.png style="left:${x-w/2}px;top:${y}px;width:${w}px;filter:brightness(${b}) drop-shadow(0 0 3px #06090c)">`;
+ h+=rel('bell',250,322,200,.9)+rel('seed',505,515,190,1)+rel('comet',905,235,460,1.3);
+ const tag=(x,y,t)=>`<div class="a g" style="left:${x-160}px;top:${y}px;width:320px;text-align:center;font-size:36px;color:#0e141a">${t}</div>`;
+ h+=`<div class="a g" style="left:120px;top:560px;width:260px;text-align:center;font-size:38px;text-shadow:0 0 5px #06090c,0 0 5px #06090c,0 0 9px #06090c">Campanella</div><div class="a g" style="left:365px;top:800px;width:280px;text-align:center;font-size:38px;text-shadow:0 0 5px #06090c,0 0 5px #06090c,0 0 9px #06090c">Seme testardo</div>`;
+ h+=`<div class=a style="left:1330px;top:420px;width:540px"><div class=g style="font-size:112px">Coda<br>di cometa</div></div>`+cloth(1326,622,440,18)+`<div class=a style="left:1332px;top:668px;width:500px;font-size:29px">La terza mossa di una raffica, se colpisce, si ripete a metà danno.<p style="margin-top:18px;color:#a9bcc2">Contro il boss: la terza mossa del giro si ripete a metà danno.</p></div>`;
+ h+=`<div class=a style="left:1070px;top:338px;width:300px;text-align:center;font-size:23px;color:#c8d2d0;text-shadow:0 1px 6px #000"></div>`;
+ h+=`<div class=a style="left:1332px;top:930px;width:520px;font-size:24px;color:#a9bcc2">Due fili aspettano: libera un luogo e scegli all’altare.</div>`;
+ h+=keys('<b>A D</b> guarda gli altri <b>ESC</b> indietro');
+}
+if(n==6){
+ h+=`<img class="a full" src=red.png style="transform:scale(1.24) translate(-150px,-50px)"><div class="a full" style="background:linear-gradient(0deg,rgba(14,3,7,.96),rgba(14,3,7,.35) 34%,transparent 52%)"></div>`;
+ const W=[210,215,190,0,190,235,240,250],X=[215,455,660,0,1335,1520,1705,1885],N=['Ciottolo','Germolo','Piumetea','','Gocciolo','Voltino','Ferruga','Demonasso'];
+ W.forEach((w,k)=>{if(k!=3)h+=`<img class=a id=c${k} src=cut_${k}.png style="left:${X[k]-w/2-90}px;bottom:372px;width:${w}px"><div class="a g" style="left:${X[k]-240}px;bottom:326px;width:300px;text-align:center;font-size:31px;color:#e9774a">${N[k]}</div>`});
+ h+=`<img class=a src=cut_3.png style="left:655px;bottom:296px;width:530px;filter:drop-shadow(0 0 0 #000)">`;
+ h+=`<div class="a g" style="left:76px;top:66px;font-size:62px;color:#ffd9ae">Con chi parti?</div>`;
+ h+=`<div class="a g" style="left:640px;bottom:172px;font-size:128px;color:#fff0da">Scintillo</div>`+cloth(640,900,520,20);
+ h+=`<div class=a style="left:1210px;bottom:150px;width:620px;font-size:28px;color:#ffe3c4"><span style="color:#ff6a48">Fuoco.</span> Duellista incendiario: scatta in mezzo ai nemici e più si muove più si scalda.<div style="margin-top:8px;color:#e0a184">Forte su Natura, Aria e Metallo. Debole contro Acqua e Terra.</div></div>`;
+ h+=`<div class=a style="left:76px;bottom:158px;font-size:26px;color:#e0a184;line-height:1.5"><span style="color:#ffd9ae">Chi viene con te</span><br>la sua passiva e le mosse<br>la tua classe</div>`;
+ h+=keys('<b>A D</b> guarda gli altri <b>INVIO</b> parti con Scintillo <b>P</b> le prove');
+}
+B.innerHTML=h;
+</script>

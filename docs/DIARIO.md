@@ -5107,3 +5107,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "vorrei rivedere un po' il layout della brughiera, visto che probabilmente diventerà lo standard dei menù in game e dell'interfaccia di gioco principale"; sul progetto: "Procedi col tuo progetto".
 - Fatto: il progetto in `docs/superpowers/specs/2026-12-26-interfaccia-brughiera-design.md` e sette bozzetti in `docs/bozze/interfaccia/` (partita, gigante, le quattro pagine della pausa, prima schermata). Nel gioco non è cambiato niente.
 - Aperto: il giudizio di Davide sui bozzetti e sui passi I1-I6; poi si comincia da I1.
+- Giudizio di Davide, 2026-12-26: "quello in game va bene come layout di gioco ma i menù sono orrendi, non devono essere uguali e devono uno stile migliore".
+- Fatto: menu ridisegnati da capo, sei bozzetti con immagini vere uscite da Godot. Ogni menu è un posto: pausa e opzioni scritte sulla sciarpa del domatore, mappa come plastico, squadra al bivacco, cimeli appesi a un ramo davanti alla luna, prima schermata al tramonto. Li lega la stoffa ocra, che segna dove sei. Progetto aggiornato (passi I1-I7). Nel gioco non è cambiato niente.
+- Aperto: il giudizio di Davide sui menu nuovi e sul carattere gotico dei nomi; poi si comincia da I1.
