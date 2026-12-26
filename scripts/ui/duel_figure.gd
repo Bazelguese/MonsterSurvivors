@@ -1,6 +1,7 @@
 class_name DuelFigure
 extends MeshInstance3D
-## Una figura del duello col boss: un mostro, il boss o il domatore. È uno
+## Una figura del duello col boss: un mostro o il boss (il domatore è un
+## DuelTamer, col corpo in 3D). È uno
 ## sprite in piedi sul terreno, rivolto alla camera, con la sua ombra. Tiene la
 ## posa (dove ha i piedi, quanto è sollevata, piegata, schiacciata) e la
 ## ricompone a ogni fotogramma, così resta coi piedi a terra anche mentre la
@@ -22,6 +23,8 @@ var home: Vector3 = Vector3.ZERO
 var side: float = 1.0
 ## Quanto sta sospesa da terra (0 = appoggia i piedi): a terra non più.
 var hover: float = 0.0
+## Quanto ci mette a toccare terra quando cade.
+var fall_seconds: float = FALL_SECONDS
 ## Quanto corrono i suoi movimenti (1 = normale).
 var speed: float = 1.0:
 	set(value):
@@ -41,6 +44,13 @@ var fallen: float = 0.0
 var depth: float = 0.0
 ## Quanto l'ha spinta il colpo che ha preso.
 var knock: Vector3 = Vector3.ZERO
+## Dove l'ha portata lo scatto dell'allarme (DuelAlarm) e quanto è slanciata
+## (0-1, piegata verso sinistra: è il boss, che guarda la squadra). Si somma al resto.
+var rush: Vector3 = Vector3.ZERO
+var rush_effort: float = 0.0
+## Quanto corrono respiro e umori (1 = normale): nell'allarme il mondo rallenta,
+## ma tinte e dissolvenze no.
+var drag: float = 1.0
 ## Come incassa un colpo disegnato per lei: piega (gradi) e forma in più.
 var bend: float = 0.0
 ## Quanto sta piegata finché non cambia (gradi): il boss con la testa piantata a terra.
@@ -53,6 +63,10 @@ var rest_squash: Vector2 = Vector2.ONE
 ## stanca e quanto si ritrae (0-1), adesso e dove sta andando; il gesto in corso.
 var tired: float = 0.0
 var wary: float = 0.0
+## Quanto è tesa, pronta a scattare (DuelAlarm): va col tempo vero.
+var poised: float = 0.0
+var _poised_wanted: float = 0.0
+var _poised_time: float = 0.0
 var _tired_wanted: float = 0.0
 var _wary_wanted: float = 0.0
 var _gesture: DuelGesture
@@ -68,8 +82,8 @@ var _left_seconds: float = 0.1
 var shown: float = 1.0:
 	set(value):
 		shown = value
-		for part: MeshInstance3D in [self, _shadow]:
-			(part.material_override as ShaderMaterial).set_shader_parameter(&"gone", 1.0 - shown)
+		paint(&"gone", 1.0 - shown)
+		(_shadow.material_override as ShaderMaterial).set_shader_parameter(&"gone", 1.0 - shown)
 
 var _config: DuelStageConfig
 var _view: Basis = Basis.IDENTITY
@@ -130,6 +144,20 @@ func show_sprite(texture: Texture2D, height: float, mirrored: bool) -> void:
 	pose()
 
 
+## Un numero dello shader della figura (tinta, lampo, luci...), e quanto vale adesso.
+func paint(what: StringName, value: Variant) -> void:
+	(material_override as ShaderMaterial).set_shader_parameter(what, value)
+
+
+func painted(what: StringName) -> Variant:
+	return (material_override as ShaderMaterial).get_shader_parameter(what)
+
+
+## La luce degli effetti attorno a lei.
+func take_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
+	DuelScenery.pack_lights(spots, glows, _config.light_gain, paint)
+
+
 ## Si gira verso la camera.
 func face(tilt: float, turn: float) -> void:
 	_view = CameraConfig.sprite_basis(tilt, turn)
@@ -153,8 +181,10 @@ func _process(delta: float) -> void:
 
 func advance(delta: float) -> void:
 	hover = move_toward(hover, _hover_to, _hover_pace * delta)
-	_breath += delta * speed * lerpf(1.0, _config.tired_pace, tired)
-	_feel(delta * speed)
+	_breath += delta * speed * drag * lerpf(1.0, _config.tired_pace, tired)
+	_feel(delta * speed * drag)
+	poised = lerpf(poised, _poised_wanted, 1.0 - exp(-delta * speed * 3.0 / maxf(_config.ready_seconds, 0.01)))
+	_poised_time += delta
 	pose()
 
 
@@ -166,25 +196,25 @@ func pose() -> void:
 	var able: float = (1.0 - fallen) * (1.0 - depth)
 	var mood: Vector4 = _mood() * able
 	var step: Vector3 = _mood_step() * able
-	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, wary * able)
-	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w)
+	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) * Vector2.ONE.lerp(_config.ready_shape, poised * able)
+	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
 	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
-	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z))
+	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
+			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
 func middle() -> Vector3:
-	return home + _view.y * (side * 0.5 * rest_squash.y) + Vector3.UP * hover * _afloat()
+	return home + rush + _view.y * (side * 0.5 * rest_squash.y) + Vector3.UP * hover * _afloat()
 
 
 ## In cima alla figura, al suo posto.
 func top() -> Vector3:
-	return home + _view.y * (side * rest_squash.y) + Vector3.UP * hover * _afloat()
+	return home + rush + _view.y * (side * rest_squash.y) + Vector3.UP * hover * _afloat()
 
 
 # Quanto riesce a stare sospesa: schiacciata a terra, o caduta, niente.
@@ -243,6 +273,16 @@ func cower(amount: float) -> void:
 	_wary_wanted = amount
 
 
+## Si tende in avanti quanto amount, e resta così finché non le si dice 0.
+func brace(amount: float) -> void:
+	_poised_wanted = amount
+
+
+# Chi è pronto a scattare non si ritrae.
+func _fear() -> float:
+	return wary * (1.0 - minf(poised, 1.0))
+
+
 func _feel(delta: float) -> void:
 	tired = move_toward(tired, _tired_wanted, delta / maxf(_config.tired_seconds, 0.01))
 	wary = lerpf(wary, _wary_wanted, 1.0 - exp(-delta * 3.0 / maxf(_config.wary_seconds, 0.01)))
@@ -256,7 +296,7 @@ func _feel(delta: float) -> void:
 # La posa in più: x non si usa, y = da terra, z = gradi sullo schermo, w = allungo.
 func _mood() -> Vector4:
 	var facing: float = _side_of(_config.line())
-	var out: Vector4 = Vector4(0.0, 0.0, (_config.tired_bend * tired - _config.wary_bend * wary) * facing, 0.0)
+	var out: Vector4 = Vector4(0.0, 0.0, (_config.tired_bend * tired - _config.wary_bend * _fear() + _config.ready_bend * poised) * facing, 0.0)
 	if _gesture != null:
 		out += _turned(_gesture.sample(_gesture_time) * _gesture_strength, _gesture_way)
 	if _left > 0.0:
@@ -266,7 +306,8 @@ func _mood() -> Vector4:
 
 # Dove la portano gli umori, sul terreno, e il tremito.
 func _mood_step() -> Vector3:
-	var out: Vector3 = -_config.line() * _config.wary_step * wary
+	var out: Vector3 = _config.line() * (_config.ready_step * poised - _config.wary_step * _fear())
+	out += _view.x * sin(_poised_time * _config.tremble_speed) * _config.ready_tremble * poised * side
 	if _gesture != null:
 		out += _gesture_way * _gesture.sample(_gesture_time).x * _gesture_strength * side
 		var share: float = _gesture_time / maxf(_gesture.seconds(), 0.01)
@@ -423,8 +464,8 @@ func fall() -> void:
 	var from_lift: float = lift
 	_start().tween_method(func(share: float) -> void:
 		feet = from.lerp(home, share)
-		lift = from_lift * (1.0 - share), 0.0, 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_change_state(^"fallen", 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		lift = from_lift * (1.0 - share), 0.0, 1.0, fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_change_state(^"fallen", 1.0, fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func rise() -> void:
@@ -444,11 +485,10 @@ func dig(under: bool) -> void:
 
 ## Si dissolve in polvere di luce (il boss vinto, shader duel_boss), con l'ombra.
 func dissolve(seconds: float) -> void:
-	var material: ShaderMaterial = material_override as ShaderMaterial
 	var shade: ShaderMaterial = _shadow.material_override as ShaderMaterial
 	var color: Color = _config.shadow_color
 	_run().tween_method(func(share: float) -> void:
-		material.set_shader_parameter(&"dissolve", share)
+		paint(&"dissolve", share)
 		shade.set_shader_parameter(&"shadow_color", Color(color, color.a * (1.0 - share))), 0.0, 1.0, seconds)
 
 
@@ -494,9 +534,8 @@ func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: fl
 
 ## Un lampo di colore, poi torna com'era.
 func flash(delay: float, color: Color = FLASH) -> void:
-	var material: ShaderMaterial = material_override as ShaderMaterial
-	material.set_shader_parameter(&"flash_color", Vector3(color.r, color.g, color.b))
-	var light_up: Callable = func(amount: float) -> void: material.set_shader_parameter(&"flash", amount)
+	paint(&"flash_color", Vector3(color.r, color.g, color.b))
+	var light_up: Callable = func(amount: float) -> void: paint(&"flash", amount)
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
 	motion.tween_method(light_up, 0.0, 0.85 * _config.flash_strength, 0.03)
@@ -536,7 +575,7 @@ func set_tint(tint: Color, seconds: float = 0.0) -> void:
 
 func _show_tint(tint: Color) -> void:
 	_tint = tint
-	(material_override as ShaderMaterial).set_shader_parameter(&"tint", tint)
+	paint(&"tint", tint)
 
 
 # La carica: arretra di away, si piega e si schiaccia.

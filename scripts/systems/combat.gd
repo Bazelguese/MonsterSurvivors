@@ -24,6 +24,12 @@ signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
+## Classe: chi rientra (la sua prossima mossa fa bonus in più, 0.4 = +40%).
+signal returning_changed(monsters: PackedInt32Array, bonus: float)
+## Classe: per quanto si moltiplica il danno di ogni mossa in coda, nell'ordine.
+signal class_forecast_changed(factors: PackedFloat32Array)
+## Classe: Needlestorm è partita con questo danno in più (gli aghi li tira la squadra).
+signal needles_strengthened(slot: int, factor: float)
 ## Un gorgo trascina verso il centro i nemici dentro il raggio (active = false:
 ## è finito). source e technique: chi l'ha lanciato (lo slot del mostro) e con
 ## quale tecnica, perché l'orda conti per lui i nemici risucchiati.
@@ -221,14 +227,13 @@ var _ardor_area: float = 1.0
 var _burst_first_pending: bool = false
 # La classe del domatore (vuota = nessun bonus di classe).
 var _class: ClassData
-# Specialista: elemento e lunghezza della serie in corso. Il sistema All-Out
-# tiene lo stesso conto per la carica; qui serve per il danno.
-var _series_type: TypeData
-var _series_step: int = 0
-# Stratega: quante tecniche sono già partite in questa raffica, e quanti
-# mostri ha la squadra.
+# I conti di classe della raffica: l'ultimo colpo, chi rientra.
+var _class_burst: ClassBurst = ClassBurst.new()
+var _returning: PackedInt32Array = PackedInt32Array()
+var _queue_owners: PackedInt32Array = PackedInt32Array()
+var _queued_slots: PackedInt32Array = PackedInt32Array()
+# Quante tecniche sono già partite in questa raffica (Momento eroico).
 var _burst_count: int = 0
-var _monster_count: int = 0
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
 ## (vuoto = tutti). Chi è fuori si salta.
@@ -435,20 +440,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		size *= 1.0 + passive.area_bonus
 		if technique.shape == TechniqueData.Shape.CONE:
 			size = minf(size, 360.0)
-	if _class != null:
-		match _class.kind:
-			ClassData.Kind.SPECIALIST:
-				# Ogni passo della serie dello stesso elemento vale danno in più.
-				if technique.type == _series_type:
-					_series_step = mini(_series_step + 1, _class.series_charge.size())
-				else:
-					_series_type = technique.type
-					_series_step = 1
-				damage_scale *= 1.0 + _class.series_damage_bonus_per_step * _series_step
-			ClassData.Kind.STRATEGIST:
-				# L'ultima tecnica di una raffica in cui lanciano tutti i mostri.
-				if _monster_count > 1 and _burst_count == _monster_count:
-					damage_scale *= 1.0 + _class.burst_last_damage_bonus
+	# La classe: chi rientra (Specialista), l'ultimo colpo (Stratega).
+	var class_factor: float = _class_burst.launch(monster)
+	damage_scale *= class_factor
+	if technique.effect == TechniqueData.Effect.NEEDLE_STORM and class_factor > 1.0:
+		needles_strengthened.emit(slot, class_factor)
+	_emit_returning()
+	_emit_class_forecast()
 	# Unfurl: strappa i rovi attorno; più erano cresciuti, più forte l'onda.
 	var knock_scale: float = 1.0
 	if technique.strips_brambles:
@@ -838,6 +836,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 ## techniques_changed, quando l'evoluzione aggiunge una tecnica).
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots
+	_class_burst.crew(owner_slots)
 	for k: int in owners.size():
 		var owner_data: MonsterData = owners[k]
 		var monster: int = owner_slots[k]
@@ -846,22 +845,16 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 			_monster_data.resize(monster + 1)
 		_monster_types[monster] = owner_data.primary_type
 		_monster_data[monster] = owner_data
-	# Si contano gli slot, non i dati: col patto due mostri possono essere della stessa linea.
-	_count_field()
+	_read_queue()
 
 
 ## Da collegare al segnale field_changed della riserva: la squadra che conta è
 ## quella in campo.
-func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = field
-	_count_field()
-
-
-func _count_field() -> void:
-	_monster_count = 0
-	for monster: int in _monster_types.size():
-		if _owner_slots.has(monster) and not ReserveSystem.is_out(_field, monster):
-			_monster_count += 1
+	_class_burst.field(field, reserve)
+	_emit_returning()
+	_emit_class_forecast()
 
 
 ## Da collegare al segnale burns_ended dell'orda. Punizione: quando una
@@ -1041,11 +1034,63 @@ func on_ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 func on_focus_changed(active: bool) -> void:
 	_burst_first_pending = not active
 	_burst_count = 0
+	_class_burst.open()
+	_emit_returning()
+	_emit_class_forecast()
+
+
+## Da collegare al segnale technique_queue_changed della squadra: arriva anche
+## appena prima di ogni lancio, con la mossa già tolta.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queued_slots = slots.duplicate()
+	_read_queue()
+
+
+# Di chi sono le mosse in coda. Quando le mosse cambiano numero la coda arriva
+# prima dell'elenco: si rilegge anche all'arrivo di quello.
+func _read_queue() -> void:
+	_queue_owners = PackedInt32Array()
+	for slot: int in _queued_slots:
+		_queue_owners.append(_owner_slots[slot] if slot < _owner_slots.size() else AttackInfo.SOURCE_NONE)
+	_class_burst.queue(_queue_owners)
+	_emit_returning()
+	_emit_class_forecast()
+
+
+## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth
+## e monster_replaced della squadra: chi va a terra o se ne va non rientra.
+func on_monster_knocked_out(monster: int) -> void:
+	_class_burst.knocked_out(monster)
+	_emit_returning()
+	_emit_class_forecast()
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_class_burst.revived(monster)
+
+
+func on_monster_replaced(monster: int, _data: MonsterData, _level: int, _passive: PassiveData) -> void:
+	_class_burst.replaced(monster)
+	_emit_returning()
+	_emit_class_forecast()
+
+
+func _emit_returning() -> void:
+	var monsters: PackedInt32Array = _class_burst.returning()
+	if monsters != _returning:
+		_returning = monsters
+		returning_changed.emit(monsters, _class.return_damage_bonus)
+
+
+func _emit_class_forecast() -> void:
+	if _class != null:
+		class_forecast_changed.emit(_class_burst.forecast(_queue_owners))
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_class = tamer_class
+	_class_burst.choose(tamer_class)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

@@ -43,7 +43,7 @@ extends Node
 ## Opzioni da riga di comando (dopo "--"):
 ##   --squad=scintillo,gocciolo,ciottolo   i 3 mostri: nome di uno stadio o del
 ##                                         file (furetto, medusa, talpa, ...)
-##   --class=stratega                      specialista, stratega o cacciatore
+##   --class=specialista                   specialista, stratega o cacciatore
 ##   --start-moves=flare+rend/random/-     le 2 mosse d'inizio di ogni mostro,
 ##                                         nell'ordine di --squad, separati da /:
 ##                                         nome della mossa o del file (con _ al
@@ -73,6 +73,10 @@ extends Node
 ##                                         se c'è Quarta corda), anche dello
 ##                                         stesso mostro. Senza: una per mostro,
 ##                                         finché basta il Focus
+##   --rest                                a ogni raffica lascia fermo un mostro,
+##                                         a turno: come si gioca lo Specialista
+##   --downed=0.5                          il danno in più del Cacciatore a chi è a
+##                                         terra, per misurarlo
 ##   --pact                                fa il patto con ogni élite sconfitto
 ##   --pact-offer=2                        quale offerta (1-3); senza, a caso
 ##                                         (con un posto in riserva non si
@@ -125,7 +129,7 @@ extends Node
 
 ## Numeri della sola prova (non del gioco).
 const DEFAULT_SQUAD: PackedStringArray = ["furetto", "medusa", "talpa"]
-const DEFAULT_CLASS: String = "stratega"
+const DEFAULT_CLASS: String = "specialista"
 ## Secondi di gioco fra un livello regalato e l'altro, con --fast-levels.
 const FAST_LEVEL_SECONDS: float = 4.0
 ## Secondi fra un Focus e l'altro (se c'è Focus e una tecnica pronta).
@@ -233,6 +237,8 @@ var _boss_at: float = -1.0  # secondi di run; meno di zero = spento
 var _boss_pressed: bool = false
 var _duel_miss: int = 0
 var _burst: int = 0  # mosse per raffica; 0 = una per mostro
+var _rest: bool = false
+var _hunter_class: ClassData = null  # tenuta qui perché il numero provato non si perda
 var _links: LinkTally
 var _gems: Array[MoveGemData] = []  # la gemma di ogni mossa (stesso ordine di _techniques)
 
@@ -471,6 +477,11 @@ func _read_args() -> void:
 			_fast_levels = maxf(arg.trim_prefix("--fast-levels=").to_float(), 0.5)
 		elif arg.begins_with("--focus-every="):
 			_focus_every = maxf(arg.trim_prefix("--focus-every=").to_float(), 1.0)
+		elif arg == "--rest":
+			_rest = true
+		elif arg.begins_with("--downed="):
+			_hunter_class = load("res://data/classes/cacciatore.tres")
+			_hunter_class.downed_damage_bonus = arg.trim_prefix("--downed=").to_float()
 		elif arg.begins_with("--burst="):
 			_burst = maxi(arg.trim_prefix("--burst=").to_int(), 0)
 		elif arg.begins_with("--crowd="):
@@ -1000,6 +1011,8 @@ func _focus_round() -> void:
 		if _down.has(monster):
 			if step < count:
 				queued.append("%s: niente (a terra)" % _name_of(monster))
+			continue
+		if _rest and count > 2 and place == _focus_count % count:
 			continue
 		await _key(KEY_1 + place)
 		await _wait(STEP_SECONDS)

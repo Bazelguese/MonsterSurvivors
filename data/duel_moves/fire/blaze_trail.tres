@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/blaze_trail_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/vfx/blaze_again_hit.tres" id="again"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -33,6 +34,7 @@ scene = 1
 script = ExtResource("1")
 weight = 1
 role = 0
+opening = ExtResource("opening")
 text = "Colpo e uno strato di bruciatura; la scia ne aggiunge un altro all'inizio dei tuoi prossimi 2 turni."
 note = "+1 bruciatura adesso e nei prossimi 2 turni"
 damage = 22.0

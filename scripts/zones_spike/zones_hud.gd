@@ -38,7 +38,8 @@ const BELL_HEIGHT: float = 1.0
 const SIGN_FAR: float = 78.0
 const SIGN_HEIGHT: float = 7.5
 const GAIT_SECONDS: float = 3.5
-const RING_RADIUS: float = 1.5
+# Largo, così passa dietro la testa di chi è in sella e non sul petto.
+const RING_RADIUS: float = 2.4
 ## Le frecce verso i fuggiaschi: a quanto dal domatore, e quanto sono grandi.
 const ARROW_FAR: float = 3.4
 const ARROW_SIZE: float = 0.7
@@ -52,13 +53,16 @@ const MAP_TOP: float = 182.0
 const PRIZE_HEIGHT: float = 3.0
 const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
+## Il tasto di un altare, sopra il cimelio che arriverà; e il suo segno sulla mappa grande.
+const ALTAR_HEIGHT: float = 2.3
+const ALTAR_SIZE: float = 24.0
 const ERRAND_SIZE: float = 27.0
 const EVENT_SIZE: float = 38.0
 const LEGEND_SIZE: Vector2 = Vector2(390.0, 408.0)
 ## I cimeli, dall'altro lato, sotto il radar: di quanto più in basso, larghezza, altezza di ognuno, lato del disegno.
-const RELIC_DOWN: float = 100.0
+const RELIC_DOWN: float = 120.0
 const RELIC_WIDTH: float = 430.0
-const RELIC_ROW: float = 104.0
+const RELIC_ROW: float = 101.0
 const RELIC_ICON: float = 68.0
 ## Il temporale: il colore, il bordo a sbuffi sulla mappa, da quanto vicino è sul radar, e la
 ## scritta sotto il radar mentre ci si sta sotto.
@@ -109,8 +113,11 @@ var _free_roads: Array[Vector4] = []
 var _team_size: int = 3
 var _playing: bool = false
 var _busy: bool = false
+var _focus: bool = false
 var _prizes: PackedByteArray = PackedByteArray()
 var _prize_near: int = -1
+var _altars: Array[ZonesAltars.Altar] = []
+var _altar_near: int = -1
 var _map_open: bool = false
 # Le attività: quali sono finite, dove sono, quella che chiama.
 var _errands_done: PackedByteArray = PackedByteArray()
@@ -148,6 +155,8 @@ var _hint_left: float = HINT_SECONDS
 func _ready() -> void:
 	# Sopra i veli del temporale e della luna rossa, che così non incupiscono le scritte.
 	layer = LAYER
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
 	_sheet = Sheet.new()
 	_sheet.hud = self
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,11 +165,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _news_left > 0.0:
+	# Un annuncio arrivato durante il Focus o la raffica, dove non si vede, aspetta.
+	if _news_left > 0.0 and visible and not _focus:
 		_news_left = maxf(_news_left - delta, 0.0)
 		if _news_left <= 0.0:
 			news_changed.emit(false)
-	if _playing:
+	if _playing and visible and not _busy:
 		_hint_left = maxf(_hint_left - delta, 0.0)
 	if not _busy:
 		_gait_left = maxf(_gait_left - delta, 0.0)
@@ -206,6 +216,10 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 
 func on_choosing_changed(active: bool) -> void:
 	_busy = active
+
+
+func on_focus_changed(active: bool) -> void:
+	_focus = active
 
 
 func on_tamer_position_changed(at: Vector3) -> void:
@@ -297,6 +311,16 @@ func on_prize_states_changed(states: PackedByteArray) -> void:
 
 func on_prize_prompt_changed(index: int) -> void:
 	_prize_near = index
+
+
+## Da ZonesAltars: gli altari alzati, e quello che si può usare adesso.
+func on_altars_changed(altars: Array[ZonesAltars.Altar]) -> void:
+	_altars = altars
+	_tell_radar()
+
+
+func on_altar_prompt_changed(index: int) -> void:
+	_altar_near = index
 
 
 ## Da ZonesErrands.
@@ -498,6 +522,12 @@ func _tell_radar() -> void:
 			spots.append(_centers[k])
 			colors.append(_marcher_color(k))
 			sizes.append(0.5)
+	# Gli altari dove non si è ancora scelto, anche lontani: non vanno dimenticati.
+	for altar: ZonesAltars.Altar in _altars:
+		if ZonesAltars.is_unused(altar):
+			spots.append(altar.at)
+			colors.append(ZonesAltars.COLOR)
+			sizes.append(0.6)
 	# Le attività solo se vicine; quella che chiama anche sul bordo.
 	for k: int in mini(_errand_spots.size(), _errands_done.size()):
 		if _errands_done[k] == 0 and (k == _call or _tamer.distance_to(_errand_spots[k]) < SIGN_FAR * 0.5):
@@ -554,6 +584,8 @@ func _draw_on(canvas: Control) -> void:
 	for k: int in _prizes.size():
 		if _prizes[k] == ZonesPrizes.State.LIT:
 			_draw_prize(canvas, camera, k)
+	if _altar_near >= 0:
+		_draw_altar(canvas, camera)
 	if _bell_at != Vector2.INF:
 		_draw_bell(canvas, camera)
 	_draw_lair(canvas, camera, middle)
@@ -637,6 +669,33 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if _prize_near == k:
 		ElectricUi.key(canvas, spot + Vector2(-place.prize.display_name.length() * 8.0 - 26.0, -54.0), "E", place.prize.color, 36.0)
 		small(canvas, spot + Vector2(0.0, -44.0), place.prize.display_name, 30, ElectricUi.style().white)
+
+
+# L'altare a portata: il tasto e cosa fa.
+func _draw_altar(canvas: Control, camera: Camera3D) -> void:
+	var at: Vector3 = TerrainData.ground(terrain, _altars[_altar_near].at, ALTAR_HEIGHT)
+	if camera.is_position_behind(at):
+		return
+	var spot: Vector2 = camera.unproject_position(at)
+	spot.y = maxf(spot.y, NEWS_TOP + 140.0)
+	ElectricUi.key(canvas, spot + Vector2(-140.0, -10.0), "E", ZonesAltars.COLOR.darkened(0.5), 36.0)
+	small(canvas, spot + Vector2(14.0, 0.0), "Scegli un cimelio", 28, ElectricUi.style().white)
+
+
+# Il segno di un altare: la pietra spaccata, e la luce sopra.
+static func draw_altar_mark(canvas: CanvasItem, at: Vector2, size: float) -> void:
+	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85), size * 0.16], [ZonesAltars.COLOR, 0.0]]:
+		for part: PackedVector2Array in [
+				PackedVector2Array([Vector2(-0.8, 0.8), Vector2(-0.66, -0.05), Vector2(0.02, -0.05), Vector2(0.24, 0.8)]),
+				PackedVector2Array([Vector2(0.46, 0.8), Vector2(0.24, 0.05), Vector2(0.7, 0.05), Vector2(0.86, 0.8)]),
+				PackedVector2Array([Vector2(0.0, -1.0), Vector2(0.3, -0.62), Vector2(0.0, -0.24), Vector2(-0.3, -0.62)])]:
+			var shape: PackedVector2Array = PackedVector2Array()
+			for corner: Vector2 in part:
+				shape.append(at + corner * size)
+			canvas.draw_colored_polygon(shape, ink[0])
+			if ink[1] > 0.0:
+				shape.append(shape[0])
+				canvas.draw_polyline(shape, ink[0], ink[1] * 2.0)
 
 
 # La campana a portata: il tasto e cosa fa.
@@ -784,6 +843,9 @@ func _draw_map(canvas: Control) -> void:
 	canvas.draw_circle(lair, 15.0, _lair_color())
 	small(canvas, lair + Vector2(0.0, 44.0), "Tana: %s" % _sight.display_name, 24, _lair_color().lightened(0.5))
 	small(canvas, lair + Vector2(0.0, 72.0), _lair_state(), 22, white)
+	for altar: ZonesAltars.Altar in _altars:
+		if ZonesAltars.is_unused(altar):
+			draw_altar_mark(canvas, middle + altar.at * zoom, ALTAR_SIZE)
 	for k: int in _errand_spots.size():
 		_draw_errand(canvas, rect, middle + _errand_spots[k] * zoom, k)
 	for k: int in _centers.size():
@@ -879,16 +941,25 @@ func _draw_quarter_tag(canvas: Control) -> void:
 # Dall'altro lato: i cimeli presi, con quello che fanno.
 func _draw_relics(canvas: Control, from: Vector2) -> void:
 	var all: Array[RelicData] = _relics + _dimmed
-	if all.is_empty():
+	var waiting: int = ZonesAltars.left(_altars)
+	if all.is_empty() and waiting == 0:
 		return
 	canvas.draw_rect(Rect2(from, Vector2(RELIC_WIDTH, 56.0 + all.size() * RELIC_ROW)), Color(0.05, 0.07, 0.08, 0.86))
 	small(canvas, from + Vector2(20.0, 36.0), "Cimeli", 26, ElectricUi.style().white, 0.0)
+	if waiting > 0:
+		draw_altar_mark(canvas, from + Vector2(136.0, 28.0), 15.0)
+		small(canvas, from + Vector2(162.0, 36.0), altar_line(waiting), 21, ZonesAltars.COLOR, 0.0)
 	for n: int in all.size():
 		var at: Vector2 = from + Vector2(14.0, 52.0 + n * RELIC_ROW)
 		var is_off: bool = n >= _relics.size()
 		canvas.draw_texture_rect(all[n].picture, Rect2(at + Vector2(0.0, 8.0), Vector2.ONE * RELIC_ICON), false, OFF_COLOR if is_off else Color.WHITE)
 		small(canvas, at + Vector2(RELIC_ICON + 12.0, 26.0), all[n].display_name, 23, Color(0.6, 0.6, 0.62) if is_off else all[n].color.lightened(0.35), 0.0)
 		canvas.draw_multiline_string(ElectricUi.small_font(), at + Vector2(RELIC_ICON + 12.0, 49.0), "Rubato: torna alla prossima roccaforte libera" if is_off else all[n].sentence, HORIZONTAL_ALIGNMENT_LEFT, RELIC_WIDTH - RELIC_ICON - 40.0, 17, 4, ElectricUi.style().white)
+
+
+## Quanti altari aspettano, sulla mappa grande.
+static func altar_line(waiting: int) -> String:
+	return "un altare ti aspetta" if waiting == 1 else "%d altari ti aspettano" % waiting
 
 
 # Accanto alla mappa: che cos'è ogni simbolo, cosa dà, quante ne restano.

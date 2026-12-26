@@ -23,6 +23,10 @@ const PIP_PLACES: int = 4
 const PIP_GAP: float = 6.0
 const PIP_HEIGHT: float = 20.0
 
+## L'avviso sopra la casella: grandezza della scritta e altezza del foglietto.
+const TAG_SIZE: int = 15
+const TAG_HEIGHT: float = 22.0
+
 const LIFE_COLOR: Color = Color(0.55, 1.0, 0.6)
 const MID_LIFE_COLOR: Color = Color(0.91, 0.88, 0.44)
 const LOW_LIFE_COLOR: Color = Color(1.0, 0.6, 0.35)
@@ -55,6 +59,7 @@ class Card:
 	var gauge_name: String = ""  # la meccanica della linea ("" = nessuna)
 	var gauge: float = 0.0
 	var gauge_max: float = 1.0
+	var tag: String = ""  # un avviso sopra la casella ("RIENTRA +40%")
 	var pip_states: PackedInt32Array = PackedInt32Array()
 	var pip_colors: PackedColorArray = PackedColorArray()
 	var pip_seconds: PackedFloat32Array = PackedFloat32Array()  # secondi di ricarica che restano
@@ -84,7 +89,7 @@ func card_count() -> int:
 
 
 ## Le scritte della casella numero index, come si leggono (per le prove):
-## "title", "level", "life", "gauge" e "pips" (una voce per tassello).
+## "title", "level", "life", "gauge", "pips" (una voce per tassello) e "tag".
 func shown(index: int) -> Dictionary:
 	if index < 0 or index >= _cards.size():
 		return {}
@@ -92,7 +97,7 @@ func shown(index: int) -> Dictionary:
 	var pips: PackedStringArray = PackedStringArray()
 	for k: int in card.pip_states.size():
 		pips.append(pip_text(card, k))
-	return {"title": title_text(card), "level": level_text(card), "life": life_text(card), "gauge": gauge_text(card), "pips": pips}
+	return {"title": title_text(card), "level": level_text(card), "life": life_text(card), "gauge": gauge_text(card), "pips": pips, "tag": card.tag}
 
 
 static func title_text(card: Card) -> String:
@@ -149,7 +154,7 @@ func _card_signature(card: Card) -> String:
 	text += str(card.sprite.get_instance_id()) if card.sprite != null else "-"
 	for k: int in card.pip_states.size():
 		text += "|%s:%d:%s" % [pip_text(card, k), roundi(card.pip_shares[k] * 60.0), card.pip_colors[k].to_html()]
-	return text + "\n"
+	return text + "|" + card.tag + "\n"
 
 
 func _draw() -> void:
@@ -217,6 +222,13 @@ func _draw_card(card: Card, at: Vector2) -> void:
 	var pip_width: float = (right - left - (PIP_PLACES - 1) * PIP_GAP) / PIP_PLACES
 	for k: int in card.pip_states.size():
 		_draw_pip(card, k, Rect2(left + k * (pip_width + PIP_GAP), at.y + 71.0, pip_width, PIP_HEIGHT))
+	# L'avviso: un foglietto bianco che sporge dal bordo alto, a destra.
+	if card.tag != "":
+		var font: Font = ElectricUi.small_font()
+		var width: float = ElectricUi.text_width(font, card.tag, TAG_SIZE, 0.5) + 22.0
+		var note: Rect2 = Rect2(at.x + CARD_SIZE.x - width - 6.0, at.y - TAG_HEIGHT + 4.0, width, TAG_HEIGHT)
+		ElectricUi.note(self, note, tint)
+		ElectricUi.letters(self, font, note.position + Vector2(11.0, 16.0), card.tag, TAG_SIZE, ElectricUi.style().black, 0.5)
 
 
 func _draw_pip(card: Card, k: int, rect: Rect2) -> void:

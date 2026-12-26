@@ -32,16 +32,18 @@ func _live(delta: float) -> void:
 
 # L'All-Out si può lanciare proprio adesso.
 func _is_calling() -> bool:
-	return state.is_all_out_ready() and not state.is_order_given() and state.side == DuelSystem.Side.PLAYER and not state.ended
+	return state.can_launch_all_out() and state.side == DuelSystem.Side.PLAYER and not state.ended
 
 
 func _paint() -> void:
-	if not state.is_playing():
+	# Durante l'allarme no: intervenire non costa niente, e l'All-Out lì non si usa.
+	if not state.is_playing() and not state.alarm:
 		_paint_focus()
 		_paint_all_out()
 	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and (state.ring >= 0 or not state.with_help):
 		_paint_guard()
-	_paint_keys(config.help_corner, _keys(), 21)
+	# Durante l'allarme un po' più su: in fondo ci sono i denti.
+	_paint_keys(config.help_corner - Vector2(0.0, config.alarm_keys_lift if state.alarm else 0.0), _keys(), 21)
 
 
 ## I tasti di adesso: [tasto, cosa fa].
@@ -78,7 +80,7 @@ func _paint_focus() -> void:
 
 func _paint_all_out() -> void:
 	var rect: Rect2 = config.all_out_plate
-	var ready: bool = state.is_all_out_ready() and not state.is_order_given()
+	var ready: bool = state.can_launch_all_out()
 	var share: float = clampf(state.charge / maxf(state.charge_max, 1.0), 0.0, 1.0)
 	if ready:
 		var pulse: float = pow(1.0 - fposmod(_beat, 1.0), 2.0) if _is_calling() else 0.0
@@ -123,4 +125,6 @@ func _paint_keys(corner: Vector2, keys: Array[Array], text_size: int) -> void:
 
 
 func area() -> Rect2:
+	if state.alarm:
+		return super()
 	return config.focus_bar.merge(config.all_out_plate).grow_individual(4.0, 0.0, 4.0, 4.0)

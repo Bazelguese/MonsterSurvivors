@@ -343,6 +343,41 @@ func _check_all_out() -> void:
 	_duel._charge = _duel._charge_max()
 	_duel.on_all_out_chosen()
 	_check("All-Out senza attese: danno subito", _count("all_out_resolved") == 1)
+	for count: int in [3, 4]:
+		await _check_all_out_between(count)
+
+
+# Con le azioni contate l'All-Out è gratis: si lancia fra un mostro e l'altro, e
+# dopo si sceglie ancora.
+func _check_all_out_between(count: int) -> void:
+	var who: String = "All-Out a metà round in %d" % count
+	CONFIG_DUEL.set(&"orders", true)
+	await _open(count)
+	_stage.on_fighter_dug(0, true)
+	_duel.on_fighter_picked(1)
+	# Anche scegliere chi agisce riporta le voci: si aspettano quelle dopo.
+	_events.clear()
+	_duel.on_action_chosen(0)
+	await _wait_for("choices_offered")
+	await _pause(0.6)
+	_duel._charge = _duel._charge_max()
+	_events.clear()
+	var from: float = _clock
+	_duel.on_all_out_chosen()
+	await _wait_for("choices_offered")
+	var seconds: float = _clock - from
+	_check("%s: tocca ancora al giocatore" % who, _count("turn_changed") == 0 and _count("all_out_resolved") == 1)
+	_check("%s: fra 2 e 4 secondi" % who, seconds <= 4.0 and seconds >= 2.0, "%.2f" % seconds)
+	await _pause(0.8)
+	_check("%s: poi tutti al loro posto" % who, _settled(), _who_is_out())
+	_check("%s: la talpa torna sotto" % who, not _stage.figure_of(0).visible and (_stage.get("_mounds")[0] as DuelFigure).visible)
+	_check("%s: niente bande né rallentatore rimasti" % who, _hud.bands() == 0.0 and is_equal_approx(_pace, 1.0), "%.2f, %.2f" % [_hud.bands(), _pace])
+	_events.clear()
+	_duel.on_fighter_picked(2)
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved")
+	_check("%s: poi un mostro agisce come sempre" % who, _count("action_resolved") == 1)
+	CONFIG_DUEL.set(&"orders", false)
 
 
 func _knock_out(fighter: int) -> void:
@@ -592,13 +627,16 @@ func _check_won(how: String, blow: String) -> void:
 	_check("vinto %s: annunciato una volta, il risultato aspetta" % how, _args("duel_ending") == [true] and _count("duel_ended") == 0)
 	_check("vinto %s: sull'ultimo colpo" % how, _when(blow) >= 0.0 and absf(_when("duel_ending") - _when(blow)) < 0.1)
 	var eyes_last: bool = false
+	var closer: bool = false
 	while _count("duel_ended") == 0 and _clock - _when("duel_ending") < 8.0:
 		var material: ShaderMaterial = _stage.boss_figure().material_override as ShaderMaterial
+		closer = closer or (_camera.aim() == CONFIG.win_shot and _stage.figure_of(DuelStage.TAMER).shown == 1.0)
 		eyes_last = eyes_last or (_gone() > 0.0 and _gone() < 1.0 and material.get_shader_parameter(&"eye_glow") >= _stage.corruption.eye_glow)
 		await get_tree().process_frame
 	var seconds: float = _clock - _when("duel_ending")
 	_check("vinto %s: la scena dura il giusto" % how, seconds > 1.8 and seconds <= 4.0, "%.2f" % seconds)
 	_check("vinto %s: rallentatore, il boss si dissolve con gli occhi accesi" % how, _slowest() <= CONFIG.slow_pace and is_equal_approx(_gone(), 1.0) and eyes_last)
+	_check("vinto %s: prima da vicino sul domatore" % how, closer)
 	_check("vinto %s: la camera è sulla squadra, il cielo si calma" % how, _camera.aim() == CONFIG.victory_shot and is_zero_approx(_rage()))
 	await _pause(1.0)
 	_check("vinto %s: un risultato solo, camera ferma lì" % how, _count("duel_ended") == 1 and _count("duel_ending") == 1 and _camera.aim() == CONFIG.victory_shot)
@@ -823,7 +861,7 @@ func _film_all() -> void:
 func _all_orders() -> Array[DuelOrderData]:
 	var out: Array[DuelOrderData] = []
 	out.assign(CONFIG_DUEL.tamer_orders)
-	for title: String in ["cacciatore", "stratega", "specialista"]:
+	for title: String in ["cacciatore", "specialista", "stratega"]:
 		out.append((load("res://data/classes/%s.tres" % title) as ClassData).duel_order)
 	return out.filter(func(order: DuelOrderData) -> bool: return order.kind != DuelOrderData.Kind.ALL_OUT and (_kind < 0 or order.kind == _kind))
 
@@ -904,7 +942,8 @@ func _check_orders() -> void:
 	var texts: PackedStringArray = _args("choice_boosts_offered")[0]
 	var with_order: int = -1
 	for k: int in texts.size():
-		if not texts[k].is_empty():
+		# Con la Sfinge anche "enigma +1" sta fra queste scritte.
+		if texts[k].contains("ordine"):
 			with_order = k
 	_check("dopo l'ordine una mossa ne approfitta", with_order > 0, str(texts))
 	_events.clear()

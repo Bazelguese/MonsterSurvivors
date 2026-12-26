@@ -6,7 +6,7 @@ extends Node
 ## schermo senza coprire le caselle dei mostri, e che in Focus sparisca.
 ## Con -- --quit-at-end si chiude da sola. Per guardare: -- --pose=0 (inizio
 ## partita, riserva vuota) o -- --pose=1 (riserva piena; con
-## --class=specialista per quattro mostri in campo) e --shot=<file>.
+## --class=stratega per quattro mostri in campo) e --shot=<file>.
 
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 
@@ -27,11 +27,11 @@ func _ready() -> void:
 func _run() -> void:
 	await _frames(3)
 	_health.set_process(false)
-	await _key(KEY_Z if _option("--class=") == "specialista" else KEY_X)
+	await _key(KEY_X if _option("--class=") == "stratega" else KEY_Z)
 	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER]:
 		await _key(code)
 	await _frames(5)
-	var places: int = (load("res://data/classes/%s.tres" % ("specialista" if _option("--class=") == "specialista" else "stratega")) as ClassData).reserve_monsters
+	var places: int = (load("res://data/classes/%s.tres" % ("stratega" if _option("--class=") == "stratega" else "specialista")) as ClassData).reserve_monsters
 	_check("a riserva vuota ci sono i posti vuoti", _strip.shown()["head"] == "RISERVA VUOTA" and _strip.shown()["rows"].is_empty() and _strip.shown()["places"] == places and is_zero_approx(_strip.shown()["swap_share"]), "%s, %d posti" % [_strip.shown()["head"], _strip.shown()["places"]])
 	if _option("--pose=") == "0":
 		# La foto di inizio partita: riserva vuota, coi posti vuoti.
@@ -61,7 +61,7 @@ func _run() -> void:
 	var corner: Vector2 = Vector2(0.0, screen.size.y)
 	_check("le medaglie stanno nello schermo e non si toccano", screen.encloses(first) and screen.encloses(last) and first.get_center().distance_to(last.get_center()) >= (first.size.x + last.size.x) * 0.5, "%s %s" % [first, last])
 	_check("e dentro lo spicchio", first.get_center().distance_to(corner) + first.size.x * 0.5 < HudCorner.RADIUS and last.get_center().distance_to(corner) + last.size.x * 0.5 < HudCorner.RADIUS, "%s %s" % [first, last])
-	# Anche con quattro caselle (Specialista, centrate) la striscia non arriva
+	# Anche con quattro caselle (Stratega, centrate) la striscia non arriva
 	# allo spicchio, che all'altezza del fondo delle caselle è largo "reach".
 	var first_card: float = slots.get_center().x - 2.0 * HudStrip.CARD_SIZE.x - 1.5 * HudStrip.CARD_GAP - HudStrip.CARD_SKEW
 	var reach: float = HudCorner.reach(HudCorner.RADIUS, screen.size.y - slots.end.y)

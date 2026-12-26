@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="1"]
+[ext_resource type="Resource" path="res://data/config/tamer_model_duel.tres" id="2"]
+[ext_resource type="Shader" path="res://shaders/duel_tamer.gdshader" id="3"]
+
+[node name="TamerModel" instance=ExtResource("1")]
+config = ExtResource("2")
+body_shader = ExtResource("3")

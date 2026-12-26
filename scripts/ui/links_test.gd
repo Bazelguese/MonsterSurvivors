@@ -30,8 +30,8 @@ const THIRD_EYE: TechniqueData = preload("res://data/moves/signatures/third_eye.
 const HUMMINGBIRD: MonsterData = preload("res://data/monsters/colibri_vortice.tres")
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
 
-## Specialista? No: Stratega (X), tre mostri.
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+## Specialista (Z), tre mostri.
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const HP: float = 1000000.0
 const WAIT_LIMIT: float = 8.0
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.

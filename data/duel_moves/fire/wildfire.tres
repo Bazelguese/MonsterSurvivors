@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/wildfire_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -28,6 +29,7 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 script = ExtResource("1")
 weight = 2
 role = 0
+opening = ExtResource("opening")
 text = "L'incendio resta 3 turni e a ogni turno si allarga: fa sempre più danno."
 note = "poi {a} per 3 turni, sempre di più"
 damage = 20.0

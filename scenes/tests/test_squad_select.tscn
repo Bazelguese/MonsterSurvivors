@@ -404,3 +404,4 @@ ghost = true
 [connection signal="launch_held_changed" from="TimeSystem" to="Squad" method="on_launch_held_changed"]
 [connection signal="next_shot_aimed" from="Squad" to="CameraRig" method="on_next_shot_aimed"]
 [connection signal="travel_requested" from="CameraRig" to="TimeSystem" method="on_travel_requested"]
+[connection signal="technique_queue_changed" from="Squad" to="CombatSystem" method="on_technique_queue_changed"]

@@ -29,7 +29,7 @@ func _run() -> void:
 	await _frames(3)
 	_health.set_process(false)
 	_sounds.sound_played.connect(func(sound: SoundData, _pitch: float) -> void: _played.append(sound))
-	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
+	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
 		await _key(code)
 	await _frames(5)
 	await _key(KEY_SPACE)

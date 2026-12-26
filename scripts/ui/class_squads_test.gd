@@ -16,7 +16,7 @@ const KEYS_MONSTER: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_
 const KEYS_CLASS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const CLASS_FILES: PackedStringArray = ["specialista", "stratega", "cacciatore"]
 ## Quello che dice il piano, nell'ordine delle classi del roster.
-const FIELD: PackedInt32Array = [4, 3, 2]
+const FIELD: PackedInt32Array = [3, 4, 2]
 const DAMAGE: PackedFloat32Array = [1.0, 1.0, 1.0]
 const TOLERANCE: float = 0.001
 
@@ -70,8 +70,8 @@ func _check_screen() -> void:
 		await _key(KEYS_MONSTER[k])
 	await _key(KEY_4)
 	_check("senza classe se ne scelgono 3, il quarto è rifiutato", _select._selected() == PackedInt32Array([0, 1, 2]) and _refused == 1)
-	await _key(KEY_Z)
-	_check("Specialista: 3 su 4, non si parte ancora", not _select.can_start() and _select.status_text().contains("3 di 4"), _select.status_text())
+	await _key(KEY_X)
+	_check("Stratega: 3 su 4, non si parte ancora", not _select.can_start() and _select.status_text().contains("3 di 4"), _select.status_text())
 	await _key(KEY_ENTER)
 	_check("e Invio non fa niente", _select._open)
 	await _key(KEY_8)
@@ -85,14 +85,14 @@ func _check_screen() -> void:
 	await _check_fits([3, 4, 5, 6])
 	for k: int in [3, 4, 5, 6, 1, 2, 7, 0]:
 		await _key(KEYS_MONSTER[k])
-	await _key(KEY_X)
-	_check("Stratega: resta fuori l'ultimo scelto (il furetto)", _select._selected() == PackedInt32Array([1, 2, 7]), str(_select._selected()))
+	await _key(KEY_Z)
+	_check("Specialista: resta fuori l'ultimo scelto (il furetto)", _select._selected() == PackedInt32Array([1, 2, 7]), str(_select._selected()))
 	await _key(KEY_C)
 	_check("Cacciatore: ne restano 2, i primi scelti", _select._selected() == PackedInt32Array([1, 2]) and _select.can_start(), str(_select._selected()))
 	await _key(KEY_1)
 	_check("il terzo è rifiutato", _select._selected().size() == 2 and _refused == 2)
-	await _key(KEY_Z)
-	_check("tornando allo Specialista ne mancano 2", _select._selected().size() == 2 and not _select.can_start())
+	await _key(KEY_X)
+	_check("tornando allo Stratega ne mancano 2", _select._selected().size() == 2 and not _select.can_start())
 	for k: int in FIELD.size():
 		var text: String = _select.class_text(k)
 		_check("la carta della classe dice \"%d mostri\"" % FIELD[k], text.to_lower().contains("%d mostri" % FIELD[k]), text)

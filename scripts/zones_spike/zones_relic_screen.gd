@@ -26,6 +26,7 @@ const VEIL_ENDS_ABOVE: float = 190.0
 var _screen: Control
 var _veil: Control
 var _poster: ChoicePoster
+var _view: RelicView
 var _header: ChoiceHeader
 var _cards: Control
 var _ribbons: Array[ChoiceRibbon] = []
@@ -43,6 +44,8 @@ func _ready() -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	_veil.draw.connect(_draw_veil)
 	_poster = _layer_of(ChoicePoster.new(), _screen)
+	_view = RelicView.new()
+	add_child(_view)
 	_header = _layer_of(ChoiceHeader.new(), _screen)
 	_cards = _layer_of(Control.new(), _screen)
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -85,6 +88,15 @@ func is_open() -> bool:
 ## Per le prove: quello che dicono le fasce.
 func facts() -> Array:
 	return _ribbons.map(func(ribbon: ChoiceRibbon) -> ChoiceFacts: return ribbon.facts)
+
+
+## Per le prove: il cimelio che gira, e il poster.
+func view() -> RelicView:
+	return _view
+
+
+func poster() -> ChoicePoster:
+	return _poster
 
 
 ## Per le prove: le fasce, dove stanno.
@@ -159,7 +171,9 @@ func _light(index: int, restart: bool = false) -> void:
 	for k: int in _ribbons.size():
 		_ribbons[k].lit = k == index
 	var relic: RelicData = _offers[index]
-	_poster.show_choice(relic.color.darkened(0.3), relic.picture, PackedColorArray(), relic.display_name, RelicData.FAMILY_NAMES[relic.family], relic.sentence, restart)
+	# Chi ha il modello gira sul poster; gli altri mostrano la loro foto.
+	var picture: Texture2D = _view.get_texture() if _view.show_relic(relic) else relic.picture
+	_poster.show_choice(relic.color.darkened(0.3), picture, PackedColorArray(), relic.display_name, RelicData.FAMILY_NAMES[relic.family], relic.sentence, restart)
 
 
 func _pick(index: int) -> void:
@@ -167,6 +181,7 @@ func _pick(index: int) -> void:
 		return
 	_open_seconds = -1.0
 	_screen.visible = false
+	_view.stop()
 	choice_changed.emit(true)
 	if _giving:
 		relic_given.emit(index)
@@ -180,6 +195,7 @@ func _leave() -> void:
 		return
 	_open_seconds = -1.0
 	_screen.visible = false
+	_view.stop()
 	choice_changed.emit(false)
 	relic_given.emit(-1)
 

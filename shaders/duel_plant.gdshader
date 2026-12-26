@@ -6,6 +6,8 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/duel_light.gdshaderinc"
 
 // Di quanto si è girata la camera da quando sono state piantate (radianti).
+// L'orologio della radura (DuelScenery): rallenta con la scena.
+uniform float clock = 0.0;
 uniform float turned = 0.0;
 uniform sampler2D sprite : source_color, filter_nearest_mipmap, repeat_disable;
 
@@ -15,7 +17,7 @@ varying flat vec3 glow;
 void vertex() {
 	vec2 root = MODEL_MATRIX[3].xz;
 	float up = 1.0 - UV.y;
-	VERTEX.x += up * up * INSTANCE_CUSTOM.a * sin(TIME * 1.7 + root.x * 0.9 + root.y);
+	VERTEX.x += up * up * INSTANCE_CUSTOM.a * sin(clock * 1.7 + root.x * 0.9 + root.y);
 	VERTEX.xz = vec2(VERTEX.x * cos(turned), -VERTEX.x * sin(turned));
 	tint = INSTANCE_CUSTOM.rgb;
 	glow = light_at(root);

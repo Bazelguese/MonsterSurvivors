@@ -31,7 +31,18 @@ class Sheet:
 		hud._draw_on(self)
 
 
+## Le tacche appena fatte, sopra la zampa: restano anche nella raffica, sono parte del colpo.
+class Floats:
+	extends Control
+	var hud: ZonesGiantHud
+
+	func _draw() -> void:
+		hud._draw_struck(self)
+
+
 var _sheet: Sheet
+var _floats: Floats
+var _camera_busy: bool = false
 var _phase: ZonesGiant.Phase = ZonesGiant.Phase.HIDDEN
 var _share: float = 0.0
 var _hits: int = 0
@@ -58,12 +69,19 @@ func _ready() -> void:
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_sheet)
+	_floats = Floats.new()
+	_floats.hud = self
+	_floats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_floats.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_floats)
 
 
 func _process(delta: float) -> void:
 	_pulse = maxf(_pulse - delta * PULSE_SPEED, 0.0)
 	_struck_left = maxf(_struck_left - delta, 0.0)
+	_sheet.modulate.a = move_toward(_sheet.modulate.a, 0.0 if _camera_busy and not _focus else 1.0, delta / HudCurtain.FADE_SECONDS)
 	_sheet.queue_redraw()
+	_floats.queue_redraw()
 
 
 # --- Collegamenti -----------------------------------------------------------------------
@@ -135,6 +153,13 @@ func on_choosing_changed(active: bool) -> void:
 
 func on_focus_changed(active: bool) -> void:
 	_focus = active
+	if not active and _camera_busy:
+		_sheet.modulate.a = 0.0  # se no la barra si rivede per un attimo prima della raffica
+
+
+## Da collegare al segnale view_mode_changed della camera: nella raffica la barra svanisce.
+func on_view_mode_changed(mode: int) -> void:
+	_camera_busy = mode != CameraRig.Mode.CLASSIC
 
 
 ## Quello che si legge adesso (per le prove): vuoto = la barra non c'è.
@@ -213,7 +238,6 @@ func _draw_on(canvas: Control) -> void:
 		canvas.draw_rect(Rect2(left - 6.0, BAR_TOP + 76.0, wide * (1.0 - _share), 5.0), OPEN)
 	var size: int = ElectricUi.fit(ElectricUi.small_font(), line(), 23, rect.size.x - 50.0)
 	ElectricUi.letters(canvas, ElectricUi.small_font(), Vector2(left - 12.0, BAR_TOP + 106.0), line(), size, color)
-	_draw_struck(canvas)
 
 
 # Nel Focus in alto a destra c'è la costellazione: le tacche vanno nella banda nera in basso, in mezzo
@@ -244,7 +268,7 @@ func _draw_notches(canvas: Control, from: Vector2) -> void:
 # Quante tacche ha fatto l'ultima mossa, sopra la zampa.
 func _draw_struck(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if _struck_left <= 0.0 or camera == null or camera.is_position_behind(_struck_at):
+	if _struck_left <= 0.0 or _focus or not _is_shown() or camera == null or camera.is_position_behind(_struck_at):
 		return
 	var gone: float = 1.0 - _struck_left / STRUCK_SECONDS
 	var at: Vector2 = camera.unproject_position(_struck_at) - Vector2(0.0, 40.0 * ease(gone, 0.4))

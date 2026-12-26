@@ -25,11 +25,16 @@ const FRAME_SIDE: float = 1.35
 @export var places_four: PackedVector3Array = PackedVector3Array()
 
 @export_group("Domatore")
-## La sagoma provvisoria: per il disegno vero si cambiano queste due immagini.
-## Le immagini devono guardare a destra, verso il boss.
-@export var tamer_idle: Texture2D
-@export var tamer_order: Texture2D
+## Il corpo in 3D (scenes/duel_tamer.tscn): la testa è quella della classe scelta.
+@export var tamer_scene: PackedScene
+## Quanto è ingrandito il modello, e il lato del riquadro che lo contiene: da lì
+## vengono inquadrature, anelli e scritte.
+@export var tamer_size: float = 1.0
 @export var tamer_height: float = 2.25
+## Quanto si schiaccia e si allunga nei movimenti, rispetto a uno sprite (0 = mai).
+@export_range(0.0, 1.0, 0.05) var tamer_give: float = 0.0
+## Quando cade, dopo quanti secondi tocca terra (dipende dal movimento del forno).
+@export var tamer_fall_seconds: float = 0.35
 
 @export_group("Inquadrature")
 ## La generale: si vedono tutti, un po' dall'alto. È la scelta di chi agisce, il
@@ -87,6 +92,10 @@ const FRAME_SIDE: float = 1.35
 ## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
 ## suo look_at si conta da lui).
 @export var victory_shot: DuelShot
+## Vinto: prima da vicino sul domatore che volta le spalle al boss, per win_seconds; poi victory_shot.
+@export var win_shot: DuelShot
+@export var win_seconds: float = 1.45
+@export var win_look_seconds: float = 0.4
 @export var defeat_shot: DuelShot
 
 @export_group("Movimenti della camera")
@@ -414,6 +423,59 @@ const FRAME_SIDE: float = 1.35
 @export var special_shake: float = 0.4
 @export var special_after: float = 0.5
 
+@export_group("Allarme")
+## Il boss attacca e si sceglie chi interviene (docs/PIANO_ALLARME.md). Spento =
+## come prima: il boss aspetta fermo al suo posto.
+@export var alarm: bool = true
+## La camera addosso a chi può intervenire: più storta e più dal basso di choice_shot
+## (nei dati guarda il primo posto).
+@export var alarm_shot: DuelShot
+## Lo scatto: quanti secondi, e a che punto della strada che ha il tempo rallenta.
+@export var alarm_seconds: float = 0.3
+@export_range(0.0, 1.0, 0.05) var alarm_surge: float = 0.7
+## Più vicino di così a qualcuno della squadra non arriva mai (unità).
+@export var alarm_room: float = 4.2
+## Gli occhi del boss non salgono mai sopra quest'altezza dello schermo (0 = in
+## cima): sopra c'è la sua barra della vita. Se serve, si ferma prima.
+@export_range(0.0, 0.5, 0.01) var alarm_eyes_top: float = 0.11
+## Per farlo venire più vicino la camera guarda ancora più in su, al massimo di
+## tanti gradi.
+@export var alarm_tilt_most: float = 6.0
+## Quanto può stringere la camera (gradi) perché il boss incomba di più.
+@export var alarm_lens_least: float = 40.0
+## Il titolo dell'allarme sta in alto a sinistra: gli occhi del boss cominciano più a
+## destra di così (parte dello schermo). Per riuscirci la camera gira attorno al
+## mostro, al massimo di tanti gradi.
+@export_range(0.0, 0.6, 0.01) var alarm_eyes_left: float = 0.35
+@export var alarm_turn_most: float = 40.0
+## Il lampo del primo attacco del turno (trasparente = niente lampo).
+@export var alarm_flash: Color = Color(1.0, 0.1, 0.16, 0.8)
+## Poi si avvicina sempre più piano: in questi secondi fa due terzi di quello
+## che gli resta.
+@export var alarm_creep: float = 5.0
+## Slanciato: quanto è staccato da terra (parte della sua altezza), quanto si
+## butta avanti (gradi) e che forma ha.
+@export var alarm_lift: float = 0.1
+@export var alarm_lean: float = 9.0
+@export var alarm_shape: Vector2 = Vector2(1.05, 0.98)
+## Quanto corre il mondo mentre si sceglie (1 = normale), e la scossa quando rallenta.
+@export_range(0.01, 1.0, 0.01) var alarm_pace: float = 0.1
+@export var alarm_shake: float = 0.25
+## Scelto l'intervento si raccoglie a questa distanza dal suo posto, e da lì
+## colpisce; poi torna in questi secondi.
+@export var alarm_blow: float = 3.5
+@export var alarm_back: float = 0.35
+## Mentre si sceglie ringhia ogni tanti secondi (fra il primo e il secondo).
+@export var alarm_growl: Vector2 = Vector2(5.0, 8.0)
+## Chi può intervenire si tende: quanto (0 = no), in quanti secondi, quanto si
+## fa avanti (unità), si piega (gradi), si schiaccia, e trema (parte dell'altezza).
+@export_range(0.0, 2.0, 0.05) var ready_strength: float = 1.0
+@export var ready_seconds: float = 0.25
+@export var ready_step: float = 0.25
+@export var ready_bend: float = 8.0
+@export var ready_shape: Vector2 = Vector2(1.07, 0.92)
+@export var ready_tremble: float = 0.004
+
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.
 @export var breath_amount: float = 0.02
@@ -630,9 +692,9 @@ func order_seconds_of(kind: DuelOrderData.Kind) -> float:
 	return maxf(order_times.get(kind, 1.0) as float, order_call)
 
 
-## Tutte le inquadrature.
+## Tutte le inquadrature da tenere libere dalle piante (win_shot no: è dentro il campo, e guarda solo il domatore).
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, victory_shot, defeat_shot]
+	return [wide_shot, choice_shot, alarm_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, victory_shot, defeat_shot]
 
 
 ## Tutte le inquadrature che si vedranno davvero, anche quelle portate
@@ -642,7 +704,7 @@ func views() -> Array[DuelShot]:
 	for count: int in [2, 3, 4]:
 		for place: Vector3 in places(count):
 			for side: float in [full_side, full_side * nearest]:
-				for shot: DuelShot in [choice_shot, defense_shot, confirm_shot, fallen_shot]:
+				for shot: DuelShot in [choice_shot, alarm_shot, defense_shot, confirm_shot, fallen_shot]:
 					all.append(follow(shot, place, side))
 	all.append(follow(defense_shot, tamer_at, tamer_height))
 	return all

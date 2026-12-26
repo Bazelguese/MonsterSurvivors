@@ -1,6 +1,6 @@
 extends Node
 ## Scena di prova della riserva, passo R3 (docs/PIANO_RISERVA.md):
-## scenes/tests/test_reserve.tscn. Apre la scena di gioco vera con lo Stratega
+## scenes/tests/test_reserve.tscn. Apre la scena di gioco vera con lo Specialista
 ## (furetto, medusa, talpa), riempie la riserva col tasto di debug F8 e
 ## controlla che chi è in riserva tenga tutto e non faccia niente, e che il
 ## cambio lo riporti com'era. Il tempo della vita lo fa passare la prova.
@@ -41,7 +41,7 @@ func _run() -> void:
 	# L'attacco base di Germolo (il quarto) è la scia che lascia camminando.
 	_squad.trail_dropped.connect(func(_a: Vector2, _b: Vector2, _w: float, attack: AttackInfo, _s: float, _t: float) -> void: _note(attack))
 	_health.all_knocked_out.connect(func() -> void: _all_down += 1)
-	await _key(KEY_X)
+	await _key(KEY_Z)
 	for code: Key in [KEY_1, KEY_2, KEY_3]:
 		await _key(code)
 	await _key(KEY_ENTER)
@@ -73,7 +73,7 @@ func _check_fill() -> void:
 	_check("ha la vita piena", _health.life_of(3) > 0.0 and is_equal_approx(_health.life_of(3), _health.max_life_of(3)))
 	_check("l'HUD ha 3 caselle", _panels() == 3, "%d" % _panels())
 	_check("nel duello entrano in 3", _gate.snapshot().fighters.size() == 3)
-	_check("Stratega e All-Out contano 3 mostri", $Main/CombatSystem._monster_count == 3 and $Main/AllOutSystem._monster_count == 3)
+	_check("la raffica conta i 3 in campo", $Main/CombatSystem._class_burst._standing() == PackedInt32Array([0, 1, 2]))
 	var power: float = 0.0
 	for i: int in 3:
 		power += _squad._base_damage(i)

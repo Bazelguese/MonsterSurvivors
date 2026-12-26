@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/bayonet_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -41,7 +42,8 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_pa
 script = ExtResource("1")
 weight = 1
 role = 2
-text = "Più volte la squadra è intervenuta nell'ultimo turno del boss, più fa male."
+opening = ExtResource("opening")
+text = "Una carica che rompe l'armatura del boss."
 note = "rompe l'armatura"
 damage = 24.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

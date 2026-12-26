@@ -1,7 +1,8 @@
 extends Node3D
 ## Prova del duello col boss (docs/PIANO_BOSS.md, passo D1):
 ## scenes/tests/test_boss_duel.tscn.
-## Senza opzioni si gioca: squadra fissa (data/duel/prova_famiglie.tres) contro
+## Senza opzioni si gioca: squadra fissa (data/duel/prova_classi.tres, 2, 3 o 4
+## mostri secondo la classe) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
 ## D o Shift schiva, Tab cambia boss, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
 ## nella schermata della squadra, pulsante o tasto B.
@@ -32,8 +33,10 @@ const BOT_THINK_SECONDS: float = 1.1
 const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
 
 @export var squad: DuelSetup
-## La squadra con cui si gioca (tutte le famiglie di mosse); i controlli usano
-## "squad", che ha solo mosse da un colpo, così i loro numeri restano fermi.
+## La squadra con cui si gioca: mosse che si aprono fra loro, per le tre classi.
+@export var class_squad: DuelSetup
+## I controlli usano "squad", che ha solo mosse da un colpo, così i loro numeri
+## restano fermi, e questa, con tutte le famiglie di mosse.
 @export var play_squad: DuelSetup
 ## I boss fra cui si gira con Tab, giocando.
 @export var bosses: Array[BossData] = []
@@ -108,10 +111,10 @@ func _ready() -> void:
 		return
 	_bot_reset()
 	_show_next_boss()
-	# Con la classe scelta nella schermata della squadra (null = quella di riserva).
-	var played: DuelSetup = (play_squad if play_squad != null else squad).duplicate() as DuelSetup
-	if DuelGate.practice_class != null:
-		played.tamer_class = DuelGate.practice_class
+	# Con la classe scelta nella schermata della squadra (null = quella di riserva), e
+	# tanti mostri quanti ne porta in campo.
+	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
+	var played: DuelSetup = (class_squad if class_squad != null else squad).for_class(tamer)
 	_duel.start(played)
 
 

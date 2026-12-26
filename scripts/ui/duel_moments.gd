@@ -317,7 +317,8 @@ func special_over() -> void:
 # --- Il finale ---
 
 ## Vinto: l'ultimo colpo al rallentatore, il boss si dissolve (gli occhi per
-## ultimi) e il cielo si calma, poi la camera va sulla squadra che esulta.
+## ultimi) e il cielo si calma. Il domatore gli volta le spalle, da vicino, poi la
+## camera si allarga sulla squadra che esulta.
 func won() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var times: Vector3 = config.finale_times
@@ -338,14 +339,16 @@ func won() -> void:
 			stage.sparks().flash(Kind.BEAM, stage.around_boss(k), stage.element_color_of_boss(), config.beam_height, 0.5)
 			stage.sparks().flash(Kind.HALO, stage.around_boss(k + 2), Color.WHITE, config.star_size * 0.7, 0.35))
 	stage.later(times.x + times.y, func() -> void:
-		stage.look(config.victory_shot, times.z * 0.8)
+		stage.look(config.win_shot, config.win_look_seconds, DuelStage.TAMER)
 		stage.surface(true)
-		stage.order()
+		stage.tamer_wins()
 		for who: int in stage.standing():
 			var figure: DuelFigure = stage.figure_of(who)
 			figure.set_tint(Color.WHITE, config.dim_seconds)
 			if who != DuelStage.TAMER:
-				stage.later(0.12 * who, figure.hop_home.bind(figure.side * 0.3, times.z * 0.45)))
+				stage.later(config.win_seconds + 0.12 * who, figure.hop_home.bind(figure.side * 0.3, (times.z - config.win_seconds) * 0.6)))
+	stage.later(times.x + times.y + config.win_seconds, func() -> void:
+		stage.look(config.victory_shot, times.z - config.win_seconds))
 	stage.occupy(times.x + times.y + times.z)
 
 
@@ -360,7 +363,7 @@ func lost() -> void:
 	stage.light_eyes(config.roar_eyes, config.defeat_seconds * 0.5)
 	# Prima il colpo al rallentatore, poi cade, poi la polvere.
 	stage.later(config.finale_times.x, stage.figure_of(DuelStage.TAMER).fall)
-	stage.later(config.finale_times.x + DuelFigure.FALL_SECONDS, func() -> void:
+	stage.later(config.finale_times.x + stage.figure_of(DuelStage.TAMER).fall_seconds, func() -> void:
 		stage.kick_ground(stage.figure_of(DuelStage.TAMER).home)
 		stage.quake(config.down_shake))
 	stage.occupy(config.defeat_seconds)

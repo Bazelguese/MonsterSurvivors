@@ -379,11 +379,11 @@ func _check_rod() -> void:
 	_pass()
 	_end_round()
 	_same(bolts.call().size(), 0, "Parafulmine: al primo giro niente fulmine")
-	_duel._mark = null
-	for k: int in 3:
+	# Due mosse sole: con la terza il giro finirebbe, e il fulmine cadrebbe subito.
+	for k: int in 2:
 		_act(k, 0)
 	_duel._mark = null
-	_pass()
+	_duel._end_player_turn()
 	_end_round()
 	_same(bolts.call(), [[DuelRelics.BOLT, 80]], "al secondo cade")
 	_check(_duel._mark == RelicData.find(_duel._setup.relics, RelicData.Kind.ROD).element, "e il boss resta Carico")

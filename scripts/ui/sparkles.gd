@@ -143,6 +143,9 @@ func _draw() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	# Solo quello che è sullo schermo o appena fuori: un punto lontanissimo dà
+	# triangoli che Godot non sa disegnare ("triangulation failed").
+	var screen: Rect2 = get_viewport().get_visible_rect().grow(config.flash_radius * 2.0)
 	if _visible > 0.0:
 		for k: int in _motes.size():
 			var mote: Vector3 = _motes[k]
@@ -155,6 +158,8 @@ func _draw() -> void:
 				continue
 			var life: float = age / _lifetime()
 			var at: Vector2 = camera.unproject_position(world)
+			if not at.is_finite() or not screen.has_point(at):
+				continue
 			if _style == null:
 				# Si accende, brilla tremolando, si spegne.
 				var glow: float = sin(PI * life) * (0.6 + 0.4 * sin(age * 9.0 + k * 1.7)) * _visible
@@ -167,9 +172,6 @@ func _draw() -> void:
 		if camera.is_position_behind(flash_world):
 			continue
 		var center: Vector2 = camera.unproject_position(flash_world)
-		# Solo i lampi sullo schermo (o appena fuori): un punto lontanissimo
-		# dà triangoli che Godot non sa disegnare ("triangulation failed").
-		var screen: Rect2 = get_viewport().get_visible_rect().grow(config.flash_radius * 2.0)
 		if not center.is_finite() or not screen.has_point(center):
 			continue
 		_flash(center, t, _flash_color[k])

@@ -196,16 +196,40 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 
 @export_group("Ordini del domatore")
 ## Acceso nel gioco (docs/PIANO_ORDINI_DOMATORE.md): nel turno del giocatore il
-## domatore dà un ordine per giro, in più rispetto alle azioni dei mostri.
+## domatore dà un ordine per giro.
 ## Spento = il domatore non agisce e l'All-Out non usa l'ordine, come prima: lo
 ## spengono le prove di allora.
 @export var orders: bool = true
+## Quante azioni ha il domatore a round (docs/PIANO_CLASSI.md, sezione 2): far
+## agire un mostro o dare un ordine ne costa una, l'All-Out niente. 0 = non si
+## contano: agiscono tutti, l'ordine è in più e l'All-Out chiude il turno.
+@export var actions_per_round: int = 0
 ## Quanto si aspetta dopo un ordine prima di tornare a scegliere.
 @export var order_pause: float = 0.15
 ## Gli ordini di tutti, in fila; quello della classe va al secondo posto.
 @export var tamer_orders: Array[DuelOrderData] = []
 ## La classe di una squadra che non la dice.
 @export var default_class: ClassData
+
+@export_group("Guardia")
+## Quanto vale l'intervento di chi in questo round ha già agito (docs/PIANO_CLASSI.md,
+## sezione 2): danno tolto, danno fatto, cure e scudi. Chi è rimasto fermo aiuta
+## a forza piena. 1 = la guardia è spenta.
+@export var acted_help_share: float = 1.0
+
+@export_group("Preparazioni")
+## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): una mossa che
+## chiude prende closing_bonus solo se nel round un altro mostro ha lasciato il
+## boss nello stato che vuole. Spento = ogni chiusura guarda le sue condizioni.
+@export var preparations: bool = true
+## Danno in più di una chiusura aperta da un compagno (0.6 = +60%), a parte dal
+## tetto dei bonus aperti.
+@export var closing_bonus: float = 0.0
+
+@export_group("Classi")
+## Valgono le regole della classe del domatore (docs/PIANO_CLASSI.md, sezione 3;
+## i numeri stanno in ClassData). Spento = ogni classe ha solo il suo ordine.
+@export var class_rules: bool = true
 
 @export_group("Tasto a tempo sul domatore")
 ## Riesce se si preme quando al colpo mancano al massimo questi secondi.
@@ -263,3 +287,13 @@ func family_of(move: TechniqueData) -> Family:
 	if move.gesture != TechniqueData.Gesture.NONE:
 		return gesture_families[move.gesture] if move.gesture >= 0 and move.gesture < gesture_families.size() else Family.STRIKE
 	return effect_families[move.effect] if move.effect >= 0 and move.effect < effect_families.size() else Family.STRIKE
+
+
+## Vero se chi ha già agito aiuta di meno.
+func guard_on() -> bool:
+	return counts_actions() and acted_help_share < 1.0
+
+
+## Vero se nel turno del giocatore si contano le azioni.
+func counts_actions() -> bool:
+	return orders and actions_per_round > 0

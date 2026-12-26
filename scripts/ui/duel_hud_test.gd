@@ -52,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -300,6 +300,15 @@ func _check_fan() -> void:
 		_check("segno della voce %d: il più importante" % (row + 1), _hud.state.sign_of(row) == wanted[row], str(_hud.state.sign_of(row)))
 	await _check_rows("sei voci")
 	_check_places("sei voci")
+	# Quattro segni insieme sulla stessa voce, con la reazione dal nome più lungo.
+	_hud.on_choice_boosts_offered(PackedStringArray(["", "enigma +1", "", "", "", ""]))
+	_hud.state.reactions[1] = "Corrente ascensionale"
+	_hud.state.matchups[1] = 1
+	await _settle()
+	_check("quattro segni: ci sono tutti", _hud.state.signs_of(1).size() == 4, str(_hud.state.signs_of(1)))
+	await _check_rows("quattro segni")
+	_give_six()
+	await _settle()
 	# In fretta: due passi giù e subito il tasto 6, a ventaglio che si muove.
 	var chosen: Array[int] = []
 	_hud.action_chosen.connect(func(choice: int) -> void: chosen.append(choice))
@@ -356,7 +365,8 @@ func _check_rows(who: String) -> void:
 		if state.role_text(row) != "" and not state.is_lit(row):
 			_reads("%s: ruolo" % label, state.role_text(row), "fan")
 		for sign: DuelHudState.Sign in state.signs_of(row):
-			_reads("%s: segno" % label, state.sign_text(row, sign, true), "fan")
+			# La reazione può perdere la parola "reazione:", mai il nome.
+			_reads("%s: segno" % label, state.reactions[row] if sign == DuelHudState.Sign.REACTION else state.sign_text(row, sign, true), "fan")
 		_check("%s: la nota si legge intera" % label, _has_note(row), "%s in %s" % [state.note_text(row), _joined("fan")])
 		_all_inside(label)
 		var card: Rect2 = _fan().row_rect(row)
@@ -454,6 +464,267 @@ func _check_targets() -> void:
 	_check("su chi: il tasto 5 sceglie il quinto", chosen == [4], str(chosen))
 
 
+# --- Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2) ---
+
+const PREPARING: Array[Array] = [["signatures/maelstrom", "signatures/transfix"], ["signatures/fleche", "fire/blaze_trail"], ["signatures/clamp_down", "metal/bayonet_charge", "metal/railshot"], ["signatures/undermine", "earth/tremor"]]
+
+
+func _with_openings(count: int) -> DuelSetup:
+	var setup: DuelSetup = _squad(count)
+	for i: int in count:
+		var moves: Array[TechniqueData] = []
+		for path: String in PREPARING[i]:
+			moves.append(load("res://data/moves/%s.tres" % path) as TechniqueData)
+		setup.fighters[i].moves = moves
+	setup.focus = 100.0
+	return setup
+
+
+# Il mostro who usa la voce choice, e la scelta torna.
+func _acts(who: int, choice: int) -> void:
+	_duel.on_fighter_picked(who)
+	_duel.on_action_chosen(choice)
+	_wait_offer()
+	await _settle()
+
+
+func _check_preparations() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "preparazioni, %d mostri" % count
+		await _open(_with_openings(count))
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		_reads("%s: cosa lascia" % who, "prepara: spiazzato", "fan")
+		_check("%s: cosa apre" % who, _joined("fan").contains(_flat("apre Flèche")), _joined("fan"))
+		_check_places(who)
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		_reads("%s: cosa vuole" % who, "chiude se è spiazzato", "fan")
+		_check("%s: cosa serve" % who, _joined("fan").contains(_flat("+60% se un compagno lo lascia spiazzato")), _joined("fan"))
+		_check("%s: non è ancora accesa" % who, not _hud.state.is_lit(1))
+		await _acts(0, 1)
+		_reads("%s: chi ha preparato" % who, "l'ha spiazzato", "squad")
+		_reads("%s: com'è il boss" % who, "spiazzato, per questo giro", "chips")
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		_reads("%s: si accende" % who, "CHIUDE!", "fan")
+		_check("%s: e dice perché" % who, _joined("fan").contains(_flat("+60%: è spiazzato")), _joined("fan"))
+		_check_places(who)
+		_all_inside(who)
+		_apart("squad", who)
+		_apart("chips", who)
+		_duel._end_player_turn()
+		await _settle()
+		_check("%s: nel turno del boss è finito tutto" % who, not _seen("l'ha spiazzato") and not _seen("spiazzato, per questo giro"))
+	await _check_long_promises()
+	# Tutti e tre gli stati insieme, con lo stato pieno: niente si copre.
+	await _open(_with_openings(4))
+	_fill_all()
+	_hud.on_preparations_changed([load("res://data/duel_openings/spiazzato.tres"), load("res://data/duel_openings/distratto.tres"), load("res://data/duel_openings/logorato.tres"), null] as Array[DuelOpeningData])
+	await _settle()
+	for text: String in ["spiazzato, per questo giro", "distratto, per questo giro", "logorato, per questo giro"]:
+		_reads("tutto acceso", text, "chips")
+	_all_inside("tutto acceso, con le preparazioni")
+	_apart("chips")
+	_check("i foglietti non coprono gli occhi del boss", not _covers_eyes(_hud.part_rects()["chips"]), str(_hud.part_rects()["chips"]))
+	_orders_on(false)
+
+
+# --- Le classi (docs/PIANO_CLASSI.md, sezioni 3 e 4) ---
+
+func _of_class(count: int, title: String) -> DuelSetup:
+	var setup: DuelSetup = _with_openings(count)
+	setup.tamer_class = load("res://data/classes/%s.tres" % title) as ClassData
+	return setup
+
+
+# Il giocatore passa, il boss gioca, e si torna a scegliere.
+func _whole_round() -> void:
+	var round: int = _duel._round
+	_duel._end_player_turn()
+	var guard: int = 0
+	while not (_duel._state == DuelSystem._State.CHOOSING and _duel._round > round) and not _duel.is_over() and guard < 6000:
+		_duel.advance(0.05)
+		guard += 1
+	await _settle()
+
+
+func _floors_boss() -> void:
+	_duel._down = true
+	_duel._rises_on_own_turn = false
+	_duel.boss_downed.emit(true)
+	_duel._offer()
+
+
+func _check_classes() -> void:
+	_orders_on(true)
+	# Cacciatore: il boss a terra.
+	for count: int in [2, 4]:
+		var hunter: String = "Cacciatore, %d mostri" % count
+		await _open(_of_class(count, "cacciatore"))
+		_check("%s: in piedi non si promette niente" % hunter, not _seen("+50%"))
+		_floors_boss()
+		await _settle()
+		_reads("%s: la targa del boss" % hunter, "A TERRA! +50%", "boss")
+		await _go_near()
+		_check("%s: la carta dice perché" % hunter, _joined("fan").contains(_flat("a terra: +50%")), _joined("fan"))
+		_all_inside(hunter)
+		_apart("boss", hunter)
+	await _open(_of_class(3, "specialista"))
+	_floors_boss()
+	await _settle()
+	_check("con le altre classi la targa dice solo A TERRA!", _seen("A TERRA!") and not _seen("+50%"))
+	# Specialista: chi rientra.
+	for count: int in [2, 3, 4]:
+		var who: String = "Specialista, %d mostri" % count
+		await _open(_of_class(count, "specialista"))
+		_check("%s: al primo giro non rientra nessuno" % who, not _seen("RIENTRA"))
+		await _acts(0, 0)
+		_press(&"move_left")
+		while not _hud.state.is_tamer_picked():
+			_press(&"move_right")
+		await _go_near()
+		while _hud.state.order_rows[_hud.state.cursor].order != null:
+			_press(&"move_down")
+			await _settle(3)
+		await _settle()
+		_check("%s: \"Passa al boss\" dice che uno rientra" % who, _joined("fan").contains(_flat("rientra a +40%")), _joined("fan"))
+		_check_places(who)
+		await _whole_round()
+		_check("%s: rientra chi è rimasto fermo" % who, _hud.shown_texts("squad").filter(func(line: Dictionary) -> bool: return line["text"] == "RIENTRA +40%").size() == count - 1, _joined("squad"))
+		_all_inside(who)
+		_apart("squad", who)
+		_duel.on_fighter_picked(1)
+		await _settle()
+		_reads("%s, vista generale" % who, "RIENTRA +40%", "roster")
+		_apart("roster", who)
+		await _go_near()
+		_reads("%s, accanto al nome" % who, "RIENTRA +40%", "name")
+		_check("%s: la carta dice perché" % who, _joined("fan").contains(_flat("rientra: +40%")), _joined("fan"))
+		_check_places(who)
+		_apart("name", who)
+		_hud.on_actions_changed(0, 3)
+		await _settle(3)
+		_check("%s: finite le azioni non lo promette più" % who, not _seen("RIENTRA"))
+		_hud.on_actions_changed(3, 3)
+		await _acts(1, 0)
+		_check("%s: preso da uno, agli altri sparisce" % who, not _seen("RIENTRA"))
+	# Stratega: le preparazioni in più.
+	await _open(_of_class(4, "stratega"))
+	await _acts(0, 1)
+	_duel.on_fighter_picked(2)
+	await _go_near()
+	_check("Stratega: la chiusura dice che può crescere", _joined("fan").contains(_flat("+60%: è spiazzato, +180% se prepara un altro")), _joined("fan"))
+	_check_places("Stratega, una preparazione")
+	_duel.on_fighter_picked(3)
+	await _go_near()
+	while _hud.state.cursor != 2:
+		_press(&"move_down")
+	await _settle()
+	_check("Stratega: chi prepara dice cosa rinforza", _joined("fan").contains(_flat("rinforza")), _joined("fan"))
+	await _acts(3, 2)
+	_duel.on_fighter_picked(1)
+	await _go_near()
+	_check("Stratega: due preparazioni", _joined("fan").contains(_flat("+180%: 2 preparazioni")), _joined("fan"))
+	_check_places("Stratega, due preparazioni")
+	_all_inside("Stratega, due preparazioni")
+	await _check_class_notes()
+	_orders_on(false)
+
+
+# Le note più lunghe: ogni mossa di chi rientra, e col boss a terra.
+func _check_class_notes() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	var bad: PackedStringArray = PackedStringArray()
+	var told: int = 0
+	for title: String in ["specialista", "cacciatore"]:
+		for start: int in range(0, files.size(), 12):
+			var setup: DuelSetup = _of_class(3, title)
+			for i: int in 3:
+				var some: Array[TechniqueData] = []
+				for k: int in 4:
+					if start + i * 4 + k < files.size():
+						some.append(load(files[start + i * 4 + k]) as TechniqueData)
+				setup.fighters[i].moves = some
+			await _open(setup)
+			if title == "specialista":
+				await _whole_round()
+			else:
+				_floors_boss()
+			for i: int in 3:
+				_duel.on_fighter_picked(i)
+				await _go_near()
+				await _settle(20)
+				for step: int in _hud.state.names.size():
+					_press(&"move_down")
+					await _settle(8)
+					var row: int = _hud.state.cursor
+					var note: String = _hud.state.note_text(row)
+					told += int(note.contains("rientra: ") or note.contains("a terra: "))
+					var tight: Array[Dictionary] = _hud.shown_texts("fan").filter(func(line: Dictionary) -> bool: return line.get("row", -1) == row and ((line["size"] as float) < SMALLEST or not _fan().row_rect(row).grow(6.0).encloses(line["rect"])))
+					if (not note.is_empty() and not _joined("fan").contains(_flat(note))) or not tight.is_empty():
+						bad.append("%s: %s %s" % [_hud.state.names[row], note, tight])
+	# Stratega: ogni chiusura già aperta, che può ancora crescere.
+	for path: String in files:
+		var move: TechniqueData = load(path) as TechniqueData
+		if move.duel == null or not move.duel.closes_with_companion():
+			continue
+		var setup: DuelSetup = _of_class(4, "stratega")
+		setup.fighters[0].moves = [move] as Array[TechniqueData]
+		await _open(setup)
+		_duel._moves.prepared[1] = move.duel.opening
+		_duel._acted[1] = 1
+		_duel.on_fighter_picked(0)
+		_duel._offer()
+		await _go_near()
+		while _hud.state.cursor != 1:
+			_press(&"move_down")
+		await _settle()
+		var note: String = _hud.state.note_text(1)
+		told += 1
+		if not note.contains("se prepara un altro") or not _joined("fan").contains(_flat(note)):
+			bad.append("%s: %s" % [move.display_name, note])
+	_check("le note coi bonus di classe si leggono intere (%d)" % told, bad.is_empty() and told > 100, " | ".join(bad))
+
+
+# Ogni mossa che prepara, con poco Focus e tante chiusure da aprire ("apre X e
+# altre 5, ma poi mancano 35 Focus"): la frase si legge intera, senza coprirsi.
+func _check_long_promises() -> void:
+	var prepare: Array[TechniqueData] = []
+	var closing: Array[TechniqueData] = []
+	for folder: String in DirAccess.get_directories_at("res://data/moves"):
+		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
+			var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file]) as TechniqueData
+			if move != null and move.duel != null and move.duel.role == DuelMoveData.Role.PREPARE:
+				prepare.append(move)
+			elif move != null and move.duel != null and move.duel.closes_with_companion():
+				closing.append(move)
+	closing.sort_custom(func(a: TechniqueData, b: TechniqueData) -> bool: return a.display_name.length() > b.display_name.length())
+	var bad: PackedStringArray = PackedStringArray()
+	var short: int = 0
+	for from: int in range(0, prepare.size(), 6):
+		var setup: DuelSetup = _squad(4)
+		setup.focus = 41.0
+		setup.fighters[0].moves = prepare.slice(from, from + 6)
+		for i: int in range(1, 4):
+			setup.fighters[i].moves = closing.slice((i - 1) * 6, i * 6)
+		await _open(setup)
+		_duel.on_fighter_picked(0)
+		await _go_near()
+		for row: int in range(1, setup.fighters[0].moves.size() + 1):
+			while _hud.state.cursor != row:
+				_press(&"move_down")
+			await _settle()
+			var note: String = _hud.state.note_text(row)
+			short += int(note.contains("ma poi manc"))
+			if not _joined("fan").contains(_flat(note)):
+				bad.append("%s: %s" % [_hud.state.names[row], note])
+			_apart("fan", _hud.state.names[row])
+	_check("le promesse lunghe si leggono intere (%d dicono quanto Focus mancherà)" % short, bad.is_empty() and short > 5, " | ".join(bad))
+
+
 # --- Gli ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, passo O2) ---
 
 func _orders_on(on: bool) -> void:
@@ -470,7 +741,7 @@ func _with_class(count: int, title: String, charge: float = 60.0) -> DuelSetup:
 
 func _check_orders() -> void:
 	_orders_on(true)
-	var classes: PackedStringArray = PackedStringArray(["cacciatore", "stratega", "specialista"])
+	var classes: PackedStringArray = PackedStringArray(["cacciatore", "specialista", "stratega"])
 	for count: int in [2, 3, 4]:
 		var setup: DuelSetup = _with_class(count, classes[count - 2], 100.0)
 		await _open(setup)
@@ -478,8 +749,18 @@ func _check_orders() -> void:
 		_press(&"move_left")
 		await _settle()
 		_check("%s: A dal primo mostro va al domatore" % who, _hud.state.is_tamer_picked() and _hud.state.picks_who())
-		for text: String in ["Domatore", str(count + 1), "un ordine per giro", "scegli l'ordine", "ALL-OUT!"]:
+		for text: String in ["Domatore", str(count + 1), "3 azioni, un ordine a round", "scegli l'ordine", "ALL-OUT!"]:
 			_reads("%s, generale" % who, text, "roster")
+		_reads("%s: le azioni vicino al domatore" % who, "azioni", "squad")
+		_check("%s: tre segni accesi" % who, _hud.state.actions_left == 3 and _hud.state.actions_total == 3)
+		_hud.on_barrier_changed(37)
+		_hud.on_shield_changed(true)
+		await _settle(3)
+		_reads("%s: la barriera si legge lo stesso" % who, "barriera 37", "squad")
+		_all_inside("%s, con la barriera" % who)
+		_apart("squad", "%s, con la barriera" % who)
+		_hud.on_barrier_changed(0)
+		_hud.on_shield_changed(false)
 		for k: int in count:
 			_reads("%s, generale: nome %d" % [who, k + 1], setup.fighters[k].monster.name_at(2), "roster")
 		_all_inside(who)
@@ -532,36 +813,64 @@ func _check_order_rows(who: String) -> void:
 
 
 func _check_order_flow() -> void:
-	# Stratega con tre mostri: ordine attivo, cartellino, All-Out che aspetta.
-	await _open(_with_class(3, "stratega", 100.0))
+	# Specialista con tre mostri: ordine attivo, cartellino, All-Out ancora pronto.
+	await _open(_with_class(3, "specialista", 100.0))
 	_reads("carica piena: Q lancia", "Q: LANCIA", "meters")
 	_press(&"pick_4")
 	_check("il numero dopo l'ultimo mostro va addosso al domatore", _hud.state.is_tamer_picked() and _hud.state.picks_what())
 	_press(&"ui_cancel")
 	_check("Esc: si torna a vedere tutti", _hud.state.picks_who())
-	_press(&"focus_accept")
+	# Prima agisce un mostro: "Stesso elemento" passa il suo.
+	_duel.on_fighter_picked(0)
+	_duel.on_action_chosen(1)
+	_wait_offer()
+	_press(&"pick_4")
 	_press(&"pick_2")
 	await _settle(3)
 	_check("dato l'ordine, il ventaglio non c'è più", _hud.shown_texts("fan").is_empty())
 	_wait_offer()
 	await _settle()
-	_check("poi si sceglie ancora un mostro, nella vista generale", _hud.state.picks_who() and _hud.state.fighter == 0)
-	_reads("l'ordine attivo si legge vicino al domatore", "Tutti insieme", "squad")
-	_reads("nella lista il domatore ha dato il suo ordine", "ordine dato", "roster")
-	_reads("l'All-Out aspetta", "al prossimo giro", "meters")
-	_check("e Q non è più promesso", not _seen("Q: LANCIA"))
+	_check("poi si sceglie ancora un mostro, nella vista generale", _hud.state.picks_who() and _hud.state.fighter == 1)
+	_reads("l'ordine attivo si legge vicino al domatore", "Stesso elemento", "squad")
+	_check("dopo un ordine Q resta promesso", _seen("Q: LANCIA"))
 	_all_inside("ordine attivo")
-	for k: int in 2:
-		_duel.on_fighter_picked(k)
-		_duel.on_action_chosen(1)
-		_wait_offer()
+	_press(&"move_left")
+	await _settle()
+	_check("il domatore si può ancora scegliere", _hud.state.is_tamer_picked())
+	_reads("l'ultima azione, e l'ordine è dato", "1 azione, ordine dato", "roster")
+	_apart("squad", "ordine attivo")
+	_press(&"move_right")
 	await _go_near()
-	_reads("l'ultima mossa dice il bonus", "ordine: +50%", "fan")
+	_reads("la mossa dice cosa le dà l'ordine", "ordine: gratis, +20%", "fan")
 	await _check_rows("con l'ordine")
 	_check_places("con l'ordine")
-	# I mostri hanno finito e l'ordine no: tocca al domatore, che può passare.
-	await _open(_with_class(3, "specialista"))
+	# Quattro mostri: tre hanno agito e l'All-Out è pronto. Il quarto è fermo.
+	await _open(_with_class(4, "stratega", 100.0))
 	for k: int in 3:
+		_duel.on_fighter_picked(k)
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	await _settle()
+	_reads("il quarto non ha agito, e si dice perché è fermo", "azioni finite", "roster")
+	_reads("gli altri sì", "ha agito", "roster")
+	_check("e il quarto non è segnato come se avesse agito", not _hud.state.has_acted(3) and _hud.state.has_acted(2))
+	_check("i tre segni sono spenti", _hud.state.actions_left == 0 and _hud.state.actions_total == 3)
+	_all_inside("azioni finite")
+	_apart("roster", "azioni finite")
+	await _go_near()
+	_reads("si può passare", "Passa al boss", "fan")
+	await _check_order_rows("azioni finite")
+	_check_places("azioni finite")
+	# L'All-Out di mezzo lascia scegliere ancora.
+	await _open(_with_class(4, "stratega", 100.0))
+	_press(&"all_out")
+	_wait_offer()
+	await _settle()
+	_check("dopo l'All-Out si sceglie ancora chi agisce, senza bande", _hud.state.picks_who() and _hud.bands() == 0.0 and _hud.state.actions_left == 3)
+	await _check_pass_by_mistake()
+	# I due mostri hanno finito e un'azione resta: tocca al domatore, che può passare.
+	await _open(_with_class(2, "cacciatore"))
+	for k: int in 2:
 		_duel.on_fighter_picked(k)
 		_duel.on_action_chosen(0)
 		_wait_offer()
@@ -572,11 +881,13 @@ func _check_order_flow() -> void:
 	await _check_order_rows("mostri finiti")
 	_check_places("mostri finiti")
 	# Due a terra: si sceglie chi rialzare.
+	await _open(_with_class(3, "specialista"))
 	_duel._fighter_down[0] = 1
 	_duel._fighter_down[2] = 1
 	_hud.on_fighter_knocked_out(0)
 	_hud.on_fighter_knocked_out(2)
 	_duel._offer_orders()
+	await _go_near()
 	var rescue: int = _hud.state.names.find("Soccorri")
 	_duel.on_action_chosen(rescue)
 	await _settle()
@@ -592,11 +903,45 @@ func _check_order_flow() -> void:
 	_all_inside("ordine col nome lungo")
 
 
+# Finché un mostro può agire il giro non si butta via premendo due volte lo
+# stesso tasto: "Passa al boss" va scelto apposta.
+func _check_pass_by_mistake() -> void:
+	for count: int in [2, 3, 4]:
+		var who: String = "%d mostri, tasti premuti due volte" % count
+		await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		# Focus pieno, nessuno a terra, carica a metà: per lo Stratega nessun ordine serve.
+		_duel._focus = _duel._focus_max
+		_duel.on_fighter_picked(count)
+		await _go_near()
+		_check("%s: il cursore non parte da \"Passa al boss\"" % who, _hud.state.order_rows[_hud.state.cursor].order != null, _hud.state.names[_hud.state.cursor])
+		var last: int = _hud.state.names.size() - 1
+		_press(DuelHud.PICK_ACTIONS[last])
+		_check("%s: il numero ci porta solo il cursore" % who, _hud.state.cursor == last and _hud.state.side == DuelSystem.Side.PLAYER and _duel._actions_left == 3)
+		_press(&"ui_cancel")
+		_press(&"focus_accept")
+		await _settle(3)
+	# Dato un ordine, si torna dal domatore: Invio non passa.
+	await _open(_with_class(3, "stratega"))
+	_duel._focus = 40.0
+	_duel.on_fighter_picked(3)
+	_duel.on_action_chosen(_hud.state.names.find("Concentrati"))
+	_wait_offer()
+	_duel.on_fighter_picked(3)
+	await _go_near()
+	_press(&"focus_accept")
+	_check("ordine già dato: Invio dal domatore non butta il giro", _hud.state.side == DuelSystem.Side.PLAYER and _duel._actions_left == 2, "%d" % _duel._actions_left)
+	# Scelto apposta, si passa.
+	for k: int in _hud.state.names.size() - 1 - _hud.state.cursor:
+		_press(&"move_down")
+	_press(&"focus_accept")
+	_check("scelto apposta con Invio, si passa al boss", _hud.state.side == DuelSystem.Side.BOSS)
+
+
 # --- I cimeli (mappa delle zone, DuelRelics) ---
 
 # Tutti i cimeli insieme, dopo un intervento: è la carta con più scritte.
 func _with_relics(count: int) -> DuelSetup:
-	var setup: DuelSetup = _with_class(count, ["cacciatore", "stratega", "specialista"][count - 2], 100.0)
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0)
 	setup.relics = []
 	for file: String in DirAccess.get_files_at("res://data/zones_spike"):
 		if file.begins_with("relic_"):
@@ -965,6 +1310,43 @@ func _take_shots(moment: String, file: String) -> void:
 			await _settle(60)
 		await _save(file)
 		return
+	if moment.begins_with("prep") or moment.begins_with("open"):
+		# prep3: la carta di chi prepara; open3: quella che un compagno ha aperto.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		await _open(_with_openings(moment.right(1).to_int()))
+		_duel.on_fighter_picked(0)
+		if moment.begins_with("open"):
+			await _acts(0, 1)
+			_duel.on_fighter_picked(1)
+		await _settle(60)
+		await _go_near()
+		await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("class"):
+		# class2: Cacciatore col boss a terra; class3 e class3near: Specialista, chi
+		# rientra; class4: Stratega, due preparazioni.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		var count: int = moment.substr(5, 1).to_int()
+		await _open(_of_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		if count == 2:
+			_floors_boss()
+		elif count == 3:
+			await _acts(0, 1)
+			await _whole_round()
+			_duel.on_fighter_picked(1)
+		else:
+			await _acts(0, 1)
+			await _acts(3, 2)
+			_duel.on_fighter_picked(1)
+		await _settle(60)
+		if moment != "class3":
+			await _go_near()
+			await _settle(60)
+		await _save(file)
+		return
 	if moment.begins_with("bolt"):
 		# Il fulmine del Parafulmine: subito, dal disegno al danno.
 		var struck: DuelSetup = _squad(moment.right(1).to_int())
@@ -1037,7 +1419,7 @@ func _take_shots(moment: String, file: String) -> void:
 func _take_order(moment: String, file: String) -> void:
 	_orders_on(true)
 	var count: int = moment.right(1).to_int()
-	await _open(_with_class(count, ["cacciatore", "stratega", "specialista"][count - 2], 100.0 if count == 3 and moment != "olast3" else 60.0))
+	await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0 if count == 3 and moment != "olast3" else 60.0))
 	match moment.left(-1):
 		"olast":
 			for k: int in count:
@@ -1086,3 +1468,50 @@ func _check(what: String, ok: bool, detail: String = "") -> void:
 	if not ok:
 		_failures += 1
 	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok or detail == "" else " — " + detail.left(400)])
+
+
+# --- Squadre vere (S6) ---
+
+# --only=real --setup=<file.tres>,...: squadre salvate da test_zones_autoplay con
+# --save-setup, con cimeli, vene, livelli e boss di quella partita. Un round intero: ogni
+# carta di ogni mostro si legge, anche dopo che gli altri hanno agito. --shots=<cartella>.
+func _check_real() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	var folder: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--setup="):
+			files = arg.trim_prefix("--setup=").split(",")
+		if arg.begins_with("--shots="):
+			folder = arg.trim_prefix("--shots=")
+	if files.is_empty():
+		return
+	_orders_on(true)
+	if not folder.is_empty():
+		RenderingServer.render_loop_enabled = false
+	for file: String in files:
+		var called: String = file.get_file().get_basename()
+		var setup: DuelSetup = load(file) as DuelSetup
+		if DuelGate.practice_boss != null:
+			setup.boss = DuelGate.practice_boss
+		await _open(setup)
+		_all_inside("%s, vista generale" % called)
+		if not folder.is_empty():
+			await _save("%s/%s_tutti.png" % [folder, called])
+		for k: int in setup.fighters.size():
+			if not _duel._can_act(k):
+				continue
+			_duel.on_fighter_picked(k)
+			await _settle()
+			await _go_near()
+			var who: String = "%s, %s" % [called, setup.fighters[k].monster.name_at(setup.fighters[k].stage - 1)]
+			await _check_rows(who)
+			# Col boss steso (dopo il gigante) il riquadro della testa è molto più largo dei suoi
+			# occhi e finisce sotto il ventaglio: lì si guarda la foto.
+			if not _duel._down:
+				_check_places(who)
+			if not folder.is_empty():
+				await _save("%s/%s_%d.png" % [folder, called, k])
+			_duel.on_action_chosen(1 if _hud.state.is_usable(1) else 0)
+			_wait_offer()
+			await _settle()
+	_orders_on(false)

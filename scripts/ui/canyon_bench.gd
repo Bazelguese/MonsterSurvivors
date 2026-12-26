@@ -17,7 +17,7 @@ extends Node
 ## prova; i passi esatti li conta la forma della mappa, che qui è una copia che si segna le
 ## domande (un decimo di microsecondo ognuna). Le ondate sono staccate: chi cade lo rimpiazza lei.
 
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const SETTLE_SECONDS: float = 2.0
 const RUN_SEED: int = 20261225
 ## Contro il torrente: nemici per unità quadrata sull'altra riva, e il posto del domatore

@@ -19,7 +19,7 @@ const RUN_CLOCK: Array[StringName] = [&"_elapsed", &"_last_whole_second", &"_spa
 		&"_element", &"_next_element", &"_next_announced", &"_next_picked", &"_next_elite", &"_elite_announced", &"_elite_kind"]
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const MIN_GIVEN: int = 20
 const PLAY_SECONDS: float = 5.0
 const FEET_NEAR: float = 0.01

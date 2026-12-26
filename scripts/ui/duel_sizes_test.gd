@@ -311,8 +311,8 @@ func _check_figures() -> void:
 	# La luce degli effetti arriva alle figure e al boss.
 	var volumes: VolumeEffects = _scene.get_node(^"VolumeEffects") as VolumeEffects
 	volumes.lights_changed.emit(PackedVector3Array([Vector3(1.0, 2.0, 5.0)]), PackedVector3Array([Vector3.ONE]))
-	for lit: MeshInstance3D in [sprite, _stage.get("_boss"), _stage.get("_tamer")]:
-		var lights: Variant = _value(lit, &"lights")
+	for lit: DuelFigure in [sprite, _stage.get("_boss"), _stage.get("_tamer")]:
+		var lights: Variant = lit.painted(&"lights")
 		_check("la luce degli effetti arriva a %s" % lit.name, lights is PackedVector4Array and is_equal_approx((lights as PackedVector4Array)[0].z, 5.0), str(lights))
 	# La nebbia sta dietro al boss: davanti gli velerebbe corpo e occhi.
 	var toward: Vector3 = _stage.config.view_basis().z

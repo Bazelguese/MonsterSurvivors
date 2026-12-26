@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/hud_curtain.gd" id="hud_curtain"]
 [ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
 [ext_resource type="PackedScene" path="res://scenes/reserve.tscn" id="reserve"]
 [ext_resource type="PackedScene" path="res://scenes/reserve_strip.tscn" id="reserve_strip"]
@@ -10,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
 [ext_resource type="PackedScene" path="res://scenes/time_system.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
@@ -120,6 +122,7 @@ config = ExtResource("free_camera")
 
 [node name="Tamer" parent="." instance=ExtResource("3")]
 terrain = ExtResource("hills")
+model_scene = ExtResource("tamer_model")
 
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 config = ExtResource("zones_round")
@@ -168,12 +171,16 @@ terrain = ExtResource("hills")
 
 [node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
 
+[node name="HudCurtain" type="Node" parent="."]
+script = ExtResource("hud_curtain")
+
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 counts_for_gate = true
+fall_seconds = 2.2
 
 [node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
 terrain = ExtResource("hills")
@@ -904,6 +911,9 @@ script = ExtResource("duel_announce")
 [connection signal="evolution_changed" from="EvolutionSystem" to="LearnMoveScreen" method="on_evolution_changed"]
 [connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="DuelGate" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="Tamer" method="on_class_chosen"]
+[connection signal="technique_launched" from="Squad" to="Tamer" method="on_technique_launched"]
+[connection signal="gather_requested" from="AllOutSystem" to="Tamer" method="on_all_out_gather_requested"]
 [connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]
 [connection signal="monster_replaced" from="Squad" to="Reserve" method="on_monster_replaced"]
 [connection signal="recruit_requested" from="Reserve" to="Squad" method="on_recruit_requested"]
@@ -954,6 +964,8 @@ script = ExtResource("duel_announce")
 [connection signal="monster_revived" from="MonsterHealth" to="ReserveStrip" method="on_monster_revived"]
 [connection signal="focus_changed" from="TimeSystem" to="ReserveStrip" method="on_focus_changed"]
 [connection signal="view_mode_changed" from="CameraRig" to="ReserveStrip" method="on_view_mode_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="HudCurtain" method="on_focus_changed"]
+[connection signal="view_mode_changed" from="CameraRig" to="HudCurtain" method="on_view_mode_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="CameraLook" method="on_choosing_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="CameraHint" method="on_choosing_changed"]
 [connection signal="style_changed" from="CameraLook" to="CameraHint" method="on_style_changed"]
@@ -1007,3 +1019,12 @@ script = ExtResource("duel_announce")
 [connection signal="scene_changed" from="TimeSystem" to="ProgressionSystem" method="on_scene_changed"]
 [connection signal="scene_changed" from="TimeSystem" to="EvolutionSystem" method="on_scene_changed"]
 [connection signal="scene_changed" from="TimeSystem" to="RunSystem" method="on_scene_changed"]
+[connection signal="technique_queue_changed" from="Squad" to="CombatSystem" method="on_technique_queue_changed"]
+[connection signal="monster_replaced" from="Squad" to="CombatSystem" method="on_monster_replaced"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="CombatSystem" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="CombatSystem" method="on_monster_revived"]
+[connection signal="returning_changed" from="CombatSystem" to="Hud" method="on_returning_changed"]
+[connection signal="returning_changed" from="CombatSystem" to="TechniqueWheel" method="on_returning_changed"]
+[connection signal="class_forecast_changed" from="CombatSystem" to="TechniqueWheel" method="on_class_forecast_changed"]
+[connection signal="class_forecast_changed" from="CombatSystem" to="FocusCutIn" method="on_class_forecast_changed"]
+[connection signal="needles_strengthened" from="CombatSystem" to="Squad" method="on_needles_strengthened"]

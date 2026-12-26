@@ -69,6 +69,8 @@ class Row:
 	var usable: bool = true
 	## Perché non si può usare.
 	var reason: String = ""
+	## Chi interviene ha già agito nel round: vale la metà.
+	var halved: bool = false
 	var outcome: Outcome
 
 
@@ -158,9 +160,12 @@ func turn_multiplier(fighter: int) -> float:
 
 ## Vero se il mostro può intervenire su questo attacco.
 func can(fighter: int) -> bool:
-	if not duel._targetable(fighter) or duel._setup.fighters[fighter].moves.is_empty():
-		return false
-	return not done.has(fighter) or (again > 0 and fighter != _again_by)
+	return is_able(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by))
+
+
+## Vero se il mostro è in campo e ha una mossa con cui intervenire.
+func is_able(fighter: int) -> bool:
+	return duel._targetable(fighter) and not duel._setup.fighters[fighter].moves.is_empty()
 
 
 func of_move(move: TechniqueData) -> DuelIntervention:
@@ -185,12 +190,29 @@ func rows(fighter: int) -> Array[Row]:
 		row.element = made.element
 		row.style = made.data.style
 		row.text = made.data.text
+		row.halved = duel.help_factor(fighter) < 1.0 and _has_numbers(made)
 		row.reason = blocked(made)
 		row.usable = row.reason.is_empty()
 		row.outcome = predict(made)
 		row.matchup = duel._matchup(made.element) if row.outcome.boss_damage > 0 and made.damage + made.hit_damage > 0 else 0
 		out.append(row)
 	return out
+
+
+# Vero se l'intervento ha qualcosa che la forza di chi lo fa cambia: danno tolto
+# o fatto, cure, scudi.
+func _has_numbers(made: Plan) -> bool:
+	for part: DuelInterventionPart in made.parts:
+		match part.kind:
+			Kind.CUT, Kind.TAKE, Kind.DAMAGE, Kind.BOSS_LIFE, Kind.SHIELD, Kind.HEAL, Kind.TURN_BACK:
+				return true
+			Kind.HOLD:
+				if aimed == 0:
+					return true
+			Kind.EFFECT:
+				if part.effect.damage > 0.0 or part.effect.kind == DuelMoveEffect.Kind.HEAL_LATER:
+					return true
+	return false
 
 
 ## Perché l'intervento non si può usare (vuoto = si può).
@@ -209,7 +231,7 @@ func plan_of(fighter: int, choice: int) -> Plan:
 	made.move = duel._setup.fighters[fighter].moves[choice - 1]
 	made.element = made.move.type if made.move.type != null else duel._setup.fighters[fighter].monster.primary_type
 	made.data = of_move(made.move)
-	made.factor = next_factor
+	made.factor = next_factor * duel.help_factor(fighter)
 	var special: bool = duel.is_special()
 	for part: DuelInterventionPart in made.data.parts:
 		if duel.fighter_stage(fighter) < part.from_stage:
@@ -390,11 +412,14 @@ func predict(made: Plan) -> Outcome:
 		if part.kind == Kind.HEAL or part.kind == Kind.TURN_BACK:
 			for target: int in _healed(part, made):
 				var amount: float = _max_of(target) * part.amount if part.kind == Kind.HEAL else float(out.losses.get(target, 0)) * part.amount
-				if part.kind == Kind.TURN_BACK and out.falls.has(target) and target > 0 and _others_stand(target - 1):
+				var revived: bool = part.kind == Kind.TURN_BACK and out.falls.has(target) and target > 0 and _others_stand(target - 1)
+				if revived:
 					out.falls.remove_at(out.falls.find(target))
 				if part.kind == Kind.HEAL and left.get(target, _life_of(target)) <= 0.0:
 					continue
 				amount = minf(amount * made.factor, _max_of(target) - left.get(target, _life_of(target)))
+				if revived:
+					amount = maxf(amount, 1.0)
 				if amount >= 1.0:
 					out.heals[target] = roundi(amount)
 	if made.fighter >= 0:

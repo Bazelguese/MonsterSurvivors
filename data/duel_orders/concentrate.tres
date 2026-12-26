@@ -7,6 +7,6 @@
 script = ExtResource("1")
 display_name = "Concentrati"
 kind = 1
-text = "Il domatore riprende fiato e recupera Focus."
+text = "Il domatore riprende fiato e recupera Focus. Costa 1 azione."
 amount = 20.0
 sound = ExtResource("2")

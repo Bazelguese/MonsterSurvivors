@@ -1,7 +1,7 @@
 class_name LinkFocusTest
 extends LinksTest
 ## Prova del passo L6 dei colpi legati: cosa si vede e si sente
-## (scenes/tests/test_link_focus.tscn), nella partita vera con lo Specialista,
+## (scenes/tests/test_link_focus.tscn), nella partita vera con lo Stratega,
 ## quattro mostri in campo e due in riserva. Opzioni, dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --seed=<numero>    altre code a caso
@@ -11,7 +11,7 @@ extends LinksTest
 ##                      finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Senza opzioni si gioca come sempre coi colpi legati accesi.
 
-const FOUR_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
+const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
 const GEM: Dictionary = MoveGemData.Id
 const TRAIT: Dictionary = MoveCharacterData.Id
 const FORKED: TechniqueData = preload("res://data/moves/lightning/forked_lightning.tres")
@@ -1129,7 +1129,7 @@ func _shoot() -> void:
 			team = int(arg.trim_prefix("--team="))
 	var keys: Array[Key] = FOUR_KEYS
 	if team == 3:
-		keys = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+		keys = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 	elif team == 2:
 		keys = [KEY_C, KEY_1, KEY_2, KEY_ENTER]
 	await _prepare(keys)

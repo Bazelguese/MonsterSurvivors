@@ -41,7 +41,6 @@ var _class: ClassData
 # Di chi è ogni tecnica, e gli elementi dei mostri della squadra.
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_types: Array[TypeData] = []
-var _monster_count: int = 0
 var _owners: Array[MonsterData] = []
 var _base_damages: PackedFloat32Array = PackedFloat32Array()
 
@@ -50,9 +49,6 @@ var _base_damages: PackedFloat32Array = PackedFloat32Array()
 var _field: PackedInt32Array = PackedInt32Array()
 # Quanto vale la carica presa dopo l'ultima tecnica lanciata (Inchino: 2).
 var _active_multiplier: float = 1.0
-# Specialista: elemento e lunghezza della serie in corso.
-var _series_type: TypeData
-var _series_step: int = 0
 # Stratega: chi ha lanciato l'ultima tecnica, e quando ha lanciato ognuno.
 var _last_owner: int = -1
 var _last_launch: PackedFloat32Array = PackedFloat32Array()
@@ -115,8 +111,6 @@ func _refresh_squad() -> void:
 		for element: TypeData in _owners[k].elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
-	# Si contano gli slot, non i dati: col patto due mostri possono essere della stessa linea.
-	_monster_count = team.size()
 	_last_launch.resize(highest)
 	_last_launch.fill(-INF)
 
@@ -177,21 +171,14 @@ func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
 
 ## Da collegare al segnale technique_launched della squadra: una tecnica
 ## carica secondo la regola della classe.
-func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	var gain: float = 0.0
 	if _class == null:
 		gain = config.charge_per_technique
 	else:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
-				# Stesso elemento della precedente: la serie sale. Altrimenti riparte.
-				if technique.type == _series_type:
-					_series_step = mini(_series_step + 1, _class.series_charge.size())
-				else:
-					_series_type = technique.type
-					_series_step = 1
-				if _series_step > 0:
-					gain = _class.series_charge[_series_step - 1]
+				gain = config.charge_per_technique
 			ClassData.Kind.STRATEGIST:
 				var who: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
 				if who != _last_owner:
@@ -199,13 +186,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 				_last_owner = who
 				if who >= 0 and who < _last_launch.size():
 					_last_launch[who] = _clock
-					# Hanno lanciato tutti, e da poco? Premio, e il conto riparte.
-					var oldest: float = _clock
+					# Hanno lanciato abbastanza mostri diversi, e da poco? Premio, e il conto riparte.
+					var recent: int = 0
 					for monster: int in _last_launch.size():
-						if not ReserveSystem.is_out(_field, monster):
-							oldest = minf(oldest, _last_launch[monster])
-					if _clock - oldest <= _class.all_monsters_window_seconds:
-						gain += _class.all_monsters_bonus_charge
+						if not ReserveSystem.is_out(_field, monster) and _clock - _last_launch[monster] <= _class.different_monsters_window_seconds:
+							recent += 1
+					if recent >= _class.different_monsters_count:
+						gain += _class.different_monsters_charge
 						_last_launch.fill(-INF)
 			ClassData.Kind.HUNTER:
 				pass  # carica solo con i knockdown
@@ -215,7 +202,6 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	# dal passo M21: ogni tecnica consuma il raddoppio, se c'era.
 	_next_multiplier = 1.0
 	_add_charge(gain)
-	_emit_class_status()
 
 
 ## Da collegare al segnale pact_accepted del sistema Patto: il costo "la
@@ -278,10 +264,7 @@ func _hit() -> void:
 	if _class != null:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
-				# Prende l'elemento della serie e manda a terra chi gli è debole.
-				if _series_type != null:
-					attack.attack_type = _series_type
-					attack.can_knock_down = true
+				pass  # quello normale
 			ClassData.Kind.STRATEGIST:
 				attack.weakness_pool = _squad_types
 			ClassData.Kind.HUNTER:
@@ -293,12 +276,6 @@ func _hit() -> void:
 	all_out_hit.emit()
 
 
-# Una riga per l'HUD: classe e, per lo Specialista, a che punto è la serie.
+# La classe, per l'HUD.
 func _emit_class_status() -> void:
-	if _class == null:
-		class_status_changed.emit("")
-		return
-	var text: String = _class.display_name
-	if _class.kind == ClassData.Kind.SPECIALIST and _series_type != null:
-		text += "  ·  serie di %s: %d" % [_series_type.display_name, _series_step]
-	class_status_changed.emit(text)
+	class_status_changed.emit(_class.display_name if _class != null else "")

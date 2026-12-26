@@ -17,6 +17,13 @@ extends Control
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --setup=<file.tres> (una squadra vera, salvata da test_zones_autoplay con --save-setup;
 ## --life=X le dà un boss con X volte la vita),
+## --rest=N (N mostri fermi apposta a ogni giro, per misurare la guardia),
+## --practice (la squadra del duello di prova, con mosse che si aprono fra loro),
+## --rest-every=N (ma solo un giro ogni N),
+## --no-class (senza le regole della classe nel duello),
+## --road=1|2 (Stratega: chiude appena una chiusura è aperta, o cerca sempre la seconda
+## preparazione, risparmiando il Focus per tutte e tre; senza, guarda i numeri),
+## --combo=X (quanto il bot cerca di aprire le chiusure dei compagni, di norma 130),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
 ## quasi pieni (almeno nove decimi della vita).
@@ -27,7 +34,7 @@ const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
 ## Con --boss=<nome> un altro boss.
 var _boss: BossData = DuelGate.practice_boss if DuelGate.practice_boss != null else preload("res://data/bosses/rampasso.tres")
 ## La classe di chi ha in campo 2, 3 o 4 mostri: decide il suo ordine.
-const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/stratega.tres"), preload("res://data/classes/specialista.tres")]
+const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/specialista.tres"), preload("res://data/classes/stratega.tres")]
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const STEP: float = 0.04
 const MAX_ROUNDS: int = 40
@@ -55,6 +62,34 @@ var _best_matchup: int = 0
 var _elements: Array[TypeData] = []
 var _roles: PackedInt32Array = []
 var _closes: PackedByteArray = []
+## Le chiusure giocate, quante aperte da un compagno, e i duelli senza.
+var _closings: int = 0
+var _opened_closings: int = 0
+var _opened_now: int = 0
+var _never_opened: int = 0
+## Quanto il bot tiene a preparare per un compagno (--combo=X: 20 = come una
+## preparazione qualunque; di più = cerca sempre la combinazione).
+var _combo_worth: float = 130.0
+## Mostri tenuti fermi apposta a ogni giro (--rest=N), per vedere se conviene.
+var _rest: int = 0
+var _rest_every: int = 1
+## Come gioca lo Stratega (--road=N, 0 = guarda i numeri), e quante chiusure ha
+## fatto con due o più preparazioni.
+var _road: int = 0
+var _saved_round: int = -1
+var _saving: bool = false
+var _doubled: int = 0
+## Il danno dato dalle regole della classe, su tutto quello fatto al boss.
+var _class_damage: float = 0.0
+var _all_damage: float = 0.0
+var _factor: float = 1.0
+## Quante volte si è rientrati, e quanti colpi a boss a terra.
+var _returns: int = 0
+var _downed_hits: int = 0
+## Duelli in cui è rimasto in piedi un mostro solo, e quanti vinti lo stesso.
+var _left_alone: int = 0
+var _alone_won: int = 0
+var _was_alone: bool = false
 var _targets: PackedByteArray = []
 var _hp: int = 0
 var _action_hp: int = 0
@@ -130,10 +165,24 @@ func _ready() -> void:
 		elif arg.begins_with("--setup="):
 			_saved = load(arg.trim_prefix("--setup="))
 			_count = _saved.fighters.size()
+		elif arg == "--practice":
+			_saved = (load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(CLASSES[_count - 2])
+			_saved.focus = 60.0
+			_saved.all_out_charge = 40.0
 		elif arg.begins_with("--life="):
 			_life = arg.trim_prefix("--life=").to_float()
 		elif arg.begins_with("--notches="):
 			_notches = int(arg.trim_prefix("--notches="))
+		elif arg.begins_with("--rest="):
+			_rest = arg.trim_prefix("--rest=").to_int()
+		elif arg.begins_with("--rest-every="):
+			_rest_every = maxi(arg.trim_prefix("--rest-every=").to_int(), 1)
+		elif arg == "--no-class":
+			CONFIG.set(&"class_rules", false)
+		elif arg.begins_with("--road="):
+			_road = arg.trim_prefix("--road=").to_int()
+		elif arg.begins_with("--combo="):
+			_combo_worth = arg.trim_prefix("--combo=").to_float()
 		elif arg == "--no-orders":
 			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--only-order="):
@@ -165,6 +214,9 @@ func _ready() -> void:
 	_print_helps()
 	print("Ordini dati: %s" % str(_orders_of))
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
+	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
+	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
+	print("Rimasti con un mostro solo: %d duelli, vinti lo stesso %d%%" % [_left_alone, roundi(100.0 * _alone_won / maxi(_left_alone, 1))])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
@@ -255,18 +307,35 @@ func _play(way: int) -> bool:
 			_life_before.append(_duel.fighter_life(k) / _duel.fighter_max_life(k)))
 	_duel.fighter_knocked_out.connect(func(fighter: int) -> void:
 		_knocked_out += 1
+		_was_alone = _was_alone or range(_count).filter(func(k: int) -> bool: return not _duel.is_fighter_down(k)).size() == 1
 		_felled_at_once += int(fighter < _life_before.size() and _life_before[fighter] >= 0.9))
 	_duel.choice_boosts_offered.connect(func(texts: PackedStringArray) -> void: _boosts = texts.duplicate())
-	_duel.action_confirmed.connect(func(_f: int, choice: int, _e: TypeData, _h: bool) -> void:
+	_duel.action_confirmed.connect(func(who: int, choice: int, _e: TypeData, _h: bool) -> void:
 		_actions += 1
+		var data: DuelMoveData = _duel._version(_duel._setup.fighters[who], choice)
+		if data != null and data.closes_with_companion():
+			_closings += 1
+			_opened_closings += int(_duel._moves.is_opened(who, data))
+			_opened_now += int(_duel._moves.is_opened(who, data))
+			_doubled += int(_duel._moves.is_opened(who, data) and _duel._class.extra_preparations(who) > 0)
+		# Quanto di questo colpo viene dalla classe.
+		_factor = (1.0 + _duel._class.return_bonus(who)) * _duel._class.downed_multiplier()
+		if data != null and data.closes_with_companion() and _duel._moves.is_opened(who, data):
+			_factor *= _closing_factor(who) / (1.0 + CONFIG.closing_bonus)
+		_returns += int(_duel._class.return_bonus(who) > 0.0)
+		_downed_hits += int(_duel._down)
 		_bases += 1 if choice == 0 else 0
 		if choice < _boosts.size() and not _boosts[choice].is_empty():
 			_paid += 1)
 	_duel.action_resolved.connect(func(who: int, choice: int, _e: TypeData, damage: int, _m: int) -> void:
+		_class_damage += damage * (1.0 - 1.0 / _factor)
 		var moves: Array[TechniqueData] = _duel._setup.fighters[who].moves
 		if choice > 0 and choice <= moves.size():
 			var title: String = moves[choice - 1].display_name
 			_best_of[title] = maxi(_best_of.get(title, 0) as int, damage))
+	_opened_now = 0
+	_saved_round = -1
+	_was_alone = false
 	_duel.start(_squad())
 	var guard: int = 0
 	while not _duel.is_over() and _duel._round <= MAX_ROUNDS:
@@ -285,6 +354,10 @@ func _play(way: int) -> bool:
 				_duel.on_support_target_chosen(_target())
 			_:
 				_tick()
+	_never_opened += int(_opened_now == 0)
+	_left_alone += int(_was_alone)
+	_alone_won += int(_was_alone and _duel._boss_hp <= 0)
+	_all_damage += _duel._boss_max_hp - maxf(_duel._boss_hp, 0.0)
 	return _duel._boss_hp <= 0
 
 
@@ -440,8 +513,21 @@ func _give(kinds: Array[DuelOrderData.Kind]) -> bool:
 	return false
 
 
+# Vero se c'è un'azione che nessun mostro userebbe (o se non si contano).
+func _spare() -> bool:
+	if not CONFIG.counts_actions():
+		return true
+	var ready: int = 0
+	for i: int in _count:
+		ready += int(_duel._acted[i] == 0 and not _duel.is_fighter_down(i))
+	return _duel._actions_left > ready - _resting()
+
+
 # I mostri hanno finito: un ordine se serve, altrimenti si passa.
 func _order() -> void:
+	if _duel.is_all_out_full() and CONFIG.counts_actions():
+		_duel.on_all_out_chosen()
+		return
 	if not _give([DuelOrderData.Kind.ALL_OUT, DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.FOCUS]):
 		_duel.on_action_chosen(_duel._orders.rows().size() - 1)
 
@@ -450,16 +536,20 @@ func _order() -> void:
 # poi spende il Focus, preparando chi può preparare.
 # L'ordine di classe lo dà quando sa di usarlo; se non serve, si concentra.
 func _choose() -> void:
-	if _duel.is_all_out_full() and not _duel._orders.given:
+	if _duel.is_all_out_full() and (CONFIG.counts_actions() or not _duel._orders.given):
 		_duel.on_all_out_chosen()
 		return
 	if _give([DuelOrderData.Kind.RESCUE]):
 		return
+	if _rests_now():
+		_pass()
+		return
 	var pick: Vector3i = _best_pick(_duel._focus)
 	# "Stesso elemento" paga la mossa: serve anche quando il Focus non basta.
-	if _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
+	var spare: bool = _spare()
+	if spare and _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
 		return
-	if _class_pays(pick) and _give([_class_kind()]):
+	if spare and _class_pays(pick) and _give([_class_kind()]):
 		return
 	if _duel._focus < 25.0 and _give([DuelOrderData.Kind.FOCUS]):
 		return
@@ -473,6 +563,25 @@ func _choose() -> void:
 	var title: String = _names[pick.y]
 	_uses_of[title] = (_uses_of.get(title, 0) as int) + 1
 	_duel.on_action_chosen(pick.y)
+
+
+# Con --rest=N: hanno agito tutti quelli in piedi meno N (almeno uno agisce).
+func _rests_now() -> bool:
+	if _resting() <= 0:
+		return false
+	var standing: int = range(_count).filter(func(k: int) -> bool: return not _duel.is_fighter_down(k)).size()
+	return _duel._acted.count(1) >= maxi(standing - _resting(), 1)
+
+
+# Quanti mostri tiene fermi in questo giro.
+func _resting() -> int:
+	return _rest if _duel._round % _rest_every == 0 else 0
+
+
+# Un ordine se serve, se no il turno passa al boss.
+func _pass() -> void:
+	if not _give([DuelOrderData.Kind.FOCUS]):
+		_duel._end_player_turn()
 
 
 # Vero se l'ordine di classe, dato adesso, lo userebbe la mossa che sta per fare.
@@ -492,6 +601,8 @@ func _class_pays(pick: Vector3i) -> bool:
 func _best_pick(budget: float, but: int = -1) -> Vector3i:
 	var out: Vector3i = Vector3i(-1, 0, 0)
 	var best: float = -INF
+	if _saves_up():
+		budget = 0.0
 	for k: int in _count:
 		for choice: int in _usable.size():
 			if _usable[choice] == 0 or _fighter == but or _costs[choice] > maxf(budget, 0.0):
@@ -499,20 +610,139 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 			var score: float = _damages[choice] + randf_range(0.0, 12.0)
 			if choice > 0 and choice < _roles.size():
 				if _closes[choice] == 1:
-					score += 60.0
+					score += -500.0 if _waits_for_more(choice, budget) else 60.0
 				elif _roles[choice] == DuelMoveData.Role.PREPARE:
-					score += 35.0
+					score += _worth_of_preparing(choice, budget)
 				elif _roles[choice] == DuelMoveData.Role.CLOSE:
-					score -= 15.0
+					# Prima si guarda se un compagno può ancora aprirla.
+					score -= 45.0 if _can_be_opened(choice) else 15.0
 				# L'enigma della Sfinge: la carta giusta lo dice.
 				if not _duel._rule.boost_text(_elements[choice]).is_empty():
 					score += 40.0
+			# Chi rientra non spreca il premio con una mossa debole.
+			var back: float = _duel._class.return_bonus(_fighter)
+			if back > 0.0:
+				score -= back / (1.0 + back) * (Array(_damages).max() - _damages[choice])
 			if score > best:
 				best = score
 				out = Vector3i(_fighter, choice, roundi(_costs[choice]))
 				_best_matchup = _matchups[choice]
 		_next_monster()
 	return out
+
+
+# Con --road=2: vero se in questo round si va di attacchi base, perché il Focus
+# non basta ancora per due preparazioni e la loro chiusura.
+func _saves_up() -> bool:
+	if _road != 2 or _duel._class.partner_step() <= 0.0:
+		return false
+	if _saved_round != _duel._round:
+		_saved_round = _duel._round
+		var price: float = _plan_price()
+		_saving = price < INF and _duel._focus < price
+	return _saving
+
+
+# Quanto costano le due preparazioni e la chiusura meno care, di tre mostri diversi.
+func _plan_price() -> float:
+	var best: float = INF
+	for i: int in _count:
+		for k: int in range(1, _duel._setup.fighters[i].moves.size() + 1):
+			var closing: DuelMoveData = _duel._version(_duel._setup.fighters[i], k)
+			if closing == null or not closing.closes_with_companion() or not _duel._can_act(i) or _duel.is_resting(i, k):
+				continue
+			var right: float = INF
+			var pairs: Array[Vector2] = []
+			for j: int in _count:
+				if j == i or not _duel._can_act(j):
+					continue
+				var good: float = INF
+				var any: float = INF
+				for n: int in range(1, _duel._setup.fighters[j].moves.size() + 1):
+					var data: DuelMoveData = _duel._version(_duel._setup.fighters[j], n)
+					if data != null and data.role == DuelMoveData.Role.PREPARE and not _duel.is_resting(j, n):
+						var cost: float = _duel._choice_cost(_duel._setup.fighters[j], n)
+						any = minf(any, cost)
+						if data.opening == closing.opening:
+							good = minf(good, cost)
+				pairs.append(Vector2(good, any))
+			for a: int in pairs.size():
+				for b: int in pairs.size():
+					if a != b:
+						right = minf(right, pairs[a].x + pairs[b].y)
+			best = minf(best, right + _duel._choice_cost(_duel._setup.fighters[i], k))
+	return best
+
+
+# Chi prepara vale di più se apre la chiusura di un compagno che la può pagare.
+func _worth_of_preparing(choice: int, budget: float) -> float:
+	if not CONFIG.preparations:
+		return 35.0
+	var move: DuelMoveData = _duel._version(_duel._setup.fighters[_fighter], choice)
+	var payable: Callable = func(price: float) -> bool: return price <= budget - _costs[choice]
+	if _duel._moves.opens(_fighter, move).values().any(payable):
+		return _combo_worth
+	# Una seconda preparazione, per lo Stratega: vale quello che aggiunge alla chiusura.
+	if _road != 1 and _duel._class.partner_step() > 0.0 and _duel._moves.opens(_fighter, move, true).values().any(payable):
+		return _combo_worth if _road == 2 else 20.0 + _duel._class.partner_step() * _open_worth(_fighter)
+	return 20.0
+
+
+# Il danno, senza il premio, della chiusura aperta più forte di un compagno.
+func _open_worth(but: int) -> float:
+	var best: float = 0.0
+	for i: int in _count:
+		if i == but or not _duel._can_act(i):
+			continue
+		for k: int in range(1, _duel._setup.fighters[i].moves.size() + 1):
+			var data: DuelMoveData = _duel._version(_duel._setup.fighters[i], k)
+			if data != null and data.closes_with_companion() and _duel._moves.is_opened(i, data) and not _duel.is_resting(i, k):
+				best = maxf(best, _duel._moves.forecast(i, k, data).damage / _closing_factor(i))
+	return best
+
+
+func _closing_factor(fighter: int) -> float:
+	return 1.0 + CONFIG.closing_bonus + _duel._class.partner_step() * _duel._class.extra_preparations(fighter)
+
+
+# Vero se lo Stratega tiene questa chiusura, già aperta, per dopo un'altra
+# preparazione: c'è chi la può fare, il Focus basta per tutte e due, e rende più
+# di quello che farebbe l'altro.
+func _waits_for_more(choice: int, budget: float) -> bool:
+	if _road == 1 or _duel._class.partner_step() <= 0.0 or not _duel.has_actions(2):
+		return false
+	var gain: float = _duel._class.partner_step() * _damages[choice] / _closing_factor(_fighter)
+	for i: int in _count:
+		if i == _fighter or not _duel._can_act(i):
+			continue
+		var prepares: float = -INF
+		var other: float = 0.0
+		for k: int in range(1, _duel._setup.fighters[i].moves.size() + 1):
+			var data: DuelMoveData = _duel._version(_duel._setup.fighters[i], k)
+			if data == null or _duel.is_resting(i, k) or _duel._choice_cost(_duel._setup.fighters[i], k) > budget - _costs[choice]:
+				continue
+			var damage: float = _duel._moves.forecast(i, k, data).damage
+			if data.role == DuelMoveData.Role.PREPARE:
+				prepares = maxf(prepares, damage)
+			other = maxf(other, damage)
+		if prepares > -INF and (_road == 2 or prepares + gain > other):
+			return true
+	return false
+
+
+# Vero se un compagno che deve ancora agire potrebbe aprire questa chiusura.
+func _can_be_opened(choice: int) -> bool:
+	if not CONFIG.preparations or not _duel.has_actions(2):
+		return false
+	var wanted: DuelMoveData = _duel._version(_duel._setup.fighters[_fighter], choice)
+	for i: int in _count:
+		if i == _fighter or not _duel._can_act(i):
+			continue
+		for k: int in range(1, _duel._setup.fighters[i].moves.size() + 1):
+			var data: DuelMoveData = _duel._version(_duel._setup.fighters[i], k)
+			if data != null and data.role == DuelMoveData.Role.PREPARE and data.opening == wanted.opening and not _duel.is_resting(i, k):
+				return true
+	return false
 
 
 # Il prossimo mostro che deve agire, saltando il domatore.

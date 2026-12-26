@@ -7,7 +7,7 @@ extends Node
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le schermate.
 
 const FEW: int = 40
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 
 @onready var _rig: CameraRig = $Main/CameraRig
 @onready var _tamer: Tamer = $Main/Tamer

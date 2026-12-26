@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DuelOpeningData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_opening_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "distratto"
+done_text = "l'ha distratto"
+color = Color(0.66, 0.78, 1, 1)

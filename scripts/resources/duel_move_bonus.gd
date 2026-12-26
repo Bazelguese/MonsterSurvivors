@@ -73,3 +73,9 @@ enum When {
 @export var text_on: String = ""
 ## Quando non lo è: che cosa serve.
 @export var text_off: String = ""
+
+
+## Vero se non dà niente di suo: racconta solo un effetto che la mossa ha già.
+func only_tells() -> bool:
+	return is_zero_approx(multiply) and is_zero_approx(per_count) and hits_per_count == 0 and extra_hits == 0 and extra_push == 0 \
+			and extra_state == 0 and is_zero_approx(focus_back) and is_zero_approx(extra_life_share) and not consumes

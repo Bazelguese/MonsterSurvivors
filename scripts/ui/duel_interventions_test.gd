@@ -102,6 +102,8 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
 	_duel.config.orders = false
+	# "Più forte dopo gli interventi" è una condizione di prima (test_duel_preparations ha le nuove).
+	_duel.config.preparations = false
 	# Qui sempre 5 volte, per conti facili; i numeri del gioco li prova "Squadra".
 	_duel.config.monster_hit_by_squad = PackedFloat32Array([5.0])
 	_duel.chart = (load("res://data/types/chart.tres") as TypeChart).duplicate() as TypeChart

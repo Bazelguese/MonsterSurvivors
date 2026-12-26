@@ -50,6 +50,8 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 
 ## 4. Gli ordini del domatore
 
+*(Dal 2026-12-25 vale il passo S1 di `PIANO_CLASSI.md`: un ordine costa una delle 3 azioni del giro, l'All-Out niente.)*
+
 **Un ordine per giro, in più rispetto alle azioni dei mostri.** Si dà quando si vuole: prima, in mezzo o dopo.
 
 | Ordine | Cosa fa | Numero di partenza |
@@ -71,6 +73,8 @@ L'arco è lo stesso con 2, 3 e 4 mostri: si apre di più quando sono di più.
 | **Cacciatore** (2 mostri) | **Punta il debole** | In questo giro, il prossimo colpo su una debolezza riempie una tacca di Squilibrio in più |
 | **Stratega** (3 mostri) | **Tutti insieme** | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50% (era +30%: alzato al passo O3) |
 | **Specialista** (4 mostri) | **Stesso elemento** | La prossima mossa non costa Focus (aggiunto il 2026-12-23), prende l'elemento di quella appena fatta e fa +20% |
+
+*(Dal 2026-12-26 lo Specialista ha 3 mostri e lo Stratega 4, e un ordine costa una delle 3 azioni: "Tutti insieme" per ora non c'è. Gli ordini si rifanno più avanti, `PIANO_CLASSI.md`.)*
 
 **Lo Specialista è diverso da come te l'avevo detto.** In chat avevo proposto "le mosse dello stesso elemento crescono una dopo l'altra". Guardando i dati non funziona: le otto linee hanno un elemento ciascuna e quasi tutte le loro mosse sono di quello, quindi quattro mostri diversi non farebbero mai una serie. È lo stesso problema che `DESIGN.md` segna già come aperto per la partita. Con "Stesso elemento" la serie la crea il domatore: se il primo ha colpito una debolezza, la colpisce anche il secondo. In cambio non scatta la reazione. Serve che qualcuno abbia già agito in quel giro.
 

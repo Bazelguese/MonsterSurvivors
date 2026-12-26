@@ -69,6 +69,19 @@ var _darkening: Tween
 var _sky_materials: Array[ShaderMaterial] = []
 
 
+## Quanto corre la radura (1 = normale): erba, pulviscolo e nebbia vanno con lei.
+var speed: float = 1.0
+var _clock: float = 0.0
+## I materiali che si muovono da soli.
+var _living: Array[ShaderMaterial] = []
+
+
+func _process(delta: float) -> void:
+	_clock += delta * speed
+	for material: ShaderMaterial in _living:
+		material.set_shader_parameter(&"clock", _clock)
+
+
 ## Costruisce la radura (da capo, se c'era già).
 func build(config: DuelStageConfig) -> void:
 	for child: Node in get_children():
@@ -80,6 +93,7 @@ func build(config: DuelStageConfig) -> void:
 	_plant_materials.clear()
 	_banks.clear()
 	_sky_materials.clear()
+	_living.clear()
 	_rage = 0.0
 	_dark = 0.0
 	_planted_turn = config.choice_shot.turn
@@ -101,6 +115,11 @@ func set_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
 
 ## Passa le luci a un materiale che usa duel_light.gdshaderinc (anche le figure).
 static func teach_lights(material: ShaderMaterial, spots: PackedVector3Array, glows: PackedVector3Array, gain: float) -> void:
+	pack_lights(spots, glows, gain, material.set_shader_parameter)
+
+
+## Lo stesso per chi ha i suoi modi di dirlo al materiale: tell(nome, valore).
+static func pack_lights(spots: PackedVector3Array, glows: PackedVector3Array, gain: float, tell: Callable) -> void:
 	var lights: PackedVector4Array = PackedVector4Array()
 	var colors: PackedVector3Array = PackedVector3Array()
 	lights.resize(LIGHTS)
@@ -108,8 +127,8 @@ static func teach_lights(material: ShaderMaterial, spots: PackedVector3Array, gl
 	for i: int in mini(spots.size(), LIGHTS):
 		lights[i] = Vector4(spots[i].x, spots[i].y, spots[i].z, 0.0)
 		colors[i] = glows[i] * gain
-	material.set_shader_parameter(&"lights", lights)
-	material.set_shader_parameter(&"light_colors", colors)
+	tell.call(&"lights", lights)
+	tell.call(&"light_colors", colors)
 
 
 ## La camera gira: piante e nebbia restano rivolte a lei. turn in gradi.
@@ -347,6 +366,8 @@ func _material(shader: Shader, values: Dictionary) -> ShaderMaterial:
 	material.shader = shader
 	for key: String in values:
 		material.set_shader_parameter(key, values[key])
+	if shader in [PLANT_SHADER, FOG_SHADER, MOTE_SHADER]:
+		_living.append(material)
 	return material
 
 

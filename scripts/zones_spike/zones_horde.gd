@@ -32,6 +32,8 @@ signal roamer_gone(errand: int)
 ## Gli eventi (ZonesEvents): quanti del gruppo sono andati a terra, uno per uno; chi, col patto,
 ## arriva già cresciuto (raduno, Colosso; stage conta da 0); il guardiano a caccia è tornato a casa.
 signal host_beaten(total: int)
+## Subito prima: dove è caduto l'ultimo di loro.
+signal host_felled(at: Vector2)
 signal captive_born(id: int, stage: int)
 ## Dove la brughiera è in fiore, chi cade lascia un fiore (per Pickups).
 signal flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color)
@@ -112,6 +114,7 @@ var _struck: Dictionary[int, int] = {}
 # carica cadono al primo travolgimento.
 var _host: int = -1
 var _host_count: int = 0
+var _host_fell: Vector2 = Vector2.ZERO
 var _host_told: int = 0
 var _counted: PackedByteArray = PackedByteArray()
 var _charging: bool = false
@@ -573,6 +576,7 @@ func _update_enemies(sim_delta: float) -> void:
 			band_lost.emit(band, lost[band])
 	if _host_told != _host_count:
 		_host_told = _host_count
+		host_felled.emit(_host_fell)
 		host_beaten.emit(_host_count)
 
 
@@ -829,6 +833,7 @@ func _count_host(i: int) -> void:
 	if _host >= 0 and _band[i] == _host and _counted[i] == 0:
 		_counted[i] = 1
 		_host_count += 1
+		_host_fell = _pos[i]
 
 
 ## Da ZonesWar: nella grande carica restano in campo solo i suoi (e gli élite).

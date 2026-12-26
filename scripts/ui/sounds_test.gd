@@ -14,6 +14,8 @@ extends Control
 ## 7. una tecnica tolta suona; chiudendo il Focus suona la chiusura e il
 ##    mondo torna limpido;
 ## 8. un fendente per ogni cut-in, al ritmo dei cut-in;
+##    Il finale della raffica suona quando l'ultimo colpo si abbatte
+##    (shot_landed del Tempo), non quando parte, e una volta sola;
 ## 9. All-Out: pronto una volta quando la barra si riempie (e di nuovo solo
 ##    dopo che si è svuotata), carica, colpo;
 ## 10. colpi e tecniche (passo S2): ognuno degli elementi di data/types ha
@@ -70,6 +72,7 @@ const MAIN_WIRES: Array = [
 	["Squad", "base_attack_fired", "on_base_attack_fired"],
 	["Squad", "base_area_attack_fired", "on_base_area_attack_fired"],
 	["Squad", "technique_launched", "on_technique_launched"],
+	["TimeSystem", "shot_landed", "on_shot_landed"],
 	["Horde", "enemies_hit", "on_enemies_hit"],
 	["Horde", "reactions_triggered", "on_reactions_triggered"],
 	["SquadSelect", "choice_changed", "on_squad_choice_changed"],
@@ -402,6 +405,7 @@ func _check_focus_list(config: SoundsConfig) -> void:
 	queue.remove_at(0)
 	_sounds.on_technique_queue_changed(queue)
 	_sounds.on_technique_launched(0, technique, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+	_sounds.on_shot_landed(0, technique, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 	_check(group, "un colpo con altri in coda: niente finale", _count(config.burst_finale) == 0, "")
 	_sounds.on_enemies_knocked_down(4)
 	_sounds.on_enemies_knocked_down(2)
@@ -409,6 +413,10 @@ func _check_focus_list(config: SoundsConfig) -> void:
 	queue.remove_at(0)
 	_sounds.on_technique_queue_changed(queue)
 	_sounds.on_technique_launched(1, technique, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+	# Il finale è dell'impatto (shot_landed del Tempo), non del lancio: un salto,
+	# uno scavo o una miccia arrivano dopo.
+	_check(group, "l'ultimo colpo partito ma non ancora arrivato: niente finale", _count(config.burst_finale) == 0, "")
+	_sounds.on_shot_landed(1, technique, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 	_check(group, "l'ultimo colpo (coda vuota) ha il finale", _count(config.burst_finale) == 1, "")
 	await _wait(config.burst_window_seconds + TIME_SLACK)
 	_sounds.on_enemies_knocked_down(3)

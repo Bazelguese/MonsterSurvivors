@@ -33,6 +33,8 @@
 [ext_resource type="Resource" path="res://data/sounds/duel_roar.tres" id="duel_roar"]
 [ext_resource type="Resource" path="res://data/sounds/duel_growl.tres" id="duel_growl"]
 [ext_resource type="Resource" path="res://data/sounds/duel_stomp.tres" id="duel_stomp"]
+[ext_resource type="Resource" path="res://data/sounds/duel_alarm.tres" id="duel_alarm"]
+[ext_resource type="Resource" path="res://data/sounds/duel_heart.tres" id="duel_heart"]
 [ext_resource type="Resource" path="res://data/sounds/run_start.tres" id="ui_run_start"]
 [ext_resource type="Resource" path="res://data/sounds/level_up.tres" id="ui_level_up"]
 [ext_resource type="Resource" path="res://data/sounds/cards_dealt.tres" id="ui_cards_dealt"]
@@ -112,6 +114,12 @@ duel_dodge = ExtResource("duel_dodge")
 duel_roar = ExtResource("duel_roar")
 duel_growl = ExtResource("duel_growl")
 duel_stomp = ExtResource("duel_stomp")
+duel_alarm = ExtResource("duel_alarm")
+duel_heart = ExtResource("duel_heart")
+duel_heart_second_pitch = 1.15
+duel_heart_second_db = -4.0
+duel_heart_calm_after = 6.0
+duel_heart_calm_db = -9.0
 run_start = ExtResource("ui_run_start")
 level_up = ExtResource("ui_level_up")
 cards_dealt = ExtResource("ui_cards_dealt")

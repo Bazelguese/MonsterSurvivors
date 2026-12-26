@@ -14,7 +14,7 @@ const MAP_VIEW: String = "res://scenes/tests/test_map_view.tscn"
 const PRACTICE: String = "res://scenes/tests/test_boss_duel.tscn"
 const DUEL: String = "res://scenes/boss_duel_run.tscn"
 ## Classe, tre mostri, si parte.
-const ARENA_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const ARENA_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const LONGEST: int = 600
 
 var _checks: int = 0

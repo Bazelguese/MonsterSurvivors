@@ -6,7 +6,7 @@ extends Node
 ## radice, così resta viva quando le scene cambiano: lo lancia ZonesChecks (--only=trip).
 
 const MOOR: String = "res://scenes/moor.tscn"
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_ENTER]
 ## Chi segue, due volte: la prima delle tre, con le mosse già segnate.
 const OFFER_KEYS: Array[Key] = [KEY_1, KEY_ENTER]
 const OFFER_PAUSE: int = 60

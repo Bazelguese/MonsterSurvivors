@@ -187,6 +187,9 @@ func _view_of(count: int, on: int, stage: int) -> void:
 	await _open(setup)
 	await _to_help()
 	var helper: int = 0 if on != 0 else 1
+	# Il boss, partito verso on, si raccoglie per colpire: è lì che sarà.
+	_stage.alarm().start(on)
+	_stage.alarm().release()
 	_stage.show_blow(on, DuelStage.EVERYONE, 0.0)
 	var scenes: DuelHelpScenes = _stage.get("_help_scenes")
 	var guard: DuelFigure = _stage.figure_of(helper)

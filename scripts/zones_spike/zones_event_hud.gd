@@ -50,6 +50,8 @@ var _trader_near: bool = false
 
 func _ready() -> void:
 	layer = LAYER
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
 	_sheet = Sheet.new()
 	_sheet.hud = self
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE

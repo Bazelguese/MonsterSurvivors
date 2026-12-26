@@ -61,8 +61,16 @@ var _orders: PackedStringArray = PackedStringArray()
 ## Ruoli e righe accese dell'ultima offerta, chi può agire, chi è già stato guardato.
 var _roles: PackedInt32Array = PackedInt32Array()
 var _closes: PackedByteArray = PackedByteArray()
+var _notes: PackedStringArray = PackedStringArray()
 var _can_act: int = 0
+## Le azioni che restano nel round, su quante (0 = non si contano).
+var _actions_left: int = 0
+var _actions_total: int = 0
 var _looked: int = 0
+## Una chiusura accesa che può ancora crescere (Stratega) è stata lasciata per
+## cercare chi la rinforza, e la ricerca è finita.
+var _left_lit: bool = false
+var _searched: bool = false
 ## Dopo un "Indietro" dalla lista dei bersagli: la prossima scelta è l'attacco base.
 var _force_base: bool = false
 var _ended_at: float = -1.0
@@ -126,6 +134,9 @@ func _hook(duel: DuelSystem) -> void:
 		var count: int = _duel.fighter_count()
 		_can_act = can_act.slice(0, count).count(1)
 		_can_order = can_act.size() > count and can_act[count] == 1)
+	_duel.actions_changed.connect(func(left: int, total: int) -> void:
+		_actions_left = left
+		_actions_total = total)
 	_duel.orders_offered.connect(func(rows: Array[DuelOrders.Row]) -> void:
 		_order_rows = rows
 		_choose_at = _elapsed + THINK_SECONDS)
@@ -219,8 +230,9 @@ func _go_near() -> void:
 		_tap(KEY_ENTER)
 
 
-func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
+func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, notes: PackedStringArray) -> void:
 	_offers += 1
+	_notes = notes
 	_names = names
 	_matchups = matchups
 	_affordable = affordable
@@ -234,8 +246,8 @@ func _on_targets_offered(_fighter: int, _choice: int, _names_now: PackedStringAr
 
 
 func _choose() -> void:
-	# L'All-Out è l'ordine del giro: se è già dato, aspetta.
-	if _charge_full and (_can_order or not _duel.config.orders):
+	# L'All-Out è gratis; se non si contano le azioni è l'ordine del giro, e aspetta.
+	if _charge_full and (_can_order or _actions_total > 0 or not _duel.config.orders):
 		_tap(KEY_Q)
 		return
 	if not _order_rows.is_empty():
@@ -243,18 +255,30 @@ func _choose() -> void:
 		return
 	var best: int = 0
 	var lit: int = _closes.find(1)
-	if not _force_base and lit > 0:
-		_looked = 0
-		_moves_used += 1
-		_go_near()
-		_tap(PICK_KEYS[mini(lit, PICK_KEYS.size() - 1)])
+	var grows: bool = lit > 0 and lit < _notes.size() and _notes[lit].contains("se prepara un altro")
+	if not _force_base and lit > 0 and (not grows or _searched):
+		_use(lit)
 		return
+	# Chi rinforza la chiusura di un compagno lo dice sulla carta.
+	if not _force_base:
+		for j: int in range(1, mini(_notes.size(), _affordable.size())):
+			if _affordable[j] == 1 and (" " + _notes[j]).contains(" rinforza ") and not _notes[j].contains("ma poi manc"):
+				_use(j)
+				return
+	_left_lit = _left_lit or grows
 	# Nessuna chiusura qui: guarda gli altri prima di decidere.
 	_looked += 1
 	if not _force_base and _looked <= _can_act + int(_can_order) and _can_act + int(_can_order) > 1:
 		_tap(KEY_D)
 		return
+	if _left_lit and not _force_base and _looked <= 3 * (_can_act + 1):
+		# Nessuno la rinforza: si torna da chi chiude.
+		_searched = true
+		_tap(KEY_D)
+		return
 	_looked = 0
+	_left_lit = false
+	_searched = false
 	_go_near()
 	if _force_base:
 		_force_base = false
@@ -269,6 +293,9 @@ func _choose() -> void:
 		if _affordable[j] != 1:
 			continue
 		var score: int = 10 * (_matchups[j] if j < _matchups.size() else 0) - (_roles[j] if j < _roles.size() else 0)
+		# Chi apre la chiusura di un compagno lo dice sulla carta ("riapre" è di Rend).
+		if j < _notes.size() and (" " + _notes[j]).contains(" apre ") and not _notes[j].contains("ma poi manc"):
+			score += 15
 		if score > best_score:
 			best_score = score
 			best = j
@@ -279,6 +306,15 @@ func _choose() -> void:
 	_tap(PICK_KEYS[mini(best, PICK_KEYS.size() - 1)])
 
 
+func _use(choice: int) -> void:
+	_looked = 0
+	_left_lit = false
+	_searched = false
+	_moves_used += 1
+	_go_near()
+	_tap(PICK_KEYS[mini(choice, PICK_KEYS.size() - 1)])
+
+
 # Un ordine da persona: prima chi è a terra, poi quello della classe se serve
 # adesso; Concentrati quando il Focus manca, o se i mostri hanno finito.
 func _choose_order() -> void:
@@ -286,7 +322,8 @@ func _choose_order() -> void:
 	var best: int = 0
 	for k: int in _order_rows.size():
 		var row: DuelOrders.Row = _order_rows[k]
-		if not row.usable:
+		# Si passa al boss solo quando i mostri hanno finito.
+		if not row.usable or (row.order == null and _can_act > 0):
 			continue
 		var score: int = 1
 		if row.order != null:
@@ -296,7 +333,7 @@ func _choose_order() -> void:
 				DuelOrderData.Kind.FOCUS:
 					score = 4 if _duel._focus < 30.0 else (2 if _can_act == 0 else 0)
 				_:
-					score = 3
+					score = 3 if _actions_total == 0 or _actions_left > _can_act else 0
 		if score > best:
 			best = score
 			pick = k

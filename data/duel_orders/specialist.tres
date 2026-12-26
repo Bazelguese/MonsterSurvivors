@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Stesso elemento"
 kind = 5
-text = "La prossima mossa non costa Focus, prende l'elemento di quella appena fatta e fa il {n}% di danno in più. Niente reazione."
+text = "La prossima mossa non costa Focus, prende l'elemento di quella appena fatta e fa il {n}% di danno in più. Niente reazione. Costa 1 azione."
 amount = 0.2
 free_move = true
 active_text = "Stesso elemento: {element}"

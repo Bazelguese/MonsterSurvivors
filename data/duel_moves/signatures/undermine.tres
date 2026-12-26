@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/undermine_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -60,8 +61,9 @@ scene = 1
 script = ExtResource("1")
 weight = 2
 role = 2
+opening = ExtResource("opening")
 act = 2
-text = "Spende tutta la carica presa sottoterra in un colpo enorme. Se il boss è a terra, ancora di più."
+text = "Un colpo enorme da sottoterra. Quando chiude spende tutta la carica."
 damage = 40.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])
 intervention = SubResource("iv")

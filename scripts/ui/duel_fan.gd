@@ -10,6 +10,7 @@ extends DuelHudPart
 ## Ogni voce si disegna attorno al centro del suo bordo sinistro.
 
 const TAG_SIZE: int = 18
+const TAG_SMALL: int = 16
 const NOTE_LARGEST: int = 21
 const NOTE_SMALLEST: int = 16
 ## Come finirà l'attacco: sulla carta e sulle strisce.
@@ -182,11 +183,16 @@ func _tail(share: float) -> Array:
 
 # Il colore di una voce, spento se non si può scegliere.
 func _tint(row: int) -> Color:
-	return state.row_color(row) if state.is_usable(row) else GREY.darkened(0.3)
+	return state.menu_color(row) if state.is_usable(row) else GREY.darkened(0.3)
 
 
 func _edge() -> DuelEdge:
 	return config.edge_of(state.fighter_type(state.fighter))
+
+
+## La cima del ventaglio, aperto del tutto: non cambia scorrendo le voci.
+func top() -> float:
+	return maxf(config.fan_room.get_center().y - _height() * 0.5, config.fan_room.position.y)
 
 
 ## Il rettangolo di una voce sullo schermo.
@@ -222,7 +228,7 @@ func _paint_strip(row: int) -> void:
 	var box: Vector2 = config.row_size
 	var usable: bool = state.is_usable(row)
 	var lit: bool = state.is_lit(row)
-	var color: Color = state.row_color(row) if usable else GREY.darkened(0.35)
+	var color: Color = state.menu_color(row) if usable else GREY.darkened(0.35)
 	var ink: Color = CREAM if usable else GREY
 	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
 	if lit:
@@ -302,7 +308,7 @@ func _paint_help(row: int, top: float, right: float, color: Color) -> void:
 	for sign: DuelHudState.Sign in state.signs_of(row):
 		if sign != DuelHudState.Sign.BLOCKED:
 			x += _title(Vector2(x, top + 72.0), "sul boss: %s" % state.sign_text(row, sign, true), 20, INK) + 14.0
-	_paint_note(help.text, Vector2(CARD_LEFT - 2.0, top + 98.0), right - CARD_LEFT - 6.0, 2)
+	_paint_note(state.help_text(row), Vector2(CARD_LEFT - 2.0, top + 98.0), right - CARD_LEFT - 6.0, 2)
 	var tag_x: float = CARD_LEFT - 8.0
 	if not state.is_usable(row):
 		_tag(Vector2(tag_x, top + 134.0), state.sign_text(row, DuelHudState.Sign.BLOCKED, true), GREY, TAG_SIZE)
@@ -338,7 +344,7 @@ func _paint_card(row: int) -> void:
 	var top: float = rect.position.y
 	var right: float = box.x - CARD_RIGHT
 	if state.helping:
-		_paint_help(row, top, right, color)
+		_paint_help(row, top, right, state.row_color(row) if usable else color)
 		return
 	var deep: Color = color.darkened(0.35)
 	if state.ordering and not state.targeting:
@@ -368,6 +374,9 @@ func _paint_card(row: int) -> void:
 	for sign: DuelHudState.Sign in signs:
 		tags.append([state.sign_text(row, sign, true), _sign_color(row, sign)])
 	var tag_size: int = TAG_SIZE
+	# Con tanti segni insieme la reazione tiene solo il suo nome: rimpicciolire non basta.
+	if _tags_width(tags, TAG_SMALL) > right + 8.0 - tag_x and signs.has(DuelHudState.Sign.REACTION):
+		tags[signs.find(DuelHudState.Sign.REACTION)][0] = state.reactions[row]
 	while tag_size > OUTCOME_SMALLEST and _tags_width(tags, tag_size) > right + 8.0 - tag_x:
 		tag_size -= 1
 	for tag: Array in tags:

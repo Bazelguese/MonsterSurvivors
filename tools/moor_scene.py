@@ -19,6 +19,8 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
     ("Script", "res://scripts/zones_spike/zones_relics.gd", "s_relics"), ("Script", "res://scripts/zones_spike/zones_relic_screen.gd", "s_relic_screen"),
+    ("Script", "res://scripts/zones_spike/zones_altars.gd", "s_altars"), ("Script", "res://scripts/zones_spike/zones_altar_view.gd", "s_altar_view"), ("PackedScene", "res://art/relics/altar.glb", "altar"), ("Texture2D", "res://art/relics/altar_cloth.png", "altar_cloth"),
+    ("Shader", "res://shaders/tamer_light.gdshader", "glow_shader"), ("Resource", "res://data/sounds/altar_rise.tres", "altar_rise"), ("Resource", "res://data/sounds/relic_shown.tres", "relic_shown"),
     ("Script", "res://scripts/zones_spike/zones_pack.gd", "s_pack"), ("Material", "res://data/zones_spike/moor_errand.tres", "errand"), ("Resource", "res://data/sounds/elite_impact.tres", "break"),
     ("Script", "res://scripts/zones_spike/zones_events.gd", "s_events"), ("Script", "res://scripts/zones_spike/zones_event_hud.gd", "s_event_hud"), ("Script", "res://scripts/zones_spike/zones_event_view.gd", "s_event_view"),
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
@@ -189,6 +191,7 @@ techniques_ready Squad ZonesGiant on_techniques_changed
 techniques_changed Squad ZonesGiant on_techniques_changed
 choosing_changed TimeSystem ZonesGiantHud on_choosing_changed
 focus_changed TimeSystem ZonesGiantHud on_focus_changed
+view_mode_changed CameraRig ZonesGiantHud on_view_mode_changed
 told ZonesLair ZonesHud on_told
 sim_speed_changed TimeSystem ZonesLairView on_sim_speed_changed
 squad_chosen SquadSelect ZonesWar on_squad_chosen
@@ -237,6 +240,7 @@ sim_speed_changed TimeSystem ZonesWar on_sim_speed_changed
 sim_speed_changed TimeSystem ZonesRide on_sim_speed_changed
 choosing_changed TimeSystem ZonesRide on_choosing_changed
 choosing_changed TimeSystem ZonesHud on_choosing_changed
+focus_changed TimeSystem ZonesHud on_focus_changed
 position_changed Tamer Moor on_tamer_position_changed
 position_changed Tamer ZonesWar on_tamer_position_changed
 position_changed Tamer ZonesRide on_tamer_position_changed
@@ -366,9 +370,38 @@ choosing_changed TimeSystem ZonesErrandHud on_choosing_changed
 focus_changed TimeSystem ZonesErrandHud on_focus_changed
 run_drawn ZonesDraw ZonesRelics on_run_drawn
 class_chosen SquadSelect ZonesRelics on_class_chosen
-guardian_settled ZonesGuard ZonesRelics on_guardian_settled
+run_drawn ZonesDraw ZonesAltars on_run_drawn
+solids_built Moor ZonesAltars on_solids_built
+guardian_down ZonesGuard ZonesAltars on_guardian_down
+guardian_settled ZonesGuard ZonesAltars on_guardian_settled
+hunter_settled ZonesGuard ZonesAltars on_guardian_settled
+host_felled Horde ZonesAltars on_host_felled
+loot_won ZonesEvents ZonesAltars on_loot_won
+event_shown ZonesEvents ZonesAltars on_event_shown
+position_changed Tamer ZonesAltars on_tamer_position_changed
+prompt_changed PactSystem ZonesAltars on_pact_prompt_changed
+choosing_changed TimeSystem ZonesAltars on_choosing_changed
+scene_changed TimeSystem ZonesAltars on_scene_changed
+sim_speed_changed TimeSystem ZonesAltars on_sim_speed_changed
+descended ZonesLair ZonesAltars on_descended
+surfaced ZonesGiant ZonesAltars on_giant_surfaced
+boss_requested RunSystem ZonesAltars on_boss_requested
+run_ended RunSystem ZonesAltars on_run_ended
+relics_changed ZonesRelics ZonesAltars on_relics_changed
+relics_dimmed ZonesRelics ZonesAltars on_relics_dimmed
+relic_placed ZonesRelics ZonesAltars on_relic_placed
+opened ZonesAltars ZonesRelics on_altar_opened
+altars_changed ZonesAltars ZonesAltarView on_altars_changed
+altars_changed ZonesAltars ZonesHud on_altars_changed
+altars_changed ZonesAltars ZonesLair on_altars_changed
+altars_changed ZonesAltars ZonesEvents on_altars_changed
+prompt_changed ZonesAltars ZonesHud on_altar_prompt_changed
+told ZonesAltars ZonesHud on_told
+strike_shown ZonesAltars AttackEffects on_hit_area_shown
+shaken ZonesAltars CameraRig on_shaken
+sound_wanted ZonesAltars Sounds play
+sim_speed_changed TimeSystem ZonesAltarView on_sim_speed_changed
 choosing_changed TimeSystem ZonesRelics on_choosing_changed
-scene_changed TimeSystem ZonesRelics on_scene_changed
 sim_speed_changed TimeSystem ZonesRelics on_sim_speed_changed
 focus_changed TimeSystem ZonesRelics on_focus_changed
 descended ZonesLair ZonesRelics on_descended
@@ -456,7 +489,6 @@ hunter_wanted ZonesGuard Horde on_hunter_wanted
 hunter_recalled ZonesGuard Horde on_hunter_recalled
 hunter_left Horde ZonesGuard on_hunter_left
 hunter_fell ZonesGuard ZonesWar on_hunter_fell
-hunter_settled ZonesGuard ZonesRelics on_guardian_settled
 guard_left ZonesGuard ZonesWar on_guard_left
 stronghold_emptied ZonesGuard ZonesWar on_stronghold_emptied
 told ZonesGuard ZonesHud on_told
@@ -830,6 +862,9 @@ out.append('[node name="RunSystem" parent="."]\nwave = ExtResource("wave")\nboss
 out.append('[node name="MonsterLevels" parent="."]\nconfig = ExtResource("levels")\n')
 out.append('[node name="EvolutionSystem" parent="."]\nlevels_config = ExtResource("levels")\n')
 out.append('[node name="ZonesPrizeView" type="Node3D" parent="."]\nscript = ExtResource("s_prize_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
+out.append('[node name="ZonesAltarView" type="Node3D" parent="."]\nscript = ExtResource("s_altar_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmodel = ExtResource("altar")\ncloth = ExtResource("altar_cloth")\n'
+           'light_material = ExtResource("prize")\nglow_shader = ExtResource("glow_shader")\n')
+out.append('[node name="ZonesAltars" type="Node" parent="."]\nscript = ExtResource("s_altars")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\nrise_sound = ExtResource("altar_rise")\nplace_sound = ExtResource("relic_shown")\n')
 out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtResource("s_lair_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nlight_material = ExtResource("prize")\n'
            'rock_material = ExtResource("rocks")\nplug_shapes = Array[Mesh]([ExtResource("rock13"), ExtResource("rock15"), ExtResource("rock14")])\n')
 out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtResource("s_trick_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'

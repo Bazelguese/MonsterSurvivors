@@ -5,7 +5,7 @@ extends Node
 ## mosse in coda e la raffica.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le schermate.
 
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 ## Pixel d'errore ammessi fra il cursore e il punto mirato.
 const NEAR_PIXELS: float = 1.5
 

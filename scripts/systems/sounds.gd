@@ -50,6 +50,8 @@ var _muffle_target: float = 0.0
 var _focus_active: bool = false
 var _queue_size: int = 0
 var _all_out_full: bool = false
+# L'allarme del duello: quando il tempo è rallentato (secondi veri).
+var _slowed_at: float = 0.0
 # Secondi veri dall'apertura del Focus e dall'ultimo colpo della raffica.
 var _since_open: float = INF
 var _since_launch: float = INF
@@ -126,8 +128,8 @@ func _process(delta: float) -> void:
 
 ## Suona un suono. pitch moltiplica il tono (1 = com'è nel file).
 ## Restituisce false se il suono è stato saltato (vuoto, troppe copie,
-## troppo presto, nessun lettore libero).
-func play(sound: SoundData, pitch: float = 1.0) -> bool:
+## troppo presto, nessun lettore libero). quieter = dB in più (o in meno).
+func play(sound: SoundData, pitch: float = 1.0, quieter: float = 0.0) -> bool:
 	if sound == null or sound.stream == null:
 		return false
 	if sound.min_interval > 0.0 and _last_start.has(sound) and _clock - float(_last_start[sound]) < sound.min_interval:
@@ -144,7 +146,7 @@ func play(sound: SoundData, pitch: float = 1.0) -> bool:
 	var player: AudioStreamPlayer = _players[free]
 	player.stream = sound.stream
 	player.bus = _bus_name(sound.channel)
-	player.volume_db = sound.volume_db
+	player.volume_db = sound.volume_db + quieter
 	_player_pitch[free] = maxf(pitch * (1.0 + randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
 	player.pitch_scale = _pitch_now(free, sound)
 	player.play()
@@ -880,6 +882,26 @@ func on_duel_boss_growled() -> void:
 func on_duel_boss_stomped() -> void:
 	if config.duel_stomp != null:
 		play(config.duel_stomp)
+
+
+## Da collegare al segnale time_slowed della scena del duello
+## (docs/PIANO_ALLARME.md): una botta, e il mondo si ovatta come nel Focus.
+## Quando il giocatore ha scelto i suoni tornano di colpo.
+func on_duel_time_slowed(slow: bool) -> void:
+	_muffle_target = 1.0 if slow else 0.0
+	if slow:
+		_slowed_at = _clock
+		play(config.duel_alarm)
+	else:
+		_muffle = 0.0
+		_apply_muffle()
+
+
+## Da collegare al segnale heart_beat della schermata del duello: un colpo del
+## cuore (second = il secondo della coppia). Chi ci pensa a lungo lo sente meno.
+func on_duel_heart_beat(second: bool) -> void:
+	var calm: float = clampf((_clock - _slowed_at) / maxf(config.duel_heart_calm_after, 0.01) - 1.0, 0.0, 1.0)
+	play(config.duel_heart, config.duel_heart_second_pitch if second else 1.0, calm * config.duel_heart_calm_db + (config.duel_heart_second_db if second else 0.0))
 
 
 ## Da collegare al segnale order_given del duello: il domatore parla.

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -26,6 +27,7 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 script = ExtResource("1")
 weight = 1
 role = 0
+opening = ExtResource("opening")
 text = "Chi scegli prende metà danno per 2 turni del boss."
 note = "chi scegli prende metà danno per 2 turni"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])

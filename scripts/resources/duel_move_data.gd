@@ -21,6 +21,9 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 
 @export var weight: Weight = Weight.LIGHT
 @export var role: Role = Role.PUSH
+## Lo stato comune: chi prepara lascia il boss così fino a fine round, chi chiude
+## vuole che ce lo lasci un compagno. La scrive tools/duel_openings.py.
+@export var opening: DuelOpeningData
 ## La coreografia, se non è quella del gesto (le firme, senza gesto, la dicono sempre).
 @export var act: Act = Act.BY_GESTURE
 ## La frase "Nel duello: ..." che si legge in partita quando si sceglie la mossa.
@@ -57,6 +60,9 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 @export_group("Colpo")
 ## Danno di partenza di ogni colpo (0 = la mossa non colpisce).
 @export var damage: float = 0.0
+## Per una mossa che chiude coi compagni, al posto di damage: serve a quelle
+## che senza le condizioni di prima farebbero quasi niente (0 = resta damage).
+@export var closing_damage: float = 0.0
 @export var hits: int = 1
 ## Salta da uno stato all'altro: un colpo per ogni stato diverso del boss,
 ## entro i limiti di duel.tres (hits non conta).
@@ -103,6 +109,12 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
 func strikes() -> bool:
 	return damage > 0.0 or boss_life_share > 0.0
+
+
+## Vero se la sua chiusura può aprirla un compagno: chiude, colpisce, e non
+## toglie una parte fissa della vita (che non si moltiplica).
+func closes_with_companion() -> bool:
+	return role == Role.CLOSE and damage > 0.0 and boss_life_share <= 0.0
 
 
 ## Vero se chiede su chi va (scudo, cura, protezione).
