@@ -3346,5 +3346,8 @@
     "set_sat": 0.2
    }
   ]
+ },
+ "scorpione_1": {
+  "stage_scale": 0.55
  }
 }

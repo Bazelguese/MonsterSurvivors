@@ -882,6 +882,23 @@ Da sapere e da ritoccare:
    Change only the rings around the body: make them bright glowing yellow with small sparks, not copper or dark gold. Do not change anything else.
    ```
 
+### Lo stadio 3 rifatto (Davide, 2026-12-26)
+
+**Perché.** Lo stadio 3 è lo stadio 2 con le rotaie: lo stesso siluro dritto, solo più lungo. Da nero la sagoma è la stessa linea orizzontale (regola 9).
+
+**Cosa cambia (scelto da Davide): la posa curva.** Il corpo si piega **a S mentre carica il colpo**, con la coda arricciata dietro e le rotaie puntate avanti: il barracuda vero aspetta fermo e poi scatta, e questa è la carica prima dello scatto. Da nero non è più una linea dritta, e in più riempie meglio il riquadro quadrato (il problema dei pesci lunghi, punto 1 qui sopra).
+
+- **Si aggiunge, non si toglie** (regola 14): restano corpo blu argentato, mascelle a rotaie con le scariche, palla d'acqua e fulmine tra le rotaie, anelli gialli lungo il corpo con le scintille, denti a zanna, sempre in aria e senza zampe.
+- **Niente serpente o anguilla** nei `--no`: con la curva Midjourney potrebbe farne un'anguilla.
+- **Come si genera:** senza riferimenti (la posa deve cambiare); `--sref`: lo stadio 2 del barracuda.
+
+**Stadio 3, rifatto** (senza riferimenti; `--sref`: lo stadio 2 del barracuda)
+
+```text
+adult water lightning barracuda monster, large long silvery blue fish, its body arched in a deep S-shaped curve with the tail curled up behind, ready to strike, its upper and lower jaws stretched forward into two long straight parallel rails crackling with yellow electricity, a glowing ball of water and lightning charged between the rails at the tip, sharp fang-like teeth, glowing yellow coil rings all along its curved body with crackling sparks between the rings, fierce eyes, floating in the air, no legs, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, legs, copper, orange, purple, pink, red, straight body, snake, eel, fine details, soft shading, painterly, thin outline --sref [LINK_BARRACUDA_2]
+```
+
+**Cosa guardare:** il corpo è piegato a S (non dritto)? Le rotaie restano dritte e puntate avanti, con la palla carica in punta? Sembra ancora un pesce, non un'anguilla? Gli anelli seguono la curva?
 
 ---
 
@@ -965,6 +982,24 @@ adult fire metal beetle monster flying in the air, its hard dark steel wing cove
 
 
 **Stadio 3 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `scarabeo_3`. Elitre spalancate di lato, ali di metallo rovente, un grande giglio di fuoco a petali appuntiti, sensori arancio e antenne: da nero è largo e diverso dallo stadio 2. **Le zampe sono ancora più di sei** e penzolano: non è proprio in volo. **Tenuto così da Davide** (2026-12-26), anche le zampe dello stadio 2. Grandezza 1,45.
+
+### Lo stadio 2 rifatto (Davide, 2026-12-26)
+
+**Perché.** Davide: "il salto da prima a terza è strano, serve qualcosa di mezzo". Lo stadio 1 è un cucciolo tondo con gli occhioni e le antenne piumose, lo stadio 2 uno scarabeo vero, alto e da ragno: non c'è un passaggio.
+
+**Cosa cambia (scelto da Davide):** lo stadio 2 tiene le **proporzioni da cucciolo** (corpo tondo e pieno, occhi grandi, antenne piumose ma lunghe) e cresce: più alto sulle zampe, bordi roventi. In più le elitre si **socchiudono** dietro e da sotto spunta **un bocciolo di fiamma chiuso**: il seme del giglio di fuoco dello stadio 3 (regola 5). Così si legge la storia: cucciolo che sente il fuoco, giovane che se lo tiene dentro, adulto che fiorisce.
+
+- **Si aggiunge, non si toglie** (regola 14): dal vecchio stadio 2 restano guscio d'acciaio scuro, bordi roventi, sensori arancio, antenne lunghe, alto sulle zampe; dallo stadio 1 occhi grandi e antenne piumose.
+- **Sei zampe** (nei `--no` *spider, many legs*). Lo stadio 3 ne ha di più ed è stato tenuto così da Davide: se stona accanto al nuovo 2, si vede dopo.
+- **Come si genera:** senza riferimenti (la posa da ragno va cambiata); `--sref`: lo stadio 1 dello scarabeo.
+
+**Stadio 2, rifatto** (senza riferimenti; `--sref`: lo stadio 1 dello scarabeo)
+
+```text
+young fire metal beetle monster, bigger round chunky armored beetle standing high on six legs, its polished dark steel shell glowing red-hot along the edges like heated metal, two bright orange heat-sensor spots on its sides, long feathery antennae, big round eyes with a determined look, its hard wing covers slightly parted at the back with a small closed flame bud peeking out between them, still young and cute, exactly six legs, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, horn, pincers, green, blue, purple, pink, yellow, spider, many legs, open wings, flying, big flame, fine details, soft shading, painterly, thin outline --sref [LINK_SCARABEO_1]
+```
+
+**Cosa guardare:** è ancora tondo, con gli occhi grandi? Si vede il bocciolo di fiamma tra le elitre socchiuse (piccolo e chiuso, non già il giglio)? Sei zampe? Messo fra lo stadio 1 e il 3, fa da passaggio?
 
 ---
 
@@ -1438,6 +1473,8 @@ adult earth metal scorpion monster, colossal heavy scorpion with a massive block
 baby earth scorpion monster, a tiny round pebble-shaped body of ochre and brown stone, oversized head with big round curious eyes, two tiny stone pincers raised up, short stubby legs, a short tail curled over its back ending in a small round pebble, chubby and cute, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, metal, grey steel, cubes, long body, long legs --sref [LINK_SCORPIONE_2]
 ```
 
+**Stadio 1 nuovo (2026-12-26):** generato da Davide col prompt qui sopra, al posto del vecchio `scorpione_1`: un sassolino tondo color terra con gli occhioni, le chele piccole, le zampette a ciottolo e la coda a segmenti con un sassolino a punta in cima. Da nero è un'altra creatura rispetto allo stadio 2. Grandezza 0,55.
+
 ---
 
 ## 19. Metallo → Corruzione — Pipistrello dalle dita di metallo (proposta, 2026-12-04)
@@ -1480,6 +1517,31 @@ adult metal corruption bat monster, large bat with dark grey fur, its spread win
 ```
 
 **Cosa guardare nei risultati:** le dita d'acciaio si vedono in tutti e tre? Allo stadio 3 le ali sono a brandelli ma le dita intere? Il rosa non vira al viola?
+
+### Stadi 2 e 3 rifatti (Davide, 2026-12-26)
+
+**Perché.** Davide: lo stadio 3 "deve essere fatto meglio" e il 2 "va migliorato", con lo stesso problema del clamidosauro: ogni stadio cambia troppo poco. Lo stadio 2 è lo stadio 1 con le ali aperte; lo stadio 3 è piccolo e la faccia sulle ali non si legge.
+
+**Cosa cambia (scelto da Davide): più metallo, dal corpo del pipistrello.**
+
+- **Stadio 2:** **orecchie enormi bordate d'acciaio**; la **foglia nasale** a ferro di cavallo dei rinolofi (il pipistrello vero la usa per mandare i suoni dell'ecolocalizzazione), qui d'acciaio; le dita diventano **lunghe come lame**, con l'**artiglio del pollice a uncino** sulla piega dell'ala (il pollice del pipistrello vero è libero e ha l'artiglio); artigli d'acciaio ai piedi. Più grande dello stadio 1.
+- **Stadio 3:** la **faccia di Davide** resta (ali rosa come occhi, bordo grigio come sopracciglia, zampe aperte come bocca con le zanne d'acciaio, rosso dentro). In più: **molto più grande**, **visto di fronte** (la scheda lo diceva già: la faccia si legge meglio così), **membrane a brandelli** con le dita d'acciaio intere (era nella tabella, ma nel vecchio prompt si era perso) e tutto il metallo dello stadio 2.
+- **Si aggiunge, non si toglie** (regola 14): restano pelo grigio scuro, dita d'acciaio lucido, orecchie a punta, occhi grandi, artigli d'acciaio ai piedi e la macchia rosso scuro sul petto del vecchio stadio 2.
+- **Come si genera:** senza riferimenti; `--sref`: lo stadio 1 del pipistrello.
+
+**Stadio 2, rifatto** (senza riferimenti; `--sref`: lo stadio 1 del pipistrello)
+
+```text
+young metal bat monster, bigger bat with dark grey fur flying with its wings spread wide, long blade-like shiny silver steel finger bones stretching thin dark grey wing membranes, a hooked steel thumb claw at the bend of each wing, huge pointed ears rimmed with shiny steel, a horseshoe-shaped steel nose leaf on its snout, sharp steel claws on its feet, a small dark red patch on its chest, big eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, umbrella, robot, armor, fine details, soft shading, painterly, thin outline --sref [LINK_PIPISTRELLO_1]
+```
+
+**Stadio 3, rifatto** (senza riferimenti; `--sref`: lo stadio 1 del pipistrello)
+
+```text
+adult metal corruption bat monster, huge bat with dark grey fur, its spread wings and legs form a giant monstrous face, the wing membranes are bright hot pink and torn into ragged tatters at the edges like two huge eyes, the long blade-like silver steel finger bones stay whole through the torn membranes, the grey upper edges of the wings like frowning eyebrows, its two hind legs spread below like jaws with two big curved steel claws like fangs, dark red skin between its legs like the inside of a mouth, hooked steel thumb claws, huge pointed ears rimmed with steel, a horseshoe-shaped steel nose leaf, small head, large body, eerie, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, front view, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, lavender, green, umbrella, robot, fine details, soft shading, painterly, thin outline --sref [LINK_PIPISTRELLO_1]
+```
+
+**Cosa guardare:** allo stadio 2 si vedono orecchie bordate d'acciaio, foglia nasale e artiglio del pollice? Allo stadio 3, visto di fronte, si legge la faccia (due occhi rosa, sopracciglia grigie, bocca con le zanne)? Le membrane sono a brandelli e le dita intere? Il rosa non vira al viola?
 
 ---
 
@@ -1728,6 +1790,32 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 ```
 
 **Cosa guardare nei risultati:** il collare è chiuso, poi aperto, poi di fuoco? Allo stadio 3 corre ritto? Il corpo resta azzurrino?
+
+### Stadi 2 e 3 rifatti (Davide, 2026-12-26)
+
+**Perché.** Davide: "il due si distingue solo per il collare dalla 1, è poco, e la tre ha lo stesso problema della 2". Negli sprite i tre stadi sono la stessa lucertolina della stessa grandezza: cambia solo il collare (chiuso, aperto, di fuoco).
+
+**Cosa cambia (scelto da Davide): la massa.** Ogni stadio cambia proporzioni.
+
+- **Stadio 2: snello e alto.** In piedi sulle zampe dietro lunghe e sottili, collo lungo, braccia lunghe con gli artigli, coda lunghissima a frusta: un adolescente tutto gambe.
+- **Stadio 3: enorme e massiccio.** Zampe dietro grosse e muscolose, petto largo, braccia forti con **artigli grandi**, **testa corazzata** da placche d'osso, coda spessa: corre ritto, e pesa.
+- **Si aggiunge, non si toglie** (regola 14): restano squame azzurrine, collare aperto a ventaglio con le stecche, vortici di vento, la macchia blu sotto la gola, mani e piedi blu più scuri; allo stadio 3 il collare di fuoco, la corsa ritta e la coda alta. **Il vento resta anche allo stadio 3, e soffia sulle fiamme**: è la linea Aria → Fuoco.
+- **Corpo azzurrino allo stadio 3:** nel vecchio sprite era venuto bianco-rosa; nei `--no` *white body, pale pink body*.
+- **Come si genera:** senza riferimenti (la sagoma deve cambiare); `--sref`: lo stadio 1 del clamidosauro.
+
+**Stadio 2, rifatto** (senza riferimenti; `--sref`: lo stadio 1 del clamidosauro)
+
+```text
+young air frilled lizard monster, tall slim lanky lizard with pale sky-blue scales standing upright on long thin hind legs, long neck, long arms with small claws, darker blue hands and feet, a very long whip-like tail, its huge frill spread wide open around its head like a fan with pale ribs, swirls of pale wind blowing out from the frill, a small blue throat patch, big eyes, alert expression, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings, black head, chubby, four legs, fine details, soft shading, painterly, thin outline --sref [LINK_CLAMIDOSAURO_1]
+```
+
+**Stadio 3, rifatto** (senza riferimenti; `--sref`: lo stadio 1 del clamidosauro)
+
+```text
+adult air fire frilled lizard monster, enormous massive heavy lizard with pale sky-blue scales running upright on thick muscular hind legs, broad chest, big strong arms with large sharp claws, darker blue hands and feet, a small armored head with thick bony plates, a thick long tail held high, its huge open frill is a blazing ring of red and orange flames around its head, swirls of pale wind fanning the flames, a small blue throat patch, fierce eyes, huge heavy body, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow body, black head, black frill, white body, pale pink body, purple, pink, green, wings, slim, fine details, soft shading, painterly, thin outline --sref [LINK_CLAMIDOSAURO_1]
+```
+
+**Cosa guardare:** messi in fila, i tre stadi hanno proporzioni diverse (lucertolina, adolescente tutto gambe, bestione)? Allo stadio 3 corre, con la testa corazzata e gli artigli grandi? Il corpo è azzurrino? Il vento soffia ancora sul fuoco?
 
 ---
 
