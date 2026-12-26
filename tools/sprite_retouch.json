@@ -3146,5 +3146,31 @@
    }
   ],
   "stage_scale": 1.45
+ },
+ "rana_1": {
+  "stage_scale": 0.55
+ },
+ "rana_2": {
+  "colors": [
+   {
+    "hue": [
+     285,
+     345
+    ],
+    "sat": [
+     0.08,
+     0.7
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "set_hue": 215,
+    "set_sat": 0.25
+   }
+  ],
+  "pixelate": {
+   "cells": 120
+  }
  }
 }

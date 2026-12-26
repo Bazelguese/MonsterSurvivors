@@ -2227,6 +2227,16 @@ adult water air frog monster, levitating in the air in a cross-legged meditation
 
 **Cosa guardare nei risultati:** lo stadio 1 è un girino (non una rana) con la coda lunga e gli occhi grandi? Allo stadio 2 è seduta a gambe incrociate, col gozzo gonfio, la pancia tonda, il bozzo in testa e il puntino sulla fronte, e gli occhi aperti? Allo stadio 3 la posa è la stessa ma sospesa, e i veli escono dalle dita di mani e piedi, larghi e con le righe di vento? L'azzurrino sta solo nei veli? Niente vesti, collane, fiori, aureole; niente spirale sulla pancia?
 
+**Stadi 1 e 2 generati, stadio 3 bloccato (2026-12-26).** Davide ha generato il girino e la rana seduta (con la versione corta dello stadio 2, l'unica passata). Anche il prompt dello stadio 3 viene bloccato: aveva "levitating", "meditation pose", "cross-legged" e "puffed-up throat pouch", come il primo prompt dello stadio 2. Il nuovo prompt usa **solo le parole della versione corta che è passata**, più i veli di vento: "floating in the air" al posto di "levitating", niente "meditation", "cross-legged", "puffed-up", "pouch".
+
+**Stadio 3, versione senza parole bloccate** (riferimento: lo stadio 2 generato)
+
+```text
+adult water air frog monster, wide flowing veils of pale sky-blue wind with swirling lines stretched out from the webbing of its hands and feet, floating in the air, sitting with crossed legs in a calm pose, big round throat sac under its chin, big round belly, a round bump on top of its head, a small round dot on its forehead, bumpy dark blue body, pale cream belly, calm open eyes, a small swirl of wind under it, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, white, grey, purple, pink, yellow, green, red, orange, spiral belly, flower, halo, wings, feathers, cloud, ground --sref [LINK_STILE]
+```
+
+- **Sprite degli stadi 1 e 2** (`rana_1`, `rana_2`): lo stadio 2 è uscito dipinto, non in pixel art, e con le ombre rosa su gola e pancia (rosa = Corruzione): ombre portate al grigio-blu e immagine ridotta a quadretti (`pixelate`, 120 celle), come la formica 2. Lo stadio 2 ha ancora la coda lunga da girino: va bene, è la rana appena trasformata.
+
 ---
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
