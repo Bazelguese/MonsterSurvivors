@@ -16,3 +16,5 @@ reserve_monsters = 2
 duel_order = ExtResource("order")
 series_charge = PackedFloat32Array(5, 8, 12, 17, 25)
 series_damage_bonus_per_step = 0.05
+return_damage_bonus = 0.4
+return_min_moves = 2

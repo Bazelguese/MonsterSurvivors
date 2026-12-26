@@ -18,3 +18,4 @@ charge_per_knockdown = 4.0
 charge_per_elite_knockdown = 20.0
 knockdown_seconds = 3.5
 execute_hp_fraction = 0.3
+downed_damage_bonus = 0.5

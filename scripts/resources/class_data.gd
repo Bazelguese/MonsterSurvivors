@@ -29,6 +29,11 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export var duel_order: DuelOrderData
 
 @export_group("Specialista")
+## Danno in più della prima mossa di chi ha saltato la raffica prima, o entra
+## dalla riserva (0.4 = +40%). Uno solo per raffica.
+@export var return_damage_bonus: float = 0.0
+## Quante mosse deve avere una raffica perché chi ne resta fuori l'abbia "saltata".
+@export var return_min_moves: int = 2
 ## Carica data dalle tecniche dello stesso elemento in fila: la prima vale il
 ## primo numero, la seconda il secondo, e così via; oltre l'ultimo resta
 ## l'ultimo. Un elemento diverso fa ripartire la serie dal primo.
@@ -37,6 +42,9 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export var series_damage_bonus_per_step: float = 0.0
 
 @export_group("Stratega")
+## Danno in più dell'ultima mossa della raffica per ogni altro mostro che ha
+## lanciato prima (0.15 = +15% ciascuno).
+@export var burst_partner_bonus: float = 0.0
 ## Carica per ogni tecnica di un mostro diverso da quello della precedente.
 @export var charge_per_different_monster: float = 0.0
 ## Carica in più quando tutti i mostri della squadra lanciano una tecnica
@@ -47,6 +55,8 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export var burst_last_damage_bonus: float = 0.0
 
 @export_group("Cacciatore")
+## Danno in più dei colpi dei mostri su chi è a terra (0.5 = +50%); l'All-Out no.
+@export var downed_damage_bonus: float = 0.0
 ## Carica per ogni nemico mandato a terra.
 @export var charge_per_knockdown: float = 0.0
 ## Carica per ogni élite mandato a terra (invece di quella sopra).

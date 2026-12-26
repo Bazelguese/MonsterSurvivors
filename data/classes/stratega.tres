@@ -18,3 +18,4 @@ charge_per_different_monster = 10.0
 all_monsters_bonus_charge = 15.0
 all_monsters_window_seconds = 2.0
 burst_last_damage_bonus = 0.3
+burst_partner_bonus = 0.15
