@@ -56,8 +56,6 @@ signal swap_refused
 signal aim_refused
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
-## Le scritte di un posto della coda: nome, chi la lancia, carattere acceso o
-## spento, quanti nemici prende, catena spezzata.
 ## La classe: chi rientra e di quanto, e quanto vale ogni posto della coda.
 var _returning: PackedInt32Array = PackedInt32Array()
 var _return_bonus: float = 0.0
@@ -65,6 +63,8 @@ var _class_factors: PackedFloat32Array = PackedFloat32Array()
 
 const BOOST_SIZE: int = 15
 
+## Le scritte di un posto della coda: nome, chi la lancia, carattere acceso o
+## spento, quanti nemici prende, catena spezzata.
 enum Mark { NAME, WHO, ON, OFF, REACH, BREAKS }
 
 # Misure, in pixel dello schermo di riferimento (1920x1080). Veste Elettrico

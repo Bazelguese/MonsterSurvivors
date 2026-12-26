@@ -231,6 +231,7 @@ var _class: ClassData
 var _class_burst: ClassBurst = ClassBurst.new()
 var _returning: PackedInt32Array = PackedInt32Array()
 var _queue_owners: PackedInt32Array = PackedInt32Array()
+var _queued_slots: PackedInt32Array = PackedInt32Array()
 # Quante tecniche sono già partite in questa raffica (Momento eroico).
 var _burst_count: int = 0
 
@@ -844,6 +845,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 			_monster_data.resize(monster + 1)
 		_monster_types[monster] = owner_data.primary_type
 		_monster_data[monster] = owner_data
+	_read_queue()
 
 
 ## Da collegare al segnale field_changed della riserva: la squadra che conta è
@@ -1040,10 +1042,18 @@ func on_focus_changed(active: bool) -> void:
 ## Da collegare al segnale technique_queue_changed della squadra: arriva anche
 ## appena prima di ogni lancio, con la mossa già tolta.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queued_slots = slots.duplicate()
+	_read_queue()
+
+
+# Di chi sono le mosse in coda. Quando le mosse cambiano numero la coda arriva
+# prima dell'elenco: si rilegge anche all'arrivo di quello.
+func _read_queue() -> void:
 	_queue_owners = PackedInt32Array()
-	for slot: int in slots:
+	for slot: int in _queued_slots:
 		_queue_owners.append(_owner_slots[slot] if slot < _owner_slots.size() else AttackInfo.SOURCE_NONE)
 	_class_burst.queue(_queue_owners)
+	_emit_returning()
 	_emit_class_forecast()
 
 

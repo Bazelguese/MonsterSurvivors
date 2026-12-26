@@ -162,7 +162,7 @@ var _shown_factors: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Da collegare al segnale class_forecast_changed del combattimento: il danno
-## scritto è quello che parte davvero.
+## scritto conta anche la classe.
 func on_class_forecast_changed(factors: PackedFloat32Array) -> void:
 	_class_factors = factors
 

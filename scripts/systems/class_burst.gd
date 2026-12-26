@@ -68,12 +68,21 @@ func forecast(owners: PackedInt32Array) -> PackedFloat32Array:
 	return factors
 
 
-## Chi, lanciando adesso, prende il premio del rientro.
+## Chi, lanciando dopo quello che è già in coda, prende il premio del rientro.
+## Il premio è uno per raffica: se in coda c'è già chi lo prende, è solo suo.
 func returning() -> PackedInt32Array:
 	var monsters: PackedInt32Array = PackedInt32Array()
-	if _class != null and _class.return_damage_bonus > 0.0:
-		monsters.append_array(PackedInt32Array(_volley.rested.keys()))
-		monsters.sort()
+	if _class == null or _class.return_damage_bonus <= 0.0:
+		return monsters
+	if not _volley.rewarded:
+		for monster: int in _queue:
+			if _volley.rested.has(monster):
+				return PackedInt32Array([monster])
+	for monster: int in _volley.rested.keys():
+		# Premio già preso: vale per la raffica dopo, se in questa non lancia.
+		if not _queue.has(monster):
+			monsters.append(monster)
+	monsters.sort()
 	return monsters
 
 
@@ -90,10 +99,13 @@ func field(now: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = now.duplicate()
 
 
-## A terra: non è una pausa.
+## A terra: non è una pausa. Se la sua era l'ultima mossa in coda (la squadra
+## l'ha già tolta), la raffica è finita qui, senza colpo finale.
 func knocked_out(monster: int) -> void:
 	_down[monster] = true
 	_volley.rested.erase(monster)
+	if _queue.is_empty():
+		open()
 
 
 func revived(monster: int) -> void:

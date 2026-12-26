@@ -11,7 +11,7 @@ const SPECIALIST: ClassData = preload("res://data/classes/specialista.tres")
 const STRATEGIST: ClassData = preload("res://data/classes/stratega.tres")
 
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const TOTAL: int = 77
+const TOTAL: int = 85
 
 ## Una partita per classe: i tasti della scelta.
 const KEYS: Array[Array] = [
@@ -109,6 +109,15 @@ func _strategist() -> void:
 	book.launch(1)
 	book.queue(PackedInt32Array())
 	_same(_volley(book, [3]), [1.0], "dopo una mossa persa la raffica nuova non eredita i compagni")
+	# Se l'ultima mossa cade col suo mostro, la raffica è finita lì.
+	book = _book(STRATEGIST, 4)
+	book.queue(PackedInt32Array([1, 2]))
+	book.launch(0)
+	book.queue(PackedInt32Array([2]))
+	book.launch(1)
+	book.queue(PackedInt32Array())
+	book.knocked_out(2)
+	_same(snappedf(book.launch(3), 0.0001), 1.0, "persa l'ultima, la mossa gratis non diventa il colpo finale")
 	# La mossa gratis di un cimelio parte a coda vuota, dopo la raffica.
 	_volley(book, [0, 1, 2])
 	_same(snappedf(book.launch(3), 0.0001), 1.0, "la mossa gratis è una raffica sua")
@@ -133,6 +142,20 @@ func _specialist() -> void:
 	_volley(book, [0, 1])
 	_same(_volley(book, [2, 2]), [1.4, 1.0], "due raffiche saltate valgono come una, e solo la prima mossa")
 	_same(book.returning(), PackedInt32Array([0, 1]), "adesso rientrano gli altri due")
+	# Il premio è uno: con uno dei due già in coda, all'altro non si promette niente.
+	book.queue(PackedInt32Array([2, 1]))
+	_same(book.returning(), PackedInt32Array([1]), "uno è già in coda: l'altro non rientra in questa raffica")
+	book.queue(PackedInt32Array([1, 0]))
+	_same(book.returning(), PackedInt32Array([1]), "in coda tutti e due: è del primo")
+	book.queue(PackedInt32Array())
+	_same(book.returning(), PackedInt32Array([0, 1]), "tolti dalla coda: di nuovo tutti e due")
+	book.queue(PackedInt32Array([2]))
+	book.launch(1)
+	_same(book.returning(), PackedInt32Array([0]), "preso il premio, chi è rimasto fuori ce l'ha per la raffica dopo")
+	book.queue(PackedInt32Array())
+	book.launch(2)
+	_volley(book, [2, 0])
+	_volley(book, [2, 2])
 	_same(_volley(book, [2, 1, 0]), [1.0, 1.4, 1.0], "se rientrano in due il premio è del primo che lancia")
 	_same(book.returning(), PackedInt32Array(), "e l'altro ha già lanciato: non gli resta")
 
@@ -373,6 +396,25 @@ func _screen_returning() -> void:
 	_same(_boosts(wheel, 2), ["+40%", ""], "nella coda, accanto alla sua mossa")
 	_same(_shown_damages(2), [1.4, 1.0], "e la presentazione scrive il danno vero")
 	await _pose("rientra")
+	await _forget_queue()
+	# Rientrano in due: messo in coda uno, la scheda dell'altro non promette più.
+	_combat._class_burst._volley.rested[1] = true
+	await _fill([2])
+	_same(range(3).map(func(k: int) -> String: return wheel.tab_note(k)), ["", "", "RIENTRA +40%"], "uno in coda: la scheda dell'altro non promette niente")
+	await _forget_queue()
+	_same(_tags(), ["", "RIENTRA +40%", "RIENTRA +40%"], "tolto dalla coda: rientrano tutti e due")
+	_combat._class_burst._volley.rested.erase(1)
+	_combat._emit_returning()
+	# Le mosse cambiano numero con la coda piena: arriva prima la coda, poi l'elenco.
+	await _fill([2, 0])
+	var owners: PackedInt32Array = _combat._owner_slots.duplicate()
+	var slots: PackedInt32Array = PackedInt32Array(_squad._queue_slots)
+	var before: PackedInt32Array = PackedInt32Array([0])
+	before.append_array(owners)
+	_combat._owner_slots = before
+	_combat.on_technique_queue_changed(slots)
+	_combat.on_techniques_ready(_squad._techniques, [], owners)
+	_same(_factors, [1.4, 1.0], "mosse rinumerate: la previsione resta di chi è in coda")
 	await _forget_queue()
 
 
