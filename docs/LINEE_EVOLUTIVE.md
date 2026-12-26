@@ -2036,7 +2036,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
-| 34 | Rana che medita (approvata, 2026-12-26) | Acqua → Aria | stadio 3 | la palmatura (veli di vento) e in più anelli di vento attorno al corpo | Risacca |
+| 34 | Rana che medita (fatta, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (i veli chiesti non sono usciti) | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
@@ -2167,7 +2167,7 @@ Generate da Davide. Concept in `art/concept/ghepardo_1..3.png`, sprite in `art/s
 
 ---
 
-## 34. Acqua → Aria — Rana che medita (approvata da Davide, 2026-12-26)
+## 34. Acqua → Aria — Rana che medita (fatta, 2026-12-26)
 
 ### L'idea: la rana che medita finché si alza nel vento
 
@@ -2273,6 +2273,15 @@ adult water air frog monster, huge heavy round body, enormous round belly, wide 
 ```text
 adult water air frog monster, huge heavy round body, enormous round belly, wide fat face with a gentle smile, one webbed hand raised at shoulder height with the palm facing forward, the other webbed hand resting palm up in its lap, the webbing between its fingers and toes stretched out into wide flowing veils of pale sky-blue wind with swirling lines, two tilted rings of pale sky-blue wind circling around its body, a swirl of wind under it, floating in the air, sitting with crossed legs in a calm pose, big round throat sac under its chin, a big round bump on top of its head, a small round dot on its forehead, bumpy dark blue body, pale cream belly, calm open eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, white, grey, purple, pink, yellow, green, red, orange, spiral belly, flower, wings, feathers, cloud, ground, slim body --sref [LINK_STILE]
 ```
+
+### Forme scelte (2026-12-26)
+
+Generate da Davide. Concept in `art/concept/rana_1..3.png`, sprite in `art/sprites/rana_1..3.png`.
+
+- **Stadio 1:** il girino blu con la coda alzata e il bozzetto in testa.
+- **Stadio 2:** la rana seduta con le mani sulle ginocchia, la versione corta del prompt (l'unica che Midjourney non bloccava); ancora la coda da girino.
+- **Stadio 3:** il rospo enorme sospeso con la mano alzata col palmo in avanti, l'altra in grembo, e gli anelli di vento attorno, col prompt "con la posa". Midjourney **non ha fatto i veli** dalle dita e ha fatto gli **occhi socchiusi**: Davide ha guardato e ha scelto di sistemare solo i colori, quindi restano così (gli occhi socchiusi sono un'eccezione alla regola 10, voluta da Davide).
+- **Correzioni** (`tools/sprite_retouch.json`): stadio 2, ombre rosa di gola e pancia portate al grigio-blu e immagine ridotta a quadretti (era dipinta); stadio 3, corpo blu notte schiarito al blu dello stadio 2 (le verruche poco, per non farle azzurrine), anelli di vento portati all'azzurrino chiaro, così Acqua e Aria si distinguono. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
 
 ---
 
