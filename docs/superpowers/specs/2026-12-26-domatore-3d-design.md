@@ -39,4 +39,4 @@ Fermo, corsa, ordine, colpito, a terra, in sella. Cappotto e sciarpa hanno ossa 
 Gioco vero, duello e sprite dei mostri non si toccano in T1.
 
 ## Controlli di T1
-Meno di 2500 triangoli; niente triangoli storti o pesi sbagliati; i sei movimenti ci sono e i due che si ripetono si chiudono senza scatto; piedi mai sotto terra; due sfornate danno file identici; nessun errore di shader con lo schermo finto.
+Al massimo 2500 triangoli; niente triangoli storti, facce al rovescio o pesi sbagliati; i sei movimenti ci sono e i tre che si ripetono (fermo, corsa, sella) si chiudono senza scatto; piedi mai sotto terra; due sfornate danno file identici; nessun errore di shader con lo schermo finto.

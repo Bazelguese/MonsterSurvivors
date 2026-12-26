@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tamer_model.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/tamer_model.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="3"]
+[ext_resource type="PackedScene" path="res://art/tamer/tamer.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/tamer/tamer.png" id="5"]
+[ext_resource type="Shader" path="res://shaders/tamer_model.gdshader" id="6"]
+[ext_resource type="Shader" path="res://shaders/tamer_outline.gdshader" id="7"]
+[ext_resource type="Shader" path="res://shaders/tamer_shadow.gdshader" id="8"]
+
+[node name="TamerModel" type="Node3D"]
+script = ExtResource("1")
+config = ExtResource("2")
+shade_config = ExtResource("3")
+model_scene = ExtResource("4")
+cloth = ExtResource("5")
+body_shader = ExtResource("6")
+outline_shader = ExtResource("7")
+shadow_shader = ExtResource("8")

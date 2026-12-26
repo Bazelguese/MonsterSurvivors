@@ -4791,3 +4791,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretti: con quattro segni insieme sulla carta di una mossa le scritte erano troppo piccole; certi disegni finivano lontanissimo fuori dallo schermo e il motore scriveva errori (niente di visibile). Il bagliore che "restava" dopo R con Lombrico e Sfinge era un falso allarme della prova: è l'annuncio della loro regola nella scena nuova.
 - Nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente. **Deciso da Davide: "Lascialo così".**
 - Aperto: il giudizio di Davide sull'insieme. Poi, uno per uno: reazioni del domatore, ordini, All-Out delle classi, mosse.
+
+## 2026-12-26 — Il domatore in 3D, passo T1: modello, movimenti e vetrina
+
+- Davide ha chiesto un modello 3D per il domatore, poi: "deve essere come quei video che ti ho mandato, qualcosa di figo in lowpoly". Riguardati i reel: tantin_studio (DhFIVckhHHW, DgzBAKmBZGu: cappotto lungo, un colore forte, retino), saldiidii (DhVglRgIrTb: il cappotto ha ossa sue, fodera di un altro colore), sabiartrin (DgXF-jXAXLq: piani semplici, pieghe dipinte, ciocche a lama), retromesh (DhBwafYxVJu: poche facce bastano da lontano), a_iwaac (DfwB4AXNdaB) e puck_psx (DhEmJB9sSW8: pittura a pixel sul modello). Presa la tecnica, non i personaggi. Audio non ascoltato.
+- Fatto: `tools/tamer_model.py` (con gli attrezzi in `tools/model_core.py`) sforna modello, tessuto e sei movimenti in `art/tamer/`: 2500 triangoli, tessuto 384x384 a pixel. Niente Blender: è un forno come quelli di effetti, suoni e mappe. Il corpo nel gioco è `TamerModel`.
+- **Trovato guardandolo nel motore:** capelli, stivali e sciarpa avevano le facce al rovescio, e il filtro del gioco bruciava il bianco del cappotto. Corretti; il forno ora controlla il verso delle facce.
+- **Scelte di Claude, da confermare:** cappotto bianco con fregi ocra, fodera ruggine, sciarpa gialla fin sotto il naso, guantone da falconiere a sinistra, capelli blu notte, occhi ambra, graffio sulla guancia, due anelli intrecciati sulla schiena (il legame).
+- Prove: 21 controlli del forno e 19 della vetrina con lo schermo finto, tutti a posto; due sfornate danno file identici.
+- **La partita non è cambiata:** il domatore è ancora la capsula.
+- Aperto: il giudizio di Davide sull'aspetto e sul contorno (scuro, chiaro o nessuno, tasto B). Poi T2 (nella partita) e T3 (nel duello), col suo ok. Gli fps sul suo PC si misurano in T2.
