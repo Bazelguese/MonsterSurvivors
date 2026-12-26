@@ -2034,7 +2034,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime | Detonazione |
+| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche la coda | Detonazione |
 | 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
@@ -2055,6 +2055,8 @@ Idea di Claude, scelta da Davide il 2026-12-26 fra tre (scartati il gamberetto p
 - **Le "lacrime".** Due strisce nere dagli occhi alla bocca. La spiegazione più citata: assorbono la luce e riducono il riverbero negli occhi durante la caccia, come il nero sotto gli occhi degli atleti; ma la funzione non è certa ([National Zoo](https://www.nationalzoo.si.edu/node/6886), [GBIF](https://www.gbif.org/species/113275759)).
 
 Da noi la criniera del cucciolo è **di fuoco** (Fuoco, la trasformazione): un fuoco in cui il piccolo si nasconde. Crescendo, la criniera si consuma e il fuoco smette di essere una cosa da mostrare: diventa la corsa. Lo scatto del ghepardo è l'istante (Fulmine), e il fulmine si vede proprio dove il ghepardo vero ha il segno della caccia: **le lacrime**.
+
+**Superato in parte dopo le prime prove (Davide, 2026-12-26):** la corsa è diventata lo stadio 2 e lo stadio 3 è nuovo. Vedi "Lo stadio 3 rifatto", più sotto.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
@@ -2097,6 +2099,25 @@ adult fire electric cheetah monster in full sprint, long low body stretched forw
 ```
 
 **Cosa guardare nei risultati:** lo stadio 1 è un cucciolo tondo con la cresta di fiamme alta lungo tutta la schiena? Il pelo è rosso-arancio, non giallo-fulvo, in tutti e tre? Allo stadio 2 le zampe sono lunghe, la cresta è solo sulla nuca e le lacrime sono due piccoli fulmini gialli? Allo stadio 3 è in corsa, lungo e basso, con le lacrime-fulmine lunghe lungo il collo e la cresta corta piegata indietro? Il giallo sta solo nelle lacrime? Niente criniera attorno alla testa (Pyroar), niente strisce (Raikou), niente fulmini sparsi attorno al corpo? Lo stadio 3 non sembra il furetto (linea 1)?
+
+### Lo stadio 3 rifatto (Davide, 2026-12-26)
+
+Davide ha generato stadio 1 e stadio 2. **Lo stadio 2 è l'immagine uscita col prompt della corsa** (scritto per lo stadio 3): ghepardo in piena corsa con la cresta corta e le lacrime-fulmine che corrono sul collo. Per lo stadio 3 Davide chiede una forma nuova: **coda elettrica, denti a sciabola, una lunga criniera di fuoco, in posa fiera da gatto in piedi**. Scelte di Davide: la criniera parte **dalla nuca e scende lungo la schiena** (non attorno al muso, che sarebbe Pyroar); il Fulmine prende **le lacrime e la coda** (due parti, eccezione voluta da Davide come per elefante e formica).
+
+- **Il racconto:** il cucciolo si nasconde nel fuoco; il giovane lo spende tutto nella corsa; l'adulto non deve più né nascondersi né scappare. Il fuoco ricresce lungo come una criniera da re, i denti si fanno sciabole e il fulmine, dopo le lacrime, carica anche la coda.
+- **Sagoma da nera:** un felino alto e snello in piedi, testa alta, con la criniera lunga che scende dalla nuca sulla schiena, la coda alzata e piegata in alto, le sciabole sotto il muso. Dallo stadio 2 cambia tutto: da linea lunga e bassa a figura alta e fiera.
+- **Postura:** dalla corsa in avanti alla posa in piedi, fiera; quattro zampe a terra.
+- **Coda elettrica, diversa dal lemure** (linea 6, la coda ad anelli che si accende come una batteria): qui niente anelli accesi e niente coda a forma di fulmine (Pikachu e Raichu); la coda è di pelo, e la sua punta crepita di elettricità gialla.
+- **Somiglianze:** Pyroar (criniera di fuoco attorno al muso): qui la criniera sta dietro, su nuca e schiena; nei `--no` "mane around the face" e "mane on the chest". Denti a sciabola: lo smilodonte vero, che però non è un ghepardo; per Raikou (anche lui con le sciabole) niente strisce e niente nuvola. Il gatto in piedi fiero è una posa comune, non un mostro preciso; il nome del gioco a cui pensava Davide non va nel prompt.
+- **Come si genera:** senza riferimenti (solo `--sref`); se i colori si allontanano troppo dallo stadio 2, si rifà con lo stadio 2 come riferimento.
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire electric cheetah monster, long flowing mane of orange flames from the back of its head down along its neck and back, two long saber fangs hanging from its upper jaw, two yellow lightning bolt tear marks running from its eyes, long tail curled up high with its end crackling with jagged yellow electricity, standing tall and proud on four long straight legs, head held high, chest out, slim elegant body, small head, red-orange fur with dark brown spots, cream belly, sharp eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, golden fur, tan fur, yellow fur, blue, purple, pink, green, grey, mane around the face, mane on the chest, stripes, wings, cloud, sitting, running, crouching --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** è in piedi, alto e fiero, con la testa alta? La criniera di fuoco parte dalla nuca e scende lunga sulla schiena, senza girare attorno al muso? Le sciabole si vedono sotto il muso? Ci sono le lacrime-fulmine e la punta della coda che crepita di giallo, senza che la coda sia a forma di fulmine? Il pelo è rosso-arancio a macchie come negli stadi 1 e 2?
 
 ---
 
