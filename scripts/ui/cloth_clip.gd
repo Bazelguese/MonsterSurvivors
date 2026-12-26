@@ -57,6 +57,9 @@ func setup(skeleton: Skeleton3D, mesh: MeshInstance3D, cloth: Array[String], bod
 
 ## Dove (rispetto al bacino, da fermo in piedi) e quali ossa: l'ultimo conto.
 var spots: Array[String] = []
+## Chi piega la coscia ad angolo retto (in ginocchio, seduto) la fa uscire dalla piega dell'anca, come in un
+## cappotto vero: più vicino di così all'anca non conta (0 = conta tutto).
+var fold: float = 0.0
 
 
 ## Quanti spigoli attraversano adesso.
@@ -95,10 +98,19 @@ func _through(now: PackedVector3Array, edges: PackedInt32Array, faces: PackedInt
 			if box.intersects_segment(p, q) == null:
 				continue
 			var where: Variant = Geometry3D.segment_intersects_triangle(p, q, a, b, c)
-			if where != null:
+			if where != null and not _in_fold(where):
 				found += 1
 				spots.append("%s in %s alto %.2f avanti %.2f lato %.2f" % [_main(edges[e]), _main(faces[t]), where.y, where.z, where.x])
 	return found
+
+
+func _in_fold(spot: Vector3) -> bool:
+	if fold <= 0.0:
+		return false
+	for hip: String in ["thighL", "thighR"]:
+		if _skeleton.get_bone_global_pose(_skeleton.find_bone(hip)).origin.distance_to(spot) < fold:
+			return true
+	return false
 
 
 func _flat(edges: Dictionary[Vector2i, bool]) -> PackedInt32Array:

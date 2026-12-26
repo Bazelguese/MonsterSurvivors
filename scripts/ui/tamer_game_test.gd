@@ -113,7 +113,7 @@ func _move_checks() -> void:
 	# Se riparte, lascia il gesto a metà invece di scivolare.
 	Input.action_press(&"move_up")
 	await _frames(6)
-	_check("se cammina lascia il gesto", model.current_movement() == TamerModel.RUN)
+	_check("se cammina corre, e il gesto lo finisce la parte alta", model.current_movement() == TamerModel.RUN)
 	Input.action_release(&"move_up")
 	await _frames(20)
 	# Nel Focus il suo tempo rallenta con tutto il resto.
@@ -163,9 +163,25 @@ func _hurt_checks() -> void:
 	_tamer.take_damage(_tamer.data.max_hp * 5.0)
 	await _frames(3)
 	_check("senza vita va a terra", _tamer.hp == 0 and model.current_movement() == TamerModel.DOWN, "%d, %s" % [_tamer.hp, model.current_movement()])
+	var tall: float = _head_height()
+	await _frames(50)
+	_check("cede su un ginocchio", _head_height() < tall - 0.3 and _head_height() > 0.6, "%.2f" % _head_height())
+	var report: Control = _game.get_node(^"PlaytestLog/%SummaryPanel") as Control
+	_check("il riepilogo lascia vedere la caduta", not report.visible)
+	await _shot("6_ginocchio")
+	await _frames(70)
+	_check("poi è steso, anche se la partita è finita e il tempo è fermo", _head_height() < 0.45 and _time.sim_speed == 0.0, "%.2f" % _head_height())
+	await _shot("7_a_terra")
+	await _frames(30)
+	_check("poi il riepilogo arriva", report.visible)
 
 
 # --- Attrezzi ------------------------------------------------------------------------------
+
+func _head_height() -> float:
+	var bones: Skeleton3D = _tamer._model._skeleton
+	return bones.to_global(bones.get_bone_global_pose(bones.find_bone("head")).origin).y - _tamer._model.global_position.y
+
 
 func _at() -> Vector2:
 	return Vector2(_tamer.global_position.x, _tamer.global_position.z)

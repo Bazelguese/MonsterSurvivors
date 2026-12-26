@@ -4909,4 +4909,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Fatto:** ora il cappotto ha un peso e pende; sotto la cintura è più stretto e si apre piano; quattro pezzi per fila invece di tre. Cosce più sottili in cima, dove le copre. In corsa va indietro e l'orlo si alza e si abbassa con la gamba; quando frena il lembo davanti va avanti e poi si posa. Un colpo secco (nel duello) non lo alza più di una cinquantina di gradi: senza limite diventava un tutù. La sciarpa approvata è rimasta uguale.
 - **Prova:** vetrina 45 controlli su 45; quattro sono nuovi o rifatti (pendenza sui fianchi da fermo, orlo che si muove a ogni passo, lembo in frenata, colpo secco). Gambe e cappotto: zero attraversamenti in 390 momenti con tutte e tre le teste.
 - **Resta:** in 60 voltate secche a caso, 3 momenti su 485 in cui una gamba buca il cappotto, per uno o due fotogrammi appena cambia verso. Costo della stoffa: circa 1,4 millesimi di secondo a fotogramma sulla macchina di Claude (prima 0,34): da sentire sugli fps del PC di Davide.
-- **Aperto:** il giudizio di Davide, poi A2 (ordine, colpito, caduta, sella).
+- **Giudizio di Davide:** "Cappotto ok, fai A2".
+
+## 2026-12-26 — Domatore, animazioni: ordine, colpito, caduta e sella (passo A2)
+
+- **Ordine:** tira indietro il guantone e lo stende con un passo avanti, poi sta fermo: un gesto solo, lo sguardo non lascia mai il bersaglio. **Colpito:** la spalla cede, un piede si pianta dietro, mento basso, braccia chiuse. **Senza vita:** cede su un ginocchio con il guantone sull'altro, alza lo sguardo un'ultima volta, poi va giù (1,7 secondi, prima 1,1). **Sella:** basso, il guantone fermo alla presa, la testa ferma mentre il bacino segue il galoppo.
+- **Anche in corsa e in sella:** prima, chi si muoveva ignorava l'ordine e il colpo. Ora li fa la sola parte alta, le gambe continuano; il busto si gira verso il bersaglio fino a 80 gradi. Se riparte a metà di un ordine lo finisce correndo.
+- **Difetto trovato, c'era già:** persa la partita il tempo del gioco si ferma, e il domatore restava in piedi congelato: la caduta non si era mai vista (la prova guardava solo il nome del movimento). Ora va col tempo vero, e il riepilogo di fine partita aspetta 2,2 secondi; R e C funzionano subito.
+- **Duello:** la scena della sconfitta dura mezzo secondo in più (2,7), perché la caduta è più lunga; la polvere parte quando tocca terra.
+- **Prova:** vetrina 60 controlli (15 nuovi), ora in quattro parti da lanciare insieme (`--part=0..3`); partita 28. In ginocchio e in sella la coscia esce dalla piega dell'anca: lì, e solo in quei due movimenti, il conto dei buchi non guarda (guardato da vicino: non si vede).
+- **Prove finali:** 85 lanci senza sbagli (duello, partita con le tre classi, sella, riepilogo, vetrina); sagome nel canyon 71 su 71, lanciate col cappotto nuovo e prima dei gesti di A2.
+- **Si vede ancora:** quando cade, il lampo e il numero dell'ultimo colpo restano fermi su di lui, perché il tempo del gioco è fermo.
+- **Aperto:** il giudizio di Davide, poi A3 (duello: guardia da vicino e una vittoria sua; oggi per la vittoria usa l'ordine).

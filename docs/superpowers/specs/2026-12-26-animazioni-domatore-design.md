@@ -28,3 +28,5 @@ Nella corsa il piede a terra non pattina; fermo, i piedi non si muovono mentre i
 **Correzione dopo il quarto giudizio (2026-12-26, "Va bene, ora però la sciarpa clippa con il braccio"):** corsa e cappotto vanno bene; braccia e schiena spingono indietro anche le code della sciarpa.
 
 **Correzione dopo il quinto giudizio (2026-12-26, "la mantella rimane tesa all'altezza delle gambe, è ridicolo" e, sui fianchi, "non scende in maniera naturale"):** sciarpa a posto; il cappotto ora ha un peso, scende dritto dalla cintura e in corsa va indietro seguendo le gambe.
+
+**Passo A2 (2026-12-26, "Cappotto ok, fai A2"):** ordine, colpito, caduta e sella rifatti; ordine e colpo anche in corsa e in sella con la sola parte alta, girandosi fino a 80 gradi. La caduta si vede anche a partita persa. Resta il giudizio di Davide.

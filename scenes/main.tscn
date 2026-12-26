@@ -180,6 +180,7 @@ terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 counts_for_gate = true
+fall_seconds = 2.2
 
 [node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
 terrain = ExtResource("hills")

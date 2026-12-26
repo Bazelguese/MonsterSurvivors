@@ -83,6 +83,17 @@ extends Resource
 ## Oltre questo salto in un fotogramma la stoffa viene dietro senza sbandare.
 @export var cloth_jump: float = 1.0
 
+@export_group("Gesti in movimento")
+## Mentre corre o è in sella un ordine o un colpo lo fa solo la parte alta: in quanti secondi prende e
+## lascia il corpo, quanto forte è il colpo (1 = come da fermo).
+@export var over_in_seconds: float = 0.1
+@export var over_out_seconds: float = 0.3
+@export_range(0.0, 1.0, 0.05) var over_hit: float = 1.0
+## Fin dove il busto si gira verso il bersaglio, a che velocità, e quanto resta piegato avanti (gradi).
+@export var over_turn_degrees: float = 80.0
+@export var over_turn_speed: float = 360.0
+@export var over_lean: float = 0.0
+
 @export_group("In sella")
 ## In sella è più piccolo, così non copre chi lo porta, e il bacino sta sul dorso:
 ## quanto è alto il bacino nella posa in sella (unità, a grandezza piena).

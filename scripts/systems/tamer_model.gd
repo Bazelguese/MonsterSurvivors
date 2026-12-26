@@ -24,6 +24,8 @@ const DOWN: StringName = &"down"
 const STOP: StringName = &"stop"
 const GLANCE: StringName = &"glance"
 const LIGHT_CUTS: int = 8
+## Le ossa che si muovono quando il gesto lo fa solo la parte alta: il braccio destro continua la corsa.
+const UPPER: Array[String] = ["spine", "chest", "neck", "head", "armL", "foreL", "handL"]
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -48,6 +50,17 @@ var _lean_speed: Vector2 = Vector2.ZERO
 var _ran_for: float = 0.0
 var _rested_for: float = 0.0
 var _next_glance: float = INF
+var _skeleton: Skeleton3D
+var _upper: PackedInt32Array = PackedInt32Array()
+## Il gesto della parte alta mentre le gambe corrono o stringono la sella: quale (vuoto = nessuno), a che
+## punto è, quanta forza ha adesso e quanta può averne, verso dove (zero = dove va).
+var _over: StringName = &""
+var _over_at: float = 0.0
+var _over_share: float = 0.0
+var _over_most: float = 1.0
+var _over_way: Vector2 = Vector2.ZERO
+var _over_turn: float = 0.0
+var _over_leaned: float = 0.0
 
 
 func _ready() -> void:
@@ -72,8 +85,13 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_dress()
 	_player.play(IDLE)
 	_player.advance(0.0)
+	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	_upper.clear()
+	for id: String in UPPER:
+		_upper.append(_skeleton.find_bone(id))
+	_over = &""
 	_cloth = TamerCloth.new()
-	_cloth.setup(_model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, config, _mesh)
+	_cloth.setup(_skeleton, config, _mesh)
 	_wait_glance()
 
 
@@ -101,6 +119,7 @@ func _process(delta: float) -> void:
 	_player.advance(step * pace)
 	rotation.y = rotate_toward(rotation.y, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
 	if step > 0.0:
+		_lay_over(step)
 		_bend(step)
 		_cloth.follow(step, _speed)
 	if _flash > 0.0:
@@ -145,10 +164,15 @@ func on_seat_changed(seated: bool, raised: float) -> void:
 	_light_mesh.scale = Vector3.ONE / scale.x
 
 
-## Il braccio verso un punto; chi cammina o è in sella continua quello che fa.
-func give_order() -> void:
+## Il braccio verso way (nel mondo; zero = dove guarda). Chi corre o è in sella lo fa con la sola parte
+## alta, girandosi quanto può; le gambe continuano.
+func give_order(way: Vector2 = Vector2.ZERO) -> void:
 	if can_gesture():
+		if way != Vector2.ZERO:
+			face(way)
 		_play(ORDER, config.blend_seconds)
+	elif current_movement() != DOWN:
+		_start_over(ORDER, 1.0, way)
 
 
 ## Il gesto di quando sta fermo da un po'.
@@ -161,9 +185,14 @@ func glance() -> void:
 func on_hit() -> void:
 	_flash = 1.0
 	_body.set_shader_parameter(&"hit_flash", _flash)
-	if can_gesture() and _hit_rest <= 0.0:
+	if _hit_rest > 0.0 or current_movement() == DOWN:
+		return
+	if can_gesture():
 		_hit_rest = config.hit_rest_seconds
 		_play(HIT, config.hit_blend_seconds)
+	elif _over != ORDER:
+		_hit_rest = config.hit_rest_seconds
+		_start_over(HIT, config.over_hit, Vector2.ZERO)
 
 
 ## Un numero dello shader del corpo o della sua ombra: per chi lo usa con luci sue (il duello).
@@ -186,11 +215,13 @@ func tint(color: Color) -> void:
 
 
 func fall() -> void:
+	_over = &""
 	_play(DOWN, config.blend_seconds)
 
 
 ## Di nuovo in piedi, da qualunque movimento.
 func stand() -> void:
+	_over = &""
 	_player.play(IDLE, config.blend_seconds)
 
 
@@ -200,6 +231,11 @@ func movements() -> PackedStringArray:
 
 func current_movement() -> StringName:
 	return _player.current_animation if _player.is_playing() else _player.assigned_animation
+
+
+## Il gesto che sta facendo la sola parte alta (vuoto = nessuno).
+func upper_movement() -> StringName:
+	return _over
 
 
 func triangles() -> int:
@@ -246,6 +282,12 @@ func _go_on() -> void:
 	var now: StringName = current_movement()
 	if now == wanted:
 		return
+	if now in [ORDER, HIT] and _player.is_playing() and wanted != IDLE:
+		# Riparte a metà di un gesto: lo finisce con la parte alta.
+		var at: float = _player.current_animation_position
+		_start_over(now, 1.0 if now == ORDER else config.over_hit, Vector2.from_angle(PI * 0.5 - _facing) if now == ORDER else Vector2.ZERO)
+		_over_at = at
+		_over_share = _over_most
 	if wanted == IDLE and now == RUN and _ran_for >= config.brake_after_seconds:
 		_player.play(STOP, config.brake_blend_seconds)
 	else:
@@ -257,6 +299,57 @@ func _go_on() -> void:
 
 func _runs() -> bool:
 	return not _seated and _speed > config.still_speed
+
+
+func _start_over(movement: StringName, most: float, way: Vector2) -> void:
+	if _over == &"":
+		_over_share = 0.0
+		_over_turn = _turn_to(way)
+		_over_leaned = 0.0
+	_over = movement
+	_over_at = 0.0
+	_over_most = most
+	_over_way = way
+
+
+# Quanto deve girarsi il busto per guardare da quella parte (radianti, da dove guarda il corpo).
+func _turn_to(way: Vector2) -> float:
+	if way == Vector2.ZERO:
+		return 0.0
+	var most: float = deg_to_rad(config.over_turn_degrees)
+	return clampf(angle_difference(rotation.y, atan2(way.x, way.y)), -most, most)
+
+
+# Il gesto sopra la corsa o la sella: il busto prende il verso che ha nel gesto, qualunque cosa faccia il
+# bacino, e testa e braccio seguono il busto.
+func _lay_over(step: float) -> void:
+	if _over == &"":
+		return
+	var gesture: Animation = _player.get_animation(_over)
+	_over_at += step
+	var left: float = gesture.length - _over_at
+	if left <= 0.0:
+		_over = &""
+		return
+	_over_share = move_toward(_over_share, _over_most, step / config.over_in_seconds)
+	var share: float = smoothstep(0.0, 1.0, _over_share * minf(left / config.over_out_seconds, 1.0) / _over_most) * _over_most
+	# Il bersaglio può passargli dietro: gira col suo passo, mai di scatto.
+	_over_turn = move_toward(_over_turn, _turn_to(_over_way), deg_to_rad(config.over_turn_speed) * step)
+	_over_leaned = move_toward(_over_leaned, config.over_lean, config.over_lean * step / config.over_in_seconds)
+	var hips: int = _skeleton.get_bone_parent(_upper[0])
+	var trunk: Quaternion = _asked(gesture, hips) * _asked(gesture, _upper[0])
+	trunk = Quaternion(Vector3.UP, _over_turn) * Quaternion(Vector3.RIGHT, deg_to_rad(_over_leaned)) * trunk
+	for bone: int in _upper:
+		var goal: Quaternion = _asked(gesture, bone)
+		if bone == _upper[0]:
+			goal = _skeleton.get_bone_pose_rotation(hips).inverse() * trunk
+		_skeleton.set_bone_pose_rotation(bone, _skeleton.get_bone_pose_rotation(bone).slerp(goal, share))
+
+
+# Come il gesto vuole quell'osso, adesso.
+func _asked(gesture: Animation, bone: int) -> Quaternion:
+	var path: NodePath = NodePath("%s:%s" % [_player.get_node(_player.root_node).get_path_to(_skeleton), _skeleton.get_bone_name(bone)])
+	return gesture.rotation_track_interpolate(gesture.find_track(path, Animation.TYPE_ROTATION_3D), _over_at)
 
 
 # Il peso: chi parte si butta avanti, chi frena resta indietro, chi gira si piega in dentro.

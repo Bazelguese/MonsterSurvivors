@@ -200,10 +200,11 @@ class Body(dict):
     """hips = (destra-sinistra, quota, avanti); hips_turn, spine, chest, neck, head = gradi (x, y, z);
     footL/R = (x, z, punta in su, girato in fuori, staccato da terra); armL/R = come Pose.arm;
     cloth = (dietro, davanti, larghe); tails = quanto si alza la sciarpa; reach = quanto la mano destra
-    va a prendere il guantone."""
+    va a prendere il guantone; hold = dove sta la mano sinistra (x, y, z) e quanto ci sta (0-1);
+    knees = da che parte piegano le ginocchia: 0 davanti, 90 verso terra (chi è steso)."""
 
     def __init__(self, **parts):
-        super().__init__({k: np.array(v, float) for k, v in parts.items()})
+        super().__init__({k: np.array(v, float) for k, v in {"hold": (.1, 1.2, .5, 0), "knees": (0,), "tails": (0,), "reach": (0,), **parts}.items()})
 
     def but(self, **parts):
         return Body(**{**self, **parts})
@@ -234,10 +235,16 @@ def solve(b):
     for side in "LR":
         s = 1 if side == "L" else -1
         spot, r = ankle(side, b["foot" + side])
-        knee = rot(0, b["foot" + side][3] * s * .8 + b["hips_turn"][1] * .3, 0) @ np.array((s * .12, 0, 1))
+        knee = rot(0, b["foot" + side][3] * s * .8 + b["hips_turn"][1] * .3, 0) @ rot(b["knees"][0]) @ np.array((s * .12, 0, 1))
         shin = limb(p, "thigh" + side, "shin" + side, "foot" + side, spot, knee, (0, 0, 1))
         p["foot" + side] = (shin.T @ r, np.zeros(3))
         p.arm(side, *b["arm" + side])
+    if b["hold"][3] > 0:
+        free = {n: p[n] for n in ("armL", "foreL", "handL")}
+        limb(p, "armL", "foreL", "handL", b["hold"][:3], (.7, -.6, -.3), (0, 0, -1))
+        for n in ("armL", "foreL"):
+            p[n] = (slerp(free[n][0], p[n][0], float(np.clip(b["hold"][3], 0, 1))), np.zeros(3))
+        p["handL"] = free["handL"]
     grip = float(b["reach"][0])
     if grip > 0:
         free = {n: p[n] for n in ("armR", "foreR", "handR")}
@@ -285,6 +292,14 @@ def spline(t, keys, period=None):
     h = ts[k + 1] - ts[k]
     u = (t - ts[k]) / h
     return (vs[k] * (1 + 2 * u) * (1 - u) ** 2 + slope(k) * h * u * (1 - u) ** 2 + vs[k + 1] * u * u * (3 - 2 * u) + slope(k + 1) * h * u * u * (u - 1))
+
+
+def through(s, keys):
+    """Da una posa all'altra senza fermarsi: keys = [(secondo, Body)]."""
+    names = list(keys[0][1])
+    sizes = [len(keys[0][1][n]) for n in names]
+    flat = spline(s, [(when, np.concatenate([b[n] for n in names])) for when, b in keys])
+    return Body(**dict(zip(names, np.split(flat, np.cumsum(sizes)[:-1]))))
 
 
 def curve(t, keys):
@@ -417,73 +432,86 @@ def stop(t):
     return solve(b)
 
 
-# --- Gesti e cadute (da rifare al passo A2: per ora partono e finiscono in guardia) --------------
+# --- Ordine -----------------------------------------------------------------------------------
+ORDER_SECONDS = 1.15
+
+
 def order(t):
-    """Si raccoglie e punta il guantone: 'là!'."""
-    wind = curve(t, [(0, 0), (.22, 1), (.36, 0), (1, 0)])
-    hit = curve(t, [(0, 0), (.22, 0), (.36, 1.08), (.46, 1), (.80, 1), (1, 0)])
-    calm = 1 - min(1.0, max(wind, hit))
-    shake = np.sin(t * 34) * hit * max(0, .60 - t) * 5
-    rest, calm = calm, 0.0      # quanto è ancora in guardia: lo mette mix, in fondo
-    p = Pose()
-    p.turn("hips", 3 * hit, -14 * calm - 34 * wind + 24 * hit * -1, -2 * calm)
-    p.turn("spine", 2 + 5 * hit - 5 * wind, 5 * calm - 12 * wind - 6 * hit).turn("chest", -3 + 3 * hit - 5 * wind, 7 * calm - 16 * wind - 10 * hit)
-    p.turn("neck", 0, 14 * wind + 14 * hit).turn("head", -2 - 2 * hit, 4 * calm + 34 * wind + 26 * hit)
-    p.leg("L", 11 * calm + 4 * wind + 36 * hit, 9 * calm + 20 * wind + 38 * hit, 3 * calm - 2 * hit, 7 + 3 * hit)
-    p.leg("R", -7 * calm - 10 * wind - 31 * hit, 7 * calm + 26 * wind + 8 * hit, 1 + -14 * wind * .3 + 20 * hit, 6 + 3 * hit)
-    p.arm("L", 6 * calm - 20 * wind + 86 * hit + shake, 8 * calm + 2 * wind - 20 * hit, 34 * calm + 104 * wind + 3 * hit, 6 * calm + 10 * wind + 14 * hit, 8 * calm - 10 * hit)
-    p.arm("R", -4 * calm + 20 * wind - 34 * hit, 13 * calm + 6 * wind - 4 * hit, 22 * calm + 40 * wind + 50 * hit, 0, 10)
-    blow = curve(t, [(0, 0), (.24, -.25), (.42, 1), (.62, .55), (.80, .35), (1, 0)])
-    ripple = np.sin(t * 20) * blow
-    p.cloth(3 + 34 * blow + 5 * ripple, -2 + 10 * blow, 2 + 7 * blow, .5, 4 * ripple)
-    return mix(p.tails(9 + 48 * blow, 0), idle(0), rest)
+    """Tira indietro il guantone e lo stende davanti a sé: "là". Un gesto solo, poi sta fermo: comanda, non
+    si agita. Gli occhi non lasciano mai il bersaglio (i giri di bacino, busto e testa fanno zero)."""
+    s = t * ORDER_SECONDS
+    guard = idle_body(0)
+    draw = guard.but(hips=(-.015, .858, -.035), hips_turn=(-1, -2, 0), spine=(1, 7, 0), chest=(-3, 13, 0), neck=(5, -9, 0), head=(6, -9, 0),
+                     footL=(.150, .120, 0, 10, 0), armL=(-16, 10, 98, 24, 6), armR=(4, 6, 30, 12, 12))
+    # Il braccio segue le spalle: il guantone va avanti perché avanti va la spalla.
+    aim = guard.but(hips=(.010, .826, .070), hips_turn=(4, -32, 1), spine=(5, -7, 0), chest=(0, -13, -1), neck=(1, 21, 0), head=(4, 31, 0),
+                    footL=(.150, .285, 0, 6, 0), footR=(-.150, -.150, -14, 34, 0), armL=(84, -14, 4, 10, 0), armR=(-20, 8, 34, 8, 12),
+                    hold=(.13, 1.16, 3.0, 1))
+    still = aim.plus(hips=(0, .006, -.010), chest=(-1, 1, 0))
+    b = through(s, [(0, guard), (.19, draw), (.31, aim), (.42, still), (.80, still.plus(hips=(0, -.004, .004))), (ORDER_SECONDS, guard)])
+    b["hold"] = np.array((*aim["hold"][:3], curve(s, [(0, 0), (.20, 0), (.30, 1), (.82, 1), (1.08, 0)])))
+    b["footL"][4] = .045 * np.sin(np.pi * np.clip((s - .17) / .13, 0, 1)) + .030 * np.sin(np.pi * np.clip((s - .86) / .22, 0, 1))
+    return solve(b)
+
+
+# --- Colpito ----------------------------------------------------------------------------------
+HIT_SECONDS = .60
 
 
 def hit(t):
-    """Colpito: si piega all'indietro e torna."""
-    k = curve(t, [(0, 0), (.28, 1), (.44, .84), (1, 0)])
-    c = 0.0
-    p = Pose()
-    p.turn("hips", -11 * k, -14 * c + 16 * k, -2 * c)
-    p.turn("spine", 2 * c - 13 * k, 5 * c + 8 * k).turn("chest", -3 * c - 12 * k, 7 * c + 14 * k, 6 * k).turn("neck", 14 * k).turn("head", 16 * k - 2, 4 * c - 18 * k, -8 * k)
-    p.leg("L", 11 * c + 34 * k, 9 * c + 12 * k, 3 + 8 * k, 7).leg("R", -7 * c - 4 * k, 7 * c + 40 * k, 1 + 6 * k, 6 + 3 * k)
-    p.arm("L", 6 * c + 42 * k, 8 * c - 14 * k, 34 * c + 54 * k, 6 + 20 * k, 8).arm("R", -4 * c - 20 * k, 13 * c - 46 * k, 22 * c + 38 * k, 0, 10)
-    p.cloth(3 * c - 6 * k, -2 * c - 24 * k, 2 + 9 * k, .7)
-    return mix(p.tails(-14 * k), idle(0), 1 - k)
+    """Incassa: la spalla del guantone va indietro col colpo, un piede si pianta dietro, il mento resta
+    basso. Lo sguardo torna davanti prima del corpo. Mai le braccia al cielo: non è spaventato."""
+    s = t * HIT_SECONDS
+    guard = idle_body(0)
+    take = guard.but(hips=(-.030, .824, -.085), hips_turn=(-5, 6, 3), spine=(-5, 9, 2), chest=(-9, 17, 5), neck=(7, -9, -3), head=(12, -8, -11),
+                     footR=(-.165, -.265, -8, 36, 0), armL=(20, 2, 74, 34, 14), armR=(-22, 0, 44, 10, 14))
+    set_ = guard.but(hips=(-.015, .820, -.070), hips_turn=(3, -6, 0), spine=(7, 5, 0), chest=(4, 7, 0), neck=(2, -3, 0), head=(0, -3, 0),
+                     footR=(-.165, -.265, -4, 36, 0), armL=(22, 6, 62, 26, 12), armR=(-12, 6, 40, 10, 14))
+    b = through(s, [(0, guard), (.07, take), (.13, take.plus(hips=(0, -.006, -.010))), (.29, set_), (.36, set_), (HIT_SECONDS, guard)])
+    b["footR"][4] = .030 * np.sin(np.pi * np.clip(s / .07, 0, 1)) + .030 * np.sin(np.pi * np.clip((s - .40) / .17, 0, 1))
+    return solve(b)
+
+
+# --- Caduta -----------------------------------------------------------------------------------
+DOWN_SECONDS = 1.7
 
 
 def down(t):
-    """A terra: cede sulle ginocchia, poi cade in avanti su un braccio."""
-    knees = curve(t, [(0, 0), (.42, 1), (1, 1)])
-    fall = curve(t, [(0, 0), (.40, .12), (.78, 1.03), (.88, 1), (1, 1)])
-    c = 0.0
-    p = Pose()
-    p.turn("hips", 6 * knees * (1 - fall) + 84 * fall, -14 * c + 12 * fall, -2 * c + 8 * fall)
-    p.turn("spine", 10 * knees - 6 * fall, 5 * c).turn("chest", 10 * knees - 10 * fall, 7 * c + 6 * fall).turn("neck", 14 * knees - 26 * fall).turn("head", 10 * knees - 18 * fall, 4 * c + 52 * fall)
-    p.leg("L", 11 * c + 10 * knees * (1 - fall) + 7 * fall, 9 * c + 104 * knees * (1 - fall) + 16 * fall, -40 * knees, 7 + 9 * fall)
-    p.leg("R", -7 * c - 6 * knees * (1 - fall) - 2 * fall, 7 * c + 92 * knees * (1 - fall) + 12 * fall, -44 * knees, 6)
-    p.arm("L", 6 * c + 16 * knees + 122 * fall, 8 * c - 20 * fall, 34 * c + 30 * knees * (1 - fall) + 46 * fall, 6, 8)
-    p.arm("R", -4 * c - 27 * fall, 13 * c - 42 * fall, 22 * c + 20 * knees * (1 - fall) + 24 * fall, 0, 10)
-    up = np.sin(np.clip((t - .30) / .55, 0, 1) * np.pi)
-    # Il cappotto si gonfia cadendo, poi si affloscia: dietro si posa sulle gambe, davanti si
-    # allarga sul terreno.
-    lie = curve(t, [(0, 0), (.62, 0), (.96, 1.06), (1, 1)])
-    p.cloth(3 * c + 34 * up * (1 - lie) - 17 * lie, (-2 + 12 * knees * (1 - fall)) * (1 - lie) + 17 * lie, 2 + 9 * fall - 8 * lie, .5)
-    return mix(p.tails(66 * up - 58 * fall), idle(0), 1 - min(max(knees, fall), 1))
+    """Non crolla: cede su un ginocchio, il guantone sull'altro per tenersi su, alza lo sguardo
+    un'ultima volta, poi le forze finiscono e va giù in avanti."""
+    s = t * DOWN_SECONDS
+    guard = idle_body(0)
+    shock = guard.but(hips=(-.02, .800, -.05), hips_turn=(4, -8, 2), spine=(8, 6, 1), chest=(8, 10, 2), neck=(8, -4, 0), head=(14, -4, -4),
+                      armL=(26, 6, 66, 26, 10), armR=(4, 4, 34, 10, 12), footR=(-.150, -.200, -20, 24, 0))
+    knee = guard.but(hips=(-.010, .480, -.060), hips_turn=(12, -8, 1), spine=(14, 4, 0), chest=(14, 6, 0), neck=(8, 0, 0), head=(16, -2, 0), knees=(5,),
+                     footL=(.150, .270, 0, 8, 0), footR=(-.130, -.390, -64, 8, 0), armL=(40, 6, 60, 10, 0), armR=(6, 2, 22, 8, 8), hold=(.165, .565, .330, 1), cloth=(6, 6, 6))
+    look = knee.but(hips=(-.010, .492, -.055), spine=(9, 3, 0), chest=(6, 4, 0), neck=(-6, 0, 0), head=(-12, 0, 0))
+    spent = knee.but(hips=(0, .455, -.010), hips_turn=(26, -6, 3), spine=(18, 2, 2), chest=(16, 0, 2), neck=(12, 4, 0), head=(20, 6, 0), knees=(5,),
+                     hold=(.18, .50, .36, .4))
+    fall = knee.but(hips=(.010, .270, .060), hips_turn=(62, 2, 5), spine=(10, 2, 2), chest=(6, 0, 2), neck=(4, 14, 0), head=(4, 24, 0), knees=(50,),
+                    footL=(.170, -.560, -84, 12, 0), footR=(-.130, -.740, -96, 8, 0), armL=(96, -6, 40, 10, 0), armR=(-8, 0, 22, 8, 8), hold=(.2, .4, .6, 0))
+    flat = fall.but(hips=(.020, .172, .100), hips_turn=(90, 4, 3), spine=(-2, 3, 1), chest=(-2, 3, 1), neck=(-4, 28, 0), head=(-2, 44, 0), knees=(90,),
+                    footL=(.260, -1.000, -150, 24, 0), footR=(-.120, -1.050, -158, 14, 0), armL=(142, -26, 14, 8, 0), armR=(-10, -10, 6, 0, 4), hold=(.2, .4, .6, 0))
+    b = through(s, [(0, guard), (.11, shock), (.40, knee), (.50, knee), (.72, look), (.88, look), (1.03, spent), (1.24, fall), (1.40, flat),
+                    (1.48, flat.plus(hips=(0, .010, 0), chest=(-2, 0, 0))), (1.58, flat), (DOWN_SECONDS, flat)])
+    b["footL"][4] += .04 * np.sin(np.pi * np.clip((s - .12) / .22, 0, 1))
+    return solve(b)
+
+
+# --- In sella ---------------------------------------------------------------------------------
+RIDE_SECONDS = .62
 
 
 def ride(t):
-    """In sella: seduto, piegato in avanti, una mano alla presa e il cappotto al vento."""
+    """In sella: basso e saldo, il guantone fermo alla presa. Il bacino segue il galoppo, le gambe lo
+    assorbono, la testa resta ferma sull'orizzonte."""
     a = t * 2 * np.pi
-    bounce = np.sin(a)
-    late = np.sin(a - 1.0)
-    p = Pose()
-    p.move("hips", 0, .018 * bounce).turn("hips", 6 + 3 * late)
-    p.turn("spine", 12 + 2 * late).turn("chest", 8 - 2 * bounce, -8).turn("neck", -10).turn("head", -10 + 2 * late, 6)
-    p.leg("L", 74, 78, 8, 24).leg("R", 74, 78, 8, 24)
-    p.arm("L", 44 + 3 * late, 14, 42, 8, 0).arm("R", -14 + 6 * late, -2, 58, 0, 10)
-    p.cloth(36 + 7 * np.sin(2 * a), 62, 16 + 3 * late, .35, 3 * bounce)
-    return p.tails(36)
+    rise, late, push = np.sin(a), np.sin(a - .9), np.cos(a)
+    return solve(Body(hips=(0, .850 + .042 * rise, -.02 + .018 * push), hips_turn=(12 + 4 * push, -6, 0), spine=(13 - 3 * push + 2 * late, 2, 0),
+                      chest=(9 - 3 * late, 2, 0), neck=(-9 + 1.5 * late, 1, 0), head=(-13 + 1.5 * push, 1, 0), knees=(-8,),
+                      footL=(.255, .275, -6 - 5 * rise, 14, .300 + .006 * rise), footR=(-.255, .275, -6 - 5 * rise, 14, .300 + .006 * rise),
+                      armL=(44, 14, 42, 8, 0), armR=(-24 + 5 * late, 4, 56 - 5 * rise, 10, 14), hold=(.075, .930 + .010 * rise, .440, 1),
+                      cloth=(30, 50, 14)))
 
 
 LATE = np.sin(.9)
@@ -497,7 +525,7 @@ def portrait_pose():
     return p.cloth(3 - 1.6 * LATE, -2 + LATE, 2).tails(9, 5, 0, 5)
 
 
-# nome: (funzione, secondi, si ripete, va appoggiato a terra: quelli per calcolo ci sono già)
+# nome: (funzione, secondi, si ripete, va appoggiato a terra)
 CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SECONDS, False, False), "run": (run, RUN_SECONDS, True, False),
-         "stop": (stop, STOP_SECONDS, False, False), "order": (order, 1.15, False, True), "hit": (hit, 0.5, False, True),
-         "down": (down, 1.1, False, True), "ride": (ride, 0.62, True, False)}
+         "stop": (stop, STOP_SECONDS, False, False), "order": (order, ORDER_SECONDS, False, False), "hit": (hit, HIT_SECONDS, False, False),
+         "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False)}

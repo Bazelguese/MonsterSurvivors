@@ -29,6 +29,8 @@ const OLD_GATE_SECTIONS: PackedStringArray = ["monotipo", "mista"]
 ## Se le vittorie di questa scena contano per il gate della fase 2. Acceso
 ## solo nel gioco vero: nelle scene di prova la run è più corta o non c'è.
 @export var counts_for_gate: bool = false
+## Quando cade il domatore il riepilogo aspetta questi secondi veri, se no coprirebbe la caduta.
+@export var fall_seconds: float = 0.0
 
 @onready var _panel: PanelContainer = %SummaryPanel
 @onready var _text: Label = %SummaryText
@@ -438,7 +440,10 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 	var report: String = _build_report(survived, elapsed)
 	_text.text = report + ("\n\nR: nuova run con la stessa squadra\nC: cambia squadra" if not _squad_names.is_empty() else "\n\nR: nuova run")
 	_text.add_theme_color_override(&"font_color", Color(0.6, 1.0, 0.6) if survived else Color(1.0, 0.65, 0.5))
-	_panel.visible = true
+	if survived or _squad_down or fall_seconds <= 0.0:
+		_panel.visible = true
+	else:
+		get_tree().create_timer(fall_seconds).timeout.connect(_panel.show)
 	print(report)
 	_save(report)
 
