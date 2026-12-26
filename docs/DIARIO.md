@@ -5086,3 +5086,18 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: telecamera libera 96 controlli, zone rotonde 15, radar 23, brughiera in 20 gruppi, raffica, canyon (vista) 34 e forno 25. Foto a 20 gradi guardate una per una: campo, bordo, notte, temporale, luna rossa, nebbia, gigante, arena; a 70: campo, bordo, nebbia, gigante, arena.
 - Da sapere: a 70 gradi del giro dei mostri di Perimetro si vede il 61% (a 50 il 77%). A 20 gradi, nell'arena, i nemici possono comparire in fondo, sotto l'orizzonte. Davanti alla tana una roccia può coprire il domatore se ci sta addosso: succede anche a 35 e 45, era così già prima.
 - Aperto: il giudizio di Davide, gli fps sul suo PC guardando a 20 gradi (si disegna più campo), e se allargarla anche nel canyon.
+
+## 2026-12-26 — Prova: gli alberi dei tipi in 3D
+
+- Davide: "Potresti anche fare il modello 3d simili di alcuni alberi?" Solo modelli, come i frutti.
+- Fatto: 8 alberi, uno per tipo, ognuno l'albero di uno dei suoi frutti: banano, melo, fico, ciliegio, carambolo, cacao, palma da cocco, pesco. Alberi veri, chioma del colore del tipo, frutti appesi più accesi, disegno del tipo sul tronco, un ramo a ricciolo. Li fa `tools/tree_model.py`; vetrina `scenes/tests/test_trees.tscn`.
+- Scelte di Claude: quali alberi; uno solo per tipo; i frutti sono attaccati al modello (per coglierli andrebbero staccati); il carambolo piange più di quello vero.
+- Verificato: 56 controlli del forno e 10 della vetrina nel motore, nessun errore di shader; cimeli e frutti risfornati identici a prima (toccato `model_core.py`, che usano anche loro).
+- Aperto: il giudizio di Davide. Da provare quando entreranno nel gioco: le chiome coprono chi ci passa dietro.
+- Davide, 2026-12-26: "Sì ma vorrei anche un albero generico o anzi, più alberi generici, ognuno che magari può produrre alcuni tipi di frutto e altri no, che sembrano generici e che sono aperti alla casualità".
+- Fatto: 6 alberi generici (tondo, a ombrello, piangente, contorto, alto, arbusto), colori naturali, nessun segno del tipo. I frutti sono a parte: ogni albero ha 9-10 posti e l'elenco dei tipi che può dare (`data/trees/`). Nella vetrina `scenes/tests/test_generic_trees.tscn` il caso sceglie giro, misura, frutto, quanti e dove; R rimescola, G passa da un frutto solo per albero a misti.
+- Scelte di Claude: quali tipi dà ogni albero (quattro a testa, ogni tipo su tre alberi); da 2-5 a 4-7 frutti insieme; un frutto solo per albero (poi cambiato da Davide).
+- Visto per strada: coi frutti sotto la chioma dalla telecamera del gioco non se ne vedeva quasi nessuno. Ora stanno sui fianchi, e il forno controlla che ogni posto si veda.
+- Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
+- Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
+- Aperto: se la tabella dei tipi va bene.
