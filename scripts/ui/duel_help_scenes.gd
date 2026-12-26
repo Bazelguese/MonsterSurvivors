@@ -107,7 +107,8 @@ func _go() -> void:
 		# Chi resta al suo posto si fa da parte se copre qualcuno.
 		stage.show_blow(_aimed, _helper if _data.takes() or _runs() else DuelStage.EVERYONE, config.help_move)
 	if _data.takes():
-		_step_in(_helper, _aimed)
+		# Se il colpo prende tutti non c'è davanti a chi mettersi: si pianta dov'è, un passo avanti.
+		_step_in(_helper, _helper if stage.takes_everyone() else _aimed)
 	elif not _runs():
 		figure.cast(config.line() * config.cast_step, 0.0, config.help_move)
 
@@ -177,7 +178,15 @@ func attack_starts(seconds: float, wait: float = 0.0) -> void:
 			stage.sparks().flash(Glow.BEAM, target.home, _color, target.side * 2.0, seconds + config.help_after)
 			stage.sparks().flash(Glow.RING, target.middle(), _color, target.side * 1.5, 0.4)
 			_wear(_taker)
+			_wear_others(0.0)
 
+
+# Un attacco che prende tutti: quello che protegge il bersaglio si vede su ognuno.
+func _wear_others(wait: float) -> void:
+	if stage.takes_everyone():
+		for who: int in stage.standing():
+			if who != _taker and stage.can_move(who):
+				stage.later(wait, stage.wear.bind(who, stage.numbers().shield_sheet, _color))
 
 
 ## Il colpo del boss arriva intero addosso a qualcuno: nessuno lo devia, lo incrocia o
@@ -209,6 +218,10 @@ func stops_blow() -> bool:
 ## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce.
 func hit_flies(bolt: int, seconds: float) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:
+		return
+	if stage.takes_everyone() and _data.style != Style.ASSISTS:
+		stage.wear(_taker, stage.numbers().shield_sheet, _color)
+		_wear_others(0.0)
 		return
 	# L'attacco speciale resta sul domatore anche se qualcuno gli sta davanti: lì il
 	# colpo solo si indebolisce, come con un muro.

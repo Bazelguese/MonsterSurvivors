@@ -53,6 +53,8 @@ enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, S
 enum _Hit { PENDING, SPENT, DONE }
 
 ## La nota di una mossa che riposa (l'interfaccia la riconosce).
+## Nel mirino ci sono tutti: il prossimo attacco è una spazzata, o pugni a caso.
+const THREAT_ALL: int = 100
 const REST_NOTE: String = "riposa: torna al prossimo giro"
 const BASE_ATTACK_NAME: String = "Attacco base"
 ## A chi serve una voce (choice_aims_offered), se non è un bersaglio solo.
@@ -272,6 +274,11 @@ signal downed_bonus_changed(bonus: float)
 ## Deciso: interviene fighter con la mossa choice (-1 e 0 = si incassa), per il
 ## bersaglio target (0 = domatore, i+1 = mostro i). style: DuelIntervention.Style.
 signal intervention_confirmed(fighter: int, choice: int, style: int, element: TypeData, target: int)
+## Subito dopo boss_target_changed: chi prenderà i colpi (DuelBlows.Spread) e, se sono a caso, chi prende
+## ognuno. Arriva di nuovo se qualcuno si mette in mezzo.
+signal blows_told(spread: int, targets: PackedInt32Array)
+## Il colpo che sta per arrivare è su target (solo se ognuno ha il suo).
+signal hit_turned(target: int)
 ## I colpi vanno su un altro: chi si è messo in mezzo (0 = domatore, i+1).
 signal hits_moved(target: int)
 ## Un colpo parte e arriva fra seconds secondi: niente da premere.
@@ -285,7 +292,7 @@ signal soak_changed(target: int, amount: int)
 ## intervento, o la sua parte del colpo).
 signal fighter_paid(fighter: int, damage: int)
 ## Chi riceverà il primo attacco del prossimo turno del boss (0 = domatore, i+1
-## = mostro i, -1 = nessuno: il boss non attaccherà).
+## = mostro i, -1 = nessuno: il boss non attaccherà, THREAT_ALL = tutti rischiano).
 signal threat_changed(target: int)
 ## L'attacco speciale arriva in questo giro (true), o non più: è passato, o il
 ## boss l'ha perso andando a terra.
@@ -332,6 +339,8 @@ var _stagger_max: int = 0
 var _notches: int = 0
 # La sua regola (senza, non cambia niente).
 var _rule: DuelBossRule
+## Chi prende ogni colpo del boss.
+var _blows: DuelBlows
 var _down: bool = false
 ## Se è a terra: vero = caduto nel suo turno, si rialza quando tocca di nuovo
 ## a lui; falso = caduto nel turno del giocatore, salta il suo turno e si
@@ -501,6 +510,7 @@ func start(setup: DuelSetup) -> void:
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
+	_blows = DuelBlows.new(self)
 	_charge = maxf(_charge, _relics.least_charge(_charge_max()))
 	_ordering = false
 	_pending_order = null
@@ -1674,12 +1684,15 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	else:
 		_attack_cursor += 1
 	_target = _choose_target()
+	_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked(), delays.size())
 	_spared = false
 	_ring_missed = false
 	_ring_open = false
 	_landed = false
 	boss_target_changed.emit(_target)
 	_rule.attack_begins(_special_now)
+	if _blows.spread != DuelBlows.Spread.ONE:
+		blows_told.emit(_blows.spread, _blows.drawn)
 	# Confuso (V10): metà dei colpi di questo attacco, arrotondata per eccesso
 	# (il primo, il terzo...), colpisce lui: anche un attacco da un colpo solo.
 	var confused: bool = not _special_now and _states.act(TypeData.ElementState.CONFUSED)
@@ -2112,6 +2125,11 @@ func _commit_help(plan: DuelInterventions.Plan) -> void:
 	if who != _target + 1:
 		_target = who - 1
 		hits_moved.emit(who)
+		if _blows.spread == DuelBlows.Spread.SCATTERED:
+			var moved: PackedInt32Array = PackedInt32Array()
+			for hit: int in _impacts.size():
+				moved.append(_blows.victims(hit, who)[-1])
+			blows_told.emit(_blows.spread, moved)
 	_wait_scene(_start_hits)
 
 
@@ -2134,9 +2152,9 @@ func _advance_hits() -> void:
 			_ring_shown[hit] = 1
 			var color: Color = _attack.type.color if _attack.type != null else Color.WHITE
 			hit_launched.emit(hit, maxf(left, 0.0), color)
-			if _rule.sweeping and not _help.is_lost(hit):
+			if (_rule.sweeping or _blows.shields_all()) and not _help.is_lost(hit):
 				var others: PackedInt32Array = PackedInt32Array()
-				for other: int in _rule.swept(_target + 1):
+				for other: int in _rule.swept(_target + 1) if not _blows.shields_all() else _swept_too(hit):
 					others.append(other - 1)
 				sweep_launched.emit(others, maxf(left, 0.0))
 			if _special_now:
@@ -2180,6 +2198,7 @@ func has_shield(target: int) -> bool:
 ## = mostro i), prima di scudi e barriere. share: la parte che passa dopo gli
 ## interventi.
 func hit_size(target: int, share: float) -> int:
+	share *= _blows.share()
 	var damage: float = _boss_dealt_multiplier() * (1.0 + config.rushed_damage_bonus if _ring_rush < 1.0 else 1.0)
 	if target == 0:
 		damage *= _moves.tamer_taken_multiplier() * _moves.guard_share(-1)
@@ -2198,12 +2217,15 @@ func hit_size(target: int, share: float) -> int:
 # Un colpo arriva (o non arriva), poi il boss paga quello che gli costa tirarlo.
 func _take_with_help(hit: int) -> void:
 	_hits[hit] = _Hit.DONE
+	if _blows.spread == DuelBlows.Spread.SCATTERED:
+		_target = _blows.victims(hit, _help.hit_by(_help.plan))[-1] - 1
+		hit_turned.emit(_target + 1)
 	if _help.is_lost(hit) or (_spared and _target < 0):
 		hit_resolved.emit(hit, Defense.LOST, 0)
 		if not _help.is_lost(hit):
 			_after_hit()
 		return
-	if not _sweep():
+	if not (_sweep_all(hit) if _blows.shields_all() else _sweep()):
 		return
 	var target: int = _target + 1
 	if _target >= 0 and is_fighter_down(_target):
@@ -2215,7 +2237,7 @@ func _take_with_help(hit: int) -> void:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
 		_after_hit()
 		return
-	var full: int = hit_size(target, _help.share_of(_help.plan))
+	var full: int = hit_size(target, _help.share_of(_help.plan, target))
 	_land_hit(hit, full)
 
 
@@ -2230,6 +2252,36 @@ func _sweep() -> bool:
 		var damage: int = _help.absorb(other, _rule.swept_damage(other))
 		fighter_swept.emit(other - 1, damage)
 		_drain(other - 1, damage, false)
+		if is_over():
+			return false
+	return true
+
+
+# Chi prende una spazzata oltre al domatore.
+func _swept_too(hit: int) -> PackedInt32Array:
+	var others: PackedInt32Array = _blows.victims(hit, 0)
+	others.remove_at(others.size() - 1)
+	return others
+
+
+# La spazzata: ogni mostro in piedi la prende come il domatore, che è l'ultimo. L'intervento li protegge
+# tutti. Falso = il duello è finito qui.
+func _sweep_all(hit: int) -> bool:
+	for other: int in _swept_too(hit):
+		if has_shield(other):
+			_break_shield(other)
+			fighter_swept.emit(other - 1, 0)
+			continue
+		var full: int = hit_size(other, _help.share_of(_help.plan, other))
+		var damage: int = _moves.absorb(_help.absorb(other, full))
+		if is_over():
+			return false
+		_landed = true
+		fighter_swept.emit(other - 1, damage)
+		_drain(other - 1, damage, _help.plan.holds)
+		if is_over():
+			return false
+		_help.hit_taken(other, full)
 		if is_over():
 			return false
 	return true
@@ -2382,7 +2434,7 @@ func _end_last_stand(on_time: bool) -> void:
 func _hurt_target(hit: int, i: int, damage: int) -> void:
 	_landed = true
 	hit_resolved.emit(hit, Defense.TAKEN, damage)
-	_drain(i, damage, _help.plan.holds and i + 1 == _help.aimed)
+	_drain(i, damage, _help.plan.holds and (i + 1 == _help.aimed or _blows.shields_all()))
 
 
 ## Un mostro perde vita fuori dal colpo mirato.
@@ -2488,6 +2540,9 @@ func _emit_threat() -> void:
 	var target: int = -1
 	if boss_will_attack():
 		target = 0 if _special_warned else _next_target(true) + 1
+		var next: BossAttackData = boss.attack_list()[_attack_cursor % boss.attack_list().size()]
+		if not _special_warned and DuelBlows.spread_of(boss, next) != DuelBlows.Spread.ONE:
+			target = THREAT_ALL
 	if target != _threat:
 		_threat = target
 		threat_changed.emit(target)

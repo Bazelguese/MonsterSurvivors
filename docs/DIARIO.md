@@ -5152,3 +5152,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
 - Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
 - Aperto: se la tabella dei tipi va bene.
+
+## 2026-12-26 — Boss in 3D, B4, terza versione: presa coerente, spazzata su tutti, quattro pugni
+
+- Chiesto da Davide guardando il video: la presa "più coerente" (non venivano presi bene e la mano li attraversava), la spazzata che minaccia tutti, mostri e domatore, e una raffica nuova di quattro pugni a terra su bersagli a caso.
+- Decisioni di Davide: contro la spazzata chi interviene **protegge tutti**; i bersagli dei pugni **si vedono prima**; contro i pugni chi interviene ferma **solo quelli su uno**.
+- Fatto, la presa: la mano sta di piatto dietro a chi prende e le dita gli girano attorno ai fianchi; si adatta a quanto è largo ognuno, e da quando lo afferra allo schianto mano e preda si muovono insieme. In alto non gli copre più il volto.
+- Fatto, la spazzata: ogni attacco di spazzata (Risacca, Manrovescio, Artigliata, Finta, Frustata) colpisce domatore e mostri insieme; la mano passa davanti a tutta la fila e ognuno la sente quando gli arriva.
+- Fatto, i Pugni a terra: quattro pugni con ritmo irregolare, una mano dopo l'altra, bersaglio sorteggiato per ognuno; chi non è colpito sobbalza e la camera trema.
+- Nella schermata: tutti i musi col danno di ognuno, un cerchio rosso a testa, "4 colpi: Mascardo 2, Elmuga 1, Domatore 1", e accanto a "Chi lo ferma?" per chi vale l'aiuto. Se ne prende tanti, le voci del menu dicono il totale.
+- Scelte di Claude: contro i pugni si aiuta chi ne prende di più (a pari, il primo); un'esca se ne tira addosso i primi due; scudi e cure dati a tutti valgono metà a testa; chi "tiene in piedi" tiene in piedi ogni mostro; nel mirino, prima di questi attacchi, ci sono tutti; le regole nuove valgono solo per il corpo in 3D, quindi la partita vera non cambia finché non arriva B5.
+- Equilibrio (60 duelli, vinti intervenendo bene / a caso / mai): 2 mostri 97 / 92 / 40%, 3 mostri 97 / 82 / 32%, 4 mostri 100 / 83 / 25%; prima era 98 / 92 / 42, 100 / 82 / 35, 98 / 88 / 27.
+- Aperto: il giudizio di Davide; poi B5, la tana.

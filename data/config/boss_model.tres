@@ -35,6 +35,8 @@ strike_at = Dictionary[StringName, float]({
 &"fall": 0.8,
 &"grabL": 4.0,
 &"grabR": 4.0,
+&"poundL": 0.6333,
+&"poundR": 0.6333,
 &"slamB": 0.9667,
 &"slamL": 0.9667,
 &"slamR": 0.9667,
@@ -50,6 +52,8 @@ strike_hand = Dictionary[StringName, String]({
 &"point": "SR",
 &"grabL": "FL",
 &"grabR": "FR",
+&"poundL": "FL",
+&"poundR": "FR",
 &"slamB": "FB",
 &"slamL": "FL",
 &"slamR": "FR",
@@ -64,7 +68,10 @@ grip_at = Dictionary[StringName, float]({
 &"grabR": 0.8
 })
 strike_grow = 1.7
-grip_grow = 1.35
+grip_grow = Vector2(1.3, 2.1)
+grip_squeeze = 0.7
+grip_open = 0.3
+grip_stretch = 1.4
 strike_tail = 0.25
 load_rate_most = 2.2
 bounce = Vector2(0.45, 0.6)

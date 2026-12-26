@@ -36,3 +36,21 @@ Progetto: `docs/superpowers/specs/2026-12-26-boss-3d-design.md`. B3 approvato da
 | Gli attacchi del corpo oltre a quelli della creatura | `BossBodyData.attacks`, `BossData.attack_list()` |
 
 Prove in più: `test_duel_boss_attacks -- --only=hand` e `--only=grab`.
+
+## Terza versione (chiesta da Davide il 2026-12-26)
+
+Parole sue: "la presa è bella ma vorrei che fosse più coerente, se la vedi non vengono presi bene e spesso clippano"; "vorrei che l'attacco tipo sweep minacciasse tutti, mostri e domatore"; "un'altra che batte i pugni forte 4 volte in maniera casuale contro il terreno prendendo bersagli casuali".
+
+Decisioni sue: contro la spazzata chi interviene protegge tutti; i bersagli dei pugni si vedono prima; contro i pugni chi interviene ferma solo quelli su uno.
+
+| Pezzo | Dove |
+|---|---|
+| Presa: mano di piatto dietro al bersaglio, dita attorno ai fianchi, tutti e due un pezzo solo | `clasp`, `fists`, `grab` in `tools/boss_moves.py`; `BossModel.fit_grip`, `grip`; `DuelFigure.held`, `grip_width`; `DuelGrab` |
+| Pugno a terra | `poundL`, `poundR` nel forno; `Gesture.POUND`; `data/bosses/attacks/pugni.tres` |
+| Chi prende ogni colpo | `DuelBlows`; segnali `blows_told`, `hit_turned`; `THREAT_ALL` |
+| Aiuti quando prende tutti | `DuelInterventions` (`helped`, `guarded_hits`, `share_of(piano, chi)`); `spread_help` di `duel.tres` |
+| Quanto fa la spazzata a testa | `sweep_shares` di `BossBodyData` |
+| La scena | `pass_over`, `scatter` di `DuelBoss`; `_marks` di `DuelStage` |
+| La schermata | `attack_line`, `help_reach`, `is_aimed`, `is_threatened` di `DuelHudState` |
+
+Prove in più: `test_duel_blows`; `test_duel_boss_attacks -- --only=all` e `--only=pounds`.

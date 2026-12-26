@@ -130,7 +130,7 @@ func _check_last_point() -> void:
 			_case("water/ebb_tide")
 			_duel._acted[0] = acted
 			_duel._life[1] = life
-			_duel._help._life_at_start = life
+			_duel._help._lives_at_start[2] = life
 			var said: DuelInterventions.Outcome = _duel._help.predict(_duel._help.plan_of(0, 1))
 			_help_with(0, 1)
 			var who: String = "Ebb Tide %s su un mostro con %d di vita" % ["a metà" if acted == 1 else "piena", roundi(life)]

@@ -40,8 +40,14 @@ extends Resource
 @export var grip_at: Dictionary[StringName, float] = {}
 ## Quanto cresce una mano grande mentre cala.
 @export var strike_grow: float = 1.7
-## Nella presa meno, se no coprirebbe chi tiene.
-@export var grip_grow: float = 1.35
+## Nella presa cresce quanto serve per chi tiene: da x a y. Chi è ancora più largo si stringe, al
+## massimo fino a questa parte.
+@export var grip_grow: Vector2 = Vector2(1.2, 1.8)
+@export_range(0.3, 1.0, 0.05) var grip_squeeze: float = 0.7
+## Quanto è aperta la mano su chi tiene (0 = la più stretta): meno è, più le punte gli arrivano davanti.
+@export_range(0.0, 1.0, 0.05) var grip_open: float = 0.3
+## Quanto può allungarsi il braccio che afferra.
+@export var grip_stretch: float = 1.4
 ## Un colpo a tempo: gli ultimi secondi vanno sempre alla sua velocità, e prima carica al massimo
 ## tante volte più svelto.
 @export var strike_tail: float = 0.25
@@ -53,6 +59,10 @@ extends Resource
 @export var strike_hand: Dictionary[StringName, String] = {}
 ## Quanto può allungarsi un braccio per arrivarci.
 @export var stretch: float = 1.25
+## Lo stesso quando in un attacco solo ne prende più d'uno: c'è sempre chi sta lontano.
+@export var far_stretch: float = 1.55
+## Quanto cresce il pugno che batte a terra.
+@export var pound_grow: float = 2.1
 ## Quanto può girare una mano piccola per indicare (gradi).
 @export var point_degrees: float = 60.0
 ## La velocità del suolo a cui la corsa è fatta, a grandezza 1.

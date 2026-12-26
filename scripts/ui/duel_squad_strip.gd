@@ -79,7 +79,7 @@ func _move_cells(delta: float) -> void:
 # batte.
 func _live(delta: float) -> void:
 	_move_cells(delta)
-	if state.helping or shows_eye(state.threat):
+	if state.helping or shows_eye(0 if state.threat == DuelSystem.THREAT_ALL else state.threat):
 		_blink += delta
 		queue_redraw()
 
@@ -109,7 +109,7 @@ func _paint_monster(i: int) -> void:
 	var fighter: DuelFighter = state.setup.fighters[i]
 	var knocked: bool = state.knocked.has(i)
 	var acted: bool = state.has_acted(i)
-	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == i and not knocked
+	var aimed: bool = state.is_aimed(i + 1)
 	var turn: bool = (state.side == DuelSystem.Side.PLAYER or state.helping) and state.fighter == i and not acted and not knocked
 	acted = acted or state.has_helped(i)
 	var color: Color = TARGET_COLOR if aimed else state.fighter_color(i)
@@ -131,7 +131,7 @@ func _paint_monster(i: int) -> void:
 	# I cartellini, sul bordo alto da destra.
 	var tags: Array[Array] = []
 	if aimed:
-		tags.append(["bersaglio!", TARGET_COLOR])
+		tags.append([state.aimed_text(i + 1), TARGET_COLOR])
 	if state.shielded.has(i):
 		tags.append(["scudo", SHIELD])
 	if state.dug.get(i, false):
@@ -153,7 +153,7 @@ func _paint_monster(i: int) -> void:
 
 
 func _paint_tamer() -> void:
-	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == -1
+	var aimed: bool = state.is_aimed(0)
 	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else DuelHudState.TAMER_COLOR, aimed or state.is_tamer_picked(), false)
 	var face: Texture2D = state.tamer_face(config.tamer_face)
 	if face != null:
@@ -171,7 +171,7 @@ func _paint_tamer() -> void:
 		_small(at + Vector2(TEXT_LEFT - 1.0, 68.0), "barriera %d" % state.barrier, 17, SHIELD)
 	var tags: Array[Array] = []
 	if aimed:
-		tags.append(["bersaglio!", TARGET_COLOR])
+		tags.append([state.aimed_text(0), TARGET_COLOR])
 	if state.shield:
 		tags.append(["scudo: annulla un colpo", SHIELD])
 	if counts and state.barrier > 0:
@@ -192,7 +192,7 @@ func _paint_tamer() -> void:
 func _add_help_tags(tags: Array[Array], who: int) -> void:
 	if (state.soaks.get(who, 0) as int) > 0:
 		tags.append(["scudo %d" % state.soaks[who], SHIELD])
-	if state.side == DuelSystem.Side.PLAYER and state.threat == who and not state.ended:
+	if state.side == DuelSystem.Side.PLAYER and state.is_threatened(who) and not state.ended:
 		tags.append(["nel mirino", TARGET_COLOR])
 	var end: DuelInterventions.Outcome = state.outcome()
 	if end == null:
@@ -223,7 +223,7 @@ func _life(at: Vector2, room: float, share: float, text: String, color: Color, l
 
 ## Chi è nel mirino e adesso non si vede ha l'occhio del boss nella sua casella.
 func shows_eye(who: int) -> bool:
-	return who >= 0 and state.with_help and state.threat == who and state.side == DuelSystem.Side.PLAYER and not state.threat_in_view and not state.ended
+	return who >= 0 and state.with_help and state.is_threatened(who) and not (who > 0 and state.knocked.has(who - 1)) and state.side == DuelSystem.Side.PLAYER and not state.threat_in_view and not state.ended
 
 
 func _paint_eye(at: Vector2) -> void:

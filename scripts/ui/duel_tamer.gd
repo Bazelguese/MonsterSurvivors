@@ -82,7 +82,16 @@ func pose() -> void:
 	var mood: Vector4 = _mood() * able
 	var bent: Basis = Basis(_view.z.normalized(), deg_to_rad((lean + bend) * able + mood.z))
 	_stand.global_transform = Transform3D(bent.scaled_local(Vector3(shape.x, shape.y, shape.x) * _config.tamer_size),
-			feet + rush + knock + carried + _mood_step() * able + Vector3.UP * (lift + mood.y * side) + _view.x * jolt)
+			feet + rush + knock + _mood_step() * able + Vector3.UP * (lift + mood.y * side) + _view.x * jolt)
+	_stand.global_transform = in_hand(_stand.global_transform, _stand.global_position + _stand.global_basis.y.normalized() * (side * _config.tamer_grip.y))
+
+
+func grip_point() -> Vector3:
+	return home + rush + Vector3.UP * (side * _config.tamer_grip.y)
+
+
+func grip_width() -> float:
+	return side * _config.tamer_grip.x
 
 
 func recoil(push: Vector3, delay: float = 0.0) -> void:
@@ -93,10 +102,6 @@ func recoil(push: Vector3, delay: float = 0.0) -> void:
 func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: float = 1.0) -> void:
 	super(how, push, strength, side_way)
 	_model.on_hit()
-
-
-func thinness() -> float:
-	return 0.15
 
 
 func struggle() -> void:

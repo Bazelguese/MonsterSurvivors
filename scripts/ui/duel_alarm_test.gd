@@ -57,6 +57,13 @@ func _nearest() -> float:
 func _reach(count: int, on: int) -> void:
 	await _open(_squad(count))
 	_duel.boss_target_changed.connect(func(target: int) -> void:
+		var blows: DuelBlows = _duel.get("_blows")
+		if blows.spread == DuelBlows.Spread.ALL:
+			return
+		if blows.spread == DuelBlows.Spread.SCATTERED:
+			# Due pugni a chi si vuole, gli altri a due diversi.
+			for hit: int in blows.drawn.size():
+				blows.drawn[hit] = [on + 1, posmod(on + 2, count + 1), on + 1, posmod(on + 3, count + 1)][hit % 4]
 		if target != on:
 			_duel.set("_target", on)
 			_duel.get("_help").call("begin_attack", on + 1)
@@ -89,7 +96,8 @@ func _rush_at(count: int, on: int) -> void:
 	_check("%s: ma non per camera e dissolvenze" % called, _stage.camera().speed == 1.0 and _boss().speed == 1.0)
 	var first: float = _ahead()
 	_check("%s: si è fatto avanti" % called, first > 1.8, "%.2f" % first)
-	var toward: Vector3 = _stage.place_of(on) - _boss().home
+	# Se il colpo prende tutti punta in mezzo alla squadra, dritto verso il domatore.
+	var toward: Vector3 = _stage.place_of(-1 if _stage.takes_everyone() else on) - _boss().home
 	_check("%s: verso chi ha puntato" % called, Vector2(toward.x, toward.z).normalized().dot(Vector2(_boss().rush.x, _boss().rush.z).normalized()) > 0.999)
 	# Due minuti a pensare: sempre più vicino, mai addosso.
 	var last: float = first

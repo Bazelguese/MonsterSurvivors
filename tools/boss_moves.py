@@ -109,7 +109,7 @@ RIB_Y = (1.40, 1.15, .90)
 
 
 def bones():
-    out = [("root", None, V(0, 0, 0)), ("aim", "root", V(0, 0, 0)), ("glow", "root", V(0, 0, 0)), ("target", "root", V(0, 0, 0)), ("hips", "root", T(0, 1.15, -.10)), ("spine", "hips", T(0, 1.32, -.16)), ("neck", "spine", T(0, 1.63, .0)), ("head", "neck", HEAD + V(0, -.09, -.05)),
+    out = [("root", None, V(0, 0, 0)), ("aim", "root", V(0, 0, 0)), ("glow", "root", V(0, 0, 0)), ("target", "root", V(0, 0, 0)), ("hold", "root", V(0, 0, 0)), ("hips", "root", T(0, 1.15, -.10)), ("spine", "hips", T(0, 1.32, -.16)), ("neck", "spine", T(0, 1.63, .0)), ("head", "neck", HEAD + V(0, -.09, -.05)),
            ("ring", "neck", HEAD + V(0, -.10, -.17)), ("cage", "spine", CAGE), ("low0", "hips", T(0, .92, -.18)), ("low1", "low0", T(0, .64, -.07))]
     for side, s in (("L", 1), ("R", -1)):
         out.append(("mask" + side, "head", in_head(s * .072, 0, -.005)))
@@ -155,7 +155,7 @@ class Pose(dict):
         self[bone] = (old[0], old[1] + np.asarray(by, float))
         return self
 
-    def arm_to(self, k, wrist, elbow, way, up, bends=None, spread=None):
+    def arm_to(self, k, wrist, elbow, way, up, bends=None, spread=None, oppose=0.0):
         """Porta il polso su wrist col gomito verso elbow: due ossa che tengono la loro misura e si
         allungano solo se il punto è troppo lontano. Il corpo deve essere già al suo posto."""
         m, a = self.m, ARMS[k]
@@ -186,10 +186,10 @@ class Pose(dict):
         self[names[1]] = (turn_arm.T @ turn_fore, (e0 - s0) * (pull - 1))
         self[names[2]] = (turn_fore.T @ turn_hand, (w0 - e0) * (pull - 1))
         for i in range(5):
-            self.finger(k, i, bends[i] if bends is not None and np.ndim(bends) == 2 else bends, spread)
+            self.finger(k, i, bends[i] if bends is not None and np.ndim(bends) == 2 else bends, spread, oppose)
         return self
 
-    def finger(self, k, i, bends, spread):
+    def finger(self, k, i, bends, spread, oppose=0.0):
         a = ARMS[k]
         _base, d, axis, _long = finger_base(k, i)
         old = a["b"]
@@ -200,6 +200,9 @@ class Pose(dict):
             f = unit(V(*a["f"]))
             u = unit(V(*a["u"]) - f * (V(*a["u"]) @ f))
             turn = axis_rot(u, -17 * (i - 1.5) / 1.5 * THUMB[k] * (spread - a["spread"])) @ turn
+        if i == 4 and oppose:
+            u = unit(V(*a["u"]) - unit(V(*a["f"])) * (V(*a["u"]) @ unit(V(*a["f"]))))
+            turn = axis_rot(u, oppose * THUMB[k]) @ turn
         self["f%s%da" % (k, i)] = (turn, np.zeros(3))
         if k in BIG:
             self["f%s%db" % (k, i)] = (axis_rot(axis, ((new[1] + new[2]) - (old[1] + old[2])) / 2 - first), np.zeros(3))
@@ -249,6 +252,8 @@ def shiver(t, seed=0):
 # --- Com'è messo in un istante -------------------------------------------------------------------
 # Le dita: aperte ad artiglio, chiuse a pugno, l'indice che punta.
 CLAW_OPEN, FIST = (40, 6, -10), (-34, -78, -82)
+# Serrata del tutto, per i pugni.
+CLENCH = (-80, -176, -220)
 POINTING = [(4, 0, 0), (-138, 0, 0), (-142, 0, 0), (-146, 0, 0), (-60, 0, 0)]
 
 
@@ -261,6 +266,7 @@ class Hand:
         self.at, self.way, self.up, self.elbow = (np.array(a[q], float) for q in ("w", "f", "u", "e"))
         self.bends = np.tile(np.array(a["b"], float), (5, 1))
         self.spread = float(a["spread"])
+        self.oppose = 0.0       # di quanti gradi il pollice gira dalla parte opposta alle dita
         self.own = k in SMALL
         self.limp = None        # (quanto, polso, verso, dorso, gomito): una mano piccola che cade a terra
         self.rest = np.array(a["b"], float)
@@ -280,6 +286,7 @@ class Look:
         self.mass, self.mass_turn, self.ring = (np.zeros(3) for _ in range(3))
         self.face = self.cage = self.rattle = self.aim = self.glow = self.grip = 0.0
         self.target = V(0, 0, 2)
+        self.hold = V(0, 0, 0)  # la presa: quanto è chiusa la mano, quanto preme in giù, quanto è rivolta a chi guarda
         self.hands = {k: Hand(k) for k in ARMS}
 
 
@@ -290,7 +297,7 @@ def build(m, look):
     p.turn("neck", rot(*look.neck)).turn("head", rot(*look.head)).turn("ring", rot(*look.ring))
     p.open_face(look.face).open_cage(look.cage, look.rattle)
     p.move("cage", HUNCH @ look.mass).turn("cage", rot(*look.mass_turn))
-    p.move("aim", V(look.grip, look.aim, 0)).move("glow", V(look.face, look.glow, 0)).move("target", look.target)
+    p.move("aim", V(look.grip, look.aim, 0)).move("glow", V(look.face, look.glow, 0)).move("target", look.target).move("hold", look.hold)
     rs, os_ = m.globals_of(p)
     s = m.index("spine")
     for k, h in look.hands.items():
@@ -301,7 +308,7 @@ def build(m, look):
         if h.limp is not None:
             q = h.limp[0]
             at, way, up, elbow = (a * (1 - q) + b * q for a, b in zip((at, way, up, elbow), h.limp[1:]))
-        p.arm_to(k, at, elbow, way, up, h.bends, h.spread)
+        p.arm_to(k, at, elbow, way, up, h.bends, h.spread, h.oppose)
     return p
 
 
@@ -364,6 +371,7 @@ def dangle(m, poses, loop, wind):
 # Quando colpiscono, o succede la cosa grossa: sempre su un fotogramma intero. Li legge anche il
 # gioco, da data/config/boss_model.tres (lo controlla la vetrina).
 SLAM_AT, SWEEP_AT, SNAP_AT, CAST_AT, FALL_AT, SPLIT_AT, DIE_AT = (n / FPS for n in (29, 26, 24, 32, 24, 35, 99))
+POUND_AT = 19 / FPS
 GRAB_AT = 4.0       # qui lo schianta; lo afferra a SNAP_AT (config.grip_at)
 
 
@@ -483,6 +491,38 @@ def slam(side):
     return go
 
 
+def pound(side):
+    """Un pugno a terra, di quelli dati uno dietro l'altro: si carica in fretta, tutto il corpo ci va dietro."""
+    s, k = flank(side)
+    hit = POUND_AT
+
+    def go(t):
+        a = Look()
+        h = a.hands[k]
+        home = h.at
+        a.target = V(s * .38, .10, 2.45)
+        on = a.target + V(-s * .02, .20, -.10)
+        a.hips = key(t, (0, (0, 0, 0)), (.38, (-s * .10, .17, -.24)), (.48, (-s * .11, .19, -.26)), (hit, (s * .08, -.10, .70), "in"), (.92, (s * .08, -.08, .65)), (1.5, (0, 0, 0)))
+        a.hips_turn = key(t, (0, (0, 0, 0)), (.38, (-14, s * 17, s * 7)), (.48, (-15, s * 19, s * 8)), (hit, (28, -s * 19, -s * 9), "in"), (.92, (26, -s * 17, -s * 8)), (1.5, (0, 0, 0)))
+        a.chest = key(t, (0, 0), (.45, -10), (hit, 13, "in"), (.92, 11), (1.5, 0)) * V(1, 0, 0)
+        a.head = key(t, (0, (2, 3, 11)), (.40, (18, -s * 14, s * 20)), (hit, (-32, s * 11, -s * 10), "in"), (.92, (-27, s * 9, -s * 14)), (1.5, (2, 3, 11)))
+        h.at = key(t, (0, home), (.16, home + V(s * .10, .95, -.05), "in"), (.38, (s * .66, 3.02, .30), "out"), (.48, (s * .62, 3.12, .22)), (hit, on, "in"), (.92, on), (1.12, (s * .50, .62, 1.55)), (1.45, home))
+        # Il pugno cala di martello: le nocche avanti, il dorso in su.
+        h.way = key(t, (0, h.way), (.30, (s * .05, .85, .5)), (.48, (s * .05, .95, .3)), (hit, (s * .06, -.10, 1), "in"), (.92, (s * .06, -.10, 1)), (1.12, (0, -.6, .8)), (1.45, h.way))
+        h.up = key(t, (0, h.up), (.30, (0, .4, -.9)), (.48, (0, .3, -1)), (hit, (0, 1, .15), "in"), (1.45, h.up))
+        h.elbow = key(t, (0, h.elbow), (.38, (s * 1.45, 1.85, -.4)), (hit, (s * 1.6, 2.0, .5), "in"), (.92, (s * 1.6, 2.0, .5)), (1.45, h.elbow))
+        shut = float(key(t, (0, 0), (.26, 1), (1.0, 1), (1.35, 0)))
+        h.bends = h.bends * (1 - shut) + np.tile(np.array(CLENCH, float), (5, 1)) * shut
+        h.spread = float(key(t, (0, h.spread), (.26, .4), (1.0, .4), (1.45, h.spread)))
+        h.oppose = float(key(t, (0, 0), (.26, -38), (1.0, -38), (1.45, 0)))
+        a.aim = float(key(t, (.40, 0), (hit, 1, "in"), (.92, 1), (1.12, 0)))
+        a.cage = .03
+        a.mass = key(t, (0, 0), (.48, -.03), (hit, .08, "in"), (.92, .05), (1.5, 0)) * V(0, 0, 1)
+        struck(a, t, hit, 1.2)
+        return a
+    return go
+
+
 def sweep(side):
     """Spazza: la mano va larga di fianco e passa raso terra davanti a sé."""
     s, k = flank(side)
@@ -594,31 +634,140 @@ def maw(t):
     return a
 
 
+# --- Il pugno che tiene ------------------------------------------------------------------------
+# La mano di piatto dietro a chi tiene (palmo verso chi guarda, dita di lato): le quattro dita girano
+# attorno a un fianco, il pollice attorno all'altro, e le punte si chiudono davanti. Si conta in un piano:
+# x = verso delle dita dal polso, y = dal dorso al palmo.
+THICK, SKIN_GAP = .045, .030         # metà spessore di chi è in mano, quanto le dita gli stanno lontane
+NARROW, WIDE = (.075, .255), (-.045, .375)      # da dove a dove arriva il corpo più stretto e il più largo
+BACK = .050                          # la schiena di chi è in mano: davanti al palmo
+
+
+def held(u):
+    """Chi è in mano: (centro, metà larghezza); u da 0 (stretto) a 1 (largo)."""
+    near, far = (a * (1 - u) + b * u for a, b in zip(NARROW, WIDE))
+    return (near + far) / 2, (far - near) / 2
+
+
+def curl_around(base, along, long, u):
+    """Le pieghe (gradi) che portano un dito attorno al corpo senza entrarci, con la punta davanti."""
+    mid, half = held(u)
+    size = [n * HAND["big"] * long for n in SEGMENTS]
+    a, d = np.meshgrid(np.arange(30, -91, -3.), np.arange(0, -151, -3.), indexing="ij")
+    at, points = np.stack([np.full_like(a, base[0]), np.full_like(a, base[1])]), []
+    for length, angle in zip(size, (a, -30 + d, -74 + d)):
+        step = np.stack([np.cos(np.radians(angle)) * along, -np.sin(np.radians(angle))]) * length
+        points += [at + step * q for q in (.25, .5, .75, 1.)]
+        at = at + step
+    # Un rettangolo smussato: un corpo piatto visto dall'alto.
+    gaps = []
+    for x, y in points:
+        q = np.stack([np.abs(x - mid) - half + .02, np.abs(y - BACK - THICK) - THICK + .02])
+        gaps.append(np.hypot(*np.maximum(q, 0)) + np.minimum(q.max(0), 0) - .02)
+    gaps = np.array(gaps)
+    inside = np.maximum(SKIN_GAP - gaps, 0).sum(0)
+    front = np.maximum(BACK + 2 * THICK + SKIN_GAP - at[1], 0)           # la punta davanti
+    side = np.maximum((at[0] - (mid + along * half * .25)) * along, 0)     # e verso il mezzo
+    cost = inside * 200 + front * 8 + side * 5 + gaps[[3, 7, 11]].sum(0)
+    i = np.unravel_index(cost.argmin(), cost.shape)
+    return V(a[i], -30 + d[i], -74 + d[i])
+
+
+def fist(u):
+    """Le pieghe di tutte le dita, e di quanto gira il pollice."""
+    size, out = HAND["big"], []
+    for i in range(4):
+        q = (i - 1.5) / 1.5
+        out.append(curl_around(((.135 - .02 * abs(q)) * size, 0), 1, [1., 1.14, 1.08, .86][i], u))
+    out.append(curl_around((.05 * size, 0), -1, .80, u))
+    return np.array(out)
+
+
+FISTS = [fist(u) for u in np.linspace(0, 1, 5)]
+OPPOSE = 100.
+FIST_SPREAD = .55
+
+
+def fist_at(u):
+    q = np.clip(u, 0, 1) * (len(FISTS) - 1)
+    i = min(int(q), len(FISTS) - 2)
+    return FISTS[i] * (1 - q + i) + FISTS[i + 1] * (q - i)
+
+
+def grip_point(s, u):
+    """Dov'è il mezzo di chi è in mano rispetto al polso, a mano di piatto."""
+    return V(-s * held(u)[0], 0, BACK + THICK)
+
+
+def press_turn(press):
+    return axis_rot((1, 0, 0), 84 * press)
+
+
+TILT = 14           # la mano tiene un po' di traverso, le dita più in alto del polso
+
+
+def clasp(h, s, share, press, closed, u=.5):
+    """La mano di piatto dietro a chi tiene (share), che preme in giù (press) e si chiude (closed)."""
+    turn = press_turn(press) @ axis_rot((0, 0, 1), -s * TILT)
+    h.way = unit(h.way * (1 - share) + turn @ V(-s, 0, 0) * share)
+    h.up = unit(h.up * (1 - share) + turn @ V(0, 0, -1) * share)
+    h.bends = h.bends * (1 - closed) + fist_at(u) * closed
+    h.spread = h.spread * (1 - closed) + FIST_SPREAD * closed
+    h.oppose = OPPOSE * float(max(closed, share * .8))
+    return turn
+
+
+def fists(t):
+    """Non si vede mai: le due mani di piatto, chiuse da stretto (0) a largo (1 secondo). Il gioco ne
+    prende le dita e il punto in cui si tiene (BossModel)."""
+    a = Look()
+    for s, k in ((1, "FL"), (-1, "FR")):
+        h = a.hands[k]
+        h.at, h.elbow = V(s * .75, 1.1, .95), V(s * 1.3, 1.7, .5)
+        h.way, h.up = V(-s, 0, 0), V(0, 0, -1)
+        h.bends, h.spread, h.oppose = fist_at(t), FIST_SPREAD, OPPOSE
+    a.target = a.hands["FL"].at + grip_point(1, t)
+    a.hold = V(held(t)[1], THICK, 0)
+    return a
+
+
 def grab(side):
-    """La presa: afferra, stringe, se lo porta davanti al volto, lo guarda piegando la testa, apre e
-    chiude la maschera, lo alza e lo schianta a terra dov'era."""
+    """La presa: la mano arriva aperta alle spalle del bersaglio, si chiude attorno, se lo porta davanti al
+    volto, lo guarda piegando la testa, apre e chiude la maschera, lo alza e lo schianta a terra dov'era,
+    di piatto sotto il palmo. Da quando si chiude a quando si riapre mano e bersaglio sono un pezzo solo."""
     s, k = flank(side)
-    took, up_at, high, hit = SNAP_AT, 1.35, 3.72, GRAB_AT
+    took, up_at, high, hit = SNAP_AT, 1.20, 3.72, GRAB_AT
+    opens = hit + .20
 
     def go(t):
         a = snap(side)(min(t, took))
         h, calm = a.hands[k], Hand(k)
-        catch, floor = h.at if t <= took else V(s * .30, .84, 2.21), V(s * .36, .29, 2.23)
-        face = V(s * .50, 1.34, 1.02)
-        a.target = V(s * .30, .72, 2.45) if t < 2.5 else V(s * .38, .10, 2.45)
-        squeeze = smooth(took, 1.0, t) * (1 - smooth(4.55, 4.75, t))
+        closed = float(key(t, (took - .06, 0), (took + .06, 1, "in"), (opens, 1), (opens + .14, 0, "out")))
+        press = float(key(t, (3.36, 0), (high, -.30), (hit, 1, "in"), (4.75, 1), (5.1, 0)))
+        share = float(key(t, (took - .34, 0), (took - .08, 1), (4.75, 1), (5.2, 0)))
+        turn = press_turn(press) @ axis_rot((0, 0, 1), -s * TILT)
+        wrist = lambda q: V(*q) - turn @ grip_point(s, .5)          # dal punto in cui tiene al polso
+        catch, down = V(s * .30, .72, 2.45), V(s * .38, .12, 2.45)
+        face, above = V(s * .70, 1.40, 1.16), V(s * .56, 2.75, .95)
+        a.target = catch if t < 2.5 else down
         tremble = shiver(t * .6, 1) * smooth(took, 1.0, t) * (1 - smooth(1.5, 1.8, t))
         gaze = smooth(2.0, 2.35, t) * (1 - smooth(3.30, 3.50, t))
-        if t > took:
-            h.at = key(t, (took, catch), (up_at, catch + V(0, .06, -.06)), (2.10, face), (3.36, face + V(-s * .03, .05, -.06)), (high, (s * .62, 2.95, .55), "out"),
-                       (hit, floor, "in"), (4.62, floor), (4.85, (s * .5, .6, 1.5)), (5.2, calm.at)) + V(.05, .04, .03) * tremble + .012 * shiver(t) * gaze
-            h.way = key(t, (took, (0, -.10, 1)), (up_at, (0, 0, 1)), (2.10, (-s * .80, .10, .60)), (3.36, (-s * .85, .10, .52)), (high, (s * .05, .40, 1)), (hit, (s * .05, -.10, 1), "in"), (4.62, (s * .05, -.10, 1)), (5.2, calm.way))
-            h.up = key(t, (took, (-s * .13, 1, 0)), (2.10, (0, 1, -.15)), (3.36, (0, 1, -.15)), (high, (0, .9, -.25)), (hit, (0, 1, .1), "in"), (5.2, calm.up))
-            h.elbow = key(t, (took, (s * .9, 2.1, .7)), (2.10, (s * 1.45, 1.75, .35)), (3.36, (s * 1.5, 1.8, .3)), (high, (s * 1.35, 1.8, -.3)), (hit, (s * 1.6, 1.9, .5), "in"), (4.62, (s * 1.6, 1.9, .5)), (5.2, calm.elbow))
-            h.curl(key(t, (took, .30), (1.0, .85), (1.3, .72), (2.7, .80), (hit, .45), (4.55, .40), (4.75, -.2), (5.2, 0)))
-            h.spread = float(key(t, (took, 1.7), (1.0, 1.0), (4.6, 1.2), (5.2, calm.spread)))
-        look, back = smooth(took, 1.0, t), 1 - smooth(4.6, 5.2, t)
-        a.hips = key(t, (took, a.hips), (up_at, (s * .04, -.06, .50)), (2.10, (0, .02, .02)), (3.36, (0, .02, .10)), (high, (-s * .08, .13, -.20)), (hit, (s * .06, -.04, .70), "in"), (4.62, (s * .06, -.03, .67)), (5.2, (0, 0, 0)))
+        if t <= took:
+            h.at = h.at * (1 - share) + (h.at + wrist(catch) - snap(side)(took).hands[k].at) * share
+            h.curl(-.55 * float(smooth(.2, .5, t)))
+            h.spread = 1.6
+        else:
+            at = key(t, (took, catch), (up_at, catch + V(0, .16, -.10)), (1.95, face), (3.36, face + V(-s * .03, .05, -.06)), (high, above, "out"), (hit, down, "in"), (opens + .14, down), (4.80, (s * .5, .75, 1.75)))
+            back = smooth(4.7, 5.2, t)
+            h.at = wrist(at) * (1 - back) + calm.at * back + V(.05, .04, .03) * tremble + .012 * shiver(t) * gaze
+            h.way, h.up, h.spread = calm.way, calm.up, 1.6 * (1 - back) + calm.spread * back
+            h.curl(-.55 * float(1 - back))
+            h.elbow = key(t, (took, (s * 1.0, 2.1, .7)), (2.10, (s * 1.55, 1.75, .25)), (3.36, (s * 1.6, 1.8, .2)), (high, (s * 1.35, 1.9, -.3)), (hit, (s * 1.6, 1.9, .5), "in"), (4.62, (s * 1.6, 1.9, .5)), (5.2, calm.elbow))
+        clasp(h, s, share, press, closed)
+        a.hold = V(closed, press, share)
+        # Più avanti che negli altri colpi: la mano di piatto è più corta.
+        a.hips = a.hips + V(0, 0, .24) * smooth(.5, took, min(t, took)) * (t <= took)
+        a.hips = key(t, (took, a.hips if t <= took else a.hips + V(0, 0, .24)), (up_at, (s * .04, -.06, .62)), (2.10, (0, .02, .02)), (3.36, (0, .02, .10)), (high, (-s * .08, .13, -.20)), (hit, (s * .06, -.04, .94), "in"), (4.62, (s * .06, -.03, .90)), (5.2, (0, 0, 0)))
         a.hips_turn = key(t, (took, a.hips_turn), (up_at, (14, -s * 11, 0)), (2.10, (0, -s * 2, 0)), (3.36, (7, -s * 2, 0)), (high, (-11, s * 14, s * 4)), (hit, (25, -s * 15, -s * 5), "in"), (4.62, (24, -s * 14, -s * 5)), (5.2, (0, 0, 0)))
         a.chest = key(t, (took, a.chest), (2.10, (2, 0, 0)), (3.36, (7, 0, 0)), (high, (-9, 0, 0)), (hit, (11, 0, 0), "in"), (4.62, (10, 0, 0)), (5.2, (0, 0, 0)))
         # Lo studia: la testa si piega piano da una parte, poi di scatto dall'altra, e lì si apre.
@@ -918,8 +1067,9 @@ def die(t):
 # Nome: (funzione, secondi, si ripete, dopo quanto colpisce).
 CLIPS = {
     "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point, 2.3, False, None),
-    "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
+    "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "poundL": (pound("L"), 1.5, False, POUND_AT), "poundR": (pound("R"), 1.5, False, POUND_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
     "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "slamB": (both(slam), 2.0, False, SLAM_AT), "snapB": (maw, 1.9, False, SNAP_AT), "grabL": (grab("L"), 5.2, False, GRAB_AT), "grabR": (grab("R"), 5.2, False, GRAB_AT),
+    "fists": (fists, 1.0, False, None),
     "cast": (cast, 2.1, False, CAST_AT), "stuck": (stuck, 3.0, True, None),
     "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), "hit": (hit, .95, False, None),
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),

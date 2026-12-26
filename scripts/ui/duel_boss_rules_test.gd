@@ -131,7 +131,7 @@ func _check_promises() -> void:
 			for i: int in 3:
 				_duel._life[i] = 400.0
 			_duel._tamer_hp = 70
-			_duel._help._life_at_start = 70.0 if target == 0 else 400.0
+			_duel._help._lives_at_start[target] = 70.0 if target == 0 else 400.0
 			_duel._help.soak[3] = 7.0
 			_duel._fighter_shield[1] = 1 if target == 1 else 0
 			var said: DuelInterventions.Outcome = _duel._help.predict(_duel._help.plan_of(0, 1))

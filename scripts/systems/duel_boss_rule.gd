@@ -171,7 +171,7 @@ func boss_turn_over() -> void:
 ## Chi altro prende i colpi dell'attacco in corso, oltre a target (0 = domatore, i+1).
 func swept(target: int) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
-	if sweeping:
+	if sweeping and not duel._blows.shields_all():
 		for i: int in duel._setup.fighters.size():
 			if i + 1 != target and duel._targetable(i):
 				out.append(i + 1)

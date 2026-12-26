@@ -38,6 +38,8 @@ const DIE: StringName = &"die"
 const SLAM: String = "slam"
 const SWEEP: String = "sweep"
 const SNAP: String = "snap"
+## Un pugno a terra, di quelli dati uno dietro l'altro.
+const POUND: String = "pound"
 const BOTH: String = "B"
 ## La presa: afferra, si porta al volto chi ha preso, lo guarda, lo schianta (L o R).
 const GRAB: String = "grab"
@@ -48,6 +50,15 @@ const FACE_BONES: PackedStringArray = ["maskL", "maskR"]
 const AIM_BONE: String = "aim"
 const TARGET_BONE: String = "target"
 const GLOW_BONE: String = "glow"
+const HOLD_BONE: String = "hold"
+## Un movimento che non si vede mai: il pugno attorno a chi è stretto e a chi è largo. Da lì si
+## prendono le dita e il punto in cui si tiene.
+const FISTS: StringName = &"fists"
+const FIST_LOOKS: int = 5
+## Di quanti gradi la mano che tiene sta di traverso, e quanto gira quando preme a terra: come in
+## tools/boss_moves.py (TILT, press_turn).
+const HAND_TILT: float = 14.0
+const PRESS_DEGREES: float = 84.0
 const CAGE_BONE: String = "cage"
 ## Quanti occhi ha la massa.
 const CAGE_EYES: int = 7
@@ -82,6 +93,23 @@ var _clock: float = 0.0
 var _has_landed: bool = false
 var _has_gripped: bool = false
 var _next_twitch: float = INF
+## Com'è una mano che tiene, da stretta a larga: dita, punto in cui tiene (dal polso), metà larghezza.
+class Fist:
+	var fingers: Dictionary[String, Quaternion] = {}
+	var point: Vector3 = Vector3.ZERO
+	var half: float = 0.0
+
+
+## Per ogni mano grande davanti: i suoi pugni, e com'è girata quando è di piatto.
+var _fists: Dictionary[String, Array] = {"FL": [], "FR": []}
+var _flat_turns: Dictionary[String, Basis] = {}
+## Vero se le sue braccia si allungano di più: l'attacco ne prende più d'uno.
+var far_reach: bool = false
+## La presa in corso: verso chi guarda si gira la mano (nel mondo), quanto è grande e quanto è larga.
+var hold_view: Basis = Basis.IDENTITY
+var _hold_size: float = 1.35
+var _hold_wide: float = 0.5
+var _grip: Transform3D = Transform3D.IDENTITY
 ## La polvere in cui si disfa la massa quando è vinto, e da che secondo del movimento è cominciata
 ## la sua fine.
 var _dust: BossDust
@@ -112,6 +140,7 @@ func _ready() -> void:
 	add_child(_dust)
 	_dust.setup(config)
 	_learn_face()
+	_learn_fists()
 	reset()
 
 
@@ -217,6 +246,23 @@ func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
 ## Vero mentre tiene qualcuno in mano: da quando lo afferra a poco dopo che l'ha schiantato.
 func is_gripping() -> bool:
 	return _has_gripped and config.grip_at.has(current_movement()) and _at < config.strike_at[current_movement()] + 0.4
+
+
+## Prepara la mano per chi è largo width (unità): più grande e più aperta, entro i suoi limiti. Dice
+## quanto lui va stretto di lato perché ci stia.
+func fit_grip(width: float) -> float:
+	var most: float = _fists["FL"][-1].half * 2.0 * config.size
+	var least: float = _fists["FL"][0].half * 2.0 * config.size
+	_hold_size = clampf(width / lerpf(least, most, config.grip_open), config.grip_grow.x, config.grip_grow.y)
+	var tight: float = clampf(most * _hold_size / maxf(width, 0.01), config.grip_squeeze, 1.0)
+	_hold_wide = clampf(inverse_lerp(least, most, width * tight / _hold_size), 0.0, 1.0)
+	return tight
+
+
+## Dove tiene chi ha in mano (nel mondo) e quanto lo ha girato: dritto davanti a chi guarda, o steso
+## sotto il palmo.
+func grip() -> Transform3D:
+	return _grip
 
 
 ## La mano che sta colpendo ("FL", "FR", "FB"), vuoto = nessuna.
@@ -484,8 +530,17 @@ func _reach(arm: String, weight: float) -> void:
 		return
 	var to: Vector3 = wrist + (there - planned) * weight
 	# La mano che cala cresce, attorno al suo centro e non al polso.
-	var grown: float = lerpf(1.0, config.grip_grow if config.grip_at.has(current_movement()) else config.strike_grow, maxf(weight, _news(AIM_BONE).x))
-	to -= (_skeleton.get_bone_global_pose(_bones["f%s1a" % arm]).origin - wrist) * Vector3(0.8, 0.0, 0.8) * (grown - 1.0)
+	var holds: bool = config.grip_at.has(current_movement())
+	var grown: float = lerpf(1.0, _hold_size if holds else (config.pound_grow if String(current_movement()).begins_with(POUND) else config.strike_grow), maxf(weight, _news(AIM_BONE).x))
+	var hold: Vector3 = _news(HOLD_BONE)
+	var flat_turn: Basis = Basis.IDENTITY
+	if holds:
+		# Di piatto dietro a chi tiene, rivolta a chi guarda: così le dita gli girano attorno, mai dentro.
+		var seen: Basis = _skeleton.global_basis.orthonormalized().inverse() * hold_view
+		flat_turn = seen * Basis(Vector3.RIGHT, deg_to_rad(PRESS_DEGREES * hold.y)) * Basis(Vector3.BACK, deg_to_rad(-HAND_TILT if arm == "FL" else HAND_TILT))
+		to = wrist.lerp(there - flat_turn * _grip_point(arm) * grown, weight)
+	else:
+		to -= (_skeleton.get_bone_global_pose(_bones["f%s1a" % arm]).origin - wrist) * Vector3(0.8, 0.0, 0.8) * (grown - 1.0)
 	if _bounced < config.bounce_seconds:
 		# Su e indietro, di colpo, poi ricade.
 		var share: float = _bounced / config.bounce_seconds
@@ -493,7 +548,7 @@ func _reach(arm: String, weight: float) -> void:
 		to += (Vector3.UP * config.bounce.y + (shoulder - to).slide(Vector3.UP).normalized() * config.bounce.x) * kick
 	# Troppo lontano: la mano batte sulla strada, alla stessa altezza.
 	var longest: float = _length("fore" + arm) + _length("hand" + arm)
-	longest *= config.stretch * 0.98
+	longest *= (config.grip_stretch if holds else (config.far_stretch if far_reach else config.stretch)) * 0.98
 	var flat: Vector3 = Vector3(to.x - shoulder.x, 0.0, to.z - shoulder.z)
 	var most_flat: float = sqrt(maxf(longest * longest - pow(to.y - shoulder.y, 2.0), 0.01))
 	if flat.length() > most_flat:
@@ -501,7 +556,54 @@ func _reach(arm: String, weight: float) -> void:
 		to = Vector3(shoulder.x + flat.x, to.y, shoulder.z + flat.z)
 	var before: Vector2 = Vector2(wrist.x - shoulder.x, wrist.z - shoulder.z)
 	_put_hand(arm, to, Basis(Vector3.UP, -before.angle_to(Vector2(flat.x, flat.z))))
+	if holds:
+		_close_on(arm, flat_turn, hold)
 	_skeleton.set_bone_pose_scale(_bones["hand" + arm], Vector3.ONE * grown)
+	if holds:
+		var around: Basis = hold_view * Basis(Vector3.RIGHT, deg_to_rad(PRESS_DEGREES * hold.y)) * hold_view.inverse()
+		var at: Vector3 = _skeleton.get_bone_global_pose(_bones["hand" + arm]).origin + flat_turn * _grip_point(arm) * grown
+		_grip = Transform3D(around, _skeleton.global_transform * at)
+
+
+# Gira la mano di piatto e le chiude le dita attorno a chi tiene.
+func _close_on(arm: String, flat_turn: Basis, hold: Vector3) -> void:
+	var id: int = _bones["hand" + arm]
+	var parent: Basis = _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.orthonormalized()
+	var turn: Quaternion = (parent.inverse() * flat_turn * _flat_turns[arm]).get_rotation_quaternion()
+	_skeleton.set_bone_pose_rotation(id, _skeleton.get_bone_pose_rotation(id).slerp(turn, clampf(hold.z, 0.0, 1.0)))
+	if hold.x <= 0.0:
+		return
+	var at: float = _hold_wide * (FIST_LOOKS - 1)
+	var k: int = mini(int(at), FIST_LOOKS - 2)
+	var tight: Fist = _fists[arm][k]
+	var loose: Fist = _fists[arm][k + 1]
+	for finger: String in tight.fingers:
+		var closed: Quaternion = tight.fingers[finger].slerp(loose.fingers[finger], at - k)
+		_skeleton.set_bone_pose_rotation(_bones[finger], _skeleton.get_bone_pose_rotation(_bones[finger]).slerp(closed, clampf(hold.x, 0.0, 1.0)))
+
+
+func _grip_point(arm: String) -> Vector3:
+	var at: float = _hold_wide * (FIST_LOOKS - 1)
+	var k: int = mini(int(at), FIST_LOOKS - 2)
+	return (_fists[arm][k] as Fist).point.lerp((_fists[arm][k + 1] as Fist).point, at - k)
+
+
+# Le mani che tengono, una volta sola: le dice il movimento FISTS.
+func _learn_fists() -> void:
+	_player.play(FISTS, 0.0)
+	for k: int in FIST_LOOKS:
+		_player.seek(float(k) / (FIST_LOOKS - 1), true)
+		var left: Vector3 = _news(TARGET_BONE) - _skeleton.get_bone_global_pose(_bones["handFL"]).origin
+		for arm: String in _fists:
+			var fist: Fist = Fist.new()
+			fist.point = left * Vector3(1.0 if arm == "FL" else -1.0, 1.0, 1.0)
+			fist.half = _news(HOLD_BONE).x
+			for finger: int in 5:
+				for part: String in ["a", "b"]:
+					var bone: String = "f%s%d%s" % [arm, finger, part]
+					fist.fingers[bone] = _skeleton.get_bone_pose_rotation(_bones[bone])
+			_fists[arm].append(fist)
+			_flat_turns[arm] = _skeleton.get_bone_global_pose(_bones["hand" + arm]).basis.orthonormalized()
 
 
 # Due ossa che tengono la loro misura, il gomito dalla parte in cui già era: è lo stesso conto di

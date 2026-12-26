@@ -472,7 +472,7 @@ func _check_body() -> void:
 
 # Ogni movimento, un fotogramma alla volta: le mani d'appoggio non strisciano e niente va sotto terra.
 func _check_moves() -> void:
-	const ALL: PackedStringArray = ["idle", "twitch", "point", "slamL", "slamR", "sweepL", "sweepR", "snapL", "snapR", "slamB", "snapB", "grabL", "grabR", "cast", "run", "loom", "hit", "fall", "downed", "rise", "split", "die", "stuck"]
+	const ALL: PackedStringArray = ["idle", "twitch", "point", "slamL", "slamR", "poundL", "poundR", "sweepL", "sweepR", "snapL", "snapR", "slamB", "snapB", "grabL", "grabR", "cast", "run", "loom", "hit", "fall", "downed", "rise", "split", "die", "stuck"]
 	const STILL: PackedStringArray = ["idle", "twitch", "point", "cast", "hit", "split"]
 	var here: PackedStringArray = _boss.movements()
 	for id: String in ALL:

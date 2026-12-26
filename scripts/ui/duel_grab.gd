@@ -1,15 +1,19 @@
 class_name DuelGrab
 extends RefCounted
 ## La presa del boss in 3D (BossAttackData.Gesture.GRAB), vista dal regista: chi è stato afferrato segue
-## la sua mano e si dibatte, la camera si avvicina mentre lui lo guarda, poi torna indietro in tempo per
+## la sua mano, girandosi con lei, e si dibatte, la camera si avvicina mentre lui lo guarda, poi torna indietro in tempo per
 ## lo schianto. Se qualcuno ferma il colpo, la mano si apre e lui torna al suo posto. Il movimento è del
 ## corpo (tools/boss_moves.py, grab); i tempi della camera in data/config/duel_stage.tres, "La presa".
+
+## In quanto si attacca alla mano che lo prende.
+const HOLD_SECONDS: float = 0.07
 
 var stage: DuelStage
 
 var _who: int = 0
 var _victim: DuelFigure
 var _held: bool = false
+var _landed: bool = false
 var _next_kick: float = 0.0
 ## L'inquadratura dei colpi, a cui tornare.
 var _shot: DuelShot
@@ -43,44 +47,56 @@ func is_holding() -> bool:
 func advance(delta: float) -> void:
 	if _victim == null:
 		return
-	var hand: Vector3 = stage.boss_figure().holding()
-	if not hand.is_finite():
+	if not stage.boss_figure().is_holding():
 		if _held:
-			drop()
+			_release()
 		return
 	if not _held:
 		_held = true
 		_next_kick = 0.0
-	# Un po' davanti alla mano e sopra: le dita lo stringono, ma si vede.
-	var config: DuelStageConfig = stage.numbers()
-	_victim.carried = hand - _victim.middle() + _victim.global_basis.z.normalized() * config.grab_show.x * _victim.thinness() + Vector3.UP * config.grab_show.y
-	# Mai sotto terra.
-	_victim.carried.y = maxf(_victim.carried.y, 0.0)
+	# È un pezzo solo con la mano: ci va in un attimo, poi la segue e si gira con lei.
+	_victim.held = stage.boss_figure().holding()
+	_victim.held_share = move_toward(_victim.held_share, 1.0, delta / HOLD_SECONDS)
 	_victim.squeezed = _victim.squeezed.move_toward(stage.boss_figure().grip_shape(), delta * 3.0)
 	_next_kick -= delta
-	if _next_kick <= 0.0:
+	if _next_kick <= 0.0 and not _landed:
 		_next_kick = stage.numbers().grab_struggle_seconds
 		_victim.struggle()
 
 
-## La mano è arrivata a terra, o è stata fermata (freed): lui torna al suo posto.
+## La mano è arrivata a terra: resta schiacciato lì sotto finché lei si riapre. Se è stata fermata
+## (freed) lui le scappa subito.
 func lands(freed: bool) -> void:
 	if _victim == null:
 		return
-	_victim.let_down(stage.numbers().grab_freed_seconds if freed and _held else 0.06, freed and _held)
+	_landed = true
+	if freed or not _held:
+		_release()
+
+
+# La mano si apre: si rialza al suo posto.
+func _release() -> void:
+	if is_instance_valid(_victim) and _victim.held_share > 0.0:
+		_victim.let_down(stage.numbers().grab_freed_seconds, 0.12 if _landed else 0.35)
 	_let_go()
 
 
-## Subito, senza scena: l'attacco è finito o il duello ricomincia.
+## L'attacco è finito: chi è sotto la mano ci resta finché lei si alza, gli altri tornano giù.
+func over() -> void:
+	if not _landed:
+		_release()
+
+
+## Subito: il duello ricomincia o la presa è un'altra.
 func drop() -> void:
-	if _victim != null and is_instance_valid(_victim):
-		lands(true)
-	_let_go()
+	if _victim != null:
+		_release()
 
 
 func _let_go() -> void:
 	_victim = null
 	_held = false
+	_landed = false
 	if stage.boss_figure() != null:
 		stage.boss_figure().moves_first(false)
 
@@ -92,6 +108,8 @@ func _look_close(turn: int) -> void:
 	var shot: DuelShot = _shot.duplicate() as DuelShot
 	var ahead: Vector3 = stage.boss_figure().face_way()
 	shot.look_at = stage.boss_figure().eyes_point() + ahead * config.grab_aim.x + Vector3.UP * config.grab_aim.y
+	var across: Vector3 = ahead.cross(Vector3.UP).normalized()
+	shot.look_at += across * signf((_victim.held.origin - stage.boss_place()).dot(across)) * config.grab_aim.z
 	shot.distance = config.grab_distance
 	shot.tilt = config.grab_tilt
 	# Gira attorno a lui solo quanto basta: troppo di lato, chi ha in mano gli coprirebbe il volto.

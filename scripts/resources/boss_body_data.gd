@@ -20,6 +20,12 @@ extends Resource
 @export_group("I suoi attacchi")
 ## Quelli che ha solo lui, dopo quelli della creatura che c'è nei numeri.
 @export var attacks: Array[BossAttackData] = []
+## Una spazzata prende tutti, domatore e mostri: che parte del danno fa a ognuno, con 1, 2, 3... mostri
+## in campo all'inizio del duello (oltre l'ultimo vale l'ultimo; vuoto = va solo sul bersaglio).
+@export var sweep_shares: PackedFloat32Array = PackedFloat32Array()
+## In quanto la sua mano passa dal primo all'ultimo, e quanta strada (unità) la fa già il gesto.
+@export var sweep_seconds: float = 0.17
+@export var sweep_carry: float = 3.0
 ## Come incassa chi viene colpito, per ogni gesto (vuoto = come sempre).
 @export var victims: Array[DuelReaction] = []
 ## Le schegge che saltano da terra: quante per un colpo, di che colore.
@@ -47,6 +53,11 @@ extends Resource
 
 
 var _silhouette: Texture2D
+
+
+## Che parte del danno fa una spazzata a ognuno, con tanti mostri.
+func sweep_share(monsters: int) -> float:
+	return sweep_shares[clampi(monsters, 1, sweep_shares.size()) - 1] if not sweep_shares.is_empty() else 0.0
 
 
 ## Il ritratto di chi non si sa ancora chi è: tutto nero.

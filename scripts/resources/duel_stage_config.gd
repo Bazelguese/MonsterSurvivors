@@ -31,6 +31,8 @@ const FRAME_SIDE: float = 1.35
 ## vengono inquadrature, anelli e scritte.
 @export var tamer_size: float = 1.0
 @export var tamer_height: float = 2.25
+## Quanto è largo dove la mano del boss lo stringe, e a che altezza (parti della sua altezza).
+@export var tamer_grip: Vector2 = Vector2(0.4, 0.55)
 ## Quanto si schiaccia e si allunga nei movimenti, rispetto a uno sprite (0 = mai).
 @export_range(0.0, 1.0, 0.05) var tamer_give: float = 0.0
 ## Quando cade, dopo quanti secondi tocca terra (dipende dal movimento del forno).
@@ -341,20 +343,24 @@ const FRAME_SIDE: float = 1.35
 @export var hand_front: float = 0.22
 @export var hand_freeze: float = 0.07
 @export var hand_shake: float = 0.3
+## I pugni a terra: quanto trema la camera a ognuno, quanto sobbalza chi non è colpito e per quanto.
+@export var pound_shake: float = 0.35
+@export var pound_jounce: Vector2 = Vector2(0.45, 0.24)
 
 @export_group("La presa")
 ## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna
 ## indietro e quanto ci mette.
 @export var grab_times: Vector4 = Vector4(1.3, 0.8, 3.35, 0.35)
 ## Da vicino: quanto è lontana, quanto guarda in giù, quanto gira rispetto all'inquadratura dei colpi, e
-## cosa guarda (unità davanti ai suoi occhi, e sopra).
-@export var grab_distance: float = 3.9
+## cosa guarda (unità davanti ai suoi occhi, sopra, e verso chi ha in mano).
+@export var grab_distance: float = 4.3
 @export var grab_tilt: float = -4.0
 ## Da quanti gradi di lato, al massimo, si guarda il suo volto.
 @export var grab_side: float = 20.0
-@export var grab_aim: Vector2 = Vector2(1.25, -0.4)
-## Quanto chi è in mano sta davanti alle dita (verso la camera) e sopra, in unità.
-@export var grab_show: Vector2 = Vector2(0.6, 0.25)
+@export var grab_aim: Vector3 = Vector3(1.25, -0.4, 0.7)
+## Dove lo stringe: a che altezza del corpo (0 = piedi, 1 = testa), e quanto è alta la fascia che tiene.
+@export_range(0.0, 1.0, 0.01) var grab_height: float = 0.4
+@export_range(0.0, 0.5, 0.01) var grab_band: float = 0.13
 ## Chi interviene si muove tanti secondi prima dello schianto.
 @export var grab_help_before: float = 1.0
 ## Ogni quanto si dibatte chi è in mano, e quanto ci mette a tornare al suo posto se lo liberano.

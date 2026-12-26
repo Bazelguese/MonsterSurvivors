@@ -196,6 +196,17 @@ func hits_by_hand() -> bool:
 	return false
 
 
+## Prima di attack, se ogni colpo va su un bersaglio diverso: dove cade ognuno. Vuoto = tutti nello
+## stesso punto.
+func scatter(_spots: PackedVector3Array) -> void:
+	pass
+
+
+## Prima di attack, se il colpo prende tutti: da dove a dove passa la mano. Vuoto = va su uno solo.
+func pass_over(_path: PackedVector3Array) -> void:
+	pass
+
+
 ## La sua mano è arrivata addosso a figure (alive falso = è appena caduta: non reagisce più).
 func hand_lands(_figure: DuelFigure, _alive: bool) -> void:
 	pass
@@ -221,9 +232,13 @@ func set_prey(_figure: DuelFigure) -> void:
 	pass
 
 
-## Dov'è la mano che tiene qualcuno (INF = non tiene nessuno), e quanto lo stringe.
-func holding() -> Vector3:
-	return Vector3.INF
+## Vero mentre tiene qualcuno in mano; dove lo tiene e quanto lo ha girato (nel mondo), e quanto lo stringe.
+func is_holding() -> bool:
+	return false
+
+
+func holding() -> Transform3D:
+	return Transform3D.IDENTITY
 
 
 func grip_shape() -> Vector2:

@@ -24,7 +24,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from boss_moves import (ARMS, BIG, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, bones, finger_points, in_head,
+from boss_moves import (ARMS, BIG, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, THICK, bones, build, finger_points, fists, held, in_head,
                         make_clips, mask_point, unit)
 from model_core import Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb
 
@@ -478,6 +478,7 @@ CLOTHES = ("train", "cape", "strip", "tail", "spine", "scarf")
 def check_body(m, bad):
     check_shape(m, MAX_TRIANGLES, bad)
     check_cage(m, bad)
+    check_fists(m, bad)
     say(bad, m.pos[:, 1].max() < 2.35, "alto %.2f" % m.pos[:, 1].max())
 
 
@@ -519,7 +520,7 @@ def check_moves(m, clips, bad):
                     told.append("la massa esce dalla gabbia chiusa (%.2f, secondo %.2f)" % (room, i / FPS))
                     break
         at = CLIPS[name][3]
-        if name[:-1] in ("slam", "sweep", "snap", "grab"):
+        if name[:-1] in ("slam", "pound", "sweep", "snap", "grab"):
             i = int(round(at * FPS))
             hand = "hand" + ("FR" if name[-1] == "R" else "FL")
             far = np.linalg.norm(places[i, m.index(hand)] - places[i, m.index("target")])
@@ -534,6 +535,21 @@ def cage_room(p):
     t = np.clip((1.45 - q[1]) / .60, 0, 1)
     w, d = .335 * np.sin(np.pi * (.30 + .52 * t)) ** .6 - .02, .285 * np.sin(np.pi * (.30 + .5 * t)) ** .5 - .02
     return (q[0] / w) ** 2 + ((q[2] - .015) / d) ** 2
+
+
+def check_fists(m, bad):
+    """Nella presa le dita girano attorno a chi è in mano senza entrargli dentro, e gli si chiudono davanti."""
+    fingers = points_of(m, "finger") & np.isin(m.joints[:, 0], [m.index("fFL%d%s" % (i, part)) for i in range(5) for part in "ab"])
+    worst, front = 0.0, 1.0
+    for u in np.linspace(0, 1, 9):
+        look = fists(u)
+        p = m.posed(build(m, look))[fingers] - look.target
+        half = held(u)[1]
+        # Quanto entra: nel corpo, a filo delle ossa delle dita.
+        deep = np.minimum(half - np.abs(p[:, 0]), THICK - np.abs(p[:, 2]))
+        worst = max(worst, deep.max())
+        front = min(front, (p[:, 2] > THICK).mean())
+    say(bad, worst < .012 and front > .04, "la mano che tiene: le dita entrano di %.3f, davanti ce n'è il %.0f%%" % (worst, 100 * front))
 
 
 def check_cage(m, bad):

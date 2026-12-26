@@ -15,7 +15,7 @@ const LOOM_LOOKS: int = 6
 ## Quanto dura al massimo la sua fine.
 const LONGEST: float = 6.0
 ## Il colpo che fa ogni gesto (CAST non ha la mano).
-const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB}
+const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND}
 
 var _body: BossBodyData
 ## Dove sta il corpo: segue la posa, ma dritto nel mondo e non girato verso la camera.
@@ -38,8 +38,18 @@ var _blow_at: Vector3 = Vector3.ZERO
 var _kind: BossAttackData.Gesture = BossAttackData.Gesture.SLAM
 ## Chi afferra la presa, il colore dell'attacco, le schegge che fa saltare.
 var _prey: DuelFigure
+## Quanto chi è in mano va stretto di lato in più perché ci stia.
+var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
+
+
+## I pugni a bersagli diversi: dove cade ognuno, e quello in corso.
+var _spots: PackedVector3Array = PackedVector3Array()
+var _spot: int = 0
+## La spazzata che prende tutti: i due capi della strada della mano, e il colpo in corso.
+var _path: PackedVector3Array = PackedVector3Array()
+var _passing: Blow
 
 
 ## Un colpo dell'attacco: quando comincia, quando arriva, con che mano.
@@ -102,10 +112,13 @@ func advance(delta: float) -> void:
 	_since_hit += delta * speed
 	_attack_time += delta * speed
 	_model.on_sim_speed_changed(speed * drag)
+	_model.hold_view = _view
 	_rubble.speed = speed * drag
 	_rubble.advance(delta)
 	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
 		_strike(_blows.pop_front())
+	if _passing != null and _model.is_striking():
+		_model.retarget(_landing())
 
 
 func pose() -> void:
@@ -285,14 +298,17 @@ func perish(_seconds: float) -> void:
 func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedFloat32Array, ahead: float, all: bool) -> void:
 	_blows.clear()
 	_sides.clear()
+	_passing = null
+	_spot = -1
 	_attack_time = 0.0
 	_blow_at = at
 	if attack == null or _model.is_down() or _model.is_dying():
 		return
-	# La presa resta una presa anche se prende tutti: gli altri li butta giù lo schianto.
-	_kind = BossAttackData.Gesture.SWEEP if all and attack.gesture != BossAttackData.Gesture.GRAB else attack.gesture
+	# Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
+	_kind = BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+	_model.far_reach = not _spots.is_empty() or not _path.is_empty()
 	_chip_tint = attack.type.color if attack.type != null else Color.WHITE
-	var side: String = BossModel.BOTH if attack.both_hands and not all else _model.side_of(at)
+	var side: String = BossModel.BOTH if attack.both_hands and not all else _model.side_of(at if _spots.is_empty() else _spots[0])
 	var free_at: float = 0.0
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
@@ -308,6 +324,8 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 
 func _strike(blow: Blow) -> void:
 	var seconds: float = maxf(blow.lands - _attack_time, 0.05)
+	_spot += 1
+	_passing = blow if _kind == BossAttackData.Gesture.SWEEP and _path.size() == 2 else null
 	if STRIKES.has(_kind):
 		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
 	else:
@@ -318,9 +336,49 @@ func _strike(blow: Blow) -> void:
 # Chi è lì e non ha niente davanti lo prende in mezzo al corpo (l'altezza di _blow_at).
 func _landing() -> Vector3:
 	if _kind == BossAttackData.Gesture.GRAB and _prey != null and not _model.is_gripping():
-		return _prey.middle()
+		return _prey.grip_point()
+	if _passing != null:
+		return _path_at(_passing)
+	if _kind == BossAttackData.Gesture.POUND and not _spots.is_empty():
+		var spot: Vector3 = _spots[clampi(_spot, 0, _spots.size() - 1)]
+		return Vector3(spot.x, _body.blow_heights[_kind], spot.z)
 	var aims_body: bool = _blow_at.y > 0.0 and _kind in [BossAttackData.Gesture.SWEEP, BossAttackData.Gesture.SNAP]
 	return Vector3(_blow_at.x, _blow_at.y if aims_body else _body.blow_heights[_kind], _blow_at.z)
+
+
+# Dov'è adesso la mano che passa su tutti: tocca il primo quando il colpo arriva, e l'ultimo poco dopo.
+# L'ultimo tratto lo fa già il gesto da sé.
+func _path_at(blow: Blow) -> Vector3:
+	var ends: PackedVector3Array = _path.duplicate()
+	if blow.side == "R":
+		ends.reverse()
+	var across: Vector3 = ends[1] - ends[0]
+	var gone: float = clampf((_attack_time - blow.lands) / _body.sweep_seconds, 0.0, 1.0)
+	return ends[0] + across.normalized() * maxf(across.length() - _body.sweep_carry, 0.0) * gone
+
+
+# Fra quanto la mano che passa su tutti arriva a figure.
+func _reached_in(figure: DuelFigure) -> float:
+	var across: Vector3 = _path[1] - _path[0]
+	var share: float = clampf((figure.home - _path[0]).dot(across) / maxf(across.length_squared(), 0.01), 0.0, 1.0)
+	return (1.0 - share if _model.striking_arm() == "FR" else share) * _body.sweep_seconds
+
+
+func scatter(spots: PackedVector3Array) -> void:
+	_spots = spots
+	if _model.is_striking() and _kind == BossAttackData.Gesture.POUND and not spots.is_empty() and _spot >= 0:
+		_model.retarget(_landing())
+
+
+## path: il capo dalla parte della sua mano sinistra, poi l'altro.
+func pass_over(path: PackedVector3Array) -> void:
+	_path = path
+	if path.size() == 2 and to_model(path[0]).x < to_model(path[1]).x:
+		_path.reverse()
+
+
+func to_model(at: Vector3) -> Vector3:
+	return _model.to_local(at)
 
 
 # Ce l'ha in mano: da adesso il bersaglio è dove lo schianterà.
@@ -351,18 +409,31 @@ func seizes() -> bool:
 
 func set_prey(figure: DuelFigure) -> void:
 	_prey = figure
+	_tight = _model.fit_grip(figure.grip_width() * _body.squeeze.x)
 
 
-func holding() -> Vector3:
-	return _model.palm(_model.striking_arm()) if _model.is_gripping() else Vector3.INF
+func is_holding() -> bool:
+	return _model.is_gripping()
+
+
+func holding() -> Transform3D:
+	return _model.grip()
 
 
 func grip_shape() -> Vector2:
-	return _body.squeeze
+	return Vector2(_body.squeeze.x * _tight, _body.squeeze.y)
 
 
 # Chi la prende incassa come vuole il gesto: schiacciato, sbattuto via, stretto.
 func hand_lands(figure: DuelFigure, alive: bool) -> void:
+	var wait: float = _reached_in(figure) if _passing != null else 0.0
+	if wait > 0.01:
+		_run().tween_callback(_hand_lands.bind(figure, alive)).set_delay(wait)
+	else:
+		_hand_lands(figure, alive)
+
+
+func _hand_lands(figure: DuelFigure, alive: bool) -> void:
 	var way: Vector3 = Vector3.ZERO
 	match _kind:
 		BossAttackData.Gesture.SWEEP:
