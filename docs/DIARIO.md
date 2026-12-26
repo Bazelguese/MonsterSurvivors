@@ -4880,3 +4880,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Come: `python3 tools/rig_furetto.py` (movimenti in `tools/rig_moves.py`) scrive `art/rig/` e `data/rig/`; nel motore `scripts/rig_spike/`, shader `rig_actor` e `rig_shadow`.
 - Si guarda in `scenes/tests/test_rig_furetto.tscn`, accanto a quello di oggi: 1-5 movimenti, O ossa, T lento, F alla distanza della partita, G giro da solo. Controlli: `-- --check` (17 su 17, anche con `--headless --fixed-fps 60`); `--sheet=<cartella>` fa i fogli dei movimenti (con `xvfb-run`).
 - Aperto: il giudizio di Davide. Se gli piace: piano per gli altri mostri, da approvare. Non misurato: quanto costa sul suo PC; l'orda non è stata toccata né provata.
+- Davide, dopo il video: **"Fai il piano per tutti"**. Scritto `docs/PIANO_SCHELETRI.md` (passi SK1-SK6), da approvare. La domanda che viene prima: se i 24 disegni di oggi restano, perché uno scheletro vale per un disegno solo e la style bible, ancora da approvare, propone di rifarli.
+- Misurato: muovere le ossa di un mostro costa circa 0,05 ms a fotogramma (qui, senza schermo). Il disegno non è misurato.
