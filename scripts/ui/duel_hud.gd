@@ -247,7 +247,7 @@ func on_alarm_changed(on: bool, strong: bool) -> void:
 func on_prey_changed(faces: Array[Dictionary]) -> void:
 	for one: Dictionary in faces:
 		if one["who"] == 0:
-			one["face"] = config.tamer_face
+			one["face"] = state.tamer_face(config.tamer_face)
 			one["eyes"] = config.prey_tamer_eyes
 			one["mirrored"] = false
 			one["color"] = DuelHudState.TAMER_COLOR

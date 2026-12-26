@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_hud_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_edge.gd" id="edge_script"]
-[ext_resource type="Texture2D" path="res://art/duel/tamer_idle.png" id="tamer"]
+[ext_resource type="Texture2D" path="res://art/tamer/tamer_hood_face.png" id="tamer"]
 [ext_resource type="Resource" path="res://data/duel_edges/fire.tres" id="edge_fire"]
 [ext_resource type="Resource" path="res://data/duel_edges/water.tres" id="edge_water"]
 [ext_resource type="Resource" path="res://data/duel_edges/earth.tres" id="edge_earth"]
@@ -37,7 +37,7 @@ cell_gap = 14.0
 cell_lift = 12.0
 loss_blink = 7.0
 tamer_face = ExtResource("tamer")
-tamer_face_region = Rect2(20, 0, 180, 180)
+tamer_face_region = Rect2(0, 0, 256, 256)
 focus_bar = Rect2(1286, 978, 290, 20)
 all_out_plate = Rect2(1620, 950, 258, 56)
 help_corner = Vector2(1886, 1058)
@@ -133,7 +133,7 @@ prey_face = 2.0
 prey_number_size = 104
 prey_shiver = 6.0
 prey_pop_seconds = 0.2
-prey_tamer_eyes = Vector2(0.45, 0.3)
+prey_tamer_eyes = Vector2(0.56, 0.4)
 alarm_red = PackedColorArray(0.07, 0, 0.03, 1, 0.62, 0.06, 0.16, 1, 1, 0.62, 0.6, 1)
 alarm_black = PackedColorArray(0.004, 0.002, 0.012, 1, 0.1, 0.085, 0.15, 1, 0.8, 0.74, 0.86, 1)
 alarm_black_veil = 0.9

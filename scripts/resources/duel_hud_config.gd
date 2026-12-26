@@ -79,9 +79,10 @@ extends Resource
 @export var cell_lift: float = 12.0
 ## Quanto in fretta lampeggia la vita che si perderebbe (radianti al secondo).
 @export var loss_blink: float = 7.0
+## Il ritratto del domatore quando non si sa la sua classe (se no è quello di ClassData).
 @export var tamer_face: Texture2D
 ## La parte del disegno del domatore che si vede nella sua casella.
-@export var tamer_face_region: Rect2 = Rect2(20.0, 0.0, 180.0, 180.0)
+@export var tamer_face_region: Rect2 = Rect2(0.0, 0.0, 256.0, 256.0)
 
 @export_group("In basso a destra")
 @export var focus_bar: Rect2 = Rect2(1286.0, 978.0, 290.0, 20.0)
@@ -152,7 +153,7 @@ extends Resource
 @export var prey_shiver: float = 6.0
 @export var prey_pop_seconds: float = 0.2
 ## Dove ha la testa il domatore nel suo disegno (tamer_face, 0-1).
-@export var prey_tamer_eyes: Vector2 = Vector2(0.45, 0.3)
+@export var prey_tamer_eyes: Vector2 = Vector2(0.56, 0.4)
 ## I denti: quanto sporgono, quanto sono larghi, il filo rosso; il morso con cui
 ## se ne vanno.
 @export var teeth_height: float = 34.0

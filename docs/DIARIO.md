@@ -4863,3 +4863,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_tamer_game.tscn`, 23 su 23 con tutte e tre le classi; vetrina 22 su 22; brughiera, sella, regole delle classi, KO, raffica e passaggio al duello; canyon tutti e nove i gruppi. Lì sei controlli della sagoma contavano la luce ai piedi come figura: ora la tolgono mentre misurano.
 - **Deciso da Davide, guardando il confronto: "Tieni la lanterna".**
 - Aperto: giudizio di Davide giocando (misura, gesto dell'ordine) e fps sul suo PC. Poi T3, il duello, dove c'è ancora la sagoma, col suo ok.
+
+## 2026-12-26 — Il domatore in 3D, T3: nel duello col boss
+
+- Davide: "Unisci e fai il duello". Unita la PR di T1 e T2; il modello prende il posto della sagoma bianca nel duello, con la testa della classe scelta.
+- Fatto: guarda il boss, indica quando dà un ordine, si piega se colpito, cade in avanti se si perde. La luna dietro il boss gli accende i bordi, gli scoppi lo illuminano, l'ombra va dalla parte di quelle dei mostri. **Ritratto nuovo**, uno per testa, nella casella in basso e nel riquadro "ATTACCA!": lo fa il forno.
+- **La domanda di T2, se il tessuto regge da vicino: sì.** I suoi pixel sono grandi come quelli dei mostri, non è servito rifinirlo.
+- **Trovato guardandolo dal basso:** il sotto della tesa del cappello non si vedeva (facce al rovescio, il forno le girava da solo) e a terra il cappotto restava gonfio come una scatola. Corretti tutti e due nel forno, con un controllo in più: cambia anche la caduta nella partita.
+- Prove: `test_duel_tamer.tscn`, 31 su 31; 66 lanci delle altre prove del duello, anche con gli altri tre boss e con 2, 3 e 4 mostri; quelle del domatore nella partita con le tre classi; ordini, All-Out, entrata e vittoria guardati fotogramma per fotogramma. Tolte le due sagome vecchie.
+- Aperto: giudizio di Davide giocando e fps sul suo PC, nella partita e nel duello.

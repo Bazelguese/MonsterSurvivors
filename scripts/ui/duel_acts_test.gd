@@ -204,7 +204,7 @@ func _check_figure() -> void:
 	add_child(figure)
 	figure.set_process(false)
 	var home: Vector3 = Vector3(-1.0, 0.0, 0.5)
-	figure.setup(CONFIG.tamer_idle, 2.0, home, false, CONFIG)
+	figure.setup(preload("res://art/duel/mound.png"), 2.0, home, false, CONFIG)
 	figure.face(5.0, -35.0)
 	var heights: Array[float] = []
 	var off: float = 0.0

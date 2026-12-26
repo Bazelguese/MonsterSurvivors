@@ -152,7 +152,7 @@ var _eye_spots: PackedVector3Array = PackedVector3Array()
 ## Le voci di chi ha la parola che adesso chiudono.
 var _closes: PackedByteArray = PackedByteArray()
 var _anim_time: float = 0.0
-var _tamer: DuelFigure
+var _tamer: DuelTamer
 var _boss: DuelFigure
 var _fighters: Array[DuelFigure] = []
 ## Come si chiamava chi ha appena cambiato forma.
@@ -404,8 +404,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_sparks.name = "Sparks"
 	_root.add_child(_sparks)
 	_sparks.setup(_numbers)
-	# Il domatore: la sagoma provvisoria, finché non c'è il disegno vero.
-	_tamer = _add_figure("Tamer", _numbers.tamer_idle, _numbers.tamer_height, _numbers.tamer_at, false)
+	_tamer = DuelTamer.new()
+	_tamer.name = "Tamer"
+	_root.add_child(_tamer)
+	_tamer.dress(setup.tamer_class, _numbers.tamer_height, _numbers.tamer_at, _numbers)
 	_places = _numbers.places(setup.fighters.size()).duplicate()
 	_stages.clear()
 	for i: int in mini(setup.fighters.size(), _places.size()):
@@ -643,7 +645,7 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	# Il duello non ha aspettato l'entrata: finisce qui.
 	_moments.skip()
 	_give_floor(fighter)
-	_show_tamer(_numbers.tamer_idle)
+	_tamer.rest()
 	_frame_choice()
 	_moods.gather()
 	_dim_waiting(_numbers.dim_seconds)
@@ -656,7 +658,7 @@ func on_orders_offered(_rows: Array[DuelOrders.Row]) -> void:
 	_acts.rest()
 	_moments.skip()
 	_give_floor(TAMER)
-	_show_tamer(_numbers.tamer_idle)
+	_tamer.rest()
 	_frame_choice()
 	_moods.gather()
 	_dim_waiting(_numbers.dim_seconds)
@@ -699,7 +701,7 @@ func on_support_aimed(target: int) -> void:
 ## Da collegare al segnale action_confirmed del duello: il domatore dà
 ## l'ordine, il mostro si carica e la sua coreografia parte.
 func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_boss: bool) -> void:
-	_show_tamer(_numbers.tamer_order)
+	_tamer.order()
 	var color: Color = element.color if element != null else element_color(fighter)
 	_front.light(color, 1.0, _numbers.thread_bright)
 	if fighter >= 0 and fighter < _fighters.size():
@@ -746,7 +748,7 @@ func on_counter_resolved(fighter: int, element: TypeData, damage: int, matchup: 
 
 ## Da collegare al segnale all_out_incoming del duello: tutta la squadra parte.
 func on_all_out_incoming() -> void:
-	_show_tamer(_numbers.tamer_order)
+	_tamer.order()
 	_front.light(PARRY_COLOR, 1.0, _numbers.thread_bright)
 	_moments.all_out()
 
@@ -961,12 +963,12 @@ func redden(amount: float, seconds: float) -> void:
 
 ## Il domatore ordina.
 func order() -> void:
-	_show_tamer(_numbers.tamer_order)
+	_tamer.order()
 
 
 ## Il domatore abbassa la mano.
 func rest_tamer() -> void:
-	_show_tamer(_numbers.tamer_idle)
+	_tamer.rest()
 
 
 func is_buried(fighter: int) -> bool:
@@ -1057,10 +1059,6 @@ func hit_ground() -> Vector3:
 ## L'inquadratura del boss a terra e dell'All-Out: più larga se sono in quattro.
 func look_close(seconds: float) -> void:
 	look(_numbers.crowd_shot if _fighters.size() > 3 else _numbers.close_shot, seconds)
-
-
-func _show_tamer(pose: Texture2D) -> void:
-	_tamer.show_sprite(pose, _numbers.tamer_height, false)
 
 
 ## La reazione: due onde coi colori dei suoi elementi, e la mossa è buona.
@@ -1314,7 +1312,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 		_scenery.set_rage(_numbers.attack_rage if side == DuelSystem.Side.BOSS else 0.0, _numbers.rage_seconds)
 	if side != DuelSystem.Side.BOSS:
 		return
-	_show_tamer(_numbers.tamer_idle)
+	_tamer.rest()
 	_front.light(_numbers.threat_color, 0.35, 0.0)
 	look(_numbers.wide_shot, _numbers.pass_seconds)
 	_moods.gather()
@@ -1487,7 +1485,7 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
 	if fighter >= 0 and fighter < _fighters.size():
 		var color: Color = element.color if element != null else element_color(fighter)
-		_show_tamer(_numbers.tamer_order)
+		_tamer.order()
 		_front.light(color, 1.0, _numbers.thread_bright)
 		_help_scenes.begin(fighter, choice, color, _target)
 		later(_numbers.help_charge, _face_the_blow)
@@ -1873,7 +1871,7 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 		return
 	_scenery.set_lights(spots, glows)
 	for figure: DuelFigure in _fighters + [_tamer, _boss] + _mounds.values():
-		DuelScenery.teach_lights(figure.material_override as ShaderMaterial, spots, glows, _numbers.light_gain)
+		figure.take_lights(spots, glows)
 
 
 ## Da collegare al segnale duel_ending del duello: la scena finale. Quello che

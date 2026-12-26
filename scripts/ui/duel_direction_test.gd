@@ -185,7 +185,7 @@ func _check_action() -> void:
 		var who: int = _stage.speaker()
 		var from: float = _clock
 		_duel.on_action_chosen(case[1])
-		_check("%s: il domatore dà l'ordine" % case[0], _sprite(-1) == _stage.config.tamer_order)
+		_check("%s: il domatore dà l'ordine" % case[0], _tamer_moves() == TamerModel.ORDER)
 		_check("%s: il colpo aspetta che il mostro arrivi" % case[0], _times("action_resolved") == 0)
 		await _wait_for("action_resolved", 1)
 		var boss: DuelFigure = _stage.get("_boss")
@@ -203,7 +203,7 @@ func _check_action() -> void:
 		await _pause(0.7)
 		_check("%s: poi tocca al prossimo" % case[0], _stage.speaker() != who and _is_lit(_stage.speaker()) and _all_home() and _all_apart())
 		_check("%s: e si rivedono tutti" % case[0], _all_seen())
-		_check("%s: il domatore è di nuovo in attesa" % case[0], _sprite(-1) == _stage.config.tamer_idle)
+		_check("%s: il domatore è di nuovo in attesa" % case[0], _tamer_moves() == TamerModel.IDLE)
 
 
 # --- Il turno del boss ---
@@ -443,6 +443,10 @@ func _where() -> String:
 
 func _tint(who: int) -> Color:
 	return (_stage.figure_of(who).material_override as ShaderMaterial).get_shader_parameter(&"tint")
+
+
+func _tamer_moves() -> StringName:
+	return (_stage.figure_of(-1) as DuelTamer).model().current_movement()
 
 
 func _sprite(who: int) -> Texture2D:

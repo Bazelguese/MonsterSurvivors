@@ -360,7 +360,7 @@ func lost() -> void:
 	stage.light_eyes(config.roar_eyes, config.defeat_seconds * 0.5)
 	# Prima il colpo al rallentatore, poi cade, poi la polvere.
 	stage.later(config.finale_times.x, stage.figure_of(DuelStage.TAMER).fall)
-	stage.later(config.finale_times.x + DuelFigure.FALL_SECONDS, func() -> void:
+	stage.later(config.finale_times.x + stage.figure_of(DuelStage.TAMER).fall_seconds, func() -> void:
 		stage.kick_ground(stage.figure_of(DuelStage.TAMER).home)
 		stage.quake(config.down_shake))
 	stage.occupy(config.defeat_seconds)

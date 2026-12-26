@@ -1,6 +1,6 @@
 """Il domatore in 3D, low-poly: la ricetta (docs/superpowers/specs/2026-12-26-domatore-3d-design.md).
 
-    python3 tools/tamer_model.py                     sforna i tre aspetti in art/tamer/
+    python3 tools/tamer_model.py                     sforna i tre aspetti (modello, tessuto e ritratto) in art/tamer/
     python3 tools/tamer_model.py --look hood         uno solo: hood, hat o bare
     python3 tools/tamer_model.py --preview <file>    anche un foglio di foto da guardare
     python3 tools/tamer_model.py --check             solo i controlli
@@ -44,6 +44,7 @@ SKIN = hexes("1c1512 43342c 75604f a68e78 c9b49a")
 HAIR = hexes("050506 0d0e11 191b20 2c3037 4b5259")
 BRASS = hexes("1f170b 4a3818 85682e b99a56")
 INK = np.array([8, 8, 10], float)
+EDGE = (226, 214, 190)     # il bordo chiaro dei ritratti
 # Questo colore si accende da solo nell'ombra (il gioco non lo scurisce).
 EMBER = np.array([255, 190, 84], float)
 
@@ -443,7 +444,7 @@ def hat(m):
     brim = [turn(.100, .117, 1.672, 0, 0), turn(.175, .195, 1.666, .022, .006), turn(.250, .262, 1.655, .052, .034) + np.stack([bent * 0, bent, bent * 0], 1)]
     under = [brim[2] - (0, .012, 0), turn(.172, .192, 1.655, .022, .006), turn(.094, .110, 1.656, 0, 0)]
     m.sheet("brim", brim, lambda r, c: {"head": 1}, True, paint="hat")
-    m.sheet("under", [brim[2]] + under, lambda r, c: {"head": 1}, True, density=.8, paint="dark")
+    m.sheet("under", [brim[2]] + under, lambda r, c: {"head": 1}, True, density=.8, paint="dark", settled=True)
     band = [turn(.098, .1155, 1.704, 0, 0), turn(.1045, .1215, 1.672, 0, 0)]
     m.sheet("band", band, lambda r, c: {"head": 1}, True, paint="band")
     # Sotto, capelli corti e neri: solo la nuca.
@@ -939,12 +940,15 @@ def down(t):
     p = Pose()
     p.turn("hips", 6 * knees * (1 - fall) + 84 * fall, -14 * c + 12 * fall, -2 * c + 8 * fall)
     p.turn("spine", 10 * knees - 6 * fall, 5 * c).turn("chest", 10 * knees - 10 * fall, 7 * c + 6 * fall).turn("neck", 14 * knees - 26 * fall).turn("head", 10 * knees - 18 * fall, 4 * c + 52 * fall)
-    p.leg("L", 11 * c + 10 * knees * (1 - fall) + 26 * fall, 9 * c + 104 * knees * (1 - fall) + 44 * fall, -40 * knees, 7)
+    p.leg("L", 11 * c + 10 * knees * (1 - fall) + 7 * fall, 9 * c + 104 * knees * (1 - fall) + 16 * fall, -40 * knees, 7 + 9 * fall)
     p.leg("R", -7 * c - 6 * knees * (1 - fall) - 2 * fall, 7 * c + 92 * knees * (1 - fall) + 12 * fall, -44 * knees, 6)
     p.arm("L", 6 * c + 16 * knees + 122 * fall, 8 * c - 20 * fall, 34 * c + 30 * knees * (1 - fall) + 46 * fall, 6, 8)
-    p.arm("R", -4 * c - 8 * fall, 13 * c - 14 * fall, 22 * c + 20 * knees, 0, 10)
+    p.arm("R", -4 * c - 27 * fall, 13 * c - 42 * fall, 22 * c + 20 * knees * (1 - fall) + 24 * fall, 0, 10)
     up = np.sin(np.clip((t - .30) / .55, 0, 1) * np.pi)
-    p.cloth(3 * c + 34 * up - 4 * fall, -2 + 12 * knees * (1 - fall) - 14 * fall, 2 + 9 * fall, .5)
+    # Il cappotto si gonfia cadendo, poi si affloscia: dietro si posa sulle gambe, davanti si
+    # allarga sul terreno.
+    lie = curve(t, [(0, 0), (.62, 0), (.96, 1.06), (1, 1)])
+    p.cloth(3 * c + 34 * up * (1 - lie) - 17 * lie, (-2 + 12 * knees * (1 - fall)) * (1 - lie) + 17 * lie, 2 + 9 * fall - 8 * lie, .5)
     return p.tails(9 * c + 66 * up - 58 * fall, 4 * (1 - fall), t * 8, 4 + 10 * fall)
 
 
@@ -1002,8 +1006,12 @@ def checks(m, clips):
     bad = []
     say = lambda ok, text: (print(("[ok] " if ok else "[NO] ") + text), None if ok else bad.append(text))
     say(len(m.tris) <= MAX_TRIANGLES, "triangoli: %d (al massimo %d)" % (len(m.tris), MAX_TRIANGLES))
-    inside = sorted({q["name"] for k, q in enumerate(m.parts) if q["closed"] and m.volume(k) < -1e-7})
+    inside = sorted({q["name"] for k, q in enumerate(m.parts) if q["closed"] and not q["settled"] and m.volume(k) < -1e-7})
     say(not inside, "le facce guardano in fuori %s" % ", ".join(inside))
+    for k, q in enumerate(m.parts):
+        if q["name"] == "under":
+            mine = m.pos[m.tris[m.part_of[m.tris[:, 0]] == k]]
+            say(np.cross(mine[:, 1] - mine[:, 0], mine[:, 2] - mine[:, 0])[:, 1].sum() < 0, "il sotto della tesa guarda in giù")
     say(np.allclose(m.amounts.sum(axis=1), 1) and (m.amounts >= 0).all(), "ogni punto è legato alle ossa, pesi che fanno 1")
     p = m.pos[m.tris]
     area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
@@ -1033,6 +1041,32 @@ def sheet_of(m, texture, path):
     Image.fromarray(np.concatenate(rows, 0)).save(path)
 
 
+FACE = 256           # lato del ritratto, in pixel
+
+
+def portrait(m, texture):
+    """Il busto di tre quarti, per le caselle e i riquadri del duello: grande, poi rimpicciolito,
+    col fondo trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella."""
+    big = 4
+    empty = (255, 0, 255)
+    img = snapshot(m, texture, pose_at(m, "idle", 0), 38, 4, FACE * big, FACE * big, .70, 1.545, back=empty)
+    solid = np.any(img != np.array(empty, np.uint8), 2)
+    color = np.clip((img.astype(float) / 255) ** .86 * 255 * 1.05, 0, 255) * solid[:, :, None]
+    small = lambda a: a.reshape(FACE, big, FACE, big, -1).mean((1, 3))
+    cover = small(solid.astype(float)[:, :, None])
+    color = small(color) / np.maximum(cover, 1e-6)
+    alpha = cover[:, :, 0]
+    # Il bordo: tutto ciò che sta entro tre pixel dalla figura.
+    around = np.zeros_like(alpha)
+    room = np.pad(alpha, 3)
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            if dx * dx + dy * dy <= 10:
+                around = np.maximum(around, room[3 + dy:3 + dy + FACE, 3 + dx:3 + dx + FACE])
+    color = color * alpha[:, :, None] + np.array(EDGE, float) * (1 - alpha[:, :, None])
+    return Image.fromarray(np.concatenate([color, around[:, :, None] * 255], 2).round().astype(np.uint8), "RGBA")
+
+
 def make(look, args):
     global LOOK
     LOOK = look
@@ -1047,6 +1081,7 @@ def make(look, args):
         name, end = os.path.splitext(args.preview)
         sheet_of(m, texture, "%s_%s%s" % (name, look, end))
         Image.fromarray(texture[:, :, :3]).resize((1024, 1024), 0).save("%s_%s_tessuto%s" % (name, look, end))
+        portrait(m, texture).save("%s_%s_volto%s" % (name, look, end))
     if bad or args.check:
         return not bad
     os.makedirs(OUT, exist_ok=True)
@@ -1054,6 +1089,7 @@ def make(look, args):
     Image.fromarray(texture).save(data, "PNG")
     with open(os.path.join(OUT, "tamer_%s.png" % look), "wb") as f:
         f.write(data.getvalue())
+    portrait(m, texture).save(os.path.join(OUT, "tamer_%s_face.png" % look))
     path = os.path.join(OUT, "tamer_%s.glb" % look)
     write_glb(path, m, data.getvalue(), clips, FPS)
     print("Scritti art/tamer/tamer_%s.glb e .png, impronta %s" % (look, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))

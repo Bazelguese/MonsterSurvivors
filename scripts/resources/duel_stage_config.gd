@@ -25,11 +25,16 @@ const FRAME_SIDE: float = 1.35
 @export var places_four: PackedVector3Array = PackedVector3Array()
 
 @export_group("Domatore")
-## La sagoma provvisoria: per il disegno vero si cambiano queste due immagini.
-## Le immagini devono guardare a destra, verso il boss.
-@export var tamer_idle: Texture2D
-@export var tamer_order: Texture2D
+## Il corpo in 3D (scenes/duel_tamer.tscn): la testa è quella della classe scelta.
+@export var tamer_scene: PackedScene
+## Quanto è ingrandito il modello, e il lato del riquadro che lo contiene: da lì
+## vengono inquadrature, anelli e scritte.
+@export var tamer_size: float = 1.0
 @export var tamer_height: float = 2.25
+## Quanto si schiaccia e si allunga nei movimenti, rispetto a uno sprite (0 = mai).
+@export_range(0.0, 1.0, 0.05) var tamer_give: float = 0.0
+## Quando cade, dopo quanti secondi tocca terra (dipende dal movimento del forno).
+@export var tamer_fall_seconds: float = 0.35
 
 @export_group("Inquadrature")
 ## La generale: si vedono tutti, un po' dall'alto. È la scelta di chi agisce, il

@@ -13,8 +13,7 @@
 [ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="vfx_sheet"]
 [ext_resource type="Resource" path="res://data/vfx/trap.tres" id="trap"]
 [ext_resource type="Script" path="res://scripts/resources/duel_stage_config.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/duel/tamer_idle.png" id="idle"]
-[ext_resource type="Texture2D" path="res://art/duel/tamer_order.png" id="order"]
+[ext_resource type="PackedScene" path="res://scenes/duel_tamer.tscn" id="tamer"]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_shot.gd" id="shot"]
 [ext_resource type="Texture2D" path="res://art/duel/mound.png" id="mound"]
@@ -456,9 +455,11 @@ field_center = Vector3(0.5, 0, -0.6)
 places_two = PackedVector3Array(-3.6, 0, 2.0, -5.2, 0, -0.5)
 places_three = PackedVector3Array(-4.1, 0, 4.23, -4.42, 0, 0.04, -8.92, 0, -2.18)
 places_four = PackedVector3Array(-3.5, 0, 4.3, -3.6, 0, 0.7, -5.1, 0, -1.67, -8.6, 0, -2.4)
-tamer_idle = ExtResource("idle")
-tamer_order = ExtResource("order")
+tamer_scene = ExtResource("tamer")
+tamer_size = 1.18
 tamer_height = 2.25
+tamer_give = 0.35
+tamer_fall_seconds = 0.88
 wide_shot = SubResource("wide")
 choice_shot = SubResource("choice")
 confirm_shot = SubResource("confirm")

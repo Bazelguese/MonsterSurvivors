@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/duel_orders/specialist.tres" id="order"]
 [ext_resource type="PackedScene" path="res://art/tamer/tamer_bare.glb" id="model"]
 [ext_resource type="Texture2D" path="res://art/tamer/tamer_bare.png" id="cloth"]
+[ext_resource type="Texture2D" path="res://art/tamer/tamer_bare_face.png" id="face"]
 
 [resource]
 script = ExtResource("1")
@@ -14,6 +15,7 @@ bonus_text = "Nell'orda: chi ha saltato una raffica, o entra dalla riserva, fa +
 all_out_text = "All-Out: colpisce tutti, il doppio chi è a terra"
 tamer_model = ExtResource("model")
 tamer_cloth = ExtResource("cloth")
+tamer_face = ExtResource("face")
 field_monsters = 3
 monster_damage_multiplier = 1.0
 reserve_monsters = 2
