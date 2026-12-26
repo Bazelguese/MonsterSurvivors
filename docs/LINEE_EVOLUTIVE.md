@@ -2160,6 +2160,8 @@ adult water fire whale monster, huge long whale with a big rounded head, long pe
 
 **Cosa guardare:** è una balena (muso, pinne lunghe, coda orizzontale)? Il fuoco si vede dentro la pancia, ma la pancia resta parte del corpo e non un barattolo? Ci sono le file di aculei con le punte di fuoco? La pelle è blu acceso e gli occhi rossi, così si capisce che viene dal pesce palla?
 
+**Stadio 3 nuovo, la balena (2026-12-26):** generato da Davide, al posto del vecchio `pescepalla_3`. Testa grande e tonda con la pancia azzurra a solchi da balena, zanne corte e occhi rossi, corpo lungo che finisce in una coda grande e appuntita, aculei lunghi sulla schiena con le membrane accese e i fili di fumo, pinne con i bordi di fuoco, e sul fianco una **chiazza di fuoco rosso e giallo** che si vede attraverso la pelle. Le ombre viola-lilla (aculei, pancia bassa) sono girate sul blu (`set_hue` 215). Grandezza 1,45. Ora la sagoma è tutta diversa dagli stadi 1 e 2. Resta da fare lo stadio 1 sgonfio (prompt qui sopra).
+
 ---
 
 ## 27. Fuoco → Natura — Upupa (fatta, 2026-12-07)
