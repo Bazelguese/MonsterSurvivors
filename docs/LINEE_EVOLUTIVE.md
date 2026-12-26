@@ -2029,7 +2029,7 @@ Generate da Davide coi prompt qui sopra e mandate in ordine. Concept in `art/con
 
 ## Il quinto giro: le ultime 4 coppie (2026-12-26)
 
-Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le combinazioni di elementi sono 36 (8 a un elemento e 28 coppie) e ne mancavano solo 4: Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo. Deciso da Davide il 2026-12-26: **solo 4 linee, una per coppia**, così il roster ha **un mostro per ogni combinazione** (36). L'ordine degli elementi non fa una combinazione nuova (per debolezze e resistenze conta la coppia); cambia solo quale elemento ha l'attacco base e quale arriva evolvendo, e si sceglie con l'idea di ogni linea. Il secondo elemento si prende evolvendo, come nel terzo e quarto giro. Scartato il primo piano di Claude (le 4 coppie nei due versi, 8 linee: due mostri per coppia).
+Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le combinazioni di elementi sono 36 (8 a un elemento e 28 coppie) e ne mancavano solo 4: Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo. Deciso da Davide il 2026-12-26: **solo 4 linee, una per coppia**, così il roster ha **un mostro per ogni combinazione** (36). L'ordine degli elementi non fa una combinazione nuova (per debolezze e resistenze conta la coppia); cambia solo quale elemento ha l'attacco base e quale arriva evolvendo, e si sceglie con l'idea di ogni linea. Il secondo elemento si prende evolvendo, come nel terzo e quarto giro. Scartato il primo piano di Claude (le 4 coppie nei due versi, 8 linee: due mostri per coppia). **Le 4 linee sono generate (2026-12-26): con la 36 ogni combinazione di elementi ha il suo mostro.**
 
 **Metodo:** una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono le regole del quarto giro e le tre lezioni di `STUDIO_MONSTER_DESIGN.md` (niente "animale + elemento", niente animale che diventa un oggetto, niente mostro che fa da contenitore).
 
@@ -2398,6 +2398,15 @@ adult nature metal warrior insect monster, standing upright on four back legs, t
 ```
 
 **Cosa guardare nei risultati:** il corno c'è in tutti e tre? Lo stadio 1 è un bruco tondo e verde (non lungo e sottile)? Lo stadio 2 è una crisalide ritta di metallo a specchio, con gli occhi, le ali in rilievo e un po' di verde? Lo stadio 3 è in piedi, tozzo e corazzato, con lame, mandibole, ali chiuse e il verde sotto la corazza? Niente rosso, niente pinze?
+
+### Forme generate (2026-12-26)
+
+Generate da Davide coi prompt qui sopra. Concept in `art/concept/bruco_1..3.png`, sprite in `art/sprites/bruco_1..3.png`.
+
+- **Stadio 1:** bruco verde tondo a segmenti, occhi grandi, il corno ricurvo in fondo alla schiena.
+- **Stadio 2:** crisalide di metallo a specchio, col corno (in cima), un occhio, le placche in rilievo e due venature verdi.
+- **Stadio 3:** guerriero in piedi con le lame ricurve, le mandibole, il corno in testa, la corazza grigia, le elitre di metallo e un'ala verde, zampe e corpo verdi.
+- **Correzioni** (`tools/sprite_retouch.json`): stadio 2, il guscio color kaki portato al grigio acciaio; stadio 3, gli occhi rosati (rosa = Corruzione) resi verdi. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
 
 ---
 
