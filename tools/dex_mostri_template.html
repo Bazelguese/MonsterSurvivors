@@ -137,6 +137,16 @@ button,input{font:inherit;color:inherit}
 .moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .moves ul{margin:0;padding-left:1.1em;font-size:14px}
 .moves li{margin-bottom:3px}
+.mv{padding:10px 12px;background:var(--scr2);box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.mv h4{margin:0;font-size:15px;font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mv .lv{font:700 12px/1 Silkscreen,monospace;color:var(--gold)}
+.mv .how{font-size:12px;color:var(--scr-dim);margin:3px 0 4px}
+.mv .num{font-size:14px;margin:0;color:var(--scr-ink)}
+.mv details{margin-top:6px}
+.mv summary{cursor:pointer;font-size:12px;color:var(--gold);min-height:24px}
+.mv details p{font-size:13px;color:#c3d6d0;margin:4px 0 0}
+.mvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.badge.gm{border-color:#4a86c8;color:#9cc8ff}
 .facts dt{font-weight:600;color:var(--scr-ink);font-size:14px;margin-top:8px}
 .facts dd{margin:2px 0 0;font-size:14px;color:#c3d6d0}
 
@@ -211,7 +221,7 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Dati presi dalle schede delle linee (le linee dalla 17 alla 24 sono bozze, dalla 25 alla 36 c'è solo il disegno) e dalla tabella degli elementi del design, che il codice del gioco non ha ancora del tutto.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Le 8 linee già nel gioco (dalla 1 alla 8) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -271,18 +281,46 @@ function matchup(els){
  return {weak,res};
 }
 
+const fmt=v=>Number.isInteger(v)?String(v):String(Math.round(v*10)/10).replace('.',',');
+function moveBox(m,label){
+ const how=[m.kind,m.gesture,m.shape,m.range>0?`gittata ${fmt(m.range)}`:'',m.radius>0?`raggio ${fmt(m.radius)}`:''].filter(Boolean).join(' · ');
+ const more=[m.character,m.duel,m.help].filter(Boolean);
+ return `<div class="mv"><h4>${label?`<span class="lv">${esc(label)}</span>`:''}${esc(m.name)}${m.element&&T.colors[m.element]?tag(m.element):''}</h4>
+  <p class="how">${esc(how)}</p><p class="num">${esc(m.text)}</p>${more.length?`<details><summary>Carattere e duello</summary>${more.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}</div>`;
+}
+function gameInfo(L){
+ const g=L.game;let h='';
+ h+=`<h3>Statistiche</h3><p class="small">Dai file del gioco. Scala 1-5, 3 è la media. In oro le due che crescono di più col livello.</p><div class="bars">${g.stat_names.map((s,i)=>`<div class="statb${g.growth.includes(s)?' up':''}"><span>${esc(s)}</span><span class="tr">${[1,2,3,4,5].map(k=>`<i${k<=g.stats[i]?' class="f"':''}></i>`).join('')}</span><span>${g.stats[i]}</span></div>`).join('')}</div>`;
+ const b=g.base_attack;
+ h+=`<h3>Attacco base</h3><p>${esc(b.kind)}: danno ${fmt(b.damage)}, uno ogni ${fmt(b.interval)} s, portata ${fmt(b.range)}.</p>`;
+ const sig=[];g.stages.forEach((st,k)=>st.signatures.forEach(m=>sig.push(moveBox(m,'stadio '+(k+1)))));
+ if(sig.length)h+=`<h3>Le firme</h3><div class="mvs">${sig.join('')}</div>`;
+ if(g.start.length)h+=`<h3>Le mosse d'inizio</h3><div class="mvs">${g.start.map(m=>moveBox(m)).join('')}</div>`;
+ if(g.level.length)h+=`<h3>Mosse a livello</h3><div class="mvs">${g.level.map(e=>moveBox(e.move,'liv. '+e.level)).join('')}</div>`;
+ if(g.goal.length)h+=`<h3>Mosse da obiettivo</h3><div class="mvs">${g.goal.map(e=>moveBox(e.move,e.goal)).join('')}</div>`;
+ h+=`<h3>Le passive</h3><p class="small">Una attiva alla volta, si sceglie a ogni stadio.</p><div class="pas">${g.stages.map((st,k)=>`<div class="box"><h4>Stadio ${k+1} · ${esc(st.name)}</h4>${st.passives.map(p=>`<p><b>${esc(p.name)}</b>: ${esc(p.text)}</p>`).join('')}</div>`).join('')}</div>`;
+ const evo=g.stages.map((st,k)=>st.evolution?`<dt>Stadio ${k+1} · ${esc(st.name)}</dt><dd>${esc(st.evolution)}</dd>`:'').join('');
+ if(evo)h+=`<h3>Come evolve</h3><dl class="facts">${evo}</dl>`;
+ const parts=g.stages[g.stages.length-1].parts;
+ if(parts.length)h+=`<h3>Parti del corpo</h3><p>${parts.map(p=>esc(p.part)+(p.element?' ('+esc(p.element)+')':'')).join(' · ')}</p><p class="small">Dicono quali mosse del corpo può imparare.</p>`;
+ if(g.duel_line.name)h+=`<h3>Nel duello col boss</h3><p>Contatore della linea: <b>${esc(g.duel_line.name)}</b>, fino a ${g.duel_line.max} tacche.</p>`;
+ if(L.aspect)h+=`<h3>Aspetto</h3><p>${esc(L.aspect)}</p>`;
+ return h;
+}
+
 function renderCard(){
  const L=byN(S.n);if(!L)return;
  const st=S.stage, nm=L.names[st-1]||`Stadio ${st}`;
  const {weak,res}=matchup(L.els);
- const status=L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>';
+ const status=L.game?'<span class="badge gm">Dati del gioco</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>';
  const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img src="sprites/${esc(L.sprite)}_${k}.png" alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
  let info=`<h3>In breve</h3><div class="meta">${L.els.map(tag).join('')}${L.zone?`<span class="badge">${esc(L.zone)}</span>`:''}${status}</div>`;
  if(L.stub)info+=`<p class="role">${esc(L.idea)}</p><p class="small">Il disegno è fatto; zona, mosse, passive e statistiche sono ancora da scrivere.</p>`;
- else info+=`<p class="role">${esc(L.role)}${L.mech?` · meccanica: <b>${esc(L.mech)}</b>`:''}</p>`;
+ else info+=`<p class="role">${esc(L.game?L.game.role:L.role)}${L.mech?` · meccanica: <b>${esc(L.mech)}</b>`:''}</p>`;
  info+=`<h3>Se lo incontri corrotto nell'orda</h3><dl class="wr"><dt>Debole a</dt><dd>${weak.map(tag).join('')||'<span class="small">niente</span>'}</dd><dt>Resiste a</dt><dd>${res.map(tag).join('')||'<span class="small">niente</span>'}</dd></dl>
   <p class="small">I mostri della squadra non hanno vita: debolezze e resistenze contano solo sui nemici.</p>`;
- if(!L.stub){
+ if(L.game)info+=gameInfo(L);
+ else if(!L.stub){
   info+=`<h3>Statistiche</h3><p class="small">Scala 1-5, 3 è la media. In oro le due che crescono di più.</p><div class="bars">${STATS.map((s,i)=>`<div class="statb${L.growth.includes(s)?' up':''}"><span>${esc(s)}</span><span class="tr">${[1,2,3,4,5].map(k=>`<i${k<=L.stats[i]?' class="f"':''}></i>`).join('')}</span><span>${L.stats[i]}</span></div>`).join('')}</div>`;
   if(L.signatures.length)info+=`<h3>Le firme</h3><div class="boxes">${L.signatures.map(f=>`<div class="box"><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p></div>`).join('')}</div>`;
   info+=`<h3>Le passive</h3><div class="pas">${[1,2,3].map(k=>`<div class="box"><h4>Stadio ${k} · ${esc(L.names[k-1])}</h4>${(L.passives[k]||[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>`).join('')}</div>`;
@@ -304,19 +342,21 @@ function renderTypes(){
  const head=T.order.map(e=>`<th class="ch" title="${esc(e)}" scope="col"><span style="--c:${T.colors[e]}"></span><br>${esc(e.slice(0,3))}</th>`).join('');
  const rows=T.order.map((d,r)=>`<tr><th class="rh" scope="row">${esc(d)}<span style="--c:${T.colors[d]}"></span></th>${T.order.map((a,c)=>{
    const w=T.weak[d].includes(a),rs=T.resist[d].includes(a),same=a===d;
-   return `<td><button class="${same?'same':w?'w':rs?'r':''}${c===ai&&r===di?' sel':''}" data-cell="${c},${r}" aria-label="${esc(a)} contro ${esc(d)}">${same?'·':w?'▲':rs?'▼':''}</button></td>`}).join('')}</tr>`).join('');
+   const diff=T.game&&(T.game.weak[d].includes(a)!==w||T.game.resist[d].includes(a)!==rs);
+   return `<td><button style="${diff?'outline:2px solid #4a86c8;outline-offset:-2px':''}" class="${same?'same':w?'w':rs?'r':''}${c===ai&&r===di?' sel':''}" data-cell="${c},${r}" aria-label="${esc(a)} contro ${esc(d)}">${same?'·':w?'▲':rs?'▼':''}</button></td>`}).join('')}</tr>`).join('');
  const w=T.weak[def].includes(att),rs=T.resist[def].includes(att);
  const verdict=att===def?'Stesso elemento: danno normale, e un nemico non è mai debole al suo elemento.'
   :w?`Debolezza: danno ×1,5. Con una tecnica, i nemici comuni vanno a terra.`
   :rs?`Resistenza: danno ×0,5 e mai a terra.`:'Neutro: danno normale.';
  const rx=att===def?null:T.reactions.find(x=>(x.a===att&&x.b===def)||(x.a===def&&x.b===att));
- const rbox=rx?`<div class="box"><h4>Reazione: ${esc(rx.name)}</h4><div class="vs">${tag(rx.a)}<span class="small">+</span>${tag(rx.b)}<span class="small">${esc(rx.times)}</span></div><p>${esc(rx.effect)}</p>${rx.price?`<p class="small" style="margin-top:6px">Il prezzo: ${esc(rx.price)}</p>`:''}</div>`
+ const rbox=rx?`<div class="box"><h4>Reazione: ${esc(rx.name)}</h4><div class="vs">${tag(rx.a)}<span class="small">+</span>${tag(rx.b)}<span class="small">${esc(rx.times)}</span></div><p>${esc(rx.effect)}</p>${rx.price?`<p class="small" style="margin-top:6px">Il prezzo: ${esc(rx.price)}</p>`:''}${rx.game_text?`<p class="small" style="margin-top:8px"><b style="color:#9cc8ff">Nel gioco${rx.game_name&&rx.game_name!==rx.name?' ('+esc(rx.game_name)+')':''}:</b> ${esc(rx.game_text)}</p>`:''}</div>`
   :'<div class="box"><p class="small">Nessuna reazione: servono due elementi diversi.</p></div>';
  $('v-types').innerHTML=`<div class="tgrid"><div>
   <h3 style="font:700 13px Silkscreen,monospace;color:var(--gold);margin:0 0 8px">Chi colpisce chi</h3>
   <p class="axis">in alto l'elemento del colpo, a sinistra quello del nemico</p>
   <div style="overflow-x:auto"><table class="mx"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
   <p class="legend"><span><b>▲</b> debolezza ×1,5</span><span><em>▼</em> resistenza ×0,5</span><span>vuoto: neutro</span></p>
+  <p class="small" style="text-align:center;margin-top:6px">${T.game?(T.game.same?'La tabella del gioco è uguale a quella del design: stesse debolezze, resistenze e reazioni.':'Attenzione: la tabella del gioco è diversa da quella del design (le caselle col bordo blu).'):'Tabella del design.'}</p>
  </div><div class="detail">
   <h3 style="font:700 13px Silkscreen,monospace;color:var(--gold);margin:0 0 8px">Il colpo scelto</h3>
   <div class="box"><div class="vs">${tag(att)}<span class="small">colpisce un nemico di</span>${tag(def)}</div><p>${esc(verdict)}</p></div>
