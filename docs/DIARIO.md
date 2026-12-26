@@ -4881,3 +4881,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scartata la prima idea (testa con più facce, sei braccia strette al petto): era quasi uguale alla terza immagine di Davide.
 - La bozza ha circa 7000 triangoli (il domatore 2500) e non ha ossa né movimenti.
 - Aperto: se il boss è davvero un ex domatore (tocca la storia), se la creatura nella gabbia cambia a ogni partita, aspetto e nome. Poi progetto scritto e passi.
+- **Giudizio di Davide sulla tavola: "Incredibile bravissimo".** Scritto il progetto, da approvare: `docs/superpowers/specs/2026-12-26-boss-3d-design.md`, passi B1-B6. Una rilettura a parte ha misurato le braccia della bozza: nella tana la mano non arriva ovunque da ferma, quindi lì il boss corre sul bersaglio.
