@@ -1,6 +1,6 @@
 # I cimeli in 3D e l'altare: progetto
 
-*2026-12-26. Approvato da Davide lo stesso giorno ("Approvo, fai i tre"). R1 fatto e giudicato bene ("Sì, fai gli altri 12"); R2 fatto e giudicato bene ("Sì, fai l'altare"); R3 fatto lo stesso giorno, aspetta il suo giudizio.*
+*2026-12-26. Approvato da Davide lo stesso giorno ("Approvo, fai i tre"). R1 fatto e giudicato bene ("Sì, fai gli altri 12"); R2 fatto e giudicato bene ("Sì, fai l'altare"); R3 fatto e giudicato bene lo stesso giorno ("Va bene, unisci la PR").*
 
 ## Perché
 Il domatore è diventato la figura 3D cupa del gioco e a Davide piace: vuole le reliquie (i 15 cimeli) "nello stesso stile". Oggi sono icone a colori vivi col contorno scuro, il "cartoonoso" che per il domatore aveva scartato, e nel mondo non esistono: sono immagini nei menu.
