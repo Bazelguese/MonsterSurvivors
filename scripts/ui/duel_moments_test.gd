@@ -630,7 +630,7 @@ func _check_won(how: String, blow: String) -> void:
 	var closer: bool = false
 	while _count("duel_ended") == 0 and _clock - _when("duel_ending") < 8.0:
 		var material: ShaderMaterial = _stage.boss_figure().material_override as ShaderMaterial
-		closer = closer or (_camera.aim() == CONFIG.win_shot and _stage.figure_of(DuelStage.TAMER).painted(&"gone") == 0.0)
+		closer = closer or (_camera.aim() == CONFIG.win_shot and _stage.figure_of(DuelStage.TAMER).shown == 1.0)
 		eyes_last = eyes_last or (_gone() > 0.0 and _gone() < 1.0 and material.get_shader_parameter(&"eye_glow") >= _stage.corruption.eye_glow)
 		await get_tree().process_frame
 	var seconds: float = _clock - _when("duel_ending")

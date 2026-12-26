@@ -692,9 +692,9 @@ func order_seconds_of(kind: DuelOrderData.Kind) -> float:
 	return maxf(order_times.get(kind, 1.0) as float, order_call)
 
 
-## Tutte le inquadrature.
+## Tutte le inquadrature da tenere libere dalle piante (win_shot no: è dentro il campo, e guarda solo il domatore).
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, alarm_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, win_shot, victory_shot, defeat_shot]
+	return [wide_shot, choice_shot, alarm_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot, order_shot, victory_shot, defeat_shot]
 
 
 ## Tutte le inquadrature che si vedranno davvero, anche quelle portate
