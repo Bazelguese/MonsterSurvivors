@@ -188,6 +188,8 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 **Vita dei mostri** (decisa da Davide il 2026-12-19, una domanda alla volta; prende il posto della regola "niente HP" del 2026-12-02). I mostri hanno vita, Difesa e Difesa magica, ma **i nemici normali non li attaccano mai**: li colpiscono solo **élite e boss**. Tutto il sistema è nella sezione "Vita dei mostri" qui sotto. *Piano a passi in `DIARIO.md`, "Piano: la vita dei mostri": nel codice dai passi V1-V10 (2026-12-19/21), provato tutto insieme col passo V11 (2026-12-21).*
 
+*Statistiche, livello e tecniche qui sotto stanno per cambiare: vedi "Mosse, statistiche e crescita: il sistema nuovo" (deciso il 2026-12-26).*
+
 **Statistiche.** Nove, che valgono per tutto quello che il mostro fa (sei dal 2026-12-02, le ultime tre dal 2026-12-19):
 
 | Statistica | Cosa cambia |
@@ -254,6 +256,60 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 **Dove si vede.** Una barretta sotto lo sprite, che compare solo quando il mostro è ferito, e il numero della vita nell'HUD.
 
 **Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì, e il boss li attacca più spesso degli élite: tre attacchi su quattro. Li difendono gli **interventi** dei compagni, senza tasti a tempo (vedi Il boss: duello a turni, "Gli interventi"). **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti quelli entrati nel duello (2, 3 o 4, secondo la classe), la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
+
+## Mosse, statistiche e crescita: il sistema nuovo
+
+*Deciso da Davide il 25 e 26 dicembre 2026, una domanda alla volta. Entra nel gioco a passi (`PIANO_NUOVO_SISTEMA.md`): finché un passo non è fatto, per quella parte vale ancora la regola vecchia scritta in "I mostri", "Level-up" e nel duello. Le schede complete di mosse e mostri sono in `nuovo_sistema/`. Tutti i numeri sono segnaposto.*
+
+### Com'è fatta una mossa
+
+Sei pezzi: **elemento, su chi va, effetto, quanto dura, aggancio** (con cosa si combina), **costo e intervento**. Ogni mossa funziona in due posti, nell'orda e nel duello; solo alcune sono anche **interventi**, cioè si usano in difesa.
+
+Sette **scheletri**: Colpo, Disturbo, Potenziamento, Cura, Difesa, Movimento, Campo. Una mossa ne ha uno, al massimo due. Le firme possono rompere le regole.
+
+Quattro **gruppi**: 7 mosse **comuni** (tutti), 18 di **corpo** (chi ha la parte giusta), 62 di **elemento**, e 2 **firme** a testa. L'unicità di un mostro la danno le firme: le altre mosse si condividono.
+
+### Le dieci statistiche
+
+Da 10 a 100, media 50, totale 500 per ogni mostro. Un punto sopra la media vale l'1% in più, uno sotto l'1% in meno. Crescendo si può superare 100.
+
+| Statistica | Nell'orda | Nel duello, nel tuo turno | Nel turno del boss |
+| --- | --- | --- | --- |
+| Potenza | più danno | più danno | gli interventi che feriscono fanno più male |
+| **Affinità** (nuova) | stati, cure, scudi e potenziamenti più forti | lo stesso | gli interventi che proteggono fermano di più |
+| Velocità d'attacco | attacco base più frequente | più colpi base in fila, quindi più Focus | chi ha già agito perde meno forza |
+| Ricarica | le mosse tornano prima | la mossa pesante riposa meno: poca = due giri, media = uno, tanta = si rifà subito ma più debole | uguale |
+| Area | zone più larghe | le mosse sulla debolezza riempiono di più lo Squilibrio | un pezzo della protezione resta per l'attacco dopo |
+| Portata | arriva più lontano | sfrutta meglio le aperture (a terra, armatura rotta, corrotto, preparato) | il boss lo punta meno |
+| Velocità di movimento | si sposta in fretta | se agisce per primo, la sua mossa è più forte | il primo attacco contro di lui lo prende di striscio |
+| Vita, Difesa, Difesa magica | reggono i colpi | uguale | uguale |
+
+**Affinità.** Alza la forza di quello che un mostro lascia, cura o protegge. Uno stato migliora in una cosa sola: Bruciatura, Rallentato, Indebolito, Carico, Armatura rotta e Corrotto diventano più forti; Sbilanciato, Confuso, Stordito e Terrorizzato durano di più. Una **reazione** cresce con la via di mezzo fra l'Affinità di chi ha lasciato il segno e di chi la fa scattare.
+
+### Come cresce un mostro
+
+- **Indole:** una statistica fissa per ogni mostro, +3 a ogni livello.
+- **Allenamento:** ogni mossa allena una statistica. A ogni livello ognuna delle quattro mosse portate le dà +3; al massimo due mosse contano sulla stessa statistica; un posto vuoto allena l'indole. I punti presi restano.
+- **Livello:** +1 a tutte e dieci.
+- **Strada:** a ogni evoluzione +10 a tutte, e si sceglie una strada fra tre pescate da cinque, che dà +25 a due statistiche: Zanna (Potenza, Velocità di movimento), Artiglio (Velocità d'attacco, Vita), Occhio (Portata, Ricarica), Soffio (Area, Affinità), Guscio (Difesa, Difesa magica).
+
+Niente colpo critico, niente "numero di colpi" come statistica, niente nemici che crescono coi livelli. Il danno è uguale per tutte le classi.
+
+### Regole uguali per tutte le mosse
+
+1. Quello che cresce ha un massimo.
+2. La seconda volta vale metà.
+3. Il Focus torna una volta sola per lancio, e meno del costo.
+4. Uno stato vale chiunque l'abbia messo.
+5. Le protezioni non si sommano.
+
+**Élite:** tutto quello che non è danno vale metà (cambia la regola del 2026-12-04, per cui uno stordimento valeva intero). Il danno resta intero.
+
+**I quattro posti:** una firma resta sempre, l'altra si può togliere per una mossa qualsiasi.
+
+**Due elementi:** Assalto e Stuzzica usano l'elemento che sceglie il giocatore, una volta sola. L'attacco base resta del primo.
+
+**Rialzare nel duello:** solo con una cura data a un alleato scelto. Torna con un quarto della vita e in quel giro non agisce (con l'ordine Soccorri sì). Hot Spring e Full Bloom non rialzano.
 
 ## Il roster
 
@@ -975,3 +1031,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **La brughiera è la partita vera (Davide, 2026-12-24):** "Ho provato la brughiera e mi piace". Il gioco si apre lì; l'arena da 10 minuti resta come prova, dal tasto V. Per la musica del galoppo "al momento non mi interessa". Piano in `docs/PIANO_PARTITA_VERA.md`.
 - **Tre boss nuovi (Davide, 2026-12-24):** oltre a Rampasso, **Lombrico** (Fulmine e Terra), **Squalo** (Metallo e Acqua) e **Sfinge** (Terra e Aria), ognuno con la creatura del terzo stadio della sua linea. A ogni partita se ne incontra uno. Progetto in `PIANO_BOSS_SORTEGGIO.md`, approvato da Davide il 2026-12-25 ("Approvo i boss"): sorteggio dal codice della partita, le roccaforti lo svelano, una regola a testa. Dal 2026-12-25 il sorteggio è nel gioco ("Sì, fai il sorteggio"): nella brughiera ne esce uno per partita, mai uno a cui né il primo mostro né i cinque guardiani siano superefficaci. Dallo stesso giorno ognuno ha la sua regola ("Sì, fai le regole"): il Lombrico si carica, lo Squalo resta piantato, la Sfinge fa l'enigma; Rampasso non ne ha.
 - **Gli altari dei cimeli (Davide, 2026-12-26):** battuto un guardiano "si alza una sorta di altare", lì "appaiono le 3 scelte", e fatta la scelta "l'oggetto compare sopra l'altare". Non scade: si sceglie quando si vuole, prima di entrare nella tana. Regole in `docs/superpowers/specs/2026-12-26-cimeli-3d-altare-design.md`.
+- **Mosse, statistiche e crescita rifatte dalla base (Davide, 2026-12-25/26):** sette scheletri di mosse, dieci statistiche da 10 a 100 con l'Affinità, crescita decisa dalle mosse che si portano. Piano approvato il 2026-12-26 ("Massì fai tutto"): `PIANO_NUOVO_SISTEMA.md`. Dopo vengono curva dei livelli, archetipi, passive e mosse con due scheletri.

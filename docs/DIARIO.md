@@ -5101,3 +5101,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
 - Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
 - Aperto: se la tabella dei tipi va bene.
+
+## 2026-12-26 — Il sistema nuovo di mosse, statistiche e crescita: passo N1, i documenti
+
+- Fatto: le decisioni prese con Davide il 25 e 26 dicembre sono nel progetto. Le regole in `DESIGN.md` ("Mosse, statistiche e crescita: il sistema nuovo"), le schede di mosse e mostri in `docs/nuovo_sistema/`, l'ordine dei lavori in `PIANO_NUOVO_SISTEMA.md`. Nel gioco non cambia niente.
+- Deciso da Davide: approvati tutti e sette i passi ("Massì fai tutto"); dopo vengono curva dei livelli, archetipi, passive rifatte e mosse con due scheletri.
+- Prossimo: N2 e N3, statistiche e crescita nell'orda.
