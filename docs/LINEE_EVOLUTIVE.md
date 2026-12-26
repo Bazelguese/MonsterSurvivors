@@ -608,6 +608,11 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
    ```
 
 
+
+### Stile degli stadi 2 e 3 (Davide, 2026-12-26)
+
+Davide: "mi piacciono molto ma li sento distanti dallo stile di gioco". Rispetto allo stadio 1 hanno il contorno più sottile, più sfumature e fiamme più dettagliate. Provata la riduzione a quadretti automatica (`pixelate`, 90-120 celle): rovina faccia e maschera, scartata. Corretto solo il pelo grigio-azzurro dello stadio 3, portato al crema. **Da rifare in Midjourney:** ogni stadio con la sua immagine attuale come riferimento (così resta il disegno) e **lo stadio 1 come `--sref`** (così prende il suo stile). I prompt sono quelli di sopra, con in più *chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors* e, nei `--no`, *fine details, soft shading, painterly, thin outline*.
+
 ---
 
 # Secondo giro: mostri a doppio elemento
@@ -1360,7 +1365,7 @@ adult metal corruption bat monster, large bat with dark grey fur, its spread win
 
 ---
 
-## 20. Corruzione → Acqua — Axolotl (proposta, 2026-12-04)
+## 20. Corruzione → Acqua — Axolotl, rifatto come Xolotl (2026-12-26)
 
 ### L'idea: il mostro che non cresce mai
 
@@ -1397,6 +1402,44 @@ adult corruption water axolotl monster, large bright pink axolotl with eight leg
 ```
 
 **Cosa guardare nei risultati:** le zampe in più si contano? Allo stadio 2 le branchie sono d'acqua? È rosa acceso e non viola?
+
+
+### Rifatta: Xolotl, il dio dei mostri nascosto nell'axolotl (Davide, 2026-12-26)
+
+**Perché si rifà.** Davide: "va rifatto". Analisi di Claude sugli sprite: la sagoma è sempre la stessa (un axolotl basso a quattro zampe), lo stile cambia fra uno stadio e l'altro, le zampe in più quasi non si leggono; e il concetto "il mostro che non cresce mai" si scontra con la regola 9 (ogni stadio cambia la sagoma).
+
+**La nuova idea** (proposta di Claude, scelta da Davide il 2026-12-26). Il mito vero: per gli Aztechi **Xolotl** era il dio dei mostri, delle deformità e della morte, spesso con la testa di cane; per non essere sacrificato fuggì trasformandosi in mais, poi in agave, e infine nell'**axolotl**, nell'acqua, dove fu preso ([World History Encyclopedia](https://www.worldhistory.org/Xolotl/), [Wikipedia](https://en.wikipedia.org/wiki/Xolotl), [History.com](https://www.history.com/articles/axolotl-ancient-aztec-mythology)). Il cane nudo messicano, lo *xoloitzcuintli*, porta il suo nome. Eccezione alla regola "niente folklore", come falena, sfinge, elefante e rana.
+
+**Scelta di Davide: lo stadio 1 resta quello di prima** (l'axolotl rosa, `axolotl_1`). Il racconto si legge al contrario del mito: il piccolo axolotl è il dio nascosto; crescendo il dio viene fuori. La **Corruzione** è il dio dei mostri, la deformità di un cane su un corpo d'anfibio; l'**Acqua** arriva allo stadio 2 e prende le branchie (e allo stadio 3 la coda).
+
+| | Stadio 1 (piccolo, già fatto) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Un axolotl rosa, carino: qualcosa non torna | Il dio comincia a vedersi | Il dio dei mostri, fiero |
+| **Il corpo** | Axolotl rosa acceso, branchie piumate, occhi tondi, sorriso largo, coda con la pinna | Più lungo, a testa alta; spuntano **orecchie da cane** appuntite e il muso si allunga; zampe palmate | Grande, ritto sulle quattro zampe, testa alta: **testa da cane fiera** con orecchie alte e muso lungo, sul corpo d'axolotl |
+| **Branchie** | Piumate, rosa | **Rivoli d'acqua blu** | Una **corona** di grandi branchie d'acqua dietro la testa |
+| **Coda** | Rosa con la pinna | Rosa con la pinna | **Coda-pinna d'acqua** |
+| **Sagoma da nera** | Un axolotl basso | Un axolotl con le orecchie da cane, testa alta | Un cane fiero con la corona di branchie e la coda lunga |
+| **Acqua** | — | Le branchie | Le branchie e la coda |
+
+- **Si aggiunge, non si toglie** (regola 14): rosa acceso, occhi tondi, sorriso largo, branchie, zampe e coda con la pinna dello stadio 1 restano in tutti e tre; a ogni stadio si aggiunge il cane.
+- **Niente ornamenti aztechi** (copricapi, gioielli, oro): sono oggetti e porterebbero lontano dalla creatura (regola 3). Niente nomi del mito nel prompt.
+- **Colori:** rosa acceso (Corruzione), mai viola né lilla; branchie e coda d'acqua blu dallo stadio 2; niente bianco grande.
+- **Somiglianze:** Wooper e Quagsire (axolotl azzurri), Mudkip; il cane: Lycanroc, Houndoom. Un axolotl con la testa da cane e la corona d'acqua sembra libero.
+- **Come si generano:** stadio 2 con **lo stadio 1 come riferimento** (Edit Model), così resta la stessa creatura; stadio 3 con **lo stadio 2 come riferimento**. Se uno stadio cambia troppo poco, si rifà senza riferimenti (punto 4 della procedura).
+
+**Stadio 2** (riferimento: lo stadio 1)
+
+```text
+young corrupted water axolotl monster, long pointed dog ears growing from its head, a longer dog-like muzzle with a wide smile, its feathery gills turned into flowing streams of blue water, longer pink body, webbed paws, a pink finned tail, standing on four legs with its head raised, bright pink skin, big round eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, lilac, white, yellow, green, red, orange, fur, hair, collar, jewelry, ornaments --sref [LINK_STILE]
+```
+
+**Stadio 3** (riferimento: lo stadio 2)
+
+```text
+adult corrupted water axolotl monster, a proud dog head with tall pointed ears and a long muzzle on a big pink axolotl body, a crown of large blue water gills flowing behind its head, a long finned tail made of flowing blue water, webbed paws, standing tall on four strong legs with its head held high, wide smile, bright pink skin, fierce round eyes, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, lilac, white, yellow, green, red, orange, fur, hair, gold, jewelry, headdress, ornaments, skeleton --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** è ancora la stessa creatura dello stadio 1 (rosa, occhi tondi, sorriso)? Allo stadio 2 ci sono le orecchie da cane e le branchie d'acqua? Allo stadio 3 la testa è da cane fiero, con la corona di branchie e la coda d'acqua? Niente viola, niente ornamenti, niente pelo?
 
 ---
 

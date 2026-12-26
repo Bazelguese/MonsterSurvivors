@@ -712,6 +712,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 19 (stadio 1 pipistrellino appollaiato, a
 
 ## 20. Corruzione → Acqua — Axolotl (bozza, 2026-12-26)
 
+> **Da riscrivere** (2026-12-26): Davide ha deciso di rifare il disegno come Xolotl, il dio dei mostri nascosto nell'axolotl (`LINEE_EVOLUTIVE.md`, sezione 20; lo stadio 1 resta). La scheda qui sotto è del disegno vecchio; si riscrive con gli sprite nuovi.
+
 > Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 20 (stadio 1 axolotl rosa acceso con sei zampe e un sorriso largo; stadio 2 più lungo, branchie di rivoli d'acqua blu; stadio 3 otto zampe, corona di branchie d'acqua, coda d'acqua). L'axolotl vero non fa la metamorfosi e **rigenera le zampe**. Il racconto: carino ma qualcosa non torna, ricorda l'acqua, il bambino che non è mai cresciuto e non ne ha bisogno.
