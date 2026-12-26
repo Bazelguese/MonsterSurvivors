@@ -5110,3 +5110,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide, 2026-12-26: "quello in game va bene come layout di gioco ma i menù sono orrendi, non devono essere uguali e devono uno stile migliore".
 - Fatto: menu ridisegnati da capo, sei bozzetti con immagini vere uscite da Godot. Ogni menu è un posto: pausa e opzioni scritte sulla sciarpa del domatore, mappa come plastico, squadra al bivacco, cimeli appesi a un ramo davanti alla luna, prima schermata al tramonto. Li lega la stoffa ocra, che segna dove sei. Progetto aggiornato (passi I1-I7). Nel gioco non è cambiato niente.
 - Giudizio di Davide sui menu nuovi, 2026-12-26: "Ma sono incredibili, bravissimo". Approvati: si comincia da I1, lo schermo di gioco.
+
+## 2026-12-26 — Interfaccia, passo I1: lo schermo di gioco
+
+- Fatto: nella partita ogni zona dello schermo ha un solo compito, come nei bozzetti 1 e 2. Al centro in alto una cosa sola; sotto l'orologio al massimo due avvisi, che aspettano il loro turno e si fermano nel Focus e con la mappa aperta; un tasto alla volta sopra le caselle; temporale, quarto e branco sotto il radar; l'All-Out in una targhetta sopra lo spicchio del domatore. Vale anche per l'arena.
+- Tolti dallo schermo: la barra dell'All-Out in alto al centro, il nome della classe, i comandi della telecamera in mezzo (ora in basso, solo all'inizio), i cartelli uno sull'altro.
+- Come è fatto: chi ha qualcosa da dire manda un `HudMessage` e non sceglie più un posto (regola in `CLAUDE.md`). Piano in `docs/superpowers/plans/2026-12-26-interfaccia-i1-schermo-di-gioco.md`.
+- Scelte di Claude: chi vince al centro (evento, poi élite vicino, poi roccaforte, poi attività); quando si è lontani un evento sta fra gli avvisi, da dentro prende il centro; il suggerimento di un luogo si legge le prime due volte; quattro secondi per avviso, meno se altri aspettano.
+- Trovato dalla revisione e corretto: con la mappa aperta i pericoli non si vedevano; salire in sella cancellava l'avviso che si stava leggendo; con un evento o un élite al centro spariva il numero dei nemici della roccaforte (ora resta in una riga); i simboli nel mondo potevano finire sopra i cartelli.
+- Verificato: la prova nuova (57 controlli), i 43 gruppi della brughiera, squadra, Focus, telecamera, élite, patto e canyon, tutto a posto. Partite automatiche con un evento ogni 40 secondi: mai più di due avvisi insieme, al massimo 5 in fila, zone che si toccano mai. Costa quanto prima.
+- Aperto: il giudizio di Davide giocando. La mappa grande è ancora quella vecchia (si rifà al passo I3). Il prossimo è I2, coi suoi menu, col suo ok.

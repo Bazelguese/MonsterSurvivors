@@ -41,6 +41,21 @@ func shown() -> HudMessage:
 	return _said.get(_top(), null)
 
 
+## Le righe sotto: le sue, o la prima e quello che resta da sapere di chi sta dietro (dentro
+## una roccaforte, quanti nemici mancano anche mentre al centro c'è un evento o un élite).
+func rows(message: HudMessage) -> PackedStringArray:
+	var brief: String = ""
+	if message == shown() and message.rank < HudMessage.Rank.GIANT:
+		for source: StringName in _said:
+			if _said[source] != message and not _said[source].brief.is_empty():
+				brief = _said[source].brief
+	if brief.is_empty():
+		return message.rows()
+	var all: PackedStringArray = message.rows().slice(0, 1)
+	all.append(brief)
+	return all
+
+
 func _top() -> StringName:
 	var best: StringName = &""
 	for source: StringName in _said:
@@ -68,7 +83,7 @@ func frame() -> Rect2:
 	if message == null:
 		return Rect2()
 	var whole: Rect2 = _plate_of(message).grow_individual(SKEW, 0.0, SKEW, 0.0)
-	for k: int in message.rows().size():
+	for k: int in rows(message).size():
 		whole = whole.merge(_row_rect(message, k))
 	return whole
 
@@ -76,7 +91,7 @@ func frame() -> Rect2:
 ## Le grandezze delle scritte di un messaggio: titolo, poi le righe. Per le prove.
 func sizes(message: HudMessage) -> PackedInt32Array:
 	var all: PackedInt32Array = PackedInt32Array([_title_size(message)])
-	for text: String in message.rows():
+	for text: String in rows(message):
 		all.append(_row_size(text))
 	return all
 
@@ -97,7 +112,7 @@ func _row_size(text: String) -> int:
 
 
 func _row_rect(message: HudMessage, k: int) -> Rect2:
-	var text: String = message.rows()[k]
+	var text: String = rows(message)[k]
 	var long: float = wide(ElectricUi.small_font(), text, _row_size(text)) + 50.0
 	return Rect2((size.x - long) * 0.5, _plate_of(message).end.y + 8.0 + k * (ROW_TALL + ROW_GAP), long, ROW_TALL)
 
@@ -133,10 +148,10 @@ func _draw() -> void:
 			message.symbol.call(self, Vector2(x - 6.0, base - 14.0), 32.0)
 		if message.share >= 0.0:
 			_draw_bar(message, Rect2(rect.position + Vector2(PAD - 8.0, 60.0), Vector2(rect.size.x - PAD - 26.0, 9.0)), tint)
-	for k: int in message.rows().size():
+	for k: int in rows(message).size():
 		var row: Rect2 = _row_rect(message, k)
 		draw_colored_polygon(ElectricUi.shape(row, 7.0), Color(BACK, 0.85))
-		ElectricUi.letters(self, ElectricUi.small_font(), row.get_center() + Vector2(0.0, 8.0), message.rows()[k], _row_size(message.rows()[k]), message.line_color, 0.6, 0.5)
+		ElectricUi.letters(self, ElectricUi.small_font(), row.get_center() + Vector2(0.0, 8.0), rows(message)[k], _row_size(rows(message)[k]), message.line_color, 0.6, 0.5)
 	draw_set_transform(Vector2.ZERO)
 
 

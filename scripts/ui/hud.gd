@@ -118,9 +118,7 @@ var _upgrades: Array = []
 var _field: PackedInt32Array = PackedInt32Array()
 var _upgrade_boxes: Array[HBoxContainer] = []
 
-# All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
-# La barra compare solo se nella scena c'è il sistema All-Out.
-## Il colore della barra del Focus (veste Elettrico).
+# All-Out: la targhetta (solo se nella scena c'è il sistema All-Out) e il lampo quando colpisce.
 const FLASH_SECONDS: float = 0.35
 var _all_out: AllOutBadge
 # Le zone dello schermo, e il foglio che le tiene: via mentre si sceglie.
@@ -1399,7 +1397,7 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 	return label
 
 
-# Barra dell'All-Out in alto al centro, con l'invito sotto e il lampo sopra tutto.
+## Dove finisce il tempo, e comincia la durata della partita.
 const CLOCK_RIGHT: float = 104.0
 
 
@@ -1429,10 +1427,11 @@ func on_choosing_changed(active: bool) -> void:
 	_choosing = active
 
 
-## Con la mappa grande aperta resta solo il centro; gli avvisi aspettano.
+## Con la mappa grande aperta restano il centro e i pericoli; gli altri avvisi aspettano.
 func on_map_toggled(is_open: bool) -> void:
 	_map_open = is_open
-	for other: HudPiece in [_notices, _prompt, _conditions, _all_out]:
+	_notices.only_dangers = is_open
+	for other: HudPiece in [_prompt, _conditions, _all_out]:
 		other.visible = not is_open
 
 

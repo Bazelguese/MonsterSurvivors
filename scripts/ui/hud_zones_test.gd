@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 20, "game": 23, "texts": 7}
+const EXPECTED: Dictionary[String, int] = {"pieces": 22, "game": 27, "texts": 7}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -104,7 +104,7 @@ func _group_pieces() -> void:
 		await _frames(1)
 		frames += 1
 	_check(most <= HudNotices.MOST and seen.size() == 10, "dieci annunci insieme: mai più di due, e si leggono tutti", [most, seen.size()])
-	_check(seen.values().min() >= 150, "ognuno per almeno due secondi e mezzo", seen)
+	_check(seen.values().min() >= 118, "ognuno per almeno due secondi", seen)
 	_check(absf(seen.get("Annuncio 9", 0) - 240.0) < 4.0, "l'ultimo, senza nessuno dietro, quattro secondi", seen.get("Annuncio 9", 0))
 	# Due conti alla rovescia aperti.
 	_tell(HudMessage.Zone.NOTICE, &"one", _counted("Primo", 30.0))
@@ -131,6 +131,15 @@ func _group_pieces() -> void:
 	_check(_titles() == PackedStringArray(["Non puoi salire"]), "la risposta a un tasto non fa la fila", _titles())
 	_tell(HudMessage.Zone.NOTICE, &"", answer)
 	_check(_notices.waiting() == 1, "ripetuta, non si mette in fila di nuovo", _notices.waiting())
+	var other: HudMessage = HudMessage.say("È a terra")
+	other.urgent = true
+	_tell(HudMessage.Zone.NOTICE, &"", other)
+	_check(_titles() == PackedStringArray(["È a terra"]) and _notices.waiting() == 1, "un'altra risposta prende subito il suo posto", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Ultima"))
+	var soon: HudMessage = HudMessage.say("Serve adesso")
+	soon.first = true
+	_tell(HudMessage.Zone.NOTICE, &"", soon)
+	_check(_notices.waiting_titles()[0] == "Serve adesso" and _titles() == PackedStringArray(["È a terra"]), "una notizia che serve subito passa davanti alla fila", _notices.waiting_titles())
 	_tell(HudMessage.Zone.NOTICE, &"", null)
 	_check(_notices.shown().is_empty(), "quando cambia tutto la fila si svuota")
 	# Il centro.
@@ -196,8 +205,15 @@ func _group_game() -> void:
 		_stand(_beside(place, -5.0))
 		await _frames(10)
 		hints.append(_zones_hud._place_message().line)
-	_check(hints[0] == place.trick.hint and hints[1] == place.trick.hint and hints[2] == "", "il suggerimento del luogo si legge le prime due volte", hints)
+	_check(hints[0] == place.trick.hint and hints[1] == place.trick.hint and hints[2] == "Premio: %s" % place.prize.display_name, "il suggerimento del luogo si legge le prime due volte", hints)
 	_check(not _titles().has(place.display_name), "e il nome non si ripete fra gli avvisi", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_zones_hud.on_column_departed(1, 120)
+	_check(_has("Una colonna di 120 è in marcia"), "le notizie della brughiera arrivano fra gli avvisi", _titles())
+	_zones_hud.on_gait_changed(_war.config.gaits[0])
+	await _frames(3)
+	_check(_titles() == PackedStringArray(["Una colonna di 120 è in marcia", _war.config.gaits[0].display_name]), "salire in sella non toglie quello che si sta leggendo", _titles())
+	_zones_hud.on_gait_changed(null)
 	# Un evento: lontano è un avviso, dentro è il centro.
 	var show: ZonesEvents.Show = _show_of(ZonesEventData.Kind.RALLY)
 	_stand(_beside(place, 5.0))
@@ -226,11 +242,16 @@ func _group_game() -> void:
 	await _key(KEY_M)
 	elapsed = _notices._elapsed
 	await _frames(60)
-	_check(_zones_hud.is_map_open() and not _notices.is_visible_in_tree() and not _hud.all_out_badge().is_visible_in_tree() and is_equal_approx(_notices._elapsed, elapsed), "con la mappa aperta gli avvisi aspettano", [_notices._elapsed, elapsed])
+	_check(_zones_hud.is_map_open() and _notices.shown().is_empty() and not _hud.all_out_badge().is_visible_in_tree() and is_equal_approx(_notices._elapsed, elapsed), "con la mappa aperta gli avvisi aspettano", [_notices._elapsed, elapsed])
 	_check(_center.shown().rows()[1].contains("Se lo lasci"), "e dell'evento si rilegge tutto", _center.shown().rows())
+	var danger: HudMessage = HudMessage.say("Attenzione")
+	danger.danger = true
+	_tell(HudMessage.Zone.NOTICE, &"t_danger", danger)
+	_check(_titles() == PackedStringArray(["Attenzione"]) and _notices.is_visible_in_tree(), "un pericolo si legge anche con la mappa aperta", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"t_danger", null)
 	await _key(KEY_M)
 	await _frames(5)
-	_check(_notices.is_visible_in_tree() and _hud.all_out_badge().is_visible_in_tree() and _notices._elapsed > elapsed, "chiusa, riprendono")
+	_check(_has("Aspetta") and _hud.all_out_badge().is_visible_in_tree() and _notices._elapsed > elapsed, "chiusa, riprendono")
 	_event_hud.on_event_shown(null)
 	# Il Focus: la fila si ferma.
 	_time.focus = _time.config.focus_max
@@ -249,6 +270,9 @@ func _group_game() -> void:
 	foe.on_elite_spawned(90001, kind, _at())
 	foe.on_elites_changed([90001], [_at() + Vector2(5.0, 0.0)], [50.0], [200.0], [0], [10], [0], [2.0], [0])
 	_check(_center.shown().rank == HudMessage.Rank.FOE and _center.shown().value == "25%", "un élite vicino prende il centro, con la sua vita", _center.shown().value)
+	_stand(_beside(place, -5.0))
+	await _frames(3)
+	_check(_center.shown().rank == HudMessage.Rank.FOE and _center.rows(_center.shown())[-1].begins_with("%s: %s" % [place.display_name, _zones_hud.army_text(0)]), "e dentro la roccaforte si legge ancora quanti ne restano", _center.rows(_center.shown()))
 	foe.on_elites_changed([90001], [_at() + Vector2(60.0, 0.0)], [50.0], [200.0], [0], [10], [0], [2.0], [0])
 	_check(_center.shown().title == place.display_name, "lontano no", _center.shown().title)
 	# Il gigante.

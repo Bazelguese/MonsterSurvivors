@@ -13,6 +13,8 @@ signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessa
 
 ## Come le scritte delle attività.
 const LAYER: int = 52
+## Giocando i segni passano sotto le zone dello schermo (HUD, 50): mai sopra un cartello.
+const SIGNS: int = 49
 const SIGN_FAR: float = 34.0
 const SIGN_HEIGHT: float = 4.9
 const SIGN_SIZE: float = 40.0
@@ -42,7 +44,7 @@ var _aim_good: bool = false
 
 
 func _ready() -> void:
-	layer = LAYER
+	layer = SIGNS
 	add_to_group(HudCurtain.IN_BURST)
 	_sheet = Sheet.new()
 	_sheet.hud = self
@@ -98,6 +100,7 @@ func on_choosing_changed(active: bool) -> void:
 
 func on_focus_changed(active: bool) -> void:
 	_focus = active
+	layer = LAYER if active else SIGNS
 
 
 func on_map_toggled(is_open: bool) -> void:

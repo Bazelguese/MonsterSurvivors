@@ -7,6 +7,9 @@ extends Resource
 ## Quanto resta un avviso, e quanto se ce ne sono altri in fila.
 @export var notice_seconds: float = 1.0
 @export var busy_seconds: float = 1.0
+## Con almeno long_queue avvisi in fila si va più in fretta, se no le notizie arrivano vecchie.
+@export var long_queue: int = 3
+@export var rush_seconds: float = 1.0
 ## Per quanto un evento appena chiamato dice anche premio e costo.
 @export var event_open_seconds: float = 0.0
 ## Il suggerimento di un luogo: quante volte per partita, e per quanto.

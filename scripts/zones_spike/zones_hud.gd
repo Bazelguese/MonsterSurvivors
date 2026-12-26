@@ -45,7 +45,7 @@ const MAP_TOP: float = 198.0
 const PRIZE_HEIGHT: float = 3.0
 const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
-## Il tasto di un altare, sopra il cimelio che arriverà; e il suo segno sulla mappa grande.
+## Il segno di un altare sulla mappa grande.
 const ALTAR_SIZE: float = 24.0
 const ERRAND_SIZE: float = 27.0
 const EVENT_SIZE: float = 38.0
@@ -234,12 +234,13 @@ func on_stronghold_entered(index: int) -> void:
 	var prize: String = "" if _prizes[index] != ZonesPrizes.State.DARK else " · Premio: %s" % config.strongholds[index].prize.display_name
 	# Il nome e i nemici li dice già il centro: qui niente avviso.
 	_remember(config.strongholds[index].display_name, "%s%s" % ["L'esercito è alla tana: c'è solo il guardiano" if _away.has(index) else "%d nemici" % _armies[index], prize])
-	_news_hint = config.strongholds[index].trick.hint
 	_news_left = ENTER_SECONDS
 	# Chi entra ed esce dal bordo mentre lo sta leggendo non ne consuma un altro.
 	if _place_hint_left <= 0.0 and _hints_seen[index] < HudPiece.CONFIG.hint_times:
 		_hints_seen[index] += 1
 		_place_hint_left = HudPiece.CONFIG.hint_seconds
+	if _place_hint_left > 0.0:
+		_news_hint = config.strongholds[index].trick.hint
 
 
 func on_stronghold_freed(index: int) -> void:
@@ -286,7 +287,7 @@ func on_fugitives_left(targets: PackedInt32Array, each: int) -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for target: int in targets:
 		names.append(config.strongholds[target].display_name)
-	_tell("I superstiti scappano!", "Prendili in sella (1-%d), o portano +%d nemici: %s" % [_team_size, each, ", ".join(names)], FUGITIVE_COLOR)
+	_tell("I superstiti scappano!", "Prendili in sella (1-%d), o portano +%d nemici: %s" % [_team_size, each, ", ".join(names)], FUGITIVE_COLOR, false, true)
 
 
 func on_fugitives_stopped(target: int) -> void:
@@ -464,10 +465,6 @@ func on_mounted_changed(monster: int) -> void:
 func on_gait_changed(gait: ZonesGaitData) -> void:
 	_gait = gait
 	_gait_left = GAIT_SECONDS if gait != null else 0.0
-	if gait != null:
-		var message: HudMessage = HudMessage.say(gait.display_name, gait.hint, gait.element.color)
-		message.urgent = true
-		message_told.emit(HudMessage.Zone.NOTICE, &"", message)
 
 
 func on_roads_changed(roads: Array[Vector4]) -> void:
@@ -494,10 +491,11 @@ func is_map_open() -> bool:
 
 # --- Disegno --------------------------------------------------------------------------------
 
-func _tell(what: String, more: String, color: Color, urgent: bool = false) -> void:
+func _tell(what: String, more: String, color: Color, urgent: bool = false, first: bool = false) -> void:
 	_remember(what, more)
 	var message: HudMessage = HudMessage.say(what, more, color)
 	message.urgent = urgent
+	message.first = first
 	message_told.emit(HudMessage.Zone.NOTICE, &"", message)
 
 
@@ -514,6 +512,7 @@ func _speak() -> void:
 	message_told.emit(HudMessage.Zone.CENTER, &"place", _place_message())
 	message_told.emit(HudMessage.Zone.CENTER, &"lair", _lair_message())
 	message_told.emit(HudMessage.Zone.PROMPT, &"zones", _prompt_message())
+	message_told.emit(HudMessage.Zone.NOTICE, &"gait", HudMessage.say(_gait.display_name, _gait.hint, _gait.element.color) if not gait_line().is_empty() else null)
 	message_told.emit(HudMessage.Zone.PROMPT, &"start", _start_message())
 	message_told.emit(HudMessage.Zone.CONDITION, &"storm", HudMessage.say("Temporale: esperienza x2", "", STORM_COLOR) if _under_storm else null)
 	var quarter: HudMessage = null
@@ -544,6 +543,10 @@ func _place_message() -> HudMessage:
 		message.line = "L'esercito è alla tana: c'è solo il guardiano"
 	elif _place_hint_left > 0.0 and place.depth(_tamer) <= 0.0:
 		message.line = place.trick.hint
+	elif _prizes[k] == ZonesPrizes.State.DARK:
+		message.line = "Premio: %s" % place.prize.display_name
+	if place.depth(_tamer) <= 0.0:
+		message.brief = "%s: %s%s" % [message.title, message.value, " nemici" if not message.label.is_empty() else ""]
 	message.line_color = MOMENTUM_COLOR.lightened(0.35)
 	if _grounds.has(k):
 		message.more.append(tag_line(k))

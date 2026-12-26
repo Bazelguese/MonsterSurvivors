@@ -6,6 +6,8 @@
 script = ExtResource("1")
 notice_seconds = 4.0
 busy_seconds = 2.6
+long_queue = 3
+rush_seconds = 2.0
 event_open_seconds = 10.0
 hint_times = 2
 hint_seconds = 6.0

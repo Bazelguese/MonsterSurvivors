@@ -36,6 +36,10 @@ var urgent: bool = false
 var key: String = ""
 ## Il simbolo: (canvas, dove, grandezza).
 var symbol: Callable = Callable()
+## Un annuncio che serve subito: passa davanti alla fila, senza togliere quello che si legge.
+var first: bool = false
+## Al centro: come si riassume in una riga se qualcos'altro prende il suo posto ("" = si perde).
+var brief: String = ""
 ## Le righe già mandate a capo: le riempie HudNotices, una volta sola.
 var broken: PackedStringArray = PackedStringArray()
 

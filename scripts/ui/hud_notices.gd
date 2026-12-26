@@ -26,12 +26,17 @@ const FADE_SECONDS: float = 0.25
 const SLIDE: float = 46.0
 ## Il nome che prende quello di turno nella fila.
 const TURN: StringName = &"_turn"
+const MOST_KNOWN: int = 100
+
+static var _known: Dictionary[String, PackedStringArray] = {}
 
 var _held: Dictionary[StringName, HudMessage] = {}
 var _queue: Array[HudMessage] = []
 var _now: HudMessage
 var _elapsed: float = 0.0
 var _hurry: bool = false
+## Con la mappa grande aperta il gioco va avanti: gli avvisi aspettano, i pericoli no.
+var only_dangers: bool = false
 # Dove sta ogni avviso e da quanto c'è, per farlo entrare e scivolare.
 var _tops: Dictionary[StringName, float] = {}
 var _ages: Dictionary[StringName, float] = {}
@@ -47,13 +52,19 @@ func put(source: StringName, message: HudMessage) -> void:
 	if message == null:  # cambia tutto (si scende dal gigante): la fila non serve più
 		_queue.clear()
 		_now = null
+		_hurry = false
 		return
 	if _now != null and _same(_now, message):
 		_elapsed = 0.0  # lo stesso avviso di nuovo: resta quello
 		return
-	if not _queue.is_empty() and _same(_queue[-1], message):
+	if _queue.any(_same.bind(message)):
 		return
-	if message.urgent:
+	if message.urgent and _now != null and _now.urgent:
+		_now = message  # una risposta nuova prende il posto di quella di prima
+		_elapsed = 0.0
+	elif message.first:
+		_queue.push_front(message)
+	elif message.urgent:
 		_queue.push_front(message)
 		_hurry = true
 	else:
@@ -75,10 +86,19 @@ func waiting() -> int:
 	return _queue.size()
 
 
+## Per le prove: cosa dicono quelli in fila.
+func waiting_titles() -> PackedStringArray:
+	var all: PackedStringArray = PackedStringArray()
+	for message: HudMessage in _queue:
+		all.append(message.title)
+	return all
+
+
 func clear() -> void:
 	_held.clear()
 	_queue.clear()
 	_now = null
+	_hurry = false
 
 
 ## Passa il tempo di quello di turno, se si vede.
@@ -93,6 +113,8 @@ func run(delta: float) -> void:
 func _limit() -> float:
 	if _hurry and not _now.urgent:
 		return HURRY_SECONDS
+	if _queue.size() >= CONFIG.long_queue:
+		return CONFIG.rush_seconds
 	return CONFIG.notice_seconds if _queue.is_empty() else CONFIG.busy_seconds
 
 
@@ -121,6 +143,8 @@ func _names() -> Array[StringName]:
 			names.append(who)
 		else:
 			calm.push_front(who)
+	if only_dangers:
+		return names.slice(0, MOST)
 	if _now != null:
 		names.append(TURN)
 	names.append_array(calm)
@@ -135,15 +159,26 @@ static func tall(message: HudMessage) -> float:
 static func lines(message: HudMessage) -> PackedStringArray:
 	if message.broken.is_empty():
 		for text: String in message.rows():
-			var row: String = ""
-			for word: String in text.split(" "):
-				var longer: String = word if row.is_empty() else row + " " + word
-				if not row.is_empty() and wide(ElectricUi.small_font(), longer, ROW_SIZE) > ROW_ROOM:
-					message.broken.append(row)
-					longer = word
-				row = longer
-			message.broken.append(row)
+			message.broken.append_array(_split(text))
 	return message.broken
+
+
+# Una riga a capo. I messaggi si rifanno a ogni fotogramma, i testi quasi mai: si ricordano.
+static func _split(text: String) -> PackedStringArray:
+	if not _known.has(text):
+		if _known.size() >= MOST_KNOWN:
+			_known.clear()
+		var rows: PackedStringArray = PackedStringArray()
+		var row: String = ""
+		for word: String in text.split(" "):
+			var longer: String = word if row.is_empty() else row + " " + word
+			if not row.is_empty() and wide(ElectricUi.small_font(), longer, ROW_SIZE) > ROW_ROOM:
+				rows.append(row)
+				longer = word
+			row = longer
+		rows.append(row)
+		_known[text] = rows
+	return _known[text]
 
 
 func frame() -> Rect2:

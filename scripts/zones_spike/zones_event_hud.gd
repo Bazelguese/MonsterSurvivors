@@ -13,6 +13,8 @@ signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessa
 
 ## Sopra le bande nere del Focus (45) e l'HUD (50), sotto la mira (55).
 const LAYER: int = 52
+## Giocando i segni passano sotto le zone dello schermo (HUD, 50): mai sopra un cartello.
+const SIGNS: int = 49
 const SIGN_HEIGHT: float = 4.6
 const SIGN_SIZE: float = 42.0
 
@@ -39,7 +41,7 @@ var _trader_near: bool = false
 
 
 func _ready() -> void:
-	layer = LAYER
+	layer = SIGNS
 	add_to_group(HudCurtain.IN_FOCUS)
 	add_to_group(HudCurtain.IN_BURST)
 	_sheet = Sheet.new()
@@ -50,7 +52,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _choosing and not _focus and not _map_open:
+	if visible and not _choosing and not _focus and not _map_open:
 		_open_left = maxf(_open_left - delta, 0.0)
 	_speak()
 	_sheet.queue_redraw()
@@ -90,6 +92,7 @@ func on_choosing_changed(active: bool) -> void:
 
 func on_focus_changed(active: bool) -> void:
 	_focus = active
+	layer = LAYER if active else SIGNS
 
 
 func on_map_toggled(is_open: bool) -> void:
