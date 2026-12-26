@@ -627,13 +627,16 @@ func _check_won(how: String, blow: String) -> void:
 	_check("vinto %s: annunciato una volta, il risultato aspetta" % how, _args("duel_ending") == [true] and _count("duel_ended") == 0)
 	_check("vinto %s: sull'ultimo colpo" % how, _when(blow) >= 0.0 and absf(_when("duel_ending") - _when(blow)) < 0.1)
 	var eyes_last: bool = false
+	var closer: bool = false
 	while _count("duel_ended") == 0 and _clock - _when("duel_ending") < 8.0:
 		var material: ShaderMaterial = _stage.boss_figure().material_override as ShaderMaterial
+		closer = closer or (_camera.aim() == CONFIG.win_shot and _stage.figure_of(DuelStage.TAMER).shown == 1.0)
 		eyes_last = eyes_last or (_gone() > 0.0 and _gone() < 1.0 and material.get_shader_parameter(&"eye_glow") >= _stage.corruption.eye_glow)
 		await get_tree().process_frame
 	var seconds: float = _clock - _when("duel_ending")
 	_check("vinto %s: la scena dura il giusto" % how, seconds > 1.8 and seconds <= 4.0, "%.2f" % seconds)
 	_check("vinto %s: rallentatore, il boss si dissolve con gli occhi accesi" % how, _slowest() <= CONFIG.slow_pace and is_equal_approx(_gone(), 1.0) and eyes_last)
+	_check("vinto %s: prima da vicino sul domatore" % how, closer)
 	_check("vinto %s: la camera è sulla squadra, il cielo si calma" % how, _camera.aim() == CONFIG.victory_shot and is_zero_approx(_rage()))
 	await _pause(1.0)
 	_check("vinto %s: un risultato solo, camera ferma lì" % how, _count("duel_ended") == 1 and _count("duel_ending") == 1 and _camera.aim() == CONFIG.victory_shot)

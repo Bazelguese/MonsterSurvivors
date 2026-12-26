@@ -203,7 +203,7 @@ func _check_action() -> void:
 		await _pause(0.7)
 		_check("%s: poi tocca al prossimo" % case[0], _stage.speaker() != who and _is_lit(_stage.speaker()) and _all_home() and _all_apart())
 		_check("%s: e si rivedono tutti" % case[0], _all_seen())
-		_check("%s: il domatore è di nuovo in attesa" % case[0], _tamer_moves() == TamerModel.IDLE)
+		_check("%s: il domatore è di nuovo in attesa" % case[0], _tamer_moves() == TamerModel.GUARD)
 
 
 # --- Il turno del boss ---
