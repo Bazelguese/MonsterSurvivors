@@ -189,6 +189,7 @@ techniques_ready Squad ZonesGiant on_techniques_changed
 techniques_changed Squad ZonesGiant on_techniques_changed
 choosing_changed TimeSystem ZonesGiantHud on_choosing_changed
 focus_changed TimeSystem ZonesGiantHud on_focus_changed
+view_mode_changed CameraRig ZonesGiantHud on_view_mode_changed
 told ZonesLair ZonesHud on_told
 sim_speed_changed TimeSystem ZonesLairView on_sim_speed_changed
 squad_chosen SquadSelect ZonesWar on_squad_chosen
@@ -237,6 +238,7 @@ sim_speed_changed TimeSystem ZonesWar on_sim_speed_changed
 sim_speed_changed TimeSystem ZonesRide on_sim_speed_changed
 choosing_changed TimeSystem ZonesRide on_choosing_changed
 choosing_changed TimeSystem ZonesHud on_choosing_changed
+focus_changed TimeSystem ZonesHud on_focus_changed
 position_changed Tamer Moor on_tamer_position_changed
 position_changed Tamer ZonesWar on_tamer_position_changed
 position_changed Tamer ZonesRide on_tamer_position_changed

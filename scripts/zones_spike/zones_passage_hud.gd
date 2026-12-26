@@ -21,6 +21,8 @@ var _hidden: Dictionary[StringName, bool] = {}
 
 func _ready() -> void:
 	layer = LAYER
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
 	_sheet = Control.new()
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)

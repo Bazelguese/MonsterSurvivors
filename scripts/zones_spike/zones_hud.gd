@@ -109,6 +109,7 @@ var _free_roads: Array[Vector4] = []
 var _team_size: int = 3
 var _playing: bool = false
 var _busy: bool = false
+var _focus: bool = false
 var _prizes: PackedByteArray = PackedByteArray()
 var _prize_near: int = -1
 var _map_open: bool = false
@@ -148,6 +149,8 @@ var _hint_left: float = HINT_SECONDS
 func _ready() -> void:
 	# Sopra i veli del temporale e della luna rossa, che così non incupiscono le scritte.
 	layer = LAYER
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
 	_sheet = Sheet.new()
 	_sheet.hud = self
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,11 +159,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _news_left > 0.0:
+	# Un annuncio arrivato durante il Focus o la raffica, dove non si vede, aspetta.
+	if _news_left > 0.0 and visible and not _focus:
 		_news_left = maxf(_news_left - delta, 0.0)
 		if _news_left <= 0.0:
 			news_changed.emit(false)
-	if _playing:
+	if _playing and visible and not _busy:
 		_hint_left = maxf(_hint_left - delta, 0.0)
 	if not _busy:
 		_gait_left = maxf(_gait_left - delta, 0.0)
@@ -206,6 +210,10 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 
 func on_choosing_changed(active: bool) -> void:
 	_busy = active
+
+
+func on_focus_changed(active: bool) -> void:
+	_focus = active
 
 
 func on_tamer_position_changed(at: Vector3) -> void:

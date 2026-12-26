@@ -4773,3 +4773,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Equilibrio: si vince l'89-100% con tutte e tre le classi contro i quattro boss. Il boss colpisce i mostri 1,7 volte con 2 (era 2), 6 con 3, 12 con 4 (era 14). Misure in `PIANO_CLASSI.md`.
 - **Trovato misurando, non toccato:** il premio della classe pesa poco sul danno di un duello (2-4%), perché il boss è a terra di rado e due preparazioni costano quasi tutto il Focus. Lo decide Davide.
 - Aperto: il giudizio di Davide sui tre duelli; poi S6, la prova generale.
+
+## 2026-12-26 — Schermo pulito nel Focus e nella raffica
+
+- Davide: "durante focus e raffica molto hud rimane visibile, non va bene". Fotografato nella brughiera: nel Focus restavano radar, orologio, All-Out, classe ed esperienza; nella raffica, in più, tornavano tutti i cartelli della brughiera (roccaforte, evento, attività, ostacoli, "Sali su un mostro"), perché si nascondevano solo a Focus aperto.
+- **Adesso**: nella raffica resta solo la scena; nel Focus solo quello che serve per scegliere e mirare. Tutto svanisce e torna in un quinto di secondo, con la telecamera. Lo fa `HudCurtain`; l'HUD, il gigante e la riserva nascondono da soli la loro parte.
+- **Scelte di Claude**: nel Focus lo spicchio del domatore resta (dice quanto Focus c'è da spendere), e resta la riga con la serie dello Specialista o "prossima tecnica x2" solo quando c'è; nella raffica restano i "+2" sulla zampa del gigante, che sono parte del colpo; un annuncio arrivato mentre è tutto nascosto aspetta e si legge dopo. Barrette sopra élite e mostri feriti restano: stanno nel mondo.
+- **Prove**: nuova `test_focus_clean` (16 controlli); rilanciate HUD, riserva, radar, raffica, presentazione, élite, patto, carte, telecamera, avvio e 32 gruppi della brughiera, tutte a posto.
+- **Aperto**: il giudizio di Davide; `docs/DESIGN.md` non è stato toccato.
