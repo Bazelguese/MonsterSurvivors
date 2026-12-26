@@ -4883,3 +4883,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide, dopo il video: **"Fai il piano per tutti"**. Scritto `docs/PIANO_SCHELETRI.md` (passi SK1-SK6), da approvare. La domanda che viene prima: se i 24 disegni di oggi restano, perché uno scheletro vale per un disegno solo e la style bible, ancora da approvare, propone di rifarli.
 - Misurato: muovere le ossa di un mostro costa circa 0,05 ms a fotogramma (qui, senza schermo). Il disegno non è misurato.
 - Davide: **"Controlla bene i disegni"**, poi **"stai ancora guardando i disegni sbagliati"**. Aveva ragione: quelli giusti sono nel ramo `claude/kind-mayer-bw7ono`, mai unito (15 dei 24 delle 8 linee sono diversi, più 28 linee nuove). Rifatti controllo e tavola su quelli: 15 si tagliano bene, 8 con attenzione, 1 da rifare (Spillino). La prova del furetto resta valida. Aperto: portare i disegni nuovi nel ramo principale prima di SK2; 8 linee o tutte e 36; l'approvazione del piano.
+
+## 2026-12-26 — Scheletri, passo SK1: Scavino, Ciclomeda e Germolo
+
+- Davide: "Parti dalle 8 linee". Piano approvato per le 8 linee del gioco; un passo alla volta.
+- Fatto: tre scheletri nuovi, con quattro movimenti ciascuno (fermo, si sposta, attacca, colpito). Scavino (28 ossa): cammina pesante, i cristalli vibrano, la trivella gira. Ciclomeda (38 ossa): la campana si stringe e si allarga, dieci tentacoli in ritardo, l'occhio guarda in giro. Germolo (22 ossa): striscia a onda sui piedini, ritira gli occhi, il guscio gira come una sega. **Il gioco non è cambiato.**
+- Come: il forno ora lavora da una ricetta per mostro, `python3 tools/rig_bake.py [nome]` (parte comune `tools/rig_core.py`, ricette `tools/rig_<nome>.py`). Taglia dagli originali, a tre volte la misura degli sprite: anche il furetto è più nitido, e da fermo più fedele di prima.
+- Si guarda in `scenes/tests/test_rig.tscn` (prima `test_rig_furetto.tscn`): Tab cambia mostro, 1-4 i movimenti, 5 la corsa (solo il furetto), O ossa, T lento, F da lontano, G giro da solo. Controlli `-- --who=0..3 --check`: 20, 17, 8 e 12, tutti passati.
+- I tre disegni usati sono identici nel ramo dei disegni nuovi, quindi restano validi.
+- Aperto: il giudizio di Davide su SK1. Prima di SK2: portare nel ramo principale i disegni nuovi delle 8 linee (cambia l'aspetto di tutto il gioco, serve il suo sì). Prima di SK5: come tengono il passo del domatore Scavino e Germolo. Non misurato: il costo del disegno sul suo PC.

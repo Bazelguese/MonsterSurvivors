@@ -1,7 +1,7 @@
 class_name RigData
 extends Resource
 ## PROVA: un mostro con lo scheletro. I pezzi del disegno, le ossa, quanto ogni punto segue
-## ogni osso, e i movimenti. Lo scrive tools/rig_furetto.py: non si ritocca a mano.
+## ogni osso, e i movimenti. Lo scrive tools/rig_bake.py: non si ritocca a mano.
 ## Le misure sono in pixel dello sprite di partenza (x a destra, y in giù).
 
 @export var atlas: Texture2D
@@ -22,5 +22,10 @@ extends Resource
 @export var point_bones: PackedInt32Array
 @export var point_weights: PackedFloat32Array
 @export var triangles: PackedInt32Array
-## nome -> {seconds, loop, stride (pixel a ciclo), tracks: {"osso.canale": valori a passo costante}}.
+## Quale movimento per ogni momento: stand, go, hit, hurt e, per chi ce l'ha, run.
+@export var roles: Dictionary
+## Sta sospeso da terra.
+@export var floats: bool = false
+## nome -> {seconds, loop, stride (pixel a ciclo), beats (solo l'attacco: quando scatta, quando
+## colpisce, quando si stacca, quando e' tornato; altezza del salto di andata e di ritorno), tracks: {"osso.canale": valori a passo costante}}.
 @export var clips: Dictionary

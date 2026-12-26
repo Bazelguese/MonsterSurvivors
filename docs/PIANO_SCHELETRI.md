@@ -1,6 +1,6 @@
 # Gli scheletri: i mostri si muovono davvero
 
-*Progetto e piano a passi, 2026-12-26. **Da approvare da Davide.** Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, si aspetta il suo giudizio. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. A cosa serve
 
@@ -81,6 +81,10 @@ Le 90 mosse **non** avranno 90 animazioni: ognuna usa il gesto del suo modo di g
 Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
 - **SK1, i tre difficili.** Scavino, Ciclomeda e Germolo nella scena di confronto, con quattro movimenti ciascuno. Servono a scoprire subito se il metodo regge dove il furetto non diceva niente: pixel grossi, cristalli rigidi, tentacoli, corpo che striscia. Il forno impara a lavorare da una ricetta per mostro. **Il gioco non cambia. Se qui non convince, ci si ferma.**
+  **Fatto il 2026-12-26.** Cosa si è scoperto:
+  - Il metodo regge sui tre difficili. Da fermi i pezzi ricomposti differiscono dal disegno per lo 0,05% dei pixel al massimo.
+  - I pixel grossi, tagliati dagli originali, restano netti anche girati. Le parti nuove si disegnano con gli stessi quadretti.
+  - **Scavino e Germolo nella partita saranno un problema:** lì i mostri vanno a 6 unità al secondo, e col passo di adesso ne fanno molto meno di una. Prima di SK5-SK6 va deciso come tengono il passo del domatore (un galoppo, sotto terra, rotolando nel guscio...). Nel duello non serve.
 - **SK2, il furetto nel duello vero.** I suoi tre stadi, tutti i momenti della sezione 4 tranne gli umori. È il primo che entra nel gioco. Si prova col tasto B.
 - **SK3, gli altri sette nel duello**, in tre volte: **a)** talpa, tartaruga, tasso; **b)** medusa e colibrì; **c)** lumaca e lemure.
 - **SK4, gli umori e la prova generale del duello**, con 2, 3 e 4 mostri: gioia, paura, stanchezza, interventi.
@@ -103,8 +107,8 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
 ## 8. Rischi
 
-- **I pixel grossi.** Una parte girata mostra i pixel storti. Sul furetto, che è liscio, non si nota. Lo dice SK1.
-- **La fluidità.** Muovere le ossa di un mostro costa circa 0,05 millesimi di secondo a fotogramma, su questa macchina e senza schermo: per 4 mostri poco più dell'1% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato**: serve il PC di Davide, a SK2 e a SK5.
+- **I pixel grossi.** Una parte girata ha i pixel storti rispetto al resto. Visto in SK1: ingrandendo si nota, in movimento secondo me no. Giudica Davide.
+- **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato**: serve il PC di Davide, a SK2 e a SK5.
 - **Mostri misti.** Fra SK2 e SK3 nel duello alcuni avranno le ossa e altri no. Se dà fastidio, si tengono spente finché non ci sono tutti.
 - **Altre sessioni sullo stesso codice.** Anche il boss in 3D tocca il duello. Qui si toccano solo le figure della squadra.
 

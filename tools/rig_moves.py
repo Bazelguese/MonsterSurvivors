@@ -2,7 +2,7 @@
 
 Un movimento e' un elenco di tracce: "osso.giro" in gradi (+ = il muso scende),
 "osso.x" / "osso.y" spostamenti in pixel dello sprite (x + = verso il muso,
-y + = in su), "osso.lungo" quanto si allunga (0 = com'e'); "zampa.x", "zampa.y"
+y + = in su), "osso.lungo" quanto si allunga e "osso.largo" quanto si allarga (0 = com'e'); "zampa.x", "zampa.y"
 quanto si sposta la caviglia rispetto a terra, "zampa.giro" il piede.
 Le zampe: fn, ff davanti (vicina, lontana), hn, hf dietro. Le gambe le piega il
 gioco, perche' il piede arrivi dove dice la traccia.
@@ -37,6 +37,12 @@ def cycle(seconds, f):
 
 def wave(amount, shift=0.0, times=1, middle=0.0):
     return lambda p: middle + amount * np.sin(2 * np.pi * (p * times - shift))
+
+
+def square(seconds, start, end, rate, turn, of=3):
+    """Acceso un pezzo per volta (il numero turn di of), rate giri al secondo, fra start ed end."""
+    t = np.linspace(0, seconds, int(round(seconds * RATE)) + 1)
+    return np.where((t >= start) & (t <= end) & (np.floor(t * rate * of) % of == turn), 1.0, 0.0)
 
 
 def smooth(u):
@@ -161,7 +167,7 @@ def bite():
         "hn.giro": k((0, 0), (0.33, 0), (0.44, 24), (0.6, 14), (0.8, 0), (s, 0)), "hf.giro": k((0, 0), (0.33, 0), (0.44, 24), (0.6, 14), (0.8, 0), (s, 0)),
         "hn.y": k((0, 0), (0.33, 0), (0.44, 4), (0.6, 2), (0.8, 0), (s, 0)), "hf.y": k((0, 0), (0.33, 0), (0.44, 4), (0.6, 2), (0.8, 0), (s, 0)),
     }
-    return {"seconds": s, "loop": False, "tracks": t}
+    return {"seconds": s, "loop": False, "beats": (0.34, 0.46, 0.74, 1.04, 0.10, 0.22), "tracks": t}
 
 
 def hurt():

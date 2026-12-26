@@ -36,7 +36,7 @@ func dress(rig: RigData, picture: Texture2D, height: float, ground: Vector3, mir
 	body.top_level = true
 	add_child(body)
 	body.build(rig, _skin, _shade)
-	body.play(&"fermo", 0.0)
+	body.play(move_name("stand"), 0.0)
 	pose()
 
 
@@ -78,28 +78,35 @@ func pose() -> void:
 	if body == null:
 		return
 	var way: float = 1.0 if _faces_left else -1.0
-	body.global_transform = Transform3D(_view.scaled_local(Vector3(way * side, side, side)), feet + rush + knock + Vector3.UP * lift + _view.x * jolt)
+	body.global_transform = Transform3D(_view.scaled_local(Vector3(way * side, side, side)), feet + rush + knock + Vector3.UP * (lift + hover * _afloat()) + _view.x * jolt)
 
 
-## Il morso: si raccoglie, scatta fino a reach, morde, scuote e torna con un balzo.
+## Il movimento di quel momento (stand, go, hit, hurt, run).
+func move_name(role: String) -> StringName:
+	return StringName(body.data.roles[role] as String)
+
+
+## L'attacco: si prepara, scatta fino a reach, colpisce e torna, coi tempi scritti nei suoi dati.
 ## Torna dopo quanti secondi il colpo arriva.
-func bite(reach: Vector3) -> float:
+func attack(reach: Vector3) -> float:
 	var from: Vector3 = feet
+	var clip: StringName = move_name("hit")
+	var beats: PackedFloat32Array = (body.data.clips[String(clip)] as Dictionary)["beats"]
 	body.pace = 1.0
-	body.play(&"morde", 0.06)
+	body.play(clip, 0.06)
 	var motion: Tween = _start()
-	motion.tween_interval(0.34)
+	motion.tween_interval(beats[0])
 	motion.tween_method(func(share: float) -> void:
 		feet = from.lerp(reach, share)
-		lift = side * 0.10 * sin(PI * share), 0.0, 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	motion.tween_interval(0.28)
+		lift = side * beats[4] * sin(PI * share), 0.0, 1.0, beats[1] - beats[0]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	motion.tween_interval(beats[2] - beats[1])
 	motion.tween_method(func(share: float) -> void:
 		feet = reach.lerp(from, smoothstep(0.0, 1.0, share))
-		lift = side * 0.22 * 4.0 * share * (1.0 - share), 0.0, 1.0, 0.3)
-	return 0.46
+		lift = side * beats[5] * 4.0 * share * (1.0 - share), 0.0, 1.0, beats[3] - beats[2])
+	return beats[1]
 
 
 func hurt(push: Vector3) -> void:
 	body.pace = 1.0
-	body.play(&"colpito", 0.02)
+	body.play(move_name("hurt"), 0.02)
 	recoil(push)

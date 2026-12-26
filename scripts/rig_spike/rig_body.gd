@@ -13,9 +13,10 @@ const X: int = 0
 const Y: int = 1
 const TURN: int = 2
 const LONG: int = 3
-const CHANNELS: int = 4
-const CHANNEL_NAMES: Dictionary = {"x": X, "y": Y, "giro": TURN, "lungo": LONG}
-const FEET: Dictionary = {"fn": "fn3", "ff": "ff3", "hn": "hn3", "hf": "hf3"}
+const WIDE: int = 4
+const AWAY: int = 5
+const CHANNELS: int = 6
+const CHANNEL_NAMES: Dictionary = {"x": X, "y": Y, "giro": TURN, "lungo": LONG, "largo": WIDE, "via": AWAY}
 const SHUT: float = 0.001
 const LOOSE_MAX: float = 38.0
 const STEP_MAX: float = 1.0 / 120.0
@@ -42,6 +43,8 @@ var _at: PackedVector2Array
 var _angle: PackedFloat32Array
 var _size: PackedVector2Array
 var _is_leg: PackedByteArray
+## Per ogni osso, il suo posto fra le parti morbide (-1 = non lo è).
+var _soft_of: PackedInt32Array
 var _loose_angle: PackedFloat32Array
 var _loose_speed: PackedFloat32Array
 var _last_turn: PackedFloat32Array
@@ -72,6 +75,10 @@ func build(rig: RigData, material: Material, shadow: Material) -> void:
 		for j: int in 3:
 			_is_leg[data.legs[k * 4 + j]] = 1
 	var soft: int = data.loose.size() / 4
+	_soft_of.resize(count)
+	_soft_of.fill(-1)
+	for k: int in soft:
+		_soft_of[int(data.loose[k * 4])] = k
 	_loose_angle.resize(soft)
 	_loose_speed.resize(soft)
 	_last_turn.resize(soft)
@@ -130,8 +137,7 @@ func move_on(delta: float) -> void:
 		ended = true
 	_fade_left = maxf(_fade_left - delta, 0.0)
 	_read_pose()
-	_stand()
-	_soften(delta)
+	_stand_softly(delta)
 	_place_legs()
 	_show()
 	if ended:
@@ -144,10 +150,34 @@ func bone_line(i: int) -> PackedVector3Array:
 	return PackedVector3Array([_place(_at[i]), _place(tip)])
 
 
-## Dove sta il piede di una zampa rispetto a terra (0 = appoggiato), in pixel.
-func foot(leg: int) -> Vector2:
-	var i: int = data.legs[leg * 4 + 2]
+## I piedi: l'ultimo osso di ogni zampa e i piedini senza gamba (ossa che non dipendono da nessuno).
+func feet_bones() -> PackedInt32Array:
+	var feet: PackedInt32Array = PackedInt32Array()
+	for k: int in data.legs.size() / 4:
+		feet.append(data.legs[k * 4 + 2])
+	for i: int in range(1, data.bone_parents.size()):
+		if data.bone_parents[i] < 0:
+			feet.append(i)
+	return feet
+
+
+## Quanto un osso si è spostato da dove sta nel disegno, in pixel.
+func moved(i: int) -> Vector2:
 	return _at[i] - _pivots[i]
+
+
+## Il punto più basso della figura adesso, in pixel da terra (y + = in su). Lento: solo per le prove.
+func lowest_point() -> float:
+	var low: float = INF
+	for n: int in data.points.size():
+		var rest: Vector2 = _flip(Vector2(data.points[n].x, data.points[n].y))
+		var tall: float = 0.0
+		for j: int in range(n * 4, n * 4 + 4):
+			var i: int = data.point_bones[j]
+			if data.point_weights[j] > 0.0:
+				tall += data.point_weights[j] * (_at[i] + ((rest - _pivots[i]) * _size[i]).rotated(deg_to_rad(_angle[i]))).y
+		low = minf(low, tall)
+	return low
 
 
 # --- Costruzione ---
@@ -197,7 +227,10 @@ func _read_clip(how: Dictionary) -> Array:
 	var tracks: Array = []
 	for track: String in how["tracks"]:
 		var parts: PackedStringArray = track.split(".")
-		var bone: int = data.bone_names.find(FEET.get(parts[0], parts[0]))
+		# Una zampa si comanda dal piede, il suo terzo osso: "fn" vuol dire "fn3".
+		var bone: int = data.bone_names.find(parts[0])
+		if bone < 0:
+			bone = data.bone_names.find(parts[0] + "3")
 		assert(bone >= 0 and CHANNEL_NAMES.has(parts[1]), "Traccia sconosciuta: " + track)
 		tracks.append([bone * CHANNELS + (CHANNEL_NAMES[parts[1]] as int), how["tracks"][track]])
 	return tracks
@@ -238,18 +271,27 @@ func _stand_bone(i: int, extra: float) -> void:
 		_at[i] = _at[parent] + ((_pivots[i] - _pivots[parent]) * _size[parent]).rotated(deg_to_rad(_angle[parent])) + moved
 		_angle[i] = _angle[parent] + _pose[c + TURN] + extra
 	var longer: float = _pose[c + LONG]
-	if data.bone_names[i].begins_with("lid"):
+	if _pose[c + AWAY] > 0.5 or (data.bone_names[i].begins_with("show") and longer < 0.5):
+		_size[i] = Vector2(SHUT, SHUT)
+	elif data.bone_names[i].begins_with("show"):
+		_size[i] = Vector2.ONE
+	elif data.bone_names[i].begins_with("lid"):
 		_size[i] = Vector2(1.0, clampf(longer, SHUT, 1.0))
 	elif data.bone_names[i] == "flame":
 		_size[i] = Vector2(1.0 + longer, 1.0)
 	else:
-		_size[i] = Vector2(1.0 - longer * 0.4, 1.0 + longer)
+		_size[i] = Vector2(1.0 - longer * 0.4 + _pose[c + WIDE], 1.0 + longer)
 
 
 # Le parti morbide: quando chi le porta gira o accelera, restano indietro e poi tornano.
-func _soften(delta: float) -> void:
-	for k: int in _loose_angle.size():
-		var bone: int = int(data.loose[k * 4])
+# Si va in ordine, dal busto alle punte: chi dipende da una parte morbida la segue.
+func _stand_softly(delta: float) -> void:
+	for bone: int in _at.size():
+		var k: int = _soft_of[bone]
+		if k < 0:
+			if _is_leg[bone] == 0:
+				_stand_bone(bone, 0.0)
+			continue
 		_stand_bone(bone, _loose_angle[k] * softness)
 		var parent: int = data.bone_parents[bone]
 		var velocity: Vector2 = (_at[bone] - _last_at[k]) / delta + _carried

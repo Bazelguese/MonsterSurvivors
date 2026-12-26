@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scripts/rig_spike/rig_test.gd" id="1"]
 
-[node name="TestRigFuretto" type="Node3D"]
+[node name="TestRig" type="Node3D"]
 script = ExtResource("1")

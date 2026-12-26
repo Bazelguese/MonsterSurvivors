@@ -1,0 +1,366 @@
+"""PROVA: il forno dei mostri con lo scheletro, la parte comune.
+
+Una ricetta (tools/rig_<mostro>.py) dice da che disegno si parte, dove si taglia,
+dove stanno le ossa, quanto ogni punto le segue e come ci si muove. Qui ci sono gli
+attrezzi e la scrittura: art/rig/<nome>.png (i pezzi) e data/rig/<nome>.tres (RigData).
+
+Si taglia dall'originale (art/concept), ridotto a RES volte lo sprite del gioco: i bordi
+restano netti. Le misure delle ricette sono in pixel dello sprite da 256: x a destra,
+y in giu'. Gli sprite del gioco non vengono toccati.
+"""
+
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+import sprite_pipeline
+
+ROOT = Path(__file__).resolve().parent.parent
+SIZE = 256
+RES = 3         # pixel dei pezzi per ogni pixel dello sprite
+SIDE = SIZE * RES
+FINE = 4        # le parti nuove si disegnano piu' grandi e si riducono
+PAD = 12        # spazio fra un pezzo e l'altro nell'atlante, in pixel dell'atlante
+ATLAS_WIDE = 2048
+CELL = 5        # lato dei quadretti della maglia, in pixel dello sprite
+
+
+def load_source(picture):
+    """Il disegno intero, ritagliato come fa la pipeline degli sprite ma piu' grande."""
+    rules = json.loads(sprite_pipeline.RETOUCH_FILE.read_text()).get(picture, {})
+    sprite_pipeline.SPRITE_SIZE, sprite_pipeline.MARGIN = SIDE, 2 * RES
+    done = sprite_pipeline.process(ROOT / f"art/concept/{picture}.png", rules)
+    return np.asarray(done, dtype=np.float32) / 255.0
+
+
+def poly_mask(points):
+    img = Image.new("L", (SIDE * 2, SIDE * 2), 0)
+    ImageDraw.Draw(img).polygon([(x * RES * 2, y * RES * 2) for x, y in points], fill=255)
+    return np.asarray(img.resize((SIDE, SIDE), Image.BOX), dtype=np.float32) / 255.0
+
+
+def wipe(src, *spots):
+    """Toglie dal disegno i puntini di sfondo rimasti nel ritaglio."""
+    for spot in spots:
+        src[..., 3] *= poly_mask(spot) <= 0.5
+
+
+def ellipse(cx, cy, rx, ry, count=40, start=0.0, end=2 * np.pi):
+    return [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(start, end, count)]
+
+
+def grid():
+    """x e y (pixel dello sprite) di ogni pixel dei pezzi."""
+    y, x = np.mgrid[0:SIDE, 0:SIDE]
+    return (x + 0.5) / RES, (y + 0.5) / RES
+
+
+class Part:
+    """Un pezzo: prima si dipinge il fondo nuovo, poi sopra il disegno vero.
+    block = lato dei quadretti con cui si dipinge il nuovo (quelli del disegno; 0 = liscio)."""
+
+    def __init__(self, name, bones=(), block=0.0, ink=(0, 0, 0)):
+        self.name, self.bones, self.block, self.ink = name, list(bones), block, ink
+        self.img = None
+        self.under = None     # fondo nuovo gia' pronto (una copia di pezzi veri)
+        self.real = None
+
+    def _draw(self):
+        if self.img is None:
+            self.img = Image.new("RGBA", (SIZE * FINE, SIZE * FINE), (0, 0, 0, 0))
+        return ImageDraw.Draw(self.img)
+
+    def fill(self, points, color, line=0.0, closed=True):
+        self._draw().polygon([(x * FINE, y * FINE) for x, y in points], fill=tuple(color) + (255,))
+        if line > 0:
+            self.stroke(points + ([points[0]] if closed else []), line)
+        return self
+
+    def stroke(self, points, width, color=None):
+        d, color = self._draw(), tuple(color or self.ink) + (255,)
+        pts = [(x * FINE, y * FINE) for x, y in points]
+        d.line(pts, fill=color, width=int(width * FINE), joint="curve")
+        r = width * FINE / 2
+        for x, y in pts:
+            d.ellipse((x - r, y - r, x + r, y + r), fill=color)
+        return self
+
+    def take(self, source, points, minus=()):
+        mask = poly_mask(points)
+        for hole in minus:
+            mask = mask * (1.0 - poly_mask(hole))
+        return self.take_mask(source, mask > 0.5)
+
+    def take_mask(self, source, mask):
+        real = source.copy()
+        real[..., 3] *= mask
+        self.real = real if self.real is None else over(self.real, real)
+        return self
+
+    def painted(self):
+        """Solo il fondo nuovo."""
+        if self.img is None:
+            return np.zeros((SIDE, SIDE, 4), np.float32) if self.under is None else self.under.copy()
+        if self.block > 0:
+            cells = int(round(SIZE / self.block))
+            small = np.array(self.img.resize((cells, cells), Image.BOX))
+            small[..., 3] = np.where(small[..., 3] > 127, 255, 0)
+            base = Image.fromarray(small).resize((SIDE, SIDE), Image.NEAREST)
+        else:
+            base = self.img.resize((SIDE, SIDE), Image.BICUBIC)
+        base = np.array(base, dtype=np.float32) / 255.0
+        return base if self.under is None else over(base, self.under)
+
+
+def over(under, top):
+    a = top[..., 3:4]
+    out = np.zeros_like(under)
+    alpha = a + under[..., 3:4] * (1 - a)
+    out[..., :3] = np.where(alpha > 0, (top[..., :3] * a + under[..., :3] * under[..., 3:4] * (1 - a)) / np.maximum(alpha, 1e-6), 0)
+    out[..., 3:4] = alpha
+    return out
+
+
+def assemble(parts, src):
+    """Mette insieme fondo nuovo e disegno vero, in modo che da fermo si veda proprio il disegno:
+    il nuovo non esce dalla sagoma e non copre i pezzi che gli stanno dietro; un pixel del
+    disegno che nessuno ha preso va al pezzo piu' vicino."""
+    shown = [k for k, part in enumerate(parts) if not hidden(part.name)]
+    whole = src[..., 3] > 0.5
+    owner = np.full(whole.shape, -1)
+    for k in shown:
+        if parts[k].real is not None:
+            owner[parts[k].real[..., 3] > 0.5] = k
+    alone = whole & (owner < 0)
+    count = int(alone.sum())
+    given = owner.copy()
+    for _ in range(40):
+        for sy, sx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            near = np.roll(given, (sy, sx), (0, 1))
+            given = np.where((given < 0) & whole & (near >= 0), near, given)
+    images = []
+    for k, part in enumerate(parts):
+        base = part.painted()
+        if hidden(part.name):
+            images.append(base)
+            continue
+        base[..., 3] *= whole & (owner != -1) & (owner >= k)
+        real = part.real if part.real is not None else np.zeros_like(src)
+        gift = src.copy()
+        gift[..., 3] *= alone & (given == k)
+        images.append(over(base, over(real, gift)))
+    return images, count
+
+
+def rotated(img, center, degrees):
+    """Il disegno girato attorno a un punto (antiorario): per rifare un pezzo nascosto con pezzi veri."""
+    pic = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+    pic = pic.rotate(degrees, Image.NEAREST, center=(center[0] * RES, center[1] * RES))
+    return np.asarray(pic, dtype=np.float32) / 255.0
+
+
+def curve(points, steps=8):
+    """Una linea morbida che passa per i punti."""
+    p = [np.array(q, float) for q in points]
+    p = [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]
+    out = []
+    for i in range(1, len(p) - 2):
+        for k in range(steps):
+            t = k / steps
+            a, b, c, d = p[i - 1:i + 3]
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+    return out + [tuple(p[-2])]
+
+
+def bleed(img, rounds=8):
+    """Fuori dal bordo si ripete il colore del bordo: senza, ai tagli si vedrebbe un filo scuro."""
+    rgb, known = img[..., :3].copy(), img[..., 3] > 0.4
+    for _ in range(rounds):
+        total, count = np.zeros_like(rgb), np.zeros(known.shape, np.float32)
+        for sy, sx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            k = np.roll(known, (sy, sx), (0, 1))
+            total += np.roll(rgb, (sy, sx), (0, 1)) * k[..., None]
+            count += k
+        new = ~known & (count > 0)
+        rgb[new] = total[new] / count[new][:, None]
+        known |= new
+    return np.concatenate([rgb, img[..., 3:4]], -1)
+
+
+def box_of(img):
+    """Quanto occupa un pezzo, in pixel dello sprite."""
+    ys, xs = np.nonzero(img[..., 3] > 0.05)
+    return (max(xs.min() // RES - 1, 0), max(ys.min() // RES - 1, 0), min(xs.max() // RES + 2, SIZE), min(ys.max() // RES + 2, SIZE))
+
+
+def segment_distance(p, a, b):
+    a, b = np.array(a, float), np.array(b, float)
+    ab = b - a
+    t = np.clip(((p - a) @ ab) / max(ab @ ab, 1e-6), 0, 1)
+    return np.linalg.norm(p - (a + t[:, None] * ab), axis=1)
+
+
+def step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+class Weights:
+    """Quanto ogni punto di un pezzo segue ogni osso."""
+
+    def __init__(self, bones, points):
+        self.index = {b[0]: i for i, b in enumerate(bones)}
+        self.bones, self.p = bones, points
+        self.x, self.y = points[:, 0], points[:, 1]
+        self.w = np.zeros((len(points), len(bones)))
+
+    def put(self, bone, value):
+        self.w[:, self.index[bone]] = value
+        return self
+
+    def add(self, bone, value):
+        self.w[:, self.index[bone]] += value
+        return self
+
+    def chain(self, names, power=3.0, share=1.0):
+        """Ossa in fila: ogni punto segue quelle piu' vicine."""
+        near = np.stack([1.0 / (segment_distance(self.p, *self.bones[self.index[n]][2:4]) + 2.0) ** power for n in names], 1)
+        near /= near.sum(1, keepdims=True)
+        for k, n in enumerate(names):
+            self.w[:, self.index[n]] += near[:, k] * share
+        return self
+
+    def leg(self, names, solid_from=-6.0, solid_to=2.0):
+        """Coscia e gamba si sfumano, il piede resta rigido (se no le dita si sciolgono)."""
+        foot = self.bones[self.index[names[2]]]
+        solid = step(foot[2][1] + solid_from, foot[2][1] + solid_to, self.y)
+        self.chain(names[:2], 5.0, 1.0 - solid)
+        return self.add(names[2], solid)
+
+    def done(self):
+        total = self.w.sum(1, keepdims=True)
+        assert (total > 0).all(), "un punto non segue nessun osso"
+        return self.w / total
+
+
+def bake(recipe, preview=None):
+    src = load_source(recipe.PICTURE)
+    parts = recipe.build_parts(src)
+    images, alone = assemble(parts, src)
+    images = [bleed(i) for i in images]
+    boxes = [box_of(i) for i in images]
+    # I pezzi in fila nell'atlante, dal piu' alto.
+    x, y, row, places = PAD, PAD, 0, {}
+    for k in sorted(range(len(parts)), key=lambda k: boxes[k][1] - boxes[k][3]):
+        wide, tall = (boxes[k][2] - boxes[k][0]) * RES, (boxes[k][3] - boxes[k][1]) * RES
+        if x + wide + PAD > ATLAS_WIDE:
+            x, y, row = PAD, y + row + PAD, 0
+        places[k] = (x, y)
+        x += wide + PAD
+        row = max(row, tall)
+    high = (y + row + PAD + 3) // 4 * 4
+    atlas = np.zeros((high, ATLAS_WIDE, 4), np.float32)
+    for k, (ax, ay) in places.items():
+        x0, y0, x1, y1 = [v * RES for v in boxes[k]]
+        atlas[ay:ay + y1 - y0, ax:ax + x1 - x0] = images[k][y0:y1, x0:x1]
+    target = ROOT / f"art/rig/{recipe.NAME}.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8)).save(target)
+
+    verts, uvs, bone_ids, bone_ws, tris = [], [], [], [], []
+    for k, part in enumerate(parts):
+        x0, y0, x1, y1 = boxes[k]
+        xs = np.unique(np.append(np.arange(x0, x1, CELL), x1))
+        ys = np.unique(np.append(np.arange(y0, y1, CELL), y1))
+        ids, cells = {}, []
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                if images[k][ys[j] * RES:ys[j + 1] * RES, xs[i] * RES:xs[i + 1] * RES, 3].max() > 0.05:
+                    cells.append((i, j))
+        for i, j in cells:
+            for c in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                ids.setdefault(c, len(ids))
+        pts = np.array([(xs[c[0]], ys[c[1]]) for c in ids], float)
+        base = len(verts) // 3
+        weights = Weights(recipe.BONES, pts)
+        if len(part.bones) == 1:
+            weights.put(part.bones[0], 1.0)
+        else:
+            recipe.weigh(part, weights)
+        ax, ay = places[k]
+        for q, row_w in zip(pts, weights.done()):
+            verts += [q[0], q[1], float(k)]
+            uvs += [((q[0] - x0) * RES + ax) / ATLAS_WIDE, ((q[1] - y0) * RES + ay) / high]
+            best = np.argsort(-row_w)[:4]
+            ww = row_w[best] / row_w[best].sum()
+            bone_ids += [int(b) for b in best]
+            bone_ws += [float(v) for v in ww]
+        for i, j in cells:
+            a, b, c, d = (base + ids[q] for q in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)))
+            tris += [a, b, c, a, c, d]
+    write(recipe, verts, uvs, bone_ids, bone_ws, tris)
+    diff = compare(src, parts, images, preview, recipe.NAME)
+    print(f"{recipe.NAME}: {len(parts)} pezzi, {len(recipe.BONES)} ossa, {len(verts) // 3} punti, {len(tris) // 3} triangoli, "
+          f"atlante {ATLAS_WIDE}x{high}; da fermo cambia lo {diff * 100:.2f}% della figura (pixel senza pezzo: {alone})")
+
+
+def hidden(name):
+    """Pezzi che da fermi non si vedono (palpebre, disegni di ricambio)."""
+    return name.startswith(("lid", "show"))
+
+
+def compare(src, parts, images, folder, name):
+    """Ricompone i pezzi da fermi: quanto si scostano dal disegno intero (parte della figura)."""
+    total = np.zeros_like(images[0])
+    for part, im in zip(parts, images):
+        if not hidden(part.name):
+            top = im.copy()
+            top[..., 3] = top[..., 3] > 0.5
+            total = over(total, top)
+    bg = np.ones_like(total) * np.array([0.35, 0.5, 0.35, 1])
+    diff = np.abs(over(bg, total) - over(bg, src))[..., :3].max(-1)
+    if folder is not None:
+        cols, cell = 6, 330
+        sheet = Image.new("RGBA", (cols * cell, -(-len(parts) // cols) * (cell + 16)), (90, 130, 90, 255))
+        for k, im in enumerate(images):
+            pic = Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).resize((cell - 6, cell - 6), Image.BILINEAR)
+            sheet.alpha_composite(pic, ((k % cols) * cell, (k // cols) * (cell + 16) + 14))
+            ImageDraw.Draw(sheet).text(((k % cols) * cell + 5, (k // cols) * (cell + 16)), parts[k].name)
+        sheet.convert("RGB").save(Path(folder) / f"pezzi_{name}.png")
+        pair = np.concatenate([over(bg, total)[..., :3], np.repeat(diff[..., None], 3, -1)], 1)
+        Image.fromarray((np.clip(pair, 0, 1) * 255).astype(np.uint8)).save(Path(folder) / f"ricomposto_{name}.png")
+    return float((diff > 0.2).sum() / (src[..., 3] > 0.5).sum())
+
+
+def nums(values, digits=4):
+    return ", ".join(f"{v:.{digits}f}".rstrip("0").rstrip(".") if isinstance(v, float) else str(v) for v in values)
+
+
+def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
+    index = {b[0]: i for i, b in enumerate(recipe.BONES)}
+    names = ", ".join(f'"{b[0]}"' for b in recipe.BONES)
+    lines = ['[gd_resource type="Resource" script_class="RigData" format=3]', "",
+             '[ext_resource type="Script" path="res://scripts/rig_spike/rig_data.gd" id="1"]',
+             f'[ext_resource type="Texture2D" path="res://art/rig/{recipe.NAME}.png" id="2"]', "", "[resource]",
+             'script = ExtResource("1")', 'atlas = ExtResource("2")', f"picture_size = {float(SIZE)}",
+             f"bone_names = PackedStringArray({names})",
+             f"bone_parents = PackedInt32Array({nums([index[b[1]] if b[1] else -1 for b in recipe.BONES])})",
+             f"bone_pivots = PackedVector2Array({nums([float(v) for b in recipe.BONES for p in b[2:4] for v in p])})",
+             f"legs = PackedInt32Array({nums([v for a, b, c, way in recipe.LEGS for v in (index[a], index[b], index[c], way)])})",
+             f"loose = PackedFloat32Array({nums([float(v) for b in recipe.LOOSE for v in (index[b[0]], *b[1:])])})",
+             f"points = PackedVector3Array({nums([float(v) for v in verts], 2)})", f"uvs = PackedVector2Array({nums(uvs, 5)})",
+             f"point_bones = PackedInt32Array({nums(bone_ids)})", f"point_weights = PackedFloat32Array({nums(bone_ws)})",
+             f"triangles = PackedInt32Array({nums(tris)})"]
+    text = []
+    for name, clip in recipe.clips().items():
+        tracks = ", ".join(f'"{t}": PackedFloat32Array({nums([float(v) for v in values], 3)})' for t, values in clip["tracks"].items())
+        extra = f'"beats": PackedFloat32Array({nums([float(v) for v in clip["beats"]], 3)}), ' if "beats" in clip else ""
+        text.append(f'"{name}": {{"seconds": {clip["seconds"]}, "loop": {str(clip["loop"]).lower()}, "stride": {float(clip.get("stride", 0.0)):.2f}, {extra}"tracks": {{{tracks}}}}}')
+    lines.append("roles = {" + ", ".join(f'"{role}": "{name}"' for role, name in recipe.ROLES.items()) + "}")
+    lines.append(f"floats = {str(getattr(recipe, 'FLOATS', False)).lower()}")
+    lines.append("clips = {" + ",\n".join(text) + "}")
+    target = ROOT / f"data/rig/{recipe.NAME}.tres"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(lines) + "\n")
