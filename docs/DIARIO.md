@@ -1794,3 +1794,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - 2026-12-26 — Squalo (16): la picchiata verticale dello stadio 3 non va (Davide: inutilizzabile nel gioco). Nuovo prompt orizzontale, testa appena inclinata in giù, con pistone e pinna a falce.
 - 2026-12-26 — Furetto (1), stadio 2 lungo: la prima prova "viene solo stupido" (occhi tondi vuoti, posa rigida). Nuovo prompt con sguardo furbo e posa pronta a scattare; da spegnere chaos 20 e il profilo di personalizzazione su Midjourney.
 - 2026-12-26 — Squalo (16), stadio 3: via il pistone dalla testa (Davide), tutte le pinne lunghe e a falce come la caudale. Nuovo prompt in scheda.
+- 2026-12-26 — Montone (17): Davide tiene marroni le corna dello stadio 2. Resta aperto: le zampe in più dello scarabeo 3.

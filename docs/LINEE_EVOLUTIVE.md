@@ -1329,7 +1329,7 @@ adult fire earth ram monster, two enormous curled horns made of cracked brown st
 Generate da Davide coi prompt qui sopra, al posto delle vecchie `agnello_1..3` (le vecchie restano nella storia di git). Pixel art col contorno spesso come le altre linee.
 
 - **Stadio 1:** agnellino di lana rossa col ciuffo di fuoco sulla fronte, i bozzi neri delle corna, faccia nera imbronciata.
-- **Stadio 2:** montone a metà carica con la criniera di fuoco sulla testa e le corna arricciate. **Le corna sono già marroni** (il marrone è della Terra, che arriva allo stadio 3): da decidere con Davide se tenerle così.
+- **Stadio 2:** montone a metà carica con la criniera di fuoco sulla testa e le corna arricciate. **Le corna sono già marroni** (il marrone è della Terra, che arriva allo stadio 3): **tenute così da Davide** (2026-12-26).
 - **Stadio 3:** montone enorme a testa bassa con le corna di pietra marrone e la brace nelle crepe, il ciuffo di fuoco fra le corna.
 - **Correzioni** (`tools/sprite_retouch.json`): stadio 1, lana rosa corallo portata al rosso ruggine degli stadi 2 e 3; stadio 2, fiamme giallo-lime (il giallo è del Fulmine) portate all'arancio. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
 
