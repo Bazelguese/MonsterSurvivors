@@ -1,0 +1,440 @@
+extends Node3D
+## PROVA (da buttare se non piace): il furetto di oggi e quello con lo scheletro, uno accanto
+## all'altro nella radura del duello. A sinistra il disegno intero, mosso coi conti veri del gioco
+## (DuelFigure nel duello; in cammino e in corsa il saltello della partita). A destra le ossa.
+## Tasti: 1 fermo, 2 cammina, 3 corre, 4 morde, 5 colpito; O le ossa, T tempo lento,
+## F da vicino o come nella partita, G il giro da solo.
+## Opzioni dopo "--": --tour il giro da solo (da registrare; --from=N --to=M solo un pezzo); --check controlla e si chiude;
+## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<nome> uno solo).
+
+enum Move { STAND, WALK, RUN, BITE, HURT }
+
+const STAGE: DuelStageConfig = preload("res://data/config/duel_stage.tres")
+const ANIM: SpriteAnimConfig = preload("res://data/config/sprite_anim.tres")
+const RIG: RigData = preload("res://data/rig/furetto_1.tres")
+const PICTURE: Texture2D = preload("res://art/sprites/furetto_mascherato_1.png")
+const TARGET: Texture2D = preload("res://art/sprites/talpa_geode_1.png")
+const NAMES: Array[String] = ["fermo", "cammina", "corre", "morde", "colpito"]
+const CLIPS: Array[StringName] = [&"fermo", &"cammina", &"corre", &"morde", &"colpito"]
+const SIDE: float = 2.2
+const APART: float = 3.0
+## Mezza strada fra un estremo e l'altro quando camminano.
+const TRACK: float = 4.5
+const TARGET_AWAY: float = 2.3
+const SLOW: float = 0.2
+## Mezza grossezza della coda, in pixel del disegno.
+const TAIL_ROOM: float = 12.0
+const BITE_EVERY: float = 1.9
+const HURT_EVERY: float = 1.3
+## Nella partita i mostri tengono il passo del domatore, 6 unita' al secondo, e il furetto e' alto 1,1.
+const GAME_SPEED: float = 6.0 * SIDE / 1.1
+## Il giro da solo: movimento, secondi, tempo lento, ossa, da lontano.
+const TOUR: Array[Array] = [[Move.STAND, 5.0, false, false], [Move.WALK, 6.0, false, false], [Move.RUN, 4.5, false, false],
+	[Move.BITE, 5.7, false, false], [Move.BITE, 6.0, true, false], [Move.HURT, 3.9, false, false],
+	[Move.RUN, 5.0, false, false, true], [Move.STAND, 3.4, false, true], [Move.WALK, 4.0, false, true], [Move.BITE, 6.0, true, true]]
+
+var _old: DuelFigure
+var _new: RigFigure
+var _targets: Array[DuelFigure] = []
+var _camera: Camera3D
+var _scenery: DuelScenery
+var _move: Move = Move.STAND
+var _middle: Vector3
+var _along: float = 0.0
+var _way: float = 1.0
+var _again: float = 0.0
+var _hop: float = 0.0
+var _slow: bool = false
+var _far_view: bool = false
+var _bones: MeshInstance3D
+var _show_bones: bool = false
+var _title: Label
+var _tour_step: int = -1
+var _tour_left: float = 0.0
+var _by_hand: bool = false
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _ready() -> void:
+	_middle = STAGE.middle() + Vector3(0.0, 0.0, 0.8)
+	_camera = Camera3D.new()
+	_camera.far = 300.0
+	add_child(_camera)
+	_camera.current = true
+	_scenery = DuelScenery.new()
+	add_child(_scenery)
+	_scenery.build(STAGE)
+	_old = DuelFigure.new()
+	add_child(_old)
+	_old.setup(PICTURE, SIDE, _middle, true, STAGE)
+	_new = RigFigure.new()
+	add_child(_new)
+	_new.dress(RIG, PICTURE, SIDE, _middle, true, STAGE)
+	for i: int in 2:
+		var target: DuelFigure = DuelFigure.new()
+		add_child(target)
+		target.setup(TARGET, SIDE, _middle, false, STAGE)
+		target.set_tint(Color(0.62, 0.42, 0.85))
+		_targets.append(target)
+	_bones = MeshInstance3D.new()
+	_bones.mesh = ImmediateMesh.new()
+	var ink: StandardMaterial3D = StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.vertex_color_use_as_albedo = true
+	ink.no_depth_test = true
+	ink.render_priority = 10
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_bones.material_override = ink
+	add_child(_bones)
+	_build_words()
+	_look()
+	_start(Move.STAND)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--tour":
+			_start_tour()
+		elif arg == "--check":
+			_by_hand = true
+			_check_all.call_deferred()
+		elif arg.begins_with("--sheet="):
+			_by_hand = true
+			_shoot_sheets.call_deferred(arg.get_slice("=", 1))
+
+
+func _build_words() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	add_child(layer)
+	_title = Label.new()
+	_title.position = Vector2(40.0, 28.0)
+	_title.add_theme_font_size_override(&"font_size", 34)
+	_title.add_theme_constant_override(&"outline_size", 10)
+	_title.add_theme_color_override(&"font_outline_color", Color(0.05, 0.03, 0.1))
+	layer.add_child(_title)
+	for i: int in 2:
+		var label: Label = Label.new()
+		label.text = ["OGGI", "CON LE OSSA"][i]
+		label.name = ["Old", "New"][i]
+		label.add_theme_font_size_override(&"font_size", 28)
+		label.add_theme_constant_override(&"outline_size", 10)
+		label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.03, 0.1))
+		layer.add_child(label)
+	_title.get_parent().name = "Words"
+
+
+func _process(delta: float) -> void:
+	if not _by_hand:
+		_step(delta)
+
+
+func _step(delta: float) -> void:
+	var pace: float = SLOW if _slow else 1.0
+	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
+		figure.speed = pace
+	var sim: float = delta * pace
+	if _tour_step >= 0:
+		_tour_left -= delta
+		if _tour_left <= 0.0:
+			_next_in_tour()
+	match _move:
+		Move.WALK, Move.RUN:
+			_travel(sim)
+		Move.BITE, Move.HURT:
+			_again -= sim
+			if _again <= 0.0:
+				_strike()
+	_look()
+	_draw_bones()
+	_tell()
+
+
+# --- Movimenti ---
+
+func _start(move: Move) -> void:
+	_move = move
+	_again = 0.25
+	_hop = 0.0
+	_along = 0.0
+	_old.lift = 0.0
+	_old.lean = 0.0
+	_old.squash = Vector2.ONE
+	_way = 1.0
+	for target: DuelFigure in _targets:
+		target.visible = move == Move.BITE
+	_new.body.pace = 1.0
+	_new.lift = 0.0
+	_put()
+	_new.turn_round(true)
+	_old.show_sprite(PICTURE, SIDE, true)
+	match move:
+		Move.STAND, Move.BITE, Move.HURT:
+			_new.body.play(&"fermo", 0.15)
+		Move.WALK:
+			_new.body.play(&"cammina", 0.15)
+			_new.body.pace = 1.35
+		Move.RUN:
+			_new.body.play(&"corre", 0.12)
+			_new.body.pace = GAME_SPEED / _new.body.ground_speed(&"corre", SIDE) if _far_view else 1.35
+
+
+func _speed() -> float:
+	return _new.body.ground_speed(CLIPS[_move], SIDE) * _new.body.pace
+
+
+func _across() -> Vector3:
+	return CameraConfig.sprite_basis(0.0, STAGE.choice_shot.turn).x
+
+
+# I due posti: quello di oggi a sinistra, quello con le ossa a destra.
+func _put() -> void:
+	var middle: Vector3 = _middle + _across() * _along
+	var gap: float = APART if _move == Move.BITE else APART * 0.75
+	_old.feet = middle - _across() * gap - _across() * (1.1 if _move == Move.BITE else 0.0)
+	_new.feet = middle + _across() * gap - _across() * (1.1 if _move == Move.BITE else 0.0)
+	for figure: DuelFigure in [_old, _new]:
+		figure.home = figure.feet
+	for i: int in 2:
+		# Un filo piu' in la' dalla camera: chi morde gli resta davanti.
+		_targets[i].feet = [_old, _new][i].feet + _across() * TARGET_AWAY - CameraConfig.sprite_basis(0.0, STAGE.choice_shot.turn).z * 0.5
+		_targets[i].home = _targets[i].feet
+
+
+func _travel(delta: float) -> void:
+	var moved: float = _speed() * delta
+	_along += moved * _way
+	var track: float = TRACK * (2.0 if _far_view else 1.0)
+	if absf(_along) > track:
+		_along = track * _way
+		_way = -_way
+		_new.turn_round(_way > 0.0)
+		_old.show_sprite(PICTURE, SIDE, _way > 0.0)
+	_put()
+	# Il saltello di oggi, coi conti di Squad._animate.
+	_hop = fposmod(_hop + moved / (ANIM.hop_length * SIDE / 1.1), 1.0)
+	var hop: float = sin(PI * _hop)
+	var landing: float = maxf(0.0, 1.0 - minf(_hop, 1.0 - _hop) * 8.0) * ANIM.landing_squash
+	_old.lift = hop * ANIM.hop_height * SIDE
+	_old.squash = Vector2(1.0 - hop * ANIM.hop_stretch * 0.5 + landing * 0.6, 1.0 + hop * ANIM.hop_stretch - landing)
+	_old.lean = -rad_to_deg(atan(ANIM.run_lean)) * _way
+
+
+func _strike() -> void:
+	if _move == Move.BITE:
+		_again = BITE_EVERY
+		var reach: Vector3 = _across() * (TARGET_AWAY - SIDE * 0.62)
+		_old.strike(_old.home + reach, 0.34, 0.12, STAGE.back_seconds)
+		var wait: float = _new.bite(_new.home + reach)
+		for target: DuelFigure in _targets:
+			target.recoil(_across() * 0.4, wait)
+			target.flash(wait)
+		get_tree().create_timer(1.15 / _new.speed, false).timeout.connect(_rest)
+	else:
+		_again = HURT_EVERY
+		_old.recoil(-_across() * STAGE.recoil_distance)
+		_old.flash(0.0)
+		_new.hurt(-_across() * STAGE.recoil_distance * 0.5)
+		_new.flash(0.0)
+		get_tree().create_timer(0.62 / _new.speed, false).timeout.connect(_rest)
+
+
+# Finito un gesto si torna fermi.
+func _rest() -> void:
+	if (_move == Move.BITE or _move == Move.HURT) and _new.body.clip != &"fermo":
+		_new.body.play(&"fermo", 0.2)
+
+
+# --- Vista e scritte ---
+
+func _look() -> void:
+	var tilt: float = 45.0 if _far_view else 9.0
+	var turn: float = STAGE.choice_shot.turn
+	var view: Basis = CameraConfig.sprite_basis(tilt, turn)
+	_camera.fov = 40.0
+	# Nella partita il furetto è alto 1,1 e la camera sta a 18,5: qui è alto il doppio.
+	var away: float = 37.0 if _far_view else (9.8 if _move == Move.BITE else 8.4)
+	var at: Vector3 = _middle + _across() * _along + Vector3.UP * (0.5 if _far_view else 1.15)
+	_camera.global_transform = Transform3D(view, at + view.z * away)
+	_scenery.face(turn)
+	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
+		figure.face(tilt, turn)
+
+
+func _tell() -> void:
+	_title.text = NAMES[_move].to_upper() + ("  (al rallentatore)" if _slow else "")
+	if _tour_step < 0:
+		_title.text += "\n1-5 movimenti   O ossa   T lento   F distanza   G giro"
+	for i: int in 2:
+		var figure: DuelFigure = [_old, _new][i]
+		var label: Label = _title.get_parent().get_child(i + 1) as Label
+		var at: Vector2 = _camera.unproject_position(figure.feet)
+		label.position = at + Vector2(-label.size.x * 0.5, 28.0)
+
+
+func _draw_bones() -> void:
+	var lines: ImmediateMesh = _bones.mesh as ImmediateMesh
+	lines.clear_surfaces()
+	if not _show_bones:
+		return
+	_bones.global_transform = _new.body.global_transform
+	lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in RIG.bone_names.size():
+		if RIG.bone_names[i].begins_with("lid"):
+			continue
+		var line: PackedVector3Array = _new.body.bone_line(i)
+		var from: Vector3 = line[0] + Vector3.BACK * 0.1
+		var to: Vector3 = line[1] + Vector3.BACK * 0.1
+		var beside: Vector3 = (to - from).normalized().cross(Vector3.BACK) * 0.014
+		var wide: Vector3 = from.lerp(to, 0.18)
+		lines.surface_set_color(Color(1.0, 0.95, 0.55, 0.9))
+		for p: Vector3 in [from, wide + beside, to, from, to, wide - beside]:
+			lines.surface_add_vertex(p)
+		lines.surface_set_color(Color(0.2, 0.9, 1.0))
+		for p: Vector2 in [Vector2(-1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1)]:
+			lines.surface_add_vertex(from + Vector3(p.x, p.y, 0.5) * 0.013)
+	lines.surface_end()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			_tour_step = -1
+			_start((key.physical_keycode - KEY_1) as Move)
+		KEY_O:
+			_show_bones = not _show_bones
+		KEY_T:
+			_slow = not _slow
+		KEY_F:
+			_far_view = not _far_view
+			_start(_move)
+		KEY_G:
+			_start_tour()
+
+
+func _option(named: String, otherwise: int) -> int:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(named):
+			return arg.trim_prefix(named).to_int()
+	return otherwise
+
+
+func _start_tour() -> void:
+	_tour_step = -1
+	_next_in_tour()
+
+
+func _next_in_tour() -> void:
+	_tour_step = maxi(_tour_step + 1, _option("--from=", 0))
+	if _tour_step >= mini(TOUR.size(), _option("--to=", TOUR.size())):
+		if OS.get_cmdline_user_args().has("--tour"):
+			get_tree().quit()
+			return
+		_tour_step = 0
+	var step: Array = TOUR[_tour_step]
+	_tour_left = step[1]
+	_slow = step[2]
+	_show_bones = step[3]
+	_far_view = step.size() > 4
+	_start(step[0])
+
+
+# --- Prove ---
+
+func _check(what: String, good: bool, detail: String = "") -> void:
+	_checks += 1
+	if not good:
+		_failures += 1
+	print("[%s] %s%s" % ["ok" if good else "NO", what, "" if detail.is_empty() else ": " + detail])
+
+
+# Le ossa da ferme lasciano il disegno com'era; i piedi appoggiati non scivolano; niente numeri rotti.
+func _check_all() -> void:
+	var body: RigBody = _new.body
+	var worst: float = 0.0
+	for clip: StringName in CLIPS:
+		body.play(clip, 0.0)
+		var broken: bool = false
+		var longest: float = 0.0
+		var lowest: float = INF
+		for frame: int in 90:
+			body.move_on(1.0 / 60.0)
+			for i: int in RIG.bone_names.size():
+				if not body.get_bone_pose_position(i).is_finite() or not body.get_bone_pose_rotation(i).is_finite():
+					broken = true
+			for i: int in RIG.bone_names.size():
+				if RIG.bone_names[i].begins_with("tail"):
+					lowest = minf(lowest, body.bone_line(i)[1].y)
+			for leg: int in RIG.legs.size() / 4:
+				longest = maxf(longest, body.get_bone_pose_scale(RIG.legs[leg * 4]).y)
+		_check("%s: nessun osso rotto" % clip, not broken)
+		_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f" % longest)
+		_check("%s: la coda non finisce sotto terra" % clip, lowest * RIG.picture_size > TAIL_ROOM, "%.0f pixel da terra" % (lowest * RIG.picture_size))
+	body.play(&"fermo", 0.0)
+	for frame: int in 200:
+		body.move_on(1.0 / 60.0)
+		for leg: int in 4:
+			worst = maxf(worst, body.foot(leg).length())
+	_check("da fermo i piedi non si muovono mentre respira", worst < 0.01, "%.3f pixel" % worst)
+	# In cammino il piede a terra va indietro esattamente quanto il corpo avanza.
+	body.play(&"cammina", 0.0)
+	body.pace = 1.0
+	var slip: float = 0.0
+	var before: Vector2 = Vector2.INF
+	var step: float = _new.body.ground_speed(&"cammina", 1.0) * RIG.picture_size / 60.0
+	for frame: int in 120:
+		body.move_on(1.0 / 60.0)
+		var now: Vector2 = body.foot(2)
+		if before.is_finite() and before.y < 0.001 and now.y < 0.001 and now.x > before.x:
+			slip = maxf(slip, absf(now.x - before.x - step))
+		before = now
+	_check("in cammino il piede a terra non scivola", slip < 0.6, "%.2f pixel a fotogramma" % slip)
+	print("Furetto con le ossa: %s (%d controlli)" % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	get_tree().quit(0 if _failures == 0 else 1)
+
+
+# Per ogni movimento, dodici momenti del furetto con le ossa in un foglio solo.
+func _shoot_sheets(folder: String) -> void:
+	var only: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--clip="):
+			only = arg.get_slice("=", 1)
+	_show_bones = OS.get_cmdline_user_args().has("--bones")
+	(_title.get_parent() as CanvasLayer).visible = false
+	_old.visible = false
+	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
+		figure.set_process(false)
+	for k: int in CLIPS.size():
+		if only != "" and String(CLIPS[k]) != only:
+			continue
+		_start(Move.STAND)
+		_targets[1].visible = false
+		_new.body.play(CLIPS[k], 0.0)
+		var seconds: float = _new.body.clip_seconds(CLIPS[k])
+		if RIG.clips[String(CLIPS[k])]["loop"]:
+			for i: int in 60:
+				_new.body.move_on(seconds / 30.0)
+			_new.body.clip_time = 0.0
+		var sheet: Image
+		var count: int = 12
+		for i: int in count:
+			var view: Basis = CameraConfig.sprite_basis(6.0, STAGE.choice_shot.turn)
+			_camera.fov = 30.0
+			_camera.global_transform = Transform3D(view, _new.feet + Vector3.UP * 1.0 + view.z * 5.6)
+			_new.face(6.0, STAGE.choice_shot.turn)
+			_draw_bones()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var shot: Image = get_viewport().get_texture().get_image()
+			var wide: int = shot.get_height() * 5 / 4
+			shot = shot.get_region(Rect2i((shot.get_width() - wide) / 2, 0, wide, shot.get_height()))
+			shot.resize(500, 400)
+			if sheet == null:
+				sheet = Image.create(2000, 1200, false, shot.get_format())
+			sheet.blit_rect(shot, Rect2i(0, 0, 500, 400), Vector2i((i % 4) * 500, (i / 4) * 400))
+			for sub: int in 4:
+				_new.body.move_on(seconds / count / 4.0 * 0.999)
+			_new.pose()
+		sheet.save_png("%s/%s.png" % [folder, CLIPS[k]])
+	get_tree().quit()

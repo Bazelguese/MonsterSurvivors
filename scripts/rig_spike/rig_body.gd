@@ -1,0 +1,318 @@
+class_name RigBody
+extends Skeleton3D
+## PROVA: il corpo con le ossa. Legge un RigData, costruisce la maglia e a ogni passo mette le
+## ossa in posa: prima il movimento in corso (sfumato con quello di prima), poi le zampe, che si
+## piegano da sole perché il piede stia dove deve, poi le parti morbide (coda, orecchie, fiamma),
+## che vanno dietro al resto con una molla. Alta 1: la grandezza gliela dà chi la usa.
+
+signal clip_ended(clip: StringName)
+
+const LAYER_GAP: float = 0.004
+## I canali di ogni osso in una posa.
+const X: int = 0
+const Y: int = 1
+const TURN: int = 2
+const LONG: int = 3
+const CHANNELS: int = 4
+const CHANNEL_NAMES: Dictionary = {"x": X, "y": Y, "giro": TURN, "lungo": LONG}
+const FEET: Dictionary = {"fn": "fn3", "ff": "ff3", "hn": "hn3", "hf": "hf3"}
+const SHUT: float = 0.001
+const LOOSE_MAX: float = 38.0
+const STEP_MAX: float = 1.0 / 120.0
+
+var data: RigData
+var mesh_view: MeshInstance3D
+var shadow_view: MeshInstance3D
+var clip: StringName = &""
+var clip_time: float = 0.0
+## Quanto corre il movimento (1 = come è scritto).
+var pace: float = 1.0
+## Quanto contano le parti morbide (0 = ferme).
+var softness: float = 1.0
+
+var _tracks: Dictionary = {}
+var _pose: PackedFloat32Array
+var _from_pose: PackedFloat32Array
+var _fade_left: float = 0.0
+var _fade_seconds: float = 0.0
+var _pivots: PackedVector2Array
+var _tips: PackedVector2Array
+## Dove sta e come è girato ogni osso adesso (pixel, y in su; gradi, antiorari).
+var _at: PackedVector2Array
+var _angle: PackedFloat32Array
+var _size: PackedVector2Array
+var _is_leg: PackedByteArray
+var _loose_angle: PackedFloat32Array
+var _loose_speed: PackedFloat32Array
+var _last_turn: PackedFloat32Array
+var _last_at: PackedVector2Array
+var _last_velocity: PackedVector2Array
+## Velocità di chi porta in giro il corpo, in pixel al secondo.
+var _carried: Vector2 = Vector2.ZERO
+var _fresh: bool = true
+
+
+func build(rig: RigData, material: Material, shadow: Material) -> void:
+	data = rig
+	var count: int = data.bone_names.size()
+	_pose.resize(count * CHANNELS)
+	_from_pose.resize(count * CHANNELS)
+	for list: PackedVector2Array in [_pivots, _tips]:
+		list.clear()
+	for i: int in count:
+		_pivots.append(_flip(data.bone_pivots[i * 2]))
+		_tips.append(_flip(data.bone_pivots[i * 2 + 1]))
+		add_bone(data.bone_names[i])
+		set_bone_rest(i, Transform3D(Basis.IDENTITY, _place(_pivots[i])))
+	_at = _pivots.duplicate()
+	_angle.resize(count)
+	_size.resize(count)
+	_is_leg.resize(count)
+	for k: int in data.legs.size() / 4:
+		for j: int in 3:
+			_is_leg[data.legs[k * 4 + j]] = 1
+	var soft: int = data.loose.size() / 4
+	_loose_angle.resize(soft)
+	_loose_speed.resize(soft)
+	_last_turn.resize(soft)
+	_last_at.resize(soft)
+	_last_velocity.resize(soft)
+	for named: String in data.clips:
+		_tracks[StringName(named)] = _read_clip(data.clips[named])
+	var mesh: ArrayMesh = _make_mesh()
+	var skin: Skin = create_skin_from_rest_transforms()
+	mesh_view = _view(mesh, skin, material, "Body")
+	if shadow != null:
+		shadow_view = _view(mesh, skin, shadow, "Shadow")
+		shadow_view.extra_cull_margin = 8.0
+
+
+## Comincia un movimento, passandoci piano in fade secondi. from = a che punto parte.
+func play(named: StringName, fade: float = 0.1, from: float = 0.0) -> void:
+	_from_pose = _pose.duplicate()
+	_fade_seconds = fade
+	_fade_left = fade
+	clip = named
+	clip_time = from
+	if _fresh:
+		_read_pose()
+		_stand()
+		_place_legs()
+		_show()
+
+
+func clip_seconds(named: StringName) -> float:
+	return (data.clips[String(named)] as Dictionary)["seconds"]
+
+
+## Quanta strada fa in un secondo a passo normale, per una figura alta side.
+func ground_speed(named: StringName, tall: float) -> float:
+	var how: Dictionary = data.clips[String(named)]
+	return (how["stride"] as float) / (how["seconds"] as float) / data.picture_size * tall
+
+
+## La spinta che riceve da chi lo porta in giro (pixel al secondo, x + = a destra del disegno).
+func carry(velocity: Vector2) -> void:
+	_carried = velocity
+
+
+func move_on(delta: float) -> void:
+	if data == null or clip == &"" or delta <= 0.0:
+		return
+	var how: Dictionary = data.clips[String(clip)]
+	var seconds: float = how["seconds"]
+	var ended: bool = false
+	clip_time += delta * pace
+	if how["loop"]:
+		clip_time = fposmod(clip_time, seconds)
+	elif clip_time >= seconds:
+		clip_time = seconds
+		ended = true
+	_fade_left = maxf(_fade_left - delta, 0.0)
+	_read_pose()
+	_stand()
+	_soften(delta)
+	_place_legs()
+	_show()
+	if ended:
+		clip_ended.emit(clip)
+
+
+## Dove sta un osso adesso: dove gira e la sua punta, nello spazio di questo nodo.
+func bone_line(i: int) -> PackedVector3Array:
+	var tip: Vector2 = _at[i] + ((_tips[i] - _pivots[i]) * _size[i]).rotated(deg_to_rad(_angle[i]))
+	return PackedVector3Array([_place(_at[i]), _place(tip)])
+
+
+## Dove sta il piede di una zampa rispetto a terra (0 = appoggiato), in pixel.
+func foot(leg: int) -> Vector2:
+	var i: int = data.legs[leg * 4 + 2]
+	return _at[i] - _pivots[i]
+
+
+# --- Costruzione ---
+
+func _flip(p: Vector2) -> Vector2:
+	return Vector2(p.x - data.picture_size * 0.5, data.picture_size - p.y)
+
+
+func _place(p: Vector2, layer: float = 0.0) -> Vector3:
+	return Vector3(p.x / data.picture_size, p.y / data.picture_size, layer * LAYER_GAP)
+
+
+func _make_mesh() -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var places: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var whole: PackedVector2Array = PackedVector2Array()
+	for point: Vector3 in data.points:
+		places.append(_place(_flip(Vector2(point.x, point.y)), point.z))
+		normals.append(Vector3.BACK)
+		whole.append(Vector2(point.x, point.y) / data.picture_size)
+	arrays[Mesh.ARRAY_VERTEX] = places
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = data.uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = whole
+	arrays[Mesh.ARRAY_BONES] = data.point_bones
+	arrays[Mesh.ARRAY_WEIGHTS] = data.point_weights
+	arrays[Mesh.ARRAY_INDEX] = data.triangles
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _view(mesh: Mesh, skin: Skin, material: Material, named: String) -> MeshInstance3D:
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.name = named
+	view.mesh = mesh
+	view.skin = skin
+	view.material_override = material
+	add_child(view)
+	view.skeleton = ^".."
+	return view
+
+
+func _read_clip(how: Dictionary) -> Array:
+	var tracks: Array = []
+	for track: String in how["tracks"]:
+		var parts: PackedStringArray = track.split(".")
+		var bone: int = data.bone_names.find(FEET.get(parts[0], parts[0]))
+		assert(bone >= 0 and CHANNEL_NAMES.has(parts[1]), "Traccia sconosciuta: " + track)
+		tracks.append([bone * CHANNELS + (CHANNEL_NAMES[parts[1]] as int), how["tracks"][track]])
+	return tracks
+
+
+# --- Posa ---
+
+func _read_pose() -> void:
+	_pose.fill(0.0)
+	var share: float = clip_time / clip_seconds(clip)
+	for track: Array in _tracks[clip]:
+		var values: PackedFloat32Array = track[1]
+		var at: float = share * (values.size() - 1)
+		var low: int = mini(int(at), values.size() - 2)
+		_pose[track[0]] = lerpf(values[low], values[low + 1], at - low)
+	if _fade_left > 0.0:
+		var old: float = smoothstep(0.0, 1.0, _fade_left / _fade_seconds)
+		for i: int in _pose.size():
+			_pose[i] = lerpf(_pose[i], _from_pose[i], old)
+
+
+# Tutto tranne le zampe: ogni osso sta dove lo porta quello da cui dipende.
+func _stand() -> void:
+	for i: int in _at.size():
+		if _is_leg[i] == 1:
+			continue
+		_stand_bone(i, 0.0)
+
+
+func _stand_bone(i: int, extra: float) -> void:
+	var c: int = i * CHANNELS
+	var parent: int = data.bone_parents[i]
+	var moved: Vector2 = Vector2(-_pose[c + X], _pose[c + Y])
+	if parent < 0:
+		_at[i] = _pivots[i] + moved
+		_angle[i] = _pose[c + TURN] + extra
+	else:
+		_at[i] = _at[parent] + ((_pivots[i] - _pivots[parent]) * _size[parent]).rotated(deg_to_rad(_angle[parent])) + moved
+		_angle[i] = _angle[parent] + _pose[c + TURN] + extra
+	var longer: float = _pose[c + LONG]
+	if data.bone_names[i].begins_with("lid"):
+		_size[i] = Vector2(1.0, clampf(longer, SHUT, 1.0))
+	elif data.bone_names[i] == "flame":
+		_size[i] = Vector2(1.0 + longer, 1.0)
+	else:
+		_size[i] = Vector2(1.0 - longer * 0.4, 1.0 + longer)
+
+
+# Le parti morbide: quando chi le porta gira o accelera, restano indietro e poi tornano.
+func _soften(delta: float) -> void:
+	for k: int in _loose_angle.size():
+		var bone: int = int(data.loose[k * 4])
+		_stand_bone(bone, _loose_angle[k] * softness)
+		var parent: int = data.bone_parents[bone]
+		var velocity: Vector2 = (_at[bone] - _last_at[k]) / delta + _carried
+		var push: Vector2 = velocity - _last_velocity[k]
+		var turned: float = _angle[parent] - _last_turn[k]
+		_last_at[k] = _at[bone]
+		_last_velocity[k] = velocity
+		_last_turn[k] = _angle[parent]
+		if _fresh:
+			continue
+		var along: Vector2 = (_tips[bone] - _pivots[bone]).rotated(deg_to_rad(_angle[bone]))
+		var kick: float = -rad_to_deg(along.cross(push.limit_length(400.0)) / maxf(along.length_squared(), 1.0)) * 0.35
+		var amount: float = data.loose[k * 4 + 1]
+		_loose_speed[k] += amount * (kick - turned / delta * minf(delta * 14.0, 1.0))
+		var left: float = delta
+		while left > 0.0:
+			var piece: float = minf(left, STEP_MAX)
+			_loose_speed[k] += (-data.loose[k * 4 + 2] * _loose_angle[k] - data.loose[k * 4 + 3] * _loose_speed[k]) * piece
+			_loose_angle[k] = clampf(_loose_angle[k] + _loose_speed[k] * piece, -LOOSE_MAX, LOOSE_MAX)
+			left -= piece
+	_fresh = false
+
+
+# Coscia e gamba si piegano perché la caviglia arrivi dove dice il movimento; se è troppo
+# lontana si allungano un po'.
+func _place_legs() -> void:
+	for k: int in data.legs.size() / 4:
+		var upper: int = data.legs[k * 4]
+		var lower: int = data.legs[k * 4 + 1]
+		var paw: int = data.legs[k * 4 + 2]
+		var parent: int = data.bone_parents[upper]
+		var hip: Vector2 = _at[parent] + ((_pivots[upper] - _pivots[parent]) * _size[parent]).rotated(deg_to_rad(_angle[parent]))
+		var c: int = paw * CHANNELS
+		var goal: Vector2 = _pivots[paw] + Vector2(-_pose[c + X], _pose[c + Y])
+		var thigh: Vector2 = _pivots[lower] - _pivots[upper]
+		var shin: Vector2 = _pivots[paw] - _pivots[lower]
+		var far: float = maxf(hip.distance_to(goal), 1.0)
+		var reach: float = (thigh.length() + shin.length()) * 0.9995
+		var longer: float = maxf(far / reach, 1.0)
+		var a: float = thigh.length() * longer
+		var b: float = shin.length() * longer
+		far = maxf(far, absf(a - b) + 0.5)
+		var bend: float = acos(clampf((a * a + far * far - b * b) / (2.0 * a * far), -1.0, 1.0))
+		var way: Vector2 = (goal - hip).normalized()
+		var knee: Vector2 = hip + way.rotated(-bend * data.legs[k * 4 + 3]) * a
+		_lay(upper, hip, knee, thigh)
+		_lay(lower, knee, goal, shin)
+		_at[paw] = goal
+		_angle[paw] = _pose[c + TURN]
+		_size[paw] = Vector2.ONE
+
+
+# Un osso da un punto a un altro: si gira e, se serve, si allunga.
+func _lay(bone: int, from: Vector2, to: Vector2, rest: Vector2) -> void:
+	var line: Vector2 = to - from
+	var tall: float = sqrt(maxf(line.length_squared() - rest.x * rest.x, 1.0)) / absf(rest.y)
+	_at[bone] = from
+	_size[bone] = Vector2(1.0, tall)
+	_angle[bone] = rad_to_deg((rest * _size[bone]).angle_to(line))
+
+
+func _show() -> void:
+	for i: int in _at.size():
+		set_bone_pose_position(i, _place(_at[i]))
+		set_bone_pose_rotation(i, Quaternion(Vector3.BACK, deg_to_rad(_angle[i])))
+		set_bone_pose_scale(i, Vector3(_size[i].x, _size[i].y, 1.0))

@@ -4872,3 +4872,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato guardandolo dal basso:** il sotto della tesa del cappello non si vedeva (facce al rovescio, il forno le girava da solo) e a terra il cappotto restava gonfio come una scatola. Corretti tutti e due nel forno, con un controllo in più: cambia anche la caduta nella partita.
 - Prove: `test_duel_tamer.tscn`, 31 su 31; 66 lanci delle altre prove del duello, anche con gli altri tre boss e con 2, 3 e 4 mostri; quelle del domatore nella partita con le tre classi; ordini, All-Out, entrata e vittoria guardati fotogramma per fotogramma. Tolte le due sagome vecchie.
 - Aperto: giudizio di Davide giocando e fps sul suo PC, nella partita e nel duello.
+
+## 2026-12-26 — Prova: il furetto con lo scheletro
+
+- Chiesto da Davide: animare i mostri "quasi da dargli uno scheletro e non dei movimenti generici sull'intera immagine". Poi: "Prova sul furetto". È una **prova da buttare se non piace**: nessun file del gioco è cambiato.
+- Fatto: il disegno del furetto (stadio 1) tagliato in 12 pezzi con 27 ossa, e cinque movimenti: fermo, cammina, corre, morde, colpito. I piedi appoggiati restano fermi a terra, coda e orecchie seguono in ritardo, apre la bocca e strizza gli occhi. Le parti nascoste (interno della bocca, denti, palpebre, attacchi delle zampe) le ha disegnate Claude.
+- Come: `python3 tools/rig_furetto.py` (movimenti in `tools/rig_moves.py`) scrive `art/rig/` e `data/rig/`; nel motore `scripts/rig_spike/`, shader `rig_actor` e `rig_shadow`.
+- Si guarda in `scenes/tests/test_rig_furetto.tscn`, accanto a quello di oggi: 1-5 movimenti, O ossa, T lento, F alla distanza della partita, G giro da solo. Controlli: `-- --check` (17 su 17, anche con `--headless --fixed-fps 60`); `--sheet=<cartella>` fa i fogli dei movimenti (con `xvfb-run`).
+- Aperto: il giudizio di Davide. Se gli piace: piano per gli altri mostri, da approvare. Non misurato: quanto costa sul suo PC; l'orda non è stata toccata né provata.
