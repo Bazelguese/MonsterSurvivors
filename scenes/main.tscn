@@ -93,6 +93,7 @@
 [ext_resource type="Resource" path="res://data/terrain/hills.tres" id="hills"]
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
+[ext_resource type="Script" path="res://scripts/ui/foe_headline.gd" id="foe_headline"]
 
 [node name="Main" type="Node3D"]
 
@@ -115,6 +116,9 @@ free_config = ExtResource("free_camera")
 [node name="CameraLook" type="Node" parent="."]
 script = ExtResource("camera_look")
 config = ExtResource("free_camera")
+
+[node name="FoeHeadline" type="Node" parent="."]
+script = ExtResource("foe_headline")
 
 [node name="CameraHint" type="CanvasLayer" parent="."]
 script = ExtResource("camera_hint")
@@ -314,6 +318,11 @@ script = ExtResource("duel_announce")
 [connection signal="base_attack_fired" from="Squad" to="Projectiles" method="on_base_attack_fired"]
 [connection signal="active_count_changed" from="Projectiles" to="DebugOverlay" method="on_projectile_count_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Hud" method="on_focus_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="Hud" method="on_choosing_changed"]
+[connection signal="message_told" from="FoeHeadline" to="Hud" method="on_message_told"]
+[connection signal="elite_spawned" from="Horde" to="FoeHeadline" method="on_elite_spawned"]
+[connection signal="elites_changed" from="Horde" to="FoeHeadline" method="on_elites_changed"]
+[connection signal="position_changed" from="Tamer" to="FoeHeadline" method="on_tamer_position_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="Hud" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
 [connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]

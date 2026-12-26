@@ -512,7 +512,7 @@ script = ExtResource("s_obstacle_hud")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 
-[node name="ZonesPassageHud" type="CanvasLayer" parent="."]
+[node name="ZonesPassageHud" type="Node" parent="."]
 script = ExtResource("s_passage_hud")
 config = ExtResource("zones")
 
@@ -773,6 +773,14 @@ config = ExtResource("zones")
 [connection signal="refused" from="ZonesRide" to="ZonesHud" method="on_refused"]
 [connection signal="saddle_changed" from="Squad" to="ZonesRide" method="on_saddle_changed"]
 [connection signal="landmarks_changed" from="ZonesHud" to="Minimap" method="on_landmarks_changed"]
+[connection signal="message_told" from="ZonesHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesErrandHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesEventHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesObstacleHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesPassageHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesGiantHud" to="Hud" method="on_message_told"]
+[connection signal="map_toggled" from="ZonesHud" to="Hud" method="on_map_toggled"]
+[connection signal="map_toggled" from="ZonesHud" to="CameraHint" method="on_map_toggled"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesErrandView" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesErrandHud" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="Summons" method="on_run_drawn"]
@@ -1079,7 +1087,6 @@ config = ExtResource("zones")
 [connection signal="position_changed" from="Tamer" to="ZonesObstacleView" method="on_tamer_position_changed"]
 [connection signal="ground_changed" from="ZonesObstacles" to="ZonesHud" method="on_ground_changed"]
 [connection signal="ground_healed" from="ZonesObstacles" to="ZonesHud" method="on_ground_healed"]
-[connection signal="news_changed" from="ZonesHud" to="ZonesObstacleHud" method="on_news_changed"]
 [connection signal="pair_struck" from="ZonesObstacles" to="Horde" method="on_stone_woken"]
 [connection signal="helper_called" from="ZonesObstacles" to="ZonesObstacleView" method="on_helper_called"]
 [connection signal="states_changed" from="ZonesObstacles" to="ZonesObstacleView" method="on_states_changed"]
@@ -1207,10 +1214,7 @@ config = ExtResource("zones")
 [connection signal="position_changed" from="Tamer" to="ZonesPassageView" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="ZonesPassages" method="on_tamer_hp_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesPassages" method="on_choosing_changed"]
-[connection signal="choosing_changed" from="TimeSystem" to="ZonesPassageHud" method="on_choosing_changed"]
 [connection signal="scene_changed" from="TimeSystem" to="ZonesPassages" method="on_scene_changed"]
-[connection signal="focus_changed" from="TimeSystem" to="ZonesPassageHud" method="on_focus_changed"]
-[connection signal="map_toggled" from="ZonesHud" to="ZonesPassageHud" method="on_map_toggled"]
 [connection signal="charge_changed" from="ZonesEvents" to="ZonesPassageHud" method="on_charge_changed"]
 [connection signal="mounted_changed" from="ZonesRide" to="ZonesPassages" method="on_mounted_changed"]
 [connection signal="techniques_ready" from="Squad" to="ZonesPassages" method="on_techniques_ready"]

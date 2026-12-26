@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HudZonesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/hud_zones_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+notice_seconds = 4.0
+busy_seconds = 2.6
+event_open_seconds = 10.0
+hint_times = 2
+hint_seconds = 6.0
+start_seconds = 14.0
+foe_near = 26.0
+event_near = 45.0

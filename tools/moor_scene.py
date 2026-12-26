@@ -303,6 +303,14 @@ charge_shown ZonesRide AttackEffects on_hit_area_shown
 refused ZonesRide ZonesHud on_refused
 saddle_changed Squad ZonesRide on_saddle_changed
 landmarks_changed ZonesHud Minimap on_landmarks_changed
+message_told ZonesHud Hud on_message_told
+message_told ZonesErrandHud Hud on_message_told
+message_told ZonesEventHud Hud on_message_told
+message_told ZonesObstacleHud Hud on_message_told
+message_told ZonesPassageHud Hud on_message_told
+message_told ZonesGiantHud Hud on_message_told
+map_toggled ZonesHud Hud on_map_toggled
+map_toggled ZonesHud CameraHint on_map_toggled
 run_drawn ZonesDraw ZonesErrandView on_run_drawn
 run_drawn ZonesDraw ZonesErrandHud on_run_drawn
 run_drawn ZonesDraw Summons on_run_drawn
@@ -609,7 +617,6 @@ gaze_moved ZonesObstacles ZonesObstacleView on_gaze_moved
 position_changed Tamer ZonesObstacleView on_tamer_position_changed
 ground_changed ZonesObstacles ZonesHud on_ground_changed
 ground_healed ZonesObstacles ZonesHud on_ground_healed
-news_changed ZonesHud ZonesObstacleHud on_news_changed
 pair_struck ZonesObstacles Horde on_stone_woken
 helper_called ZonesObstacles ZonesObstacleView on_helper_called
 states_changed ZonesObstacles ZonesObstacleView on_states_changed
@@ -737,10 +744,7 @@ position_changed Tamer ZonesPassages on_tamer_position_changed
 position_changed Tamer ZonesPassageView on_tamer_position_changed
 hp_changed Tamer ZonesPassages on_tamer_hp_changed
 choosing_changed TimeSystem ZonesPassages on_choosing_changed
-choosing_changed TimeSystem ZonesPassageHud on_choosing_changed
 scene_changed TimeSystem ZonesPassages on_scene_changed
-focus_changed TimeSystem ZonesPassageHud on_focus_changed
-map_toggled ZonesHud ZonesPassageHud on_map_toggled
 charge_changed ZonesEvents ZonesPassageHud on_charge_changed
 mounted_changed ZonesRide ZonesPassages on_mounted_changed
 techniques_ready Squad ZonesPassages on_techniques_ready
@@ -890,7 +894,7 @@ out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResou
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "CanvasLayer", "s_passage_hud")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'
                + ('config = ExtResource("zones")\n' if script not in ("s_offers", "s_offer_screen") else "")
                + ('roster = ExtResource("roster")\n' if script == "s_offers" else "")

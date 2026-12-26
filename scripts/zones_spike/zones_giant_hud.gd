@@ -1,13 +1,16 @@
 class_name ZonesGiantHud
 extends CanvasLayer
-## La barra del gigante (prova sulla brughiera): il nome, le tacche di Squilibrio e una
-## riga che dice cosa fare adesso. Resta anche nel Focus, perché è lì che serve sapere
-## quante tacche mancano. Solo disegno: i conti sono di ZonesGiant.
+## La barra del gigante (docs/PIANO_TANA.md): al centro dello schermo manda il nome e le tacche
+## di Squilibrio, fra gli avvisi cosa fare adesso (un pericolo, mentre sta per colpire). Le
+## tacche restano anche nel Focus, perché è lì che serve sapere quante ne mancano: quelle, e i
+## numeri sulla zampa, si disegnano qui. I conti sono di ZonesGiant.
+
+## Per le zone dello schermo di gioco (Hud).
+signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 
-const BAR_TOP: float = 86.0
 const NOTCH: Vector2 = Vector2(38.0, 22.0)
 const NOTCH_GAP: float = 6.0
 ## Sopra le bande nere del Focus (45) e l'HUD (50), sotto la mira (55).
@@ -81,6 +84,7 @@ func _process(delta: float) -> void:
 	_struck_left = maxf(_struck_left - delta, 0.0)
 	_sheet.modulate.a = move_toward(_sheet.modulate.a, 0.0 if _camera_busy and not _focus else 1.0, delta / HudCurtain.FADE_SECONDS)
 	_sheet.queue_redraw()
+	_speak()
 	_floats.queue_redraw()
 
 
@@ -210,6 +214,43 @@ func _planted() -> String:
 	return "%s piantata" % (part.left(1).to_upper() + part.substr(1))
 
 
+# --- Le zone dello schermo ---------------------------------------------------------------
+
+func _speak() -> void:
+	var bar: HudMessage = null
+	var task: HudMessage = null
+	if _is_shown():
+		bar = HudMessage.say(config.boss.display_name, "", ZonesLair.COLOR)
+		bar.rank = HudMessage.Rank.GIANT
+		bar.notches = _most
+		bar.lit = _hits
+		# Il segno di metà barra: da lì in poi si arrabbia.
+		bar.half = ceili(_most * config.giant_rage_at)
+		bar.half_color = RAGE if _angry else ElectricUi.style().white
+		task = _task_message()
+	message_told.emit(HudMessage.Zone.CENTER, &"giant", bar)
+	message_told.emit(HudMessage.Zone.NOTICE, &"giant", task)
+
+
+# La riga di adesso su due: prima cosa succede, poi cosa fare.
+func _task_message() -> HudMessage:
+	var parts: PackedStringArray = PackedStringArray([line()])
+	for cut: String in ["! ", ": "]:
+		if line().contains(cut):
+			parts = PackedStringArray([line().get_slice(cut, 0) + ("!" if cut == "! " else ""), line().substr(line().find(cut) + 2)])
+			break
+	var under: String = parts[1].left(1).to_upper() + parts[1].substr(1) if parts.size() > 1 else ""
+	var message: HudMessage = HudMessage.say(parts[0], under, ZonesLair.COLOR)
+	if _phase in [ZonesGiant.Phase.WARNING, ZonesGiant.Phase.RISING, ZonesGiant.Phase.RAGING]:
+		message.color = DANGER
+		message.danger = true
+	elif _phase == ZonesGiant.Phase.STUCK or _phase == ZonesGiant.Phase.DOZING:
+		message.color = OPEN
+		message.share = 1.0 - _share  # quanto resta dell'apertura
+	message.line_color = message.color.lerp(Color.WHITE, 0.6)
+	return message
+
+
 # --- Disegno ----------------------------------------------------------------------------
 
 func _is_shown() -> bool:
@@ -217,27 +258,8 @@ func _is_shown() -> bool:
 
 
 func _draw_on(canvas: Control) -> void:
-	if not _is_shown():
-		return
-	if _focus:
+	if _is_shown() and _focus:
 		_draw_focus(canvas)
-		return
-	# Sotto l'orologio, a destra: in mezzo ci sono la testa del gigante e l'All-Out.
-	var wide: float = _most * (NOTCH.x + NOTCH_GAP) - NOTCH_GAP
-	var rect: Rect2 = Rect2(canvas.size.x - wide - 78.0, BAR_TOP, wide + 32.0, 122.0)
-	var left: float = rect.position.x + 26.0
-	ElectricUi.panel(canvas, rect, ElectricUi.dim(ZonesLair.COLOR), true, 0.92, 14.0)
-	ElectricUi.letters(canvas, ElectricUi.body_font(), Vector2(left, BAR_TOP + 34.0), config.boss.display_name, 28, ElectricUi.style().white)
-	_draw_notches(canvas, Vector2(left - 6.0, BAR_TOP + 46.0))
-	var color: Color = ElectricUi.style().white
-	if _phase in [ZonesGiant.Phase.WARNING, ZonesGiant.Phase.RISING, ZonesGiant.Phase.RAGING]:
-		color = DANGER
-	elif _phase == ZonesGiant.Phase.STUCK or _phase == ZonesGiant.Phase.DOZING:
-		color = OPEN
-		# Quanto resta dell'apertura, sotto le tacche.
-		canvas.draw_rect(Rect2(left - 6.0, BAR_TOP + 76.0, wide * (1.0 - _share), 5.0), OPEN)
-	var size: int = ElectricUi.fit(ElectricUi.small_font(), line(), 23, rect.size.x - 50.0)
-	ElectricUi.letters(canvas, ElectricUi.small_font(), Vector2(left - 12.0, BAR_TOP + 106.0), line(), size, color)
 
 
 # Nel Focus in alto a destra c'è la costellazione: le tacche vanno nella banda nera in basso, in mezzo

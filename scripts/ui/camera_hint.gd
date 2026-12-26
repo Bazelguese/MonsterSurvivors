@@ -8,7 +8,8 @@ const TEXTS: Dictionary = {
 	true: "Tieni premuto il tasto destro per girare la telecamera  ·  T: muovi il mouse e basta",
 }
 const TEXT_SIZE: int = 20
-const TOP: float = 120.0
+## In basso, sopra il tasto e le caselle dei mostri: in alto c'è quello che succede.
+const UP: float = 274.0
 const LAYER: int = 50  # come l'HUD: sopra il filtro, che altrimenti la sfoca
 
 @export var config: FreeCameraConfig
@@ -23,8 +24,9 @@ func _ready() -> void:
 	add_to_group(HudCurtain.IN_FOCUS)
 	add_to_group(HudCurtain.IN_BURST)
 	_label = Label.new()
-	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_label.offset_top = TOP
+	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_label.offset_top = -UP
+	_label.offset_bottom = -UP + 30.0
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ElectricUi.dress_label(_label, TEXT_SIZE, Color.WHITE)
@@ -57,3 +59,8 @@ func on_choosing_changed(active: bool) -> void:
 	elif not _seen:
 		_seen = true
 		on_style_changed(config.hold_to_turn)
+
+
+## Da collegare al segnale map_toggled di ZonesHud: con la mappa grande aperta si toglie.
+func on_map_toggled(is_open: bool) -> void:
+	visible = not is_open

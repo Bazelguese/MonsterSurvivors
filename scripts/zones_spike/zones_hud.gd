@@ -1,14 +1,15 @@
 class_name ZonesHud
 extends CanvasLayer
-## Le scritte della prova sulla brughiera (docs/PIANO_ZONE.md): nome e numero sopra
-## ogni roccaforte e in alto quando ci si è vicini, annunci, lo slancio come un arco
-## attorno al domatore, i luoghi sul radar e la mappa grande col tasto M. Riceve
-## tutto dai segnali; gira a tempo reale.
+## Le scritte della brughiera (docs/PIANO_ZONE.md): nome e numero sopra ogni roccaforte,
+## lo slancio come un arco attorno al domatore, i luoghi sul radar e la mappa grande col
+## tasto M. Quello che va nelle zone dello schermo (la roccaforte vicina, la tana, gli
+## annunci, i tasti, temporale e quarto) lo manda all'Hud con message_told. Riceve tutto dai
+## segnali; gira a tempo reale.
 
 ## Per il radar: tana, roccaforti e colonne (dove, colore, grandezza).
 signal landmarks_changed(positions: PackedVector2Array, colors: PackedColorArray, sizes: PackedFloat32Array)
-## C'è un annuncio grande in alto (ZonesObstacleHud non ci scrive sopra).
-signal news_changed(active: bool)
+## Per le zone dello schermo di gioco (Hud).
+signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
 signal map_toggled(is_open: bool)
 
 @export var config: ZonesConfig
@@ -22,18 +23,9 @@ const LAIR_SHUT: Color = Color(0.5, 0.42, 0.48)
 const COLUMN_COLOR: Color = Color(0.72, 0.42, 1.0)
 const FUGITIVE_COLOR: Color = Color(1.0, 0.62, 0.22)
 const MOMENTUM_COLOR: Color = Color(1.0, 0.82, 0.29)
-## Sotto la barra dell'All-Out.
-const BANNER_TOP: float = 150.0
-const BANNER_SIZE: Vector2 = Vector2(560.0, 84.0)
-const NEWS_TOP: float = 306.0
-## Sotto il cartello: com'è cambiata l'arena.
-const TAG_SIZE: Vector2 = Vector2(430.0, 38.0)
 const NEWS_SECONDS: float = 3.6
-const HINT_SECONDS: float = 12.0
-## Entrando in una roccaforte c'è anche la frase del luogo: resta di più.
+## Entrando in una roccaforte: quanto vale l'annuncio per le prove.
 const ENTER_SECONDS: float = 6.0
-const BELL_COLOR: Color = Color(1.0, 0.82, 0.29)
-const BELL_HEIGHT: float = 1.0
 ## Il cartello di un luogo si vede da questa distanza (unità) e sta così in alto.
 const SIGN_FAR: float = 78.0
 const SIGN_HEIGHT: float = 7.5
@@ -48,13 +40,12 @@ const GROUP_HEIGHT: float = 3.4
 const MAP_SIDE: float = 710.0
 ## Quanto spazio prende un ostacolo di fianco alla sua roccaforte.
 const OBSTACLE_ROOM: float = 92.0
-const MAP_TOP: float = 182.0
+const MAP_TOP: float = 198.0
 ## Il simbolo del premio: sopra la colonna accesa, e quanto è alto nei vari posti.
 const PRIZE_HEIGHT: float = 3.0
 const PRIZE_SIZE: float = 46.0
 const SIGN_MARGIN: float = 200.0
 ## Il tasto di un altare, sopra il cimelio che arriverà; e il suo segno sulla mappa grande.
-const ALTAR_HEIGHT: float = 2.3
 const ALTAR_SIZE: float = 24.0
 const ERRAND_SIZE: float = 27.0
 const EVENT_SIZE: float = 38.0
@@ -71,7 +62,6 @@ const LAYER: int = 3
 const EVENT_ASIDE: float = 66.0
 const STORM_PUFFS: int = 11
 const STORM_RADAR: float = 90.0
-const STORM_TAG: Rect2 = Rect2(26.0, 306.0, 300.0, 40.0)
 ## Quello che si sa del boss, sotto la legenda: altezza del riquadro, lato del ritratto.
 const SIGHT_TALL: float = 312.0
 const SIGHT_ICON: float = 104.0
@@ -95,7 +85,6 @@ var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
 # Quanti erano in tutto: a un quinto di questi esce il guardiano.
 var _full: PackedInt32Array = PackedInt32Array()
-var _pulse: PackedFloat32Array = PackedFloat32Array()
 var _freed: PackedByteArray = PackedByteArray()
 var _tamer: Vector2 = Vector2.ZERO
 var _tamer_at: Vector3 = Vector3.ZERO
@@ -135,7 +124,6 @@ var _boss_life: float = 0.0
 var _sight: ZonesReveal.Sight = ZonesReveal.Sight.new()
 var _news: String = ""
 var _news_more: String = ""
-var _news_color: Color = Color.WHITE
 var _news_hint: String = ""
 var _bell_at: Vector2 = Vector2.INF
 var _storm_at: Vector2 = Vector2.INF
@@ -149,7 +137,10 @@ var _obstacles: PackedByteArray = PackedByteArray()
 var _obstacle_keys: PackedByteArray = PackedByteArray()
 var _grounds: Dictionary[int, ZonesGroundData] = {}
 var _news_left: float = 0.0
-var _hint_left: float = HINT_SECONDS
+var _hint_left: float = HudPiece.CONFIG.start_seconds
+# Il suggerimento di ogni luogo: quante volte si è già letto, e per quanto si legge ancora.
+var _hints_seen: PackedInt32Array = PackedInt32Array()
+var _place_hint_left: float = 0.0
 
 
 func _ready() -> void:
@@ -168,14 +159,13 @@ func _process(delta: float) -> void:
 	# Un annuncio arrivato durante il Focus o la raffica, dove non si vede, aspetta.
 	if _news_left > 0.0 and visible and not _focus:
 		_news_left = maxf(_news_left - delta, 0.0)
-		if _news_left <= 0.0:
-			news_changed.emit(false)
 	if _playing and visible and not _busy:
 		_hint_left = maxf(_hint_left - delta, 0.0)
+		_place_hint_left = maxf(_place_hint_left - delta, 0.0)
+	if _playing:
+		_speak()
 	if not _busy:
 		_gait_left = maxf(_gait_left - delta, 0.0)
-	for k: int in _pulse.size():
-		_pulse[k] = maxf(_pulse[k] - delta * 5.0, 0.0)
 	_sheet.queue_redraw()
 
 
@@ -204,7 +194,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 		_most.append(place.army)
 		_full.append(place.army)
 	_freed.resize(_armies.size())
-	_pulse.resize(_armies.size())
+	_hints_seen.resize(_armies.size())
 	_prizes.resize(_armies.size())
 	_tell_radar()
 
@@ -229,8 +219,6 @@ func on_tamer_position_changed(at: Vector3) -> void:
 
 func on_armies_changed(armies: PackedInt32Array) -> void:
 	for k: int in armies.size():
-		if armies[k] < _armies[k]:
-			_pulse[k] = 1.0
 		_most[k] = maxi(_most[k], armies[k])
 	_armies = armies
 
@@ -244,9 +232,14 @@ func on_marchers_changed(centers: PackedVector2Array, sizes: PackedInt32Array, k
 
 func on_stronghold_entered(index: int) -> void:
 	var prize: String = "" if _prizes[index] != ZonesPrizes.State.DARK else " · Premio: %s" % config.strongholds[index].prize.display_name
-	_tell(config.strongholds[index].display_name, "%s%s" % ["L'esercito è alla tana: c'è solo il guardiano" if _away.has(index) else "%d nemici" % _armies[index], prize], config.strongholds[index].element.color)
+	# Il nome e i nemici li dice già il centro: qui niente avviso.
+	_remember(config.strongholds[index].display_name, "%s%s" % ["L'esercito è alla tana: c'è solo il guardiano" if _away.has(index) else "%d nemici" % _armies[index], prize])
 	_news_hint = config.strongholds[index].trick.hint
 	_news_left = ENTER_SECONDS
+	# Chi entra ed esce dal bordo mentre lo sta leggendo non ne consuma un altro.
+	if _place_hint_left <= 0.0 and _hints_seen[index] < HudPiece.CONFIG.hint_times:
+		_hints_seen[index] += 1
+		_place_hint_left = HudPiece.CONFIG.hint_seconds
 
 
 func on_stronghold_freed(index: int) -> void:
@@ -399,6 +392,7 @@ func on_descended() -> void:
 	_descended = true
 	_hint_left = 0.0
 	_news_left = 0.0
+	message_told.emit(HudMessage.Zone.NOTICE, &"", null)
 
 
 ## Il tempo è scaduto ed è sbucato lui.
@@ -423,6 +417,7 @@ func on_sight_changed(sight: ZonesReveal.Sight) -> void:
 func on_revealed(line: String) -> void:
 	_news_hint = line
 	_news_left = ENTER_SECONDS
+	message_told.emit(HudMessage.Zone.NOTICE, &"", HudMessage.say("Notizie dalla tana", line, LAIR_COLOR))
 
 
 ## Per le prove: la riga sotto l'annuncio.
@@ -469,6 +464,10 @@ func on_mounted_changed(monster: int) -> void:
 func on_gait_changed(gait: ZonesGaitData) -> void:
 	_gait = gait
 	_gait_left = GAIT_SECONDS if gait != null else 0.0
+	if gait != null:
+		var message: HudMessage = HudMessage.say(gait.display_name, gait.hint, gait.element.color)
+		message.urgent = true
+		message_told.emit(HudMessage.Zone.NOTICE, &"", message)
 
 
 func on_roads_changed(roads: Array[Vector4]) -> void:
@@ -481,10 +480,10 @@ func gait_line() -> String:
 
 
 func on_refused(reason: String) -> void:
-	_tell(reason, "", Color(0.9, 0.9, 0.95))
+	_tell(reason, "", Color(0.9, 0.9, 0.95), true)
 
 
-## Per le prove: quello che si legge adesso.
+## Per le prove: l'ultimo annuncio mandato, finché vale (quando si legge lo decide HudNotices).
 func news() -> String:
 	return _news if _news_left > 0.0 else ""
 
@@ -495,13 +494,96 @@ func is_map_open() -> bool:
 
 # --- Disegno --------------------------------------------------------------------------------
 
-func _tell(what: String, more: String, color: Color) -> void:
+func _tell(what: String, more: String, color: Color, urgent: bool = false) -> void:
+	_remember(what, more)
+	var message: HudMessage = HudMessage.say(what, more, color)
+	message.urgent = urgent
+	message_told.emit(HudMessage.Zone.NOTICE, &"", message)
+
+
+func _remember(what: String, more: String) -> void:
 	_news = what
 	_news_more = more
-	_news_color = color
 	_news_hint = ""
 	_news_left = NEWS_SECONDS
-	news_changed.emit(true)
+
+
+# --- Le zone dello schermo ---------------------------------------------------------------
+
+func _speak() -> void:
+	message_told.emit(HudMessage.Zone.CENTER, &"place", _place_message())
+	message_told.emit(HudMessage.Zone.CENTER, &"lair", _lair_message())
+	message_told.emit(HudMessage.Zone.PROMPT, &"zones", _prompt_message())
+	message_told.emit(HudMessage.Zone.PROMPT, &"start", _start_message())
+	message_told.emit(HudMessage.Zone.CONDITION, &"storm", HudMessage.say("Temporale: esperienza x2", "", STORM_COLOR) if _under_storm else null)
+	var quarter: HudMessage = null
+	if _quarter != null:
+		quarter = HudMessage.say("%s: il fuoco arriva!" % _quarter.display_name if _danger else _quarter.display_name, "", _quarter.color)
+		quarter.danger = _danger
+	message_told.emit(HudMessage.Zone.CONDITION, &"quarter", quarter)
+
+
+# La roccaforte a cui si è vicini: nome, quanti ne restano, e la barra dell'esercito.
+func _place_message() -> HudMessage:
+	var k: int = -1 if _descended else _nearest()
+	if k < 0:
+		return null
+	var place: StrongholdData = config.strongholds[k]
+	var message: HudMessage = HudMessage.say(place.display_name, "", _color_of(k))
+	message.rank = HudMessage.Rank.PLACE
+	message.value = army_text(k)
+	message.label = "nemici" if message.value.is_valid_int() else ""
+	message.share = 0.0 if _away.has(k) else float(_armies[k]) / maxf(_most[k], 1.0)
+	# La tacca: lì esce il guardiano.
+	message.mark = _full[k] * config.guardian_share / maxf(_most[k], 1.0)
+	if _prizes[k] == ZonesPrizes.State.DARK:
+		message.symbol = place.prize.draw_symbol
+	if _guarded.has(k):
+		message.line = "Batti il guardiano" if _full[k] == place.army else "Batti il Colosso"
+	elif _away.has(k):
+		message.line = "L'esercito è alla tana: c'è solo il guardiano"
+	elif _place_hint_left > 0.0 and place.depth(_tamer) <= 0.0:
+		message.line = place.trick.hint
+	message.line_color = MOMENTUM_COLOR.lightened(0.35)
+	if _grounds.has(k):
+		message.more.append(tag_line(k))
+	return message
+
+
+func _lair_message() -> HudMessage:
+	if _descended or _tamer.distance_to(config.lair) >= config.lair_radius + LAIR_BANNER:
+		return null
+	var message: HudMessage = HudMessage.say("Tana del boss", _lair_state(), _lair_color())
+	message.rank = HudMessage.Rank.LAIR
+	return message
+
+
+# Il tasto E: cosa fa qui.
+func _prompt_message() -> HudMessage:
+	var text: String = ""
+	if _altar_near >= 0:
+		text = "Scegli un cimelio"
+	elif _prize_near >= 0:
+		text = "Prendi il premio: %s" % config.strongholds[_prize_near].prize.display_name
+	elif _bell_at != Vector2.INF:
+		text = "Suona la campana"
+	elif _lair_near and not _descended:
+		text = "Entra nella tana"
+	if text.is_empty():
+		return null
+	var message: HudMessage = HudMessage.say(text)
+	message.key = "E"
+	return message
+
+
+# All'inizio della partita: prima come si sale, poi la mappa.
+func _start_message() -> HudMessage:
+	if _hint_left <= 0.0:
+		return null
+	var riding: bool = _hint_left > HudPiece.CONFIG.start_seconds * 0.5
+	var message: HudMessage = HudMessage.say("Sali su un mostro per correre" if riding else "Mappa")
+	message.key = "1-%d" % _team_size if riding else "M"
+	return message
 
 
 func _tell_radar() -> void:
@@ -569,7 +651,6 @@ func _draw_on(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null or not _playing or _busy:
 		return
-	var middle: float = canvas.size.x * 0.5
 	if _map_open:
 		_draw_map(canvas)
 		return
@@ -579,35 +660,15 @@ func _draw_on(canvas: Control) -> void:
 			_draw_sign(canvas, camera, k)
 	for place: StrongholdData in config.quiet_places():
 		_draw_quiet(canvas, camera, place)
-	if near >= 0:
-		_draw_banner(canvas, near, middle)
 	for k: int in _prizes.size():
 		if _prizes[k] == ZonesPrizes.State.LIT:
 			_draw_prize(canvas, camera, k)
-	if _altar_near >= 0:
-		_draw_altar(canvas, camera)
-	if _bell_at != Vector2.INF:
-		_draw_bell(canvas, camera)
-	_draw_lair(canvas, camera, middle)
+	_draw_lair(canvas, camera)
 	for k: int in _centers.size():
 		if _kinds[k] == ZonesWar.Kind.FUGITIVES:
 			_draw_fugitives(canvas, camera, k)
 	if _mounted:
 		_draw_momentum(canvas, camera)
-	if _under_storm:
-		_draw_storm_tag(canvas)
-	if _quarter != null:
-		_draw_quarter_tag(canvas)
-	if _news_left > 0.0:
-		var alpha: float = minf(_news_left / 0.5, 1.0)
-		var size: int = ElectricUi.fit(ElectricUi.title_font(), _news, 54, canvas.size.x - 200.0, 2.0)
-		ElectricUi.say(canvas, Vector2(middle, NEWS_TOP), _news, size, ElectricUi.style().white, _news_color, 0.5, 2.0, alpha)
-		small(canvas, Vector2(middle, NEWS_TOP + 42.0), _news_more, 26, Color(1.0, 1.0, 1.0, alpha))
-		small(canvas, Vector2(middle, NEWS_TOP + 78.0), _news_hint, 26, Color(MOMENTUM_COLOR.lightened(0.3), alpha))
-	elif not gait_line().is_empty():
-		small(canvas, Vector2(middle, NEWS_TOP), gait_line(), 28, Color(_gait.element.color.lightened(0.45), minf(_gait_left / 0.5, 1.0)))
-	elif _hint_left > 0.0:
-		small(canvas, Vector2(middle, NEWS_TOP), "1-%d  Sali su un mostro      M  Mappa" % _team_size, 28, Color(1.0, 1.0, 1.0, minf(_hint_left, 1.0)))
 
 
 ## Una scritta piccola col bordo scuro.
@@ -627,36 +688,7 @@ func _nearest() -> int:
 	return -1
 
 
-# In alto: il nome, quanti ne restano, e la barra dell'esercito.
-func _draw_banner(canvas: Control, k: int, middle: float) -> void:
-	var place: StrongholdData = config.strongholds[k]
-	var rect: Rect2 = Rect2(Vector2(middle - BANNER_SIZE.x * 0.5, BANNER_TOP), BANNER_SIZE)
-	var color: Color = _color_of(k)
-	ElectricUi.panel(canvas, rect, ElectricUi.dim(color), true, 0.92)
-	ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(30.0, 48.0), place.display_name, 32, ElectricUi.style().white)
-	if _prizes[k] == ZonesPrizes.State.DARK:
-		place.prize.draw_symbol(canvas, Vector2(rect.end.x - (156.0 if not _away.has(k) else 190.0), rect.position.y + 36.0), 34.0)
-	ElectricUi.say(canvas, Vector2(rect.end.x - 34.0, rect.position.y + 53.0), army_text(k), 50 + int(8.0 * _pulse[k]), ElectricUi.style().white, color, 1.0)
-	var bar: Rect2 = Rect2(rect.position + Vector2(26.0, 64.0), Vector2(rect.size.x - 60.0, 9.0))
-	canvas.draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
-	# La tacca: lì esce il guardiano.
-	var mark: float = bar.position.x + bar.size.x * minf(_full[k] * config.guardian_share / maxf(_most[k], 1.0), 1.0)
-	bar.size.x *= 0.0 if _away.has(k) else float(_armies[k]) / maxf(_most[k], 1.0)
-	canvas.draw_rect(bar, ElectricUi.vivid(color))
-	canvas.draw_rect(Rect2(mark - 2.0, bar.position.y - 4.0, 4.0, bar.size.y + 8.0), ElectricUi.style().white)
-	if _news_left > 0.0:
-		return
-	var under: float = rect.end.y + 28.0
-	if _grounds.has(k):
-		var tag: Rect2 = Rect2(Vector2(middle - TAG_SIZE.x * 0.5, rect.end.y + 4.0), TAG_SIZE)
-		ElectricUi.panel(canvas, tag, ElectricUi.dim(_grounds[k].glow.darkened(0.2)), false, 0.9)
-		small(canvas, tag.get_center() + Vector2(0.0, 8.0), tag_line(k), ElectricUi.fit(ElectricUi.small_font(), tag_line(k), 24, tag.size.x - 40.0), ElectricUi.style().white)
-		under = tag.end.y + 30.0
-	if _guarded.has(k):
-		small(canvas, Vector2(middle, under), "Batti il guardiano" if _full[k] == place.army else "Batti il Colosso", 26, ElectricUi.style().white)
-
-
-# Il simbolo sopra un premio acceso, e il tasto se è a portata.
+# Il simbolo sopra un premio acceso.
 func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	var place: StrongholdData = config.strongholds[k]
 	var at: Vector3 = TerrainData.ground(terrain, place.center + place.prize_spot, PRIZE_HEIGHT)
@@ -666,20 +698,6 @@ func _draw_prize(canvas: Control, camera: Camera3D, k: int) -> void:
 	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
 		return  # come per i cartelli: lontanissimo fuori dallo schermo il simbolo non si riesce a disegnare
 	place.prize.draw_symbol(canvas, spot, PRIZE_SIZE)
-	if _prize_near == k:
-		ElectricUi.key(canvas, spot + Vector2(-place.prize.display_name.length() * 8.0 - 26.0, -54.0), "E", place.prize.color, 36.0)
-		small(canvas, spot + Vector2(0.0, -44.0), place.prize.display_name, 30, ElectricUi.style().white)
-
-
-# L'altare a portata: il tasto e cosa fa.
-func _draw_altar(canvas: Control, camera: Camera3D) -> void:
-	var at: Vector3 = TerrainData.ground(terrain, _altars[_altar_near].at, ALTAR_HEIGHT)
-	if camera.is_position_behind(at):
-		return
-	var spot: Vector2 = camera.unproject_position(at)
-	spot.y = maxf(spot.y, NEWS_TOP + 140.0)
-	ElectricUi.key(canvas, spot + Vector2(-140.0, -10.0), "E", ZonesAltars.COLOR.darkened(0.5), 36.0)
-	small(canvas, spot + Vector2(14.0, 0.0), "Scegli un cimelio", 28, ElectricUi.style().white)
 
 
 # Il segno di un altare: la pietra spaccata, e la luce sopra.
@@ -698,31 +716,10 @@ static func draw_altar_mark(canvas: CanvasItem, at: Vector2, size: float) -> voi
 				canvas.draw_polyline(shape, ink[0], ink[1] * 2.0)
 
 
-# La campana a portata: il tasto e cosa fa.
-func _draw_bell(canvas: Control, camera: Camera3D) -> void:
-	var at: Vector3 = TerrainData.ground(terrain, _bell_at, BELL_HEIGHT)
-	if camera.is_position_behind(at):
-		return
-	var spot: Vector2 = camera.unproject_position(at)
-	# Mai sotto il cartello e gli annunci in alto.
-	spot.y = maxf(spot.y, NEWS_TOP + 140.0)
-	ElectricUi.key(canvas, spot + Vector2(-140.0, -10.0), "E", BELL_COLOR, 36.0)
-	small(canvas, spot + Vector2(14.0, 0.0), "Suona la campana", 28, ElectricUi.style().white)
-
-
-# La tana: da lontano un cartello, da vicino la fascia in alto col tasto per entrare.
-func _draw_lair(canvas: Control, camera: Camera3D, middle: float) -> void:
-	if _descended:
-		return
+# La tana, da lontano: da vicino la dice il centro.
+func _draw_lair(canvas: Control, camera: Camera3D) -> void:
 	var far: float = _tamer.distance_to(config.lair)
-	if far < config.lair_radius + LAIR_BANNER:
-		var rect: Rect2 = Rect2(Vector2(middle - BANNER_SIZE.x * 0.5, BANNER_TOP), BANNER_SIZE)
-		ElectricUi.panel(canvas, rect, ElectricUi.dim(_lair_color()), true, 0.92)
-		ElectricUi.letters(canvas, ElectricUi.body_font(), rect.position + Vector2(34.0, 38.0), "Tana del boss", 30, ElectricUi.style().white)
-		small(canvas, rect.position + Vector2(28.0, 68.0), _lair_state(), 24, ElectricUi.style().white, 0.0)
-		if _lair_near:
-			ElectricUi.key(canvas, Vector2(rect.end.x - 152.0, rect.position.y + 42.0), "E", LAIR_COLOR, 38.0)
-			small(canvas, Vector2(rect.end.x - 40.0, rect.position.y + 53.0), "Entra", 32, ElectricUi.style().white, 1.0)
+	if _descended or far < config.lair_radius + LAIR_BANNER:
 		return
 	var at: Vector3 = TerrainData.ground(terrain, config.lair, PRIZE_HEIGHT)
 	if far > SIGN_FAR or camera.is_position_behind(at):
@@ -908,12 +905,6 @@ func _draw_storm(canvas: Control, rect: Rect2, zoom: float) -> void:
 	small(canvas, _kept_in(rect, label, "Temporale", 22), "Temporale", 22, STORM_COLOR.lightened(0.3))
 
 
-# Sotto il radar, finché si sta sotto le nuvole.
-func _draw_storm_tag(canvas: Control) -> void:
-	ElectricUi.panel(canvas, STORM_TAG, ElectricUi.dim(STORM_COLOR.darkened(0.35)), true, 0.9)
-	small(canvas, STORM_TAG.get_center() + Vector2(0.0, 9.0), "Temporale: esperienza x2", 23, ElectricUi.style().white)
-
-
 # Il quarto che cambia: il suo pezzo di mappa colorato; nell'angolo di fuori il nome e la regola.
 func _draw_quarter(canvas: Control, rect: Rect2, zoom: float) -> void:
 	var quarter: ZonesQuarterData = config.quarter
@@ -925,17 +916,6 @@ func _draw_quarter(canvas: Control, rect: Rect2, zoom: float) -> void:
 	var side: float = 0.0 if is_left else 1.0
 	small(canvas, at, quarter.display_name, 26, quarter.color.lightened(0.35), side)
 	small(canvas, at + Vector2(0.0, 23.0), quarter.hint, ElectricUi.fit(ElectricUi.small_font(), quarter.hint, 18, area.size.x - 40.0), Color.WHITE, side)
-
-
-# Sotto il radar (e sotto il temporale), finché ci si è dentro; col fuoco vicino lampeggia.
-func _draw_quarter_tag(canvas: Control) -> void:
-	var rect: Rect2 = Rect2(STORM_TAG.position + Vector2(0.0, STORM_TAG.size.y + 8.0 if _under_storm else 0.0), STORM_TAG.size)
-	var text: String = "%s: il fuoco arriva!" % _quarter.display_name if _danger else _quarter.display_name
-	var ink: Color = ElectricUi.dim(_quarter.color.darkened(0.35))
-	if _danger:
-		ink = ink.lerp(Color(0.9, 0.2, 0.08), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012))
-	ElectricUi.panel(canvas, rect, ink, true, 0.9)
-	small(canvas, rect.get_center() + Vector2(0.0, 9.0), text, 23, ElectricUi.style().white)
 
 
 # Dall'altro lato: i cimeli presi, con quello che fanno.

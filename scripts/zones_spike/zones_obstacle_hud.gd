@@ -1,9 +1,12 @@
 class_name ZonesObstacleHud
 extends CanvasLayer
-## Le scritte degli ostacoli (prova sulla brughiera, C8): sopra ognuno i due elementi che lo
-## rompono, accesi se la squadra li ha; il tasto E se chi serve sta in riserva; la freccia
-## quando si è nell'arena e non si vede; e nel Focus cosa farebbe la mossa. Solo disegno; la
-## mappa grande e la targhetta dell'arena cambiata sono di ZonesHud.
+## Le scritte degli ostacoli (docs/PIANO_OSTACOLI.md): sopra ognuno i due elementi che lo
+## rompono, accesi se la squadra li ha; la freccia quando si è nell'arena e non si vede; e nel
+## Focus cosa farebbe la mossa. Il tasto E, se chi serve sta in riserva, lo manda alla zona del
+## tasto. Solo disegno; la mappa grande e il terreno cambiato sono di ZonesHud.
+
+## Per le zone dello schermo di gioco (Hud).
+signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -13,9 +16,8 @@ const LAYER: int = 52
 const SIGN_FAR: float = 34.0
 const SIGN_HEIGHT: float = 4.9
 const SIGN_SIZE: float = 40.0
-## Mai sotto il cartello in alto, né (il tasto) sotto un annuncio.
-const TOP_ROOM: float = 300.0
-const NEWS_ROOM: float = 424.0
+## Mai sotto quello che sta in alto al centro.
+const TOP_ROOM: float = 220.0
 
 
 class Sheet:
@@ -29,9 +31,6 @@ class Sheet:
 var _sheet: Sheet
 var _states: PackedByteArray = PackedByteArray()
 var _keys: PackedByteArray = PackedByteArray()
-# In alto c'è un annuncio di ZonesHud: qui sopra non si scrive.
-var _news: bool = false
-var _prompt_at: Vector2 = Vector2.INF
 var _prompt: String = ""
 var _tamer: Vector2 = Vector2.ZERO
 var _playing: bool = false
@@ -75,14 +74,13 @@ func on_states_changed(states: PackedByteArray, keys: PackedByteArray) -> void:
 	_keys = keys
 
 
-## Da ZonesHud: in alto c'è un annuncio grande.
-func on_news_changed(active: bool) -> void:
-	_news = active
-
-
 func on_prompt_changed(at: Vector2, text: String) -> void:
-	_prompt_at = at
 	_prompt = text
+	var message: HudMessage = null
+	if at != Vector2.INF:
+		message = HudMessage.say(text)
+		message.key = "E"
+	message_told.emit(HudMessage.Zone.PROMPT, &"obstacle", message)
 
 
 func on_aim_told(text: String, good: bool) -> void:
@@ -136,8 +134,6 @@ func _draw_on(canvas: Control) -> void:
 	for k: int in _states.size():
 		if _states[k] <= ZonesObstacles.State.CALLED:
 			_draw_sign(canvas, camera, k, k == here)
-	if _prompt_at != Vector2.INF:
-		_draw_prompt(canvas, camera)
 
 
 # Il simbolo e i due elementi: accesi quelli che la squadra ha. Dentro l'arena, se è fuori
@@ -152,12 +148,9 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int, is_here: bool) -> voi
 		if is_here:
 			ZonesHud.arrow(canvas, camera, terrain, _tamer, spot_on_map, obstacle.color)
 		return
-	if _news:
-		return
 	var spot: Vector2 = _over(camera, spot_on_map)
 	obstacle.draw_symbol(canvas, spot, SIGN_SIZE)
-	if spot_on_map != _prompt_at:
-		draw_keys(canvas, spot + Vector2(0.0, SIGN_SIZE + 4.0), obstacle, _keys[k], 24)
+	draw_keys(canvas, spot + Vector2(0.0, SIGN_SIZE + 4.0), obstacle, _keys[k], 24)
 
 
 # Sopra l'ostacolo, senza uscire dallo schermo né finire sotto il cartello.
@@ -184,15 +177,3 @@ static func draw_keys(canvas: Control, at: Vector2, obstacle: ZonesObstacleData,
 		if has:
 			canvas.draw_rect(Rect2(Vector2(x, at.y + size * 0.28), Vector2(wide[n], 3.0)), ink)
 		x += wide[n] + gap
-
-
-# Il tasto, al posto dei due elementi: chi va e cosa fa.
-func _draw_prompt(canvas: Control, camera: Camera3D) -> void:
-	if camera.is_position_behind(TerrainData.ground(terrain, _prompt_at, 1.0)):
-		return
-	var spot: Vector2 = _over(camera, _prompt_at) + Vector2(0.0, SIGN_SIZE + 8.0)
-	if _news:
-		spot.y = maxf(spot.y, NEWS_ROOM)
-	var half: float = ElectricUi.text_width(ElectricUi.small_font(), _prompt, 28, 0.6) * 0.5
-	ElectricUi.key(canvas, spot + Vector2(-half - 30.0, -10.0), "E", ZonesErrandHud.FULL, 36.0)
-	ZonesHud.small(canvas, spot, _prompt, 28, ElectricUi.style().white)

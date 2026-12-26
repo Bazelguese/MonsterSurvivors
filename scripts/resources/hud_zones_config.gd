@@ -1,0 +1,19 @@
+class_name HudZonesConfig
+extends Resource
+## I tempi delle zone dello schermo di gioco (docs/superpowers/specs/
+## 2026-12-26-interfaccia-brughiera-design.md, "In partita"). I valori veri sono in
+## data/config/hud_zones.tres. Secondi veri; non passano mentre le zone sono nascoste.
+
+## Quanto resta un avviso, e quanto se ce ne sono altri in fila.
+@export var notice_seconds: float = 1.0
+@export var busy_seconds: float = 1.0
+## Per quanto un evento appena chiamato dice anche premio e costo.
+@export var event_open_seconds: float = 0.0
+## Il suggerimento di un luogo: quante volte per partita, e per quanto.
+@export var hint_times: int = 0
+@export var hint_seconds: float = 0.0
+## All'inizio: per quanto si leggono i tasti (metà per la sella, metà per la mappa).
+@export var start_seconds: float = 0.0
+## Entro quante unità un élite, o il posto di un evento, prende il centro.
+@export var foe_near: float = 0.0
+@export var event_near: float = 0.0
