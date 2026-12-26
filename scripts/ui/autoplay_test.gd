@@ -238,6 +238,7 @@ var _boss_pressed: bool = false
 var _duel_miss: int = 0
 var _burst: int = 0  # mosse per raffica; 0 = una per mostro
 var _rest: bool = false
+var _hunter_class: ClassData = null  # tenuta qui perché il numero provato non si perda
 var _links: LinkTally
 var _gems: Array[MoveGemData] = []  # la gemma di ogni mossa (stesso ordine di _techniques)
 
@@ -479,7 +480,8 @@ func _read_args() -> void:
 		elif arg == "--rest":
 			_rest = true
 		elif arg.begins_with("--downed="):
-			(preload("res://data/classes/cacciatore.tres") as ClassData).downed_damage_bonus = arg.trim_prefix("--downed=").to_float()
+			_hunter_class = load("res://data/classes/cacciatore.tres")
+			_hunter_class.downed_damage_bonus = arg.trim_prefix("--downed=").to_float()
 		elif arg.begins_with("--burst="):
 			_burst = maxi(arg.trim_prefix("--burst=").to_int(), 0)
 		elif arg.begins_with("--crowd="):
