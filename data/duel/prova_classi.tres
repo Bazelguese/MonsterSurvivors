@@ -55,6 +55,7 @@ moves = Array[ExtResource("3")]([ExtResource("m4_1"), ExtResource("m4_2"), ExtRe
 [resource]
 script = ExtResource("1")
 fighters = Array[ExtResource("2")]([SubResource("fighter_1"), SubResource("fighter_2"), SubResource("fighter_3"), SubResource("fighter_4")])
+level = 14
 tamer_hp = 100
 tamer_max_hp = 100
 focus = 100.0

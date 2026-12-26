@@ -856,6 +856,12 @@ func on_stagger_changed(hits: int, maximum: int) -> void:
 	_changed()
 
 
+## Da collegare al segnale stagger_part_changed del duello.
+func on_stagger_part_changed(part: float) -> void:
+	state.stagger_part = part
+	_changed()
+
+
 func on_boss_downed(down: bool) -> void:
 	state.down = down
 	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.

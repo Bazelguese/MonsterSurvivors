@@ -5117,3 +5117,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Da sapere: chi segue sempre la stessa statistica arriva molto in alto (la Velocità di movimento del furetto a 295 al livello 14, circa 3,5 volte la media). È materia della curva dei livelli.
 - Verificato: prova nuova `test_growth` (66 controlli), brughiera in 43 gruppi, carte, patto, evoluzione, mosse, reazioni, colpi legati, duello; schermate guardate una per una. Partita automatica nell'arena e nella brughiera senza errori.
 - Aperto: il giudizio di Davide sui due furetti, prima di N4 (le statistiche nel duello). Al duello arrivano per ora solo Potenza, Vita e le due difese, come prima, ma coi valori nuovi.
+
+## 2026-12-26 — Sistema nuovo, passo N4: le dieci statistiche nel duello e in difesa
+
+- Deciso da Davide: provati i due furetti di N3, "Si sente, vai avanti".
+- Fatto: le statistiche che nel duello non contavano adesso contano, nel tuo turno e in quello del boss (tabella in `DESIGN.md`, "Le dieci statistiche"). Affinità: stati, cure, scudi, protezioni e reazioni più forti. Velocità d'attacco: da 1 a 4 colpi base, e chi ha già agito aiuta con più forza. Ricarica: la mossa pesante riposa due, uno o nessun giro. Area: tacche di Squilibrio a metà e un pezzo della protezione che resta. Portata: aperture sfruttate meglio, e il boss la punta meno. Velocità di movimento: chi apre il giro è più forte, e il primo attacco del turno contro di lui è di striscio. Tutto sta in `scripts/systems/duel_stats.gd`.
+- Nella schermata: le carte dicono i numeri veri del mostro, e perché ("apre il giro: +67%", "2 colpi", "di fila: −40%", "Forza al 68%", "di striscio: −30%"); la barra dello Squilibrio mostra la tacca a metà.
+- Il duello di prova (tasto B) usa mostri veri di livello 14.
+- Equilibrio: con le statistiche i duelli duravano il 30% in meno e non cadeva quasi nessuno. Il boss ha 1,25 volte la vita, 2 tacche in più e colpisce i mostri 1,6 volte più forte: durata e vittorie sono tornate quelle di prima, contro tutti e quattro i boss e con tre squadre vere prese da partite automatiche.
+- Scelte di Claude, da confermare: tutti i numeri; i colpi base in più fanno il 35% del danno; la medusa che torna polipo perde i punti dei due stadi ma non quelli della strada; lo scudo che annulla un colpo, con tanta Affinità, assorbe anche un po' di vita.
+- Aperto: il giudizio di Davide. Il prossimo passo è N5, le regole uguali per tutte.

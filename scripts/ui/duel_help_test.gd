@@ -6,7 +6,7 @@ extends Node3D
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
 ## --only=read|guard|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|guard2-4|guardfull4|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
+## Con --moment=help2|help3|help4|guard2-4|guardfull4|stats3|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -48,7 +48,7 @@ func _ready() -> void:
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
 		if only.is_empty() or only == part[0]:
 			await (part[1] as Callable).call()
 	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -183,6 +183,23 @@ func _check_guard() -> void:
 			full += int((line["text"] as String).contains("forza piena"))
 		_check("%s: le caselle dicono chi aiuta a forza piena" % who, full == count - 1, str(full))
 	# Le frasi più lunghe, a metà forza.
+	await _read_all(PackedFloat32Array(), "a metà")
+	CONFIG.set(&"orders", false)
+
+
+# Chi porta le sue statistiche: le stesse frasi coi suoi numeri, e a che forza le fa.
+func _check_stats() -> void:
+	CONFIG.set(&"orders", true)
+	var values: PackedFloat32Array = []
+	values.resize(MonsterData.Stat.size())
+	values.fill(110.0)
+	await _read_all(values, "con 110 di tutto")
+	_reads("con 110 di tutto: accanto al nome", "ha già agito: forza al 68%", "name")
+	CONFIG.set(&"orders", false)
+
+
+# Le carte di tutte le mosse del gioco, lette da un mostro che ha già agito.
+func _read_all(values: PackedFloat32Array, how: String) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	var read: int = 0
@@ -194,6 +211,7 @@ func _check_guard() -> void:
 		for k: int in mini(4, files.size() - start):
 			some.append(load(files[start + k]) as TechniqueData)
 		setup.fighters[0].moves = some
+		setup.fighters[0].values = values
 		await _open(setup)
 		_duel._acted[0] = 1
 		_duel._end_player_turn()
@@ -205,9 +223,10 @@ func _check_guard() -> void:
 				_press(&"move_down")
 			await _settle(9)
 			read += 1
-			_read_card("%s a metà" % _hud.state.names[row], row)
-	_check("lette tutte le mosse a metà", read == files.size(), str(read))
-	CONFIG.set(&"orders", false)
+			_read_card("%s %s" % [_hud.state.names[row], how], row)
+			if _rows[row].halved and not values.is_empty():
+				_check("%s %s: dice a che forza" % [_hud.state.names[row], how], _joined().contains("Forzaal68%."), _joined())
+	_check("lette tutte le mosse %s" % how, read == files.size(), str(read))
 
 
 # Aspetta che tocchi di nuovo al giocatore, nella vista generale.
@@ -621,7 +640,11 @@ func _eyes_now() -> Array[Rect2]:
 
 func _take_shot(moment: String, file: String) -> void:
 	var setup: DuelSetup = _squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("help") or moment.begins_with("guard") else 3)
-	CONFIG.set(&"orders", moment.begins_with("guard"))
+	CONFIG.set(&"orders", moment.begins_with("guard") or moment == "stats3")
+	if moment == "stats3":
+		for fighter: DuelFighter in setup.fighters:
+			fighter.values.resize(MonsterData.Stat.size())
+			fighter.values.fill(110.0)
 	# Si disegna solo alla fine: con lo schermo finto ogni fotogramma costa.
 	RenderingServer.render_loop_enabled = false
 	await _open(setup)
@@ -637,6 +660,13 @@ func _take_shot(moment: String, file: String) -> void:
 			_duel._acted[0] = 1
 			_duel._end_player_turn()
 			await _to_help()
+			await _settle(60)
+		"stats3":
+			_duel._acted[0] = 1
+			_duel._end_player_turn()
+			await _to_help()
+			while _helper != 0:
+				_press(&"move_right")
 			await _settle(60)
 		"guardfull4":
 			_duel._acted[0] = 1

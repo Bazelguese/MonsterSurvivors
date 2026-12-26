@@ -114,7 +114,7 @@ func _ready() -> void:
 	# Con la classe scelta nella schermata della squadra (null = quella di riserva), e
 	# tanti mostri quanti ne porta in campo.
 	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
-	var played: DuelSetup = (class_squad if class_squad != null else squad).for_class(tamer)
+	var played: DuelSetup = (class_squad if class_squad != null else squad).for_class(tamer).grown(_duel.config.wide_stats)
 	_duel.start(played)
 
 

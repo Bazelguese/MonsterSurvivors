@@ -1038,3 +1038,4 @@ script = ExtResource("duel_announce")
 [connection signal="path_chosen" from="EvolutionSystem" to="Squad" method="on_path_chosen"]
 [connection signal="monster_values_changed" from="Squad" to="EvolutionScreen" method="on_monster_values_changed"]
 [connection signal="monster_values_changed" from="Squad" to="Hud" method="on_monster_values_changed"]
+[connection signal="monster_values_changed" from="Squad" to="DuelGate" method="on_monster_values_changed"]

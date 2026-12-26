@@ -54,6 +54,8 @@ var boss_hp: int = 0
 var boss_max_hp: int = 1
 var stagger: int = 0
 var stagger_max: int = 0
+## Il pezzo riempito della tacca dopo (0-1).
+var stagger_part: float = 0.0
 var down: bool = false
 ## A terra dal turno del giocatore: il suo prossimo turno lo salta. Se cade nel
 ## suo turno, invece, al prossimo si rialza e attacca.
@@ -435,11 +437,17 @@ func style_text(style: int) -> String:
 	return DuelIntervention.STYLE_NAMES[style] if style >= 0 else ""
 
 
-## Cosa fa l'intervento della voce; "Metà forza" se chi interviene ha già agito, perché
-## i numeri della frase sono quelli a forza piena.
+## Cosa fa l'intervento della voce. I numeri della frase sono quelli a forza piena: se chi
+## interviene ha già agito, davanti c'è a che forza lo fa.
 func help_text(row: int) -> String:
 	var help: DuelInterventions.Row = help_rows[row]
-	return "Metà forza. %s" % help.text if help.halved else help.text
+	if not help.halved:
+		return help.text
+	return "%s. %s" % ["Metà forza" if _is_half(help.force) else "Forza al %d%%" % roundi(help.force * 100.0), help.text]
+
+
+func _is_half(force: float) -> bool:
+	return absf(force - 0.5) < 0.005
 
 
 ## Vero se il mostro è rimasto fermo, può intervenire e lo fa a forza piena.
@@ -451,7 +459,10 @@ func helps_fully(index: int) -> bool:
 func help_strength_text() -> String:
 	if not helping or fighter >= help_factors.size():
 		return ""
-	return "è rimasto fermo: a forza piena" if help_factors[fighter] >= 1.0 else "ha già agito: a metà forza"
+	var force: float = help_factors[fighter]
+	if force >= 1.0:
+		return "è rimasto fermo: a forza piena"
+	return "ha già agito: a metà forza" if _is_half(force) else "ha già agito: forza al %d%%" % roundi(force * 100.0)
 
 
 ## Vero se il mostro è già intervenuto in questo turno del boss.

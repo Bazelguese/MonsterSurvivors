@@ -35,6 +35,9 @@ var until: Dictionary = {}
 ## Quanto sono forti: parte di danno che fa il boss, danno in più che prende.
 var weakened_share: float = 1.0
 var armor_bonus: float = 0.0
+## L'Affinità di chi li ha lasciati (vale la più alta finché restano): bruciatura, carico,
+## rallentato e corrotto sono più forti di tanto.
+var _powers: Dictionary[int, float] = {}
 ## Gli stati già allungati: "un giro in più" vale una volta sola finché restano.
 var _extended: Dictionary = {}
 
@@ -44,7 +47,9 @@ func _init(duel_config: DuelConfig) -> void:
 
 
 ## Mette lo stato: amount strati, cariche, turni o usi. longer = un giro in più.
-func apply(state: int, amount: int = 1, longer: bool = false, extra_rounds: int = 0, strength: float = 0.0) -> void:
+## power = l'Affinità di chi lo lascia: lo stato è più forte, o dura di più se non può esserlo.
+func apply(state: int, amount: int = 1, longer: bool = false, extra_rounds: int = 0, strength: float = 0.0, power: float = 1.0) -> void:
+	_powers[state] = maxf(_powers.get(state, power), power) if has(state) else power
 	match state:
 		TypeData.ElementState.BURN:
 			burn_stacks = mini(burn_stacks + amount + (1 if longer else 0), maxi(config.burn_state_max_stacks, 1))
@@ -52,19 +57,29 @@ func apply(state: int, amount: int = 1, longer: bool = false, extra_rounds: int 
 		TypeData.ElementState.CHARGED:
 			uses[state] = mini(count(state) + amount + (1 if longer else 0), maxi(config.charged_max, 1))
 		TypeData.ElementState.UNBALANCED, TypeData.ElementState.SLOW, TypeData.ElementState.CONFUSED, STUNNED:
-			uses[state] = maxi(uses.get(state, 0) as int, amount)
+			var times: int = amount if state == TypeData.ElementState.SLOW else DuelStats.lasting(amount, power, _longest())
+			uses[state] = maxi(uses.get(state, 0) as int, times)
 			if longer:
 				extend(state)
 		TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED:
 			if state == TypeData.ElementState.WEAKENED:
-				var share: float = strength if strength > 0.0 else config.weakened_multiplier
+				var share: float = 1.0 - DuelStats.firm(1.0 - (strength if strength > 0.0 else config.weakened_multiplier), power)
 				weakened_share = minf(weakened_share, share) if has(state) else share
 			elif state == TypeData.ElementState.ARMOR_BROKEN:
-				var bonus: float = strength if strength > 0.0 else config.armor_broken_multiplier - 1.0
+				var bonus: float = (strength if strength > 0.0 else config.armor_broken_multiplier - 1.0) * power
 				armor_bonus = maxf(armor_bonus, bonus) if has(state) else bonus
 			until[state] = maxi(until.get(state, 0) as int, round + 1 + extra_rounds)
 			if longer:
 				extend(state)
+
+
+## Quanto è forte lo stato, per l'Affinità di chi l'ha lasciato (1 = come sempre).
+func power_of(state: int) -> float:
+	return _powers.get(state, 1.0)
+
+
+func _longest() -> float:
+	return config.wide_stats.affinity_time_max if config.wide_stats != null else 1.0
 
 
 ## Il corrotto che non finisce più, e quello che torna alla durata normale.

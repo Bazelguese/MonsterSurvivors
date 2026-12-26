@@ -9,6 +9,7 @@ extends Node3D
 ## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
 ## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
 ## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
+## Le dieci statistiche: --moment=stats2-4 (la carta di una mossa), statsbase2-4 (l'attacco base).
 ## Con --moment=wide2|wide3|wide4|pick2|pick3|pick4|six|who|full|boss|close
 ## --shot=<file> (e --who=N, chi agisce) fotografa quel momento: wide = la vista
 ## generale coi nomi, pick = addosso a chi agisce (serve lo schermo: xvfb-run).
@@ -52,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -536,6 +537,43 @@ func _check_preparations() -> void:
 func _of_class(count: int, title: String) -> DuelSetup:
 	var setup: DuelSetup = _with_openings(count)
 	setup.tamer_class = load("res://data/classes/%s.tres" % title) as ClassData
+	return setup
+
+
+# Le dieci statistiche: colpi dell'attacco base, chi apre il giro, pesante rifatta, tacca a
+# metà. Mostri con tanto di tutto: le note sono le più lunghe che ci possono essere.
+func _check_stats() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "statistiche, %d mostri" % count
+		await _open(_of_high(count))
+		_hud.on_stagger_part_changed(0.5)
+		await _settle()
+		_check("%s: la barra del boss è più lunga e ha mezza tacca" % who, _hud.state.stagger_max == _duel.boss.stagger_hits + _duel.config.stagger_more and is_equal_approx(_hud.state.stagger_part, 0.5))
+		_all_inside(who)
+		for k: int in count:
+			_duel.on_fighter_picked(k)
+			await _settle()
+			await _go_near()
+			while _hud.state.cursor != 0:
+				_press(&"move_down")
+			await _settle()
+			_check("%s, %d: quanti colpi dà l'attacco base" % [who, k + 1], _joined("fan").contains("4colpi"), _joined("fan"))
+			_check("%s, %d: chi apre il giro lo legge" % [who, k + 1], _joined("fan").contains(_flat("apre il giro: +")), _joined("fan"))
+			await _check_rows("%s, tocca al %d" % [who, k + 1])
+			_check_places(who)
+			_press(&"focus_back")
+			await _settle()
+	_orders_on(false)
+
+
+func _of_high(count: int) -> DuelSetup:
+	var setup: DuelSetup = _with_openings(count)
+	var values: PackedFloat32Array = []
+	values.resize(MonsterData.Stat.size())
+	values.fill(160.0)
+	for fighter: DuelFighter in setup.fighters:
+		fighter.values = values
 	return setup
 
 
@@ -1345,6 +1383,21 @@ func _take_shots(moment: String, file: String) -> void:
 		if moment != "class3":
 			await _go_near()
 			await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("stats"):
+		# Il duello di prova (tasto B), coi mostri veri del suo livello: il primo da vicino.
+		var many: int = moment.right(1).to_int()
+		var tamer: ClassData = load("res://data/classes/%s.tres" % ["cacciatore", "specialista", "stratega"][many - 2])
+		await _open((load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(tamer).grown(load("res://data/config/monster_stats_wide.tres")))
+		_hud.on_stagger_part_changed(0.5)
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		if moment.begins_with("statsbase"):
+			while _hud.state.cursor != 0:
+				_press(&"move_down")
+				await _settle(3)
+		await _settle(60)
 		await _save(file)
 		return
 	if moment.begins_with("bolt"):

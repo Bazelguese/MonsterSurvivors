@@ -231,6 +231,56 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## i numeri stanno in ClassData). Spento = ogni classe ha solo il suo ordine.
 @export var class_rules: bool = true
 
+@export_group("Le dieci statistiche")
+## Come nel duello conta ogni statistica (docs/DESIGN.md, "Le dieci statistiche"; i conti
+## stanno in DuelStats). Vale solo per i mostri che portano i loro valori: vuoto = duello
+## di prima, e contano solo Potenza, vita e difese. "Un punto" è un punto sopra la media.
+@export var wide_stats: MonsterStatsConfig
+## Affinità: fino a quante volte cresce quello che si lascia, si cura, si protegge.
+@export var affinity_max: float = 1.0
+## Scudo che annulla un colpo: per ogni +100% di Affinità assorbe anche questa parte
+## della vita massima di chi lo riceve.
+@export var affinity_shield: float = 0.0
+## Velocità d'attacco: ogni quanti punti l'attacco base dà un colpo in più, e quanti
+## al massimo; quanto fa e quanto Focus ridà ognuno di quelli in più.
+@export var base_hit_points: float = 0.0
+@export var base_hits_max: int = 1
+@export_range(0.0, 1.0, 0.05) var base_hit_share: float = 0.0
+@export var base_hit_focus: float = 0.0
+## Quanto recupera per punto la forza dell'aiuto di chi ha già agito, e dove si ferma:
+## un po' la perde sempre.
+@export var help_per_point: float = 0.0
+@export_range(0.0, 1.0, 0.05) var help_share_max: float = 1.0
+## Ricarica: sotto il primo valore una mossa pesante riposa un giro in più; dal secondo
+## non riposa, ma rifatta il giro dopo vale solo repeat_share.
+@export var rest_longer_below: float = 0.0
+@export var rest_none_from: float = 0.0
+@export_range(0.0, 1.0, 0.05) var repeat_share: float = 1.0
+## Area: quante tacche in più per punto fa una mossa sulla debolezza o che spinge, e
+## quante al massimo in tutto. Poi, che parte della protezione resta per l'attacco dopo.
+@export var notch_per_point: float = 0.0
+@export var notch_max: float = 1.0
+@export var cover_per_point: float = 0.0
+@export_range(0.0, 1.0, 0.05) var cover_max: float = 0.0
+## Il boss ha tante tacche di Squilibrio in più, perché con l'Area si riempiono prima.
+@export var stagger_more: int = 0
+## E contro una squadra con le sue statistiche ha tante volte la sua vita, e colpisce i
+## mostri tante volte più forte (il primo numero con 1 mostro, poi 2, 3, 4).
+@export var stats_boss_life: PackedFloat32Array = PackedFloat32Array()
+@export var stats_monster_hit: PackedFloat32Array = PackedFloat32Array()
+## Portata: quanto cresce per punto quello che si guadagna dalle aperture (a terra,
+## armatura rotta, corrotto, preparato da un compagno), e fino a quante volte. Poi, fino a
+## quanto può scendere il danno fatto che il boss gli mette in conto.
+@export var reach_per_point: float = 0.0
+@export var reach_max: float = 1.0
+@export_range(0.0, 1.0, 0.05) var notice_min: float = 1.0
+## Velocità di movimento: quanto vale di più per punto la mossa di chi apre il giro, e al
+## massimo; che parte toglie il primo attacco del turno contro di lui, e al massimo.
+@export var opener_per_point: float = 0.0
+@export var opener_max: float = 0.0
+@export var graze_per_point: float = 0.0
+@export_range(0.0, 1.0, 0.05) var graze_max: float = 0.0
+
 @export_group("Tasto a tempo sul domatore")
 ## Riesce se si preme quando al colpo mancano al massimo questi secondi.
 @export var tamer_window_seconds: float = 0.0

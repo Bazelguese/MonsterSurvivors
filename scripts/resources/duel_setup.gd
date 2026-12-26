@@ -6,6 +6,9 @@ extends Resource
 ## Contro chi (vuoto = il boss della scena del duello).
 @export var boss: BossData
 @export var fighters: Array[DuelFighter] = []
+## Squadra scritta a mano: il livello dei suoi mostri. Le loro statistiche si ricavano da
+## qui (DuelFighter.grown) invece che dai numeri scritti. 0 = i numeri scritti.
+@export var level: int = 0
 @export var tamer_hp: int = 0
 @export var tamer_max_hp: int = 0
 ## Il Focus con cui si arriva.
@@ -49,4 +52,17 @@ func for_class(tamer: ClassData) -> DuelSetup:
 	out.tamer_class = tamer
 	if tamer != null and tamer.field_monsters > 0:
 		out.fighters = fighters.slice(0, tamer.field_monsters)
+	return out
+
+
+## La squadra pronta per il duello: con un livello, le statistiche di mostri veri.
+func grown(stats: MonsterStatsConfig) -> DuelSetup:
+	if level <= 0 or stats == null:
+		return self
+	var out: DuelSetup = duplicate() as DuelSetup
+	var all: Array[DuelFighter] = []
+	for fighter: DuelFighter in fighters:
+		all.append(fighter.grown(stats, level))
+	out.fighters = all
+	out.level = 0
 	return out

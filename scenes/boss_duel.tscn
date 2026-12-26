@@ -108,6 +108,7 @@ music_on_start = false
 [connection signal="action_chosen" from="Ui/DuelHud" to="DuelSystem" method="on_action_chosen"]
 [connection signal="parry_pressed" from="Ui/DuelHud" to="DuelSystem" method="on_parry_pressed"]
 [connection signal="dodge_pressed" from="Ui/DuelHud" to="DuelSystem" method="on_dodge_pressed"]
+[connection signal="stagger_part_changed" from="DuelSystem" to="Ui/DuelHud" method="on_stagger_part_changed"]
 [connection signal="stagger_changed" from="DuelSystem" to="Ui/DuelHud" method="on_stagger_changed"]
 [connection signal="boss_downed" from="DuelSystem" to="Ui/DuelHud" method="on_boss_downed"]
 [connection signal="boss_downed" from="DuelSystem" to="DuelStage" method="on_boss_downed"]

@@ -17,6 +17,8 @@ extends Control
 ## --relics=comet,staff,... (i cimeli della brughiera, coi nomi dei file relic_*.tres),
 ## --setup=<file.tres> (una squadra vera, salvata da test_zones_autoplay con --save-setup;
 ## --life=X le dà un boss con X volte la vita),
+## --level=N (mostri veri di quel livello, con le loro dieci statistiche, al posto di --power),
+## --no-stats (gli stessi mostri, ma contano solo Potenza, vita e difese: quanto pesano le altre),
 ## --rest=N (N mostri fermi apposta a ogni giro, per misurare la guardia),
 ## --practice (la squadra del duello di prova, con mosse che si aprono fra loro),
 ## --rest-every=N (ma solo un giro ogni N),
@@ -50,6 +52,8 @@ var _boss_damage: float = 1.0
 var _stage: int = 3
 var _moves_each: int = 4
 var _power: float = 2.0
+var _level: int = 0
+var _no_stats: bool = false
 var _boss_hp: float = _boss.max_hp
 var _duel: DuelSystem
 ## L'ultima offerta.
@@ -147,6 +151,10 @@ func _ready() -> void:
 			_moves_each = arg.trim_prefix("--moves=").to_int()
 		elif arg.begins_with("--power="):
 			_power = arg.trim_prefix("--power=").to_float()
+		elif arg.begins_with("--level="):
+			_level = arg.trim_prefix("--level=").to_int()
+		elif arg == "--no-stats":
+			_no_stats = true
 		elif arg.begins_with("--seed="):
 			seed(arg.trim_prefix("--seed=").to_int())
 		elif arg.begins_with("--squad="):
@@ -166,7 +174,7 @@ func _ready() -> void:
 			_saved = load(arg.trim_prefix("--setup="))
 			_count = _saved.fighters.size()
 		elif arg == "--practice":
-			_saved = (load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(CLASSES[_count - 2])
+			_saved = (load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(CLASSES[_count - 2]).grown(CONFIG.wide_stats)
 			_saved.focus = 60.0
 			_saved.all_out_charge = 40.0
 		elif arg.begins_with("--life="):
@@ -201,7 +209,7 @@ func _ready() -> void:
 				if pair.begins_with("special:"):
 					_special_share = pair.get_slice(":", 1).to_float()
 				else:
-					CONFIG.set(pair.get_slice(":", 0), pair.get_slice(":", 1).to_float())
+					CONFIG.set(pair.get_slice(":", 0), str_to_var(pair.get_slice(":", 1)))
 	print("Equilibrio: boss %d di vita, Potenza %.2f, %d mostri, %d duelli per riga" % [roundi(_boss_hp), _power, _count, _duels])
 	for way: int in 3:
 		if _way < 0 or _way == way:
@@ -422,6 +430,19 @@ func _worth(outcome: DuelInterventions.Outcome) -> float:
 # Linee a caso, allo stadio 3, con le loro mosse (quelle che nel gioco
 # possono avere), Focus e carica di fine partita.
 func _squad() -> DuelSetup:
+	var out: DuelSetup = _any_squad()
+	if _no_stats:
+		var plain: Array[DuelFighter] = []
+		for fighter: DuelFighter in out.fighters:
+			var copy: DuelFighter = fighter.duplicate() as DuelFighter
+			copy.values = PackedFloat32Array()
+			plain.append(copy)
+		out = out.duplicate() as DuelSetup
+		out.fighters = plain
+	return out
+
+
+func _any_squad() -> DuelSetup:
 	if _saved != null:
 		var real: DuelSetup = _saved.duplicate() as DuelSetup
 		real.boss = null
@@ -458,13 +479,14 @@ func _squad() -> DuelSetup:
 		fighter.moves = _moves_of(fighter.monster)
 		fighters.append(fighter)
 	setup.fighters = fighters
+	setup.level = _level
 	setup.tamer_hp = 100
 	setup.tamer_max_hp = 100
 	setup.focus = 60.0
 	setup.all_out_charge = 40.0
 	setup.tamer_class = _class()
 	setup.boss_damage_multiplier = _boss_damage
-	return setup
+	return setup.grown(CONFIG.wide_stats)
 
 
 func _moves_of(monster: MonsterData) -> Array[TechniqueData]:

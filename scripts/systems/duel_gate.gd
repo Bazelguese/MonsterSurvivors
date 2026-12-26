@@ -36,6 +36,8 @@ const DAMAGE_UPGRADE: StringName = &"damage"
 var _monsters: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 var _powers: PackedFloat32Array = PackedFloat32Array()
+## Le dieci statistiche di ogni mostro, come le manda la Squadra (scala nuova).
+var _values: Dictionary[int, PackedFloat32Array] = {}
 ## Le tecniche della squadra e a quale mostro appartengono, come le manda la Squadra.
 var _techniques: Array[TechniqueData] = []
 var _technique_slots: PackedInt32Array = PackedInt32Array()
@@ -142,6 +144,11 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 ## Da collegare al segnale power_multipliers_changed della squadra.
 func on_power_multipliers_changed(multipliers: PackedFloat32Array) -> void:
 	_powers = multipliers.duplicate()
+
+
+## Da collegare al segnale monster_values_changed della squadra: le dieci statistiche.
+func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void:
+	_values[monster] = values.duplicate()
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto).
@@ -299,6 +306,7 @@ func snapshot() -> DuelSetup:
 		fighter.monster = _monsters[i]
 		fighter.stage = clampi((_stages[i] if i < _stages.size() else 0) + 1, 1, 3)
 		fighter.power_multiplier = _powers[i] if i < _powers.size() else 1.0
+		fighter.values = _values.get(i, PackedFloat32Array())
 		var moves: Array[TechniqueData] = []
 		var factors: PackedFloat32Array = PackedFloat32Array()
 		for k: int in _techniques.size():

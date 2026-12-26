@@ -284,6 +284,17 @@ Da 10 a 100, media 50, totale 500 per ogni mostro. Un punto sopra la media vale 
 | Velocità di movimento | si sposta in fretta | se agisce per primo, la sua mossa è più forte | il primo attacco contro di lui lo prende di striscio |
 | Vita, Difesa, Difesa magica | reggono i colpi | uguale | uguale |
 
+*Nel duello dal 2026-12-26 (passo N4). I numeri, tutti proposte di Claude da provare giocando; "un punto" è un punto sopra la media:*
+
+- *Affinità: al massimo raddoppia. Uno scudo che annulla un colpo, oltre la media, assorbe anche un po' di vita.*
+- *Velocità d'attacco: un colpo base in più ogni 35 punti, al massimo 4; ogni colpo in più fa il 35% del danno e ridà 3 Focus. Chi ha già agito aiuta al 50%, +0,3% a punto, mai oltre l'85%.*
+- *Ricarica (al boss si arriva verso il livello 10, e lì un mostro medio ha circa 80): sotto 70 la mossa pesante riposa due giri, da 130 si rifà subito, ma la seconda di fila vale il 60%.*
+- *Area: +0,7% di tacca a punto, al massimo 2 tacche per colpo. La barra del boss ha 2 tacche in più. Della protezione resta lo 0,4% a punto, al massimo metà.*
+- *Portata: dalle aperture prende lo 0,7% in più a punto, al massimo il doppio; il danno che il boss gli mette in conto scende fino al 30%.*
+- *Velocità di movimento: chi apre il giro fa +0,4% a punto, al massimo +75%; di striscio toglie lo 0,3% a punto, al massimo metà.*
+
+*Le statistiche rendono più forte tutta la squadra, quindi il boss è stato alzato per tenere la durata di prima: 1,25 volte la vita, e colpisce i mostri 1,6 volte più forte. Nella brughiera quindi ha 2800 di vita all'inizio e 3750 alle 20:00. Provato con tre squadre vere prese da partite automatiche, contro i quattro boss: 11 casi su 12 come prima o meglio.*
+
 **Affinità.** Alza la forza di quello che un mostro lascia, cura o protegge. Uno stato migliora in una cosa sola: Bruciatura, Rallentato, Indebolito, Carico, Armatura rotta e Corrotto diventano più forti; Sbilanciato, Confuso, Stordito e Terrorizzato durano di più. Una **reazione** cresce con la via di mezzo fra l'Affinità di chi ha lasciato il segno e di chi la fa scattare.
 
 ### Come cresce un mostro
@@ -756,6 +767,14 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **2 mostri** (Cacciatore) | 94%, 8,2 | 89%, 8,8 | 100%, 9,5 | 94%, 8,1 |
 | **3 mostri** (Specialista) | 99%, 6,2 | 91%, 6,3 | 99%, 7,4 | 98%, 6,6 |
 | **4 mostri** (Stratega) | 99%, 6,1 | 90%, 5,8 | 100%, 6,4 | 100%, 5,9 |
+
+*Con le dieci statistiche e il boss alzato (2026-12-26, mostri veri di livello 12, 40 duelli per casella, scegliendo bene; duelli vinti e giri in media):*
+
+| Squadra | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 98%, 8,2 | 85%, 8,7 | 100%, 7,0 | 100%, 9,0 |
+| **3 mostri** (Specialista) | 100%, 5,8 | 93%, 5,9 | 100%, 6,8 | 100%, 6,6 |
+| **4 mostri** (Stratega) | 100%, 5,7 | 95%, 5,5 | 100%, 5,4 | 100%, 6,1 |
 
 *Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Rimisurato il 2026-12-25 col round nuovo, con tre squadre vere entrate a 2 roccaforti: 4-7 giri, e 11 casi su 12 vinti dal 90% in su. Rimisurato il 2026-12-26 con le classi, con sei squadre vere contro i quattro boss: 4-9 giri, e 23 casi su 24 vinti dal 90% in su. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
 
