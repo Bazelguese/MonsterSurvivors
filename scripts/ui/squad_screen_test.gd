@@ -6,7 +6,7 @@ extends Node
 ## le provano test_class_squads e test_start_moves.
 ## Scena: scenes/tests/test_squad_screen.tscn. Opzioni dopo "--":
 ## --quit-at-end; --pose=1 (niente scelto), --pose=2 (tre mostri e la classe),
-## --pose=3 (quattro mostri, Specialista).
+## --pose=3 (quattro mostri, Stratega).
 
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 
@@ -154,12 +154,12 @@ func _check_all() -> void:
 	var fifth: MonsterData = roster.monsters[4]
 	_check(poster.shown_name() == fifth.name_at(0) and poster.shown_picture() == fifth.sprite_at(0) and poster.shown_info().contains(fifth.role) and poster.shown_info().contains("zona: ") and poster.shown_detail().contains("Firma ◆ ") and _select.loadout_head().begins_with(fifth.name_at(0)) and _select.preview_tiles()[fifth.passives_at(0).size()].title == fifth.start_move_choices()[0].display_name, "mouse sul quinto mostro: il poster dice \"%s\", e sotto si leggono le sue mosse" % poster.shown_info())
 	# Scelta coi tasti e col clic: classe, tre mostri.
-	await _press_key(KEY_X)
+	await _press_key(KEY_Z)
 	await _press_key(KEY_1)
 	await _press_key(KEY_3)
 	await _click(_center(tiles[6]))
 	var classes: Array[ChoiceTile] = _select.class_tiles()
-	_check(_select._selected() == PackedInt32Array([0, 2, 6]) and _lit(tiles) == PackedInt32Array([0, 2, 6]) and tiles[2].mark == "2°" and tiles[6].mark == "3°" and _lit(classes) == PackedInt32Array([1]) and _fit(classes), "X, 1, 3 e clic sul settimo: tre mostri accesi col loro posto, la seconda classe accesa")
+	_check(_select._selected() == PackedInt32Array([0, 2, 6]) and _lit(tiles) == PackedInt32Array([0, 2, 6]) and tiles[2].mark == "2°" and tiles[6].mark == "3°" and _lit(classes) == PackedInt32Array([0]) and _fit(classes), "Z, 1, 3 e clic sul settimo: tre mostri accesi col loro posto, la prima classe accesa")
 	_check(_select.can_start() and _select.status_text().begins_with("Tutto pronto") and _select.current_monster() == 6, "si può partire (\"%s\"); si guarda l'ultimo scelto" % _select.status_text())
 	await _press_key(KEY_5)
 	_check(_refused == 1 and _select._selected().size() == 3, "un quarto mostro con la squadra piena: rifiutato")
@@ -194,16 +194,16 @@ func _check_all() -> void:
 	for k: int in roster.classes.size():
 		texts_ok = texts_ok and _select.class_text(k).contains("%d mostri" % roster.field_size(k)) and _select.class_text(k).contains(roster.classes[k].charge_text)
 	_check(texts_ok, "ogni classe dice quanti mostri porta e le sue tre righe")
-	# Specialista: un mostro in più; Cacciatore: restano i primi scelti.
-	await _press_key(KEY_Z)
-	_check(roster.field_size(0) == 4 and not _select.can_start() and _select.status_text().contains("3 di 4"), "Z: lo Specialista ne vuole 4 (\"%s\")" % _select.status_text())
+	# Stratega: un mostro in più; Cacciatore: restano i primi scelti.
+	await _press_key(KEY_X)
+	_check(roster.field_size(1) == 4 and not _select.can_start() and _select.status_text().contains("3 di 4"), "X: lo Stratega ne vuole 4 (\"%s\")" % _select.status_text())
 	await _press_key(KEY_5)
 	_check(_select._selected().size() == 4 and _select.tab_tiles().size() == 4 and _fit(_select.tab_tiles()) and _select.can_start(), "col quarto mostro si parte, e le quattro linguette stanno nello schermo")
-	await _press_key(KEY_X)
-	_check(_select._selected() == PackedInt32Array([0, 2, 6]), "tornando allo Stratega resta fuori l'ultimo scelto")
+	await _press_key(KEY_Z)
+	_check(_select._selected() == PackedInt32Array([0, 2, 6]), "tornando allo Specialista resta fuori l'ultimo scelto")
 	# Si parte: quello che la schermata manda.
 	await _press_key(KEY_ENTER)
-	var sent: bool = _squads.size() == 1 and _classes == [roster.classes[1]] and _passives.size() == 1 and _moves.size() == 1
+	var sent: bool = _squads.size() == 1 and _classes == [roster.classes[0]] and _passives.size() == 1 and _moves.size() == 1
 	sent = sent and (_squads[0] as Array[MonsterData]) == [roster.monsters[0], roster.monsters[2], roster.monsters[6]]
 	sent = sent and (_passives[0] as Array[PassiveData])[0] == first.passives_at(0)[1] and (_moves[0] as Array)[0] == [choices[1], choices[2]]
 	_check(sent and not (_select.get("_screen") as Control).visible, "Invio: partono classe, squadra, passive e mosse scelte, e la schermata si chiude")
@@ -236,7 +236,7 @@ func _check_links() -> void:
 
 func _pose(pose: int) -> void:
 	if pose >= 2:
-		await _press_key(KEY_Z if pose == 3 else KEY_X)
+		await _press_key(KEY_X if pose == 3 else KEY_Z)
 	elif pose == 1:
 		await _hover(_center(_select.roster_tiles()[5]))
 	if pose >= 2:

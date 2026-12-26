@@ -43,7 +43,7 @@ extends Node
 ## Opzioni da riga di comando (dopo "--"):
 ##   --squad=scintillo,gocciolo,ciottolo   i 3 mostri: nome di uno stadio o del
 ##                                         file (furetto, medusa, talpa, ...)
-##   --class=stratega                      specialista, stratega o cacciatore
+##   --class=specialista                   specialista, stratega o cacciatore
 ##   --start-moves=flare+rend/random/-     le 2 mosse d'inizio di ogni mostro,
 ##                                         nell'ordine di --squad, separati da /:
 ##                                         nome della mossa o del file (con _ al
@@ -125,7 +125,7 @@ extends Node
 
 ## Numeri della sola prova (non del gioco).
 const DEFAULT_SQUAD: PackedStringArray = ["furetto", "medusa", "talpa"]
-const DEFAULT_CLASS: String = "stratega"
+const DEFAULT_CLASS: String = "specialista"
 ## Secondi di gioco fra un livello regalato e l'altro, con --fast-levels.
 const FAST_LEVEL_SECONDS: float = 4.0
 ## Secondi fra un Focus e l'altro (se c'è Focus e una tecnica pronta).

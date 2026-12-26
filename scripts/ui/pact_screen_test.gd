@@ -215,7 +215,7 @@ func _check_monsters() -> void:
 	_check(_picked_slots == [3, 1], "tasto 4 e clic sulla seconda fascia: scelti il quarto e il secondo mostro")
 	await _click(_screen.click_point(-1))
 	_check(_backs == 1, "clic su \"Esc Indietro\": torna alle offerte")
-	# Sei mostri (Specialista con la riserva piena): fasce ancora più basse.
+	# Sei mostri (Stratega con la riserva piena): fasce ancora più basse.
 	_send_squad(6, 4, 0)
 	_screen.on_replacement_asked(7, _kind, _offers[0])
 	await _frames(2)

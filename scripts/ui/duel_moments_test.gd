@@ -858,7 +858,7 @@ func _film_all() -> void:
 func _all_orders() -> Array[DuelOrderData]:
 	var out: Array[DuelOrderData] = []
 	out.assign(CONFIG_DUEL.tamer_orders)
-	for title: String in ["cacciatore", "stratega", "specialista"]:
+	for title: String in ["cacciatore", "specialista", "stratega"]:
 		out.append((load("res://data/classes/%s.tres" % title) as ClassData).duel_order)
 	return out.filter(func(order: DuelOrderData) -> bool: return order.kind != DuelOrderData.Kind.ALL_OUT and (_kind < 0 or order.kind == _kind))
 

@@ -1,7 +1,7 @@
 class_name GemCardsTest
 extends LinksTest
 ## Prova del passo L7 dei colpi legati: le carte gemma al level-up, nella partita
-## vera (scenes/tests/test_gem_cards.tscn) con lo Stratega (tre mostri) e il
+## vera (scenes/tests/test_gem_cards.tscn) con lo Specialista (tre mostri) e il
 ## lemure in riserva. Opzioni dopo "--":
 ##   --quit-at-end        fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --shots=<cartella>   fa le schermate della carta gemma e si chiude (serve

@@ -573,7 +573,7 @@ func _with_class(count: int, title: String, charge: float = 60.0) -> DuelSetup:
 
 func _check_orders() -> void:
 	_orders_on(true)
-	var classes: PackedStringArray = PackedStringArray(["cacciatore", "stratega", "specialista"])
+	var classes: PackedStringArray = PackedStringArray(["cacciatore", "specialista", "stratega"])
 	for count: int in [2, 3, 4]:
 		var setup: DuelSetup = _with_class(count, classes[count - 2], 100.0)
 		await _open(setup)
@@ -740,7 +740,7 @@ func _check_order_flow() -> void:
 func _check_pass_by_mistake() -> void:
 	for count: int in [2, 3, 4]:
 		var who: String = "%d mostri, tasti premuti due volte" % count
-		await _open(_with_class(count, ["cacciatore", "stratega", "specialista"][count - 2]))
+		await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
 		# Focus pieno, nessuno a terra, carica a metà: per lo Stratega nessun ordine serve.
 		_duel._focus = _duel._focus_max
 		_duel.on_fighter_picked(count)
@@ -773,7 +773,7 @@ func _check_pass_by_mistake() -> void:
 
 # Tutti i cimeli insieme, dopo un intervento: è la carta con più scritte.
 func _with_relics(count: int) -> DuelSetup:
-	var setup: DuelSetup = _with_class(count, ["cacciatore", "stratega", "specialista"][count - 2], 100.0)
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0)
 	setup.relics = []
 	for file: String in DirAccess.get_files_at("res://data/zones_spike"):
 		if file.begins_with("relic_"):
@@ -1228,7 +1228,7 @@ func _take_shots(moment: String, file: String) -> void:
 func _take_order(moment: String, file: String) -> void:
 	_orders_on(true)
 	var count: int = moment.right(1).to_int()
-	await _open(_with_class(count, ["cacciatore", "stratega", "specialista"][count - 2], 100.0 if count == 3 and moment != "olast3" else 60.0))
+	await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0 if count == 3 and moment != "olast3" else 60.0))
 	match moment.left(-1):
 		"olast":
 			for k: int in count:

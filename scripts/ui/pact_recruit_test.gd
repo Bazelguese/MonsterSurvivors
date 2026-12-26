@@ -430,7 +430,7 @@ func _case_duplicate(offer: PactOfferData) -> void:
 		separate = separate and not second.has(first[k]) and _techniques[first[k]] != _techniques[second[k]]
 	_check(group, "ognuno ha le sue tecniche (copie diverse)", separate, "%s / %s" % [first, second])
 	_check(group, "lista del Focus: tutti e due hanno le loro tecniche", _wheel._monster_techniques.size() > COLIBRI and _wheel._monster_techniques[FURETTO] == first and _wheel._monster_techniques[COLIBRI] == second, "")
-	_check(group, "combattimento e All-Out contano 3 mostri", _combat._monster_count == 3 and _all_out._monster_count == 3, "%d e %d" % [_combat._monster_count, _all_out._monster_count])
+	_check(group, "la raffica conta 3 mostri", _combat._class_burst._standing().size() == 3, "%s" % [_combat._class_burst._standing()])
 	# Le carte di tecnica: una per ognuno dei due, e ognuna cambia solo la sua copia.
 	var card: CardData = _technique_card_for(_expected_moves(line, 0, result["moves"]))
 	if card == null:

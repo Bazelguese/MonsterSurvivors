@@ -156,6 +156,17 @@ func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
 	_paid = paid
 
 
+# Classe: per quanto si moltiplica ogni mossa in coda, e in quella che si vede.
+var _class_factors: PackedFloat32Array = PackedFloat32Array()
+var _shown_factors: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale class_forecast_changed del combattimento: il danno
+## scritto è quello che parte davvero.
+func on_class_forecast_changed(factors: PackedFloat32Array) -> void:
+	_class_factors = factors
+
+
 ## Da collegare al segnale technique_gems_changed della squadra: il danno scritto
 ## tiene conto del prezzo della gemma.
 func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
@@ -198,7 +209,9 @@ func shown_numbers(index: int) -> Dictionary:
 	var slot: int = list[index]
 	var technique: TechniqueData = _techniques[slot]
 	var counted: Vector2i = _counts.get(slot, Vector2i(-1, -1))
-	return {"focus": _cost_of(list, index), "damage": (technique.damage if technique.damage > 0.0 else technique.damage_per_second) * _gem_damage(slot),
+	var factors: PackedFloat32Array = _shown_factors if _active else _class_factors
+	var class_factor: float = factors[index] if index < factors.size() else 1.0
+	return {"focus": _cost_of(list, index), "damage": (technique.damage if technique.damage > 0.0 else technique.damage_per_second) * _gem_damage(slot) * class_factor,
 			"per_second": technique.damage <= 0.0 and technique.damage_per_second > 0.0, "hits": _hits_of(index), "weak": counted.y}
 
 
@@ -258,6 +271,7 @@ func on_cut_in_changed(active: bool) -> void:
 	if active:
 		_shown = _queue.duplicate()
 		_shown_paid = _paid
+		_shown_factors = _class_factors
 	_canvas.visible = active
 	_canvas.queue_redraw()
 

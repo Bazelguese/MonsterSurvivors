@@ -29,7 +29,7 @@ const ALL_OUT: AllOutConfig = preload("res://data/config/all_out.tres")
 ## Con --boss=<nome> un altro boss.
 var _boss: BossData = DuelGate.practice_boss if DuelGate.practice_boss != null else preload("res://data/bosses/rampasso.tres")
 ## La classe di chi ha in campo 2, 3 o 4 mostri: decide il suo ordine.
-const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/stratega.tres"), preload("res://data/classes/specialista.tres")]
+const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/specialista.tres"), preload("res://data/classes/stratega.tres")]
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const STEP: float = 0.04
 const MAX_ROUNDS: int = 40
