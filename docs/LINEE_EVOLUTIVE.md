@@ -613,6 +613,9 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 Davide: "mi piacciono molto ma li sento distanti dallo stile di gioco". Rispetto allo stadio 1 hanno il contorno più sottile, più sfumature e fiamme più dettagliate. Provata la riduzione a quadretti automatica (`pixelate`, 90-120 celle): rovina faccia e maschera, scartata. Corretto solo il pelo grigio-azzurro dello stadio 3, portato al crema. **Da rifare in Midjourney:** ogni stadio con la sua immagine attuale come riferimento (così resta il disegno) e **lo stadio 1 come `--sref`** (così prende il suo stile). I prompt sono quelli di sopra, con in più *chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors* e, nei `--no`, *fine details, soft shading, painterly, thin outline*.
 
+
+**Rifatti (2026-12-26):** Davide ha generato i nuovi stadi 2 e 3 nello stile dello stadio 1 (quadretti grossi, contorno spesso, pochi colori), sostituiti a `furetto_mascherato_2..3`. Correzioni: ombre grigio-azzurre del pelo crema portate al beige caldo. **Da sapere:** lo stadio 2 nuovo ha quasi la stessa sagoma dello stadio 1 (stessa posa, stesse proporzioni; cambiano il ciuffo e la coda di fuoco); quello di prima era molto più lungo. Da decidere con Davide se rifarlo più lungo, con lo stadio 2 vecchio come riferimento e lo stadio 1 come `--sref`.
+
 ---
 
 # Secondo giro: mostri a doppio elemento
