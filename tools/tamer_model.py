@@ -21,13 +21,13 @@ import numpy as np
 from PIL import Image
 
 from model_core import (Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb)
-from tamer_moves import (ARM, CLIPS, FORE, GROUND_SHARE, RUN_SECONDS, RUN_SPEED, SHOULDER, SHORT_TOP, SHORT_WAY, TAIL_STEP, TAIL_TOP, TAIL_WAY, UPPER, bones, learn_soles, portrait_pose)
+from tamer_moves import (ARM, CHAINS, CLIPS, COAT_JOINTS, COAT_SKIRT, FORE, GROUND_SHARE, RUN_SECONDS, RUN_SPEED, SHOULDER, SHORT_TOP, SHORT_WAY, TAIL_STEP, TAIL_TOP, TAIL_WAY, UPPER, bones, learn_soles, portrait_pose)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "tamer")
 ATLAS = 384
 DENSITY = 86.0       # pixel di tessuto per unità di gioco
 FPS = 30
-MAX_TRIANGLES = 2500
+MAX_TRIANGLES = 2700
 
 # Cappuccio, cappello, capo scoperto.
 LOOKS = ("hood", "hat", "bare")
@@ -119,8 +119,8 @@ def build():
     belt = [ring((0, 1.005, 0.0), .150, .114, 10, 18), ring((0, 0.940, 0.0), .160, .122, 10, 18)]
     m.sheet("belt", belt, lambda r, c: {"hips": .6, "spine": .4}, True, paint="belt")
     box(m, (0.0, 0.972, 0.128), (.034, .036, .016), {"hips": .6, "spine": .4}, "buckle", density=1.6)
-    box(m, (0.118, 0.925, 0.098), (.042, .052, .030), {"hips": .7, "frontL": .3}, "pouch", turn=38)
-    box(m, (-0.112, 0.915, 0.102), (.036, .044, .028), {"hips": .7, "frontR": .3}, "pouch", turn=-36)
+    box(m, (0.118, 0.925, 0.098), (.042, .052, .030), {"hips": .7, "coatL00": .3}, "pouch", turn=38)
+    box(m, (-0.112, 0.915, 0.102), (.036, .044, .028), {"hips": .7, "coatR00": .3}, "pouch", turn=-36)
 
     coat(m)
     sleeves(m)
@@ -157,7 +157,8 @@ def box(m, center, half, weights, paint, turn=0.0, density=1.0):
 # Il cappotto: due metà che si toccano sulla schiena fino alla vita, poi uno spacco. Righe:
 # quota, larghezza, profondità, centro in z, apertura davanti (gradi), spacco dietro (gradi).
 COAT_ROWS = [(1.415, .080, .078, -.012, 34, 0), (1.402, .140, .098, -.010, 28, 0), (1.366, .212, .112, -.006, 24, 0), (1.23, .196, .134, -.002, 22, 0),
-             (1.09, .162, .120, 0, 24, 0), (0.98, .160, .126, 0, 28, 0), (0.84, .206, .172, -.006, 34, 1.5), (0.66, .258, .228, -.016, 40, 5), (0.44, .300, .280, -.028, 44, 8), (0.21, .336, .322, -.038, 47, 10)]
+             (1.09, .162, .120, 0, 24, 0)] + COAT_SKIRT
+WAIST = len(COAT_ROWS) - len(COAT_SKIRT)
 COAT_COLUMNS = 9
 # Quanto manca all'orlo, colonna per colonna: strappato, diverso fra destra e sinistra.
 TORN = {True: (.02, .10, .00, .07, .13, .03, .09, .00, .06), False: (.08, .00, .06, .12, .02, .10, .01, .08, .03)}
@@ -185,14 +186,17 @@ def coat_weights(row, t, side):
             w = {k: v * (1 - pull) for k, v in w.items()}
             w["arm" + side] = pull
         return w
-    behind = smooth(0.30, 0.72, t)
-    low = smooth(0.80, 0.58, y)
+    # Ogni punto segue le due file più vicine e, nella fila, il pezzo alla sua altezza.
     hang = smooth(1.02, 0.86, y)
     w = {"spine": (1 - hang) * .5, "hips": (1 - hang) * .5}
-    for name, k in (("back", behind), ("front", 1 - behind)):
-        w[name + side] = hang * k * (1 - low)
-        w[name + "low" + side] = hang * k * low
-    return w
+    chain = min(int(t * (CHAINS - 1)), CHAINS - 2)
+    k = t * (CHAINS - 1) - chain
+    down = row - WAIST
+    links = [n for n, first in enumerate(COAT_JOINTS) if first <= down <= (COAT_JOINTS + (len(COAT_SKIRT) - 1,))[n + 1]]
+    for c, part in ((chain, 1 - k), (chain + 1, k)):
+        for n in links:
+            w["coat%s%d%d" % (side, c, n)] = hang * part / len(links)
+    return {bone: v for bone, v in w.items() if v > 1e-6}
 
 
 def coat(m):

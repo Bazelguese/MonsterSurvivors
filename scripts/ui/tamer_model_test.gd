@@ -358,11 +358,11 @@ func _check() -> void:
 	var names: PackedStringArray = _tamer.movements()
 	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "stop", "glance"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
-	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2500, "triangoli nel gioco: %d (al massimo 2500)" % _tamer.triangles())
+	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2700, "triangoli nel gioco: %d (al massimo 2700)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
 	for look: int in LOOKS.size():
 		_wear(look)
-		_expect(_tamer.movements() == names and _tamer.triangles() <= 2500, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
+		_expect(_tamer.movements() == names and _tamer.triangles() <= 2700, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
 	_wear(0)
 	# Il movimento segue quello che fa.
 	_tamer.on_moved(Vector2(6.0, 0.0))
@@ -387,6 +387,7 @@ func _check() -> void:
 	await _wait(0.2)
 	_expect(_tamer.current_movement() == &"idle", "si rialza")
 	_check_life()
+	_check_coat()
 	if DisplayServer.get_name() != "headless":
 		await _check_picture()
 	OS.remove_logger(errors)
@@ -412,9 +413,11 @@ func _check_life() -> void:
 		heads.append(_bone(bones, "head"))
 		feet.append(_bone(bones, "footL"))
 	_expect(_spread(heads) > 0.05 and _spread(feet) < 0.005, "fermo: il corpo si muove (%.2f), i piedi no (%.3f)" % [_spread(heads), _spread(feet)])
-	# Parte: la stoffa resta indietro e lui si butta avanti.
+	# Parte: la stoffa resta indietro e lui si butta avanti. Da fermo le gambe la tengono già un po'
+	# in fuori: conta quanto si sposta da lì.
+	var calm: Vector3 = cloth.pull_of("coatL30")
 	_steps(Vector2(0.0, 6.0), 4)
-	_expect(cloth.pull_of("backL").dot(ahead) < -0.03 and cloth.pull_of("tail0").dot(ahead) < -0.03, "parte: cappotto e sciarpa restano indietro")
+	_expect((cloth.pull_of("coatL30") - calm).dot(ahead) < -0.03 and cloth.pull_of("tail0").dot(ahead) < -0.03, "parte: cappotto e sciarpa restano indietro (%.2f, %.2f)" % [(cloth.pull_of("coatL30") - calm).dot(ahead), cloth.pull_of("tail0").dot(ahead)])
 	_steps(Vector2(0.0, 6.0), 4)
 	var lean: float = _tamer._lean.y
 	_expect(lean > 3.0, "parte: si piega in avanti (%.1f gradi)" % lean)
@@ -434,7 +437,7 @@ func _check_life() -> void:
 	_expect((_bone(bones, "tail3") - _bone(bones, "tail0")).dot(ahead) < -0.3, "corsa: la sciarpa si stende dietro")
 	# Frena: la stoffa va avanti, il corpo resta indietro.
 	_steps(Vector2.ZERO, 6)
-	_expect(cloth.pull_of("backL").dot(ahead) > 0.03, "frena: il cappotto va avanti")
+	_expect((cloth.pull_of("coatL30") - calm).dot(ahead) > 0.03, "frena: il cappotto va avanti (%.2f)" % (cloth.pull_of("coatL30") - calm).dot(ahead))
 	# Appena un accenno: di più sembra che lo abbiano colpito (Davide, 2026-12-26).
 	var back: float = 0.0
 	for k: int in 30:
@@ -442,7 +445,7 @@ func _check_life() -> void:
 		back = minf(back, _tamer._lean.y)
 	_expect(back < -0.3 and back > -5.0, "frena: si inclina appena all'indietro (%.1f gradi)" % back)
 	_steps(Vector2.ZERO, 240)
-	_expect(cloth.pull_of("backL").length() < 0.08 and _tamer._lean.length() < 0.2, "poi si posa (%.2f)" % cloth.pull_of("backL").length())
+	_expect((cloth.pull_of("coatL30") - calm).length() < 0.08 and _tamer._lean.length() < 0.2, "poi si posa (%.2f)" % (cloth.pull_of("coatL30") - calm).length())
 	# Un tocco di tasto non è una corsa.
 	_steps(Vector2(0.0, 6.0), 5)
 	_steps(Vector2.ZERO, 1)
@@ -455,7 +458,7 @@ func _check_life() -> void:
 	for delta: float in [0.5, 0.0001, 0.2, 0.0]:
 		_steps(Vector2(6.0, 0.0), 4, delta)
 	var fine: bool = true
-	for id: String in TamerCloth.COAT + TamerCloth.SCARF:
+	for id: String in TamerCloth.coat() + TamerCloth.SCARF:
 		var turn: Quaternion = bones.get_bone_pose_rotation(bones.find_bone(id))
 		fine = fine and turn.is_finite() and turn.is_normalized()
 	_expect(fine, "a scatti o al rallentatore la stoffa resta intera")
@@ -469,6 +472,47 @@ func _check_life() -> void:
 	_tamer.position = Vector3.ZERO
 	_tamer.stand()
 	_tamer.set_process(true)
+
+
+# Le gambe non attraversano mai il cappotto, con nessuna testa e in nessun movimento.
+func _check_coat() -> void:
+	_tamer.set_process(false)
+	for look: int in LOOKS.size():
+		_wear(look)
+		var clip: ClothClip = ClothClip.new()
+		clip.setup(_tamer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, _tamer.body())
+		_tamer.position = Vector3.ZERO
+		_tamer.face_now(Vector2(0.0, 1.0))
+		var worst: int = 0
+		var where: String = ""
+		var seen: int = 0
+		# Fermo, parte, corre, torna indietro di colpo, gira in cerchio, frena, poi i gesti.
+		var acts: Array = [[Vector2.ZERO, 60], [Vector2(0.0, 6.0), 70], [Vector2(0.0, -6.0), 40], [Vector2(6.0, 0.0), 40], [Vector2(0.0, 6.0), 150, 0.045], [Vector2.ZERO, 60]]
+		for id: StringName in [&"glance", &"order", &"hit", &"down"]:
+			acts.append([id, 90])
+		for act: Array in acts:
+			if act[0] is StringName:
+				_tamer._play(act[0], 0.1)
+			for k: int in int(act[1]):
+				var going: Vector2 = act[0] if act[0] is Vector2 else Vector2.ZERO
+				if act.size() > 2:
+					going = going.rotated(k * float(act[2]))
+				if act[0] is StringName:
+					_tamer._process(1.0 / 60.0)
+				else:
+					_steps(going, 1)
+				if k % 2 == 0:
+					continue
+				seen += 1
+				var found: int = clip.count()
+				if found > worst:
+					worst = found
+					where = "%s, passo %d: %s" % [act[0], k, clip.spots[0]]
+		_tamer.stand()
+		_expect(worst == 0 and seen > 300, "%s: le gambe non bucano mai il cappotto (al più %d spigoli in %d momenti%s)" % [LOOK_NAMES[look], worst, seen, "" if where.is_empty() else "; " + where])
+	_wear(0)
+	_tamer.position = Vector3.ZERO
+	_tamer.stand()
 
 
 func _steps(velocity: Vector2, count: int, delta: float = 1.0 / 60.0) -> void:

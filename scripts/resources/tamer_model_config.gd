@@ -55,8 +55,13 @@ extends Resource
 @export var wind: Vector3 = Vector3.ZERO
 @export var flap: float = 0.0
 @export var flap_speed: float = 16.0
-## Quanto è grossa una gamba, per non attraversarla.
-@export var leg_radius: float = 0.1
+## Quanto il cappotto sta lontano dal centro di una gamba, per non attraversarla.
+@export var leg_radius: float = 0.15
+## Lo stesso a metà di ogni pezzo di stoffa, in parte del numero qui sopra.
+@export_range(0.0, 1.0, 0.01) var leg_middle: float = 1.0
+## Quanto si può allungare fra una fila e l'altra, e quante volte per passo si rifanno i conti.
+@export_range(1.0, 2.0, 0.01) var coat_stretch: float = 1.15
+@export_range(1, 6) var coat_rounds: int = 2
 ## Oltre questo salto in un fotogramma la stoffa viene dietro senza sbandare.
 @export var cloth_jump: float = 1.0
 

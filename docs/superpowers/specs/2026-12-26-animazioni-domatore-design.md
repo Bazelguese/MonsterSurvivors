@@ -22,3 +22,5 @@ I movimenti sono gli stessi per le tre classi. Aspetto, tessuto e ritratti non c
 
 ## Controlli
 Nella corsa il piede a terra non pattina; fermo, i piedi non si muovono mentre il corpo sì; i movimenti che si ripetono si chiudono senza scatto; la stoffa resta indietro quando parte, va avanti quando frena, si posa da ferma e non esplode mai (nemmeno con un salto di posto o col tempo lento).
+
+**Correzione dopo il terzo giudizio (2026-12-26):** corsa sui tempi e gli angoli di un uomo vero; cappotto a rete (quattro file di tre ossa per lato) che le gambe spingono in fuori senza mai bucarlo, contato da `ClothClip` nella prova della vetrina.
