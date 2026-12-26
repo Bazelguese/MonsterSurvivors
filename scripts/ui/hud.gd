@@ -205,6 +205,9 @@ const DETAILS_ACTION: StringName = &"hud_details"
 ## Cosa si vede in basso: la striscia, la scheda completa (Tab) o niente (Focus e raffica).
 enum BottomView { STRIP, DETAILS, NONE }
 var _strip: HudStrip
+# Quello che serve solo mentre si gioca (orologio, All-Out, ondate, esperienza, avvisi): nel
+# Focus e nella raffica svanisce tutto insieme (chiesto da Davide il 2026-12-26).
+var _play: Control
 # Lo spicchio del domatore: vita e Focus, nell'angolo in basso a destra.
 var _dial: TamerDial
 var _strip_drop: float = 0.0  # di quanto la striscia è scesa (pixel)
@@ -219,6 +222,7 @@ var _tamer_max_hp: int = 1
 var _cooldown_peaks: PackedFloat32Array = PackedFloat32Array()
 
 func _ready() -> void:
+	_build_play()
 	_build_slots()
 	_build_all_out()
 	_build_strip()
@@ -226,6 +230,15 @@ func _ready() -> void:
 	_layout_xp()
 	_refresh()
 	_show_bottom(_wanted_bottom(), true)
+
+
+# Il foglio delle scritte della partita, sopra al velo; ci entra anche l'orologio della scena.
+func _build_play() -> void:
+	_play = Control.new()
+	_play.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_play.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_play)
+	_clock.reparent(_play, false)
 
 
 # La veste Elettrico per quello che sta nella scena (l'orologio) e il tema
@@ -239,6 +252,11 @@ func _dress() -> void:
 
 func _process(delta: float) -> void:
 	_pulse += delta
+	var step: float = delta / HudCurtain.FADE_SECONDS
+	_play.modulate.a = move_toward(_play.modulate.a, 1.0 if _playing() else 0.0, step)
+	# Lo spicchio resta nel Focus: dice quanto Focus c'è da spendere.
+	_dial.modulate.a = move_toward(_dial.modulate.a, 0.0 if _camera_busy and not _active else 1.0, step)
+	_class_label.modulate.a = _dial.modulate.a
 	var held: bool = InputMap.has_action(DETAILS_ACTION) and Input.is_action_pressed(DETAILS_ACTION)
 	if held != _details_held:
 		_details_held = held
@@ -252,11 +270,12 @@ func _process(delta: float) -> void:
 		_wave_announce_left = maxf(_wave_announce_left - delta * _sim_speed, 0.0)
 		_next_label.text = "Tra %d s: %s" % [ceili(_wave_announce_left), _wave_announce_name]
 		_next_label.modulate.a = 0.65 + 0.35 * sin(_pulse * 8.0)
-	if _elite_banner.visible:
+	if _elite_banner.visible and (_playing() or _elite_arrived_left <= 0.0):
 		_update_elite_banner(delta)
 	if _warning_label.visible:
 		_warning_label.modulate.a = 0.7 + 0.3 * sin(_pulse * 10.0)
-	if _notice_left > 0.0:
+	# Un avviso arrivato durante il Focus o la raffica aspetta di potersi leggere.
+	if _notice_left > 0.0 and _playing():
 		_notice_left -= delta
 		_notice_label.visible = _notice_left > 0.0
 		_notice_label.modulate.a = clampf(_notice_left / 0.5, 0.0, 1.0)
@@ -484,13 +503,36 @@ func on_focus_changed(active: bool) -> void:
 ## via anche nella raffica, finché la camera non è tornata alla vista classica.
 func on_view_mode_changed(mode: int) -> void:
 	_camera_busy = mode != CameraRig.Mode.CLASSIC
+	_refresh()
 	_show_bottom(_wanted_bottom())
+
+
+# Si sta giocando: niente Focus e telecamera nella vista classica.
+func _playing() -> bool:
+	return not _active and not _camera_busy
+
+
+## Vero se le scritte della partita (orologio, All-Out, esperienza...) si vedono. Per le prove.
+func play_shown() -> bool:
+	return _play.modulate.a > 0.0
+
+
+# Nel Focus, della classe e dell'All-Out, solo quello che conta per scegliere la mossa.
+func _class_line() -> String:
+	if _playing():
+		return _class_text
+	var parts: PackedStringArray = PackedStringArray()
+	if _class_text.contains("·"):
+		parts.append(_class_text)
+	if _all_out_next > 1.0:
+		parts.append("prossima tecnica x%d" % int(_all_out_next))
+	return "  ·  ".join(parts)
 
 
 # Cosa va mostrato in basso adesso. In Focus e nella raffica niente (deciso
 # da Davide il 2026-12-04: le stesse informazioni sono nella lista del Focus).
 func _wanted_bottom() -> BottomView:
-	if _active or _camera_busy:
+	if not _playing():
 		return BottomView.NONE
 	return BottomView.DETAILS if _details_held else BottomView.STRIP
 
@@ -959,8 +1001,8 @@ func _refresh() -> void:
 		_xp_bar.value = _xp
 		_xp_label.text = "Livello %d · %d/%d" % [_xp_level, floori(_xp), ceili(_xp_needed)]
 	_xp_label.visible = _xp >= 0.0
-	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
-	_class_label.text = _class_text
+	_class_label.text = _class_line()
+	_class_label.visible = _all_out_charge >= 0.0 and _class_label.text != ""
 	_refresh_levels()
 	for monster: int in _evolution_labels:
 		var evolution: Label = _evolution_labels[monster]
@@ -1384,7 +1426,7 @@ func _build_all_out() -> void:
 	_all_out_bar.offset_bottom = 114.0
 	ElectricUi.dress_bar(_all_out_bar, ALL_OUT_COLOR)
 	_all_out_bar.visible = false
-	add_child(_all_out_bar)
+	_play.add_child(_all_out_bar)
 	_all_out_value = _make_label("ALL-OUT  0", 24, Color.WHITE)
 	ElectricUi.dress_label(_all_out_value, 24, ElectricUi.style().white, true)
 	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1397,14 +1439,14 @@ func _build_all_out() -> void:
 	# Gialla (2026-12-21): verde si confondeva con la vita. Misure in _layout_xp.
 	ElectricUi.dress_bar(_xp_bar, XP_COLOR, 1.0)
 	_xp_bar.visible = false
-	add_child(_xp_bar)
+	_play.add_child(_xp_bar)
 	_xp_label = _make_label("Livello 1", 18, Color.WHITE)
 	ElectricUi.dress_label(_xp_label, 18, ElectricUi.style().white)
 	_xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_xp_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_xp_label.visible = false
-	add_child(_xp_label)
+	_play.add_child(_xp_label)
 	_wave_label = _corner_label(78.0, 26)
 	_wave_icon = _corner_icon(84.0)
 	_next_label = _corner_label(116.0, 30)
@@ -1427,7 +1469,7 @@ func _build_all_out() -> void:
 	_all_out_prompt.offset_top = 122.0
 	_all_out_prompt.offset_bottom = 170.0
 	_all_out_prompt.visible = false
-	add_child(_all_out_prompt)
+	_play.add_child(_all_out_prompt)
 	_reaction_label = _make_label("", 52, Color.WHITE)
 	ElectricUi.dress_label(_reaction_label, 52, ElectricUi.style().white, true)
 	_reaction_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -1436,7 +1478,7 @@ func _build_all_out() -> void:
 	_reaction_label.offset_top = 176.0
 	_reaction_label.offset_bottom = 232.0
 	_reaction_label.visible = false
-	add_child(_reaction_label)
+	_play.add_child(_reaction_label)
 	_notice_label = _make_label("", 40, NOTICE_COLOR)
 	ElectricUi.dress_label(_notice_label, 40, NOTICE_COLOR, true)
 	_notice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -1446,7 +1488,7 @@ func _build_all_out() -> void:
 	_notice_label.offset_top = 306.0
 	_notice_label.offset_bottom = 350.0
 	_notice_label.visible = false
-	add_child(_notice_label)
+	_play.add_child(_notice_label)
 	_elite_banner = EliteBanner.new()
 	_elite_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_elite_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -1455,7 +1497,7 @@ func _build_all_out() -> void:
 	_elite_banner.offset_top = 240.0
 	_elite_banner.offset_bottom = 360.0
 	_elite_banner.visible = false
-	add_child(_elite_banner)
+	_play.add_child(_elite_banner)
 	_warning_label = _make_label("", 46, WARNING_COLOR)
 	ElectricUi.dress_label(_warning_label, 46, WARNING_COLOR, true)
 	_warning_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -1465,7 +1507,7 @@ func _build_all_out() -> void:
 	_warning_label.offset_top = 250.0
 	_warning_label.offset_bottom = 298.0
 	_warning_label.visible = false
-	add_child(_warning_label)
+	_play.add_child(_warning_label)
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1490,7 +1532,7 @@ func _corner_label(top: float, size: int) -> Label:
 	label.offset_top = top
 	label.offset_bottom = top + 40.0
 	label.visible = false
-	add_child(label)
+	_play.add_child(label)
 	return label
 
 
@@ -1504,5 +1546,5 @@ func _corner_icon(top: float) -> ColorRect:
 	icon.offset_top = top
 	icon.offset_bottom = top + 28.0
 	icon.visible = false
-	add_child(icon)
+	_play.add_child(icon)
 	return icon

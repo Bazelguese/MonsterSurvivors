@@ -4698,3 +4698,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - PR 140 unita da Davide ("Unisci la PR 140"). Gli avevo chiesto com'era andata coi boss, se il duello con più vita era giusto e se gli scatti erano spariti: ha risposto "Vanno bene".
 - Chiuso: boss a sorteggio (S1-S3). Sugli scatti la risposta non dice niente di preciso: se ricompaiono si cerca con `test_zones_autoplay -- --frames`.
 - Aperto: cosa fare dopo, lo sceglie lui.
+
+## 2026-12-26 — Schermo pulito nel Focus e nella raffica
+
+- Davide: "durante focus e raffica molto hud rimane visibile, non va bene". Fotografato nella brughiera: nel Focus restavano radar, orologio, All-Out, classe ed esperienza; nella raffica, in più, tornavano tutti i cartelli della brughiera (roccaforte, evento, attività, ostacoli, "Sali su un mostro"), perché si nascondevano solo a Focus aperto.
+- **Adesso**: nella raffica resta solo la scena; nel Focus solo quello che serve per scegliere e mirare. Tutto svanisce e torna in un quinto di secondo, con la telecamera. Lo fa `HudCurtain`; l'HUD, il gigante e la riserva nascondono da soli la loro parte.
+- **Scelte di Claude**: nel Focus lo spicchio del domatore resta (dice quanto Focus c'è da spendere), e resta la riga con la serie dello Specialista o "prossima tecnica x2" solo quando c'è; nella raffica restano i "+2" sulla zampa del gigante, che sono parte del colpo; un annuncio arrivato mentre è tutto nascosto aspetta e si legge dopo. Barrette sopra élite e mostri feriti restano: stanno nel mondo.
+- **Prove**: nuova `test_focus_clean` (16 controlli); rilanciate HUD, riserva, radar, raffica, presentazione, élite, patto, carte, telecamera, avvio e 31 gruppi della brughiera, tutte a posto.
+- **Aperto**: il giudizio di Davide; `docs/DESIGN.md` non è stato toccato.
