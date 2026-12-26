@@ -1,4 +1,4 @@
-"""PROVA: il forno dei mostri con lo scheletro, la parte comune.
+"""Il forno dei mostri con lo scheletro, la parte comune.
 
 Una ricetta (tools/rig_<mostro>.py) dice da che disegno si parte, dove si taglia,
 dove stanno le ossa, quanto ogni punto le segue e come ci si muove. Qui ci sono gli
@@ -42,9 +42,12 @@ def poly_mask(points):
 
 
 def wipe(src, *spots):
-    """Toglie dal disegno i puntini di sfondo rimasti nel ritaglio."""
+    """Toglie dal disegno i puntini di sfondo rimasti nel ritaglio: dentro ogni zona solo i pixel
+    chiari e senza colore, cosi' il contorno resta e non viene un buco squadrato."""
+    rgb = src[..., :3]
+    pale = (rgb.min(axis=2) > 0.3) & (rgb.max(axis=2) - rgb.min(axis=2) < 0.16)
     for spot in spots:
-        src[..., 3] *= poly_mask(spot) <= 0.5
+        src[..., 3] *= (poly_mask(spot) <= 0.5) | ~pale
 
 
 def ellipse(cx, cy, rx, ry, count=40, start=0.0, end=2 * np.pi):
@@ -106,6 +109,19 @@ class Part:
         for hole in minus:
             mask = mask * (1.0 - poly_mask(hole))
         return self.take_mask(source, mask > 0.5)
+
+    def take_like(self, source, points, tone):
+        """Come take, ma solo il contorno e i colori che tone riconosce come suoi."""
+        self.like = tone
+        rgb = source[..., :3]
+        return self.take_mask(source, (poly_mask(points) > 0.5) & (tone(rgb) | (rgb.max(-1) < INK_MAX)))
+
+    def take_rest(self, source, points, others):
+        """Tutto quello che c'e' dentro una forma e che gli altri pezzi non hanno preso."""
+        mask = poly_mask(points) > 0.5
+        for other in others:
+            mask &= other.real[..., 3] <= 0.5
+        return self.take_mask(source, mask)
 
     def take_mask(self, source, mask):
         real = source.copy()
@@ -525,9 +541,11 @@ def nums(values, digits=4):
 
 def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
     index = {b[0]: i for i, b in enumerate(recipe.BONES)}
+    # Le tracce delle ossa che questo mostro non ha non servono.
+    known = lambda track: track.split(".")[0] in index or track.split(".")[0] + "3" in index
     names = ", ".join(f'"{b[0]}"' for b in recipe.BONES)
     lines = ['[gd_resource type="Resource" script_class="RigData" format=3]', "",
-             '[ext_resource type="Script" path="res://scripts/rig_spike/rig_data.gd" id="1"]',
+             '[ext_resource type="Script" path="res://scripts/resources/rig_data.gd" id="1"]',
              f'[ext_resource type="Texture2D" path="res://art/rig/{recipe.NAME}.png" id="2"]', "", "[resource]",
              'script = ExtResource("1")', 'atlas = ExtResource("2")', f"picture_size = {float(SIZE)}",
              f"bone_names = PackedStringArray({names})",
@@ -540,7 +558,7 @@ def write(recipe, verts, uvs, bone_ids, bone_ws, tris):
              f"triangles = PackedInt32Array({nums(tris)})"]
     text = []
     for name, clip in recipe.clips().items():
-        tracks = ", ".join(f'"{t}": PackedFloat32Array({nums([float(v) for v in values], 3)})' for t, values in clip["tracks"].items())
+        tracks = ", ".join(f'"{t}": PackedFloat32Array({nums([float(v) for v in values], 3)})' for t, values in clip["tracks"].items() if known(t))
         extra = f'"beats": PackedFloat32Array({nums([float(v) for v in clip["beats"]], 3)}), ' if "beats" in clip else ""
         text.append(f'"{name}": {{"seconds": {clip["seconds"]}, "loop": {str(clip["loop"]).lower()}, "stride": {float(clip.get("stride", 0.0)):.2f}, {extra}"tracks": {{{tracks}}}}}')
     lines.append("roles = {" + ", ".join(f'"{role}": "{name}"' for role, name in recipe.ROLES.items()) + "}")

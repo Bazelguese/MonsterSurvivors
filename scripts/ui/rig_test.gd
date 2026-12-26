@@ -1,29 +1,31 @@
 extends Node3D
-## PROVA (da buttare se non piace): un mostro di oggi e lo stesso con lo scheletro, uno accanto
+## Vetrina e prova dei mostri con lo scheletro: un mostro di oggi e lo stesso con lo scheletro, uno accanto
 ## all'altro nella radura del duello. A sinistra il disegno intero, mosso coi conti veri del gioco
 ## (DuelFigure nel duello; quando si sposta, il saltello o il galleggiamento della partita). A
 ## destra le ossa.
-## Tasti: Tab il mostro dopo; 1 fermo, 2 si sposta, 3 attacca, 4 colpito, 5 corre (solo il
-## furetto); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
-## Opzioni dopo "--": --who=N il mostro (0 furetto, 1 talpa, 2 medusa, 3 lumaca); --tour il giro da
+## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
+## Opzioni dopo "--": --who=N il mostro (0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
 
-enum Move { STAND, GO, HIT, HURT, RUN }
+enum Move { STAND, GO, HIT, HURT, RUN, LEAP, CAST, PLACE, CALL, HELP, DODGE, HOP, FALL }
 
 const STAGE: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const ANIM: SpriteAnimConfig = preload("res://data/config/sprite_anim.tres")
 ## I mostri della prova. pace = quanto corre il passo visto da vicino; tall = quanto e' alto nella partita.
 const CAST: Array[Dictionary] = [
 	{"name": "Scintillo", "rig": preload("res://data/rig/furetto_1.tres"), "picture": preload("res://art/sprites/furetto_mascherato_1.png"), "pace": 1.35, "tall": 1.1},
+	{"name": "Mascardo", "rig": preload("res://data/rig/furetto_2.tres"), "picture": preload("res://art/sprites/furetto_mascherato_2.png"), "pace": 1.35, "tall": 1.6},
+	{"name": "Fioretto", "rig": preload("res://data/rig/furetto_3.tres"), "picture": preload("res://art/sprites/furetto_mascherato_3.png"), "pace": 1.2, "tall": 2.2},
 	{"name": "Scavino", "rig": preload("res://data/rig/talpa_geode_2.tres"), "picture": preload("res://art/sprites/talpa_geode_2.png"), "pace": 1.1, "tall": 1.6},
 	{"name": "Ciclomeda", "rig": preload("res://data/rig/medusa_ciclope_3.tres"), "picture": preload("res://art/sprites/medusa_ciclope_3.png"), "pace": 1.0, "tall": 2.2},
 	{"name": "Germolo", "rig": preload("res://data/rig/lumaca_felce_1.tres"), "picture": preload("res://art/sprites/lumaca_felce_1.png"), "pace": 1.1, "tall": 1.1},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
-const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run"]
-const NAMES: Array[String] = ["fermo", "si sposta", "attacca", "colpito", "corre"]
+const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall"]
+const NAMES: Array[String] = ["fermo", "si sposta", "attacca", "colpito", "corre", "salta addosso", "lancia dalla bocca", "posa a terra", "chiama dal cielo", "aiuta un compagno", "schiva", "balza", "cade e si rialza"]
+const KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_Z, KEY_X, KEY_C]
 const SIDE: float = 2.2
 const APART: float = 3.0
 ## Mezza strada fra un estremo e l'altro quando camminano.
@@ -32,14 +34,15 @@ const TARGET_AWAY: float = 2.3
 const SLOW: float = 0.2
 ## Di quanti pixel del disegno un pezzo puo' andare sotto terra (il disegno stesso ci arriva a 0-2).
 const UNDER_ROOM: float = 7.0
-const HIT_EVERY: float = 2.2
-const HURT_EVERY: float = 1.3
+## Ogni quanti secondi si rifa' un gesto (gli altri 1,8).
+const AGAIN: Dictionary = {Move.HIT: 2.2, Move.LEAP: 2.2, Move.HURT: 1.3, Move.DODGE: 1.2, Move.HOP: 1.2, Move.FALL: 1.9}
 ## Nella partita i mostri tengono il passo del domatore, in unita' al secondo.
 const GAME_SPEED: float = 6.0
 ## Il giro da solo: movimento, secondi, tempo lento, ossa, da lontano.
 const TOUR: Array[Array] = [[Move.STAND, 4.2, false, false], [Move.GO, 6.0, false, false],
 	[Move.HIT, 4.6, false, false], [Move.HIT, 7.0, true, false], [Move.HURT, 2.7, false, false],
-	[Move.GO, 4.0, false, true], [Move.HIT, 7.0, true, true]]
+	[Move.GO, 4.0, false, true], [Move.HIT, 7.0, true, true], [Move.LEAP, 4.6, false, false], [Move.CAST, 3.8, false, false], [Move.PLACE, 3.8, false, false],
+	[Move.CALL, 3.8, false, false], [Move.HELP, 3.8, false, false], [Move.DODGE, 2.6, false, false], [Move.HOP, 2.6, false, false], [Move.FALL, 4.2, false, false]]
 
 var _who: int = 0
 var _rig: RigData
@@ -54,6 +57,7 @@ var _middle: Vector3
 var _along: float = 0.0
 var _way: float = 1.0
 var _again: float = 0.0
+var _fell: bool = false
 var _hop: float = 0.0
 var _slow: bool = false
 var _far_view: bool = false
@@ -119,7 +123,8 @@ func _cast(who: int) -> void:
 	_old.setup(_picture, SIDE, _middle, true, STAGE)
 	_new = RigFigure.new()
 	add_child(_new)
-	_new.dress(_rig, _picture, SIDE, _middle, true, STAGE)
+	_new.setup(_picture, SIDE, _middle, true, STAGE)
+	_new.wear(_rig, _picture, true)
 	if _rig.floats:
 		for figure: DuelFigure in [_old, _new]:
 			figure.fly_to(ANIM.float_height * SIDE, 0.0)
@@ -164,7 +169,9 @@ func _step(delta: float) -> void:
 	match _move:
 		Move.GO, Move.RUN:
 			_travel(sim)
-		Move.HIT, Move.HURT:
+		Move.STAND:
+			pass
+		_:
 			_again -= sim
 			if _again <= 0.0:
 				_strike()
@@ -176,6 +183,10 @@ func _step(delta: float) -> void:
 # --- Movimenti ---
 
 func _start(move: Move) -> void:
+	if _fell:
+		_old.rise()
+		_new.rise()
+		_fell = false
 	_move = move
 	_again = 0.25
 	_hop = 0.0
@@ -185,7 +196,7 @@ func _start(move: Move) -> void:
 	_old.squash = Vector2.ONE
 	_way = 1.0
 	for target: DuelFigure in _targets:
-		target.visible = move == Move.HIT
+		target.visible = _has_target()
 	_new.body.pace = 1.0
 	_new.lift = 0.0
 	_put()
@@ -202,6 +213,10 @@ func _start(move: Move) -> void:
 			_new.body.play(_new.move_name("stand"), 0.15)
 
 
+func _has_target() -> bool:
+	return _move == Move.HIT or _move == Move.LEAP
+
+
 func _speed() -> float:
 	return _new.body.ground_speed(_new.move_name(ROLES[_move]), SIDE) * _new.body.pace
 
@@ -213,9 +228,9 @@ func _across() -> Vector3:
 # I due posti: quello di oggi a sinistra, quello con le ossa a destra.
 func _put() -> void:
 	var middle: Vector3 = _middle + _across() * _along
-	var gap: float = APART if _move == Move.HIT else APART * 0.75
-	_old.feet = middle - _across() * gap - _across() * (1.1 if _move == Move.HIT else 0.0)
-	_new.feet = middle + _across() * gap - _across() * (1.1 if _move == Move.HIT else 0.0)
+	var gap: float = APART if _has_target() else APART * 0.75
+	_old.feet = middle - _across() * gap - _across() * (1.1 if _has_target() else 0.0)
+	_new.feet = middle + _across() * gap - _across() * (1.1 if _has_target() else 0.0)
 	for figure: DuelFigure in [_old, _new]:
 		figure.home = figure.feet
 	for i: int in 2:
@@ -245,29 +260,45 @@ func _travel(delta: float) -> void:
 	_old.lean = -rad_to_deg(atan(ANIM.run_lean)) * _way
 
 
+# Lo stesso gesto a tutti e due, chiesto come lo chiede il duello.
 func _strike() -> void:
-	if _move == Move.HIT:
-		_again = HIT_EVERY
-		var reach: Vector3 = _across() * (TARGET_AWAY - SIDE * 0.62)
-		_old.strike(_old.home + reach, 0.34, 0.12, STAGE.back_seconds)
-		var wait: float = _new.attack(_new.home + reach)
+	_again = AGAIN.get(_move, 1.8)
+	var reach: Vector3 = _across() * (TARGET_AWAY - SIDE * 0.62)
+	var wait: float = -1.0
+	for figure: DuelFigure in [_old, _new]:
+		match _move:
+			Move.HIT:
+				figure.strike(figure.home + reach, 0.25, 0.16, STAGE.back_seconds)
+				wait = 0.41
+			Move.LEAP:
+				figure.leap(figure.home + reach, 0.22, 0.36, STAGE.leap_height * 0.4, STAGE.back_seconds)
+				wait = 0.58
+			Move.CAST:
+				figure.cast(_across() * 0.3, 0.25, STAGE.back_seconds)
+			Move.PLACE:
+				figure.place(_across() * 0.3, 0.25, STAGE.back_seconds)
+			Move.CALL:
+				figure.look_up(0.25, 0.35)
+			Move.HELP:
+				figure.gather(0.2, 0.34)
+			Move.DODGE:
+				figure.lunge(-_across() * 0.6, STAGE.dodge_seconds.x, STAGE.dodge_seconds.y)
+			Move.HOP:
+				figure.hop_home(SIDE * 0.28, 0.45)
+			Move.HURT:
+				figure.recoil(-_across() * STAGE.recoil_distance)
+				figure.flash(0.0)
+			Move.FALL:
+				if _fell:
+					figure.rise()
+				else:
+					figure.fall()
+	if _move == Move.FALL:
+		_fell = not _fell
+	if wait > 0.0:
 		for target: DuelFigure in _targets:
 			target.recoil(_across() * 0.4, wait)
 			target.flash(wait)
-		get_tree().create_timer((_new.body.clip_seconds(_new.move_name("hit")) - 0.05) / _new.speed, false).timeout.connect(_rest)
-	else:
-		_again = HURT_EVERY
-		_old.recoil(-_across() * STAGE.recoil_distance)
-		_old.flash(0.0)
-		_new.hurt(-_across() * STAGE.recoil_distance * 0.5)
-		_new.flash(0.0)
-		get_tree().create_timer(0.62 / _new.speed, false).timeout.connect(_rest)
-
-
-# Finito un gesto si torna fermi.
-func _rest() -> void:
-	if (_move == Move.HIT or _move == Move.HURT) and _new.body.clip != _new.move_name("stand"):
-		_new.body.play(_new.move_name("stand"), 0.2)
 
 
 # --- Vista e scritte ---
@@ -278,7 +309,7 @@ func _look() -> void:
 	var view: Basis = CameraConfig.sprite_basis(tilt, turn)
 	_camera.fov = 40.0
 	# Nella partita il furetto è alto 1,1 e la camera sta a 18,5: qui è alto il doppio.
-	var away: float = 37.0 if _far_view else (9.8 if _move == Move.HIT else 8.4)
+	var away: float = 37.0 if _far_view else (9.8 if _has_target() else 8.4)
 	var at: Vector3 = _middle + _across() * _along + Vector3.UP * (0.5 if _far_view else 1.15)
 	_camera.global_transform = Transform3D(view, at + view.z * away)
 	_scenery.face(turn)
@@ -289,7 +320,7 @@ func _look() -> void:
 func _tell() -> void:
 	_title.text = "%s: %s" % [CAST[_who]["name"], NAMES[_move]] + ("  (al rallentatore)" if _slow else "")
 	if _tour_step < 0:
-		_title.text += "\nTab altro mostro   1-4 movimenti (5 corre, solo Scintillo)   O ossa   T lento   F distanza   G giro"
+		_title.text += "\nTab altro mostro   1-9, 0, Z, X, C movimenti   O ossa   T lento   F distanza   G giro"
 	for i: int in 2:
 		var figure: DuelFigure = [_old, _new][i]
 		var label: Label = _title.get_parent().get_child(i + 1) as Label
@@ -325,12 +356,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
+	var move: int = KEYS.find(key.physical_keycode)
+	if move >= 0 and _rig.roles.has(ROLES[move]):
+		_tour_step = -1
+		_start(move as Move)
 	match key.physical_keycode:
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
-			_tour_step = -1
-			var move: Move = (key.physical_keycode - KEY_1) as Move
-			if _rig.roles.has(ROLES[move]):
-				_start(move)
 		KEY_TAB:
 			_tour_step = -1
 			_cast(_who + 1)
@@ -387,31 +417,51 @@ func _check_all() -> void:
 	var feet: PackedInt32Array = body.feet_bones()
 	for role: String in _rig.roles:
 		var clip: StringName = _new.move_name(role)
+		# Prima sta fermo un attimo: se no la coda porta con sé il movimento di prima.
+		body.play(_new.move_name("stand"), 0.0)
+		for frame: int in 40:
+			body.move_on(1.0 / 60.0)
 		body.play(clip, 0.0)
 		var broken: bool = false
 		var longest: float = 0.0
+		var stretched: String = ""
 		var lowest: float = INF
+		var low_at: float = 0.0
+		# In volo il corpo lo tiene su la figura: lì le zampe possono pendere sotto i piedi.
+		var beats: PackedFloat32Array = (_rig.clips[String(clip)] as Dictionary).get("beats", PackedFloat32Array())
+		var air: Vector2 = Vector2(beats[0] + 0.02, beats[1] - 0.03) if role == "leap" else Vector2(0.03, beats[0] - 0.05) if role == "hop" else Vector2.ZERO
 		for frame: int in ceili(body.clip_seconds(clip) * 60.0):
 			body.move_on(1.0 / 60.0)
 			for i: int in _rig.bone_names.size():
 				if not body.get_bone_pose_position(i).is_finite() or not body.get_bone_pose_rotation(i).is_finite():
 					broken = true
 			for leg: int in _rig.legs.size() / 4:
-				longest = maxf(longest, body.get_bone_pose_scale(_rig.legs[leg * 4]).y)
-			if frame % 3 == 0:
-				lowest = minf(lowest, body.lowest_point())
+				var long: Vector3 = body.get_bone_pose_scale(_rig.legs[leg * 4])
+				if maxf(long.x, long.y) > longest:
+					longest = maxf(long.x, long.y)
+					stretched = "%s a %.2f" % [_rig.bone_names[_rig.legs[leg * 4]], body.clip_time]
+			if frame % 3 == 0 and not (body.clip_time > air.x and body.clip_time < air.y):
+				var low: float = body.lowest_point()
+				if low < lowest:
+					lowest = low
+					low_at = body.clip_time
 		_check("%s: nessun osso rotto" % clip, not broken)
 		if not _rig.legs.is_empty():
-			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f" % longest)
+			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
 		var floor_at: float = -ANIM.float_height * _rig.picture_size if _rig.floats else -UNDER_ROOM
-		_check("%s: niente finisce sotto terra" % clip, lowest > floor_at, "il punto più basso a %.0f pixel (limite %.0f)" % [lowest, floor_at])
+		_check("%s: niente finisce sotto terra" % clip, lowest > floor_at, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, floor_at])
 	body.play(_new.move_name("stand"), 0.0)
 	var began: int = Time.get_ticks_usec()
 	var worst: float = 0.0
+	var stood: Dictionary = {}
+	var start: Dictionary = {}
+	for i: int in feet:
+		start[i] = body.moved(i)
+		stood[i] = body.moved(i).y
 	for frame: int in 200:
 		body.move_on(1.0 / 60.0)
 		for i: int in feet:
-			worst = maxf(worst, body.moved(i).length())
+			worst = maxf(worst, body.moved(i).distance_to(start[i]))
 	print("Conti a fotogramma: %d microsecondi" % ((Time.get_ticks_usec() - began) / 200))
 	if not feet.is_empty():
 		_check("da fermo i piedi non si muovono mentre respira", worst < 0.01, "%.3f pixel" % worst)
@@ -421,12 +471,13 @@ func _check_all() -> void:
 		for i: int in feet:
 			body.play(_new.move_name("go"), 0.0)
 			var slip: float = 0.0
+			var ground: float = stood[i]
 			var grounded: int = 0
 			var before: Vector2 = Vector2.INF
 			for frame: int in 120:
 				body.move_on(1.0 / 60.0)
 				var now: Vector2 = body.moved(i)
-				if before.is_finite() and before.y < 0.001 and now.y < 0.001 and now.x > before.x:
+				if before.is_finite() and before.y < ground + 0.001 and now.y < ground + 0.001 and now.x > before.x:
 					slip = maxf(slip, absf(now.x - before.x - step))
 					grounded += 1
 				before = now

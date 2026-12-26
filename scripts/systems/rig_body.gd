@@ -1,6 +1,6 @@
 class_name RigBody
 extends Skeleton3D
-## PROVA: il corpo con le ossa. Legge un RigData, costruisce la maglia e a ogni passo mette le
+## Il corpo di un mostro con le ossa. Legge un RigData, costruisce la maglia e a ogni passo mette le
 ## ossa in posa: prima il movimento in corso (sfumato con quello di prima), poi le zampe, che si
 ## piegano da sole perché il piede stia dove deve, poi le parti morbide (coda, orecchie, fiamma),
 ## che vanno dietro al resto con una molla. Alta 1: la grandezza gliela dà chi la usa.
@@ -31,6 +31,12 @@ var pace: float = 1.0
 ## Quanto contano le parti morbide (0 = ferme).
 var softness: float = 1.0
 
+## I passaggi del movimento in corso: quando arrivano davvero, e dove stanno nel movimento.
+var _due: PackedFloat32Array
+var _marks: PackedFloat32Array
+var _since: float = 0.0
+## Il movimento è finito, e resta sull'ultima posa.
+var _still: bool = false
 var _tracks: Dictionary = {}
 var _pose: PackedFloat32Array
 var _from_pose: PackedFloat32Array
@@ -94,18 +100,45 @@ func build(rig: RigData, material: Material, shadow: Material) -> void:
 		shadow_view.extra_cull_margin = 8.0
 
 
-## Comincia un movimento, passandoci piano in fade secondi. from = a che punto parte.
+## Comincia un movimento, passandoci piano in fade secondi. from = a che punto parte (INF = la fine).
 func play(named: StringName, fade: float = 0.1, from: float = 0.0) -> void:
+	_due = PackedFloat32Array()
 	_from_pose = _pose.duplicate()
 	_fade_seconds = fade
 	_fade_left = fade
 	clip = named
-	clip_time = from
+	_still = false
+	clip_time = minf(from, clip_seconds(named))
 	if _fresh:
 		_read_pose()
 		_stand()
 		_place_legs()
 		_show()
+
+
+## Comincia un movimento coi suoi passaggi (beats) nei secondi chiesti, uno per tratto; il resto
+## va al passo con cui è scritto. Un primo tratto da 0 secondi = parte già dal primo passaggio.
+func play_to(named: StringName, seconds: PackedFloat32Array, fade: float) -> void:
+	play(named, fade)
+	var beats: PackedFloat32Array = (data.clips[String(named)] as Dictionary).get("beats", PackedFloat32Array())
+	_due = [0.0]
+	_marks = [0.0]
+	_since = 0.0
+	for k: int in mini(seconds.size(), beats.size()):
+		if k == 0 and seconds[0] <= 0.0:
+			_marks[0] = beats[0]
+			continue
+		_due.append(_due[-1] + maxf(seconds[k], 0.001))
+		_marks.append(beats[k])
+	clip_time = _marks[0]
+
+
+# A che punto del movimento si è, coi passaggi chiesti.
+func _on_time() -> float:
+	for k: int in range(1, _due.size()):
+		if _since < _due[k]:
+			return remap(_since, _due[k - 1], _due[k], _marks[k - 1], _marks[k])
+	return _marks[-1] + _since - _due[-1]
 
 
 func clip_seconds(named: StringName) -> float:
@@ -129,12 +162,17 @@ func move_on(delta: float) -> void:
 	var how: Dictionary = data.clips[String(clip)]
 	var seconds: float = how["seconds"]
 	var ended: bool = false
-	clip_time += delta * pace
+	if _due.is_empty():
+		clip_time += delta * pace
+	else:
+		_since += delta * pace
+		clip_time = _on_time()
 	if how["loop"]:
 		clip_time = fposmod(clip_time, seconds)
 	elif clip_time >= seconds:
 		clip_time = seconds
-		ended = true
+		ended = not _still
+		_still = true
 	_fade_left = maxf(_fade_left - delta, 0.0)
 	_read_pose()
 	_stand_softly(delta)
@@ -347,9 +385,12 @@ func _place_legs() -> void:
 # Un osso da un punto a un altro: si gira e, se serve, si allunga.
 func _lay(bone: int, from: Vector2, to: Vector2, rest: Vector2) -> void:
 	var line: Vector2 = to - from
-	var tall: float = sqrt(maxf(line.length_squared() - rest.x * rest.x, 1.0)) / absf(rest.y)
 	_at[bone] = from
-	_size[bone] = Vector2(1.0, tall)
+	# Si allunga nel verso in cui e' disegnato: in piedi, o steso.
+	if absf(rest.y) >= absf(rest.x):
+		_size[bone] = Vector2(1.0, sqrt(maxf(line.length_squared() - rest.x * rest.x, 1.0)) / absf(rest.y))
+	else:
+		_size[bone] = Vector2(sqrt(maxf(line.length_squared() - rest.y * rest.y, 1.0)) / absf(rest.x), 1.0)
 	_angle[bone] = rad_to_deg((rest * _size[bone]).angle_to(line))
 
 

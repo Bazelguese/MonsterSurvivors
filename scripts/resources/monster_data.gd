@@ -397,6 +397,11 @@ func sprite_at(stage: int) -> Texture2D:
 	return stages[clampi(stage, 0, stages.size() - 1)].sprite
 
 
+## Lo scheletro a quello stadio (null = non ce l'ha).
+func rig_at(stage: int) -> RigData:
+	return null if stages.is_empty() else stages[clampi(stage, 0, stages.size() - 1)].rig
+
+
 ## La statistica stat sulla scala da 1 a 5.
 func stat_value(stat: Stat) -> int:
 	match stat:

@@ -478,6 +478,9 @@ const FRAME_SIDE: float = 1.35
 
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.
+## I mostri che hanno lo scheletro (StageData.rig) si muovono con le ossa; spento = tutti col disegno
+## intero, per confrontare (F6 nel duello).
+@export var bones: bool = true
 @export var breath_amount: float = 0.02
 @export var breath_seconds: float = 2.6
 ## La carica prima di scattare: quanto arretra, quanto si piega (gradi) e la forma.
@@ -494,6 +497,8 @@ const FRAME_SIDE: float = 1.35
 ## Il colpo a contatto, il balzo per tornare (secondi e altezza), l'atterraggio.
 @export var contact_seconds: float = 0.09
 @export var back_seconds: float = 0.3
+## Quanto resta sul colpo un mostro con le ossa: chi morde non sbatte e torna.
+@export var rig_contact_seconds: float = 0.18
 @export var back_hop: float = 0.55
 @export var land_squash: Vector2 = Vector2(1.14, 0.84)
 @export var land_seconds: float = 0.14

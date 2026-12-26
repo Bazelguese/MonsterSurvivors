@@ -26,6 +26,8 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var sprite_size: float = 0.0
 ## Da che parte guarda il disegno. Spento = guarda a sinistra (la regola dei prompt).
 @export var sprite_faces_right: bool = false
+## Lo scheletro (data/rig/): nel duello questo stadio si muove con le ossa. Vuoto = il disegno intero.
+@export var rig: RigData
 ## Sta sospeso da terra a questo stadio (vola o fluttua): niente saltelli né
 ## polvere dei passi, sale e scende piano (vedi sprite_anim.tres).
 @export var floats: bool = false

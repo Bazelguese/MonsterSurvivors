@@ -5100,3 +5100,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Risposte di Davide, 2026-12-26, per quando i frutti entreranno nel gioco: un frutto insegna una mossa precisa; lo mangia solo un mostro dello stesso tipo; quanti ne vuole; si trovano su alberi sparsi per la mappa; "Lo stesso frutto può dare mosse diverse, l'assegnazione è solo in game ma mica facciamo un frutto per mossa" (quindi i 24 bastano).
 - Da sapere allora: oggi ogni linea impara già da sola tutte le mosse di catalogo del suo tipo, quindi un frutto le anticiperebbe soltanto (detto a Davide nella domanda).
 - Chiuso qui: "Non ti preoccupare ora, mi servivano solo i modelli". Nel gioco non c'è niente e non va costruito finché non lo chiede.
+
+## 2026-12-26 — Scheletri, passo SK2: il furetto nel duello vero
+
+- Davide: "Vai con SK2". Scintillo, Mascardo e Fioretto nel duello si muovono con le ossa: mordono, saltano addosso, soffiano, posano a terra con una zampa, alzano il muso per chiamare un colpo dal cielo, incitano i compagni, incassano, schivano, crollano e si rialzano scrollandosi. Gli altri sette restano col disegno intero (SK3). Contento, spaventato, stanco e teso muovono ancora tutta la figura (SK4).
+- **F6 nel duello** passa dalle ossa al disegno intero e ritorno, per confrontare.
+- Come: le ricette `tools/rig_mascardo.py` e `tools/rig_fioretto.py`, i movimenti in `tools/rig_moves.py`; nel gioco `RigFigure` (una `DuelFigure` col corpo a ossa), `RigBody`, `RigData`, collegati dal campo `rig` dello stadio del mostro. Regole, tempi, posti e camera del duello non sono cambiati.
+- Trovati e corretti da solo: il sedere di Scintillo a terra mostrava l'attacco della zampa; il muso di Mascardo andava sotto terra; Fioretto aveva buchi rettangolari dove avevo tolto i puntini bianchi del ritaglio; nei dati gli scheletri erano assegnati allo stadio sbagliato (ora la prova lo controlla).
+- Prove: `test_duel_bones.tscn` (118 controlli, con tutti e quattro i boss), `test_rig.tscn -- --who=0..5 --check`, e tutte quelle del duello, con le ossa accese e spente. `test_duel_balance` dà risultati identici riga per riga a prima, a parità di sorteggio.
+- Aperto: il giudizio di Davide; gli fps sul suo PC (F1), da confrontare con F6. Con gli altri mostri ancora interi la squadra è mista: se dà fastidio si spengono le ossa finché non ci sono tutti.

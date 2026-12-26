@@ -1,4 +1,4 @@
-// PROVA: un mostro a ossa nella scena del duello. Come duel_actor (notte, luna, lampi),
+// Un mostro a ossa nella scena del duello. Come duel_actor (notte, luna, lampi),
 // ma i pezzi stanno in un atlante: la luce si legge dal disegno intero (UV2).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha, shadows_disabled;
@@ -15,6 +15,9 @@ uniform vec3 night : source_color = vec3(0.62, 0.60, 0.92);
 uniform vec3 rim_color : source_color = vec3(0.72, 0.45, 1.0);
 uniform vec2 rim_from = vec2(1.0, -0.35);
 
+// Quanto è sparita (0-1): si sgrana a puntini, come duel_actor.
+uniform float gone = 0.0;
+
 const float RIM_WIDTH = 0.022;
 
 varying flat vec3 glow;
@@ -24,6 +27,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (gone > 0.0 && fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy * 0.5), vec2(0.06711056, 0.00583715)))) < gone) {
+		discard;
+	}
 	vec4 texel = texture(sprite, UV);
 	vec2 toward = rim_from * vec2(flip ? -1.0 : 1.0, 1.0) * RIM_WIDTH;
 	float whole = texture(picture, UV2).a;

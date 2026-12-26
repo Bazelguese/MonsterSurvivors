@@ -1,6 +1,6 @@
 class_name RigData
 extends Resource
-## PROVA: un mostro con lo scheletro. I pezzi del disegno, le ossa, quanto ogni punto segue
+## Lo scheletro di un mostro. I pezzi del disegno, le ossa, quanto ogni punto segue
 ## ogni osso, e i movimenti. Lo scrive tools/rig_bake.py: non si ritocca a mano.
 ## Le misure sono in pixel dello sprite di partenza (x a destra, y in giù).
 
@@ -22,10 +22,13 @@ extends Resource
 @export var point_bones: PackedInt32Array
 @export var point_weights: PackedFloat32Array
 @export var triangles: PackedInt32Array
-## Quale movimento per ogni momento: stand, go, hit, hurt e, per chi ce l'ha, run.
+## Quale movimento per ogni momento: stand, go, run (fermo e in cammino), hit, leap, cast, place,
+## call, help (le coreografie del duello), hurt, dodge, hop, fall, rise. Chi non ne ha uno usa gli altri.
 @export var roles: Dictionary
 ## Sta sospeso da terra.
 @export var floats: bool = false
-## nome -> {seconds, loop, stride (pixel a ciclo), beats (solo l'attacco: quando scatta, quando
-## colpisce, quando si stacca, quando e' tornato; altezza del salto di andata e di ritorno), tracks: {"osso.canale": valori a passo costante}}.
+## nome -> {seconds, loop, stride (pixel a ciclo), beats, tracks: {"osso.canale": valori a passo costante}}.
+## beats = i passaggi del movimento, in secondi, che chi lo usa stira sui tempi del duello. hit, leap,
+## cast e place: carico, colpisce, si stacca, e' tornato; call: e' su, comincia a scendere; help:
+## raccolto, si raddrizza; dodge: e' via, e' tornato; hop e fall: tocca terra.
 @export var clips: Dictionary

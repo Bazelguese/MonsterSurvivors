@@ -1,12 +1,13 @@
-"""PROVA: ricetta del furetto (stadio 1). Coda, quattro zampe, busto col collo, mandibola,
+"""Ricetta di Scintillo (furetto, stadio 1). Coda, quattro zampe, busto col collo, mandibola,
 bocca, testa, palpebre. Dove un pezzo ne copriva un altro il disegno non c'era: qui viene
 completato (pancia dietro le zampe, collo sotto la testa, quarta zampa, interno della bocca).
 Si sforna con python3 tools/rig_bake.py furetto."""
 
 import numpy as np
 
+import rig_moves
 from rig_core import RES, Part, curve, poly_mask, step
-from rig_moves import clips  # noqa: F401 (i movimenti del furetto)
+from rig_moves import clips  # noqa: F401 (qui sono come sono scritti)
 
 NAME = "furetto_1"
 PICTURE = "furetto_mascherato_1"
@@ -54,7 +55,7 @@ BONES = [
     ("hf3", "hf2", (124, 217), (110, 224)),
 ]
 # Le zampe: coscia, gamba, piede, e da che parte piega il ginocchio (+1 = in avanti).
-ROLES = {"stand": "fermo", "go": "cammina", "hit": "morde", "hurt": "colpito", "run": "corre"}
+ROLES = rig_moves.ROLES
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 # Le ossa morbide: vanno dietro al movimento da sole (quanto, molla, freno).
 LOOSE = [("tail1", 0.25, 90.0, 9.0), ("tail2", 0.5, 70.0, 7.0), ("tail3", 0.75, 55.0, 6.0), ("tail4", 1.0, 45.0, 5.0),

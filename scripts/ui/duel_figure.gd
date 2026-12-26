@@ -196,8 +196,7 @@ func pose() -> void:
 	var able: float = (1.0 - fallen) * (1.0 - depth)
 	var mood: Vector4 = _mood() * able
 	var step: Vector3 = _mood_step() * able
-	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) * Vector2.ONE.lerp(_config.ready_shape, poised * able)
-	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
+	var shape: Vector2 = _mood_shape(able) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
 	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
 	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
@@ -304,6 +303,13 @@ func _mood() -> Vector4:
 	return out
 
 
+# Che forma le danno: curva se è stanca, bassa se ha paura o sta per scattare. able = quanto valgono.
+func _mood_shape(able: float) -> Vector2:
+	var tall: float = _mood().w * able
+	return Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) \
+			* Vector2.ONE.lerp(_config.ready_shape, poised * able) * Vector2(1.0 - tall * 0.5, 1.0 + tall)
+
+
 # Dove la portano gli umori, sul terreno, e il tremito.
 func _mood_step() -> Vector3:
 	var out: Vector3 = _config.line() * (_config.ready_step * poised - _config.wary_step * _fear())
@@ -399,6 +405,11 @@ func cast(toward: Vector3, charge: float, back: float) -> void:
 		lean = lerpf(_config.wind_up_lean, -_config.rush_lean, share)
 		squash = Vector2.ONE.lerp(_config.rush_stretch, sin(PI * share)), 0.0, 1.0, _config.cast_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_go_back(motion, from + toward, back, 0.0)
+
+
+## Posa qualcosa a terra: per un'immagine intera è lo stesso slancio di chi lancia.
+func place(toward: Vector3, charge: float, back: float) -> void:
+	cast(toward, charge, back)
 
 
 ## Alza lo sguardo e si allunga verso il cielo, resta così per hold secondi e torna.
@@ -597,13 +608,18 @@ func _go_back(motion: Tween, from: Vector3, seconds: float, height: float = -1.0
 	motion.tween_method(func(share: float) -> void:
 		lift = 0.0
 		lean = -_config.rush_lean * (1.0 - share)
-		squash = _config.land_squash.lerp(Vector2.ONE, share), 0.0, 1.0, _config.contact_seconds)
+		squash = _config.land_squash.lerp(Vector2.ONE, share), 0.0, 1.0, _contact())
 	motion.tween_method(func(share: float) -> void:
 		feet = from.lerp(home, smoothstep(0.0, 1.0, share))
 		lift = top * 4.0 * share * (1.0 - share)
 		lean = 0.0
 		squash = Vector2.ONE, 0.0, 1.0, seconds)
 	_land(motion)
+
+
+# Quanto resta fermo sul colpo prima di tornare.
+func _contact() -> float:
+	return _config.contact_seconds
 
 
 # Un movimento nuovo al posto di quello in corso.

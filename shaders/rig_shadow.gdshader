@@ -1,4 +1,4 @@
-// PROVA: l'ombra di un mostro a ossa. Come sprite_shadow, ma i pezzi si coprono fra loro:
+// L'ombra di un mostro a ossa. Come sprite_shadow, ma i pezzi si coprono fra loro:
 // ogni punto del terreno si scurisce una volta sola (lo segna lo stencil).
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
@@ -8,6 +8,8 @@ stencil_mode read, write, compare_not_equal, 3;
 
 uniform sampler2D sprite : filter_linear_mipmap;
 uniform float feet_height = 0.0;
+// Quanto è sparita la figura (0-1): l'ombra va via con lei.
+uniform float gone = 0.0;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -19,5 +21,5 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = shadow_color.rgb;
-	ALPHA = shadow_color.a;
+	ALPHA = shadow_color.a * (1.0 - gone);
 }

@@ -1,6 +1,6 @@
 # Gli scheletri: i mostri si muovono davvero
 
-*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, corretto dopo il suo primo giudizio ("molto bello, ma ci sono zone vuote e squadrate"); si aspetta il secondo. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, corretto dopo il suo primo giudizio ("molto bello, ma ci sono zone vuote e squadrate"), e SK2 ("Vai con SK2"); si aspetta il giudizio su SK2. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. A cosa serve
 
@@ -86,6 +86,11 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
   - I pixel grossi, tagliati dagli originali, restano netti anche girati. Le parti nuove si disegnano con gli stessi quadretti.
   - **Scavino e Germolo nella partita saranno un problema:** lì i mostri vanno a 6 unità al secondo, e col passo di adesso ne fanno molto meno di una. Prima di SK5-SK6 va deciso come tengono il passo del domatore (un galoppo, sotto terra, rotolando nel guscio...). Nel duello non serve.
 - **SK2, il furetto nel duello vero.** I suoi tre stadi, tutti i momenti della sezione 4 tranne gli umori. È il primo che entra nel gioco. Si prova col tasto B.
+  **Fatto il 2026-12-26.** Cosa si è scoperto:
+  - Il metodo regge nel duello: i colpi arrivano negli stessi istanti di prima, e tutte le prove del duello passano con le ossa accese e spente.
+  - I movimenti sono scritti una volta sola per i tre stadi (`tools/rig_moves.py`); ogni stadio dice quanto valgono per il suo corpo (`GAINS`) e come sta in piedi (`STANCE`). Mascardo è disegnato in pieno balzo: da fermo le zampe gli vengono messe a terra.
+  - I puntini bianchi rimasti nel ritaglio di certi disegni si tolgono uno per uno, mai a rettangoli: lasciavano buchi squadrati.
+  - Movimenti in più rispetto alla tabella: la schivata e il balzo di festa o di ritorno, che il duello chiedeva già.
 - **SK3, gli altri sette nel duello**, in tre volte: **a)** talpa, tartaruga, tasso; **b)** medusa e colibrì; **c)** lumaca e lemure.
 - **SK4, gli umori e la prova generale del duello**, con 2, 3 e 4 mostri: gioia, paura, stanchezza, interventi.
 - **SK5, il furetto nella partita.** Visto da lontano e in mezzo all'orda. **Qui si decide se vale la pena per gli altri**, guardando la differenza e gli fps.
@@ -101,14 +106,15 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
 - **Una ricetta per disegno** nel forno (`tools/`): dove si taglia, dove stanno le ossa, quanto è pesante. Il forno scrive `art/rig/` e `data/rig/`; i movimenti stanno per gruppo. Per cambiare un movimento si cambia la ricetta.
 - **Le parti nascoste** (interno della bocca, attacchi delle zampe, palpebre) le disegna il forno coi colori del mostro. Ogni taglio va guardato ingrandito. **Mai zone vuote o squadrate** (Davide, 2026-12-26, dopo il primo video di SK1): ogni pezzo continua sotto quelli che lo coprono con parti vere del disegno (copiate, specchiate, in ombra) e finisce col suo contorno; gli occhi stanno dietro il bordo, con la palpebra in mezzo. Il controllo da fermo non basta: prima di consegnare un mostro si fanno i fogli in movimento su sfondo verde (`test_rig.tscn -- --who=N --sheet=<cartella> --plain --big`) e si passano a `python3 tools/rig_holes.py <fogli>`, che elenca buchi, pezzetti staccati e schegge.
-- **Nel duello** la figura con le ossa è una `DuelFigure` come le altre. Il regista continua a chiedere le stesse cose (`strike`, `leap`, `cast`, `recoil`, `fall`...): risponde il corpo invece dell'immagine. Posti, camera e momento del colpo restano quelli.
-- **Il collegamento è un dato** dello stadio del mostro; vuoto = come oggi. Un interruttore spegne tutte le ossa, per confrontare.
+- **Nel duello** la figura con le ossa è una `DuelFigure` come le altre. Il regista continua a chiedere le stesse cose (`strike`, `leap`, `cast`, `place`, `recoil`, `fall`...): risponde il corpo invece dell'immagine. Posti, camera e momento del colpo restano quelli.
+- **Il collegamento è un dato** dello stadio del mostro (`rig` di `StageData`); vuoto = come oggi. Un interruttore spegne tutte le ossa, per confrontare: **F6 nel duello**, `bones` in `duel_stage.tres`, `--no-bones` nelle prove.
 - **Nella partita** è più delicato: sopra ogni mostro ci sono altri strati che seguono il disegno (contorno, ardore, battito, fame, scavo, salvataggio, sagoma nel canyon, ombra). Vanno portati tutti sulle ossa: per questo viene dopo.
 
 ## 8. Rischi
 
 - **I pixel grossi.** Una parte girata ha i pixel storti rispetto al resto. Visto in SK1: ingrandendo si nota, in movimento secondo me no. Giudica Davide.
-- **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato**: serve il PC di Davide, a SK2 e a SK5.
+- **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato, nemmeno dopo SK2**: serve il PC di Davide, a SK2 e a SK5.
+- **La memoria.** I pezzi di un mostro occupano 2-6 MB sulla scheda video, e si caricano con la sua linea anche nella partita, dove per ora non servono. Con 3 disegni non si sente; con 24 sono circa 100 MB: da guardare a SK3 (caricarli solo quando si apre il duello).
 - **Mostri misti.** Fra SK2 e SK3 nel duello alcuni avranno le ossa e altri no. Se dà fastidio, si tengono spente finché non ci sono tutti.
 - **Altre sessioni sullo stesso codice.** Anche il boss in 3D tocca il duello. Qui si toccano solo le figure della squadra.
 

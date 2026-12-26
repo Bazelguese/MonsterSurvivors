@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="Resource" path="res://data/config/duel_hud.tres" id="hud_numbers"]
 [ext_resource type="Script" path="res://scripts/ui/duel_cut.gd" id="cut"]
+[ext_resource type="Script" path="res://scripts/ui/bones_key.gd" id="bones_key"]
 
 [node name="BossDuel" type="Node3D"]
 
@@ -79,6 +80,9 @@ script = ExtResource("fps")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 music_on_start = false
+
+[node name="BonesKey" type="Node" parent="."]
+script = ExtResource("bones_key")
 
 [connection signal="duel_started" from="DuelSystem" to="Ui/DuelCut" method="on_duel_started"]
 [connection signal="duel_started" from="DuelSystem" to="DuelStage" method="on_duel_started"]
@@ -297,3 +301,4 @@ music_on_start = false
 [connection signal="preparations_changed" from="DuelSystem" to="Ui/DuelHud" method="on_preparations_changed"]
 [connection signal="returning_changed" from="DuelSystem" to="Ui/DuelHud" method="on_returning_changed"]
 [connection signal="downed_bonus_changed" from="DuelSystem" to="Ui/DuelHud" method="on_downed_bonus_changed"]
+[connection signal="bones_toggled" from="BonesKey" to="DuelStage" method="on_bones_toggled"]

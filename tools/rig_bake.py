@@ -1,6 +1,6 @@
-"""PROVA: sforna i mostri con lo scheletro.
+"""Sforna i mostri con lo scheletro.
 
-Uso: python3 tools/rig_bake.py [furetto talpa medusa lumaca] [--preview <cartella>]
+Uso: python3 tools/rig_bake.py [furetto mascardo fioretto talpa medusa lumaca] [--preview <cartella>]
 Senza nomi li sforna tutti. --preview salva i pezzi e la figura ricomposta, da guardare.
 Per cambiare un taglio, un osso o un movimento si cambia la ricetta (tools/rig_<nome>.py).
 """
@@ -10,7 +10,7 @@ import sys
 
 import rig_core
 
-RECIPES = ["furetto", "talpa", "medusa", "lumaca"]
+RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca"]
 
 
 def main():
