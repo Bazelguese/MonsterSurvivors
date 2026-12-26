@@ -256,9 +256,11 @@ func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByt
 		if next >= 0:
 			headings[i] = steps[next - cell + side + 1]
 		else:
-			# La risposta di prima vale finché chi sta al posto i ha la stessa prossima casella, lo
-			# stesso genere e quasi lo stesso posto; e comunque si rifà ogni REMEMBERED fotogrammi,
-			# un po' per volta. Così può anche essere un altro nemico, preso il posto di chi è caduto.
+			# La risposta di prima vale finché chi sta al posto i deve andare dalla stessa parte (di
+			# quanto è spostata la prossima casella, non quale: chi passa in quella accanto può
+			# tenersela), è dello stesso genere e quasi nello stesso posto; e comunque si rifà ogni
+			# REMEMBERED fotogrammi, un po' per volta. Così può anche essere un altro nemico, preso il
+			# posto di chi è caduto.
 			var key: int = (next + cell) * 2 + kind
 			if (_looks + i) % REMEMBERED == 0 or _asked_key[i] != key or _asked_from[i].distance_squared_to(p) > near_sq:
 				_asked_key[i] = key

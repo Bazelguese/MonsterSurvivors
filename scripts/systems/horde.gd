@@ -2908,7 +2908,8 @@ func _update_enemies(sim_delta: float) -> void:
 	# Il quadrato del passo oltre il quale guardare solo dove finisce non basta, e di quello
 	# che, finito dentro un ostacolo, ha di sicuro più vicina la riva da cui è partito.
 	var sure_step_sq: float = obstacles.sure_step() ** 2 if obstacles != null else INF
-	var short_step_sq: float = sure_step_sq * 0.25
+	var short_step: float = sqrt(sure_step_sq) * 0.5
+	var thrown_step: float = minf(short_step, config.grid_cell_size)
 	# I segni della mappa, letti qui: per chi sta in una cella vuota (quasi tutti) chiamare
 	# MapShape.blocks costerebbe più di tutto il resto.
 	var marks: PackedByteArray = obstacles.marks() if obstacles != null else PackedByteArray()
@@ -3207,6 +3208,7 @@ func _update_enemies(sim_delta: float) -> void:
 	# i nemici che ha addosso.
 	var landed: PackedInt32Array = PackedInt32Array() if _elite_holds.is_empty() else _landed_elites(sim_delta)
 	var any_landed: bool = not landed.is_empty()
+	var besides: PackedInt32Array = PackedInt32Array([0, 1, cols - 1, cols, cols + 1])
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			continue  # non è nella griglia
@@ -3215,14 +3217,8 @@ func _update_enemies(sim_delta: float) -> void:
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
 		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0) or (any_landed and landed.has(i))
-		for k: int in 5:
-			var j: int = -1
-			match k:
-				0: j = next[i]
-				1: j = head[cell + 1]
-				2: j = head[cell + cols - 1]
-				3: j = head[cell + cols]
-				4: j = head[cell + cols + 1]
+		for beside: int in besides:
+			var j: int = next[i] if beside == 0 else head[cell + beside]
 			while j != -1:
 				var d: Vector2 = p - _pos[j]
 				var min_dist: float = r + _radius[j]
@@ -3379,13 +3375,15 @@ func _update_enemies(sim_delta: float) -> void:
 					var floats: bool = _floats(i)
 					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
 					# per chi è respinto (si guarda quanta strada ha perso), quello svelto per gli altri.
+					# Chi è lanciato più in là si ferma prima, alla lunghezza che si giudica con una
+					# domanda sola; e la folla non sposta nessuno più di un nemico intero per volta: un
+					# mucchio in un angolo si lancerebbe da solo sempre più lontano, e ognuno costa.
+					var from: Vector2 = _step_from[i]
 					var kept: Vector2
-					if step_sq > short_step_sq:
-						kept = obstacles.stepped(_step_from[i], p, floats)
-					elif _knock[i] != Vector2.ZERO:
-						kept = obstacles.nearest_free(p, floats)
+					if _knock[i] != Vector2.ZERO:
+						kept = obstacles.nearest_free(from + (p - from).limit_length(short_step), floats)
 					else:
-						kept = obstacles.pushed_free(_step_from[i], p, floats)
+						kept = obstacles.pushed_free(from, from + (p - from).limit_length(thrown_step), floats)
 					# Un contraccolpo accorciato finisce lì: non resta a spingere.
 					if _knock[i] != Vector2.ZERO and (p - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
 						_knock[i] = Vector2.ZERO

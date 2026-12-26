@@ -949,17 +949,16 @@ static func _pile_checks(test: CanyonGameTest, shape: MapShape) -> void:
 			pile.fill(edge)
 			_send(horde, push.from + (push.from - edge), pile, false)
 			for frame: int in roundi(PILE_SECONDS / step):
-				var before: PackedVector2Array = horde._pos.slice(0, horde._count)
 				horde._process(step)
 				for i: int in horde._count:
-					longest = maxf(longest, before[i].distance_to(horde._pos[i]))
+					longest = maxf(longest, horde._push[i].length() * minf(horde.config.separation_strength * step, 1.0))
 				wrong += _not_free(horde, shape, false)
 			for i: int in horde._count:
 				beyond += int(_is_beyond(shape, edge, horde._pos[i]))
 		test._check("un mucchio accanto a un ostacolo non lancia nessuno dall'altra parte, a %d fotogrammi" % roundi(1.0 / step),
 				banks > 0 and places.size() > banks and longest > shape.sure_step() and beyond == 0 and wrong == 0,
-				"%d rive e %d pareti, il passo più lungo %.1f; %d oltre, %d volte dentro" % [banks, places.size() - banks, longest, beyond, wrong])
-	# Chi fluttua, lanciato oltre l'acqua, ci passa sopra: anche un passo lungo si giudica col suo genere.
+				"%d rive e %d pareti, la spinta più lunga %.1f; %d oltre, %d volte dentro" % [banks, places.size() - banks, longest, beyond, wrong])
+	# Chi fluttua, lanciato verso l'acqua, ci resta sopra: anche una spinta lunga si giudica col suo genere.
 	var step: float = PILES.keys()[0]
 	var thrown: int = 0
 	var held: int = 0
@@ -971,13 +970,13 @@ static func _pile_checks(test: CanyonGameTest, shape: MapShape) -> void:
 		_send(horde, places[k].from + (places[k].from - edge), pile, true)
 		horde._process(step)
 		for i: int in horde._count:
-			var end: Vector2 = edge + horde._push[i] * minf(horde.config.separation_strength * step, 1.0)
+			var push: Vector2 = horde._push[i] * minf(horde.config.separation_strength * step, 1.0)
 			# (nello stesso fotogramma fa anche un passo verso il domatore)
-			if edge.distance_to(end) > shape.sure_step() and _is_beyond(shape, edge, end.move_toward(edge, AGAINST * 2.0)) and shape.reached(edge, end, true) == end:
+			if push.length() > shape.sure_step() and not shape.is_free(edge + push.limit_length(shape.cell), false):
 				thrown += 1
-				held += int(not _is_beyond(shape, edge, horde._pos[i]))
-	test._check("e chi fluttua, lanciato oltre l'acqua, ci passa sopra", thrown > 0 and held == 0,
-			"%d lanciati oltre, %d fermati a riva" % [thrown, held])
+				held += int(shape.is_free(horde._pos[i], false))
+	test._check("e chi fluttua, lanciato verso l'acqua, ci resta sopra", thrown > 0 and held == 0,
+			"%d lanciati lontano, %d tirati a riva" % [thrown, held])
 
 
 # --- Aiuti ------------------------------------------------------------------------

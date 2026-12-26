@@ -9,6 +9,8 @@ extends Node
 ##                   di là, dietro una lingua d'acqua più sottile di una casella delle strade. È
 ##                   il posto dove la strada costa di più; ha la precedenza su --lean
 ##   --quit-at-end   alla fine si chiude
+## Le righe da confrontare sono due, e l'ultima le mette insieme: domatore fermo, e domatore che
+## corre (dopo, quindi anche con la folla più fitta).
 ## Come misura: spegne il giro dell'orda (set_process) e lo fa lei, a ogni fotogramma, con gli
 ## stessi passi di Horde._process: l'orologio è attorno al solo _update_enemies, e a parte
 ## attorno alla fetta di ricerca della strada (_advance_field). Nell'orda non c'è niente per la
@@ -130,6 +132,7 @@ func _run() -> void:
 	await _wait(_seconds)
 	_measuring = false
 	_report(before)
+	var still: float = _mean(_update_ms)
 	_slice_ms.clear()
 	_update_ms.clear()
 	_rest_ms.clear()
@@ -140,6 +143,7 @@ func _run() -> void:
 	_measuring = false
 	print("     col domatore che corre, la fetta di strada: %s" % _summary(_slice_ms))
 	print("     col domatore che corre, _update_enemies: %s" % _summary(_update_ms))
+	print("GIRO DELL'ORDA, %d nemici %s: fermo %.3f ms, che corre %.3f ms" % [_count, _where(), still, _mean(_update_ms)])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
@@ -253,14 +257,22 @@ func _across_count() -> int:
 	return count
 
 
-func _report(across_before: int) -> void:
-	var where: String = "alla partenza"
+func _where() -> String:
 	if _ford > 0:
-		where = "al guado %d" % _ford
-	elif _lean:
-		where = "contro il torrente"
+		return "al guado %d" % _ford
+	return "contro il torrente" if _lean else "alla partenza"
+
+
+func _mean(times: PackedFloat64Array) -> float:
+	var total: float = 0.0
+	for time: float in times:
+		total += time
+	return total / maxi(1, times.size())
+
+
+func _report(across_before: int) -> void:
 	print("Orda nel canyon, domatore %s: %d nemici chiesti, da %d a %d vivi, %d rinati, %d fotogrammi" % [
-			where, _count, _least_alive, _horde._count, _born_again, _update_ms.size()])
+			_where(), _count, _least_alive, _horde._count, _born_again, _update_ms.size()])
 	print("     velocità del gioco alla fine %.2f; sull'altra riva %d all'inizio della misura e %d alla fine" % [
 			_horde._sim_speed, across_before, _across_count()])
 	print("     passi esatti: %.1f per fotogramma" % (float(_exact_total) / _update_ms.size()))
@@ -272,10 +284,7 @@ func _report(across_before: int) -> void:
 func _summary(times: PackedFloat64Array) -> String:
 	var sorted: PackedFloat64Array = times.duplicate()
 	sorted.sort()
-	var total: float = 0.0
-	for time: float in sorted:
-		total += time
-	return "media %.3f ms, mediana %.3f, 95 su 100 sotto %.3f, il peggiore %.3f" % [total / sorted.size(),
+	return "media %.3f ms, mediana %.3f, 95 su 100 sotto %.3f, il peggiore %.3f" % [_mean(times),
 			sorted[sorted.size() / 2], sorted[int((sorted.size() - 1) * 0.95)], sorted[-1]]
 
 
