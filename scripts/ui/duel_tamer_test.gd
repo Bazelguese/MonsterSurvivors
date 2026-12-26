@@ -155,7 +155,7 @@ func _check_ending(won: bool) -> void:
 	await _open(CLASSES[0])
 	_stage.on_duel_ending(won)
 	if won:
-		await _until(func() -> bool: return _moves() == TamerModel.WIN, 4.0)
+		await _until(func() -> bool: return _moves() == TamerModel.WIN, 1.5 + _stage.boss_figure().ending_seconds(DuelStage.DEFAULT_CONFIG.finale_times.y))
 		_check("vinto: fa il suo gesto, non un ordine", _moves() == TamerModel.WIN)
 		await _until(func() -> bool: return _moves() == TamerModel.AFTER, 4.0)
 		await _pause(1.0)

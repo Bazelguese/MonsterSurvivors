@@ -3,7 +3,7 @@ extends Node3D
 ## Il corpo del boss in 3D (tools/boss_model.py lo sforna in art/boss/, i movimenti sono in
 ## tools/boss_moves.py), con la massa di buio nella gabbia delle costole. Lo veste col suo shader,
 ## passa da un movimento all'altro e porta la mano che colpisce sul bersaglio vero. Va col tempo di
-## chi lo usa (on_sim_speed_changed). Per ora sta solo nella vetrina: nel duello entra col passo B3.
+## chi lo usa (on_sim_speed_changed). Nel duello lo usa DuelBossBody.
 ## Numeri: data/config/boss_model.tres.
 
 ## Il momento grosso di un movimento (config.strike_at): il colpo arriva, il corpo tocca terra, la
@@ -41,6 +41,8 @@ const AIM_BONE: String = "aim"
 const TARGET_BONE: String = "target"
 const GLOW_BONE: String = "glow"
 const CAGE_BONE: String = "cage"
+## Quanti occhi ha la massa.
+const CAGE_EYES: int = 7
 
 var _skeleton: Skeleton3D
 var _player: AnimationPlayer
@@ -59,8 +61,14 @@ var _has_target: bool = false
 var _moved_hand: String = ""
 var _down: bool = false
 var _at: float = 0.0
+## Da quanto si muove: la luce della massa va e viene con questo.
+var _clock: float = 0.0
 var _has_landed: bool = false
 var _next_twitch: float = INF
+## La polvere in cui si disfa la massa quando è vinto, e da che secondo del movimento è cominciata
+## la sua fine.
+var _dust: BossDust
+var _died_from: float = 0.0
 
 
 func _ready() -> void:
@@ -83,6 +91,9 @@ func _ready() -> void:
 	shade(&"ground_height", shade_config.ground_height)
 	_mesh = model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_dress()
+	_dust = BossDust.new()
+	add_child(_dust)
+	_dust.setup(config)
 	_learn_face()
 	reset()
 
@@ -104,6 +115,7 @@ func advance(seconds: float) -> void:
 		if _next_twitch <= 0.0:
 			_start(TWITCH)
 	_let_go()
+	_clock += seconds
 	_player.advance(seconds)
 	_at += seconds * absf(_player.speed_scale)
 	_finish_pose()
@@ -145,6 +157,47 @@ func run(speed: float) -> void:
 func fall() -> void:
 	play(FALL)
 	_down = true
+
+
+## È già a terra, senza la caduta.
+func lie() -> void:
+	play(DOWNED)
+	_player.advance(0.0)
+	_down = true
+
+
+func is_down() -> bool:
+	return _down
+
+
+## È vinto: le braccia si spezzano, la massa esce e si disfa, gli occhi si spengono. Se era a terra
+## comincia da quando il corpo è già basso.
+func die() -> void:
+	_died_from = death_start()
+	_has_target = false
+	_start(DIE, config.die_blend_seconds if _down or _died_from > 0.0 else -1.0)
+	_player.seek(_died_from)
+	_at = _died_from
+
+
+## Da che secondo comincerebbe la sua fine adesso.
+func death_start() -> float:
+	return config.die_from_down if resting() == DOWNED else 0.0
+
+
+func is_dying() -> bool:
+	return current_movement() == DIE
+
+
+## Quanto si è disfatta la massa (0-1), e quanti occhi si sono spenti (nove in tutto).
+func cage_gone() -> float:
+	return smoothstep(config.melt_at.x, config.melt_at.y, _at) if is_dying() else 0.0
+
+
+func eyes_out() -> float:
+	if not is_dying():
+		return 0.0
+	return CAGE_EYES * clampf(inverse_lerp(config.eyes_out_at.x, config.eyes_out_at.y, _at), 0.0, 1.0) + 2.0 * clampf(inverse_lerp(config.face_out_at.x, config.face_out_at.y, _at), 0.0, 1.0)
 
 
 func rise() -> void:
@@ -278,7 +331,13 @@ func _finish_pose() -> void:
 	var weight: float = _news(AIM_BONE).y
 	if _has_target and weight > 0.001 and config.strike_hand.has(current_movement()):
 		_reach(config.strike_hand[current_movement()], weight)
-	paint(&"cage_glow", glow() * config.cage_glow)
+	paint(&"cage_glow", maxf(glow(), config.cage_rest * (0.8 + 0.2 * sin(_clock * TAU / config.cage_rest_seconds))) * config.cage_glow)
+	var gone: float = cage_gone()
+	paint(&"cage_gone", gone)
+	paint(&"eyes_out", eyes_out())
+	# Mentre si disfa si allarga a terra.
+	_skeleton.set_bone_pose_scale(_bones[CAGE_BONE], Vector3.ONE.lerp(config.melt_shape, gone))
+	_dust.show_at(_at - config.melt_at.x if is_dying() else -1.0, joint(CAGE_BONE))
 	paint(&"cage_at", joint(CAGE_BONE))
 
 

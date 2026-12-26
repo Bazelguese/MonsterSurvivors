@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="m"]
 [ext_resource type="Resource" path="res://data/bosses/rules/lombrico.tres" id="r"]
 [ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
+[ext_resource type="Resource" path="res://data/bosses/bodies/last_tamer.tres" id="body"]
 
 [sub_resource type="Resource" id="lair"]
 script = ExtResource("l")
@@ -27,6 +28,7 @@ hover = 0.0
 [resource]
 script = ExtResource("1")
 display_name = "Lombrico corrotto"
+body = ExtResource("body")
 monster = ExtResource("2")
 stage = 3
 types = Array[ExtResource("3")]([ExtResource("t0"), ExtResource("t1")])

@@ -17,8 +17,14 @@ uniform vec3 moon_direction = vec3(0.7, 0.2, -0.7);
 uniform vec3 rim_color = vec3(1.0);
 uniform float rim_strength = 0.0;
 uniform float rim_from = 0.35;
-// Quanto brillano gli occhi (nel tessuto: alfa 0 quelli del volto, un quarto quelli nella gabbia).
+// Quanto brillano gli occhi (nel tessuto: alfa 0 quelli del volto, da 40 a 88 quelli nella gabbia,
+// uno ogni 8 nell'ordine in cui si spengono), e quante volte di più adesso.
 uniform vec3 eye_boost = vec3(1.0);
+uniform float eye_glow = 1.0;
+// Quanti occhi si sono spenti: prima i sette della gabbia, poi i due del volto. E quanto si è
+// disfatta la massa (0-1).
+uniform float eyes_out = 0.0;
+uniform float cage_gone = 0.0;
 // La massa nella gabbia (alfa fra mezzo e otto decimi) che si accende: quanto, di che colore, dov'è
 // nel mondo e fin dove rischiara le costole.
 uniform float cage_glow = 0.0;
@@ -26,7 +32,30 @@ uniform vec3 cage_color = vec3(0.6, 0.2, 1.0);
 uniform vec3 cage_at = vec3(0.0);
 uniform float cage_reach = 2.0;
 
+// Le stesse cose che sanno fare le altre figure del duello (duel_actor): tinta, lampo, sparizione,
+// e la luce degli scoppi.
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec3 flash_color = vec3(1.0);
+uniform float flash = 0.0;
+uniform float gone = 0.0;
+
+#include "res://shaders/duel_light.gdshaderinc"
+
+varying vec3 glow;
+
+float chance(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+void vertex() {
+	// Il corpo è grande: ogni parte prende la luce di dove sta.
+	glow = light_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz);
+}
+
 void fragment() {
+	if (gone > 0.0 && fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy * 0.5), vec2(0.06711056, 0.00583715)))) < gone) {
+		discard;
+	}
 	vec3 n = normalize(NORMAL);
 	float lit = dot(n, normalize(light_from)) * 0.5 + 0.5;
 	vec3 tone = mix(tone_dark, tone_middle, smoothstep(steps.x, steps.y, lit));
@@ -43,5 +72,23 @@ void fragment() {
 	float near = 1.0 - smoothstep(0.0, cage_reach, length(to_cage));
 	float faces = clamp(dot(n, normalize(to_cage)) * 0.7 + 0.45, 0.0, 1.0);
 	vec3 cast = cage_color * cage_glow * mix(near * near * faces * (0.08 + paint.rgb * 1.5), (0.05 + paint.rgb * 3.4) * (0.45 + 0.55 * tone), inside);
-	ALBEDO = paint.rgb * mix(tone, eye_boost * (1.0 + inside * cage_glow), glows) + (rim + cast) * (1.0 - glows);
+	// Gli occhi: spento uno, resta un buco nero.
+	float order = paint.a < 0.12 ? 7.0 : floor((paint.a * 255.0 - 40.0) / 8.0 + 0.5);
+	float awake = 1.0 - smoothstep(order + 0.3, order + (paint.a < 0.12 ? 2.0 : 1.0), eyes_out);
+	// Accendendosi cresce solo il rosso: tutti e tre i colori insieme li farebbero diventare gialli.
+	vec3 eye = paint.rgb * eye_boost * vec3(1.0, 0.55, 0.55) * awake;
+	eye.r *= (1.0 + inside * cage_glow) * mix(1.0, eye_glow, 0.35);
+	// La massa se ne va a grumi, orlati di luce; i suoi occhi spenti vanno con lei.
+	vec3 ember = vec3(0.0);
+	if (inside > 0.5 && cage_gone > 0.0) {
+		vec2 at = floor(UV * vec2(textureSize(cloth, 0)) / 2.0);
+		float lasts = 0.12 + 0.86 * (0.55 * chance(floor(at / 5.0)) + 0.45 * chance(at));
+		if (lasts < cage_gone && (glows < 0.5 || awake < 0.5) || cage_gone >= 0.999) {
+			discard;
+		}
+		ember = cage_color * 1.5 * (1.0 - smoothstep(0.0, 0.14, lasts - cage_gone)) * (1.0 - glows);
+	}
+	vec3 burst = glow * (0.25 + paint.rgb * 2.0) * (0.3 + 0.7 * edge);
+	vec3 color = mix(paint.rgb * tone + rim + cast + burst + ember, eye, glows);
+	ALBEDO = mix(color * tint.rgb, flash_color, clamp(flash, 0.0, 1.0));
 }

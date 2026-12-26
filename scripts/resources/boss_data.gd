@@ -3,7 +3,14 @@ extends Resource
 ## Il boss del duello: una creatura di una linea, corrotta e più grande, con
 ## due elementi. Un file .tres per boss in data/bosses/.
 
+## Vero se i boss si vedono col loro corpo in 3D. Resta spento, e la partita com'era, finché non ce
+## l'hanno anche mentre attaccano e nella tana (passi B4 e B5 del progetto "boss in 3D"). Lo accende
+## il duello di prova, e ogni prova lanciata con --body.
+static var bodies: bool = OS.get_cmdline_user_args().has("--body")
+
 @export var display_name: String = ""
+## Il suo corpo in 3D (vuoto = lo sprite della creatura).
+@export var body: BossBodyData
 ## La creatura (per lo sprite).
 @export var monster: MonsterData
 ## Lo stadio della creatura, da 1 a 3.
@@ -39,9 +46,24 @@ extends Resource
 @export var rule: BossRuleData
 
 
+## Il corpo con cui si vede adesso (null = lo sprite).
+func shown_body() -> BossBodyData:
+	return body if bodies else null
+
+
+## Come si chiama chi si vede.
+func title() -> String:
+	return shown_body().display_name if shown_body() != null else display_name
+
+
+## Lo stesso, in mezzo a una frase.
+func title_inside() -> String:
+	return shown_body().name_inside if shown_body() != null else display_name
+
+
 ## Il nome da gridare: senza "corrotto".
 func short_name() -> String:
-	return display_name.trim_suffix(" corrotto").trim_suffix(" corrotta")
+	return title().trim_suffix(" corrotto").trim_suffix(" corrotta")
 
 
 ## Il disegno della mossa della linea nella tana.

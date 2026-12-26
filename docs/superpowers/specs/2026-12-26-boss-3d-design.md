@@ -11,8 +11,13 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 - Un domatore di prima, preso dalla corruzione: mantello e sciarpa ocra marciti, i due anelli del legame spezzati dietro la testa. Il gioco non lo spiega a parole: lo si capisce guardandolo.
 - Cammina su quattro braccia. Due braccia piccole da persona tengono la gabbia, cioè le sue costole.
 - **Nella gabbia c'è una massa di buio viola, senza forma, con sette occhi rossi: uguale in ogni partita** (cambiato da Davide il 2026-12-26, mentre si costruiva B1: "per l'interno metti qualcosa di generico, non c'è bisogno che fai il modello 3d"). Prima ci doveva stare una creatura diversa a ogni partita. Il boss sorteggiato resta quello di oggi nei numeri: elementi, debolezze, attacchi, attacco speciale, mossa della linea e regola.
-- **Dove questo documento parla ancora della "creatura nella gabbia", vale la massa.** Restano da decidere con lui, prima di B3: cosa scrive la targa sotto il nome, come le roccaforti raccontano quale boss è uscito, e cosa succede alla massa quando si vince (la creatura che torna dei suoi colori non c'è più).
-- Nome, provvisorio: "L'ultimo domatore". Sulla targa, sotto il nome: "nella gabbia: Squalo".
+- **Dove questo documento parla ancora della "creatura nella gabbia", vale la massa.**
+
+### Decisioni di Davide del 2026-12-26, prima di B3
+1. **Ci potranno essere altri boss** ("Potrebbero esserci anche altri boss, mica solo questo"): corpo e nome sono un dato del boss, mai dati per scontati nel codice. Sulla targa c'è il nome di chi è; niente riga sotto (i due elementi ci sono già).
+2. **Finché c'è solo lui, è sempre lui** ("Sempre lui, per ora"): Rampasso, Lombrico, Squalo e Sfinge restano come numeri. Un boss nuovo in 3D prenderà uno di quei quattro posti, col suo corpo e il suo nome.
+3. **Le roccaforti: "Lui resta un mistero".** Sagoma nera e "???" finché non cade la seconda; la prima svela un elemento, la seconda chi è (nome e ritratto), l'altro elemento e le debolezze, la terza regola e attacchi.
+4. **La vittoria: "Esce e svanisce".** La massa scivola fuori dalla gabbia e si disfa in polvere viola; i suoi occhi si spengono uno a uno, per ultimi quelli del volto. Resta il corpo vuoto.
 
 ## I momenti
 
@@ -26,7 +31,7 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 | Colpito | Si piega, le costole sbattono. |
 | A terra | Le braccia cedono, **la gabbia si spalanca**, la creatura si affaccia. Quando si rialza si richiude di colpo. |
 | Metà vita | **La faccia si apre in due** e resta aperta fino alla fine: sotto ci sono i denti. |
-| Vinto | Le braccia si spezzano una alla volta, la gabbia resta aperta, la creatura torna dei suoi colori con gli occhi spenti e se ne va. |
+| Vinto | Le braccia si spezzano una alla volta, la gabbia resta aperta, la massa scivola fuori e si disfa, gli occhi si spengono uno a uno. |
 | Nella tana | Lo stesso corpo, alto 9. Se il bersaglio è lontano ci corre sopra sulle quattro mani, e cala. Resta piantata sempre **"la mano"**. |
 
 ## Regole che restano e regole che cambiano
@@ -37,7 +42,7 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 2. *Gli occhi della creatura si spengono quando si vince*: è l'eccezione già decisa per l'élite che si purifica (2026-12-04), estesa a lei.
 3. *Tre attacchi cambiano nome*, perché parlano di un corpo che non c'è più: Zampata → Manata, Pinnata → Risacca, Colpo d'ala → Manrovescio. Numeri uguali.
 4. *Nella tana i quattro non hanno più quattro modi di muoversi* (scavare, piombare, saltare, zampa): corre sul bersaglio e colpisce sempre con la mano. Era solo disegno (controllato nel codice); dove e quando colpisce non cambia.
-5. *Le roccaforti* svelano sempre elemento, poi nome e debolezze, poi regola e attacchi, ma le frasi parlano di chi c'è nella gabbia: "Nella gabbia c'è lo Squalo: ...". Il ritratto è la creatura dietro le costole.
+5. *Le roccaforti* svelano sempre elemento, poi nome e debolezze, poi regola e attacchi, e fino alla seconda il ritratto è una sagoma nera (vedi sopra).
 
 ## Cosa non si fa
 - Non si toccano i mostri della squadra, l'orda e gli élite: restano sprite.
@@ -71,13 +76,13 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 Uno alla volta; dopo ognuno Davide guarda e decide.
 
 - **B1, il corpo.** Modello alleggerito, ossa, la massa nella gabbia, vetrina accanto al domatore dove girargli attorno. Il gioco non cambia.
-- **B2, si muove.** Tutti i momenti della tabella nella vetrina, con un video. *Fatto il 2026-12-26, aspetta il giudizio di Davide.*
+- **B2, si muove.** Tutti i momenti della tabella nella vetrina, con un video. *Fatto e approvato il 2026-12-26 ("Movimenti ok, prepara B3").*
 - **B3, nel duello.** Entra al posto dei quattro: attesa, colpito, a terra, metà vita, vittoria, targa e ritratti.
 - **B4, attacca.** I gesti dei suoi attacchi, allarme, attacco speciale, regole delle creature.
 - **B5, nella tana.** Il gigante.
 - **B6, prova generale.** Frasi delle roccaforti, partite automatiche intere con tutte e quattro le creature, arena compresa (lì nella gabbia c'è sempre Rampasso). Poi, col suo ok, si tolgono gli sprite vecchi e si aggiorna `docs/DESIGN.md`.
 
-**B3, B4 e B5 stanno su un ramo e arrivano insieme nel gioco vero**: nel ramo principale non si vede mai un boss a metà.
+**B3, B4 e B5 arrivano insieme nel gioco vero**: finché non è finita anche la tana il corpo nuovo è spento (`BossData.bodies`) e la partita resta quella di prima, quindi il lavoro si può unire al ramo principale in qualunque momento.
 
 ## Quando è riuscito
 - Davide lo guarda muoversi e fa paura come nella tavola.

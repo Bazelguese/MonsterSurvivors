@@ -136,12 +136,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Il duello ricomincia contro il boss dopo; lo ricorda anche chi torna qui dal gioco.
 func change_boss() -> void:
-	DuelGate.practice_boss = _next_boss()
+	_pass_on()
+	DuelGate.practice_boss = _boss
 	get_tree().reload_current_scene()
 
 
+func _pass_on() -> void:
+	var with_body: bool = _next_has_body()
+	_boss = _next_boss()
+	BossData.bodies = with_body
+
+
+# Dopo il primo viene chi ha già il corpo in 3D, coi numeri del primo; poi gli altri.
 func _next_boss() -> BossData:
-	return bosses[(bosses.find(_boss) + 1) % bosses.size()]
+	return _boss if _next_has_body() else bosses[(bosses.find(_boss) + 1) % bosses.size()]
+
+
+func _next_has_body() -> bool:
+	return not BossData.bodies and bosses.find(_boss) == 0
 
 
 # Sotto il giro, in alto a sinistra: il tasto e chi viene dopo.
@@ -153,7 +165,7 @@ func _show_next_boss() -> void:
 	add_child(layer)
 	var next: ChoiceMini = ChoiceMini.new()
 	next.name = "NextBoss"
-	next.setup("Tab", "Cambia boss: %s" % _next_boss().display_name)
+	next.setup("Tab", "Cambia boss: %s" % (_next_boss().body.display_name if _next_has_body() else _next_boss().display_name))
 	next.position = NEXT_BOSS_AT
 	next.pressed.connect(change_boss)
 	layer.add_child(next)
@@ -161,6 +173,8 @@ func _show_next_boss() -> void:
 
 func _on_exit_requested() -> void:
 	_exits += 1
+	# La partita vera resta coi boss di sempre.
+	BossData.bodies = false
 	if not _check_mode and not exit_scene.is_empty():
 		get_tree().change_scene_to_file(exit_scene)
 
@@ -365,6 +379,24 @@ func _auto_target() -> void:
 
 # --- I controlli ---
 
+# Il giro di Tab: ognuno una volta, chi ha il corpo compreso, e poi da capo.
+func _check_next() -> void:
+	var first: BossData = _boss
+	var bodies: bool = BossData.bodies
+	BossData.bodies = false
+	_boss = bosses[0]
+	var seen: PackedStringArray = PackedStringArray()
+	for k: int in bosses.size() + 1:
+		seen.append(_boss.title())
+		_pass_on()
+	var once: Dictionary[String, bool] = {}
+	for title: String in seen:
+		once[title] = true
+	_check(once.size() == bosses.size() + 1 and seen[1] == bosses[0].body.display_name and _boss == bosses[0] and not BossData.bodies, "Tab: ogni boss una volta, chi ha il corpo per secondo, poi da capo (%s)" % ", ".join(seen))
+	_boss = first
+	BossData.bodies = bodies
+
+
 func _run_checks() -> void:
 	# Vita dei mostri (V10): questi controlli misurano le regole dei passi D2 e
 	# D3, senza gli stati degli elementi (li prova test_duel_monster_life).
@@ -373,6 +405,7 @@ func _run_checks() -> void:
 	no_states.move_versions = false
 	_duel.config = no_states
 	_check_data()
+	_check_next()
 	_check_player_turn()
 	_check_boss_turn()
 	_check_stagger()

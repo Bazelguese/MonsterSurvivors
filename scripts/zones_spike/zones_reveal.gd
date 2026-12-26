@@ -27,7 +27,14 @@ const PORTRAIT_SIDE: int = 256
 ## Quello che se ne sa adesso: vuoto dove non si sa.
 class Sight:
 	var display_name: String = "???"
+	## Il suo nome in mezzo a una frase.
+	var name_inside: String = ""
+	## Finché non si sa chi è, chi ha un corpo in 3D si vede come sagoma nera (Davide, 2026-12-26:
+	## "Lui resta un mistero"); gli altri non si vedono.
 	var portrait: Texture2D
+	var is_shadow: bool = false
+	## Il ritratto è di un corpo in 3D, scuro.
+	var has_body: bool = false
 	var elements: Array[TypeData] = []
 	var weak_to: Array[TypeData] = []
 	var attacks: PackedStringArray = PackedStringArray()
@@ -47,6 +54,7 @@ class Sight:
 
 
 var _portrait: Texture2D
+var _shadow: Texture2D
 var _freed: int = 0
 # Il massimo di roccaforti libere insieme, e se la tana è già aperta (F7).
 var _most: int = 0
@@ -55,7 +63,9 @@ var _open: bool = false
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
-	_portrait = corruption.picture(config.boss.monster.sprite_at(config.boss.stage - 1), PORTRAIT_SIDE)
+	var body: BossBodyData = config.boss.shown_body()
+	_portrait = body.portrait if body != null else corruption.picture(config.boss.monster.sprite_at(config.boss.stage - 1), PORTRAIT_SIDE)
+	_shadow = body.silhouette() if body != null else null
 	sight_changed.emit(sight())
 
 
@@ -84,11 +94,16 @@ func sight() -> Sight:
 	var known: int = maxi(_most, FOR_NAME if _open else 0)
 	var boss: BossData = config.boss
 	var found: Sight = Sight.new()
+	found.portrait = _shadow
+	found.is_shadow = _shadow != null
+	found.has_body = _shadow != null
 	if known >= FOR_ELEMENT:
 		found.elements.append(boss.types[0])
 	if known >= FOR_NAME:
-		found.display_name = boss.display_name
+		found.display_name = boss.title()
+		found.name_inside = boss.title_inside()
 		found.portrait = _portrait
+		found.is_shadow = false
 		found.elements = boss.types
 		found.weak_to = chart.elements().filter(func(one: TypeData) -> bool: return chart.hits_weakness(one, boss.types))
 	if known >= FOR_ATTACKS:
@@ -121,7 +136,7 @@ func _line(now: Sight) -> String:
 		FOR_ELEMENT:
 			return "Il boss: un suo elemento è %s" % now.elements[0].display_name
 		FOR_NAME:
-			return "Il boss è %s: %s, debole %s" % [now.display_name, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
+			return "Il boss è %s: %s, debole %s" % [now.name_inside, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
 		FOR_ATTACKS:
 			if now.rule.is_empty():
 				return "Nessuna regola speciale; ora conosci i suoi attacchi (M per la mappa)"

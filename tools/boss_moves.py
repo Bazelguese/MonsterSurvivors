@@ -767,8 +767,13 @@ BROKEN = dict(FL=((1.62, .10, 1.72), (.6, .02, 1)), FR=((-1.52, .10, 1.86), (-.5
               BL=((2.30, .10, -.55), (1, .02, -.2)), BR=((-2.34, .10, -.60), (-1, .02, -.25)))
 
 
+# Quando la massa comincia a uscire dalla gabbia.
+OUT_AT = DIE_AT + .40
+
+
 def die(t):
-    """Vinto: le braccia si spezzano una alla volta, la gabbia resta aperta."""
+    """Vinto: le braccia si spezzano una alla volta, la gabbia resta aperta e la massa ne scivola
+    fuori, a terra. Mentre lo fa si disfa: quello lo fa il gioco (BossModel)."""
     a, crash = Look(), DIE_AT
     cracks = (("BL", .40), ("BR", 1.00), ("FL", 1.65), ("FR", 3.06))
     a.hips = key(t, (0, (0, 0, 0)), (.12, (0, -.03, -.10), "out"), (.40, (0, -.02, -.06)), (.62, (.10, -.20, -.10), "in"), (1.00, (.09, -.17, -.08)), (1.22, (.0, -.38, -.18), "in"), (1.65, (.0, -.35, -.15)),
@@ -816,6 +821,8 @@ def die(t):
     a.cage = float(key(t, (0, .03), (.12, .2, "out"), (.4, .08), (1.22, .16, "in"), (1.88, .22, "in"), (crash - .02, .3), (crash + .12, 1.2, "out"), (crash + .3, .94), (crash + .5, 1.0)))
     a.rattle += .10 * abs(ring(t - crash - .1, 6, 5))
     a.mass = V(0, -.01, .09) * smooth(crash, crash + .3, t) + V(0, -.03, .05) * r
+    a.mass = a.mass + key(t, (OUT_AT, (0, 0, 0)), (OUT_AT + .35, (.01, .03, .16)), (OUT_AT + .75, (.03, .07, .40)), (OUT_AT + 1.35, (.05, .15, .66), "out"))
+    a.mass_turn = key(t, (OUT_AT, (0, 0, 0)), (OUT_AT + .4, (12, -16, 6)), (OUT_AT + .9, (30, 14, -8)), (OUT_AT + 1.35, (44, 6, 0), "out"))
     return a
 
 

@@ -10,6 +10,8 @@ from PIL import Image, ImageDraw
 
 OUT = "data/bosses"
 ART = "art/bosses"
+# Il corpo in 3D con cui si vedono: per ora uno per tutti (BossBodyData, scritto a mano).
+BODY = "data/bosses/bodies/last_tamer.tres"
 HEAD = '[gd_resource type="Resource" script_class="%s" format=3]\n\n'
 
 # (file, nome, elemento, fisico, danno a colpo, ritmo, anello, disegno del colpo)
@@ -175,9 +177,10 @@ def main():
         text += ext("Script", "scripts/resources/boss_lair_data.gd", "l")
         if name in LINE_SHEETS:
             text += ext("Resource", "data/vfx/%s.tres" % LINE_SHEETS[name], "ls")
+        text += ext("Resource", BODY, "body")
         text += '\n[sub_resource type="Resource" id="lair"]\nscript = ExtResource("l")\nway = %d\npart = "%s"\nblow = "%s"\ntouch = Vector2(%s, %s)\nlean = %s\nhover = %s\n' % (way, part, blow, *touch, lean, floats)
         text += 'line_sheet = ExtResource("ls")\n' if name in LINE_SHEETS else ""
-        text += '\n[resource]\nscript = ExtResource("1")\ndisplay_name = "%s"\nmonster = ExtResource("2")\nstage = 3\n' % title
+        text += '\n[resource]\nscript = ExtResource("1")\ndisplay_name = "%s"\nbody = ExtResource("body")\nmonster = ExtResource("2")\nstage = 3\n' % title
         text += 'types = Array[ExtResource("3")]([%s])\n' % ", ".join('ExtResource("t%d")' % k for k in range(len(types)))
         text += "max_hp = 2000.0\nstagger_hits = %d\nstagger_growth = 1\nsprite_size = %s\n" % (STAGGER.get(name, 5), size) + ("hover = %s\nhover_watching = %s\n" % (hover, WATCHING[name]) if name in WATCHING else "")
         text += 'front_shape = ExtResource("f")\n' if name in FRONTS else ""

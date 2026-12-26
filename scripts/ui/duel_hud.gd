@@ -974,6 +974,12 @@ func on_boss_slept() -> void:
 	_changed()
 
 
+## Da collegare al segnale boss_enraged del duello: prima degli attacchi c'è da guardare lui.
+func on_boss_enraged(_attacks: int) -> void:
+	state.in_scene = true
+	_changed()
+
+
 ## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =
 ## il domatore) è il bersaglio dell'attacco che parte.
 func on_boss_target_changed(fighter: int) -> void:

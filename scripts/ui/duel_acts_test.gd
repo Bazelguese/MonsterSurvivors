@@ -570,7 +570,7 @@ func _check_lone() -> void:
 # Quanto dura la scena finale (passo G5).
 func _finale() -> float:
 	var times: Vector3 = DuelStage.DEFAULT_CONFIG.finale_times
-	return times.x + times.y + times.z
+	return times.x + (DuelBossBody.LONGEST if BossData.bodies else times.y) + times.z
 
 
 # Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.

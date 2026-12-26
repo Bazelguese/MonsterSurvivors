@@ -989,6 +989,9 @@ func _draw_sight(canvas: Control, from: Vector2) -> void:
 	small(canvas, from + Vector2(20.0, 34.0), "Il boss", 26, LAIR_COLOR.lightened(0.45), 0.0)
 	var icon: Rect2 = Rect2(from + Vector2(14.0, 46.0), Vector2.ONE * SIGHT_ICON)
 	if _sight.portrait != null:
+		# Un corpo scuro sul riquadro scuro non si vedrebbe.
+		if _sight.has_body:
+			canvas.draw_rect(icon.grow(-2.0), Color(LAIR_COLOR, 0.5))
 		canvas.draw_texture_rect(_sight.portrait, icon, false)
 	else:
 		canvas.draw_rect(icon.grow(-8.0), Color(LAIR_COLOR, 0.18))

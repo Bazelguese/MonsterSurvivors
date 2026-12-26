@@ -113,7 +113,7 @@ func _check_bars() -> void:
 		await _open(setup)
 		var who: String = "%d mostri" % count
 		var boss: BossData = _duel.boss
-		_reads("%s: nome del boss" % who, boss.display_name)
+		_reads("%s: nome del boss" % who, boss.title())
 		_reads("%s: vita del boss" % who, "%d / %d" % [roundi(boss.max_hp), roundi(boss.max_hp)])
 		_reads("%s: Squilibrio" % who, "Squilibrio")
 		for type: TypeData in boss.types:

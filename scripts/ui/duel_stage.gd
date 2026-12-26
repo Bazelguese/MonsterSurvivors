@@ -90,11 +90,6 @@ const TAMER: int = -1
 const ORDER_COLOR: Color = Color(1.0, 0.82, 0.25)
 ## La camera guarda tutti, non uno solo.
 const EVERYONE: int = -2
-const BOSS_TINT: Color = Color(0.62, 0.42, 0.9)
-## Il boss a terra: più largo e schiacciato; e quando svanisce.
-const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
-## Quanto resta libero attorno a ogni occhio di un boss che non li ha in alto.
-const EYES_ROOM: float = 0.04
 ## L'anello: parte largo così tante volte il bersaglio e si stringe fino a 1.
 const RING_START: float = 3.4
 const RING_RADIUS: float = 1.05
@@ -145,15 +140,11 @@ var _last_actor: int = EVERYONE
 var _rescued: int = EVERYONE
 var _boosts: PackedStringArray = PackedStringArray()
 var _boss_data: BossData
-## Gli occhi del boss nel suo disegno: il punto a metà (da 0 a 1).
-var _eyes_at: Vector2 = Vector2(0.5, 0.25)
-## E uno per uno: x, y e raggio.
-var _eye_spots: PackedVector3Array = PackedVector3Array()
 ## Le voci di chi ha la parola che adesso chiudono.
 var _closes: PackedByteArray = PackedByteArray()
 var _anim_time: float = 0.0
 var _tamer: DuelTamer
-var _boss: DuelFigure
+var _boss: DuelBoss
 var _fighters: Array[DuelFigure] = []
 ## Come si chiamava chi ha appena cambiato forma.
 var _name_before: String = ""
@@ -228,7 +219,6 @@ var _first_alarm: bool = true
 var _sweeping: bool = false
 ## L'ultimo colpo dell'attacco in corso è stato parato.
 var _parried_last: bool = false
-var _eyes: Tween
 ## L'ultimo posto di chi ha la parola detto all'interfaccia.
 var _front_seen: Vector2 = Vector2.INF
 ## Interventi: si sta scegliendo chi interviene; il cerchio rosso sotto il
@@ -248,8 +238,8 @@ var _attack: BossAttackData
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	if _boss != null and _boss.material_override is ShaderMaterial:
-		(_boss.material_override as ShaderMaterial).set_shader_parameter(&"anim_time", _anim_time)
+	if _boss != null:
+		_boss.paint(&"anim_time", _anim_time)
 	for ring: Dictionary in _rings:
 		ring["left"] = maxf(ring["left"] - delta, 0.0)
 		var share: float = ring["left"] / ring["total"]
@@ -415,11 +405,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 		var stage: int = fighter.stage - 1
 		_stages.append(fighter.stage)
 		_fighters.append(_add_figure("Fighter%d" % i, fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not _faces_right(fighter.monster, stage)))
-	var boss_stage: int = boss.stage - 1
-	_boss = _add_figure("Boss", boss.monster.sprite_at(boss_stage), boss.sprite_size, _numbers.boss_at, _faces_right(boss.monster, boss_stage))
-	_boss.fly_to(boss.hover, 0.0)
-	_boss.set_tint(BOSS_TINT)
-	_corrupt_boss(boss.monster.sprite_at(boss_stage), _faces_right(boss.monster, boss_stage))
+	_boss = DuelBoss.of(boss)
+	_boss.name = "Boss"
+	_root.add_child(_boss)
+	_boss.dress(boss, corruption, boss_shader, _numbers)
 	_target_ring = _add_ring(Color.WHITE)
 	_target_ring.visible = false
 	_shield_ring = _add_ring(SHIELD_COLOR)
@@ -595,10 +584,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 	if star == EVERYONE:
 		return out
 	var boss: Rect2 = shot.seen(_alarm.place() + Vector3.UP * _boss.hover, _boss.side, 0.84)
-	# Gli occhi stanno dalla parte della squadra, in alto o in basso secondo la creatura
-	# (il riquadro ha lo zero in basso ed è 0,84 del disegno).
-	var low: float = clampf((0.92 - _eyes_at.y) / 0.84 - 0.2, 0.0, 0.6)
-	var eyes: Rect2 = Rect2(boss.position + boss.size * Vector2(0.0, low), boss.size * Vector2(0.65, 0.4))
+	var eyes: Rect2 = _boss.eyes_zone(boss)
 	for i: int in range(TAMER, _fighters.size()):
 		var body: Rect2 = _seen_in(shot, i)
 		if i == star or i == partner or not body.has_area():
@@ -837,7 +823,7 @@ func face_of(fighter: int) -> Dictionary:
 	var level: int = _stages[fighter] - 1
 	var texture: Texture2D = data.sprite_at(level)
 	var mirrored: bool = not _faces_right(data, level)
-	return {"face": texture, "mirrored": mirrored, "eyes": _eyes_in(texture, mirrored), "color": element_color(fighter)}
+	return {"face": texture, "mirrored": mirrored, "eyes": corruption.eyes_middle(texture, mirrored) if corruption != null else CorruptionConfig.NO_EYES, "color": element_color(fighter)}
 
 
 func name_of(fighter: int) -> String:
@@ -853,63 +839,29 @@ func camera() -> DuelCamera:
 	return _camera
 
 
-func boss_figure() -> DuelFigure:
+func boss_figure() -> DuelBoss:
 	return _boss
 
 
 func boss_name() -> String:
-	return _boss_data.display_name
+	return _boss_data.title()
 
 
-## Dove sono adesso gli occhi del boss nella scena.
+## Dove sono gli occhi del boss: vedi DuelBoss.
 func eyes_point() -> Vector3:
-	return _boss.position + _basis.x * ((_eyes_at.x - 0.5) * _boss.side) + _basis.y * ((0.5 - _eyes_at.y) * _boss.side)
+	return _boss.eyes_point()
 
 
-## I pezzi del disegno del boss da non coprire, da 0 a 1 nel suo riquadro. Con gli occhi in
-## alto è la fascia di sopra (band); se stanno più in basso (lo Squalo) è un riquadro
-## attorno a ogni occhio, perché la fascia prenderebbe mezzo corpo.
 func eyes_boxes(band: Rect2) -> Array[Rect2]:
-	if _eyes_at.y < 0.35:
-		return [band]
-	var out: Array[Rect2] = []
-	for eye: Vector3 in corruption.eyes.eyes_for(_boss_data.monster.sprite_at(_boss_data.stage)):
-		out.append(Rect2(eye.x, eye.y, 0.0, 0.0).grow(eye.z + EYES_ROOM))
-	return out
+	return _boss.eyes_boxes(band)
 
 
-## Dove si vedrebbero gli occhi del boss in quest'inquadratura (parti dello schermo:
-## 0, 0 = in alto a sinistra), coi piedi in feet, staccato da terra di raised e
-## piegato di degrees gradi verso la squadra (in più di com'è già). Di position
-## contano lo spigolo più a sinistra e il più alto. Vuoto se sono dietro la camera.
 func eyes_seen(shot: DuelShot, feet: Vector3, raised: float, degrees: float) -> Rect2:
-	var view: Basis = shot.view()
-	# Con la camera che guarda in su gli sprite restano dritti in piedi.
-	var standing: Basis = CameraConfig.sprite_basis(maxf(shot.tilt, 0.0), shot.turn)
-	# Sospeso, ondeggia: si conta quando è più in alto.
-	var above: Vector3 = Vector3.UP * (raised + _boss_data.hover * (1.0 + _numbers.hover_sway))
-	var screen: Vector2 = get_viewport().get_visible_rect().size
-	var out: Rect2 = Rect2()
-	for k: int in _eye_spots.size():
-		var eye: Vector3 = _eye_spots[k]
-		var up: Vector2 = (Vector2(eye.x - 0.5, 1.0 - eye.y) * _boss.squash * _boss.side).rotated(deg_to_rad(degrees + _boss.lean))
-		var point: Vector3 = feet + standing.x * up.x + standing.y * up.y + above
-		var depth: float = shot.depth_of(point)
-		if depth <= 0.5:
-			return Rect2()
-		var seen: Vector2 = Vector2((point - shot.eye()).dot(view.x), (point - shot.eye()).dot(view.y)).rotated(-deg_to_rad(shot.roll))
-		var half: float = depth * tan(deg_to_rad(shot.fov) * 0.5)
-		var at: Vector2 = Vector2(0.5 + 0.5 * seen.x / half * screen.y / screen.x, 0.5 - 0.5 * seen.y / half)
-		var wide: float = 0.5 * eye.z * _boss.side / half
-		var box: Rect2 = Rect2(at, Vector2.ZERO).grow_individual(wide * screen.y / screen.x, wide, wide * screen.y / screen.x, wide)
-		out = box if k == 0 else out.merge(box)
-	return out
+	return _boss.eyes_seen(shot, feet, raised, degrees, get_viewport().get_visible_rect().size)
 
 
-## Quanto del riquadro del boss è disegnato davvero, da 0 a 1.
 func body_box() -> Rect2:
-	var image: Image = _boss_data.monster.sprite_at(_boss_data.stage).get_image()
-	return Rect2(Vector2(image.get_used_rect().position) / Vector2(image.get_size()), Vector2(image.get_used_rect().size) / Vector2(image.get_size()))
+	return _boss.body_box()
 
 
 ## Le cose rimandate non si fanno più.
@@ -1084,7 +1036,9 @@ func on_boss_downed(down: bool) -> void:
 		_boss.fly_to(_boss_data.hover, _numbers.dim_seconds)
 	# Entra già a terra: ci sta da subito, senza la scena della caduta.
 	var enters: bool = down and _moments.is_entering()
-	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, 0.01 if enters else _numbers.dim_seconds)
+	var waits: float = _boss.go_down(down, enters)
+	if waits > 0.0:
+		occupy(waits)
 	if down and not enters:
 		_moments.downed()
 
@@ -1386,7 +1340,7 @@ func on_boss_target_changed(fighter: int) -> void:
 ## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 	look(shot_on(_numbers.defense_shot, _speaker), _numbers.prepare_seconds * 0.7, _speaker)
-	_boss.rear_up(_numbers.prepare_seconds * 0.8)
+	_boss.prepare(place_of(_target), _numbers.prepare_seconds * 0.8)
 	light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
 	occupy(_numbers.prepare_seconds)
 	if _is_special(attack):
@@ -1694,16 +1648,8 @@ func _emit_threat_anchor() -> void:
 ## Quanto brillano gli occhi del boss, in volte la loro luce di sempre: non si
 ## spengono mai.
 func light_eyes(times: float, seconds: float) -> void:
-	if corruption == null:
-		return
-	var material: ShaderMaterial = _boss.material_override as ShaderMaterial
-	var now: float = material.get_shader_parameter(&"eye_glow")
-	if _eyes != null and _eyes.is_valid():
-		_eyes.kill()
 	# Finché si carica restano accesi.
-	times = maxf(times, _numbers.prepare_eyes if _charged else 1.0)
-	_eyes = _boss.create_tween()
-	_eyes.tween_method(func(glow: float) -> void: material.set_shader_parameter(&"eye_glow", glow), now, corruption.eye_glow * maxf(times, 1.0), seconds)
+	_boss.light_eyes(maxf(times, _numbers.prepare_eyes if _charged else 1.0), seconds)
 
 
 func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
@@ -2002,47 +1948,6 @@ func _sprite_size(monster: MonsterData, stage: int) -> float:
 func _burst(at: Vector3, color: Color, radius: float, delay: float) -> void:
 	_sparks.flash(DuelSparks.Kind.HALO, at, color, radius * 3.0, 0.3, delay)
 	_sparks.flash(DuelSparks.Kind.RING, at, color, radius * 2.4, 0.32, delay)
-
-
-# Il boss corrotto: lo sprite passa nello shader della corruzione dei nemici,
-# con la maschera dei suoi occhi (sempre rossi).
-func _corrupt_boss(texture: Texture2D, faces_right: bool) -> void:
-	if corruption == null or boss_shader == null or texture == null:
-		return
-	var image: Image = texture.get_image()
-	image.generate_mipmaps()
-	var stack: Texture2DArray = Texture2DArray.new()
-	stack.create_from_images([image])
-	var eyes: Texture2DArray = Texture2DArray.new()
-	eyes.create_from_images([corruption.eye_mask(texture)])
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = boss_shader
-	_eyes_at = _eyes_in(texture, faces_right)
-	_eye_spots = corruption.eyes.eyes_for(texture).duplicate() if corruption != null and corruption.eyes != null else PackedVector3Array()
-	for i: int in _eye_spots.size():
-		if faces_right:
-			_eye_spots[i].x = 1.0 - _eye_spots[i].x
-	material.set_shader_parameter(&"sprites", stack)
-	material.set_shader_parameter(&"eye_masks", eyes)
-	# Il boss guarda a sinistra, verso la squadra: specchiato se il disegno guarda a destra.
-	material.set_shader_parameter(&"mirrored", -1.0 if faces_right else 1.0)
-	material.set_shader_parameter(&"flash", 0.0)
-	material.set_shader_parameter(&"dissolve", 0.0)
-	material.set_shader_parameter(&"anim_time", 0.0)
-	material.set_shader_parameter(&"front_shape", _boss_data.front_shape)
-	corruption.apply(material)
-	_boss.material_override = material
-
-
-# A metà fra gli occhi di un disegno, da 0 a 1 (se non sono segnati: in alto).
-func _eyes_in(texture: Texture2D, mirrored: bool) -> Vector2:
-	var points: PackedVector3Array = corruption.eyes.eyes_for(texture) if corruption != null and corruption.eyes != null else PackedVector3Array()
-	var at: Vector2 = Vector2.ZERO
-	for eye: Vector3 in points:
-		at += Vector2(eye.x, eye.y) / points.size()
-	if points.is_empty():
-		at = Vector2(0.5, 0.35)
-	return Vector2(1.0 - at.x, at.y) if mirrored else at
 
 
 ## Dice agli effetti del gioco di disegnare la mossa, nei punti veri della

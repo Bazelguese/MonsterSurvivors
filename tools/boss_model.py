@@ -11,7 +11,8 @@ costole una massa di buio con gli occhi rossi, uguale in ogni partita (Davide, 2
 La posa calma è quella di riposo delle ossa. Ossa e movimenti stanno in tools/boss_moves.py; qui
 ci sono forme, tessuto e controlli. Si cambiano lì e qui e si risforna: i file scritti non si
 ritoccano a mano. Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra
-è +X. Nel tessuto l'alfa dice cosa è acceso: 0 gli occhi del volto, 64 quelli nella gabbia, 160 la
+è +X. Nel tessuto l'alfa dice cosa è acceso: 0 gli occhi del volto, da 40 a 88 quelli nella gabbia
+(uno ogni 8, nell'ordine in cui si spengono quando il boss è vinto), 160 la
 massa, che si accende quando attacca da lontano; 255 tutto il resto.
 """
 import argparse
@@ -296,6 +297,10 @@ def lump(a, y):
     return np.sqrt(max(0, 1 - y * y)) ** .7 * (1 + .16 * np.sin(2 * a + 4 * y) + .11 * np.sin(3 * a - 5 * y + 1))
 
 
+# In che ordine si spengono i suoi occhi: per ultimi i due grandi.
+EYES_OUT = (5, 6, 3, 1, 4, 2, 0)
+
+
 def caged(m):
     """Quello che c'è nella gabbia: nessuna creatura precisa, solo buio con degli occhi."""
     rows = []
@@ -327,7 +332,9 @@ def paint(m, quality=60):
         t["light"] = .5 + .5 * t["n"][:, 1]
         t["base"] = .16 + .62 * t["ao"] ** 1.2 + .14 * (t["light"] - .5) + .16 * (t["mid"] - .5) + .10 * (t["fine"] - .5)
         color, lit = PAINTS[kind](t)
-        img[q], alpha[q] = color, np.where(lit, 64 if kind == "glow" else 0, 160 if kind == "beast" else 255)
+        img[q], alpha[q] = color, np.where(lit, 0, 160 if kind == "beast" else 255)
+    for k, part in enumerate(i for i, p in enumerate(m.parts) if p["paint"] == "glow"):
+        alpha[tx.part == part] = 40 + 8 * EYES_OUT[k]
     return np.dstack([np.clip(img, 0, 255), alpha]).round().astype(np.uint8)
 
 
@@ -545,6 +552,19 @@ def strips(m, folder, only):
         Image.fromarray(np.concatenate([rows[0], rows[2], rows[1], rows[3]], 0)).save(os.path.join(folder, name + ".png"))
 
 
+def portrait(m, texture, pose):
+    """Il suo ritratto per mappa e schermate: tutto intero, senza sfondo."""
+    side, fine = 512, 2
+    empty = (255, 0, 255)
+    shot = snapshot(m, texture, pose, 24, 4, side * fine, side * fine, 2.72, 1.17, back=empty, glow=True)
+    seen = (shot != empty).any(2)
+    small = shot.astype(float) * seen[:, :, None]
+    fold = lambda a: a.reshape(side, fine, side, fine, -1).mean((1, 3))
+    cover = fold(seen[:, :, None].astype(float))
+    color = fold(small) / np.maximum(cover, 1e-6)
+    return Image.fromarray(np.dstack([np.clip(color, 0, 255), cover * 255]).round().astype(np.uint8))
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--preview")
@@ -576,9 +596,10 @@ def main():
     Image.fromarray(texture).save(data, "PNG")
     with open(os.path.join(OUT, "boss.png"), "wb") as f:
         f.write(data.getvalue())
+    portrait(m, texture, clips["idle"][0][0]).save(os.path.join(OUT, "boss_portrait.png"))
     path = os.path.join(OUT, "boss.glb")
     write_glb(path, m, data.getvalue(), clips, FPS, every=True)
-    print("Scritti art/boss/boss.glb e boss.png, impronta %s" % hashlib.sha256(open(path, "rb").read()).hexdigest()[:12])
+    print("Scritti art/boss/boss.glb, boss.png e boss_portrait.png, impronta %s" % hashlib.sha256(open(path, "rb").read()).hexdigest()[:12])
 
 
 if __name__ == "__main__":

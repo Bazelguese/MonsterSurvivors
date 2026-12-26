@@ -6696,16 +6696,16 @@ func _boss_checks() -> void:
 	_draw.only_places = OLD_PLACES
 	# Le roccaforti lo svelano.
 	var reveal: ZonesReveal = $Main/ZonesReveal
-	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _hud._sight.display_name == "???" and _hud._sight.portrait == null and _hud._sight.elements.is_empty() and _hud._sight.next == "il suo primo elemento", _hud._sight.next)
+	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _hud._sight.display_name == "???" and (_hud._sight.is_shadow if _config.boss.shown_body() != null else _hud._sight.portrait == null) and _hud._sight.elements.is_empty() and _hud._sight.next == "il suo primo elemento", _hud._sight.next)
 	_check("ma il duello sa già contro chi si combatte", _gate.snapshot().boss == _config.boss and _gate.snapshot().boss_notches == 0)
 	_war.stronghold_freed.emit(0)
 	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Il boss: un suo elemento è %s" % _config.boss.types[0].display_name and _hud._sight.elements.size() == 1 and _hud._sight.display_name == "???", _hud.hint())
 	_war.stronghold_freed.emit(1)
-	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Il boss è %s: %s, debole a" % [_config.boss.display_name, _hud._sight.element_names()]) and _hud._sight.portrait != null and not _hud._sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
+	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Il boss è %s: %s, debole a" % [_config.boss.title_inside(), _hud._sight.element_names()]) and _hud._sight.portrait != null and not _hud._sight.is_shadow and not _hud._sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
 	_war.stronghold_retaken.emit(1, 200)
 	var line: String = _hud.hint()
 	_war.stronghold_freed.emit(1)
-	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _hud._sight.display_name == _config.boss.display_name, line)
+	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _hud._sight.display_name == _config.boss.title(), line)
 	_war.stronghold_freed.emit(2)
 	_check("la terza dice i suoi attacchi", _hud._sight.attacks.size() == _config.boss.attacks.size() and _hud._sight.special == _config.boss.special.display_name and _hud._sight.notches == 0, ", ".join(_hud._sight.attacks))
 	_check("e la sua regola, se ne ha una", _hud._sight.rule == (_config.boss.rule.display_name if _config.boss.rule != null else "") and (_config.boss.rule == null or _hud.hint().contains(_hud._sight.rule)), _hud.hint())

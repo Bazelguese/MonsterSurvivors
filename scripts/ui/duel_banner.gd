@@ -86,7 +86,9 @@ func _paint_alarm() -> void:
 		y = _paint_special(grow)
 	elif state.alarm_strong:
 		_lay(config.alarm_at, config.alarm_turn, grow)
-		_title(Vector2(8.0, 0.0), who, config.alarm_name_size, CREAM, 0.0, INK)
+		# Un nome lungo si stringe, se no arriva fino agli occhi del boss.
+		var letters: int = ElectricUi.fit(ElectricUi.title_font(), who, config.alarm_name_size, config.alarm_name_wide, 0.5, 30)
+		_title(Vector2(8.0, 0.0), who, letters, CREAM, 0.0, INK)
 		y = config.alarm_title_size * 0.88
 		_title(Vector2(-8.0, y), "ATTACCA!", config.alarm_title_size, red, 0.0, INK)
 	else:

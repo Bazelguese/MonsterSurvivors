@@ -4,8 +4,9 @@ extends Node3D
 ## Con lo schermo finto controlla anche che la preparazione finisca e non lasci niente in giro.
 
 const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres")
-## Quelli del duello e della vetrina delle mappe non servono alla partita.
-const ELSEWHERE: PackedStringArray = ["duel_", "map_"]
+## Quelli del duello e della vetrina delle mappe non servono alla partita. Quelli del boss in 3D nemmeno,
+## finché non sbuca nella tana (passo B5): allora vanno nell'elenco.
+const ELSEWHERE: PackedStringArray = ["duel_", "map_", "boss_"]
 
 var _checks: int = 0
 var _wrong: int = 0

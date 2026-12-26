@@ -5090,3 +5090,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: il posto si sposta al più di una dozzina di passi (di solito nessuno) per lasciare liberi gli altri tasti E e le costruzioni; se fra le costruzioni non ci sono 7 unità libere ci si accontenta di 3 (4 casi su 320 provati); il viandante non si ferma accanto a un altare. Il riquadro dei cimeli sulla mappa è sceso un poco: copriva il numero dei nemici sotto il radar.
 - Verificato: 35 controlli dell'altare, più quelli di cimeli, caccia, ladri, viandante, Colosso, tana, gigante e squadra; nessun errore di shader; due partite automatiche: nella prima tutti e cinque gli altari usati (poi il giocatore automatico ha perso contro il gigante), nella seconda tre altari, i ladri battuti, il gigante e l'arrivo al boss. L'altare dei ladri è provato nella sua prova, non in quella partita, che è scesa nella tana subito dopo. Foto guardate una per una, anche in mezzo all'orda.
 - Aperto: il giudizio di Davide su altare e suoni (Claude non può ascoltarli).
+
+## 2026-12-26 — Il boss in 3D, passo B3: entra nel duello
+
+- Davide: "Movimenti ok, prepara B3". Sue decisioni: potranno esserci altri boss (il corpo e il nome sono un dato), per ora sempre lui; nelle roccaforti resta un mistero; quando si vince la massa "esce e svanisce".
+- Fatto: nel duello di prova (tasto B, poi Tab una volta) il boss è il corpo in 3D. Entra, aspetta, indica chi colpirà, si piega se colpito, crolla e si rialza, a metà vita si strappa la faccia, e alla fine le braccia si spezzano, la massa scivola fuori e si disfa in polvere viola mentre gli occhi si spengono uno a uno. Targa e titoli dicono il suo nome. Pronta anche la sagoma nera sulla mappa delle roccaforti.
+- La partita vera non è cambiata: lì ci sono ancora le quattro creature, finché non è pronta anche la tana (B5).
+- Scelte di Claude: nella gabbia la massa resta un po' accesa anche da ferma, se no di notte non si vedeva; gli occhi, accendendosi, restano rossi e non diventano gialli; la scena della vittoria dura circa 8 secondi (con le creature 4).
+- Aperto: il giudizio di Davide. In B4 vanno fatti i suoi attacchi (adesso colpisce ancora coi disegni di prima, senza muovere le braccia) e ritoccate due inquadrature in cui un cartellino gli copre gli occhi.

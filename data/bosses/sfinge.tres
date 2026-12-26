@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/bosses/rules/sfinge.tres" id="r"]
 [ext_resource type="Script" path="res://scripts/resources/boss_lair_data.gd" id="l"]
 [ext_resource type="Resource" path="res://data/vfx/vortex.tres" id="ls"]
+[ext_resource type="Resource" path="res://data/bosses/bodies/last_tamer.tres" id="body"]
 
 [sub_resource type="Resource" id="lair"]
 script = ExtResource("l")
@@ -29,6 +30,7 @@ line_sheet = ExtResource("ls")
 [resource]
 script = ExtResource("1")
 display_name = "Sfinge corrotta"
+body = ExtResource("body")
 monster = ExtResource("2")
 stage = 3
 types = Array[ExtResource("3")]([ExtResource("t0"), ExtResource("t1")])

@@ -232,25 +232,41 @@ func saved(fighter: int, title: String, saved_tamer: bool) -> void:
 ## Il boss va a terra: cade al rallentatore, e quando tocca terra trema tutto.
 func downed() -> void:
 	var config: DuelStageConfig = stage.numbers()
+	var falls: float = stage.boss_figure().touch_down_seconds()
 	stage.look_close(config.close_seconds)
-	stage.slow(config.down_fall)
-	stage.later(config.down_fall, func() -> void:
+	if stage.boss_figure().falls_slowly():
+		stage.slow(config.down_fall)
+	stage.later(falls, func() -> void:
 		var spot: Vector3 = config.boss_at - config.line() * config.hit_before_boss * 0.5
 		stage.quake(config.down_shake)
 		for k: int in 3:
 			stage.kick_ground(spot + config.line().cross(Vector3.UP) * (k - 1) * 1.6)
 		for k: int in 2:
 			stage.sparks().flash(Kind.RING, stage.boss_figure().middle(), DuelStage.PARRY_COLOR, config.star_size * (1.8 + 0.8 * k), 0.5, 0.1 * k))
-	stage.occupy(config.down_seconds)
+	stage.occupy(falls - config.down_fall + config.down_seconds)
 
 
 ## Metà vita: il boss ruggisce e dice cosa cambia.
 func enraged(attacks: int, calm: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
-	stage.look(config.roar_shot, config.roar_look_seconds)
-	stage.flash_screen(config.threat_color)
-	roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds)
-	stage.occupy(config.enraged_seconds)
+	# Se si sta rialzando, prima finisce.
+	var after: float = stage.boss_figure().rising_seconds()
+	_in(after, func() -> void:
+		stage.look(config.roar_shot, config.roar_look_seconds)
+		var strong: float = stage.boss_figure().enrage()
+		_in(strong, func() -> void:
+			stage.flash_screen(config.threat_color)
+			roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds))
+		stage.occupy(strong + config.enraged_seconds))
+	stage.occupy(after + config.enraged_seconds)
+
+
+# Fra seconds secondi della scena, o subito.
+func _in(seconds: float, what: Callable) -> void:
+	if seconds > 0.0:
+		stage.later(seconds, what)
+	else:
+		what.call()
 
 
 ## La vena del sonno: si affloscia, sbuffa e torna su. Niente attacchi.
@@ -316,12 +332,15 @@ func special_over() -> void:
 
 # --- Il finale ---
 
-## Vinto: l'ultimo colpo al rallentatore, il boss si dissolve (gli occhi per
-## ultimi) e il cielo si calma. Il domatore gli volta le spalle, da vicino, poi la
+## Vinto: l'ultimo colpo al rallentatore, il boss finisce (uno sprite si dissolve, gli occhi per
+## ultimi; un corpo crolla) e il cielo si calma. Il domatore gli volta le spalle, da vicino, poi la
 ## camera si allarga sulla squadra che esulta.
 func won() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var times: Vector3 = config.finale_times
+	var boss: DuelBoss = stage.boss_figure()
+	var ends: float = boss.ending_seconds(times.y)
+	var beats: PackedFloat32Array = boss.ending_beats()
 	stage.look_close(config.impact_seconds)
 	stage.slow(times.x)
 	stage.flash_screen(Color.WHITE)
@@ -331,14 +350,14 @@ func won() -> void:
 	stage.later(times.x, func() -> void:
 		stage.light_eyes(config.roar_eyes, 0.1)
 		stage.boss_roared.emit()
-		stage.redden(0.0, times.y)
-		stage.boss_figure().dissolve(times.y)
+		stage.redden(0.0, ends)
+		boss.perish(ends)
 		stage.quake(config.down_shake))
-	for k: int in 5:
-		stage.later(times.x + times.y * k / 5.0, func() -> void:
-			stage.sparks().flash(Kind.BEAM, stage.around_boss(k), stage.element_color_of_boss(), config.beam_height, 0.5)
-			stage.sparks().flash(Kind.HALO, stage.around_boss(k + 2), Color.WHITE, config.star_size * 0.7, 0.35))
-	stage.later(times.x + times.y, func() -> void:
+	if beats.is_empty():
+		_fade_away(times.x, ends)
+	else:
+		_crumble(times.x, beats)
+	stage.later(times.x + ends, func() -> void:
 		stage.look(config.win_shot, config.win_look_seconds, DuelStage.TAMER)
 		stage.surface(true)
 		stage.tamer_wins()
@@ -347,9 +366,33 @@ func won() -> void:
 			figure.set_tint(Color.WHITE, config.dim_seconds)
 			if who != DuelStage.TAMER:
 				stage.later(config.win_seconds + 0.12 * who, figure.hop_home.bind(figure.side * 0.3, (times.z - config.win_seconds) * 0.6)))
-	stage.later(times.x + times.y + config.win_seconds, func() -> void:
+	stage.later(times.x + ends + config.win_seconds, func() -> void:
 		stage.look(config.victory_shot, times.z - config.win_seconds))
-	stage.occupy(times.x + times.y + times.z)
+	stage.occupy(times.x + ends + times.z)
+
+
+# Colonne di luce e aloni mentre si dissolve.
+func _fade_away(from: float, seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	for k: int in 5:
+		stage.later(from + seconds * k / 5.0, func() -> void:
+			stage.sparks().flash(Kind.BEAM, stage.around_boss(k), stage.element_color_of_boss(), config.beam_height, 0.5)
+			stage.sparks().flash(Kind.HALO, stage.around_boss(k + 2), Color.WHITE, config.star_size * 0.7, 0.35))
+
+
+# Un braccio alla volta batte a terra, poi crolla: polvere e scosse, e la camera si china a guardare
+# quello che esce dalla gabbia.
+func _crumble(from: float, beats: PackedFloat32Array) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var across: Vector3 = config.line().cross(Vector3.UP)
+	for k: int in beats.size():
+		var last: bool = k == beats.size() - 1
+		stage.later(from + beats[k], func() -> void:
+			stage.quake(config.down_shake * (1.0 if last else 0.45))
+			for side: int in [-1, 0, 1] if last else [-1 if k % 2 == 0 else 1]:
+				stage.kick_ground(config.boss_at + across * side * 2.4 - config.line() * absf(side) * 0.8))
+	stage.later(from + beats[-1] + config.remains_after, func() -> void:
+		stage.look(config.remains_shot, config.remains_look_seconds))
 
 
 ## Perso: il domatore cade, la camera scende su di lui, il cielo si fa rosso.

@@ -1,0 +1,230 @@
+class_name DuelBossBody
+extends DuelBoss
+## Il boss col suo corpo in 3D (BossModel, dai dati di BossBodyData). Il riquadro della figura resta
+## come misura per inquadrature, anelli e scritte, e non si disegna. Quello che per uno sprite è una
+## piega qui è un movimento vero: indica chi colpirà, si piega se colpito, crolla, apre la faccia,
+## muore. Guarda sempre la squadra. È come DuelTamer, che è il domatore.
+
+## Con cosa si può interrompere quello che sta facendo per farlo piegare o indicare.
+const IDLING: Array[StringName] = [BossModel.IDLE, BossModel.TWITCH, BossModel.POINT, BossModel.LOOM, BossModel.HIT]
+## Dove stanno volto e gabbia nel suo corpo, visto da davanti, con lo zero in basso.
+const EYES_ZONE: Rect2 = Rect2(0.3, 0.45, 0.4, 0.5)
+## Quanto è largo un occhio, in unità, e quanto resta libero attorno.
+const EYE_SIDE: float = 0.22
+## Quanto dura al massimo la sua fine.
+const LONGEST: float = 6.0
+
+var _body: BossBodyData
+## Dove sta il corpo: segue la posa, ma dritto nel mondo e non girato verso la camera.
+var _stand: Node3D
+var _model: BossModel
+var _facing: Basis = Basis.IDENTITY
+## Dove sono gli occhi quando sta fermo, rispetto ai piedi.
+var _rest_eyes: PackedVector3Array = PackedVector3Array()
+var _eye_light: float = 1.0
+var _since_hit: float = INF
+var _hit_wait: Tween
+
+
+func dress(boss: BossData, corruption: CorruptionConfig, _shader: Shader, config: DuelStageConfig) -> void:
+	_data = boss
+	_body = boss.shown_body()
+	_corruption = corruption
+	setup(null, _body.height, config.boss_at, false, config)
+	layers = 0
+	_shadow.layers = 0
+	var way: Vector3 = -config.line()
+	_facing = Basis(Vector3.UP, atan2(way.x, way.z))
+	_stand = Node3D.new()
+	_stand.name = "Stand"
+	_stand.top_level = true
+	add_child(_stand)
+	_model = _body.duel_scene.instantiate() as BossModel
+	_stand.add_child(_model)
+	_model.shade(&"shadow_reach", config.shadow_reach)
+	_model.shade(&"shadow_color", config.shadow_color)
+	_model.paint(&"moon_direction", config.moon_direction)
+	_eye_light = corruption.eye_glow if corruption != null else 1.0
+	paint(&"eye_glow", _eye_light)
+	pose()
+	for eye: Vector3 in _model.eyes():
+		_rest_eyes.append(eye - home)
+
+
+func model() -> BossModel:
+	return _model
+
+
+func paint(what: StringName, value: Variant) -> void:
+	super(what, value)
+	if _model == null:
+		return
+	_model.paint(what, value / _eye_light if what == &"eye_glow" else value)
+	if what == &"gone":
+		_model.shade(what, value)
+
+
+func advance(delta: float) -> void:
+	super(delta)
+	_since_hit += delta * speed
+	_model.on_sim_speed_changed(speed * drag)
+
+
+func pose() -> void:
+	super()
+	if _stand == null:
+		return
+	var give: float = _body.give
+	# A terra non lo sposta più nessuno; un corpo così grande, in piedi, poco.
+	var able: float = 0.0 if _model.is_down() or _model.is_dying() else 1.0
+	var shape: Vector2 = Vector2.ONE.lerp(squash * swell * crush, give * able)
+	var mood: Vector4 = _mood() * give * able
+	var bent: Basis = Basis(_view.z.normalized(), deg_to_rad((lean + bend + rest_bend) * give * able + mood.z)) * _facing
+	_stand.global_transform = Transform3D(bent.scaled_local(Vector3(shape.x, shape.y, shape.x)),
+			feet + rush + (knock + _mood_step()) * give * able + Vector3.UP * (lift + mood.y * side) + _view.x * jolt)
+
+
+# --- Gli occhi ---
+
+func eyes_point() -> Vector3:
+	var sum: Vector3 = Vector3.ZERO
+	var eyes: PackedVector3Array = _model.eyes()
+	for eye: Vector3 in eyes:
+		sum += eye / eyes.size()
+	return sum
+
+
+# Il corpo sta davanti e dietro al suo riquadro: conta dove gli occhi si vedono, non dove sono.
+func eyes_boxes(_band: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var flat: Transform3D = global_transform.affine_inverse()
+	var from: Vector3 = flat * get_viewport().get_camera_3d().global_position
+	var room: float = EYE_SIDE / side + EYES_ROOM * 0.5
+	for eye: Vector3 in _model.eyes():
+		var at: Vector3 = flat * eye
+		var on: Vector3 = from.lerp(at, from.z / (from.z - at.z)) / side
+		out.append(Rect2(0.5 + on.x, 0.5 - on.y, 0.0, 0.0).grow(room))
+	return out
+
+
+func eyes_zone(body: Rect2) -> Rect2:
+	return Rect2(body.position + body.size * EYES_ZONE.position, body.size * EYES_ZONE.size)
+
+
+func _eye_places(standing: Basis, degrees: float) -> PackedVector4Array:
+	var out: PackedVector4Array = PackedVector4Array()
+	var bent: Basis = Basis(standing.z.normalized(), deg_to_rad((degrees + lean) * _body.give))
+	for eye: Vector3 in _rest_eyes:
+		var place: Vector3 = bent * eye
+		out.append(Vector4(place.x, place.y, place.z, EYE_SIDE))
+	return out
+
+
+func body_box() -> Rect2:
+	return Rect2(0.0, 0.0, 1.0, 1.0)
+
+
+# --- Quello che gli succede ---
+
+func recoil(push: Vector3, delay: float = 0.0) -> void:
+	super(push, delay)
+	_flinch(delay)
+
+
+func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: float = 1.0) -> void:
+	super(how, push, strength, side_way)
+	_flinch(0.0)
+
+
+# Si piega, se non sta facendo qualcosa che conta di più. Tanti colpi di fila lo piegano ogni tanto.
+func _flinch(delay: float) -> void:
+	if delay > 0.0:
+		_run().tween_callback(_flinch.bind(0.0)).set_delay(delay)
+	elif _since_hit >= _body.hit_rest_seconds and _is_idling():
+		_since_hit = 0.0
+		_model.play(BossModel.HIT)
+
+
+func _is_idling() -> bool:
+	return not _model.is_down() and not _model.is_dying() and IDLING.has(_model.current_movement())
+
+
+## Minaccia: indica chi ha nel mirino.
+func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
+	super(gesture, way, strength)
+	prepare(home + way * _config.boss_at.distance_to(_config.tamer_at), 0.0)
+
+
+func prepare(at: Vector3, _seconds: float) -> void:
+	if _is_idling():
+		_model.aim(BossModel.POINT, at + Vector3.UP)
+
+
+# Si alza sulle braccia e incombe; hop_home e lunge lo riportano calmo.
+func rear_up(seconds: float) -> void:
+	super(seconds)
+	if _is_idling():
+		_model.play(BossModel.LOOM)
+
+
+func hop_home(height: float, seconds: float) -> void:
+	super(height, seconds)
+	_settle_down()
+
+
+func lunge(offset: Vector3, out: float, back: float) -> void:
+	super(offset, out, back)
+	_settle_down()
+
+
+func _settle_down() -> void:
+	if _model.current_movement() == BossModel.LOOM:
+		_model.play(BossModel.IDLE)
+
+
+func go_down(down: bool, at_once: bool) -> float:
+	super(down, at_once)
+	if not down:
+		if not _model.is_down():
+			return 0.0
+		_model.rise()
+		return _model.length_of(BossModel.RISE)
+	if at_once:
+		_model.lie()
+	else:
+		_model.fall()
+	return 0.0
+
+
+func touch_down_seconds() -> float:
+	return _model.config.strike_at[BossModel.FALL]
+
+
+func falls_slowly() -> bool:
+	return false
+
+
+func rising_seconds() -> float:
+	return _model.length_of(BossModel.RISE) - _model.position_in_movement() if _model.current_movement() == BossModel.RISE else 0.0
+
+
+func enrage() -> float:
+	_model.split()
+	return _model.config.strike_at[BossModel.SPLIT]
+
+
+func ending_seconds(_seconds: float) -> float:
+	return _body.end_seconds - _model.death_start()
+
+
+func ending_beats() -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for beat: float in _body.end_beats:
+		if beat > _model.death_start():
+			out.append(beat - _model.death_start())
+	out.append(_model.config.strike_at[BossModel.DIE] - _model.death_start())
+	return out
+
+
+func perish(_seconds: float) -> void:
+	_model.die()

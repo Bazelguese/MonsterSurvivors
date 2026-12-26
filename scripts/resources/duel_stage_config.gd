@@ -94,6 +94,10 @@ const FRAME_SIDE: float = 1.35
 @export var victory_shot: DuelShot
 ## Vinto: prima da vicino sul domatore che volta le spalle al boss, per win_seconds; poi victory_shot.
 @export var win_shot: DuelShot
+## Vinto contro chi ha un corpo: quello che ne resta, tanti secondi dopo il crollo.
+@export var remains_shot: DuelShot
+@export var remains_after: float = 0.3
+@export var remains_look_seconds: float = 1.6
 @export var win_seconds: float = 1.45
 @export var win_look_seconds: float = 0.4
 @export var defeat_shot: DuelShot

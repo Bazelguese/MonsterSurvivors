@@ -22,6 +22,9 @@ extends Resource
 ## La massa nella gabbia quando si accende: colore, forza, fin dove rischiara (nel mondo, a grandezza 1).
 @export var cage_color: Vector3 = Vector3(0.6, 0.2, 1.0)
 @export var cage_glow: float = 1.0
+## Quanto è accesa quando non fa niente (0-1), e in quanti secondi va e viene.
+@export_range(0.0, 1.0) var cage_rest: float = 0.0
+@export var cage_rest_seconds: float = 4.0
 @export var cage_reach: float = 0.9
 
 @export_group("Movimenti")
@@ -43,3 +46,22 @@ extends Resource
 @export var run_speed: float = 5.625
 ## Ogni quanti secondi, aspettando, fa uno scatto: da, a.
 @export var twitch_every: Vector2 = Vector2(6.0, 12.0)
+
+@export_group("La sua fine")
+## Se era già a terra comincia da qui, passandoci in tanti secondi.
+@export var die_from_down: float = 2.6
+@export var die_blend_seconds: float = 0.35
+## Da quando a quando la massa si disfa, si spengono i suoi occhi e poi quelli del volto (secondi
+## dall'inizio della fine).
+@export var melt_at: Vector2 = Vector2(4.0, 5.5)
+@export var eyes_out_at: Vector2 = Vector2(4.1, 5.1)
+@export var face_out_at: Vector2 = Vector2(5.3, 5.8)
+## Come si allarga la massa mentre si disfa.
+@export var melt_shape: Vector3 = Vector3(1.35, 0.7, 1.35)
+## La polvere: quanti granelli, quanto è grande uno, in quanti secondi sale e sparisce, fin dove
+## arriva (tutto a grandezza 1), e di che colore.
+@export var dust_count: int = 160
+@export var dust_size: float = 0.022
+@export var dust_seconds: float = 1.5
+@export var dust_reach: float = 0.75
+@export var dust_color: Color = Color(0.55, 0.25, 0.95)
