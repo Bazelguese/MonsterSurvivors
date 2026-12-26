@@ -2026,6 +2026,25 @@ Generate da Davide coi prompt qui sopra e mandate in ordine. Concept in `art/con
 
 ---
 
+## Il quinto giro: le ultime 4 coppie, nei due versi (2026-12-26)
+
+Chiesto da Davide ("passiamo a nuove 8 linee"). Scelte di Davide (2026-12-26): **le 4 coppie mai usate** (Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo) **in tutti e due i versi**, col secondo elemento preso evolvendo come nel terzo e quarto giro; ogni elemento fa da primo una volta e da secondo una volta. Alla fine del giro **tutte le 28 coppie** hanno almeno un mostro. **Metodo:** una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono le regole del quarto giro e le tre lezioni di `STUDIO_MONSTER_DESIGN.md` (niente "animale + elemento", niente animale che diventa un oggetto, niente mostro che fa da contenitore).
+
+| # | Linea | Nasce → prende | Quando | Parte che prende | Reazione |
+| --- | --- | --- | --- | --- | --- |
+| 33 | da scegliere | Fuoco → Fulmine | da decidere | da decidere | Detonazione |
+| 34 | da scegliere | Fulmine → Fuoco | da decidere | da decidere | Detonazione |
+| 35 | da scegliere | Acqua → Aria | da decidere | da decidere | Risacca |
+| 36 | da scegliere | Aria → Acqua | da decidere | da decidere | Risacca |
+| 37 | da scegliere | Terra → Corruzione | da decidere | da decidere | Spolpato |
+| 38 | da scegliere | Corruzione → Terra | da decidere | da decidere | Spolpato |
+| 39 | da scegliere | Natura → Metallo | da decidere | da decidere | Innesto |
+| 40 | da scegliere | Metallo → Natura | da decidere | da decidere | Innesto |
+
+Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
