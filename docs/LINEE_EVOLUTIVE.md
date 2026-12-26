@@ -632,6 +632,40 @@ young fire ferret monster, very long stretched slim ferret body three times long
 young fire ferret monster, sleek very long slim body three times longer than it is tall, crouched low and ready to dash with one front paw lifted and head pushed forward, sharp narrowed confident eyes inside a mask of fire, a sly smirk, a wild tuft of fire on its head, dark red fur with a cream chest and dark brown legs, the back half of its long tail on fire streaming behind, only four short legs, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, grey, extra legs, short body, sitting, standing stiff, round goggle eyes, blank stare, open mouth, derpy, goofy, fine details, soft shading, painterly, thin outline --sref [LINK_FURETTO_1]
 ```
 
+
+**Stadio 2 lungo scelto (2026-12-26):** generato da Davide col prompt "con carattere": lungo e basso, acquattato con una zampa alzata, occhi stretti dentro la maschera, coda in fiamme tesa dietro. Sostituito a `furetto_mascherato_2`, con la stessa correzione delle ombre (beige caldo).
+
+
+### Lo stadio 2 rifatto (Davide, 2026-12-26)
+
+**Perché.** Davide: "rifacciamo il secondo stadio del lemure". Guardato accanto agli altri due: stile diverso (pelo fine e rumoroso, grigio-blu scuro, mentre lo stadio 1 è a quadretti grossi, grigio chiaro e bianco), più piccolo e senza carattere, la coda accesa appena.
+
+**Cosa si rifà:** la stessa posa (a quattro zampe, coda alzata dritta), nello **stile dello stadio 1**. **Si aggiunge, non si toglie** (regola 14): occhi ambra enormi nella maschera nera, il collare di pelo bianco, pelo grigio chiaro e bianco, la coda grossa a cinque anelli neri e bianchi, la scintilla in punta; in più il pelo ritto per l'elettricità statica e gli anelli verso la punta accesi di giallo.
+
+**Come si genera:** con lo stadio 2 attuale come riferimento (la posa) e **lo stadio 1 come `--sref`** (lo stile), come il furetto.
+
+**Stadio 2, rifatto** (riferimento: lo stadio 2 attuale; `--sref`: lo stadio 1 del lemure)
+
+```text
+young lightning ring-tailed lemur monster, walking on all fours with its long thick tail raised straight up, five thick black and white tail rings with the two rings near the tip glowing bright yellow, a spark at the tail tip, huge amber eyes in a black mask, a fluffy white ruff around its face, light grey and white fur standing up with static, curious lively expression, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, zigzag tail, yellow fur, red cheeks, dark fur, blue, purple, fine details, soft shading, painterly, thin outline --sref [LINK_LEMURE_1]
+```
+
+
+### Lo stadio 3 rifatto (Davide, 2026-12-26)
+
+**Perché.** Davide: "il corpo principale è identico al secondo stadio e non va bene". Negli sprite lo stadio 3 è l'uccellino dello stadio 2 con le ali in più e un vortice sotto: il corpo non cambia.
+
+**Cosa cambia:** **il corpo stesso diventa vento**: dal petto in giù l'uccello si scioglie in un grande tornado che gira e finisce a punta (l'idea della linea era già "il corpo finisce in un vortice", ma il vortice era venuto piccolo e staccato). Petto più grande e gonfio, una cresta alta di piume. Da nero: una testa col becco a lancia sopra un tornado, con le sei ali aperte a ventaglio: niente più sagoma da uccellino.
+
+- **Si aggiunge, non si toglie** (regola 14): azzurrino e bianco, occhi scuri grandi, becco ad ago diventato lancia, le ali (ora sei), le code a ricciolo dello stadio 2 che diventano i giri del tornado.
+- **Come si genera:** senza riferimenti (il corpo deve cambiare).
+
+**Stadio 3, rifatto** (senza riferimenti)
+
+```text
+adult air hummingbird monster, its whole body from the chest down turns into a big swirling tornado of wind that tapers to a point, a large puffed pale sky-blue and white chest, a tall crest of feathers on its head, a huge lance beak longer than its body, big fierce dark eyes, six long wings fanned out in a circle behind it, curling wind streamers spiralling around the tornado, hovering in the air, pixel art monster sprite, thick dark outline, flat saturated colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, legs, feet, tail feathers, cloud, green, red, purple, pink --sref [LINK_STILE]
+```
+
 ---
 
 # Secondo giro: mostri a doppio elemento
