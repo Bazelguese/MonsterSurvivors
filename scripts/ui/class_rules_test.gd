@@ -4,12 +4,14 @@ extends LinksTest
 ## da soli; poi la partita vera, una classe per volta.
 ##   --quit-at-end   si chiude dopo i controlli (codice 1 se qualcosa non va)
 ##   --only=conti    solo i conti, senza aprire la partita
+##   --shots=<cartella>   salva cosa si legge (serve uno schermo, anche finto)
 
+const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
 const SPECIALIST: ClassData = preload("res://data/classes/specialista.tres")
 const STRATEGIST: ClassData = preload("res://data/classes/stratega.tres")
 
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const TOTAL: int = 75
+const TOTAL: int = 77
 
 ## Una partita per classe: i tasti della scelta.
 const KEYS: Array[Array] = [
@@ -30,6 +32,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=")
+		elif arg.begins_with("--shots="):
+			RenderingServer.render_loop_enabled = false
 	_run.call_deferred()
 
 
@@ -363,6 +367,7 @@ func _forget_queue() -> void:
 func _screen_returning() -> void:
 	var wheel: TechniqueWheel = _game.get_node("TechniqueWheel")
 	_same(_tags(), ["", "", "RIENTRA +40%"], "si legge sulla sua casella")
+	await _pose("striscia")
 	await _fill([2, 0])
 	_same(range(3).map(func(k: int) -> String: return wheel.tab_note(k)), ["", "", "RIENTRA +40%"], "e sulla sua scheda nel Focus")
 	_same(_boosts(wheel, 2), ["+40%", ""], "nella coda, accanto alla sua mossa")
@@ -393,9 +398,13 @@ func _shown_damages(count: int) -> Array:
 func _pose(called: String) -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
-			await get_tree().create_timer(1.0).timeout
+			# Si disegna solo quello che si salva: senza scheda video ci si mette minuti.
+			await _frames(40)
+			RenderingServer.render_loop_enabled = true
+			await _frames(5)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [arg.trim_prefix("--shots="), called])
+			RenderingServer.render_loop_enabled = false
 
 
 func _strategist_game() -> void:
@@ -405,6 +414,18 @@ func _strategist_game() -> void:
 	await _screen_last_blow()
 	_same(await _play([0, 1, 2]), [[1.0, 1.0, 1.3], [1.0, 1.0, 1.3], 45.0], "tre mostri: l'ultima +30%, carica 30 + 15")
 	_same((await _play([3, 0])).slice(0, 2), [[1.0, 1.15], [1.0, 1.15]], "due: +15%")
+	# Gli aghi li tira la squadra, uno alla volta: devono sapere anche loro.
+	var needles: Array[TechniqueData] = [NEEDLESTORM]
+	var calm: Array[TechniqueData] = [QUICK_CHARGE]
+	_give(3, needles)
+	await _burst([[FLARE, _at(4.0)], [NEEDLESTORM, _at(4.0)]])
+	_same(_squad._storms.map(func(storm: Array) -> float: return snappedf(storm[10], 0.0001)), [1.15], "Needlestorm per ultima: +15% a ogni ago")
+	_give(3, calm)
+	await _fill([0])
+	_squad.on_technique_confirmed(_slot(QUICK_CHARGE), _at(0.0), _at(0.0))
+	await _frames(3)
+	_same([_squad._queue_slots.size(), _boosts(_game.get_node("TechniqueWheel"), 2)], [2, ["", ""]], "una mossa che non fa danno non promette niente")
+	await _forget_queue()
 	_same(_returning, PackedInt32Array(), "nessuno rientra")
 
 

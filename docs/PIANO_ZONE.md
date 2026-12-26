@@ -112,16 +112,16 @@ Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica
 | Classe | Parte con | Può arrivare a | Quante volte esce |
 | --- | --- | --- | --- |
 | Cacciatore | 2 in campo, 2 in riserva | 4 + 2 oppure 3 + 3 | 2 |
-| Stratega | 3 in campo, 2 in riserva | 4 + 2 oppure 3 + 3 | 1 |
-| Specialista | 4 in campo, 1 in riserva | 4 + 2 | 1 |
+| Specialista | 3 in campo, 2 in riserva | 4 + 2 oppure 3 + 3 | 1 |
+| Stratega | 4 in campo, 1 in riserva | 4 + 2 | 1 |
 
 Il posto nuovo in campo si riempie subito dalla riserva, o resta vuoto se la riserva è vuota (e allora vale per la Sedia vuota).
 
-*Fatto (C7, 2026-12-24).* Davide: ogni classe può trovare un posto, e il danno per classe non c'è più. Per questo **nella brughiera lo Specialista parte con un posto solo in riserva** *(confermato da Davide il 2026-12-24)*; nella partita normale ne ha ancora due.
+*Fatto (C7, 2026-12-24).* Davide: ogni classe può trovare un posto, e il danno per classe non c'è più. Per questo **nella brughiera chi porta 4 mostri parte con un posto solo in riserva** *(confermato da Davide il 2026-12-24)*; nella partita normale ne ha ancora due. *(Dal 2026-12-26 è lo Stratega: lui e lo Specialista si sono scambiati i numeri, `PIANO_CLASSI.md`.)*
 
 **I caratteri.** Sciame (×1,5, fragili), Veterani (la metà, quasi tutti stadio 2), Di corsa (più veloci del domatore a piedi), Corazzati (a terra solo al secondo colpo), Due guardiani, Imboscata (sbucano attorno).
 
-**La squadra.** Il primo si sceglie con passiva e mosse, come oggi. Gli altri arrivano come un reclutato del patto: passiva a caso, mosse d'inizio scelte dal giocatore. Fra le tre offerte almeno una batte un elemento a cui il primo è debole. Il Cacciatore riceve un'offerta, lo Stratega due, lo Specialista tre. Le tre si possono cambiare **una volta a partita** (Davide, 2026-12-24). R ricomincia con lo stesso primo mostro e offerte nuove. *Fatto (C7).* Lo Specialista resta da ripensare: è già fra le domande aperte di `DESIGN.md`.
+**La squadra.** Il primo si sceglie con passiva e mosse, come oggi. Gli altri arrivano come un reclutato del patto: passiva a caso, mosse d'inizio scelte dal giocatore. Fra le tre offerte almeno una batte un elemento a cui il primo è debole. Il Cacciatore riceve un'offerta, lo Specialista due, lo Stratega tre. Le tre si possono cambiare **una volta a partita** (Davide, 2026-12-24). R ricomincia con lo stesso primo mostro e offerte nuove. *Fatto (C7).*
 
 **La fortuna onesta**
 

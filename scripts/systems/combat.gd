@@ -28,6 +28,8 @@ signal shield_changed(active: bool)
 signal returning_changed(monsters: PackedInt32Array, bonus: float)
 ## Classe: per quanto si moltiplica il danno di ogni mossa in coda, nell'ordine.
 signal class_forecast_changed(factors: PackedFloat32Array)
+## Classe: Needlestorm è partita con questo danno in più (gli aghi li tira la squadra).
+signal needles_strengthened(slot: int, factor: float)
 ## Un gorgo trascina verso il centro i nemici dentro il raggio (active = false:
 ## è finito). source e technique: chi l'ha lanciato (lo slot del mostro) e con
 ## quale tecnica, perché l'orda conti per lui i nemici risucchiati.
@@ -438,7 +440,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		if technique.shape == TechniqueData.Shape.CONE:
 			size = minf(size, 360.0)
 	# La classe: chi rientra (Specialista), l'ultimo colpo (Stratega).
-	damage_scale *= _class_burst.launch(monster)
+	var class_factor: float = _class_burst.launch(monster)
+	damage_scale *= class_factor
+	if technique.effect == TechniqueData.Effect.NEEDLE_STORM and class_factor > 1.0:
+		needles_strengthened.emit(slot, class_factor)
 	_emit_returning()
 	_emit_class_forecast()
 	# Unfurl: strappa i rovi attorno; più erano cresciuti, più forte l'onda.

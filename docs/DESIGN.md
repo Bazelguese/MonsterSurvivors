@@ -484,43 +484,38 @@ Perno, Linfa e Chiusura agiscono sui nemici già legati anche con una mossa che 
 
 ## All-Out Attack e classi
 
-L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore**, scelta a inizio run insieme alla squadra. Così nessuno stile è premiato di default: monotipo, squadra varia e caccia alle debolezze hanno ognuno la propria strada. Il vecchio moltiplicatore di combo condiviso non esiste più: la sua logica vive nella classe Stratega.
+La **classe del domatore**, scelta a inizio run insieme alla squadra, decide quanti mostri vanno in campo, in cosa la squadra è più brava, e come si carica l'All-Out Attack.
 
 **Regole uguali per tutte le classi:**
 
 - La carica va da 0 a 100. A 100 compare il prompt, e l'All-Out si lancia quando si vuole: non scade.
-- La squadra si raccoglie al centro e colpisce ogni nemico sullo schermo. Danno di partenza: somma degli attacchi base dei tre mostri ×3, raddoppiato sui nemici a terra.
+- La squadra si raccoglie al centro e colpisce ogni nemico sullo schermo. Danno di partenza: somma degli attacchi base dei mostri in campo ×3, raddoppiato sui nemici a terra.
 - Dopo l'All-Out la carica torna a 0.
 
-**Le tre classi del prototipo:**
+**Le tre classi** (Davide, 2026-12-24 e 25; nella partita dal 2026-12-26, passo S4 di `PIANO_CLASSI.md`; numeri segnaposto, nei file di `data/classes/`). La stessa idea vale nell'orda e nel duello:
 
-| Classe | Stile | Come carica l'All-Out | Bonus durante la run | Il suo All-Out |
+| Classe | In campo | In riserva | È brava a | Nell'orda |
 | --- | --- | --- | --- | --- |
-| Specialista | Monotipo | Ogni tecnica dello stesso tipo della precedente vale più della precedente: 5, 8, 12, 17, 25, poi resta 25. Una tecnica di tipo diverso riporta la serie a 5 | Ogni passo della serie dà +5% di danno alle tecniche, fino a +25% | Tutto il danno prende il tipo della serie e manda a terra chi è debole a quel tipo |
-| Stratega | Squadra varia | +10 per ogni tecnica di un mostro diverso dal precedente, +15 extra se tutti e 3 i mostri colpiscono entro 2 s | L'ultima tecnica di una raffica con 3 mostri diversi fa +30% di danno | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
-| Cacciatore | Debolezze | +4 per ogni knockdown, +20 per un élite a terra | I nemici a terra restano giù 3,5 s invece di 2,5 | Elimina subito i nemici a terra sotto il 30% degli HP |
+| Cacciatore | 2 | 2 | Mettere a terra | I mostri fanno +50% di danno a chi è a terra, e i nemici ci restano 3,5 s invece di 2,5 |
+| Specialista | 3 | 2 | Dare il cambio | Chi ha saltato la raffica prima, o entra dalla riserva, fa +40% con la sua prima mossa |
+| Stratega | 4 | 2 | Far lavorare i mostri insieme | L'ultima mossa della raffica fa +15% per ogni altro mostro che ha lanciato prima |
 
-**Mostri per classe** (approvato da Davide il 2026-12-21; numeri segnaposto; nel gioco dal passo R1): ogni classe porta in campo un numero suo di mostri. **Ogni mostro fa lo stesso danno con tutte le classi** (Davide, 2026-12-24: prima il Cacciatore aveva ×1,5 e lo Specialista ×0,75).
+- **Cacciatore.** Vale per attacchi base e mosse, élite compresi; non per l'All-Out, che a terra fa già il doppio, né per le bruciature.
+- **Specialista.** Il premio è uno per raffica: se rientrano in due è del primo che lancia. Non si accumula, e chi era a terra non rientra. Una raffica conta come saltata solo se aveva almeno due mosse.
+- **Stratega.** Contano i mostri, non le mosse, e chi lancia l'ultima non conta sé stesso: con tre mostri diversi +30%.
+- **Cosa si legge.** "RIENTRA +40%" sulla casella del mostro e sulla sua scheda nel Focus; nella coda la percentuale accanto alla mossa che la prende; nella presentazione della raffica il danno è già quello vero.
+- Ogni mostro fa lo stesso danno con tutte le classi (Davide, 2026-12-24). La coda del Focus è di 3 tecniche per tutti.
+- Nel duello la classe decide per ora solo quanti mostri entrano e l'ordine del domatore: le tre regole ci arrivano col passo S5.
 
-| Classe | In campo | In riserva |
+**Carica e All-Out per classe** *(provvisori: ogni classe avrà un All-Out suo, Davide, 2026-12-25)*:
+
+| Classe | Come carica | Il suo All-Out |
 | --- | --- | --- |
-| Stratega | 3 | 2 |
-| Cacciatore | 2 | 2 |
-| Specialista | 4 | 2 |
+| Cacciatore | +4 per ogni knockdown, +20 per un élite a terra | Elimina subito i nemici a terra sotto il 30% degli HP |
+| Specialista | +10 per ogni mossa | Quello normale |
+| Stratega | +10 per ogni mossa di un mostro diverso dal precedente, +15 se tre mostri diversi lanciano entro 2 s | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
 
-**Le classi nuove (approvate da Davide il 2026-12-24, non ancora nel gioco; progetto in `PIANO_CLASSI.md`).** Valgono al posto delle due tabelle qui sopra quando saranno costruite. La stessa idea vale nell'orda e nel duello:
-
-| Classe | In campo | È brava a | Cosa premia |
-| --- | --- | --- | --- |
-| Cacciatore | 2 | Mettere a terra | Più danno ai nemici a terra |
-| Specialista | 3 | Dare il cambio | Più danno alla prima mossa di chi rientra dopo una pausa |
-| Stratega | 4 | Far lavorare i mostri insieme | Un colpo finale più forte per ogni mostro diverso che l'ha preparato |
-
-**Aperto:** come caricano l'All-Out le classi nuove, e il nome dello Specialista (Davide: si può cambiare). La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`). La riserva: vedi Orda, élite e patto, "La riserva".
-
-**Lo Specialista è stato ripensato** (Davide, 2026-12-24): non premia più lo stesso elemento, ma il cambio (tabella qui sopra). La serie descritta sotto resta nel gioco finché non si costruiscono le classi nuove.
-
-Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
+**Aperto:** il nome dello Specialista (Davide: si può cambiare). La riserva: vedi Orda, élite e patto, "La riserva".
 
 **Ciclo di combattimento** — i knockdown pagano il Focus, il Focus carica l'All-Out:
 
@@ -642,7 +637,7 @@ Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappol
 | Concentrati | tutti | +20 Focus |
 | Soccorri | tutti | Rialza un mostro a terra con un quarto della vita; può agire subito, se resta un'azione. Una volta per duello |
 | Punta il debole | Cacciatore | In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più |
-| Tutti insieme | Stratega | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50%. **Per ora non c'è:** con 3 mostri e 3 azioni non ci starebbe; si rifà con le classi, e intanto lo Stratega ha solo gli ordini di tutti |
+| Tutti insieme | Stratega | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50%. **Per ora non c'è:** con 4 mostri e 3 azioni non ci sta; si rifà con gli ordini, e intanto lo Stratega ha solo quelli di tutti |
 | Stesso elemento | Specialista | La prossima mossa non costa Focus, prende l'elemento di quella appena fatta e fa +20%; niente reazione |
 
 Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini di classe valgono per le mosse che colpiscono subito, non per l'attacco base né per quelle che scoppiano il giro dopo; se nessuno li usa finiscono col turno. I bonus stanno nel tetto di +100%. Quando i mostri hanno finito e un ordine serve ancora, il turno non passa da solo. Nel turno del boss niente ordini. La telecamera parte da una vista generale e va addosso a chi si sceglie. **Quando si usa il domatore i mostri restano sempre in vista** (Davide, 2026-12-23): lui in primo piano, la squadra attorno, sia nella scelta sia nella scena dell'ordine.
@@ -674,8 +669,8 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | Squadra | Senza mai intervenire | Intervenendo a caso | Scegliendo bene |
 | --- | --- | --- | --- |
 | **2 mostri** (Cacciatore) | vince 23%, KO 1,7 | vince 92%, KO 0,8 | vince 99%, KO 0,7 |
-| **3 mostri** (Stratega) | vince 18%, KO 3,6 | vince 77%, KO 2,4 | vince 98%, KO 1,3 |
-| **4 mostri** (Specialista) | vince 15%, KO 4,7 | vince 77%, KO 3,3 | vince 100%, KO 1,8 |
+| **3 mostri** (Specialista) | vince 18%, KO 3,6 | vince 77%, KO 2,4 | vince 98%, KO 1,3 |
+| **4 mostri** (Stratega) | vince 15%, KO 4,7 | vince 77%, KO 3,3 | vince 100%, KO 1,8 |
 
 *Contro i quattro boss, ognuno con la sua regola (2026-12-25, 60-80 duelli per casella; duelli vinti intervenendo a caso / scegliendo bene; boss a 2000 di vita, in piedi all'inizio):*
 
@@ -924,7 +919,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono riscritte (vedi sopra).
 - **Vita dei mostri (Davide, 2026-12-19):** i mostri hanno Vita, Difesa e Difesa magica; li colpiscono solo élite e boss (nell'area dei loro attacchi e, un attacco su tre, scegliendo il mostro che ha fatto loro più danno), con debolezze e resistenze; KO di 10 s nell'arena (subito in piedi se il domatore gli sta vicino), KO fino a una cura nel duello; tre KO = partita persa; la medusa allo stadio 3 salva anche sé stessa. Prende il posto della regola "i mostri non hanno HP" del 2026-12-02. Vedi I mostri, "Vita dei mostri", e `PIANO_BOSS.md`.
 - **Numeri della vita dei mostri (Davide, 2026-12-21):** dopo la prova generale (nessun KO in una partita intera) il KO deve essere **raro**: capita se un mostro fa da bersaglio a un élite a lungo. Difesa alla League of Legends (danno x100/(100 + punti), 20 punti per valore, niente tetto) al posto del 10% a punto col tetto del 75%; meno vita (40/55/70/90/110 per valore, prima 60/80/100/130/160); niente rigenerazione con un élite vivo in campo, e dopo, 1% al secondo dopo 10 s senza colpi (prima 4% dopo 5 s). Il duello resta com'è (i colpi del boss sui mostri non cambiano; vita e difese arrivano dalla partita, quindi un po' più basse anche lì).
-- **Mostri per classe e riserva (Davide, 2026-12-21):** la classe decide quanti mostri si portano in campo (Stratega 3, Cacciatore 2, Specialista 4); i mostri del patto vanno in una riserva di 2 posti e si scambiano nel Focus, invece di sostituire per sempre un mostro. Vedi All-Out Attack e classi, "Mostri per classe", e Orda, élite e patto, "La riserva". Piano in `PIANO_RISERVA.md`. Mappa 3D e camera libera vengono dopo, da una scena di prova.
+- **Mostri per classe e riserva (Davide, 2026-12-21):** la classe decide quanti mostri si portano in campo (allora Stratega 3, Cacciatore 2, Specialista 4; dal 2026-12-26 Stratega 4 e Specialista 3); i mostri del patto vanno in una riserva di 2 posti e si scambiano nel Focus, invece di sostituire per sempre un mostro. Vedi All-Out Attack e classi, "Mostri per classe", e Orda, élite e patto, "La riserva". Piano in `PIANO_RISERVA.md`. Mappa 3D e camera libera vengono dopo, da una scena di prova.
 - **HUD a striscia e radar (Davide, 2026-12-21):** "lo schermo basso è troppo occupato". Al posto delle tre caselle alte (un terzo dello schermo, sotto il domatore) c'è una **striscia bassa al centro**: per ogni mostro faccina, tasto e nome, livello con la percentuale, vita e meccanica della linea coi loro numeri, e un tassello per mossa (acceso = pronta, altrimenti i secondi che mancano). Sotto: vita del domatore, Focus ed esperienza della squadra, coi numeri. I dettagli (passiva, "Evolve: …", obiettivo della prossima mossa, nomi delle mosse, pallini dei potenziamenti) compaiono tenendo premuto **Tab**; in Focus e nella raffica la striscia va via come prima. In alto a sinistra una **minimappa a radar**: domatore al centro, nord in alto, l'orda a puntini, gli élite vivi (freccia sul bordo se lontani), gli élite a terra per il patto, il campo inquadrato dalla camera e il bordo dell'arena; sotto, quanti nemici e quanti élite. Non mostra i mostri né i frammenti (scelta di Davide). Scelte di Claude approvate col progetto: il tasto Tab, la vita del domatore nell'HUD, l'esperienza in giallo, la posizione del radar, il conteggio. Raggio e misure del radar sono segnaposto (`data/config/minimap.tres`).
 - **Due spicchi negli angoli in basso (Davide, 2026-12-24):** "vorrei che ci fossero come due cerchi ai lati dello schermo, uno contenente hp domatore e focus disponibile, l'altro invece mostri di riserva". Scelte di Davide: domatore a destra e riserva a sinistra; al centro, sotto le caselle dei mostri, resta solo l'esperienza; a riserva vuota si vedono i due posti vuoti; forma dell'esempio "A" fra tre (quarti di cerchio con gli archi lungo il bordo; le altre erano le sfere intere e il ventaglio a fette). Proposte di Claude dette a Davide con gli esempi: nel Focus lo spicchio del domatore resta acceso e quello della riserva sparisce; la riserva mostra il ritratto e non il nome.
 - **Schermate di scelta (Davide, 2026-12-22):** dopo l'HUD a striscia, le schermate in cui si sceglie (carte del level-up, mossa da imparare, presentazione della costellazione, evoluzione, patto, scelta della squadra) si rifanno con regole comuni: più numeri (ogni scelta dice il valore **prima → dopo**, non solo la percentuale), meno ingombro, più ordine (una scheda fatta sempre uguale, testo che non esce mai dal bordo), più spettacolo (fascia col titolo, schede che entrano una alla volta, quella scelta lampeggia). Le regole del gioco non cambiano. Fatte le **carte del level-up** (2026-12-22): fascia "LIVELLO N", carte più basse, la striscia dei mostri resta accesa sotto mentre si sceglie. Le altre schermate seguono, una alla volta, ognuna con un esempio approvato prima.
@@ -946,8 +941,8 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Proposte di Claude contenute nel progetto, da controllare e correggere se non vanno: mappa disegnata a mano e sempre uguale, non generata a caso; campo più raccolto, circa 140×140 invece di 200×200; i mostri della squadra raggiungono il loro posto con un salto, anche oltre il torrente (gli ostacoli contano per il domatore e per l'orda, poco per la squadra); chi è dietro una roccia si vede come sagoma; luce da sinistra e da dietro, con le pareti rivolte alla camera in penombra; nessuna regola nuova per i nemici lasciati indietro finché i numeri non dicono che serve; fino all'ultimo passo la partita vera resta quella di oggi.
 - **La raffica da guardare (Davide, 2026-12-23):** durante Focus, raffica e All-Out non si apre nessuna schermata, e nella raffica la camera è già sul bersaglio quando il colpo cade; vedi Sistema Focus, "Raffica, un colpo alla volta". Approvata da Davide ("Unisci la raffica"). I tempi sono segnaposto, in `data/config/time.tres` e `camera.tres`.
 - **Lo scheletro nuovo del duello (Davide, 2026-12-24):** 3 PA a round, gli stessi per mostri e ordini (l'All-Out non ne costa), chi prepara non chiude, reazioni come sono, guardia a metà forza per chi ha già agito, reazione del domatore se non ha dato ordini; vedi Il boss: duello a turni. Nel gioco dal 2026-12-25 le tre azioni, "chi prepara non chiude" e la guardia; la reazione del domatore no.
-- **Il round e le tre classi (Davide, 2026-12-24, "Approvo il progetto"):** 3 azioni per tutte le classi, ogni mostro una volta sola a round. Cacciatore con 2 mostri (più danno a chi è a terra), Specialista con 3 (più danno a chi rientra), Stratega con 4 (colpo finale più forte se i compagni l'hanno preparato). Progetto, proposte di Claude e passi S1-S6 in `PIANO_CLASSI.md`. Non ancora nel gioco.
-- **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì lo Specialista parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo").
+- **Il round e le tre classi (Davide, 2026-12-24, "Approvo il progetto"):** 3 azioni per tutte le classi, ogni mostro una volta sola a round. Cacciatore con 2 mostri (più danno a chi è a terra), Specialista con 3 (più danno a chi rientra), Stratega con 4 (colpo finale più forte se i compagni l'hanno preparato). Progetto, proposte di Claude e passi S1-S6 in `PIANO_CLASSI.md`. Nella partita dal 2026-12-26; nel duello le regole delle classi arrivano col passo S5.
+- **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì chi porta 4 mostri parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo"); allora era lo Specialista, dal 2026-12-26 è lo Stratega.
 - **Gli ostacoli della brughiera (Davide, 2026-12-22, "Sì, così reggono"; costruiti il 2026-12-24):** ogni roccaforte ha dentro un ostacolo della corruzione; lo rompe un mostro dell'elemento giusto, in campo o in riserva, e per tutta la battaglia l'arena cambia e i nemici normali hanno il 25% di vita in meno (confermato da Davide il 2026-12-24, viste le misure). Mai obbligatorio, e niente ingressi laterali. I quattro tipi: Rovi (Fuoco, Natura), Rupe (Terra, Metallo), Palude di miasmi (Acqua, Aria) e Pietra con l'occhio (Fulmine, Corruzione); ogni partita li ha tutti, più uno doppio. Regole e proposte di Claude in `docs/PIANO_OSTACOLI.md`.
 - **La creatura rara della brughiera (Davide, 2026-12-24):** è un evento del primo atto; attraversa la mappa di corsa e va messa a terra prima che esca ("Metterla a terra"). Il premio è il patto con la passiva a scelta fra tutte e sei quelle della sua linea, anche dello stadio 3, e a ogni evoluzione può tenerla ("Una fra tutte e 6, resta"). Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
 - **Il Colosso della brughiera (Davide, 2026-12-24):** è un evento del secondo atto, un élite enorme che marcia con 100 nemici verso una roccaforte libera. "Marcia e basta": non insegue il domatore, cammina e ogni tanto pesta a terra attorno a sé; mandarlo in Squilibrio lo ferma; la scorta invece attacca. Il premio è il patto, e la creatura "arriva allo stadio 3", con una passiva di quello stadio a scelta fra due. Se arriva, la roccaforte ricade con 300 nemici e lui ne è il guardiano, con la vita che gli è rimasta: per riprenderla bisogna "batterli e battere lui", e il patto si può ancora fare. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.

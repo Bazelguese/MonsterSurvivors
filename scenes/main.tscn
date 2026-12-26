@@ -1015,3 +1015,4 @@ script = ExtResource("duel_announce")
 [connection signal="returning_changed" from="CombatSystem" to="TechniqueWheel" method="on_returning_changed"]
 [connection signal="class_forecast_changed" from="CombatSystem" to="TechniqueWheel" method="on_class_forecast_changed"]
 [connection signal="class_forecast_changed" from="CombatSystem" to="FocusCutIn" method="on_class_forecast_changed"]
+[connection signal="needles_strengthened" from="CombatSystem" to="Squad" method="on_needles_strengthened"]

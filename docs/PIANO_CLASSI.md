@@ -1,6 +1,6 @@
 # Il round del duello e le tre classi
 
-*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1, S2 ("Vai con S2") e S3 ("Vai con S3") sono fatti il 2026-12-25; ora giudica Davide, e S4 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
+*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1, S2 ("Vai con S2") e S3 ("Vai con S3") sono fatti il 2026-12-25, S4 ("Vai con S4") il 2026-12-26; ora giudica Davide, e S5 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
 
 Le scelte sono segnate così: **[Davide]** = decisa da lui; **[Proposta]** = di Claude, da correggere se non va. **I numeri sono tutti segnaposto**, e stanno nei file di dati.
 
@@ -68,7 +68,7 @@ La classe decide **fra quanti mostri si dividono le tre azioni**, e in cosa la s
 | **Specialista** | 3 | Dare il cambio | Quando un mostro rientra |
 | **Stratega** | 4 | Far lavorare i mostri insieme | L'ultimo colpo, dopo che gli altri hanno preparato |
 
-*Tutta la tabella è **[Davide]**. Rispetto a oggi Stratega e Specialista si scambiano il numero di mostri, e lo Specialista non premia più lo stesso elemento. Il suo nome si può cambiare: aperto.*
+*Tutta la tabella è **[Davide]**. Rispetto a prima di S4 Stratega e Specialista si sono scambiati il numero di mostri, e lo Specialista non premia più lo stesso elemento. Il suo nome si può cambiare: aperto.*
 
 ### Le regole
 
@@ -106,11 +106,11 @@ La classe decide **fra quanti mostri si dividono le tre azioni**, e in cosa la s
 
 ### Carica e All-Out delle classi
 
-Le regole di oggi sono dell'idea vecchia. Fino a quando non le rifacciamo **[Proposta]**:
+Le regole di prima erano dell'idea vecchia. Fino a quando non le rifacciamo **[Proposta]** (nella partita da S4):
 
 - **Cacciatore:** come oggi.
-- **Stratega:** come oggi, ma il premio "hanno lanciato tutti" diventa "hanno lanciato tre mostri diversi".
-- **Specialista:** la serie dello stesso elemento sparisce. Carica con la regola base, uguale per ogni mossa, e il suo All-Out è quello normale.
+- **Stratega:** come prima, ma il premio "hanno lanciato tutti" è diventato "hanno lanciato tre mostri diversi".
+- **Specialista:** la serie dello stesso elemento non c'è più. Carica con la regola base, uguale per ogni mossa, e il suo All-Out è quello normale.
 
 Nel duello la carica è già uguale per tutti e resta così.
 
@@ -147,7 +147,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 | **S1** (fatto il 2026-12-25) | Le tre azioni: ordini che costano, All-Out gratis, chiudere il round quando si vuole | I tre segni si spengono; con 4 mostri uno resta fuori |
 | **S2** (fatto il 2026-12-25) | Chi prepara non chiude | Si accende "CHIUDE!" solo dopo un compagno |
 | **S3** (fatto il 2026-12-25) | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
-| **S4** | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
+| **S4** (fatto il 2026-12-26) | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
 | **S5** | Le classi nel duello | Tre duelli diversi |
 | **S6** | Prova generale, partita normale e brughiera; `DESIGN.md` aggiornato | Tutto insieme |
 

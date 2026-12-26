@@ -429,6 +429,10 @@ func tab_note(m: int) -> String:
 func boost_text(place: int) -> String:
 	if place >= _queue.size() or place >= _class_factors.size() or _class_factors[place] <= 1.0:
 		return ""
+	# Una mossa che non fa danno non ci guadagna niente.
+	var technique: TechniqueData = _techniques[_queue[place]]
+	if technique.damage <= 0.0 and technique.damage_per_second <= 0.0:
+		return ""
 	return ClassData.percent(_class_factors[place] - 1.0)
 
 
