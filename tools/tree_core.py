@@ -198,6 +198,8 @@ def barked(t, kind):
         k = np.mod(t["v"] * t["h"] * q["rings"] + .10 * np.sin(t["u"] * 12.6), 1)
         v += np.where(k < .20, -.34, 0) + np.where(k > .84, .16, 0)
     out = shade(t, BARK, v)
+    if kind not in TYPES:  # gli alberi generici: solo legno
+        return out
     n = max(2, int(round(t["w"] * q.get("mark", 1.7))))
     dark, light = design(kind, t["u"] * n, t["v"] * t["h"] * n / t["w"] + q.get("shift", 0), n)
     # Il disegno sta in una fascia del tronco, coi bordi consumati (band: da terra, 0, alla cima, 1).
@@ -213,15 +215,17 @@ def boughs(t):
     return shade(t, BARK, .14 + t["lit"] * .70 + (grain - .5) * .55)
 
 
-def painters():
+def painters(shades={}):
+    """shades = le chiome degli alberi generici, oltre a quelle dei tipi."""
     out = {"husk": woody}
-    for k in TYPES:
+    for k, scale in {**CROWN, **shades}.items():
         out[k + "_bark"] = lambda t, k=k: barked(t, k)
         out[k + "_bough"] = boughs
-        out[k + "_crown"] = lambda t, s=CROWN[k]: crown(t, s)
-        out[k + "_blade"] = lambda t, s=CROWN[k]: bladed(t, s)
-        out[k + "_frond"] = lambda t, s=CROWN[k]: fringed(t, s)
-        out[k + "_broad"] = lambda t, s=CROWN[k]: broad(t, s)
+        out[k + "_crown"] = lambda t, s=scale: crown(t, s)
+        out[k + "_blade"] = lambda t, s=scale: bladed(t, s)
+        out[k + "_frond"] = lambda t, s=scale: fringed(t, s)
+        out[k + "_broad"] = lambda t, s=scale: broad(t, s)
+    for k in TYPES:
         out[k + "_fruit"] = lambda t, s=SCALE[k], k=k: skin(t, s, k)
         out[k + "_glow"] = lambda t, g=GLOW[k]: glowing(t, g)
     return out

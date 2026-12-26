@@ -2,6 +2,7 @@
 "simili" ai frutti). Stessa regola dei frutti: alberi VERI, che si riconoscono; strano è il colore,
 e qualche dettaglio. Uno per tipo, ed è l'albero di uno dei suoi frutti: chioma del colore del
 tipo, frutti appesi più accesi, nella corteccia il disegno del tipo, un ramo a ricciolo.
+In più gli alberi generici di tree_generic.py, coi frutti a parte.
 
     python3 tools/tree_model.py                       sforna modello, tessuto e foto in art/trees/
     python3 tools/tree_model.py --only palm           uno solo
@@ -23,8 +24,11 @@ from model_core import Model, edged, paint_model, rot, snapshot, write_glb
 from relic_core import capped, curve, pipe
 from tamer_model import EDGE
 from tree_core import *
+from tree_generic import GENERIC, ROOM, SHADES, in_sight
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "trees")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+OUT = os.path.join(ROOT, "art", "trees")
+DATA = os.path.join(ROOT, "data", "trees")
 ATLAS = 1024
 DENSITY = 64.0
 MAX_TRIANGLES = 2400
@@ -202,6 +206,24 @@ TREES = {
 
 
 # --- Controlli e file ------------------------------------------------------------------------
+def write_data(name, m):
+    """Il file dell'albero generico: modello, punti dei frutti e tipi che può dare."""
+    title, _recipe, _turn, _tall, kinds, (least, most) = GENERIC[name]
+    out = ['[gd_resource type="Resource" script_class="TreeData" format=3]', "",
+           '[ext_resource type="Script" path="res://scripts/resources/tree_data.gd" id="1"]',
+           '[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]',
+           '[ext_resource type="PackedScene" path="res://art/trees/%s.glb" id="3"]' % name,
+           '[ext_resource type="Texture2D" path="res://art/trees/%s_cloth.png" id="4"]' % name]
+    out += ['[ext_resource type="Resource" path="res://data/types/%s.tres" id="%d"]' % (k, 5 + j) for j, k in enumerate(kinds)]
+    out += ["", "[resource]", 'script = ExtResource("1")', 'display_name = "%s"' % title, 'model = ExtResource("3")', 'cloth = ExtResource("4")',
+            "spots = PackedVector3Array(%s)" % ", ".join("%.3f" % x for p in m.spots for x in p),
+            'types = Array[ExtResource("2")]([%s])' % ", ".join('ExtResource("%d")' % (5 + j) for j in range(len(kinds))),
+            "fruits_least = %d" % least, "fruits_most = %d" % most, ""]
+    os.makedirs(DATA, exist_ok=True)
+    with open(os.path.join(DATA, name + ".tres"), "w") as f:
+        f.write("\n".join(out))
+
+
 def checks(name, m):
     bad = []
     say = lambda ok, text: (print(("[ok] " if ok else "[NO] ") + "%s: %s" % (name, text)), None if ok else bad.append(text))
@@ -212,25 +234,36 @@ def checks(name, m):
     say(np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1).min() > 1e-8, "nessun triangolo vuoto")
     say(m.uv.min() >= 0 and m.uv.max() <= 1, "tessuto dentro il foglio (usate %d righe su %d)" % (m.used, m.atlas))
     high = m.pos[:, 1].max()
-    say(HEIGHT[0] <= high <= HEIGHT[1], "alto %.2f (fra %.1f e %.1f)" % ((high,) + HEIGHT))
+    room = GENERIC[name][3] if name in GENERIC else HEIGHT
+    say(room[0] <= high <= room[1], "alto %.2f (fra %.1f e %.1f)" % ((high,) + room))
     say(m.pos[:, 1].min() < -.03, "piantato in terra (%.2f sotto)" % -m.pos[:, 1].min())
     # Un frutto appeso nel vuoto si vede: il suo picciolo deve toccare chioma, ramo o tronco.
     solid = np.concatenate([m.pos[m.tris[m.part_of[m.tris[:, 0]] == k]].mean(1) for k, q in enumerate(m.parts) if q["name"] in ("clump", "bough", "trunk", "frond", "stalk", "blade")])
     loose = [q["name"] for k, q in enumerate(m.parts) if q["name"] == "fruit" and np.linalg.norm(solid - m.pos[m.part_of == k][m.pos[m.part_of == k][:, 1].argmax()], axis=1).min() > .30]
     say(not loose, "nessun frutto nel vuoto (%d)" % len(loose))
+    if name in GENERIC:
+        spots, most = np.array(m.spots), GENERIC[name][5][1]
+        say(len(spots) >= most + 2, "posti per i frutti: %d (al massimo %d frutti)" % (len(spots), most))
+        away = [np.linalg.norm(solid - p, axis=1).min() for p in spots]
+        say(max(away) < .32, "ogni posto tocca chioma o rami (il più lontano %.2f)" % max(away))
+        near = min(np.linalg.norm(a - b) for k, a in enumerate(spots) for b in spots[:k])
+        say(near > ROOM - .06, "i frutti non si toccano (i più vicini a %.2f)" % near)
+        say(all(in_sight(m, p) for p in spots), "ogni frutto si vede dalla telecamera del gioco, dal suo lato")
+        say(spots[:, 1].min() > .65, "nessun frutto per terra (il più basso a %.2f)" % spots[:, 1].min())
     return bad
 
 
 def make(name, args):
-    kind, _title, recipe, turn = TREES[name]
+    kind, recipe, turn = (None, *GENERIC[name][1:3]) if name in GENERIC else (TREES[name][0], *TREES[name][2:])
     m = Model([("root", None, (0, 0, 0))], DENSITY, ATLAS)
     m.reach = 2.9
+    m.spots, m.clumps = [], []
     recipe(m)
     m.finish()
     bad = checks(name, m)
     if args.check:
         return not bad
-    texture = paint_model(m, painters(), GLOW[kind])
+    texture = paint_model(m, painters(SHADES), GLOW[kind] if kind else [])
     high = m.pos[:, 1].max()
     tall = max(high, np.hypot(m.pos[:, 0], m.pos[:, 2]).max() * 2) * 1.12
     if args.preview:
@@ -249,15 +282,17 @@ def make(name, args):
         f.write(data.getvalue())
     path = os.path.join(OUT, name + ".glb")
     write_glb(path, m, data.getvalue(), {}, 1, name.capitalize())
+    if name in GENERIC:
+        write_data(name, m)
     print("Scritti art/trees/%s, impronta %s" % (name, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
     return True
 
 
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
-    args.add_argument("--only", choices=list(TREES))
+    args.add_argument("--only", choices=[*TREES, *GENERIC])
     args.add_argument("--preview")
     args.add_argument("--check", action="store_true")
     args = args.parse_args()
-    if not all([make(name, args) for name in ([args.only] if args.only else TREES)]):
+    if not all([make(name, args) for name in ([args.only] if args.only else [*TREES, *GENERIC])]):
         sys.exit("Un controllo non passa: quello non è stato scritto.")
