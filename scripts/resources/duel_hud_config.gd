@@ -109,6 +109,10 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var alarm_force: float = 1.0
 ## Quanto diventa rossa la scena.
 @export_range(0.0, 1.0, 0.05) var alarm_veil: float = 0.65
+## I colori della scena, dal buio alla luce: rosso scuro, e nero per l'attacco speciale.
+@export var alarm_red: PackedColorArray = PackedColorArray([Color(0.07, 0.0, 0.03), Color(0.62, 0.06, 0.16), Color(1.0, 0.62, 0.6)])
+@export var alarm_black: PackedColorArray = PackedColorArray([Color(0.004, 0.002, 0.012), Color(0.1, 0.085, 0.15), Color(0.8, 0.74, 0.86)])
+@export_range(0.0, 1.0, 0.05) var alarm_black_veil: float = 0.9
 ## In quanto entrano titolo, denti e colore.
 @export var alarm_in_seconds: float = 0.14
 ## La scossa quando comincia; poi il cuore: ogni quanto batte, quanto dopo arriva
@@ -128,6 +132,9 @@ extends Resource
 @export var alarm_name_size: int = 64
 @export var alarm_title_size: int = 132
 @export var alarm_short_size: int = 58
+## Il nome dell'attacco speciale, su due righe: quanto è grande e quanto può essere largo.
+@export var alarm_special_size: int = 108
+@export var alarm_special_wide: float = 560.0
 ## "CHI LO FERMA?": quanto è grande e quanto sta sopra il menu.
 @export var alarm_call_size: int = 50
 @export var alarm_call_gap: float = 24.0

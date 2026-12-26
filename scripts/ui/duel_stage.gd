@@ -69,6 +69,8 @@ signal boss_growled
 ## Il boss attacca e si sceglie chi interviene: la schermata cambia pelle, e
 ## torna com'era quando si è scelto. strong = è il primo attacco del turno.
 signal alarm_changed(on: bool, strong: bool)
+## Durante l'allarme il tempo del mondo rallenta di colpo, e poi riparte.
+signal time_slowed(slow: bool)
 ## Subito prima dell'allarme: chi prenderà i colpi, col muso da mostrare (vedi
 ## face_of; who = 0 il domatore, che ha solo quello, i+1 il mostro i).
 signal prey_changed(faces: Array[Dictionary])
@@ -221,6 +223,7 @@ var _enraged: bool = false
 var _planted: bool = false
 ## La schermata è in allarme, e il prossimo allarme è il primo del turno.
 var _alarmed: bool = false
+var _slowed: bool = false
 var _first_alarm: bool = true
 var _sweeping: bool = false
 ## L'ultimo colpo dell'attacco in corso è stato parato.
@@ -313,6 +316,10 @@ func _refresh_pace() -> void:
 	var pace: float = _speed * (lerpf(1.0, _numbers.slow_pace, _numbers.slow_strength) if _slow_left > 0.0 else 1.0)
 	var slowed: float = pace * (_numbers.hit_stop_pace if _frozen_left > 0.0 else 1.0)
 	var world: float = _alarm.pace()
+	var slow: bool = _alarm.phase() == DuelAlarm.Phase.CREEP
+	if slow != _slowed:
+		_slowed = slow
+		time_slowed.emit(slow)
 	effects_pace_changed.emit(slowed * world)
 	if _root == null:
 		return

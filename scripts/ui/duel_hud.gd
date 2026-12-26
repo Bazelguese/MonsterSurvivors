@@ -9,6 +9,8 @@ extends Control
 ## niente. Misure e tempi in DuelHudConfig (data/config/duel_hud.tres).
 
 ## La voce scelta per il mostro di turno (0 = attacco base).
+## Un colpo del cuore dell'allarme (second = il secondo dei due vicini).
+signal heart_beat(second: bool)
 signal action_chosen(choice: int)
 ## Vita dei mostri (V10): il bersaglio scelto per una mossa di Difesa.
 signal target_chosen(target: int)
@@ -113,6 +115,8 @@ var _bands: float = 0.0
 var _last_parry: Dictionary = {}
 ## L'allarme: da quanti secondi c'è, e fra quanto cambia la spinta del battito.
 var _alarm_age: float = 0.0
+## Quanti colpi del cuore si sono già sentiti in questo allarme.
+var _beats: int = 0
 var _next_jolt: float = 0.0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Invio è premuto.
@@ -193,6 +197,7 @@ func _beat(delta: float) -> void:
 			_push()
 		return
 	_alarm_age += delta
+	_feel_heart()
 	var pulse: float = (1.0 if state.alarm_strong else 0.6) * maxf(1.0 - _alarm_age / maxf(config.alarm_jolt_seconds, 0.01), 0.0)
 	if pulse <= 0.0:
 		var since: float = fposmod(_alarm_age - config.alarm_jolt_seconds, maxf(config.alarm_beat_seconds, 0.1))
@@ -207,6 +212,19 @@ func _beat(delta: float) -> void:
 		_push()
 
 
+# Il cuore si sente quando si vede: due colpi vicini a ogni battito.
+func _feel_heart() -> void:
+	var since: float = _alarm_age - config.alarm_jolt_seconds
+	if since < 0.0:
+		return
+	var beat: float = maxf(config.alarm_beat_seconds, 0.1)
+	var second: bool = fposmod(since, beat) > config.alarm_beat_gap
+	var count: int = floori(since / beat) * 2 + (2 if second else 1)
+	if count > _beats:
+		_beats = count
+		heart_beat.emit(second)
+
+
 func _push() -> void:
 	for part: DuelHudPart in _parts.values():
 		if part.sway > 0.0:
@@ -219,6 +237,7 @@ func on_alarm_changed(on: bool, strong: bool) -> void:
 	state.alarm = on
 	state.alarm_strong = strong
 	_alarm_age = 0.0
+	_beats = 0
 	_next_jolt = 0.0
 	_changed()
 

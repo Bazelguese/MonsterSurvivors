@@ -469,6 +469,11 @@ func row_color(row: int) -> Color:
 	return fighter_color(fighter)
 
 
+## L'attacco speciale: l'allarme è sul nero invece che sul rosso.
+func alarm_black() -> bool:
+	return attack_special
+
+
 ## Il colore del menu: quello della voce, o rosso durante l'allarme.
 func menu_color(row: int) -> Color:
 	return ALARM_COLOR if alarm else row_color(row)

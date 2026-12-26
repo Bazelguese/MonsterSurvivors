@@ -6,7 +6,7 @@ extends Node3D
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
 ## --only=read|guard|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|guard2-4|guardfull4|tamer|many|eye|warn|ring|stand|hit|sweep|swept --shot=<file>
+## Con --moment=help2|help3|help4|guard2-4|guardfull4|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -293,7 +293,7 @@ func _check_places(who: String) -> void:
 			for b: int in range(a + 1, texts.size()):
 				# Il titolo dell'allarme è una scritta sola su due righe strette e storte:
 				# si toccano i loro riquadri, non le lettere.
-				if texts[b]["text"] == "ATTACCA!" and b == a + 1:
+				if (texts[b]["text"] == "ATTACCA!" or _hud.state.alarm_black() and a == 0 and texts[a]["text"] + " " + texts[b]["text"] == _hud.state.attack_name.to_upper()) and b == a + 1:
 					continue
 				if (texts[a]["rect"] as Rect2).grow(-3.0).intersects((texts[b]["rect"] as Rect2).grow(-3.0)):
 					_check("%s: \"%s\" e \"%s\" non si coprono" % [who, texts[a]["text"], texts[b]["text"]], false, "%s %s" % [texts[a]["rect"], texts[b]["rect"]])
@@ -658,6 +658,9 @@ func _take_shot(moment: String, file: String) -> void:
 		"warn":
 			_duel.special_warned.emit(_duel.boss.special, true)
 			await _settle(14)
+		"special":
+			await _force_special()
+			await _settle(60)
 		"ring":
 			await _force_special()
 			_press(&"pick_1")

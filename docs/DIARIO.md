@@ -4821,3 +4821,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude:** il riquadro che cambia colore quando il bersaglio è salvo; se è il bersaglio stesso a poter intervenire si tende invece di ritrarsi.
 - **Prove:** due gruppi nuovi in `test_duel_alarm` (`prey`, `ready`); `test_duel_help` controlla il riquadro per ogni voce, con tutti e quattro i boss. Rilanciate quelle del duello.
 - **Aperto:** il giudizio di Davide; poi A4, il suono, l'attacco speciale sul nero e la prova generale.
+
+## 2026-12-26 — Allarme, passo A4: il suono, l'attacco speciale, la prova generale
+
+- Davide: "Vai con A4". Con questo il piano dell'allarme (A1-A4) è finito.
+- **Fatto, il suono:** una botta secca quando il tempo rallenta; un cuore che batte insieme al tremolio, due colpi vicini e una pausa; i suoni della scena ovattati come nel Focus, che tornano di colpo quando si sceglie. Chi sceglie subito, prima che il tempo rallenti, non sente niente. I due suoni li fa il forno (`duel_alarm`, `duel_heart`).
+- **Fatto, l'attacco speciale:** la scena diventa nera invece che rossa, restano accesi gli occhi, e il titolo è il nome dell'attacco. Mentre l'anello si stringe niente trema.
+- **Scelte di Claude:** dopo una decina di secondi che si pensa il cuore si sente meno, senza smettere.
+- **Prova generale:** dodici duelli interi, coi quattro boss e con 2, 3 e 4 mostri, guardati a ogni fotogramma; rilanciate le prove del duello.
+- **Aperto:** Claude non può ascoltare: volumi e carattere dei due suoni li giudica Davide.

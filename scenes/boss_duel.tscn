@@ -223,6 +223,8 @@ music_on_start = false
 [connection signal="cut_cleared" from="DuelStage" to="Ui/DuelCut" method="on_cut_cleared"]
 [connection signal="boss_roared" from="DuelStage" to="Sounds" method="on_duel_boss_roared"]
 [connection signal="prey_changed" from="DuelStage" to="Ui/DuelHud" method="on_prey_changed"]
+[connection signal="time_slowed" from="DuelStage" to="Sounds" method="on_duel_time_slowed"]
+[connection signal="heart_beat" from="Ui/DuelHud" to="Sounds" method="on_duel_heart_beat"]
 [connection signal="alarm_changed" from="DuelStage" to="Ui/DuelHud" method="on_alarm_changed"]
 [connection signal="boss_growled" from="DuelStage" to="Sounds" method="on_duel_boss_growled"]
 [connection signal="boss_stomped" from="DuelStage" to="Sounds" method="on_duel_boss_stomped"]

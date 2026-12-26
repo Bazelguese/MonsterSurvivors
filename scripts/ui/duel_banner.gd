@@ -58,9 +58,22 @@ func _paint() -> void:
 		_small(Vector2.ZERO, state.attack_line(), 25, color.lightened(0.35))
 
 
+# L'attacco speciale: il titolo è il suo nome, su due righe grandi.
+func _paint_special(grow: float) -> float:
+	var words: PackedStringArray = state.attack_name.to_upper().split(" ", true, 1)
+	var letters: int = config.alarm_special_size
+	for line: String in words:
+		letters = mini(letters, ElectricUi.fit(ElectricUi.title_font(), line, letters, config.alarm_special_wide, 0.5, 30))
+	_lay(config.alarm_at + Vector2(0.0, letters - config.alarm_name_size) * 0.5, config.alarm_turn, grow)
+	_title(Vector2.ZERO, words[0], letters, CREAM, 0.0, INK)
+	if words.size() > 1:
+		_title(Vector2(-6.0, letters * 0.88), words[1], letters, DuelHudState.ALARM_COLOR, 0.0, INK)
+	return config.alarm_title_size * 0.88
+
+
 ## Fin dove arrivano le scritte dell'allarme.
 func alarm_bottom() -> float:
-	return config.alarm_at.y + (config.alarm_title_size * 0.88 if state.alarm_strong else 0.0) + 102.0
+	return config.alarm_at.y + (config.alarm_title_size * 0.88 if state.alarm_strong or state.alarm_black() else 0.0) + 102.0
 
 
 # "RAMPASSO ATTACCA!", con sotto il nome dell'attacco, quanti colpi e su chi.
@@ -69,7 +82,9 @@ func _paint_alarm() -> void:
 	var red: Color = DuelHudState.ALARM_COLOR
 	var grow: float = lerpf(1.7, 1.0, _slam * _slam)
 	var y: float = 0.0
-	if state.alarm_strong:
+	if state.alarm_black():
+		y = _paint_special(grow)
+	elif state.alarm_strong:
 		_lay(config.alarm_at, config.alarm_turn, grow)
 		_title(Vector2(8.0, 0.0), who, config.alarm_name_size, CREAM, 0.0, INK)
 		y = config.alarm_title_size * 0.88
@@ -81,9 +96,10 @@ func _paint_alarm() -> void:
 	# Sotto al titolo, dritto: si legge.
 	_lay(config.alarm_at + Vector2(6.0, y + 58.0), -2.0)
 	var font: Font = ElectricUi.title_font()
-	var wide: float = ElectricUi.text_width(font, state.attack_name, 40, 0.5)
+	var under_title: String = "%s: attacco speciale" % state.boss.short_name() if state.alarm_black() else state.attack_name
+	var wide: float = ElectricUi.text_width(font, under_title, 40, 0.5)
 	_slab(Rect2(-70.0, -36.0, wide + 92.0, 48.0), Color(INK, 0.9), 12.0)
-	_title(Vector2.ZERO, state.attack_name, 40, CREAM)
+	_title(Vector2.ZERO, under_title, 40, CREAM)
 	if state.attack_line().is_empty():
 		return
 	_lay(config.alarm_at + Vector2(8.0, y + 93.0), -2.0)

@@ -1,6 +1,7 @@
 class_name DuelAlarmVeil
 extends DuelHudPart
-## La scena che diventa rosso scuro quando il boss attacca (docs/PIANO_ALLARME.md):
+## La scena che diventa rosso scuro quando il boss attacca, o nera quando è il suo
+## attacco speciale (docs/PIANO_ALLARME.md):
 ## ricolora quello che sta sotto la schermata e lascia accesi gli occhi del boss.
 ## Serve lo schermo: senza non si vede niente.
 
@@ -35,11 +36,15 @@ func _process(delta: float) -> void:
 
 ## Quanto è rossa la scena (0-1).
 func amount() -> float:
-	return _open * config.alarm_veil
+	return _open * (config.alarm_black_veil if state.alarm_black() else config.alarm_veil)
 
 
 func _opening() -> void:
 	modulate.a = 1.0
+	var colors: PackedColorArray = config.alarm_black if state.alarm_black() else config.alarm_red
+	_paint_with.set_shader_parameter(&"deep", colors[0])
+	_paint_with.set_shader_parameter(&"middle", colors[1])
+	_paint_with.set_shader_parameter(&"high", colors[2])
 	_paint_with.set_shader_parameter(&"amount", amount())
 
 

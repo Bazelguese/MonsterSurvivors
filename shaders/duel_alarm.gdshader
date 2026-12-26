@@ -1,4 +1,5 @@
-// L'allarme del duello (docs/PIANO_ALLARME.md): la scena diventa rosso scuro e i
+// L'allarme del duello (docs/PIANO_ALLARME.md): la scena diventa rosso scuro (nera
+// per l'attacco speciale: i tre colori li dà duel_alarm_veil.gd) e i
 // bordi si chiudono, più forte a ogni battito. Quello che è già rosso acceso
 // (gli occhi del boss) resta com'è.
 shader_type canvas_item;

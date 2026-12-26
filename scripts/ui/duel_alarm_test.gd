@@ -3,10 +3,11 @@ extends "res://scripts/ui/duel_help_test.gd"
 ## boss scatta e il tempo rallenta, si avvicina senza arrivare mai, alla conferma
 ## colpisce e poi torna al suo posto; il duello non dura di più.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_alarm.tscn -- --quit-at-end
-## --only=rush|hit|turn|skin|stuck|prey|ready|off|time|end: solo quel gruppo. --boss=lombrico|squalo|sfinge.
+## --only=rush|hit|turn|skin|stuck|prey|ready|sound|special|off|time|end|whole: solo quel gruppo. --boss=lombrico|squalo|sfinge.
 ## --film=<cartella>: i fotogrammi di un attacco intero (serve lo schermo: xvfb-run;
 ## --count=2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore, --second il
-## secondo attacco del turno, --frames=N quanti fotogrammi).
+## secondo attacco del turno, --frames=N quanti fotogrammi, --special lo speciale).
+## Con --film= vuoto si gioca e basta: per il filmato con l'audio (--write-movie).
 
 const Phase = DuelAlarm.Phase
 
@@ -25,7 +26,7 @@ func _ready() -> void:
 			await _film(arg.trim_prefix("--film="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "skin": _check_skin, "stuck": _check_stuck, "prey": _check_prey, "ready": _check_ready, "off": _check_off, "time": _check_time, "end": _check_end}
+	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "skin": _check_skin, "stuck": _check_stuck, "prey": _check_prey, "ready": _check_ready, "sound": _check_sound, "special": _check_special, "off": _check_off, "time": _check_time, "end": _check_end, "whole": _check_whole_duel}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -363,6 +364,154 @@ func _check_stuck() -> void:
 	_check("piantato: e dopo tutto torna normale", _boss().rush == Vector3.ZERO and not _hud.state.alarm or _hud.state.helping)
 
 
+# --- Il suono ---
+
+func _sounds() -> SoundSystem:
+	return find_children("*", "SoundSystem", true, false)[0] as SoundSystem
+
+
+func _check_sound() -> void:
+	await _reach(3, 0)
+	var sounds: SoundSystem = _sounds()
+	var numbers: DuelHudConfig = _hud_config()
+	var heard: Array[SoundData] = []
+	var slow: Array[bool] = []
+	var beats: Array[bool] = []
+	sounds.sound_played.connect(func(sound: SoundData, _pitch: float) -> void: heard.append(sound))
+	_stage.time_slowed.connect(func(on: bool) -> void: slow.append(on))
+	_hud.heart_beat.connect(func(second: bool) -> void: beats.append(second))
+	await _settle(2)
+	_check("appena il boss parte: né botta né battito", _stage.alarm().phase() == Phase.SURGE and slow.is_empty() and beats.is_empty() and sounds.muffle_amount() == 0.0)
+	await _settle(ceili(_config.alarm_seconds * 60.0) + 1)
+	_check("il tempo rallenta: la botta, una", slow == [true] and heard.count(sounds.config.duel_alarm) == 1, str(slow))
+	await _settle(ceili(sounds.config.muffle_seconds * 60.0) + 2)
+	_check("e i suoni della scena si ovattano", is_equal_approx(sounds.muffle_amount(), 1.0), "%.2f" % sounds.muffle_amount())
+	# Il cuore si sente quando la schermata trema.
+	beats.clear()
+	var together: bool = true
+	for k: int in ceili(numbers.alarm_beat_seconds * 180.0):
+		var before: int = beats.size()
+		await get_tree().process_frame
+		if beats.size() > before:
+			together = together and _hud.state.pulse > 0.55
+	_check("tre battiti, due colpi ognuno, insieme al tremolio", absi(beats.size() - 6) <= 1 and together, str(beats))
+	_check("e si sentono", heard.has(sounds.config.duel_heart))
+	_press(&"pick_2")
+	_check("scelto: i suoni tornano di colpo", slow == [true, false] and sounds.muffle_amount() == 0.0, str(slow))
+	beats.clear()
+	for k: int in 600:
+		await get_tree().process_frame
+		if _hud.state.helping:
+			break
+	_check("e il cuore tace", beats.is_empty(), str(beats))
+	# Scegliere prima che il tempo rallenti: niente botta.
+	await _reach(3, 0)
+	slow.clear()
+	_stage.time_slowed.connect(func(on: bool) -> void: slow.append(on))
+	await _settle(2)
+	_press(&"pick_2")
+	await _settle(30)
+	_check("chi sceglie subito non sente niente", slow.is_empty() and _sounds().muffle_amount() == 0.0, str(slow))
+	# Un duello nuovo a metà: niente resta ovattato.
+	await _reach(3, 0)
+	await _settle(60)
+	_duel.start(_squad(3))
+	await _settle(2)
+	_check("un duello nuovo comincia coi suoni limpidi", _sounds().muffle_amount() == 0.0 and _sounds()._muffle_target == 0.0)
+
+
+# --- L'attacco speciale: sul nero, col suo nome per titolo ---
+
+func _check_special() -> void:
+	var numbers: DuelHudConfig = _hud_config()
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		await _force_special()
+		await _settle(30)
+		var who: String = "speciale, %d mostri" % count
+		_check("%s: l'allarme c'è, sul nero" % who, _hud.state.alarm and _hud.state.alarm_black() and is_equal_approx(_veil(), numbers.alarm_black_veil))
+		var title: String = " ".join(_hud.shown_texts("banner").map(func(line: Dictionary) -> String: return line["text"]))
+		_check("%s: il titolo è il nome dell'attacco" % who, title.begins_with(_duel.boss.special.display_name.to_upper()) and not title.contains("ATTACCA!"), title)
+		_check_places(who)
+		_press(&"pick_1")
+		await _wait_ring()
+		var still: bool = true
+		var seen: int = 0
+		while _hud.state.ring >= 0 and seen < 600:
+			seen += 1
+			still = still and _is_plain()
+			await get_tree().process_frame
+		_check("%s: mentre l'anello si stringe niente trema e niente resta" % who, still and seen > 10, str(seen))
+		# Dopo lo speciale, un attacco normale torna rosso.
+		while not _hud.state.helping and not _hud.state.ended:
+			if _hud.state.picks_who():
+				_press(&"focus_accept")
+			elif _hud.state.is_choosing():
+				_press(&"pick_1")
+			await get_tree().process_frame
+		await _settle(30)
+		_check("%s: l'attacco dopo è di nuovo rosso" % who, not _hud.state.alarm_black() and _seen("ATTACCA!") and is_equal_approx(_veil(), numbers.alarm_veil))
+
+
+# --- Un duello intero, guardato a ogni fotogramma ---
+
+func _check_whole_duel() -> void:
+	var counts: Array[int] = [2, 3, 4]
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--count="):
+			counts = [int(arg.trim_prefix("--count="))]
+	for count: int in counts:
+		await _open(_squad(count))
+		var sounds: SoundSystem = _sounds()
+		var slow: Array[bool] = []
+		_stage.time_slowed.connect(func(on: bool) -> void: slow.append(on))
+		var alarms: Array[int] = [0, 0]
+		_stage.alarm_changed.connect(func(on: bool, _strong: bool) -> void:
+			alarms[0] += 1 if on else 0
+			alarms[1] += 1 if on and _duel.is_special() else 0)
+		var stray: Dictionary[String, int] = {}
+		var frames: int = 0
+		var pick: int = 0
+		while not _hud.state.ended and frames < 24000:
+			frames += 1
+			await get_tree().process_frame
+			var state: DuelHudState = _hud.state
+			if state.alarm != state.helping:
+				stray["allarme senza scelta, o scelta senza allarme"] = frames
+			if not state.alarm and (sounds.muffle_amount() > 0.0 or state.jolt != Vector2.ZERO):
+				stray["suoni o tremolio rimasti"] = frames
+			if state.side == DuelSystem.Side.PLAYER and state.is_choosing() and not _is_plain():
+				stray["resti dell'allarme nel turno del giocatore"] = frames
+			if state.ring >= 0:
+				var rings: Array = _stage.get("_rings")
+				if not rings.is_empty() and rings[0]["left"] <= 0.08:
+					_press(&"duel_parry")
+			if frames % 40 != 0:
+				continue
+			if state.picks_who():
+				_press(&"focus_accept")
+			elif state.targeting:
+				# "Su chi?": il primo a cui serve (l'ultima voce è Indietro).
+				_press(StringName("pick_%d" % (state.affordable.find(1) + 1)))
+			elif state.is_choosing():
+				pick += 1
+				_press([&"pick_2", &"pick_3", &"pick_1", &"pick_4"][pick % 4])
+		var who: String = "%s, duello intero con %d mostri" % [_duel.boss.short_name(), count]
+		print("%s: %d allarmi, %d speciali, %.0f secondi, giro %d, boss a %d" % [who, alarms[0], alarms[1], frames / 60.0, _hud.state.round, roundi(_duel._boss_hp)])
+		if not _hud.state.ended:
+			var stuck: DuelHudState = _hud.state
+			print("  fermo: lato %d, sceglie %s (chi %s, su chi %s, aiuto %s), tocca a %d, voci %s, usabili %s, cursore %d, può agire %s, azioni %d, scena occupata %.2f, stato %s" % [stuck.side, stuck.is_choosing(), stuck.picks_who(), stuck.targeting, stuck.helping, stuck.fighter, stuck.names, stuck.affordable, stuck.cursor, stuck.can_act, stuck.actions_left, _stage.busy_for(), _duel._state])
+		_check("%s: arriva alla fine" % who, _hud.state.ended, str(frames))
+		_check("%s: l'allarme c'è solo quando si sceglie chi interviene" % who, stray.is_empty(), str(stray))
+		_check("%s: ha avuto i suoi allarmi" % who, alarms[0] >= 3, str(alarms))
+		var paired: bool = slow.size() % 2 == 0
+		for k: int in slow.size():
+			paired = paired and slow[k] == (k % 2 == 0)
+		_check("%s: ogni volta che il tempo rallenta poi riparte" % who, paired, str(slow.size()))
+		await _settle(150)
+		_check("%s: alla fine non resta niente" % who, _is_plain() and sounds.muffle_amount() == 0.0)
+
+
 # --- Spento, e quando nessuno può intervenire ---
 
 func _check_off() -> void:
@@ -445,8 +594,13 @@ func _film(folder: String) -> void:
 			count = int(arg.trim_prefix("--count="))
 		if arg.begins_with("--on="):
 			on = int(arg.trim_prefix("--on="))
-	RenderingServer.render_loop_enabled = false
-	await _reach(count, on)
+	# Senza cartella si gioca e basta, dall'inizio: lo registra --write-movie.
+	RenderingServer.render_loop_enabled = folder.is_empty()
+	if OS.get_cmdline_user_args().has("--special"):
+		await _open(_squad(count))
+		await _force_special()
+	else:
+		await _reach(count, on)
 	# Il secondo attacco del turno: l'allarme corto.
 	if OS.get_cmdline_user_args().has("--second"):
 		await _settle(4)
@@ -467,7 +621,7 @@ func _film(folder: String) -> void:
 			_press(&"move_right")
 		if k == 200:
 			_press(&"pick_2")
-		if k % 2 == 0:
+		if k % 2 == 0 and not folder.is_empty():
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/%03d.jpg" % [folder, shot])
 			shot += 1
