@@ -5077,3 +5077,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Risposte di Davide, 2026-12-26, per quando i frutti entreranno nel gioco: un frutto insegna una mossa precisa; lo mangia solo un mostro dello stesso tipo; quanti ne vuole; si trovano su alberi sparsi per la mappa; "Lo stesso frutto può dare mosse diverse, l'assegnazione è solo in game ma mica facciamo un frutto per mossa" (quindi i 24 bastano).
 - Da sapere allora: oggi ogni linea impara già da sola tutte le mosse di catalogo del suo tipo, quindi un frutto le anticiperebbe soltanto (detto a Davide nella domanda).
 - Chiuso qui: "Non ti preoccupare ora, mi servivano solo i modelli". Nel gioco non c'è niente e non va costruito finché non lo chiede.
+
+## 2026-12-26 — La telecamera si alza e si abbassa di più
+
+- Davide: "Vorrei poter gestire più generosamente la telecamera, l'angolo a disposizione attualmente mi sembra piccolo"; poi, viste le foto: "mettila 20 70 allora e poi vediamo se vale la pena replicare sul canyon".
+- Fatto: in brughiera e arena l'inclinazione va da 20 a 70 gradi (prima da 35 a 50). Si parte sempre da 45, stessa sensibilità. Il canyon resta a 35-50. Focus e raffica non cambiano.
+- Scelte di Claude: per le regole (dove nascono i nemici, chi prende l'All-Out) lo schermo resta contato fra 35 e 50 gradi, così lo sguardo non rende la partita più facile o più difficile. Il radar disegna il riquadro della camera anche quando si guarda l'orizzonte. La nebbia lontana sfuma: a 20 gradi faceva righe.
+- Verificato: telecamera libera 96 controlli, zone rotonde 15, radar 23, brughiera in 20 gruppi, raffica, canyon (vista) 34 e forno 25. Foto a 20 gradi guardate una per una: campo, bordo, notte, temporale, luna rossa, nebbia, gigante, arena; a 70: campo, bordo, nebbia, gigante, arena.
+- Da sapere: a 70 gradi del giro dei mostri di Perimetro si vede il 61% (a 50 il 77%). A 20 gradi, nell'arena, i nemici possono comparire in fondo, sotto l'orizzonte. Davanti alla tana una roccia può coprire il domatore se ci sta addosso: succede anche a 35 e 45, era così già prima.
+- Aperto: il giudizio di Davide, gli fps sul suo PC guardando a 20 gradi (si disegna più campo), e se allargarla anche nel canyon.
