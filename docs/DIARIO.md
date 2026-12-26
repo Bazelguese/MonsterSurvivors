@@ -4684,6 +4684,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato per strada, non del canyon**: il gruppo `events_muster` della brughiera passa i suoi 24 controlli ma scrive 39 errori di script (`ZonesHorde._guide_bands`, `_attacking[band]`) in circa una corsa su otto, anche sul ramo principale da solo (4 su 30 a 4a016a71).
 - **Aperto**: il giudizio di Davide giocando e i suoi quattro numeri (`docs/superpowers/plans/2026-12-24-canyon-k3b-scelte-di-claude.md`, "Le quattro misure").
 
+## 2026-12-25 — Canyon: K3b unito, e il piano di K4a
+
+- **K3b è nel ramo principale** (Davide: "Unisci la PR 127"). Non l'ha ancora provato.
+- Davide: "Scrivi il piano K4". Con le domande a scelta ha deciso: **due parti** (K4a l'orda e gli ostacoli, K4b sagome viola e il resto); un élite battuto sopra l'acqua **finisce sulla riva**, e così un nemico che fluttua steso a terra sull'acqua; i mostri scelgono **un bersaglio che possono colpire** (K4b); le **creature evocate imparano ad aggirare gli ostacoli, in K4b**.
+- **Letto il codice prima di scrivere** (orda, nascite, élite, brughiera che eredita l'orda, forma della mappa, sagome, prove). Cose trovate che contano: l'orda ha già una sola uscita per quasi tutti i movimenti (il terzo giro di `_update_enemies`); la ricerca della strada non sta in un fotogramma in GDScript e va fatta a fette; a celle da 2 il campo si divide in due, quindi la griglia delle strade è da 1; oggi il 21% delle nascite cade oltre la linea e il 12% delle altre ha un giro più lungo di una volta e mezza; si spostano attaccando solo due élite (fuoco e metallo) e ne fluttuano due (aria e acqua).
+- **Una cosa scritta prima era sbagliata**: il trattino chiaro sull'élite (K3b) non sparisce da solo con K4. I punti peggiori misurati sono a 1,07-1,24 dalla pietra, posti leciti anche dopo. Corretto in `CLAUDE.md`; si decide in K4b.
+- **Scritto il piano di K4a**, `docs/superpowers/plans/2026-12-25-canyon-k4a-orda-ostacoli.md`: nove compiti. Prima tre pulizie lasciate da K3b (controlli a gruppi, lo scatto della telecamera accanto alle rocce, la copia ferma della telecamera tolta); poi il forno segna rocce e acqua e scrive la griglia delle strade; i nemici si fermano; il campo di direzioni (`HordeField`, a fette, in una finestra, senza thread); le nascite; gli élite; i casi a parte (Fusione, Ritorno, risucchi); prova generale. Nove proposte di Claude da approvare con lui.
+- **Davide ha approvato il piano lo stesso giorno** ("Approvo il piano K4a"), con le sue nove proposte. Si costruisce un compito alla volta, ognuno col suo revisore.
+- Aperto: il giudizio su K3b e i quattro numeri di fps; il resto di K3a.
+
 ## 2026-12-25 — Brughiera: l'errore nascosto dell'ultimo schieramento
 
 - **Il difetto.** Il gruppo `events_muster` passava i suoi 24 controlli ma, circa una volta su otto, scriveva 39 errori di script (`ZonesHorde._guide_bands`, `_attacking[band]`). Riprodotto qui: 2 lanci su 24.
