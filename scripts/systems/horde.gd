@@ -252,6 +252,9 @@ const ELEMENT_SLOTS: int = 9
 const MAX_REACTION_SOURCES: int = 12
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
+## Tirato contro un ostacolo: se scivolandoci lungo si avvicina di meno di questa parte del suo
+## passo, sta fermo.
+const HELD_BELOW: float = 0.15
 ## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
 ## partenza grigia (SPRITE_TINT). Scurirla vuol dire "a terra", schiarirla verso
 ## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
@@ -2974,6 +2977,10 @@ func _update_enemies(sim_delta: float) -> void:
 	var border: MapShape = _border()
 	var obstacles: MapShape = _obstacles()
 	var keeps_start: bool = border != null or obstacles != null
+	# Chi è fermo contro un ostacolo, tirato o in fuga: non lo sposta nemmeno la folla, se no
+	# tremerebbero tutti. Vuoto finché non ce n'è uno.
+	var held: PackedByteArray = PackedByteArray()
+	var any_held: bool = false
 	# Chi deve girare attorno a un ostacolo, e da che parte.
 	var field: HordeField = _field if _field != null and _field.is_ready() else null
 	if field != null:
@@ -3201,6 +3208,17 @@ func _update_enemies(sim_delta: float) -> void:
 			# Trascinato verso il centro del gorgo, alla velocità del gorgo.
 			if gap > 0.0 and not being_pushed:
 				p += to_target * (minf(vortex_step, gap) / dist)
+				if obstacles != null and obstacles.blocks(p, _floats(i) and not downed) and not _is_airborne(i):
+					# Contro un ostacolo ci scivola lungo finché serve ad avvicinarsi; poi è fermo.
+					var from: Vector2 = _pos[i]
+					var slid: Vector2 = obstacles.pushed_free(from, from + (p - from).limit_length(thrown_step), _floats(i) and not downed)
+					if slid != p and dist - goal.distance_to(slid) < minf(vortex_step, gap) * HELD_BELOW:
+						if not any_held:
+							any_held = true
+							held.resize(_count)
+						held[i] = 1
+						slid = from
+					p = slid
 				_pos[i] = p
 		elif downed or pinned:
 			pass
@@ -3230,6 +3248,14 @@ func _update_enemies(sim_delta: float) -> void:
 					away = both.normalized() if both.length_squared() > 0.0001 else away.orthogonal()
 			v = away * (speed * terror_speed)
 			p += v * sim_delta
+			if obstacles != null and obstacles.blocks(p, _floats(i)) and not _is_airborne(i) and not obstacles.is_free(p, _floats(i)):
+				# Contro un ostacolo si ferma: non ci scivola lungo.
+				if not any_held:
+					any_held = true
+					held.resize(_count)
+				held[i] = 1
+				v = Vector2.ZERO
+				p = _pos[i]
 			_pos[i] = p
 		elif in_fog:
 			# Passo M33a: vaga senza meta dentro la nube.
@@ -3244,7 +3270,7 @@ func _update_enemies(sim_delta: float) -> void:
 			walked = true
 		# Passo M33a: saldato, sta al suo posto nel blocco.
 		if m33a_move == M33A_FUSED:
-			v = _fused_place(i)
+			v = _fused_place(i, sim_delta, obstacles, field)
 			p = _pos[i]
 		# Passo M23: le barriere fermano chi ci va contro (vedi _barrier_resolve).
 		if bar_count > 0:
@@ -3292,7 +3318,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
-		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0) or (any_landed and landed.has(i))
+		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0) or (any_landed and landed.has(i)) or (any_held and held[i] == 1)
 		for beside: int in besides:
 			var j: int = next[i] if beside == 0 else head[cell + beside]
 			while j != -1:
@@ -3310,7 +3336,7 @@ func _update_enemies(sim_delta: float) -> void:
 					var i_moves: bool = my_dist_sq >= _dist_sq[j]
 					# Se uno dei due è nella tagliola (o è un élite appena
 					# arrivato), si sposta l'altro.
-					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0) or (any_landed and landed.has(j))):
+					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0) or (any_landed and landed.has(j)) or (any_held and held[j] == 1)):
 						i_moves = not i_pinned
 					if i_moves:
 						_push[i] += shove
@@ -3377,7 +3403,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
-		if not downed and _pin_left[i] <= 0.0 and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
+		if not downed and _pin_left[i] <= 0.0 and not (any_held and held[i] == 1) and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
 			p += _push[i] * push_share
 			# Passo M23: la folla non spinge nessuno dentro una barriera.
 			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
@@ -4363,7 +4389,8 @@ var _fuse_group: PackedInt32Array = PackedInt32Array()  # il blocco saldato (-1 
 var _fuse_offset: PackedVector2Array = PackedVector2Array()  # dove sta nel blocco, dal centro
 # I blocchi della Fusione: numero -> [centro, secondi che restano, velocità,
 # distanza dal domatore del più vicino (frame prima), fermo (frame prima),
-# pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame].
+# pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame,
+# fluttua tutto (frame prima), fluttua tutto (questo frame)].
 var _fuse_groups: Dictionary = {}
 var _fuse_serial: int = 0
 var _fuse_current: int = -1  # il blocco della reazione che si sta risolvendo
@@ -4464,7 +4491,7 @@ func _m33a_apply_to(i: int, reaction: ReactionData) -> void:
 		if _fuse_current == -1:
 			_fuse_serial += 1
 			_fuse_current = _fuse_serial
-			_fuse_groups[_fuse_current] = [Vector2.ZERO, reaction.fuse_seconds, 0.0, INF, false, false, INF, false, Vector2.ZERO]
+			_fuse_groups[_fuse_current] = [Vector2.ZERO, reaction.fuse_seconds, 0.0, INF, false, false, INF, false, Vector2.ZERO, true, true]
 			_fuse_speed = reaction.fuse_speed_multiplier
 		_fuse_group[i] = _fuse_current
 		_knock[i] = Vector2.ZERO
@@ -4560,6 +4587,9 @@ func _m33a_tick(i: int, sim_delta: float) -> int:
 			# e quando il più vicino arriva al domatore.
 			if _state[i] == STATE_DOWNED or _status[i] & STATUS_STUN != 0 or _pin_left[i] > 0.0:
 				group[7] = true
+			# E passa sull'acqua solo se ci passano tutti.
+			if not _floats(i):
+				group[10] = false
 			var reach: float = _pos[i].distance_to(_tamer_pos) - _radius[i] - tamer_data.radius
 			if reach < group[6]:
 				group[6] = reach
@@ -4637,9 +4667,11 @@ func _land(i: int) -> void:
 # I blocchi della Fusione: quelli nuovi trovano centro, velocità (il più lento
 # dei loro) e il posto di ognuno; poi ognuno avanza verso il domatore coi conti
 # del frame prima (fermo se uno dei suoi è tenuto, finché il più vicino non lo
-# tocca). Quelli finiti si sciolgono.
+# tocca). Quelli finiti si sciolgono. Sulla mappa il centro è come un nemico solo: segue la
+# strada, e si ferma contro gli ostacoli; finché la strada non è pronta va dritto e scivola.
 func _move_fuse_groups(sim_delta: float) -> void:
 	var fresh: Dictionary = {}
+	var obstacles: MapShape = _obstacles()
 	for g: int in _fuse_groups.keys():
 		var group: Array = _fuse_groups[g]
 		group[1] -= sim_delta
@@ -4656,6 +4688,9 @@ func _move_fuse_groups(sim_delta: float) -> void:
 			sums[0] += _pos[i]
 			sums[1] += 1
 			sums[2] = minf(sums[2], _speed[i])
+			if not _floats(i):
+				_fuse_groups[_fuse_group[i]][9] = false
+				_fuse_groups[_fuse_group[i]][10] = false
 		for g: int in fresh:
 			var sums: Array = fresh[g]
 			var group: Array = _fuse_groups[g]
@@ -4663,6 +4698,8 @@ func _move_fuse_groups(sim_delta: float) -> void:
 				_fuse_groups.erase(g)
 				continue
 			group[0] = sums[0] / float(sums[1])
+			if obstacles != null:
+				group[0] = obstacles.nearest_free(group[0], group[9])
 			group[2] = sums[2] * _fuse_speed
 			group[5] = true
 		for i: int in _count:
@@ -4679,6 +4716,8 @@ func _move_fuse_groups(sim_delta: float) -> void:
 		group[6] = INF
 		group[7] = false
 		group[8] = Vector2.ZERO
+		group[9] = group[10]
+		group[10] = true
 		if held or gap <= 0.0 or not is_finite(gap) or sim_delta <= 0.0:
 			continue
 		var to_tamer: Vector2 = _tamer_pos - (group[0] as Vector2)
@@ -4686,17 +4725,50 @@ func _move_fuse_groups(sim_delta: float) -> void:
 		if dist <= 0.0001:
 			continue
 		var step: Vector2 = to_tamer * (minf(group[2] * sim_delta, gap) / dist)
+		if obstacles != null:
+			step = _block_step(group[0], step, group[9], obstacles)
 		group[0] += step
 		group[8] = step / sim_delta
 
 
+# Il passo del centro di un blocco, che andando dritto sarebbe `step`: lungo la strada, e fermo dove
+# il blocco non può stare. È corto: il punto libero più vicino basta.
+func _block_step(from: Vector2, step: Vector2, floats: bool, obstacles: MapShape) -> Vector2:
+	var around: Vector2 = _field.heading(from, floats) if _field != null else Vector2.ZERO
+	if around != Vector2.ZERO:
+		step = around * step.length()
+	var to: Vector2 = from + step.limit_length(obstacles.sure_step() * 0.5)
+	return (obstacles.nearest_free(to, floats) if obstacles.blocks(to, floats) else to) - from
+
+
 # Il nemico saldato i va al suo posto nel blocco; risponde la velocità del
-# blocco (per l'animazione e per dove guarda).
-func _fused_place(i: int) -> Vector2:
+# blocco (per l'animazione e per dove guarda). Sulla mappa ci va col suo passo, e se il posto è in
+# un ostacolo gli resta appoggiato: lo ferma l'uscita del giro, come tutti.
+func _fused_place(i: int, sim_delta: float, obstacles: MapShape, field: HordeField) -> Vector2:
 	var group: Array = _fuse_groups.get(_fuse_group[i], [])
 	if group.is_empty():
 		return Vector2.ZERO
-	_pos[i] = (group[0] as Vector2) + _fuse_offset[i]
+	var place: Vector2 = (group[0] as Vector2) + _fuse_offset[i]
+	if obstacles == null:
+		_pos[i] = place
+		return group[8]
+	if _state[i] == STATE_DOWNED or _status[i] & STATUS_STUN != 0 or _pin_left[i] > 0.0:
+		return Vector2.ZERO  # il blocco lo aspetta
+	var p: Vector2 = _pos[i]
+	var pace: float = _speed[i] * sim_delta
+	if p.distance_squared_to(place) > pace * pace and field != null \
+			and obstacles.reached(p, group[0], _floats(i)) != group[0]:
+		# Fra lui e il centro c'è un ostacolo: chi è avanti aspetta il blocco, chi è indietro fa la
+		# stessa strada, finché non si rivedono.
+		var way: float = field.way(p, group[9])
+		if is_finite(way):
+			if way <= field.way(group[0], group[9]):
+				return Vector2.ZERO
+			var around: Vector2 = field.heading(p, group[9])
+			if around != Vector2.ZERO:
+				_pos[i] = p + around * pace
+				return group[8]
+	_pos[i] = p.move_toward(place, pace)
 	return group[8]
 
 
@@ -4973,7 +5045,7 @@ func _rewind(i: int, seconds: float, color: Color) -> void:
 	var steps: int = clampi(roundi(seconds / HISTORY_STEP), 1, _history_slots - 1)
 	var slot: int = posmod(_history_head - steps, _history_slots)
 	var back: Vector2 = _history[slot * _history_capacity + i]
-	back = _kept_inside(back, _radius[i])
+	back = _kept_free(back, _radius[i], _floats(i) and _state[i] != STATE_DOWNED)
 	_m34_shows.append([SHOW_REWINDS, _pos[i], back, _radius[i], color])
 	_pos[i] = back
 	_vel[i] = Vector2.ZERO

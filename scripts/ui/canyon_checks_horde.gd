@@ -8,7 +8,7 @@ extends RefCounted
 ## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 30
+const CHECKS: int = 38
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -92,6 +92,34 @@ const JAM_SECONDS: float = 90.0
 ## guarda, meno di quanto ci vuole a fare il giro.
 const PILES: Dictionary[float, int] = {1.0 / 60.0: 30, 1.0 / 20.0: 14}
 const PILE_SECONDS: float = 0.5
+## Il blocco della Fusione: quanti, quanto può spostarsi uno di loro in un fotogramma (in volte il
+## suo passo: fa anche quello del blocco, e scivola), di quanto il blocco può sformarsi per strada,
+## e quanti possono restarne fuori: attorno a un masso, chi ha la strada lunga uguale dalle due parti
+## può fare l'altra; per il tempo, quanti nemici in tutto, in quante riprese di quanti fotogrammi, e quante
+## volte il giro di sempre può costare.
+const BLOCK: int = 12
+const BLOCK_STRIDE: float = 2.0
+const BLOCK_LOOSE: float = 1.5
+const BLOCK_STRAYS: int = 1
+const BLOCK_CROWD: int = 300
+const BLOCK_TAKES: int = 6
+const BLOCK_FRAMES: int = 40
+const BLOCK_COST: float = 2.0
+## La previsione di Perno: di quanto può sbagliare, e in quanti gradi stanno le spinte di chi è già
+## appoggiato.
+const FORECAST_NEAR: float = 0.5
+const GRAZE: int = 14
+## Chi è tirato verso un punto dove non si sta, o scappa contro un ostacolo: quanti, entro quanto
+## si è fermato, e quanto può muoversi in un fotogramma chi è fermo.
+const DRAWN: int = 60
+const SETTLE_SECONDS: float = 4.0
+const TREMBLE: float = 0.1
+const TERROR_AWAY: float = 6.0
+const TERROR_STILL: float = 0.001
+const TERROR_TIMES: int = 3
+const MAELSTROM: TechniqueData = preload("res://data/moves/signatures/maelstrom.tres")
+const LURE_MONSTER: MonsterData = preload("res://data/monsters/tartaruga_cyborg.tres")
+const RAMPART: TechniqueData = preload("res://data/moves/earth/rampart.tres")
 
 
 ## Una spinta: da dove, verso quale punto vietato.
@@ -239,6 +267,14 @@ static func run(test: CanyonGameTest) -> void:
 		await test._frames(1)
 		_queue_check(test, shape, ford)
 	_pile_checks(test, shape)
+	await test._frames(1)
+	_block_check(test, shape)
+	await test._frames(1)
+	_block_cost_check(test, shape)
+	_forecast_check(test, shape)
+	_drawn_checks(test, shape)
+	_barrier_check(test, shape)
+	_terror_check(test, shape)
 	horde._tamer_pos = tamer
 	horde._sim_speed = speed
 	test._empty_horde()
@@ -979,7 +1015,310 @@ static func _pile_checks(test: CanyonGameTest, shape: MapShape) -> void:
 			"%d lanciati lontano, %d tirati a riva" % [thrown, held])
 
 
+# --- I casi a parte -----------------------------------------------------------------
+
+# Un blocco della Fusione dietro ogni ostacolo: ci gira attorno tutto insieme, senza che nessuno
+# dei suoi stia mai dove non può o salti da una parte all'altra.
+static func _block_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var roads := Roads.new(shape, false)
+	var sent: int = 0
+	var wrong: int = 0
+	var stride: float = 0.0
+	var strays: int = 0
+	var slowest: float = 0.0
+	var stopped := PackedStringArray()
+	for push: Push in _opposites(shape):
+		roads.to(push.target)
+		_send(horde, push.target, _block_places(shape, push.from), false)
+		for k: int in ROAD_STEPS:
+			horde._advance_field()
+		_fuse(horde, BLOCK)
+		sent += 1
+		horde._process(STEP)
+		var group: Array = horde._fuse_groups.values()[0]
+		var pace: float = group[2] * STEP
+		var wide: float = _block_width(horde, group[0])
+		var limit: float = LATE * roads.from(push.from) / (group[2] as float)
+		var clock: float = 0.0
+		var arrived: bool = false
+		while clock < limit and not arrived:
+			var before: PackedVector2Array = horde._pos.slice(0, horde._count)
+			horde._process(STEP)
+			clock += STEP
+			for i: int in horde._count:
+				wrong += int(not shape.is_free(horde._pos[i], false))
+				stride = maxf(stride, before[i].distance_to(horde._pos[i]) / (horde._speed[i] * STEP + pace))
+				arrived = arrived or _has_reached(horde, i)
+			var away: int = 0
+			for i: int in horde._count:
+				away += int(horde._pos[i].distance_to(group[0]) > wide + BLOCK_LOOSE)
+			strays = maxi(strays, away)
+		slowest = maxf(slowest, clock / limit * LATE)
+		horde._fuse_groups.clear()
+		if not arrived:
+			stopped.append("%s verso %s" % [(group[0] as Vector2).round(), push.target.round()])
+	test._check("un blocco della Fusione gira attorno a ogni ostacolo, tutto insieme", sent > 1 and stopped.is_empty() and wrong == 0
+			and stride <= BLOCK_STRIDE and strays <= BLOCK_STRAYS,
+			"%d blocchi da %d, il più lento in %.2f volte la strada più corta; %d volte dentro, il passo più lungo %.1f volte il suo, al massimo %d fuori dal blocco; fermi: %s" % [
+			sent, BLOCK, slowest, wrong, stride, strays, ", ".join(stopped)])
+
+
+# Quanto costa il giro dell'orda mentre un blocco striscia lungo la parete: contro lo stesso giro,
+# con gli stessi nemici, senza blocco. A riprese alternate, così una macchina carica pesa su tutti
+# e due.
+static func _block_cost_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var wall: Push = _walls(shape)[0]
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8
+	var starts: Array[Vector2] = _block_places(shape, wall.from.move_toward(wall.target, RUN_UP))
+	starts.append_array(_free_points(shape, dice, BLOCK_CROWD - BLOCK, false, Rect2(wall.target, Vector2.ZERO).grow(sqrt(BLOCK_CROWD))))
+	var times: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array()]
+	for take: int in BLOCK_TAKES:
+		for fused: int in 2:
+			_send(horde, wall.target, starts, false)
+			for k: int in ROAD_STEPS if take == 0 and fused == 0 else 0:
+				horde._advance_field()
+			if fused == 1:
+				_fuse(horde, BLOCK)
+			for frame: int in BLOCK_FRAMES:
+				var began: int = Time.get_ticks_usec()
+				horde._update_enemies(STEP)
+				times[fused].append((Time.get_ticks_usec() - began) / 1000.0)
+			horde._fuse_groups.clear()
+	for list: PackedFloat64Array in times:
+		list.sort()
+	var usual: float = times[0][times[0].size() / 2]
+	var with_block: float = times[1][times[1].size() / 2]
+	test._check("e il giro dell'orda non costa più del doppio", starts.size() == BLOCK_CROWD and with_block <= usual * BLOCK_COST,
+			"%.2f ms col blocco contro la parete, %.2f senza, con %d nemici" % [with_block, usual, starts.size()])
+	test._empty_horde()
+
+
+# Perno, nell'anteprima del Focus: chi è tirato contro un ostacolo ci si ferma, come farà davvero.
+static func _forecast_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: HordeLinks = test._horde
+	var off: float = 0.0
+	var sent: int = 0
+	var stopped: int = 0
+	for floats: bool in [false, true]:
+		var pushes: Array[Push] = _pushes(shape, floats)
+		# Metà partono già appoggiati, e tirati quasi lungo l'ostacolo.
+		for k: int in range(0, pushes.size(), 2):
+			var edge: Vector2 = shape.reached(pushes[k].from, pushes[k].target, floats)
+			var along: Vector2 = pushes[k].from.direction_to(pushes[k].target).orthogonal().rotated(deg_to_rad(k % GRAZE - GRAZE * 0.5))
+			pushes[k] = Push.new(edge, edge + along * MARCH_MOST)
+		_send(horde, shape.start, _starts_of(pushes), floats)
+		sent += horde._count
+		for i: int in horde._count:
+			horde._knock[i] = horde._pull_to(pushes[i].target, i)
+		var from: PackedVector2Array = horde._pos.duplicate()
+		var knock: PackedVector2Array = horde._knock.duplicate()
+		horde._rehearse_travel(horde.links_config.pull_seconds)
+		var told: PackedVector2Array = horde._pos
+		horde._pos = from
+		horde._knock = knock.duplicate()
+		var separation: float = horde.config.separation_strength
+		horde.config.separation_strength = 0.0
+		var done := PackedByteArray()
+		done.resize(horde._count)
+		for frame: int in roundi(horde.links_config.pull_seconds / STEP):
+			horde._process(STEP)
+			for i: int in horde._count:
+				if done[i] == 0 and horde._knock[i] == Vector2.ZERO:
+					done[i] = 1
+					off = maxf(off, horde._pos[i].distance_to(told[i]))
+					stopped += int(told[i].distance_to(pushes[i].from + knock[i]) > FORECAST_NEAR)
+		sent -= done.count(1)
+		horde.config.separation_strength = separation
+	test._check("Perno, nell'anteprima, si ferma contro gli ostacoli come davvero", sent == 0 and stopped > DIRECTIONS and off < FORECAST_NEAR,
+			"%d non arrivati, %d fermati da un ostacolo, al massimo a %.2f da dove finiscono" % [sent, stopped, off])
+
+
+# Il gorgo e la Luce esca col centro in una roccia, o in acqua: chi è tirato si ferma lì contro, e
+# non trema.
+static func _drawn_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var pulls: Dictionary[String, Callable] = {
+		"Maelstrom": func(active: bool, center: Vector2) -> void:
+			horde.on_vortex_changed(active, center, MAELSTROM.radius, MAELSTROM.pull_speed, 0, MAELSTROM),
+		"la Luce esca": func(active: bool, center: Vector2) -> void:
+			horde.on_lure_changed(0, active, center, LURE_MONSTER.lure_radius, LURE_MONSTER.lure_pull_speed, SETTLE_SECONDS, Color.WHITE),
+	}
+	var spots: Array[Push] = _walls(shape)
+	var crossings: Array[Push] = _crossings(shape)
+	for k: int in STREAM_PLACES:
+		spots.append(crossings[k * crossings.size() / STREAM_PLACES])
+	for who: String in pulls:
+		var places: int = 0
+		var wrong: int = 0
+		var tremble: float = 0.0
+		var worst := Vector2.INF
+		var against: int = 0
+		for push: Push in spots:
+			for floats: bool in [false, true]:
+				var center: Vector2 = (push.from + push.target) * 0.5
+				if shape.is_free(center, floats):
+					continue
+				places += 1
+				var starts: Array[Vector2] = []
+				for k: int in DRAWN:
+					starts.append(shape.nearest_free(center + Vector2.from_angle(k * 2.4) * MAELSTROM.radius * sqrt((k + 1.0) / DRAWN), floats))
+				_send(horde, push.target + push.from.direction_to(push.target) * TERROR_AWAY, starts, floats)
+				pulls[who].call(true, center)
+				for frame: int in roundi((SETTLE_SECONDS + 1.0) / STEP):
+					var before: PackedVector2Array = horde._pos.slice(0, horde._count)
+					horde._process(STEP)
+					wrong += _not_free(horde, shape, floats)
+					for i: int in horde._count if frame * STEP >= SETTLE_SECONDS else 0:
+						var moved: float = before[i].distance_to(horde._pos[i])
+						if moved > tremble:
+							tremble = moved
+							worst = horde._pos[i]
+				for i: int in horde._count:
+					against += int(not shape.is_free(horde._pos[i].move_toward(center, AGAINST), floats))
+				pulls[who].call(false, center)
+		test._check("tirati verso una roccia o l'acqua, ci si ferma contro senza tremare: %s" % who, places > 1 and wrong == 0
+				and against > places and tremble < TREMBLE,
+				"%d posti, %d appoggiati, %d volte dentro; chi è fermo si muove di %.3f a fotogramma, in %s" % [places, against, wrong, tremble, worst])
+
+
+# Una barriera alzata addosso ai nemici, con una roccia o l'acqua lì dietro: chi ne è cacciato fuori
+# resta dove si può stare, e dalla sua parte.
+static func _barrier_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var sent: int = 0
+	var wrong: int = 0
+	var beyond: int = 0
+	var pushed: int = 0
+	for push: Push in _walls(shape) + _crossings(shape):
+		for ring: bool in [false, true]:
+			var edge: Vector2 = shape.reached(push.from, push.target, false)
+			var out: Vector2 = push.target.direction_to(push.from)
+			var bar := BarrierInfo.new()
+			bar.id = 1
+			bar.ring = ring
+			bar.thickness = RAMPART.barrier_thickness
+			bar.direction = out.orthogonal()
+			bar.half_length = RUN_UP
+			bar.radius = RUN_UP
+			# La fila sta fra la barriera e l'ostacolo, già dentro la barriera.
+			var touch: float = bar.thickness * 0.5 + (RUN_UP if ring else 0.0)
+			bar.center = edge + out * (touch + AGAINST)
+			var starts: Array[Vector2] = []
+			for k: int in range(-2, 3):
+				starts.append(shape.nearest_free(edge + out * AGAINST + bar.direction * k * 0.8, false))
+			_send(horde, push.from + out * TERROR_AWAY, starts, false)
+			horde.on_barriers_changed([bar] as Array[BarrierInfo])
+			sent += horde._count
+			for frame: int in roundi(FLIGHT_SECONDS / STEP):
+				horde._process(STEP)
+				wrong += _not_free(horde, shape, false)
+				pushed += int(horde._knock[2] != Vector2.ZERO)
+			for i: int in horde._count:
+				beyond += int(_is_beyond(shape, edge, horde._pos[i]))
+			horde.on_barriers_changed([] as Array[BarrierInfo])
+	test._check("cacciato da una barriera contro un ostacolo, nessuno ci finisce dentro o oltre", sent > 1 and pushed > 0 and wrong == 0 and beyond == 0,
+			"%d nemici, %d spinte; %d volte dentro, %d oltre" % [sent, pushed, wrong, beyond])
+
+
+# Terrorizzati, col domatore alle spalle: vanno dritti e si fermano contro acqua e roccia. Fermi:
+# né di lato lungo la riva, né avanti e indietro.
+static func _terror_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var sent: int = 0
+	var wrong: int = 0
+	var off: float = 0.0
+	var moved: float = 0.0
+	var away: int = 0
+	for floats: bool in [false, true]:
+		for push: Push in _pushes(shape, floats, TERROR_TIMES):
+			var ahead: Vector2 = push.from.direction_to(push.target)
+			var wall: Vector2 = shape.reached(push.from, push.target, floats)
+			# Il domatore di sbieco: la riva è quasi sempre storta rispetto alla fuga.
+			var tamer: Vector2 = push.from - ahead.rotated(PI / DIRECTIONS) * TERROR_AWAY
+			var end: Vector2 = shape.reached(push.from, push.from + tamer.direction_to(push.from) * MARCH_MOST, floats)
+			if end == push.from + tamer.direction_to(push.from) * MARCH_MOST or wall.distance_to(push.from) > MARCH_MOST:
+				continue
+			_send(horde, tamer, [push.from], floats)
+			horde._status[0] |= Horde.STATUS_TERROR
+			horde._terror_left[0] = INF
+			sent += 1
+			var frames: int = roundi((MARCH_MOST / (horde._speed[0] * horde._terror_speed) + 1.0) / STEP)
+			for frame: int in frames:
+				var before: Vector2 = horde._pos[0]
+				horde._process(STEP)
+				wrong += int(not shape.is_free(horde._pos[0], floats))
+				if frame > frames - roundi(1.0 / STEP):
+					moved = maxf(moved, before.distance_to(horde._pos[0]))
+			off = maxf(off, horde._pos[0].distance_to(end))
+			away += int(horde._pos[0].distance_to(tamer) > push.from.distance_to(tamer))
+	test._check("terrorizzati scappano dritti, e si fermano contro acqua e roccia", sent > DIRECTIONS and wrong == 0 and off < AGAINST * 2.0
+			and moved <= TERROR_STILL and away == sent,
+			"%d in fuga, %d volte dentro, al massimo a %.2f da dove l'ostacolo li ferma; poi si muovono di %.4f a fotogramma" % [sent, wrong, off, moved])
+	# In folla: chi è contro l'ostacolo non trema per gli spintoni di chi arriva dopo.
+	var pressed: int = 0
+	wrong = 0
+	moved = 0.0
+	for push: Push in _walls(shape):
+		var back: Vector2 = push.target.direction_to(push.from)
+		var starts: Array[Vector2] = []
+		for k: int in DRAWN:
+			starts.append(shape.nearest_free(push.from + back * RUN_UP + Vector2.from_angle(k * 2.4) * RUN_UP * 2.0 * sqrt((k + 1.0) / DRAWN), false))
+		_send(horde, push.from + back * TERROR_AWAY * 2.0, starts, false)
+		for i: int in horde._count:
+			horde._status[i] |= Horde.STATUS_TERROR
+			horde._terror_left[i] = INF
+		for frame: int in roundi((SETTLE_SECONDS * 2.0) / STEP):
+			var before: PackedVector2Array = horde._pos.slice(0, horde._count)
+			horde._process(STEP)
+			wrong += _not_free(horde, shape, false)
+			for i: int in horde._count if frame * STEP >= SETTLE_SECONDS * 2.0 - 1.0 else 0:
+				var p: Vector2 = horde._pos[i]
+				if not shape.is_free(p + horde._tamer_pos.direction_to(p) * AGAINST, false):
+					pressed += 1
+					moved = maxf(moved, before[i].distance_to(p))
+	test._check("e in folla, chi è contro l'ostacolo non trema", pressed > DRAWN and wrong == 0 and moved < TREMBLE,
+			"%d fuggitivi per roccia, %d volte dentro; chi è appoggiato si muove al massimo di %.3f a fotogramma" % [DRAWN, wrong, moved])
+	test._empty_horde()
+
+
 # --- Aiuti ------------------------------------------------------------------------
+
+# I posti di un blocco attorno a un punto, in cerchio, tutti dove si può stare.
+static func _block_places(shape: MapShape, center: Vector2) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	for k: int in BLOCK:
+		places.append(shape.nearest_free(center + Vector2.from_angle(k * 2.4) * RUN_UP * sqrt((k + 0.5) / BLOCK), false))
+	return places
+
+
+# Salda i primi nemici in un blocco solo, che non si scioglie.
+static func _fuse(horde: Horde, count: int) -> void:
+	horde._m33a_reaction_started()
+	for reaction: ReactionData in horde._reactions:
+		if reaction.fuse_seconds > 0.0:
+			for i: int in count:
+				horde._m33a_apply_to(i, reaction)
+	horde._fuse_groups[horde._fuse_current][1] = INF
+
+
+# Quanto dista dal centro del blocco il suo più lontano.
+static func _block_width(horde: Horde, center: Vector2) -> float:
+	var widest: float = 0.0
+	for i: int in horde._count:
+		if horde._fuse_group[i] != -1:
+			widest = maxf(widest, horde._pos[i].distance_to(center))
+	return widest
+
+
+static func _starts_of(pushes: Array[Push]) -> Array[Vector2]:
+	var starts: Array[Vector2] = []
+	for push: Push in pushes:
+		starts.append(push.from)
+	return starts
+
 
 # Le spinte contro ogni ostacolo che ferma quel genere: al più `most` per posto.
 static func _pushes(shape: MapShape, floats: bool, most: int = DIRECTIONS) -> Array[Push]:

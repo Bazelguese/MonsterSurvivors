@@ -209,22 +209,28 @@ static func _born_checks(test: CanyonGameTest) -> void:
 			and later <= 0.0, "%d nati, di %.4f dove non possono, dopo un secondo %.3f" % [born, at_birth, later])
 
 
-# Il ritorno (una reazione) riporta un nemico dov'era: se quel posto è oltre la linea, dentro.
+# Il ritorno (una reazione) riporta un nemico dov'era: se lì non può stare, nel punto libero per il
+# suo genere più vicino. Oltre la linea, in una roccia, in mezzo all'acqua (chi fluttua ci resta).
 static func _rewind_check(test: CanyonGameTest) -> void:
 	var horde: Horde = test._horde
 	var shape: MapShape = test._terrain.shape
-	var who: int = -1
-	for i: int in horde._count:
-		if horde._elite_id[i] < 0 and horde._pin_left[i] <= 0.0 and not horde._m33a_held_in_place(i):
-			who = i
-			break
-	var far: Vector2 = shape.bounds().end
-	for slot: int in horde._history_slots:
-		horde._history[slot * horde._history_capacity + who] = far
-	horde._rewind(who, Horde.HISTORY_STEP, Color.WHITE)
-	var back: Vector2 = horde._pos[who]
-	test._check("chi torna indietro resta dentro", horde._history_slots > 1 and back.is_equal_approx(shape.nearest_inside(far)),
-			"%s, e il posto era %s" % [back, far])
+	var before: Array[Vector2] = [shape.bounds().end]
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.BORDER:
+			before.append(obstacle.points[obstacle.points.size() / 2])
+	var wrong := PackedStringArray()
+	for floats: bool in [false, true]:
+		test._empty_horde()
+		horde.spawn(1, CanyonChecksHorde._kind(horde, floats))
+		for place: Vector2 in before:
+			for slot: int in horde._history_slots:
+				horde._history[slot * horde._history_capacity] = place
+			horde._rewind(0, Horde.HISTORY_STEP, Color.WHITE)
+			var back: Vector2 = horde._pos[0]
+			if not shape.is_free(back, floats) or not back.is_equal_approx(shape.nearest_free(place, floats)):
+				wrong.append("%s da %s" % [back, place])
+	test._check("chi torna indietro finisce dove può stare", horde._history_slots > 1 and before.size() > 2 and wrong.is_empty(),
+			"%d posti, per chi cammina e chi fluttua; sbagliati: %s" % [before.size(), ", ".join(wrong)])
 
 
 # Un mostro reclutato compare dove stava l'élite, che può essere un poco oltre la linea.
