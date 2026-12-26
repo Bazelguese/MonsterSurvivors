@@ -1211,6 +1211,9 @@ adult metal water hammerhead shark monster swimming forward horizontally with it
 adult metal water hammerhead shark monster swimming forward horizontally, a huge massive steel anvil head, very long swept-back sickle-shaped steel pectoral fins like blades, a giant tall sickle-shaped steel dorsal fin, a big crescent-shaped steel tail fin, all its fins long and curved like the tail fin, two big jet thrusters behind the eyes blasting powerful blue water jets backwards, fierce eyes at both ends of the head, armored riveted steel plates with blue glowing seams, blue belly, large heavy body, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, yellow, purple, pink, rust, fire, flames, legs, piston, rod, long neck, vertical pose, diving straight down, upside down --sref [LINK_STILE]
 ```
 
+
+**Stadio 3 nuovo (2026-12-26):** generato da Davide col prompt delle pinne a falce, al posto del vecchio `squalo_3`. Orizzontale, testa a incudine, pinne pettorali, dorsale e caudale lunghe e ricurve come lame, reattori coi getti blu, giunture blu, denti. Da nero è una freccia con le lame, diversa dallo stadio 2 tozzo. Nessuna correzione di colore.
+
 ---
 
 ## Il terzo giro: il secondo elemento arriva evolvendo (2026-12-04)
