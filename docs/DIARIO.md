@@ -4791,3 +4791,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretti: con quattro segni insieme sulla carta di una mossa le scritte erano troppo piccole; certi disegni finivano lontanissimo fuori dallo schermo e il motore scriveva errori (niente di visibile). Il bagliore che "restava" dopo R con Lombrico e Sfinge era un falso allarme della prova: è l'annuncio della loro regola nella scena nuova.
 - Nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente. **Deciso da Davide: "Lascialo così".**
 - Aperto: il giudizio di Davide sull'insieme. Poi, uno per uno: reazioni del domatore, ordini, All-Out delle classi, mosse.
+
+## 2026-12-26 — Duello: progetto dell'allarme quando il boss attacca
+
+- Davide: "il proprio turno non si distingue facilmente dalla fase di intervento"; vuole una schermata che mette ansia, i mostri che reagiscono e il tempo che rallenta come nel Focus. Guardata la bozza in video, sul tempo per scegliere ha deciso: "Senza scadenza".
+- Fatto: il progetto in `docs/PIANO_ALLARME.md`, passi A1-A4, con la bozza. Nel gioco non è cambiato niente.
+- Aperto: l'ok di Davide sul progetto, poi A1.
