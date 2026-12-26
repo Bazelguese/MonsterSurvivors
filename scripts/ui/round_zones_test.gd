@@ -13,7 +13,9 @@ const WANTED: Array[String] = ["talpa_geode", "lumaca_felce", "colibri_vortice",
 const START_KEYS: Array[Key] = [KEY_X, KEY_3, KEY_4, KEY_5, KEY_8, KEY_ENTER]
 const TASSO: int = 3  # il suo posto in WANTED
 const ANGLES: int = 12
-const TILTS: Array[float] = [35.0, 45.0, 50.0]
+const TILTS: Array[float] = [20.0, 35.0, 45.0, 50.0]
+## Più dall'alto si vede meno campo: quanto giro resta a schermo si scrive e basta.
+const HIGH_TILTS: Array[float] = [60.0, 70.0]
 const MIN_SHARE: float = 0.75
 ## Quanto può spostarsi un mostro in un fotogramma oltre al suo passo, in unità.
 const JUMP_SLACK: float = 0.05
@@ -74,7 +76,7 @@ func _shape_checks() -> void:
 
 # Quanta parte del giro si vede, con la telecamera vera, a ogni angolo.
 func _share_checks() -> void:
-	for tilt: float in TILTS:
+	for tilt: float in TILTS + HIGH_TILTS:
 		var worst: float = 1.0
 		var best: float = 0.0
 		for n: int in ANGLES:
@@ -86,6 +88,9 @@ func _share_checks() -> void:
 					seen += 1
 			worst = minf(worst, seen / 180.0)
 			best = maxf(best, seen / 180.0)
+		if tilt in HIGH_TILTS:
+			print("  a %d° del giro si vede il %.0f-%.0f%%" % [roundi(tilt), worst * 100.0, best * 100.0])
+			continue
 		_check("a %d° il giro si vede per tre quarti da ogni parte" % roundi(tilt), worst >= MIN_SHARE, "%.0f-%.0f%%" % [worst * 100.0, best * 100.0])
 
 

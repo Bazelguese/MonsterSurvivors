@@ -29,6 +29,8 @@ void fragment() {
 	if (way.y < -0.001) { p = eye.xz + way.xz * min((tamer.y + 0.7 - eye.y) / way.y, 400.0); }
 	// Due strati di banchi che scorrono in versi diversi.
 	float banks = vnoise(p * 0.11 + vec2(clock * 0.22, clock * 0.06)) * 0.62 + vnoise(p * 0.27 - vec2(clock * 0.12, clock * 0.2)) * 0.38;
+	// Verso l'orizzonte (si guarda fino a 20 gradi) i banchi si schiaccerebbero in righe: sfumano.
+	banks = mix(banks, 0.5, smoothstep(34.0, 70.0, distance(p, tamer.xz)));
 	float d = distance(p, tamer.xz) + (banks - 0.5) * 5.0;
 	float thick = smoothstep(clear_span.x, clear_span.y, d);
 	float near = 0.22 * smoothstep(0.4, 0.8, banks);
