@@ -4831,6 +4831,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova generale:** dodici duelli interi, coi quattro boss e con 2, 3 e 4 mostri, guardati a ogni fotogramma; rilanciate le prove del duello.
 - **Aperto:** Claude non può ascoltare: volumi e carattere dei due suoni li giudica Davide.
 
+## 2026-12-26 — Suoni: il finale della raffica c'era, sbagliava la prova
+
+- Il controllo "l'ultimo colpo ha il finale" di `test_sounds` falliva perché la prova annunciava solo la partenza del colpo, mentre dal 23 dicembre il boato suona quando il colpo si abbatte (`shot_landed` del Tempo). Il gioco era giusto e non è stato toccato: in 54 raffiche complete di partite automatiche, fra arena e brughiera, un finale solo ogni volta, all'impatto anche con le mosse lente.
+- Corretta la prova, con due controlli in più (niente finale finché l'ultimo colpo non arriva; il collegamento Tempo → Suoni nella scena di gioco): 283, tutti a posto. Niente resta aperto.
+
 ## 2026-12-26 — Il domatore in 3D, passo T1: modello, movimenti e vetrina
 
 - Davide ha chiesto un modello 3D per il domatore, poi: "deve essere come quei video che ti ho mandato, qualcosa di figo in lowpoly". Riguardati i reel: tantin_studio (DhFIVckhHHW, DgzBAKmBZGu: cappotto lungo, un colore forte, retino), saldiidii (DhVglRgIrTb: il cappotto ha ossa sue, fodera di un altro colore), sabiartrin (DgXF-jXAXLq: piani semplici, pieghe dipinte, ciocche a lama), retromesh (DhBwafYxVJu: poche facce bastano da lontano), a_iwaac (DfwB4AXNdaB) e puck_psx (DhEmJB9sSW8: pittura a pixel sul modello). Presa la tecnica, non i personaggi. Audio non ascoltato.
