@@ -17,6 +17,12 @@ const LINES: Dictionary = {
 	"tartaruga": [preload("res://data/monsters/tartaruga_cyborg.tres"), "tartaruga"],
 	"tasso": [preload("res://data/monsters/tasso_occhi.tres"), "tasso"],
 }
+## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
+const SHOWN: Dictionary = {
+	"talpa": ["body/flurry", "signatures/undermine", "earth/boulder_toss", "signatures/fault_line"],
+	"tartaruga": ["body/chomp", "signatures/clamp_down", "metal/railshot", "signatures/bear_trap"],
+	"tasso": ["body/chomp", "signatures/ravage", "body/rend", "corruption/shadow_brood"],
+}
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Una mossa per coreografia, e il movimento che le tocca.
 const MOVES: Dictionary = {
@@ -36,24 +42,24 @@ var _failures: int = 0
 var _label: Label
 var _monster: MonsterData
 var _file: String
+var _line: String = "furetto"
 
 
 func _ready() -> void:
 	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
 	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
-	var line: String = "furetto"
 	var film: String = ""
 	var who: int = -1
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--film="):
 			film = option.trim_prefix("--film=")
 		elif option.begins_with("--line="):
-			line = option.trim_prefix("--line=")
+			_line = option.trim_prefix("--line=")
 		elif option.begins_with("--who="):
 			who = option.trim_prefix("--who=").to_int()
-	_monster = LINES[line][0]
-	_file = LINES[line][1]
+	_monster = LINES[_line][0]
+	_file = LINES[_line][1]
 	if OS.get_cmdline_user_args().has("--tour"):
 		await _tour(who)
 		get_tree().quit()
@@ -65,13 +71,14 @@ func _ready() -> void:
 				await _film(film, fighter)
 		get_tree().quit()
 		return
+	_check("prima del duello nessuno scheletro è caricato", LINES.values().all(func(entry: Array) -> bool: return (entry[0] as MonsterData).stages.all(func(stage: StageData) -> bool: return not stage.rig.is_empty() and not ResourceLoader.has_cached(stage.rig))))
 	await _check_wearing()
 	for fighter: int in 3:
 		await _check_moves(fighter)
 	await _check_hurt()
 	await _check_down()
 	await _check_stage()
-	print("Le ossa nel duello, %s: %s (%d controlli)." % [line, "tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	print("Le ossa nel duello, %s: %s (%d controlli)." % [_line, "tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
 
@@ -247,12 +254,15 @@ func _tour(who: int) -> void:
 	_label.add_theme_constant_override(&"outline_size", 12)
 	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	layer.add_child(_label)
+	var shown: Array = MOVES.values().map(func(entry: Array) -> TechniqueData: return entry[0] as TechniqueData)
+	if SHOWN.has(_line):
+		shown = (SHOWN[_line] as Array).map(func(path: String) -> TechniqueData: return load("res://data/moves/%s.tres" % path) as TechniqueData)
 	for fighter: int in [2, 1, 0]:
 		if who >= 0 and who != fighter:
 			continue
-		for title: String in MOVES:
-			await _open([1, 2, 3], fighter, MOVES[title][0])
-			_label.text = "%s: %s" % [_name(fighter), (MOVES[title][0] as TechniqueData).display_name]
+		for move: TechniqueData in shown:
+			await _open([1, 2, 3], fighter, move)
+			_label.text = "%s: %s" % [_name(fighter), move.display_name]
 			await _pause(0.7)
 			_duel.on_action_chosen(1)
 			await _pause(1.9)

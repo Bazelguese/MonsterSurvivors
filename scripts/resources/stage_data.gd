@@ -27,7 +27,8 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## Da che parte guarda il disegno. Spento = guarda a sinistra (la regola dei prompt).
 @export var sprite_faces_right: bool = false
 ## Lo scheletro (data/rig/): nel duello questo stadio si muove con le ossa. Vuoto = il disegno intero.
-@export var rig: RigData
+## È il nome del file, non il file: occupa 2-8 MB sulla scheda video, e lo carica solo chi lo usa.
+@export_file("*.tres") var rig: String = ""
 ## Sta sospeso da terra a questo stadio (vola o fluttua): niente saltelli né
 ## polvere dei passi, sale e scende piano (vedi sprite_anim.tres).
 @export var floats: bool = false
