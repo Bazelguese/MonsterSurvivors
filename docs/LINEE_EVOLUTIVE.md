@@ -1817,6 +1817,8 @@ adult air fire frilled lizard monster, enormous massive heavy lizard with pale s
 
 **Cosa guardare:** messi in fila, i tre stadi hanno proporzioni diverse (lucertolina, adolescente tutto gambe, bestione)? Allo stadio 3 corre, con la testa corazzata e gli artigli grandi? Il corpo è azzurrino? Il vento soffia ancora sul fuoco?
 
+**Stadio 3 nuovo (2026-12-26):** generato da Davide col prompt dello stadio 3, al posto del vecchio `clamidosauro_3`. È un bestione muscoloso con la testa corazzata a placche, gli artigli grandi, la coda spessa e l'anello di fuoco, e il vento chiaro che soffia sulle fiamme. **Davide tiene il vecchio stadio 2**, quindi il prompt dello stadio 2 qui sopra resta solo come proposta. Nel ritaglio: ritaglio per colore (soglia 6) perché la testa grigio chiaro e i vortici chiari venivano tolti insieme allo sfondo; cancellata l'ombra verde sotto i piedi. Grandezza 1,45. Da sapere: il corpo è più bianco-lavanda che azzurrino, e l'occhio è chiaro e si vede poco.
+
 ---
 
 ## Il quarto giro: altre 8 linee che prendono il secondo elemento evolvendo (2026-12-06)
