@@ -66,6 +66,7 @@ var _struck_left: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(HudCurtain.IN_MENU)
 	layer = LAYER
 	_sheet = Sheet.new()
 	_sheet.hud = self

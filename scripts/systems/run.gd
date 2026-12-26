@@ -33,6 +33,8 @@ signal boss_requested(elapsed: float)
 ## Il tempo è scaduto, ma il boss si fa vivo sulla mappa prima del duello (boss_comes_out): il
 ## duello comincia quando arriva on_boss_called.
 signal time_ran_out
+## R con asks_first: la pausa chiede conferma e risponde con restart_confirmed.
+signal restart_asked
 
 ## Le ondate di questa run. Vuoto = nessuna run, solo il tasto R.
 @export var wave: WaveData
@@ -44,6 +46,8 @@ signal time_ran_out
 @export var ends_with_boss: bool = false
 ## Se a tempo scaduto il boss sbuca prima sulla mappa (mappa delle zone).
 @export var boss_comes_out: bool = false
+## Se R chiede prima conferma alla pausa (nella partita vera).
+@export var asks_first: bool = false
 
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
@@ -103,11 +107,19 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
-		get_tree().reload_current_scene()
+		if asks_first:
+			restart_asked.emit()
+		else:
+			restart()
 	# Debug: va subito al boss, senza far passare il resto della partita
 	# (niente élite né ondate che scattano tutte insieme).
 	elif event.is_action_pressed(&"debug_boss"):
 		on_boss_called()
+
+
+## La partita da capo. Da collegare al segnale restart_confirmed della pausa.
+func restart() -> void:
+	get_tree().reload_current_scene()
 
 
 ## Subito al boss. Da collegare al segnale boss_called della tana (mappa delle zone).

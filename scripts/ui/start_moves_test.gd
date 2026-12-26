@@ -237,7 +237,15 @@ func _choose_team() -> void:
 		print("Posa: lista del Focus sulla tartaruga.")
 		return
 	_phase = 1
-	_tap(KEY_R)  # la scena si ricarica: dopo, questo nodo non c'è più
+	_tap_yes(KEY_R)  # la scena si ricarica: dopo, questo nodo non c'è più
+
+
+# R e C chiedono conferma nella pausa: giù sul sì e Invio. Subito dopo un Focus la pausa
+# non si apre ancora: può aprirsi una carta.
+func _tap_yes(code: Key) -> void:
+	await _frames(120)
+	for each: Key in [code, KEY_S, KEY_ENTER]:
+		_tap(each)
 
 
 # Un tasto premuto e lasciato senza aspettare: per R e C, che ricaricano la
@@ -297,7 +305,7 @@ func _after_restart() -> void:
 	_check("R", "la squadra è la stessa", _squad.monsters.size() == 3 and _squad.monsters[0].resource_path.get_file() == TEAM_FILES[0] and _squad.monsters[2].resource_path.get_file() == TEAM_FILES[2], "")
 	await _check_in_game("dopo R")
 	_phase = 2
-	_tap(KEY_C)
+	_tap_yes(KEY_C)
 
 
 func _after_change_squad() -> void:

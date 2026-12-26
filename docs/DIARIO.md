@@ -5120,3 +5120,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato dalla revisione e corretto: con la mappa aperta i pericoli non si vedevano; salire in sella cancellava l'avviso che si stava leggendo; con un evento o un élite al centro spariva il numero dei nemici della roccaforte (ora resta in una riga); i simboli nel mondo potevano finire sopra i cartelli.
 - Verificato: la prova nuova (57 controlli), i 43 gruppi della brughiera, squadra, Focus, telecamera, élite, patto e canyon, tutto a posto. Partite automatiche con un evento ogni 40 secondi: mai più di due avvisi insieme, al massimo 5 in fila, zone che si toccano mai. Costa quanto prima.
 - Aperto: il giudizio di Davide giocando. La mappa grande è ancora quella vecchia (si rifà al passo I3). Il prossimo è I2, coi suoi menu, col suo ok.
+
+## 2026-12-26 — Interfaccia, passo I2: pausa e opzioni
+
+- Giudizio di Davide su I1: "Va bene, fai I2".
+- Fatto: Esc ferma il gioco e apre il menu scritto sulla sciarpa del domatore, come nei bozzetti 3 e 4. Riprendi, Mappa, Opzioni, Esci (ricomincia, cambia squadra, chiudi il gioco). Il domatore è quello della classe scelta. Opzioni: musica, effetti, tremolio, schermo intero, velocità dello sguardo, sguardo sempre o col tasto destro; si sentono subito e restano salvate, anche nel duello. R e C mentre si gioca chiedono conferma, e la risposta di partenza è il no.
+- Come è fatto: regole in `CLAUDE.md`, "Pausa e opzioni"; piano in `docs/superpowers/plans/2026-12-26-interfaccia-i2-pausa-e-opzioni.md`. Carattere nuovo Grenze Gotisch, con licenza libera (`art/fonts/CREDITS.md`).
+- Scelte di Claude: Squadra e Cimeli non sono ancora fra le voci, perché quei menu arrivano con I4 e I5; Mappa apre per ora quella di oggi, col gioco fermo; Esc non libera più il cursore da solo, lo fa la pausa; subito dopo un Focus la pausa aspetta un attimo, perché può aprirsi una carta. Nel duello la pausa non c'è.
+- Trovato dalla revisione e corretto: un doppio clic su "Chiudi il gioco" chiudeva senza conferma; nella conferma un tremito del mouse passava dal no al sì; un doppio clic su Opzioni cambiava il tremolio; ripartendo con R la scritta della telecamera poteva dire il contrario di com'era impostata.
+- Verificato: la prova nuova (67 controlli, tre classi), i 43 gruppi della brughiera, squadra, telecamera, Focus, raffica e duello. In `test_burst_exit` due controlli su 53 (Focus riaperto 0,3 e 0,5 secondi dopo la raffica) sbagliano di una decina di pixel, uguali anche senza queste modifiche: c'erano già.
+- Aperto: il giudizio di Davide giocando; schermo intero e volumi vanno provati sul suo PC, qui non c'è una finestra vera né si può ascoltare. Il prossimo è I3, la mappa, col suo ok.
+- Corretto anche un errore vecchio della mappa grande: quando il temporale stava tutto fuori dal bordo il disegno falliva.
+

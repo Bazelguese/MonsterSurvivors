@@ -310,6 +310,7 @@ message_told ZonesObstacleHud Hud on_message_told
 message_told ZonesPassageHud Hud on_message_told
 message_told ZonesGiantHud Hud on_message_told
 map_toggled ZonesHud Hud on_map_toggled
+map_wanted PauseMenu ZonesHud on_map_wanted
 map_toggled ZonesHud CameraHint on_map_toggled
 run_drawn ZonesDraw ZonesErrandView on_run_drawn
 run_drawn ZonesDraw ZonesErrandHud on_run_drawn
@@ -893,6 +894,7 @@ out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResourc
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
+out.append('[node name="PauseMenu" parent="."]\nhas_map = true\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
 for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'

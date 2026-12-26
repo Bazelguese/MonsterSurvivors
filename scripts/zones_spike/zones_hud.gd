@@ -108,6 +108,7 @@ var _prize_near: int = -1
 var _altars: Array[ZonesAltars.Altar] = []
 var _altar_near: int = -1
 var _map_open: bool = false
+var _map_in_menu: bool = false  # aperta dalla pausa, col gioco fermo
 # Le attività: quali sono finite, dove sono, quella che chiama.
 var _errands_done: PackedByteArray = PackedByteArray()
 var _fits: PackedByteArray = PackedByteArray()
@@ -174,6 +175,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_map_open = not _map_open
 		map_toggled.emit(_map_open)
 		get_viewport().set_input_as_handled()
+	elif _map_open and event.is_action_pressed(&"pause_menu"):
+		# Esc chiude prima la mappa; la pausa si apre col prossimo.
+		_map_open = false
+		map_toggled.emit(false)
+		get_viewport().set_input_as_handled()
+
+
+## Da collegare al segnale map_wanted della pausa.
+func on_map_wanted(active: bool) -> void:
+	_map_in_menu = active
+	_map_open = active
+	map_toggled.emit(active)
 
 
 # --- Collegamenti -----------------------------------------------------------------------
@@ -652,7 +665,7 @@ func _marcher_color(k: int) -> Color:
 
 func _draw_on(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or not _playing or _busy:
+	if camera == null or not _playing or (_busy and not _map_in_menu):
 		return
 	if _map_open:
 		_draw_map(canvas)
@@ -900,10 +913,13 @@ func _draw_storm(canvas: Control, rect: Rect2, zoom: float) -> void:
 	for n: int in STORM_PUFFS * 6:
 		var turn: float = TAU * n / (STORM_PUFFS * 6.0)
 		var spot: Vector2 = at + Vector2.from_angle(turn) * _storm_radius * zoom * (0.9 + 0.1 * absf(sin(turn * STORM_PUFFS * 0.5)))
-		cloud.append(spot.clamp(rect.position, rect.end))
-	canvas.draw_colored_polygon(cloud, Color(0.2, 0.26, 0.42, 0.5))
-	cloud.append(cloud[0])
-	canvas.draw_polyline(cloud, Color(STORM_COLOR, 0.8), 2.5, true)
+		cloud.append(spot)
+	# Si disegna solo il pezzo dentro la mappa: quando entra o esce può non essercene.
+	var sheet: PackedVector2Array = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	for piece: PackedVector2Array in Geometry2D.intersect_polygons(cloud, sheet):
+		canvas.draw_colored_polygon(piece, Color(0.2, 0.26, 0.42, 0.5))
+		piece.append(piece[0])
+		canvas.draw_polyline(piece, Color(STORM_COLOR, 0.8), 2.5, true)
 	var label: Vector2 = Vector2(at.x, clampf(at.y + _storm_radius * zoom * 0.62, rect.position.y + 60.0, rect.end.y - 14.0))
 	small(canvas, _kept_in(rect, label, "Temporale", 22), "Temporale", 22, STORM_COLOR.lightened(0.3))
 

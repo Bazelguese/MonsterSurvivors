@@ -109,7 +109,7 @@ func _apply() -> void:
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
-		var amount: float = _shake * minf(fade, 1.0)
+		var amount: float = _shake * minf(fade, 1.0) * _shake_share
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
 	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
 	if terrain != null and free_config != null:

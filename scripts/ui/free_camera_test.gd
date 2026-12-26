@@ -210,10 +210,9 @@ func _style_checks() -> void:
 	await _key(KEY_T)
 	_check("T ancora: torna il mouse e basta", _look.is_looking())
 	await _key(KEY_ESCAPE)
-	_check("Esc libera il cursore", not _look.is_looking())
-	await _button(MOUSE_BUTTON_LEFT, true)
-	await _button(MOUSE_BUTTON_LEFT, false)
-	_check("un clic lo riprende", _look.is_looking())
+	_check("Esc apre la pausa e libera il cursore", not _look.is_looking() and _time.sim_speed == 0.0)
+	await _key(KEY_ESCAPE)
+	_check("Esc ancora: si torna a girare", _look.is_looking() and _time.sim_speed == 1.0)
 
 
 func _focus_checks() -> void:

@@ -94,6 +94,9 @@
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
 [ext_resource type="Script" path="res://scripts/ui/foe_headline.gd" id="foe_headline"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause_menu"]
+[ext_resource type="Script" path="res://scripts/systems/settings.gd" id="settings"]
+[ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
 
 [node name="Main" type="Node3D"]
 
@@ -101,6 +104,7 @@
 wave = ExtResource("18")
 wait_for_squad = true
 ends_with_boss = true
+asks_first = true
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
 links_config = ExtResource("links")
@@ -197,7 +201,14 @@ terrain = ExtResource("hills")
 links_config = ExtResource("links")
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
+asks_first = true
 links_config = ExtResource("links")
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
+
+[node name="Settings" type="Node" parent="."]
+script = ExtResource("settings")
+config = ExtResource("settings_data")
 
 [node name="ShaderWarmup" type="Node" parent="."]
 script = ExtResource("warmup")
@@ -1037,3 +1048,26 @@ script = ExtResource("duel_announce")
 [connection signal="class_forecast_changed" from="CombatSystem" to="TechniqueWheel" method="on_class_forecast_changed"]
 [connection signal="class_forecast_changed" from="CombatSystem" to="FocusCutIn" method="on_class_forecast_changed"]
 [connection signal="needles_strengthened" from="CombatSystem" to="Squad" method="on_needles_strengthened"]
+[connection signal="menu_allowed_changed" from="TimeSystem" to="PauseMenu" method="on_menu_allowed_changed"]
+[connection signal="menu_changed" from="PauseMenu" to="TimeSystem" method="on_menu_changed"]
+[connection signal="menu_shown_changed" from="PauseMenu" to="HudCurtain" method="on_menu_shown_changed"]
+[connection signal="class_chosen" from="SquadSelect" to="PauseMenu" method="on_class_chosen"]
+[connection signal="run_clock_changed" from="RunSystem" to="PauseMenu" method="on_run_clock_changed"]
+[connection signal="run_ended" from="RunSystem" to="PauseMenu" method="on_run_ended"]
+[connection signal="restart_asked" from="RunSystem" to="PauseMenu" method="on_restart_asked"]
+[connection signal="restart_confirmed" from="PauseMenu" to="RunSystem" method="restart"]
+[connection signal="change_asked" from="SquadSelect" to="PauseMenu" method="on_change_asked"]
+[connection signal="change_confirmed" from="PauseMenu" to="SquadSelect" method="change_squad"]
+[connection signal="moved" from="PauseMenu" to="Sounds" method="on_menu_moved"]
+[connection signal="chosen" from="PauseMenu" to="Sounds" method="on_menu_chosen"]
+[connection signal="went_back" from="PauseMenu" to="Sounds" method="on_back"]
+[connection signal="refused" from="PauseMenu" to="Sounds" method="on_swap_refused"]
+[connection signal="setting_wanted" from="PauseMenu" to="Settings" method="on_setting_wanted"]
+[connection signal="defaults_wanted" from="PauseMenu" to="Settings" method="on_defaults_wanted"]
+[connection signal="settings_changed" from="Settings" to="PauseMenu" method="on_settings_changed"]
+[connection signal="volumes_changed" from="Settings" to="Sounds" method="on_volumes_changed"]
+[connection signal="shake_share_changed" from="Settings" to="CameraRig" method="on_shake_share_changed"]
+[connection signal="look_speed_changed" from="Settings" to="CameraLook" method="on_look_speed_changed"]
+[connection signal="look_hold_changed" from="Settings" to="CameraLook" method="on_look_hold_changed"]
+[connection signal="look_hold_changed" from="Settings" to="CameraHint" method="on_look_hold_changed"]
+[connection signal="style_changed" from="CameraLook" to="Settings" method="on_style_changed"]

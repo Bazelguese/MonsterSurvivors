@@ -54,6 +54,7 @@ var _canvas: Control
 
 
 func _ready() -> void:
+	add_to_group(HudCurtain.IN_MENU)
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE

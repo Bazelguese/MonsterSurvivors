@@ -202,6 +202,7 @@ var _tamer_max_hp: int = 1
 var _cooldown_peaks: PackedFloat32Array = PackedFloat32Array()
 
 func _ready() -> void:
+	add_to_group(HudCurtain.IN_MENU)
 	_build_play()
 	_build_slots()
 	_build_labels()

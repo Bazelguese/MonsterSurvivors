@@ -56,7 +56,9 @@ func _run() -> void:
 	await _check_class(_phase)
 	_phase += 1
 	if _phase < FIELD.size():
-		_tap(KEY_C)  # la scena si ricarica: dopo, questo nodo non c'è più
+		# C chiede conferma: giù sul sì e Invio. La scena si ricarica: dopo, questo nodo non c'è più.
+		for code: Key in [KEY_C, KEY_S, KEY_ENTER]:
+			_tap(code)
 		return
 	print("Mostri per classe: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):

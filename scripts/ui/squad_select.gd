@@ -38,6 +38,8 @@ signal squad_chosen(monsters: Array[MonsterData])
 signal choice_changed(added: bool)
 ## Una scelta rifiutata (la squadra o le mosse sono già piene), per i suoni.
 signal choice_refused
+## C con asks_first: la pausa chiede conferma e risponde con change_confirmed.
+signal change_asked
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## I tasti delle classi, nell'ordine delle classi del roster (azioni class_1-3).
@@ -105,6 +107,8 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## canyon la brughiera. Vuoto = niente comando.
 @export_file("*.tscn") var other_game_scene: String = ""
 @export var other_game_text: String = ""
+## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
+@export var asks_first: bool = false
 
 ## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
 ## intera. Vuoto: i testi di sempre.
@@ -232,8 +236,17 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open and event.is_action_pressed(&"change_squad"):
-		_ask_again = true
-		get_tree().reload_current_scene()
+		if asks_first:
+			change_asked.emit()
+		else:
+			change_squad()
+
+
+## La partita da capo, ripartendo da questa schermata. Da collegare al segnale
+## change_confirmed della pausa.
+func change_squad() -> void:
+	_ask_again = true
+	get_tree().reload_current_scene()
 
 
 # Lascia la partita e apre la scena del duello col boss.
