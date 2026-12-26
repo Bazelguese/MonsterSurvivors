@@ -2037,7 +2037,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | --- | --- | --- | --- | --- | --- |
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
 | 34 | Rana che medita (fatta, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (i veli chiesti non sono usciti) | Risacca |
-| 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
+| 35 | Gipeto armato d'ossa (approvata, 2026-12-26) | Corruzione → Terra | stadio 3 | l'armatura d'ossa (ocra) | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
 Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
@@ -2282,6 +2282,62 @@ Generate da Davide. Concept in `art/concept/rana_1..3.png`, sprite in `art/sprit
 - **Stadio 2:** la rana seduta con le mani sulle ginocchia, la versione corta del prompt (l'unica che Midjourney non bloccava); ancora la coda da girino.
 - **Stadio 3:** il rospo enorme sospeso con la mano alzata col palmo in avanti, l'altra in grembo, e gli anelli di vento attorno, col prompt "con la posa". Midjourney **non ha fatto i veli** dalle dita e ha fatto gli **occhi socchiusi**: Davide ha guardato e ha scelto di sistemare solo i colori, quindi restano così (gli occhi socchiusi sono un'eccezione alla regola 10, voluta da Davide).
 - **Correzioni** (`tools/sprite_retouch.json`): stadio 2, ombre rosa di gola e pancia portate al grigio-blu e immagine ridotta a quadretti (era dipinta); stadio 3, corpo blu notte schiarito al blu dello stadio 2 (le verruche poco, per non farle azzurrine), anelli di vento portati all'azzurrino chiaro, così Acqua e Aria si distinguono. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
+
+---
+
+## 35. Corruzione → Terra — Gipeto armato d'ossa (approvata da Davide, 2026-12-26)
+
+### L'idea: il mangiatore d'ossa che si arma di ciò che resta
+
+Davide ha scelto il gipeto fra tre proposte (scartate la cicala col fungo e il basilisco), chiedendo un concetto che leghi bene, "altrimenti è solo un uccello". Idea di Davide (2026-12-26): **armato di ossa**, prima con qualche osso come accessorio, poi con l'armatura completa, e **la testa che sembra una spada**.
+
+**Da dove viene la logica.** Due fatti veri del gipeto:
+
+- **Mangia ossa:** fra il 70 e il 90% della sua dieta sono ossa, che i succhi gastrici riescono a sciogliere ([National Wildlife Federation](https://www.nwf.org/Magazines/National-Wildlife/2006/A-Vulture-with-Style)).
+- **Si tinge di terra:** è l'unico uccello che si colora apposta le piume, facendo il bagno in fonti e fanghi ricchi di ferro; senza quei fanghi resta bianco ([PeerJ, 2019](https://peerj.com/articles/6783), [National Wildlife Federation](https://www.nwf.org/Magazines/National-Wildlife/2006/A-Vulture-with-Style)).
+
+La **Corruzione** è il mangiatore di morti, l'uccello scuro col petto rosa (ciò che non dovrebbe succedere). La **Terra** è "ciò che resta" (`DESIGN.md`, Cosa sono gli elementi): le ossa. Il gipeto si arma dei resti che mangia, e allo stadio 3, come il gipeto vero, si immerge nei fanghi di ferro: l'armatura d'ossa diventa ocra, di Terra.
+
+Scelte di Davide (2026-12-26): **la Terra arriva allo stadio 3** (prima le ossa sono bianche); **la testa a spada viene dal becco che cresce** (non da un teschio indossato).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il pulcino coi primi ossi | Il giovane che si arma | L'armatura completa, tinta nella terra |
+| **Il corpo** | Pulcino arruffato grigio scuro, petto e faccia rosa, testa grande, occhi grandi cerchiati di rosa | Giovane scuro, più alto, la "barba" nera sotto il becco, ali lunghe semiaperte, petto rosa | Adulto ad ali aperte, grande; petto rosa sotto l'armatura |
+| **Le ossa** | Un paio di ossa bianche come accessori (un osso fra le piume della testa, un anello d'osso a una zampa) | Spallacci d'osso e un collare di costole, bianchi | Armatura d'ossa completa (elmo, petto, spalle, zampe), ocra e ruggine |
+| **Il becco** | Piccolo, a uncino | Più lungo e più dritto | Lungo, dritto, piatto e appuntito come una lama d'osso; le piume ai lati della testa fanno da elsa |
+| **Sagoma da nera** | Una palla arruffata con due spuntoni | Un uccello in piedi con le spalle larghe e il collare | Due grandi ali aperte, un corpo corazzato e una testa lunga e appuntita come una lama |
+| **Cosa cambia e perché** | — | Si arma di quello che mangia: le ossa | Si immerge nei fanghi di ferro come il gipeto vero: le ossa diventano terra; il becco cresce fino a sembrare una spada |
+| **Terra** | — | — | L'armatura d'ossa (ocra) |
+
+- **Tratto che sporge:** allo stadio 1 le ossa-accessorio e il becco a uncino; poi spallacci e collare; allo stadio 3 la testa a lama e le ali aperte.
+- **Il secondo elemento:** una parte sola, l'armatura d'ossa, allo stadio 3.
+- **Si aggiunge, non si toglie** (regola 14): ogni stadio tiene le ossa del precedente e ne aggiunge.
+- **Postura:** in piedi in tutti e tre; le ali si aprono un po' di più a ogni stadio.
+- **Colori:** corpo grigio scuro quasi nero, petto e faccia **rosa** (Corruzione), barba nera, cerchio rosa attorno agli occhi; ossa bianco avorio col contorno scuro agli stadi 1 e 2 (lo sfondo è grigio chiaro); allo stadio 3 ossa ocra e ruggine (Terra). Ocra e marrone nei `--no` fino allo stadio 3; niente viola.
+- **Becco, non oggetto:** la "spada" è il becco cresciuto; la parola non va nel prompt (regola 3).
+- **Somiglianze:** **Mandibuzz**, l'avvoltoio dei Pokémon che porta ossa addosso ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Mandibuzz_(Pok%C3%A9mon))): le sue ossa sono un pannolino e un ornamento sulla testa; qui è un'armatura vera, ocra, e il becco a lama. **Cubone e Marowak** portano un teschio come elmo: qui niente teschio sulla faccia (nei `--no`). **Skarmory**, l'uccello d'acciaio con le ali a lama: qui niente metallo né grigio acciaio. Fra le nostre linee: il cuculo (29) e il martin pescatore (30) sono uccelli, ma il gipeto è il più grande e l'unico corazzato.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`). Se fra gli stadi cambiano troppo i colori, si rifanno 2 e 3 col precedente come riferimento.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby corrupted vulture monster, a small hooked beak, two small white bones worn as accessories, one bone tucked in the feathers on its head and a bone ring on one leg, fluffy dark grey down, pink chest and pink face, pink rings around its big round eyes, oversized head, short legs, standing, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, blue, green, yellow, orange, red, brown, ochre, skull, armor --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young corrupted vulture monster, white bone shoulder pads and a collar made of white ribs, a bone tucked in the feathers on its head and a bone ring on one leg, a longer straighter beak, black bristly beard under its beak, dark grey feathers, pink chest and pink face, pink rings around its eyes, long wings half open, standing tall, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, blue, green, yellow, orange, red, brown, ochre, skull, skull mask, metal --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult corrupted earth vulture monster, a very long straight flat pointed beak of bone, feathers flaring at the sides of its head, full armor made of ochre and rust-brown bones covering its head, chest, shoulders and legs, a collar of ochre ribs, huge dark grey wings spread wide, black bristly beard, pink face and pink chest under the armor, pink rings around its fierce eyes, standing tall, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, blue, green, yellow, white bones, skull mask, metal, steel, sword, weapon --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** a ogni stadio le ossa aumentano (accessori, poi spallacci e collare, poi armatura completa)? Le ossa sono bianche agli stadi 1 e 2 e ocra allo stadio 3? Il becco cresce fino a diventare lungo, dritto e appuntito? Il rosa (petto, faccia, occhi) resta in tutti e tre? Niente teschio sulla faccia, niente metallo, niente viola?
 
 ---
 
