@@ -225,7 +225,7 @@ func _check_all() -> void:
 # Coi colpi legati: il nome del carattere sulle caselle delle mosse, la frase
 # intera sul poster. Senza (i controlli di sopra) i testi sono quelli di prima.
 func _check_links() -> void:
-	var off: bool = _select.move_tiles().all(func(tile: ChoiceTile) -> bool: return tile.tag == "")
+	var off: bool = _select.move_tiles().all(func(tile: ChoiceTile) -> bool: return tile.tag.begins_with("allena ") and not tile.tag.contains(" · "))
 	_select.links_config = LINKS
 	(_select.get("_screen") as Control).visible = true
 	_select.set("_open", true)
@@ -238,7 +238,7 @@ func _check_links() -> void:
 		var choices: Array[TechniqueData] = roster.monsters[index].start_move_choices()
 		var tiles: Array[ChoiceTile] = _select.move_tiles()
 		for k: int in tiles.size():
-			ok = ok and tiles[k].tag == choices[k].character.display_name and tiles[k].shown_text().contains(tiles[k].tag)
+			ok = ok and tiles[k].tag == "%s · %s" % [choices[k].character.display_name, TechniqueInfo.trains_short(choices[k])] and tiles[k].shown_text().contains(tiles[k].tag)
 		ok = ok and _fit(tiles)
 		names.append(", ".join(tiles.map(func(tile: ChoiceTile) -> String: return tile.tag)))
 	_check(ok, "ogni casella di mossa dice il suo carattere (%s)" % " / ".join(names))

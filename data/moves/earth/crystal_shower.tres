@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_crystal_shower_fina
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Crystal Shower"
 type = ExtResource("2")
 cooldown = 12.0

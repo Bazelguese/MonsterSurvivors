@@ -51,3 +51,8 @@ extends Resource
 ## Il colore della sua tessera sotto i piedi (gli altri stati hanno quello
 ## dell'elemento: all'amo non è lo stato di un elemento).
 @export var hooked_color: Color = Color.WHITE
+
+@export_group("Affinità")
+## Quanto durano di più, al massimo, le reazioni di due mostri con tanta
+## Affinità (quello che ferisce invece non ha limite: DESIGN.md, "Affinità").
+@export var reaction_time_max: float = 2.0

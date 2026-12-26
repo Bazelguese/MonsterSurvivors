@@ -46,6 +46,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_bayonet_charge_fina
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Bayonet Charge"
 type = ExtResource("2")
 cooldown = 9.0

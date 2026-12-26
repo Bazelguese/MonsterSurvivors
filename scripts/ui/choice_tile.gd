@@ -81,7 +81,7 @@ func shown_text() -> String:
 ## può andare a capo, l'altezza).
 func measured_texts() -> Array:
 	var list: Array = []
-	var fitted: Array = ChoiceCard.one_line(ElectricUi.title_font(), title, _title_size(), 15, _title_room(), 1.0)
+	var fitted: Array = ChoiceCard.one_line(ElectricUi.title_font(), title, _title_size(), 15, _name_room(), 1.0)
 	list.append([fitted[0], fitted[1], ElectricUi.text_width(ElectricUi.title_font(), fitted[0], fitted[1], 1.0), _title_room()])
 	if tag != "":
 		var used: float = ElectricUi.text_width(ElectricUi.title_font(), fitted[0], fitted[1], 1.0)
@@ -140,6 +140,11 @@ func _title_room() -> float:
 	return size.x - _text_left() - _slant() * (0.7 if subtitle == "" else 0.5) - 8.0
 
 
+# Il posto del nome: quello della riga, meno l'etichetta accanto.
+func _name_room() -> float:
+	return _title_room() - (_tag_width() + 10.0 if tag != "" else 0.0)
+
+
 func _note_room() -> float:
 	return size.x - _text_left() - _slant() * 0.9 - 6.0
 
@@ -188,7 +193,7 @@ func _draw() -> void:
 		var at: Vector2 = Vector2(_text_left() - side - 2.0, (full.y - side) * 0.5)
 		draw_texture_rect(picture, Rect2(at, Vector2(side, side)), false, Color(1.0, 1.0, 1.0, 1.0 if enabled else 0.5))
 	var text_x: float = _text_left()
-	var name_text: Array = ChoiceCard.one_line(font, title, _title_size(), 15, _title_room(), 1.0)
+	var name_text: Array = ChoiceCard.one_line(font, title, _title_size(), 15, _name_room(), 1.0)
 	var base: float = full.y * 0.5 + int(name_text[1]) * 0.34 if subtitle == "" else full.y * 0.2 + int(name_text[1]) * 0.72
 	ElectricUi.letters(self, font, Vector2(text_x + 3.0, base + 3.0), name_text[0], name_text[1], Color(DARK, 0.7), 1.0)
 	ElectricUi.letters(self, font, Vector2(text_x, base), name_text[0], name_text[1], ink, 1.0)

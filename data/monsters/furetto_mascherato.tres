@@ -24,6 +24,8 @@
 [ext_resource type="Resource" path="res://data/moves/fire/fan_the_flames.tres" id="m20_fan_the_flames"]
 [ext_resource type="Resource" path="res://data/moves/fire/wildfire.tres" id="m20_wildfire"]
 [ext_resource type="Resource" path="res://data/duel_lines/furetto_mascherato.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/furetto_mascherato.tres" id="values"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -203,6 +205,7 @@ evolution_feat = 1
 
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Scintillo"
 role = "Duellista incendiario"
 primary_type = ExtResource("5")

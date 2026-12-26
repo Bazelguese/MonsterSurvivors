@@ -37,6 +37,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_blight_trade_0"), S
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Blight"
 type = ExtResource("2")
 cooldown = 14.0

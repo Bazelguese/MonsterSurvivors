@@ -29,6 +29,7 @@ const PANEL_WIDTH: float = 330.0
 const LEVEL_UP_SECONDS: float = 1.3
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
 const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
+const VALUES_COLOR: Color = Color(0.86, 0.9, 1.0, 0.92)
 const GOAL_COLOR: Color = Color(0.75, 0.88, 1.0, 0.9)
 ## Vita dei mostri (V8): colore della vita, della vita bassa (sotto questa
 ## parte della massima) e di "a terra".
@@ -91,6 +92,9 @@ var _passive_names: PackedStringArray = PackedStringArray()  # passiva attiva di
 # Evoluzione: mostro -> testo ("" = stadio finale), e le scritte nelle caselle.
 var _evolution_texts: Dictionary = {}
 var _evolution_labels: Dictionary = {}
+# Le dieci statistiche di ogni mostro (sistema nuovo) e la loro scritta.
+var _values: Dictionary[int, PackedFloat32Array] = {}
+var _values_labels: Dictionary[int, Label] = {}
 # Obiettivi delle mosse: mostro -> testo ("" = nessuno che si conta), e le scritte.
 var _goal_texts: Dictionary = {}
 var _goal_labels: Dictionary = {}
@@ -954,6 +958,24 @@ func on_monster_level_changed(monster: int, level: int, xp: float, needed: float
 		_refresh()
 
 
+## Da collegare al segnale monster_values_changed della squadra (sistema nuovo):
+## le dieci statistiche del mostro, nella scheda che si apre con Tab.
+func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void:
+	_values[monster] = values
+	if _values_labels.has(monster) and is_instance_valid(_values_labels[monster]):
+		_values_labels[monster].text = shown_values(monster)
+
+
+## Le statistiche come si leggono nella scheda, dalla prima all'ultima.
+func shown_values(monster: int) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if _values.has(monster):
+		for stat: int in MonsterData.STAT_ORDER:
+			# Lo spazio che non va a capo tiene il numero col suo nome.
+			parts.append(("%s %d" % [MonsterData.STAT_NAMES[stat], roundi(_values[monster][stat])]).replace(" ", "\u00a0"))
+	return " · ".join(parts)
+
+
 ## Da collegare al segnale leveled_up dei Livelli dei mostri: la scritta del
 ## livello si accende per un attimo.
 func on_monster_leveled_up(monster: int, _level: int) -> void:
@@ -1080,6 +1102,7 @@ func _build_slots() -> void:
 	_level_bars.clear()
 	_level_labels.clear()
 	_evolution_labels.clear()
+	_values_labels.clear()
 	_goal_labels.clear()
 	_life_bars.clear()
 	_life_labels.clear()
@@ -1139,6 +1162,14 @@ func _build_slots() -> void:
 			passive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			passive.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
 			box.add_child(passive)
+		if _values.has(monster):
+			var values: Label = _make_label("", 14, VALUES_COLOR)
+			values.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			values.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			values.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
+			values.text = shown_values(monster)
+			box.add_child(values)
+			_values_labels[monster] = values
 		if _evolution_texts.has(monster):
 			var evolution: Label = _make_label("", 14, EVOLUTION_COLOR)
 			evolution.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

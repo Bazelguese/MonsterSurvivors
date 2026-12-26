@@ -298,7 +298,7 @@ func _test_blight() -> void:
 	var after_launch: float = horde._hp[inside]
 	await _wait(WAIT_TICKS)
 	inside = _find(center)
-	_check(tag, "finché resta dentro: %s al secondo a scatti (corrotto: x%s) e corre ancora" % [_num(live.damage_per_second), _num(horde._corrupted_taken)], inside != -1 and horde._hp[inside] < after_launch - live.damage_per_second * WAIT_TICKS * 0.5 and horde.haste_of(inside) > 0.0, "%s" % _num(after_launch - horde._hp[inside]) if inside != -1 else "")
+	_check(tag, "finché resta dentro: %s al secondo a scatti (corrotto: x%s) e corre ancora" % [_num(live.damage_per_second), _num((1.0 + horde._corrupted_bonus))], inside != -1 and horde._hp[inside] < after_launch - live.damage_per_second * WAIT_TICKS * 0.5 and horde.haste_of(inside) > 0.0, "%s" % _num(after_launch - horde._hp[inside]) if inside != -1 else "")
 	_check(tag, "chi è fuori: niente", is_equal_approx(_hp_at(outside), ENEMY_HP) and horde._status[_find(outside)] == 0 and is_zero_approx(horde.haste_of(_find(outside))), "")
 	# Esce dall'area: dopo poco non corre più.
 	horde._pos[inside] = outside + SIDE * 2.0
@@ -621,7 +621,7 @@ func _test_contagion_finale() -> void:
 		_place(p, ENEMY_HP)
 	await get_tree().process_frame
 	_launch(live, origin)
-	var extra: float = live.damage * live.chain_source_hit * horde._corrupted_taken
+	var extra: float = live.damage * live.chain_source_hit * (1.0 + horde._corrupted_bonus)
 	var ok: bool = true
 	var got: PackedStringArray = PackedStringArray()
 	for k: int in spots.size():
@@ -630,7 +630,7 @@ func _test_contagion_finale() -> void:
 			expected = live.damage + (extra if k < live.chain_jumps else 0.0)
 		got.append(_num(ENEMY_HP - _hp_at(spots[k])))
 		ok = ok and absf(ENEMY_HP - _hp_at(spots[k]) - expected) <= DAMAGE_TOLERANCE
-	_check(tag, "chi il corrotto lascia prende %s in più (%s x%s da corrotto); l'ultimo preso no, quello oltre niente (%s)" % [_num(extra), _num(live.damage * live.chain_source_hit), _num(horde._corrupted_taken), ", ".join(got)], ok, "")
+	_check(tag, "chi il corrotto lascia prende %s in più (%s x%s da corrotto); l'ultimo preso no, quello oltre niente (%s)" % [_num(extra), _num(live.damage * live.chain_source_hit), _num((1.0 + horde._corrupted_bonus)), ", ".join(got)], ok, "")
 	_check(tag, "stessi salti e stesso danno a salto", live.chain_jumps == CONTAGION.chain_jumps and is_equal_approx(live.damage, CONTAGION.damage) and TechniqueInfo.describe(live).contains("prende un colpo"), "")
 
 

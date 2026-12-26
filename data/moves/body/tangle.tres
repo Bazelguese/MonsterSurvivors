@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_tangle_trade_0"), S
 
 [resource]
 script = ExtResource("1")
+trains = 6
 display_name = "Tangle"
 type = ExtResource("2")
 cooldown = 9.0

@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_bubble_guard_trade_
 
 [resource]
 script = ExtResource("1")
+trains = 7
 display_name = "Bubble Guard"
 type = ExtResource("2")
 cooldown = 12.0

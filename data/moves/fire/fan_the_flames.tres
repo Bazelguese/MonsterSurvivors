@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_fan_the_flames_trad
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Fan the Flames"
 type = ExtResource("2")
 cooldown = 8.0

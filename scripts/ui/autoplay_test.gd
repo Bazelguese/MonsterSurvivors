@@ -714,6 +714,9 @@ func _handle_screens() -> void:
 			await _handle_learning()
 		elif _evolution_open:
 			await _wait(EVOLUTION_SHOW_SECONDS)
+			if _evolution_open and not _learning_open and _evolution_screen.shown_page() == "strada":
+				await _key(KEY_1 + randi() % 3)
+				await _wait(EVOLUTION_SHOW_SECONDS)
 			if _evolution_open and not _learning_open and _evolution_screen.shown_page() == "passive":
 				await _pick_passive()
 				await _wait(0.4)

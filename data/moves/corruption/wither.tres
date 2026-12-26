@@ -37,6 +37,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_wither_trade_0"), S
 
 [resource]
 script = ExtResource("1")
+trains = 0
 display_name = "Wither"
 type = ExtResource("2")
 cooldown = 12.0

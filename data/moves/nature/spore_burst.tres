@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_spore_burst_stronge
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Spore Burst"
 type = ExtResource("2")
 cooldown = 7.0

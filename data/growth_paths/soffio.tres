@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GrowthPathData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/growth_path_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Soffio"
+stat_a = 3
+stat_b = 9
+sentence = "Zone più grandi, e quello che lascia pesa di più."

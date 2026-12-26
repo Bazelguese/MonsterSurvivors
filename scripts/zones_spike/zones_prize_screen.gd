@@ -179,7 +179,7 @@ func _show_who(restart: bool) -> void:
 			facts.sentence = "Sale di %d livelli." % _levels
 		elif _stages[k] + 1 < _squad[k].stages.size():
 			facts.add_row("Stadio", str(_stages[k] + 1), str(_stages[k] + 2))
-			facts.add_row("Statistiche", "", "+%d%%" % roundi(stats_config.evolution_jump * 100.0))
+			facts.add_row("Statistiche", "", stats_config.evolution_text(1))
 			facts.sentence = "Diventa %s." % _squad[k].name_at(_stages[k] + 1)
 		else:
 			facts.sentence = "Non può crescere ancora."

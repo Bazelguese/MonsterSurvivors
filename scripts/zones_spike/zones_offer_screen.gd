@@ -279,7 +279,7 @@ func _light(index: int, restart: bool = false) -> void:
 	var line: MonsterData = _monsters[index]
 	var names: PackedStringArray = PackedStringArray(line.start_move_choices().map(func(move: TechniqueData) -> String: return move.display_name))
 	var signatures: PackedStringArray = PackedStringArray(line.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name))
-	var note: String = ZonesObstacleData.note_for(_keys, line)
+	var note: String = "\n".join(Array([ZonesObstacleData.note_for(_keys, line), TechniqueInfo.nature_line(line)]).filter(func(text: String) -> bool: return text != ""))
 	_show(line, "%s%s\n%sPoi scegli %d mosse fra: %s." % [note + "\n" if note != "" else "", _matchups(line), "Firma: %s. " % ", ".join(signatures) if not signatures.is_empty() else "",
 			line.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count), ", ".join(names)], restart)
 

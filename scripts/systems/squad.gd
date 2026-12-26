@@ -180,6 +180,10 @@ signal technique_battery_drained(slot: int, charge: float)
 ## Carica condivisa, Occhio della tempesta) è cambiato: la statistica stat del
 ## mostro monster ora vale multiplier volte tanto (1 = finito).
 signal boost_changed(monster: int, stat: MonsterData.Stat, multiplier: float)
+## Sistema nuovo (stats_config.wide_scale): i valori di adesso delle dieci
+## statistiche del mostro monster (indice = MonsterData.Stat; 50 = la media),
+## con livelli, stadi e carte, senza i potenziamenti a tempo.
+signal monster_values_changed(monster: int, values: PackedFloat32Array)
 ## Gemmazione (medusa): una sfera resta a terra in center per seconds secondi di
 ## gioco; ogni pulse_seconds colpisce con pulse (rallenta) chi le sta entro
 ## radius e, quando finisce, scoppia con burst (stordisce).
@@ -407,6 +411,11 @@ var _level: PackedInt32Array = PackedInt32Array()  # livello del mostro (1 = il 
 # Crescita data dalle carte statistica: una voce per mostro e statistica
 # (indice mostro * 6 + statistica), 0.1 = +10%. Si somma alla crescita per livello.
 var _card_growth: PackedFloat32Array = PackedFloat32Array()
+# Sistema nuovo: i punti presi coi livelli (mostro x statistica), e le strade
+# scelte alle evoluzioni ({stadio: GrowthPathData}, uno per mostro). Restano
+# anche se la medusa torna polipo.
+var _level_points: PackedFloat32Array = PackedFloat32Array()
+var _paths: Array[Dictionary] = []
 var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
 var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
@@ -831,6 +840,8 @@ func _resize_memory(count: int) -> void:
 	_halo_phase.resize(count)
 	_level.resize(count)
 	_card_growth.resize(count * MonsterData.STAT_NAMES.size())
+	_level_points.resize(count * MonsterData.STAT_NAMES.size())
+	_paths.resize(count)
 	_level_label_left.resize(count)
 	_breath_time.resize(count)
 	_hop_phase.resize(count)
@@ -906,6 +917,9 @@ func _setup() -> void:
 	_halo_phase.fill(0.0)
 	_level.fill(1)
 	_card_growth.fill(0.0)
+	_level_points.fill(0.0)
+	for i: int in count:
+		_paths[i] = {}
 	_level_label_left.fill(0.0)
 	for i: int in count:
 		# Sfasati: i mostri non respirano all'unisono.
@@ -949,6 +963,7 @@ func _setup() -> void:
 	_emit_base_damages()
 	for m: int in monsters.size():
 		_emit_vitals(m)
+		_emit_values(m)
 	for i: int in count:
 		if monsters[i].battery_sparks > 0:
 			battery_changed.emit(i, 0, monsters[i].battery_sparks)
@@ -2072,8 +2087,59 @@ func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts
 func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: float) -> void:
 	if not _is_set_up or monster < 0 or monster >= monsters.size() or _level[monster] == level:
 		return
+	_train(monster, _level[monster], level)
 	_level[monster] = level
 	_refresh_monster(monster)
+
+
+# Sistema nuovo: i punti dei livelli da from (escluso) a to, allenati dalle
+# mosse che il mostro porta adesso. Restano anche se poi le cambia.
+func _train(monster: int, from: int, to: int) -> void:
+	if not _is_wide() or to <= from:
+		return
+	var trained: PackedInt32Array = PackedInt32Array()
+	for slot: int in _technique_sources.size():
+		if _technique_owner[slot] == monster:
+			trained.append(_technique_sources[slot].trains)
+	var points: PackedFloat32Array = stats_config.points_of_level(monsters[monster], trained, config.move_slots if config != null else 0)
+	for stat: int in points.size():
+		_level_points[monster * points.size() + stat] += points[stat] * (to - from)
+
+
+## Da collegare al segnale path_chosen dell'evoluzione (arriva subito prima di
+## stage_change_requested): la strada presa per lo stadio stage.
+func on_path_chosen(monster: int, stage: int, path: GrowthPathData) -> void:
+	if _is_set_up and monster >= 0 and monster < monsters.size():
+		_paths[monster][stage] = path
+
+
+func _is_wide() -> bool:
+	return stats_config != null and stats_config.wide_scale
+
+
+# Sistema nuovo: il valore di adesso di una statistica (50 = la media): quello
+# di partenza, i livelli, gli stadi con le loro strade e le carte (+10% = 10
+# punti). Uno stadio di cui non si è scelta la strada (chi arriva già
+# cresciuto) prende quella della sua indole.
+func _stat_value(monster: int, stat: MonsterData.Stat) -> float:
+	var data: MonsterData = monsters[monster]
+	var index: int = monster * MonsterData.STAT_NAMES.size() + stat
+	var value: float = stats_config.start_value(data, stat) + _level_points[index] + _card_growth[index] / maxf(stats_config.point_share, 0.0001)
+	for stage: int in range(1, _stage[monster] + 1):
+		value += stats_config.stage_points
+		var path: GrowthPathData = _paths[monster].get(stage, stats_config.path_of_nature(data))
+		if path != null and path.has(stat):
+			value += stats_config.path_points
+	return value
+
+
+func _emit_values(monster: int) -> void:
+	if not _is_wide():
+		return
+	var values: PackedFloat32Array = PackedFloat32Array()
+	for stat: int in MonsterData.STAT_NAMES.size():
+		values.append(_stat_value(monster, stat as MonsterData.Stat))
+	monster_values_changed.emit(monster, values)
 
 
 ## Da collegare al segnale leveled_up dei Livelli dei mostri: sopra il mostro
@@ -2403,6 +2469,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		_chosen_start_moves[monster] = start_moves.duplicate()
 	_signature_drops.erase(monster)
 	_give_start_moves(monster)
+	_train(monster, 1, _level[monster])  # arriva già cresciuto
 	# In riserva non compare: aspetta lì.
 	_arriving[monster] = 0 if _is_out(monster) else 1
 	_arrive_left[monster] = config.recruit_arrival_max_seconds if config != null and _arriving[monster] == 1 else 0.0
@@ -2698,6 +2765,8 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_hunt_target[monster] = Vector2(INF, INF)
 	for stat: int in MonsterData.STAT_NAMES.size():
 		_card_growth[monster * MonsterData.STAT_NAMES.size() + stat] = 0.0
+		_level_points[monster * MonsterData.STAT_NAMES.size() + stat] = 0.0
+	_paths[monster] = {}
 	_attack_timer[monster] = 0.0
 	_check_timer[monster] = 0.0
 	_hop_left[monster] = 0.0
@@ -3727,13 +3796,15 @@ func _nearest_enemies(point: Vector2, max_distance: float, count: int) -> Packed
 func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var attack: AttackInfo = AttackInfo.new(_base_damage(i), data.primary_type, false)
 	attack.source = i
-	attack.slow_fraction = data.base_slow_fraction
+	var affinity: float = _stat_multiplier(i, MonsterData.Stat.AFFINITY)
+	attack.affinity = affinity
+	attack.slow_fraction = MonsterStatsConfig.stronger_share(data.base_slow_fraction, affinity)
 	attack.slow_seconds = data.base_slow_seconds
 	attack.vfx = data.base_attack_vfx
 	var power: float = _stat_multiplier(i, MonsterData.Stat.POWER)
-	attack.burn_damage_per_second = data.base_burn_damage_per_second * power
+	attack.burn_damage_per_second = data.base_burn_damage_per_second * (affinity if _is_wide() else power)
 	attack.burn_seconds = data.base_burn_seconds
-	attack.terror_seconds = data.base_terror_seconds
+	attack.terror_seconds = data.base_terror_seconds * (stats_config.time_factor(affinity) if _is_wide() else 1.0)
 	attack.vfx_sheet = data.base_attack_vfx_sheet
 	# Ardore: l'orda dice quando la stoccata va a segno (enemies_struck senza
 	# tecnica), e l'ardore cresce.
@@ -4402,13 +4473,19 @@ func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 # - il salto dell'evoluzione: ogni stadio oltre il primo aggiunge
 #   evolution_jump, che si SOMMA alla crescita di livelli e carte (livello 5
 #   con +6%, stadio 2 con +20%: x1,44).
+# Nel sistema nuovo (wide_scale) valore di partenza e crescita sono punti che
+# si sommano (vedi _stat_value); potenziamenti, vento e classe restano.
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0
-	if stats_config != null:
-		var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
-		multiplier = stats_config.scale_multipliers[value]
-	multiplier *= 1.0 + _stat_growth(monster, stat)
+	if _is_wide():
+		multiplier = stats_config.multiplier_at(_stat_value(monster, stat))
+	elif stat == MonsterData.Stat.AFFINITY:
+		return 1.0  # c'è solo nel sistema nuovo
+	else:
+		if stats_config != null:
+			multiplier = stats_config.start_multiplier(monsters[monster], stat)
+		multiplier *= 1.0 + _stat_growth(monster, stat)
 	if not _boosts.is_empty():
 		multiplier *= _boost_multiplier(monster, stat)
 	if stat == MonsterData.Stat.MOVE_SPEED:
@@ -4443,6 +4520,10 @@ func _emit_vitals(monster: int) -> void:
 	var max_life: float = stats_config.max_life(data.life, _stat_growth(monster, MonsterData.Stat.LIFE))
 	var defense_cut: float = stats_config.defense_share(data.defense, _stat_growth(monster, MonsterData.Stat.DEFENSE))
 	var magic_cut: float = stats_config.defense_share(data.magic_defense, _stat_growth(monster, MonsterData.Stat.MAGIC_DEFENSE))
+	if stats_config.wide_scale:
+		max_life = stats_config.wide_life(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.LIFE)))
+		defense_cut = stats_config.wide_defense_share(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.DEFENSE)))
+		magic_cut = stats_config.wide_defense_share(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.MAGIC_DEFENSE)))
 	monster_vitals_changed.emit(monster, max_life, defense_cut, magic_cut, data.elements())
 
 
@@ -4466,6 +4547,7 @@ func _refresh_monster(monster: int) -> void:
 			_refresh_technique(slot)
 	_emit_base_damages()
 	_emit_vitals(monster)
+	_emit_values(monster)
 
 
 # La tecnica in campo = la base (file + carte) per le statistiche del suo
@@ -4492,7 +4574,8 @@ func _refresh_technique(slot: int) -> void:
 	var burn_dps: float = base.burn_damage_per_second
 	if burn_dps <= 0.0 and element != null and element.element_state == TypeData.ElementState.BURN:
 		burn_dps = element.state_amount
-	live.burn_damage_per_second = burn_dps * power
+	# Nel sistema nuovo invece segue l'Affinità, che ce la mette fill_states.
+	live.burn_damage_per_second = burn_dps if _is_wide() else burn_dps * power
 	live.cooldown = base.cooldown / _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
 	live.attack_range = base.attack_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.radius = base.radius * area
@@ -4524,11 +4607,44 @@ func _refresh_technique(slot: int) -> void:
 		live.duration = base.duration * strength
 		live.stun_seconds = base.stun_seconds * strength
 		live.pull_speed = base.pull_speed * strength
+	if _is_wide():
+		_apply_affinity(base, live, _stat_multiplier(monster, MonsterData.Stat.AFFINITY), _stage[monster])
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
 	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
 	if traps != null and base.effect == TechniqueData.Effect.TRAP:
 		live.max_active += traps.count
+
+
+# L'Affinità sulla tecnica in campo: gli stati li fa più forti fill_states; qui
+# cure, scudi, potenziamenti, blocchi e spinte. Quello che ferma o sposta, e
+# quello che dura, cresce fino a un massimo (MonsterStatsConfig.time_factor).
+func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, stage: int) -> void:
+	var steady: float = stats_config.time_factor(affinity)
+	live.affinity = affinity
+	live.affinity_time = steady
+	live.heal_fraction = base.heal_fraction * affinity
+	live.kill_heal = base.kill_heal * affinity
+	live.barrier_life = base.barrier_life * affinity
+	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)
+	live.second_boost_multiplier = _stronger_boost(base.second_boost_multiplier, affinity)
+	live.recharge_speed = _stronger_boost(base.recharge_speed, affinity)
+	# Una protezione che para tutto non può parare di più: dura di più.
+	live.guard_share = MonsterStatsConfig.stronger_share(base.guard_share, affinity)
+	if base.effect == TechniqueData.Effect.SHIELD and base.guard_share >= 1.0:
+		live.duration = base.duration * steady
+	# Più forti con lo stadio, come in _refresh_technique.
+	var strength: float = base.stage_factor(stage)
+	live.stun_seconds = base.stun_seconds * steady * strength
+	live.terror_seconds = base.terror_seconds * steady
+	live.kill_terror_seconds = base.kill_terror_seconds * steady
+	live.knockback_distance = base.knockback_distance * steady
+	live.pull_speed = base.pull_speed * steady * strength
+
+
+# Un potenziamento con l'Affinità: cresce la parte in più (o in meno).
+func _stronger_boost(multiplier: float, affinity: float) -> float:
+	return maxf(1.0 + (multiplier - 1.0) * affinity, 0.1)
 
 
 # Aggiunge una tecnica del mostro i in fondo all'elenco, pronta (signature:

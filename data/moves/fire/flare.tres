@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_flare_stronger_0")]
 
 [resource]
 script = ExtResource("1")
+trains = 2
 display_name = "Flare"
 type = ExtResource("2")
 cooldown = 5.0

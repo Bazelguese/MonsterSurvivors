@@ -36,6 +36,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_water_jet_shape_0")
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Water Jet"
 type = ExtResource("2")
 cooldown = 6.0

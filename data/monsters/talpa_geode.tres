@@ -24,6 +24,8 @@
 [ext_resource type="Resource" path="res://data/moves/earth/upheaval.tres" id="m22_upheaval"]
 [ext_resource type="Resource" path="res://data/moves/earth/ground_pound.tres" id="m22_ground_pound"]
 [ext_resource type="Resource" path="res://data/duel_lines/talpa_geode.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/talpa_geode.tres" id="values"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 2
@@ -196,6 +198,7 @@ item_color = Color(0.75, 0.9, 1, 1)
 
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Ciottolo"
 role = "Imboscata dal sottosuolo"
 primary_type = ExtResource("5")

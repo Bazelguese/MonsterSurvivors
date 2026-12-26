@@ -46,6 +46,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_whiplash_finale_0")
 
 [resource]
 script = ExtResource("1")
+trains = 2
 display_name = "Whiplash"
 type = ExtResource("2")
 cooldown = 6.0

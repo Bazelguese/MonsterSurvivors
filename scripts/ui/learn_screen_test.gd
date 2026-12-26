@@ -310,7 +310,7 @@ func _check_links() -> void:
 	_offer(0, 0)
 	await _frames(2)
 	card = _screen.new_move_ribbon()
-	_check(off and card.facts.duel == TechniqueInfo.notes(_new_move) and card.facts.duel.begins_with(_new_move.character.display_name + " · ") and _fits(card), "mossa nuova: senza colpi legati i testi di prima, coi colpi legati il carattere sopra la frase del duello (%s)" % card.facts.duel)
+	_check(off and card.facts.duel == TechniqueInfo.notes(_new_move) and card.facts.duel.begins_with("%s · %s · " % [TechniqueInfo.trains_line(_new_move), _new_move.character.display_name]) and _fits(card), "mossa nuova: senza colpi legati i testi di prima, coi colpi legati il carattere sopra la frase del duello (%s)" % card.facts.duel)
 	await _settle()
 	await _press_key(KEY_2)
 	await _frames(2)
@@ -404,7 +404,7 @@ func _check_longest_notes() -> void:
 		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.type))
 		for gem: MoveGemData in gems:
 			facts.duel = TechniqueInfo.notes(move, gem)
-			var head: String = TechniqueInfo.character_line(move, gem)
+			var head: String = facts.duel.trim_suffix(TechniqueInfo.duel_line(move)).strip_edges()
 			for probe: ChoiceRibbon in probes:
 				count += 1
 				probe.setup("1", Color.WHITE, null, facts)

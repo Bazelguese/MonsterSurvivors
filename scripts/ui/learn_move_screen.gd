@@ -640,7 +640,8 @@ func _draw_owned() -> void:
 		var name_text: Array = ChoiceCard.one_line(font, move.display_name, 36, 20, 420.0, 1.0)
 		ElectricUi.letters(_owned_list, font, Vector2(x + 3.0, y + 3.0), name_text[0], name_text[1], Color(0.0, 0.0, 0.0, 0.7), 1.0)
 		x += ElectricUi.letters(_owned_list, font, Vector2(x, y), name_text[0], name_text[1], white, 1.0) + 18.0
-		var numbers: String = _numbers_line(move).to_lower()
+		var words: PackedStringArray = PackedStringArray([_numbers_line(move).to_lower(), TechniqueInfo.trains_short(move)])
+		var numbers: String = " · ".join(Array(words).filter(func(word: String) -> bool: return word != ""))
 		ElectricUi.write(_owned_list, Vector2(x, y - 3.0), numbers, 21, tint.lightened(0.45), 0.0, 0.5)
 		y += OWNED_ROW
 

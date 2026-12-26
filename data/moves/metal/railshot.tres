@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_railshot_stronger_0
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Railshot"
 type = ExtResource("2")
 cooldown = 8.0

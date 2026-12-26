@@ -152,6 +152,9 @@ var counts_struck: bool = false
 ## Quante volte più a lungo del solito dura il segno che lascia (passiva
 ## Padrona dell'acqua della medusa: 2). 1 = come sempre.
 var mark_seconds_multiplier: float = 1.0
+## L'Affinità di chi colpisce (1 = la media): decide quanto sono forti il carico
+## e il corrotto che lascia, e le reazioni col suo segno.
+var affinity: float = 1.0
 ## Chi ha dato il colpo: serve a dare l'esperienza al mostro che dà il colpo
 ## finale (vedi le costanti SOURCE_ in cima). Le aree a terra e il danno nel
 ## tempo lo ereditano.
@@ -255,6 +258,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.root_window = root_window
 	copy.thorns = thorns
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
+	copy.affinity = affinity
 	copy.source = source
 	copy.technique = technique
 	copy.vfx = vfx

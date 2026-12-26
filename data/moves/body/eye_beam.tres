@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_eye_beam_trade_0"),
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Eye Beam"
 type = ExtResource("2")
 cooldown = 7.0

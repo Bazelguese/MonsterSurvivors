@@ -5107,3 +5107,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: le decisioni prese con Davide il 25 e 26 dicembre sono nel progetto. Le regole in `DESIGN.md` ("Mosse, statistiche e crescita: il sistema nuovo"), le schede di mosse e mostri in `docs/nuovo_sistema/`, l'ordine dei lavori in `PIANO_NUOVO_SISTEMA.md`. Nel gioco non cambia niente.
 - Deciso da Davide: approvati tutti e sette i passi ("Massì fai tutto"); dopo vengono curva dei livelli, archetipi, passive rifatte e mosse con due scheletri.
 - Prossimo: N2 e N3, statistiche e crescita nell'orda.
+
+## 2026-12-26 — Il sistema nuovo, passi N2 e N3: statistiche e crescita
+
+- Fatto: nell'orda ogni mostro ha dieci statistiche da 10 a 100 (500 punti in tutto), compresa l'Affinità, che rende più forti o più lunghi gli stati, le cure, gli scudi e le reazioni. A ogni livello sale tutto di 1, di 3 la sua indole e di 3 quello che allena ogni mossa che porta. Evolvendo si sceglie una strada fra tre, che dà 25 punti a due statistiche.
+- Si legge nel gioco: indole e statistiche forti sul poster della scelta, "allena ..." accanto a ogni mossa, i dieci valori nella scheda (Tab), la pagina della strada coi numeri prima e dopo.
+- Tasto di prova nuovo: Maiusc+L, un livello a tutti i mostri.
+- Scelte di Claude: chi salta uno stadio (il Colosso) per quello saltato prende la strada della sua indole; la medusa che ricresce non sceglie di nuovo; i segni copiati dai colpi legati hanno Affinità media; le carte statistica danno 10 punti e c'è anche quella dell'Affinità. Il sistema si spegne con un file solo.
+- Da sapere: chi segue sempre la stessa statistica arriva molto in alto (la Velocità di movimento del furetto a 295 al livello 14, circa 3,5 volte la media). È materia della curva dei livelli.
+- Verificato: prova nuova `test_growth` (66 controlli), brughiera in 43 gruppi, carte, patto, evoluzione, mosse, reazioni, colpi legati, duello; schermate guardate una per una. Partita automatica nell'arena e nella brughiera senza errori.
+- Aperto: il giudizio di Davide sui due furetti, prima di N4 (le statistiche nel duello). Al duello arrivano per ora solo Potenza, Vita e le due difese, come prima, ma coi valori nuovi.

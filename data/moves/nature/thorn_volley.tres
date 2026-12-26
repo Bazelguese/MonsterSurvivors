@@ -26,6 +26,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_thorn_volley_burst_
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Thorn Volley"
 type = ExtResource("2")
 cooldown = 7.0

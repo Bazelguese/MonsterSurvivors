@@ -23,6 +23,8 @@
 [ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="m27_railshot"]
 [ext_resource type="Resource" path="res://data/moves/metal/tripwire.tres" id="m27_tripwire"]
 [ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="m27_coup_de_grace"]
+[ext_resource type="Resource" path="res://data/values/tartaruga_cyborg.tres" id="values"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -191,6 +193,7 @@ evolution_level = 12
 
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Ferruga"
 role = "Esca e morso"
 primary_type = ExtResource("5")

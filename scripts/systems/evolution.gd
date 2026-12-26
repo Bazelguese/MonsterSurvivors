@@ -45,6 +45,11 @@ signal evolution_offered(monster: int, data: MonsterData, from_stage: int, to_st
 ## Subito prima di evolution_offered: la passiva che questo mostro può tenersi al posto di una di
 ## quelle nuove (null = nessuna, come sempre).
 signal keep_offered(passive: PassiveData)
+## Subito prima di evolution_offered: le strade fra cui scegliere (sistema nuovo
+## della crescita, stats_config). Vuoto = nessuna scelta.
+signal paths_offered(paths: Array[GrowthPathData])
+## Subito prima di stage_change_requested: la strada scelta per quello stadio.
+signal path_chosen(monster: int, stage: int, path: GrowthPathData)
 ## Scelta la passiva: la squadra porti il mostro monster allo stadio stage.
 signal stage_change_requested(monster: int, stage: int, passive: PassiveData)
 ## Il mostro monster è evoluto (per il registro di playtest e le prove).
@@ -69,6 +74,8 @@ const FEAT_WORDS: Dictionary = {
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
 ## riserva (feat_lead). Vuoto: quando capita, come sempre.
 @export var levels_config: MonsterLevelsConfig
+## Le strade della crescita (sistema nuovo: wide_scale acceso). Vuoto: nessuna.
+@export var stats_config: MonsterStatsConfig
 
 # La squadra, uno per slot.
 var _squad: Array[MonsterData] = []
@@ -87,6 +94,11 @@ var _regrow_level: PackedInt32Array = PackedInt32Array()
 # quella di chi sta per arrivare.
 var _kept: Dictionary[int, PassiveData] = {}
 var _arriving: Dictionary[int, PassiveData] = {}
+# Le strade scelte da ogni mostro ({stadio: strada}): la medusa tornata polipo
+# riprende quella che aveva. E quelle offerte adesso, con quella scelta.
+var _paths: Dictionary[int, Dictionary] = {}
+var _offered: Array[GrowthPathData] = []
+var _path: GrowthPathData
 # L'evoluzione aperta adesso (-1 = nessuna).
 var _current: int = -1
 var _current_how: String = ""
@@ -128,6 +140,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 	_progress.fill(0)
 	_regrowth.fill(0.0)
 	_kept.clear()
+	_paths.clear()
 	_pending.clear()
 	for monster: int in _squad.size():
 		_check(monster)
@@ -151,6 +164,7 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, passive: P
 	_progress[monster] = 0
 	_regrowth[monster] = 0.0
 	_kept.erase(monster)
+	_paths.erase(monster)
 	if passive != null and _arriving.get(monster) == passive:
 		_kept[monster] = passive
 	_arriving.erase(monster)
@@ -346,6 +360,25 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
 
 
+## Da collegare al segnale path_picked della schermata dell'evoluzione, che
+## arriva prima di passive_picked: la strada scelta fra quelle offerte.
+func on_path_picked(index: int) -> void:
+	if _current >= 0 and not _offered.is_empty():
+		_path = _offered[clampi(index, 0, _offered.size() - 1)]
+
+
+# Le strade da offrire al mostro per lo stadio stage: alcune a caso, o nessuna
+# (spente, o già scelta: la medusa che ricresce).
+func _draw_paths(monster: int, stage: int) -> Array[GrowthPathData]:
+	var drawn: Array[GrowthPathData] = []
+	if stats_config == null or not stats_config.wide_scale or (_paths.get(monster, {}) as Dictionary).has(stage):
+		return drawn
+	drawn.assign(stats_config.paths)
+	drawn.shuffle()
+	drawn.resize(mini(drawn.size(), maxi(stats_config.paths_offered, 0)))
+	return drawn
+
+
 ## Da collegare al segnale passive_picked della schermata dell'evoluzione:
 ## la passiva scelta (index fra quelle del nuovo stadio; uno in più = quella che si può tenere).
 ## Il mostro evolve.
@@ -375,6 +408,11 @@ func on_passive_picked(index: int) -> void:
 		_regrow_level[monster] = _level[monster]
 		if to_stage >= data.stages.size() - 1:
 			_regrowth[monster] = 0.0
+	if not _offered.is_empty():
+		var path: GrowthPathData = _path if _path != null else _offered[0]
+		var chosen: Dictionary = _paths.get_or_add(monster, {})
+		chosen[to_stage] = path
+		path_chosen.emit(monster, to_stage, path)
 	stage_change_requested.emit(monster, to_stage, passive)
 	if had_items:
 		items_cleared.emit(monster)
@@ -447,6 +485,9 @@ func _try_start() -> void:
 	_current_how = entry[1]
 	_current_to = entry[3] if entry.size() > 3 else _stage[monster] + 1
 	evolution_changed.emit(true)
+	_offered = _draw_paths(monster, _current_to)
+	_path = null
+	paths_offered.emit(_offered)
 	keep_offered.emit(_keepable(monster, _current_to))
 	evolution_offered.emit(monster, _squad[monster], _stage[monster], _current_to, _current_how)
 

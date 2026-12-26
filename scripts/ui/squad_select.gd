@@ -666,6 +666,8 @@ func _show_poster(restart: bool = false) -> void:
 	var details: PackedStringArray = PackedStringArray()
 	if _poster_note(data) != "":
 		details.append(_poster_note(data))
+	if links_config != null and TechniqueInfo.nature_line(data) != "":
+		details.append(TechniqueInfo.nature_line(data))
 	for technique: TechniqueData in data.signature_moves_at(0):
 		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
 		details.append("Firma ◆ %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""])
@@ -747,7 +749,7 @@ func _build_loadout() -> void:
 		var tile: ChoiceTile = ChoiceTile.new()
 		tile.setup(OPTION_SIZE, MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "", technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
 		tile.set_chosen(chosen_moves.has(choice), "✓" if chosen_moves.has(choice) else "")
-		tile.tag = _character_name(technique)
+		tile.tag = _move_tag(technique)
 		@warning_ignore("integer_division")
 		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
 		tile.position = Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top)
@@ -773,7 +775,7 @@ func _build_preview(index: int) -> void:
 		@warning_ignore("integer_division")
 		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
 		var tile: ChoiceTile = _add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
-		tile.tag = _character_name(choices[choice])
+		tile.tag = _move_tag(choices[choice])
 
 
 func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> ChoiceTile:
@@ -787,9 +789,16 @@ func _add_preview(at: Vector2, key: String, name_text: String, note: String, col
 	return tile
 
 
-# Il nome del carattere di una mossa, per la sua casella ("" senza colpi legati).
-func _character_name(technique: TechniqueData) -> String:
-	return technique.character.display_name if links_config != null and technique.character != null else ""
+# L'etichetta accanto al nome di una mossa: il suo carattere (coi colpi legati)
+# e la statistica che allena (col sistema nuovo).
+func _move_tag(technique: TechniqueData) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if links_config != null and technique.character != null:
+		parts.append(technique.character.display_name)
+	var trained: String = TechniqueInfo.trains_short(technique)
+	if trained != "":
+		parts.append(trained)
+	return " · ".join(parts)
 
 
 # La riga sotto il nome di una mossa: i numeri, poi il resto della sua

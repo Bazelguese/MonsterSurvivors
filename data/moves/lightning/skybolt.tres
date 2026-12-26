@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_skybolt_finale_0")]
 
 [resource]
 script = ExtResource("1")
+trains = 0
 display_name = "Skybolt"
 type = ExtResource("2")
 cooldown = 4.0

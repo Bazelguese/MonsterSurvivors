@@ -22,6 +22,8 @@
 [ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m21_rogue_wave"]
 [ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="m21_eye_beam"]
 [ext_resource type="Resource" path="res://data/moves/water/ebb_tide.tres" id="m21_ebb_tide"]
+[ext_resource type="Resource" path="res://data/values/medusa_ciclope.tres" id="values"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -199,6 +201,7 @@ feat_technique = ExtResource("tech_3")
 
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Gocciolo"
 role = "Guardiana che paralizza"
 primary_type = ExtResource("5")

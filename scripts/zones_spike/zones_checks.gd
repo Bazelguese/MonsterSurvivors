@@ -652,7 +652,9 @@ func _prize_checks() -> void:
 	await _frames(25)
 	await _key(KEY_2)
 	await _frames(30)
-	var opened: bool = _evolution._current == 1 and _time.sim_speed == 0.0
+	var opened: bool = _evolution._current == 1 and _time.sim_speed == 0.0 and _evolution_screen.shown_page() == "strada"
+	await _pick_path()
+	await _frames(30)
 	await _key(KEY_1)
 	await _frames(10)
 	_check("il mostro scelto evolve subito, a livello 1", opened and _squad_stage(1) == 1 and _prizes.state_of(1) == ZonesPrizes.State.TAKEN, "stadio %d" % (_squad_stage(1) + 1))
@@ -3637,6 +3639,7 @@ func _events_rare_checks() -> void:
 	_evolution._pending.append([slot, "prova", true])
 	await _until(func() -> bool: return _evolution._current == slot)
 	await _frames(3)
+	await _pick_path()
 	var texts: PackedStringArray = _evolution_screen.shown_cards()
 	_check("evolvendo c'è una voce in più: tenerla", texts.size() == 4 and texts[3].contains("Tieni %s" % last.display_name), str(texts))
 	await _frames(30)
@@ -3647,6 +3650,7 @@ func _events_rare_checks() -> void:
 	_evolution._pending.append([slot, "prova", true])
 	await _until(func() -> bool: return _evolution._current == slot)
 	await _frames(3)
+	await _pick_path()
 	texts = _evolution_screen.shown_cards()
 	_check("se è già fra quelle dello stadio non si ripete", texts.size() == 3, str(texts))
 	_evolution.on_passive_picked(0)
@@ -3658,6 +3662,7 @@ func _events_rare_checks() -> void:
 	_evolution.on_stage_gifted(other)
 	await _until(func() -> bool: return _evolution._current == other)
 	await _frames(3)
+	await _pick_path()
 	_check("gli altri scelgono fra due, come sempre", _evolution_screen.shown_cards().size() == 3, str(_evolution_screen.shown_cards()))
 	_evolution.on_passive_picked(0)
 	await _frames(3)
@@ -3675,11 +3680,22 @@ func _events_rare_checks() -> void:
 
 
 # Se la firma nuova chiede un posto, lo si dà; poi le mosse da imparare.
+# La pagina della strada, se c'è: si prende la prima.
+func _pick_path() -> void:
+	if _evolution_screen.shown_page() == "strada":
+		_evolution_screen._page_seconds = 1.0
+		_evolution_screen._pick(0)
+		await _frames(2)
+
+
 func _finish_evolution() -> void:
 	for n: int in 6:
 		if _evolution._current < 0:
 			break
 		_evolution_screen._page_seconds = 1.0
+		if _evolution_screen.shown_page() == "strada":
+			await _pick_path()
+			_evolution_screen._page_seconds = 1.0
 		var free: PackedInt32Array = _evolution_screen.signature_choices()
 		if free.is_empty():
 			break
@@ -4173,9 +4189,10 @@ func _events_colossus_checks() -> void:
 	await _until(func() -> bool: return _evolution._current == slot)
 	await _frames(3)
 	var line: MonsterData = _squad.monsters[slot]
+	await _pick_path()
 	var texts: PackedStringArray = _evolution_screen.shown_cards()
 	_check("col patto evolve subito, dallo stadio 1 al 3", line == event.line.monster and _evolution._current_to == 2 and texts.size() == 3 and texts[1].contains(line.passives_at(2)[0].display_name), str(texts))
-	_check("la schermata conta tutte e due le evoluzioni", str(_evolution_screen.info_rows()).contains("+%d%%" % roundi(_evolution_screen.stats_config.evolution_jump * 200.0)) and _evolution_screen._new_signatures().size() == line.stage_signature_moves(1).size() + line.stage_signature_moves(2).size(), str(_evolution_screen.info_rows()))
+	_check("la schermata conta tutte e due le evoluzioni", str(_evolution_screen.info_rows()).contains(_evolution_screen.stats_config.evolution_text(2)) and _evolution_screen._new_signatures().size() == line.stage_signature_moves(1).size() + line.stage_signature_moves(2).size(), str(_evolution_screen.info_rows()))
 	await _frames(30)
 	await _key(KEY_1)
 	await _frames(3)

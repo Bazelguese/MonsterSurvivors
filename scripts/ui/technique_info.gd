@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Come si dice lo stato che lascia una mossa, uno per elemento.
 const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
+## Il sistema nuovo di statistiche e crescita (acceso da wide_scale).
+const STATS_CONFIG: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.tres")
 const STATE_WORDS: Dictionary = {
 	TypeData.ElementState.BURN: "brucia",
 	TypeData.ElementState.SLOW: "rallenta",
@@ -354,11 +356,36 @@ static func character_line(technique: TechniqueData, gem: MoveGemData = null) ->
 	return "\n".join(lines)
 
 
+## La statistica che la mossa fa crescere a ogni livello ("" col sistema nuovo
+## spento): si legge dove si sceglie una mossa.
+static func trains_line(technique: TechniqueData) -> String:
+	return "Allena %s" % MonsterData.STAT_NAMES[technique.source_file().trains] if STATS_CONFIG.wide_scale else ""
+
+
+## La stessa cosa in piccolo, da mettere accanto al nome di una mossa.
+static func trains_short(technique: TechniqueData) -> String:
+	return "allena %s" % MonsterData.STAT_SHORT[technique.source_file().trains] if STATS_CONFIG.wide_scale else ""
+
+
+## Com'è un mostro nel sistema nuovo: la sua indole e le due statistiche più
+## alte ("" se spento o senza valori).
+static func nature_line(data: MonsterData) -> String:
+	if not STATS_CONFIG.wide_scale or data.values == null:
+		return ""
+	var order: Array = Array(MonsterData.STAT_ORDER)
+	order.sort_custom(func(a: int, b: int) -> bool: return data.values.value(a as MonsterData.Stat) > data.values.value(b as MonsterData.Stat))
+	return "Indole: %s · forte in %s %d e %s %d" % [MonsterData.STAT_SHORT[data.values.nature],
+			MonsterData.STAT_SHORT[order[0]], data.values.value(order[0]), MonsterData.STAT_SHORT[order[1]], data.values.value(order[1])]
+
+
 ## Tutto quello che si legge di una mossa dove la si sceglie, oltre ai numeri:
-## carattere, gemma e frase del duello, una per riga.
+## cosa allena e il carattere, la gemma e la frase del duello, una per riga.
 static func notes(technique: TechniqueData, gem: MoveGemData = null) -> String:
 	var lines: PackedStringArray = PackedStringArray()
-	for line: String in [character_line(technique, gem), duel_line(technique)]:
+	var first: String = character_line(technique, gem)
+	if trains_line(technique) != "":
+		first = trains_line(technique) + (" · " + first if first != "" else "")
+	for line: String in [first, duel_line(technique)]:
 		if not line.is_empty():
 			lines.append(line)
 	return "\n".join(lines)

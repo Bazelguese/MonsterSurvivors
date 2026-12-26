@@ -289,7 +289,7 @@ func _check_links() -> void:
 	var choices: Array[TechniqueData] = _screen.move_choices()
 	var ok: bool = cards.size() == choices.size()
 	for k: int in cards.size():
-		ok = ok and cards[k].facts.duel == TechniqueInfo.notes(choices[k]) and cards[k].facts.duel.begins_with(choices[k].character.display_name + " · ") and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
+		ok = ok and cards[k].facts.duel == TechniqueInfo.notes(choices[k]) and cards[k].facts.duel.begins_with("%s · %s · " % [TechniqueInfo.trains_line(choices[k]), choices[k].character.display_name]) and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var confirm: Vector2 = _screen.click_point(-2)
 	_check(ok and _fit(cards), "mosse d'inizio: ognuna col suo carattere sopra la frase del duello")

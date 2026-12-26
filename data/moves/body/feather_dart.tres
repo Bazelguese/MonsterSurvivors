@@ -19,6 +19,7 @@ changes = Array[ExtResource("alt_change")]([])
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Feather Dart"
 type = ExtResource("2")
 cooldown = 8.0

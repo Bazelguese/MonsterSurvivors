@@ -748,6 +748,8 @@ func _show_creature(goes: String, extra: String, restart: bool) -> void:
 		if _keys.has(element):
 			details.append(_keys[element])
 	if line != null and _page == Page.OFFERS:
+		if TechniqueInfo.nature_line(line) != "":
+			details.append(TechniqueInfo.nature_line(line))
 		for move: TechniqueData in line.signature_moves_at(0):
 			var numbers: String = MoveChoice.numbers_line(move).to_lower()
 			details.append("Firma ◆ %s%s" % [move.display_name, " · " + numbers if numbers != "" else ""])

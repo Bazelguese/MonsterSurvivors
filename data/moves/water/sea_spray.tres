@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_sea_spray_stronger_
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Sea Spray"
 type = ExtResource("2")
 cooldown = 7.0

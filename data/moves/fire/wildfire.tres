@@ -36,6 +36,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_wildfire_finale_0")
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Wildfire"
 type = ExtResource("2")
 cooldown = 14.0

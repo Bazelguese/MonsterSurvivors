@@ -36,6 +36,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_second_wind_trade_0
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Second Wind"
 type = ExtResource("2")
 cooldown = 12.0

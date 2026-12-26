@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_battering_ram_trade
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Battering Ram"
 type = ExtResource("2")
 cooldown = 9.0

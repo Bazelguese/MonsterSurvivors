@@ -367,6 +367,10 @@ var _confuse_source: PackedInt32Array = PackedInt32Array()
 var _confuse_victim: PackedInt32Array = PackedInt32Array()
 var _confuse_target: PackedVector2Array = PackedVector2Array()
 # Carico: secondi che restano, e chi l'ha caricato (sua la scarica).
+var _charge_power: PackedFloat32Array = PackedFloat32Array()  # Affinità di chi l'ha caricato (1 = media)
+var _corrupt_power: PackedFloat32Array = PackedFloat32Array()  # e di chi l'ha corrotto
+var _mark_power: PackedFloat32Array = PackedFloat32Array()  # e di chi ha lasciato il segno, per le reazioni
+var _react_power: PackedFloat32Array = PackedFloat32Array()  # la forza della Mutazione o del Proiettile vivo
 var _charge_left: PackedFloat32Array = PackedFloat32Array()
 var _charge_source: PackedInt32Array = PackedInt32Array()
 var _charge_technique: Array[TechniqueData] = []
@@ -587,8 +591,9 @@ var _lure_hook_seconds: float = 0.0
 var _flee_active: bool = false
 var _flee_center: Vector2 = Vector2.ZERO
 # Corrotto: i due moltiplicatori (preso dalla squadra, fatto al domatore).
-var _corrupted_taken: float = 1.0
+var _corrupted_bonus: float = 0.0
 var _corrupted_dealt: float = 1.0
+var _reaction_time_max: float = 1.0
 var _terror_speed: float = 1.0
 # Bruciatura che cresce, confuso e carico (EnemyStatesConfig).
 var _burn_growth: float = 0.0
@@ -682,6 +687,9 @@ func _ready() -> void:
 	_confuse_victim.resize(config.capacity)
 	_confuse_target.resize(config.capacity)
 	_charge_left.resize(config.capacity)
+	for power: PackedFloat32Array in [_charge_power, _corrupt_power, _mark_power, _react_power]:
+		power.resize(config.capacity)
+		power.fill(1.0)
 	_charge_source.resize(config.capacity)
 	_charge_technique.resize(config.capacity)
 	_corrupt_left.resize(config.capacity)
@@ -707,7 +715,8 @@ func _ready() -> void:
 		element_colors.append(elements[k].color)
 	_knockdown_seconds = combat_config.knockdown_seconds
 	if states_config != null:
-		_corrupted_taken = 1.0 + states_config.corrupted_damage_taken_bonus
+		_corrupted_bonus = states_config.corrupted_damage_taken_bonus
+		_reaction_time_max = maxf(states_config.reaction_time_max, 1.0)
 		_corrupted_dealt = 1.0 + states_config.corrupted_damage_dealt_bonus
 		_terror_speed = states_config.terror_speed_multiplier
 		_burn_growth = states_config.burn_growth
@@ -1209,10 +1218,10 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		if _hp[best] > 0.0:
 			_write_look(best)
 		_hit_cause = KILL_REACTION
-		_resolve_reaction(_reactions[reaction], [best])
+		_resolve_reaction(_paired(_reactions[reaction], [best], attack), [best])
 		_hit_cause = KILL_HIT
 	elif _hp[best] > 0.0:
-		_set_mark(best, mark, attack.mark_seconds_multiplier)
+		_set_mark(best, mark, attack.mark_seconds_multiplier, attack.affinity)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
 		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack, rooted)
@@ -1462,7 +1471,7 @@ func _taken_multiplier(i: int) -> float:
 	if _terrified_taken_bonus > 0.0 and _status[i] & STATUS_TERROR != 0:
 		multiplier *= 1.0 + _terrified_taken_bonus
 	if _status[i] & STATUS_CORRUPTED != 0:
-		multiplier *= _corrupted_taken
+		multiplier *= 1.0 + _corrupted_bonus * _corrupt_power[i]
 	return multiplier
 
 
@@ -1639,9 +1648,11 @@ func _write_lying(i: int, p: Vector2, lying: float, lift: float) -> void:
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
 # sostituisce quello che c'era e fa ripartire il tempo, che dura
 # seconds_multiplier volte il solito (Padrona dell'acqua: 2). Con 0 non fa niente.
-func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0) -> void:
+func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: float = 1.0) -> void:
 	if mark == 0:
 		return
+	# Rinnovato con lo stesso elemento, resta il più forte dei due.
+	_mark_power[i] = maxf(_mark_power[i], affinity) if _mark[i] == mark else affinity
 	_mark_left[i] = type_chart.mark_seconds * seconds_multiplier
 	if _mark[i] != mark:
 		_mark[i] = mark
@@ -1717,6 +1728,7 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		if status & STATUS_CHARGED == 0:
 			_charged_now += 1
 		_charge_left[i] = maxf(_charge_left[i], attack.charge_seconds) if status & STATUS_CHARGED != 0 else attack.charge_seconds
+		_charge_power[i] = maxf(_charge_power[i], attack.affinity) if status & STATUS_CHARGED != 0 else attack.affinity
 		_charge_source[i] = _hit_source
 		_charge_technique[i] = _hit_technique
 		updated |= STATUS_CHARGED
@@ -1724,6 +1736,7 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if attack.haste_seconds > 0.0 and attack.haste_fraction > 0.0:
 		_apply_haste(i, attack.haste_fraction, attack.haste_seconds)
 	if attack.corrupt_seconds > 0.0:
+		_corrupt_power[i] = maxf(_corrupt_power[i], attack.affinity) if status & STATUS_CORRUPTED != 0 else attack.affinity
 		if status & STATUS_CORRUPTED == 0:
 			_corrupted_now += 1
 		_corrupt_left[i] = maxf(_corrupt_left[i], attack.corrupt_seconds) if status & STATUS_CORRUPTED != 0 else attack.corrupt_seconds
@@ -1777,7 +1790,7 @@ func _apply_armor_break(i: int, bonus: float, seconds: float) -> void:
 func _queue_discharge(i: int) -> void:
 	_status[i] &= ~STATUS_CHARGED
 	_charge_left[i] = 0.0
-	_discharges.append([_pos[i], i, _charge_source[i], _charge_technique[i]])
+	_discharges.append([_pos[i], i, _charge_source[i], _charge_technique[i], _charge_power[i]])
 	if _hp[i] > 0.0:
 		_write_look(i)
 
@@ -1804,9 +1817,10 @@ func _flush_discharges() -> void:
 		_hit_source = item[2]
 		_hit_technique = item[3]
 		_hit_cause = KILL_STATE
+		var charge: float = _charge_damage * float(item[4])
 		var links: PackedVector2Array = PackedVector2Array()
 		if charged < _count and _hp[charged] > 0.0:
-			_apply_damage(charged, _charge_damage, 0, false, 1.0, false)
+			_apply_damage(charged, charge, 0, false, 1.0, false)
 		var middle: int = _grid.cell_of(center)
 		var middle_col: int = middle % cols
 		var middle_row: int = middle / cols
@@ -1817,7 +1831,7 @@ func _flush_discharges() -> void:
 					if j < _count and j != charged and _hp[j] > 0.0:
 						var reach: float = _charge_radius + _radius[j]
 						if _pos[j].distance_squared_to(center) <= reach * reach:
-							_apply_damage(j, _charge_damage, 0, false, 1.0, false)
+							_apply_damage(j, charge, 0, false, 1.0, false)
 							links.append(center)
 							links.append(_pos[j])
 					j = next[j]
@@ -2058,7 +2072,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				reacting[reaction] = []
 			(reacting[reaction] as Array).append(i)
 		elif mark != 0 and _hp[i] > 0.0:
-			_set_mark(i, mark, attack.mark_seconds_multiplier)
+			_set_mark(i, mark, attack.mark_seconds_multiplier, attack.affinity)
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
 			# Respinto lontano dall'origine dell'area (chi è nella tagliola no);
 			# una linea che spinge di lato lo manda via dalla linea, dalla sua parte.
@@ -2094,7 +2108,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:
-		_resolve_reaction(_reactions[key], reacting[key])
+		_resolve_reaction(_paired(_reactions[key], reacting[key], attack), reacting[key])
 	_hit_cause = KILL_HIT
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
@@ -2240,7 +2254,7 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 				_queue_discharge(best)
 			if _hp[best] > 0.0:
 				_apply_attack_states(best, attack)
-				_set_mark(best, mark, attack.mark_seconds_multiplier)
+				_set_mark(best, mark, attack.mark_seconds_multiplier, attack.affinity)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
@@ -2259,6 +2273,19 @@ func _next_in_chain(from: Vector2, touched: Dictionary, range_sq: float, farthes
 			best_sq = dist_sq
 			best = j
 	return best
+
+
+# La reazione con la forza della coppia: la via di mezzo fra l'Affinità di chi
+# ha lasciato il segno (in media sui nemici who che reagiscono) e di chi
+# colpisce adesso (DESIGN.md, "Affinità"). Con Affinità medie resta com'è.
+func _paired(reaction: ReactionData, who: Array, attack: AttackInfo) -> ReactionData:
+	if who.is_empty():
+		return reaction
+	var marks: float = 0.0
+	for i: int in who:
+		marks += _mark_power[i]
+	var pair: float = (marks / who.size() + attack.affinity) * 0.5
+	return reaction.scaled(pair, minf(pair, _reaction_time_max))
 
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
@@ -3693,6 +3720,10 @@ func _remove_dead() -> void:
 		_confuse_victim[i] = _confuse_victim[last]
 		_confuse_target[i] = _confuse_target[last]
 		_charge_left[i] = _charge_left[last]
+		_charge_power[i] = _charge_power[last]
+		_corrupt_power[i] = _corrupt_power[last]
+		_mark_power[i] = _mark_power[last]
+		_react_power[i] = _react_power[last]
 		_charge_source[i] = _charge_source[last]
 		_charge_technique[i] = _charge_technique[last]
 		_corrupt_left[i] = _corrupt_left[last]
@@ -3972,7 +4003,7 @@ func _thorn_strike(i: int, attack: AttackInfo) -> void:
 	if knocked:
 		_report_knockdowns(1)
 	if mark != 0 and _hp[i] > 0.0:
-		_set_mark(i, mark, attack.mark_seconds_multiplier)
+		_set_mark(i, mark, attack.mark_seconds_multiplier, attack.affinity)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
@@ -4668,17 +4699,18 @@ func _flay_damage(i: int) -> float:
 # Il nemico i è appena morto: se era mutato, esploderà (al prossimo giro).
 func _m34_on_kill(i: int) -> void:
 	if _mutated[i] > 0:
-		_bursts.append([_pos[i], _mutated[i] - 1, _mutate_source[i]])
+		_bursts.append([_pos[i], _mutated[i] - 1, _mutate_source[i], _react_power[i]])
 		_m34_busy = true
 
 
 # I pezzi della Corruzione sul nemico i (vivo), dopo gli altri della reazione.
 func _apply_m34_to(i: int, reaction: ReactionData) -> void:
-	var index: int = _reactions.find(reaction)
+	var index: int = _reactions.find(reaction.original if reaction.original != null else reaction)
 	var elite: bool = _elite_id[i] >= 0
 	# Mutazione: più grande e più forte finché non muore, poi esplode.
 	if reaction.mutation_burst_radius > 0.0 and _mutated[i] == 0 and index != -1:
 		_mutated[i] = index + 1
+		_react_power[i] = reaction.strength
 		_mutate_source[i] = _hit_source
 		_radius[i] *= 1.0 + reaction.mutation_growth
 		_write_look(i)
@@ -4768,6 +4800,7 @@ func _fling(i: int, index: int, reaction: ReactionData) -> void:
 	_knock[i] = direction * distance
 	_fling_next += 1
 	_fling_reaction[i] = index + 1
+	_react_power[i] = reaction.strength
 	_fling_source[i] = _hit_source
 	_fling_serial[i] = _fling_next
 	_fling_hit[i] = _fling_next  # non travolge sé stesso
@@ -4849,7 +4882,7 @@ func _fling_step(i: int) -> void:
 					if rel.length_squared() <= reach * reach:
 						_fling_hit[j] = serial
 						if reaction.fling_damage > 0.0:
-							_apply_damage(j, reaction.fling_damage, 0, false, 1.0, false)
+							_apply_damage(j, reaction.fling_damage * _react_power[i], 0, false, 1.0, false)
 						if _hp[j] > 0.0 and reaction.fling_push > 0.0 and _pin_left[j] <= 0.0:
 							var side: Vector2 = direction.orthogonal()
 							if rel.dot(side) < 0.0:
@@ -4888,7 +4921,7 @@ func _flush_bursts() -> void:
 			var reach: float = radius + _radius[j]
 			if _pos[j].distance_squared_to(center) > reach * reach:
 				continue
-			var share: float = reaction.mutation_burst_elite_max_hp_share if _elite_id[j] >= 0 else reaction.mutation_burst_max_hp_share
+			var share: float = (reaction.mutation_burst_elite_max_hp_share if _elite_id[j] >= 0 else reaction.mutation_burst_max_hp_share) * float(burst[3])
 			if share > 0.0:
 				_apply_damage(j, _kind_max_hp[_type[j]] * share, 0, false, 1.0, false)
 		_hit_cause = KILL_HIT

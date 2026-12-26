@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_flash_step_finale_0
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Flash Step"
 type = ExtResource("2")
 cooldown = 8.0

@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_thunderhead_shape_0
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Thunderhead"
 type = ExtResource("2")
 cooldown = 18.0

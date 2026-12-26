@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_rend_stronger_0")])
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Rend"
 type = ExtResource("2")
 cooldown = 8.0

@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_needlestorm_trade_0
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Needlestorm"
 type = ExtResource("2")
 cooldown = 16.0

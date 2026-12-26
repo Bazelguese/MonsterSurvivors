@@ -23,6 +23,8 @@
 [ext_resource type="Resource" path="res://data/moves/air/downdraft.tres" id="m26_downdraft"]
 [ext_resource type="Resource" path="res://data/moves/air/dust_devil.tres" id="m26_dust_devil"]
 [ext_resource type="Resource" path="res://data/duel_lines/colibri_vortice.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/colibri_vortice.tres" id="values"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 4
@@ -190,6 +192,7 @@ feat_technique = ExtResource("tech_3")
 
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Piumetea"
 role = "Cecchino"
 primary_type = ExtResource("5")

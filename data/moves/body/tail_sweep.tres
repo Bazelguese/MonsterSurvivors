@@ -46,6 +46,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_tail_sweep_trade_0"
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Tail Sweep"
 type = ExtResource("2")
 cooldown = 9.0

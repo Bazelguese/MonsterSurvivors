@@ -321,7 +321,7 @@ func _test_evolution_refuse() -> void:
 	await _wait(SETTLE)
 	# Dal passo M20 Hot Breath (livello 3) ha il suo file: viene prima.
 	_check(group, "furetto al livello 6: alla pausa dell'evoluzione, \"%s può imparare Hot Breath\" (livello 3)" % _ferret_data.name_at(0), opened and _evolution_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Hot Breath" % _ferret_data.name_at(0), _screen.shown_title())
-	_check(group, "sotto c'è la schermata dell'evoluzione", _evolution_screen.shown_page() == "passive", _evolution_screen.shown_page())
+	_check(group, "sotto c'è la schermata dell'evoluzione", _evolution_screen.shown_page() == "strada", _evolution_screen.shown_page())
 	await _key(KEY_3)
 	await _until(func() -> bool: return _screen.shown_title().ends_with("Tail Sweep"))
 	await _wait(SETTLE)
@@ -331,6 +331,9 @@ func _test_evolution_refuse() -> void:
 	_check(group, "tasto 3: rifiutata anche Tail Sweep, il furetto non le impara", _eq(_squad.moves_of(_ferret), before) and _refused.size() == 2 and _refused[0][1] == hot_breath and _refused[1][1] == tail_sweep and _eq(_moves.refused_moves(_ferret), [hot_breath, tail_sweep]), _names(_squad.moves_of(_ferret)))
 	_check(group, "la proposta si chiude, resta l'evoluzione", _screen.shown_page() == "" and _evolution_open, "")
 	await _wait(SETTLE)
+	await _key(KEY_1)
+	await _wait(SETTLE)
+	_check(group, "scelta la strada (tasto 1) si passa alle passive", _evolution_screen.shown_page() == "passive", _evolution_screen.shown_page())
 	await _key(KEY_1)
 	await _until(func() -> bool: return not _evolution_open)
 	_check(group, "la passiva (tasto 1): il furetto evolve, nessuna firma a questo stadio", not _evolution_open and _eq(_squad.moves_of(_ferret), before), _names(_squad.moves_of(_ferret)))
@@ -377,7 +380,9 @@ func _test_signature_full() -> bool:
 	await _click_at(_screen.click_point(2))
 	await _frames(3)
 	_check(group, "clic su Rifiuta: Battering Ram rifiutata, la proposta si chiude", _screen.shown_page() == "" and _eq(_moves.refused_moves(_mole), [ram]) and _eq(_squad.moves_of(_mole), expected), _names(_moves.refused_moves(_mole)))
-	# La schermata dell'evoluzione: la passiva, poi la firma coi posti pieni.
+	# La schermata dell'evoluzione: la strada, la passiva, poi la firma coi posti pieni.
+	await _wait(SETTLE)
+	await _key(KEY_1)
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)
@@ -394,6 +399,11 @@ func _test_signature_full() -> bool:
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
 	_check(group, "Esc torna alle passive", _evolution_screen.shown_page() == "passive" and _evolution_open, _evolution_screen.shown_page())
+	await _key(KEY_ESCAPE)
+	await _wait(SETTLE)
+	_check(group, "Esc ancora: alla strada", _evolution_screen.shown_page() == "strada" and _evolution_screen.shown_cards().size() == 4, _evolution_screen.shown_page())
+	await _key(KEY_3)
+	await _wait(SETTLE)
 	await _click_at(_evolution_screen.click_point(1))
 	await _wait(SETTLE)
 	_check(group, "clic sulla seconda passiva: di nuovo la firma", _evolution_screen.shown_page() == "firma", _evolution_screen.shown_page())
@@ -525,7 +535,9 @@ func _test_pact_and_recruit() -> void:
 	await _frames(3)
 	recruit_moves.append(rend)
 	_check(group, "impara Rend; Crystal Shower e Battering Ram aspettano", _eq(_squad.moves_of(_mole), recruit_moves) and _eq(_moves.pending_moves(_mole), [shower, ram]) and _screen.shown_page() == "", _names(_squad.moves_of(_mole)))
-	# La firma Undermine coi posti pieni: lascia il posto la prima di catalogo.
+	# La strada, poi la firma Undermine coi posti pieni: lascia il posto la prima di catalogo.
+	await _wait(SETTLE)
+	await _key(KEY_1)
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)

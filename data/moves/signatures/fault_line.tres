@@ -8,6 +8,7 @@
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Fault Line"
 type = ExtResource("2")
 cooldown = 7.0

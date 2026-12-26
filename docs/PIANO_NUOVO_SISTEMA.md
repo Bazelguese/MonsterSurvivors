@@ -11,8 +11,8 @@ Si lavora sugli otto mostri già nel gioco. Gli altri 28 arrivano dopo. Ogni pas
 | Passo | Cosa si fa | Stato |
 | --- | --- | --- |
 | N1 | Le decisioni nei documenti del progetto | fatto il 2026-12-26 |
-| N2 | Le dieci statistiche da 10 a 100, con l'Affinità, nell'orda | da fare |
-| N3 | La crescita: indole, allenamento, strada, con le scritte nelle schermate | da fare |
+| N2 | Le dieci statistiche da 10 a 100, con l'Affinità, nell'orda | fatto il 2026-12-26 |
+| N3 | La crescita: indole, allenamento, strada, con le scritte nelle schermate | fatto il 2026-12-26, aspetta il giudizio di Davide |
 | N4 | Le statistiche nel duello e in difesa | da fare |
 | N5 | Le regole uguali per tutte: élite a metà, massimi, protezioni, chi rialza, la firma che si può togliere | da fare |
 | N6 | Le sette mosse comuni, coi loro disegni | da fare |

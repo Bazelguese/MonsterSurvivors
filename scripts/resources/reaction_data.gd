@@ -327,3 +327,34 @@ static func xp_multiplier_at(point: Vector2, centers: PackedVector2Array, radii:
 		if point.distance_squared_to(centers[k]) <= radii[k] * radii[k]:
 			best = maxf(best, multipliers[k])
 	return best
+
+
+## Quello che cresce con l'Affinità dei due mostri che fanno la reazione: il
+## danno (STRONGER) e i secondi in cui blocca, brucia o confonde (LONGER).
+const STRONGER: PackedStringArray = ["damage", "burn_damage_per_second", "armor_break_bonus", "detonation_damage",
+		"detonation_burn_share", "area_damage_per_second", "area_max_hp_share_per_second", "area_elite_max_hp_share_per_second",
+		"tree_max_hp_share", "tree_elite_max_hp_share", "oblivion_max_hp_share", "oblivion_elite_max_hp_share",
+		"flay_max_hp_share_per_hit", "flay_elite_max_hp_share_per_hit"]
+const LONGER: PackedStringArray = ["stun_seconds", "slow_seconds", "armor_break_seconds", "fog_seconds", "fuse_seconds",
+		"glass_seconds", "tree_seconds", "storm_seconds", "graft_seconds", "lift_seconds", "freeze_seconds", "freeze_elite_seconds"]
+
+## Per una copia più forte, la reazione da cui viene (vedi scaled). Non si salva.
+var original: ReactionData
+## Quanto è più forte questa copia (1 = la reazione com'è): Mutazione e
+## Proiettile vivo, che colpiscono più tardi, lo tengono sul nemico.
+var strength: float = 1.0
+
+
+## La reazione fatta con questa Affinità (1 = la media: resta lei): stronger
+## moltiplica il danno, longer i secondi.
+func scaled(stronger: float, longer: float) -> ReactionData:
+	if is_equal_approx(stronger, 1.0) and is_equal_approx(longer, 1.0):
+		return self
+	var copy: ReactionData = duplicate() as ReactionData
+	copy.original = self
+	copy.strength = stronger
+	for property: String in STRONGER:
+		copy.set(property, float(get(property)) * stronger)
+	for property: String in LONGER:
+		copy.set(property, float(get(property)) * longer)
+	return copy

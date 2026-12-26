@@ -22,6 +22,9 @@ signal passive_picked(index: int)
 ## arrivando al mostro monster prenderà il posto della mossa di catalogo
 ## dropped. Arriva prima di passive_picked.
 signal signature_drop_picked(monster: int, signature: TechniqueData, dropped: TechniqueData)
+## Sistema nuovo della crescita: la strada scelta (la sua posizione fra quelle
+## offerte). Arriva prima di passive_picked.
+signal path_picked(index: int)
 ## Una scelta che non si può fare (una firma nella pagina della firma): per il suono.
 signal choice_refused
 
@@ -39,6 +42,8 @@ const SLOT_WIDTH: float = 1050.0
 const SLOT_STEP: float = 30.0
 const SLOT_GAP: float = 10.0
 const TITLE_TEXT: String = "Evoluzione"
+## Pagina della strada: cosa vuol dire, sotto il poster.
+const PATH_TEXT: String = "La strada fa salire due statistiche adesso, e resta per sempre."
 const WARNING_TEXT: String = "La mossa che lasci perde ricarica e potenziamenti."
 ## Il velo scuro: colore, fin dove è pieno e dove finisce (pixel dal fondo
 ## dello schermo): sotto resta accesa la striscia dei mostri.
@@ -96,6 +101,12 @@ var _to_stage: int = 0
 var _how: String = ""
 # La passiva che si può tenere, scelta al patto con una creatura rara (null = nessuna).
 var _kept: PassiveData
+# Pagina della strada (la prima, se ce ne sono): quelle offerte, quella scelta e
+# i valori di adesso di ogni mostro (monster_values_changed della squadra).
+var _path_page: bool = false
+var _paths: Array[GrowthPathData] = []
+var _path_index: int = 0
+var _values: Dictionary[int, PackedFloat32Array] = {}
 # Pagina della firma: la passiva scelta, le firme che non entrano (in ordine)
 # e le mosse scelte per lasciare il posto.
 var _signature_page: bool = false
@@ -134,8 +145,8 @@ func _input(event: InputEvent) -> void:
 				_pick(k)
 				done = true
 				break
-		if not done and _signature_page and event.is_action_pressed(&"pact_back"):
-			_show_passives()
+		if not done and event.is_action_pressed(&"pact_back"):
+			_go_back()
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -169,11 +180,24 @@ func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
 	_squad_gems = gems.duplicate()
 
 
-## Per le prove e la partita automatica: la pagina aperta ("passive",
-## "firma" o "").
+## Da collegare al segnale paths_offered dell'evoluzione, che arriva prima di evolution_offered.
+func on_paths_offered(paths: Array[GrowthPathData]) -> void:
+	_paths = paths
+
+
+## Da collegare al segnale monster_values_changed della squadra: i valori di
+## adesso, per dire "da quanto a quanto".
+func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void:
+	_values[monster] = values
+
+
+## Per le prove e la partita automatica: la pagina aperta ("strada",
+## "passive", "firma" o "").
 func shown_page() -> String:
 	if not _open:
 		return ""
+	if _path_page:
+		return "strada"
 	return "firma" if _signature_page else "passive"
 
 
@@ -213,8 +237,8 @@ func info_rows() -> Array[PackedStringArray]:
 	if _data == null:
 		return rows
 	rows.append(PackedStringArray(["STADIO", "%d → %d" % [_from_stage + 1, _to_stage + 1]]))
-	if stats_config != null and stats_config.evolution_jump > 0.0:
-		rows.append(PackedStringArray(["STATISTICHE", "+%d%%" % roundi(stats_config.evolution_jump * (_to_stage - _from_stage) * 100.0)]))
+	if _stats_text() != "":
+		rows.append(PackedStringArray(["STATISTICHE", _stats_text()]))
 	var signatures: Array[TechniqueData] = _new_signatures()
 	if signatures.is_empty():
 		rows.append(PackedStringArray(["FIRMA NUOVA", "nessuna a questo stadio"]))
@@ -222,6 +246,13 @@ func info_rows() -> Array[PackedStringArray]:
 		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
 		rows.append(PackedStringArray(["FIRMA NUOVA", technique.display_name + (" · " + numbers if numbers != "" else "")]))
 	return rows
+
+
+# Di quanto salgono le statistiche con questo cambio ("" = non si sa).
+func _stats_text() -> String:
+	if stats_config == null:
+		return ""
+	return stats_config.evolution_text(_to_stage - _from_stage)
 
 
 ## Per le prove: il poster e il titolo in alto.
@@ -265,8 +296,8 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	for technique: TechniqueData in signatures:
 		var element: TypeData = technique.element_in(data, to_stage)
 		lines.append("Firma nuova: %s (%s)" % [technique.display_name, element.display_name if element != null else "senza elemento"])
-	if stats_config != null and stats_config.evolution_jump > 0.0:
-		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * (to_stage - from_stage) * 100.0))
+	if _stats_text() != "":
+		lines.append("Statistiche %s" % _stats_text())
 	_lines.text = "\n".join(lines)
 	var restart: bool = not _open
 	_open = true
@@ -293,7 +324,11 @@ func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_s
 	_poster_news = " · ".join(news)
 	_poster_details = "\n".join(details)
 	_poster.show_before(data.sprite_at(from_stage), data.name_at(from_stage), true)
-	_show_passives(restart)
+	_path_index = 0
+	if _paths.is_empty():
+		_show_passives(restart)
+	else:
+		_show_paths(restart)
 
 
 ## Da collegare al segnale evolution_changed dell'evoluzione.
@@ -301,11 +336,17 @@ func on_evolution_changed(active: bool) -> void:
 	if not active:
 		_open = false
 		_signature_page = false
+		_path_page = false
 		_screen.visible = false
 
 
 func _pick(index: int) -> void:
 	if not _open or _page_seconds < ACCEPT_DELAY:
+		return
+	if _path_page:
+		if index < _paths.size():
+			_path_index = index
+			_show_passives()
 		return
 	if not _signature_page:
 		_passive_index = index
@@ -331,6 +372,8 @@ func _pick(index: int) -> void:
 func _finish() -> void:
 	for k: int in _drops.size():
 		signature_drop_picked.emit(_monster, _waiting_signatures[k], _drops[k])
+	if not _paths.is_empty():
+		path_picked.emit(_path_index)
 	passive_picked.emit(_passive_index)
 
 
@@ -393,8 +436,56 @@ func _clear_cards() -> void:
 	_card_texts.clear()
 
 
-# La pagina delle passive (la prima): una fascia per passiva.
+# Esc: dalla firma alle passive, dalle passive alla strada.
+func _go_back() -> void:
+	if _page_seconds < ACCEPT_DELAY:
+		return
+	if _signature_page:
+		_show_passives()
+	elif not _path_page and not _paths.is_empty():
+		_show_paths()
+
+
+# La pagina della strada: una fascia per strada, coi valori prima e dopo.
+func _show_paths(restart: bool = false) -> void:
+	_path_page = true
+	_signature_page = false
+	_clear_cards()
+	_count = _paths.size()
+	for k: int in _paths.size():
+		_cards.add_child(_path_card(k))
+		_card_texts.append("[%d] | %s | %s" % [k + 1, _paths[k].display_name, _paths[k].stats_text()])
+	_passive_title.text = "Scegli la strada"
+	_page_seconds = 0.0
+	_back_button.visible = false
+	_light(0)
+	_place_cards()
+	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, PATH_TEXT, restart)
+	_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la strada · clic o tasti 1-%d" % [_data.name_at(_from_stage), _data.name_at(_to_stage), _count], restart)
+
+
+func _path_card(k: int) -> ChoiceRibbon:
+	var path: GrowthPathData = _paths[k]
+	var facts: ChoiceFacts = ChoiceFacts.new()
+	facts.tag = "STRADA"
+	facts.who = "+%d a due statistiche" % roundi(stats_config.path_points)
+	facts.title = path.display_name
+	facts.sentence = path.sentence
+	var values: PackedFloat32Array = _values.get(_monster, PackedFloat32Array())
+	for stat: int in [path.stat_a, path.stat_b]:
+		var before: float = values[stat] if stat < values.size() else stats_config.start_value(_data, stat as MonsterData.Stat)
+		var after: float = before + stats_config.stage_points * (_to_stage - _from_stage) + stats_config.path_points
+		facts.add_row(MonsterData.STAT_SHORT[stat].to_upper(), str(roundi(before)), str(roundi(after)))
+	var card: ChoiceRibbon = ChoiceRibbon.new()
+	card.setup(str(k + 1), _color, null, facts, k * CARD_STAGGER)
+	card.pressed.connect(func() -> void: _pick(k))
+	card.mouse_entered.connect(func() -> void: _light(k))
+	return card
+
+
+# La pagina delle passive (la prima, senza strade): una fascia per passiva.
 func _show_passives(restart: bool = false) -> void:
+	_path_page = false
 	_signature_page = false
 	_drops.clear()
 	_clear_cards()
@@ -411,12 +502,15 @@ func _show_passives(restart: bool = false) -> void:
 		_add_passive(0, "Continua", "Questo stadio non ha passive.")
 	_passive_title.text = "Scegli la passiva del nuovo stadio"
 	_page_seconds = 0.0
-	_back_button.visible = false
+	_back_button.setup("Esc", "Strada")
+	_back_button.visible = not _paths.is_empty()
 	_light(0)
 	_place_cards()
 	if _data != null:
 		_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details, restart)
-		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio%s · clic o tasti 1, 2%s" % [_data.name_at(_from_stage), _data.name_at(_to_stage), ", o tieni la sua" if _kept != null else "", ", 3" if _kept != null else ""], restart)
+		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio%s · clic o tasti 1, 2%s" % [_data.name_at(_from_stage), _data.name_at(_to_stage), ", o tieni la sua" if _kept != null else "", ", 3" if _kept != null else ""], restart, ChoiceHeader.NORMAL_SIZE, _back_button.size.x if _back_button.visible else 0.0)
+		if _back_button.visible:
+			_back_button.position = _header.mini_position(_back_button.size)
 
 
 # La pagina della firma: i posti sono pieni, quale mossa di catalogo lascia
@@ -444,6 +538,7 @@ func _show_signature_page() -> void:
 	_fit_slots()
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
 	_page_seconds = 0.0
+	_back_button.setup("Esc", "Passive")
 	_back_button.visible = true
 	_place_cards()
 	var numbers: String = MoveChoice.numbers_line(signature).to_lower()
@@ -549,9 +644,7 @@ func _build() -> void:
 	_screen.add_child(_cards)
 	_back_button = ChoiceMini.new()
 	_back_button.setup("Esc", "Passive")
-	_back_button.pressed.connect(func() -> void:
-		if _signature_page and _page_seconds >= ACCEPT_DELAY:
-			_show_passives())
+	_back_button.pressed.connect(_go_back)
 	_back_button.visible = false
 	_screen.add_child(_back_button)
 	# Le scritte di prima, per le prove: non si vedono.

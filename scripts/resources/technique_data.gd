@@ -172,6 +172,10 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## Fisica o magica (vedi DamageClass): conta quando la mossa la usa un élite
 ## o il boss contro un mostro.
 @export var damage_class: DamageClass = DamageClass.AUTO
+## La statistica che la mossa allena: a ogni livello il mostro che la porta la
+## fa crescere (sistema nuovo, DESIGN.md, "Come cresce un mostro"). La scrive
+## tools/monster_values.py.
+@export var trains: MonsterData.Stat = MonsterData.Stat.POWER
 
 @export_group("Duello col boss")
 ## Cosa fa nel duello col boss (docs/MOSSE_DUELLO.md). Vuoto = la sua famiglia.
@@ -841,6 +845,11 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
 ## quando i segnali portano la copia in campo.
 var origin: TechniqueData
+## L'Affinità del mostro che la porta (1 = la media) e quanto fa durare di più
+## gli stati che non possono essere più forti: le mette la Squadra sulla copia
+## in campo. Non si salvano.
+var affinity: float = 1.0
+var affinity_time: float = 1.0
 ## Colpi legati: di quanto è cresciuta per il lancio in corso (1 = niente; lo
 ## mette la Squadra e lo toglie subito dopo). Serve a chi legge le misure più
 ## tardi: le trappole che scoppiano e la tempesta d'aghi.
@@ -923,27 +932,31 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 	# Stato più forte e Scambio (alterazioni): più lungo o più forte.
 	var longer: float = state_seconds_multiplier
 	var stronger: float = state_amount_multiplier
+	# L'Affinità di chi la lancia: ogni stato migliora in una cosa sola, o è più
+	# forte o dura di più. Carico e corrotto li fa più forti l'orda.
+	attack.affinity = affinity
+	var steady: float = longer * affinity_time
 	match element_state():
 		TypeData.ElementState.BURN:
-			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger
+			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger * affinity
 			attack.burn_seconds = (burn_seconds if burn_seconds > 0.0 else seconds) * longer
 			# Solo il colpo di una tecnica di Fuoco fa crescere la bruciatura.
 			attack.burn_grows = true
 			attack.burn_growth_steps = maxi(burn_growth_steps, 1)
 		TypeData.ElementState.SLOW:
-			attack.slow_fraction = minf((slow_fraction if slow_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.slow_fraction = MonsterStatsConfig.stronger_share((slow_fraction if slow_fraction > 0.0 else amount) * stronger, affinity)
 			attack.slow_seconds = (slow_seconds if slow_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.UNBALANCED:
-			attack.unbalance_seconds = (unbalance_seconds if unbalance_seconds > 0.0 else seconds) * longer
+			attack.unbalance_seconds = (unbalance_seconds if unbalance_seconds > 0.0 else seconds) * steady
 		TypeData.ElementState.WEAKENED:
-			attack.weaken_fraction = minf((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.weaken_fraction = MonsterStatsConfig.stronger_share((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, affinity)
 			attack.weaken_seconds = (weaken_seconds if weaken_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CONFUSED:
-			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * longer
+			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * steady
 		TypeData.ElementState.CHARGED:
 			attack.charge_seconds = (charge_seconds if charge_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.ARMOR_BROKEN:
-			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger
+			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger * affinity
 			attack.armor_break_seconds = (armor_break_seconds if armor_break_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer

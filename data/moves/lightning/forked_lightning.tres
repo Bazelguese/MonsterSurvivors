@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_forked_lightning_sh
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Forked Lightning"
 type = ExtResource("2")
 cooldown = 9.0

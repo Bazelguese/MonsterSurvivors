@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_hot_spring_shape_0"
 
 [resource]
 script = ExtResource("1")
+trains = 6
 display_name = "Hot Spring"
 type = ExtResource("2")
 cooldown = 18.0

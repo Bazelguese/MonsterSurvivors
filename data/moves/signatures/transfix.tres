@@ -8,6 +8,7 @@
 
 [resource]
 script = ExtResource("1")
+trains = 8
 display_name = "Transfix"
 type = ExtResource("2")
 cooldown = 9.0

@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_contagion_finale_0"
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Contagion"
 type = ExtResource("2")
 cooldown = 9.0

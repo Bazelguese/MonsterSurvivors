@@ -93,6 +93,7 @@
 [ext_resource type="Resource" path="res://data/terrain/hills.tres" id="hills"]
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
+[ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="stats_wide"]
 
 [node name="Main" type="Node3D"]
 
@@ -135,6 +136,7 @@ spawn_initial = false
 radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
@@ -151,11 +153,13 @@ horde = NodePath("../Horde")
 links_config = ExtResource("links")
 
 [node name="ProgressionSystem" parent="." instance=ExtResource("42")]
+stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
 
 [node name="MonsterLevels" parent="." instance=ExtResource("44")]
 
 [node name="EvolutionSystem" parent="." instance=ExtResource("45")]
+stats_config = ExtResource("stats_wide")
 
 [node name="Pickups" parent="." instance=ExtResource("46")]
 terrain = ExtResource("hills")
@@ -190,6 +194,7 @@ terrain = ExtResource("hills")
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
 [node name="EvolutionScreen" parent="." instance=ExtResource("47")]
+stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
@@ -1028,3 +1033,8 @@ script = ExtResource("duel_announce")
 [connection signal="class_forecast_changed" from="CombatSystem" to="TechniqueWheel" method="on_class_forecast_changed"]
 [connection signal="class_forecast_changed" from="CombatSystem" to="FocusCutIn" method="on_class_forecast_changed"]
 [connection signal="needles_strengthened" from="CombatSystem" to="Squad" method="on_needles_strengthened"]
+[connection signal="paths_offered" from="EvolutionSystem" to="EvolutionScreen" method="on_paths_offered"]
+[connection signal="path_picked" from="EvolutionScreen" to="EvolutionSystem" method="on_path_picked"]
+[connection signal="path_chosen" from="EvolutionSystem" to="Squad" method="on_path_chosen"]
+[connection signal="monster_values_changed" from="Squad" to="EvolutionScreen" method="on_monster_values_changed"]
+[connection signal="monster_values_changed" from="Squad" to="Hud" method="on_monster_values_changed"]

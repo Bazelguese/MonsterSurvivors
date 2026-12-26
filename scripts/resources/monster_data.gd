@@ -32,11 +32,16 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## lei (non i terrorizzati, che ne scappano) vengono tirati verso di lei a
 ## lure_pull_speed (tartaruga, stadio 3: Luce esca).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT }
-## Le 9 statistiche (DESIGN.md, "I mostri"). Le ultime tre (vita dei mostri,
-## 2026-12-19) sono in fondo, così i numeri delle prime sei nei file non cambiano.
-enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED, LIFE, DEFENSE, MAGIC_DEFENSE }
+## Le 10 statistiche (DESIGN.md, "I mostri"). Le aggiunte (vita dei mostri,
+## 2026-12-19; Affinità, 2026-12-26) sono in fondo, così i numeri delle altre
+## nei file non cambiano.
+enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED, LIFE, DEFENSE, MAGIC_DEFENSE, AFFINITY }
+## L'ordine in cui si leggono sullo schermo (quello della wiki).
+const STAT_ORDER: PackedInt32Array = [Stat.POWER, Stat.AFFINITY, Stat.ATTACK_SPEED, Stat.COOLDOWN, Stat.AREA, Stat.REACH, Stat.MOVE_SPEED, Stat.LIFE, Stat.DEFENSE, Stat.MAGIC_DEFENSE]
 ## I nomi delle statistiche e che cosa cambiano, nell'ordine di Stat (per le carte).
-const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica"]
+const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica", "Affinità"]
+## Gli stessi nomi, corti: per le caselle strette.
+const STAT_SHORT: PackedStringArray = ["Potenza", "Vel. attacco", "Ricarica", "Area", "Portata", "Vel. movimento", "Vita", "Difesa", "Dif. magica", "Affinità"]
 const STAT_EFFECTS: PackedStringArray = [
 	"Più danno dall'attacco base e dalle tecniche",
 	"L'attacco base parte più spesso",
@@ -47,6 +52,7 @@ const STAT_EFFECTS: PackedStringArray = [
 	"Regge più colpi di élite e boss",
 	"Prende meno danno dai colpi fisici",
 	"Prende meno danno dai colpi magici",
+	"Stati, cure, scudi e potenziamenti più forti",
 ]
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
@@ -325,6 +331,10 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var lure_pull_speed: float = 0.0
 
 @export_group("Statistiche e stadi")
+## Il sistema nuovo: le dieci statistiche da 10 a 100 e l'indole (data/values/).
+## Contano se wide_scale è acceso in monster_stats.tres; allora i valori da 1 a
+## 5 e il profilo di crescita qui sotto non si usano.
+@export var values: MonsterValues
 ## Le statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
 ## diventano numeri lo dice data/config/monster_stats.tres; le applica il
 ## sistema Squadra ai numeri qui sopra e a quelli delle tecniche.
@@ -416,6 +426,8 @@ func stat_value(stat: Stat) -> int:
 			return life
 		Stat.DEFENSE:
 			return defense
+		Stat.AFFINITY:
+			return 3
 		_:
 			return magic_defense
 
