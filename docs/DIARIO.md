@@ -5101,3 +5101,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
 - Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
 - Aperto: se la tabella dei tipi va bene.
+
+## 2026-12-26 — Sei progetti di boss inquietanti (da scegliere)
+
+- Davide ha chiesto progetti ragionati, non modelli completi, con lo stesso approfondimento de L'ultimo domatore; sangue e gore vanno bene, nessun limite di numero, poi si valutano i più forti.
+- Fatto: L'Appeso, La Carcassa, Il Legame, La Conciatrice, Il Coronato, Il Branco. Per ognuno una bozza in 3D in quattro pose, fotografata nella radura del duello, e il ragionamento: `docs/PROGETTI_BOSS.md`, tavole in `docs/bozze/boss_nuovi/`. Nel gioco non è cambiato niente.
+- Scelte di Claude, tutte da confermare: nomi, storie, posti, elementi e le due regole nuove.
+- Aperto: quali tenere. Le bozze sono più pesanti del tetto di 5000 triangoli, non sono animate, e la tana non è stata provata.
