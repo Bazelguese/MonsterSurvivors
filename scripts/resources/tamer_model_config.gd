@@ -21,6 +21,42 @@ extends Resource
 @export var turn_degrees_per_second: float = 720.0
 ## Colpito tante volte di fila non si piega ogni volta: secondi fra una e l'altra (il lampo sì).
 @export var hit_rest_seconds: float = 0.0
+## Frena puntando i piedi solo se ha corso almeno così (secondi): un tocco di tasto no.
+@export var brake_after_seconds: float = 0.25
+@export var brake_blend_seconds: float = 0.07
+## Da che punto del giro comincia la corsa (0-1): il piede dietro che spinge.
+@export_range(0.0, 1.0, 0.01) var run_start: float = 0.0
+## Fermo da un po', fa un gesto suo: dopo quanti secondi, a caso fra i due (0 = mai).
+@export var glance_after: Vector2 = Vector2.ZERO
+
+@export_group("Il corpo si piega")
+## Quando parte, frena o gira si inclina: spinta (gradi al secondo per ogni unità di velocità
+## cambiata), quanto torna dritto in fretta, quanto oscilla, e al massimo quanti gradi.
+@export var lean_push: float = 0.0
+@export var lean_stiffness: float = 120.0
+@export var lean_damping: float = 14.0
+@export var lean_limit: float = 20.0
+
+@export_group("Stoffa")
+## Molla: quanto torna in fretta alla sua posa. Aria: quanto la frena, quindi quanto resta indietro.
+## Smorza: quanto smette in fretta di oscillare, senza restare indietro.
+## Limite: di quanti gradi al massimo si scosta dalla posa.
+@export var coat_stiffness: float = 190.0
+@export var coat_air: float = 4.0
+@export var coat_damping: float = 5.0
+@export_range(0.0, 120.0, 1.0) var coat_limit: float = 50.0
+@export var scarf_stiffness: float = 100.0
+@export var scarf_air: float = 6.0
+@export var scarf_damping: float = 6.0
+@export_range(0.0, 120.0, 1.0) var scarf_limit: float = 60.0
+## Il vento, nel mondo (unità al secondo), e lo sbattere quando corre: forza e velocità.
+@export var wind: Vector3 = Vector3.ZERO
+@export var flap: float = 0.0
+@export var flap_speed: float = 16.0
+## Quanto è grossa una gamba, per non attraversarla.
+@export var leg_radius: float = 0.1
+## Oltre questo salto in un fotogramma la stoffa viene dietro senza sbandare.
+@export var cloth_jump: float = 1.0
 
 @export_group("In sella")
 ## In sella è più piccolo, così non copre chi lo porta, e il bacino sta sul dorso:

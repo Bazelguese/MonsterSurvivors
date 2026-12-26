@@ -5,9 +5,11 @@ extends "res://scripts/ui/corruption_test.gd"
 ## WASD cammina; 1-6 i movimenti; Q/E gira la telecamera, Z/X la inclina; F più vicino o più
 ## lontano; V l'aspetto; B il contorno; O la folla; H il filtro; T il tempo lento.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per gli shader); -- --shots=<cartella>;
-## -- --tour il giro automatico, da registrare con --write-movie.
+## -- --tour il giro automatico, -- --moves fermo, corsa e frenata da vicino e da lontano
+## (-- --moves=3 un pezzo solo): da registrare con --write-movie.
 
-const VIEWS: Array[float] = [18.5, 11.0, 5.2]
+# L'ultima serve solo a filmare.
+const VIEWS: Array[float] = [18.5, 11.0, 5.2, 3.7]
 const VIEW_NAMES: Array[String] = ["come nel gioco", "come nel Focus", "da vicino"]
 const OUTLINE_NAMES: Array[String] = ["nessuno", "chiaro", "scuro"]
 const OUTLINE_PIXELS: float = 1.5
@@ -71,6 +73,8 @@ func _ready() -> void:
 			_take_shots.call_deferred(arg.get_slice("=", 1))
 		elif arg == "--tour":
 			_tour.call_deferred()
+		elif arg.begins_with("--moves"):
+			_film_moves.call_deferred(arg.get_slice("=", 1).to_int() if "=" in arg else -1)
 		elif arg == "--check":
 			_check.call_deferred()
 
@@ -97,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			_show_movement(key.physical_keycode - KEY_1)
 		KEY_F:
-			_view = (_view + 1) % VIEWS.size()
+			_view = (_view + 1) % VIEW_NAMES.size()
 		KEY_V:
 			_wear((_look + 1) % LOOKS.size())
 		KEY_B:
@@ -160,7 +164,7 @@ func _follow() -> void:
 		_squad_views[k].position = Vector3(ground.x + spot.x, 0.0, ground.y + spot.y)
 		(_squad_views[k].get_node("Sprite") as Sprite3D).basis = _basis
 	# Da vicino si guarda il petto, da lontano i piedi come nel gioco.
-	var aim: Vector3 = Vector3(ground.x, 0.95 if _view == 2 else 0.4 * _view, ground.y)
+	var aim: Vector3 = Vector3(ground.x, 0.95 if _view >= 2 else 0.4 * _view, ground.y)
 	_camera.basis = _basis
 	_camera.position = aim + _basis.z * VIEWS[_view]
 
@@ -283,6 +287,59 @@ func _tour() -> void:
 	get_tree().quit()
 
 
+# --- Fermo, corsa e frenata, da filmare ------------------------------------------------------------
+# Aspetto, secondi, vista, inclinazione, telecamera (dove parte e giro al secondo), velocità, giro della corsa
+# al secondo (radianti), folla, scritta. Il segno meno sui secondi = fa subito il suo gesto.
+const FILM: Array[Array] = [
+	[1, 5.0, 3, 14.0, 20.0, 0.0, Vector2.ZERO, 0.0, false, "Fermo: in guardia"], [1, -2.8, 3, 14.0, 20.0, 0.0, Vector2.ZERO, 0.0, false, "Ogni tanto"],
+	[0, 5.0, 3, 14.0, 200.0, 0.0, Vector2.ZERO, 0.0, false, "Fermo, da dietro"],
+	[2, 2.4, 3, 12.0, 0.0, 0.0, Vector2(6.0, 0.0), 0.0, false, "Corsa, frenata, ripartenza"], [2, 1.3, 3, 12.0, 0.0, 0.0, Vector2.ZERO, 0.0, false, ""],
+	[2, 1.2, 3, 12.0, 0.0, 0.0, Vector2(-6.0, 0.0), 0.0, false, ""], [2, 1.2, 3, 12.0, 0.0, 0.0, Vector2(6.0, 0.0), 0.0, false, ""], [2, 1.3, 3, 12.0, 0.0, 0.0, Vector2.ZERO, 0.0, false, ""],
+	[1, 3.6, 2, 26.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.9, false, "Corsa in cerchio"], [1, 1.4, 2, 26.0, 0.0, 0.0, Vector2.ZERO, 0.0, false, ""],
+	[0, 1.8, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 0.8, true, "Come nel gioco"], [0, 1.4, 0, 45.0, 0.0, 0.0, Vector2.ZERO, 0.0, true, ""], [0, 1.4, 0, 45.0, 0.0, 0.0, Vector2(-4.2, 4.2), 0.0, true, ""],
+	[0, 3.0, 0, 45.0, 0.0, 0.0, Vector2.ZERO, 0.0, true, ""],
+]
+
+
+# only = da quale pezzo dell'elenco, fino alla prossima scritta (-1 = tutto).
+func _film_moves(only: int) -> void:
+	_photo = true
+	_help.add_theme_font_size_override(&"font_size", 40)
+	for view: Node3D in _squad_views:
+		view.visible = false
+	var last: int = only + 1
+	while only >= 0 and last < FILM.size() and FILM[last][9] == "":
+		last += 1
+	for part: Array in FILM.slice(maxi(only, 0), last if only >= 0 else FILM.size()):
+		if part[9] != "":
+			_wear(part[0])
+			_help.text = part[9]
+			_tamer.on_moved(Vector2.ZERO)
+			_tamer.face_now(Vector2(0.2, 1.0) if part[6] == Vector2.ZERO else part[6] as Vector2)
+		_view = part[2]
+		_tilt = part[3]
+		_turn = part[4]
+		_show_crowd(part[8])
+		if part[1] < 0.0:
+			_tamer.glance()
+		var left: float = absf(part[1])
+		var going: Vector2 = part[6]
+		while left > 0.0:
+			await get_tree().process_frame
+			var delta: float = get_process_delta_time()
+			left -= delta
+			_anim_time += delta
+			for material: ShaderMaterial in _timed:
+				material.set_shader_parameter(&"anim_time", _anim_time)
+			_turn += float(part[5]) * delta
+			going = going.rotated(float(part[7]) * delta)
+			_tamer.position += Vector3(going.x, 0.0, going.y) * delta
+			_tamer.on_moved(going)
+			_follow()
+			_update_crowd(delta)
+	get_tree().quit()
+
+
 # --- Controlli ----------------------------------------------------------------------------------
 var _wrong: int = 0
 var _done: int = 0
@@ -299,7 +356,7 @@ func _check() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
 	var names: PackedStringArray = _tamer.movements()
-	for wanted: String in ["idle", "run", "order", "hit", "down", "ride"]:
+	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "stop", "glance"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
 	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2500, "triangoli nel gioco: %d (al massimo 2500)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
@@ -314,7 +371,9 @@ func _check() -> void:
 	_expect(_tamer.current_movement() == &"run", "se cammina corre")
 	_expect(absf(angle_difference(_tamer.rotation.y, PI * 0.5)) < 0.02, "si è girato verso dove va")
 	_tamer.on_moved(Vector2.ZERO)
-	await _wait(0.3)
+	await _wait(0.1)
+	_expect(_tamer.current_movement() == &"stop", "dopo una corsa frena")
+	await _wait(0.8)
 	_expect(_tamer.current_movement() == &"idle", "se si ferma torna fermo")
 	_tamer.on_hit()
 	await _wait(0.1)
@@ -327,6 +386,7 @@ func _check() -> void:
 	_tamer.stand()
 	await _wait(0.2)
 	_expect(_tamer.current_movement() == &"idle", "si rialza")
+	_check_life()
 	if DisplayServer.get_name() != "headless":
 		await _check_picture()
 	OS.remove_logger(errors)
@@ -334,6 +394,94 @@ func _check() -> void:
 	print("Domatore in 3D: %d sbagliati su %d" % [_wrong, _done])
 	if "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit(1 if _wrong > 0 else 0)
+
+
+# Il corpo e la stoffa, a passi fissi: qui il tempo lo diamo noi.
+func _check_life() -> void:
+	_tamer.set_process(false)
+	var bones: Skeleton3D = _tamer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var cloth: TamerCloth = _tamer._cloth
+	var ahead: Vector3 = Vector3(0.0, 0.0, 1.0)
+	_tamer.position = Vector3.ZERO
+	_tamer.face_now(Vector2(0.0, 1.0))
+	_steps(Vector2.ZERO, 120)
+	var heads: Array[Vector3] = []
+	var feet: Array[Vector3] = []
+	for k: int in 30:
+		_steps(Vector2.ZERO, 10)
+		heads.append(_bone(bones, "head"))
+		feet.append(_bone(bones, "footL"))
+	_expect(_spread(heads) > 0.05 and _spread(feet) < 0.005, "fermo: il corpo si muove (%.2f), i piedi no (%.3f)" % [_spread(heads), _spread(feet)])
+	# Parte: la stoffa resta indietro e lui si butta avanti.
+	_steps(Vector2(0.0, 6.0), 4)
+	_expect(cloth.pull_of("backL").dot(ahead) < -0.03 and cloth.pull_of("tail0").dot(ahead) < -0.03, "parte: cappotto e sciarpa restano indietro")
+	_steps(Vector2(0.0, 6.0), 4)
+	var lean: float = _tamer._lean.y
+	_expect(lean > 3.0, "parte: si piega in avanti (%.1f gradi)" % lean)
+	# In corsa il piede che poggia resta fermo sul terreno.
+	_steps(Vector2(0.0, 6.0), 40)
+	var slide: float = 0.0
+	var low: int = 0
+	var was: Vector3 = _bone(bones, "footL")
+	for k: int in 64:
+		_steps(Vector2(0.0, 6.0), 1)
+		var now: Vector3 = _bone(bones, "footL")
+		if now.y < 0.105 and was.y < 0.105:
+			low += 1
+			slide = maxf(slide, absf(now.z - was.z) * 60.0)
+		was = now
+	_expect(low >= 6 and slide < 1.5, "corsa: il piede che poggia sta fermo sul terreno (al più %.1f unità al secondo, lui va a 6)" % slide)
+	_expect((_bone(bones, "tail3") - _bone(bones, "tail0")).dot(ahead) < -0.3, "corsa: la sciarpa si stende dietro")
+	# Frena: la stoffa va avanti, il corpo resta indietro.
+	_steps(Vector2.ZERO, 6)
+	_expect(cloth.pull_of("backL").dot(ahead) > 0.03, "frena: il cappotto va avanti")
+	_expect(_tamer._lean.y < -3.0, "frena: si piega all'indietro (%.1f gradi)" % _tamer._lean.y)
+	_steps(Vector2.ZERO, 240)
+	_expect(cloth.pull_of("backL").length() < 0.08 and _tamer._lean.length() < 0.2, "poi si posa (%.2f)" % cloth.pull_of("backL").length())
+	# Un tocco di tasto non è una corsa.
+	_steps(Vector2(0.0, 6.0), 5)
+	_steps(Vector2.ZERO, 1)
+	_expect(_tamer.current_movement() == &"idle", "un passo solo: niente frenata")
+	_steps(Vector2.ZERO, 60)
+	# Un salto di posto, un fotogramma lunghissimo, il tempo quasi fermo: la stoffa non impazzisce.
+	_tamer.position += Vector3(40.0, 0.0, -25.0)
+	_steps(Vector2.ZERO, 1)
+	_expect(cloth.pull_of("tail3").length() < 0.3, "cambia posto di colpo: la stoffa va con lui (%.2f)" % cloth.pull_of("tail3").length())
+	for delta: float in [0.5, 0.0001, 0.2, 0.0]:
+		_steps(Vector2(6.0, 0.0), 4, delta)
+	var fine: bool = true
+	for id: String in TamerCloth.COAT + TamerCloth.SCARF:
+		var turn: Quaternion = bones.get_bone_pose_rotation(bones.find_bone(id))
+		fine = fine and turn.is_finite() and turn.is_normalized()
+	_expect(fine, "a scatti o al rallentatore la stoffa resta intera")
+	# Fermo a lungo fa il suo gesto, poi torna in guardia.
+	_steps(Vector2.ZERO, 60)
+	var seen: Dictionary[StringName, bool] = {}
+	for k: int in 60 * 24:
+		_steps(Vector2.ZERO, 1)
+		seen[_tamer.current_movement()] = true
+	_expect(seen.has(&"glance") and seen.has(&"idle") and seen.size() == 2, "fermo a lungo, ogni tanto fa un gesto")
+	_tamer.position = Vector3.ZERO
+	_tamer.stand()
+	_tamer.set_process(true)
+
+
+func _steps(velocity: Vector2, count: int, delta: float = 1.0 / 60.0) -> void:
+	for k: int in count:
+		_tamer.position += Vector3(velocity.x, 0.0, velocity.y) * delta
+		_tamer.on_moved(velocity)
+		_tamer._process(delta)
+
+
+func _bone(bones: Skeleton3D, id: String) -> Vector3:
+	return bones.global_transform * bones.get_bone_global_pose(bones.find_bone(id)).origin
+
+
+func _spread(spots: Array[Vector3]) -> float:
+	var most: float = 0.0
+	for spot: Vector3 in spots:
+		most = maxf(most, spot.distance_to(spots[0]))
+	return most
 
 
 # Si vede davvero, da ogni parte: quanti pixel cambiano fra con lui e senza di lui.

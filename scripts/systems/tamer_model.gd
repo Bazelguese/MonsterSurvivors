@@ -20,9 +20,12 @@ const RIDE: StringName = &"ride"
 const ORDER: StringName = &"order"
 const HIT: StringName = &"hit"
 const DOWN: StringName = &"down"
+## La frenata dopo una corsa, e il gesto che fa ogni tanto da fermo.
+const STOP: StringName = &"stop"
+const GLANCE: StringName = &"glance"
 const LIGHT_CUTS: int = 8
 
-var _model: Node
+var _model: Node3D
 var _player: AnimationPlayer
 var _mesh: MeshInstance3D
 var _body: ShaderMaterial
@@ -37,6 +40,14 @@ var _seated: bool = false
 var _flash: float = 0.0
 var _hit_rest: float = 0.0
 var _terrain: TerrainData
+var _cloth: TamerCloth
+var _velocity: Vector2 = Vector2.ZERO
+## Quanto è piegato, in gradi verso (x, z) del mondo, e quanto in fretta sta cambiando.
+var _lean: Vector2 = Vector2.ZERO
+var _lean_speed: Vector2 = Vector2.ZERO
+var _ran_for: float = 0.0
+var _rested_for: float = 0.0
+var _next_glance: float = INF
 
 
 func _ready() -> void:
@@ -50,7 +61,7 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 		_model.queue_free()
 		remove_child(_model)
 	cloth = new_cloth
-	_model = new_model.instantiate()
+	_model = new_model.instantiate() as Node3D
 	add_child(_model)
 	_mesh = _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
@@ -61,6 +72,9 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_dress()
 	_player.play(IDLE)
 	_player.advance(0.0)
+	_cloth = TamerCloth.new()
+	_cloth.setup(_model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, config)
+	_wait_glance()
 
 
 ## Il corpo da disegnare: serve alla sagoma di chi è coperto dalla mappa. Cambia con wear.
@@ -77,13 +91,18 @@ func set_terrain(terrain: TerrainData) -> void:
 func _process(delta: float) -> void:
 	var step: float = delta * _sim_speed
 	_hit_rest = maxf(_hit_rest - step, 0.0)
+	_ran_for = _ran_for + step if _runs() else _ran_for
 	if not _is_busy():
 		_go_on()
+	_glance_sometimes(step)
 	var pace: float = 1.0
 	if _player.current_animation == RUN:
 		pace = maxf(_speed / config.run_speed, config.run_slowest)
 	_player.advance(step * pace)
 	rotation.y = rotate_toward(rotation.y, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
+	if step > 0.0:
+		_bend(step)
+		_cloth.follow(step, _speed)
 	if _flash > 0.0:
 		_flash = maxf(_flash - step / config.hit_flash_seconds, 0.0)
 		_body.set_shader_parameter(&"hit_flash", _flash)
@@ -95,6 +114,9 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 ## La velocità sul terreno (x, z): da lì il movimento e il verso.
 func on_moved(velocity: Vector2) -> void:
+	if not _seated:
+		_lean_speed += (velocity - _velocity) * config.lean_push
+	_velocity = velocity
 	_speed = velocity.length()
 	if _speed > config.still_speed:
 		face(velocity)
@@ -108,6 +130,7 @@ func face(way: Vector2) -> void:
 func face_now(way: Vector2) -> void:
 	face(way)
 	rotation.y = _facing
+	_cloth.reset()
 
 
 ## In sella: raised = quanto sta sopra il terreno, perché l'ombra resti a terra.
@@ -124,6 +147,13 @@ func on_seat_changed(seated: bool, raised: float) -> void:
 func give_order() -> void:
 	if can_gesture():
 		_play(ORDER, config.blend_seconds)
+
+
+## Il gesto di quando sta fermo da un po'.
+func glance() -> void:
+	if can_gesture():
+		_play(GLANCE, config.blend_seconds)
+		_wait_glance()
 
 
 func on_hit() -> void:
@@ -182,6 +212,10 @@ func hold(movement: StringName, share: float) -> void:
 	_player.play(movement)
 	_player.seek(_player.get_animation(movement).length * share, true)
 	set_process(false)
+	# La stoffa si posa in quella posa.
+	_cloth.reset()
+	for k: int in 60:
+		_cloth.follow(1.0 / 60.0, 0.0)
 
 
 func set_outline(color: Color, pixels: float) -> void:
@@ -207,8 +241,45 @@ func _go_on() -> void:
 		wanted = RIDE
 	elif _speed > config.still_speed:
 		wanted = RUN
-	if current_movement() != wanted:
+	var now: StringName = current_movement()
+	if now == wanted:
+		return
+	if wanted == IDLE and now == RUN and _ran_for >= config.brake_after_seconds:
+		_player.play(STOP, config.brake_blend_seconds)
+	else:
 		_player.play(wanted, config.blend_seconds)
+	_ran_for = 0.0
+	if wanted == RUN:
+		_player.seek(_player.get_animation(RUN).length * config.run_start)
+
+
+func _runs() -> bool:
+	return not _seated and _speed > config.still_speed
+
+
+# Il peso: chi parte si butta avanti, chi frena resta indietro, chi gira si piega in dentro.
+func _bend(step: float) -> void:
+	_lean_speed += (-_lean * config.lean_stiffness - _lean_speed * config.lean_damping) * step
+	_lean = (_lean + _lean_speed * step).limit_length(config.lean_limit)
+	var way: Vector3 = Vector3(_lean.x, 0.0, _lean.y).rotated(Vector3.UP, -rotation.y)
+	var axis: Vector3 = Vector3.UP.cross(way)
+	_model.basis = Basis(axis.normalized(), deg_to_rad(way.length())) if way.length() > 0.01 else Basis.IDENTITY
+
+
+# Il gesto comincia quando il movimento da fermo ricomincia il giro: lì la posa è la stessa.
+func _glance_sometimes(step: float) -> void:
+	if current_movement() != IDLE:
+		if current_movement() != GLANCE:
+			_rested_for = 0.0
+		return
+	_rested_for += step
+	if _rested_for >= _next_glance and _player.current_animation_position < step * 2.0:
+		glance()
+
+
+func _wait_glance() -> void:
+	_rested_for = 0.0
+	_next_glance = randf_range(config.glance_after.x, config.glance_after.y) if config.glance_after.y > 0.0 else INF
 
 
 func _play(movement: StringName, blend: float) -> void:

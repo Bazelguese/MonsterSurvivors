@@ -20,12 +20,13 @@ import sys
 import numpy as np
 from PIL import Image
 
-from model_core import (Model, Texels, axis_rot, hexes, noise, ramp, rot, smooth, snapshot, write_glb)
+from model_core import (Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb)
+from tamer_moves import (ARM, CLIPS, FORE, GROUND_SHARE, RUN_SECONDS, RUN_SPEED, SHOULDER, SHORT_TOP, SHORT_WAY, TAIL_STEP, TAIL_TOP, TAIL_WAY, UPPER, bones, learn_soles, portrait_pose)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "tamer")
 ATLAS = 384
 DENSITY = 86.0       # pixel di tessuto per unità di gioco
-FPS = 24
+FPS = 30
 MAX_TRIANGLES = 2500
 
 # Cappuccio, cappello, capo scoperto.
@@ -47,43 +48,6 @@ INK = np.array([8, 8, 10], float)
 EDGE = (226, 214, 190)     # il bordo chiaro dei ritratti
 # Questo colore si accende da solo nell'ombra (il gioco non lo scurisce).
 EMBER = np.array([255, 190, 84], float)
-
-# --- Lo scheletro ----------------------------------------------------------------------------
-ARM = np.array([0.60, -0.80, 0.0])
-SHOULDER = np.array([0.176, 1.314, -0.005])
-UPPER, FORE = 0.27, 0.25
-ELBOW = SHOULDER + ARM * UPPER
-WRIST = ELBOW + ARM * FORE
-TAIL_TOP = np.array([0.100, 1.440, -0.105])
-TAIL_WAY = np.array([0.50, -0.80, -0.40]) / np.linalg.norm([0.50, -0.80, -0.40])
-TAIL_STEP = 0.17
-SHORT_TOP = np.array([0.082, 1.425, -0.112])
-SHORT_WAY = np.array([0.40, -0.86, -0.22]) / np.linalg.norm([0.40, -0.86, -0.22])
-
-
-def mirror(p):
-    return np.asarray(p, float) * (-1, 1, 1)
-
-
-def bones():
-    out = [("hips", None, (0, 0.92, 0)), ("spine", "hips", (0, 1.02, 0)), ("chest", "spine", (0, 1.17, 0)),
-           ("neck", "chest", (0, 1.41, -0.01)), ("head", "neck", (0, 1.475, 0))]
-    for side, f in (("L", lambda p: np.asarray(p, float)), ("R", mirror)):
-        out += [("arm" + side, "chest", f(SHOULDER)), ("fore" + side, "arm" + side, f(ELBOW)), ("hand" + side, "fore" + side, f(WRIST)),
-                ("thigh" + side, "hips", f((0.095, 0.88, 0))), ("shin" + side, "thigh" + side, f((0.105, 0.475, 0.01))),
-                ("foot" + side, "shin" + side, f((0.110, 0.095, -0.015))),
-                ("back" + side, "spine", f((0.09, 0.98, -0.11))), ("backlow" + side, "back" + side, f((0.13, 0.70, -0.20))),
-                ("front" + side, "spine", f((0.15, 0.98, 0.05))), ("frontlow" + side, "front" + side, f((0.21, 0.70, 0.09)))]
-    parent = "chest"
-    for k in range(4):
-        out.append(("tail%d" % k, parent, TAIL_TOP + TAIL_WAY * TAIL_STEP * k))
-        parent = "tail%d" % k
-    parent = "chest"
-    for k in range(2):
-        out.append(("short%d" % k, parent, SHORT_TOP + SHORT_WAY * TAIL_STEP * k))
-        parent = "short%d" % k
-    return out
-
 
 # --- Le forme --------------------------------------------------------------------------------
 def ring(center, rx, rz, n, start=0.0, square=1.0):
@@ -177,6 +141,7 @@ def build():
         collar(m)
     m.finish()
     m.solid = None
+    learn_soles(m)
     return m
 
 
@@ -798,186 +763,12 @@ PAINTERS = dict(pants=paint_pants, boot=paint_boot, foot=paint_foot, sole=lambda
                 hoodrim=lambda t: shade(t, COAT, .62 + t["lit"] * .5 - wear(t) * .4))
 
 
-# --- I movimenti -----------------------------------------------------------------------------
-ELBOW_L = np.cross(ARM, (0, 0, 1))
-ELBOW_R = np.cross(mirror(ARM), (0, 0, 1))
-
-
-class Pose(dict):
-    """Una posa: turn(osso, x, y, z) in gradi, gli arti con le loro scorciatoie."""
-
-    def turn(self, bone, x=0.0, y=0.0, z=0.0):
-        old = self.get(bone, (np.eye(3), np.zeros(3)))
-        self[bone] = (rot(x, y, z) @ old[0], old[1])
-        return self
-
-    def move(self, bone, x=0.0, y=0.0, z=0.0):
-        old = self.get(bone, (np.eye(3), np.zeros(3)))
-        self[bone] = (old[0], old[1] + (x, y, z))
-        return self
-
-    def arm(self, side, swing=0.0, close=22.0, bend=12.0, roll=0.0, wrist=0.0):
-        """swing: avanti (+) o indietro; close: quanto è vicino al corpo; bend: gomito; roll: verso il petto."""
-        s = 1 if side == "L" else -1
-        self["arm" + side] = (axis_rot((0, 1, 0), -roll * s) @ rot(-swing, 0, -close * s), np.zeros(3))
-        self["fore" + side] = (axis_rot(ELBOW_L if side == "L" else ELBOW_R, bend), np.zeros(3))
-        self["hand" + side] = (axis_rot(ELBOW_L if side == "L" else ELBOW_R, wrist), np.zeros(3))
-        return self
-
-    def leg(self, side, swing=0.0, bend=0.0, foot=0.0, out=0.0):
-        """swing: coscia avanti (+); bend: ginocchio; foot: punta in su (+); out: gambe larghe."""
-        s = 1 if side == "L" else -1
-        self["thigh" + side] = (rot(-swing, 0, out * s), np.zeros(3))
-        self["shin" + side] = (rot(bend), np.zeros(3))
-        self["foot" + side] = (rot(-foot, 0, -out * s), np.zeros(3))
-        return self
-
-    def cloth(self, back=0.0, front=0.0, side=0.0, low=0.5, twist=0.0):
-        """Le falde: back = quella dietro si alza, front = quella davanti si apre in fuori."""
-        for s, name in ((1, "L"), (-1, "R")):
-            self["back" + name] = (rot(back + twist * s, 0, side * s), np.zeros(3))
-            self["backlow" + name] = (rot(back * low + twist * s * .6, 0, side * s * low), np.zeros(3))
-            self["front" + name] = (rot(front + twist * s, 0, side * s * 1.4), np.zeros(3))
-            self["frontlow" + name] = (rot(front * low, 0, side * s * low), np.zeros(3))
-        return self
-
-    def tails(self, lift=0.0, wave=0.0, phase=0.0, sway=0.0, lag=.9):
-        """La sciarpa: lift = quanto si alza dietro, wave = l'onda che la percorre."""
-        for k in range(4):
-            self["tail%d" % k] = (rot(lift * (.62 if k == 0 else .20) + wave * np.sin(phase - k * lag), 0, sway * np.sin(phase * 1.0 - k * lag + 1)), np.zeros(3))
-        for k in range(2):
-            self["short%d" % k] = (rot(lift * (.50 if k == 0 else .24) + wave * np.sin(phase + 1.3 - k * lag), 0, -sway * np.sin(phase - k * lag)), np.zeros(3))
-        return self
-
-
-def stance(p, wide=1.0):
-    """In piedi, peso su una gamba: la posa di partenza."""
-    p.turn("hips", 0, -14 * wide, -2)
-    p.turn("spine", 2, 5, 2).turn("chest", -3, 7, 1)
-    p.leg("L", 11 * wide, 9, 3, 7 * wide).leg("R", -7 * wide, 7, 1, 6 * wide)
-    return p
-
-
-def idle(t):
-    b = np.sin(t * 2 * np.pi)
-    late = np.sin(t * 2 * np.pi - .9)
-    p = stance(Pose())
-    p.turn("chest", -1.4 * b).turn("neck", 7 + .8 * b).turn("head", 1.0 * late + 4, 4 + 2 * late)
-    p.arm("L", 6 + 1.5 * b, 8 + 1.5 * b, 34 + 2 * b, 6, 8).arm("R", -4 + 1.5 * b, 13 + 1.5 * b, 22 + 2 * b, 0, 10)
-    p.cloth(3 + 1.6 * late, -2 - 1.0 * late, 2 + .8 * b)
-    return p.tails(9, 5, t * 2 * np.pi, 5)
-
-
-def run(t):
-    a = t * 2 * np.pi
-    p = Pose()
-    p.turn("hips", 9, 9 * np.sin(a), 3 * np.cos(a)).move("hips", 0, 0, 0)
-    p.turn("spine", 8, -7 * np.sin(a)).turn("chest", 7, -14 * np.sin(a)).turn("neck", -9).turn("head", -9, 11 * np.sin(a))
-    for side, phase in (("L", a), ("R", a + np.pi)):
-        s = np.sin(phase)
-        # Il ginocchio si piega mentre la gamba torna avanti, il piede spinge dietro.
-        fold = max(0.0, np.cos(phase)) ** .8 * 88 + 18 + 26 * max(0.0, -s) * .6
-        p.leg(side, 12 + 47 * s, fold, 6 * s - 14 * max(0.0, -s), 2)
-    for side, phase in (("L", a + np.pi), ("R", a)):
-        s = np.sin(phase)
-        p.arm(side, -4 + 50 * s, 12, 72 + 18 * s, 12, 6)
-    beat = np.sin(2 * a - .8)
-    p.cloth(38 + 7 * beat, 13 + 6 * np.sin(2 * a), 7 + 3 * beat, .42, 5 * np.sin(a - .7))
-    return p.tails(56, 13, 2 * a, 9)
-
-
-def run_lift(t):
-    """Quanto è staccato da terra: due voli per giro."""
-    return .055 * max(0.0, np.cos(2 * t * 2 * np.pi + .35))
-
-
-def curve(t, keys):
-    """Passaggi morbidi fra i momenti: keys = [(quando, valore)]."""
-    for (t0, a), (t1, b) in zip(keys, keys[1:]):
-        if t <= t1:
-            return a + (b - a) * smooth(t0, t1, t)
-    return keys[-1][1]
-
-
-def order(t):
-    """Si raccoglie e punta il guantone: 'là!'."""
-    wind = curve(t, [(0, 0), (.22, 1), (.36, 0), (1, 0)])
-    hit = curve(t, [(0, 0), (.22, 0), (.36, 1.08), (.46, 1), (.80, 1), (1, 0)])
-    calm = 1 - min(1.0, max(wind, hit))
-    shake = np.sin(t * 34) * hit * max(0, .60 - t) * 5
-    p = Pose()
-    p.turn("hips", 3 * hit, -14 * calm - 34 * wind + 24 * hit * -1, -2 * calm)
-    p.turn("spine", 2 + 5 * hit - 5 * wind, 5 * calm - 12 * wind - 6 * hit).turn("chest", -3 + 3 * hit - 5 * wind, 7 * calm - 16 * wind - 10 * hit)
-    p.turn("neck", 0, 14 * wind + 14 * hit).turn("head", -2 - 2 * hit, 4 * calm + 34 * wind + 26 * hit)
-    p.leg("L", 11 * calm + 4 * wind + 36 * hit, 9 * calm + 20 * wind + 38 * hit, 3 * calm - 2 * hit, 7 + 3 * hit)
-    p.leg("R", -7 * calm - 10 * wind - 31 * hit, 7 * calm + 26 * wind + 8 * hit, 1 + -14 * wind * .3 + 20 * hit, 6 + 3 * hit)
-    p.arm("L", 6 * calm - 20 * wind + 86 * hit + shake, 8 * calm + 2 * wind - 20 * hit, 34 * calm + 104 * wind + 3 * hit, 6 * calm + 10 * wind + 14 * hit, 8 * calm - 10 * hit)
-    p.arm("R", -4 * calm + 20 * wind - 34 * hit, 13 * calm + 6 * wind - 4 * hit, 22 * calm + 40 * wind + 50 * hit, 0, 10)
-    blow = curve(t, [(0, 0), (.24, -.25), (.42, 1), (.62, .55), (.80, .35), (1, 0)])
-    ripple = np.sin(t * 20) * blow
-    p.cloth(3 + 34 * blow + 5 * ripple, -2 + 10 * blow, 2 + 7 * blow, .5, 4 * ripple)
-    return p.tails(9 + 48 * blow, 5 + 10 * abs(blow), t * 2 * np.pi * 2, 5 + 4 * abs(blow))
-
-
-def hit(t):
-    """Colpito: si piega all'indietro e torna."""
-    k = curve(t, [(0, 0), (.24, 1), (.42, .82), (1, 0)])
-    c = 1 - k
-    p = Pose()
-    p.turn("hips", -11 * k, -14 * c + 16 * k, -2 * c)
-    p.turn("spine", 2 * c - 13 * k, 5 * c + 8 * k).turn("chest", -3 * c - 12 * k, 7 * c + 14 * k, 6 * k).turn("neck", 14 * k).turn("head", 16 * k - 2, 4 * c - 18 * k, -8 * k)
-    p.leg("L", 11 * c + 34 * k, 9 * c + 12 * k, 3 + 8 * k, 7).leg("R", -7 * c - 4 * k, 7 * c + 40 * k, 1 + 6 * k, 6 + 3 * k)
-    p.arm("L", 6 * c + 42 * k, 8 * c - 14 * k, 34 * c + 54 * k, 6 + 20 * k, 8).arm("R", -4 * c - 20 * k, 13 * c - 46 * k, 22 * c + 38 * k, 0, 10)
-    p.cloth(3 * c - 6 * k, -2 * c - 24 * k, 2 + 9 * k, .7)
-    return p.tails(9 * c - 14 * k, 6, t * 6, 6)
-
-
-def down(t):
-    """A terra: cede sulle ginocchia, poi cade in avanti su un braccio."""
-    knees = curve(t, [(0, 0), (.42, 1), (1, 1)])
-    fall = curve(t, [(0, 0), (.40, .12), (.78, 1.03), (.88, 1), (1, 1)])
-    c = 1 - max(knees, fall)
-    p = Pose()
-    p.turn("hips", 6 * knees * (1 - fall) + 84 * fall, -14 * c + 12 * fall, -2 * c + 8 * fall)
-    p.turn("spine", 10 * knees - 6 * fall, 5 * c).turn("chest", 10 * knees - 10 * fall, 7 * c + 6 * fall).turn("neck", 14 * knees - 26 * fall).turn("head", 10 * knees - 18 * fall, 4 * c + 52 * fall)
-    p.leg("L", 11 * c + 10 * knees * (1 - fall) + 7 * fall, 9 * c + 104 * knees * (1 - fall) + 16 * fall, -40 * knees, 7 + 9 * fall)
-    p.leg("R", -7 * c - 6 * knees * (1 - fall) - 2 * fall, 7 * c + 92 * knees * (1 - fall) + 12 * fall, -44 * knees, 6)
-    p.arm("L", 6 * c + 16 * knees + 122 * fall, 8 * c - 20 * fall, 34 * c + 30 * knees * (1 - fall) + 46 * fall, 6, 8)
-    p.arm("R", -4 * c - 27 * fall, 13 * c - 42 * fall, 22 * c + 20 * knees * (1 - fall) + 24 * fall, 0, 10)
-    up = np.sin(np.clip((t - .30) / .55, 0, 1) * np.pi)
-    # Il cappotto si gonfia cadendo, poi si affloscia: dietro si posa sulle gambe, davanti si
-    # allarga sul terreno.
-    lie = curve(t, [(0, 0), (.62, 0), (.96, 1.06), (1, 1)])
-    p.cloth(3 * c + 34 * up * (1 - lie) - 17 * lie, (-2 + 12 * knees * (1 - fall)) * (1 - lie) + 17 * lie, 2 + 9 * fall - 8 * lie, .5)
-    return p.tails(9 * c + 66 * up - 58 * fall, 4 * (1 - fall), t * 8, 4 + 10 * fall)
-
-
-def ride(t):
-    """In sella: seduto, piegato in avanti, una mano alla presa e il cappotto al vento."""
-    a = t * 2 * np.pi
-    bounce = np.sin(a)
-    late = np.sin(a - 1.0)
-    p = Pose()
-    p.move("hips", 0, .018 * bounce).turn("hips", 6 + 3 * late)
-    p.turn("spine", 12 + 2 * late).turn("chest", 8 - 2 * bounce, -8).turn("neck", -10).turn("head", -10 + 2 * late, 6)
-    p.leg("L", 74, 78, 8, 24).leg("R", 74, 78, 8, 24)
-    p.arm("L", 44 + 3 * late, 14, 42, 8, 0).arm("R", -14 + 6 * late, -2, 58, 0, 10)
-    p.cloth(36 + 7 * np.sin(2 * a), 62, 16 + 3 * late, .35, 3 * bounce)
-    return p.tails(58, 13, 2 * a, 9)
-
-
-# nome: (funzione, secondi, si ripete, coi piedi a terra)
-CLIPS = {"idle": (idle, 2.4, True, True), "run": (run, 0.62, True, True), "order": (order, 1.15, False, True),
-         "hit": (hit, 0.5, False, True), "down": (down, 1.1, False, True), "ride": (ride, 0.62, True, False)}
-
-
+# --- Le pose (i movimenti stanno in tools/tamer_moves.py) -------------------------------------
 def pose_at(m, name, t):
-    make, _seconds, _loop, grounded = CLIPS[name]
-    p = make(t)
-    if grounded:
-        # Il punto più basso tocca terra (nella corsa si stacca due volte per giro).
-        low = m.posed(p)[SOLID(m), 1].min()
-        p.move("hips", 0, -low + (run_lift(t) if name == "run" else 0))
+    p = CLIPS[name][0](t)
+    if CLIPS[name][3]:
+        # Il punto più basso tocca terra.
+        p.move("hips", 0, -m.posed(p)[SOLID(m), 1].min())
     return p
 
 
@@ -1001,6 +792,19 @@ def bake_clips(m):
     return clips
 
 
+def foot_slide(m, side):
+    """Quanto pattina nella corsa: la velocità sul terreno del punto più fermo del piede che poggia."""
+    mine = (m.joints[:, 0] == m.index("foot" + side)) & (m.amounts[:, 0] > .6)
+    worst, n = 0.0, 24
+    for k in range(1, n - 1):
+        a, b = ((q / n * GROUND_SHARE + (.5 if side == "R" else 0)) for q in (k, k + 1))
+        pa, pb = m.posed(CLIPS["run"][0](a))[mine], m.posed(CLIPS["run"][0](b))[mine]
+        down = (pa[:, 1] < .012) & (pb[:, 1] < .012)
+        speed = (pb - pa)[down, 2] / ((b - a) * RUN_SECONDS) + RUN_SPEED
+        worst = max(worst, np.abs(speed).min() if down.any() else 9.0)
+    return worst
+
+
 # --- Controlli e file ------------------------------------------------------------------------
 def checks(m, clips):
     bad = []
@@ -1017,7 +821,7 @@ def checks(m, clips):
     area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
     say(area.min() > 1e-8, "nessun triangolo vuoto")
     say(m.uv.min() >= 0 and m.uv.max() <= 1, "tessuto dentro il foglio (usate %d righe su %d)" % (m.used, m.atlas))
-    say(set(clips) == {"idle", "run", "order", "hit", "down", "ride"}, "i sei movimenti ci sono")
+    say(set(clips) == set(CLIPS), "gli otto movimenti ci sono")
     for name, (poses, loop) in clips.items():
         first, last = m.posed(poses[0]), m.posed(poses[-1])
         if loop:
@@ -1027,6 +831,13 @@ def checks(m, clips):
             say(low > -.002, "%s: niente sotto terra (il punto più basso è a %.3f)" % (name, low))
         steps = [np.abs(m.posed(b) - m.posed(a)).max() for a, b in zip(poses, poses[1:])]
         say(max(steps) < .45, "%s: nessun salto fra un fotogramma e l'altro (al più %.2f)" % (name, max(steps)))
+    slide = max(foot_slide(m, side) for side in "LR")
+    say(slide < .6, "corsa: il piede a terra non pattina (al più %.2f unità al secondo)" % slide)
+    for name in ("idle", "glance"):
+        body = [m.posed(q) for q in clips[name][0]]
+        shoes = np.isin(m.joints[:, 0], [m.index("footL"), m.index("footR")]) & (m.amounts[:, 0] > .9)
+        moved = np.abs(np.array(body) - body[0]).max(axis=(0, 2))
+        say(moved[shoes].max() < .004 and moved[SOLID(m)].max() > .10, "%s: i piedi restano piantati (%.3f), il corpo no (%.2f)" % (name, moved[shoes].max(), moved[SOLID(m)].max()))
     say(m.posed(clips["idle"][0][0])[:, 1].max() < 1.95, "alto %.2f" % m.posed(clips["idle"][0][0])[:, 1].max())
     return bad
 
@@ -1049,7 +860,9 @@ def portrait(m, texture):
     col fondo trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella."""
     big = 4
     empty = (255, 0, 255)
-    img = snapshot(m, texture, pose_at(m, "idle", 0), 38, 4, FACE * big, FACE * big, .70, 1.545, back=empty)
+    p = portrait_pose()
+    p.move("hips", 0, -m.posed(p)[SOLID(m), 1].min())
+    img = snapshot(m, texture, p, 38, 4, FACE * big, FACE * big, .70, 1.545, back=empty)
     solid = np.any(img != np.array(empty, np.uint8), 2)
     color = np.clip((img.astype(float) / 255) ** .86 * 255 * 1.05, 0, 255) * solid[:, :, None]
     small = lambda a: a.reshape(FACE, big, FACE, big, -1).mean((1, 3))
