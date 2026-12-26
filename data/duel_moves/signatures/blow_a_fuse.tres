@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="iv_b"]
 [ext_resource type="Resource" path="res://data/vfx/fuse_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
@@ -47,9 +48,11 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_pa
 script = ExtResource("1")
 weight = 1
 role = 2
+opening = ExtResource("opening")
 act = 1
-text = "Svuota la batteria in un colpo solo: più è carica, più fa male. Con almeno 3 tacche lascia due cariche."
+text = "Una scarica in un colpo solo. Quando chiude svuota tutta la batteria."
 damage = 12.0
+closing_damage = 26.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1"), SubResource("bonus_2")])
 intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")

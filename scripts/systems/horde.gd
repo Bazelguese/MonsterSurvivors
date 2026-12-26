@@ -1388,6 +1388,9 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		resisted = true
 	if already_down:
 		damage *= combat_config.downed_damage_taken * downed_multiplier
+		# Classe (Cacciatore): i colpi dei mostri valgono di più, l'All-Out no.
+		if _hit_source >= 0:
+			damage *= 1.0 + _downed_bonus
 	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
 	if _elite_id[i] >= 0 and _hit_source >= 0:
@@ -2394,9 +2397,14 @@ func on_card_applied(card: CardData) -> void:
 	reaction.set(card.property, card.apply_to(reaction.get(card.property)))
 
 
-## Da collegare al segnale class_chosen della schermata di scelta: il
-## Cacciatore tiene i nemici a terra più a lungo.
+# Danno in più dei mostri su chi è a terra, secondo la classe.
+var _downed_bonus: float = 0.0
+
+
+## Da collegare al segnale class_chosen della schermata di scelta: quanto si
+## resta a terra, e quanto si prende in più dai mostri.
 func on_class_chosen(tamer_class: ClassData) -> void:
+	_downed_bonus = tamer_class.downed_damage_bonus
 	_knockdown_seconds = tamer_class.knockdown_seconds if tamer_class.knockdown_seconds > 0.0 else combat_config.knockdown_seconds
 
 

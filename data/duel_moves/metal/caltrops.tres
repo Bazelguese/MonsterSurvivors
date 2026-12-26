@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/caltrops_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/vfx/caltrops_prick_hit.tres" id="answer"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
@@ -33,6 +34,7 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_pa
 script = ExtResource("1")
 weight = 0
 role = 0
+opening = ExtResource("opening")
 text = "Triboli: nel prossimo turno del boss ogni colpo che tira gli costa danno, e il primo gli rompe l'armatura."
 note = "ogni colpo che tira gli costa {a}; armatura rotta"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])

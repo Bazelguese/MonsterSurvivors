@@ -208,7 +208,7 @@ func _check_bars() -> void:
 	_check(strip.get_global_rect().position.y >= screen.y - 180.0, "la striscia sta negli ultimi 180 pixel dello schermo")
 	var corner: Rect2 = dial.shown()["rect"]
 	_check(is_equal_approx(corner.end.x, screen.x) and is_equal_approx(corner.end.y, screen.y), "lo spicchio sta nell'angolo in basso a destra")
-	# Anche con quattro caselle (Specialista) la striscia non arriva allo
+	# Anche con quattro caselle (Stratega) la striscia non arriva allo
 	# spicchio, che all'altezza del fondo delle caselle è largo "reach".
 	var cards_right: float = screen.x * 0.5 + 2.0 * HudStrip.CARD_SIZE.x + 1.5 * HudStrip.CARD_GAP + HudStrip.CARD_SKEW
 	var reach: float = HudCorner.reach(HudCorner.RADIUS, screen.y - strip.get_global_rect().end.y)

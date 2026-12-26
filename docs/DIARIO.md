@@ -4462,6 +4462,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Davide ha approvato il piano lo stesso giorno** ("Approvo il piano K3b"), con le sue sette proposte. Si costruisce un compito alla volta, ognuno col suo revisore.
 - Aperto: il giudizio di Davide sul resto di K3a (salto, distanze, le tre domande).
 
+## 2026-12-24 — Il round del duello e le tre classi: progetto approvato
+
+- Partendo dallo scheletro nuovo del duello, deciso con Davide una domanda alla volta: tre azioni per tutte le classi; Cacciatore 2 mostri, Specialista 3, Stratega 4 (questi due si scambiano i numeri di oggi); più danno a chi è a terra, a chi rientra dopo una pausa, al colpo finale preparato dai compagni. Stessa logica nell'orda e nel duello.
+- Riletto con Davide per capire se è profondo e ampliabile. Provata e scartata da lui l'idea che col Cacciatore un mostro agisca due volte: ogni mostro agisce una volta a round con tutte le classi, e la terza azione del Cacciatore è per il domatore. Nel progetto, come passi successivi proposti: pochi tipi di apertura comuni quando si rifanno le mosse, e boss che rompono l'abitudine.
+- Progetto e passi S1-S6 in `docs/PIANO_CLASSI.md`. **Approvato da Davide lo stesso giorno**: decisioni scritte in `DESIGN.md`, piano di lavoro del primo passo in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`. **Nessun codice cambiato.**
+- Punto di partenza, misurato prima di toccare il codice: le 19 prove del duello passano tutte; scegliendo bene (40 duelli) si vince l'88% con 2 mostri in 8,1 giri, il 100% con 3 in 6,5 e il 100% con 4 in 4,8.
+- Davide, vedendo il piano di S1: prima si progetta tutto il duello, poi si costruisce. Il piano di S1 resta pronto.
+- Aperto: la reazione del domatore (la prossima da decidere); il nome dello Specialista; carica e All-Out delle classi; ordini e mosse da rifare sulle regole nuove.
+
 ## 2026-12-24 — La brughiera, prova 3, pezzo 1 (D1): il temporale
 
 - Chiesto da Davide ("Comincia la prova 3"). Le nuvole attraversano la mappa in dieci minuti e tornano: sotto piove, è buio, cadono fulmini segnati a terra 2 secondi prima, e l'esperienza vale doppio. Si vedono sulla mappa grande (M), con la strada che faranno.
@@ -4699,6 +4708,72 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Chiuso: boss a sorteggio (S1-S3). Sugli scatti la risposta non dice niente di preciso: se ricompaiono si cerca con `test_zones_autoplay -- --frames`.
 - Aperto: cosa fare dopo, lo sceglie lui.
 
+## 2026-12-25 — Il duello nel suo insieme: la struttura, decisa con Davide
+
+- Deciso da Davide, una domanda alla volta: ogni reazione del domatore è un'abilità col suo effetto, senza regola comune; ogni classe parte con la sua e ne impara altre a livelli fissi, in parte comuni e in parte di una classe sola; gli ordini crescono allo stesso modo; ogni classe ha il suo All-Out anche nel duello; una mossa che chiude vuole la preparazione giusta, non una qualsiasi.
+- Prima la struttura, poi il dettaglio: reazioni, ordini, All-Out e mosse uno per uno vengono dopo. Tutto in `docs/PIANO_CLASSI.md`. **Nessun codice cambiato.**
+- Guardati i quattro boss arrivati intanto nel gioco: la struttura regge, le misure sulla difficoltà vanno rifatte contro tutti e quattro.
+- Aperto: l'ok di Davide sulla struttura intera; poi il primo passo, le tre azioni.
+
+## 2026-12-25 — Duello, passo S1: tre azioni a giro
+
+- Davide: "Approvo, costruisci".
+- Fatto: nel duello col boss si hanno 3 azioni a giro. Un mostro che agisce o un ordine ne costa una, l'All-Out niente, e il giro si chiude quando si vuole. Con 4 mostri uno resta fuori; con 2 la terza azione è un ordine. Le azioni che restano sono tre rombi nella casella del domatore.
+- Un ordine che non servirebbe a niente (con l'ultima azione, se aspetta una mossa) non si può dare e dice perché. "Soccorri" con l'ultima azione rialza, ma la carta avvisa che il mostro non agirà.
+- L'All-Out si lancia anche a metà giro, e dopo si continua a scegliere.
+- Misure (Rampasso, 40 duelli scegliendo bene, prima → dopo): 2 mostri 88% in 8,1 giri → 95% in 8,1; 3 mostri 100% in 6,5 → 100% in 6,4; 4 mostri 100% in 4,8 → 100% in 5,9. Numeri del boss non toccati: l'equilibrio è S3, contro tutti e quattro i boss.
+- **Da sapere:** "Tutti insieme" dello Stratega per ora non c'è, perché tre mostri e un ordine farebbero 4 azioni: gli restano gli ordini di tutti. Si rifà con le classi (S5).
+- Trovato da una rilettura a parte e corretto: con Invio due volte (o lo stesso numero) si buttava via il giro, perché il cursore partiva su "Passa al boss". Ora, finché un mostro può agire, quella voce va scelta apposta e confermata con Invio.
+- Prove: tutte quelle del duello, quelle di scena anche con Lombrico, Squalo e Sfinge; tana e viaggio della brughiera; due duelli giocati coi tasti.
+- **Trovati per strada, c'erano già prima, non corretti:** con la Sfinge una carta con quattro segni insieme ha le scritte troppo piccole (`test_duel_hud`); con Lombrico e Sfinge, ricominciando con R, resta un bagliore della scena di prima (`test_duel_acts`). Il controllo "i mostri le corrono addosso" del gigante è fallito una volta su tre, poi 0 su 12 sul codice di prima: da tenere d'occhio.
+- Aperto: il giudizio di Davide; poi S2, chi prepara non chiude.
+
+## 2026-12-25 — Duello, passo S2: chi prepara non chiude
+
+- Davide: "Vai con S2".
+- Fatto: una mossa che prepara lascia il boss, fino a fine giro, spiazzato, distratto o logorato; una che chiude fa +60% solo se un altro mostro l'ha lasciato nello stato che vuole lei. Le condizioni di prima delle chiusure non danno più danno (restano Ebb Tide e Wither).
+- Si vede: la carta di chi prepara dice quali chiusure apre e, se non le si potrà pagare, quanto Focus mancherà; quella di chi chiude dice cosa aspetta e si accende; sopra la casella di chi ha preparato c'è "l'ha spiazzato"; fra i foglietti del boss "spiazzato, per questo giro".
+- Scelte di Claude da confermare: i tre stati e chi li lascia o li vuole (tabella in `tools/duel_openings.py`); Unfurl e Blow a Fuse partono da 26 di danno; la preparazione non si consuma; Powder Keg tiene quella di quando è stata posata.
+- Misure (scegliendo bene e cercando la combinazione, Rampasso, 120 duelli): 2 mostri 98% in 7,7 giri, 62% delle chiusure aperte; 3 mostri 99% in 6,2, 85%; 4 mostri 100% in 5,5, 88%. Con gli altri tre boss (60 duelli) da 82% a 100%; il più duro è Lombrico con 2 mostri.
+- Trovato da una rilettura a parte e corretto: la carta prometteva "apre Flèche" anche quando poi il Focus non bastava (più di metà delle volte), e una chiusura chiedeva l'aiuto di un compagno anche quando nessuno poteva più darlo.
+- **Deciso da Davide subito dopo:** se nessuno ha preparato, una mossa che chiude fa il danno normale e i rombi del mostro restano. Per coerenza (scelta di Claude) restano anche gli stati del boss e l'amo. Le frasi delle 11 mosse lo dicono ("Quando chiude consuma...").
+- Non corretto: una mossa che adesso non servirebbe a niente (Hot Spring con tutti sani) resta spenta anche se preparerebbe; si vede quando si rifanno le mosse. Restano i tre difetti già scritti sotto S1.
+- Prove: tutte quelle del duello, quelle di scena con tutti e quattro i boss, le schermate della partita che scrivono le mosse; due duelli giocati coi tasti.
+- Aperto: il giudizio di Davide; poi S3, guardia ed equilibrio.
+
+## 2026-12-25 — Duello, passo S3: la guardia e l'equilibrio
+
+- Davide: "Vai con S3".
+- Fatto: nel turno del boss un mostro che nel giro è rimasto fermo interviene a forza piena, uno che ha già agito a metà. Si dimezzano danno tolto, danno fatto, cure e scudi; restano interi un KO evitato, i colpi persi, gli stati, il Focus e i prezzi. L'All-Out non toglie la guardia.
+- Si vede: accanto al nome ("è rimasto fermo: a forza piena" o "ha già agito: a metà forza"), nelle caselle ("forza piena"), sulla carta ("Metà forza.", solo se qualcosa si dimezza). "Passa al boss" ricorda che chi è rimasto fermo aiuta a forza piena, ma solo se il boss attaccherà e se quel mostro può intervenire.
+- Equilibrio: il boss colpisce i mostri 2, 6 e 14 volte più forte del domatore con 2, 3 e 4 in campo (prima 3, 7 e 14). La sua vita non è cambiata. Scegliendo bene, contro i quattro boss si vince l'86-99% con 2 mostri, il 93-98% con 3, l'83-100% con 4, in 8-9, 7 e 6 giri.
+- Fermo o attivo: con 3 mostri, tenerne fermo uno a ogni giro vale come farlo agire (98% e 98%); con 2 è molto peggio (65% contro 96%); con 4, tenerne fermi due vince l'89% contro il 98%. Con un mostro solo rimasto in piedi si vince ancora 7-9 volte su 10 con 2 mostri: nessun rimedio.
+- **Trovato misurando, non toccato:** cercare "uno prepara, l'altro chiude" non fa vincere prima, con qualunque numero di mostri. Il +60% ripaga solo il danno in meno di chi prepara. A +100% si risparmia circa mezzo giro. Lo decide Davide.
+- Brughiera (tre squadre vere entrate nella tana con 2 roccaforti, da 3 a 4 mostri, contro i quattro boss): 11 casi su 12 si vincono dal 90% in su, in 4-7 giri; la vita del boss resta com'è. Una quarta squadra, entrata a 10 minuti con 4 mostri cresciuti (tutti stadio 3), vince sempre in 4-5 giri. **L'eccezione:** Mascardo, Tessonasso, Ciclomeda e Lampuro contro il Lombrico, 4%. Non è la guardia (senza è uguale), è la regola di S2: spegnendola si vince il 92%. Da riguardare con le mosse rifatte.
+- Trovato da una rilettura a parte e corretto: "Passa al boss" prometteva l'aiuto anche col boss a terra o con fermo solo chi è sottoterra; Ebb Tide a metà non rialzava chi aveva 1-3 di vita, pur promettendolo; "Metà forza." compariva anche su carte dove niente si dimezza.
+- Prove: la guardia (`test_duel_guard`), la schermata (`test_duel_help -- --only=guard`), tutte quelle del duello coi quattro boss, le schermate della partita.
+- Aperto: il giudizio di Davide sul round intero (S1-S3); poi S4, le classi nella partita.
+
+## 2026-12-26 — Duello, passo S4: le classi nella partita
+
+- Davide: "Vai con S4".
+- Fatto: Specialista e Stratega si scambiano i mostri (3 e 4), e ogni classe ha la sua regola nell'orda. Cacciatore: i mostri fanno +50% a chi è a terra. Specialista: chi ha saltato la raffica prima, o entra dalla riserva, fa +40% con la prima mossa (la serie dello stesso elemento non c'è più). Stratega: l'ultima mossa della raffica fa +15% per ogni altro mostro che ha lanciato.
+- Si vede: "RIENTRA +40%" sulla casella e sulla scheda del mostro, la percentuale accanto alla mossa nella coda, il danno già giusto nella presentazione, le frasi nuove nella scelta della classe.
+- Misura: con 250 nemici sempre in campo, nemici battuti per minuto di partita in media 1490 (Cacciatore), 1650 (Specialista), 1850 (Stratega). Il Cacciatore resta a +50%. Dettagli e scelte di Claude in `PIANO_CLASSI.md`.
+- Trovato da una rilettura a parte e corretto: con due mostri che rientrano "RIENTRA" era promesso a tutti e due, ma il premio è uno; la previsione sbagliava mostro se le mosse cambiavano numero con la coda piena; una raffica con l'ultima mossa persa restava aperta. Trovato rileggendo: Needlestorm non prendeva il danno della classe.
+- Prove: `test_class_rules` (nuova, 85 controlli), le schermate, i colpi legati, la riserva, il patto, un campione della brughiera, un duello intero per classe giocato dal bot.
+- Aperto: col Cacciatore niente a schermo ricorda "a terra: +50%"; il giudizio di Davide giocando; poi S5, le classi nel duello.
+
+## 2026-12-26 — Duello, passo S5: le classi nel duello
+
+- Davide: "Vai con S5".
+- Fatto: ogni classe ha la sua regola anche nel duello. Cacciatore: +50% col boss a terra. Specialista: chi è rimasto fermo un round fa +40% in quello dopo, uno per round. Stratega: una chiusura fa +60% con una preparazione e +180% con due.
+- Si vede: il perché sulla carta della mossa, "RIENTRA +40%" sulla casella e accanto al nome, "A TERRA! +50%" sulla targa del boss, "rinforza ..." su chi può preparare ancora, "Passa al boss" che ricorda il rientro. Nella scelta della squadra ogni classe ha due frasi, una per l'orda e una per il duello.
+- Il duello di prova (tasto B) porta 2, 3 o 4 mostri secondo la classe, con mosse che si aprono fra loro.
+- Equilibrio: si vince l'89-100% con tutte e tre le classi contro i quattro boss. Il boss colpisce i mostri 1,7 volte con 2 (era 2), 6 con 3, 12 con 4 (era 14). Misure in `PIANO_CLASSI.md`.
+- **Trovato misurando, non toccato:** il premio della classe pesa poco sul danno di un duello (2-4%), perché il boss è a terra di rado e due preparazioni costano quasi tutto il Focus. Lo decide Davide.
+- Aperto: il giudizio di Davide sui tre duelli; poi S6, la prova generale.
+
 ## 2026-12-26 — Schermo pulito nel Focus e nella raffica
 
 - Davide: "durante focus e raffica molto hud rimane visibile, non va bene". Fotografato nella brughiera: nel Focus restavano radar, orologio, All-Out, classe ed esperienza; nella raffica, in più, tornavano tutti i cartelli della brughiera (roccaforte, evento, attività, ostacoli, "Sali su un mostro"), perché si nascondevano solo a Focus aperto.
@@ -4707,3 +4782,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prove**: nuova `test_focus_clean` (16 controlli); rilanciate HUD, riserva, radar, raffica, presentazione, élite, patto, carte, telecamera, avvio e 32 gruppi della brughiera, tutte a posto.
 - **Prova del canyon**: 215 controlli, tutti a posto. Unita nel ramo principale (PR 144).
 - **Deciso da Davide**: nel Focus lo spicchio resta ("Va bene"). La regola è in `docs/DESIGN.md`, scritta su sua richiesta.
+
+## 2026-12-26 — Duello, passo S6: la prova generale
+
+- Davide, dopo aver provato le tre classi: "Si sente, vai con S6". I premi delle classi restano quelli.
+- Fatto: nove partite intere giocate da un bot fino al boss, nell'arena e nella brughiera, con le tre classi. Poi le squadre vere arrivate al boss, rigiocate contro tutti e quattro: in 23 casi su 24 si vince dal 90% in su, in 4-9 giri. Tabella in `PIANO_CLASSI.md`.
+- **L'eccezione:** un Cacciatore con due soli mostri che non battono nessun elemento della Sfinge vince una volta su due, in 19 giri. Dipende dalle mosse: si riguarda quando si rifanno.
+- Corretti: con quattro segni insieme sulla carta di una mossa le scritte erano troppo piccole; certi disegni finivano lontanissimo fuori dallo schermo e il motore scriveva errori (niente di visibile). Il bagliore che "restava" dopo R con Lombrico e Sfinge era un falso allarme della prova: è l'annuncio della loro regola nella scena nuova.
+- Nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente. **Deciso da Davide: "Lascialo così".**
+- Aperto: il giudizio di Davide sull'insieme. Poi, uno per uno: reazioni del domatore, ordini, All-Out delle classi, mosse.

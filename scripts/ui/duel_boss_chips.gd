@@ -1,6 +1,7 @@
 class_name DuelBossChips
 extends DuelHudPart
-## I foglietti accanto al boss: l'attacco speciale in arrivo, il suo segno e i suoi stati, poi quello che lo
+## I foglietti accanto al boss: l'attacco speciale in arrivo, come
+## l'hanno lasciato i mostri che hanno preparato, il suo segno e i suoi stati, poi quello che lo
 ## aspetta in campo (trappole, mosse che restano, creature). Se sono tanti si
 ## rimpiccioliscono, non spariscono.
 
@@ -21,6 +22,9 @@ func _paint() -> void:
 		chips.append({"text": "sul domatore · atterralo e lo perde", "color": WARM})
 	for text: String in state.rule_notes:
 		chips.append({"text": text, "color": ElectricUi.vivid(state.riddle.color if state.riddle != null else state.boss.types[0].color), "alone": true})
+	# Come l'hanno lasciato i mostri che hanno preparato: serve a chi chiude.
+	for opening: DuelOpeningData in state.boss_openings():
+		chips.append({"text": "%s, per questo giro" % opening.display_name, "color": opening.color})
 	for text: String in state.boss_notes():
 		var marked: bool = state.mark != null and text.begins_with("segno")
 		chips.append({"text": text, "color": ElectricUi.vivid(state.mark.color) if marked else GOLD})

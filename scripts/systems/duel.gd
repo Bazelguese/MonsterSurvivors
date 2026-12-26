@@ -26,6 +26,9 @@ extends Node
 ## Ordini del domatore (docs/PIANO_ORDINI_DOMATORE.md, config.orders): nel turno
 ## del giocatore anche il domatore si può scegliere, e dà un ordine per giro
 ## (DuelOrders). Nei segnali il suo numero è quello dopo l'ultimo mostro.
+## Azioni (docs/PIANO_CLASSI.md, sezione 2, config.actions_per_round): a round ce
+## ne sono 3, una per ogni mostro che agisce e una per l'ordine. L'All-Out non
+## ne costa e non chiude il turno. Il conto sta qui (_actions_left).
 ## L'orologio va col tempo vero: non usa il sistema Tempo della partita né
 ## Engine.time_scale.
 
@@ -55,6 +58,8 @@ const BASE_ATTACK_NAME: String = "Attacco base"
 ## A chi serve una voce (choice_aims_offered), se non è un bersaglio solo.
 const AIM_BOSS: int = -1
 const AIM_SQUAD: int = -2
+## In who_can_act_changed: non ha agito, ma le azioni del round sono finite.
+const NO_ACTIONS: int = 2
 
 @export var config: DuelConfig
 @export var chart: TypeChart
@@ -211,9 +216,12 @@ signal boss_attack_skipped
 ## è tornata allo stadio 1 (fighter_stage_changed).
 signal fighter_saved(fighter: int, saved_tamer: bool)
 signal fighter_stage_changed(fighter: int, stage: int)
-## Chi può ancora agire in questo turno (1 = sì) e chi è scelto adesso.
-## Con gli ordini c'è una voce in più, l'ultima: il domatore.
+## Chi può ancora agire in questo turno (1 = sì, 0 = no, NO_ACTIONS = no perché
+## le azioni sono finite) e chi è scelto adesso. Con gli ordini c'è una voce in
+## più, l'ultima: il domatore, che contando le azioni si può sempre scegliere.
 signal who_can_act_changed(can_act: PackedByteArray, current: int)
+## Quante azioni restano in questo round, su quante (total 0 = non si contano).
+signal actions_changed(left: int, total: int)
 ## Tocca al domatore: gli ordini che può dare, ognuno dice cosa succederà.
 signal orders_offered(rows: Array[DuelOrders.Row])
 ## Il domatore dà un ordine (target: solo per Soccorri, i+1 = il mostro i).
@@ -226,6 +234,11 @@ signal order_active_changed(text: String)
 ## Per ogni voce che sta per essere offerta (arriva prima di choices_offered):
 ## cosa le dà l'ordine attivo ("" = niente).
 signal choice_boosts_offered(texts: PackedStringArray)
+## Prima di choices_offered: per ogni voce lo stato comune che lascia (chi
+## prepara) o che vuole (chi chiude); null = nessuno.
+signal choice_openings_offered(openings: Array[DuelOpeningData])
+## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
+signal preparations_changed(openings: Array[DuelOpeningData])
 ## A chi serve ogni voce che sta per essere offerta, mosse o bersagli (arriva prima
 ## di choices_offered e di support_targets_offered): AIM_BOSS, AIM_SQUAD, o un
 ## bersaglio (0 = il domatore, i+1 = il mostro i). La scena ci porta la camera.
@@ -249,6 +262,13 @@ signal interventions_offered(fighter: int, rows: Array[DuelInterventions.Row])
 ## Chi può intervenire su questo attacco (1 = sì), chi l'ha già fatto in questo
 ## turno del boss, e chi è scelto adesso (-1 = nessuno).
 signal interveners_changed(can: PackedByteArray, done: PackedByteArray, current: int)
+## A che forza aiuta ogni mostro in questo turno del boss (1 = piena, meno = ha già
+## agito nel round), prima della scelta. Non parte se la guardia è spenta.
+signal help_strength_changed(factors: PackedFloat32Array)
+## Chi rientra dopo un round fermo: il danno in più di ogni mostro (0 = niente).
+signal returning_changed(bonuses: PackedFloat32Array)
+## Quanto danno in più fanno i mostri col boss a terra, per la classe (0 = niente).
+signal downed_bonus_changed(bonus: float)
 ## Deciso: interviene fighter con la mossa choice (-1 e 0 = si incassa), per il
 ## bersaglio target (0 = domatore, i+1 = mostro i). style: DuelIntervention.Style.
 signal intervention_confirmed(fighter: int, choice: int, style: int, element: TypeData, target: int)
@@ -360,6 +380,8 @@ var _moves: DuelMoves
 var _boost_bonus: float = 0.0
 ## Chi ha già agito in questo turno, chi è sottoterra.
 var _acted: PackedByteArray = PackedByteArray()
+## Le azioni che restano in questo round (se si contano).
+var _actions_left: int = 0
 var _under: PackedByteArray = PackedByteArray()
 ## L'azione in corso: voce, bersaglio, volte che deve ripartire, se può ancora
 ## avere un attacco base gratis, e se glielo dà Second Wind.
@@ -407,6 +429,8 @@ var _help: DuelInterventions
 ## aspetta il bersaglio.
 var _orders: DuelOrders
 var _relics: DuelRelics
+## La classe del domatore: chi rientra, e quanto valgono le sue regole.
+var _class: DuelClass
 var _ordering: bool = false
 var _pending_order: DuelOrders.Row
 var _helper: int = -1
@@ -473,6 +497,7 @@ func start(setup: DuelSetup) -> void:
 	_lines = DuelLines.new()
 	_moves = DuelMoves.new(self, _states, _lines)
 	_orders = DuelOrders.new(self, setup.tamer_class)
+	_class = DuelClass.new(self, setup.tamer_class)
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
@@ -529,6 +554,8 @@ func start(setup: DuelSetup) -> void:
 	_emit_states()
 	barrier_changed.emit(0)
 	order_active_changed.emit("")
+	_refill_actions()
+	_moves.clear_preparations()
 	_rule.emit()
 	for i: int in _life.size():
 		_emit_line(i)
@@ -646,7 +673,7 @@ func on_fighter_selected(step: int) -> void:
 		return
 	if not _is_picking() or step == 0:
 		return
-	var count: int = _setup.fighters.size() + (1 if _orders.can_order() else 0)
+	var count: int = _setup.fighters.size() + (1 if _orders.can_speak() else 0)
 	var now: int = _setup.fighters.size() if _state == _State.ORDERING else _actor
 	for k: int in range(1, count):
 		var other: int = posmod(now + k * signi(step), count)
@@ -670,7 +697,7 @@ func _is_picking() -> bool:
 
 # Si può scegliere un mostro che deve agire, o il domatore (dopo l'ultimo mostro).
 func _can_pick(who: int) -> bool:
-	return _orders.can_order() if who == _setup.fighters.size() else _can_act(who)
+	return _orders.can_speak() if who == _setup.fighters.size() else _can_act(who)
 
 
 func _pick(who: int) -> void:
@@ -792,7 +819,9 @@ func _next_in_action() -> void:
 		_confirm(0, _base_attack.bind(true))
 		return
 	if _actor < _acted.size():
+		_class.action_done(_actor)
 		_acted[_actor] = 1
+		spend_action()
 		var fighter: DuelFighter = _setup.fighters[_actor]
 		_orders.action_done(_choice_element(fighter, _choice), _version(fighter, _choice))
 	_offer_or_pass()
@@ -879,13 +908,18 @@ func _family_move(fighter: DuelFighter, choice: int, target: int) -> void:
 
 
 ## Da collegare al segnale all_out_pressed dell'interfaccia: a carica piena,
-## nel turno del giocatore, tutta la squadra colpisce e il turno finisce. È
-## l'ordine del giro: se ne è già stato dato un altro, aspetta il giro dopo.
+## nel turno del giocatore, tutta la squadra colpisce. Contando le azioni non ne
+## costa e poi si continua a scegliere; se no è l'ordine del giro (già dato un
+## altro, aspetta il giro dopo) e il turno finisce.
 func on_all_out_chosen() -> void:
-	if not _is_picking() or not is_all_out_full() or _orders.given:
+	var is_free: bool = config.counts_actions()
+	if not _is_picking() or not is_all_out_full() or (_orders.given and not is_free):
 		return
 	var damage: int = all_out_damage()
-	_orders.spend(null)
+	if is_free:
+		_ordering = true
+	else:
+		_orders.spend(null)
 	_charge = 0.0
 	all_out_changed.emit(_charge, _charge_max())
 	_state = _State.WAITING
@@ -918,6 +952,8 @@ func _land_all_out(damage: int) -> void:
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
 		_end(true)
+		return
+	if config.counts_actions():
 		return
 	# Gli altri mostri non agiscono: dopo l'azione tocca al boss.
 	_acted.fill(1)
@@ -1005,6 +1041,7 @@ func on_dodge_pressed() -> void:
 
 func _begin_player_turn() -> void:
 	_acted.fill(0)
+	_refill_actions()
 	_start_queue.clear()
 	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
 	# Prima però arrivano gli scoppi in attesa, che lo prendono ancora a terra.
@@ -1015,6 +1052,7 @@ func _begin_player_turn() -> void:
 		rises = false
 	_orders.begin_turn()
 	_relics.begin_turn()
+	_class.begin_turn()
 	turn_changed.emit(Side.PLAYER, _round)
 	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
@@ -1113,7 +1151,29 @@ func _land_returns() -> bool:
 
 ## Vero se il mostro può ancora agire in questo turno.
 func _can_act(fighter: int) -> bool:
+	return _is_waiting(fighter) and has_actions()
+
+
+# Vero se il mostro è in piedi e non ha agito in questo turno.
+func _is_waiting(fighter: int) -> bool:
 	return fighter >= 0 and fighter < _acted.size() and _acted[fighter] == 0 and not is_fighter_down(fighter)
+
+
+## Vero se resta almeno un'azione (o se non si contano).
+func has_actions(count: int = 1) -> bool:
+	return _actions_left >= count or not config.counts_actions()
+
+
+## Un mostro ha agito, o il domatore ha dato un ordine.
+func spend_action() -> void:
+	if config.counts_actions():
+		_actions_left = maxi(_actions_left - 1, 0)
+		actions_changed.emit(_actions_left, config.actions_per_round)
+
+
+func _refill_actions() -> void:
+	_actions_left = config.actions_per_round if config.counts_actions() else 0
+	actions_changed.emit(_actions_left, _actions_left)
 
 
 ## Vero se nessuno ha ancora agito in questo turno.
@@ -1121,8 +1181,10 @@ func is_first_action() -> bool:
 	return not _acted.has(1)
 
 
-## Vero se dopo questo mostro non resta nessuno che possa agire.
+## Vero se dopo questo mostro non può agire nessun altro.
 func is_last_action(fighter: int) -> bool:
+	if config.counts_actions() and _actions_left <= 1:
+		return true
 	for i: int in _acted.size():
 		if i != fighter and _can_act(i):
 			return false
@@ -1164,6 +1226,7 @@ func _offer() -> void:
 	var closes: PackedByteArray = PackedByteArray()
 	var aims: PackedInt32Array = PackedInt32Array()
 	var boosts: PackedStringArray = PackedStringArray()
+	var openings: Array[DuelOpeningData] = []
 	for choice: int in _choice_count(_actor):
 		var element: TypeData = _choice_element(fighter, choice)
 		var hits_boss: bool = _choice_hits_boss(fighter, choice)
@@ -1189,26 +1252,30 @@ func _offer() -> void:
 			texts.append(_rule.boost_text(element))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
 		aims.append(_aim_of(fighter, choice))
+		openings.append(data.opening if data != null and config.preparations else null)
 		closes.append(1 if usable and cast != null and cast.closes else 0)
 	_emit_who_can_act(_actor)
 	_emit_threat()
 	choice_aims_offered.emit(aims)
 	choice_marks_offered.emit(roles, closes)
 	choice_boosts_offered.emit(boosts)
+	choice_openings_offered.emit(openings)
 	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions, notes)
 
 
 func _emit_who_can_act(current: int) -> void:
 	var can: PackedByteArray = PackedByteArray()
 	for i: int in _acted.size():
-		can.append(1 if _can_act(i) else 0)
+		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) else 0))
 	if config.orders:
-		can.append(1 if _orders.can_order() else 0)
+		can.append(1 if _orders.can_speak() else 0)
 	who_can_act_changed.emit(can, current)
 
 
 func _end_player_turn() -> void:
 	_orders.end_turn()
+	_class.end_turn()
+	_moves.clear_preparations()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
 	if _mark != null and _round >= _mark_until_round:
 		_mark = null
@@ -1879,6 +1946,11 @@ func _init_fighters(setup: DuelSetup) -> void:
 			_life[i] = minf(fighter.life, _max_life[i])
 
 
+## Vero se nel suo turno il boss attaccherà (a terra o addormentato lo salta).
+func boss_will_attack() -> bool:
+	return (not _down or _rises_on_own_turn) and not _sleepy
+
+
 # Vero se il boss può mirare il mostro: in piedi e non sottoterra.
 func _targetable(fighter: int) -> bool:
 	return fighter >= 0 and fighter < _under.size() and not is_fighter_down(fighter) and _under[fighter] == 0
@@ -1959,6 +2031,7 @@ func _fall_if_empty(i: int) -> void:
 		return
 	_fighter_down[i] = 1
 	_help.drop_soak(i + 1)
+	_class.fell(i)
 	fighter_knocked_out.emit(i)
 	if not _fighter_down.has(0):
 		_end(false)
@@ -1989,12 +2062,19 @@ func _offer_help() -> void:
 	interventions_offered.emit(_helper, _help.rows(_helper))
 
 
+## Quanto vale l'intervento del mostro: di meno se nel round ha già agito.
+func help_factor(fighter: int) -> float:
+	return config.acted_help_share if config.guard_on() and _acted[fighter] == 1 else 1.0
+
+
 func _emit_interveners() -> void:
 	var can: PackedByteArray = PackedByteArray()
 	var done: PackedByteArray = PackedByteArray()
 	for i: int in _setup.fighters.size():
 		can.append(1 if _help.can(i) else 0)
 		done.append(1 if _help.done.has(i) else 0)
+	if config.guard_on():
+		help_strength_changed.emit(PackedFloat32Array(range(_setup.fighters.size()).map(help_factor)))
 	interveners_changed.emit(can, done, _helper)
 
 
@@ -2338,6 +2418,9 @@ func pay_fighter_life(i: int, amount: float) -> void:
 ## La marea: il bersaglio riprende amount di vita; se era caduto con questo
 ## attacco si rialza.
 func turn_back(target: int, amount: float) -> void:
+	# Chi è caduto si rialza sempre, almeno con un punto.
+	if target > 0 and is_fighter_down(target - 1):
+		amount = maxf(amount, 1.0)
 	if amount < 1.0:
 		return
 	if target == 0:
@@ -2403,7 +2486,7 @@ func _emit_threat() -> void:
 	if not config.interventions:
 		return
 	var target: int = -1
-	if (not _down or _rises_on_own_turn) and not _sleepy:
+	if boss_will_attack():
 		target = 0 if _special_warned else _next_target(true) + 1
 	if target != _threat:
 		_threat = target
@@ -2719,8 +2802,15 @@ func _flurry_hits(move: TechniqueData) -> int:
 # La nota della riga; se manca il Focus dice prima quanto, e non promette di chiudere.
 func _row_note(fighter: DuelFighter, choice: int, cast: DuelMoves.Cast) -> String:
 	var note: String = _choice_note(fighter, choice, cast)
+	if is_resting(_actor, choice) or not _wasted_reason(fighter, choice).is_empty():
+		return note
+	if choice == 0 or (cast != null and cast.gains):
+		var parts: PackedStringArray = _class.why(_actor, true, choice == 0 or cast.each > 0 and not _version(fighter, choice).delayed)
+		if not note.is_empty():
+			parts.insert(0, note)
+		note = " · ".join(parts)
 	var missing: int = ceili(_choice_cost(fighter, choice) - _focus)
-	if missing <= 0 or is_resting(_actor, choice) or not _wasted_reason(fighter, choice).is_empty():
+	if missing <= 0:
 		return note
 	var text: String = "manca 1 Focus" if missing == 1 else "mancano %d Focus" % missing
 	note = note.trim_prefix("CHIUDE! ")
@@ -2902,11 +2992,15 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	var data: DuelMoveData = _version(fighter, choice)
 	if _orders.pays_for(data) or _relics.pays():
 		return 0.0
+	return cost_with(_actor, data, _moves.discount_now())
+
+
+## Quanto costa la mossa data al mostro who con questo sconto, se non la paga nessuno.
+func cost_with(who: int, data: DuelMoveData, discount: float) -> float:
 	var cost: float = config.move_focus_cost
 	if data != null and data.weight < config.weight_costs.size():
 		cost = config.weight_costs[data.weight]
-	cost -= _help.cheaper[_actor]
-	return maxf(cost - _moves.discount_now(), 0.0)
+	return maxf(cost - _help.cheaper[who] - discount, 0.0)
 
 
 func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
@@ -2921,7 +3015,8 @@ func _choice_damage(fighter: DuelFighter, choice: int) -> int:
 	if _is_dig(fighter, choice):
 		return 0
 	if choice == 0:
-		return _damage(config.base_attack_damage, fighter.power_multiplier * _lines.base_multiplier(_actor) * _help.turn_multiplier(_actor), element)
+		var power_now: float = fighter.power_multiplier * _lines.base_multiplier(_actor) * _help.turn_multiplier(_actor)
+		return _damage(config.base_attack_damage, power_now * (1.0 + _class.return_bonus(_actor)) * _class.downed_multiplier(), element)
 	# I potenziamenti sul danno presi in partita valgono in proporzione.
 	var power: float = fighter.power_multiplier * _move_factor(fighter, choice)
 	match _choice_family(fighter, choice):

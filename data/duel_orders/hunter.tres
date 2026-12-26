@@ -6,6 +6,6 @@
 script = ExtResource("1")
 display_name = "Punta il debole"
 kind = 3
-text = "In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più."
+text = "In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più. Costa 1 azione."
 amount = 1.0
 active_text = "Punta il debole"

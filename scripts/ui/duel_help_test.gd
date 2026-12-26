@@ -4,9 +4,9 @@ extends Node3D
 ## interviene, con 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
 ## mirino", l'attacco speciale, i due anelli sul domatore; un duello intero coi tasti.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
-## --only=read|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
+## --only=read|guard|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|tamer|many|eye|warn|ring|stand|hit|sweep|swept --shot=<file>
+## Con --moment=help2|help3|help4|guard2-4|guardfull4|tamer|many|eye|warn|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -48,7 +48,7 @@ func _ready() -> void:
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	for part: Array in [["read", _check_reading], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
 		if only.is_empty() or only == part[0]:
 			await (part[1] as Callable).call()
 	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -132,6 +132,89 @@ func _check_reading() -> void:
 	_all_inside("scudi")
 
 
+# La guardia (docs/PIANO_CLASSI.md, sezione 2): chi ha già agito aiuta a metà, e
+# si legge accanto al nome, sulla carta e nelle caselle. Tutto giocato coi tasti.
+func _check_guard() -> void:
+	CONFIG.set(&"orders", true)
+	for count: int in [2, 3, 4]:
+		var who: String = "guardia, %d mostri" % count
+		await _open(_squad(count))
+		# Agisce solo il primo, poi si passa al boss.
+		_press(&"focus_accept")
+		await _settle()
+		_press(&"pick_1")
+		await _to_choice()
+		_duel.on_fighter_picked(count)
+		if _hud.state.picks_who():
+			_press(&"focus_accept")
+		await _settle()
+		var rows: Array[DuelOrders.Row] = _hud.state.order_rows
+		_check("%s: \"Passa al boss\" dice cosa ci si guadagna" % who, rows[-1].text.contains("Chi è rimasto fermo aiuta a forza piena"), rows[-1].text)
+		while _hud.state.cursor != rows.size() - 1:
+			_press(&"move_down")
+		await _settle()
+		_check("%s: e si legge intero" % who, _joined().contains(rows[-1].text.replace(" ", "")), _joined())
+		_all_inside(who)
+		_duel._end_player_turn()
+		if not await _to_help():
+			_check("%s: il boss attacca" % who, false)
+			continue
+		for k: int in count:
+			var i: int = _hud.state.fighter
+			var label: String = "%s, tocca al %d" % [who, i + 1]
+			_reads("%s: a che forza" % label, "ha già agito: a metà forza" if i == 0 else "è rimasto fermo: a forza piena", "name")
+			for row: int in range(1, _rows.size()):
+				while _hud.state.cursor != row:
+					_press(&"move_down")
+				await _settle(12)
+				_check("%s, voce %d: la frase avverte solo chi ha agito" % [label, row], _joined().contains("Metàforza.") == _rows[row].halved and (i == 0 or not _rows[row].halved), _joined())
+				_read_card("%s, voce %d" % [label, row], row)
+				_all_inside(label)
+				_check_places(label)
+			_press(&"move_right")
+			# Finché la telecamera non è arrivata sul mostro nuovo.
+			await _settle(SETTLE * 2)
+		var full: int = 0
+		for line: Dictionary in _hud.shown_texts("squad"):
+			full += int((line["text"] as String).contains("forza piena"))
+		_check("%s: le caselle dicono chi aiuta a forza piena" % who, full == count - 1, str(full))
+	# Le frasi più lunghe, a metà forza.
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	var read: int = 0
+	for start: int in range(0, files.size(), 4):
+		var setup: DuelSetup = _squad(2)
+		for i: int in 2:
+			setup.fighters[i].moves = setup.fighters[i].moves.duplicate()
+		var some: Array[TechniqueData] = []
+		for k: int in mini(4, files.size() - start):
+			some.append(load(files[start + k]) as TechniqueData)
+		setup.fighters[0].moves = some
+		await _open(setup)
+		_duel._acted[0] = 1
+		_duel._end_player_turn()
+		if not await _to_help() or _hud.state.fighter != 0:
+			_check("mosse da %d: si arriva a scegliere col primo mostro" % start, false)
+			continue
+		for row: int in range(1, _rows.size()):
+			while _hud.state.cursor != row:
+				_press(&"move_down")
+			await _settle(9)
+			read += 1
+			_read_card("%s a metà" % _hud.state.names[row], row)
+	_check("lette tutte le mosse a metà", read == files.size(), str(read))
+	CONFIG.set(&"orders", false)
+
+
+# Aspetta che tocchi di nuovo al giocatore, nella vista generale.
+func _to_choice() -> void:
+	for k: int in 2000:
+		await get_tree().process_frame
+		if _hud.state.picks_who():
+			break
+	await _settle()
+
+
 # Ogni voce: numero, nome, tipo, come finirà; col cursore anche cosa fa.
 func _check_rows(who: String) -> void:
 	var state: DuelHudState = _hud.state
@@ -158,7 +241,7 @@ func _check_rows(who: String) -> void:
 func _read_card(label: String, row: int) -> void:
 	var state: DuelHudState = _hud.state
 	_reads("%s: numero" % label, str(row + 1), "fan")
-	_check("%s: cosa fa si legge intero" % label, _joined().contains(_rows[row].text.replace(" ", "")), _joined())
+	_check("%s: cosa fa si legge intero" % label, _joined().contains(state.help_text(row).replace(" ", "")), _joined())
 	if _rows[row].style >= 0:
 		_reads("%s: il tipo" % label, state.style_text(_rows[row].style).to_upper(), "fan")
 	if _rows[row].usable:
@@ -508,7 +591,8 @@ func _boss_head() -> Array[Rect2]:
 
 
 func _take_shot(moment: String, file: String) -> void:
-	var setup: DuelSetup = _squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("help") else 3)
+	var setup: DuelSetup = _squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("help") or moment.begins_with("guard") else 3)
+	CONFIG.set(&"orders", moment.begins_with("guard"))
 	# Si disegna solo alla fine: con lo schermo finto ogni fotogramma costa.
 	RenderingServer.render_loop_enabled = false
 	await _open(setup)
@@ -519,6 +603,17 @@ func _take_shot(moment: String, file: String) -> void:
 			await _to_help()
 			while _helper != mini(2, setup.fighters.size() - 1):
 				_press(&"move_right")
+			await _settle(60)
+		"guard2", "guard3", "guard4":
+			_duel._acted[0] = 1
+			_duel._end_player_turn()
+			await _to_help()
+			await _settle(60)
+		"guardfull4":
+			_duel._acted[0] = 1
+			_duel._end_player_turn()
+			await _to_help()
+			_press(&"move_right")
 			await _settle(60)
 		"many":
 			await _to_help()

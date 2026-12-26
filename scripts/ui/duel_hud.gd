@@ -222,7 +222,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if pick < state.names.size():
 				state.cursor = pick
 				_changed()
-				_choose(pick)
+				# Buttare via un giro vuole Invio: il numero ci porta solo il cursore.
+				if state.wastes_round(pick):
+					row_watched.emit(pick)
+				else:
+					_choose(pick)
 			return
 	if down != 0:
 		state.cursor = posmod(state.cursor + down, state.names.size())
@@ -338,6 +342,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	state.target = DuelHudState.NO_TARGET
 	_cinema = false
 	if side == DuelSystem.Side.PLAYER:
+		state.order_done = false
 		state.attack_name = ""
 		state.can_act = PackedByteArray()
 		state.fighter = -1
@@ -346,6 +351,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	else:
 		state.clear_choice()
 	state.helped = PackedByteArray()
+	state.help_factors = PackedFloat32Array()
 	_changed()
 
 
@@ -429,12 +435,16 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 	_blank_rows()
 	state.closes = PackedByteArray()
 	state.cursor = maxi(state.affordable.find(1), 0)
+	# Su "Passa al boss" non si parte finché un mostro può agire.
+	if state.wastes_round(state.cursor):
+		state.cursor = 0
 	_changed()
 
 
 ## Da collegare al segnale order_given del duello: il domatore parla.
 func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
 	_struck = false
+	state.order_done = true
 	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, ORDER_POPUP, 58, On.NOBODY)
 	_rescuing = order.kind == DuelOrderData.Kind.RESCUE
 	for row: DuelOrders.Row in state.order_rows:
@@ -459,6 +469,29 @@ func on_order_active_changed(text: String) -> void:
 func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 	state.boosts = texts
 	_paid = ""
+
+
+## Da collegare al segnale choice_openings_offered del duello.
+func on_choice_openings_offered(openings: Array[DuelOpeningData]) -> void:
+	state.openings = openings
+
+
+## Da collegare al segnale preparations_changed del duello.
+func on_preparations_changed(openings: Array[DuelOpeningData]) -> void:
+	state.prepared = openings
+	_changed()
+
+
+## Da collegare al segnale returning_changed del duello.
+func on_returning_changed(bonuses: PackedFloat32Array) -> void:
+	state.returning = bonuses
+	_changed()
+
+
+## Da collegare al segnale downed_bonus_changed del duello.
+func on_downed_bonus_changed(bonus: float) -> void:
+	state.downed_bonus = bonus
+	_changed()
 
 
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
@@ -494,6 +527,12 @@ func on_interventions_offered(fighter: int, rows: Array[DuelInterventions.Row]) 
 	state.closes = PackedByteArray()
 	state.attack_hits = rows[0].outcome.hits
 	state.cursor = maxi(state.affordable.find(1, 1), 0)
+	_changed()
+
+
+## Da collegare al segnale help_strength_changed del duello.
+func on_help_strength_changed(factors: PackedFloat32Array) -> void:
+	state.help_factors = factors
 	_changed()
 
 
@@ -596,6 +635,13 @@ func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 ## Da collegare al segnale who_can_act_changed del duello.
 func on_who_can_act_changed(can_act: PackedByteArray, _current: int) -> void:
 	state.can_act = can_act
+	_changed()
+
+
+## Da collegare al segnale actions_changed del duello.
+func on_actions_changed(left: int, total: int) -> void:
+	state.actions_left = left
+	state.actions_total = total
 	_changed()
 
 

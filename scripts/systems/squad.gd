@@ -4221,6 +4221,14 @@ func _start_storm(monster: int, slot: int, technique: TechniqueData, center: Vec
 	needle_storm_changed.emit(monster, technique.duration)
 
 
+## Da collegare al segnale needles_strengthened del combattimento: arriva
+## mentre la mossa parte, prima del primo ago.
+func on_needles_strengthened(slot: int, factor: float) -> void:
+	for storm: Array in _storms:
+		if storm[1] == slot:
+			storm[10] *= factor
+
+
 # Le tempeste scorrono col tempo di gioco. A ogni intervallo un ago, dal punto
 # in cui è il mostro adesso, al nemico più vicino a dove era quello dell'ago
 # prima (il primo: al centro mirato), entro il raggio della tecnica: così gli

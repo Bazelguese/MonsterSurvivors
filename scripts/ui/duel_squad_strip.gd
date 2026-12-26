@@ -136,8 +136,16 @@ func _paint_monster(i: int) -> void:
 		tags.append(["scudo", SHIELD])
 	if state.dug.get(i, false):
 		tags.append(["sotto terra", Color(0.85, 0.66, 0.36)])
-	if acted:
+	# Chi ha preparato lo dice al posto di "ha agito".
+	var opening: DuelOpeningData = state.prepared_by(i)
+	if opening != null and state.side == DuelSystem.Side.PLAYER:
+		tags.append([opening.done_text, opening.color])
+	elif acted:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
+	if not state.return_text(i).is_empty() and not knocked:
+		tags.append([state.return_text(i), GOLD])
+	if state.helps_fully(i):
+		tags.append(["forza piena", GOLD])
 	_add_help_tags(tags, i + 1)
 	_tags(at, tags)
 	if shows_eye(i + 1):
@@ -152,13 +160,21 @@ func _paint_tamer() -> void:
 	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
 	_title(at + Vector2(TEXT_LEFT, 27.0), "Domatore", 27, CREAM)
 	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE, _loss(0) / state.tamer_max_hp)
-	if state.barrier > 0:
+	# Nel turno del giocatore qui sotto ci sono le azioni che restano; la barriera
+	# diventa un cartellino.
+	var counts: bool = state.actions_total > 0 and state.side == DuelSystem.Side.PLAYER and not state.ended
+	if counts:
+		var width: float = _small(at + Vector2(TEXT_LEFT - 1.0, 68.0), "azioni", 17, CREAM)
+		_notches(at + Vector2(TEXT_LEFT + width + 14.0, 62.0), state.actions_left, state.actions_total, 6.0, GOLD)
+	elif state.barrier > 0:
 		_small(at + Vector2(TEXT_LEFT - 1.0, 68.0), "barriera %d" % state.barrier, 17, SHIELD)
 	var tags: Array[Array] = []
 	if aimed:
 		tags.append(["bersaglio!", TARGET_COLOR])
 	if state.shield:
 		tags.append(["scudo: annulla un colpo", SHIELD])
+	if counts and state.barrier > 0:
+		tags.append(["barriera %d" % state.barrier, SHIELD])
 	# L'ordine che aspetta la sua mossa, o che per questo giro è già dato.
 	if not state.order_text.is_empty():
 		tags.append([state.order_text, DuelHudState.TAMER_COLOR])

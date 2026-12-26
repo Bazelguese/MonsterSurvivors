@@ -58,11 +58,11 @@ func _run() -> void:
 			offers.append(offer)
 	_pact.config.offers = offers
 	await _wait(0.6)
-	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3]:
+	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3]:
 		await _key(code)
 		await _wait(0.3)
 	await _key(KEY_ENTER)
-	_say("Stratega: 3 mostri in campo, riserva vuota")
+	_say("Specialista: 3 mostri in campo, riserva vuota")
 	await _wait(1.0)
 	await _key(KEY_F2)
 	await _wait(4.0)

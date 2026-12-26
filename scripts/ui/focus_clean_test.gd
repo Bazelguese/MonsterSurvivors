@@ -16,7 +16,7 @@ const STAYS_IN_BURST: PackedStringArray = ["Hud", "TechniqueWheel", "FocusConste
 	"ZonesPrizeScreen", "ZonesLairScreen", "ZonesRelicScreen", "ZonesOfferScreen", "PlaytestLog"]
 const EXPECTED: int = 16
 const FADE_FRAMES: int = 14
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 
 @onready var _game: Node = $Main
 @onready var _tamer: Tamer = $Main/Tamer

@@ -5,7 +5,7 @@ extends Node
 ## nessuno; col terzo la riserva è piena e si sceglie fra tutti e cinque. Poi un
 ## quarto, che lascia un mostro in campo. Gli élite sconfitti li annuncia la prova.
 ## Con -- --quit-at-end si chiude da sola. Per guardare: -- --pose=full (la
-## scelta con la riserva piena; --class=specialista per i 6) e --shot=<file>.
+## scelta con la riserva piena; --class=stratega per i 6) e --shot=<file>.
 
 const KINDS: Array[EnemyData] = [
 	preload("res://data/enemies/lightning_elite.tres"), preload("res://data/enemies/metal_elite.tres"),
@@ -29,8 +29,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _frames(3)
-	var six: bool = _option("--class=") == "specialista"
-	await _key(KEY_Z if six else KEY_X)
+	var six: bool = _option("--class=") == "stratega"
+	await _key(KEY_X if six else KEY_Z)
 	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_4]:
 		await _key(code)
 	await _key(KEY_ENTER)

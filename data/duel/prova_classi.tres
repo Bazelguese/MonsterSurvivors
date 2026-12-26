@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="DuelSetup" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_setup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_fighter.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="m1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/maelstrom.tres" id="m1_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/transfix.tres" id="m1_2"]
+[ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="m1_3"]
+[ext_resource type="Resource" path="res://data/moves/water/hot_spring.tres" id="m1_4"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="m2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fleche.tres" id="m2_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/riposte.tres" id="m2_2"]
+[ext_resource type="Resource" path="res://data/moves/fire/flame_lance.tres" id="m2_3"]
+[ext_resource type="Resource" path="res://data/moves/fire/lava_flow.tres" id="m2_4"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="m3"]
+[ext_resource type="Resource" path="res://data/moves/signatures/clamp_down.tres" id="m3_1"]
+[ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="m3_2"]
+[ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="m3_3"]
+[ext_resource type="Resource" path="res://data/moves/metal/ironclad.tres" id="m3_4"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="m4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/blow_a_fuse.tres" id="m4_1"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="m4_2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/ball_lightning.tres" id="m4_3"]
+[ext_resource type="Resource" path="res://data/moves/lightning/overclock.tres" id="m4_4"]
+
+[sub_resource type="Resource" id="fighter_1"]
+script = ExtResource("2")
+monster = ExtResource("m1")
+stage = 3
+power_multiplier = 1.8
+moves = Array[ExtResource("3")]([ExtResource("m1_1"), ExtResource("m1_2"), ExtResource("m1_3"), ExtResource("m1_4")])
+
+[sub_resource type="Resource" id="fighter_2"]
+script = ExtResource("2")
+monster = ExtResource("m2")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("m2_1"), ExtResource("m2_2"), ExtResource("m2_3"), ExtResource("m2_4")])
+
+[sub_resource type="Resource" id="fighter_3"]
+script = ExtResource("2")
+monster = ExtResource("m3")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("m3_1"), ExtResource("m3_2"), ExtResource("m3_3"), ExtResource("m3_4")])
+
+[sub_resource type="Resource" id="fighter_4"]
+script = ExtResource("2")
+monster = ExtResource("m4")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("m4_1"), ExtResource("m4_2"), ExtResource("m4_3"), ExtResource("m4_4")])
+
+[resource]
+script = ExtResource("1")
+fighters = Array[ExtResource("2")]([SubResource("fighter_1"), SubResource("fighter_2"), SubResource("fighter_3"), SubResource("fighter_4")])
+tamer_hp = 100
+tamer_max_hp = 100
+focus = 100.0
+all_out_charge = 60.0

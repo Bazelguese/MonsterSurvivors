@@ -1,7 +1,8 @@
 class_name DuelOrders
 extends RefCounted
 ## Gli ordini del domatore nel duello (docs/PIANO_ORDINI_DOMATORE.md, sezione
-## 4): uno per giro, in più rispetto alle azioni dei mostri. Qui stanno le voci
+## 4): uno per giro, e costa una delle azioni del round (docs/PIANO_CLASSI.md),
+## tranne l'All-Out. Il conto delle azioni lo tiene DuelSystem. Qui stanno le voci
 ## con quello che faranno (rows), cosa succede quando se ne dà una (give) e gli
 ## effetti che valgono fino alla fine del turno del giocatore, che DuelSystem e
 ## DuelMoves chiedono mentre fanno i conti: così la carta di una mossa mostra
@@ -53,7 +54,7 @@ func _init(system: DuelSystem, tamer_class: ClassData) -> void:
 		return
 	list = duel.config.tamer_orders.duplicate()
 	var own: ClassData = tamer_class if tamer_class != null else duel.config.default_class
-	if own != null and own.duel_order != null:
+	if own != null and own.duel_order != null and not (own.duel_order.needs_everyone and duel.config.counts_actions()):
 		list.insert(mini(CLASS_PLACE, list.size()), own.duel_order)
 
 
@@ -76,9 +77,15 @@ func can_order() -> bool:
 	return not given and not list.is_empty()
 
 
+## Vero se il domatore si può scegliere: contando le azioni sempre, perché da lì
+## si passa al boss e si lancia l'All-Out; se no solo per dare l'ordine.
+func can_speak() -> bool:
+	return not list.is_empty() if duel.config.counts_actions() else can_order()
+
+
 ## Vero se almeno un ordine adesso serve a qualcosa.
 func has_usable() -> bool:
-	if not can_order():
+	if not can_speak():
 		return false
 	for order: DuelOrderData in list:
 		if _row_of(order).usable:
@@ -88,17 +95,36 @@ func has_usable() -> bool:
 
 # --- Le voci ---
 
-## Gli ordini di adesso; se nessun mostro può più agire, in fondo "Passa al boss".
+## Gli ordini di adesso, e in fondo "Passa al boss": sempre contando le azioni,
+## se no quando nessun mostro può più agire.
 func rows() -> Array[Row]:
 	var out: Array[Row] = []
 	for order: DuelOrderData in list:
 		out.append(_row_of(order))
-	if _to_act().is_empty():
+	if duel.config.counts_actions() or _to_act().is_empty():
 		var row: Row = Row.new()
 		row.title = PASS_TITLE
-		row.text = "Nessun ordine: il turno finisce qui."
+		row.text = _pass_text()
 		out.append(row)
 	return out
+
+
+# Cosa si perde passando adesso.
+func _pass_text() -> String:
+	if not duel.config.counts_actions():
+		return "Nessun ordine: il turno finisce qui."
+	var text: String = "Restano %d azioni: si perdono." % duel._actions_left
+	match duel._actions_left:
+		0:
+			text = "Nessuna azione rimasta."
+		1:
+			text = "Resta 1 azione: si perde."
+	var back: float = duel._class.next_return()
+	if duel.config.guard_on() and duel.config.interventions and duel.boss_will_attack() and Array(_to_act()).any(duel._help.is_able):
+		text += " Chi è rimasto fermo aiuta a forza piena contro il boss%s." % (", e uno rientra a %s" % ClassData.percent(back) if back > 0.0 else "")
+	elif back > 0.0:
+		text += " Uno di chi è rimasto fermo rientra a %s." % ClassData.percent(back)
+	return text
 
 
 func _row_of(order: DuelOrderData) -> Row:
@@ -127,8 +153,24 @@ func _row_of(order: DuelOrderData) -> Row:
 			_fill_same(row)
 	if order.uses_per_duel > 0 and (_uses.get(order, 0) as int) >= order.uses_per_duel:
 		row.reason = "già dato in questo duello"
+	var missing: String = _missing_action(order)
+	if not missing.is_empty():
+		row.reason = missing
 	row.usable = row.reason.is_empty()
 	return row
+
+
+# Perché le azioni del round non bastano per quest'ordine ("" = bastano).
+func _missing_action(order: DuelOrderData) -> String:
+	if not duel.config.counts_actions() or order.kind == Kind.ALL_OUT:
+		return ""
+	if given:
+		return "un ordine a round"
+	if duel._actions_left == 0:
+		return "azioni finite"
+	if duel._actions_left == 1 and order.kind in [Kind.WEAK_NOTCHES, Kind.SAME_ELEMENT]:
+		return "serve un'azione anche per la mossa"
+	return ""
 
 
 func _fill_rescue(row: Row) -> void:
@@ -142,6 +184,8 @@ func _fill_rescue(row: Row) -> void:
 		row.effect = "%s in piedi con %d di vita" % [_name(row.aim - 1), row.lives[row.aim]]
 	else:
 		row.effect = "scegli chi fra %d" % row.lives.size()
+	if duel.config.counts_actions() and duel._actions_left == 1 and not row.effect.is_empty():
+		row.effect += ", ma in questo round non agisce"
 
 
 func _fill_notches(row: Row) -> void:
@@ -226,9 +270,11 @@ func give(order: DuelOrderData, target: int) -> void:
 			_set_active(order)
 
 
-## L'ordine del giro è usato (order vuoto = l'All-Out col tasto Q).
+## L'ordine del giro è usato, e costa un'azione (order vuoto = l'All-Out, che ci
+## passa solo quando le azioni non si contano).
 func spend(order: DuelOrderData) -> void:
 	given = true
+	duel.spend_action()
 	if order != null:
 		_uses[order] = (_uses.get(order, 0) as int) + 1
 

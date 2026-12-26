@@ -480,6 +480,18 @@ func on_class_status_changed(text: String) -> void:
 	_refresh()
 
 
+# Classe: chi rientra, e quanto vale la sua prossima mossa.
+var _returning: PackedInt32Array = PackedInt32Array()
+var _return_bonus: float = 0.0
+
+
+## Da collegare al segnale returning_changed del combattimento.
+func on_returning_changed(monsters: PackedInt32Array, bonus: float) -> void:
+	_returning = monsters
+	_return_bonus = bonus
+	_strip_dirty = true
+
+
 ## Da collegare al segnale all_out_hit del sistema All-Out: lampo a tutto schermo.
 func on_all_out_hit() -> void:
 	_flash_left = FLASH_SECONDS
@@ -714,6 +726,7 @@ func _refresh_strip() -> void:
 		if _monster_down.has(monster):
 			card.down_seconds = maxf(_monster_down[monster], 0.0)
 			card.down_total = maxf(_knockout_seconds(), 0.001)
+		card.tag = ClassData.return_text(_return_bonus) if _returning.has(monster) else ""
 		var gauge: Array = _gauge_of(monster)
 		card.gauge_name = gauge[0]
 		card.gauge = gauge[1]

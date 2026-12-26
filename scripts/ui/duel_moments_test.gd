@@ -343,6 +343,41 @@ func _check_all_out() -> void:
 	_duel._charge = _duel._charge_max()
 	_duel.on_all_out_chosen()
 	_check("All-Out senza attese: danno subito", _count("all_out_resolved") == 1)
+	for count: int in [3, 4]:
+		await _check_all_out_between(count)
+
+
+# Con le azioni contate l'All-Out è gratis: si lancia fra un mostro e l'altro, e
+# dopo si sceglie ancora.
+func _check_all_out_between(count: int) -> void:
+	var who: String = "All-Out a metà round in %d" % count
+	CONFIG_DUEL.set(&"orders", true)
+	await _open(count)
+	_stage.on_fighter_dug(0, true)
+	_duel.on_fighter_picked(1)
+	# Anche scegliere chi agisce riporta le voci: si aspettano quelle dopo.
+	_events.clear()
+	_duel.on_action_chosen(0)
+	await _wait_for("choices_offered")
+	await _pause(0.6)
+	_duel._charge = _duel._charge_max()
+	_events.clear()
+	var from: float = _clock
+	_duel.on_all_out_chosen()
+	await _wait_for("choices_offered")
+	var seconds: float = _clock - from
+	_check("%s: tocca ancora al giocatore" % who, _count("turn_changed") == 0 and _count("all_out_resolved") == 1)
+	_check("%s: fra 2 e 4 secondi" % who, seconds <= 4.0 and seconds >= 2.0, "%.2f" % seconds)
+	await _pause(0.8)
+	_check("%s: poi tutti al loro posto" % who, _settled(), _who_is_out())
+	_check("%s: la talpa torna sotto" % who, not _stage.figure_of(0).visible and (_stage.get("_mounds")[0] as DuelFigure).visible)
+	_check("%s: niente bande né rallentatore rimasti" % who, _hud.bands() == 0.0 and is_equal_approx(_pace, 1.0), "%.2f, %.2f" % [_hud.bands(), _pace])
+	_events.clear()
+	_duel.on_fighter_picked(2)
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved")
+	_check("%s: poi un mostro agisce come sempre" % who, _count("action_resolved") == 1)
+	CONFIG_DUEL.set(&"orders", false)
 
 
 func _knock_out(fighter: int) -> void:
@@ -823,7 +858,7 @@ func _film_all() -> void:
 func _all_orders() -> Array[DuelOrderData]:
 	var out: Array[DuelOrderData] = []
 	out.assign(CONFIG_DUEL.tamer_orders)
-	for title: String in ["cacciatore", "stratega", "specialista"]:
+	for title: String in ["cacciatore", "specialista", "stratega"]:
 		out.append((load("res://data/classes/%s.tres" % title) as ClassData).duel_order)
 	return out.filter(func(order: DuelOrderData) -> bool: return order.kind != DuelOrderData.Kind.ALL_OUT and (_kind < 0 or order.kind == _kind))
 
@@ -904,7 +939,8 @@ func _check_orders() -> void:
 	var texts: PackedStringArray = _args("choice_boosts_offered")[0]
 	var with_order: int = -1
 	for k: int in texts.size():
-		if not texts[k].is_empty():
+		# Con la Sfinge anche "enigma +1" sta fra queste scritte.
+		if texts[k].contains("ordine"):
 			with_order = k
 	_check("dopo l'ordine una mossa ne approfitta", with_order > 0, str(texts))
 	_events.clear()

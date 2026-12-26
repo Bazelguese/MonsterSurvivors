@@ -124,7 +124,7 @@ func _paint_card(row: int) -> void:
 		var named: float = _small(Vector2(CARD_LEFT - 2.0, top + 82.0), line[0], 22, INK)
 		_notches(Vector2(CARD_LEFT + named + 18.0, top + 74.0), line[1], line[2], 8.0, color.darkened(0.2), Color(INK, 0.08), INK)
 	elif state.is_tamer_picked():
-		_small(Vector2(CARD_LEFT - 2.0, top + 82.0), "un ordine per giro, in più", 22, INK)
+		_small(Vector2(CARD_LEFT - 2.0, top + 82.0), state.actions_text(), 22, INK)
 	# In fondo cosa promettono le sue mosse, e il tasto per andargli addosso.
 	var key: float = _small(Vector2(right, top + box.y - 14.0), "scegli l'ordine" if state.is_tamer_picked() else "scegli la mossa", 20, INK, 1.0)
 	_title(Vector2(right - key - 10.0, top + box.y - 13.0), "INVIO", 25, color.darkened(0.35), 1.0)

@@ -55,6 +55,8 @@ const FOG_WAIT: float = 44.0
 ## Quanto lontano aspetta la fine della guerra fra corrotti.
 const WAR_WAIT: float = 27.0
 const MOUNT_EVERY: float = 1.0
+## Dopo tanti secondi accanto a un'attività non finita se ne va.
+const ERRAND_PATIENCE: float = 60.0
 
 ## Dal gigante: a che distanza gli gira attorno, e quanto lontano sta dalla zampa.
 const GIANT_CIRCLE: float = 8.0
@@ -574,6 +576,9 @@ func _wanted_errand() -> int:
 # Da fare; e se è un passaggio, solo se adesso c'è chi ci va.
 func _is_worth(errand: int) -> bool:
 	if _errand_only >= 0 and _war.config.errands[errand].kind != _errand_only:
+		return false
+	# Una pietra vuole una mossa sua, e senza nemici attorno il bot non apre il Focus: dopo un po' lascia perdere.
+	if _errand_only < 0 and _errand_from.has(errand) and _run_clock - _errand_from[errand] > ERRAND_PATIENCE:
 		return false
 	return not _errands.is_done(errand) and (_war.config.errands[errand].passage == null or _passages.can_send(errand))
 

@@ -48,7 +48,7 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	await _frames(5)
 	_check("scelta della squadra: il cursore c'è", not _look.is_looking())
-	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
+	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
 		await _key(code)
 	await _frames(10)
 	_check("in partita il mouse gira la camera", _look.is_looking())

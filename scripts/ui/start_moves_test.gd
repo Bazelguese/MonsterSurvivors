@@ -207,7 +207,7 @@ func _choose_team() -> void:
 	await _click(_move_buttons(turtle)[3])
 	if _pose == 0:
 		_check("tartaruga", "clic: %s" % _names([turtle_moves[2], turtle_moves[3]]), _select.moves_for(turtle) == [turtle_moves[2], turtle_moves[3]], _names(_select.moves_for(turtle)))
-	await _key(KEY_X)
+	await _key(KEY_Z)
 	if _pose == 1:
 		print("Posa: schermata di scelta con le mosse cambiate.")
 		return

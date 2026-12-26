@@ -22,7 +22,7 @@ const EXPECTED_CHECKS: int = (
 )
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
-const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const MIN_GIVEN: int = 20
 const PLAY_SECONDS: float = 5.0
 const FEET_NEAR: float = 0.01

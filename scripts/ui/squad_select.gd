@@ -586,7 +586,39 @@ func head_point() -> Vector2:
 ## Per le prove: quello che la schermata dice della classe k (casella e righe).
 func class_text(k: int) -> String:
 	var data: ClassData = roster.classes[k]
-	return "\n".join(PackedStringArray([_class_tiles[k].shown_text(), data.charge_text, data.bonus_text, data.all_out_text]))
+	return "\n".join(PackedStringArray([_class_tiles[k].shown_text()] + _class_lines(data)))
+
+
+# Le righe di una classe: carica, All-Out, cosa sa fare nell'orda e nel duello.
+func _class_lines(data: ClassData) -> Array:
+	return [data.bonus_text, data.duel_text, data.charge_text, data.all_out_text]
+
+
+## Dove si scrivono le righe della classe k, sullo schermo.
+func class_line_rects(k: int) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var small: Font = ElectricUi.small_font()
+	for row: Array in _class_rows(k):
+		var width: float = ElectricUi.text_width(small, row[0], row[1], 0.5)
+		out.append(Rect2(_texts.global_position + row[2] - Vector2(0.0, row[1]), Vector2(width, row[1] * 1.2)))
+	return out
+
+
+## Il pulsante che comincia la partita, sullo schermo.
+func start_rect() -> Rect2:
+	return _start.get_global_rect()
+
+
+# Le righe della classe k: [testo, misura, dove].
+func _class_rows(k: int) -> Array[Array]:
+	var out: Array[Array] = []
+	var left: float = _left_at(CLASS_TEXT_TOP + 63.0)
+	var y: float = CLASS_TEXT_TOP
+	for line: String in _class_lines(roster.classes[k]):
+		var fitted: Array = ChoiceCard.one_line(ElectricUi.small_font(), line, 17, 12, _texts.size.x * 0.5 + ChoiceHeader.RIGHT - left, 0.5)
+		out.append([fitted[0], fitted[1], Vector2(left, y)])
+		y += 21.0
+	return out
 
 
 func _refresh(restart: bool = false) -> void:
@@ -904,16 +936,11 @@ func _draw_texts() -> void:
 		ElectricUi.write(_texts, Vector2(head_left, LOADOUT_HEAD_TOP), head[0], head[1], Color(white, 0.85), 0.0, 0.5)
 	if not _class_tiles.is_empty():
 		ElectricUi.write(_texts, Vector2(_left_at(CLASSES_TOP), CLASSES_HEAD_TOP), "La classe del domatore", 19, Color(white, 0.85), 0.0, 1.0)
-		# Le tre righe della classe sotto il mouse, o di quella scelta.
+		# Le righe della classe sotto il mouse, o di quella scelta.
 		var shown: int = _hover_class if _hover_class != -1 else _class
 		if shown >= 0 and shown < roster.classes.size():
-			var data: ClassData = roster.classes[shown]
-			var y: float = CLASS_TEXT_TOP
-			var text_left: float = _left_at(CLASS_TEXT_TOP + 42.0)
-			for line: String in [data.charge_text, data.bonus_text, data.all_out_text]:
-				var fitted: Array = ChoiceCard.one_line(small, line, 17, 12, right - text_left, 0.5)
-				ElectricUi.write(_texts, Vector2(text_left, y), fitted[0], fitted[1], Color(white, 0.82), 0.0, 0.5)
-				y += 21.0
+			for row: Array in _class_rows(shown):
+				ElectricUi.write(_texts, row[2], row[0], row[1], Color(white, 0.82), 0.0, 0.5)
 	var bottom_left: float = _left_at(_texts.size.y)
 	var status: Array = ChoiceCard.one_line(small, _status_text, 21, 13, _start.position.x - 24.0 - bottom_left, 0.5)
 	ElectricUi.write(_texts, Vector2(_start.position.x - 24.0, START_TOP + 56.0), status[0], status[1], GOLD, 1.0, 0.5)

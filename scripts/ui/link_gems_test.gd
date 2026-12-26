@@ -1,7 +1,7 @@
 class_name LinkGemsTest
 extends LinksTest
 ## Prova del passo L5 dei colpi legati: le gemme e i prezzi, nella partita vera
-## (scenes/tests/test_link_gems.tscn) con lo Specialista, quattro mostri in
+## (scenes/tests/test_link_gems.tscn) con lo Stratega, quattro mostri in
 ## campo e due in riserva. Con -- --quit-at-end fa i controlli e si chiude; senza, si
 ## gioca come sempre coi colpi legati accesi.
 
@@ -9,8 +9,8 @@ const LAVA_FLOW: TechniqueData = preload("res://data/moves/fire/lava_flow.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
 const RITORNO: ReactionData = preload("res://data/reactions/ritorno.tres")
-## Specialista (Z) con furetto, medusa, talpa e LEMURe (che ha la batteria).
-const FOUR_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
+## Stratega (X) con furetto, medusa, talpa e LEMURe (che ha la batteria).
+const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.

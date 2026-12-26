@@ -56,6 +56,13 @@ signal swap_refused
 signal aim_refused
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
+## La classe: chi rientra e di quanto, e quanto vale ogni posto della coda.
+var _returning: PackedInt32Array = PackedInt32Array()
+var _return_bonus: float = 0.0
+var _class_factors: PackedFloat32Array = PackedFloat32Array()
+
+const BOOST_SIZE: int = 15
+
 ## Le scritte di un posto della coda: nome, chi la lancia, carattere acceso o
 ## spento, quanti nemici prende, catena spezzata.
 enum Mark { NAME, WHO, ON, OFF, REACH, BREAKS }
@@ -398,6 +405,35 @@ func queue_marks(place: int) -> Dictionary:
 	if links_config == null or place >= _link_moves.size() or _link_moves[place].forecast.slot != _slot_at(place):
 		return {}
 	return LinkView.marks(_link_moves, _link_gems, place, _reach, _broken)
+
+
+## Da collegare al segnale returning_changed del combattimento.
+func on_returning_changed(monsters: PackedInt32Array, bonus: float) -> void:
+	_returning = monsters
+	_return_bonus = bonus
+	_refresh()
+
+
+## Da collegare al segnale class_forecast_changed del combattimento.
+func on_class_forecast_changed(factors: PackedFloat32Array) -> void:
+	_class_factors = factors
+	_refresh()
+
+
+## Il foglietto sopra la scheda del mostro m ("" = niente).
+func tab_note(m: int) -> String:
+	return ClassData.return_text(_return_bonus) if _returning.has(m) else ""
+
+
+## Quanto danno in più dà la classe al posto place della coda ("" = niente).
+func boost_text(place: int) -> String:
+	if place >= _queue.size() or place >= _class_factors.size() or _class_factors[place] <= 1.0:
+		return ""
+	# Una mossa che non fa danno non ci guadagna niente.
+	var technique: TechniqueData = _techniques[_queue[place]]
+	if technique.damage <= 0.0 and technique.damage_per_second <= 0.0:
+		return ""
+	return ClassData.percent(_class_factors[place] - 1.0)
 
 
 ## Quanti posti ha la coda.
@@ -1223,6 +1259,9 @@ func _draw_tab(tab: int) -> void:
 	var line: String = tab_line(m).to_upper()
 	var line_size: int = ElectricUi.fit(ElectricUi.small_font(), line, 14, inner, 1.0, 10)
 	ElectricUi.write(_canvas, rect.position + Vector2(14.0, 42.0), line, line_size, Color(ink, 0.85 * alpha), 0.0, 1.0)
+	if tab_note(m) != "":
+		var note_width: float = ElectricUi.text_width(ElectricUi.small_font(), tab_note(m), BOOST_SIZE, 0.5) + 20.0
+		_boost_note(Rect2(rect.position + Vector2(6.0, -22.0), Vector2(note_width, 21.0)), tab_note(m), tint)
 	var place: int = _queue_place_of(m)
 	if place != -1:
 		_badge(rect.position + Vector2(rect.size.x + 4.0, 2.0), place + 1, tint)
@@ -1492,6 +1531,9 @@ func _draw_queue() -> void:
 			ink = white
 			_canvas.draw_colored_polygon(ElectricUi.shape(rect), Color(ElectricUi.style().black, 0.6))
 			ElectricUi.outline(_canvas, ElectricUi.shape(rect), tint, 2.5)
+		# Il danno in più della classe, fuori dal riquadro: a sinistra c'è il campo.
+		if boost_text(place) != "":
+			_boost_note(Rect2(rect.position + Vector2(-66.0, rect.size.y * 0.5 - 11.0), Vector2(58.0, 22.0)), boost_text(place), tint)
 		for piece: Array in queue_texts(place):
 			var color: Color = ink
 			if piece[6] == Mark.WHO:
@@ -1548,6 +1590,12 @@ func queue_texts(place: int) -> Array[Array]:
 		pieces.append([text, small, names_size, x, base, 1.0, Mark.ON if mark[1] else Mark.OFF])
 		x += ElectricUi.text_width(small, text, names_size, 1.0) + 12.0
 	return pieces
+
+
+# Un foglietto bianco con quello che dà la classe.
+func _boost_note(rect: Rect2, text: String, tint: Color) -> void:
+	ElectricUi.note(_canvas, rect, tint)
+	ElectricUi.write(_canvas, Vector2(rect.get_center().x, rect.end.y - 5.5), text, BOOST_SIZE, ElectricUi.style().black, 0.5, 0.5)
 
 
 # Il numero del posto in coda, in un tassello bianco inclinato.

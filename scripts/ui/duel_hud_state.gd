@@ -75,6 +75,8 @@ var helping: bool = false
 var help_rows: Array[DuelInterventions.Row] = []
 ## Chi è già intervenuto in questo turno del boss (1 = sì).
 var helped: PackedByteArray = PackedByteArray()
+## A che forza aiuta ogni mostro (1 = piena); vuoto se la guardia è spenta.
+var help_factors: PackedFloat32Array = PackedFloat32Array()
 ## Gli scudi che assorbono (0 = domatore, i+1 = mostro i).
 var soaks: Dictionary = {}
 ## Chi riceverà il primo attacco del boss (0 = domatore, i+1; -1 = nessuno).
@@ -89,8 +91,25 @@ var ordering: bool = false
 var order_rows: Array[DuelOrders.Row] = []
 ## L'ordine che aspetta la sua mossa ("" = nessuno).
 var order_text: String = ""
+## Vero se in questo turno del giocatore l'ordine è già stato dato.
+var order_done: bool = false
+## Le azioni che restano nel round, su quante (total 0 = non si contano).
+var actions_left: int = 0
+var actions_total: int = 0
 ## Cosa dà l'ordine attivo a ogni voce ("" = niente).
 var boosts: PackedStringArray = PackedStringArray()
+
+# --- Preparazioni (docs/PIANO_CLASSI.md, sezione 2) ---
+## Lo stato comune che ogni voce lascia, o che vuole (null = nessuno).
+var openings: Array[DuelOpeningData] = []
+## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
+var prepared: Array[DuelOpeningData] = []
+
+# --- Le classi (docs/PIANO_CLASSI.md, sezione 4) ---
+## Chi rientra dopo un giro fermo: il danno in più di ogni mostro (0 = niente).
+var returning: PackedFloat32Array = PackedFloat32Array()
+## Il danno in più dei mostri col boss a terra (0 = niente).
+var downed_bonus: float = 0.0
 
 # --- Il domatore e la squadra ---
 var tamer_hp: int = 0
@@ -158,7 +177,9 @@ func idle_reason(index: int) -> String:
 		return ""
 	if index == fighter_count():
 		return "ordine dato"
-	return "a terra" if knocked.has(index) else "ha agito"
+	if knocked.has(index):
+		return "a terra"
+	return "azioni finite" if index < can_act.size() and can_act[index] == DuelSystem.NO_ACTIONS else "ha agito"
 
 
 ## Quante voci ha la lista di chi agisce: i mostri, e il domatore se dà ordini.
@@ -173,7 +194,23 @@ func is_tamer_picked() -> bool:
 
 ## Vero se in questo turno del giocatore l'ordine è già stato dato.
 func is_order_given() -> bool:
+	if actions_total > 0:
+		return side == DuelSystem.Side.PLAYER and order_done
 	return side == DuelSystem.Side.PLAYER and can_act.size() > fighter_count() and can_act[fighter_count()] == 0
+
+
+## Vero se la voce row è "Passa al boss" e un mostro potrebbe ancora agire.
+func wastes_round(row: int) -> bool:
+	return ordering and not targeting and row < order_rows.size() and order_rows[row].order == null and can_act.slice(0, fighter_count()).has(1)
+
+
+## Cosa può ancora fare il domatore, sotto il suo nome nella vista generale.
+func actions_text() -> String:
+	if actions_total == 0:
+		return "un ordine per giro, in più"
+	if actions_left == 0:
+		return "azioni finite"
+	return "%s, %s" % ["1 azione" if actions_left == 1 else "%d azioni" % actions_left, "ordine dato" if order_done else "un ordine a round"]
 
 
 ## Il meglio che promettono le mosse di chi è scelto: [testo, colore].
@@ -185,6 +222,8 @@ func promises() -> Array[Array]:
 		if is_usable(row):
 			seen.append_array(signs_of(row))
 	var out: Array[Array] = []
+	if not return_text(fighter).is_empty():
+		out.append([return_text(fighter), GAIN_COLOR])
 	if seen.has(Sign.CLOSES):
 		out.append(["può CHIUDERE!", WARM_COLOR])
 	if seen.has(Sign.REACTION):
@@ -219,6 +258,11 @@ func is_playing() -> bool:
 
 func is_all_out_ready() -> bool:
 	return charge_max > 0.0 and charge >= charge_max
+
+
+## Carico, e nessun ordine già dato lo fa aspettare (contando le azioni non succede).
+func can_launch_all_out() -> bool:
+	return is_all_out_ready() and (actions_total > 0 or not is_order_given())
 
 
 func fighter_count() -> int:
@@ -370,6 +414,25 @@ func style_text(style: int) -> String:
 	return DuelIntervention.STYLE_NAMES[style] if style >= 0 else ""
 
 
+## Cosa fa l'intervento della voce; "Metà forza" se chi interviene ha già agito, perché
+## i numeri della frase sono quelli a forza piena.
+func help_text(row: int) -> String:
+	var help: DuelInterventions.Row = help_rows[row]
+	return "Metà forza. %s" % help.text if help.halved else help.text
+
+
+## Vero se il mostro è rimasto fermo, può intervenire e lo fa a forza piena.
+func helps_fully(index: int) -> bool:
+	return side == DuelSystem.Side.BOSS and index < help_factors.size() and help_factors[index] >= 1.0 and index < can_act.size() and can_act[index] == 1
+
+
+## Come interviene il mostro che si guarda ("" se la guardia è spenta).
+func help_strength_text() -> String:
+	if not helping or fighter >= help_factors.size():
+		return ""
+	return "è rimasto fermo: a forza piena" if help_factors[fighter] >= 1.0 else "ha già agito: a metà forza"
+
+
 ## Vero se il mostro è già intervenuto in questo turno del boss.
 func has_helped(index: int) -> bool:
 	return side == DuelSystem.Side.BOSS and index < helped.size() and helped[index] == 1 and not knocked.has(index)
@@ -411,7 +474,7 @@ func note_text(row: int) -> String:
 	if targeting:
 		return _target_note(row)
 	if helping:
-		return help_rows[row].text
+		return help_text(row)
 	if ordering:
 		return order_rows[row].text
 	return notes[row].trim_prefix(CLOSES_PREFIX) if row < notes.size() else ""
@@ -505,7 +568,31 @@ func sign_text(row: int, sign: Sign, full: bool) -> String:
 func role_text(row: int) -> String:
 	if targeting or helping or ordering or row >= roles.size() or roles[row] < 0 or roles[row] >= ROLE_NAMES.size():
 		return ""
-	return ROLE_NAMES[roles[row]]
+	var role: String = ROLE_NAMES[roles[row]]
+	if row >= openings.size() or openings[row] == null:
+		return role
+	return ("%s se è %s" if roles[row] == DuelMoveData.Role.CLOSE else "%s: %s") % [role, openings[row].display_name]
+
+
+## "RIENTRA +40%" se il mostro index rientra e può ancora agire ("" = no).
+func return_text(index: int) -> String:
+	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended or (actions_total > 0 and actions_left <= 0):
+		return ""
+	return ClassData.return_text(returning[index])
+
+
+## Come il mostro index ha lasciato il boss in questo round (null = non ha preparato).
+func prepared_by(index: int) -> DuelOpeningData:
+	return prepared[index] if index >= 0 and index < prepared.size() else null
+
+
+## Gli stati comuni in cui è il boss adesso, una volta ognuno.
+func boss_openings() -> Array[DuelOpeningData]:
+	var out: Array[DuelOpeningData] = []
+	for opening: DuelOpeningData in prepared:
+		if opening != null and not out.has(opening):
+			out.append(opening)
+	return out
 
 
 ## Le tacche del mostro: [nome, tacche, massimo] (vuoto se non ne ha).
