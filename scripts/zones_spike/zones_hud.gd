@@ -678,7 +678,7 @@ func _draw_altar(canvas: Control, camera: Camera3D) -> void:
 		return
 	var spot: Vector2 = camera.unproject_position(at)
 	spot.y = maxf(spot.y, NEWS_TOP + 140.0)
-	ElectricUi.key(canvas, spot + Vector2(-140.0, -10.0), "E", ZonesAltars.COLOR, 36.0)
+	ElectricUi.key(canvas, spot + Vector2(-140.0, -10.0), "E", ZonesAltars.COLOR.darkened(0.5), 36.0)
 	small(canvas, spot + Vector2(14.0, 0.0), "Scegli un cimelio", 28, ElectricUi.style().white)
 
 
