@@ -2103,6 +2103,26 @@ adult water fire pufferfish monster, huge perfectly round puffed-up fish, much b
 
 **Cosa guardare:** in fila, i tre stadi crescono di grandezza e gli aculei si allungano (corti, lunghi con la fiammella, raggi di fuoco)? Lo stadio 2 ha ancora la coda grande? Lo stadio 3, da nero, è una palla coi raggi? La pelle resta blu e il fuoco sta solo negli aculei? Non sembra una mina?
 
+**Prima prova andata male (2026-12-26).** Davide ha generato lo stadio 2 col prompt qui sopra: dodici pesci blu notte quasi neri, tozzi e sgranati, con le fiammelle dritte in fila sulla schiena come candeline. Davide: "che schifo". Le cause, nel prompt:
+
+1. **Le parole di stile "chunky low-resolution pixel art with big pixels, few colors, two tones"** spingono verso una pixel art grossolana. Lo stadio 1 del pesce palla non è così: è pulito e chiaro. Le parole contraddicevano il `--sref`. Tolte: si torna alla coda di prompt normale, con *clean shading*.
+2. **"deep blue skin"** con gli occhi rossi ha dato un blu scurissimo, quasi nero. Ora **blu acceso con la pancia azzurra chiara**, come lo stadio 1; *navy blue, black body, dark colors* nei `--no`.
+3. **"spikes standing straight up" + "a small flame on each tip"** ha dato le candeline: aculei tutti in su, ognuno con la sua fiammella. Ora gli aculei **escono in ogni direzione** e allo stadio 2 hanno **le punte roventi come braci** (il fuoco vero arriva allo stadio 3); *candles* nei `--no`.
+
+**Come si genera, seconda prova:** lo stadio 2 è ancora una palla con la coda grande, quindi si usa **lo stadio 1 come immagine di riferimento** (tiene faccia e stile) più lo stadio 1 come `--sref`. Lo stadio 3 cambia sagoma: solo `--sref`, oppure lo stadio 2 scelto come immagine di riferimento, per tenerli uguali di stile.
+
+**Stadio 2, seconda prova** (riferimento: lo stadio 1 del pesce palla; `--sref`: lo stadio 1)
+
+```text
+young water fire pufferfish monster, bigger and angrier puffed-up round pufferfish, bright blue skin with a pale blue belly, long sharp spikes sticking out in every direction all around its body, the tips of the spikes glowing red-hot orange like embers, two thin wisps of steam rising from its back, big wide fan-shaped tail fin, small fins, angry glowing red eyes, tiny puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, clean shading, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, naval mine, metal, candles, navy blue, black body, dark colors, blurry, short spikes, flat spikes --sref [LINK_PESCEPALLA_1]
+```
+
+**Stadio 3, seconda prova** (`--sref`: lo stadio 1; facoltativo: lo stadio 2 scelto come riferimento)
+
+```text
+adult water fire pufferfish monster, huge perfectly round puffed-up pufferfish, much bigger than before, bright blue skin with a pale blue belly, very long spikes radiating outward in every direction all around its body, every spike is a long tongue of red and orange fire, a small fan-shaped tail fin poking out behind, small fins, fierce eyes, tiny puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, clean shading, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, naval mine, metal, candles, navy blue, black body, dark colors, blurry, steam, smoke, long fish body, short spikes --sref [LINK_PESCEPALLA_1]
+```
+
 ---
 
 ## 27. Fuoco → Natura — Upupa (fatta, 2026-12-07)
