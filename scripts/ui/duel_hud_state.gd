@@ -4,6 +4,9 @@ extends RefCounted
 ## ascoltando il duello, lo leggono i pezzi che disegnano. Qui stanno anche le
 ## parole ricavate dai dati (nomi, tacche, segni delle voci).
 
+## Il rosso dell'allarme: titolo, menu e bordi.
+const ALARM_COLOR: Color = Color(1.0, 0.2, 0.28)
+
 ## Il segno di una voce, dal più importante.
 enum Sign { NONE, CLOSES, REACTION, ORDER, WEAK, RESIST, REST, FOCUS, IDLE, BLOCKED }
 
@@ -33,6 +36,18 @@ var entering: bool = false
 ## da parare adesso.
 var in_scene: bool = false
 var won: bool = false
+
+# --- L'allarme (docs/PIANO_ALLARME.md) ---
+## Il boss attacca e si sceglie chi interviene; è il primo attacco del turno?
+var alarm: bool = false
+var alarm_strong: bool = false
+## Il battito, come un cuore: quanto è forte adesso (0-1), e verso dove spinge
+## (lungo al massimo 1).
+var pulse: float = 0.0
+var jolt: Vector2 = Vector2.ZERO
+## Chi prenderà i colpi: {who (0 = domatore, i+1 = mostro i), face, mirrored, eyes,
+## color}, come lo dà la scena.
+var prey: Array[Dictionary] = []
 
 # --- Il boss ---
 var boss_hp: int = 0
@@ -452,6 +467,16 @@ func row_color(row: int) -> Color:
 	if row < elements.size() and elements[row] != null:
 		return ElectricUi.vivid(elements[row].color)
 	return fighter_color(fighter)
+
+
+## L'attacco speciale: l'allarme è sul nero invece che sul rosso.
+func alarm_black() -> bool:
+	return attack_special
+
+
+## Il colore del menu: quello della voce, o rosso durante l'allarme.
+func menu_color(row: int) -> Color:
+	return ALARM_COLOR if alarm else row_color(row)
 
 
 func is_usable(row: int) -> bool:

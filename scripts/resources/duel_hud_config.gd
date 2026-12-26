@@ -104,6 +104,63 @@ extends Resource
 @export_group("Turno")
 @export var banner_at: Vector2 = Vector2(52.0, 66.0)
 
+@export_group("Allarme (docs/PIANO_ALLARME.md)")
+## Quanto trema e si agita tutto (0 = rosso ma fermo).
+@export_range(0.0, 2.0, 0.05) var alarm_force: float = 1.0
+## Quanto diventa rossa la scena.
+@export_range(0.0, 1.0, 0.05) var alarm_veil: float = 0.65
+## I colori della scena, dal buio alla luce: rosso scuro, e nero per l'attacco speciale.
+@export var alarm_red: PackedColorArray = PackedColorArray([Color(0.07, 0.0, 0.03), Color(0.62, 0.06, 0.16), Color(1.0, 0.62, 0.6)])
+@export var alarm_black: PackedColorArray = PackedColorArray([Color(0.004, 0.002, 0.012), Color(0.1, 0.085, 0.15), Color(0.8, 0.74, 0.86)])
+@export_range(0.0, 1.0, 0.05) var alarm_black_veil: float = 0.9
+## In quanto entrano titolo, denti e colore.
+@export var alarm_in_seconds: float = 0.14
+## La scossa quando comincia; poi il cuore: ogni quanto batte, quanto dopo arriva
+## il secondo colpo, quanto in fretta si spegne ognuno.
+@export var alarm_jolt_seconds: float = 0.5
+@export var alarm_beat_seconds: float = 1.15
+@export var alarm_beat_gap: float = 0.24
+@export var alarm_beat_fade: float = 9.0
+@export var alarm_tremble_fps: float = 30.0
+## Di quanti pixel si spostano al massimo il menu e i titoli.
+@export var alarm_menu_shake: float = 3.0
+@export var alarm_title_shake: float = 9.0
+## Il titolo: dove comincia, di quanto pende, quanto sono grandi il nome del boss
+## e "ATTACCA!", e tutt'e due sulla stessa riga dal secondo attacco del turno.
+@export var alarm_at: Vector2 = Vector2(56.0, 86.0)
+@export var alarm_turn: float = -4.0
+@export var alarm_name_size: int = 64
+@export var alarm_title_size: int = 132
+@export var alarm_short_size: int = 58
+## Il nome dell'attacco speciale, su due righe: quanto è grande e quanto può essere largo.
+@export var alarm_special_size: int = 108
+@export var alarm_special_wide: float = 560.0
+## "CHI LO FERMA?": quanto è grande e quanto sta sopra il menu.
+@export var alarm_call_size: int = 50
+@export var alarm_call_gap: float = 24.0
+## Di quanto salgono i tasti in basso, per non finire sui denti.
+@export var alarm_keys_lift: float = 34.0
+## Il riquadro di chi è nel mirino: grandezza, quanto sta sotto al titolo, quanto
+## pende, quanto è di sbieco il taglio a destra, quanto è grande il muso (in altezze
+## del riquadro), i numeri, di quanti pixel trema, e il salto del numero che cambia.
+@export var prey_size: Vector2 = Vector2(560.0, 236.0)
+@export var prey_gap: float = 32.0
+@export var prey_turn: float = -2.5
+@export var prey_cut: float = 46.0
+@export var prey_face: float = 2.0
+@export var prey_number_size: int = 104
+@export var prey_shiver: float = 6.0
+@export var prey_pop_seconds: float = 0.2
+## Dove ha la testa il domatore nel suo disegno (tamer_face, 0-1).
+@export var prey_tamer_eyes: Vector2 = Vector2(0.45, 0.3)
+## I denti: quanto sporgono, quanto sono larghi, il filo rosso; il morso con cui
+## se ne vanno.
+@export var teeth_height: float = 34.0
+@export var teeth_width: float = 64.0
+@export var teeth_line: float = 7.0
+@export var teeth_bite: float = 130.0
+@export var teeth_bite_seconds: float = 0.26
+
 @export_group("Tempi")
 @export var open_seconds: float = 0.18
 @export var fan_open_seconds: float = 0.3

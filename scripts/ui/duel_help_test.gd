@@ -6,7 +6,7 @@ extends Node3D
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
 ## --only=read|guard|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|guard2-4|guardfull4|tamer|many|eye|warn|ring|stand|hit|sweep|swept --shot=<file>
+## Con --moment=help2|help3|help4|guard2-4|guardfull4|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -63,7 +63,7 @@ func _check_reading() -> void:
 		await _open(_squad(count))
 		var who: String = "%d mostri" % count
 		_check("%s: nel tuo turno l'occhio è sopra chi è nel mirino" % who, _eye().size.x > 0.0 and SCREEN.encloses(_eye()), str(_eye()))
-		_check("%s: l'occhio non copre quelli del boss" % who, not _on_boss_eyes(_eye()), "%s %s" % [_eye(), _boss_head()])
+		_check("%s: l'occhio non copre quelli del boss" % who, not _on_boss_eyes(_eye()), "%s %s" % [_eye(), _eyes_now()])
 		_reads("%s: nel mirino" % who, "nel mirino", "squad")
 		var aimed: int = _hud.state.threat - 1
 		# Da vicino a un altro: l'occhio passa nella casella di chi è nel mirino.
@@ -87,6 +87,10 @@ func _check_reading() -> void:
 		_check("%s: il boss attacca chi era nel mirino" % who, _hud.state.target == aimed, "%d %d" % [_hud.state.target, aimed])
 		_check("%s: nel turno del boss l'occhio non c'è più" % who, _eye().size.x == 0.0)
 		_reads("%s: il nome dell'attacco" % who, _duel.get("_attack").display_name, "banner")
+		_reads("%s: chi attacca" % who, _duel.boss.short_name().to_upper(), "banner")
+		_reads("%s: che attacca" % who, "ATTACCA!", "banner")
+		_reads("%s: la domanda" % who, "CHI LO FERMA?", "call")
+		_check("%s: niente Focus né All-Out, qui non servono" % who, not _seen("Focus", "meters") and not _seen("All-Out", "meters"))
 		_reads("%s: quanti colpi e su chi" % who, "su %s" % _hud.state.fighter_name(aimed), "banner")
 		_reads("%s: il bersaglio" % who, "bersaglio", "squad")
 		for key: String in ["A / D", "W / S", "INVIO", "2-5", "chi interviene", "incassa"]:
@@ -234,8 +238,21 @@ func _check_rows(who: String) -> void:
 		for target: int in end.losses:
 			if end.losses[target] > 0:
 				_reads("%s: la perdita di %s" % [label, state.target_name(target)], "andrebbe KO" if end.falls.has(target) and target > 0 else "−%d" % end.losses[target], "squad")
+		# E nel riquadro, per chi è nel mirino.
+		_read_prey(label, end)
 		_all_inside(label)
 		_check_places(label)
+
+
+# Il riquadro dell'allarme: chi è nel mirino e quanto perde con questa voce.
+func _read_prey(label: String, end: DuelInterventions.Outcome) -> void:
+	_check("%s: il riquadro è su chi è nel mirino" % label, _hud.state.prey.any(func(one: Dictionary) -> bool: return one["who"] == _hud.state.target + 1))
+	for one: Dictionary in _hud.state.prey:
+		var loss: int = end.losses.get(one["who"], 0)
+		_reads("%s: nel riquadro c'è %s" % [label, _hud.state.target_name(one["who"])], _hud.state.target_name(one["who"]), "prey")
+		_reads("%s: e quanto perde" % label, "−%d" % loss if loss > 0 else "0", "prey")
+		if end.falls.has(one["who"]):
+			_check("%s: e che andrebbe KO" % label, _seen("ANDREBBE KO", "prey") or _seen("KO", "prey") or _seen("CADREBBE", "prey"))
 
 
 func _read_card(label: String, row: int) -> void:
@@ -257,19 +274,27 @@ func _read_card(label: String, row: int) -> void:
 
 func _check_places(who: String) -> void:
 	var rects: Dictionary[String, Rect2] = _hud.part_rects()
-	for part: String in ["squad", "meters", "chips", "name", "banner"]:
+	for part: String in ["squad", "meters", "chips", "name", "banner", "prey", "call"]:
 		_check("%s: il ventaglio non tocca \"%s\"" % [who, part], not rects["fan"].intersects(rects[part]), "%s %s" % [rects["fan"], rects[part]])
-	for part: String in ["fan", "name", "boss", "chips", "banner"]:
-		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not _on_boss_eyes(rects[part]), "%s %s" % [rects[part], _boss_head()])
+	for part: String in ["squad", "meters", "chips", "name", "banner", "prey", "boss"]:
+		_check("%s: \"Chi lo ferma?\" non tocca \"%s\"" % [who, part], not rects["call"].intersects(rects[part]), "%s %s" % [rects["call"], rects[part]])
+	for part: String in ["squad", "name", "banner", "boss"]:
+		_check("%s: il riquadro di chi è nel mirino non tocca \"%s\"" % [who, part], not rects["prey"].grow(-4.0).intersects(rects[part]), "%s %s" % [rects["prey"], rects[part]])
+	for part: String in ["fan", "name", "boss", "chips", "banner", "prey", "call"]:
+		_check("%s: \"%s\" non copre gli occhi del boss" % [who, part], not _on_boss_eyes(rects[part]), "%s %s" % [rects[part], _eyes_now()])
 	_check("%s: il nome non tocca la squadra" % who, not rects["name"].intersects(rects["squad"]), "%s %s" % [rects["name"], rects["squad"]])
 	for named: Dictionary in _hud.shown_texts("name"):
 		for cell: Dictionary in _hud.shown_texts("squad"):
 			if (named["rect"] as Rect2).grow(-3.0).intersects(cell["rect"]):
 				_check("%s: \"%s\" non è coperto da \"%s\"" % [who, named["text"], cell["text"]], false, "%s %s" % [named["rect"], cell["rect"]])
-	for part: String in ["fan", "squad", "name", "banner"]:
+	for part: String in ["fan", "squad", "name", "banner", "prey"]:
 		var texts: Array[Dictionary] = _hud.shown_texts(part)
 		for a: int in texts.size():
 			for b: int in range(a + 1, texts.size()):
+				# Il titolo dell'allarme è una scritta sola su due righe strette e storte:
+				# si toccano i loro riquadri, non le lettere.
+				if (texts[b]["text"] == "ATTACCA!" or _hud.state.alarm_black() and a == 0 and texts[a]["text"] + " " + texts[b]["text"] == _hud.state.attack_name.to_upper()) and b == a + 1:
+					continue
 				if (texts[a]["rect"] as Rect2).grow(-3.0).intersects((texts[b]["rect"] as Rect2).grow(-3.0)):
 					_check("%s: \"%s\" e \"%s\" non si coprono" % [who, texts[a]["text"], texts[b]["text"]], false, "%s %s" % [texts[a]["rect"], texts[b]["rect"]])
 
@@ -311,7 +336,7 @@ func _check_scene() -> void:
 	await _settle(4)
 	_check("A / D: la parola passa a un altro", _stage.speaker() == _helper and _hud.state.fighter == _helper)
 	await _settle()
-	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.choice_shot, _helper).eye()))
+	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().origin() == _stage.config.alarm_shot and _stage.camera().aim().eye().is_equal_approx(_stage.alarm().view_of(_helper).eye()))
 	_check("e si vede solo lui", range(-1, 3).all(func(i: int) -> bool: return _stage.figure_of(i).shown == (1.0 if i == _helper else 0.0)))
 	_check("il bersaglio resta illuminato", (_stage.call("_tint_of", target) as Color) == Color.WHITE)
 	_check("niente anelli mentre si sceglie", (_stage.get("_rings") as Array).is_empty())
@@ -575,18 +600,22 @@ func _all_inside(when: String) -> void:
 
 
 func _on_boss_eyes(rect: Rect2) -> bool:
-	return _boss_head().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
+	return _eyes_now().any(func(eye: Rect2) -> bool: return rect.intersects(eye))
 
 
-# La metà alta del boss, dove ha gli occhi, com'è adesso sullo schermo.
-func _boss_head() -> Array[Rect2]:
-	var boss: DuelFigure = _stage.boss_figure()
-	var side: Vector2 = (boss.mesh as QuadMesh).size
+# Gli occhi del boss sullo schermo, uno per uno.
+func _eyes_now() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
-		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
-		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
-		out.append(Rect2(a, b - a).abs())
+	var boss: DuelFigure = _stage.boss_figure()
+	var side: float = boss.side
+	var sprite: Texture2D = _duel.boss.monster.sprite_at(_duel.boss.stage - 1)
+	for eye: Vector3 in _stage.corruption.eyes.eyes_for(sprite):
+		var x: float = eye.x - 0.5
+		if _stage._faces_right(_duel.boss.monster, _duel.boss.stage - 1):
+			x = -x
+		var at: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * x, side * (0.5 - eye.y), 0.0))
+		var edge: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * (x + eye.z), side * (0.5 - eye.y), 0.0))
+		out.append(Rect2(at, Vector2.ZERO).grow(at.distance_to(edge)))
 	return out
 
 
@@ -629,6 +658,9 @@ func _take_shot(moment: String, file: String) -> void:
 		"warn":
 			_duel.special_warned.emit(_duel.boss.special, true)
 			await _settle(14)
+		"special":
+			await _force_special()
+			await _settle(60)
 		"ring":
 			await _force_special()
 			_press(&"pick_1")

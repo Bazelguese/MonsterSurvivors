@@ -202,7 +202,10 @@ func _check_threat_in_help() -> void:
 		if not await _to_help():
 			_check("%s: il boss chiede chi interviene" % who, false)
 			continue
-		_check("%s: minaccia anche qui" % who, await _wait_threat(400) >= 0)
+		# Con l'allarme (docs/PIANO_ALLARME.md) sta già attaccando: ringhia e basta.
+		_growls = 0
+		_check("%s: qui non minaccia, sta già attaccando" % who, await _wait_threat(600) < 0)
+		_check("%s: ma ringhia ogni tanto" % who, _growls in [1, 2], str(_growls))
 		_check("%s: guarda chi ha nel mirino" % who, _stage.aimed_at() == _stage.get("_target"))
 		await _settle(10)
 		_press(&"pick_1")

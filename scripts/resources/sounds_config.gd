@@ -167,3 +167,13 @@ extends Resource
 ## Il boss minaccia mentre si sceglie: ringhia piano, o sbatte la zampa.
 @export var duel_growl: SoundData
 @export var duel_stomp: SoundData
+## L'allarme (docs/PIANO_ALLARME.md): il tempo rallenta di colpo.
+@export var duel_alarm: SoundData
+## Un colpo del cuore; il secondo di ogni coppia è più acuto e più piano.
+@export var duel_heart: SoundData
+@export_range(0.5, 2.0, 0.01) var duel_heart_second_pitch: float = 1.15
+@export_range(-24.0, 0.0, 0.5) var duel_heart_second_db: float = -4.0
+## Chi ci pensa a lungo: dopo tanti secondi il cuore comincia a sentirsi meno, e
+## in altrettanti scende di tanti dB. Non smette mai.
+@export var duel_heart_calm_after: float = 6.0
+@export_range(-24.0, 0.0, 0.5) var duel_heart_calm_db: float = -9.0

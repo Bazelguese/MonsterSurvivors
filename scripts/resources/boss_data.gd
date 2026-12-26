@@ -39,6 +39,11 @@ extends Resource
 @export var rule: BossRuleData
 
 
+## Il nome da gridare: senza "corrotto".
+func short_name() -> String:
+	return display_name.trim_suffix(" corrotto").trim_suffix(" corrotta")
+
+
 ## Il disegno della mossa della linea nella tana.
 func line_sheet() -> VfxSheet:
 	return lair.line_sheet if lair != null and lair.line_sheet != null else line_move.vfx_sheet
