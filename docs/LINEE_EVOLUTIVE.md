@@ -2146,6 +2146,20 @@ adult water fire pufferfish monster, huge heavy round pufferfish standing uprigh
 
 **Cosa guardare:** lo stadio 1 è sgonfio e allungato, con gli aculei piatti e le braci solo come puntini? Lo stadio 3 sta in piedi sulle pinne, con le braccia-pinne e la pancia in fuori? Gli aculei sono lingue di fuoco? Braccia e gambe sono pinne, non mani e piedi? La pelle resta blu acceso?
 
+**Stadio 3 cambiato: la balena col fuoco nella pancia (idea di Davide, 2026-12-26).** Davide: "e se da pesce palla lo facessimo diventare come una balena che però ha il fuoco contenuto nella pancia?". Prende il posto dello stadio 3 in piedi sulle pinne (mai generato). Scelte di Davide: **pancia trasparente** con il fuoco che si vede dentro, **forma di balena vera** (muso arrotondato, pinne pettorali lunghe, coda orizzontale), **file di aculei con le punte di fuoco** su schiena e fianchi.
+- **La logica:** il veleno del pesce palla vero sta dentro (fegato e ovaie), e qui il veleno è il fuoco; il pesce palla si gonfia inghiottendo acqua, e questo lo fa diventare enorme come una balena.
+- **Da sapere:** è vicino alle idee "pancia d'acqua" e "pesce palla-lanterna" bocciate su questa linea, e alla regola del corpo-contenitore. Claude l'ha fatto notare; la scelta della pancia trasparente è di Davide. Nel prompt non ci sono parole come vetro o lanterna (sono nei `--no`), perché la pancia resti pelle e non diventi un barattolo.
+- **Si aggiunge, non si toglie:** dallo stadio 2 restano pelle blu acceso, occhi rossi arrabbiati, boccuccia, aculei (ora in file, con le punte di fuoco), fili di fumo.
+- **Come si genera:** senza riferimenti; `--sref`: il nuovo stadio 2.
+
+**Stadio 3, la balena** (senza riferimenti; `--sref`: il nuovo stadio 2)
+
+```text
+adult water fire whale monster, huge long whale with a big rounded head, long pectoral fins and wide horizontal tail flukes, its huge belly is translucent and full of roaring red and orange fire glowing inside, rows of long sharp spikes along its back and sides with tips of fire, thin wisps of smoke rising from the flaming spike tips, bright blue skin, angry glowing red eyes, small puckered mouth, floating in the air, much bigger than before, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, clean shading, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, naval mine, metal, candles, navy blue, black body, dark colors, blurry, glass, jar, bottle, lantern, round ball body, legs, hands --sref [LINK_PESCEPALLA_2]
+```
+
+**Cosa guardare:** è una balena (muso, pinne lunghe, coda orizzontale)? Il fuoco si vede dentro la pancia, ma la pancia resta parte del corpo e non un barattolo? Ci sono le file di aculei con le punte di fuoco? La pelle è blu acceso e gli occhi rossi, così si capisce che viene dal pesce palla?
+
 ---
 
 ## 27. Fuoco → Natura — Upupa (fatta, 2026-12-07)
