@@ -21,6 +21,10 @@ const LID_POINTS: int = 14
 var state: DuelHudState
 var config: DuelHudConfig
 
+## Quanto lo spinge il battito dell'allarme (pixel): si muove tutto insieme, le
+## scritte restano ferme rispetto al resto.
+var sway: float = 0.0
+
 ## Quanto è aperto (0-1).
 var _open: float = 0.0
 var _texts: Array[Dictionary] = []

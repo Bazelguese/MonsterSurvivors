@@ -4792,6 +4792,45 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente. **Deciso da Davide: "Lascialo così".**
 - Aperto: il giudizio di Davide sull'insieme. Poi, uno per uno: reazioni del domatore, ordini, All-Out delle classi, mosse.
 
+## 2026-12-26 — Duello: progetto dell'allarme quando il boss attacca
+
+- Davide: "il proprio turno non si distingue facilmente dalla fase di intervento"; vuole una schermata che mette ansia, i mostri che reagiscono e il tempo che rallenta come nel Focus. Guardata la bozza in video, sul tempo per scegliere ha deciso: "Senza scadenza".
+- Fatto: il progetto in `docs/PIANO_ALLARME.md`, passi A1-A4, con la bozza. Nel gioco non è cambiato niente.
+- Aperto: l'ok di Davide sul progetto, poi A1.
+
+## 2026-12-26 — Allarme, passo A1: il boss parte e il tempo rallenta
+
+- Davide: "Approvo, parti da A1".
+- **Fatto:** quando tocca rispondere il boss scatta verso chi ha puntato (0,3 secondi), poi il mondo va a un decimo e lui resta sospeso, sempre più vicino e senza arrivare mai. La camera è bassa e inclinata, da vicino a chi può intervenire. Alla scelta il tempo riparte, il boss colpisce e poi torna al suo posto. Menu, tasti e camera vanno alla velocità di sempre; si può scegliere già durante lo scatto. Il codice è in `duel_alarm.gd`, i numeri nel gruppo "Allarme" di `duel_stage.tres`.
+- **Scelte di Claude:** il boss si ferma a 4,2 unità da chiunque sia in piedi, e un po' prima se i suoi occhi finirebbero sotto la barra della vita; alla scelta si raccoglie un attimo indietro prima di colpire; Squalo e Sfinge si buttano dall'alto. Se nessuno può intervenire niente allarme.
+- **Prove:** nuova `test_duel_alarm` (581 controlli, anche dopo due minuti di attesa, coi quattro boss, 2, 3 e 4 mostri); rilanciate quelle del duello, tutte a posto. Il duello non dura un fotogramma di più.
+- **Aperto:** il giudizio di Davide su A1; poi A2, la schermata che cambia pelle.
+
+## 2026-12-26 — Allarme, passo A2: la schermata cambia pelle
+
+- Davide: "Vai con A2".
+- **Fatto:** quando il boss attacca la scena diventa rosso scuro coi suoi occhi accesi, sopra e sotto spuntano denti neri e rossi, in alto a sinistra si legge "RAMPASSO ATTACCA!" col nome dell'attacco, il menu è rosso con sopra "CHI LO FERMA?", Focus e All-Out spariscono. Tutto trema a battiti, come un cuore. Appena si sceglie i denti si chiudono e la scena torna pulita. Dal secondo attacco dello stesso turno il titolo è più piccolo e non c'è il lampo.
+- **Scelte di Claude:** la camera gira attorno al mostro perché gli occhi del boss non finiscano sotto il titolo; i tasti in basso salgono un po' per non stare sui denti; anche col boss piantato (la sua regola) l'allarme c'è, ma lui non si muove. Tremolio, lampo e rosso sono tre numeri a parte.
+- **Prove:** `test_duel_alarm` ha due gruppi nuovi (`skin`, `stuck`); in `test_duel_help` ci sono titolo e domanda, e gli occhi del boss sono misurati uno per uno invece che come una fascia. Rilanciate quelle del duello, coi quattro boss.
+- **Aperto:** il giudizio di Davide (si distingue? mette ansia o dà fastidio?); poi A3, i mostri che reagiscono.
+
+## 2026-12-26 — Allarme, passo A3: i mostri reagiscono
+
+- Davide: "Vai con A3".
+- **Fatto:** sotto al titolo c'è il riquadro di chi sta per essere colpito: il suo muso che trema, il nome e la vita che perderebbe. Il numero segue la voce del menu: se la mossa lo salva diventa 0, lui si calma e il riquadro passa dal rosso al suo colore. Se il colpo è mortale c'è scritto "ANDREBBE KO". Se tocca al domatore c'è lui; se il Lombrico carico prende tutti ci sono tutti. Chi può intervenire si abbassa e si tende in avanti; con A / D si tende quello nuovo.
+- **Scelte di Claude:** il riquadro che cambia colore quando il bersaglio è salvo; se è il bersaglio stesso a poter intervenire si tende invece di ritrarsi.
+- **Prove:** due gruppi nuovi in `test_duel_alarm` (`prey`, `ready`); `test_duel_help` controlla il riquadro per ogni voce, con tutti e quattro i boss. Rilanciate quelle del duello.
+- **Aperto:** il giudizio di Davide; poi A4, il suono, l'attacco speciale sul nero e la prova generale.
+
+## 2026-12-26 — Allarme, passo A4: il suono, l'attacco speciale, la prova generale
+
+- Davide: "Vai con A4". Con questo il piano dell'allarme (A1-A4) è finito.
+- **Fatto, il suono:** una botta secca quando il tempo rallenta; un cuore che batte insieme al tremolio, due colpi vicini e una pausa; i suoni della scena ovattati come nel Focus, che tornano di colpo quando si sceglie. Chi sceglie subito, prima che il tempo rallenti, non sente niente. I due suoni li fa il forno (`duel_alarm`, `duel_heart`).
+- **Fatto, l'attacco speciale:** la scena diventa nera invece che rossa, restano accesi gli occhi, e il titolo è il nome dell'attacco. Mentre l'anello si stringe niente trema.
+- **Scelte di Claude:** dopo una decina di secondi che si pensa il cuore si sente meno, senza smettere.
+- **Prova generale:** dodici duelli interi, coi quattro boss e con 2, 3 e 4 mostri, guardati a ogni fotogramma; rilanciate le prove del duello.
+- **Aperto:** Claude non può ascoltare: volumi e carattere dei due suoni li giudica Davide.
+
 ## 2026-12-26 — Suoni: il finale della raffica c'era, sbagliava la prova
 
 - Il controllo "l'ultimo colpo ha il finale" di `test_sounds` falliva perché la prova annunciava solo la partenza del colpo, mentre dal 23 dicembre il boato suona quando il colpo si abbatte (`shot_landed` del Tempo). Il gioco era giusto e non è stato toccato: in 54 raffiche complete di partite automatiche, fra arena e brughiera, un finale solo ogni volta, all'impatto anche con le mosse lente.
