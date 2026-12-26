@@ -4753,3 +4753,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato da una rilettura a parte e corretto: "Passa al boss" prometteva l'aiuto anche col boss a terra o con fermo solo chi è sottoterra; Ebb Tide a metà non rialzava chi aveva 1-3 di vita, pur promettendolo; "Metà forza." compariva anche su carte dove niente si dimezza.
 - Prove: la guardia (`test_duel_guard`), la schermata (`test_duel_help -- --only=guard`), tutte quelle del duello coi quattro boss, le schermate della partita.
 - Aperto: il giudizio di Davide sul round intero (S1-S3); poi S4, le classi nella partita.
+
+## 2026-12-26 — Duello, passo S4: le classi nella partita
+
+- Davide: "Vai con S4".
+- Fatto: Specialista e Stratega si scambiano i mostri (3 e 4), e ogni classe ha la sua regola nell'orda. Cacciatore: i mostri fanno +50% a chi è a terra. Specialista: chi ha saltato la raffica prima, o entra dalla riserva, fa +40% con la prima mossa (la serie dello stesso elemento non c'è più). Stratega: l'ultima mossa della raffica fa +15% per ogni altro mostro che ha lanciato.
+- Si vede: "RIENTRA +40%" sulla casella e sulla scheda del mostro, la percentuale accanto alla mossa nella coda, il danno già giusto nella presentazione, le frasi nuove nella scelta della classe.
+- Misura: con 250 nemici sempre in campo, nemici battuti per minuto di partita in media 1490 (Cacciatore), 1650 (Specialista), 1850 (Stratega). Il Cacciatore resta a +50%. Dettagli e scelte di Claude in `PIANO_CLASSI.md`.
+- Trovato da una rilettura a parte e corretto: con due mostri che rientrano "RIENTRA" era promesso a tutti e due, ma il premio è uno; la previsione sbagliava mostro se le mosse cambiavano numero con la coda piena; una raffica con l'ultima mossa persa restava aperta. Trovato rileggendo: Needlestorm non prendeva il danno della classe.
+- Prove: `test_class_rules` (nuova, 85 controlli), le schermate, i colpi legati, la riserva, il patto, un campione della brughiera, un duello intero per classe giocato dal bot.
+- Aperto: col Cacciatore niente a schermo ricorda "a terra: +50%"; il giudizio di Davide giocando; poi S5, le classi nel duello.

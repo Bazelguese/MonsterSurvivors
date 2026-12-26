@@ -120,7 +120,18 @@ I posti seguono la classe da soli: lo Stratega parte con 4 in campo e 1 in riser
 
 ### Nell'orda, chi ha più mostri
 
-Ogni mostro fa lo stesso danno con tutte le classi **[Davide]**, quindi lo Stratega attacca con il doppio dei mostri del Cacciatore (oggi succede con lo Specialista). A S4 si misura con le partite automatiche quanti nemici batte ogni classe al minuto. Se il Cacciatore resta molto indietro si alza **la sua regola**, il danno a chi è a terra, non il danno dei mostri **[Proposta]**.
+Ogni mostro fa lo stesso danno con tutte le classi **[Davide]**, quindi lo Stratega attacca con il doppio dei mostri del Cacciatore (prima succedeva con lo Specialista). A S4 si misura con le partite automatiche quanti nemici batte ogni classe al minuto. Se il Cacciatore resta molto indietro si alza **la sua regola**, il danno a chi è a terra, non il danno dei mostri **[Proposta]**.
+
+**Misurato a S4 (2026-12-26).** Partite automatiche con 250 nemici sempre in campo, quattro squadre, 5 minuti veri ognuna, una partita per caso (quindi numeri larghi). Nemici battuti per minuto di partita, in media: **Cacciatore 1490, Specialista 1650, Stratega 1850**. Il Cacciatore, con metà dei mostri, sta un quinto sotto lo Stratega: non è "molto indietro", quindi il suo +50% resta. A +100% salirebbe a circa 1650. Fra una squadra e l'altra ci sono differenze più grandi (da 1200 a 2100) che fra una classe e l'altra. Nell'arena normale non si vede differenza: tutti battono tutto quello che arriva.
+
+**Com'è costruita S4 (2026-12-26).** I conti della raffica stanno in un pezzo solo, `ClassBurst`: quello che si legge e quello che colpisce passano dallo stesso conto. Scelte fatte da Claude, da confermare giocando:
+
+- Se rientrano in due, appena uno è in coda "RIENTRA" sparisce dall'altro: il premio è uno per raffica. Chi resta fuori ce l'ha per la raffica dopo.
+- Un mostro che torna da un passaggio "Vai tu!" vale come chi entra dalla riserva.
+- Una mossa che non fa danno consuma lo stesso il premio (è "la prima mossa"), e nella coda non mostra la percentuale.
+- Il +50% del Cacciatore non vale per bruciature e aree che restano a terra, come il danno in più di sempre a chi è a terra.
+- La mossa gratis di un cimelio è una raffica sua: non diventa il colpo finale, ma se la fa chi rientra prende lei il +40%.
+- Le frasi della classe parlano solo dell'orda fino a S5.
 
 ## 4. Cosa si vede
 
