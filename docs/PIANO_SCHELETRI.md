@@ -114,7 +114,7 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
 ## 9. Quanto ci vuole
 
-Il furetto, motore compreso, ha preso circa 20 minuti di lavoro mio. È un caso solo, e il più semplice. Stima larga: **15-30 minuti a disegno, quindi 6-12 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Dopo SK1 la stima sarà migliore. Spillino da rifare non è contato.
+Misurato sul lavoro mio: il furetto circa 20 minuti, motore compreso; i tre di SK1 circa 20 minuti in tutto, video compreso, ma con quattro movimenti ciascuno. Per il duello i momenti sono di più (sezione 4). Stima: **10-20 minuti a disegno, quindi 4-8 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Spillino da rifare non è contato.
 
 ## 10. Come si controlla
 
