@@ -3838,6 +3838,7 @@ func _birth_point(radius: float, floats: bool) -> Vector2:
 	var best := Vector2.ZERO
 	var best_hidden: bool = false
 	var best_detour: float = INF
+	# Ogni tiro ripete anche gli effetti di chi ridefinisce _random_spawn_offset (ZonesHorde toglie un posto).
 	for k: int in maxi(config.birth_tries, 1):
 		var drawn: Vector2 = _tamer_pos + _random_spawn_offset()
 		var p: Vector2 = map_shape.nearest_free(drawn, floats)

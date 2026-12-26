@@ -19,13 +19,17 @@ const BEHIND_ROCKS: int = 5
 const TURN: float = 67.0
 ## Quanti, su cento, possono avere un giro più lungo del voluto.
 const MOST_AROUND: float = 5.0
-## Un lato dello schermo conta se ne arriva almeno questa parte.
+## Da un lato dello schermo "si arriva" se ne nasce lì almeno questa parte.
 const SIDE_SHARE: float = 0.05
+## Un lato è "permesso" se ci cade almeno questa parte dei punti buoni per la regola: il doppio.
+const SIDE_ALLOWED: float = 0.1
+## Quanti ne nascono per ogni caso: con così tanti, da un lato permesso il caso ne porta meno di
+## SIDE_SHARE circa una volta su diecimila.
+const SIDES_BORN: int = 400
 const LEAST_SIDES: int = 3
-## Dove l'acqua taglia lo schermo in diagonale i lati da cui si arriva senza un giro lungo sono
-## due soli: con la telecamera girata in tanti versi capita, ma non più di una volta su quattro.
-const FEWEST_SIDES: int = 2
-const WIDE_SHARE: float = 0.75
+## I punti da provare: uno ogni tante unità lungo il contorno, a tante profondità della fascia.
+const OUTLINE_STEP: float = 0.5
+const OUTLINE_DEPTHS: int = 4
 const TURNS: int = 12
 const SEED: int = 31
 
@@ -132,28 +136,38 @@ static func _births_checks(test: CanyonGameTest, shape: MapShape, view: View) ->
 			early[0].longest, early[0].worst])
 
 
-# Il domatore fermo contro il torrente, con la telecamera girata in ogni verso.
+# Il domatore fermo contro il torrente, con la telecamera girata in ogni verso, per chi cammina e
+# chi fluttua: si arriva da almeno tre lati ovunque la regola del giro ne permetta tre, e da tutti
+# quelli permessi dove sono meno (l'acqua può tagliare lo schermo in diagonale).
 static func _sides_check(test: CanyonGameTest, shape: MapShape, view: View) -> void:
 	var horde: Horde = test._horde
-	var kind: int = CanyonChecksHorde._kind(horde, false)
-	var counts := PackedInt32Array([0, 0, 0, 0, 0])
+	var cases: int = 0
+	var full: int = 0
+	var few := PackedStringArray()
+	# Quanti casi, per lati permessi e lati da cui si arriva: "3>4" = permessi tre, arrivano da quattro.
+	var found: Dictionary[String, int] = {}
 	seed(SEED)
-	for place: Vector2 in _places(shape).slice(1, BANKS + 1):
-		horde._tamer_pos = place
-		_find_road(horde)
-		for turn: int in TURNS:
-			_turn_view(test, 360.0 * turn / TURNS, test._rig.free_config.tilt_start)
-			_bear(horde, BORN, kind)
-			counts[_sides(horde, view)] += 1
-	var cases: int = BANKS * TURNS
-	var fewer: int = 0
-	for sides: int in FEWEST_SIDES:
-		fewer += counts[sides]
-	var wide: int = 0
-	for sides: int in range(LEAST_SIDES, counts.size()):
-		wide += counts[sides]
-	test._check("contro il torrente arrivano quasi sempre da almeno tre lati, e mai da uno solo", fewer == 0
-			and wide >= cases * WIDE_SHARE, "%d casi: da quattro lati %d, da tre %d, da due %d" % [cases, counts[4], counts[3], counts[2]])
+	for floats: bool in [false, true]:
+		var kind: int = CanyonChecksHorde._kind(horde, floats)
+		var roads := CanyonChecksHorde.Roads.new(shape, floats)
+		for place: Vector2 in _places(shape).slice(1, BANKS + 1):
+			horde._tamer_pos = place
+			roads.to(place)
+			_find_road(horde)
+			for turn: int in TURNS:
+				_turn_view(test, 360.0 * turn / TURNS, test._rig.free_config.tilt_start)
+				var allowed: int = _allowed_sides(horde, shape, view, roads, floats)
+				_bear(horde, SIDES_BORN, kind)
+				var sides: int = _sides(horde, view)
+				cases += 1
+				full += int(allowed >= LEAST_SIDES)
+				var key: String = "%s %d>%d" % ["fluttua" if floats else "cammina", allowed, sides]
+				found[key] = found.get(key, 0) + 1
+				if allowed == 0 or sides < mini(allowed, LEAST_SIDES):
+					few.append("%s %s giro %d" % [key, place.round(), 360 * turn / TURNS])
+	test._check("contro il torrente arrivano da almeno tre lati, se la regola del giro ne permette tre", cases == BANKS * TURNS * 2
+			and full > 0 and few.is_empty(), "%d casi, %d con tre lati permessi o più; lati permessi (%d%% dei punti buoni) > lati da cui si arriva (%d%% dei nati): %s; da troppo pochi %d: %s" % [
+			cases, full, roundi(SIDE_ALLOWED * 100.0), roundi(SIDE_SHARE * 100.0), found, few.size(), ", ".join(few.slice(0, 5))])
 
 
 # Gli élite nascono come gli altri: uno per specie, in ogni posto.
@@ -271,6 +285,32 @@ static func _judge(horde: Horde, shape: MapShape, view: View, roads: CanyonCheck
 		if around > tally.longest:
 			tally.longest = around
 			tally.worst = "da %s a %s" % [p.round(), horde._tamer_pos.round()]
+
+
+# Quanti lati permette la regola: prova tutto il contorno in cui si nasce, a passi uguali, e giudica
+# ogni punto con la forma esatta e con la strada cercata dal controllo.
+static func _allowed_sides(horde: Horde, shape: MapShape, view: View, roads: CanyonChecksHorde.Roads, floats: bool) -> int:
+	var outline: PackedVector2Array = horde._spawn_outline
+	var counts := PackedInt32Array([0, 0, 0, 0])
+	var good: int = 0
+	for k: int in outline.size():
+		var from: Vector2 = outline[k]
+		var to: Vector2 = outline[(k + 1) % outline.size()]
+		var steps: int = ceili(from.distance_to(to) / OUTLINE_STEP)
+		for n: int in steps * OUTLINE_DEPTHS:
+			var offset: Vector2 = from.lerp(to, (n / OUTLINE_DEPTHS + 0.5) / steps)
+			offset += horde._spawn_center.direction_to(offset) * horde.config.spawn_depth * (n % OUTLINE_DEPTHS + 0.5) / OUTLINE_DEPTHS
+			var p: Vector2 = horde._tamer_pos + offset
+			if not shape.is_free(p, floats) or roads.from(p) > horde.config.birth_detour * offset.length():
+				continue
+			good += 1
+			var side: int = view.side(offset)
+			if side >= 0:
+				counts[side] += 1
+	var sides: int = 0
+	for count: int in counts:
+		sides += int(good > 0 and count >= good * SIDE_ALLOWED)
+	return sides
 
 
 # Da quanti lati dello schermo arrivano quelli in campo.
