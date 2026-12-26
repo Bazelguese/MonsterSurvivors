@@ -2147,6 +2147,14 @@ adult fire electric cheetah monster, lean athletic muscular body, deep chest and
 
 **Cosa guardare:** le sciabole e la punta della coda sono saette gialle a zig-zag? Si riconosce un ghepardo (testa piccola, zampe lunghe, vita stretta)? È più robusto dello stadio 2 senza essere massiccio? Le macchie sono poche, nere, a zig-zag, senza giallo dentro? La criniera lunga sulla schiena resta come nella seconda prova?
 
+**Terza prova (Davide, 2026-12-26):** "questa mi piace", con le sciabole a saetta, le macchie nere a zig-zag e la criniera lunga sulla schiena. Ma la coda: Davide preferiva quella della **prima prova**, e la punta non è venuta a saetta (è una corona di scariche). Si sistema solo la coda, **nell'editor di Midjourney**: col pennello Erase si cancella la coda (meglio un pennello piccolo, così il resto non cambia) e si rigenera la zona con un prompt che descrive solo la coda ([documentazione di Midjourney](https://docs.midjourney.com/docs/the-web-editor)). Se la punta a saetta non esce nemmeno così, la disegna Claude sullo sprite.
+
+**Prompt per la zona cancellata (solo la coda)**
+
+```text
+thick long red-orange tail with small black zigzag spots curled up high, its pale tip shaped like a single jagged yellow lightning bolt, soft glowing yellow sparks around the tip, pixel art monster sprite, thick dark outline, flat saturated colors, plain light grey background --no text, shadow, purple, crown of sparks, ring of lightning --sref [LINK_STILE]
+```
+
 ---
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
