@@ -2026,20 +2026,18 @@ Generate da Davide coi prompt qui sopra e mandate in ordine. Concept in `art/con
 
 ---
 
-## Il quinto giro: le ultime 4 coppie, nei due versi (2026-12-26)
+## Il quinto giro: le ultime 4 coppie (2026-12-26)
 
-Chiesto da Davide ("passiamo a nuove 8 linee"). Scelte di Davide (2026-12-26): **le 4 coppie mai usate** (Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo) **in tutti e due i versi**, col secondo elemento preso evolvendo come nel terzo e quarto giro; ogni elemento fa da primo una volta e da secondo una volta. Alla fine del giro **tutte le 28 coppie** hanno almeno un mostro. **Metodo:** una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono le regole del quarto giro e le tre lezioni di `STUDIO_MONSTER_DESIGN.md` (niente "animale + elemento", niente animale che diventa un oggetto, niente mostro che fa da contenitore).
+Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le combinazioni di elementi sono 36 (8 a un elemento e 28 coppie) e ne mancavano solo 4: Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo. Deciso da Davide il 2026-12-26: **solo 4 linee, una per coppia**, così il roster ha **un mostro per ogni combinazione** (36). L'ordine degli elementi non fa una combinazione nuova (per debolezze e resistenze conta la coppia); cambia solo quale elemento ha l'attacco base e quale arriva evolvendo, e si sceglie con l'idea di ogni linea. Il secondo elemento si prende evolvendo, come nel terzo e quarto giro. Scartato il primo piano di Claude (le 4 coppie nei due versi, 8 linee: due mostri per coppia).
 
-| # | Linea | Nasce → prende | Quando | Parte che prende | Reazione |
+**Metodo:** una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono le regole del quarto giro e le tre lezioni di `STUDIO_MONSTER_DESIGN.md` (niente "animale + elemento", niente animale che diventa un oggetto, niente mostro che fa da contenitore).
+
+| # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | da scegliere | Fuoco → Fulmine | da decidere | da decidere | Detonazione |
-| 34 | da scegliere | Fulmine → Fuoco | da decidere | da decidere | Detonazione |
-| 35 | da scegliere | Acqua → Aria | da decidere | da decidere | Risacca |
-| 36 | da scegliere | Aria → Acqua | da decidere | da decidere | Risacca |
-| 37 | da scegliere | Terra → Corruzione | da decidere | da decidere | Spolpato |
-| 38 | da scegliere | Corruzione → Terra | da decidere | da decidere | Spolpato |
-| 39 | da scegliere | Natura → Metallo | da decidere | da decidere | Innesto |
-| 40 | da scegliere | Metallo → Natura | da decidere | da decidere | Innesto |
+| 33 | da scegliere | Fuoco / Fulmine | da decidere | da decidere | Detonazione |
+| 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
+| 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
+| 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
 Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
 
