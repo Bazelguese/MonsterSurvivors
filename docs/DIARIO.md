@@ -5087,7 +5087,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide. Da provare quando entreranno nel gioco: le chiome coprono chi ci passa dietro.
 - Davide, 2026-12-26: "Sì ma vorrei anche un albero generico o anzi, più alberi generici, ognuno che magari può produrre alcuni tipi di frutto e altri no, che sembrano generici e che sono aperti alla casualità".
 - Fatto: 6 alberi generici (tondo, a ombrello, piangente, contorto, alto, arbusto), colori naturali, nessun segno del tipo. I frutti sono a parte: ogni albero ha 9-10 posti e l'elenco dei tipi che può dare (`data/trees/`). Nella vetrina `scenes/tests/test_generic_trees.tscn` il caso sceglie giro, misura, frutto, quanti e dove; R rimescola, G passa da un frutto solo per albero a misti.
-- Scelte di Claude: quali tipi dà ogni albero (quattro a testa, ogni tipo su tre alberi); da 2-5 a 4-7 frutti insieme; di norma un frutto solo per albero.
+- Scelte di Claude: quali tipi dà ogni albero (quattro a testa, ogni tipo su tre alberi); da 2-5 a 4-7 frutti insieme; un frutto solo per albero (poi cambiato da Davide).
 - Visto per strada: coi frutti sotto la chioma dalla telecamera del gioco non se ne vedeva quasi nessuno. Ora stanno sui fianchi, e il forno controlla che ogni posto si veda.
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
-- Aperto: un frutto solo per albero o misti, e se la tabella dei tipi va bene.
+- Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
+- Aperto: se la tabella dei tipi va bene.

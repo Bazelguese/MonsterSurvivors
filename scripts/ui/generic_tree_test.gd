@@ -2,7 +2,7 @@ extends "res://scripts/ui/tamer_model_test.gd"
 ## Vetrina degli alberi generici (PROVA, fuori dal gioco): sei alberi dai colori naturali, due copie di
 ## ognuno, coi frutti dei tipi appesi a caso: il caso sceglie giro, misura, frutto e punti; i tipi che
 ## un albero può dare stanno nel suo file in data/trees/ (tools/tree_generic.py).
-## R rimescola; G un frutto solo per albero o misti. Gli altri tasti sono quelli della vetrina del
+## R rimescola; G frutti misti (deciso da Davide) o uno solo per albero, per confronto. Gli altri tasti sono quelli della vetrina del
 ## domatore (WASD, Q/E, Z/X, F, O, H, T).
 ## Prove: -- --check --quit-at-end (con xvfb-run); -- --shots=<cartella>.
 
@@ -27,7 +27,8 @@ const TREE_SIZE: Vector2 = Vector2(0.88, 1.12)
 const TUCKED: float = 0.06
 
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
-var _mixed: bool = false
+## Frutti diversi sullo stesso albero: deciso da Davide il 2026-12-26.
+var _mixed: bool = true
 var _trees: Array[RelicModel] = []
 # Per ogni albero, i suoi frutti: [numero in FRUITS, punto dell'albero].
 var _grown: Array[Array] = []
