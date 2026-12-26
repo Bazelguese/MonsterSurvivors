@@ -65,3 +65,7 @@ extends Resource
 ## cima, e in quanta strada sale fin lassù e ne riscende (unità).
 @export var obstacle_leap_clearance: float = 0.0
 @export var obstacle_leap_rise: float = 0.0
+## Un gorgo, un'esca o una tempesta di sabbia che tira i nemici contro un ostacolo: con qualcuno
+## fermo lì contro gli altri si mettono in fila. In fila ci si muove, tirati o spinti dalla folla,
+## al massimo a questa parte della velocità del tiro (più alta = si radunano prima, ma tremano).
+@export_range(0.05, 1.0, 0.05) var pull_queue_speed: float = 1.0

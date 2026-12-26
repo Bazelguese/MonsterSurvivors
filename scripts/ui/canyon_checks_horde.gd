@@ -8,7 +8,7 @@ extends RefCounted
 ## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 38
+const CHECKS: int = 40
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -114,6 +114,10 @@ const GRAZE: int = 14
 const DRAWN: int = 60
 const SETTLE_SECONDS: float = 4.0
 const TREMBLE: float = 0.1
+## E uno sull'altro: due sono ammucchiati se stanno a meno di questa parte della distanza a cui si
+## toccano; e quanti in più che in campo aperto, per ogni nemico tirato.
+const PILED: float = 0.5
+const PILED_MORE: float = 0.01
 const TERROR_AWAY: float = 6.0
 const TERROR_STILL: float = 0.001
 const TERROR_TIMES: int = 3
@@ -1136,8 +1140,9 @@ static func _forecast_check(test: CanyonGameTest, shape: MapShape) -> void:
 			"%d non arrivati, %d fermati da un ostacolo, al massimo a %.2f da dove finiscono" % [sent, stopped, off])
 
 
-# Il gorgo e la Luce esca col centro in una roccia, o in acqua: chi è tirato si ferma lì contro, e
-# non trema.
+# Il gorgo e la Luce esca col centro in una roccia, o in acqua: chi è tirato si ferma lì contro, non
+# trema e non finisce dentro un altro. Lo stesso tiro in campo aperto dice quanti ci finiscono di solito.
+# Il tremito si guarda in chi il tiro prende: chi non ci sta è tornato a camminare verso il domatore.
 static func _drawn_checks(test: CanyonGameTest, shape: MapShape) -> void:
 	var horde: Horde = test._horde
 	var pulls: Dictionary[String, Callable] = {
@@ -1146,42 +1151,56 @@ static func _drawn_checks(test: CanyonGameTest, shape: MapShape) -> void:
 		"la Luce esca": func(active: bool, center: Vector2) -> void:
 			horde.on_lure_changed(0, active, center, LURE_MONSTER.lure_radius, LURE_MONSTER.lure_pull_speed, SETTLE_SECONDS, Color.WHITE),
 	}
+	var reaches: Dictionary[String, float] = {"Maelstrom": MAELSTROM.radius, "la Luce esca": LURE_MONSTER.lure_radius}
 	var spots: Array[Push] = _walls(shape)
 	var crossings: Array[Push] = _crossings(shape)
 	for k: int in STREAM_PLACES:
 		spots.append(crossings[k * crossings.size() / STREAM_PLACES])
+	# Per ultimo, il campo aperto.
+	var clearing: Vector2 = _clearing(shape)
+	spots.append(Push.new(clearing, clearing))
 	for who: String in pulls:
 		var places: int = 0
 		var wrong: int = 0
 		var tremble: float = 0.0
 		var worst := Vector2.INF
 		var against: int = 0
+		var piled: int = 0
+		var open: int = 0
 		for push: Push in spots:
 			for floats: bool in [false, true]:
 				var center: Vector2 = (push.from + push.target) * 0.5
-				if shape.is_free(center, floats):
+				var is_clear: bool = push == spots[-1]
+				if shape.is_free(center, floats) and not is_clear:
 					continue
-				places += 1
 				var starts: Array[Vector2] = []
 				for k: int in DRAWN:
 					starts.append(shape.nearest_free(center + Vector2.from_angle(k * 2.4) * MAELSTROM.radius * sqrt((k + 1.0) / DRAWN), floats))
-				_send(horde, push.target + push.from.direction_to(push.target) * TERROR_AWAY, starts, floats)
+				_send(horde, center + Vector2.RIGHT * TERROR_AWAY * 2.0, starts, floats)
 				pulls[who].call(true, center)
 				for frame: int in roundi((SETTLE_SECONDS + 1.0) / STEP):
 					var before: PackedVector2Array = horde._pos.slice(0, horde._count)
 					horde._process(STEP)
 					wrong += _not_free(horde, shape, floats)
-					for i: int in horde._count if frame * STEP >= SETTLE_SECONDS else 0:
+					for i: int in horde._count if frame * STEP >= SETTLE_SECONDS and not is_clear else 0:
 						var moved: float = before[i].distance_to(horde._pos[i])
-						if moved > tremble:
+						if moved > tremble and maxf(before[i].distance_to(center), horde._pos[i].distance_to(center)) <= reaches[who]:
 							tremble = moved
 							worst = horde._pos[i]
+				pulls[who].call(false, center)
+				if is_clear:
+					open = maxi(open, _piled(horde))
+					continue
+				places += 1
+				piled += _piled(horde)
 				for i: int in horde._count:
 					against += int(not shape.is_free(horde._pos[i].move_toward(center, AGAINST), floats))
-				pulls[who].call(false, center)
 		test._check("tirati verso una roccia o l'acqua, ci si ferma contro senza tremare: %s" % who, places > 1 and wrong == 0
 				and against > places and tremble < TREMBLE,
 				"%d posti, %d appoggiati, %d volte dentro; chi è fermo si muove di %.3f a fotogramma, in %s" % [places, against, wrong, tremble, worst])
+		test._check("e senza ammucchiarsi più che in campo aperto: %s" % who, places > 1 and clearing.is_finite()
+				and piled <= places * (open + DRAWN * PILED_MORE),
+				"%.2f coppie una dentro l'altra per posto, su %d nemici; in campo aperto %d" % [float(piled) / places, DRAWN, open])
 
 
 # Una barriera alzata addosso ai nemici, con una roccia o l'acqua lì dietro: chi ne è cacciato fuori
@@ -1259,6 +1278,7 @@ static func _terror_check(test: CanyonGameTest, shape: MapShape) -> void:
 			"%d in fuga, %d volte dentro, al massimo a %.2f da dove l'ostacolo li ferma; poi si muovono di %.4f a fotogramma" % [sent, wrong, off, moved])
 	# In folla: chi è contro l'ostacolo non trema per gli spintoni di chi arriva dopo.
 	var pressed: int = 0
+	var piled: int = 0
 	wrong = 0
 	moved = 0.0
 	for push: Push in _walls(shape):
@@ -1279,8 +1299,10 @@ static func _terror_check(test: CanyonGameTest, shape: MapShape) -> void:
 				if not shape.is_free(p + horde._tamer_pos.direction_to(p) * AGAINST, false):
 					pressed += 1
 					moved = maxf(moved, before[i].distance_to(p))
+		piled += _piled(horde)
 	test._check("e in folla, chi è contro l'ostacolo non trema", pressed > DRAWN and wrong == 0 and moved < TREMBLE,
-			"%d fuggitivi per roccia, %d volte dentro; chi è appoggiato si muove al massimo di %.3f a fotogramma" % [DRAWN, wrong, moved])
+			"%d fuggitivi per roccia, %d volte dentro; chi è appoggiato si muove al massimo di %.3f a fotogramma; %.1f coppie una dentro l'altra per posto" % [
+			DRAWN, wrong, moved, float(piled) / _walls(shape).size()])
 	test._empty_horde()
 
 
@@ -1302,6 +1324,29 @@ static func _fuse(horde: Horde, count: int) -> void:
 			for i: int in count:
 				horde._m33a_apply_to(i, reaction)
 	horde._fuse_groups[horde._fuse_current][1] = INF
+
+
+# Un posto da cui per un bel pezzo, in ogni verso, non c'è niente.
+static func _clearing(shape: MapShape) -> Vector2:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	for p: Vector2 in _free_points(shape, dice, ROAD_POINTS, false, shape.bounds()):
+		var is_clear: bool = true
+		for k: int in DIRECTIONS * 2:
+			var end: Vector2 = p + Vector2.from_angle(TAU * k / (DIRECTIONS * 2)) * TERROR_AWAY * 2.0
+			is_clear = is_clear and shape.reached(p, end, false) == end
+		if is_clear:
+			return p
+	return Vector2.INF
+
+
+# Quante coppie di nemici sono una dentro l'altra.
+static func _piled(horde: Horde) -> int:
+	var count: int = 0
+	for i: int in horde._count:
+		for j: int in i:
+			count += int(horde._pos[i].distance_to(horde._pos[j]) < (horde._radius[i] + horde._radius[j]) * PILED)
+	return count
 
 
 # Quanto dista dal centro del blocco il suo più lontano.

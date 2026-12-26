@@ -586,6 +586,8 @@ var _decoy_radius: float = 0.0
 # può essere una per autore e tecnica.
 var _pulls: Array = []
 var _pull_serial: int = 0
+# Vero se nell'ultimo giro qualcuno era tirato contro un ostacolo, e fermo lì (solo sulla mappa).
+var _pull_blocked: bool = false
 # Esca nelle tagliole (passiva della tartaruga): le tagliole a terra che
 # attirano i nemici vicini (centro e raggio, dal combattimento). Chi è dentro
 # il raggio cammina verso la tagliola invece che verso il domatore.
@@ -2981,6 +2983,13 @@ func _update_enemies(sim_delta: float) -> void:
 	# tremerebbero tutti. Vuoto finché non ce n'è uno.
 	var held: PackedByteArray = PackedByteArray()
 	var any_held: bool = false
+	# Se un tiro ha qualcuno fermo contro un ostacolo (il fotogramma prima, e questo) gli altri
+	# fanno la fila; e di quanto al massimo la folla sposta chi è in fila (0 = non lo è).
+	var queues: bool = _pull_blocked
+	var queued: PackedFloat32Array = PackedFloat32Array()
+	if queues:
+		queued.resize(_count)
+	_pull_blocked = false
 	# Chi deve girare attorno a un ostacolo, e da che parte.
 	var field: HordeField = _field if _field != null and _field.is_ready() else null
 	if field != null:
@@ -3205,8 +3214,13 @@ func _update_enemies(sim_delta: float) -> void:
 		# dal domatore: chi ha un'altra meta ci va dritto.
 		var around: Vector2 = _arounds[i] if field != null and goal == target else Vector2.ZERO
 		if pulled:
-			# Trascinato verso il centro del gorgo, alla velocità del gorgo.
-			if gap > 0.0 and not being_pushed:
+			# Trascinato verso il centro del gorgo, alla velocità del gorgo. In fila, chi il
+			# fotogramma prima la folla spingeva indietro aspetta: se il gorgo tirasse ancora, si
+			# ammucchierebbero contro la roccia uno dentro l'altro. E ci si muove piano, se no trema.
+			if queues:
+				vortex_step *= config.pull_queue_speed
+				queued[i] = vortex_step
+			if gap > 0.0 and not being_pushed and not (queues and _push[i].dot(to_target) < 0.0):
 				p += to_target * (minf(vortex_step, gap) / dist)
 				if obstacles != null and obstacles.blocks(p, _floats(i) and not downed) and not _is_airborne(i):
 					# Contro un ostacolo ci scivola lungo finché serve ad avvicinarsi; poi è fermo.
@@ -3217,6 +3231,7 @@ func _update_enemies(sim_delta: float) -> void:
 							any_held = true
 							held.resize(_count)
 						held[i] = 1
+						_pull_blocked = true
 						slid = from
 					p = slid
 				_pos[i] = p
@@ -3404,7 +3419,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
 		if not downed and _pin_left[i] <= 0.0 and not (any_held and held[i] == 1) and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
-			p += _push[i] * push_share
+			p += _push[i] * push_share if not queues or queued[i] == 0.0 else (_push[i] * push_share).limit_length(queued[i])
 			# Passo M23: la folla non spinge nessuno dentro una barriera.
 			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
 				p = _barrier_after_push(i, p)
