@@ -98,8 +98,10 @@ func _move_checks() -> void:
 		if way == &"move_right":
 			await _shot("2_corsa")
 		Input.action_release(way)
-	await _frames(20)
-	_check("lasciati i tasti sta fermo", model.current_movement() == TamerModel.IDLE)
+	await _frames(4)
+	_check("lasciati i tasti frena", model.current_movement() == TamerModel.STOP)
+	await _frames(50)
+	_check("e poi sta fermo", model.current_movement() == TamerModel.IDLE)
 	_check("la Squadra gli dice quando parte una mossa", _squad.technique_launched.is_connected(_tamer.on_technique_launched))
 	_check("e l'All-Out quando parte", ($Main/AllOutSystem as AllOutSystem).gather_requested.is_connected(_tamer.on_all_out_gather_requested))
 	_tamer.on_technique_launched(0, _squad._techniques[0], _at(), _at(), _at() + Vector2(6.0, 0.0))

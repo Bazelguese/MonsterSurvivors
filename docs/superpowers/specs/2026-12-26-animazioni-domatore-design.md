@@ -1,0 +1,24 @@
+# Il domatore in 3D: animazioni belle e coerenti
+
+**Chiesto da Davide il 2026-12-26** ("concentrarci sulla qualità delle animazioni del modello, serve sia un idle che animazioni coerenti e belle"). Carattere scelto da lui lo stesso giorno: **teso e pronto** (scartato "calmo e minaccioso"): ginocchia piegate, testa che scatta a controllare i lati, corsa bassa e veloce. È braccato.
+
+## Cosa non andava (misurato)
+- Fermo: il corpo si spostava al massimo di 4 centimetri su quasi due metri.
+- Corsa: il piede a terra andava da -5,7 a +8,3 unità al secondo; per restare piantato deve stare a -6.
+- Cappotto e sciarpa ripetevano la stessa onda qualunque cosa facesse.
+- Nessuna frenata; ordine e colpo non si vedono se corre.
+
+## Modi di farlo
+1. **A mano nel forno, coi piedi e le mani messi per calcolo, e la stoffa mossa dal gioco. Scelto**: è l'unico che conosce cappotto, sciarpa e guantone, e si corregge a parole.
+2. Movimenti registrati da persone vere: naturali ma generici, da adattare allo scheletro; la stoffa andrebbe fatta lo stesso.
+3. Blender: stesso lavoro del primo, con un programma in più.
+
+## Passi (dopo ognuno un video e il giudizio di Davide)
+- **A1**: fermo, un gesto ogni tanto, corsa, frenata, stoffa viva, corpo che si piega quando parte, frena e gira.
+- **A2**: ordine, colpito, caduta, sella; ordine e colpo anche in corsa, con la sola parte alta.
+- **A3**: duello, guardia da vicino e una vittoria sua.
+
+I movimenti sono gli stessi per le tre classi. Aspetto, tessuto e ritratti non cambiano.
+
+## Controlli
+Nella corsa il piede a terra non pattina; fermo, i piedi non si muovono mentre il corpo sì; i movimenti che si ripetono si chiudono senza scatto; la stoffa resta indietro quando parte, va avanti quando frena, si posa da ferma e non esplode mai (nemmeno con un salto di posto o col tempo lento).

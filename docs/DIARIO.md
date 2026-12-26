@@ -4872,3 +4872,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato guardandolo dal basso:** il sotto della tesa del cappello non si vedeva (facce al rovescio, il forno le girava da solo) e a terra il cappotto restava gonfio come una scatola. Corretti tutti e due nel forno, con un controllo in più: cambia anche la caduta nella partita.
 - Prove: `test_duel_tamer.tscn`, 31 su 31; 66 lanci delle altre prove del duello, anche con gli altri tre boss e con 2, 3 e 4 mostri; quelle del domatore nella partita con le tre classi; ordini, All-Out, entrata e vittoria guardati fotogramma per fotogramma. Tolte le due sagome vecchie.
 - Aperto: giudizio di Davide giocando e fps sul suo PC, nella partita e nel duello.
+
+## 2026-12-26 — Il domatore in 3D, animazioni: passo A1, fermo, corsa e stoffa viva
+
+- Deciso da Davide: ora si lavora alla qualità delle animazioni del domatore ("serve sia un idle che animazioni coerenti e belle"); il carattere è "teso e pronto". Il cappuccio dello Stratega, che da dietro sembra un colbacco, resta com'è ("Va bene così").
+- Fatto: da fermo sta in guardia, respira, sposta il peso e controlla i lati a scatti; ogni 7-13 secondi si stringe il guantone e guarda alle spalle. Corsa nuova, bassa, coi piedi che restano piantati (prima il piede a terra scivolava fino a 14 unità al secondo, ora 0,4 nel gioco). Se corre e lascia i tasti frena, puntando i piedi; un tocco solo non fa frenare. Cappotto e sciarpa non ripetono più la stessa onda: restano indietro quando parte, vanno avanti quando frena, si aprono quando gira, si posano da soli, con un filo di vento. Il corpo si piega quando parte, frena e gira. Vale per le tre classi, anche in sella e nel duello.
+- Movimenti in `tools/tamer_moves.py` (piedi e mani messi per calcolo), stoffa in `scripts/systems/tamer_cloth.gd`. Corretto anche il filo di luce: le falde aperte si accendevano tutte di bianco.
+- Provato: vetrina (33 controlli), partita con le tre classi (24 ciascuna), duello, sella, forno: tutto a posto (76 lanci senza sbagli). Le sagome nel canyon (`test_canyon_checks -- --only=silhouette`): vedi la PR.
+- Restano come prima: ordine, colpito, caduta e sella (A2), vittoria nel duello (A3). Costo: circa 0,07 millesimi di secondo a fotogramma sulla macchina di Claude.
+- Aperto: il giudizio di Davide sul passo A1, poi A2.
