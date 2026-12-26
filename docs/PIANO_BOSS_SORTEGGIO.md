@@ -1,6 +1,6 @@
 # Quattro boss, uno per partita
 
-*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1, S2 e S3 sono fatti** (2026-12-25; S2 dopo il suo "Sì, fai il sorteggio", S3 dopo "Sì, fai le regole"): resta il suo giudizio giocando.*
+*2026-12-24. Davide ha chiesto "Altri due boss" e poi ne ha scelti **tre**: Lombrico, Squalo e Sfinge. Con Rampasso fanno quattro. Il resto di questo progetto è una proposta di Claude, **approvata da Davide il 2026-12-25** ("Approvo i boss"). **S1, S2 e S3 sono fatti** (2026-12-25; S2 dopo il suo "Sì, fai il sorteggio", S3 dopo "Sì, fai le regole"). **Giudizio di Davide, 2026-12-25: "Vanno bene".***
 
 **Già deciso da Davide:** il boss si sorteggia a ogni partita (2026-12-22), e ogni roccaforte liberata lo svela un po' (`PIANO_ZONE.md`, approvato).
 
