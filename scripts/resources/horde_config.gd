@@ -55,3 +55,9 @@ extends Resource
 ## Quante caselle si guardano al massimo in un fotogramma: di più = la strada si aggiorna
 ## prima, ma ogni fotogramma costa di più.
 @export var field_cells_per_frame: int = 0
+## Dove nascono i nemici, sulla stessa mappa: se il punto tirato a sorte non va bene (ostacolo,
+## dentro lo schermo, giro troppo lungo) se ne tira un altro, fino a tante volte; poi si tiene il
+## migliore.
+@export var birth_tries: int = 0
+## Quanto può essere lunga al massimo la strada da lì al domatore, in volte la linea retta.
+@export var birth_detour: float = 0.0

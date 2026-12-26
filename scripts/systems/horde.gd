@@ -1052,7 +1052,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 			kind = pool[randi() % pool.size()]
 		var data: EnemyData = enemy_types[kind]
 		var i: int = _count
-		var p: Vector2 = _kept_free(_tamer_pos + _random_spawn_offset(), data.radius, _kind_floats[kind] == 1)
+		var p: Vector2 = _birth_point(data.radius, _kind_floats[kind] == 1)
 		_pos[i] = p
 		_vel[i] = Vector2.ZERO
 		_hp[i] = data.max_hp
@@ -2466,10 +2466,7 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		var offset: Vector2 = _pos[i] - _tamer_pos
-		var from_tamer: Vector2 = Vector2(offset.dot(_view_right), offset.dot(_view_down))
-		if from_tamer.y < _view_top_z or from_tamer.y > _view_bottom_z \
-				or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening:
+		if not _is_in_view(_pos[i], 0.0):
 			continue
 		# Cacciatore: chi è a terra con pochi HP viene eliminato subito.
 		if attack.execute_downed_below > 0.0 and _state[i] == STATE_DOWNED \
@@ -3829,6 +3826,48 @@ func _remove_dead() -> void:
 		_kill_causes = PackedByteArray()
 		_kill_positions = PackedVector2Array()
 		enemies_defeated_by.emit(sources, techniques, kinds, corrupted, causes, positions)
+
+
+# Dove nasce un nemico largo radius: appena fuori dallo schermo. Su una mappa che dice dove sono
+# rocce e acqua un punto non va bene se lì non si può stare, se si vede, o se la strada fino al
+# domatore è troppo lunga: allora se ne tira un altro, e se non ne esce uno buono si tiene il
+# migliore visto. Senza una mappa così il punto è uno, e i numeri a caso sono quelli di sempre.
+func _birth_point(radius: float, floats: bool) -> Vector2:
+	if map_shape == null or not map_shape.has_marks():
+		return _kept_free(_tamer_pos + _random_spawn_offset(), radius, floats)
+	var best := Vector2.ZERO
+	var best_hidden: bool = false
+	var best_detour: float = INF
+	for k: int in maxi(config.birth_tries, 1):
+		var drawn: Vector2 = _tamer_pos + _random_spawn_offset()
+		var p: Vector2 = map_shape.nearest_free(drawn, floats)
+		var hidden: bool = not _is_in_view(p, radius)
+		var detour: float = _birth_detour(p, floats) if hidden else INF
+		if p == drawn and detour <= config.birth_detour:
+			return p
+		if k == 0 or (hidden and not best_hidden) or (hidden == best_hidden and detour < best_detour):
+			best = p
+			best_hidden = hidden
+			best_detour = detour
+	return best
+
+
+# Quante volte la linea retta è lunga la strada da p al domatore. Dove la strada non si sa (la
+# ricerca non è pronta, o p è fuori dalla sua finestra) basta che la linea retta sia libera; se
+# no non si sa, e vale come troppo lunga.
+func _birth_detour(p: Vector2, floats: bool) -> float:
+	var way: float = _field.way(p, floats) if _field != null else INF
+	if way == INF:
+		return 1.0 if map_shape.reached(p, _tamer_pos, floats) == _tamer_pos else INF
+	return way / p.distance_to(_tamer_pos)
+
+
+# Vero se un punto a terra è nel terreno inquadrato nella vista classica, allargato di margin.
+func _is_in_view(p: Vector2, margin: float) -> bool:
+	var offset: Vector2 = p - _tamer_pos
+	var from_tamer: Vector2 = Vector2(offset.dot(_view_right), offset.dot(_view_down))
+	return not (from_tamer.y < _view_top_z - margin or from_tamer.y > _view_bottom_z + margin \
+			or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening + margin)
 
 
 # Un punto a caso sul contorno allargato dello schermo, relativo al domatore.

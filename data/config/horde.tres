@@ -21,3 +21,5 @@ burst_icon_margin = 1.0
 burst_fade_seconds = 0.15
 field_reach = 48.0
 field_cells_per_frame = 500
+birth_tries = 12
+birth_detour = 1.5
