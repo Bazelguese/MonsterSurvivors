@@ -67,6 +67,10 @@ var _can_act: int = 0
 var _actions_left: int = 0
 var _actions_total: int = 0
 var _looked: int = 0
+## Una chiusura accesa che può ancora crescere (Stratega) è stata lasciata per
+## cercare chi la rinforza, e la ricerca è finita.
+var _left_lit: bool = false
+var _searched: bool = false
 ## Dopo un "Indietro" dalla lista dei bersagli: la prossima scelta è l'attacco base.
 var _force_base: bool = false
 var _ended_at: float = -1.0
@@ -251,18 +255,30 @@ func _choose() -> void:
 		return
 	var best: int = 0
 	var lit: int = _closes.find(1)
-	if not _force_base and lit > 0:
-		_looked = 0
-		_moves_used += 1
-		_go_near()
-		_tap(PICK_KEYS[mini(lit, PICK_KEYS.size() - 1)])
+	var grows: bool = lit > 0 and lit < _notes.size() and _notes[lit].contains("se prepara un altro")
+	if not _force_base and lit > 0 and (not grows or _searched):
+		_use(lit)
 		return
+	# Chi rinforza la chiusura di un compagno lo dice sulla carta.
+	if not _force_base:
+		for j: int in range(1, mini(_notes.size(), _affordable.size())):
+			if _affordable[j] == 1 and (" " + _notes[j]).contains(" rinforza ") and not _notes[j].contains("ma poi manc"):
+				_use(j)
+				return
+	_left_lit = _left_lit or grows
 	# Nessuna chiusura qui: guarda gli altri prima di decidere.
 	_looked += 1
 	if not _force_base and _looked <= _can_act + int(_can_order) and _can_act + int(_can_order) > 1:
 		_tap(KEY_D)
 		return
+	if _left_lit and not _force_base and _looked <= 3 * (_can_act + 1):
+		# Nessuno la rinforza: si torna da chi chiude.
+		_searched = true
+		_tap(KEY_D)
+		return
 	_looked = 0
+	_left_lit = false
+	_searched = false
 	_go_near()
 	if _force_base:
 		_force_base = false
@@ -288,6 +304,15 @@ func _choose() -> void:
 	else:
 		_moves_used += 1
 	_tap(PICK_KEYS[mini(best, PICK_KEYS.size() - 1)])
+
+
+func _use(choice: int) -> void:
+	_looked = 0
+	_left_lit = false
+	_searched = false
+	_moves_used += 1
+	_go_near()
+	_tap(PICK_KEYS[mini(choice, PICK_KEYS.size() - 1)])
 
 
 # Un ordine da persona: prima chi è a terra, poi quello della classe se serve
