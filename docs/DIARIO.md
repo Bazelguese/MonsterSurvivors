@@ -4830,3 +4830,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude:** dopo una decina di secondi che si pensa il cuore si sente meno, senza smettere.
 - **Prova generale:** dodici duelli interi, coi quattro boss e con 2, 3 e 4 mostri, guardati a ogni fotogramma; rilanciate le prove del duello.
 - **Aperto:** Claude non può ascoltare: volumi e carattere dei due suoni li giudica Davide.
+
+## 2026-12-26 — Suoni: il finale della raffica c'era, sbagliava la prova
+
+- Il controllo "l'ultimo colpo ha il finale" di `test_sounds` falliva perché la prova annunciava solo la partenza del colpo, mentre dal 23 dicembre il boato suona quando il colpo si abbatte (`shot_landed` del Tempo). Il gioco era giusto e non è stato toccato: in 54 raffiche complete di partite automatiche, fra arena e brughiera, un finale solo ogni volta, all'impatto anche con le mosse lente.
+- Corretta la prova, con due controlli in più (niente finale finché l'ultimo colpo non arriva; il collegamento Tempo → Suoni nella scena di gioco): 283, tutti a posto. Niente resta aperto.
