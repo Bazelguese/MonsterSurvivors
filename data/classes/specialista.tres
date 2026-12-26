@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/duel_orders/specialist.tres" id="order"]
+[ext_resource type="PackedScene" path="res://art/tamer/tamer_bare.glb" id="model"]
+[ext_resource type="Texture2D" path="res://art/tamer/tamer_bare.png" id="cloth"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +12,8 @@ kind = 0
 charge_text = "Carica: +10 per ogni mossa"
 bonus_text = "Nell'orda: chi ha saltato una raffica, o entra dalla riserva, fa +40% con la prima mossa"
 all_out_text = "All-Out: colpisce tutti, il doppio chi è a terra"
+tamer_model = ExtResource("model")
+tamer_cloth = ExtResource("cloth")
 field_monsters = 3
 monster_damage_multiplier = 1.0
 reserve_monsters = 2

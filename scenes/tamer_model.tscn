@@ -8,6 +8,7 @@
 [ext_resource type="Shader" path="res://shaders/tamer_model.gdshader" id="6"]
 [ext_resource type="Shader" path="res://shaders/tamer_outline.gdshader" id="7"]
 [ext_resource type="Shader" path="res://shaders/tamer_shadow.gdshader" id="8"]
+[ext_resource type="Shader" path="res://shaders/tamer_light.gdshader" id="9"]
 
 [node name="TamerModel" type="Node3D"]
 script = ExtResource("1")
@@ -18,3 +19,4 @@ cloth = ExtResource("5")
 body_shader = ExtResource("6")
 outline_shader = ExtResource("7")
 shadow_shader = ExtResource("8")
+light_shader = ExtResource("9")

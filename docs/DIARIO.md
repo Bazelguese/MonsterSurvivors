@@ -4810,3 +4810,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: forno senza errori sui tre aspetti, vetrina 22 su 22 con lo schermo finto, due sfornate identiche.
 - **Trovato:** alla distanza del gioco, così scuro, si stacca meno dal terreno: lo tiene la sciarpa. Col contorno chiaro (tasto B) si vede meglio.
 - Aperto: quale aspetto resta (gli altri due si tolgono) e come farlo trovare subito a schermo.
+
+## 2026-12-26 — Il domatore in 3D, T2: nella partita, una testa per classe
+
+- Davide: "Mi piacciono molto tutti e 3", poi "Sì, una per classe". Cacciatore cappello, Specialista capo scoperto, Stratega cappuccio.
+- Fatto: nella brughiera, nell'arena e nel canyon il modello è al posto della capsula. Corre e si gira dove va, indica quando parte una mossa o l'All-Out, si piega se colpito, cade, va in sella con una gamba per lato. L'ombra segue le colline.
+- Per farlo trovare subito a schermo ha una **luce da lanterna ai piedi** (provati anche niente e il disco come i mostri). In sella il cerchio dello slancio è più largo, perché gli passava sul petto.
+- Prove: `test_tamer_game.tscn`, 23 su 23 con tutte e tre le classi; il resto del gioco nella voce del commit.
+- Aperto: giudizio di Davide giocando (lanterna, misura, gesto dell'ordine) e fps sul suo PC. Poi T3, il duello, dove c'è ancora la sagoma.

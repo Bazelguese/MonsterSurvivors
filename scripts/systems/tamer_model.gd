@@ -12,6 +12,7 @@ extends Node3D
 @export var body_shader: Shader
 @export var outline_shader: Shader
 @export var shadow_shader: Shader
+@export var light_shader: Shader
 
 const IDLE: StringName = &"idle"
 const RUN: StringName = &"run"
@@ -19,6 +20,7 @@ const RIDE: StringName = &"ride"
 const ORDER: StringName = &"order"
 const HIT: StringName = &"hit"
 const DOWN: StringName = &"down"
+const LIGHT_CUTS: int = 8
 
 var _model: Node
 var _player: AnimationPlayer
@@ -26,14 +28,19 @@ var _mesh: MeshInstance3D
 var _body: ShaderMaterial
 var _outline: ShaderMaterial
 var _shadow: ShaderMaterial
+var _light: ShaderMaterial
+var _light_mesh: MeshInstance3D
 var _sim_speed: float = 1.0
 var _speed: float = 0.0
 var _facing: float = 0.0
 var _seated: bool = false
 var _flash: float = 0.0
+var _hit_rest: float = 0.0
+var _terrain: TerrainData
 
 
 func _ready() -> void:
+	_build_light()
 	wear(model_scene, cloth)
 
 
@@ -56,8 +63,20 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_player.advance(0.0)
 
 
+## Il corpo da disegnare: serve alla sagoma di chi è coperto dalla mappa. Cambia con wear.
+func body() -> MeshInstance3D:
+	return _mesh
+
+
+## Le colline su cui si piega l'ombra (null = piatto).
+func set_terrain(terrain: TerrainData) -> void:
+	_terrain = terrain
+	_teach_ground()
+
+
 func _process(delta: float) -> void:
 	var step: float = delta * _sim_speed
+	_hit_rest = maxf(_hit_rest - step, 0.0)
 	if not _is_busy():
 		_go_on()
 	var pace: float = 1.0
@@ -94,17 +113,30 @@ func face_now(way: Vector2) -> void:
 ## In sella: raised = quanto sta sopra il terreno, perché l'ombra resti a terra.
 func on_seat_changed(seated: bool, raised: float) -> void:
 	_seated = seated
+	scale = Vector3.ONE * (config.seated_size if seated else 1.0)
 	_shadow.set_shader_parameter(&"raised", raised)
+	_light.set_shader_parameter(&"raised", raised)
+	# La luce resta grande uguale: è a terra, non addosso a lui.
+	_light_mesh.scale = Vector3.ONE / scale.x
 
 
+## Il braccio verso un punto; chi cammina o è in sella continua quello che fa.
 func give_order() -> void:
-	_play(ORDER, config.blend_seconds)
+	if can_gesture():
+		_play(ORDER, config.blend_seconds)
 
 
 func on_hit() -> void:
 	_flash = 1.0
 	_body.set_shader_parameter(&"hit_flash", _flash)
-	_play(HIT, config.hit_blend_seconds)
+	if can_gesture() and _hit_rest <= 0.0:
+		_hit_rest = config.hit_rest_seconds
+		_play(HIT, config.hit_blend_seconds)
+
+
+## Una tinta che resta finché serve (l'Abbraccio della medusa): alfa 0 = niente.
+func tint(color: Color) -> void:
+	_body.set_shader_parameter(&"tint", color)
 
 
 func fall() -> void:
@@ -144,10 +176,15 @@ func set_outline(color: Color, pixels: float) -> void:
 	_body.next_pass = _outline if pixels > 0.0 else _shadow
 
 
-# Un ordine o un colpo si finiscono; a terra si resta finché qualcuno non lo rialza.
+## Fermo e in piedi: può fare un gesto.
+func can_gesture() -> bool:
+	return not _seated and _speed <= config.still_speed and current_movement() != DOWN
+
+
+# Un ordine o un colpo si finiscono, se non riparte; a terra si resta finché qualcuno non lo rialza.
 func _is_busy() -> bool:
 	var now: StringName = current_movement()
-	return now == DOWN or (now in config.passing and _player.is_playing())
+	return now == DOWN or (now in config.passing and _player.is_playing() and can_gesture())
 
 
 func _go_on() -> void:
@@ -173,7 +210,7 @@ func _dress() -> void:
 	_shadow.render_priority = -1
 	_shadow.set_shader_parameter(&"shadow_reach", shade_config.shadow_reach)
 	_shadow.set_shader_parameter(&"shadow_color", shade_config.shadow_color)
-	_shadow.set_shader_parameter(&"ground_height", shade_config.ground_height)
+	_teach_ground()
 	_outline = ShaderMaterial.new()
 	_outline.shader = outline_shader
 	_outline.next_pass = _shadow
@@ -195,3 +232,34 @@ func _dress() -> void:
 	set_outline(config.outline_color, config.outline_pixels)
 	_mesh.material_override = _body
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# Un riquadro steso ai suoi piedi, a quadretti perché si pieghi sulle colline.
+func _build_light() -> void:
+	_light = ShaderMaterial.new()
+	_light.shader = light_shader
+	# Sotto l'ombra, che la scurisce.
+	_light.render_priority = -2
+	_light_mesh = MeshInstance3D.new()
+	_light_mesh.name = "FeetLight"
+	_light_mesh.material_override = _light
+	_light_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_light_mesh)
+	set_feet_light(config.feet_light, config.feet_light_radius, config.feet_light_softness)
+
+
+func set_feet_light(color: Color, radius: float, softness: float) -> void:
+	_light_mesh.visible = radius > 0.0
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE * radius * 2.0
+	quad.subdivide_width = LIGHT_CUTS
+	quad.subdivide_depth = LIGHT_CUTS
+	_light_mesh.mesh = quad
+	_light.set_shader_parameter(&"light_color", color)
+	_light.set_shader_parameter(&"softness", softness)
+
+
+func _teach_ground() -> void:
+	for flat: ShaderMaterial in [_shadow, _light]:
+		TerrainData.teach(_terrain, flat)
+		flat.set_shader_parameter(&"ground_height", shade_config.ground_height + (shade_config.hill_lift if _terrain != null else 0.0))

@@ -14,6 +14,12 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export var bonus_text: String = ""
 @export var all_out_text: String = ""
 
+@export_group("Il domatore in 3D")
+## La testa del domatore di questa classe (art/tamer/, da tools/tamer_model.py):
+## stesso corpo e stessi movimenti per tutte.
+@export var tamer_model: PackedScene
+@export var tamer_cloth: Texture2D
+
 @export_group("Squadra")
 ## Quanti mostri porta in campo (docs/PIANO_RISERVA.md). 0 = quanti ne dice il
 ## roster (squad_size).

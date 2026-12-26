@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
 [ext_resource type="PackedScene" path="res://scenes/time_system.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
@@ -121,6 +122,7 @@ config = ExtResource("free_camera")
 
 [node name="Tamer" parent="." instance=ExtResource("3")]
 terrain = ExtResource("hills")
+model_scene = ExtResource("tamer_model")
 
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 config = ExtResource("zones_round")
@@ -908,6 +910,9 @@ script = ExtResource("duel_announce")
 [connection signal="evolution_changed" from="EvolutionSystem" to="LearnMoveScreen" method="on_evolution_changed"]
 [connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="DuelGate" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="Tamer" method="on_class_chosen"]
+[connection signal="technique_launched" from="Squad" to="Tamer" method="on_technique_launched"]
+[connection signal="gather_requested" from="AllOutSystem" to="Tamer" method="on_all_out_gather_requested"]
 [connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]
 [connection signal="monster_replaced" from="Squad" to="Reserve" method="on_monster_replaced"]
 [connection signal="recruit_requested" from="Reserve" to="Squad" method="on_recruit_requested"]

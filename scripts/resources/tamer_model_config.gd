@@ -19,6 +19,16 @@ extends Resource
 @export var hit_blend_seconds: float = 0.03
 ## Quanto in fretta si gira verso dove cammina (gradi al secondo).
 @export var turn_degrees_per_second: float = 720.0
+## Colpito tante volte di fila non si piega ogni volta: secondi fra una e l'altra (il lampo sì).
+@export var hit_rest_seconds: float = 0.0
+
+@export_group("In sella")
+## In sella è più piccolo, così non copre chi lo porta, e il bacino sta sul dorso:
+## quanto è alto il bacino nella posa in sella (unità, a grandezza piena).
+@export var seated_size: float = 1.0
+@export var seated_hips: float = 0.0
+## Quanto sta dietro il disegno del mostro, visto dalla telecamera (unità).
+@export var seated_back: float = 0.0
 
 @export_group("Luce")
 ## Da dove arriva, vista da chi guarda: x destra, y alto, z verso la camera.
@@ -38,6 +48,13 @@ extends Resource
 @export var rim_direction: Vector3 = Vector3(0.5, 0.8, -0.2)
 @export var hit_color: Color = Color.WHITE
 @export var hit_flash_seconds: float = 0.12
+
+@export_group("Luce ai piedi")
+## Lo fa trovare subito in mezzo all'orda: colore e forza (alfa), raggio (0 = niente).
+@export var feet_light: Color = Color.WHITE
+@export var feet_light_radius: float = 0.0
+## 0 = disco dal bordo netto, 1 = sfuma come una lanterna.
+@export_range(0.0, 1.0, 0.05) var feet_light_softness: float = 1.0
 
 @export_group("Contorno")
 @export var outline_color: Color = Color.BLACK

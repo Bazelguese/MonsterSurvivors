@@ -43,3 +43,7 @@ Al massimo 2500 triangoli; niente triangoli storti, facce al rovescio o pesi sba
 
 ## Cambiato dopo il primo giudizio di Davide (2026-12-26)
 "Ancora molto cartoonoso", i capelli non piacciono, "l'elemento 3d cupo del gioco". Vale al posto di quanto scritto sopra su aspetto e luce: stoffa quasi nera, sporca e strappata; viso scavato; un solo colore, la sciarpa ocra spenta; ombra morbida e luce fredda sul bordo, niente contorno. Tre aspetti da cui sceglierne uno: cappuccio, cappello, capo scoperto.
+
+## T2, nella partita (2026-12-26, "Sì, una per classe")
+Davide tiene tutte e tre le teste, una per classe: Cacciatore cappello, Specialista capo scoperto, Stratega cappuccio (abbinamenti proposti da Claude). Il corpo è lo stesso. Se per la storia siano tre persone o una sola vestita in tre modi è ancora da decidere.
+Scelte di Claude, da giudicare giocando: la luce da lanterna ai piedi; il gesto dell'ordine a ogni mossa della raffica e all'All-Out; in sella è grande il 70%; il cerchio dello slancio è più largo, perché non gli passi sul petto.

@@ -211,7 +211,7 @@ func _ride_checks() -> void:
 	_check("a piedi va a 6", absf(foot - 6.0) < 0.2, "%.2f" % foot)
 	await _mount(KEY_1)
 	var first: int = _ride.mounted()
-	_check("1 fa salire sul primo mostro", first == 0 and _tamer._body.position.y > 1.0, "corpo a %.2f" % _tamer._body.position.y)
+	_check("1 fa salire sul primo mostro", first == 0 and _tamer.seat_height() > 0.2, "dorso a %.2f" % _tamer.seat_height())
 	var start: float = await _speed(Vector2.LEFT, 6)
 	await _walk(Vector2.LEFT, int(_config.momentum_seconds * 60.0) + 10)
 	var full: float = await _speed(Vector2.LEFT, 20)
@@ -230,7 +230,7 @@ func _ride_checks() -> void:
 	await _mount(KEY_2)
 	_check("2 cambia mostro", _ride.mounted() == 1)
 	await _mount(KEY_2)
-	_check("lo stesso tasto fa scendere", _ride.mounted() == -1 and absf(_tamer._body.position.y - 0.8) < 0.01 and absf(await _speed(Vector2.UP, 10) - 6.0) < 0.3)
+	_check("lo stesso tasto fa scendere", _ride.mounted() == -1 and _tamer.seat_height() == 0.0 and absf(await _speed(Vector2.UP, 10) - 6.0) < 0.3)
 	# La carica d'ingresso: si arriva al galoppo da est del Cerchio.
 	var place: StrongholdData = _config.strongholds[0]
 	await _put(place.center + Vector2(place.radius + 42.0, 0.0))
