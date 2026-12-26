@@ -1796,3 +1796,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - 2026-12-26 — Squalo (16), stadio 3: via il pistone dalla testa (Davide), tutte le pinne lunghe e a falce come la caudale. Nuovo prompt in scheda.
 - 2026-12-26 — Montone (17): Davide tiene marroni le corna dello stadio 2. Resta aperto: le zampe in più dello scarabeo 3.
 - 2026-12-26 — Squalo (16): stadio 3 nuovo con le pinne a falce, generato da Davide, importato senza errori.
+- 2026-12-26 — Scarabeo (10): Davide lo tiene così, zampe comprese. Chiuse le domande aperte sulle linee rifatte; restano da generare lo stadio 2 lungo del furetto.

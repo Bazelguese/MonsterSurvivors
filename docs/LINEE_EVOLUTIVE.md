@@ -924,7 +924,7 @@ adult fire metal beetle monster flying in the air, its hard dark steel wing cove
 **Cosa guardare:** è in volo, con le elitre spalancate di lato (non aperte davanti come due ante)? Il giglio ha i petali a punta? Le zampe sono sei e raccolte? Si vedono ancora i sensori arancio e le antenne? Da nero è diverso dallo stadio 2?
 
 
-**Stadio 3 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `scarabeo_3`. Elitre spalancate di lato, ali di metallo rovente, un grande giglio di fuoco a petali appuntiti, sensori arancio e antenne: da nero è largo e diverso dallo stadio 2. **Le zampe sono ancora più di sei** e penzolano: non è proprio in volo. Grandezza 1,45.
+**Stadio 3 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `scarabeo_3`. Elitre spalancate di lato, ali di metallo rovente, un grande giglio di fuoco a petali appuntiti, sensori arancio e antenne: da nero è largo e diverso dallo stadio 2. **Le zampe sono ancora più di sei** e penzolano: non è proprio in volo. **Tenuto così da Davide** (2026-12-26), anche le zampe dello stadio 2. Grandezza 1,45.
 
 ---
 
