@@ -33,9 +33,13 @@ void fragment() {
 	// Il tessuto dice anche cosa brilla da solo: gli occhi nel cappuccio (alfa a metà).
 	float glows = 1.0 - step(0.75, paint.a);
 	vec3 color = paint.rgb * mix(tone, vec3(1.0), glows);
-	float edge = 1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0);
+	// Una falda che sventola può avere la normale di taglio pur essendo di faccia: conta anche com'è
+	// girata davvero la faccia, se no si accenderebbe tutta.
+	vec3 flat_n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	float edge = 1.0 - min(abs(dot(n, normalize(VIEW))), 1.0);
+	edge = min(edge, 1.3 - abs(dot(flat_n, normalize(VIEW))));
 	float from_above = clamp(dot(n, normalize(rim_direction)) * 1.6, 0.0, 1.0);
-	color += rim_color * smoothstep(rim_from, 1.0, edge) * from_above * rim_strength * (1.0 - glows);
+	color += rim_color * smoothstep(rim_from, 1.0, edge) * from_above * rim_strength * (0.3 + paint.rgb * 1.4) * (1.0 - glows);
 	color = mix(color, tint.rgb, tint.a);
 	ALBEDO = mix(color, hit_color, hit_flash);
 }

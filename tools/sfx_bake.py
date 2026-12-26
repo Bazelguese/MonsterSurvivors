@@ -976,7 +976,35 @@ def moor_fire():
     return finish((roar * 0.7 + crackle(t, 26, 942, 0.005) * 0.7) * np.sin(ramp * np.pi / 2), fade=0.05)
 
 
+def altar_rise():
+    """Brughiera, l'altare: la terra trema, la pietra striscia fuori e si ferma con un tonfo."""
+    t = seconds(2.5)
+    going = np.clip(np.minimum(t / 0.25, (1.85 - t) / 0.35), 0.0, 1.0)
+    rumble = lowpass(noise(t.size, 951), 120.0) * 1.5 + sine(np.full(t.size, 43.0)) * 0.35
+    # Lo striscio va a strappi, sempre piu' radi.
+    grip = 0.45 + 0.55 * np.abs(np.sin(2 * np.pi * np.cumsum(glide(t, 9.0, 4.0)) / RATE))
+    scrape = bandpass(noise(t.size, 952), 240.0, 1500.0) * grip
+    total = (rumble * 0.9 + scrape * 0.42) * going + rocks(t, 26, 953) * going * 0.5
+    thud_t = seconds(0.6)
+    thud = sine(glide(thud_t, 74.0, 38.0)) * envelope(thud_t, 0.004, 0.16) + lowpass(noise(thud_t.size, 954), 500.0) * envelope(thud_t, 0.002, 0.06)
+    return finish(room(total + place(2.5, thud, 1.76) * 1.1, size=1.4, mix=0.25, tail=0.6), fade=0.3)
+
+
+def relic_shown():
+    """Brughiera, il cimelio compare sull'altare: un soffio che sale, poi una nota vecchia e
+    calda che resta sospesa."""
+    t = seconds(2.2)
+    air = bandpass(noise(t.size, 961), 500.0, 2400.0) * swell(t, 0.28) * np.clip((0.5 - t) / 0.2, 0.0, 1.0)
+    total = air * 0.35
+    for at, freq, loud in ((0.26, 146.8, 0.9), (0.30, 220.0, 0.6), (0.38, 293.7, 0.45)):
+        part = seconds(1.8)
+        total = total + place(2.2, bell(freq, part, 0.75, ((1.0, 1.0), (2.0, 0.35), (2.98, 0.14))) * envelope(part, 0.012, 0.8), at) * loud
+    return finish(room(total, size=1.5, mix=0.35, tail=0.6), fade=0.4)
+
+
 SOUNDS = {
+    "altar_rise": altar_rise,
+    "relic_shown": relic_shown,
     "moor_fire": moor_fire,
     "bell_toll": bell_toll,
     "thunder_far": thunder_far,

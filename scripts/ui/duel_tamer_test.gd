@@ -89,7 +89,7 @@ func _check_stance() -> void:
 	_check("sta al suo posto, coi piedi a terra", _feet().distance_to(config.tamer_at) < NEAR, str(_feet()))
 	_check("guarda il boss", _tamer.model().global_basis.z.normalized().dot(config.line()) > 0.999)
 	_check("sta dritto", _tamer.model().global_basis.y.normalized().dot(Vector3.UP) > 0.999)
-	_check("fermo, respira", _moves() == TamerModel.IDLE)
+	_check("fermo, respira", _moves() == TamerModel.GUARD)
 	_check("il riquadro di misura non si disegna", _tamer.layers == 0 and (_tamer.get_node(^"Shadow") as MeshInstance3D).layers == 0)
 	_check("è grande come il suo riquadro", _height() > config.tamer_height * 0.8 and _height() < config.tamer_height, "%.2f su %.2f" % [_height(), config.tamer_height])
 
@@ -100,8 +100,8 @@ func _check_order() -> void:
 	_duel.on_action_chosen(1)
 	await get_tree().process_frame
 	_check("una mossa: dà l'ordine", _moves() == TamerModel.ORDER)
-	await _until(func() -> bool: return _moves() == TamerModel.IDLE, 4.0)
-	_check("poi abbassa il braccio", _moves() == TamerModel.IDLE)
+	await _until(func() -> bool: return _moves() == TamerModel.GUARD, 4.0)
+	_check("poi abbassa il braccio", _moves() == TamerModel.GUARD)
 	# Da capo: la mossa fa andare avanti il duello, che gli farebbe abbassare il braccio.
 	await _open(CLASSES[0])
 	_stage.order()
@@ -111,7 +111,7 @@ func _check_order() -> void:
 	await get_tree().process_frame
 	_check("un secondo ordine non lo fa ricominciare da capo", before > 0.1 and _at() >= before, "%.2f poi %.2f" % [before, _at()])
 	_stage.rest_tamer()
-	_check("riposo: smette subito", _moves() == TamerModel.IDLE)
+	_check("riposo: smette subito", _moves() == TamerModel.GUARD)
 	# Il fermo d'impatto ferma anche lui.
 	_stage.order()
 	await _pause(0.1)
@@ -127,7 +127,7 @@ func _check_hit() -> void:
 	await _pause(0.06)
 	_check("colpito: si piega e va indietro", _moves() == TamerModel.HIT and (_feet() - _tamer.home).dot(_stage.config.line()) < -0.05, "%s %s" % [_moves(), _feet() - _tamer.home])
 	await _pause(1.0)
-	_check("poi torna in piedi al suo posto", _moves() == TamerModel.IDLE and _feet().distance_to(_tamer.home) < NEAR)
+	_check("poi torna in piedi al suo posto", _moves() == TamerModel.GUARD and _feet().distance_to(_tamer.home) < NEAR)
 	_tamer.lunge(_stage.config.line() * -1.0, 0.1, 0.1)
 	await _pause(0.1)
 	_check("scarta: il corpo va con la figura", _feet().distance_to(_tamer.feet) < 0.1 and _feet().distance_to(_tamer.home) > 0.3, "%.2f" % _feet().distance_to(_tamer.home))
@@ -155,8 +155,17 @@ func _check_ending(won: bool) -> void:
 	await _open(CLASSES[0])
 	_stage.on_duel_ending(won)
 	if won:
-		await _until(func() -> bool: return _moves() == TamerModel.ORDER, 4.0)
-		_check("vinto: alza il braccio", _moves() == TamerModel.ORDER)
+		await _until(func() -> bool: return _moves() == TamerModel.WIN, 4.0)
+		_check("vinto: fa il suo gesto, non un ordine", _moves() == TamerModel.WIN)
+		await _until(func() -> bool: return _moves() == TamerModel.AFTER, 4.0)
+		await _pause(1.0)
+		_stage.rest_tamer()
+		await _pause(0.5)
+		_check("vinto: poi resta così", _moves() == TamerModel.AFTER)
+		var bones: Skeleton3D = _tamer.model()._skeleton
+		var chest: Vector3 = (bones.global_transform * bones.get_bone_global_pose(bones.find_bone("chest"))).basis.z.normalized()
+		var camera: Vector3 = get_viewport().get_camera_3d().global_position - _feet()
+		_check("vinto: volta le spalle al boss, verso chi guarda", chest.dot(_stage.config.line()) < 0.5 and chest.dot((camera * Vector3(1.0, 0.0, 1.0)).normalized()) > 0.4, "%.2f %.2f" % [chest.dot(_stage.config.line()), chest.dot((camera * Vector3(1.0, 0.0, 1.0)).normalized())])
 		return
 	var seconds: Array[float] = [0.0]
 	var landed: Array[float] = [-1.0, -1.0]
@@ -199,7 +208,9 @@ func _shoot(one: ClassData, folder: String) -> void:
 	await _shot("%s/%s_perso.png" % [folder, name_of])
 	await _open(one)
 	_stage.on_duel_ending(true)
-	await _pause(2.45)
+	await _pause(2.55)
+	await _shot("%s/%s_vinto1.png" % [folder, name_of])
+	await _pause(2.2)
 	await _shot("%s/%s_vinto.png" % [folder, name_of])
 
 

@@ -276,8 +276,33 @@ extends Resource
 @export var relic_choices: int = 3
 ## Quanti della stessa famiglia possono uscire insieme.
 @export var relic_same_family: int = 2
-## Dopo quanto dal patto si apre la scelta.
+## Dopo quanto dal patto si alza l'altare, e quanto ci mette (secondi di gioco).
 @export var relic_delay: float = 0.8
+@export var altar_rise_seconds: float = 1.8
+## Da quanto vicino si usa, con E.
+@export var altar_reach: float = 3.0
+## Il posto libero che vuole attorno; quanto si può spostare per averlo dalle costruzioni; quanto
+## gliene basta da loro se non ce n'è (gli altri tasti E restano sempre a distanza).
+@export var altar_room: float = 7.0
+@export var altar_shift: float = 12.0
+@export var altar_near: float = 3.0
+## Quanto trema la terra, e quanto è larga la crepa che apre.
+@export var altar_shake: float = 0.22
+@export var altar_dust: float = 2.4
+@export_subgroup("Altare da vedere")
+## Da quanto sotto terra arriva; a che altezza sta il centro del cimelio, e quanto è grande.
+@export var altar_depth: float = 1.0
+@export var altar_relic_height: float = 1.62
+@export var altar_relic_scale: float = 1.45
+## La luce sopra: colore quando aspetta, altezza e raggio, forza quando aspetta e quando porta un cimelio.
+@export var altar_light: Color = Color(0.93, 0.84, 0.62)
+@export var altar_light_size: Vector2 = Vector2(3.4, 0.5)
+@export var altar_light_strength: Vector2 = Vector2(0.4, 0.3)
+## Il chiarore a terra attorno: raggio, e forza nei due casi.
+@export var altar_glow_radius: float = 2.6
+@export var altar_glow_strength: Vector2 = Vector2(0.36, 0.45)
+## La tinta del cimelio rubato (l'alfa dice quanta).
+@export var altar_lost_tint: Color = Color(0.3, 0.32, 0.34, 0.78)
 
 @export_group("Eventi")
 ## Tutti quelli che possono uscire, e quando comincia ogni atto (secondi di gioco).

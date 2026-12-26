@@ -1,7 +1,7 @@
 class_name ZonesRelics
 extends Node
-## I cimeli (docs/PIANO_ZONE.md, sezione 3): dopo ogni guardiano, deciso il patto, se ne
-## sceglie uno fra tre. Qui stanno il sorteggio delle offerte (dal codice della partita) e
+## I cimeli (docs/PIANO_ZONE.md, sezione 3): dopo ogni guardiano se ne sceglie uno fra tre, a un
+## altare (ZonesAltars). Qui stanno il sorteggio delle offerte (dal codice della partita) e
 ## gli orologi delle regole che cambiano; chi conosce una regola la applica quando riceve
 ## il segnale. Quello che un cimelio fa nell'orda sta in ZonesHorde, nei branchi in
 ## ZonesPack, nel duello in DuelRelics.
@@ -15,6 +15,8 @@ signal trade_offered(owned: Array[RelicData])
 signal trade_ended(how: ZonesEvents.Trade)
 signal relic_stolen(relic: RelicData)
 signal relics_dimmed(lost: Array[RelicData])
+## Il cimelio scelto a un altare: gli resta sopra.
+signal relic_placed(altar: int, relic: RelicData)
 ## Quelli presi, in ordine.
 signal relics_changed(owned: Array[RelicData])
 signal told(what: String, more: String, color: Color)
@@ -49,25 +51,22 @@ const STILL_SPEED: float = 0.4
 const LONGEST_STEP: float = 3.0
 ## Ogni quanta carica dell'All-Out si avvisa.
 const CHARGE_STEP: float = 0.5
+const NO_ALTAR: int = -1
 ## Da dove viene un cimelio che non è di un guardiano.
 const TRADER: String = "Dal viandante"
 const THIEVES: String = "Dal sacco dei ladri"
 
 var owned: Array[RelicData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-# Le scelte che aspettano, ognuna con da dove viene ("Bottino: ..."), e quella aperta.
-var _due: PackedStringArray = PackedStringArray()
+# L'altare a cui si sta scegliendo (NO_ALTAR = nessuno: è il viandante).
+var _altar: int = NO_ALTAR
 # Lo scambio col viandante è aperto; quello appena dato, che non torna fra i tre; quelli presi
 # dai ladri, spenti.
 var _trading: bool = false
 var _barred: RelicData
 var _lost: Array[RelicData] = []
-# Le roccaforti che hanno già dato il loro (il guardiano può cadere due volte: la caccia).
-var _given: Dictionary[int, bool] = {}
-var _wait: float = 0.0
 var _offers: Array[RelicData] = []
 var _choosing: bool = false
-var _scene: bool = false
 var _over: bool = false
 var _sim_speed: float = 1.0
 # La squadra: tecniche, di chi sono, chi è in campo, chi in riserva, chi è a terra.
@@ -99,10 +98,6 @@ var _wave_at: int = 0
 
 
 func _process(delta: float) -> void:
-	if not _due.is_empty() and _offers.is_empty() and not _over and not _choosing and not _scene and not _trading:
-		_wait -= delta
-		if _wait <= 0.0:
-			_offer()
 	var sim_delta: float = delta * _sim_speed
 	if sim_delta <= 0.0 or owned.is_empty():
 		return
@@ -121,13 +116,21 @@ func offers() -> Array[RelicData]:
 
 # --- La scelta --------------------------------------------------------------------------
 
-func _offer() -> void:
+## Da ZonesAltars: si sceglie a questo altare. I tre nascono adesso, così servono adesso.
+func on_altar_opened(altar: int, from: String) -> void:
+	if _over or _choosing or _trading or not _offers.is_empty():
+		return
+	_altar = altar
+	_offer(from)
+
+
+func _offer(from: String) -> void:
 	_offers = pick()
 	if _offers.is_empty():
-		_due.remove_at(0)
+		told.emit("Nessun cimelio ti serve adesso", "Torna più tardi", Color.WHITE)
 		return
 	choice_changed.emit(true)
-	relics_offered.emit(_offers, _due[0])
+	relics_offered.emit(_offers, from)
 
 
 ## Le offerte di adesso: non prese, che possono servire, mai tutte della stessa famiglia.
@@ -193,11 +196,12 @@ func on_relic_picked(index: int) -> void:
 		return
 	var relic: RelicData = _offers[index]
 	_offers = []
-	_due.remove_at(0)
-	_wait = config.relic_delay
 	_barred = null
 	choice_changed.emit(false)
 	take(relic)
+	if _altar != NO_ALTAR:
+		relic_placed.emit(_altar, relic)
+	_altar = NO_ALTAR
 	if _trading:
 		_trading = false
 		trade_ended.emit(ZonesEvents.Trade.DONE)
@@ -228,8 +232,7 @@ func on_relic_given(index: int) -> void:
 		return
 	_barred = owned[index]
 	drop(_barred)
-	_due.insert(0, TRADER)
-	_offer()
+	_offer(TRADER)
 
 
 ## Dagli eventi: i ladri ne prendono uno a caso.
@@ -244,11 +247,9 @@ func on_theft_wanted() -> void:
 	relic_stolen.emit(relic)
 
 
-## Dagli eventi: ladri battuti. Il cimelio torna, e se ne sceglie un altro.
+## Dagli eventi: ladri battuti. Il cimelio torna; per sceglierne un altro si alza un altare.
 func on_loot_won() -> void:
 	_find_lost()
-	_due.append(THIEVES)
-	_wait = config.relic_delay
 
 
 ## Una roccaforte è libera: chi era spento torna a valere.
@@ -376,21 +377,8 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 	_places = tamer_class.field_monsters
 
 
-## Il patto col guardiano è deciso.
-func on_guardian_settled(index: int) -> void:
-	if config.relics.is_empty() or _given.has(index):
-		return
-	_given[index] = true
-	_due.append("Bottino: %s" % config.strongholds[index].display_name)
-	_wait = config.relic_delay
-
-
 func on_choosing_changed(active: bool) -> void:
 	_choosing = active
-
-
-func on_scene_changed(active: bool) -> void:
-	_scene = active
 
 
 func on_sim_speed_changed(speed: float) -> void:

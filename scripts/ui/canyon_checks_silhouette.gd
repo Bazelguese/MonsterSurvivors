@@ -197,6 +197,7 @@ func _run(test: CanyonGameTest) -> void:
 	var horde_clock: float = _horde._anim_time
 	seed(SEED)
 	_squad._glow_time = 0.0
+	_tamer._model.hold(TamerModel.IDLE, 0.0)
 	# Fermi tutti, e in scena solo mappa, sole, domatore, squadra, orda e barrette.
 	var modes: Dictionary[Node, Node.ProcessMode] = {}
 	var seen: Dictionary[Node, bool] = {}
@@ -239,6 +240,8 @@ func _run(test: CanyonGameTest) -> void:
 	_squad._level_label_left.fill(0.0)
 	_bars.on_monster_life_changed(2, 1.0, 1.0)
 	_tamer.visible = true
+	_tamer._model.stand()
+	_tamer._model.set_process(true)
 	test._put_tamer(_shape.start)
 	_rig._look_turn = looked.x
 	_rig._look_tilt = looked.y
@@ -1305,6 +1308,11 @@ func _mask(bodies: Array[GeometryInstance3D], with_map: bool, region: Rect2i, wi
 	for body: GeometryInstance3D in bodies:
 		var paint := ShaderMaterial.new()
 		paint.shader = MASK
+		# Il domatore ha un davanti e un rovescio, e il gioco il rovescio non lo disegna (cull_back
+		# in tamer_model.gdshader): le falde del cappotto viste da dentro non sono figura.
+		if body == _tamer._body:
+			paint.shader = Shader.new()
+			paint.shader.code = MASK.code.replace("cull_disabled", "cull_back")
 		paint.set_shader_parameter(&"flat_color", MASK_COLOR)
 		if body is Sprite3D:
 			paint.set_shader_parameter(&"sprite", (body as Sprite3D).texture)
