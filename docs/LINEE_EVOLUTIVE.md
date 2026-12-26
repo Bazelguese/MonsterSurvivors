@@ -2038,7 +2038,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
 | 34 | Rana che medita (fatta, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (i veli chiesti non sono usciti) | Risacca |
 | 35 | Gipeto armato d'ossa (fatta, 2026-12-26) | Corruzione → Terra | stadio 3 | l'armatura d'ossa (ocra) | Spolpato |
-| 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
+| 36 | Bruco di ferro (approvata, 2026-12-26) | Natura → Metallo | stadio 2 | il guscio della crisalide; allo stadio 3 corazza, lame, mandibole e ali | Innesto |
 
 Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
 
@@ -2347,6 +2347,57 @@ Generate da Davide coi prompt qui sopra. Concept in `art/concept/gipeto_1..3.png
 - **Stadio 2:** giovane in piedi con spallacci e collare di costole bianchi, petto rosa, un osso in testa, l'anello d'osso alla zampa, ali semiaperte.
 - **Stadio 3:** armatura d'ossa ocra su petto, spalle e zampe, una cresta di ossa appuntite sulla testa, il becco lunghissimo d'osso ocra (curvo come una sciabola più che dritto), ali aperte grigio-brune.
 - **Correzioni** (`tools/sprite_retouch.json`): stadio 1, il rosa lilla (vicino al viola dell'orda) portato al rosa dello stadio 2; stadi 2 e 3, tolti i puntini chiari di sfondo rimasti chiusi fra le penne. Grandezze: stadio 1 a 0,55, stadio 3 a 1,45.
+
+---
+
+## 36. Natura → Metallo — Bruco di ferro (approvata da Davide, 2026-12-26)
+
+### L'idea: il bruco che si chiude nel metallo ed esce guerriero
+
+Davide ha scelto il bruco fra tre proposte (scartati il castoro dai denti di ferro e il panda mangiaferro): "un bruco che diventa una crisalide corazzata e che poi si trasforma in un insettazzo di ferro incredibile".
+
+**Da dove viene la logica.** Un fatto vero: la crisalide di alcune farfalle, come *Mechanitis polymnia*, sembra cromata, lucida come uno specchio; la lucentezza viene da strati sottilissimi del guscio, non da un colore. Perché lo sia non si sa con certezza (forse si mimetizza riflettendo quello che ha attorno) ([Chicago Botanic Garden](https://www.chicagobotanic.org/blog/wildlife/why-do-butterflies-have-metallic-markings), [Ask an Entomologist](https://askentomologists.com/2016/12/08/striking-gold/)).
+
+La **Natura** è il bruco verde che mangia foglie e cresce (Natura, la crescita). Il **Metallo** arriva con la crisalide: il bruco si ferma e si chiude in un guscio di metallo a specchio (Metallo, ciò che è fissato). Da lì esce un insetto guerriero di ferro (Metallo, l'arma).
+
+Scelte di Davide (2026-12-26): allo stadio 3 un **insetto guerriero di ferro** (in piedi, zampe davanti a lama, mandibole, corazza, ali di metallo chiuse), non una falena; allo stadio 2 una **crisalide immobile**, come quella vera.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il bruco che mangia e cresce | La crisalide chiusa nel metallo | Il guerriero di ferro che ne esce |
+| **Il corpo** | Bruco verde tondo a segmenti, testa grande, occhi grandi, zampette, un corno ricurvo in fondo alla schiena | Crisalide ritta di metallo a specchio, immobile; in rilievo si vedono le ali ripiegate e la testa dell'insetto; due grandi occhi; il corno in fondo; qualche venatura verde | In piedi sulle quattro zampe dietro; zampe davanti a lama di ferro; mandibole di ferro; corazza di ferro su testa, petto e schiena; due paia di ali di metallo chiuse sulla schiena; un corno sulla testa; sotto la corazza corpo e zampe verdi; occhi grandi |
+| **Sagoma da nera** | Un salsicciotto a segmenti col corno | Una goccia ritta e liscia col corno in basso | Una figura alta in piedi, con le lame davanti, le ali chiuse e il corno |
+| **Cosa cambia e perché** | — | Il bruco smette di mangiare e si chiude: la crisalide vera a specchio, qui di metallo vero | Dentro la crisalide il bruco è diventato un'arma: tutto quello che era morbido ora è ferro |
+| **Metallo** | — | Il guscio della crisalide | La corazza, le lame, le mandibole e le ali |
+
+- **Tratto che sporge:** il corno, in tutti e tre gli stadi (in fondo alla schiena, poi in fondo alla crisalide, poi sulla testa); allo stadio 3 anche le lame.
+- **Si aggiunge, non si toglie** (regola 14): occhi grandi, corno e verde restano in tutti e tre.
+- **Il secondo elemento:** allo stadio 2 il guscio intero (eccezione: la crisalide è tutta guscio), allo stadio 3 la corazza e le armi; corpo e zampe sotto restano verdi, la Natura non sparisce.
+- **Postura:** dal bruco a terra alla crisalide ritta, poi l'insetto in piedi: sempre più in alto.
+- **Lo stadio 2 è immobile** (scelta di Davide): nel gioco si anima solo con piccoli movimenti (dondolio, riflessi sul guscio).
+- **Colori:** verde (Natura) e grigio acciaio lucido (Metallo). Niente rosso (Scizor), viola, rosa, blu.
+- **Somiglianze:** **Caterpie e Weedle**, bruchi dei Pokémon (Weedle ha un corno): il nostro è tondo e tozzo, col corno ricurvo solo in fondo. **Metapod e Kakuna**, i bozzoli duri e immobili: qui guscio a specchio, ritto, con le ali in rilievo e gli occhi grandi. **Scyther** (mantide verde con le falci) e **Scizor** (insetto d'acciaio rosso con le pinze): qui un guerriero tozzo e corazzato, con mandibole, corno e ali chiuse, niente pinze e niente rosso. Fra le nostre linee: lo scarabeo (10) e la formica (28) sono insetti corazzati; il bruco di ferro si distingue per le lame, il corno e il grigio.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature caterpillar monster, a curved horn on the end of its back, round plump green body with soft segments, oversized round head, big round eyes, many tiny stubby legs, pale green belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, grey, metal, purple, pink, red, blue, yellow, orange, wings --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature metal chrysalis monster, an upright chrysalis with a shiny mirror-polished steel shell, the shape of folded wings and an insect head raised on the shell, two big round eyes on the front, a curved horn at the bottom tip, a few thin green veins on the shell, standing still, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, pink, red, blue, yellow, orange, open wings, legs, arms --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature metal warrior insect monster, standing upright on four back legs, two front legs ending in long curved iron blades, big iron mandibles, thick iron armor plates on its head, chest and back, two pairs of metal wings folded on its back, a curved horn on its head, green body and green legs under the armor, big fierce eyes, bulky armored body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, pink, red, blue, yellow, orange, pincers, claws, mantis, slim body --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il corno c'è in tutti e tre? Lo stadio 1 è un bruco tondo e verde (non lungo e sottile)? Lo stadio 2 è una crisalide ritta di metallo a specchio, con gli occhi, le ali in rilievo e un po' di verde? Lo stadio 3 è in piedi, tozzo e corazzato, con lame, mandibole, ali chiuse e il verde sotto la corazza? Niente rosso, niente pinze?
 
 ---
 
