@@ -1155,6 +1155,28 @@ Da sapere e da ritoccare:
 3. **Stadio 3: occhi rossi** (il rosso è del Fuoco). Facoltativo: occhi azzurri o bianchi.
 
 
+
+### Lo stadio 3 rifatto (Davide, 2026-12-26)
+
+**Perché.** Davide: "la terza non è molto diversa dalla seconda, serve dargli un qualcosa in più". Negli sprite lo stadio 3 è lo stadio 2 con la testa un po' più grande e i getti blu: stessa posa orizzontale, stesso corpo.
+
+**Cosa si aggiunge** (scelta di Davide: tutte e due le proposte di Claude):
+
+- **La picchiata verticale:** a testa in giù, il corpo dritto in verticale. Era già nel prompt di prima ("diving down") ma Midjourney l'aveva persa: ora sta in testa al prompt. Da nero la sagoma passa da orizzontale a verticale.
+- **La testa su un pistone:** l'incudine è spinta in avanti da un grosso pistone idraulico d'acciaio, staccata dal corpo, come un maglio da forgia. La testa resta un attrezzo, come dice l'idea della linea.
+- **La pinna a falce:** una pinna dorsale enorme d'acciaio a falce (il grande squalo martello vero ha la prima pinna dorsale altissima e ricurva).
+- **Si aggiunge, non si toglie** (regola 14): restano corpo d'acciaio rivettato, pancia blu, occhi alle punte della testa, i due reattori dietro gli occhi coi getti d'acqua blu (in picchiata vanno verso l'alto), niente zampe.
+- **Tre dettagli nuovi:** Midjourney ne tiene 2 o 3. Se ne perde uno, si rigenera col prompt che comincia da quello perso, oppure si aggiunge con l'editor.
+- **Come si genera:** **senza riferimenti** (la posa cambia del tutto).
+
+**Stadio 3, rifatto** (senza riferimenti)
+
+```text
+adult metal water hammerhead shark monster diving straight down head first with its body vertical, a huge steel anvil head pushed forward on a thick steel hydraulic piston, a giant sickle-shaped steel dorsal fin, two big jet thrusters behind the eyes blasting powerful blue water jets upward, fierce eyes at both ends of the head, armored riveted steel plates with blue glowing seams, blue belly, large heavy body, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, yellow, purple, pink, rust, fire, flames, legs, horizontal pose --sref [LINK_STILE]
+```
+
+**Cosa guardare:** è in picchiata verticale a testa in giù? La testa è un'incudine enorme su un pistone che la spinge avanti? C'è la pinna dorsale a falce, grande? I getti dei reattori sono blu e vanno verso l'alto? Occhi alle punte della testa, niente zampe, niente ruggine?
+
 ---
 
 ## Il terzo giro: il secondo elemento arriva evolvendo (2026-12-04)
