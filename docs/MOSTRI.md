@@ -623,6 +623,8 @@ Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 17-24: **nascono con un elemento e p
 
 ## 17. Fuoco → Terra — Agnello-pomice (bozza, 2026-12-26)
 
+> **Da riscrivere** (2026-12-26): Davide ha deciso di rifare il disegno della linea come montone "testa calda → testa dura" (`LINEE_EVOLUTIVE.md`, sezione 17). La scheda qui sotto è del disegno vecchio (la lana di fuoco); si riscrive quando ci sono gli sprite nuovi.
+
 > Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 17 (stadio 1 agnello tondo con la lana di fiamme; stadio 2 pecora col vello a falò, corna a ricciolo color crema, muso e zampe neri; stadio 3 montone fiero, vello di pomice ocra-grigia con crepe arancio, corna e zoccoli di fuoco). Il racconto: un batuffolo che scalda, un falò che cammina, il fuoco che si è fatto pietra ma brucia ancora sotto.

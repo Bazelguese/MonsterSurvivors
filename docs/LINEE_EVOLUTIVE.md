@@ -879,6 +879,26 @@ Da sapere e da ritoccare:
 3. **Molto scuro** sul fondo scuro (come la falena e la tartaruga): si leggono soprattutto le parti roventi.
 
 
+
+### Lo stadio 3 rifatto (Davide, 2026-12-26)
+
+**Perché.** Davide: "in pratica lo stadio 2 è uguale al 3". Guardando gli sprite: stesso corpo, stessa testa, stessa posa da ragno con più di sei zampe; lo stadio 3 aggiunge solo ali e fiamma. La regola 9 (ogni stadio cambia la sagoma) non è rispettata.
+
+**Cosa si rifà:** lo **stadio 3, in volo**, come diceva già la tabella ("a terra, poi alto sulle zampe, poi con le ali aperte"). Da nero passa da un insetto in piedi a un insetto in volo con le elitre spalancate e il giglio di fuoco sopra: sagoma tutta diversa. Lo stadio 2 resta.
+
+- **Si aggiunge, non si toglie** (regola 14): restano i sensori arancio sui fianchi, le antenne lunghe, i bordi roventi e il guscio d'acciaio scuro; in più ali, giglio di fuoco, giunture di metallo fuso.
+- **Sei zampe, raccolte sotto il corpo** (correzione: negli sprite di prima erano più di sei e sembrava un ragno; nei `--no` *spider, many legs*).
+- **Il giglio con sei petali a punta**, come diceva la scheda (la prima volta era venuta una fiamma normale).
+- **Come si genera:** **senza riferimenti**: col riferimento dello stadio 2 Midjourney rifarebbe la stessa posa.
+
+**Stadio 3, rifatto** (senza riferimenti)
+
+```text
+adult fire metal beetle monster flying in the air, its hard dark steel wing covers lifted up and spread wide to the sides, thin glowing red-hot metal wings beating behind them, a big flame shaped like an open lily flower with six pointed petals blooming from its back, two bright orange heat-sensor spots on its sides, glowing red-hot edges and molten orange seams across its armor, long antennae, fierce glowing eyes, exactly six legs tucked under its body, larger heavier body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, horn, pincers, green, blue, purple, pink, yellow, doors, skull, spider, many legs, standing on the ground --sref [LINK_STILE]
+```
+
+**Cosa guardare:** è in volo, con le elitre spalancate di lato (non aperte davanti come due ante)? Il giglio ha i petali a punta? Le zampe sono sei e raccolte? Si vedono ancora i sensori arancio e le antenne? Da nero è diverso dallo stadio 2?
+
 ---
 
 ## 13. Natura / Corruzione — Coniglio dalla maschera (fatta)
@@ -1149,7 +1169,7 @@ Deciso da Davide il 2026-12-04: **8 linee nuove** (17-24), tutte del tipo che an
 
 ---
 
-## 17. Fuoco → Terra — Agnello-pomice (proposta, 2026-12-04)
+## 17. Fuoco → Terra — Agnello-pomice, rifatto come montone testa calda (2026-12-26)
 
 ### L'idea: la lana di fuoco si raffredda in pietra
 
@@ -1191,6 +1211,50 @@ adult fire earth ram monster, large sturdy ram whose fleece has cooled into ochr
 ```
 
 **Cosa guardare nei risultati:** la lana è di fuoco nei primi due e di pietra nel terzo? Allo stadio 3 ci sono corna e zoccoli di fuoco? La pomice si stacca dallo sfondo?
+
+
+### Rifatta: testa calda → testa dura (Davide, 2026-12-26)
+
+**Perché si rifà.** Davide, guardando tutte le linee insieme: "l'immagine fa cagare, è proprio diversa dalle altre l'intera linea, ha poco carattere". Analisi di Claude sugli sprite: **stile** liscio, quasi vettoriale, mentre le altre linee sono pixel art col contorno spesso; **sagoma** sempre la stessa (una scatola di lana su quattro zampe, solo più grande); **carattere** assente (faccia vuota, stessa posa nei tre stadi).
+
+**La nuova idea** (proposta di Claude, scelta da Davide il 2026-12-26): **testa calda → testa dura**, un modo di dire italiano che diventa il mostro. Da giovane è una *testa calda* (Fuoco): litiga con tutto e prende a testate qualunque cosa. Crescendo diventa una *testa dura* (Terra): le corna si fanno di pietra. L'elemento non sta più nella lana ma nella testa, cioè nel carattere.
+
+**I fatti veri:** nei montoni delle Montagne Rocciose le corna arrivano a pesare circa 14 kg, quanto tutto il resto dello scheletro; gli scontri a testate sono così forti che lo schiocco si sente da lontano ([National Geographic](https://www.nationalgeographic.com/animals/mammals/facts/bighorn-sheep), [NWF](https://nwf.org/Educational-Resources/Wildlife-Guide/Mammals/Bighorn-Sheep), [Smithsonian](https://www.smithsonianmag.com/science-nature/ten-fun-facts-about-rams-animal-180971375/)).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | La testa calda: cozza contro tutto | La carica | La testa dura |
+| **Il corpo** | Agnellino arruffato, testa grande, zampe corte, imbronciato, già a testa bassa | Montone giovane, più robusto, a metà carica con le zampe davanti puntate, muso cattivo | Montone enorme e muscoloso, testa bassissima, zampe piantate larghe, sguardo testardo |
+| **Fuoco** | Un ciuffo di fiamme sulla fronte | Una criniera di fiamme su testa e fronte | Il ciuffo di fiamme brucia ancora fra le corna; brace nelle crepe delle corna |
+| **Corna** | Due bozzi | Corna spesse che cominciano ad arricciarsi | Corna enormi arricciate, di **pietra** marrone crepata |
+| **Sagoma da nera** | Una pallina arruffata a testa bassa col ciuffo | Un montone che carica | Una massa bassa e larga dominata da due corna enormi |
+| **Terra** | — | — | Le corna |
+
+- **Ricordato da quello che abbiamo imparato:** tratto che sporge dallo stadio 1 (il ciuffo di fuoco e i bozzi di corna, regola 13); ogni stadio cambia la sagoma (regola 9); si aggiunge, non si toglie (regola 14: lana, faccia nera, ciuffo di fuoco, testa bassa e sguardo restano in tutti e tre); occhi aperti; niente parole d'oggetto nei prompt (regola 3); niente bianco grande senza contorno (lo sfondo è chiaro); lo stile delle altre linee: stessa coda del prompt e stesso `--sref`, e Claude controlla i risultati accanto alle altre linee prima di dire che vanno bene.
+- **Carattere:** imbronciato, poi arrabbiato, poi testardo. Postura che va in una direzione sola: la testa si abbassa sempre di più.
+- **Colori:** lana rosso ruggine (Fuoco), faccia e zampe nero carbone, fiamme arancio e rosse; corna di pietra marrone solo allo stadio 3 (marrone e ocra nei `--no` prima).
+- **Somiglianze:** **Arsox** di Palworld, pecora di fuoco con grosse corna attorcigliate e barba bianca: il rischio più vicino; qui niente barba, il fuoco solo sulla testa, la lana scura, le corna di pietra. **Rampardos** (il dinosauro delle testate) e **Gogoat** (la capra) dei Pokémon: qui un montone lanoso.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`, lo stesso link delle altre linee).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire lamb monster, a small tuft of flames on its forehead between two tiny horn buds, head lowered ready to headbutt, grumpy frowning eyes, fluffy rust-red wool, charcoal black face and legs, oversized head, short stubby legs, standing firmly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, grey, brown, ochre, stone, blue, green, purple, pink, white wool, beard, wings --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire ram monster, a blazing mane of flames on its head and forehead, two thick horns starting to curl around its ears, charging forward with its head lowered and front legs braced, angry fierce eyes, fluffy rust-red wool, charcoal black face and legs, sturdier body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, grey, brown, ochre, stone, blue, green, purple, pink, white wool, beard, wings --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire earth ram monster, two enormous curled horns made of cracked brown stone with glowing orange embers in the cracks, a tuft of flames still burning on its forehead between the horns, head lowered very low in a charging stance with legs planted wide, stubborn fierce eyes, thick shaggy rust-red wool, charcoal black face and legs, huge heavy muscular body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, green, purple, pink, white wool, grey wool, beard, wings, metal --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** è pixel art col contorno spesso come le altre linee? Il ciuffo di fuoco e la testa bassa ci sono in tutti e tre? Le corna crescono a ogni stadio e diventano di pietra solo allo stadio 3? La faccia ha carattere (imbronciata, arrabbiata, testarda)? Niente barba bianca (Arsox)?
 
 ---
 
