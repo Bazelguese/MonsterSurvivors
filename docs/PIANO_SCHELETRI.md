@@ -11,18 +11,35 @@ Parole di Davide (2026-12-26): animare i mostri "quasi da dargli uno scheletro e
 **Non deve succedere** che:
 
 - un mostro si strappi o mostri un buco mentre si muove;
-- il disegno cambi: da fermo deve restare quello di oggi;
+- il disegno cambi: da fermo deve restare quello di oggi, solo più nitido;
 - il duello o la partita rallentino, o cambino i tempi dei colpi.
 
 **Non cambia:** danni, tempi, tasti, equilibrio, effetti delle mosse. È tutto da vedere.
 
 ## 2. La decisione che viene prima: i disegni
 
-**Uno scheletro vale per un disegno solo.** Se il disegno cambia, taglio e ossa si rifanno; i movimenti in buona parte restano.
+**Uno scheletro vale per un disegno solo.** Se cambia la **forma**, taglio e ossa si rifanno. Se cambiano **solo i colori** no: basta risfornare. Quindi gran parte delle correzioni di `STYLE_BIBLE.md` (tartaruga e tasso troppo scuri, talpa 3 blu, lumaca 3 verde acido) si può fare anche dopo.
 
-Oggi i 24 disegni sono segnati come segnaposto (`DESIGN.md`), e `STYLE_BIBLE.md`, ancora da approvare, propone di rifarli tutti e 24 con Midjourney. Quindi serve sapere da Davide se tenere quelli di oggi.
+Davide: **"Controlla bene i disegni"** (2026-12-26). Guardati tutti e 24, ingranditi, e i loro originali:
 
-**Consiglio: tenerli**, e lasciare per ultimi quelli che vuole rifare, se ce ne sono.
+- Sono quelli che il gioco usa davvero, e in `art/concept/` non ce ne sono di più nuovi. Nessuna PR aperta ne porta altri.
+- **15 si tagliano bene, 6 vogliono attenzione, 3 conviene rifarli prima** (tavola qui sotto).
+- **Gli originali sono molto più nitidi.** Misurano 2000 pixel; nel gioco sono ridotti a 256 e da vicino i bordi si impastano. Le ossa si tagliano dagli originali **(scelta mia)**: tagli più puliti, e nel duello il mostro si vede meglio di oggi.
+- **Scavino e Drusore hanno quasi la stessa sagoma** (94%): stesso taglio, ossa una volta sola.
+- **Gocciolo guarda a destra**, gli altri 23 a sinistra: il gioco lo sa già.
+- A Ferruga, Elmuga e Ciottolo si vedono tre zampe: la quarta la disegna il forno, quando serve per camminare.
+
+**I tre da rifare prima**, perché il problema è nella forma:
+
+| Chi | Perché |
+| --- | --- |
+| **Spillino** | Il corpo è minuscolo: becco e coda riempiono il riquadro. Ha due ali, il design ne vuole quattro, e sono le ali che si devono muovere |
+| **Tifoclo** | I nastri di vento passano davanti e dietro al corpo e alle ali: per separarli andrebbe ridisegnato quasi tutto |
+| **Ampero** | Manca il contorno su circa un terzo del bordo; cresta e scintille si confondono con lo sfondo. Corpo piccolo sotto una coda enorme |
+
+Li rifà Davide con Midjourney (i prompt sono già in `STYLE_BIBLE.md`, sezione 3), con calma: servono solo a SK3. Se non vuole rifarli si provano lo stesso, ma verranno peggio degli altri.
+
+**Una domanda sul furetto.** Mascardo e Fioretto hanno il ciuffo di fuoco; Davide l'aveva deciso di pelo (`LINEE_EVOLUTIVE.md`). Consiglio di tenerlo di fuoco: è una delle parti che si muoverebbero meglio. Va deciso prima di SK2.
 
 ## 3. I 24 disegni, per tipo di scheletro
 
@@ -32,10 +49,10 @@ Quattro scheletri di base. Chi sta nello stesso gruppo riusa i movimenti, con pe
 
 | Gruppo | Chi | Come si muove |
 | --- | --- | --- |
-| **Quattro zampe** (12) | Tutto il furetto, tutta la talpa, tutta la tartaruga, tasso 1 e 2, lemure 2 | Le zampe si alternano. Il furetto balza, la tartaruga trascina il peso, il tasso carica |
+| **Quattro zampe** (11) | Tutto il furetto, talpa 2 e 3, tutta la tartaruga, tasso 1 e 2, lemure 2 | Le zampe si alternano. Il furetto balza, la tartaruga trascina il peso, il tasso carica |
 | **Sospesi** (5) | Tutto il colibrì, medusa 2 e 3 | Il colibrì batte le ali e punta il becco; la medusa si stringe e si allarga, i tentacoli seguono in ritardo |
-| **Strisciano o saltellano** (4) | Tutta la lumaca, medusa 1 | Un'onda percorre il corpo; le antenne arrivano dopo; la medusa piccola salta sulla ventosa |
-| **Seduti o in piedi** (3) | Lemure 1 e 3, tasso 3 | Busto, braccia e coda. Rampasso cammina su due zampe |
+| **Strisciano o saltellano** (4) | Tutta la lumaca, medusa 1 | Un'onda percorre il corpo e i piedini a foglia la seguono; le antenne arrivano dopo; la medusa piccola salta sulla ventosa |
+| **Seduti o in piedi** (4) | Talpa 1, lemure 1 e 3, tasso 3 | Busto, braccia e coda. Ciottolo dondola sulle zampone, Voltino saltella sulla coda, Rampasso cammina su due zampe |
 
 ## 4. Cosa sa fare ogni mostro
 
@@ -65,7 +82,7 @@ Le 90 mosse **non** avranno 90 animazioni: ognuna usa il gesto del suo modo di g
 
 Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
-- **SK1, i tre difficili.** Scavino, Ciclomeda e Germolo nella scena di confronto, con quattro movimenti ciascuno. Servono a scoprire subito se il metodo regge dove il furetto non diceva niente: pixel grossi, cristalli rigidi, tentacoli, corpo senza zampe. Il forno impara a lavorare da una ricetta per mostro. **Il gioco non cambia. Se qui non convince, ci si ferma.**
+- **SK1, i tre difficili.** Scavino, Ciclomeda e Germolo nella scena di confronto, con quattro movimenti ciascuno. Servono a scoprire subito se il metodo regge dove il furetto non diceva niente: pixel grossi, cristalli rigidi, tentacoli, corpo che striscia. Il forno impara a lavorare da una ricetta per mostro. **Il gioco non cambia. Se qui non convince, ci si ferma.**
 - **SK2, il furetto nel duello vero.** I suoi tre stadi, tutti i momenti della sezione 4 tranne gli umori. È il primo che entra nel gioco. Si prova col tasto B.
 - **SK3, gli altri sette nel duello**, in tre volte: **a)** talpa, tartaruga, tasso; **b)** medusa e colibrì; **c)** lumaca e lemure.
 - **SK4, gli umori e la prova generale del duello**, con 2, 3 e 4 mostri: gioia, paura, stanchezza, interventi.
@@ -95,10 +112,10 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
 ## 9. Quanto ci vuole
 
-Il furetto, motore compreso, ha preso circa 20 minuti di lavoro mio. È un caso solo, e il più semplice. Stima larga: **15-30 minuti a disegno, quindi 6-12 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Dopo SK1 la stima sarà migliore.
+Il furetto, motore compreso, ha preso circa 20 minuti di lavoro mio. È un caso solo, e il più semplice. Stima larga: **15-30 minuti a disegno, quindi 6-12 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Dopo SK1 la stima sarà migliore. I disegni da rifare non sono contati.
 
 ## 10. Come si controlla
 
-- Per ogni disegno: da fermo è uguale a oggi; i piedi a terra non scivolano; niente zampe stirate, niente parti sotto terra; ogni movimento guardato fotogramma per fotogramma.
+- Per ogni disegno: da fermo ha la forma e i colori di oggi, solo più nitido; i piedi a terra non scivolano; niente zampe stirate, niente parti sotto terra; ogni movimento guardato fotogramma per fotogramma.
 - Le prove del duello di oggi passano tutte, con le ossa accese e spente, e `test_duel_balance` dà gli stessi risultati.
 - Il gate della fase 3 (i 24 disegni sembrano della stessa mano) resta com'è: le ossa non lo risolvono.
