@@ -2037,7 +2037,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | --- | --- | --- | --- | --- | --- |
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
 | 34 | Rana che medita (fatta, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (i veli chiesti non sono usciti) | Risacca |
-| 35 | Gipeto armato d'ossa (approvata, 2026-12-26) | Corruzione → Terra | stadio 3 | l'armatura d'ossa (ocra) | Spolpato |
+| 35 | Gipeto armato d'ossa (fatta, 2026-12-26) | Corruzione → Terra | stadio 3 | l'armatura d'ossa (ocra) | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
 Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
@@ -2285,7 +2285,7 @@ Generate da Davide. Concept in `art/concept/rana_1..3.png`, sprite in `art/sprit
 
 ---
 
-## 35. Corruzione → Terra — Gipeto armato d'ossa (approvata da Davide, 2026-12-26)
+## 35. Corruzione → Terra — Gipeto armato d'ossa (fatta, 2026-12-26)
 
 ### L'idea: il mangiatore d'ossa che si arma di ciò che resta
 
@@ -2339,7 +2339,7 @@ adult corrupted earth vulture monster, a very long straight flat pointed beak of
 
 **Cosa guardare nei risultati:** a ogni stadio le ossa aumentano (accessori, poi spallacci e collare, poi armatura completa)? Le ossa sono bianche agli stadi 1 e 2 e ocra allo stadio 3? Il becco cresce fino a diventare lungo, dritto e appuntito? Il rosa (petto, faccia, occhi) resta in tutti e tre? Niente teschio sulla faccia, niente metallo, niente viola?
 
-### Forme generate (2026-12-26)
+### Forme scelte (2026-12-26)
 
 Generate da Davide coi prompt qui sopra. Concept in `art/concept/gipeto_1..3.png`, sprite in `art/sprites/gipeto_1..3.png`.
 
