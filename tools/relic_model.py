@@ -29,7 +29,8 @@ from model_core import Model, edged, paint_model, snapshot, write_glb
 from relic_core import COMMON
 from tamer_model import EDGE
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "relics")
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art")
+OUT = "relics"        # la cartella dentro art/
 ATLAS = 384
 DENSITY = 100.0
 MAX_TRIANGLES = 800
@@ -94,27 +95,33 @@ def make(name, args):
         shot.save(os.path.join(args.preview, name + "_photo.png"))
     if bad:
         return False
-    os.makedirs(OUT, exist_ok=True)
+    folder = os.path.join(ART, OUT)
+    os.makedirs(folder, exist_ok=True)
     data = io.BytesIO()
     Image.fromarray(texture).save(data, "PNG")
-    with open(os.path.join(OUT, name + "_cloth.png"), "wb") as f:
+    with open(os.path.join(folder, name + "_cloth.png"), "wb") as f:
         f.write(data.getvalue())
-    shot.save(os.path.join(OUT, name + "_photo.png"))
-    path = os.path.join(OUT, name + ".glb")
+    shot.save(os.path.join(folder, name + "_photo.png"))
+    path = os.path.join(folder, name + ".glb")
     write_glb(path, m, data.getvalue(), {}, 1, name.capitalize())
-    print("Scritti art/relics/%s, impronta %s" % (name, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
+    print("Scritti art/%s/%s, impronta %s" % (OUT, name, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
     return True
 
 
-def main():
+def main(recipes=None, out="relics", atlas=ATLAS, kinds=None):
+    """Senza argomenti sforna i cimeli; fruit_model.py gli passa le sue ricette e la sua cartella."""
+    global RELICS, OUT, ATLAS
+    RELICS, OUT, ATLAS = recipes or RELICS, out, atlas
     args = argparse.ArgumentParser()
     args.add_argument("--only", choices=list(RELICS))
+    if kinds:
+        args.add_argument("--kind", choices=list(kinds))
     args.add_argument("--preview")
     args.add_argument("--check", action="store_true")
     args = args.parse_args()
-    good = [make(name, args) for name in ([args.only] if args.only else RELICS)]
+    good = [make(name, args) for name in ([args.only] if args.only else kinds[args.kind] if kinds and args.kind else RELICS)]
     if not all(good):
-        sys.exit("Un controllo non passa: quel cimelio non è stato scritto.")
+        sys.exit("Un controllo non passa: quello non è stato scritto.")
 
 
 if __name__ == "__main__":
