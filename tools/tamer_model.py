@@ -877,14 +877,15 @@ def sheet_of(m, texture, path):
 FACE = 256           # lato del ritratto, in pixel
 
 
-def portrait(m, texture):
+def portrait(m, texture, tall=.70, middle=1.545):
     """Il busto di tre quarti, per le caselle e i riquadri del duello: grande, poi rimpicciolito,
-    col fondo trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella."""
+    col fondo trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella.
+    tall e middle: quanto mondo si vede e a che altezza sta il centro."""
     big = 4
     empty = (255, 0, 255)
     p = portrait_pose()
     p.move("hips", 0, -m.posed(p)[SOLID(m), 1].min())
-    img = snapshot(m, texture, p, 38, 4, FACE * big, FACE * big, .70, 1.545, back=empty)
+    img = snapshot(m, texture, p, 38, 4, FACE * big, FACE * big, tall, middle, back=empty)
     solid = np.any(img != np.array(empty, np.uint8), 2)
     return Image.fromarray(edged(img, solid, FACE, EDGE), "RGBA")
 

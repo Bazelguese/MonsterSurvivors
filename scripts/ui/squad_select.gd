@@ -24,6 +24,8 @@ extends CanvasLayer
 
 ## La classe del domatore è stata scelta. Parte subito prima di squad_chosen.
 signal class_chosen(tamer_class: ClassData)
+## Cosa indossa il domatore (guardaroba): sempre subito prima della classe.
+signal look_chosen(look: TamerLook)
 ## Le passive scelte, una per mostro nell'ordine della squadra. Parte subito
 ## prima di squad_chosen.
 signal passives_chosen(passives: Array[PassiveData])
@@ -73,7 +75,8 @@ const MOVES_TOP: float = 592.0
 ## Le classi: la riga del titolo, le caselle, le tre righe che le spiegano.
 const CLASSES_HEAD_TOP: float = 786.0
 const CLASSES_TOP: float = 796.0
-const CLASS_TILE: Vector2 = Vector2(334.0, 76.0)
+const CLASS_TILE: Vector2 = Vector2(248.0, 76.0)
+const WARDROBE_COLOR: Color = Color(0.93, 0.62, 0.22)
 const CLASS_TEXT_TOP: float = 894.0
 const START_TOP: float = 956.0
 ## Il comando del duello di prova: in alto, a sinistra del titolo.
@@ -109,6 +112,8 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
 ## intera. Vuoto: i testi di sempre.
 @export var links_config: LinksConfig
+## I set del domatore da scegliere nel guardaroba (G). Vuoto: niente guardaroba.
+@export var wardrobe: TamerWardrobeData
 
 @onready var _screen: Control = %Screen
 
@@ -122,6 +127,8 @@ static var _remembered_passives: Dictionary = {}
 # ordine) fra le mosse del suo gruppo d'inizio. Chi non c'è ha le prime.
 static var _remembered_moves: Dictionary = {}
 static var _ask_again: bool = true
+# Quello che il domatore indossa: resta finché il gioco è aperto.
+static var _look: TamerLook = TamerLook.new()
 
 var _open: bool = false
 # Chi è in squadra (uno per mostro del roster) e la classe scelta (-1 = nessuna).
@@ -151,6 +158,8 @@ var _move_tiles: Array[ChoiceTile] = []
 # Con la squadra vuota: passive e mosse del mostro guardato, solo da leggere.
 var _preview_tiles: Array[ChoiceTile] = []
 var _start: ChoiceButton
+var _wardrobe_tile: ChoiceTile
+var _wardrobe: WardrobeScreen
 var _boss_duel: ChoiceMini
 var _map_view: ChoiceMini
 var _canyon_game: ChoiceMini
@@ -192,6 +201,13 @@ func _recall() -> void:
 func _input(event: InputEvent) -> void:
 	if not _open or not event is InputEventKey:
 		return
+	# Col guardaroba aperto i tasti sono suoi.
+	if _wardrobe != null and _wardrobe.is_open():
+		get_viewport().set_input_as_handled()
+		_wardrobe.take(event)
+		return
+	if event.is_action_pressed(&"open_wardrobe"):
+		_open_wardrobe()
 	# Tasti 1-8: scegli o togli un mostro. Z, X, C: la classe. A, D: il
 	# mostro di cui si scelgono le mosse; Q, E, R, F: le sue mosse. Invio: parti.
 	for k: int in _in_squad.size():
@@ -243,7 +259,22 @@ func _open_boss_duel() -> void:
 	_open = false
 	var picked: int = _selected_class()
 	DuelGate.practice_class = roster.classes[picked] if picked >= 0 else null
+	DuelGate.practice_look = _look
 	get_tree().change_scene_to_file(boss_duel_scene)
+
+
+# Il guardaroba, sopra questa schermata, con gli abiti della classe scelta (o della prima).
+func _open_wardrobe() -> void:
+	if _wardrobe != null:
+		_wardrobe.open(_look, _shown_class())
+
+
+func _shown_class() -> ClassData:
+	return roster.classes[maxi(_class, 0)] if not roster.classes.is_empty() else null
+
+
+func _on_look_changed(look: TamerLook) -> void:
+	_look = look
 
 
 # Lascia la partita e apre la vetrina della mappa.
@@ -383,7 +414,7 @@ func _confirm() -> void:
 # non dipendono dall'ordine dei clic.
 func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 	if picked_class >= 0 and picked_class < roster.classes.size():
-		class_chosen.emit(roster.classes[picked_class])
+		_announce_class(roster.classes[picked_class])
 	var chosen: Array[MonsterData] = []
 	var passives: Array[PassiveData] = []
 	var moves: Array = []
@@ -392,6 +423,12 @@ func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 		passives.append(_picked_passive(index))
 		moves.append(moves_for(index))
 	_send(chosen, passives, moves)
+
+
+# Prima cosa indossa, poi la classe: chi veste il domatore lo fa una volta sola.
+func _announce_class(tamer_class: ClassData) -> void:
+	look_chosen.emit(_look)
+	class_chosen.emit(tamer_class)
 
 
 # La squadra è fatta: lo dice a tutti.
@@ -550,6 +587,15 @@ func command_scenes() -> PackedStringArray:
 	return list
 
 
+## Per le prove: la casella del guardaroba e la sua schermata (null se non c'è).
+func wardrobe_tile() -> ChoiceTile:
+	return _wardrobe_tile
+
+
+func wardrobe_screen() -> WardrobeScreen:
+	return _wardrobe
+
+
 func class_tiles() -> Array[ChoiceTile]:
 	return _class_tiles
 
@@ -633,6 +679,8 @@ func _refresh(restart: bool = false) -> void:
 		_roster_tiles[k].set_chosen(_in_squad[k], "%d°" % (chosen.find(k) + 1) if _in_squad[k] else "")
 	for k: int in _class_tiles.size():
 		_class_tiles[k].set_chosen(k == _class, "✓" if k == _class else "")
+	if _wardrobe_tile != null:
+		_show_wardrobe_tile()
 	_build_loadout()
 	var class_ok: bool = roster.classes.is_empty() or _selected_class() != -1
 	var missing: PackedStringArray = _missing_moves(chosen)
@@ -649,6 +697,14 @@ func _refresh(restart: bool = false) -> void:
 	_header.announce(_title_text(), "%s%s · 1-8 i mostri · A / D quale guardi · Q E R F le sue mosse%s" % [_task_text(size), "" if roster.classes.is_empty() else " e una classe", "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
 	_show_poster(restart)
 	_texts.queue_redraw()
+
+
+# La casella del guardaroba: il ritratto della testa che porta e il nome del set.
+func _show_wardrobe_tile() -> void:
+	var own: TamerSetData = _shown_class().tamer_set
+	var head: TamerSetData = _look.sets[TamerPieceData.Slot.HEAD]
+	var worn: String = "di classe" if _look.is_plain() else "mescolato" if not _look.is_whole() else head.title
+	_wardrobe_tile.setup(CLASS_TILE, "G", "Guardaroba", worn, WARDROBE_COLOR, head.face if head != null else own.face)
 
 
 # Il poster: il mostro sotto il mouse, o quello di cui si scelgono passiva e
@@ -873,6 +929,10 @@ func _build() -> void:
 			_texts.queue_redraw())
 		_screen.add_child(tile)
 		_class_tiles.append(tile)
+	if wardrobe != null and not roster.classes.is_empty():
+		_wardrobe_tile = ChoiceTile.new()
+		_wardrobe_tile.pressed.connect(_open_wardrobe)
+		_screen.add_child(_wardrobe_tile)
 	_start = ChoiceButton.new()
 	_start.setup("Invio", "Inizia la run", "", GOLD, false)
 	_start.pressed.connect(_confirm)
@@ -897,6 +957,14 @@ func _build() -> void:
 	_other_game.visible = not other_game_scene.is_empty()
 	_other_game.pressed.connect(_open_other_game)
 	_screen.add_child(_other_game)
+	if _wardrobe_tile != null:
+		_wardrobe = WardrobeScreen.new()
+		_wardrobe.setup(wardrobe)
+		_wardrobe.look_changed.connect(_on_look_changed)
+		_wardrobe.choice_changed.connect(choice_changed.emit)
+		_wardrobe.closed.connect(_refresh)
+		_screen.add_child(_wardrobe)
+		_show_wardrobe_tile()
 	_screen.resized.connect(_place)
 	_place()
 
@@ -910,6 +978,8 @@ func _place() -> void:
 		_roster_tiles[k].position = Vector2(_left_at(top + ROSTER_TILE.y) + (k % ROSTER_COLUMNS) * (ROSTER_TILE.x + ROSTER_GAP.x), top)
 	for k: int in _class_tiles.size():
 		_class_tiles[k].position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + k * (CLASS_TILE.x + 8.0), CLASSES_TOP)
+	if _wardrobe_tile != null:
+		_wardrobe_tile.position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + _class_tiles.size() * (CLASS_TILE.x + 8.0), CLASSES_TOP)
 	_start.position = Vector2(middle + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, START_TOP)
 	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
 	_map_view.position = Vector2(_left_at(MAP_VIEW_TOP + ChoiceMini.HEIGHT), MAP_VIEW_TOP)

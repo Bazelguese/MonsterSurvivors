@@ -2,7 +2,7 @@
 
 **Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
 
-**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4"). Fatto V4, aspetta il suo giudizio.**
+**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4", "Set ok, fai V5"). Fatto V5, aspetta il suo giudizio.**
 
 **Il domatore non ha un sesso deciso** `[D]` (2026-12-26: "voglio lasciare il sesso del domatore non deciso, infatti il modello di faccia principale che hai fatto mi piaceva"): dove il viso si vede è quello di sempre, senza barbe né altro che lo decida; anche i nomi dei set nuovi, se si può. Il Re senza regno, che aveva barba e capelli lunghi, è diventato per questo l'Erede senza regno.
 
@@ -62,6 +62,9 @@ A chi costruisce:
 - **V3.** Ferrovecchio, Risanato, Apicoltore.
 - **V4.** Spaventapasseri, Campanaro, Erede senza regno.
 - **V5.** I set nel gioco vero: si scelgono prima di partire, si vedono nella brughiera e nel duello.
+  Fatto così: nella scelta della squadra il **Guardaroba** (tasto G), dove si mette un set intero o si mescolano testa,
+  mani e vestito. Finché ci sono solo le forme sono tutti disponibili, e la scelta si ricorda finché il gioco è aperto:
+  imprese, ritrovamenti e salvataggio non sono ancora progettati.
 
 ## Controlli
 Per ogni pezzo: niente gambe che bucano il vestito e niente braccia nella sciarpa in tutti i movimenti; ogni testa e ogni paio di guanti con ogni vestito, senza buchi al collo e ai polsi; sagome tutte diverse alla distanza della partita; dodici nemici attorno e si trova ancora; fps misurati.

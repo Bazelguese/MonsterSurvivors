@@ -13,6 +13,8 @@ extends Node3D
 @export var outline_shader: Shader
 @export var shadow_shader: Shader
 @export var light_shader: Shader
+## I set che può indossare (wear_look).
+@export var wardrobe: TamerWardrobeData
 
 const IDLE: StringName = &"idle"
 const RUN: StringName = &"run"
@@ -86,6 +88,14 @@ func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerP
 	for piece: TamerPieceData in pieces:
 		cloths.append(piece.cloth)
 	_put_on(body_model, TamerOutfit.sew(cloths), pieces)
+
+
+## Quello che ha scelto nel guardaroba, sopra gli abiti della classe; senza scelta è il domatore di sempre.
+func wear_look(look: TamerLook, tamer_class: ClassData) -> void:
+	if look != null and not look.is_plain():
+		wear_pieces(wardrobe.body, look.scarf(tamer_class, wardrobe), look.pieces(tamer_class, wardrobe))
+	elif tamer_class != null and tamer_class.tamer_model != null:
+		wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
 
 
 func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData]) -> void:

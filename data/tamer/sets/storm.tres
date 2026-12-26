@@ -1,13 +1,15 @@
 [gd_resource type="Resource" script_class="TamerSetData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/tamer/pieces/head_storm.tres" id="head"]
-[ext_resource type="Resource" path="res://data/tamer/pieces/hands_storm.tres" id="hands"]
-[ext_resource type="Resource" path="res://data/tamer/pieces/dress_storm.tres" id="dress"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/face_storm.png" id="face"]
 
 [resource]
 script = ExtResource("1")
 title = "Tempestaio"
-head = ExtResource("head")
-hands = ExtResource("hands")
-dress = ExtResource("dress")
+phrase = "Un cappuccio di rame col parafulmine: la scintilla non si spegne mai."
+color = Color(0.796, 0.682, 0.235, 1)
+face = ExtResource("face")
+of_class = false
+head_file = "res://data/tamer/pieces/head_storm.tres"
+hands_file = "res://data/tamer/pieces/hands_storm.tres"
+dress_file = "res://data/tamer/pieces/dress_storm.tres"

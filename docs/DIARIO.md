@@ -5143,3 +5143,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Deciso da Davide mentre lavoravo: il sesso del domatore resta non deciso**, e il viso è quello di sempre. Il set era il "Re senza regno", con barba e capelli lunghi: via tutti e due, ora è l'Erede.
 - Verificato: camerino, incastri e sagome 0 sbagliati su 121, stoffa 0 su 4 per ognuno dei quindici vestiti; al più 5737 triangoli su 6000; sagome nuove uguali alle altre al più all'83%; i set di prima escono identici dal forno. Partita e duello non toccati, quindi non riprovati.
 - Aperto: il giudizio di Davide. Poi V5, i set nel gioco vero.
+
+## 2026-12-26 — Set del domatore, passo V5: il guardaroba nel gioco vero
+
+- Giudizio di Davide su V4: "Set ok, fai V5".
+- Fatto: nella scelta della squadra, accanto alle classi, la casella **Guardaroba** (tasto G). Dentro: il domatore in 3D che gira, un set per casella, e le linguette per cambiare tutto insieme o solo testa, mani o vestito; col mouse sopra una casella lo si vede già addosso; N veste a caso. Quello che si sceglie si vede nella brughiera, nell'arena, nel canyon e nel duello, compreso il ritratto nelle caselle e nell'allarme.
+- Chi non apre il guardaroba vede il gioco di prima: gli abiti della classe sono il set di partenza.
+- Con una testa diversa da quella della classe, la sciarpa prende un colore per classe: petrolio lo Specialista, ruggine il Cacciatore, ocra lo Stratega (scelta di Claude).
+- Per ora i dodici set sono tutti disponibili e la scelta si perde chiudendo il gioco: imprese, ritrovamenti in partita e salvataggio non sono ancora progettati.
+- Verificato: guardaroba 0 sbagliati su 41 (tasti, mouse, pezzi, ritratto); domatore in partita con le tre classi e con due set, 0 sbagliati; duello con gli abiti di classe e con due set, come previsto; schermata del duello (anche ordini e classi), allarme (mirino e colori), scelta della squadra, squadra offerta con le tre classi, giro brughiera-duello-ritorno, schermo pulito, partenza e ritorni, shader preparati e camerino (pezzi e due vestiti): tutto a posto. Gli altri tredici vestiti non li ho riprovati, perché dal forno escono identici.
+- Trovato, non mio: nel canyon il controllo delle sagome "ombra, aloni, anello, barra e scritta di chi è coperto" sbaglia per un pixel su 88131 (gli altri 70 passano). Rifatto sulla versione di prima di questo passo: esce identico. Il controllo non l'ho allargato.
+- Aperto: il giudizio di Davide, e come si trovano o si sbloccano i set.
