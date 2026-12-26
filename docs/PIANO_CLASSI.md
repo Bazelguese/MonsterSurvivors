@@ -204,7 +204,7 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 | Stratega, 4 roccaforti | 4 | 100%, 4,0 | 100%, 4,0 | 100%, 4,0 | 100%, 4,3 |
 
 - La vita del boss non è cambiata. **L'eccezione** è un Cacciatore rimasto con due mostri che non battono nessun elemento della Sfinge, e con una sola mossa che fa molto danno: era già così a S3 con un'altra squadra. Si riguarda con le mosse rifatte.
-- **Nella brughiera il quarto posto in campo pareggia le classi:** dopo il premio "Un posto in più" anche Cacciatore e Specialista arrivano al boss con 4 mostri, e con 3 azioni a giro uno resta sempre fermo. Lo Specialista prende il +40% a ogni giro senza rinunciare a niente. Lo decide Davide.
+- **Nella brughiera il quarto posto in campo pareggia le classi:** dopo il premio "Un posto in più" anche Cacciatore e Specialista arrivano al boss con 4 mostri, e con 3 azioni a giro uno resta sempre fermo. Lo Specialista prende il +40% a ogni giro senza rinunciare a niente: **resta così [Davide, 2026-12-26: "Lascialo così"]**.
 
 **Cosa è cambiato intorno, dal ramo principale (2026-12-25):** la brughiera è la partita vera e il boss si sorteggia fra quattro, ognuno con la sua regola (`PIANO_BOSS_SORTEGGIO.md`). Il punto "boss che rompono l'abitudine" è quindi cominciato. Prima di costruire: l'enigma della Sfinge parla della "prima mossa del giro" (un ordine o l'All-Out non contano), l'attacco a tre cariche del Lombrico colpisce tutta la squadra (la reazione dello Specialista protegge solo dal colpo pieno), e i numeri di partenza dell'equilibrio nel piano di S1 vanno rimisurati contro i quattro boss. I passi S1-S3 dei boss non sono gli S1-S6 di questo progetto.
 

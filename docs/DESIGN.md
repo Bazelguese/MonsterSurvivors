@@ -651,7 +651,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | Stratega | 4 | Una chiusura fa +120% per ogni compagno in più che ha preparato: +60% con uno, +180% con due |
 
 - **Cacciatore.** Vale per attacchi base e mosse, non per l'All-Out. Sta fuori dal tetto di +100%. Una mossa che scoppia dopo guarda se il boss è a terra quando scoppia.
-- **Specialista.** Vale per tutta l'azione del mostro, e si consuma anche con una mossa che non fa danno. Non si accumula, e un KO non è una pausa.
+- **Specialista.** Vale per tutta l'azione del mostro, e si consuma anche con una mossa che non fa danno. Non si accumula, e un KO non è una pausa. Nella brughiera, con 4 mostri, uno resta sempre fermo e il premio arriva a ogni giro: va bene così (Davide, 2026-12-26).
 - **Stratega.** La prima preparazione deve lasciare lo stato che la chiusura vuole; la seconda può essere una qualunque. Due preparazioni e una chiusura costano quasi tutto il Focus: è un colpo che si mette da parte per qualche giro.
 - **Cosa si legge.** Sulla carta il danno già giusto e perché ("a terra: +50%", "rientra: +40%", "+180%: 2 preparazioni"); "RIENTRA +40%" sulla casella e accanto al nome; "A TERRA! +50%" sulla targa del boss; "rinforza ..." su chi può preparare ancora.
 
