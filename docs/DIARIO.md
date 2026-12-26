@@ -4928,4 +4928,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Vittoria:** prima rifaceva l'ordine. Ora si raddrizza mentre il boss sparisce, scuote il guantone con un gesto secco e gli volta le spalle; poi resta così. Non esulta.
 - **Camera:** nella prima prova il gesto finiva prima che la camera arrivasse, e lui era piccolo. Ora la camera gli va addosso per un secondo e mezzo, poi si allarga sulla squadra che salta. La scena della vittoria dura 3,95 secondi (prima 2,8).
 - **Prova:** duello del domatore 33 controlli, vetrina 67 (cappotto e sciarpa anche coi movimenti nuovi: zero buchi), scena della vittoria con un controllo in più. 85 lanci: 80 a posto al primo giro, 5 falliti per due cause, corrette e rilanciate a posto. La prima era vera: la radura contava la camera nuova fra quelle da liberare e perdeva alberi e due pietre (`win_shot` resta fuori da `shots()`). La seconda era nella prova nuova.
-- **Aperto:** il giudizio di Davide. Il piano delle animazioni A1-A3 è finito.
+- **Giudizio di Davide:** "Va bene, unisci PR 150". Il piano delle animazioni A1-A3 è finito.

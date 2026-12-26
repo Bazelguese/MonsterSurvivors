@@ -31,4 +31,4 @@ Nella corsa il piede a terra non pattina; fermo, i piedi non si muovono mentre i
 
 **Passo A2 (2026-12-26, "Cappotto ok, fai A2"):** ordine, colpito, caduta e sella rifatti; ordine e colpo anche in corsa e in sella con la sola parte alta, girandosi fino a 80 gradi. La caduta si vede anche a partita persa. Approvato ("Gesti ok, fai A3").
 
-**Passo A3 (2026-12-26):** nel duello una guardia sua, col suo gesto; una vittoria sua (scuote il guantone, volta le spalle al boss), ripresa da vicino prima di allargare sulla squadra. Il piano A1-A3 è finito: resta il giudizio di Davide.
+**Passo A3 (2026-12-26):** nel duello una guardia sua, col suo gesto; una vittoria sua (scuote il guantone, volta le spalle al boss), ripresa da vicino prima di allargare sulla squadra. Approvato ("Va bene, unisci PR 150"): il piano A1-A3 è finito.
