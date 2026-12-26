@@ -434,6 +434,13 @@ const FRAME_SIDE: float = 1.35
 @export var alarm_tilt_most: float = 6.0
 ## Quanto può stringere la camera (gradi) perché il boss incomba di più.
 @export var alarm_lens_least: float = 40.0
+## Il titolo dell'allarme sta in alto a sinistra: gli occhi del boss cominciano più a
+## destra di così (parte dello schermo). Per riuscirci la camera gira attorno al
+## mostro, al massimo di tanti gradi.
+@export_range(0.0, 0.6, 0.01) var alarm_eyes_left: float = 0.35
+@export var alarm_turn_most: float = 40.0
+## Il lampo del primo attacco del turno (trasparente = niente lampo).
+@export var alarm_flash: Color = Color(1.0, 0.1, 0.16, 0.8)
 ## Poi si avvicina sempre più piano: in questi secondi fa due terzi di quello
 ## che gli resta.
 @export var alarm_creep: float = 5.0

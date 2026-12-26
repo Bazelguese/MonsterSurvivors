@@ -1,6 +1,25 @@
 class_name DuelBanner
 extends DuelHudPart
-## In alto a sinistra: di chi è il turno, o il nome dell'attacco del boss.
+## In alto a sinistra: di chi è il turno, o il nome dell'attacco del boss. Quando
+## si sceglie chi interviene grida che il boss attacca: grande al primo attacco
+## del turno, più piccolo dopo.
+
+## Da quando è cominciato l'allarme (0-1): il titolo piomba giù.
+var _slam: float = 1.0
+var _was_alarm: bool = false
+
+
+func refresh() -> void:
+	super()
+	if state.alarm and not _was_alarm:
+		_slam = 0.0
+	_was_alarm = state.alarm
+
+
+func _live(delta: float) -> void:
+	if _slam < 1.0:
+		_slam = minf(_slam + delta / maxf(config.alarm_in_seconds, 0.01), 1.0)
+		queue_redraw()
 
 
 func wanted() -> bool:
@@ -16,6 +35,9 @@ func _line() -> String:
 
 
 func _paint() -> void:
+	if state.alarm:
+		_paint_alarm()
+		return
 	var line: String = _line()
 	var mine: bool = state.side == DuelSystem.Side.PLAYER
 	var text_size: int = 34 if mine else 50
@@ -34,3 +56,32 @@ func _paint() -> void:
 		var under: float = ElectricUi.text_width(ElectricUi.small_font(), state.attack_line(), 25, 0.5)
 		_slab(Rect2(-60.0, -23.0, under + 82.0, 32.0), Color(INK, 0.88), 8.0)
 		_small(Vector2.ZERO, state.attack_line(), 25, color.lightened(0.35))
+
+
+# "RAMPASSO ATTACCA!", con sotto il nome dell'attacco, quanti colpi e su chi.
+func _paint_alarm() -> void:
+	var who: String = state.boss.short_name().to_upper()
+	var red: Color = DuelHudState.ALARM_COLOR
+	var grow: float = lerpf(1.7, 1.0, _slam * _slam)
+	var y: float = 0.0
+	if state.alarm_strong:
+		_lay(config.alarm_at, config.alarm_turn, grow)
+		_title(Vector2(8.0, 0.0), who, config.alarm_name_size, CREAM, 0.0, INK)
+		y = config.alarm_title_size * 0.88
+		_title(Vector2(-8.0, y), "ATTACCA!", config.alarm_title_size, red, 0.0, INK)
+	else:
+		_lay(config.alarm_at, config.alarm_turn * 0.6, grow)
+		var x: float = _title(Vector2.ZERO, who, config.alarm_short_size, CREAM, 0.0, INK)
+		_title(Vector2(x + 14.0, 0.0), "ATTACCA!", config.alarm_short_size, red, 0.0, INK)
+	# Sotto al titolo, dritto: si legge.
+	_lay(config.alarm_at + Vector2(6.0, y + 58.0), -2.0)
+	var font: Font = ElectricUi.title_font()
+	var wide: float = ElectricUi.text_width(font, state.attack_name, 40, 0.5)
+	_slab(Rect2(-70.0, -36.0, wide + 92.0, 48.0), Color(INK, 0.9), 12.0)
+	_title(Vector2.ZERO, state.attack_name, 40, CREAM)
+	if state.attack_line().is_empty():
+		return
+	_lay(config.alarm_at + Vector2(8.0, y + 93.0), -2.0)
+	var under: float = ElectricUi.text_width(ElectricUi.small_font(), state.attack_line(), 25, 0.5)
+	_slab(Rect2(-70.0, -23.0, under + 92.0, 32.0), Color(INK, 0.9), 8.0)
+	_small(Vector2.ZERO, state.attack_line(), 25, red.lightened(0.4))

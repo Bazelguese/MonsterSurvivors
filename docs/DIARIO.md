@@ -4805,3 +4805,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude:** il boss si ferma a 4,2 unità da chiunque sia in piedi, e un po' prima se i suoi occhi finirebbero sotto la barra della vita; alla scelta si raccoglie un attimo indietro prima di colpire; Squalo e Sfinge si buttano dall'alto. Se nessuno può intervenire niente allarme.
 - **Prove:** nuova `test_duel_alarm` (581 controlli, anche dopo due minuti di attesa, coi quattro boss, 2, 3 e 4 mostri); rilanciate quelle del duello, tutte a posto. Il duello non dura un fotogramma di più.
 - **Aperto:** il giudizio di Davide su A1; poi A2, la schermata che cambia pelle.
+
+## 2026-12-26 — Allarme, passo A2: la schermata cambia pelle
+
+- Davide: "Vai con A2".
+- **Fatto:** quando il boss attacca la scena diventa rosso scuro coi suoi occhi accesi, sopra e sotto spuntano denti neri e rossi, in alto a sinistra si legge "RAMPASSO ATTACCA!" col nome dell'attacco, il menu è rosso con sopra "CHI LO FERMA?", Focus e All-Out spariscono. Tutto trema a battiti, come un cuore. Appena si sceglie i denti si chiudono e la scena torna pulita. Dal secondo attacco dello stesso turno il titolo è più piccolo e non c'è il lampo.
+- **Scelte di Claude:** la camera gira attorno al mostro perché gli occhi del boss non finiscano sotto il titolo; i tasti in basso salgono un po' per non stare sui denti; anche col boss piantato (la sua regola) l'allarme c'è, ma lui non si muove. Tremolio, lampo e rosso sono tre numeri a parte.
+- **Prove:** `test_duel_alarm` ha due gruppi nuovi (`skin`, `stuck`); in `test_duel_help` ci sono titolo e domanda, e gli occhi del boss sono misurati uno per uno invece che come una fascia. Rilanciate quelle del duello, coi quattro boss.
+- **Aperto:** il giudizio di Davide (si distingue? mette ansia o dà fastidio?); poi A3, i mostri che reagiscono.

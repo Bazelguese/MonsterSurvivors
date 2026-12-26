@@ -111,6 +111,10 @@ var _bands: float = 0.0
 ## La scritta dell'ultimo colpo, se è stato parato (dopo possono nascerne altre:
 ## chiodi e scariche fanno danno proprio allora).
 var _last_parry: Dictionary = {}
+## L'allarme: da quanti secondi c'è, e fra quanto cambia la spinta del battito.
+var _alarm_age: float = 0.0
+var _next_jolt: float = 0.0
+var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Invio è premuto.
 var _accept_held: bool = false
 
@@ -118,6 +122,8 @@ var _accept_held: bool = false
 func _ready() -> void:
 	if config == null:
 		config = DuelHudConfig.new()
+	_add_part("veil", DuelAlarmVeil.new())
+	_add_part("teeth", DuelAlarmTeeth.new())
 	_add_part("boss", DuelBossPlate.new())
 	_add_part("eye", DuelThreatEye.new())
 	_add_part("chips", DuelBossChips.new())
@@ -130,6 +136,13 @@ func _ready() -> void:
 	_add_part("squad", DuelSquadStrip.new())
 	_add_part("meters", DuelMeters.new())
 	_add_part("banner", DuelBanner.new())
+	var call: DuelAlarmCall = DuelAlarmCall.new()
+	call.fan = tail.fan
+	_add_part("call", call)
+	for title: String in ["fan", "tail"]:
+		_parts[title].sway = config.alarm_menu_shake
+	for title: String in ["banner", "call"]:
+		_parts[title].sway = config.alarm_title_shake
 	_top = Control.new()
 	_top.name = "Top"
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -147,6 +160,7 @@ func _add_part(title: String, part: DuelHudPart) -> void:
 
 func _process(delta: float) -> void:
 	_watch_hurry()
+	_beat(delta)
 	var goal: float = 1.0 if _cinema else 0.0
 	if _bands != goal:
 		_bands = move_toward(_bands, goal, delta / maxf(config.band_seconds, 0.01))
@@ -163,6 +177,46 @@ func _process(delta: float) -> void:
 		popup["shift"] = (popup["shift"] as Vector2).lerp(gone, 1.0 - exp(-config.popup_follow * delta))
 	_popups = _popups.filter(func(popup: Dictionary) -> bool: return popup["age"] < POPUP_SECONDS)
 	_top.queue_redraw()
+
+
+# Il battito dell'allarme: una scossa quando comincia, poi un cuore, due colpi
+# vicini e una pausa. Il ventaglio si muove appena, i titoli di più.
+func _beat(delta: float) -> void:
+	if not state.alarm or state.ring >= 0:
+		if state.jolt != Vector2.ZERO or state.pulse != 0.0:
+			state.pulse = 0.0
+			state.jolt = Vector2.ZERO
+			_push()
+		return
+	_alarm_age += delta
+	var pulse: float = (1.0 if state.alarm_strong else 0.6) * maxf(1.0 - _alarm_age / maxf(config.alarm_jolt_seconds, 0.01), 0.0)
+	if pulse <= 0.0:
+		var since: float = fposmod(_alarm_age - config.alarm_jolt_seconds, maxf(config.alarm_beat_seconds, 0.1))
+		pulse = exp(-since * config.alarm_beat_fade)
+		if since > config.alarm_beat_gap:
+			pulse = maxf(pulse, 0.65 * exp(-(since - config.alarm_beat_gap) * config.alarm_beat_fade))
+	state.pulse = pulse
+	_next_jolt -= delta
+	if _next_jolt <= 0.0:
+		_next_jolt = 1.0 / maxf(config.alarm_tremble_fps, 1.0)
+		state.jolt = Vector2.from_angle(_dice.randf() * TAU) * pulse * config.alarm_force
+		_push()
+
+
+func _push() -> void:
+	for part: DuelHudPart in _parts.values():
+		if part.sway > 0.0:
+			part.position = (state.jolt * part.sway).round()
+
+
+## Da collegare al segnale alarm_changed della scena: la schermata cambia pelle
+## finché si sceglie chi interviene (docs/PIANO_ALLARME.md).
+func on_alarm_changed(on: bool, strong: bool) -> void:
+	state.alarm = on
+	state.alarm_strong = strong
+	_alarm_age = 0.0
+	_next_jolt = 0.0
+	_changed()
 
 
 func _watch_hurry() -> void:

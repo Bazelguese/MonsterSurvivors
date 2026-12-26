@@ -3,9 +3,10 @@ extends "res://scripts/ui/duel_help_test.gd"
 ## boss scatta e il tempo rallenta, si avvicina senza arrivare mai, alla conferma
 ## colpisce e poi torna al suo posto; il duello non dura di più.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_alarm.tscn -- --quit-at-end
-## --only=rush|hit|turn|off|time|end: solo quel gruppo. --boss=lombrico|squalo|sfinge.
+## --only=rush|hit|turn|skin|stuck|off|time|end: solo quel gruppo. --boss=lombrico|squalo|sfinge.
 ## --film=<cartella>: i fotogrammi di un attacco intero (serve lo schermo: xvfb-run;
-## --count=2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore).
+## --count=2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore, --second il
+## secondo attacco del turno, --frames=N quanti fotogrammi).
 
 const Phase = DuelAlarm.Phase
 
@@ -24,7 +25,7 @@ func _ready() -> void:
 			await _film(arg.trim_prefix("--film="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "off": _check_off, "time": _check_time, "end": _check_end}
+	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "skin": _check_skin, "stuck": _check_stuck, "off": _check_off, "time": _check_time, "end": _check_end}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -105,7 +106,7 @@ func _rush_at(count: int, on: int) -> void:
 		_boss().pose()
 		await _settle(30)
 		var who: String = "%s, si guarda %d" % [called, _helper]
-		var eyes: Array[Rect2] = _eyes()
+		var eyes: Array[Rect2] = _eyes_now()
 		_check("%s: gli occhi del boss sono nello schermo" % who, eyes.all(func(eye: Rect2) -> bool: return SCREEN.encloses(eye)), str(eyes))
 		var parts: Dictionary = _hud.part_rects()
 		for part: String in parts:
@@ -120,22 +121,6 @@ func _rush_at(count: int, on: int) -> void:
 		_check("%s: cambiando mostro il boss resta lì" % who, absf(_ahead() - before) < 0.01)
 	for who: int in range(-1, count):
 		_check("%s: %d è al suo posto" % [called, who], _stage.figure_of(who).home == _stage.own_place(who))
-
-
-# Gli occhi del boss sullo schermo, uno per uno.
-func _eyes() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	var boss: DuelFigure = _boss()
-	var side: float = boss.side
-	var sprite: Texture2D = _duel.boss.monster.sprite_at(_duel.boss.stage - 1)
-	for eye: Vector3 in _stage.corruption.eyes.eyes_for(sprite):
-		var x: float = eye.x - 0.5
-		if _stage._faces_right(_duel.boss.monster, _duel.boss.stage - 1):
-			x = -x
-		var at: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * x, side * (0.5 - eye.y), 0.0))
-		var edge: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * (x + eye.z), side * (0.5 - eye.y), 0.0))
-		out.append(Rect2(at, Vector2.ZERO).grow(at.distance_to(edge)))
-	return out
 
 
 # La metà alta di un mostro sullo schermo.
@@ -198,7 +183,7 @@ func _check_turn() -> void:
 			if not mine:
 				turns += 1
 			mine = true
-			clean = clean and _boss().drag == 1.0 and (not _hud.state.is_choosing() or _boss().rush == Vector3.ZERO)
+			clean = clean and _boss().drag == 1.0 and not _hud.state.alarm and (not _hud.state.is_choosing() or _is_plain()) and (not _hud.state.is_choosing() or _boss().rush == Vector3.ZERO)
 			if _hud.state.picks_who():
 				_press(&"focus_accept")
 			elif _hud.state.is_choosing():
@@ -219,6 +204,101 @@ func _check_turn() -> void:
 	_check("un duello nuovo comincia pulito", _stage.alarm().phase() == Phase.NONE and _boss().rush == Vector3.ZERO and _boss().drag == 1.0)
 
 
+# --- La schermata che cambia pelle ---
+
+func _part(title: String) -> DuelHudPart:
+	return (_hud.get("_parts") as Dictionary)[title] as DuelHudPart
+
+
+func _teeth() -> float:
+	return (_part("teeth") as DuelAlarmTeeth).height()
+
+
+func _veil() -> float:
+	return (_part("veil") as DuelAlarmVeil).amount()
+
+
+# Non resta niente dell'allarme.
+func _is_plain() -> bool:
+	return _teeth() == 0.0 and _veil() == 0.0 and _hud.state.jolt == Vector2.ZERO and _part("fan").position == Vector2.ZERO and _hud.shown_texts("call").is_empty() and not _seen("ATTACCA!")
+
+
+func _check_skin() -> void:
+	var numbers: DuelHudConfig = _hud_config()
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		var who: String = "%d mostri" % count
+		_check("%s: prima dell'attacco la schermata è quella di sempre" % who, _is_plain())
+		var flashes: Array[Color] = []
+		_stage.screen_flashed.connect(func(color: Color) -> void: flashes.append(color))
+		await _to_help()
+		flashes = flashes.filter(func(color: Color) -> bool: return color == _config.alarm_flash)
+		_check("%s: un lampo rosso solo" % who, flashes.size() == 1, str(flashes))
+		_check("%s: denti e colore" % who, _teeth() > numbers.teeth_height * 0.9 and is_equal_approx(_veil(), numbers.alarm_veil))
+		var fan: DuelFan = _part("fan") as DuelFan
+		_check("%s: il menu è rosso" % who, fan._tint(_hud.state.cursor) == DuelHudState.ALARM_COLOR and fan.tails()[-1][2] == DuelHudState.ALARM_COLOR)
+		_check("%s: col bordo del suo elemento" % who, fan._edge() == numbers.edge_of(_hud.state.fighter_type(_helper)))
+		var big: float = _size_of("ATTACCA!")
+		# Il cuore: batte, e poi si calma.
+		var most: float = 0.0
+		var least: float = 1.0
+		var far: float = 0.0
+		var title: float = 0.0
+		for k: int in 150:
+			await get_tree().process_frame
+			most = maxf(most, _hud.state.pulse)
+			least = minf(least, _hud.state.pulse)
+			far = maxf(far, fan.position.length())
+			title = maxf(title, _part("banner").position.length())
+		_check("%s: batte, e fra un battito e l'altro sta ferma" % who, most > 0.8 and least < 0.05, "%.2f %.2f" % [most, least])
+		_check("%s: il menu si muove appena, il titolo di più" % who, far > 0.0 and far <= numbers.alarm_menu_shake + 1.0 and title > far, "%.1f %.1f" % [far, title])
+		# Scelto: si chiude e sparisce.
+		_press(&"pick_2")
+		_check("%s: scelto, l'allarme è finito" % who, not _hud.state.alarm)
+		var bite: float = 0.0
+		for k: int in 20:
+			await get_tree().process_frame
+			bite = maxf(bite, _teeth())
+		_check("%s: i denti si chiudono di scatto e spariscono" % who, bite > numbers.teeth_height * 2.0 and _is_plain(), "%.0f %.0f" % [bite, _teeth()])
+		if await _to_help():
+			_check("%s: al secondo attacco il titolo è più piccolo" % who, _size_of("ATTACCA!") < big * 0.6)
+			_check("%s: ma denti, colore e menu ci sono" % who, _teeth() > numbers.teeth_height * 0.9 and is_equal_approx(_veil(), numbers.alarm_veil) and fan._tint(_hud.state.cursor) == DuelHudState.ALARM_COLOR)
+			_check("%s: e nessun altro lampo rosso" % who, flashes.size() == 1)
+	# Per chi non sopporta il tremolio: rosso, ma fermo.
+	numbers.alarm_force = 0.0
+	await _open(_squad(3))
+	await _to_help()
+	var still: bool = true
+	for k: int in 90:
+		await get_tree().process_frame
+		still = still and _part("fan").position == Vector2.ZERO and _part("banner").position == Vector2.ZERO and is_equal_approx(_teeth(), numbers.teeth_height)
+	_check("tremolio a zero: rosso ma fermo", still and is_equal_approx(_veil(), numbers.alarm_veil))
+	numbers.alarm_force = 1.0
+
+
+func _hud_config() -> DuelHudConfig:
+	return load("res://data/config/duel_hud.tres") as DuelHudConfig
+
+
+func _size_of(text: String) -> float:
+	for line: Dictionary in _hud.shown_texts("banner"):
+		if line["text"] == text:
+			return line["size"]
+	return 0.0
+
+
+# Il boss che la sua regola tiene piantato: l'allarme c'è, lui non si muove.
+func _check_stuck() -> void:
+	await _open(_squad(3))
+	_stage.on_boss_rule_worked(DuelBossRule.Event.STUCK, "", null)
+	await _to_help()
+	await _settle(60)
+	_check("piantato: resta dov'è, ma il tempo rallenta e la schermata lo dice", _boss().rush == Vector3.ZERO and _boss().drag == _config.alarm_pace and _hud.state.alarm)
+	_press(&"pick_2")
+	await _settle(200)
+	_check("piantato: e dopo tutto torna normale", _boss().rush == Vector3.ZERO and not _hud.state.alarm or _hud.state.helping)
+
+
 # --- Spento, e quando nessuno può intervenire ---
 
 func _check_off() -> void:
@@ -226,6 +306,7 @@ func _check_off() -> void:
 	await _reach(3, 0)
 	await _settle(60)
 	_check("spento: il boss aspetta al suo posto", _boss().rush == Vector3.ZERO and _boss().drag == 1.0 and _stage.camera().aim().origin() == _config.choice_shot)
+	_check("spento: la schermata è quella di sempre", not _hud.state.alarm and _is_plain())
 	_config.alarm = true
 	var setup: DuelSetup = _squad(3)
 	for fighter: DuelFighter in setup.fighters:
@@ -302,9 +383,19 @@ func _film(folder: String) -> void:
 			on = int(arg.trim_prefix("--on="))
 	RenderingServer.render_loop_enabled = false
 	await _reach(count, on)
+	# Il secondo attacco del turno: l'allarme corto.
+	if OS.get_cmdline_user_args().has("--second"):
+		await _settle(4)
+		_press(&"pick_1")
+		while not _hud.state.helping:
+			await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true
 	var shot: int = 0
-	for k: int in 260:
+	var many: int = 260
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--frames="):
+			many = int(arg.trim_prefix("--frames="))
+	for k: int in many:
 		if k == 90:
 			_press(&"move_right")
 		if k == 140:

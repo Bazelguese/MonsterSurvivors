@@ -66,6 +66,9 @@ signal target_anchor_changed(at: Vector2)
 signal threat_anchor_changed(at: Vector2)
 ## Il boss minaccia mentre si sceglie: ringhia, o sbatte la zampa.
 signal boss_growled
+## Il boss attacca e si sceglie chi interviene: la schermata cambia pelle, e
+## torna com'era quando si è scelto. strong = è il primo attacco del turno.
+signal alarm_changed(on: bool, strong: bool)
 signal boss_stomped
 
 ## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
@@ -213,6 +216,9 @@ var _shake_waiting: float = 0.0
 var _enraged: bool = false
 ## La regola del boss: è piantato a terra; l'attacco in corso prende tutti.
 var _planted: bool = false
+## La schermata è in allarme, e il prossimo allarme è il primo del turno.
+var _alarmed: bool = false
+var _first_alarm: bool = true
 var _sweeping: bool = false
 ## L'ultimo colpo dell'attacco in corso è stato parato.
 var _parried_last: bool = false
@@ -365,6 +371,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_help_scenes.rest()
 	_moods.rest()
 	_alarm.rest()
+	_lower_alarm()
+	_first_alarm = true
 	_closes.clear()
 	_setup = setup
 	_boss_data = boss
@@ -858,25 +866,32 @@ func eyes_boxes(band: Rect2) -> Array[Rect2]:
 	return out
 
 
-## A che altezza dello schermo (0 = in cima, 1 = in fondo) si vedrebbe il più alto
-## degli occhi del boss in quest'inquadratura, coi piedi in feet, staccato da terra
-## di raised e piegato di degrees gradi verso la squadra (in più di com'è già).
-func eyes_height(shot: DuelShot, feet: Vector3, raised: float, degrees: float) -> float:
+## Dove si vedrebbero gli occhi del boss in quest'inquadratura (parti dello schermo:
+## 0, 0 = in alto a sinistra), coi piedi in feet, staccato da terra di raised e
+## piegato di degrees gradi verso la squadra (in più di com'è già). Di position
+## contano lo spigolo più a sinistra e il più alto. Vuoto se sono dietro la camera.
+func eyes_seen(shot: DuelShot, feet: Vector3, raised: float, degrees: float) -> Rect2:
 	var view: Basis = shot.view()
 	# Con la camera che guarda in su gli sprite restano dritti in piedi.
 	var standing: Basis = CameraConfig.sprite_basis(maxf(shot.tilt, 0.0), shot.turn)
 	# Sospeso, ondeggia: si conta quando è più in alto.
 	var above: Vector3 = Vector3.UP * (raised + _boss_data.hover * (1.0 + _numbers.hover_sway))
-	var highest: float = 1.0
-	for eye: Vector3 in _eye_spots:
-		var up: Vector2 = (Vector2(eye.x - 0.5, 1.0 - eye.y + eye.z) * _boss.squash * _boss.side).rotated(deg_to_rad(degrees + _boss.lean))
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var out: Rect2 = Rect2()
+	for k: int in _eye_spots.size():
+		var eye: Vector3 = _eye_spots[k]
+		var up: Vector2 = (Vector2(eye.x - 0.5, 1.0 - eye.y) * _boss.squash * _boss.side).rotated(deg_to_rad(degrees + _boss.lean))
 		var point: Vector3 = feet + standing.x * up.x + standing.y * up.y + above
 		var depth: float = shot.depth_of(point)
 		if depth <= 0.5:
-			return 0.0
+			return Rect2()
 		var seen: Vector2 = Vector2((point - shot.eye()).dot(view.x), (point - shot.eye()).dot(view.y)).rotated(-deg_to_rad(shot.roll))
-		highest = minf(highest, 0.5 - 0.5 * seen.y / (depth * tan(deg_to_rad(shot.fov) * 0.5)))
-	return highest
+		var half: float = depth * tan(deg_to_rad(shot.fov) * 0.5)
+		var at: Vector2 = Vector2(0.5 + 0.5 * seen.x / half * screen.y / screen.x, 0.5 - 0.5 * seen.y / half)
+		var wide: float = 0.5 * eye.z * _boss.side / half
+		var box: Rect2 = Rect2(at, Vector2.ZERO).grow_individual(wide * screen.y / screen.x, wide, wide * screen.y / screen.x, wide)
+		out = box if k == 0 else out.merge(box)
+	return out
 
 
 ## Quanto del riquadro del boss è disegnato davvero, da 0 a 1.
@@ -1281,6 +1296,8 @@ func around_boss(k: int) -> Vector3:
 
 ## Da collegare al segnale turn_changed del duello: la scena passa al boss.
 func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
+	_lower_alarm()
+	_first_alarm = true
 	_trap_open = false
 	# Prima di metà vita il cielo è rosso solo mentre attacca, e meno.
 	if not _enraged:
@@ -1407,6 +1424,7 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 		return
 	if not _helping:
 		_alarm.start(_target)
+		_raise_alarm()
 	_helping = true
 	_give_floor(fighter)
 	_dim_waiting(_numbers.dim_seconds)
@@ -1415,12 +1433,30 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 	_frame_choice()
 
 
+# Lo dice alla schermata; il lampo rosso c'è solo al primo attacco del turno.
+func _raise_alarm() -> void:
+	if not _numbers.alarm:
+		return
+	_alarmed = true
+	alarm_changed.emit(true, _first_alarm)
+	if _first_alarm and _numbers.alarm_flash.a > 0.0 and _may_flash():
+		screen_flashed.emit(_numbers.alarm_flash)
+	_first_alarm = false
+
+
+func _lower_alarm() -> void:
+	if _alarmed:
+		_alarmed = false
+		alarm_changed.emit(false, false)
+
+
 ## Da collegare al segnale intervention_confirmed del duello: parte la scena
 ## dell'intervento (DuelHelpScenes); se si incassa la camera va su chi è nel mirino.
 func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: TypeData, _aimed: int) -> void:
 	_helping = false
 	_view_of = []
 	_alarm.release()
+	_lower_alarm()
 	_moods.relax()
 	_show_only(EVERYONE, _numbers.show_seconds)
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
