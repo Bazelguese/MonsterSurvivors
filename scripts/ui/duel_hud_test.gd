@@ -52,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -1468,3 +1468,50 @@ func _check(what: String, ok: bool, detail: String = "") -> void:
 	if not ok:
 		_failures += 1
 	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok or detail == "" else " — " + detail.left(400)])
+
+
+# --- Squadre vere (S6) ---
+
+# --only=real --setup=<file.tres>,...: squadre salvate da test_zones_autoplay con
+# --save-setup, con cimeli, vene, livelli e boss di quella partita. Un round intero: ogni
+# carta di ogni mostro si legge, anche dopo che gli altri hanno agito. --shots=<cartella>.
+func _check_real() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	var folder: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--setup="):
+			files = arg.trim_prefix("--setup=").split(",")
+		if arg.begins_with("--shots="):
+			folder = arg.trim_prefix("--shots=")
+	if files.is_empty():
+		return
+	_orders_on(true)
+	if not folder.is_empty():
+		RenderingServer.render_loop_enabled = false
+	for file: String in files:
+		var called: String = file.get_file().get_basename()
+		var setup: DuelSetup = load(file) as DuelSetup
+		if DuelGate.practice_boss != null:
+			setup.boss = DuelGate.practice_boss
+		await _open(setup)
+		_all_inside("%s, vista generale" % called)
+		if not folder.is_empty():
+			await _save("%s/%s_tutti.png" % [folder, called])
+		for k: int in setup.fighters.size():
+			if not _duel._can_act(k):
+				continue
+			_duel.on_fighter_picked(k)
+			await _settle()
+			await _go_near()
+			var who: String = "%s, %s" % [called, setup.fighters[k].monster.name_at(setup.fighters[k].stage - 1)]
+			await _check_rows(who)
+			# Col boss steso (dopo il gigante) il riquadro della testa è molto più largo dei suoi
+			# occhi e finisce sotto il ventaglio: lì si guarda la foto.
+			if not _duel._down:
+				_check_places(who)
+			if not folder.is_empty():
+				await _save("%s/%s_%d.png" % [folder, called, k])
+			_duel.on_action_chosen(1 if _hud.state.is_usable(1) else 0)
+			_wait_offer()
+			await _settle()
+	_orders_on(false)

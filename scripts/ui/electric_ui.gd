@@ -9,6 +9,8 @@ extends RefCounted
 ## CanvasItem. Numeri in data/config/electric_ui.tres (ElectricUiStyle).
 
 const STYLE_PATH: String = "res://data/config/electric_ui.tres"
+## Più lontano di così dallo schermo (in pixel) non si disegna.
+const FAR_AWAY: float = 20000.0
 
 static var _style: ElectricUiStyle = null
 static var _fonts: Dictionary = {}
@@ -245,7 +247,8 @@ static func partial(path: PackedVector2Array, share: float) -> PackedVector2Arra
 ## Una stella a quattro punte bianca che brilla del colore color; selected =
 ## più grande, con un anello attorno.
 static func star(canvas: CanvasItem, at: Vector2, radius: float, color: Color, alpha: float = 1.0, selected: bool = false) -> void:
-	if alpha <= 0.01 or radius < 0.6:
+	# Un punto lontanissimo dallo schermo dà triangoli che Godot non sa disegnare.
+	if alpha <= 0.01 or radius < 0.6 or not at.is_finite() or maxf(absf(at.x), absf(at.y)) > FAR_AWAY:
 		return
 	var s: ElectricUiStyle = style()
 	var r: float = radius * (1.5 if selected else 1.0)
