@@ -5077,3 +5077,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Risposte di Davide, 2026-12-26, per quando i frutti entreranno nel gioco: un frutto insegna una mossa precisa; lo mangia solo un mostro dello stesso tipo; quanti ne vuole; si trovano su alberi sparsi per la mappa; "Lo stesso frutto può dare mosse diverse, l'assegnazione è solo in game ma mica facciamo un frutto per mossa" (quindi i 24 bastano).
 - Da sapere allora: oggi ogni linea impara già da sola tutte le mosse di catalogo del suo tipo, quindi un frutto le anticiperebbe soltanto (detto a Davide nella domanda).
 - Chiuso qui: "Non ti preoccupare ora, mi servivano solo i modelli". Nel gioco non c'è niente e non va costruito finché non lo chiede.
+
+## 2026-12-26 — Prova: gli alberi dei tipi in 3D
+
+- Davide: "Potresti anche fare il modello 3d simili di alcuni alberi?" Solo modelli, come i frutti.
+- Fatto: 8 alberi, uno per tipo, ognuno l'albero di uno dei suoi frutti: banano, melo, fico, ciliegio, carambolo, cacao, palma da cocco, pesco. Alberi veri, chioma del colore del tipo, frutti appesi più accesi, disegno del tipo sul tronco, un ramo a ricciolo. Li fa `tools/tree_model.py`; vetrina `scenes/tests/test_trees.tscn`.
+- Scelte di Claude: quali alberi; uno solo per tipo; i frutti sono attaccati al modello (per coglierli andrebbero staccati); il carambolo piange più di quello vero.
+- Verificato: 56 controlli del forno e 10 della vetrina nel motore, nessun errore di shader; cimeli e frutti risfornati identici a prima (toccato `model_core.py`, che usano anche loro).
+- Aperto: il giudizio di Davide. Da provare quando entreranno nel gioco: le chiome coprono chi ci passa dietro.
