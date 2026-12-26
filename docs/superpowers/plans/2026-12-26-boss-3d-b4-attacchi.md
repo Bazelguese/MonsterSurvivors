@@ -54,3 +54,10 @@ Decisioni sue: contro la spazzata chi interviene protegge tutti; i bersagli dei 
 | La schermata | `attack_line`, `help_reach`, `is_aimed`, `is_threatened` di `DuelHudState` |
 
 Prove in più: `test_duel_blows`; `test_duel_boss_attacks -- --only=all` e `--only=pounds`.
+
+## Quarta versione (chiesta da Davide il 2026-12-26)
+
+- L'attesa mostra il colpo vero: `ready_*` nel forno, `BossModel.poise`, `DuelBoss.choose` chiamato da `DuelStage.on_boss_preparing`; il braccio scelto lì resta quello fino al colpo.
+- Braccia: pollici all'interno, `ELBOW_FREE` al posto della torsione libera, mani lontane dalla spalla; controlli nuovi nel forno.
+- La mano che minaccia si accende (`menace_*`).
+- Prova nuova: `--only=wait`.

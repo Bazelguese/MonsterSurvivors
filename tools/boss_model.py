@@ -24,7 +24,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from boss_moves import (ARMS, BIG, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, THICK, bones, build, finger_points, fists, held, in_head,
+from boss_moves import (ARMS, BIG, between, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, THICK, bones, build, finger_points, fists, held, in_head,
                         make_clips, mask_point, unit)
 from model_core import Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb
 
@@ -471,7 +471,9 @@ def points_of(m, name, bone=None):
     return keep & (m.joints[:, 0] == m.index(bone)) if bone else keep
 
 
-PLANTED = ("idle", "twitch", "point", "hit", "split", "cast")      # qui le quattro mani non si muovono
+ELBOW_IN = .30          # di quanto un gomito può passare verso il centro la sua spalla: di più sembra un braccio al contrario
+ELBOW_STEP = 26         # di quanto può girare un gomito attorno al suo braccio in un fotogramma
+PLANTED = ("idle", "twitch", "point", "pointL", "loom", "ready_cast", "hit", "split", "cast")      # qui le quattro mani non si muovono
 CLOTHES = ("train", "cape", "strip", "tail", "spine", "scarf")
 
 
@@ -511,6 +513,17 @@ def check_moves(m, clips, bad):
             # Un braccio che cala a tutta forza può girare di più.
             if worst.max() > (105 if bone.startswith("arm") else 75):
                 told.append("%s gira di %.0f gradi in un fotogramma (secondo %.2f)" % (bone, worst.max(), worst.argmax() / FPS))
+        # Il gomito non passa mai di scatto dall'altra parte del braccio: sembrerebbe montato al contrario.
+        for k in BIG:
+            s, e, w = (places[:, m.index(part + k)] for part in ("arm", "fore", "hand"))
+            inside = -(e - s)[:, 0] * (1 if k[1] == "L" else -1)
+            if name != "die" and k[0] == "F" and inside.max() > ELBOW_IN:
+                told.append("il gomito %s passa dall'altra parte del corpo di %.2f (secondo %.2f)" % (k, inside.max(), np.argmax(inside) / FPS))
+            lines = [unit(q) for q in w - s]
+            poles = [unit(q - n * (q @ n)) for q, n in zip(e - s, lines)]
+            steps = [np.degrees(np.arccos(np.clip(between(a, b) @ p @ q, -1, 1))) for a, b, p, q in zip(lines, lines[1:], poles, poles[1:])]
+            if name != "die" and max(steps) > ELBOW_STEP:
+                told.append("il gomito %s gira di %.0f gradi in un fotogramma (secondo %.2f)" % (k, max(steps), np.argmax(steps) / FPS))
         # La massa non esce dalle costole quando sono chiuse.
         for i, p in enumerate(poses):
             if np.trace(p["ribL1"][0]) > 2.98:
@@ -527,6 +540,12 @@ def check_moves(m, clips, bad):
             if far > (.60 if name[-1] == "B" else .45) or poses[i]["aim"][1][1] < .95:
                 told.append("al colpo la mano è a %.2f dal bersaglio" % far)
         say(bad, not told, "%s: %.1f secondi %s" % (name, (len(poses) - 1) / FPS, "; ".join(told)))
+
+
+def check_thumbs(bad):
+    """Le mani sinistre hanno il pollice a destra del dorso, le destre a sinistra: se no sono scambiate."""
+    wrong = [k for k, a in ARMS.items() if (finger_points(k, 4)[-1] - V(*a["w"])) @ np.cross(V(*a["f"]), V(*a["u"])) * (1 if k[1] == "L" else -1) <= 0]
+    say(bad, not wrong, "le mani hanno il pollice dalla parte giusta %s" % ", ".join(wrong))
 
 
 def cage_room(p):
@@ -593,6 +612,7 @@ def main():
     if args.strip:
         return strips(m, args.strip, args.only.split(",") if args.only else None)
     check_body(m, bad)
+    check_thumbs(bad)
     clips = make_clips(m)
     check_moves(m, clips, bad)
     if args.check and not args.preview:

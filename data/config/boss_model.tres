@@ -47,7 +47,18 @@ strike_at = Dictionary[StringName, float]({
 &"sweepL": 0.8667,
 &"sweepR": 0.8667
 })
+poise_seconds = 0.3
+loaded_at = Dictionary[String, float]({
+"cast": 0.42,
+"grab": 0.4,
+"pound": 0.36,
+"slam": 0.5,
+"snap": 0.4,
+"sweep": 0.42
+})
 strike_hand = Dictionary[StringName, String]({
+&"pointL": "SL",
+&"ready_cast": "SR",
 &"cast": "SR",
 &"point": "SR",
 &"grabL": "FL",

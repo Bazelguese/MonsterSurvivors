@@ -50,8 +50,10 @@ SMALL = dict(SL=leg((.15, 1.52, .06), T(.40, 1.22, .16), T(.17, 1.015, .335), (-
 ARMS = {**BIG, **SMALL}
 HAND = dict(big=1.55, small=.58)
 SEGMENTS = (.115, .10, .105)
-# Da che parte sta il pollice.
-THUMB = dict(FL=1, BL=1, FR=-1, BR=-1, SL=-1, SR=1)
+# Da che parte sta il pollice: a palmo in giù è verso il corpo, come nelle mani vere.
+THUMB = dict(FL=-1, BL=-1, FR=1, BR=1, SL=-1, SR=1)
+# Di quanti gradi il gomito di un braccio grande può spostarsi da dove starebbe da solo.
+ELBOW_FREE = 30.
 
 HEAD = T(0, 1.90, .24)
 LOOK = rot(8, 0, 0)
@@ -155,7 +157,7 @@ class Pose(dict):
         self[bone] = (old[0], old[1] + np.asarray(by, float))
         return self
 
-    def arm_to(self, k, wrist, elbow, way, up, bends=None, spread=None, oppose=0.0):
+    def arm_to(self, k, wrist, elbow, way, up, bends=None, spread=None, oppose=0.0, broken=False):
         """Porta il polso su wrist col gomito verso elbow: due ossa che tengono la loro misura e si
         allungano solo se il punto è troppo lontano. Il corpo deve essere già al suo posto."""
         m, a = self.m, ARMS[k]
@@ -176,6 +178,8 @@ class Pose(dict):
         cos = np.clip((upper ** 2 + reach ** 2 - fore ** 2) / (2 * upper * reach), -1, 1)
         pole = np.asarray(elbow, float) - sh
         pole = unit(pole - line * (pole @ line))
+        if k in BIG and not broken:
+            pole = self.unforced(k, pole, line, base)
         el = sh + line * cos * upper + pole * np.sqrt(1 - cos * cos) * upper
         # Il piano del gomito: lo stesso per le due ossa, se no un braccio molto piegato si ribalta.
         plane, plane0 = np.cross(pole, line), np.cross(e0 - s0, w0 - s0)
@@ -188,6 +192,17 @@ class Pose(dict):
         for i in range(5):
             self.finger(k, i, bends[i] if bends is not None and np.ndim(bends) == 2 else bends, spread, oppose)
         return self
+
+    def unforced(self, k, pole, line, base):
+        """Il gomito di un braccio grande sta in alto, in fuori e un po' indietro, come negli altri tre: da lì
+        si sposta libero di ELBOW_FREE gradi e mai di più del doppio. Oltre sembra montato al contrario."""
+        out = 1 if k[1] == "L" else -1
+        own = unit(base @ V(out * .75, 0, 0) + V(0, .55, 0) - base @ V(0, 0, .45))
+        own = unit(own - line * (own @ line))
+        twist = np.degrees(np.arctan2(np.cross(own, pole) @ line, own @ pole))
+        over = max(abs(twist) - ELBOW_FREE, 0)
+        twist = np.sign(twist) * (min(abs(twist), ELBOW_FREE) + ELBOW_FREE * np.tanh(over / ELBOW_FREE))
+        return axis_rot(line, twist) @ own
 
     def finger(self, k, i, bends, spread, oppose=0.0):
         a = ARMS[k]
@@ -266,6 +281,7 @@ class Hand:
         self.at, self.way, self.up, self.elbow = (np.array(a[q], float) for q in ("w", "f", "u", "e"))
         self.bends = np.tile(np.array(a["b"], float), (5, 1))
         self.spread = float(a["spread"])
+        self.broken = False     # un braccio spezzato: il gomito può rovesciarsi
         self.oppose = 0.0       # di quanti gradi il pollice gira dalla parte opposta alle dita
         self.own = k in SMALL
         self.limp = None        # (quanto, polso, verso, dorso, gomito): una mano piccola che cade a terra
@@ -308,7 +324,7 @@ def build(m, look):
         if h.limp is not None:
             q = h.limp[0]
             at, way, up, elbow = (a * (1 - q) + b * q for a, b in zip((at, way, up, elbow), h.limp[1:]))
-        p.arm_to(k, at, elbow, way, up, h.bends, h.spread, h.oppose)
+        p.arm_to(k, at, elbow, way, up, h.bends, h.spread, h.oppose, h.broken)
     return p
 
 
@@ -434,17 +450,21 @@ def small_points(a, t, out, back, side="SR"):
     return share
 
 
-def point(t):
+def point(side):
     """Sceglie: una mano piccola indica chi colpirà, col gesto del domatore."""
+    return lambda t: pointing(t, "S" + side, 1 if side == "R" else -1)
+
+
+def pointing(t, k, m):
     a = Look()
-    s = small_points(a, t, .75, 1.75)
+    s = small_points(a, t, .75, 1.75, k)
     jab = key(t, (.75, 0), (.98, 0), (1.05, 1, "out"), (1.6, .8), (1.8, 0))
-    a.hips = V(.03 * s, -.03 * s, .05 * s + .05 * jab)
-    a.hips_turn = V(4 * s + 3 * jab, 7 * s, 0)
+    a.hips = V(.03 * s * m, -.03 * s, .05 * s + .05 * jab)
+    a.hips_turn = V(4 * s + 3 * jab, 7 * s * m, 0)
     a.head = key(t, (0, (2, 3, 11)), (.6, (9, -4, 20)), (.98, (10, -5, 23)), (1.05, (3, -3, -3), "out"), (1.7, (4, -3, -5)), (2.3, (2, 3, 11)))
-    a.hands["SR"].at = a.hands["SR"].at + V(0, 0, .07 * jab)
+    a.hands[k].at = a.hands[k].at + V(0, 0, .07 * jab)
     a.mass = V(0, 0, .04 * s)
-    a.mass_turn = V(0, -14 * s, 0)
+    a.mass_turn = V(0, -14 * s * m, 0)
     return a
 
 
@@ -476,9 +496,9 @@ def slam(side):
         a.hips_turn = key(t, (0, (0, 0, 0)), (.52, (-9, s * 11, s * 3)), (.83, (-11, s * 14, s * 4)), (hit, (25, -s * 15, -s * 5), "in"), (1.35, (24, -s * 14, -s * 5)), (2.0, (0, 0, 0)))
         a.chest = key(t, (0, 0), (.52, -7), (.83, -9), (hit, 11, "in"), (1.35, 10), (2.0, 0)) * V(1, 0, 0)
         a.head = key(t, (0, (2, 3, 11)), (.5, (12, -s * 9, s * 12)), (.83, (14, -s * 11, s * 17)), (hit, (-29, s * 9, -s * 4), "in"), (1.35, (-26, s * 8, -s * 9)), (2.0, (2, 3, 11)))
-        h.at = key(t, (0, home), (.20, home + V(s * .10, .75, -.05), "in"), (.52, (s * .84, 2.98, .50), "out"), (.83, (s * .78, 3.16, .36)), (hit, on, "in"), (1.35, on),
+        h.at = key(t, (0, home), (.20, home + V(s * .10, .75, -.05), "in"), (.52, (s * 1.10, 2.42, .80), "out"), (.83, (s * 1.06, 2.60, .64)), (hit, on, "in"), (1.35, on),
                    (1.58, (s * .50, .60, 1.55)), (1.95, home))
-        h.way = key(t, (0, h.way), (.52, (s * .05, .20, 1)), (.83, (s * .05, .40, 1)), (hit, (s * .06, -.10, 1), "in"), (1.35, (s * .06, -.10, 1)), (1.58, (0, -.7, .8)), (1.95, h.way))
+        h.way = key(t, (0, h.way), (.52, (s * .05, -.25, 1)), (.83, (s * .05, .10, 1)), (hit, (s * .06, -.10, 1), "in"), (1.35, (s * .06, -.10, 1)), (1.58, (0, -.7, .8)), (1.95, h.way))
         h.up = key(t, (0, h.up), (.52, (0, .9, -.1)), (.83, (0, .9, -.25)), (hit, (0, 1, .1), "in"), (1.95, h.up))
         h.elbow = key(t, (0, h.elbow), (.5, (s * 1.35, 1.75, -.2)), (.83, (s * 1.35, 1.8, -.3)), (hit, (s * 1.6, 1.9, .5), "in"), (1.35, (s * 1.6, 1.9, .5)), (1.95, h.elbow))
         h.curl(key(t, (0, 0), (.45, -.8), (.83, -1), (hit, -.55, "in"), (1.05, .0, "out"), (1.35, .12), (1.55, .3), (1.95, 0)))
@@ -506,7 +526,7 @@ def pound(side):
         a.hips_turn = key(t, (0, (0, 0, 0)), (.38, (-14, s * 17, s * 7)), (.48, (-15, s * 19, s * 8)), (hit, (28, -s * 19, -s * 9), "in"), (.92, (26, -s * 17, -s * 8)), (1.5, (0, 0, 0)))
         a.chest = key(t, (0, 0), (.45, -10), (hit, 13, "in"), (.92, 11), (1.5, 0)) * V(1, 0, 0)
         a.head = key(t, (0, (2, 3, 11)), (.40, (18, -s * 14, s * 20)), (hit, (-32, s * 11, -s * 10), "in"), (.92, (-27, s * 9, -s * 14)), (1.5, (2, 3, 11)))
-        h.at = key(t, (0, home), (.16, home + V(s * .10, .95, -.05), "in"), (.38, (s * .66, 3.02, .30), "out"), (.48, (s * .62, 3.12, .22)), (hit, on, "in"), (.92, on), (1.12, (s * .50, .62, 1.55)), (1.45, home))
+        h.at = key(t, (0, home), (.16, home + V(s * .10, .95, -.05), "in"), (.38, (s * 1.04, 2.46, .52), "out"), (.48, (s * 1.02, 2.58, .42)), (hit, on, "in"), (.92, on), (1.12, (s * .50, .62, 1.55)), (1.45, home))
         # Il pugno cala di martello: le nocche avanti, il dorso in su.
         h.way = key(t, (0, h.way), (.30, (s * .05, .85, .5)), (.48, (s * .05, .95, .3)), (hit, (s * .06, -.10, 1), "in"), (.92, (s * .06, -.10, 1)), (1.12, (0, -.6, .8)), (1.45, h.way))
         h.up = key(t, (0, h.up), (.30, (0, .4, -.9)), (.48, (0, .3, -1)), (hit, (0, 1, .15), "in"), (1.45, h.up))
@@ -571,7 +591,7 @@ def stuck(t):
     a.head = a.head + V(20, -14, 20) * pull + 1.5 * shake
     a.mass = V(0, 0, .05) + V(0, .02, -.04) * pull
     a.rattle = .05 * abs(shake).max() * float(pull)
-    a.hands["FR"].curl(.10 + .22 * float(pull))
+    a.hands["FR"].curl(.10 + .14 * float(pull))
     a.aim = 0.0
     a.target = V(-.38, .10, 2.45)
     return a
@@ -589,10 +609,10 @@ def snap(side):
         a.target = V(s * .30, .72, 2.45)
         on = a.target + V(0, .12, -.24)
         tug = shiver(t * .55, 1) * smooth(hit + .05, hit + .12, t) * (1 - smooth(1.25, 1.35, t))
-        h.at = key(t, (0, home), (.42, (s * .78, 1.25, .72)), (.68, (s * .82, 1.32, .60)), (hit, on, "in"), (1.30, on + V(0, .10, -.16)), (1.55, (s * .6, .7, 1.3)), (1.9, home)) + V(.10, .05, .04) * tug
+        h.at = key(t, (0, home), (.42, (s * 1.12, 1.10, .96)), (.68, (s * 1.20, 1.16, .86)), (hit, on, "in"), (1.30, on + V(0, .10, -.16)), (1.55, (s * .6, .7, 1.3)), (1.9, home)) + V(.10, .05, .04) * tug
         h.way = key(t, (0, way), (.42, (s * -.05, .25, 1)), (.68, (-s * .05, .35, 1)), (hit, (0, -.10, 1), "in"), (1.3, (0, -.10, 1)), (1.9, way)) + V(.18, .10, 0) * tug
         h.up = key(t, (0, up), (.42, (-s * .2, 1, 0)), (1.9, up))
-        h.elbow = key(t, (0, elbow), (.42, (s * 1.3, 1.9, -.5)), (.68, (s * 1.35, 1.95, -.6)), (hit, (s * .9, 2.1, .7), "in"), (1.3, (s * .9, 2.1, .6)), (1.9, elbow))
+        h.elbow = key(t, (0, elbow), (.42, (s * 1.3, 2.0, -.1)), (.68, (s * 1.35, 2.05, -.1)), (hit, (s * .9, 2.1, .7), "in"), (1.3, (s * .9, 2.1, .6)), (1.9, elbow))
         h.curl(key(t, (0, 0), (.42, -1), (hit - .03, -1), (hit + .05, .85, "in"), (1.30, .9), (1.45, .2), (1.9, 0)))
         h.spread = float(key(t, (0, h.spread), (.42, 1.9), (hit, 1.7), (.9, .7), (1.9, h.spread)))
         a.hips = key(t, (0, (0, 0, 0)), (.42, (0, -.08, -.14)), (.68, (0, -.11, -.19)), (hit, (s * .04, -.10, .68), "in"), (1.3, (s * .04, -.04, .42)), (1.9, (0, 0, 0))) + V(.02, .01, .01) * tug
@@ -821,7 +841,8 @@ def run(t):
     a.ring = V(0, 0, 6 * np.sin(w + 1))
     a.cage, a.rattle = .02, .05 * abs(np.sin(2 * w))
     a.mass = V(.02 * np.sin(w), .02 * np.sin(2 * w), .03)
-    for k, x, z, phase in (("FL", .80, .95, 0), ("BR", -1.40, -.25, .08), ("FR", -.88, .95, .5), ("BL", 1.36, -.25, .58)):
+    # Le mani davanti passano larghe: sotto il corpo il gomito finirebbe dall'altra parte della testa.
+    for k, x, z, phase in (("FL", 1.12, 1.22, 0), ("BR", -1.40, -.25, .08), ("FR", -1.12, 1.22, .5), ("BL", 1.36, -.25, .58)):
         h, q = a.hands[k], (p - phase) % 1.0
         if q < .5:
             step, lift = .5 - q / .5, 0.0
@@ -839,8 +860,8 @@ def run(t):
     return a
 
 
-def loom(t):
-    """Sospeso sopra il bersaglio: il volto vicino, una mano alzata, trema appena."""
+def looming(t):
+    """Il corpo sospeso sopra il bersaglio: il volto vicino, trema appena."""
     a, q = Look(), 2 * np.pi / 3
     small = shiver(t)
     a.hips = V(.02 * np.sin(q * t), -.03 + .014 * np.sin(2 * q * t), .44) + .004 * small
@@ -851,16 +872,76 @@ def loom(t):
     a.cage = .10 + .05 * np.sin(2 * q * t)
     a.mass = V(.02 * np.sin(2 * q * t), 0, .06 + .02 * np.sin(q * t))
     a.mass_turn = V(0, 12 * np.sin(q * t), 0)
-    h = a.hands["FR"]
-    h.at = V(-.84, 2.46 + .04 * np.sin(q * t), 1.10) + .008 * small
-    h.way, h.up, h.elbow = V(.10, .05, 1), V(0, .95, -.1), V(-1.5, 1.7, .1)
-    h.curl(-.85)
-    h.spread = 1.8
     for i in range(5):
-        h.bends[i] += V(9, 7, 7) * np.sin(2 * q * t - i * .8)
         for k in SMALL:
             a.hands[k].bends[i] += 8 * np.sin(2 * q * t - i)
     a.target = V(-.38, .10, 2.45)
+    return a
+
+
+def loom(t):
+    """Sospeso senza un attacco in arrivo: si affaccia e basta, le mani a terra."""
+    return looming(t)
+
+
+def slow_grasp(h, t, near, far, seed=0.0):
+    """Le dita si aprono e si chiudono piano, una dopo l'altra."""
+    for i in range(5):
+        q = .5 + .5 * np.sin(4 * np.pi / 3 * t - i * .8 + seed)
+        end = near * (1 - q) + far * q
+        h.bends[i] = h.rest + (np.array(FIST if end > 0 else CLAW_OPEN, float) - h.rest) * abs(end)
+
+
+def poised(kind, sides):
+    """In agguato: lo stesso corpo di loom, col braccio (o le braccia) già carico per il colpo che sta per
+    fare. Chi guarda deve capire cosa arriva e da che parte; il colpo riparte da qui. La mano sta lontana
+    dalla spalla: l'avambraccio è molto più lungo del braccio, e da vicino il gomito finirebbe dall'altra
+    parte del corpo. Il sinistro è più vicino alla telecamera: si alza all'indietro, se no esce dallo schermo."""
+    def go(t):
+        a, q = looming(t), 2 * np.pi / 3
+        small, sway = .008 * shiver(t), np.sin(q * t)
+        for side in sides:
+            s, k = flank(side)
+            h = a.hands[k]
+            if kind == "slam":
+                h.at = (V(1.25, 1.70, -.30) if s > 0 else V(-1.10, 2.20, .60)) + V(0, .04 * sway, 0) + small
+                h.way, h.up, h.elbow = V(-s * .05, .75, .75), V(0, .75, -.75), V(s * 1.5, 2.1, -.9)
+                slow_grasp(h, t, -.6, -1.)
+                h.spread = 1.9
+            elif kind == "pound":
+                h.at = (V(1.16, 1.70, -.26) if s > 0 else V(-1.20, 1.96, .84)) + V(0, .04 * sway, 0) + 1.6 * small
+                h.way, h.up, h.elbow = V(s * .05, .95, .3), V(0, .3, -1), V(s * 1.5, 2.1, -.9)
+                h.bends, h.spread, h.oppose = np.tile(np.array(CLENCH, float), (5, 1)), .4, -38
+            elif kind == "sweep":
+                angle = np.radians(80 + 3 * sway)
+                h.at = V(s * np.sin(angle) * 1.66, (.88 if s > 0 else 1.20) + .04 * sway, .44 + np.cos(angle) * 1.80) + small
+                h.way, h.up = V(s * np.sin(angle), -.05, np.cos(angle)), V(s * np.cos(angle), .55, -np.sin(angle))
+                h.elbow = V(s * .95, 2.2, .5)
+                slow_grasp(h, t, -.5, -.95)
+                h.spread = 1.8
+            elif kind == "snap":
+                wide = 1.30 if len(sides) == 2 else 1.10
+                h.at = V(s * (wide - .02 + .04 * sway), .95 if s > 0 else 1.18, 1.32) + small
+                h.way, h.up, h.elbow = V(-s * .10, .05, 1), V(s, .45, 0), V(s * 1.4, 2.2, .6)
+                slow_grasp(h, t, -.75, -1.)
+                h.spread = 1.8
+            else:       # la presa: la mano sopra, che si apre e si chiude piano
+                h.at = (V(.80, .84, 1.66) if s > 0 else V(-1.16, 1.38, 1.30)) + V(0, .03 * sway, 0) + small
+                h.way, h.up, h.elbow = V(-s * .15, -.55, 1), V(0, 1, .55), V(s * 1.5, 2.3, .5)
+                slow_grasp(h, t, .35, -.9)
+                h.spread = 1.6
+        return a
+    return go
+
+
+def poised_cast(t):
+    """Il colpo da lontano in arrivo: indica, e la gabbia si apre sulla massa che si accende."""
+    a, q = looming(t), 2 * np.pi / 3
+    small_points(a, .42, .42, 1.40)
+    a.target = V(-.50, 1.75, 3.0)
+    a.cage = .30 + .05 * np.sin(2 * q * t)
+    a.glow = .55 + .15 * np.sin(2 * q * t)
+    a.mass = a.mass + .010 * shiver(t)
     return a
 
 
@@ -1026,6 +1107,7 @@ def die(t):
         h, (to, way) = a.hands[name], BROKEN[name]
         q, late = key(t, (at, 0), (at + .22, 1, "in")), key(t, (crash - .20, 0), (crash, 1, "in"))
         s = 1 if name[1] == "L" else -1
+        h.broken = True
         # Il gomito si rovescia: da in alto passa di fianco e finisce sotto.
         # A corpo crollato non c'è più posto sotto: giace di lato.
         turn = np.radians((150 - 35 * float(late)) * float(key(t, (at, 0), (at + .30, 1))))
@@ -1035,7 +1117,7 @@ def die(t):
         h.at = h.at * (1 - q) + V(*to) * q
         h.way = h.way * (1 - q) + V(*way) * q
         # Muore col palmo in su.
-        roll = np.radians(150 * float(key(t, (at + .05, 0), (at + .45, 1)))) * s
+        roll = np.radians(150 * float(key(t, (at + .05, 0), (at + .45, 1)))) * -s
         h.up = V(-np.sin(roll) * way[2], np.cos(roll), np.sin(roll) * way[0])
         limp = np.tile(V(-10, -34, -40), (5, 1))
         h.bends = h.bends * (1 - q) + limp * q
@@ -1064,14 +1146,19 @@ def die(t):
     return a
 
 
+# In agguato prima di ogni colpo: "ready_" e il nome del colpo.
+READIES = {"ready_" + kind + sides: (poised(kind, "LR" if sides == "B" else sides), 3.0, True, None)
+           for kind, all_sides in (("slam", "LRB"), ("pound", "LR"), ("sweep", "LR"), ("snap", "LRB"), ("grab", "LR")) for sides in all_sides}
+READIES["ready_cast"] = (poised_cast, 3.0, True, None)
+
 # Nome: (funzione, secondi, si ripete, dopo quanto colpisce).
 CLIPS = {
-    "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point, 2.3, False, None),
+    "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point("R"), 2.3, False, None), "pointL": (point("L"), 2.3, False, None),
     "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "poundL": (pound("L"), 1.5, False, POUND_AT), "poundR": (pound("R"), 1.5, False, POUND_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
     "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "slamB": (both(slam), 2.0, False, SLAM_AT), "snapB": (maw, 1.9, False, SNAP_AT), "grabL": (grab("L"), 5.2, False, GRAB_AT), "grabR": (grab("R"), 5.2, False, GRAB_AT),
     "fists": (fists, 1.0, False, None),
     "cast": (cast, 2.1, False, CAST_AT), "stuck": (stuck, 3.0, True, None),
-    "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), "hit": (hit, .95, False, None),
+    "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), **READIES, "hit": (hit, .95, False, None),
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
 }
 

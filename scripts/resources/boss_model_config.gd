@@ -27,6 +27,13 @@ extends Resource
 @export var cage_rest_seconds: float = 4.0
 @export var cage_reach: float = 0.9
 
+## La mano che sta per colpire si accende mentre aspetta: colore, forza, fin dove risale sul braccio (a
+## grandezza 1), in quanti secondi si accende e si spegne.
+@export var menace_color: Vector3 = Vector3(1.0, 0.2, 0.12)
+@export var menace_strength: float = 1.0
+@export var menace_reach: float = 0.75
+@export var menace_seconds: float = 0.3
+
 @export_group("Movimenti")
 ## I movimenti che si ripetono.
 @export var looping: Array[StringName] = []
@@ -55,6 +62,10 @@ extends Resource
 ## La mano fermata: quanto rimbalza indietro (x) e in su (y), a grandezza 1, e in quanti secondi.
 @export var bounce: Vector2 = Vector2(0.45, 0.6)
 @export var bounce_seconds: float = 0.4
+## In quanti secondi si mette in agguato: questi vanno col tempo vero, poi il mondo lo rallenta.
+@export var poise_seconds: float = 0.3
+## Chi era in agguato ha già il braccio carico: da che secondo di ogni colpo riparte.
+@export var loaded_at: Dictionary[String, float] = {}
 ## Quale mano va sul bersaglio.
 @export var strike_hand: Dictionary[StringName, String] = {}
 ## Quanto può allungarsi un braccio per arrivarci.

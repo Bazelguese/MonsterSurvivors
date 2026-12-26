@@ -174,6 +174,12 @@ func rising_seconds() -> float:
 	return 0.0
 
 
+## Sa già che attacco farà e su chi (at), prima ancora di scattare: quello che fa da qui in poi lo
+## annuncia. all = il colpo prende tutti.
+func choose(_attack: BossAttackData, _at: Vector3, _all: bool) -> void:
+	pass
+
+
 ## Prende la mira su chi sta in at, prima di un attacco.
 func prepare(_at: Vector3, seconds: float) -> void:
 	rear_up(seconds)

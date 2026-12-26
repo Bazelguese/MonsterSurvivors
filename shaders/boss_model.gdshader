@@ -32,6 +32,13 @@ uniform vec3 cage_color = vec3(0.6, 0.2, 1.0);
 uniform vec3 cage_at = vec3(0.0);
 uniform float cage_reach = 2.0;
 
+// Le mani che stanno per colpire si accendono: dove sono nel mondo (xyz), quanto (w), di che colore e
+// fin dove risale la luce sul braccio.
+uniform vec4 menace_a = vec4(0.0);
+uniform vec4 menace_b = vec4(0.0);
+uniform vec3 menace_color = vec3(1.0, 0.2, 0.12);
+uniform float menace_reach = 2.0;
+
 // Le stesse cose che sanno fare le altre figure del duello (duel_actor): tinta, lampo, sparizione,
 // e la luce degli scoppi.
 uniform vec4 tint : source_color = vec4(1.0);
@@ -45,6 +52,11 @@ varying vec3 glow;
 
 float chance(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float menaced(vec4 hand, mat4 view, vec3 place) {
+	float near = 1.0 - smoothstep(0.35, 1.0, length((view * vec4(hand.xyz, 1.0)).xyz - place) / menace_reach);
+	return near * hand.w;
 }
 
 void vertex() {
@@ -88,6 +100,9 @@ void fragment() {
 		}
 		ember = cage_color * 1.5 * (1.0 - smoothstep(0.0, 0.14, lasts - cage_gone)) * (1.0 - glows);
 	}
+	// Le nocche in luce più chiare delle pieghe: la mano deve restare una mano, non una macchia.
+	float menace = max(menaced(menace_a, VIEW_MATRIX, VERTEX), menaced(menace_b, VIEW_MATRIX, VERTEX)) * (1.0 - inside);
+	cast += menace_color * menace * (0.10 + paint.rgb * 2.6) * (0.35 + 0.65 * smoothstep(0.2, 0.85, lit) + 0.7 * edge);
 	vec3 burst = glow * (0.25 + paint.rgb * 2.0) * (0.3 + 0.7 * edge);
 	vec3 color = mix(paint.rgb * tone + rim + cast + burst + ember, eye, glows);
 	ALBEDO = mix(color * tint.rgb, flash_color, clamp(flash, 0.0, 1.0));

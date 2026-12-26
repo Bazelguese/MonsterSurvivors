@@ -22,6 +22,7 @@ signal gripped()
 const IDLE: StringName = &"idle"
 const TWITCH: StringName = &"twitch"
 const POINT: StringName = &"point"
+const POINT_LEFT: StringName = &"pointL"
 const CAST: StringName = &"cast"
 const RUN: StringName = &"run"
 const LOOM: StringName = &"loom"
@@ -41,6 +42,8 @@ const SNAP: String = "snap"
 ## Un pugno a terra, di quelli dati uno dietro l'altro.
 const POUND: String = "pound"
 const BOTH: String = "B"
+## In agguato prima di un colpo: questo davanti al suo nome (ready_slamL, ready_cast).
+const READY: String = "ready_"
 ## La presa: afferra, si porta al volto chi ha preso, lo guarda, lo schianta (L o R).
 const GRAB: String = "grab"
 ## Gli ossi che dicono dove sono gli occhi, e le due metà del volto.
@@ -80,6 +83,11 @@ var _has_target: bool = false
 var _moved_hands: PackedStringArray = PackedStringArray()
 var _down: bool = false
 var _pinned: bool = false
+## Il movimento in cui resta in agguato (vuoto = nessuno).
+var _poised: StringName = &""
+## Quanto è accesa la mano che minaccia (0-1), e quale (L, R o B).
+var _menace: float = 0.0
+var _menacing: String = ""
 ## Quanto resta accesa la massa anche se non fa niente (0-1): si sta caricando.
 var ember: float = 0.0
 ## A che velocità carica il colpo, e fino a che secondo: da lì in poi va alla sua.
@@ -126,8 +134,9 @@ func _ready() -> void:
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo dà chi lo usa.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for id: StringName in config.looping:
-		_player.get_animation(id).loop_mode = Animation.LOOP_LINEAR
+	for id: String in _player.get_animation_list():
+		if _loops(id):
+			_player.get_animation(id).loop_mode = Animation.LOOP_LINEAR
 	_shadow = ShaderMaterial.new()
 	_shadow.shader = shadow_shader
 	_shadow.render_priority = -1
@@ -164,6 +173,7 @@ func advance(seconds: float) -> void:
 	_clock += seconds
 	_bounced += seconds
 	_move_on(seconds)
+	_light_menace(seconds)
 	_finish_pose()
 	var id: StringName = current_movement()
 	if not _has_gripped and config.grip_at.has(id) and _at >= config.grip_at[id] - 0.001:
@@ -194,6 +204,31 @@ func _move_on(seconds: float) -> void:
 func play(id: StringName) -> void:
 	_has_target = false
 	_start(id)
+
+
+func _loops(id: String) -> bool:
+	return StringName(id) in config.looping or id.begins_with(READY)
+
+
+## In agguato per il colpo id ("slamL", "cast"...): ci resta finché non colpisce o non si calma. target
+## serve a chi indica.
+func poise(id: StringName, target: Vector3) -> void:
+	_poised = StringName(READY + id)
+	_start(_poised, config.poise_seconds)
+	_target = target
+	_has_target = true
+
+
+func is_poised() -> bool:
+	return not _poised.is_empty()
+
+
+## Lascia l'agguato.
+func calm() -> void:
+	var held: bool = is_poised() and current_movement() == _poised
+	_poised = &""
+	if held:
+		play(resting())
 
 
 ## Indica qualcuno (point) o gli tira da lontano (cast).
@@ -229,11 +264,22 @@ func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
 	# comincia già un po' caricato.
 	var tail: float = minf(config.strike_tail, seconds * 0.6)
 	var rate: float = (hits - tail) / (seconds - tail)
+	# Chi era in agguato per questo colpo ha già il braccio carico.
 	var from: float = 0.0
+	var blend: float = minf(config.blend_seconds, seconds * 0.45)
+	if current_movement() == StringName(READY + id):
+		from = minf(config.loaded_at.get(id.trim_suffix("L").trim_suffix("R").trim_suffix(BOTH), 0.0), hits - tail - 0.01)
+		rate = (hits - tail - from) / (seconds - tail)
+		# Dall'agguato alla carica ci va con calma, per tutto il tempo che c'è: di fretta il braccio guizza.
+		blend = maxf(blend, (seconds - tail) * 0.9)
+		# Chi afferra ha la mano a posto prima di chiuderla.
+		if config.grip_at.has(id):
+			blend = minf(blend, maxf(config.grip_at[id] - tail - from, 0.05) / rate)
+	_poised = &""
 	if rate > config.load_rate_most:
 		rate = config.load_rate_most
-		from = maxf(hits - tail - rate * (seconds - tail), 0.0)
-	_start(id, minf(config.blend_seconds, seconds * 0.45) * rate)
+		from = maxf(hits - tail - rate * (seconds - tail), from)
+	_start(id, blend * rate)
 	_player.seek(from)
 	_at = from
 	_rate = rate
@@ -298,6 +344,7 @@ func is_pinned() -> bool:
 
 ## Corre alla velocità data (nel mondo, al secondo; meno di zero = indietreggia).
 func run(speed: float) -> void:
+	_poised = &""
 	if current_movement() != RUN:
 		play(RUN)
 	_player.speed_scale = speed / (config.run_speed * scale.x)
@@ -305,6 +352,7 @@ func run(speed: float) -> void:
 
 ## Le braccia cedono e resta a terra, finché non si chiama rise.
 func fall() -> void:
+	_poised = &""
 	_pinned = false
 	play(FALL)
 	_down = true
@@ -312,6 +360,7 @@ func fall() -> void:
 
 ## È già a terra, senza la caduta.
 func lie() -> void:
+	_poised = &""
 	play(DOWNED)
 	_player.advance(0.0)
 	_down = true
@@ -324,6 +373,7 @@ func is_down() -> bool:
 ## È vinto: le braccia si spezzano, la massa esce e si disfa, gli occhi si spengono. Se era a terra
 ## comincia da quando il corpo è già basso.
 func die() -> void:
+	_poised = &""
 	_died_from = death_start()
 	_has_target = false
 	_pinned = false
@@ -359,11 +409,13 @@ func rise() -> void:
 
 ## La faccia si apre in due, e resta aperta.
 func split() -> void:
+	_poised = &""
 	play(SPLIT)
 
 
 ## Da capo: in piedi, calmo, col volto chiuso.
 func reset() -> void:
+	_poised = &""
 	_face_open = false
 	_down = false
 	_pinned = false
@@ -378,7 +430,7 @@ func reset() -> void:
 
 
 func resting() -> StringName:
-	return DOWNED if _down else STUCK if _pinned else IDLE
+	return DOWNED if _down else STUCK if _pinned else _poised if is_poised() else IDLE
 
 
 func current_movement() -> StringName:
@@ -480,7 +532,7 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 	_rate = 1.0
 	_player.speed_scale = 1.0
 	_player.play(id, blend if blend >= 0.0 else config.blends.get(id, config.blend_seconds))
-	if id not in config.looping:
+	if not _loops(id):
 		_player.seek(0.0)
 	_at = 0.0
 	_has_landed = false
@@ -509,6 +561,27 @@ func _finish_pose() -> void:
 	_skeleton.set_bone_pose_scale(_bones[CAGE_BONE], Vector3.ONE.lerp(config.melt_shape, gone))
 	_dust.show_at(_at - config.melt_at.x if is_dying() else -1.0, joint(CAGE_BONE))
 	paint(&"cage_at", joint(CAGE_BONE))
+	paint(&"menace_a", _menace_at("L" if _menacing != "R" else "R"))
+	paint(&"menace_b", _menace_at("R") if _menacing == BOTH else Vector4.ZERO)
+
+
+# Dov'è la mano grande che minaccia da quella parte (nel mondo), e quanto è accesa.
+func _menace_at(side: String) -> Vector4:
+	if _menace <= 0.0:
+		return Vector4.ZERO
+	var at: Vector3 = joint("handF" + side)
+	return Vector4(at.x, at.y, at.z, _menace)
+
+
+# Si accende in agguato e resta accesa finché il colpo non arriva.
+func _light_menace(delta: float) -> void:
+	var id: String = String(current_movement())
+	var waits: bool = is_poised() and id == String(_poised)
+	var arm: String = config.strike_hand.get(StringName(id.trim_prefix(READY)), "")
+	var on: bool = arm.begins_with("F") and (waits or (_menace > 0.0 and is_striking() and not _has_landed and not _has_gripped))
+	if on:
+		_menacing = arm.right(1)
+	_menace = move_toward(_menace, 1.0 if on else 0.0, delta / maxf(config.menace_seconds, 0.01))
 
 
 func _news(bone: String) -> Vector3:
@@ -677,6 +750,8 @@ func _dress() -> void:
 	for what: StringName in [&"light_from", &"tone_dark", &"tone_middle", &"tone_light", &"steps", &"rim_color", &"rim_strength", &"rim_from", &"eye_boost", &"cage_color"]:
 		paint(what, config.get(what))
 	paint(&"cage_reach", config.cage_reach * config.size)
+	paint(&"menace_color", config.menace_color * config.menace_strength)
+	paint(&"menace_reach", config.menace_reach * config.size)
 	_paint.next_pass = _shadow
 	_mesh.material_override = _paint
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -6,7 +6,7 @@ extends DuelBoss
 ## muore. Guarda sempre la squadra. È come DuelTamer, che è il domatore.
 
 ## Con cosa si può interrompere quello che sta facendo per farlo piegare o indicare.
-const IDLING: Array[StringName] = [BossModel.IDLE, BossModel.STUCK, BossModel.TWITCH, BossModel.POINT, BossModel.LOOM, BossModel.HIT]
+const IDLING: Array[StringName] = [BossModel.IDLE, BossModel.STUCK, BossModel.TWITCH, BossModel.POINT, BossModel.POINT_LEFT, BossModel.LOOM, BossModel.HIT]
 ## Dove stanno volto e gabbia nel suo corpo, visto da davanti, con lo zero in basso.
 const EYES_ZONE: Rect2 = Rect2(0.3, 0.45, 0.4, 0.5)
 ## Quanto è largo un occhio, in unità, e quanto resta libero attorno.
@@ -36,6 +36,13 @@ var _sides: PackedStringArray = PackedStringArray()
 var _attack_time: float = 0.0
 var _blow_at: Vector3 = Vector3.ZERO
 var _kind: BossAttackData.Gesture = BossAttackData.Gesture.SLAM
+## L'attacco che sta per fare e con che mano comincia: in agguato tiene già quella (vuoto = non lo sa).
+var _next: BossAttackData
+var _next_side: String = ""
+var _next_at: Vector3 = Vector3.ZERO
+var _next_all: bool = false
+## Per quanto ancora sta alzando il braccio, all'inizio dell'agguato.
+var _raising: float = 0.0
 ## Chi afferra la presa, il colore dell'attacco, le schegge che fa saltare.
 var _prey: DuelFigure
 ## Quanto chi è in mano va stretto di lato in più perché ci stia.
@@ -111,7 +118,9 @@ func advance(delta: float) -> void:
 	super(delta)
 	_since_hit += delta * speed
 	_attack_time += delta * speed
-	_model.on_sim_speed_changed(speed * drag)
+	# Il braccio si carica a tempo vero, e lì il mondo rallentato lo ferma.
+	_model.on_sim_speed_changed(speed * (1.0 if _raising > 0.0 else drag))
+	_raising -= delta * speed
 	_model.hold_view = _view
 	_rubble.speed = speed * drag
 	_rubble.advance(delta)
@@ -204,7 +213,7 @@ func _flinch(delay: float) -> void:
 
 
 func _is_idling() -> bool:
-	return not _model.is_down() and not _model.is_dying() and IDLING.has(_model.current_movement())
+	return not _model.is_down() and not _model.is_dying() and (_model.is_poised() or IDLING.has(_model.current_movement()))
 
 
 ## Minaccia: indica chi ha nel mirino.
@@ -213,9 +222,43 @@ func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
 	prepare(home + way * _config.boss_at.distance_to(_config.tamer_at), 0.0)
 
 
+# Indica con la mano piccola dalla parte di quella che colpirà.
 func prepare(at: Vector3, _seconds: float) -> void:
 	if _is_idling() and not _model.is_pinned():
-		_model.aim(BossModel.POINT, at + Vector3.UP)
+		var side: String = _next_side if _next != null else _model.side_of(at)
+		_model.aim(BossModel.POINT_LEFT if side == "L" else BossModel.POINT, at + Vector3.UP)
+
+
+func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
+	_next = attack
+	_next_at = at
+	_next_all = all
+	_next_side = _first_side(attack, at, all) if attack != null else ""
+
+
+# Con che mano comincia: quella dalla parte del bersaglio, o la sinistra se la destra è incastrata a
+# terra. Da lontano indica sempre con la piccola di destra.
+func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
+	if not STRIKES.has(_gesture_of(attack, all)):
+		return "R"
+	if attack.both_hands and not all:
+		return BossModel.BOTH
+	return "L" if _model.is_pinned() else _model.side_of(at)
+
+
+# Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
+func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
+	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+
+
+# In agguato: il braccio è già carico per il colpo che sta per fare.
+func _lie_in_wait() -> void:
+	if _next == null:
+		_model.play(BossModel.LOOM)
+		return
+	_raising = _model.config.poise_seconds
+	var gesture: BossAttackData.Gesture = _gesture_of(_next, _next_all)
+	_model.poise(StringName(STRIKES[gesture] + _next_side) if STRIKES.has(gesture) else BossModel.CAST, _next_at + Vector3.UP)
 
 
 # Si alza sulle braccia e incombe, senza schiacciarsi come uno sprite; hop_home, lunge e il primo
@@ -236,6 +279,7 @@ func lunge(offset: Vector3, out: float, back: float) -> void:
 
 
 func _settle_down() -> void:
+	_model.calm()
 	if _model.current_movement() == BossModel.LOOM:
 		_model.play(BossModel.IDLE)
 
@@ -304,11 +348,12 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	_blow_at = at
 	if attack == null or _model.is_down() or _model.is_dying():
 		return
-	# Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
-	_kind = BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+	_kind = _gesture_of(attack, all)
 	_model.far_reach = not _spots.is_empty() or not _path.is_empty()
 	_chip_tint = attack.type.color if attack.type != null else Color.WHITE
-	var side: String = BossModel.BOTH if attack.both_hands and not all else _model.side_of(at if _spots.is_empty() else _spots[0])
+	# La mano che ha fatto vedere in agguato, anche se intanto il bersaglio si è spostato.
+	var side: String = _next_side if _next == attack and _next_all == all else _first_side(attack, at if _spots.is_empty() else _spots[0], all)
+	_next = null
 	var free_at: float = 0.0
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
@@ -479,8 +524,9 @@ func alarm_moves(phase: DuelAlarm.Phase, ground_speed: float) -> void:
 		DuelAlarm.Phase.SURGE, DuelAlarm.Phase.BACK:
 			_model.run(ground_speed)
 		DuelAlarm.Phase.CREEP:
-			_model.play(BossModel.LOOM)
+			_lie_in_wait()
 		DuelAlarm.Phase.NONE:
+			_model.calm()
 			if _model.current_movement() == BossModel.RUN:
 				_model.play(BossModel.IDLE)
 

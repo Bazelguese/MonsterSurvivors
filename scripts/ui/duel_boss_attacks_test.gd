@@ -3,7 +3,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
 ## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
-## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds: solo quel gruppo. --part=1/4: un pezzo di times.
+## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait: solo quel gruppo. --part=1/4: un pezzo di times o wait.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
@@ -44,7 +44,7 @@ func _ready() -> void:
 			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds}
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part)}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -174,8 +174,8 @@ func _check_alarm() -> void:
 		await _reach_with(_attack_of("zampata"), count, count - 1)
 		var called: String = "%d mostri" % count
 		_check("%s: corre" % called, _model().current_movement() == BossModel.RUN, _model().current_movement())
-		await _settle(ceili(_config.alarm_seconds * 60.0) + 3)
-		_check("%s: resta sospeso" % called, _model().current_movement() == BossModel.LOOM, _model().current_movement())
+		await _settle(ceili((_config.alarm_seconds + _model().config.poise_seconds) * 60.0) + 6)
+		_check("%s: resta sospeso" % called, String(_model().current_movement()).begins_with("ready_slam"), _model().current_movement())
 		_check("%s: con le mani a terra, non in aria" % called, absf(_model().global_position.y) < 0.3, str(_model().global_position))
 		var at: float = _model().position_in_movement()
 		await _settle(30)
@@ -226,6 +226,7 @@ func _check_rules() -> void:
 	await _play_out(seen)
 	var late: float = LATE_GRAB if seen.moves.size() == 1 and String(seen.moves[0]).begins_with("grab") else LATE
 	_check("piantato: colpisce lo stesso, a tempo", seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= late, "%s %s" % [seen.hits, seen.lands])
+	_check("piantato: usa la mano libera", not seen.moves.is_empty() and not String(seen.moves[0]).ends_with("R"), str(seen.moves))
 	_stage.on_boss_rule_worked(DuelBossRule.Event.FREED, "", null)
 	await _settle(10)
 	_check("poi si libera", not _model().is_pinned() and _model().current_movement() != BossModel.STUCK, _model().current_movement())
@@ -351,6 +352,83 @@ func _grab_one(on: int, pick: int, face_open: bool) -> void:
 	_check("%s: un colpo solo" % called, seen.hits.size() == 1 and seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= LATE_GRAB, "%s %s" % [seen.hits, seen.lands])
 	await _settle(60)
 	_check("%s: poi torna al suo posto" % called, held != null and held.held_share == 0.0 and held.squeezed.is_equal_approx(Vector2.ONE) and not _stage.get("_grab").is_holding(), str(held.held_share) if held != null else "")
+
+
+# --- La posa mentre si sceglie ---
+
+# Quello che si vede mentre si sceglie è il colpo che arriva: stesso gesto, stesso braccio, e parte da lì.
+func _check_wait(part: Vector2i) -> void:
+	for k: int in ATTACKS.size():
+		if k % part.y != part.x - 1:
+			continue
+		var attack: BossAttackData = _attack_of(ATTACKS[k])
+		for on: int in [-1, 0, 2]:
+			await _wait_one(attack, on)
+
+
+func _wait_one(attack: BossAttackData, on: int) -> void:
+	var called: String = "%s su %d" % [attack.display_name, on]
+	await _reach_with(attack, 3, on)
+	await _settle(ceili(_config.alarm_seconds * 60.0) + 40)
+	var waits: String = _model().current_movement()
+	var arm: String = _model().config.strike_hand.get(StringName(waits.trim_prefix(BossModel.READY)), "")
+	_check("%s: è in agguato per un colpo" % called, waits.begins_with(BossModel.READY) and not arm.is_empty(), waits)
+	if arm.is_empty():
+		return
+	if arm.begins_with("F"):
+		_check("%s: ha già alzato quel braccio" % called, _hand_of(arm).y > 1.5, "%.2f" % _hand_of(arm).y)
+	_check_hand_seen(called, arm)
+	_press(&"pick_1")
+	var before: Vector3 = _hand_of(arm)
+	var jump: float = 0.0
+	var strikes: String = ""
+	var jump_at: String = ""
+	for k: int in 240:
+		await get_tree().process_frame
+		var now: Vector3 = _hand_of(arm)
+		if now.distance_to(before) > jump:
+			jump = now.distance_to(before)
+			jump_at = "%d %s %.2f" % [k, _model().current_movement(), _model().position_in_movement()]
+		before = now
+		if not String(_model().current_movement()).begins_with(BossModel.READY):
+			if strikes.is_empty():
+				strikes = _model().current_movement()
+			# L'affondo è veloce apposta: si guarda fin lì (nella presa, fino a quando afferra).
+			if _model().position_in_movement() >= _model().config.grip_at.get(StringName(strikes), _model().config.strike_at.get(StringName(strikes), 0.0)) - _model().config.strike_tail:
+				break
+	_check("%s: e il colpo è quello, con lo stesso braccio" % called, waits == BossModel.READY + strikes, "%s, poi %s" % [waits, strikes])
+	_check("%s: parte da lì, senza scatti" % called, jump < 0.6, "%.2f in un fotogramma, %s" % [jump, jump_at])
+
+
+# La mano che colpirà si vede: dentro lo schermo, non dietro la barra del boss.
+func _check_hand_seen(called: String, arm: String) -> void:
+	# Da lontano a dirlo è la gabbia accesa, non la mano piccola.
+	var place: Vector3 = _hand_of(arm) + _model().global_position if arm.begins_with("F") else _model().joint(BossModel.CAGE_BONE)
+	var at: Vector2 = _stage.camera().unproject_position(place)
+	var screen: Vector2 = Vector2(get_viewport().get_visible_rect().size)
+	var hidden: PackedStringArray = []
+	var parts: Dictionary = _hud.part_rects()
+	for title: String in ["boss", "banner", "fan", "prey", "call", "name", "squad"]:
+		if (parts.get(title, Rect2()) as Rect2).grow(50.0 if title == "prey" else 0.0).has_point(at):
+			hidden.append(title)
+	for who: int in range(-1, 3):
+		if _stage.figure_of(who).visible and _stage.figure_of(who).shown > 0.5 and _figure_on_screen(who).has_point(at):
+			hidden.append("mostro %d" % who)
+	if at.distance_to(_stage.camera().unproject_position(_model().joint("head"))) < 90.0 and arm.begins_with("F"):
+		hidden.append("la testa")
+	_check("%s: quello che minaccia si vede" % called, at.x > 60.0 and at.x < screen.x - 60.0 and at.y > 60.0 and hidden.is_empty(), "%s su %s, dietro a %s" % [at, screen, hidden])
+
+
+func _figure_on_screen(who: int) -> Rect2:
+	var figure: DuelFigure = _stage.figure_of(who)
+	var half: float = figure.side * 0.35
+	var a: Vector2 = _stage.camera().unproject_position(figure.global_transform * Vector3(-half, half, 0.0))
+	var b: Vector2 = _stage.camera().unproject_position(figure.global_transform * Vector3(half, -half, 0.0))
+	return Rect2(a, b - a).abs()
+
+
+func _hand_of(arm: String) -> Vector3:
+	return _model().joint("hand" + (arm if not arm.ends_with(BossModel.BOTH) else "FL")) - _model().global_position
 
 
 # --- La spazzata che prende tutti ---
@@ -555,8 +633,8 @@ func _reach_mode(file: String, count: int, on: int, mode: String) -> void:
 
 # Attacco, quanti mostri, su chi, cosa si sceglie, come.
 const TOUR: Array[Array] = [
-	["presa", 3, 1, 1, ""], ["pinnata", 3, -1, 1, ""], ["pugni", 4, 3, 1, ""], ["presa", 3, -1, 1, ""],
-	["colpo_ala", 4, -1, 2, ""], ["pugni", 3, 0, 3, ""], ["presa", 3, 0, 1, ""], ["pugni", 2, -1, 1, ""],
+	["zampata", 3, 2, 1, ""], ["zampata", 3, 0, 1, ""], ["pugni", 3, 1, 1, ""], ["pinnata", 3, 1, 1, ""],
+	["presa", 3, 0, 1, ""], ["crollo", 3, 0, 1, ""], ["getti", 3, 1, 1, ""], ["presa", 3, 2, 1, ""],
 ]
 
 
@@ -571,7 +649,7 @@ func _tour(part: int, parts: int) -> void:
 		var from: int = Engine.get_process_frames()
 		var seen: Seen = _watch()
 		# Dove i bersagli sono tanti c'è da leggere.
-		await _settle(38 if act[0] == "presa" else 100)
+		await _settle(110)
 		_press(StringName("pick_%d" % act[3]))
 		await _play_out(seen)
 		await _settle(34)

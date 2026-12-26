@@ -5164,3 +5164,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: contro i pugni si aiuta chi ne prende di più (a pari, il primo); un'esca se ne tira addosso i primi due; scudi e cure dati a tutti valgono metà a testa; chi "tiene in piedi" tiene in piedi ogni mostro; nel mirino, prima di questi attacchi, ci sono tutti; le regole nuove valgono solo per il corpo in 3D, quindi la partita vera non cambia finché non arriva B5.
 - Equilibrio (60 duelli, vinti intervenendo bene / a caso / mai): 2 mostri 97 / 92 / 40%, 3 mostri 97 / 82 / 32%, 4 mostri 100 / 83 / 25%; prima era 98 / 92 / 42, 100 / 82 / 35, 98 / 88 / 27.
 - Aperto: il giudizio di Davide; poi B5, la tana.
+
+## 2026-12-26 — Boss in 3D, B4: la posa mentre si sceglie, e le braccia
+
+- Chiesto da Davide: nella schermata di reazione la posa "non c'entra niente con la mossa che sta per fare, spesso cambia braccio", e "spesso si muove come se avesse le braccia al contrario".
+- Perché succedeva: nell'attesa la posa era una sola, sempre con la destra alzata, e il braccio vero si decideva solo alla partenza del colpo. Le mani avevano il pollice dalla parte sbagliata. E il gomito, quando la mano passava vicino alla spalla, finiva dall'altra parte della testa: nella corsa (a ogni attacco), nella carica delle fauci e nei colpi dall'alto.
+- Fatto, l'attesa: una posa per ogni colpo e per ogni braccio (palmo alzato, pugno, braccio largo, mani a tenaglia, artiglio in avanti, gabbia accesa per i colpi da lontano). Il boss sceglie il braccio prima, lo mostra, e colpisce con quello, partendo da lì. Anche il ditino che indica è dalla stessa parte.
+- Fatto, le braccia: pollici girati, gomiti sempre in alto e in fuori, corsa e cariche rifatte.
+- Aggiunto da Claude: la mano che sta per colpire si accende di rosso, perché sul fondo scuro dell'allarme non si vedeva.
+- Regole e numeri del duello non toccati.
+- Aperto: il giudizio di Davide; poi B5, la tana.
