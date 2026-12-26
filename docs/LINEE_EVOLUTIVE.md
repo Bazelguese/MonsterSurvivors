@@ -1184,6 +1184,15 @@ adult metal water hammerhead shark monster diving straight down head first with 
 
 **Cosa guardare:** è in picchiata verticale a testa in giù? La testa è un'incudine enorme su un pistone che la spinge avanti? C'è la pinna dorsale a falce, grande? I getti dei reattori sono blu e vanno verso l'alto? Occhi alle punte della testa, niente zampe, niente ruggine?
 
+
+**Picchiata tolta (Davide, 2026-12-26):** "la posa in picchiata non va bene, rimane troppo verticale e col resto del gioco diventa inutilizzabile" (nel gioco gli sprite sono visti dall'alto di tre quarti e i mostri si muovono in tutte le direzioni: uno sprite verticale non funziona). Lo stadio 3 resta **orizzontale come gli stadi 1 e 2**, con la testa appena inclinata in giù, pronta a colpire; restano le altre due aggiunte, **la testa su pistone** e **la pinna a falce**, più tutto quello che c'era (regola 14).
+
+**Stadio 3, orizzontale** (senza riferimenti)
+
+```text
+adult metal water hammerhead shark monster swimming forward horizontally with its head tilted slightly down ready to strike, a huge steel anvil head pushed forward on a thick steel hydraulic piston, a giant sickle-shaped steel dorsal fin, two big jet thrusters behind the eyes blasting powerful blue water jets backwards, fierce eyes at both ends of the head, armored riveted steel plates with blue glowing seams, blue belly, large heavy body, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, yellow, purple, pink, rust, fire, flames, legs, vertical pose, diving straight down, upside down --sref [LINK_STILE]
+```
+
 ---
 
 ## Il terzo giro: il secondo elemento arriva evolvendo (2026-12-04)
