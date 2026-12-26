@@ -4,6 +4,8 @@ Chiesti da Davide il 2026-12-26, dopo "L'ultimo domatore": progetti ragionati, n
 
 **Stato: tutto da scegliere.** Nomi, posti, elementi e regole qui sotto sono proposte di Claude. Le figure sono bozze in 3D fotografate nella radura del duello; nel gioco non è cambiato niente. Le immagini mandate da Davide sono servite per l'atmosfera, non per copiare quei mostri.
 
+Ce ne sono altri sei senza sangue, chiesti dopo: `docs/PROGETTI_BOSS_INQUIETI.md`.
+
 Tavole in `docs/bozze/boss_nuovi/` (`insieme.jpg` li mostra tutti dalla stessa camera).
 
 ## La regola con cui sono fatti

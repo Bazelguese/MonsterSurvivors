@@ -5108,3 +5108,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: L'Appeso, La Carcassa, Il Legame, La Conciatrice, Il Coronato, Il Branco. Per ognuno una bozza in 3D in quattro pose, fotografata nella radura del duello, e il ragionamento: `docs/PROGETTI_BOSS.md`, tavole in `docs/bozze/boss_nuovi/`. Nel gioco non è cambiato niente.
 - Scelte di Claude, tutte da confermare: nomi, storie, posti, elementi e le due regole nuove.
 - Aperto: quali tenere. Le bozze sono più pesanti del tetto di 5000 triangoli, non sono animate, e la tana non è stata provata.
+
+## 2026-12-26 — Altri sei boss inquietanti, senza sangue (da scegliere)
+
+- Davide, sui primi sei: "Mi piacciono tantissimo", "incredibili", "ottimi, macabri, interessantissimi concept". Ne ha chiesti altri non gore: "un conto è qualcosa di inquietante e horror, un conto è qualcosa di gore, non vorrei rischiare di eccedere quando magari potrebbe risultare solo gratuito".
+- Fatto: Il Fedele, La Sottana, L'Esca, Il Coro, La Giostra, La Veglia. Niente sangue, ferite o corpi rotti. Ragionamento in `docs/PROGETTI_BOSS_INQUIETI.md`, tavole in `docs/bozze/boss_inquieti/`. I primi sei restano com'erano; nel gioco non è cambiato niente.
+- La regola con cui sono fatti (di Claude): il gore mostra tutto, l'inquietante nasconde qualcosa. Ognuno ha una cosa che non si vede mai per intero.
+- Scelte di Claude, tutte da confermare: nomi, storie, posti, elementi e regole nuove.
+- Aperto: quali tenere, fra tutti e dodici. Restano bozze ferme, più pesanti del tetto di 5000 triangoli, mai viste nella tana.

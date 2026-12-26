@@ -21,7 +21,16 @@ B=dict(
  conciatrice=("LA CONCIATRICE","Ha amato le sue creature fino a indossarle.",[("La bocca cucita","Certe grandi falene, da adulte, non mangiano più. Lei la bocca se l'è cucita."),("Il rovescio","Cuoio, telaio d'osso, e i segni della lama."),("La mezzaluna","L'attrezzo con cui si raschiano le pelli. Prima misura, poi taglia."),("Sotto metà vita","Gli occhi vuoti sulle ali si accendono: le pelli guardano."),("A terra","Le ali le cadono addosso come una coperta.")]),
  coronato=("IL CORONATO","Le corna non hanno mai smesso di crescere. Gli sono rientrate in faccia.",[("Il volto","Una punta nell'occhio, una nella guancia. Ai montoni succede davvero."),("Di fianco","Niente gambe: trascina la lana e il peso di tutto."),("Lo schianto","I gomiti stanno sopra la testa. La mano arriva dall'alto."),("Sotto metà vita","Un corno si spezza, e per la prima volta alza la testa. Dal buco si accende l'altro occhio."),("A terra","Le corna si piantano nel terreno e lo tengono lì.")]),
  branco=("IL BRANCO","Cinque bestie, un nodo solo. In mezzo c'è ancora il braccio che teneva i guinzagli.",[("La mano","Non ha mollato. Se lo sono mangiato tutto, tranne quello che stringeva."),("Dall'altra parte","Non ha un dietro: c'è sempre un muso che ti guarda."),("L'ordine","Il dito indica, una bestia parte e si tira dietro le altre."),("Sotto metà vita","I guinzagli si spezzano, e si azzannano fra loro."),("A terra","Crollano insieme. La mano si apre.")]))
-CROP=dict(appeso_back=dict(cy=.40),appeso_split=dict(cy=.42),appeso_face=dict(cy=.42),conciatrice_back=dict(cy=.42),conciatrice_face=dict(cy=.42),branco_face=dict(cy=.42),carcassa_face=dict(cy=.40))
+FIRST=list(B)
+B.update(
+ fedele=("IL FEDELE","Gli hanno detto di aspettare. Il guinzaglio è ancora teso, e dall'altra parte non c'è nessuno.",[("Gli occhi","Non batte le palpebre. Ti ha riconosciuto, o spera di averlo fatto."),("Di spalle","È seduto lì da così tanto che gli è cresciuto addosso un albero."),("L'agguato","Il corpo resta seduto. È solo il collo che arriva."),("Sotto metà vita","Si alza in piedi. Come una persona."),("A terra","Si sdraia, finalmente. Il guinzaglio cade.")]),
+ sottana=("LA SOTTANA","Tiene i piccoli al sicuro, qui sotto. Le zampe che vedi non sono le sue.",[("Il velo","Non ha una faccia da mostrarti. Ha due luci e molta pazienza."),("Sotto l'orlo","Conta le zampe. Sono di bestie diverse, e vanno tutte a passo."),("La carezza","Lei si copre il viso. Qualcosa esce da sotto e ti cerca."),("Sotto metà vita","Alza la gonna, e ti guardano tutti."),("A terra","La stoffa si affloscia sulle gobbe. Lei le accarezza.")]),
+ esca=("L'ESCA","Il tuo domatore ti saluta. Non è il tuo domatore.",[("Chi saluta","Cappotto, sciarpa, la mano alzata. Al posto della faccia, luce."),("Di fianco","Tutto il resto è buio. Due occhi piccoli, troppo lontani fra loro."),("L'invito","Smette di salutare e ti porge la mano."),("Sotto metà vita","Si accendono anche gli altri. Salutano tutti con lo stesso gesto."),("A terra","L'esca cade e continua a brillare.")]),
+ coro=("IL CORO","Tante maschere, la stessa faccia. Si girano tutte insieme.",[("La voce","Aprono la bocca nello stesso momento, e ripetono l'ultimo ordine che hai dato."),("Di fianco","Sono gusci sottili. Dietro non c'è nessuno."),("Il richiamo","Si allunga verso uno dei tuoi e lo chiama per nome."),("Sotto metà vita","Il corpo cade vuoto. Le maschere restano su, e insieme fanno un volto solo."),("A terra","Un mucchio di facce. Guardano ancora te.")]),
+ giostra=("LA GIOSTRA","Le ha rifatte di legno, così non se ne va più nessuna.",[("Le bestie","I corpi girano in tondo. Le teste restano ferme su di te."),("Più veloce","Il sorriso è dipinto. Gli occhi no."),("Tocca a te","Una si stacca dal giro col suo palo, e viene a prenderti."),("Sotto metà vita","Gira al contrario, così forte che le bestie volano fuori."),("A terra","Si spegne tutto. La musica continua per un po'.")]),
+ veglia=("LA VEGLIA","Una candela per ogni creatura che ha perso. Per tenerle accese si sta sciogliendo.",[("Il volto","Gli è scivolato sul petto. Gli occhi sono ancora aperti."),("Di spalle","Sono tutte lì. Le conta ogni notte."),("L'offerta","Ti porge una fiamma, e vuole che la tenga tu."),("Sotto metà vita","Brucia più forte, e si consuma più in fretta."),("A terra","È quasi una pozza. Con le mani ripara l'ultima.")]))
+SECOND=[b for b in B if b not in FIRST]
+CROP=dict(fedele_hero=dict(cx=.42),fedele_back=dict(cy=.36),fedele_face=dict(cy=.42),esca_order=dict(cy=.40,zoom=1.14),coro_back=dict(cy=.40),veglia_back=dict(cy=.40),veglia_face=dict(cy=.42),appeso_back=dict(cy=.40),appeso_split=dict(cy=.42),appeso_face=dict(cy=.42),conciatrice_back=dict(cy=.42),conciatrice_face=dict(cy=.42),branco_face=dict(cy=.42),carcassa_face=dict(cy=.40))
 def one(b):
     name,line,c=B[b]; p=Page(1960); p.d.text((40,18),name,font=big,fill=(236,228,216)); p.wrap(44,112,line,2300,idea,(200,170,150)); z=lambda n:CROP.get(b+"_"+n,{})
     p.shot(b+"_hero",40,180,1480,1060,**z("hero")); x=1550; w=810
@@ -29,9 +38,9 @@ def one(b):
     w=750; g=(W-80-3*w)//2
     for i,(n,q) in enumerate(zip(("order","split","down"),c[2:])): x=40+i*(w+g); p.shot(b+"_"+n,x,1270,w,500,**z(n)); p.cap(x,1782,*q,w)
     p.im.crop((0,0,W,1950)).save("tav_%s.jpg"%b,quality=90)
-def together():
-    p=Page(1860); p.d.text((40,18),"SEI BOSS",font=big,fill=(236,228,216)); p.wrap(44,112,"Tutti nella radura del duello, dalla vista generale: stesso posto, stessa camera, la tua squadra davanti.",2300,idea,(200,170,150))
-    for i,b in enumerate(B): x=40+(i%2)*1175; y=180+(i//2)*555; p.shot(b+"_wide",x,y,1145,500,cy=.36); p.d.text((x+22,y+14),"%d. %s"%(i+1,B[b][0]),font=h,fill=(236,228,216))
-    p.im.save("tav_insieme.jpg",quality=90)
+def together(first=True):
+    p=Page(1860); p.d.text((40,18),"SEI BOSS" if first else "SEI BOSS, SENZA SANGUE",font=big,fill=(236,228,216)); p.wrap(44,112,"Tutti nella radura del duello, dalla vista generale: stesso posto, stessa camera, la tua squadra davanti.",2300,idea,(200,170,150))
+    for i,b in enumerate(FIRST if first else SECOND): x=40+(i%2)*1175; y=180+(i//2)*555; p.shot(b+"_wide",x,y,1145,500,cy=.36); p.d.text((x+22,y+14),"%d. %s"%(i+1,B[b][0]),font=h,fill=(236,228,216))
+    p.im.save("tav_insieme.jpg" if first else "tav_insieme2.jpg",quality=90)
 if __name__=="__main__":
-    for b in sys.argv[1:]: together() if b=="insieme" else one(b)
+    for b in sys.argv[1:]: together() if b=="insieme" else together(False) if b=="insieme2" else one(b)

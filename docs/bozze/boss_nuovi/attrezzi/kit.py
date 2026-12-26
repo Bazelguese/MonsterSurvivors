@@ -313,7 +313,7 @@ def face_paint(self, pal="pale", dark=0.0, extra=None):
         val -= .20 * np.exp(-((ax - .012) / .005) ** 2 - ((y + .027) / .004) ** 2) * front
         val -= .10 * np.exp(-((ax - .046) / .012) ** 2 - ((y + .045) / .02) ** 2) * front
         col = ramp(PAL[pal], val, t["r"], t["c"])
-        b = (smooth(.55, .8, t["big"]) * .4)[:, None]; col = col * (1 - b) + col * V(.84, .56, .62) * b
+        b = (smooth(.55, .8, t["big"]) * (.4 if pal != 'wax' else 0.))[:, None]; col = col * (1 - b) + col * V(.84, .56, .62) * b
         rowv = t["v"]; part = self.lip_v
         mouth = (rowv > part[0]) & (rowv < part[1]) & (ax < .047) & front
         col = np.where(mouth[:, None], V(16, 3, 4) + 26 * t["ao"][:, None] * V(1, .1, .1), col)
