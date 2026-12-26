@@ -4781,3 +4781,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scelte di Claude**: nel Focus lo spicchio del domatore resta (dice quanto Focus c'è da spendere), e resta la riga con la serie dello Specialista o "prossima tecnica x2" solo quando c'è; nella raffica restano i "+2" sulla zampa del gigante, che sono parte del colpo; un annuncio arrivato mentre è tutto nascosto aspetta e si legge dopo. Barrette sopra élite e mostri feriti restano: stanno nel mondo.
 - **Prove**: nuova `test_focus_clean` (16 controlli); rilanciate HUD, riserva, radar, raffica, presentazione, élite, patto, carte, telecamera, avvio e 32 gruppi della brughiera, tutte a posto.
 - **Aperto**: il giudizio di Davide; `docs/DESIGN.md` non è stato toccato.
+
+## 2026-12-26 — Duello, passo S6: la prova generale
+
+- Davide, dopo aver provato le tre classi: "Si sente, vai con S6". I premi delle classi restano quelli.
+- Fatto: nove partite intere giocate da un bot fino al boss, nell'arena e nella brughiera, con le tre classi. Poi le squadre vere arrivate al boss, rigiocate contro tutti e quattro: si vince in 4-7 giri. Tabella in `PIANO_CLASSI.md`.
+- **L'eccezione:** un Cacciatore con due soli mostri che non battono nessun elemento della Sfinge vince una volta su due, in 19 giri. Dipende dalle mosse: si riguarda quando si rifanno.
+- Corretti: con quattro segni insieme sulla carta di una mossa le scritte erano troppo piccole; certi disegni finivano lontanissimo fuori dallo schermo e il motore scriveva errori (niente di visibile). Il bagliore che "restava" dopo R con Lombrico e Sfinge era un falso allarme della prova: è l'annuncio della loro regola nella scena nuova.
+- **Da decidere:** nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente.
+- Aperto: il giudizio di Davide sull'insieme. Poi, uno per uno: reazioni del domatore, ordini, All-Out delle classi, mosse.

@@ -1,6 +1,6 @@
 # Il round del duello e le tre classi
 
-*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1, S2 ("Vai con S2") e S3 ("Vai con S3") sono fatti il 2026-12-25, S4 ("Vai con S4") il 2026-12-26; ora giudica Davide, e S5 non parte senza il suo ok**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
+*Progetto e piano a passi, 2026-12-24. Parte dallo scheletro nuovo del duello deciso da Davide lo stesso giorno (`DESIGN.md`, "Il boss: duello a turni") e ci costruisce sopra le classi, decise con lui una domanda alla volta. **Approvato da Davide il 2026-12-24 ("Approvo il progetto"), e la struttura intera il 2026-12-25 ("Approvo, costruisci"). S1, S2 ("Vai con S2") e S3 ("Vai con S3") sono fatti il 2026-12-25, S4 ("Vai con S4"), S5 ("Vai con S5") e S6 ("Si sente, vai con S6") il 2026-12-26: il piano è finito**. Il piano di lavoro di S1 è in `docs/superpowers/plans/2026-12-24-round-s1-tre-azioni.md`.*
 
 Le scelte sono segnate così: **[Davide]** = decisa da lui; **[Proposta]** = di Claude, da correggere se non va. **I numeri sono tutti segnaposto**, e stanno nei file di dati.
 
@@ -174,7 +174,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 | **S3** (fatto il 2026-12-25) | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
 | **S4** (fatto il 2026-12-26) | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
 | **S5** (fatto il 2026-12-26) | Le classi nel duello | Tre duelli diversi |
-| **S6** | Prova generale, partita normale e brughiera; `DESIGN.md` aggiornato | Tutto insieme |
+| **S6** (fatto il 2026-12-26) | Prova generale, partita normale e brughiera; `DESIGN.md` aggiornato | Tutto insieme |
 
 Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore che sale di livello, e le due cose che danno più profondità **[Proposta]**:
 
@@ -191,6 +191,19 @@ Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore
 2. **Lo Specialista** non deve fare sempre "un ordine e due mostri".
 3. **Fermo o attivo:** tenere fermo un mostro apposta non deve rendere più che farlo agire.
 4. **Lo Stratega:** due preparazioni e una chiusura non devono essere sempre meglio, né sempre peggio, di una e due.
+
+**Prova generale, S6 (2026-12-26).** Nove partite intere giocate da un bot, dall'inizio al duello: arena e brughiera (dopo 2 e dopo 4 roccaforti), con ognuna delle tre classi. Tutte arrivano al duello e lo vincono, senza errori. Le squadre arrivate al boss nella brughiera, rigiocate contro i quattro boss (20 duelli per casella, scegliendo bene, con la vita del boss, i cimeli e le vene di quella partita; percentuale vinta e giri in media):
+
+| Squadra | Mostri in campo | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- | --- |
+| Cacciatore, 2 roccaforti | 2 | 100%, 6,0 | 100%, 7,1 | 100%, 6,0 | **50%, 19,1** |
+| Specialista, 2 roccaforti | 4 | 100%, 4,0 | 100%, 5,0 | 100%, 4,0 | 100%, 6,0 |
+| Cacciatore, 4 roccaforti | 4 | 100%, 4,0 | 100%, 4,0 | 100%, 4,0 | 100%, 5,0 |
+| Specialista, 4 roccaforti | 4 | 100%, 5,0 | 100%, 4,0 | 100%, 5,2 | 100%, 4,1 |
+| Stratega, 4 roccaforti | 4 | 100%, 4,0 | 100%, 4,0 | 100%, 4,0 | 100%, 4,3 |
+
+- La vita del boss non è cambiata. **L'eccezione** è un Cacciatore rimasto con due mostri che non battono nessun elemento della Sfinge, e con una sola mossa che fa molto danno: era già così a S3 con un'altra squadra. Si riguarda con le mosse rifatte.
+- **Nella brughiera il quarto posto in campo pareggia le classi:** dopo il premio "Un posto in più" anche Cacciatore e Specialista arrivano al boss con 4 mostri, e con 3 azioni a giro uno resta sempre fermo. Lo Specialista prende il +40% a ogni giro senza rinunciare a niente. Lo decide Davide.
 
 **Cosa è cambiato intorno, dal ramo principale (2026-12-25):** la brughiera è la partita vera e il boss si sorteggia fra quattro, ognuno con la sua regola (`PIANO_BOSS_SORTEGGIO.md`). Il punto "boss che rompono l'abitudine" è quindi cominciato. Prima di costruire: l'enigma della Sfinge parla della "prima mossa del giro" (un ordine o l'All-Out non contano), l'attacco a tre cariche del Lombrico colpisce tutta la squadra (la reazione dello Specialista protegge solo dal colpo pieno), e i numeri di partenza dell'equilibrio nel piano di S1 vanno rimisurati contro i quattro boss. I passi S1-S3 dei boss non sono gli S1-S6 di questo progetto.
 
