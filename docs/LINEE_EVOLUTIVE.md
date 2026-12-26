@@ -666,6 +666,12 @@ young lightning ring-tailed lemur monster, walking on all fours with its long th
 adult air hummingbird monster, its whole body from the chest down turns into a big swirling tornado of wind that tapers to a point, a large puffed pale sky-blue and white chest, a tall crest of feathers on its head, a huge lance beak longer than its body, big fierce dark eyes, six long wings fanned out in a circle behind it, curling wind streamers spiralling around the tornado, hovering in the air, pixel art monster sprite, thick dark outline, flat saturated colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, legs, feet, tail feathers, cloud, green, red, purple, pink --sref [LINK_STILE]
 ```
 
+
+**Stadio 2 nuovo (2026-12-26):** generato da Davide nello stile dello stadio 1, al posto del vecchio `lemure_2`: a quattro zampe, coda alzata a cinque anelli con la punta accesa, collare bianco, pelo ritto con le scintille. Tolta la vecchia correzione del ritaglio.
+
+
+**Stadio 3 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `colibri_vortice_3`: petto gonfio, cresta alta, becco a lancia, sei ali a ventaglio e il corpo che dal petto in giù è un tornado. Il tornado è grigio chiaro senza contorno e il ritaglio normale lo toglieva insieme allo sfondo: usato il ritaglio per colore (`cut: mode color`, soglia 8). Tolta la vecchia correzione del viola.
+
 ---
 
 # Secondo giro: mostri a doppio elemento
@@ -1415,6 +1421,22 @@ adult earth metal scorpion monster, colossal heavy scorpion with a massive block
 ```
 
 **Cosa guardare nei risultati (stadio 3):** è ancora uno scorpione o è diventato un robot o un veicolo? La palla chiodata in fondo alla coda è grossa? Le chele sono lunghe e fatte di cubi e roccia? Si sente la mole (corpo enorme, testa piccola)? Colori come lo stadio 2? Se esce un robot, si tolgono *riveted* e *pistons* e si lascia solo *massive blocky body of grey steel plates*.
+
+
+### Lo stadio 1 rifatto (Davide, 2026-12-26)
+
+**Perché.** Davide: "è troppo identico al secondo". Negli sprite lo stadio 2 è lo stadio 1 con i cubi sopra: stessa posa, stesse zampe, stesso masso sul dorso.
+
+**Cosa cambia:** lo stadio 1 diventa un **cucciolo** (regola 6, lo schema del bambino): un sassolino tondo e piccolo, testa e occhi grandi, zampette corte e tozze, chele minuscole alzate, la coda corta arricciata sopra la schiena con **un sassolino in punta**. È il seme di quello che verrà (regola 5, "si pensa prima lo stadio 3"): il sassolino in punta alla coda diventa il grappolo di cubi dello stadio 2 e la palla chiodata dello stadio 3. Da nero: un ciottolo con due pinzette e una coda a ricciolo, non più uno scorpione lungo.
+
+- **Colori come prima:** pietra ocra e marrone, niente metallo (arriva allo stadio 2).
+- **Come si genera:** senza riferimenti (la sagoma deve cambiare); come `--sref` va bene lo stadio 2 dello scorpione, così lo stile resta lo stesso della linea.
+
+**Stadio 1, rifatto** (senza riferimenti; `--sref`: lo stadio 2 dello scorpione)
+
+```text
+baby earth scorpion monster, a tiny round pebble-shaped body of ochre and brown stone, oversized head with big round curious eyes, two tiny stone pincers raised up, short stubby legs, a short tail curled over its back ending in a small round pebble, chubby and cute, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, metal, grey steel, cubes, long body, long legs --sref [LINK_SCORPIONE_2]
+```
 
 ---
 

@@ -627,7 +627,7 @@ Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 17-24: **nascono con un elemento e p
 
 > Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 17 (stadio 1 agnello tondo con la lana di fiamme; stadio 2 pecora col vello a falò, corna a ricciolo color crema, muso e zampe neri; stadio 3 montone fiero, vello di pomice ocra-grigia con crepe arancio, corna e zoccoli di fuoco). Il racconto: un batuffolo che scalda, un falò che cammina, il fuoco che si è fatto pietra ma brucia ancora sotto.
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 17, rifatto il 2026-12-26 come montone "testa calda → testa dura" (stadio 1 agnellino di lana rosso ruggine col ciuffo di fuoco sulla fronte e i bozzi delle corna; stadio 2 montone a metà carica con la criniera di fuoco e le corna marroni arricciate; stadio 3 montone enorme a testa bassa con le corna di pietra e la brace nelle crepe). Il racconto: da giovane è una testa calda, crescendo diventa una testa dura.
 
 | Voce | Bozza |
 | --- | --- |
@@ -716,7 +716,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 19 (stadio 1 pipistrellino appollaiato, a
 
 > Scritta da Claude il 2026-12-26 come bozza, su richiesta di Davide; **da approvare**. I numeri sono segnaposto; i nomi sono da controllare.
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 20 (stadio 1 axolotl rosa acceso con sei zampe e un sorriso largo; stadio 2 più lungo, branchie di rivoli d'acqua blu; stadio 3 otto zampe, corona di branchie d'acqua, coda d'acqua). L'axolotl vero non fa la metamorfosi e **rigenera le zampe**. Il racconto: carino ma qualcosa non torna, ricorda l'acqua, il bambino che non è mai cresciuto e non ne ha bisogno.
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 20, stadi 2 e 3 rifatti il 2026-12-26 (stadio 1 axolotl rosa acceso col sorriso largo e le branchie piumate; stadio 2 branchie fatte di rametti d'acqua blu e coda con la pinna d'acqua; stadio 3 corona enorme di branchie d'acqua, coda tutta d'acqua, ghigno coi denti). Il mito di Xolotl, il dio aztechi dei mostri che si nasconde nell'axolotl, resta come racconto.
 
 | Voce | Bozza |
 | --- | --- |

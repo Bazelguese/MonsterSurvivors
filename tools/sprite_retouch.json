@@ -15,11 +15,7 @@
   "pixelate: {cells, e facoltativi colors, dark_share, dark_val} rende a pixel uno sprite disegnato liscio, alla fine (sullo sprite da 256 px): cells quadretti per lato, scelti perche' sullo schermo siano grandi come i pixel dello stadio 2 della stessa linea (misurati sull'immagine di Midjourney: grandezza del pixel e della creatura), tenendo conto che lo stadio 1 nel gioco e' piu' piccolo. Deciso da Davide il 2026-12-04 per i cinque stadi 1 lisci (cavalluccio, lombrico, barracuda, colibri', clamidosauro).",
   "thin_outline: {px, max_val} assottiglia il contorno scuro dall'esterno, sull'immagine grande prima di rimpicciolirla (cosi' il bordo resta liscio): i pixel scuri (canale piu' alto sotto max_val) entro px pixel dallo sfondo diventano trasparenti. Per lo scoiattolo 3 (Davide, 2026-12-04): contorno rosso scuro reso nero come gli stadi 1 e 2, e sottile circa la meta' (px 12)."
  ],
- "lemure_2": {
-  "cut": {
-   "recover_body": true
-  }
- },
+ "lemure_2": {},
  "squalo_2": {
   "cut": {
    "recover_body": true
@@ -1730,23 +1726,11 @@
   ]
  },
  "colibri_vortice_3": {
-  "colors": [
-   {
-    "hue": [
-     222,
-     280
-    ],
-    "sat": [
-     0.08,
-     1
-    ],
-    "val": [
-     0.15,
-     1
-    ],
-    "set_hue": 208
-   }
-  ]
+  "cut": {
+   "mode": "color",
+   "threshold": 8,
+   "erode": 1
+  }
  },
  "lombrico_3": {
   "colors": [

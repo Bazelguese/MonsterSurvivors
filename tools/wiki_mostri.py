@@ -2,7 +2,7 @@
 # letta da docs/MOSTRI.md (le schede) e data/monsters/*.tres (cosa c'è oggi nel gioco).
 # Uso: python3 tools/wiki_mostri.py <cartella di uscita>
 # Scrive <cartella>/index.html e <cartella>/sprites/ (gli sprite rimpiccioliti a 160 px).
-# La pagina si pubblica come artifact: https://claude.ai/artifact/TrdmyPpdxb5ZwE7hEE9ve3
+# La pagina si pubblica come artifact: https://claude.ai/artifact/TrdmyPpdxb5ZwE7hEE9ve3 (36 linee dal 2026-12-26: quelle senza scheda in MOSTRI.md si mostrano col solo disegno, da LINEE_EVOLUTIVE.md)
 import re, sys, html, glob, math, os
 from PIL import Image
 
@@ -13,7 +13,10 @@ md = open(f'{REPO}/docs/MOSTRI.md', encoding='utf-8').read()
 
 PRE = ['furetto_mascherato', 'medusa_ciclope', 'talpa_geode', 'lumaca_felce', 'colibri_vortice', 'lemure',
        'tartaruga_cyborg', 'tasso_occhi', 'falena', 'scarabeo', 'barracuda', 'sfinge', 'coniglio', 'leone',
-       'lombrico', 'squalo']
+       'lombrico', 'squalo', 'agnello', 'scorpione', 'pipistrello', 'axolotl', 'cavalluccio', 'cervo',
+       'scoiattolo', 'clamidosauro', 'elefante', 'pescepalla', 'upupa', 'formica', 'cuculo', 'martin', 'istrice',
+       'lucciola', 'ghepardo', 'rana', 'gipeto', 'bruco']
+lev = open(f'{REPO}/docs/LINEE_EVOLUTIVE.md', encoding='utf-8').read()
 EL = {'Fuoco': 'fire', 'Acqua': 'water', 'Terra': 'earth', 'Natura': 'nature', 'Aria': 'air',
       'Fulmine': 'thunder', 'Metallo': 'metal', 'Corruzione': 'corr'}
 STATS = ['Potenza', "Velocità d'attacco", 'Ricarica', 'Area', 'Portata', 'Velocità di movimento']
@@ -45,15 +48,29 @@ for i in range(1, len(parts), 2):
     head = body.split('\n', 1)[0]
     body = re.split(r'\n## |\n# |\n---\n', '\n' + body.split('\n', 1)[1])[0]
     m = re.match(r'(.+?) — (.+?)(?::| \()', head)
-    els = [e.strip() for e in m.group(1).split('/')]
+    els = [e.strip() for e in re.split(r'/|→', m.group(1))]
     name = m.group(2).strip()
     rows = [(a.strip(), b.strip()) for a, b in re.findall(r'^\| ([^|]+?) \| (.+) \|$', body, re.M)
             if a.strip() not in ('Voce', '---')]
     asp = re.search(r'^Aspetto: (.+)$', body, re.M)
-    notes = re.findall(r'^\*(Nel gioco.+)\*$', body, re.M)
+    notes = re.findall(r'^\*(Nel gioco.+)\*$', body, re.M) + re.findall(r'^> (\*\*Da riscrivere\*\*.+)$', body, re.M)
     know = re.findall(r'^- (.+)$', body.split('Da sapere:')[1], re.M) if 'Da sapere:' in body else []
     lines.append(dict(n=n, els=els, name=name, rows=rows, asp=asp.group(1) if asp else '', notes=notes,
-                      know=know, draft='bozza' in head, pre=PRE[n - 1]))
+                      know=know, draft='bozza' in head, pre=PRE[n - 1], stub=False))
+
+# --- le linee che hanno solo il disegno (scheda delle mosse ancora da scrivere) ---
+have = {L['n'] for L in lines}
+for m in re.finditer(r'^## (\d+)b?\. (.+?) — (.+?)(?: \(|,|$)(.*)$', lev, re.M):
+    n = int(m.group(1))
+    if n in have or n > len(PRE) or re.match(r'^## \d+a\.', m.group(0)):
+        continue
+    body = lev[m.end():].split('\n## ', 1)[0]
+    idea = re.search(r'^### L\'idea: (.+)$', body, re.M)
+    lines.append(dict(n=n, els=[e.strip() for e in re.split(r'/|→', m.group(2))], name=m.group(3).strip(), rows=[],
+                      asp='', notes=[], know=[], draft=False, pre=PRE[n - 1], stub=True,
+                      idea=idea.group(1).strip() if idea else ''))
+    have.add(n)
+lines.sort(key=lambda L: L['n'])
 
 # --- cosa c'è oggi nel gioco ---
 def tname(p):
@@ -143,7 +160,27 @@ def learn(t):
 SKIP = ('Nome', 'Elementi', 'Statistiche', 'Profilo di crescita', 'Passiva', 'Firma', 'Mosse che può imparare')
 
 
+def stub_section(L):
+    sprites = ''.join(
+        f'<figure><div class="plate"><img src="sprites/{L["pre"]}_{k + 1}.png" alt="{html.escape(L["name"])}, stadio {k + 1}" width="160" height="160" loading="lazy"></div>'
+        f'<figcaption><b>Stadio {k + 1}</b><span></span></figcaption></figure>'
+        + ('<div class="arrow" aria-hidden="true"></div>' if k < 2 else '') for k in range(3))
+    return f'''
+<section class="line" id="linea-{L["n"]}" style="--c:var(--{EL[L["els"][0]]})">
+ <header class="lhead">
+  <div class="ltitle"><span class="num"><span>{L["n"]}</span></span><div><h2>{html.escape(L["name"])}</h2>
+  <p class="meta">{chips(L["els"])}<span class="badge todo">Scheda delle mosse da scrivere</span></p>
+  <p class="role">{inline(L["idea"])}</p></div></div>
+  <div class="evo">{sprites}</div>
+ </header>
+ <p class="note">{inline(f"Il disegno è fatto (`LINEE_EVOLUTIVE.md`, sezione {L['n']}); la scheda con zona, firme, passive, mosse e statistiche si scrive in `MOSTRI.md`.")}</p>
+ <p class="top"><a href="#indice">Torna all'indice</a></p>
+</section>'''
+
+
 def section(L):
+    if L.get('stub'):
+        return stub_section(L)
     names = stage_names(L)
     st = stats(L); gr = growth(L)
     zone, role = roles.get(L['name'].split(' (')[0], ('', ''))
@@ -216,13 +253,13 @@ def zone_of(L):
     return ''
 
 for L in lines:
-    L['zone'] = zone_of(L); L['names'] = stage_names(L)
+    L['zone'] = '' if L['stub'] else zone_of(L); L['names'] = stage_names(L)
 
 cards = ''.join(
     f'<a class="icard{" d" if L["draft"] else ""}" href="#linea-{L["n"]}" style="--c:var(--{EL[L["els"][0]]})">'
     f'<span class="inum">{L["n"]}</span><img src="sprites/{L["pre"]}_3.png" alt="" width="72" height="72" loading="lazy">'
     f'<span class="iname">{html.escape(L["name"])}</span><span class="imeta">{chips(L["els"])}</span>'
-    f'<span class="izone">{L["zone"]}{" · bozza" if L["draft"] else ""}</span></a>' for L in lines)
+    f'<span class="izone">{"scheda da scrivere" if L["stub"] else L["zone"]}{" · bozza" if L["draft"] else ""}</span></a>' for L in lines)
 
 ring = {'Attorno': [], 'Campo': [], 'Perimetro': []}
 for L in lines:
@@ -233,6 +270,8 @@ svg = ['<svg viewBox="-330 -330 660 660" role="img" aria-label="Le tre zone: Att
        '<text y="-292" class="zl">Perimetro</text><text y="-207" class="zl">Campo</text><text y="-117" class="zl">Attorno</text>',
        '<g class="tamer"><circle r="16"/><text y="38">domatore</text></g>']
 for z, Ls in ring.items():
+    if z not in R:
+        continue
     k = len(Ls)
     for j, L in enumerate(Ls):
         a = -math.pi / 2 + (j + 0.5) * 2 * math.pi / k + (0.25 if z == 'Campo' else 0)
@@ -242,8 +281,9 @@ for z, Ls in ring.items():
                    f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{sz / 2 + 2}" class="dot{" dd" if L["draft"] else ""}" style="--c:var(--{EL[L["els"][0]]})"/>'
                    f'<image href="sprites/{L["pre"]}_1.png" x="{x - sz / 2:.0f}" y="{y - sz / 2:.0f}" width="{sz}" height="{sz}"/></a>')
 svg.append('</svg>')
-zcount = ' · '.join(f'{z} {len(v)}' for z, v in ring.items())
-nd = sum(1 for L in lines if not L['draft'])
+zcount = ' · '.join(f'{z} {len(v)}' for z, v in ring.items() if z in R)
+nd = sum(1 for L in lines if not L['draft'] and not L['stub'])
+nt = sum(1 for L in lines if L['stub'])
 
 os.makedirs(f'{OUT}/sprites', exist_ok=True)
 for p in PRE:
@@ -254,6 +294,8 @@ for p in PRE:
 page = open(f'{HERE}/wiki_mostri_template.html', encoding='utf-8').read()
 page = (page.replace('{{RING}}', '\n'.join(svg)).replace('{{CARDS}}', cards)
         .replace('{{SECTIONS}}', ''.join(section(L) for L in lines))
-        .replace('{{ND}}', str(nd)).replace('{{NB}}', str(len(lines) - nd)).replace('{{ZONES}}', zcount))
+        .replace('{{ND}}', str(nd)).replace('{{NB}}', str(len(lines) - nd - nt)).replace('{{NT}}', str(nt))
+        .replace('{{NL}}', str(len(lines))).replace('{{NF}}', str(3 * len(lines)))
+        .replace('{{DATE}}', __import__('datetime').date.today().strftime('%d/%m/%Y')).replace('{{ZONES}}', zcount))
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
 print('linee', len(lines), 'decise', nd, 'zone', zcount, 'kB', len(page) // 1024)
