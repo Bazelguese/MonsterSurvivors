@@ -1,7 +1,7 @@
 """Sforna i mostri con lo scheletro.
 
-Uso: python3 tools/rig_bake.py [furetto mascardo fioretto talpa medusa lumaca] [--preview <cartella>]
-Senza nomi li sforna tutti. --preview salva i pezzi e la figura ricomposta, da guardare.
+Uso: python3 tools/rig_bake.py [nome...] [--preview <cartella>]
+I nomi sono quelli di RECIPES; senza nomi li sforna tutti (qualche minuto: meglio pochi per volta). --preview salva i pezzi e la figura ricomposta, da guardare.
 Per cambiare un taglio, un osso o un movimento si cambia la ricetta (tools/rig_<nome>.py).
 """
 
@@ -10,7 +10,7 @@ import sys
 
 import rig_core
 
-RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca"]
+RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciottolo", "drusore", "ferruga", "elmuga", "fortezzuga", "demonasso", "tessonasso", "rampasso"]
 
 
 def main():

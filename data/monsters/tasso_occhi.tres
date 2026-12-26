@@ -24,6 +24,9 @@
 [ext_resource type="Resource" path="res://data/moves/corruption/bloodlust.tres" id="m28_bloodlust"]
 [ext_resource type="Resource" path="res://data/moves/corruption/wither.tres" id="m28_wither"]
 [ext_resource type="Resource" path="res://data/duel_lines/tasso_occhi.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/rig/tasso_1.tres" id="rig1"]
+[ext_resource type="Resource" path="res://data/rig/tasso_2.tres" id="rig2"]
+[ext_resource type="Resource" path="res://data/rig/tasso_3.tres" id="rig3"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -127,6 +130,7 @@ bonus = 0.4
 script = ExtResource("2")
 display_name = "Demonasso"
 sprite = ExtResource("6")
+rig = ExtResource("rig1")
 sprite_size = 1.1
 behavior = 1
 hunger_glow_point = Vector2(0.235, 0.46)
@@ -154,6 +158,7 @@ multiplier = 2.0
 script = ExtResource("2")
 display_name = "Tessonasso"
 sprite = ExtResource("7")
+rig = ExtResource("rig2")
 sprite_size = 1.6
 behavior = 1
 hunger_glow_point = Vector2(0.275, 0.45)
@@ -186,6 +191,7 @@ effect = 46
 script = ExtResource("2")
 display_name = "Rampasso"
 sprite = ExtResource("8")
+rig = ExtResource("rig3")
 sprite_size = 2.2
 behavior = 1
 hunger_glow_point = Vector2(0.325, 0.18)

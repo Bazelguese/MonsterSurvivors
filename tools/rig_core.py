@@ -153,8 +153,8 @@ def over(under, top):
     return out
 
 
-INK_MAX = 0.2        # sotto questa luce un pixel e' contorno
-INK_REACH = 4.3      # quanto contorno attorno a se' si prende il pezzo davanti, in pixel dello sprite
+INK_MAX = 0.2        # sotto questa luce un pixel e' contorno (chi ha la pelle quasi nera ne ha uno suo: INK_MAX della ricetta)
+INK_REACH = 4.3      # quanto contorno attorno a se' si prende il pezzo davanti, in pixel dello sprite (di piu' per chi ha linee piu' grosse)
 CRUMB = 1.0          # mezza larghezza sotto cui un pezzetto e' una briciola
 STUB = 2.6           # mezza larghezza di un mozzicone di contorno
 ISLAND = 60          # sotto quest'area un pezzetto staccato va al vicino
@@ -219,7 +219,7 @@ def settle(owner, whole):
     return owner
 
 
-def assemble(parts, src):
+def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0):
     """Mette insieme disegno vero e parti nascoste. Da fermo si vede proprio il disegno: ogni suo
     pixel e' di un pezzo solo, e il nuovo sta soltanto dove qualcosa davanti lo copre.
     Il contorno fra due pezzi va a quello davanti; quello dietro continua sotto, coi suoi colori,
@@ -227,7 +227,7 @@ def assemble(parts, src):
     ne' un bordo tagliato, ne' una riga nera di un altro."""
     shown = [k for k, part in enumerate(parts) if not hidden(part.name)]
     whole = src[..., 3] > 0.5
-    ink = whole & (src[..., :3].max(-1) < INK_MAX)
+    ink = whole & (src[..., :3].max(-1) < ink_max)
     owner = np.full(whole.shape, -1)
     for k in shown:
         if parts[k].real is not None:
@@ -241,7 +241,7 @@ def assemble(parts, src):
     owner[line] = -1
     for k in shown:
         if parts[k].real is not None and not parts[k].keeps:
-            owner[line & near_to(owner == k, INK_REACH)] = k
+            owner[line & near_to(owner == k, reach)] = k
     # (scritti in ordine: quello davanti passa per ultimo e vince)
     owner = settle(owner, whole)
     # Un mozzicone di contorno che sporge da un pezzo e' la riga di quello dietro: torna a lui.
@@ -253,7 +253,7 @@ def assemble(parts, src):
         stub = mine & line & ~near_to(~spread(~mine, STUB * RES), STUB + 0.6)
         for j in shown:
             if j != k and parts[j].real is not None and not parts[j].keeps:
-                owner[stub & near_to((before == j) & ~ink, INK_REACH + 1.0)] = j
+                owner[stub & near_to((before == j) & ~ink, reach + 1.0)] = j
     # Le briciole: pezzetti staccati o schegge sottili vanno al vicino.
     for k in shown:
         if parts[k].real is None or parts[k].keeps:
@@ -266,6 +266,8 @@ def assemble(parts, src):
             if patch.sum() < ISLAND * RES * RES:
                 owner[patch] = -1
     owner = settle(owner, whole)
+    if spur > 0:
+        owner = share_spurs(parts, owner, line, ink, spur)
     images = []
     for k, part in enumerate(parts):
         if hidden(part.name):
@@ -273,8 +275,30 @@ def assemble(parts, src):
             continue
         mine = src.copy()
         mine[..., 3] *= owner == k
-        images.append(over(complete(part, mine, ink, whole & (owner > k)), mine))
+        back = complete(part, mine, ink, whole & (owner > k))
+        if spur > 0 and part.outlined and not part.keeps:
+            skin = ((mine[..., 3] > 0.5) & ~ink) | ((back[..., 3] > 0.5) & (np.abs(back[..., :3] - np.array(part.ink) / 255.0).max(-1) > 0.012))
+            back[..., 3] *= near_to(skin, spur)
+        images.append(over(back, mine))
     return images, alone
+
+
+def share_spurs(parts, owner, line, ink, spur):
+    """Le punte nere: contorno piu' lontano di spur dalla pelle del suo pezzo. Quando il pezzo si sposta
+    resterebbero appese da sole; vanno a chi ha la pelle piu' vicina."""
+    owner = owner.copy()
+    skins = {k: near for k, near in ((k, (owner == k) & ~ink) for k in range(len(parts)) if not parts[k].keeps) if near.any()}
+    lone = np.zeros_like(line)
+    for k, skin in skins.items():
+        lone |= (owner == k) & line & ~near_to(skin, spur)
+    for wide in np.arange(1.0, 12.0, 1.0):
+        if not lone.any():
+            break
+        for k in sorted(skins, reverse=True):
+            mine = lone & near_to(skins[k], wide)
+            owner[mine] = k
+            lone &= ~mine
+    return owner
 
 
 def complete(part, mine, ink, room):
@@ -449,7 +473,7 @@ class Weights:
 def bake(recipe, preview=None):
     src = load_source(recipe.PICTURE)
     parts = recipe.build_parts(src)
-    images, alone = assemble(parts, src)
+    images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0))
     images = [bleed(i) for i in images]
     boxes = [box_of(i) for i in images]
     # I pezzi in fila nell'atlante, dal piu' alto.

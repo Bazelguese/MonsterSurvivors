@@ -7,6 +7,8 @@ extends Skeleton3D
 
 signal clip_ended(clip: StringName)
 
+# Quanto una zampa si puo' allungare al massimo, rispetto al disegno.
+const LONGEST: float = 1.4
 const LAYER_GAP: float = 0.004
 ## I canali di ogni osso in una posa.
 const X: int = 0
@@ -354,7 +356,7 @@ func _stand_softly(delta: float) -> void:
 
 
 # Coscia e gamba si piegano perché la caviglia arrivi dove dice il movimento; se è troppo
-# lontana si allungano un po'.
+# lontana si allungano un po', e oltre LONGEST il piede si stacca da dove dovrebbe stare.
 func _place_legs() -> void:
 	for k: int in data.legs.size() / 4:
 		var upper: int = data.legs[k * 4]
@@ -368,6 +370,9 @@ func _place_legs() -> void:
 		var shin: Vector2 = _pivots[paw] - _pivots[lower]
 		var far: float = maxf(hip.distance_to(goal), 1.0)
 		var reach: float = (thigh.length() + shin.length()) * 0.9995
+		if far > reach * LONGEST:
+			goal = hip + (goal - hip) * (reach * LONGEST / far)
+			far = reach * LONGEST
 		var longer: float = maxf(far / reach, 1.0)
 		var a: float = thigh.length() * longer
 		var b: float = shin.length() * longer

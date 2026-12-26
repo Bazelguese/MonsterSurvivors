@@ -1,6 +1,6 @@
 extends Node3D
-## Prova dei mostri con lo scheletro nel duello vero (docs/PIANO_SCHELETRI.md, passo SK2):
-## i tre stadi del furetto insieme, davanti al boss. Controlla che ogni momento abbia il suo
+## Prova dei mostri con lo scheletro nel duello vero (docs/PIANO_SCHELETRI.md, passi SK2 e SK3):
+## i tre stadi di una linea insieme, davanti al boss (--line=furetto|talpa|tartaruga|tasso; senza, il furetto). Controlla che ogni momento abbia il suo
 ## movimento, che il colpo arrivi quando arrivava col disegno intero, che restino a terra coi KO,
 ## che il cambio di stadio e l'interruttore (F6) cambino corpo.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va);
@@ -10,7 +10,13 @@ extends Node3D
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
-const FERRET: MonsterData = preload("res://data/monsters/furetto_mascherato.tres")
+## Le linee con le ossa: i dati del mostro e come si chiamano i file degli scheletri.
+const LINES: Dictionary = {
+	"furetto": [preload("res://data/monsters/furetto_mascherato.tres"), "furetto"],
+	"talpa": [preload("res://data/monsters/talpa_geode.tres"), "talpa_geode"],
+	"tartaruga": [preload("res://data/monsters/tartaruga_cyborg.tres"), "tartaruga"],
+	"tasso": [preload("res://data/monsters/tasso_occhi.tres"), "tasso"],
+}
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Una mossa per coreografia, e il movimento che le tocca.
 const MOVES: Dictionary = {
@@ -21,7 +27,6 @@ const MOVES: Dictionary = {
 	"skybolt": [preload("res://data/moves/lightning/skybolt.tres"), "call"],
 	"second_wind": [preload("res://data/moves/air/second_wind.tres"), "help"],
 }
-const NAMES: Array[String] = ["Scintillo", "Mascardo", "Fioretto"]
 
 var _scene: Node3D
 var _duel: DuelSystem
@@ -29,19 +34,26 @@ var _stage: DuelStage
 var _checks: int = 0
 var _failures: int = 0
 var _label: Label
+var _monster: MonsterData
+var _file: String
 
 
 func _ready() -> void:
 	(load("res://data/config/duel.tres") as DuelConfig).interventions = false
 	(load("res://data/config/duel.tres") as DuelConfig).orders = false
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	var line: String = "furetto"
 	var film: String = ""
 	var who: int = -1
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--film="):
 			film = option.trim_prefix("--film=")
+		elif option.begins_with("--line="):
+			line = option.trim_prefix("--line=")
 		elif option.begins_with("--who="):
 			who = option.trim_prefix("--who=").to_int()
+	_monster = LINES[line][0]
+	_file = LINES[line][1]
 	if OS.get_cmdline_user_args().has("--tour"):
 		await _tour(who)
 		get_tree().quit()
@@ -59,7 +71,7 @@ func _ready() -> void:
 	await _check_hurt()
 	await _check_down()
 	await _check_stage()
-	print("Le ossa nel duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	print("Le ossa nel duello, %s: %s (%d controlli)." % [line, "tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
 
@@ -70,16 +82,16 @@ func _check_wearing() -> void:
 	await _open([1, 2, 3])
 	for fighter: int in 3:
 		var figure: RigFigure = _figure(fighter)
-		_check("%s: ha il corpo del suo stadio" % NAMES[fighter], figure.body != null and figure.body.data == FERRET.rig_at(fighter)
-				and figure.body.data.resource_path.get_file() == "furetto_%d.tres" % (fighter + 1))
-		_check("%s: il disegno intero non si vede, il corpo sì" % NAMES[fighter], figure.layers == 0 and figure.body.is_visible_in_tree())
-		_check("%s: da fermo fa il movimento da fermo" % NAMES[fighter], figure.body.clip == figure.move_name("stand"))
-		_check("%s: il corpo è alto quanto il disegno" % NAMES[fighter], is_equal_approx(figure.body.global_basis.y.length(), figure.side), "%.2f e %.2f" % [figure.body.global_basis.y.length(), figure.side])
-		_check("%s: guarda il boss" % NAMES[fighter], _looks_at_boss(figure))
+		_check("%s: ha il corpo del suo stadio" % _name(fighter), figure.body != null and figure.body.data == _monster.rig_at(fighter)
+				and figure.body.data.resource_path.get_file() == "%s_%d.tres" % [_file, fighter + 1])
+		_check("%s: il disegno intero non si vede, il corpo sì" % _name(fighter), figure.layers == 0 and figure.body.is_visible_in_tree())
+		_check("%s: da fermo fa il movimento da fermo" % _name(fighter), figure.body.clip == figure.move_name("stand"))
+		_check("%s: il corpo è alto quanto il disegno" % _name(fighter), is_equal_approx(figure.body.global_basis.y.length(), figure.side), "%.2f e %.2f" % [figure.body.global_basis.y.length(), figure.side])
+		_check("%s: guarda il boss" % _name(fighter), _looks_at_boss(figure))
 		figure.paint(&"gone", 0.5)
 		var skin: ShaderMaterial = figure.get("_skin")
 		var shade: ShaderMaterial = figure.get("_shade")
-		_check("%s: sparendo spariscono corpo e ombra" % NAMES[fighter], skin.get_shader_parameter(&"gone") == 0.5 and shade.get_shader_parameter(&"gone") == 0.5)
+		_check("%s: sparendo spariscono corpo e ombra" % _name(fighter), skin.get_shader_parameter(&"gone") == 0.5 and shade.get_shader_parameter(&"gone") == 0.5)
 		figure.paint(&"gone", 0.0)
 	# L'interruttore, due volte.
 	_stage.on_bones_toggled()
@@ -104,7 +116,7 @@ func _check_moves(fighter: int) -> void:
 			await _open([1, 2, 3], fighter, MOVES[title][0], bones)
 			var figure: RigFigure = _figure(fighter)
 			hits.append(await _play_move(figure, title, MOVES[title][1] if bones else "", fighter))
-		_check("%s, %s: il colpo arriva quando arrivava col disegno" % [NAMES[fighter], title], absf(hits[0] - hits[1]) < 0.03, "%.2f e %.2f s" % [hits[0], hits[1]])
+		_check("%s, %s: il colpo arriva quando arrivava col disegno" % [_name(fighter), title], absf(hits[0] - hits[1]) < 0.03, "%.2f e %.2f s" % [hits[0], hits[1]])
 
 
 # Gioca la mossa; ritorna quando il duello ne ha dato il risultato (secondi dalla conferma).
@@ -132,12 +144,12 @@ func _play_move(figure: RigFigure, title: String, role: String, fighter: int) ->
 				hit_at = clock[0]
 		broken = broken or not figure.body.global_transform.is_finite()
 	if not role.is_empty():
-		_check("%s, %s: fa il suo movimento" % [NAMES[fighter], title], seen and not broken, role)
-		_check("%s, %s: e torna fermo" % [NAMES[fighter], title], figure.body.clip == figure.move_name("stand"), String(figure.body.clip))
+		_check("%s, %s: fa il suo movimento" % [_name(fighter), title], seen and not broken, role)
+		_check("%s, %s: e torna fermo" % [_name(fighter), title], figure.body.clip == figure.move_name("stand"), String(figure.body.clip))
 		if role in ["hit", "leap"]:
-			_check("%s, %s: il morso arriva col colpo" % [NAMES[fighter], title], absf(hit_at - done[0]) < 0.05, "%.2f e %.2f s" % [hit_at, done[0]])
+			_check("%s, %s: il morso arriva col colpo" % [_name(fighter), title], absf(hit_at - done[0]) < 0.05, "%.2f e %.2f s" % [hit_at, done[0]])
 		elif role in ["cast", "place"]:
-			_check("%s, %s: lancia o posa prima che il colpo arrivi" % [NAMES[fighter], title], hit_at > 0.0 and hit_at < done[0] + 0.02, "%.2f e %.2f s" % [hit_at, done[0]])
+			_check("%s, %s: lancia o posa prima che il colpo arrivi" % [_name(fighter), title], hit_at > 0.0 and hit_at < done[0] + 0.02, "%.2f e %.2f s" % [hit_at, done[0]])
 	return done[0]
 
 
@@ -146,18 +158,18 @@ func _check_hurt() -> void:
 	for fighter: int in 3:
 		var figure: RigFigure = _figure(fighter)
 		figure.recoil(Vector3.LEFT * 0.4, 0.2)
-		_check("%s: prima del colpo non si piega" % NAMES[fighter], figure.body.clip == figure.move_name("stand"))
+		_check("%s: prima del colpo non si piega" % _name(fighter), figure.body.clip == figure.move_name("stand"))
 		await _pause(0.3)
-		_check("%s: colpito incassa" % NAMES[fighter], figure.body.clip == figure.move_name("hurt"), String(figure.body.clip))
+		_check("%s: colpito incassa" % _name(fighter), figure.body.clip == figure.move_name("hurt"), String(figure.body.clip))
 		figure.lunge(Vector3.LEFT * 0.6, 0.1, 0.2)
-		_check("%s: schiva" % NAMES[fighter], figure.body.clip == figure.move_name("dodge"))
+		_check("%s: schiva" % _name(fighter), figure.body.clip == figure.move_name("dodge"))
 		figure.hop_home(0.6, 0.4)
-		_check("%s: balza" % NAMES[fighter], figure.body.clip == figure.move_name("hop"))
+		_check("%s: balza" % _name(fighter), figure.body.clip == figure.move_name("hop"))
 		# Fermo d'impatto: si ferma anche il corpo.
 		var before: float = figure.body.clip_time
 		figure.speed = 0.0
 		figure.advance(0.2)
-		_check("%s: nel fermo d'impatto si ferma" % NAMES[fighter], is_equal_approx(figure.body.clip_time, before))
+		_check("%s: nel fermo d'impatto si ferma" % _name(fighter), is_equal_approx(figure.body.clip_time, before))
 		figure.speed = 1.0
 
 
@@ -168,25 +180,25 @@ func _check_down() -> void:
 		figure.fall()
 		await _pause(1.6)
 		var lying: float = figure.body.clip_time
-		_check("%s: a terra resta nell'ultima posa" % NAMES[fighter], figure.body.clip == figure.move_name("fall") and is_equal_approx(lying, figure.body.clip_seconds(figure.body.clip)))
+		_check("%s: a terra resta nell'ultima posa" % _name(fighter), figure.body.clip == figure.move_name("fall") and is_equal_approx(lying, figure.body.clip_seconds(figure.body.clip)))
 		figure.recoil(Vector3.LEFT * 0.3)
 		figure.gather(0.2, 0.2)
 		await _pause(0.2)
-		_check("%s: a terra non fa altro" % NAMES[fighter], figure.body.clip == figure.move_name("fall"))
+		_check("%s: a terra non fa altro" % _name(fighter), figure.body.clip == figure.move_name("fall"))
 		_stage.on_bones_toggled()
 		_stage.on_bones_toggled()
-		_check("%s: riaccese le ossa è ancora a terra" % NAMES[fighter], figure.body.clip == figure.move_name("fall") and figure.body.clip_time > 0.9)
+		_check("%s: riaccese le ossa è ancora a terra" % _name(fighter), figure.body.clip == figure.move_name("fall") and figure.body.clip_time > 0.9)
 		figure.rise()
-		_check("%s: si rialza" % NAMES[fighter], figure.body.clip == figure.move_name("rise"))
+		_check("%s: si rialza" % _name(fighter), figure.body.clip == figure.move_name("rise"))
 		await _pause(1.5)
-		_check("%s: e torna fermo" % NAMES[fighter], figure.body.clip == figure.move_name("stand"))
+		_check("%s: e torna fermo" % _name(fighter), figure.body.clip == figure.move_name("stand"))
 
 
 func _check_stage() -> void:
 	await _open([1, 2, 3])
 	_stage.on_fighter_stage_changed(0, 2)
 	await _pause(0.1)
-	_check("cambio di stadio: cambia corpo", _figure(0).body.data == FERRET.rig_at(1) and is_equal_approx(_figure(0).body.global_basis.y.length(), _figure(0).side))
+	_check("cambio di stadio: cambia corpo", _figure(0).body.data == _monster.rig_at(1) and is_equal_approx(_figure(0).body.global_basis.y.length(), _figure(0).side))
 
 
 # --- Le foto e il filmato ---
@@ -240,7 +252,7 @@ func _tour(who: int) -> void:
 			continue
 		for title: String in MOVES:
 			await _open([1, 2, 3], fighter, MOVES[title][0])
-			_label.text = "%s: %s" % [NAMES[fighter], (MOVES[title][0] as TechniqueData).display_name]
+			_label.text = "%s: %s" % [_name(fighter), (MOVES[title][0] as TechniqueData).display_name]
 			await _pause(0.7)
 			_duel.on_action_chosen(1)
 			await _pause(1.9)
@@ -272,6 +284,7 @@ func _open(stages: Array, actor: int = 0, move: TechniqueData = null, bones: boo
 	var squad: Array[DuelFighter] = []
 	for stage: int in stages:
 		var fighter: DuelFighter = SQUAD.fighters[1].duplicate() as DuelFighter
+		fighter.monster = _monster
 		fighter.stage = stage
 		if move != null:
 			fighter.moves = [move] as Array[TechniqueData]
@@ -307,6 +320,10 @@ func _open_with(setup: DuelSetup, bones: bool = true) -> void:
 	if not bones:
 		_stage.on_bones_toggled()
 	await get_tree().process_frame
+
+
+func _name(fighter: int) -> String:
+	return _monster.stages[fighter].display_name
 
 
 func _figure(fighter: int) -> RigFigure:

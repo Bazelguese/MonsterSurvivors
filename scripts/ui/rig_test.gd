@@ -4,7 +4,7 @@ extends Node3D
 ## (DuelFigure nel duello; quando si sposta, il saltello o il galleggiamento della partita). A
 ## destra le ossa.
 ## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
-## Opzioni dopo "--": --who=N il mostro (0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo); --tour il giro da
+## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
@@ -21,6 +21,14 @@ const CAST: Array[Dictionary] = [
 	{"name": "Scavino", "rig": preload("res://data/rig/talpa_geode_2.tres"), "picture": preload("res://art/sprites/talpa_geode_2.png"), "pace": 1.1, "tall": 1.6},
 	{"name": "Ciclomeda", "rig": preload("res://data/rig/medusa_ciclope_3.tres"), "picture": preload("res://art/sprites/medusa_ciclope_3.png"), "pace": 1.0, "tall": 2.2},
 	{"name": "Germolo", "rig": preload("res://data/rig/lumaca_felce_1.tres"), "picture": preload("res://art/sprites/lumaca_felce_1.png"), "pace": 1.1, "tall": 1.1},
+	{"name": "Ciottolo", "rig": preload("res://data/rig/talpa_geode_1.tres"), "picture": preload("res://art/sprites/talpa_geode_1.png"), "pace": 1.1, "tall": 1.1},
+	{"name": "Drusore", "rig": preload("res://data/rig/talpa_geode_3.tres"), "picture": preload("res://art/sprites/talpa_geode_3.png"), "pace": 1.0, "tall": 2.2},
+	{"name": "Ferruga", "rig": preload("res://data/rig/tartaruga_1.tres"), "picture": preload("res://art/sprites/tartaruga_cyborg_1.png"), "pace": 1.1, "tall": 1.1},
+	{"name": "Elmuga", "rig": preload("res://data/rig/tartaruga_2.tres"), "picture": preload("res://art/sprites/tartaruga_cyborg_2.png"), "pace": 1.1, "tall": 1.6},
+	{"name": "Fortezzuga", "rig": preload("res://data/rig/tartaruga_3.tres"), "picture": preload("res://art/sprites/tartaruga_cyborg_3.png"), "pace": 1.0, "tall": 2.2},
+	{"name": "Demonasso", "rig": preload("res://data/rig/tasso_1.tres"), "picture": preload("res://art/sprites/tasso_occhi_1.png"), "pace": 1.2, "tall": 1.1},
+	{"name": "Tessonasso", "rig": preload("res://data/rig/tasso_2.tres"), "picture": preload("res://art/sprites/tasso_occhi_2.png"), "pace": 1.1, "tall": 1.6},
+	{"name": "Rampasso", "rig": preload("res://data/rig/tasso_3.tres"), "picture": preload("res://art/sprites/tasso_occhi_3.png"), "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall"]
