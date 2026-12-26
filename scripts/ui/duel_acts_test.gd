@@ -398,6 +398,8 @@ func _check_weight() -> void:
 	_play(1)
 	await _wait_for("action_resolved")
 	await get_tree().process_frame
+	# Un boss con una regola la annuncia subito con un bagliore suo: qui si cerca quello di prima.
+	_duel.boss.rule = null
 	_duel.start(_squad(3, null))
 	await get_tree().process_frame
 	_check("R nel fermo: si riparte alla velocità giusta", _stage.figure_of(0).speed == 1.0 and (_stage.get("_boss") as DuelFigure).speed == 1.0)

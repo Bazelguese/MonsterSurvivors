@@ -300,6 +300,15 @@ func _check_fan() -> void:
 		_check("segno della voce %d: il più importante" % (row + 1), _hud.state.sign_of(row) == wanted[row], str(_hud.state.sign_of(row)))
 	await _check_rows("sei voci")
 	_check_places("sei voci")
+	# Quattro segni insieme sulla stessa voce, con la reazione dal nome più lungo.
+	_hud.on_choice_boosts_offered(PackedStringArray(["", "enigma +1", "", "", "", ""]))
+	_hud.state.reactions[1] = "Corrente ascensionale"
+	_hud.state.matchups[1] = 1
+	await _settle()
+	_check("quattro segni: ci sono tutti", _hud.state.signs_of(1).size() == 4, str(_hud.state.signs_of(1)))
+	await _check_rows("quattro segni")
+	_give_six()
+	await _settle()
 	# In fretta: due passi giù e subito il tasto 6, a ventaglio che si muove.
 	var chosen: Array[int] = []
 	_hud.action_chosen.connect(func(choice: int) -> void: chosen.append(choice))
@@ -356,7 +365,8 @@ func _check_rows(who: String) -> void:
 		if state.role_text(row) != "" and not state.is_lit(row):
 			_reads("%s: ruolo" % label, state.role_text(row), "fan")
 		for sign: DuelHudState.Sign in state.signs_of(row):
-			_reads("%s: segno" % label, state.sign_text(row, sign, true), "fan")
+			# La reazione può perdere la parola "reazione:", mai il nome.
+			_reads("%s: segno" % label, state.reactions[row] if sign == DuelHudState.Sign.REACTION else state.sign_text(row, sign, true), "fan")
 		_check("%s: la nota si legge intera" % label, _has_note(row), "%s in %s" % [state.note_text(row), _joined("fan")])
 		_all_inside(label)
 		var card: Rect2 = _fan().row_rect(row)

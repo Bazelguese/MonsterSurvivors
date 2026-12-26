@@ -10,6 +10,7 @@ extends DuelHudPart
 ## Ogni voce si disegna attorno al centro del suo bordo sinistro.
 
 const TAG_SIZE: int = 18
+const TAG_SMALL: int = 16
 const NOTE_LARGEST: int = 21
 const NOTE_SMALLEST: int = 16
 ## Come finirà l'attacco: sulla carta e sulle strisce.
@@ -368,6 +369,9 @@ func _paint_card(row: int) -> void:
 	for sign: DuelHudState.Sign in signs:
 		tags.append([state.sign_text(row, sign, true), _sign_color(row, sign)])
 	var tag_size: int = TAG_SIZE
+	# Con tanti segni insieme la reazione tiene solo il suo nome: rimpicciolire non basta.
+	if _tags_width(tags, TAG_SMALL) > right + 8.0 - tag_x and signs.has(DuelHudState.Sign.REACTION):
+		tags[signs.find(DuelHudState.Sign.REACTION)][0] = state.reactions[row]
 	while tag_size > OUTCOME_SMALLEST and _tags_width(tags, tag_size) > right + 8.0 - tag_x:
 		tag_size -= 1
 	for tag: Array in tags:
