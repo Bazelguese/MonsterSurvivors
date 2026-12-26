@@ -4,6 +4,8 @@
 
 **Goal:** il modello del boss con le ossa, le quattro creature della gabbia e una vetrina dove guardarlo accanto al domatore. Il gioco non cambia.
 
+> **Cambiato mentre si costruiva (Davide, 2026-12-26):** niente quattro creature. Nella gabbia c'è una massa generica, parte del corpo: il compito 2, `cage()` di `BossModel` e il tasto C della vetrina non ci sono più.
+
 **Architecture:** un forno (`tools/boss_model.py`) parte dalla bozza e scrive `art/boss/`. La posa calma è la posa di riposo delle ossa; le altre si ottengono portando gomiti e polsi sui punti voluti, lo stesso conto che servirà in gioco. Le creature sono modelli a parte, appesi all'osso `cage`.
 
 **Tech Stack:** Python con numpy e Pillow, `tools/model_core.py`, Godot 4.7.

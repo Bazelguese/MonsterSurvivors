@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
-// Il boss in 3D e la creatura nella sua gabbia: il tessuto dipinto a pixel, il lato in ombra che
+// Il boss in 3D: il tessuto dipinto a pixel, il lato in ombra che
 // affonda nel buio e la luna dietro che accende i bordi. Nessuna luce di Godot, come il resto del
 // gioco. Numeri: data/config/boss_model.tres.
 

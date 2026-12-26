@@ -4882,3 +4882,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La bozza ha circa 7000 triangoli (il domatore 2500) e non ha ossa né movimenti.
 - Aperto: se il boss è davvero un ex domatore (tocca la storia), se la creatura nella gabbia cambia a ogni partita, aspetto e nome. Poi progetto scritto e passi.
 - **Giudizio di Davide sulla tavola: "Incredibile bravissimo".** Scritto il progetto, da approvare: `docs/superpowers/specs/2026-12-26-boss-3d-design.md`, passi B1-B6. Una rilettura a parte ha misurato le braccia della bozza: nella tana la mano non arriva ovunque da ferma, quindi lì il boss corre sul bersaglio.
+
+## 2026-12-26 — Il boss in 3D, passo B1: il corpo
+
+- Fatto: il forno del boss (`tools/boss_model.py`, scrive `art/boss/`), partito dalla bozza approvata e alleggerito (da 6864 a meno di 5000 triangoli), con le ossa di braccia, mani, costole e volto; quattro pose ferme (calmo, dà un ordine, faccia aperta, a terra); il nodo `BossModel` e la vetrina `scenes/tests/test_boss_model.tscn`, nella radura del duello. Il gioco non è cambiato.
+- Deciso da Davide a metà lavoro: nella gabbia "qualcosa di generico". Ora c'è una massa di buio viola con sette occhi rossi, uguale per tutti. Le quattro creature erano già modellate: sono nella storia del ramo, nel commit prima.
+- Corretto anche un errore di `tools/model_core.py`, che scriveva male le rotazioni di mezzo giro. Il domatore, risfornato, è identico a prima.
+- Aperto: il giudizio di Davide sul corpo. Prima di B3 si decide con lui cosa scrive la targa, come le roccaforti dicono quale boss è uscito e cosa succede alla massa quando si vince. Prossimo, col suo ok: B2, i movimenti.

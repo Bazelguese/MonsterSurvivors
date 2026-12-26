@@ -17,5 +17,5 @@ extends Resource
 @export var rim_color: Vector3 = Vector3.ONE
 @export var rim_strength: float = 0.0
 @export_range(0.0, 1.0) var rim_from: float = 0.35
-## Quanto brillano gli occhi, suoi e della creatura.
+## Quanto brillano gli occhi, i suoi e quelli nella gabbia.
 @export var eye_boost: Vector3 = Vector3.ONE

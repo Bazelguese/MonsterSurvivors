@@ -3,7 +3,7 @@ extends Node
 ## nella radura del duello, al posto del boss, col domatore e i mostri davanti per la misura.
 ## Si guarda e basta: il gioco vero non lo usa ancora.
 ## Q/E lo girano; W/S più vicino o più lontano; Z/X la telecamera più in alto o più in basso;
-## 1-4 le pose; C la creatura nella gabbia; F il volto da vicino; H nasconde le scritte.
+## 1-4 le pose; F il volto da vicino; H nasconde le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per lo shader); -- --shots=<cartella>;
 ## -- --tour il giro automatico (--tour=1/3 un pezzo), da registrare con --write-movie.
 
@@ -11,7 +11,6 @@ const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/boss_model.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
-const CREATURES: PackedStringArray = ["rampasso", "lombrico", "squalo", "sfinge"]
 const POSES: Array[StringName] = [BossModel.CALM, BossModel.ORDER, BossModel.SPLIT, BossModel.DOWN]
 const POSE_NAMES: PackedStringArray = ["1 calmo", "2 dà un ordine", "3 la faccia aperta", "4 a terra"]
 const MAX_TRIANGLES: int = 5000
@@ -30,7 +29,6 @@ var _turned: float = 12.0
 var _distance: float = VIEW.x
 var _tilt: float = VIEW.y
 var _pose: int = 0
-var _creature: int = 0
 var _on_face: bool = false
 var _automatic: bool = false
 var _help: Label
@@ -65,7 +63,6 @@ func _ready() -> void:
 	_help.add_theme_constant_override(&"outline_size", 8)
 	_help.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	layer.add_child(_help)
-	_lock_up(0)
 	_look(0.0)
 	_tell()
 	for option: String in OS.get_cmdline_user_args():
@@ -97,8 +94,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key.physical_keycode:
 		KEY_1, KEY_2, KEY_3, KEY_4:
 			_show_pose(key.physical_keycode - KEY_1)
-		KEY_C:
-			_lock_up((_creature + 1) % CREATURES.size())
 		KEY_F:
 			_on_face = not _on_face
 			_distance = FACE_VIEW.x if _on_face else VIEW.x
@@ -111,12 +106,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_pose(index: int) -> void:
 	_pose = index
 	_boss.hold(POSES[index])
-
-
-func _lock_up(index: int) -> void:
-	_creature = index
-	var path: String = "res://art/boss/creature_%s" % CREATURES[index]
-	_boss.cage(load(path + ".glb") as PackedScene, load(path + ".png") as Texture2D)
 
 
 # La telecamera è quella del duello: da lontano si vede anche la squadra, da vicino il volto.
@@ -137,17 +126,15 @@ func _look(seconds: float, turn: float = VIEW.z) -> void:
 
 
 func _tell() -> void:
-	_help.text = "Il boss in 3D, passo B1: il corpo (ancora fermo)\n%s\nC  nella gabbia: %s\nQ / E lo gira    W / S vicino, lontano    Z / X alto, basso    F il volto    H scritte" % [
-			"    ".join(POSE_NAMES), CREATURES[_creature].capitalize()]
+	_help.text = "Il boss in 3D, passo B1: il corpo (ancora fermo)\n%s\nQ / E lo gira    W / S vicino, lontano    Z / X alto, basso    F il volto    H scritte" % "    ".join(POSE_NAMES)
 
 
 # --- Foto e filmato --------------------------------------------------------------------------------
-# Nome, posa, creatura, giro del corpo, distanza, inclinazione, volto.
+# Nome, posa, giro del corpo, distanza, inclinazione, volto.
 const SHOTS: Array[Array] = [
-	["squadra", 0, 0, 12.0, 17.0, 4.0, false], ["calmo", 0, 0, 20.0, 11.5, 3.0, false], ["calmo_dietro", 0, 0, 195.0, 11.5, 6.0, false], ["fianco", 0, 0, 90.0, 11.5, 3.0, false],
-	["ordine", 1, 0, 20.0, 15.5, 2.0, false], ["faccia", 0, 0, 12.0, 3.6, 2.0, true], ["faccia_aperta", 2, 0, 12.0, 3.6, 2.0, true], ["a_terra", 3, 0, 26.0, 10.0, 8.0, false],
-	["rampasso", 0, 0, 34.0, 5.0, 0.0, false], ["lombrico", 0, 1, 34.0, 5.0, 0.0, false], ["squalo", 0, 2, 34.0, 5.0, 0.0, false], ["sfinge", 0, 3, 34.0, 5.0, 0.0, false],
-	["terra_lombrico", 3, 1, 26.0, 8.0, 8.0, false], ["terra_squalo", 3, 2, 26.0, 8.0, 8.0, false], ["terra_sfinge", 3, 3, 26.0, 8.0, 8.0, false],
+	["squadra", 0, 12.0, 17.0, 4.0, false], ["calmo", 0, 20.0, 11.5, 3.0, false], ["calmo_dietro", 0, 195.0, 11.5, 6.0, false], ["fianco", 0, 90.0, 11.5, 3.0, false],
+	["ordine", 1, 20.0, 15.5, 2.0, false], ["faccia", 0, 12.0, 3.6, 2.0, true], ["faccia_aperta", 2, 12.0, 3.6, 2.0, true], ["a_terra", 3, 26.0, 10.0, 8.0, false],
+	["gabbia", 0, 34.0, 5.0, 0.0, false], ["gabbia_aperta", 3, 34.0, 6.5, 6.0, false],
 ]
 
 
@@ -162,11 +149,10 @@ func _take_shots(folder: String) -> void:
 
 func _photo(shot: Array) -> Image:
 	_show_pose(shot[1])
-	_lock_up(shot[2])
-	_turned = shot[3]
-	_distance = shot[4]
-	_tilt = shot[5]
-	_on_face = shot[6]
+	_turned = shot[2]
+	_distance = shot[3]
+	_tilt = shot[4]
+	_on_face = shot[5]
 	_look(0.0)
 	for k: int in 12:
 		await get_tree().process_frame
@@ -174,13 +160,12 @@ func _photo(shot: Array) -> Image:
 	return get_viewport().get_texture().get_image()
 
 
-# Secondi, posa, creatura, giro da e a, distanza da e a, inclinazione, volto, scritta.
+# Secondi, posa, giro da e a, distanza da e a, inclinazione, volto, scritta.
 const TOUR: Array[Array] = [
-	[4.0, 0, 0, 12.0, 12.0, 18.0, 13.0, 4.0, false, "L'ultimo domatore"], [8.0, 0, 0, 12.0, 372.0, 11.0, 11.0, 3.0, false, ""],
-	[3.0, 0, 0, 12.0, 6.0, 5.0, 3.4, 2.0, true, ""], [3.5, 2, 0, 6.0, 22.0, 3.4, 3.8, 2.0, true, "Sotto metà vita"],
-	[4.0, 1, 0, 0.0, 34.0, 16.0, 15.0, 2.0, false, "Dà un ordine"], [2.8, 0, 0, 22.0, 44.0, 5.6, 4.6, 0.0, false, "Nella gabbia: Rampasso"],
-	[2.8, 0, 1, 22.0, 44.0, 5.6, 4.6, 0.0, false, "Lombrico"], [2.8, 0, 2, 22.0, 44.0, 5.6, 4.6, 0.0, false, "Squalo"], [2.8, 0, 3, 22.0, 44.0, 5.6, 4.6, 0.0, false, "Sfinge"],
-	[5.0, 3, 2, 4.0, 48.0, 10.0, 7.5, 8.0, false, "A terra: la gabbia si apre"],
+	[4.0, 0, 12.0, 12.0, 18.0, 13.0, 4.0, false, "L'ultimo domatore"], [8.0, 0, 12.0, 372.0, 11.0, 11.0, 3.0, false, ""],
+	[3.0, 0, 12.0, 6.0, 5.0, 3.4, 2.0, true, ""], [3.5, 2, 6.0, 22.0, 3.4, 3.8, 2.0, true, "Sotto metà vita"],
+	[4.0, 1, 0.0, 34.0, 16.0, 15.0, 2.0, false, "Dà un ordine"], [3.5, 0, 16.0, 46.0, 6.0, 4.6, 0.0, false, "Quello che tiene nella gabbia"],
+	[5.0, 3, 4.0, 48.0, 10.0, 7.0, 7.0, false, "A terra: la gabbia si apre"],
 ]
 
 
@@ -192,15 +177,14 @@ func _tour(share: String) -> void:
 	_help.add_theme_font_size_override(&"font_size", 46)
 	for part: Array in TOUR.slice(TOUR.size() * piece / pieces, TOUR.size() * (piece + 1) / pieces):
 		_show_pose(part[1])
-		_lock_up(part[2])
-		_on_face = part[8]
-		_tilt = part[7]
-		_help.text = part[9]
+		_on_face = part[7]
+		_tilt = part[6]
+		_help.text = part[8]
 		var gone: float = 0.0
 		while gone < part[0]:
 			var done: float = smoothstep(0.0, 1.0, gone / part[0]) if part[0] < 8.0 else gone / part[0]
-			_turned = lerpf(part[3], part[4], done)
-			_distance = lerpf(part[5], part[6], done)
+			_turned = lerpf(part[2], part[3], done)
+			_distance = lerpf(part[4], part[5], done)
 			_look(0.0)
 			await get_tree().process_frame
 			gone += get_process_delta_time()
@@ -220,15 +204,7 @@ func _check_all() -> void:
 	_help.visible = false
 	for pose: StringName in POSES:
 		_check("c'è la posa '%s'" % pose, pose in _boss.poses())
-	for k: int in CREATURES.size():
-		_lock_up(k)
-		_check("%s: al massimo %d triangoli col corpo" % [CREATURES[k], MAX_TRIANGLES], _boss.triangles() <= MAX_TRIANGLES, str(_boss.triangles()))
-	await get_tree().process_frame
-	_check("nella gabbia ce n'è una sola", _boss.find_child("Cage", true, false).get_child_count() == 1)
-	var full: int = _boss.triangles()
-	_boss.cage(null, null)
-	_check("si può lasciare vuota", _boss.caged() == null and _boss.triangles() < full)
-	_lock_up(0)
+	_check("al massimo %d triangoli" % MAX_TRIANGLES, _boss.triangles() <= MAX_TRIANGLES, str(_boss.triangles()))
 	# La posa si vede davvero nelle ossa, e tornando calmo non resta niente di prima.
 	_turned = 0.0
 	_show_pose(0)
@@ -262,9 +238,9 @@ func _check_all() -> void:
 # Si vede da ogni parte, e gli occhi sono rossi dove lo scheletro dice che stanno.
 func _check_picture() -> void:
 	for turn: int in [0, 45, 90, 135, 180, 225, 270, 315]:
-		var there: Image = await _photo(["", 0, 0, float(turn), 11.5, 3.0, false])
+		var there: Image = await _photo(["", 0, float(turn), 11.5, 3.0, false])
 		_boss.visible = false
-		var gone: Image = await _photo(["", 0, 0, float(turn), 11.5, 3.0, false])
+		var gone: Image = await _photo(["", 0, float(turn), 11.5, 3.0, false])
 		_boss.visible = true
 		var changed: int = 0
 		for y: int in range(0, there.get_height(), 4):
@@ -274,7 +250,7 @@ func _check_picture() -> void:
 				changed += int(absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.12)
 		_check("si vede girato di %d gradi" % turn, changed > 5000, "%d punti" % changed)
 	for pose: int in [0, 1, 3]:
-		var picture: Image = await _photo(["", pose, 0, 12.0, 3.6, 2.0, true])
+		var picture: Image = await _photo(["", pose, 12.0, 3.6, 2.0, true])
 		var camera: Camera3D = get_viewport().get_camera_3d()
 		var red: int = 0
 		for eye: Vector3 in _boss.eyes():

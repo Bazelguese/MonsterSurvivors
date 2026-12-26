@@ -1,12 +1,12 @@
 """Il boss in 3D, "L'ultimo domatore": la ricetta (docs/superpowers/specs/2026-12-26-boss-3d-design.md).
 
-    python3 tools/boss_model.py                       sforna il corpo e le quattro creature in art/boss/
-    python3 tools/boss_model.py --only squalo         uno solo: body, rampasso, lombrico, squalo o sfinge
+    python3 tools/boss_model.py                       sforna art/boss/boss.glb e boss.png
     python3 tools/boss_model.py --preview <cartella>  anche le foto da guardare
     python3 tools/boss_model.py --check               solo i controlli
 
-Un domatore di prima, preso dalla corruzione: cammina su quattro braccia e tiene una creatura
-chiusa nelle costole. Le creature sono modelli a parte, con l'origine sull'osso "cage".
+Un domatore di prima, preso dalla corruzione: cammina su quattro braccia e tiene chiusa nelle
+costole una massa di buio con gli occhi rossi, uguale in ogni partita (Davide, 2026-12-26:
+"qualcosa di generico"). Sta sull'osso "cage".
 La posa calma è quella di riposo delle ossa: le altre portano polsi e gomiti sui punti voluti
 (arm_to). Forme, tessuto e pose si cambiano qui e si risforna: i file scritti non si ritoccano a
 mano. Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra è +X.
@@ -26,11 +26,10 @@ from model_core import Model, Texels, axis_rot, hexes, noise, ramp, rot, smooth,
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "boss")
 DENSITY = 150.0      # pixel di tessuto per unità del modello (nel gioco è ingrandito quasi tre volte)
 FPS = 24
-MAX_BODY, MAX_CREATURE = 4400, 600      # insieme al massimo 5000
-CREATURES = ("rampasso", "lombrico", "squalo", "sfinge")
+MAX_TRIANGLES = 5000
 STRETCH = 1.25       # quanto può allungarsi un braccio
 
-# --- Colori, dal più scuro al più chiaro. Viola solo la creatura. -----------------------------
+# --- Colori, dal più scuro al più chiaro. Viola solo la massa nella gabbia. -----------------------------
 SKIN = hexes("0a0809 1a1315 32282b 554a4b 82746e aea091 d6cbba")
 CLAW = hexes("050404 0d0a0a 1b1615 332b28 574c44")
 CLOTH = hexes("050607 0c0e10 16191c 24292c 383f42 525a5a")
@@ -214,6 +213,7 @@ def build_body():
         small_arm(m, k)
         hand(m, k)
     head(m)
+    caged(m)
     rags(m)
     m.finish()
     return m
@@ -323,7 +323,7 @@ def head(m):
             row.append(in_head(x, y + yy, z - .035 * (1 - np.cos(a)) * (z > 0)))
         rows.append(row)
     m.sheet("hood", rows, one("head"), closed=True, paint="hood", settled=True, flip=True)
-    m.sheet("hood", rows[:4], one("head"), closed=True, paint="inhood", settled=True)
+    m.sheet("hood", rows, one("head"), closed=True, paint="inhood", settled=True)
     # Il volto, in due metà che si aprono come ante.
     for s, side in ((1, "L"), (-1, "R")):
         g = [[in_head(*(V(s, 1, 1) * mask_point(c / 5, r / 10))) for c in range(6)] for r in range(11)]
@@ -392,146 +392,40 @@ def rags(m):
         tube(m, "ring", pts, wide, 4, one("ring"), "iron", flat=.42)
 
 
-# --- Le creature: origine al centro della gabbia, guardano +Z ------------------------------------
-def build_creature(kind):
-    m = Model([("body", None, (0, 0, 0)), ("head", "body", (0, .02, .0))], DENSITY * 1.25, 384)
-    dict(rampasso=rampasso, lombrico=lombrico, squalo=squalo, sfinge=sfinge)[kind](m)
-    m.finish()
-    return m
-
-
-def eye(m, at, wide, tall, slant, bone="head", way=(0, 0, 1)):
-    """Un occhio acceso: una lente inclinata. slant positivo = cattivo, da tutti e due i lati."""
+def eye(m, at, wide, tall, slant, way):
+    """Un occhio acceso nella gabbia: una lente inclinata."""
     way = unit(V(*way))
     x = unit(np.cross((0, 1, 0), way))
-    y = np.cross(way, x)
-    r = axis_rot(way, slant * np.sign(at[0]) if at[0] else 0)
-    frame = (r @ x, r @ y * tall / wide)
-    at = V(*at)
-    tube(m, "eye", [at - way * .015, at, at + way * .008], [wide, wide * .85, wide * .1], 6, one(bone), "glow", frame=frame)
+    r = axis_rot(way, slant)
+    at = CAGE + V(*at)
+    tube(m, "eye", [at - way * .015, at, at + way * .008], [wide, wide * .85, wide * .1], 6, one("cage"), "glow", frame=(r @ x, r @ np.cross(way, x) * tall / wide))
 
 
-def spike(m, name, a, b, wide, bone, paint="beast", sides=4, flat=.5):
-    a, b = V(*a), V(*b)
-    tube(m, name, [a, a * .45 + b * .55, b], [wide, wide * .7, wide * .06], sides, one(bone), paint, flat=flat)
+def lump(a, y):
+    """La massa: quanto è larga verso l'angolo a (0 = davanti) all'altezza y, da -1 a 1."""
+    return np.sqrt(max(0, 1 - y * y)) ** .7 * (1 + .16 * np.sin(2 * a + 4 * y) + .11 * np.sin(3 * a - 5 * y + 1))
 
 
-def blade(m, name, a, b, wide, bone, paint="beast"):
-    """Una pinna o una penna: larga vista da davanti, sottile di taglio."""
-    a, b = V(*a), V(*b)
-    across = unit(np.cross(b - a, (0, 0, 1)))
-    tube(m, name, [a, a * .55 + b * .45, a * .2 + b * .8, b], [wide * .6, wide, wide * .7, wide * .05], 4, one(bone), paint, frame=(across, V(0, 0, .25)))
-
-
-def claws(m, y=-.03, x=.155, z=.235, count=2):
-    """Le zampe davanti, che si aggrappano alle costole."""
-    for s in (-1, 1):
-        tube(m, "claw", [V(s * .10, y - .05, .04), V(s * (x - .005), y - .055, .15), V(s * x, y - .008, z - .025), V(s * x, y, z)], [.050, .042, .030, .004], 4, one("body"), "beast")
-        for k in range(count):
-            q = V(s * (x + .024 * (k - (count - 1) / 2)), y - .006, z - .022)
-            tube(m, "claw", [q, q + V(0, .006, .030), q + V(0, -.036, .046)], [.013, .012, .001], 3, one("body"), "pale")
-
-
-def rampasso(m):
-    side = (V(1, 0, 0), V(0, 0, .82))
-    tube(m, "body", [V(0, y, z) for y, z in ((-.27, -.03), (-.22, -.03), (-.12, -.04), (0, -.05), (.06, -.05))], [.06, .15, .185, .16, .09], 7, one("body"), "beast", frame=side)
-    # La testa va in avanti: muso lungo, bocca spalancata.
-    face = (V(1, 0, 0), V(0, 1, 0))
-    tube(m, "head", [V(0, .10, -.12), V(0, .115, -.07), V(0, .115, .01), V(0, .095, .09), V(0, .070, .155), V(0, .062, .205), V(0, .06, .222)],
-         [.004, .115, .128, .100, .060, .046, .002], 8, one("head"), "stripe", frame=face)
-    tube(m, "jaw", [V(0, -.01, .0), V(0, -.055, .08), V(0, -.090, .160), V(0, -.093, .180)], [.075, .062, .040, .002], 6, one("head"), "beast", frame=(V(1, 0, 0), V(0, .45, .2)))
-    tube(m, "maw", [V(0, .03, -.02), V(0, -.005, .07), V(0, -.02, .13)], [.075, .058, .012], 6, one("head"), "throat", frame=(V(1, 0, 0), V(0, .9, 0)))
-    for s in (-1, 1):
-        for z, w in ((.10, .058), (.145, .042), (.185, .026)):
-            spike(m, "fang", (s * w, .045, z), (s * w * .9, -.012, z + .012), .011, "head", "tooth", 3, 1)
-        for z, w in ((.115, .040), (.155, .026)):
-            spike(m, "fang", (s * w, -.065, z), (s * w, -.020, z + .006), .010, "head", "tooth", 3, 1)
-        tube(m, "ear", [V(s * .085, .185, -.05), V(s * .118, .225, -.055), V(s * .125, .245, -.06)], [.040, .036, .008], 5, one("head"), "beast", flat=.5)
-        eye(m, (s * .044, .158, .118), .021, .013, 24, way=(s * .25, .35, 1))
-        eye(m, (s * .092, .140, .072), .016, .011, 24, way=(s * .7, .35, 1))
-    eye(m, (0, .222, .050), .020, .024, 0, way=(0, .7, 1))
-    claws(m)
-
-
-def lombrico(m):
-    # Spire una sull'altra, e il collo che sale davanti.
-    a = np.linspace(-.6 * np.pi, 2.15 * np.pi, 15)
-    pts = [V(np.sin(q) * .135, -.215 + .175 * k / 14, np.cos(q) * .115 - .03) for k, q in enumerate(a)]
-    pts += [V(.075, .015, .10), V(.02, .085, .095), V(-.01, .135, .085)]
-    wide = np.array([.003, .045, .068] + [.080] * 10 + [.080, .078, .074, .070, .066]) * np.where(np.arange(18) % 2, 1.10, .92)
-    tube(m, "coil", pts, wide, 7, by_row(*(["body"] * 16 + ["head"] * 2)), "ringed")
-    c = V(-.012, .150, .115)
-    tube(m, "head", [c + V(0, 0, z) for z in (-.085, -.05, .0, .045, .075, .085)], [.004, .078, .098, .084, .048, .002], 7, one("head"), "beast", frame=(V(1, 0, 0), V(0, .88, 0)))
-    # L'antenna a fulmine.
-    way = [c + V(0, .075, .0), c + V(-.030, .108, .0), c + V(.022, .098, .0), c + V(-.012, .146, -.01)]
-    tube(m, "bolt", way, [.017, .015, .015, .002], 4, one("head"), "pale", flat=.5)
-    for s in (-1, 1):
-        eye(m, (c[0] + s * .042, c[1] + .016, c[2] + .073), .032, .015, 26, way=(s * .45, .15, 1))
-        # Le pietre attorno alla bocca.
-        for x, y in ((.022, -.046), (.062, -.034)):
-            q = V(c[0] + s * x, c[1] + y, c[2] + .072 - x * .45)
-            tube(m, "stone", [q - V(0, 0, .02), q, q + V(0, 0, .014)], [.021, .022, .004], 4, one("head"), "pale")
-        for k in range(4):
-            q = 2.15 * np.pi - k * .55 * np.pi - .3
-            p = V(np.sin(q) * .20, -.09 - .035 * k, np.cos(q) * .17 - .03)
-            if s > 0:
-                spike(m, "stub", p * V(.8, 1, .8), p + V(0, -.02, 0), .018, "body")
-
-
-def squalo(m):
-    up = (V(1, 0, 0), V(0, 1, 0))
-    # Il corpo gira su sé stesso dietro la testa.
-    pts = curve([V(0, .035, .13), V(0, .03, .02), V(.02, -.02, -.10), V(.12, -.11, -.10), V(.13, -.19, .02), V(.02, -.225, .09), V(-.09, -.21, .06)], 12)
-    tube(m, "body", pts, [.040, .085, .105, .110, .105, .095, .082, .068, .052, .038, .026, .012], 7, by_row("head", "head", dict(head=.5, body=.5), "body"), "beast")
-    for y in (.055, -.055):
-        spike(m, "fluke", (-.075, -.212, .063), (-.145, -.212 + y, .10), .024, "body", flat=.35)
-    # Il martello: una sbarra larga, con un occhio per punta.
-    xs = (-.232, -.215, -.12, 0, .12, .215, .232)
-    bar = [V(x, .055 - .35 * x * x, .135 - .9 * x * x) for x in xs]
-    tube(m, "hammer", bar, [.003, .048, .046, .054, .046, .048, .003], 7, one("head"), "beast", frame=(V(0, 1, 0), V(0, 0, 1.25)))
-    tube(m, "maw", [V(0, -.012, .06), V(0, -.028, .125), V(0, -.026, .150)], [.075, .064, .018], 7, one("head"), "throat", frame=(V(1, 0, 0), V(0, .50, 0)))
-    for k in range(6):
-        x = (k - 2.5) * .019
-        spike(m, "fang", (x, .004, .150 - 2.4 * x * x), (x, -.036, .152 - 2.4 * x * x), .0095, "head", "tooth", 3, 1)
-    spike(m, "fin", (0, .085, .02), (0, .262, -.075), .062, "head", flat=.25)
-    for s in (-1, 1):
-        eye(m, (s * .196, .046, .148), .027, .019, 20, way=(s * .25, .05, 1))
-        blade(m, "flipper", (s * .080, -.03, .03), (s * .215, -.175, .08), .050, "body")
-
-
-def sfinge(m):
-    side = (V(1, 0, 0), V(0, 0, .85))
-    tube(m, "body", [V(0, y, z) for y, z in ((-.27, -.03), (-.23, -.03), (-.13, -.04), (-.03, -.02), (.03, .0))], [.06, .155, .165, .125, .07], 7, one("body"), "beast", frame=side)
-    # Il copricapo: stretto in cima, largo sulle spalle, aperto davanti.
+def caged(m):
+    """Quello che c'è nella gabbia: nessuna creatura precisa, solo buio con degli occhi."""
     rows = []
-    for y, w, d, open_ in ((.235, .02, .02, 0), (.225, .075, .070, 0), (.185, .112, .100, 0), (.13, .122, .105, 1), (.06, .140, .105, 1), (-.02, .165, .100, 1), (-.055, .160, .095, 1)):
-        row = []
-        for q in np.radians(np.linspace(-142, 142, 8)):
-            row.append(V(np.sin(q) * w, y, -np.cos(q) * d + .015 + (.02 if open_ else 0)))
-        rows.append(row)
-    m.sheet("nemes", rows, one("head"), paint="nemes", flip=True)
-    m.sheet("nemes", rows[2:], one("head"), paint="void")
-    face = (V(1, 0, 0), V(0, 0, .85))
-    tube(m, "face", [V(0, .205, .055), V(0, .185, .07), V(0, .135, .075), V(0, .085, .072), V(0, .045, .062), V(0, .03, .055)], [.03, .076, .086, .076, .048, .01], 8, one("head"), "beast", frame=face)
-    tube(m, "nose", [V(0, .150, .13), V(0, .105, .150), V(0, .082, .150), V(0, .070, .125)], [.012, .022, .032, .004], 5, one("head"), "beast")
-    for s in (-1, 1):
-        eye(m, (s * .040, .140, .140), .024, .015, 16, way=(s * .3, .0, 1))
-        # Le ali ripiegate, a penne, ai lati.
-        for k, (x, y, z) in enumerate(((.205, .235, -.045), (.255, .140, -.015), (.255, .030, .020))):
-            blade(m, "feather", (s * .105, -.055 - .02 * k, -.055 + .02 * k), (s * x, y, z), .040, "body", "pale")
-    claws(m, -.075, .11, .225)
+    for y in np.linspace(-.985, .985, 9):
+        rows.append([CAGE + V(np.sin(a) * .195 * lump(a, y), -.01 + .235 * y, np.cos(a) * .165 * lump(a, y) - .01) for a in 2 * np.pi * np.arange(10) / 10])
+    m.sheet("mass", rows, one("cage"), closed=True, paint="beast", settled=True)
+    for y, a, wide, tall, slant in ((.36, -.42, .034, .019, -24), (.30, .40, .040, .024, 20), (-.02, -.05, .025, .017, 8), (.02, .80, .018, .012, 30), (-.08, -.78, .021, .013, -12), (-.40, .34, .022, .012, -18), (.66, .06, .016, .012, 0)):
+        r = lump(a, y)
+        eye(m, (np.sin(a) * .195 * r, -.01 + .235 * y, np.cos(a) * .165 * r - .004), wide, tall, slant, (np.sin(a), .35 * y, np.cos(a)))
+    # I filamenti con cui si aggrappa.
+    for a, y, up in ((-1.15, .30, .07), (1.10, .10, .06), (-.95, -.35, -.05), (.85, -.52, -.06), (-.25, -.62, -.05), (2.2, .2, .05), (-2.3, 0, -.04)):
+        way, r = V(np.sin(a), 0, np.cos(a)), lump(a, y)
+        start = CAGE + V(way[0] * .150 * r, .235 * y - .01, way[2] * .125 * r)
+        tube(m, "strand", [start, start + way * .07 + V(0, up * .3, 0), start + way * .125 + V(0, up, 0)], [.030, .014, .001], 4, one("cage"), "beast")
 
 
 # --- Il tessuto ----------------------------------------------------------------------------------
 def paint(m, quality=60):
     tx = Texels(m)
-    if m.names[0] == "body":
-        # La creatura è piccola: la si guarda da vicino.
-        m_pos, m.pos, tx.p = m.pos, m.pos * 4, tx.p * 4
-        tx.occlusion(quality, 160, .02)
-        m.pos, tx.p = m_pos, tx.p / 4
-    else:
-        tx.occlusion(quality, 220, .010)
+    tx.occlusion(quality, 220, .010)
     n = m.atlas
     img, glow = np.zeros((n, n, 3)), np.zeros((n, n), bool)
     kinds = np.array([p["paint"] for p in m.parts] + ["-"])[tx.part]
@@ -603,22 +497,10 @@ def paint_iron(t):
     return color * (1 - rust) + color * V(1.35, .82, .58) * rust, False
 
 
-def paint_beast(style):
-    """La creatura: viola cupo, col pelo o le placche; di più chiaro solo quanto serve a riconoscerla."""
-    def go(t):
-        u, v, ao = t["u"], t["v"], t["ao"]
-        x = .10 + .48 * ao * smooth(.0, .5, ao) + .24 * (t["light"] - .4) + .20 * (noise(t["p"] * V(70, 20, 70), 6) - .5)
-        if style == "pale":
-            x = x + .16
-        elif style == "ringed":
-            x = x - .30 * (np.abs(np.sin(v * np.pi * 17)) < .30) + .08
-        elif style == "nemes":
-            x = x + .26 * (np.sin(v * 46 + 2.5 * np.abs(u - .5)) > 0) - .06
-        elif style == "stripe":
-            # Le strisce della maschera del Rampasso.
-            x = x + .22 * (np.abs(np.abs(((u + .25) % 1) - .5) - .16) < .06) * (v > .2)
-        return shade(t, BEAST, x), False
-    return go
+def paint_beast(t):
+    """La massa: viola cupo, che si muove appena fra una macchia e l'altra."""
+    x = .16 + .40 * t["ao"] + .24 * (t["light"] - .4) + .40 * (noise(t["p"] * V(26, 11, 26), 6) - .5)
+    return shade(t, BEAST, x), False
 
 
 def paint_eye(t):
@@ -663,7 +545,7 @@ PAINTS = {
     "flesh": lambda t: (shade(t, FLESH, t["base"] * .8 + .25 * np.abs(np.sin(t["v"] * 40)) - .1), False),
     "throat": lambda t: (shade(t, FLESH, .15 + .5 * np.abs(t["u"] - .5) + .12 * np.sin(t["v"] * 60)), False),
     "tooth": lambda t: (shade(t, TEETH, .55 + .35 * t["ao"] + .1 * (t["mid"] - .5) - .30 * (1 - smooth(0, .4, t["v"]))), False),
-    "beast": paint_beast(""), "pale": paint_beast("pale"), "ringed": paint_beast("ringed"), "nemes": paint_beast("nemes"), "stripe": paint_beast("stripe"),
+    "beast": paint_beast,
     "glow": paint_eye,
 }
 
@@ -822,7 +704,8 @@ def points_of(m, name, bone=None):
 
 
 def check_body(m, poses, bad):
-    check_shape(m, MAX_BODY, bad)
+    check_shape(m, MAX_TRIANGLES, bad)
+    check_cage(m, bad)
     say(bad, set(poses) == set(POSES), "le quattro pose ci sono")
     spun = [(n, k) for n, p in poses.items() for k in ARMS if "fore" + k in p and np.trace(p["fore" + k][0]) < -.5]
     say(bad, not spun, "nessun gomito si ribalta %s" % spun)
@@ -850,81 +733,48 @@ def check_body(m, poses, bad):
 
 def cage_room(p):
     """Quanto un punto riempie lo spazio dentro le costole chiuse: sotto 1 ci sta."""
-    q = HUNCH.T @ (p + CAGE - PIVOT) + PIVOT
+    q = HUNCH.T @ (p - PIVOT) + PIVOT
     t = np.clip((1.45 - q[1]) / .60, 0, 1)
     w, d = .335 * np.sin(np.pi * (.30 + .52 * t)) ** .6 - .02, .285 * np.sin(np.pi * (.30 + .5 * t)) ** .5 - .02
     return (q[0] / w) ** 2 + ((q[2] - .015) / d) ** 2
 
 
-def check_creature(m, bad):
-    check_shape(m, MAX_CREATURE, bad)
-    keep = ~points_of(m, "claw")
-    room = np.array([cage_room(p) for p in m.pos[keep]])
-    names = sorted({m.parts[k]["name"] for k in m.part_of[keep][room > 1]})
-    say(bad, room.max() <= 1, "sta dentro le costole (al peggio %.2f) %s" % (room.max(), ", ".join(names)))
-    say(bad, m.pos[keep][:, 1].min() > -.30 and m.pos[keep][:, 1].max() < .30, "sta fra la prima costola e l'ultima (da %.2f a %.2f)" % (m.pos[keep][:, 1].min(), m.pos[keep][:, 1].max()))
-    eyes = [k for k, q in enumerate(m.parts) if q["name"] == "eye"]
-    ahead = [m.pos[m.part_of == k][:, 2].mean() > .03 for k in eyes]
-    say(bad, len(eyes) >= 2 and all(ahead), "occhi accesi, davanti: %d" % len(eyes))
-
-
-def outline(m):
-    """La sagoma vista da davanti, piccola: serve a dire se due creature si somigliano."""
-    white = np.full((m.atlas, m.atlas, 3), 255, np.uint8)
-    return snapshot(m, white, {}, 0, 0, 48, 48, .62, 0, back=(0, 0, 0)).max(2) > 0
-
-
-def make(kind, args):
-    print("--- %s" % kind)
-    bad = []
-    body = kind == "body"
-    m = build_body() if body else build_creature(kind)
-    poses = {name: go(m) for name, go in POSES.items()} if body else {}
-    if body:
-        check_body(m, poses, bad)
-    else:
-        check_creature(m, bad)
-    if args.check and not args.preview:
-        return not bad
-    texture = paint(m)
-    if args.preview:
-        os.makedirs(args.preview, exist_ok=True)
-        if body:
-            tiles = [snapshot(m, texture, poses[n], t, 6, 480, 480, 2.9, 1.18) for n in POSES for t in (28, -30, 160)]
-            rows = [np.concatenate(tiles[k:k + 6], 1) for k in (0, 6)]
-        else:
-            rows = [np.concatenate([snapshot(m, texture, {}, t, 0, 420, 420, .62, 0) for t in (0, 30, -60, 180)], 1)]
-        Image.fromarray(np.concatenate(rows, 0)).save(os.path.join(args.preview, kind + ".png"))
-        Image.fromarray(texture[:, :, :3]).save(os.path.join(args.preview, kind + "_tessuto.png"))
-    if bad or args.check:
-        return not bad
-    os.makedirs(OUT, exist_ok=True)
-    name = "boss" if body else "creature_" + kind
-    data = io.BytesIO()
-    Image.fromarray(texture).save(data, "PNG")
-    with open(os.path.join(OUT, name + ".png"), "wb") as f:
-        f.write(data.getvalue())
-    path = os.path.join(OUT, name + ".glb")
-    write_glb(path, m, data.getvalue(), {n: ([p, p], False) for n, p in poses.items()}, FPS)
-    print("Scritti art/boss/%s.glb e .png, impronta %s" % (name, hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
-    return True
+def check_cage(m, bad):
+    room = max(cage_room(p) for name in ("mass", "eye") for p in m.pos[points_of(m, name)])
+    say(bad, room <= 1, "la massa sta dentro le costole (al peggio %.2f)" % room)
 
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument("--only", choices=("body",) + CREATURES)
     args.add_argument("--preview")
     args.add_argument("--check", action="store_true")
     args = args.parse_args()
-    good = [make(kind, args) for kind in ([args.only] if args.only else ("body",) + CREATURES)]
-    if not args.only:
-        shapes = {k: outline(build_creature(k)) for k in CREATURES}
-        alike = max((shapes[a] & shapes[b]).sum() / (shapes[a] | shapes[b]).sum() for i, a in enumerate(CREATURES) for b in CREATURES[i + 1:])
-        bad = []
-        say(bad, alike < .85, "le creature hanno sagome diverse (le due più simili si coprono al %.0f%%)" % (alike * 100))
-        good.append(not bad)
-    if not all(good):
-        sys.exit("Un controllo non passa: quel modello non è stato scritto.")
+    bad = []
+    m = build_body()
+    poses = {name: go(m) for name, go in POSES.items()}
+    check_body(m, poses, bad)
+    if args.check and not args.preview:
+        sys.exit("Un controllo non passa." if bad else 0)
+    texture = paint(m)
+    if args.preview:
+        os.makedirs(args.preview, exist_ok=True)
+        tiles = [snapshot(m, texture, poses[n], t, 6, 480, 480, 2.9, 1.18) for n in POSES for t in (28, -30, 160)]
+        Image.fromarray(np.concatenate([np.concatenate(tiles[k:k + 6], 1) for k in (0, 6)], 0)).save(os.path.join(args.preview, "body.png"))
+        near = [snapshot(m, texture, poses[n], t, 0, 600, 600, .95, h) for n, t, h in (("calm", 0, 1.15), ("calm", 35, 1.15), ("down", 0, .52), ("down", 30, .52))]
+        Image.fromarray(np.concatenate(near, 1)).save(os.path.join(args.preview, "cage.png"))
+        Image.fromarray(texture[:, :, :3]).save(os.path.join(args.preview, "cloth.png"))
+    if bad:
+        sys.exit("Un controllo non passa: il modello non è stato scritto.")
+    if args.check:
+        return
+    os.makedirs(OUT, exist_ok=True)
+    data = io.BytesIO()
+    Image.fromarray(texture).save(data, "PNG")
+    with open(os.path.join(OUT, "boss.png"), "wb") as f:
+        f.write(data.getvalue())
+    path = os.path.join(OUT, "boss.glb")
+    write_glb(path, m, data.getvalue(), {n: ([p, p], False) for n, p in poses.items()}, FPS)
+    print("Scritti art/boss/boss.glb e boss.png, impronta %s" % hashlib.sha256(open(path, "rb").read()).hexdigest()[:12])
 
 
 if __name__ == "__main__":

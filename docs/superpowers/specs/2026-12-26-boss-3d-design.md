@@ -10,7 +10,8 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 
 - Un domatore di prima, preso dalla corruzione: mantello e sciarpa ocra marciti, i due anelli del legame spezzati dietro la testa. Il gioco non lo spiega a parole: lo si capisce guardandolo.
 - Cammina su quattro braccia. Due braccia piccole da persona tengono la gabbia, cioè le sue costole.
-- **Nella gabbia c'è una creatura, diversa a ogni partita: Rampasso, Lombrico, Squalo o Sfinge.** È lei il "boss sorteggiato" di oggi: elementi, debolezze, attacchi, attacco speciale, mossa della linea e regola restano i suoi.
+- **Nella gabbia c'è una massa di buio viola, senza forma, con sette occhi rossi: uguale in ogni partita** (cambiato da Davide il 2026-12-26, mentre si costruiva B1: "per l'interno metti qualcosa di generico, non c'è bisogno che fai il modello 3d"). Prima ci doveva stare una creatura diversa a ogni partita. Il boss sorteggiato resta quello di oggi nei numeri: elementi, debolezze, attacchi, attacco speciale, mossa della linea e regola.
+- **Dove questo documento parla ancora della "creatura nella gabbia", vale la massa.** Restano da decidere con lui, prima di B3: cosa scrive la targa sotto il nome, come le roccaforti raccontano quale boss è uscito, e cosa succede alla massa quando si vince (la creatura che torna dei suoi colori non c'è più).
 - Nome, provvisorio: "L'ultimo domatore". Sulla targa, sotto il nome: "nella gabbia: Squalo".
 
 ## I momenti
@@ -50,7 +51,7 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 3. 3D nel duello, sprite nella tana. Si vedrebbero due boss diversi a un minuto di distanza.
 
 ## Com'è fatto
-- **Forno:** `tools/boss_model.py`, con gli attrezzi di `model_core.py`; parte dalla bozza `docs/bozze/boss_3d/boss.py`. Scrive `art/boss/`: un corpo, un tessuto, i movimenti, e quattro creature piccole che stanno nella gabbia, riconoscibili dalla sagoma (`BossData` dice quale). Al massimo **5000 triangoli** in tutto (la bozza ne ha 7000, il domatore 2500): le mani da vicino contano, il dietro meno.
+- **Forno:** `tools/boss_model.py`, con gli attrezzi di `model_core.py`; parte dalla bozza `docs/bozze/boss_3d/boss.py`. Scrive `art/boss/`: un corpo con la massa nella gabbia, un tessuto, i movimenti. Al massimo **5000 triangoli** in tutto (la bozza ne ha 7000, il domatore 2500): le mani da vicino contano, il dietro meno.
 - **Ossa:** bacino, schiena, collo, testa, due metà del volto, costole a gruppi per lato, quattro braccia (spalla, gomito, polso, dita), due braccia piccole, stoffa, creatura.
 - **Le mani vanno dove serve.** I movimenti fatti nel forno danno il carattere; la mano che colpisce viene portata sul punto vero da un conto sulle ossa del braccio (due ossa, si allungano al massimo di un quarto), e le altre restano piantate a terra mentre il corpo si muove.
 - **Fin dove arriva** (misurato sulla bozza). *Nella tana*, alto 9, le braccia davanti arrivano a circa 10-11 unità dal centro del corpo: bastano per la spazzata, non per la zampata più lontana (13) né per le mosse della linea di Lombrico, Squalo e Sfinge (da 13 a 29). Lì si sposta tutto il corpo, come già fanno i tre boss di oggi, e alla fine la mano da colpire resta ben in vista. *Nel duello* arriva a 7-8 unità, i bersagli stanno fra 7 e 11: si sporge da dove si ferma oggi, senza avvicinarsi di più, così le inquadrature e l'allarme restano quelli approvati.
@@ -69,7 +70,7 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 ## Passi
 Uno alla volta; dopo ognuno Davide guarda e decide.
 
-- **B1, il corpo.** Modello alleggerito, ossa, quattro creature, vetrina accanto al domatore dove girargli attorno. Il gioco non cambia.
+- **B1, il corpo.** Modello alleggerito, ossa, la massa nella gabbia, vetrina accanto al domatore dove girargli attorno. Il gioco non cambia.
 - **B2, si muove.** Tutti i momenti della tabella nella vetrina, con un video.
 - **B3, nel duello.** Entra al posto dei quattro: attesa, colpito, a terra, metà vita, vittoria, targa e ritratti.
 - **B4, attacca.** I gesti dei suoi attacchi, allarme, attacco speciale, regole delle creature.
@@ -81,6 +82,5 @@ Uno alla volta; dopo ognuno Davide guarda e decide.
 ## Quando è riuscito
 - Davide lo guarda muoversi e fa paura come nella tavola.
 - Da ogni inquadratura si capisce chi sta per essere colpito e da quale mano.
-- Le quattro creature si riconoscono nella gabbia senza leggere il nome.
 - Le prove del duello e della tana passano con tutte e quattro, e `test_duel_balance` dà gli stessi risultati di prima.
 - 60 fps sul PC di Davide.
