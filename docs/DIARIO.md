@@ -4872,3 +4872,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato guardandolo dal basso:** il sotto della tesa del cappello non si vedeva (facce al rovescio, il forno le girava da solo) e a terra il cappotto restava gonfio come una scatola. Corretti tutti e due nel forno, con un controllo in più: cambia anche la caduta nella partita.
 - Prove: `test_duel_tamer.tscn`, 31 su 31; 66 lanci delle altre prove del duello, anche con gli altri tre boss e con 2, 3 e 4 mostri; quelle del domatore nella partita con le tre classi; ordini, All-Out, entrata e vittoria guardati fotogramma per fotogramma. Tolte le due sagome vecchie.
 - Aperto: giudizio di Davide giocando e fps sul suo PC, nella partita e nel duello.
+
+## 2026-12-26 — Il boss in 3D: una bozza da guardare
+
+- Davide: vuole sostituire il boss "con qualcosa di più inquietante, sempre nello stesso stile del domatore" (otto immagini di riferimento). Alla domanda se al posto di Rampasso o di tutti e quattro: **"Al posto di tutti"**. Poi: "Prima fammi vedere un'immagine, un'idea di design, approfondiscila".
+- Fatto: una bozza usa e getta, modellata col forno e fotografata nella radura del duello. Immagini in `docs/bozze/boss_3d/` (`tavola.jpg`, `nel_duello.jpg`), con accanto gli script che l'hanno fatta (percorsi provvisori: non sono strumenti del gioco). **Il gioco non è cambiato.**
+- **L'idea (proposta di Claude, da approvare):** un domatore di prima, preso dalla corruzione. Cammina su quattro braccia, ha il mantello e la sciarpa ocra marciti, i due anelli del legame spezzati dietro la testa. La cassa toracica è una gabbia con dentro una creatura, e **la creatura decide elementi, attacchi e regola** (Rampasso, Lombrico, Squalo o Sfinge): così un boss solo non fa perdere sorteggio, roccaforti che lo svelano ed equilibrio già misurato. A terra la gabbia si apre; sotto metà vita la faccia si spacca.
+- Scartata la prima idea (testa con più facce, sei braccia strette al petto): era quasi uguale alla terza immagine di Davide.
+- La bozza ha circa 7000 triangoli (il domatore 2500) e non ha ossa né movimenti.
+- Aperto: se il boss è davvero un ex domatore (tocca la storia), se la creatura nella gabbia cambia a ogni partita, aspetto e nome. Poi progetto scritto e passi.
