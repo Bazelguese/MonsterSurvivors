@@ -134,6 +134,20 @@ func on_hit() -> void:
 		_play(HIT, config.hit_blend_seconds)
 
 
+## Un numero dello shader del corpo o della sua ombra: per chi lo usa con luci sue (il duello).
+## Dopo wear vanno ridati.
+func paint(what: StringName, value: Variant) -> void:
+	_body.set_shader_parameter(what, value)
+
+
+func painted(what: StringName) -> Variant:
+	return _body.get_shader_parameter(what)
+
+
+func shade(what: StringName, value: Variant) -> void:
+	_shadow.set_shader_parameter(what, value)
+
+
 ## Una tinta che resta finché serve (l'Abbraccio della medusa): alfa 0 = niente.
 func tint(color: Color) -> void:
 	_body.set_shader_parameter(&"tint", color)

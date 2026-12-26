@@ -83,9 +83,10 @@ class Model:
         self.pos, self.local, self.weights, self.part_of, self.tris = [], [], [], [], []
         self.parts = []
 
-    def sheet(self, name, points, weights, closed=False, flip=False, density=1.0, paint=None):
+    def sheet(self, name, points, weights, closed=False, flip=False, density=1.0, paint=None, settled=False):
         """Un telo: points[riga][colonna]; weights(riga, colonna) dà {osso: peso}.
-        closed = l'ultima colonna si chiude sulla prima (tubo)."""
+        closed = l'ultima colonna si chiude sulla prima (tubo). settled = il verso delle facce è già
+        quello giusto: serve agli anelli quasi piatti, che _orient giudicherebbe a caso."""
         grid = np.array(points, float)
         if closed:
             grid = np.concatenate([grid, grid[:, :1]], axis=1)
@@ -99,7 +100,7 @@ class Model:
         us = np.concatenate([[0], np.cumsum(u_steps)]) / u_steps.sum()
         vs = np.concatenate([[0], np.cumsum(v_steps)]) / v_steps.sum()
         part = len(self.parts)
-        self.parts.append(dict(name=name, w=widest, h=tallest, paint=paint or name, closed=closed,
+        self.parts.append(dict(name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled,
                                px=(max(3, round(widest * self.density * density)), max(3, round(tallest * self.density * density)))))
         first = len(self.pos)
         for r in range(rows):
@@ -174,7 +175,7 @@ class Model:
         retro delle facce). I teli aperti hanno due versi buoni: lì decide la ricetta."""
         self.turned = []
         for k, part in enumerate(self.parts):
-            if part["closed"] and self.volume(k) < -FLAT:
+            if part["closed"] and not part["settled"] and self.volume(k) < -FLAT:
                 mine = self.part_of[self.tris[:, 0]] == k
                 self.tris[mine] = self.tris[mine][:, ::-1]
                 self.turned.append(part["name"])

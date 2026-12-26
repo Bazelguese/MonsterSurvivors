@@ -12,6 +12,8 @@ uniform vec4 shadow_color : source_color = vec4(0.0, 0.0, 0.0, 0.5);
 uniform float ground_height = 0.02;
 // Quanto sta più in alto del terreno (in sella).
 uniform float raised = 0.0;
+// Quanto è sparito (0-1): l'ombra va via con lui.
+uniform float gone = 0.0;
 
 void vertex() {
 	float ground = MODEL_MATRIX[3].y - raised;
@@ -25,5 +27,5 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = shadow_color.rgb;
-	ALPHA = shadow_color.a;
+	ALPHA = shadow_color.a * (1.0 - gone);
 }

@@ -2,7 +2,7 @@
 pini, alberi secchi, pietre incise e ciuffi d'erba, in art/duel/.
 Si rilancia con: python3 tools/duel_props.py [--preview <file.png>]
 Stesso risultato ogni volta (semi fissi). I disegni non si ritoccano a mano.
-Le sagome del domatore (tamer_idle, tamer_order) invece non nascono qui."""
+Il domatore è un modello 3D: lo fa tools/tamer_model.py."""
 import argparse
 import os
 import random

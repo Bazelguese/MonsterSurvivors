@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cx8hebbli3ns4"
-path="res://.godot/imported/tamer_idle.png-47389176be957486c12ce5719f7e3d8a.ctex"
+uid="uid://c3bj1f3su7fml"
+path="res://.godot/imported/tamer_hat_face.png-5134c3a1a119b829886288baced09bdd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/duel/tamer_idle.png"
-dest_files=["res://.godot/imported/tamer_idle.png-47389176be957486c12ce5719f7e3d8a.ctex"]
+source_file="res://art/tamer/tamer_hat_face.png"
+dest_files=["res://.godot/imported/tamer_hat_face.png-5134c3a1a119b829886288baced09bdd.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

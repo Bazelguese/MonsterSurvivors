@@ -19,6 +19,8 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 ## stesso corpo e stessi movimenti per tutte.
 @export var tamer_model: PackedScene
 @export var tamer_cloth: Texture2D
+## Il suo ritratto, nella schermata del duello.
+@export var tamer_face: Texture2D
 
 @export_group("Squadra")
 ## Quanti mostri porta in campo (docs/PIANO_RISERVA.md). 0 = quanti ne dice il

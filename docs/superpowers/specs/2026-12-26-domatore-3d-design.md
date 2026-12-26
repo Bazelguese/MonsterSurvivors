@@ -48,3 +48,7 @@ Al massimo 2500 triangoli; niente triangoli storti, facce al rovescio o pesi sba
 Davide tiene tutte e tre le teste, una per classe: Cacciatore cappello, Specialista capo scoperto, Stratega cappuccio (abbinamenti proposti da Claude). Il corpo è lo stesso. Se per la storia siano tre persone o una sola vestita in tre modi è ancora da decidere.
 La luce ai piedi è la lanterna (Davide, 2026-12-26: "Tieni la lanterna"; scartati niente e il disco dei mostri).
 Scelte di Claude, da giudicare giocando: il gesto dell'ordine a ogni mossa della raffica e all'All-Out; in sella è grande il 70%; il cerchio dello slancio è più largo, perché non gli passi sul petto.
+
+## T3, nel duello (2026-12-26, "Unisci e fai il duello")
+Scelto il modello stesso, non disegni ricavati da lui: da vicino il tessuto a pixel ha la stessa grana dei mostri. Testa della classe, luce della luna dietro il boss sul bordo, ritratto nelle caselle e nell'allarme. I movimenti sono i sei di sempre.
+Scelte di Claude, da giudicare giocando: si piega anche quando il boss ruggisce; vinto, indica il boss sparito; il ritratto ha un bordo chiaro perché lo scuro non si perda.

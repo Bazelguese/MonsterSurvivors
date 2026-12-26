@@ -207,6 +207,12 @@ func is_tamer_picked() -> bool:
 	return is_choosing() and fighter == fighter_count()
 
 
+## Il ritratto del domatore: quello della classe scelta, o spare se non c'è.
+func tamer_face(spare: Texture2D) -> Texture2D:
+	var chosen: ClassData = setup.tamer_class if setup != null else null
+	return chosen.tamer_face if chosen != null and chosen.tamer_face != null else spare
+
+
 ## Vero se in questo turno del giocatore l'ordine è già stato dato.
 func is_order_given() -> bool:
 	if actions_total > 0:

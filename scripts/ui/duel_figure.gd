@@ -1,6 +1,7 @@
 class_name DuelFigure
 extends MeshInstance3D
-## Una figura del duello col boss: un mostro, il boss o il domatore. È uno
+## Una figura del duello col boss: un mostro o il boss (il domatore è un
+## DuelTamer, col corpo in 3D). È uno
 ## sprite in piedi sul terreno, rivolto alla camera, con la sua ombra. Tiene la
 ## posa (dove ha i piedi, quanto è sollevata, piegata, schiacciata) e la
 ## ricompone a ogni fotogramma, così resta coi piedi a terra anche mentre la
@@ -22,6 +23,8 @@ var home: Vector3 = Vector3.ZERO
 var side: float = 1.0
 ## Quanto sta sospesa da terra (0 = appoggia i piedi): a terra non più.
 var hover: float = 0.0
+## Quanto ci mette a toccare terra quando cade.
+var fall_seconds: float = FALL_SECONDS
 ## Quanto corrono i suoi movimenti (1 = normale).
 var speed: float = 1.0:
 	set(value):
@@ -79,8 +82,8 @@ var _left_seconds: float = 0.1
 var shown: float = 1.0:
 	set(value):
 		shown = value
-		for part: MeshInstance3D in [self, _shadow]:
-			(part.material_override as ShaderMaterial).set_shader_parameter(&"gone", 1.0 - shown)
+		paint(&"gone", 1.0 - shown)
+		(_shadow.material_override as ShaderMaterial).set_shader_parameter(&"gone", 1.0 - shown)
 
 var _config: DuelStageConfig
 var _view: Basis = Basis.IDENTITY
@@ -139,6 +142,20 @@ func show_sprite(texture: Texture2D, height: float, mirrored: bool) -> void:
 		material.set_shader_parameter(&"sprite", texture)
 		material.set_shader_parameter(&"flip", mirrored)
 	pose()
+
+
+## Un numero dello shader della figura (tinta, lampo, luci...), e quanto vale adesso.
+func paint(what: StringName, value: Variant) -> void:
+	(material_override as ShaderMaterial).set_shader_parameter(what, value)
+
+
+func painted(what: StringName) -> Variant:
+	return (material_override as ShaderMaterial).get_shader_parameter(what)
+
+
+## La luce degli effetti attorno a lei.
+func take_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
+	DuelScenery.pack_lights(spots, glows, _config.light_gain, paint)
 
 
 ## Si gira verso la camera.
@@ -447,8 +464,8 @@ func fall() -> void:
 	var from_lift: float = lift
 	_start().tween_method(func(share: float) -> void:
 		feet = from.lerp(home, share)
-		lift = from_lift * (1.0 - share), 0.0, 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_change_state(^"fallen", 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		lift = from_lift * (1.0 - share), 0.0, 1.0, fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_change_state(^"fallen", 1.0, fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func rise() -> void:
@@ -468,11 +485,10 @@ func dig(under: bool) -> void:
 
 ## Si dissolve in polvere di luce (il boss vinto, shader duel_boss), con l'ombra.
 func dissolve(seconds: float) -> void:
-	var material: ShaderMaterial = material_override as ShaderMaterial
 	var shade: ShaderMaterial = _shadow.material_override as ShaderMaterial
 	var color: Color = _config.shadow_color
 	_run().tween_method(func(share: float) -> void:
-		material.set_shader_parameter(&"dissolve", share)
+		paint(&"dissolve", share)
 		shade.set_shader_parameter(&"shadow_color", Color(color, color.a * (1.0 - share))), 0.0, 1.0, seconds)
 
 
@@ -518,9 +534,8 @@ func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: fl
 
 ## Un lampo di colore, poi torna com'era.
 func flash(delay: float, color: Color = FLASH) -> void:
-	var material: ShaderMaterial = material_override as ShaderMaterial
-	material.set_shader_parameter(&"flash_color", Vector3(color.r, color.g, color.b))
-	var light_up: Callable = func(amount: float) -> void: material.set_shader_parameter(&"flash", amount)
+	paint(&"flash_color", Vector3(color.r, color.g, color.b))
+	var light_up: Callable = func(amount: float) -> void: paint(&"flash", amount)
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
 	motion.tween_method(light_up, 0.0, 0.85 * _config.flash_strength, 0.03)
@@ -560,7 +575,7 @@ func set_tint(tint: Color, seconds: float = 0.0) -> void:
 
 func _show_tint(tint: Color) -> void:
 	_tint = tint
-	(material_override as ShaderMaterial).set_shader_parameter(&"tint", tint)
+	paint(&"tint", tint)
 
 
 # La carica: arretra di away, si piega e si schiaccia.

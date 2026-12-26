@@ -115,6 +115,11 @@ func set_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
 
 ## Passa le luci a un materiale che usa duel_light.gdshaderinc (anche le figure).
 static func teach_lights(material: ShaderMaterial, spots: PackedVector3Array, glows: PackedVector3Array, gain: float) -> void:
+	pack_lights(spots, glows, gain, material.set_shader_parameter)
+
+
+## Lo stesso per chi ha i suoi modi di dirlo al materiale: tell(nome, valore).
+static func pack_lights(spots: PackedVector3Array, glows: PackedVector3Array, gain: float, tell: Callable) -> void:
 	var lights: PackedVector4Array = PackedVector4Array()
 	var colors: PackedVector3Array = PackedVector3Array()
 	lights.resize(LIGHTS)
@@ -122,8 +127,8 @@ static func teach_lights(material: ShaderMaterial, spots: PackedVector3Array, gl
 	for i: int in mini(spots.size(), LIGHTS):
 		lights[i] = Vector4(spots[i].x, spots[i].y, spots[i].z, 0.0)
 		colors[i] = glows[i] * gain
-	material.set_shader_parameter(&"lights", lights)
-	material.set_shader_parameter(&"light_colors", colors)
+	tell.call(&"lights", lights)
+	tell.call(&"light_colors", colors)
 
 
 ## La camera gira: piante e nebbia restano rivolte a lei. turn in gradi.

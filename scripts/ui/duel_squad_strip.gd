@@ -155,8 +155,9 @@ func _paint_monster(i: int) -> void:
 func _paint_tamer() -> void:
 	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == -1
 	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else DuelHudState.TAMER_COLOR, aimed or state.is_tamer_picked(), false)
-	if config.tamer_face != null:
-		_draw_face(config.tamer_face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)
+	var face: Texture2D = state.tamer_face(config.tamer_face)
+	if face != null:
+		_draw_face(face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)
 	var room: float = config.cell_size.x - TEXT_LEFT - 12.0
 	_title(at + Vector2(TEXT_LEFT, 27.0), "Domatore", 27, CREAM)
 	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE, _loss(0) / state.tamer_max_hp)
