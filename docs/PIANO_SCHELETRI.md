@@ -18,28 +18,26 @@ Parole di Davide (2026-12-26): animare i mostri "quasi da dargli uno scheletro e
 
 ## 2. La decisione che viene prima: i disegni
 
-**Uno scheletro vale per un disegno solo.** Se cambia la **forma**, taglio e ossa si rifanno. Se cambiano **solo i colori** no: basta risfornare. Quindi gran parte delle correzioni di `STYLE_BIBLE.md` (tartaruga e tasso troppo scuri, talpa 3 blu, lumaca 3 verde acido) si può fare anche dopo.
+**I disegni giusti non sono nel gioco.** Stanno nel ramo `claude/kind-mayer-bw7ono` ("Linee evolutive mostri", aggiornato da Davide il 2026-12-26), mai unito al ramo principale. La prima versione di questo piano guardava quelli vecchi; Davide: "stai ancora guardando i disegni sbagliati".
 
-Davide: **"Controlla bene i disegni"** (2026-12-26). Guardati tutti e 24, ingranditi, e i loro originali:
+Delle 8 linee del gioco, lì **15 disegni su 24 sono diversi**:
 
-- Sono quelli che il gioco usa davvero, e in `art/concept/` non ce ne sono di più nuovi. Nessuna PR aperta ne porta altri.
-- **15 si tagliano bene, 6 vogliono attenzione, 3 conviene rifarli prima** (tavola qui sotto).
-- **Gli originali sono molto più nitidi.** Misurano 2000 pixel; nel gioco sono ridotti a 256 e da vicino i bordi si impastano. Le ossa si tagliano dagli originali **(scelta mia)**: tagli più puliti, e nel duello il mostro si vede meglio di oggi.
-- **Scavino e Drusore hanno quasi la stessa sagoma** (94%): stesso taglio, ossa una volta sola.
+- **Forma nuova, 4:** Mascardo, Fioretto, Ampero, Tifoclo.
+- **Colori o ritocchi, 11:** Ciottolo, Drusore, Efirella, Uncinella, Selvalla, Piumetea, Ferruga, Elmuga, Fortezzuga, Tessonasso, Rampasso.
+- **Uguali, 9.** Fra questi Scintillo, quindi la prova resta valida, e i tre di SK1.
+
+**Prima di SK2 i disegni nuovi devono entrare nel ramo principale**, con gli occhi rossi segnati di nuovo (`data/config/eyes.tres`, già rifatto in quel ramo). Cambia l'aspetto di mostri e nemici in tutto il gioco: si fa col sì di Davide.
+
+**Uno scheletro vale per un disegno solo.** Se cambia la **forma**, taglio e ossa si rifanno. Se cambiano **solo i colori** basta risfornare.
+
+Sui disegni nuovi: **15 si tagliano bene, 8 vogliono attenzione, 1 conviene rifarlo prima**, cioè **Spillino**. Il corpo è minuscolo, becco e coda riempiono il riquadro, e ha due ali dove il design ne vuole quattro. Serve solo a SK3.
+
+- **Gli originali sono molto più nitidi** (2000 pixel contro 256): le ossa si tagliano da lì **(scelta mia)**, rifacendo sopra le correzioni di colore di `tools/sprite_retouch.json`.
+- **Scavino e Drusore hanno quasi la stessa sagoma:** stesso taglio, ossa una volta sola.
 - **Gocciolo guarda a destra**, gli altri 23 a sinistra: il gioco lo sa già.
 - A Ferruga, Elmuga e Ciottolo si vedono tre zampe: la quarta la disegna il forno, quando serve per camminare.
 
-**I tre da rifare prima**, perché il problema è nella forma:
-
-| Chi | Perché |
-| --- | --- |
-| **Spillino** | Il corpo è minuscolo: becco e coda riempiono il riquadro. Ha due ali, il design ne vuole quattro, e sono le ali che si devono muovere |
-| **Tifoclo** | I nastri di vento passano davanti e dietro al corpo e alle ali: per separarli andrebbe ridisegnato quasi tutto |
-| **Ampero** | Manca il contorno su circa un terzo del bordo; cresta e scintille si confondono con lo sfondo. Corpo piccolo sotto una coda enorme |
-
-Li rifà Davide con Midjourney (i prompt sono già in `STYLE_BIBLE.md`, sezione 3), con calma: servono solo a SK3. Se non vuole rifarli si provano lo stesso, ma verranno peggio degli altri.
-
-**Una domanda sul furetto.** Mascardo e Fioretto hanno il ciuffo di fuoco; Davide l'aveva deciso di pelo (`LINEE_EVOLUTIVE.md`). Consiglio di tenerlo di fuoco: è una delle parti che si muoverebbero meglio. Va deciso prima di SK2.
+**Le altre 28 linee.** In quel ramo le linee disegnate sono 36, cioè 108 disegni. Nel gioco ne esistono 8. Questo piano copre quelle; le altre avranno le ossa quando entrano nel gioco. Farle tutte adesso sarebbero altri 84 disegni, 21-42 ore di lavoro mio con la stima della sezione dei tempi. **Da confermare da Davide.**
 
 ## 3. I 24 disegni, per tipo di scheletro
 
@@ -112,7 +110,7 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 
 ## 9. Quanto ci vuole
 
-Il furetto, motore compreso, ha preso circa 20 minuti di lavoro mio. È un caso solo, e il più semplice. Stima larga: **15-30 minuti a disegno, quindi 6-12 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Dopo SK1 la stima sarà migliore. I disegni da rifare non sono contati.
+Il furetto, motore compreso, ha preso circa 20 minuti di lavoro mio. È un caso solo, e il più semplice. Stima larga: **15-30 minuti a disegno, quindi 6-12 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Dopo SK1 la stima sarà migliore. Spillino da rifare non è contato.
 
 ## 10. Come si controlla
 
