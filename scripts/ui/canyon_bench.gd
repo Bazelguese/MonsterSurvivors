@@ -33,6 +33,9 @@ var _dice := RandomNumberGenerator.new()
 # Millisecondi di ogni fotogramma misurato: il giro dei nemici, e tutto il resto dell'orda.
 var _update_ms := PackedFloat64Array()
 var _rest_ms := PackedFloat64Array()
+# Quanti nemici, in ogni fotogramma misurato, stanno in una cella segnata: chi ci va paga il
+# passo esatto (MapShape.stepped), gli altri una lettura.
+var _near_total: int = 0
 var _least_alive: int = 1 << 30
 var _born_again: int = 0
 # Contro il torrente: un punto della sua mezzeria e il verso dell'altra riva.
@@ -71,6 +74,8 @@ func _process(delta: float) -> void:
 		_update_ms.append((middle - began) / 1000.0)
 		_rest_ms.append((end - middle) / 1000.0)
 		_least_alive = mini(_least_alive, _horde._count)
+		for i: int in _horde._count:
+			_near_total += int(_shape.blocks(_horde._pos[i], _horde._kind_floats[_horde._type[i]] == 1))
 
 
 func _run() -> void:
@@ -176,6 +181,7 @@ func _report(across_before: int) -> void:
 			where, _count, _least_alive, _horde._count, _born_again, _update_ms.size()])
 	print("     velocità del gioco alla fine %.2f; sull'altra riva %d all'inizio della misura e %d alla fine" % [
 			_horde._sim_speed, across_before, _across_count()])
+	print("     accanto a bordo e ostacoli (cella segnata): %.1f nemici per fotogramma" % (float(_near_total) / _update_ms.size()))
 	print("     _update_enemies: %s" % _summary(_update_ms))
 	print("     il resto dell'orda: %s" % _summary(_rest_ms))
 

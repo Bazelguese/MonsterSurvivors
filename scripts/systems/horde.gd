@@ -284,8 +284,8 @@ const STRIKE_PEAK: float = 0.25
 @export var arena: ArenaConfig
 ## Le colline (vuoto = tutto piatto): i nemici li alza lo shader, i conti restano in piano.
 @export var terrain: TerrainData
-## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma (vuoto, o senza
-## linea = il quadrato dell'arena).
+## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma e fuori dagli
+## ostacoli (vuoto = il quadrato dell'arena; senza linea il quadrato, e gli ostacoli valgono).
 @export var map_shape: MapShape
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
@@ -406,7 +406,7 @@ var _hooked_struck_technique: TechniqueData
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
-var _step_from: PackedVector2Array = PackedVector2Array()  # dov'era a inizio fotogramma (solo con una mappa)
+var _step_from: PackedVector2Array = PackedVector2Array()  # dov'era a inizio fotogramma (solo con una mappa che ferma)
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
 # I nemici a 0 HP restano al loro posto fino al prossimo giro del ciclo,
@@ -907,6 +907,28 @@ func _border() -> MapShape:
 	return map_shape if map_shape != null and not map_shape.stop_line().is_empty() else null
 
 
+# La mappa i cui ostacoli fermano l'orda; null se non ne ha, o se è di prima dei segni di
+# rocce e acqua (allora ferma solo il bordo). Senza una linea su cui fermarsi i segni non ci
+# sono, e MapShape.blocks manda tutti al passo esatto: giusto, ma caro.
+func _obstacles() -> MapShape:
+	if map_shape == null or map_shape.has_marks():
+		return map_shape
+	return map_shape if map_shape.stop_line().is_empty() and not map_shape.obstacles.is_empty() else null
+
+
+# Vero se il nemico i passa sopra l'acqua. Si legge ogni volta: la specie può cambiare da vivi.
+func _floats(i: int) -> bool:
+	return _kind_floats[_type[i]] == 1
+
+
+# Vero se il nemico i è per aria, sollevato o in viaggio con un balzo o una carica: finché
+# dura gli ostacoli non lo fermano.
+func _is_airborne(i: int) -> bool:
+	if _lift_left[i] > 0.0:
+		return true
+	return _elite_id[i] >= 0 and _elite_moves.has(_elite_id[i]) and _elite_moves[_elite_id[i]][2] <= 0.0
+
+
 # La griglia copre dove l'orda può stare: il campo della mappa, o il quadrato dell'arena.
 func _new_grid() -> SpatialGrid:
 	var border: MapShape = _border()
@@ -924,6 +946,14 @@ func _kept_inside(p: Vector2, radius: float) -> Vector2:
 		return border.nearest_inside(p)
 	var limit: float = arena.size * 0.5 - radius
 	return Vector2(clampf(p.x, -limit, limit), clampf(p.y, -limit, limit))
+
+
+# Come _kept_inside, ma anche fuori dagli ostacoli, per chi fluttua o no.
+func _kept_free(p: Vector2, radius: float, floats: bool) -> Vector2:
+	var shape: MapShape = _obstacles()
+	if shape == null:
+		return _kept_inside(p, radius)
+	return shape.nearest_free(p if _border() != null else _kept_inside(p, radius), floats)
 
 
 func _process(delta: float) -> void:
@@ -999,7 +1029,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 			kind = pool[randi() % pool.size()]
 		var data: EnemyData = enemy_types[kind]
 		var i: int = _count
-		var p: Vector2 = _kept_inside(_tamer_pos + _random_spawn_offset(), data.radius)
+		var p: Vector2 = _kept_free(_tamer_pos + _random_spawn_offset(), data.radius, _kind_floats[kind] == 1)
 		_pos[i] = p
 		_vel[i] = Vector2.ZERO
 		_hp[i] = data.max_hp
@@ -2844,11 +2874,14 @@ func _update_enemies(sim_delta: float) -> void:
 	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
 	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
 	var guided: bool = not _guided.is_empty()
+	# La mappa: chi ferma al bordo, chi agli ostacoli; e se serve sapere da dove si parte.
+	var border: MapShape = _border()
+	var obstacles: MapShape = _obstacles()
+	var keeps_start: bool = border != null or obstacles != null
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
 	# Passo M23: le barriere (chi ferma ognuno, chi ci è vicino, i colpi presi).
-	var border: MapShape = _border()
 	var bar_count: int = _bar_count
 	if bar_count > 0:
 		_bar_blocked.resize(_count)
@@ -2869,7 +2902,7 @@ func _update_enemies(sim_delta: float) -> void:
 			continue
 		var p: Vector2 = _pos[i]
 		var p_start: Vector2 = p
-		if border != null:
+		if keeps_start:
 			_step_from[i] = p
 		var walked: bool = false
 		# Inchiodato dalla tagliola: non si muove e niente lo sposta.
@@ -3288,7 +3321,16 @@ func _update_enemies(sim_delta: float) -> void:
 			if border == null:
 				p.x = clampf(p.x, r - limit, limit - r)
 				p.y = clampf(p.y, r - limit, limit - r)
-			elif border.is_outside(p):
+			if obstacles != null:
+				# Chi finirebbe in una cella segnata rifà il passo con la domanda esatta, che
+				# è cara: si ferma contro bordo e ostacoli e ci scivola lungo.
+				if obstacles.blocks(p, _floats(i)) and not _is_airborne(i):
+					var kept: Vector2 = obstacles.stepped(_step_from[i], p, _floats(i))
+					# Un contraccolpo accorciato finisce lì: non resta a spingere.
+					if _knock[i] != Vector2.ZERO and (p - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
+						_knock[i] = Vector2.ZERO
+					p = kept
+			elif border != null and border.is_outside(p):
 				# Oltre la linea: il passo si rifà scivolandoci lungo, con la domanda esatta.
 				# È cara, quindi solo per chi finirebbe in una cella segnata; sulla griglia
 				# (slid) chi è solo si pianta nei suoi angoli.

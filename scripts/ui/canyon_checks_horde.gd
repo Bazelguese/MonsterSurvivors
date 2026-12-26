@@ -1,0 +1,504 @@
+class_name CanyonChecksHorde
+extends RefCounted
+## Controlli del passo K4a di docs/PIANO_CANYON.md: i nemici si fermano contro torrente,
+## parete, massi e bordo, ognuno secondo il suo genere (chi fluttua passa sull'acqua).
+## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata. Tutto il resto è fermo:
+## l'orda va avanti a passi dati da qui, e ognuno va verso una meta sua (Horde._guides), così
+## conta solo l'uscita del giro, non chi decide dove andare.
+
+## Quanti sono: li somma expected() di canyon_game_test.gd.
+const CHECKS: int = 12
+const STEP: float = 1.0 / 60.0
+const TOUGH: float = 1000000.0
+## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
+## prima del suo limite, per dieci secondi; ogni tanto anche un contraccolpo.
+const PLACE_GAP: float = 8.0
+const DIRECTIONS: int = 8
+const RUN_UP: float = 2.0
+const PUSH_SECONDS: float = 10.0
+const SHOVE_EVERY: int = 60
+const SHOVE: float = 3.0
+const MARCH: float = 0.25
+const MARCH_MOST: float = 12.0
+const OUTWARD: float = 3.0
+## Quanto più in là, verso la meta, non si può più stare: chi è così è appoggiato. Con la
+## folla attorno a un masso qualcuno resta in seconda fila.
+const AGAINST: float = 0.05
+const LEAST_TOUCHING: float = 0.75
+## Il torrente: lontano dai guadi e dal bordo, e quanto dista la meta dalla riva di là.
+const BANK_ROOM: float = 14.0
+const FAR_SIDE: float = 2.0
+const CROSS_SECONDS: float = 12.0
+const ARRIVED: float = 1.5
+## Il contraccolpo: quanta strada chiede, quanta ne fa in un fotogramma, e di quanto può
+## sbagliare dove finisce: il passo in cui tocca, e uno di scivolata per chi lo sfiora appena.
+const KNOCK: float = 10.0
+const KNOCK_AWAY: float = 5.0
+const KNOCK_STEP: float = Horde.KNOCKBACK_SPEED * STEP
+const KNOCK_NEAR: float = KNOCK_STEP * 2.0
+const FLIGHT_SECONDS: float = 1.0
+const FLIGHT_NEAR: float = 0.001
+## La mappa senza linea: un ostacolo solo, giudicato dalla distanza dal suo centro.
+const BARE_AT: Vector2 = Vector2(20.0, 20.0)
+const BARE_RADIUS: float = 1.5
+const BARE_ROOM: float = 1.0
+## Chi paga il passo esatto: quanti nemici, quanto lontani da ogni segno, per quanti passi.
+const PAYING: int = 100
+const PAYING_CLEAR: float = 3.0
+const PAYING_FRAMES: int = 30
+
+
+## Una spinta: da dove, verso quale punto vietato.
+class Push:
+	var from: Vector2
+	var target: Vector2
+
+	func _init(start: Vector2, goal: Vector2) -> void:
+		from = start
+		target = goal
+
+
+## La forma della mappa che conta le domande dell'orda.
+class Counted extends MapShape:
+	var marked: int = 0
+	var exact: int = 0
+
+	func blocks(p: Vector2, floats: bool) -> bool:
+		var answer: bool = super(p, floats)
+		marked += int(answer)
+		return answer
+
+	func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
+		exact += 1
+		return super(from, to, floats)
+
+
+static func run(test: CanyonGameTest) -> void:
+	RenderingServer.render_loop_enabled = false
+	await test._frames(2)
+	var modes: Dictionary[Node, Node.ProcessMode] = {}
+	for node: Node in test.get_node(^"Main").get_children():
+		modes[node] = node.process_mode
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+	var horde: Horde = test._horde
+	var shape: MapShape = horde.map_shape
+	var speed: float = horde._sim_speed
+	horde._sim_speed = 1.0
+	test._empty_horde()
+	_pushed_check(test, shape, false)
+	await test._frames(1)
+	_pushed_check(test, shape, true)
+	await test._frames(1)
+	_stream_checks(test, shape)
+	_knock_checks(test, shape)
+	_kind_check(test, shape)
+	_lifted_check(test, shape)
+	_flying_check(test, shape)
+	_bare_check(test, shape)
+	_old_bake_check(test, shape)
+	_cost_check(test, shape)
+	horde._guided = PackedByteArray()
+	horde._guides = PackedVector2Array()
+	horde._sim_speed = speed
+	test._empty_horde()
+	for node: Node in modes:
+		node.process_mode = modes[node]
+	RenderingServer.render_loop_enabled = true
+	await test._frames(2)
+
+
+# Contro ogni ostacolo che ferma quel genere, da ogni verso: a nessun fotogramma qualcuno sta
+# dove non può, e la spinta ci arriva davvero.
+static func _pushed_check(test: CanyonGameTest, shape: MapShape, floats: bool) -> void:
+	var horde: Horde = test._horde
+	var pushes: Array[Push] = _pushes(shape, floats)
+	_place(horde, pushes, floats)
+	var wrong: int = 0
+	var deepest: float = 0.0
+	var worst := Vector2.INF
+	var touching := PackedByteArray()
+	touching.resize(horde._count)
+	for frame: int in roundi(PUSH_SECONDS / STEP):
+		if frame % SHOVE_EVERY == 0:
+			for i: int in horde._count:
+				horde._knock[i] = horde._pos[i].direction_to(pushes[i].target) * SHOVE
+		horde._process(STEP)
+		for i: int in horde._count:
+			var p: Vector2 = horde._pos[i]
+			if not shape.is_free(p, floats):
+				wrong += 1
+				var depth: float = p.distance_to(shape.nearest_free(p, floats))
+				if depth > deepest:
+					deepest = depth
+					worst = p
+			if touching[i] == 0 and not shape.is_free(p.move_toward(pushes[i].target, AGAINST), floats):
+				touching[i] = 1
+	var touched: int = touching.count(1)
+	test._check("spinto contro ogni ostacolo, chi %s non sta mai dove non può" % ("fluttua" if floats else "cammina"),
+			not pushes.is_empty() and horde._count == pushes.size() and wrong == 0 and touched >= pushes.size() * LEAST_TOUCHING,
+			"%d spinti, %d arrivati contro; %d volte dentro, al massimo di %.3f in %s" % [pushes.size(), touched, wrong, deepest, worst])
+
+
+# Dall'altra parte del torrente, lontano dai guadi: chi fluttua ci arriva, chi cammina resta
+# sulla sua riva.
+static func _stream_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	for floats: bool in [true, false]:
+		var pushes: Array[Push] = _crossings(shape)
+		_place(horde, pushes, floats)
+		var wrong: int = 0
+		for frame: int in roundi(CROSS_SECONDS / STEP):
+			horde._process(STEP)
+			wrong += _not_free(horde, shape, floats)
+		var arrived: int = 0
+		var passed: int = 0
+		for i: int in horde._count:
+			arrived += int(horde._pos[i].distance_to(pushes[i].target) <= ARRIVED)
+			passed += _stream_between(shape, pushes[i].from, horde._pos[i]) % 2
+		var wanted: int = pushes.size() if floats else 0
+		test._check("chi %s" % ("fluttua attraversa il torrente" if floats else "cammina non attraversa il torrente fuori dai guadi"),
+				pushes.size() > 1 and arrived == wanted and passed == wanted and wrong == 0,
+				"%d mandati, %d arrivati, %d sull'altra riva, %d volte dentro" % [pushes.size(), arrived, passed, wrong])
+
+
+# Un contraccolpo contro un ostacolo finisce lì, e non resta strada da fare; uno che se ne
+# allontana la fa tutta.
+static func _knock_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var pushes: Array[Push] = _pushes(shape, false, 1)
+	_place(horde, pushes, false)
+	var ended := PackedInt32Array()
+	ended.resize(pushes.size())
+	var off: float = 0.0
+	var late: int = 0
+	for i: int in horde._count:
+		horde._guides[i] = pushes[i].from
+		horde._knock[i] = pushes[i].from.direction_to(pushes[i].target) * KNOCK
+	var most: int = ceili(KNOCK / KNOCK_STEP)
+	for frame: int in most:
+		horde._process(STEP)
+		for i: int in horde._count:
+			if ended[i] > 0 or horde._knock[i] != Vector2.ZERO:
+				continue
+			ended[i] = frame + 1
+			var wall: Vector2 = shape.reached(pushes[i].from, pushes[i].target, false)
+			off = maxf(off, horde._pos[i].distance_to(wall))
+			late += int((frame + 1) * KNOCK_STEP > pushes[i].from.distance_to(wall) + KNOCK_NEAR)
+	test._check("respinto contro un ostacolo si ferma lì, e non spinge più", pushes.size() > 1 and not ended.has(0)
+			and late == 0 and off <= KNOCK_NEAR,
+			"%d respinti, %d ancora in spinta, %d fermi in ritardo, al massimo a %.2f dal limite" % [pushes.size(), ended.count(0), late, off])
+	# Dal limite, verso fuori.
+	var starts := PackedVector2Array()
+	for i: int in horde._count:
+		var wall: Vector2 = shape.reached(pushes[i].from, pushes[i].target, false)
+		starts.append(wall)
+		horde._pos[i] = wall
+		horde._guides[i] = pushes[i].from
+		horde._knock[i] = wall.direction_to(pushes[i].from) * KNOCK_AWAY
+	var farthest := PackedFloat32Array()
+	farthest.resize(starts.size())
+	for frame: int in ceili(KNOCK_AWAY / KNOCK_STEP):
+		horde._process(STEP)
+		for i: int in horde._count:
+			farthest[i] = maxf(farthest[i], horde._pos[i].distance_to(starts[i]))
+	var whole: int = 0
+	var open: int = 0
+	for i: int in starts.size():
+		var end: Vector2 = starts[i] + starts[i].direction_to(pushes[i].from) * KNOCK_AWAY
+		if shape.reached(starts[i], end, false) == end:
+			open += 1
+			whole += int(farthest[i] >= KNOCK_AWAY - KNOCK_STEP)
+	test._check("e respinto via dall'ostacolo fa tutta la strada", open > 1 and whole == open, "%d su %d" % [whole, open])
+
+
+# La specie può cambiare da vivi: chi stava sull'acqua e non fluttua più va a riva.
+static func _kind_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var pushes: Array[Push] = _afloat(shape)
+	_place(horde, pushes, true)
+	for frame: int in 5:
+		horde._process(STEP)
+	var moved: float = 0.0
+	for i: int in horde._count:
+		moved = maxf(moved, horde._pos[i].distance_to(pushes[i].from))
+		horde._type[i] = _kind(horde, false)
+	horde._process(STEP)
+	var wrong: int = _not_free(horde, shape, false)
+	test._check("chi smette di fluttuare sull'acqua va a riva", horde._count > 1 and moved < AGAINST and wrong == 0,
+			"%d sull'acqua, spostati di %.3f; poi %d ancora in acqua" % [horde._count, moved, wrong])
+
+
+# Sollevato in aria (Corrente ascensionale) sopra l'acqua: nessuno lo tira a riva finché è su.
+static func _lifted_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var pushes: Array[Push] = _afloat(shape)
+	_place(horde, pushes, false)
+	for i: int in horde._count:
+		horde._lift_left[i] = FLIGHT_SECONDS
+		horde._lift_total[i] = FLIGHT_SECONDS
+	horde._m33a_on = true
+	var moved: float = 0.0
+	for frame: int in roundi(FLIGHT_SECONDS / STEP) - 2:
+		horde._process(STEP)
+		for i: int in horde._count:
+			moved = maxf(moved, horde._pos[i].distance_to(pushes[i].from))
+	for frame: int in 5:
+		horde._process(STEP)
+	var wrong: int = _not_free(horde, shape, false)
+	test._check("chi è sollevato in aria resta sopra l'acqua, e ricade a riva", horde._count > 1 and moved <= FLIGHT_NEAR and wrong == 0,
+			"%d sollevati, spostati di %.3f; ricaduti in acqua %d" % [horde._count, moved, wrong])
+	test._empty_horde()
+
+
+# Un élite che salta il torrente: in volo sta dove dice il salto, non a riva.
+static func _flying_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var jump: Push = _crossings(shape)[0]
+	for kind: int in horde.enemy_types.size():
+		if horde._kind_is_elite[kind] == 1 and horde._kind_floats[kind] == 0:
+			horde.on_elite_requested(horde.enemy_types[kind])
+			break
+	if horde._count != 1:
+		test._check("un élite in volo non lo ferma niente", false, "nessun élite")
+		return
+	horde._pos[0] = jump.from
+	horde._attack_damage[0] = 0.0
+	horde._pin_left[0] = INF
+	horde._elite_moves[horde._elite_id[0]] = [jump.from, jump.target, 0.0, FLIGHT_SECONDS, 0.0, 1.0]
+	var off: float = 0.0
+	var over: int = 0
+	for frame: int in roundi(FLIGHT_SECONDS / STEP):
+		horde._process(STEP)
+		off = maxf(off, horde._pos[0].distance_to(jump.from.lerp(jump.target, minf((frame + 1) * STEP / FLIGHT_SECONDS, 1.0))))
+		over += int(not shape.is_free(horde._pos[0], false))
+	horde._elite_moves.clear()
+	test._check("un élite in volo non lo ferma niente", off <= FLIGHT_NEAR and over > 0,
+			"%d fotogrammi sull'acqua, al massimo a %.3f dal salto" % [over, off])
+	test._empty_horde()
+
+
+# Una mappa senza linea su cui fermarsi, ma con un ostacolo: vale il quadrato dell'arena, e
+# l'ostacolo ferma lo stesso.
+static func _bare_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var rock := MapObstacle.new()
+	rock.points = PackedVector2Array([BARE_AT])
+	rock.radius = BARE_RADIUS
+	var bare := MapShape.new()
+	bare.cell = shape.cell
+	bare.rock_room = BARE_ROOM
+	bare.obstacles = [rock]
+	horde.map_shape = bare
+	var pushes: Array[Push] = []
+	for k: int in DIRECTIONS:
+		var way: Vector2 = Vector2.from_angle(TAU * k / DIRECTIONS)
+		pushes.append(Push.new(BARE_AT + way * (BARE_RADIUS + BARE_ROOM + RUN_UP), BARE_AT))
+	# E uno contro il lato del quadrato.
+	var half: float = horde.arena.size * 0.5
+	pushes.append(Push.new(Vector2(half - RUN_UP, 0.0), Vector2(half + OUTWARD, 0.0)))
+	_place(horde, pushes, true)
+	var closest: float = INF
+	var side: float = 0.0
+	for frame: int in roundi(PUSH_SECONDS / STEP):
+		horde._process(STEP)
+		for i: int in horde._count:
+			closest = minf(closest, horde._pos[i].distance_to(BARE_AT))
+			side = maxf(side, horde._pos[i].x + horde._radius[i])
+	horde.map_shape = shape
+	var limit: float = BARE_RADIUS + BARE_ROOM
+	test._check("senza linea un ostacolo ferma lo stesso, e il quadrato anche", closest >= limit and closest < limit + AGAINST
+			and side <= half + FLIGHT_NEAR and side > half - AGAINST, "il più vicino a %.3f, limite %.1f; al lato %.3f di %.1f" % [closest, limit, side, half])
+
+
+# Una mappa sfornata prima dei segni di rocce e acqua vale come prima: ferma solo il bordo.
+static func _old_bake_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var image: Image = shape.walk_image.get_image()
+	image.convert(Image.FORMAT_R8)
+	var cells: PackedByteArray = image.get_data()
+	for k: int in cells.size():
+		cells[k] = int(cells[k] == MapShape.OUTSIDE)
+	var old: MapShape = shape.duplicate()
+	old.walk_image = ImageTexture.create_from_image(Image.create_from_data(image.get_width(), image.get_height(), false, Image.FORMAT_R8, cells))
+	horde.map_shape = old
+	var pushes: Array[Push] = _crossings(shape)
+	var crossing: int = pushes.size()
+	pushes.append_array(_border_pushes(shape, false, DIRECTIONS))
+	_place(horde, pushes, false)
+	var beyond: float = 0.0
+	for frame: int in roundi(PUSH_SECONDS / STEP):
+		horde._process(STEP)
+		for i: int in range(crossing, horde._count):
+			beyond = maxf(beyond, shape.nearest_inside(horde._pos[i]).distance_to(horde._pos[i]))
+	var passed: int = 0
+	for i: int in crossing:
+		passed += _stream_between(shape, pushes[i].from, horde._pos[i]) % 2
+	horde.map_shape = shape
+	test._check("una mappa senza i segni ferma solo al bordo, come prima", not old.has_marks() and passed == crossing
+			and pushes.size() > crossing and beyond <= shape.cell * CanyonChecksBorder.GRID_NEAR,
+			"%d su %d oltre il torrente; %d contro il bordo, al massimo %.3f oltre" % [passed, crossing, pushes.size() - crossing, beyond])
+
+
+# Il passo esatto, che è caro, lo fa solo chi finirebbe in una cella segnata.
+static func _cost_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var counted := Counted.new()
+	for property: Dictionary in shape.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_STORAGE and property["name"] in counted and not (property["name"] as String).begins_with("resource") \
+				and property["name"] != "script":
+			counted.set(property["name"], shape.get(property["name"]))
+	horde.map_shape = counted
+	# In campo aperto: verso un punto lì vicino, lontano da ogni segno.
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var bounds: Rect2 = shape.bounds()
+	var clear: Array[Push] = []
+	while clear.size() < PAYING:
+		var p := Vector2(dice.randf_range(bounds.position.x, bounds.end.x), dice.randf_range(bounds.position.y, bounds.end.y))
+		var near_mark: bool = shape.blocks(p, false)
+		for ring: float in [0.33, 0.67, 1.0]:
+			for k: int in DIRECTIONS * 2:
+				near_mark = near_mark or shape.blocks(p + Vector2.from_angle(PI * k / DIRECTIONS) * PAYING_CLEAR * ring, false)
+		if not near_mark:
+			clear.append(Push.new(p, p + Vector2.from_angle(dice.randf_range(0.0, TAU)) * PAYING_CLEAR * 0.5))
+	_place(horde, clear, false)
+	for frame: int in PAYING_FRAMES:
+		horde._process(STEP)
+	var far: int = counted.exact
+	var far_marked: int = counted.marked
+	# E contro gli ostacoli.
+	counted.exact = 0
+	counted.marked = 0
+	_place(horde, _pushes(shape, false, 1), false)
+	for frame: int in PAYING_FRAMES:
+		horde._process(STEP)
+	horde.map_shape = shape
+	test._check("il passo esatto lo paga solo chi sta accanto a un ostacolo", far == 0 and far_marked == 0
+			and counted.exact > 0 and counted.exact == counted.marked,
+			"in campo aperto %d in %d fotogrammi; accanto agli ostacoli %d, celle segnate %d" % [far, PAYING_FRAMES, counted.exact, counted.marked])
+
+
+# --- Aiuti ------------------------------------------------------------------------
+
+# Le spinte contro ogni ostacolo che ferma quel genere: al più `most` per posto.
+static func _pushes(shape: MapShape, floats: bool, most: int = DIRECTIONS) -> Array[Push]:
+	var pushes: Array[Push] = []
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind == MapObstacle.Kind.BORDER or (floats and obstacle.kind == MapObstacle.Kind.WATER):
+			continue
+		var since: float = INF
+		for i: int in obstacle.points.size() - 1:
+			var middle: Vector2 = (obstacle.points[i] + obstacle.points[i + 1]) * 0.5
+			since += obstacle.points[i].distance_to(obstacle.points[i + 1])
+			if since >= PLACE_GAP and not shape.is_free(middle, floats) and shape.nearest_inside(middle) == middle:
+				since = 0.0
+				pushes.append_array(_around(shape, middle, floats, most))
+	pushes.append_array(_border_pushes(shape, floats, most))
+	return pushes
+
+
+# Contro il bordo: un punto oltre la linea ogni tanto.
+static func _border_pushes(shape: MapShape, floats: bool, most: int) -> Array[Push]:
+	var pushes: Array[Push] = []
+	var line: PackedVector2Array = shape.stop_line()
+	var since: float = INF
+	for i: int in line.size() - 1:
+		since += line[i].distance_to(line[i + 1])
+		if since < PLACE_GAP:
+			continue
+		since = 0.0
+		var side: Vector2 = line[i].direction_to(line[i + 1]).orthogonal() * OUTWARD
+		var middle: Vector2 = (line[i] + line[i + 1]) * 0.5
+		var out: Vector2 = middle + side
+		if shape.nearest_inside(out) == out:
+			out = middle - side
+		pushes.append_array(_around(shape, out, floats, most))
+	return pushes
+
+
+# Attorno a un punto vietato, verso per verso: da RUN_UP unità oltre il limite, se lì è libero.
+static func _around(shape: MapShape, target: Vector2, floats: bool, most: int) -> Array[Push]:
+	var pushes: Array[Push] = []
+	for k: int in DIRECTIONS:
+		var way: Vector2 = Vector2.from_angle(TAU * k / DIRECTIONS)
+		var out: float = MARCH
+		while out < MARCH_MOST and not shape.is_free(target + way * out, floats):
+			out += MARCH
+		var limit: Vector2 = target + way * out
+		var from: Vector2 = limit + way * RUN_UP
+		if out < MARCH_MOST and shape.is_free(limit, floats) and shape.reached(limit, from, floats) == from:
+			pushes.append(Push.new(from, target))
+			if pushes.size() == most:
+				break
+	return pushes
+
+
+# Da una riva all'altra del torrente, dritti, lontano dai guadi e dal bordo.
+static func _crossings(shape: MapShape) -> Array[Push]:
+	var pushes: Array[Push] = []
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.WATER:
+			continue
+		var reach: float = obstacle.radius + shape.water_room
+		for i: int in obstacle.points.size() - 1:
+			var at: Vector2 = (obstacle.points[i] + obstacle.points[i + 1]) * 0.5
+			var away: float = MapShape.nearest_on(at, shape.stop_line()).distance_to(at)
+			for ford: Vector2 in shape.fords:
+				away = minf(away, ford.distance_to(at))
+			if away < BANK_ROOM or shape.nearest_inside(at) != at:
+				continue
+			var across: Vector2 = obstacle.points[i].direction_to(obstacle.points[i + 1]).orthogonal()
+			var push := Push.new(at + across * (reach + RUN_UP), at - across * (reach + FAR_SIDE))
+			if shape.is_free(push.from, false) and shape.is_free(push.target, false):
+				pushes.append(push)
+	return pushes
+
+
+# Punti in mezzo al torrente, fermi lì.
+static func _afloat(shape: MapShape) -> Array[Push]:
+	var pushes: Array[Push] = []
+	for push: Push in _crossings(shape):
+		var middle: Vector2 = (push.from + push.target) * 0.5
+		pushes.append(Push.new(middle, middle))
+	return pushes
+
+
+# Quante volte un tratto passa la mezzeria del torrente: dispari = le due rive.
+static func _stream_between(shape: MapShape, from: Vector2, to: Vector2) -> int:
+	var count: int = 0
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.WATER:
+			continue
+		for i: int in obstacle.points.size() - 1:
+			count += int(Geometry2D.segment_intersects_segment(from, to, obstacle.points[i], obstacle.points[i + 1]) != null)
+	return count
+
+
+# La prima specie comune che fluttua, o che cammina.
+static func _kind(horde: Horde, floats: bool) -> int:
+	for kind: int in horde.enemy_types.size():
+		if horde._kind_is_elite[kind] == 0 and horde._kind_floats[kind] == int(floats):
+			return kind
+	return -1
+
+
+# Un nemico per spinta, che non cade e non fa male, con la sua meta.
+static func _place(horde: Horde, pushes: Array[Push], floats: bool) -> void:
+	horde._guided.resize(horde.config.capacity)
+	horde._guided.fill(1)
+	horde._guides.resize(horde.config.capacity)
+	horde._count = 0
+	horde.spawn(pushes.size(), _kind(horde, floats))
+	for i: int in horde._count:
+		horde._pos[i] = pushes[i].from
+		horde._guides[i] = pushes[i].target
+		horde._hp[i] = TOUGH
+		horde._attack_damage[i] = 0.0
+
+
+# Quanti nemici stanno in un punto vietato per quel genere.
+static func _not_free(horde: Horde, shape: MapShape, floats: bool) -> int:
+	var count: int = 0
+	for i: int in horde._count:
+		count += int(not shape.is_free(horde._pos[i], floats))
+	return count

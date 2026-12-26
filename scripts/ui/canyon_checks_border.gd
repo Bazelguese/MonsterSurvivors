@@ -4,7 +4,7 @@ extends RefCounted
 ## linea del canyon (il domatore anche prima, contro un ostacolo: K3a), e
 ## senza una linea al quadrato di data/config/arena.tres.
 ## Li chiama canyon_game_test.gd. Dentro o fuori si giudica sulla linea esatta, mai con la
-## sola griglia: per l'orda si perdona la misura della griglia.
+## sola griglia; per l'orda, dal passo K4a, contano anche gli ostacoli.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 15
@@ -24,7 +24,8 @@ const SLIDE: float = 1.0
 ## La partita ferma contro il bordo: per quanto, e con quanti nemici in più.
 const STAND_SECONDS: float = 20.0
 const CROWD: int = 100
-## Quanto può stare oltre la linea chi la segue esatta, e chi la segue sulla griglia (in celle).
+## Quanto può stare oltre la linea chi la segue esatta, e chi la segue sulla griglia (in celle:
+## l'orda su una mappa senza i segni di rocce e acqua, vedi canyon_checks_horde.gd).
 const EXACT_NEAR: float = 0.001
 const GRID_NEAR: float = 0.75
 const BORN: int = 300
@@ -177,14 +178,14 @@ static func _standing_checks(test: CanyonGameTest) -> void:
 				monsters_seen += 1
 				monsters_off = maxf(monsters_off, _beyond(shape, test._squad._world_positions[i]))
 				monsters_off = maxf(monsters_off, _beyond(shape, test._flat(test._squad._views[i].global_position)))
-			enemies_off = maxf(enemies_off, _horde_beyond(test._horde, shape))
+			enemies_off = maxf(enemies_off, _horde_inside(test._horde, shape))
 			most = maxi(most, test._horde._on_screen)
 		fewest = mini(fewest, most)
 	played += test._horde._anim_time
 	test._check("contro il bordo i mostri restano dentro", monsters_seen > 0 and monsters_off <= EXACT_NEAR,
 			"al massimo %.4f oltre" % monsters_off)
-	test._check("contro il bordo i nemici restano dentro", enemies_off <= shape.cell * GRID_NEAR,
-			"al massimo %.3f oltre, celle da %.2f" % [enemies_off, shape.cell])
+	test._check("contro il bordo i nemici restano dentro, e fuori dagli ostacoli", enemies_off <= 0.0,
+			"al massimo di %.3f dove non possono" % enemies_off)
 	test._check("e intanto si gioca, coi nemici a schermo", fewest > 0 and played > STAND_SECONDS * 3.9,
 			"%d a schermo nel lato più vuoto, %.0f secondi" % [fewest, played])
 
@@ -197,12 +198,12 @@ static func _born_checks(test: CanyonGameTest) -> void:
 	await test._frames(2)
 	var before: int = test._horde._count
 	test._horde.spawn(BORN)
-	var at_birth: float = _horde_beyond(test._horde, shape, before)
+	var at_birth: float = _horde_inside(test._horde, shape, before)
 	var born: int = test._horde._count - before
 	await test._seconds(1.0)
-	var later: float = _horde_beyond(test._horde, shape)
-	test._check("chi nasce accanto al bordo nasce dentro", born == BORN and at_birth <= EXACT_NEAR
-			and later <= shape.cell * GRID_NEAR, "%d nati, %.4f oltre, dopo un secondo %.3f" % [born, at_birth, later])
+	var later: float = _horde_inside(test._horde, shape)
+	test._check("chi nasce accanto al bordo nasce dentro", born == BORN and at_birth <= 0.0
+			and later <= 0.0, "%d nati, di %.4f dove non possono, dopo un secondo %.3f" % [born, at_birth, later])
 
 
 # Il ritorno (una reazione) riporta un nemico dov'era: se quel posto è oltre la linea, dentro.
@@ -380,10 +381,11 @@ static func _from_obstacles(shape: MapShape, p: Vector2) -> float:
 	return least
 
 
-# Di quanto sta oltre la linea il nemico vivo più fuori, dal posto `from` in poi.
-static func _horde_beyond(horde: Horde, shape: MapShape, from: int = 0) -> float:
+# Di quanto sta dove non può (oltre la linea o in un ostacolo, secondo il suo genere) il
+# nemico vivo messo peggio, dal posto `from` in poi. Chi è per aria non conta.
+static func _horde_inside(horde: Horde, shape: MapShape, from: int = 0) -> float:
 	var worst: float = 0.0
 	for i: int in range(from, horde._count):
-		if horde._hp[i] > 0.0:
-			worst = maxf(worst, _beyond(shape, horde._pos[i]))
+		if horde._hp[i] > 0.0 and not horde._is_airborne(i):
+			worst = maxf(worst, shape.nearest_free(horde._pos[i], horde._floats(i)).distance_to(horde._pos[i]))
 	return worst

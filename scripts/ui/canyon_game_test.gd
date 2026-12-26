@@ -96,6 +96,7 @@ static func _files() -> Array[GDScript]:
 		CanyonChecksThings,
 		CanyonChecksMoves,
 		CanyonChecksLeaps,
+		CanyonChecksHorde,
 		CanyonChecksView,
 		CanyonChecksSilhouette,
 		# Per ultimi: i controlli dei proiettili lasciano l'orda vuota.

@@ -632,8 +632,10 @@ class Border:
 	func nearest(p: Vector2) -> Vector2:
 		if not p.is_finite():
 			return MapShape.nearest_on(p, line)
-		var reach: float = p.distance_to(_nearest_of(p, _sides.first_near(p))) + ON_LINE
-		return _nearest_of(p, _sides.around(p, reach))
+		var first: PackedInt32Array = _sides.first_near(p)
+		var near: Vector2 = _nearest_of(p, first)
+		var wider: PackedInt32Array = _sides.around(p, p.distance_to(near) + ON_LINE)
+		return near if wider == first else _nearest_of(p, wider)
 
 	## I lati vicini a un tratto (a meno di `pad`), e quelli a meno di `reach` da un punto.
 	func near_segment(from: Vector2, to: Vector2, pad: float = 0.0) -> PackedInt32Array:
@@ -737,8 +739,12 @@ class Ground:
 			var on_line: Vector2 = border.nearest(p)
 			if _is_open(on_line, 0.0):
 				return _closer(p, on_line, _nearest_of(p, _edges.around(p, p.distance_to(on_line))))
-		var near: Vector2 = _nearest_of(p, _edges.first_near(p))
-		near = _nearest_of(p, _edges.around(p, p.distance_to(near)))
+		var first: PackedInt32Array = _edges.first_near(p)
+		var near: Vector2 = _nearest_of(p, first)
+		# Chi è appena dentro di solito ritrova gli stessi pezzi: la risposta è già quella.
+		var wider: PackedInt32Array = _edges.around(p, p.distance_to(near))
+		if wider != first:
+			near = _nearest_of(p, wider)
 		if border != null:
 			near = _closer(p, near, _nearest_side(p, border.around(p, p.distance_to(near))))
 		return near if near.is_finite() else p
