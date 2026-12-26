@@ -56,7 +56,8 @@ const BUCKET_PIECES: float = 2.0
 @export var eye_floor_max: float = 0.0
 ## Dove si può stare, un byte per ognuna delle altezze: 1 (OUTSIDE) = oltre la linea su cui
 ## ci si ferma; dentro, 2 (NEAR_ROCK) o 3 (NEAR_WATER) = entro mezza diagonale di una cella
-## c'è un punto vietato, spazio di chi cammina compreso; 0 = in tutta la cella si passa.
+## c'è un punto vietato, spazio di chi cammina compreso; 0 = in tutta la cella si passa. Negli
+## spigoli di acqua e guadi i segni sono un pelo più larghi del necessario.
 @export var walk_image: Texture2D
 ## Le strade, per chi cerca la via: un byte per casella da route_side unità, coi bit
 ## ROUTE_NO_WALK e ROUTE_NO_FLOAT, giudicata al centro come is_free. Riga = z, colonna = x.
@@ -99,6 +100,7 @@ var _marked: bool = false
 var _walk_columns: int = 0
 var _routes: PackedByteArray = PackedByteArray()
 var _routes_read: bool = false
+var _routes_size: Vector2i = Vector2i.ZERO
 # Dove può stare chi cammina e chi fluttua, e dove può volare un proiettile. Si preparano
 # alla prima domanda.
 var _walkers: Ground = null
@@ -211,6 +213,14 @@ func blocks(p: Vector2, floats: bool) -> bool:
 	return mark != 0 and not (floats and mark == NEAR_WATER)
 
 
+## I segni, riga dopo riga (grid_size), per chi ha troppi punti da chiedere per chiamare blocks
+## a ognuno: 0 nella cella più vicina = in quel punto si può stare di sicuro, camminando e
+## fluttuando; per tutto il resto risponde blocks. Vuoti se non ci sono (has_marks falso). Si
+## leggono e basta.
+func marks() -> PackedByteArray:
+	return _walk if has_marks() else PackedByteArray()
+
+
 ## Vero se la mappa ha la griglia delle strade.
 func has_routes() -> bool:
 	return not routes().is_empty()
@@ -226,7 +236,9 @@ func routes() -> PackedByteArray:
 
 ## Quante caselle per riga (x) e quante righe (z); zero se la mappa non ha strade.
 func route_size() -> Vector2i:
-	return Vector2i((rect.size / route_side).round()) if has_routes() else Vector2i.ZERO
+	if not _routes_read:
+		_read_routes()
+	return _routes_size
 
 
 ## Il lato di una casella delle strade, in unità.
@@ -250,9 +262,11 @@ func route_index(p: Vector2) -> int:
 	return int(at.y) * size.x + int(at.x)
 
 
-## Il centro di una casella delle strade.
+## Il centro di una casella delle strade; senza strade non ce n'è nessuna, e torna INF.
 func route_point(index: int) -> Vector2:
 	var columns: int = route_size().x
+	if columns == 0:
+		return Vector2.INF
 	return route_origin() + Vector2(index % columns + 0.5, index / columns + 0.5) * route_side
 
 
@@ -359,6 +373,12 @@ func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
 	return at
 
 
+## Un passo più corto di così, fra due punti liberi, non può aver scavalcato un ostacolo: è
+## quanto è largo il più sottile, con lo spazio di chi cammina. INF se non ce ne sono.
+func sure_step() -> float:
+	return _ground(false).thinnest * 2.0
+
+
 ## Dove arriva uno scatto dritto da `from` a `to`: `to` se il tratto è tutto libero, se no
 ## l'ultimo punto libero prima di uscirne. Se `from` non è libero parte dal punto libero più
 ## vicino.
@@ -449,7 +469,9 @@ func _read_walk() -> void:
 func _read_routes() -> void:
 	_routes_read = true
 	if route_image != null and route_side > 0.0:
-		_routes = _read_bytes(route_image, Vector2i((rect.size / route_side).round()), "delle strade")
+		var size := Vector2i((rect.size / route_side).round())
+		_routes = _read_bytes(route_image, size, "delle strade")
+		_routes_size = Vector2i.ZERO if _routes.is_empty() else size
 
 
 # I byte di un'immagine a un canale solo; vuoto, con un errore, se manca o non è di `size`.

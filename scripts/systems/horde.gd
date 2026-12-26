@@ -440,6 +440,11 @@ var _burst_amount: float = 0.0
 var _burst_target: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+var _field: HordeField = null  # la strada verso il domatore (solo con una mappa che ha ostacoli)
+# Per ognuno, da che parte girare (zero = dritto) e quanta strada ha davanti: li riscrive da capo
+# il campo a ogni fotogramma, quindi non passano da nascite e morti.
+var _arounds: PackedVector2Array = PackedVector2Array()
+var _ways: PackedFloat32Array = PackedFloat32Array()
 var _radar_left: float = 0.0  # secondi veri al prossimo radar_changed
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
 var _spawn_center: Vector2 = Vector2.ZERO
@@ -696,6 +701,8 @@ func _ready() -> void:
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_step_from.resize(config.capacity)
+	_arounds.resize(config.capacity)
+	_ways.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
 	_grid = _new_grid()
 	var elements: Array[TypeData] = type_chart.elements()
@@ -956,11 +963,27 @@ func _kept_free(p: Vector2, radius: float, floats: bool) -> Vector2:
 	return shape.nearest_free(p if _border() != null else _kept_inside(p, radius), floats)
 
 
+# Un pezzetto della strada verso il domatore, a ogni fotogramma vero (anche nel Focus). Solo su
+# una mappa con gli ostacoli e la griglia delle strade; se no non c'è, e si va dritti.
+func _advance_field() -> void:
+	if map_shape == null:
+		_field = null
+		return
+	if _field == null or _field.shape() != map_shape:
+		_field = null
+		if _obstacles() == null or not map_shape.has_routes():
+			return
+		_field = HordeField.new()
+		_field.setup(map_shape, config.field_reach, config.field_cells_per_frame)
+	_field.advance(_tamer_pos)
+
+
 func _process(delta: float) -> void:
 	if not _initial_spawn_done:
 		_initial_spawn_done = true
 		if spawn_initial:
 			spawn(config.initial_count)
+	_advance_field()
 	_update_enemies(delta * _sim_speed)
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
@@ -2878,6 +2901,24 @@ func _update_enemies(sim_delta: float) -> void:
 	var border: MapShape = _border()
 	var obstacles: MapShape = _obstacles()
 	var keeps_start: bool = border != null or obstacles != null
+	# Chi deve girare attorno a un ostacolo, e da che parte.
+	var field: HordeField = _field if _field != null and _field.is_ready() else null
+	if field != null:
+		field.look(_pos, _type, _kind_floats, _count, _arounds, _ways)
+	# Il quadrato del passo oltre il quale guardare solo dove finisce non basta, e di quello
+	# che, finito dentro un ostacolo, ha di sicuro più vicina la riva da cui è partito.
+	var sure_step_sq: float = obstacles.sure_step() ** 2 if obstacles != null else INF
+	var short_step_sq: float = sure_step_sq * 0.25
+	# I segni della mappa, letti qui: per chi sta in una cella vuota (quasi tutti) chiamare
+	# MapShape.blocks costerebbe più di tutto il resto.
+	var marks: PackedByteArray = obstacles.marks() if obstacles != null else PackedByteArray()
+	var marks_area: Rect2 = obstacles.rect if not marks.is_empty() else Rect2()
+	var marks_left: float = marks_area.position.x
+	var marks_top: float = marks_area.position.y
+	var marks_right: float = marks_area.end.x if not marks.is_empty() else -INF
+	var marks_bottom: float = marks_area.end.y
+	var marks_cell: float = obstacles.cell if obstacles != null else 1.0
+	var marks_cols: int = obstacles.grid_size().x if not marks.is_empty() else 0
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
@@ -3076,6 +3117,9 @@ func _update_enemies(sim_delta: float) -> void:
 				_state[i] = STATE_NORMAL
 				_rise_left[i] = _rise_seconds
 				_write_look(i)
+		# Se fra lui e il domatore c'è un ostacolo: da che parte girarci attorno. Solo chi va
+		# dal domatore: chi ha un'altra meta ci va dritto.
+		var around: Vector2 = _arounds[i] if field != null and goal == target else Vector2.ZERO
 		if pulled:
 			# Trascinato verso il centro del gorgo, alla velocità del gorgo.
 			if gap > 0.0 and not being_pushed:
@@ -3117,7 +3161,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_pos[i] = p
 		elif gap > 0.0:
 			# Chi è rallentato avanza più piano.
-			v = to_target * (speed / dist)
+			v = to_target * (speed / dist) if around == Vector2.ZERO else around * speed
 			p += v * minf(sim_delta, gap / speed)
 			_pos[i] = p
 			walked = true
@@ -3143,7 +3187,8 @@ func _update_enemies(sim_delta: float) -> void:
 					v = Vector2.ZERO
 		_vel[i] = v
 		_push[i] = Vector2.ZERO
-		_dist_sq[i] = p.distance_squared_to(goal)
+		# Chi deve fare il giro è indietro di tutta la strada che gli manca.
+		_dist_sq[i] = p.distance_squared_to(goal) if around == Vector2.ZERO else _ways[i] * _ways[i]
 		var cell: int = _grid.cell_of(p)
 		_cell[i] = cell
 		next[i] = head[cell]
@@ -3156,9 +3201,10 @@ func _update_enemies(sim_delta: float) -> void:
 
 	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
 	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.
-	# Dei due, si sposta quello più lontano dal domatore: chi sta dietro fa la
-	# fila, e la folla non schiaccia chi sta davanti. Un élite appena piombato
-	# nella folla resta dov'è: si spostano i nemici che ha addosso.
+	# Dei due, si sposta quello più lontano dal domatore (sulla strada da fare, se
+	# c'è un ostacolo in mezzo): chi sta dietro fa la fila, e la folla non schiaccia
+	# chi sta davanti. Un élite appena piombato nella folla resta dov'è: si spostano
+	# i nemici che ha addosso.
 	var landed: PackedInt32Array = PackedInt32Array() if _elite_holds.is_empty() else _landed_elites(sim_delta)
 	var any_landed: bool = not landed.is_empty()
 	for i: int in _count:
@@ -3323,9 +3369,17 @@ func _update_enemies(sim_delta: float) -> void:
 				p.y = clampf(p.y, r - limit, limit - r)
 			if obstacles != null:
 				# Chi finirebbe in una cella segnata rifà il passo con la domanda esatta, che
-				# è cara: si ferma contro bordo e ostacoli e ci scivola lungo.
-				if obstacles.blocks(p, _floats(i)) and not _is_airborne(i):
-					var kept: Vector2 = obstacles.stepped(_step_from[i], p, _floats(i))
+				# è cara: si ferma contro bordo e ostacoli e ci scivola lungo. Lo rifà anche chi
+				# la folla ha lanciato così lontano che può averne scavalcato uno.
+				var step_sq: float = _step_from[i].distance_squared_to(p)
+				var clear: bool = p.x >= marks_left and p.x <= marks_right and p.y >= marks_top and p.y <= marks_bottom \
+						and marks[int((p.y - marks_top) / marks_cell + 0.5) * marks_cols + int((p.x - marks_left) / marks_cell + 0.5)] == 0
+				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i))) \
+						and not _is_airborne(i):
+					var floats: bool = _floats(i)
+					# Un passo corto è un pezzo solo: basta il punto libero più vicino.
+					var kept: Vector2 = obstacles.nearest_free(p, floats) if step_sq <= short_step_sq \
+							else obstacles.stepped(_step_from[i], p, floats)
 					# Un contraccolpo accorciato finisce lì: non resta a spingere.
 					if _knock[i] != Vector2.ZERO and (p - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
 						_knock[i] = Vector2.ZERO

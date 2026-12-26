@@ -7,8 +7,10 @@ extends Node
 ##   --lean=0|1      1: il domatore fermo contro il torrente, e i nemici tutti dall'altra riva
 ##   --quit-at-end   alla fine si chiude
 ## Come misura: spegne il giro dell'orda (set_process) e lo fa lei, a ogni fotogramma, con gli
-## stessi passi di Horde._process e l'orologio attorno al solo _update_enemies. Nell'orda non
-## c'è niente per la prova. Le ondate sono staccate: chi cade lo rimpiazza lei.
+## stessi passi di Horde._process: l'orologio è attorno al solo _update_enemies, e a parte
+## attorno alla fetta di ricerca della strada (_advance_field). Nell'orda non c'è niente per la
+## prova; i passi esatti li conta la forma della mappa, che qui è una copia che si segna le
+## domande (un decimo di microsecondo ognuna). Le ondate sono staccate: chi cade lo rimpiazza lei.
 
 const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]
 const SETTLE_SECONDS: float = 2.0
@@ -18,10 +20,14 @@ const RUN_SEED: int = 20261225
 const CROWD: float = 1.0
 const FROM_BORDER: float = 20.0
 const PLACE_TRIES: int = 1000
+## Alla fine il domatore corre in tondo: così la strada si cerca senza sosta, e si misura la fetta.
+const RUN_SECONDS: float = 5.0
+const RUN_ROUND: float = 6.0
+const RUN_SPEED: float = 6.0
 
 @onready var _horde: Horde = $Main/Horde
 @onready var _tamer: Tamer = $Main/Tamer
-@onready var _shape: MapShape = _horde.map_shape
+@onready var _shape := CanyonChecksHorde.Counted.of(_horde.map_shape)
 
 var _count: int = 300
 var _seconds: float = 10.0
@@ -33,9 +39,13 @@ var _dice := RandomNumberGenerator.new()
 # Millisecondi di ogni fotogramma misurato: il giro dei nemici, e tutto il resto dell'orda.
 var _update_ms := PackedFloat64Array()
 var _rest_ms := PackedFloat64Array()
-# Quanti nemici, in ogni fotogramma misurato, stanno in una cella segnata: chi ci va paga il
-# passo esatto (MapShape.stepped), gli altri una lettura.
-var _near_total: int = 0
+var _slice_ms := PackedFloat64Array()
+var _running: bool = false
+var _run_from: Vector2
+var _run_angle: float = 0.0
+# Quanti passi esatti (MapShape.stepped) si sono fatti finché si misurava; gli altri nemici
+# pagano una lettura.
+var _exact_total: int = 0
 var _least_alive: int = 1 << 30
 var _born_again: int = 0
 # Contro il torrente: un punto della sua mezzeria e il verso dell'altra riva.
@@ -52,6 +62,7 @@ func _ready() -> void:
 			_seconds = maxf(arg.trim_prefix("--seconds=").to_float(), 1.0)
 		elif arg.begins_with("--lean="):
 			_lean = arg.trim_prefix("--lean=") == "1"
+	_horde.map_shape = _shape
 	seed(RUN_SEED)
 	_dice.seed = RUN_SEED
 	_run.call_deferred()
@@ -62,6 +73,12 @@ func _process(delta: float) -> void:
 	if not _driving:
 		return
 	_refill()
+	if _running:
+		_run_angle += RUN_SPEED / RUN_ROUND * delta
+		_horde._tamer_pos = _shape.nearest_free(_run_from + Vector2.from_angle(_run_angle) * RUN_ROUND, false)
+	var sliced: int = Time.get_ticks_usec()
+	_horde._advance_field()
+	var exact_before: int = _shape.exact
 	var began: int = Time.get_ticks_usec()
 	_horde._update_enemies(delta * _horde._sim_speed)
 	var middle: int = Time.get_ticks_usec()
@@ -71,11 +88,11 @@ func _process(delta: float) -> void:
 		_horde._update_radar(delta)
 	var end: int = Time.get_ticks_usec()
 	if _measuring:
+		_slice_ms.append((began - sliced) / 1000.0)
 		_update_ms.append((middle - began) / 1000.0)
 		_rest_ms.append((end - middle) / 1000.0)
 		_least_alive = mini(_least_alive, _horde._count)
-		for i: int in _horde._count:
-			_near_total += int(_shape.blocks(_horde._pos[i], _horde._kind_floats[_horde._type[i]] == 1))
+		_exact_total += _shape.exact - exact_before
 
 
 func _run() -> void:
@@ -102,6 +119,16 @@ func _run() -> void:
 	await _wait(_seconds)
 	_measuring = false
 	_report(before)
+	_slice_ms.clear()
+	_update_ms.clear()
+	_rest_ms.clear()
+	_run_from = _horde._tamer_pos
+	_running = true
+	_measuring = true
+	await _wait(RUN_SECONDS)
+	_measuring = false
+	print("     col domatore che corre, la fetta di strada: %s" % _summary(_slice_ms))
+	print("     col domatore che corre, _update_enemies: %s" % _summary(_update_ms))
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
@@ -181,7 +208,8 @@ func _report(across_before: int) -> void:
 			where, _count, _least_alive, _horde._count, _born_again, _update_ms.size()])
 	print("     velocità del gioco alla fine %.2f; sull'altra riva %d all'inizio della misura e %d alla fine" % [
 			_horde._sim_speed, across_before, _across_count()])
-	print("     accanto a bordo e ostacoli (cella segnata): %.1f nemici per fotogramma" % (float(_near_total) / _update_ms.size()))
+	print("     passi esatti: %.1f per fotogramma" % (float(_exact_total) / _update_ms.size()))
+	print("     la fetta di strada: %s" % _summary(_slice_ms))
 	print("     _update_enemies: %s" % _summary(_update_ms))
 	print("     il resto dell'orda: %s" % _summary(_rest_ms))
 

@@ -46,3 +46,12 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var burst_clear_margin: float = 0.0
 @export_range(0.0, 10.0, 0.1) var burst_icon_margin: float = 0.0
 @export_range(0.01, 2.0, 0.01) var burst_fade_seconds: float = 0.15
+
+@export_group("Ostacoli della mappa")
+## Su una mappa con torrente e rocce la strada verso il domatore si cerca un pezzetto per
+## fotogramma, dentro un quadrato attorno a lui: metà del suo lato, in unità. Deve contenere
+## i punti in cui si nasce, e il giro che fanno. Chi è fuori va dritto e scivola.
+@export var field_reach: float = 0.0
+## Quante caselle si guardano al massimo in un fotogramma: di più = la strada si aggiorna
+## prima, ma ogni fotogramma costa di più.
+@export var field_cells_per_frame: int = 0

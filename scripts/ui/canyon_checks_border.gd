@@ -114,7 +114,8 @@ static func _pushed_checks(test: CanyonGameTest) -> void:
 
 
 # Domatore fermo sulla linea, pochi nemici sulla linea ai suoi due lati: la folla non li
-# spinge, quindi chi si pianta in una rientranza o in un angolo della griglia ci resta.
+# spinge, quindi chi si pianta in una rientranza o in un angolo della griglia ci resta. Alle
+# due bocche del torrente l'acqua ne separa qualcuno, che deve fare il giro.
 static func _along_check(test: CanyonGameTest) -> void:
 	var horde: Horde = test._horde
 	var shape: MapShape = test._terrain.shape
@@ -126,6 +127,7 @@ static func _along_check(test: CanyonGameTest) -> void:
 	var sent: int = 0
 	var worst: float = 0.0
 	var stopped := PackedStringArray()
+	var roads := CanyonChecksHorde.Roads.new(shape, false)
 	for place: int in ALONG_PLACES:
 		var along: float = length * place / ALONG_PLACES
 		var at: Vector2 = _on_line(line, along)
@@ -133,14 +135,15 @@ static func _along_check(test: CanyonGameTest) -> void:
 		await test._frames(2)
 		horde._count = 0
 		horde.spawn(ALONG_PER_SIDE * 2)
-		var slowest: float = INF
+		roads.to(at)
+		var longest: float = 0.0
 		for i: int in horde._count:
 			var steps: int = i / 2 + 1
 			horde._pos[i] = _on_line(line, fposmod(along + ALONG_GAP * steps * (1 if i % 2 == 0 else -1), length))
-			slowest = minf(slowest, horde._speed[i])
-		# Il doppio di quanto ci mette il più lento a fare tutta la strada lungo la linea:
-		# chi scivola va piano come la parte del passo che segue la roccia.
-		await test._seconds(2.0 * ALONG_GAP * ALONG_PER_SIDE / slowest)
+			longest = maxf(longest, maxf(ALONG_GAP * ALONG_PER_SIDE, roads.from(shape.nearest_free(horde._pos[i], false))) / horde._speed[i])
+		# Il doppio di quanto ci mette il più lontano a fare tutta la strada: chi scivola va
+		# piano come la parte del passo che segue la roccia.
+		await test._seconds(2.0 * longest if is_finite(longest) else 0.0)
 		sent += horde._count
 		for i: int in horde._count:
 			var left: float = horde._pos[i].distance_to(at)
@@ -148,7 +151,7 @@ static func _along_check(test: CanyonGameTest) -> void:
 			if left <= ALONG_NEAR:
 				arrived += 1
 			else:
-				stopped.append("(%.0f, %.0f)" % [horde._pos[i].x, horde._pos[i].y])
+				stopped.append("%s verso %s" % [horde._pos[i], at])
 	test._check("chi va dal domatore lungo il bordo arriva", sent == ALONG_PLACES * ALONG_PER_SIDE * 2 and arrived == sent,
 			"%d su %d, il più lontano a %.1f; fermi: %s" % [arrived, sent, worst, ", ".join(stopped)])
 

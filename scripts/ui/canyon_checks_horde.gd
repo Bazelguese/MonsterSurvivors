@@ -3,11 +3,12 @@ extends RefCounted
 ## Controlli del passo K4a di docs/PIANO_CANYON.md: i nemici si fermano contro torrente,
 ## parete, massi e bordo, ognuno secondo il suo genere (chi fluttua passa sull'acqua).
 ## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata. Tutto il resto è fermo:
-## l'orda va avanti a passi dati da qui, e ognuno va verso una meta sua (Horde._guides), così
-## conta solo l'uscita del giro, non chi decide dove andare.
+## l'orda va avanti a passi dati da qui. Nella prima parte ognuno va verso una meta sua
+## (Horde._guides), così conta solo l'uscita del giro, non chi decide dove andare; nella seconda
+## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 12
+const CHECKS: int = 24
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -46,6 +47,39 @@ const BARE_ROOM: float = 1.0
 const PAYING: int = 100
 const PAYING_CLEAR: float = 3.0
 const PAYING_FRAMES: int = 30
+## Quante volte si tira a sorte un posto prima di dire che la mappa non ne ha.
+const PLACE_TRIES: int = 20000
+## La strada da sola: quanti punti a caso, e quanti passi di mezza casella al massimo.
+const ROAD_POINTS: int = 200
+const ROAD_STEPS: int = 1000
+const READY_SECONDS: float = 1.0
+## Chi parte da dietro un ostacolo: quanti nemici per posto, quanto più della strada più corta
+## può metterci, e a che distanza dal contatto è arrivato (uno davanti in fila).
+const BEHIND: int = 6
+const STREAM_PLACES: int = 4
+const LATE: float = 2.5
+const REACHED: float = 1.5
+## Chi sta fermo: meno di tanta strada in due secondi, lontano dal domatore. Per un secondo può
+## capitare: due che si danno il turno a uno spigolo.
+const STILL: float = 0.4
+const STILL_SECONDS: float = 2.0
+const LEAN_SECONDS: float = 20.0
+## Il domatore che si sposta di colpo.
+const JUMP: float = 60.0
+const JUMP_AWAY_SECONDS: float = 0.5
+const JUMP_CROWD: int = 100
+## La fila al guado: quanti, quanto lontano sta il domatore, entro quando e quanti sono passati,
+## e fin dove dal guado chi non è passato è in coda.
+const QUEUE: int = 300
+const QUEUE_TAMER: float = 12.0
+const QUEUE_SECONDS: float = 40.0
+const QUEUE_PASSED: float = 0.9
+const QUEUE_NEAR: float = 6.0
+## Il mucchio accanto a un ostacolo: a quanto va un fotogramma e quanti nello stesso punto,
+## abbastanza da lanciarli più lontano di quanto l'ostacolo è largo; e per quanto poco si
+## guarda, meno di quanto ci vuole a fare il giro.
+const PILES: Dictionary[float, int] = {1.0 / 60.0: 30, 1.0 / 20.0: 14}
+const PILE_SECONDS: float = 0.5
 
 
 ## Una spinta: da dove, verso quale punto vietato.
@@ -63,14 +97,80 @@ class Counted extends MapShape:
 	var marked: int = 0
 	var exact: int = 0
 
+	static func of(shape: MapShape) -> Counted:
+		var counted := Counted.new()
+		for property: Dictionary in shape.get_property_list():
+			if property["usage"] & PROPERTY_USAGE_STORAGE and property["name"] in counted and not (property["name"] as String).begins_with("resource") \
+					and property["name"] != "script":
+				counted.set(property["name"], shape.get(property["name"]))
+		return counted
+
 	func blocks(p: Vector2, floats: bool) -> bool:
 		var answer: bool = super(p, floats)
 		marked += int(answer)
 		return answer
 
-	func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
+	# Un passo esatto ci passa una volta sola, anche quello lungo (stepped).
+	func nearest_free(p: Vector2, floats: bool) -> Vector2:
 		exact += 1
-		return super(from, to, floats)
+		return super(p, floats)
+
+
+## Le strade più corte viste dal controllo, con una ricerca sua sulla forma esatta: le caselle da
+## un'unità in cui si può stare, e quanta strada c'è da ognuna fino alla meta.
+class Roads:
+	var corner: Vector2
+	var size: Vector2i
+	var open := PackedByteArray()
+	var lengths := PackedFloat32Array()
+
+	func _init(shape: MapShape, floats: bool) -> void:
+		corner = shape.bounds().position
+		size = Vector2i(shape.bounds().size.ceil())
+		for i: int in size.x * size.y:
+			open.append(int(shape.is_free(center(i), floats)))
+
+	func center(i: int) -> Vector2:
+		return corner + Vector2(i % size.x + 0.5, i / size.x + 0.5)
+
+	func to(goal: Vector2) -> void:
+		lengths.resize(open.size())
+		lengths.fill(INF)
+		var queue := PackedInt32Array()
+		var nearest: float = INF
+		for i: int in open.size():
+			if open[i] == 1:
+				nearest = minf(nearest, center(i).distance_to(goal))
+		for i: int in open.size():
+			if open[i] == 1 and center(i).distance_to(goal) < nearest + 0.5:
+				lengths[i] = center(i).distance_to(goal)
+				queue.append(i)
+		var at: int = 0
+		while at < queue.size():
+			var i: int = queue[at]
+			at += 1
+			for y: int in range(-1, 2):
+				for x: int in range(-1, 2):
+					var column: int = i % size.x + x
+					var row: int = i / size.x + y
+					if column < 0 or row < 0 or column >= size.x or row >= size.y:
+						continue
+					var n: int = row * size.x + column
+					var length: float = lengths[i] + Vector2(x, y).length()
+					if open[n] == 1 and length < lengths[n] - 0.001:
+						lengths[n] = length
+						queue.append(n)
+
+	## La strada da un punto: la casella aperta più comoda fra la sua e quelle attorno.
+	func from(p: Vector2) -> float:
+		var least: float = INF
+		for y: int in range(-1, 2):
+			for x: int in range(-1, 2):
+				var at := Vector2i((p - corner).floor()) + Vector2i(x, y)
+				if at.x >= 0 and at.y >= 0 and at.x < size.x and at.y < size.y:
+					var i: int = at.y * size.x + at.x
+					least = minf(least, lengths[i] + center(i).distance_to(p))
+		return least
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -99,6 +199,19 @@ static func run(test: CanyonGameTest) -> void:
 	_cost_check(test, shape)
 	horde._guided = PackedByteArray()
 	horde._guides = PackedVector2Array()
+	var tamer: Vector2 = horde._tamer_pos
+	await test._frames(1)
+	_road_checks(test, shape)
+	await test._frames(1)
+	_behind_checks(test, shape)
+	await test._frames(1)
+	_leaning_check(test, shape)
+	_jump_check(test, shape)
+	for ford: int in shape.fords.size():
+		await test._frames(1)
+		_queue_check(test, shape, ford)
+	_pile_checks(test, shape)
+	horde._tamer_pos = tamer
 	horde._sim_speed = speed
 	test._empty_horde()
 	for node: Node in modes:
@@ -253,7 +366,11 @@ static func _lifted_check(test: CanyonGameTest, shape: MapShape) -> void:
 # Un élite che salta il torrente: in volo sta dove dice il salto, non a riva.
 static func _flying_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var horde: Horde = test._horde
-	var jump: Push = _crossings(shape)[0]
+	var crossings: Array[Push] = _crossings(shape)
+	if crossings.is_empty():
+		test._check("un élite in volo non lo ferma niente", false, "nessun torrente da saltare")
+		return
+	var jump: Push = crossings[0]
 	for kind: int in horde.enemy_types.size():
 		if horde._kind_is_elite[kind] == 1 and horde._kind_floats[kind] == 0:
 			horde.on_elite_requested(horde.enemy_types[kind])
@@ -342,18 +459,16 @@ static func _old_bake_check(test: CanyonGameTest, shape: MapShape) -> void:
 # Il passo esatto, che è caro, lo fa solo chi finirebbe in una cella segnata.
 static func _cost_check(test: CanyonGameTest, shape: MapShape) -> void:
 	var horde: Horde = test._horde
-	var counted := Counted.new()
-	for property: Dictionary in shape.get_property_list():
-		if property["usage"] & PROPERTY_USAGE_STORAGE and property["name"] in counted and not (property["name"] as String).begins_with("resource") \
-				and property["name"] != "script":
-			counted.set(property["name"], shape.get(property["name"]))
+	var counted: Counted = Counted.of(shape)
 	horde.map_shape = counted
 	# In campo aperto: verso un punto lì vicino, lontano da ogni segno.
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
 	var bounds: Rect2 = shape.bounds()
 	var clear: Array[Push] = []
-	while clear.size() < PAYING:
+	for _try: int in PLACE_TRIES:
+		if clear.size() == PAYING:
+			break
 		var p := Vector2(dice.randf_range(bounds.position.x, bounds.end.x), dice.randf_range(bounds.position.y, bounds.end.y))
 		var near_mark: bool = shape.blocks(p, false)
 		for ring: float in [0.33, 0.67, 1.0]:
@@ -362,20 +477,299 @@ static func _cost_check(test: CanyonGameTest, shape: MapShape) -> void:
 		if not near_mark:
 			clear.append(Push.new(p, p + Vector2.from_angle(dice.randf_range(0.0, TAU)) * PAYING_CLEAR * 0.5))
 	_place(horde, clear, false)
+	counted.exact = 0
+	counted.marked = 0
 	for frame: int in PAYING_FRAMES:
-		horde._process(STEP)
+		horde._update_enemies(STEP)
 	var far: int = counted.exact
 	var far_marked: int = counted.marked
 	# E contro gli ostacoli.
+	_place(horde, _pushes(shape, false, 1), false)
 	counted.exact = 0
 	counted.marked = 0
-	_place(horde, _pushes(shape, false, 1), false)
 	for frame: int in PAYING_FRAMES:
-		horde._process(STEP)
+		horde._update_enemies(STEP)
 	horde.map_shape = shape
-	test._check("il passo esatto lo paga solo chi sta accanto a un ostacolo", far == 0 and far_marked == 0
+	test._check("il passo esatto lo paga solo chi sta accanto a un ostacolo", clear.size() == PAYING and far == 0 and far_marked == 0
 			and counted.exact > 0 and counted.exact == counted.marked,
-			"in campo aperto %d in %d fotogrammi; accanto agli ostacoli %d, celle segnate %d" % [far, PAYING_FRAMES, counted.exact, counted.marked])
+			"%d in campo aperto: %d in %d fotogrammi; accanto agli ostacoli %d, celle segnate %d" % [
+			clear.size(), far, PAYING_FRAMES, counted.exact, counted.marked])
+
+
+# --- Verso il domatore --------------------------------------------------------------
+
+# La strada da sola, senza orda: dal posto della partenza e appoggiati a una riva.
+static func _road_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var config: HordeConfig = test._horde.config
+	var field := HordeField.new()
+	field.setup(shape, config.field_reach, config.field_cells_per_frame)
+	test._check("senza una strada pronta si va dritti", not field.is_ready()
+			and field.heading(shape.start, false) == Vector2.ZERO and field.way(shape.start, false) == INF)
+	var goals := PackedVector2Array([shape.start])
+	for push: Push in _crossings(shape).slice(0, 1):
+		goals.append(shape.reached(push.from, push.target, false))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	for floats: bool in [false, true]:
+		var asked: int = 0
+		var turned: int = 0
+		var lost: int = 0
+		var closed: int = 0
+		var longer: int = 0
+		var beyond: int = 0
+		var shut: int = MapShape.ROUTE_NO_FLOAT if floats else MapShape.ROUTE_NO_WALK
+		for goal: Vector2 in goals:
+			_wait_road(field, goal)
+			for p: Vector2 in _free_points(shape, dice, ROAD_POINTS / goals.size(), floats, shape.bounds()):
+				if maxf(absf(p.x - goal.x), absf(p.y - goal.y)) > config.field_reach + shape.route_cell():
+					beyond += int(field.heading(p, floats) != Vector2.ZERO or field.way(p, floats) != INF)
+					continue
+				if shape.routes()[shape.route_index(p)] & shut != 0 or field.way(p, floats) == INF:
+					continue
+				asked += 1
+				turned += int(field.heading(p, floats) != Vector2.ZERO)
+				var half: float = shape.route_cell() * 0.5
+				var at: Vector2 = p
+				for k: int in ROAD_STEPS:
+					if at.distance_to(goal) <= half:
+						break
+					var before: float = field.way(at, floats)
+					var heading: Vector2 = field.heading(at, floats)
+					at += (heading if heading != Vector2.ZERO else at.direction_to(goal)) * half
+					# Appoggiato alla riva il domatore è in una casella chiusa: le ultime non contano.
+					closed += int(shape.routes()[shape.route_index(at)] & shut != 0 and before > shape.route_cell() * 2.0)
+					longer += int(field.way(at, floats) > before)
+				lost += int(at.distance_to(goal) > half)
+		test._check("seguendo la strada chi %s arriva dal domatore" % ("fluttua" if floats else "cammina"),
+				goals.size() > 1 and asked > ROAD_POINTS / 4 and turned > 0 and lost == 0 and closed == 0 and longer == 0 and beyond == 0,
+				"%d punti, %d col giro da fare; %d persi, %d passi in caselle chiuse, %d che allungano la strada; fuori dalla finestra %d risposte" % [
+				asked, turned, lost, closed, longer, beyond])
+
+
+# Domatore da una parte, nemici dall'altra, per ogni ostacolo: arrivano, e senza perdersi. Chi
+# cammina parte da dietro ogni ostacolo; chi fluttua, dall'altra riva, ci va dritto.
+static func _behind_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var roads := Roads.new(shape, false)
+	var sent: int = 0
+	var worst: float = 0.0
+	var wrong: int = 0
+	var stopped := PackedStringArray()
+	for push: Push in _opposites(shape):
+		roads.to(push.target)
+		_send(horde, push.target, _around_point(shape, push.from, BEHIND, false), false)
+		var longest: float = 0.0
+		var limits := PackedFloat32Array()
+		for i: int in horde._count:
+			limits.append(LATE * roads.from(horde._pos[i]) / horde._speed[i])
+			longest = maxf(longest, limits[i])
+		sent += horde._count
+		var arrived := PackedByteArray()
+		arrived.resize(horde._count)
+		var clock: float = 0.0
+		while clock <= longest and arrived.has(0):
+			horde._process(STEP)
+			clock += STEP
+			for i: int in horde._count:
+				wrong += int(not shape.is_free(horde._pos[i], false))
+				if arrived[i] == 0 and clock <= limits[i] and _has_reached(horde, i):
+					arrived[i] = 1
+					worst = maxf(worst, clock / limits[i] * LATE)
+		for i: int in horde._count:
+			if arrived[i] == 0:
+				stopped.append("%s verso %s" % [horde._pos[i].round(), push.target.round()])
+	test._check("da dietro ogni ostacolo chi cammina arriva dal domatore", sent > BEHIND and stopped.is_empty() and wrong == 0,
+			"%d mandati, il più lento in %.2f volte la strada più corta; %d volte dentro; fermi: %s" % [sent, worst, wrong, ", ".join(stopped)])
+	var off: float = 0.0
+	var over: int = 0
+	var crossings: Array[Push] = _crossings(shape)
+	for push: Push in crossings:
+		_send(horde, push.target, [push.from], true)
+		for frame: int in roundi(CROSS_SECONDS / STEP):
+			horde._process(STEP)
+			off = maxf(off, horde._pos[0].distance_to(Geometry2D.get_closest_point_to_segment(horde._pos[0], push.from, push.target)))
+		over += int(_has_reached(horde, 0))
+	test._check("chi fluttua passa l'acqua in linea retta", crossings.size() > 1 and over == crossings.size() and off < AGAINST,
+			"%d su %d, al massimo a %.3f dalla linea" % [over, crossings.size(), off])
+
+
+# Il domatore appoggiato alle due rive: la strada è pronta entro un secondo, anche col gioco
+# fermo, e nessuno resta piantato.
+static func _leaning_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var crossings: Array[Push] = _crossings(shape)
+	var ready: float = 0.0
+	var still: int = 0
+	var places: int = 0
+	var where := PackedStringArray()
+	for k: int in mini(crossings.size(), STREAM_PLACES) * 2:
+		var push: Push = crossings[(k / 2) * crossings.size() / STREAM_PLACES]
+		var from: Vector2 = push.from if k % 2 == 0 else push.target
+		var to: Vector2 = push.target if k % 2 == 0 else push.from
+		var bank: Vector2 = shape.reached(from, to, false)
+		places += int(shape.routes()[shape.route_index(bank)] & MapShape.ROUTE_NO_WALK != 0)
+		horde._field = null
+		horde._sim_speed = 0.0
+		_send(horde, bank, _around_point(shape, to, BEHIND, false), false)
+		var clock: float = 0.0
+		while clock < READY_SECONDS * 2.0 and (horde._field == null or not horde._field.is_ready()):
+			horde._process(STEP)
+			clock += STEP
+		ready = maxf(ready, clock)
+		horde._sim_speed = 1.0
+		var before: PackedVector2Array = horde._pos.slice(0, horde._count)
+		for turn: int in roundi(LEAN_SECONDS / STILL_SECONDS):
+			for frame: int in roundi(STILL_SECONDS / STEP):
+				horde._process(STEP)
+			for i: int in horde._count:
+				if horde._pos[i].distance_to(before[i]) < STILL and not _has_reached(horde, i):
+					still += 1
+					where.append("%s verso %s" % [horde._pos[i], bank])
+			before = horde._pos.slice(0, horde._count)
+	test._check("col domatore appoggiato alle rive la strada è pronta entro un secondo, e nessuno resta fermo", places > 0
+			and ready <= READY_SECONDS and still == 0, "%d rive in caselle chiuse; pronta in %.2f secondi; %d fermi %s" % [
+			places, ready, still, ", ".join(where)])
+
+
+# Il domatore si sposta di colpo (una partita nuova, il ritorno dal duello): la strada di prima
+# non vale più, e nessuno la segue allontanandosi da lui.
+static func _jump_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var there := Vector2.INF
+	for p: Vector2 in _free_points(shape, dice, PLACE_TRIES / 10, false, shape.bounds()):
+		if absf(p.distance_to(shape.start) - JUMP) < 1.0:
+			there = p
+			break
+	if not there.is_finite():
+		test._check("se il domatore si sposta di colpo nessuno segue la strada di prima", false, "nessun posto a %.0f" % JUMP)
+		return
+	_send(horde, shape.start, _free_points(shape, dice, JUMP_CROWD, false, Rect2(shape.start, Vector2.ZERO).grow(horde.config.field_reach)), false)
+	for frame: int in roundi(READY_SECONDS / STEP):
+		horde._process(STEP)
+	var was_ready: bool = horde._field != null and horde._field.is_ready()
+	horde._tamer_pos = there
+	horde._process(STEP)
+	var old: int = 0
+	for i: int in horde._count:
+		old += int(horde._field == null or horde._field.heading(horde._pos[i], false) != Vector2.ZERO)
+	var roads := Roads.new(shape, false)
+	roads.to(there)
+	var away := PackedInt32Array()
+	away.resize(horde._count)
+	var longest: int = 0
+	# Si allontana chi allunga sia la strada sia la linea d'aria: chi fa il giro accorcia la
+	# prima, chi è fuori dalla finestra e va dritto la seconda.
+	var before := PackedVector2Array()
+	for i: int in horde._count:
+		before.append(Vector2(roads.from(horde._pos[i]), horde._pos[i].distance_to(there)))
+	for frame: int in roundi(READY_SECONDS * 3.0 / STEP):
+		horde._process(STEP)
+		for i: int in horde._count:
+			var left := Vector2(roads.from(horde._pos[i]), horde._pos[i].distance_to(there))
+			away[i] = away[i] + 1 if left.x > before[i].x + 0.0001 and left.y > before[i].y + 0.0001 else 0
+			longest = maxi(longest, away[i])
+			before[i] = left
+	test._check("se il domatore si sposta di colpo nessuno segue la strada di prima", was_ready and old == 0
+			and longest * STEP <= JUMP_AWAY_SECONDS and horde._field.is_ready(),
+			"%d col passo di prima; chi si allontana di più lo fa per %.2f secondi" % [old, longest * STEP])
+
+
+# Tutti sull'altra riva, domatore oltre il guado: passano, e la fila non si ferma mai. Chi
+# arriva dal domatore cade: se no la folla attorno a lui, fermo, si allunga in un cuneo fino al
+# guado e ne tiene fuori un terzo, e fa lo stesso in campo aperto, senza nessun guado.
+static func _queue_check(test: CanyonGameTest, shape: MapShape, which: int) -> void:
+	var horde: Horde = test._horde
+	var ford: Vector2 = shape.fords[which]
+	var across: Vector2 = _across_stream(shape, ford)
+	var tamer: Vector2 = shape.nearest_free(ford + across * QUEUE_TAMER, false)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 9
+	var starts: Array[Vector2] = []
+	var reach: float = sqrt(QUEUE * 2.0 / PI)
+	for k: int in PLACE_TRIES:
+		var p: Vector2 = ford - across.rotated(dice.randf_range(-PI, PI) * 0.5) * (reach * sqrt(dice.randf()) + QUEUE_NEAR * 0.5)
+		if starts.size() < QUEUE and shape.is_free(p, false) and _stream_between(shape, p, tamer) % 2 == 1:
+			starts.append(p)
+	_send(horde, tamer, starts, false)
+	var passed: int = 0
+	var fallen: int = 0
+	var stuck: int = 0
+	var full: float = INF
+	var steps := PackedStringArray()
+	for second: int in roundi(QUEUE_SECONDS):
+		for frame: int in roundi(1.0 / STEP):
+			horde._process(STEP)
+			for i: int in horde._count:
+				if horde._hp[i] > 0.0 and _has_reached(horde, i):
+					horde._hp[i] = 0.0
+					horde._dead_pending += 1
+					fallen += 1
+		var now: int = fallen
+		var queued: int = 0
+		for i: int in horde._count:
+			if horde._hp[i] <= 0.0:
+				continue
+			var here: bool = _stream_between(shape, horde._pos[i], tamer) % 2 == 0
+			now += int(here)
+			queued += int(not here and horde._pos[i].distance_to(ford) < QUEUE_NEAR)
+		stuck += int(passed > 0 and now <= passed and queued > 0)
+		passed = now
+		steps.append(str(now))
+		if now >= QUEUE * QUEUE_PASSED and full == INF:
+			full = second + 1.0
+	test._check("la fila al guado %d passa, e non si ferma" % (which + 1), starts.size() == QUEUE and full <= QUEUE_SECONDS and stuck == 0,
+			"%d mandati, nove su dieci in %.0f secondi, %d secondi fermi; passati: %s" % [starts.size(), full, stuck, " ".join(steps)])
+
+
+# Un mucchio di nemici nello stesso punto, accanto alla parete bassa e al torrente: la folla li
+# lancia lontano, ma nessuno finisce dall'altra parte.
+static func _pile_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var places: Array[Push] = _crossings(shape)
+	var banks: int = places.size()
+	places.append_array(_walls(shape))
+	for step: float in PILES:
+		var beyond: int = 0
+		var wrong: int = 0
+		var longest: float = 0.0
+		for push: Push in places:
+			var edge: Vector2 = shape.reached(push.from, push.target, false)
+			var pile: Array[Vector2] = []
+			pile.resize(PILES[step])
+			pile.fill(edge)
+			_send(horde, push.from + (push.from - edge), pile, false)
+			for frame: int in roundi(PILE_SECONDS / step):
+				var before: PackedVector2Array = horde._pos.slice(0, horde._count)
+				horde._process(step)
+				for i: int in horde._count:
+					longest = maxf(longest, before[i].distance_to(horde._pos[i]))
+				wrong += _not_free(horde, shape, false)
+			for i: int in horde._count:
+				beyond += int(_is_beyond(shape, edge, horde._pos[i]))
+		test._check("un mucchio accanto a un ostacolo non lancia nessuno dall'altra parte, a %d fotogrammi" % roundi(1.0 / step),
+				banks > 0 and places.size() > banks and longest > shape.sure_step() and beyond == 0 and wrong == 0,
+				"%d rive e %d pareti, il passo più lungo %.1f; %d oltre, %d volte dentro" % [banks, places.size() - banks, longest, beyond, wrong])
+	# Chi fluttua, lanciato oltre l'acqua, ci passa sopra: anche un passo lungo si giudica col suo genere.
+	var step: float = PILES.keys()[0]
+	var thrown: int = 0
+	var held: int = 0
+	for k: int in banks:
+		var edge: Vector2 = shape.reached(places[k].from, places[k].target, false)
+		var pile: Array[Vector2] = []
+		pile.resize(PILES[step])
+		pile.fill(edge)
+		_send(horde, places[k].from + (places[k].from - edge), pile, true)
+		horde._process(step)
+		for i: int in horde._count:
+			var end: Vector2 = edge + horde._push[i] * minf(horde.config.separation_strength * step, 1.0)
+			# (nello stesso fotogramma fa anche un passo verso il domatore)
+			if edge.distance_to(end) > shape.sure_step() and _is_beyond(shape, edge, end.move_toward(edge, AGAINST * 2.0)) and shape.reached(edge, end, true) == end:
+				thrown += 1
+				held += int(not _is_beyond(shape, edge, horde._pos[i]))
+	test._check("e chi fluttua, lanciato oltre l'acqua, ci passa sopra", thrown > 0 and held == 0,
+			"%d lanciati oltre, %d fermati a riva" % [thrown, held])
 
 
 # --- Aiuti ------------------------------------------------------------------------
@@ -502,3 +896,101 @@ static func _not_free(horde: Horde, shape: MapShape, floats: bool) -> int:
 	for i: int in horde._count:
 		count += int(not shape.is_free(horde._pos[i], floats))
 	return count
+
+
+# Fa cercare tutta la strada fino a `goal`, una fetta dopo l'altra.
+static func _wait_road(field: HordeField, goal: Vector2) -> void:
+	for k: int in ROAD_STEPS:
+		field.advance(goal)
+	# Finita, col domatore fermo, non si rifà.
+
+
+# Punti a caso in cui si può stare, dentro un riquadro.
+static func _free_points(shape: MapShape, dice: RandomNumberGenerator, wanted: int, floats: bool, box: Rect2) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for k: int in PLACE_TRIES:
+		if points.size() == wanted:
+			break
+		var p := Vector2(dice.randf_range(box.position.x, box.end.x), dice.randf_range(box.position.y, box.end.y))
+		if shape.is_free(p, floats):
+			points.append(p)
+	return points
+
+
+# Attorno a un punto, abbastanza larghi da non urtarsi.
+static func _around_point(shape: MapShape, center: Vector2, wanted: int, floats: bool) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for k: int in wanted:
+		var p: Vector2 = center + Vector2.from_angle(TAU * k / wanted) * RUN_UP
+		if shape.is_free(p, floats) and shape.reached(center, p, floats) == p:
+			points.append(p)
+	return points
+
+
+# Nemici che non cadono e non fanno male, col domatore in un posto, e nessuna meta loro.
+static func _send(horde: Horde, tamer: Vector2, starts: Array[Vector2], floats: bool) -> void:
+	horde._tamer_pos = tamer
+	horde._count = 0
+	horde.spawn(starts.size(), _kind(horde, floats))
+	for i: int in horde._count:
+		horde._pos[i] = starts[i]
+		horde._hp[i] = TOUGH
+		horde._attack_damage[i] = 0.0
+
+
+static func _has_reached(horde: Horde, i: int) -> bool:
+	return horde._pos[i].distance_to(horde._tamer_pos) <= horde._radius[i] + horde.tamer_data.radius + REACHED
+
+
+# Per ogni roccia, e per il torrente ogni tanto, i due lati: nemici da una parte, domatore
+# dall'altra, e poi al contrario.
+static func _opposites(shape: MapShape) -> Array[Push]:
+	var crossings: Array[Push] = _crossings(shape)
+	var pairs: Array[Push] = _walls(shape)
+	for k: int in mini(crossings.size(), STREAM_PLACES):
+		pairs.append(crossings[k * crossings.size() / STREAM_PLACES])
+	var both: Array[Push] = []
+	for pair: Push in pairs:
+		both.append(pair)
+		both.append(Push.new(pair.target, pair.from))
+	return both
+
+
+# Di qua e di là dal tratto di mezzo di ogni roccia.
+static func _walls(shape: MapShape) -> Array[Push]:
+	var pushes: Array[Push] = []
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.ROCK or obstacle.points.size() < 2:
+			continue
+		var i: int = (obstacle.points.size() - 1) / 2
+		var at: Vector2 = (obstacle.points[i] + obstacle.points[i + 1]) * 0.5
+		var side: Vector2 = obstacle.points[i].direction_to(obstacle.points[i + 1]).orthogonal() * (obstacle.radius + shape.rock_room + RUN_UP)
+		if shape.is_free(at + side, false) and shape.is_free(at - side, false):
+			pushes.append(Push.new(at + side, at - side))
+	return pushes
+
+
+# Il verso che attraversa il torrente in un guado, dalla parte della partenza.
+static func _across_stream(shape: MapShape, ford: Vector2) -> Vector2:
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind != MapObstacle.Kind.WATER:
+			continue
+		var nearest: int = 0
+		for i: int in obstacle.points.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(ford, obstacle.points[i], obstacle.points[i + 1]).distance_to(ford) \
+					< Geometry2D.get_closest_point_to_segment(ford, obstacle.points[nearest], obstacle.points[nearest + 1]).distance_to(ford):
+				nearest = i
+		var across: Vector2 = obstacle.points[nearest].direction_to(obstacle.points[nearest + 1]).orthogonal()
+		return across if _stream_between(shape, ford + across * QUEUE_NEAR, shape.start) % 2 == 0 else -across
+	return Vector2.RIGHT
+
+
+# Vero se fra due punti c'è in mezzo la mezzeria di un ostacolo, guadi compresi.
+static func _is_beyond(shape: MapShape, from: Vector2, to: Vector2) -> bool:
+	for obstacle: MapObstacle in shape.obstacles:
+		if obstacle.kind == MapObstacle.Kind.BORDER:
+			continue
+		for i: int in obstacle.points.size() - 1:
+			if Geometry2D.segment_intersects_segment(from, to, obstacle.points[i], obstacle.points[i + 1]) != null:
+				return true
+	return false
