@@ -230,6 +230,28 @@ def loop(m, name, center, u, v, radius, weights, paint, n=14, sides=5, density=1
     m.sheet(name, rows, lambda r, c: weights(path[r]), True, density=density, paint=paint)
 
 
+def slab(m, name, out, inn, weights, paint, lining, rim, flip=False, density=1.2):
+    """Una lastra con il suo spessore: out e inn sono le due facce (righe dall'alto, colonne verso sinistra
+    di chi la porta), l'orlo le unisce tutto attorno. weights(riga, colonna)."""
+    out, inn = np.asarray(out, float), np.asarray(inn, float)
+    rows, cols = out.shape[:2]
+    m.sheet(name, out, weights, False, flip, density=density, paint=paint)
+    m.sheet(name + "in", inn, weights, False, not flip, density=.5, paint=lining)
+    who = [(r, 0) for r in range(rows)] + [(rows - 1, c) for c in range(1, cols)] + [(r, cols - 1) for r in range(rows - 2, -1, -1)] + [(0, c) for c in range(cols - 2, -1, -1)]
+    m.sheet(name + "rim", [[out[q] for q in who], [inn[q] for q in who]], lambda r, c: weights(*who[c]), False, flip, density=density, paint=rim)
+
+
+def outside(m, name, side, spots, half, weights, paint, lining, rim, n=6, thick=.012, density=1.1):
+    """Una lama d'armatura sul lato di fuori del braccio: spots = (quanto lontano dalla spalla, largo, spesso),
+    half = quanti gradi copre da una parte e dall'altra."""
+    f = tm.sided(side)
+    a = np.radians(np.linspace(90 - half, 90 + half, n))
+    grids = []
+    for less in (0, thick):
+        grids.append([[f(tm.along(d) - INWARD * (wide - less) * np.sin(t) + np.array((0, 0, 1)) * (deep - less) * np.cos(t)) for t in a] for d, wide, deep in spots])
+    slab(m, name, grids[0], grids[1], lambda r, c: weights, paint, lining, rim, side == "R", density)
+
+
 # Un sasso: venti facce, storte.
 _G = (1 + 5 ** .5) / 2
 _BALL = np.array([(-1, _G, 0), (1, _G, 0), (-1, -_G, 0), (1, -_G, 0), (0, -1, _G), (0, 1, _G), (0, -1, -_G), (0, 1, -_G), (_G, 0, -1), (_G, 0, 1), (-_G, 0, -1), (-_G, 0, 1)]) / np.hypot(1, _G)
