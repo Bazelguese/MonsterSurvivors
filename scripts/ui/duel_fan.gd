@@ -183,11 +183,16 @@ func _tail(share: float) -> Array:
 
 # Il colore di una voce, spento se non si può scegliere.
 func _tint(row: int) -> Color:
-	return state.row_color(row) if state.is_usable(row) else GREY.darkened(0.3)
+	return state.menu_color(row) if state.is_usable(row) else GREY.darkened(0.3)
 
 
 func _edge() -> DuelEdge:
 	return config.edge_of(state.fighter_type(state.fighter))
+
+
+## La cima del ventaglio, aperto del tutto: non cambia scorrendo le voci.
+func top() -> float:
+	return maxf(config.fan_room.get_center().y - _height() * 0.5, config.fan_room.position.y)
 
 
 ## Il rettangolo di una voce sullo schermo.
@@ -223,7 +228,7 @@ func _paint_strip(row: int) -> void:
 	var box: Vector2 = config.row_size
 	var usable: bool = state.is_usable(row)
 	var lit: bool = state.is_lit(row)
-	var color: Color = state.row_color(row) if usable else GREY.darkened(0.35)
+	var color: Color = state.menu_color(row) if usable else GREY.darkened(0.35)
 	var ink: Color = CREAM if usable else GREY
 	var rect: Rect2 = Rect2(0.0, -box.y * 0.5, box.x, box.y)
 	if lit:
@@ -339,7 +344,7 @@ func _paint_card(row: int) -> void:
 	var top: float = rect.position.y
 	var right: float = box.x - CARD_RIGHT
 	if state.helping:
-		_paint_help(row, top, right, color)
+		_paint_help(row, top, right, state.row_color(row) if usable else color)
 		return
 	var deep: Color = color.darkened(0.35)
 	if state.ordering and not state.targeting:

@@ -36,12 +36,14 @@ func _is_calling() -> bool:
 
 
 func _paint() -> void:
-	if not state.is_playing():
+	# Durante l'allarme no: intervenire non costa niente, e l'All-Out lì non si usa.
+	if not state.is_playing() and not state.alarm:
 		_paint_focus()
 		_paint_all_out()
 	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and (state.ring >= 0 or not state.with_help):
 		_paint_guard()
-	_paint_keys(config.help_corner, _keys(), 21)
+	# Durante l'allarme un po' più su: in fondo ci sono i denti.
+	_paint_keys(config.help_corner - Vector2(0.0, config.alarm_keys_lift if state.alarm else 0.0), _keys(), 21)
 
 
 ## I tasti di adesso: [tasto, cosa fa].
@@ -123,4 +125,6 @@ func _paint_keys(corner: Vector2, keys: Array[Array], text_size: int) -> void:
 
 
 func area() -> Rect2:
+	if state.alarm:
+		return super()
 	return config.focus_bar.merge(config.all_out_plate).grow_individual(4.0, 0.0, 4.0, 4.0)

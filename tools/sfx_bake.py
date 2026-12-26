@@ -825,6 +825,28 @@ def duel_stomp():
     return finish(room(thud * 1.1 + dirt * 0.5 + rocks(t, 4, 515, start_at=0.06) * 0.3, size=1.0, mix=0.2, tail=0.3))
 
 
+def duel_alarm():
+    """Duello col boss, l'allarme: il tempo rallenta di colpo. Una botta secca e
+    bassa, poi una nota che scende come un disco che si ferma."""
+    t = seconds(1.0)
+    punch = sine(glide(t, 170.0, 42.0)) * envelope(t, 0.001, 0.13)
+    crack = bandpass(noise(t.size, 521), 700.0, 5200.0) * envelope(t, 0.0005, 0.02)
+    plate = bell(147.0, t, 0.2, ((1.0, 1.0), (2.41, 0.6), (4.07, 0.35))) * envelope(t, 0.001, 0.16)
+    fall = lowpass(saw(glide(t, 190.0, 46.0)) + saw(glide(t, 193.0, 45.0)), glide(t, 1500.0, 180.0)) * envelope(t, 0.03, 0.34)
+    return finish(room(np.tanh((punch * 1.4 + crack * 0.6 + plate * 0.4) * 1.5) + fall * 0.32, size=1.3, mix=0.22, tail=0.35))
+
+
+def duel_heart():
+    """Duello col boss, l'allarme: un colpo del cuore. Sordo e corto; il gioco lo
+    suona due volte vicine, la seconda piu' piano e piu' acuta. Un po' di nota
+    sopra il basso, perche' si senta anche nelle casse piccole."""
+    t = seconds(0.32)
+    low = sine(glide(t, 82.0, 44.0)) * envelope(t, 0.006, 0.1)
+    body = np.tanh(2.2 * sine(glide(t, 128.0, 70.0))) * envelope(t, 0.004, 0.05)
+    skin = lowpass(noise(t.size, 522), 420.0) * envelope(t, 0.002, 0.03)
+    return finish(low + body * 0.42 + skin * 0.5)
+
+
 def duel_parry():
     """Duello col boss: parata riuscita. Un colpo di metallo chiaro e secco,
     con una coda che brilla: il suono piu' bello del duello, perche' premia."""
@@ -966,6 +988,8 @@ SOUNDS = {
     "duel_growl": duel_growl,
     "duel_stomp": duel_stomp,
     "duel_dodge": duel_dodge,
+    "duel_alarm": duel_alarm,
+    "duel_heart": duel_heart,
     "link_run": link_run,
     "link_snap": link_snap,
     "focus_open": focus_open,
