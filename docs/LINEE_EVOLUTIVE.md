@@ -623,6 +623,15 @@ Davide: "mi piacciono molto ma li sento distanti dallo stile di gioco". Rispetto
 young fire ferret monster, very long stretched slim ferret body three times longer than it is tall, low to the ground, only four short legs, dark red fur with a cream chest and dark brown legs, a wild tuft of fire on its head, a mask of fire around its big eyes, the back half of its long tail on fire, alert, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, grey, extra legs, six legs, short body, sitting, fine details, soft shading, painterly, thin outline --sref [LINK_FURETTO_1]
 ```
 
+
+**Prima prova dello stadio 2 lungo (Davide, 2026-12-26):** "viene solo stupido". Lungo e nello stile giusto, ma rigido e senza carattere: occhi enormi tondi e vuoti dentro la maschera, bocca molle, posa dritta da statuina. Il furetto è un **duellista** (`MOSTRI.md`: scatti, Riposte, Flèche): serve uno sguardo furbo e una posa pronta a scattare. Dalle impostazioni visibili su Midjourney: **chaos 20** acceso e un profilo "Monsters" (personalizzazione): vanno spenti, come scritto in "Prima di generare". Riferimento consigliato: lo **stadio 2 vecchio** lungo come immagine, lo stadio 1 solo come `--sref` (se lo stadio 1 è anche l'immagine di riferimento, ricopia la sua faccia da cucciolo).
+
+**Stadio 2 lungo, con carattere**
+
+```text
+young fire ferret monster, sleek very long slim body three times longer than it is tall, crouched low and ready to dash with one front paw lifted and head pushed forward, sharp narrowed confident eyes inside a mask of fire, a sly smirk, a wild tuft of fire on its head, dark red fur with a cream chest and dark brown legs, the back half of its long tail on fire streaming behind, only four short legs, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, grey, extra legs, short body, sitting, standing stiff, round goggle eyes, blank stare, open mouth, derpy, goofy, fine details, soft shading, painterly, thin outline --sref [LINK_FURETTO_1]
+```
+
 ---
 
 # Secondo giro: mostri a doppio elemento
