@@ -263,8 +263,8 @@ func _start_attack(id: int, state: Dictionary, kind: EnemyData, target: Vector2,
 			continue
 		var aim: Vector2 = target + velocity * kind.elite_aim_lead_seconds
 		_aim(state, technique, from, aim)
-		# Appoggiato all'ostacolo non ha dove caricare: come una tecnica che non ci arriva.
-		if map_shape != null and _is_charge(technique) and from.distance_to(state["b"][0]) <= MapShape.ON_LINE:
+		# Contro un ostacolo non ha dove caricare: come una tecnica che non ci arriva.
+		if map_shape != null and _is_charge(technique) and from.distance_to(state["b"][0]) < config.min_charge_run:
 			continue
 		state["next"] = index + 1
 		_attack_serial += 1

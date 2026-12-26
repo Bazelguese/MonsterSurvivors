@@ -13,8 +13,10 @@ const STEP: float = 1.0 / 60.0
 ## I posti con un ostacolo fra élite e domatore: quanti sul torrente e quanti sulle rocce.
 const WATER_PLACES: int = 4
 const ROCK_PLACES: int = 8
-## Quanto l'élite parte lontano dall'ostacolo.
-const RUN_UP: float = 0.6
+## Quanto l'élite parte lontano dall'ostacolo (più della strada che serve a una carica), e quanto
+## ne sta lontano il domatore.
+const RUN_UP: float = 1.2
+const TAMER_AWAY: float = 0.6
 const NEAR: float = 0.001
 ## Quanto si aspetta al massimo un attacco (secondi): il preavviso e un po'.
 const LIMIT: float = 3.0
@@ -29,6 +31,11 @@ const SLIDE_PART: float = 0.12
 const SLIDE_LOOSE: float = 0.05
 const DROP_LOOSE: float = 0.6
 ## Per quanto si guarda chi è caduto (secondi): più della caduta.
+## Per quanto l'orda porta l'élite contro l'ostacolo (secondi), e quanti nemici ha attorno la
+## seconda volta.
+const PRESS_SECONDS: float = 20.0
+const CROWD: int = 25
+const SEED: int = 31
 const FALL_SECONDS: float = 0.6
 const WALK_SPEED: float = 5.0
 
@@ -43,7 +50,7 @@ class Place:
 	func _init(shape: MapShape, at: Vector2, way: Vector2, on_rock: bool) -> void:
 		middle = at
 		from = CanyonChecksLeaps._first_free(shape, at, -way) - way * RUN_UP
-		beyond = CanyonChecksLeaps._first_free(shape, at, way) + way * RUN_UP
+		beyond = CanyonChecksLeaps._first_free(shape, at, way) + way * TAMER_AWAY
 		rock = on_rock
 
 
@@ -52,9 +59,12 @@ class Heard:
 	var warned: Array[PackedVector2Array] = []
 	var landed: Array[PackedVector2Array] = []
 	var hits: int = 0
+	var charges := PackedFloat32Array()  # quanta strada fa ogni carica annunciata
 
 	func on_telegraphed(_attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, _size: float, _seconds: float) -> void:
 		warned.append(_ends(technique, a, b))
+		if technique.effect == TechniqueData.Effect.DASH:
+			charges.append(a[0].distance_to(b[0]))
 
 	func on_landed(_attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 		landed.append(_ends(technique, a, b))
@@ -63,6 +73,7 @@ class Heard:
 	func clear() -> void:
 		warned.clear()
 		landed.clear()
+		charges.clear()
 		hits = 0
 
 	# Da dove, e fin dove arriva chi attacca.
@@ -231,23 +242,41 @@ static func _waiting_check(test: CanyonGameTest, attacks: EliteAttacks, shape: M
 			"%d tenuti fuori mentre aspettano, %d sopra l'ostacolo in volo, su %d" % [kept, flown, places.size()])
 
 
-# Appoggiato all'ostacolo, col domatore dall'altra parte, non carica sul posto.
+# Il domatore sta fermo dall'altra parte e l'orda ci porta l'élite, da solo e in mezzo alla folla:
+# contro l'ostacolo, dove una carica farebbe troppo poca strada, non carica.
 static func _no_room_check(test: CanyonGameTest, attacks: EliteAttacks, shape: MapShape, places: Array[Place]) -> void:
 	var horde: Horde = test._horde
-	var still: int = 0
-	var shown: int = 0
-	var against: int = 0
-	for place: Place in places:
-		_begin(test, attacks, _mover(horde, TechniqueData.Effect.DASH), place, false)
-		horde._pos[0] = shape.reached(place.from, place.middle, false)
-		attacks._elites[horde._elite_id[0]]["pos"] = horde._pos[0]
-		against += int(shape.reached(horde._pos[0], place.middle, false).distance_to(horde._pos[0]) <= NEAR)
-		attacks._process(STEP)
-		for ends: PackedVector2Array in _heard.warned:
-			shown += 1
-			still += int(ends[0].distance_to(ends[1]) <= NEAR)
-	test._check("chi non ha spazio per caricare non carica sul posto", against == places.size() and still == 0 and shown == 0,
-			"%d contro l'ostacolo, %d cariche annunciate, %d lunghe zero" % [against, shown, still])
+	var least: float = attacks.config.min_charge_run
+	var charges: int = 0
+	var short := PackedStringArray()
+	var held := PackedInt32Array()  # da solo e nella folla: in quanti posti ha aspettato
+	seed(SEED)
+	for crowd: int in [0, CROWD]:
+		var waited: int = 0
+		for place: Place in places:
+			_begin(test, attacks, _mover(horde, TechniqueData.Effect.DASH), place, false)
+			horde._field = null
+			if crowd > 0:
+				horde.spawn(crowd, CanyonChecksHorde._kind(horde, false))
+			for i: int in range(1, horde._count):
+				horde._pos[i] = shape.nearest_free(place.from + Vector2.from_angle(i) * 1.5, false)
+				horde._hp[i] = TOUGH
+				horde._attack_damage[i] = 0.0
+			var waits: bool = false
+			for frame: int in roundi(PRESS_SECONDS / STEP):
+				_step(horde, attacks)
+				var state: Dictionary = attacks._elites[horde._elite_id[0]]
+				waits = waits or (state["attack"] < 0 and state["cooldown"] <= 0.0)
+			waited += int(waits)
+			charges += _heard.charges.size()
+			for run: float in _heard.charges:
+				if run < least:
+					short.append("%.3f" % run)
+		held.append(waited)
+	horde._field = null
+	test._check("chi non ha spazio per caricare non carica sul posto", least > 0.0 and charges > 0 and short.is_empty() and held[0] > 0 and held[1] > 0,
+			"%d cariche annunciate, %d con meno di %.1f di strada: %s; ha aspettato in %d posti da solo e %d nella folla, su %d" % [
+			charges, short.size(), least, " ".join(short), held[0], held[1], places.size()])
 
 
 # Gli attacchi che non spostano l'élite: i cerchi restano dove sono mirati, linee e coni passano
