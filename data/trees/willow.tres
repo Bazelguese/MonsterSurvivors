@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TreeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tree_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/trees/willow.glb" id="3"]
+[ext_resource type="Texture2D" path="res://art/trees/willow_cloth.png" id="4"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="5"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="6"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="7"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Albero piangente"
+model = ExtResource("3")
+cloth = ExtResource("4")
+spots = PackedVector3Array(-1.554, 2.880, 0.381, 1.494, 2.920, -0.301, -0.297, 2.880, -1.398, 0.212, 2.840, 1.378, -0.587, 2.682, -0.336, 0.495, 2.642, 0.316, 0.571, 2.782, -0.769, -0.642, 2.673, 0.814, 1.136, 2.989, 0.480)
+types = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+fruits_least = 3
+fruits_most = 6

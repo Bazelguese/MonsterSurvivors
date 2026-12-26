@@ -77,6 +77,8 @@ FLAT = 1e-7
 
 
 class Model:
+    reach = 1.25          # quanto è grande la figura attorno al suo centro: per gli angoli riparati
+
     def __init__(self, bones, density, atlas):
         """bones: elenco di (nome, padre, dove sta). density: pixel per unità."""
         self.names = [b[0] for b in bones]
@@ -343,7 +345,7 @@ class Texels:
         seen = np.zeros(len(p))
         total = np.zeros(len(p))
         golden = np.pi * (3 - np.sqrt(5))
-        middle, reach = m.pos.mean(axis=0), 1.25
+        middle, reach = m.pos.mean(axis=0), m.reach
         for k in range(directions):
             y = 1 - 1.45 * (k + 0.5) / directions  # anche un po' da sotto: la luce del terreno
             r = np.sqrt(max(0.0, 1 - y * y))

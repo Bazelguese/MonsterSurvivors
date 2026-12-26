@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TreeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tree_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/trees/gnarled.glb" id="3"]
+[ext_resource type="Texture2D" path="res://art/trees/gnarled_cloth.png" id="4"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="6"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="7"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Albero contorto"
+model = ExtResource("3")
+cloth = ExtResource("4")
+spots = PackedVector3Array(-1.450, 2.530, 0.420, 1.450, 2.530, 0.220, 0.100, 3.230, -1.050, 0.250, 2.730, 1.300, -0.100, 3.530, 0.100, -1.324, 2.180, -0.295, -0.876, 2.180, 0.895, 0.908, 2.830, 0.730, 0.992, 2.830, -0.530, -0.755, 3.030, -0.770)
+types = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+fruits_least = 2
+fruits_most = 5
