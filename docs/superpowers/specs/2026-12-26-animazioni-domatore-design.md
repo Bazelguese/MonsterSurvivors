@@ -1,6 +1,6 @@
 # Il domatore in 3D: animazioni belle e coerenti
 
-**Chiesto da Davide il 2026-12-26** ("concentrarci sulla qualità delle animazioni del modello, serve sia un idle che animazioni coerenti e belle"). Carattere scelto da lui lo stesso giorno: **teso e pronto** (scartato "calmo e minaccioso"): ginocchia piegate, testa che scatta a controllare i lati, corsa bassa e veloce. È braccato.
+**Chiesto da Davide il 2026-12-26** ("concentrarci sulla qualità delle animazioni del modello, serve sia un idle che animazioni coerenti e belle"). Carattere scelto da lui lo stesso giorno: **teso e pronto** (scartato "calmo e minaccioso"): ginocchia piegate, testa che scatta a controllare i lati, corsa bassa e veloce. È braccato. **Cambiato da lui dopo il primo video, lo stesso giorno:** "lo farei più serio e minaccioso che intimorito, come se provasse ad avere la situazione sotto controllo"; la frenata "sembra quasi che lo colpiscano, forse è esagerata per una semplice fine del movimento". Quindi: dritto, spalle aperte, mento basso, sguardo che passa piano da un lato all'altro; il resto (corsa, stoffa) gli piace.
 
 ## Cosa non andava (misurato)
 - Fermo: il corpo si spostava al massimo di 4 centimetri su quasi due metri.

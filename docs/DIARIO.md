@@ -4882,3 +4882,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Sagome nel canyon (`test_canyon_checks -- --only=silhouette`, vuole lo schermo finto): quattro controlli su 71 fallivano, ma sbagliava la misura, non il gioco. Contava come figura anche il rovescio delle falde del cappotto, che il gioco non disegna; col cappotto che si apre era arrivato all'1,6% (limite 1%). Ora conta solo le facce disegnate, col limite di prima, e la posa del domatore la mette il controllo.
 - Restano come prima: ordine, colpito, caduta e sella (A2), vittoria nel duello (A3). Costo: circa 0,07 millesimi di secondo a fotogramma sulla macchina di Claude.
 - Aperto: il giudizio di Davide sul passo A1, poi A2.
+
+## 2026-12-26 — Il domatore in 3D, animazioni: A1 corretto, serio e minaccioso
+
+- Giudizio di Davide sul primo video: "mi piace molto", ma la frenata "sembra quasi che lo colpiscano" ed è esagerata per una semplice fine del movimento; e lo vuole "più serio e minaccioso che intimorito, come se provasse ad avere la situazione sotto controllo".
+- Fatto: da fermo sta dritto, gambe larghe, spalle aperte, mento basso; la testa passa in rassegna il campo piano, senza scatti. Il gesto è uno strattone solo al guantone, poi alza lo sguardo davanti a sé (prima si guardava alle spalle). Corsa: stesse gambe, busto meno rannicchiato e guantone che spinge invece di stare davanti al petto. Frenata: un passo corto che si pianta, restando dritto; l'inclinazione all'indietro che aggiungeva il gioco è passata da 12 a 2 gradi (`lean_brake_share`). Cappotto un po' più calmo.
+- Il controllo della frenata ora dice il contrario di prima: non deve piegarsi indietro più di 5 gradi.
+- Aperto: il giudizio di Davide su questa versione, poi A2 (ordine, colpito, caduta, sella), con lo stesso carattere.

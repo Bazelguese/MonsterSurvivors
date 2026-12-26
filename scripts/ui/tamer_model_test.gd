@@ -435,7 +435,12 @@ func _check_life() -> void:
 	# Frena: la stoffa va avanti, il corpo resta indietro.
 	_steps(Vector2.ZERO, 6)
 	_expect(cloth.pull_of("backL").dot(ahead) > 0.03, "frena: il cappotto va avanti")
-	_expect(_tamer._lean.y < -3.0, "frena: si piega all'indietro (%.1f gradi)" % _tamer._lean.y)
+	# Appena un accenno: di più sembra che lo abbiano colpito (Davide, 2026-12-26).
+	var back: float = 0.0
+	for k: int in 30:
+		_steps(Vector2.ZERO, 1)
+		back = minf(back, _tamer._lean.y)
+	_expect(back < -0.3 and back > -5.0, "frena: si inclina appena all'indietro (%.1f gradi)" % back)
 	_steps(Vector2.ZERO, 240)
 	_expect(cloth.pull_of("backL").length() < 0.08 and _tamer._lean.length() < 0.2, "poi si posa (%.2f)" % cloth.pull_of("backL").length())
 	# Un tocco di tasto non è una corsa.

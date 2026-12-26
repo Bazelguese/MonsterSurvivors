@@ -1,7 +1,8 @@
 """I movimenti del domatore in 3D (docs/superpowers/specs/2026-12-26-animazioni-domatore-design.md).
 
-Lo usa tools/tamer_model.py, che li sforna. Il carattere è "teso e pronto" (Davide, 2026-12-26):
-ginocchia piegate, testa che scatta a controllare i lati, corsa bassa e veloce.
+Lo usa tools/tamer_model.py, che li sforna. Il carattere è serio e minaccioso, "come se provasse
+ad avere la situazione sotto controllo" (Davide, 2026-12-26, dopo aver visto "teso e pronto", che
+sembrava intimorito): dritto, spalle aperte, mento basso, si muove piano; la corsa è bassa e veloce.
 
 Fermo, gesto, corsa e frenata sono scritti come `Body`: dove sta il bacino, dove poggia ogni piede,
 come sono messi busto e braccia. Gambe e mani le trova il calcolo (`solve`), così un piede a terra
@@ -268,54 +269,46 @@ def curve(t, keys):
 
 
 # --- Fermo: in guardia ------------------------------------------------------------------------
-GUARD = Body(hips=(0, .825, -.01), hips_turn=(8, -24, 0), spine=(9, 6, 0), chest=(8, 8, 0), neck=(-8, 6, 0), head=(-10, 6, 0),
-             footL=(.125, .185, 0, 8, 0), footR=(-.135, -.200, 0, 38, 0), armL=(26, 20, 82, 26, 6), armR=(-14, 6, 48, 8, 14),
+GUARD = Body(hips=(0, .868, 0), hips_turn=(-1, -16, 0), spine=(1, 4, 0), chest=(-3, 6, 0), neck=(6, 4, 0), head=(6, 2, 0),
+             footL=(.150, .110, 0, 12, 0), footR=(-.150, -.105, 0, 30, 0), armL=(8, 6, 30, 20, 10), armR=(-6, 4, 22, 8, 12),
              cloth=(3, -3, 3), tails=(-15,), reach=(0,))
-IDLE_SECONDS = 4.8
-
-
-def snap(t, keys):
-    """Tiene fermo e scatta: keys = [(quando parte, quanto ci mette, valore)]; il primo vale da zero."""
-    value = keys[-1][2]
-    for start, seconds, goal in keys:
-        if t < start:
-            break
-        k = min((t - start) / seconds, 1.0)
-        # Arriva di slancio e si assesta.
-        value = value + (goal - value) * (smooth(0, .62, k) * 1.09 - smooth(.62, 1, k) * .09)
-    return value
+IDLE_SECONDS = 6.4
 
 
 def idle_body(t):
     s = t * IDLE_SECONDS
     a = t * 2 * np.pi
-    breath, late = np.sin(3 * a), np.sin(3 * a - .8)
-    # Guarda avanti, scatta a sinistra, poi a destra, poi torna: spalle e peso seguono in ritardo.
-    look = snap(s, [(.55, .20, 44), (1.75, .24, -50), (3.05, .16, -32), (3.75, .24, 4)])
-    follow = snap(s, [(.65, .55, 1), (1.88, .65, -1), (3.90, .75, .1)])
-    duck = sum(np.exp(-((s - when) / .16) ** 2) for when in (.68, 1.90, 3.90))
-    return GUARD.plus(hips=(.036 * follow, -.007 * breath - .014 * duck, .022 * follow), hips_turn=(1.0 * late, 4 * follow, -1.6 * follow),
-                      spine=(1.0 * breath, 4 * follow, 1.4 * follow), chest=(-2.4 * breath, 6 * follow, .8 * follow),
-                      neck=(1.2 * breath + 2 * duck, look * .38, 0), head=(1.0 * late + 3 * duck, look * .62, -look * .07),
-                      armL=(2.2 * breath + 3 * follow, 1.4 * breath, 3 * late - 5 * follow, 3 * follow, 3 * late),
-                      armR=(2.0 * late - 4 * follow, 2.0 * breath, 4 * late + 4 * follow, 0, 5 * late))
+    breath, late = np.sin(2 * a), np.sin(2 * a - .8)
+    # Passa in rassegna il campo: gira la testa piano, si ferma, passa all'altro lato. Mai a scatti.
+    look = curve(s, [(0, 0), (.5, 0), (1.5, 30), (2.5, 30), (4.0, -32), (5.1, -32), (6.2, 0)])
+    # Il peso va piano da una gamba all'altra, dopo lo sguardo.
+    follow = curve(s, [(0, 0), (.9, 0), (2.3, 1), (3.0, 1), (4.7, -1), (5.3, -1), (6.4, 0)])
+    return GUARD.plus(hips=(.040 * follow, -.004 * breath - .006 * follow ** 2, .010 * follow), hips_turn=(.6 * late, 2 * follow, -2.0 * follow),
+                      spine=(.8 * breath, 2 * follow, 1.6 * follow), chest=(-2.6 * breath, 4 * follow, 1.0 * follow),
+                      neck=(1.4 * breath, look * .40, 0), head=(.8 * late, look * .60, -look * .05),
+                      armL=(1.6 * breath + 1.5 * follow, 1.8 * breath, 2.5 * late, 0, 2 * late),
+                      armR=(1.6 * late - 1.5 * follow, 1.8 * breath, 2.5 * late, 0, 3 * late))
 
 
 def idle(t):
     return solve(idle_body(t))
 
 
+GLANCE_SECONDS = 2.8
+
+
 def glance(t):
-    """Ogni tanto: si stringe il guantone e si guarda alle spalle."""
+    """Ogni tanto: si sistema il guantone con uno strattone solo, poi alza lo sguardo davanti a sé."""
     b = idle_body(0)
-    hold = float(spline(t, [(0, 0), (.20, 1), (.62, 1), (.82, 0), (1, 0)])[0])
-    tug = float(spline(t, [(0, 0), (.24, 0), (.31, 1), (.38, .15), (.46, 1), (.56, 0), (1, 0)])[0])
-    behind = float(spline(t, [(0, 0), (.42, 0), (.52, 1.05), (.58, 1), (.80, 1), (.92, 0), (1, 0)])[0])
-    down = hold * (1 - min(behind, 1))
-    b = b.plus(hips=(.03 * behind, -.022 * hold, -.015 * tug), hips_turn=(2 * hold, 10 * behind, 0), spine=(4 * hold, 9 * behind, 0),
-               chest=(5 * hold - 3 * behind, 14 * behind - 5 * tug, 3 * tug), neck=(9 * down, 20 * behind - 4 * down, 0),
-               head=(13 * down - 3 * behind, 34 * behind - 6 * down, -4 * behind), armL=(10 * hold - 5 * tug, 6 * hold, 22 * hold - 8 * tug, 20 * hold, 8 * tug))
-    return solve(b.but(reach=(min(hold, 1),)))
+    hold = curve(t, [(0, 0), (.24, 1), (.60, 1), (.92, 0), (1, 0)])
+    grip = curve(t, [(0, 0), (.06, 0), (.28, 1), (.54, 1), (.76, 0), (1, 0)])
+    tug = curve(t, [(0, 0), (.34, 0), (.41, 1), (.52, 0), (1, 0)])
+    down = curve(t, [(0, 0), (.20, 1), (.44, 1), (.60, 0), (1, 0)])
+    stare = curve(t, [(0, 0), (.46, 0), (.62, 1), (.80, 1), (1, 0)])
+    b = b.plus(hips=(.012 * hold, -.006 * hold, 0), hips_turn=(0, 3 * hold - 2 * tug, 0), spine=(1.5 * down, 0, 0),
+               chest=(3 * down - 3 * stare, 4 * hold - 5 * tug, 2 * tug), neck=(7 * down - 3 * stare, -3 * down, 0),
+               head=(11 * down - 3 * stare, -5 * down + 3 * stare, 0), armL=(22 * hold - 5 * tug, 8 * hold, 62 * hold - 8 * tug, 24 * hold, 8 * tug))
+    return solve(b.but(reach=(grip,)))
 
 
 # --- Corsa: bassa e veloce --------------------------------------------------------------------
@@ -349,11 +342,12 @@ def run_body(t):
     for side, phase in (("L", 0), ("R", .5)):
         z, pitch, lift = run_foot(t + phase)
         feet["foot" + side] = ((.075 if side == "L" else -.075), z, pitch, 3, lift)
-    return Body(hips=(-.018 * np.sin(a + .6), .800 - .036 * beat, 0), hips_turn=(17 - 2 * beat, -11 * step, 4 * np.sin(a + .6)),
-                spine=(11 + 2 * beat, 9 * step, -2 * np.sin(a + .6)), chest=(9 + 2 * beat, 17 * late, -2 * np.sin(a + .6)),
-                neck=(-13, -7 * late, 0), head=(-15 - 2 * beat, -8 * late, 0),
-                # Il guantone resta alto davanti al petto, come uno scudo; l'altro braccio pompa.
-                armL=(20 - 30 * step, 14, 92 - 10 * step, 16, 6), armR=(-6 + 52 * step, 12, 82 + 20 * step, 8, 6),
+    return Body(hips=(-.018 * np.sin(a + .6), .800 - .036 * beat, 0), hips_turn=(15 - 2 * beat, -11 * step, 4 * np.sin(a + .6)),
+                spine=(8 + 2 * beat, 9 * step, -2 * np.sin(a + .6)), chest=(5 + 2 * beat, 17 * late, -2 * np.sin(a + .6)),
+                neck=(-9, -7 * late, 0), head=(-10 - 2 * beat, -8 * late, 0),
+                # Le braccia spingono tutte e due; il guantone è più pesante e si muove meno. Mai davanti al
+                # petto come uno scudo: sembra che si ripari.
+                armL=(8 - 40 * step, 12, 74 - 14 * step, 12, 6), armR=(-6 + 52 * step, 12, 82 + 20 * step, 8, 6),
                 cloth=(17, 6, 4), tails=(0,), reach=(0,), **feet)
 
 
@@ -362,19 +356,20 @@ def run(t):
 
 
 # --- Frenata ----------------------------------------------------------------------------------
-STOP_SECONDS = .60
+STOP_SECONDS = .50
 
 
 def stop(t):
-    """Punta il piede avanti, il peso resta indietro, le braccia si aprono; poi torna in guardia."""
+    """Smette di correre: un passo corto che si pianta, il busto si raddrizza, le braccia scendono.
+    Mai il busto all'indietro o le braccia aperte: sembra che lo abbiano colpito (Davide, 2026-12-26)."""
     s = t * STOP_SECONDS
-    skid = Body(hips=(.01, .700, -.13), hips_turn=(-7, -34, 0), spine=(-3, 8, 0), chest=(6, 12, 0), neck=(2, 8, 0), head=(-2, 8, 0),
-                footL=(.10, .330, 9, 6, 0), footR=(-.13, -.250, -24, 40, 0), armL=(48, 0, 62, 14, 0), armR=(-38, -26, 44, 0, 20),
-                cloth=(3, -3, 5), tails=(-15,), reach=(0,))
-    k = curve(s, [(0, .75), (.09, 1), (.20, .96), (.44, -.07), (.60, 0)])
-    b = idle_body(0).to(skid, k)
+    halt = Body(hips=(0, .828, .015), hips_turn=(5, -12, 0), spine=(5, 4, 0), chest=(3, 5, 0), neck=(-1, 4, 0), head=(1, 2, 0),
+                footL=(.120, .235, 0, 8, 0), footR=(-.130, -.150, -16, 24, 0), armL=(18, 8, 50, 18, 8), armR=(-14, 6, 40, 8, 12),
+                cloth=(5, -1, 4), tails=(-10,), reach=(0,))
+    k = curve(s, [(0, 1), (.10, 1), (.46, 0), (.50, 0)])
+    b = idle_body(0).to(halt, k)
     # Il piede avanti rientra con un passetto, non strisciando.
-    b["footL"][4] = .055 * np.sin(np.pi * np.clip((s - .20) / .22, 0, 1))
+    b["footL"][4] = .035 * np.sin(np.pi * np.clip((s - .14) / .24, 0, 1))
     return solve(b)
 
 
@@ -402,7 +397,7 @@ def order(t):
 
 def hit(t):
     """Colpito: si piega all'indietro e torna."""
-    k = curve(t, [(0, 0), (.24, 1), (.42, .82), (1, 0)])
+    k = curve(t, [(0, 0), (.28, 1), (.44, .84), (1, 0)])
     c = 0.0
     p = Pose()
     p.turn("hips", -11 * k, -14 * c + 16 * k, -2 * c)
@@ -459,6 +454,6 @@ def portrait_pose():
 
 
 # nome: (funzione, secondi, si ripete, va appoggiato a terra: quelli per calcolo ci sono già)
-CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, 2.4, False, False), "run": (run, RUN_SECONDS, True, False),
+CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SECONDS, False, False), "run": (run, RUN_SECONDS, True, False),
          "stop": (stop, STOP_SECONDS, False, False), "order": (order, 1.15, False, True), "hit": (hit, 0.5, False, True),
          "down": (down, 1.1, False, True), "ride": (ride, 0.62, True, False)}

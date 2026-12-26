@@ -33,6 +33,8 @@ extends Resource
 ## Quando parte, frena o gira si inclina: spinta (gradi al secondo per ogni unità di velocità
 ## cambiata), quanto torna dritto in fretta, quanto oscilla, e al massimo quanti gradi.
 @export var lean_push: float = 0.0
+## Quanta di quella spinta resta quando rallenta o si ferma.
+@export var lean_brake_share: float = 0.2
 @export var lean_stiffness: float = 120.0
 @export var lean_damping: float = 14.0
 @export var lean_limit: float = 20.0

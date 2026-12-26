@@ -115,7 +115,9 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## La velocità sul terreno (x, z): da lì il movimento e il verso.
 func on_moved(velocity: Vector2) -> void:
 	if not _seated:
-		_lean_speed += (velocity - _velocity) * config.lean_push
+		# Chi rallenta si inclina molto meno di chi parte: se no sembra colpito.
+		var slows: bool = velocity.length() < _velocity.length() - config.still_speed
+		_lean_speed += (velocity - _velocity) * config.lean_push * (config.lean_brake_share if slows else 1.0)
 	_velocity = velocity
 	_speed = velocity.length()
 	if _speed > config.still_speed:
