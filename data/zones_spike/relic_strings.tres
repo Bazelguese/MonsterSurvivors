@@ -1,15 +1,19 @@
 [gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/strings.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/relics/strings_photo.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/relics/strings.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/relics/strings_cloth.png" id="5"]
 
 [resource]
 script = ExtResource("1")
 kind = 2
 family = 0
 display_name = "Tre corde"
-color = Color(0.8, 0.62, 1, 1)
+color = Color(0.94, 0.86, 0.58, 1)
 picture = ExtResource("2")
+model = ExtResource("4")
+cloth = ExtResource("5")
 sentence = "Una raffica con tre elementi diversi ridà 30 Focus."
 duel_sentence = "Un giro con tre elementi diversi ridà 15 Focus. In due mostri ne bastano due."
 amount = 30.0

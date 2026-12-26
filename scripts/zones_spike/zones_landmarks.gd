@@ -88,9 +88,11 @@ func _tower(center: Vector2) -> void:
 		var start: Vector2 = foot + Vector2.from_angle(way) * along + Vector2.from_angle(way).orthogonal() * rng.randf_range(-0.8, 0.8)
 		_lying_wall(start, turn, courses, 3.7 - part * 0.25, part == 2)
 		along += courses * BLOCK.x * 0.62 + 1.7
+	moor.loose = true
 	for n: int in 12:
 		var at: Vector2 = center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8.0, 19.0)
 		moor.piece(moor.block, at, 0.25, Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))).scaled_local(BLOCK), true)
+	moor.loose = false
 
 
 # Un muro tondo in piedi: quanti giri di blocchi, lo dice courses per ogni direzione.
@@ -159,8 +161,10 @@ func _mill(center: Vector2) -> void:
 		var turn: float = 0.42 + n * PI * 0.5
 		var out: Vector3 = Vector3(cos(turn), sin(turn), 0.0)
 		_blade(hub, top - 1.6, out, Vector3(-out.y, out.x, 0.0), 0.24 if n == 3 else 1.0)
+	moor.loose = true
 	for n: int in 9:
 		moor.piece(moor.beam, center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(7.0, 18.0), 0.1, Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, 0.0)).scaled_local(Vector3(0.3, 0.2, rng.randf_range(1.2, 2.8))), true)
+	moor.loose = false
 
 
 # Una pala: una trave con la sua griglia di listelli, da un lato solo.

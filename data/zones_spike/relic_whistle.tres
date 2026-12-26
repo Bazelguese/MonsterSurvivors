@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="RelicData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/moor/relics/whistle.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/relics/whistle_photo.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/relics/whistle.glb" id="4"]
+[ext_resource type="Texture2D" path="res://art/relics/whistle_cloth.png" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +12,8 @@ family = 2
 display_name = "Fischietto d'osso"
 color = Color(0.95, 0.9, 0.78, 1)
 picture = ExtResource("2")
+model = ExtResource("4")
+cloth = ExtResource("5")
 sentence = "Chi entra dalla riserva lancia subito una sua mossa, gratis."
 duel_sentence = "La prima mossa del duello è gratis."
 amount = 0.0
