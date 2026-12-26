@@ -129,6 +129,7 @@ var _moments: DuelMoments = DuelMoments.new(self)
 var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
 var _help_scenes: DuelHelpScenes = DuelHelpScenes.new(self)
 var _moods: DuelMoods = DuelMoods.new(self)
+var _alarm: DuelAlarm = DuelAlarm.new(self)
 ## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
 ## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
 var _can_act: PackedInt32Array = PackedInt32Array()
@@ -138,6 +139,8 @@ var _boosts: PackedStringArray = PackedStringArray()
 var _boss_data: BossData
 ## Gli occhi del boss nel suo disegno: il punto a metà (da 0 a 1).
 var _eyes_at: Vector2 = Vector2(0.5, 0.25)
+## E uno per uno: x, y e raggio.
+var _eye_spots: PackedVector3Array = PackedVector3Array()
 ## Le voci di chi ha la parola che adesso chiudono.
 var _closes: PackedByteArray = PackedByteArray()
 var _anim_time: float = 0.0
@@ -243,6 +246,7 @@ func _process(delta: float) -> void:
 	_advance(delta * _speed)
 	if _boss != null:
 		_moods.advance(delta * _speed, is_choosing())
+		_alarm.advance(delta * _speed)
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -288,20 +292,29 @@ func on_pace_changed(speed: float) -> void:
 	_refresh_pace()
 
 
+## L'allarme ha rallentato il mondo, o l'ha fatto ripartire.
+func refresh_pace() -> void:
+	_refresh_pace()
+
+
 # Camera, segni e bagliori corrono come la scena, più piano col rallentatore;
-# figure ed effetti, nel fermo d'impatto, quasi si fermano.
+# figure ed effetti, nel fermo d'impatto, quasi si fermano. L'allarme rallenta
+# il mondo (radura, effetti, respiri), mai la camera e i segni a terra.
 func _refresh_pace() -> void:
 	var pace: float = _speed * (lerpf(1.0, _numbers.slow_pace, _numbers.slow_strength) if _slow_left > 0.0 else 1.0)
 	var slowed: float = pace * (_numbers.hit_stop_pace if _frozen_left > 0.0 else 1.0)
-	effects_pace_changed.emit(slowed)
+	var world: float = _alarm.pace()
+	effects_pace_changed.emit(slowed * world)
 	if _root == null:
 		return
 	_camera.speed = pace
 	_front.speed = pace
 	_aim.speed = pace
-	_sparks.speed = pace
+	_sparks.speed = pace * world
+	_scenery.speed = pace * world
 	for figure: DuelFigure in _fighters + [_tamer, _boss]:
 		figure.speed = slowed
+		figure.drag = world
 
 
 func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
@@ -351,6 +364,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_moments.rest()
 	_help_scenes.rest()
 	_moods.rest()
+	_alarm.rest()
 	_closes.clear()
 	_setup = setup
 	_boss_data = boss
@@ -518,7 +532,7 @@ func _frame_choice() -> void:
 	var was_near: bool = not _view_of.is_empty() and _view_of[0]
 	var seconds: float = _numbers.choice_seconds
 	if goal[0]:
-		_choice_view = _numbers.order_shot if who == TAMER else shot_on(_numbers.choice_shot, who)
+		_choice_view = _numbers.order_shot if who == TAMER else _alarm.view_of(who) if _helping and _alarm.phase() != DuelAlarm.Phase.NONE else shot_on(_numbers.choice_shot, who)
 		if was_near:
 			seconds = _numbers.swap_seconds
 	else:
@@ -539,7 +553,8 @@ func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
 	_alone = who
 	_aside = aside
 	if _boss_data.hover_watching > 0.0:
-		_boss.fly_to((0.0 if _planted else _boss_data.hover) if who == EVERYONE else _boss_data.hover_watching, seconds)
+		# Nell'allarme scende: si butta sulla squadra dall'alto.
+		_boss.fly_to((0.0 if _planted else _boss_data.hover) if who == EVERYONE or _helping else _boss_data.hover_watching, seconds)
 	for i: int in range(TAMER, _fighters.size()):
 		figure_of(i).appear(is_seen(i), seconds)
 		if _mounds.has(i):
@@ -559,7 +574,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 	var out: Array[int] = []
 	if star == EVERYONE:
 		return out
-	var boss: Rect2 = shot.seen(_boss.home + Vector3.UP * _boss.hover, _boss.side, 0.84)
+	var boss: Rect2 = shot.seen(_alarm.place() + Vector3.UP * _boss.hover, _boss.side, 0.84)
 	# Gli occhi stanno dalla parte della squadra, in alto o in basso secondo la creatura
 	# (il riquadro ha lo zero in basso ed è 0,84 del disegno).
 	var low: float = clampf((0.92 - _eyes_at.y) / 0.84 - 0.2, 0.0, 0.6)
@@ -757,6 +772,20 @@ func moods() -> DuelMoods:
 	return _moods
 
 
+func alarm() -> DuelAlarm:
+	return _alarm
+
+
+## Dove sta il boss, o dove sta per essere: il suo posto, ma quando attacca si fa avanti.
+func boss_place() -> Vector3:
+	return _alarm.place()
+
+
+## La regola del boss lo tiene piantato a terra.
+func is_planted() -> bool:
+	return _planted
+
+
 ## Vero se il giocatore sta scegliendo (anche chi interviene) e la scena è libera.
 func is_choosing() -> bool:
 	return not _view_of.is_empty() and _busy_left <= 0.0 and _camera.aim() == _choice_view and not _camera.is_held()
@@ -827,6 +856,27 @@ func eyes_boxes(band: Rect2) -> Array[Rect2]:
 	for eye: Vector3 in corruption.eyes.eyes_for(_boss_data.monster.sprite_at(_boss_data.stage)):
 		out.append(Rect2(eye.x, eye.y, 0.0, 0.0).grow(eye.z + EYES_ROOM))
 	return out
+
+
+## A che altezza dello schermo (0 = in cima, 1 = in fondo) si vedrebbe il più alto
+## degli occhi del boss in quest'inquadratura, coi piedi in feet, staccato da terra
+## di raised e piegato di degrees gradi verso la squadra (in più di com'è già).
+func eyes_height(shot: DuelShot, feet: Vector3, raised: float, degrees: float) -> float:
+	var view: Basis = shot.view()
+	# Con la camera che guarda in su gli sprite restano dritti in piedi.
+	var standing: Basis = CameraConfig.sprite_basis(maxf(shot.tilt, 0.0), shot.turn)
+	# Sospeso, ondeggia: si conta quando è più in alto.
+	var above: Vector3 = Vector3.UP * (raised + _boss_data.hover * (1.0 + _numbers.hover_sway))
+	var highest: float = 1.0
+	for eye: Vector3 in _eye_spots:
+		var up: Vector2 = (Vector2(eye.x - 0.5, 1.0 - eye.y + eye.z) * _boss.squash * _boss.side).rotated(deg_to_rad(degrees + _boss.lean))
+		var point: Vector3 = feet + standing.x * up.x + standing.y * up.y + above
+		var depth: float = shot.depth_of(point)
+		if depth <= 0.5:
+			return 0.0
+		var seen: Vector2 = Vector2((point - shot.eye()).dot(view.x), (point - shot.eye()).dot(view.y)).rotated(-deg_to_rad(shot.roll))
+		highest = minf(highest, 0.5 - 0.5 * seen.y / (depth * tan(deg_to_rad(shot.fov) * 0.5)))
+	return highest
 
 
 ## Quanto del riquadro del boss è disegnato davvero, da 0 a 1.
@@ -976,7 +1026,7 @@ func spot_of(fighter: int, choice: int) -> Vector3:
 
 ## Il punto a terra sotto i colpi.
 func hit_ground() -> Vector3:
-	return _numbers.boss_at - _numbers.line() * _numbers.hit_before_boss
+	return _alarm.place() - _numbers.line() * _numbers.hit_before_boss
 
 
 ## L'inquadratura del boss a terra e dell'All-Out: più larga se sono in quattro.
@@ -1168,7 +1218,7 @@ func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
 ## allarga, aside lo sposta di lato lungo lo schermo.
 func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0) -> void:
 	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
-	var at: Vector2 = _flat(_boss.home + toward * _numbers.hit_ahead + _basis.x * aside)
+	var at: Vector2 = _flat(_alarm.place() + toward * _numbers.hit_ahead + _basis.x * aside)
 	var size: float = _boss.side * _numbers.hit_size_share * scaling * lerpf(_boss.rest_squash.y, 1.0, 0.35)
 	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
 
@@ -1319,7 +1369,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	_refresh_pace()
 	_moods.relax()
 	_camera.hold()
-	_boss.lunge(-_numbers.line() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
+	_boss.lunge(_alarm.way() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
 	_attack = attack
 	var seconds: float = 0.0
 	for delay: float in attack.hit_delays if attack != null else PackedFloat32Array():
@@ -1343,6 +1393,7 @@ func on_boss_attack_finished() -> void:
 	_moments.attack_over(figure_of(_target) if _parried_last else null)
 	_parried_last = false
 	_help_scenes.attack_over()
+	_alarm.go_home()
 	if _is_special(_attack):
 		_moments.special_over()
 
@@ -1354,6 +1405,8 @@ func on_boss_attack_finished() -> void:
 func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row]) -> void:
 	if _helping and fighter == _speaker:
 		return
+	if not _helping:
+		_alarm.start(_target)
 	_helping = true
 	_give_floor(fighter)
 	_dim_waiting(_numbers.dim_seconds)
@@ -1367,6 +1420,7 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: TypeData, _aimed: int) -> void:
 	_helping = false
 	_view_of = []
+	_alarm.release()
 	_moods.relax()
 	_show_only(EVERYONE, _numbers.show_seconds)
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
@@ -1768,6 +1822,7 @@ func on_duel_ending(won: bool) -> void:
 	_moods.hush()
 	_camera.release()
 	_help_scenes.go_home()
+	_alarm.go_home()
 	_front.light(Color.WHITE, 0.0, 0.0)
 	for ring: Dictionary in _rings:
 		(ring["node"] as MeshInstance3D).queue_free()
@@ -1899,6 +1954,10 @@ func _corrupt_boss(texture: Texture2D, faces_right: bool) -> void:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = boss_shader
 	_eyes_at = _eyes_in(texture, faces_right)
+	_eye_spots = corruption.eyes.eyes_for(texture).duplicate() if corruption != null and corruption.eyes != null else PackedVector3Array()
+	for i: int in _eye_spots.size():
+		if faces_right:
+			_eye_spots[i].x = 1.0 - _eye_spots[i].x
 	material.set_shader_parameter(&"sprites", stack)
 	material.set_shader_parameter(&"eye_masks", eyes)
 	# Il boss guarda a sinistra, verso la squadra: specchiato se il disegno guarda a destra.
@@ -2006,7 +2065,7 @@ func _emit_anchors() -> void:
 	if _camera == null or _boss == null or not is_inside_tree():
 		return
 	var up: Vector3 = _camera.aim().view().y
-	anchors_changed.emit(_camera.project_at_arrival(_boss.home + up * _boss.side), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
+	anchors_changed.emit(_camera.project_at_arrival(_alarm.place() + up * _boss.side), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
 	_emit_target_anchor()
 
 

@@ -1,6 +1,6 @@
 # L'allarme: quando il boss attacca si deve sentire
 
-*Progetto e piano a passi, 2026-12-26. **Aspetta l'ok di Davide.** Le richieste sono di Davide; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto e stanno nei file di dati.*
+*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 ("Approvo, parti da A1").** Le richieste sono di Davide; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto e stanno nei file di dati.*
 
 ## 1. A cosa serve
 
@@ -86,7 +86,7 @@ Parole di Davide (2026-12-26):
 
 | Passo | Cosa | Cosa provi alla fine |
 | --- | --- | --- |
-| **A1** | Il boss che parte e il tempo che rallenta; la camera inclinata. Con 2, 3 e 4 mostri e coi quattro boss | Il boss a mezz'aria mentre scegli |
+| **A1** *(fatto il 2026-12-26, aspetta il giudizio di Davide)* | Il boss che parte e il tempo che rallenta; la camera inclinata. Con 2, 3 e 4 mostri e coi quattro boss | Il boss a mezz'aria mentre scegli |
 | **A2** | La schermata che cambia pelle: colori, denti, titolo, menu rosso, allarme corto dal secondo attacco | **Qui giudichi: si distingue? Mette ansia o dà fastidio?** |
 | **A3** | I mostri: il riquadro di chi è nel mirino col numero che segue la carta, e chi interviene che si tende | L'effetto completo, senza suono |
 | **A4** | Il suono, l'attacco speciale, e la prova generale: duelli interi coi quattro boss | Il duello finito |

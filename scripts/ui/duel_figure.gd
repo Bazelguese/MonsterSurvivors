@@ -41,6 +41,13 @@ var fallen: float = 0.0
 var depth: float = 0.0
 ## Quanto l'ha spinta il colpo che ha preso.
 var knock: Vector3 = Vector3.ZERO
+## Dove l'ha portata lo scatto dell'allarme (DuelAlarm) e quanto è slanciata
+## (0-1, piegata verso sinistra: è il boss, che guarda la squadra). Si somma al resto.
+var rush: Vector3 = Vector3.ZERO
+var rush_effort: float = 0.0
+## Quanto corrono respiro e umori (1 = normale): nell'allarme il mondo rallenta,
+## ma tinte e dissolvenze no.
+var drag: float = 1.0
 ## Come incassa un colpo disegnato per lei: piega (gradi) e forma in più.
 var bend: float = 0.0
 ## Quanto sta piegata finché non cambia (gradi): il boss con la testa piantata a terra.
@@ -153,8 +160,8 @@ func _process(delta: float) -> void:
 
 func advance(delta: float) -> void:
 	hover = move_toward(hover, _hover_to, _hover_pace * delta)
-	_breath += delta * speed * lerpf(1.0, _config.tired_pace, tired)
-	_feel(delta * speed)
+	_breath += delta * speed * drag * lerpf(1.0, _config.tired_pace, tired)
+	_feel(delta * speed * drag)
 	pose()
 
 
@@ -167,24 +174,24 @@ func pose() -> void:
 	var mood: Vector4 = _mood() * able
 	var step: Vector3 = _mood_step() * able
 	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, wary * able)
-	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w)
+	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
 	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
-	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z))
+	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
 	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
 	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
+			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
 func middle() -> Vector3:
-	return home + _view.y * (side * 0.5 * rest_squash.y) + Vector3.UP * hover * _afloat()
+	return home + rush + _view.y * (side * 0.5 * rest_squash.y) + Vector3.UP * hover * _afloat()
 
 
 ## In cima alla figura, al suo posto.
 func top() -> Vector3:
-	return home + _view.y * (side * rest_squash.y) + Vector3.UP * hover * _afloat()
+	return home + rush + _view.y * (side * rest_squash.y) + Vector3.UP * hover * _afloat()
 
 
 # Quanto riesce a stare sospesa: schiacciata a terra, o caduta, niente.

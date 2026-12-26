@@ -4797,3 +4797,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "il proprio turno non si distingue facilmente dalla fase di intervento"; vuole una schermata che mette ansia, i mostri che reagiscono e il tempo che rallenta come nel Focus. Guardata la bozza in video, sul tempo per scegliere ha deciso: "Senza scadenza".
 - Fatto: il progetto in `docs/PIANO_ALLARME.md`, passi A1-A4, con la bozza. Nel gioco non è cambiato niente.
 - Aperto: l'ok di Davide sul progetto, poi A1.
+
+## 2026-12-26 — Allarme, passo A1: il boss parte e il tempo rallenta
+
+- Davide: "Approvo, parti da A1".
+- **Fatto:** quando tocca rispondere il boss scatta verso chi ha puntato (0,3 secondi), poi il mondo va a un decimo e lui resta sospeso, sempre più vicino e senza arrivare mai. La camera è bassa e inclinata, da vicino a chi può intervenire. Alla scelta il tempo riparte, il boss colpisce e poi torna al suo posto. Menu, tasti e camera vanno alla velocità di sempre; si può scegliere già durante lo scatto. Il codice è in `duel_alarm.gd`, i numeri nel gruppo "Allarme" di `duel_stage.tres`.
+- **Scelte di Claude:** il boss si ferma a 4,2 unità da chiunque sia in piedi, e un po' prima se i suoi occhi finirebbero sotto la barra della vita; alla scelta si raccoglie un attimo indietro prima di colpire; Squalo e Sfinge si buttano dall'alto. Se nessuno può intervenire niente allarme.
+- **Prove:** nuova `test_duel_alarm` (581 controlli, anche dopo due minuti di attesa, coi quattro boss, 2, 3 e 4 mostri); rilanciate quelle del duello, tutte a posto. Il duello non dura un fotogramma di più.
+- **Aperto:** il giudizio di Davide su A1; poi A2, la schermata che cambia pelle.

@@ -138,11 +138,11 @@ func guard_point(aimed: int) -> Vector3:
 # Dove chi assiste incrocia i colpi: a metà strada, un passo di fianco.
 func _cross_point() -> Vector3:
 	var config: DuelStageConfig = stage.numbers()
-	return stage.place_of(_aimed).lerp(config.boss_at, config.cross_share) + _toward_boss(_aimed).cross(Vector3.UP) * config.cross_aside
+	return stage.place_of(_aimed).lerp(stage.boss_place(), config.cross_share) + _toward_boss(_aimed).cross(Vector3.UP) * config.cross_aside
 
 
 func _toward_boss(who: int) -> Vector3:
-	return (stage.numbers().boss_at - stage.place_of(who)).normalized()
+	return (stage.boss_place() - stage.place_of(who)).normalized()
 
 
 # Vero se chi assiste corre contro il boss: chi lancia da lontano resta dov'è.
@@ -195,7 +195,7 @@ func hit_flies(bolt: int, seconds: float) -> void:
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)
-	var length: float = stage.place_of(_taker).distance_to(config.boss_at)
+	var length: float = stage.place_of(_taker).distance_to(stage.boss_place())
 	# A che punto della strada lo incontra.
 	var along: float = 1.0 - config.guard_step / length
 	var push: Vector3 = Vector3.ZERO

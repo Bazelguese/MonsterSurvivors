@@ -1,0 +1,316 @@
+extends "res://scripts/ui/duel_help_test.gd"
+## Prova dell'allarme (docs/PIANO_ALLARME.md): quando si sceglie chi interviene il
+## boss scatta e il tempo rallenta, si avvicina senza arrivare mai, alla conferma
+## colpisce e poi torna al suo posto; il duello non dura di più.
+##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_alarm.tscn -- --quit-at-end
+## --only=rush|hit|turn|off|time|end: solo quel gruppo. --boss=lombrico|squalo|sfinge.
+## --film=<cartella>: i fotogrammi di un attacco intero (serve lo schermo: xvfb-run;
+## --count=2|3|4 quanti mostri, --on=N il bersaglio, -1 = il domatore).
+
+const Phase = DuelAlarm.Phase
+
+var _config: DuelStageConfig
+
+
+func _ready() -> void:
+	CONFIG.set(&"orders", false)
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	_config = DuelStage.DEFAULT_CONFIG
+	var only: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+		if arg.begins_with("--film="):
+			await _film(arg.trim_prefix("--film="))
+			get_tree().quit()
+			return
+	var groups: Dictionary[String, Callable] = {"rush": _check_rush, "hit": _check_hit, "turn": _check_turn, "off": _check_off, "time": _check_time, "end": _check_end}
+	for title: String in groups:
+		if only.is_empty() or only == title:
+			await groups[title].call()
+	print("Allarme: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+func _boss() -> DuelFigure:
+	return _stage.boss_figure()
+
+
+# Quanto si è fatto avanti il boss, sul terreno.
+func _ahead() -> float:
+	return Vector2(_boss().rush.x, _boss().rush.z).length()
+
+
+# Quanto è lontano da chi della squadra gli è più vicino.
+func _nearest() -> float:
+	var least: float = INF
+	for who: int in _stage.standing():
+		var gap: Vector3 = _stage.place_of(who) - _boss().home - _boss().rush
+		least = minf(least, Vector2(gap.x, gap.z).length())
+	return least
+
+
+# Fino al fotogramma in cui si può scegliere chi interviene, col boss che punta on.
+func _reach(count: int, on: int) -> void:
+	await _open(_squad(count))
+	_duel.boss_target_changed.connect(func(target: int) -> void:
+		if target != on:
+			_duel.set("_target", on)
+			_duel.get("_help").call("begin_attack", on + 1)
+			_stage.on_boss_target_changed(on)
+			_hud.on_boss_target_changed(on), CONNECT_ONE_SHOT)
+	while not _hud.state.helping:
+		if _hud.state.picks_who():
+			_press(&"focus_accept")
+		elif _hud.state.is_choosing():
+			_press(&"pick_1")
+		await get_tree().process_frame
+
+
+# --- Lo scatto e il tempo lento ---
+
+func _check_rush() -> void:
+	for count: int in [2, 3, 4]:
+		for on: int in range(-1, count):
+			await _rush_at(count, on)
+
+
+func _rush_at(count: int, on: int) -> void:
+	var called: String = "%d mostri, su %d" % [count, on]
+	await _reach(count, on)
+	var alarm: DuelAlarm = _stage.alarm()
+	_check("%s: il boss parte subito" % called, alarm.phase() == Phase.SURGE)
+	_check("%s: e si può già scegliere" % called, _hud.state.helping and _stage.busy_for() <= 0.0 and _rows.size() > 1)
+	await _settle(ceili(_config.alarm_seconds * 60.0) + 2)
+	_check("%s: poi il tempo rallenta" % called, alarm.phase() == Phase.CREEP and _boss().drag == _config.alarm_pace)
+	_check("%s: ma non per camera e dissolvenze" % called, _stage.camera().speed == 1.0 and _boss().speed == 1.0)
+	var first: float = _ahead()
+	_check("%s: si è fatto avanti" % called, first > 1.8, "%.2f" % first)
+	var toward: Vector3 = _stage.place_of(on) - _boss().home
+	_check("%s: verso chi ha puntato" % called, Vector2(toward.x, toward.z).normalized().dot(Vector2(_boss().rush.x, _boss().rush.z).normalized()) > 0.999)
+	# Due minuti a pensare: sempre più vicino, mai addosso.
+	var last: float = first
+	var closer: bool = true
+	var least: float = INF
+	for k: int in 120 * 30:
+		alarm.advance(1.0 / 30.0)
+		closer = closer and _ahead() >= last - 0.0001
+		last = _ahead()
+		least = minf(least, _nearest())
+	_check("%s: continua ad avvicinarsi" % called, closer and last > first + 0.2, "%.2f %.2f" % [first, last])
+	_check("%s: e non arriva mai, nemmeno dopo due minuti" % called, least > _config.alarm_room - 0.05 and alarm.phase() == Phase.CREEP and _hud.state.helping, "%.2f" % least)
+	# Da vicino a ognuno, col boss più avanti che può.
+	for k: int in count:
+		_boss().pose()
+		await _settle(30)
+		var who: String = "%s, si guarda %d" % [called, _helper]
+		var eyes: Array[Rect2] = _eyes()
+		_check("%s: gli occhi del boss sono nello schermo" % who, eyes.all(func(eye: Rect2) -> bool: return SCREEN.encloses(eye)), str(eyes))
+		var parts: Dictionary = _hud.part_rects()
+		for part: String in parts:
+			var rect: Rect2 = parts[part]
+			# L'occhio "nel mirino" segue il bersaglio, e il ventaglio lo guarda test_duel_help.
+			if rect.has_area() and part != "eye":
+				_check("%s: niente sugli occhi del boss (%s)" % [who, part], not eyes.any(func(eye: Rect2) -> bool: return rect.intersects(eye)), "%s su %s" % [rect, eyes])
+		var body: Rect2 = _head_of(_helper)
+		_check("%s: e il mostro si vede" % who, SCREEN.intersection(body).get_area() > body.get_area() * 0.9, str(body))
+		var before: float = _ahead()
+		_press(&"move_right")
+		_check("%s: cambiando mostro il boss resta lì" % who, absf(_ahead() - before) < 0.01)
+	for who: int in range(-1, count):
+		_check("%s: %d è al suo posto" % [called, who], _stage.figure_of(who).home == _stage.own_place(who))
+
+
+# Gli occhi del boss sullo schermo, uno per uno.
+func _eyes() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var boss: DuelFigure = _boss()
+	var side: float = boss.side
+	var sprite: Texture2D = _duel.boss.monster.sprite_at(_duel.boss.stage - 1)
+	for eye: Vector3 in _stage.corruption.eyes.eyes_for(sprite):
+		var x: float = eye.x - 0.5
+		if _stage._faces_right(_duel.boss.monster, _duel.boss.stage - 1):
+			x = -x
+		var at: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * x, side * (0.5 - eye.y), 0.0))
+		var edge: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * (x + eye.z), side * (0.5 - eye.y), 0.0))
+		out.append(Rect2(at, Vector2.ZERO).grow(at.distance_to(edge)))
+	return out
+
+
+# La metà alta di un mostro sullo schermo.
+func _head_of(who: int) -> Rect2:
+	var figure: DuelFigure = _stage.figure_of(who)
+	var half: float = figure.side * 0.38
+	var a: Vector2 = _stage.camera().unproject_position(figure.global_transform * Vector3(-half, half, 0.0))
+	var b: Vector2 = _stage.camera().unproject_position(figure.global_transform * Vector3(half, 0.0, 0.0))
+	return Rect2(a, b - a).abs()
+
+
+# --- La conferma, il colpo, il ritorno ---
+
+func _check_hit() -> void:
+	for count: int in [2, 3, 4]:
+		for pick: StringName in [&"pick_1", &"pick_2"] as Array[StringName]:
+			for wait: int in [2, 60]:
+				await _hit_once(count, pick, wait)
+
+
+func _hit_once(count: int, pick: StringName, wait: int) -> void:
+	var called: String = "%d mostri, %s dopo %d fotogrammi" % [count, "incassa" if pick == &"pick_1" else "interviene", wait]
+	await _reach(count, 0)
+	await _settle(wait)
+	var hits: Array[int] = [0]
+	var over: Array[bool] = [false]
+	_duel.hit_resolved.connect(func(_h: int, _r: int, _d: int) -> void: hits[0] += 1)
+	_duel.boss_attack_finished.connect(func() -> void: over[0] = true)
+	_press(pick)
+	_check("%s: il tempo riparte subito" % called, _boss().drag == 1.0 and _stage.alarm().pace() == 1.0)
+	var frames: int = 0
+	while not over[0] and frames < 600:
+		frames += 1
+		await get_tree().process_frame
+	_check("%s: i colpi arrivano" % called, over[0] and hits[0] > 0)
+	while _stage.alarm().phase() != Phase.NONE and frames < 700:
+		frames += 1
+		await get_tree().process_frame
+	_check("%s: poi il boss torna al suo posto prima dell'attacco dopo" % called, _boss().rush == Vector3.ZERO and _stage.alarm().phase() == Phase.NONE and not _hud.state.helping)
+	await _settle(40)
+	_check("%s: coi piedi dov'erano" % called, _boss().home == _config.boss_at and _boss().rush == Vector3.ZERO or _hud.state.helping)
+
+
+# --- Nel turno del giocatore non resta niente ---
+
+func _check_turn() -> void:
+	await _open(_squad(3))
+	var alarms: int = 0
+	var was: Phase = Phase.NONE
+	var clean: bool = true
+	var turns: int = 0
+	var mine: bool = true
+	for k: int in 6000:
+		await get_tree().process_frame
+		var now: Phase = _stage.alarm().phase()
+		if now == Phase.SURGE and was != Phase.SURGE:
+			alarms += 1
+		was = now
+		if _hud.state.side == DuelSystem.Side.PLAYER:
+			if not mine:
+				turns += 1
+			mine = true
+			clean = clean and _boss().drag == 1.0 and (not _hud.state.is_choosing() or _boss().rush == Vector3.ZERO)
+			if _hud.state.picks_who():
+				_press(&"focus_accept")
+			elif _hud.state.is_choosing():
+				_press(&"pick_1")
+		else:
+			mine = false
+			if _hud.state.helping:
+				_press(&"pick_2")
+		if turns >= 2 or _hud.state.ended:
+			break
+	_check("ogni attacco ha il suo allarme", alarms >= 3, str(alarms))
+	_check("nel turno del giocatore il boss è al suo posto e il tempo è normale", clean and turns >= 2, str(turns))
+	# Un duello nuovo mentre il tempo è lento.
+	await _reach(3, 0)
+	await _settle(40)
+	_duel.start(_squad(3))
+	await _settle(2)
+	_check("un duello nuovo comincia pulito", _stage.alarm().phase() == Phase.NONE and _boss().rush == Vector3.ZERO and _boss().drag == 1.0)
+
+
+# --- Spento, e quando nessuno può intervenire ---
+
+func _check_off() -> void:
+	_config.alarm = false
+	await _reach(3, 0)
+	await _settle(60)
+	_check("spento: il boss aspetta al suo posto", _boss().rush == Vector3.ZERO and _boss().drag == 1.0 and _stage.camera().aim().origin() == _config.choice_shot)
+	_config.alarm = true
+	var setup: DuelSetup = _squad(3)
+	for fighter: DuelFighter in setup.fighters:
+		fighter.moves = [] as Array[TechniqueData]
+	await _open(setup)
+	var rushed: bool = false
+	var hits: Array[int] = [0]
+	_duel.hit_resolved.connect(func(_h: int, _r: int, _d: int) -> void: hits[0] += 1)
+	for k: int in 1500:
+		await get_tree().process_frame
+		rushed = rushed or _stage.alarm().phase() != Phase.NONE
+		if _hud.state.picks_who():
+			_press(&"focus_accept")
+		elif _hud.state.is_choosing():
+			_press(&"pick_1")
+		if hits[0] > 0:
+			break
+	_check("nessuno può intervenire: niente allarme, e il colpo arriva", not rushed and hits[0] > 0, str(hits))
+
+
+# --- Il duello non si allunga ---
+
+func _check_time() -> void:
+	var frames: Array[int] = []
+	for on: bool in [true, false]:
+		_config.alarm = on
+		await _open(_squad(3))
+		var done: Array[int] = [0]
+		_duel.boss_attack_finished.connect(func() -> void: done[0] += 1)
+		var count: int = 0
+		while done[0] < 6 and count < 6000 and not _hud.state.ended:
+			count += 1
+			if _hud.state.picks_who():
+				_press(&"focus_accept")
+			elif _hud.state.helping:
+				_press(&"pick_2")
+			elif _hud.state.is_choosing():
+				_press(&"pick_1")
+			await get_tree().process_frame
+		frames.append(count)
+	_config.alarm = true
+	_check("il duello non dura di più", frames[0] == frames[1], str(frames))
+
+
+# --- La fine ---
+
+func _check_end() -> void:
+	var setup: DuelSetup = _squad(2)
+	for fighter: DuelFighter in setup.fighters:
+		fighter.life = 1.0
+	setup.tamer_hp = 1
+	await _open(setup)
+	var frames: int = 0
+	while not _hud.state.ended and frames < 6000:
+		frames += 1
+		await get_tree().process_frame
+		if _hud.state.picks_who():
+			_press(&"focus_accept")
+		elif _hud.state.is_choosing() or _hud.state.helping:
+			_press(&"pick_1")
+	await _settle(120)
+	_check("se il duello finisce su un colpo il boss torna al suo posto", _hud.state.ended and _boss().rush == Vector3.ZERO and _boss().drag == 1.0, str(frames))
+
+
+# --- Da guardare ---
+
+func _film(folder: String) -> void:
+	var count: int = 3
+	var on: int = 0
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--count="):
+			count = int(arg.trim_prefix("--count="))
+		if arg.begins_with("--on="):
+			on = int(arg.trim_prefix("--on="))
+	RenderingServer.render_loop_enabled = false
+	await _reach(count, on)
+	RenderingServer.render_loop_enabled = true
+	var shot: int = 0
+	for k: int in 260:
+		if k == 90:
+			_press(&"move_right")
+		if k == 140:
+			_press(&"pick_2")
+		if k % 2 == 0:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/%03d.jpg" % [folder, shot])
+			shot += 1
+		await get_tree().process_frame

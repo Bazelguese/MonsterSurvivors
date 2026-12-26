@@ -69,6 +69,19 @@ var _darkening: Tween
 var _sky_materials: Array[ShaderMaterial] = []
 
 
+## Quanto corre la radura (1 = normale): erba, pulviscolo e nebbia vanno con lei.
+var speed: float = 1.0
+var _clock: float = 0.0
+## I materiali che si muovono da soli.
+var _living: Array[ShaderMaterial] = []
+
+
+func _process(delta: float) -> void:
+	_clock += delta * speed
+	for material: ShaderMaterial in _living:
+		material.set_shader_parameter(&"clock", _clock)
+
+
 ## Costruisce la radura (da capo, se c'era già).
 func build(config: DuelStageConfig) -> void:
 	for child: Node in get_children():
@@ -80,6 +93,7 @@ func build(config: DuelStageConfig) -> void:
 	_plant_materials.clear()
 	_banks.clear()
 	_sky_materials.clear()
+	_living.clear()
 	_rage = 0.0
 	_dark = 0.0
 	_planted_turn = config.choice_shot.turn
@@ -347,6 +361,8 @@ func _material(shader: Shader, values: Dictionary) -> ShaderMaterial:
 	material.shader = shader
 	for key: String in values:
 		material.set_shader_parameter(key, values[key])
+	if shader in [PLANT_SHADER, FOG_SHADER, MOTE_SHADER]:
+		_living.append(material)
 	return material
 
 

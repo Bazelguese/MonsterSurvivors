@@ -311,7 +311,7 @@ func _check_scene() -> void:
 	await _settle(4)
 	_check("A / D: la parola passa a un altro", _stage.speaker() == _helper and _hud.state.fighter == _helper)
 	await _settle()
-	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.choice_shot, _helper).eye()))
+	_check("la camera è addosso a chi può intervenire", _stage.camera().aim().origin() == _stage.config.alarm_shot and _stage.camera().aim().eye().is_equal_approx(_stage.alarm().view_of(_helper).eye()))
 	_check("e si vede solo lui", range(-1, 3).all(func(i: int) -> bool: return _stage.figure_of(i).shown == (1.0 if i == _helper else 0.0)))
 	_check("il bersaglio resta illuminato", (_stage.call("_tint_of", target) as Color) == Color.WHITE)
 	_check("niente anelli mentre si sceglie", (_stage.get("_rings") as Array).is_empty())

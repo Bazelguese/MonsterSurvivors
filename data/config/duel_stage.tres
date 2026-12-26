@@ -181,6 +181,15 @@ turn = -31.7
 fov = 48.0
 roll = -4.0
 
+[sub_resource type="Resource" id="alarm"]
+script = ExtResource("shot")
+look_at = Vector3(-2.95, 1.62, 4.75)
+distance = 3.1
+tilt = -11.5
+turn = -31.7
+fov = 62.0
+roll = -9.0
+
 [sub_resource type="Resource" id="confirm"]
 script = ExtResource("shot")
 look_at = Vector3(-3.62, 1.35, 4.28)
@@ -453,6 +462,7 @@ tamer_height = 2.25
 wide_shot = SubResource("wide")
 choice_shot = SubResource("choice")
 confirm_shot = SubResource("confirm")
+alarm_shot = SubResource("alarm")
 strike_shot = SubResource("strike")
 close_shot = SubResource("close")
 crowd_shot = SubResource("crowd")
