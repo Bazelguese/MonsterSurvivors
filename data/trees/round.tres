@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TreeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tree_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/trees/round.glb" id="3"]
+[ext_resource type="Texture2D" path="res://art/trees/round_cloth.png" id="4"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="6"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="7"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Albero tondo"
+model = ExtResource("3")
+cloth = ExtResource("4")
+spots = PackedVector3Array(-1.869, 2.550, 0.523, 1.900, 2.500, 0.220, -0.120, 2.620, -1.760, 0.050, 2.376, 1.713, -0.965, 3.220, -0.586, 0.359, 2.221, -0.343, 0.520, 3.260, 0.640, 1.114, 3.260, -0.726, 0.960, 2.221, 1.017, -0.775, 2.292, 0.980)
+types = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+fruits_least = 4
+fruits_most = 7

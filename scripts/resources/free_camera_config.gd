@@ -1,7 +1,9 @@
 class_name FreeCameraConfig
 extends Resource
 ## Numeri della telecamera libera (docs/PIANO_RILIEVO.md, passo C1).
-## I valori veri sono in data/config/free_camera.tres.
+## I valori veri sono in data/config/free_camera_wide.tres (brughiera e arena: si guarda più in
+## basso e più dall'alto, Davide 2026-12-26) e in data/config/free_camera.tres (il canyon, il cui
+## contorno è disegnato per 35-50 gradi: lo legge anche il forno delle mappe).
 
 ## Gradi di rotazione per ogni pixel di mouse, di lato e in su/giù.
 @export_range(0.01, 1.0, 0.01) var turn_per_pixel: float = 0.0
@@ -10,6 +12,11 @@ extends Resource
 @export_range(10.0, 90.0, 0.5, "degrees") var tilt_min: float = 0.0
 @export_range(10.0, 90.0, 0.5, "degrees") var tilt_max: float = 0.0
 @export_range(10.0, 90.0, 0.5, "degrees") var tilt_start: float = 0.0
+## Le inclinazioni fra cui lo schermo conta per le regole: dove nascono i nemici, chi prende
+## l'All-Out, chi è inquadrato. Guardando più in basso o più dall'alto valgono questi limiti,
+## così lo sguardo non rende la partita più facile o più difficile.
+@export_range(10.0, 90.0, 0.5, "degrees") var rules_tilt_min: float = 10.0
+@export_range(10.0, 90.0, 0.5, "degrees") var rules_tilt_max: float = 90.0
 ## Ogni quanti gradi si dice all'orda che cosa si inquadra.
 @export_range(0.1, 45.0, 0.1, "degrees") var view_step: float = 0.0
 ## Se si parte girando solo col tasto destro premuto (T cambia maniera).

@@ -58,6 +58,7 @@ func _run() -> void:
 	await _mouse_checks()
 	for angle: float in ANGLES:
 		await _angle_checks(angle)
+	await _rules_checks()
 	_measure_turn()
 	await _style_checks()
 	await _focus_checks()
@@ -73,10 +74,44 @@ func _mouse_checks() -> void:
 	await _move(Vector2(200.0, 0.0))
 	_check("mouse a destra: si guarda a destra", is_equal_approx(_rig._turn, -200.0 * _rig.free_config.turn_per_pixel), str(_rig._turn))
 	await _move(Vector2(0.0, -3000.0))
-	_check("in su si ferma a 35°", is_equal_approx(_rig._tilt, 35.0), str(_rig._tilt))
+	_check("in su si ferma a 20°", is_equal_approx(_rig._tilt, 20.0), str(_rig._tilt))
 	await _move(Vector2(0.0, 3000.0))
-	_check("in giù si ferma a 50°", is_equal_approx(_rig._tilt, 50.0), str(_rig._tilt))
+	_check("in giù si ferma a 70°", is_equal_approx(_rig._tilt, 70.0), str(_rig._tilt))
 	_check("la distanza non cambia", is_equal_approx(_rig._distance, _rig.config.distance))
+
+
+# Guardare molto in basso o molto dall'alto non cambia le regole: per l'orda (dove si nasce,
+# chi prende l'All-Out) lo schermo resta quello di 35° e di 50° (Davide, 2026-12-26).
+func _rules_checks() -> void:
+	var told: Dictionary[float, PackedVector2Array] = {}
+	var hear: Callable = func(corners: PackedVector2Array) -> void: told[_rig._look_tilt] = corners
+	_rig.ground_view_changed.connect(hear)
+	for tilt: float in [20.0, 35.0, 50.0, 70.0]:
+		await _turn_to(0.0, tilt)
+		_rig._emit_ground_view()
+	_rig.ground_view_changed.disconnect(hear)
+	var views: Array = told.values()
+	_check("per l'orda guardare a 20° è come a 35°", views.size() == 4 and _same_view(told[20.0], told[35.0]), str(told.get(20.0)))
+	_check("e a 70° come a 50°", views.size() == 4 and _same_view(told[70.0], told[50.0]), str(told.get(70.0)))
+	_check("fra 35° e 50° segue lo sguardo", views.size() == 4 and not _same_view(told[35.0], told[50.0]))
+	# Dall'alto nessuno nasce in vista; il radar mostra il riquadro anche verso l'orizzonte.
+	var before: int = _horde._count
+	_horde.spawn(60)
+	var in_sight: int = 0
+	for i: int in range(before, _horde._count):
+		in_sight += 1 if _on_screen(_horde._pos[i]) else 0
+	_check("a 70° i nemici nascono fuori vista", _horde._count > before and in_sight == 0, str(in_sight))
+	await _turn_to(0.0, 20.0)
+	await _frames(3)
+	_check("a 20° il radar ha il riquadro della camera", ($Main/Minimap as Node).get(&"_view").size() == 4)
+	await _turn_to(0.0, 45.0)
+
+
+func _same_view(one: PackedVector2Array, other: PackedVector2Array) -> bool:
+	for k: int in one.size():
+		if one[k].distance_to(other[k]) > 0.01:
+			return false
+	return one.size() == other.size()
 
 
 func _angle_checks(angle: float) -> void:
@@ -272,7 +307,9 @@ func _swipe_checks(way: float) -> void:
 			burst = burst or _rig.mode() == CameraRig.Mode.BURST
 		_send_key(KEY_SPACE, false)
 		there = there and burst == (from == "raffica") and _rig.mode() == CameraRig.Mode.CLASSIC
-		await _swipe_check(from, way, there and absf(_rig._tilt - tilts[from]) < 1.0)
+		# Quando ce ne si accorge il ritorno può aver già fatto un fotogramma di strada.
+		var walked: float = absf(_rig._look_tilt - tilts[from]) * (1.0 - exp(-_rig.config.return_speed * get_process_delta_time()))
+		await _swipe_check(from, way, there and absf(_rig._tilt - tilts[from]) < 1.0 + walked)
 
 
 # Il tasto della prima mossa pronta di quel mostro che si mira lontano (con una mossa
