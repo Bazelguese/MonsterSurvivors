@@ -1,6 +1,6 @@
 # L'interfaccia unica, a partire dalla brughiera
 
-*2026-12-26. Approccio e progetto approvati da Davide ("Procedi col tuo progetto"). Giudizio di Davide sui primi bozzetti, lo stesso giorno: il layout in partita (1 e 2) "va bene"; i menu "sono orrendi, non devono essere uguali e devono [avere] uno stile migliore". I menu sono quindi stati ridisegnati da capo (bozzetti 3-8, `docs/bozze/interfaccia/`) e aspettano il suo ok: prima di quello non si costruiscono.*
+*2026-12-26. Approccio e progetto approvati da Davide ("Procedi col tuo progetto"). Giudizio di Davide sui primi bozzetti, lo stesso giorno: il layout in partita (1 e 2) "va bene"; i menu "sono orrendi, non devono essere uguali e devono [avere] uno stile migliore". I menu sono quindi stati ridisegnati da capo (bozzetti 3-8, `docs/bozze/interfaccia/`). Suo giudizio sui menu nuovi, sempre il 2026-12-26: "Ma sono incredibili, bravissimo": approvati, si parte da I1.*
 
 ## Perché
 
