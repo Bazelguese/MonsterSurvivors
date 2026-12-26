@@ -2,7 +2,11 @@
 
 **Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
 
-**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1 e V2 approvati ("Set ok, fai V2", "Set ok, fai V3"). Fatto V3, aspetta il suo giudizio.** `[D]` = deciso da Davide, `[P]` = proposta di Claude.
+**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4"). Fatto V4, aspetta il suo giudizio.**
+
+**Il domatore non ha un sesso deciso** `[D]` (2026-12-26: "voglio lasciare il sesso del domatore non deciso, infatti il modello di faccia principale che hai fatto mi piaceva"): dove il viso si vede è quello di sempre, senza barbe né altro che lo decida; anche i nomi dei set nuovi, se si può. Il Re senza regno, che aveva barba e capelli lunghi, è diventato per questo l'Erede senza regno.
+
+`[D]` = deciso da Davide, `[P]` = proposta di Claude.
 
 ## Cosa si vuole
 - `[D]` Cambiare cappello, guanti e vestito, e vederli addosso al domatore.
@@ -34,9 +38,9 @@ Tre pezzi ciascuno, mescolabili fra loro: con questi dodici più quello di oggi,
 | 7 | **Ferrovecchio** (Metallo) | elmo da torneo a bocca di rana, col moncone del cimiero e un filo di luce nella fessura | guanti d'arme a clessidra, gomitiere a punta | piastre di armature diverse legate con la corda sopra il cappotto a brandelli, spallaccio grande a sinistra, spade spezzate nella schiena | ruggine |
 | 8 | **Risanato** (Corruzione) | mezza maschera bianca, le schegge ferme a mezz'aria, dietro c'è solo buio | bende fino alle dita, troppo lunghe | tonaca chiara strappata, allacciata sulla schiena, cuciture ovunque | bianco osso |
 | 9 | **Apicoltore** | un alveare di paglia per cappello, la porta accesa e il miele che cola, velo fitto sotto la tesa | guanti di tela lunghi, un favo sul braccio sinistro | camicione gonfio stretto in vita, aperto davanti, affumicatore e telaio alla cintura | miele |
-| 10 | **Spaventapasseri** | testa di sacco cucita, cappello di paglia | paglia che esce dai polsi | giacca rattoppata, corda in vita | paglia |
-| 11 | **Campanaro** | cappuccio a punta, viso coperto da una lastra | guanti con campanelle | mantella lunga con campane all'orlo | bronzo |
-| 12 | **Re senza regno** | corona spezzata su capelli lunghi | un guanto ricco, l'altra mano nuda | manto regale consumato, collo di pelliccia | oro vecchio |
+| 10 | **Spaventapasseri** | testa di sacco cucita, un occhio acceso, cilindro nero sfondato da cui scoppia la paglia | guanto da lavoro a sinistra, un rastrello al posto della mano destra | giacca rattoppata, corda in vita, falcetto, sulla schiena il braccio del palo con un corvo posato | paglia |
+| 11 | **Campanaro** | una campana crepata al posto della testa, luce nella crepa, ceppo e mezza ruota in cima | corda avvolta agli avambracci, bracciali di campanelle | mantella e tonaca a campana, campane all'orlo, il batacchio al fianco | bronzo |
+| 12 | **Erede senza regno** | il viso di sempre, corona spezzata e storta con una pietra sola, velo da lutto | guanto d'oro a sinistra, mano nuda e pizzo a destra | manto ricamato consumato, collo di pelliccia, fodero vuoto, stendardo strappato sulla schiena | oro vecchio |
 
 I primi otto seguono gli elementi del gioco, gli ultimi quattro sono personaggi della brughiera. Nomi segnaposto.
 
@@ -56,7 +60,7 @@ A chi costruisce:
 - **V1. Il camerino e i primi tre set:** Corvo, Palombaro, Cervo, cioè tre sagome lontanissime fra loro. Una scena di prova dove si cambia ogni pezzo con un tasto, si gira attorno al domatore e lo si vede fermo, in corsa, mentre ordina e in mezzo all'orda.
 - **V2.** Fornaciaio, Minatore, Tempestaio.
 - **V3.** Ferrovecchio, Risanato, Apicoltore.
-- **V4.** Spaventapasseri, Campanaro, Re senza regno.
+- **V4.** Spaventapasseri, Campanaro, Erede senza regno.
 - **V5.** I set nel gioco vero: si scelgono prima di partire, si vedono nella brughiera e nel duello.
 
 ## Controlli

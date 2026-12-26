@@ -5134,3 +5134,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Attrezzi nuovi in `wardrobe_core.py`: `slab` (una lastra col suo spessore) e `outside` (una lama d'armatura sul braccio). I nove set di prima, risfornati, escono identici.
 - Verificato: camerino, 79 controlli più 4 per ognuno dei dodici vestiti, 0 sbagliati (al più 5711 triangoli su 6000; sagome nuove uguali alle altre al più all'86%, contro il 92% delle tre teste di sempre). Partita e duello non toccati: nessun file dei loro sistemi è cambiato.
 - Aperto: il giudizio di Davide. Poi V4 (Spaventapasseri, Campanaro, Re senza regno).
+
+## 2026-12-26 — Set del domatore, passo V4: Spaventapasseri, Campanaro, Erede senza regno
+
+- Giudizio di Davide su V3: "Set ok, fai V4".
+- Fatto: tre set nuovi in `tools/wardrobe_moor.py`, ora sono dodici (più i tre domatori di sempre). Spaventapasseri: testa di sacco, cilindro sfondato, un rastrello per mano, il corvo sul palo. Campanaro: una campana crepata al posto della testa. Erede senza regno: corona spezzata, velo da lutto, stendardo strappato.
+- Cambiato rispetto al progetto: il cappello di paglia a punta faceva "strega" (ora è un cilindro sfondato) e il cappuccio a punta del Campanaro è diventato la campana stessa.
+- **Deciso da Davide mentre lavoravo: il sesso del domatore resta non deciso**, e il viso è quello di sempre. Il set era il "Re senza regno", con barba e capelli lunghi: via tutti e due, ora è l'Erede.
+- Verificato: camerino, incastri e sagome 0 sbagliati su 121, stoffa 0 su 4 per ognuno dei quindici vestiti; al più 5737 triangoli su 6000; sagome nuove uguali alle altre al più all'83%; i set di prima escono identici dal forno. Partita e duello non toccati, quindi non riprovati.
+- Aperto: il giudizio di Davide. Poi V5, i set nel gioco vero.

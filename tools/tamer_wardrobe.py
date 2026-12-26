@@ -13,7 +13,8 @@ mani e vestito (dal collo agli stivali). Ogni pezzo va con tutti gli altri, quin
 - le suole restano quelle di `legs`: i movimenti sono misurati lì.
 Un set ha un colore solo e al massimo un punto che brilla (GLOWS). Mai viola, rosa o occhi rossi.
 Le forme del domatore sono in tools/tamer_model.py, gli attrezzi dei set in tools/wardrobe_core.py, i set
-in un file per famiglia (wardrobe_beasts.py, wardrobe_trades.py, wardrobe_survivors.py). Y in alto, guarda verso +Z, la sinistra è +X.
+in un file per famiglia (wardrobe_beasts.py, wardrobe_trades.py, wardrobe_survivors.py,
+wardrobe_moor.py). Y in alto, guarda verso +Z, la sinistra è +X.
 """
 import argparse
 import io
@@ -24,6 +25,7 @@ import numpy as np
 from PIL import Image
 
 import wardrobe_beasts
+import wardrobe_moor
 import wardrobe_survivors
 import wardrobe_trades
 from wardrobe_core import *
@@ -88,7 +90,7 @@ SETS = dict(
 # Da dove viene un pezzo che il set non scrive.
 SHARED = dict(hat=dict(hands="hood"), bare=dict(hands="hood", dress="hat"))
 # Le famiglie, nell'ordine in cui i set si leggono nel gioco.
-FAMILIES = (wardrobe_beasts, wardrobe_trades, wardrobe_survivors)
+FAMILIES = (wardrobe_beasts, wardrobe_trades, wardrobe_survivors, wardrobe_moor)
 DYES, CLOSED_BACK = {}, ()
 for _family in FAMILIES:
     SETS.update({name: made + (SLOTS[1:],) for name, made in _family.SETS.items()})
@@ -117,7 +119,7 @@ def build(name):
 
 
 # --- Controlli e file ----------------------------------------------------------------------------
-LOOSE = ("feather", "leaf", "quill", "wing", "moss")
+LOOSE = ("feather", "leaf", "quill", "wing", "moss", "straw", "flag")
 
 
 def solid(m):
