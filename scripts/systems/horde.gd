@@ -586,8 +586,10 @@ var _decoy_radius: float = 0.0
 # può essere una per autore e tecnica.
 var _pulls: Array = []
 var _pull_serial: int = 0
-# Vero se nell'ultimo giro qualcuno era tirato contro un ostacolo, e fermo lì (solo sulla mappa).
-var _pull_blocked: bool = false
+# I tiri che nell'ultimo giro avevano qualcuno fermo contro un ostacolo (solo sulla mappa): le aree
+# col loro numero, le tempeste di sabbia nell'ordine di _storm_centers (1 = sì).
+var _blocked_pulls: PackedInt32Array = PackedInt32Array()
+var _blocked_storms: PackedByteArray = PackedByteArray()
 # Esca nelle tagliole (passiva della tartaruga): le tagliole a terra che
 # attirano i nemici vicini (centro e raggio, dal combattimento). Chi è dentro
 # il raggio cammina verso la tagliola invece che verso il domatore.
@@ -2971,6 +2973,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var pulled_now: PackedInt32Array = PackedInt32Array()
 	pulled_now.resize(pull_count)
 	var vortex_step: float = 0.0
+	var pulled_by: int = 0  # quale tiro: prima le aree, poi le tempeste
 	var trap_lures: PackedVector2Array = _trap_lure_centers
 	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
 	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
@@ -2984,12 +2987,18 @@ func _update_enemies(sim_delta: float) -> void:
 	var held: PackedByteArray = PackedByteArray()
 	var any_held: bool = false
 	# Se un tiro ha qualcuno fermo contro un ostacolo (il fotogramma prima, e questo) gli altri
-	# fanno la fila; e di quanto al massimo la folla sposta chi è in fila (0 = non lo è).
-	var queues: bool = _pull_blocked
+	# presi da quel tiro fanno la fila; e di quanto al massimo la folla sposta chi è in fila (0 =
+	# non lo è).
+	var blocked: PackedByteArray = PackedByteArray()
+	var blocks_now: PackedByteArray = PackedByteArray()
+	var queues: bool = not _blocked_pulls.is_empty() or _blocked_storms.has(1)
 	var queued: PackedFloat32Array = PackedFloat32Array()
 	if queues:
+		for pull: Array in pulls:
+			blocked.append(int(_blocked_pulls.has(pull[5])))
+		blocked.append_array(_blocked_storms)
+		blocked.resize(pull_count + storm_count)
 		queued.resize(_count)
-	_pull_blocked = false
 	# Chi deve girare attorno a un ostacolo, e da che parte.
 	var field: HordeField = _field if _field != null and _field.is_ready() else null
 	if field != null:
@@ -3090,6 +3099,7 @@ func _update_enemies(sim_delta: float) -> void:
 				if pull[6] == 1 and _status[i] & STATUS_TERROR != 0:
 					continue
 				pulled = true
+				pulled_by = k
 				goal = pull[0]
 				vortex_step = (pull[2] as float) * sim_delta
 				# La Luce esca: chi è tirato è all'amo.
@@ -3106,6 +3116,7 @@ func _update_enemies(sim_delta: float) -> void:
 				var storm_reach: float = _storm_radii[k]
 				if p.distance_squared_to(_storm_centers[k]) <= storm_reach * storm_reach:
 					pulled = true
+					pulled_by = pull_count + k
 					goal = _storm_centers[k]
 					vortex_step = _storm_pulls[k] * sim_delta
 					break
@@ -3217,10 +3228,11 @@ func _update_enemies(sim_delta: float) -> void:
 			# Trascinato verso il centro del gorgo, alla velocità del gorgo. In fila, chi il
 			# fotogramma prima la folla spingeva indietro aspetta: se il gorgo tirasse ancora, si
 			# ammucchierebbero contro la roccia uno dentro l'altro. E ci si muove piano, se no trema.
-			if queues:
+			var in_queue: bool = queues and blocked[pulled_by] == 1
+			if in_queue:
 				vortex_step *= config.pull_queue_speed
 				queued[i] = vortex_step
-			if gap > 0.0 and not being_pushed and not (queues and _push[i].dot(to_target) < 0.0):
+			if gap > 0.0 and not being_pushed and not (in_queue and _push[i].dot(to_target) < 0.0):
 				p += to_target * (minf(vortex_step, gap) / dist)
 				if obstacles != null and obstacles.blocks(p, _floats(i) and not downed) and not _is_airborne(i):
 					# Contro un ostacolo ci scivola lungo finché serve ad avvicinarsi; poi è fermo.
@@ -3231,7 +3243,9 @@ func _update_enemies(sim_delta: float) -> void:
 							any_held = true
 							held.resize(_count)
 						held[i] = 1
-						_pull_blocked = true
+						if blocks_now.is_empty():
+							blocks_now.resize(pull_count + storm_count)
+						blocks_now[pulled_by] = 1
 						slid = from
 					p = slid
 				_pos[i] = p
@@ -3311,6 +3325,14 @@ func _update_enemies(sim_delta: float) -> void:
 		_cell[i] = cell
 		next[i] = head[cell]
 		head[cell] = i
+	if queues or not blocks_now.is_empty():
+		_blocked_pulls = PackedInt32Array()
+		_blocked_storms = PackedByteArray()
+		if not blocks_now.is_empty():
+			for k: int in pull_count:
+				if blocks_now[k] == 1:
+					_blocked_pulls.append(pulls[k][5])
+			_blocked_storms = blocks_now.slice(pull_count)
 	for k: int in pull_count:
 		if pulled_now[k] > 0:
 			enemies_pulled.emit(pulled_now[k], pulls[k][3], pulls[k][4])
@@ -4439,6 +4461,13 @@ func on_vapor_clouds_changed(centers: PackedVector2Array, radii: PackedFloat32Ar
 ## Chi è dentro è trascinato verso il centro come dal gorgo (il gorgo vince).
 func on_sandstorms_changed(centers: PackedVector2Array, radii: PackedFloat32Array, pull_speeds: PackedFloat32Array) -> void:
 	var count: int = mini(centers.size(), mini(radii.size(), pull_speeds.size()))
+	# Chi era ferma contro un ostacolo lo resta se è ancora la stessa: una finita sposta le altre.
+	var blocked: PackedByteArray = PackedByteArray()
+	if _blocked_storms.has(1):
+		blocked.resize(count)
+		for k: int in mini(count, _blocked_storms.size()):
+			blocked[k] = int(_blocked_storms[k] == 1 and centers[k].distance_to(_storm_centers[k]) < radii[k])
+	_blocked_storms = blocked
 	_storm_centers = centers.slice(0, count)
 	_storm_radii = radii.slice(0, count)
 	_storm_pulls = pull_speeds.slice(0, count)

@@ -8,7 +8,7 @@ extends RefCounted
 ## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 40
+const CHECKS: int = 41
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -123,6 +123,11 @@ const TERROR_STILL: float = 0.001
 const TERROR_TIMES: int = 3
 const MAELSTROM: TechniqueData = preload("res://data/moves/signatures/maelstrom.tres")
 const LURE_MONSTER: MonsterData = preload("res://data/monsters/tartaruga_cyborg.tres")
+const SANDSTORM: ReactionData = preload("res://data/reactions/tempesta_di_sabbia.tres")
+## Due tiri insieme: quanto devono essere lontani perché le due folle non si incontrino, e di quanto
+## può cambiare il posto di chi è nel primo.
+const TWO_APART: float = 25.0
+const SAME_PLACE: float = 0.0001
 const RAMPART: TechniqueData = preload("res://data/moves/earth/rampart.tres")
 
 
@@ -277,6 +282,7 @@ static func run(test: CanyonGameTest) -> void:
 	_block_cost_check(test, shape)
 	_forecast_check(test, shape)
 	_drawn_checks(test, shape)
+	_two_pulls_check(test, shape)
 	_barrier_check(test, shape)
 	_terror_check(test, shape)
 	horde._tamer_pos = tamer
@@ -1203,6 +1209,57 @@ static func _drawn_checks(test: CanyonGameTest, shape: MapShape) -> void:
 				"%.2f coppie una dentro l'altra per posto, su %d nemici; in campo aperto %d" % [float(piled) / places, DRAWN, open])
 
 
+# Un tiro in campo aperto raduna i suoi allo stesso modo con e senza un altro tiro, lontano, contro una
+# roccia o l'acqua: ognuno dei tre generi (gorgo, Luce esca, tempesta di sabbia) con ognuno.
+static func _two_pulls_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var clearing: Vector2 = _clearing(shape)
+	var reaches: Array[float] = [MAELSTROM.radius, LURE_MONSTER.lure_radius, SANDSTORM.storm_radius]
+	var names: PackedStringArray = ["Maelstrom", "Luce esca", "tempesta"]
+	var spots: Array[Vector2] = []
+	for push: Push in _walls(shape) + _crossings(shape):
+		var middle: Vector2 = (push.from + push.target) * 0.5
+		if middle.distance_to(clearing) > TWO_APART and spots.size() < STREAM_PLACES:
+			spots.append(middle)
+	var pairs: int = 0
+	var against: int = 0
+	var off: float = 0.0
+	var spread := PackedStringArray()
+	for open: int in 3:
+		var near: Array[float] = [0.0, 0.0]
+		for other: int in 3:
+			for spot: Vector2 in spots:
+				pairs += 1
+				var starts: Array[Vector2] = []
+				for center: Vector2 in [clearing, spot]:
+					for k: int in DRAWN:
+						starts.append(shape.nearest_free(center + Vector2.from_angle(k * 2.4) * MAELSTROM.radius * sqrt((k + 1.0) / DRAWN), false))
+				var alone := PackedVector2Array()
+				for both: bool in [false, true]:
+					seed(DRAWN)
+					_send(horde, clearing - clearing.direction_to(spot) * TERROR_AWAY * 2.0, starts, false)
+					if not both:
+						for i: int in range(DRAWN, horde._count):
+							horde._pin_left[i] = INF
+					_pull(horde, open, clearing, other, spot if both else Vector2.INF)
+					for frame: int in roundi(MAELSTROM.duration / STEP):
+						horde._process(STEP)
+					_pull(horde, open, Vector2.INF, other, Vector2.INF)
+					for i: int in DRAWN:
+						near[int(both)] += horde._pos[i].distance_to(clearing)
+						if both:
+							off = maxf(off, alone[i].distance_to(horde._pos[i]))
+					for i: int in range(DRAWN, horde._count) if both else []:
+						against += int(horde._pos[i].distance_to(spot) < reaches[other]
+								and not shape.is_free(horde._pos[i].move_toward(spot, AGAINST), false))
+					alone = horde._pos.slice(0, DRAWN)
+		var many: int = 3 * spots.size() * DRAWN
+		spread.append("%s %.2f e %.2f" % [names[open], near[0] / many, near[1] / many])
+	test._check("un tiro in campo aperto non sa niente di un altro contro un ostacolo", spots.size() > 1 and against > pairs and off <= SAME_PLACE,
+			"%d coppie di tiri, %d appoggiati nel secondo; quanto distano in media dal centro, da solo e in due: %s; il più spostato di %.3f" % [
+			pairs, against, ", ".join(spread), off])
+
+
 # Una barriera alzata addosso ai nemici, con una roccia o l'acqua lì dietro: chi ne è cacciato fuori
 # resta dove si può stare, e dalla sua parte.
 static func _barrier_check(test: CanyonGameTest, shape: MapShape) -> void:
@@ -1324,6 +1381,27 @@ static func _fuse(horde: Horde, count: int) -> void:
 			for i: int in count:
 				horde._m33a_apply_to(i, reaction)
 	horde._fuse_groups[horde._fuse_current][1] = INF
+
+
+# Accende due tiri, ognuno di un genere (0 gorgo, 1 Luce esca, 2 tempesta di sabbia), dai segnali
+# veri; con un centro infinito lo spegne.
+static func _pull(horde: Horde, first: int, first_at: Vector2, second: int, second_at: Vector2) -> void:
+	var storms := PackedVector2Array()
+	for which: int in 2:
+		var at: Vector2 = [first_at, second_at][which]
+		match [first, second][which]:
+			0:
+				horde.on_vortex_changed(at.is_finite(), at, MAELSTROM.radius, MAELSTROM.pull_speed, which, MAELSTROM)
+			1:
+				horde.on_lure_changed(which, at.is_finite(), at, LURE_MONSTER.lure_radius, LURE_MONSTER.lure_pull_speed, SETTLE_SECONDS, Color.WHITE)
+			2 when at.is_finite():
+				storms.append(at)
+	var radii := PackedFloat32Array()
+	var speeds := PackedFloat32Array()
+	for storm: Vector2 in storms:
+		radii.append(SANDSTORM.storm_radius)
+		speeds.append(SANDSTORM.storm_pull_speed)
+	horde.on_sandstorms_changed(storms, radii, speeds)
 
 
 # Un posto da cui per un bel pezzo, in ogni verso, non c'è niente.
