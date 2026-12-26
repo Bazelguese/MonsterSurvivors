@@ -8,7 +8,7 @@ extends RefCounted
 ## vanno tutti dal domatore, e contano la strada (HordeField), la folla e la fila ai guadi.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 26
+const CHECKS: int = 30
 const STEP: float = 1.0 / 60.0
 const TOUGH: float = 1000000.0
 ## Le spinte contro ogni ostacolo: un posto ogni tante unità, da otto versi, da due unità
@@ -81,6 +81,12 @@ const ROUND_AT: Array[float] = [8.0, 12.0]
 const ROUND_DEGREES: int = 3
 const ROUND_STARTS: Array[float] = [0.0, 2.0, 7.0]
 const ROUND_ROAD: float = 60.0
+## Di quanto la riva ricordata può spostare chi è già in un punto libero: meno di un passo (il più
+## lento ne fa 0,036 a fotogramma), se no lo terrebbe fermo.
+const HELD: float = 0.03
+## La folla dietro una lingua d'acqua: quanti, ed entro quanto sono arrivati tutti.
+const JAM: int = 100
+const JAM_SECONDS: float = 90.0
 ## Il mucchio accanto a un ostacolo: a quanto va un fotogramma e quanti nello stesso punto,
 ## abbastanza da lanciarli più lontano di quanto l'ostacolo è largo; e per quanto poco si
 ## guarda, meno di quanto ci vuole a fare il giro.
@@ -114,6 +120,12 @@ class Counted extends MapShape:
 	func blocks(p: Vector2, floats: bool) -> bool:
 		var answer: bool = super(p, floats)
 		marked += int(answer)
+		return answer
+
+	func pushed_free(from: Vector2, p: Vector2, floats: bool) -> Vector2:
+		var before: int = exact
+		var answer: Vector2 = super(from, p, floats)
+		exact = before + 1
 		return answer
 
 	# Un passo esatto ci passa una volta sola, anche quello lungo (stepped).
@@ -212,6 +224,8 @@ static func run(test: CanyonGameTest) -> void:
 	await test._frames(1)
 	_road_checks(test, shape)
 	await test._frames(1)
+	_memory_check(test, shape)
+	_shore_check(test, shape)
 	_behind_checks(test, shape)
 	await test._frames(1)
 	_leaning_check(test, shape)
@@ -220,6 +234,8 @@ static func run(test: CanyonGameTest) -> void:
 	for ford: int in shape.fords.size():
 		await test._frames(1)
 		_round_check(test, shape, roads, ford)
+		await test._frames(1)
+		_crowd_check(test, shape, ford)
 		await test._frames(1)
 		_queue_check(test, shape, ford)
 	_pile_checks(test, shape)
@@ -558,6 +574,79 @@ static func _road_checks(test: CanyonGameTest, shape: MapShape) -> void:
 				asked, turned, lost, closed, longer, beyond])
 
 
+# Le risposte che il campo ricorda per posto nell'elenco: l'orda toglie, scambia e trasforma i
+# nemici, il domatore salta. Chi si trova altrove, o è di un altro genere, ne ha subito una sua;
+# e dopo REMEMBERED giri sono tutte quelle giuste, anche con la strada rifatta.
+static func _memory_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var config: HordeConfig = test._horde.config
+	var field := HordeField.new()
+	field.setup(shape, config.field_reach, config.field_cells_per_frame)
+	var goal: Vector2 = shape.fords[0]
+	_wait_road(field, goal)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 21
+	var points := PackedVector2Array()
+	for p: Vector2 in _free_points(shape, dice, PLACE_TRIES, false, Rect2(goal, Vector2.ZERO).grow(config.field_reach * 0.5)):
+		if shape.blocks(p, false):
+			points.append(p)
+	var kinds := PackedInt32Array()
+	kinds.resize(points.size())
+	var genders := PackedByteArray([0, 1])
+	var headings := PackedVector2Array()
+	headings.resize(points.size())
+	var ways := PackedFloat32Array()
+	ways.resize(points.size())
+	field.look(points, kinds, genders, points.size(), headings, ways)
+	# Chi è caduto lascia il posto all'ultimo, e uno su tre cambia genere.
+	var places: PackedVector2Array = points.duplicate()
+	places.reverse()
+	for i: int in kinds.size():
+		kinds[i] = int(i % 3 == 0)
+	field.look(places, kinds, genders, places.size(), headings, ways)
+	var moved: int = 0
+	var wrong: int = 0
+	for i: int in places.size():
+		if places[i].distance_to(points[i]) > HordeField.REMEMBERED_NEAR * shape.route_cell():
+			moved += 1
+			wrong += int(headings[i] != field.heading(places[i], kinds[i] == 1))
+	# Il domatore salta, e la strada si rifà.
+	_wait_road(field, shape.nearest_free(goal + Vector2(config.field_reach * 0.6, 0.0), false))
+	for k: int in HordeField.REMEMBERED:
+		field.look(places, kinds, genders, places.size(), headings, ways)
+	var old: int = 0
+	for i: int in places.size():
+		old += int(headings[i] != field.heading(places[i], kinds[i] == 1))
+	test._check("chi prende il posto di un altro nell'elenco non ne eredita la strada", moved > ROAD_POINTS / 2 and wrong == 0 and old == 0,
+			"%d posti accanto agli ostacoli, %d scambiati; %d con la strada di un altro; dopo il salto %d con quella vecchia" % [
+			places.size(), moved, wrong, old])
+
+
+# La riva ricordata per la folla: il punto è sempre libero, vicinissimo a quello giusto e mai oltre
+# una lingua d'acqua.
+static func _shore_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 22
+	var asked: int = 0
+	var inside: int = 0
+	var worst: float = 0.0
+	var held: float = 0.0
+	for floats: bool in [false, true]:
+		for push: Push in _pushes(shape, floats):
+			var from: Vector2 = shape.reached(push.from, push.target, floats)
+			for k: int in DIRECTIONS:
+				var p: Vector2 = from + Vector2.from_angle(dice.randf_range(0.0, TAU)) * dice.randf_range(0.0, 0.4)
+				var near: Vector2 = shape.pushed_free(from, p, floats)
+				if shape.is_free(p, floats):
+					held = maxf(held, near.distance_to(p))
+					continue
+				asked += 1
+				inside += int(not shape.is_free(near, floats))
+				worst = maxf(worst, near.distance_to(p) - shape.nearest_free(p, floats).distance_to(p))
+	test._check("spinti contro una riva si resta in un punto libero, e lì accanto", asked > ROAD_POINTS and inside == 0 and worst < AGAINST * 2.0
+			and held < HELD, "%d spinte, %d dentro, al massimo %.3f più in là del punto più vicino; chi era già in un punto libero spostato di %.3f" % [
+			asked, inside, worst, held])
+
+
 # Domatore da una parte, nemici dall'altra, per ogni ostacolo: arrivano, e senza perdersi. Chi
 # cammina parte da dietro ogni ostacolo; chi fluttua, dall'altra riva, ci va dritto.
 static func _behind_checks(test: CanyonGameTest, shape: MapShape) -> void:
@@ -741,6 +830,58 @@ static func _round_check(test: CanyonGameTest, shape: MapShape, roads: Roads, wh
 	test._check("attorno al guado %d, ovunque stia il domatore, arrivano tutti" % (which + 1), goals > 0 and starts.size() > DIRECTIONS
 			and arrived == sent, "%d posti, %d su %d, il più lento in %.2f volte la strada più corta; fermi: %s" % [
 			goals, arrived, sent, worst, ", ".join(stopped)])
+
+
+# Lo stesso in folla, dove la strada è più difficile: il domatore fermo dietro una lingua d'acqua più
+# sottile di una casella, i nemici sull'altra riva. Chi arriva cade; alla fine non ne resta nessuno.
+static func _crowd_check(test: CanyonGameTest, shape: MapShape, which: int) -> void:
+	var horde: Horde = test._horde
+	var ford: Vector2 = shape.fords[which]
+	var places: Dictionary[Vector2, float] = tongues(shape, ford, ROUND_AT[-1])
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	var left := PackedStringArray()
+	var slowest: float = 0.0
+	for goal: Vector2 in places:
+		var starts: Array[Vector2] = []
+		for _try: int in PLACE_TRIES:
+			var p: Vector2 = ford + Vector2.from_angle(dice.randf_range(0.0, TAU)) * sqrt(dice.randf()) * ROUND_AT[-1]
+			if shape.is_free(p, false) and _stream_between(shape, p, goal) % 2 == 1:
+				starts.append(p)
+			if starts.size() == JAM:
+				break
+		_send(horde, goal, starts, false)
+		for k: int in ROAD_STEPS:
+			horde._advance_field()
+		var clock: float = 0.0
+		while clock < JAM_SECONDS and horde._count > 0:
+			horde._process(STEP)
+			clock += STEP
+			for i: int in horde._count:
+				if horde._hp[i] > 0.0 and _has_reached(horde, i):
+					horde._hp[i] = 0.0
+					horde._dead_pending += 1
+		slowest = maxf(slowest, clock)
+		if horde._count > 0:
+			left.append("%d verso %s (uno in %s)" % [horde._count, goal, horde._pos[0]])
+	test._check("al guado %d una folla dietro una lingua d'acqua passa tutta" % (which + 1), not places.is_empty() and left.is_empty(),
+			"%d posti del domatore, %d nemici ogni volta, l'ultimo dopo %.0f secondi; restano: %s" % [places.size(), JAM, slowest, ", ".join(left)])
+
+
+## I posti attorno a un guado, a tanta distanza, da cui la linea verso il suo centro passa meno di
+## una casella delle strade di acqua o roccia; e quanta.
+static func tongues(shape: MapShape, ford: Vector2, away: float) -> Dictionary[Vector2, float]:
+	var places: Dictionary[Vector2, float] = {}
+	for degrees: int in range(0, 360, ROUND_DEGREES):
+		var place: Vector2 = ford + Vector2.from_angle(deg_to_rad(degrees)) * away
+		if not shape.is_free(place, false):
+			continue
+		var shut: float = 0.0
+		for k: int in roundi(away / AGAINST):
+			shut += AGAINST * int(not shape.is_free(ford.move_toward(place, k * AGAINST), false))
+		if shut > 0.0 and shut < shape.route_cell():
+			places[place] = shut
+	return places
 
 
 # Tutti sull'altra riva, domatore oltre il guado: passano, e la fila non si ferma mai. Chi

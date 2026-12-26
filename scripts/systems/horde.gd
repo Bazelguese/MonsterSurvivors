@@ -3377,9 +3377,15 @@ func _update_enemies(sim_delta: float) -> void:
 				if (not clear or step_sq > sure_step_sq) and (step_sq > sure_step_sq or obstacles.blocks(p, _floats(i))) \
 						and not _is_airborne(i):
 					var floats: bool = _floats(i)
-					# Un passo corto è un pezzo solo: basta il punto libero più vicino.
-					var kept: Vector2 = obstacles.nearest_free(p, floats) if step_sq <= short_step_sq \
-							else obstacles.stepped(_step_from[i], p, floats)
+					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
+					# per chi è respinto (si guarda quanta strada ha perso), quello svelto per gli altri.
+					var kept: Vector2
+					if step_sq > short_step_sq:
+						kept = obstacles.stepped(_step_from[i], p, floats)
+					elif _knock[i] != Vector2.ZERO:
+						kept = obstacles.nearest_free(p, floats)
+					else:
+						kept = obstacles.pushed_free(_step_from[i], p, floats)
 					# Un contraccolpo accorciato finisce lì: non resta a spingere.
 					if _knock[i] != Vector2.ZERO and (p - kept).dot(_knock[i].normalized()) > MapShape.ON_LINE:
 						_knock[i] = Vector2.ZERO

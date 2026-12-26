@@ -28,6 +28,14 @@ const ON_LINE: float = 0.001
 ## Il lato di una casella dell'indice, in lunghezze medie di un pezzo: così in ogni casella
 ## ce ne sono pochi, per quanto fitti siano.
 const BUCKET_PIECES: float = 2.0
+## Le rive ricordate per la folla (pushed_free): il lato di un quadretto, e quanto si resta più in
+## là dalla riva perché vada bene anche dove è un po' curva. In celle delle altezze.
+const SHORE_SIDE: float = 0.5
+const SHORE_GAP: float = 0.02
+## In quante parti per lato si guarda un quadretto prima di fidarsi della sua riva; e il segno di
+## quelli di cui non ci si fida (un verso nullo: nessuno ci è mai oltre).
+const SHORE_LOOKS: int = 4
+const NO_SHORE: Vector4 = Vector4.ZERO
 
 ## Tutto il terreno, in unità del mondo.
 @export var rect: Rect2 = Rect2()
@@ -104,6 +112,7 @@ var _routes_size: Vector2i = Vector2i.ZERO
 # Dove può stare chi cammina e chi fluttua, e dove può volare un proiettile. Si preparano
 # alla prima domanda.
 var _walkers: Ground = null
+var _shores: Dictionary[Vector3i, Vector4] = {}  # punto e verso della riva (pushed_free)
 var _floaters: Ground = null
 var _shots: Ground = null
 
@@ -347,6 +356,46 @@ func is_free(p: Vector2, floats: bool) -> bool:
 ## niente torna il punto stesso.
 func nearest_free(p: Vector2, floats: bool) -> Vector2:
 	return _ground(floats).nearest(p if p.is_finite() else start)
+
+
+## Come nearest_free, per la folla spinta contro una riva: `from` è il punto libero da cui p è
+## partito, con un passo corto (mezzo sure_step al più). Lì vicino la riva è quasi dritta: si
+## prova il lato trovato l'ultima volta in quel quadretto, che costa un quarto, e la domanda
+## esatta (is_free) dice se va bene; se no si cerca davvero. Il punto che torna è sempre libero;
+## di solito è SHORE_GAP più in là di quello più vicino, accanto a uno spigolo qualche centesimo.
+func pushed_free(from: Vector2, p: Vector2, floats: bool) -> Vector2:
+	var side: float = cell * SHORE_SIDE
+	if not p.is_finite() or side <= 0.0:
+		return nearest_free(p, floats)
+	var key := Vector3i(floori(p.x / side), floori(p.y / side), int(floats))
+	var shore: Variant = _shores.get(key)
+	if shore != null:
+		var line: Vector4 = shore
+		var out := Vector2(line.z, line.w)
+		var deep: float = (Vector2(line.x, line.y) - p).dot(out)
+		if deep > 0.0:
+			# Mai più in là di quanto è `from`: al di là di una lingua d'acqua non ci si finisce.
+			var gap: float = cell * SHORE_GAP
+			var moved: Vector2 = p + out * (deep + gap)
+			if (deep + gap) <= from.distance_to(p) + gap * 2.0 and is_free(moved, floats):
+				return moved
+	var near: Vector2 = nearest_free(p, floats)
+	if near != p and shore == null:
+		var out: Vector2 = p.direction_to(near)
+		_shores[key] = Vector4(near.x, near.y, out.x, out.y) if _is_shore(key, near, out) else NO_SHORE
+	return near
+
+
+# Vero se in tutto il quadretto, al di là di quella riva, non si può stare: se no (uno spigolo, il
+# bordo di un guado) spingerebbe via anche chi è in un punto libero.
+func _is_shore(key: Vector3i, near: Vector2, out: Vector2) -> bool:
+	var side: float = cell * SHORE_SIDE
+	for y: int in SHORE_LOOKS + 1:
+		for x: int in SHORE_LOOKS + 1:
+			var at: Vector2 = (Vector2(key.x, key.y) + Vector2(x, y) / SHORE_LOOKS) * side
+			if (near - at).dot(out) > cell * SHORE_GAP and is_free(at, key.z == 1):
+				return false
+	return true
 
 
 ## Dove arriva chi va da `from` verso `to` coi suoi piedi, o fluttuando: si ferma contro

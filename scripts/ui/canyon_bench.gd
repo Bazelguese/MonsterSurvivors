@@ -5,6 +5,9 @@ extends Node
 ##   --count=N       quanti nemici tenere in campo (300; al massimo la capienza dell'orda)
 ##   --seconds=S     per quanti secondi di gioco si misura (10), dopo 2 di assestamento
 ##   --lean=0|1      1: il domatore fermo contro il torrente, e i nemici tutti dall'altra riva
+##   --ford=N        la folla al guado N (1 = il primo): i nemici sull'altra riva, il domatore fermo
+##                   di là, dietro una lingua d'acqua più sottile di una casella delle strade. È
+##                   il posto dove la strada costa di più; ha la precedenza su --lean
 ##   --quit-at-end   alla fine si chiude
 ## Come misura: spegne il giro dell'orda (set_process) e lo fa lei, a ogni fotogramma, con gli
 ## stessi passi di Horde._process: l'orologio è attorno al solo _update_enemies, e a parte
@@ -19,6 +22,9 @@ const RUN_SEED: int = 20261225
 ## lontano almeno tanto dal bordo.
 const CROWD: float = 1.0
 const FROM_BORDER: float = 20.0
+## Al guado: quanto ne dista il domatore, e fin dove nascono almeno i nemici.
+const FORD_TAMER: float = 12.0
+const FORD_REACH: float = 25.0
 const PLACE_TRIES: int = 1000
 ## Alla fine il domatore corre in tondo: così la strada si cerca senza sosta, e si misura la fetta.
 const RUN_SECONDS: float = 5.0
@@ -32,6 +38,7 @@ const RUN_SPEED: float = 6.0
 var _count: int = 300
 var _seconds: float = 10.0
 var _lean: bool = false
+var _ford: int = 0
 var _driving: bool = false
 var _measuring: bool = false
 var _clock: float = 0.0
@@ -62,6 +69,8 @@ func _ready() -> void:
 			_seconds = maxf(arg.trim_prefix("--seconds=").to_float(), 1.0)
 		elif arg.begins_with("--lean="):
 			_lean = arg.trim_prefix("--lean=") == "1"
+		elif arg.begins_with("--ford="):
+			_ford = clampi(arg.trim_prefix("--ford=").to_int(), 0, _shape.fords.size())
 	_horde.map_shape = _shape
 	seed(RUN_SEED)
 	_dice.seed = RUN_SEED
@@ -106,7 +115,9 @@ func _run() -> void:
 	await _wait(0.1)
 	for code: Key in START_KEYS:
 		await _key(code)
-	if _lean:
+	if _ford > 0:
+		_find_ford()
+	elif _lean:
 		_find_bank()
 	await _wait(0.5)
 	_horde.set_process(false)
@@ -141,9 +152,9 @@ func _refill() -> void:
 		return
 	_horde.spawn(_count - before)
 	_born_again += _horde._count - before
-	if _lean:
+	if _lean or _ford > 0:
 		for i: int in range(before, _horde._count):
-			_horde._pos[i] = _other_bank()
+			_horde._pos[i] = _across_ford() if _ford > 0 else _other_bank()
 
 
 # Il punto del torrente più lontano dai guadi (e abbastanza dal bordo): lì il domatore si
@@ -169,10 +180,50 @@ func _find_bank() -> void:
 	if _crossings(_shape.start, _middle - _across * FROM_BORDER) % 2 == 1:
 		_across = -_across
 	var at: Vector2 = _shape.reached(_middle - _across * FROM_BORDER * 0.5, _middle, false)
+	_put_tamer(at)
+	print("Contro il torrente: domatore in %s, il guado più vicino a %.0f" % [at, farthest])
+
+
+func _put_tamer(at: Vector2) -> void:
 	_tamer.global_position = TerrainData.ground(_tamer.terrain, at)
 	_tamer._stand_on_ground()
 	_tamer.position_changed.emit(_tamer.global_position)
-	print("Contro il torrente: domatore in %s, il guado più vicino a %.0f" % [at, farthest])
+
+
+# Il posto attorno al guado da cui la linea verso il suo centro passa più acqua, ma meno di una
+# casella delle strade.
+func _find_ford() -> void:
+	_middle = _shape.fords[_ford - 1]
+	for obstacle: MapObstacle in _shape.obstacles:
+		if obstacle.kind == MapObstacle.Kind.WATER:
+			_stream = obstacle.points
+	var at := Vector2.INF
+	var most: float = 0.0
+	var places: Dictionary[Vector2, float] = CanyonChecksHorde.tongues(_shape, _middle, FORD_TAMER)
+	for place: Vector2 in places:
+		if places[place] > most:
+			most = places[place]
+			at = place
+	if not at.is_finite():
+		push_error("Prova del canyon: al guado %d non trovo una lingua d'acqua." % _ford)
+		at = _shape.nearest_free(_middle + Vector2.RIGHT * FORD_TAMER, false)
+	_put_tamer(at)
+	print("Al guado %d: domatore in %s, dietro %.2f d'acqua" % [_ford, at, most])
+
+
+# Un punto libero a caso oltre il torrente, attorno al guado.
+func _across_ford() -> Vector2:
+	var reach: float = maxf(FORD_REACH, sqrt(_count / CROWD * 2.0 / PI))
+	for k: int in PLACE_TRIES:
+		var p: Vector2 = _middle + Vector2.from_angle(_dice.randf_range(0.0, TAU)) * reach * sqrt(_dice.randf())
+		if _shape.is_free(p, false) and _crossings(p, _tamer_at()) % 2 == 1:
+			return p
+	push_error("Prova del canyon: non trovo posto oltre il guado.")
+	return _middle
+
+
+func _tamer_at() -> Vector2:
+	return Vector2(_tamer.global_position.x, _tamer.global_position.z)
 
 
 # Un punto libero a caso oltre il torrente, in un mezzo cerchio grande quanto serve alla folla.
@@ -194,16 +245,20 @@ func _crossings(from: Vector2, to: Vector2) -> int:
 	return count
 
 
-# Quanti nemici sono ancora sull'altra riva (0 se il domatore non è contro il torrente).
+# Quanti nemici sono ancora sull'altra riva (0 se il domatore è alla partenza).
 func _across_count() -> int:
 	var count: int = 0
-	for i: int in _horde._count if _lean else 0:
+	for i: int in _horde._count if _lean or _ford > 0 else 0:
 		count += _crossings(_horde._pos[i], _horde._tamer_pos) % 2
 	return count
 
 
 func _report(across_before: int) -> void:
-	var where: String = "contro il torrente" if _lean else "alla partenza"
+	var where: String = "alla partenza"
+	if _ford > 0:
+		where = "al guado %d" % _ford
+	elif _lean:
+		where = "contro il torrente"
 	print("Orda nel canyon, domatore %s: %d nemici chiesti, da %d a %d vivi, %d rinati, %d fotogrammi" % [
 			where, _count, _least_alive, _horde._count, _born_again, _update_ms.size()])
 	print("     velocità del gioco alla fine %.2f; sull'altra riva %d all'inizio della misura e %d alla fine" % [

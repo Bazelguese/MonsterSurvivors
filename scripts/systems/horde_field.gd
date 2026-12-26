@@ -35,6 +35,10 @@ const KNOWN: int = 1
 const PASSAGE_PARTS: int = 8
 const PASSAGE_CELLS: int = 6
 const LINE_PARTS: int = 4
+## Per quanti fotogrammi al massimo, e per quanto spostamento (in caselle), vale la risposta data a
+## chi sta in una casella segnata.
+const REMEMBERED: int = 12
+const REMEMBERED_NEAR: float = 0.25
 const CLEAN_CELLS: int = 2
 const REREAD_CELLS: int = 1
 ## E guardare per la prima volta i segni di una casella.
@@ -86,6 +90,12 @@ var _slice_usec: int = 0
 # Se fra due caselle aperte e vicine si passa davvero: uno spigolo più sottile di una casella
 # può stare fra i due centri. Si chiede alla forma una volta sola, e solo dove c'è un segno.
 var _passages: Dictionary[int, bool] = {}
+# Le risposte date in una casella segnata, per posto nell'elenco dell'orda: da dove, per quale
+# prossima casella e genere, e quale direzione (vedi look).
+var _looks: int = 0
+var _asked_from := PackedVector2Array()
+var _asked_key := PackedInt32Array()
+var _answers := PackedVector2Array()
 # Quante caselle vale ciò che si è chiesto per l'ultima casella segnata.
 var _asked: int = 0
 # Per ogni casella della mappa, i bit di MARKED; si guardano la prima volta che serve (KNOWN).
@@ -160,24 +170,32 @@ func heading(p: Vector2, floats: bool) -> Vector2:
 func _careful(p: Vector2, at: Vector2, next: int, kind: int) -> Vector2:
 	var costs: PackedInt32Array = _done.costs[kind]
 	var cell: int = int(at.y) * _side + int(at.x)
-	var around: Array[int] = []
+	var asked: int = 0  # un bit per ognuna delle nove già provate
 	if next < _side * _side:
 		# Prima il verso della griglia, che tiene ognuno nella sua corsia invece di metterli in fila.
 		var step: Vector2 = _steps[next - cell + _side + 1]
-		if _done.nexts[kind][cell] != LOST and _is_line_free(p, p + step / _per_unit, kind):
+		if _is_line_free(p, p + step / _per_unit, kind):
 			return step
 		if _is_line_free(p, _center(next), kind):
 			return p.direction_to(_center(next))
-		around.append(next)
-	for y: int in [-_side, 0, _side]:
-		for x: int in [-1, 0, 1]:
-			if cell + y + x != next and costs[cell + y + x] != UNKNOWN:
-				around.append(cell + y + x)
-	around.sort_custom(func(a: int, b: int) -> bool: return costs[a] < costs[b] or (costs[a] == costs[b] and a < b))
-	for other: int in around:
-		if other != next and _is_line_free(p, _center(other), kind):
-			return p.direction_to(_center(other))
-	return p.direction_to(_center(around[0])) if not around.is_empty() and around[0] != cell else Vector2.ZERO
+	# Le nove, dalla strada più corta: quasi sempre va bene una delle prime.
+	var first: int = -1
+	while true:
+		var best: int = -1
+		var bit: int = 0
+		for k: int in 9:
+			var other: int = cell + (k / 3 - 1) * _side + k % 3 - 1
+			if asked & (1 << k) == 0 and costs[other] != UNKNOWN and (best < 0 or costs[other] < costs[best]):
+				best = other
+				bit = 1 << k
+		if best < 0:
+			break
+		asked |= bit
+		if first < 0:
+			first = best
+		if best != next and _is_line_free(p, _center(best), kind):
+			return p.direction_to(_center(best))
+	return p.direction_to(_center(first)) if first >= 0 and first != cell else Vector2.ZERO
 
 
 # Il centro di una casella della finestra che si legge.
@@ -202,7 +220,7 @@ func _is_line_free(from: Vector2, to: Vector2, kind: int) -> bool:
 
 ## La domanda di tutti insieme, che costa molto meno di heading e way: per ognuno dei primi
 ## `count` punti, la direzione in `headings` e la strada in `ways`. `kinds` è la specie di
-## ognuno, `floats` dice quali fluttuano (1). Dove la direzione è zero la strada non si scrive.
+## ognuno, `floats` dice quali fluttuano (1). Si chiama una volta per giro dell'orda. Dove la direzione è zero la strada non si scrive.
 func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByteArray, count: int,
 		headings: PackedVector2Array, ways: PackedFloat32Array) -> void:
 	var nexts: Array[PackedInt32Array] = _done.nexts
@@ -214,8 +232,14 @@ func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByt
 	var per_cost: float = 1.0 / (_per_unit * STRAIGHT)
 	var side: int = _side
 	var inner: float = _inner
+	var near_sq: float = (REMEMBERED_NEAR / _per_unit) ** 2
 	var walk: PackedInt32Array = nexts[0]
 	var over: PackedInt32Array = nexts[1]
+	_looks += 1
+	if _asked_from.size() < count:
+		_asked_from.resize(points.size())
+		_asked_key.resize(points.size())
+		_answers.resize(points.size())
 	for i: int in count:
 		var p: Vector2 = points[i]
 		var x: float = (p.x - left) * per_unit
@@ -229,7 +253,18 @@ func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByt
 		if next == GO_STRAIGHT:
 			headings[i] = Vector2.ZERO
 			continue
-		headings[i] = steps[next - cell + side + 1] if next >= 0 else heading(p, kind == 1)
+		if next >= 0:
+			headings[i] = steps[next - cell + side + 1]
+		else:
+			# La risposta di prima vale finché chi sta al posto i ha la stessa prossima casella, lo
+			# stesso genere e quasi lo stesso posto; e comunque si rifà ogni REMEMBERED fotogrammi,
+			# un po' per volta. Così può anche essere un altro nemico, preso il posto di chi è caduto.
+			var key: int = (next + cell) * 2 + kind
+			if (_looks + i) % REMEMBERED == 0 or _asked_key[i] != key or _asked_from[i].distance_squared_to(p) > near_sq:
+				_asked_key[i] = key
+				_asked_from[i] = p
+				_answers[i] = _careful(p, Vector2(x, y), WAY_OUT - next, kind)
+			headings[i] = _answers[i]
 		ways[i] = costs[kind][cell] * per_cost
 
 
