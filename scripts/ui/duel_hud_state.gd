@@ -196,6 +196,8 @@ func idle_reason(index: int) -> String:
 		return "ordine dato"
 	if knocked.has(index):
 		return "a terra"
+	if index < can_act.size() and can_act[index] == DuelSystem.RISEN:
+		return "appena rialzato"
 	return "azioni finite" if index < can_act.size() and can_act[index] == DuelSystem.NO_ACTIONS else "ha agito"
 
 

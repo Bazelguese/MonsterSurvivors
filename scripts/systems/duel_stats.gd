@@ -20,6 +20,8 @@ var _heavy: Dictionary = {}
 ## striscio (-1 = nessuno).
 var _aimed_at: PackedInt32Array = PackedInt32Array()
 var _grazed: int = -1
+## Quanto vale la mossa in corso se è la seconda volta di Overclock (1 = è la prima).
+var _second: float = 1.0
 
 
 func _init(system: DuelSystem) -> void:
@@ -204,17 +206,34 @@ func graze(target: int) -> float:
 	return minf(_above(_grazed, Stat.MOVE_SPEED) * duel.config.graze_per_point, duel.config.graze_max)
 
 
+# --- La seconda volta ---
+
+## Quanto vale la seconda volta di una mossa fatta ripartire dal mostro (DESIGN.md: parte
+## da metà, e con la sua Affinità si avvicina a intera).
+func second_share(by: int) -> float:
+	return firm(duel.config.second_time_share, affinity(by))
+
+
+## La mossa riparte per Overclock del mostro by, o ricomincia normale (-1).
+func begin_time(by: int) -> void:
+	_second = second_share(by) if by >= 0 else 1.0
+
+
+func is_second_time() -> bool:
+	return _second < 1.0
+
+
 # --- Tutto insieme ---
 
 ## Quanto vale adesso il lancio di questa voce: chi apre il giro, la pesante rifatta.
 func times(fighter: int, choice: int) -> float:
-	return (1.0 + opener(fighter)) * (duel.config.repeat_share if is_repeat(fighter, choice) else 1.0)
+	return (1.0 + opener(fighter)) * (duel.config.repeat_share if is_repeat(fighter, choice) else 1.0) * _second
 
 
 ## La forza di quello che la mossa lascia: chi apre il giro la alza solo se la mossa non
 ## ferisce (se ferisce, ha già più danno).
 func effect_power(fighter: int, choice: int, strikes: bool) -> float:
-	var power: float = affinity(fighter)
+	var power: float = affinity(fighter) * _second
 	if is_repeat(fighter, choice):
 		power *= duel.config.repeat_share
 	return power if strikes else power * (1.0 + opener(fighter))

@@ -260,8 +260,8 @@ func _fighter(monster: String, stage: int, moves: Array) -> DuelFighter:
 	fighter.monster = load("res://data/monsters/%s.tres" % monster)
 	fighter.stage = stage
 	var list: Array[TechniqueData] = []
-	for path: String in moves:
-		list.append(load("res://data/moves/%s.tres" % path))
+	for move: Variant in moves:
+		list.append(load("res://data/moves/%s.tres" % move) if move is String else move)
 	fighter.moves = list
 	return fighter
 
@@ -317,8 +317,13 @@ func _check_taunt_and_support() -> void:
 	_plan = [0, 0, 1]
 	await _run(4.0)
 	_check(not _targets.is_empty() and _targets[0][0] == 2, "provocazione: dopo Honeypot il primo attacco del boss va sulla lumaca (bersaglio %s)" % str(_targets[0][0] if not _targets.is_empty() else "-"))
-	# Cura su un mostro KO: lo rialza con un quarto della vita.
-	_new_duel(_team([_fighter("medusa_ciclope", 1, ["water/hot_spring"]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
+	# Cura su un mostro KO: lo rialza con un quarto della vita, se la mossa lo dice.
+	var cure: TechniqueData = (load("res://data/moves/water/hot_spring.tres") as TechniqueData).duplicate()
+	cure.duel = cure.duel.duplicate()
+	var raising: Array[DuelMoveEffect] = [cure.duel.effect_of(DuelMoveEffect.Kind.HEAL).duplicate()]
+	raising[0].revives = true
+	cure.duel.effects = raising
+	_new_duel(_team([_fighter("medusa_ciclope", 1, [cure]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
 	_duel._fighter_down[1] = 1  # la prova mette a terra il furetto
 	_duel._life[1] = 0.0
 	_plan = [1]

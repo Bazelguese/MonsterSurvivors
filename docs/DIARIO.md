@@ -5127,3 +5127,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Equilibrio: con le statistiche i duelli duravano il 30% in meno e non cadeva quasi nessuno. Il boss ha 1,25 volte la vita, 2 tacche in più e colpisce i mostri 1,6 volte più forte: durata e vittorie sono tornate quelle di prima, contro tutti e quattro i boss e con tre squadre vere prese da partite automatiche.
 - Scelte di Claude, da confermare: tutti i numeri; i colpi base in più fanno il 35% del danno; la medusa che torna polipo perde i punti dei due stadi ma non quelli della strada; lo scudo che annulla un colpo, con tanta Affinità, assorbe anche un po' di vita.
 - Aperto: il giudizio di Davide. Il prossimo passo è N5, le regole uguali per tutte.
+
+## 2026-12-26 — Sistema nuovo, passo N5: le regole uguali per tutte
+
+- Deciso da Davide: provato N4, "Si sente, vai avanti".
+- Fatto, nell'orda: sugli élite tutto quello che non è danno vale metà. Prima uno stordimento valeva intero e una spinta non li muoveva; ora stanno fermi metà del tempo e arretrano di metà. Due scudi sul domatore non si sommano: conta il più forte, poi torna l'altro.
+- Fatto, nel duello: con Overclock la seconda volta vale metà (di più con tanta Affinità). Hot Spring non rialza più chi è a terra; Ebb Tide sì, solo chi è caduto nell'ultimo turno del boss. Chi si rialza ha un quarto della vita e agisce dal giro dopo. Scudi e protezioni: conta il più forte.
+- Fatto, nelle schermate: con due firme una può lasciare il posto; l'ultima no. All'evoluzione coi posti pieni può uscire la firma vecchia, o si può tenere tutto com'è ("Tieni queste"). Le carte dicono fino a quanto cresce quello che cresce.
+- Scelte di Claude, da confermare: sono scritte in corsivo in `DESIGN.md`, "Regole uguali per tutte le mosse".
+- Aperto: finché non arrivano Lecca ferite (N6) e Gill Tide, nel duello rialzano solo Ebb Tide e l'ordine Soccorri. Il Focus restituito da Flare e Skybolt nell'orda arriva con le mosse riviste (N7).

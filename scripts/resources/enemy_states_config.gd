@@ -21,9 +21,13 @@ extends Resource
 ## Quanto vicino (unità, oltre al contatto fra i due) deve arrivare a un altro
 ## nemico per colpirlo.
 @export var confused_reach: float = 0.0
-## Sugli élite il confuso dura meno: la sua durata per questo numero
-## (DESIGN.md: gli effetti che li fanno combattere per la squadra durano meno).
-@export var confused_elite_multiplier: float = 1.0
+
+@export_group("Élite")
+## Sugli élite tutto quello che non è danno vale questa parte (DESIGN.md,
+## "Regole uguali per tutte le mosse"): spinte e trascinamenti di strada, blocchi,
+## paura e inganni di tempo, rallentamenti e indebolimenti di forza. Danno, e
+## quello che fa fare più danno (armatura rotta, corrotto, bruciatura, carico), intero.
+@export_range(0.0, 1.0, 0.05) var elite_effect_share: float = 1.0
 
 @export_group("Carico")
 ## La scarica del carico: danno (senza elemento) a lui e a chi gli sta entro

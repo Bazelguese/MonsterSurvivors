@@ -134,6 +134,7 @@ func _play() -> void:
 	await _test_armor_broken()
 	await _test_corrupted()
 	await _test_control()
+	await _test_elites()
 	await _test_chomp()
 	await _test_reactions()
 	await _test_stress()
@@ -154,7 +155,7 @@ func _test_data() -> void:
 		var needs_amount: bool = state in [TypeData.ElementState.BURN, TypeData.ElementState.SLOW, TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN]
 		_check(group, "%s: quanto è forte lo stato (%s)" % [element.display_name, "serve" if needs_amount else "non serve"], (element.state_amount > 0.0) == needs_amount, "%.2f" % element.state_amount)
 	_check(group, "8 stati diversi, uno per elemento", seen.size() == 8, "%d" % seen.size())
-	_check(group, "bruciatura che cresce, confuso, carico e corrotto hanno i loro numeri", states_config.burn_growth > 0.0 and states_config.burn_growth_seconds > 0.0 and states_config.burn_max_steps > 0 and states_config.confused_search_radius > 0.0 and states_config.confused_elite_multiplier < 1.0 and states_config.charge_damage > 0.0 and states_config.charge_radius > 0.0 and states_config.corrupted_damage_taken_bonus > 0.0 and states_config.corrupted_damage_dealt_bonus > 0.0, "")
+	_check(group, "bruciatura che cresce, confuso, carico e corrotto hanno i loro numeri", states_config.burn_growth > 0.0 and states_config.burn_growth_seconds > 0.0 and states_config.burn_max_steps > 0 and states_config.confused_search_radius > 0.0 and states_config.elite_effect_share < 1.0 and states_config.charge_damage > 0.0 and states_config.charge_radius > 0.0 and states_config.corrupted_damage_taken_bonus > 0.0 and states_config.corrupted_damage_dealt_bonus > 0.0, "")
 
 
 # --- Come si vede ------------------------------------------------------------
@@ -348,8 +349,8 @@ func _test_weakened() -> void:
 	both.corrupt_seconds = 5.0
 	_hit_one(e, both)
 	await _frames(2)
-	var expected: float = 0.5 * (1.0 + states_config.corrupted_damage_dealt_bonus)
-	_check(group, "élite indebolito e corrotto: i suoi colpi valgono x%.3f" % expected, _elite_dealt.has(id) and _near(_elite_dealt[id], expected), "x%s" % str(_elite_dealt.get(id, "?")))
+	var expected: float = (1.0 - 0.5 * states_config.elite_effect_share) * (1.0 + states_config.corrupted_damage_dealt_bonus)
+	_check(group, "élite indebolito (a metà forza) e corrotto (per intero): i suoi colpi valgono x%.3f" % expected, _elite_dealt.has(id) and _near(_elite_dealt[id], expected), "x%s" % str(_elite_dealt.get(id, "?")))
 
 
 # --- Confuso -----------------------------------------------------------------
@@ -404,8 +405,8 @@ func _test_confused() -> void:
 	var id: int = horde._elite_id[e]
 	_hit_one(e, confuse)
 	await _frames(2)
-	var expected: float = 3.0 * states_config.confused_elite_multiplier
-	_check(group, "élite: confuso per %.1f s invece di 3 (x%.1f), e intanto non lancia i suoi colpi" % [expected, states_config.confused_elite_multiplier], absf(horde._confuse_left[e] - expected) <= TIME_TOLERANCE and _elite_held.get(id, 0) == 1, "restano %.2f s, fermo %s" % [horde._confuse_left[e], str(_elite_held.get(id, "?"))])
+	var expected: float = 3.0 * states_config.elite_effect_share
+	_check(group, "élite: confuso per %.1f s invece di 3 (x%.1f), e intanto non lancia i suoi colpi" % [expected, states_config.elite_effect_share], absf(horde._confuse_left[e] - expected) <= TIME_TOLERANCE and _elite_held.get(id, 0) == 1, "restano %.2f s, fermo %s" % [horde._confuse_left[e], str(_elite_held.get(id, "?"))])
 
 
 # --- Carico ------------------------------------------------------------------
@@ -556,6 +557,52 @@ func _test_control() -> void:
 	_tamer_hits.clear()
 	await _wait(1.3)
 	_check(group, "il terrorizzato scappa e non attacca", _tamer_hits.is_empty() and horde._pos[scared].distance_to(horde._tamer_pos) > 3.0, "a %.2f dal domatore" % horde._pos[scared].distance_to(horde._tamer_pos))
+
+
+# --- Gli élite: tutto quello che non è danno vale metà -------------------------
+
+# Lo stesso colpo su un nemico comune e su un élite, lontani fra loro.
+func _test_elites() -> void:
+	var group: String = "Élite a metà"
+	await _clear()
+	var common: int = _place(STATIC, [_at(-6.0, -4.0)])[0]
+	var elite: int = _place_elite(_at(6.0, -4.0))
+	var hit: AttackInfo = AttackInfo.new(10.0, null, false)
+	hit.leaves_mark = false
+	hit.slow_fraction = 0.4
+	hit.slow_seconds = 4.0
+	hit.stun_seconds = 2.0
+	hit.terror_seconds = 2.0
+	hit.unbalance_seconds = 2.0
+	hit.weaken_fraction = 0.4
+	hit.weaken_seconds = 4.0
+	hit.haste_fraction = 0.4
+	hit.haste_seconds = 4.0
+	hit.pin_seconds = 2.0
+	hit.burn_damage_per_second = 3.0
+	hit.burn_seconds = 4.0
+	hit.corrupt_seconds = 4.0
+	hit.armor_break_bonus = 0.3
+	hit.armor_break_seconds = 4.0
+	var full: PackedFloat32Array = [horde._hp[common], horde._hp[elite]]
+	for i: int in [common, elite]:
+		_hit_one(i, hit)
+	_check(group, "il danno è intero", _near(full[1] - horde._hp[elite], full[0] - horde._hp[common]), "comune %.2f, élite %.2f" % [full[0] - horde._hp[common], full[1] - horde._hp[elite]])
+	for row: Array in [["stordito", horde._stun_left], ["terrorizzato", horde._terror_left], ["sbilanciato", horde._unbalance_left], ["inchiodato", horde._pin_left]]:
+		_check(group, "%s per metà del tempo" % row[0], row[1][common] > 0.5 and absf(row[1][elite] - row[1][common] * 0.5) <= 0.05, "comune %.2f s, élite %.2f s" % [row[1][common], row[1][elite]])
+	_check(group, "rallentato di metà", is_equal_approx(1.0 - horde._slow_factor[elite], (1.0 - horde._slow_factor[common]) * 0.5), "comune %.2f, élite %.2f" % [horde._slow_factor[common], horde._slow_factor[elite]])
+	_check(group, "bruciatura, corrotto e armatura rotta interi (fanno danno)", _near(horde._burn_dps[elite], horde._burn_dps[common]) and _near(horde._corrupt_left[elite], horde._corrupt_left[common]) and _near(horde._armor_left[elite], horde._armor_left[common]), "%.2f / %.2f" % [horde._burn_dps[elite], horde._burn_dps[common]])
+	# Le spinte: metà strada, e non più zero.
+	await _clear()
+	common = _place(STATIC, [_at(-6.0, -4.0)])[0]
+	elite = _place_elite(_at(6.0, -4.0))
+	var push: AttackInfo = AttackInfo.new(1.0, null, false)
+	push.leaves_mark = false
+	push.knockback = 3.0
+	for i: int in [common, elite]:
+		var from: Vector2 = horde._pos[i] - Vector2(0.4, 0.0)
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, from, from, 1.0, push)
+	_check(group, "spinto di metà", horde._knock[common].length() > 0.1 and is_equal_approx(horde._knock[elite].length(), horde._knock[common].length() * 0.5), "comune %.2f, élite %.2f" % [horde._knock[common].length(), horde._knock[elite].length()])
 
 
 # --- Chomp: più danno su chi ha lo stato del suo elemento ---------------------

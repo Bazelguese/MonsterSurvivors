@@ -89,6 +89,7 @@ func _run() -> void:
 		_test_evolution_free(data)
 		_test_evolution_full(data)
 		_test_restart_moves(data)
+	_test_signature_leaves()
 	_test_team()
 	_test_game_changes()
 	_report()
@@ -233,6 +234,43 @@ func _test_restart_moves(data: MonsterData) -> void:
 	_check(who, "mai più di %d, niente doppioni" % _slots(), moves.size() <= _slots() and _no_duplicates(moves), "%d" % moves.size())
 	_check(who, "le firme sono ancora firme", _squad.signatures_of(0) == signatures, "")
 	_check_focus_list(who, 0)
+	_free_squad()
+
+
+# Una firma resta sempre, l'altra si può togliere (DESIGN.md, "I quattro posti").
+func _test_signature_leaves() -> void:
+	var group: String = "Una firma si toglie"
+	var medusa: MonsterData = _line("medusa_ciclope.tres")
+	var first: TechniqueData = medusa.signature_moves_at(0)[0]
+	var second: TechniqueData = medusa.stage_signature_moves(1)[0]
+	var extra: TechniqueData = null
+	for move: TechniqueData in filler_moves:
+		if not medusa.first_start_moves(99).has(move):
+			extra = move
+	var fill: Array[TechniqueData] = medusa.first_start_moves(99) + filler_moves.filter(func(move: TechniqueData) -> bool: return move != extra)
+	# La firma nuova al posto della vecchia, poi il ritorno allo stadio 1.
+	_new_squad([medusa], {0: fill})
+	_squad.on_signature_drop_chosen(0, second, first)
+	_squad.on_stage_change_requested(0, 1, medusa.passives_at(1)[0])
+	_check(group, "%s prende il posto di %s" % [second.display_name, first.display_name], _squad.signatures_of(0) == [second] and _squad.moves_of(0).size() == _slots(), "ha: %s" % _names_of(_squad.moves_of(0)))
+	_squad.on_move_learned(0, extra, second)
+	_check(group, "l'ultima firma non se ne va", _squad.signatures_of(0) == [second] and not _squad.moves_of(0).has(extra), "ha: %s" % _names_of(_squad.moves_of(0)))
+	_squad.on_move_learned(0, first, second)
+	_check(group, "ma può lasciare il posto a un'altra firma", _squad.signatures_of(0) == [first] and _squad.moves_of(0).size() == _slots(), "ha: %s" % _names_of(_squad.moves_of(0)))
+	_squad.on_move_learned(0, second, first)
+	_squad._revert_to_first_stage(0)
+	_check(group, "tornata polipo senza la firma del suo stadio, la riprende", _squad.signatures_of(0) == [first], "ha: %s" % _names_of(_squad.moves_of(0)))
+	# La firma nuova non entra.
+	_new_squad([medusa], {0: fill})
+	var before: Array[TechniqueData] = _squad.moves_of(0)
+	_squad.on_signature_drop_chosen(0, second, second)
+	_squad.on_stage_change_requested(0, 1, medusa.passives_at(1)[0])
+	_check(group, "\"Tieni queste\": %s non entra e le mosse restano" % second.display_name, _squad.moves_of(0) == before and _squad._stage[0] == 1, "ha: %s" % _names_of(_squad.moves_of(0)))
+	# Con tutte e due, una lascia il posto a una mossa qualsiasi.
+	_new_squad([medusa], {0: fill})
+	_squad.on_stage_change_requested(0, 1, medusa.passives_at(1)[0])
+	_squad.on_move_learned(0, extra, first)
+	_check(group, "con due firme una lascia il posto a %s" % extra.display_name, _squad.signatures_of(0) == [second] and _squad.moves_of(0).has(extra), "ha: %s" % _names_of(_squad.moves_of(0)))
 	_free_squad()
 
 

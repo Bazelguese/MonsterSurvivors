@@ -202,6 +202,7 @@ func _run() -> void:
 	await _test_ironclad_finale()
 	await _test_ironclad_guard_trade()
 	await _test_ironclad_trade()
+	await _test_guards()
 	await _test_tripwire_split()
 	await _test_tripwire_cross()
 	await _test_caltrops_split()
@@ -634,7 +635,7 @@ func _test_ironclad_guard_trade() -> void:
 	await get_tree().process_frame
 	var lost: int = _tamer_loss(TAMER_HIT)
 	var expected: int = roundi(TAMER_HIT * (1.0 - plain.guard_share * 0.5))
-	_check(tag, "dura %s s invece di %s e para il %d%% invece del %d%%: un colpo da %s toglie %d" % [_num(live.duration), _num(plain.duration), roundi(live.guard_share * 100.0), roundi(plain.guard_share * 100.0), _num(TAMER_HIT), expected], absi(lost - expected) <= 1 and is_equal_approx(live.duration, plain.duration * 2.0) and absf(combat._shield_left - live.duration) <= SECONDS_TOLERANCE, "tolti %d" % lost)
+	_check(tag, "dura %s s invece di %s e para il %d%% invece del %d%%: un colpo da %s toglie %d" % [_num(live.duration), _num(plain.duration), roundi(live.guard_share * 100.0), roundi(plain.guard_share * 100.0), _num(TAMER_HIT), expected], absi(lost - expected) <= 1 and is_equal_approx(live.duration, plain.duration * 2.0) and absf(combat.guard_left() - live.duration) <= SECONDS_TOLERANCE, "tolti %d" % lost)
 
 
 # Ironclad, Scambio: para di più, ma il domatore cammina più piano finché dura.
@@ -657,6 +658,29 @@ func _test_ironclad_trade() -> void:
 	_capturing = false
 	var after: float = await _walk_speed()
 	_check(tag, "finita, cammina di nuovo come prima", absf(after - normal) <= normal * SPEED_TOLERANCE and is_zero_approx(tamer.guard_slow()) and _slows.size() == 2 and is_zero_approx(_slows[1]), str(_slows))
+
+
+# Gli scudi sul domatore non si sommano: conta il più forte, e quando finisce torna l'altro.
+func _test_guards() -> void:
+	var tag: String = "Due scudi insieme"
+	var armor: TechniqueData = _live(IRONCLAD)
+	armor.duration = SHORT_DURATION * 4.0
+	var bubble: TechniqueData = (load("res://data/moves/water/bubble_guard.tres") as TechniqueData).duplicate()
+	bubble.duration = SHORT_DURATION
+	await _clear_field()
+	var lost: Array[int] = []
+	for technique: TechniqueData in [armor, bubble]:
+		combat._raise_guard(technique, AttackInfo.new(0.0, null, false))
+		await get_tree().process_frame
+		lost.append(_tamer_loss(TAMER_HIT))
+	_check(tag, "corazza %d%%, poi bolla %d%%: conta la bolla" % [roundi(armor.guard_share * 100.0), roundi(bubble.guard_share * 100.0)], absi(lost[0] - roundi(TAMER_HIT * (1.0 - armor.guard_share))) <= 1 and lost[1] == roundi(TAMER_HIT * (1.0 - bubble.guard_share)) and combat._guards.size() == 2, str(lost))
+	await _wait(SHORT_DURATION + WAIT_SHORT)
+	lost.append(_tamer_loss(TAMER_HIT))
+	_check(tag, "finita la bolla vale di nuovo la corazza", absi(lost[2] - lost[0]) <= 1 and combat._guards.size() == 1, str(lost))
+	combat._raise_guard(armor, AttackInfo.new(0.0, null, false))
+	_check(tag, "la stessa mossa rifatta prende il posto della prima", combat._guards.size() == 1 and is_equal_approx(combat.guard_left(), armor.duration), "")
+	combat._guards[0].left = 0.0
+	combat._end_guards()
 
 
 # Trappola, Forma (Tripwire): il filo diviso in tre fili più corti, ognuno
@@ -928,9 +952,10 @@ func _clear_field() -> void:
 	combat._update_trap_lures()
 	combat._barriers.clear()
 	combat._emit_barriers()
-	if combat._shield_left > 0.0:
-		combat._shield_left = 0.0
-		combat._end_shield()
+	if combat.guard_left() > 0.0:
+		for guard: CombatSystem.TamerGuard in combat._guards:
+			guard.left = 0.0
+		combat._end_guards()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)

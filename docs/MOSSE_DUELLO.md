@@ -178,8 +178,8 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Rogue Wave | M | Spinge | Danno 28 e spinta. Se il boss era già rallentato la spinta vale doppio |
 | Downpour | M | Spinge | Due gocce da 8 adesso, e due all'inizio dei tuoi prossimi 2 turni |
 | Bubble Guard | L | Prepara | Bolla su chi scegli: annulla il prossimo colpo |
-| Hot Spring | M | Prepara | Cura chi scegli del 15% (rialza un KO), poi tutta la squadra e il domatore del 5% all'inizio dei tuoi prossimi 2 turni |
-| Ebb Tide | P | Chiude | Il tempo torna indietro: domatore e mostri recuperano **tutta la vita persa nell'ultimo turno del boss**; chi è andato KO in quel turno si rialza |
+| Hot Spring | M | Prepara | Cura chi scegli del 15% (non rialza: dal 2026-12-26), poi tutta la squadra e il domatore del 5% all'inizio dei tuoi prossimi 2 turni |
+| Ebb Tide | P | Chiude | Il tempo torna indietro: domatore e mostri recuperano **tutta la vita persa nell'ultimo turno del boss**; chi è andato KO in quel turno si rialza con un quarto della vita e agisce dal giro dopo |
 
 ### Terra: riempire lo Squilibrio e colpire chi è a terra
 
@@ -230,7 +230,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Forked Lightning | M | Chiude | Salta da uno stato all'altro: 10 a colpo |
 | Thunderhead | P | Spinge | 3 fulmini da 10 adesso, e 3 all'inizio dei tuoi prossimi 2 turni. Ognuno può far scattare una scarica |
 | Quick Charge | M | Prepara | Fino alla fine del giro dopo le mosse di tutta la squadra costano 8 in meno. Al lancio, chi riposa torna subito |
-| Overclock | P | Prepara | La prossima mossa della squadra parte **due volte**; la seconda è gratis |
+| Overclock | P | Prepara | La prossima mossa della squadra parte **due volte**; la seconda è gratis e vale metà (di più con tanta Affinità) |
 
 ### Metallo: rompere l'armatura, poi un colpo solo
 

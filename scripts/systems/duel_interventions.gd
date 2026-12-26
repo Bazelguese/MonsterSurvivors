@@ -440,8 +440,9 @@ func predict(made: Plan) -> Outcome:
 			if covered[other]:
 				covered[other] = false
 				continue
-			var blow: float = duel._rule.swept_damage(other)
-			var kept: float = minf(soaks[other], blow)
+			var blow: float = _before_guard(other, soaks[other], duel._rule.swept_damage(other))
+			var kept: float = minf(soaks[other], blow) if blow > 0.0 else 0.0
+			blow = absf(blow)
 			soaks[other] -= kept
 			_lose(out, left, other, blow - kept, false)
 		if whole:
@@ -452,7 +453,9 @@ func predict(made: Plan) -> Outcome:
 			damage = roundf(damage * cushion)
 			cushion = 1.0
 		var full: float = damage
-		var soaked: float = minf(soaks[who], damage)
+		damage = _before_guard(who, soaks[who], damage)
+		var soaked: float = minf(soaks[who], damage) if damage > 0.0 else 0.0
+		damage = absf(damage)
 		soaks[who] -= soaked
 		damage -= soaked
 		var walled: float = minf(walls, damage)
@@ -526,9 +529,9 @@ func _max_of(target: int) -> float:
 	return float(duel._tamer_max_hp) if target == 0 else duel._max_life[target - 1]
 
 
-# Quanto cresce lo scudo del bersaglio: fino al tetto.
+# Quanto cresce lo scudo del bersaglio: fino alla misura di quello nuovo, se è più grande.
 func _shield_size(target: int, share: float) -> float:
-	return roundf(clampf(_max_of(target) * duel.config.soak_max_share - soak[target], 0.0, _max_of(target) * share))
+	return roundf(maxf(_max_of(target) * minf(share, duel.config.soak_max_share) - soak[target], 0.0))
 
 
 func _split_size(made: Plan) -> float:
@@ -590,20 +593,33 @@ func commit(made: Plan) -> void:
 func give_soak(target: int, share: float) -> void:
 	if target > 0 and duel.is_fighter_down(target - 1):
 		return
+	# Due scudi non si sommano: resta il più grande.
 	soak[target] += _shield_size(target, share)
 	duel.soak_changed.emit(target, roundi(soak[target]))
 
 
 ## Lo scudo assorbe il colpo; dice quanto ne passa.
 func absorb(target: int, damage: int) -> int:
-	if soak[target] <= 0.0:
-		return damage
+	damage = roundi(_before_guard(target, soak[target], damage))
+	if soak[target] <= 0.0 or damage < 0:
+		return absi(damage)
 	var taken: float = minf(soak[target], damage)
 	soak[target] -= taken
 	if soak[target] < 0.5:
 		soak[target] = 0.0
 	duel.soak_changed.emit(target, roundi(soak[target]))
 	return damage - ceili(taken)
+
+
+# Chi ha anche la protezione che toglie una parte (Ironclad) usa la più forte delle due.
+# Dice il colpo da togliere allo scudo: intero, o in negativo se è meglio la protezione, che
+# il colpo l'ha già ridotto, e lo scudo resta com'è. left = quanto scudo c'è.
+func _before_guard(target: int, left: float, damage: float) -> float:
+	var guard: float = moves.guard_share(target - 1)
+	if left <= 0.0 or guard >= 1.0 or guard <= 0.0 or damage <= 0.0:
+		return damage
+	var whole: float = damage / guard
+	return -damage if left <= whole - damage else whole
 
 
 func drop_soak(target: int) -> void:

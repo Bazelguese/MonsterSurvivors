@@ -601,7 +601,8 @@ var _burn_growth_seconds: float = 0.0
 var _burn_max_steps: int = 0
 var _confuse_radius: float = 0.0
 var _confuse_reach: float = 0.0
-var _confuse_elite: float = 1.0
+## Quanto vale su un élite quello che non è danno (_effect_share).
+var _elite_share: float = 1.0
 var _charge_damage: float = 0.0
 var _charge_radius: float = 0.0
 # L'elemento che ha il carico come stato (per il lampo della scarica).
@@ -724,7 +725,7 @@ func _ready() -> void:
 		_burn_max_steps = states_config.burn_max_steps
 		_confuse_radius = states_config.confused_search_radius
 		_confuse_reach = states_config.confused_reach
-		_confuse_elite = states_config.confused_elite_multiplier
+		_elite_share = states_config.elite_effect_share
 		_charge_damage = states_config.charge_damage
 		_charge_radius = states_config.charge_radius
 		_lure_hook_seconds = states_config.lure_hook_seconds
@@ -1294,7 +1295,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Tagliola: inchiodato, e la spinta che stava facendo si ferma.
 	if attack.pin_seconds > 0.0:
 		_trapped_now += 1
-		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
+		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds * _effect_share(i))
 		_knock[i] = Vector2.ZERO
 	# Bear Trap: resta all'amo.
 	if attack.hook_seconds > 0.0:
@@ -1304,6 +1305,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 
 # All'amo per seconds secondi di gioco (chi lo è già tiene la durata più lunga).
 func _apply_hook(i: int, seconds: float) -> void:
+	seconds *= _effect_share(i)
 	var status: int = _status[i]
 	if status & STATUS_HOOKED != 0:
 		_hook_left[i] = maxf(_hook_left[i], seconds)
@@ -1362,10 +1364,20 @@ func status_of(i: int) -> int:
 # (rooted, vedi _rooted_before), resta invece inchiodato sul posto.
 func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void:
 	if rooted:
-		_pin_left[i] = maxf(_pin_left[i], attack.root_slowed_seconds)
+		_pin_left[i] = maxf(_pin_left[i], attack.root_slowed_seconds * _effect_share(i))
 		_knock[i] = Vector2.ZERO
 		return
-	_knock[i] = away * attack.knockback * _kind_knockback[_type[i]]
+	_knock[i] = away * attack.knockback * _knock_taken(i)
+
+
+# Quanta strada fa il nemico i quando è spinto (1 = tutta).
+func _knock_taken(i: int) -> float:
+	return _kind_knockback[_type[i]] * _effect_share(i)
+
+
+# Quanto vale sul nemico i quello che non è danno: sugli élite una parte sola.
+func _effect_share(i: int) -> float:
+	return _elite_share if _elite_id[i] >= 0 else 1.0
 
 
 # Toglie HP a un nemico e, se serve, lo manda a terra. Risponde true se il
@@ -1660,8 +1672,13 @@ func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: flo
 
 
 # Mette o rinnova gli stati a tempo di un nemico. Una durata a 0 lascia lo
-# stato com'è. Chi è già rallentato tiene il rallentamento più forte.
-func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float) -> void:
+# stato com'è. Chi è già rallentato tiene il rallentamento più forte. Sugli
+# élite il rallentamento è meno forte e lo stordimento più corto, se il colpo
+# non ha già un numero suo per loro (own_numbers).
+func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float, own_numbers: bool = false) -> void:
+	if not own_numbers:
+		slow_fraction *= _effect_share(i)
+		stun_seconds *= _effect_share(i)
 	var status: int = _status[i]
 	var updated: int = status
 	if slow_seconds > 0.0:
@@ -1699,22 +1716,24 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		_apply_burn(i, attack.burn_damage_per_second, attack.burn_seconds, attack.burn_grows, attack.burn_growth_steps)
 	var status: int = _status[i]
 	var updated: int = status
+	var share: float = _effect_share(i)
 	if attack.terror_seconds > 0.0:
-		_terror_left[i] = maxf(_terror_left[i], attack.terror_seconds) if status & STATUS_TERROR != 0 else attack.terror_seconds
+		var scared_for: float = attack.terror_seconds * share
+		_terror_left[i] = maxf(_terror_left[i], scared_for) if status & STATUS_TERROR != 0 else scared_for
 		updated |= STATUS_TERROR
 		_terrified_now += 1
 	if attack.unbalance_seconds > 0.0:
-		_unbalance_left[i] = maxf(_unbalance_left[i], attack.unbalance_seconds) if status & STATUS_UNBALANCED != 0 else attack.unbalance_seconds
+		var unbalanced_for: float = attack.unbalance_seconds * share
+		_unbalance_left[i] = maxf(_unbalance_left[i], unbalanced_for) if status & STATUS_UNBALANCED != 0 else unbalanced_for
 		updated |= STATUS_UNBALANCED
 	if attack.weaken_seconds > 0.0 and attack.weaken_fraction > 0.0:
-		var factor: float = clampf(1.0 - attack.weaken_fraction, 0.0, 1.0)
+		var factor: float = clampf(1.0 - attack.weaken_fraction * share, 0.0, 1.0)
 		var weakened: bool = status & STATUS_WEAKENED != 0
 		_weaken_factor[i] = minf(_weaken_factor[i], factor) if weakened else factor
 		_weaken_left[i] = maxf(_weaken_left[i], attack.weaken_seconds) if weakened else attack.weaken_seconds
 		updated |= STATUS_WEAKENED
 	if attack.confuse_seconds > 0.0:
-		# Sugli élite il confuso dura meno.
-		var confused_for: float = attack.confuse_seconds * (_confuse_elite if _elite_id[i] >= 0 else 1.0)
+		var confused_for: float = attack.confuse_seconds * share
 		if status & STATUS_CONFUSED == 0:
 			_confused_now += 1
 			_confuse_left[i] = confused_for
@@ -1734,7 +1753,7 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		updated |= STATUS_CHARGED
 	# Passo M28: il prezzo di Blight e di Grave Burst (nemici più veloci).
 	if attack.haste_seconds > 0.0 and attack.haste_fraction > 0.0:
-		_apply_haste(i, attack.haste_fraction, attack.haste_seconds)
+		_apply_haste(i, attack.haste_fraction * share, attack.haste_seconds)
 	if attack.corrupt_seconds > 0.0:
 		_corrupt_power[i] = maxf(_corrupt_power[i], attack.affinity) if status & STATUS_CORRUPTED != 0 else attack.affinity
 		if status & STATUS_CORRUPTED == 0:
@@ -2088,7 +2107,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.knockback_to_axis and shape != TechniqueData.Shape.CIRCLE and direction != Vector2.ZERO:
 				var side: Vector2 = direction.orthogonal()
 				var off: float = rel.dot(side)
-				away = -side * signf(off) * minf(absf(off) / maxf(attack.knockback * _kind_knockback[_type[i]], 0.0001), 1.0)
+				away = -side * signf(off) * minf(absf(off) / maxf(attack.knockback * _knock_taken(i), 0.0001), 1.0)
 			_push_away(i, away, attack, rooted)
 	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
@@ -2962,7 +2981,7 @@ func _update_enemies(sim_delta: float) -> void:
 					continue
 				pulled = true
 				goal = pull[0]
-				vortex_step = (pull[2] as float) * sim_delta
+				vortex_step = (pull[2] as float) * sim_delta * _effect_share(i)
 				# La Luce esca: chi è tirato è all'amo.
 				if (pull[7] as float) > 0.0 and _hp[i] > 0.0:
 					_apply_hook(i, pull[7])
@@ -2978,7 +2997,7 @@ func _update_enemies(sim_delta: float) -> void:
 				if p.distance_squared_to(_storm_centers[k]) <= storm_reach * storm_reach:
 					pulled = true
 					goal = _storm_centers[k]
-					vortex_step = _storm_pulls[k] * sim_delta
+					vortex_step = _storm_pulls[k] * sim_delta * _effect_share(i)
 					break
 		# Passo M33a: dentro la nube di Vapore non vede il domatore e vaga.
 		var in_fog: bool = false
@@ -4738,7 +4757,7 @@ func _apply_m34_to(i: int, reaction: ReactionData) -> void:
 			_pin_left[i] = maxf(_pin_left[i], seconds)
 			_knock[i] = Vector2.ZERO
 			# Non attacca: lo stordito (si vede la sua tessera).
-			_apply_statuses(i, 0.0, 0.0, seconds)
+			_apply_statuses(i, 0.0, 0.0, seconds, true)
 			_m34_busy = true
 	# Proiettile vivo: scagliato via dal punto da cui veniva il colpo.
 	if reaction.fling_distance > 0.0 and index != -1 and _freeze_left[i] <= 0.0:
@@ -4887,7 +4906,7 @@ func _fling_step(i: int) -> void:
 							var side: Vector2 = direction.orthogonal()
 							if rel.dot(side) < 0.0:
 								side = -side
-							_knock[j] = side * reaction.fling_push * _kind_knockback[_type[j]]
+							_knock[j] = side * reaction.fling_push * _knock_taken(j)
 				j = next[j]
 	_hit_cause = KILL_HIT
 	if _fling_tamer[i] == 0 and reaction.fling_tamer_damage > 0.0:

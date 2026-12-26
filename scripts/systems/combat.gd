@@ -246,7 +246,10 @@ var _burns: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
-var _shield_left: float = 0.0
+# Gli scudi sul domatore: ognuno dura il suo tempo, ma conta solo il più forte (DESIGN.md:
+# "le protezioni non si sommano"). _guard è quello che conta adesso (null = nessuno).
+var _guards: Array[TamerGuard] = []
+var _guard: TamerGuard
 # I gorghi (PULL) in corso, uno per mostro e tecnica (passo M26: prima uno
 # solo; Maelstrom e Dust Devil possono girare insieme). Ogni voce: [secondi
 # che restano, centro, raggio, autore, tecnica in campo, stato a scatti
@@ -322,15 +325,12 @@ var _maxed_groups: Dictionary = {}
 var _trail_groups: Dictionary = {}
 var _flowers: Array = []
 var _next_flower: int = 0
-# Passo M21 (Acqua e occhi): il Finale dello scudo (lo stato ai vicini quando
-# finisce; null = niente) e il suo raggio; le pozze di Hot Spring; i getti che
+# Passo M21 (Acqua e occhi): le pozze di Hot Spring; i getti che
 # girano (Water Jet con la sua Forma: ognuno [colpo di lancio, colpi in tutto,
 # colpi fatti, intervallo, secondi al prossimo, mostro, da dove è partito,
 # direzione, quanto gira a ogni colpo, lunghezza, larghezza, mossa, colore,
 # foglio della libreria]); gli anelli che si ritirano (Ripple col suo Finale:
 # ognuno [secondi al ritiro, centro, raggio, colpo che tira, colore]).
-var _shield_finale: AttackInfo
-var _shield_finale_radius: float = 0.0
 var _springs: Array[Spring] = []
 var _sweeps: Array = []
 var _recoils: Array = []
@@ -379,10 +379,7 @@ func _process(delta: float) -> void:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
 			decoy_changed.emit(false, _decoy_center, _decoy_radius)
-	if _shield_left > 0.0:
-		_shield_left -= sim_delta
-		if _shield_left <= 0.0:
-			_end_shield()
+	_update_guards(sim_delta)
 	_update_vortices(sim_delta)
 	_update_end_bursts(sim_delta)
 	_update_bloodlusts(sim_delta)
@@ -708,14 +705,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# insieme alle tagliole che attirano (una, o due con la Forma).
 			_start_lures(technique, attack, origin, a)
 		TechniqueData.Effect.SHIELD:
-			_shield_left = technique.duration
-			# Passo M21: quanto para e quanti colpi (Scambi), e il Finale.
-			_shield_finale = _state_only(attack) if technique.finale_state_radius > 0.0 else null
-			_shield_finale_radius = technique.finale_state_radius
-			shield_rules_changed.emit(clampf(technique.guard_share, 0.0, 1.0), technique.shield_hits)
-			shield_changed.emit(true)
-			# Passo M27: Ironclad col suo Scambio rallenta il domatore finché dura.
-			_set_guard_slow(technique.guard_slow)
+			_raise_guard(technique, attack)
 
 
 # Il colpo di lancio della tecnica technique del mostro monster (passiva
@@ -2203,21 +2193,92 @@ class Spring:
 ## Da collegare al segnale shield_broken del domatore: lo scudo che para pochi
 ## colpi (Scambio di Bubble Guard) è scoppiato prima del tempo.
 func on_shield_broken() -> void:
-	if _shield_left <= 0.0:
+	if _guard != null:
+		_guard.left = 0.0
+		_end_guards()
+
+
+## Per quanti secondi di gioco regge ancora lo scudo che conta (0 = nessuno), per le prove.
+func guard_left() -> float:
+	return _guard.left if _guard != null else 0.0
+
+
+## Uno scudo sul domatore.
+class TamerGuard:
+	var technique: TechniqueData
+	## Secondi di gioco che restano.
+	var left: float = 0.0
+	## Quanta parte del danno para, e quanti colpi prima di scoppiare (0 = quanti ne arrivano).
+	var share: float = 1.0
+	var hits: int = 0
+	## Quanto rallenta il domatore finché dura (Ironclad col suo Scambio).
+	var slow: float = 0.0
+	## Il Finale: lo stato ai vicini quando finisce (null = no).
+	var finale: AttackInfo
+	var finale_radius: float = 0.0
+
+	## Più forte: para di più; a pari, regge quanti colpi arrivano; a pari, dura di più.
+	func beats(other: TamerGuard) -> bool:
+		if not is_equal_approx(share, other.share):
+			return share > other.share
+		if (hits == 0) != (other.hits == 0):
+			return hits == 0
+		return left > other.left
+
+
+# Un altro scudo sul domatore. La stessa mossa rifatta prende il posto della prima.
+func _raise_guard(technique: TechniqueData, attack: AttackInfo) -> void:
+	var made: TamerGuard = TamerGuard.new()
+	made.technique = technique
+	made.left = technique.duration
+	made.share = clampf(technique.guard_share, 0.0, 1.0)
+	made.hits = technique.shield_hits
+	made.slow = technique.guard_slow
+	if technique.finale_state_radius > 0.0:
+		made.finale = _state_only(attack)
+		made.finale_radius = technique.finale_state_radius
+	_guards = _guards.filter(func(guard: TamerGuard) -> bool: return guard.technique != technique)
+	_guards.append(made)
+	_choose_guard()
+
+
+func _update_guards(sim_delta: float) -> void:
+	if _guards.is_empty():
 		return
-	_shield_left = 0.0
-	_end_shield()
+	var ended: bool = false
+	for guard: TamerGuard in _guards:
+		guard.left -= sim_delta
+		ended = ended or guard.left <= 0.0
+	if ended:
+		_end_guards()
 
 
-# Lo scudo finisce (tempo scaduto o scoppiato): il domatore torna a prendere
-# danno e, col Finale, lo stato ai nemici vicini.
-func _end_shield() -> void:
-	shield_changed.emit(false)
-	# Passo M27: finita la corazza, il domatore cammina come prima.
-	_set_guard_slow(0.0)
-	if _shield_finale != null:
-		_guard_finale(_shield_finale, _shield_finale_radius)
-		_shield_finale = null
+# Gli scudi finiti (tempo scaduto o scoppiati) se ne vanno: conta il più forte di quelli
+# che restano; col Finale, lo stato ai nemici vicini.
+func _end_guards() -> void:
+	var over: Array[TamerGuard] = _guards.filter(func(guard: TamerGuard) -> bool: return guard.left <= 0.0)
+	_guards = _guards.filter(func(guard: TamerGuard) -> bool: return guard.left > 0.0)
+	_choose_guard()
+	for guard: TamerGuard in over:
+		if guard.finale != null:
+			_guard_finale(guard.finale, guard.finale_radius)
+
+
+# Dice al domatore lo scudo che conta, se è cambiato. Il rallentamento è il prezzo della
+# corazza: resta finché dura, anche se intanto conta un altro scudo.
+func _choose_guard() -> void:
+	var best: TamerGuard
+	var slow: float = 0.0
+	for guard: TamerGuard in _guards:
+		slow = maxf(slow, guard.slow)
+		if best == null or guard.beats(best):
+			best = guard
+	if best != _guard:
+		_guard = best
+		if best != null:
+			shield_rules_changed.emit(best.share, best.hits)
+		shield_changed.emit(best != null)
+	_set_guard_slow(slow)
 
 
 # Una copia del colpo di lancio che porta solo gli stati: niente danno, niente

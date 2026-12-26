@@ -462,8 +462,15 @@ func signature_moves_at(stage: int) -> Array[TechniqueData]:
 	return list
 
 
-## Se move è una firma della linea, a qualunque stadio (le firme hanno il
-## loro posto e non si tolgono mai).
+## Se la mossa move può lasciare il posto a arriving (null = a niente) fra quelle che il
+## mostro ha: tutte, tranne l'ultima firma, che resta sempre (DESIGN.md, "I quattro posti").
+func can_leave(move: TechniqueData, owned: Array[TechniqueData], arriving: TechniqueData) -> bool:
+	if not is_signature(move) or is_signature(arriving):
+		return true
+	return owned.any(func(other: TechniqueData) -> bool: return other != move and is_signature(other))
+
+
+## Se move è una firma della linea, a qualunque stadio.
 func is_signature(move: TechniqueData) -> bool:
 	if move == null:
 		return false

@@ -283,7 +283,8 @@ func on_gift_moves_wanted() -> void:
 		var lost: Array[TechniqueData] = []
 		var next: Array[TechniqueData] = []
 		if _squad[monster] != null:
-			for move: TechniqueData in _refused[monster] + _left_behind[monster]:
+			# Anche le firme del suo stadio che ha tolto o non ha voluto.
+			for move: TechniqueData in _refused[monster] + _left_behind[monster] + _squad[monster].signature_moves_at(_stages[monster]):
 				if not (_moves[monster] as Array).has(move) and not lost.has(move):
 					lost.append(move)
 			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].goal_moves:
@@ -330,13 +331,13 @@ func on_learn_chosen() -> void:
 
 
 ## Da collegare al segnale replace_chosen della schermata: la mossa nuova
-## prende il posto di replaced, che dev'essere una mossa di catalogo del
-## mostro (una firma non si toglie: non fa niente).
+## prende il posto di replaced, che dev'essere una mossa del mostro (l'ultima
+## firma non si toglie: non fa niente).
 func on_replace_chosen(replaced: TechniqueData) -> void:
 	if _current.is_empty():
 		return
 	var monster: int = _current[0]
-	if replaced == null or not (_moves[monster] as Array[TechniqueData]).has(replaced) or _squad[monster].is_signature(replaced):
+	if replaced == null or not (_moves[monster] as Array[TechniqueData]).has(replaced) or not _squad[monster].can_leave(replaced, _moves[monster], _current[1]):
 		return
 	var move: TechniqueData = _current[1]
 	_current = []

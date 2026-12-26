@@ -41,6 +41,9 @@ const SLOTS_AT: Vector2 = Vector2(-230.0, 216.0)
 const SLOT_WIDTH: float = 1050.0
 const SLOT_STEP: float = 30.0
 const SLOT_GAP: float = 10.0
+## Con "Tieni queste" sotto le fasce, titolo e fasce salgono di tanto: così non finisce
+## sopra la striscia dei mostri.
+const KEEP_LIFT: float = 50.0
 const TITLE_TEXT: String = "Evoluzione"
 ## Pagina della strada: cosa vuol dire, sotto il poster.
 const PATH_TEXT: String = "La strada fa salire due statistiche adesso, e resta per sempre."
@@ -77,6 +80,8 @@ var _poster: ChoicePoster
 var _header: ChoiceHeader
 var _cards: Control
 var _back_button: ChoiceMini
+# Pagina della firma: "Tieni queste", la firma nuova non entra.
+var _keep_button: ChoiceMini
 # I nomi e le righe di prima ("Come: …", "Firma nuova: …", "Statistiche
 # +20%"): li leggono le prove; a schermo le stesse cose stanno sul poster.
 var _old_name: Label
@@ -202,13 +207,13 @@ func shown_page() -> String:
 
 
 ## Per le prove e la partita automatica: nella pagina della firma, i posti che
-## si possono scegliere (0 = il primo); le firme no.
+## si possono scegliere (0 = il primo): anche la firma di prima.
 func signature_choices() -> PackedInt32Array:
 	var list: PackedInt32Array = PackedInt32Array()
 	if not _signature_page:
 		return list
 	for k: int in _slot_moves.size():
-		if not _data.is_signature(_slot_moves[k]):
+		if not _drops.has(_slot_moves[k]):
 			list.append(k)
 	return list
 
@@ -357,11 +362,12 @@ func _pick(index: int) -> void:
 			return
 		_finish()
 		return
-	# Pagina della firma: una mossa di catalogo lascia il posto.
-	if index < 0 or index >= _slot_moves.size() or _data.is_signature(_slot_moves[index]) or _drops.has(_slot_moves[index]):
+	# Pagina della firma: una mossa lascia il posto, o la firma nuova non entra.
+	var refuses: bool = index == _slot_moves.size() and _can_refuse()
+	if index < 0 or index >= _slot_moves.size() + int(refuses) or (not refuses and _drops.has(_slot_moves[index])):
 		choice_refused.emit()
 		return
-	_drops.append(_slot_moves[index])
+	_drops.append(_waiting_signatures[_drops.size()] if refuses else _slot_moves[index])
 	if _drops.size() < _waiting_signatures.size():
 		_show_signature_page()
 		return
@@ -378,7 +384,7 @@ func _finish() -> void:
 
 
 # Le firme del nuovo stadio che non trovano un posto libero (in ordine): per
-# ognuna si sceglie quale mossa di catalogo lascia il posto. Senza posti o
+# ognuna si sceglie quale mossa lascia il posto. Senza posti o
 # senza le mosse della squadra: nessuna.
 func _signatures_without_room() -> Array[TechniqueData]:
 	var list: Array[TechniqueData] = []
@@ -430,6 +436,7 @@ func _upgrades() -> MoveUpgradesConfig:
 
 
 func _clear_cards() -> void:
+	_keep_button.visible = false
 	for child: Node in _cards.get_children():
 		_cards.remove_child(child)
 		child.queue_free()
@@ -510,11 +517,16 @@ func _show_passives(restart: bool = false) -> void:
 		_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details, restart)
 		_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la passiva del nuovo stadio%s · clic o tasti 1, 2%s" % [_data.name_at(_from_stage), _data.name_at(_to_stage), ", o tieni la sua" if _kept != null else "", ", 3" if _kept != null else ""], restart, ChoiceHeader.NORMAL_SIZE, _back_button.size.x if _back_button.visible else 0.0)
 		if _back_button.visible:
-			_back_button.position = _header.mini_position(_back_button.size)
+			_back_button.position = _header.position + _header.mini_position(_back_button.size)
 
 
-# La pagina della firma: i posti sono pieni, quale mossa di catalogo lascia
-# il posto alla firma? Una fascia bassa per posto; le firme ci sono ma non si scelgono.
+# Vero se la firma nuova può restare fuori: solo se di firme gliene resta una.
+func _can_refuse() -> bool:
+	return _slot_moves.any(func(move: TechniqueData) -> bool: return _data.is_signature(move) and not _drops.has(move))
+
+
+# La pagina della firma: i posti sono pieni, quale mossa lascia il posto alla
+# firma? Una fascia bassa per posto, e sotto "Tieni queste": la firma non entra.
 func _show_signature_page() -> void:
 	_signature_page = true
 	var signature: TechniqueData = _waiting_signatures[_drops.size()]
@@ -526,24 +538,26 @@ func _show_signature_page() -> void:
 		var element: TypeData = move.element_in(_data, _to_stage)
 		var element_name: String = element.display_name if element != null else ""
 		var blocked: String = ""
-		if _data.is_signature(move):
-			blocked = "Firma ◆ · non si toglie"
-			_card_texts.append("[%d] | ◆ %s | %s · Firma: non si toglie" % [k + 1, move.display_name, element_name])
-		elif _drops.has(move):
+		var shown_name: String = ("◆ %s" if _data.is_signature(move) else "%s") % move.display_name
+		if _drops.has(move):
 			blocked = "Già scelta per un'altra firma"
-			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, move.display_name, element_name])
+			_card_texts.append("[%d] | %s | %s · Già scelta per un'altra firma" % [k + 1, shown_name, element_name])
 		else:
-			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, move.display_name, element_name, TechniqueInfo.describe(move, element, _gem(move))], MoveChoice.notes(move, links_config, _gem(move))])).strip_edges())
+			_card_texts.append("\n".join(PackedStringArray(["[%d] | %s | %s · %s · Lascia il posto" % [k + 1, shown_name, element_name, TechniqueInfo.describe(move, element, _gem(move))], MoveChoice.notes(move, links_config, _gem(move))])).strip_edges())
 		_cards.add_child(_slot_card(k, element, blocked, false))
 	_fit_slots()
+	_keep_button.setup(str(_slot_moves.size() + 1), "Tieni queste: %s non entra" % signature.display_name)
+	_keep_button.visible = _can_refuse()
+	if _keep_button.visible:
+		_count += 1
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
 	_page_seconds = 0.0
 	_back_button.setup("Esc", "Passive")
 	_back_button.visible = true
 	_place_cards()
 	var numbers: String = MoveChoice.numbers_line(signature).to_lower()
-	_header.announce("Quale mossa lascia il posto a %s?" % signature.display_name, "Entra %s%s · le firme ◆ non si tolgono" % [signature.display_name, " · " + numbers if numbers != "" else ""], false, ChoiceHeader.NORMAL_SIZE, _back_button.size.x)
-	_back_button.position = _header.mini_position(_back_button.size)
+	_header.announce("Quale mossa lascia il posto a %s?" % signature.display_name, "Entra %s%s · una firma ◆ resta sempre" % [signature.display_name, " · " + numbers if numbers != "" else ""], false, ChoiceHeader.NORMAL_SIZE, _back_button.size.x)
+	_back_button.position = _header.position + _header.mini_position(_back_button.size)
 	var character: String = MoveChoice.character_line(signature, links_config)
 	var warning: String = WARNING_TEXT if character == "" else "%s · %s\n%s" % [signature.display_name, character, WARNING_TEXT]
 	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, warning)
@@ -557,6 +571,8 @@ func _slot_card(k: int, element: TypeData, blocked: String, slim: bool) -> Choic
 	card.compact = true
 	card.slim = slim
 	card.setup(str(k + 1), element.color if element != null else GOLD, null, MoveChoice.slot_facts(move, element, blocked, _taken(move), _upgrades(), links_config, _gem(move)), k * CARD_STAGGER)
+	if blocked == "" and _data.is_signature(move):
+		card.facts.tag = MoveChoice.LEAVING_SIGNATURE
 	card.enabled = blocked == ""
 	card.pressed.connect(func() -> void: _pick(k))
 	return card
@@ -609,14 +625,19 @@ func _place_cards() -> void:
 	var from: Vector2 = SLOTS_AT if _signature_page else PASSIVES_AT
 	var step: float = SLOT_STEP if _signature_page else PASSIVE_STEP
 	var gap: float = SLOT_GAP if _signature_page else PASSIVE_GAP
-	var y: float = from.y
+	var lift: float = KEEP_LIFT if _signature_page and _keep_button != null and _keep_button.visible else 0.0
+	if _header != null:
+		_header.position.y = -lift
+	var y: float = from.y - lift
 	var index: int = 0
 	for card: ChoiceCard in shown_choice_cards():
 		card.position = Vector2(middle + from.x + step * index, y)
 		y += card.size.y + gap
 		index += 1
+	if _keep_button != null:
+		_keep_button.position = Vector2(middle + from.x + step * index, y)
 	if _back_button != null and _header != null:
-		_back_button.position = _header.mini_position(_back_button.size)
+		_back_button.position = _header.position + _header.mini_position(_back_button.size)
 
 
 func _build() -> void:
@@ -647,6 +668,10 @@ func _build() -> void:
 	_back_button.pressed.connect(_go_back)
 	_back_button.visible = false
 	_screen.add_child(_back_button)
+	_keep_button = ChoiceMini.new()
+	_keep_button.pressed.connect(func() -> void: _pick(_slot_moves.size()))
+	_keep_button.visible = false
+	_screen.add_child(_keep_button)
 	# Le scritte di prima, per le prove: non si vedono.
 	_old_name = _hidden_label()
 	_new_name = _hidden_label()

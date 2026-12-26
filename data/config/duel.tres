@@ -231,6 +231,7 @@ help_share_max = 0.85
 rest_longer_below = 70.0
 rest_none_from = 130.0
 repeat_share = 0.6
+second_time_share = 0.5
 notch_per_point = 0.007
 notch_max = 2.0
 cover_per_point = 0.004

@@ -17,7 +17,7 @@ enum Kind {
 	STUN,  ## salta un attacco (terror: per la scritta)
 	STATE,  ## un altro stato: tick_state, count
 	SHIELD,  ## scudo su chi si sceglie
-	HEAL,  ## cura chi si sceglie: amount (parte della vita massima); rialza un KO
+	HEAL,  ## cura chi si sceglie: amount (parte della vita massima); rialza un KO solo con revives
 	HEAL_LATER,  ## cura tutti (con one_target solo il bersaglio) all'inizio dei prossimi turni: turns, amount
 	GUARD,  ## chi si sceglie prende amount del danno per turns turni del boss
 	REWIND,  ## ridà la vita persa nell'ultimo turno del boss
@@ -68,6 +68,8 @@ enum Kind {
 @export var line_gain: int = 0
 ## HEAL_LATER: cura solo il bersaglio.
 @export var one_target: bool = false
+## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
+@export var revives: bool = false
 @export_group("Trappole")
 ## Agisce sempre, anche se un'altra trappola è già scattata.
 @export var always: bool = false

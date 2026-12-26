@@ -385,7 +385,7 @@ func _ready() -> void:
 	_squad.tamer_saved.connect(_on_tamer_saved)
 	_tamer.damaged.connect(func(_amount: int) -> void: _last_damage = _elapsed)
 	_evolution_screen.signature_drop_picked.connect(func(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
-		_log("%s: la firma %s prende il posto di %s" % [_name_of(monster), signature.display_name, dropped.display_name]))
+		_log("%s: la firma %s prende il posto di %s" % [_name_of(monster), signature.display_name, dropped.display_name] if dropped != signature else "%s: la firma %s non entra" % [_name_of(monster), signature.display_name]))
 	_levels.level_changed.connect(_on_monster_level_changed)
 	_squad.techniques_ready.connect(_on_techniques)
 	_squad.techniques_changed.connect(_on_techniques)

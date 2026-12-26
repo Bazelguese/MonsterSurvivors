@@ -654,7 +654,7 @@ func _check_free_actions() -> void:
 	again.effects = [_effect(Kind.REPEAT)]
 	_new_duel([_fighter(MEDUSA, 1, [_made_up("lightning", again)]), _fighter(TARTARUGA, 1, [move])], 50.0)
 	_use(0, 1)
-	_same(_use(1, 1), 40, "doppia: la mossa dopo parte due volte")
+	_same(_use(1, 1), 30, "doppia: la mossa dopo parte due volte, la seconda a metà")
 	_same(_duel._focus, 20.0, "e si paga una volta")
 	# Il boss muore per una cosa che resta: il duello finisce una volta sola.
 	var stay: DuelMoveData = _data(1.0)
@@ -917,7 +917,10 @@ func _check_water() -> void:
 	_duel._fighter_down[1] = 1
 	_next_round()
 	_use(0, 2, 2)
-	_check(not _duel.is_fighter_down(1), "Hot Spring: rialza un KO")
+	_check(_duel.is_fighter_down(1) and _duel._state == DuelSystem._State.TARGETING, "Hot Spring: su un KO non si può usare")
+	_duel._life[0] -= 1.0
+	_duel.on_support_target_chosen(1)
+	_check(_duel.is_fighter_down(1), "Hot Spring: chi è a terra ci resta")
 	_next_round()
 	_same(_duel._tamer_hp, 55, "Hot Spring: al turno dopo cura tutti del 5%")
 	_next_round()
@@ -935,7 +938,8 @@ func _check_water() -> void:
 	_row(0)
 	_check(_closes[1] == 1, "Ebb Tide: ora la riga si accende (%s)" % _notes[1])
 	_use(0, 1)
-	_check(_duel._tamer_hp == 100 and not _duel.is_fighter_down(1) and is_equal_approx(_duel._life[1], 0.5), "Ebb Tide: tutta la vita persa torna, e chi è andato KO si rialza")
+	_check(_duel._tamer_hp == 100 and not _duel.is_fighter_down(1) and is_equal_approx(_duel._life[1], _duel._max_life[1] * _duel.config.revive_life_share), "Ebb Tide: tutta la vita persa torna, e chi è andato KO si rialza con un quarto della vita")
+	_check(not _duel._can_act(1), "Ebb Tide: chi si è rialzato in questo giro non agisce")
 	for stage: int in [1, 2, 3]:
 		_with(MEDUSA, ["signatures/transfix", "signatures/maelstrom"], 0.0, stage)
 		_use(0, 1)
@@ -1168,7 +1172,7 @@ func _check_lightning() -> void:
 	_with(LEMURE, ["lightning/overclock"], 0.0, 1, ["metal/railshot"])
 	_use(0, 1)
 	focus = _duel._focus
-	_same(_use(1, 1), 26 + 52, "Overclock: Railshot due volte, e la seconda trova l'armatura rotta dalla prima")
+	_same(_use(1, 1), 26 + 26, "Overclock: Railshot due volte; la seconda vale metà, ma trova l'armatura rotta dalla prima")
 	_same(_duel._focus, focus - 25.0, "e la seconda è gratis")
 	_with(LEMURE, ["signatures/blow_a_fuse", "signatures/stormcatcher"], 0.8)
 	_same(_use(0, 1), 68, "Blow a Fuse: +14 per tacca")

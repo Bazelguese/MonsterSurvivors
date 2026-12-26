@@ -7,6 +7,8 @@ extends RefCounted
 const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 ## Il sistema nuovo di statistiche e crescita (acceso da wide_scale).
 const STATS_CONFIG: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.tres")
+## I massimi degli stati nell'orda, per scriverli sulle carte.
+const STATES_CONFIG: EnemyStatesConfig = preload("res://data/config/enemy_states.tres")
 const STATE_WORDS: Dictionary = {
 	TypeData.ElementState.BURN: "brucia",
 	TypeData.ElementState.SLOW: "rallenta",
@@ -164,7 +166,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.fuse_seconds > 0.0:
 		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
 	if technique.burn_growth_steps > 1:
-		parts.append("la bruciatura cresce di %d passi" % technique.burn_growth_steps)
+		parts.append("la bruciatura cresce di %d passi (fino a %d)" % [technique.burn_growth_steps, STATES_CONFIG.burn_max_steps])
 	if technique.split_strikes > 1:
 		match technique.effect:
 			TechniqueData.Effect.TRAP:
@@ -176,7 +178,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.fan_lines > 1:
 		parts.append("%d linee a ventaglio" % technique.fan_lines)
 	if technique.area_growth > 0.0:
-		parts.append("si allunga" if technique.shape == TechniqueData.Shape.LINE else "si allarga")
+		parts.append("%s fino a x%s" % ["si allunga" if technique.shape == TechniqueData.Shape.LINE else "si allarga", _number(1.0 + technique.area_growth)])
 	if technique.follows_caster:
 		parts.append("segue il mostro")
 	if technique.finale_fire > 0.0:

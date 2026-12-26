@@ -169,9 +169,10 @@ func _on_telegraphed(attack: int, elite: int, _t: TechniqueData, _s: TechniqueDa
 	hold.leaves_mark = false
 	hold.single_target = true
 	if _hold_next == "stun":
-		hold.stun_seconds = HOLD_SECONDS
+		# Su un élite dura metà: così regge HOLD_SECONDS.
+		hold.stun_seconds = HOLD_SECONDS / _horde.states_config.elite_effect_share
 	else:
-		hold.terror_seconds = HOLD_SECONDS
+		hold.terror_seconds = HOLD_SECONDS / _horde.states_config.elite_effect_share
 	_hold_next = ""
 	_hold_time = _time
 	_hold_attack = attack

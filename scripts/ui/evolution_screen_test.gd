@@ -11,6 +11,8 @@ extends Node
 
 const MOLE: int = 0
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
+## Dove comincia la striscia dei mostri, contando dal basso.
+const KEEP_ABOVE: float = 190.0
 
 @onready var _screen: EvolutionScreen = $EvolutionScreen
 
@@ -165,19 +167,21 @@ func _check_signature() -> void:
 	_check(_screen.shown_page() == "firma" and _picked.is_empty() and header.shown_title() == "Quale mossa lascia il posto a %s?" % signature.display_name and header.shown_hint().begins_with("Entra %s · danno " % signature.display_name) and _screen.poster().shown_detail() == EvolutionScreen.WARNING_TEXT, "tasto 1 coi posti pieni: in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
 	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
 	var texts: PackedStringArray = _screen.shown_cards()
-	_check(cards.size() == 4 and not cards[0].enabled and cards[0].facts.tag.contains("NON SI TOGLIE") and cards[3].enabled and _fit(cards), "quattro fasce: la firma grigia con \"non si toglie\", le altre si possono scegliere")
+	_check(cards.size() == 4 and cards[0].enabled and cards[0].facts.tag == MoveChoice.LEAVING_SIGNATURE and cards[3].enabled and _fit(cards), "quattro fasce: anche la firma di prima può lasciare il posto")
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	_check((cards[3] as ChoiceRibbon).compact and cards[3].get_global_rect().end.x <= view.x and cards[3].get_global_rect().end.y <= view.y - EvolutionScreen.VEIL_ENDS_ABOVE and cards[3].position.y >= cards[2].position.y + cards[2].size.y, "le quattro fasce basse stanno una sotto l'altra, dentro lo schermo e sopra la striscia dei mostri")
-	_check(texts[0].contains("Firma nuova: %s" % signature.display_name) and texts[1].contains("◆ %s" % _moves[0].display_name) and texts[1].contains("non si toglie") and texts[4].contains("Lascia il posto"), "i testi che leggono le altre prove sono quelli di prima")
+	_check(texts[0].contains("Firma nuova: %s" % signature.display_name) and texts[1].contains("◆ %s" % _moves[0].display_name) and texts[1].contains("Lascia il posto") and texts[4].contains("Lascia il posto"), "i testi che leggono le altre prove sono quelli di prima")
 	var last: PackedStringArray = PackedStringArray()
 	for row: PackedStringArray in cards[3].facts.rows:
 		last.append("%s %s" % [row[0], row[2]])
 	_check(cards[3].facts.rows[cards[3].facts.rows.size() - 1] == PackedStringArray(["CARTE PERSE", "", "2", ""]) and cards[1].facts.rows[cards[1].facts.rows.size() - 1][2] == "0", "la mossa potenziata due volte dice che si perdono 2 carte (%s)" % ", ".join(last))
-	_check(_screen.signature_choices() == PackedInt32Array([1, 2, 3]), "si possono togliere le tre mosse di catalogo")
+	_check(_screen.signature_choices() == PackedInt32Array([0, 1, 2, 3]), "può lasciare il posto ognuna delle quattro")
+	var keep: ChoiceMini = _screen.get("_keep_button")
+	_check(keep.visible and keep.text.contains("%s non entra" % signature.display_name) and keep.get_global_rect().position.y >= cards[3].get_global_rect().end.y and keep.get_global_rect().end.y <= view.y - KEEP_ABOVE and keep.get_global_rect().end.x <= view.x, "e sotto \"%s\", sopra la striscia dei mostri (finisce a %s)" % [keep.text, keep.get_global_rect().end])
 	_check(cards[3].facts.duel == TechniqueInfo.duel_line(_moves[3]) and texts[4].contains(cards[3].facts.duel), "ogni scheda ha la frase del duello della sua mossa (%s)" % cards[3].facts.duel)
 	await _settle()
-	await _click(_screen.click_point(0))
-	_check(_bad == 1 and _drops.is_empty(), "clic sulla firma: rifiutato, col suo segnale")
+	await _press_key(KEY_6)
+	_check(_drops.is_empty() and _screen.shown_page() == "firma", "un tasto senza fascia non fa niente")
 	await _press_key(KEY_ESCAPE)
 	_check(_screen.shown_page() == "passive" and header.shown_title() == "Evoluzione" and _screen.poster().shown_detail().contains("Come ci è arrivato"), "Esc torna alle passive")
 	await _settle()
@@ -190,6 +194,17 @@ func _check_signature() -> void:
 	await _settle()
 	await _press_key(KEY_4)
 	_check(_drops.size() == 1 and _drops[0][0] == MOLE and _drops[0][1] == signature and _drops[0][2] == _moves[3] and _picked == [1], "passiva 2, poi tasto 4: %s lascia il posto a %s, e la passiva scelta è la seconda" % [_moves[3].display_name, signature.display_name])
+	# La firma di prima lascia il posto a quella nuova; oppure quella nuova non entra.
+	for case: Array in [[KEY_1, _moves[0], "tasto 1: la firma di prima lascia il posto"], [KEY_5, signature, "tasto 5: si tengono queste, la firma nuova non entra"]]:
+		_screen.on_evolution_changed(false)
+		_drops.clear()
+		_picked.clear()
+		_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+		await _settle()
+		await _press_key(KEY_1)
+		await _settle()
+		await _press_key(case[0])
+		_check(_drops.size() == 1 and _drops[0][1] == signature and _drops[0][2] == case[1] and _picked == [0], case[2])
 
 
 # Coi colpi legati: il carattere della firma nuova e delle mosse che ha, e la

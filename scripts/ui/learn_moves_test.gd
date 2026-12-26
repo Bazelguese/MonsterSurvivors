@@ -275,15 +275,11 @@ func _test_level_up_pause() -> bool:
 	var cards_ok: bool = cards.size() == 4
 	for k: int in mini(cards.size(), turtle_moves.size()):
 		var signature: bool = _turtle_data.is_signature(turtle_moves[k])
-		cards_ok = cards_ok and cards[k].contains(("◆ %s" if signature else "%s") % turtle_moves[k].display_name) and (cards[k].contains("non si toglie") == signature)
-	_check(group, "tasto 2: una carta per posto, le firme col rombo", _screen.shown_page() == "sostituisci" and cards_ok and _screen.replaceable_positions() == PackedInt32Array([2, 3]), " / ".join(cards))
+		cards_ok = cards_ok and cards[k].contains(("◆ %s" if signature else "%s") % turtle_moves[k].display_name) and cards[k].contains("Lascia il posto")
+	_check(group, "tasto 2: una carta per posto, le firme col rombo; con due firme può lasciare il posto anche una di loro", _screen.shown_page() == "sostituisci" and cards_ok and _screen.replaceable_positions() == PackedInt32Array([0, 1, 2, 3]), " / ".join(cards))
 	if _pose == 2:
 		print("Posa: quale mossa lascia il posto a Chomp.")
 		return false
-	refusals = _refusals
-	await _key(KEY_1)
-	await _click_at(_screen.click_point(1))
-	_check(group, "una firma non si sceglie (tasto 1 e clic sulla seconda)", _refusals == refusals + 2 and _screen.shown_page() == "sostituisci" and _eq(_squad.moves_of(_turtle), turtle_moves), "rifiuti %d" % (_refusals - refusals))
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
 	_check(group, "Esc torna alla proposta", _screen.shown_page() == "proposta" and _eq(_squad.moves_of(_turtle), turtle_moves), _screen.shown_page())
@@ -388,14 +384,10 @@ func _test_signature_full() -> bool:
 	await _wait(SETTLE)
 	var cards: PackedStringArray = _evolution_screen.shown_cards()
 	_check(group, "dopo la passiva: \"Firma nuova: Undermine\", quale mossa lascia il posto", _evolution_open and _evolution_screen.shown_page() == "firma" and cards[0].contains("Firma nuova: Undermine") and cards.size() == 5, " / ".join(cards))
-	_check(group, "una carta per posto, la firma Fault Line col rombo e non si sceglie", cards.size() == 5 and cards[1].contains("◆ Fault Line") and cards[1].contains("non si toglie") and _evolution_screen.signature_choices() == PackedInt32Array([1, 2, 3]), " / ".join(cards))
+	_check(group, "una carta per posto, la firma Fault Line col rombo", cards.size() == 5 and cards[1].contains("◆ Fault Line") and cards[1].contains("Lascia il posto") and _evolution_screen.signature_choices() == PackedInt32Array([0, 1, 2, 3]), " / ".join(cards))
 	if _pose == 3:
 		print("Posa: la firma Undermine coi posti pieni.")
 		return false
-	var refusals: int = _refusals
-	await _key(KEY_1)
-	await _click_at(_evolution_screen.click_point(0))
-	_check(group, "la firma non si sceglie (tasto 1 e clic)", _refusals == refusals + 2 and _evolution_screen.shown_page() == "firma" and _evolution_open, "rifiuti %d" % (_refusals - refusals))
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
 	_check(group, "Esc torna alle passive", _evolution_screen.shown_page() == "passive" and _evolution_open, _evolution_screen.shown_page())
@@ -542,7 +534,8 @@ func _test_pact_and_recruit() -> void:
 	await _key(KEY_1)
 	await _wait(SETTLE)
 	var choices: PackedInt32Array = _evolution_screen.signature_choices()
-	_check(group, "evoluzione del reclutato: posti pieni, si sceglie chi lascia il posto a Undermine", _evolution_screen.shown_page() == "firma" and choices.size() == 3, _evolution_screen.shown_page())
+	_check(group, "evoluzione del reclutato: posti pieni, si sceglie chi lascia il posto a Undermine", _evolution_screen.shown_page() == "firma" and choices.size() == 4, _evolution_screen.shown_page())
+	choices = choices.slice(1)
 	if not choices.is_empty():
 		await _key(KEYS_MONSTER[choices[0]])
 	await _until(func() -> bool: return not _evolution_open)

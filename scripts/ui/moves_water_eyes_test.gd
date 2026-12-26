@@ -704,7 +704,7 @@ func _test_bubble_guard() -> void:
 	_launch(once, _caster())
 	tamer.take_damage(TAMER_HIT)
 	i = _find(near)
-	_check(tag, "il suo Scambio: para il primo colpo e scoppia subito (col Finale: i vicini rallentati)", tamer.hp == tamer.data.max_hp and _broken == 1 and combat._shield_left <= 0.0 and i != -1 and horde._status[i] & Horde.STATUS_SLOW != 0, "hp %d, scoppi %d" % [tamer.hp, _broken])
+	_check(tag, "il suo Scambio: para il primo colpo e scoppia subito (col Finale: i vicini rallentati)", tamer.hp == tamer.data.max_hp and _broken == 1 and combat.guard_left() <= 0.0 and i != -1 and horde._status[i] & Horde.STATUS_SLOW != 0, "hp %d, scoppi %d" % [tamer.hp, _broken])
 	tamer.take_damage(TAMER_HIT)
 	_check(tag, "il suo Scambio: il secondo colpo arriva; ricarica a metà (%s s)" % _num(plain.cooldown * 0.5), tamer.hp == tamer.data.max_hp - int(TAMER_HIT) and is_equal_approx(once.cooldown, plain.cooldown * 0.5), "hp %d" % tamer.hp)
 	_reset_tamer()
@@ -972,7 +972,7 @@ func _check_volumes(tag: String, expected: Array) -> void:
 func _clear_field() -> void:
 	# Prima finiscono le aree, gli scudi e i colpi lasciati dalle prove di prima.
 	var waited: float = 0.0
-	while waited < CLEAR_WAIT and not (combat._burns.is_empty() and combat._living.is_empty() and combat._springs.is_empty() and combat._sweeps.is_empty() and combat._recoils.is_empty() and combat._shield_left <= 0.0):
+	while waited < CLEAR_WAIT and not (combat._burns.is_empty() and combat._living.is_empty() and combat._springs.is_empty() and combat._sweeps.is_empty() and combat._recoils.is_empty() and combat.guard_left() <= 0.0):
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)

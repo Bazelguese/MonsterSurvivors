@@ -70,6 +70,11 @@ static func numbers_line(move: TechniqueData, taken: Dictionary = {}, upgrades: 
 	return " · ".join(parts)
 
 
+## Le scritte su una firma quando si sceglie chi lascia il posto.
+const LAST_SIGNATURE: String = "Ultima firma ◆ · resta"
+const LEAVING_SIGNATURE: String = "FIRMA ◆ · LASCIA IL POSTO"
+
+
 ## I fatti della scheda di una mossa che il mostro ha, nella pagina in cui si
 ## sceglie chi lascia il posto. blocked: perché non si può scegliere ("" = si
 ## può: allora dice quante carte si perdono). Coi colpi legati (links) c'è il

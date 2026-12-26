@@ -60,6 +60,8 @@ const AIM_BOSS: int = -1
 const AIM_SQUAD: int = -2
 ## In who_can_act_changed: non ha agito, ma le azioni del round sono finite.
 const NO_ACTIONS: int = 2
+## In who_can_act_changed: si è rialzato in questo giro, e agisce dal prossimo.
+const RISEN: int = 3
 
 @export var config: DuelConfig
 @export var chart: TypeChart
@@ -390,6 +392,8 @@ var _moves: DuelMoves
 var _boost_bonus: float = 0.0
 ## Chi ha già agito in questo turno, chi è sottoterra.
 var _acted: PackedByteArray = PackedByteArray()
+## Chi è stato rialzato in questo giro: è in piedi ma non agisce (con Soccorri sì).
+var _risen: PackedByteArray = PackedByteArray()
 ## Le azioni che restano in questo round (se si contano).
 var _actions_left: int = 0
 var _under: PackedByteArray = PackedByteArray()
@@ -398,6 +402,8 @@ var _under: PackedByteArray = PackedByteArray()
 var _choice: int = 0
 var _choice_target: int = -1
 var _repeats: int = 0
+# Il mostro la cui mossa sta partendo una seconda volta per il raddoppio (-1 = nessuno).
+var _doubled_by: int = -1
 var _free_attack_open: bool = false
 var _wind: bool = false
 ## Mosse che riposano: Vector2i(mostro, voce) -> ultimo giro di riposo.
@@ -537,6 +543,8 @@ func start(setup: DuelSetup) -> void:
 	_life_lost.clear()
 	_taunt_now = null
 	_acted.resize(setup.fighters.size())
+	_risen.resize(setup.fighters.size())
+	_risen.fill(0)
 	_under.resize(setup.fighters.size())
 	_under.fill(0)
 	_init_fighters(setup)
@@ -773,6 +781,7 @@ func _launch(choice: int, target: int) -> void:
 	_choice = choice
 	_choice_target = target
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
+	_doubled_by = _moves.repeat_by if _repeats > 0 else -1
 	if is_move:
 		_moves.repeat_ready = false
 		_repeats += _relics.move_launched(_choice_element(fighter, choice), data, ordered)
@@ -830,9 +839,13 @@ func _next_in_action() -> void:
 		return
 	if _repeats > 0:
 		_repeats -= 1
+		# Prima la seconda volta di Overclock, poi quella del cimelio, che ha la sua regola.
+		_stats.begin_time(_doubled_by)
+		_doubled_by = -1
 		_relics.repeat_starts(_repeats == 0)
 		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
 		return
+	_stats.begin_time(-1)
 	_relics.move_ended()
 	if _free_attack_comes():
 		_free_attack_open = false
@@ -1042,6 +1055,7 @@ func revived_life(fighter: int) -> int:
 func rescue_fighter(fighter: int) -> void:
 	heal_target(fighter + 1, 0.0, true)
 	_acted[fighter] = 0
+	_risen[fighter] = 0
 	_actor = fighter
 
 
@@ -1064,6 +1078,7 @@ func on_dodge_pressed() -> void:
 
 func _begin_player_turn() -> void:
 	_acted.fill(0)
+	_risen.fill(0)
 	_refill_actions()
 	_start_queue.clear()
 	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
@@ -1180,7 +1195,7 @@ func _can_act(fighter: int) -> bool:
 
 # Vero se il mostro è in piedi e non ha agito in questo turno.
 func _is_waiting(fighter: int) -> bool:
-	return fighter >= 0 and fighter < _acted.size() and _acted[fighter] == 0 and not is_fighter_down(fighter)
+	return fighter >= 0 and fighter < _acted.size() and _acted[fighter] == 0 and _risen[fighter] == 0 and not is_fighter_down(fighter)
 
 
 ## Vero se resta almeno un'azione (o se non si contano).
@@ -1290,7 +1305,7 @@ func _offer() -> void:
 func _emit_who_can_act(current: int) -> void:
 	var can: PackedByteArray = PackedByteArray()
 	for i: int in _acted.size():
-		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) else 0))
+		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) else (RISEN if _risen[i] == 1 and not is_fighter_down(i) else 0)))
 	if config.orders:
 		can.append(1 if _orders.can_speak() else 0)
 	who_can_act_changed.emit(can, current)
@@ -1541,7 +1556,8 @@ func life_lost_total() -> float:
 	return total
 
 
-## Domatore e mostri riprendono la vita persa; chi è andato KO si rialza.
+## Domatore e mostri riprendono la vita persa nell'ultimo turno del boss; chi è caduto in
+## quel turno si rialza, chi era già a terra no.
 func rewind_life() -> void:
 	if _life_lost.is_empty():
 		return
@@ -1553,8 +1569,8 @@ func rewind_life() -> void:
 		if _life_lost[i + 1] <= 0.0:
 			continue
 		if is_fighter_down(i):
-			_fighter_down[i] = 0
-			fighter_revived.emit(i)
+			_stand_up(i)
+			continue
 		_life[i] = minf(_life[i] + _life_lost[i + 1], _max_life[i])
 		fighter_life_changed.emit(i, _life[i], _max_life[i])
 	_life_lost.fill(0.0)
@@ -1584,6 +1600,15 @@ func emit_boss_hp() -> void:
 		_end(true)
 
 
+# Un mostro torna in piedi, debole, e in questo giro non agisce.
+func _stand_up(i: int) -> void:
+	_fighter_down[i] = 0
+	_risen[i] = 1
+	_life[i] = _max_life[i] * config.revive_life_share
+	fighter_revived.emit(i)
+	fighter_life_changed.emit(i, _life[i], _max_life[i])
+
+
 ## Cura il bersaglio (0 = domatore, i+1 = mostro i) di una parte della sua
 ## vita massima. revives: un mostro KO si rialza.
 func heal_target(target: int, fraction: float, revives: bool) -> void:
@@ -1595,13 +1620,10 @@ func heal_target(target: int, fraction: float, revives: bool) -> void:
 		return
 	var i: int = target - 1
 	if is_fighter_down(i):
-		if not revives:
-			return
-		_fighter_down[i] = 0
-		_life[i] = _max_life[i] * config.revive_life_share
-		fighter_revived.emit(i)
-	else:
-		_life[i] = minf(_life[i] + _max_life[i] * fraction, _max_life[i])
+		if revives:
+			_stand_up(i)
+		return
+	_life[i] = minf(_life[i] + _max_life[i] * fraction, _max_life[i])
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
 
 
@@ -1626,8 +1648,10 @@ func give_shield(target: int, extra: float = 0.0) -> void:
 
 ## La squadra fa bonus in più (0.3 = +30%) per rounds giri, questo compreso.
 func boost_team(bonus: float, rounds: int) -> void:
-	_boost_bonus = bonus
-	_boost_until_round = _round + maxi(rounds, 1) - 1
+	# Uno più debole non toglie quello che c'è.
+	var on: bool = _boost_bonus > 0.0 and _boost_until_round >= _round
+	_boost_bonus = maxf(bonus, _boost_bonus) if on else bonus
+	_boost_until_round = maxi(_boost_until_round if on else 0, _round + maxi(rounds, 1) - 1)
 	boost_changed.emit(true)
 
 
@@ -3068,12 +3092,14 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	return cost_with(_actor, data, _moves.discount_now())
 
 
+## Quanto costa la mossa senza sconti.
+func full_cost(data: DuelMoveData) -> float:
+	return config.weight_costs[data.weight] if data != null and data.weight < config.weight_costs.size() else config.move_focus_cost
+
+
 ## Quanto costa la mossa data al mostro who con questo sconto, se non la paga nessuno.
 func cost_with(who: int, data: DuelMoveData, discount: float) -> float:
-	var cost: float = config.move_focus_cost
-	if data != null and data.weight < config.weight_costs.size():
-		cost = config.weight_costs[data.weight]
-	return maxf(cost - _help.cheaper[who] - discount, 0.0)
+	return maxf(full_cost(data) - _help.cheaper[who] - discount, 0.0)
 
 
 func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:

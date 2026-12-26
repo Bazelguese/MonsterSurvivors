@@ -118,6 +118,8 @@ var discount_until: int = 0
 var next_discount: float = 0.0
 var second_wind_until: int = 0
 var repeat_ready: bool = false
+## Chi l'ha resa doppia: la seconda volta vale secondo la sua Affinità.
+var repeat_by: int = -1
 var drop_hit: bool = false
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): come ogni mostro ha
 ## lasciato il boss in questo round (null = non ha preparato).
@@ -408,6 +410,8 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			cast.closes = true
 		if not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
+	# Una mossa ridà sempre meno Focus di quello che costa.
+	cast.focus_back = minf(cast.focus_back, maxf(duel.full_cost(data) - 1.0, 0.0))
 	# Dopo le condizioni, che possono ridare Focus.
 	var opens_text: String = _opens_text(fighter, data, duel._focus - duel._choice_cost(duel._setup.fighters[fighter], choice) + cast.focus_back)
 	if not opens_text.is_empty():
@@ -487,6 +491,8 @@ func _effect_values(data: DuelMoveData, fighter: int, affinity: float) -> Dictio
 				out["wall"] = roundi(effect.amount * affinity)
 			Kind.BOOST:
 				out["boost"] = roundi(effect.amount * affinity * 100.0)
+			Kind.REPEAT:
+				out["second"] = roundi(duel._stats.second_share(fighter) * 100.0)
 			Kind.GUARD, Kind.TAUNT:
 				out["guard"] = roundi(DuelStats.firm(1.0 - effect.amount, affinity) * 100.0)
 	return out
@@ -644,7 +650,7 @@ func target_usable(data: DuelMoveData, target: int) -> bool:
 			Kind.HEAL:
 				if i < 0:
 					return duel._tamer_hp < duel._tamer_max_hp
-				return down or duel._life[i] < duel._max_life[i]
+				return effect.revives if down else duel._life[i] < duel._max_life[i]
 			Kind.SHIELD:
 				return not duel._shield if i < 0 else not down and duel._fighter_shield[i] == 0
 			Kind.GUARD:
@@ -712,7 +718,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> vo
 		duel.flurry_resolved.emit(cast.hits, cast.each)
 	_announce_close(fighter, choice, cast)
 	discharge(cast.hits)
-	if cast.focus_back > 0.0:
+	# Il Focus torna una volta sola per lancio.
+	if cast.focus_back > 0.0 and not duel._stats.is_second_time():
 		duel._add_focus(cast.focus_back)
 	var ate_state: bool = false
 	for bonus: DuelMoveBonus in cast.active:
@@ -852,7 +859,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 		Kind.SHIELD:
 			duel.give_shield(target, maxf(power - 1.0, 0.0) * duel.config.affinity_shield)
 		Kind.HEAL:
-			duel.heal_target(target, minf(effect.amount * power, 1.0), true)
+			duel.heal_target(target, minf(effect.amount * power, 1.0), effect.revives)
 		Kind.GUARD:
 			var guard: Placed = _place(effect, fighter, choice)
 			guard.count = target - 1
@@ -874,6 +881,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 			second_wind_until = states.round + effect.turns - 1
 		Kind.REPEAT:
 			repeat_ready = true
+			repeat_by = fighter
 		Kind.DROP_HIT:
 			drop_hit = true
 		Kind.EXTEND_STATES:
@@ -1204,11 +1212,13 @@ func _answer(item: Placed) -> void:
 
 
 ## Quanto danno prende il bersaglio protetto (1 = tutto; -1 = il domatore).
+## Le protezioni non si sommano: conta la più forte.
 func guard_share(fighter: int) -> float:
+	var share: float = 1.0
 	for item: Placed in _of_kind(Kind.GUARD):
 		if item.count == fighter:
-			return item.share
-	return 1.0
+			share = minf(share, item.share)
+	return share
 
 
 ## Chi provoca il boss: che parte del danno prende, e quanta vita ridà a tutti se regge.

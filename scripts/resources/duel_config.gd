@@ -159,7 +159,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Per le squadre scritte a mano (prove) che non dicono la vita: la si ricava
 ## dalle statistiche del mostro e dal suo stadio.
 @export var monster_stats: MonsterStatsConfig
-## Una cura su un mostro KO lo rialza con questa parte della sua vita massima.
+## Chi viene rialzato (da una cura che lo può fare, da Ebb Tide o da Soccorri) torna
+## con questa parte della sua vita massima.
 @export_range(0.0, 1.0, 0.05) var revive_life_share: float = 0.0
 
 @export_group("Interventi")
@@ -256,6 +257,9 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var rest_longer_below: float = 0.0
 @export var rest_none_from: float = 0.0
 @export_range(0.0, 1.0, 0.05) var repeat_share: float = 1.0
+## La seconda volta di una mossa che riparte da sola (Overclock): quanto vale con
+## un'Affinità normale. Con tanta Affinità di chi la fa ripartire si avvicina a intera.
+@export_range(0.0, 1.0, 0.05) var second_time_share: float = 1.0
 ## Area: quante tacche in più per punto fa una mossa sulla debolezza o che spinge, e
 ## quante al massimo in tutto. Poi, che parte della protezione resta per l'attacco dopo.
 @export var notch_per_point: float = 0.0

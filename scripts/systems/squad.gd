@@ -437,7 +437,7 @@ var _techniques: Array[TechniqueData] = []
 var _technique_bases: Array[TechniqueData] = []
 var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
 var _technique_sources: Array[TechniqueData] = []  # i file da cui vengono le copie, nello stesso ordine
-var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: ha il suo posto e non si toglie
+var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: l'ultima che resta non si toglie
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
 # stesso ordine. Valgono sulla copia base: vedi _apply_upgrade.
 var _technique_upgrades: Array[Dictionary] = []
@@ -752,8 +752,7 @@ func set_start_moves(monster: int, moves: Array[TechniqueData]) -> void:
 ## Da collegare al segnale move_learned del sistema Mosse (piano delle mosse,
 ## M6): il mostro monster impara move. Con replaced vuoto va in un posto
 ## libero, in fondo all'elenco (coi posti pieni non succede niente); se no
-## prende il posto della mossa di catalogo replaced (mai una firma), nello
-## stesso posto: la vecchia se ne va con carte e ricarica, e se era in coda
+## prende il posto della mossa replaced (mai l'ultima firma), nello stesso posto: la vecchia se ne va con carte e ricarica, e se era in coda
 ## esce dalla coda (il Focus torna, vedi _replace_slot). Una mossa che il
 ## mostro ha già non entra due volte.
 func on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
@@ -762,12 +761,12 @@ func on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData)
 	if replaced == null:
 		if _move_count(monster) >= _slot_limit():
 			return
-		_add_technique(monster, move, false)
+		_add_technique(monster, move, monsters[monster].is_signature(move))
 	else:
-		var slot: int = _catalog_slot(monster, replaced)
-		if slot == -1:
+		var slot: int = _slot_of(monster, replaced)
+		if slot == -1 or not monsters[monster].can_leave(replaced, moves_of(monster), move):
 			return
-		_replace_slot(slot, move, false)
+		_replace_slot(slot, move, monsters[monster].is_signature(move))
 	_refresh_monster(monster)
 	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
 	_emit_upgrades()
@@ -776,8 +775,9 @@ func on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData)
 
 ## Da collegare al segnale signature_drop_picked della schermata
 ## dell'evoluzione: quando la firma signature arriverà al mostro monster coi
-## posti pieni, prenderà il posto della mossa di catalogo dropped (scelta dal
-## giocatore) invece dell'ultima. Vale per la prossima evoluzione.
+## posti pieni, prenderà il posto della mossa dropped (scelta dal giocatore, anche la
+## firma di prima) invece dell'ultima di catalogo. dropped uguale alla firma stessa = non
+## entra: si tengono quelle che ci sono. Vale per la prossima evoluzione.
 func on_signature_drop_chosen(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
 	if monster < 0 or signature == null or dropped == null:
 		return
@@ -2644,8 +2644,7 @@ func _add_catalog_moves(i: int, moves: Array[TechniqueData]) -> void:
 # fondo all'elenco; coi posti pieni prende il posto della mossa di catalogo
 # scelta dal giocatore nella schermata dell'evoluzione (on_signature_drop_chosen),
 # o, se nessuno l'ha scelta, dell'ultima mossa di catalogo del mostro: quella
-# se ne va con carte e ricarica. Le firme non si tolgono mai. Vero se l'elenco
-# è cambiato.
+# se ne va con carte e ricarica. Vero se l'elenco è cambiato.
 func _give_signature(i: int, move: TechniqueData) -> bool:
 	if _has_move(i, move):
 		return false
@@ -2661,8 +2660,11 @@ func _give_signature(i: int, move: TechniqueData) -> bool:
 	for k: int in drops.size():
 		if drops[k][0] != move:
 			continue
-		var chosen: int = _catalog_slot(i, drops[k][1])
+		var refused: bool = drops[k][1] == move and not signatures_of(i).is_empty()
+		var chosen: int = _slot_of(i, drops[k][1])
 		drops.remove_at(k)
+		if refused:
+			return false
 		if chosen != -1:
 			last = chosen
 		break
@@ -2715,11 +2717,10 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 	_refresh_technique(slot)
 
 
-# Il posto della mossa di catalogo move del mostro i (-1 se non ce l'ha, o se
-# è una firma).
-func _catalog_slot(i: int, move: TechniqueData) -> int:
+# Il posto della mossa move del mostro i (-1 se non ce l'ha).
+func _slot_of(i: int, move: TechniqueData) -> int:
 	for slot: int in _techniques.size():
-		if _technique_owner[slot] == i and _technique_sources[slot] == move and _technique_signature[slot] == 0:
+		if _technique_owner[slot] == i and _technique_sources[slot] == move:
 			return slot
 	return -1
 
@@ -5538,6 +5539,9 @@ func _revert_to_first_stage(i: int, for_tamer: bool = true) -> void:
 		dropped = dropped or gone
 	if dropped:
 		_drop_slots(drop)
+		# Aveva tolto la firma del primo stadio: una firma resta sempre, quindi torna.
+		if signatures_of(i).is_empty() and not keep.is_empty():
+			_give_signature(i, keep[0])
 	# Le scelte "chi lascia il posto" della prossima firma valgono da capo.
 	_signature_drops.erase(i)
 	set_stage(i, 0)
