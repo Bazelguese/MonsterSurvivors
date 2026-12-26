@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/hud_curtain.gd" id="hud_curtain"]
 [ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
 [ext_resource type="PackedScene" path="res://scenes/reserve.tscn" id="reserve"]
 [ext_resource type="PackedScene" path="res://scenes/reserve_strip.tscn" id="reserve_strip"]
@@ -167,6 +168,9 @@ terrain = ExtResource("hills")
 [node name="Hud" parent="." instance=ExtResource("13")]
 
 [node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
+
+[node name="HudCurtain" type="Node" parent="."]
+script = ExtResource("hud_curtain")
 
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
 links_config = ExtResource("links")
@@ -954,6 +958,8 @@ script = ExtResource("duel_announce")
 [connection signal="monster_revived" from="MonsterHealth" to="ReserveStrip" method="on_monster_revived"]
 [connection signal="focus_changed" from="TimeSystem" to="ReserveStrip" method="on_focus_changed"]
 [connection signal="view_mode_changed" from="CameraRig" to="ReserveStrip" method="on_view_mode_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="HudCurtain" method="on_focus_changed"]
+[connection signal="view_mode_changed" from="CameraRig" to="HudCurtain" method="on_view_mode_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="CameraLook" method="on_choosing_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="CameraHint" method="on_choosing_changed"]
 [connection signal="style_changed" from="CameraLook" to="CameraHint" method="on_style_changed"]

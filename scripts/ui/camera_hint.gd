@@ -20,6 +20,8 @@ var _seen: bool = false
 
 func _ready() -> void:
 	layer = LAYER
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_label.offset_top = TOP

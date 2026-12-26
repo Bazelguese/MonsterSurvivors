@@ -86,6 +86,8 @@ var _top: TopCanvas
 
 
 func _ready() -> void:
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
 	_back = BackCanvas.new()
 	_back.owner_map = self
 	_dots = DotCanvas.new()
