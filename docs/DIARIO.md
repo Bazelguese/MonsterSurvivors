@@ -5101,3 +5101,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
 - Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
 - Aperto: se la tabella dei tipi va bene.
+
+## 2026-12-26 — Progetto: l'interfaccia unica, a partire dalla brughiera
+
+- Davide: "vorrei rivedere un po' il layout della brughiera, visto che probabilmente diventerà lo standard dei menù in game e dell'interfaccia di gioco principale"; sul progetto: "Procedi col tuo progetto".
+- Fatto: il progetto in `docs/superpowers/specs/2026-12-26-interfaccia-brughiera-design.md` e sette bozzetti in `docs/bozze/interfaccia/` (partita, gigante, le quattro pagine della pausa, prima schermata). Nel gioco non è cambiato niente.
+- Aperto: il giudizio di Davide sui bozzetti e sui passi I1-I6; poi si comincia da I1.
