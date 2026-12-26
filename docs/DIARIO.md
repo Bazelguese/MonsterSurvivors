@@ -4780,7 +4780,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Adesso**: nella raffica resta solo la scena; nel Focus solo quello che serve per scegliere e mirare. Tutto svanisce e torna in un quinto di secondo, con la telecamera. Lo fa `HudCurtain`; l'HUD, il gigante e la riserva nascondono da soli la loro parte.
 - **Scelte di Claude**: nel Focus lo spicchio del domatore resta (dice quanto Focus c'è da spendere), e resta la riga con la serie dello Specialista o "prossima tecnica x2" solo quando c'è; nella raffica restano i "+2" sulla zampa del gigante, che sono parte del colpo; un annuncio arrivato mentre è tutto nascosto aspetta e si legge dopo. Barrette sopra élite e mostri feriti restano: stanno nel mondo.
 - **Prove**: nuova `test_focus_clean` (16 controlli); rilanciate HUD, riserva, radar, raffica, presentazione, élite, patto, carte, telecamera, avvio e 32 gruppi della brughiera, tutte a posto.
-- **Aperto**: il giudizio di Davide; `docs/DESIGN.md` non è stato toccato.
+- **Prova del canyon**: 215 controlli, tutti a posto. Unita nel ramo principale (PR 144).
+- **Deciso da Davide**: nel Focus lo spicchio resta ("Va bene"). La regola è in `docs/DESIGN.md`, scritta su sua richiesta.
 
 ## 2026-12-26 — Duello, passo S6: la prova generale
 
