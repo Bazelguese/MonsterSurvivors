@@ -42,6 +42,10 @@ def quat(m):
     x = np.copysign(x, m[2, 1] - m[1, 2])
     y = np.copysign(y, m[0, 2] - m[2, 0])
     z = np.copysign(z, m[1, 0] - m[0, 1])
+    if w < 1e-3:
+        # Mezzo giro: i segni qui sopra non dicono più niente, si prendono dal lato più lungo.
+        k = int(np.argmax([x * x, y * y, z * z]))
+        x, y, z = (m + m.T)[k] / 2 + np.eye(3)[k]
     q = np.array([x, y, z, w])
     return q / np.linalg.norm(q)
 

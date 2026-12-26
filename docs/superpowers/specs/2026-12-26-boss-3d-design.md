@@ -1,12 +1,12 @@
 # Il boss in 3D, "L'ultimo domatore": progetto
 
-**Stato: da approvare.** L'aspetto è piaciuto a Davide (2026-12-26, davanti alla tavola: "Incredibile bravissimo ti prego dimmi che lo puoi fare veramente"). Il resto di questo documento non l'ha ancora approvato. Immagini: `docs/bozze/boss_3d/tavola.jpg` e `nel_duello.jpg`.
+**Stato: approvato da Davide il 2026-12-26** ("Approvo, parti dal corpo"), dopo l'aspetto, piaciuto davanti alla tavola ("Incredibile bravissimo"). Immagini: `docs/bozze/boss_3d/tavola.jpg` e `nel_duello.jpg`.
 
 ## Perché
 Davide vuole un boss di fine livello "più inquietante, sempre nello stesso stile del domatore", **"al posto di tutti"**: uno solo invece di Rampasso, Lombrico, Squalo e Sfinge. Le otto immagini che ha mandato sono riferimenti di atmosfera: niente viene copiato da quei mostri.
 
 ## Chi è
-Decisioni di Davide: un boss solo al posto dei quattro; questo aspetto. **Tutto il resto della sezione è proposta di Claude, che approva insieme al documento.**
+Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude e lui l'ha approvato col documento. Il nome resta provvisorio.
 
 - Un domatore di prima, preso dalla corruzione: mantello e sciarpa ocra marciti, i due anelli del legame spezzati dietro la testa. Il gioco non lo spiega a parole: lo si capisce guardandolo.
 - Cammina su quattro braccia. Due braccia piccole da persona tengono la gabbia, cioè le sue costole.
