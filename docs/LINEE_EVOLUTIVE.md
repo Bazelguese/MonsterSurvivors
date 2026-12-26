@@ -2034,12 +2034,47 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | da scegliere | Fuoco / Fulmine | da decidere | da decidere | Detonazione |
+| 33 | Ghepardo (idea scelta, 2026-12-26) | Fuoco → Fulmine | stadio 3 (da confermare) | le lacrime | Detonazione |
 | 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
 Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più cammello, rana pescatrice, pangolino, cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio, rondine, gatto, ganga, torpedine, bradipo, ippopotamo (26a, da parte).
+
+---
+
+## 33. Fuoco → Fulmine — Ghepardo (idea scelta da Davide, 2026-12-26)
+
+### L'idea: il fuoco che impara la fretta
+
+Idea di Claude, scelta da Davide il 2026-12-26 fra tre (scartati il gamberetto pistola, troppo vicino a Clawitzer, e lo yak col temporale di fumo). Il verso è Fuoco → Fulmine: nasce di Fuoco, il Fulmine arriva evolvendo.
+
+**Da dove viene la logica.** Due fatti veri del ghepardo:
+
+- **La criniera del cucciolo.** I cuccioli hanno lungo schiena e collo una criniera di pelo lungo grigio-argento, che sparisce crescendo (fra i 3 e i 6 mesi, le fonti non concordano). Forse li fa sembrare un tasso del miele da lontano, ma è un'ipotesi non provata ([IFLScience](https://www.iflscience.com/why-do-cheetah-cubs-look-so-dramatically-different-from-mom-it-could-be-a-clever-costume-82157), [Nat Hab](https://nathab.com/blog/cheetah-adaptation-survival-of-the-fastest-on-international-cheetah-day)).
+- **Le "lacrime".** Due strisce nere dagli occhi alla bocca. La spiegazione più citata: assorbono la luce e riducono il riverbero negli occhi durante la caccia, come il nero sotto gli occhi degli atleti; ma la funzione non è certa ([National Zoo](https://www.nationalzoo.si.edu/node/6886), [GBIF](https://www.gbif.org/species/113275759)).
+
+Da noi la criniera del cucciolo è **di fuoco** (Fuoco, la trasformazione): un fuoco in cui il piccolo si nasconde. Crescendo, la criniera si consuma e il fuoco smette di essere una cosa da mostrare: diventa la corsa. Lo scatto del ghepardo è l'istante (Fulmine), e il fulmine si vede proprio dove il ghepardo vero ha il segno della caccia: **le lacrime**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il cucciolo nascosto nel fuoco | Il fuoco si ritira: cresce per correre | Lo scatto: il fuoco è diventato fulmine |
+| **Il corpo** | Testa grande, occhi grandi, corpo tondo, zampe corte; pelo rosso-arancio a macchie scure | Zampe lunghe e corpo più snello, testa più piccola; la criniera si è ritirata sul collo | Corpo lungo e basso, testa piccola (come il ghepardo vero), zampe lunghe, coda lunga tesa dietro; posa da scatto (da decidere) |
+| **La criniera di fuoco** | Alta, dalla testa alla base della coda: è la cosa che sporge | Corta, solo sulla nuca | Da decidere: sparita, oppure una cresta corta sulla nuca piegata indietro dalla corsa |
+| **Le lacrime** | Strisce scure normali | Strisce scure normali | Due fulmini gialli che partono dagli occhi e corrono indietro lungo il collo |
+| **Sagoma da nera** | Una pallina con una cresta di fiamme alta sulla schiena | Un felino magro a zampe lunghe con un ciuffo sulla nuca | Una linea lunga e bassa, tesa in avanti |
+| **Cosa cambia e perché** | — | Il cucciolo perde la criniera come il ghepardo vero; il corpo si allunga per correre | Il fuoco non si mostra più: è nella corsa, e la corsa è l'istante |
+| **Fulmine** | — | — | Le lacrime (da decidere se già allo stadio 2) |
+
+- **Tratto che sporge:** allo stadio 1 la criniera di fuoco alta; agli stadi 2 e 3 le zampe lunghe e la coda lunga. Da verificare nelle prove che lo stadio 3 resti riconoscibile anche senza criniera.
+- **Il secondo elemento:** una parte sola, le lacrime.
+- **Postura:** sempre a quattro zampe; da uno stadio all'altro si allunga e si abbassa, mai il contrario.
+- **Colori:** il ghepardo vero è giallo-fulvo, ma il giallo è del Fulmine: il pelo va **rosso-arancio**, con macchie marrone scuro e pancia crema (col contorno scuro). Il giallo compare solo nelle lacrime dello stadio 3 ed è nei `--no` prima.
+- **Equilibrio (Sugimori):** allo stadio 3 restano gli occhi grandi e alti (il ghepardo vero li ha alti sulla testa).
+- **Somiglianze:** **Litleo e Pyroar**, i leoni di fuoco dei Pokémon, con la criniera di fiamme attorno alla testa ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Pyroar_(Pok%C3%A9mon))): la nostra criniera corre lungo la schiena, non attorno al muso, e allo stadio 3 non c'è più (o quasi). **Raikou**, la tigre del fulmine, ha come base la tigre ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Raikou_(Pokemon))): niente strisce, niente nuvola sulla schiena. Gli altri felini del gioco: il leone dente di leone (linea 14), grosso e con la criniera di semi; qui magro, lungo e basso.
+- **Differenza dal furetto mascherato** (linea 1, Fuoco, anche lui lungo con il fuoco attorno agli occhi): il furetto è basso con zampe corte e la maschera di fuoco; il ghepardo ha zampe lunghe, macchie e il fulmine nelle lacrime. Da controllare nelle prove che lo stadio 3 non ricordi il furetto.
+
+Prompt: da scrivere dopo le decisioni di Davide.
 
 ---
 
