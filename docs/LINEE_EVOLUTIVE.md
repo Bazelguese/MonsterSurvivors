@@ -36,6 +36,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 11. **Le versioni corrotte non si generano** (deciso da Davide il 2026-12-02): le fa uno shader sugli sprite dei mostri. Le righe "Per la versione corrotta" di ogni linea restano come spunti per lo shader e per gli effetti.
 12. **Per le linee nuove la traccia è `STUDIO_MONSTER_DESIGN.md`** (deciso da Davide il 2026-12-06), con le sue regole: sagoma che si riconosce da nera, due ganci per linea, il secondo elemento che prende una parte sola del corpo. Le linee già fatte per ora non si ritoccano.
 13. **Un tratto che sporge dalla sagoma fin dallo stadio 1** (Davide, 2026-12-06). Nel prompt non si scrive "tratto che sporge": Claude lo traduce in parole concrete, all'inizio del prompt e con la misura (`very long curled tail held high`), senza nominare altri animali o oggetti (regola 3).
+14. **Un'evoluzione aggiunge, non toglie** (Davide, 2026-12-26, dopo la rana 34). Quello che lo stadio prima aveva resta, e cresce; quando una prova si rifà, i dettagli buoni della prova prima restano e si aggiunge solo quello che Davide chiede. Se Davide chiede "più grosso" o "il vento attorno", vuol dire *in più*, non *al posto di*. Prima di mandare un prompt rifatto, Claude controlla riga per riga di non aver tolto niente di quello che c'era.
 
 ## Prima di generare
 
@@ -2035,7 +2036,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
 | 33 | Ghepardo (fatta, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime; allo stadio 3 anche sciabole, punta della coda e macchie a zig-zag | Detonazione |
-| 34 | Rana che medita (approvata, 2026-12-26) | Acqua → Aria | stadio 3 | anelli di vento attorno al corpo (eccezione di Davide; prima la palmatura) | Risacca |
+| 34 | Rana che medita (approvata, 2026-12-26) | Acqua → Aria | stadio 3 | la palmatura (veli di vento) e in più anelli di vento attorno al corpo | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
 
@@ -2254,6 +2255,16 @@ adult water air frog monster, huge heavy round body, enormous round belly, wide 
 ```
 
 **Cosa guardare:** è molto più grossa e larga dello stadio 2, con la pancia enorme e il sorriso calmo? Gli anelli di vento le girano attorno (non sono ali né veli sulle braccia)? Il bozzo in testa e il puntino sulla fronte ci sono? Gli occhi sono aperti?
+
+**Errore di Claude, corretto (Davide, 2026-12-26):** il prompt qui sopra toglieva i veli invece di tenerli. "Devi aggiungere dettagli, non toglierli": un'evoluzione aggiunge (regola 14). Lo stadio 3 ha **tutto**: i veli di vento che escono dalle dita di mani e piedi, **in più** gli anelli di vento attorno, il corpo più grosso e più Buddha. Anche la coda dello stadio 2 non è più nei `--no`. L'Aria prende quindi la palmatura (i veli) e in più le gira attorno (gli anelli).
+
+**Stadio 3, con tutto** (senza riferimenti; se i veli escono male, si rifà con la prova coi veli come riferimento)
+
+```text
+adult water air frog monster, huge heavy round body, enormous round belly, wide fat face with a gentle smile, the webbing between its fingers and toes stretched out into wide flowing veils of pale sky-blue wind with swirling lines, two tilted rings of pale sky-blue wind circling around its body, a swirl of wind under it, floating in the air, sitting with crossed legs in a calm pose, big round throat sac under its chin, a big round bump on top of its head, a small round dot on its forehead, bumpy dark blue body, pale cream belly, calm open eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, white, grey, purple, pink, yellow, green, red, orange, spiral belly, flower, wings, feathers, cloud, ground, slim body --sref [LINK_STILE]
+```
+
+**Cosa guardare:** ci sono insieme i veli dalle dita, gli anelli attorno e il vortice sotto? È molto più grossa dello stadio 2, con la pancia enorme e il sorriso calmo? Bozzo, puntino, gozzo e occhi aperti ci sono ancora?
 
 ---
 

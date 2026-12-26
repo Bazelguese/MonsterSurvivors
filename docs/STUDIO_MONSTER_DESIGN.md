@@ -198,6 +198,12 @@ Sul pesce palla (linea 26b) Claude ha proposto, come stadio 2, una grossa pancia
 
 **Da qui:** niente stadi in cui il mostro tiene, porta o spruzza l'elemento come un contenitore o un tubo. Prima di proporre, Claude ricontrolla le idee già bocciate (in questo file e nelle schede di `LINEE_EVOLUTIVE.md`) per non riproporle con un altro nome.
 
+## La quarta lezione: un'evoluzione aggiunge (Davide, 2026-12-26)
+
+Sulla rana che medita (linea 34) Davide ha chiesto per lo stadio 3 "più grossa, più Buddha, il vento attorno". Claude ha riscritto il prompt **togliendo** i veli di vento che c'erano già, invece di tenerli e aggiungere il resto. Davide: "devi aggiungere dettagli, non toglierli".
+
+**Da qui** (regola 14 di `LINEE_EVOLUTIVE.md`): da uno stadio all'altro, e da una prova alla successiva, quello che c'era resta e cresce; si toglie solo ciò che Davide chiede di togliere. Prima di mandare un prompt rifatto, Claude lo confronta riga per riga con quello prima.
+
 ## Domande per Davide (le domande del 2026-12-06)
 
 1. **Le regole:** quali tieni, quali togli, quali cambi? Quelle tenute vanno in `LINEE_EVOLUTIVE.md`, accanto alle regole per tutte le linee.
