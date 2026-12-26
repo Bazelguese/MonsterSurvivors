@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TreeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tree_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/trees/bushy.glb" id="3"]
+[ext_resource type="Texture2D" path="res://art/trees/bushy_cloth.png" id="4"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="5"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="6"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="7"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Arbusto"
+model = ExtResource("3")
+cloth = ExtResource("4")
+spots = PackedVector3Array(1.653, 1.520, 0.506, -1.620, 1.580, 0.340, 0.100, 1.600, -1.580, 0.000, 1.540, 1.520, 0.371, 1.382, -0.169, -0.690, 2.158, -0.568, 0.570, 2.158, 0.608, -0.505, 2.158, 0.740, 0.892, 1.669, -0.900)
+types = Array[ExtResource("2")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+fruits_least = 2
+fruits_most = 5
