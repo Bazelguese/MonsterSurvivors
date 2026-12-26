@@ -81,7 +81,8 @@ def build_parts(src):
     lid = Part("lid", ["lid"], BLOCK, INK)
     lid.fill(ellipse(117, 117, 62, 47), LID_DARK)
     lid.fill(ellipse(117, 108, 60, 41), LID)
-    lid.stroke(ellipse(117, 117, 60, 45, 30, 0.03 * np.pi, 0.97 * np.pi), 4.0, (22, 46, 100))
+    # La riga dell'occhio chiuso: piu' in alto del bordo, se no la copre la stella.
+    lid.stroke(ellipse(117, 113, 44, 34, 30, 0.08 * np.pi, 0.92 * np.pi), 4.0, (22, 46, 100))
     bell = Part("bell", ["bell", "rim1", "rim2", "rim3", "rim4", "horn1", "horn2"], BLOCK, INK).reach(outlined=False, grow=2.5)
     bell.take_mask(src, star & ~globe)
     return parts + [white, eye, lid, bell]

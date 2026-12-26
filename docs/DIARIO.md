@@ -5142,3 +5142,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovati e corretti da solo: sotto il collo delle tartarughe si apriva un buco; la pelle quasi nera veniva presa per contorno e i pezzi nascosti uscivano del colore sbagliato; punte nere appese sotto la pancia; Rampasso a terra affondava le braccia nel terreno; la fila di denti di Tessonasso era troppo piccola per vedersi.
 - Prove: `test_rig.tscn -- --who=0..13 --check`; tutti i movimenti guardati su sfondo verde; `test_duel_bones.tscn` (119 per linea, anche coi tre boss nuovi); tutte quelle del duello, con le ossa accese e spente; `test_duel_balance` identico riga per riga.
 - Aperto: il giudizio di Davide; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK3b: medusa e colibrì (Spillino conviene ridisegnarlo prima).
+
+## 2026-12-26 — Scheletri, passo SK3b: medusa e colibrì nel duello
+
+- Davide: "Vai con SK3b". Sei disegni in più con le ossa nel duello: Gocciolo, Efirella, Ciclomeda; Piumetea, Spillino, Tifoclo. Gocciolo si schiaccia e si allunga sul gambo e si sposta a salti sulla ventosa; Efirella e Ciclomeda nuotano, frustano coi tentacoli e lanciano spalancando l'occhio; i colibrì battono le ali, danno tre beccate, piombano a testa in giù e per lanciare spazzano l'aria. In Tifoclo ogni penna si muove da sé e la tromba d'aria si torce; quando cade si sgonfia.
+- Scelta di Claude: **Spillino ha le ossa sul disegno di oggi**, con le due ali che ha. Se Davide lo ridisegna va rifatto solo il suo taglio.
+- La medusa che salva qualcuno torna Gocciolo a duello aperto: il suo corpo è caricato dall'inizio, così non c'è lo scatto.
+- Trovati e corretti da solo: Gocciolo è disegnato girato a destra e le ossa lo facevano muovere al contrario; piegandosi affondava i lembi nel terreno; il becco di Tifoclo si spezzava a metà; quello di Spillino si piegava; la coda di Spillino finiva sotto terra quando si impennava; Ciclomeda a occhio chiuso sembrava un elmo.
+- Prove: `test_rig.tscn -- --who=N --check` (4, 14-18); tutti i movimenti guardati su sfondo verde; `test_duel_bones.tscn -- --line=medusa|colibri` (121 e 119, anche coi tre boss nuovi); tutte quelle del duello, con le ossa accese e spente; `test_duel_balance` identico riga per riga.
+- Aperto: il giudizio di Davide; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK3c: lumaca e lemure.

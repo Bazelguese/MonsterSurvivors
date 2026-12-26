@@ -87,7 +87,8 @@ def build_parts(src):
     lid.fill(ellipse(108, 90, 65, 50), LID_DARK)
     lid.fill(ellipse(108, 80, 63, 44), NAVY)
     lid.fill(ellipse(110, 62, 34, 9), MID)
-    lid.stroke(ellipse(108, 90, 63, 48, 30, 0.02 * np.pi, 0.98 * np.pi), 5.0, DEEP)
+    # La riga dell'occhio chiuso: piu' in alto del bordo, se no la copre la campana.
+    lid.stroke(ellipse(108, 86, 46, 36, 30, 0.08 * np.pi, 0.92 * np.pi), 5.0, DEEP)
     parts.append(lid)
     bell = Part("bell", ["bell", "rim1", "rim2", "rim3", "rim4"], BLOCK, INK).reach(outlined=False, grow=2.5)
     bell.take_mask(src, (poly_mask(BELL) > 0.5) & ~hole)
