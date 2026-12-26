@@ -8,7 +8,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-OUT = sys.argv[1] if len(sys.argv) > 1 else sys.exit('Uso: python3 tools/wiki_mostri.py <cartella di uscita>')
+if __name__ == '__main__':
+    OUT = sys.argv[1] if len(sys.argv) > 1 else sys.exit('Uso: python3 tools/wiki_mostri.py <cartella di uscita>')
 md = open(f'{REPO}/docs/MOSTRI.md', encoding='utf-8').read()
 
 PRE = ['furetto_mascherato', 'medusa_ciclope', 'talpa_geode', 'lumaca_felce', 'colibri_vortice', 'lemure',
@@ -285,17 +286,18 @@ zcount = ' · '.join(f'{z} {len(v)}' for z, v in ring.items() if z in R)
 nd = sum(1 for L in lines if not L['draft'] and not L['stub'])
 nt = sum(1 for L in lines if L['stub'])
 
-os.makedirs(f'{OUT}/sprites', exist_ok=True)
-for p in PRE:
-    for k in (1, 2, 3):
-        Image.open(f'{REPO}/art/sprites/{p}_{k}.png').convert('RGBA').resize((160, 160), Image.LANCZOS).save(
-            f'{OUT}/sprites/{p}_{k}.png', optimize=True)
+if __name__ == '__main__':
+    os.makedirs(f'{OUT}/sprites', exist_ok=True)
+    for p in PRE:
+        for k in (1, 2, 3):
+            Image.open(f'{REPO}/art/sprites/{p}_{k}.png').convert('RGBA').resize((160, 160), Image.LANCZOS).save(
+                f'{OUT}/sprites/{p}_{k}.png', optimize=True)
 
-page = open(f'{HERE}/wiki_mostri_template.html', encoding='utf-8').read()
-page = (page.replace('{{RING}}', '\n'.join(svg)).replace('{{CARDS}}', cards)
-        .replace('{{SECTIONS}}', ''.join(section(L) for L in lines))
-        .replace('{{ND}}', str(nd)).replace('{{NB}}', str(len(lines) - nd - nt)).replace('{{NT}}', str(nt))
-        .replace('{{NL}}', str(len(lines))).replace('{{NF}}', str(3 * len(lines)))
-        .replace('{{DATE}}', __import__('datetime').date.today().strftime('%d/%m/%Y')).replace('{{ZONES}}', zcount))
-open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
-print('linee', len(lines), 'decise', nd, 'zone', zcount, 'kB', len(page) // 1024)
+    page = open(f'{HERE}/wiki_mostri_template.html', encoding='utf-8').read()
+    page = (page.replace('{{RING}}', '\n'.join(svg)).replace('{{CARDS}}', cards)
+            .replace('{{SECTIONS}}', ''.join(section(L) for L in lines))
+            .replace('{{ND}}', str(nd)).replace('{{NB}}', str(len(lines) - nd - nt)).replace('{{NT}}', str(nt))
+            .replace('{{NL}}', str(len(lines))).replace('{{NF}}', str(3 * len(lines)))
+            .replace('{{DATE}}', __import__('datetime').date.today().strftime('%d/%m/%Y')).replace('{{ZONES}}', zcount))
+    open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
+    print('linee', len(lines), 'decise', nd, 'zone', zcount, 'kB', len(page) // 1024)
