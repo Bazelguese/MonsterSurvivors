@@ -4791,3 +4791,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretti: con quattro segni insieme sulla carta di una mossa le scritte erano troppo piccole; certi disegni finivano lontanissimo fuori dallo schermo e il motore scriveva errori (niente di visibile). Il bagliore che "restava" dopo R con Lombrico e Sfinge era un falso allarme della prova: è l'annuncio della loro regola nella scena nuova.
 - Nella brughiera, trovato il posto in più, tutte le classi hanno 4 mostri in campo; lo Specialista ne ha sempre uno fermo e prende il +40% a ogni giro senza rinunciare a niente. **Deciso da Davide: "Lascialo così".**
 - Aperto: il giudizio di Davide sull'insieme. Poi, uno per uno: reazioni del domatore, ordini, All-Out delle classi, mosse.
+
+## 2026-12-26 — Suoni: il finale della raffica c'era, sbagliava la prova
+
+- Il controllo "l'ultimo colpo ha il finale" di `test_sounds` falliva perché la prova annunciava solo la partenza del colpo, mentre dal 23 dicembre il boato suona quando il colpo si abbatte (`shot_landed` del Tempo). Il gioco era giusto e non è stato toccato: in 54 raffiche complete di partite automatiche, fra arena e brughiera, un finale solo ogni volta, all'impatto anche con le mosse lente.
+- Corretta la prova, con due controlli in più (niente finale finché l'ultimo colpo non arriva; il collegamento Tempo → Suoni nella scena di gioco): 283, tutti a posto. Niente resta aperto.
