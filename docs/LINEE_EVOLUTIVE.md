@@ -2034,7 +2034,7 @@ Chiesto da Davide ("passiamo a nuove 8 linee"). Contando le linee fatte, le comb
 
 | # | Linea | Coppia (verso da scegliere con l'idea) | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- |
-| 33 | Ghepardo (idea scelta, 2026-12-26) | Fuoco → Fulmine | stadio 3 (da confermare) | le lacrime | Detonazione |
+| 33 | Ghepardo (approvata, 2026-12-26) | Fuoco → Fulmine | stadio 2 | le lacrime | Detonazione |
 | 34 | da scegliere | Acqua / Aria | da decidere | da decidere | Risacca |
 | 35 | da scegliere | Terra / Corruzione | da decidere | da decidere | Spolpato |
 | 36 | da scegliere | Natura / Metallo | da decidere | da decidere | Innesto |
@@ -2043,7 +2043,7 @@ Animali già usati o scartati, da non riproporre: i 32 delle linee fatte, più c
 
 ---
 
-## 33. Fuoco → Fulmine — Ghepardo (idea scelta da Davide, 2026-12-26)
+## 33. Fuoco → Fulmine — Ghepardo (approvata da Davide, 2026-12-26)
 
 ### L'idea: il fuoco che impara la fretta
 
@@ -2059,22 +2059,44 @@ Da noi la criniera del cucciolo è **di fuoco** (Fuoco, la trasformazione): un f
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
 | **Momento** | Il cucciolo nascosto nel fuoco | Il fuoco si ritira: cresce per correre | Lo scatto: il fuoco è diventato fulmine |
-| **Il corpo** | Testa grande, occhi grandi, corpo tondo, zampe corte; pelo rosso-arancio a macchie scure | Zampe lunghe e corpo più snello, testa più piccola; la criniera si è ritirata sul collo | Corpo lungo e basso, testa piccola (come il ghepardo vero), zampe lunghe, coda lunga tesa dietro; posa da scatto (da decidere) |
-| **La criniera di fuoco** | Alta, dalla testa alla base della coda: è la cosa che sporge | Corta, solo sulla nuca | Da decidere: sparita, oppure una cresta corta sulla nuca piegata indietro dalla corsa |
-| **Le lacrime** | Strisce scure normali | Strisce scure normali | Due fulmini gialli che partono dagli occhi e corrono indietro lungo il collo |
-| **Sagoma da nera** | Una pallina con una cresta di fiamme alta sulla schiena | Un felino magro a zampe lunghe con un ciuffo sulla nuca | Una linea lunga e bassa, tesa in avanti |
-| **Cosa cambia e perché** | — | Il cucciolo perde la criniera come il ghepardo vero; il corpo si allunga per correre | Il fuoco non si mostra più: è nella corsa, e la corsa è l'istante |
-| **Fulmine** | — | — | Le lacrime (da decidere se già allo stadio 2) |
+| **Il corpo** | Testa grande, occhi grandi, corpo tondo, zampe corte; pelo rosso-arancio a macchie scure | Zampe lunghe e corpo più snello, testa più piccola; la criniera si è ritirata sul collo | Corpo lungo e basso, testa piccola (come il ghepardo vero), zampe lunghe, coda lunga tesa dietro; in piena corsa, a metà falcata |
+| **La criniera di fuoco** | Alta, dalla testa alla base della coda: è la cosa che sporge | Corta, solo sulla nuca | Una cresta corta sulla nuca, piegata indietro dalla corsa |
+| **Le lacrime** | Strisce scure normali | Due piccoli fulmini gialli sotto gli occhi | Due fulmini gialli lunghi che partono dagli occhi e corrono indietro lungo il collo |
+| **Sagoma da nera** | Una pallina con una cresta di fiamme alta sulla schiena | Un felino magro a zampe lunghe con un ciuffo sulla nuca | Una linea lunga e bassa in volo, zampe allungate avanti e indietro |
+| **Cosa cambia e perché** | — | Il cucciolo perde la criniera come il ghepardo vero; il corpo si allunga per correre, e nelle lacrime si accende il primo fulmine | Il fuoco non si mostra più: è nella corsa, e la corsa è l'istante; il fulmine delle lacrime si allunga con la velocità |
+| **Fulmine** | — | Le lacrime, piccole | Le lacrime, lunghe lungo il collo |
 
-- **Tratto che sporge:** allo stadio 1 la criniera di fuoco alta; agli stadi 2 e 3 le zampe lunghe e la coda lunga. Da verificare nelle prove che lo stadio 3 resti riconoscibile anche senza criniera.
-- **Il secondo elemento:** una parte sola, le lacrime.
-- **Postura:** sempre a quattro zampe; da uno stadio all'altro si allunga e si abbassa, mai il contrario.
-- **Colori:** il ghepardo vero è giallo-fulvo, ma il giallo è del Fulmine: il pelo va **rosso-arancio**, con macchie marrone scuro e pancia crema (col contorno scuro). Il giallo compare solo nelle lacrime dello stadio 3 ed è nei `--no` prima.
-- **Equilibrio (Sugimori):** allo stadio 3 restano gli occhi grandi e alti (il ghepardo vero li ha alti sulla testa).
-- **Somiglianze:** **Litleo e Pyroar**, i leoni di fuoco dei Pokémon, con la criniera di fiamme attorno alla testa ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Pyroar_(Pok%C3%A9mon))): la nostra criniera corre lungo la schiena, non attorno al muso, e allo stadio 3 non c'è più (o quasi). **Raikou**, la tigre del fulmine, ha come base la tigre ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Raikou_(Pokemon))): niente strisce, niente nuvola sulla schiena. Gli altri felini del gioco: il leone dente di leone (linea 14), grosso e con la criniera di semi; qui magro, lungo e basso.
+- **Tratto che sporge:** allo stadio 1 la criniera di fuoco alta; agli stadi 2 e 3 le zampe lunghe e la coda lunga. Da verificare nelle prove che lo stadio 3 resti riconoscibile con la sola cresta corta.
+- **Il secondo elemento:** una parte sola, le lacrime, dallo stadio 2 (scelta di Davide, 2026-12-26).
+- **Postura:** sempre a quattro zampe; da uno stadio all'altro si allunga e si abbassa, mai il contrario. Stadio 3 in piena corsa (scelta di Davide, 2026-12-26: la sagoma più forte; da tenere d'occhio quando si anima, perché il mostro è sempre "in volo").
+- **Colori:** il ghepardo vero è giallo-fulvo, ma il giallo è del Fulmine: il pelo va **rosso-arancio**, con macchie marrone scuro e pancia crema (col contorno scuro). Il giallo compare solo nelle lacrime (dallo stadio 2) ed è nei `--no` allo stadio 1; dopo, nei `--no` c'è il pelo dorato.
+- **Equilibrio (Sugimori):** allo stadio 3 restano gli occhi grandi e alti (il ghepardo vero li ha alti sulla testa) e la cresta di fiamme sulla nuca, ultimo pezzo della criniera del cucciolo (scelta di Davide, 2026-12-26).
+- **Somiglianze:** **Litleo e Pyroar**, i leoni di fuoco dei Pokémon, con la criniera di fiamme attorno alla testa ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Pyroar_(Pok%C3%A9mon))): la nostra criniera corre lungo la schiena, non attorno al muso, e allo stadio 3 ne resta solo una cresta corta sulla nuca. **Raikou**, la tigre del fulmine, ha come base la tigre ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Raikou_(Pokemon))): niente strisce, niente nuvola sulla schiena. Gli altri felini del gioco: il leone dente di leone (linea 14), grosso e con la criniera di semi; qui magro, lungo e basso.
 - **Differenza dal furetto mascherato** (linea 1, Fuoco, anche lui lungo con il fuoco attorno agli occhi): il furetto è basso con zampe corte e la maschera di fuoco; il ghepardo ha zampe lunghe, macchie e il fulmine nelle lacrime. Da controllare nelle prove che lo stadio 3 non ricordi il furetto.
 
-Prompt: da scrivere dopo le decisioni di Davide.
+Decisioni di Davide (2026-12-26): **il Fulmine arriva allo stadio 2** (lacrime piccole, poi lunghe allo stadio 3); **stadio 3 in piena corsa**; **allo stadio 3 resta una cresta corta di fiamme sulla nuca**.
+
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`), come la formica: la sagoma cambia molto e i riferimenti la terrebbero ferma. Se fra gli stadi cambiano troppo colori o macchie, si rifanno lo stadio 2 e il 3 con lo stadio 1 come riferimento.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire cheetah monster, tall crest of orange flames running along its back from its head to the base of its tail, red-orange fur with small dark brown spots, cream belly, dark tear marks under its eyes, oversized round head, big round eyes, short legs, small round body, standing on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, golden fur, tan fur, blue, purple, pink, green, grey, mane around the head, stripes, wings, cloud, lightning --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire electric cheetah monster, two small yellow lightning bolt tear marks running down from its eyes, short crest of orange flames on the back of its neck only, long thin legs, slim body, smaller head, red-orange fur with dark brown spots, cream belly, long tail, alert eyes, standing on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, golden fur, tan fur, yellow fur, blue, purple, pink, green, grey, mane around the head, flames on its back, stripes, wings, cloud --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire electric cheetah monster in full sprint, long low body stretched forward mid-stride, front legs reaching forward and back legs stretched behind, two long yellow lightning bolt tear marks running from its eyes back along its neck, short crest of orange flames on the back of its neck swept backward, small head, big eyes set high, red-orange fur with dark brown spots, cream belly, long tail held straight behind, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, golden fur, tan fur, yellow fur, blue, purple, pink, green, grey, mane around the head, flames on its back, stripes, wings, cloud, lightning around its body, sitting, standing still --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** lo stadio 1 è un cucciolo tondo con la cresta di fiamme alta lungo tutta la schiena? Il pelo è rosso-arancio, non giallo-fulvo, in tutti e tre? Allo stadio 2 le zampe sono lunghe, la cresta è solo sulla nuca e le lacrime sono due piccoli fulmini gialli? Allo stadio 3 è in corsa, lungo e basso, con le lacrime-fulmine lunghe lungo il collo e la cresta corta piegata indietro? Il giallo sta solo nelle lacrime? Niente criniera attorno alla testa (Pyroar), niente strisce (Raikou), niente fulmini sparsi attorno al corpo? Lo stadio 3 non sembra il furetto (linea 1)?
 
 ---
 
