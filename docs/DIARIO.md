@@ -5058,3 +5058,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tutti e 15 i cimeli sono modelli 3D e girano sul poster della scelta; sulla mappa grande ci sono le loro foto. Due hanno cambiato colore, come da progetto: Tre corde da lilla a oro pallido, Mortaio da viola a verde bottiglia. Le ricette del forno sono divise una famiglia per file.
 - Verificato: vetrina 42 controlli, cimeli nella brughiera 49, nel duello 77, shader 5; i tre approvati sono rimasti identici e una seconda sfornata dà gli stessi file. Guardati nel motore uno per uno, sul poster, accanto al domatore e in piccolo a 68 pixel.
 - Aperto: il giudizio di Davide, poi R3 (l'altare).
+
+## 2026-12-26 — I cimeli in 3D, passo R3: l'altare
+
+- Davide: "Sì, fai l'altare".
+- Fatto: battuto il guardiano e deciso il patto, dove è caduto la terra trema e si alza un altare di pietra spaccata. Con E si sceglie fra tre cimeli, e quello preso gira sopra l'altare per tutta la partita, nella luce del suo colore. Non scade; finché non è usato sta su radar e mappa, e la conferma della tana avverte. Ai ladri battuti se ne alza uno anche lì. Due suoni nuovi: l'altare che esce e il cimelio che compare.
+- Scelte di Claude: il posto si sposta al più di una dozzina di passi (di solito nessuno) per lasciare liberi gli altri tasti E e le costruzioni; se fra le costruzioni non ci sono 7 unità libere ci si accontenta di 3 (4 casi su 320 provati); il viandante non si ferma accanto a un altare. Il riquadro dei cimeli sulla mappa è sceso un poco: copriva il numero dei nemici sotto il radar.
+- Verificato: 35 controlli dell'altare, più quelli di cimeli, caccia, ladri, viandante, Colosso, tana, gigante e squadra; nessun errore di shader; due partite automatiche: nella prima tutti e cinque gli altari usati (poi il giocatore automatico ha perso contro il gigante), nella seconda tre altari, i ladri battuti, il gigante e l'arrivo al boss. L'altare dei ladri è provato nella sua prova, non in quella partita, che è scesa nella tana subito dopo. Foto guardate una per una, anche in mezzo all'orda.
+- Aperto: il giudizio di Davide su altare e suoni (Claude non può ascoltarli).

@@ -166,8 +166,8 @@ func _offer_marks() -> void:
 
 
 ## Da ZonesLair.
-func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int) -> void:
-	_asked = [life, damage, standing, prizes_left]
+func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: int, altars_left: int) -> void:
+	_asked = [life, damage, standing, prizes_left, altars_left]
 	_marking = false
 	_clear()
 	var enter: ChoiceFacts = ChoiceFacts.new()
@@ -181,7 +181,7 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	enter.add_row("Debole a", "", _sight.weak_names())
 	if _sight.notches > 0:
 		enter.add_row("Squilibrio", "", "già preso %d" % _sight.notches)
-	enter.sentence = _left_behind(standing, prizes_left)
+	enter.sentence = _left_behind(standing, prizes_left, altars_left)
 	var wait: ChoiceFacts = ChoiceFacts.new()
 	wait.tag = "Arriva da solo"
 	wait.who = "Boss alle %d:%02d" % [int(config.boss_grows.y) / 60, int(config.boss_grows.y) % 60]
@@ -202,13 +202,15 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	_light(0, true)
 
 
-static func _left_behind(standing: int, prizes_left: int) -> String:
+static func _left_behind(standing: int, prizes_left: int, altars_left: int) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	if standing > 0:
 		parts.append("una roccaforte da liberare" if standing == 1 else "%d roccaforti da liberare" % standing)
 	if prizes_left > 0:
 		parts.append("un premio acceso" if prizes_left == 1 else "%d premi accesi" % prizes_left)
-	return "Niente da prendere là fuori: è il momento." if parts.is_empty() else "Lasci indietro %s." % " e ".join(parts)
+	if altars_left > 0:
+		parts.append("un altare col suo cimelio" if altars_left == 1 else "%d altari coi loro cimeli" % altars_left)
+	return "Niente da prendere là fuori: è il momento." if parts.is_empty() else "Lasci indietro %s." % ZonesReveal.listed(Array(parts))
 
 
 func _add(index: int, color: Color, what: ChoiceFacts, low: bool = false) -> void:

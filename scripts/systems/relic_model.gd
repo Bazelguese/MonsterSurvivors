@@ -10,6 +10,8 @@ const DEFAULT_CONFIG: RelicModelConfig = preload("res://data/config/relic_model.
 @export var config: RelicModelConfig = DEFAULT_CONFIG
 ## Quanto sta sopra il terreno, per la sua ombra (0 = senza ombra).
 @export var raised: float = 0.0
+## Il rilievo su cui cade la sua ombra (vuoto = piatto).
+@export var terrain: TerrainData
 
 var _model: Node3D
 var _mesh: MeshInstance3D
@@ -44,6 +46,12 @@ func wear(relic: RelicData) -> bool:
 
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Una tinta che lo spegne (l'alfa dice quanta; trasparente = com'è).
+func dim(tint: Color) -> void:
+	if _mesh != null:
+		(_mesh.material_override as ShaderMaterial).set_shader_parameter(&"tint", tint)
 
 
 ## Per le foto e le prove: fermo a questo punto del suo giro.
@@ -89,4 +97,5 @@ func _shadow() -> ShaderMaterial:
 	shadow.set_shader_parameter(&"shadow_reach", config.shade.shadow_reach)
 	shadow.set_shader_parameter(&"shadow_color", config.shade.shadow_color)
 	shadow.set_shader_parameter(&"raised", raised)
+	TerrainData.teach(terrain, shadow)
 	return shadow

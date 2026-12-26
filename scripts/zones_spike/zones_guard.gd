@@ -18,6 +18,8 @@ signal guardian_fell(index: int)
 signal escape_started(index: int)
 ## Il patto è deciso, o non si può più fare: si accende il premio.
 signal guardian_settled(index: int)
+## Il guardiano di questa roccaforte è caduto qui (due volte, se erano in due).
+signal guardian_down(index: int, at: Vector2)
 ## La caccia (ZonesEvents): è uscito a cercare il domatore; è caduto; il patto con lui è
 ## deciso; torna a casa (l'orda lo riporta e lo toglie).
 signal hunter_called(index: int)
@@ -182,10 +184,11 @@ func on_guardian_born(id: int, index: int) -> void:
 	_guardians[id] = index
 
 
-func on_elite_defeated(id: int, _at: Vector2, _kind: EnemyData, _source: int, _seconds: float) -> void:
+func on_elite_defeated(id: int, at: Vector2, _kind: EnemyData, _source: int, _seconds: float) -> void:
 	if not _guardians.has(id):
 		return
 	var index: int = _guardians[id]
+	guardian_down.emit(index, at)
 	_left[index] = INF
 	if _states[index] in [State.HUNTING, State.WARRING]:
 		_states[index] = State.EMPTY
