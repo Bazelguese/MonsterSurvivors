@@ -2,7 +2,7 @@
 
 **Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
 
-**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). Fatto V1, aspetta il suo giudizio.** `[D]` = deciso da Davide, `[P]` = proposta di Claude.
+**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1 approvato ("Set ok, fai V2"). Fatto V2, aspetta il suo giudizio.** `[D]` = deciso da Davide, `[P]` = proposta di Claude.
 
 ## Cosa si vuole
 - `[D]` Cambiare cappello, guanti e vestito, e vederli addosso al domatore.
@@ -28,9 +28,9 @@ Tre pezzi ciascuno, mescolabili fra loro: con questi dodici più quello di oggi,
 | 1 | **Corvo** (Aria) | maschera a becco lungo, cappello piatto | guanti con artigli di penna | mantello di piume nere a strati | azzurro cenere |
 | 2 | **Palombaro** (Acqua) | elmo tondo d'ottone con gli oblò, luce fioca dentro | guantoni di gomma con gli anelli | tuta cerata pesante, piombi sul petto | verderame |
 | 3 | **Cervo** (Natura) | teschio di cervo con le corna | mani fasciate di radici | pelliccia e muschio sulle spalle, orlo di foglie morte | verde muschio |
-| 4 | **Fornaciaio** (Fuoco) | maschera di ferro con una fessura che arde | guanti da forgia fino al gomito | grembiule di cuoio bruciato, crepe di brace | brace |
-| 5 | **Minatore** (Terra) | elmetto ammaccato con la lampada accesa, fazzoletto sul viso | nocche di pietra | giacca corta, corde e picchetti | ocra |
-| 6 | **Tempestaio** (Fulmine) | cappuccio con un'asta di rame e un anello | guanti con bobine | impermeabile con fili di rame cuciti | giallo spento |
+| 4 | **Fornaciaio** (Fuoco) | stufa di ferro con lo sportello, una fessura che arde e il comignolo spezzato | guanti da forgia fino al gomito, lame di ferro | grembiule spaccato da maniscalco: due lastre sulle cosce, due falde bruciate ai lati, crepe di brace | brace |
+| 5 | **Minatore** (Terra) | elmetto ammaccato con la lampada accesa, fazzoletto sul viso | nocche di pietra | giacca corta, corda a tracolla, picchetti, piccone sulla schiena | ocra |
+| 6 | **Tempestaio** (Fulmine) | cappuccio a punta con la grata di rame e il parafulmine: asta e due anelli attorno a una scintilla | guanti con bobine | impermeabile da cavallo, aperto davanti, con fili di rame cuciti | giallo spento |
 | 7 | **Ferrovecchio** (Metallo) | elmo da cavaliere arrugginito, senza cimiero | guanti d'arme | piastre legate sopra il cappotto a brandelli | ruggine |
 | 8 | **Risanato** (Corruzione) | maschera bianca spaccata, dietro c'è solo buio | bende fino alle dita | tonaca chiara strappata, cuciture ovunque | bianco osso |
 | 9 | **Apicoltore** | cappello a tesa con il velo fitto | guanti di tela lunghi | camicione chiuso, affumicatore alla cintura | miele |

@@ -5092,3 +5092,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato e corretto:** nei mantelli chiusi dietro la gamba in corsa bucava la stoffa (il cappotto di prima ha lo spacco): ora i due lati si portano dietro l'un l'altro, solo in quei vestiti. Fra polsino e guanto restava un filo di vuoto.
 - **Da sapere:** nei vestiti nuovi il conto dei buchi lascia passare la piega dell'anca di chi è in ginocchio o seduto fino a 21 centimetri dall'anca, contro i 17 del cappotto di sempre (per Corvo e Cervo è un fotogramma solo della caduta, a 20,8).
 - **Aperto:** il giudizio di Davide. Poi V2.
+
+## 2026-12-26 — Set del domatore, passo V2: Fornaciaio, Minatore, Tempestaio
+
+- Giudizio di Davide su V1, dopo il video: "Set ok, fai V2".
+- Fatto: i tre mestieri, in `tools/wardrobe_trades.py`. **Fornaciaio** (Fuoco): la testa è una stufa di ferro con lo sportello, la fessura che arde e il comignolo spezzato; guanti da forgia con le lame di ferro; grembiule di cuoio bruciato con le crepe di brace, tenaglie e martello. **Minatore** (Terra): elmetto ammaccato con la lampada accesa e due mozziconi di candela, viso nero di fuliggine, pietre legate sulle nocche, corda a tracolla, picchetti e piccone. **Tempestaio** (Fulmine): cappuccio a punta con la grata di rame, parafulmine con una scintilla fra due anelli, bobine sugli avambracci, impermeabile giallo sporco coi fili di rame cuciti.
+- Il forno era diventato lungo: gli attrezzi stanno in `wardrobe_core.py`, i set in un file per famiglia. I sei set di prima, risfornati, escono identici.
+- Cambiato strada facendo: grembiule e impermeabile erano chiusi davanti. In corsa reggevano, ma in sella la stoffa si ribaltava sulla pancia; ho provato a insegnarglielo e diventava fragile, quindi ho tolto quelle prove e cambiato la forma. Il grembiule è quello spaccato dei maniscalchi, legato alle cosce, con due falde lunghe ai lati; l'impermeabile è da cavallo, aperto davanti. La stoffa del gioco non è cambiata. Al comignolo ho tolto il cappello di lamiera: era buffo.
+- Verificato: camerino, 46 controlli più 4 per ognuno dei nove vestiti, 0 sbagliati (al più 5094 triangoli su 6000; sagome nuove uguali fra loro e alle altre al più all'83%, contro il 92% delle tre teste di sempre; vestirsi al più 13,8 ms). Guardati nel gioco da vicino, di spalle, in corsa, in sella, a terra e in mezzo all'orda, e nel video.
+- Aperto: il giudizio di Davide sui tre set. Poi V3 (Ferrovecchio, Risanato, Apicoltore).
