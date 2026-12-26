@@ -230,7 +230,7 @@ func _tour(who: int) -> void:
 	layer.layer = 100
 	add_child(layer)
 	_label = Label.new()
-	_label.position = Vector2(40.0, 30.0)
+	_label.position = Vector2(40.0, 310.0 if who == 3 else 90.0)
 	_label.add_theme_font_size_override(&"font_size", 34)
 	_label.add_theme_constant_override(&"outline_size", 12)
 	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
