@@ -1,6 +1,6 @@
 extends Node3D
 ## Prova dei mostri con lo scheletro nel duello vero (docs/PIANO_SCHELETRI.md, passi SK2 e SK3):
-## i tre stadi di una linea insieme, davanti al boss (--line=furetto|talpa|tartaruga|tasso|medusa|colibri; senza, il furetto). Controlla che ogni momento abbia il suo
+## i tre stadi di una linea insieme, davanti al boss (--line=furetto|talpa|tartaruga|tasso|medusa|colibri|lumaca|lemure; senza, il furetto). Controlla che ogni momento abbia il suo
 ## movimento, che il colpo arrivi quando arrivava col disegno intero, che restino a terra coi KO,
 ## che il cambio di stadio e l'interruttore (F6) cambino corpo.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va);
@@ -18,6 +18,8 @@ const LINES: Dictionary = {
 	"tasso": [preload("res://data/monsters/tasso_occhi.tres"), "tasso"],
 	"medusa": [preload("res://data/monsters/medusa_ciclope.tres"), "medusa_ciclope"],
 	"colibri": [preload("res://data/monsters/colibri_vortice.tres"), "colibri_vortice"],
+	"lumaca": [preload("res://data/monsters/lumaca_felce.tres"), "lumaca_felce"],
+	"lemure": [preload("res://data/monsters/lemure.tres"), "lemure"],
 }
 ## Le mosse del filmato: quelle della linea (chi non c'è fa quelle dei controlli).
 const SHOWN: Dictionary = {
@@ -26,9 +28,9 @@ const SHOWN: Dictionary = {
 	"tasso": ["body/chomp", "signatures/ravage", "body/rend", "corruption/shadow_brood"],
 	"medusa": ["body/eye_beam", "signatures/transfix", "water/downpour", "body/evil_eye"],
 	"colibri": ["body/feather_dart", "signatures/heartpiercer", "signatures/wing_frenzy", "air/dust_devil"],
+	"lumaca": ["body/tangle", "signatures/unfurl", "nature/thorn_volley", "nature/bramble_patch"],
+	"lemure": ["body/whiplash", "signatures/blow_a_fuse", "lightning/forked_lightning", "lightning/skybolt"],
 }
-## Una linea che le ossa non le ha ancora.
-const NO_BONES: MonsterData = preload("res://data/monsters/lemure.tres")
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Una mossa per coreografia, e il movimento che le tocca.
 const MOVES: Dictionary = {
@@ -114,7 +116,15 @@ func _check_wearing() -> void:
 	var plain: DuelSetup = SQUAD.duplicate() as DuelSetup
 	plain.fighters = plain.fighters.duplicate()
 	plain.fighters[0] = plain.fighters[0].duplicate() as DuelFighter
-	plain.fighters[0].monster = NO_BONES
+	# Tutte le linee hanno le ossa: a questa copia si tolgono.
+	var bare: MonsterData = _monster.duplicate() as MonsterData
+	var stages: Array[StageData] = []
+	for stage: StageData in _monster.stages:
+		var copy: StageData = stage.duplicate() as StageData
+		copy.rig = ""
+		stages.append(copy)
+	bare.stages = stages
+	plain.fighters[0].monster = bare
 	await _open_with(plain)
 	_check("chi non ha lo scheletro resta col disegno", _figure(0).body == null and _figure(0).layers == 1 and _figure(1).body != null)
 

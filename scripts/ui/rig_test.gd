@@ -36,6 +36,9 @@ const CAST: Array[Dictionary] = [
 	{"name": "Tifoclo", "rig": preload("res://data/rig/colibri_vortice_3.tres"), "picture": preload("res://art/sprites/colibri_vortice_3.png"), "pace": 1.0, "tall": 2.2},
 	{"name": "Uncinella", "rig": preload("res://data/rig/lumaca_felce_2.tres"), "picture": preload("res://art/sprites/lumaca_felce_2.png"), "pace": 1.1, "tall": 1.6},
 	{"name": "Selvalla", "rig": preload("res://data/rig/lumaca_felce_3.tres"), "picture": preload("res://art/sprites/lumaca_felce_3.png"), "pace": 1.0, "tall": 2.2},
+	{"name": "Voltino", "rig": preload("res://data/rig/lemure_1.tres"), "picture": preload("res://art/sprites/lemure_1.png"), "pace": 1.0, "tall": 1.1},
+	{"name": "Ampero", "rig": preload("res://data/rig/lemure_2.tres"), "picture": preload("res://art/sprites/lemure_2.png"), "pace": 1.0, "tall": 1.6},
+	{"name": "Lampuro", "rig": preload("res://data/rig/lemure_3.tres"), "picture": preload("res://art/sprites/lemure_3.png"), "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall"]
