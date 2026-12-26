@@ -1,0 +1,846 @@
+"""Le ossa e i movimenti del boss in 3D (docs/superpowers/specs/2026-12-26-boss-3d-design.md, "I momenti").
+
+Lo usa tools/boss_model.py, che li sforna. Ogni movimento è una funzione del tempo che dice dove
+stanno bacino, busto, testa e mani (Look); le braccia le trova il calcolo (Pose.arm_to), così una
+mano a terra resta dov'è mentre il corpo si muove. Stoffa, sciarpa e vertebre che pendono le muove
+un peso (dangle), e restano sopra il terreno.
+
+Il carattere: lento e paziente, poi di scatto. Prima di colpire si ferma sempre un attimo.
+
+Tre ossa senza forma portano notizie al gioco (scripts/systems/boss_model.gd): "target" sta nel
+punto dove il movimento colpisce o indica, "aim" sale da 0 a 1 mentre la mano ci va (lì il gioco la
+porta sul bersaglio vero), "glow" da 0 a 1 mentre la massa nella gabbia si accende.
+"""
+import numpy as np
+
+from model_core import axis_rot, rot, smooth
+
+FPS = 30
+STRETCH = 1.25       # quanto può allungarsi un braccio
+
+HUNCH = axis_rot((1, 0, 0), 13)
+PIVOT = np.array([0, 1.15, -.1])
+
+
+def V(*a):
+    return np.array(a, float)
+
+
+def T(*p):
+    """Dal corpo dritto al corpo chino."""
+    return HUNCH @ (V(*p) - PIVOT) + PIVOT
+
+
+def unit(v):
+    return v / max(np.linalg.norm(v), 1e-9)
+
+
+# --- Le braccia: dove stanno a riposo ----------------------------------------------------------
+def leg(s, e, w, f, u=(0, 1, 0), b=(26, -30, -74), spread=1.25):
+    return dict(s=s, e=e, w=w, f=f, u=u, b=b, spread=spread)
+
+
+# spalla (nel corpo dritto), gomito, polso, verso della mano, dorso, pieghe delle dita.
+BIG = dict(FL=leg((.17, 1.53, .00), (.66, 1.86, .34), (.50, .21, .84), (.25, -.42, 1)),
+           FR=leg((-.17, 1.53, .00), (-.74, 1.64, .36), (-.80, .21, .70), (-.45, -.42, 1)),
+           BL=leg((.15, 1.52, -.10), (.94, 1.98, -.40), (1.16, .21, -.22), (.9, -.42, .5)),
+           BR=leg((-.15, 1.52, -.10), (-.86, 2.10, -.40), (-1.24, .21, -.36), (-1, -.42, .35)))
+SMALL = dict(SL=leg((.15, 1.52, .06), T(.40, 1.22, .16), T(.17, 1.015, .335), (-1, .12, .10), (0, .15, 1), (-8, -22, -30), 1.0),
+             SR=leg((-.15, 1.52, .06), T(-.40, 1.16, .16), T(-.15, .915, .325), (1, .02, .06), (0, .15, 1), (-8, -22, -30), 1.0))
+ARMS = {**BIG, **SMALL}
+HAND = dict(big=1.55, small=.58)
+SEGMENTS = (.115, .10, .105)
+# Da che parte sta il pollice.
+THUMB = dict(FL=1, BL=1, FR=-1, BR=-1, SL=-1, SR=1)
+
+HEAD = T(0, 1.90, .24)
+LOOK = rot(8, 0, 0)
+HEAD_SIZE = 1.34
+CAGE = T(0, 1.15, -.02)
+
+
+def in_head(x, y, z):
+    return HEAD + V(0, .02, 0) + LOOK @ V(x, y, z) * HEAD_SIZE
+
+
+def mask_point(q, v):
+    """Il volto: q dal naso (0) alla tempia (1), v dalla fronte (0) al mento (1)."""
+    half = .074 * np.sqrt(max(0, 1 - ((v - .44) / .585) ** 2)) ** .8
+    z = .052 * np.sqrt(max(0, 1 - q * q * .93)) - .03 * (v - .4) ** 2
+    nose = max(0., 1 - q / .3) ** 2
+    z += .016 * nose * smooth(.36, .60, v) * (1 - smooth(.60, .66, v))
+    z -= .010 * np.exp(-((q - .45) / .22) ** 2 - ((v - .43) / .09) ** 2)
+    z += .005 * np.exp(-(q / .35) ** 2 - ((v - .76) / .04) ** 2)
+    return q * half, .098 - .205 * v, z
+
+
+def finger_base(k, i):
+    """Dove nasce un dito e il verso in cui va, nella posa di riposo."""
+    a = ARMS[k]
+    size = HAND["small" if k in SMALL else "big"]
+    f = unit(V(*a["f"]))
+    u = unit(V(*a["u"]) - f * (V(*a["u"]) @ f))
+    s = np.cross(u, f)
+    w = np.array(a["w"], float)
+    thumb = THUMB[k]
+    if i == 4:
+        base, angle, long = w + f * .05 * size + s * .045 * thumb * size, 62 * thumb, .80
+    else:
+        q = (i - 1.5) / 1.5
+        base, angle, long = w + f * (.135 - .02 * abs(q)) * size - s * .045 * q * thumb * size, -17 * q * thumb * a["spread"], [1., 1.14, 1.08, .86][i]
+    d = axis_rot(u, angle) @ f
+    return base, d, np.cross(d, u), long * size
+
+
+def finger_points(k, i):
+    base, d, axis, long = finger_base(k, i)
+    out = [base]
+    for length, bend in zip(SEGMENTS, ARMS[k]["b"]):
+        out.append(out[-1] + axis_rot(axis, bend) @ d * length * long)
+    out = np.array(out)
+    if k in BIG:
+        out[:, 1] = np.maximum(out[:, 1], .012)
+    return out
+
+
+# --- Lo scheletro ------------------------------------------------------------------------------
+TRAIN = [T(0, 1.655, -.12), T(0, 1.10, -.40), T(0, .60, -.56)]
+RIB_Y = (1.40, 1.15, .90)
+
+
+def bones():
+    out = [("root", None, V(0, 0, 0)), ("aim", "root", V(0, 0, 0)), ("glow", "root", V(0, 0, 0)), ("target", "root", V(0, 0, 0)), ("hips", "root", T(0, 1.15, -.10)), ("spine", "hips", T(0, 1.32, -.16)), ("neck", "spine", T(0, 1.63, .0)), ("head", "neck", HEAD + V(0, -.09, -.05)),
+           ("ring", "neck", HEAD + V(0, -.10, -.17)), ("cage", "spine", CAGE), ("low0", "hips", T(0, .92, -.18)), ("low1", "low0", T(0, .64, -.07))]
+    for side, s in (("L", 1), ("R", -1)):
+        out.append(("mask" + side, "head", in_head(s * .072, 0, -.005)))
+        x, y, z = mask_point(.47, .442)
+        out.append(("eye" + side, "mask" + side, in_head(s * x, y, z)))
+        for g, y in enumerate(RIB_Y):
+            out.append(("rib%s%d" % (side, g), "spine", T(s * .06, y, -.20)))
+        out.append(("cape" + side, "spine", T(s * .14, 1.62, -.02)))
+    for k, a in ARMS.items():
+        out += [("arm" + k, "spine", T(*a["s"])), ("fore" + k, "arm" + k, a["e"]), ("hand" + k, "fore" + k, a["w"])]
+        for i in range(5):
+            p = finger_points(k, i)
+            out.append(("f%s%da" % (k, i), "hand" + k, p[0]))
+            if k in BIG:
+                out.append(("f%s%db" % (k, i), "f%s%da" % (k, i), p[1]))
+    out += [("train0", "spine", TRAIN[0]), ("train1", "train0", TRAIN[1]), ("train2", "train1", TRAIN[2])]
+    knot = HEAD + V(.07, -.145, .0)
+    return out + [("tail0", "neck", knot), ("tail1", "tail0", knot + V(.0, -.17, .05))]
+
+
+# --- Una posa ---------------------------------------------------------------------------------
+def frame_of(way, up):
+    y = unit(np.asarray(way, float))
+    x = unit(np.asarray(up, float) - y * (np.asarray(up, float) @ y))
+    return np.stack([x, y, np.cross(x, y)], 1)
+
+
+class Pose(dict):
+    """Una posa: {osso: (rotazione, spostamento)}, come la vuole Model.posed."""
+
+    def __init__(self, m):
+        super().__init__()
+        self.m = m
+        self.pull = {}      # quanto si è allungato ogni braccio
+
+    def turn(self, bone, matrix):
+        old = self.get(bone, (np.eye(3), np.zeros(3)))
+        self[bone] = (matrix @ old[0], old[1])
+        return self
+
+    def move(self, bone, by):
+        old = self.get(bone, (np.eye(3), np.zeros(3)))
+        self[bone] = (old[0], old[1] + np.asarray(by, float))
+        return self
+
+    def arm_to(self, k, wrist, elbow, way, up, bends=None, spread=None):
+        """Porta il polso su wrist col gomito verso elbow: due ossa che tengono la loro misura e si
+        allungano solo se il punto è troppo lontano. Il corpo deve essere già al suo posto."""
+        m, a = self.m, ARMS[k]
+        names = ("arm" + k, "fore" + k, "hand" + k)
+        s0, e0, w0 = (m.rest[m.index(b)] for b in names)
+        rs, os_ = m.globals_of(self)
+        chest = m.parents[m.index(names[0])]
+        base = rs[chest]
+        sh = os_[chest] + base @ (s0 - m.rest[chest])
+        wrist = np.asarray(wrist, float)
+        upper, fore = np.linalg.norm(e0 - s0), np.linalg.norm(w0 - e0)
+        reach = np.linalg.norm(wrist - sh)
+        pull = max(1.0, reach / ((upper + fore) * .995))
+        self.pull[k] = pull
+        upper, fore = upper * pull, fore * pull
+        line = unit(wrist - sh)
+        reach = max(reach, abs(upper - fore) * 1.02)
+        cos = np.clip((upper ** 2 + reach ** 2 - fore ** 2) / (2 * upper * reach), -1, 1)
+        pole = np.asarray(elbow, float) - sh
+        pole = unit(pole - line * (pole @ line))
+        el = sh + line * cos * upper + pole * np.sqrt(1 - cos * cos) * upper
+        # Il piano del gomito: lo stesso per le due ossa, se no un braccio molto piegato si ribalta.
+        plane, plane0 = np.cross(pole, line), np.cross(e0 - s0, w0 - s0)
+        turn_arm = frame_of(el - sh, plane) @ frame_of(e0 - s0, plane0).T
+        turn_fore = frame_of(wrist - el, plane) @ frame_of(w0 - e0, plane0).T
+        turn_hand = frame_of(way, up) @ frame_of(a["f"], a["u"]).T
+        self[names[0]] = (base.T @ turn_arm, np.zeros(3))
+        self[names[1]] = (turn_arm.T @ turn_fore, (e0 - s0) * (pull - 1))
+        self[names[2]] = (turn_fore.T @ turn_hand, (w0 - e0) * (pull - 1))
+        for i in range(5):
+            self.finger(k, i, bends[i] if bends is not None and np.ndim(bends) == 2 else bends, spread)
+        return self
+
+    def finger(self, k, i, bends, spread):
+        a = ARMS[k]
+        _base, d, axis, _long = finger_base(k, i)
+        old = a["b"]
+        new = old if bends is None else bends
+        first = new[0] - old[0]
+        turn = axis_rot(axis, first)
+        if spread is not None and i < 4:
+            f = unit(V(*a["f"]))
+            u = unit(V(*a["u"]) - f * (V(*a["u"]) @ f))
+            turn = axis_rot(u, -17 * (i - 1.5) / 1.5 * THUMB[k] * (spread - a["spread"])) @ turn
+        self["f%s%da" % (k, i)] = (turn, np.zeros(3))
+        if k in BIG:
+            self["f%s%db" % (k, i)] = (axis_rot(axis, ((new[1] + new[2]) - (old[1] + old[2])) / 2 - first), np.zeros(3))
+
+    def open_face(self, share):
+        for s, side in ((1, "L"), (-1, "R")):
+            self["mask" + side] = (axis_rot(LOOK @ V(0, 1, 0), s * 34 * share), LOOK @ V(s * .050, -.006 * s, .036) * HEAD_SIZE * share)
+        return self
+
+    def open_cage(self, share, rattle=0.0):
+        """share: 1 = spalancata; rattle: le costole che sbattono, ogni gruppo per conto suo."""
+        for s, side in ((1, "L"), (-1, "R")):
+            for g in range(3):
+                self["rib%s%d" % (side, g)] = (axis_rot(HUNCH @ V(0, 0, 1), s * 9 * (1 - g) * share) @ axis_rot(HUNCH @ V(0, 1, 0), s * (50 + 4 * g) * (share + rattle * (1, .6, .8)[g])), np.zeros(3))
+        return self
+
+
+# --- Il tempo ----------------------------------------------------------------------------------
+EASES = {
+    "smooth": lambda s: s * s * (3 - 2 * s), "line": lambda s: s, "in": lambda s: s ** 2.6, "out": lambda s: 1 - (1 - s) ** 3,
+    # Parte piano, passa a tutta velocità nel mezzo.
+    "whip": lambda s: smooth(0, 1, smooth(0, 1, s)), "cut": lambda s: float(s >= 1),
+}
+
+
+def key(t, *keys):
+    """Il valore al secondo t: ogni chiave è (secondo, valore) o (secondo, valore, come ci si arriva)."""
+    if t <= keys[0][0]:
+        return np.asarray(keys[0][1], float)
+    for a, b in zip(keys, keys[1:]):
+        if t <= b[0]:
+            s = EASES[b[2] if len(b) > 2 else "smooth"]((t - a[0]) / (b[0] - a[0]))
+            return np.asarray(a[1], float) * (1 - s) + np.asarray(b[1], float) * s
+    return np.asarray(keys[-1][1], float)
+
+
+def ring(t, speed=5.0, fade=7.0):
+    """Il tremito dopo un urto: parte a 1 e si spegne in fretta."""
+    return 0.0 if t < 0 else np.cos(t * speed * 2 * np.pi) * np.exp(-t * fade)
+
+
+def shiver(t, seed=0):
+    """Un tremito continuo, che si ripete ogni secondo: tre numeri fra -1 e 1."""
+    return V(*[.6 * np.sin(2 * np.pi * (7 * t + .31 * k + seed)) + .4 * np.sin(2 * np.pi * (11 * t + .17 * k + 2 * seed)) for k in range(3)])
+
+
+# --- Com'è messo in un istante -------------------------------------------------------------------
+# Le dita: aperte ad artiglio, chiuse a pugno, l'indice che punta.
+CLAW_OPEN, FIST = (40, 6, -10), (-34, -78, -82)
+POINTING = [(4, 0, 0), (-138, 0, 0), (-142, 0, 0), (-146, 0, 0), (-60, 0, 0)]
+
+
+class Hand:
+    """Una mano: dove sta il polso, verso e dorso, da che parte va il gomito, le dita (una riga l'una).
+    Le mani piccole sono contate dal busto (own), le grandi dal terreno."""
+
+    def __init__(self, k):
+        a = ARMS[k]
+        self.at, self.way, self.up, self.elbow = (np.array(a[q], float) for q in ("w", "f", "u", "e"))
+        self.bends = np.tile(np.array(a["b"], float), (5, 1))
+        self.spread = float(a["spread"])
+        self.own = k in SMALL
+        self.limp = None        # (quanto, polso, verso, dorso, gomito): una mano piccola che cade a terra
+        self.rest = np.array(a["b"], float)
+
+    def curl(self, amount):
+        """-1 = artigli aperti, 0 = a riposo, 1 = pugno."""
+        end = np.array(FIST if amount > 0 else CLAW_OPEN, float)
+        self.bends = np.tile(self.rest + (end - self.rest) * abs(float(amount)), (5, 1))
+        return self
+
+
+class Look:
+    """Tutto il corpo in un istante; i giri sono in gradi (x avanti, y a sinistra, z sale il lato sinistro)."""
+
+    def __init__(self):
+        self.hips, self.hips_turn, self.chest, self.neck, self.head = (np.zeros(3) for _ in range(5))
+        self.mass, self.mass_turn, self.ring = (np.zeros(3) for _ in range(3))
+        self.face = self.cage = self.rattle = self.aim = self.glow = 0.0
+        self.target = V(0, 0, 2)
+        self.hands = {k: Hand(k) for k in ARMS}
+
+
+def build(m, look):
+    """Dal Look alle ossa."""
+    p = Pose(m)
+    p.move("hips", look.hips).turn("hips", rot(*look.hips_turn)).turn("spine", rot(*look.chest))
+    p.turn("neck", rot(*look.neck)).turn("head", rot(*look.head)).turn("ring", rot(*look.ring))
+    p.open_face(look.face).open_cage(look.cage, look.rattle)
+    p.move("cage", HUNCH @ look.mass).turn("cage", rot(*look.mass_turn))
+    p.move("aim", V(0, look.aim, 0)).move("glow", V(0, look.glow, 0)).move("target", look.target)
+    rs, os_ = m.globals_of(p)
+    s = m.index("spine")
+    for k, h in look.hands.items():
+        at, elbow, way, up = h.at, h.elbow + (0 if h.own else look.hips), h.way, h.up
+        if h.own:
+            at, elbow = (rs[s] @ (q - m.rest[s]) + os_[s] for q in (at, elbow))
+            way, up = rs[s] @ way, rs[s] @ up
+        if h.limp is not None:
+            q = h.limp[0]
+            at, way, up, elbow = (a * (1 - q) + b * q for a, b in zip((at, way, up, elbow), h.limp[1:]))
+        p.arm_to(k, at, elbow, way, up, h.bends, h.spread)
+    return p
+
+
+# --- Quello che pende --------------------------------------------------------------------------
+# Catena, punta, quanto tira verso la sua forma, quanto frena, quanto segue il corpo che si piega (il resto pende).
+CHAINS = [(("train0", "train1", "train2"), T(0, .14, -.70), 70, 9, .45), (("capeL",), T(.36, 1.20, -.10), 110, 10, .7), (("capeR",), T(-.36, 1.20, -.10), 110, 10, .7),
+          (("low0", "low1"), T(0, .30, -.03), 90, 8, .4), (("tail0", "tail1"), HEAD + V(.10, -.52, .10), 80, 9, .25)]
+FLOOR = .05
+
+
+def between(a, b):
+    """Il giro più corto da a verso b."""
+    a, b = unit(a), unit(b)
+    axis = np.cross(a, b)
+    if np.linalg.norm(axis) < 1e-9:
+        return np.eye(3)
+    return axis_rot(unit(axis), np.degrees(np.arctan2(np.linalg.norm(axis), a @ b)))
+
+
+def dangle(m, poses, loop, wind):
+    """Dà a ogni posa il movimento di ciò che pende. wind: quanto lo spinge indietro la corsa."""
+    chains = [(names, [m.rest[m.index(n)] for n in names] + [np.asarray(tip, float)], pull, brake, follow) for names, tip, pull, brake, follow in CHAINS]
+    state = {}
+    order = list(range(len(poses))) * (4 if loop else 1)
+    warm = 0 if loop else 40        # chi parte da fermo parte già appeso
+    order = [0] * warm + order
+    for turn, i in enumerate(order):
+        rs, os_ = m.globals_of(poses[i])
+        for names, rest, pull, brake, follow in chains:
+            parent = m.parents[m.index(names[0])]
+            base, top = rs[parent], os_[parent] + rs[parent] @ (rest[0] - m.rest[parent])
+            for j, name in enumerate(names):
+                bone = rest[j + 1] - rest[j]
+                long = np.linalg.norm(bone)
+                want = top + unit((base @ bone) * follow + bone * (1 - follow)) * long
+                at, speed, before = state.get(name, (want, np.zeros(3), top))
+                # La parte da cui pende si porta dietro anche lei, in parte: se no la stoffa si rovescia.
+                at = at + (top - before) * .6
+                for _ in range(4):
+                    dt = 1 / FPS / 4
+                    speed = speed + ((want - at) * pull - speed * brake + V(0, .25, -1) * wind) * dt
+                    speed = speed * min(1, 3.5 / max(np.linalg.norm(speed), 1e-6))
+                    at = at + speed * dt
+                way = unit(at - top)
+                if top[1] + way[1] * long < FLOOR:
+                    # Tocca terra: si stende, dalla parte in cui già andava.
+                    drop = np.clip((FLOOR - top[1]) / long, -1, 1)
+                    flat = V(way[0], 0, way[2] + (-.02 if rest[-1][2] < 0 else .02))
+                    way = unit(flat) * np.sqrt(1 - drop * drop) + V(0, drop, 0)
+                at = top + way * long
+                state[name] = (at, speed, top)
+                local = between(bone, base.T @ way)
+                if turn >= len(order) - len(poses):
+                    poses[i][name] = (local, np.zeros(3))
+                base = base @ local
+                top = at
+    return poses
+
+
+# Quando colpiscono, o succede la cosa grossa: sempre su un fotogramma intero. Li legge anche il
+# gioco, da data/config/boss_model.tres (lo controlla la vetrina).
+SLAM_AT, SWEEP_AT, SNAP_AT, CAST_AT, FALL_AT, SPLIT_AT, DIE_AT = (n / FPS for n in (29, 26, 24, 32, 24, 35, 99))
+
+
+# --- I movimenti -------------------------------------------------------------------------------
+def rest_hand(look, k, t, *keys):
+    """Dove va il polso di k rispetto al suo posto di riposo."""
+    look.hands[k].at = look.hands[k].at + key(t, *keys)
+
+
+def idle(t):
+    """Aspetta: respira, dondola sulle braccia, le mani piccole accarezzano la gabbia."""
+    q, a = 2 * np.pi / 6, Look()
+    breath = np.sin(2 * q * t)
+    a.hips = V(.050 * np.sin(q * t), .016 * breath - .01, .018 * np.sin(q * t + 1))
+    a.hips_turn = V(1.0 * np.sin(2 * q * t + .6), 2.8 * np.sin(q * t + .5), -1.8 * np.sin(q * t))
+    a.chest = V(-1.8 * np.sin(2 * q * t - .4), 0, 0)
+    a.neck = V(1.2 * np.sin(2 * q * t - .9), -3 * np.sin(q * t - .3), 0)
+    a.head = V(2 + 2 * np.sin(2 * q * t - 1.3), -7 * np.sin(q * t - .5), 5 + 7 * np.sin(q * t + 1.1))
+    a.ring = V(0, 0, 2.5 * np.sin(q * t - 1.2))
+    a.cage = .03 + .03 * breath
+    a.mass = V(.012 * np.sin(3 * q * t), .012 * np.sin(2 * q * t + 2), .018 * np.sin(3 * q * t + 1))
+    a.mass_turn = V(4 * np.sin(2 * q * t), 11 * np.sin(q * t + 2), 5 * np.sin(3 * q * t))
+    for k, phase in (("SL", 0.0), ("SR", 2.2)):
+        h, w = a.hands[k], q * t + phase
+        # Scende piano lungo le costole, si stacca appena e torna su.
+        h.at = h.at + V(0, .075 * np.cos(w), .020 * max(0, np.sin(w + np.pi)))
+        for i in range(5):
+            h.bends[i] += 11 * np.sin(3 * w - i * .9)
+    for k in BIG:
+        a.hands[k].bends[:, 0] += 1.5 * np.sin(q * t + BIG[k]["w"][0])
+    return a
+
+
+def twitch(t):
+    """Ogni tanto, mentre aspetta: la testa scatta di lato e le dita tamburellano."""
+    a, still = Look(), smooth(1.55, 1.9, t)
+    a.head = key(t, (0, (2, 3, 11)), (.10, (4, 5, 12)), (.17, (5, -40, 19), "out"), (.70, (6, -42, 22)), (.83, (-3, 34, -24)), (1.30, (-4, 36, -27)), (1.9, (2, 3, 11)))
+    a.head = a.head + 1.5 * shiver(t) * smooth(.17, .2, t) * (1 - still)
+    a.neck = key(t, (0, 0), (.10, 0), (.17, 1, "out"), (.70, 1), (.83, -1), (1.3, -1), (1.9, 0)) * V(0, -12, 4)
+    a.hips = V(0, -.01 * smooth(0, .2, t) * (1 - still), 0)
+    a.cage = .03
+    for i in range(5):
+        for beat in (.36, .92):
+            up = t - beat - .07 * (3 - i if i < 4 else 4)
+            a.hands["FL"].bends[i, 0] += 30 * np.sin(np.pi * np.clip(up / .16, 0, 1))
+    return a
+
+
+def small_points(a, t, out, back, side="SR"):
+    """La mano piccola lascia la gabbia e indica: out = quando è tesa, back = quando torna."""
+    s = 1 if side == "SL" else -1
+    h = a.hands[side]
+    start, share = (h.at, h.way, h.up, h.elbow, h.bends), key(t, (0, 0), (out, 1, "whip"), (back, 1), (back + .5, 0))
+    end = (T(s * .50, 1.84, .74), V(s * .02, .10, 1), V(0, 1, 0), T(s * .74, 1.40, .30), np.array(POINTING, float))
+    h.at, h.way, h.up, h.elbow, h.bends = (p * (1 - share) + q * share for p, q in zip(start, end))
+    # Passa in fuori, non attraverso le costole.
+    h.at = h.at + V(s * .16, 0, .08) * np.sin(np.pi * share)
+    a.target = V(s * .50, 1.75, 3.0)
+    a.aim = share
+    return share
+
+
+def point(t):
+    """Sceglie: una mano piccola indica chi colpirà, col gesto del domatore."""
+    a = Look()
+    s = small_points(a, t, .75, 1.75)
+    jab = key(t, (.75, 0), (.98, 0), (1.05, 1, "out"), (1.6, .8), (1.8, 0))
+    a.hips = V(.03 * s, -.03 * s, .05 * s + .05 * jab)
+    a.hips_turn = V(4 * s + 3 * jab, 7 * s, 0)
+    a.head = key(t, (0, (2, 3, 11)), (.6, (9, -4, 20)), (.98, (10, -5, 23)), (1.05, (3, -3, -3), "out"), (1.7, (4, -3, -5)), (2.3, (2, 3, 11)))
+    a.hands["SR"].at = a.hands["SR"].at + V(0, 0, .07 * jab)
+    a.mass = V(0, 0, .04 * s)
+    a.mass_turn = V(0, -14 * s, 0)
+    return a
+
+
+def flank(side):
+    return (1, "FL") if side == "L" else (-1, "FR")
+
+
+def struck(a, t, hit, heavy=1.0):
+    """L'urto della mano a terra che torna su per il corpo."""
+    r = ring(t - hit, 4.5, 8) * heavy
+    a.hips = a.hips + V(0, -.05 * r, 0)
+    a.head = a.head + V(9 * r, 0, 4 * ring(t - hit - .04, 5, 7) * heavy)
+    a.rattle = .10 * abs(ring(t - hit - .03, 7, 7)) * heavy
+    a.mass = a.mass + V(0, -.03 * r, .03 * r)
+
+
+def slam(side):
+    """Schiaccia: la mano enorme sale, aspetta, e cala."""
+    s, k = flank(side)
+    hit = SLAM_AT
+
+    def go(t):
+        a = Look()
+        h = a.hands[k]
+        home = h.at
+        a.target = V(s * .38, .10, 2.45)
+        on = a.target + V(-s * .02, .06, -.22)
+        a.hips = key(t, (0, (0, 0, 0)), (.52, (-s * .07, .10, -.17)), (.83, (-s * .08, .13, -.20)), (hit, (s * .05, -.12, .46), "in"), (1.35, (s * .05, -.10, .44)), (2.0, (0, 0, 0)))
+        a.hips_turn = key(t, (0, (0, 0, 0)), (.52, (-9, s * 11, s * 3)), (.83, (-11, s * 14, s * 4)), (hit, (17, -s * 13, -s * 4), "in"), (1.35, (16, -s * 12, -s * 4)), (2.0, (0, 0, 0)))
+        a.chest = key(t, (0, 0), (.52, -7), (.83, -9), (hit, 11, "in"), (1.35, 10), (2.0, 0)) * V(1, 0, 0)
+        a.head = key(t, (0, (2, 3, 11)), (.5, (12, -s * 9, s * 12)), (.83, (14, -s * 11, s * 17)), (hit, (-20, s * 9, -s * 4), "in"), (1.35, (-17, s * 8, -s * 9)), (2.0, (2, 3, 11)))
+        h.at = key(t, (0, home), (.20, home + V(s * .10, .75, -.05), "in"), (.52, (s * .84, 2.98, .50), "out"), (.83, (s * .78, 3.16, .36)), (hit, on, "in"), (1.35, on),
+                   (1.58, (s * .50, .60, 1.55)), (1.95, home))
+        h.way = key(t, (0, h.way), (.52, (s * .05, .20, 1)), (.83, (s * .05, .40, 1)), (hit, (s * .06, -.10, 1), "in"), (1.35, (s * .06, -.10, 1)), (1.58, (0, -.7, .8)), (1.95, h.way))
+        h.up = key(t, (0, h.up), (.52, (0, .9, -.1)), (.83, (0, .9, -.25)), (hit, (0, 1, .1), "in"), (1.95, h.up))
+        h.elbow = key(t, (0, h.elbow), (.5, (s * 1.35, 1.75, -.2)), (.83, (s * 1.35, 1.8, -.3)), (hit, (s * 1.6, 1.9, .5), "in"), (1.35, (s * 1.6, 1.9, .5)), (1.95, h.elbow))
+        h.curl(key(t, (0, 0), (.45, -.8), (.83, -1), (hit, -.55, "in"), (1.05, .0, "out"), (1.35, .12), (1.55, .3), (1.95, 0)))
+        h.spread = float(key(t, (0, h.spread), (.5, 1.9), (1.35, 1.7), (1.95, h.spread)))
+        a.aim = float(key(t, (.55, 0), (hit, 1, "in"), (1.35, 1), (1.6, 0)))
+        a.cage = .03
+        a.mass = key(t, (0, 0), (.83, -.03), (hit, .07, "in"), (1.35, .05), (2, 0)) * V(0, 0, 1)
+        struck(a, t, hit)
+        return a
+    return go
+
+
+def sweep(side):
+    """Spazza: la mano va larga di fianco e passa raso terra davanti a sé."""
+    s, k = flank(side)
+    begins, hit, ends = SWEEP_AT - 5 / FPS, SWEEP_AT, SWEEP_AT + 5 / FPS
+
+    def go(t):
+        a = Look()
+        h = a.hands[k]
+        home, way, up, elbow = h.at, h.way, h.up, h.elbow
+        a.target = V(s * .30, .40, 2.25)
+        # Il giro: gradi dal davanti, dalla parte della mano.
+        angle = np.radians(key(t, (0, 38), (.48, 88), (begins, 96), (hit, 9, "in"), (ends, -24, "out"), (1.14, -27), (1.5, -20), (1.9, 38)))
+        far = key(t, (0, 1.0), (.48, 1.75), (begins, 1.8), (hit, 2.10), (1.14, 1.95), (1.9, 1.0))
+        around = V(s * np.sin(angle) * far, 0, np.cos(angle) * far)
+        high = key(t, (0, .21), (.22, .62), (.48, .72), (begins, .80), (hit, .36), (1.14, .42), (1.5, .75), (1.9, .21))
+        mix = key(t, (0, 0), (.3, 1), (1.45, 1), (1.9, 0))
+        h.at = home * (1 - mix) + (around + V(0, high, 0)) * mix
+        out = V(s * np.sin(angle), -.12, np.cos(angle))
+        h.way = way * (1 - mix) + out * mix
+        # Il palmo guarda dove va: il dorso è dalla parte da cui viene.
+        h.up = up * (1 - mix) + (V(s * np.cos(angle), 0, -np.sin(angle)) + V(0, .55, 0)) * mix
+        h.elbow = elbow * (1 - mix) + (V(s * np.sin(angle + .35) * .9, 2.1, np.cos(angle + .35) * .8)) * mix
+        h.curl(key(t, (0, 0), (.45, -.75), (begins, -.9), (hit, -.35), (1.2, .15), (1.9, 0)))
+        h.spread = float(key(t, (0, h.spread), (.45, 1.8), (1.2, 1.6), (1.9, h.spread)))
+        yaw = key(t, (0, 0), (.48, 15), (begins, 19), (ends, -20, "whip"), (1.14, -23, "out"), (1.95, 0))
+        a.hips = key(t, (0, (0, 0, 0)), (.48, (s * .05, -.03, -.10)), (begins, (s * .06, -.05, -.12)), (ends, (-s * .03, -.12, .30), "whip"), (1.95, (0, 0, 0)))
+        a.hips_turn = V(float(key(t, (0, 0), (begins, 2), (ends, 13, "whip"), (1.95, 0))), s * yaw, s * yaw * .25)
+        a.chest = V(3, s * yaw * .5, 0) * smooth(0, .3, t) * (1 - smooth(1.4, 1.95, t))
+        a.head = key(t, (0, (2, 3, 11)), (.5, (8, -s * 20, s * 14)), (begins, (9, -s * 24, s * 18)), (ends, (-8, s * 20, -s * 16), "whip"), (1.3, (-6, s * 16, -s * 12)), (1.95, (2, 3, 11)))
+        a.aim = float(key(t, (.55, 0), (hit, 1), (ends, 1), (1.4, 0)))
+        a.cage = .03
+        a.mass = V(-s * .04 * yaw / 20, 0, .03)
+        a.rattle = .06 * abs(ring(t - 1.1, 6, 6))
+        return a
+    return go
+
+
+def snap(side):
+    """Si chiude come una mascella: la mano parte aperta, afferra e strattona."""
+    s, k = flank(side)
+    hit = SNAP_AT
+
+    def go(t):
+        a = Look()
+        h = a.hands[k]
+        home, way, up, elbow = h.at, h.way, h.up, h.elbow
+        a.target = V(s * .30, .72, 2.45)
+        on = a.target + V(0, .12, -.24)
+        tug = shiver(t * .55, 1) * smooth(hit + .05, hit + .12, t) * (1 - smooth(1.25, 1.35, t))
+        h.at = key(t, (0, home), (.42, (s * .78, 1.25, .72)), (.68, (s * .82, 1.32, .60)), (hit, on, "in"), (1.30, on + V(0, .10, -.16)), (1.55, (s * .6, .7, 1.3)), (1.9, home)) + V(.10, .05, .04) * tug
+        h.way = key(t, (0, way), (.42, (s * -.05, .25, 1)), (.68, (-s * .05, .35, 1)), (hit, (0, -.10, 1), "in"), (1.3, (0, -.10, 1)), (1.9, way)) + V(.18, .10, 0) * tug
+        h.up = key(t, (0, up), (.42, (-s * .2, 1, 0)), (1.9, up))
+        h.elbow = key(t, (0, elbow), (.42, (s * 1.3, 1.9, -.5)), (.68, (s * 1.35, 1.95, -.6)), (hit, (s * .9, 2.1, .7), "in"), (1.3, (s * .9, 2.1, .6)), (1.9, elbow))
+        h.curl(key(t, (0, 0), (.42, -1), (hit - .03, -1), (hit + .05, .85, "in"), (1.30, .9), (1.45, .2), (1.9, 0)))
+        h.spread = float(key(t, (0, h.spread), (.42, 1.9), (hit, 1.7), (.9, .7), (1.9, h.spread)))
+        a.hips = key(t, (0, (0, 0, 0)), (.42, (0, -.08, -.14)), (.68, (0, -.11, -.19)), (hit, (s * .04, -.04, .44), "in"), (1.3, (s * .04, -.02, .30)), (1.9, (0, 0, 0))) + V(.02, .01, .01) * tug
+        a.hips_turn = key(t, (0, (0, 0, 0)), (.42, (3, s * 9, 0)), (.68, (4, s * 12, 0)), (hit, (13, -s * 12, 0), "in"), (1.3, (6, -s * 8, 0)), (1.9, (0, 0, 0))) + V(0, 3, 2) * tug
+        a.chest = key(t, (0, 0), (.68, -4), (hit, 8, "in"), (1.3, 2), (1.9, 0)) * V(1, 0, 0)
+        a.head = key(t, (0, (2, 3, 11)), (.42, (4, -s * 6, -s * 16)), (.68, (4, -s * 7, -s * 22)), (hit, (-13, s * 8, s * 6), "in"), (1.3, (-8, s * 6, s * 10)), (1.9, (2, 3, 11))) + V(4, 6, 8) * tug
+        a.aim = float(key(t, (.5, 0), (hit, 1, "in"), (1.3, 1), (1.6, 0)))
+        a.cage = .03
+        a.rattle = .07 * abs(ring(t - hit, 7, 5))
+        a.mass = V(0, 0, .05) * smooth(.6, hit, t) * (1 - smooth(1.3, 1.8, t))
+        return a
+    return go
+
+
+def cast(t):
+    """Da lontano: indica, la massa si accende e il colpo parte da lì."""
+    a, hit = Look(), CAST_AT
+    small_points(a, t, .42, 1.40)
+    a.target = V(-.50, 1.75, 3.0)
+    load = key(t, (.30, 0), (hit - .06, 1, "in"), (hit, 1), (1.45, 0, "out"))
+    kick = key(t, (hit - .05, 0), (hit + .04, 1, "out"), (1.9, 0))
+    a.glow = float(load)
+    a.cage = float(key(t, (0, .03), (.42, .06), (.90, .42), (hit - .05, .34), (hit + .04, .85, "out"), (1.35, .55), (1.46, .0, "in"), (2.1, .03)))
+    a.rattle = .08 * abs(ring(t - 1.47, 7, 7))
+    a.mass = V(0, 0, 1) * (-.03 * load + .16 * kick) + .012 * shiver(t) * load
+    a.mass_turn = V(8, 14, 10) * shiver(t * .4, 1) * load
+    a.hips = key(t, (0, (0, 0, 0)), (.90, (0, .08, -.10)), (hit - .05, (0, .10, -.13)), (hit + .05, (0, .02, .10), "out"), (1.4, (0, .02, .05)), (2.1, (0, 0, 0))) + .006 * shiver(t) * load
+    a.hips_turn = key(t, (0, 0), (.95, -9), (hit - .05, -10), (hit + .05, 3, "out"), (2.1, 0)) * V(1, 0, 0) + V(0, 4, 0) * smooth(0, .4, t) * (1 - smooth(1.5, 2.1, t))
+    a.head = key(t, (0, (2, 3, 11)), (.45, (8, -3, -8)), (.98, (-10, -4, -16)), (hit + .05, (10, -2, 4), "out"), (1.5, (6, -2, 6)), (2.1, (2, 3, 11)))
+    rest_hand(a, "SL", t, (0, (0, 0, 0)), (.90, (.13, .05, .05)), (1.35, (.15, .05, .06)), (1.46, (0, 0, 0), "in"))
+    return a
+
+
+RUN_SECONDS, RUN_STRIDE = 16 / 30, 1.5
+
+
+def run(t):
+    """Corre sulle quattro mani, basso, con la testa ferma sul bersaglio."""
+    a, p = Look(), t / RUN_SECONDS
+    w = 2 * np.pi * p
+    a.hips = V(.035 * np.sin(w), -.36 + .045 * np.sin(2 * w + .5), .06)
+    a.hips_turn = V(13 + 2.5 * np.sin(2 * w), 5 * np.sin(w + .4), 5 * np.sin(w))
+    a.chest = V(4, -4 * np.sin(w + .4), 0)
+    a.neck = V(4, 0, 0)
+    a.head = V(-17 - 2 * np.sin(2 * w), -2 * np.sin(w + .4), 9 - 5 * np.sin(w))
+    a.ring = V(0, 0, 6 * np.sin(w + 1))
+    a.cage, a.rattle = .02, .05 * abs(np.sin(2 * w))
+    a.mass = V(.02 * np.sin(w), .02 * np.sin(2 * w), .03)
+    for k, x, z, phase in (("FL", .80, .95, 0), ("BR", -1.40, -.25, .08), ("FR", -.88, .95, .5), ("BL", 1.36, -.25, .58)):
+        h, q = a.hands[k], (p - phase) % 1.0
+        if q < .5:
+            step, lift = .5 - q / .5, 0.0
+        else:
+            u = (q - .5) / .5
+            # In aria riparte e atterra alla velocità del terreno: la mano non striscia.
+            step = -.5 - u + 2 * smooth(0, 1, u) * 1.0
+            lift = np.sin(np.pi * u) ** 1.3
+        h.at = V(x * (1 + .12 * lift), 0.21 + .52 * lift, z + step * RUN_STRIDE)
+        h.elbow = V(x * 1.45, 2.3, z * .4 - .1 + step * .3)
+        h.way = V(np.sign(x) * (.25 if k[0] == "F" else .5), -.42 - .45 * lift, 1)
+        h.curl(.35 * lift)
+    for k in SMALL:
+        a.hands[k].curl(.45)
+    return a
+
+
+def loom(t):
+    """Sospeso sopra il bersaglio: il volto vicino, una mano alzata, trema appena."""
+    a, q = Look(), 2 * np.pi / 3
+    small = shiver(t)
+    a.hips = V(.02 * np.sin(q * t), -.03 + .014 * np.sin(2 * q * t), .44) + .004 * small
+    a.hips_turn = V(17 + np.sin(2 * q * t), -5 + 1.5 * np.sin(q * t), 2 * np.sin(q * t))
+    a.chest = V(11 - 1.2 * np.sin(2 * q * t), 0, 0)
+    a.neck = V(6, 0, 0)
+    a.head = V(-15, 4 * np.sin(q * t), 14 + 9 * np.sin(q * t + .8)) + .8 * small
+    a.cage = .10 + .05 * np.sin(2 * q * t)
+    a.mass = V(.02 * np.sin(2 * q * t), 0, .06 + .02 * np.sin(q * t))
+    a.mass_turn = V(0, 12 * np.sin(q * t), 0)
+    h = a.hands["FR"]
+    h.at = V(-.84, 2.46 + .04 * np.sin(q * t), 1.10) + .008 * small
+    h.way, h.up, h.elbow = V(.10, .05, 1), V(0, .95, -.1), V(-1.5, 1.7, .1)
+    h.curl(-.85)
+    h.spread = 1.8
+    for i in range(5):
+        h.bends[i] += V(9, 7, 7) * np.sin(2 * q * t - i * .8)
+        for k in SMALL:
+            a.hands[k].bends[i] += 8 * np.sin(2 * q * t - i)
+    a.target = V(-.38, .10, 2.45)
+    return a
+
+
+def hit(t):
+    """Colpito: si piega, le costole sbattono."""
+    a = Look()
+    back = key(t, (0, 0), (.08, 1, "out"), (.22, .85), (.95, 0))
+    fold = key(t, (0, 0), (.13, 1, "out"), (.30, .8), (.95, 0))
+    shake = ring(t - .08, 4, 5)
+    a.hips = V(-.05, -.15, -.40) * back + V(.02, .015, .02) * shake
+    a.hips_turn = V(-19, 8, 6) * back + V(0, 3, 3) * shake
+    a.chest = V(30, 0, 0) * fold
+    a.neck = V(-16, 0, 0) * fold
+    a.head = key(t, (0, (2, 3, 11)), (.07, (-34, 14, 8), "out"), (.22, (26, -12, -16)), (.40, (10, 4, 16)), (.95, (2, 3, 11)))
+    a.cage = .03 + .50 * fold
+    a.rattle = .30 * abs(ring(t - .06, 7, 4.5)) if t > .06 else 0.0
+    a.mass = V(0, .02, -.05) * back + V(.03, .02, .02) * shake
+    a.mass_turn = V(20, 26, 14) * shake
+    for k, s in (("SL", 1), ("SR", -1)):
+        a.hands[k].at = a.hands[k].at + V(s * .34, .24, .16) * key(t, (0, 0), (.12, 1, "out"), (.35, .7), (.85, 0))
+        a.hands[k].curl(-.8 * float(fold))
+    return a
+
+
+# A terra: dove finiscono le mani, il verso, da che parte sta il gomito.
+FALLEN = dict(FL=((1.22, .10, 1.12), (.5, -.06, 1), (.9, 3, .2)), FR=((-1.10, .10, 1.24), (-.3, -.06, 1), (-1.0, 3, .2)),
+              BL=((1.86, .10, .22), (1, -.06, .3), (1.3, 3, -.8)), BR=((-1.90, .10, .26), (-1, -.06, .4), (-1.4, 3, -.8)))
+LIMP = dict(SL=((.50, .47, .40), (.2, -1, .3), (0, .2, 1), (.9, .9, .1)), SR=((-.52, .44, .42), (-.2, -1, .3), (0, .2, 1), (-.9, .9, .1)))
+
+
+def lying(a, share=1.0, limp=1.0):
+    """Le mani come stanno a terra. share può essere uno per braccio."""
+    for k, (at, way, elbow) in FALLEN.items():
+        h, q = a.hands[k], float(share[k]) if isinstance(share, dict) else share
+        h.elbow = (h.elbow + a.hips) * (1 - q) + V(*elbow) * q - a.hips
+        h.at, h.way = h.at * (1 - q) + V(*at) * q, h.way * (1 - q) + V(*way) * q
+        h.bends = h.bends * (1 - q) + np.tile(V(4, -8, -14), (5, 1)) * q
+        h.spread += (1.1 - h.spread) * q
+    for k, (at, way, up, elbow) in LIMP.items():
+        # Contate dal terreno, non dal busto: pendono e toccano terra.
+        a.hands[k].limp = (limp, V(*at), V(*way), V(*up), V(*elbow))
+        a.hands[k].bends = a.hands[k].bends * (1 - limp) + np.tile(V(-4, -14, -20), (5, 1)) * limp
+    return a
+
+
+def fallen_body(a, share=1.0):
+    a.hips = a.hips + V(0, -.66, .04) * share
+    a.neck, a.head = a.neck + V(8, 0, 4) * share, a.head * (1 - share) + V(10, 14, 16) * share
+    a.mass = a.mass + V(0, -.01, .09) * share
+
+
+def fall(t):
+    """Le braccia cedono una dopo l'altra, il corpo cade, la gabbia si spalanca."""
+    a, hit = Look(), FALL_AT
+    drop = key(t, (0, 0), (.10, .02), (.24, .26, "in"), (.42, .30), (.58, .55, "in"), (.66, .57), (hit, 1, "in"))
+    bounce = ring(t - hit, 2.6, 6.5)
+    fallen_body(a, float(drop))
+    a.hips = a.hips + V(0, .07 * abs(bounce) * smooth(hit, hit + .04, t), 0)
+    a.hips_turn = key(t, (0, (0, 0, 0)), (.24, (4, 6, -9), "in"), (.42, (3, 5, -8)), (.58, (6, -6, 8), "in"), (hit, (4, 0, 0), "in"), (1.1, (0, 0, 0)))
+    a.head = key(t, (0, (2, 3, 11)), (.24, (-8, 10, 22), "in"), (.58, (-6, -10, -14), "in"), (hit, (-14, 4, 0), "in"), (hit + .10, (27, 14, 14), "out"), (1.5, (10, 14, 16)))
+    gives = {k: key(t, (at, 0), (at + .24, 1, "in")) for k, at in (("FL", .06), ("BR", .20), ("FR", .38), ("BL", .52))}
+    lying(a, gives, float(key(t, (.5, 0), (hit + .08, 1, "in"))))
+    a.cage = float(key(t, (0, .03), (hit - .02, .10), (hit + .10, 1.22, "out"), (hit + .24, .92), (hit + .40, 1.0)))
+    a.rattle = .10 * abs(ring(t - hit - .1, 6, 5))
+    a.mass = a.mass + V(0, -.02, .05) * bounce
+    a.chest = V(8, 0, 0) * bounce
+    return a
+
+
+def downed(t):
+    """A terra: ansima, e la massa si affaccia a guardare."""
+    a, q = Look(), 2 * np.pi / 3
+    breath = np.sin(2 * q * t)
+    fallen_body(a)
+    lying(a)
+    a.hips = a.hips + V(0, .016 * breath + .008, .008 * breath)
+    a.chest = V(-2.4 * breath, 0, 0)
+    a.head = a.head + V(3 * np.sin(2 * q * t - .7), 3 * np.sin(q * t), 3 * np.sin(q * t + 1))
+    a.cage = 1.0 + .05 * breath
+    a.mass = a.mass + V(.045 * np.sin(q * t), .02 * np.sin(2 * q * t + 1), .035 + .035 * np.sin(q * t + 1.4))
+    a.mass_turn = V(6 * np.sin(2 * q * t), 24 * np.sin(q * t), 8 * np.sin(2 * q * t + 1))
+    a.hands["SR"].bends[1:3, 0] += 14 * max(0, np.sin(3 * q * t)) ** 6
+    a.hands["FL"].bends[0:2, 0] += 10 * max(0, np.sin(2 * q * t + 2)) ** 6
+    return a
+
+
+def rise(t):
+    """La gabbia si richiude di colpo, poi si tira su un braccio alla volta."""
+    a, shut = Look(), .30
+    down = float(key(t, (0, 1), (.35, 1), (1.15, -.09), (1.6, 0)))
+    fallen_body(a, down)
+    leaves = {k: key(t, (at, 1), (at + .26, 0)) for k, at in (("FR", .38), ("BL", .52), ("FL", .70), ("BR", .84))}
+    lying(a, leaves, float(key(t, (.10, 1), (.55, 0))))
+    for k, share in leaves.items():
+        a.hands[k].at = a.hands[k].at + V(0, .34, 0) * np.sin(np.pi * share)
+    a.cage = float(key(t, (0, 1), (.12, 1.12), (shut, 0, "in"), (1.6, .03)))
+    a.rattle = .14 * abs(ring(t - shut, 7, 6))
+    a.mass = a.mass + V(0, 0, -.13) * key(t, (.12, 0), (shut, 1, "in"), (.8, 0))
+    a.hips_turn = key(t, (0, (0, 0, 0)), (.55, (6, -5, 5)), (.85, (4, 5, -4)), (1.15, (-5, 0, 0)), (1.6, (0, 0, 0)))
+    a.head = key(t, (0, (10, 14, 16)), (.30, (16, 14, 18)), (.95, (24, 4, -6)), (1.12, (-6, 0, -12), "out"), (1.6, (2, 3, 11)))
+    return a
+
+
+def small_grabs(a, share, flung):
+    """Le mani piccole sul volto (share), poi scagliate in fuori (flung)."""
+    for k, s in (("SL", 1), ("SR", -1)):
+        h = a.hands[k]
+        face = (HEAD + V(s * .165, -.055, .13), V(-s * .75, .62, .10), V(s * .35, .10, 1), T(s * .50, 1.28, .30))
+        wide = (T(s * .74, 1.72, .42), V(s * .6, .75, .3), V(0, .3, -1), T(s * .46, 1.30, .16))
+        for name, on, off in zip(("at", "way", "up", "elbow"), face, wide):
+            value = getattr(h, name) * (1 - share) + on * share
+            setattr(h, name, value * (1 - flung) + off * flung)
+        h.curl(-.25 * share * (1 - flung) - flung)
+        h.at = h.at + V(s * .10, 0, .10) * np.sin(np.pi * share) * (1 - flung)
+
+
+def split(t):
+    """Sotto metà vita: si afferra il volto e se lo apre in due. Poi resta aperto."""
+    a, rip = Look(), SPLIT_AT
+    grab = float(key(t, (.05, 0), (.45, 1), (2.0, 1), (2.55, 0)))
+    flung = float(key(t, (rip - .04, 0), (rip + .16, 1, "out"), (2.0, 1), (2.45, .0)))
+    strain = float(smooth(.45, rip, t) * (1 - smooth(rip, rip + .06, t)))
+    scream = float(smooth(rip, rip + .06, t) * (1 - smooth(1.95, 2.3, t)))
+    small_grabs(a, grab, flung)
+    a.face = float(key(t, (.55, 0), (.60, .07, "out"), (.82, .07), (.87, .15, "out"), (1.04, .15), (1.08, .22, "out"), (rip - .03, .24), (rip + .07, 1.25, "out"), (rip + .20, .95), (rip + .34, 1.0)))
+    a.hips = key(t, (0, (0, 0, 0)), (.45, (0, -.10, -.06)), (rip - .04, (0, -.14, -.08)), (rip + .10, (0, .12, .02), "out"), (1.9, (0, .05, .12)), (2.6, (0, 0, 0)))
+    a.hips_turn = key(t, (0, 0), (.45, 9), (rip - .04, 12), (rip + .10, -9, "out"), (1.9, 6), (2.6, 0)) * V(1, 0, 0)
+    a.chest = key(t, (0, 0), (.45, 9), (rip - .04, 13), (rip + .10, -12, "out"), (1.9, 0), (2.6, 0)) * V(1, 0, 0)
+    a.head = key(t, (0, (2, 3, 11)), (.45, (14, 0, 0)), (rip - .04, (18, 0, 0)), (rip + .10, (-26, 0, -4), "out"), (1.55, (-14, 5, 6)), (1.95, (4, -3, 9)), (2.6, (2, 3, 11)))
+    a.head = a.head + V(3, 9, 5) * shiver(t) * strain + V(2.5, 3, 3) * shiver(t) * scream
+    a.hips = a.hips + .010 * shiver(t) * (strain + scream)
+    a.cage = float(key(t, (0, .03), (rip - .04, 0), (rip + .10, .50, "out"), (1.9, .35), (2.15, .0, "in"), (2.6, .03)))
+    a.rattle = .06 * scream * abs(np.sin(2 * np.pi * 9 * t)) + .10 * abs(ring(t - 2.15, 7, 7))
+    a.glow = scream
+    a.mass = V(0, 0, .10) * scream + .01 * shiver(t, 1) * scream
+    a.ring = V(0, 0, 14) * ring(t - rip, 2, 3)
+    return a
+
+
+# Spezzato: ogni mano scivola lontano e il gomito cade.
+BROKEN = dict(FL=((1.62, .10, 1.72), (.6, .02, 1)), FR=((-1.52, .10, 1.86), (-.5, .02, 1)),
+              BL=((2.30, .10, -.55), (1, .02, -.2)), BR=((-2.34, .10, -.60), (-1, .02, -.25)))
+
+
+def die(t):
+    """Vinto: le braccia si spezzano una alla volta, la gabbia resta aperta."""
+    a, crash = Look(), DIE_AT
+    cracks = (("BL", .40), ("BR", 1.00), ("FL", 1.65), ("FR", 3.06))
+    a.hips = key(t, (0, (0, 0, 0)), (.12, (0, -.03, -.10), "out"), (.40, (0, -.02, -.06)), (.62, (.10, -.20, -.10), "in"), (1.00, (.09, -.17, -.08)), (1.22, (.0, -.38, -.18), "in"), (1.65, (.0, -.35, -.15)),
+                 (1.88, (.10, -.52, .02), "in"), (2.9, (.02, -.43, .10)), (3.06, (.02, -.45, .10)), (crash, (0, -.70, .12), "in"))
+    a.hips_turn = key(t, (0, (0, 0, 0)), (.12, (-7, 0, 0), "out"), (.40, (-4, 0, 0)), (.62, (-5, 4, -12), "in"), (1.0, (-4, 4, -10)), (1.22, (-14, 0, 1), "in"), (1.65, (-12, 0, 2)),
+                      (1.88, (3, 9, -15), "in"), (2.9, (6, 4, -9)), (3.06, (6, 4, -9)), (crash, (9, 0, 1), "in"), (4.2, (7, 0, 1)))
+    a.head = key(t, (0, (2, 3, 11)), (.12, (-22, 6, 0), "out"), (.40, (6, 0, 6)), (.62, (12, 14, 24), "in"), (1.0, (2, 6, 14)), (1.22, (-20, -8, -18), "in"), (1.65, (0, -4, -8)), (1.88, (20, 10, 20), "in"),
+                 (2.65, (-14, 0, 4)), (3.06, (-16, 0, 2)), (crash, (-20, 0, 0), "in"), (crash + .12, (14, 4, 4), "out"), (3.9, (18, 16, 18)), (4.6, (24, 24, 26)))
+    r = ring(t - crash, 2.4, 6)
+    a.hips = a.hips + V(0, .06 * abs(r) * smooth(crash, crash + .04, t), 0)
+    for name, at in cracks:
+        h, (to, way) = a.hands[name], BROKEN[name]
+        q, late = key(t, (at, 0), (at + .22, 1, "in")), key(t, (crash - .20, 0), (crash, 1, "in"))
+        s = 1 if name[1] == "L" else -1
+        # Il gomito si rovescia: da in alto passa di fianco e finisce sotto.
+        # A corpo crollato non c'è più posto sotto: giace di lato.
+        turn = np.radians((150 - 35 * float(late)) * float(key(t, (at, 0), (at + .30, 1))))
+        along = V(to[0], 0, to[2] - .1)
+        up = V(0, np.cos(turn), 0) + unit(np.cross(V(0, s, 0), along)) * np.sin(turn)
+        h.elbow = (h.at * (1 - q) + V(*to) * q) * .5 + V(0, .7, 0) + up * 3 - a.hips
+        h.at = h.at * (1 - q) + V(*to) * q
+        h.way = h.way * (1 - q) + V(*way) * q
+        # Muore col palmo in su.
+        roll = np.radians(150 * float(key(t, (at + .05, 0), (at + .45, 1)))) * s
+        h.up = V(-np.sin(roll) * way[2], np.cos(roll), np.sin(roll) * way[0])
+        limp = np.tile(V(-10, -34, -40), (5, 1))
+        h.bends = h.bends * (1 - q) + limp * q
+        # Mentre si rovescia le dita passano di taglio: serve posto.
+        h.at = h.at + V(0, .17 * abs(np.sin(roll)) * float(q), 0)
+        a.rattle += .10 * abs(ring(t - at - .18, 7, 6))
+    shake = float(smooth(1.9, 2.4, t) * (1 - smooth(3.0, 3.06, t)))
+    a.hips = a.hips + .010 * shiver(t) * shake
+    a.head = a.head + 2 * shiver(t) * shake
+    # L'ultimo ordine: la mano piccola si tende verso il domatore, e cade.
+    h, reach = a.hands["SR"], float(key(t, (2.0, 0), (2.85, 1), (3.12, 1)))
+    out = (T(-.34, 1.62, .74), V(.05, .35, 1), V(0, 1, -.3), T(-.55, 1.22, .20), np.tile(V(14, 2, -6), (5, 1)))
+    h.at, h.way, h.up, h.elbow, h.bends = (p * (1 - reach) + q * reach for p, q in zip((h.at, h.way, h.up, h.elbow, h.bends), out))
+    h.at = h.at + V(-.14, 0, .06) * np.sin(np.pi * reach) + .008 * shiver(t) * reach
+    for k, at, start in (("SL", crash - .1, 0), ("SR", 3.12, 0)):
+        to, way, up, elbow = LIMP[k]
+        share = float(key(t, (at, 0), (at + (.30 if k == "SL" else .55), 1, "in")))
+        a.hands[k].limp = (share, V(*to) + V(0, -.12, .12), V(*way) + V(0, .4, .5), V(*up), V(*elbow))
+        a.hands[k].bends = a.hands[k].bends * (1 - share) + np.tile(V(-6, -22, -26), (5, 1)) * share
+    a.hands["SR"].bends[1, 0] += 16 * np.sin(np.pi * np.clip((t - 4.25) / .22, 0, 1))
+    a.cage = float(key(t, (0, .03), (.12, .2, "out"), (.4, .08), (1.22, .16, "in"), (1.88, .22, "in"), (crash - .02, .3), (crash + .12, 1.2, "out"), (crash + .3, .94), (crash + .5, 1.0)))
+    a.rattle += .10 * abs(ring(t - crash - .1, 6, 5))
+    a.mass = V(0, -.01, .09) * smooth(crash, crash + .3, t) + V(0, -.03, .05) * r
+    return a
+
+
+# Nome: (funzione, secondi, si ripete, dopo quanto colpisce).
+CLIPS = {
+    "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point, 2.3, False, None),
+    "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
+    "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "cast": (cast, 2.1, False, CAST_AT),
+    "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), "hit": (hit, .95, False, None),
+    "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
+}
+
+
+def make_clips(m, only=None):
+    """{nome: (pose, si ripete)}, a FPS fotogrammi al secondo."""
+    out = {}
+    for name, (go, seconds, loop, _hit) in CLIPS.items():
+        if only and name not in only:
+            continue
+        count = int(round(seconds * FPS)) + 1
+        poses = [build(m, go(i / FPS)) for i in range(count)]
+        dangle(m, poses[:-1] if loop else poses, loop, 6.0 if name == "run" else 0.0)
+        if loop:
+            poses[-1] = Pose(m)
+            poses[-1].update(poses[0])
+            poses[-1].pull = poses[0].pull
+        out[name] = (poses, loop)
+    return out

@@ -3,14 +3,16 @@
     python3 tools/boss_model.py                       sforna art/boss/boss.glb e boss.png
     python3 tools/boss_model.py --preview <cartella>  anche le foto da guardare
     python3 tools/boss_model.py --check               solo i controlli
+    python3 tools/boss_model.py --strip <cartella> [--only slamL,run]  i movimenti a fotogrammi
 
 Un domatore di prima, preso dalla corruzione: cammina su quattro braccia e tiene chiusa nelle
 costole una massa di buio con gli occhi rossi, uguale in ogni partita (Davide, 2026-12-26:
 "qualcosa di generico"). Sta sull'osso "cage".
-La posa calma è quella di riposo delle ossa: le altre portano polsi e gomiti sui punti voluti
-(arm_to). Forme, tessuto e pose si cambiano qui e si risforna: i file scritti non si ritoccano a
-mano. Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra è +X.
-Nel tessuto l'alfa a 0 dice cosa è acceso da solo (gli occhi).
+La posa calma è quella di riposo delle ossa. Ossa e movimenti stanno in tools/boss_moves.py; qui
+ci sono forme, tessuto e controlli. Si cambiano lì e qui e si risforna: i file scritti non si
+ritoccano a mano. Gli attrezzi sono in tools/model_core.py. Y in alto, guarda verso +Z, la sinistra
+è +X. Nel tessuto l'alfa dice cosa è acceso: 0 gli occhi del volto, 64 quelli nella gabbia, 160 la
+massa, che si accende quando attacca da lontano; 255 tutto il resto.
 """
 import argparse
 import hashlib
@@ -21,13 +23,13 @@ import sys
 import numpy as np
 from PIL import Image
 
-from model_core import Model, Texels, axis_rot, hexes, noise, ramp, rot, smooth, snapshot, write_glb
+from boss_moves import (ARMS, BIG, CAGE, CLIPS, FPS, HAND, HEAD, HEAD_SIZE, HUNCH, PIVOT, SMALL, STRETCH, T, V, bones, finger_points, in_head,
+                        make_clips, mask_point, unit)
+from model_core import Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "boss")
 DENSITY = 150.0      # pixel di tessuto per unità del modello (nel gioco è ingrandito quasi tre volte)
-FPS = 24
 MAX_TRIANGLES = 5000
-STRETCH = 1.25       # quanto può allungarsi un braccio
 
 # --- Colori, dal più scuro al più chiaro. Viola solo la massa nella gabbia. -----------------------------
 SKIN = hexes("0a0809 1a1315 32282b 554a4b 82746e aea091 d6cbba")
@@ -41,23 +43,6 @@ IRON = hexes("060607 111213 1f2122 34373a 565a5c")
 BEAST = hexes("07050d 120a1e 211333 36204f 553878 7a57a0")
 TEETH = hexes("3a2a1c 7b6847 b8a67c dccfa8")
 EYE, CORE = (255, 46, 28), (255, 100, 58)
-
-HUNCH = axis_rot((1, 0, 0), 13)
-PIVOT = np.array([0, 1.15, -.1])
-
-
-def V(*a):
-    return np.array(a, float)
-
-
-def T(*p):
-    """Dal corpo dritto al corpo chino."""
-    return HUNCH @ (V(*p) - PIVOT) + PIVOT
-
-
-def unit(v):
-    return v / max(np.linalg.norm(v), 1e-9)
-
 
 def frames(pts):
     """Un riferimento per ogni punto di una linea, senza avvitarsi."""
@@ -104,101 +89,6 @@ def tube(m, name, pts, radii, sides, weights, paint=None, density=1.0, flat=1.0,
         n, b = turn[i] if frame is None else frame
         rows.append([p + (n * np.cos(a) + b * np.sin(a) * flat) * radii[i] for a in 2 * np.pi * np.arange(sides) / sides])
     m.sheet(name, rows, weights, closed=True, paint=paint, density=density)
-
-
-# --- Le braccia: dove stanno a riposo ----------------------------------------------------------
-def leg(s, e, w, f, u=(0, 1, 0), b=(26, -30, -74), spread=1.25):
-    return dict(s=s, e=e, w=w, f=f, u=u, b=b, spread=spread)
-
-
-# spalla (nel corpo dritto), gomito, polso, verso della mano, dorso, pieghe delle dita.
-BIG = dict(FL=leg((.17, 1.53, .00), (.66, 1.86, .34), (.50, .21, .84), (.25, -.42, 1)),
-           FR=leg((-.17, 1.53, .00), (-.74, 1.64, .36), (-.80, .21, .70), (-.45, -.42, 1)),
-           BL=leg((.15, 1.52, -.10), (.94, 1.98, -.40), (1.16, .21, -.22), (.9, -.42, .5)),
-           BR=leg((-.15, 1.52, -.10), (-.86, 2.10, -.40), (-1.24, .21, -.36), (-1, -.42, .35)))
-SMALL = dict(SL=leg((.15, 1.52, .06), T(.40, 1.22, .16), T(.17, 1.015, .335), (-1, .12, .10), (0, .15, 1), (-8, -22, -30), 1.0),
-             SR=leg((-.15, 1.52, .06), T(-.40, 1.16, .16), T(-.15, .915, .325), (1, .02, .06), (0, .15, 1), (-8, -22, -30), 1.0))
-ARMS = {**BIG, **SMALL}
-HAND = dict(big=1.55, small=.58)
-SEGMENTS = (.115, .10, .105)
-# Da che parte sta il pollice.
-THUMB = dict(FL=1, BL=1, FR=-1, BR=-1, SL=-1, SR=1)
-
-HEAD = T(0, 1.90, .24)
-LOOK = rot(8, 0, 0)
-HEAD_SIZE = 1.34
-CAGE = T(0, 1.15, -.02)
-
-
-def in_head(x, y, z):
-    return HEAD + V(0, .02, 0) + LOOK @ V(x, y, z) * HEAD_SIZE
-
-
-def mask_point(q, v):
-    """Il volto: q dal naso (0) alla tempia (1), v dalla fronte (0) al mento (1)."""
-    half = .074 * np.sqrt(max(0, 1 - ((v - .44) / .585) ** 2)) ** .8
-    z = .052 * np.sqrt(max(0, 1 - q * q * .93)) - .03 * (v - .4) ** 2
-    nose = max(0., 1 - q / .3) ** 2
-    z += .016 * nose * smooth(.36, .60, v) * (1 - smooth(.60, .66, v))
-    z -= .010 * np.exp(-((q - .45) / .22) ** 2 - ((v - .43) / .09) ** 2)
-    z += .005 * np.exp(-(q / .35) ** 2 - ((v - .76) / .04) ** 2)
-    return q * half, .098 - .205 * v, z
-
-
-def finger_base(k, i):
-    """Dove nasce un dito e il verso in cui va, nella posa di riposo."""
-    a = ARMS[k]
-    size = HAND["small" if k in SMALL else "big"]
-    f = unit(V(*a["f"]))
-    u = unit(V(*a["u"]) - f * (V(*a["u"]) @ f))
-    s = np.cross(u, f)
-    w = np.array(a["w"], float)
-    thumb = THUMB[k]
-    if i == 4:
-        base, angle, long = w + f * .05 * size + s * .045 * thumb * size, 62 * thumb, .80
-    else:
-        q = (i - 1.5) / 1.5
-        base, angle, long = w + f * (.135 - .02 * abs(q)) * size - s * .045 * q * thumb * size, -17 * q * thumb * a["spread"], [1., 1.14, 1.08, .86][i]
-    d = axis_rot(u, angle) @ f
-    return base, d, np.cross(d, u), long * size
-
-
-def finger_points(k, i):
-    base, d, axis, long = finger_base(k, i)
-    out = [base]
-    for length, bend in zip(SEGMENTS, ARMS[k]["b"]):
-        out.append(out[-1] + axis_rot(axis, bend) @ d * length * long)
-    out = np.array(out)
-    if k in BIG:
-        out[:, 1] = np.maximum(out[:, 1], .012)
-    return out
-
-
-# --- Lo scheletro ------------------------------------------------------------------------------
-TRAIN = [T(0, 1.655, -.12), T(0, 1.10, -.40), T(0, .60, -.56)]
-RIB_Y = (1.40, 1.15, .90)
-
-
-def bones():
-    out = [("hips", None, T(0, 1.15, -.10)), ("spine", "hips", T(0, 1.32, -.16)), ("neck", "spine", T(0, 1.63, .0)), ("head", "neck", HEAD + V(0, -.09, -.05)),
-           ("ring", "neck", HEAD + V(0, -.10, -.17)), ("cage", "spine", CAGE), ("low0", "hips", T(0, .92, -.18)), ("low1", "low0", T(0, .64, -.07))]
-    for side, s in (("L", 1), ("R", -1)):
-        out.append(("mask" + side, "head", in_head(s * .072, 0, -.005)))
-        x, y, z = mask_point(.47, .442)
-        out.append(("eye" + side, "mask" + side, in_head(s * x, y, z)))
-        for g, y in enumerate(RIB_Y):
-            out.append(("rib%s%d" % (side, g), "spine", T(s * .06, y, -.20)))
-        out.append(("cape" + side, "spine", T(s * .14, 1.62, -.02)))
-    for k, a in ARMS.items():
-        out += [("arm" + k, "spine", T(*a["s"])), ("fore" + k, "arm" + k, a["e"]), ("hand" + k, "fore" + k, a["w"])]
-        for i in range(5):
-            p = finger_points(k, i)
-            out.append(("f%s%da" % (k, i), "hand" + k, p[0]))
-            if k in BIG:
-                out.append(("f%s%db" % (k, i), "f%s%da" % (k, i), p[1]))
-    out += [("train0", "spine", TRAIN[0]), ("train1", "train0", TRAIN[1]), ("train2", "train1", TRAIN[2])]
-    knot = HEAD + V(.07, -.145, .0)
-    return out + [("tail0", "neck", knot), ("tail1", "tail0", knot + V(.0, -.17, .05))]
 
 
 # --- Le forme ----------------------------------------------------------------------------------
@@ -427,7 +317,7 @@ def paint(m, quality=60):
     tx = Texels(m)
     tx.occlusion(quality, 220, .010)
     n = m.atlas
-    img, glow = np.zeros((n, n, 3)), np.zeros((n, n), bool)
+    img, alpha = np.zeros((n, n, 3)), np.full((n, n), 255.0)
     kinds = np.array([p["paint"] for p in m.parts] + ["-"])[tx.part]
     ys, xs = np.mgrid[0:n, 0:n]
     for kind in sorted(set(kinds.flat) - {"-"}):
@@ -437,8 +327,8 @@ def paint(m, quality=60):
         t["light"] = .5 + .5 * t["n"][:, 1]
         t["base"] = .16 + .62 * t["ao"] ** 1.2 + .14 * (t["light"] - .5) + .16 * (t["mid"] - .5) + .10 * (t["fine"] - .5)
         color, lit = PAINTS[kind](t)
-        img[q], glow[q] = color, lit
-    return np.dstack([np.clip(img, 0, 255), np.where(glow, 0, 255)]).round().astype(np.uint8)
+        img[q], alpha[q] = color, np.where(lit, 64 if kind == "glow" else 0, 160 if kind == "beast" else 255)
+    return np.dstack([np.clip(img, 0, 255), alpha]).round().astype(np.uint8)
 
 
 def shade(t, scale, x, dither=.9):
@@ -550,135 +440,6 @@ PAINTS = {
 }
 
 
-# --- Le pose -------------------------------------------------------------------------------------
-def frame_of(way, up):
-    y = unit(np.asarray(way, float))
-    x = unit(np.asarray(up, float) - y * (np.asarray(up, float) @ y))
-    return np.stack([x, y, np.cross(x, y)], 1)
-
-
-class Pose(dict):
-    """Una posa: {osso: (rotazione, spostamento)}, come la vuole Model.posed."""
-
-    def __init__(self, m):
-        super().__init__()
-        self.m = m
-        self.pull = {}      # quanto si è allungato ogni braccio
-
-    def turn(self, bone, matrix):
-        old = self.get(bone, (np.eye(3), np.zeros(3)))
-        self[bone] = (matrix @ old[0], old[1])
-        return self
-
-    def move(self, bone, by):
-        old = self.get(bone, (np.eye(3), np.zeros(3)))
-        self[bone] = (old[0], old[1] + np.asarray(by, float))
-        return self
-
-    def arm_to(self, k, wrist, elbow, way, up, bends=None, spread=None):
-        """Porta il polso su wrist col gomito verso elbow: due ossa che tengono la loro misura e si
-        allungano solo se il punto è troppo lontano. Il corpo deve essere già al suo posto."""
-        m, a = self.m, ARMS[k]
-        names = ("arm" + k, "fore" + k, "hand" + k)
-        s0, e0, w0 = (m.rest[m.index(b)] for b in names)
-        rs, os_ = m.globals_of(self)
-        chest = m.parents[m.index(names[0])]
-        base = rs[chest]
-        sh = os_[chest] + base @ (s0 - m.rest[chest])
-        wrist = np.asarray(wrist, float)
-        upper, fore = np.linalg.norm(e0 - s0), np.linalg.norm(w0 - e0)
-        reach = np.linalg.norm(wrist - sh)
-        pull = max(1.0, reach / ((upper + fore) * .995))
-        self.pull[k] = pull
-        upper, fore = upper * pull, fore * pull
-        line = unit(wrist - sh)
-        reach = max(reach, abs(upper - fore) * 1.02)
-        cos = np.clip((upper ** 2 + reach ** 2 - fore ** 2) / (2 * upper * reach), -1, 1)
-        pole = np.asarray(elbow, float) - sh
-        pole = unit(pole - line * (pole @ line))
-        el = sh + line * cos * upper + pole * np.sqrt(1 - cos * cos) * upper
-        # Il piano del gomito: lo stesso per le due ossa, se no un braccio molto piegato si ribalta.
-        plane, plane0 = np.cross(pole, line), np.cross(e0 - s0, w0 - s0)
-        turn_arm = frame_of(el - sh, plane) @ frame_of(e0 - s0, plane0).T
-        turn_fore = frame_of(wrist - el, plane) @ frame_of(w0 - e0, plane0).T
-        turn_hand = frame_of(way, up) @ frame_of(a["f"], a["u"]).T
-        self[names[0]] = (base.T @ turn_arm, np.zeros(3))
-        self[names[1]] = (turn_arm.T @ turn_fore, (e0 - s0) * (pull - 1))
-        self[names[2]] = (turn_fore.T @ turn_hand, (w0 - e0) * (pull - 1))
-        for i in range(5):
-            self.finger(k, i, bends[i] if bends is not None and np.ndim(bends) == 2 else bends, spread)
-        return self
-
-    def finger(self, k, i, bends, spread):
-        a = ARMS[k]
-        _base, d, axis, _long = finger_base(k, i)
-        old = a["b"]
-        new = old if bends is None else bends
-        first = new[0] - old[0]
-        turn = axis_rot(axis, first)
-        if spread is not None and i < 4:
-            f = unit(V(*a["f"]))
-            u = unit(V(*a["u"]) - f * (V(*a["u"]) @ f))
-            turn = axis_rot(u, -17 * (i - 1.5) / 1.5 * THUMB[k] * (spread - a["spread"])) @ turn
-        self["f%s%da" % (k, i)] = (turn, np.zeros(3))
-        if k in BIG:
-            self["f%s%db" % (k, i)] = (axis_rot(axis, ((new[1] + new[2]) - (old[1] + old[2])) / 2 - first), np.zeros(3))
-
-    def stay(self, *arms):
-        """Queste mani restano dove sono mentre il corpo si muove."""
-        for k in arms:
-            a = ARMS[k]
-            _r, os_ = self.m.globals_of(self)
-            self.arm_to(k, a["w"], np.asarray(a["e"]) + os_[0] - self.m.rest[0], a["f"], a["u"])
-        return self
-
-    def open_face(self, share):
-        for s, side in ((1, "L"), (-1, "R")):
-            self["mask" + side] = (axis_rot(LOOK @ V(0, 1, 0), s * 34 * share), LOOK @ V(s * .050, -.006 * s, .036) * HEAD_SIZE * share)
-        return self
-
-    def open_cage(self, share):
-        for s, side in ((1, "L"), (-1, "R")):
-            for g in range(3):
-                self["rib%s%d" % (side, g)] = (axis_rot(HUNCH @ V(0, 0, 1), s * 9 * (1 - g) * share) @ axis_rot(HUNCH @ V(0, 1, 0), s * (50 + 4 * g) * share), np.zeros(3))
-        return self
-
-
-def calm(m):
-    return Pose(m)
-
-
-def order(m):
-    """Una mano piccola indica, una enorme si alza."""
-    p = Pose(m).move("hips", (.03, .03, .02)).turn("hips", rot(-3, -4, 0))
-    p.turn("head", rot(-3, -9, 0)).stay("FL", "BL", "BR", "SL")
-    p.arm_to("FR", (-.92, 2.50, .95), (-1.4, 1.7, .10), (.20, -.62, .80), (0, .75, .6), (18, -26, -44), 1.7)
-    p.arm_to("SR", T(-.76, 1.41, .58), T(-.50, 1.10, .20), (-.75, .06, 1), (0, 1, 0), [(3, 0, -3), (-60, -80, -50), (-65, -90, -60), (-70, -90, -60), (-20, -40, -40)])
-    return p
-
-
-def split(m):
-    """Sotto metà vita: la faccia si apre."""
-    p = Pose(m).move("hips", (0, -.05, .06)).turn("head", rot(2, -6, 0)).open_face(1.0)
-    p.stay("FL", "FR", "BL", "BR")
-    return p
-
-
-def down(m):
-    """A terra: le braccia cedono e la gabbia si spalanca."""
-    p = Pose(m).move("hips", (0, -.66, .04)).turn("neck", rot(8, 0, 4)).turn("head", rot(10, 14, 16)).open_cage(1.0)
-    p.turn("low0", rot(-56)).turn("low1", rot(-34)).turn("train0", rot(4)).turn("train1", rot(28)).turn("train2", rot(42)).move("cage", HUNCH @ V(0, -.01, .09))
-    flat = (4, -8, -14)
-    p.arm_to("FL", (1.22, .10, 1.12), (.9, 3, .2), (.5, -.06, 1), (0, 1, 0), flat, 1.1).arm_to("FR", (-1.10, .10, 1.24), (-1.0, 3, .2), (-.3, -.06, 1), (0, 1, 0), flat, 1.1)
-    p.arm_to("BL", (1.86, .10, .22), (1.3, 3, -.8), (1, -.06, .3), (0, 1, 0), flat, 1.1).arm_to("BR", (-1.90, .10, .26), (-1.4, 3, -.8), (-1, -.06, .4), (0, 1, 0), flat, 1.1)
-    limp = (-4, -14, -20)
-    p.arm_to("SL", (.50, .47, .40), (.9, .9, .1), (.2, -1, .3), (0, .2, 1), limp).arm_to("SR", (-.52, .44, .42), (-.9, .9, .1), (-.2, -1, .3), (0, .2, 1), limp)
-    return p
-
-
-POSES = {"calm": calm, "order": order, "down": down, "split": split}
-
-
 # --- Controlli e file ----------------------------------------------------------------------------
 def say(bad, ok, text):
     print(("[ok] " if ok else "[NO] ") + text)
@@ -703,32 +464,61 @@ def points_of(m, name, bone=None):
     return keep & (m.joints[:, 0] == m.index(bone)) if bone else keep
 
 
-def check_body(m, poses, bad):
+PLANTED = ("idle", "twitch", "point", "hit", "split", "cast")      # qui le quattro mani non si muovono
+CLOTHES = ("train", "cape", "strip", "tail", "spine", "scarf")
+
+
+def check_body(m, bad):
     check_shape(m, MAX_TRIANGLES, bad)
     check_cage(m, bad)
-    say(bad, set(poses) == set(POSES), "le quattro pose ci sono")
-    spun = [(n, k) for n, p in poses.items() for k in ARMS if "fore" + k in p and np.trace(p["fore" + k][0]) < -.5]
-    say(bad, not spun, "nessun gomito si ribalta %s" % spun)
-    for name, pose in poses.items():
-        at = m.posed(pose)
-        say(bad, at[:, 1].min() > -.03, "%s: niente sotto terra (il punto più basso è a %.3f)" % (name, at[:, 1].min()) + ("" if at[:, 1].min() > -.03 else " " + ", ".join(sorted({m.parts[k]["name"] for k in m.part_of[at[:, 1] < -.03]}))))
-        raised = {"order": ("FR",)}.get(name, ())
-        lows = [at[np.isin(m.joints[:, 0], [m.index(b) for b in m.names if b.startswith("f" + k)]), 1].min() for k in BIG if k not in raised]
-        say(bad, max(lows) < .05, "%s: le mani toccano terra (la più alta è a %.3f)" % (name, max(lows)))
-        say(bad, max(pose.pull.values(), default=1) <= STRETCH, "%s: le braccia si allungano al massimo di %.0f%%" % (name, 100 * max(pose.pull.values(), default=1) - 100))
-        for k in BIG:
-            # Un braccio che si strozza al gomito: si guarda quanto è largo ogni anello.
-            worst = 1.0
-            for q, part in enumerate(m.parts):
-                if part["name"] == "arm" and m.joints[np.where(m.part_of == q)[0][0], 0] == m.index("arm" + k):
-                    ring = lambda pts: pts[m.part_of == q].reshape(-1, 7, 3)
-                    wide = lambda g: np.linalg.norm(g - g.mean(1, keepdims=True), axis=2).mean(1)
-                    worst = (wide(ring(at)) / wide(ring(m.pos))).min()
-            if worst < .6:
-                say(bad, False, "%s: il braccio %s si strozza (%.2f)" % (name, k, worst))
-    _r, joints = m.globals_of(poses["order"])
-    say(bad, np.linalg.norm(joints[m.index("handFR")] - (-.92, 2.50, .95)) < .01, "la mano va sul punto chiesto")
     say(bad, m.pos[:, 1].max() < 2.35, "alto %.2f" % m.pos[:, 1].max())
+
+
+def check_moves(m, clips, bad):
+    """I movimenti: niente sotto terra, mani ferme dove devono, niente scatti fra un fotogramma e l'altro."""
+    soft = np.isin(m.part_of, [k for k, q in enumerate(m.parts) if q["name"] in CLOTHES])
+    wrists = [m.index("hand" + k) for k in BIG]
+    mass, spine, cage = m.pos[points_of(m, "mass")], m.index("spine"), m.index("cage")
+    for name, (poses, loop) in clips.items():
+        told = []
+        places = np.array([m.globals_of(p)[1] for p in poses])
+        turns = np.array([m.globals_of(p)[0] for p in poses])
+        lows = [m.posed(p)[~soft][:, 1].min() for p in poses[::2]]
+        if min(lows) < -.05:
+            i = 2 * int(np.argmin(lows))
+            under = sorted({m.parts[k]["name"] for k in m.part_of[(m.posed(poses[i])[:, 1] < -.05) & ~soft]})
+            told.append("sotto terra di %.2f al secondo %.2f: %s" % (-min(lows), i / FPS, ", ".join(under)))
+        pull = max(max(p.pull.values()) for p in poses)
+        if pull > STRETCH:
+            told.append("braccia allungate del %.0f%%" % (100 * pull - 100))
+        if name in PLANTED and np.abs(places[:, wrists] - places[0, wrists]).max() > .002:
+            told.append("una mano a terra striscia di %.3f" % np.abs(places[:, wrists] - places[0, wrists]).max())
+        if loop and np.abs(places[0] - places[-1]).max() > .02:
+            told.append("non si richiude")
+        # Quanto gira ogni osso rispetto a quello da cui parte, da un fotogramma al dopo.
+        for k, bone in enumerate(m.names):
+            local = np.array([p.get(bone, (np.eye(3), 0))[0] for p in poses])
+            cos = (np.einsum("nij,nij->n", local[1:], local[:-1]) - 1) / 2
+            worst = np.degrees(np.arccos(np.clip(cos, -1, 1)))
+            # Un braccio che cala a tutta forza può girare di più.
+            if worst.max() > (100 if bone.startswith("arm") else 75):
+                told.append("%s gira di %.0f gradi in un fotogramma (secondo %.2f)" % (bone, worst.max(), worst.argmax() / FPS))
+        # La massa non esce dalle costole quando sono chiuse.
+        for i, p in enumerate(poses):
+            if np.trace(p["ribL1"][0]) > 2.98:
+                out = (mass - m.rest[cage]) @ (turns[i, spine].T @ turns[i, cage]).T + turns[i, spine].T @ (places[i, cage] - places[i, spine]) + m.rest[spine]
+                room = max(cage_room(q) for q in out[::3])
+                if room > 1.12:
+                    told.append("la massa esce dalla gabbia chiusa (%.2f, secondo %.2f)" % (room, i / FPS))
+                    break
+        at = CLIPS[name][3]
+        if name[:-1] in ("slam", "sweep", "snap"):
+            i = int(round(at * FPS))
+            hand = "hand" + ("FL" if name[-1] == "L" else "FR")
+            far = np.linalg.norm(places[i, m.index(hand)] - places[i, m.index("target")])
+            if far > .45 or poses[i]["aim"][1][1] < .95:
+                told.append("al colpo la mano è a %.2f dal bersaglio" % far)
+        say(bad, not told, "%s: %.1f secondi %s" % (name, (len(poses) - 1) / FPS, "; ".join(told)))
 
 
 def cage_room(p):
@@ -744,24 +534,38 @@ def check_cage(m, bad):
     say(bad, room <= 1, "la massa sta dentro le costole (al peggio %.2f)" % room)
 
 
+def strips(m, folder, only):
+    """Ogni movimento a fotogrammi, di tre quarti e di fianco, per guardarlo senza Godot."""
+    os.makedirs(folder, exist_ok=True)
+    with Image.open(os.path.join(OUT, "boss.png")) as f:
+        texture = np.array(f.convert("RGBA"))
+    for name, (poses, _loop) in make_clips(m, only).items():
+        shown = [poses[i] for i in np.linspace(0, len(poses) - 1, 12).round().astype(int)]
+        rows = [np.concatenate([snapshot(m, texture, p, turn, 5, 300, 300, 4.0, 1.35) for p in shown[k:k + 6]], 1) for turn in (28, 80) for k in (0, 6)]
+        Image.fromarray(np.concatenate([rows[0], rows[2], rows[1], rows[3]], 0)).save(os.path.join(folder, name + ".png"))
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--preview")
+    args.add_argument("--strip")
+    args.add_argument("--only")
     args.add_argument("--check", action="store_true")
     args = args.parse_args()
     bad = []
     m = build_body()
-    poses = {name: go(m) for name, go in POSES.items()}
-    check_body(m, poses, bad)
+    if args.strip:
+        return strips(m, args.strip, args.only.split(",") if args.only else None)
+    check_body(m, bad)
+    clips = make_clips(m)
+    check_moves(m, clips, bad)
     if args.check and not args.preview:
         sys.exit("Un controllo non passa." if bad else 0)
     texture = paint(m)
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)
-        tiles = [snapshot(m, texture, poses[n], t, 6, 480, 480, 2.9, 1.18) for n in POSES for t in (28, -30, 160)]
-        Image.fromarray(np.concatenate([np.concatenate(tiles[k:k + 6], 1) for k in (0, 6)], 0)).save(os.path.join(args.preview, "body.png"))
-        near = [snapshot(m, texture, poses[n], t, 0, 600, 600, .95, h) for n, t, h in (("calm", 0, 1.15), ("calm", 35, 1.15), ("down", 0, .52), ("down", 30, .52))]
-        Image.fromarray(np.concatenate(near, 1)).save(os.path.join(args.preview, "cage.png"))
+        tiles = [snapshot(m, texture, clips[n][0][0], t, 6, 480, 480, 2.9, 1.18) for n in ("idle", "downed") for t in (28, -30, 160)]
+        Image.fromarray(np.concatenate([np.concatenate(tiles[k:k + 3], 1) for k in (0, 3)], 0)).save(os.path.join(args.preview, "body.png"))
         Image.fromarray(texture[:, :, :3]).save(os.path.join(args.preview, "cloth.png"))
     if bad:
         sys.exit("Un controllo non passa: il modello non è stato scritto.")
@@ -773,7 +577,7 @@ def main():
     with open(os.path.join(OUT, "boss.png"), "wb") as f:
         f.write(data.getvalue())
     path = os.path.join(OUT, "boss.glb")
-    write_glb(path, m, data.getvalue(), {n: ([p, p], False) for n, p in poses.items()}, FPS)
+    write_glb(path, m, data.getvalue(), clips, FPS, True)
     print("Scritti art/boss/boss.glb e boss.png, impronta %s" % hashlib.sha256(open(path, "rb").read()).hexdigest()[:12])
 
 

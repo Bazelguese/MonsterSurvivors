@@ -1,6 +1,6 @@
 class_name BossModelConfig
 extends Resource
-## Come si vede il boss in 3D (BossModel): grandezza, toni e luce. Un file:
+## Come si vede e come si muove il boss in 3D (BossModel). Un file:
 ## data/config/boss_model.tres.
 
 ## Quante volte più grande del modello (alto 2,24): così è alto quanto i boss di prima.
@@ -19,3 +19,27 @@ extends Resource
 @export_range(0.0, 1.0) var rim_from: float = 0.35
 ## Quanto brillano gli occhi, i suoi e quelli nella gabbia.
 @export var eye_boost: Vector3 = Vector3.ONE
+## La massa nella gabbia quando si accende: colore, forza, fin dove rischiara (nel mondo, a grandezza 1).
+@export var cage_color: Vector3 = Vector3(0.6, 0.2, 1.0)
+@export var cage_glow: float = 1.0
+@export var cage_reach: float = 0.9
+
+@export_group("Movimenti")
+## I movimenti che si ripetono.
+@export var looping: Array[StringName] = []
+## In quanti secondi si passa a un movimento: quello normale, e quelli che fanno eccezione.
+@export var blend_seconds: float = 0.2
+@export var blends: Dictionary[StringName, float] = {}
+## Dopo quanti secondi succede la cosa grossa di ogni movimento: il colpo arriva, il corpo tocca
+## terra, la faccia si apre. Vengono da tools/boss_moves.py (lo controlla la vetrina).
+@export var strike_at: Dictionary[StringName, float] = {}
+## Quale mano va sul bersaglio.
+@export var strike_hand: Dictionary[StringName, String] = {}
+## Quanto può allungarsi un braccio per arrivarci.
+@export var stretch: float = 1.25
+## Quanto può girare una mano piccola per indicare (gradi).
+@export var point_degrees: float = 60.0
+## La velocità del suolo a cui la corsa è fatta, a grandezza 1.
+@export var run_speed: float = 5.625
+## Ogni quanti secondi, aspettando, fa uno scatto: da, a.
+@export var twitch_every: Vector2 = Vector2(6.0, 12.0)

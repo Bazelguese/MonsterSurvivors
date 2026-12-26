@@ -1,9 +1,14 @@
 class_name BossModel
 extends Node3D
-## Il corpo del boss in 3D (tools/boss_model.py lo sforna in art/boss/), con la massa di buio nella
-## gabbia delle costole: lo veste col suo shader e lo tiene in una posa. Per ora (passo B1) è fermo
-## e sta solo nella vetrina: i movimenti arrivano col passo B2, il duello col B3.
+## Il corpo del boss in 3D (tools/boss_model.py lo sforna in art/boss/, i movimenti sono in
+## tools/boss_moves.py), con la massa di buio nella gabbia delle costole. Lo veste col suo shader,
+## passa da un movimento all'altro e porta la mano che colpisce sul bersaglio vero. Va col tempo di
+## chi lo usa (on_sim_speed_changed). Per ora sta solo nella vetrina: nel duello entra col passo B3.
 ## Numeri: data/config/boss_model.tres.
+
+## Il momento grosso di un movimento (config.strike_at): il colpo arriva, il corpo tocca terra, la
+## faccia si apre. at = dove, nel mondo.
+signal landed(id: StringName, at: Vector3)
 
 @export var config: BossModelConfig
 @export var shade_config: SpriteShadeConfig
@@ -12,19 +17,50 @@ extends Node3D
 @export var body_shader: Shader
 @export var shadow_shader: Shader
 
-const CALM: StringName = &"calm"
-const ORDER: StringName = &"order"
-const DOWN: StringName = &"down"
+const IDLE: StringName = &"idle"
+const TWITCH: StringName = &"twitch"
+const POINT: StringName = &"point"
+const CAST: StringName = &"cast"
+const RUN: StringName = &"run"
+const LOOM: StringName = &"loom"
+const HIT: StringName = &"hit"
+const FALL: StringName = &"fall"
+const DOWNED: StringName = &"downed"
+const RISE: StringName = &"rise"
 const SPLIT: StringName = &"split"
-## Gli ossi che dicono dove sono gli occhi.
+const DIE: StringName = &"die"
+## I tre colpi da vicino: ognuno con la mano sinistra (L) o destra (R).
+const SLAM: String = "slam"
+const SWEEP: String = "sweep"
+const SNAP: String = "snap"
+## Gli ossi che dicono dove sono gli occhi, e le due metà del volto.
 const EYE_BONES: PackedStringArray = ["eyeL", "eyeR"]
+const FACE_BONES: PackedStringArray = ["maskL", "maskR"]
+## Gli ossi che portano notizie dai movimenti: vedi tools/boss_moves.py.
+const AIM_BONE: String = "aim"
+const TARGET_BONE: String = "target"
+const GLOW_BONE: String = "glow"
+const CAGE_BONE: String = "cage"
 
 var _skeleton: Skeleton3D
 var _player: AnimationPlayer
 var _mesh: MeshInstance3D
-var _pose: StringName = CALM
 var _paint: ShaderMaterial
 var _shadow: ShaderMaterial
+var _sim_speed: float = 1.0
+var _bones: Dictionary[String, int] = {}
+## Il volto aperto: come stanno le due metà, e se resta così.
+var _face_open: bool = false
+var _open_turns: Array[Quaternion] = []
+var _open_places: Array[Vector3] = []
+## Chi colpisce o indica, nel mondo, e la mano portata fuori posto nel fotogramma prima.
+var _target: Vector3 = Vector3.ZERO
+var _has_target: bool = false
+var _moved_hand: String = ""
+var _down: bool = false
+var _at: float = 0.0
+var _has_landed: bool = false
+var _next_twitch: float = INF
 
 
 func _ready() -> void:
@@ -32,9 +68,13 @@ func _ready() -> void:
 	var model: Node = model_scene.instantiate()
 	add_child(model)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for k: int in _skeleton.get_bone_count():
+		_bones[_skeleton.get_bone_name(k)] = k
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo dà chi lo usa.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for id: StringName in config.looping:
+		_player.get_animation(id).loop_mode = Animation.LOOP_LINEAR
 	_shadow = ShaderMaterial.new()
 	_shadow.shader = shadow_shader
 	_shadow.render_priority = -1
@@ -43,23 +83,134 @@ func _ready() -> void:
 	shade(&"ground_height", shade_config.ground_height)
 	_mesh = model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_dress()
-	hold(CALM)
+	_learn_face()
+	reset()
 
 
-## Una posa ferma: calma, ordine, a terra, faccia aperta.
-func hold(pose: StringName) -> void:
-	_pose = pose
+func _process(delta: float) -> void:
+	advance(delta * _sim_speed)
+
+
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## Avanti di tanti secondi: lo chiama lui a ogni fotogramma, o una prova che lo muove a passi.
+func advance(seconds: float) -> void:
+	if not _player.is_playing() and current_movement() != DIE:
+		_start(resting())
+	if current_movement() == IDLE:
+		_next_twitch -= seconds
+		if _next_twitch <= 0.0:
+			_start(TWITCH)
+	_let_go()
+	_player.advance(seconds)
+	_at += seconds * absf(_player.speed_scale)
+	_finish_pose()
+	var id: StringName = current_movement()
+	if not _has_landed and config.strike_at.has(id) and _at >= config.strike_at[id] - 0.001:
+		_has_landed = true
+		landed.emit(id, strike_point())
+
+
+## Fa un movimento. I colpi da vicino si chiedono con strike.
+func play(id: StringName) -> void:
+	_has_target = false
+	_start(id)
+
+
+## Indica qualcuno (point) o gli tira da lontano (cast).
+func aim(id: StringName, target: Vector3) -> void:
+	_start(id)
+	_target = target
+	_has_target = true
+
+
+## Colpisce da vicino con la mano dalla parte del bersaglio: kind = SLAM, SWEEP o SNAP. Dice tra
+## quanti secondi arriva.
+func strike(kind: String, target: Vector3) -> float:
+	var side: String = "L" if to_local(target).x > 0.0 else "R"
+	aim(StringName(kind + side), target)
+	return config.strike_at[StringName(kind + side)]
+
+
+## Corre alla velocità data (nel mondo, al secondo; meno di zero = indietreggia).
+func run(speed: float) -> void:
+	if current_movement() != RUN:
+		play(RUN)
+	_player.speed_scale = speed / (config.run_speed * scale.x)
+
+
+## Le braccia cedono e resta a terra, finché non si chiama rise.
+func fall() -> void:
+	play(FALL)
+	_down = true
+
+
+func rise() -> void:
+	play(RISE)
+
+
+## La faccia si apre in due, e resta aperta.
+func split() -> void:
+	play(SPLIT)
+
+
+## Da capo: in piedi, calmo, col volto chiuso.
+func reset() -> void:
+	_face_open = false
+	_down = false
+	_has_target = false
+	_let_go()
 	_skeleton.reset_bone_poses()
-	_player.play(pose)
-	_player.seek(0.0, true)
+	_player.stop()
+	_start(IDLE, 0.0)
+	advance(0.0)
 
 
-func current_pose() -> StringName:
-	return _pose
+func resting() -> StringName:
+	return DOWNED if _down else IDLE
 
 
-func poses() -> PackedStringArray:
+func current_movement() -> StringName:
+	return _player.current_animation if _player.is_playing() else _player.assigned_animation
+
+
+## A che secondo è del movimento.
+func position_in_movement() -> float:
+	return _player.current_animation_position if _player.is_playing() else _at
+
+
+func movements() -> PackedStringArray:
 	return _player.get_animation_list()
+
+
+## Quanto dura un movimento.
+func length_of(id: StringName) -> float:
+	return _player.get_animation(id).length
+
+
+func is_face_open() -> bool:
+	return _face_open
+
+
+## Quanto le due metà del volto sono lontane da dove stanno chiuse (a grandezza 1).
+func face_gap() -> float:
+	var gap: float = 0.0
+	for bone: String in FACE_BONES:
+		gap += _news(bone).distance_to(_skeleton.get_bone_rest(_bones[bone]).origin)
+		gap += _skeleton.get_bone_pose_rotation(_bones[bone]).get_angle() * 0.1
+	return gap
+
+
+## Dove colpisce la mano adesso, nel mondo: il centro della zampata, non il polso.
+func strike_point() -> Vector3:
+	var id: StringName = current_movement()
+	if not config.strike_hand.has(id) or config.strike_hand[id].begins_with("S"):
+		return global_position
+	var hand: Transform3D = _skeleton.get_bone_global_pose(_bones["hand" + config.strike_hand[id]])
+	var fingers: Vector3 = _skeleton.get_bone_global_pose(_bones["f%s1a" % config.strike_hand[id]]).origin
+	return _skeleton.global_transform * fingers.lerp(hand.origin, 0.2)
 
 
 func body() -> MeshInstance3D:
@@ -76,7 +227,12 @@ func eyes() -> PackedVector3Array:
 
 ## Dov'è adesso un osso, nel mondo.
 func joint(bone: String) -> Vector3:
-	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones[bone]).origin
+
+
+## Quanto è accesa la massa nella gabbia (0-1).
+func glow() -> float:
+	return _news(GLOW_BONE).y
 
 
 ## Quanti triangoli si disegnano.
@@ -97,12 +253,136 @@ func shade(what: StringName, value: Variant) -> void:
 	_shadow.set_shader_parameter(what, value)
 
 
+func _start(id: StringName, blend: float = -1.0) -> void:
+	# Chi si alza o ricomincia ad agire non è più a terra; chi ha aperto la faccia la tiene aperta.
+	if id != DOWNED and id != FALL and id != HIT:
+		_down = false
+	if current_movement() == SPLIT and _at >= config.strike_at[SPLIT]:
+		_face_open = true
+	if id == IDLE:
+		_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
+	_player.speed_scale = 1.0
+	_player.play(id, blend if blend >= 0.0 else config.blends.get(id, config.blend_seconds))
+	if id not in config.looping:
+		_player.seek(0.0)
+	_at = 0.0
+	_has_landed = false
+
+
+# Quello che il movimento non sa: la mano sul bersaglio vero, il volto aperto, la massa accesa.
+func _finish_pose() -> void:
+	if _face_open and current_movement() != SPLIT:
+		for k: int in FACE_BONES.size():
+			_skeleton.set_bone_pose_rotation(_bones[FACE_BONES[k]], _open_turns[k])
+			_skeleton.set_bone_pose_position(_bones[FACE_BONES[k]], _open_places[k])
+	var weight: float = _news(AIM_BONE).y
+	if _has_target and weight > 0.001 and config.strike_hand.has(current_movement()):
+		_reach(config.strike_hand[current_movement()], weight)
+	paint(&"cage_glow", glow() * config.cage_glow)
+	paint(&"cage_at", joint(CAGE_BONE))
+
+
+func _news(bone: String) -> Vector3:
+	return _skeleton.get_bone_pose_position(_bones[bone])
+
+
+# Porta la mano dal punto del movimento a quello vero, tanto quanto dice weight.
+func _reach(arm: String, weight: float) -> void:
+	var shoulder: Vector3 = _skeleton.get_bone_global_pose(_bones["arm" + arm]).origin
+	var wrist: Vector3 = _skeleton.get_bone_global_pose(_bones["hand" + arm]).origin
+	var there: Vector3 = _skeleton.global_transform.affine_inverse() * _target
+	var planned: Vector3 = _news(TARGET_BONE)
+	if arm.begins_with("S"):
+		# Una mano piccola indica: conta il verso, non il punto.
+		var turn: Quaternion = Quaternion((planned - shoulder).normalized(), (there - shoulder).normalized())
+		var most: float = deg_to_rad(config.point_degrees)
+		turn = Quaternion.IDENTITY.slerp(turn, weight * minf(1.0, most / maxf(turn.get_angle(), 0.001)))
+		_put_hand(arm, shoulder + turn * (wrist - shoulder), Basis(turn))
+		return
+	var to: Vector3 = wrist + (there - planned) * weight
+	# Troppo lontano: la mano batte sulla strada, alla stessa altezza.
+	var longest: float = _length("fore" + arm) + _length("hand" + arm)
+	longest *= config.stretch * 0.98
+	var flat: Vector3 = Vector3(to.x - shoulder.x, 0.0, to.z - shoulder.z)
+	var most_flat: float = sqrt(maxf(longest * longest - pow(to.y - shoulder.y, 2.0), 0.01))
+	if flat.length() > most_flat:
+		flat = flat.normalized() * most_flat
+		to = Vector3(shoulder.x + flat.x, to.y, shoulder.z + flat.z)
+	var before: Vector2 = Vector2(wrist.x - shoulder.x, wrist.z - shoulder.z)
+	_put_hand(arm, to, Basis(Vector3.UP, -before.angle_to(Vector2(flat.x, flat.z))))
+
+
+# Due ossa che tengono la loro misura, il gomito dalla parte in cui già era: è lo stesso conto di
+# arm_to in tools/boss_moves.py.
+func _put_hand(arm: String, wrist: Vector3, turn: Basis) -> void:
+	var ids: Array[int] = [_bones["arm" + arm], _bones["fore" + arm], _bones["hand" + arm]]
+	var now: Array[Transform3D] = []
+	for id: int in ids:
+		now.append(_skeleton.get_bone_global_pose(id))
+	var shoulder: Vector3 = now[0].origin
+	var upper: float = _length("fore" + arm)
+	var fore: float = _length("hand" + arm)
+	var far: float = shoulder.distance_to(wrist)
+	var pull: float = maxf(1.0, far / ((upper + fore) * 0.995))
+	upper *= pull
+	fore *= pull
+	far = maxf(far, absf(upper - fore) * 1.02)
+	var line: Vector3 = (wrist - shoulder).normalized()
+	var angle: float = clampf((upper * upper + far * far - fore * fore) / (2.0 * upper * far), -1.0, 1.0)
+	var side: Vector3 = turn * (now[1].origin - shoulder)
+	side = (side - line * side.dot(line)).normalized()
+	var elbow: Vector3 = shoulder + (line * angle + side * sqrt(1.0 - angle * angle)) * upper
+	var plane: Vector3 = side.cross(line)
+	var old_plane: Vector3 = (now[1].origin - shoulder).cross(now[2].origin - shoulder)
+	var bases: Array[Basis] = [
+		_frame(elbow - shoulder, plane) * _frame(now[1].origin - shoulder, old_plane).transposed() * now[0].basis,
+		_frame(wrist - elbow, plane) * _frame(now[2].origin - now[1].origin, old_plane).transposed() * now[1].basis,
+		turn * now[2].basis]
+	var parent: Basis = _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(ids[0])).basis
+	for k: int in ids.size():
+		_skeleton.set_bone_pose_rotation(ids[k], (parent.inverse() * bases[k]).get_rotation_quaternion())
+		if k > 0:
+			_skeleton.set_bone_pose_position(ids[k], _skeleton.get_bone_rest(ids[k]).origin * pull)
+		parent = bases[k]
+	_moved_hand = arm
+
+
+# Il braccio portato fuori posto torna della sua misura: il resto lo rimette il movimento.
+func _let_go() -> void:
+	if _moved_hand.is_empty():
+		return
+	for part: String in ["fore", "hand"]:
+		var id: int = _bones[part + _moved_hand]
+		_skeleton.set_bone_pose_position(id, _skeleton.get_bone_rest(id).origin)
+	_moved_hand = ""
+
+
+func _length(bone: String) -> float:
+	return _skeleton.get_bone_rest(_bones[bone]).origin.length()
+
+
+func _frame(way: Vector3, across: Vector3) -> Basis:
+	var y: Vector3 = way.normalized()
+	var x: Vector3 = (across - y * across.dot(y)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+# Come stanno le due metà del volto quando è aperto: lo dice la fine del movimento.
+func _learn_face() -> void:
+	_player.play(SPLIT)
+	_player.seek(_player.get_animation(SPLIT).length, true)
+	for bone: String in FACE_BONES:
+		_open_turns.append(_skeleton.get_bone_pose_rotation(_bones[bone]))
+		_open_places.append(_skeleton.get_bone_pose_position(_bones[bone]))
+
+
 func _dress() -> void:
 	_paint = ShaderMaterial.new()
 	_paint.shader = body_shader
 	paint(&"cloth", cloth)
-	for what: StringName in [&"light_from", &"tone_dark", &"tone_middle", &"tone_light", &"steps", &"rim_color", &"rim_strength", &"rim_from", &"eye_boost"]:
+	for what: StringName in [&"light_from", &"tone_dark", &"tone_middle", &"tone_light", &"steps", &"rim_color", &"rim_strength", &"rim_from", &"eye_boost", &"cage_color"]:
 		paint(what, config.get(what))
+	paint(&"cage_reach", config.cage_reach * config.size)
 	_paint.next_pass = _shadow
 	_mesh.material_override = _paint
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

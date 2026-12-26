@@ -330,8 +330,9 @@ def ramp(scale, value, rows, cols, dither=0.9):
     return scale[np.clip(np.round(step), 0, len(scale) - 1).astype(int)]
 
 
-def write_glb(path, model, png, clips, fps):
-    """clips: {nome: (elenco di pose, si ripete)}."""
+def write_glb(path, model, png, clips, fps, every=False):
+    """clips: {nome: (elenco di pose, si ripete)}. every: un osso che si sposta in un movimento ha il suo
+    posto scritto in tutti, così passando da uno all'altro non resta spostato."""
     blob = bytearray()
     views, accessors = [], []
 
@@ -378,6 +379,7 @@ def write_glb(path, model, png, clips, fps):
             node["children"] = kids
         nodes.append(node)
     nodes.append(dict(name="Body", mesh=0, skin=0))
+    shifts = {bone for poses, _loop in clips.values() for p in poses for bone, (_r, move) in p.items() if np.abs(move).max() > 1e-6} if every else set()
     animations = []
     for name, (poses, _loop) in clips.items():
         times = accessor(np.arange(len(poses)) / fps, "SCALAR", 5126, None, True)
@@ -390,7 +392,7 @@ def write_glb(path, model, png, clips, fps):
             samplers.append(dict(input=times, output=accessor(turns, "VEC4", 5126), interpolation="LINEAR"))
             channels.append(dict(sampler=len(samplers) - 1, target=dict(node=k, path="rotation")))
             moves = np.array([p.get(bone, (np.eye(3), np.zeros(3)))[1] for p in poses])
-            if np.abs(moves).max() > 1e-6:
+            if bone in shifts or np.abs(moves).max() > 1e-6:
                 base = np.array(nodes[k]["translation"])
                 samplers.append(dict(input=times, output=accessor(moves + base, "VEC3", 5126), interpolation="LINEAR"))
                 channels.append(dict(sampler=len(samplers) - 1, target=dict(node=k, path="translation")))

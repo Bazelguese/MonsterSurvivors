@@ -5062,3 +5062,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Deciso da Davide a metà lavoro: nella gabbia "qualcosa di generico". Ora c'è una massa di buio viola con sette occhi rossi, uguale per tutti. Le quattro creature erano già modellate: sono nella storia del ramo, nel commit prima.
 - Corretto anche un errore di `tools/model_core.py`, che scriveva male le rotazioni di mezzo giro. Il domatore, risfornato, è identico a prima.
 - Aperto: il giudizio di Davide sul corpo. Prima di B3 si decide con lui cosa scrive la targa, come le roccaforti dicono quale boss è uscito e cosa succede alla massa quando si vince. Prossimo, col suo ok: B2, i movimenti.
+
+## 2026-12-26 — Il boss in 3D, passo B2: si muove
+
+- Davide: "Corpo ok, fai B2". Fatti tutti i momenti del progetto, 18 movimenti (`tools/boss_moves.py`): aspetta e ogni tanto fa uno scatto con la testa, indica, schiaccia, spazza, si chiude come una mascella, colpisce da lontano accendendo la massa, corre, resta sospeso, colpito, cade, a terra, si rialza, si strappa la faccia, vinto. Il gioco non è cambiato: si vedono solo nella vetrina.
+- La mano arriva davvero sul bersaglio, ovunque sia nel raggio delle braccia; se è più lontano batte a terra e il colpo gli corre incontro. Le mani d'appoggio non strisciano (lo controllano forno e vetrina).
+- Scelte di Claude, da giudicare: la faccia se la strappa da solo con le mani piccole; da vinto le braccia si spezzano una alla volta e l'ultima mano piccola si tende verso il domatore prima di cadere; gli occhi restano accesi.
+- Aperto: il giudizio di Davide. Prima di B3 si decide con lui cosa scrive la targa, come le roccaforti dicono quale boss è uscito e cosa succede alla massa quando si vince.

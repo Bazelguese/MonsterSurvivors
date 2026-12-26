@@ -71,7 +71,7 @@ Un boss solo e questo aspetto li ha decisi Davide; il resto l'ha proposto Claude
 Uno alla volta; dopo ognuno Davide guarda e decide.
 
 - **B1, il corpo.** Modello alleggerito, ossa, la massa nella gabbia, vetrina accanto al domatore dove girargli attorno. Il gioco non cambia.
-- **B2, si muove.** Tutti i momenti della tabella nella vetrina, con un video.
+- **B2, si muove.** Tutti i momenti della tabella nella vetrina, con un video. *Fatto il 2026-12-26, aspetta il giudizio di Davide.*
 - **B3, nel duello.** Entra al posto dei quattro: attesa, colpito, a terra, metà vita, vittoria, targa e ritratti.
 - **B4, attacca.** I gesti dei suoi attacchi, allarme, attacco speciale, regole delle creature.
 - **B5, nella tana.** Il gigante.
