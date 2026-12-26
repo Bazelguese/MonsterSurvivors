@@ -131,7 +131,21 @@ Ogni mostro fa lo stesso danno con tutte le classi **[Davide]**, quindi lo Strat
 - Una mossa che non fa danno consuma lo stesso il premio (è "la prima mossa"), e nella coda non mostra la percentuale.
 - Il +50% del Cacciatore non vale per bruciature e aree che restano a terra, come il danno in più di sempre a chi è a terra.
 - La mossa gratis di un cimelio è una raffica sua: non diventa il colpo finale, ma se la fa chi rientra prende lei il +40%.
-- Le frasi della classe parlano solo dell'orda fino a S5.
+- Le frasi della classe parlavano solo dell'orda; da S5 ce n'è una anche per il duello.
+
+**Com'è costruita S5 (2026-12-26).** Le tre regole stanno in un pezzo del duello, `DuelClass`: carta e colpo chiedono lì, quindi quello che si legge è quello che succede. I numeri del duello sono nei dati della classe, separati da quelli dell'orda. Interruttore: `class_rules` in `duel.tres`. Scelte fatte da Claude, da confermare giocando:
+
+- Il +50% a terra vale anche per quello che le mosse lasciano in campo e per gli interventi, come il danno in più di sempre a chi è a terra; non per l'All-Out, le bruciature, le reazioni e i cimeli.
+- Il +40% di chi rientra vale per tutta la sua azione, anche se la mossa colpisce due volte o lascia qualcosa in campo; si consuma anche con una mossa senza danno. Non vale per gli interventi.
+- Una mossa che scoppia il giro dopo si porta dietro il rientro e le preparazioni di quando è partita.
+- Il duello di prova (tasto B) porta ora 2, 3 o 4 mostri secondo la classe, con mosse che si aprono fra loro (`data/duel/prova_classi.tres`).
+
+**Misurato a S5 (2026-12-26)**, con lo stesso finto giocatore di S3:
+
+- Si vince l'89-100% con tutte e tre le classi, contro tutti e quattro i boss, in 8-9 giri (Cacciatore), 6-7 (Specialista), 6 (Stratega). Per arrivarci il boss colpisce i mostri un po' meno: 1,7 volte con 2 mostri (era 2) e 12 con 4 (era 14).
+- **Stratega, le due strade.** Chiudere appena si può o cercare sempre la doppia preparazione rende quasi uguale: 5,9 contro 6,2 giri con squadre a caso, 7,0 contro 7,8 con la squadra di prova. La doppia costa circa 90 Focus, quindi si fa una volta ogni tre giri circa.
+- **Specialista.** Far riposare uno a ogni round o farli agire tutti rende uguale: 95% e 97% di duelli vinti, 6,3 e 6,4 giri.
+- **Da guardare.** Per il finto giocatore il premio della classe è una parte piccola del danno del duello: 2-4% col Cacciatore, 3-4% con lo Specialista (11% se fa riposare sempre uno), 1-2% con lo Stratega (7-9% se mette da parte il Focus). Il motivo: il boss è a terra per una mossa su dieci, e due preparazioni costano molto. I numeri dei premi non sono stati toccati: li decide Davide.
 
 ## 4. Cosa si vede
 
@@ -159,7 +173,7 @@ Un passo alla volta: dopo ognuno Davide prova e dice se andare avanti. Ogni rego
 | **S2** (fatto il 2026-12-25) | Chi prepara non chiude | Si accende "CHIUDE!" solo dopo un compagno |
 | **S3** (fatto il 2026-12-25) | La guardia, poi **l'equilibrio** con 2, 3 e 4 mostri | Chi è fermo aiuta meglio. **Qui Davide giudica il round** |
 | **S4** (fatto il 2026-12-26) | Le classi nella partita: numeri scambiati, le tre regole nell'orda, le frasi nuove, la misura fra classi | Tre partite diverse |
-| **S5** | Le classi nel duello | Tre duelli diversi |
+| **S5** (fatto il 2026-12-26) | Le classi nel duello | Tre duelli diversi |
 | **S6** | Prova generale, partita normale e brughiera; `DESIGN.md` aggiornato | Tutto insieme |
 
 Dopo, ognuno col suo progetto: la reazione del domatore, gli ordini, il domatore che sale di livello, e le due cose che danno più profondità **[Proposta]**:

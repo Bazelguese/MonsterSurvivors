@@ -4763,3 +4763,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato da una rilettura a parte e corretto: con due mostri che rientrano "RIENTRA" era promesso a tutti e due, ma il premio è uno; la previsione sbagliava mostro se le mosse cambiavano numero con la coda piena; una raffica con l'ultima mossa persa restava aperta. Trovato rileggendo: Needlestorm non prendeva il danno della classe.
 - Prove: `test_class_rules` (nuova, 85 controlli), le schermate, i colpi legati, la riserva, il patto, un campione della brughiera, un duello intero per classe giocato dal bot.
 - Aperto: col Cacciatore niente a schermo ricorda "a terra: +50%"; il giudizio di Davide giocando; poi S5, le classi nel duello.
+
+## 2026-12-26 — Duello, passo S5: le classi nel duello
+
+- Davide: "Vai con S5".
+- Fatto: ogni classe ha la sua regola anche nel duello. Cacciatore: +50% col boss a terra. Specialista: chi è rimasto fermo un round fa +40% in quello dopo, uno per round. Stratega: una chiusura fa +60% con una preparazione e +180% con due.
+- Si vede: il perché sulla carta della mossa, "RIENTRA +40%" sulla casella e accanto al nome, "A TERRA! +50%" sulla targa del boss, "rinforza ..." su chi può preparare ancora, "Passa al boss" che ricorda il rientro. Nella scelta della squadra ogni classe ha due frasi, una per l'orda e una per il duello.
+- Il duello di prova (tasto B) porta 2, 3 o 4 mostri secondo la classe, con mosse che si aprono fra loro.
+- Equilibrio: si vince l'89-100% con tutte e tre le classi contro i quattro boss. Il boss colpisce i mostri 1,7 volte con 2 (era 2), 6 con 3, 12 con 4 (era 14). Misure in `PIANO_CLASSI.md`.
+- **Trovato misurando, non toccato:** il premio della classe pesa poco sul danno di un duello (2-4%), perché il boss è a terra di rado e due preparazioni costano quasi tutto il Focus. Lo decide Davide.
+- Aperto: il giudizio di Davide sui tre duelli; poi S6, la prova generale.
