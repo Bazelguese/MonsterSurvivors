@@ -577,7 +577,7 @@ def main():
     with open(os.path.join(OUT, "boss.png"), "wb") as f:
         f.write(data.getvalue())
     path = os.path.join(OUT, "boss.glb")
-    write_glb(path, m, data.getvalue(), clips, FPS, True)
+    write_glb(path, m, data.getvalue(), clips, FPS, every=True)
     print("Scritti art/boss/boss.glb e boss.png, impronta %s" % hashlib.sha256(open(path, "rb").read()).hexdigest()[:12])
 
 

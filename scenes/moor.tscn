@@ -33,6 +33,13 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_hud.gd" id="s_errand_hud"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_relics.gd" id="s_relics"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_relic_screen.gd" id="s_relic_screen"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_altars.gd" id="s_altars"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_altar_view.gd" id="s_altar_view"]
+[ext_resource type="PackedScene" path="res://art/relics/altar.glb" id="altar"]
+[ext_resource type="Texture2D" path="res://art/relics/altar_cloth.png" id="altar_cloth"]
+[ext_resource type="Shader" path="res://shaders/tamer_light.gdshader" id="glow_shader"]
+[ext_resource type="Resource" path="res://data/sounds/altar_rise.tres" id="altar_rise"]
+[ext_resource type="Resource" path="res://data/sounds/relic_shown.tres" id="relic_shown"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_pack.gd" id="s_pack"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_errand.tres" id="errand"]
 [ext_resource type="Resource" path="res://data/sounds/elite_impact.tres" id="break"]
@@ -248,6 +255,22 @@ script = ExtResource("s_prize_view")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 material = ExtResource("prize")
+
+[node name="ZonesAltarView" type="Node3D" parent="."]
+script = ExtResource("s_altar_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+model = ExtResource("altar")
+cloth = ExtResource("altar_cloth")
+light_material = ExtResource("prize")
+glow_shader = ExtResource("glow_shader")
+
+[node name="ZonesAltars" type="Node" parent="."]
+script = ExtResource("s_altars")
+config = ExtResource("zones")
+arena = ExtResource("arena")
+rise_sound = ExtResource("altar_rise")
+place_sound = ExtResource("relic_shown")
 
 [node name="ZonesLairView" type="Node3D" parent="."]
 script = ExtResource("s_lair_view")
@@ -817,9 +840,38 @@ config = ExtResource("zones")
 [connection signal="focus_changed" from="TimeSystem" to="ZonesErrandHud" method="on_focus_changed"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesRelics" method="on_run_drawn"]
 [connection signal="class_chosen" from="SquadSelect" to="ZonesRelics" method="on_class_chosen"]
-[connection signal="guardian_settled" from="ZonesGuard" to="ZonesRelics" method="on_guardian_settled"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesAltars" method="on_run_drawn"]
+[connection signal="solids_built" from="Moor" to="ZonesAltars" method="on_solids_built"]
+[connection signal="guardian_down" from="ZonesGuard" to="ZonesAltars" method="on_guardian_down"]
+[connection signal="guardian_settled" from="ZonesGuard" to="ZonesAltars" method="on_guardian_settled"]
+[connection signal="hunter_settled" from="ZonesGuard" to="ZonesAltars" method="on_guardian_settled"]
+[connection signal="host_felled" from="Horde" to="ZonesAltars" method="on_host_felled"]
+[connection signal="loot_won" from="ZonesEvents" to="ZonesAltars" method="on_loot_won"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesAltars" method="on_event_shown"]
+[connection signal="position_changed" from="Tamer" to="ZonesAltars" method="on_tamer_position_changed"]
+[connection signal="prompt_changed" from="PactSystem" to="ZonesAltars" method="on_pact_prompt_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesAltars" method="on_choosing_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesAltars" method="on_scene_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesAltars" method="on_sim_speed_changed"]
+[connection signal="descended" from="ZonesLair" to="ZonesAltars" method="on_descended"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesAltars" method="on_giant_surfaced"]
+[connection signal="boss_requested" from="RunSystem" to="ZonesAltars" method="on_boss_requested"]
+[connection signal="run_ended" from="RunSystem" to="ZonesAltars" method="on_run_ended"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesAltars" method="on_relics_changed"]
+[connection signal="relics_dimmed" from="ZonesRelics" to="ZonesAltars" method="on_relics_dimmed"]
+[connection signal="relic_placed" from="ZonesRelics" to="ZonesAltars" method="on_relic_placed"]
+[connection signal="opened" from="ZonesAltars" to="ZonesRelics" method="on_altar_opened"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesAltarView" method="on_altars_changed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesHud" method="on_altars_changed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesLair" method="on_altars_changed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesEvents" method="on_altars_changed"]
+[connection signal="prompt_changed" from="ZonesAltars" to="ZonesHud" method="on_altar_prompt_changed"]
+[connection signal="told" from="ZonesAltars" to="ZonesHud" method="on_told"]
+[connection signal="strike_shown" from="ZonesAltars" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="shaken" from="ZonesAltars" to="CameraRig" method="on_shaken"]
+[connection signal="sound_wanted" from="ZonesAltars" to="Sounds" method="play"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesAltarView" method="on_sim_speed_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesRelics" method="on_choosing_changed"]
-[connection signal="scene_changed" from="TimeSystem" to="ZonesRelics" method="on_scene_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesRelics" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesRelics" method="on_focus_changed"]
 [connection signal="descended" from="ZonesLair" to="ZonesRelics" method="on_descended"]
@@ -907,7 +959,6 @@ config = ExtResource("zones")
 [connection signal="hunter_recalled" from="ZonesGuard" to="Horde" method="on_hunter_recalled"]
 [connection signal="hunter_left" from="Horde" to="ZonesGuard" method="on_hunter_left"]
 [connection signal="hunter_fell" from="ZonesGuard" to="ZonesWar" method="on_hunter_fell"]
-[connection signal="hunter_settled" from="ZonesGuard" to="ZonesRelics" method="on_guardian_settled"]
 [connection signal="guard_left" from="ZonesGuard" to="ZonesWar" method="on_guard_left"]
 [connection signal="stronghold_emptied" from="ZonesGuard" to="ZonesWar" method="on_stronghold_emptied"]
 [connection signal="told" from="ZonesGuard" to="ZonesHud" method="on_told"]

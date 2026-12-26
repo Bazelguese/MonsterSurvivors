@@ -31,6 +31,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
 @onready var _relics: ZonesRelics = $Main/ZonesRelics
+@onready var _altars: ZonesAltars = $Main/ZonesAltars
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _passages: ZonesPassages = $Main/ZonesPassages
@@ -306,6 +307,7 @@ func _ready() -> void:
 			if active:
 				_choose_prize())
 	_relics.relics_offered.connect(func(offers: Array[RelicData], _place_name: String) -> void: _choose_relic(offers))
+	_relics.relic_placed.connect(func(altar: int, relic: RelicData) -> void: _log("altare %d (%s), a %.0f s: %s" % [altar, _altars.altars()[altar].from, _run_clock, relic.display_name]))
 	_relics.trade_offered.connect(func(owned: Array[RelicData]) -> void: _give_relic(owned))
 	_war.stronghold_freed.connect(_on_freed)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
@@ -415,6 +417,14 @@ func _walk(delta: float, can_move: bool) -> void:
 		if _prizes._prompt == prize and _prize_wait <= 0.0:
 			_prize_wait = 1.0
 			_prize_tries[prize] = _prize_tries.get(prize, 0) + 1
+			_tap(KEY_E)
+	elif _war._inside < 0 and _wanted_altar() >= 0:
+		var altar: int = _wanted_altar()
+		goal = _altars.altars()[altar].at
+		_prize_wait -= delta
+		if _altars._prompt == altar and _prize_wait <= 0.0:
+			_prize_wait = 1.0
+			_altar_tries[altar] = _altar_tries.get(altar, 0) + 1
 			_tap(KEY_E)
 	elif _war._inside < 0 and chased == null and _war.freed_count() >= _lair_after and _errand < 0:
 		goal = _war.config.lair
@@ -597,6 +607,21 @@ func _wanted_prize() -> int:
 			if _place(k).prize.kind != ZonesPrizeData.Kind.CURE or _prizes._tamer_hurt or _prizes._hurt.values().has(true):
 				return k
 	return -1
+
+
+# L'altare che aspetta, il più vicino (-1 = nessuno). Se nessun cimelio serve si lascia lì.
+var _altar_tries: Dictionary[int, int] = {}
+
+
+func _wanted_altar() -> int:
+	var best: int = -1
+	for k: int in _altars.altars().size():
+		var altar: ZonesAltars.Altar = _altars.altars()[k]
+		if altar.state != ZonesAltars.State.WAITING or _altar_tries.get(k, 0) >= PRIZE_TRIES or _altars._over:
+			continue
+		if best < 0 or _tamer_pos.distance_to(altar.at) < _tamer_pos.distance_to(_altars.altars()[best].at):
+			best = k
+	return best
 
 
 # Il primo dei tre: basta che la partita vada avanti con cimeli diversi.

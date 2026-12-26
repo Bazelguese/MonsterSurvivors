@@ -6,6 +6,9 @@ extends Node3D
 ## subito; stendardi e tana arrivano col sorteggio. Il terreno lo disegna l'Arena, col
 ## materiale moor_ground. Solo disegno: niente qui ferma qualcuno.
 
+## Le costruzioni dei luoghi: dove (x, z), e quanto posto libero vogliono attorno.
+signal solids_built(solids: PackedVector3Array)
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var arena: ArenaConfig
@@ -40,6 +43,9 @@ const BANNER_STEP: float = 8.3
 const SCATTERED_ROCKS: int = 170
 ## Oltre il bordo si vede ancora terra per tante unità, poi nebbia.
 const SKIRT: float = 40.0
+## Quanto posto lascia un altare attorno ai cocci sparsi, e dal bordo delle pozze.
+const LOOSE_ROOM: float = 2.2
+const POOL_ROOM: float = 2.5
 const BORDER_STEP: float = 6.5
 ## Da che parte cade l'ombra delle rocce, per ogni unità di altezza.
 const SHADOW_WAY: Vector2 = Vector2(0.62, 0.36)
@@ -86,6 +92,10 @@ var _signed: Dictionary[Mesh, bool] = {}
 var _faces: Dictionary[Mesh, PackedVector3Array] = {}
 var _shadow: SurfaceTool = SurfaceTool.new()
 var _marks: ZonesLandmarks = ZonesLandmarks.new()
+var _solids: PackedVector3Array = PackedVector3Array()
+var _noting: bool = false
+## Cocci e travi sparsi: ci si può stare accanto. Lo accende chi costruisce (ZonesLandmarks).
+var loose: bool = false
 
 
 func _ready() -> void:
@@ -122,8 +132,11 @@ func _ready() -> void:
 	_marks.rng = _rng
 	_shadow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_build_skirt()
+	_noting = true
 	for place: StrongholdData in config.places:
 		_marks.build(place)
+	_noting = false
+	solids_built.emit(_solids)
 	_scatter_rocks()
 	_lay_rocks()
 	_plant_patches()
@@ -484,6 +497,11 @@ func _plants(list: Array[Array]) -> MultiMesh:
 
 # --- Luoghi e rocce -------------------------------------------------------------------
 
+func _note(at: Vector2, room: float) -> void:
+	if _noting:
+		_solids.append(Vector3(at.x, at.y, room))
+
+
 ## Piante messe a mano, ognuna [dove rispetto al centro, casella, grandezza].
 func plant(list: Array[Array], material: ShaderMaterial, center: Vector2) -> void:
 	_show_many(_plants(list), material, Vector3(center.x, 0.0, center.y))
@@ -492,6 +510,7 @@ func plant(list: Array[Array], material: ShaderMaterial, center: Vector2) -> voi
 ## Una pozza sul terreno: d'acqua calda, o di fango.
 func pool(at: Vector2, radius: float, is_mud: bool) -> void:
 	_pools.append(Vector4(at.x, at.y, radius, 1.0 if is_mud else 0.0))
+	_note(at, radius + POOL_ROOM)
 
 
 func _scatter_rocks() -> void:
@@ -531,6 +550,7 @@ func piece(shape: Mesh, at: Vector2, up: float, pose: Basis, has_shadow: bool) -
 	if not _rocks.has(shape):
 		_rocks[shape] = []
 	_rocks[shape].append(Transform3D(pose, TerrainData.ground(terrain, at, up)))
+	_note(at, LOOSE_ROOM if loose else config.altar_room)
 	if not has_shadow:
 		return
 	if not _faces.has(shape):

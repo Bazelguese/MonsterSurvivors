@@ -6,17 +6,18 @@ extends Node
 ## --only=places a parte, perché vuole altre roccaforti: gli altri gruppi giocano sempre
 ## con Cerchio, Quercia e Fonte;
 ## --only=tricks le cose speciali dei luoghi, e --only=tricks_new quelle che vogliono i nuovi;
+## --only=altars gli altari dei cimeli;
 ## --only=errands le quattro attività (negli altri gruppi non ci sono);
 ## --only=trip è il viaggio fino al duello e ritorno (ZonesTrip). Con uno schermo,
-## --only=shots --shots=<cartella> --part=0..114 salva le schermate da guardare;
+## --only=shots --shots=<cartella> --part=0..117 salva le schermate da guardare;
 ## --only=boss chi c'è nella tana e come le roccaforti lo svelano.
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "events": 25, "events_hunt": 22, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 16, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "boss", "blows", "surface", "places", "tricks_new", "errands", "relics", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "boss", "blows", "surface", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -53,6 +54,8 @@ const MAX_STEP: float = 1.5
 @onready var _moves: MovesSystem = $Main/MovesSystem
 @onready var _levels: MonsterLevels = $Main/MonsterLevels
 @onready var _relics: ZonesRelics = $Main/ZonesRelics
+@onready var _altars: ZonesAltars = $Main/ZonesAltars
+@onready var _altar_view: ZonesAltarView = $Main/ZonesAltarView
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
@@ -120,18 +123,18 @@ func _run() -> void:
 	_draw.only_places = NEW_PLACES if _only in ["places", "tricks_new"] or (_only == "shots" and (_part >= 13 and _part < 24 or _part >= 29 and _part < 37 or _part >= 53 and _part < 56)) else OLD_PLACES
 	if _only == "shots" and _part >= 112:
 		_draw.only_places = PackedInt32Array([0, 1, 2, 4, 5])
-	_draw.with_events = _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84))
+	_draw.with_events = _only == "altars" or _only.begins_with("events") or _only == "rush" or (_only == "shots" and (_part >= 46 and _part < 50 or _part >= 56 and _part < 84))
 	_draw.with_storm = _only in ["storm", "events_storm"] or (_only == "shots" and _part >= 61 and _part < 65)
-	_draw.with_obstacles = _only == "obstacles" or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84 and _part < 90))
+	_draw.with_obstacles = _only in ["altars", "obstacles"] or (_only == "shots" and (_part >= 50 and _part < 56 or _part >= 84 and _part < 90))
 	if _only == "shots" and _draw.with_obstacles:
 		_draw.config.obstacle_kinds = [_draw.config.obstacle_kinds[_shot_kind()]]
-	_draw.with_errands = (_only == "shots" and _part >= 112) or _only in ["boss", "errands", "passages", "road", "events", "events_charge", "rush"] or (_only == "shots" and _part == 102) or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
+	_draw.with_errands = (_only == "shots" and _part >= 112) or _only in ["altars", "boss", "errands", "passages", "road", "events", "events_charge", "rush"] or (_only == "shots" and _part == 102) or (_only == "shots" and _part >= 46 and _part < 50) or (_only == "shots" and _part >= 37 and _part < 44)
 	_draw.with_quarter = _only.begins_with("quarter") or (_only == "shots" and _part >= 80 and _part < 84)
 	if _draw.with_quarter:
 		_draw.only_area = 3
 		_draw.only_quarter = _part - 80 if _only == "shots" else ["quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested"].find(_only)
 		_draw.with_errands = _only == "quarter_infested" or _part == 83
-	_draw.with_relics = _only in ["relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56 and _part < 84))
+	_draw.with_relics = _only in ["altars", "relics", "events_hunt", "events_trader", "events_thieves", "storm"] or (_only == "shots" and (_part >= 44 and _part < 46 or _part >= 56 and _part < 84 or _part >= 115))
 	if _only == "passages" or (_only == "shots" and _part >= 90 and _part < 93):
 		_draw.with_errands = true
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
@@ -871,7 +874,7 @@ func _lair_checks() -> void:
 	var facts: Array = _lair_screen.facts()
 	_check("la conferma dice il boss di adesso e delle 20:00", facts[0].rows[0][2] == "2250" and facts[0].rows[1][2] == "85%" and facts[1].rows[0][2] == "3000" and facts[1].who == "Boss alle 20:00", facts[0].summary())
 	_check("e cosa si lascia indietro", facts[0].sentence == "Lasci indietro una roccaforte da liberare.", facts[0].sentence)
-	_check("con i premi accesi lo dice", ZonesLairScreen._left_behind(1, 2) == "Lasci indietro una roccaforte da liberare e 2 premi accesi." and ZonesLairScreen._left_behind(0, 0).begins_with("Niente"))
+	_check("con i premi accesi lo dice", ZonesLairScreen._left_behind(1, 2, 0) == "Lasci indietro una roccaforte da liberare e 2 premi accesi." and ZonesLairScreen._left_behind(0, 0, 0).begins_with("Niente"))
 	await _frames(25)
 	await _key(KEY_ESCAPE)
 	await _frames(3)
@@ -1841,7 +1844,7 @@ func _vein_checks(told: PackedStringArray) -> void:
 	var after: DuelSetup = _gate.snapshot()
 	_check("guscio, collera e sonno: il duello lo sa", before.boss_bare_to == null and not before.boss_stays_calm and not before.boss_sleeps and after.boss_bare_to == _config.errands[last].shell and after.boss_bare_to != null and after.boss_stays_calm and after.boss_sleeps, "")
 	_check("e ognuna dice cosa toglie", wants[0] == "Il boss non resiste più %s" % after.boss_bare_to.to_name() and wants[1] != wants[2], str(wants))
-	_lair_screen.on_confirm_offered(0.6375, 0.85, 0, 0)
+	_lair_screen.on_confirm_offered(0.6375, 0.85, 0, 0, 0)
 	var facts: ChoiceFacts = _lair_screen.facts()[0]
 	_check("e la conferma della tana lo dice", str(facts.rows).contains("cuore, occhi, guscio (%s), collera e sonno" % after.boss_bare_to.display_name), str(facts.rows))
 	_lair_screen._open_seconds = 1.0
@@ -1964,7 +1967,7 @@ func _take(kind: RelicData.Kind) -> RelicData:
 
 
 func _relic_draw_checks() -> void:
-	_check("quindici cimeli, ognuno col suo disegno e le due frasi", _config.relics.size() == 15 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
+	_check("quindici cimeli, ognuno col suo modello, la foto e le due frasi", _config.relics.size() == 15 and _config.relics.all(func(one: RelicData) -> bool: return one.picture != null and one.model != null and one.cloth != null and not one.sentence.is_empty() and not one.duel_sentence.is_empty()), "%d" % _config.relics.size())
 	var wrong: int = 0
 	var seen: Dictionary = {}
 	for n: int in 200:
@@ -1988,11 +1991,12 @@ func _relic_draw_checks() -> void:
 
 func _relic_choice_checks() -> void:
 	_relics.on_choosing_changed(true)
-	_guard.guardian_settled.emit(0)
-	await _frames(90)
+	_relics.on_altar_opened(0, "Bottino: prova")
+	await _frames(10)
 	_check("finché c'è un'altra scelta aperta il cimelio aspetta", not _relic_screen.is_open(), "")
 	_relics.on_choosing_changed(false)
-	await _frames(90)
+	_guard.guardian_settled.emit(0)
+	await _use_altar(0)
 	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.ribbons().size() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
 	var facts: Array = _relic_screen.facts()
 	_check("ogni fascia dice cosa fa nella partita e nel duello", facts.all(func(one: ChoiceFacts) -> bool: return not one.sentence.is_empty() and one.duel.begins_with("Nel duello: ")), "")
@@ -2005,7 +2009,7 @@ func _relic_choice_checks() -> void:
 	_check("in alto si legge quale", _hud.news() == wanted.display_name, _hud.news())
 	_check("e il duello lo sa", _gate.snapshot().relics == _relics.owned, "")
 	_guard.guardian_settled.emit(1)
-	await _frames(90)
+	await _use_altar(1)
 	_check("il secondo guardiano ne offre altri tre, non quello preso", _relics.offers().size() == 3 and not _relics.offers().has(wanted), "")
 	await _key(KEY_1)
 	_check("e sono due", _relics.owned.size() == 2, "")
@@ -2309,7 +2313,7 @@ func _relic_shots() -> void:
 		await _shot("cimeli_6_mappa")
 	else:
 		_take(RelicData.Kind.SEED)
-		_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0)
+		_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0, 0)
 		_lair_screen._open_seconds = 1.0
 		_lair_screen._pick(0)
 		await _frames(60)
@@ -2336,7 +2340,7 @@ func _relic_mark_checks() -> void:
 	for link: Dictionary in _lair_screen.entered.get_connections():
 		if (link["callable"] as Callable).get_object() == _lair:
 			_lair_screen.entered.disconnect(link["callable"])
-	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0)
+	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0, 0)
 	_lair_screen._open_seconds = 1.0
 	_lair_screen._pick(0)
 	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen._ribbons.size() == elements.size() and entered.is_empty(), "%d" % _lair_screen._ribbons.size())
@@ -2586,7 +2590,9 @@ func _events_hunt_checks() -> void:
 		_guard.on_pact_declined(id)
 	await _frames(10)
 	_check("poi un minuto senza guardiano", _guard._empties.has(k) and _guard._empties[k] > 59.0 and _event_hud._empties.has(k), str(_guard._empties))
-	_check("il cimelio arriva subito, il premio no", _relics._due.has("Bottino: %s" % _config.strongholds[k].display_name) or not _relics._offers.is_empty(), "")
+	await _until(func() -> bool: return _altars_of(k) == 1)
+	_check("l'altare si alza dove è caduto, fuori casa", _altars.altars()[-1].at.distance_to(_altars._fallen[k]) <= _config.altar_shift and place.depth(_altars.altars()[-1].at) > 0.0, "a %.1f" % _altars.altars()[-1].at.distance_to(_altars._fallen[k]))
+	_check("il cimelio arriva subito, il premio no", _has_altar(k), "")
 	await _close_relic()
 	_war.debug_set_army(k, floori(place.army * 0.2))
 	await _frames(5)
@@ -2594,7 +2600,7 @@ func _events_hunt_checks() -> void:
 	await _put(place.center + Vector2(6.0, 0.0))
 	await _frames(20)
 	_check("entrati, con pochi dentro è subito libera", _war.is_free(k) and _guardian() < 0 and _war._guardians == 0, "")
-	_check("si accende il premio, e nessun secondo cimelio", _prizes._states[k] == ZonesPrizes.State.LIT and not _relics._due.has("Bottino: %s" % _config.strongholds[k].display_name) and _relics._offers.is_empty(), "")
+	_check("si accende il premio, e nessun secondo cimelio", _prizes._states[k] == ZonesPrizes.State.LIT and _altars_of(k) == 1 and _relics._offers.is_empty(), "")
 	# La terza: il tempo scade.
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.HUNT)
@@ -2619,7 +2625,7 @@ func _events_hunt_checks() -> void:
 	for id: int in _guard._guardians:
 		_guard.on_pact_declined(id)
 	await _frames(60)
-	_check("il suo cimelio l'ha già dato", _relics._due.is_empty() and _relics._offers.is_empty(), "")
+	_check("il suo cimelio l'ha già dato", _altars_of(k) == 1 and _altars._due.is_empty() and _relics._offers.is_empty(), "")
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.HUNT)
 	_check("con tutte libere la caccia non esce", _events.phase() == ZonesEvents.Phase.IDLE, "%d libere" % _war.freed_count())
@@ -2646,11 +2652,261 @@ func _wound_one(i: int) -> void:
 	_horde._apply_damage(i, 100000.0, 0, false, 1.0, false)
 
 
+# L'altare di questa roccaforte: alzato, o che sta per alzarsi.
+func _has_altar(k: int) -> bool:
+	return _altars_of(k) > 0 or _altars._due.any(func(due: Array) -> bool: return due[1] == "Bottino: %s" % _config.strongholds[k].display_name)
+
+
+func _altars_of(k: int) -> int:
+	return _altars.altars().filter(func(altar: ZonesAltars.Altar) -> bool: return altar.from == "Bottino: %s" % _config.strongholds[k].display_name).size()
+
+
+# Aspetta che l'altare numero index sia pronto, ci va accanto e preme E.
+func _use_altar(index: int) -> void:
+	await _until(func() -> bool: return _altars.altars().size() > index and _altars.altars()[index].state == ZonesAltars.State.WAITING)
+	await _put(_altars.altars()[index].at + Vector2(1.6, 0.0))
+	await _until(func() -> bool: return _altars._prompt == index)
+	await _key(KEY_E)
+	await _frames(40)
+
+
+# Sceglie il primo all'ultimo altare, e torna dov'era.
 func _close_relic() -> void:
-	await _until(func() -> bool: return not _relics._offers.is_empty())
-	if not _relics._offers.is_empty():
-		_relics.on_relic_picked(0)
+	var back: Vector2 = _at()
+	await _until(func() -> bool: return _altars._due.is_empty() and not _altars.altars().is_empty())
+	await _use_altar(_altars.altars().size() - 1)
+	_relics.on_relic_picked(0)
+	await _put(back)
 	await _frames(10)
+
+
+# --- Gli altari dei cimeli -----------------------------------------------------------------
+
+func _altars_checks() -> void:
+	_disarm()
+	_altar_room_checks()
+	await _altar_rise_checks()
+	await _altar_choice_checks()
+	await _altar_loss_checks()
+	await _altar_end_checks()
+
+
+# Il posto: tutti e otto i luoghi come roccaforti, tanti punti in cui può cadere un guardiano.
+func _altar_room_checks() -> void:
+	var all: ZonesConfig = _config.duplicate()
+	all.strongholds = _config.places
+	_altars.config = all
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	var close: int = 0
+	var outside: int = 0
+	var shifts: PackedFloat32Array = PackedFloat32Array()
+	var tight: int = 0
+	var by_place: PackedStringArray = PackedStringArray()
+	for place: StrongholdData in all.strongholds:
+		var worst: float = 0.0
+		for n: int in 40:
+			var fell: Vector2 = place.center + place.spread(rng.randf() * TAU, rng.randf())
+			var spot: Vector2 = _altars.free_spot(fell)
+			close += 1 if _altars._room(spot, _altars._keys(), 1.0) < 0.0 or _altars._room(spot, _altars._solids, _config.altar_near / _config.altar_room) < 0.0 else 0
+			tight += 1 if _altars._room(spot, _altars._solids, 1.0) < 0.0 else 0
+			outside += 0 if _altars._is_inside(spot) else 1
+			shifts.append(spot.distance_to(fell))
+			worst = maxf(worst, shifts[-1])
+		by_place.append("%s %.0f" % [place.display_name, worst])
+	shifts.sort()
+	_check("si alza sempre lontano dagli altri tasti E, dalle costruzioni e dentro la mappa", close == 0 and outside == 0 and _altars._solids.size() > 100, "%d troppo vicini su %d, %d con meno di 7 da una costruzione" % [close, shifts.size(), tight])
+	_check("e di norma a pochi passi da dov'è caduto", shifts[shifts.size() / 2] <= 6.0 and shifts[shifts.size() * 9 / 10] <= 14.0, "metà entro %.1f, nove su dieci entro %.1f; il più lontano: %s" % [shifts[shifts.size() / 2], shifts[shifts.size() * 9 / 10], ", ".join(by_place)])
+	_altars.on_event_shown(null)
+	var free: Vector2 = _config.start
+	var show: ZonesEvents.Show = ZonesEvents.Show.new()
+	show.event = _event_of(ZonesEventData.Kind.TRADER)
+	show.at = free
+	_altars.on_event_shown(show)
+	_check("lontano anche dal viandante, se c'è", _altars.free_spot(free).distance_to(free) >= 7.0, "%.1f" % _altars.free_spot(free).distance_to(free))
+	_altars.on_event_shown(null)
+	_altars.config = _config
+
+
+func _altar_rise_checks() -> void:
+	# Alla partenza, dove non c'è nessuno: se si perde vita è colpa dell'altare.
+	var fell: Vector2 = _config.start + Vector2(-9.0, 6.0)
+	var shakes: Array[float] = []
+	_altars.shaken.connect(func(amount: float) -> void: shakes.append(amount))
+	var sounds: Array[SoundData] = []
+	_altars.sound_wanted.connect(func(sound: SoundData) -> void: sounds.append(sound))
+	await _put(fell + Vector2(0.0, 14.0))
+	var hp: int = _tamer.hp
+	var drawn: int = _relics._rng.state
+	_guard.guardian_down.emit(0, fell)
+	_guard.guardian_settled.emit(0)
+	_check("subito dopo il patto non c'è ancora", _altars.altars().is_empty() and not _relic_screen.is_open())
+	_altars.on_scene_changed(true)
+	await _frames(120)
+	_check("finché c'è una scena da guardare aspetta", _altars.altars().is_empty())
+	_altars.on_scene_changed(false)
+	await _until(func() -> bool: return not _altars.altars().is_empty())
+	var altar: ZonesAltars.Altar = _altars.altars()[0]
+	_check("poi la terra trema e si alza, dov'è caduto il guardiano", altar.state == ZonesAltars.State.RISING and altar.at.distance_to(fell) <= _config.altar_shift and shakes.size() == 1 and sounds == [_altars.rise_sound], "a %.1f" % altar.at.distance_to(fell))
+	_check("e in alto lo si legge", _hud.news() == "Si alza un altare", _hud.news())
+	var stone: ZonesAltarView.Stone = _altar_view.stones()[0]
+	await _frames(20)
+	var low: float = stone.body.position.y
+	var age: float = altar.age
+	_altars.on_sim_speed_changed(0.0)
+	await _frames(20)
+	_check("col gioco fermo si ferma anche lui", altar.age == age)
+	_altars.on_sim_speed_changed(1.0)
+	await _put(altar.at + Vector2(1.5, 0.0))
+	_check("mentre sale è sotto terra e non si usa", low < -0.05 and _altars._prompt < 0, "%.2f" % low)
+	await _until(func() -> bool: return altar.state == ZonesAltars.State.WAITING)
+	await _frames(4)
+	_check("finito, è posato sul suo terreno", absf(stone.body.position.y) < 0.001 and absf(stone.root.position.y - _tamer.terrain.height_at(altar.at)) < 0.01)
+	_check("guarda verso chi ha vinto", absf(angle_difference(altar.turn, atan2((fell + Vector2(0.0, 14.0) - altar.at).x, (fell + Vector2(0.0, 14.0) - altar.at).y))) < 0.05, "%.2f" % altar.turn)
+	_check("nessun danno, e la scelta non si apre da sola", _tamer.hp == hp and not _relic_screen.is_open() and _time.sim_speed > 0.0, "vita %d, era %d; gioco a %.1f; nemici vicini %d" % [_tamer.hp, hp, _time.sim_speed, _horde._count])
+	_check("i tre non sono ancora sorteggiati", _relics._rng.state == drawn and _relics.offers().is_empty())
+	await _put(altar.at + Vector2(-4.0, 0.0))
+	await _walk(Vector2.RIGHT, 80)
+	_check("non ferma chi cammina", _at().x > altar.at.x + 2.0, "%.1f" % (_at().x - altar.at.x))
+
+
+func _altar_choice_checks() -> void:
+	var altar: ZonesAltars.Altar = _altars.altars()[0]
+	await _put(altar.at + Vector2(3.4, 0.0))
+	await _frames(3)
+	_check("da più di tre passi niente tasto", _altars._prompt < 0)
+	await _put(altar.at + Vector2(2.6, 0.0))
+	await _frames(3)
+	_check("da vicino sì", _altars._prompt == 0 and _hud._altar_near == 0)
+	_altars.on_pact_prompt_changed(7)
+	await _frames(2)
+	_check("se c'è un patto a portata, vince il patto", _altars._prompt < 0)
+	_altars.on_pact_prompt_changed(-1)
+	await _frames(2)
+	var marks: Array[PackedVector2Array] = [PackedVector2Array()]
+	_hud.landmarks_changed.connect(func(spots: PackedVector2Array, _colors: PackedColorArray, _sizes: PackedFloat32Array) -> void: marks[0] = spots)
+	_hud._tell_radar()
+	_check("finché aspetta è sul radar e nella mappa", marks[0].has(altar.at) and ZonesAltars.left(_hud._altars) == 1 and ZonesHud.altar_line(1) == "un altare ti aspetta")
+	_check("la tana avverte che resta indietro", _lair._altars == 1 and ZonesLairScreen._left_behind(1, 2, 1) == "Lasci indietro una roccaforte da liberare, 2 premi accesi e un altare col suo cimelio.", ZonesLairScreen._left_behind(1, 2, 1))
+	await _frames(1200)
+	_check("dopo venti secondi è ancora lì", altar.state == ZonesAltars.State.WAITING and not _relic_screen.is_open())
+	await _use_altar(0)
+	_check("con E si apre la scelta fra tre, a gioco fermo", _relic_screen.is_open() and _relics.offers().size() == 3 and _time.sim_speed == 0.0)
+	await _key(KEY_ESCAPE)
+	_check("e si sceglie per forza", _relic_screen.is_open())
+	var wanted: RelicData = _relics.offers()[2]
+	await _key(KEY_3)
+	await _frames(6)
+	var stone: ZonesAltarView.Stone = _altar_view.stones()[0]
+	_check("il cimelio scelto compare sull'altare, e vale da subito", altar.state == ZonesAltars.State.HOLDING and altar.relic == wanted and stone.worn == wanted and _relics.owned == [wanted], wanted.display_name)
+	var turned: float = stone.relic.turned()
+	await _frames(60)
+	_check("gira piano, nella luce del suo colore", stone.relic.turned() != turned and stone.tint == wanted.color and stone.strength > 0.0)
+	_check("non è più sulla mappa, sul radar e nell'avviso della tana", not marks[0].has(altar.at) and ZonesAltars.left(_hud._altars) == 0 and _lair._altars == 0 and _altars._prompt < 0)
+	_guard.guardian_settled.emit(0)
+	await _frames(120)
+	_check("uno solo per roccaforte", _altars.altars().size() == 1)
+	_war.stronghold_retaken.emit(0, 100)
+	await _frames(10)
+	_check("se il Colosso la riprende resta com'era", altar.state == ZonesAltars.State.HOLDING and stone.worn == wanted)
+
+
+func _altar_loss_checks() -> void:
+	# Un guardiano battuto fuori casa: l'altare dov'è caduto.
+	var out: Vector2 = _config.start + Vector2(20.0, 0.0)
+	_guard.guardian_down.emit(1, out)
+	_guard.hunter_settled.emit(1)
+	await _until(func() -> bool: return _altars.altars().size() == 2)
+	var second: ZonesAltars.Altar = _altars.altars()[1]
+	_check("battuto fuori casa, l'altare è lì", second.at.distance_to(out) <= _config.altar_shift and _config.strongholds[1].depth(second.at) > 0.0, "a %.1f" % second.at.distance_to(out))
+	_check("il viandante non ci si mette accanto", _events._by_an_altar(second.at + Vector2(5.0, 0.0)) and not _events._by_an_altar(second.at + Vector2(9.0, 0.0)))
+	_relics.on_theft_wanted()
+	await _frames(4)
+	var first: ZonesAltars.Altar = _altars.altars()[0]
+	_check("rubato: sull'altare è grigio, e quello chiuso non si ruba", first.state == ZonesAltars.State.LOST and first.relic != null and second.state in [ZonesAltars.State.RISING, ZonesAltars.State.WAITING])
+	_relics.on_loot_won()
+	await _frames(4)
+	_check("ripreso: torna come prima", first.state == ZonesAltars.State.HOLDING)
+	_relics.drop(first.relic)
+	await _frames(4)
+	_check("dato via: la pietra resta vuota e spenta", first.state == ZonesAltars.State.SPENT and first.relic == null and _altar_view.stones()[0].worn == null)
+	await _frames(60)
+	_check("e la sua luce si spegne", _altar_view.stones()[0].strength == 0.0 and _altar_view.stones()[0].shine == 0.0)
+
+
+func _altar_end_checks() -> void:
+	var second: ZonesAltars.Altar = _altars.altars()[1]
+	await _until(func() -> bool: return second.state == ZonesAltars.State.WAITING)
+	await _put(second.at + Vector2(1.5, 0.0))
+	await _frames(4)
+	var before: int = _altars._prompt
+	_altars.on_descended()
+	_guard.guardian_settled.emit(2)
+	await _frames(120)
+	_check("scesi nella tana non si usa più, e non se ne alzano altri", before == 1 and _altars._prompt < 0 and _altars.altars().size() == 2)
+	_altars._over = false
+	_altars.on_giant_surfaced(Vector2.ZERO)
+	await _frames(4)
+	_check("né quando sbuca il gigante", _altars._prompt < 0)
+
+
+# 115: l'altare esce, aspetta, da vicino col tasto, e la mappa; 116: col cimelio, rubato, spento;
+# 117: in mezzo all'esercito, di giorno e di notte.
+func _altar_shots() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	_hud._hint_left = 0.0
+	var place: StrongholdData = _config.strongholds[0]
+	var at: Vector2 = _config.start if _part < 117 else place.center + Vector2(9.0, 6.0)
+	await _put(at + Vector2(1.0, -4.0))
+	_look(Vector2.UP)
+	await _frames(30)
+	_guard.guardian_down.emit(0, at)
+	_guard.guardian_settled.emit(0)
+	await _until(func() -> bool: return not _altars.altars().is_empty())
+	var altar: ZonesAltars.Altar = _altars.altars()[0]
+	await _put(altar.at + Vector2(1.0, -4.0))
+	if _part == 115:
+		await _frames(18)
+		await _still("altare_1_si_alza")
+		await _frames(24)
+		await _still("altare_2_si_alza")
+	await _until(func() -> bool: return altar.state == ZonesAltars.State.WAITING)
+	await _frames(150)
+	if _part == 115:
+		await _still("altare_3_aspetta")
+		await _put(altar.at + Vector2(0.5, -2.4))
+		await _frames(60)
+		await _still("altare_4_tasto")
+		await _put(altar.at + Vector2(0.0, 26.0))
+		await _frames(60)
+		await _still("altare_5_da_lontano")
+		_hud._map_open = true
+		await _frames(10)
+		await _still("altare_6_mappa")
+		return
+	if _part == 117:
+		await _still("altare_10_nell_orda")
+	for name: String in (["bell", "comet", "seed"] if _part == 116 else ["comet"]):
+		var relic: RelicData = load("res://data/zones_spike/relic_%s.tres" % name)
+		_relics.owned = [relic] as Array[RelicData]
+		_altars.on_relics_changed(_relics.owned)
+		_altars.on_relic_placed(0, relic)
+		await _frames(100)
+		await _still("altare_%s_%s" % ["7" if _part == 116 else "11_nell_orda", name])
+	if _part == 116:
+		await _put(altar.at + Vector2(1.6, -1.6))
+		await _frames(60)
+		await _still("altare_7_da_vicino")
+		await _put(altar.at + Vector2(1.0, -4.0))
+		var lost: Array[RelicData] = _relics.owned.duplicate()
+		_altars.on_relics_changed([] as Array[RelicData])
+		_altars.on_relics_dimmed(lost)
+		await _frames(100)
+		await _still("altare_8_rubato")
+		_altars.on_relics_dimmed([] as Array[RelicData])
+		await _frames(100)
+		await _still("altare_9_spento")
 
 
 # --- Gli altri cinque eventi (C9) -----------------------------------------------------------------
@@ -2674,7 +2930,6 @@ func _slay(count: int) -> void:
 func _events_trader_checks() -> void:
 	_disarm()
 	_listen()
-	_relics._due.clear()
 	await _put(_config.start)
 	_take(RelicData.Kind.HOURGLASS)
 	_take(RelicData.Kind.SADDLE)
@@ -2779,7 +3034,6 @@ func _events_gusher_checks() -> void:
 func _events_thieves_checks() -> void:
 	_disarm()
 	_listen()
-	_relics._due.clear()
 	await _put(_config.start)
 	var thieves: ZonesEventData = _event_of(ZonesEventData.Kind.THIEVES)
 	_check("senza cimeli i ladri non escono", _events.why_not(thieves) == "Non hai cimeli da rubare", _events.why_not(thieves))
@@ -2804,10 +3058,14 @@ func _events_thieves_checks() -> void:
 	await _frames(60)
 	var ran: float = from.distance_to(_war._host.center)
 	_check("corrono alla tana, più di chi va a piedi", ran > _tamer.data.move_speed and ran < 9.0 and _war._host.center.distance_to(_config.lair) < from.distance_to(_config.lair), "%.1f al secondo" % ran)
+	var fell: Array[Vector2] = [Vector2.INF]
+	_horde.host_felled.connect(func(at: Vector2) -> void: fell[0] = at)
 	_check("e la freccia li segue", _events.current().at.distance_to(_war._host.center) < 0.5, "")
 	await _slay(16)
 	_check("battuti 16 il cimelio torna, e vale", _events.phase() == ZonesEvents.Phase.IDLE and _relics.owned.size() == 1 and _time._first_free and _hud._dimmed.is_empty(), str(_heard))
-	await _until(func() -> bool: return _relic_screen.is_open())
+	await _until(func() -> bool: return not _altars.altars().is_empty())
+	_check("dove è caduto l'ultimo si alza un altare", _altars.altars()[0].from == ZonesRelics.THIEVES and _altars.altars()[0].at.distance_to(fell[0]) <= _config.altar_shift, "a %.1f" % _altars.altars()[0].at.distance_to(fell[0]))
+	await _use_altar(0)
 	_check("e se ne sceglie un altro fra tre", _relics.offers().size() == 3 and not _relics.offers().has(_relic(RelicData.Kind.HOURGLASS)), "")
 	await _frames(40)
 	await _key(KEY_1)
@@ -5916,6 +6174,9 @@ func _trick_shots() -> void:
 
 func _shots_checks() -> void:
 	await _frames(10)
+	if _part >= 115:
+		await _altar_shots()
+		return
 	if _part >= 112:
 		await _sight_shots()
 		return
@@ -6452,7 +6713,7 @@ func _boss_checks() -> void:
 	var one: int = _gate.snapshot().boss_notches
 	reveal.on_stronghold_freed(4)
 	_check("quarta e quinta: comincia con un colpo di Squilibrio, poi due", one == 1 and _gate.snapshot().boss_notches == 2 and _hud.hint() == "Il boss avrà già preso 2 colpi di Squilibrio", _hud.hint())
-	_lair_screen.on_confirm_offered(1.125, 0.85, 0, 0)
+	_lair_screen.on_confirm_offered(1.125, 0.85, 0, 0, 0)
 	var rows: String = str(_lair_screen.facts()[0].rows)
 	_lair_screen._pick(1)
 	_check("la conferma della tana dice debolezze e Squilibrio", rows.contains(_hud._sight.weak_names()) and rows.contains("già preso 2"), rows)
@@ -6484,7 +6745,7 @@ func _sight_shots() -> void:
 	if count > 0:
 		for vein: String in ["cuore", "guscio (Metallo)"]:
 			_lair_screen.on_vein_broken(vein)
-		_lair.confirm_offered.emit(1.125, 0.85, 5 - count, 0)
+		_lair.confirm_offered.emit(1.125, 0.85, 5 - count, 0, 0)
 		await _frames(60)
 		await _still("boss_conferma_%d" % count)
 

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RelicModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/relic_model_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/tamer_model.tres" id="2"]
+[ext_resource type="Shader" path="res://shaders/tamer_model.gdshader" id="3"]
+[ext_resource type="Shader" path="res://shaders/tamer_shadow.gdshader" id="4"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+light = ExtResource("2")
+body_shader = ExtResource("3")
+shadow_shader = ExtResource("4")
+shade = ExtResource("5")
+turn_degrees_per_second = -42.0
+bob = 0.025
+bob_seconds = 3.2
+start_degrees = 32.0
+enter_degrees = -150.0
+enter_seconds = 0.7
+view_pixels = 512
+view_size = 1.36
+view_tilt_degrees = 10.0
+view_fov_degrees = 24.0

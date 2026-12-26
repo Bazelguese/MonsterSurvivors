@@ -14,6 +14,9 @@ const FAMILY_NAMES: PackedStringArray = ["Focus", "Reazioni", "Squadra", "Domato
 @export var display_name: String = ""
 @export var color: Color = Color.WHITE
 @export var picture: Texture2D
+## Il cimelio in 3D e il suo tessuto (tools/relic_model.py). Senza, si vede la foto.
+@export var model: PackedScene
+@export var cloth: Texture2D
 ## Cosa fa nella partita, e cosa nel duello col boss.
 @export_multiline var sentence: String = ""
 @export_multiline var duel_sentence: String = ""

@@ -5069,3 +5069,24 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La mano arriva davvero sul bersaglio, ovunque sia nel raggio delle braccia; se è più lontano batte a terra e il colpo gli corre incontro. Le mani d'appoggio non strisciano (lo controllano forno e vetrina).
 - Scelte di Claude, da giudicare: la faccia se la strappa da solo con le mani piccole; da vinto le braccia si spezzano una alla volta e l'ultima mano piccola si tende verso il domatore prima di cadere; gli occhi restano accesi.
 - Aperto: il giudizio di Davide. Prima di B3 si decide con lui cosa scrive la targa, come le roccaforti dicono quale boss è uscito e cosa succede alla massa quando si vince.
+
+## 2026-12-26 — I cimeli in 3D, passo R1: tre di prova
+
+- Fatto: Campanella, Seme testardo e Coda di cometa sono modelli 3D della stessa mano del domatore (forno nuovo `tools/relic_model.py`) e girano sul poster della schermata della scelta. Nella mappa grande c'è la loro foto nuova; gli altri 12 tengono l'icona di prima. Vetrina accanto al domatore: `scenes/tests/test_relic_models.tscn` (Invio apre la scelta vera).
+- Verificato: 18 controlli della vetrina, 49 dei cimeli nella brughiera, il domatore in vetrina, partita e duello, gli shader preparati. Il domatore risfornato è identico. Un difetto trovato e corretto: la cometa, girando, toccava il bordo del riquadro.
+- Aperto: il giudizio di Davide (sembrano dello stesso mondo?), poi R2 (gli altri 12) e R3 (l'altare).
+
+## 2026-12-26 — I cimeli in 3D, passo R2: gli altri dodici
+
+- Davide, sui tre di prova: "Sì, fai gli altri 12".
+- Fatto: tutti e 15 i cimeli sono modelli 3D e girano sul poster della scelta; sulla mappa grande ci sono le loro foto. Due hanno cambiato colore, come da progetto: Tre corde da lilla a oro pallido, Mortaio da viola a verde bottiglia. Le ricette del forno sono divise una famiglia per file.
+- Verificato: vetrina 42 controlli, cimeli nella brughiera 49, nel duello 77, shader 5; i tre approvati sono rimasti identici e una seconda sfornata dà gli stessi file. Guardati nel motore uno per uno, sul poster, accanto al domatore e in piccolo a 68 pixel.
+- Aperto: il giudizio di Davide, poi R3 (l'altare).
+
+## 2026-12-26 — I cimeli in 3D, passo R3: l'altare
+
+- Davide: "Sì, fai l'altare".
+- Fatto: battuto il guardiano e deciso il patto, dove è caduto la terra trema e si alza un altare di pietra spaccata. Con E si sceglie fra tre cimeli, e quello preso gira sopra l'altare per tutta la partita, nella luce del suo colore. Non scade; finché non è usato sta su radar e mappa, e la conferma della tana avverte. Ai ladri battuti se ne alza uno anche lì. Due suoni nuovi: l'altare che esce e il cimelio che compare.
+- Scelte di Claude: il posto si sposta al più di una dozzina di passi (di solito nessuno) per lasciare liberi gli altri tasti E e le costruzioni; se fra le costruzioni non ci sono 7 unità libere ci si accontenta di 3 (4 casi su 320 provati); il viandante non si ferma accanto a un altare. Il riquadro dei cimeli sulla mappa è sceso un poco: copriva il numero dei nemici sotto il radar.
+- Verificato: 35 controlli dell'altare, più quelli di cimeli, caccia, ladri, viandante, Colosso, tana, gigante e squadra; nessun errore di shader; due partite automatiche: nella prima tutti e cinque gli altari usati (poi il giocatore automatico ha perso contro il gigante), nella seconda tre altari, i ladri battuti, il gigante e l'arrivo al boss. L'altare dei ladri è provato nella sua prova, non in quella partita, che è scesa nella tana subito dopo. Foto guardate una per una, anche in mezzo all'orda.
+- Aperto: il giudizio di Davide su altare e suoni (Claude non può ascoltarli).
