@@ -2123,6 +2123,29 @@ young water fire pufferfish monster, bigger and angrier puffed-up round pufferfi
 adult water fire pufferfish monster, huge perfectly round puffed-up pufferfish, much bigger than before, bright blue skin with a pale blue belly, very long spikes radiating outward in every direction all around its body, every spike is a long tongue of red and orange fire, a small fan-shaped tail fin poking out behind, small fins, fierce eyes, tiny puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, clean shading, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, naval mine, metal, candles, navy blue, black body, dark colors, blurry, steam, smoke, long fish body, short spikes --sref [LINK_PESCEPALLA_1]
 ```
 
+**Stadio 2 scelto (2026-12-26):** dalla seconda prova. Palla gonfia blu acceso con la pancia azzurra, aculei blu lunghi in ogni direzione con le punte roventi (rosso, arancio, bianco), due fili di fumo dalle punte, occhi rossi arrabbiati, labbra a bacio, coda a ventaglio, pinnette. Davide: "questa mi piace molto per l'intermedia". La parte bassa della pancia era lilla: lo script la gira sull'azzurro (`set_hue` 212).
+
+**Rifare anche lo stadio 1 (Davide, 2026-12-26).** Con lo stadio 2 gonfio, lo stadio 1 torna come diceva la scheda: **sgonfio e allungato**, coda a ventaglio grande quanto lui, **aculei piatti contro la pelle con le punte appena accese come braci** (il seme degli aculei roventi dello stadio 2). Si aggiunge, non si toglie: dal vecchio stadio 1 restano occhioni innocenti, boccuccia, pinnette, pelle blu chiaro con la pancia chiara, coda grande. `--sref`: il **nuovo stadio 2**, perché lo stile da tenere è quello.
+
+**Stadio 3: in piedi sulle pinne (scelto da Davide, 2026-12-26).** Davide: "bisogna fare qualcosa che gli cambi anche la posa e magari la forma proprio". Fra tre strade (in piedi sulle pinne, cometa all'attacco, sole di fronte) ha scelto la prima: il pesce palla cresce e **si alza ritto sulle due pinne di sotto**, corte come gambe; le pinne dei fianchi diventano **braccia grosse**; **pancia enorme in fuori**; gli **aculei lunghissimi di fuoco** su schiena, testa e braccia. Da nero: una figura in piedi, non più una palla.
+- Si aggiunge, non si toglie: dallo stadio 2 restano pelle blu acceso e pancia azzurra, occhi rossi, labbra a bacio, fili di fumo, coda a ventaglio (piccola); gli aculei roventi diventano tutti di fuoco come nel vecchio stadio 3.
+- *hands, fingers, human feet, human* nei `--no`: braccia e gambe restano pinne, non diventa un omino.
+- Come si genera: senza riferimenti (la posa cambia del tutto); `--sref`: il nuovo stadio 2.
+
+**Stadio 1, rifatto** (senza riferimenti; `--sref`: il nuovo stadio 2)
+
+```text
+baby water pufferfish monster, small deflated slender fish, a very wide fan-shaped tail fin as big as its body, short spikes lying flat against its bright light blue skin, the tip of each spike a tiny faint glowing orange ember, pale blue belly, small fins, big round innocent eyes, tiny puckered mouth, swimming, oversized head, cute, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, clean shading, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, naval mine, metal, candles, navy blue, black body, dark colors, blurry, flames, steam, smoke, round body, puffed up, angry --sref [LINK_PESCEPALLA_2]
+```
+
+**Stadio 3, in piedi sulle pinne** (senza riferimenti; `--sref`: il nuovo stadio 2)
+
+```text
+adult water fire pufferfish monster, huge heavy round pufferfish standing upright on its two lower fins like short stubby legs, its two side fins grown into thick strong arms, a huge round belly pushed out, proud powerful stance, very long spikes on its back, head and arms, every spike a long tongue of red and orange fire, thin wisps of smoke rising from the flames, bright blue skin with a pale blue belly, a small fan-shaped tail fin behind, angry glowing red eyes, tiny puckered mouth, much bigger than before, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, clean shading, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, naval mine, metal, candles, navy blue, black body, dark colors, blurry, hands, fingers, human feet, human, floating, swimming, short spikes --sref [LINK_PESCEPALLA_2]
+```
+
+**Cosa guardare:** lo stadio 1 è sgonfio e allungato, con gli aculei piatti e le braci solo come puntini? Lo stadio 3 sta in piedi sulle pinne, con le braccia-pinne e la pancia in fuori? Gli aculei sono lingue di fuoco? Braccia e gambe sono pinne, non mani e piedi? La pelle resta blu acceso?
+
 ---
 
 ## 27. Fuoco → Natura — Upupa (fatta, 2026-12-07)
