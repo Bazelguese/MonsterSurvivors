@@ -1935,6 +1935,32 @@ Scelte da Davide il 2026-12-07: stadio 1 (in piedi, marrone caldo), stadio 2 (se
 
 **Cosa guardare nei risultati:** le tre sagome nere sono diverse (bassa a quattro zampe, pera seduta, figura grande e massiccia con le zanne davanti)? Le orecchie sono enormi in tutti e tre? L'argilla sembra argilla e non pelle grigia? Allo stadio 3 ci sono tutte e tre le cose d'acqua (vestiti, zanne a spirale, terzo occhio)? Se ne manca una, si rigenera mettendo quella all'inizio del prompt. Le zanne sono d'acqua e non d'avorio? Niente corona, gioielli d'oro o braccia in più?
 
+### Stadi 2 e 3 rifatti (Davide, 2026-12-26)
+
+**Perché.** Davide: "credo sia il caso di rifare meglio anche l'elefante". Negli sprite lo stadio 3 è grande quanto lo stadio 2, in piedi e non seduto come diceva la tabella, e l'acqua copre il corpo fino a confonderlo; lo stadio 2 è in uno stile più dettagliato degli altri due, con la faccia corrucciata.
+
+**Cosa cambia (scelto da Davide): crescita e mole.** L'idea resta (argilla che torna all'acqua, la struttura di Ganesha senza i suoi segni).
+
+- **Stadio 2:** più alto e **molto più pesante** dello stadio 1, spalle larghe, zampe grosse; occhi calmi e gentili (via la faccia corrucciata: *angry, frowning* nei `--no`). Nello stile dello stadio 1 (`--sref`).
+- **Stadio 3:** **enorme, seduto** a zampe piegate, solenne; torna il **seggio d'acqua a petali** (la vecchia prova D), che allarga la sagoma in basso e dice "l'acqua lo regge"; la pancia e le braccia d'argilla **si vedono**, l'acqua le veste senza coprirle.
+- **Si aggiunge, non si toglie** (regola 14): dallo stadio 2 di prima restano fascia e panno d'argilla scolpiti, zanne corte d'argilla, fessura chiusa in fronte, orecchie enormi, pancia tonda, segni delle mani, proboscide di lato, in piedi su due zampe. Dallo stadio 3 di prima restano terzo occhio d'acqua, zanne d'acqua a spirale (a uncino vanno bene, come aveva detto Davide), vestiti d'acqua con fascia e panno, orecchie enormi, pancia tonda, testa piccola, occhi sereni, seduto.
+- **Il seggio è il quarto dettaglio d'acqua** (regola 2: Midjourney ne tiene 2 o 3): è messo per primo perché è quello che cambia la sagoma. Se si perde il terzo occhio o le zanne, si rimettono con l'editor.
+- **Come si genera:** senza riferimenti (la sagoma deve cambiare); `--sref`: lo stadio 1 dell'elefante.
+
+**Stadio 2, rifatto** (senza riferimenti; `--sref`: lo stadio 1 dell'elefante)
+
+```text
+young earth elephant monster, taller and much heavier than a baby, broad shoulders and thick sturdy legs, its chest sash and short waist wrap are carved from the same dull brown clay as its skin, stiff with carved folds, not fabric, two short stubby clay tusks just sprouting from its mouth, a closed carved slit in the middle of its forehead, very large round ears, big round belly, smooth brown clay body with faint hand-pressed marks, trunk curled to one side, big calm gentle eyes, standing upright on two legs, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, crown, gold, jewelry, extra arms, mouse, rat, sweets, broken tusk, white tusks, colorful fabric, open third eye, saffron, cloth, angry, frowning, fine details, soft shading, painterly, thin outline --sref [LINK_ELEFANTE_1]
+```
+
+**Stadio 3, rifatto** (senza riferimenti; `--sref`: lo stadio 1 dell'elefante)
+
+```text
+adult earth water elephant monster, enormous and massive, much bigger and heavier than before, sitting upright with its legs folded on a wide round seat made of curling blue water waves shaped like big open petals, a third eye of glowing blue water in the middle of its forehead, two long tusks of tightly spiraling blue water with sharp points, draped in flowing clothes made of blue water with a sash across its chest and a wrap around its waist, its large round smooth ochre-brown clay belly and arms clearly visible, very large round ears, small head, small serene eyes, solemn and calm, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, crown, gold, jewelry, extra arms, mouse, rat, sweets, broken tusk, white tusks, flower, lotus, cushion, standing, angry, frowning, fine details, soft shading, painterly, thin outline --sref [LINK_ELEFANTE_1]
+```
+
+**Cosa guardare:** messi in fila, i tre stadi crescono (piccolo, robusto, enorme)? Lo stadio 2 è nello stile dello stadio 1, con gli occhi calmi? Lo stadio 3 è seduto sul seggio d'acqua a petali, con la pancia d'argilla che si vede? Ci sono terzo occhio e zanne d'acqua? L'argilla è marrone, non arancio?
+
 ---
 
 ## 26a. Acqua → Fuoco — Ippopotamo a pelo d'acqua (idea approvata da Davide, 2026-12-07)
