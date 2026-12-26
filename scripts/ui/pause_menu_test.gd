@@ -108,7 +108,7 @@ func _tour() -> void:
 	await _frames(5)
 	await _start_playing()
 	await _frames(60)
-	for step: Array in [[KEY_ESCAPE, 45], [KEY_S, 18], [KEY_S, 18], [KEY_ENTER, 45], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14], [KEY_S, 12], [KEY_S, 12], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14],
+	for step: Array in [[KEY_ESCAPE, 45], [KEY_S, 18], [KEY_S, 18], [KEY_S, 18], [KEY_ENTER, 45], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14], [KEY_S, 12], [KEY_S, 12], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14],
 			[KEY_S, 12], [KEY_S, 14], [KEY_D, 8], [KEY_D, 14], [KEY_R, 30], [KEY_ESCAPE, 40], [KEY_S, 20], [KEY_ENTER, 40], [KEY_ENTER, 45], [KEY_ESCAPE, 30], [KEY_ESCAPE, 20], [KEY_ESCAPE, 40]]:
 		await _key(step[0])
 		await _frames(step[1])
@@ -127,7 +127,7 @@ func _open_and_close() -> void:
 	_check(_run_system._elapsed == before, "anche l'orologio", [_run_system._elapsed, before])
 	_check(not _look.is_looking(), "il cursore c'è")
 	_check(_lit().is_empty(), "l'interfaccia della partita si toglie", _lit())
-	_check(_words() == PackedStringArray(["Riprendi", "Mappa", "Opzioni", "Esci"]), "le voci", _words())
+	_check(_words() == PackedStringArray(["Riprendi", "Mappa", "Squadra", "Opzioni", "Esci"]), "le voci", _words())
 	_check(_pause.chosen_row().id == PauseMenu.RESUME, "si parte da Riprendi")
 	await _photo("1_pausa")
 	await _key(KEY_ESCAPE)
@@ -198,6 +198,7 @@ func _set_options() -> void:
 	await _key(KEY_ESCAPE)
 	await _key(KEY_S)
 	await _key(KEY_S)
+	await _key(KEY_S)
 	await _key(KEY_ENTER)
 	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira"]), "le sei opzioni", _words())
 	await _frames(40)
@@ -249,6 +250,7 @@ func _set_options() -> void:
 	_check(again.value(SettingsSystem.MUSIC) == 0 and again.value(SettingsSystem.SHAKE) == 4 and again.value(SettingsSystem.LOOK_SPEED) == 10, "un'altra partita le ritrova", again._values)
 	again.queue_free()
 	await _key(KEY_ESCAPE)
+	await _key(KEY_S)
 	await _key(KEY_S)
 	await _key(KEY_S)
 	await _key(KEY_ENTER)
@@ -325,12 +327,12 @@ func _double_clicks() -> void:
 	var hit: PackedStringArray = PackedStringArray()
 	for gap: int in [6, 12, 18]:
 		for along: float in [0.3, 0.45, 0.55, 0.7]:
-			for way: PackedInt32Array in [PackedInt32Array([3, 2]), PackedInt32Array([2])]:
+			for way: PackedInt32Array in [PackedInt32Array([4, 2]), PackedInt32Array([3])]:
 				var before: Dictionary[StringName, int] = _settings._values.duplicate()
 				await _key(KEY_ESCAPE)
 				await _frames(40)
 				if way.size() == 2:
-					await _click(_pause.stage().point_of(3, 0.6))
+					await _click(_pause.stage().point_of(way[0], 0.6))
 					await _frames(40)
 				var at: Vector2 = _pause.stage().point_of(way[-1], along)
 				await _click(at)

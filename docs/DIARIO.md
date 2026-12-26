@@ -5142,3 +5142,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato dalle prove e corretto: un altare era scritto nei luoghi sbagliati; un segnale non combaciava quando un mostro si rialzava (ora la prova li conta tutti prima).
 - Verificato: la prova nuova (50 controlli; i nomi su 400 partite non si coprono mai), i 43 gruppi della brughiera, pausa con le tre classi, zone dello schermo, squadra, telecamera, raffica, duello e una partita automatica di due minuti. `test_card_facts` sbaglia ogni tanto un controllo (la rimescolata col tasto 4), una volta su dodici, anche senza queste modifiche: c'era già.
 - Aperto: il giudizio di Davide giocando. Il prossimo è I4, la squadra, col suo ok.
+
+## 2026-12-26 — Interfaccia, passo I4: la squadra
+
+- Giudizio di Davide su I3: "Va bene, fai I4".
+- Fatto: nella pausa c'è "Squadra", che apre il bivacco del bozzetto 6. I mostri in campo stanno attorno al fuoco, la riserva fuori dalla luce, chi si guarda viene davanti con un balzo; a destra elemento, livello, vita, mosse coi numeri di adesso, carattere, gemme e carte prese, passiva, prossima mossa ed evoluzione. Funziona anche in arena e canyon.
+- Come è fatto: `CLAUDE.md`, "La squadra"; piano in `docs/superpowers/plans/2026-12-26-interfaccia-i4-squadra.md`, con le scelte di Claude.
+- Visto nel filmato e corretto: i nomi volavano insieme ai mostri durante il balzo; ora ricompaiono quando sono arrivati.
+- Verificato: la prova nuova (45 controlli, con le tre classi: 144 bivacchi con tutte le linee e gli stadi, nomi che non si coprono, il testo più lungo di ogni mostro nella colonna), pausa (68, tre classi), mappa, i 43 gruppi della brughiera, zone dello schermo, squadra, telecamera e raffica, tutte le prove del duello; il terreno del duello è rimasto uguale punto per punto. La pagina si apre anche in arena e canyon.
+- Aperto: il giudizio di Davide giocando, e gli fps della pagina sul suo PC. Il prossimo è I5, i cimeli, col suo ok.

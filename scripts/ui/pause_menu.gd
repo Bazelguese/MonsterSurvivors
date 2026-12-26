@@ -1,16 +1,18 @@
 class_name PauseMenu
 extends CanvasLayer
 ## La pausa (Esc): la partita resta ferma dietro al domatore, e le voci sono strisce della sua
-## sciarpa. Da qui si va alla mappa e alle opzioni, e si ricomincia o si esce, sempre con una
+## sciarpa. Da qui si va a mappa, squadra e opzioni, e si ricomincia o si esce, sempre con una
 ## conferma. La stessa conferma la chiedono R e C mentre si gioca.
 ## Quando si può aprire lo dice il Tempo (menu_allowed_changed). Disegno: MenuStage.
 
 ## La pausa è aperta: il gioco si ferma. Da collegare al Tempo.
 signal menu_changed(active: bool)
-## Il menu, o la mappa, copre lo schermo: l'interfaccia della partita si toglie (HudCurtain).
+## Il menu, o una sua pagina, copre lo schermo: l'interfaccia della partita si toglie (HudCurtain).
 signal menu_shown_changed(shown: bool)
 ## La mappa va aperta o chiusa (ZonesMap, che finché è aperta tiene per sé tasti e mouse).
 signal map_wanted(active: bool)
+## Lo stesso per la pagina della squadra (CampMenu).
+signal squad_wanted(active: bool)
 signal setting_wanted(id: StringName, value: int)
 signal defaults_wanted
 signal restart_confirmed
@@ -21,10 +23,14 @@ signal chosen
 signal went_back
 signal refused
 
-enum Page { NONE, ROOT, OPTIONS, QUIT, CONFIRM, MAP }
+enum Page { NONE, ROOT, OPTIONS, QUIT, CONFIRM, MAP, SQUAD }
+
+## Le pagine che stanno in un nodo loro, che finché sono aperte tiene per sé tasti e mouse.
+const ELSEWHERE: Array[Page] = [Page.MAP, Page.SQUAD]
 
 const RESUME: StringName = &"resume"
 const MAP: StringName = &"map"
+const SQUAD: StringName = &"squad"
 const OPTIONS: StringName = &"options"
 const QUIT: StringName = &"quit"
 const RESTART: StringName = &"restart"
@@ -32,7 +38,7 @@ const CHANGE: StringName = &"change"
 const LEAVE: StringName = &"leave"
 const BACK: StringName = &"back"
 const NAMES: Dictionary[StringName, String] = {
-	RESUME: "Riprendi", MAP: "Mappa", OPTIONS: "Opzioni", QUIT: "Esci",
+	RESUME: "Riprendi", MAP: "Mappa", SQUAD: "Squadra", OPTIONS: "Opzioni", QUIT: "Esci",
 	RESTART: "Ricomincia", CHANGE: "Cambia squadra", LEAVE: "Chiudi il gioco", BACK: "Indietro",
 }
 const QUESTIONS: Dictionary[StringName, String] = {
@@ -89,7 +95,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_page_age += delta
-	var covered: bool = _page not in [Page.NONE, Page.MAP]
+	var covered: bool = _page != Page.NONE and _page not in ELSEWHERE
 	_fade = move_toward(_fade, 1.0 if covered else 0.0, delta / _stage.config.fade_seconds)
 	(_backdrop.material as ShaderMaterial).set_shader_parameter(&"shown", _fade)
 	_sheet.modulate.a = _fade
@@ -100,7 +106,7 @@ func _process(delta: float) -> void:
 
 # Mentre è aperta nessun tasto e nessun clic arriva al gioco.
 func _input(event: InputEvent) -> void:
-	if _page == Page.NONE or _page == Page.MAP:
+	if _page == Page.NONE or _page in ELSEWHERE:
 		return
 	if event is InputEventMouseMotion:
 		_on_mouse_moved((event as InputEventMouseMotion).position)
@@ -225,6 +231,9 @@ func back() -> void:
 				_end()
 			else:
 				_show(Page.ROOT, MAP)
+		Page.SQUAD:
+			squad_wanted.emit(false)
+			_show(Page.ROOT, SQUAD)
 
 
 # --- Le pagine -----------------------------------------------------------------------------
@@ -269,6 +278,7 @@ func _show(page_wanted: Page, on: StringName = &"") -> void:
 			_add_row(RESUME)
 			if has_map:
 				_add_row(MAP)
+			_add_row(SQUAD)
 			_add_row(OPTIONS)
 			_add_row(QUIT)
 		Page.QUIT:
@@ -306,6 +316,12 @@ func _show_map(in_play: bool = false) -> void:
 	chosen.emit()
 
 
+func _show_squad() -> void:
+	_page = Page.SQUAD
+	_stage.close()
+	squad_wanted.emit(true)
+
+
 # --- Scegliere -------------------------------------------------------------------------------
 
 func _move(step: int) -> void:
@@ -336,6 +352,8 @@ func _accept() -> void:
 		_confirm(id)
 	elif id == MAP:
 		_show_map()
+	elif id == SQUAD:
+		_show_squad()
 	elif id == OPTIONS:
 		_show(Page.OPTIONS)
 	elif id == QUIT:
