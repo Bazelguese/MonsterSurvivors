@@ -5109,3 +5109,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La partita vera non è cambiata: lì ci sono ancora le quattro creature, finché non è pronta anche la tana (B5).
 - Scelte di Claude: nella gabbia la massa resta un po' accesa anche da ferma, se no di notte non si vedeva; gli occhi, accendendosi, restano rossi e non diventano gialli; la scena della vittoria dura circa 8 secondi (con le creature 4).
 - Aperto: il giudizio di Davide. In B4 vanno fatti i suoi attacchi (adesso colpisce ancora coi disegni di prima, senza muovere le braccia) e ritoccate due inquadrature in cui un cartellino gli copre gli occhi.
+
+## 2026-12-26 — Il boss in 3D, passo B4: attacca
+
+- Davide: "Duello ok, fai B4".
+- Fatto: ogni attacco ha il suo gesto. Da vicino una mano enorme schiaccia, spazza o si chiude come una mascella, e arriva nell'istante in cui arriva il colpo; nelle raffiche le mani si danno il cambio; da lontano la massa si accende e il colpo parte dalla gabbia. Se qualcuno ferma il colpo la mano rimbalza. Nell'allarme corre sulle quattro mani e resta sospeso sul bersaglio, col volto vicino. Dopo lo speciale dello Squalo una mano gli resta incastrata a terra e lui tira.
+- Nomi nuovi: Zampata è Manata, Pinnata è Risacca, Colpo d'ala è Manrovescio. Nessun numero del duello è cambiato.
+- Sistemati i due casi trovati in B3 in cui un cartellino gli copriva gli occhi.
+- Scelte di Claude: quale gesto fa ogni attacco (tabella in `tools/boss_data.py`); il colpo che prende tutti è sempre una spazzata; quando si carica la massa resta accesa.
+- Aperto: il giudizio di Davide. Il nome "Zampata" resta nella tana, che è B5.

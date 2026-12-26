@@ -315,6 +315,8 @@ const FRAME_SIDE: float = 1.35
 @export var trap_spread: float = 1.7
 @export var trap_after: float = 0.8
 @export var trap_shot: DuelShot
+## Chi colpisce con le mani arriva un po' prima del bersaglio (parte dell'altezza di chi le prende).
+@export var hand_before: float = 0.4
 ## I colpi del boss: da dove partono (parte della sua altezza sopra il centro),
 ## quanto è larga la luce che vola e quanto si alza a metà strada.
 @export var bolt_from: float = 0.2

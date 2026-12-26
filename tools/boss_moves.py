@@ -519,6 +519,23 @@ def sweep(side):
     return go
 
 
+def stuck(t):
+    """Resta piantato: la mano destra è incastrata a terra, e lui tira per liberarla."""
+    a, q = slam("R")(1.20), 2 * np.pi / 3
+    pull = key(t, (0, 0), (.55, 1, "out"), (.75, .85), (1.0, 1), (1.45, 0), (1.95, 1, "out"), (2.2, .9), (2.55, 0), (3, 0))
+    shake = shiver(t) * pull
+    a.hips = a.hips + V(.07, .10, -.30) * pull + V(0, .012 * np.sin(2 * q * t), 0) + .008 * shake
+    a.hips_turn = a.hips_turn + V(-9, 7, 3) * pull
+    a.chest = a.chest + V(-6, 0, 0) * pull
+    a.head = a.head + V(20, -14, 20) * pull + 1.5 * shake
+    a.mass = V(0, 0, .05) + V(0, .02, -.04) * pull
+    a.rattle = .05 * abs(shake).max() * float(pull)
+    a.hands["FR"].curl(.10 + .22 * float(pull))
+    a.aim = 0.0
+    a.target = V(-.38, .10, 2.45)
+    return a
+
+
 def snap(side):
     """Si chiude come una mascella: la mano parte aperta, afferra e strattona."""
     s, k = flank(side)
@@ -830,7 +847,7 @@ def die(t):
 CLIPS = {
     "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point, 2.3, False, None),
     "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
-    "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "cast": (cast, 2.1, False, CAST_AT),
+    "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "cast": (cast, 2.1, False, CAST_AT), "stuck": (stuck, 3.0, True, None),
     "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), "hit": (hit, .95, False, None),
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
 }

@@ -221,6 +221,9 @@ func _view_of(count: int, on: int, stage: int) -> void:
 
 # Dove sono sullo schermo gli occhi rossi del boss.
 func _boss_eyes() -> Rect2:
+	if _stage.boss_figure() is DuelBossBody:
+		var eyes: Array[Rect2] = _eyes_now()
+		return eyes[0].merge(eyes[1])
 	var side: float = _stage.boss_figure().side
 	var up: Vector3 = _stage.camera().global_basis.y
 	var right: Vector3 = _stage.camera().global_basis.x

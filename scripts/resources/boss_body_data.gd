@@ -17,6 +17,19 @@ extends Resource
 ## Un colpo nuovo lo piega di nuovo solo se dall'ultimo sono passati tanti secondi.
 @export var hit_rest_seconds: float = 0.4
 
+@export_group("I suoi attacchi")
+## A che altezza arriva la mano, per ogni gesto (BossAttackData.Gesture).
+@export var blow_heights: PackedFloat32Array = PackedFloat32Array()
+## Quanto resta giù una mano prima che parta l'altra, in una raffica.
+@export var blow_hold: float = 0.06
+## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
+@export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
+## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.
+## Con alarm_back di duel_stage.tres deve stare in prepare_seconds: il duello non lo aspetta.
+@export var recover_seconds: float = 0.22
+## Quanto resta accesa la massa mentre si carica (0-1).
+@export_range(0.0, 1.0, 0.05) var charged_glow: float = 0.7
+
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
 @export var end_seconds: float = 5.9

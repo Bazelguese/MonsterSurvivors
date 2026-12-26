@@ -14,31 +14,34 @@ ART = "art/bosses"
 BODY = "data/bosses/bodies/last_tamer.tres"
 HEAD = '[gd_resource type="Resource" script_class="%s" format=3]\n\n'
 
-# (file, nome, elemento, fisico, danno a colpo, ritmo, anello, disegno del colpo)
+# Come colpisce chi ha un corpo in 3D, nell'ordine di BossAttackData.Gesture.
+GESTURES = ["slam", "sweep", "snap", "cast"]
+
+# (file, nome, elemento, fisico, danno a colpo, ritmo, anello, disegno del colpo, gesto: vedi GESTURES)
 # Ogni attacco fa in tutto 14-15 danni, come quelli di Rampasso; 12-14 per Lombrico e Sfinge, che
 # hanno la regola più dura (misurato con test_duel_balance.tscn).
 ATTACKS = [
     # Lombrico
-    ("frustata", "Frustata", "lightning", True, 12, [0.9], 0.8, "whip_hit"),
-    ("scosse", "Scosse a raffica", "lightning", False, 4.5, [0.8, 0.45, 0.45], 0.7, "forked_hit"),
-    ("crollo", "Crollo", "earth", True, 12, [1.3], 1.0, "pound_hit"),
-    ("morso_pietra", "Morso di pietra", "earth", True, 12, [0.8], 0.7, "maw_hit"),
+    ("frustata", "Frustata", "lightning", True, 12, [0.9], 0.8, "whip_hit", "sweep"),
+    ("scosse", "Scosse a raffica", "lightning", False, 4.5, [0.8, 0.45, 0.45], 0.7, "forked_hit", "cast"),
+    ("crollo", "Crollo", "earth", True, 12, [1.3], 1.0, "pound_hit", "slam"),
+    ("morso_pietra", "Morso di pietra", "earth", True, 12, [0.8], 0.7, "maw_hit", "snap"),
     # Squalo
-    ("testata", "Testata", "metal", True, 14, [0.8], 0.7, "ram_hit"),
-    ("getti", "Getti incrociati", "water", False, 7, [0.9, 0.55], 0.7, "water_jet_hit"),
-    ("pinnata", "Pinnata", "water", True, 14, [0.9], 0.8, "wave_hit"),
-    ("maglio", "Maglio", "metal", True, 14, [1.3], 1.0, "pound_hit"),
+    ("testata", "Testata", "metal", True, 14, [0.8], 0.7, "ram_hit", "slam"),
+    ("getti", "Getti incrociati", "water", False, 7, [0.9, 0.55], 0.7, "water_jet_hit", "cast"),
+    ("pinnata", "Risacca", "water", True, 14, [0.9], 0.8, "wave_hit", "sweep"),
+    ("maglio", "Maglio", "metal", True, 14, [1.3], 1.0, "pound_hit", "slam"),
     # Sfinge
-    ("artigliata", "Artigliata", "earth", True, 12, [0.8], 0.7, "rend_hit"),
-    ("raffica_sabbia", "Raffica di sabbia", "air", False, 4.5, [0.9, 0.45, 0.45], 0.7, "sirocco_hit"),
-    ("colpo_ala", "Colpo d'ala", "air", True, 12, [1.0], 0.8, "buffet_hit"),
-    ("sguardo_pietra", "Sguardo di pietra", "earth", False, 12, [1.3], 1.0, "eye_beam_hit"),
+    ("artigliata", "Artigliata", "earth", True, 12, [0.8], 0.7, "rend_hit", "sweep"),
+    ("raffica_sabbia", "Raffica di sabbia", "air", False, 4.5, [0.9, 0.45, 0.45], 0.7, "sirocco_hit", "cast"),
+    ("colpo_ala", "Manrovescio", "air", True, 12, [1.0], 0.8, "buffet_hit", "sweep"),
+    ("sguardo_pietra", "Sguardo di pietra", "earth", False, 12, [1.3], 1.0, "eye_beam_hit", "cast"),
 ]
-# (file, nome, elemento, fisico, disegno): sul domatore, metà della sua vita, come le Fauci.
+# (file, nome, elemento, fisico, disegno, gesto): sul domatore, metà della sua vita, come le Fauci.
 SPECIALS = [
-    ("fulmine_fossile", "Fulmine fossile", "lightning", False, "skybolt_hit"),
-    ("picchiata_acciaio", "Picchiata d'acciaio", "metal", True, "coup_hit"),
-    ("tempesta_deserto", "Tempesta del deserto", "air", False, "dust_devil_hit"),
+    ("fulmine_fossile", "Fulmine fossile", "lightning", False, "skybolt_hit", "cast"),
+    ("picchiata_acciaio", "Picchiata d'acciaio", "metal", True, "coup_hit", "slam"),
+    ("tempesta_deserto", "Tempesta del deserto", "air", False, "dust_devil_hit", "cast"),
 ]
 # (file, nome, disegno, elementi, altezza, quanto sta sospeso, attacchi, speciale, mossa della linea)
 BOSSES = [
@@ -129,7 +132,7 @@ def write(path, text):
     print(path)
 
 
-def attack(name, title, element, physical, sheet, numbers):
+def attack(name, title, element, physical, sheet, gesture, numbers):
     text = HEAD % "BossAttackData"
     text += ext("Script", "scripts/resources/boss_attack_data.gd", "1")
     text += ext("Resource", "data/types/%s.tres" % element, "2")
@@ -138,15 +141,17 @@ def attack(name, title, element, physical, sheet, numbers):
     if not physical:
         text += "physical = false\n"
     text += 'hit_sheet = ExtResource("3")\n' + numbers
+    if GESTURES.index(gesture):
+        text += "gesture = %d\n" % GESTURES.index(gesture)
     write("%s/attacks/%s.tres" % (OUT, name), text)
 
 
 def main():
-    for name, title, element, physical, damage, delays, ring, sheet in ATTACKS:
-        attack(name, title, element, physical, sheet, "damage_per_hit = %.1f\nhit_delays = PackedFloat32Array(%s)\nring_seconds = %s\n"
+    for name, title, element, physical, damage, delays, ring, sheet, gesture in ATTACKS:
+        attack(name, title, element, physical, sheet, gesture, "damage_per_hit = %.1f\nhit_delays = PackedFloat32Array(%s)\nring_seconds = %s\n"
                % (damage, ", ".join(str(d) for d in delays), ring))
-    for name, title, element, physical, sheet in SPECIALS:
-        attack(name, title, element, physical, sheet, "tamer_life_share = 0.5\nhit_delays = PackedFloat32Array(1.6)\nring_seconds = 1.3\n")
+    for name, title, element, physical, sheet, gesture in SPECIALS:
+        attack(name, title, element, physical, sheet, gesture, "tamer_life_share = 0.5\nhit_delays = PackedFloat32Array(1.6)\nring_seconds = 1.3\n")
     for name, title, sprite, types, size, hover, attacks, special, line in BOSSES:
         if name in TURNED:
             turn(name, sprite)

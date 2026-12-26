@@ -40,6 +40,8 @@ var _ready_at: float = 0.0
 ## Quanto si era spostato all'inizio di questa fase, e dove finirà.
 var _from: Vector3 = Vector3.ZERO
 var _to: Vector3 = Vector3.ZERO
+## Per quanto resta ancora dov'è, prima di tornare.
+var _stays: float = 0.0
 ## Fra quanto ringhia.
 var _growl: float = 0.0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -52,6 +54,7 @@ func _init(director: DuelStage) -> void:
 ## Un duello nuovo: niente resta di quello di prima.
 func rest() -> void:
 	_phase = Phase.NONE
+	_stays = 0.0
 	_dice.seed = 11
 
 
@@ -190,15 +193,27 @@ func release() -> void:
 func go_home() -> void:
 	if _phase == Phase.NONE or _phase == Phase.BACK:
 		return
-	_enter(Phase.BACK)
+	_stays = stage.boss_figure().recover_seconds()
+	_enter(Phase.BACK, _stays <= 0.0)
 	_to = Vector3.ZERO
 	stage.refresh_pace()
 
 
-func _enter(next: Phase) -> void:
+# moves = lo si dice al boss, che si muove di conseguenza.
+func _enter(next: Phase, moves: bool = true) -> void:
 	_phase = next
 	_time = 0.0
 	_from = stage.boss_figure().rush
+	if _free and moves:
+		stage.boss_figure().alarm_moves(next, _ground_speed(next))
+
+
+# A che velocità si sposta in questa fase (meno di zero = torna indietro).
+func _ground_speed(phase_now: Phase) -> float:
+	var config: DuelStageConfig = stage.numbers()
+	if phase_now == Phase.SURGE:
+		return _most * config.alarm_surge / maxf(config.alarm_seconds, 0.01)
+	return -Vector2(_from.x, _from.z).length() / maxf(config.alarm_back, 0.01) if phase_now == Phase.BACK else 0.0
 
 
 ## Dove sarà il boss alla fine di quello che sta facendo: lì si mettono camera e
@@ -243,6 +258,12 @@ func advance(delta: float) -> void:
 			var share: float = minf(_time / maxf(config.help_charge, 0.01), 1.0)
 			_pull(smoothstep(0.0, 1.0, share), 1.0 - share)
 		Phase.BACK:
+			# Prima si vede la mano che ha colpito.
+			if _stays > 0.0:
+				_stays -= delta
+				if _stays > 0.0:
+					return
+				_enter(Phase.BACK)
 			var share: float = minf(_time / maxf(config.alarm_back, 0.01), 1.0)
 			_pull(smoothstep(0.0, 1.0, share), 0.0)
 			if _free:
@@ -250,6 +271,7 @@ func advance(delta: float) -> void:
 			if share >= 1.0:
 				stage.boss_figure().rush = Vector3.ZERO
 				_phase = Phase.NONE
+				stage.boss_figure().alarm_moves(_phase, 0.0)
 
 
 # Da dov'era a dove deve andare; effort = quanto è ancora slanciato.

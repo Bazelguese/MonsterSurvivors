@@ -179,6 +179,53 @@ func prepare(_at: Vector3, seconds: float) -> void:
 	rear_up(seconds)
 
 
+## Attacca chi sta in at: ogni colpo arriva dopo tanti secondi da adesso (impacts), e la sua luce
+## parte ahead secondi prima. way = verso chi si butta; all = il colpo prende tutti.
+func attack(_attack: BossAttackData, _at: Vector3, way: Vector3, _impacts: PackedFloat32Array, _ahead: float, _all: bool) -> void:
+	lunge(way * _config.boss_lunge, _config.lunge_seconds.x, _config.lunge_seconds.y)
+
+
+## Il colpo in arrivo va a finire in at: qualcuno si è messo in mezzo, o lo devia.
+func blow_moves(_at: Vector3) -> void:
+	pass
+
+
+## Un colpo è stato fermato prima di arrivare.
+func blow_stopped() -> void:
+	pass
+
+
+## Da dove esce la luce del colpo numero hit adesso (INF = dal corpo, come sempre).
+func throws_from(_hit: int) -> Vector3:
+	return Vector3.INF
+
+
+## Per quanti secondi, finito l'attacco, resta ancora dov'è.
+func recover_seconds() -> float:
+	return 0.0
+
+
+## L'allarme (DuelAlarm) è in questa fase, e lui si sta spostando di speed al secondo.
+func alarm_moves(_phase: DuelAlarm.Phase, _speed: float) -> void:
+	pass
+
+
+## Resta piantato a terra dopo l'attacco speciale, o si libera.
+func plant(on: bool) -> void:
+	settle(_config.planted_shape if on else Vector2.ONE, _config.dim_seconds)
+	stoop(_config.planted_bend if on else 0.0, _config.dim_seconds)
+
+
+## Si sta caricando (attacco speciale in arrivo, "Si carica" piena), o non più.
+func charge(_on: bool) -> void:
+	pass
+
+
+## Chiede il suo enigma.
+func ask() -> void:
+	pass
+
+
 ## Si infuria: dopo quanti secondi arriva il momento forte (0 = subito).
 func enrage() -> float:
 	return 0.0

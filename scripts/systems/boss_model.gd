@@ -24,6 +24,8 @@ const CAST: StringName = &"cast"
 const RUN: StringName = &"run"
 const LOOM: StringName = &"loom"
 const HIT: StringName = &"hit"
+## La mano destra incastrata a terra: ci resta finché non lo si libera (pin).
+const STUCK: StringName = &"stuck"
 const FALL: StringName = &"fall"
 const DOWNED: StringName = &"downed"
 const RISE: StringName = &"rise"
@@ -60,6 +62,14 @@ var _target: Vector3 = Vector3.ZERO
 var _has_target: bool = false
 var _moved_hand: String = ""
 var _down: bool = false
+var _pinned: bool = false
+## Quanto resta accesa la massa anche se non fa niente (0-1): si sta caricando.
+var ember: float = 0.0
+## A che velocità carica il colpo, e fino a che secondo: da lì in poi va alla sua.
+var _rate: float = 1.0
+var _loaded_at: float = 0.0
+## Da quanto la mano è stata fermata (INF = non lo è).
+var _bounced: float = INF
 var _at: float = 0.0
 ## Da quanto si muove: la luce della massa va e viene con questo.
 var _clock: float = 0.0
@@ -116,13 +126,29 @@ func advance(seconds: float) -> void:
 			_start(TWITCH)
 	_let_go()
 	_clock += seconds
-	_player.advance(seconds)
-	_at += seconds * absf(_player.speed_scale)
+	_bounced += seconds
+	_move_on(seconds)
 	_finish_pose()
 	var id: StringName = current_movement()
 	if not _has_landed and config.strike_at.has(id) and _at >= config.strike_at[id] - 0.001:
 		_has_landed = true
 		landed.emit(id, strike_point())
+
+
+# Avanti nel movimento: finché carica un colpo va alla velocità che serve per arrivare in tempo.
+func _move_on(seconds: float) -> void:
+	if _rate != 1.0:
+		var loading: float = minf(seconds, maxf(_loaded_at - _at, 0.0) / _rate)
+		_player.speed_scale = _rate
+		_player.advance(loading)
+		_at += loading * _rate
+		seconds -= loading
+		if seconds <= 0.0:
+			return
+		_rate = 1.0
+		_player.speed_scale = 1.0
+	_player.advance(seconds)
+	_at += seconds * absf(_player.speed_scale)
 
 
 ## Fa un movimento. I colpi da vicino si chiedono con strike.
@@ -138,12 +164,70 @@ func aim(id: StringName, target: Vector3) -> void:
 	_has_target = true
 
 
-## Colpisce da vicino con la mano dalla parte del bersaglio: kind = SLAM, SWEEP o SNAP. Dice tra
-## quanti secondi arriva.
-func strike(kind: String, target: Vector3) -> float:
-	var side: String = "L" if to_local(target).x > 0.0 else "R"
-	aim(StringName(kind + side), target)
-	return config.strike_at[StringName(kind + side)]
+## Da che parte sta un punto: la mano che ci arriva meglio.
+func side_of(target: Vector3) -> String:
+	return "L" if to_local(target).x > 0.0 else "R"
+
+
+## Colpisce da vicino: kind = SLAM, SWEEP o SNAP, con la mano side ("L", "R"; vuoto = quella dalla
+## parte del bersaglio). La mano arriva fra seconds secondi (0 = quando le viene). Dice tra quanti.
+func strike(kind: String, target: Vector3, seconds: float = 0.0, side: String = "") -> float:
+	var id: StringName = StringName(kind + (side if not side.is_empty() else side_of(target)))
+	return _aim_in(id, target, seconds)
+
+
+## Tira da lontano: il colpo lascia la gabbia fra seconds secondi (0 = quando gli viene).
+func cast_at(target: Vector3, seconds: float = 0.0) -> float:
+	return _aim_in(CAST, target, seconds)
+
+
+func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
+	var hits: float = config.strike_at[id]
+	if seconds <= 0.0:
+		aim(id, target)
+		return hits
+	# L'ultimo tratto è sempre alla sua velocità; il resto si stringe o si allunga, e se non basta
+	# comincia già un po' caricato.
+	var tail: float = minf(config.strike_tail, seconds * 0.6)
+	var rate: float = (hits - tail) / (seconds - tail)
+	var from: float = 0.0
+	if rate > config.load_rate_most:
+		rate = config.load_rate_most
+		from = maxf(hits - tail - rate * (seconds - tail), 0.0)
+	_start(id, minf(config.blend_seconds, seconds * 0.45) * rate)
+	_player.seek(from)
+	_at = from
+	_rate = rate
+	_loaded_at = hits - tail
+	_target = target
+	_has_target = true
+	return seconds
+
+
+## Il bersaglio del colpo in corso si è spostato.
+func retarget(target: Vector3) -> void:
+	_target = target
+
+
+## La mano è stata fermata: rimbalza indietro.
+func rebound() -> void:
+	_bounced = 0.0
+
+
+## Vero se sta colpendo o tirando, da quando carica a quando la mano torna.
+func is_striking() -> bool:
+	return _has_target and config.strike_at.has(current_movement())
+
+
+## Una mano resta incastrata a terra, o si libera.
+func pin(on: bool) -> void:
+	_pinned = on
+	if not _down and not is_dying():
+		play(resting())
+
+
+func is_pinned() -> bool:
+	return _pinned
 
 
 ## Corre alla velocità data (nel mondo, al secondo; meno di zero = indietreggia).
@@ -155,6 +239,7 @@ func run(speed: float) -> void:
 
 ## Le braccia cedono e resta a terra, finché non si chiama rise.
 func fall() -> void:
+	_pinned = false
 	play(FALL)
 	_down = true
 
@@ -175,6 +260,8 @@ func is_down() -> bool:
 func die() -> void:
 	_died_from = death_start()
 	_has_target = false
+	_pinned = false
+	ember = 0.0
 	_start(DIE, config.die_blend_seconds if _down or _died_from > 0.0 else -1.0)
 	_player.seek(_died_from)
 	_at = _died_from
@@ -213,6 +300,9 @@ func split() -> void:
 func reset() -> void:
 	_face_open = false
 	_down = false
+	_pinned = false
+	ember = 0.0
+	_bounced = INF
 	_has_target = false
 	_let_go()
 	_skeleton.reset_bone_poses()
@@ -222,7 +312,7 @@ func reset() -> void:
 
 
 func resting() -> StringName:
-	return DOWNED if _down else IDLE
+	return DOWNED if _down else STUCK if _pinned else IDLE
 
 
 func current_movement() -> StringName:
@@ -261,8 +351,13 @@ func strike_point() -> Vector3:
 	var id: StringName = current_movement()
 	if not config.strike_hand.has(id) or config.strike_hand[id].begins_with("S"):
 		return global_position
-	var hand: Transform3D = _skeleton.get_bone_global_pose(_bones["hand" + config.strike_hand[id]])
-	var fingers: Vector3 = _skeleton.get_bone_global_pose(_bones["f%s1a" % config.strike_hand[id]]).origin
+	return palm(config.strike_hand[id])
+
+
+## Il centro di una mano ("FL", "FR"...), nel mondo.
+func palm(arm: String) -> Vector3:
+	var hand: Transform3D = _skeleton.get_bone_global_pose(_bones["hand" + arm])
+	var fingers: Vector3 = _skeleton.get_bone_global_pose(_bones["f%s1a" % arm]).origin
 	return _skeleton.global_transform * fingers.lerp(hand.origin, 0.2)
 
 
@@ -314,6 +409,7 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 		_face_open = true
 	if id == IDLE:
 		_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
+	_rate = 1.0
 	_player.speed_scale = 1.0
 	_player.play(id, blend if blend >= 0.0 else config.blends.get(id, config.blend_seconds))
 	if id not in config.looping:
@@ -331,7 +427,7 @@ func _finish_pose() -> void:
 	var weight: float = _news(AIM_BONE).y
 	if _has_target and weight > 0.001 and config.strike_hand.has(current_movement()):
 		_reach(config.strike_hand[current_movement()], weight)
-	paint(&"cage_glow", maxf(glow(), config.cage_rest * (0.8 + 0.2 * sin(_clock * TAU / config.cage_rest_seconds))) * config.cage_glow)
+	paint(&"cage_glow", maxf(maxf(glow(), ember), config.cage_rest * (0.8 + 0.2 * sin(_clock * TAU / config.cage_rest_seconds))) * config.cage_glow)
 	var gone: float = cage_gone()
 	paint(&"cage_gone", gone)
 	paint(&"eyes_out", eyes_out())
@@ -359,6 +455,11 @@ func _reach(arm: String, weight: float) -> void:
 		_put_hand(arm, shoulder + turn * (wrist - shoulder), Basis(turn))
 		return
 	var to: Vector3 = wrist + (there - planned) * weight
+	if _bounced < config.bounce_seconds:
+		# Su e indietro, di colpo, poi ricade.
+		var share: float = _bounced / config.bounce_seconds
+		var kick: float = sin(PI * sqrt(share)) * weight
+		to += (Vector3.UP * config.bounce.y + (shoulder - to).slide(Vector3.UP).normalized() * config.bounce.x) * kick
 	# Troppo lontano: la mano batte sulla strada, alla stessa altezza.
 	var longest: float = _length("fore" + arm) + _length("hand" + arm)
 	longest *= config.stretch * 0.98

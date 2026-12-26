@@ -232,6 +232,8 @@ var _threat_seen: Vector2 = Vector2.INF
 ## Vero se l'ultima volta si è detto dov'è, falso se si è detto che non si vede.
 var _threat_told: bool = true
 var _charged: bool = false
+## Vero se la sua regola l'ha caricato: il prossimo colpo prende tutti.
+var _loaded: bool = false
 ## L'attacco del boss in corso, o l'ultimo.
 var _attack: BossAttackData
 
@@ -249,6 +251,8 @@ func _process(delta: float) -> void:
 	if _boss != null:
 		_moods.advance(delta * _speed, is_choosing())
 		_alarm.advance(delta * _speed)
+	if not _bolts.is_empty():
+		_pull_bolts()
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -344,6 +348,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_threat_seen = Vector2.INF
 	_threat_told = true
 	_charged = false
+	_loaded = false
 	_busy_left = 0.0
 	_shake_waiting = 0.0
 	_parried_last = false
@@ -1030,6 +1035,9 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 # Il boss va a terra (sdraiato e schiacciato) o si rialza.
 func on_boss_downed(down: bool) -> void:
 	_moods.boss_down(down)
+	if down:
+		_loaded = false
+		_boss.charge(_charged)
 	if _planted:
 		_planted = false
 		_boss.stoop(0.0, _numbers.dim_seconds)
@@ -1293,17 +1301,20 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 		DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS:
 			_sparks.flash(DuelSparks.Kind.DRAW, _boss.middle(), color, _boss.side * 1.7, _numbers.dim_seconds)
 			_boss.shake(_numbers.boss_shake, 0.0)
+			_loaded = true
+			_boss.charge(true)
 		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
 			_planted = event == DuelBossRule.Event.STUCK
 			_boss.fly_to(0.0 if _planted else _boss_data.hover, _numbers.dim_seconds)
-			_boss.settle(_numbers.planted_shape if _planted else Vector2.ONE, _numbers.dim_seconds)
-			_boss.stoop(_numbers.planted_bend if _planted else 0.0, _numbers.dim_seconds)
+			_boss.plant(_planted)
 			if _planted:
 				kick_ground(_boss.home)
 		DuelBossRule.Event.FAILED:
 			pass
 		_:
 			_sparks.flash(DuelSparks.Kind.RING, _boss.middle(), color, _boss.side * 0.9, 0.45)
+			if event == DuelBossRule.Event.ASKED:
+				_boss.ask()
 
 
 ## Da collegare al segnale fighter_swept del duello: l'attacco che prende tutti.
@@ -1353,12 +1364,26 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	_refresh_pace()
 	_moods.relax()
 	_camera.hold()
-	_boss.lunge(_alarm.way() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
 	_attack = attack
 	var seconds: float = 0.0
+	var impacts: PackedFloat32Array = PackedFloat32Array()
+	# Con gli occhi spezzati il colpo speciale è più lento (DuelSystem fa lo stesso conto).
+	var ease: float = maxf(_setup.ring_ease, 1.0) if _is_special(attack) else 1.0
 	for delay: float in attack.hit_delays if attack != null else PackedFloat32Array():
 		seconds += delay
+		if impacts.is_empty() and ease > 1.0:
+			seconds = maxf(seconds, attack.ring_seconds * ease)
+		impacts.append(seconds)
+	_boss.attack(attack, _blow_spot(), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping)
 	_help_scenes.attack_starts(seconds)
+
+
+# Dove arriva la mano del boss: un po' prima di chi la prende.
+func _blow_spot() -> Vector3:
+	var spot: Vector3 = _help_scenes.blow_spot(_target)
+	var back: Vector3 = boss_place() - spot
+	back.y = 0.0
+	return spot + back.normalized() * figure_of(_target).side * _numbers.hand_before
 
 
 # Vero se è l'attacco speciale del boss.
@@ -1378,6 +1403,9 @@ func on_boss_attack_finished() -> void:
 	_parried_last = false
 	_help_scenes.attack_over()
 	_alarm.go_home()
+	if _sweeping:
+		_loaded = false
+	_boss.charge(_charged or _loaded)
 	if _is_special(_attack):
 		_moments.special_over()
 
@@ -1508,12 +1536,14 @@ func refresh_target() -> void:
 	_front.point_at(place_of(_speaker))
 	_place_rings()
 	_emit_target_anchor()
+	_boss.blow_moves(_blow_spot())
 
 
 ## Da collegare al segnale hit_launched del duello: un colpo in volo, senza anello.
 func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	_bolts[hit] = _throw_bolt(seconds, color, _numbers.special_bolt if _is_special(_attack) else 1.0)
 	_help_scenes.hit_flies(_bolts[hit], seconds)
+	_pull_bolts()
 	if _is_special(_attack):
 		_moments.special_flies(_attack, seconds)
 	elif _draws_blow():
@@ -1526,6 +1556,14 @@ func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
 		return
 	for i: int in fighters:
 		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, i))
+
+
+# La luce di un colpo esce dalla mano che cala, o dalla gabbia, finché non è partita.
+func _pull_bolts() -> void:
+	for hit: int in _bolts:
+		var at: Vector3 = _boss.throws_from(hit)
+		if at.is_finite():
+			_sparks.pull(_bolts[hit], at)
 
 
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
@@ -1616,6 +1654,7 @@ func on_threat_changed(target: int) -> void:
 func on_special_warned(_attack: BossAttackData, active: bool) -> void:
 	_charged = active
 	light_eyes(1.0, _numbers.dim_seconds)
+	_boss.charge(_charged or _loaded)
 	if active:
 		_moments.special_charges()
 	else:
@@ -1675,6 +1714,7 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	if result == DuelSystem.Defense.SELF:
 		_burst(_boss.middle() + Vector3.UP, TAKEN_COLOR, 1.2, 0.0)
 		_boss.shake(_numbers.boss_shake, 0.0)
+		_boss.blow_stopped()
 		_parried_last = false
 		return
 	_drop_ring(hit)
@@ -1683,6 +1723,8 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	_sparks.stop(_bolts.get(hit, 0))
 	_bolts.erase(hit)
 	_parried_last = result == DuelSystem.Defense.PARRIED
+	if _parried_last or result == DuelSystem.Defense.BLOCKED or _help_scenes.stops_blow():
+		_boss.blow_stopped()
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
 	match result:

@@ -3,6 +3,10 @@ extends Resource
 ## Un attacco del boss nel duello: una serie di colpi sul domatore, ognuno da
 ## schivare o parare a tempo. Un file .tres per attacco in data/bosses/attacks/.
 
+## Come colpisce chi ha un corpo in 3D: una mano enorme schiaccia, spazza o si chiude come una mascella;
+## da lontano indica, e il colpo parte dalla massa nella gabbia.
+enum Gesture { SLAM, SWEEP, SNAP, CAST }
+
 @export var display_name: String = ""
 ## Per colore e suono, e (vita dei mostri, V9) per debolezze e resistenze del
 ## mostro che colpisce: il domatore non ha debolezze.
@@ -23,3 +27,5 @@ extends Resource
 ## Quanto ci mette l'anello a stringersi sul domatore: compare così tanti
 ## secondi prima del colpo.
 @export var ring_seconds: float = 0.0
+## Il gesto con cui lo fa.
+@export var gesture: Gesture = Gesture.SLAM

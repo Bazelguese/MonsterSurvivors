@@ -543,7 +543,7 @@ func _check_boss_turn() -> void:
 	_to_boss_turn(squad)
 	_check(_last("turn_changed") == [DuelSystem.Side.BOSS, 1], "dopo tre azioni: turno del boss, giro 1")
 	var attack: Array = _last("boss_attack_started")
-	_check(attack[0] == _boss.attacks[0] and attack[1] == 0, "il boss parte da Zampata")
+	_check(attack[0] == _boss.attacks[0] and attack[1] == 0, "il boss parte dalla Manata")
 	# Prima che l'anello compaia una pressione non conta.
 	_duel.on_parry_pressed()
 	var started_at: float = _clock
@@ -600,8 +600,8 @@ func _check_boss_turn() -> void:
 	_duel.on_parry_pressed()
 	_check(_count("hit_resolved") == 1 and _tamer_hp() == 86, "pressione dopo il colpo preso: non cambia niente")
 
-	# Turno intero: Zampata, poi Morsi a raffica parati tutti e tre.
-	_check(_step_until_count("boss_attack_started", 2), "dopo Zampata parte il secondo attacco")
+	# Turno intero: Manata, poi Morsi a raffica parati tutti e tre.
+	_check(_step_until_count("boss_attack_started", 2), "dopo la Manata parte il secondo attacco")
 	attack = _last("boss_attack_started")
 	_check(attack[0] == _boss.attacks[1] and attack[1] == 1, "il secondo attacco è Morsi a raffica")
 	var focus_before: float = 40.0
@@ -793,7 +793,7 @@ func _check_marks_and_reactions() -> void:
 	_check(offer[7] == PackedStringArray(["", "", ""]), "senza segno: nessuna reazione in anteprima")
 	_duel.on_action_chosen(0)
 	_step_until_count("hit_incoming", 1)
-	_check(absf(_last("hit_incoming")[1] - 1.0) < 0.03, "frastornato: l'anello di Zampata compare subito, a 1 s dal colpo (ha: %s)" % _last("hit_incoming")[1])
+	_check(absf(_last("hit_incoming")[1] - 1.0) < 0.03, "frastornato: l'anello della Manata compare subito, a 1 s dal colpo (ha: %s)" % _last("hit_incoming")[1])
 	_step_to_impact(0, 0.17)
 	_duel.on_parry_pressed()
 	_check(_hit(0) == [0, DuelSystem.Defense.PARRIED, 0], "frastornato: una parata a 0,17 s riesce (finestra più larga)")
@@ -890,7 +890,7 @@ func _check_counter() -> void:
 	_to_boss_turn(_setup(100, 40.0))
 	_step_to_impact(0, 0.05)
 	_duel.on_parry_pressed()
-	_check(_last("counter_resolved") == [0, _water, 31, 1], "Zampata parata: contrattacca la medusa, 31 d'Acqua (ha: %s)" % [_last("counter_resolved")])
+	_check(_last("counter_resolved") == [0, _water, 31, 1], "Manata parata: contrattacca la medusa, 31 d'Acqua (ha: %s)" % [_last("counter_resolved")])
 	_check(_boss_hp() == _full - 35 - 31 and _last("mark_changed") == [_water] and _stagger() == [1, 5], "contrattacco: 31 danni, segno d'Acqua, Squilibrio 1 su 5")
 	_check(_count("reaction_triggered") == 0, "contrattacco: non fa reazioni")
 	# Morsi: due parate e un colpo preso, niente contrattacco.

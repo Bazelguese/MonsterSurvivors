@@ -6,13 +6,16 @@ extends DuelBoss
 ## muore. Guarda sempre la squadra. È come DuelTamer, che è il domatore.
 
 ## Con cosa si può interrompere quello che sta facendo per farlo piegare o indicare.
-const IDLING: Array[StringName] = [BossModel.IDLE, BossModel.TWITCH, BossModel.POINT, BossModel.LOOM, BossModel.HIT]
+const IDLING: Array[StringName] = [BossModel.IDLE, BossModel.STUCK, BossModel.TWITCH, BossModel.POINT, BossModel.LOOM, BossModel.HIT]
 ## Dove stanno volto e gabbia nel suo corpo, visto da davanti, con lo zero in basso.
 const EYES_ZONE: Rect2 = Rect2(0.3, 0.45, 0.4, 0.5)
 ## Quanto è largo un occhio, in unità, e quanto resta libero attorno.
 const EYE_SIDE: float = 0.22
+const LOOM_LOOKS: int = 6
 ## Quanto dura al massimo la sua fine.
 const LONGEST: float = 6.0
+## Il colpo che fa ogni gesto (CAST non ha la mano).
+const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP}
 
 var _body: BossBodyData
 ## Dove sta il corpo: segue la posa, ma dritto nel mondo e non girato verso la camera.
@@ -21,9 +24,25 @@ var _model: BossModel
 var _facing: Basis = Basis.IDENTITY
 ## Dove sono gli occhi quando sta fermo, rispetto ai piedi.
 var _rest_eyes: PackedVector3Array = PackedVector3Array()
+## E quando sta sospeso sul bersaglio (allarme), in LOOM_LOOKS momenti.
+var _loom_eyes: PackedVector3Array = PackedVector3Array()
 var _eye_light: float = 1.0
 var _since_hit: float = INF
 var _hit_wait: Tween
+## L'attacco in corso: i colpi che mancano, da quanto è cominciato, dove vanno a finire.
+var _blows: Array[Blow] = []
+## Con che mano arriva ogni colpo.
+var _sides: PackedStringArray = PackedStringArray()
+var _attack_time: float = 0.0
+var _blow_at: Vector3 = Vector3.ZERO
+var _kind: BossAttackData.Gesture = BossAttackData.Gesture.SLAM
+
+
+## Un colpo dell'attacco: quando comincia, quando arriva, con che mano.
+class Blow:
+	var starts: float = 0.0
+	var lands: float = 0.0
+	var side: String = ""
 
 
 func dress(boss: BossData, corruption: CorruptionConfig, _shader: Shader, config: DuelStageConfig) -> void:
@@ -49,6 +68,13 @@ func dress(boss: BossData, corruption: CorruptionConfig, _shader: Shader, config
 	pose()
 	for eye: Vector3 in _model.eyes():
 		_rest_eyes.append(eye - home)
+	# Sospeso sul bersaglio dondola: si guarda in più momenti.
+	_model.play(BossModel.LOOM)
+	for k: int in LOOM_LOOKS:
+		_model.advance(_model.length_of(BossModel.LOOM) / LOOM_LOOKS)
+		for eye: Vector3 in _model.eyes():
+			_loom_eyes.append(eye - home)
+	_model.reset()
 
 
 func model() -> BossModel:
@@ -67,7 +93,10 @@ func paint(what: StringName, value: Variant) -> void:
 func advance(delta: float) -> void:
 	super(delta)
 	_since_hit += delta * speed
+	_attack_time += delta * speed
 	_model.on_sim_speed_changed(speed * drag)
+	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
+		_strike(_blows.pop_front())
 
 
 func pose() -> void:
@@ -81,7 +110,7 @@ func pose() -> void:
 	var mood: Vector4 = _mood() * give * able
 	var bent: Basis = Basis(_view.z.normalized(), deg_to_rad((lean + bend + rest_bend) * give * able + mood.z)) * _facing
 	_stand.global_transform = Transform3D(bent.scaled_local(Vector3(shape.x, shape.y, shape.x)),
-			feet + rush + (knock + _mood_step()) * give * able + Vector3.UP * (lift + mood.y * side) + _view.x * jolt)
+			feet + Vector3(rush.x, 0.0, rush.z) + (knock + _mood_step()) * give * able + Vector3.UP * (lift + mood.y * side) + _view.x * jolt)
 
 
 # --- Gli occhi ---
@@ -111,11 +140,18 @@ func eyes_zone(body: Rect2) -> Rect2:
 	return Rect2(body.position + body.size * EYES_ZONE.position, body.size * EYES_ZONE.size)
 
 
+# Le mani restano a terra: nell'allarme non si stacca.
+func eyes_seen(shot: DuelShot, at: Vector3, _raised: float, degrees: float, screen: Vector2) -> Rect2:
+	return super(shot, at, 0.0, degrees, screen)
+
+
 func _eye_places(standing: Basis, degrees: float) -> PackedVector4Array:
 	var out: PackedVector4Array = PackedVector4Array()
-	var bent: Basis = Basis(standing.z.normalized(), deg_to_rad((degrees + lean) * _body.give))
-	for eye: Vector3 in _rest_eyes:
-		var place: Vector3 = bent * eye
+	# degrees dice quanto è slanciato nell'allarme: lui non si piega, passa a stare sospeso.
+	var share: float = clampf(degrees / maxf(_config.alarm_lean, 0.01), 0.0, 1.0)
+	var bent: Basis = Basis(standing.z.normalized(), deg_to_rad(lean * _body.give))
+	for k: int in _loom_eyes.size():
+		var place: Vector3 = bent * _rest_eyes[k % _rest_eyes.size()].lerp(_loom_eyes[k], share)
 		out.append(Vector4(place.x, place.y, place.z, EYE_SIDE))
 	return out
 
@@ -156,13 +192,13 @@ func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
 
 
 func prepare(at: Vector3, _seconds: float) -> void:
-	if _is_idling():
+	if _is_idling() and not _model.is_pinned():
 		_model.aim(BossModel.POINT, at + Vector3.UP)
 
 
-# Si alza sulle braccia e incombe; hop_home e lunge lo riportano calmo.
-func rear_up(seconds: float) -> void:
-	super(seconds)
+# Si alza sulle braccia e incombe, senza schiacciarsi come uno sprite; hop_home, lunge e il primo
+# colpo lo riportano calmo.
+func rear_up(_seconds: float) -> void:
 	if _is_idling():
 		_model.play(BossModel.LOOM)
 
@@ -184,6 +220,7 @@ func _settle_down() -> void:
 
 func go_down(down: bool, at_once: bool) -> float:
 	super(down, at_once)
+	_blows.clear()
 	if not down:
 		if not _model.is_down():
 			return 0.0
@@ -227,4 +264,92 @@ func ending_beats() -> PackedFloat32Array:
 
 
 func perish(_seconds: float) -> void:
+	_blows.clear()
 	_model.die()
+
+
+# --- Attacca ---
+
+# Ogni colpo ha il suo gesto, e la mano arriva quando arriva il colpo. In una raffica le mani si danno
+# il cambio: una parte appena l'altra ha toccato. Da lontano conta quando il colpo scatta, non quando
+# arriva. Un colpo che prende tutti è una spazzata.
+func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedFloat32Array, ahead: float, all: bool) -> void:
+	_blows.clear()
+	_sides.clear()
+	_attack_time = 0.0
+	_blow_at = at
+	if attack == null or _model.is_down() or _model.is_dying():
+		return
+	_kind = BossAttackData.Gesture.SWEEP if all else attack.gesture
+	var side: String = _model.side_of(at)
+	var free_at: float = 0.0
+	for impact: float in impacts:
+		var blow: Blow = Blow.new()
+		blow.lands = impact if STRIKES.has(_kind) else impact - ahead * _body.cast_share
+		blow.starts = free_at
+		blow.side = side
+		_blows.append(blow)
+		_sides.append(side)
+		free_at = blow.lands + _body.blow_hold
+		side = "R" if side == "L" else "L"
+
+
+func _strike(blow: Blow) -> void:
+	var seconds: float = maxf(blow.lands - _attack_time, 0.05)
+	if STRIKES.has(_kind):
+		_model.strike(STRIKES[_kind], _landing(), seconds, blow.side)
+	else:
+		_model.cast_at(_landing(), seconds)
+
+
+# Il punto che la mano deve toccare: a terra se schiaccia, a mezza altezza se spazza o afferra.
+func _landing() -> Vector3:
+	return Vector3(_blow_at.x, _body.blow_heights[_kind], _blow_at.z)
+
+
+func blow_moves(at: Vector3) -> void:
+	_blow_at = at
+	if _model.is_striking():
+		_model.retarget(_landing())
+
+
+func blow_stopped() -> void:
+	if STRIKES.has(_kind) and _model.is_striking():
+		_model.rebound()
+
+
+func throws_from(hit: int) -> Vector3:
+	return _model.palm("F" + _sides[hit]) if STRIKES.has(_kind) and hit < _sides.size() else _model.joint(BossModel.CAGE_BONE)
+
+
+func recover_seconds() -> float:
+	return _body.recover_seconds if _model.is_striking() else 0.0
+
+
+# Corre sulle quattro mani, resta sospeso sul bersaglio col volto vicino, torna correndo.
+func alarm_moves(phase: DuelAlarm.Phase, ground_speed: float) -> void:
+	if _model.is_down() or _model.is_dying() or _model.is_pinned():
+		return
+	match phase:
+		DuelAlarm.Phase.SURGE, DuelAlarm.Phase.BACK:
+			_model.run(ground_speed)
+		DuelAlarm.Phase.CREEP:
+			_model.play(BossModel.LOOM)
+		DuelAlarm.Phase.NONE:
+			if _model.current_movement() == BossModel.RUN:
+				_model.play(BossModel.IDLE)
+
+
+# --- Le regole della creatura che c'è nei numeri ---
+
+func plant(on: bool) -> void:
+	_model.pin(on)
+
+
+func charge(on: bool) -> void:
+	_model.ember = _body.charged_glow if on else 0.0
+
+
+func ask() -> void:
+	if _is_idling() and not _model.is_pinned():
+		_model.play(BossModel.TWITCH)

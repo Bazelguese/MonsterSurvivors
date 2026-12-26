@@ -182,6 +182,26 @@ func lands_whole() -> bool:
 	return _helper == NOBODY or _data.style == Style.RESCUES or (_data.takes() and _taker == _helper and _data.scene != DuelIntervention.Scene.ON_TARGET)
 
 
+## Dove va a finire un colpo del boss diretto a target: su chi si è messo in mezzo, contro il muro,
+## di fianco se viene deviato, contro chi gli salta addosso.
+func blow_spot(target: int) -> Vector3:
+	if lands_whole():
+		return stage.place_of(target)
+	match _data.style:
+		Style.DEFENDS:
+			return guard_point(_taker)
+		Style.DEFLECTS:
+			return stage.place_of(_taker) + _aside(stage.figure_of(_taker))
+		Style.ASSISTS:
+			return stage.place_of(_taker).lerp(stage.boss_place(), stage.numbers().cross_share)
+	return stage.place_of(_taker)
+
+
+## Vero se il colpo trova qualcosa di fermo sulla sua strada.
+func stops_blow() -> bool:
+	return not lands_whole() and _data.style != Style.DEFLECTS
+
+
 ## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce.
 func hit_flies(bolt: int, seconds: float) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:

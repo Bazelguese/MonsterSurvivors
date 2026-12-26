@@ -607,6 +607,12 @@ func _on_boss_eyes(rect: Rect2) -> bool:
 func _eyes_now() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var boss: DuelFigure = _stage.boss_figure()
+	if boss is DuelBossBody:
+		# Il corpo in 3D sa dove sono i suoi; attorno a ognuno resta un po' di volto.
+		for eye: Vector3 in (boss as DuelBossBody).model().eyes():
+			var on: Vector2 = _stage.camera().unproject_position(eye)
+			out.append(Rect2(on, Vector2.ZERO).grow(on.distance_to(_stage.camera().unproject_position(eye + _stage.camera().global_basis.x * DuelBossBody.EYE_SIDE))))
+		return out
 	var side: float = boss.side
 	var sprite: Texture2D = _duel.boss.monster.sprite_at(_duel.boss.stage - 1)
 	for eye: Vector3 in _stage.corruption.eyes.eyes_for(sprite):

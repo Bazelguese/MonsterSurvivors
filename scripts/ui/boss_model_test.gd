@@ -448,6 +448,7 @@ func _check_all() -> void:
 		_check_body()
 		_check_moves()
 		_check_blows()
+		_check_timed()
 		_check_flow()
 		await _check_alarm()
 	if DisplayServer.get_name() != "headless":
@@ -471,7 +472,7 @@ func _check_body() -> void:
 
 # Ogni movimento, un fotogramma alla volta: le mani d'appoggio non strisciano e niente va sotto terra.
 func _check_moves() -> void:
-	const ALL: PackedStringArray = ["idle", "twitch", "point", "slamL", "slamR", "sweepL", "sweepR", "snapL", "snapR", "cast", "run", "loom", "hit", "fall", "downed", "rise", "split", "die"]
+	const ALL: PackedStringArray = ["idle", "twitch", "point", "slamL", "slamR", "sweepL", "sweepR", "snapL", "snapR", "cast", "run", "loom", "hit", "fall", "downed", "rise", "split", "die", "stuck"]
 	const STILL: PackedStringArray = ["idle", "twitch", "point", "cast", "hit", "split"]
 	var here: PackedStringArray = _boss.movements()
 	for id: String in ALL:
@@ -524,6 +525,45 @@ func _check_blows() -> void:
 			for k: int in 90:
 				_boss.advance(1.0 / 30.0)
 			_check("%s a %s: poi le mani tornano al loro posto" % [kind, at], _boss.joint("hand" + ("FL" if at.x > 0.0 else "FR")).y / size < 0.25)
+
+
+# Un colpo chiesto fra tanti secondi arriva in quel momento, anche se è pochissimo; e la mano fermata
+# rimbalza e poi torna a posto.
+func _check_timed() -> void:
+	var target: Vector3 = _boss.to_global(Vector3(0.7, 0.1, 2.3))
+	for kind: String in [BossModel.SLAM, BossModel.SWEEP, BossModel.SNAP, BossModel.CAST]:
+		for want: float in [0.29, 0.6, 1.0, 1.6]:
+			_boss.reset()
+			_landings.clear()
+			if kind == BossModel.CAST:
+				_boss.cast_at(target, want)
+			else:
+				_boss.strike(kind, target, want, "R")
+			var gone: float = 0.0
+			while _landings.is_empty() and gone < 3.0:
+				_boss.advance(1.0 / 60.0)
+				gone += 1.0 / 60.0
+			_check("%s fra %.2f secondi: arriva allora" % [kind, want], absf(gone - want) < 0.03, "%.2f" % gone)
+	for bounced: bool in [false, true]:
+		_boss.reset()
+		_boss.strike(BossModel.SLAM, target, 0.8)
+		for k: int in 48:
+			_boss.advance(1.0 / 60.0)
+		var from: Vector3 = _boss.palm("FL")
+		if bounced:
+			_boss.rebound()
+		var most: float = 0.0
+		for k: int in 20:
+			_boss.advance(1.0 / 60.0)
+			most = maxf(most, _boss.palm("FL").y - from.y)
+		_check("la mano %s" % ("fermata rimbalza" if bounced else "che arriva resta giù"), (most > 0.8) == bounced, "%.2f" % most)
+	_boss.reset()
+	_boss.pin(true)
+	_run_for(1.0)
+	_check("piantato: la mano destra è avanti, a terra", _boss.current_movement() == BossModel.STUCK and _boss.to_local(_boss.palm("FR")).z > 1.8 and _boss.palm("FR").y < 1.0, str(_boss.to_local(_boss.palm("FR"))))
+	_boss.pin(false)
+	_run_for(0.6)
+	_check("e poi si libera", _boss.current_movement() == BossModel.IDLE)
 
 
 # Chi viene dopo chi, e la faccia che resta aperta.

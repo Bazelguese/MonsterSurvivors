@@ -36,6 +36,13 @@ extends Resource
 ## Dopo quanti secondi succede la cosa grossa di ogni movimento: il colpo arriva, il corpo tocca
 ## terra, la faccia si apre. Vengono da tools/boss_moves.py (lo controlla la vetrina).
 @export var strike_at: Dictionary[StringName, float] = {}
+## Un colpo a tempo: gli ultimi secondi vanno sempre alla sua velocità, e prima carica al massimo
+## tante volte più svelto.
+@export var strike_tail: float = 0.25
+@export var load_rate_most: float = 2.2
+## La mano fermata: quanto rimbalza indietro (x) e in su (y), a grandezza 1, e in quanti secondi.
+@export var bounce: Vector2 = Vector2(0.45, 0.6)
+@export var bounce_seconds: float = 0.4
 ## Quale mano va sul bersaglio.
 @export var strike_hand: Dictionary[StringName, String] = {}
 ## Quanto può allungarsi un braccio per arrivarci.
