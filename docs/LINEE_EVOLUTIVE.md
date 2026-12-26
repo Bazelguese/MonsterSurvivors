@@ -900,6 +900,8 @@ adult water lightning barracuda monster, large long silvery blue fish, its body 
 
 **Cosa guardare:** il corpo è piegato a S (non dritto)? Le rotaie restano dritte e puntate avanti, con la palla carica in punta? Sembra ancora un pesce, non un'anguilla? Gli anelli seguono la curva?
 
+**Stadio 3 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `barracuda_3`. Il corpo è piegato a S, testa lunga con la bocca piena di denti e una luce carica dentro, pinne appuntite, una fila di anelli gialli lungo il corpo. Da nero non è più una linea dritta. **Rispetto al prompt:** le mascelle non sono due rotaie dritte e la palla carica sta in bocca, non fra le rotaie; gli anelli sono piccoli cerchi sulla pelle, non bobine attorno al corpo; ricorda un po' un drago marino. Il ventre era beige (tira alla Terra): lo script lo gira sul grigio-azzurro argentato. Grandezza normale.
+
 ---
 
 ## 10. Fuoco / Metallo — Scarabeo cacciaincendi (fatta)
@@ -1000,6 +1002,8 @@ young fire metal beetle monster, bigger round chunky armored beetle standing hig
 ```
 
 **Cosa guardare:** è ancora tondo, con gli occhi grandi? Si vede il bocciolo di fiamma tra le elitre socchiuse (piccolo e chiuso, non già il giglio)? Sei zampe? Messo fra lo stadio 1 e il 3, fa da passaggio?
+
+**Stadio 2 nuovo (2026-12-26):** generato da Davide, al posto del vecchio `scarabeo_2`. Guscio tondo d'acciaio scuro a cupola, antenne lunghe, sensori arancio, una crepa rovente, zampe con le punte rosso scuro, occhio socchiuso. Fa da passaggio fra il cucciolo tondo e lo scarabeo in volo. **Rispetto al prompt mancano** il bocciolo di fiamma fra le elitre e le antenne piumose. La crepa era gialla (colore del Fulmine): lo script la gira sull'arancio (`set_hue` 24). Grandezza normale.
 
 ---
 
@@ -1560,6 +1564,10 @@ young metal bat monster, lean bat with a long slim body and long thin legs, dark
 ```
 
 **Cosa guardare:** le orecchie sono più grandi del corpo? Il muso è lungo, con la foglia nasale e le zanne d'acciaio? Il corpo è magro e allungato, non più tondo? Messo fra lo stadio 1 e il 3, il pipistrello cresce anche nella faccia e nel corpo, non solo nelle ali?
+
+**Stadi 2 e 3 nuovi, seconda coppia (2026-12-26):** generati da Davide nello stesso stile, al posto del vecchio `pipistrello_2` e dello stadio 3 importato poco prima.
+- **Stadio 2:** pelo grigio scuro, orecchie bordate d'acciaio, foglia nasale d'acciaio, bocca aperta con le zanne, dita d'acciaio con l'uncino del pollice, artigli d'acciaio ai piedi, petto rosso scuro. Le orecchie non sono più grandi del corpo e il corpo non è magro come chiedeva il prompt, ma la testa cambia rispetto allo stadio 1. Grandezza 1,3.
+- **Stadio 3:** la faccia ora si legge: le due ali rosa con un occhio rosso ciascuna, le sopracciglia grigie scure, la foglia nasale d'acciaio in mezzo, la bocca larga con le zanne d'acciaio; membrane a brandelli, dita d'acciaio intere con le giunture. I riflessi arancio-salmone sono girati sul rosa (`set_hue` 348). Grandezza 1,6.
 
 ---
 
