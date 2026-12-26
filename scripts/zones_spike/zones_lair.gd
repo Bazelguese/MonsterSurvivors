@@ -12,8 +12,8 @@ signal told(what: String, more: String, color: Color)
 ## La conferma è aperta: il gioco si ferma.
 signal choice_changed(active: bool)
 ## Per la schermata: vita e danno del boss adesso (parte del massimo), roccaforti ancora
-## in piedi, premi accesi e non presi.
-signal confirm_offered(life: float, damage: float, standing: int, prizes_left: int)
+## in piedi, premi accesi e non presi, altari dove non si è ancora scelto.
+signal confirm_offered(life: float, damage: float, standing: int, prizes_left: int, altars_left: int)
 ## Confermato: si scende dal gigante.
 signal descended
 ## Solo per provare (F7): il domatore davanti alla tana, già aperta.
@@ -40,6 +40,7 @@ var _choosing: bool = false
 var _scene: bool = false
 var _over: bool = false
 var _lit: int = 0
+var _altars: int = 0
 # Quanta vita gli resta con la vena del cuore spezzata.
 var _heart: float = 1.0
 
@@ -66,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_asking = true
 		choice_changed.emit(true)
-		confirm_offered.emit(config.boss_life_at(_elapsed) * _heart, config.boss_damage_at(_elapsed), config.strongholds.size() - _freed, _lit)
+		confirm_offered.emit(config.boss_life_at(_elapsed) * _heart, config.boss_damage_at(_elapsed), config.strongholds.size() - _freed, _lit, _altars)
 
 
 func is_open() -> bool:
@@ -123,6 +124,10 @@ func on_run_clock_changed(elapsed: float, duration: float) -> void:
 
 func on_prize_states_changed(states: PackedByteArray) -> void:
 	_lit = states.count(ZonesPrizes.State.LIT)
+
+
+func on_altars_changed(altars: Array[ZonesAltars.Altar]) -> void:
+	_altars = ZonesAltars.left(altars)
 
 
 ## Da ZonesErrands: la vena del cuore è spezzata.

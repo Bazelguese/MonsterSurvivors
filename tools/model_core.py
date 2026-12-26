@@ -86,10 +86,11 @@ class Model:
         self.pos, self.local, self.weights, self.part_of, self.tris = [], [], [], [], []
         self.parts = []
 
-    def sheet(self, name, points, weights, closed=False, flip=False, density=1.0, paint=None, settled=False):
+    def sheet(self, name, points, weights, closed=False, flip=False, density=1.0, paint=None, settled=False, hard=False):
         """Un telo: points[riga][colonna]; weights(riga, colonna) dà {osso: peso}.
         closed = l'ultima colonna si chiude sulla prima (tubo). settled = il verso delle facce è già
-        quello giusto: serve agli anelli quasi piatti, che _orient giudicherebbe a caso."""
+        quello giusto: serve agli anelli quasi piatti, che _orient giudicherebbe a caso.
+        hard = ogni faccia ha il suo spigolo vivo (pietra, schegge)."""
         grid = np.array(points, float)
         if closed:
             grid = np.concatenate([grid, grid[:, :1]], axis=1)
@@ -103,7 +104,7 @@ class Model:
         us = np.concatenate([[0], np.cumsum(u_steps)]) / u_steps.sum()
         vs = np.concatenate([[0], np.cumsum(v_steps)]) / v_steps.sum()
         part = len(self.parts)
-        self.parts.append(dict(slot=self.slot, name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled,
+        self.parts.append(dict(slot=self.slot, name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled, hard=hard,
                                px=(max(3, round(widest * self.density * density)), max(3, round(tallest * self.density * density)))))
         first = len(self.pos)
         for r in range(rows):
@@ -128,12 +129,34 @@ class Model:
                     self.tris.append(t[::-1] if flip else t)
         return part
 
+    def face(self, name, points, weight, paint=None, density=1.0, **more):
+        """Una faccia piana (poligono convesso, in senso antiorario per chi la guarda da fuori), a
+        spigolo vivo. more = quello che serve al suo pittore, lo ritrova in t["part"]."""
+        p = np.array(points, float)
+        out = np.cross(p[1] - p[0], p[2] - p[0])
+        side = p[1] - p[0]
+        side /= np.linalg.norm(side)
+        up = np.cross(out / np.linalg.norm(out), side)
+        flat = np.stack([p @ side, p @ up], 1)
+        flat -= flat.min(axis=0)
+        wide, tall = flat.max(axis=0)
+        first = len(self.pos)
+        self.parts.append(dict(slot=self.slot, name=name, w=wide, h=tall, paint=paint or name, closed=False, settled=True, hard=True,
+                               px=(max(3, round(wide * self.density * density)), max(3, round(tall * self.density * density))), **more))
+        for q, uv in zip(p, flat):
+            self.pos.append(q)
+            self.local.append((uv[0] / wide, uv[1] / tall))
+            self.weights.append(weight)
+            self.part_of.append(len(self.parts) - 1)
+        self.tris += [(first, first + k, first + k + 1) for k in range(1, len(p) - 1)]
+
     def finish(self):
         self.pos = np.array(self.pos)
         self.local = np.array(self.local)
         self.part_of = np.array(self.part_of)
         self.tris = np.array(self.tris)
         self._orient()
+        self._split()
         self._pack()
         self._normals()
         joints = np.zeros((len(self.pos), 4), int)
@@ -145,6 +168,27 @@ class Model:
                 joints[k, j] = self.names.index(bone)
                 amounts[k, j] = value / total
         self.joints, self.amounts = joints, amounts
+
+    # Le parti a spigolo vivo: ogni triangolo ha i suoi tre punti, così non divide la luce coi vicini.
+    def _split(self):
+        self.alone = np.full(len(self.pos), -1)
+        hard = np.array([q["hard"] for q in self.parts])[self.part_of]
+        if not hard.any():
+            return
+        ids = list(np.where(~hard)[0])
+        alone = [-1] * len(ids)
+        place = {old: new for new, old in enumerate(ids)}
+        tris = []
+        for k, t in enumerate(self.tris):
+            if hard[t[0]]:
+                tris.append([len(ids) + j for j in range(3)])
+                ids.extend(t)
+                alone.extend([k] * 3)
+            else:
+                tris.append([place[j] for j in t])
+        self.pos, self.local, self.part_of = self.pos[ids], self.local[ids], self.part_of[ids]
+        self.weights = [self.weights[j] for j in ids]
+        self.alone, self.tris = np.array(alone), np.array(tris)
 
     # I pezzi di tessuto uno accanto all'altro, a scaffali.
     def _pack(self):
@@ -209,8 +253,8 @@ class Model:
         face = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
         keys = {}
         for k in range(len(self.pos)):
-            keys.setdefault((self.part_of[k],) + tuple(np.round(self.pos[k], 5)), len(keys))
-        ids = np.array([keys[(self.part_of[k],) + tuple(np.round(self.pos[k], 5))] for k in range(len(self.pos))])
+            keys.setdefault((self.part_of[k], self.alone[k]) + tuple(np.round(self.pos[k], 5)), len(keys))
+        ids = np.array([keys[(self.part_of[k], self.alone[k]) + tuple(np.round(self.pos[k], 5))] for k in range(len(self.pos))])
         sums = np.zeros((len(keys), 3))
         for j in range(3):
             np.add.at(sums, ids[self.tris[:, j]], face)
@@ -350,8 +394,53 @@ def ramp(scale, value, rows, cols, dither=0.9):
     return scale[np.clip(np.round(step), 0, len(scale) - 1).astype(int)]
 
 
-def write_glb(path, model, png, clips, fps):
-    """clips: {nome: (elenco di pose, si ripete)}."""
+def paint_model(m, painters, glows, directions=72):
+    """Il tessuto: ogni parte la dipinge il suo pittore. glows = i colori che brillano da soli."""
+    tx = Texels(m)
+    tx.occlusion(directions)
+    img = np.zeros((m.atlas, m.atlas, 3))
+    for k, part in enumerate(m.parts):
+        rows, cols = np.where(tx.part == k)
+        if len(rows) == 0:
+            continue
+        t = dict(p=tx.p[rows, cols], n=tx.n[rows, cols], u=tx.u[rows, cols], v=tx.v[rows, cols], ao=tx.ao[rows, cols], rows=rows, cols=cols,
+                 w=part["w"], h=part["h"], name=part["name"], part=part)
+        # La luce dipinta: dall'alto, un po' davanti, e gli angoli riparati più scuri.
+        t["lit"] = 0.50 + 0.26 * t["n"][:, 1] + 0.05 * t["n"][:, 2]
+        t["dark"] = 0.35 + 0.65 * np.clip(t["ao"] * 1.12, 0, 1)
+        img[rows, cols] = painters[part["paint"]](t)
+    img = np.clip(np.round(img), 0, 255).astype(np.uint8)
+    # Il quarto canale: 255 = prende luce come tutto, 128 = brilla da solo.
+    glow = np.zeros(img.shape[:2], bool)
+    for color in glows:
+        glow |= (img == np.asarray(color)).all(axis=2)
+    return np.dstack([img, np.where(glow, 128, 255).astype(np.uint8)])
+
+
+def edged(img, solid, side, edge):
+    """Una foto grande (img, solid = dove c'è la figura) rimpicciolita a side pixel, col fondo
+    trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella."""
+    big = img.shape[0] // side
+    color = np.clip((img.astype(float) / 255) ** .86 * 255 * 1.05, 0, 255) * solid[:, :, None]
+    small = lambda a: a.reshape(side, big, side, big, -1).mean((1, 3))
+    cover = small(solid.astype(float)[:, :, None])
+    color = small(color) / np.maximum(cover, 1e-6)
+    alpha = cover[:, :, 0]
+    # Il bordo: tutto ciò che sta entro tre pixel dalla figura.
+    around = np.zeros_like(alpha)
+    room = np.pad(alpha, 3)
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            if dx * dx + dy * dy <= 10:
+                around = np.maximum(around, room[3 + dy:3 + dy + side, 3 + dx:3 + dx + side])
+    color = color * alpha[:, :, None] + np.array(edge, float) * (1 - alpha[:, :, None])
+    return np.concatenate([color, around[:, :, None] * 255], 2).round().astype(np.uint8)
+
+
+def write_glb(path, model, png, clips, fps, name="Tamer", skinned=None):
+    """clips: {nome: (elenco di pose, si ripete)}. Vuoto = una cosa ferma: niente ossa, a meno che
+    skinned sia vero (un pezzo da cucire addosso a chi i movimenti li ha)."""
+    skinned = bool(clips) if skinned is None else skinned
     blob = bytearray()
     views, accessors = [], []
 
@@ -382,6 +471,8 @@ def write_glb(path, model, png, clips, fps):
         JOINTS_0=accessor(model.joints, "VEC4", 5123, 34962),
         WEIGHTS_0=accessor(model.amounts, "VEC4", 5126, 34962)),
         indices=accessor(model.tris.reshape(-1), "SCALAR", 5123, 34963), material=0)
+    if not skinned:
+        prim["attributes"].pop("JOINTS_0"), prim["attributes"].pop("WEIGHTS_0")
     binds = []
     for origin in model.rest:
         m = np.eye(4)
@@ -389,17 +480,17 @@ def write_glb(path, model, png, clips, fps):
         binds.append(m.T.reshape(-1))
     bind = accessor(np.array(binds), "MAT4", 5126)
     nodes = []
-    for k, name in enumerate(model.names):
+    for k, bone_name in enumerate(model.names):
         parent = model.parents[k]
         offset = model.rest[k] - (model.rest[parent] if parent >= 0 else 0)
-        node = dict(name=name, translation=[float(x) for x in offset])
+        node = dict(name=bone_name, translation=[float(x) for x in offset])
         kids = [j for j, q in enumerate(model.parents) if q == k]
         if kids:
             node["children"] = kids
         nodes.append(node)
-    nodes.append(dict(name="Body", mesh=0, skin=0))
+    nodes.append(dict(name="Body", mesh=0, skin=0) if skinned else dict(name="Body", mesh=0))
     animations = []
-    for name, (poses, _loop) in clips.items():
+    for clip, (poses, _loop) in clips.items():
         times = accessor(np.arange(len(poses)) / fps, "SCALAR", 5126, None, True)
         samplers, channels = [], []
         for k, bone in enumerate(model.names):
@@ -414,16 +505,18 @@ def write_glb(path, model, png, clips, fps):
                 base = np.array(nodes[k]["translation"])
                 samplers.append(dict(input=times, output=accessor(moves + base, "VEC3", 5126), interpolation="LINEAR"))
                 channels.append(dict(sampler=len(samplers) - 1, target=dict(node=k, path="translation")))
-        animations.append(dict(name=name, samplers=samplers, channels=channels))
+        animations.append(dict(name=clip, samplers=samplers, channels=channels))
     image = view(png)
     doc = dict(asset=dict(version="2.0", generator="Monster Survivors, forno dei modelli"), scene=0,
                scenes=[dict(nodes=[k for k, q in enumerate(model.parents) if q < 0] + [len(nodes) - 1])],
-               nodes=nodes, meshes=[dict(name="Tamer", primitives=[prim])],
+               nodes=nodes, meshes=[dict(name=name, primitives=[prim])],
                skins=[dict(joints=list(range(len(model.names))), inverseBindMatrices=bind, skeleton=0)],
                materials=[dict(name="Cloth", pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=1))],
                textures=[dict(source=0, sampler=0)], samplers=[dict(magFilter=9728, minFilter=9728)],
                images=[dict(bufferView=image, mimeType="image/png")],
                animations=animations, accessors=accessors, bufferViews=views)
+    if not skinned:
+        del doc["skins"]
     while len(blob) % 4:
         blob.append(0)
     if not animations:
@@ -437,7 +530,7 @@ def write_glb(path, model, png, clips, fps):
         f.write(struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
 
 
-def snapshot(model, texture, pose, turn, tilt=12.0, w=420, h=560, tall=2.0, middle=0.88, wire=False, back=(38, 44, 52)):
+def snapshot(model, texture, pose, turn, tilt=12.0, w=420, h=560, tall=2.0, middle=0.88, wire=False, back=(38, 44, 52), glow=False):
     """Una foto veloce del modello in posa, senza Godot (per guardarlo mentre si lavora)."""
     p, n = model.posed(pose, True)
     view = axis_rot((1, 0, 0), tilt) @ axis_rot((0, 1, 0), turn)
@@ -459,6 +552,8 @@ def snapshot(model, texture, pose, turn, tilt=12.0, w=420, h=560, tall=2.0, midd
         near[rows, cols] = depth[ok]
         uv = (weights @ model.uv[ids] * a).astype(int)
         shade = 0.80 + 0.28 * np.clip((weights @ tn[ids]) @ light, -0.6, 1)
+        if glow:  # quello che brilla da solo non si scurisce
+            shade = np.where(texture[uv[:, 1] % a, uv[:, 0] % a, 3] < 200, 1.0, shade)
         color = texture[uv[:, 1] % a, uv[:, 0] % a, :3] * shade[:, None]
         if wire:
             color = np.where((weights.min(axis=1) < 0.05)[:, None], 20, color)

@@ -5046,6 +5046,38 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova:** duello del domatore 33 controlli, vetrina 67 (cappotto e sciarpa anche coi movimenti nuovi: zero buchi), scena della vittoria con un controllo in più. 85 lanci: 80 a posto al primo giro, 5 falliti per due cause, corrette e rilanciate a posto. La prima era vera: la radura contava la camera nuova fra quelle da liberare e perdeva alberi e due pietre (`win_shot` resta fuori da `shots()`). La seconda era nella prova nuova.
 - **Giudizio di Davide:** "Va bene, unisci PR 150". Il piano delle animazioni A1-A3 è finito.
 
+## 2026-12-26 — I cimeli in 3D, passo R1: tre di prova
+
+- Fatto: Campanella, Seme testardo e Coda di cometa sono modelli 3D della stessa mano del domatore (forno nuovo `tools/relic_model.py`) e girano sul poster della schermata della scelta. Nella mappa grande c'è la loro foto nuova; gli altri 12 tengono l'icona di prima. Vetrina accanto al domatore: `scenes/tests/test_relic_models.tscn` (Invio apre la scelta vera).
+- Verificato: 18 controlli della vetrina, 49 dei cimeli nella brughiera, il domatore in vetrina, partita e duello, gli shader preparati. Il domatore risfornato è identico. Un difetto trovato e corretto: la cometa, girando, toccava il bordo del riquadro.
+- Aperto: il giudizio di Davide (sembrano dello stesso mondo?), poi R2 (gli altri 12) e R3 (l'altare).
+
+## 2026-12-26 — I cimeli in 3D, passo R2: gli altri dodici
+
+- Davide, sui tre di prova: "Sì, fai gli altri 12".
+- Fatto: tutti e 15 i cimeli sono modelli 3D e girano sul poster della scelta; sulla mappa grande ci sono le loro foto. Due hanno cambiato colore, come da progetto: Tre corde da lilla a oro pallido, Mortaio da viola a verde bottiglia. Le ricette del forno sono divise una famiglia per file.
+- Verificato: vetrina 42 controlli, cimeli nella brughiera 49, nel duello 77, shader 5; i tre approvati sono rimasti identici e una seconda sfornata dà gli stessi file. Guardati nel motore uno per uno, sul poster, accanto al domatore e in piccolo a 68 pixel.
+- Aperto: il giudizio di Davide, poi R3 (l'altare).
+
+## 2026-12-26 — I cimeli in 3D, passo R3: l'altare
+
+- Davide: "Sì, fai l'altare".
+- Fatto: battuto il guardiano e deciso il patto, dove è caduto la terra trema e si alza un altare di pietra spaccata. Con E si sceglie fra tre cimeli, e quello preso gira sopra l'altare per tutta la partita, nella luce del suo colore. Non scade; finché non è usato sta su radar e mappa, e la conferma della tana avverte. Ai ladri battuti se ne alza uno anche lì. Due suoni nuovi: l'altare che esce e il cimelio che compare.
+- Scelte di Claude: il posto si sposta al più di una dozzina di passi (di solito nessuno) per lasciare liberi gli altri tasti E e le costruzioni; se fra le costruzioni non ci sono 7 unità libere ci si accontenta di 3 (4 casi su 320 provati); il viandante non si ferma accanto a un altare. Il riquadro dei cimeli sulla mappa è sceso un poco: copriva il numero dei nemici sotto il radar.
+- Verificato: 35 controlli dell'altare, più quelli di cimeli, caccia, ladri, viandante, Colosso, tana, gigante e squadra; nessun errore di shader; due partite automatiche: nella prima tutti e cinque gli altari usati (poi il giocatore automatico ha perso contro il gigante), nella seconda tre altari, i ladri battuti, il gigante e l'arrivo al boss. L'altare dei ladri è provato nella sua prova, non in quella partita, che è scesa nella tana subito dopo. Foto guardate una per una, anche in mezzo all'orda.
+- Giudizio di Davide, 2026-12-26: "Va bene, unisci la PR" (unita, PR 151).
+- 2026-12-26 — Registro del domatore coi dati veri del gioco (chiesto da Davide): per le 8 linee già nel gioco `tools/dex_export.gd` fa leggere a Godot i file .tres (nomi degli stadi, 9 statistiche, attacco base, passive, mosse d'inizio, a livello, da obiettivo e firme coi numeri e le frasi di TechniqueInfo, carattere, duello, evoluzione, parti del corpo, contatore del duello); le mosse del corpo con l'elemento della parte. Tabella dei tipi: quella del design confrontata col gioco, oggi uguali (28 reazioni), con la descrizione del gioco di ogni reazione. Artifact aggiornato.
+
+## 2026-12-26 — Prova: i frutti dei tipi in 3D
+
+- Davide: "vorrei un bel po' di frutti, di forme diverse e di colore uguale a quelli del tipo, volevo fare dei frutti che fossero come le mt". Poi, a lavoro in corso: "Li volevo più in stile one piece come forma, cioè volevo che le forme fossero praticamente reali ma che la stranezza fosse il colore e magari qualche altro dettaglio".
+- Fatto: 24 frutti, tre per tipo, ognuno un frutto vero e tutti diversi, col colore letto dal file del tipo. I dettagli strani: il picciolo a ricciolo e, sulla buccia, un disegno per tipo (fiamme, onde, crepe, rampicante, mulinelli, saette, lamiere coi rivetti, occhi). Li fa `tools/fruit_model.py` col forno dei cimeli; vetrina `scenes/tests/test_fruits.tscn`. La prima versione (forme inventate) è stata buttata.
+- Scelte di Claude: quale frutto va con quale tipo; un disegno diverso per tipo invece delle spirali su tutto, che sono il segno dei frutti di One Piece. Ananas, anguria, mora, annona, durian e mangostano (questo solo dentro) tengono la loro buccia vera.
+- Verificato: 120 controlli del forno e 25 della vetrina nel motore, nessun errore di shader; i 15 cimeli risfornati sono identici a prima.
+- Risposte di Davide, 2026-12-26, per quando i frutti entreranno nel gioco: un frutto insegna una mossa precisa; lo mangia solo un mostro dello stesso tipo; quanti ne vuole; si trovano su alberi sparsi per la mappa; "Lo stesso frutto può dare mosse diverse, l'assegnazione è solo in game ma mica facciamo un frutto per mossa" (quindi i 24 bastano).
+- Da sapere allora: oggi ogni linea impara già da sola tutte le mosse di catalogo del suo tipo, quindi un frutto le anticiperebbe soltanto (detto a Davide nella domanda).
+- Chiuso qui: "Non ti preoccupare ora, mi servivano solo i modelli". Nel gioco non c'è niente e non va costruito finché non lo chiede.
+
 ## 2026-12-26 — Equipaggiamento del domatore: il progetto dei set
 
 - **Chiesto da Davide:** cambiare cappello, guanti e vestito e vederli addosso. Deciso da lui, una domanda alla volta: una parte si trova in partita e una resta; quella che resta "si sblocca con imprese"; quella che si trova sono "oggetti nuovi a parte", non i cimeli; per ora niente effetti, "dobbiamo solo fare un sacco di set incredibili bellissimi".

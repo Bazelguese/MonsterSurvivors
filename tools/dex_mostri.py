@@ -2,10 +2,13 @@
 # per sfogliare le 36 linee di mostri come un bestiario da tasca.
 # Legge gli stessi dati della wiki (tools/wiki_mostri.py: docs/MOSTRI.md e docs/LINEE_EVOLUTIVE.md)
 # e la tabella di debolezze, resistenze e reazioni da docs/DESIGN.md.
-# Uso: python3 tools/dex_mostri.py <cartella di uscita>
+# Per le linee che sono già nel gioco (data/monsters/) prende i dati veri dai file .tres,
+# facendoli leggere a Godot con tools/dex_export.gd (nomi, statistiche, passive, mosse coi numeri,
+# frasi del duello); --no-game salta questo passo e usa solo i documenti.
+# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game]
 # Scrive <cartella>/index.html (da tools/dex_mostri_template.html), lines.json, types.json e sprites/.
 # La pagina è l'artifact https://claude.ai/artifact/Hwch7rQggfccAJByvctih2 (si ripubblicano tutti i file della cartella).
-import json, os, re, sys
+import json, os, re, subprocess, sys
 from PIL import Image
 
 sys.argv, ARGS = sys.argv[:1], sys.argv[1:]
@@ -13,8 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wiki_mostri as w  # noqa: E402
 
 if not ARGS:
-    sys.exit('Uso: python3 tools/dex_mostri.py <cartella di uscita>')
+    sys.exit('Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game]')
 OUT = ARGS[0]
+USE_GAME = '--no-game' not in ARGS
 REPO = w.REPO
 ORDER = ['Fuoco', 'Acqua', 'Terra', 'Natura', 'Aria', 'Fulmine', 'Metallo', 'Corruzione']
 FILES = {'Fuoco': 'fire', 'Acqua': 'water', 'Terra': 'earth', 'Natura': 'nature', 'Aria': 'air',
@@ -95,6 +99,34 @@ assert len(weak) == 8 and len(reactions) == 28, (len(weak), len(reactions))
 types = {'order': ORDER, 'colors': colors, 'weak': weak, 'resist': resist, 'reactions': reactions,
          'weakness': 1.5, 'resistance': 0.5}
 
+# --- i dati veri del gioco, letti da Godot ---
+game = {}
+if USE_GAME:
+    os.makedirs(OUT, exist_ok=True)
+    tmp = os.path.abspath(f'{OUT}/_game.json')
+    r = subprocess.run([f'{REPO}/tools/godot.sh', '--headless', '--path', REPO, '--script', 'res://tools/dex_export.gd', '--', tmp],
+                       capture_output=True, text=True, timeout=900)
+    if not os.path.exists(tmp):
+        sys.exit('Godot non ha scritto i dati del gioco:\n' + r.stdout[-2000:] + r.stderr[-2000:])
+    game = json.load(open(tmp, encoding='utf-8'))
+    os.remove(tmp)
+    for L in lines:
+        g = game['lines'].get(L['sprite'])
+        if g:
+            L['game'] = g
+            L['names'] = [st['name'] for st in g['stages']]
+            L['zone'] = g['zone']
+    gt = game['types']
+    same = all(set(gt['weak'][e]) == set(weak[e]) and set(gt['resist'][e]) == set(resist[e]) for e in ORDER)
+    gk = {frozenset((x['a'], x['b'])): x for x in gt['reactions']}
+    for x in reactions:
+        g = gk.get(frozenset((x['a'], x['b'])))
+        x['game_name'] = g['name'] if g else ''
+        x['game_text'] = g['text'] if g else ''
+        same = same and g is not None and g['name'] == x['name']
+    types['game'] = {'weak': gt['weak'], 'resist': gt['resist'], 'same': same,
+                     'weakness': gt['weakness'], 'resistance': gt['resistance']}
+
 os.makedirs(f'{OUT}/sprites', exist_ok=True)
 for L in lines:
     for k in (1, 2, 3):
@@ -106,4 +138,6 @@ with open(f'{OUT}/types.json', 'w', encoding='utf-8') as f:
     json.dump(types, f, ensure_ascii=False, indent=1)
 page = open(f'{os.path.dirname(os.path.abspath(__file__))}/dex_mostri_template.html', encoding='utf-8').read()
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
-print('linee', len(lines), 'reazioni', len(reactions), 'kB dati', os.path.getsize(f'{OUT}/lines.json') // 1024)
+print('linee', len(lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
+      'tabella del gioco uguale al design' if types.get('game', {}).get('same') else 'tabella del gioco DIVERSA (o non letta)',
+      'kB dati', os.path.getsize(f'{OUT}/lines.json') // 1024)

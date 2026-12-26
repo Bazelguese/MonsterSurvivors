@@ -20,7 +20,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from model_core import (Model, Texels, axis_rot, hexes, noise, ramp, smooth, snapshot, write_glb)
+from model_core import (Model, axis_rot, edged, hexes, noise, paint_model, ramp, smooth, snapshot, write_glb)
 from tamer_moves import (ARM, CHAINS, CLIPS, COAT_JOINTS, COAT_SKIRT, FORE, GROUND_SHARE, RUN_SECONDS, RUN_SPEED, SHOULDER, SHORT_TOP, SHORT_WAY, TAIL_STEP, TAIL_TOP, TAIL_WAY, UPPER, bones, learn_soles, portrait_pose)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "tamer")
@@ -493,23 +493,7 @@ def hair(m):
 
 # --- Il tessuto ------------------------------------------------------------------------------
 def paint(m, directions=72):
-    tx = Texels(m)
-    tx.occlusion(directions)
-    img = np.zeros((m.atlas, m.atlas, 3))
-    for k, part in enumerate(m.parts):
-        rows, cols = np.where(tx.part == k)
-        if len(rows) == 0:
-            continue
-        t = dict(p=tx.p[rows, cols], n=tx.n[rows, cols], u=tx.u[rows, cols], v=tx.v[rows, cols], ao=tx.ao[rows, cols], rows=rows, cols=cols,
-                 w=part["w"], h=part["h"], name=part["name"])
-        # La luce dipinta: dall'alto, un po' davanti, e gli angoli riparati più scuri.
-        t["lit"] = 0.50 + 0.26 * t["n"][:, 1] + 0.05 * t["n"][:, 2]
-        t["dark"] = 0.35 + 0.65 * np.clip(t["ao"] * 1.12, 0, 1)
-        img[rows, cols] = PAINTERS[part["paint"]](t)
-    img = np.clip(np.round(img), 0, 255).astype(np.uint8)
-    # Il quarto canale: 255 = prende luce come tutto, 128 = brilla da solo (gli occhi).
-    glow = np.any([(img == g).all(axis=2) for g in GLOWS], axis=0)
-    return np.dstack([img, np.where(glow, 128, 255).astype(np.uint8)])
+    return paint_model(m, PAINTERS, GLOWS, directions)
 
 
 def folds(p, along, seed, sharp=2.2):
@@ -902,20 +886,7 @@ def portrait(m, texture):
     p.move("hips", 0, -m.posed(p)[SOLID(m), 1].min())
     img = snapshot(m, texture, p, 38, 4, FACE * big, FACE * big, .70, 1.545, back=empty)
     solid = np.any(img != np.array(empty, np.uint8), 2)
-    color = np.clip((img.astype(float) / 255) ** .86 * 255 * 1.05, 0, 255) * solid[:, :, None]
-    small = lambda a: a.reshape(FACE, big, FACE, big, -1).mean((1, 3))
-    cover = small(solid.astype(float)[:, :, None])
-    color = small(color) / np.maximum(cover, 1e-6)
-    alpha = cover[:, :, 0]
-    # Il bordo: tutto ciò che sta entro tre pixel dalla figura.
-    around = np.zeros_like(alpha)
-    room = np.pad(alpha, 3)
-    for dy in range(-3, 4):
-        for dx in range(-3, 4):
-            if dx * dx + dy * dy <= 10:
-                around = np.maximum(around, room[3 + dy:3 + dy + FACE, 3 + dx:3 + dx + FACE])
-    color = color * alpha[:, :, None] + np.array(EDGE, float) * (1 - alpha[:, :, None])
-    return Image.fromarray(np.concatenate([color, around[:, :, None] * 255], 2).round().astype(np.uint8), "RGBA")
+    return Image.fromarray(edged(img, solid, FACE, EDGE), "RGBA")
 
 
 def make(look, args):

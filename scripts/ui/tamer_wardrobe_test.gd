@@ -77,7 +77,7 @@ func _pieces() -> Array[TamerPieceData]:
 
 
 func _tell() -> void:
-	if _worn.is_empty():
+	if _worn.is_empty() or _photo:
 		return
 	var names: Array[String] = []
 	for k: int in _worn:

@@ -173,6 +173,7 @@ var _freed: Dictionary[int, bool] = {}
 # I cimeli che si hanno; il viandante a portata di mano, e un patto lì vicino che passa prima;
 # i ladri l'hanno preso; quanti ne sono caduti in tutto, e quanti quando è nata la luna.
 var _relics: Array[RelicData] = []
+var _altars: Array[ZonesAltars.Altar] = []
 var _prompt: bool = false
 var _pact_near: bool = false
 var _stolen: RelicData
@@ -342,6 +343,10 @@ func on_enemies_defeated(total: int) -> void:
 
 func on_relics_changed(owned: Array[RelicData]) -> void:
 	_relics = owned
+
+
+func on_altars_changed(altars: Array[ZonesAltars.Altar]) -> void:
+	_altars = altars
 
 
 func on_pact_prompt_changed(elite_id: int) -> void:
@@ -896,7 +901,7 @@ static func levels_text(levels: float) -> String:
 
 func _settle_theft(won: bool) -> void:
 	if won:
-		told.emit("Ladri presi!", "%s torna: scegline un altro" % _stolen.display_name if _stolen != null else "Avevano un cimelio: sceglilo", WON_COLOR)
+		told.emit("Ladri presi!", "%s torna, e si alza un altare" % _stolen.display_name if _stolen != null else "Avevano un cimelio: si alza un altare", WON_COLOR)
 		loot_won.emit()
 	elif _stolen != null:
 		told.emit("Sono arrivati alla tana", "%s resta spento finché liberi una roccaforte" % _stolen.display_name, LOST_COLOR)
@@ -1092,7 +1097,7 @@ func _roadside() -> Vector2:
 		for n: int in range(1, steps):
 			var spot: Vector2 = from.lerp(to, float(n) / steps)
 			var far: float = _tamer.distance_to(spot)
-			if far < config.rally_near.x or not _is_clear(spot) or _in_a_place(spot):
+			if far < config.rally_near.x or not _is_clear(spot) or _in_a_place(spot) or _by_an_altar(spot):
 				continue
 			if far <= config.rally_near.y:
 				good.append(spot)
@@ -1186,6 +1191,11 @@ func _rally_spot() -> Vector2:
 			best_far = far
 			best = spot
 	return best if good.is_empty() else good[_rng.randi() % good.size()]
+
+
+# Il viandante e un altare si usano tutti e due con E.
+func _by_an_altar(spot: Vector2) -> bool:
+	return _altars.any(func(altar: ZonesAltars.Altar) -> bool: return altar.at.distance_to(spot) < config.altar_room)
 
 
 func _is_clear(spot: Vector2) -> bool:

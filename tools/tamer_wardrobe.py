@@ -976,7 +976,7 @@ def write_piece(name, slot, m, texture, clips):
     os.makedirs(os.path.join(HOME, ART), exist_ok=True)
     blank = io.BytesIO()
     Image.new("RGB", (1, 1)).save(blank, "PNG")
-    write_glb(os.path.join(HOME, stem + ".glb"), m.only(slot), blank.getvalue(), clips if slot == "body" else {}, tm.FPS)
+    write_glb(os.path.join(HOME, stem + ".glb"), m.only(slot), blank.getvalue(), clips if slot == "body" else {}, tm.FPS, skinned=True)
     write_new(stem + ".glb.import", GLB_IMPORT)
     if slot != "body":
         write_texture(stem + ".png", quarter(m, texture, slot))
