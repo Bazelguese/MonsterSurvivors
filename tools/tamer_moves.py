@@ -338,8 +338,8 @@ def glance(t):
 
 
 # --- Corsa: quella di un uomo vero -----------------------------------------------------------
-# Tempi e angoli di chi corre davvero a questa velocità: circa 200 passi al minuto, il piede a terra
-# per 0,16 secondi, un attimo in volo fra un passo e l'altro, busto avanti di una ventina di gradi.
+# I tempi di chi corre davvero a questa velocità (fonte nel diario): circa 200 passi al minuto, il
+# piede a terra per 0,16 secondi, un attimo in volo fra un passo e l'altro, busto avanti di una ventina di gradi.
 # Più fitta sembra che zampetti, più molleggiata "la pantera rosa" (Davide, 2026-12-26).
 RUN_SPEED = 6.0             # la stessa di run_speed in data/config/tamer_model.tres
 RUN_SECONDS = 18 / 30
