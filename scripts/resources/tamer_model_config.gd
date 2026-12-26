@@ -68,6 +68,12 @@ extends Resource
 ## Quanto il cappotto sta lontano dal centro di una gamba, per non attraversarla: dal ginocchio in
 ## giù, e in cima alla coscia (poco, se no sul fianco sporge come una gonna col cerchio).
 @export var leg_radius: float = 0.15
+## Quanto di più dal ginocchio in giù, se il vestito non ha lo spacco dietro.
+@export var closed_room: float = 0.02
+## E quante volte in più si rifanno i conti: la stoffa tira tutta attorno.
+@export var closed_rounds: int = 2
+## Quanto un lato si porta dietro l'altro (1 = tutto: ma allora tira anche il davanti).
+@export var closed_drag: float = 0.8
 @export var hip_radius: float = 0.12
 ## Quanto si può allungare fra una fila e l'altra, e quante volte per passo si rifanno i conti.
 @export_range(1.0, 2.0, 0.01) var coat_stretch: float = 1.15

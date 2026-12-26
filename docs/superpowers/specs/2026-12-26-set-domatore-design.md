@@ -2,7 +2,7 @@
 
 **Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
 
-**Stato: proposta, da approvare.** `[D]` = deciso da Davide, `[P]` = proposta di Claude.
+**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). Fatto V1, aspetta il suo giudizio.** `[D]` = deciso da Davide, `[P]` = proposta di Claude.
 
 ## Cosa si vuole
 - `[D]` Cambiare cappello, guanti e vestito, e vederli addosso al domatore.

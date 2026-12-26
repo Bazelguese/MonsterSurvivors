@@ -5051,3 +5051,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Chiesto da Davide:** cambiare cappello, guanti e vestito e vederli addosso. Deciso da lui, una domanda alla volta: una parte si trova in partita e una resta; quella che resta "si sblocca con imprese"; quella che si trova sono "oggetti nuovi a parte", non i cimeli; per ora niente effetti, "dobbiamo solo fare un sacco di set incredibili bellissimi".
 - **Scritto:** `docs/superpowers/specs/2026-12-26-set-domatore-design.md`, dodici set proposti in cinque passi (V1-V5).
 - **Aperto:** la sua approvazione; niente è costruito. Con la parte che resta fra le partite cambia quello che `DESIGN.md` tiene fuori dal prototipo: si aggiorna quando ci si arriva.
+
+## 2026-12-26 — Set del domatore, passo V1: il camerino e i primi tre set
+
+- **Approvato da Davide:** "Approvo, parti". Scelte tecniche in `docs/superpowers/plans/2026-12-26-set-domatore-v1.md`.
+- **Fatto:** tre set, Corvo (cappello, becco, mantello di piume, artigli), Palombaro (elmo d'ottone con la lampada dentro, tuta cerata, piombi) e Cervo (teschio con un corno spezzato, pelliccia, foglie, mani di radici). Testa, mani e vestito si mescolano; la sciarpa ha tre colori. Anche i tre domatori di oggi sono diventati set.
+- **Camerino:** `scenes/tests/test_tamer_wardrobe.tscn`. La partita e il duello per ora non cambiano: i loro tre modelli escono dal forno identici a prima.
+- **Trovato e corretto:** nei mantelli chiusi dietro la gamba in corsa bucava la stoffa (il cappotto di prima ha lo spacco): ora i due lati si portano dietro l'un l'altro, solo in quei vestiti. Fra polsino e guanto restava un filo di vuoto.
+- **Da sapere:** nei vestiti nuovi il conto dei buchi lascia passare la piega dell'anca di chi è in ginocchio o seduto fino a 21 centimetri dall'anca, contro i 17 del cappotto di sempre (per Corvo e Cervo è un fotogramma solo della caduta, a 20,8).
+- **Aperto:** il giudizio di Davide. Poi V2.

@@ -77,6 +77,18 @@ func _ready() -> void:
 
 ## Mette un altro aspetto (stesso scheletro, stessi movimenti).
 func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
+	_put_on(new_model, new_cloth, [])
+
+
+## Lo veste a pezzi (testa, mani, vestito), col colore della sciarpa.
+func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerPieceData]) -> void:
+	var cloths: Array[Texture2D] = [scarf]
+	for piece: TamerPieceData in pieces:
+		cloths.append(piece.cloth)
+	_put_on(body_model, TamerOutfit.sew(cloths), pieces)
+
+
+func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData]) -> void:
 	if _model != null:
 		_model.queue_free()
 		remove_child(_model)
@@ -84,6 +96,8 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_model = new_model.instantiate() as Node3D
 	add_child(_model)
 	_mesh = _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	if not pieces.is_empty():
+		TamerOutfit.dress(_mesh, pieces)
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo diamo noi, così in Focus rallenta con tutto il resto.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -99,7 +113,7 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 		_upper.append(_skeleton.find_bone(id))
 	_over = &""
 	_cloth = TamerCloth.new()
-	_cloth.setup(_skeleton, config, _mesh)
+	_cloth.setup(_skeleton, config, _mesh, pieces.any(func(piece: TamerPieceData) -> bool: return piece.closed_back))
 	_wait_glance()
 
 

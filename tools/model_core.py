@@ -73,8 +73,11 @@ FLAT = 1e-7
 
 
 class Model:
-    def __init__(self, bones, density, atlas):
-        """bones: elenco di (nome, padre, dove sta). density: pixel per unità."""
+    def __init__(self, bones, density, atlas, slots=()):
+        """bones: elenco di (nome, padre, dove sta). density: pixel per unità. slots: i pezzi separati
+        (fino a quattro), ognuno col suo quarto del foglio; si sceglie con `slot` prima dei teli."""
+        self.slots = list(slots)
+        self.slot = self.slots[0] if slots else None
         self.names = [b[0] for b in bones]
         self.parents = [self.names.index(b[1]) if b[1] else -1 for b in bones]
         self.rest = np.array([b[2] for b in bones], float)
@@ -100,7 +103,7 @@ class Model:
         us = np.concatenate([[0], np.cumsum(u_steps)]) / u_steps.sum()
         vs = np.concatenate([[0], np.cumsum(v_steps)]) / v_steps.sum()
         part = len(self.parts)
-        self.parts.append(dict(name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled,
+        self.parts.append(dict(slot=self.slot, name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled,
                                px=(max(3, round(widest * self.density * density)), max(3, round(tallest * self.density * density)))))
         first = len(self.pos)
         for r in range(rows):
@@ -146,22 +149,43 @@ class Model:
     # I pezzi di tessuto uno accanto all'altro, a scaffali.
     def _pack(self):
         pad = 2
-        order = sorted(range(len(self.parts)), key=lambda k: (-self.parts[k]["px"][1], k))
-        x = y = pad
-        shelf = 0
-        for k in order:
-            w, h = self.parts[k]["px"]
-            if x + w + pad > self.atlas:
-                x, y, shelf = pad, y + shelf + 2 * pad, 0
-            self.parts[k]["at"] = (x, y)
-            x += w + 2 * pad
-            shelf = max(shelf, h)
-        self.used = y + shelf + pad
-        if self.used > self.atlas:
-            raise SystemExit("Il tessuto non ci sta: servono %d pixel su %d." % (self.used, self.atlas))
+        self.used = 0
+        for slot in self.slots or [None]:
+            side = self.atlas // 2 if self.slots else self.atlas
+            left, top = self.corner(slot)
+            order = sorted((k for k, q in enumerate(self.parts) if q["slot"] == slot), key=lambda k: (-self.parts[k]["px"][1], k))
+            x = y = pad
+            shelf = 0
+            for k in order:
+                w, h = self.parts[k]["px"]
+                if x + w + pad > side:
+                    x, y, shelf = pad, y + shelf + 2 * pad, 0
+                self.parts[k]["at"] = (left + x, top + y)
+                x += w + 2 * pad
+                shelf = max(shelf, h)
+            used = y + shelf + pad
+            self.used = max(self.used, used)
+            if used > side:
+                raise SystemExit("Il tessuto non ci sta%s: servono %d pixel su %d." % (" (%s)" % slot if slot else "", used, side))
         at = np.array([p["at"] for p in self.parts], float)[self.part_of]
         size = np.array([p["px"] for p in self.parts], float)[self.part_of]
         self.uv = (at + 0.5 + self.local * (size - 1)) / self.atlas
+
+    def corner(self, slot):
+        """L'angolo del quarto di foglio di un pezzo."""
+        k = self.slots.index(slot) if slot else 0
+        return k % 2 * (self.atlas // 2), k // 2 * (self.atlas // 2)
+
+    def only(self, slot):
+        """Un pezzo solo, con le stesse ossa e il suo quarto di foglio che diventa il foglio intero."""
+        out = object.__new__(Model)
+        out.names, out.parents, out.rest = self.names, self.parents, self.rest
+        mine = np.array([self.parts[q]["slot"] == slot for q in self.part_of])
+        number = np.cumsum(mine) - 1
+        out.tris = number[self.tris[mine[self.tris[:, 0]]]]
+        out.pos, out.normal, out.joints, out.amounts = (a[mine] for a in (self.pos, self.normal, self.joints, self.amounts))
+        out.uv = self.uv[mine] * 2 - np.array(self.corner(slot)) / (self.atlas // 2)
+        return out
 
     # Normali morbide dentro un telo, spigolo vivo fra un telo e l'altro.
     def volume(self, part):
@@ -402,6 +426,8 @@ def write_glb(path, model, png, clips, fps):
                animations=animations, accessors=accessors, bufferViews=views)
     while len(blob) % 4:
         blob.append(0)
+    if not animations:
+        del doc["animations"]
     doc["buffers"] = [dict(byteLength=len(blob))]
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)

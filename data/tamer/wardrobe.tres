@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TamerWardrobeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tamer_wardrobe_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="set"]
+[ext_resource type="PackedScene" path="res://art/tamer/wardrobe/body.glb" id="body"]
+[ext_resource type="Resource" path="res://data/tamer/sets/hood.tres" id="hood"]
+[ext_resource type="Resource" path="res://data/tamer/sets/hat.tres" id="hat"]
+[ext_resource type="Resource" path="res://data/tamer/sets/bare.tres" id="bare"]
+[ext_resource type="Resource" path="res://data/tamer/sets/raven.tres" id="raven"]
+[ext_resource type="Resource" path="res://data/tamer/sets/diver.tres" id="diver"]
+[ext_resource type="Resource" path="res://data/tamer/sets/stag.tres" id="stag"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_ochre.png" id="ochre"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rust.png" id="rust"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_petrol.png" id="petrol"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+sets = Array[ExtResource("set")]([ExtResource("hood"), ExtResource("hat"), ExtResource("bare"), ExtResource("raven"), ExtResource("diver"), ExtResource("stag")])
+scarves = Array[Texture2D]([ExtResource("ochre"), ExtResource("rust"), ExtResource("petrol")])
