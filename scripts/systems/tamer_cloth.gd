@@ -3,7 +3,7 @@ extends RefCounted
 ## Cappotto e sciarpa del domatore in 3D: ogni osso della stoffa è una punta con un peso, tirata
 ## verso la posa del movimento e frenata dall'aria. Così resta indietro quando lui parte, va avanti
 ## quando frena, si apre quando gira, e da ferma la muove un filo di vento.
-## Il cappotto è una rete: quattro file di tre pezzi per lato, da davanti a dietro. Le gambe la
+## Il cappotto è una rete: quattro file di quattro pezzi per lato, da davanti a dietro. Le gambe la
 ## spingono in fuori (mai attraverso) e ogni fila si tira dietro quelle accanto. Allo stesso modo
 ## braccia e schiena spingono le code della sciarpa, sempre all'indietro.
 ## Lo usa TamerModel, dopo aver fatto avanzare il movimento. Numeri: data/config/tamer_model.tres, "Stoffa".
@@ -16,22 +16,36 @@ class Link:
 	var scarf: bool
 	var depth: int
 	var side: float
+	var chain: int
+	var before: Vector3
 	var asked: Quaternion
 	var written: Quaternion
 	var spot: Vector3
 	var speed: Vector3
 	var goal: Vector3
 	# Il pezzo sopra, da che parte sta il fuori (visto dal bacino, per la sciarpa dal petto), dove
-	# comincia adesso; solo per il cappotto, il pezzo accanto nella fila prima e quanto distano da fermi.
+	# comincia adesso; solo per il cappotto, i pezzi accanto e quanto distano da fermi.
 	var above: Link
-	var beside: Link
-	var gap: float
+	var beside: Array[Link] = []
+	var gaps: PackedFloat32Array = PackedFloat32Array()
 	var length: float
 	var out: Vector3
 	var head: Vector3
+	# Nello spazio dello scheletro: dove comincia rispetto al pezzo sopra, dove comincia e com'è girato.
+	# Le ossa si leggono e si scrivono una volta a fotogramma: rileggerle a ogni passo costa troppo.
+	var offset: Vector3
+	var start: Vector3
+	var root: Transform3D
+	var turned: Quaternion
+	# Dove comincia e com'è girato il pezzo sopra nel movimento: la sciarpa torna verso quella posa, il cappotto pende
+	# da dov'è adesso il pezzo sopra.
+	var posed: Quaternion
+	var posed_start: Vector3
 
 const CHAINS: int = 4
-const LINKS: int = 3
+const LINKS: int = 4
+## Quanti pezzi, dall'alto, sono cuciti fra loro dietro: sotto comincia lo spacco.
+const SEWN: int = 2
 const SCARF: Array[String] = ["tail0", "tail1", "tail2", "tail3", "short0", "short1"]
 const LEGS: Array[String] = ["thighL", "shinL", "footL", "thighR", "shinR", "footR"]
 const ARMS: Array[String] = ["armL", "foreL", "handL", "armR", "foreR", "handR"]
@@ -42,23 +56,36 @@ const TOE: Vector3 = Vector3(0.0, -0.055, 0.14)
 const FINGERS: Vector3 = Vector3(0.09, -0.12, 0.0)
 const BACK_LOW: Vector3 = Vector3(0.17, -0.25, -0.05)
 const BACK_HIGH: Vector3 = Vector3(0.14, 0.13, 0.0)
+## Da che punto di un pezzo in giù il corpo lo spinge: più su è appeso, e spingerlo lo gonfierebbe.
+const SHORTEST: float = 0.5
 const STEP: float = 1.0 / 60.0
 
 var _skeleton: Skeleton3D
 var _config: TamerModelConfig
 var _links: Array[Link] = []
+var _seam: Array[Link] = []
 var _legs: PackedInt32Array = PackedInt32Array()
 var _arms: PackedInt32Array = PackedInt32Array()
 var _hips: int
 var _chest: int
+var _hips_pose: Transform3D
+var _chest_pose: Transform3D
 # Il corpo di adesso, a tratti (inizio e fine, nel mondo): gambe, braccia, schiena.
 var _leg_bars: PackedVector3Array = PackedVector3Array()
+# Le gambe adesso e nel fotogramma prima, viste da lui.
+var _legs_now: PackedVector3Array = PackedVector3Array()
+var _legs_was: PackedVector3Array = PackedVector3Array()
 var _arm_bars: PackedVector3Array = PackedVector3Array()
 var _back_bars: PackedVector3Array = PackedVector3Array()
+# Quanto la stoffa sta lontana dal loro mezzo, a ogni capo.
+var _leg_rooms: PackedFloat32Array = PackedFloat32Array()
+var _arm_rooms: PackedFloat32Array = PackedFloat32Array()
+var _back_rooms: PackedFloat32Array = PackedFloat32Array()
 # Quanto la schiena sporge dai suoi tratti: con la mantellina è più grossa.
 var _back_depth: float = 0.0
 var _clock: float = 0.0
-var _root: Vector3
+var _root: Transform3D
+var _pace: Vector3 = Vector3.ZERO
 var _fresh: bool = true
 
 
@@ -76,9 +103,18 @@ func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D)
 	for id: String in ARMS:
 		_arms.append(skeleton.find_bone(id))
 	_leg_bars.resize(12)
+	_legs_now.resize(12)
 	_arm_bars.resize(12)
 	_back_bars.resize(4)
 	_back_depth = _measure_back(body)
+	_leg_rooms.resize(12)
+	_leg_rooms.fill(config.leg_radius)
+	_leg_rooms[0] = config.hip_radius
+	_leg_rooms[6] = config.hip_radius
+	_arm_rooms.resize(12)
+	_arm_rooms.fill(config.arm_radius)
+	_back_rooms.resize(4)
+	_back_rooms.fill(_back_depth + config.back_gap)
 
 
 ## I nomi delle ossa del cappotto: lato, fila (0 davanti, 3 dietro), pezzo (0 in alto).
@@ -104,16 +140,36 @@ func follow(step: float, going: float) -> void:
 		if not now.is_equal_approx(link.written):
 			link.asked = now
 	var root: Transform3D = _skeleton.global_transform
-	var moved: Vector3 = root.origin - _root
-	_root = root.origin
-	if moved.length() > _config.cloth_jump:
+	var moved: Vector3 = root.origin - _root.origin
+	if _fresh:
+		_root = root
+		_pace = Vector3.ZERO
+		moved = Vector3.ZERO
+	elif moved.length() > _config.cloth_jump:
+		_root = Transform3D(_root.basis, root.origin)
 		for link: Link in _links:
 			link.spot += moved
 			link.goal += moved
-	var rounds: int = clampi(ceili(step / STEP), 1, 6)
+		moved = Vector3.ZERO
+	if not _fresh:
+		_go_with(root, moved / step)
+	_read()
+	_find_legs()
+	# In un fotogramma la gamba in corsa e lui che si volta fanno molta strada: li si porta avanti a
+	# pezzi, se no passerebbero dall'altra parte della stoffa senza toccarla.
+	var starts: PackedVector3Array = _legs_now if _fresh else _legs_was
+	_legs_was = _legs_now.duplicate()
+	var rounds: int = clampi(ceili(step / STEP) * _config.cloth_steps, 1, 8)
 	for round_index: int in rounds:
+		var share: float = (round_index + 1.0) / rounds
+		var here: Transform3D = _root.interpolate_with(root, share) if share < 1.0 else root
+		for k: int in _leg_bars.size():
+			_leg_bars[k] = here * starts[k].lerp(_legs_was[k], share)
+		_find_trunk(here)
 		_clock += step / rounds
-		_settle(root, root.affine_inverse(), step / rounds, going)
+		_settle(here, here.affine_inverse(), step / rounds, going)
+	_write()
+	_root = root
 	_fresh = false
 
 
@@ -135,6 +191,7 @@ func _add(id: String, scarf: bool) -> void:
 	link.scarf = scarf
 	link.side = -1.0 if id.begins_with("coatR") else 1.0
 	link.depth = id.right(1).to_int()
+	link.chain = 0 if scarf else id.substr(5, 1).to_int()
 	var kids: PackedInt32Array = _skeleton.get_bone_children(link.bone)
 	# L'ultimo osso di una falda è lungo quanto quello prima.
 	link.tip = _skeleton.get_bone_rest(kids[0] if not kids.is_empty() else link.bone).origin
@@ -148,10 +205,17 @@ func _add(id: String, scarf: bool) -> void:
 	else:
 		var tip: Vector3 = _rest_tip(link)
 		link.out = Vector3(tip.x, 0.0, tip.z).normalized()
-		if id.substr(5, 1).to_int() > 0:
-			link.beside = _links[_links.size() - LINKS]
-			link.gap = tip.distance_to(_rest_tip(link.beside))
+		if link.chain > 0:
+			_tie(link, _links[_links.size() - LINKS])
+		if link.side < 0.0 and link.chain == CHAINS - 1 and link.depth < SEWN:
+			_tie(link, _links[_links.size() - LINKS * CHAINS])
+			_seam.append(link)
 	_links.append(link)
+
+
+func _tie(link: Link, other: Link) -> void:
+	link.beside.append(other)
+	link.gaps.append(_rest_tip(link).distance_to(_rest_tip(other)))
 
 
 # Il punto più indietro di quello che ha addosso all'altezza delle scapole, dal modello.
@@ -180,40 +244,83 @@ func _rest_tip(link: Link) -> Vector3:
 	return _skeleton.get_bone_global_rest(link.bone) * link.tip
 
 
-func _settle(root: Transform3D, back: Transform3D, step: float, going: float) -> void:
-	_find_body(root)
-	# Prima ogni pezzo va dove lo portano molla, aria e peso; poi il corpo lo spinge fuori.
+# Quando si volta o cambia velocità di scatto il cappotto in parte va subito con lui: se restasse tutto
+# indietro, le gambe gli passerebbero attraverso.
+func _go_with(root: Transform3D, pace: Vector3) -> void:
+	var turn: Quaternion = (root.basis.orthonormalized() * _root.basis.orthonormalized().inverse()).get_rotation_quaternion()
+	turn = Quaternion.IDENTITY.slerp(turn, _config.coat_carry)
+	var jolt: Vector3 = (pace - _pace) * _config.coat_carry
+	_pace = pace
 	for link: Link in _links:
-		var parent: Transform3D = _skeleton.get_bone_global_pose(link.parent)
-		link.head = root * (parent * _skeleton.get_bone_pose_position(link.bone))
-		var want: Vector3 = (root.basis * (parent.basis.orthonormalized() * (Basis(link.asked) * link.tip)))
-		_pull(link, link.head + want, root.basis, step, going)
-	_push_out(root)
+		if not link.scarf:
+			link.spot = _root.origin + turn * (link.spot - _root.origin)
+			link.goal = _root.origin + turn * (link.goal - _root.origin)
+			link.speed = turn * link.speed + jolt
+
+
+# Com'è girato il corpo adesso, e la stoffa attaccata al corpo come l'ha lasciata il fotogramma prima.
+func _read() -> void:
+	_hips_pose = _skeleton.get_bone_global_pose(_hips)
+	_chest_pose = _skeleton.get_bone_global_pose(_chest)
 	for link: Link in _links:
-		var parent: Transform3D = _skeleton.get_bone_global_pose(link.parent)
-		var head: Vector3 = parent * _skeleton.get_bone_pose_position(link.bone)
-		var asked: Basis = parent.basis.orthonormalized() * Basis(link.asked)
-		var here: Vector3 = (back * link.spot - head).normalized()
-		var turned: Quaternion = Quaternion((asked * link.tip).normalized(), here) * asked.get_rotation_quaternion()
-		link.written = (parent.basis.get_rotation_quaternion().inverse() * turned).normalized()
-		_skeleton.set_bone_pose_rotation(link.bone, link.written)
+		link.offset = _skeleton.get_bone_pose_position(link.bone)
+		if link.above == null:
+			link.root = _skeleton.get_bone_global_pose(link.parent)
+		_place(link)
+		link.posed = link.above.posed * link.above.asked if link.above != null else _turn_above(link)
+		link.posed_start = link.above.posed_start + link.posed * link.offset if link.above != null else link.start
+		link.turned = _turn_above(link) * (link.asked if _fresh else link.written)
+
+
+func _write() -> void:
+	for link: Link in _links:
+		_skeleton.set_bone_pose_rotation(link.bone, (_turn_above(link).inverse() * link.turned).normalized())
 		link.written = _skeleton.get_bone_pose_rotation(link.bone)
 
 
-func _pull(link: Link, goal: Vector3, basis: Basis, step: float, going: float) -> void:
+func _turn_above(link: Link) -> Quaternion:
+	return link.above.turned if link.above != null else link.root.basis.get_rotation_quaternion()
+
+
+func _place(link: Link) -> void:
+	link.start = link.above.start + link.above.turned * link.offset if link.above != null else link.root * link.offset
+
+
+func _settle(root: Transform3D, back: Transform3D, step: float, going: float) -> void:
+	# Prima ogni pezzo va dove lo portano molla, aria e peso; poi il corpo lo spinge fuori.
+	var size: float = root.basis.y.length()
+	var hips: Basis = root.basis.orthonormalized() * _hips_pose.basis.orthonormalized()
+	for link: Link in _links:
+		_place(link)
+		link.head = root * (link.posed_start if link.scarf else link.start)
+		link.before = link.spot
+		var push: Vector3 = _wind(link, root.basis, going) * _config.scarf_air if link.scarf else _weight(link, hips * link.out, going) * size
+		_pull(link, link.head + root.basis * ((link.posed if link.scarf else _turn_above(link)) * (link.asked * link.tip)), push, step)
+	_push_out(root)
+	for link: Link in _links:
+		if not link.scarf:
+			# Un colpo o uno scatto non lo fanno volare come un tutù: rispetto a lui ha una velocità massima.
+			link.speed = _pace + ((link.spot - link.before) / step - _pace).limit_length(_config.coat_fastest * size)
+		_place(link)
+		var asked: Quaternion = _turn_above(link) * link.asked
+		var here: Vector3 = (back * link.spot - link.start).normalized()
+		link.turned = (Quaternion((asked * link.tip).normalized(), here) * asked).normalized()
+
+
+func _pull(link: Link, goal: Vector3, push: Vector3, step: float) -> void:
 	if _fresh:
 		link.spot = goal
 		link.speed = Vector3.ZERO
 		link.goal = goal
 		return
-	var stiff: float = _config.scarf_stiffness if link.scarf else _config.coat_stiffness
+	var stiff: float = _config.scarf_stiffness if link.scarf else _config.coat_stiffness * pow(_config.coat_soft, link.depth)
 	var air: float = _config.scarf_air if link.scarf else _config.coat_air
 	var calm: float = _config.scarf_damping if link.scarf else _config.coat_damping
 	var carried: Vector3 = (goal - link.goal) / step
 	link.goal = goal
 	var before: Vector3 = link.spot
 	# Molla e aria messe tutte e due "alla fine del passo": non esplode mai, nemmeno a scatti.
-	link.speed = (link.speed + ((goal - link.spot) * stiff + _wind(link, basis, going) * air + carried * calm) * step) / (1.0 + (air + calm) * step + stiff * step * step)
+	link.speed = (link.speed + ((goal - link.spot) * stiff + push + carried * calm) * step) / (1.0 + (air + calm) * step + stiff * step * step)
 	link.spot += link.speed * step
 	var length: float = link.head.distance_to(goal)
 	var want: Vector3 = (goal - link.head) / length
@@ -226,7 +333,14 @@ func _pull(link: Link, goal: Vector3, basis: Basis, step: float, going: float) -
 	link.speed = (link.spot - before) / step
 
 
-# Un filo di vento sempre, a folate; correndo, la stoffa sbatte.
+# Il cappotto pesa, e correndo l'aria lo gonfia a onde che scendono verso l'orlo.
+func _weight(link: Link, out: Vector3, going: float) -> Vector3:
+	var gust: float = 0.6 + 0.4 * sin(_clock * 1.7) * sin(_clock * 0.6 + 1.0)
+	var wave: float = sin(_clock * _config.flap_speed - link.depth * 1.3 + link.chain * 0.9 + link.side * 0.8)
+	return Vector3.DOWN * _config.coat_weight + _config.wind * gust * _config.coat_air + out * wave * going * _config.coat_flap
+
+
+# La sciarpa: un filo di vento sempre, a folate; correndo, sbatte.
 func _wind(link: Link, basis: Basis, going: float) -> Vector3:
 	var gust: float = 0.6 + 0.4 * sin(_clock * 1.7) * sin(_clock * 0.6 + 1.0)
 	var wave: float = sin(_clock * _config.flap_speed - link.depth * 1.1 + link.side * 0.7)
@@ -234,17 +348,23 @@ func _wind(link: Link, basis: Basis, going: float) -> Vector3:
 	return _config.wind * gust * (1.0 + 0.35 * wave) + across * going * _config.flap
 
 
-func _find_body(root: Transform3D) -> void:
-	var chest: Transform3D = root * _skeleton.get_bone_global_pose(_chest)
+# Le gambe, viste da lui.
+func _find_legs() -> void:
 	for side: int in 2:
-		var knee: Vector3 = root * _skeleton.get_bone_global_pose(_legs[side * 3 + 1]).origin
-		var foot: Transform3D = root * _skeleton.get_bone_global_pose(_legs[side * 3 + 2])
-		_leg_bars[side * 6] = root * _skeleton.get_bone_global_pose(_legs[side * 3]).origin
-		_leg_bars[side * 6 + 1] = knee
-		_leg_bars[side * 6 + 2] = knee
-		_leg_bars[side * 6 + 3] = foot.origin
-		_leg_bars[side * 6 + 4] = foot * HEEL
-		_leg_bars[side * 6 + 5] = foot * TOE
+		var knee: Vector3 = _skeleton.get_bone_global_pose(_legs[side * 3 + 1]).origin
+		var foot: Transform3D = _skeleton.get_bone_global_pose(_legs[side * 3 + 2])
+		_legs_now[side * 6] = _skeleton.get_bone_global_pose(_legs[side * 3]).origin
+		_legs_now[side * 6 + 1] = knee
+		_legs_now[side * 6 + 2] = knee
+		_legs_now[side * 6 + 3] = foot.origin
+		_legs_now[side * 6 + 4] = foot * HEEL
+		_legs_now[side * 6 + 5] = foot * TOE
+
+
+# Braccia e schiena, nel mondo.
+func _find_trunk(root: Transform3D) -> void:
+	var chest: Transform3D = root * _chest_pose
+	for side: int in 2:
 		var mirror: Vector3 = Vector3(1.0 - side * 2.0, 1.0, 1.0)
 		var elbow: Vector3 = root * _skeleton.get_bone_global_pose(_arms[side * 3 + 1]).origin
 		var hand: Transform3D = root * _skeleton.get_bone_global_pose(_arms[side * 3 + 2])
@@ -261,49 +381,75 @@ func _find_body(root: Transform3D) -> void:
 # La stoffa fuori dal corpo: prima i pezzi in alto, poi quelli che ci pendono sotto.
 func _push_out(root: Transform3D) -> void:
 	var size: float = root.basis.y.length()
-	var hips: Basis = root.basis.orthonormalized() * _skeleton.get_bone_global_pose(_hips).basis.orthonormalized()
-	var chest: Basis = root.basis.orthonormalized() * _skeleton.get_bone_global_pose(_chest).basis.orthonormalized()
+	var hips: Basis = root.basis.orthonormalized() * _hips_pose.basis.orthonormalized()
+	var chest: Basis = root.basis.orthonormalized() * _chest_pose.basis.orthonormalized()
 	for again: int in _config.coat_rounds:
+		# Prima la stoffa fra sé, poi il corpo: così l'ultima parola è sua.
+		for link: Link in _links:
+			for k: int in link.beside.size():
+				# La stoffa non si allunga: chi è spinto si tira dietro chi ha accanto.
+				var between: Vector3 = link.spot - link.beside[k].spot
+				var most: float = link.gaps[k] * size * _config.coat_stretch
+				var far: float = between.length()
+				if far > most:
+					var share: Vector3 = between * (0.5 * (far - most) / far)
+					link.spot -= share
+					link.beside[k].spot += share
+		# Dietro, sopra lo spacco, i due lati sono una stoffa sola.
+		for link: Link in _seam:
+			var other: Link = link.beside[-1]
+			link.spot = (link.spot + other.spot) * 0.5
+			other.spot = link.spot
 		for link: Link in _links:
 			var head: Vector3 = link.above.spot if link.above != null else link.head
 			var spot: Vector3 = link.spot
 			if link.scarf:
-				spot = _off(_back_bars, spot, head, chest * link.out, (_back_depth + _config.back_gap) * size, 1.0, size)
-				spot = _off(_arm_bars, spot, head, chest * link.out, _config.arm_radius * size, 1.0, size)
+				if again == 0:
+					spot = _off(_back_bars, _back_rooms, spot, head, chest * link.out, size, 0, 4)
+					spot = _off(_arm_bars, _arm_rooms, spot, head, chest * link.out, size, 0, 12)
 			else:
-				spot = _off(_leg_bars, spot, head, hips * link.out, _config.leg_radius * size, _config.leg_middle, size)
-			if link.beside != null:
-				# La stoffa non si allunga: chi è spinto si tira dietro la fila accanto.
-				var between: Vector3 = spot - link.beside.spot
-				var most: float = link.gap * size * _config.coat_stretch
-				var far: float = between.length()
-				if far > most:
-					var share: Vector3 = between * (0.5 * (far - most) / far)
-					spot -= share
-					link.beside.spot += share
+				var first: int = 6 if link.side < 0.0 and link.chain < CHAINS - 1 else 0
+				var last: int = 6 if link.side > 0.0 and link.chain < CHAINS - 1 else 12
+				var out: Vector3 = hips * link.out
+				spot = _off(_leg_bars, _leg_rooms, spot, head, out, size, first, last)
+				# Un lembo non passa mai sotto di lui, dalla parte dell'altra gamba.
+				spot += out * maxf(-_config.coat_inward * link.length * size - (spot - head).dot(out), 0.0)
 			link.spot = head + (spot - head).normalized() * link.length * size
 
 
-# Punta e metà di un pezzo fuori da quei tratti di corpo. La coscia alzata, per esempio, lo tocca a
-# metà: allora si sposta la punta del doppio.
-func _off(bars: PackedVector3Array, tip: Vector3, head: Vector3, out: Vector3, room: float, middle_share: float, size: float) -> Vector3:
-	var spot: Vector3 = _clear(bars, tip, out, room, size)
-	var middle: Vector3 = (head + spot) * 0.5
-	return spot + (_clear(bars, middle, out, room * middle_share, size) - middle) * 2.0
-
-
-func _clear(bars: PackedVector3Array, spot: Vector3, out: Vector3, room: float, size: float) -> Vector3:
-	for k: int in range(0, bars.size(), 2):
-		var near: Vector3 = Geometry3D.get_closest_point_to_segment(spot, bars[k], bars[k + 1])
-		var away: Vector3 = spot - near
-		if away.length_squared() >= room * room and away.dot(out) > -room:
+# Un pezzo fuori da quei tratti di corpo: prima la punta, poi, se il corpo lo tocca ancora più su (la
+# coscia alzata), il punto dove i due si avvicinano di più. Toccato a metà, la punta si sposta di più.
+func _off(bars: PackedVector3Array, rooms: PackedFloat32Array, tip: Vector3, head: Vector3, out: Vector3, size: float, first: int, last: int) -> Vector3:
+	var spot: Vector3 = tip
+	for k: int in range(first, last, 2):
+		var from: Vector3 = bars[k]
+		var to: Vector3 = bars[k + 1]
+		var near: Vector3 = Geometry3D.get_closest_point_to_segment(spot, from, to)
+		# Lontano da tutto il pezzo, e dalla parte giusta: niente da spingere.
+		if (spot - near).dot(out) > 0.0 and spot.distance_to(near) > maxf(rooms[k], rooms[k + 1]) * size + spot.distance_to(head) * (1.0 - SHORTEST):
 			continue
-		# Sempre dalla parte di fuori: se il corpo l'ha già passata, la riporta indietro.
-		var inside: float = away.dot(out)
-		if inside < 0.0:
-			away -= out * inside
-			if away.length_squared() >= room * room:
-				continue
-		away += out * 0.02 * size
-		spot = near + away.normalized() * room
+		spot += _clear(spot, near, from, to, rooms[k] * size, rooms[k + 1] * size, out)
+		var pair: PackedVector3Array = Geometry3D.get_closest_points_between_segments(head.lerp(spot, SHORTEST), spot, from, to)
+		var push: Vector3 = _clear(pair[0], pair[1], from, to, rooms[k] * size, rooms[k + 1] * size, out)
+		if push != Vector3.ZERO:
+			spot += push * spot.distance_to(head) / maxf(pair[0].distance_to(head), 0.001)
 	return spot
+
+
+# Di quanto spostare un punto della stoffa perché stia fuori da un tratto di corpo; near = il punto del
+# tratto più vicino, room_a e room_b = quanto starne lontani ai due capi.
+func _clear(spot: Vector3, near: Vector3, from: Vector3, to: Vector3, room_a: float, room_b: float, out: Vector3) -> Vector3:
+	var away: Vector3 = spot - near
+	var room: float = maxf(room_a, room_b)
+	var inside: float = away.dot(out)
+	if inside > -room and away.length_squared() >= room * room:
+		return Vector3.ZERO
+	if room_a != room_b:
+		room = lerpf(room_a, room_b, near.distance_to(from) / maxf(from.distance_to(to), 0.001))
+	# Sempre dalla parte di fuori: se il corpo l'ha già passata, la riporta indietro.
+	if inside < 0.0:
+		away -= out * inside
+	if away.length_squared() >= room * room:
+		return Vector3.ZERO
+	away += out * 0.02 * room
+	return near + away.normalized() * room - spot

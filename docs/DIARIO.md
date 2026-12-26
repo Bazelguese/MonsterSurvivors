@@ -4901,3 +4901,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Fatto:** braccia e schiena ora la spingono indietro, come le gambe col cappotto. Quanto è grossa la schiena lo misura il gioco sul modello (la mantellina la fa più larga), così con cappello e capo scoperto la sciarpa ci si appoggia invece di restare staccata. Forme e movimenti non sono cambiati.
 - **Prova:** la vetrina conta, con tutte e tre le teste, gambe e cappotto, braccia e sciarpa, schiena e sciarpa: zero in 390 momenti per testa.
 - **Aperto:** durante il colpo e all'inizio di una voltata, alla cintura, un filo dei fianchi può sporgere dal cappotto per qualche fotogramma (c'era già, stoffa scura su stoffa scura): si guarda col passo A2, che rifà il colpito. Poi il giudizio di Davide.
+
+## 2026-12-26 — Domatore, animazioni: il cappotto scende e pesa
+
+- Davide: la sciarpa va bene, ma "non va bene che la mantella rimane tesa all'altezza delle gambe, è ridicolo"; e indicando i fianchi, subito sotto la cintura: "non scende in maniera naturale".
+- **Perché:** il cappotto era una molla rigida che tornava sempre alla sua forma, e quella forma si allargava di colpo sotto la cintura. In più le gambe lo tenevano lontano quasi il doppio della coscia vera, e la coscia del modello era larga quasi quanto il cappotto.
+- **Fatto:** ora il cappotto ha un peso e pende; sotto la cintura è più stretto e si apre piano; quattro pezzi per fila invece di tre. Cosce più sottili in cima, dove le copre. In corsa va indietro e l'orlo si alza e si abbassa con la gamba; quando frena il lembo davanti va avanti e poi si posa. Un colpo secco (nel duello) non lo alza più di una cinquantina di gradi: senza limite diventava un tutù. La sciarpa approvata è rimasta uguale.
+- **Prova:** vetrina 45 controlli su 45; quattro sono nuovi o rifatti (pendenza sui fianchi da fermo, orlo che si muove a ogni passo, lembo in frenata, colpo secco). Gambe e cappotto: zero attraversamenti in 390 momenti con tutte e tre le teste.
+- **Resta:** in 60 voltate secche a caso, 3 momenti su 485 in cui una gamba buca il cappotto, per uno o due fotogrammi appena cambia verso. Costo della stoffa: circa 1,4 millesimi di secondo a fotogramma sulla macchina di Claude (prima 0,34): da sentire sugli fps del PC di Davide.
+- **Aperto:** il giudizio di Davide, poi A2 (ordine, colpito, caduta, sella).

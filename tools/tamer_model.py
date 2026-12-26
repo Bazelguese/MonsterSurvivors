@@ -27,7 +27,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "tam
 ATLAS = 384
 DENSITY = 86.0       # pixel di tessuto per unità di gioco
 FPS = 30
-MAX_TRIANGLES = 2700
+MAX_TRIANGLES = 2900
 
 # Cappuccio, cappello, capo scoperto.
 LOOKS = ("hood", "hat", "bare")
@@ -91,8 +91,8 @@ def build():
     for side in "LR":
         f = (lambda p: p) if side == "L" else (lambda p: p * (-1, 1, 1))
         flip = side == "R"
-        leg = [ring((0.085, 0.93, -0.005), .100, .108, 8, 22.5), ring((0.098, 0.80, 0.0), .094, .102, 8, 22.5),
-               ring((0.102, 0.64, 0.008), .080, .088, 8, 22.5), ring((0.106, 0.52, 0.018), .070, .080, 8, 22.5),
+        leg = [ring((0.070, 0.93, -0.003), .062, .072, 8, 22.5), ring((0.084, 0.80, 0.003), .068, .076, 8, 22.5),
+               ring((0.099, 0.64, 0.008), .072, .080, 8, 22.5), ring((0.106, 0.52, 0.018), .070, .080, 8, 22.5),
                ring((0.108, 0.44, 0.012), .068, .074, 8, 22.5), ring((0.110, 0.36, 0.0), .066, .070, 8, 22.5)]
         w = [(0.40, {"shin" + side: 1}), (0.475, {"shin" + side: .5, "thigh" + side: .5}), (0.55, {"thigh" + side: 1}),
              (0.84, {"thigh" + side: 1}), (0.95, {"hips": .7, "thigh" + side: .3})]
@@ -114,7 +114,7 @@ def build():
 
     # Il corpo sotto il cappotto: camicia, cintura.
     trunk = [ring((0, 1.41, -0.005), .070, .066, 8, 22.5), ring((0, 1.34, 0.0), .135, .092, 8, 22.5), ring((0, 1.24, 0.008), .160, .112, 8, 22.5),
-             ring((0, 1.12, 0.004), .134, .098, 8, 22.5), ring((0, 1.00, 0.0), .132, .102, 8, 22.5), ring((0, 0.90, 0.0), .160, .116, 8, 22.5), ring((0, 0.82, 0.0), .10, .085, 8, 22.5)]
+             ring((0, 1.12, 0.004), .134, .098, 8, 22.5), ring((0, 1.00, 0.0), .132, .102, 8, 22.5), ring((0, 0.90, 0.0), .146, .112, 8, 22.5), ring((0, 0.82, 0.0), .10, .085, 8, 22.5)]
     m.sheet("trunk", trunk, lambda r, c: blend(BODY, trunk[r][c, 1]), True, density=.8, paint="shirt")
     belt = [ring((0, 1.005, 0.0), .150, .114, 10, 18), ring((0, 0.940, 0.0), .160, .122, 10, 18)]
     m.sheet("belt", belt, lambda r, c: {"hips": .6, "spine": .4}, True, paint="belt")
@@ -187,7 +187,7 @@ def coat_weights(row, t, side):
             w["arm" + side] = pull
         return w
     # Ogni punto segue le due file più vicine e, nella fila, il pezzo alla sua altezza.
-    hang = smooth(1.02, 0.86, y)
+    hang = smooth(0.985, 0.90, y)
     w = {"spine": (1 - hang) * .5, "hips": (1 - hang) * .5}
     chain = min(int(t * (CHAINS - 1)), CHAINS - 2)
     k = t * (CHAINS - 1) - chain

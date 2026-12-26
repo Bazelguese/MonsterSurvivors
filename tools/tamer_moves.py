@@ -28,10 +28,11 @@ SHORT_WAY = np.array([0.40, -0.86, -0.22]) / np.linalg.norm([0.40, -0.86, -0.22]
 
 # --- Il cappotto sotto la vita ----------------------------------------------------------------
 # Righe: quota, larghezza, profondità, centro in z, apertura davanti (gradi), spacco dietro (gradi).
-COAT_SKIRT = [(0.98, .160, .126, 0, 28, 0), (0.86, .204, .170, -.005, 33, 1), (0.735, .242, .212, -.012, 37, 3), (0.61, .268, .240, -.019, 41, 6),
-              (0.485, .292, .270, -.026, 43, 8), (0.345, .315, .297, -.032, 45, 9), (0.21, .336, .322, -.038, 47, 10)]
-CHAINS, LINKS = 4, 3
-COAT_JOINTS = (0, 2, 4)     # a che riga comincia ogni pezzo; l'ultimo finisce all'orlo
+# Dalla cintura scende sul fianco quasi dritto (Davide, 2026-12-26: "non scende in maniera naturale").
+COAT_SKIRT = [(0.98, .158, .125, 0, 28, 0), (0.905, .188, .142, -.003, 31, 0), (0.82, .205, .156, -.006, 35, 0), (0.725, .219, .170, -.010, 38, 0), (0.63, .232, .183, -.014, 41, 1),
+              (0.53, .245, .197, -.018, 43, 3), (0.425, .260, .212, -.022, 44, 5), (0.32, .276, .228, -.026, 46, 7), (0.21, .294, .245, -.030, 47, 9)]
+CHAINS, LINKS = 4, 4
+COAT_JOINTS = (0, 2, 4, 6)     # a che riga comincia ogni pezzo; l'ultimo finisce all'orlo
 
 
 def skirt_point(row, t):
@@ -57,7 +58,7 @@ def bones():
         out += [("arm" + side, "chest", f(SHOULDER)), ("fore" + side, "arm" + side, f(ELBOW)), ("hand" + side, "fore" + side, f(WRIST)),
                 ("thigh" + side, "hips", f((0.095, 0.88, 0))), ("shin" + side, "thigh" + side, f((0.105, 0.475, 0.01))),
                 ("foot" + side, "shin" + side, f((0.110, 0.095, -0.015)))]
-        # Il cappotto: quattro file per lato, da davanti (0) a dietro (3), ognuna di tre pezzi.
+        # Il cappotto: quattro file per lato, da davanti (0) a dietro (3), ognuna di quattro pezzi.
         for chain in range(CHAINS):
             for link in range(LINKS):
                 name = "coat%s%d%d" % (side, chain, link)
@@ -391,7 +392,7 @@ def run_body(t):
                 neck=(-7, -5 * late, 0), head=(-10 - 1.5 * beat, -5 * late, 1.0 * load),
                 # Gomiti piegati e chiusi: spingono indietro, non remano davanti.
                 armL=(-18 - 27 * step, 10, 88 - 14 * step, 14, 60), armR=(-20 + 32 * step, 10, 88 + 16 * step, 14, 60),
-                cloth=(27, 34, 1), tails=(0,), reach=(0,), **feet)
+                cloth=(4, 8, 1), tails=(0,), reach=(0,), **feet)
 
 
 def run(t):

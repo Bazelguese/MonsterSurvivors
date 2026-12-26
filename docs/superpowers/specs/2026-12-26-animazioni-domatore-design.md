@@ -26,3 +26,5 @@ Nella corsa il piede a terra non pattina; fermo, i piedi non si muovono mentre i
 **Correzione dopo il terzo giudizio (2026-12-26):** corsa sui tempi e gli angoli di un uomo vero; cappotto a rete (quattro file di tre ossa per lato) che le gambe spingono in fuori senza mai bucarlo, contato da `ClothClip` nella prova della vetrina.
 
 **Correzione dopo il quarto giudizio (2026-12-26, "Va bene, ora però la sciarpa clippa con il braccio"):** corsa e cappotto vanno bene; braccia e schiena spingono indietro anche le code della sciarpa.
+
+**Correzione dopo il quinto giudizio (2026-12-26, "la mantella rimane tesa all'altezza delle gambe, è ridicolo" e, sui fianchi, "non scende in maniera naturale"):** sciarpa a posto; il cappotto ora ha un peso, scende dritto dalla cintura e in corsa va indietro seguendo le gambe.

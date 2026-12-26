@@ -47,6 +47,11 @@ extends Resource
 @export var coat_air: float = 4.0
 @export var coat_damping: float = 5.0
 @export_range(0.0, 120.0, 1.0) var coat_limit: float = 50.0
+## Il peso del cappotto, quanto è più molle ogni pezzo di quello sopra, e quanto lo gonfia l'aria in
+## corsa (a onde, col ritmo di flap_speed).
+@export var coat_weight: float = 0.0
+@export_range(0.05, 1.0, 0.01) var coat_soft: float = 1.0
+@export var coat_flap: float = 0.0
 @export var scarf_stiffness: float = 100.0
 @export var scarf_air: float = 6.0
 @export var scarf_damping: float = 6.0
@@ -55,13 +60,22 @@ extends Resource
 @export var wind: Vector3 = Vector3.ZERO
 @export var flap: float = 0.0
 @export var flap_speed: float = 16.0
-## Quanto il cappotto sta lontano dal centro di una gamba, per non attraversarla.
+## Quanto il cappotto sta lontano dal centro di una gamba, per non attraversarla: dal ginocchio in
+## giù, e in cima alla coscia (poco, se no sul fianco sporge come una gonna col cerchio).
 @export var leg_radius: float = 0.15
-## Lo stesso a metà di ogni pezzo di stoffa, in parte del numero qui sopra.
-@export_range(0.0, 1.0, 0.01) var leg_middle: float = 1.0
+@export var hip_radius: float = 0.12
 ## Quanto si può allungare fra una fila e l'altra, e quante volte per passo si rifanno i conti.
 @export_range(1.0, 2.0, 0.01) var coat_stretch: float = 1.15
 @export_range(1, 6) var coat_rounds: int = 2
+## Quanto un pezzo di cappotto può piegarsi verso l'altra gamba, in parte della sua lunghezza.
+@export_range(0.0, 1.0, 0.01) var coat_inward: float = 0.1
+## Quanto il cappotto va subito con lui quando si volta o cambia velocità di scatto (0 = resta tutto
+## indietro).
+@export_range(0.0, 1.0, 0.01) var coat_carry: float = 0.5
+## Quanto veloce può muoversi il cappotto rispetto a lui, in unità al secondo.
+@export var coat_fastest: float = 4.0
+## In quanti passi si divide ogni sessantesimo di secondo.
+@export_range(1, 4) var cloth_steps: int = 2
 ## Quanto le code della sciarpa stanno lontane dal centro di un braccio e dalla schiena (quanto è
 ## grossa la schiena lo misura TamerCloth sul modello: con la mantellina lo è di più).
 @export var arm_radius: float = 0.14

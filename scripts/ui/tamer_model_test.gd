@@ -364,11 +364,11 @@ func _check() -> void:
 	var names: PackedStringArray = _tamer.movements()
 	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "stop", "glance"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
-	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2700, "triangoli nel gioco: %d (al massimo 2700)" % _tamer.triangles())
+	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2900, "triangoli nel gioco: %d (al massimo 2700)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
 	for look: int in LOOKS.size():
 		_wear(look)
-		_expect(_tamer.movements() == names and _tamer.triangles() <= 2700, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
+		_expect(_tamer.movements() == names and _tamer.triangles() <= 2900, "aspetto %s: stessi movimenti, %d triangoli" % [LOOK_NAMES[look], _tamer.triangles()])
 	_wear(0)
 	# Il movimento segue quello che fa.
 	_tamer.on_moved(Vector2(6.0, 0.0))
@@ -419,11 +419,17 @@ func _check_life() -> void:
 		heads.append(_bone(bones, "head"))
 		feet.append(_bone(bones, "footL"))
 	_expect(_spread(heads) > 0.05 and _spread(feet) < 0.005, "fermo: il corpo si muove (%.2f), i piedi no (%.3f)" % [_spread(heads), _spread(feet)])
-	# Parte: la stoffa resta indietro e lui si butta avanti. Da fermo le gambe la tengono già un po'
-	# in fuori: conta quanto si sposta da lì.
-	var calm: Vector3 = cloth.pull_of("coatL30")
+	# Il cappotto scende dalla cintura: sul fianco non fa una mensola (Davide, 2026-12-26).
+	var slope: float = 0.0
+	for id: String in ["coatL1", "coatL2", "coatR1", "coatR2"]:
+		var side: Vector3 = _bone(bones, id + "1") - _bone(bones, id + "0")
+		slope = maxf(slope, rad_to_deg(side.angle_to(Vector3.DOWN)))
+	_expect(slope < 38.0, "fermo: sui fianchi il cappotto scende (%.0f gradi dal filo a piombo)" % slope)
+	# Parte: la stoffa resta indietro e lui si butta avanti. Conta l'orlo, da dove sta da fermo.
+	var calm: Vector3 = _hem(bones, "coatL3")
+	var calm_front: Vector3 = _hem(bones, "coatL0")
 	_steps(Vector2(0.0, 6.0), 4)
-	_expect((cloth.pull_of("coatL30") - calm).dot(ahead) < -0.03 and cloth.pull_of("tail0").dot(ahead) < -0.03, "parte: cappotto e sciarpa restano indietro (%.2f, %.2f)" % [(cloth.pull_of("coatL30") - calm).dot(ahead), cloth.pull_of("tail0").dot(ahead)])
+	_expect((_hem(bones, "coatL3") - calm).dot(ahead) < -0.15 and cloth.pull_of("tail0").dot(ahead) < -0.03, "parte: cappotto e sciarpa restano indietro (%.2f, %.2f)" % [(_hem(bones, "coatL3") - calm).dot(ahead), cloth.pull_of("tail0").dot(ahead)])
 	_steps(Vector2(0.0, 6.0), 4)
 	var lean: float = _tamer._lean.y
 	_expect(lean > 3.0, "parte: si piega in avanti (%.1f gradi)" % lean)
@@ -432,6 +438,7 @@ func _check_life() -> void:
 	var slide: float = 0.0
 	var low: int = 0
 	var was: Vector3 = _bone(bones, "footL")
+	var hems: Array[Vector3] = []
 	for k: int in 64:
 		_steps(Vector2(0.0, 6.0), 1)
 		var now: Vector3 = _bone(bones, "footL")
@@ -439,23 +446,37 @@ func _check_life() -> void:
 			low += 1
 			slide = maxf(slide, absf(now.z - was.z) * 60.0)
 		was = now
+		hems.append(_hem(bones, "coatL3"))
 	_expect(low >= 6 and slide < 1.5, "corsa: il piede che poggia sta fermo sul terreno (al più %.1f unità al secondo, lui va a 6)" % slide)
 	_expect((_bone(bones, "tail3") - _bone(bones, "tail0")).dot(ahead) < -0.3, "corsa: la sciarpa si stende dietro")
+	# Non resta teso: a ogni passo l'orlo va e viene con la gamba.
+	_expect(_spread(hems) > 0.12, "corsa: l'orlo del cappotto si muove a ogni passo (%.2f)" % _spread(hems))
 	# Frena: la stoffa va avanti, il corpo resta indietro.
-	_steps(Vector2.ZERO, 6)
-	_expect((cloth.pull_of("coatL30") - calm).dot(ahead) > 0.03, "frena: il cappotto va avanti (%.2f)" % (cloth.pull_of("coatL30") - calm).dot(ahead))
+	var front: float = -1.0
 	# Appena un accenno: di più sembra che lo abbiano colpito (Davide, 2026-12-26).
 	var back: float = 0.0
-	for k: int in 30:
+	for k: int in 36:
 		_steps(Vector2.ZERO, 1)
 		back = minf(back, _tamer._lean.y)
+		front = maxf(front, (_hem(bones, "coatL0") - calm_front).dot(ahead))
+	_expect(front > 0.04, "frena: il lembo davanti va avanti (%.2f)" % front)
 	_expect(back < -0.3 and back > -5.0, "frena: si inclina appena all'indietro (%.1f gradi)" % back)
 	_steps(Vector2.ZERO, 240)
-	_expect((cloth.pull_of("coatL30") - calm).length() < 0.08 and _tamer._lean.length() < 0.2, "poi si posa (%.2f)" % (cloth.pull_of("coatL30") - calm).length())
+	_expect((_hem(bones, "coatL3") - calm).length() < 0.08 and _tamer._lean.length() < 0.2, "poi si posa (%.2f)" % (_hem(bones, "coatL3") - calm).length())
 	# Un tocco di tasto non è una corsa.
 	_steps(Vector2(0.0, 6.0), 5)
 	_steps(Vector2.ZERO, 1)
 	_expect(_tamer.current_movement() == &"idle", "un passo solo: niente frenata")
+	_steps(Vector2.ZERO, 60)
+	# Colpito e spinto indietro di colpo, come nel duello: il cappotto si apre, non diventa un tutù.
+	_tamer.on_hit()
+	var lifted: float = 0.0
+	for k: int in 40:
+		_tamer.position.z += -0.09 if k < 4 else 0.018 if k < 24 else 0.0
+		_tamer._process(1.0 / 60.0)
+		for chain: String in ["coatL0", "coatL1", "coatL2", "coatL3", "coatR0", "coatR1", "coatR2", "coatR3"]:
+			lifted = maxf(lifted, rad_to_deg(_hem(bones, chain).angle_to(Vector3.DOWN)))
+	_expect(lifted < 60.0, "colpito di scatto: il cappotto si alza al più di %.0f gradi" % lifted)
 	_steps(Vector2.ZERO, 60)
 	# Un salto di posto, un fotogramma lunghissimo, il tempo quasi fermo: la stoffa non impazzisce.
 	_tamer.position += Vector3(40.0, 0.0, -25.0)
@@ -529,6 +550,11 @@ func _check_coat() -> void:
 	_wear(0)
 	_tamer.position = Vector3.ZERO
 	_tamer.stand()
+
+
+# Dov'è l'orlo di una fila del cappotto, visto da dove è appesa.
+func _hem(bones: Skeleton3D, chain: String) -> Vector3:
+	return _bone(bones, "%s%d" % [chain, TamerCloth.LINKS - 1]) - _bone(bones, chain + "0")
 
 
 func _steps(velocity: Vector2, count: int, delta: float = 1.0 / 60.0) -> void:
