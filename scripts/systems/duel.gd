@@ -267,6 +267,8 @@ signal interveners_changed(can: PackedByteArray, done: PackedByteArray, current:
 signal help_strength_changed(factors: PackedFloat32Array)
 ## Chi rientra dopo un round fermo: il danno in più di ogni mostro (0 = niente).
 signal returning_changed(bonuses: PackedFloat32Array)
+## Quanto danno in più fanno i mostri col boss a terra, per la classe (0 = niente).
+signal downed_bonus_changed(bonus: float)
 ## Deciso: interviene fighter con la mossa choice (-1 e 0 = si incassa), per il
 ## bersaglio target (0 = domatore, i+1 = mostro i). style: DuelIntervention.Style.
 signal intervention_confirmed(fighter: int, choice: int, style: int, element: TypeData, target: int)

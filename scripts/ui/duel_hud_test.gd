@@ -52,7 +52,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "moments": _check_moments}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -519,6 +519,160 @@ func _check_preparations() -> void:
 	_apart("chips")
 	_check("i foglietti non coprono gli occhi del boss", not _covers_eyes(_hud.part_rects()["chips"]), str(_hud.part_rects()["chips"]))
 	_orders_on(false)
+
+
+# --- Le classi (docs/PIANO_CLASSI.md, sezioni 3 e 4) ---
+
+func _of_class(count: int, title: String) -> DuelSetup:
+	var setup: DuelSetup = _with_openings(count)
+	setup.tamer_class = load("res://data/classes/%s.tres" % title) as ClassData
+	return setup
+
+
+# Il giocatore passa, il boss gioca, e si torna a scegliere.
+func _whole_round() -> void:
+	var round: int = _duel._round
+	_duel._end_player_turn()
+	var guard: int = 0
+	while not (_duel._state == DuelSystem._State.CHOOSING and _duel._round > round) and not _duel.is_over() and guard < 6000:
+		_duel.advance(0.05)
+		guard += 1
+	await _settle()
+
+
+func _floors_boss() -> void:
+	_duel._down = true
+	_duel._rises_on_own_turn = false
+	_duel.boss_downed.emit(true)
+	_duel._offer()
+
+
+func _check_classes() -> void:
+	_orders_on(true)
+	# Cacciatore: il boss a terra.
+	for count: int in [2, 4]:
+		var hunter: String = "Cacciatore, %d mostri" % count
+		await _open(_of_class(count, "cacciatore"))
+		_check("%s: in piedi non si promette niente" % hunter, not _seen("+50%"))
+		_floors_boss()
+		await _settle()
+		_reads("%s: la targa del boss" % hunter, "A TERRA! +50%", "boss")
+		await _go_near()
+		_check("%s: la carta dice perché" % hunter, _joined("fan").contains(_flat("a terra: +50%")), _joined("fan"))
+		_all_inside(hunter)
+		_apart("boss", hunter)
+	await _open(_of_class(3, "specialista"))
+	_floors_boss()
+	await _settle()
+	_check("con le altre classi la targa dice solo A TERRA!", _seen("A TERRA!") and not _seen("+50%"))
+	# Specialista: chi rientra.
+	for count: int in [2, 3, 4]:
+		var who: String = "Specialista, %d mostri" % count
+		await _open(_of_class(count, "specialista"))
+		_check("%s: al primo giro non rientra nessuno" % who, not _seen("RIENTRA"))
+		await _acts(0, 0)
+		_press(&"move_left")
+		while not _hud.state.is_tamer_picked():
+			_press(&"move_right")
+		await _go_near()
+		while _hud.state.order_rows[_hud.state.cursor].order != null:
+			_press(&"move_down")
+			await _settle(3)
+		await _settle()
+		_check("%s: \"Passa al boss\" dice che uno rientra" % who, _joined("fan").contains(_flat("rientra a +40%")), _joined("fan"))
+		_check_places(who)
+		await _whole_round()
+		_check("%s: rientra chi è rimasto fermo" % who, _hud.shown_texts("squad").filter(func(line: Dictionary) -> bool: return line["text"] == "RIENTRA +40%").size() == count - 1, _joined("squad"))
+		_all_inside(who)
+		_apart("squad", who)
+		_duel.on_fighter_picked(1)
+		await _settle()
+		_reads("%s, vista generale" % who, "RIENTRA +40%", "roster")
+		_apart("roster", who)
+		await _go_near()
+		_reads("%s, accanto al nome" % who, "RIENTRA +40%", "name")
+		_check("%s: la carta dice perché" % who, _joined("fan").contains(_flat("rientra: +40%")), _joined("fan"))
+		_check_places(who)
+		_apart("name", who)
+		await _acts(1, 0)
+		_check("%s: preso da uno, agli altri sparisce" % who, not _seen("RIENTRA"))
+	# Stratega: le preparazioni in più.
+	await _open(_of_class(4, "stratega"))
+	await _acts(0, 1)
+	_duel.on_fighter_picked(2)
+	await _go_near()
+	_check("Stratega: la chiusura dice che può crescere", _joined("fan").contains(_flat("+60%: è spiazzato, +180% se prepara un altro")), _joined("fan"))
+	_check_places("Stratega, una preparazione")
+	_duel.on_fighter_picked(3)
+	await _go_near()
+	while _hud.state.cursor != 2:
+		_press(&"move_down")
+	await _settle()
+	_check("Stratega: chi prepara dice cosa rinforza", _joined("fan").contains(_flat("rinforza")), _joined("fan"))
+	await _acts(3, 2)
+	_duel.on_fighter_picked(1)
+	await _go_near()
+	_check("Stratega: due preparazioni", _joined("fan").contains(_flat("+180%: 2 preparazioni")), _joined("fan"))
+	_check_places("Stratega, due preparazioni")
+	_all_inside("Stratega, due preparazioni")
+	await _check_class_notes()
+	_orders_on(false)
+
+
+# Le note più lunghe: ogni mossa di chi rientra, e col boss a terra.
+func _check_class_notes() -> void:
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	var bad: PackedStringArray = PackedStringArray()
+	var told: int = 0
+	for title: String in ["specialista", "cacciatore"]:
+		for start: int in range(0, files.size(), 12):
+			var setup: DuelSetup = _of_class(3, title)
+			for i: int in 3:
+				var some: Array[TechniqueData] = []
+				for k: int in 4:
+					if start + i * 4 + k < files.size():
+						some.append(load(files[start + i * 4 + k]) as TechniqueData)
+				setup.fighters[i].moves = some
+			await _open(setup)
+			if title == "specialista":
+				await _whole_round()
+			else:
+				_floors_boss()
+			for i: int in 3:
+				_duel.on_fighter_picked(i)
+				await _go_near()
+				await _settle(20)
+				for step: int in _hud.state.names.size():
+					_press(&"move_down")
+					await _settle(8)
+					var row: int = _hud.state.cursor
+					var note: String = _hud.state.note_text(row)
+					told += int(note.contains("rientra: ") or note.contains("a terra: "))
+					var tight: Array[Dictionary] = _hud.shown_texts("fan").filter(func(line: Dictionary) -> bool: return line.get("row", -1) == row and ((line["size"] as float) < SMALLEST or not _fan().row_rect(row).grow(6.0).encloses(line["rect"])))
+					if (not note.is_empty() and not _joined("fan").contains(_flat(note))) or not tight.is_empty():
+						bad.append("%s: %s %s" % [_hud.state.names[row], note, tight])
+	# Stratega: ogni chiusura già aperta, che può ancora crescere.
+	for path: String in files:
+		var move: TechniqueData = load(path) as TechniqueData
+		if move.duel == null or not move.duel.closes_with_companion():
+			continue
+		var setup: DuelSetup = _of_class(4, "stratega")
+		setup.fighters[0].moves = [move] as Array[TechniqueData]
+		await _open(setup)
+		_duel._moves.prepared[1] = move.duel.opening
+		_duel._acted[1] = 1
+		_duel.on_fighter_picked(0)
+		_duel._offer()
+		await _go_near()
+		while _hud.state.cursor != 1:
+			_press(&"move_down")
+		await _settle()
+		var note: String = _hud.state.note_text(1)
+		told += 1
+		if not note.contains("se prepara un altro") or not _joined("fan").contains(_flat(note)):
+			bad.append("%s: %s" % [move.display_name, note])
+	_check("le note coi bonus di classe si leggono intere (%d)" % told, bad.is_empty() and told > 100, " | ".join(bad))
 
 
 # Ogni mossa che prepara, con poco Focus e tante chiusure da aprire ("apre X e
@@ -1154,6 +1308,29 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		await _go_near()
 		await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("class"):
+		# class2: Cacciatore col boss a terra; class3 e class3near: Specialista, chi
+		# rientra; class4: Stratega, due preparazioni.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		var count: int = moment.substr(5, 1).to_int()
+		await _open(_of_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		if count == 2:
+			_floors_boss()
+		elif count == 3:
+			await _acts(0, 1)
+			await _whole_round()
+			_duel.on_fighter_picked(1)
+		else:
+			await _acts(0, 1)
+			await _acts(3, 2)
+			_duel.on_fighter_picked(1)
+		await _settle(60)
+		if moment != "class3":
+			await _go_near()
+			await _settle(60)
 		await _save(file)
 		return
 	if moment.begins_with("bolt"):

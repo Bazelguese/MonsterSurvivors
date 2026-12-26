@@ -482,6 +482,18 @@ func on_preparations_changed(openings: Array[DuelOpeningData]) -> void:
 	_changed()
 
 
+## Da collegare al segnale returning_changed del duello.
+func on_returning_changed(bonuses: PackedFloat32Array) -> void:
+	state.returning = bonuses
+	_changed()
+
+
+## Da collegare al segnale downed_bonus_changed del duello.
+func on_downed_bonus_changed(bonus: float) -> void:
+	state.downed_bonus = bonus
+	_changed()
+
+
 # --- Interventi (docs/PIANO_INTERVENTI.md) ---
 
 ## Da collegare al segnale interventions_offered del duello: il ventaglio è

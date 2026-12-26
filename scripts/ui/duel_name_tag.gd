@@ -60,6 +60,9 @@ func _paint() -> void:
 	elif state.ordering:
 		_title(Vector2(0.0, y), "che ordine dà?", 28, GOLD, 0.0, INK)
 		y += 38.0
+	elif not state.return_text(state.fighter).is_empty():
+		_title(Vector2(0.0, y), state.return_text(state.fighter), 28, GOLD, 0.0, INK)
+		y += 38.0
 	if not line.is_empty():
 		_slab(Rect2(-10.0, y - 24.0, ElectricUi.text_width(ElectricUi.small_font(), line[0], 25, 0.5) + 34.0 + 24.3 * (line[2] as int), 32.0), Color(INK, 0.85), 6.0)
 		var named: float = _small(Vector2(0.0, y), line[0], 25, CREAM, 0.0, INK)

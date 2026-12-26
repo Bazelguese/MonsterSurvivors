@@ -27,6 +27,7 @@ func _ready() -> void:
 	_group("Ritardo", _check_class_delayed)
 	_group("Tutte", _check_every_move)
 	_group("Spento", _check_class_off)
+	_group("Prova", _check_practice)
 	print("Classi nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -347,6 +348,32 @@ func _check_every_move() -> void:
 			if got != promised:
 				wrong.append("%s con %s: %d, promesso %d" % [path, tamer.display_name, got, promised])
 	_check(wrong.is_empty() and tried > 200, "carta e colpo dicono lo stesso (%d casi)%s" % [tried, "" if wrong.is_empty() else ": " + "; ".join(wrong)])
+
+
+# Il duello di prova (tasto B): il numero di mostri giusto, e squadre che si aprono.
+func _check_practice() -> void:
+	var played: DuelSetup = load("res://data/duel/prova_classi.tres")
+	for tamer: ClassData in [HUNTER, SPECIALIST, STRATEGIST]:
+		var setup: DuelSetup = played.for_class(tamer)
+		_check(setup.fighters.size() == tamer.field_monsters and setup.tamer_class == tamer, "%s: %d mostri nel duello di prova" % [tamer.display_name, setup.fighters.size()])
+		_new_duel(setup.fighters)
+		for i: int in setup.fighters.size():
+			var opens: int = 0
+			for move: TechniqueData in setup.fighters[i].moves:
+				_check(_owns(setup.fighters[i].monster, move), "%s conosce %s" % [setup.fighters[i].monster.display_name, move.display_name])
+				opens += _duel._moves.opens(i, move.duel).size()
+			_check(opens > 0, "%s: %s apre la chiusura di un compagno" % [tamer.display_name, setup.fighters[i].monster.display_name])
+	_check(played.fighters.size() == 4, "e la squadra intera resta di quattro")
+
+
+func _owns(monster: MonsterData, move: TechniqueData) -> bool:
+	if monster.signature_moves_at(2).has(move):
+		return true
+	for entries: Variant in [monster.start_moves, monster.level_moves, monster.goal_moves]:
+		for entry: MoveEntry in entries:
+			if entry.move == move:
+				return true
+	return false
 
 
 func _check_class_off() -> void:

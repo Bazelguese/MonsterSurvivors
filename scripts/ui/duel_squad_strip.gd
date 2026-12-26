@@ -142,6 +142,8 @@ func _paint_monster(i: int) -> void:
 		tags.append([opening.done_text, opening.color])
 	elif acted:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
+	if not state.return_text(i).is_empty() and not knocked:
+		tags.append([state.return_text(i), GOLD])
 	if state.helps_fully(i):
 		tags.append(["forza piena", GOLD])
 	_add_help_tags(tags, i + 1)

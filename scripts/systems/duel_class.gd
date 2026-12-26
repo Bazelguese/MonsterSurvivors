@@ -27,6 +27,7 @@ func _init(system: DuelSystem, tamer_class: ClassData) -> void:
 # --- Turni ---
 
 func begin_turn() -> void:
+	duel.downed_bonus_changed.emit(data.duel_downed_bonus if data != null else 0.0)
 	_taken = false
 	for i: int in _standing.size():
 		_standing[i] = 0 if duel.is_fighter_down(i) else 1
@@ -36,7 +37,17 @@ func begin_turn() -> void:
 ## Il turno del giocatore finisce: rientra chi è rimasto in piedi e fermo.
 func end_turn() -> void:
 	for i: int in _rested.size():
-		_rested[i] = 1 if _standing[i] == 1 and duel._acted[i] == 0 and not duel.is_fighter_down(i) else 0
+		_rested[i] = 1 if _is_resting(i) else 0
+
+
+## Quanto varrà il rientro di chi è fermo adesso, se si passa al boss (0 = niente).
+func next_return() -> float:
+	return data.duel_return_bonus if data != null and range(_rested.size()).any(_is_resting) else 0.0
+
+
+# In piedi dall'inizio del round, e ancora fermo.
+func _is_resting(fighter: int) -> bool:
+	return _standing[fighter] == 1 and duel._acted[fighter] == 0 and not duel.is_fighter_down(fighter)
 
 
 ## Il mostro ha finito la sua azione: se rientrava, il premio è andato a lui.

@@ -41,3 +41,12 @@ extends Resource
 @export var relic_pack: int = 0
 ## La scena in cui si torna finito il duello (vuoto = quella di gioco).
 @export_file("*.tscn") var back_scene: String = ""
+
+
+## La stessa squadra per la classe: tanti mostri quanti ne porta in campo, dai primi.
+func for_class(tamer: ClassData) -> DuelSetup:
+	var out: DuelSetup = duplicate() as DuelSetup
+	out.tamer_class = tamer
+	if tamer != null and tamer.field_monsters > 0:
+		out.fighters = fighters.slice(0, tamer.field_monsters)
+	return out

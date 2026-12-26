@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/boss_duel.tscn" id="duel"]
 [ext_resource type="Resource" path="res://data/duel/prova_squadra.tres" id="squad"]
 [ext_resource type="Resource" path="res://data/duel/prova_famiglie.tres" id="play_squad"]
+[ext_resource type="Resource" path="res://data/duel/prova_classi.tres" id="class_squad"]
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="boss_script"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="b0"]
 [ext_resource type="Resource" path="res://data/bosses/lombrico.tres" id="b1"]
@@ -14,6 +15,7 @@
 script = ExtResource("test")
 squad = ExtResource("squad")
 play_squad = ExtResource("play_squad")
+class_squad = ExtResource("class_squad")
 bosses = Array[ExtResource("boss_script")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2"), ExtResource("b3")])
 
 [node name="BossDuel" parent="." instance=ExtResource("duel")]

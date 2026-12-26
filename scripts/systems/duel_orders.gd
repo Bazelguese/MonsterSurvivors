@@ -119,8 +119,11 @@ func _pass_text() -> String:
 			text = "Nessuna azione rimasta."
 		1:
 			text = "Resta 1 azione: si perde."
+	var back: float = duel._class.next_return()
 	if duel.config.guard_on() and duel.config.interventions and duel.boss_will_attack() and Array(_to_act()).any(duel._help.is_able):
-		text += " Chi è rimasto fermo aiuta a forza piena contro il boss."
+		text += " Chi è rimasto fermo aiuta a forza piena contro il boss%s." % (", e uno rientra a %s" % ClassData.percent(back) if back > 0.0 else "")
+	elif back > 0.0:
+		text += " Uno di chi è rimasto fermo rientra a %s." % ClassData.percent(back)
 	return text
 
 

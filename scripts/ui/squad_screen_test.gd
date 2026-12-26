@@ -6,7 +6,7 @@ extends Node
 ## le provano test_class_squads e test_start_moves.
 ## Scena: scenes/tests/test_squad_screen.tscn. Opzioni dopo "--":
 ## --quit-at-end; --pose=1 (niente scelto), --pose=2 (tre mostri e la classe),
-## --pose=3 (quattro mostri, Stratega).
+## --pose=3 (quattro mostri, Stratega); con --shot=<file> fotografa la posa e chiude.
 
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 
@@ -35,10 +35,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("Prova della scelta della squadra")
 	if pose > 0:
+		RenderingServer.render_loop_enabled = not "--shot=" in " ".join(OS.get_cmdline_user_args())
 		await _pose(pose)
 		return
 	await _check_all()
 	await _check_links()
+	_check_class_lines()
 	print("Scelta della squadra: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -49,6 +51,17 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 	print("  %s %s" % ["ok" if ok else "NO", what])
+
+
+# Le righe della classe: una per l'orda e una per il duello, intere, sopra il pulsante.
+func _check_class_lines() -> void:
+	for k: int in _select.roster.classes.size():
+		var data: ClassData = _select.roster.classes[k]
+		_check(_select.class_text(k).contains(data.bonus_text) and _select.class_text(k).contains(data.duel_text), "%s: si leggono la frase dell'orda e quella del duello" % data.display_name)
+		var lines: Array[Rect2] = _select.class_line_rects(k)
+		_check(lines.size() == 4 and lines.all(func(line: Rect2) -> bool: return line.size.x > 0.0 and line.position.y > 0.0), "%s: quattro righe" % data.display_name)
+		for line: Rect2 in lines:
+			_check(not line.intersects(_select.start_rect()), "%s: la riga non va sotto il pulsante (%s, %s)" % [data.display_name, line, _select.start_rect()])
 
 
 func _frames(count: int) -> void:
@@ -247,3 +260,11 @@ func _pose(pose: int) -> void:
 		_select.look_at(0)
 		await _frames(2)
 		await _hover(_center(_select.move_tiles()[1]))
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			await _frames(20)
+			RenderingServer.render_loop_enabled = true
+			await _frames(5)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot="))
+			get_tree().quit()

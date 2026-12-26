@@ -105,6 +105,12 @@ var openings: Array[DuelOpeningData] = []
 ## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
 var prepared: Array[DuelOpeningData] = []
 
+# --- Le classi (docs/PIANO_CLASSI.md, sezione 4) ---
+## Chi rientra dopo un giro fermo: il danno in più di ogni mostro (0 = niente).
+var returning: PackedFloat32Array = PackedFloat32Array()
+## Il danno in più dei mostri col boss a terra (0 = niente).
+var downed_bonus: float = 0.0
+
 # --- Il domatore e la squadra ---
 var tamer_hp: int = 0
 var tamer_max_hp: int = 1
@@ -216,6 +222,8 @@ func promises() -> Array[Array]:
 		if is_usable(row):
 			seen.append_array(signs_of(row))
 	var out: Array[Array] = []
+	if not return_text(fighter).is_empty():
+		out.append([return_text(fighter), GAIN_COLOR])
 	if seen.has(Sign.CLOSES):
 		out.append(["può CHIUDERE!", WARM_COLOR])
 	if seen.has(Sign.REACTION):
@@ -564,6 +572,13 @@ func role_text(row: int) -> String:
 	if row >= openings.size() or openings[row] == null:
 		return role
 	return ("%s se è %s" if roles[row] == DuelMoveData.Role.CLOSE else "%s: %s") % [role, openings[row].display_name]
+
+
+## "RIENTRA +40%" se il mostro index rientra e può ancora agire ("" = no).
+func return_text(index: int) -> String:
+	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended:
+		return ""
+	return ClassData.return_text(returning[index])
 
 
 ## Come il mostro index ha lasciato il boss in questo round (null = non ha preparato).
