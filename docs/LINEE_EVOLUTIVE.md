@@ -2266,6 +2266,14 @@ adult water air frog monster, huge heavy round body, enormous round belly, wide 
 
 **Cosa guardare:** ci sono insieme i veli dalle dita, gli anelli attorno e il vortice sotto? È molto più grossa dello stadio 2, con la pancia enorme e il sorriso calmo? Bozzo, puntino, gozzo e occhi aperti ci sono ancora?
 
+**Posa più buddhista (Davide, 2026-12-26):** "fagli anche un'altra posa buddhista". Scelta di Claude: **una mano alzata all'altezza della spalla col palmo in avanti, l'altra appoggiata in grembo col palmo in su**, la posa più riconoscibile delle statue del Buddha; il braccio alzato cambia anche la sagoma. Tutto il resto resta (regola 14): veli dalle dita, anelli, vortice, corpo grosso, gozzo, bozzo, puntino, occhi aperti. Altre pose possibili, se questa non convince: le due braccia alzate sopra la testa come il Buddha che ride; le mani unite in grembo coi pollici che si toccano. Le parole sono descrizioni del corpo, senza nomi religiosi (per non far bloccare il prompt).
+
+**Stadio 3, con la posa** (senza riferimenti)
+
+```text
+adult water air frog monster, huge heavy round body, enormous round belly, wide fat face with a gentle smile, one webbed hand raised at shoulder height with the palm facing forward, the other webbed hand resting palm up in its lap, the webbing between its fingers and toes stretched out into wide flowing veils of pale sky-blue wind with swirling lines, two tilted rings of pale sky-blue wind circling around its body, a swirl of wind under it, floating in the air, sitting with crossed legs in a calm pose, big round throat sac under its chin, a big round bump on top of its head, a small round dot on its forehead, bumpy dark blue body, pale cream belly, calm open eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, half-closed eyes, white, grey, purple, pink, yellow, green, red, orange, spiral belly, flower, wings, feathers, cloud, ground, slim body --sref [LINK_STILE]
+```
+
 ---
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
