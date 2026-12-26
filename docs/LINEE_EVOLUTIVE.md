@@ -1543,6 +1543,24 @@ adult metal corruption bat monster, huge bat with dark grey fur, its spread wing
 
 **Cosa guardare:** allo stadio 2 si vedono orecchie bordate d'acciaio, foglia nasale e artiglio del pollice? Allo stadio 3, visto di fronte, si legge la faccia (due occhi rosa, sopracciglia grigie, bocca con le zanne)? Le membrane sono a brandelli e le dita intere? Il rosa non vira al viola?
 
+**Stadio 3 nuovo (2026-12-26):** generato da Davide col prompt qui sopra, al posto del vecchio `pipistrello_3`. Ali a brandelli con le dita d'acciaio intere e due fori ovali come occhi, orecchie d'acciaio, artigli a uncino, zanne. Il corpo era **rosso-arancio**, colore del Fuoco: su scelta di Davide lo script lo gira sul **rosa scuro** della Corruzione (`set_hue` 338, più scuro), le ali restano rosa acceso. Grandezza 1,6.
+
+**Stadio 2, seconda versione (Davide, 2026-12-26).** Davide: "è semplicemente un pipistrello con le ali, non cresce in altro modo; serve che qualcosa anche della sua fisionomia cambi". Scelto da Davide fra tre strade (a quattro zampe come il vampiro, appeso a testa in giù, muso e testa): **cambiano la testa e il corpo**. Resta in volo, ma:
+
+- **orecchie più grandi del corpo**, bordate d'acciaio (lo stadio 1 le ha grandi, lo stadio 3 d'acciaio: lo stadio 2 le porta all'eccesso);
+- la **foglia nasale d'acciaio grande**, che occupa il muso;
+- **muso lungo e appuntito**, bocca aperta con le zanne d'acciaio (le zanne dello stadio 3);
+- **corpo lungo e magro**, zampe lunghe: non più la palla di pelo dello stadio 1 (nei `--no` *round body, chubby*).
+- **Si aggiunge, non si toglie** (regola 14): dal prompt di prima restano pelo grigio scuro, ali aperte con le dita-lama d'acciaio e la pelle grigio scuro, l'artiglio del pollice a uncino, gli artigli d'acciaio ai piedi, la macchia rosso scuro sul petto, gli occhi grandi.
+
+**Stadio 2, seconda versione** (senza riferimenti; `--sref`: lo stadio 1 del pipistrello)
+
+```text
+young metal bat monster, lean bat with a long slim body and long thin legs, dark grey fur, flying with its wings spread wide, long blade-like shiny silver steel finger bones stretching thin dark grey wing membranes, a hooked steel thumb claw at the bend of each wing, enormous pointed ears bigger than its body rimmed with shiny steel, a large horseshoe-shaped steel nose leaf covering its snout, a long pointed muzzle with an open mouth showing sharp steel fangs, sharp steel claws on its feet, a small dark red patch on its chest, big eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, umbrella, robot, armor, round body, chubby, fine details, soft shading, painterly, thin outline --sref [LINK_PIPISTRELLO_1]
+```
+
+**Cosa guardare:** le orecchie sono più grandi del corpo? Il muso è lungo, con la foglia nasale e le zanne d'acciaio? Il corpo è magro e allungato, non più tondo? Messo fra lo stadio 1 e il 3, il pipistrello cresce anche nella faccia e nel corpo, non solo nelle ali?
+
 ---
 
 ## 20. Corruzione → Acqua — Axolotl, rifatto come Xolotl (2026-12-26)
