@@ -1,6 +1,6 @@
 # Gli scheletri: i mostri si muovono davvero
 
-*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, corretto dopo il suo primo giudizio ("molto bello, ma ci sono zone vuote e squadrate"), SK2 ("Vai con SK2") SK3a ("Vai con SK3a") e SK3b ("Vai con SK3b"); si aspetta il giudizio su SK3b. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, corretto dopo il suo primo giudizio ("molto bello, ma ci sono zone vuote e squadrate"), SK2 ("Vai con SK2") SK3a ("Vai con SK3a"), SK3b ("Vai con SK3b") e SK3c ("Vai con SK3c"): le 8 linee sono complete nel duello; si aspetta il giudizio su SK3b e SK3c. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. A cosa serve
 
@@ -91,7 +91,7 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
   - I movimenti sono scritti una volta sola per i tre stadi (`tools/rig_moves.py`); ogni stadio dice quanto valgono per il suo corpo (`GAINS`) e come sta in piedi (`STANCE`). Mascardo è disegnato in pieno balzo: da fermo le zampe gli vengono messe a terra.
   - I puntini bianchi rimasti nel ritaglio di certi disegni si tolgono uno per uno, mai a rettangoli: lasciavano buchi squadrati.
   - Movimenti in più rispetto alla tabella: la schivata e il balzo di festa o di ritorno, che il duello chiedeva già.
-- **SK3, gli altri sette nel duello**, in tre volte: **a)** talpa, tartaruga, tasso (fatto il 2026-12-26); **b)** medusa e colibrì (fatto il 2026-12-26); **c)** lumaca e lemure.
+- **SK3, gli altri sette nel duello**, in tre volte: **a)** talpa, tartaruga, tasso (fatto il 2026-12-26); **b)** medusa e colibrì (fatto il 2026-12-26); **c)** lumaca e lemure (fatto il 2026-12-26).
   - **Spillino ha le ossa sul disegno di oggi**, con le due ali che ha: Davide ha detto "Vai con SK3b" senza un disegno nuovo. Se lo ridisegna si rifà il suo taglio, i movimenti restano.
   - Medusa e colibrì stanno sospesi dentro i loro movimenti (nel duello la figura della squadra non lo fa da sé) e toccano terra solo quando cadono.
   - La medusa che salva torna Gocciolo a duello aperto: il suo scheletro si carica all'inizio, così non scatta.
@@ -118,7 +118,7 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 - **I pixel grossi.** Una parte girata ha i pixel storti rispetto al resto. Visto in SK1: ingrandendo si nota, in movimento secondo me no. Giudica Davide.
 - **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato, nemmeno dopo SK2**: serve il PC di Davide, a SK2 e a SK5.
 - **La memoria.** I pezzi di un mostro occupano 2-8 MB sulla scheda video (62 MB i dodici disegni di oggi). **Risolto a SK3a:** nei dati del mostro c'è solo il nome del file, e si carica quando si apre il duello: al massimo quattro mostri, circa 25 MB. Leggerne uno costa circa un decimo di secondo su questa macchina: quello in cui la medusa cambia a duello aperto è già pronto dall'inizio (SK3b); a SK5 va rivisto, perché serviranno anche nella partita.
-- **Mostri misti.** Finché non è finito SK3 nel duello alcuni avranno le ossa e altri no. Se dà fastidio, si tengono spente finché non ci sono tutti.
+- **Mostri misti.** Risolto a SK3c: nel duello hanno le ossa tutti e 24 i disegni.
 - **Altre sessioni sullo stesso codice.** Anche il boss in 3D tocca il duello. Qui si toccano solo le figure della squadra.
 
 ## 9. Quanto ci vuole

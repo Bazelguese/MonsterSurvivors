@@ -5151,3 +5151,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovati e corretti da solo: Gocciolo è disegnato girato a destra e le ossa lo facevano muovere al contrario; piegandosi affondava i lembi nel terreno; il becco di Tifoclo si spezzava a metà; quello di Spillino si piegava; la coda di Spillino finiva sotto terra quando si impennava; Ciclomeda a occhio chiuso sembrava un elmo.
 - Prove: `test_rig.tscn -- --who=N --check` (4, 14-18); tutti i movimenti guardati su sfondo verde; `test_duel_bones.tscn -- --line=medusa|colibri` (121 e 119, anche coi tre boss nuovi); tutte quelle del duello, con le ossa accese e spente; `test_duel_balance` identico riga per riga.
 - Aperto: il giudizio di Davide; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK3c: lumaca e lemure.
+
+## 2026-12-26 — Scheletri, passo SK3c: lumaca e lemure nel duello
+
+- Davide: "Vai con SK3c". Gli ultimi sei disegni con le ossa: Germolo (dalla prova a tutti i momenti), Uncinella, Selvalla; Voltino, Ampero, Lampuro. Ora nel duello le hanno tutti e 24.
+- Le lumache strisciano a onda e gli occhi rientrano quando prendono un colpo. Germolo sbatte il guscio addosso, Uncinella frusta con la felce, Selvalla cala la chioma; a terra appassiscono. Voltino sta seduto nella sua coda e ci rimbalza sopra, anche addosso al nemico; Ampero cala la coda davanti a sé; Lampuro cala la fila di lampadine e per chiamare il fulmine alza braccia e coda.
+- Scelte di Claude: in Voltino la parte nascosta dell'anello di coda, dietro di lui, è fatta con pezzi veri della stessa coda; la prova `test_duel_bones` toglie le ossa a una copia del mostro, perché non c'è più una linea che non le ha.
+- Aperto: il giudizio di Davide su SK3b e SK3c; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK4: gli umori che muovono le ossa e la prova generale.
