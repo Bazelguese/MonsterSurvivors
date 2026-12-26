@@ -73,7 +73,7 @@ func wear(new_model: PackedScene, new_cloth: Texture2D) -> void:
 	_player.play(IDLE)
 	_player.advance(0.0)
 	_cloth = TamerCloth.new()
-	_cloth.setup(_model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, config)
+	_cloth.setup(_model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, config, _mesh)
 	_wait_glance()
 
 

@@ -62,6 +62,10 @@ extends Resource
 ## Quanto si può allungare fra una fila e l'altra, e quante volte per passo si rifanno i conti.
 @export_range(1.0, 2.0, 0.01) var coat_stretch: float = 1.15
 @export_range(1, 6) var coat_rounds: int = 2
+## Quanto le code della sciarpa stanno lontane dal centro di un braccio e dalla schiena (quanto è
+## grossa la schiena lo misura TamerCloth sul modello: con la mantellina lo è di più).
+@export var arm_radius: float = 0.14
+@export var back_gap: float = 0.04
 ## Oltre questo salto in un fotogramma la stoffa viene dietro senza sbandare.
 @export var cloth_jump: float = 1.0
 

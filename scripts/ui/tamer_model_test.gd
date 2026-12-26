@@ -15,6 +15,12 @@ const OUTLINE_NAMES: Array[String] = ["nessuno", "chiaro", "scuro"]
 const OUTLINE_PIXELS: float = 1.5
 const LOOKS: Array[String] = ["hood", "hat", "bare"]
 const LOOK_NAMES: Array[String] = ["A cappuccio", "B cappello", "C capo scoperto"]
+## Cosa non deve mai attraversare cosa: frase, stoffa (vuoto = il cappotto), corpo, da che parte di
+## peso un triangolo è del corpo. Le code escono da sotto i giri della sciarpa: contro la schiena si
+## guarda dal secondo pezzo in giù.
+const CLOTHS: Array[Array] = [["le gambe non bucano mai il cappotto", null, TamerCloth.LEGS, 0.9],
+		["le braccia non bucano mai la sciarpa", TamerCloth.SCARF, TamerCloth.ARMS, 0.4],
+		["la schiena non buca mai la sciarpa", ["tail1", "tail2", "tail3", "short1"], ["chest", "spine", "hips"], 0.4]]
 const LIGHT_OUTLINE: Color = Color(1.0, 0.97, 0.88)
 const WALK_SPEED: float = 6.0
 const SLOW: float = 0.1
@@ -474,17 +480,25 @@ func _check_life() -> void:
 	_tamer.set_process(true)
 
 
-# Le gambe non attraversano mai il cappotto, con nessuna testa e in nessun movimento.
+# Il corpo non attraversa mai la stoffa, con nessuna testa e in nessun movimento.
 func _check_coat() -> void:
 	_tamer.set_process(false)
 	for look: int in LOOKS.size():
 		_wear(look)
-		var clip: ClothClip = ClothClip.new()
-		clip.setup(_tamer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, _tamer.body())
+		var bones: Skeleton3D = _tamer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var clips: Array[ClothClip] = []
+		for pair: Array in CLOTHS:
+			var cloth: Array[String] = TamerCloth.coat()
+			if pair[1] != null:
+				cloth.assign(pair[1])
+			var body: Array[String] = []
+			body.assign(pair[2])
+			clips.append(ClothClip.new())
+			clips[-1].setup(bones, _tamer.body(), cloth, body, pair[3])
 		_tamer.position = Vector3.ZERO
 		_tamer.face_now(Vector2(0.0, 1.0))
-		var worst: int = 0
-		var where: String = ""
+		var worst: Array[int] = [0, 0, 0]
+		var where: Array[String] = ["", "", ""]
 		var seen: int = 0
 		# Fermo, parte, corre, torna indietro di colpo, gira in cerchio, frena, poi i gesti.
 		var acts: Array = [[Vector2.ZERO, 60], [Vector2(0.0, 6.0), 70], [Vector2(0.0, -6.0), 40], [Vector2(6.0, 0.0), 40], [Vector2(0.0, 6.0), 150, 0.045], [Vector2.ZERO, 60]]
@@ -504,12 +518,14 @@ func _check_coat() -> void:
 				if k % 2 == 0:
 					continue
 				seen += 1
-				var found: int = clip.count()
-				if found > worst:
-					worst = found
-					where = "%s, passo %d: %s" % [act[0], k, clip.spots[0]]
+				for c: int in clips.size():
+					var found: int = clips[c].count()
+					if found > worst[c]:
+						worst[c] = found
+						where[c] = "; %s, passo %d: %s" % [act[0], k, clips[c].spots[0]]
 		_tamer.stand()
-		_expect(worst == 0 and seen > 300, "%s: le gambe non bucano mai il cappotto (al più %d spigoli in %d momenti%s)" % [LOOK_NAMES[look], worst, seen, "" if where.is_empty() else "; " + where])
+		for c: int in clips.size():
+			_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [LOOK_NAMES[look], CLOTHS[c][0], worst[c], seen, where[c]])
 	_wear(0)
 	_tamer.position = Vector3.ZERO
 	_tamer.stand()

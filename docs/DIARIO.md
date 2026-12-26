@@ -4893,3 +4893,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
   - **Cappotto rifatto:** due strisce d'ossa per lato erano poche, le gambe lo bucavano sempre, anche da fermo (in media 28 spigoli). Ora è una rete di 24 ossa che le gambe spingono in fuori: zero spigoli in tutti i movimenti, con tutte e tre le teste, e un controllo fisso che li conta. Costa circa 0,2 millesimi di secondo in più a fotogramma, per una figura sola; cento triangoli in più (limite da 2500 a 2700).
 - Il controllo della frenata ora dice il contrario di prima: non deve piegarsi indietro più di 5 gradi.
 - Aperto: il giudizio di Davide su questa versione, poi A2 (ordine, colpito, caduta, sella), con lo stesso carattere.
+
+## 2026-12-26 — Domatore, animazioni: la sciarpa non attraversa più il braccio
+
+- Davide: corsa e mantello "va bene", "ora però la sciarpa clippa con il braccio".
+- **Trovato contando:** la sciarpa non aveva nessun ostacolo. Il braccio sinistro la bucava quando si volta di scatto, girando in cerchio, nel gesto da fermo e quando lo colpiscono (fino a 133 spigoli in un momento); in più le code affondavano nella schiena, e nella mantellina dello Stratega.
+- **Fatto:** braccia e schiena ora la spingono indietro, come le gambe col cappotto. Quanto è grossa la schiena lo misura il gioco sul modello (la mantellina la fa più larga), così con cappello e capo scoperto la sciarpa ci si appoggia invece di restare staccata. Forme e movimenti non sono cambiati.
+- **Prova:** la vetrina conta, con tutte e tre le teste, gambe e cappotto, braccia e sciarpa, schiena e sciarpa: zero in 390 momenti per testa.
+- **Aperto:** durante il colpo e all'inizio di una voltata, alla cintura, un filo dei fianchi può sporgere dal cappotto per qualche fotogramma (c'era già, stoffa scura su stoffa scura): si guarda col passo A2, che rifà il colpito. Poi il giudizio di Davide.
