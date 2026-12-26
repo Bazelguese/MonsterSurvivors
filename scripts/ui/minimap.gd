@@ -33,6 +33,8 @@ const BORDER_WIDTH: float = 2.5
 const FOG_COLOR: Color = Color(0.5, 0.58, 0.62, 0.72)
 const BORDER_DASH: float = 7.0
 const BORDER_INSET: float = 2.0
+## Quanto deve scendere almeno uno sguardo (parte del suo passo) perché il radar ne segua il punto a terra.
+const VIEW_FALL: float = 0.1
 
 var _dots: DotCanvas
 var _back: BackCanvas
@@ -294,8 +296,9 @@ func _arena_near() -> bool:
 
 
 # Il pezzo di campo che la camera inquadra: i quattro angoli dello schermo
-# portati a terra, in pixel dal centro del radar (vuoto se non c'è la camera
-# o se guarda sopra l'orizzonte).
+# portati a terra, in pixel dal centro del radar (vuoto se non c'è la camera).
+# Uno sguardo che arriva quasi all'orizzonte, o sopra, conta come VIEW_FALL: a terra
+# finirebbe lontanissimo, e il riquadro è comunque tagliato sul cerchio.
 func _camera_view() -> PackedVector2Array:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
@@ -306,8 +309,7 @@ func _camera_view() -> PackedVector2Array:
 	for corner: Vector2 in [Vector2.ZERO, Vector2(screen.x, 0.0), screen, Vector2(0.0, screen.y)]:
 		var origin: Vector3 = camera.project_ray_origin(corner)
 		var normal: Vector3 = camera.project_ray_normal(corner)
-		if normal.y >= -0.001:
-			return PackedVector2Array()
+		normal.y = minf(normal.y, -VIEW_FALL)
 		var ground: Vector2 = TerrainData.seen(terrain, origin, normal)
 		# Al mezzo pixel: la camera trema appena, e il radar non va ridisegnato per quello.
 		corners.append(((ground - _tamer) * zoom).snapped(Vector2(0.5, 0.5)))
