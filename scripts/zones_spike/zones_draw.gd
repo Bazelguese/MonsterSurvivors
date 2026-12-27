@@ -188,14 +188,18 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 
 
 # Partendo da soli: chi aspetta vicino alla partenza, con un caso suo. Mai la linea del primo
-# mostro, e se si può una che batte un elemento a cui lui è debole.
+# mostro; se si può una che batte un elemento a cui lui è debole, e che non gli resiste (da
+# solo, contro chi gli resiste, ci vorrebbero minuti).
 func _first(drawn: ZonesConfig, first: MonsterData) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (drawn.code + " prima creatura").hash()
 	var others: Array[EnemyData] = config.guardians.filter(func(kind: EnemyData) -> bool: return kind.monster != first)
-	var good: Array[EnemyData] = others.filter(func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster))
-	if not good.is_empty():
-		others = good
+	for wanted: Callable in [
+			func(kind: EnemyData) -> bool: return not chart.is_resisted(first.primary_type, kind.monster.elements()),
+			func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster)]:
+		var good: Array[EnemyData] = others.filter(wanted)
+		if not good.is_empty():
+			others = good
 	drawn.first_kind = others[rng.randi() % others.size()]
 	# Il primo posto libero; se non ce n'è, quello che ha più spazio attorno.
 	var turn: float = rng.randf() * TAU

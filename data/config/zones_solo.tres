@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-creature_life = 150.0
+creature_life = 100.0
 creature_touch = 4.0
 creature_blow = 6.0
 creature_size = 1.8

@@ -85,7 +85,7 @@ func _message() -> HudMessage:
 	match _state:
 		ZonesFirst.State.WAITING, ZonesFirst.State.OUT:
 			if near or _open_left > 0.0:
-				return _say("Una creatura qui vicino", "Mandala a terra e fai il patto: verrà con te")
+				return _say("Una creatura qui vicino", "Mandala a terra e fai il patto")
 		ZonesFirst.State.DOWN:
 			return _say("%s è a terra" % _kind.monster.name_at(0), "Avvicinati e fai il patto" if near else "Ti aspetta: torna a fare il patto")
 	return null

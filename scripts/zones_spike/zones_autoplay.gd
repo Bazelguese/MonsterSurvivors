@@ -45,6 +45,8 @@ const CIRCLE_SHARE: float = 0.5
 const CIRCLE_STEP: float = 0.5
 ## Col guardiano in campo gira attorno a lui, a questa distanza.
 const GUARDIAN_CIRCLE: float = 5.5
+## Più addosso: con un mostro solo, chi colpisce da vicino deve arrivarci.
+const FIRST_CIRCLE: float = 2.5
 ## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
 const PRIZE_FAR: float = 60.0
 const PRIZE_SHOW_SECONDS: float = 0.8
@@ -138,12 +140,23 @@ var _frame_times: PackedFloat32Array = PackedFloat32Array()
 const SLOW_FRAME_MS: float = 16.0
 
 
+# Partendo da soli (scenes/moor_solo.tscn): --only-first chiude al patto con la prima creatura.
+var _first: ZonesFirst
+var _only_first: bool = false
+var _first_told: float = 0.0
+var _first_downs: int = 0
+var _first_met: float = -1.0
+var _first_fell: float = -1.0
+
+
 func _enter_tree() -> void:
 	($Main/SquadSelect as ZonesSquadSelect).offers = "--offers" in OS.get_cmdline_user_args()
 
 
 func _choose_squad() -> void:
 	await super()
+	if _first != null:
+		return
 	var screen: ZonesOfferScreen = $Main/ZonesOfferScreen
 	await _wait(PRIZE_SHOW_SECONDS)
 	while screen.page() != ZonesOfferScreen.Page.CLOSED:
@@ -156,9 +169,14 @@ func _choose_squad() -> void:
 
 func _ready() -> void:
 	super()
+	_first = get_node_or_null("Main/ZonesFirst")
+	if _first != null:
+		_watch_first()
 	get_tree().process_frame.connect(_watch_hud)
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--lair-after="):
+		if arg == "--only-first":
+			_only_first = true
+		elif arg.begins_with("--lair-after="):
 			_lair_after = int(arg.trim_prefix("--lair-after="))
 		elif arg.begins_with("--giant="):
 			_giant_focus = arg.trim_prefix("--giant=").to_float()
@@ -331,6 +349,33 @@ func _ready() -> void:
 	_war.column_departed.connect(func(target: int, size: int) -> void: _log("colonna di %d verso %s a %.0f s" % [size, _place(target).display_name, _run_clock]))
 
 
+# Accanto alla prima creatura si resta a piedi: chi porta non combatte.
+func _fights_first() -> bool:
+	return _first != null and _first.state() in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT] and _tamer_pos.distance_to(_first.at()) < MOUNT_FROM
+
+
+# Quanto ci si mette a trovarla, a batterla e a fare il patto.
+func _watch_first() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--creature-life="):
+			for kind: EnemyData in _moor_horde._firsts.values():
+				kind.max_hp = arg.trim_prefix("--creature-life=").to_float()
+	$Main/MonsterHealth.monster_knocked_out.connect(func(_monster: int) -> void: _first_downs += 1)
+	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, maxes: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
+		if _run_clock > _first_told + 10.0 and _first.state() == ZonesFirst.State.OUT and not hps.is_empty():
+			_first_told = _run_clock
+			_log("prima creatura: vita %.0f/%.0f a %.0f unità, %s" % [hps[-1], maxes[-1], positions[-1].distance_to(_tamer_pos), _first._kind.monster.name_at(0)]))
+	_first.first_changed.connect(func(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> void:
+		if state == ZonesFirst.State.OUT and _first_met < 0.0 and _tamer_pos.distance_to(at) < 14.0:
+			_first_met = _run_clock
+		elif state == ZonesFirst.State.DOWN:
+			_first_fell = _run_clock
+		elif state == ZonesFirst.State.TAKEN:
+			_log("PRIMA CREATURA: %s, raggiunta a %.0f s, a terra in %.0f s, il mostro a terra %d volte, patto a %.0f s, domatore al %d%%" % [kind.monster.name_at(0), _first_met, _first_fell - _first_met, _first_downs, _run_clock, roundi(_hp_fraction * 100.0)])
+			if _only_first:
+				get_tree().quit.call_deferred(0))
+
+
 func _walk(delta: float, can_move: bool) -> void:
 	_most_alive = maxi(_most_alive, _enemy_count)
 	if _surface_at >= 0.0 and _run_clock > _surface_at:
@@ -369,7 +414,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				goal += goal.direction_to(center) * 5.0
 				if _obstacles.prompt() != "":
 					_tap(KEY_E)
-		elif away > MOUNT_FROM and _ride.mounted() < 0:
+		elif away > MOUNT_FROM and _ride.mounted() < 0 and not _fights_first():
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
@@ -451,6 +496,16 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _giant_escape()
 		elif _giant.is_open():
 			goal = _tamer_pos
+	if _first != null and _first.state() in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT]:
+		goal = _first.at()
+		var gap: float = _tamer_pos.distance_to(goal)
+		if gap < 20.0:
+			goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * FIRST_CIRCLE
+		elif gap > MOUNT_FROM and _ride.mounted() < 0:
+			_mount_wait -= delta
+			if _mount_wait <= 0.0:
+				_mount_wait = MOUNT_EVERY
+				_tap(KEY_1)
 	if _pact_target() >= 0:
 		goal = _defeated_bodies[_pact_target()]
 	var fallen: Array = _fallen_in_field()

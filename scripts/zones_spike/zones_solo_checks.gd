@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 37
+const EXPECTED: int = 41
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -17,6 +17,7 @@ const CODES: int = 30
 @onready var _pact: PactSystem = $Main/PactSystem
 @onready var _pact_screen: PactScreen = $Main/PactScreen
 @onready var _time: TimeSystem = $Main/TimeSystem
+@onready var _ride: ZonesRide = $Main/ZonesRide
 @onready var _notices: HudNotices = ($Main/Hud as Hud).piece(HudMessage.Zone.NOTICE)
 
 var _config: ZonesConfig
@@ -89,6 +90,7 @@ func _draw_checks() -> void:
 			lines.append(kind.monster)
 	var own: int = 0
 	var uncovered: int = 0
+	var hard: int = 0
 	var far: int = 0
 	var tight: int = 0
 	var same: int = 0
@@ -107,6 +109,7 @@ func _draw_checks() -> void:
 		_draw.solo = solo
 		seen[drawn.first_kind.monster] = true
 		own += 1 if drawn.first_kind.monster == one else 0
+		hard += 1 if _draw.chart.is_resisted(one.primary_type, drawn.first_kind.monster.elements()) else 0
 		var can: bool = lines.any(func(line: MonsterData) -> bool: return line != one and ZonesOffers.covers(_draw.chart, one, line))
 		uncovered += 1 if can and not ZonesOffers.covers(_draw.chart, one, drawn.first_kind.monster) else 0
 		var away: float = drawn.first_at.distance_to(drawn.start)
@@ -116,6 +119,7 @@ func _draw_checks() -> void:
 		changed += 1 if plain.first_kind != null or _told(plain) != _told(drawn) else 0
 	_check("mai la linea che si ha già", own == 0, str(own))
 	_check("copre una debolezza del primo", uncovered == 0, str(uncovered))
+	_check("e non resiste ai suoi colpi", hard == 0, str(hard))
 	_check("escono creature diverse", seen.size() >= 4, str(seen.size()))
 	_check("a poca strada dalla partenza", far == 0, str(far))
 	_check("fuori da luoghi, tana e attività, e dentro la mappa", tight == 0, str(tight))
@@ -170,8 +174,12 @@ func _meet_checks() -> void:
 	var at: Vector2 = _horde._pos[i]
 	await _seconds(2.0)
 	_check("se ne sta al suo posto finché non si arriva", at.distance_to(_horde._pos[_creature()]) < 1.0, "%.1f" % at.distance_to(_horde._pos[_creature()]))
+	await _key(KEY_1)
+	await _seconds(1.0)
+	var rode: bool = _ride.mounted() == 0
 	await _put(_first.at() + Vector2(10.0, 0.0))
 	await _seconds(2.0)
+	_check("in sella si scende da soli: chi porta non combatte", rode and _ride.mounted() < 0, str(rode))
 	_check("poi viene addosso", _horde._pos[_creature()].distance_to(_at()) < 9.0, "%.1f" % _horde._pos[_creature()].distance_to(_at()))
 	# Persa di vista a metà.
 	_wound(_draw.solo.creature_life * 0.5)
@@ -194,12 +202,15 @@ func _pact_checks() -> void:
 	var down: Vector2 = _first.at()
 	await _put(down + Vector2(0.0, 80.0))
 	await _seconds(30.0)
+	var signs: Array = ($Main/EliteBars as EliteBars).shown_bars().map(func(bar: Dictionary) -> String: return str(bar.get("text", "")))
+	_check("senza un conto alla rovescia", signs == [EliteBars.DEFEATED_WORD], str(signs))
 	_check("aspetta anche se ci si allontana", _first.state() == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points() and _radar.has(down), str(_first.state()))
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	await _key(KEY_E)
 	await _frames(25)
 	_check("E apre il patto", _pact.is_open() and _time.sim_speed == 0.0, _pact_screen.shown_page())
+	_check("e dice che entra in campo", _pact_screen.poster().shown_info().contains("entra in campo") and _pact_screen.poster().shown_detail().ends_with(PactScreen.FIELD_TEXT), _pact_screen.poster().shown_info())
 	_pact_screen._pick(0)
 	await _frames(3)
 	_check("con un posto libero non si lascia nessuno", _pact._step in [PactSystem.Step.MOVES, PactSystem.Step.CLOSED], _pact_screen.shown_page())

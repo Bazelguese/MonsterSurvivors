@@ -35,6 +35,8 @@ const DEFEATED_ACCENT: Color = Color(0.5, 0.5, 0.56)
 const DEFEATED_BAR: Color = Color(0.3, 0.3, 0.34, 0.85)
 const DEFEATED_TIMER: Color = Color(0.84, 0.84, 0.9)
 const DEFEATED_WORD: String = "SCONFITTO"
+## Oltre questi secondi non è un conto alla rovescia: non si scrivono.
+const LONGEST_COUNT: float = 600.0
 const DEFEATED_TEXT_SIZE: int = 24
 ## Il cartellino del patto: grandezza del disegno (pixel) e nel mondo (unità),
 ## spazio sopra il segno, testo, e quante volte al secondo pulsa (tempo reale).
@@ -81,6 +83,8 @@ class BarCanvas extends Control:
 
 	## Il testo del segno di un élite sconfitto (anche per le prove).
 	func defeated_text() -> String:
+		if seconds_left > EliteBars.LONGEST_COUNT:
+			return EliteBars.DEFEATED_WORD  # aspetta finché si vuole
 		return "%s  ·  %d s" % [EliteBars.DEFEATED_WORD, ceili(maxf(seconds_left, 0.0))]
 
 	func _draw() -> void:

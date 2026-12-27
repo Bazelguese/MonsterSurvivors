@@ -35,9 +35,10 @@ signal host_beaten(total: int)
 ## Subito prima: dove è caduto l'ultimo di loro.
 signal host_felled(at: Vector2)
 signal captive_born(id: int, stage: int)
-## Partendo da soli, la prima creatura: dov'è adesso; è lontana e sparisce, con questa parte della
+## Partendo da soli, la prima creatura: dov'è adesso; si è accorta del domatore; è lontana e sparisce, con questa parte della
 ## sua vita; è a terra (il suo numero, per il patto).
 signal first_moved(at: Vector2)
+signal first_awoke
 signal first_left(at: Vector2, share: float)
 signal first_fell(elite_id: int, at: Vector2)
 ## Dove la brughiera è in fiore, chi cade lascia un fiore (per Pickups).
@@ -1005,7 +1006,9 @@ func _guide_first(i: int, sim_delta: float) -> void:
 		_elite_holds[_first] = HEAVY_SECONDS
 		gone = gone or _first_flees <= 0.0
 	else:
-		_first_awake = _first_awake or far < solo.creature_near or _flash_left[i] > 0.0
+		if not _first_awake and (far < solo.creature_near or _flash_left[i] > 0.0):
+			_first_awake = true
+			first_awoke.emit()
 		_guided[i] = 0 if _first_awake else 1
 		_guides[i] = _first_home
 		first_moved.emit(_pos[i])
