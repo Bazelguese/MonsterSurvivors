@@ -5498,3 +5498,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Costo: prepararli prende 2-4 ms a mostro, uno per fotogramma; aprire il bivacco 10-20 ms invece di 4-7; muovere gli otto della prima schermata 0,4 ms a fotogramma.
 - Verificato: `test_camp_menu` (54, con le tre classi) e `test_squad_screen` (73, compreso che nessuno esca dalla sua immagine); altre 30 prove di menu, squadra, ossa e duello; tre partite automatiche brevi coi menu aperti ogni 15 secondi (arena, canyon, brughiera). Tutte a posto; guardato in foto e filmato prima e dopo.
 - Aperto: il giudizio di Davide e gli fps sul suo PC, giocando e nei menu.
+
+## 2026-12-27 — Il tono: cupo con boss horror
+
+- Davide ha chiesto se i boss bastano per l'etichetta horror e ha scelto "Cupo con boss horror". Scritto in `docs/DESIGN.md`, in fondo alle decisioni; nel gioco non cambia niente.
+- Etichette viste oggi su Steam: "Horror" c'è in Darkest Dungeon e Inscryption, non in Vampire Survivors, Halls of Torment e Cult of the Lamb.
+- Aperto: le proposte di Claude scritte lì sotto (mostri carini, brughiera che non fa paura, etichette per Steam) sono da confermare.
