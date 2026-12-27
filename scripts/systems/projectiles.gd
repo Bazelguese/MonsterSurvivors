@@ -294,3 +294,9 @@ func _steer_to_magnet(i: int, sim_delta: float) -> bool:
 		var most: float = deg_to_rad(_magnet_turn[best]) * sim_delta
 		_dir[i] = _dir[i].rotated(clampf(turn, -most, most)).normalized()
 	return true
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

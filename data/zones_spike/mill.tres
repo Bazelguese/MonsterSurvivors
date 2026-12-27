@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Mulino spezzato"
+article = "il"
 landmark = 5
 center = Vector2(197, 8)
 radius = 29.0

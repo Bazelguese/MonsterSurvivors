@@ -82,6 +82,10 @@ var _rush: bool = false
 # Opzioni: i decibel in più scelti dal giocatore.
 var _music_extra: float = 0.0
 var _effects_extra: float = 0.0
+# Una scena vuole silenzio: quanto resta della musica (1 = tutta), dove deve andare e in quanto.
+var _hush: float = 1.0
+var _hush_target: float = 1.0
+var _hush_seconds: float = 1.0
 var _elites: Dictionary = {}
 var _last_bar: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -120,6 +124,9 @@ func _process(delta: float) -> void:
 		var step: float = 1.0 if config.muffle_seconds <= 0.0 else delta / config.muffle_seconds
 		_muffle = move_toward(_muffle, _muffle_target, step)
 		_apply_muffle()
+	if _hush != _hush_target:
+		_hush = move_toward(_hush, _hush_target, delta / maxf(_hush_seconds, 0.01))
+		_apply_run_volume()
 	_since_open += delta
 	_since_launch += delta
 	if _music_fade != _music_fade_target:
@@ -361,6 +368,12 @@ func world_filter_enabled() -> bool:
 
 
 # --- Segnali degli altri sistemi ------------------------------------------
+
+
+## Da collegare al segnale music_hushed dell'ingresso nella tana: la musica tace (o torna) in tanti secondi.
+func on_music_hushed(active: bool, seconds: float) -> void:
+	_hush_target = 0.0 if active else 1.0
+	_hush_seconds = seconds
 
 
 ## Da collegare al segnale volumes_changed delle Opzioni.
@@ -735,7 +748,7 @@ func _apply_music_volume() -> void:
 
 func _apply_run_volume() -> void:
 	if _run_track != null:
-		_run.volume_db = _run_track.volume_db + linear_to_db(maxf(_run_fade, 0.001))
+		_run.volume_db = _run_track.volume_db + linear_to_db(maxf(_run_fade * _hush, 0.001))
 
 
 func _apply_layer_volume(index: int) -> void:
@@ -915,9 +928,11 @@ func on_duel_state_damage(_kind: String, damage: int) -> void:
 
 
 ## Da collegare al segnale duel_announced del passaggio al duello: un colpo
-## breve, che finisce prima che la scena cambi.
-func on_duel_announced(_seconds: float) -> void:
-	play(config.cut_in)
+## breve, che finisce prima che la scena cambi. Se cambia subito (nella brughiera il boss è già caduto,
+## e il duello riparte dalla sua scena) non c'è tempo di sentirlo.
+func on_duel_announced(seconds: float) -> void:
+	if seconds >= DuelGate.AT_ONCE:
+		play(config.cut_in)
 
 
 ## Da collegare al segnale boss_roared della scena del duello.

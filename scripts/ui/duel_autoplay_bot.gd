@@ -107,6 +107,10 @@ func _process(delta: float) -> void:
 		return
 	if _ended_at >= 0.0:
 		if quit_at_end and _elapsed >= _ended_at + AFTER_END_SECONDS:
+			var end: EndScreen = get_tree().current_scene.get_node_or_null(^"EndScreen") as EndScreen
+			if end != null and end.is_open():
+				_log("RACCONTO DELLA PARTITA: " + end.story().told(end.config.most_steps))
+			_ended_at = INF
 			get_tree().quit()
 		return
 	if _choose_at >= 0.0 and _elapsed >= _choose_at:

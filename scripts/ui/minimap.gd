@@ -48,6 +48,8 @@ var _corpses: PackedVector2Array = PackedVector2Array()
 var _landmarks: PackedVector2Array = PackedVector2Array()
 var _landmark_colors: PackedColorArray = PackedColorArray()
 var _landmark_sizes: PackedFloat32Array = PackedFloat32Array()
+# Il segno messo sulla mappa della brughiera (INF = nessuno).
+var _mark: Vector2 = Vector2.INF
 var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in pixel dal centro
 # I trattini di tutto il bordo della mappa, a coppie di punti del mondo: si tagliano
 # una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
@@ -160,6 +162,18 @@ func on_landmarks_changed(positions: PackedVector2Array, colors: PackedColorArra
 	_redraw_top()
 
 
+## Da collegare al segnale mark_moved di ZonesMark: la bandierina, dentro il cerchio al suo posto,
+## se no sul bordo nella sua direzione.
+func on_mark_moved(at: Vector2) -> void:
+	_mark = at
+	_redraw_top()
+
+
+## Per le prove: dov'è la bandierina, in pixel dal centro (INF = non c'è).
+func shown_mark() -> Vector2:
+	return Vector2.INF if _mark == Vector2.INF else mark_at(_mark)
+
+
 ## Da collegare al segnale fog_changed di ZonesEvents (prova della brughiera): nella nebbia il
 ## radar non vede né orda né élite.
 func on_fog_changed(active: bool) -> void:
@@ -178,7 +192,7 @@ func on_enemy_count_changed(count: int) -> void:
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer = Vector2(tamer_position.x, tamer_position.z)
-	if not _elites.is_empty() or not _corpses.is_empty() or _arena_near():
+	if not _elites.is_empty() or not _corpses.is_empty() or _mark != Vector2.INF or _arena_near():
 		_redraw_top()
 
 
@@ -359,6 +373,8 @@ func _draw_top(canvas: Control) -> void:
 		_draw_corpse(canvas, mark_at(corpse), is_outside(corpse), size)
 	for elite: Vector2 in _elites if not _fog else PackedVector2Array():
 		_draw_elite(canvas, mark_at(elite), is_outside(elite), size)
+	if _mark != Vector2.INF:
+		_draw_mark(canvas, mark_at(_mark))
 	canvas.draw_circle(Vector2.ZERO, 5.5, Color(0.0, 0.0, 0.0, 0.9))
 	canvas.draw_circle(Vector2.ZERO, 4.0, config.tamer_color)
 	var text: String = count_text()
@@ -416,6 +432,20 @@ func _draw_corpse(canvas: Control, at: Vector2, outside: bool, size: float) -> v
 	canvas.draw_arc(at, radius, 0.0, TAU, 24, config.pact_color, 2.5, true)
 	if not outside:
 		ElectricUi.letters(canvas, ElectricUi.small_font(), at + Vector2(0.0, size * 0.48), _pact_key_name(), int(size * 1.25), config.pact_color, 0.0, 0.5)
+
+
+# La bandierina del segno: il piede sul suo punto, il drappo tagliato a coda di rondine.
+func _draw_mark(canvas: Control, at: Vector2) -> void:
+	var tall: float = config.flag_size
+	var top: Vector2 = at + Vector2(0.0, -tall)
+	var cloth: PackedVector2Array = PackedVector2Array([top, top + Vector2(tall * 0.8, tall * 0.06), top + Vector2(tall * 0.55, tall * 0.3), top + Vector2(tall * 0.8, tall * 0.54), top + Vector2(0.0, tall * 0.56)])
+	var rim: PackedVector2Array = cloth.duplicate()
+	rim.append(top)
+	canvas.draw_polyline(rim, Color(0.0, 0.0, 0.0, 0.9), 6.0, true)
+	canvas.draw_line(at + Vector2(0.0, 2.0), top, Color(0.0, 0.0, 0.0, 0.9), 6.5, true)
+	canvas.draw_colored_polygon(cloth, config.flag_color)
+	canvas.draw_line(at, top, ElectricUi.style().white, 2.5, true)
+	canvas.draw_circle(at, 3.5, config.flag_color)
 
 
 # Il tasto del patto come lo legge il giocatore (quello della mappa dei tasti).

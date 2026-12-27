@@ -66,7 +66,7 @@ const DESCENT: int = 40
 const RANDOM_FRAMES: int = 4000
 const SEED: int = 7
 ## Le situazioni che devono capitare in quei confronti (_situations).
-const SITUATIONS: int = 12
+const SITUATIONS: int = 13
 ## Il margine dal terreno con cui si prova la telecamera di sempre.
 const WIDE_MARGIN: float = 4.0
 ## Tanto sotto tutto che non costringe mai la telecamera (unità).
@@ -668,7 +668,8 @@ static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
 				_stand(rig, at)
 				_happen(rig, what, at, way, share)
 				rig._process(FRAME)
-				counts[1] += int(rig._rise != 0.0 or rig._eye_tilt != rig._tilt)
+				# In una scena (l'ingresso nella tana) l'inclinazione è quella vera, e la decide lei.
+				counts[1] += int(not rig._directed and (rig._rise != 0.0 or rig._eye_tilt != rig._tilt))
 			counts[0] += 1
 			# Posizione e girate sono sempre le stesse all'ultima cifra. La base no, nella prima coppia:
 			# senza mappa la posizione si scrive una volta in più, e il motore rifà i conti della base.
@@ -730,11 +731,18 @@ static func _happen(rig: CameraRig, what: int, at: Vector2, way: Vector2, share:
 			rig.on_opened_changed(1.0 + share)
 		24:
 			rig.on_shake_share_changed(share)
+		25:
+			rig.on_directed(TerrainData.ground(rig.terrain, at, 2.0), way.x, way.y * 9.0, 5.0 + 10.0 * share, 30.0 + 20.0 * share)
+		26, 27, 28:
+			if rig._directed:
+				rig.on_released(way.y * 9.0, share > 0.5)
 
 
 # In che situazioni è adesso una telecamera (SITUATIONS in tutto).
 static func _situations(rig: CameraRig) -> PackedStringArray:
 	var out := PackedStringArray()
+	if rig._directed:
+		return ["in scena"]
 	match rig.mode():
 		CameraRig.Mode.CLASSIC:
 			out.append("classica" if rig._shared == Vector2.INF else "col gigante")

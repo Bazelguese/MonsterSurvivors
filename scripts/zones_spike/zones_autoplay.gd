@@ -75,7 +75,7 @@ var _hud_clashes: int = 0
 var _lair_after: int = 99
 var _sleepy: bool = false
 var _giant_focus: float = -1.0
-var _giant_from: float = 0.0
+var _giant_from: float = -1.0
 var _slams: int = 0
 var _caught: int = 0
 var _real: float = 0.0
@@ -288,12 +288,12 @@ func _ready() -> void:
 	if _sleepy:
 		$Main/ZonesErrands.sleep_broken.emit()
 	_giant.phase_changed.connect(func(phase: ZonesGiant.Phase) -> void:
-		if phase == ZonesGiant.Phase.WAKING:
-			_log("si sveglia con %d tacche" % _giant.hits)
+		if _giant_from < 0.0 and phase in [ZonesGiant.Phase.DOZING, ZonesGiant.Phase.CALM]:
+			_log("è uscito con %d tacche" % _giant.hits)
 			_giant_from = _real
 			if _giant_focus >= 0.0:
 				_time.on_focus_granted(_giant_focus - _time.focus)
-			_log("IL GIGANTE si sveglia: %d mostri, domatore al %d%%" % [_field.size(), roundi(_hp_fraction * 100.0)])
+			_log("IL GIGANTE è uscito: %d mostri, domatore al %d%%" % [_field.size(), roundi(_hp_fraction * 100.0)])
 		elif phase == ZonesGiant.Phase.FALLING:
 			_log("IL GIGANTE cade dopo %.0f s di gioco: %d zampate, %d prese, domatore al %d%%, a terra %d mostri" % [_real - _giant_from, _slams, _caught, roundi(_hp_fraction * 100.0), _down.size()]))
 	_giant.slammed.connect(func(_at: Vector2, hit_tamer: bool) -> void:
@@ -489,9 +489,7 @@ func _walk(delta: float, can_move: bool) -> void:
 			_tap(KEY_E)
 	if _with_events and _events.current() != null:
 		goal = _event_goal(goal, delta)
-	if _giant.phase == ZonesGiant.Phase.CALLED:
-		goal = _war.config.lair
-	elif _giant.is_fighting():
+	if _giant.is_fighting():
 		# Gli gira attorno; esce dall'area, e non torna sotto la zampa.
 		var spot: Vector2 = _giant.spot()
 		goal = spot + Vector2.from_angle((_tamer_pos - spot).angle() + CIRCLE_STEP) * GIANT_CIRCLE

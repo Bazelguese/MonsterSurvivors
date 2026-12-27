@@ -5,7 +5,8 @@ extends RefCounted
 
 ## I gruppi di Tab.
 enum Group { PLACES, ABROAD }
-enum Look { PLACE, QUIET, LAIR, ERRAND, MARCH, ALTAR, EVENT, STORM, QUARTER }
+## POINT è un punto qualunque della pagina: ci si può mettere il segno, non si guarda.
+enum Look { PLACE, QUIET, LAIR, ERRAND, MARCH, ALTAR, EVENT, STORM, QUARTER, POINT }
 enum Tone { BODY, FAINT, OFF }
 
 
@@ -44,6 +45,11 @@ static func of(found_group: Group, found_look: Look, found_at: Vector2, found_ti
 	thing.lead = found_lead
 	thing.index = found_index
 	return thing
+
+
+## È la stessa cosa, anche se l'elenco intanto è stato rifatto?
+func is_same(other: ZonesMapThing) -> bool:
+	return other != null and look == other.look and index == other.index and (look != Look.POINT or at.distance_to(other.at) < 0.5)
 
 
 ## Aggiunge una riga, se c'è qualcosa da dire. Il punto in fondo lo mette da sé.

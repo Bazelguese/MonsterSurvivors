@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2ijcqhhvt41u"
-path="res://.godot/imported/table.png-ad057addc124eab178ec49617504b0e2.ctex"
+uid="uid://cm1r8g65mmi41"
+path="res://.godot/imported/page.png-025106150f6eb91ae9f707be680fcd9e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/moor/map/table.png"
-dest_files=["res://.godot/imported/table.png-ad057addc124eab178ec49617504b0e2.ctex"]
+source_file="res://art/book/page.png"
+dest_files=["res://.godot/imported/page.png-025106150f6eb91ae9f707be680fcd9e.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

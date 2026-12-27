@@ -643,3 +643,9 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 			if point.distance_to(group.home) - group.radius <= reaction.renew_radius:
 				group.seconds_left = group.technique.duration
 				break
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

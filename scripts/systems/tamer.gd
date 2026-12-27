@@ -87,6 +87,8 @@ var _body_rest: Vector3 = Vector3.ZERO
 # Il cerchio da cui non può uscire (la tana del gigante, prova della brughiera).
 var _fence: Vector2 = Vector2.ZERO
 var _fence_radius: float = INF
+# Lo porta una scena: non cammina da sé e niente lo ferisce.
+var _staged: bool = false
 # La capsula in sella è più piccola, così non copre chi la porta.
 const SEATED_SIZE: float = 0.62
 
@@ -203,7 +205,7 @@ func _process(delta: float) -> void:
 		_update_tint()
 	var before: Vector3 = global_position
 	var walks: bool = _move(delta)
-	if _model != null and delta * _sim_speed > 0.0:
+	if _model != null and not _staged and delta * _sim_speed > 0.0:
 		var moved: Vector3 = (global_position - before) / (delta * _sim_speed)
 		# Spinto, non cammina: resta girato com'era.
 		_model.on_moved(Vector2(moved.x, moved.z) if walks else Vector2.ZERO)
@@ -213,6 +215,8 @@ func _process(delta: float) -> void:
 func _move(delta: float) -> bool:
 	if hp <= 0:
 		return false  # KO: non si muove più
+	if _staged:
+		return false
 	if _focus_active:
 		return false  # in Focus il domatore sta fermo: il rallentamento non è una schivata gratis
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -278,6 +282,31 @@ func on_fence_changed(center: Vector2, radius: float) -> void:
 	_fence_radius = radius
 
 
+## Da collegare al segnale staged_changed dell'ingresso nella tana.
+func on_staged_changed(active: bool) -> void:
+	_staged = active
+	_shove = Vector2.ZERO
+	if _model != null and not active:
+		_model.act(&"", 0.0)
+		_model.on_sim_speed_changed(_sim_speed)
+
+
+## Dal regista della scena: sta lì, girato verso way, e fa quel movimento (speed = quanto va svelto, se
+## cammina). at_once = è uno stacco: ci si trova già.
+func on_led(at: Vector2, way: Vector2, movement: StringName, speed: float, at_once: bool) -> void:
+	global_position = Vector3(at.x, global_position.y, at.y)
+	_stand_on_ground()
+	position_changed.emit(global_position)
+	if _model == null:
+		return
+	_model.on_sim_speed_changed(1.0)
+	_model.act(movement, speed)
+	if at_once:
+		_model.face_now(way)
+	else:
+		_model.face(way)
+
+
 ## Da collegare al segnale seat_changed della sella: il corpo sta sul dorso del mostro (seat, contato
 ## da terra), girato dalla parte in cui guarda lui (side, sullo schermo; 0 = a piedi). È solo da
 ## vedere: la sua posizione resta quella a terra.
@@ -325,7 +354,7 @@ func _update_tint() -> void:
 ## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
 ## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _embrace_left > 0.0:
+	if hp <= 0 or _embrace_left > 0.0 or _staged:
 		return
 	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
 	amount *= _vulnerability

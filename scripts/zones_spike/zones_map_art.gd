@@ -1,8 +1,7 @@
 class_name ZonesMapArt
 extends Resource
-## Le immagini della mappa: le scrive tools/moor_map.py, non si ritoccano a mano.
+## Le miniature dei luoghi, per la strada della fine della partita (EndRoad): le scrive tools/moor_map.py, non si ritoccano a mano.
 
-@export var table: Texture2D
 @export var lair: Texture2D
 ## I luoghi, nell'ordine di StrongholdData.Landmark: dei nemici, e liberi.
 @export var held: Array[Texture2D] = []

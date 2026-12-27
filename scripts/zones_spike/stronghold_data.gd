@@ -8,6 +8,8 @@ extends Resource
 enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST }
 
 @export var display_name: String = ""
+## "il" o "la": per dire il luogo dentro a una frase.
+@export var article: String = "il"
 @export var landmark: Landmark = Landmark.STONES
 ## Il centro (x, z) e il raggio, in unità. Con half_width è un ovale: radius è metà della
 ## sua lunghezza, half_width metà della larghezza, turn da che parte è lungo (gradi).
@@ -36,6 +38,16 @@ enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST }
 ## ZonesObstacleData.Kind), rispetto al centro: lontano dalla cosa speciale del luogo.
 @export var obstacle: ZonesObstacleData
 @export var obstacle_spots: PackedVector2Array = PackedVector2Array()
+
+
+## "alla Torbiera", "al Mulino spezzato".
+func named_at() -> String:
+	return "%s %s" % ["alla" if article == "la" else "al", display_name]
+
+
+## Come finisce una parola che parla di lui ("liberato", "liberata").
+func ending() -> String:
+	return "a" if article == "la" else "o"
 
 
 ## Quanto manca al bordo da questo punto (sotto zero = dentro).

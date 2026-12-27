@@ -1,14 +1,19 @@
 class_name ZonesMap
 extends CanvasLayer
-## La mappa della brughiera (passo I3 dell'interfaccia): M, o "Mappa" dalla pausa. Un plastico della
-## terra vera, a sinistra (ZonesMapBoard), e di fianco tutto quello che si sa di ciò che si guarda
+## La mappa della brughiera (passo I3 dell'interfaccia): M, o "Mappa" dalla pausa. Un libro aperto
+## coi pop-up, a sinistra (ZonesMapBoard), e di fianco tutto quello che si sa di ciò che si guarda
 ## (ZonesMapPage). Il gioco intanto è fermo. Quando aprirla e chiuderla lo decide PauseMenu; qui
-## stanno lo stato, che arriva dai segnali, e lo sguardo: WASD, Tab, mouse.
+## stanno lo stato, che arriva dai segnali, e lo sguardo: WASD, Tab, mouse. Un clic, o Invio, mette il
+## segno su ciò che si guarda (lo tiene ZonesMark); di nuovo, lo toglie.
 
 ## Si vuole tornare indietro. Da collegare a PauseMenu.
 signal back_wanted
 ## Per i suoni.
 signal moved
+signal marked
+signal unmarked
+## Da collegare a ZonesMark: si vuole il segno su questa cosa (null = via).
+signal mark_wanted(thing: ZonesMapThing)
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
 ## Sotto alla pausa (105), sopra a tutto il resto della partita.
@@ -59,17 +64,30 @@ func _ready() -> void:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		part.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_root.add_child(part)
+	_root.add_child(_board.pointer())
 	_sheet.draw.connect(_draw_sheet)
 	_page.tint(chart.elements())
 	_build_figure()
 	set_process(false)
 
 
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+
+
 func _process(delta: float) -> void:
-	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if _is_open else 0.0, delta / CONFIG.fade_seconds)
+	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if _is_open else 0.0, delta / (CONFIG.fade_seconds if _is_open else CONFIG.close_seconds))
 	_board.advance(delta)
+	# Qui il cursore è la mano del domatore.
+	if _is_open and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	for part: Control in [_page, _sheet]:
+		part.modulate.a = _board.opening().lettering()
+	# Coperto del tutto, il mondo della partita non serve disegnarlo.
+	get_viewport().disable_3d = _is_open and _root.modulate.a >= 1.0
 	if not _is_open and _root.modulate.a <= 0.0:
 		visible = false
+		_board.stop()
 		_figure.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_tamer.process_mode = Node.PROCESS_MODE_DISABLED
 		set_process(false)
@@ -83,12 +101,19 @@ func _input(event: InputEvent) -> void:
 		_on_mouse_moved((event as InputEventMouseMotion).position)
 		return
 	get_viewport().set_input_as_handled()
+	# Un tasto o un clic saltano l'apertura; il tasto fa anche quello che deve fare.
+	if event.is_pressed() and not event.is_echo() and not _board.opening().is_settled():
+		_board.opening().hurry()
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			return
 	if event is InputEventMouseButton:
 		_on_click(event as InputEventMouseButton)
 	elif event.is_action_pressed(&"pause_menu") or event.is_action_pressed(&"open_map_view"):
 		back_wanted.emit()
 	elif event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_TAB:
 		next_group()
+	elif event is InputEventKey and (event as InputEventKey).pressed and not event.is_echo() and (event as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_mark(_looked)
 	else:
 		for way: Array in [[&"move_up", &"ui_up", Vector2.UP], [&"move_down", &"ui_down", Vector2.DOWN], [&"move_left", &"ui_left", Vector2.LEFT], [&"move_right", &"ui_right", Vector2.RIGHT]]:
 			if event.is_action_pressed(way[0], true) or event.is_action_pressed(way[1], true):
@@ -102,6 +127,8 @@ func _input(event: InputEvent) -> void:
 func on_map_wanted(active: bool) -> void:
 	_is_open = active
 	if not active:
+		_board.opening().close()
+		_free_cursor()
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
@@ -113,6 +140,8 @@ func on_map_wanted(active: bool) -> void:
 	_mouse_leads = false
 	_looked = null
 	_look_at(_nearest(ZonesMapThing.Group.PLACES))
+	_board.point_thing(_looked, true)
+	_board.opening().open()
 	visible = true
 	_figure.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_tamer.process_mode = Node.PROCESS_MODE_INHERIT
@@ -121,6 +150,7 @@ func on_map_wanted(active: bool) -> void:
 
 ## Tab: il prossimo gruppo, partendo da ciò che è più vicino.
 func next_group() -> void:
+	_lead_by_keys()
 	var next: ZonesMapThing = _nearest(_next_group())
 	if next != null and next != _looked:
 		_look_at(next)
@@ -131,6 +161,7 @@ func next_group() -> void:
 func step(way: Vector2) -> void:
 	if _looked == null:
 		return
+	_lead_by_keys()
 	var from: Vector2 = _board.spot_of(_looked)
 	var best: ZonesMapThing
 	var least: float = INF
@@ -146,6 +177,12 @@ func step(way: Vector2) -> void:
 	if best != null:
 		_look_at(best)
 		moved.emit()
+
+
+# Coi tasti la mano va da una cosa all'altra; il mouse la riprende quando si muove davvero.
+func _lead_by_keys() -> void:
+	_mouse_leads = false
+	_mouse_from = Vector2.INF
 
 
 func _next_group() -> ZonesMapThing.Group:
@@ -173,6 +210,8 @@ func _nearest(group: ZonesMapThing.Group) -> ZonesMapThing:
 func _look_at(thing: ZonesMapThing) -> void:
 	_looked = thing
 	_board.look(thing)
+	if not _mouse_leads:
+		_board.point_thing(thing)
 	_page.show_thing(thing, ZonesMapFacts.left(_state))
 	_sheet.queue_redraw()
 
@@ -182,8 +221,14 @@ func _on_mouse_moved(at: Vector2) -> void:
 		if _mouse_from == Vector2.INF:
 			_mouse_from = at
 		_mouse_leads = at.distance_to(_mouse_from) >= CONFIG.hover_from
-	if _mouse_leads:
+	if _mouse_leads and _board.opening().is_settled():
 		_point(at)
+		_board.point_mouse(at)
+
+
+func _free_cursor() -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _on_click(click: InputEventMouseButton) -> void:
@@ -196,7 +241,37 @@ func _on_click(click: InputEventMouseButton) -> void:
 			if (button[0] as Rect2).has_point(click.position):
 				(button[1] as Callable).call()
 				return
-		_point(click.position)
+		_mark_under(click.position)
+
+
+# Un clic: il segno su quello che c'è sotto, o su quel punto di brughiera.
+func _mark_under(at: Vector2) -> void:
+	_board.hand().tap()
+	var under: ZonesMapThing = _board.thing_at(at)
+	# La bandierina può stare davanti a un'altra cosa: se si clicca lei, la si toglie.
+	if _board.is_on_flag(at) and (under == null or _state.mark.look == ZonesMapThing.Look.POINT):
+		_mark(_state.mark)
+		return
+	if under == null:
+		var land: Vector2 = _board.land_under(at)
+		if land != Vector2.INF:
+			_mark(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, land, ""))
+		return
+	if under != _looked:
+		_look_at(under)
+	_mark(under)
+
+
+# Mette il segno lì, o lo toglie se c'era già.
+func _mark(thing: ZonesMapThing) -> void:
+	if thing == null:
+		return
+	var is_off: bool = thing.is_same(_state.mark)
+	mark_wanted.emit(null if is_off else thing)
+	if is_off:
+		unmarked.emit()
+	else:
+		marked.emit()
 
 
 func _point(at: Vector2) -> void:
@@ -254,6 +329,17 @@ func on_look_chosen(look: TamerLook) -> void:
 
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_tamer.wear_look(_look, tamer_class)
+	# Sul libro è un omino di carta: l'ombra gliela fa la lanterna.
+	_tamer.shade(&"shadow_color", Color.TRANSPARENT)
+	_board.opening().dress(_look, tamer_class)
+
+
+## Da ZonesMark: il segno, o null.
+func on_mark_changed(mark: ZonesMapThing) -> void:
+	_state.mark = mark
+	if _is_open:
+		_board.show_mark()
+		_sheet.queue_redraw()
 
 
 func on_run_clock_changed(elapsed: float, duration: float) -> void:
@@ -371,15 +457,15 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 
 # --- Disegno ----------------------------------------------------------------------------------
 
-# Il buio attorno al plastico, un po' più chiaro dove c'è lui.
+# Il buio attorno al libro, appena più chiaro dove c'è lui.
 func _night() -> TextureRect:
 	var dark: GradientTexture2D = GradientTexture2D.new()
 	dark.fill = GradientTexture2D.FILL_RADIAL
 	dark.fill_from = Vector2(0.35, 0.5)
 	dark.fill_to = Vector2(1.0, 0.75)
 	dark.gradient = Gradient.new()
-	dark.gradient.set_color(0, Color(0.105, 0.137, 0.145))
-	dark.gradient.set_color(1, Color(0.024, 0.031, 0.039))
+	dark.gradient.set_color(0, Color(0.062, 0.066, 0.075))
+	dark.gradient.set_color(1, Color(0.016, 0.018, 0.024))
 	var rect: TextureRect = TextureRect.new()
 	rect.texture = dark
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -408,6 +494,7 @@ func _build_figure() -> void:
 	_tamer.feet_light().visible = false
 	_tamer.process_mode = Node.PROCESS_MODE_DISABLED
 	_board.tamer_picture = _figure.get_texture()
+	_board.opening().setup(_board.book(), _board.hand(), tamer_scene)
 
 
 func _draw_sheet() -> void:
@@ -419,7 +506,7 @@ func _draw_sheet() -> void:
 		_text(font, Vector2(1860.0 - wide, row[1]), row[0], ZonesMapPage.FAINT)
 	_buttons.clear()
 	var at: Vector2 = Vector2(EDGE, BOTTOM)
-	for word: Array in [["W A S D", "sposta lo sguardo", Callable()], ["TAB", TAB_NAMES[_next_group()], next_group], ["ESC", "indietro", back_wanted.emit]]:
+	for word: Array in [["W A S D", "sposta lo sguardo", Callable()], ["TAB", TAB_NAMES[_next_group()], next_group], ["CLIC O INVIO", "togli il segno" if _looked.is_same(_state.mark) else "segna la strada", _mark_looked], ["ESC", "indietro", back_wanted.emit]]:
 		var from: Vector2 = at
 		_text(font, at, word[0], OCHRE)
 		at.x += ElectricUi.text_width(font, word[0], KEY_SIZE) + 8.0
@@ -428,6 +515,10 @@ func _draw_sheet() -> void:
 		if not word[2].is_null():
 			_buttons.append([Rect2(from.x - 10.0, BOTTOM - 28.0, at.x - from.x + 20.0, 40.0), word[2]])
 		at.x += 34.0
+
+
+func _mark_looked() -> void:
+	_mark(_looked)
 
 
 func _text(font: Font, at: Vector2, text: String, color: Color) -> void:

@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Cresta di ferro"
+article = "la"
 landmark = 4
 center = Vector2(151, 106)
 radius = 40.0

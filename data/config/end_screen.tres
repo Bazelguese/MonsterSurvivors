@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EndScreenConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/end_screen_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/duel/pine0.png" id="p0"]
+[ext_resource type="Texture2D" path="res://art/duel/pine1.png" id="p1"]
+[ext_resource type="Texture2D" path="res://art/duel/pine2.png" id="p2"]
+[ext_resource type="Texture2D" path="res://art/duel/dead0.png" id="p3"]
+[ext_resource type="Texture2D" path="res://art/duel/dead1.png" id="p4"]
+
+[resource]
+script = ExtResource("1")
+fade_seconds = 0.8
+rise_seconds = 5.0
+step_seconds = 0.32
+pop_seconds = 0.22
+key_wait = 0.6
+duel_rest = 0.4
+most_steps = 7
+horizon = 418.0
+near_y = 992.0
+far_y = 480.0
+depth_power = 1.3
+left_x = 420.0
+right_x = 760.0
+end_x = 590.0
+far_squeeze = 0.45
+far_scale = 0.5
+lost_reach = 0.8
+lost_tail = 0.1
+longest_step = 0.2
+road_half = 30.0
+place_width = 220.0
+creature_tall = 112.0
+thing_tall = 76.0
+step_size = 25
+step_least = 22
+text_gap = 16.0
+texts_from = 40.0
+texts_to = 1170.0
+rest_at = Vector2(700, 1050)
+rest_size = 24
+props = Array[Texture2D]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4")])
+prop_kinds = PackedInt32Array(0, 2, 3, 1, 4, 2, 0, 1, 2)
+prop_places = PackedVector3Array(8, 470, 200, 108, 440, 138, 212, 440, 76, 300, 432, 84, 770, 430, 70, 846, 430, 96, 926, 440, 160, 1000, 432, 104, 1062, 452, 214)
+eyes = PackedVector3Array(268, 468, 1, 312, 449, 0.8, 366, 427, 0.7, 416, 443, 0.8, 448, 460, 0.95, 484, 421, 0.65, 536, 441, 0.8, 578, 456, 0.9, 634, 438, 0.75, 700, 462, 1, 742, 428, 0.65)
+column = Rect2(1214, 76, 642, 940)
+title_size = 132
+sentence_y = 268.0
+sentence_size = 29
+sentence_least = 26
+numbers_y = 404.0
+number_line = 66.0
+number_size = 50
+number_note = 27
+number_gap = 44.0
+squad_y = 736.0
+squad_most = 160.0
+squad_name = 29
+squad_level = 21
+options_y = 896.0
+option_line = 64.0
+option_size = 46
+key_size = 25
