@@ -31,6 +31,7 @@ class Sheet:
 		hud._draw_on(self)
 
 
+var _boards: Array[Rect2] = []
 var _sheet: Sheet
 var _done: PackedByteArray = PackedByteArray()
 var _spots: PackedVector2Array = PackedVector2Array()
@@ -177,6 +178,11 @@ func _errand_message(k: int) -> HudMessage:
 	return message
 
 
+## Da collegare al segnale boards_changed dell'Hud: dove le scritte sul mondo non si leggerebbero.
+func on_boards_changed(boards: Array[Rect2]) -> void:
+	_boards = boards
+
+
 # --- Disegno ------------------------------------------------------------------------------
 
 func _draw_on(canvas: Control) -> void:
@@ -204,6 +210,8 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int, is_near: bool) -> voi
 	var spot: Vector2 = camera.unproject_position(at)
 	if not canvas.get_rect().grow(SIGN_SIZE * 2.0).has_point(spot):
 		return
+	var wide: float = SIGN_SIZE if is_near else ElectricUi.text_width(ElectricUi.small_font(), config.errands[k].title(), 24, 0.6)
+	spot = HudPiece.below(_boards, spot, wide, SIGN_SIZE * 0.5, SIGN_SIZE * 0.5 if is_near else SIGN_SIZE + 16.0)
 	config.errands[k].draw_symbol(canvas, spot, SIGN_SIZE)
 	if not is_near:
 		ZonesHud.small(canvas, spot + Vector2(0.0, SIGN_SIZE + 8.0), config.errands[k].title(), 24, config.errands[k].shade().lightened(0.4))

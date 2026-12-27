@@ -54,6 +54,7 @@ class Sheet extends Control:
 ## Da quanto fuori dal bordo la tana ha la sua fascia in alto.
 const LAIR_BANNER: float = 12.0
 
+var _boards: Array[Rect2] = []
 var _sheet: Sheet
 var _armies: PackedInt32Array = PackedInt32Array()
 var _most: PackedInt32Array = PackedInt32Array()
@@ -605,12 +606,22 @@ func _draw_on(canvas: Control) -> void:
 		_draw_momentum(canvas, camera)
 
 
+## Da collegare al segnale boards_changed dell'Hud: dove le scritte sul mondo non si leggerebbero.
+func on_boards_changed(boards: Array[Rect2]) -> void:
+	_boards = boards
+
+
 ## Una scritta piccola col bordo scuro.
 static func small(canvas: Control, at: Vector2, text: String, size: int, color: Color, align: float = 0.5) -> void:
 	if text.is_empty():
 		return
 	ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, size, Color(0.0, 0.0, 0.0, 0.85 * color.a), 0.6, align, 7)
 	ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, size, color, 0.6, align)
+
+
+# Una scritta larga come text, con altre righe sotto fino a more: dove si legge.
+func _under_boards(spot: Vector2, text: String, size: int, more: float = 0.0) -> Vector2:
+	return HudPiece.below(_boards, spot, ElectricUi.text_width(ElectricUi.small_font(), text, size, 0.6), size, more + size * 0.3)
 
 
 # La roccaforte ancora nemica a cui si è vicini (-1 = nessuna).
@@ -643,6 +654,7 @@ func _draw_lair(canvas: Control, camera: Camera3D) -> void:
 	if far > SIGN_FAR or camera.is_position_behind(at):
 		return
 	var spot: Vector2 = camera.unproject_position(at)
+	spot = _under_boards(spot, "Tana del boss", 28, 34.0)
 	small(canvas, spot, "Tana del boss", 28, _lair_color().lightened(0.45))
 	small(canvas, spot + Vector2(0.0, 34.0), _lair_state(), 26, ElectricUi.style().white)
 
@@ -653,7 +665,8 @@ func _draw_fugitives(canvas: Control, camera: Camera3D, k: int) -> void:
 	var far: float = _tamer.distance_to(_centers[k])
 	var above: Vector3 = TerrainData.ground(terrain, _centers[k], GROUP_HEIGHT)
 	if far < SIGN_FAR and not camera.is_position_behind(above):
-		small(canvas, camera.unproject_position(above), "Fuggiaschi: ancora %d" % _sizes[k], 28, FUGITIVE_COLOR.lightened(0.3))
+		var text: String = "Fuggiaschi: ancora %d" % _sizes[k]
+		small(canvas, _under_boards(camera.unproject_position(above), text, 28), text, 28, FUGITIVE_COLOR.lightened(0.3))
 	if far < ARROW_FAR * 2.0 or not _escaping:
 		return
 	arrow(canvas, camera, terrain, _tamer, _centers[k], FUGITIVE_COLOR)
@@ -688,6 +701,7 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int) -> void:
 	var spot: Vector2 = camera.unproject_position(at)
 	if not canvas.get_rect().grow(SIGN_MARGIN).has_point(spot):
 		return  # lontanissimo fuori dallo schermo i simboli non si riescono a disegnare
+	spot = _under_boards(spot, place.display_name, 26, 62.0 if _prizes[k] == ZonesPrizes.State.DARK else 32.0)
 	small(canvas, spot, place.display_name, 26, _color_of(k).lightened(0.35))
 	small(canvas, spot + Vector2(0.0, 32.0), army_text(k), 30, ElectricUi.style().white)
 	if _prizes[k] == ZonesPrizes.State.DARK:
@@ -700,7 +714,7 @@ func _draw_quiet(canvas: Control, camera: Camera3D, place: StrongholdData) -> vo
 	var at: Vector3 = TerrainData.ground(terrain, place.center, SIGN_HEIGHT)
 	if far > SIGN_FAR or far < place.radius * 0.5 or camera.is_position_behind(at):
 		return
-	small(canvas, camera.unproject_position(at), place.display_name, 26, QUIET_COLOR)
+	small(canvas, _under_boards(camera.unproject_position(at), place.display_name, 26), place.display_name, 26, QUIET_COLOR)
 
 
 # Il premio di una roccaforte: simbolo e nome, in fila e centrati.

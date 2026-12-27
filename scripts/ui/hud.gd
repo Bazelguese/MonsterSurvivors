@@ -29,6 +29,9 @@ extends CanvasLayer
 ## HudMessage a on_message_told e non sceglie un posto.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
+## I riquadri occupati dai cartelli: chi scrive sul mondo ci passa sotto (HudPiece.below).
+signal boards_changed(boards: Array[Rect2])
+
 const PANEL_WIDTH: float = 330.0
 ## Per quanti secondi la scritta del livello resta accesa dopo una salita.
 const LEVEL_UP_SECONDS: float = 1.3
@@ -125,6 +128,7 @@ var _all_out: AllOutBadge
 var _board: Control
 var _center: HudCenter
 var _notices: HudNotices
+var _boards: Array[Rect2] = []
 var _prompt: HudPrompt
 var _conditions: HudConditions
 var _choosing: bool = false
@@ -254,6 +258,7 @@ func _process(delta: float) -> void:
 	_board.modulate.a = move_toward(_board.modulate.a, 0.0 if _choosing or _run_over else 1.0, step)
 	if _playing() and not _choosing:
 		_notices.run(delta)
+	_tell_boards()
 	if _wave_next != null:
 		# Il conto alla rovescia segue il tempo di gioco, come l'orologio della run.
 		_wave_left = maxf(_wave_left - delta * _sim_speed, 0.0)
@@ -1426,6 +1431,17 @@ func on_message_told(zone: HudMessage.Zone, source: StringName, message: HudMess
 func on_choosing_changed(active: bool) -> void:
 	_choosing = active
 
+
+
+# Dove stanno i cartelli adesso, per chi scrive sul mondo.
+func _tell_boards() -> void:
+	var boards: Array[Rect2] = []
+	for zone: HudPiece in [_center, _notices, _conditions, _all_out]:
+		if zone.frame().has_area():
+			boards.append(zone.frame())
+	if boards != _boards:
+		_boards = boards
+		boards_changed.emit(boards)
 
 
 ## Il pezzo di una zona.

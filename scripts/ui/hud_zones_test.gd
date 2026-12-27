@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 24, "game": 26, "texts": 7}
+const EXPECTED: Dictionary[String, int] = {"pieces": 27, "game": 26, "texts": 7}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -143,6 +143,17 @@ func _group_pieces() -> void:
 	_check(_notices.waiting_titles()[0] == "Serve adesso" and _titles() == PackedStringArray(["È a terra"]), "una notizia che serve subito passa davanti alla fila", _notices.waiting_titles())
 	_tell(HudMessage.Zone.NOTICE, &"", null)
 	_check(_notices.shown().is_empty(), "quando cambia tutto la fila si svuota")
+	# Le scritte sul mondo non finiscono dietro i cartelli.
+	var card: HudMessage = HudMessage.say("Un avviso", "con la sua riga")
+	_tell(HudMessage.Zone.NOTICE, &"card", card)
+	await _frames(3)
+	var board: Rect2 = _notices.frame()
+	_check(_zones_hud._boards.has(board) and _errand_hud._boards.has(board), "chi scrive sul mondo sa dove sono i cartelli", _zones_hud._boards)
+	var under: Vector2 = HudPiece.below([board, Rect2(board.position.x, board.end.y + 10.0, board.size.x, 30.0)], board.get_center(), 200.0, 26.0, 8.0)
+	_check(under.x == board.get_center().x and under.y - 26.0 > board.end.y + 40.0, "un nome dietro due cartelli scende sotto tutti e due", under)
+	var clear: Vector2 = Vector2(board.position.x - 140.0, board.get_center().y)
+	_check(HudPiece.below([board], clear, 200.0, 26.0, 8.0) == clear, "un nome di fianco resta dov'è")
+	_tell(HudMessage.Zone.NOTICE, &"card", null)
 	# I fuggiaschi arrivano quasi insieme: dopo il primo, un avviso solo.
 	for k: int in 4:
 		_zones_hud.on_alarm_raised(k, 150)

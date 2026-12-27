@@ -9,6 +9,8 @@ const GOLD: Color = Color(1.0, 0.82, 0.29)
 const EMPTY: Color = Color(0.17, 0.14, 0.2)
 ## Sotto questa grandezza una scritta non si legge più: i testi dei dati devono starci.
 const SMALLEST: int = 16
+## Una scritta sul mondo scivolata sotto un cartello: quanto ne sta staccata.
+const BOARD_GAP: float = 6.0
 
 
 func _init() -> void:
@@ -29,6 +31,20 @@ func put(_source: StringName, _message: HudMessage) -> void:
 ## Il riquadro che la zona occupa adesso (vuoto = niente).
 func frame() -> Rect2:
 	return Rect2()
+
+
+## Dove scrivere una cosa del mondo (il nome di un luogo) perché non finisca dietro un cartello:
+## al suo posto, o appena sotto. spot = dove; wide = larghezza; up e down = quanto sale e scende.
+static func below(boards: Array[Rect2], spot: Vector2, wide: float, up: float, down: float) -> Vector2:
+	for pass_no: int in boards.size():
+		var moved: bool = false
+		for board: Rect2 in boards:
+			if board.intersects(Rect2(spot.x - wide * 0.5, spot.y - up, wide, up + down)):
+				spot.y = board.end.y + up + BOARD_GAP
+				moved = true
+		if not moved:
+			break
+	return spot
 
 
 ## La lastra: fondo scuro, filo sotto e (edge > 0) lo spigolo a sinistra del colore.
