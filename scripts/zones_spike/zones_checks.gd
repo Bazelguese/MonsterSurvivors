@@ -1002,8 +1002,8 @@ func _giant_checks() -> void:
 		if Array(_squad._world_positions).all(func(at: Vector2) -> bool: return at.distance_to(aimed) < _config.paw_near + 0.5):
 			break
 		await _frames(1)
-	var far: Array = Array(_squad._world_positions).map(func(at: Vector2) -> float: return snappedf(at.distance_to(aimed), 0.1))
-	_check("i mostri le corrono addosso", far.max() < _config.paw_near + 0.5, "%s" % [far])
+	var far: Array = Array(_squad._world_positions).map(func(at: Vector2) -> float: return at.distance_to(aimed))
+	_check("i mostri le corrono addosso", far.max() < _config.paw_near + 0.5, "%.2f" % far.max())
 	_giant._scene = true
 	_giant._left = 0.01
 	await _frames(5)
