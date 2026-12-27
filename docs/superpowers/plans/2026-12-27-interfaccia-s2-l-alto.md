@@ -31,5 +31,5 @@
 - [x] Prove aggiornate e rilanciate
 - [ ] Partite automatiche intere coi menu (arena, canyon, brughiera) e passaggio al duello
 - [x] Foto
-- [ ] Filmato
+- [x] Filmato
 - [ ] Giudizio di Davide

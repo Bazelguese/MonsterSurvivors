@@ -1467,6 +1467,14 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 ## Dove finiscono il tempo e, con Tab, a sinistra, la durata della partita: accanto al radar.
 const CLOCK_RIGHT: float = 272.0
 const CLOCK_WIDE: float = 140.0
+## Dove cominciano le cifre dentro il riquadro dell'orologio, e quanto sono alte.
+const CLOCK_DIGITS: Vector2 = Vector2(26.0, 46.0)
+
+
+## Dove stanno le cifre dell'orologio: il riquadro della scritta è più alto di loro.
+func clock_frame() -> Rect2:
+	var all: Rect2 = _clock.get_global_rect()
+	return Rect2(all.position.x, all.position.y + CLOCK_DIGITS.x, all.size.x, CLOCK_DIGITS.y)
 
 
 # Le zone dello schermo di gioco: dentro _play, così Focus e raffica le nascondono.

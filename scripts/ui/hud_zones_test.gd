@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 29, "game": 30, "texts": 8}
+const EXPECTED: Dictionary[String, int] = {"pieces": 29, "game": 30, "texts": 9}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -414,7 +414,7 @@ func _group_texts() -> void:
 	for cards: int in [3, 4]:
 		_fill(cards)
 		await _frames(3)
-		frames = [_center.plate_frame(), _center.rows_frame(), _hud.alert().frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud._clock.get_global_rect(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
+		frames = [_center.plate_frame(), _center.rows_frame(), _hud.alert().frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud.clock_frame(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
 		var names: PackedStringArray = ["centro", "righe", "pericolo", "avvisi", "tasto", "condizioni", "All-Out", "domatore", "radar", "squadra", "orologio", "riserva"]
 		var clash: PackedStringArray = PackedStringArray()
 		for a: int in frames.size():
@@ -428,6 +428,13 @@ func _group_texts() -> void:
 	_empty()
 	await _frames(3)
 	_check(_notices.shown().is_empty() and _conditions.shown().is_empty(), "e si spegne tutto", _titles())
+	# Senza niente al centro le cose che durano salgono: mai sull'orologio, né sul primo avviso.
+	for k: int in 4:
+		_tell(HudMessage.Zone.CONDITION, StringName("t_%d" % k), HudMessage.say("Temporale: esperienza x2"))
+	await _frames(40)
+	_check(not _conditions.frame().intersects(_hud.clock_frame()) and not _conditions.frame().intersects(_radar()) and _conditions.frame().end.y < HudNotices.TOP, "e quello che dura, da solo, sta fra l'orologio e gli avvisi", [_conditions.frame(), _hud.clock_frame()])
+	for k: int in 4:
+		_tell(HudMessage.Zone.CONDITION, StringName("t_%d" % k), null)
 
 
 # --- Le foto -----------------------------------------------------------------------------------

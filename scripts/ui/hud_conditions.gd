@@ -6,7 +6,7 @@ extends HudPiece
 
 ## La gemma della prima riga, dal bordo destro dello schermo.
 const RIGHT: float = 262.0
-const TOP: float = 106.0
+const TOP: float = 116.0
 const STEP: float = 34.0
 const GEM: float = 11.0
 const SETTING: float = 5.0
@@ -16,7 +16,7 @@ const ROOM: float = 300.0
 const GAP: float = 26.0
 ## Quanto sta sotto un cartello che la copre.
 const UNDER: float = 34.0
-const TOTAL_ROOM: float = 36.0
+const TOTAL_ROOM: float = 30.0
 const FOLLOW: float = 14.0
 
 var _said: Dictionary[StringName, HudMessage] = {}
@@ -45,7 +45,8 @@ func make_room(board: Rect2, with_total: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	_top = lerpf(_top, _wanted_top(), minf(delta * FOLLOW, 1.0))
+	# Sotto un cartello si scende subito, se no per un attimo ci si finisce sopra; si risale piano.
+	_top = maxf(_wanted_top(), lerpf(_top, _wanted_top(), minf(delta * FOLLOW, 1.0)))
 	position.y = roundf(_top - TOP)
 	super(delta)
 
