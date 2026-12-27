@@ -5207,4 +5207,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Per provarle: nel duello di prova il tasto M cambia squadra; in partita Maiusc+F9 insegna una mossa comune che nessuno ha.
 - Trovato e corretto strada facendo: nel duello, quando scattava la Buca, l'attacco del boss partiva subito e non si vedeva niente.
 - Scelte di Claude, da confermare: tutti i numeri; Stuzzica e Spallata tengono i colpi legati; i tasti T e Y; le sei comuni senza un intervento loro usano quello di riserva fino a N7.
+- Unito il ramo principale: G ora è del guardaroba del domatore, quindi la sesta mossa d'inizio sta su Y, e le classi stanno in fila col guardaroba.
+- Verificato: mosse comuni 72 su 72; le prove di orda, duello, schermate e brughiera (43 gruppi) passano; sul canyon provati mira, mosse, squadra e oggetti. Con le squadre di prima il duello dura quanto prima, contro tutti e quattro i boss. Una squadra fatta quasi solo di mosse comuni vince lo stesso ma ci mette circa metà tempo in più (10-11 giri invece di 6-7).
+- Nel canyon il controllo dello scatto oltre una roccia falliva già prima di N6: pretendeva numeri identici fino all'ultima cifra. Ora ammette solo quel rumore; il punto d'arrivo era giusto.
 - Aperto: il giudizio di Davide. Il prossimo passo è N7, le mosse riviste.

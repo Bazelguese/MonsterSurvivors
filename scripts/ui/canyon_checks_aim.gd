@@ -451,7 +451,7 @@ static func _arrival_checks(test: CanyonGameTest, aim: AimPreview, shape: MapSha
 		var told: String = "verso %d: mirato %s, disegnato %s, confermato %s, partito %s"
 		var end: Vector2 = heard.confirmed[0][2]
 		dashes.add(CanyonChecksMoves._stops_at_first(shape, by_rock, plain[0][1], end, false) and shape.is_free(end, false)
-				and heard.launched[0][2] == end and shown[0][1] == end, told % [view, plain[0][1], shown[0][1], end, heard.launched[0][2]])
+				and heard.launched[0][2].is_equal_approx(end) and shown[0][1].is_equal_approx(end), told % [view, plain[0][1], shown[0][1], end, heard.launched[0][2]])
 		var spot: Vector2 = heard.confirmed[1][1]
 		leaps.add(not shape.is_free(plain[1][0], false) and spot.distance_to(shape.nearest_free(plain[1][0], false)) < NEAR and shape.is_free(spot, false)
 				and heard.launched[1][1] == spot and shown[1][0] == spot, told % [view, plain[1][0], shown[1][0], spot, heard.launched[1][1]])
