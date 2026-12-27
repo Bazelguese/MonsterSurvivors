@@ -103,9 +103,11 @@ func on_stronghold_freed(_index: int) -> void:
 	_give_up()
 
 
-## Si è scesi nella tana, o il gigante è sbucato: ci si pensa solo se è già a terra.
+## Si è scesi nella tana, o il gigante è sbucato: indietro non si torna, nemmeno se è a terra.
 func on_arena_entered(_index: int) -> void:
 	_give_up()
+	if _state == State.DOWN:
+		_change(State.GONE)
 
 
 func on_run_ended(_survived: bool, _elapsed: float) -> void:

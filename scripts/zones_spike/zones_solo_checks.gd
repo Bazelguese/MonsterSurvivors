@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 41
+const EXPECTED: int = 46
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -200,11 +200,13 @@ func _pact_checks() -> void:
 	await _frames(5)
 	_check("a zero va a terra, e resta lì", _first.state() == ZonesFirst.State.DOWN and _reads("%s è a terra" % _config.first_kind.monster.name_at(0)), _titles())
 	var down: Vector2 = _first.at()
+	_check("e lo si legge anche se si è appena andati via", _hud._open_left > 0.0)
 	await _put(down + Vector2(0.0, 80.0))
 	await _seconds(30.0)
 	var signs: Array = ($Main/EliteBars as EliteBars).shown_bars().map(func(bar: Dictionary) -> String: return str(bar.get("text", "")))
 	_check("senza un conto alla rovescia", signs == [EliteBars.DEFEATED_WORD], str(signs))
 	_check("aspetta anche se ci si allontana", _first.state() == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points() and _radar.has(down), str(_first.state()))
+	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _config.first_kind.monster.name_at(0)), _titles())
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	await _key(KEY_E)
@@ -289,6 +291,22 @@ func _leave_checks() -> void:
 	($Main/ZonesGiant as ZonesGiant).arena_entered.emit(-1)
 	await _frames(3)
 	_check("scesi nella tana non c'è più", _first.state() == ZonesFirst.State.GONE)
+	# Colpita da lontano mentre si passa in sella.
+	await _again()
+	await _put(_first.at() + Vector2(25.0, 0.0))
+	await _until(func() -> bool: return _creature() >= 0)
+	await _key(KEY_1)
+	await _seconds(1.0)
+	_wound(5.0)
+	await _frames(3)
+	_check("colpita da lontano non fa scendere di sella", _ride.mounted() == 0)
+	await _seconds(8.0)
+	_check("si scende quando arriva", _ride.mounted() < 0, "a %.0f" % _horde._pos[_creature()].distance_to(_at()))
+	_wound(1000.0)
+	await _frames(5)
+	($Main/ZonesGiant as ZonesGiant).arena_entered.emit(-1)
+	await _frames(3)
+	_check("scesi nella tana con lei a terra, le scritte spariscono", _first.state() == ZonesFirst.State.GONE and not _hud.points() and not _radar.has(_first.at()))
 	await _put(_at() + Vector2(150.0, 0.0))
 	await _seconds(1.0)
 	_check("nessuna roccaforte è stata liberata davvero", ($Main/ZonesWar as ZonesWar)._freed.count(1) == 0)

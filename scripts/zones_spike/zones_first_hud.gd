@@ -57,7 +57,7 @@ func on_first_changed(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> 
 	_kind = kind
 	if state == before:
 		return
-	if state == ZonesFirst.State.WAITING and before not in [ZonesFirst.State.OUT]:
+	if state == ZonesFirst.State.DOWN or (state == ZonesFirst.State.WAITING and before != ZonesFirst.State.OUT):
 		_open_left = HudPiece.CONFIG.event_open_seconds
 	elif state == ZonesFirst.State.GONE:
 		message_told.emit(HudMessage.Zone.NOTICE, &"", HudMessage.say("La creatura se n'è andata", "", _color()))
@@ -86,7 +86,7 @@ func _message() -> HudMessage:
 		ZonesFirst.State.WAITING, ZonesFirst.State.OUT:
 			if near or _open_left > 0.0:
 				return _say("Una creatura qui vicino", "Mandala a terra e fai il patto")
-		ZonesFirst.State.DOWN:
+		ZonesFirst.State.DOWN when near or _open_left > 0.0:
 			return _say("%s è a terra" % _kind.monster.name_at(0), "Avvicinati e fai il patto" if near else "Ti aspetta: torna a fare il patto")
 	return null
 

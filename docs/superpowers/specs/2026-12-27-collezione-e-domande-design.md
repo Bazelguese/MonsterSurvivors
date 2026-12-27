@@ -129,7 +129,7 @@ Un passo alla volta, dopo ognuno Davide prova e decide. Ogni passo lascia il gio
 
 | Passo | Cosa si fa | La domanda per Davide |
 | --- | --- | --- |
-| **Q1** | Partire da soli: posti vuoti, regola del mostro a terra, duello con un mostro, numeri della prima roccaforte. Con **una** creatura vicino alla partenza, per non giudicare un inizio più vuoto di quello vero | I primi minuti da soli tengono? |
+| **Q1** (fatto fino al patto il 2026-12-27, come chiesto da Davide) | Partire da soli: posti vuoti, regola del mostro a terra, duello con un mostro, numeri della prima roccaforte. Con **una** creatura vicino alla partenza, per non giudicare un inizio più vuoto di quello vero | I primi minuti da soli tengono? |
 | **Q2** | Le tracce diventano tre, si sceglie e le altre scappano | La prima cattura è un bel momento? |
 | **Q3** | La collezione: salvataggio, sagome nere, annuncio, comandi di prova | Hai voglia di ricominciare col mostro nuovo? |
 | **Q4** | Le domande e la sciarpa, prima su bozzetti e testi | Ti colpisce? |

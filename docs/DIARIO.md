@@ -5545,3 +5545,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
 - Davide: "per ora mettilo come test, per le prove continuo a giocare con la squadra" (2026-12-27). Q1 diventa una scena a parte, aperta con O; la partita di sempre non cambia. Piano scritto in `docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md`, da approvare; niente codice ancora.
+
+## 2026-12-27 — Partire da soli (Q1), fino al primo compagno
+
+- Davide: "Approvo, costruisci", poi "limitati al solo ottenimento, da lì in poi basta". Costruito solo dalla partenza al patto.
+- Fatto: una prova a parte (`scenes/moor_solo.tscn`, tasto O nella prima schermata). Si sceglie un mostro e la classe; vicino alla partenza c'è una creatura piccola, con freccia e punto sul radar; la si manda a terra, si fa il patto ed entra in campo. A terra aspetta; se la si rifiuta, o se cade la prima roccaforte senza averla presa, se ne va. Il mostro solo a terra si rialza invece di far perdere.
+- Scelte di Claude, da confermare: di fianco alla creatura si scende di sella da soli (chi porta il domatore non attacca, e con un mostro solo non combatterebbe nessuno); non esce mai una creatura che resiste ai colpi del primo mostro.
+- Corretti anche due testi: il patto diceva "va in riserva" pure quando il nuovo entra in campo; una creatura che aspetta non ha più un conto alla rovescia assurdo.
+- Misure, col bot: a terra in 7-94 secondi, quasi tutti fra 10 e 45; più lenti Gocciolo e Germolo.
+- Aperto: il giudizio di Davide. Lo Stratega da solo non carica l'All-Out, perché la sua regola vuole mostri diversi: da decidere. La creatura non è segnata sulla mappa (M). Il Raduno può offrire la stessa linea già presa. Prima roccaforte, duello con un mostro e Q2-Q5: fermi.

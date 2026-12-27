@@ -45,7 +45,7 @@ const CIRCLE_SHARE: float = 0.5
 const CIRCLE_STEP: float = 0.5
 ## Col guardiano in campo gira attorno a lui, a questa distanza.
 const GUARDIAN_CIRCLE: float = 5.5
-## Più addosso: con un mostro solo, chi colpisce da vicino deve arrivarci.
+## Da solo con chi batte a terra attorno a sé (la medusa): addosso alla creatura, se no non ci arriva.
 const FIRST_CIRCLE: float = 2.5
 ## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
 const PRIZE_FAR: float = 60.0
@@ -500,7 +500,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		goal = _first.at()
 		var gap: float = _tamer_pos.distance_to(goal)
 		if gap < 20.0:
-			goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * FIRST_CIRCLE
+			goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * (FIRST_CIRCLE if $Main/Squad.monsters[0].base_attack_kind == MonsterData.BaseAttack.GROUND_SLAM else GUARDIAN_CIRCLE)
 		elif gap > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:

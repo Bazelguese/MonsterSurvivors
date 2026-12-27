@@ -43,7 +43,7 @@ terrain = ExtResource("moor_terrain")
 [connection signal="creature_dismissed" from="ZonesFirst" to="Horde" method="on_first_dismissed"]
 [connection signal="creature_declined" from="ZonesFirst" to="Horde" method="on_first_declined"]
 [connection signal="first_moved" from="Horde" to="ZonesFirst" method="on_first_moved"]
-[connection signal="first_awoke" from="Horde" to="ZonesRide" method="dismount"]
+[connection signal="first_reached" from="Horde" to="ZonesRide" method="dismount"]
 [connection signal="first_left" from="Horde" to="ZonesFirst" method="on_first_left"]
 [connection signal="first_fell" from="Horde" to="ZonesFirst" method="on_first_fell"]
 [connection signal="elite_removed" from="Horde" to="ZonesFirst" method="on_elite_removed"]
