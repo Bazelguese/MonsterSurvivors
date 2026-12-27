@@ -5158,3 +5158,63 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Le lumache strisciano a onda e gli occhi rientrano quando prendono un colpo. Germolo sbatte il guscio addosso, Uncinella frusta con la felce, Selvalla cala la chioma; a terra appassiscono. Voltino sta seduto nella sua coda e ci rimbalza sopra, anche addosso al nemico; Ampero cala la coda davanti a sé; Lampuro cala la fila di lampadine e per chiamare il fulmine alza braccia e coda.
 - Scelte di Claude: in Voltino la parte nascosta dell'anello di coda, dietro di lui, è fatta con pezzi veri della stessa coda; la prova `test_duel_bones` toglie le ossa a una copia del mostro, perché non c'è più una linea che non le ha.
 - Aperto: il giudizio di Davide su SK3b e SK3c; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK4: gli umori che muovono le ossa e la prova generale.
+
+## 2026-12-26 — Equipaggiamento del domatore: il progetto dei set
+
+- **Chiesto da Davide:** cambiare cappello, guanti e vestito e vederli addosso. Deciso da lui, una domanda alla volta: una parte si trova in partita e una resta; quella che resta "si sblocca con imprese"; quella che si trova sono "oggetti nuovi a parte", non i cimeli; per ora niente effetti, "dobbiamo solo fare un sacco di set incredibili bellissimi".
+- **Scritto:** `docs/superpowers/specs/2026-12-26-set-domatore-design.md`, dodici set proposti in cinque passi (V1-V5).
+- **Aperto:** la sua approvazione; niente è costruito. Con la parte che resta fra le partite cambia quello che `DESIGN.md` tiene fuori dal prototipo: si aggiorna quando ci si arriva.
+
+## 2026-12-26 — Set del domatore, passo V1: il camerino e i primi tre set
+
+- **Approvato da Davide:** "Approvo, parti". Scelte tecniche in `docs/superpowers/plans/2026-12-26-set-domatore-v1.md`.
+- **Fatto:** tre set, Corvo (cappello, becco, mantello di piume, artigli), Palombaro (elmo d'ottone con la lampada dentro, tuta cerata, piombi) e Cervo (teschio con un corno spezzato, pelliccia, foglie, mani di radici). Testa, mani e vestito si mescolano; la sciarpa ha tre colori. Anche i tre domatori di oggi sono diventati set.
+- **Camerino:** `scenes/tests/test_tamer_wardrobe.tscn`. La partita e il duello per ora non cambiano: i loro tre modelli escono dal forno identici a prima.
+- **Trovato e corretto:** nei mantelli chiusi dietro la gamba in corsa bucava la stoffa (il cappotto di prima ha lo spacco): ora i due lati si portano dietro l'un l'altro, solo in quei vestiti. Fra polsino e guanto restava un filo di vuoto.
+- **Da sapere:** nei vestiti nuovi il conto dei buchi lascia passare la piega dell'anca di chi è in ginocchio o seduto fino a 21 centimetri dall'anca, contro i 17 del cappotto di sempre (per Corvo e Cervo è un fotogramma solo della caduta, a 20,8).
+- **Aperto:** il giudizio di Davide. Poi V2.
+
+## 2026-12-26 — Set del domatore, passo V2: Fornaciaio, Minatore, Tempestaio
+
+- Giudizio di Davide su V1, dopo il video: "Set ok, fai V2".
+- Fatto: i tre mestieri, in `tools/wardrobe_trades.py`. **Fornaciaio** (Fuoco): la testa è una stufa di ferro con lo sportello, la fessura che arde e il comignolo spezzato; guanti da forgia con le lame di ferro; grembiule di cuoio bruciato con le crepe di brace, tenaglie e martello. **Minatore** (Terra): elmetto ammaccato con la lampada accesa e due mozziconi di candela, viso nero di fuliggine, pietre legate sulle nocche, corda a tracolla, picchetti e piccone. **Tempestaio** (Fulmine): cappuccio a punta con la grata di rame, parafulmine con una scintilla fra due anelli, bobine sugli avambracci, impermeabile giallo sporco coi fili di rame cuciti.
+- Il forno era diventato lungo: gli attrezzi stanno in `wardrobe_core.py`, i set in un file per famiglia. I sei set di prima, risfornati, escono identici.
+- Cambiato strada facendo: grembiule e impermeabile erano chiusi davanti. In corsa reggevano, ma in sella la stoffa si ribaltava sulla pancia; ho provato a insegnarglielo e diventava fragile, quindi ho tolto quelle prove e cambiato la forma. Il grembiule è quello spaccato dei maniscalchi, legato alle cosce, con due falde lunghe ai lati; l'impermeabile è da cavallo, aperto davanti. La stoffa del gioco non è cambiata. Al comignolo ho tolto il cappello di lamiera: era buffo.
+- Verificato: camerino, 46 controlli più 4 per ognuno dei nove vestiti, 0 sbagliati (al più 5094 triangoli su 6000; sagome nuove uguali fra loro e alle altre al più all'83%, contro il 92% delle tre teste di sempre; vestirsi al più 13,8 ms). Guardati nel gioco da vicino, di spalle, in corsa, in sella, a terra e in mezzo all'orda, e nel video.
+- Aperto: il giudizio di Davide sui tre set. Poi V3 (Ferrovecchio, Risanato, Apicoltore).
+
+## 2026-12-26 — Set del domatore, passo V3: Ferrovecchio, Risanato, Apicoltore
+
+- Giudizio di Davide su V2, dopo il video: "Set ok, fai V3".
+- Fatto: i tre superstiti, in `tools/wardrobe_survivors.py`. **Ferrovecchio** (Metallo): elmo da torneo a bocca di rana, con la fessura che si vede da sopra, cioè da dove guarda la telecamera; piastre di armature diverse legate con la corda, spallaccio grande a sinistra e tre spade spezzate nella schiena. **Risanato** (Corruzione): mezza maschera bianca con le schegge ferme a mezz'aria e il buio dietro, dita fasciate troppo lunghe, tonaca cucita col filo nero e allacciata sulla schiena; niente rosa e niente luci. **Apicoltore**: un alveare di paglia per cappello, con la porta accesa e il miele che cola, velo, api ferme attorno, favo sul braccio, affumicatore e telaio alla cintura.
+- Cambiato guardandoli: la ruggine e il miele a macchie piccole sembravano una mimetica; al Risanato ho tolto le lame di buio sopra la testa (sembravano capelli) e le schegge vicine (sembravano una corona). Il camicione dell'Apicoltore è aperto davanti, non chiuso come nel progetto, per lo stesso motivo di V2: in sella la stoffa chiusa si ribalta.
+- Attrezzi nuovi in `wardrobe_core.py`: `slab` (una lastra col suo spessore) e `outside` (una lama d'armatura sul braccio). I nove set di prima, risfornati, escono identici.
+- Verificato: camerino, 79 controlli più 4 per ognuno dei dodici vestiti, 0 sbagliati (al più 5711 triangoli su 6000; sagome nuove uguali alle altre al più all'86%, contro il 92% delle tre teste di sempre). Partita e duello non toccati: nessun file dei loro sistemi è cambiato.
+- Aperto: il giudizio di Davide. Poi V4 (Spaventapasseri, Campanaro, Re senza regno).
+
+## 2026-12-26 — Set del domatore, passo V4: Spaventapasseri, Campanaro, Erede senza regno
+
+- Giudizio di Davide su V3: "Set ok, fai V4".
+- Fatto: tre set nuovi in `tools/wardrobe_moor.py`, ora sono dodici (più i tre domatori di sempre). Spaventapasseri: testa di sacco, cilindro sfondato, un rastrello per mano, il corvo sul palo. Campanaro: una campana crepata al posto della testa. Erede senza regno: corona spezzata, velo da lutto, stendardo strappato.
+- Cambiato rispetto al progetto: il cappello di paglia a punta faceva "strega" (ora è un cilindro sfondato) e il cappuccio a punta del Campanaro è diventato la campana stessa.
+- **Deciso da Davide mentre lavoravo: il sesso del domatore resta non deciso**, e il viso è quello di sempre. Il set era il "Re senza regno", con barba e capelli lunghi: via tutti e due, ora è l'Erede.
+- Verificato: camerino, incastri e sagome 0 sbagliati su 121, stoffa 0 su 4 per ognuno dei quindici vestiti; al più 5737 triangoli su 6000; sagome nuove uguali alle altre al più all'83%; i set di prima escono identici dal forno. Partita e duello non toccati, quindi non riprovati.
+- Aperto: il giudizio di Davide. Poi V5, i set nel gioco vero.
+
+## 2026-12-26 — Set del domatore, passo V5: il guardaroba nel gioco vero
+
+- Giudizio di Davide su V4: "Set ok, fai V5".
+- Fatto: nella scelta della squadra, accanto alle classi, la casella **Guardaroba** (tasto G). Dentro: il domatore in 3D che gira, un set per casella, e le linguette per cambiare tutto insieme o solo testa, mani o vestito; col mouse sopra una casella lo si vede già addosso; N veste a caso. Quello che si sceglie si vede nella brughiera, nell'arena, nel canyon e nel duello, compreso il ritratto nelle caselle e nell'allarme.
+- Chi non apre il guardaroba vede il gioco di prima: gli abiti della classe sono il set di partenza.
+- Con una testa diversa da quella della classe, la sciarpa prende un colore per classe: petrolio lo Specialista, ruggine il Cacciatore, ocra lo Stratega (scelta di Claude).
+- Per ora i dodici set sono tutti disponibili e la scelta si perde chiudendo il gioco: imprese, ritrovamenti in partita e salvataggio non sono ancora progettati.
+- Verificato: guardaroba 0 sbagliati su 41 (tasti, mouse, pezzi, ritratto); domatore in partita con le tre classi e con due set, 0 sbagliati; duello con gli abiti di classe e con due set, come previsto; schermata del duello (anche ordini e classi), allarme (mirino e colori), scelta della squadra, squadra offerta con le tre classi, giro brughiera-duello-ritorno, schermo pulito, partenza e ritorni, shader preparati e camerino (pezzi e stoffa di tutti e quindici i vestiti): tutto a posto.
+- Trovato, non mio: nel canyon il controllo delle sagome "ombra, aloni, anello, barra e scritta di chi è coperto" sbaglia per un pixel su 88131 (gli altri 70 passano). Rifatto sulla versione di prima di questo passo: esce identico. Il controllo non l'ho allargato.
+- Aperto: il giudizio di Davide, e come si trovano o si sbloccano i set.
+
+## 2026-12-27 — Via l'ombra di barba dal viso del domatore
+
+- Giudizio di Davide su V5: "Va bene, unisci la PR 155 e togli la barba". Il piano dei set (V1-V5) è finito.
+- Fatto: tolta la barba di qualche giorno dal viso di sempre (`paint_face` in `tools/tamer_model.py`) e risfornati domatori e set. Cambia solo il disegno del mento, quasi tutto sotto la sciarpa, in capo scoperto, cappello, Erede e Minatore; le forme sono le stesse.
+- Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
+- Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
