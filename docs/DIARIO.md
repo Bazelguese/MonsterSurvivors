@@ -5320,6 +5320,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
 
+## 2026-12-27 — Registro del domatore: misure fisse, radura e attacco al clic
+- Chiesto da Davide: "le grandezze cambiano" a ogni clic, uno sfondo da gioco, l'animazione d'attacco cliccando.
+- Fatto: il riquadro del mostro è sempre quadrato e grande uguale (dipende solo dalla finestra) e dentro tutti i mostri e gli stadi hanno la stessa scala, quella della camera che filma le ossa; nome e stadio su una riga, tasti degli stadi e caselle dell'elenco alti uguali; frecce del mostro prima e dopo accanto al nome. Sfondo: la radura del duello fotografata da Godot (`test_duel_scenery.tscn -- --shot`), dietro l'apparecchio e dentro il riquadro.
+- Fatto: `tools/dex_idle/` registra anche l'attacco (`hit` di `RigData.roles`: morso, sferzata...) con lo stesso riquadro (ora 1,6 volte il disegno); clic sul mostro, A o Invio lo fanno attaccare, poi torna fermo. Le linee senza ossa fanno uno scatto. Animazioni compresse con `method=5` (con 6 ci voleva un minuto l'una).
+- Verificato con Playwright a 1280x700, 1280x900, 1600x1080 e 420x860: una sola misura per finestra, tutto dentro lo schermo, nessun errore; nessun fotogramma tocca i bordi.
+- Davide: "Rimetti la crescita". Ogni stadio cresce attorno ai piedi dentro il riquadro fisso (0,68 / 0,9 / 1,08, le proporzioni di prima); oltre 1,11 l'attacco dello stadio 3 uscirebbe dai bordi. L'impaginazione resta la stessa.
+- Aperto: il giudizio di Davide sulla pagina.
+
 ## 2026-12-27 — Set del domatore, P1: i temi Corvi e Abissi
 
 - Deciso da Davide: ogni set diventa un tema da tre ("3 set corvo, 3 abissali"), e restano pezzi di equipaggiamento, non personaggi diversi: sotto si riconosce il domatore. Elenco e passi P1-P6 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
@@ -5511,12 +5519,44 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Etichette viste oggi su Steam: "Horror" c'è in Darkest Dungeon e Inscryption, non in Vampire Survivors, Halls of Torment e Cult of the Lamb.
 - Aperto: le proposte di Claude scritte lì sotto (mostri carini, brughiera che non fa paura, etichette per Steam) sono da confermare.
 
+## 2026-12-27 — L'ombra del bivacco
+
+- Davide: "Unisci la PR 167", poi "Sistema l'ombra" (nel bivacco era staccata dai piedi).
+- Causa: il gioco faceva poggiare tutta la figura sulla riga più bassa del disegno, ma le zampe lontane sono disegnate più in alto, quindi per l'ombra erano sospese.
+- Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
+- Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
+- Aperto: nel duello e nella partita le ombre sono rimaste come prima (il duello è fatto dopo, vedi sotto).
+
+## 2026-12-27 — L'ombra da ogni zampa anche nel duello
+
+- Davide: "Unisci la PR 170", poi "Ombra anche nel duello".
+- Fatto: anche nel duello l'ombra parte da dove il mostro poggia, in piedi e a terra; cadendo passa dall'una all'altra. Chi salta, scava o è in mano al boss la stacca, chi vola pure.
+- Corretto anche nel bivacco: chi ha il fondo tondo (Voltino sulla coda, Germolo) toccava solo al centro.
+- Verificato: `test_duel_bones` con le 8 linee (203 ognuna, 205 la medusa) e altre 18 prove di duello, bivacco e partita; guardati i 24 mostri in filmato, in piedi e a terra, e la presa del boss.
+- Aperto: il giudizio di Davide. Nella partita le ombre sono quelle di prima.
+
+## 2026-12-27 — Canyon: la telecamera da 20 a 70 gradi
+
+- Deciso da Davide: "Dopo K4a, con misura", e vista la misura "Metti il 20-70".
+- La misura, su una copia di prova: a 20-70 il mondo resta chiuso su tutti gli schermi, vetrina 50 su 50 e canyon 285 su 285; non passava solo la regola "occhio fuori" del forno, che chiedeva all'occhio di stare fuori dalla roccia da solo. Nel gioco non ci entra, perché dal passo K3b la telecamera si alza.
+- Fatto: un file solo per i limiti della telecamera, `free_camera_wide.tres`, per brughiera, arena, canyon, vetrina e forno (`free_camera.tres` tolto). Il contorno resta disegnato per 35-50 (`CONTOUR_TILTS` in `tools/map_view.py`): risfornata, la mappa è uscita identica, nessun file cambiato. "Occhio fuori" ora fa due prove: quella di sempre con le viste del contorno (stessi numeri di prima), e una per la camera di oggi: dove il gioco alza l'occhio, da lassù non guarda più ripido di 50 gradi (al peggio 43,8).
+- Verificato sulla modifica vera: forno 26 su 26, vetrina 50 su 50, canyon 285 su 285, telecamera libera 96 su 96, partenza e ritorni, domande della mappa 65, rilievo 26, e una partita automatica nel canyon con nessuno dentro gli ostacoli. Un revisore ha confermato che le viste del contorno sono le stesse di prima.
+- Cosa cambia giocando, contato e non ancora visto: nella vista normale la telecamera comincia ad alzarsi contro il bordo fra 25 e 28 gradi; a 20 si alza al più di 2,65 e resta sotto i 28. Girandola in fretta lì accanto sale e scende svelta (a 90 gradi al secondo fino a 0,8 unità a fotogramma). Contro il bordo il domatore finisce dietro pietra o terreno in circa 3 casi su 10 a 20 gradi (erano 2 su 10 a 35): lì si vede la sagoma chiara.
+- Aperto: il giudizio di Davide giocando (se il su e giù contro il bordo dà fastidio, il rimedio è una falda più dolce attorno alle rocce, da risfornare) e gli fps a 20 gradi sul suo PC, dove si vede più lontano. `docs/DESIGN.md` dice ancora che il canyon resta a 35-50: si corregge col suo sì.
+
+## 2026-12-27 — La collezione e le domande: progetto (solo carta)
+
+- Idea di Davide: un mostro catturato resta e ci si comincia la partita dopo; si parte con un mostro solo; il gioco si apre con delle domande ("Ami qualcuno in questo mondo?") che decidono la sciarpa e i mostri fra cui scegliere. Decisi da lui: si parte da soli, non si sa mai di chi è la voce, basta il patto.
+- Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
+- Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
+- Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
+
 ## 2026-12-27 — L'ingresso del boss nella tana (passo E1)
 
 - Davide, dopo aver giocato: il boss "non può essere già presente in tana… deve spawnare in qualche modo", con una cutscene, poi una per il passaggio al duello. Esce "dalla terra". La prima proposta l'ha bocciata ("molto debole… qualcosa di molto cinematografico alla dark souls… la maschera non si deve aprire"); alla seconda: "BRAVISSIMO! Costruisci pure!".
 - Fatto E1: la tana aperta è vuota, con un lembo di sciarpa che esce dalla terra. Confermato l'ingresso parte una scena di otto inquadrature (24 secondi, Invio la salta): lui cammina fra i corrotti, la terra si mangia la sciarpa, una mano gli sale alle spalle, il corpo esce davanti alla luna, il volto si abbassa sul suo, l'ordine, il colpo col nome. Poi si combatte.
 - La maschera resta chiusa per tutta la battaglia nella tana, rabbia compresa: la prima volta che si apre è nel duello.
-- Tre movimenti nuovi del boss, due del domatore, quattro suoni.
+- Tre movimenti nuovi del boss, due del domatore, otto suoni (vento, sciarpa, mano, pugni a terra, il corpo che esce, il respiro, la nota che sale, il colpo).
 - Con la vena del sonno esce intontito, invece di dormire. I numeri della battaglia non cambiano.
 - Verificato: gruppi nuovi `entrance` ed `entrance_skip` di `test_zones_checks` (saltata o guardata, tutti finiscono negli stessi posti); guardata in tutte e tre le tane, con 2, 3 e 4 mostri, nelle tre ore del giorno.
 - Aperto: il giudizio di Davide sulla scena e sui suoni, e gli fps sul suo PC. Poi E2 (dall'orda al duello) ed E3 (alle 20:00).

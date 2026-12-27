@@ -921,7 +921,7 @@ KIND_COLORS = {"rock": (214, 128, 62), "water": (64, 132, 214), "border": (150, 
 def camera_view(target):
     """Gli angoli del terreno che la camera inquadra guardando `target` verso nord,
     con l'inclinazione di partenza, su uno schermo 16:9. I numeri sono quelli di
-    camera.tres; nella partita la camera gira tutto attorno (free_camera.tres)."""
+    camera.tres; nella partita la camera gira tutto attorno (free_camera_wide.tres)."""
     text = (ROOT / "data/config/camera.tres").read_text()
     tilt, distance, fov = (float(re.search(rf"^{key} = ([\d.]+)", text, re.M).group(1))
                            for key in ("tilt_degrees", "distance", "fov_degrees"))

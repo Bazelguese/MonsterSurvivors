@@ -25,7 +25,7 @@
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
 [ext_resource type="Shader" path="res://shaders/map_figure.gdshader" id="flat"]
 [ext_resource type="Shader" path="res://shaders/map_silhouette.gdshader" id="silhouette"]
-[ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
+[ext_resource type="Resource" path="res://data/config/free_camera_wide.tres" id="free_camera"]
 
 [node name="TestMapView" type="Node3D"]
 script = ExtResource("test")

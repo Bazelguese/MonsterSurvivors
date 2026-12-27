@@ -117,6 +117,7 @@ func look(looked: int) -> void:
 	for k: int in [before, looked]:
 		_figures[k].home = _place_of(k)
 		_dress(k, config.hop_seconds)
+		_plant(k)
 		if _monsters[k].is_down:
 			_figures[k].slide_home(config.hop_seconds)
 		else:
@@ -221,6 +222,7 @@ func _stand(k: int) -> void:
 	_dress(k, 0.0)
 	figure.lie(monster.is_down, k * BREATH_APART)
 	figure.hover = hover_of(k) if figure.body == null else 0.0
+	_plant(k)
 	if monster.is_down:
 		_lying[k] = _lying_ink(monster.picture) if figure.body == null else figure.body.reach().end.y / figure.body.data.picture_size
 	# Chi ha poca vita sta curvo, come quando combatte.
@@ -246,6 +248,18 @@ func _dress(k: int, seconds: float) -> void:
 	var dark: bool = monster.where != CampMonster.Where.FIELD and k != _looked
 	figure.paint(&"night", config.night if dark else config.night_lit)
 	figure.set_tint(config.down_tint if monster.is_down else config.dark_tint if dark else Color.WHITE, seconds)
+
+
+# Dove poggia, perché l'ombra parta da ogni zampa. Chi sta sospeso ce l'ha staccata davvero.
+func _plant(k: int) -> void:
+	var figure: RigFigure = _figures[k]
+	var monster: CampMonster = _monsters[k]
+	if monster.is_down:
+		figure.stand_on(Footing.of_fallen(figure.body, figure.is_mirrored()) if figure.body != null else PackedFloat32Array())
+	elif monster.floats():
+		figure.stand_on(PackedFloat32Array())
+	else:
+		figure.stand_on(Footing.of_picture(monster.picture, figure.painted(&"flip")))
 
 
 # Quanto è alto da steso, in parti del suo disegno.

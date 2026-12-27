@@ -104,6 +104,10 @@ var _view: Basis = Basis.IDENTITY
 ## A che punto è del respiro (secondi): ognuna parte da un punto suo.
 var _breath: float = 0.0
 var _shadow: MeshInstance3D
+var _planted: bool = false
+var _standing: PackedFloat32Array
+var _lying: PackedFloat32Array
+var _footing_fallen: float = 0.0
 var _tweens: Array[Tween] = []
 var _motion: Tween
 ## Un movimento per ogni stato che cambia (steso, sottoterra).
@@ -171,6 +175,41 @@ func take_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
 	DuelScenery.pack_lights(spots, glows, _config.light_gain, paint)
 
 
+## Dove tocca terra, da sinistra a destra (Footing): così l'ombra parte da ogni zampa. Vuoto = dalla riga
+## più bassa del disegno, uguale per tutta la figura. lying = dove poggia quando è stesa: cadendo passa
+## dall'uno all'altro.
+func stand_on(footing: PackedFloat32Array, lying: PackedFloat32Array = PackedFloat32Array()) -> void:
+	_standing = footing
+	_lying = lying if lying.size() == footing.size() else footing
+	_footing_fallen = fallen
+	_give_footing(footing if fallen <= 0.0 else _between(fallen))
+	_place_footing()
+
+
+func _between(share: float) -> PackedFloat32Array:
+	var footing: PackedFloat32Array = PackedFloat32Array()
+	for k: int in _standing.size():
+		footing.append(lerpf(_standing[k], _lying[k], share))
+	return footing
+
+
+func _give_footing(footing: PackedFloat32Array) -> void:
+	_planted = not footing.is_empty()
+	# Un riquadro intero non si può piegare: si taglia in tante fette quanti sono gli appoggi.
+	(mesh as QuadMesh).subdivide_width = maxi(footing.size() - 2, 0)
+	(mesh as QuadMesh).subdivide_depth = maxi(footing.size() - 2, 0)
+	for shade: ShaderMaterial in _shades():
+		shade.set_shader_parameter(&"footings", footing.size())
+		if _planted:
+			shade.set_shader_parameter(&"footing", footing)
+			shade.set_shader_parameter(&"footing_mean", Footing.mean(footing))
+			shade.set_shader_parameter(&"footing_wide", side)
+
+
+func _shades() -> Array[ShaderMaterial]:
+	return [_shadow.material_override as ShaderMaterial]
+
+
 ## Si gira verso la camera.
 func face(tilt: float, turn: float) -> void:
 	_view = CameraConfig.sprite_basis(tilt, turn)
@@ -209,6 +248,19 @@ func pose() -> void:
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
 			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 	transform = in_hand(transform, transform * Vector3(_hold_at.x * side, _hold_at.y * side, 0.0))
+	_place_footing()
+
+
+# L'ombra segue la figura dove va, e chi cade cambia appoggi.
+func _place_footing() -> void:
+	if not _planted:
+		return
+	if fallen != _footing_fallen:
+		_footing_fallen = fallen
+		_give_footing(_between(fallen))
+	for shade: ShaderMaterial in _shades():
+		shade.set_shader_parameter(&"footing_at", feet + knock)
+		shade.set_shader_parameter(&"footing_share", 1.0 - depth)
 
 
 ## Portata dalla mano che la tiene: una posa e il punto in cui è tenuta, tanto quanto dice held_share.
