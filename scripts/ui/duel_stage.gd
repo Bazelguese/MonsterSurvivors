@@ -1636,7 +1636,7 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
-	var shot: DuelShot = _numbers.wide_shot if _is_wide() else blow_on(_target) if _boss.body().blow_room > 1.0 else shot_on(_numbers.defense_shot, _target)
+	var shot: DuelShot = _numbers.wide_shot if _is_wide() else blow_on(_target) if _boss.body().blow_room > 1.0 and _boss.hits_by_hand() else shot_on(_numbers.defense_shot, _target)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)

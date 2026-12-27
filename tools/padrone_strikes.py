@@ -128,7 +128,7 @@ def sweep_up(q):
         a.jaw = a.jaw + 9 * bow
         leap(a, .8 * np.sin(np.pi * key(t, .56, 0, SWEEP_AT, 1)))
         h = a.hands[near]
-        wide, mid, over = V(s * 1.42, 2.35, .30), V(s * .30, 1.22, 1.42), V(-s * .42, 1.32, 1.36)
+        wide, mid, over = V(s * 1.34, 2.82, .34), V(s * .30, 1.22, 1.42), V(-s * .42, 1.32, 1.36)
         x = np.clip(go_, 0, 1)
         at = wide * (1 - x) ** 2 + 2 * x * (1 - x) * V(s * 1.45, 1.45, 1.20) + mid * x * x + (over - mid) * np.clip((go_ - 1) / .6, 0, 1)
         h.reach(key(t, .05, 0, .42, 1) * (1 - off), at + V(s * .75, 0, .15) * np.sin(np.pi * off), (s, .1, -.5), V(s, .10, .45) * (1 - x) + V(-s * .45, -.10, 1) * x, V(0, .55, -.8) * (1 - x) + V(s * .75, .65, .3) * x)
@@ -275,7 +275,7 @@ def slam_down(q):
         up = key(t, .05, 0, .48, 1)
         fly = key(t, .66, 0, SLAM_AT, 1)
         off = key(t, 1.30, 0, 1.80, 1)
-        high, low = V(s * .66, 2.36, 1.26), V(s * .42, .20, 1.30)
+        high, low = V(s * .64, 2.44, 1.26), V(s * .42, .20, 1.30)
         at = (REST_HANDS[near] * (1 - up) + high * up) * (1 - fly) + low * fly + (REST_HANDS[near] - low) * off + V(0, .22, 0) * np.sin(np.pi * off)
         paw(a, near, at, bend=50 * np.sin(np.pi * np.clip(up / 2, 0, 1)) * (1 - fly) + 35 * np.sin(np.pi * off), pole=(.7, .05, -1))
         a.hands[near].curl = 14 * up * (1 - fly) - 6 * drop
@@ -292,7 +292,8 @@ def sweep_down(q):
         load = key(t, .05, 0, .42, 1, .62, 1.1, SWEEP_AT, 0)
         go_ = key(t, .48, 0, SWEEP_AT, 1, 1.10, 1.5)
         on = key(t, .55, 0, SWEEP_AT, 1, 1.15, 1, 1.75, 0)
-        a.move = a.move + V(-.05 * s * load, .02 * load - .06 * on, -.08 * load + .10 * on)
+        a.move = a.move + V(-.05 * s * load, .12 * load - .06 * on, -.20 * load + .10 * on)
+        a.hips = (-15 * load, 0, 0)
         a.spine, a.chest = more(a.spine, (-5 * load, (3 * load - 4 * on) * s, 0)), more(a.chest, (-6 * load + 3 * on, (3 * load - 5 * on) * s, (1 * load - 1 * on) * s))
         a.neck2 = more(a.neck2, (9 * load, 0, 0))
         a.neck1 = more(a.neck1, (2 * on + 3 * load, (-5 * load + 4 * on) * s, 0))
@@ -300,9 +301,10 @@ def sweep_down(q):
         a.jaw, a.part = a.jaw + 4 * load + 8 * on, 3 * on
         air = np.sin(np.pi * key(t, .58, 0, SWEEP_AT, 1))
         leap(a, .8 * air, True)
-        paw(a, far, REST_HANDS[far] + V(0, .20, 0) * air, bend=30 * air)
+        lifted = key(t, .10, 0, .52, 1) * (1 - key(t, .66, 0, SWEEP_AT + .02, 1))
+        paw(a, far, REST_HANDS[far] + V(0, .72, .12) * lifted + V(0, .20, 0) * air * (1 - lifted), bend=60 * lifted + 30 * air * (1 - lifted))
         up, off = key(t, .05, 0, .42, 1), key(t, 1.15, 0, 1.70, 1)
-        wide, mid, over = V(s * 1.02, 2.10, .92), V(s * .26, .80, 1.46), V(-s * .10, .72, 1.40)
+        wide, mid, over = V(s * 1.02, 2.36, 1.02), V(s * .26, .80, 1.46), V(-s * .10, .72, 1.40)
         x = np.clip(go_, 0, 1)
         at = wide * (1 - x) ** 2 + 2 * x * (1 - x) * V(s * 1.10, .95, 1.30) + mid * x * x + (over - mid) * np.clip((go_ - 1) / .5, 0, 1)
         at = REST_HANDS[near] * (1 - up) + at * up

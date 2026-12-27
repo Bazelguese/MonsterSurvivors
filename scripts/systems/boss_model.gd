@@ -462,6 +462,11 @@ func wear_body(_which: int) -> void:
 	pass
 
 
+## Le pose in cui può stare sospeso sul bersaglio, per chi deve tenerne gli occhi nello schermo.
+func looming() -> Array[StringName]:
+	return [LOOM]
+
+
 ## Colpisce col muso, non con una mano (chi morde davvero).
 func bites() -> bool:
 	return false

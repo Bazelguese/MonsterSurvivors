@@ -209,6 +209,11 @@ func joint(bone: String) -> Vector3:
 	return super(MUZZLE if bone.ends_with(CAGE_BONE) else bone)
 
 
+# Impennato o raccolto, la testa cambia posto: contano tutte le pose d'agguato.
+func looming() -> Array[StringName]:
+	return [LOOM, &"ready_slamL", &"ready_slamR", &"ready_sweepL", &"ready_sweepR", &"ready_snapL", &"ready_snapR"]
+
+
 func bites() -> bool:
 	return String(current_movement()).trim_prefix(READY).begins_with(SNAP)
 

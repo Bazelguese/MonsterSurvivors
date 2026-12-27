@@ -110,12 +110,13 @@ func _learn_eyes() -> void:
 	var loom: PackedVector3Array = PackedVector3Array()
 	for eye: Vector3 in _model.eyes():
 		rest.append(eye - home)
-	# Sospeso sul bersaglio dondola: si guarda in più momenti.
-	_model.play(BossModel.LOOM)
-	for k: int in LOOM_LOOKS:
-		_model.advance(_model.length_of(BossModel.LOOM) / LOOM_LOOKS)
-		for eye: Vector3 in _model.eyes():
-			loom.append(eye - home)
+	# Sospeso sul bersaglio dondola: si guarda in più momenti, in ogni posa da cui minaccia.
+	for pose: StringName in _model.looming():
+		_model.play(pose)
+		for k: int in LOOM_LOOKS:
+			_model.advance(_model.length_of(pose) / LOOM_LOOKS)
+			for eye: Vector3 in _model.eyes():
+				loom.append(eye - home)
 	_rest_eyes.append(rest)
 	_loom_eyes.append(loom)
 
