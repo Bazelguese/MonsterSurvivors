@@ -3,8 +3,9 @@ Tutto il peso e' davanti: la testa si muove poco e si porta dietro il corpo. Si 
 
 import rig_heavy
 import rig_moves
-import rig_ram
+import rig_ram_stone
 from rig_core import Part, dust, smooth_shape, step, wipe
+from rig_ram import Ram
 
 NAME = "agnello_3"
 PICTURE = "agnello_3"
@@ -75,4 +76,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_ram.clips((0.9, 34.0, 12.0, 0.66, 1.1), down=24.0, gallop=1.2, out=22.0, gains={"head.giro": 0.42, "chest.giro": 0.3, "colpito:head.giro": 0.3}, butt=0.8)
+    return rig_ram_stone.clips(Ram(BONES, ("flame1", "flame2"), low=0.45, burn=0.42, down=24.0, splay=(28.0, 21.0, 11.0, 13.0)))

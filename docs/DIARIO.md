@@ -5566,3 +5566,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: 12 disegni tagliati e animati: montone testa calda (Batuffoco, Falovello, Pomicorno), scorpione-calamita (Sassorpio, Magnetorpio, Scavatorpio), pipistrello (Pipiferro, Aquilaccio, Facciala), axolotl (Rosetto, Branchiolo, Eternotl). I montoni attaccano di testa col fuoco che trema; agli scorpioni scatta la coda sopra la testa; Pipiferro cammina sulle due falci, gli altri due volano; agli axolotl ondeggiano branchie e coda d'acqua. Ora nella vetrina ci sono 60 mostri.
 - Verificato: controlli della vetrina su tutti e 60 a posto; i 12 nuovi guardati a fotogrammi su fondo verde; da fermi cambia al più lo 0,23% della figura rispetto al disegno.
 - Aperto: il giudizio di Davide sul video. Poi il gruppo 4 (proposta: cavalluccio, cervo, scoiattolo, clamidosauro). Non sono nel gioco. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — Montoni e axolotl rifatti, e la rassegna di tutte le animazioni
+
+- Davide, sul gruppo 3: movimenti troppo uguali fra loro, che sui montoni stonano; Eternotl ha quattro zampe per lato; Branchiolo ed Eternotl devono fluttuare; "devono rispecchiare il mostro". Poi: "passa in rassegna quelli che hai già fatto".
+- Fatto: movimenti nuovi da zero per Batuffoco, Falovello e Pomicorno (tre caratteri diversi), e per Branchiolo ed Eternotl, che nuotano nell'aria; a Eternotl la terza zampa è tornata davanti al corpo, e remano tutte e quattro.
+- Fatto: `tools/rig_twins.py`, che confronta i movimenti di tutti, e la rassegna in `docs/PIANO_SCHELETRI.md`, sezione 12: 23 disegni da rifare (9 nel gioco: Ampero, tartarughe, Demonasso e Tessonasso, talpe), 13 presi da un'altra linea col corpo simile, 24 a posto.
+- Aperto: il giudizio di Davide sui cinque rifatti, e da dove cominciare con gli altri. Il gruppo 4 aspetta.

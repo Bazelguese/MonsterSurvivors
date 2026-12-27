@@ -5,8 +5,9 @@ import numpy as np
 
 import rig_heavy
 import rig_moves
-import rig_ram
+import rig_ram_lamb
 from rig_core import Part, dust, smooth_shape, step
+from rig_ram import Ram
 
 NAME = "agnello_1"
 PICTURE = "agnello_1"
@@ -90,4 +91,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_ram.clips((0.56, 22.0, 9.0, 0.62, 1.5), down=11.0, gallop=1.0, out=20.0, gains={"head.giro": 0.5, "chest.giro": 0.25, "hips.giro": 0.25, "body.y": 0.45, "body.giro": 0.6}, butt=0.7, low=0.4)
+    return rig_ram_lamb.clips(Ram(BONES, ("flame1", "flame2"), low=0.4, down=11.0, splay=(17.0, 12.0, -9.0, -7.0)))

@@ -1,13 +1,11 @@
 """Ricetta di Falovello (montone, stadio 2): il montone in carica con la criniera di fuoco, che va dalla fronte alla
 schiena e ondeggia. Si sforna con python3 tools/rig_bake.py falovello."""
 
-import numpy as np
-
 import rig_heavy
 import rig_moves
-import rig_ram
+import rig_ram_charge
 from rig_core import Part, dust, smooth_shape, step, wipe
-from rig_moves import RATE
+from rig_ram import Ram
 
 NAME = "agnello_2"
 PICTURE = "agnello_2"
@@ -89,9 +87,4 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_ram.clips((0.72, 32.0, 12.0, 0.63, 1.2), down=26.0, gains={"head.giro": 0.55}, flame=("mane2", "mane3"), butt=0.9, low=0.2)
-    for title, clip in made.items():
-        n = int(round(clip["seconds"] * RATE)) + 1
-        times = max(int(round(clip["seconds"] * 3)), 1)
-        clip["tracks"]["mane1.giro"] = 2.2 * np.sin(2 * np.pi * times * np.linspace(0, 1, n))
-    return made
+    return rig_ram_charge.clips(Ram(BONES, ("mane2", "mane3"), low=0.2, burn=0.4, down=26.0, splay=(28.0, 21.0, 11.0, 13.0)))

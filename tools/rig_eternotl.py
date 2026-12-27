@@ -1,11 +1,12 @@
 """Ricetta di Eternotl (axolotl, stadio 3): il corpo finisce in una coda lunghissima, tutta un pezzo con lui, che si arrotola
-sopra la schiena e scatta come una frusta d'acqua. Si sforna con python3 tools/rig_bake.py eternotl."""
+sopra la schiena e scatta come una frusta d'acqua. Fluttua, e le quattro zampe di questo lato remano una dopo l'altra. Si sforna con python3 tools/rig_bake.py eternotl."""
 
 import numpy as np
 
-import rig_bug
-import rig_scorpion
+import rig_swim
 from rig_core import Part, dust, ellipse, smooth_shape, step, wipe
+from rig_moves import ROLES
+from rig_swim import Swimmer
 
 NAME = "axolotl_3"
 PICTURE = "axolotl_3"
@@ -16,7 +17,7 @@ SPUR = 8.0
 TIDY = True
 CRUMBS = 6      # granelli staccati da togliere (pixel dello sprite)
 PINK = (255, 100, 162)
-ROLES = rig_bug.ROLES
+FLOATS = True
 
 TAILS = [f"tail{k}" for k in range(1, 7)]
 BONES = [
@@ -31,16 +32,16 @@ BONES = [
     ("fn1", "chest", (108, 192), (106, 216)), ("fn2", "fn1", (106, 216), (106, 238)), ("fn3", "fn2", (106, 238), (94, 248)),
     ("ff1", "chest", (80, 200), (66, 206)), ("ff2", "ff1", (66, 206), (58, 214)), ("ff3", "ff2", (58, 214), (48, 221)),
     ("mn1", "body", (120, 192), (121, 214)), ("mn2", "mn1", (121, 214), (123, 232)), ("mn3", "mn2", (123, 232), (126, 241)),
-    ("hf1", "body", (132, 192), (134, 208)), ("hf2", "hf1", (134, 208), (134, 220)), ("hf3", "hf2", (134, 220), (138, 229)),
+    ("tn1", "body", (132, 192), (134, 208)), ("tn2", "tn1", (134, 208), (134, 220)), ("tn3", "tn2", (134, 220), (138, 229)),
     ("hn1", "hips", (150, 194), (161, 208)), ("hn2", "hn1", (161, 208), (164, 222)), ("hn3", "hn2", (164, 222), (156, 230)),
 ]
-LEGS = [("fn1", "fn2", "fn3", 1), ("ff1", "ff2", "ff3", -1), ("mn1", "mn2", "mn3", -1), ("hf1", "hf2", "hf3", -1), ("hn1", "hn2", "hn3", 1)]
+LEGS = []       # le zampe non cercano terra: remano (rig_swim)
 LOOSE = [("tail3", 0.1, 120.0, 10.0), ("tail4", 0.15, 110.0, 9.0), ("tail5", 0.2, 100.0, 9.0), ("tail6", 0.35, 80.0, 7.0)] + [(g, 0.25, 100.0, 8.0) for g in ("n1", "n1b", "n2", "n2b", "n3", "f1", "f1b", "f2")]
 
 FRONT = [(98, 194), (106, 192), (115, 193), (116, 206), (117, 222), (115, 238), (110, 250), (104, 255), (90, 252), (88, 240), (90, 234), (100, 233), (101, 220), (96, 208)]
 FRONT_FAR = [(44, 224), (46, 215), (58, 209), (65, 200), (72, 202), (81, 211), (77, 215), (70, 223), (62, 228), (50, 226)]
 MID = [(115, 192), (124, 192), (126, 208), (130, 222), (135, 234), (135, 243), (120, 245), (113, 240), (117, 222), (116, 206)]
-HIND_FAR = [(125, 192), (136, 196), (140, 206), (139, 218), (144, 231), (134, 232), (130, 222), (126, 208)]
+THIRD = [(125, 192), (136, 196), (140, 206), (139, 218), (144, 231), (134, 232), (130, 222), (126, 208)]
 HIND = [(143, 192), (152, 188), (160, 196), (166, 207), (172, 214), (172, 226), (168, 233), (154, 233), (149, 227), (149, 220), (156, 216), (152, 208), (144, 201)]
 HEAD = [(20, 180), (25, 168), (34, 156), (44, 147), (54, 143), (65, 143), (66, 157), (76, 164), (79, 178), (81, 187), (74, 193), (62, 197), (44, 199), (30, 193)]
 N1 = [(58, 132), (66, 126), (74, 112), (75, 102), (86, 96), (98, 96), (98, 102), (114, 102), (113, 82), (126, 76), (136, 77), (130, 90), (130, 98), (139, 98), (139, 110), (124, 118), (106, 118), (98, 124), (88, 134), (82, 146), (72, 158), (65, 158), (64, 146)]
@@ -61,7 +62,7 @@ def build_parts(src):
     gill = lambda name, bones, shape, root: new(name, bones).reach(root, like=blue, line=2.0).take(src, shape)
     f1, f2 = gill("f1", ["f1", "f1b"], F1, ellipse(48, 154, 12, 10)), gill("f2", ["f2"], F2, ellipse(35, 164, 8, 9))
     ff = leg("ff", "front_far", FRONT_FAR, ellipse(80, 201, 11, 9))
-    hf = leg("hf", "hind_far", HIND_FAR, ellipse(131, 190, 8, 12))
+    tn = leg("tn", "third", THIRD, ellipse(131, 190, 8, 12))
     mn = leg("mn", "mid", MID, ellipse(120, 189, 8, 12))
     fn = leg("fn", "front", FRONT, ellipse(107, 189, 12, 14))
     hn = leg("hn", "hind", HIND, ellipse(150, 190, 12, 12))
@@ -69,8 +70,8 @@ def build_parts(src):
     head = new("head", ["head"]).take(src, HEAD)
     body = new("body", ["chest", "body", "hips"] + TAILS)
     body.reach(smooth_shape([(60, 186), (72, 164), (100, 160), (130, 164), (160, 178), (164, 198), (134, 202), (104, 214), (78, 206)]), like=pink, line=2.0, grow=3.0)
-    body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], [f1, f2, ff, hf, mn, fn, hn, n3, n2, n1, head])
-    parts = [f2, f1, ff, hf, body, hn, mn, fn, n3, n2, n1, head]
+    body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], [f1, f2, ff, tn, mn, fn, hn, n3, n2, n1, head])
+    parts = [f2, f1, ff, body, hn, tn, mn, fn, n3, n2, n1, head]
     for name, shape, line in (("lid_near", [(54, 178), (60, 172), (68, 171), (67, 178), (58, 183)], [(56, 180), (62, 178), (67, 174)]), ("lid_far", [(29, 168), (33, 168), (35, 176), (31, 176)], [(30, 173), (34, 175)])):
         lid = new(name, [name])
         lid.fill(shape, PINK)
@@ -94,7 +95,12 @@ def weigh(part, w):
         w.leg(part.bones, -5.0, 2.0)
 
 
+SWIM = Swimmer(spine=[("chest", 1.6, 0.0), ("hips", 2.0, 0.12), ("tail1", 3.0, 0.24), ("tail2", 4.5, 0.36), ("tail3", 6.0, 0.48), ("tail4", 7.0, 0.6), ("tail5", 9.0, 0.74), ("tail6", 12.0, 0.88)],
+               tail=[("tail1", -5.0, 6.0, -5.0), ("tail2", -8.0, 14.0, -13.0), ("tail3", -12.0, 22.0, -15.0), ("tail4", -14.0, 26.0, 6.0), ("tail5", -16.0, 18.0, 16.0), ("tail6", -20.0, 14.0, 20.0)],
+               legs=[("ff", 15.0), ("fn", 17.0), ("mn", 17.0), ("tn", 17.0), ("hn", 17.0)],
+               gills=[("n1", -16.0, 0.0), ("n1b", -14.0, 0.16), ("n2", -13.0, 0.08), ("n2b", -12.0, 0.24), ("n3", -10.0, 0.16), ("f1", 12.0, 0.04), ("f1b", 12.0, 0.2), ("f2", 12.0, 0.12)],
+               limbs={"fn": (-62.0, 6.0, 50.0), "ff": (-10.0, -6.0, 12.0), "mn": (-46.0, 8.0, 34.0), "tn": (36.0, 20.0, -30.0), "hn": (20.0, 22.0, -20.0)}, hover=30.0, down=18.0, calm=1.35)
+
+
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.7, 28.0, 11.0, sway=2.0), rig_bug.walk(0.4, 32.0, 13.0, 0.5, 2.0, lean=2.0), rig_bug.walk(0.25, 29.0, 12.0, 0.27, 1.2, flight=3.0, lean=1.0), down=22.0, nod=9.0, chin=9.0, gains={"head.giro": 0.7, "chest.giro": 0.4, "hips.giro": 0.3, "tail1.giro": 0.3, "tail2.giro": 0.3})
-    rig_scorpion.whip(made, [("tail1", -5.0, 4.0, -6.0), ("tail2", -8.0, 10.0, -14.0), ("tail3", -10.0, 20.0, -16.0), ("tail4", -10.0, 24.0, 6.0), ("tail5", -12.0, 16.0, 16.0), ("tail6", -16.0, 10.0, 20.0)], 1.4, 0.02)
-    return rig_scorpion.whip(made, [("n1", 8.0, -16.0, -20.0), ("n1b", 10.0, -14.0, -14.0), ("n2", 8.0, -14.0, -12.0), ("n2b", 10.0, -12.0, -10.0), ("n3", 6.0, -10.0, -6.0), ("f1", -8.0, 12.0, 18.0), ("f1b", -10.0, 12.0, 12.0), ("f2", -10.0, 12.0, 12.0)], 1.6, 0.006)
+    return rig_swim.clips(SWIM)

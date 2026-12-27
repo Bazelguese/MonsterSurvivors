@@ -154,7 +154,7 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 |---|---|---|
 | 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27** (Davide: "Vai col gruppo 2") |
 | 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
-| 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**, aspetta il giudizio |
+| 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
 | 4-7 | le altre sedici (`docs/LINEE_EVOLUTIVE.md`, sezioni 21-36) | l'ordine si decide strada facendo |
 
 Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
@@ -176,8 +176,50 @@ Aggiunti col gruppo 2:
 
 Aggiunti col gruppo 3:
 
-- `rig_ram.py`: chi attacca di testa (i tre montoni), col fuoco sulla fronte.
-- `rig_scorpion.py`: `whip`, una fila di ossa che si carica all'indietro, scatta in avanti e poi ricade (code degli scorpioni, code e branchie degli axolotl); `stamp`, le chele posate a terra che battono; `above`, una cosa che pende e non deve finire sotto terra quando il corpo si abbassa.
+- `rig_ram.py`, con `rig_ram_lamb.py`, `rig_ram_charge.py` e `rig_ram_stone.py`: i tre montoni, uno per file perché ognuno si muove a modo suo (rifatti da zero).
+- `rig_swim.py`: chi nuota nell'aria come un anfibio (Branchiolo, Eternotl): un'onda dalla testa alla coda, le zampe che remano una dopo l'altra, lo scatto delle branchie.
+- `rig_scorpion.py`: `whip`, una fila di ossa che si carica all'indietro, scatta in avanti e poi ricade (code degli scorpioni, coda e branchie di Rosetto); `stamp`, le chele posate a terra che battono; `above`, una cosa che pende e non deve finire sotto terra quando il corpo si abbassa.
 - `rig_bat.py`: il morso, le falci che sferzano, e `stilts` (due falci rigide usate come stampelle da chi ancora non vola).
 - In `rig_core.py`: `dust` (toglie i granelli staccati dal disegno, prima di tagliare) e `CRUMBS` nella ricetta (li toglie dai pezzi già tagliati).
 - **Due pezzi dello stesso colore che si toccano** (la lana di nuca e dorso di Batuffoco): vicino al taglio il pezzo davanti segue l'osso di quello dietro, così si piega e non si apre una riga dritta.
+
+## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
+
+Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma a volte si sposano male come nel caso dei montoni"; "l'axolotl terzo stadio in teoria ha 4 gambe per lato e poi l'axolotl a stadio 2 in poi me lo immagino come se fluttuasse"; "ricordati che devono rispecchiare il mostro".
+
+**Regola, da qui in avanti:** prima di animare una linea si leggono le sue due schede (`docs/MOSTRI.md` e `docs/LINEE_EVOLUTIVE.md`) e si contano zampe, ali e code sul disegno; per ogni stadio si scrive in una riga chi è e come si muove; poi si fanno i movimenti. Da un'altra linea si può prendere una tecnica (come si piega una zampa), non il gesto. Alla fine `python3 -B tools/rig_twins.py <linea>` dice quanti dei 21 momenti sono uguali a quelli di un altro.
+
+**Rifatti:**
+
+- **Batuffoco:** saltella a quattro zampe rigide, dà testatine doppie, fa i capricci. **Falovello:** raspa, parte a testa bassa e lancia in su. **Pomicorno:** quasi una statua; si alza in piedi e schianta le corna, e se lo colpiscono si muove appena.
+- **Branchiolo:** fluttua e sguazza; attacca risucchiando, come gli axolotl veri. **Eternotl:** fluttua, lento e a spire; la coda si carica e frusta, e quando chiama si drizza come un cobra. Le quattro zampe del lato vicino remano una dopo l'altra: la terza prima era disegnata dietro al corpo.
+
+### La rassegna di tutti i 60
+
+Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se altri hanno lo stesso problema"). Il numero è quanti dei 21 momenti hanno corpo e testa che si muovono come in un'altra linea (`tools/rig_twins.py`); il giudizio viene anche dalle schede e dai fotogrammi. **È una proposta di Claude: l'ordine e cosa rifare li decide Davide.**
+
+**Da rifare: 23 disegni col corpo del furetto rallentato**, più qualche aggiunta loro (trivella, mascella, coda, ali).
+
+| Chi | Dove | In comune | Cosa stona con la sua scheda |
+|---|---|---|---|
+| Ampero | gioco | 21 | è il furetto quasi alla lettera (20 su 21) |
+| Ferruga, Elmuga, Fortezzuga | gioco | 21 | la mascella che scatta è loro, ma il corpo si slancia come un furetto: mai il collo che parte da solo, mai dentro il guscio |
+| Demonasso, Tessonasso | gioco | 21 | la bestia che sbrana a graffi: qui morde e si slancia come gli altri |
+| Ciottolo, Scavino, Drusore | gioco | 17-20 | l'attacco a trivella e il passo sottoterra sono di Scavino e Drusore; gli altri gesti, e quasi tutto Ciottolo, sono del furetto |
+| Scolpino, Arenigma, Erosfinge | vetrina | 21 | un blocco che scivola, una statua seduta, una che vola: qui fanno tutti e tre il leone |
+| Gemmaleo, Soffileo, Tarassaleone | vetrina | 21 | criniera e scie si gonfiano, ma il corpo fa le stesse cose in tutti e tre: il ruggito si perde |
+| Sassorpio, Magnetorpio, Scavatorpio | vetrina | 21 | la coda è loro, il resto no; Scavatorpio dovrebbe avanzare come una macchina |
+| Bracolo, Fornacio | vetrina | 21 | uguali agli scorpioni |
+| Corteccino, Pipiferro, Rosetto | vetrina | 18-21 | di loro hanno il passo o le branchie, non i gesti |
+
+**Presi da un'altra linea, ma con un corpo simile: 13 disegni.** Stonano meno: si guardano dopo.
+
+| Chi | Si muove come | Cosa manca |
+|---|---|---|
+| Bobinotto, Silurago, Rotaiodonte; Martellotto, Turbomaglio, Incudone | gli uni come gli altri | il barracuda sta fermo, mira e spara; lo squalo martella: oggi nuotano uguale |
+| Facciala | i pesci | plana in cerchi larghi, e le ali sono la faccia |
+| Aquilaccio, Gigliofuso | i colibrì | un aquilone d'acciaio e uno scarabeo pesante non frullano |
+| Ghignello, Ghignaspina, Nefalena | Rampasso | l'amico immaginario e l'uomo-falena non sono una bestia che sbrana |
+| Lumarva | i lombrichi | un bruco cammina a gobbe |
+
+**A posto: 24.** I tre furetti (il movimento è nato per loro), Voltino, Lampuro, le tre meduse, le tre lumache, i tre colibrì, Rampasso, Crisalume, i tre lombrichi, i tre montoni, Branchiolo, Eternotl. Le lumache e i lombrichi hanno dei momenti in comune fra loro, ma sono tutti e due corpi che strisciano.

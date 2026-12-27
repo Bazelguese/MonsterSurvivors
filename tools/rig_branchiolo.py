@@ -1,10 +1,11 @@
-"""Ricetta di Branchiolo (axolotl, stadio 2): branchie e cresta della coda sono acqua. La coda alta frusta da sopra la
-testa, i ciuffi d'acqua ondeggiano sempre. Si sforna con python3 tools/rig_bake.py branchiolo."""
+"""Ricetta di Branchiolo (axolotl, stadio 2): branchie e cresta della coda sono acqua. Fluttua e sguazza (Davide):
+le zampe remano, la coda spinge, le branchie scattano. Si sforna con python3 tools/rig_bake.py branchiolo."""
 
-import rig_bug
 import rig_heavy
-import rig_scorpion
+import rig_swim
 from rig_core import Part, dust, ellipse, smooth_shape, wipe
+from rig_moves import ROLES
+from rig_swim import Swimmer
 
 NAME = "axolotl_2"
 PICTURE = "axolotl_2"
@@ -14,7 +15,7 @@ INK_MAX = 0.11
 SPUR = 8.0
 TIDY = True
 PINK = (255, 88, 142)
-ROLES = rig_bug.ROLES
+FLOATS = True
 
 BONES = [
     ("body", None, (140, 196), (140, 150)),
@@ -31,7 +32,7 @@ BONES = [
     ("mf1", "chest", (90, 196), (86, 208)), ("mf2", "mf1", (86, 208), (88, 220)), ("mf3", "mf2", (88, 220), (90, 228)),
     ("hn1", "hips", (174, 160), (202, 180)), ("hn2", "hn1", (202, 180), (205, 204)), ("hn3", "hn2", (205, 204), (194, 218)),
 ]
-LEGS = [("fn1", "fn2", "fn3", 1), ("ff1", "ff2", "ff3", -1), ("mn1", "mn2", "mn3", 1), ("mf1", "mf2", "mf3", -1), ("hn1", "hn2", "hn3", 1)]
+LEGS = []       # le zampe non cercano terra: remano (rig_swim)
 LOOSE = [("tail2", 0.1, 130.0, 10.0), ("tail3", 0.15, 120.0, 10.0), ("tail4", 0.2, 110.0, 9.0), ("tail5", 0.3, 90.0, 8.0), ("n1", 0.3, 100.0, 8.0), ("n2", 0.3, 100.0, 8.0), ("n3", 0.3, 100.0, 8.0), ("f1", 0.3, 100.0, 8.0), ("f2", 0.3, 100.0, 8.0), ("f3", 0.3, 100.0, 8.0)]
 
 TAIL = [(132, 0), (256, 0), (256, 130), (238, 132), (218, 152), (198, 161), (185, 159), (181, 148), (175, 142), (176, 124), (176, 106), (190, 96), (204, 94), (200, 66), (184, 66), (184, 52), (194, 48), (170, 34), (154, 36), (154, 24)]
@@ -86,7 +87,12 @@ def weigh(part, w):
         w.leg(part.bones, -5.0, 2.0)
 
 
+SWIM = Swimmer(spine=[("chest", 2.2, 0.0), ("hips", 2.6, 0.14), ("tail1", 5.0, 0.28), ("tail2", 7.0, 0.42), ("tail3", 8.0, 0.56), ("tail4", 9.0, 0.7), ("tail5", 11.0, 0.84)],
+               tail=[("tail1", -8.0, 14.0, -16.0), ("tail2", -10.0, 20.0, -20.0), ("tail3", -10.0, 22.0, -18.0), ("tail4", -12.0, 18.0, -26.0), ("tail5", -14.0, 14.0, -12.0)],
+               legs=[("ff", 13.0), ("mf", 13.0), ("fn", 15.0), ("mn", 15.0), ("hn", 15.0)],
+               gills=[("n1", -20.0, 0.0), ("n2", -16.0, 0.1), ("n3", -12.0, 0.2), ("f1", 15.0, 0.05), ("f2", 15.0, 0.15), ("f3", 13.0, 0.25)],
+               limbs={"fn": (-58.0, 4.0, 48.0), "ff": (-46.0, 0.0, 40.0), "mn": (48.0, 22.0, -44.0), "mf": (30.0, 12.0, 0.0), "hn": (14.0, 26.0, -6.0)}, hover=24.0, down=13.0)
+
+
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.62, 26.0, 11.0, sway=1.6), rig_bug.walk(0.4, 42.0, 15.0, 0.5, 1.6, lean=3.0), rig_bug.walk(0.31, 52.0, 18.0, 0.27, 1.6, flight=8.0, lean=4.0), down=24.0, nod=8.0, chin=8.0, gains={"head.giro": 0.6, "chest.giro": 0.35, "hips.giro": 0.35, "tail1.giro": 0.4, "tail2.giro": 0.4})
-    rig_scorpion.whip(made, [("tail1", -8.0, 14.0, -16.0), ("tail2", -8.0, 20.0, -20.0), ("tail3", -8.0, 22.0, -18.0), ("tail4", -10.0, 18.0, -26.0), ("tail5", -14.0, 14.0, -12.0)], 1.3, 0.02)
-    return rig_scorpion.whip(made, [("n1", 10.0, -18.0, -22.0), ("n2", 10.0, -16.0, -14.0), ("n3", 8.0, -12.0, -8.0), ("f1", -8.0, 14.0, 20.0), ("f2", -10.0, 14.0, 16.0), ("f3", -10.0, 12.0, 12.0)], 1.6, 0.006)
+    return rig_swim.clips(SWIM)
