@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TamerSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/tamer_bare_face.png" id="face"]
+
+[resource]
+script = ExtResource("1")
+title = "Di sempre: capo scoperto"
+phrase = "Il cappotto di sempre, a capo scoperto."
+color = Color(0.490, 0.541, 0.580, 1)
+face = ExtResource("face")
+of_class = true
+head_file = "res://data/tamer/pieces/head_bare.tres"
+hands_file = "res://data/tamer/pieces/hands_hood.tres"
+dress_file = "res://data/tamer/pieces/dress_hat.tres"

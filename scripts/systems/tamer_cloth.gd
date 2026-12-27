@@ -44,7 +44,7 @@ class Link:
 
 const CHAINS: int = 4
 const LINKS: int = 4
-## Quanti pezzi, dall'alto, sono cuciti fra loro dietro: sotto comincia lo spacco.
+## Quanti pezzi, dall'alto, sono cuciti fra loro dietro: sotto comincia lo spacco, se il vestito ce l'ha.
 const SEWN: int = 2
 const SCARF: Array[String] = ["tail0", "tail1", "tail2", "tail3", "short0", "short1"]
 const LEGS: Array[String] = ["thighL", "shinL", "footL", "thighR", "shinR", "footR"]
@@ -64,6 +64,9 @@ var _skeleton: Skeleton3D
 var _config: TamerModelConfig
 var _links: Array[Link] = []
 var _seam: Array[Link] = []
+var _sewn: int = SEWN
+# Lo stesso, sotto SEWN, in un vestito senza spacco.
+var _back: Array[Link] = []
 var _legs: PackedInt32Array = PackedInt32Array()
 var _arms: PackedInt32Array = PackedInt32Array()
 var _hips: int
@@ -89,7 +92,9 @@ var _pace: Vector3 = Vector3.ZERO
 var _fresh: bool = true
 
 
-func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D) -> void:
+## closed_back = il vestito non ha lo spacco dietro: i due lati restano cuciti fino all'orlo.
+func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D, closed_back: bool = false) -> void:
+	_sewn = LINKS if closed_back else SEWN
 	_skeleton = skeleton
 	_config = config
 	_hips = skeleton.find_bone("hips")
@@ -109,6 +114,10 @@ func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D)
 	_back_depth = _measure_back(body)
 	_leg_rooms.resize(12)
 	_leg_rooms.fill(config.leg_radius)
+	if closed_back:
+		# Dal ginocchio in giù: lo spacco non c'è, e la gamba tira tutta la stoffa.
+		for k: int in [2, 3, 4, 5, 8, 9, 10, 11]:
+			_leg_rooms[k] += config.closed_room
 	_leg_rooms[0] = config.hip_radius
 	_leg_rooms[6] = config.hip_radius
 	_arm_rooms.resize(12)
@@ -207,9 +216,12 @@ func _add(id: String, scarf: bool) -> void:
 		link.out = Vector3(tip.x, 0.0, tip.z).normalized()
 		if link.chain > 0:
 			_tie(link, _links[_links.size() - LINKS])
-		if link.side < 0.0 and link.chain == CHAINS - 1 and link.depth < SEWN:
+		if link.side < 0.0 and link.chain == CHAINS - 1 and link.depth < _sewn:
 			_tie(link, _links[_links.size() - LINKS * CHAINS])
-			_seam.append(link)
+			if link.depth < SEWN:
+				_seam.append(link)
+			else:
+				_back.append(link)
 	_links.append(link)
 
 
@@ -383,7 +395,7 @@ func _push_out(root: Transform3D) -> void:
 	var size: float = root.basis.y.length()
 	var hips: Basis = root.basis.orthonormalized() * _hips_pose.basis.orthonormalized()
 	var chest: Basis = root.basis.orthonormalized() * _chest_pose.basis.orthonormalized()
-	for again: int in _config.coat_rounds:
+	for again: int in _config.coat_rounds + (0 if _back.is_empty() else _config.closed_rounds):
 		# Prima la stoffa fra sé, poi il corpo: così l'ultima parola è sua.
 		for link: Link in _links:
 			for k: int in link.beside.size():
@@ -400,6 +412,14 @@ func _push_out(root: Transform3D) -> void:
 			var other: Link = link.beside[-1]
 			link.spot = (link.spot + other.spot) * 0.5
 			other.spot = link.spot
+		# Senza spacco: il lato che la gamba spinge più indietro si porta dietro l'altro.
+		for link: Link in _back:
+			var other: Link = link.beside[-1]
+			var ahead: float = (link.spot - other.spot).dot(hips.z) * _config.closed_drag
+			if ahead > 0.0:
+				link.spot -= hips.z * ahead
+			else:
+				other.spot += hips.z * ahead
 		for link: Link in _links:
 			var head: Vector3 = link.above.spot if link.above != null else link.head
 			var spot: Vector3 = link.spot

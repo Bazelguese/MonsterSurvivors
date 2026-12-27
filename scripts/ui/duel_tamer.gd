@@ -11,8 +11,9 @@ var _stand: Node3D
 var _model: TamerModel
 
 
-## Mette il corpo in piedi al suo posto, con la testa della classe (null = quella della scena).
-func dress(tamer_class: ClassData, height: float, ground: Vector3, config: DuelStageConfig) -> void:
+## Mette il corpo in piedi al suo posto, con gli abiti della classe (null = quelli della scena) e
+## quello che ha scelto nel guardaroba.
+func dress(tamer_class: ClassData, look: TamerLook, height: float, ground: Vector3, config: DuelStageConfig) -> void:
 	setup(null, height, ground, false, config)
 	layers = 0
 	_shadow.layers = 0
@@ -23,8 +24,7 @@ func dress(tamer_class: ClassData, height: float, ground: Vector3, config: DuelS
 	add_child(_stand)
 	_model = config.tamer_scene.instantiate() as TamerModel
 	_stand.add_child(_model)
-	if tamer_class != null and tamer_class.tamer_model != null:
-		_model.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	_model.wear_look(look, tamer_class)
 	_model.shade(&"shadow_reach", config.shadow_reach)
 	_model.shade(&"shadow_color", config.shadow_color)
 	_model.paint(&"moon_direction", config.moon_direction)

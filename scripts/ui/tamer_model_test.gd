@@ -187,6 +187,15 @@ func _wear(look: int) -> void:
 	_apply_outline()
 
 
+## La piega dell'anca che il conto dei buchi non guarda, per chi è in ginocchio o seduto.
+func _fold() -> float:
+	return FOLD
+
+
+func _look_name(look: int) -> String:
+	return LOOK_NAMES[look]
+
+
 func _show_crowd(shown: bool) -> void:
 	for node: Node3D in _enemies:
 		node.visible = shown
@@ -645,10 +654,14 @@ func _check_coat(look: int) -> void:
 	for id: StringName in [&"guard", &"ready", &"win"] as Array[StringName]:
 		acts.append([id, 200 if id == &"win" else 130])
 	var usual: TamerModelConfig = _tamer.config
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--acts="):
+			# Solo quei movimenti (inizio-fine), per provare in fretta: il conto dei momenti allora non basta.
+			acts = acts.slice(arg.get_slice("=", 1).get_slice("-", 0).to_int(), arg.get_slice("=", 1).get_slice("-", 1).to_int())
 	for act: Array in acts:
 		_tamer.config = DUEL_CONFIG if act[0] is StringName and act[0] in [&"guard", &"ready", &"win"] else usual
 		_tamer.on_seat_changed(act[0] is StringName and act[0] == &"ride", 0.0)
-		clips[0].fold = FOLD if act[0] is StringName and act[0] in [&"down", &"ride"] else 0.0
+		clips[0].fold = _fold() if act[0] is StringName and act[0] in [&"down", &"ride"] else 0.0
 		if act[0] is StringName:
 			if act[0] == &"win":
 				_tamer.win()
@@ -660,6 +673,8 @@ func _check_coat(look: int) -> void:
 				_tamer.on_hit()
 			else:
 				_tamer.give_order(act[3])
+		var here: Array[int] = [0, 0, 0]
+		var seen_at: String = ""
 		for k: int in int(act[1]):
 			var going: Vector2 = act[0] if act[0] is Vector2 else Vector2.ZERO
 			if act.size() > 2:
@@ -673,14 +688,19 @@ func _check_coat(look: int) -> void:
 			seen += 1
 			for c: int in clips.size():
 				var found: int = clips[c].count()
+				here[c] += 1 if found > 0 else 0
+				if found > 0:
+					seen_at = "%d spigoli, passo %d, %s" % [found, k, clips[c].spots[0]]
 				if found > worst[c]:
 					worst[c] = found
 					where[c] = "; %s, passo %d: %s" % [act[0], k, clips[c].spots[0]]
+		if here.max() > 0:
+			print("     %s: %d momenti col cappotto bucato, %d e %d con la sciarpa: %s" % [act, here[0], here[1], here[2], seen_at])
 	_tamer.config = usual
 	_tamer.on_seat_changed(false, 0.0)
 	_tamer.stand()
 	for c: int in clips.size():
-		_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [LOOK_NAMES[look], CLOTHS[c][0], worst[c], seen, where[c]])
+		_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [_look_name(look), CLOTHS[c][0], worst[c], seen, where[c]])
 	_wear(0)
 	_tamer.position = Vector3.ZERO
 	_tamer.stand()

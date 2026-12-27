@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://art/tamer/tamer_bare.glb" id="model"]
 [ext_resource type="Texture2D" path="res://art/tamer/tamer_bare.png" id="cloth"]
 [ext_resource type="Texture2D" path="res://art/tamer/tamer_bare_face.png" id="face"]
+[ext_resource type="Resource" path="res://data/tamer/sets/bare.tres" id="set"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_petrol.png" id="scarf"]
 
 [resource]
 script = ExtResource("1")
@@ -16,6 +18,8 @@ all_out_text = "All-Out: colpisce tutti, il doppio chi è a terra"
 tamer_model = ExtResource("model")
 tamer_cloth = ExtResource("cloth")
 tamer_face = ExtResource("face")
+tamer_set = ExtResource("set")
+tamer_scarf = ExtResource("scarf")
 field_monsters = 3
 monster_damage_multiplier = 1.0
 reserve_monsters = 2

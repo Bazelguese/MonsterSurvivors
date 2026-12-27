@@ -3,12 +3,14 @@
 [ext_resource type="Script" path="res://scripts/ui/squad_select.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="3"]
+[ext_resource type="Resource" path="res://data/tamer/wardrobe.tres" id="4"]
 
 [node name="SquadSelect" type="CanvasLayer"]
 layer = 120
 script = ExtResource("1")
 roster = ExtResource("2")
 squad_config = ExtResource("3")
+wardrobe = ExtResource("4")
 boss_duel_scene = "res://scenes/tests/test_boss_duel.tscn"
 map_view_scene = "res://scenes/tests/test_map_view.tscn"
 canyon_game_scene = "res://scenes/tests/test_canyon_game.tscn"
