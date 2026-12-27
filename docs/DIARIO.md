@@ -5728,3 +5728,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: `tools/rig_gaps.py`, il controllo che mancava: cerca nei fotogrammi le fessure fra i pezzi che da fermo non ci sono. Passato su tutti e 60: nessun altro pezzo staccato.
 - Verificato: vetrina 60 su 60; ossa nel duello di lemure e talpa (203 ognuna) e in partita di Voltino, Ampero e Ciottolo; risfornati tutti e 60, cambiano solo i 14, Voltino, Ampero e Ciottolo.
 - Aperto: il giudizio di Davide sul video. Poi, se vuole, i 13 presi da un corpo simile, e il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — Prova delle carte gemma: il controllo "solo su quella mossa"
+
+- Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
+- Aperto: niente.
+
+## 2026-12-27 — Scheletri: rifatti anche i 13 col corpo simile
+
+- Fatto ("Rifai anche i 13"): movimenti nuovi da zero, ognuno dalla sua scheda, per Bobinotto, Silurago, Rotaiodonte, Martellotto, Turbomaglio, Incudone, Aquilaccio, Facciala, Gigliofuso, Ghignello, Ghignaspina, Nefalena e Lumarva (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). La coda di Ghignaspina ora passa davanti, così si vede quando punge; sotto le turbine degli squali e sotto la testa di Martellotto c'è più disegno, perché inclinandosi non si apra un buco.
+- Fatto: `tools/rig_float.py` per chi sta sospeso; tolte le parti comuni rimaste senza nessuno (`rig_fish.py`, `rig_biped.py`, `rig_wings.py`).
+- Verificato: vetrina 60 su 60, `rig_gaps.py` sui 13 (nessun pezzo staccato); cambiano solo i 13. Nel gioco non cambia niente: sono tutti mostri della vetrina.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
