@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FieldBonesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/field_bones_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+move_min_speed = 0.4
+pace_min = 0.6
+pace_max = 1.6
+gait_room = 0.15
+speed_seconds = 0.06
+blend_seconds = 0.09
+strike_seconds = Vector3(0.07, 0.14, 0.16)
+cast_seconds = Vector3(0.08, 0.26, 0.24)
+breaks_off = true
+gesture_roles = PackedStringArray("hit", "cast", "leap", "leap", "cast", "cast", "call", "hit", "call", "call", "cast", "cast", "place", "place", "help", "help", "place", "place")
+effect_roles = Dictionary[int, String]({
+2: "leap",
+10: "leap",
+11: "leap",
+15: "leap"
+})
+tired_life = 0.33
+mood_seconds = 0.25
+hurt_rest_seconds = 0.5

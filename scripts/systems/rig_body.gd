@@ -197,6 +197,31 @@ func bone_line(i: int) -> PackedVector3Array:
 	return PackedVector3Array([_place(_at[i]), _place(tip)])
 
 
+## Quale osso porta quel punto del disegno (quota da sinistra e dall'alto): quello che muove di più
+## il punto della maglia più vicino.
+func bone_near(point: Vector2) -> int:
+	var at: Vector2 = Vector2(1.0 - point.x if data.flipped else point.x, point.y) * data.picture_size
+	var best: int = 0
+	var far: float = INF
+	for n: int in data.points.size():
+		var away: float = at.distance_squared_to(Vector2(data.points[n].x, data.points[n].y))
+		if away < far:
+			far = away
+			best = n
+	var strongest: int = best * 4
+	for j: int in range(best * 4, best * 4 + 4):
+		if data.point_weights[j] > data.point_weights[strongest]:
+			strongest = j
+	return data.point_bones[strongest]
+
+
+## Dov'è adesso un punto del disegno portato da un osso (quota da sinistra e dall'alto), nello
+## spazio di questo nodo.
+func carried_point(bone: int, point: Vector2) -> Vector3:
+	var rest: Vector2 = _flip(Vector2(1.0 - point.x if data.flipped else point.x, point.y) * data.picture_size)
+	return _place(_at[bone] + ((rest - _pivots[bone]) * _size[bone]).rotated(deg_to_rad(_angle[bone])))
+
+
 ## I piedi: l'ultimo osso di ogni zampa e i piedini senza gamba (ossa che non dipendono da nessuno).
 func feet_bones() -> PackedInt32Array:
 	var feet: PackedInt32Array = PackedInt32Array()

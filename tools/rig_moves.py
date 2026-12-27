@@ -17,6 +17,9 @@ MOODS = {"tired": "stanco", "scared": "teme", "ready": "pronto", "joy": "esulta"
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "morde", "leap": "piomba", "cast": "soffia", "place": "posa",
          "call": "chiama", "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 
+# Chi ha le ossa anche nella partita ha pure il galoppo.
+FIELD_ROLES = {**ROLES, "gallop": "galoppa"}
+
 
 def tuned(clips, gains, stance, stride=1.0):
     """Gli stessi movimenti su un altro corpo: gains = quanto conta ogni traccia
@@ -155,6 +158,33 @@ def run():
         for what, values in paw(s, start, 0.3, 58.0, high, 55.0, late).items():
             tracks[f"{name}.{what}"] = values
     return {"seconds": s, "loop": True, "stride": 58.0 / 0.3, "tracks": tracks}
+
+
+def bound():
+    """Il galoppo della partita, dove si corre a 6 unita' al secondo: due voli per balzo. La schiena
+    si distende nel primo e si chiude ad arco nel secondo; le zampe toccano appena e il resto della
+    strada la fa in aria, cosi' i piedi non pattinano e non mulinano."""
+    s = 0.27
+    c = lambda f: cycle(s, f)
+    k = lambda *p: keys(s, [(t * s, v) for t, v in p])
+    tracks = {
+        # 0-0.17 spingono le zampe dietro; 0.36 volo disteso; 0.52-0.68 atterra davanti; 0.84 raccolto.
+        "body.y": k((0, 0), (0.09, -3), (0.2, 8), (0.36, 25), (0.52, 6), (0.61, -1), (0.7, 6), (0.84, 19), (0.96, 3), (1, 0)),
+        "body.giro": k((0, 6), (0.16, -14), (0.34, -10), (0.54, 13), (0.7, 14), (0.86, 8), (1, 6)),
+        "chest.giro": k((0, -12), (0.33, 9), (0.5, 6), (0.84, -16), (1, -12)),
+        "hips.giro": k((0, 16), (0.33, -11), (0.5, -8), (0.84, 20), (1, 16)),
+        "chest.x": k((0, -8), (0.35, 14), (0.84, -11), (1, -8)), "hips.x": k((0, 14), (0.35, -12), (0.84, 16), (1, 14)),
+        "chest.y": k((0, -4), (0.35, 3), (0.84, -5), (1, -4)), "hips.y": k((0, 6), (0.35, -4), (0.84, 8), (1, 6)),
+        "neck.giro": k((0, 12), (0.33, 28), (0.62, 12), (1, 12)), "head.giro": k((0, -12), (0.33, -18), (0.62, -22), (1, -12)),
+        "ear_near.giro": k((0, -14), (0.36, -26), (0.8, -8), (1, -14)), "ear_far.giro": k((0, -10), (0.36, -16), (0.8, -5), (1, -10)),
+        "flame.giro": c(wave(11, 0.2, 1, -10)), "flame.lungo": c(wave(0.08, 0.3, 1, 0.1)),
+        "tail1.giro": k((0, 28), (0.36, 4), (0.8, 32), (1, 28)), "tail2.giro": k((0, 10), (0.2, 18), (0.6, -10), (1, 10)),
+        "tail3.giro": k((0, 0), (0.33, 16), (0.75, -14), (1, 0)), "tail4.giro": k((0, -10), (0.5, 18), (0.9, -16), (1, -10)),
+    }
+    for name, start, high, late in (("hn", 0.0, 24.0, 0.6), ("hf", 0.04, 24.0, 0.6), ("fn", 0.54, 30.0, 1.4), ("ff", 0.50, 30.0, 1.4)):
+        for what, values in paw(s, start, 0.17, 60.0, high, 60.0, late).items():
+            tracks[f"{name}.{what}"] = values
+    return {"seconds": s, "loop": True, "stride": 60.0 / 0.17, "tracks": tracks}
 
 
 def bite():
@@ -428,8 +458,9 @@ def rise(lying):
     return {"seconds": s, "loop": False, "beats": (), "tracks": t}
 
 
-def clips(down=30.0, nod=34.0, chin=15.0, rump=12.0):
+def clips(down=30.0, nod=34.0, chin=15.0, rump=12.0, field=False):
+    """field = anche il galoppo, che serve solo a chi ha le ossa nella partita."""
     import rig_moods
     lying = fall(down, nod, chin, rump)
     return {**rig_moods.four_legs(), "fermo": idle(), "cammina": walk(), "corre": run(), "morde": bite(), "piomba": pounce(), "soffia": breathe(), "posa": stamp(),
-            "chiama": howl(), "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying)}
+            "chiama": howl(), "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **({"galoppa": bound()} if field else {})}

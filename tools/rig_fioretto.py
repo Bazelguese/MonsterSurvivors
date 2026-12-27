@@ -55,7 +55,7 @@ BONES = [
     ("hf2", "hf1", (151, 221), (140, 234)),
     ("hf3", "hf2", (140, 234), (128, 240)),
 ]
-ROLES = rig_moves.ROLES
+ROLES = rig_moves.FIELD_ROLES
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("tail1", 0.2, 90.0, 9.0), ("tail2", 0.45, 70.0, 7.0), ("tail3", 0.7, 55.0, 6.0), ("tail4", 0.9, 45.0, 5.0),
          ("ear_near", 0.5, 170.0, 13.0), ("goatee", 0.9, 70.0, 7.0), ("flame", 0.25, 120.0, 11.0), ("flame2", 0.5, 80.0, 8.0), ("flame3", 0.8, 60.0, 6.5),
@@ -179,4 +179,4 @@ GAINS = {"neck.giro": 0.75, "body.y": 0.8, "body.giro": 0.8}
 
 
 def clips():
-    return rig_moves.tuned(rig_moves.clips(down=22.0, nod=40.0, chin=12.0, rump=2.0), GAINS, STANCE, 0.8)
+    return rig_moves.tuned(rig_moves.clips(down=22.0, nod=40.0, chin=12.0, rump=2.0, field=True), GAINS, STANCE, 0.8)

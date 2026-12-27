@@ -7,7 +7,6 @@ import numpy as np
 
 import rig_moves
 from rig_core import RES, Part, curve, poly_mask, step
-from rig_moves import clips  # noqa: F401 (qui sono come sono scritti)
 
 NAME = "furetto_1"
 PICTURE = "furetto_mascherato_1"
@@ -55,7 +54,7 @@ BONES = [
     ("hf3", "hf2", (124, 217), (110, 224)),
 ]
 # Le zampe: coscia, gamba, piede, e da che parte piega il ginocchio (+1 = in avanti).
-ROLES = rig_moves.ROLES
+ROLES = rig_moves.FIELD_ROLES
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 # Le ossa morbide: vanno dietro al movimento da sole (quanto, molla, freno).
 LOOSE = [("tail1", 0.25, 90.0, 9.0), ("tail2", 0.5, 70.0, 7.0), ("tail3", 0.75, 55.0, 6.0), ("tail4", 1.0, 45.0, 5.0),
@@ -176,3 +175,8 @@ def weigh(part, w):
         w.chain(part.bones, 3.0)
     else:
         w.leg(part.bones)
+
+
+def clips():
+    """Qui i movimenti sono come sono scritti."""
+    return rig_moves.clips(field=True)
