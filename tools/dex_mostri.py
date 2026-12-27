@@ -5,11 +5,15 @@
 # Per le linee che sono già nel gioco (data/monsters/) prende i dati veri dai file .tres,
 # facendoli leggere a Godot con tools/dex_export.gd (nomi, statistiche, passive, mosse coi numeri,
 # frasi del duello); --no-game salta questo passo e usa solo i documenti.
-# Con --idle-project <checkout> registra anche il movimento "fermo" dei mostri con lo scheletro
-# (tools/dex_idle/, lanciato in un checkout che ha gli scheletri: PR 153) e lo mette nella scheda come
-# animazione; --idle-frames <cartella> riusa fotogrammi già registrati.
-# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game] [--idle-project <checkout> | --idle-frames <cartella>]
-# Scrive <cartella>/index.html (da tools/dex_mostri_template.html), lines.json, types.json e sprites/.
+# Con --idle-project <checkout> registra anche i movimenti dei mostri con lo scheletro (tools/dex_idle/,
+# lanciato in un checkout con gli scheletri, anche questo stesso: --idle-project .), quello da fermo e l'attacco, e li mette nella
+# scheda come animazioni (l'attacco parte cliccando il mostro); --idle-frames <cartella> riusa
+# fotogrammi già registrati (<cartella>/stand/<scheletro>/ e <cartella>/hit/<scheletro>/).
+# Lo sfondo è la radura del duello: la fotografa Godot (scenes/tests/test_duel_scenery.tscn, con
+# xvfb-run); --backdrop <png> usa una foto già fatta.
+# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game] [--idle-project <checkout> | --idle-frames <cartella>] [--backdrop <png>]
+# Scrive <cartella>/index.html (da tools/dex_mostri_template.html), lines.json, types.json, sprites/,
+# idle/, attack/ e lo sfondo (backdrop.jpg, stage.jpg).
 # La pagina è l'artifact https://claude.ai/artifact/Hwch7rQggfccAJByvctih2 (si ripubblicano tutti i file della cartella).
 import json, os, re, shutil, subprocess, sys, tempfile
 from PIL import Image
@@ -30,6 +34,7 @@ def arg_after(flag):
 
 IDLE_PROJECT = arg_after('--idle-project')
 IDLE_FRAMES = arg_after('--idle-frames')
+BACKDROP = arg_after('--backdrop')
 # Nome dello scheletro -> nome dello sprite, dove sono diversi.
 RIG_TO_SPRITE = {'furetto': 'furetto_mascherato', 'tartaruga': 'tartaruga_cyborg', 'tasso': 'tasso_occhi'}
 IDLE_PIXELS = 250
@@ -163,21 +168,50 @@ if IDLE_PROJECT:
     finally:
         for dest in copied:
             os.remove(dest)
+ROLES = {'stand': 'idle', 'hit': 'attack'}
 if frames_dir:
-    os.makedirs(f'{OUT}/idle', exist_ok=True)
-    by_sprite = {}
-    for rig in sorted(d for d in os.listdir(frames_dir) if os.path.isdir(os.path.join(frames_dir, d))):
-        base, stage = rig.rsplit('_', 1)
-        secs, count, _room = open(os.path.join(frames_dir, rig + '.txt')).read().split()
-        names = sorted(os.listdir(os.path.join(frames_dir, rig)))
-        ims = [Image.open(os.path.join(frames_dir, rig, x)).convert('RGBA').resize((IDLE_PIXELS, IDLE_PIXELS), Image.LANCZOS) for x in names]
-        sprite = RIG_TO_SPRITE.get(base, base)
-        ims[0].save(f'{OUT}/idle/{sprite}_{stage}.webp', save_all=True, append_images=ims[1:],
-                    duration=round(float(secs) * 1000 / int(count)), loop=0, quality=80, method=6)
-        by_sprite.setdefault(sprite, []).append(int(stage))
+    for role, folder in ROLES.items():
+        here_dir = os.path.join(frames_dir, role)
+        if not os.path.isdir(here_dir):
+            continue
+        os.makedirs(f'{OUT}/{folder}', exist_ok=True)
+        for rig in sorted(d for d in os.listdir(here_dir) if os.path.isdir(os.path.join(here_dir, d))):
+            base, stage = rig.rsplit('_', 1)
+            secs, count, room = open(os.path.join(here_dir, rig + '.txt')).read().split()[:3]
+            names = sorted(os.listdir(os.path.join(here_dir, rig)))
+            ims = [Image.open(os.path.join(here_dir, rig, x)).convert('RGBA').resize((IDLE_PIXELS, IDLE_PIXELS), Image.LANCZOS) for x in names]
+            sprite = RIG_TO_SPRITE.get(base, base)
+            step = round(float(secs) * 1000 / int(count))
+            # L'attacco si vede una volta sola (loop=1); quello da fermo si ripete.
+            ims[0].save(f'{OUT}/{folder}/{sprite}_{stage}.webp', save_all=True, append_images=ims[1:],
+                        duration=step, loop=0 if role == 'stand' else 1, quality=80, method=5)
+            for L in lines:
+                if L['sprite'] == sprite:
+                    L['room'] = float(room)
+                    if role == 'stand':
+                        L.setdefault('idle', []).append(int(stage))
+                    else:
+                        L.setdefault('attack', {})[stage] = step * len(ims)
     for L in lines:
-        if L['sprite'] in by_sprite:
-            L['idle'] = sorted(by_sprite[L['sprite']])
+        if 'idle' in L:
+            L['idle'] = sorted(L['idle'])
+
+# --- lo sfondo: la radura del duello ---
+shot = BACKDROP
+if not shot and USE_GAME and shutil.which('xvfb-run'):
+    shot = os.path.abspath(f'{OUT}/_radura.png')
+    subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24', f'{REPO}/tools/godot.sh', '--path', REPO,
+                    '--resolution', '1920x1080', 'res://scenes/tests/test_duel_scenery.tscn', '--', f'--shot={shot}'],
+                   capture_output=True, text=True, timeout=600)
+if shot and os.path.exists(shot):
+    im = Image.open(shot).convert('RGB').resize((1920, 1080))
+    # Tutta la radura dietro l'apparecchio; un riquadro col prato e l'orizzonte dietro il mostro.
+    im.resize((1280, 720), Image.LANCZOS).save(f'{OUT}/backdrop.jpg', quality=82, optimize=True)
+    im.crop((600, 330, 1350, 1080)).resize((500, 500), Image.LANCZOS).save(f'{OUT}/stage.jpg', quality=85, optimize=True)
+    if shot.endswith('_radura.png'):
+        os.remove(shot)
+else:
+    print('Sfondo non fatto: il registro resta col fondo scuro.')
 
 with open(f'{OUT}/lines.json', 'w', encoding='utf-8') as f:
     f.write('[\n' + ',\n'.join(json.dumps(L, ensure_ascii=False) for L in lines) + '\n]\n')
@@ -185,6 +219,6 @@ with open(f'{OUT}/types.json', 'w', encoding='utf-8') as f:
     json.dump(types, f, ensure_ascii=False, indent=1)
 page = open(f'{os.path.dirname(os.path.abspath(__file__))}/dex_mostri_template.html', encoding='utf-8').read()
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
-print('linee', len(lines), 'animati', sum(len(L.get('idle', [])) for L in lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
+print('linee', len(lines), 'animati', sum(len(L.get('idle', [])) for L in lines), 'attacchi', sum(len(L.get('attack', {})) for L in lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
       'tabella del gioco uguale al design' if types.get('game', {}).get('same') else 'tabella del gioco DIVERSA (o non letta)',
       'kB dati', os.path.getsize(f'{OUT}/lines.json') // 1024)
