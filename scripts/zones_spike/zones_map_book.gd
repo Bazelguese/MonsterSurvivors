@@ -31,6 +31,7 @@ const MARCH_MOST: int = 6
 const CELLS: int = 6
 const CELL: int = 170
 const PIN: float = 0.05
+const TOKEN_EDGE: float = 0.08
 ## Di quanto il foglio di una figura è più grande del disegno (come SPARE in book_cutout).
 const SPARE_EDGE: float = 0.05
 const SHADOW_BIAS: float = 0.09
@@ -133,7 +134,7 @@ func is_running() -> bool:
 
 func look(thing: ZonesMapThing) -> void:
 	_looked = thing
-	_ring.visible = thing.look not in [ZonesMapThing.Look.STORM, ZonesMapThing.Look.QUARTER]
+	_ring.visible = _stands.has(thing) or thing.look == ZonesMapThing.Look.MARCH
 
 
 ## Per le prove: quanti luoghi, gettoni e pezzi del quarto ci sono, e quante figure ha un luogo.
@@ -171,8 +172,11 @@ func advance(delta: float) -> void:
 		rider.node.position = rider.stand.node.position + rider.local * lerpf(1.0, CONFIG.looked_size, rider.stand.up)
 	for thing: ZonesMapThing in _tokens:
 		var token: MeshInstance3D = _tokens[thing]
-		var size: float = lerpf(token.scale.x, CONFIG.token_looked if thing == _looked else 1.0, share)
+		var most: float = CONFIG.event_looked if thing.look == ZonesMapThing.Look.EVENT else CONFIG.token_looked
+		var size: float = lerpf(token.scale.x, most if thing == _looked else 1.0, share)
 		token.scale = Vector3.ONE * size
+		# Il bordo di stoffa ocra attorno al gettone guardato.
+		(token.material_override as ShaderMaterial).set_shader_parameter(&"edge", TOKEN_EDGE * inverse_lerp(1.0, most, size))
 		# Chi chiama, e l'evento in corso, saltellano.
 		var calls: bool = thing.look == ZonesMapThing.Look.EVENT or (thing.look == ZonesMapThing.Look.ERRAND and thing.index == _s.call)
 		if calls:
@@ -542,7 +546,8 @@ func _token(sign: Callable, paper: Color, size: float) -> MeshInstance3D:
 	var material: ShaderMaterial = _cutout_material(_sheet.get_texture())
 	material.set_shader_parameter(&"cell", Vector4(cell % CELLS, cell / CELLS, 1.0, 1.0) / CELLS)
 	material.set_shader_parameter(&"edge", 0.0)
-	material.set_shader_parameter(&"shade", 0.72)
+	material.set_shader_parameter(&"paper", OCHRE)
+	material.set_shader_parameter(&"shade", 0.85)
 	return _upright(material, Vector2.ONE * size, _loose, 0.02)
 
 

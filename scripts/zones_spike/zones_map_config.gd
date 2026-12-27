@@ -51,9 +51,10 @@ extends Resource
 ## Di quanto sono piegate indietro, perché da sopra si vedano intere.
 @export var lean: float = 24.0
 ## I gettoni di attività, altari ed eventi.
-@export var token_size: float = 0.19
+@export var token_size: float = 0.21
 @export var event_size: float = 0.30
-@export var token_looked: float = 1.4
+@export var token_looked: float = 1.75
+@export var event_looked: float = 1.35
 
 @export_group("Quarto e temporale")
 ## Quanti pezzi di carta ha il quarto che cambia, e quanto sono grandi: ginestra, fuoco, acqua, rovi.
