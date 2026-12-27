@@ -81,6 +81,8 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
+[ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
+[ext_resource type="Script" path="res://scripts/ui/bones_key.gd" id="bones_key"]
 [ext_resource type="Script" path="res://scripts/systems/duel_gate.gd" id="duel_gate"]
 [ext_resource type="Script" path="res://scripts/ui/duel_announce.gd" id="duel_announce"]
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="duel_config"]
@@ -145,9 +147,13 @@ radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 links_config = ExtResource("links")
+bones_config = ExtResource("field_bones")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
+
+[node name="BonesKey" type="Node" parent="."]
+script = ExtResource("bones_key")
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
 terrain = ExtResource("hills")
@@ -892,6 +898,11 @@ script = ExtResource("duel_announce")
 [connection signal="tilt_changed" from="CameraRig" to="TargetMarks" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="TargetMarks" method="on_camera_turn_changed"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="Squad" method="on_monster_knocked_out"]
+[connection signal="life_changed" from="MonsterHealth" to="Squad" method="on_monster_life_changed"]
+[connection signal="monster_damaged" from="MonsterHealth" to="Squad" method="on_monster_damaged"]
+[connection signal="bones_toggled" from="BonesKey" to="Squad" method="on_bones_toggled"]
+[connection signal="bones_toggled" from="BonesKey" to="SquadSelect" method="on_bones_toggled"]
+[connection signal="bones_toggled" from="BonesKey" to="CampMenu" method="on_bones_toggled"]
 [connection signal="monster_revived" from="MonsterHealth" to="Squad" method="on_monster_revived"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="TechniqueWheel" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="TechniqueWheel" method="on_monster_revived"]
