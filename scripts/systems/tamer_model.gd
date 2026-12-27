@@ -297,6 +297,11 @@ func painted(what: StringName) -> Variant:
 	return _body.get_shader_parameter(what)
 
 
+## Più vicino di così alla camera si dissolve (la mappa); 0 = mai.
+func fade_near(distance: float) -> void:
+	_body.set_shader_parameter(&"near_fade", distance)
+
+
 func shade(what: StringName, value: Variant) -> void:
 	_shadow.set_shader_parameter(what, value)
 

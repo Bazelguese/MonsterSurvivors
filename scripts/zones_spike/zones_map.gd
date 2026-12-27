@@ -59,6 +59,7 @@ func _ready() -> void:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		part.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_root.add_child(part)
+	_root.add_child(_board.pointer())
 	_sheet.draw.connect(_draw_sheet)
 	_page.tint(chart.elements())
 	_build_figure()
@@ -72,8 +73,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if _is_open else 0.0, delta / (CONFIG.fade_seconds if _is_open else CONFIG.close_seconds))
 	_board.advance(delta)
-	# Mentre si apre non c'è niente da indicare: la freccia resterebbe in mezzo alla scena.
-	if _is_open and not _board.opening().is_settled() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+	# Qui il cursore è la mano del domatore.
+	if _is_open and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	for part: Control in [_page, _sheet]:
 		part.modulate.a = _board.opening().lettering()
@@ -216,11 +217,6 @@ func _on_mouse_moved(at: Vector2) -> void:
 	if _mouse_leads and _board.opening().is_settled():
 		_point(at)
 		_board.point_mouse(at)
-		# Sul libro il puntatore è l'indice; altrove torna la freccia.
-		if ZonesMapBoard.SHEET.has_point(at):
-			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-		else:
-			_free_cursor()
 
 
 func _free_cursor() -> void:

@@ -5579,3 +5579,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: la seconda apertura è più corta; la sinistra resta sempre in vista a reggere il libro; sulla pagina la freccia del mouse sparisce e torna fuori dal libro; la manica è più lunga del vero, se no in cima alla pagina il braccio finirebbe prima del bordo dello schermo.
 - Verificato: prova della mappa 73 controlli (durata, salto, chiusura, indice a un pixel dal mouse, braccio sempre dal basso, mani diverse per ogni set, sinistra sotto il libro) più quello degli errori in ogni parte; zone dello schermo 64, pausa 69, squadra 56, shader pronti 5; una partita automatica di 400 secondi coi menu.
 - Aperto: il giudizio di Davide su L2 e i suoi fps a mappa aperta. Il braccio copre quello che ha sotto finché non lo si sposta. Poi L3 (clic, strada tracciata, segnalino).
+
+## 2026-12-27 — La mappa è un libro, L2 corretto: solo la mano, e la sinistra che resta sotto
+
+- Davide, visto il filmato: "il braccio nel primo secondo si vede che si toglie da sotto e poi ricompare strano", "l'altro braccio si allunga troppo, continua a sembrare ridicolo, magari sostituisci il cursore col modello della mano equipaggiata".
+- La sinistra è adesso quella vera del domatore: resta sotto il libro mentre il corpo si tira indietro. La destra lascia il libro, e al posto della freccia c'è la mano col guanto di quello che indossa, su tutto lo schermo; segue il mouse senza ritardo.
+- Scelte di Claude: quello che è troppo vicino alla camera si dissolve a quadretti (coi copricapi di certi set la testa copriva la pagina); un guanto con le campanelle sta un po' più in basso, se no bucherebbe la pagina.
+- Verificato: prova della mappa 75 controlli (la sinistra sotto il libro a ogni fotogramma, nessun guanto che buca la pagina, il cursore mai più lungo di 280 pixel), foto coi dodici set. Aperto: giudizio e fps di Davide, poi L3.

@@ -173,6 +173,11 @@ func fold(degrees: float) -> void:
 	_spine.scale.x = maxf(2.0 * reach * sin(turn), 0.01)
 
 
+## Dov'è adesso la metà di sinistra.
+func left_cover() -> Transform3D:
+	return _halves[0].transform
+
+
 ## Quanto sono in piedi i pop-up, da 0 a 1: si alzano prima quelli lontani dal dorso.
 func raise(share: float) -> void:
 	_raised = share

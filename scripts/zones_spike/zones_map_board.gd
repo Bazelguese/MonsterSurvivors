@@ -25,9 +25,10 @@ var tamer_picture: Texture2D:
 var _book: ZonesMapBook = ZonesMapBook.new()
 var _hand: ZonesMapHand = ZonesMapHand.new()
 var _opening: ZonesMapOpening = ZonesMapOpening.new()
-## Le mani, sopra ai cartellini: un mondo loro, visto dallo stesso punto.
+## La mano, sopra a tutto: un mondo suo, visto dallo stesso punto.
 var _over: SubViewport
 var _over_eye: Camera3D
+var _pointer: TextureRect = TextureRect.new()
 var _s: ZonesMapState
 var _things: Array[ZonesMapThing] = []
 var _looked: ZonesMapThing
@@ -51,11 +52,9 @@ func _ready() -> void:
 	_over.add_child(_over_eye)
 	_over.add_child(_hand)
 	_hand.setup(_book.stage())
-	var on_top: TextureRect = TextureRect.new()
-	on_top.texture = _over.get_texture()
-	on_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	on_top.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(on_top)
+	_pointer.texture = _over.get_texture()
+	_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointer.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
 func open(state: ZonesMapState, things: Array[ZonesMapThing]) -> void:
@@ -82,6 +81,11 @@ func hand() -> ZonesMapHand:
 	return _hand
 
 
+## L'immagine della mano: chi apre la mappa la mette sopra a tutto, scritte comprese.
+func pointer() -> TextureRect:
+	return _pointer
+
+
 ## L'indice su quello che si guarda: davanti, così non lo copre.
 func point_thing(thing: ZonesMapThing, now: bool = false) -> void:
 	var foot: Vector3 = ZonesMapBook.spot(thing, _s)
@@ -90,9 +94,9 @@ func point_thing(thing: ZonesMapThing, now: bool = false) -> void:
 	_hand.tap()
 
 
-## L'indice sotto al mouse.
+## L'indice sotto al mouse, anche fuori dal libro: è il cursore.
 func point_mouse(at: Vector2) -> void:
-	_hand.point(page_under(at.clamp(SHEET.position, SHEET.end)))
+	_hand.lead(page_under(at))
 
 
 ## Il punto del libro sotto un punto dello schermo, un filo sopra la pagina.
@@ -124,6 +128,7 @@ func advance(delta: float) -> void:
 	_hand.advance(delta)
 	_over_eye.transform = _book.camera().transform
 	_over_eye.fov = _book.camera().fov
+	_pointer.modulate.a = _hand.here()
 	self_modulate.a = _opening.lettering()
 
 

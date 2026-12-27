@@ -10,7 +10,7 @@ extends Node
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
 
 ## Quanti controlli ha ogni parte, senza l'ultimo (nessun errore).
-const EXPECTED: Array[int] = [26, 42, 3]
+const EXPECTED: Array[int] = [30, 42, 3]
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -151,12 +151,22 @@ func _opens() -> void:
 		if wanted == config.open_seconds:
 			_check(opening._tamer.visible and opening._tamer.triangles() == _map._tamer.triangles() and opening.lettering() == 0.0, "si comincia dal domatore, vestito com'è in partita, senza scritte")
 		var low: float = INF
+		var out: float = 0.0
+		var jump: float = 0.0
+		var before: Vector3 = opening.wrist("L")
 		while not opening.is_settled() and frames < 300:
 			await _frames(1)
 			frames += 1
 			low = minf(low, book.camera().position.y)
+			var wrist: Vector3 = opening.wrist("L")
+			jump = maxf(jump, wrist.distance_to(before))
+			before = wrist
+			# Nelle misure della copertina di sinistra: sotto, e non oltre il suo bordo.
+			var held: Vector3 = book.left_cover().affine_inverse() * wrist
+			out = maxf(out, maxf(held.y + ZonesMapBook.BOOK.fold, maxf(held.x, -held.x - ZonesMapBook.BOOK.size.x * 0.5)))
 		_check(absf(frames / 60.0 - wanted) < 0.1 and low > 5.0, "aprirlo dura quanto deve", "%.2f secondi" % (frames / 60.0))
-		_check(book.camera().transform.is_equal_approx(config.view()) and book.camera().fov == config.fov and not opening._tamer.visible and opening.lettering() == 1.0 and book.is_flat(), "alla fine: libro aperto, la vista di sempre, le scritte")
+		_check(book.camera().transform.is_equal_approx(config.view()) and book.camera().fov == config.fov and opening.lettering() == 1.0 and book.is_flat(), "alla fine: libro aperto, la vista di sempre, le scritte")
+		_check(out <= 0.0 and jump < 0.6, "la sinistra resta sotto il libro dal primo all'ultimo istante, senza salti", "%.2f, %.2f" % [out, jump])
 		await _key(KEY_M)
 		frames = 2
 		while _map.visible and frames < 100:
@@ -180,7 +190,7 @@ func _opens() -> void:
 	await _frames(30)
 
 
-# L'indice sta dove indica il mouse, il braccio esce sempre dal basso, coi colori di quello che indossa.
+# L'indice sta dove indica il mouse, su tutto lo schermo; è solo la mano, con quello che indossa.
 func _hand() -> void:
 	var board: ZonesMapBoard = _map.board()
 	var hand: ZonesMapHand = board.hand()
@@ -192,17 +202,21 @@ func _hand() -> void:
 	_slide(Vector2(700.0, 500.0))
 	_slide(Vector2(100.0, 100.0))
 	var worst: float = 0.0
-	var short: float = INF
-	for x: int in 6:
+	var shown: bool = false
+	for x: int in 7:
 		for y: int in 5:
-			var at: Vector2 = Vector2(60.0 + 250.0 * x, 60.0 + 225.0 * y)
+			var at: Vector2 = Vector2(60.0 + 300.0 * x, 60.0 + 225.0 * y)
 			_slide(at)
 			await _frames(45)
 			worst = maxf(worst, eye.unproject_position(hand.tip()).distance_to(at))
-			if not eye.is_position_behind(hand.shoulder()):
-				short = minf(short, eye.unproject_position(hand.shoulder()).y)
+			shown = shown or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 	_check(worst < 12.0, "la punta dell'indice sta sotto al mouse", "%.1f pixel" % worst)
-	_check(short > 1080.0, "e il braccio esce sempre dal basso", "%.0f" % short)
+	_slide(Vector2(300.0, 300.0))
+	await _frames(45)
+	_slide(Vector2(900.0, 700.0))
+	await _frames(4)
+	_check(eye.unproject_position(hand.tip()).distance_to(Vector2(900.0, 700.0)) < 12.0, "e lo segue subito, come un cursore")
+	_check((not shown or DisplayServer.get_name() == "headless") and board.pointer().get_index() == board.pointer().get_parent().get_child_count() - 1, "sta sopra a tutto, scritte comprese, al posto della freccia")
 	var off: PackedStringArray = PackedStringArray()
 	for thing: ZonesMapThing in _map.things():
 		_map.look_at_thing(thing)
@@ -213,7 +227,8 @@ func _hand() -> void:
 		if absf(far.x) > 30.0 or far.y < -5.0 or far.y > 130.0:
 			off.append("%s %s" % [thing.title, far])
 	_check(off.is_empty(), "coi tasti indica quello che si guarda, da sotto", off)
-	var cut: PackedStringArray = PackedStringArray()
+	var long: PackedStringArray = PackedStringArray()
+	var poking: PackedStringArray = PackedStringArray()
 	var longest: float = 0.0
 	var seen: Dictionary[String, bool] = {}
 	var bare: PackedStringArray = PackedStringArray()
@@ -226,24 +241,21 @@ func _hand() -> void:
 		var from: int = Time.get_ticks_usec()
 		hand.dress(board.opening()._tamer)
 		longest = maxf(longest, (Time.get_ticks_usec() - from) / 1000.0)
-		seen["%s %s" % [hand.meshes().map(func(mesh: Mesh) -> AABB: return mesh.get_aabb()), hand.cloth()]] = true
+		seen["%s %s" % [hand.mesh().get_aabb(), hand.cloth()]] = true
 		# Il tessuto è proprio quello che ha addosso in partita.
-		if hand.cloth() != board.opening()._tamer.cloth or hand.meshes().any(func(mesh: Mesh) -> bool: return mesh.get_faces().size() < 300):
+		if hand.cloth() != board.opening()._tamer.cloth or hand.mesh().get_faces().size() < 300:
 			bare.append(one.title)
 		await _frames(1)
-		# Sopra la pagina esce solo il pollice (una cinquantina di vertici), il resto sta sotto la copertina.
-		var above: int = 0
-		var below: int = 0
-		for at: Vector3 in hand.left_points():
-			if at.x < -ZonesMapBook.BOOK.size.x * 0.5:
-				continue
-			var page: float = ZonesMapBook.BOOK.height_at(Vector2(at.x, at.z))
-			above += int(at.y > page - 0.02)
-			below += int(at.y < 0.0)
-		if above == 0 or above > 60 or below == 0:
-			cut.append("%s: %d sopra, %d sotto" % [one.title, above, below])
-	_check(cut.is_empty(), "la sinistra lo regge da sotto, col solo pollice sulla pagina", cut)
-	_check(bare.is_empty() and seen.size() == sets.size(), "guanto e manica sono quelli che indossa", "%d diversi su %d %s, al più %d ms" % [seen.size(), sets.size(), bare, longest])
+		var box: Rect2 = Rect2(eye.unproject_position(hand.tip()), Vector2.ZERO)
+		for at: Vector3 in hand.shape():
+			box = box.expand(eye.unproject_position(at))
+		if board.opening().highest("L") > 0.35:
+			poking.append("%s %.2f" % [one.title, board.opening().highest("L")])
+		if maxf(box.size.x, box.size.y) > 280.0 or box.size.y < 120.0:
+			long.append("%s %s" % [one.title, box.size.round()])
+	_check(poking.is_empty(), "nessun guanto buca la pagina da sotto", poking)
+	_check(long.is_empty(), "è solo la mano: niente braccio lungo", long)
+	_check(bare.is_empty() and seen.size() == sets.size(), "il guanto è quello che indossa", "%d diversi su %d %s, al più %d ms" % [seen.size(), sets.size(), bare, longest])
 	_map.on_look_chosen(TamerLook.new())
 	_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
 	await _key(KEY_M)
@@ -587,6 +599,13 @@ func _photos() -> void:
 func _opening_photos() -> void:
 	var opening: ZonesMapOpening = _map.board().opening()
 	_fake()
+	# --set=N: con addosso quel set, per gli elmi grossi.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--set="):
+			var look: TamerLook = TamerLook.new()
+			look.put_all(_tamer_model().wardrobe.sets.filter(func(one: TamerSetData) -> bool: return not one.of_class)[int(arg.trim_prefix("--set="))])
+			_map.on_look_chosen(look)
+			_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
 	_map.set_process(false)
 	_map._root.modulate.a = 1.0
 	for k: int in 12:
