@@ -5250,6 +5250,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato, non mio: nel canyon il controllo delle sagome "ombra, aloni, anello, barra e scritta di chi è coperto" sbaglia per un pixel su 88131 (gli altri 70 passano). Rifatto sulla versione di prima di questo passo: esce identico. Il controllo non l'ho allargato.
 - Aperto: il giudizio di Davide, e come si trovano o si sbloccano i set.
 
+## 2026-12-27 — Boss: progetto dell'ingresso nella tana e del passaggio al duello
+- Davide, giocando: il boss non deve essere già nella tana, deve comparire, con una cutscene; poi una anche dall'orda al duello. Scelto da lui: esce dalla terra.
+- Fatte le tavole delle due scene (`docs/bozze/ingresso_boss/`) e il progetto (`docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, passi E1-E3).
+- Aperto: il suo ok sulle tavole. Nel gioco non è cambiato niente.
+
 ## 2026-12-27 — Via l'ombra di barba dal viso del domatore
 
 - Giudizio di Davide su V5: "Va bene, unisci la PR 155 e togli la barba". Il piano dei set (V1-V5) è finito.
@@ -5294,7 +5299,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Sì, togli il vecchio boss e unisci la PR". Il boss è solo il corpo in 3D: tolti le due immagini dello Squalo girato, la zampa e il braccio disegnati per la tana, i movimenti delle creature nella tana, lo shader `duel_boss` e le prove con `--sprites`. Restano i quattro set di elementi, attacchi e regola, e i mostri della squadra.
 - Controllato: 160 duelli automatici con gli stessi semi danno risultati identici riga per riga a prima.
 - Un difetto venuto fuori togliendolo: con gli attacchi dello Squalo il boss nell'allarme si fermava più indietro del dovuto, perché il conto teneva ancora l'altezza da terra del vecchio sprite. Ora arriva vicino come con gli altri set, e se i suoi occhi finiscono sotto i foglietti in alto a destra la camera guarda un po' più in su (`alarm_eyes_corner` in `duel_stage.tres`).
-- Giudizio di Davide giocando, 2026-12-27: "dio bono è incredibile"; nella tana e nel duello sul suo PC è "sempre fluido". Il boss in 3D è chiuso.
+- Giudizio di Davide giocando, 2026-12-27: "dio bono è incredibile"; nella tana e nel duello sul suo PC è "sempre fluido".
 
 ## 2026-12-26 — Canyon, K4a: i nemici e gli ostacoli
 
